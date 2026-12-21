@@ -150,6 +150,7 @@ describe('CW2 · sumarse con rol NULL, DOCENTE o ALUMNO', () => {
     expect(await unirseConInvitacion('d1', nuevoTokenDeInvitacion())).toMatchObject({ ok: true })
     const { texto } = sentenciaDeUnirse()
     expect(texto).toContain("(role = 'DOCENTE' OR role IS NULL)")
+    expect(texto).toContain('is_guest = false')
     expect(texto).not.toMatch(/SET role = 'ALUMNO'/)
     expect(texto.match(/UPDATE users SET role = 'DOCENTE'[^)]*role IS NULL/)).not.toBeNull()
   })
@@ -159,11 +160,11 @@ describe('CW2 · sumarse con rol NULL, DOCENTE o ALUMNO', () => {
     expect(await unirseConInvitacion('stg-cw2-alumno', nuevoTokenDeInvitacion())).toEqual({ ok: false, motivo: 'invalido' })
     const { texto } = sentenciaDeUnirse()
     const gastada = texto.slice(texto.indexOf('WITH gastada'), texto.indexOf('sumado AS'))
-    expect(gastada).toContain("EXISTS (SELECT 1 FROM users WHERE id = ? AND (role = 'DOCENTE' OR role IS NULL))")
+    expect(gastada).toContain("EXISTS (SELECT 1 FROM users WHERE id = ? AND is_guest = false AND (role = 'DOCENTE' OR role IS NULL))")
   })
 
-  it('puedeSumarseComoDocente: DOCENTE y NULL sí; ALUMNO y cuenta inexistente no', async () => {
-    for (const [fila, esperado] of [[{ role: 'DOCENTE' }, true], [{ role: null }, true], [{ role: 'ALUMNO' }, false], [undefined, false]] as const) {
+  it('puedeSumarseComoDocente: DOCENTE y NULL sí; invitado (role NULL), ALUMNO y cuenta inexistente no', async () => {
+    for (const [fila, esperado] of [[{ role: 'DOCENTE', is_guest: false }, true], [{ role: null, is_guest: false }, true], [{ role: null, is_guest: true }, false], [{ role: 'ALUMNO', is_guest: false }, false], [undefined, false]] as const) {
       sqlMock.mockReset()
       sqlMock.mockImplementation(async () => (fila ? [fila] : []))
       expect(await puedeSumarseComoDocente('u')).toBe(esperado)

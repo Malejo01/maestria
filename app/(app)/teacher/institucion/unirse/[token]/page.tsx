@@ -4,6 +4,7 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
 import { institucionDeLaInvitacion, puedeSumarseComoDocente } from '@/lib/instituciones-server'
+import { captureRouteFailure } from '@/lib/observability'
 import { INSTITUCION as T, TITULOS as TIT } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +21,15 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
   if (!institucionesActivas()) notFound()
   // CW2 · Cuenta (no invitado) con rol DOCENTE o sin rol: la docente nueva llega acá antes de la bienvenida. Una de alumno, 404.
   const viewer = await getViewer()
-  if (!viewer || viewer.isGuest || !(await puedeSumarseComoDocente(viewer.id))) notFound()
+  if (!viewer || viewer.isGuest) notFound()
+  let puede = false
+  try {
+    puede = await puedeSumarseComoDocente(viewer.id)
+  } catch (error) {
+    // Si la base falla, 404 (no un 500 que dé pistas), pero queda registrado.
+    captureRouteFailure(error, { endpoint: '/teacher/institucion/unirse/[token]', operation: 'GET' })
+  }
+  if (!puede) notFound()
   const { token } = await params
   const invitacion = await institucionDeLaInvitacion(token)
 

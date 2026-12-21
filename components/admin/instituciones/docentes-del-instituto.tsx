@@ -16,7 +16,6 @@ export interface InvitacionDelInstitutoVista {
 }
 
 export interface DocenteDelInstitutoVista {
-  userId: string
   nombre: string
   esCoordinacion: boolean
 }
@@ -71,8 +70,8 @@ export function DocentesDelInstituto({
         <h2 id={idDelTitulo} className="titulo-m text-texto">{g.docentes.titulo}</h2>
         {docentes.length === 0 ? null : (
           <ul role="list" className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta" data-docentes-lista>
-            {docentes.map((d) => (
-              <li key={d.userId} className="px-4 py-3">
+            {docentes.map((d, i) => (
+              <li key={i} className="px-4 py-3">
                 <span className="cuerpo-s font-semibold text-texto">
                   {d.nombre}
                   {d.esCoordinacion && <span className="nota ml-2 font-normal text-texto-suave">{g.docentes.coordinacion}</span>}

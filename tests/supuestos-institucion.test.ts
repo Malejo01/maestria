@@ -106,11 +106,12 @@ describe('pregunta 10 · un docente, una institución', () => {
     expect(leer('lib/instituciones-server.ts')).toMatch(/AND NOT EXISTS \(SELECT 1 FROM miembros_institucion WHERE user_id = \$\{userId\}\)/)
   })
 
-  it('CW2 · sumarse exige rol DOCENTE o sin rol, y solo completa el rol cuando era NULL, en la misma sentencia', () => {
+  it('CW2 · sumarse exige cuenta (no invitado, `is_guest = false`) con rol DOCENTE o sin rol, y solo completa el rol cuando era NULL, en la misma sentencia', () => {
     const fuente = leer('lib/instituciones-server.ts')
     const unirse = fuente.slice(fuente.indexOf('export async function unirseConInvitacion('), fuente.indexOf('export async function vistaDeCoordinacion('))
     const gastada = unirse.slice(unirse.indexOf('WITH gastada'), unirse.indexOf('sumado AS'))
-    expect(gastada).toMatch(/EXISTS \(SELECT 1 FROM users WHERE id = \$\{userId\} AND \(role = 'DOCENTE' OR role IS NULL\)\)/)
+    expect(gastada).toMatch(/EXISTS \(SELECT 1 FROM users WHERE id = \$\{userId\} AND is_guest = false AND \(role = 'DOCENTE' OR role IS NULL\)\)/)
+    expect(fuente).toMatch(/SELECT role, is_guest FROM users WHERE id = \$\{userId\}/)
     expect(unirse).toMatch(/UPDATE users SET role = 'DOCENTE', is_onboarded = TRUE\s+WHERE id = \$\{userId\} AND role IS NULL/)
     expect(unirse).not.toMatch(/role = 'ALUMNO'/)
   })
