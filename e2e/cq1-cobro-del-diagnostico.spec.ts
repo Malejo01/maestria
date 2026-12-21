@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { AUTODIDACTA } from '../lib/textos'
-import { entrarConId, preguntasSimuladas, responderAlFinalUna, sqlDeStaging } from './ayudas'
+import { entrarConId, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { BASE } from './base'
@@ -95,14 +95,15 @@ for (const ancho of [390, 1280]) {
       await page.goto(`/autodidacta/${materiaId}`)
       await esperarHidratacion(page)
       await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
-      await page.getByRole('button', { name: 'Empezar' }).click()
+      // BW4: el diagnóstico ya no pide «Empezar»: la primera pregunta aparece sola.
       await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 20_000 })
       await axeLimpio(page, `cuestionario a ${ancho}`)
       await page.waitForTimeout(800)
       expect(cuenta.uso).toBe(0)
-      await responderAlFinalUna(page, false)
+      // BW4: el diagnóstico corrige en cada pregunta: verificar y seguir.
+      await responderUna(page)
       await expect.poll(() => cuenta.uso, { timeout: 10_000 }).toBe(1)
-      for (let i = 1; i < 5; i += 1) await responderAlFinalUna(page, i === 4)
+      for (let i = 1; i < 5; i += 1) await responderUna(page)
       await expect(page.getByRole('link', { name: AUTODIDACTA.verMiPlan })).toBeVisible({ timeout: 30_000 })
       await page.waitForTimeout(800)
       expect(cuenta.uso).toBe(1)
@@ -117,7 +118,7 @@ for (const ancho of [390, 1280]) {
       await page.goto(`/autodidacta/${materiaId}`)
       await esperarHidratacion(page)
       await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
-      await page.getByRole('button', { name: 'Empezar' }).click()
+      // BW4: el diagnóstico ya no pide «Empezar»: la primera pregunta aparece sola.
       await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 20_000 })
       await page.goto(`/autodidacta/${materiaId}`)
       await esperarHidratacion(page)
@@ -158,9 +159,8 @@ test.describe('B · sin interceptar, con IA real (CQ1_IA_REAL=1)', () => {
     await page.goto(`/autodidacta/${materiaId}`)
     await esperarHidratacion(page)
     await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
-    await page.getByRole('button', { name: 'Empezar' }).click()
-    // Con IA real el tipo de la primera pregunta varía (opción, número, corta): se espera «Siguiente», no un radio.
-    await expect(page.getByRole('button', { name: 'Siguiente', exact: true })).toBeVisible({ timeout: 150_000 })
+    // BW4: sin «Empezar»; la primera pregunta trae «Verificar». Con IA real el tipo de la primera pregunta varía (opción, número, corta): se espera «Verificar», no un radio.
+    await expect(page.getByRole('button', { name: /^Verificar/ })).toBeVisible({ timeout: 150_000 })
     await expect.poll(() => cobro, { timeout: 150_000 }).not.toBeNull()
     // Generó y no respondió: el conteo no se movió.
     await page.waitForTimeout(1_500)
@@ -190,14 +190,17 @@ test.describe('B · sin interceptar, con IA real (CQ1_IA_REAL=1)', () => {
       if (await radio.isVisible()) await radio.click()
       else if (await campo.isVisible()) await campo.fill('1')
       else await casilla.click()
-      const terminar = page.getByRole('button', { name: 'Terminar', exact: true })
-      if (await terminar.isVisible().catch(() => false)) {
-        await terminar.click()
+      // BW4: el diagnóstico corrige en cada pregunta: «Verificar» y recién después «Siguiente» (en la última, «Ver resultados» o «Terminar»).
+      await page.getByRole('button', { name: /^Verificar/ }).click()
+      const avanzar = page.getByRole('button', { name: /^(Siguiente|Ver resultados|Terminar)$/ })
+      await expect(avanzar).toBeVisible({ timeout: 30_000 })
+      if ((await avanzar.textContent())?.trim() !== 'Siguiente') {
+        await avanzar.click()
         break
       }
       const contador = page.getByText(/^\d+\/\d+$/).first()
       const antesDelContador = await contador.textContent()
-      await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+      await avanzar.click()
       await expect(contador).not.toHaveText(antesDelContador ?? '', { timeout: 30_000 })
       await page.waitForTimeout(300)
     }

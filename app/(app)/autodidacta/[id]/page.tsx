@@ -14,7 +14,7 @@ import { abrirStream, esRespuestaDeStream, type AperturaDeStream } from '@/lib/g
 import { TIPO_NDJSON } from '@/lib/stream-generacion'
 import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, hayAlgoAbajoDe, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
-import type { Question, QuizConfig } from '@/lib/types'
+import type { Question, QuestionType, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PORTAL_MATERIA as TP, SIN_DIAGNOSTICO_DESPUES, SIN_DIAGNOSTICO_ENLACE } from '@/lib/textos'
 import { CargaFallida } from '@/components/carga-fallida'
 import { GuardarProgreso } from '@/components/autodidacta/guardar-progreso'
@@ -255,11 +255,13 @@ export default function MateriaAutodidactaPage() {
   const delDiagnostico = temasDelDiagnostico(materia.unidades)
   const pedirDiagnostico = () => empezar('diagnostico', 'diagnostico', delDiagnostico.map((t) => ({ id: t.id, name: t.name })), diag.preguntas)
 
-  async function empezar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number) {
+  async function empezar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number, tipos?: QuestionType[]) {
     if (!materia) return
     setEspera(donde)
     setErrorDeGen(null)
-    const conAlFinal = tipo !== 'practica'
+    // BW4: el diagnóstico corrige y explica pregunta por pregunta (devolución inmediata, sin Revancha ni pista);
+    // sigue midiendo la primera respuesta. Solo el simulacro va de corrido, con la devolución al final.
+    const conAlFinal = tipo === 'simulacro'
     const config: QuizConfig = {
       subject: `autodidacta-${materia.id}`,
       subjectName: materia.nombre,
@@ -284,6 +286,8 @@ export default function MateriaAutodidactaPage() {
         teacherProgramId: materia.id,
         // E2: lo gratis y el pase se cuentan por tipo, en el servidor.
         autodidactaTipo: tipo,
+        // BW2: los tipos que tildó en «Practicá lo que quieras»; sin ellos, la mezcla de la materia.
+        ...(tipos && tipos.length > 0 ? { questionTypes: tipos } : {}),
       }),
       // BX1 / CY6: «algo abajo» = diagnóstico hecho o prácticas hechas; el diagnóstico mismo nunca lo tiene. El portal cuenta igual.
       hayAlgoAbajoDe(tipo, materia),
@@ -384,7 +388,8 @@ export default function MateriaAutodidactaPage() {
           )
         )
       }
-      onEmpezar={(temas, cantidad) => empezar('medida', 'practica', temas, cantidad)}
+      area={materia.area}
+      onEmpezar={(temas, cantidad, tipos) => empezar('medida', 'practica', temas, cantidad, undefined, tipos)}
       tipoSugerido={tipoDeTrabajoSugerido(materia.area)}
       alTrabajoPractico={(temas, tipo) => {
         // BI2: también el TP deja una foto, así al volver se ve «Qué cambió» (sólo si se guardó un resultado nuevo).

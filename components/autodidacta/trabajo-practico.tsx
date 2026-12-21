@@ -9,6 +9,8 @@ import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progre
 import { Cargando } from '@/components/sistema/cargando'
 import { Insignia } from '@/components/sistema/insignia'
 import { EssayInput } from '@/components/quiz-answer-inputs/essay-input'
+import { NavegacionDeConsignas } from '@/components/autodidacta/navegacion-de-consignas'
+import { armarBorrador, claveDelBorrador, contarPalabras, estadoDeConsigna, leerBorrador, MINIMO_PALABRAS } from '@/lib/borrador-tp'
 import { pedirJson } from '@/lib/pedir-json'
 import { useEsperaLarga } from '@/hooks/use-espera-larga'
 import { useViewerId } from '@/hooks/use-viewer-id'
@@ -82,6 +84,17 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   const viewerId = useViewerId()
   const [correcciones, setCorrecciones] = useState<CorreccionDeConsigna[]>([])
   const [error, setError] = useState<string | null>(null)
+  // BW5: la consigna que se ve, las que faltaron al intentar entregar, el borrador y el foco pendiente.
+  // Al seguir un trabajo empezado (CV2) se abre en la primera consigna sin terminar (o en la primera si están todas) y el foco va a su campo.
+  const primeraSinTerminar = borrador ? Math.max(0, borrador.consignas.findIndex((c) => (borrador.textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA)) : 0
+  const [actual, setActual] = useState(primeraSinTerminar)
+  const [marcadas, setMarcadas] = useState<ReadonlySet<number>>(new Set())
+  const [guardadoEn, setGuardadoEn] = useState<number | null>(null)
+  const [ahora, setAhora] = useState(0)
+  const [recuperado, setRecuperado] = useState(Boolean(borrador))
+  const enfocar = useRef<number | null>(borrador ? primeraSinTerminar : null)
+  const panel = useRef<HTMLDivElement>(null)
+  const clave = claveDelBorrador(materia.id, tipoDeTrabajo, temas)
   // LS118c · «Armando…» se escribe recién cuando la región viva ya está montada (vacía en el primer dibujo). Es de mejor esfuerzo: la región y el texto llegan casi en el mismo
   // momento y no hay garantía de que se anuncie; naciendo ya con su texto, seguro no se anunciaría. No se agrega ningún retraso.
   const [montado, setMontado] = useState(false)
@@ -104,6 +117,19 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   useEffect(() => {
     if (pedido.current) return
     pedido.current = true
+    // BW5: sin sesión (el borrador de CM1 va por `borrador` y por persona), un borrador vigente del navegador se sigue sin armar consignas nuevas (no gasta otra práctica).
+    const delNavegador = viewerId ? null : leerBorrador(almacenDelNavegador(), clave, Date.now())
+    if (delNavegador) {
+      // Se aplica en la microtarea siguiente (el borrador se leyó del almacenamiento del navegador, que el servidor no tiene).
+      void Promise.resolve().then(() => {
+        setConsignas(delNavegador.consignas)
+        setTextos(delNavegador.textos)
+        setFirmadas({ firma: delNavegador.firma, emitidoEn: delNavegador.emitidoEn })
+        setRecuperado(true)
+        setEtapa('respondiendo')
+      })
+      return
+    }
     void post({ accion: 'generar', temas, ...(tipoDeTrabajo && tipoDeTrabajo !== 'variado' ? { tipoDeTrabajo } : {}) }).then((res) => {
       if ('error' in res || !res.data.consignas) {
         // '' = la sesión venció: lo dice la franja global y acá no se pinta un segundo alerta.
@@ -116,21 +142,6 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
       setEtapa('respondiendo')
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: el pedido de «generar» sale una sola vez al montar (lo guarda `pedido`); `post`, `temas` y `tipoDeTrabajo` son los de ese primer dibujo
-  }, [])
-
-  // CV2 · Seguir un trabajo empezado (Enter en «Seguir» de la capa): el foco va al campo de la primera consigna sin terminar (si todas
-  // están terminadas, al primero), no a <main>. Una sola vez (el `ref` sobrevive al doble montaje de StrictMode); sin borrador no hace nada.
-  const seccion = useRef<HTMLElement>(null)
-  const focoDelBorrador = useRef(false)
-  const borradorInicial = useRef(borrador)
-  useEffect(() => {
-    const borrador = borradorInicial.current
-    if (!borrador || focoDelBorrador.current) return
-    focoDelBorrador.current = true
-    const campos = seccion.current?.querySelectorAll('textarea')
-    if (!campos || campos.length === 0) return
-    const primera = borrador.consignas.findIndex((c) => (borrador.textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA)
-    campos[primera === -1 ? 0 : Math.min(primera, campos.length - 1)].focus()
   }, [])
 
   // El foco acompaña el cambio de pantalla: a la devolución, o al error si falló.
@@ -147,10 +158,24 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
     alCambiar({ ocupado })
   }, [alCambiar, ocupado])
 
-  // CM1: se guarda en cada cambio de texto; la firma guardada es la de siempre, así que al entregar corrige igual.
-  function guardar(siguientes: Record<string, string>) {
-    if (viewerId && firmadas) {
-      guardarBorradorDelTP(almacenDelNavegador(), viewerId, armarBorradorDelTP({ programId: materia.id, temas: borrador?.temas ?? temas, tipoDeTrabajo: borrador?.tipoDeTrabajo ?? tipoDeTrabajo, consignas, firma: firmadas.firma, emitidoEn: firmadas.emitidoEn, textos: siguientes }, { ahora: new Date() }))
+  // CM1 · Se guarda en cada cambio de texto; la firma guardada es la de siempre, así que al entregar corrige igual. Con sesión va el borrador por persona
+  // (CQ3, 7 días); sin ella (BW5) el del navegador, por materia, tipo y temas. `mostrar` es el «Guardar borrador» a mano: avisa que quedó guardado.
+  function guardar(siguientes: Record<string, string>, mostrar = false) {
+    if (!firmadas || consignas.length === 0) return
+    const instante = new Date()
+    const t = instante.getTime()
+    if (viewerId) {
+      guardarBorradorDelTP(almacenDelNavegador(), viewerId, armarBorradorDelTP({ programId: materia.id, temas: borrador?.temas ?? temas, tipoDeTrabajo: borrador?.tipoDeTrabajo ?? tipoDeTrabajo, consignas, firma: firmadas.firma, emitidoEn: firmadas.emitidoEn, textos: siguientes }, { ahora: instante }))
+    } else {
+      try {
+        almacenDelNavegador()?.setItem(clave, JSON.stringify(armarBorrador({ consignas, textos: siguientes, firma: firmadas.firma, emitidoEn: firmadas.emitidoEn, ahora: t })))
+      } catch {
+        /* sin almacenamiento o sin lugar: el trabajo sigue en pantalla */
+      }
+    }
+    if (mostrar) {
+      setGuardadoEn(t)
+      setAhora(t)
     }
   }
   function escribir(consignaId: string, texto: string) {
@@ -171,7 +196,31 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
     }
   })
 
-  const sinEscribir = consignas.filter((c) => (textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA).length
+  const estados = consignas.map((c) => estadoDeConsigna(textos[c.id] ?? '', MINIMO_RESPUESTA))
+  const faltan = estados.flatMap((e, i) => (e === 'lista' ? [] : [i]))
+
+  useEffect(() => {
+    if (guardadoEn === null) return
+    const id = window.setInterval(() => setAhora(Date.now()), 30_000)
+    return () => window.clearInterval(id)
+  }, [guardadoEn])
+  // Al marcar lo que falta, el foco va al campo de la primera (ya visible en este dibujo).
+  useEffect(() => {
+    if (enfocar.current === null) return
+    panel.current?.querySelector<HTMLTextAreaElement>(`[data-consigna-campo="${enfocar.current}"] textarea`)?.focus()
+    enfocar.current = null
+  }, [actual, marcadas])
+
+  function intentarEntrega() {
+    if (faltan.length > 0) {
+      setMarcadas(new Set(faltan))
+      setActual(faltan[0])
+      enfocar.current = faltan[0]
+      return
+    }
+    setMarcadas(new Set())
+    void entregar()
+  }
 
   async function entregar() {
     setError(null)
@@ -190,8 +239,13 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
       setEtapa('respondiendo')
       return
     }
-    // CM1: llegó la devolución: el borrador ya no hace falta (si la corrección falla, queda guardado).
+    // CM1: llegó la devolución: el borrador ya no hace falta (si la corrección falla, queda guardado). También el de BW5 (sin sesión).
     if (viewerId) descartarBorradorDelTP(almacenDelNavegador(), viewerId, materia.id)
+    try {
+      window.localStorage.removeItem(clave)
+    } catch {
+      /* nada que borrar */
+    }
     setCorrecciones(res.data.correcciones)
     setEtapa('devolucion')
   }
@@ -271,7 +325,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
 
   const corrigiendo = etapa === 'corrigiendo'
   return (
-    <section ref={seccion} className="space-y-4" aria-labelledby="tp-titulo" aria-busy={corrigiendo}>
+    <section className="space-y-4" aria-labelledby="tp-titulo" aria-busy={corrigiendo}>
       <div>
         <h2 id="tp-titulo" className="titulo-m text-texto">{T.titulo}</h2>
         <p className="nota text-texto-suave">{T.intro(consignas.length)}</p>
@@ -287,18 +341,35 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
           </p>
         )}
       </div>
-      {consignas.map((c, i) => (
-        <div key={c.id} className="space-y-2">
-          <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
-          <p className="cuerpo text-texto">{c.enunciado}</p>
-          <EssayInput question={comoPregunta(c)} value={textos[c.id] ?? ''} submitted={false} disabled={corrigiendo} etiqueta={`${T.consigna(i + 1, consignas.length)}: ${T.tuRespuesta}`} onChange={(v) => escribir(c.id, v)} />
-        </div>
-      ))}
+      {recuperado && <p className="nota text-texto-suave" data-borrador-recuperado>{T.borradorRecuperado}</p>}
+      <NavegacionDeConsignas estados={estados} actual={actual} marcadas={marcadas} alIr={setActual} />
+      <div ref={panel}>
+        {consignas.map((c, i) => (
+          <div key={c.id} className="space-y-2" hidden={i !== actual} data-consigna-campo={i}>
+            <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
+            <p className="cuerpo text-texto">{c.enunciado}</p>
+            <EssayInput question={comoPregunta(c)} value={textos[c.id] ?? ''} submitted={false} disabled={corrigiendo} etiqueta={`${T.consigna(i + 1, consignas.length)}: ${T.tuRespuesta}`} onChange={(v) => escribir(c.id, v)} />
+            <p className="nota text-texto-suave" data-minimo>{T.minimo(MINIMO_PALABRAS, contarPalabras(textos[c.id] ?? ''))}</p>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Boton variante="secundario" disabled={actual === 0 || corrigiendo} onClick={() => setActual(actual - 1)}>{T.anterior}</Boton>
+        <Boton variante="secundario" disabled={actual >= consignas.length - 1 || corrigiendo} onClick={() => setActual(actual + 1)}>{T.siguiente}</Boton>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Boton variante="secundario" disabled={corrigiendo} onClick={() => guardar(textos, true)}>{T.guardarBorrador}</Boton>
+        <p role="status" className="nota text-texto-suave" data-guardado>
+          {guardadoEn !== null && (ahora - guardadoEn < 60_000 ? T.guardadoRecien : T.guardadoHace(Math.floor((ahora - guardadoEn) / 60_000)))}
+        </p>
+      </div>
       {error && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo-s scroll-mt-24 text-texto">{error}</p>}
       {!corrigiendo && (
         <div className="space-y-2">
-          <Boton onClick={() => void entregar()} disabled={sinEscribir > 0}>{T.entregar}</Boton>
-          {sinEscribir > 0 && <p className="nota text-texto-suave">{T.faltaEscribir(sinEscribir)}</p>}
+          <Boton onClick={intentarEntrega}>{T.entregar}</Boton>
+          {marcadas.size > 0 && faltan.some((i) => marcadas.has(i)) && (
+            <p role="alert" className="nota text-texto" data-faltan>{T.faltanConsignas(faltan.filter((i) => marcadas.has(i)).map((i) => i + 1))}</p>
+          )}
         </div>
       )}
     </section>

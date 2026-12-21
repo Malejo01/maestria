@@ -13,6 +13,10 @@ describe('revanchaPermitida (decisión 1 de la tanda P)', () => {
     expect(revanchaPermitida({ practicaExtraId: 3 })).toBe(false)
     expect(revanchaPermitida({ practicaDeTarea: 12 })).toBe(false)
   })
+  it('BW4 · en el diagnóstico de «Me preparo solo» y del portal, no; en la práctica del modo autodidacta, sí', () => {
+    expect(revanchaPermitida({ autodidacta: { tipo: 'diagnostico' } })).toBe(false)
+    expect(revanchaPermitida({ autodidacta: { tipo: 'practica' } })).toBe(true)
+  })
   it('en la vista previa del docente y en un simulacro que cuenta, no', () => {
     expect(revanchaPermitida({ previewOnly: true })).toBe(false)
     expect(revanchaPermitida({ simulacroQueCuenta: true })).toBe(false)

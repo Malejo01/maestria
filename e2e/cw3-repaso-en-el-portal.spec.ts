@@ -91,7 +91,7 @@ test('1 · el invitado entra al portal y abre una materia', async () => {
   await page.waitForURL(/\/autodidacta\/\d+$/, { timeout: 60_000 })
   materiaId = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
   expect(materiaId).toBeGreaterThan(0)
-  await expect(page.getByRole('heading', { name: 'Practicá lo que quieras' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible()
   // Sin nada practicado todavía, no hay repaso.
   await expect(contenido(page).getByRole('heading', { name: 'Repasar hoy' })).toHaveCount(0)
 
@@ -120,7 +120,7 @@ test('3 · al volver a la materia: «Repasar hoy» después de «Practicá lo qu
   test.skip(!invitadoId, 'depende del caso 1')
   await page.goto(`/autodidacta/${materiaId}`)
   await esperarHidratacion(page)
-  const practicar = contenido(page).getByRole('heading', { name: 'Practicá lo que quieras' })
+  const practicar = contenido(page).getByRole('heading', { name: 'Elegí qué practicar' })
   const repaso = contenido(page).getByRole('heading', { name: 'Repasar hoy' })
   await expect(repaso).toBeVisible({ timeout: 30_000 })
   await expect(practicar).toBeVisible()

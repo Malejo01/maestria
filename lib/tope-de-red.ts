@@ -25,6 +25,7 @@ const RUTAS_LARGAS: RegExp[] = [
   /^\/api\/quiz\/(grade-short-answer|pista|revancha)(\/|$)/,
   /^\/api\/curriculum\/parse-program(\/|$)/,
   /^\/api\/ayuda\/como-hago(\/|$)/,
+  /^\/api\/i\/[^/]+\/pedir-materia(\/|$)/, // BW1b: lee el programa con IA
   /^\/api\/feedback\/avisos(\/|$)/,
   /^\/api\/autodidacta\/[^/]+\/trabajo-practico(\/|$)/,
   /^\/api\/teacher\/(avisos|ensayos)(\/|$)/,

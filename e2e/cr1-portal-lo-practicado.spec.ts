@@ -31,7 +31,7 @@ const DIR = carpetaDeCapturas('cr1')
 const T = {
   sabes: 'Lo que ya sabés',
   reforzar: 'Lo que tenés que reforzar',
-  practicar: 'Practicá lo que quieras',
+  practicar: 'Elegí qué practicar',
   diagnostico: '¿Querés saber por dónde empezar?',
 }
 

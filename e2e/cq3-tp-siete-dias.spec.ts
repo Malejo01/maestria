@@ -102,8 +102,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       await armarElTP(p)
       expect(cuenta.generar).toBe(1)
       await expect(p.getByTestId('tp-autoguardado')).toHaveText(TRABAJO_PRACTICO.autoguardado)
+      // BW5: el trabajo va de a una consigna (las otras quedan ocultas): `campos` es el visible; `todos`, los tres.
       const campos = p.getByRole('textbox', { name: /^Consigna \d+ de \d+/ })
-      await campos.nth(0).fill(TEXTO)
+      const todos = p.getByRole('textbox', { name: /^Consigna \d+ de \d+/, includeHidden: true })
+      await campos.fill(TEXTO)
       await sinGravesNiCriticos(p, 'el trabajo, respondiendo')
 
       // Volver a la materia: sin diálogo, y el trabajo queda esperando.
@@ -117,7 +119,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       await expect(tarjeta).toContainText('Se guarda en este dispositivo hasta el')
       await sinGravesNiCriticos(p, 'la tarjeta «seguir donde estaba»')
       await tarjeta.getByRole('button', { name: T.seguir }).click()
-      await expect(campos.nth(0)).toHaveValue(TEXTO)
+      await expect(todos.nth(0)).toHaveValue(TEXTO)
       expect(cuenta.generar).toBe(1)
 
       // Entrando desde cero (otra visita) sí aparece la capa a pantalla completa.
@@ -129,10 +131,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       await expect(capa).toBeVisible({ timeout: 60_000 })
       await sinGravesNiCriticos(p, 'la capa «seguir donde estaba»')
       await capa.getByRole('button', { name: T.seguir }).click()
-      await expect(campos.nth(0)).toHaveValue(TEXTO)
+      await expect(todos.nth(0)).toHaveValue(TEXTO)
       expect(cuenta.generar).toBe(1)
 
-      for (const i of [1, 2]) await campos.nth(i).fill(TEXTO)
+      // Seguir abre en la primera consigna sin terminar (la 2): se completa esa, se pasa a la 3 con «Siguiente» y se completa.
+      await campos.fill(TEXTO)
+      await p.getByRole('button', { name: TRABAJO_PRACTICO.siguiente }).click()
+      await campos.fill(TEXTO)
       await p.getByRole('button', { name: TRABAJO_PRACTICO.entregar }).click()
       await expect(p.getByRole('heading', { name: TRABAJO_PRACTICO.devolucionTitulo })).toBeVisible({ timeout: 30_000 })
       expect(cuenta.corregir).toBe(1)

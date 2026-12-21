@@ -86,17 +86,7 @@ async function preguntaNueva(page: Page, anterior: string): Promise<string> {
   return lugar.innerText()
 }
 
-/** Diagnóstico: devolución al final. `acertar(i)` decide cada pregunta (0 = la primera). */
-async function responderAlFinal(page: Page, cuantas: number, acertar: (i: number) => boolean) {
-  let anterior = ''
-  for (let i = 0; i < cuantas; i++) {
-    anterior = await preguntaNueva(page, anterior)
-    await page.getByRole('radio', { name: acertar(i) ? /Respuesta correcta/ : /Respuesta errada uno/ }).click()
-    await page.getByRole('button', { name: i === cuantas - 1 ? 'Terminar' : 'Siguiente', exact: true }).click()
-  }
-}
-
-/** Práctica: devolución en cada pregunta. */
+/** Práctica y diagnóstico (BW4): devolución en cada pregunta. */
 async function responderConDevolucion(page: Page, cuantas: number, acertar: (i: number) => boolean) {
   let anterior = ''
   for (let i = 0; i < cuantas; i++) {
@@ -150,12 +140,10 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     await page.goto(`/autodidacta/${materiaId}`)
     await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
     await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
-    // BX2: con cuenta y sin diagnóstico, «Practicá lo que quieras» va primero y su «Empezar» está deshabilitado hasta elegir: el del diagnóstico es el habilitado.
-    await page.getByRole('button', { name: 'Empezar', exact: true }).and(page.locator(':enabled')).first().click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     const deDiagnostico = Math.max(5, UNIDADES.flatMap((u) => u.topics).length)
     expect(sim.pedidos[0]).toMatchObject({ autodidactaTipo: 'diagnostico', questionCount: deDiagnostico })
-    await responderAlFinal(page, deDiagnostico, (i) => i % 2 === 0)
+    await responderConDevolucion(page, deDiagnostico, (i) => i % 2 === 0) // BW4: el diagnóstico corrige y explica en cada pregunta
     await expect(page.getByText(RESULTADOS.practica.bien(3, deDiagnostico))).toBeVisible({ timeout: 30_000 })
     sinNota(await page.locator('body').innerText(), 'el resultado del diagnóstico')
     await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
@@ -166,7 +154,7 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     await esperarHidratacion(page)
     await practicar.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuantas(5), exact: true }).click()
-    await practicar.getByRole('button', { name: AUTODIDACTA.practicar.empezar, exact: true }).click()
+    await practicar.getByRole('button', { name: /^Generar/ }).click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     expect(sim.pedidos.at(-1)).toMatchObject({ autodidactaTipo: 'practica', questionCount: 5 })
     await responderConDevolucion(page, 5, (i) => i < 3)

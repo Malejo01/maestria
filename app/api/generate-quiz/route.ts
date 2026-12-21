@@ -32,7 +32,7 @@ import { puedeGenerar, type TipoDeResultado } from '@/lib/autodidacta'
 import { AUTODIDACTA, PRACTICA_SIN_CUENTA, PRACTICA_TEMAS, PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { sql } from '@/lib/db'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { acotarPedidoDelInvitado, mensajeDeRechazo, permisoDePracticaDelInvitado } from '@/lib/practica-invitado'
+import { acotarPedidoDelInvitado, MAXIMO_DE_PREGUNTAS_DEL_PORTAL, mensajeDeRechazo, permisoDePracticaDelInvitado } from '@/lib/practica-invitado'
 import { gruposDelInvitado } from '@/lib/practica-invitado-server'
 import { temasPedidosAbiertos } from '@/lib/practica-temas'
 import { temasAbiertosParaElAlumno } from '@/lib/practica-temas-server'
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
       return Response.json({ questions: [], error: mensajeDeRechazo(permiso.motivo), rechazadaPorGrupo: permiso.motivo }, { status: 403 })
     }
     // Materia, temas y unidades salen del programa del grupo; el texto libre del navegador no llega al prompt.
-    params = acotarPedidoDelInvitado(params, permiso)
+    params = acotarPedidoDelInvitado(params, permiso, portalDelInvitado?.portal != null ? MAXIMO_DE_PREGUNTAS_DEL_PORTAL : undefined)
   }
 
   // AK1: un alumno con cuenta practica sólo los temas que su docente abrió.

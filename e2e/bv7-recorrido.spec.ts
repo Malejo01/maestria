@@ -8,7 +8,7 @@ import { carpetaDeCapturas } from './capturas'
  * Tanda BV · BV7 · El recorrido de la demo institucional CON IA REAL (staging genera con Claude Haiku).
  *
  *   1. Rectora (Android 390 × 844, táctil, sin cookies): portada -> Profesorado de Matemática -> Análisis Matemático I ->
- *      «Rectora (prueba)» -> «Practicá lo que quieras» -> «Todo el programa», 5 preguntas -> responde las 5 (cualquier tipo
+ *      «Rectora (prueba)» -> «Elegí qué practicar» -> «Todo el programa», 5 preguntas -> responde las 5 (cualquier tipo
  *      que salga) -> resultado -> «Elegir otra materia».
  *   2. Secretaria (escritorio 1280 × 800, sin cookies): Profesorado de Educación Primaria -> Ciencias Sociales y su Didáctica ->
  *      «Secretaria (prueba)» -> «Una unidad» (la primera) -> «Trabajo práctico» -> consignas -> una respuesta corta ficticia en
@@ -254,25 +254,25 @@ test('1 · Rectora (Android 390 × 844): Análisis Matemático I, 5 preguntas co
     const tEntrar = Date.now()
     await tocar(dialogo.getByRole('button', { name: /^Entrar a / }))
     await p.waitForURL(/\/autodidacta\/\d+$/, { timeout: PASO })
-    await expect(p.getByRole('heading', { name: 'Practicá lo que quieras' })).toBeVisible({ timeout: PASO })
+    await expect(p.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible({ timeout: PASO })
     medidas.rectora.hastaLaMateria_ms = Date.now() - tEntrar
     medidas.rectora.desdeTocarLaMateria_ms = Date.now() - t0
     console.log(`[bv7] rectora: «Entrar» -> pantalla de la materia: ${medidas.rectora.hastaLaMateria_ms} ms (desde tocar la materia, con el nombre: ${medidas.rectora.desdeTocarLaMateria_ms} ms)`)
     await mirarMain(p, 'rectora', 'materia')
     await captura(p, 'rectora-04-materia', true)
 
-    // Practicá lo que quieras -> Todo el programa, 5 preguntas.
-    await tocar(p.getByRole('button', { name: 'Todo el programa', exact: true }))
+    // Elegí qué practicar -> Todo el programa (viene tildado), 5 preguntas.
+    await expect(p.getByRole('checkbox', { name: 'Todo el programa' })).toBeChecked()
     await tocar(p.getByRole('button', { name: '5 preguntas', exact: true }))
     await mirarMain(p, 'rectora', 'practicar')
     await captura(p, 'rectora-05-practicar')
     const tEmpezar = Date.now()
-    await tocar(p.getByRole('button', { name: 'Empezar', exact: true }))
+    await tocar(p.getByRole('button', { name: 'Generar 5 preguntas', exact: true }))
     await p.getByRole('button', { name: /^Verificar/ }).waitFor({ state: 'visible', timeout: PASO })
     medidas.rectora.empezarAPrimeraPregunta_ms = Date.now() - tEmpezar
     medidas.rectora.toquesHastaLaPrimeraPregunta = cuenta.toques
     cuenta.activo = false
-    console.log(`[bv7] rectora: «Empezar» -> primera pregunta (IA real): ${medidas.rectora.empezarAPrimeraPregunta_ms} ms; toques hasta la primera pregunta: ${cuenta.toques}`)
+    console.log(`[bv7] rectora: «Generar» -> primera pregunta (IA real): ${medidas.rectora.empezarAPrimeraPregunta_ms} ms; toques hasta la primera pregunta: ${cuenta.toques}`)
     await mirarMain(p, 'rectora', 'primera pregunta')
     await captura(p, 'rectora-06-primera-pregunta')
 
@@ -327,15 +327,15 @@ test('2 · Secretaria (escritorio 1280 × 800): Ciencias Sociales, una unidad, t
     const tEntrar = Date.now()
     await tocar(dialogo.getByRole('button', { name: /^Entrar a / }))
     await p.waitForURL(/\/autodidacta\/\d+$/, { timeout: PASO })
-    await expect(p.getByRole('heading', { name: 'Practicá lo que quieras' })).toBeVisible({ timeout: PASO })
+    await expect(p.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible({ timeout: PASO })
     medidas.secretaria.hastaLaMateria_ms = Date.now() - tEntrar
     console.log(`[bv7] secretaria: «Entrar» -> pantalla de la materia: ${medidas.secretaria.hastaLaMateria_ms} ms`)
     await mirarMain(p, 'secretaria', 'materia')
     await captura(p, 'secretaria-04-materia', true)
 
     // Una unidad (la primera) -> Trabajo práctico.
-    await tocar(p.getByRole('button', { name: 'Una unidad', exact: true }))
-    await p.getByRole('checkbox').first().check()
+    await p.getByRole('checkbox', { name: 'Todo el programa' }).uncheck()
+    await p.getByRole('checkbox').nth(1).check() // la primera unidad (el 0 es «Todo el programa»)
     await tocar(p.getByRole('button', { name: 'Trabajo práctico', exact: true }))
     await mirarMain(p, 'secretaria', 'practicar')
     await captura(p, 'secretaria-05-trabajo-practico', true)
@@ -345,14 +345,15 @@ test('2 · Secretaria (escritorio 1280 × 800): Ciencias Sociales, una unidad, t
     const campos = p.getByRole('textbox', { name: /^Consigna \d+ de \d+/ })
     await campos.first().waitFor({ state: 'visible', timeout: PASO })
     medidas.secretaria.empezarAConsignas_ms = Date.now() - tEmpezar
-    const n = await campos.count()
+    const n = await p.getByRole('textbox', { name: /^Consigna \d+ de \d+/, includeHidden: true }).count() // BW5: de a una consigna, las otras ocultas
     medidas.secretaria.consignas = n
     console.log(`[bv7] secretaria: «Empezar el trabajo práctico» -> ${n} consignas (IA real): ${medidas.secretaria.empezarAConsignas_ms} ms`)
     await mirarMain(p, 'secretaria', 'consignas')
     await captura(p, 'secretaria-06-consignas', true)
 
     for (let i = 0; i < n; i++) {
-      await campos.nth(i).fill(`Respuesta ficticia ${i + 1}: lo explico con mis palabras, con un ejemplo de aula y la razón de por qué ocurre.`)
+      await campos.fill(`Respuesta ficticia ${i + 1}: lo explico con mis palabras, con un ejemplo de aula y la razón de por qué ocurre.`)
+      if (i < n - 1) await p.getByRole('button', { name: 'Siguiente', exact: true }).click()
     }
     const entregar = p.getByRole('button', { name: 'Entregar para corregir' })
     await expect(entregar).toBeEnabled()
