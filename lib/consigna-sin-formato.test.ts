@@ -69,6 +69,10 @@ describe('consigna-sin-formato · lo que NO cae (conservador a propósito)', () 
     pasa('En un trabajo escrito, las palabras extranjeras van en cursiva. ¿Verdadero o falso?')
     pasa('¿Qué es una fotografía en color frente a una en blanco y negro?')
     pasa('El sustancia es de color rojo y se disuelve en agua. ¿Qué tipo de mezcla es?')
+    // Revisión de BW: Informática/procesador de textos habla del formato como acción.
+    pasa('¿Qué atajo de teclado pone el texto en negrita en un procesador?')
+    pasa('¿Qué botón aplica el formato en cursiva a una palabra?')
+    pasa('¿Con qué opción se convierte la selección en negrita?')
   })
 
   it('el texto está en la consigna', () => {

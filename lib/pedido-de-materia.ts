@@ -14,6 +14,8 @@ export const CLAVE_DEL_PEDIDO = 'pedidoDeAlumno'
 /** Topes por día (ventana de 24 h) de los pedidos que quedaron guardados. */
 export const PEDIDOS_POR_INVITADO_POR_DIA = 3
 export const PEDIDOS_POR_INSTITUTO_POR_DIA = 10
+/** 4 MB y no los 5 de /admin/programas: Vercel corta el cuerpo de una función en 4,5 MB con un 413 sin JSON, y el alumno vería un error genérico. */
+export const PESO_MAXIMO_DEL_PEDIDO = 4 * 1024 * 1024
 
 export const LARGO_MAXIMO_DEL_NOMBRE_DE_MATERIA = 120
 export const LARGO_MAXIMO_DEL_EMAIL = 254

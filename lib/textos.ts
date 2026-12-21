@@ -3126,7 +3126,7 @@ export const PEDIR_MATERIA = {
   carrera: 'Carrera',
   carreraSinElegir: 'Elegí la carrera',
   programa: 'Programa de la materia',
-  programaAyuda: 'PDF o Word, hasta 5 MB.',
+  programaAyuda: 'PDF o Word, hasta 4 MB.',
   email: 'Tu email (opcional)',
   emailAyuda: 'Solo para avisarte cuando esté lista. No lo usamos para otra cosa.',
   /** Solo si todavía no entró nadie: el pedido se hace como invitado. */
@@ -3142,7 +3142,7 @@ export const PEDIR_MATERIA = {
     faltaAnio: 'Elegí el año.',
     faltaCarrera: 'Elegí la carrera.',
     faltaArchivo: 'Elegí el programa en PDF o Word.',
-    muyGrande: 'El archivo pesa más de 5 MB. Probá con uno más liviano o con otra versión del programa.',
+    muyGrande: 'El archivo pesa más de 4 MB. Probá con uno más liviano o con otra versión del programa.',
     tipoInvalido: 'Tiene que ser un PDF o un Word (.doc o .docx).',
     emailInvalido: 'Revisá el email, o dejalo vacío.',
     noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',

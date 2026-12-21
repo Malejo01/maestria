@@ -5,8 +5,7 @@ import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { Campo, CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { SelectorDeArchivo } from '@/components/sistema/selector-de-archivo'
-import { PESO_MAXIMO_BYTES } from '@/lib/lectura-programa'
-import { ANIO_MAXIMO, esArchivoDePedido } from '@/lib/pedido-de-materia'
+import { ANIO_MAXIMO, esArchivoDePedido, PESO_MAXIMO_DEL_PEDIDO } from '@/lib/pedido-de-materia'
 import { PEDIR_MATERIA as T } from '@/lib/textos'
 
 const ACEPTA = '.pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword'
@@ -50,7 +49,7 @@ export function PedirMateria({
   function elegirArchivo(f: File | null) {
     setArchivo(f)
     if (f && !esArchivoDePedido(f.name, f.type)) setErrores((e) => ({ ...e, archivo: T.errores.tipoInvalido }))
-    else if (f && f.size > PESO_MAXIMO_BYTES) setErrores((e) => ({ ...e, archivo: T.errores.muyGrande }))
+    else if (f && f.size > PESO_MAXIMO_DEL_PEDIDO) setErrores((e) => ({ ...e, archivo: T.errores.muyGrande }))
     else setErrores((e) => ({ ...e, archivo: undefined }))
   }
 
@@ -63,7 +62,7 @@ export function PedirMateria({
     if (carreras.length > 1 && !carrera) nuevos.carrera = T.errores.faltaCarrera
     if (!archivo) nuevos.archivo = T.errores.faltaArchivo
     else if (!esArchivoDePedido(archivo.name, archivo.type)) nuevos.archivo = T.errores.tipoInvalido
-    else if (archivo.size > PESO_MAXIMO_BYTES) nuevos.archivo = T.errores.muyGrande
+    else if (archivo.size > PESO_MAXIMO_DEL_PEDIDO) nuevos.archivo = T.errores.muyGrande
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nuevos.email = T.errores.emailInvalido
     if (!entro && !tuNombre.trim()) nuevos.tuNombre = T.errores.faltaTuNombre
     setErrores(nuevos)
