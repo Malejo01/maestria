@@ -2767,6 +2767,7 @@ export const ADMIN = {
     planes: 'Planes',
     codigos: 'Códigos',
     programas: 'Programas',
+    instituciones: 'Instituciones',
     docentes: 'Docentes',
     opiniones: 'Opiniones',
     salud: 'Salud',
@@ -2783,6 +2784,7 @@ export const ADMIN = {
   tarjetas: {
     codigos: 'Crear y desactivar códigos de descuento',
     programas: 'Cargar, revisar y publicar programas para compartir',
+    instituciones: 'El portal de cada instituto: carreras y programas',
     opiniones: 'Lo que opinan los alumnos que se preparan por su cuenta',
     reportes: (n: number) => (n === 0 ? 'Ninguno nuevo' : n === 1 ? '1 nuevo' : `${n} nuevos`),
     embudo: (n: number) => (n === 0 ? 'Nadie trabado más de 3 días' : n === 1 ? '1 docente trabado más de 3 días' : `${n} docentes trabados más de 3 días`),
@@ -3039,11 +3041,56 @@ export const AUTODIDACTA = {
     cuestionario: 'Cuestionario',
     trabajoPractico: 'Trabajo práctico',
     elegiAlgo: 'Marcá una o más unidades para empezar.',
+    /** BV5b: el alcance a la vista en el portal (todo, una unidad o un tema). */
+    unaUnidad: 'Una unidad',
+    unTema: 'Un tema',
+    temaLabel: 'Elegí el tema',
+    temaSinElegir: 'Elegí un tema',
+    elegiUnTema: 'Elegí un tema para empezar.',
     empezar: 'Empezar',
     empezarTP: 'Empezar el trabajo práctico',
     /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */
     tipoDeTrabajoLegend: 'Qué tipo de trabajo',
     sugerido: 'Sugerido para tu materia',
+  },
+} as const
+
+/** BV3 y BV4 · El portal del instituto (`/i/<slug>`): la portada y la entrada sin cuenta. Voseo, para adultos. */
+export const PORTAL = {
+  portada: {
+    sinCuenta: 'Practicá con los programas de tus materias. No hace falta cuenta.',
+    vacio: 'Todavía no hay materias cargadas. Volvé en un rato.',
+    otrasMaterias: 'Otras materias',
+    materias: (n: number) => (n === 1 ? '1 materia' : `${n} materias`),
+    sinAnio: 'Sin año',
+    anio: (n: number) => `${n}.º año`,
+    nota: (unidades: number, temas: number) =>
+      `${unidades === 1 ? '1 unidad' : `${unidades} unidades`} · ${temas === 1 ? '1 tema' : `${temas} temas`}`,
+    hola: (nombre: string) => `Hola, ${nombre}`,
+    noSoy: (nombre: string) => `No soy ${nombre}`,
+    yaTengoCuenta: 'Ya tengo cuenta',
+  },
+  buscador: {
+    etiqueta: 'Buscá tu materia',
+    /** BV10 · El ejemplo dentro del campo, para que se entienda qué se escribe. */
+    placeholder: 'Ej.: álgebra',
+    sinResultado: (q: string) => `No encontramos «${q}». Probá con otra palabra.`,
+  },
+  entrar: {
+    titulo: '¿Cómo te llamás?',
+    ayuda: 'Solo para que veas tu progreso. No hace falta cuenta.',
+    campo: 'Tu nombre',
+    boton: (materia: string) => `Entrar a ${materia}`,
+    entrando: 'Entrando…',
+  },
+  errores: {
+    nombreVacio: 'Escribí tu nombre para seguir.',
+    red: 'No pudimos entrarte. Probá de nuevo.',
+    tope: 'Hay muchas entradas desde esta conexión. Probá en unos minutos.',
+    noPudimosSalir: 'No pudimos cerrar tu sesión. Probá de nuevo.',
+    noEncontrado: 'No encontramos esa materia.',
+    necesitaEntrar: 'Primero escribí tu nombre para entrar.',
+    noSePudo: 'No pudimos armar tu materia. Probá de nuevo en un rato.',
   },
 } as const
 
@@ -3120,6 +3167,12 @@ export const TRABAJO_PRACTICO = {
   /** BK2: el fragmento de un comentario lo escribe la IA para el ejercicio: no es una cita real. */
   fragmentoInventado: 'El fragmento lo escribimos para este ejercicio: no es una cita de un autor ni de un documento real.',
   armando: 'Armando las consignas…',
+  /** BV10: el vínculo de arriba, para salir del trabajo sin entregarlo. */
+  volverALaMateria: 'Volver a la materia',
+  salirTitulo: (materia?: string) => (materia ? `¿Salir del trabajo práctico de «${materia}»?` : '¿Salir del trabajo práctico?'),
+  salirDetalle: 'Lo que escribiste se pierde.',
+  salirConfirmar: 'Sí, salir',
+  salirCancelar: 'Seguir con el trabajo',
   titulo: 'Trabajo práctico',
   intro: (n: number) => (n === 1 ? 'Una consigna para desarrollar.' : `${n} consignas para desarrollar. Respondé cada una con tus palabras: no hay nota, hay una devolución para que sepas qué reforzar.`),
   consigna: (n: number, total: number) => `Consigna ${n} de ${total}`,
@@ -3324,6 +3377,101 @@ export const PAGAR = {
     titulo: 'Últimos pagos',
     ninguno: 'Todavía no hay pagos desde la app.',
     estado: { pendiente: 'Pendiente', aprobado: 'Acreditado', rechazado: 'Rechazado', cancelado: 'Cancelado' },
+  },
+} as const
+
+/** BV2 · /admin/instituciones: el instituto del portal (nombre, link, carreras, programas asignados y la llave). Solo admin. */
+export const ADMIN_INSTITUCIONES = {
+  titulo: 'Instituciones',
+  detalle: 'El portal de cada instituto: su link, sus carreras y los programas que se ven. Se prende cuando está listo.',
+  faltaMigracion: 'Falta correr la migración 074 en esta base.',
+  noSePudo: 'No se pudieron leer las instituciones.',
+  variableApagada: 'El portal está apagado en todo MaestrIA: falta la variable.',
+  vistaDocente: 'Ver la vista docente de ejemplo',
+  lista: {
+    titulo: 'Institutos',
+    vacia: 'Todavía no hay institutos. Creá el primero.',
+    sinSlug: 'Sin link todavía',
+    portalPrendido: 'Portal prendido',
+    portalApagado: 'Portal apagado',
+    programas: (asignados: number, publicados: number) =>
+      `${asignados === 1 ? '1 programa asignado' : `${asignados} programas asignados`} · ${publicados === 1 ? '1 publicado' : `${publicados} publicados`}`,
+    abrir: 'Abrir',
+  },
+  nueva: {
+    titulo: 'Nuevo instituto',
+    boton: 'Crear instituto',
+    creando: 'Creando…',
+  },
+  volver: 'Volver a Instituciones',
+  datos: {
+    titulo: 'Datos del instituto',
+    nombre: 'Nombre',
+    slug: 'Link del instituto',
+    slugAyuda: 'De 3 a 40 letras minúsculas, números y guiones. Es la parte final del link.',
+    slugUsar: 'Usar el sugerido',
+    descripcion: 'Descripción corta',
+    guardar: 'Guardar datos',
+    guardando: 'Guardando…',
+    guardado: 'Datos guardados.',
+    avisoLink: 'El portal está prendido: si cambiás el link, el viejo deja de funcionar.',
+  },
+  carreras: {
+    titulo: 'Carreras, en orden',
+    detalle: 'Así se ordenan en la portada. Las carreras de los programas que no estén acá van después.',
+    nueva: 'Nueva carrera',
+    agregar: 'Agregar carrera',
+    vacia: 'Todavía no hay carreras.',
+    subir: (n: string) => `Subir ${n}`,
+    bajar: (n: string) => `Bajar ${n}`,
+    quitar: (n: string) => `Quitar ${n}`,
+    quedo: (n: string, lugar: number) => `${n} quedó en el lugar ${lugar}`,
+  },
+  asignar: {
+    titulo: 'Programas del instituto',
+    detalle: 'Tildá los que se ven en la portada. Un programa está en un solo instituto: si lo tildás acá, sale del otro.',
+    vacia: 'Todavía no hay programas cargados.',
+    borrador: 'No se ve hasta que lo publiques',
+    guardar: 'Guardar programas',
+    guardando: 'Guardando…',
+    guardado: 'Programas guardados.',
+    enOtro: (instituto: string) => `Está en ${instituto}; si lo tildás, sale de ahí`,
+  },
+  llave: {
+    titulo: 'Portal',
+    prendido: 'El portal está prendido: cualquiera con el link puede entrar sin cuenta.',
+    apagado: 'El portal está apagado: el link da página no encontrada.',
+    prender: 'Prender el portal',
+    apagar: 'Apagar el portal',
+    necesitaSlug: 'Para prenderlo, guardá primero el link del instituto.',
+    cambiado: 'Listo.',
+  },
+  link: {
+    titulo: 'Link del portal',
+    copiar: 'Copiar link',
+    copiado: 'Link copiado.',
+    noSePudoCopiar: 'No se pudo copiar. Seleccionalo y copialo a mano.',
+  },
+  confirmar: {
+    cancelar: 'Cancelar',
+    guardar: 'Sí, guardar',
+    apagarTitulo: (instituto: string) => `¿Apagar el portal de «${instituto}»?`,
+    apagarDetalle: 'El link deja de funcionar al instante: quien lo abra va a ver página no encontrada.',
+    apagarBoton: 'Sí, apagar el portal',
+    programasTitulo: (instituto: string) => `¿Guardar los programas de «${instituto}»?`,
+    quitados: (n: number) => (n === 1 ? 'Vas a sacar 1 programa: deja de verse en la portada.' : `Vas a sacar ${n} programas: dejan de verse en la portada.`),
+    movidos: (n: number) => (n === 1 ? 'Vas a pasar 1 programa desde otro instituto: sale de ahí.' : `Vas a pasar ${n} programas desde otros institutos: salen de ahí.`),
+    linkTitulo: (instituto: string) => `¿Cambiar el link de «${instituto}»?`,
+    linkDetalle: 'El link viejo deja de funcionar: quien lo tenga guardado va a ver página no encontrada.',
+    linkBoton: 'Sí, cambiar el link',
+  },
+  errores: {
+    datos: 'Revisá el nombre y el link: el nombre no puede estar vacío y el link lleva de 3 a 40 letras minúsculas, números y guiones.',
+    slugRepetido: 'Ese link ya lo usa otro instituto. Probá con otro.',
+    noExiste: 'No encontramos ese instituto.',
+    sinSlug: 'Para prenderlo hace falta el link del instituto.',
+    noSePudoGuardar: 'No se pudo guardar. Probá de nuevo en un momento.',
+    pedido: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.',
   },
 } as const
 
@@ -4879,6 +5027,31 @@ export const CORRECCION_FIJADA = {
   valeLaPrimera: 'Ya habías respondido esta pregunta: vale tu primera respuesta.',
 } as const
 
+/** BV5 · «Me preparo solo» cuando la materia es del portal de un instituto (invitado, sin pase). */
+export const PORTAL_MATERIA = {
+  volver: (instituto: string) => `Volver a ${instituto}`,
+  /** El banner que aparece después de la primera práctica terminada (cerrable). */
+  guardarTitulo: 'Guardá tu progreso con Google',
+  guardarDetalle: 'Con tu cuenta de Google, lo que practicaste queda guardado y lo retomás desde cualquier dispositivo.',
+  guardarBoton: 'Guardar con Google',
+  guardarCerrar: 'Ahora no',
+  guardarRegion: 'Guardar tu progreso',
+  /** Lo que sigue al terminar un trabajo práctico. */
+  elegirOtra: 'Elegir otra materia',
+  /** En el resultado, en modo portal: el plan está oculto, así que «Ver mi plan» pasa a ser esto. */
+  volverALaMateria: 'Volver a la materia',
+  /** BV10 · El resultado en modo portal: el botón de rehacer y el tono si salieron menos de la mitad bien. */
+  rehacerCuestionario: 'Volver a hacer este cuestionario',
+  resultadoBajoTitulo: 'Vamos de a poco',
+  resultadoBajoDetalle: 'Mirá las que no salieron y probá de nuevo.',
+  /** El diagnóstico, como tarjeta opcional al final. */
+  diagnosticoTitulo: '¿Querés saber por dónde empezar?',
+  diagnosticoDetalle: 'Una pregunta por tema, sin ver si acertaste hasta el final. Con esto te mostramos qué te conviene reforzar.',
+  hacerDiagnostico: 'Hacer el diagnóstico (5 min)',
+  /** Mientras el invitado va de «Mis materias» a la portada de su instituto. */
+  llevando: 'Te llevamos a tu instituto…',
+} as const
+
 /**
  * LS417 · Los textos de error que las rutas de la API devuelven en `error:` y que se repiten (3 veces o más). Voseo, sin tecnicismos,
  * diciendo qué hacer. `tests/errores-de-la-api.test.ts` falla si una ruta repite uno de estos literales en vez de usar la constante.
@@ -6301,12 +6474,55 @@ export const TITULOS_PESTANAS_DEL_GRUPO = {
   practica: 'Práctica',
 } as const
 
+/** BV6 · La vista docente de ejemplo del instituto: datos inventados, siempre marcados como «Ejemplo». */
+export const SEGUIMIENTO_EJEMPLO = {
+  cartelEtiqueta: 'Ejemplo',
+  cartel: 'Así vas a ver a tus alumnos. Los nombres y los números son inventados.',
+  notaDeOrden: 'Primero, quienes más necesitan ayuda. Tocá una columna para ordenar.',
+  institutoNoEncontrado: 'No encontramos ese instituto. Estás viendo materias de ejemplo.',
+  enlace: 'Ver el seguimiento de ejemplo',
+  titulo: 'Seguimiento de tus alumnos',
+  detalle: (instituto: string) => `Cómo se ve el seguimiento en ${instituto}.`,
+  detalleFicticio: 'Cómo se ve el seguimiento, con materias de ejemplo.',
+  migasEtiqueta: 'Dónde estás',
+  migaRaiz: 'Seguimiento',
+  materiasTitulo: 'Materias',
+  tarjetaDeMateria: (cursos: number, alumnos: number) => `${contar(cursos, 'curso', 'cursos')} · ${contar(alumnos, 'alumno', 'alumnos')}`,
+  conTemaFlojo: (cuantos: number, total: number) => `${cuantos} de ${total} necesitan repasar algún tema`,
+  cursosTitulo: (materia: string) => `Cursos de ${materia}`,
+  cursoAlumnos: (n: number) => contar(n, 'alumno', 'alumnos'),
+  temasFlojosDelCurso: 'Temas más flojos del curso:',
+  temasFlojosItem: (tema: string, alumnos: number) => `${tema} (${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'})`,
+  sinTemasFlojos: 'Ningún tema flojo en este curso.',
+  tablaEtiqueta: (curso: string) => `Alumnos de ${curso}`,
+  columnas: { alumno: 'Alumno', practico: 'Prácticas', ultima: 'Última vez', temas: 'Temas' },
+  ordenarPor: (columna: string) => `Ordenar por ${columna}`,
+  ordenAyuda: 'Ordenados por quién necesita más ayuda',
+  verFicha: (nombre: string) => `Ver la ficha de ${nombre}`,
+  practicas: (n: number) => `${n} ${n === 1 ? 'práctica' : 'prácticas'}`,
+  hace: (dias: number) => (dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : `hace ${dias} días`),
+  bien: (n: number) => `${n} bien`,
+  regular: (n: number) => `${n} regular`,
+  flojos: (n: number) => (n === 1 ? '1 flojo' : `${n} flojos`),
+  ficha: {
+    etiqueta: (nombre: string) => `Ficha de ${nombre}`,
+    cerrar: 'Cerrar la ficha',
+    practico: (practicas: string, ultima: string) => `${practicas}. Última vez: ${ultima}.`,
+    temasTitulo: 'Temas',
+    nivel: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo' },
+    repasar: (tema: string) => `Conviene repasar: ${tema}`,
+    todoBien: 'Va bien en todos los temas.',
+  },
+} as const
+
 /**
  * BD11 · Los títulos de las pestañas del navegador. El `title.template` del
  * layout raíz les agrega « · MaestrIA», así que acá van sin la marca.
  * Los nombres de personas NUNCA entran acá: se arman en páginas que exigen sesión de docente (lib/titulos.ts).
  */
 export const TITULOS = {
+  /** BV3 · La portada de un instituto (`/i/<slug>`). */
+  portal: 'Practicá con tu instituto',
   hoy: 'Hoy',
   alumnos: 'Mis alumnos',
   cursos: 'Mis cursos',
@@ -6318,6 +6534,7 @@ export const TITULOS = {
   /** LS469 · La ficha de un alumno que el docente agregó y todavía no entró. */
   invitacion: 'Alumno invitado',
   unirseAUnaInstitucion: 'Unirte a una institución',
+  seguimientoEjemplo: 'Seguimiento de ejemplo',
   progreso: 'Mi progreso',
   progresoPorTema: 'Mi progreso por tema',
   practicar: 'Practicar',
@@ -6348,6 +6565,7 @@ export const TITULOS = {
   materiaPropia: 'Mi materia',
   /** Páginas de /admin que no son una sección de la barra. */
   adminPrograma: 'Programa',
+  adminInstitucion: 'Instituto',
   adminAlumnosDelPrograma: 'Alumnos del programa',
   adminDocente: 'Docente',
 } as const

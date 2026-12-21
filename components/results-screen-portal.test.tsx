@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, render, screen } from '@testing-library/react'
+
+/** BV5c · El resultado de un cuestionario de «Me preparo solo»: el invitado del portal puede elegir otra materia; una cuenta no ve cambios. */
+const confeti = vi.hoisted(() => Object.assign(vi.fn(), { create: (): unknown => confeti }))
+vi.mock('canvas-confetti', () => ({ default: confeti }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
+vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => ({ cola: null, viewerId: null }) }))
+vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null }))
+
+import { ResultsScreen } from './results-screen'
+import { useAppStore } from '@/lib/store'
+import { AUTODIDACTA, PANTALLA_DE_RESULTADOS, PORTAL_MATERIA } from '@/lib/textos'
+import type { Answer, QuizConfig, Question } from '@/lib/types'
+
+const pregunta: Question = { id: 'q1', type: 'multiple_choice', topic: 't1', topicName: 'Fracciones', question: '¿Cuánto es 1/2 + 1/2?', explanation: 'Un entero.', options: ['0', '1', '2', '3'], correctAnswer: 1 }
+const bien = { questionId: 'q1', type: 'multiple_choice', selectedAnswer: 1, correctAnswer: 1, isCorrect: true, questionText: pregunta.question, topic: 't1', topicName: 'Fracciones' } as unknown as Answer
+const config = (autodidacta: object) =>
+  ({ subject: 'mat', subjectName: 'Matemática', topics: [{ id: 't1', name: 'Fracciones' }], mode: 'practico', questionCount: 1, autodidacta }) as unknown as QuizConfig
+
+const mal = { ...bien, selectedAnswer: 2, isCorrect: false } as unknown as Answer
+
+function montar(c: QuizConfig, respuesta: Answer = bien) {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+  act(() => {
+    useAppStore.setState({ currentQuiz: { config: c, questions: [pregunta], currentIndex: 0, answers: [respuesta], startedAt: null } })
+  })
+  render(<ResultsScreen />)
+}
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  act(() => useAppStore.getState().resetQuiz())
+})
+
+describe('BV5c · ResultsScreen en modo portal', () => {
+  it('«Elegir otra materia» lleva a la portada del instituto y «Ver mi plan» pasa a «Volver a la materia»', () => {
+    montar(config({ programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }))
+    expect(screen.getByRole('link', { name: PORTAL_MATERIA.elegirOtra }).getAttribute('href')).toBe('/i/instituto-demo')
+    expect(screen.getByRole('link', { name: PORTAL_MATERIA.volverALaMateria }).getAttribute('href')).toBe('/autodidacta/7')
+    expect(screen.queryByRole('link', { name: AUTODIDACTA.volverAMiPlan })).toBeNull()
+  })
+
+  it('una cuenta no cambia: «Volver a mi plan» y sin «Elegir otra materia»', () => {
+    montar(config({ programId: 7, tipo: 'practica' }))
+    expect(screen.getByRole('link', { name: AUTODIDACTA.volverAMiPlan })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: PORTAL_MATERIA.elegirOtra })).toBeNull()
+    expect(screen.queryByRole('link', { name: PORTAL_MATERIA.volverALaMateria })).toBeNull()
+  })
+
+  describe('BV10 · el resultado bajo y el botón de rehacer', () => {
+    const portal = { programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }
+
+    it('en modo portal, con menos de la mitad bien: «Vamos de a poco» y «Volver a hacer este cuestionario»', () => {
+      montar(config(portal), mal)
+      expect(screen.getByText(PORTAL_MATERIA.resultadoBajoTitulo)).toBeTruthy()
+      expect(screen.getByText(PORTAL_MATERIA.resultadoBajoDetalle)).toBeTruthy()
+      expect(screen.getByRole('button', { name: PORTAL_MATERIA.rehacerCuestionario })).toBeTruthy()
+      expect(screen.queryByText(PANTALLA_DE_RESULTADOS.revanchaDeTodo)).toBeNull()
+    })
+
+    it('en modo portal, con todo bien, no cambia el tono', () => {
+      montar(config(portal))
+      expect(screen.queryByText(PORTAL_MATERIA.resultadoBajoTitulo)).toBeNull()
+    })
+
+    it('una cuenta con menos de la mitad bien no cambia: ni el título ni el botón', () => {
+      montar(config({ programId: 7, tipo: 'practica' }), mal)
+      expect(screen.queryByText(PORTAL_MATERIA.resultadoBajoTitulo)).toBeNull()
+      expect(screen.getByRole('button', { name: PANTALLA_DE_RESULTADOS.revanchaDeTodo })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: PORTAL_MATERIA.rehacerCuestionario })).toBeNull()
+    })
+  })
+})

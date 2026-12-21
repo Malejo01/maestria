@@ -1,0 +1,399 @@
+import { sql } from '@/lib/db'
+import {
+  armarCarreras,
+  LARGO_MAXIMO_DE_LA_DESCRIPCION,
+  normalizarCarreras,
+  portalGlobalActivo,
+  slugDeInstitutoValido,
+  type PortalDeInstituto,
+  type ProgramaDelPortal,
+} from '@/lib/portal-institucion'
+import { obtenerPublicadoPorSlug, type ProgramaCompartido } from '@/lib/programas-compartidos-server'
+import { slugValido } from '@/lib/programas-compartidos'
+import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+
+/**
+ * BV1 · El portal del instituto, la parte que toca la base (migración 074). Decisión: docs/decisiones/bv0-portal-institucion.md.
+ *
+ * LAS DOS LLAVES: `MAESTRIA_PORTAL_INSTITUCION=1` (global, sin ella ninguna lectura pública consulta nada) e
+ * `instituciones.portal_activo` (por instituto). Con cualquiera apagada, o sin la 074, las lecturas públicas devuelven null
+ * y `/i/<slug>` es la 404 de siempre. Las funciones del admin solo necesitan la 074 (Mauro prepara el instituto antes de
+ * prenderlo).
+ *
+ * LA PRIVACIDAD: nada de acá lee alumnos. La portada solo ve nombres de programas publicados y asignados.
+ */
+
+let confirmada = false
+let sinColumnaDesde = 0
+let fallo = 0
+const RECORDAR_EL_NO_MS = 5 * 60 * 1000
+const RECORDAR_EL_FALLO_MS = 10 * 1000
+
+/** Si la 074 corrió (la columna `instituciones.portal_activo`). Recuerda el sí para siempre y el no unos 5 minutos. */
+export async function tieneLa074(ahora: number = Date.now()): Promise<boolean> {
+  if (confirmada) return true
+  if (sinColumnaDesde && ahora - sinColumnaDesde < RECORDAR_EL_NO_MS) return false
+  if (fallo && ahora - fallo < RECORDAR_EL_FALLO_MS) return false
+  try {
+    const filas = (await sql`
+      SELECT 1 AS hay FROM information_schema.columns
+      WHERE table_name = 'programas_compartidos' AND column_name = 'institucion_id'
+      LIMIT 1
+    `) as { hay: number }[]
+    confirmada = filas.length > 0
+    sinColumnaDesde = confirmada ? 0 : ahora
+    fallo = 0
+    return confirmada
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa074', error)
+    fallo = ahora
+    return false
+  }
+}
+
+/** Para los tests: olvidar lo confirmado. */
+export function olvidarLa074(): void {
+  confirmada = false
+  sinColumnaDesde = 0
+  fallo = 0
+}
+
+/** La llave global y la migración. Sin la variable, ni siquiera consulta. */
+export async function portalDisponible(env: Record<string, string | undefined> = process.env): Promise<boolean> {
+  if (!portalGlobalActivo(env)) return false
+  return tieneLa074()
+}
+
+interface FilaDeInstituto {
+  id: number
+  slug: string
+  nombre: string
+  descripcion: string
+  carreras: unknown
+}
+
+/** El instituto con el portal prendido, por slug; null con cualquier llave apagada. Sin programas. */
+async function institutoAbierto(slug: string): Promise<FilaDeInstituto | null> {
+  if (!slugDeInstitutoValido(slug)) return null
+  if (!(await portalDisponible())) return null
+  try {
+    const [f] = (await sql`
+      SELECT id, slug, nombre, descripcion, carreras FROM instituciones
+      WHERE slug = ${slug} AND portal_activo = TRUE
+      LIMIT 1
+    `) as Record<string, unknown>[]
+    if (!f) return null
+    return { id: Number(f.id), slug: String(f.slug), nombre: String(f.nombre), descripcion: String(f.descripcion ?? ''), carreras: f.carreras }
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return null
+    throw error
+  }
+}
+
+/** La portada: el instituto y sus programas publicados y asignados, agrupados. null si no existe o está apagado. */
+export async function leerPortal(slug: string): Promise<PortalDeInstituto | null> {
+  const inst = await institutoAbierto(slug)
+  if (!inst) return null
+  const filas = (await sql`
+    SELECT slug, nombre, carrera, anio,
+           jsonb_array_length(temario) AS unidades,
+           COALESCE((SELECT SUM(jsonb_array_length(u -> 'topics')) FROM jsonb_array_elements(temario) u), 0)::int AS temas
+    FROM programas_compartidos
+    WHERE institucion_id = ${inst.id} AND estado = 'publicado' AND slug IS NOT NULL
+    LIMIT 500
+  `) as Record<string, unknown>[]
+  const programas: ProgramaDelPortal[] = filas.map((f) => ({
+    slug: String(f.slug),
+    nombre: String(f.nombre),
+    carrera: String(f.carrera ?? ''),
+    anio: f.anio === null || f.anio === undefined ? null : Number(f.anio),
+    unidades: Number(f.unidades ?? 0),
+    temas: Number(f.temas ?? 0),
+  }))
+  return {
+    id: inst.id,
+    slug: inst.slug,
+    nombre: inst.nombre,
+    descripcion: inst.descripcion,
+    carreras: armarCarreras(programas, normalizarCarreras(inst.carreras)),
+    materias: programas.length,
+  }
+}
+
+/** Un programa publicado y asignado a un instituto con el portal prendido; null en cualquier otro caso. */
+export async function programaDelPortal(
+  slugInstituto: string,
+  slugPrograma: string,
+): Promise<{ instituto: { id: number; slug: string; nombre: string }; programa: ProgramaCompartido } | null> {
+  if (!slugValido(slugPrograma)) return null
+  const inst = await institutoAbierto(slugInstituto)
+  if (!inst) return null
+  const [asignado] = (await sql`
+    SELECT 1 AS si FROM programas_compartidos
+    WHERE slug = ${slugPrograma} AND institucion_id = ${inst.id} AND estado = 'publicado'
+    LIMIT 1
+  `) as { si: number }[]
+  if (!asignado) return null
+  const programa = await obtenerPublicadoPorSlug(slugPrograma)
+  if (!programa) return null
+  return { instituto: { id: inst.id, slug: inst.slug, nombre: inst.nombre }, programa }
+}
+
+/**
+ * La marca calculada de «materia del portal»: la materia personal salió de un programa asignado a un instituto con el portal
+ * prendido. null con cualquier llave apagada, sin la 074 o si no es así. No mira de quién es la materia (eso lo ve quien llama).
+ */
+export async function portalDeLaMateria(programId: number): Promise<{ slug: string; nombre: string } | null> {
+  if (!Number.isSafeInteger(programId) || programId <= 0) return null
+  if (!(await portalDisponible())) return null
+  try {
+    const [f] = (await sql`
+      SELECT i.slug, i.nombre
+      FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      JOIN instituciones i ON i.id = p.institucion_id
+      WHERE t.id = ${programId} AND t.personal = TRUE AND i.portal_activo = TRUE AND i.slug IS NOT NULL
+      LIMIT 1
+    `) as { slug: string; nombre: string }[]
+    return f ? { slug: String(f.slug), nombre: String(f.nombre) } : null
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return null
+    throw error
+  }
+}
+
+// ── Admin (/admin/instituciones) ─────────────────────────────────────────────
+
+export interface InstitucionParaAdmin {
+  id: number
+  nombre: string
+  slug: string | null
+  descripcion: string
+  portalActivo: boolean
+  carreras: string[]
+  /** Programas asignados (cualquier estado). */
+  programas: number
+  /** De esos, publicados (los que ve la portada). */
+  publicados: number
+}
+
+function institucionDesdeFila(f: Record<string, unknown>): InstitucionParaAdmin {
+  return {
+    id: Number(f.id),
+    nombre: String(f.nombre),
+    slug: typeof f.slug === 'string' ? f.slug : null,
+    descripcion: String(f.descripcion ?? ''),
+    portalActivo: f.portal_activo === true,
+    carreras: normalizarCarreras(f.carreras),
+    programas: Number(f.programas ?? 0),
+    publicados: Number(f.publicados ?? 0),
+  }
+}
+
+/** Todas las instituciones con lo del portal. 'sin_migracion' sin la 074. */
+export async function listarInstituciones(): Promise<InstitucionParaAdmin[] | 'sin_migracion'> {
+  try {
+    const filas = (await sql`
+      SELECT i.id, i.nombre, i.slug, i.descripcion, i.portal_activo, i.carreras,
+             (SELECT COUNT(*)::int FROM programas_compartidos p WHERE p.institucion_id = i.id) AS programas,
+             (SELECT COUNT(*)::int FROM programas_compartidos p WHERE p.institucion_id = i.id AND p.estado = 'publicado') AS publicados
+      FROM instituciones i
+      ORDER BY i.creada_el DESC
+      LIMIT 200
+    `) as Record<string, unknown>[]
+    return filas.map(institucionDesdeFila)
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return 'sin_migracion'
+    throw error
+  }
+}
+
+/** Una institución por id, con los ids de sus programas asignados. null si no existe; 'sin_migracion' sin la 074. */
+export async function obtenerInstitucion(id: number): Promise<(InstitucionParaAdmin & { programaIds: number[] }) | null | 'sin_migracion'> {
+  if (!Number.isSafeInteger(id) || id <= 0 || id > 2_147_483_647) return null
+  try {
+    const [f] = (await sql`
+      SELECT i.id, i.nombre, i.slug, i.descripcion, i.portal_activo, i.carreras,
+             (SELECT COUNT(*)::int FROM programas_compartidos p WHERE p.institucion_id = i.id) AS programas,
+             (SELECT COUNT(*)::int FROM programas_compartidos p WHERE p.institucion_id = i.id AND p.estado = 'publicado') AS publicados
+      FROM instituciones i WHERE i.id = ${id}
+    `) as Record<string, unknown>[]
+    if (!f) return null
+    const ids = (await sql`SELECT id FROM programas_compartidos WHERE institucion_id = ${id} ORDER BY id LIMIT 500`) as { id: number }[]
+    return { ...institucionDesdeFila(f), programaIds: ids.map((r) => Number(r.id)) }
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return 'sin_migracion'
+    throw error
+  }
+}
+
+export interface DatosDeInstitucion {
+  nombre: string
+  slug: string
+  descripcion: string
+  carreras: string[]
+}
+
+export type ResultadoDeGuardarInstitucion =
+  | { ok: true; id: number }
+  | { ok: false; motivo: 'datos' | 'slug_repetido' | 'no_existe' | 'sin_migracion' }
+
+/** Valida y recorta lo que llega del formulario del admin. null si falta algo o el slug no sirve. */
+export function datosDeInstitucionValidos(entrada: unknown): DatosDeInstitucion | null {
+  const e = (entrada ?? {}) as Record<string, unknown>
+  const nombre = typeof e.nombre === 'string' ? e.nombre.trim().replace(/\s+/g, ' ') : ''
+  const slug = typeof e.slug === 'string' ? e.slug.trim() : ''
+  const descripcion = typeof e.descripcion === 'string' ? e.descripcion.trim().slice(0, LARGO_MAXIMO_DE_LA_DESCRIPCION) : ''
+  if (nombre.length < 1 || nombre.length > 120 || !slugDeInstitutoValido(slug)) return null
+  return { nombre, slug, descripcion, carreras: normalizarCarreras(e.carreras) }
+}
+
+const esRepetido = (e: unknown) => (e as { code?: string })?.code === '23505'
+
+/** Alta de un instituto para el portal (sin coordinación: eso es BC2). El portal arranca apagado. */
+export async function crearInstitucionDelPortal(datos: DatosDeInstitucion, creadaPor: string): Promise<ResultadoDeGuardarInstitucion> {
+  try {
+    const [f] = (await sql`
+      INSERT INTO instituciones (nombre, slug, descripcion, carreras, creada_por)
+      VALUES (${datos.nombre}, ${datos.slug}, ${datos.descripcion}, ${JSON.stringify(datos.carreras)}::jsonb, ${creadaPor})
+      RETURNING id
+    `) as { id: number }[]
+    return { ok: true, id: Number(f.id) }
+  } catch (error) {
+    if (esRepetido(error)) return { ok: false, motivo: 'slug_repetido' }
+    if (esFaltaDeMigracion(error)) return { ok: false, motivo: 'sin_migracion' }
+    throw error
+  }
+}
+
+/** Cambia nombre, slug, descripción y orden de carreras. */
+export async function editarInstitucion(id: number, datos: DatosDeInstitucion): Promise<ResultadoDeGuardarInstitucion> {
+  try {
+    const filas = (await sql`
+      UPDATE instituciones
+      SET nombre = ${datos.nombre}, slug = ${datos.slug}, descripcion = ${datos.descripcion}, carreras = ${JSON.stringify(datos.carreras)}::jsonb
+      WHERE id = ${id}
+      RETURNING id
+    `) as { id: number }[]
+    return filas[0] ? { ok: true, id } : { ok: false, motivo: 'no_existe' }
+  } catch (error) {
+    if (esRepetido(error)) return { ok: false, motivo: 'slug_repetido' }
+    if (esFaltaDeMigracion(error)) return { ok: false, motivo: 'sin_migracion' }
+    throw error
+  }
+}
+
+/** Prende o apaga el portal de un instituto. Para prenderlo hace falta el slug. false si no existe o no tiene slug. */
+export async function cambiarPortal(id: number, activo: boolean): Promise<boolean> {
+  const filas = (await sql`
+    UPDATE instituciones SET portal_activo = ${activo}
+    WHERE id = ${id} AND (${!activo} OR slug IS NOT NULL)
+    RETURNING id
+  `) as { id: number }[]
+  return filas.length > 0
+}
+
+/**
+ * Deja asignados al instituto exactamente estos programas (cualquier estado: un borrador asignado aparece cuando se publica).
+ * Un programa asignado a otro instituto pasa a este (un programa está en un solo instituto). Los que estaban y no vienen se
+ * desasignan. Ids que no existen se ignoran. Devuelve cuántos quedaron asignados.
+ */
+export async function asignarProgramas(id: number, programaIds: readonly number[]): Promise<number> {
+  const ids = [...new Set(programaIds.filter((n) => Number.isSafeInteger(n) && n > 0 && n <= 2_147_483_647))].slice(0, 500)
+  // Una sola sentencia: o se aplica todo o no se aplica nada (no queda un instituto a medio asignar).
+  const filas = (await sql`
+    UPDATE programas_compartidos
+    SET institucion_id = CASE WHEN id = ANY(${ids}::int[]) THEN ${id}::int ELSE NULL END
+    WHERE id = ANY(${ids}::int[]) OR institucion_id = ${id}
+    RETURNING id, institucion_id
+  `) as { id: number; institucion_id: number | null }[]
+  return filas.filter((f) => Number(f.institucion_id) === id).length
+}
+
+/** Qué instituto tiene cada programa asignado (programa id → instituto). Solo los asignados; para avisar antes de pasar uno de un instituto a otro. */
+export async function institutoDeLosProgramas(): Promise<Record<number, { institucionId: number; nombre: string }>> {
+  const filas = (await sql`
+    SELECT p.id, p.institucion_id, i.nombre
+    FROM programas_compartidos p JOIN instituciones i ON i.id = p.institucion_id
+    LIMIT 1000
+  `) as { id: number; institucion_id: number; nombre: string }[]
+  return Object.fromEntries(filas.map((f) => [Number(f.id), { institucionId: Number(f.institucion_id), nombre: String(f.nombre) }]))
+}
+
+// ── Vista docente de ejemplo (BV6) ───────────────────────────────────────────
+
+/** Una materia (programa asignado) para la vista de ejemplo: solo nombres, nunca alumnos. */
+export interface MateriaParaEjemplo {
+  nombre: string
+  carrera: string
+  anio: number | null
+  /** Nombres de las unidades y de los temas del temario, en orden. */
+  unidades: string[]
+  temas: string[]
+}
+
+const TOPE_DE_MATERIAS_DE_EJEMPLO = 3
+
+function nombresDelTemario(temario: unknown): { unidades: string[]; temas: string[] } {
+  const unidades: string[] = []
+  const temas: string[] = []
+  if (!Array.isArray(temario)) return { unidades, temas }
+  for (const u of temario as { name?: unknown; topics?: unknown }[]) {
+    if (typeof u?.name === 'string' && u.name.trim()) unidades.push(u.name.trim().slice(0, 120))
+    if (!Array.isArray(u?.topics)) continue
+    for (const t of u.topics as { name?: unknown }[]) {
+      if (typeof t?.name === 'string' && t.name.trim()) temas.push(t.name.trim().slice(0, 120))
+    }
+  }
+  return { unidades, temas }
+}
+
+/**
+ * BV6 · Los nombres que necesita la vista docente de ejemplo: los programas asignados a un instituto (sin pedir que su portal
+ * esté prendido, pero sí la variable global y la 074) con los nombres de sus unidades y temas. El destino es el instituto por
+ * `slug` o por `institucionId` (la coordinación pasa el suyo y nunca puede pedir otro); sin ninguno, el primero con el portal
+ * prendido. `soloPublicados` (la coordinación) deja afuera los borradores. Devuelve null sin variable, sin la 074, sin instituto
+ * o sin programas. NO lee ninguna fila de alumnos.
+ */
+export async function materiasDelInstitutoParaEjemplo(
+  destino: { slug?: string; institucionId?: number },
+  { soloPublicados }: { soloPublicados: boolean },
+): Promise<{ instituto: { slug: string; nombre: string }; materias: MateriaParaEjemplo[] } | null> {
+  if (!portalGlobalActivo()) return null
+  const { slug, institucionId } = destino
+  if (slug !== undefined && !slugDeInstitutoValido(slug)) return null
+  if (institucionId !== undefined && !Number.isSafeInteger(institucionId)) return null
+  if (!(await tieneLa074())) return null
+  try {
+    const [inst] = (institucionId !== undefined
+      ? await sql`SELECT id, slug, nombre FROM instituciones WHERE id = ${institucionId} LIMIT 1`
+      : slug !== undefined
+        ? await sql`SELECT id, slug, nombre FROM instituciones WHERE slug = ${slug} LIMIT 1`
+        : await sql`SELECT id, slug, nombre FROM instituciones WHERE portal_activo = TRUE AND slug IS NOT NULL ORDER BY id LIMIT 1`) as {
+      id: number
+      slug: string | null
+      nombre: string
+    }[]
+    if (!inst) return null
+    const filas = (await sql`
+      SELECT nombre, carrera, anio, temario FROM programas_compartidos
+      WHERE institucion_id = ${inst.id}
+        AND (CASE WHEN ${soloPublicados} THEN estado = 'publicado' ELSE estado <> 'archivado' END)
+      ORDER BY nombre
+      LIMIT ${TOPE_DE_MATERIAS_DE_EJEMPLO}
+    `) as Record<string, unknown>[]
+    if (filas.length === 0) return null
+    return {
+      instituto: { slug: String(inst.slug ?? ''), nombre: String(inst.nombre) },
+      materias: filas.map((f) => ({
+        nombre: String(f.nombre),
+        carrera: String(f.carrera ?? ''),
+        anio: f.anio === null || f.anio === undefined ? null : Number(f.anio),
+        ...nombresDelTemario(f.temario),
+      })),
+    }
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return null
+    throw error
+  }
+}

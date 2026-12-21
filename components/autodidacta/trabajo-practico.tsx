@@ -1,5 +1,9 @@
 'use client'
 
+import Link from 'next/link'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
+import { ArrowLeft } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
@@ -27,6 +31,8 @@ export interface TrabajoPracticoProps {
   temas: string[]
   /** BK2: el tipo de trabajo elegido; sin él, el de siempre (variado). */
   tipoDeTrabajo?: TipoDeTrabajo
+  /** BV5: en modo portal, un segundo botón al terminar para volver a elegir materia en la portada del instituto. */
+  elegirOtra?: { href: string; texto: string }
   alTerminar: () => void
 }
 
@@ -42,7 +48,41 @@ const comoPregunta = (c: Consigna): EssayQuestion => ({
   rubrica: c.criterios.map((criterio) => ({ criterio })),
 })
 
-export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: TrabajoPracticoProps) {
+/**
+ * BV10 · El trabajo práctico va en el mismo contenedor angosto que la pantalla de la materia, con un «Volver a la materia» arriba
+ * (para todos: cuenta e invitado del portal).
+ */
+export function TrabajoPractico(props: TrabajoPracticoProps) {
+  const [estado, setEstado] = useState({ ocupado: true, hayTexto: false })
+  const [confirmando, setConfirmando] = useState(false)
+  // Salir descarta lo escrito: con texto en las respuestas se pide confirmación; sin él, se sale directo.
+  function salir() {
+    if (estado.hayTexto) setConfirmando(true)
+    else props.alTerminar()
+  }
+  return (
+    <div className="mx-auto max-w-xl space-y-6 py-6" data-trabajo-practico>
+      <Boton variante="secundario" disabled={estado.ocupado} onClick={salir}>
+        <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volverALaMateria}
+      </Boton>
+      <TrabajoPracticoContenido {...props} alCambiar={setEstado} />
+      <ConfirmarAccion
+        abierto={confirmando}
+        titulo={T.salirTitulo(props.materia.nombre)}
+        detalle={T.salirDetalle}
+        textoConfirmar={T.salirConfirmar}
+        textoCancelar={T.salirCancelar}
+        alConfirmar={() => {
+          setConfirmando(false)
+          props.alTerminar()
+        }}
+        alCancelar={() => setConfirmando(false)}
+      />
+    </div>
+  )
+}
+
+function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, alTerminar, alCambiar }: TrabajoPracticoProps & { alCambiar: (e: { ocupado: boolean; hayTexto: boolean }) => void }) {
   const [etapa, setEtapa] = useState<Etapa>('armando')
   const [consignas, setConsignas] = useState<Consigna[]>([])
   const [textos, setTextos] = useState<Record<string, string>>({})
@@ -91,6 +131,13 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
   useEffect(() => {
     if (error) aviso.current?.focus()
   }, [error])
+
+  // Quien envuelve necesita saber si se está generando o corrigiendo (no se puede salir) y si hay texto escrito (se pide confirmar).
+  const hayTexto = etapa === 'respondiendo' && Object.values(textos).some((t) => t.trim() !== '')
+  const ocupado = etapa === 'armando' || etapa === 'corrigiendo'
+  useEffect(() => {
+    alCambiar({ ocupado, hayTexto })
+  }, [alCambiar, ocupado, hayTexto])
 
   const sinEscribir = consignas.filter((c) => (textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA).length
 
@@ -150,6 +197,11 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
         {/* BK4: qué se movió con este trabajo y qué conviene ahora (el resultado ya se guardó al corregir). */}
         <ProgresoTrasPractica materiaId={materia.id} irA={(destino) => window.location.assign(destino) /* recarga: la materia vuelve a leerse con este trabajo ya guardado */} />
         <Boton onClick={alTerminar}>{T.volver}</Boton>
+        {elegirOtra && (
+          <Boton asChild variante="secundario">
+            <Link href={elegirOtra.href}>{elegirOtra.texto}</Link>
+          </Boton>
+        )}
         {consignas.map((c, i) => {
           const d = correcciones.find((x) => x.consignaId === c.id)
           if (!d) return null

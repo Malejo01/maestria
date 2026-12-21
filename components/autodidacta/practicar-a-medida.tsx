@@ -30,6 +30,7 @@ export function PracticarAMedida({
   idEstado,
   esperando = false,
   error = null,
+  conTema = false,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly Tema[] }[]
   estados: readonly { tema: string; estado: EstadoDelTema }[]
@@ -49,18 +50,29 @@ export function PracticarAMedida({
   error?: string | null
   /** Lo que se dice cuando está deshabilitado (el mismo texto del pase). */
   aviso?: ReactNode
+  /** BV5b: el alcance a la vista «Todo el programa» · «Una unidad» · «Un tema» (el modo portal); sin esto, las casillas de siempre. */
+  conTema?: boolean
 }) {
   const base = useId()
   const [todo, setTodo] = useState(false)
   const [elegidas, setElegidas] = useState<ReadonlySet<string>>(new Set())
-  const [cantidad, setCantidad] = useState<number>(10)
+  const [cantidad, setCantidad] = useState<number>(conTema ? 5 : 10)
   const [tipo, setTipo] = useState<Tipo>('cuestionario')
+  const [alcance, setAlcance] = useState<'todo' | 'unidad' | 'tema'>('todo')
+  const [temaId, setTemaId] = useState('')
   const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>(tipoSugerido)
 
-  const aElegir = useMemo(() => (todo ? unidades : unidades.filter((u) => elegidas.has(u.id))), [todo, elegidas, unidades])
+  const aElegir = useMemo(() => {
+    if (!conTema) return todo ? unidades : unidades.filter((u) => elegidas.has(u.id))
+    if (alcance === 'todo') return unidades
+    if (alcance === 'unidad') return unidades.filter((u) => elegidas.has(u.id))
+    const tema = unidades.flatMap((u) => u.topics).find((t) => t.id === temaId)
+    return tema ? [{ topics: [tema] }] : []
+  }, [conTema, alcance, temaId, todo, elegidas, unidades])
   const idAviso = `${base}-aviso`
   const esTP = tipo === 'trabajo_practico' && Boolean(alTrabajoPractico)
   const hayAlgo = aElegir.length > 0
+  const idTema = `${base}-tema`
 
   function alternar(id: string) {
     // Con «Todo el programa» activo se parte de todas las unidades menos la tocada.
@@ -92,29 +104,97 @@ export function PracticarAMedida({
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
       </div>
 
-      <fieldset className="space-y-1">
-        <legend className="etiqueta mb-1 text-texto-suave">{T.queLegend}</legend>
-        <label className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
-          <input
-            type="checkbox"
-            className="size-5 shrink-0 accent-[var(--accion)]"
-            checked={todo}
-            onChange={(e) => {
-              setTodo(e.target.checked)
-              if (e.target.checked) setElegidas(new Set())
-            }}
-          />
-          <span className="font-semibold">{T.todoElPrograma}</span>
-        </label>
-        {unidades.map((u, i) => (
-          <label key={u.id} className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
-            <input type="checkbox" className="size-5 shrink-0 accent-[var(--accion)]" checked={todo || elegidas.has(u.id)} onChange={() => alternar(u.id)} />
-            <span className="min-w-0">
-              {rotuloDeUnidad(i + 1, u.name)} <span className="nota text-texto-suave">({T.temasDeLaUnidad(u.topics.length)})</span>
-            </span>
+      {conTema ? (
+        <fieldset className="space-y-2">
+          <legend className="etiqueta mb-1 text-texto-suave">{T.queLegend}</legend>
+          <div className="flex flex-wrap gap-2">
+            <Opcion activa={alcance === 'todo'} onClick={() => setAlcance('todo')}>
+              {T.todoElPrograma}
+            </Opcion>
+            <Opcion activa={alcance === 'unidad'} onClick={() => setAlcance('unidad')}>
+              {T.unaUnidad}
+            </Opcion>
+            <Opcion activa={alcance === 'tema'} onClick={() => setAlcance('tema')}>
+              {T.unTema}
+            </Opcion>
+          </div>
+          {alcance === 'unidad' &&
+            unidades.map((u, i) => (
+              <label key={u.id} className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
+                <input
+                  type="checkbox"
+                  className="size-5 shrink-0 accent-[var(--accion)]"
+                  checked={elegidas.has(u.id)}
+                  onChange={() => {
+                    const nuevo = new Set(elegidas)
+                    if (nuevo.has(u.id)) nuevo.delete(u.id)
+                    else nuevo.add(u.id)
+                    setElegidas(nuevo)
+                  }}
+                />
+                <span className="min-w-0">
+                  {rotuloDeUnidad(i + 1, u.name)} <span className="nota text-texto-suave">({T.temasDeLaUnidad(u.topics.length)})</span>
+                </span>
+              </label>
+            ))}
+          {alcance === 'tema' && (
+            <div className="space-y-1">
+              <label htmlFor={idTema} className="etiqueta text-texto-suave">
+                {T.temaLabel}
+              </label>
+              <select
+                id={idTema}
+                value={temaId}
+                aria-invalid={temaId === ""}
+                aria-required="true"
+                aria-describedby={temaId === '' ? `${base}-pista-tema` : undefined}
+                onChange={(e) => setTemaId(e.target.value)}
+                className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+              >
+                <option value="">{T.temaSinElegir}</option>
+                {unidades.map((u, i) => (
+                  <optgroup key={u.id} label={rotuloDeUnidad(i + 1, u.name)}>
+                    {u.topics.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              {temaId === '' && (
+                <p id={`${base}-pista-tema`} className="nota text-texto-suave">
+                  {T.elegiUnTema}
+                </p>
+              )}
+            </div>
+          )}
+        </fieldset>
+      ) : (
+        <fieldset className="space-y-1">
+          <legend className="etiqueta mb-1 text-texto-suave">{T.queLegend}</legend>
+          <label className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0 accent-[var(--accion)]"
+              checked={todo}
+              onChange={(e) => {
+                setTodo(e.target.checked)
+                if (e.target.checked) setElegidas(new Set())
+              }}
+            />
+            <span className="font-semibold">{T.todoElPrograma}</span>
           </label>
-        ))}
-      </fieldset>
+          {unidades.map((u, i) => (
+            <label key={u.id} className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
+              <input type="checkbox" className="size-5 shrink-0 accent-[var(--accion)]" checked={todo || elegidas.has(u.id)} onChange={() => alternar(u.id)} />
+              <span className="min-w-0">
+                {rotuloDeUnidad(i + 1, u.name)} <span className="nota text-texto-suave">({T.temasDeLaUnidad(u.topics.length)})</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       {alTrabajoPractico && (
         <fieldset className="space-y-2">
@@ -163,14 +243,14 @@ export function PracticarAMedida({
           {aviso}
         </div>
       )}
-      {!hayAlgo && (
+      {!hayAlgo && !(conTema && alcance === 'tema') && (
         <p id={`${base}-pista`} className="nota text-texto-suave">
           {T.elegiAlgo}
         </p>
       )}
       <Boton
         disabled={deshabilitado || !hayAlgo}
-        aria-describedby={[deshabilitado && aviso ? idAviso : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null].filter(Boolean).join(' ') || undefined}
+        aria-describedby={[deshabilitado && aviso ? idAviso : null, esperando && !aviso ? idEstado : null, !hayAlgo ? (conTema && alcance === 'tema' ? `${base}-pista-tema` : `${base}-pista`) : null].filter(Boolean).join(' ') || undefined}
         onClick={empezar}
       >
         {esTP ? T.empezarTP : T.empezar}

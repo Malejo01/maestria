@@ -48,6 +48,7 @@ export function consultasDeTraspaso(invitacionId: number, userId: string) {
  * no hay nada que llevar.
  */
 export async function traspasarDeInvitadoACuenta(guestId: string, userId: string): Promise<void> {
+  await traspasarMateriasPersonales(guestId, userId)
   // LS290: las listas de «tarea para varios» (052). Si la fila quedara con el invitado, la tarea seguiría siendo de
   // varios y la cuenta nueva ya no estaría en la lista: dejaría de verla (y sus datos seguirían con el invitado).
   if (await tieneLa052()) {
@@ -65,4 +66,41 @@ export async function traspasarDeInvitadoACuenta(guestId: string, userId: string
     sql`UPDATE classroom_assignments SET solo_user_id = ${userId}, updated_at = NOW() WHERE solo_user_id = ${guestId}`,
     sql`UPDATE diagnosticos SET user_id = ${userId} WHERE user_id = ${guestId}`,
   ])
+}
+
+/** Corre un paso del traspaso de las materias; sin la migración que lo habilita (falta una tabla o columna), no hace nada. */
+async function sinFaltarLaMigracion(paso: () => Promise<unknown>): Promise<void> {
+  try {
+    await paso()
+  } catch (error) {
+    if (!faltaElEsquema(error)) throw error
+  }
+}
+
+/**
+ * BV5 · Las materias personales del invitado del portal pasan a la cuenta, con lo que tienen colgado. Cada paso se puede repetir
+ * (si el traspaso se corta, el siguiente intento sigue donde quedó) y cada uno tiene su válvula.
+ *
+ * 1. Se ARCHIVAN primero las materias del invitado cuyo programa compartido ya tiene la cuenta activa: el índice único de la 073
+ *    (una materia activa por persona y programa) haría fallar el traspaso entero. Archivadas, ya no cuentan para el índice.
+ * 2. Se mueven las `teacher_programs` personales, y con ellas `autodidacta_resultados`, `autodidacta_usos` y `opiniones_materia`.
+ *    Los `quiz_attempts.materia_personal_id` ya viajan con los intentos (se mueven por `user_id` en el claim).
+ *
+ * Ya en la cuenta, las materias siguen las reglas de siempre: lo gratis y el pase.
+ */
+async function traspasarMateriasPersonales(guestId: string, userId: string): Promise<void> {
+  await sinFaltarLaMigracion(
+    () => sql`
+      UPDATE teacher_programs g SET status = 'archived', updated_at = NOW()
+      WHERE g.user_id = ${guestId} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM teacher_programs e
+          WHERE e.user_id = ${userId} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id
+        )
+    `,
+  )
+  await sinFaltarLaMigracion(() => sql`UPDATE teacher_programs SET user_id = ${userId}, updated_at = NOW() WHERE user_id = ${guestId} AND personal = TRUE`)
+  await sinFaltarLaMigracion(() => sql`UPDATE autodidacta_resultados SET user_id = ${userId} WHERE user_id = ${guestId}`)
+  await sinFaltarLaMigracion(() => sql`UPDATE autodidacta_usos SET user_id = ${userId} WHERE user_id = ${guestId}`)
+  await sinFaltarLaMigracion(() => sql`UPDATE opiniones_materia SET user_id = ${userId} WHERE user_id = ${guestId}`)
 }

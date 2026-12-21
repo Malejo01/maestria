@@ -11,6 +11,7 @@ describe('P1 · secciones del panel de admin', () => {
       '/admin/planes',
       '/admin/codigos',
       '/admin/programas',
+      '/admin/instituciones',
       '/admin/docentes',
       '/admin/opiniones',
       '/admin/salud',

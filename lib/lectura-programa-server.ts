@@ -1,5 +1,6 @@
 import type { FilePart, ImagePart } from 'ai'
 import { esImagen, MIME_DOC, MIME_DOCX, MIME_PDF, normalizarMimeDePrograma, revisarZip } from '@/lib/lectura-programa'
+import { extraerTextoDePdf } from '@/lib/pdf-texto'
 import { textoDeHtmlDeWord } from '@/lib/html-de-word'
 
 /**
@@ -28,37 +29,9 @@ interface PdfLeido {
   paginas: number
 }
 
+/** BS6: pdfjs directo (lib/pdf-texto.ts); `pdf-parse` no arranca en Vercel. */
 async function leerPdf(buffer: Buffer): Promise<PdfLeido> {
-  const pdfModule = await import('pdf-parse')
-  const legacyParse = (pdfModule as unknown as {
-    default?: (data: Buffer) => Promise<{ text?: string; numpages?: number }>
-  }).default
-
-  // Compatibilidad con las versiones viejas de pdf-parse, que exportan una función.
-  if (typeof legacyParse === 'function') {
-    const parsed = await legacyParse(buffer)
-    return { texto: (parsed?.text || '').trim(), paginas: Number(parsed?.numpages ?? 0) }
-  }
-
-  type Parser = { getText: () => Promise<{ text?: string; total?: number }>; destroy?: () => Promise<void> }
-  const PDFParse = (pdfModule as unknown as {
-    PDFParse?: { new (params: { data: Buffer }): Parser; setWorker?: (workerSrc?: string) => string }
-  }).PDFParse
-
-  if (typeof PDFParse !== 'function') {
-    throw new Error('PDF parser no disponible: exportacion invalida de pdf-parse')
-  }
-  if (typeof PDFParse.setWorker === 'function') {
-    PDFParse.setWorker('pdfjs-dist/legacy/build/pdf.worker.mjs')
-  }
-
-  const parser = new PDFParse({ data: buffer })
-  try {
-    const parsed = await parser.getText()
-    return { texto: (parsed?.text || '').trim(), paginas: Number(parsed?.total ?? 0) }
-  } finally {
-    if (typeof parser.destroy === 'function') await parser.destroy()
-  }
+  return extraerTextoDePdf(buffer)
 }
 
 /**

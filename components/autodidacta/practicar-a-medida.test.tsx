@@ -179,3 +179,98 @@ describe('LS205 · lo elegido no depende solo del color', () => {
     expect(tildes(cuestionario)).toBe(0)
   })
 })
+
+describe('BV5b · el alcance a la vista (conTema): todo, una unidad o un tema', () => {
+  const alTP = vi.fn()
+  const elegirAlcance = (nombre: string) => fireEvent.click(screen.getByRole('button', { name: nombre }))
+
+  it('muestra los tres alcances y no las casillas de «Todo el programa» de la cuenta', () => {
+    montar({ conTema: true })
+    for (const n of [T.todoElPrograma, T.unaUnidad, T.unTema]) expect(screen.getByRole('button', { name: n })).toBeTruthy()
+    expect(screen.queryByLabelText(T.todoElPrograma)).toBeNull()
+  })
+
+  it('todo el programa: arranca elegido y pide los temas de todas las unidades', () => {
+    const onEmpezar = montar({ conTema: true })
+    empezar()
+    expect(onEmpezar).toHaveBeenCalledTimes(1)
+    expect(onEmpezar.mock.calls[0][0].map((t: { id: string }) => t.id).sort()).toEqual(['t1', 't2', 't3'])
+  })
+
+  it('una unidad: hay que marcarla y pide sus temas', () => {
+    const onEmpezar = montar({ conTema: true })
+    elegirAlcance(T.unaUnidad)
+    expect((screen.getByRole('button', { name: T.empezar }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    empezar()
+    expect(onEmpezar.mock.calls[0][0].map((t: { id: string }) => t.id)).toEqual(['t3'])
+  })
+
+  it('un tema: selector agrupado por unidad; sin elegir no se puede empezar; pide solo ese tema con la cantidad elegida', () => {
+    const onEmpezar = montar({ conTema: true })
+    elegirAlcance(T.unTema)
+    const select = screen.getByLabelText(T.temaLabel) as HTMLSelectElement
+    expect(select.querySelectorAll('optgroup')).toHaveLength(2)
+    expect(screen.getByText(T.elegiUnTema)).toBeTruthy()
+    expect((screen.getByRole('button', { name: T.empezar }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(select, { target: { value: 't2' } })
+    fireEvent.click(screen.getByRole('button', { name: T.cuantas(5) }))
+    empezar()
+    expect(onEmpezar).toHaveBeenCalledWith([{ id: 't2', name: 'Decimales' }], 5)
+  })
+
+  it('un tema con trabajo práctico: el trabajo se arma con ese solo tema y el tipo elegido', () => {
+    const onEmpezar = montar({ conTema: true, alTrabajoPractico: alTP })
+    elegirAlcance(T.unTema)
+    fireEvent.change(screen.getByLabelText(T.temaLabel), { target: { value: 't3' } })
+    fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
+    fireEvent.click(screen.getByRole('button', { name: T.empezarTP }))
+    expect(onEmpezar).not.toHaveBeenCalled()
+    expect(alTP).toHaveBeenCalledWith([{ id: 't3', name: 'Ángulos' }], expect.any(String))
+  })
+
+  it('BV10: en modo portal la cantidad arranca en 5; en la cuenta, en 10', () => {
+    const portal = montar({ conTema: true })
+    empezar()
+    expect(portal.mock.calls[0][1]).toBe(5)
+    cleanup()
+    const cuenta = montar()
+    fireEvent.click(screen.getByLabelText(T.todoElPrograma))
+    empezar()
+    expect(cuenta.mock.calls[0][1]).toBe(10)
+  })
+
+  it('BV10: «Elegí un tema» va pegado al desplegable y lo describe', () => {
+    montar({ conTema: true })
+    elegirAlcance(T.unTema)
+    const select = screen.getByLabelText(T.temaLabel)
+    const pista = screen.getByText(T.elegiUnTema)
+    expect(select.getAttribute('aria-describedby')).toBe(pista.id)
+    expect(select.parentElement?.contains(pista)).toBe(true)
+    fireEvent.change(select, { target: { value: 't1' } })
+    expect(screen.queryByText(T.elegiUnTema)).toBeNull()
+    expect(select.getAttribute('aria-describedby')).toBeNull()
+  })
+
+  it('BV10b: el botón «Empezar» describe solo ids que existen, en cada caso', () => {
+    montar({ conTema: true })
+    const boton = () => screen.getByRole('button', { name: T.empezar })
+    const existentes = () => (boton().getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).every((id) => document.getElementById(id))
+    expect(existentes()).toBe(true)
+    elegirAlcance(T.unTema)
+    expect(boton().getAttribute('aria-describedby')).toContain('pista-tema')
+    expect(existentes()).toBe(true)
+    elegirAlcance(T.unaUnidad)
+    expect(boton().getAttribute('aria-describedby') ?? '').toContain('pista')
+    expect(existentes()).toBe(true)
+    elegirAlcance(T.unTema)
+    fireEvent.change(screen.getByLabelText(T.temaLabel), { target: { value: 't1' } })
+    expect(boton().getAttribute('aria-describedby')).toBeNull()
+  })
+
+  it('sin conTema (la cuenta) todo sigue igual: sin selector de tema', () => {
+    montar()
+    expect(screen.queryByRole('button', { name: T.unTema })).toBeNull()
+    expect(screen.getByLabelText(T.todoElPrograma)).toBeTruthy()
+  })
+})

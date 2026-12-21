@@ -187,3 +187,47 @@ describe('BK5d · la devolución, resumida y plegada', () => {
     await screen.findByText(T.devolucionTitulo)
   })
 })
+
+describe('BV10 · «Volver a la materia» y contenedor angosto', () => {
+  const volver = () => screen.getByRole('button', { name: T.volverALaMateria }) as HTMLButtonElement
+
+  it('arriba hay un botón dentro del contenedor angosto; mientras arma las consignas está deshabilitado', async () => {
+    simular()
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const contenedor = document.querySelector('[data-trabajo-practico]')
+    expect(contenedor?.className).toContain('max-w-xl')
+    expect(contenedor?.contains(volver())).toBe(true)
+    expect(volver().disabled).toBe(true)
+    await screen.findAllByRole('textbox')
+    await waitFor(() => expect(volver().disabled).toBe(false))
+  })
+
+  it('sin nada escrito, sale directo', async () => {
+    simular()
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    await screen.findAllByRole('textbox')
+    // El botón se habilita cuando el contenido avisa que terminó de cargar (en un efecto): esperarlo, si no el clic cae deshabilitado.
+    await waitFor(() => expect(volver().disabled).toBe(false))
+    fireEvent.click(volver())
+    expect(alTerminar).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(T.salirTitulo())).toBeNull()
+  })
+
+  it('con texto escrito pide confirmación; cancelar no pierde nada y confirmar sale', async () => {
+    simular()
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const campo = (await screen.findAllByRole('textbox'))[0] as HTMLTextAreaElement
+    fireEvent.change(campo, { target: { value: largo } })
+    await waitFor(() => expect(volver().disabled).toBe(false))
+    fireEvent.click(volver())
+    expect(await screen.findByText(T.salirTitulo())).toBeTruthy()
+    expect(alTerminar).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: T.salirCancelar }))
+    await waitFor(() => expect(screen.queryByText(T.salirTitulo())).toBeNull())
+    expect(alTerminar).not.toHaveBeenCalled()
+    expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe(largo)
+    fireEvent.click(volver())
+    fireEvent.click(await screen.findByRole('button', { name: T.salirConfirmar }))
+    expect(alTerminar).toHaveBeenCalledTimes(1)
+  })
+})

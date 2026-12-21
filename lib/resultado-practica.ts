@@ -23,3 +23,8 @@ export function resumenDeAciertos(correctas: number, corregidas: number): string
   if (corregidas <= 0) return ''
   return RESULTADOS.practica.bien(correctas, corregidas)
 }
+
+/** BV10 · «Menos de la mitad bien» (con algo corregido): en modo portal el resultado habla con tono amable. */
+export function esResultadoBajo(correctas: number, corregidas: number): boolean {
+  return corregidas > 0 && correctas / corregidas < 0.5
+}
