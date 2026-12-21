@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
@@ -27,6 +27,8 @@ import { TRABAJO_PRACTICO } from '@/lib/textos'
  * tarjeta en la materia. La capa queda para cuando entra desde cero. Capa y tarjeta dicen hasta qué fecha se guarda. Si el borrador
  * venció (más de 7 días), se avisa una vez, en una región viva que ya existía.
  */
+const sinSuscripcion = () => () => {}
+
 export function BorradorDelTrabajoPractico({
   materiaId,
   materiaNombre,
@@ -36,7 +38,10 @@ export function BorradorDelTrabajoPractico({
   materiaNombre?: string
   alSeguir: (borrador: BorradorDelTP) => void
 }) {
-  const viewerId = useViewerId()
+  // Nada del navegador (almacenamiento, quién mira) se lee hasta estar montado: el primer render del cliente es el del servidor (sin tarjeta, sin capa, sin aviso).
+  const montado = useSyncExternalStore(sinSuscripcion, () => true, () => false)
+  const viewerIdCrudo = useViewerId()
+  const viewerId = montado ? viewerIdCrudo : null
   const [cerrado, setCerrado] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const T = TRABAJO_PRACTICO.empezado
@@ -112,7 +117,7 @@ export function BorradorDelTrabajoPractico({
         {vencido && <p className="cuerpo-s text-texto">{T.vencido}</p>}
       </div>
       {mostrar && conTarjeta && (
-        <section role="region" aria-labelledby={idDeLaTarjeta} className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-testid="tarjeta-trabajo-practico">
+        <section aria-labelledby={idDeLaTarjeta} className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-testid="tarjeta-trabajo-practico">
           <h2 id={idDeLaTarjeta} className="titulo-m text-texto">{T.tarjetaTitulo}</h2>
           <p className="cuerpo font-semibold text-texto">{T.progreso(conRespuesta, total)}</p>
           <p className="cuerpo-s text-texto">{T.guardadoHasta(fechaHastaLaQueSeGuardaElTP(mostrar.emitidoEn))}</p>

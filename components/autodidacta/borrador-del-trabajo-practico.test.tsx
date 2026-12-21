@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
+import { hydrateRoot } from 'react-dom/client'
+import { act } from 'react'
 import { BorradorDelTrabajoPractico } from './borrador-del-trabajo-practico'
 import { TRABAJO_PRACTICO } from '@/lib/textos'
 import { armarBorradorDelTP, claveDelTP, guardarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
@@ -119,7 +122,7 @@ describe('CM1 · la capa del trabajo práctico empezado', () => {
 })
 
 describe('CQ7a · después de «Volver a la materia»: tarjeta en lugar de capa', () => {
-  const marca = () => window.sessionStorage.setItem('maestria:trabajo-practico:salio:alumna-1:12', '1')
+  const marca = () => window.sessionStorage.setItem('maestria:trabajo-practico:salio:alumna-1:12', String(Date.now()))
   beforeEach(() => window.sessionStorage.clear())
 
   it('con la marca de salida no hay capa: hay una tarjeta region con los dos botones y la fecha hasta la que se guarda', async () => {
@@ -181,5 +184,45 @@ describe('CQ7a · después de «Volver a la materia»: tarjeta en lugar de capa'
   it('sin borrador ni vencido, la región viva está vacía', () => {
     pagina(12)
     expect(document.querySelector('[data-aviso-tp-vencido]')?.textContent).toBe('')
+  })
+})
+
+describe('CQ7a · hidratación: el primer render es el del servidor', () => {
+  async function hidratar(arbol: React.ReactElement) {
+    const html = renderToString(arbol)
+    const contenedor = document.createElement('div')
+    contenedor.innerHTML = html
+    document.body.appendChild(contenedor)
+    const errores = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await act(async () => {
+      hydrateRoot(contenedor, arbol)
+    })
+    const deHidratacion = errores.mock.calls.filter((c) => /hydrat|did not match|no coincide/i.test(String(c[0])))
+    errores.mockRestore()
+    return { html, contenedor, deHidratacion }
+  }
+  const arbol = <BorradorDelTrabajoPractico materiaId={12} materiaNombre="Didáctica" alSeguir={() => {}} />
+
+  it('con borrador y marca, el servidor no dibuja tarjeta ni aviso; hidrata sin error y después de montar aparece la tarjeta', async () => {
+    window.sessionStorage.clear()
+    window.sessionStorage.setItem('maestria:trabajo-practico:salio:alumna-1:12', String(Date.now()))
+    guardarTP(12, { c1: largo })
+    const { html, contenedor, deHidratacion } = await hidratar(arbol)
+    expect(html).not.toContain('tarjeta-trabajo-practico')
+    expect(html).not.toContain(T.vencido)
+    expect(deHidratacion).toEqual([])
+    expect(contenedor.querySelector('[data-testid="tarjeta-trabajo-practico"]')).not.toBeNull()
+    contenedor.remove()
+  })
+
+  it('con un borrador vencido, el servidor deja la región viva vacía y el aviso llega después de montar', async () => {
+    window.sessionStorage.clear()
+    guardarTP(12, { c1: largo }, Date.now() - 8 * 24 * 60 * 60 * 1000)
+    const { html, contenedor, deHidratacion } = await hidratar(arbol)
+    expect(html).toContain('data-aviso-tp-vencido')
+    expect(html).not.toContain(T.vencido)
+    expect(deHidratacion).toEqual([])
+    expect(contenedor.querySelector('[data-aviso-tp-vencido]')?.textContent).toContain(T.vencido)
+    contenedor.remove()
   })
 })

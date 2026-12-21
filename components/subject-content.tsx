@@ -150,6 +150,8 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   // CQ6 · (D8) El repaso de las erradas que llegó entero se manda desde 1 pregunta; el resto de las tareas, desde 5.
   const [llegadasDelRepaso, setLlegadasDelRepaso] = useState(0)
   const pedidasDelRepaso = clavesDelBanco ? clavesDelBanco.split(',').length : 0
+  // CQ7b · «Solo lo cargado» se mide contra lo que de verdad va a la revisión (lo tildado), no contra lo que trajo la API.
+  const repasoLlegaron = esDocente && vieneDelRepaso && llegadasDelRepaso > 0 && llegadasDelRepaso === pedidasDelRepaso && bancoElegidas.size > 0 ? bancoElegidas.size : undefined
   const minQuestionCount = minimoDeArmar({ vieneDelRepaso, llegaron: llegadasDelRepaso, pedidas: pedidasDelRepaso })
   const parsedQuestionCount = Number(questionCountValue)
   const isQuestionCountValid = Number.isInteger(parsedQuestionCount)
@@ -408,7 +410,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       setShowModeDialog(false)
 
       if (esDocente) {
-        empezarRevision(mode, parsedQuestionCount)
+        empezarRevision(mode, parsedQuestionCount, repasoLlegaron !== undefined && parsedQuestionCount === repasoLlegaron)
         return
       }
       await realizarAhora(mode, parsedQuestionCount)
@@ -421,7 +423,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
    * AM5 · El docente no «realiza» ni «guarda» de entrada: se abre la pantalla de
    * revisión y las preguntas aparecen a medida que llegan (hook de AM1).
    */
-  const empezarRevision = (mode: 'teorico' | 'practico' | 'mixto', questionCount: number) => {
+  const empezarRevision = (mode: 'teorico' | 'practico' | 'mixto', questionCount: number, soloLoCargado = false) => {
     if (selectedTopics.length === 0) {
       toast({ title: REVISAR_CUESTIONARIO.sinTemas })
       return
@@ -433,7 +435,8 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
     delBancoRef.current = delBanco as unknown as Record<string, unknown>[]
     const faltan = cuantasGenerar(questionCount, delBanco.length)
     const base = cuerpoDeGeneracion(datosDelPedido(mode, 1))
-    const cuerpo = faltan === 0 ? null : { ...base, questionCount: faltan }
+    // CQ7b: con «solo lo cargado» nunca se llama a la IA, falten o no. El modo queda como etiqueta neutra del borrador (el diálogo no pidió enfoque).
+    const cuerpo = faltan === 0 || soloLoCargado ? null : { ...base, questionCount: faltan }
     setRevision({ cuerpo, base, delBanco, mode })
     if (cuerpo) {
       void vivo.generar(cuerpo)
@@ -922,7 +925,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         isQuestionCountValid={isQuestionCountValid}
         minQuestionCount={minQuestionCount}
         maxQuestionCount={MAX_QUESTION_COUNT}
-        repasoLlegaron={esDocente && vieneDelRepaso && llegadasDelRepaso > 0 && llegadasDelRepaso === pedidasDelRepaso ? llegadasDelRepaso : undefined}
+        repasoLlegaron={repasoLlegaron}
         showQuestionTypeSelector
         conMasTipos={esDocente}
         tiposTocados={tocoLosTipos}
