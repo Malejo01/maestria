@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { BASE } from './base'
+import { huellaDePregunta } from '../lib/banco-huella'
 
 /**
  * CR4 · El Banco avisa las preguntas que reportó un alumno (docs/tandas/tanda-cr-2026-12-21.md). Sin IA.
@@ -72,11 +73,22 @@ test.beforeAll(async () => {
     INSERT INTO feedback_reports (user_id, is_guest, role, description, pathname, question_id, question_type, status, teacher_quiz_id, classroom_id, question_index)
     VALUES (${ALUMNO_ID}, false, 'ALUMNO', ${`${TEXTO_DEL_REPORTE} resuelto`}, '/quiz', 'cr4-q3', 'multiple_choice', 'resuelto', ${quizId}, ${grupo.id}, 2)
   `
+  // CU2 · Dos guardadas de la misma docente, con la huella que escribe la app: una copia sin editar de la 2.ª (la reportada)
+  // y una copia editada de la 3.ª (otra consigna, otra huella).
+  const guardada = async (p: Record<string, unknown>) => {
+    await sql`
+      INSERT INTO banco_guardadas (teacher_id, huella, pregunta, tipo, materia_id, materia, tema, origen_quiz_id)
+      VALUES (${DOCENTE_ID}, ${huellaDePregunta(p)}, ${JSON.stringify(p)}::jsonb, ${String(p.type)}, ${programa.id}, ${MATERIA}, 'Sumas', ${quizId})
+    `
+  }
+  await guardada(pregunta(2))
+  await guardada({ ...pregunta(3), question: `¿Cuánto es la suma editada número 3 del grupo ${SUFIJO}?` })
 })
 
 test.afterAll(async () => {
   const sql = await sqlPromesa
   await sql`DELETE FROM feedback_reports WHERE user_id = ${ALUMNO_ID}`.catch(() => {})
+  await sql`DELETE FROM banco_guardadas WHERE teacher_id = ${DOCENTE_ID}`.catch(() => {})
   await sql`DELETE FROM teacher_quizzes WHERE user_id = ${DOCENTE_ID}`.catch(() => {})
   await sql`DELETE FROM classrooms WHERE teacher_id = ${DOCENTE_ID}`.catch(() => {})
   await sql`DELETE FROM teacher_programs WHERE user_id = ${DOCENTE_ID}`.catch(() => {})
@@ -107,6 +119,13 @@ for (const ancho of [1280, 390]) {
       // El reporte resuelto no cuenta.
       await expect(tarjeta(3).locator('[data-reportada]')).toHaveCount(0)
 
+      // CU2 · La 2.ª tiene una copia guardada sin editar: una sola tarjeta (la guardada) y con el aviso. La copia editada de la 3.ª, sin aviso.
+      await expect(tarjeta(2)).toHaveCount(1)
+      await expect(tarjeta(2)).toHaveAttribute('data-pregunta-del-banco', /^g:\d+$/)
+      const editada = page.locator('li[data-pregunta-del-banco]', { hasText: `suma editada número 3 del grupo ${SUFIJO}` })
+      await expect(editada).toHaveCount(1)
+      await expect(editada.locator('[data-reportada]')).toHaveCount(0)
+
       // El JSON del Banco no trae el texto del reporte ni quién lo hizo.
       const res = await page.request.get('/api/teacher/banco')
       expect(res.ok()).toBe(true)
@@ -122,6 +141,10 @@ for (const ancho of [1280, 390]) {
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('nextjs-portal').analyze()
         expect.soft(violations.filter((v) => GRAVES.has(String(v.impact))).map((v) => `${v.impact} · ${v.id}`), `axe en ${tema}`).toEqual([])
       }
+      // CU2 · Con «Solo las que guardé» el aviso sigue en la guardada de la 2.ª.
+      await page.getByLabel('Solo las que guardé').check()
+      await expect(tarjeta(2).locator('[data-reportada]')).toHaveCount(1)
+      await expect(tarjeta(1)).toHaveCount(0)
       expect(llamadasDeIA).toBe(0)
     } finally {
       await ctx.close()

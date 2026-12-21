@@ -102,3 +102,20 @@ describe('leerBanco · reportes de los alumnos (CR4)', () => {
     expect(capturar).not.toHaveBeenCalled()
   })
 })
+
+describe('leerBanco · la marca sobrevive a la guardada (CU2)', () => {
+  it('con «solo guardadas», la guardada sin editar viene marcada', async () => {
+    sqlMock.mockResolvedValueOnce([{ teacher_quiz_id: 12, question_index: 3, question_id: 'q1', veces: 2, ultimo: '2026-12-09T10:00:00Z' }])
+    leerGuardadas.mockResolvedValue([{ quizId: 0, indice: 0, titulo: 'Guardada', materiaId: null, materia: '', creadoEl: '2026-12-10T10:00:00.000Z', pregunta: { ...PREGUNTA, id: 'g' }, valor: null, guardadaId: 5 }])
+    const r = await leerBanco('docente-1', { soloGuardadas: true })
+    expect(r.preguntas.map((p) => p.clave)).toEqual(['g:5'])
+    expect(r.preguntas[0].reportada).toEqual({ veces: 2, ultimoEl: '2026-12-09T10:00:00.000Z' })
+  })
+  it('si leerReportadas falla, la guardada sale igual y sin marca', async () => {
+    sqlMock.mockRejectedValueOnce(new Error('conexión caída'))
+    leerGuardadas.mockResolvedValue([{ quizId: 0, indice: 0, titulo: 'Guardada', materiaId: null, materia: '', creadoEl: '2026-12-10T10:00:00.000Z', pregunta: PREGUNTA, valor: null, guardadaId: 5 }])
+    const r = await leerBanco('docente-1', { soloGuardadas: true })
+    expect(r.preguntas).toHaveLength(1)
+    expect(r.preguntas[0].reportada).toBeUndefined()
+  })
+})

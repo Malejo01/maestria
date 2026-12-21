@@ -3,7 +3,7 @@ import { leerGuardadas } from '@/lib/banco-guardadas-server'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { captureRouteFailure } from '@/lib/observability'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
-import { armarBanco, facetasDelBanco, marcarReportadas, unidadesDelPrograma, type ReporteDeLaPregunta,type FilaDelBanco, type FiltrosDelBanco, type PreguntaDelBanco, type UnidadesPorMateria } from '@/lib/banco'
+import { armarBanco, facetasDelBanco, marcasPorHuella, unidadesDelPrograma, type ReporteDeLaPregunta, type FilaDelBanco, type FiltrosDelBanco, type PreguntaDelBanco, type UnidadesPorMateria } from '@/lib/banco'
 
 /**
  * Ronda W · W1 — El banco de preguntas del docente, leído de sus cuestionarios
@@ -52,10 +52,13 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
     pregunta: (f.pregunta ?? {}) as Record<string, unknown>,
     valor: f.valor === null || f.valor === undefined ? null : Number(f.valor),
   }))
+  // CU2: las marcas se calculan sobre las filas de tareas, antes de deduplicar y filtrar, y van por huella: así la guardada
+  // sin editar (que gana al deduplicar) y la tarea más nueva heredan los reportes de la copia descartada.
+  const marcas = marcasPorHuella(crudas, reportes)
   crudas.push(...guardadas)
   const todo = armarBanco(crudas, unidades)
-  const filtrado = armarBanco(crudas, unidades, filtros)
-  return { preguntas: marcarReportadas(filtrado.slice(0, limite), reportes) as PreguntaDelBanco[], total: filtrado.length, facetas: facetasDelBanco(todo, { materiaId: filtros.materiaId, unidad: filtros.unidad }) }
+  const filtrado = armarBanco(crudas, unidades, filtros, marcas)
+  return { preguntas: filtrado.slice(0, limite) as PreguntaDelBanco[], total: filtrado.length, facetas: facetasDelBanco(todo, { materiaId: filtros.materiaId, unidad: filtros.unidad }) }
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { avisosDeClave } from './avisos-de-clave'
-import { armarBanco, cuantasGenerar, facetasDelBanco, filtrosDentroDeLasFacetas, marcarReportadas, sumarDelBanco, unidadesDelPrograma, type FilaDelBanco } from './banco'
+import { armarBanco, cuantasGenerar, facetasDelBanco, filtrosDentroDeLasFacetas, huellaDelBanco, marcarReportadas, marcasPorHuella, sumarDelBanco, unidadesDelPrograma, type FilaDelBanco } from './banco'
 
 vi.mock('./avisos-de-clave', async (importOriginal) => {
   const orig = await importOriginal<typeof import('./avisos-de-clave')>()
@@ -242,5 +242,59 @@ describe('marcarReportadas (CR4)', () => {
     const copia = JSON.stringify(b)
     marcarReportadas(b, [rep({ indice: 0 })])
     expect(JSON.stringify(b)).toBe(copia)
+  })
+})
+
+describe('CU2 · la marca de reportada sobrevive a la deduplicación', () => {
+  const conId = (id: string, texto: string) => ({ ...mc(texto), id })
+  const rep = (extra: object) => ({ quizId: 1, indice: null, preguntaId: null, veces: 1, ultimoEl: '2026-12-05T10:00:00.000Z', ...extra })
+  const marcado = (filas: FilaDelBanco[], reportes: ReturnType<typeof rep>[], filtros = {}) =>
+    armarBanco(filas, unidades, filtros, marcasPorHuella(filas.filter((f) => f.guardadaId === undefined), reportes))
+
+  it('una guardada idéntica a una pregunta reportada sale marcada y es la única tarjeta', () => {
+    const p = conId('q2', '¿Segunda?')
+    const filas = [fila(1, 1, p), fila(0, 0, mc('¿Segunda?'), { guardadaId: 5 })]
+    const r = marcado(filas, [rep({ preguntaId: 'q2', indice: 1, veces: 3 })])
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({ clave: 'g:5', reportada: { veces: 3, ultimoEl: '2026-12-05T10:00:00.000Z' } })
+  })
+  it('con «solo guardadas» la marca sigue', () => {
+    const filas = [fila(1, 1, conId('q2', '¿Segunda?')), fila(0, 0, mc('¿Segunda?'), { guardadaId: 5 })]
+    const r = marcado(filas, [rep({ indice: 1 })], { soloGuardadas: true })
+    expect(r.map((p) => p.clave)).toEqual(['g:5'])
+    expect(r[0].reportada?.veces).toBe(1)
+  })
+  it('una guardada editada no hereda la marca', () => {
+    const filas = [fila(1, 1, conId('q2', '¿Segunda?')), fila(0, 0, mc('¿Segunda, pero editada?'), { guardadaId: 5 })]
+    const r = marcado(filas, [rep({ indice: 1 })])
+    expect(r.find((p) => p.clave === 'g:5')?.reportada).toBeUndefined()
+    expect(r.find((p) => p.clave === '1:1')?.reportada).toBeDefined()
+  })
+  it('dos tareas con la misma pregunta y reportes en la vieja: la que queda lleva la marca con las veces sumadas', () => {
+    const filas = [fila(1, 0, conId('q1', '¿Repetida?')), fila(2, 0, conId('q1', '¿Repetida?'))]
+    const r = marcado(filas, [
+      rep({ quizId: 1, preguntaId: 'q1', veces: 2, ultimoEl: '2026-12-09T10:00:00.000Z' }),
+      rep({ quizId: 2, indice: 0, veces: 1, ultimoEl: '2026-12-05T10:00:00.000Z' }),
+    ])
+    expect(r).toHaveLength(1)
+    expect(r[0].clave).toBe('2:0')
+    expect(r[0].reportada).toEqual({ veces: 3, ultimoEl: '2026-12-09T10:00:00.000Z' })
+  })
+  it('un reporte sin id cruza por índice en su tarea y no en la guardada', () => {
+    const filas = [fila(1, 0, mc('¿Primera?')), fila(1, 1, mc('¿Segunda?')), fila(0, 1, mc('¿Otra guardada?'), { guardadaId: 9 })]
+    const r = marcado(filas, [rep({ indice: 1 })])
+    expect(r.filter((p) => p.reportada).map((p) => p.clave)).toEqual(['1:1'])
+  })
+  it('un reporte de otro cuestionario con el mismo q2 no marca', () => {
+    const filas = [fila(1, 1, conId('q2', '¿Segunda?')), fila(0, 0, mc('¿Segunda?'), { guardadaId: 5 })]
+    const r = marcado(filas, [rep({ quizId: 2, preguntaId: 'q2', indice: 1 })])
+    expect(r.some((p) => p.reportada)).toBe(false)
+  })
+  it('sin reportes, armarBanco devuelve lo mismo que hoy', () => {
+    expect(marcado(FILAS, [])).toEqual(armarBanco(FILAS, unidades))
+    expect(armarBanco(FILAS, unidades, {}, new Map())).toEqual(armarBanco(FILAS, unidades))
+  })
+  it('la huella es la del Banco', () => {
+    expect(huellaDelBanco(mc('¿Qué?'))).toBe(huellaDelBanco(mc('¿Qué?', 'otro', 'Otro')))
   })
 })

@@ -88,6 +88,37 @@ export function marcarReportadas(preguntas: readonly PreguntaDelBanco[], reporte
   })
 }
 
+/** CU2 · La huella con la que el Banco decide que dos preguntas son la misma. */
+export const huellaDelBanco = (p: Record<string, unknown>): string => normalizeQuestionText(contenidoParaComparar(p as never))
+
+export type MarcasPorHuella = ReadonlyMap<string, { veces: number; ultimoEl: string }>
+
+/**
+ * CU2 · Las marcas de reportada agrupadas por huella. Cada reporte se cruza con SU fila de tarea como en `marcarReportadas`
+ * (por id dentro del mismo cuestionario; sin id, por índice) y se suma a la huella de esa pregunta. Así la marca sobrevive
+ * a la deduplicación: la guardada sin editar y la tarea más nueva heredan los reportes de la copia que se descarta.
+ * Las guardadas no entran en `filasDeTareas`: un reporte es de una pregunta de una tarea. Cada reporte cuenta una sola vez.
+ */
+export function marcasPorHuella(filasDeTareas: readonly FilaDelBanco[], reportes: readonly ReporteDeLaPregunta[]): Map<string, { veces: number; ultimoEl: string }> {
+  const marcas = new Map<string, { veces: number; ultimoEl: string }>()
+  if (reportes.length === 0) return marcas
+  const usados = new Set<ReporteDeLaPregunta>()
+  for (const f of filasDeTareas) {
+    if (f.guardadaId !== undefined || typeof f.pregunta?.question !== 'string') continue
+    const huella = huellaDelBanco(f.pregunta)
+    if (!huella) continue
+    const id = typeof f.pregunta.id === 'string' ? f.pregunta.id : null
+    for (const r of reportes) {
+      if (usados.has(r)) continue
+      if (r.quizId !== f.quizId || !(r.preguntaId && id ? r.preguntaId === id : r.indice === f.indice)) continue
+      usados.add(r)
+      const m = marcas.get(huella)
+      marcas.set(huella, m ? { veces: m.veces + r.veces, ultimoEl: r.ultimoEl > m.ultimoEl ? r.ultimoEl : m.ultimoEl } : { veces: r.veces, ultimoEl: r.ultimoEl })
+    }
+  }
+  return marcas
+}
+
 export interface FiltrosDelBanco {
   texto?: string
   materiaId?: number | null
@@ -126,7 +157,7 @@ const sinTildes = sinTildesEnMinuscula
 const claveDeTema = (s: string) => sinTildes(s).replace(/\s+/g, ' ').trim().toLowerCase()
 
 /** El banco: sin repetidas (la más nueva gana), filtrado y de lo más nuevo a lo más viejo. */
-export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPorMateria, filtros: FiltrosDelBanco = {}): PreguntaDelBanco[] {
+export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPorMateria, filtros: FiltrosDelBanco = {}, marcas?: MarcasPorHuella): PreguntaDelBanco[] {
   const vistas = new Set<string>()
   const salida: PreguntaDelBanco[] = []
   // Las guardadas van primero: si la misma pregunta está en una tarea y en el banco, gana la copia guardada (la editada).
@@ -137,7 +168,7 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
     return a.creadoEl < b.creadoEl ? 1 : a.creadoEl > b.creadoEl ? -1 : a.indice - b.indice
   })
   const buscado = filtros.texto ? sinTildes(filtros.texto.trim()) : ''
-  const huellaDe = (p: Record<string, unknown>) => normalizeQuestionText(contenidoParaComparar(p as never))
+  const huellaDe = huellaDelBanco
   // Lo que la guardada no tiene (materia, valoración) lo toma de la derivada con la misma huella (la más nueva).
   const herencia = new Map<string, { materia?: FilaDelBanco; valor?: FilaDelBanco }>()
   for (const f of ordenadas) {
@@ -184,6 +215,7 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
       pregunta: p,
       conAviso: avisosDeClave(p).length > 0,
       ...(f.guardadaId !== undefined ? { guardadaId: f.guardadaId } : {}),
+      ...(marcas?.get(huella) ? { reportada: marcas.get(huella) } : {}),
     }
     if (filtros.claves && !filtros.claves.includes(item.clave)) continue
     if (filtros.materiaId && item.materiaId !== filtros.materiaId) continue
