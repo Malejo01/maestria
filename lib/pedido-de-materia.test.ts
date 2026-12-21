@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarMailDelPedido, armarMarca, esArchivoDePedido, fechaCorta, leerMarca, sinMarcaDelPedido, validarPedido } from '@/lib/pedido-de-materia'
+import { armarMailDelPedido, armarMarca, esArchivoDePedido, fechaCorta, leerMarca, marcaAlPublicar, sinMarcaDelPedido, validarPedido } from '@/lib/pedido-de-materia'
 
 const dos = ['Profesorado de Lengua (ficticio)', 'Profesorado de Historia (ficticio)']
 
@@ -62,5 +62,18 @@ describe('la marca', () => {
   it('el html escapa lo que escribió el alumno', () => {
     const m = armarMailDelPedido({ instituto: 'I', marca: { ...marca, nombre: '<script>x</script>' }, url: 'https://s.test/a' })
     expect(m.html).not.toContain('<script>')
+  })
+  it('DA1 · al publicar queda fecha, año y carrera; se van email, nombre e invitadoId', () => {
+    const r = marcaAlPublicar({ area: 'lengua', pedidoDeAlumno: marca })
+    expect(r).toEqual({ area: 'lengua', pedidoDeAlumno: { fecha: marca.fecha, anio: 2, carrera: dos[0] } })
+    expect(JSON.stringify(r)).not.toMatch(/a@b\.co|guest_1|Lengua"/)
+  })
+  it('DA1 · sin marca (o sin perfil) no cambia nada: devuelve null', () => {
+    expect(marcaAlPublicar(null)).toBeNull()
+    expect(marcaAlPublicar({ area: 'x' })).toBeNull()
+  })
+  it('DA1 · volver a publicar una marca ya reducida no cambia nada', () => {
+    const una = marcaAlPublicar({ pedidoDeAlumno: marca }) as Record<string, unknown>
+    expect(marcaAlPublicar(una)).toBeNull()
   })
 })

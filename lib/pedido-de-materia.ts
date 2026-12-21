@@ -96,6 +96,24 @@ export function sinMarcaDelPedido<P extends Record<string, unknown>>(perfil: P |
   return resto
 }
 
+/**
+ * DA1 (C223) · Al publicar por primera vez, la marca se reduce a lo que el admin necesita para saber de dónde vino
+ * (`fecha`, `anio`, `carrera`): el email, el nombre y el id del alumno se borran. Devuelve el perfil nuevo, o null si no hay
+ * nada que cambiar (sin marca, o ya reducida), para que quien llama no reescriba el perfil.
+ */
+export function marcaAlPublicar(perfil: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
+  const m = perfil?.[CLAVE_DEL_PEDIDO]
+  if (!perfil || !m || typeof m !== 'object' || Array.isArray(m)) return null
+  const { fecha, anio, carrera } = m as Record<string, unknown>
+  const reducida: Record<string, unknown> = {}
+  if (fecha !== undefined) reducida.fecha = fecha
+  if (anio !== undefined) reducida.anio = anio
+  if (carrera !== undefined) reducida.carrera = carrera
+  const igual = Object.keys(m).length === Object.keys(reducida).length
+  if (igual) return null
+  return { ...perfil, [CLAVE_DEL_PEDIDO]: reducida }
+}
+
 const escapar = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 /** Un asunto es una línea: se quitan los saltos de lo que escribió el alumno. */
 const unaLinea = (v: string) => v.replace(/[\r\n\u2028\u2029]+/g, ' ').trim()
