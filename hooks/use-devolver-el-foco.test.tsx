@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useEffect, useRef, useState } from 'react'
+import { StrictMode, useEffect, useRef, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useDevolverElFoco } from './use-devolver-el-foco'
@@ -194,5 +194,64 @@ describe('useDevolverElFoco · CP6', () => {
     fireEvent.click(abrir)
     fireEvent.click(screen.getByRole('button', { name: 'terminar' }))
     expect(document.activeElement).toBe(screen.getByTestId('visible'))
+  })
+})
+
+describe('useDevolverElFoco · CP6b', () => {
+  // La capa se monta tarde (chunk dinámico): el botón ya perdió el foco y el control se enfocó justo antes.
+  function PantallaTardia({ modo }: { modo: 'cerrada' | 'abierta' }) {
+    return (
+      <>
+        <button data-testid="empezar">empezar</button>
+        {modo === 'abierta' && <Capa activa alAbrir />}
+      </>
+    )
+  }
+
+  it('la capa que monta con el foco ya en body recuerda el control enfocado justo antes', () => {
+    const { rerender } = render(<PantallaTardia modo="cerrada" />)
+    const empezar = screen.getByTestId('empezar') as HTMLButtonElement
+    empezar.focus()
+    empezar.blur()
+    expect(document.activeElement).toBe(document.body)
+    rerender(<PantallaTardia modo="abierta" />)
+    expect(document.activeElement).toBe(screen.getByTestId('adentro'))
+    rerender(<PantallaTardia modo="cerrada" />)
+    expect(document.activeElement).toBe(empezar)
+  })
+
+  it('con StrictMode el foco vuelve igual al control de origen', () => {
+    const { rerender } = render(
+      <StrictMode>
+        <PantallaTardia modo="cerrada" />
+      </StrictMode>,
+    )
+    const empezar = screen.getByTestId('empezar') as HTMLButtonElement
+    empezar.focus()
+    empezar.blur()
+    rerender(
+      <StrictMode>
+        <PantallaTardia modo="abierta" />
+      </StrictMode>,
+    )
+    expect(document.activeElement).toBe(screen.getByTestId('adentro'))
+    rerender(
+      <StrictMode>
+        <PantallaTardia modo="cerrada" />
+      </StrictMode>,
+    )
+    expect(document.activeElement).toBe(empezar)
+  })
+
+  it('un foco de hace 5 s todavía vale', () => {
+    const { rerender } = render(<PantallaTardia modo="cerrada" />)
+    const empezar = screen.getByTestId('empezar') as HTMLButtonElement
+    empezar.focus()
+    empezar.blur()
+    const ahora = performance.now()
+    vi.spyOn(performance, 'now').mockReturnValue(ahora + 5_000)
+    rerender(<PantallaTardia modo="abierta" />)
+    rerender(<PantallaTardia modo="cerrada" />)
+    expect(document.activeElement).toBe(empezar)
   })
 })

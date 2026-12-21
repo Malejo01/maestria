@@ -10,9 +10,9 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 let ultimoConFoco: HTMLElement | null = null
 let ultimoConFocoEn = 0
 /** Cuánto vale «el último control enfocado»: sólo si el foco se perdió en el mismo gesto que abrió la capa. */
-const VIGENCIA_MS = 1000
+const VIGENCIA_MS = 10_000
 let escuchando = false
-function escucharElFoco() {
+export function escucharElFoco() {
   if (escuchando || typeof document === 'undefined') return
   escuchando = true
   document.addEventListener('focusin', (e) => {
@@ -23,7 +23,11 @@ function escucharElFoco() {
   })
 }
 
-/** El último control enfocado, si sigue en la página y se enfocó hace menos de ~1 s; si no, lo olvida. */
+// Al cargar el módulo (lo importa `app-guards`, siempre montado): la capa del cuestionario se baja recién al empezar,
+// y para entonces el botón que la abrió ya perdió el foco.
+escucharElFoco()
+
+/** El último control enfocado, si sigue en la página y se enfocó hace menos de ~10 s; si no, lo olvida. */
 function recienEnfocado(): HTMLElement | null {
   if (ultimoConFoco && !ultimoConFoco.isConnected) ultimoConFoco = null
   if (!ultimoConFoco) return null
@@ -63,33 +67,40 @@ export function useDevolverElFoco(activa: boolean) {
   const previo = useRef<HTMLElement | null>(null)
   const idPrevio = useRef<string | null>(null)
 
-  useEffect(escucharElFoco, [])
-
   // Layout: corre antes que los efectos que llevan el foco adentro de la capa.
   useLayoutEffect(() => {
     if (!activa) return
     escucharElFoco()
     const actual = document.activeElement
     const conFoco = actual instanceof HTMLElement && actual !== document.body ? actual : null
+    // Idempotente: StrictMode (y los re-renders) repiten la activación con el foco ya dentro de la capa.
+    if (previo.current) return
     previo.current = conFoco ?? recienEnfocado()
     idPrevio.current = idDeFoco(previo.current)
   }, [activa])
 
   // Pasivo: la capa ya salió del DOM cuando esto corre, así que «el foco perdido» ya es `<body>`.
   useEffect(() => {
-    if (!activa) return
+    if (!activa) {
+      // Ya se cerró (y el cleanup de abajo ya devolvió el foco): se olvida lo recordado.
+      previo.current = null
+      idPrevio.current = null
+      return
+    }
     return () => {
       let destino = previo.current
       const id = idPrevio.current
-      previo.current = null
-      idPrevio.current = null
       if ((!destino || !destino.isConnected) && id) {
         const candidatos = Array.from(document.querySelectorAll<HTMLElement>(`[data-foco-id="${escaparParaSelector(id)}"]`))
         destino = candidatos.find(esVisible) ?? candidatos[0] ?? null
       }
       if (!destino || !destino.isConnected) return
       const ahora = document.activeElement
-      if (!ahora || ahora === document.body) destino.focus({ preventScroll: true })
+      if (!ahora || ahora === document.body) {
+        destino.focus({ preventScroll: true })
+        previo.current = null
+        idPrevio.current = null
+      }
     }
   }, [activa])
 }
