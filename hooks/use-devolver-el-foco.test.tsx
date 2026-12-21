@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { useEffect, useRef, useState } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useDevolverElFoco } from './use-devolver-el-foco'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 function Capa({ activa, alAbrir }: { activa: boolean; alAbrir?: boolean }) {
   const boton = useRef<HTMLButtonElement>(null)
@@ -113,7 +116,7 @@ describe('useDevolverElFoco · CP6', () => {
     fireEvent.click(abrir)
     fireEvent.click(screen.getByRole('button', { name: 'terminar' }))
     expect(abrir.isConnected).toBe(false)
-    const nuevo =screen.getByRole('button', { name: 'abrir' })
+    const nuevo = screen.getByRole('button', { name: 'abrir' })
     expect(nuevo).not.toBe(abrir)
     expect(document.activeElement).toBe(nuevo)
   })
@@ -140,5 +143,56 @@ describe('useDevolverElFoco · CP6', () => {
     fireEvent.click(screen.getByRole('button', { name: 'cargo' }))
     fireEvent.click(screen.getByRole('button', { name: 'cerrar' }))
     expect(document.activeElement).toBe(abrir)
+  })
+
+  it('un control enfocado hace mucho no recibe el foco cuando se abre sola una capa (el recorrido)', () => {
+    function P() {
+      const [abierta, setAbierta] = useState(false)
+      return (
+        <>
+          <button>viejo</button>
+          <button onClick={() => setAbierta(true)}>auto</button>
+          <button onClick={() => setAbierta(false)}>cerrar</button>
+          <Capa activa={abierta} />
+        </>
+      )
+    }
+    render(<P />)
+    const viejo = screen.getByRole('button', { name: 'viejo' })
+    viejo.focus()
+    viejo.blur()
+    expect(document.activeElement).toBe(document.body)
+    // Pasa mucho tiempo y la capa se abre sola, sin gesto.
+    const ahora = performance.now()
+    vi.spyOn(performance, 'now').mockReturnValue(ahora + 60_000)
+    fireEvent.click(screen.getByRole('button', { name: 'auto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'cerrar' }))
+    expect(document.activeElement).not.toBe(viejo)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('con varios nodos con el mismo data-foco-id prefiere el visible y escapa el id', () => {
+    function P() {
+      const [fase, setFase] = useState<'cerrada' | 'abierta' | 'fin'>('cerrada')
+      return (
+        <>
+          {fase !== 'fin' && <button data-foco-id={'t"7'} onClick={() => setFase('abierta')}>abrir</button>}
+          {fase === 'abierta' && <button onClick={() => setFase('fin')}>terminar</button>}
+          {fase === 'fin' && (
+            <>
+              <button data-testid="oculto" hidden data-foco-id={'t"7'}>oculto</button>
+              <button data-testid="visible" data-foco-id={'t"7'}>visible</button>
+            </>
+          )}
+          <Capa activa={fase === 'abierta'} />
+        </>
+      )
+    }
+    render(<P />)
+    const abrir = screen.getByRole('button', { name: 'abrir' })
+    abrir.focus()
+    fireEvent.click(abrir)
+    fireEvent.click(screen.getByRole('button', { name: 'terminar' }))
+    expect(document.activeElement).toBe(screen.getByTestId('visible'))
   })
 })

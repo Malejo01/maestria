@@ -8,13 +8,38 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
  * capa se abra, y sin esto no habría a quién devolverlo.
  */
 let ultimoConFoco: HTMLElement | null = null
+let ultimoConFocoEn = 0
+/** Cuánto vale «el último control enfocado»: sólo si el foco se perdió en el mismo gesto que abrió la capa. */
+const VIGENCIA_MS = 1000
 let escuchando = false
 function escucharElFoco() {
   if (escuchando || typeof document === 'undefined') return
   escuchando = true
   document.addEventListener('focusin', (e) => {
-    if (e.target instanceof HTMLElement && e.target !== document.body) ultimoConFoco = e.target
+    if (e.target instanceof HTMLElement && e.target !== document.body) {
+      ultimoConFoco = e.target
+      ultimoConFocoEn = performance.now()
+    }
   })
+}
+
+/** El último control enfocado, si sigue en la página y se enfocó hace menos de ~1 s; si no, lo olvida. */
+function recienEnfocado(): HTMLElement | null {
+  if (ultimoConFoco && !ultimoConFoco.isConnected) ultimoConFoco = null
+  if (!ultimoConFoco) return null
+  return performance.now() - ultimoConFocoEn < VIGENCIA_MS ? ultimoConFoco : null
+}
+
+/** `CSS.escape` donde existe (jsdom no lo trae); si no, escapa comillas y barras para un valor entre comillas dobles. */
+function escaparParaSelector(valor: string): string {
+  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(valor)
+  return valor.replace(/["\\]/g, '\\$&')
+}
+
+function esVisible(el: HTMLElement): boolean {
+  if (el.closest('[hidden]')) return false
+  const estilo = getComputedStyle(el)
+  return estilo.display !== 'none' && estilo.visibility !== 'hidden'
 }
 
 /** El identificador estable (`data-foco-id`) de un control, para reencontrarlo si la pantalla lo dibuja de nuevo. */
@@ -46,7 +71,7 @@ export function useDevolverElFoco(activa: boolean) {
     escucharElFoco()
     const actual = document.activeElement
     const conFoco = actual instanceof HTMLElement && actual !== document.body ? actual : null
-    previo.current = conFoco ?? (ultimoConFoco?.isConnected ? ultimoConFoco : null)
+    previo.current = conFoco ?? recienEnfocado()
     idPrevio.current = idDeFoco(previo.current)
   }, [activa])
 
@@ -58,7 +83,10 @@ export function useDevolverElFoco(activa: boolean) {
       const id = idPrevio.current
       previo.current = null
       idPrevio.current = null
-      if ((!destino || !destino.isConnected) && id) destino = Array.from(document.querySelectorAll<HTMLElement>('[data-foco-id]')).find((el) => el.dataset.focoId === id) ?? null
+      if ((!destino || !destino.isConnected) && id) {
+        const candidatos = Array.from(document.querySelectorAll<HTMLElement>(`[data-foco-id="${escaparParaSelector(id)}"]`))
+        destino = candidatos.find(esVisible) ?? candidatos[0] ?? null
+      }
       if (!destino || !destino.isConnected) return
       const ahora = document.activeElement
       if (!ahora || ahora === document.body) destino.focus({ preventScroll: true })

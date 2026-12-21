@@ -189,12 +189,13 @@ export function ResultsScreen() {
   // que el pendiente se escribe o llega el 200).
   const idDelViewer = useViewerId()
   useEffect(() => {
-    if (!idDelViewer || !config || answers.length === 0) return
-    const seEncola = !config.previewOnly && (isSignedIn || Boolean(config.classroomId || config.assignmentId))
+    // Con la sesión sin resolver (`loading`) todavía no se sabe si se encola: no se decide nada. La vista previa no toca borradores.
+    if (status === 'loading' || !idDelViewer || !config || config.previewOnly || answers.length === 0) return
+    const seEncola = (isSignedIn || Boolean(config.classroomId || config.assignmentId))
     if (seEncola) return
     const idBorrador = idDeBorrador(config)
     if (idBorrador) descartarBorrador(almacenDelNavegador(), idDelViewer, idBorrador)
-  }, [idDelViewer, config, answers.length, isSignedIn])
+  }, [idDelViewer, config, answers.length, isSignedIn, status])
 
   // Con el 200, también se va el borrador (el caso en que no se pudo escribir el pendiente).
   useEffect(() => {
