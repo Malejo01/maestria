@@ -36,6 +36,7 @@ import { useRouter } from 'next/navigation'
 import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
+import { useViewerId } from '@/hooks/use-viewer-id'
 import { idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
 import { EstadoDelGuardado } from './estado-del-guardado'
@@ -181,6 +182,19 @@ export function ResultsScreen() {
       revisar()
     })
   }, [isSignedIn, config, answers, questions.length, results.correct, results.score, results.ungradedAnswers.length, cola, viewerId, clientAttemptId])
+
+  // CP6 · Un cuestionario terminado descarta su borrador siempre. Sin sesión ni aula (el invitado del portal) nada se encola,
+  // así que el descarte de arriba no corre: el borrador que dejó la última respuesta tapaba la materia con «Tenés un
+  // cuestionario empezado… 5 de 5». Si el resultado sí se encola, el descarte lo decide el efecto de arriba (queda hasta
+  // que el pendiente se escribe o llega el 200).
+  const idDelViewer = useViewerId()
+  useEffect(() => {
+    if (!idDelViewer || !config || answers.length === 0) return
+    const seEncola = !config.previewOnly && (isSignedIn || Boolean(config.classroomId || config.assignmentId))
+    if (seEncola) return
+    const idBorrador = idDeBorrador(config)
+    if (idBorrador) descartarBorrador(almacenDelNavegador(), idDelViewer, idBorrador)
+  }, [idDelViewer, config, answers.length, isSignedIn])
 
   // Con el 200, también se va el borrador (el caso en que no se pudo escribir el pendiente).
   useEffect(() => {

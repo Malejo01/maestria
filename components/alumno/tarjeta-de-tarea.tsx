@@ -95,6 +95,8 @@ export function TarjetaDeTarea({
         <Boton
           variante={principal ? 'principal' : 'secundario'}
           className="shrink-0"
+          // CP6 · LS400: si la lista se dibuja de nuevo al salir del cuestionario, el foco reencuentra este botón por su tarea.
+          {...(ancla ? { 'data-foco-id': `empezar-${ancla}` } : {})}
           disabled={!disponible || abriendo}
           onClick={alEmpezar}
         >
