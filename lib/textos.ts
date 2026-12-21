@@ -3052,7 +3052,9 @@ export const SEPARAR_EN_TEMAS = {
 /** Ronda T · E1: el modo autodidacta (el alumno que se prepara solo). */
 export const AUTODIDACTA = {
   /** CQ2 · El error del servidor al crear la materia 6 (409). */
-  topeDeMaterias: `Llegaste a ${TOPE_DE_MATERIAS} materias, el máximo por cuenta (cuentan también las archivadas). Seguí con las que tenés.`,
+  topeDeMaterias: `Llegaste a ${TOPE_DE_MATERIAS} materias, el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.`,
+  /** CQ7c · «Mis materias»: cuántas lleva contra el tope, desde la 4.ª. */
+  contadorDeMaterias: (n: number) => `${n} de ${TOPE_DE_MATERIAS} materias`,
   /** LS458 · «No pudimos cargar la materia.» (`CargaFallida`). */
   queCargamos: 'la materia',
   entrada: 'Me preparo solo para un examen',
@@ -3252,7 +3254,7 @@ export const AUTODIDACTA = {
     practicas === 0
       ? 'Ya usaste las dos prácticas gratis de esta materia.'
       : conDiagnostico
-        ? `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`
+        ? `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}. El diagnóstico se descuenta cuando respondés la primera pregunta.`
         : `Gratis: ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`,
   /** BY7 · Dentro de «Practicá», con la caja del pase ya a la vista arriba. */
   practicasYaUsadas: 'Las prácticas gratis ya se usaron. Sacá el pase para seguir.',
@@ -3498,7 +3500,7 @@ export const PREPARAR = {
     /** Programa archivado, borrador, slug que no existe o sin la migración 071. */
     linkInactivo: 'Este link ya no está activo. Pedile uno nuevo a quien te lo pasó.',
     /** CQ2 · Ya tiene 5 materias en «Me preparo solo». */
-    topeDeMaterias: `Ya tenés ${TOPE_DE_MATERIAS} materias en «Me preparo solo», el máximo por cuenta. Podés seguir con las que tenés.`,
+    topeDeMaterias: `Ya tenés ${TOPE_DE_MATERIAS} materias en «Me preparo solo», el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.`,
     /** BR12 · La salida de un link inactivo: la página de siempre, sin programa. */
     prepararPorMiCuenta: 'Preparar mi materia por mi cuenta',
     carreraDe: (carrera: string, anio: number | null) => (anio ? `${carrera} · ${anio}.º año` : carrera),

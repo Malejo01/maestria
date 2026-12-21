@@ -28,6 +28,7 @@ import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { almacenDelNavegador } from '@/lib/borrador-cuestionario'
 import { empezadoDeLaMateria, type EmpezadoDeLaMateria } from '@/lib/empezado-de-la-materia'
+import { TOPE_DE_MATERIAS } from '@/lib/tope-de-materias'
 
 const sinSuscripcion = () => () => {}
 
@@ -126,6 +127,7 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
       </p>
     )
 
+  const cantidadTotal = estado.materias.length + (estado.archivadas?.length ?? 0)
   const sinNinguna = estado.disponible && estado.materias.length === 0 && !(estado.archivadas?.length > 0)
   return (
     // BK5c: padding de abajo para que «Crear mi materia» no quede tapado por la barra de navegación.
@@ -152,6 +154,12 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
               <h2 id="mis-materias" className="titulo-m text-texto">
                 {T.misMaterias}
               </h2>
+            )}
+            {/* CQ7c · Desde la 4.ª, cuántas lleva contra el tope; las archivadas cuentan. */}
+            {cantidadTotal >= TOPE_DE_MATERIAS - 1 && (
+              <p className="cuerpo-s text-texto-suave" data-contador-de-materias="">
+                {T.contadorDeMaterias(cantidadTotal)}
+              </p>
             )}
             {estado.materias.length === 0 && estado.archivadas?.length > 0 ? (
               // BK5c: ya aprobó todas: no se dice «todavía no subiste ninguna».
