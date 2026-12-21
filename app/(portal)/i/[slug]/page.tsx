@@ -53,11 +53,11 @@ export default async function PortalDelInstitutoPage({ params }: { params: Promi
       captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'repaso-por-materia' })
     }
   }
-  const portada = <Portada portal={portal} quien={quien} empezadas={empezadas} repasar={repasar} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal /> : null} />
+  const portada = <Portada portal={portal} quien={quien} empezadas={empezadas} repasar={repasar} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
   if (!traspasoPendiente) return portada
   return (
     <>
-      <TraspasoDelPortal />
+      <TraspasoDelPortal slug={slug} />
       {portada}
     </>
   )

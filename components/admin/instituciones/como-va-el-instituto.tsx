@@ -14,7 +14,7 @@ export function ComoVaElInstituto({ filas }: { filas: readonly FilaDelInstituto[
       {/* Debajo de `sm`: una tarjeta por programa con las tres cifras a la vista (la tabla escondía la tercera columna en un scroll). */}
       <ul role="list" className="space-y-3 sm:hidden" data-como-va-tarjetas>
         {filas.map((f) => (
-          <li key={f.programaId} className="rounded-lg border border-borde bg-superficie-tarjeta p-3" data-programa={f.programaId}>
+          <li key={f.programaId} className="rounded-lg border border-borde bg-superficie-tarjeta p-3" data-programa-tarjeta={f.programaId}>
             <Link href={`/admin/programas/${f.programaId}/alumnos`} className="cuerpo-s inline-flex min-h-11 items-center break-words font-semibold text-accion hover:underline">{f.nombre}</Link>
             <dl className="grid grid-cols-3 gap-2">
               {([[T.entraron, f.entraron, false], [T.diagnostico, f.diagnostico, true], [T.practicaron, f.practicaron, true]] as const).map(([etiqueta, valor, conNota]) => (

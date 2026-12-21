@@ -38,6 +38,7 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
 
   // CW1 · Las docentes del instituto: solo con la variable de instituciones y un instituto del portal (con slug). Se lee acá, sin fetch al montar.
   // Si la lectura falla, la sección no se dibuja (null) y el resto de la página sigue andando.
+  let cursosPorDocente: CursosDeUnaDocente[] | null = null
   let docentesDelInst: { invitaciones: Awaited<ReturnType<typeof invitacionesDelInstituto>>; docentes: Awaited<ReturnType<typeof docentesDelInstituto>> } | null = null
   if (inst !== 'sin_migracion' && inst.slug && institucionesActivas()) {
     try {
@@ -45,17 +46,15 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
     } catch (error) {
       captureRouteFailure(error, { endpoint: '/admin/instituciones/[id]', operation: 'GET' })
     }
-  }
-
-  // CY2 · Los cursos de cada docente (solo conteos). Su propio try/catch: si falla (o las llaves están apagadas), las docentes se dibujan
-  // como hoy, sin la línea de cursos. El `userId` se usa acá para unir y no viaja al cliente.
-  let cursosPorDocente: CursosDeUnaDocente[] | null = null
-  if (docentesDelInst?.docentes) {
-    try {
-      const c = await cursosDeLasDocentes(inst === 'sin_migracion' ? 0 : inst.id)
-      if (c !== null && c !== 'sin_migracion') cursosPorDocente = c
-    } catch (error) {
-      captureRouteFailure(error, { endpoint: '/admin/instituciones/[id]', operation: 'GET' })
+    // CY2 · Los cursos de cada docente (solo conteos). Su propio try/catch: si falla (o las llaves están apagadas), las docentes se dibujan
+    // como hoy, sin la línea de cursos. El `userId` se usa acá para unir y no viaja al cliente.
+    if (docentesDelInst?.docentes) {
+      try {
+        const c = await cursosDeLasDocentes(inst.id)
+        if (c !== null && c !== 'sin_migracion') cursosPorDocente = c
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: '/admin/instituciones/[id]', operation: 'GET' })
+      }
     }
   }
 

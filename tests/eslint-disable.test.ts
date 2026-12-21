@@ -10,8 +10,7 @@ import { describe, expect, it } from 'vitest'
  */
 const RAIZ = join(__dirname, '..')
 const TOPES: Record<string, number> = {
-  // 26 desde CX6: RecuperadoDelPortal lee una marca de sessionStorage después de hidratar (useSyncExternalStore no sirve para «leer una vez» bajo StrictMode).
-  'react-hooks/set-state-in-effect': 26,
+  'react-hooks/set-state-in-effect': 25,
   'react-hooks/exhaustive-deps': 4,
   '@typescript-eslint/no-explicit-any': 8,
   '@next/next/no-location-assign-relative-destination': 3,

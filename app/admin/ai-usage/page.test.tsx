@@ -9,12 +9,15 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
-const gasto = vi.hoisted(() => ({ guestUsd: 0, totalUsd: 0 }))
+const gasto = vi.hoisted(() => ({ guestUsd: 0, totalUsd: 0, falla: false }))
 vi.mock('@/lib/ai-usage', () => {
   const fila = { key: 'quiz/generate', calls: 3, inputTokens: 10, outputTokens: 5, errors: 0, costUsd: 0.01 }
   return {
     guestDailyBudgetUsd: () => 3,
-    readDailySpend: async () => ({ ...gasto }),
+    readDailySpend: async () => {
+      if (gasto.falla) throw new Error("base caída")
+      return { guestUsd: gasto.guestUsd, totalUsd: gasto.totalUsd }
+    },
     readAiUsageReport: async () => ({
       spendTodayUsd: 0,
       spendWeekUsd: 0,
@@ -61,5 +64,16 @@ describe('/admin/ai-usage · CY2: el pozo de invitados', () => {
     const aviso = document.querySelector('[data-pozo-de-invitados-alcanzado]')
     expect(aviso?.textContent).toBe(ADMIN_EL_PILOTO.invitados.alcanzado('AI_GUEST_DAILY_BUDGET_USD'))
     expect(aviso?.textContent).toContain('429')
+  })
+  it('si la lectura del pozo falla, la tarjeta y el aviso no se dibujan y el resto de la página sigue', async () => {
+    gasto.falla = true
+    try {
+      render(await AiUsagePage())
+      expect(screen.queryByText(ADMIN_EL_PILOTO.invitados.etiqueta)).toBeNull()
+      expect(document.querySelector('[data-pozo-de-invitados-alcanzado]')).toBeNull()
+      expect(screen.getByText('Últimos 7 días')).toBeTruthy()
+    } finally {
+      gasto.falla = false
+    }
   })
 })

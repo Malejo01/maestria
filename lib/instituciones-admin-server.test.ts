@@ -144,11 +144,11 @@ describe('guardias sobre la fuente', () => {
     // CY2: cursos_institucion y teacher_programs aparecen solo dentro de `cursosDeLasDocentes`, y nunca nombres de alumnas.
     const sinCursos = SIN_COMENTARIOS.split('export interface CursosDeUnaDocente')[0]
     expect(sinCursos).not.toMatch(/cursos_institucion|teacher_programs|autodidacta_resultados|classroom_members|quiz_attempts/)
-    const soloCursos = SIN_COMENTARIOS.split('export async function cursosDeLasDocentes')[1]
+    const soloCursos = SIN_COMENTARIOS.split('export async function cursosDeLasDocentes')[1].split('\n}\n')[0]
     expect(soloCursos).not.toMatch(/autodidacta_resultados|classroom_members|quiz_attempts|\bunits\b|\bu\.name|\bu\.email|users\.name/)
   })
   it('CY2: la consulta de cursos es una sola, filtra por instituto y por cursos abiertos, y solo cuenta', () => {
-    const f = SIN_COMENTARIOS.split('export async function cursosDeLasDocentes')[1]
+    const f = SIN_COMENTARIOS.split('export async function cursosDeLasDocentes')[1].split('\n}\n')[0]
     expect((f.match(/await sql`/g) ?? []).length).toBe(1)
     expect(f).toMatch(/c\.institucion_id = \$\{institucionId\} AND c\.cerrado_el IS NULL/)
     expect(f).toMatch(/GROUP BY c\.docente_id/)
