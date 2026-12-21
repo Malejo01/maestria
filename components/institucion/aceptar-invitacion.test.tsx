@@ -2,10 +2,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AceptarInvitacion } from './aceptar-invitacion'
-import { INSTITUCION as T } from '@/lib/textos'
+import { CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
+
+const m = vi.hoisted(() => ({ update: vi.fn() }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ update: m.update }) }))
 
 afterEach(() => {
   cleanup()
+  m.update.mockReset()
   vi.unstubAllGlobals()
 })
 
@@ -31,5 +35,45 @@ describe('LS118c · AceptarInvitacion', () => {
     const alerta = await screen.findByRole('alert')
     expect(alerta.textContent).toBe(T.unirse.invalida.detalle)
     expect(container.querySelector('[aria-live="polite"]')?.contains(alerta)).toBe(false)
+  })
+
+  it('CW2 · al sumarse llama a update() una vez, y con cursos el primer enlace es «Cursos del instituto»', async () => {
+    m.update.mockResolvedValue(null)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ institucion: 'Instituto Ejemplo', cursos: true })))
+    const { container } = render(<AceptarInvitacion token="t" />)
+    fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
+    await waitFor(() => expect(container.querySelectorAll('a')).toHaveLength(2))
+    expect(m.update).toHaveBeenCalledTimes(1)
+    const enlaces = [...container.querySelectorAll('a')]
+    expect(enlaces[0].textContent).toBe(CURSOS_INSTITUTO.docente.enCuenta.titulo)
+    expect(enlaces[0].getAttribute('href')).toBe('/teacher/institucion/cursos')
+    expect(enlaces[1].textContent).toBe(T.unirse.irAlPanel)
+    expect(enlaces[1].getAttribute('href')).toBe('/teacher')
+  })
+
+  it('CW2 · sin cursos, un solo enlace, «Ir a mi panel», como antes', async () => {
+    m.update.mockResolvedValue(null)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ institucion: 'Instituto Ejemplo', cursos: false })))
+    const { container } = render(<AceptarInvitacion token="t" />)
+    fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
+    await waitFor(() => expect(container.querySelectorAll('a')).toHaveLength(1))
+    expect(container.querySelector('a')?.textContent).toBe(T.unirse.irAlPanel)
+    expect(m.update).toHaveBeenCalledTimes(1)
+  })
+
+  it('CW2 · si update() falla, igual muestra que se sumó', async () => {
+    m.update.mockRejectedValue(new Error('x'))
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ institucion: 'Instituto Ejemplo' })))
+    const { container } = render(<AceptarInvitacion token="t" />)
+    fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
+    await waitFor(() => expect(container.textContent).toContain(T.unirse.listo('Instituto Ejemplo')))
+  })
+
+  it('CW2 · una respuesta no ok no llama a update()', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 409 })))
+    render(<AceptarInvitacion token="t" />)
+    fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
+    await screen.findByRole('alert')
+    expect(m.update).not.toHaveBeenCalled()
   })
 })

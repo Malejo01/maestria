@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation'
 import { AceptarInvitacion } from '@/components/institucion/aceptar-invitacion'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { getTeacherViewer } from '@/lib/auth-session'
+import { getViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
-import { institucionDeLaInvitacion } from '@/lib/instituciones-server'
+import { institucionDeLaInvitacion, puedeSumarseComoDocente } from '@/lib/instituciones-server'
 import { INSTITUCION as T, TITULOS as TIT } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -13,13 +13,14 @@ export const metadata = { title: TIT.unirseAUnaInstitucion, robots: { index: fal
 
 /**
  * BC2 · La invitación por link. Sin MAESTRIA_INSTITUCIONES=1, 404. Para ver a qué institución
- * te invitan hay que ser docente con sesión (el proxy manda al ingreso al resto). El token no
+ * te invitan hay que tener sesión de cuenta, como docente o sin rol todavía (el proxy manda al ingreso al resto). El token no
  * se confirma ni se niega a quien no lo tiene: un link malo muestra «ya no sirve».
  */
 export default async function UnirseAInstitucionPage({ params }: { params: Promise<{ token: string }> }) {
   if (!institucionesActivas()) notFound()
-  const viewer = await getTeacherViewer()
-  if (!viewer) notFound()
+  // CW2 · Cuenta (no invitado) con rol DOCENTE o sin rol: la docente nueva llega acá antes de la bienvenida. Una de alumno, 404.
+  const viewer = await getViewer()
+  if (!viewer || viewer.isGuest || !(await puedeSumarseComoDocente(viewer.id))) notFound()
   const { token } = await params
   const invitacion = await institucionDeLaInvitacion(token)
 

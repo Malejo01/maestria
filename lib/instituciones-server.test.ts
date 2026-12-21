@@ -13,6 +13,7 @@ import {
   crearInstitucion,
   MAXIMO_DE_INVITACIONES_VIGENTES,
   unirseConInvitacion,
+  puedeSumarseComoDocente,
   vistaDeCoordinacion,
 } from './instituciones-server'
 import { hashDelToken, nuevoTokenDeInvitacion } from './instituciones'
@@ -122,6 +123,51 @@ describe('permisos', () => {
     expect(await unirseConInvitacion('d1', nuevoTokenDeInvitacion())).toEqual({ ok: false, motivo: 'invalido' })
     responder({ miembro: { id: 9, nombre: 'Otra', rol: 'docente' }, sumado: [] })
     expect(await unirseConInvitacion('d1', nuevoTokenDeInvitacion())).toEqual({ ok: false, motivo: 'ya_integra' })
+  })
+})
+
+describe('CW2 · sumarse con rol NULL, DOCENTE o ALUMNO', () => {
+  beforeEach(() => {
+    process.env.MAESTRIA_INSTITUCIONES = '1'
+  })
+
+  const sentenciaDeUnirse = () => {
+    const llamada = sqlMock.mock.calls.find((c) => (c[0] as TemplateStringsArray).join('?').includes('WITH gastada'))
+    return { texto: (llamada?.[0] as TemplateStringsArray).join('?'), valores: llamada!.slice(1) as unknown[] }
+  }
+
+  it('rol NULL: se suma y la MISMA sentencia completa el rol (una sola consulta, sin pasar por otra)', async () => {
+    responder({ miembro: null, sumado: [{ nombre: 'Instituto Ejemplo' }] })
+    expect(await unirseConInvitacion('stg-cw2-nuevo', nuevoTokenDeInvitacion())).toEqual({ ok: true, institucion: 'Instituto Ejemplo' })
+    const { texto } = sentenciaDeUnirse()
+    expect(texto).toMatch(/UPDATE users SET role = 'DOCENTE', is_onboarded = TRUE\s+WHERE id = \? AND role IS NULL AND EXISTS \(SELECT 1 FROM sumado\)/)
+    const escrituras = sqlMock.mock.calls.filter((c) => /UPDATE|INSERT/.test((c[0] as TemplateStringsArray).join('?')))
+    expect(escrituras).toHaveLength(1)
+  })
+
+  it('rol DOCENTE: se suma sin tocar el rol (el UPDATE solo alcanza a role IS NULL)', async () => {
+    responder({ miembro: null, sumado: [{ nombre: 'Instituto Ejemplo' }] })
+    expect(await unirseConInvitacion('d1', nuevoTokenDeInvitacion())).toMatchObject({ ok: true })
+    const { texto } = sentenciaDeUnirse()
+    expect(texto).toContain("(role = 'DOCENTE' OR role IS NULL)")
+    expect(texto).not.toMatch(/SET role = 'ALUMNO'/)
+    expect(texto.match(/UPDATE users SET role = 'DOCENTE'[^)]*role IS NULL/)).not.toBeNull()
+  })
+
+  it('rol ALUMNO: el token no se gasta (la condición está DENTRO de gastada) y devuelve invalido', async () => {
+    responder({ miembro: null, sumado: [] })
+    expect(await unirseConInvitacion('stg-cw2-alumno', nuevoTokenDeInvitacion())).toEqual({ ok: false, motivo: 'invalido' })
+    const { texto } = sentenciaDeUnirse()
+    const gastada = texto.slice(texto.indexOf('WITH gastada'), texto.indexOf('sumado AS'))
+    expect(gastada).toContain("EXISTS (SELECT 1 FROM users WHERE id = ? AND (role = 'DOCENTE' OR role IS NULL))")
+  })
+
+  it('puedeSumarseComoDocente: DOCENTE y NULL sí; ALUMNO y cuenta inexistente no', async () => {
+    for (const [fila, esperado] of [[{ role: 'DOCENTE' }, true], [{ role: null }, true], [{ role: 'ALUMNO' }, false], [undefined, false]] as const) {
+      sqlMock.mockReset()
+      sqlMock.mockImplementation(async () => (fila ? [fila] : []))
+      expect(await puedeSumarseComoDocente('u')).toBe(esperado)
+    }
   })
 })
 

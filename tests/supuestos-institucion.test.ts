@@ -105,6 +105,15 @@ describe('pregunta 10 · un docente, una institución', () => {
   it('sumarse a una institución exige no integrar ninguna, en la misma sentencia', () => {
     expect(leer('lib/instituciones-server.ts')).toMatch(/AND NOT EXISTS \(SELECT 1 FROM miembros_institucion WHERE user_id = \$\{userId\}\)/)
   })
+
+  it('CW2 · sumarse exige rol DOCENTE o sin rol, y solo completa el rol cuando era NULL, en la misma sentencia', () => {
+    const fuente = leer('lib/instituciones-server.ts')
+    const unirse = fuente.slice(fuente.indexOf('export async function unirseConInvitacion('), fuente.indexOf('export async function vistaDeCoordinacion('))
+    const gastada = unirse.slice(unirse.indexOf('WITH gastada'), unirse.indexOf('sumado AS'))
+    expect(gastada).toMatch(/EXISTS \(SELECT 1 FROM users WHERE id = \$\{userId\} AND \(role = 'DOCENTE' OR role IS NULL\)\)/)
+    expect(unirse).toMatch(/UPDATE users SET role = 'DOCENTE', is_onboarded = TRUE\s+WHERE id = \$\{userId\} AND role IS NULL/)
+    expect(unirse).not.toMatch(/role = 'ALUMNO'/)
+  })
 })
 
 describe('pregunta 7 · un curso tiene un solo docente y no hay nada compartido entre docentes', () => {
