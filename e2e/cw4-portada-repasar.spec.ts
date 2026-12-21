@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { REPASO } from '../lib/textos'
 import { aparece, contenido, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
+import { llegarA } from './portal-ayudas'
 
 /**
  * Tanda CW · CW4 · «Seguí con…» de la portada dice cuántas preguntas hay para repasar hoy en cada materia. IA en 0.
@@ -59,9 +60,7 @@ test('1 · el invitado arma la materia y se le siembran dos preguntas para repas
   const respuesta = await page.goto(`/i/${SLUG}`)
   expect(respuesta?.status(), 'la portada devolvió 404: falta MAESTRIA_PORTAL_INSTITUCION=1, la migración 074 o el seed del instituto').toBe(200)
   await esperarHidratacion(page)
-  for (const boton of await page.getByRole('button', { name: /\(ficticio\)/ }).all()) {
-    if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
-  }
+  await llegarA(page, MATERIA)
   await page.getByRole('button', { name: new RegExp(`^${MATERIA}`) }).click()
   const dialogo = page.getByRole('dialog')
   await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE)

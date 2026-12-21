@@ -4,6 +4,7 @@ import { PORTAL } from '../lib/textos'
 import { entrarConId, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 import { carpetaDeCapturas } from './capturas'
+import { llegarA, recorrerPasos as recorrerPasosComun, tarjeta } from './portal-ayudas'
 
 /**
  * Tanda BV · e2e del portal del instituto (`/i/instituto-demo`), con la IA SIMULADA (USD 0).
@@ -105,40 +106,15 @@ async function captura(p: Page, nombre: string, completa = false) {
   await p.screenshot({ path: `${DIR}/${nombre}.png`, fullPage: completa })
 }
 
-const ANIO = /^(\d\.(er|º) año|Otras materias)$/
-const botonDeCarrera = (p: Page, c: string) => p.getByRole('button', { name: new RegExp(c.replace(/[()]/g, '\\$&')) })
-const volverA = (p: Page, destino: 'carrera' | 'anio') => p.getByRole('button', { name: destino === 'carrera' ? 'Volver a elegir la carrera' : 'Volver a elegir el año' })
-
-/**
- * BW1: la portada va por pasos (carrera → año → materias). Recorre todos los pasos desde el de la carrera y devuelve las materias
- * que se ven. Si `hasta` está, se queda en el año donde aparece esa materia y devuelve apenas la encuentra.
- */
-async function recorrerPasos(p: Page, hasta?: string): Promise<string[]> {
-  const vistas: string[] = []
-  for (const c of T.carreras) {
-    await botonDeCarrera(p, c).click()
-    const cuantos = await p.getByRole('button', { name: ANIO }).count()
-    for (let i = 0; i < cuantos; i++) {
-      await p.getByRole('button', { name: ANIO }).nth(i).click()
-      await expect(volverA(p, 'anio')).toBeVisible()
-      if (hasta && (await tarjeta(p, hasta).count())) return [hasta]
-      for (const m of PUBLICADAS) if (await tarjeta(p, m).count()) vistas.push(m)
-      await expect(p.getByText(/borrador/i), 'el borrador NO debe verse').toHaveCount(0)
-      await expect(p.locator(`[href*="${BORRADOR}"], [data-slug="${BORRADOR}"]`)).toHaveCount(0)
-      await volverA(p, 'anio').click()
-    }
-    await volverA(p, 'carrera').click()
-  }
-  return vistas
-}
-
-/** Desde el paso de la carrera, llega al año de la materia (para tocar su tarjeta). */
-async function llegarA(p: Page, materia: string) {
-  const [encontrada] = await recorrerPasos(p, materia)
-  expect(encontrada, `la materia «${materia}» no aparece en ningún año`).toBe(materia)
-}
-
-const tarjeta = (p: Page, nombre: string) => p.getByRole('button', { name: new RegExp(`^${nombre}`) })
+/** BW1: recorre carrera -> año -> materias (ayuda compartida) y revisa en cada año que el borrador no se ve. */
+const recorrerPasos = (p: Page) =>
+  recorrerPasosComun(p, {
+    materias: PUBLICADAS,
+    alVer: async (pg) => {
+      await expect(pg.getByText(/borrador/i), 'el borrador NO debe verse').toHaveCount(0)
+      await expect(pg.locator(`[href*="${BORRADOR}"], [data-slug="${BORRADOR}"]`)).toHaveCount(0)
+    },
+  })
 
 test.beforeAll(async ({ browser }) => {
   mkdirSync(DIR, { recursive: true })

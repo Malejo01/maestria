@@ -133,7 +133,7 @@ export function ListaDeCarreras({
     cuerpo = (
       <>
         {!unSoloAnio ? volver({ carrera: paso.carrera, anio: null }, 'anio') : variasCarreras && volver({ carrera: null, anio: null }, 'carrera')}
-        <h2 className="titulo-m text-texto">{PORTAL.pasos.dondeEstas(variasCarreras && carrera ? carrera.nombre || PORTAL.portada.otrasMaterias : null, nombre)}</h2>
+        <h2 className="titulo-m text-texto break-words">{PORTAL.pasos.dondeEstas(variasCarreras && carrera ? carrera.nombre || PORTAL.portada.otrasMaterias : null, nombre)}</h2>
         {materias.length === 0 ? (
           <div className="flex flex-col gap-2">
             <p className="cuerpo text-texto">{PORTAL.pasos.anioVacio(nombre)}</p>

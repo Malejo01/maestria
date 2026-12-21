@@ -4,6 +4,7 @@ import { AUTODIDACTA, TRABAJO_PRACTICO } from '../lib/textos'
 import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { BASE } from './base'
+import { llegarA } from './portal-ayudas'
 
 /**
  * CM1 · El trabajo práctico de «Me preparo solo» se retoma donde quedó (docs/tandas/tanda-cm-2026-12-20.md). Sin IA.
@@ -170,9 +171,7 @@ test('un invitado del portal del Instituto Demo: lo mismo', async ({ browser }) 
     await p.goto('/i/instituto-demo')
     await p.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
     await expect(p.getByRole('button', { name: /^Profesorado de/ }).first()).toBeVisible({ timeout: 30_000 })
-    for (const carrera of await p.getByRole('button', { name: /^Profesorado de/ }).all()) {
-      if ((await carrera.getAttribute('aria-expanded')) === 'false') await carrera.click()
-    }
+    await llegarA(p, 'Didáctica de la Matemática')
     await p.getByRole('button', { name: /^Didáctica de la Matemática/ }).click()
     const dialogo = p.getByRole('dialog')
     await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE_INVITADO)

@@ -231,12 +231,18 @@ for (const ancho of [390, 1280]) {
         vigilarIA(page)
         await page.goto(`/i/${SLUG}`)
         if (esquema === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'oscuro') // CU5: el oscuro es de verdad
+        // BW1: la portada va por pasos. Primero la carrera (su nombre largo se ve entero), después el año si hace falta.
         const botonCarrera = page.getByRole('button', { name: new RegExp(`^${CARRERA.slice(0, 40)}`) })
         await expect(botonCarrera).toBeVisible({ timeout: 60_000 })
-        if ((await botonCarrera.getAttribute('aria-expanded')) !== 'true') await botonCarrera.click()
-        const nombreCarrera = page.locator('h2 button span', { hasText: CARRERA })
+        const nombreCarrera = botonCarrera.locator('span', { hasText: CARRERA })
         await datoEntero(page, 'portada: carrera', nombreCarrera, CARRERA)
-        const materia = page.getByRole('button', { name: new RegExp(`^${MATERIA.slice(0, 40)}`) }).locator('span', { hasText: MATERIA })
+        await botonCarrera.click()
+        // Con un solo año el portal salta directo a las materias; con varios hay que elegir el año de la materia.
+        const anios = page.getByRole('button', { name: /^(\d\.(er|º) año|Otras materias)$/ })
+        const botonMateria = page.getByRole('button', { name: new RegExp(`^${MATERIA.slice(0, 40)}`) })
+        await anios.or(botonMateria).first().waitFor({ state: 'visible', timeout: 30_000 })
+        if ((await anios.count()) > 0) await anios.first().click()
+        const materia = botonMateria.locator('span', { hasText: MATERIA })
         await datoEntero(page, 'portada: materia', materia, MATERIA)
         await sinDesborde(page, 'portada')
         await page.screenshot({ path: `${DIR}/portada-${ancho}-${modo(esquema)}.png`, fullPage: true })

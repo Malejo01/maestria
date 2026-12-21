@@ -124,10 +124,22 @@ function tocador(p: Page, tactil: boolean) {
   return { cuenta, tocar }
 }
 
-async function abrirCarrera(p: Page, tocar: (l: Locator) => Promise<void>, carrera: string) {
+/** BW1: carrera -> año -> materias. Cada toque cuenta (es parte de lo que mide el recorrido). Deja la portada en el año de la materia. */
+async function abrirCarrera(p: Page, tocar: (l: Locator) => Promise<void>, carrera: string, materia: string) {
   const boton = p.getByRole('button', { name: new RegExp(carrera.replace(/[()]/g, '\\$&')) })
   await boton.waitFor({ state: 'visible', timeout: 30_000 })
-  if ((await boton.getAttribute('aria-expanded')) !== 'true') await tocar(boton)
+  await tocar(boton)
+  const anios = p.getByRole('button', { name: /^(\d\.(er|º) año|Otras materias)$/ })
+  const tarjetaMateria = p.getByRole('button', { name: new RegExp(`^${materia}`) })
+  await anios.first().waitFor({ state: 'visible', timeout: 30_000 })
+  const cuantos = await anios.count()
+  for (let i = 0; i < cuantos; i++) {
+    await tocar(anios.nth(i))
+    await p.getByRole('button', { name: 'Volver a elegir el año' }).waitFor({ state: 'visible', timeout: 30_000 })
+    if ((await tarjetaMateria.count()) > 0) return
+    await tocar(p.getByRole('button', { name: 'Volver a elegir el año' }))
+  }
+  throw new Error(`la materia «${materia}» no aparece en ningún año de ${carrera}`)
 }
 
 /**
@@ -240,7 +252,7 @@ test('1 · Rectora (Android 390 × 844): Análisis Matemático I, 5 preguntas co
     await mirarMain(p, 'rectora', 'portada')
     await captura(p, 'rectora-01-portada')
 
-    await abrirCarrera(p, tocar, CARRERA_MATE)
+    await abrirCarrera(p, tocar, CARRERA_MATE, 'Análisis Matemático I')
     await mirarMain(p, 'rectora', 'carrera abierta')
     await captura(p, 'rectora-02-carrera', true)
 
@@ -316,7 +328,7 @@ test('2 · Secretaria (escritorio 1280 × 800): Ciencias Sociales, una unidad, t
     await mirarMain(p, 'secretaria', 'portada')
     await captura(p, 'secretaria-01-portada')
 
-    await abrirCarrera(p, tocar, CARRERA_PRIMARIA)
+    await abrirCarrera(p, tocar, CARRERA_PRIMARIA, 'Ciencias Sociales y su Didáctica')
     await captura(p, 'secretaria-02-carrera', true)
 
     await tocar(p.getByRole('button', { name: /^Ciencias Sociales y su Didáctica/ }))

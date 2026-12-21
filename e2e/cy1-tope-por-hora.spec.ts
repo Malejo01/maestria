@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { aparece, contenido, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
+import { llegarA } from './portal-ayudas'
 
 /**
  * Tanda CY · CY1 · El aviso del tope por hora dice «por hora».
@@ -76,10 +77,7 @@ test.afterAll(async () => {
 test('1 · la invitada entra por el portal y abre una materia', async () => {
   await page.goto(`/i/${SLUG}`)
   await esperarHidratacion(page)
-  for (const c of ['Profesorado de Educación Primaria \\(ficticio\\)', 'Profesorado de Matemática \\(ficticio\\)']) {
-    const boton = page.getByRole('button', { name: new RegExp(c) })
-    if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
-  }
+  await llegarA(page, 'Didáctica de la Matemática')
   await page.getByRole('button', { name: /^Didáctica de la Matemática/ }).click()
   const dialogo = page.getByRole('dialog')
   await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE)
@@ -88,7 +86,7 @@ test('1 · la invitada entra por el portal y abre una materia', async () => {
   materiaId = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
   expect(materiaId).toBeGreaterThan(0)
   await esperarHidratacion(page)
-  await expect(page.getByRole('heading', { name: 'Practicá lo que quieras' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible()
 
   const [u] = (await sql`SELECT id FROM users WHERE name = ${NOMBRE} AND is_guest = TRUE`) as { id: string }[]
   expect(u?.id, 'la invitada no quedó en la base').toBeTruthy()
@@ -134,7 +132,7 @@ test('3 · a 390 y 1280, sin desborde y sin problemas graves de accesibilidad', 
     await page.setViewportSize({ width: ancho, height: alto })
     await page.goto(`/autodidacta/${materiaId}`)
     await esperarHidratacion(page)
-    await expect(page.getByRole('heading', { name: 'Practicá lo que quieras' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible()
     await sinDesborde(page)
     await sinGraves(page, `${ancho} px`)
   }
