@@ -306,6 +306,8 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
     // /aulas de Beto con el diagnóstico cerrado: «Cómo te fue».
     await enAmbosAnchos(pB, '/aulas', '/aulas con el diagnóstico cerrado («Cómo te fue»)', async (p) => {
       await expect(p.locator('[data-resultado-diagnostico]')).toBeVisible({ timeout: 60_000 })
+      // La tarjeta entra con un fundido de 0,25 s (framer-motion): con opacidad parcial axe mide mal el contraste de las etiquetas. Se audita ya opaca.
+      await expect(p.locator('[data-resultado-diagnostico]')).toHaveCSS('opacity', '1', { timeout: 10_000 })
     })
   } finally {
     for (const c of contextos) await c.close().catch(() => {})

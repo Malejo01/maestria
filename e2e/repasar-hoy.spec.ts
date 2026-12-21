@@ -56,6 +56,13 @@ test('X2 · repasar hoy: vuelve lo que costó y, al acertarlo, se aleja', async 
         // «Uní cada…» (emparejar): una pareja cualquiera en cada lista.
         const listas = page.locator('select')
         for (let k = 0; k < (await listas.count()); k++) await listas.nth(k).selectOption({ index: 1 })
+      } else if (await aparece(page.locator('[data-texto-con-huecos] button[data-hueco]').first(), 1000)) {
+        // «Poné cada palabra en su hueco» (huecos con banco de palabras): una palabra cualquiera en cada hueco.
+        const huecos = page.locator('[data-texto-con-huecos] button[data-hueco]')
+        for (let k = 0; k < (await huecos.count()); k++) {
+          await page.locator('[data-palabra]:not([disabled])').first().click()
+          await huecos.nth(k).click()
+        }
       } else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
       await page.getByRole('button', { name: /^Verificar/ }).click()
     }

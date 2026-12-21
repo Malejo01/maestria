@@ -80,7 +80,7 @@ async function crearYMandarTarea(page: Page) {
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await expect(mandar).toBeVisible({ timeout: 30_000 })
   const elegirGrupo = mandar.getByRole('button', { name: new RegExp(GRUPO) })
-  await expect(elegirGrupo.or(mandar.getByRole('button', { name: 'Mandar la tarea' }))).toBeVisible({ timeout: 15_000 })
+  await expect(elegirGrupo.or(mandar.getByRole('button', { name: 'Mandar la tarea' })).first()).toBeVisible({ timeout: 15_000 })
   if (await elegirGrupo.isVisible()) await elegirGrupo.click()
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
   await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible()

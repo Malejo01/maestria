@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { aparece, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CONSENTIMIENTO_CURSO_VERSION, LARGO_MAXIMO_NOMBRE_DE_CURSO } from '../lib/cursos-institucion'
 import { CURSOS_INSTITUTO as C, PAGINA_DEL_GRUPO, SEGUIMIENTO_CURSO as S, WIZARD_TEMARIO } from '../lib/textos'
@@ -418,12 +418,17 @@ for (const ancho of [390, 1280]) {
         await page.goto('/teacher?seccion=materias&crear=materia')
         const wizard = page.getByRole('dialog', { name: WIZARD_TEMARIO.tituloCrear })
         const botonCrear = page.getByRole('button', { name: /Crear materia/ }).first()
-        // Si `crear=materia` ya abrió el armado, se sigue; si no, se abre con el botón.
-        await wizard.or(botonCrear).first().waitFor({ state: 'visible', timeout: 60_000 })
-        if ((await wizard.count()) === 0) await botonCrear.click()
+        // `crear=materia` abre primero «¿Cómo querés armar tu temario?» (otro diálogo, con otro nombre): se elige el plan oficial.
+        // Si ya está el armado, se sigue; si no hay ninguno de los dos, se abre con el botón.
+        const camino = page.getByRole('button', { name: /Usar el plan oficial/ })
+        await wizard.or(camino).or(botonCrear).first().waitFor({ state: 'visible', timeout: 60_000 })
+        if (!(await wizard.isVisible()) && !(await camino.isVisible())) await botonCrear.click()
+        await wizard.or(camino).first().waitFor({ state: 'visible', timeout: 30_000 })
+        if (await camino.isVisible()) await camino.click()
         await expect(wizard).toBeVisible({ timeout: 30_000 })
         await wizard.getByRole('button', { name: /Nivel Secundario/ }).click()
-        await wizard.getByRole('button', { name: /^(1er|2do|3er|4to) Año$/ }).first().click({ timeout: 15_000 }).catch(() => undefined)
+        const botonAnio = wizard.getByRole('button', { name: /^(1er|2do|3er|4to) Año$/ }).first()
+        if (await aparece(botonAnio, 15_000)) await botonAnio.click()
         await wizard.getByRole('button', { name: WIZARD_TEMARIO.continuar }).click()
         const nombre = wizard.locator('span[title]', { hasText: MATERIA_PLAN_CT2 }).first()
         await expect(nombre).toBeVisible({ timeout: 30_000 })

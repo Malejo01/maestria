@@ -140,7 +140,7 @@ test('BB4 · un examen viejo (PDF) → editar → aceptar → al banco, con la m
 
   // Edita el enunciado de la primera y acepta las tres.
   const editado = enunciado(1, 'Resolvé 2x + 6 = 14 y decí cuánto vale x.')
-  await page.locator('[data-candidata="1"]').getByLabel(/^Enunciado(\s|$)/).fill(editado)
+  await page.locator('[data-candidata="1"]').getByLabel(/^Enunciado/).fill(editado)
   await page.getByRole('button', { name: EV.aceptar(3) }).click()
   await expect(page.locator('[data-listo]')).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('[data-listo]')).toContainText(EV.resultado.guardadas(3))

@@ -3,8 +3,8 @@
  *
  *  - `getByLabel('X')` sin `exact` busca por subcadena: toma dos campos cuando una etiqueta empieza igual que otra
  *    («Nombre del curso», «Tema 6…» frente a «Tema 16…»). El error aparece el día que la pantalla suma el segundo campo.
- *    Todo `getByLabel(` lleva `exact: true` o una RegExp como primer argumento (una etiqueta que envuelve un `textarea` o un
- *    `select` lleva su texto de opciones: ahí va una RegExp anclada al principio).
+ *    Todo `getByLabel(` lleva `exact: true` o una RegExp anclada con `^` como primer argumento (una etiqueta que envuelve un
+ *    `textarea` o un `select` lleva su texto de opciones: ahí va una RegExp anclada al principio).
  *  - Un `.reload()` pegado a un `.click()`, `.press()`, `.check()` o `waitForURL(` choca con la navegación de la app que
  *    todavía corre después de `load` (`ERR_ABORTED`). Antes tiene que haber una afirmación, una espera o un `goto`.
  *
@@ -17,7 +17,7 @@ import { EXCLUIDOS } from '../scripts/qa/regresion-sin-ia.mjs'
 
 const DIR_E2E = join(__dirname, '..', 'e2e')
 
-/** Llamadas `getByLabel(...)` sin `exact: true` ni RegExp de primer argumento, con su línea. Lee la llamada entera, aunque ocupe varias líneas. */
+/** Llamadas `getByLabel(...)` sin `exact: true` ni RegExp anclada (que empiece con `^`) de primer argumento, con su línea. Lee la llamada entera, aunque ocupe varias líneas. */
 export function etiquetasSinExact(texto: string): { linea: number; llamada: string }[] {
   const malas: { linea: number; llamada: string }[] = []
   const re = /getByLabel\(/g
@@ -25,7 +25,11 @@ export function etiquetasSinExact(texto: string): { linea: number; llamada: stri
   while ((m = re.exec(texto))) {
     let i = m.index + m[0].length
     const primero = texto.slice(i).match(/^\s*(\S)/)?.[1]
-    if (primero === '/') continue // RegExp: la mira quien la escribe (anclada).
+    if (primero === '/') {
+      // RegExp: tiene que empezar con ^ (anclada al principio de la etiqueta); sin ancla toma cualquier etiqueta que la contenga.
+      if (!/^\s*\/\^/.test(texto.slice(i))) malas.push({ linea: texto.slice(0, m.index).split('\n').length, llamada: texto.slice(m.index, m.index + 60).replace(/\s+/g, ' ') })
+      continue
+    }
     let profundidad = 1
     while (profundidad && i < texto.length) {
       const c = texto[i]
@@ -72,7 +76,7 @@ describe('CT5 · localizadores de e2e/ (sin los specs con IA real)', () => {
     expect(SPECS.some((n) => n in EXCLUIDOS)).toBe(false)
   })
 
-  it('todo getByLabel lleva exact: true o una RegExp', () => {
+  it('todo getByLabel lleva exact: true o una RegExp que empieza con ^', () => {
     const malas = SPECS.flatMap((n) => etiquetasSinExact(leer(n)).map((e) => `${n}:${e.linea} ${e.llamada}`))
     expect(malas).toEqual([])
   })
@@ -95,6 +99,8 @@ describe('CT5 · localizadores de e2e/ (sin los specs con IA real)', () => {
       expect(etiquetasSinExact(`await page.getByLabel('Tu nombre').fill('Ana')`)).toHaveLength(1)
       expect(etiquetasSinExact(`await page.getByLabel(\n  'Tu nombre',\n  { exact: true },\n).fill('Ana')`)).toEqual([])
       expect(etiquetasSinExact(`await page.getByLabel(/^Enunciado(\\s|$)/).fill('x')`)).toEqual([])
+      expect(etiquetasSinExact(`await page.getByLabel(/Enunciado/).fill('x')`)).toHaveLength(1)
+      expect(etiquetasSinExact(`await page.getByLabel(\n  /^Tema 6/,\n).fill('x')`)).toEqual([])
       expect(etiquetasSinExact(`await d.getByLabel(\n  T.nombre(1)\n).fill('x')`)).toHaveLength(1)
     })
   })

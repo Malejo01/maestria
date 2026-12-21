@@ -256,10 +256,7 @@ test('LS156 · /sign-in: legales, 429, error de red, paso del código', async ({
     // una positiva (el botón de Google ya está), para que el salteo dependa de la válvula y no del reloj.
     await expect(page.getByRole('button', { name: INGRESO.conGoogle })).toBeVisible()
     const abrirEmail = page.getByRole('button', { name: 'Entrar con mi email' })
-    if (!(await abrirEmail.isVisible())) {
-      test.info().annotations.push({ type: 'salteado', description: 'sin AUTH_RESEND_KEY / AUTH_EMAIL_FROM en el servidor (la válvula)' })
-      return
-    }
+    test.skip(!(await abrirEmail.isVisible()), 'sin AUTH_RESEND_KEY / AUTH_EMAIL_FROM (la válvula)')
     await abrirEmail.click()
     await page.getByRole('textbox', { name: /Tu email/ }).fill('prueba@staging.invalid')
     await ver(page, 'sign-in-email-escrito')

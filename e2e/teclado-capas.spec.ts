@@ -96,7 +96,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => {
   for (const c of contextos) await c.close().catch(() => {})
   // CT3: la materia «Me preparo solo» de la alumna (personal) no la borra borrarTodo, que solo mira los programas de la docente.
-  if (sql) await sql`DELETE FROM teacher_programs WHERE user_id = ${ALUMNA_ID} AND personal = TRUE`.catch(() => {})
+  if (sql) await sql`DELETE FROM teacher_programs WHERE user_id = ${ALUMNA_ID} AND personal = TRUE`.catch((e) => console.log('[teclado-capas] limpieza de la materia de la alumna:', String(e).slice(0, 160)))
   if (sql) await borrarTodo(sql, DOCENTE_ID, [ALUMNA_ID])
 })
 
