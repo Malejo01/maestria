@@ -103,12 +103,37 @@ async function captura(p: Page, nombre: string, completa = false) {
   await p.screenshot({ path: `${DIR}/${nombre}.png`, fullPage: completa })
 }
 
-/** Abre las dos carreras (arrancan cerradas) en la portada. */
-async function abrirCarreras(p: Page) {
+const ANIO = /^(\d\.(er|º) año|Otras materias)$/
+const botonDeCarrera = (p: Page, c: string) => p.getByRole('button', { name: new RegExp(c.replace(/[()]/g, '\\$&')) })
+const volverA = (p: Page, destino: 'carrera' | 'anio') => p.getByRole('button', { name: destino === 'carrera' ? 'Volver a elegir la carrera' : 'Volver a elegir el año' })
+
+/**
+ * BW1: la portada va por pasos (carrera → año → materias). Recorre todos los pasos desde el de la carrera y devuelve las materias
+ * que se ven. Si `hasta` está, se queda en el año donde aparece esa materia y devuelve apenas la encuentra.
+ */
+async function recorrerPasos(p: Page, hasta?: string): Promise<string[]> {
+  const vistas: string[] = []
   for (const c of T.carreras) {
-    const boton = p.getByRole('button', { name: new RegExp(c.replace(/[()]/g, '\\$&')) })
-    if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
+    await botonDeCarrera(p, c).click()
+    const cuantos = await p.getByRole('button', { name: ANIO }).count()
+    for (let i = 0; i < cuantos; i++) {
+      await p.getByRole('button', { name: ANIO }).nth(i).click()
+      await expect(volverA(p, 'anio')).toBeVisible()
+      if (hasta && (await tarjeta(p, hasta).count())) return [hasta]
+      for (const m of PUBLICADAS) if (await tarjeta(p, m).count()) vistas.push(m)
+      await expect(p.getByText(/borrador/i), 'el borrador NO debe verse').toHaveCount(0)
+      await expect(p.locator(`[href*="${BORRADOR}"], [data-slug="${BORRADOR}"]`)).toHaveCount(0)
+      await volverA(p, 'anio').click()
+    }
+    await volverA(p, 'carrera').click()
   }
+  return vistas
+}
+
+/** Desde el paso de la carrera, llega al año de la materia (para tocar su tarjeta). */
+async function llegarA(p: Page, materia: string) {
+  const [encontrada] = await recorrerPasos(p, materia)
+  expect(encontrada, `la materia «${materia}» no aparece en ningún año`).toBe(materia)
 }
 
 const tarjeta = (p: Page, nombre: string) => p.getByRole('button', { name: new RegExp(`^${nombre}`) })
@@ -138,7 +163,7 @@ test.afterAll(async () => {
   }
 })
 
-test('1 · portada a 390: carreras, buscador, sin borrador, «álgebra» filtra', async () => {
+test('1 · portada a 390: carreras, año y materias por pasos, sin borrador', async () => {
   const respuesta = await page.goto(`/i/${SLUG}`)
   expect(respuesta?.status(), 'la portada devolvió 404: falta MAESTRIA_PORTAL_INSTITUCION=1, la migración 074 o el seed del instituto').toBe(200)
   await esperarHidratacion(page)
@@ -150,33 +175,20 @@ test('1 · portada a 390: carreras, buscador, sin borrador, «álgebra» filtra'
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await captura(page, '01-portada-390')
 
-  // Hay 9 > 8 materias: aparece el buscador.
-  const buscador = page.getByRole('searchbox', { name: T.buscador })
-  await expect(buscador).toBeVisible()
+  // BW1: el buscador aparece solo con más de 8 materias en un mismo año; el link para pedir una materia está siempre.
+  await expect(page.getByRole('searchbox', { name: T.buscador })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '¿Tu materia no está? Avisanos y la subimos' })).toBeVisible()
 
-  await abrirCarreras(page)
-  for (const m of PUBLICADAS) await expect(tarjeta(page, m), m).toBeVisible()
-  await expect(page.getByText(/borrador/i), 'el borrador NO debe verse').toHaveCount(0)
-  await expect(page.locator(`[href*="${BORRADOR}"], [data-slug="${BORRADOR}"]`)).toHaveCount(0)
-  await captura(page, '02-portada-abierta-390', true)
-
-  await buscador.fill('álgebra')
-  await expect(tarjeta(page, 'Álgebra y Geometría Analítica')).toBeVisible()
-  await expect(tarjeta(page, 'Didáctica de la Matemática')).toHaveCount(0)
-  await expect(tarjeta(page, 'Sujetos de la Educación')).toHaveCount(0)
-  await captura(page, '03-buscar-algebra-390')
-
-  // Sin resultado: el mensaje dice qué probar.
-  await buscador.fill('zzzqqq')
-  await expect(page.getByText('No encontramos «zzzqqq». Probá con otra palabra.')).toBeVisible()
-  await buscador.fill('')
+  const vistas = await recorrerPasos(page)
+  for (const m of PUBLICADAS) expect(vistas, m).toContain(m)
+  await captura(page, '02-portada-por-pasos-390', true)
   await sinDesborde(page)
 })
 
 test('2 · entrar sin cuenta: nombre -> materia en modo portal, sin pase ni plan', async () => {
   await page.goto(`/i/${SLUG}`)
   await esperarHidratacion(page)
-  await abrirCarreras(page)
+  await llegarA(page, 'Didáctica de la Matemática')
 
   const t0 = Date.now()
   await tarjeta(page, 'Didáctica de la Matemática').click()
@@ -274,7 +286,7 @@ test('4 · volver a la portada: «Hola», «No soy» y otra materia sin pedir el
   await expect(page.getByRole('button', { name: T.noSoy })).toBeVisible()
   await captura(page, '09-hola-390')
 
-  await abrirCarreras(page)
+  await llegarA(page, 'Análisis Matemático I')
   await tarjeta(page, 'Análisis Matemático I').click()
   // Con la cookie no hay diálogo: va directo a otra materia.
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -320,9 +332,8 @@ test('7 · escritorio 1280 × 800: la portada sin desborde horizontal', async ({
     await expect(p.getByRole('heading', { level: 1, name: T.instituto })).toBeVisible()
     await expect(p.getByRole('searchbox', { name: T.buscador })).toBeVisible()
     await captura(p, '12-portada-1280')
-    await abrirCarreras(p)
-    for (const m of PUBLICADAS) await expect(tarjeta(p, m), m).toBeVisible()
-    await expect(p.getByText(/borrador/i)).toHaveCount(0)
+    const vistas = await recorrerPasos(p)
+    for (const m of PUBLICADAS) expect(vistas, m).toContain(m)
     await sinDesborde(p)
     await captura(p, '13-portada-abierta-1280', true)
   } finally {
