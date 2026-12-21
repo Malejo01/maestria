@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
@@ -20,6 +20,7 @@ export function Portada({
   quien: quienInicial,
   empezadas = [],
   repasar = {},
+  recuperado = null,
 }: {
   portal: PortalDeInstituto
   quien: { nombre: string; esInvitado: boolean } | null
@@ -27,6 +28,8 @@ export function Portada({
   empezadas?: { id: number; nombre: string; unidades?: number; temas?: number }[]
   /** CW4 · Cuántas preguntas toca repasar hoy en cada materia empezada, por nombre. */
   repasar?: Record<string, number>
+  /** CX6 · La línea «Progreso recuperado» (de una cuenta): va entre el encabezado y «Seguí con…», para no mover el título. */
+  recuperado?: ReactNode
 }) {
   const router = useRouter()
   const [quien, setQuien] = useState(quienInicial)
@@ -105,6 +108,8 @@ export function Portada({
           </p>
         )}
       </header>
+
+      {recuperado}
 
       {errorDirecto && (
         <p role="alert" className="cuerpo-s text-flojo">

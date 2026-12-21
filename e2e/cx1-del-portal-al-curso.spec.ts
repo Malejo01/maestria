@@ -3,7 +3,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { aparece, contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
-import { CURSOS_INSTITUTO as C, PORTAL, SEGUIMIENTO_CURSO as S } from '../lib/textos'
+import { CURSOS_INSTITUTO as C, PORTAL, SEGUIMIENTO_CURSO as S, TRASPASO_DE_INVITADO } from '../lib/textos'
 
 /**
  * CX1 · Lo que la alumna practicó como invitada llega a su cuenta antes de sumarse al curso, y la portada lo muestra. Sin IA (USD 0).
@@ -253,6 +253,9 @@ test('4 · B · de Google a la portada: «Seguí con…» muestra la materia des
   expect((await traspaso).status(), 'el traspaso de la portada').toBe(200)
   const seguiCon = contenido(page).getByRole('heading', { name: PORTAL.portada.seguiCon })
   expect(await aparece(seguiCon, 30_000), '«Seguí con…» aparece después del refresco').toBe(true)
+  // CX6: después del refresco la confirmación se ve junta con «Seguí con…» (la marca de sessionStorage sobrevive al refresh).
+  await expect(contenido(page).getByRole('status').getByText(TRASPASO_DE_INVITADO.titulo, { exact: true })).toBeVisible()
+  await expect(contenido(page).getByRole('status').getByText(TRASPASO_DE_INVITADO.detalle, { exact: true })).toBeVisible()
   await expect(contenido(page).getByRole('link', { name: new RegExp(nombreDeLaMateria.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first()).toBeVisible()
 
   const sql = (await sqlPromesa)!

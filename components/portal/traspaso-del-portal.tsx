@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
-import { TRASPASO_DE_INVITADO as T } from '@/lib/textos'
+import { MARCA_DE_RECUPERADO } from '@/components/portal/recuperado-del-portal'
 
 /** Un traspaso colgado no puede quedar para siempre: a los 20 s se corta (como en «Mis aulas»). */
 const TOPE_DEL_TRASPASO_MS = 20_000
@@ -11,13 +11,13 @@ const TOPE_DEL_TRASPASO_MS = 20_000
 /**
  * CX1 · La portada de un instituto, vista por una cuenta que todavía trae la cookie de un invitado: lo que practicó como invitada
  * pasa a su cuenta al montar (un solo `POST /api/student/guest/claim`, que es quien escribe: la portada, en el servidor, solo lee).
- * Con un reclamo hecho se vuelve a leer la página (para que «Seguí con…» y «Tenés N para repasar» salgan) y una línea lo cuenta.
+ * Con un reclamo hecho se vuelve a leer la página (para que «Seguí con…» y «Tenés N para repasar» salgan). La línea «Progreso recuperado»
+ * no vive acá (al refrescar este componente se desmonta): se deja una marca en `sessionStorage` y `RecuperadoDelPortal` la muestra (CX6).
  * Si falla o no había nada, no muestra nada: lo practicado queda en el invitado y la próxima visita lo vuelve a intentar.
  */
 export function TraspasoDelPortal() {
   const router = useRouter()
   const yaIntento = useRef(false)
-  const [recuperado, setRecuperado] = useState(false)
 
   useEffect(() => {
     if (yaIntento.current) return
@@ -33,17 +33,22 @@ export function TraspasoDelPortal() {
         // CX (integración): un invitado con materia pero sin intentos (solo el diagnóstico, por ejemplo) igual se reclamó: su materia ya
         // es de la cuenta, así que la portada se vuelve a leer para que «Seguí con…» salga. La línea solo cuenta un traspaso con intentos o grupos.
         if ((data as { claimed?: unknown } | null)?.claimed !== true) return
-        if (huboTraspasoReal(data)) setRecuperado(true)
+        if (huboTraspasoReal(data)) marcarRecuperado()
         router.refresh()
       })
-      .catch(() => setRecuperado(false)) // nada que recuperar es lo normal; nunca se molesta a la alumna
+      .catch(() => undefined) // nada que recuperar es lo normal; nunca se molesta a la alumna
       .finally(() => window.clearTimeout(temporizador))
     // Sin limpieza: en StrictMode el efecto corre dos veces y el ref evita el segundo POST; cancelar el primero lo dejaría sin respuesta.
   }, [router])
 
-  return (
-    <div role="status" className="empty:sr-only">
-      {recuperado && <p className="cuerpo-s text-texto">{T.detalle}</p>}
-    </div>
-  )
+  return null
+}
+
+/** Antes del `refresh`: sin esto la línea se perdería con el desmontaje. */
+function marcarRecuperado() {
+  try {
+    window.sessionStorage.setItem(MARCA_DE_RECUPERADO, '1')
+  } catch {
+    // sin sessionStorage: el traspaso igual se hizo, solo falta la línea
+  }
 }

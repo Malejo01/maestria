@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Copy, X } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -45,7 +45,7 @@ function moverEn<T>(lista: readonly T[], i: number, paso: -1 | 1): T[] {
  * BV2 · El editor de un instituto: datos y carreras, programas asignados, la llave del portal y el link para copiar.
  * Cada bloque guarda por su cuenta. `base` es el origen del pedido (en staging, el link abre en staging).
  */
-export function EditorDeInstitucion({ institucion, programas, base }: { institucion: InstitucionParaEditar; programas: ProgramaParaAsignar[]; base: string }) {
+export function EditorDeInstitucion({ institucion, programas, base, antesDeProgramas = null }: { institucion: InstitucionParaEditar; programas: ProgramaParaAsignar[]; base: string; /** CX6 · Una sección de la página que va antes de la lista de programas (ej. «Cómo les va a los alumnos»). */ antesDeProgramas?: ReactNode }) {
   const router = useRouter()
   const id = useId()
   const idNueva = `${id}-nueva`
@@ -285,6 +285,8 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
           </Boton>
         </form>
       </section>
+
+      {antesDeProgramas}
 
       <section aria-labelledby={`${id}-programas`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <h2 id={`${id}-programas`} className="titulo-m text-texto">

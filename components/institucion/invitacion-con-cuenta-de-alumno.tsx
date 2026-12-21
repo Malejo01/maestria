@@ -10,6 +10,6 @@ import { CUENTA, INSTITUCION as T, NO_ENCONTRADA } from '@/lib/textos'
 export function InvitacionConCuentaDeAlumno({ nombre }: { nombre: string }) {
   return (
     <EstadoVacio nivel="h1" titulo={T.unirse.titulo(nombre)} detalle={T.unirse.comoAlumno(CUENTA.cambiar.aDocente.item)}
-      accion={<Boton variante="secundario" asChild><Link href="/">{NO_ENCONTRADA.irAlInicio}</Link></Boton>} />
+      accion={<Boton variante="terciario" asChild><Link href="/">{NO_ENCONTRADA.irAlInicio}</Link></Boton>} />
   )
 }

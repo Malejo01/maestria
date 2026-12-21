@@ -86,6 +86,7 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
           <EditorDeInstitucion
             institucion={inst}
             base={base}
+            antesDeProgramas={comoVa ? <ComoVaElInstituto filas={comoVa} /> : null}
             programas={programas.map((p) => ({ id: p.id, nombre: p.nombre, carrera: p.carrera, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
           />
           {docentesDelInst && docentesDelInst.invitaciones && docentesDelInst.docentes && !faltaLa074 && (
@@ -95,7 +96,6 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
               docentes={docentesDelInst.docentes.map((d) => ({ nombre: d.nombre, esCoordinacion: d.rol === 'coordinacion' }))}
             />
           )}
-          {comoVa && <ComoVaElInstituto filas={comoVa} />}
         </>
       )}
     </div>
