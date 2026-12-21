@@ -96,7 +96,7 @@ describe('BI3 · TrabajoPractico', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'Ya usaste lo gratis de esta materia.' }, { status: 402 })))
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
     expect((await screen.findByRole('alert')).textContent).toContain('Ya usaste lo gratis')
-    fireEvent.click(screen.getByRole('button', { name: T.volver }))
+    fireEvent.click(screen.getAllByRole('button', { name: T.volverALaMateria }).at(-1)!)
     expect(alTerminar).toHaveBeenCalled()
   })
 })
@@ -105,7 +105,8 @@ describe('BK6 · TrabajoPractico con la sesión vencida', () => {
   it('si venció al armar las consignas, no pinta un segundo alerta y deja volver', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'sesion_vencida' }, { status: 401 })))
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
-    expect(await screen.findByRole('button', { name: T.volver })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: T.errorTitulo })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: T.volverALaMateria }).length).toBe(2)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })
@@ -226,5 +227,47 @@ describe('BV10 · «Volver a la materia» y contenedor angosto', () => {
     expect(alTerminar).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+})
+
+describe('CQ7a · el TP: aviso de error, espera arriba y autoguardado', () => {
+  it('P1-1 · la etapa de error suma un título, el aviso lleva scroll-mt-24 y el botón dice «Volver a la materia»', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'Ya usaste lo gratis de esta materia.' }, { status: 402 })))
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const aviso = await screen.findByRole('alert')
+    expect(aviso.className).toContain('scroll-mt-24')
+    expect(screen.getByRole('heading', { name: T.errorTitulo })).toBeTruthy()
+    // El de arriba y el de abajo se llaman igual: los dos salen a la materia.
+    const botones = screen.getAllByRole('button', { name: T.volverALaMateria })
+    expect(botones.length).toBe(2)
+    fireEvent.click(botones[1])
+    expect(alTerminar).toHaveBeenCalledTimes(1)
+  })
+
+  it('P1-2 · «Corrigiendo…» sale arriba, antes de las consignas, y la sección queda aria-busy mientras corrige', async () => {
+    let soltar!: () => void
+    simular(() => new Promise((ok) => (soltar = () => ok(Response.json({ correcciones, porTema: [] })))))
+    const { container } = render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const campos = await screen.findAllByRole('textbox')
+    const seccion = container.querySelector('section[aria-labelledby="tp-titulo"]') as HTMLElement
+    expect(seccion.getAttribute('aria-busy')).toBe('false')
+    campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
+    fireEvent.click(screen.getByRole('button', { name: T.entregar }))
+    const region = container.querySelector('[data-aviso-corrigiendo]') as HTMLElement
+    await waitFor(() => expect(region.textContent).toContain('Corrigiendo'))
+    expect(seccion.getAttribute('aria-busy')).toBe('true')
+    // Arriba: la región viene antes que cualquier campo de respuesta.
+    expect(region.compareDocumentPosition(campos[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    soltar()
+    await screen.findByText(T.devolucionTitulo)
+  })
+
+  it('P2-2 · el aviso de autoguardado lleva mt-2 y text-texto, no text-texto-suave', async () => {
+    simular()
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const aviso = await screen.findByTestId('tp-autoguardado')
+    expect(aviso.className).toContain('mt-2')
+    expect(aviso.className).toContain('text-texto')
+    expect(aviso.className).not.toContain('text-texto-suave')
   })
 })

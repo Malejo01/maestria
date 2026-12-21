@@ -3549,6 +3549,12 @@ export const TRABAJO_PRACTICO = {
     titulo: 'Tenés un trabajo práctico empezado',
     progreso: (conRespuesta: number, total: number) => `${conRespuesta} de ${total} ${total === 1 ? 'consigna' : 'consignas'} con respuesta`,
     detalle: 'Quedó guardado en este dispositivo. Seguís con las mismas consignas y lo que escribiste: no se arma otro ni se cuenta otra práctica.',
+    /** CQ7a (P1-3): hasta cuándo se guarda (emitido + 7 días), en la capa y en la tarjeta. */
+    guardadoHasta: (fecha: string) => `Se guarda en este dispositivo hasta el ${fecha}.`,
+    /** CQ7a (P1-3): la tarjeta de la materia después de «Volver a la materia» (en lugar de la capa a pantalla completa). */
+    tarjetaTitulo: 'Tu trabajo práctico quedó guardado',
+    /** CQ7a (P2-1): el borrador de más de 7 días se borró; se dice una vez. */
+    vencido: 'Pasaron 7 días y el trabajo práctico que tenías empezado se borró. Podés armar uno nuevo.',
     seguir: 'Seguir donde estaba',
     empezarDeNuevo: 'Empezar de nuevo',
     confirmar: {
@@ -3584,6 +3590,8 @@ export const TRABAJO_PRACTICO = {
   consignasVencidasSinRegistro: 'Pasó demasiado tiempo desde que armaste este trabajo. Armá uno nuevo.',
   faltanRespuestas: 'Falta responder alguna consigna.',
   noSePudoArmar: 'No se pudieron armar las consignas. Probá de nuevo.',
+  /** CQ7a (P1-1): el título de la etapa de error (con el aviso debajo). */
+  errorTitulo: 'No pudimos seguir con el trabajo práctico',
   noSePudoCorregir: 'No se pudo corregir tu trabajo. Tus respuestas siguen acá: probá de nuevo.',
   devolucionTitulo: 'La devolución de tu trabajo',
   devolucionDetalle: 'No hay nota: cada consigna tiene un nivel y una devolución para que sepas qué reforzar.',

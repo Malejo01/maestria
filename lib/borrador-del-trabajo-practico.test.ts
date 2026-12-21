@@ -8,6 +8,11 @@ import {
   guardarBorradorDelTP,
   leerBorradorDelTP,
   resumenDelTP,
+  salioDelTP,
+  marcarSalidaDelTP,
+  limpiarSalidaDelTP,
+  fechaHastaLaQueSeGuardaElTP,
+  estadoDelBorradorDelTP,
 } from './borrador-del-trabajo-practico'
 import { MINIMO_RESPUESTA, VIGENCIA_DE_LA_FIRMA_MS, type Consigna } from './trabajo-practico'
 
@@ -118,5 +123,49 @@ describe('CM1 · borrador del trabajo práctico', () => {
     expect(guardarBorradorDelTP(null, 'ana', armar())).toBe(false)
     expect(cargarBorradorDelTP(null, 'ana', 12, AHORA)).toBeNull()
     expect(() => descartarBorradorDelTP(null, 'ana', 12)).not.toThrow()
+  })
+})
+
+describe('CQ7a · salida con «Volver a la materia», fecha de vencimiento y aviso de vencido', () => {
+  it('la marca de salida es por persona y materia, y se consume una vez', () => {
+    const s = almacenDeMentira()
+    expect(salioDelTP(s, 'u1', 12)).toBe(false)
+    marcarSalidaDelTP(s, 'u1', 12)
+    expect(salioDelTP(s, 'u1', 12)).toBe(true)
+    expect(salioDelTP(s, 'u1', 13)).toBe(false)
+    expect(salioDelTP(s, 'u2', 12)).toBe(false)
+    limpiarSalidaDelTP(s, 'u1', 12)
+    expect(salioDelTP(s, 'u1', 12)).toBe(false)
+  })
+
+  it('un almacén nulo o que tira no rompe nada', () => {
+    expect(() => marcarSalidaDelTP(null, 'u1', 12)).not.toThrow()
+    expect(salioDelTP(null, 'u1', 12)).toBe(false)
+    const roto = { getItem: () => { throw new Error('x') }, setItem: () => { throw new Error('x') }, removeItem: () => { throw new Error('x') } }
+    expect(() => marcarSalidaDelTP(roto, 'u1', 12)).not.toThrow()
+    expect(salioDelTP(roto, 'u1', 12)).toBe(false)
+    expect(() => limpiarSalidaDelTP(roto, 'u1', 12)).not.toThrow()
+  })
+
+  it('la fecha hasta la que se guarda es emitido + 7 días, en es-AR con día y mes', () => {
+    const emitido = Date.UTC(2026, 11, 20, 15, 0, 0)
+    expect(fechaHastaLaQueSeGuardaElTP(emitido)).toBe('27 de diciembre')
+  })
+
+  it('el estado distingue sin borrador, vigente y vencido, y no borra nada', () => {
+    const s = almacenDeMentira()
+    expect(estadoDelBorradorDelTP(s, 'u1', 12, AHORA)).toEqual({ borrador: null, vencido: false })
+    guardarBorradorDelTP(s, 'u1', armar({ emitidoEn: AHORA - 1000 }))
+    const vigenteE = estadoDelBorradorDelTP(s, 'u1', 12, AHORA)
+    expect(vigenteE.vencido).toBe(false)
+    expect(vigenteE.borrador?.firma).toBe('f1')
+    guardarBorradorDelTP(s, 'u1', armar({ emitidoEn: AHORA - VIGENCIA_DE_LA_FIRMA_MS - 1000 }))
+    expect(estadoDelBorradorDelTP(s, 'u1', 12, AHORA)).toEqual({ borrador: null, vencido: true })
+    expect(s.datos.has(claveDelTP('u1', 12))).toBe(true)
+  })
+
+  it('un borrador mal formado no es «vencido»', () => {
+    const s = almacenDeMentira({ [claveDelTP('u1', 12)]: '{no es json' })
+    expect(estadoDelBorradorDelTP(s, 'u1', 12, AHORA)).toEqual({ borrador: null, vencido: false })
   })
 })
