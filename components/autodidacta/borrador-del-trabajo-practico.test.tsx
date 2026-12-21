@@ -226,3 +226,21 @@ describe('CQ7a · hidratación: el primer render es el del servidor', () => {
     contenedor.remove()
   })
 })
+
+describe('CS3 · el foco da la vuelta en la capa del trabajo práctico', () => {
+  it('Tab en el último control va al primero, y Mayús+Tab en el primero al último', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+    guardarTP(12, { c1: largo })
+    pagina(12)
+    const capa = await screen.findByRole('dialog', { name: T.titulo })
+    const botones = Array.from(capa.querySelectorAll<HTMLElement>('button'))
+    const primero = botones[0]
+    const ultimo = botones[botones.length - 1]
+    ultimo.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(primero)
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(ultimo)
+    vi.restoreAllMocks()
+  })
+})

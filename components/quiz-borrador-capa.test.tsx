@@ -203,3 +203,20 @@ describe('BorradorDePractica · CM6b · portal y aviso del trabajo práctico', (
     expect(screen.queryByText(CUESTIONARIO_EMPEZADO.ademasTP)).toBeNull()
   })
 })
+
+describe('BorradorDePractica · CS3 · el foco da la vuelta', () => {
+  it('Tab en el último control de la capa va al primero, y Mayús+Tab en el primero al último', () => {
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+    render(<Pagina />)
+    const capa = screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })
+    const botones = within(capa).getAllByRole('button')
+    const primero = botones[0]
+    const ultimo = botones[botones.length - 1]
+    ultimo.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(primero)
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(ultimo)
+    vi.restoreAllMocks()
+  })
+})

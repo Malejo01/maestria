@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowUp, ChevronRight, X } from 'lucide-react'
+import { useFocoDentro } from '@/hooks/use-foco-dentro'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import {
@@ -46,29 +47,10 @@ function Ficha({ alumno, onCerrar }: { alumno: AlumnoEjemplo; onCerrar: () => vo
   useEffect(() => {
     cerrar.current?.focus()
   }, [alumno.id])
+  useFocoDentro(panel, true)
   useEffect(() => {
     const alApretar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCerrar()
-        return
-      }
-      // Foco atrapado: Tab y Mayús+Tab dan la vuelta dentro de la ficha.
-      if (e.key !== 'Tab' || !panel.current) return
-      const tocables = [...panel.current.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
-      if (tocables.length === 0) return
-      const primero = tocables[0]
-      const ultimo = tocables[tocables.length - 1]
-      const actual = document.activeElement
-      if (!panel.current.contains(actual)) {
-        e.preventDefault()
-        primero.focus()
-      } else if (e.shiftKey && actual === primero) {
-        e.preventDefault()
-        ultimo.focus()
-      } else if (!e.shiftKey && actual === ultimo) {
-        e.preventDefault()
-        primero.focus()
-      }
+      if (e.key === 'Escape') onCerrar()
     }
     document.addEventListener('keydown', alApretar)
     return () => document.removeEventListener('keydown', alApretar)
@@ -78,6 +60,7 @@ function Ficha({ alumno, onCerrar }: { alumno: AlumnoEjemplo; onCerrar: () => vo
       <button type="button" tabIndex={-1} data-velo aria-label={T.ficha.cerrar} onClick={onCerrar} className="fixed inset-0 z-40 cursor-default bg-texto/20" />
       <motion.aside
       ref={panel}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-describedby={descId}

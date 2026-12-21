@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useAppStore } from '@/lib/store'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { useFondoInerte } from '@/hooks/use-fondo-inerte'
+import { useFocoDentro } from '@/hooks/use-foco-dentro'
 import { cargarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
 import { CUESTIONARIO_EMPEZADO } from '@/lib/textos'
 import {
@@ -219,6 +220,7 @@ export function BorradorDePractica({
   const capa = useRef<HTMLDivElement>(null)
   const idDelDetalle = useId()
   useFondoInerte(capa, visible)
+  useFocoDentro(capa, visible)
   const previo = useRef<HTMLElement | null>(null)
   useEffect(() => {
     if (!visible) return
