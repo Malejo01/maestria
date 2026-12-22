@@ -62,7 +62,9 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - COM6: «¿Cómo te fue?» (082);
      - COM7: el informe del piloto en `/admin/instituciones/[id]/informe`, en solo lectura;
      - COM8: el aviso de la materia publicada (083);
-     - COM9a–COM9g: la ux del admin y de la alumna. El cuestionario a pantalla completa es un diálogo modal. Desde COM9f el reporte va dentro de esa capa y, en COM9g, abierto sobre el cuestionario, es el diálogo modal de arriba;
+     - COM9a–COM9g: la ux del admin y de la alumna. El cuestionario a pantalla completa es un diálogo modal. Desde COM9f el reporte va dentro de esa capa y, en COM9g, abierto sobre el cuestionario, es el diálogo modal de arriba. **COM9h** arregla un bug de COM9b que encontró la regresión: como la capa es `role="dialog"`, con el cuestionario abierto no andaba ningún atajo de teclado (Esc, números, Enter);
+     - **P3-16/P3-17** (C298/C299): un toque a una unidad en «Elegí qué practicar» y la tarjeta «Tu avance» en la materia. Los textos están en Borrador;
+     - **CZ5:** el pensamiento apagado, medido en corregir, TP, pista y generación ([informe](calidad/esfuerzo-otros-usos-cz5-2026-12-22.md), USD 0,88);
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
    - **COM:**
@@ -71,8 +73,8 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - si el error del aviso de COM8 se reintenta (hoy es definitivo y borra el email);
      - el descuento de COM3 lo recibe cualquiera que empiece desde la portada del instituto, sin comprobar que sea alumna;
      - «Respuesta corta» arranca destildada en el portal;
-     - P3-16 (unos 7 toques hasta la unidad 1) y P3-17 (la materia no muestra el progreso);
-   - **CZ4, el pensamiento apagado:** desde AM0, Claude corre en producción con el pensamiento apagado, salvo que esté `MAESTRIA_ESFUERZO_<USO>`. En «explicar mi error» eso dio 33 % de contenido falso, y en «medio», 0 %, por unos USD 0,0011 por llamada. Es una variable por uso y se decide con AH4. Conviene medir antes los otros usos;
+     - los textos en Borrador de P3-16/P3-17, ya implementados en `loop7/pre`;
+   - **CZ4, el pensamiento apagado:** desde AM0, Claude corre en producción con el pensamiento apagado, salvo que esté `MAESTRIA_ESFUERZO_<USO>`. En «explicar mi error» eso dio 33 % de contenido falso, y en «medio», 0 %, por unos USD 0,0011 por llamada. Es una variable por uso y se decide con AH4. CZ5 midió los otros usos: la corrección corta, el TP y la generación quedan bien con `ninguno`. La pista mejora con `medio` (35 % → 18 %, no significativo), pero antes hay que dejar lugar al pensamiento en `maxOutputTokens` (CZ5b);
    - **los topes del piloto:** el pozo de invitados, los topes por invitado y por IP ([CX4](calidad/capacidad-del-piloto-cx4-2026-12-21.md)) y el del link del curso, o una página `/aula/pausa`. COM1 ya subió los dos topes por IP, en `loop7`. Los links de curso vencen a los 30 días: ¿se alarga el plazo o las docentes arman uno nuevo?;
    - **la alumna del piloto que entra con Google** para sumarse a un curso pasa al plan gratis común (C4): ¿vale para el piloto gratis hasta marzo?;
    - **la privacidad y la docente:** que no vea a los invitados que se suman, que vea cuántas se sumaron sin nombres, que vea lo del otro aparato si la alumna ya comparte (C205), y los textos de la invitación que nombran a «la coordinación»;
@@ -107,7 +109,8 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
    - volver a dejar :3000 con las variables por defecto, vigilar la #586 y `para-equipo-a.md`, y seguir con la cola del roadmap;
    - el **equipo B** trabaja en otra carpeta, con los puertos 3400–3699 y los datos `eqb-`;
    - pendiente del encargo: BS5 (CSP, espera a Sentry) y BT (con datos del piloto, con el script de solo lectura de CU1 y el OK de Mauro);
-   - **abierto, para investigar:** en el recorrido de ux de COM, una práctica de la invitada dio `POST /resultados 200`, pero la fila ya no está en staging. La sospecha es la limpieza de otra corrida, sin confirmar: ver el [informe](informes/loop-2026-12-19.md).
+   - **cerrado sin arreglo (22/12):** la fila de resultados de la invitada de COM9b. En staging, la invitada tiene sus 4 usos y no fue reclamada. Ningún camino de la app ni de las limpiezas borra solo resultados de una invitada así. No se pudo saber qué pasó: ver el [informe](informes/loop-2026-12-19.md);
+   - **para el equipo B:** `ar2-accesibilidad` sigue en rojo en la regresión del 22/12. El diagnóstico cerrado aparece para empezar, y puede ser del armado del spec.
 
 ---
 
