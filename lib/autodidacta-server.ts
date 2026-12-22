@@ -320,7 +320,7 @@ let avisadoElPilotoIlegible = false
  * COM4a (C276) · ¿Esta materia es del instituto y el piloto sigue? Entonces la cuenta no tiene límite. La pregunta barata (el
  * piloto) va primero; fuera del piloto no se consulta nada. Cualquier falla de la lectura del instituto es «no»: queda lo de hoy.
  */
-async function esDelPilotoGratis(programId: number, ahora: Date): Promise<boolean> {
+export async function esDelPilotoGratis(programId: number, ahora: Date): Promise<boolean> {
   if (fechaDelPilotoIlegible(process.env) && !avisadoElPilotoIlegible) {
     avisadoElPilotoIlegible = true
     captureRouteFailure(new Error('MAESTRIA_PILOTO_GRATIS_HASTA no es una fecha AAAA-MM-DD real: el piloto sigue'), { endpoint: 'autodidacta-piloto', operation: 'fecha-ilegible', status: 400 })
@@ -345,14 +345,31 @@ async function paseDelInstitutoVigente(userId: string, programId: number, ahora:
       SELECT to_char(MAX(pi.hasta), 'YYYY-MM-DD') AS hasta
       FROM pases_del_instituto pi
       JOIN programas_compartidos pc ON pc.institucion_id = pi.institucion_id
-      JOIN teacher_programs t ON t.programa_compartido_id = pc.id
+      JOIN instituciones i ON i.id = pc.institucion_id AND i.portal_activo = TRUE
+      JOIN teacher_programs t ON t.programa_compartido_id = pc.id AND t.personal = TRUE
       WHERE pi.user_id = ${userId} AND t.id = ${programId} AND pi.hasta >= ${diaArgentino(ahora)}::date
     `) as { hasta: string | null }[]
     return f?.hasta ?? null
   } catch (error) {
     if (faltaLaMigracion(error)) return null
-    throw error
+    // Una lectura (la pantalla, generar) no se cae por esto: sin pase y a Sentry. El webhook escribe con `acreditarPaseDelInstituto`, que sí lanza.
+    captureRouteFailure(error, { endpoint: 'autodidacta-pase-del-instituto', operation: 'leer-pase-vigente' })
+    return null
   }
+}
+
+/**
+ * COM4c · Los pases vigentes de esta persona para esta materia, por separado: el de la materia (`pase_hasta`) y el del instituto. Para
+ * no cobrar de nuevo lo que ya cubre. Un pedido de otra persona o de una materia que no existe da todo null.
+ */
+export async function pasesVigentes(userId: string, programId: number, ahora: Date = new Date()): Promise<{ deLaMateria: string | null; delInstituto: string | null }> {
+  const [f] = (await sql`
+    SELECT to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
+    FROM teacher_programs WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE
+  `) as { pase_hasta: string | null }[]
+  if (!f) return { deLaMateria: null, delInstituto: null }
+  const deLaMateria = f.pase_hasta && paseVigente(f.pase_hasta, ahora) ? String(f.pase_hasta).slice(0, 10) : null
+  return { deLaMateria, delInstituto: await paseDelInstitutoVigente(userId, programId, ahora) }
 }
 
 async function accesoConUsos(userId: string, programId: number, paseHasta: string | null, ahora: Date, deInstituto = false): Promise<Acceso> {

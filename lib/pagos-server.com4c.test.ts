@@ -17,17 +17,20 @@ const m = vi.hoisted(() => ({
   acreditarPase: vi.fn(),
   acreditarPaseHasta: vi.fn(),
   acreditarPaseDelInstituto: vi.fn(),
+  esDelPilotoGratis: vi.fn(),
+  pasesVigentes: vi.fn(),
+  captureRouteFailure: vi.fn(),
 }))
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
 vi.mock('@/lib/codigos-descuento-server', () => ({ buscarCodigo: m.buscarCodigo, reservarUso: m.reservarUso, liberarUso: m.liberarUso, registrarUso: m.registrarUso }))
 vi.mock('@/lib/portal-institucion-server', () => ({ materiaDelUsuarioEsDeUnInstitutoActivo: m.materiaEsDelInstituto }))
 vi.mock('@/lib/instituciones-calendario-server', () => ({ leerCalendarioDeLaMateria: m.leerCalendarioDeLaMateria }))
-vi.mock('@/lib/autodidacta-server', () => ({ acreditarPase: m.acreditarPase, acreditarPaseHasta: m.acreditarPaseHasta, acreditarPaseDelInstituto: m.acreditarPaseDelInstituto }))
+vi.mock('@/lib/autodidacta-server', () => ({ acreditarPase: m.acreditarPase, acreditarPaseHasta: m.acreditarPaseHasta, acreditarPaseDelInstituto: m.acreditarPaseDelInstituto, esDelPilotoGratis: m.esDelPilotoGratis, pasesVigentes: m.pasesVigentes }))
 vi.mock('@/lib/planes-server', () => ({ acreditarPlan: vi.fn(), marcarFundadora: vi.fn() }))
 vi.mock('@/lib/referidos-server', () => ({ premiarReferidos: vi.fn(), validarCodigoDeReferido: vi.fn(async () => null) }))
 vi.mock('@/lib/meta-capi-hitos', () => ({ enviarEventoDeHito: vi.fn() }))
 vi.mock('@/lib/hitos-server', () => ({ marcarHitoDespues: vi.fn() }))
-vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captureRouteFailure }))
 
 import { iniciarCheckout, procesarNotificacion, resumenDelPago } from './pagos-server'
 import { PAGAR as T } from './textos'
@@ -65,6 +68,8 @@ beforeEach(() => {
   m.acreditarPase.mockResolvedValue(true)
   m.acreditarPaseHasta.mockResolvedValue(true)
   m.acreditarPaseDelInstituto.mockResolvedValue(true)
+  m.esDelPilotoGratis.mockResolvedValue(false)
+  m.pasesVigentes.mockResolvedValue({ deLaMateria: null, delInstituto: null })
   m.sql.mockImplementation(async (partes: TemplateStringsArray, ...v: unknown[]) => {
     const q = partes.join('?')
     if (q.includes('INSERT INTO pagos')) {
@@ -245,5 +250,76 @@ describe('COM4c · Mercado Pago sigue sin limitar medios de pago', () => {
       .join('\n')
       .replace(/\/\*[\s\S]*?\*\//g, '')
     expect(fuente).not.toMatch(/payment_methods|excluded_payment|not_allowed_types|installments/)
+  })
+})
+
+describe('COM4c (revisión) · no se cobra lo que ya es gratis ni lo que ya se tiene', () => {
+  it('durante el piloto, un pedido con alcance da yaEsGratis en el checkout y en el resumen, sin fila ni preferencia', async () => {
+    m.esDelPilotoGratis.mockResolvedValue(true)
+    expect(await pagar('mesa_todas')).toEqual({ ok: false, error: T.yaEsGratis })
+    expect(inserciones).toHaveLength(0)
+    expect(fetch).not.toHaveBeenCalled()
+    const r = await resumenDelPago('agus', pedido('mesa_materia'), '', 'Probabilidad')
+    expect(r).toMatchObject({ pedidoInvalido: true, error: T.yaEsGratis, cobro: null })
+  })
+
+  it('con un pase del instituto que llega hasta el fin del turno, ningún alcance se cobra de nuevo', async () => {
+    m.pasesVigentes.mockResolvedValue({ deLaMateria: null, delInstituto: '2027-03-12' })
+    for (const alcance of ['mesa_materia', 'mesa_todas'] as const) {
+      expect(await pagar(alcance)).toEqual({ ok: false, error: T.yaTenesElPase })
+    }
+    expect(inserciones).toHaveLength(0)
+  })
+
+  it('un pase de la materia cubre mesa_materia pero no los de todas', async () => {
+    m.pasesVigentes.mockResolvedValue({ deLaMateria: '2027-03-12', delInstituto: null })
+    expect(await pagar('mesa_materia')).toEqual({ ok: false, error: T.yaTenesElPase })
+    expect(await pagar('mesa_todas')).toMatchObject({ ok: true })
+  })
+
+  it('un pase que vence antes del fin del turno que se compraría no lo cubre (el cuatrimestral sigue a la venta)', async () => {
+    m.pasesVigentes.mockResolvedValue({ deLaMateria: null, delInstituto: '2027-03-12' })
+    expect(await pagar('cuatrimestral')).toMatchObject({ ok: true })
+  })
+
+  it('el pedido sin alcance no consulta piloto ni pases (deuda anotada)', async () => {
+    vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '6000')
+    m.esDelPilotoGratis.mockResolvedValue(true)
+    expect(await pagar()).toMatchObject({ ok: true })
+    expect(m.esDelPilotoGratis).not.toHaveBeenCalled()
+  })
+
+  it('el contexto se arma antes de validar el código: un pedido inválido no gasta la consulta del código', async () => {
+    m.materiaEsDelInstituto.mockResolvedValue(false)
+    await resumenDelPago('agus', pedido('mesa_todas'), 'codigo-x', 'Probabilidad')
+    expect(m.buscarCodigo).not.toHaveBeenCalled()
+  })
+})
+
+describe('COM4c (revisión) · el webhook', () => {
+  const fila = (detalle: Record<string, unknown>) => ({ id: 77, user_id: 'agus', plan: 'pase_alumno', forma: 'pase', cantidad: 1, monto: 1500, codigo_id: null, detalle })
+  const aprobado = vi.fn(async () => new Response(JSON.stringify({ id: 'mp-1', status: 'approved', external_reference: '77', transaction_amount: 1500, currency_id: 'ARS' })))
+
+  it('mesa_materia sin poder acreditar lanza (el pago queda pendiente con revisar)', async () => {
+    m.acreditarPaseHasta.mockResolvedValue(false)
+    filaAprobada = fila({ alcance: 'mesa_materia', turno: 'Mesa de marzo', hasta: '2027-03-12', materia: 57 })
+    await expect(procesarNotificacion('mp-1', aprobado)).rejects.toThrow()
+    expect(m.sql.mock.calls.some((c) => c.slice(1).includes(JSON.stringify({ revisar: 'falloAlAcreditar' })))).toBe(true)
+  })
+
+  it('llega después del hasta: se acredita igual y se avisa con una operación propia, sin datos de la persona', async () => {
+    vi.setSystemTime(new Date('2027-03-20T15:00:00Z'))
+    filaAprobada = fila({ alcance: 'mesa_todas', turno: 'Mesa de marzo', hasta: '2027-03-12', institucionId: 3, materia: 57 })
+    expect(await procesarNotificacion('mp-1', aprobado)).toBe('acreditado')
+    expect(m.acreditarPaseDelInstituto).toHaveBeenCalledTimes(1)
+    const aviso = m.captureRouteFailure.mock.calls.find((c) => (c[1] as { operation?: string }).operation === 'paseVencidoAlAcreditar')
+    expect(aviso).toBeTruthy()
+    expect(JSON.stringify(aviso)).not.toContain('agus')
+  })
+
+  it('con el hasta todavía vigente no avisa', async () => {
+    filaAprobada = fila({ alcance: 'mesa_todas', turno: 'Mesa de marzo', hasta: '2027-03-12', institucionId: 3, materia: 57 })
+    await procesarNotificacion('mp-1', aprobado)
+    expect(m.captureRouteFailure.mock.calls.some((c) => (c[1] as { operation?: string }).operation === 'paseVencidoAlAcreditar')).toBe(false)
   })
 })

@@ -81,5 +81,10 @@ describe('COM4c · el resumen de un pase del instituto', () => {
     expect(res.status).toBe(400)
     expect((await res.json()).error).toBeTruthy()
   })
+  it('si el servidor explica por qué (ya es gratis, ya tiene el pase), el 400 lleva ese texto', async () => {
+    pagadorDelPedido.mockResolvedValue({ ok: true, id: 'alu-1', email: null, materia: 'Probabilidad' })
+    resumenDelPago.mockResolvedValue({ cobro: null, pedidoInvalido: true, error: 'Esta materia es gratis durante el piloto.' })
+    const res = await POST(pedido(conAlcance))
+    expect((await res.json()).error).toBe('Esta materia es gratis durante el piloto.')
+  })
 })
-

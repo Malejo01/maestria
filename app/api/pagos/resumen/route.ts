@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     const codigo = typeof (cuerpo as { codigo?: unknown })?.codigo === 'string' ? (cuerpo as { codigo: string }).codigo : ''
     const resumen = await resumenDelPago(pagador.id, pedido, codigo, pagador.materia)
     // COM4c: un pase del instituto que el servidor no puede armar (sin instituto, sin la 081 o sin turno) no es un resumen vacío: es un pedido que no vale.
-    if (resumen.pedidoInvalido) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
+    if (resumen.pedidoInvalido) return NextResponse.json({ error: resumen.error ?? T.pedidoInvalido }, { status: 400 })
     return NextResponse.json(resumen)
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/pagos/resumen', operation: 'POST' })
