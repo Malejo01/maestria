@@ -6,7 +6,8 @@ vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
 vi.mock('@/lib/plan-del-panel-server', () => ({ planDelPanel: m.plan }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, sugerenciasDeMisCursos: m.estados, cursosDeLaDocente: m.cursos }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.mia }))
-vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+const captura = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: captura }))
 vi.mock('@/components/docente/panel-del-docente', () => ({ PanelDelDocente: () => null }))
 
 import Pagina from './page'
@@ -99,5 +100,34 @@ describe('/teacher · «Esta semana» desde el servidor (EQB7.1)', () => {
     expect(m.semana).toHaveBeenCalledTimes(1)
     soltar({})
     await pedido
+  })
+})
+
+describe('/teacher · tope a «Esta semana» (EQB7.1b)', () => {
+  it('pasado el tope devuelve sin la semana y no avisa a Sentry', async () => {
+    vi.useFakeTimers()
+    try {
+      m.semana.mockImplementation(() => new Promise(() => {}))
+      const pedido = Pagina({ searchParams: Promise.resolve({}) })
+      await vi.advanceTimersByTimeAsync(4001)
+      const el = await pedido
+      expect(el.props.estaSemanaInicial).toBeUndefined()
+      expect(el.props.cursosDelInstituto).toBe(true)
+      expect(captura).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('un error sí se avisa', async () => {
+    m.semana.mockRejectedValue(new Error('x'))
+    await Pagina({ searchParams: Promise.resolve({}) })
+    expect(captura).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'esta-semana-inicial' }))
+  })
+  it('lo del instituto se lee sin esperar al plan', async () => {
+    m.plan.mockImplementation(() => new Promise(() => {}))
+    void Pagina({ searchParams: Promise.resolve({}) })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(m.mia).toHaveBeenCalled()
+    expect(m.estados).toHaveBeenCalled()
   })
 })

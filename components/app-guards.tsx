@@ -63,7 +63,8 @@ function ReintentoActivo() {
 /**
  * EQB7.1 · El reintento le pide al servidor «quién soy» (`/api/student/viewer`): en el panel del docente, que no
  * rinde cuestionarios, es un pedido de más. Un docente sin nada pendiente en el dispositivo no lo hace; el alumno
- * (y cualquiera con pendientes) lo hace como siempre.
+ * (y cualquiera con pendientes) lo hace como siempre. Un pendiente que se crea después de montar (un docente que rinde una vista previa
+ * sin conexión) se reintenta en la próxima carga.
  */
 function ReintentoDePendientes() {
   const { data: session } = useSession()
