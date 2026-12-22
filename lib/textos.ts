@@ -1507,12 +1507,20 @@ export const CORREGIR_TIPOS = {
   titulo: 'Corregir las preguntas marcadas',
   detalle:
     'Son las preguntas cuyo tipo no encaja con la consigna. Mirá cada cambio y destildá lo que no quieras. Nada se guarda hasta que toques Aplicar.',
-  buscando: 'Armando las correcciones…',
+  buscando: 'Armando las correcciones… Las que reescribe MaestrIA pueden tardar unos segundos.',
+  /** EQB11.1 · Píldora de cada propuesta: el cambio mecánico y el que reescribió la IA (neutra, decisión 15). */
+  pildoraRegla: 'Cambio simple',
+  pildoraIa: 'Reescrita con IA · revisala',
+  /** EQB11.1 · Nombre accesible de la casilla de cada propuesta. */
+  casilla: (n: number, enunciado: string) => {
+    const corto = enunciado.length > 80 ? `${enunciado.slice(0, 80).trimEnd()}…` : enunciado
+    return `Aplicar el cambio de la pregunta ${n}: ${corto}`
+  },
+  /** EQB11.1 · Con la carga fallida el botón no cancela nada: cierra. */
+  cerrar: 'Cerrar',
   pregunta: (n: number) => `Pregunta ${n}`,
   antes: 'Antes',
   despues: 'Después',
-  porRegla: 'corregida automáticamente',
-  porIa: 'reescrita por MaestrIA',
   noSePudo: 'Queda como está',
   aplicar: (n: number) => (n === 1 ? 'Aplicar 1 cambio' : `Aplicar ${n} cambios`),
   aplicando: 'Guardando…',
