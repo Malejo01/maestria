@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation'
 import { Check, ChevronRight, Copy } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { useOrigen } from '@/hooks/use-origen'
 import { MIS_GRUPOS as T, type Vocabulario } from '@/lib/textos'
+import { cn } from '@/lib/utils'
 
 export const rutaDelGrupo = (id: number) => `/teacher/grupos/${id}`
 
@@ -50,10 +52,12 @@ export function TarjetaDeGrupo({
   const router = useRouter()
   const [copiado, setCopiado] = useState(false)
   const ruta = rutaDelGrupo(grupo.id)
-  const link = typeof window === 'undefined' ? `/aula/${grupo.join_code}` : `${window.location.origin}/aula/${grupo.join_code}`
+  const origen = useOrigen()
+  const link = `${origen}/aula/${grupo.join_code}`
 
   const filaDelLink = (
-    <div className="relative z-10 flex flex-wrap items-center gap-2">
+    // EQB22.2 · Sin el dominio todavía, la fila ocupa su lugar pero no se ve ni se toca.
+    <div className={cn('relative z-10 flex flex-wrap items-center gap-2', !origen && 'invisible')}>
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
