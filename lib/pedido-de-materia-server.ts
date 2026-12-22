@@ -169,7 +169,10 @@ let fallo083 = 0
 const RECORDAR_EL_NO_MS083 = 5 * 60 * 1000
 const RECORDAR_EL_FALLO_MS083 = 10 * 1000
 
-/** Si la 083 corrió (la tabla `avisos_de_pedido`). Recuerda el sí para siempre y el no unos 5 minutos. Sin ella el formulario no muestra la casilla y el pedido es el de hoy. */
+/**
+ * Si la 083 corrió (la tabla `avisos_de_pedido`). Recuerda el sí para siempre y el no unos 5 minutos. Sin ella el pedido es el de antes
+ * (el email va en la marca). No alcanza para ofrecer la casilla: para eso está `elAvisoPuedeSalir`.
+ */
 export async function tieneLa083(ahora: number = Date.now()): Promise<boolean> {
   if (confirmada083) return true
   if (sinLa083Desde && ahora - sinLa083Desde < RECORDAR_EL_NO_MS083) return false
@@ -194,9 +197,33 @@ export function olvidarLa083(): void {
   fallo083 = 0
 }
 
+/** COM8c · Las guardas de entorno del aviso: su variable, la de los mails y Resend. */
+export function elAvisoEstaPrendido(env: Env = process.env): boolean {
+  return env.MAESTRIA_AVISO_MATERIA_PUBLICADA === '1' && env.MAESTRIA_MAILS_ACTIVOS === '1' && emailDisponible(env)
+}
+
+/** COM8c · Las guardas de la base: la tabla de la 083 y el tipo `materia_publicada` en el CHECK (la 083 puede quedar a medias). */
+async function laBaseAceptaElAviso(): Promise<boolean> {
+  return (await tieneLa083()) && (await elCheckAceptaElTipo('materia_publicada'))
+}
+
+/**
+ * COM8c · Si el mail de «ya está la materia que pediste» puede salir hoy. Es la única fuente de las guardas: la usan el formulario (para
+ * ofrecer la casilla), el POST del pedido (para guardar el email) y, por sus dos partes, el envío. Nunca lanza: ante un error, no.
+ */
+export async function elAvisoPuedeSalir(env: Env = process.env): Promise<boolean> {
+  try {
+    return elAvisoEstaPrendido(env) && (await laBaseAceptaElAviso())
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/pedido-de-materia-server', operation: 'elAvisoPuedeSalir' })
+    return false
+  }
+}
+
 /**
  * COM8a (C294, C295) · Guarda el aviso de quien tildó la casilla: su email, hasta que se mande el aviso, y qué texto de la casilla vio.
- * Una fila por (programa, persona). Sin la 083 no guarda nada. El llamador solo la usa con la casilla tildada y un email escrito.
+ * Una fila por (programa, persona). Sin la 083 no guarda nada. El llamador solo la usa con la casilla tildada, un email escrito y
+ * `elAvisoPuedeSalir` en sí (COM8c): no se guarda el email de un mail que no va a salir.
  */
 export async function guardarAvisoDelPedido(d: { programaId: number; userId: string; email: string; textoVersion: string }): Promise<'guardado' | 'sin_migracion'> {
   if (!(await tieneLa083())) return 'sin_migracion'
@@ -234,15 +261,15 @@ async function cerrarAviso(id: number, como: 'enviado' | 'omitido' | 'error'): P
 
 /**
  * COM8b (C296) · El mail a quien pidió una materia, cuando se publica. Lo llama la ruta del admin DESPUÉS de publicar, sin esperarlo y sin
- * poder hacerla fallar: nunca lanza. Guardas: MAESTRIA_AVISO_MATERIA_PUBLICADA=1 y MAESTRIA_MAILS_ACTIVOS=1 y Resend; la 083 y el tipo en
- * el CHECK; fuera de producción real, solo a ADMIN_EMAILS o delivered@resend.dev (lo demás se omite). Cada envío se registra en
+ * poder hacerla fallar: nunca lanza. Guardas: las de `elAvisoPuedeSalir` (si falla el entorno, `apagado`; si falla la base,
+ * `sin_migracion`); fuera de producción real, solo a ADMIN_EMAILS o delivered@resend.dev (lo demás se omite). Cada envío se registra en
  * `mails_enviados` (tipo `materia_publicada`, clave `materia-<programa>`) y lleva su Idempotency-Key: es uno solo por persona.
  */
 export async function avisarMateriaPublicada(programaId: number, env: Env = process.env, fetchFn: typeof fetch = fetch): Promise<ResultadoDelAvisoPublicada> {
   const resumen = (estado: ResultadoDelAvisoPublicada['estado'], enviados = 0, omitidos = 0, errores = 0): ResultadoDelAvisoPublicada => ({ estado, enviados, omitidos, errores })
   try {
-    if (env.MAESTRIA_AVISO_MATERIA_PUBLICADA !== '1' || env.MAESTRIA_MAILS_ACTIVOS !== '1' || !emailDisponible(env)) return resumen('apagado')
-    if (!(await tieneLa083()) || !(await elCheckAceptaElTipo('materia_publicada'))) return resumen('sin_migracion')
+    if (!elAvisoEstaPrendido(env)) return resumen('apagado')
+    if (!(await laBaseAceptaElAviso())) return resumen('sin_migracion')
 
     const filas = (await sql`
       SELECT a.id, a.user_id, a.email, p.nombre AS materia, i.nombre AS instituto, i.slug AS instituto_slug

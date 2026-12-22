@@ -94,6 +94,7 @@ import {
   avisarMateriaPublicada,
   barrerEmailsViejosDelAviso,
   borrarEmailsDelAviso,
+  elAvisoPuedeSalir,
   guardarAvisoDelPedido,
   olvidarLa083,
   tieneLa083,
@@ -153,6 +154,33 @@ describe('la válvula tieneLa083', () => {
   it('si la base falla, no, y no lanza', async () => {
     m.falla = true
     expect(await tieneLa083()).toBe(false)
+  })
+})
+
+describe('elAvisoPuedeSalir (COM8c)', () => {
+  it('con las cinco guardas, sí', async () => {
+    expect(await elAvisoPuedeSalir(ENV)).toBe(true)
+    expect(m.acepta).toHaveBeenCalledWith('materia_publicada')
+  })
+  it.each([
+    ['sin MAESTRIA_AVISO_MATERIA_PUBLICADA', { MAESTRIA_AVISO_MATERIA_PUBLICADA: undefined }],
+    ['sin MAESTRIA_MAILS_ACTIVOS', { MAESTRIA_MAILS_ACTIVOS: '0' }],
+    ['sin Resend', { AUTH_EMAIL_FROM: '' }],
+  ])('%s: no, y sin tocar la base', async (_t, cambio) => {
+    expect(await elAvisoPuedeSalir({ ...ENV, ...cambio })).toBe(false)
+    expect(m.consultas).toHaveLength(0)
+  })
+  it('sin la 083: no', async () => {
+    m.con083 = false
+    expect(await elAvisoPuedeSalir(ENV)).toBe(false)
+  })
+  it('sin el tipo en el CHECK: no', async () => {
+    m.acepta.mockResolvedValue(false)
+    expect(await elAvisoPuedeSalir(ENV)).toBe(false)
+  })
+  it('si algo falla, no, y no lanza', async () => {
+    m.acepta.mockRejectedValue(new Error('caída'))
+    expect(await elAvisoPuedeSalir(ENV)).toBe(false)
   })
 })
 
