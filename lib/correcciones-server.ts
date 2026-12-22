@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
-import { aprueba, scoreOutOfTen } from '@/lib/answer-grading'
+import { aprueba } from '@/lib/answer-grading'
+import { recalcularIntentoEnTransaccion } from '@/lib/recalcular-intento-server'
 import { limpiarRubrica, rubricaValida, type CriterioDeRubrica, type Correccion } from '@/lib/ensayo'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
@@ -133,7 +134,7 @@ export async function guardarSugerencia(teacherId: string, respuestaId: number, 
 export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaCorregir, correccion: Correccion): Promise<void> {
   const aprobada = aprueba(correccion.nota)
   const enPayload = { estadoDeCorreccion: 'corregida', correccion }
-  await sql.transaction([
+  await recalcularIntentoEnTransaccion(teacherId, ensayo.intentoId, () => [
     sql`
       INSERT INTO correcciones_ensayo (quiz_answer_id, teacher_id, correccion, nota, confirmada_el)
       VALUES (${ensayo.respuestaId}, ${teacherId}, ${JSON.stringify(correccion)}, ${correccion.nota}, NOW())
@@ -143,17 +144,8 @@ export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaC
       UPDATE quiz_answers
       SET is_correct = ${aprobada}, answer_payload = COALESCE(answer_payload, '{}'::jsonb) || ${JSON.stringify(enPayload)}::jsonb
       WHERE id = ${ensayo.respuestaId}
+        AND quiz_attempt_id = ${ensayo.intentoId}
+        AND EXISTS (SELECT 1 FROM quiz_attempts att JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId} WHERE att.id = quiz_answers.quiz_attempt_id)
     `,
   ])
-  // El intento, con lo que ya está corregido.
-  const [c] = (await sql`
-    SELECT COUNT(*) FILTER (WHERE is_correct)::int AS bien, COUNT(*) FILTER (WHERE is_correct = false)::int AS mal, COUNT(*) FILTER (WHERE is_correct IS NULL)::int AS sin
-    FROM quiz_answers WHERE quiz_attempt_id = ${ensayo.intentoId}
-  `) as { bien: number; mal: number; sin: number }[]
-  const nota = scoreOutOfTen({ correct: c.bien, incorrect: c.mal, ungraded: c.sin, graded: c.bien + c.mal }) ?? 0
-  await sql`
-    UPDATE quiz_attempts
-    SET correct_answers = ${c.bien}, incorrect_answers = ${c.mal}, ungraded_answers = ${c.sin}, score = ${nota}, passed = ${aprueba(nota)}
-    WHERE id = ${ensayo.intentoId}
-  `
 }
