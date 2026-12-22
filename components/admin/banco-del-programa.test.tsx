@@ -1,0 +1,148 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+
+const { refrescar } = vi.hoisted(() => ({ refrescar: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: refrescar }) }))
+
+import { BancoDelPrograma, type PropsDelBanco } from './banco-del-programa'
+import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
+
+// Datos ficticios.
+const preguntas = [
+  { id: 5, temaClave: 'tema a', tipo: 'multiple_choice', texto: '¿Cuánto es 2 más 2?', huella: 'abcdef1234567890' },
+  { id: 6, temaClave: 'tema a', tipo: 'multiple_choice', texto: '¿Cuánto es 3 más 3?', huella: '1234567890abcdef' },
+]
+const base: PropsDelBanco = {
+  programaClave: 'ficticio',
+  unidades: [
+    { numero: 1, nombre: 'Límites', faltan: 3, estimado: { medianaUsd: 0.4, p90Usd: 0.8, sinMedir: false }, temas: [{ clave: 'tema a', nombre: 'Tema A', activas: 12, retiradas: 1, preguntas }] },
+    { numero: 2, nombre: 'Derivadas', faltan: 15, estimado: { medianaUsd: 0.2, p90Usd: 0.4, sinMedir: true }, temas: [{ clave: 'tema c', nombre: 'Tema C', activas: 0, retiradas: 0, preguntas: [] }] },
+  ],
+  sinTema: [{ clave: 'tema viejo', nombre: 'Tema viejo', activas: 2, retiradas: 0, preguntas: [] }],
+  tope: 0.5,
+  gastadoHoyUsd: 1.25,
+}
+
+let fetchEspiado: ReturnType<typeof vi.fn>
+beforeEach(() => {
+  refrescar.mockClear()
+  fetchEspiado = vi.fn(async () => new Response(JSON.stringify({ estado: 'terminado', preguntasNuevas: 4, gastadoUsd: 0.31, faltan: 0 }), { status: 200 }))
+  vi.stubGlobal('fetch', fetchEspiado)
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('BancoDelPrograma: el stock', () => {
+  it('muestra por unidad y tema cuántas activas y cuántas retiradas, y lo que quedó sin tema', () => {
+    const { container } = render(<BancoDelPrograma {...base} />)
+    const u1 = container.querySelector('[data-unidad="1"]') as HTMLElement
+    expect(within(u1).getByText(T.unidad(1, 'Límites'))).toBeTruthy()
+    expect(within(u1).getByText(T.stock(12, 1))).toBeTruthy()
+    expect(within(container.querySelector('[data-unidad="2"]') as HTMLElement).getByText(T.stock(0, 0))).toBeTruthy()
+    const sin = container.querySelector('[data-sin-tema]') as HTMLElement
+    expect(within(sin).getByText('Tema viejo')).toBeTruthy()
+    expect(within(sin).getByText(T.stock(2, 0))).toBeTruthy()
+  })
+
+  it('dice cuánto falta para completar cada unidad', () => {
+    render(<BancoDelPrograma {...base} />)
+    expect(screen.getByText(T.faltan(3))).toBeTruthy()
+    expect(screen.getByText(T.faltan(15))).toBeTruthy()
+  })
+})
+
+describe('BancoDelPrograma: sin la variable del tope', () => {
+  it('muestra el stock y ningún botón «Armar banco»', () => {
+    render(<BancoDelPrograma {...base} tope={null} />)
+    expect(screen.getByText(T.stock(12, 1))).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Armar banco/ })).toBeNull()
+    expect(screen.getByText(T.sinTope)).toBeTruthy()
+    // Retirar sigue estando.
+    expect(screen.getAllByRole('button', { name: /Retirar la pregunta/ }).length).toBe(2)
+  })
+})
+
+describe('BancoDelPrograma: armar', () => {
+  const abrir = (numero = 2) => fireEvent.click(screen.getByRole('button', { name: T.armarUnidad(numero) }))
+
+  it('el diálogo muestra el estimado, el tope y lo gastado hoy ANTES de llamar a nada', async () => {
+    render(<BancoDelPrograma {...base} />)
+    abrir(2)
+    const dialogo = await screen.findByRole('alertdialog')
+    const texto = dialogo.textContent ?? ''
+    expect(texto).toContain(T.dialogo.titulo(2, 'Derivadas'))
+    expect(texto).toMatch(/Estimado, caso típico: US\$\s*0,20/)
+    expect(texto).toMatch(/Estimado, caso caro: US\$\s*0,40/)
+    expect(texto).toMatch(/Tope de este lote: US\$\s*0,50/)
+    expect(texto).toMatch(/Gastado hoy en todo el proyecto: US\$\s*1,25/)
+    expect(texto).toContain(T.dialogo.sinMedir) // la unidad 2 viene «sin medir»
+    expect(fetchEspiado).not.toHaveBeenCalled()
+  })
+
+  it('«Cancelar» cierra el diálogo y no hace ningún pedido', async () => {
+    render(<BancoDelPrograma {...base} />)
+    abrir(2)
+    fireEvent.click(await screen.findByRole('button', { name: T.dialogo.cancelar }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(fetchEspiado).not.toHaveBeenCalled()
+    expect(refrescar).not.toHaveBeenCalled()
+  })
+
+  it('«Confirmar» manda la unidad y el estimado que vio, y después refresca y cuenta el resultado', async () => {
+    render(<BancoDelPrograma {...base} />)
+    abrir(2)
+    fireEvent.click(await screen.findByRole('button', { name: T.dialogo.confirmar }))
+    await waitFor(() => expect(fetchEspiado).toHaveBeenCalledTimes(1))
+    const [url, init] = fetchEspiado.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/admin/programas/ficticio/banco')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(String(init.body))).toEqual({ unidad: 2, estimadoVisto: 0.4 })
+    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/Lote terminado: 4 preguntas nuevas/))
+    expect(refrescar).toHaveBeenCalled()
+  })
+
+  it('si el servidor dice que ya hay un lote corriendo, lo cuenta sin cerrar el diálogo', async () => {
+    fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ error: T.errores.yaCorriendo, codigo: 'lote_corriendo' }), { status: 409 }))
+    render(<BancoDelPrograma {...base} />)
+    abrir(1)
+    fireEvent.click(await screen.findByRole('button', { name: T.dialogo.confirmar }))
+    expect((await screen.findAllByText(T.errores.yaCorriendo)).length).toBeGreaterThan(0)
+    expect(screen.getByRole('alertdialog')).toBeTruthy()
+  })
+
+  it('un lote cortado dice cuánto falta', async () => {
+    fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ estado: 'cortado', preguntasNuevas: 9, gastadoUsd: 0.5, faltan: 6 }), { status: 200 }))
+    render(<BancoDelPrograma {...base} />)
+    abrir(1)
+    fireEvent.click(await screen.findByRole('button', { name: T.dialogo.confirmar }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/El lote se cortó: 9 preguntas nuevas.*Faltan 6 preguntas/))
+  })
+})
+
+describe('BancoDelPrograma: retirar', () => {
+  it('lista las preguntas por tema con la clave a la vista, y «Retirar» pide confirmar y manda el id', async () => {
+    render(<BancoDelPrograma {...base} />)
+    expect(screen.getByText('¿Cuánto es 2 más 2?')).toBeTruthy()
+    expect(screen.getByText(T.preguntas.clave(5, 'abcdef1234567890'))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: T.retirar.botonDe(T.preguntas.clave(5, 'abcdef1234567890')) }))
+    expect(fetchEspiado).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: T.retirar.confirmar }))
+    await waitFor(() => expect(fetchEspiado).toHaveBeenCalledTimes(1))
+    const [url, init] = fetchEspiado.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/admin/programas/ficticio/banco')
+    expect(init.method).toBe('PATCH')
+    expect(JSON.parse(String(init.body))).toEqual({ preguntaId: 5 })
+    await waitFor(() => expect(refrescar).toHaveBeenCalled())
+  })
+
+  it('«Cancelar» al retirar no hace ningún pedido', async () => {
+    render(<BancoDelPrograma {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: T.retirar.botonDe(T.preguntas.clave(6, '1234567890abcdef')) }))
+    fireEvent.click(await screen.findByRole('button', { name: T.retirar.cancelar }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(fetchEspiado).not.toHaveBeenCalled()
+  })
+})
