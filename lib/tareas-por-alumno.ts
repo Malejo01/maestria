@@ -17,6 +17,38 @@ export interface TareasDeUnAlumno {
   entregadas: number
 }
 
+/** EQB4.1 · Una tarea de la semana: cuántos de los que la tenían asignada la entregaron. */
+export interface EntregasDeUnaTarea {
+  id: number
+  titulo: string
+  entregaron: number
+  de: number
+}
+
+/**
+ * EQB4.1 · Por tarea, «entregaron de»: cada cifra dice de qué tarea es y sobre cuántos. Sin lecturas nuevas
+ * (son las mismas tareas, miembros y entregas de `contarTareasPorAlumno`). Las tareas sin ninguna entrega no aparecen.
+ */
+export function entregasPorTarea(datos: {
+  tareas: readonly (TareaConDestinatario & { titulo: string })[]
+  miembros: readonly { classroomId: number; userId: string }[]
+  entregas: readonly { assignmentId: number; userId: string }[]
+}): EntregasDeUnaTarea[] {
+  const entregadas = new Set(datos.entregas.map((e) => `${e.assignmentId}|${e.userId}`))
+  return datos.tareas
+    .map((tarea) => {
+      const destinatarios = datos.miembros.filter((m) => m.classroomId === tarea.classroomId && visibleParaAlumno(tarea.destinatario, m.userId))
+      return {
+        id: tarea.id,
+        titulo: tarea.titulo,
+        entregaron: destinatarios.filter((m) => entregadas.has(`${tarea.id}|${m.userId}`)).length,
+        de: destinatarios.length,
+      }
+    })
+    .filter((t) => t.entregaron > 0)
+    .sort((a, b) => a.id - b.id)
+}
+
 export function contarTareasPorAlumno(datos: {
   tareas: readonly TareaConDestinatario[]
   miembros: readonly { classroomId: number; userId: string }[]

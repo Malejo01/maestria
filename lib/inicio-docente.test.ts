@@ -104,6 +104,36 @@ describe('armarInicio', () => {
   })
 })
 
+describe('EQB4.1 · cada cifra dice de qué tarea es y sobre cuántos', () => {
+  const con = (entregasPorTarea: EntradaDelInicio['entregasPorTarea']) =>
+    armarInicio({ ...base, alumnosTotal: 24, entregaron: ['Ana'], entregasPorTarea }).urgentes.find((u) => u.tipo === 'entregaron')
+
+  it('una sola frase para las entregas, por tarea', () => {
+    const u = con([
+      { id: 1, titulo: 'Tarea 1', entregaron: 23, de: 24 },
+      { id: 2, titulo: 'Tarea 2', entregaron: 10, de: 24 },
+    ])
+    expect(u?.texto).toBe('23 de 24 entregaron «Tarea 1» · 10 de 24, «Tarea 2»')
+    expect(u?.boton).toBe('Ver quién entregó')
+  })
+
+  it('con más de tres tareas nombra tres y cuenta el resto', () => {
+    const u = con([1, 2, 3, 4, 5].map((id) => ({ id, titulo: `T${id}`, entregaron: 1, de: 2 })))
+    expect(u?.texto).toBe('1 de 2 entregó «T1» · 1 de 2, «T2» · 1 de 2, «T3» · y 2 tareas más')
+  })
+
+  it('sin el dato por tarea (servidor viejo) queda la frase por nombres de antes', () => {
+    expect(con(undefined)?.texto).toBe('Ana entregó la tarea esta semana.')
+    expect(con([])?.texto).toBe('Ana entregó la tarea esta semana.')
+  })
+
+  it('cada botón dice a dónde va', () => {
+    const r = armarInicio({ ...base, alumnosTotal: 4, sinPracticar: ['Ana'], tareasSinAprobar: 1, cortasParaRevisar: 2 })
+    const botones = Object.fromEntries(r.urgentes.map((u) => [u.tipo, u.boton]))
+    expect(botones).toMatchObject({ sinPracticar: 'Ver quién no practicó', sinAprobar: 'Revisar tareas', revisarCortas: 'Revisar cortas' })
+  })
+})
+
 describe('LS5 · alumnos rindiendo ahora', () => {
   const rindiendoAhora = { alumnos: 1, href: '/teacher/grupos/4?pesta%C3%B1a=tareas&tarea=9' }
 
@@ -146,8 +176,8 @@ describe('BO3 · armarInicio: respuestas cortas para revisar', () => {
   it('con cortas esperando, la fila lleva a la sección de cortas, justo después de las largas', () => {
     const r = armarInicio({ ...base, paraCorregir: 1, cortasParaRevisar: 4, rindiendoAhora: { alumnos: 2, href: '/x' } })
     expect(r.urgentes.map((u) => u.tipo)).toEqual(['corregir', 'revisarCortas', 'rindiendo'])
-    expect(r.urgentes[1]).toMatchObject({ texto: '4 respuestas cortas para revisar.', boton: 'Revisar', href: '/teacher/correcciones#cortas' })
-    expect(r.urgentes[1].etiqueta).toBe('Revisar las 4 respuestas cortas que corrigió la IA')
+    expect(r.urgentes[1]).toMatchObject({ texto: '4 respuestas cortas para revisar.', boton: 'Revisar cortas', href: '/teacher/correcciones#cortas' })
+    expect(r.urgentes[1].etiqueta).toBe('Revisar cortas: 4 respuestas que corrigió la IA')
   })
   it('una sola, en singular; con 0 o sin dato, no hay fila', () => {
     expect(armarInicio({ ...base, cortasParaRevisar: 1 }).urgentes[0].texto).toBe('1 respuesta corta para revisar.')

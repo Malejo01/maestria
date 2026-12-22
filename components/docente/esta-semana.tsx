@@ -16,7 +16,7 @@ import { mensajeRecordatorioAlGrupo } from '@/lib/mensajes-whatsapp'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { claseInicial, partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
-import { ESTA_SEMANA as T, MIS_ALUMNOS } from '@/lib/textos'
+import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { cn } from '@/lib/utils'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
@@ -276,7 +276,7 @@ function FilaDeCurso({ curso }: { curso: CursoDeLaSemana }) {
       {tarea && (
         <div className="flex flex-wrap items-center gap-2">
           <Boton asChild variante="secundario">
-            <Link href={rutaDePestana(curso.grupoId, 'tareas', new URLSearchParams({ faltan: String(tarea.id) }))} aria-label={T.cursos.verQuienDe(curso.nombre)}>
+            <Link href={rutaDePestana(curso.grupoId, 'tareas', new URLSearchParams({ faltan: String(tarea.id) }))} aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.cursos.verQuien, curso.nombre)}>
               {T.cursos.verQuien}
             </Link>
           </Boton>

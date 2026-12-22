@@ -2,7 +2,7 @@
 
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { PLAN } from '@/lib/textos'
-import { fechaCortaConCeroAR } from '@/lib/fecha-ar'
+import { fechaConCeroYAnioAR, fechaCortaConCeroAR } from '@/lib/fecha-ar'
 
 const T = PLAN.contador
 
@@ -15,7 +15,7 @@ const fechaCorta = (iso: string) => fechaCortaConCeroAR(iso)
  *   gratis, curso o sin dato  "Particulares 1 de 2 · Curso 18 de 35" (sin
  *                             alumnos de curso: "1 de 2 alumnos · plan gratis")
  *   prueba   "6 de 10 alumnos · prueba, quedan 18 días"
- *   activo   "12 de 15 alumnos · tu plan vence el 15/12"
+ *   activo   "12 de 15 alumnos · tu plan vence el 15/12/2026"
  *   vencido  "12 de 15 alumnos · tu plan venció el 15/12"
  *
  * AC3: nunca «5 de 2»: en el gratis con curso se cuentan por separado, y si un
@@ -63,11 +63,11 @@ function textoFueraDelGratis(plan: NonNullable<PlanDelPanel['plan']>): string | 
     return `${cuantos} · ${plan.nivel === 0 ? T.pruebaTermino(fecha) : T.vencio(fecha)}`
   }
   if (!plan.venceEl) return alumnos
-  return `${alumnos} · ${T.vence(fechaCorta(plan.venceEl))}`
+  return `${alumnos} · ${T.vence(fechaConCeroYAnioAR(plan.venceEl))}`
 }
 
 /**
- * G6: arriba del panel, discreto: "12 de 15 alumnos · tu plan vence el 15/12".
+ * G6: arriba del panel, discreto: "12 de 15 alumnos · tu plan vence el 15/12/2026".
  * Los alumnos se cuentan como el cupo (invitados e invitaciones pendientes
  * incluidos). Con la cuenta exenta, o sin la 026, no se muestra nada.
  */

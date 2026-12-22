@@ -52,20 +52,22 @@ describe('InicioDelDocente (AG3)', () => {
     expect(screen.queryByText(T.sinAprobar.texto(1))).toBeNull()
   })
 
-  it('BD4 · hasta saber qué hay reserva el lugar de «Para hoy» sin texto, y lo suelta cuando llegan los datos', () => {
+  it('BD4 · EQB4.1 · hasta saber qué hay, un esqueleto de alto fijo de «Para hoy» (anunciado), y lo suelta cuando llegan los datos', () => {
     avisos(0)
     const pendiente = { datos: null, fallo: false, leer: async () => {} } as never
     const { container, rerender } = render(<InicioDelDocente tareas={[]} lectura={pendiente} arranque={null} />)
-    expect(container.querySelector('[data-reserva="para-hoy"]')).toBeTruthy()
-    expect(container.textContent).toBe('')
+    const reserva = container.querySelector('[data-reserva="para-hoy"]')
+    expect(reserva?.className).toContain('h-40')
+    expect(screen.getByRole('status').textContent).toContain('Cargando lo de hoy…')
     rerender(<InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={null} />)
     expect(container.querySelector('[data-reserva="para-hoy"]')).toBeNull()
   })
 
-  it('hasta saber qué muestra el arranque no dibuja nada', () => {
+  it('hasta saber qué muestra el arranque dibuja sólo el esqueleto de «Para hoy»', () => {
     avisos(0)
     const { container } = render(<InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={undefined} />)
-    expect(container.textContent).toBe('')
+    expect(container.querySelector('[data-reserva="para-hoy"]')).toBeTruthy()
+    expect(container.querySelector('[data-urgente]')).toBeNull()
   })
   it('las tareas de la materia de ejemplo (guardadas, no «por aprobar») no cuentan en «sin aprobar»', () => {
     avisos(0)

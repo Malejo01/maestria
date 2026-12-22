@@ -1,11 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import { contarTareasPorAlumno } from '@/lib/tareas-por-alumno'
+import { contarTareasPorAlumno, entregasPorTarea } from '@/lib/tareas-por-alumno'
 
 const miembros = [
   { classroomId: 1, userId: 'ana' },
   { classroomId: 1, userId: 'bruno' },
   { classroomId: 1, userId: 'carla' },
 ]
+
+describe('EQB4.1 · entregasPorTarea', () => {
+  const grupo = { soloUserId: null, soloInvitacionId: null }
+  it('cada tarea dice cuántos de a cuántos entregaron, sobre quienes la tenían asignada', () => {
+    const tareas = [
+      { id: 1, titulo: 'Tarea 1', classroomId: 1, destinatario: grupo },
+      { id: 2, titulo: 'Tarea 2', classroomId: 1, destinatario: { soloUserId: 'bruno', soloInvitacionId: null } },
+    ]
+    const entregas = [
+      { assignmentId: 1, userId: 'ana' },
+      { assignmentId: 1, userId: 'ana' },
+      { assignmentId: 1, userId: 'bruno' },
+      { assignmentId: 2, userId: 'bruno' },
+    ]
+    expect(entregasPorTarea({ tareas, miembros, entregas })).toEqual([
+      { id: 1, titulo: 'Tarea 1', entregaron: 2, de: 3 },
+      { id: 2, titulo: 'Tarea 2', entregaron: 1, de: 1 },
+    ])
+  })
+
+  it('una tarea sin entregas no aparece, y las entregas de quien ya no está en el grupo no cuentan', () => {
+    const tareas = [
+      { id: 1, titulo: 'Tarea 1', classroomId: 1, destinatario: grupo },
+      { id: 2, titulo: 'Tarea 2', classroomId: 1, destinatario: grupo },
+    ]
+    const entregas = [{ assignmentId: 1, userId: 'ex-alumno' }]
+    expect(entregasPorTarea({ tareas, miembros, entregas })).toEqual([])
+  })
+})
 
 describe('CE1 · contarTareasPorAlumno', () => {
   it('una tarea asignada a un alumno: solo cuenta para él', () => {

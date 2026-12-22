@@ -157,6 +157,25 @@ export function EsqueletoHoy() {
   )
 }
 
+/**
+ * EQB4.1 · «Para hoy» mientras se lee: la tarjeta con su título y filas de alto fijo (h-40), no un hueco en blanco.
+ * Al llegar los datos, lo de abajo se corre lo mínimo.
+ */
+export function EsqueletoParaHoy() {
+  return (
+    <div data-reserva="para-hoy" className={`${TARJETA} h-40 overflow-hidden`}>
+      <ZonaDeCarga etiqueta={PANEL_DOCENTE.cargando.paraHoy} className="space-y-3">
+        {[0, 1, 2].map((fila) => (
+          <div key={fila} className="flex items-center justify-between gap-3 rounded-md border border-borde px-3 py-2">
+            <Esqueleto className="h-4 w-56 max-w-full" />
+            <Esqueleto className="h-11 w-24 shrink-0 rounded-md" />
+          </div>
+        ))}
+      </ZonaDeCarga>
+    </div>
+  )
+}
+
 export function EsqueletoPanel({ seccion }: { seccion: SeccionDocente }) {
   if (seccion === 'hoy') return <EsqueletoHoy />
   if (seccion === 'materias') return <EsqueletoMisMaterias />

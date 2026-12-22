@@ -5,7 +5,7 @@ import { ContadorDelPlan, textoDelContador } from './contador-del-plan'
 import type { ResumenDelPlan } from '@/lib/planes'
 import { estadoEnElAvatar } from '@/lib/distintivo-del-plan'
 
-/** G6: "12 de 15 alumnos · tu plan vence el 15/12", y nada para la exenta. */
+/** G6: "12 de 15 alumnos · tu plan vence el 15/12/2026", y nada para la exenta. */
 const plan: ResumenDelPlan = {
   estado: 'activo',
   nivel: 3,
@@ -30,7 +30,7 @@ afterEach(cleanup)
 
 describe('textoDelContador', () => {
   it('alumnos contra el cupo y el vencimiento', () => {
-    expect(textoDelContador({ plan, renovar: null })).toBe('12 de 15 alumnos · tu plan vence el 15/12')
+    expect(textoDelContador({ plan, renovar: null })).toBe('12 de 15 alumnos · tu plan vence el 15/12/2026')
   })
   it('en prueba dice cuántos días quedan', () => {
     expect(
@@ -74,7 +74,7 @@ describe('ContadorDelPlan', () => {
   })
   it('se dibuja con el texto', () => {
     const { container } = render(<ContadorDelPlan datos={{ plan, renovar: null }} />)
-    expect(container.textContent).toBe('12 de 15 alumnos · tu plan vence el 15/12')
+    expect(container.textContent).toBe('12 de 15 alumnos · tu plan vence el 15/12/2026')
   })
 })
 

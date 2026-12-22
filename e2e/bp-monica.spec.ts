@@ -282,7 +282,7 @@ test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async (
     await page.goto('/teacher')
     await expect(page.getByText('1 respuesta corta para revisar.')).toBeVisible({ timeout: 60_000 })
     await foto('07-hoy-avisa-cortas')
-    await page.getByRole('link', { name: 'Revisar la respuesta corta que corrigió la IA' }).or(page.getByRole('button', { name: 'Revisar la respuesta corta que corrigió la IA' })).first().click()
+    await page.getByRole('link', { name: 'Revisar cortas: 1 respuesta que corrigió la IA' }).or(page.getByRole('button', { name: 'Revisar cortas: 1 respuesta que corrigió la IA' })).first().click()
     await page.waitForURL(/\/teacher\/correcciones/, { timeout: 60_000 })
 
     // ── 2 · La tarjeta: lo que escribió, lo que dijo la IA y su motivo ──────
