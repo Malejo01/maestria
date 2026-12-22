@@ -265,10 +265,19 @@ export function RevisarCuestionario({
           {anuncioDeAccion}
         </p>
         <p className="cuerpo-s text-texto-suave">{titulo}</p>
-        {!guardado && llegaron > 0 && (
-          <p data-contador-revisadas className="nota text-texto-suave">
-            {textoDelContador(revisadas, llegaron)}
-          </p>
+        {guardado && (
+          // EQB19.3 · Lo que acompaña a «Mandar la tarea» va en el flujo: en el pie fijo quedaba media pantalla.
+          <div data-que-sigue className="space-y-2 pt-2">
+            <p className="cuerpo-s text-texto">{T.despues.queSigue}</p>
+            <div className="flex flex-col items-start gap-1">
+              <Boton variante="secundario" aria-describedby="detalle-probar" onClick={despuesDeGuardar!.onProbar}>
+                {T.despues.probar}
+              </Boton>
+              <p id="detalle-probar" className="nota text-texto-suave">
+                {T.despues.probarDetalle}
+              </p>
+            </div>
+          </div>
         )}
         {nombreDeLaTarea && !guardado && !sinNinguna && (
           <Campo autoComplete="off"
@@ -300,6 +309,11 @@ export function RevisarCuestionario({
             <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
             <p className="cuerpo-s text-texto">{estado === 'error' ? T.errorConFaltantes(faltan) : T.cortado(llegaron, total)}</p>
           </div>
+        )}
+        {aMitad && !guardado && !reintentable && (
+          <Boton variante="secundario" disabled={noSePuedeGuardar} onClick={onGuardar}>
+            {guardando ? T.guardando : T.guardarLasQueLlegaron(llegaron)}
+          </Boton>
         )}
       </header>
 
@@ -454,59 +468,53 @@ export function RevisarCuestionario({
             >
               {guardado ? (
                 // AS5: lo que sigue queda a la vista en el pie fijo, y el foco va al botón principal.
-                <div className="mx-auto max-w-3xl space-y-2">
-                  <p className="cuerpo-s text-center text-texto">{T.despues.queSigue}</p>
-                  <motion.div
-                    ref={refDeLasAcciones}
-                    data-despues-de-guardar
-                    className="flex flex-col gap-2 sm:flex-row sm:items-start"
-                    initial={reducirMovimiento ? false : { opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={reducirMovimiento ? { duration: 0 } : { duration: 0.2 }}
+                <motion.div
+                  ref={refDeLasAcciones}
+                  data-despues-de-guardar
+                  className="mx-auto max-w-3xl"
+                  initial={reducirMovimiento ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={reducirMovimiento ? { duration: 0 } : { duration: 0.2 }}
+                >
+                  <Boton
+                    ancho
+                    onClick={() => {
+                      olvidar(enRevision)
+                      despuesDeGuardar!.onMandar()
+                    }}
                   >
-                    <Boton
-                      className="sm:flex-1"
-                      onClick={() => {
-                        olvidar(enRevision)
-                        despuesDeGuardar!.onMandar()
-                      }}
-                    >
-                      {T.despues.mandar}
-                    </Boton>
-                    <div className="flex flex-col gap-1 sm:flex-1">
-                      <Boton variante="secundario" aria-describedby="detalle-probar" onClick={despuesDeGuardar!.onProbar}>
-                        {T.despues.probar}
-                      </Boton>
-                      <p id="detalle-probar" className="nota text-center text-texto-suave">
-                        {T.despues.probarDetalle}
-                      </p>
-                    </div>
-                  </motion.div>
-                </div>
+                    {T.despues.mandar}
+                  </Boton>
+                </motion.div>
               ) : (
-                <div className="mx-auto max-w-3xl">
+                // EQB19.3 · Una sola fila: el contador (y por qué hay que esperar) junto a la acción principal.
+                <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
+                  {(llegaron > 0 || motivoDeEspera) && (
+                    <div className="min-w-0 flex-1">
+                      {llegaron > 0 && (
+                        <p data-contador-revisadas className="nota text-texto-suave">
+                          {textoDelContador(revisadas, llegaron)}
+                        </p>
+                      )}
+                      {motivoDeEspera && (
+                        <p data-motivo-de-espera className="nota text-texto-suave">
+                          {motivoDeEspera}
+                        </p>
+                      )}
+                    </div>
+                  )}
                   {reintentable ? (
-                    <Boton ancho onClick={onReintentar}>
+                    <Boton className="grow" onClick={onReintentar}>
                       {T.reintentar}
                     </Boton>
                   ) : aMitad ? (
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      <Boton className="sm:flex-1" disabled={guardando || enCurso} onClick={onCompletarFaltantes}>
-                        {T.pedirFaltan(faltan)}
-                      </Boton>
-                      <Boton variante="secundario" className="sm:flex-1" disabled={noSePuedeGuardar} onClick={onGuardar}>
-                        {guardando ? T.guardando : T.guardarLasQueLlegaron(llegaron)}
-                      </Boton>
-                    </div>
+                    <Boton className="grow" disabled={guardando || enCurso} onClick={onCompletarFaltantes}>
+                      {T.pedirFaltan(faltan)}
+                    </Boton>
                   ) : (
-                    <Boton ancho disabled={noSePuedeGuardar} onClick={onGuardar}>
+                    <Boton className="grow" disabled={noSePuedeGuardar} onClick={onGuardar}>
                       {guardando ? T.guardando : T.guardar}
                     </Boton>
-                  )}
-                  {motivoDeEspera && (
-                    <p data-motivo-de-espera className="nota mt-2 text-center text-texto-suave">
-                      {motivoDeEspera}
-                    </p>
                   )}
                 </div>
               )}

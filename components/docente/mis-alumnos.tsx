@@ -64,7 +64,10 @@ export function MisAlumnos({
   refrescarCon,
   alCambiarAlumnos,
   particular = false,
+  accesos,
 }: {
+  /** EQB19.3 · Los links de la sección (calendario, link, grupos): van después del título, en el DOM y a la vista. */
+  accesos?: React.ReactNode
   agregarAbierto: boolean
   onAgregarCambia: (abierto: boolean) => void
   /** Lleva a armar una tarea, con la materia ya elegida si se sabe cuál. */
@@ -168,7 +171,16 @@ export function MisAlumnos({
     }
   }
 
-  if (error && !datos) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+  const filaDeAccesos = accesos ? <div data-accesos-de-alumnos className="flex flex-wrap items-center gap-3">{accesos}</div> : null
+
+  if (error && !datos) {
+    return (
+      <>
+        <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+        {filaDeAccesos}
+      </>
+    )
+  }
   // Antes devolvía null: la pantalla de inicio del docente quedaba en blanco
   // mientras respondía el servidor.
   if (!datos || !ahora) return <EsqueletoMisAlumnos />
@@ -231,6 +243,8 @@ export function MisAlumnos({
           </div>
         )}
       </div>
+
+      {filaDeAccesos}
 
       {alumnos.length > 0 && <BuscadorDeAlumnos alumnos={alumnos} />}
 

@@ -799,6 +799,16 @@ describe('ShareQuizDialog · EQB16.2 · mandar desde la página del grupo', () =
     expect(document.querySelector('[data-pie-de-mandar]')!.className).toContain('sticky -bottom-6')
   })
 
+  it('EQB19.3 · el título y la X van juntos en un encabezado fijo arriba', async () => {
+    abrir(() => json({ assignments: [] }))
+    await habilitado('Mandar la tarea')
+    const encabezado = document.querySelector('[data-encabezado-de-mandar]') as HTMLElement
+    expect(encabezado.className).toContain('sticky -top-6')
+    expect(encabezado.contains(screen.getByRole('heading', { level: 2 }))).toBe(true)
+    expect(encabezado.contains(screen.getByRole('button', { name: 'Cerrar' }))).toBe(true)
+    expect(screen.getAllByRole('button', { name: 'Cerrar' })).toHaveLength(1)
+  })
+
   it('sin pedirlo (otros caminos), no lee las asignaciones', async () => {
     abrir(asignada(null, null, null), false)
     await habilitado('Mandar la tarea')

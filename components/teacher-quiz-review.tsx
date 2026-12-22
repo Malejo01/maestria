@@ -483,12 +483,19 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   // ─── Render ────────────────────────────────────────────────────────────────
 
   const Rotulo = tituloComoPagina || enDialogo ? 'p' : 'h2'
+  /** EQB19.3 · La que acompaña al contador en la barra fija. */
+  const accionFija = esBorrador ? 'listo' : onAprobarYMandar && !yaMandada ? 'mandar' : 'guardar'
+  const botonDeGuardar = (
+    <Button ref={botonGuardar} size="sm" className="min-h-11" variant={(onAprobarYMandar && !yaMandada) || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
+      {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
+      {yaMandada ? REVISA_Y_APROBA.guardarCambios : RC.guardar}
+    </Button>
+  )
 
   return (
     <div ref={refDeLaPantalla} className="space-y-4">
-      {/* Barra fija: el estado de "sin guardar" tiene que estar siempre a la
-          vista, no al final de una lista de 20 preguntas. */}
-      <div className="sticky top-[var(--alto-barra,0px)] z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-3">
+      {/* EQB19.3 · La cabecera se va con la página: a 390 la barra fija medía unos 230 px. */}
+      <div data-cabecera-de-revision className="flex flex-wrap items-center gap-2">
         <Button variant="ghost" size="sm" className="min-h-11" onClick={intentarSalir}>
           <ArrowLeft className="mr-1 h-4 w-4" />
           {RC.volver}
@@ -496,8 +503,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         {/* LS230 · A 390 px «Volver» va solo en su fila (este separador fuerza el salto); desde sm todo sigue en una fila. */}
         <span aria-hidden="true" data-salto-de-cabecera className="basis-full sm:hidden" />
 
-        {/* LS230 · Debajo de sm este bloque «desaparece» (contents): el rótulo y el título ocupan su línea, y el progreso comparte
-            fila con el estado de guardado. Desde sm es el bloque de siempre (título arriba, progreso abajo). */}
+        {/* LS230 · Debajo de sm este bloque «desaparece» (contents): el rótulo y el título ocupan su línea. Desde sm es un bloque. */}
         <div data-titulo-de-cabecera className="contents sm:block sm:min-w-0 sm:flex-1">
           {/* AB7: el paso se llama «Revisá y aprobá»: nada le llega al alumno sin tu OK. */}
           {/* EQB17.2 · En Mis tareas es un h2; como página (va antes del h1) y en un diálogo (ya está el DialogTitle) queda como texto. */}
@@ -508,10 +514,6 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           ) : (
             <p className="line-clamp-2 basis-full break-words cuerpo-s font-semibold sm:basis-auto">{quiz.title}</p>
           )}
-          <p className="nota min-w-0 flex-1 text-texto-suave sm:flex-none">
-            <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
-            {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
-          </p>
         </div>
 
         {sucio ? (
@@ -526,19 +528,26 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           </Badge>
         )}
 
-        <Button ref={botonGuardar} size="sm" className="min-h-11" variant={(onAprobarYMandar && !yaMandada) || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
-          {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
-          {yaMandada ? REVISA_Y_APROBA.guardarCambios : RC.guardar}
-        </Button>
+        {accionFija !== 'guardar' && botonDeGuardar}
+      </div>
 
-        {esBorrador && (
+      {/* EQB19.3 · Lo único fijo: el contador y la acción principal. Hijo directo de la columna larga, para que siga a la vista. */}
+      <div data-barra-fija className="sticky top-[var(--alto-barra,0px)] z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-2">
+        <p className="nota min-w-0 flex-1 text-texto-suave">
+          <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
+          {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
+        </p>
+
+        {accionFija === 'guardar' && botonDeGuardar}
+
+        {accionFija === 'listo' && (
           <Button size="sm" className="min-h-11" disabled={guardando || questions.length === 0} onClick={() => void guardar('in_place', undefined, true)}>
             <Check className="mr-1 h-4 w-4" />
             {REVISAR_CUESTIONARIO.guardar}
           </Button>
         )}
 
-        {onAprobarYMandar && !esBorrador && !yaMandada && (
+        {accionFija === 'mandar' && (
           <Button
             size="sm"
             className="min-h-11"

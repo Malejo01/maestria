@@ -36,6 +36,9 @@ describe('notaEnPantalla', () => {
     const { notaEnPantalla } = await import('./nota')
     expect(notaEnPantalla(8.6)).toBe('8,6 sobre 10')
     expect(notaEnPantalla(10)).toBe('10 sobre 10')
+    // EQB19.3 · Un decimal, como en las planillas.
+    expect(notaEnPantalla(8.57)).toBe('8,6 sobre 10')
+    expect(notaEnPantalla(5)).toBe('5,0 sobre 10')
     expect(notaEnPantalla(null)).toBe('')
   })
 })
