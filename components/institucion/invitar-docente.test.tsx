@@ -97,3 +97,14 @@ describe('origenDelLink · DE3', () => {
     expect(origenDelLink(undefined, 'http://localhost:3000')).toBe('http://localhost:3000')
   })
 })
+
+describe('InvitarDocente · DE3 · el foco', () => {
+  it('cuando el link llega, el foco va al campo, con el texto seleccionado', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ token: 'abc', venceEl: '2026-12-20T12:00:00.000Z' }), { status: 200 })))
+    render(<InvitarDocente origen="https://ejemplo.test" />)
+    fireEvent.click(screen.getByRole('button', { name: T.boton }))
+    const campo = (await screen.findByDisplayValue(/unirse\/abc$/)) as HTMLInputElement
+    expect(document.activeElement).toBe(campo)
+    expect(campo.selectionEnd! - campo.selectionStart!).toBe(campo.value.length)
+  })
+})

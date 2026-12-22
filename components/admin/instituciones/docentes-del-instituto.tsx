@@ -87,6 +87,25 @@ export function DocentesDelInstituto({
     })
   }
 
+  // DE3 · Después de revocar, la fila se va cuando llega la lista nueva: el foco pasa a la fila siguiente, la anterior o el título.
+  const tituloPendientes = useRef<HTMLHeadingElement>(null)
+  const dondeEstaba = useRef<{ id: number; indice: number } | null>(null)
+  useEffect(() => {
+    const previo = dondeEstaba.current
+    if (!previo || invitaciones.some((i) => i.id === previo.id)) return
+    dondeEstaba.current = null
+    const vecina = invitaciones[previo.indice] ?? invitaciones[previo.indice - 1]
+    const boton = vecina ? document.querySelector<HTMLElement>(`[data-invitacion="${vecina.id}"] button`) : null
+    ;(boton ?? tituloPendientes.current)?.focus()
+  }, [invitaciones])
+
+  // DE3 · Si el DELETE falló, el diálogo vuelve con el error: el foco va a «Sí, revocarla», ya habilitado.
+  useEffect(() => {
+    if (!fallo || ocupado !== null) return
+    const botones = Array.from(document.querySelectorAll<HTMLElement>('[role="alertdialog"] button'))
+    botones.find((b) => b.textContent === g.pendientes.revocarDialogo.si)?.focus()
+  }, [fallo, ocupado, g.pendientes.revocarDialogo.si])
+
   async function revocar(id: number) {
     setOcupado(id)
     setFallo(false)
@@ -99,6 +118,7 @@ export function DocentesDelInstituto({
         return
       }
       if (!res.ok) throw new Error(String(res.status))
+      dondeEstaba.current = { id, indice: Math.max(0, invitaciones.findIndex((i) => i.id === id)) }
       anunciarRevocada()
       setHayLinkNuevo(false)
       router.refresh()
@@ -141,7 +161,7 @@ export function DocentesDelInstituto({
       />
 
       <div className="space-y-3" data-invitaciones-pendientes>
-        <h3 className="cuerpo-l text-texto">{g.pendientes.titulo}</h3>
+        <h3 ref={tituloPendientes} tabIndex={-1} className="cuerpo-l text-texto">{g.pendientes.titulo}</h3>
         <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle}{invitaciones.length > 0 && ` ${g.pendientes.revocarAviso}`}</p>
         {invitaciones.length === 0 ? (
           hayLinkNuevo ? null : <p className="cuerpo-s text-texto-suave">{g.pendientes.vacio}</p>
@@ -172,6 +192,8 @@ export function DocentesDelInstituto({
         textoOcupado={g.pendientes.revocando}
         ocupado={ocupado !== null}
         error={fallo ? g.pendientes.error : null}
+        // Si se revocó, Radix no devuelve el foco al botón que ya no existe: lo lleva el efecto de arriba.
+        alCerrarFoco={(e) => { if (dondeEstaba.current) e.preventDefault() }}
         alCancelar={() => {
           setPorRevocar(null)
           setFallo(false)
