@@ -1,7 +1,7 @@
 'use client'
 
 import { fechaCortaAR } from '@/lib/fecha-ar'
-import { CODIGO_CIERRE_ANTES_DE_APERTURA, estaCerrada } from '@/lib/classrooms'
+import { CODIGO_CIERRE_ANTES_DE_APERTURA, assignmentState, estaCerrada } from '@/lib/classrooms'
 import type { TeacherQuiz } from '@/lib/types'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { tareaDeLaUrl } from '@/lib/quien-hizo'
@@ -292,7 +292,8 @@ export function TareasDelGrupo({
           // Un diagnóstico se cierra desde su pestaña (tiene su propio margen); una tarea que
           // todavía no abrió no se puede cerrar: su fecha límite quedaría antes de la apertura.
           const esDiagnostico = tarea.tipo === 'diagnostico'
-          const sinAbrir = tarea.opensAt !== null && new Date(tarea.opensAt).getTime() > ahora
+          // EQB9.3 · El estado sale de `assignmentState` (el mismo que ve el alumno), no de fechas sueltas.
+          const sinAbrir = assignmentState(tarea, 0, new Date(ahora)) === 'programada'
           const destinatarios = tarea.submittedCount + tarea.pendingCount
           return (
           <li
@@ -307,17 +308,19 @@ export function TareasDelGrupo({
               {/* «Entregaron X de N» ya dice cuántos faltan: con alguien pendiente y la tarea abierta, va con el aviso del token. */}
               <span
                 className={
-                  tarea.pendingCount > 0 && !cerrada
+                  tarea.pendingCount > 0 && !cerrada && !sinAbrir
                     ? 'nota rounded-sm border border-flojo bg-flojo-fondo px-2 py-0.5 text-flojo'
                     : 'nota rounded-sm bg-superficie-suave px-2 py-0.5 text-texto'
                 }
               >
-                {T.entregaronDe(tarea.submittedCount, destinatarios)}
+                {sinAbrir && tarea.opensAt ? T.programadaAbre(diaYMes(tarea.opensAt)) : T.entregaronDe(tarea.submittedCount, destinatarios)}
               </span>
               {cerrada && <span className="nota rounded-sm border border-borde px-2 py-0.5 text-texto">{T.cerrada}</span>}
             </p>
             {esDiagnostico && !cerrada && <p className="nota text-texto-suave">{T.seCierraDesdeDiagnosticos}</p>}
             {/* AO7: con la tarea ya cerrada o vencida no se recuerda lo que ya no se puede hacer. */}
+            {/* EQB9.3 · Una tarea que todavía no abrió no tiene a nadie «faltando». */}
+            {!sinAbrir && (
             <div ref={faltanDeEntrada === tarea.id ? quienFaltaRef : undefined} className="scroll-mt-24" data-quien-falta-de={tarea.id}>
               <QuienFalta
                 key={`${tarea.id}-${tarea.submittedCount}-${cerrada}`}
@@ -330,6 +333,7 @@ export function TareasDelGrupo({
                 nombresDeEntrada={faltanPorTarea.get(tarea.id)}
               />
             </div>
+            )}
             <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
               <li>{T.promedio(formatScore(tarea.averageScore))}</li>
               <li>{T.desde(formatDateTime(tarea.opensAt))}</li>
@@ -354,11 +358,11 @@ export function TareasDelGrupo({
                 variante={tareaAbierta?.id === tarea.id ? 'principal' : 'secundario'}
                 aria-expanded={tareaAbierta?.id === tarea.id}
                 aria-controls={tareaAbierta?.id === tarea.id ? ID_PLANILLA : undefined}
-                aria-label={ETIQUETAS_ACCESIBLES.conContexto(tareaAbierta?.id === tarea.id ? T0.ocultarQuienes : cerrada ? T0.verQuienes : T0.verComoVan, tarea.title)}
+                aria-label={ETIQUETAS_ACCESIBLES.conContexto(tareaAbierta?.id === tarea.id ? T0.ocultarQuienes : T0.verQuienes, tarea.title)}
                 onClick={() => verQuienes(tareaAbierta?.id === tarea.id ? null : tarea.id)}
               >
                 <Users aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                {tareaAbierta?.id === tarea.id ? T0.ocultarQuienes : cerrada ? T0.verQuienes : T0.verComoVan}
+                {tareaAbierta?.id === tarea.id ? T0.ocultarQuienes : T0.verQuienes}
               </Boton>
               {esDiagnostico || (sinAbrir && !cerrada) ? null : cerrada ? (
                 <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.reabrir, tarea.title)} disabled={ocupada === tarea.id} onClick={() => void reabrirTarea(tarea)}>

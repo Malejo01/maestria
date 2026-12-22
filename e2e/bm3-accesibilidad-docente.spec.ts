@@ -229,7 +229,7 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
       await expect(p.getByRole('menu')).toBeVisible()
     })
     await enAmbosAnchos(page, `/teacher/grupos/${grupoId}?pestaña=tareas`, 'Un grupo · Tareas · «Contarle cómo le fue»', async (p) => {
-      await p.locator('li').filter({ hasText: 'Tarea de fracciones' }).getByRole('button', { name: /Ver cómo van/ }).first().click()
+      await p.locator('li').filter({ hasText: 'Tarea de fracciones' }).getByRole('button', { name: /Ver quién la hizo/ }).first().click()
       await p.getByRole('button', { name: /Contarle cómo le fue/ }).first().click()
       await expect(p.getByRole('dialog')).toBeVisible()
     })

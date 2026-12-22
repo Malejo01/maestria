@@ -151,9 +151,9 @@ test('CE5 · de «Hoy» a la respuesta equivocada en 3 clics, y «Quién falta»
   await expect(falta).toContainText(BRUNO.nombre)
   await expect(falta).not.toContainText(CARLA.nombre)
 
-  // Clic 2: «Ver cómo van» en la tarea A abre su planilla.
-  const tarjetaA = page.locator(`xpath=//*[@data-quien-falta-de="${asignacionA}"]/ancestor::*[.//button[contains(., 'Ver cómo van')]][1]`)
-  await tarjetaA.getByRole('button', { name: /Ver cómo van/ }).click()
+  // Clic 2: «Ver quién la hizo» en la tarea A abre su planilla.
+  const tarjetaA = page.locator(`xpath=//*[@data-quien-falta-de="${asignacionA}"]/ancestor::*[.//button[contains(., 'Ver quién la hizo')]][1]`)
+  await tarjetaA.getByRole('button', { name: /Ver quién la hizo/ }).click()
 
   // CI4 · El menú «…» de la fila, con teclado: Enter abre, las flechas recorren, Esc cierra y el foco vuelve al botón.
   const masAcciones = page.getByRole('button', { name: `Más acciones para ${CARLA.nombre}` });

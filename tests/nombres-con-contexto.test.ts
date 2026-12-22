@@ -21,7 +21,7 @@ describe('LS373 · conContexto', () => {
 const LISTAS: Record<string, string[]> = {
   'components/docente/mis-grupos.tsx': ['T.reabrir', 'T.borrar'],
   'components/docente/mis-tareas.tsx': ['BORRADOR.borrar', 'BORRADOR.seguirRevisando', 'REVISA_Y_APROBA.revisarParaMandar', 'CORREGIR_TIPOS.boton('],
-  'components/docente/grupo/tareas-del-grupo.tsx': ['T.reabrir', 'T.cerrar', 'T.quitar', 'DUPLICAR_TAREA.botonGrupo', 'T0.verComoVan'],
+  'components/docente/grupo/tareas-del-grupo.tsx': ['T.reabrir', 'T.cerrar', 'T.quitar', 'DUPLICAR_TAREA.botonGrupo', 'T0.verQuienes'],
   'components/docente/mis-alumnos.tsx': ['T.verLink'],
   'components/admin/buzon-de-reportes.tsx': ['T.abrir'],
   'components/teacher-quiz-review.tsx': ['TIPO_INCOHERENTE.editar'],

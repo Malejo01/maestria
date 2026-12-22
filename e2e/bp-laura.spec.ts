@@ -127,7 +127,7 @@ test('BP · Laura (1280): curso → «Esta semana» → imprimir → «Contarle 
 
     // ── 3 · «Contarle cómo le fue» ──────────────────────────────────────────
     await page.goto(`/teacher/grupos/${grupoId}?pestaña=tareas`)
-    await page.locator('li').filter({ hasText: quiz.title }).getByRole('button', { name: /Ver cómo van/ }).first().click()
+    await page.locator('li').filter({ hasText: quiz.title }).getByRole('button', { name: /Ver quién la hizo/ }).first().click()
     await page.getByRole('button', { name: new RegExp(MENSAJES_WHATSAPP.botones.contarComoLeFue) }).first().click()
     const dialogo = page.getByRole('dialog')
     await expect(dialogo.getByRole('heading', { name: MENSAJES_WHATSAPP.dialogo.titulo })).toBeVisible({ timeout: 30_000 })
