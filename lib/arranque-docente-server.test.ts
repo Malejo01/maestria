@@ -151,16 +151,16 @@ describe('leerArranque (EQB21.1b) · el mail 3 nombra sólo a quienes recibieron
   ]
   const base = { tarea_id: 7, subject_name: 'Matemática', selected_topics: [], grupo_id: 4, join_code: 'ABC234', due_at: null, opens_at: null }
   // La base simulada: `solo_*` sólo vienen si la consulta de la última tarea los pide.
-  const responder = (solo: Record<string, unknown>, lista: string[]) => async (partes: TemplateStringsArray) => {
+  const responder = (solo: Record<string, unknown>, lista: (string | number)[]) => async (partes: TemplateStringsArray) => {
     const q = partes.join('?')
     if (q.includes('c.join_code')) return [{ ...base, ...(q.includes("->> 'solo_user_id'") && q.includes("->> 'solo_invitacion_id'") ? solo : {}) }]
     if (q.includes('to_regclass')) return [{ tabla: 'classroom_assignment_alumnos', marca: true }]
-    if (q.includes('LEFT JOIN classroom_assignment_alumnos')) return lista.map((user_id) => ({ assignment_id: 7, user_id, invitation_id: null }))
+    if (q.includes('LEFT JOIN classroom_assignment_alumnos')) return lista.map((x) => ({ assignment_id: 7, user_id: typeof x === 'string' ? x : null, invitation_id: typeof x === 'number' ? x : null }))
     if (q.includes('FROM classroom_members m')) return MIEMBROS
     if (q.includes('COUNT(*)::int AS total')) return [{ total: 1 }]
     return []
   }
-  const ultima = async (solo: Record<string, unknown>, lista: string[]) => {
+  const ultima = async (solo: Record<string, unknown>, lista: (string | number)[]) => {
     sqlMock.mockImplementation(responder(solo, lista))
     return (await leerArranque('docente')).ultimaTarea
   }
@@ -177,6 +177,10 @@ describe('leerArranque (EQB21.1b) · el mail 3 nombra sólo a quienes recibieron
 
   it('para una lista: sólo los de la lista', async () => {
     expect(nombres(await ultima({}, ['ana', 'cami']))).toEqual(['Ana', 'Cami'])
+  })
+
+  it('para una lista con una invitación sin usar: no se nombra a uno solo', async () => {
+    expect(nombres(await ultima({}, ['ana', 3]))).toEqual([])
   })
 
   it('del grupo: todos', async () => {

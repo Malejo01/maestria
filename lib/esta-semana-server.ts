@@ -2,7 +2,7 @@ import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { notaDeProporciones } from '@/lib/dos-poblaciones'
-import { destinatarioDeFila, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
+import { cantidadDeDestinatarios, destinatarioDeFila, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { destinoDeVerQuien } from '@/lib/revision-del-alumno'
 import { contarTareasPorAlumno, entregasPorTarea, type EntregasDeUnaTarea, type TareasDeUnAlumno } from '@/lib/tareas-por-alumno'
@@ -227,6 +227,9 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     // AD3a · EQB21.1b: si la tarea es para uno o varios alumnos, se la vuelve a mandar sólo a ellos.
     const [tarea] = await conDestinatarios([{ id: fila.tarea_id, solo_user_id: fila.solo_user_id, solo_invitacion_id: fila.solo_invitacion_id }])
     const destinatario = destinatarioDeFila(tarea)
+    const visibles = nombres.filter((n) => visibleParaAlumno(destinatario, String(n.user_id)))
+    // EQB21.1c: si alguno de los destinatarios no está entre ellos (invitación sin usar), no se nombra a nadie.
+    const todos = visibles.length === cantidadDeDestinatarios(destinatario, nombres.map((n) => String(n.user_id)))
     return {
       materia: String(fila.subject_name),
       temas: temasDe(fila.selected_topics),
@@ -234,7 +237,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null,
       // EQB20.4 · Una programada se sigue ofreciendo (su link ya sirve para entrar): el mensaje dice desde cuándo la ven.
       desde: fila.opens_at ? new Date(fila.opens_at as string).toISOString() : null,
-      alumnos: nombres.filter((n) => visibleParaAlumno(destinatario, String(n.user_id))).map((n) => ({ nombre: String(n.display_name ?? '') })),
+      alumnos: todos ? visibles.map((n) => ({ nombre: String(n.display_name ?? '') })) : [],
     }
   }
 

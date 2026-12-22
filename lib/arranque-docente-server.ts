@@ -1,6 +1,6 @@
 import { sql } from '@/lib/db'
 import { estadoDelArranque, type EstadoDelArranque } from '@/lib/arranque-docente'
-import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { cantidadDeDestinatarios, destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 
 /** Lo que hace falta para volver a armar el mensaje de la última tarea mandada (lib/compartir-tarea.ts). */
@@ -83,20 +83,25 @@ export async function leerArranque(teacherId: string, ahora: Date = new Date()):
   const fila = ultima[0]
   // Sólo hace falta mientras se ve la lista con el paso 3 hecho (volver a mandarla).
   if (fila && estado.mostrar === 'lista') {
-    const miembros = (await sql`
-      SELECT m.user_id, m.display_name FROM classroom_members m
-      WHERE m.classroom_id = ${fila.grupo_id} AND m.status = 'active' AND m.user_id <> ${teacherId}
-    `) as { user_id: string; display_name: string }[]
+    const [miembros, [tarea]] = await Promise.all([
+      sql`
+        SELECT m.user_id, m.display_name FROM classroom_members m
+        WHERE m.classroom_id = ${fila.grupo_id} AND m.status = 'active' AND m.user_id <> ${teacherId}
+      ` as unknown as Promise<{ user_id: string; display_name: string }[]>,
+      conDestinatarios([{ id: fila.tarea_id, solo_user_id: fila.solo_user_id, solo_invitacion_id: fila.solo_invitacion_id }]),
+    ])
     // EQB21.1b: sólo quienes la recibieron (del grupo, individual o lista).
-    const [tarea] = await conDestinatarios([{ id: fila.tarea_id, solo_user_id: fila.solo_user_id, solo_invitacion_id: fila.solo_invitacion_id }])
     const destinatario = destinatarioDeFila(tarea)
+    const visibles = miembros.filter((m) => visibleParaAlumno(destinatario, String(m.user_id)))
+    // EQB21.1c: si alguno de los destinatarios no está entre ellos (invitación sin usar), no se nombra a nadie.
+    const todos = visibles.length === cantidadDeDestinatarios(destinatario, miembros.map((m) => String(m.user_id)))
     ultimaTarea = {
       materia: fila.subject_name,
       temas: temasDe(fila.selected_topics),
       codigo: fila.join_code,
       hasta: fila.due_at ? new Date(fila.due_at).toISOString() : null,
       desde: fila.opens_at ? new Date(fila.opens_at).toISOString() : null,
-      alumnos: miembros.filter((m) => visibleParaAlumno(destinatario, String(m.user_id))).map((m) => ({ nombre: String(m.display_name ?? '') })),
+      alumnos: todos ? visibles.map((m) => ({ nombre: String(m.display_name ?? '') })) : [],
     }
   }
 
