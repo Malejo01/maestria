@@ -4763,9 +4763,6 @@ export const BANCO = {
   materiaIr: 'Armar la tarea',
   materiaCancelar: 'Cancelar',
   /** BO5 · Armar, al llegar del Banco. */
-  llegaron: (n: number) => `Cargamos ${contar(n, 'pregunta', 'preguntas')} de tu banco. Podés generar más o mandarlas así.`,
-  /** Con menos del mínimo de una tarea no se puede «mandar así»: la IA completa hasta llegar. */
-  cargamos: (n: number) => `Cargamos ${n === 1 ? '1 pregunta' : `${n} preguntas`} de tu banco.`,
   /** EQB3.4 · Llegaron todas las que elegiste: con ellas se arma la tarea, sin IA. */
   cargamosEnteras: (n: number) => `Cargamos ${n === 1 ? 'la pregunta' : `las ${n} preguntas`} de tu banco. La tarea se arma con ${n === 1 ? 'ella' : 'ellas'}, sin IA. Si querés más, sumá del Banco.`,
   /** EQB3.4 · El botón de abajo, con las del Banco enteras. */

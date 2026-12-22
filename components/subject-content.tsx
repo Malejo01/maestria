@@ -148,7 +148,9 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   const clavesDelBanco = clavesPedidas.slice(0, MAX_PREGUNTAS_POR_TAREA).join(',')
   const sobranDelBanco = clavesPedidas.length > MAX_PREGUNTAS_POR_TAREA
   // CQ6 · (D8) El repaso de las erradas que llegó entero se manda desde 1 pregunta; el resto de las tareas, desde 5.
-  const [llegadasDelRepaso, setLlegadasDelRepaso] = useState(0)
+  // Lo que llegó vale solo para las claves con que se pidió: si la URL cambia, vuelve a 0 hasta que responda la nueva.
+  const [llegadasDe, setLlegadasDe] = useState<{ claves: string; n: number }>({ claves: '', n: 0 })
+  const llegadasDelRepaso = llegadasDe.claves === clavesDelBanco ? llegadasDe.n : 0
   const pedidasDelRepaso = clavesDelBanco ? clavesDelBanco.split(',').length : 0
   // CQ7b · «Solo lo cargado» se mide contra lo que de verdad va a la revisión (lo tildado), no contra lo que trajo la API.
   // EQB3.4 · «Armar tarea con estas» del Banco cuenta igual que el repaso: si llegaron todas las pedidas, la tarea se arma con ellas.
@@ -190,7 +192,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       // CQ6 · (D8) Con el repaso entero (1 o más) alcanza con lo que llegó: la IA no completa nada.
       const minimo = minimoDeArmar({ vieneDelRepaso, vieneDelBanco, llegaron: llegaron.length, pedidas })
       const delBancoEntero = vieneDelBanco && llegaron.length === pedidas
-      setLlegadasDelRepaso(llegaron.length)
+      setLlegadasDe({ claves: clavesDelBanco, n: llegaron.length })
       const alcanza = Math.min(MAX_QUESTION_COUNT, Math.max(minimo, llegaron.length))
       setQuestionCountValue((actual) => (actual === String(DEFAULT_QUESTION_COUNT) ? String(alcanza) : String(Math.max(Number(actual) || 0, alcanza))))
       // Qué llegó (y si faltó alguna), y con menos del mínimo de una tarea, que la IA arma el resto: nunca «mandarlas así».
@@ -204,7 +206,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       // CQ7b · (P3-4) El aviso del repaso va en dos líneas (lo cargado / lo que se puede hacer), con `whitespace-pre-line`.
       const segundaLinea = [pocas ? masErradas.puedenSumarMasPocas : masErradas.puedenSumarMas, ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])].join(' ')
       const partes = delRepaso ? [`${primeraLinea}\n${segundaLinea}`] : [
-        llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : delBancoEntero && llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.cargamosEnteras(llegaron.length) : llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.cargamos(llegaron.length) : BANCO_T.llegaron(llegaron.length),
+        llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : BANCO_T.cargamosEnteras(llegaron.length),
         ...(llegaron.length < MIN_QUESTION_COUNT && !delBancoEntero ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
         ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
       ]

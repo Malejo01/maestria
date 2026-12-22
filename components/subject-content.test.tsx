@@ -50,7 +50,7 @@ vi.mock('@/components/docente/banco-de-preguntas', () => ({
     <>
       <button data-sumar-del-banco>{elegidas.size === 0 ? 'Sumar del banco' : `Del banco: ${elegidas.size}`}</button>
       <button onClick={() => onCambiar(new Map([...elegidas].slice(1)))}>destildar una</button>
-      <button onClick={() => onCambiar(new Map([...elegidas, ['a-mano', { clave: 'a-mano' }]]))}>tildar a mano</button>
+      <button onClick={() => onCambiar(new Map([...elegidas, ['a-mano', { clave: 'a-mano', pregunta: { type: 'multiple_choice', question: 'x', options: ['a', 'b'], correctAnswer: 0 } }]]))}>tildar a mano</button>
     </>
   ),
 }))
@@ -258,6 +258,42 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     const { fuente } = revision.mock.calls[0][0] as { fuente: { cuerpo: unknown; delBanco: unknown[] } }
     expect(fuente.cuerpo).toBeNull()
     expect(fuente.delBanco).toHaveLength(2)
+  })
+  it('EQB3.4b · dos clics seguidos en «Armar la tarea» no duplican nada ni generan', async () => {
+    tienda.query = 'armar=1&banco=1&preguntas=1:0&preguntas=g:5'
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }) })
+    render(<SubjectContent subject={subject} />)
+    await screen.findByText('Del banco: 2')
+    const boton = screen.getByRole('button', { name: /Armar la tarea/ })
+    fireEvent.click(boton)
+    fireEvent.click(boton)
+    await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+    expect(vivo.generar).not.toHaveBeenCalled()
+    for (const [props] of revision.mock.calls) expect((props as { fuente: { delBanco: unknown[] } }).fuente.delBanco).toHaveLength(2)
+  })
+  it('EQB3.4b · con más elegidas que el tope de una tarea, la revisión lleva solo hasta el tope y no genera', async () => {
+    const claves = Array.from({ length: 50 }, (_, i) => `${i + 1}:0`)
+    tienda.query = `armar=1&banco=1&${claves.map((c) => `preguntas=${c}`).join('&')}`
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: claves.map((c) => delBanco(c, `P ${c}`)) }) })
+    render(<SubjectContent subject={subject} />)
+    await screen.findByText('Del banco: 50')
+    fireEvent.click(screen.getByRole('button', { name: 'tildar a mano' }))
+    await screen.findByText('Del banco: 51')
+    fireEvent.click(screen.getByRole('button', { name: /Armar la tarea/ }))
+    await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+    expect(vivo.generar).not.toHaveBeenCalled()
+    expect((revision.mock.calls[0][0] as { fuente: { delBanco: unknown[] } }).fuente.delBanco).toHaveLength(50)
+  })
+  it('EQB3.4b · si cambian las claves de la URL, lo que había llegado no vale: vuelve «Generar cuestionario» hasta que responda la nueva', async () => {
+    tienda.query = 'armar=1&banco=1&preguntas=1:0&preguntas=g:5'
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }) })
+    const { rerender } = render(<SubjectContent subject={subject} />)
+    await screen.findByRole('button', { name: /Armar la tarea/ })
+    fetchMock.mockImplementation(() => new Promise(() => {}))
+    tienda.query = 'armar=1&banco=1&preguntas=1:0&preguntas=g:5'.replace('g:5', 'g:6')
+    rerender(<SubjectContent subject={subject} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: /Generar cuestionario/ })).toBeTruthy())
+    expect(screen.queryByRole('button', { name: /Armar la tarea/ })).toBeNull()
   })
   it('EQB3.4 · si faltan, el botón queda como siempre y completa la IA', async () => {
     tienda.query = 'armar=1&banco=1&preguntas=1:0&preguntas=2:2'
@@ -545,7 +581,7 @@ describe('SubjectContent · BO5b, con 5 o más el aviso sigue invitando a mandar
     tienda.query = `armar=1&banco=1&${seis.map((p) => `preguntas=${p.clave}`).join('&')}`
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: seis }) })
     render(<SubjectContent subject={subject} />)
-    await screen.findByText('Cargamos 6 preguntas de tu banco. Podés generar más o mandarlas así.')
+    await screen.findByText('Cargamos las 6 preguntas de tu banco. La tarea se arma con ellas, sin IA. Si querés más, sumá del Banco.')
   })
 })
 
