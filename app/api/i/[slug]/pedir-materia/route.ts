@@ -64,9 +64,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       const temario = validarTemario(respuesta.units)
       if (!temario.ok) return error(T.errores.noSePudoLeer, 422)
 
+      // Si llega `avisame` y la 083 no está (la página la vio y el POST no), el email no se guarda en ningún lado, ni en la marca.
       // COM8a (C294): con la 083 el email NO va a la marca; si tildó la casilla va a avisos_de_pedido y si no, no se guarda en ningún lado.
       const conLa083 = await tieneLa083()
-      const marca = armarMarca(valido.pedido, viewer.id, new Date(), conLa083)
+      const marca = armarMarca(valido.pedido, viewer.id, new Date(), conLa083 || valido.pedido.avisame)
       const creado = await crearBorradorDelPedido({
         institucionId: portal.id,
         unidades: temario.unidades,

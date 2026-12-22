@@ -41,7 +41,7 @@ vi.mock('@/lib/db', () => ({
       m.insertados.push(v)
       return []
     }
-    if (q.includes('SELECT a.id')) return filas.filter((f) => (f.estado === 'pendiente' || f.estado === 'error') && f.email)
+    if (q.includes('SELECT a.id')) return filas.filter((f) => f.estado === 'pendiente' && f.email)
     if (q.includes("SET estado = 'enviado'")) {
       const f = filas.find((x) => x.id === v[0])!
       f.estado = 'enviado'
@@ -56,11 +56,13 @@ vi.mock('@/lib/db', () => ({
       return []
     }
     if (q.includes("SET estado = 'error'")) {
-      filas.find((x) => x.id === v[0])!.estado = 'error'
+      const f = filas.find((x) => x.id === v[0])!
+      f.estado = 'error'
+      f.email = null
       return []
     }
     if (q.includes('WHERE programa_id = ?') && q.includes('SET email = NULL')) {
-      const tocadas = filas.filter((f) => f.email && (f.estado === 'pendiente' || f.estado === 'error'))
+      const tocadas = filas.filter((f) => f.email && f.estado === 'pendiente')
       for (const f of tocadas) {
         f.email = null
         f.estado = 'omitido'
@@ -225,13 +227,16 @@ describe('avisarMateriaPublicada (COM8b)', () => {
     expect(f).toHaveBeenCalledTimes(1)
     expect((m.filas as Fila[])[0].estado).toBe('enviado')
   })
-  it('2 · si el registro dice que ese envío ya se hizo, no manda y cierra la fila', async () => {
+  it('2 · si el registro dice que ese envío ya estaba reservado, no manda y la fila queda como está (no se marca enviada)', async () => {
     m.filas = [fila({ email: 'admin@ejemplo.com' })]
     m.reservar.mockResolvedValue(null)
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const f = espia()
     await avisarMateriaPublicada(7, ENV, f as never)
     expect(f).not.toHaveBeenCalled()
-    expect((m.filas as Fila[])[0]).toMatchObject({ estado: 'enviado', email: null })
+    expect((m.filas as Fila[])[0]).toMatchObject({ estado: 'pendiente', email: 'admin@ejemplo.com' })
+    expect(aviso.mock.calls.flat().join(' ')).not.toContain('admin@ejemplo.com')
+    aviso.mockRestore()
   })
   it('3 · fuera de producción real, una dirección que no es de admin se omite y su email queda en NULL', async () => {
     const f = espia()
@@ -253,20 +258,28 @@ describe('avisarMateriaPublicada (COM8b)', () => {
     expect(f).toHaveBeenCalledTimes(1)
     expect(cuerpo(f).to).toEqual(['stg-com8-1@example.com'])
   })
-  it('4 · Resend responde 500: la fila queda en error (con su email para reintentar), el registro se cierra y nada lanza', async () => {
+  it('4 · Resend responde 500: la fila queda en error con el email en NULL (definitivo), el registro se cierra y nada lanza', async () => {
     m.filas = [fila({ email: 'admin@ejemplo.com' })]
     const f = espia(500)
     const r = await avisarMateriaPublicada(7, ENV, f as never)
     expect(r).toMatchObject({ estado: 'error', enviados: 0, errores: 1 })
-    expect((m.filas as Fila[])[0]).toMatchObject({ estado: 'error', email: 'admin@ejemplo.com' })
+    expect((m.filas as Fila[])[0]).toMatchObject({ estado: 'error', email: null })
     expect(m.cerrar).toHaveBeenCalledWith(11, { estado: 'error', motivo: 'resend_500' })
   })
-  it('4 · un fetch que lanza, o una base caída, tampoco lanzan', async () => {
+  it('4 · un fetch que lanza cierra la reserva como error y la fila no termina en enviado; otra corrida no manda nada', async () => {
     m.filas = [fila({ email: 'admin@ejemplo.com' })]
     const roto = vi.fn(async () => {
       throw new Error('red')
     })
     expect((await avisarMateriaPublicada(7, ENV, roto as never)).estado).toBe('error')
+    expect(m.cerrar).toHaveBeenCalledWith(11, { estado: 'error', motivo: 'resend_red' })
+    expect((m.filas as Fila[])[0]).toMatchObject({ estado: 'error', email: null })
+    const ok = espia()
+    await avisarMateriaPublicada(7, ENV, ok as never)
+    expect(ok).not.toHaveBeenCalled()
+    expect((m.filas as Fila[])[0].estado).toBe('error')
+  })
+  it('4 · una base caída no lanza', async () => {
     m.falla = true
     olvidarLa083()
     expect((await avisarMateriaPublicada(7, ENV, espia() as never)).estado).not.toBe('enviado')
@@ -281,7 +294,7 @@ describe('avisarMateriaPublicada (COM8b)', () => {
     await avisarMateriaPublicada(7, ENV, espia() as never)
     const q = m.consultas.find((x) => x.includes('SELECT a.id'))!
     expect(q).toContain("p.estado = 'publicado'")
-    expect(q).toContain("a.estado IN ('pendiente', 'error')")
+    expect(q).toContain("a.estado = 'pendiente'")
     expect(q).toContain('a.email IS NOT NULL')
   })
 })

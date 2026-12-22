@@ -8,11 +8,6 @@ import { actualizarPrograma, cambiarEstado, obtenerPrograma } from '@/lib/progra
 import { PROGRAMAS_ADMIN as T, ERRORES_API } from '@/lib/textos'
 
 /**
- * BR1 · Un programa compartido (por id o por slug). GET: el programa completo. PATCH: guarda los datos y el
- * temario editados y/o cambia el estado (publicar, archivar). Si vienen las dos cosas, primero se guarda y
- * después se cambia el estado. Solo ADMIN_EMAILS; para el resto, 404.
- */
-/**
  * COM8b · Corre `tarea` después de responder (`after`) y, fuera de un pedido, en segundo plano. Nunca lanza ni hace esperar al admin:
  * si falla, va a Sentry.
  */
@@ -58,6 +53,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ clave: 
   }
 }
 
+/**
+ * BR1 · Un programa compartido (por id o por slug). GET: el programa completo. PATCH: guarda los datos y el
+ * temario editados y/o cambia el estado (publicar, archivar). Si vienen las dos cosas, primero se guarda y
+ * después se cambia el estado. Solo ADMIN_EMAILS; para el resto, 404.
+ */
 export async function PATCH(req: Request, { params }: { params: Promise<{ clave: string }> }) {
   const admin = await getAdminViewer()
   if (!admin) return NO_ENCONTRADO()

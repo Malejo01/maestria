@@ -14,6 +14,9 @@
 -- momento hay una tabla sin CHECK. IDEMPOTENTE: run-migration-083.ts no vuelve a tocar el CHECK si el nuevo ya esta validado; si una
 -- corrida se corto a la mitad, la primera sentencia limpia lo que quedo y vuelve a empezar. La tabla es CREATE ... IF NOT EXISTS.
 --
+-- NOTA: VALIDATE CONSTRAINT toma SHARE UPDATE EXCLUSIVE sobre mails_enviados: no bloquea lecturas ni escrituras, pero si hay otro
+--   VACUUM o DDL corriendo espera; conviene correrla con la app tranquila.
+--
 -- LA VALVULA: sin la 083 (lib/pedido-de-materia-server.ts, tieneLa083) el formulario no muestra la casilla y el pedido es el de hoy;
 -- lib/email/tipos-server.ts mira el CHECK y, mientras no nombre 'materia_publicada', ese tipo no se manda.
 --

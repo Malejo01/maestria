@@ -96,6 +96,15 @@ describe('programas compartidos (BR1)', () => {
     expect(sqlMock.mock.calls[1].slice(1)).toContain('archivado') // hasta = archivado: el CASE cae en ELSE perfil
   })
 
+  it('COM8a · archivar un borrador sin publicar saca el email de la marca, dentro del UPDATE y sobre el perfil vigente', async () => {
+    sqlMock.mockResolvedValueOnce([fila({ perfil: { pedidoDeAlumno: { email: 'a@b.co', invitadoId: 'guest_1' } } })]).mockResolvedValueOnce([fila({ estado: 'archivado' })])
+    await cambiarEstado(3, 'archivado')
+    const q = consulta(1)
+    expect(q).toMatch(/WHEN \? = 'archivado' AND jsonb_typeof\(perfil -> 'pedidoDeAlumno'\) = 'object' AND \(perfil -> 'pedidoDeAlumno'\) \? 'email'/)
+    expect(q).toContain("perfil #- '{pedidoDeAlumno,email}'")
+    expect(sqlMock.mock.calls[1].slice(1).some((p) => typeof p === 'string' && p.includes('a@b.co'))).toBe(false)
+  })
+
   it('DA1 · archivar y volver a publicar no rompe', async () => {
     sqlMock.mockResolvedValueOnce([fila({ estado: 'archivado', slug: 'abcdefg' })]).mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })])
     expect(await cambiarEstado(3, 'publicado')).toMatchObject({ estado: 'publicado', slug: 'abcdefg' })

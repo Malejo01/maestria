@@ -222,11 +222,14 @@ export interface ResultadoDelAvisoPublicada {
 
 type FilaDeAviso = { id: number; user_id: string; email: string; materia: string; instituto: string | null; instituto_slug: string | null }
 
-/** Cierra la fila de un aviso. Mandado u omitido: el email se borra. Con error se conserva para reintentar al publicar de nuevo (el barrido de los 90 días lo borra igual). */
+/**
+ * Cierra la fila de un aviso. En los tres casos el email se borra: el error es DEFINITIVO (PARA REVISAR con Mauro: hoy no hay reintento
+ * posible porque archivar borra el email; si se quisiera reintentar, habría que conservarlo hasta los 90 días y volver a leer las filas en `error`).
+ */
 async function cerrarAviso(id: number, como: 'enviado' | 'omitido' | 'error'): Promise<void> {
   if (como === 'enviado') await sql`UPDATE avisos_de_pedido SET estado = 'enviado', enviado_el = NOW(), email = NULL WHERE id = ${id}`
   else if (como === 'omitido') await sql`UPDATE avisos_de_pedido SET estado = 'omitido', email = NULL WHERE id = ${id}`
-  else await sql`UPDATE avisos_de_pedido SET estado = 'error' WHERE id = ${id}`
+  else await sql`UPDATE avisos_de_pedido SET estado = 'error', email = NULL WHERE id = ${id}`
 }
 
 /**
@@ -248,7 +251,7 @@ export async function avisarMateriaPublicada(programaId: number, env: Env = proc
       LEFT JOIN instituciones i ON i.id = p.institucion_id
       WHERE a.programa_id = ${programaId}
         AND p.estado = 'publicado'
-        AND a.estado IN ('pendiente', 'error')
+        AND a.estado = 'pendiente'
         AND a.email IS NOT NULL
       ORDER BY a.id
     `) as FilaDeAviso[]
@@ -261,18 +264,18 @@ export async function avisarMateriaPublicada(programaId: number, env: Env = proc
     let omitidos = 0
     let errores = 0
     for (const fila of filas) {
+      let reserva: number | null = null
       try {
         if (!destinatarioPermitido(fila.email, { produccionReal, adminEmails: env.ADMIN_EMAILS })) {
           await cerrarAviso(fila.id, 'omitido')
           omitidos++
           continue
         }
-        let reserva: number | null = null
         if (registra) {
           reserva = await reservarEnvio(fila.user_id, 'materia_publicada', clave)
           if (reserva === null) {
-            // Ese envío ya se hizo (o está en curso): no se manda otro.
-            await cerrarAviso(fila.id, 'enviado')
+            // Ese envío ya se hizo o está en curso: no se manda otro y la fila queda como está (sin PII en el log).
+            console.warn(`[avisos_de_pedido] aviso ${fila.id}: el envío ya estaba reservado, no se manda`)
             continue
           }
         }
@@ -296,6 +299,8 @@ export async function avisarMateriaPublicada(programaId: number, env: Env = proc
         enviados++
       } catch (error) {
         captureRouteFailure(error, { endpoint: 'lib/pedido-de-materia-server', operation: 'avisarMateriaPublicada' })
+        // La reserva no puede quedar «enviando»: se cierra como error de Resend (reintentable en el registro) y la fila queda en error.
+        if (reserva !== null) await cerrarEnvio(reserva, { estado: 'error', motivo: 'resend_red' }).catch(() => undefined)
         await cerrarAviso(fila.id, 'error').catch(() => undefined)
         errores++
       }
@@ -313,7 +318,7 @@ export async function borrarEmailsDelAviso(programaId: number): Promise<number> 
   try {
     const filas = (await sql`
       UPDATE avisos_de_pedido SET email = NULL, estado = 'omitido'
-      WHERE programa_id = ${programaId} AND email IS NOT NULL AND estado IN ('pendiente', 'error')
+      WHERE programa_id = ${programaId} AND email IS NOT NULL AND estado = 'pendiente'
       RETURNING id
     `) as unknown[]
     return filas.length

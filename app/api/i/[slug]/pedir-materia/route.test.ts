@@ -164,12 +164,20 @@ describe('COM8a · el aviso por mail, con consentimiento (C294, C295)', () => {
     expect(m.crear).not.toHaveBeenCalled()
     expect(m.guardarAviso).not.toHaveBeenCalled()
   })
-  it('5 · sin la 083 la casilla no cuenta: el pedido es el de hoy y no se guarda ninguna fila', async () => {
+  it('5 · sin la 083 y sin casilla el pedido es el de hoy: el email va en la marca y no se guarda ninguna fila', async () => {
+    m.tiene083.mockResolvedValue(false)
+    const r = await llamar({ email: 'ana@ejemplo.com' })
+    expect(r.status).toBe(200)
+    expect(m.guardarAviso).not.toHaveBeenCalled()
+    expect(m.crear.mock.calls[0][0].marca.email).toBe('ana@ejemplo.com')
+  })
+  it('desfase de la 083 · si llega avisame y la 083 no está, el email no se guarda en ningún lado (ni en la marca)', async () => {
     m.tiene083.mockResolvedValue(false)
     const r = await llamar({ email: 'ana@ejemplo.com', avisame: 'true' })
     expect(r.status).toBe(200)
     expect(m.guardarAviso).not.toHaveBeenCalled()
-    expect(m.crear.mock.calls[0][0].marca.email).toBe('ana@ejemplo.com')
+    expect('email' in m.crear.mock.calls[0][0].marca).toBe(false)
+    expect(JSON.stringify(m.crear.mock.calls[0][0])).not.toContain('ana@ejemplo.com')
   })
   it('si la fila no se pudo guardar el pedido sigue en pie', async () => {
     m.guardarAviso.mockRejectedValue(new Error('caída'))
