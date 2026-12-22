@@ -35,6 +35,7 @@ import { SumarTemas } from '@/components/autodidacta/sumar-temas'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { PaseConCodigo } from '@/components/alumno/pase-con-codigo'
 import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
+import { TopeDelBasico } from '@/components/autodidacta/tope-del-basico'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
 import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
@@ -43,7 +44,7 @@ import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
-import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
+import { fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 import { BorradorDePractica } from '@/components/quiz-borrador'
 import { BorradorDelTrabajoPractico } from '@/components/autodidacta/borrador-del-trabajo-practico'
 import type { BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
@@ -85,7 +86,7 @@ export default function MateriaAutodidactaPage() {
   const [errorDeCarga, setErrorDeCarga] = useState<string | null>(null)
   // LS458: la materia no existe o es de otra persona (para la API es lo mismo): la 404 de siempre, sin «Reintentar».
   const [noEncontrada, setNoEncontrada] = useState(false)
-  const [errorDeGen, setErrorDeGen] = useState<{ donde: string; texto: string } | null>(null)
+  const [errorDeGen, setErrorDeGen] = useState<{ donde: string; texto: string; topeBasico?: true } | null>(null)
   // BI7d: qué botón pidió las preguntas (la espera sale debajo de ése); null si no se está armando nada.
   const [espera, setEspera] = useState<string | null>(null)
   const generando = espera !== null
@@ -296,7 +297,8 @@ export default function MateriaAutodidactaPage() {
     setEspera(null)
     if ('error' in res || ('data' in res && !res.data.questions?.length)) {
       const texto = 'error' in res ? res.error : T.noSePudo
-      setErrorDeGen({ donde, texto })
+      // COM5: el 402 del tope mensual del básico además muestra cómo seguir ahora (pase o, sin cuenta, entrar con Google).
+      setErrorDeGen({ donde, texto, ...('error' in res && res.topeBasico ? { topeBasico: true as const } : {}) })
       if ('error' in res && res.sinSalida) setTope({ donde, texto, hasta: Date.now() + (res.segundos ?? ESPERA_SIN_DATO_S) * 1000 })
       return
     }
@@ -326,6 +328,8 @@ export default function MateriaAutodidactaPage() {
   // COM4a · Durante el piloto la cuenta del instituto ve lo mismo que quien tiene el pase (simulacro, sin «cuenta como gratis»).
   const conTodo = Boolean(acceso.pase) || Boolean(materia.pilotoGratis)
   const diagnosticoUsado = !acceso.pase && acceso.quedan.diagnostico === 0
+  // COM5 · Con el tope del básico y el cupo de prácticas del mes agotado.
+  const topeAgotado = Boolean(acceso.basico) && !puedeGenerar(acceso, 'practica')
   // BV5 · Un invitado del portal: sin pase, fecha, compartir, encuesta, plan ni simulacros; «Practicá lo que quieras» va primero.
   const portal = materia.portal
   // BY2: lo practicado cuenta como lo hecho: con prácticas y sin diagnóstico también se ven «Para hoy», los temas, el plan y el progreso. CR1: el portal también ve la grilla y el progreso (sin «Para hoy», plan ni pase, que siguen con `!portal`).
@@ -352,13 +356,14 @@ export default function MateriaAutodidactaPage() {
   const cajaDelPaseVisible = !portal && !materia.pilotoGratis && (acceso.pase || !examenYaPaso(dias))
   // CD8: el bloque del pase; sin resultados baja debajo de «Prefiero practicar sin diagnóstico» para que esa opción entre en el primer pantallazo.
   const bloqueDelPase =
-    (!portal && !materia.pilotoGratis && (acceso.pase || !examenYaPaso(dias)) && (
+    (!portal && !materia.pilotoGratis && !topeAgotado && !errorDeGen?.topeBasico && (acceso.pase || !examenYaPaso(dias)) && (
           <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
             {acceso.pase ? (
               <p className="cuerpo-s text-texto">{T.conPase(fechaCompletaDeDiaAR(acceso.pase))}</p>
             ) : (
               <>
-                <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado)}</p>
+                {/* COM5: con el tope del básico lo gratis es del mes; con el cupo agotado, todo esto lo dice el bloque del tope (más abajo del título). */}
+                <p className="cuerpo-s text-texto">{acceso.basico ? T.topeDelBasico.quedan(acceso.quedan.practica ?? 0, acceso.quedan.diagnostico ?? 0, fechaLargaDeDiaAR(acceso.basico.renuevaEl)) : T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado)}</p>
                 <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
               </>
             )}
@@ -378,7 +383,7 @@ export default function MateriaAutodidactaPage() {
         topeDe('medida') ? (
           <p role="alert" data-error-de-generacion="">{topeDe('medida')?.texto}</p>
         ) : (
-          !puedeGenerar(acceso, 'practica') && (
+          !puedeGenerar(acceso, 'practica') && !acceso.basico && (
             cajaDelPaseVisible ? (
               <p className="nota text-texto-suave" data-practicas-usadas="">{T.practicasYaUsadas}</p>
             ) : (
@@ -488,6 +493,16 @@ export default function MateriaAutodidactaPage() {
         {/* BK4: si el botón «Practicar <tema>» no pudo armar la práctica, se dice acá (región siempre montada). */}
         <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
+      {/* COM5 · El tope mensual del básico: el texto (si el 402 no lo puso ya junto al botón), cómo seguir ahora y, sin cuenta, entrar con Google.
+          La caja de los pases es el punto de enganche: COM4d la reemplaza por la del instituto. */}
+      {(errorDeGen?.topeBasico || topeAgotado) && !generando && (
+        <TopeDelBasico
+          invitado={Boolean(portal)}
+          volverA={portal ? `/i/${portal.slug}` : undefined}
+          texto={errorDeGen?.topeBasico || !acceso.basico ? undefined : T.topeDelBasico.practica(acceso.basico.cupo.practica, fechaLargaDeDiaAR(acceso.basico.renuevaEl))}
+          cajaDePases={<PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />}
+        />
+      )}
 
       {/* CD4: sin resultados, lo primero es el diagnóstico (único botón primario); «Practicá lo que quieras» queda plegado más abajo. */}
       {!portal && !conResultados && (
@@ -770,7 +785,7 @@ async function pedirGeneracion(
   body: string,
   hayAlgoAbajo: boolean,
   signal?: AbortSignal,
-): Promise<{ data: { questions: Question[]; cobro?: { emitidoEn: number; firma: string } } } | { stream: Extract<AperturaDeStream, { tipo: 'abierto' }> } | { error: string; sinSalida?: boolean; segundos?: number }> {
+): Promise<{ data: { questions: Question[]; cobro?: { emitidoEn: number; firma: string } } } | { stream: Extract<AperturaDeStream, { tipo: 'abierto' }> } | { error: string; sinSalida?: boolean; segundos?: number; topeBasico?: true }> {
   try {
     const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: TIPO_NDJSON }, body, signal })
     if (esRespuestaDeStream(res)) {
@@ -790,8 +805,9 @@ async function pedirGeneracion(
       retryAfterSeconds: typeof cuerpo.retryAfterSeconds === 'number' ? cuerpo.retryAfterSeconds : undefined,
       hayAlgoAbajo,
       guestBudgetExhausted: cuerpo.guestBudgetExhausted === true,
+      motivo: typeof cuerpo.motivo === 'string' ? cuerpo.motivo : undefined,
     })
-    return { error: e.texto, ...(e.sinSalida ? { sinSalida: true, segundos: e.segundos } : {}) }
+    return { error: e.texto, ...(e.sinSalida ? { sinSalida: true, segundos: e.segundos } : {}), ...(e.tipo === 'tope_basico' ? { topeBasico: true as const } : {}) }
   } catch {
     return { error: T.noSePudo }
   }

@@ -31,6 +31,7 @@ import { grupoDeLaMateriaDelPortal, viewerParaMateriaDe } from '@/lib/portal-mat
 import { puedeGenerar, type TipoDeResultado } from '@/lib/autodidacta'
 import { AUTODIDACTA, PRACTICA_SIN_CUENTA, PRACTICA_TEMAS, PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { sql } from '@/lib/db'
+import { fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { acotarPedidoDelInvitado, MAXIMO_DE_PREGUNTAS_DEL_PORTAL, mensajeDeRechazo, permisoDePracticaDelInvitado } from '@/lib/practica-invitado'
 import { gruposDelInvitado } from '@/lib/practica-invitado-server'
@@ -157,7 +158,15 @@ export async function POST(req: Request) {
       const pedido = (body as { autodidactaTipo?: unknown } | null)?.autodidactaTipo
       // BV5 · El invitado del portal solo practica o hace el diagnóstico: el simulacro es de quien tiene el pase.
       const tipo: TipoDeResultado = pedido === 'diagnostico' || (pedido === 'simulacro' && !delPortal) ? pedido : 'practica'
-      if (!delPortal && !puedeGenerar(acceso.acceso, tipo)) {
+      // COM5 · Con el tope del básico prendido, el invitado del portal también lo tiene (C287); sin él, no tiene ningún tope.
+      const basico = acceso.acceso.basico
+      if ((!delPortal || basico) && !puedeGenerar(acceso.acceso, tipo)) {
+        // El simulacro es del pase: va con el 402 de siempre. El diagnóstico y la práctica, con el motivo y el día en que se renueva.
+        if (basico && tipo !== 'simulacro') {
+          const renueva = fechaLargaDeDiaAR(basico.renuevaEl)
+          const error = tipo === 'diagnostico' ? AUTODIDACTA.topeDelBasico.diagnostico(basico.cupo.diagnostico, renueva) : AUTODIDACTA.topeDelBasico.practica(basico.cupo.practica, renueva)
+          return Response.json({ questions: [], error, pase: true, motivo: 'tope_basico', renuevaEl: basico.renuevaEl }, { status: 402 })
+        }
         return Response.json({ questions: [], error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
       }
       autodidacta = { userId: viewer.id, programId: params.teacherProgramId, tipo }

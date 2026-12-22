@@ -15,6 +15,11 @@ import {
   diaArgentino,
   pilotoVigente,
   fechaDelPilotoIlegible,
+  topeDelBasicoPrendido,
+  cupoDelBasico,
+  accesoDelBasico,
+  inicioDelMesAR,
+  renuevaEl,
   type CorrimientoDelPase,
   planHastaElExamen,
   practicoHoy,
@@ -277,7 +282,9 @@ export async function leerMateriaPersonal(
   if (opciones.invitado && !portal) return null
   // COM4a: una cuenta con una materia del instituto, durante el piloto, no tiene límite ni pase que comprar.
   const pilotoGratis = !portal && !opciones.invitado && Boolean(f.programa_compartido_id) && (await esDelPilotoGratis(id, ahora))
-  const acceso = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora, Boolean(f.programa_compartido_id))
+  const accesoBase = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora, Boolean(f.programa_compartido_id))
+  // COM5: con el tope prendido y el piloto terminado, la materia del instituto sin pase tiene el básico mensual (también el invitado del portal).
+  const acceso = f.programa_compartido_id && !pilotoGratis ? await conElBasico(userId, id, accesoBase, ahora) : accesoBase
   const resultados = (await sql`
     SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
   `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
@@ -417,7 +424,36 @@ export async function accesoParaGenerar(
   if (String(f.user_id) !== userId) return { personal: true, ajena: true }
   // COM4a: la cuenta con una materia del instituto, durante el piloto, no tiene límite.
   if (f.programa_compartido_id && (await esDelPilotoGratis(programId, ahora))) return { personal: true, ajena: false, acceso: SIN_LIMITE }
-  return { personal: true, ajena: false, acceso: await accesoConUsos(userId, programId, f.pase_hasta as string | null, ahora, Boolean(f.programa_compartido_id)) }
+  const acceso = await accesoConUsos(userId, programId, f.pase_hasta as string | null, ahora, Boolean(f.programa_compartido_id))
+  // COM5: el tope va acá, antes de que la ruta prepare el banco o llame al guard.
+  return { personal: true, ajena: false, acceso: f.programa_compartido_id ? await conElBasico(userId, programId, acceso, ahora) : acceso }
+}
+
+/**
+ * COM5 (C285, C286) · El básico gratis de la materia del instituto, con tope por mes. Solo si el tope está prendido
+ * (`MAESTRIA_BASICO_TOPE=1`), el piloto terminó, no hay pase vigente (`acceso.pase`: el de la materia o el del instituto) y la materia es del
+ * instituto. Reemplaza a `GRATIS`: lo que queda es el cupo menos lo usado desde el día 1.º del mes argentino (`autodidacta_usos.creado_el`).
+ * El diagnóstico queda en la tabla al terminarlo y la práctica al generarla, así que la cuenta no pide nada más. Cualquier falla de
+ * la lectura deja el acceso como estaba: un tope que se cae no puede cortarle el estudio a nadie.
+ */
+async function conElBasico(userId: string, programId: number, acceso: Acceso, ahora: Date): Promise<Acceso> {
+  if (!topeDelBasicoPrendido(process.env) || acceso.pase !== null || pilotoVigente(process.env, ahora)) return acceso
+  try {
+    if (!(await institutoDeLaMateria(programId))) return acceso
+    const filas = (await sql`
+      SELECT tipo, COUNT(*)::int AS n FROM autodidacta_usos
+      WHERE user_id = ${userId} AND program_id = ${programId} AND creado_el >= ${inicioDelMesAR(ahora)}::timestamptz
+      GROUP BY tipo
+    `) as { tipo: TipoDeResultado; n: number }[]
+    const usosDelMes = Object.fromEntries(filas.map((r) => [r.tipo, Number(r.n)])) as Partial<Record<TipoDeResultado, number>>
+    const cupo = cupoDelBasico(process.env)
+    const quedan = accesoDelBasico({ usosDelMes, cupo })
+    // El simulacro sigue siendo del pase: se conserva lo que ya decía el acceso.
+    return { pase: null, quedan: { diagnostico: quedan.diagnostico, practica: quedan.practica, simulacro: acceso.quedan.simulacro }, basico: { renuevaEl: renuevaEl(ahora), cupo } }
+  } catch (error) {
+    if (!faltaLaMigracion(error)) captureRouteFailure(error, { endpoint: 'autodidacta-basico', operation: 'usos-del-mes' })
+    return acceso
+  }
 }
 
 /** E2 · Anota un cuestionario generado (para contar lo gratis). Sin la 041, nada. */

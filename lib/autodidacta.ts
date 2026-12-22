@@ -388,11 +388,63 @@ export function pilotoVigente(env: Record<string, string | undefined>, hoy: Date
   return diaArgentino(hoy) <= dia
 }
 
+/**
+ * COM5 · El tope mensual del básico gratis de la materia del instituto (apagado por defecto).
+ * `MAESTRIA_BASICO_TOPE=1` lo prende. Los cupos por mes son los números que escribió Mauro el 21/12 (no son precios);
+ * `MAESTRIA_BASICO_DIAGNOSTICOS_POR_MES` y `MAESTRIA_BASICO_PRACTICAS_POR_MES` los cambian.
+ */
+export const CUPO_DEL_BASICO_POR_DEFECTO = { diagnostico: 1, practica: 4 } as const
+
+export interface CupoDelBasico {
+  diagnostico: number
+  practica: number
+}
+
+export function topeDelBasicoPrendido(env: Record<string, string | undefined>): boolean {
+  return (env.MAESTRIA_BASICO_TOPE ?? '').trim() === '1'
+}
+
+/** Un entero de 1 a 999; cualquier otra cosa («-1», «x», «0», «2.5», vacío) es el número por defecto. */
+function cupoLeido(valor: string | undefined, porDefecto: number): number {
+  const v = (valor ?? '').trim()
+  if (!/^\d{1,3}$/.test(v)) return porDefecto
+  const n = Number(v)
+  return n >= 1 ? n : porDefecto
+}
+
+export function cupoDelBasico(env: Record<string, string | undefined>): CupoDelBasico {
+  return {
+    diagnostico: cupoLeido(env.MAESTRIA_BASICO_DIAGNOSTICOS_POR_MES, CUPO_DEL_BASICO_POR_DEFECTO.diagnostico),
+    practica: cupoLeido(env.MAESTRIA_BASICO_PRACTICAS_POR_MES, CUPO_DEL_BASICO_POR_DEFECTO.practica),
+  }
+}
+
+/** COM5 (C285) · El primer instante del mes calendario argentino de `hoy`, con su desfase (Argentina no tiene horario de verano). */
+export function inicioDelMesAR(hoy: Date): string {
+  return `${diaArgentino(hoy).slice(0, 8)}01T00:00:00-03:00`
+}
+
+/** COM5 (C285) · El día en que se renueva el cupo: el 1.º del mes siguiente (AAAA-MM-DD, hora argentina). */
+export function renuevaEl(hoy: Date): string {
+  const [anio, mes] = diaArgentino(hoy).split('-').map(Number)
+  return mes === 12 ? `${anio + 1}-01-01` : `${anio}-${String(mes + 1).padStart(2, '0')}-01`
+}
+
+/** COM5 · Cuántos quedan este mes, con lo que ya se usó desde el 1.º del mes argentino. Nunca negativo. */
+export function accesoDelBasico(params: { usosDelMes: Partial<Record<TipoDeResultado, number>>; cupo: CupoDelBasico }): { diagnostico: number; practica: number } {
+  return {
+    diagnostico: Math.max(0, params.cupo.diagnostico - (params.usosDelMes.diagnostico ?? 0)),
+    practica: Math.max(0, params.cupo.practica - (params.usosDelMes.practica ?? 0)),
+  }
+}
+
 export interface Acceso {
   /** El día hasta el que vale el pase, si está vigente. */
   pase: string | null
   /** Cuántos quedan gratis de cada uno; null = sin límite (con pase). */
   quedan: Record<TipoDeResultado, number | null>
+  /** COM5 · Con el tope del básico prendido: lo gratis es mensual (`quedan` es lo que resta del mes) y se renueva ese día. Ausente si no aplica. */
+  basico?: { renuevaEl: string; cupo: CupoDelBasico }
 }
 
 export function accesoALaMateria(params: { paseHasta: string | null | undefined; usos: Partial<Record<TipoDeResultado, number>>; hoy: Date }): Acceso {
@@ -582,7 +634,9 @@ export function hayAlgoAbajoDe(tipo: string, materia: { hizoDiagnostico: boolean
 }
 
 /** LS22 · Qué le decimos a quien apretó un botón y la generación falló. */
-export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLimited?: boolean; retryAfterSeconds?: number; hayAlgoAbajo?: boolean; guestBudgetExhausted?: boolean }): { tipo: 'tope' | 'otro'; texto: string; sinSalida?: true; segundos?: number } {
+export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLimited?: boolean; retryAfterSeconds?: number; hayAlgoAbajo?: boolean; guestBudgetExhausted?: boolean; motivo?: string }): { tipo: 'tope' | 'tope_basico' | 'otro'; texto: string; sinSalida?: true; segundos?: number } {
+  // COM5: el 402 del tope mensual del básico trae su propio texto (con la fecha en que se renueva).
+  if (r.status === 402 && r.motivo === 'tope_basico') return { tipo: 'tope_basico', texto: r.mensaje }
   if (r.status === 429 && r.rateLimited) {
     const seg = r.retryAfterSeconds
     const conTiempo = typeof seg === 'number' && seg > 0 ? seg : null

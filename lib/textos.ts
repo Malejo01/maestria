@@ -3291,6 +3291,33 @@ export const AUTODIDACTA = {
   /** E2: el pase por materia. */
   materiaAjena: 'Esa materia no es tuya.',
   paseNecesario: 'Ya usaste lo gratis de esta materia. Con el pase seguís hasta el examen.',
+  /**
+   * Borrador (COM5) · El tope mensual del básico gratis de la materia del instituto (apagado por defecto). `cupo` es el número del mes
+   * (por defecto 1 y 4, los de Mauro del 21/12); `renueva` es el día ya escrito, «1 de febrero». Los aprueba Mauro.
+   */
+  topeDelBasico: {
+    // Criterio de los textos del tope: siempre con cifra («1 práctica», «4 prácticas»), nunca «una» ni «la».
+    // Borde del diagnóstico: `creado_el` es cuando se GENERA, no cuando se termina; uno generado el 31 y terminado el 1 cuenta en el mes anterior.
+    // Hueco conocido, junto al de la cookie: dos pedidos en paralelo pueden leer el mismo conteo y pasar el cupo por uno o dos (el uso se anota al generar).
+    practica: (cupo: number, renueva: string) =>
+      `Ya hiciste ${cupo === 1 ? '1 práctica gratis' : `${cupo} prácticas gratis`} de este mes en esta materia. Tenés ${cupo} más el ${renueva}, o seguí ahora con un pase.`,
+    diagnostico: (cupo: number, renueva: string) =>
+      `Ya hiciste ${cupo === 1 ? '1 diagnóstico gratis' : `${cupo} diagnósticos gratis`} de este mes en esta materia. Podés hacer ${cupo} más el ${renueva}, o seguí ahora con un pase.`,
+    /** El TP no es parte del básico para el invitado del portal; para la cuenta sigue como hoy. Para revisar con Mauro. */
+    trabajoPractico: 'El trabajo práctico viene con el pase. Con el pase lo hacés ahora, junto con todo lo demás.',
+    /** En la pantalla de la materia, con cupo todavía: cuánto queda este mes (sin nombrar lo que está en 0). */
+    quedan: (practicas: number, diagnosticos: number, renueva: string) => {
+      const partes = [
+        ...(practicas > 0 ? [practicas === 1 ? '1 práctica gratis' : `${practicas} prácticas gratis`] : []),
+        ...(diagnosticos > 0 ? [diagnosticos === 1 ? '1 diagnóstico' : `${diagnosticos} diagnósticos`] : []),
+      ]
+      return `Este mes te quedan ${partes.join(' y ')}. El ${renueva} se renuevan.`
+    },
+    /** Solo para quien practica sin cuenta: el pase se saca con la cuenta. */
+    paraElPase: 'Para sacar un pase tenés que entrar con Google. Tu avance de acá pasa a tu cuenta.',
+    entrar: 'Entrar con Google',
+    regionDelTope: 'Tope del mes',
+  },
   /** BX3 · Con `conDiagnostico: false` (ya se usó) el cartel no promete el diagnóstico. */
   gratis: (practicas: number, conDiagnostico = true) =>
     practicas === 0
