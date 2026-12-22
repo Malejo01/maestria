@@ -48,7 +48,7 @@ export function ComoTeFue({
   }
 
   async function otraFecha(resultado: ResultadoDeExamen) {
-    setArchivando(true)
+    setError(null)
     await guardar(resultado)
     setArchivando(false)
     setPaso('fecha')

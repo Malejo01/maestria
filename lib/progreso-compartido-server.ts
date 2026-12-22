@@ -163,7 +163,8 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
       nombre: typeof m.name === 'string' ? m.name : null,
       fechaExamen: fechaDeColumna(m.fecha_examen),
       archivada: m.status === 'archived',
-      respuestaDeExamen: respuestas.get(Number(m.id)) ?? null,
+      // Solo la del turno actual (la fecha del examen de hoy): «no aprobé» de un examen anterior no pisa la fecha nueva.
+      respuestaDeExamen: (respuestas.get(Number(m.id)) ?? []).filter((r) => r.turno === fechaDeColumna(m.fecha_examen)).at(-1)?.resultado ?? null,
       consentimiento: consentimientoDe(m),
       diagnosticos: Number(m.n_diagnosticos ?? 0),
       practicas: Number(m.n_practicas ?? 0),

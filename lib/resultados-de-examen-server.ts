@@ -65,15 +65,23 @@ export async function guardarResultadoDeExamen(userId: string, materiaId: number
   }
 }
 
-/** La última respuesta de cada materia (para la vista del admin). Sin la 082, o ante un error de lectura, vacío. */
-export async function leerRespuestasDeExamen(materiaIds: readonly number[]): Promise<Map<number, ResultadoDeExamen>> {
-  const salida = new Map<number, ResultadoDeExamen>()
+export interface RespuestaDeExamen {
+  turno: string
+  resultado: ResultadoDeExamen
+}
+
+/**
+ * Las respuestas de cada materia con su turno, de la más vieja a la más nueva (para la vista del admin, que solo usa la del turno
+ * actual: una respuesta de un examen anterior no cuenta). Sin la 082, o ante un error de lectura, vacío.
+ */
+export async function leerRespuestasDeExamen(materiaIds: readonly number[]): Promise<Map<number, RespuestaDeExamen[]>> {
+  const salida = new Map<number, RespuestaDeExamen[]>()
   if (materiaIds.length === 0 || !(await tieneLa082())) return salida
   try {
     const filas = (await sql`
-      SELECT materia_id, resultado FROM resultados_de_examen WHERE materia_id = ANY(${[...materiaIds]}) ORDER BY creado_el, id
-    `) as { materia_id: number; resultado: ResultadoDeExamen }[]
-    for (const f of filas) salida.set(Number(f.materia_id), f.resultado)
+      SELECT materia_id, turno, resultado FROM resultados_de_examen WHERE materia_id = ANY(${[...materiaIds]}) ORDER BY creado_el, id
+    `) as { materia_id: number; turno: string; resultado: ResultadoDeExamen }[]
+    for (const f of filas) salida.set(Number(f.materia_id), [...(salida.get(Number(f.materia_id)) ?? []), { turno: String(f.turno), resultado: f.resultado }])
   } catch (error) {
     if (!faltaLaTabla(error)) avisarFalloDeValvula('leerRespuestasDeExamen', error)
   }

@@ -23,3 +23,5 @@ CREATE TABLE IF NOT EXISTS resultados_de_examen (
   creado_el   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (user_id, materia_id, turno)
 );
+
+CREATE INDEX IF NOT EXISTS idx_resultados_de_examen_materia ON resultados_de_examen (materia_id);

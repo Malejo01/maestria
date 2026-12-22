@@ -173,6 +173,10 @@ describe('082 · «¿Cómo te fue en la mesa?» guarda la respuesta (COM6a)', ()
     expect(ejecutable.replace(/ON (DELETE|UPDATE) (CASCADE|SET NULL)/gi, '')).not.toMatch(/\b(DROP|DELETE|UPDATE|TRUNCATE|RENAME|ALTER)\b/i)
   })
 
+  it('tiene el índice por materia', () => {
+    expect(ejecutable).toMatch(/CREATE INDEX IF NOT EXISTS idx_resultados_de_examen_materia ON resultados_de_examen \(materia_id\)/)
+  })
+
   it('guarda uno de tres valores por persona, materia y turno, y ninguna columna de texto libre ni de nota', () => {
     expect(ejecutable).toContain("resultado IN ('aprobe', 'no_aprobe', 'no_rendi')")
     expect(ejecutable).toMatch(/UNIQUE \(user_id, materia_id, turno\)/)

@@ -60,14 +60,14 @@ describe('leerRespuestasDeExamen', () => {
     sqlMock.mockResolvedValueOnce([{ tabla: null }])
     expect((await leerRespuestasDeExamen([1])).size).toBe(0)
   })
-  it('queda la última respuesta de cada materia', async () => {
+  it('trae cada respuesta con su turno, en orden', async () => {
     sqlMock.mockResolvedValueOnce([{ tabla: 'x' }]).mockResolvedValueOnce([
-      { materia_id: 1, resultado: 'no_aprobe' },
-      { materia_id: 1, resultado: 'aprobe' },
-      { materia_id: 2, resultado: 'no_rendi' },
+      { materia_id: 1, turno: '2026-12-01', resultado: 'no_aprobe' },
+      { materia_id: 1, turno: '2027-02-10', resultado: 'aprobe' },
+      { materia_id: 2, turno: '2026-12-01', resultado: 'no_rendi' },
     ])
     const m = await leerRespuestasDeExamen([1, 2])
-    expect(m.get(1)).toBe('aprobe')
-    expect(m.get(2)).toBe('no_rendi')
+    expect(m.get(1)).toEqual([{ turno: '2026-12-01', resultado: 'no_aprobe' }, { turno: '2027-02-10', resultado: 'aprobe' }])
+    expect(m.get(2)).toEqual([{ turno: '2026-12-01', resultado: 'no_rendi' }])
   })
 })
