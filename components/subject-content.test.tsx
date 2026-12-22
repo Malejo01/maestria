@@ -492,7 +492,8 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     it('CQ7b · el aviso del repaso va en dos líneas y el diálogo sabe cuántas llegaron', async () => {
       await abrir(repaso(2))
       const aviso = document.querySelector('[data-aviso-del-banco]') as HTMLElement
-      expect(aviso.textContent?.split('\n')).toHaveLength(2)
+      // EQB19.1b · El texto entra cuando llega el plan (la modalidad).
+      await waitFor(() => expect(aviso.textContent?.split('\n')).toHaveLength(2))
       expect(aviso.className).toContain('whitespace-pre-line')
       fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
       expect((document.querySelector('[data-cantidad]') as HTMLElement).getAttribute('data-repaso-llegaron')).toBe('2')

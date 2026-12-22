@@ -1,7 +1,7 @@
 'use client'
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -34,13 +34,21 @@ import { botonesDelGrupo } from '@/lib/botones-del-grupo'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const cargandoLaPestana = () => (
-  <div className="min-h-[24rem]">
-    <p role="status" className="cuerpo-s text-texto-suave">
-      {CARGANDO.grupo}
-    </p>
-  </div>
-)
+// EQB19.1c · El texto de la espera según la modalidad: `loading` de `dynamic` no recibe props, así que llega por contexto.
+const TextoDeEspera = createContext<string>(CARGANDO.grupo)
+
+function EsperandoLaPestana() {
+  const texto = useContext(TextoDeEspera)
+  return (
+    <div className="min-h-[24rem]">
+      <p role="status" className="cuerpo-s text-texto-suave">
+        {texto}
+      </p>
+    </div>
+  )
+}
+
+const cargandoLaPestana = () => <EsperandoLaPestana />
 
 // AL3: sólo se baja la pestaña que se mira (y los diálogos cuando se abren), no todas.
 const PlanillaDelGrupo = dynamic(() => import('./planilla-del-grupo').then((m) => m.PlanillaDelGrupo), { ssr: false, loading: cargandoLaPestana })
@@ -216,7 +224,7 @@ export function PaginaDelGrupo({
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
-        aria-label={copiado ? undefined : particular ? MIS_GRUPOS.particular.copiarLink(grupo.nombre) : v(MIS_GRUPOS.copiarLink('\u0000')).replace('\u0000', () => grupo.nombre)}
+        aria-label={copiado ? undefined : particular ? MIS_GRUPOS.particular.copiarLink(grupo.nombre) : plan?.plan.modalidad === 'curso' ? MIS_GRUPOS.copiarLinkCurso(grupo.nombre) : MIS_GRUPOS.copiarLink(grupo.nombre)}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(link)
@@ -233,6 +241,7 @@ export function PaginaDelGrupo({
   )
 
   return (
+    <TextoDeEspera.Provider value={particular ? CARGANDO.grupoParticular : v(CARGANDO.grupo)}>
     <div className="flex min-w-0 max-w-full flex-col gap-4 overflow-x-clip">
       {/* AG2: miga «Grupos > [Grupo]» (en particular, «Tu link para alumnos > [Grupo]»). */}
       <Migas
@@ -483,6 +492,8 @@ export function PaginaDelGrupo({
           unidades={diagnosticos.grupo.unidades}
           temasDificiles={[]}
           alTerminar={leerDiagnosticos}
+          particular={particular}
+          vocabulario={v}
         />
       )}
 
@@ -512,5 +523,6 @@ export function PaginaDelGrupo({
         </DialogContent>
       </Dialog>
     </div>
+    </TextoDeEspera.Provider>
   )
 }

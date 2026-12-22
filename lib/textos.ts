@@ -894,6 +894,8 @@ export const DIAGNOSTICO = {
     // K6: la etiqueta puede terminar en punto ("Matemática · 3.º Sec."): no se duplica.
     detalle: (materia: string, deGrupo = false) =>
       `Sobre el temario de ${materia.replace(/\.$/, '')}. ${deGrupo ? 'Lo ven todos los alumnos del grupo' : 'Lo ve solo este alumno'}, con un intento por cuestionario.`,
+    /** EQB19.1c · La particular arma para todos los de su materia. */
+    detalleParticular: (materia: string) => `Sobre el temario de ${materia.replace(/\.$/, '')}. Lo ven todos tus alumnos de esta materia, con un intento por cuestionario.`,
     modo: 'Cómo lo querés',
     porUnidad: { titulo: 'Por unidad', detalle: 'Un cuestionario por unidad. Se pueden rendir en días distintos.' },
     integral: { titulo: 'Integral', detalle: 'Un solo examen con todo el temario, hasta 40 preguntas.' },
@@ -1708,6 +1710,7 @@ export const MIS_GRUPOS = {
   },
   /** O17: empieza por lo que dice el botón ("Copiar link"), para que coincida con el nombre accesible. */
   copiarLink: (grupo: string) => `Copiar link del grupo ${grupo}`,
+  copiarLinkCurso: (curso: string) => `Copiar link del curso ${curso}`,
   reabrir: 'Reabrir',
   borrar: 'Borrar',
   cerrados: {
@@ -6491,6 +6494,7 @@ export const CARGANDO = {
   /** LS368 · Los giradores y los esqueletos dicen qué cargan (el lector de pantalla no ve el ícono). */
   panelDelDocente: 'Cargando tu espacio de docente…',
   grupo: 'Cargando el grupo…',
+  grupoParticular: 'Cargando la materia…',
   ficha: 'Cargando la ficha del alumno…',
   historial: 'Cargando tu progreso…',
   intentos: 'Cargando tus intentos…',

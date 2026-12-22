@@ -11,6 +11,7 @@ import { PreguntasDeLaTarea } from './preguntas-de-la-tarea'
 import { PaginaDelGrupo, type GrupoDeLaPagina } from './pagina-del-grupo'
 import { ConfirmarCerrarGrupo } from './confirmar-cerrar-grupo'
 import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
+import { ArmarDiagnostico } from '@/components/docente/armar-diagnostico'
 import type { AlumnoDelInforme } from './use-informe-del-grupo'
 import { vocabularioDe } from '@/lib/textos'
 import { olvidarLectura } from '@/lib/pedir-json'
@@ -216,5 +217,39 @@ describe('EQB19.1b · cabecera, cerrar e importar', () => {
     expect(screen.getByText(resumen)).toBeTruthy()
     expect(screen.getByText(estado)).toBeTruthy()
     if (modo !== 'sin') expect(texto()).not.toMatch(/grupo/i)
+  })
+})
+
+describe('EQB19.1c · «Armar diagnóstico» del grupo y la espera de una pestaña', () => {
+  it.each([
+    ['sin', 'Lo ven todos los alumnos del grupo'],
+    ['curso', 'Lo ven todos los alumnos del curso'],
+    ['particular', 'Lo ven todos tus alumnos de esta materia'],
+  ] as const)('%s: a quiénes les llega', (modo, quienes) => {
+    render(
+      <ArmarDiagnostico abierto onCambiar={() => {}} destino={{ grupo: 4 }} materia="Taller de grupo." unidades={[]} temasDificiles={[]} alTerminar={() => {}} {...MODOS[modo]} />,
+    )
+    // El nombre de la materia no se toca.
+    expect(screen.getByRole('dialog').textContent).toContain(`Sobre el temario de Taller de grupo. ${quienes}, con un intento por cuestionario.`)
+  })
+
+  it.each([
+    [null, 'Cargando el grupo…'],
+    ['curso', 'Cargando el curso…'],
+    ['particular', 'Cargando la materia…'],
+  ])('%s: la espera de una pestaña', async (modalidad, espera) => {
+    olvidarLectura('/api/teacher/plan')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        // Los temas de práctica no llegan nunca: la pestaña queda esperando.
+        if (url.includes('practica')) return new Promise<Response>(() => {})
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: null }))
+      }),
+    )
+    render(<PaginaDelGrupo grupo={{ id: 4, nombre: 'Álgebra', codigo: 'ABC123', estado: 'open', materiaId: 1, materia: 'Matemática', nivel: null, grado: null }} pestana="practica" nuevo={false} />)
+    await waitFor(() => expect(screen.getByText(espera)).toBeTruthy())
   })
 })
