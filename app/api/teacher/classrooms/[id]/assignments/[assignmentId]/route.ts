@@ -102,10 +102,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const numero = (v: string | number | null) => (v === null ? null : Number(v))
     // AT3: en una tarea de todo el grupo también falta quien fue invitado y todavía no entró. En las de
     // destinatarios (052) o individuales siguen faltando sólo ellos. Si la lectura falla, la lista es la de antes.
-    const invitados = esDelGrupo(destinatario) ? await invitadosSinEntrarDelGrupo(teacher.id, context.classroomId).catch((error) => {
-        captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'invitados' })
-        return []
-      }) : []
+    // EQB1.2b: en una individual o de destinatarios, los invitados que faltan son los suyos (los mismos que ya lee la docente del grupo, filtrados por la tarea).
+    const pendientes = await invitadosSinEntrarDelGrupo(teacher.id, context.classroomId).catch((error) => {
+      captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'invitados' })
+      return []
+    })
+    const suyos = new Set<number>([...(destinatario.soloInvitacionId !== null ? [Number(destinatario.soloInvitacionId)] : []), ...(destinatario.lista?.invitacionIds ?? [])])
+    const invitados = esDelGrupo(destinatario) ? pendientes : pendientes.filter((i) => suyos.has(i.id))
 
     return NextResponse.json({
       tarea: { id: Number(tarea.id), titulo: tarea.title, materia: tarea.subject_name?.trim() || null },

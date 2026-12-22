@@ -165,7 +165,7 @@ export function TareasDelGrupo({
   const individualAbierta = individualesDe(tareas).find((t) => t.id === pedida?.id) ?? null
   const planillaRef = useRef<HTMLDivElement>(null)
   const sinMovimiento = useReducedMotion()
-  const idAbierta = tareaAbierta?.id ?? null
+  const idAbierta = tareaAbierta?.id ?? individualAbierta?.id ?? null
   // AT6b · «Ver quién» de «Esta semana» llega con `&faltan=<tarea>`: se abre «Quién falta» de esa tarea y la página va hasta ella.
   const faltanDeEntrada = Number(consulta?.get('faltan') ?? 0)
   const quienFaltaRef = useRef<HTMLDivElement>(null)
@@ -190,6 +190,8 @@ export function TareasDelGrupo({
     const params = new URLSearchParams(consulta?.toString() ?? '')
     if (id) params.set('tarea', String(id))
     else params.delete('tarea')
+    // `tareaDe` (de «Ver quién la hizo» en Mis tareas) también se va: si no, la planilla se reabre sola.
+    params.delete('tareaDe')
     for (const clave of [...params.keys()]) if (clave.startsWith('t-')) params.delete(clave)
     const texto = params.toString()
     router.replace(`${ruta}${texto ? `?${texto}` : ''}`, { scroll: false })
@@ -412,7 +414,17 @@ export function TareasDelGrupo({
                 </span>
                 {/* EQB1.2 · «Ver quién la hizo» de Mis tareas también llega a una tarea armada para un solo alumno. */}
                 {individualAbierta?.id === tarea.id && (
-                  <div className="w-full border-t border-borde pt-4">
+                  <div ref={planillaRef} className="flex w-full flex-col gap-3 border-t border-borde pt-4">
+                    <Boton
+                      variante="principal"
+                      className="self-start"
+                      aria-expanded
+                      aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.ocultarQuienes, tarea.title)}
+                      onClick={() => verQuienes(null)}
+                    >
+                      <Users aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                      {T.ocultarQuienes}
+                    </Boton>
                     <PlanillaDeTarea
                       key={tarea.id}
                       grupoId={grupoId}

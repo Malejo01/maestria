@@ -16,7 +16,8 @@ export function tareaDeLaUrl<T extends { id: number; teacherQuizId?: number | nu
   const asignacion = Number(consulta?.get('tarea') ?? 0)
   if (asignacion > 0) return tareas.find((t) => t.id === asignacion) ?? null
   const guardada = Number(consulta?.get('tareaDe') ?? 0)
-  if (guardada > 0) return tareas.find((t) => t.teacherQuizId === guardada) ?? null
+  // Dos envíos de la misma tarea al mismo grupo: gana el más nuevo (el de mayor id).
+  if (guardada > 0) return tareas.filter((t) => t.teacherQuizId === guardada).reduce<T | null>((mejor, t) => (mejor === null || t.id > mejor.id ? t : mejor), null)
   return null
 }
 

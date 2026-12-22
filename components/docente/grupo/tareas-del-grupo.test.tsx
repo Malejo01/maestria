@@ -16,11 +16,12 @@ import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 const T = PAGINA_DEL_GRUPO.tareas
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: reemplazar, push: vi.fn() }),
   usePathname: () => '/teacher/grupos/4',
   useSearchParams: () => new URLSearchParams(consultaActual),
 }))
 let consultaActual = ''
+const reemplazar = vi.hoisted(() => vi.fn())
 vi.mock('@/components/share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
 vi.mock('./planilla-de-tarea', () => ({ PlanillaDeTarea: (p: { tareaId: number; particular?: boolean }) => <div data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))} /> }))
 
@@ -65,6 +66,7 @@ function dibujar(tareas: TareaDelInforme[], alCambiar = vi.fn()) {
 }
 
 beforeEach(() => {
+  reemplazar.mockClear()
   consultaActual = ''
   simularRed()
 })
@@ -487,5 +489,30 @@ describe('TareasDelGrupo · EQB1.2 · docente particular y «Ver quién la hizo�
     consultaActual = 'tareaDe=3'
     render(<TareasDelGrupo grupoId={4} tareas={[tarea(12, { teacherQuizId: 3, individual: true, destinatario: 'Lucía' })]} alCambiar={vi.fn()} particular />)
     expect(document.querySelector('[data-planilla]')?.getAttribute('data-planilla')).toBe('12')
+  })
+
+  it('«Ocultar» quita `tarea` y `tareaDe` de la URL: la planilla no se reabre sola', async () => {
+    consultaActual = 'pesta%C3%B1a=tareas&tareaDe=3'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(11, { teacherQuizId: 3 })]} alCambiar={vi.fn()} particular />)
+    await rapido().click(screen.getByRole('button', { name: empieza(T.ocultarQuienes) }))
+    const destino = String(reemplazar.mock.calls[0][0])
+    expect(destino).not.toContain('tareaDe')
+    expect(destino).not.toContain('tarea=')
+  })
+
+  it('abrir otra con `tarea=` no deja el `tareaDe` anterior', async () => {
+    consultaActual = 'tareaDe=3'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(11, { teacherQuizId: 3 }), tarea(12, { teacherQuizId: 4 })]} alCambiar={vi.fn()} particular />)
+    await rapido().click(screen.getByRole('button', { name: new RegExp(`^${T.verComoVan}: Tarea de prueba 12`) }))
+    const destino = String(reemplazar.mock.calls[0][0])
+    expect(destino).toContain('tarea=12')
+    expect(destino).not.toContain('tareaDe')
+  })
+
+  it('la planilla de una tarea individual también tiene «Ocultar»', async () => {
+    consultaActual = 'tareaDe=3'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(12, { teacherQuizId: 3, individual: true, destinatario: 'Lucía' })]} alCambiar={vi.fn()} particular />)
+    await rapido().click(screen.getByRole('button', { name: empieza(T.ocultarQuienes) }))
+    expect(String(reemplazar.mock.calls[0][0])).not.toContain('tareaDe')
   })
 })

@@ -22,6 +22,10 @@ describe('EQB1.2 · tareaDeLaUrl', () => {
     expect(tareaDeLaUrl(tareas, new URLSearchParams('tarea=6'))?.id).toBe(6)
     expect(tareaDeLaUrl(tareas, new URLSearchParams('tareaDe=31'))?.id).toBe(5)
   })
+  it('con dos envíos de la misma tarea, la de mayor id', () => {
+    const dos = [{ id: 5, teacherQuizId: 31 }, { id: 8, teacherQuizId: 31 }, { id: 6, teacherQuizId: 31 }]
+    expect(tareaDeLaUrl(dos, new URLSearchParams('tareaDe=31'))?.id).toBe(8)
+  })
   it('lo que no está, o sin parámetros: null', () => {
     expect(tareaDeLaUrl(tareas, new URLSearchParams('tareaDe=99'))).toBeNull()
     expect(tareaDeLaUrl(tareas, new URLSearchParams())).toBeNull()
