@@ -32,12 +32,15 @@ export function ConfirmarQuitar({
   lote,
   onCerrar,
   alQuitar,
+  particular = false,
 }: {
   /** null: el diálogo está cerrado. */
   quienes: AQuitar[] | null
   lote: boolean
   onCerrar: () => void
   alQuitar: () => void
+  /** EQB18.3 · Docente particular: el texto no habla de «grupos». */
+  particular?: boolean
 }) {
   const [enviando, setEnviando] = useState(false)
   const [fallo, setFallo] = useState(false)
@@ -76,12 +79,12 @@ export function ConfirmarQuitar({
     <Dialog open={quienes !== null} onOpenChange={(abierto) => !abierto && cerrar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[480px]">
         <DialogTitle className="text-texto">
-          {lote ? L.titulo(n) : Q.titulo(quienes?.[0]?.nombre ?? '')}
+          {lote ? L.titulo(n) : (particular ? Q.tituloParticular : Q.titulo)(quienes?.[0]?.nombre ?? '')}
         </DialogTitle>
-        <DialogDescription className="text-texto-suave">{lote ? L.detalle : Q.detalle}</DialogDescription>
+        <DialogDescription className="text-texto-suave">{lote ? (particular ? L.detalleParticular : L.detalle) : Q.detalle}</DialogDescription>
 
         {!lote && quienes?.[0] && quienes[0].ultimaVez !== undefined && (
-          <p className="nota text-texto-suave">{L.ultimaActividad(ultimaActividad(quienes[0].ultimaVez ?? null, new Date()))}</p>
+          <p className="nota text-texto-suave">{(particular ? L.ultimaActividadParticular : L.ultimaActividad)(ultimaActividad(quienes[0].ultimaVez ?? null, new Date()))}</p>
         )}
 
         {lote && quienes && (

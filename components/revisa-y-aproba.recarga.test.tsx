@@ -113,7 +113,7 @@ describe('EQB17.2 · en Mis tareas lo editado cuenta al tocar «Listo», sin gua
   const editar = (n: number) => {
     fireEvent.click(boton(`Editar la pregunta ${n}`))
     fireEvent.change(screen.getByDisplayValue(`Enunciado ${n}`), { target: { value: 'Consigna nueva' } })
-    fireEvent.click(boton('Listo: terminar edición'))
+    fireEvent.click(boton(`Listo: terminar de editar la pregunta ${n}`))
   }
 
   it('cuenta la editada, y si se sale sin guardar la recarga no la trae aprobada', async () => {
@@ -133,7 +133,7 @@ describe('EQB17.2 · en Mis tareas lo editado cuenta al tocar «Listo», sin gua
   it('«Listo» sin cambiar nada no la da por revisada', () => {
     render(desdeMisTareas(tarea([pregunta(1)])))
     fireEvent.click(boton('Editar la pregunta 1'))
-    fireEvent.click(boton('Listo: terminar edición'))
+    fireEvent.click(boton('Listo: terminar de editar la pregunta 1'))
     expect(contador()).toBe('0 de 1 revisada')
   })
 })

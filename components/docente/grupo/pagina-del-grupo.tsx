@@ -417,6 +417,7 @@ export function PaginaDelGrupo({
           codigo={grupo.codigo}
           materiaId={grupo.materiaId}
           particular={particular}
+          vocabulario={v}
           tareas={informe.assignments}
           alCambiar={releerTodo}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
@@ -458,7 +459,7 @@ export function PaginaDelGrupo({
       />
 
       {/* AG8: opción secundaria, al pie. Sin la migración 055 no se dibuja. */}
-      <PracticaDeInvitados grupoId={grupo.id} />
+      <PracticaDeInvitados grupoId={grupo.id} particular={particular} />
 
       {diagnosticos?.grupo && armando && (
         <ArmarDiagnostico

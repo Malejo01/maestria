@@ -83,3 +83,22 @@ describe('PracticaDeInvitados (AG8)', () => {
     expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(true)
   })
 })
+
+describe('PracticaDeInvitados · EQB18.3, por modalidad', () => {
+  for (const activa of [true, false]) {
+    it(`particular (${activa ? 'prendida' : 'apagada'}): habla de la materia, no de «grupo»`, async () => {
+      simular({ disponible: true, activa })
+      const { container } = render(<PracticaDeInvitados grupoId={4} particular />)
+      await screen.findByRole('switch')
+      expect(screen.getByText(new RegExp(activa ? T.activadaParticular : T.desactivadaParticular))).toBeTruthy()
+      expect(container.textContent).not.toMatch(/grupo/i)
+    })
+  }
+
+  it('curso o sin plan leído: el texto de siempre', async () => {
+    simular({ disponible: true, activa: true })
+    const { container } = render(<PracticaDeInvitados grupoId={4} />)
+    await screen.findByRole('switch')
+    expect(container.textContent).toContain(`${T.activada} ${T.detalle}`)
+  })
+})

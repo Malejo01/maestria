@@ -21,7 +21,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { pedirJson } from '@/lib/pedir-json'
-import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, type Vocabulario } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { QuienFalta } from './quien-falta'
@@ -50,6 +50,7 @@ function abreEl(tarea: TareaDelInforme, ahora: number): string | undefined {
 }
 
 const T0 = PAGINA_DEL_GRUPO.tareas
+const sinCambios: Vocabulario = (texto) => texto
 /** EQB2.2b · La planilla abierta va después de las tarjetas: el botón de la tarjeta dice a cuál región controla. */
 const ID_PLANILLA = 'planilla-de-la-tarea-abierta'
 
@@ -72,10 +73,13 @@ export function TareasDelGrupo({
   materiaId,
   cerrado = false,
   particular = false,
+  vocabulario: v = sinCambios,
 }: {
   grupoId: number
   /** EQB1.2 · Docente particular (o el grupo oculto de su materia): el texto habla de alumnos, no de «grupo». */
   particular?: boolean
+  /** EQB18.3 · En curso, «curso» donde el resto dice «grupo» (`vocabularioDe`). */
+  vocabulario?: Vocabulario
   /** AO5 · El código del grupo: arma el link que va en los mensajes de WhatsApp. */
   codigo?: string
   /** CI4 · La materia del grupo, para «Armarle una tarea» del menú de cada fila. */
@@ -88,7 +92,7 @@ export function TareasDelGrupo({
   cerrado?: boolean
 }) {
   // EQB1.2 · Para el particular, los textos que dicen «grupo» se cambian; el resto es el mismo.
-  const T = particular ? { ...T0, titulo: T0.particular.titulo, quitar: T0.particular.quitar, noSePudoCerrarAntesDeAbrir: T0.particular.noSePudoCerrarAntesDeAbrir, vacio: { ...T0.vacio, detalle: T0.particular.vacioDetalle }, quitarDialogo: { ...T0.quitarDialogo, titulo: T0.particular.quitarTitulo, detalle: T0.particular.quitarDetalle } } : T0
+  const T = particular ? { ...T0, titulo: T0.particular.titulo, quitar: T0.particular.quitar, noSePudoCerrarAntesDeAbrir: T0.particular.noSePudoCerrarAntesDeAbrir, vacio: { ...T0.vacio, detalle: T0.particular.vacioDetalle }, quitarDialogo: { ...T0.quitarDialogo, titulo: T0.particular.quitarTitulo, detalle: T0.particular.quitarDetalle } } : { ...T0, titulo: v(T0.titulo), quitar: v(T0.quitar), vacio: { ...T0.vacio, detalle: v(T0.vacio.detalle), cerrado: v(T0.vacio.cerrado) }, quitarDialogo: { ...T0.quitarDialogo, titulo: (tarea: string) => v(T0.quitarDialogo.titulo('\u0000')).replace('\u0000', () => tarea), detalle: v(T0.quitarDialogo.detalle) } }
   const [error, setError] = useState<string | null>(null)
   const [ocupada, setOcupada] = useState<number | null>(null)
   // W2: la copia que se está mandando a otro grupo.
@@ -386,11 +390,11 @@ export function TareasDelGrupo({
                   variant="ghost"
                   className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
                   data-duplicar-de={tarea.id}
-                  aria-label={ETIQUETAS_ACCESIBLES.conContexto(duplicando === tarea.id ? DUPLICAR_TAREA.duplicando : particular ? T0.particular.duplicar : DUPLICAR_TAREA.botonGrupo, tarea.title)}
+                  aria-label={ETIQUETAS_ACCESIBLES.conContexto(duplicando === tarea.id ? DUPLICAR_TAREA.duplicando : particular ? T0.particular.duplicar : v(DUPLICAR_TAREA.botonGrupo), tarea.title)}
                   aria-disabled={duplicando !== null || ocupada === tarea.id || undefined}
                   onClick={() => void duplicar(tarea)}
                 >
-                  {duplicando === tarea.id ? DUPLICAR_TAREA.duplicando : particular ? T0.particular.duplicar : DUPLICAR_TAREA.botonGrupo}
+                  {duplicando === tarea.id ? DUPLICAR_TAREA.duplicando : particular ? T0.particular.duplicar : v(DUPLICAR_TAREA.botonGrupo)}
                 </Button>
               )}
               <Button

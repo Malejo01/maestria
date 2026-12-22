@@ -14,7 +14,7 @@ const T = PRACTICA_SIN_CUENTA.docente
  * chica al pie, prendida por defecto. Sin la migración 055 no se dibuja nada y
  * la práctica de invitados sigue prendida (la válvula está en el servidor).
  */
-export function PracticaDeInvitados({ grupoId }: { grupoId: number }) {
+export function PracticaDeInvitados({ grupoId, particular = false }: { grupoId: number; particular?: boolean }) {
   const [estado, setEstado] = useState<{ disponible: boolean; activa: boolean } | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -51,7 +51,7 @@ export function PracticaDeInvitados({ grupoId }: { grupoId: number }) {
           {T.titulo}
         </h2>
         <div role="alert" className="nota flex flex-wrap items-center gap-2 text-texto">
-          <span>{T.noSePudoLeer}</span>
+          <span>{particular ? T.noSePudoLeerParticular : T.noSePudoLeer}</span>
           <Boton variante="secundario" onClick={() => void leer()}>
             {GUARDADO_DEL_RESULTADO.reintentar}
           </Boton>
@@ -80,7 +80,9 @@ export function PracticaDeInvitados({ grupoId }: { grupoId: number }) {
         <span className="flex flex-col gap-1">
           <span className="cuerpo-s text-texto">{T.etiqueta}</span>
           <span id="practica-invitados-detalle" className="nota text-texto-suave">
-            {estado.activa ? T.activada : T.desactivada} {T.detalle}
+            {particular
+              ? `${estado.activa ? T.activadaParticular : T.desactivadaParticular} ${T.detalleParticular}`
+              : `${estado.activa ? T.activada : T.desactivada} ${T.detalle}`}
           </span>
         </span>
       </label>

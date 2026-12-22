@@ -463,3 +463,23 @@ describe('MisAlumnos — CV3: los temas van antes de «Quitar» en el DOM', () =
     }
   })
 })
+
+describe('MisAlumnos · EQB18.3, quitar un alumno según la modalidad', () => {
+  const uno = {
+    clave: 'alumno-7', userId: '7', pendiente: null, nombre: 'Dana Prueba', contexto: 'Matemática',
+    materias: [{ id: 1, nombre: 'Matemática' }], chips: [], temaMasFlojo: null, ultimaVez: null,
+    intentos: 0, tareasEntregadas: 0, correctas: 0, calificadas: 0, invitacionId: null, fechaExamen: null,
+  }
+  for (const modalidad of ['particular', 'curso'] as const) {
+    it(`${modalidad}: el botón de la fila y la confirmación`, async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => respuesta({ ...conMateria, alumnos: [uno], quitados: [] })))
+      render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} particular={modalidad === 'particular'} />)
+      const Q = MIS_ALUMNOS.quitarAlumno
+      const esParticular = modalidad === 'particular'
+      const boton = await screen.findByRole('button', { name: (esParticular ? Q.ariaParticular : Q.aria)('Dana Prueba') })
+      fireEvent.click(boton)
+      expect(await screen.findByRole('heading', { name: (esParticular ? Q.tituloParticular : Q.titulo)('Dana Prueba') })).toBeTruthy()
+      if (esParticular) expect(screen.getByRole('dialog').textContent).not.toMatch(/grupo/i)
+    })
+  }
+})

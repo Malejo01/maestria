@@ -448,12 +448,13 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
       <div className="mt-6 border-t border-borde pt-6" data-quitar-del-grupo>
         <Boton variante="secundario" onClick={() => setConfirmandoQuitar(true)}>
           <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {MIS_ALUMNOS.quitarAlumno.boton}
+          {modalidad === 'particular' ? MIS_ALUMNOS.quitarAlumno.botonParticular : MIS_ALUMNOS.quitarAlumno.boton}
         </Boton>
       </div>
       <ConfirmarQuitar
         quienes={confirmandoQuitar ? [{ userId: ficha.userId, nombre: ficha.nombre }] : null}
         lote={false}
+        particular={modalidad === 'particular'}
         onCerrar={() => setConfirmandoQuitar(false)}
         alQuitar={() => router.push('/teacher?seccion=alumnos&vista=alumnos')}
       />

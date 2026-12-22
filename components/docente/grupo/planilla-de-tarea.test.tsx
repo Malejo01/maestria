@@ -318,7 +318,7 @@ describe('PlanillaDeTarea · EQB14.1', () => {
   const dibujar = async (abreEl?: string) => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos }), { status: 200 })))
     render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" abreEl={abreEl} mensaje={{ tarea: 'T', hasta: null, link: 'https://x/aula/ABC' }} />)
-    await screen.findByRole('button', { name: 'Más acciones para Ana' })
+    await screen.findByRole('rowheader', { name: /Ana/ })
   }
 
   it('N1 · por debajo de sm el nombre no se apila sobre el «…» de la fila', async () => {
@@ -344,9 +344,20 @@ describe('PlanillaDeTarea · EQB14.1', () => {
     expect(aviso.className).toContain('bg-superficie-suave')
     expect(document.querySelector('[data-faltan-resumen]')).toBeNull()
     expect(document.querySelector('[data-recordarle-en-fila]')).toBeNull()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Más acciones para Ana' }))
-    expect(screen.queryByRole('menuitem', { name: /^Recordarle/ })).toBeNull()
-    expect(screen.queryByRole('menuitem', { name: MENSAJES_WHATSAPP.botones.copiar })).toBeNull()
+  })
+
+  it('EQB18.3 · programada: la lista queda, sin «…» por fila ni «Ordenar por»', async () => {
+    await dibujar('25/12')
+    expect(screen.queryByRole('button', { name: 'Más acciones para Ana' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor })).toBeNull()
+    expect(document.querySelector('[data-acciones-de-la-fila]')).toBeNull()
+    expect(screen.queryByRole('columnheader', { name: PAGINA_DEL_GRUPO.tareas.planilla.accionesColumna })).toBeNull()
+  })
+
+  it('EQB18.3 · abierta: con «…» y «Ordenar por»', async () => {
+    await dibujar()
+    expect(screen.getByRole('button', { name: 'Más acciones para Ana' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor })).toBeTruthy()
   })
 
   it('EQB17.4 · programada: sin «En vivo» ni filtros', async () => {

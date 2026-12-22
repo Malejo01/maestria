@@ -182,7 +182,7 @@ describe('MandarTareaAlGrupo · EQB16.4, decisión 20', () => {
       vi.stubGlobal('fetch', fetchDoble)
       dibujar()
       await screen.findByText(T.vacio)
-      const titulo = modalidad === 'particular' ? T.tituloParticular : T.titulo
+      const titulo = modalidad === 'particular' ? T.tituloParticular : modalidad === 'curso' ? 'Mandar una tarea al curso' : T.titulo
       await waitFor(() => expect(screen.getByRole('heading').textContent).toBe(titulo))
       expect(fetchDoble.mock.calls.filter(([url]) => url === '/api/teacher/plan')).toHaveLength(1)
       olvidarLecturas()

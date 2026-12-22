@@ -398,7 +398,7 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
     render(<TeacherQuizReview quiz={{ ...quiz, questions: [clarita] }} onClose={() => {}} onSaved={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Editar: pregunta 1' }))
     expect(screen.queryByText('Conviene reescribir esta pregunta')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Listo: terminar edición' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Listo: terminar de editar la pregunta 1' })).toBeTruthy()
   })
 
   it('una afirmación bien escrita no muestra nada', () => {

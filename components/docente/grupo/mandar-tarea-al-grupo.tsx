@@ -15,7 +15,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { AVISOS_DE_EXITO, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { AVISOS_DE_EXITO, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 
 const T = PAGINA_DEL_GRUPO.elegirTarea
@@ -48,7 +48,10 @@ export function MandarTareaAlGrupo({
   const [exportando, setExportando] = useState(false)
   const { toast } = useToast()
   // EQB16.4: la docente particular no lee «grupo». El diálogo de mandar ya lee el plan: es el mismo pedido.
-  const particular = usePlanDocente().datos?.plan?.modalidad === 'particular'
+  const modalidad = usePlanDocente().datos?.plan?.modalidad
+  const particular = modalidad === 'particular'
+  // EQB18.3: en curso se dice «curso», como en el resto del diálogo.
+  const v = vocabularioDe(modalidad)
 
   // LS385: la lista viene sin las preguntas (`?resumen=1`); la tarea completa se pide recién al exportar.
   async function exportar(formato: FormatoMoodle) {
@@ -100,7 +103,7 @@ export function MandarTareaAlGrupo({
             setPorMandar(null)
           }}
         >
-          <DialogTitle className="text-texto">{particular ? T.tituloParticular : T.titulo}</DialogTitle>
+          <DialogTitle className="text-texto">{particular ? T.tituloParticular : v(T.titulo)}</DialogTitle>
           <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
 
           {tareas === null ? (
