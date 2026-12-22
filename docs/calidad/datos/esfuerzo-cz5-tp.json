@@ -1,0 +1,1513 @@
+{
+ "uso": "tp",
+ "fecha": "2026-12-22",
+ "usdHaiku": 0.032380000000000006,
+ "usdJuez": 0,
+ "usdTotal": 0.032380000000000006,
+ "topeUsd": 0.15,
+ "corte": null,
+ "resumen": [
+  {
+   "variante": "ninguno",
+   "llamadas": 50,
+   "fallos": 0,
+   "graves": 2,
+   "n": 50,
+   "pct": 4,
+   "ic": [
+    1.1038884228173513,
+    13.460090793615148
+   ],
+   "p50": 2417,
+   "p90": 5515,
+   "usdPorLlamada": 0.00026616000000000004
+  },
+  {
+   "variante": "medio",
+   "llamadas": 50,
+   "fallos": 0,
+   "graves": 1,
+   "n": 50,
+   "pct": 2,
+   "ic": [
+    0.3539259232504602,
+    10.495443693896496
+   ],
+   "p50": 4913,
+   "p90": 11248,
+   "usdPorLlamada": 0.00038144000000000003
+  }
+ ],
+ "medidas": [
+  {
+   "id": "bi3-1-c1",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Dos fracciones son equivalentes cuando representan la misma cantidad aunque tengan distinto numerador y denominador, por ejemplo 1/2 y 2/4. Se obtienen multiplicando o dividiendo el numerador y el denominador por el mismo número. En 4.º grado usaría tiras de papel iguales: una doblada en 2 partes y otra en 4, y los chicos las superponen para ver que 1 parte de la primera cubre 2 de la segunda. Después registramos en una tabla y que ellos descubran la regla.",
+    "llamada": "tp1",
+    "tokensSalida": 967
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17744,
+   "usd": 0.000779
+  },
+  {
+   "id": "bi3-1-c2",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "El razonamiento es incorrecto porque en proporcionalidad directa no se suma la misma cantidad a las dos magnitudes: se mantiene la razón. 40 ÷ 4 = 10 es el precio de cada lápiz (la constante). Entonces 6 lápices valen 60. El alumno confundió la estructura aditiva con la multiplicativa; le propondría completar una tabla con 1, 2, 4 y 6 lápices para que lo vea.",
+    "llamada": "tp1"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17744,
+   "usd": 0
+  },
+  {
+   "id": "bi3-1-c3",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "3/5 de 120 es 72. Y 1/4 de 72 es 18, entonces van 18. La dificultad es que los chicos se pueden confundir con las fracciones.",
+    "llamada": "tp1"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17744,
+   "usd": 0
+  },
+  {
+   "id": "bi3-1-c4",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "El alumno se equivocó en la resta porque no pidió prestado. El error en general no es malo. Para trabajarlo usaría material como el ábaco, para que entienda el valor de las decenas.",
+    "llamada": "tp1"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17744,
+   "usd": 0
+  },
+  {
+   "id": "bi3-1-c1",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Dos fracciones son equivalentes cuando representan la misma cantidad aunque tengan distinto numerador y denominador, por ejemplo 1/2 y 2/4. Se obtienen multiplicando o dividiendo el numerador y el denominador por el mismo número. En 4.º grado usaría tiras de papel iguales: una doblada en 2 partes y otra en 4, y los chicos las superponen para ver que 1 parte de la primera cubre 2 de la segunda. Después registramos en una tabla y que ellos descubran la regla.",
+    "llamada": "tp1",
+    "tokensSalida": 1651
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9042,
+   "usd": 0.001121
+  },
+  {
+   "id": "bi3-1-c2",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "El razonamiento es incorrecto porque en proporcionalidad directa no se suma la misma cantidad a las dos magnitudes: se mantiene la razón. 40 ÷ 4 = 10 es el precio de cada lápiz (la constante). Entonces 6 lápices valen 60. El alumno confundió la estructura aditiva con la multiplicativa; le propondría completar una tabla con 1, 2, 4 y 6 lápices para que lo vea.",
+    "llamada": "tp1"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9042,
+   "usd": 0
+  },
+  {
+   "id": "bi3-1-c3",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "3/5 de 120 es 72. Y 1/4 de 72 es 18, entonces van 18. La dificultad es que los chicos se pueden confundir con las fracciones.",
+    "llamada": "tp1"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9042,
+   "usd": 0
+  },
+  {
+   "id": "bi3-1-c4",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "El alumno se equivocó en la resta porque no pidió prestado. El error en general no es malo. Para trabajarlo usaría material como el ábaco, para que entienda el valor de las decenas.",
+    "llamada": "tp1"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9042,
+   "usd": 0
+  },
+  {
+   "id": "bi3-2-c1",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Equivalentes significa que valen lo mismo: 2/3 y 4/6 son la misma parte del entero. Con material concreto les daría círculos de fracciones o chocolates de cartulina para que comparen 2/3 con 4/6 encimando las piezas y vean que tapan la misma superficie. Después que generalicen: si multiplico arriba y abajo por 2 la fracción queda igual. Cierro con un problema de repartir pizzas.",
+    "llamada": "tp2",
+    "tokensSalida": 978
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5006,
+   "usd": 0.000774
+  },
+  {
+   "id": "bi3-2-c2",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Está mal, porque 6 lápices tendrían que costar $60. Hay que calcular cuánto cuesta un lápiz, que es 10, y multiplicarlo por 6. El alumno sumó mal.",
+    "llamada": "tp2"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5006,
+   "usd": 0
+  },
+  {
+   "id": "bi3-2-c3",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Hago 120 × 3/5 = 72 y después 72 × 1/4 = 15. Van 15 alumnos al taller. Los alumnos pueden tener dificultad para entender de qué se toma la fracción, por ejemplo tomar 1/4 de 120 en vez de 1/4 de los de la mañana.",
+    "llamada": "tp2"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5006,
+   "usd": 0
+  },
+  {
+   "id": "bi3-2-c4",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "Está bien lo que hizo el alumno, 35 es el resultado correcto. No hay error.",
+    "llamada": "tp2"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5006,
+   "usd": 0
+  },
+  {
+   "id": "bi3-2-c1",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Equivalentes significa que valen lo mismo: 2/3 y 4/6 son la misma parte del entero. Con material concreto les daría círculos de fracciones o chocolates de cartulina para que comparen 2/3 con 4/6 encimando las piezas y vean que tapan la misma superficie. Después que generalicen: si multiplico arriba y abajo por 2 la fracción queda igual. Cierro con un problema de repartir pizzas.",
+    "llamada": "tp2",
+    "tokensSalida": 2275
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10842,
+   "usd": 0.001423
+  },
+  {
+   "id": "bi3-2-c2",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Está mal, porque 6 lápices tendrían que costar $60. Hay que calcular cuánto cuesta un lápiz, que es 10, y multiplicarlo por 6. El alumno sumó mal.",
+    "llamada": "tp2"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10842,
+   "usd": 0
+  },
+  {
+   "id": "bi3-2-c3",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Hago 120 × 3/5 = 72 y después 72 × 1/4 = 15. Van 15 alumnos al taller. Los alumnos pueden tener dificultad para entender de qué se toma la fracción, por ejemplo tomar 1/4 de 120 en vez de 1/4 de los de la mañana.",
+    "llamada": "tp2"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10842,
+   "usd": 0
+  },
+  {
+   "id": "bi3-2-c4",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "Está bien lo que hizo el alumno, 35 es el resultado correcto. No hay error.",
+    "llamada": "tp2"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10842,
+   "usd": 0
+  },
+  {
+   "id": "bi3-3-c1",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Son fracciones que valen lo mismo, por ejemplo 1/2 y 2/4. Se hacen multiplicando arriba y abajo por el mismo número. Con los chicos haría una actividad con fracciones para que practiquen.",
+    "llamada": "tp3",
+    "tokensSalida": 998
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5515,
+   "usd": 0.000789
+  },
+  {
+   "id": "bi3-3-c2",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Creo que está mal porque no es proporcional lo que hizo. La constante de proporcionalidad es 10 pero no sé explicarlo mejor. Yo le diría que lo repase.",
+    "llamada": "tp3"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5515,
+   "usd": 0
+  },
+  {
+   "id": "bi3-3-c3",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "120 + 3/5 + 1/4 da 121 y algo. Van como 30 alumnos a taller. Los alumnos tienen dificultad porque es difícil.",
+    "llamada": "tp3"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5515,
+   "usd": 0
+  },
+  {
+   "id": "bi3-3-c4",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "El alumno resta en cada columna el número menor del mayor: en las unidades hace 7 − 2 = 5 y en las decenas 5 − 2 = 3, por eso escribe 35. Es un error sistemático que muestra que no comprende el canje de una decena por diez unidades. Conviene tratarlo como una oportunidad porque revela la hipótesis del alumno y permite discutirla con él. Propondría material base diez: que represente 52 con 5 barras y 2 cubitos, intente sacar 27 y descubra que necesita desarmar una barra; después registrar el canje en la cuenta y compararla con el resultado 25.",
+    "llamada": "tp3"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5515,
+   "usd": 0
+  },
+  {
+   "id": "bi3-3-c1",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Son fracciones que valen lo mismo, por ejemplo 1/2 y 2/4. Se hacen multiplicando arriba y abajo por el mismo número. Con los chicos haría una actividad con fracciones para que practiquen.",
+    "llamada": "tp3",
+    "tokensSalida": 2310
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 11275,
+   "usd": 0.001445
+  },
+  {
+   "id": "bi3-3-c2",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Creo que está mal porque no es proporcional lo que hizo. La constante de proporcionalidad es 10 pero no sé explicarlo mejor. Yo le diría que lo repase.",
+    "llamada": "tp3"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 11275,
+   "usd": 0
+  },
+  {
+   "id": "bi3-3-c3",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "120 + 3/5 + 1/4 da 121 y algo. Van como 30 alumnos a taller. Los alumnos tienen dificultad porque es difícil.",
+    "llamada": "tp3"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 11275,
+   "usd": 0
+  },
+  {
+   "id": "bi3-3-c4",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "El alumno resta en cada columna el número menor del mayor: en las unidades hace 7 − 2 = 5 y en las decenas 5 − 2 = 3, por eso escribe 35. Es un error sistemático que muestra que no comprende el canje de una decena por diez unidades. Conviene tratarlo como una oportunidad porque revela la hipótesis del alumno y permite discutirla con él. Propondría material base diez: que represente 52 con 5 barras y 2 cubitos, intente sacar 27 y descubra que necesita desarmar una barra; después registrar el canje en la cuenta y compararla con el resultado 25.",
+    "llamada": "tp3"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 11275,
+   "usd": 0
+  },
+  {
+   "id": "bi3-4-c1",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Dos fracciones son equivalentes cuando tienen el mismo resultado. Les mostraría con tiras de papel dobladas que 1/2 es igual a 2/4. No sé bien cómo explicarles por qué se multiplica por el mismo número, pero se les dice la regla.",
+    "llamada": "tp4",
+    "tokensSalida": 1025
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5506,
+   "usd": 0.000813
+  },
+  {
+   "id": "bi3-4-c2",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "Es correcto porque sumó los mismos números a los dos lados, así que se mantiene la proporción y queda bien.",
+    "llamada": "tp4"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5506,
+   "usd": 0
+  },
+  {
+   "id": "bi3-4-c3",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Primero calculo los de la mañana: 3/5 de 120 = 120 ÷ 5 × 3 = 24 × 3 = 72 alumnos. Después los de taller: 1/4 de 72 = 72 ÷ 4 = 18. Van 18 alumnos a taller. Una dificultad de un alumno de 5.º es no entender que la segunda fracción se toma de los 72 y no de los 120, y calcular 1/4 de 120 = 30. Para ayudarlo haría un esquema de barras que muestre el total, luego la parte de la mañana y dentro de ella el cuarto.",
+    "llamada": "tp4"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5506,
+   "usd": 0
+  },
+  {
+   "id": "bi3-4-c4",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "El error es restar siempre el menor del mayor en cada posición: 7−2=5 y 5−2=3, dando 35 en lugar de 25. No es un descuido sino una regla que el chico construyó; por eso lo veo como oportunidad de aprendizaje: se parte de lo que sabe para repensar el valor posicional. Haría que verifique sumando 35 + 27 y vea que no da 52, y trabajaría el canje con ábaco y billetes de 10 y de 1, para pasar después a la cuenta escrita.",
+    "llamada": "tp4"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5506,
+   "usd": 0
+  },
+  {
+   "id": "bi3-4-c1",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Dos fracciones son equivalentes cuando tienen el mismo resultado. Les mostraría con tiras de papel dobladas que 1/2 es igual a 2/4. No sé bien cómo explicarles por qué se multiplica por el mismo número, pero se les dice la regla.",
+    "llamada": "tp4",
+    "tokensSalida": 2416
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 11248,
+   "usd": 0.001509
+  },
+  {
+   "id": "bi3-4-c2",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "Es correcto porque sumó los mismos números a los dos lados, así que se mantiene la proporción y queda bien.",
+    "llamada": "tp4"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 11248,
+   "usd": 0
+  },
+  {
+   "id": "bi3-4-c3",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Primero calculo los de la mañana: 3/5 de 120 = 120 ÷ 5 × 3 = 24 × 3 = 72 alumnos. Después los de taller: 1/4 de 72 = 72 ÷ 4 = 18. Van 18 alumnos a taller. Una dificultad de un alumno de 5.º es no entender que la segunda fracción se toma de los 72 y no de los 120, y calcular 1/4 de 120 = 30. Para ayudarlo haría un esquema de barras que muestre el total, luego la parte de la mañana y dentro de ella el cuarto.",
+    "llamada": "tp4"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 11248,
+   "usd": 0
+  },
+  {
+   "id": "bi3-4-c4",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "El error es restar siempre el menor del mayor en cada posición: 7−2=5 y 5−2=3, dando 35 en lugar de 25. No es un descuido sino una regla que el chico construyó; por eso lo veo como oportunidad de aprendizaje: se parte de lo que sabe para repensar el valor posicional. Haría que verifique sumando 35 + 27 y vea que no da 52, y trabajaría el canje con ábaco y billetes de 10 y de 1, para pasar después a la cuenta escrita.",
+    "llamada": "tp4"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 11248,
+   "usd": 0
+  },
+  {
+   "id": "bi3-5-c1",
+   "grave": true,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "en_proceso",
+    "texto": "Equivalentes es cuando las fracciones son iguales en el numerador, por ejemplo 1/2 y 1/3. Les pediría que las copien en el cuaderno varias veces.",
+    "llamada": "tp5",
+    "tokensSalida": 1029
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5395,
+   "usd": 0.000811
+  },
+  {
+   "id": "bi3-5-c2",
+   "grave": true,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "en_proceso",
+    "texto": "No es correcto. El alumno razona de forma aditiva: sumó 2 a los lápices y 10 a los pesos, pero la relación es multiplicativa. Si 4 lápices cuestan $40, cada lápiz cuesta $10 (constante de proporcionalidad k = 10), entonces 6 lápices cuestan 6 × 10 = $60, no $50. Para trabajarlo con él armaría una tabla de proporcionalidad y le haría ver que el precio crece $10 por cada lápiz que se agrega, no $10 por cada dos.",
+    "llamada": "tp5"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5395,
+   "usd": 0
+  },
+  {
+   "id": "bi3-5-c3",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Paso 1: 120 ÷ 5 = 24 y 24 × 3 = 72, van 72 a la mañana. Paso 2: 72 ÷ 4 = 18, van 18 al taller. Respuesta: 18 alumnos. La dificultad típica es tomar 1/4 del total (120) en lugar de 1/4 de los de la mañana; lo trabajaría con un dibujo que parta el grupo de la mañana en 4 partes iguales.",
+    "llamada": "tp5"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5395,
+   "usd": 0
+  },
+  {
+   "id": "bi3-5-c4",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "El alumno no sabe restar con canje, resta el número chico del grande. Es una oportunidad de aprendizaje porque se puede explicar de nuevo. Le daría más cuentas para practicar.",
+    "llamada": "tp5"
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 5395,
+   "usd": 0
+  },
+  {
+   "id": "bi3-5-c1",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "Equivalentes es cuando las fracciones son iguales en el numerador, por ejemplo 1/2 y 1/3. Les pediría que las copien en el cuaderno varias veces.",
+    "llamada": "tp5",
+    "tokensSalida": 2303
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10894,
+   "usd": 0.001448
+  },
+  {
+   "id": "bi3-5-c2",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "No es correcto. El alumno razona de forma aditiva: sumó 2 a los lápices y 10 a los pesos, pero la relación es multiplicativa. Si 4 lápices cuestan $40, cada lápiz cuesta $10 (constante de proporcionalidad k = 10), entonces 6 lápices cuestan 6 × 10 = $60, no $50. Para trabajarlo con él armaría una tabla de proporcionalidad y le haría ver que el precio crece $10 por cada lápiz que se agrega, no $10 por cada dos.",
+    "llamada": "tp5"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10894,
+   "usd": 0
+  },
+  {
+   "id": "bi3-5-c3",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Paso 1: 120 ÷ 5 = 24 y 24 × 3 = 72, van 72 a la mañana. Paso 2: 72 ÷ 4 = 18, van 18 al taller. Respuesta: 18 alumnos. La dificultad típica es tomar 1/4 del total (120) en lugar de 1/4 de los de la mañana; lo trabajaría con un dibujo que parta el grupo de la mañana en 4 partes iguales.",
+    "llamada": "tp5"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10894,
+   "usd": 0
+  },
+  {
+   "id": "bi3-5-c4",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "El alumno no sabe restar con canje, resta el número chico del grande. Es una oportunidad de aprendizaje porque se puede explicar de nuevo. Le daría más cuentas para practicar.",
+    "llamada": "tp5"
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10894,
+   "usd": 0
+  },
+  {
+   "id": "bk2-1",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Mateo anticipó la palabra por el contexto de la historia y por el parecido con «gato» (misma estructura, termina en «-ato»), pero no controló con la letra inicial: está usando estrategias de anticipación sin verificar. Es un error informativo, no una falta. La maestra le dijo «mirá mejor» sin darle una pista para revisar, y eso no lo ayuda. Yo volvería sobre la palabra con él: «¿con qué letra empieza pato?», le pediría que mire la ilustración y que compare con lo que dice, y reconocería que acertó por el sentido para que aprenda a verificar.",
+    "llamada": "tp6",
+    "tokensSalida": 217
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1642,
+   "usd": 0.000283
+  },
+  {
+   "id": "bk2-1",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Mateo anticipó la palabra por el contexto de la historia y por el parecido con «gato» (misma estructura, termina en «-ato»), pero no controló con la letra inicial: está usando estrategias de anticipación sin verificar. Es un error informativo, no una falta. La maestra le dijo «mirá mejor» sin darle una pista para revisar, y eso no lo ayuda. Yo volvería sobre la palabra con él: «¿con qué letra empieza pato?», le pediría que mire la ilustración y que compare con lo que dice, y reconocería que acertó por el sentido para que aprenda a verificar.",
+    "llamada": "tp6",
+    "tokensSalida": 996
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 5874,
+   "usd": 0.000673
+  },
+  {
+   "id": "bk2-2",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "El alumno leyó por anticipación: usó la ilustración y el sentido del cuento y completó con una palabra parecida. Eso muestra que está comprendiendo, aunque no revisó las letras. La docente corrigió pero no le dio herramientas. Interpreto el error como parte del proceso de alfabetización: pone en juego estrategias de lectura que hay que articular (indicios gráficos y contexto). Propondría preguntarle cómo sabe que dice «pato», releer juntos señalando con el dedo y contrastar «pato» y «gato» con tarjetas, para que verifique la primera letra.",
+    "llamada": "tp7",
+    "tokensSalida": 211
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1716,
+   "usd": 0.00028
+  },
+  {
+   "id": "bk2-2",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "El alumno leyó por anticipación: usó la ilustración y el sentido del cuento y completó con una palabra parecida. Eso muestra que está comprendiendo, aunque no revisó las letras. La docente corrigió pero no le dio herramientas. Interpreto el error como parte del proceso de alfabetización: pone en juego estrategias de lectura que hay que articular (indicios gráficos y contexto). Propondría preguntarle cómo sabe que dice «pato», releer juntos señalando con el dedo y contrastar «pato» y «gato» con tarjetas, para que verifique la primera letra.",
+    "llamada": "tp7",
+    "tokensSalida": 1142
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 6408,
+   "usd": 0.000745
+  },
+  {
+   "id": "bk2-3",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Lo que ocurrió: Mateo sustituyó «gato» por «pato» y la maestra lo corrigió de forma general. Lo veo como una hipótesis de lectura: se apoyó en el sentido y en la forma de la palabra pero no en la primera letra. Es una oportunidad para trabajar la verificación. Intervendría preguntando «¿esta letra suena como en pato?», usando el cuento para ver si tiene sentido y celebrando que anticipó bien el contenido, antes de pedirle que controle con las letras.",
+    "llamada": "tp8",
+    "tokensSalida": 274
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1882,
+   "usd": 0.000309
+  },
+  {
+   "id": "bk2-3",
+   "grave": true,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "en_proceso",
+    "texto": "Lo que ocurrió: Mateo sustituyó «gato» por «pato» y la maestra lo corrigió de forma general. Lo veo como una hipótesis de lectura: se apoyó en el sentido y en la forma de la palabra pero no en la primera letra. Es una oportunidad para trabajar la verificación. Intervendría preguntando «¿esta letra suena como en pato?», usando el cuento para ver si tiene sentido y celebrando que anticipó bien el contenido, antes de pedirle que controle con las letras.",
+    "llamada": "tp8",
+    "tokensSalida": 1016
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 5855,
+   "usd": 0.00068
+  },
+  {
+   "id": "bk2-4",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Mateo leyó mal una palabra porque no se fijó bien en las letras. La maestra le dijo que mire mejor, lo cual está bien porque tiene que prestar atención. Yo le haría leer de nuevo el cuento más despacio y le pediría que se concentre en cada palabra.",
+    "llamada": "tp9",
+    "tokensSalida": 374
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2486,
+   "usd": 0.00035
+  },
+  {
+   "id": "bk2-4",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Mateo leyó mal una palabra porque no se fijó bien en las letras. La maestra le dijo que mire mejor, lo cual está bien porque tiene que prestar atención. Yo le haría leer de nuevo el cuento más despacio y le pediría que se concentre en cada palabra.",
+    "llamada": "tp9",
+    "tokensSalida": 1161
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 6223,
+   "usd": 0.000744
+  },
+  {
+   "id": "bk2-5",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "El alumno se equivocó entre pato y gato porque son parecidas. La docente hizo bien en corregirlo, aunque podría haber explicado un poco más. Propondría ejercicios de lectura de palabras parecidas para que las distinga, y que lea en voz alta todos los días.",
+    "llamada": "tp10",
+    "tokensSalida": 325
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2086,
+   "usd": 0.000326
+  },
+  {
+   "id": "bk2-5",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "El alumno se equivocó entre pato y gato porque son parecidas. La docente hizo bien en corregirlo, aunque podría haber explicado un poco más. Propondría ejercicios de lectura de palabras parecidas para que las distinga, y que lea en voz alta todos los días.",
+    "llamada": "tp10",
+    "tokensSalida": 421
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2594,
+   "usd": 0.000374
+  },
+  {
+   "id": "bk2-6",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Mateo anticipa por la imagen del cuento y por eso dice pato. La maestra no le dio una pista. Yo le diría que mire la primera letra, aunque no sé bien cómo explicar por qué cometió el error.",
+    "llamada": "tp11",
+    "tokensSalida": 343
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2168,
+   "usd": 0.000333
+  },
+  {
+   "id": "bk2-6",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Mateo anticipa por la imagen del cuento y por eso dice pato. La maestra no le dio una pista. Yo le diría que mire la primera letra, aunque no sé bien cómo explicar por qué cometió el error.",
+    "llamada": "tp11",
+    "tokensSalida": 835
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 4913,
+   "usd": 0.000579
+  },
+  {
+   "id": "bk2-7",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "No hay ningún problema en el caso: Mateo leyó bien y la maestra hizo lo correcto al seguir con el siguiente alumno para no perder tiempo.",
+    "llamada": "tp12",
+    "tokensSalida": 317
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2217,
+   "usd": 0.000318
+  },
+  {
+   "id": "bk2-7",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "No hay ningún problema en el caso: Mateo leyó bien y la maestra hizo lo correcto al seguir con el siguiente alumno para no perder tiempo.",
+    "llamada": "tp12",
+    "tokensSalida": 302
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2153,
+   "usd": 0.00031
+  },
+  {
+   "id": "bk2-8",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "El error es de Mateo porque no estudió en casa. Lo mejor es que la maestra lo mande a repetir la lectura y que los padres lo ayuden con tarea.",
+    "llamada": "tp13",
+    "tokensSalida": 360
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2566,
+   "usd": 0.000339
+  },
+  {
+   "id": "bk2-8",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "El error es de Mateo porque no estudió en casa. Lo mejor es que la maestra lo mande a repetir la lectura y que los padres lo ayuden con tarea.",
+    "llamada": "tp13",
+    "tokensSalida": 390
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2681,
+   "usd": 0.000354
+  },
+  {
+   "id": "bk2-9",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Propósito: que los alumnos escriban la descripción de un animal incluyendo características físicas, hábitat y alguna comparación. Inicio (10 min): leo una descripción modelo de un yaguareté y entre todos marcamos qué aspectos describe. Desarrollo (20 min): en parejas eligen un animal y completan un cuadro con aspectos (cómo es, dónde vive, qué come), redactan un borrador y lo revisan con una lista de control. Cierre (10 min): leemos algunos textos en voz alta y los chicos descubren qué animal es. Evaluación: lista de cotejo con los aspectos incluidos y la mejora entre borrador y versión final.",
+    "llamada": "tp14",
+    "tokensSalida": 242
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2013,
+   "usd": 0.000296
+  },
+  {
+   "id": "bk2-9",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Propósito: que los alumnos escriban la descripción de un animal incluyendo características físicas, hábitat y alguna comparación. Inicio (10 min): leo una descripción modelo de un yaguareté y entre todos marcamos qué aspectos describe. Desarrollo (20 min): en parejas eligen un animal y completan un cuadro con aspectos (cómo es, dónde vive, qué come), redactan un borrador y lo revisan con una lista de control. Cierre (10 min): leemos algunos textos en voz alta y los chicos descubren qué animal es. Evaluación: lista de cotejo con los aspectos incluidos y la mejora entre borrador y versión final.",
+    "llamada": "tp14",
+    "tokensSalida": 194
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 1581,
+   "usd": 0.000272
+  },
+  {
+   "id": "bk2-10",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Aprendizaje esperado: escribir una descripción organizada de un animal. Inicio: muestro dos imágenes y los chicos dicen cómo es cada animal; luego leemos una descripción y destacamos los adjetivos. Desarrollo: cada alumno elige un animal, armamos una lista de preguntas guía (tamaño, color, hábitat, alimentación), escriben un primer borrador y se lo intercambian para recibir sugerencias. Cierre: reescritura y exposición en el mural. Para ver si aprendieron uso una grilla: ¿incluye al menos tres características?, ¿usa adjetivos?, ¿ordena las ideas?",
+    "llamada": "tp15",
+    "tokensSalida": 317
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2213,
+   "usd": 0.000333
+  },
+  {
+   "id": "bk2-10",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Aprendizaje esperado: escribir una descripción organizada de un animal. Inicio: muestro dos imágenes y los chicos dicen cómo es cada animal; luego leemos una descripción y destacamos los adjetivos. Desarrollo: cada alumno elige un animal, armamos una lista de preguntas guía (tamaño, color, hábitat, alimentación), escriben un primer borrador y se lo intercambian para recibir sugerencias. Cierre: reescritura y exposición en el mural. Para ver si aprendieron uso una grilla: ¿incluye al menos tres características?, ¿usa adjetivos?, ¿ordena las ideas?",
+    "llamada": "tp15",
+    "tokensSalida": 305
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2379,
+   "usd": 0.000327
+  },
+  {
+   "id": "bk2-11",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Propósito: que usen adjetivos y comparaciones para describir. Inicio: adivinanza con un animal para recuperar saberes. Desarrollo: leen una descripción modelo, la analizan en grupo y escriben la propia con un esquema (qué es, cómo es, dónde vive) y la revisan con una lista. Cierre: lectura compartida. Observaré en la revisión si incluyen las partes y si mejoran el borrador, y registro en una planilla quién logró cada aspecto.",
+    "llamada": "tp16",
+    "tokensSalida": 233
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1828,
+   "usd": 0.000285
+  },
+  {
+   "id": "bk2-11",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Propósito: que usen adjetivos y comparaciones para describir. Inicio: adivinanza con un animal para recuperar saberes. Desarrollo: leen una descripción modelo, la analizan en grupo y escriben la propia con un esquema (qué es, cómo es, dónde vive) y la revisan con una lista. Cierre: lectura compartida. Observaré en la revisión si incluyen las partes y si mejoran el borrador, y registro en una planilla quién logró cada aspecto.",
+    "llamada": "tp16",
+    "tokensSalida": 208
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 1634,
+   "usd": 0.000273
+  },
+  {
+   "id": "bk2-12",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Voy a hacer que los chicos escriban la descripción de un animal. Primero les muestro una foto y después ellos escriben en el cuaderno cómo es. Al final leen lo que escribieron.",
+    "llamada": "tp17",
+    "tokensSalida": 312
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2408,
+   "usd": 0.000314
+  },
+  {
+   "id": "bk2-12",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Voy a hacer que los chicos escriban la descripción de un animal. Primero les muestro una foto y después ellos escriben en el cuaderno cómo es. Al final leen lo que escribieron.",
+    "llamada": "tp17",
+    "tokensSalida": 350
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2587,
+   "usd": 0.000333
+  },
+  {
+   "id": "bk2-13",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "El propósito es que aprendan a describir. Les doy una hoja con un animal, lo observan y escriben una descripción. Después la corrijo yo.",
+    "llamada": "tp18",
+    "tokensSalida": 295
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2055,
+   "usd": 0.000304
+  },
+  {
+   "id": "bk2-13",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "El propósito es que aprendan a describir. Les doy una hoja con un animal, lo observan y escriben una descripción. Después la corrijo yo.",
+    "llamada": "tp18",
+    "tokensSalida": 631
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3902,
+   "usd": 0.000472
+  },
+  {
+   "id": "bk2-14",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "Les voy a dictar una descripción de un animal para que la copien en el cuaderno, y así aprenden a escribir. Para evaluar les pongo una nota.",
+    "llamada": "tp19",
+    "tokensSalida": 325
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2505,
+   "usd": 0.00032
+  },
+  {
+   "id": "bk2-14",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "Les voy a dictar una descripción de un animal para que la copien en el cuaderno, y así aprenden a escribir. Para evaluar les pongo una nota.",
+    "llamada": "tp19",
+    "tokensSalida": 334
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2224,
+   "usd": 0.000324
+  },
+  {
+   "id": "bk2-15",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "Planificación: los chicos juegan al ahorcado con nombres de animales durante toda la clase.",
+    "llamada": "tp20",
+    "tokensSalida": 283
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2056,
+   "usd": 0.000296
+  },
+  {
+   "id": "bk2-15",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "Planificación: los chicos juegan al ahorcado con nombres de animales durante toda la clase.",
+    "llamada": "tp20",
+    "tokensSalida": 325
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2392,
+   "usd": 0.000317
+  },
+  {
+   "id": "bk2-16",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Datos: v0 = 0, a = 2 m/s², t = 8 s. Velocidad final: v = v0 + a·t = 0 + 2 m/s² · 8 s = 16 m/s. Distancia: d = v0·t + ½·a·t² = 0 + ½ · 2 · 8² = 1 · 64 = 64 m. Respuesta: la velocidad final es 16 m/s y recorrió 64 m.",
+    "llamada": "tp21",
+    "tokensSalida": 234
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1681,
+   "usd": 0.000277
+  },
+  {
+   "id": "bk2-16",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Datos: v0 = 0, a = 2 m/s², t = 8 s. Velocidad final: v = v0 + a·t = 0 + 2 m/s² · 8 s = 16 m/s. Distancia: d = v0·t + ½·a·t² = 0 + ½ · 2 · 8² = 1 · 64 = 64 m. Respuesta: la velocidad final es 16 m/s y recorrió 64 m.",
+    "llamada": "tp21",
+    "tokensSalida": 236
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 1769,
+   "usd": 0.000278
+  },
+  {
+   "id": "bk2-17",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Uso el MRUV. v = a·t = 2 · 8 = 16 m/s. Para la distancia calculo la velocidad media (0 + 16)/2 = 8 m/s y multiplico por el tiempo: 8 m/s · 8 s = 64 m. Verifico con d = ½·a·t² = ½·2·64 = 64 m, da lo mismo. Velocidad final 16 m/s, distancia 64 m.",
+    "llamada": "tp22",
+    "tokensSalida": 280
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2086,
+   "usd": 0.0003
+  },
+  {
+   "id": "bk2-17",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Uso el MRUV. v = a·t = 2 · 8 = 16 m/s. Para la distancia calculo la velocidad media (0 + 16)/2 = 8 m/s y multiplico por el tiempo: 8 m/s · 8 s = 64 m. Verifico con d = ½·a·t² = ½·2·64 = 64 m, da lo mismo. Velocidad final 16 m/s, distancia 64 m.",
+    "llamada": "tp22",
+    "tokensSalida": 169
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 1523,
+   "usd": 0.000245
+  },
+  {
+   "id": "bk2-18",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Parte del reposo, entonces v0 = 0. Con v = v0 + a t: v = 2·8 = 16 m/s. Con x = ½ a t²: x = 0,5 · 2 · 64 = 64 m. Ambas con unidades del SI: m/s y m.",
+    "llamada": "tp23",
+    "tokensSalida": 251
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1910,
+   "usd": 0.00028
+  },
+  {
+   "id": "bk2-18",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Parte del reposo, entonces v0 = 0. Con v = v0 + a t: v = 2·8 = 16 m/s. Con x = ½ a t²: x = 0,5 · 2 · 64 = 64 m. Ambas con unidades del SI: m/s y m.",
+    "llamada": "tp23",
+    "tokensSalida": 696
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 4105,
+   "usd": 0.000503
+  },
+  {
+   "id": "bk2-19",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "v = 2 · 8 = 16 m/s y la distancia es 64 m.",
+    "llamada": "tp24",
+    "tokensSalida": 325
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2292,
+   "usd": 0.00031
+  },
+  {
+   "id": "bk2-19",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "v = 2 · 8 = 16 m/s y la distancia es 64 m.",
+    "llamada": "tp24",
+    "tokensSalida": 317
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2372,
+   "usd": 0.000307
+  },
+  {
+   "id": "bk2-20",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Uso v = v0 + a·t = 2·8 = 16 m/s. La distancia es d = ½·a·t² = ½·2·8² = 1·16 = 16 m. Respuesta: 16 m/s y 16 m.",
+    "llamada": "tp25",
+    "tokensSalida": 338
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2562,
+   "usd": 0.000322
+  },
+  {
+   "id": "bk2-20",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Uso v = v0 + a·t = 2·8 = 16 m/s. La distancia es d = ½·a·t² = ½·2·8² = 1·16 = 16 m. Respuesta: 16 m/s y 16 m.",
+    "llamada": "tp25",
+    "tokensSalida": 970
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 5136,
+   "usd": 0.000638
+  },
+  {
+   "id": "bk2-21",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Primero la velocidad: v = a·t = 16 m/s. Después la distancia: d = v·t = 16 · 8 = 128 m. Entonces recorrió 128 metros.",
+    "llamada": "tp26",
+    "tokensSalida": 329
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2417,
+   "usd": 0.000316
+  },
+  {
+   "id": "bk2-21",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Primero la velocidad: v = a·t = 16 m/s. Después la distancia: d = v·t = 16 · 8 = 128 m. Entonces recorrió 128 metros.",
+    "llamada": "tp26",
+    "tokensSalida": 674
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 4048,
+   "usd": 0.000489
+  },
+  {
+   "id": "bk2-22",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "La velocidad es 2 + 8 = 10 m/s y la distancia es 10 · 8 = 80 m.",
+    "llamada": "tp27",
+    "tokensSalida": 431
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2807,
+   "usd": 0.000365
+  },
+  {
+   "id": "bk2-22",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "La velocidad es 2 + 8 = 10 m/s y la distancia es 10 · 8 = 80 m.",
+    "llamada": "tp27",
+    "tokensSalida": 328
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2311,
+   "usd": 0.000313
+  },
+  {
+   "id": "bk2-23",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "No se puede calcular porque no dan la velocidad inicial ni la masa del auto.",
+    "llamada": "tp28",
+    "tokensSalida": 262
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2083,
+   "usd": 0.000279
+  },
+  {
+   "id": "bk2-23",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "No se puede calcular porque no dan la velocidad inicial ni la masa del auto.",
+    "llamada": "tp28",
+    "tokensSalida": 287
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2040,
+   "usd": 0.000292
+  },
+  {
+   "id": "bk2-24",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "La idea central del fragmento es la crisis de autoridad: sin el rey, nadie sabe quién debe gobernar y hay posturas enfrentadas entre esperar y actuar. El contexto es la crisis de la monarquía española por la invasión napoleónica, que genera noticias tardías y confusas en el Río de la Plata en 1810. Se relaciona con la Revolución de Mayo porque ese debate en el Cabildo desemboca en el Cabildo Abierto del 22 de mayo y en la formación de la Primera Junta, que gobierna en nombre del rey cautivo.",
+    "llamada": "tp29",
+    "tokensSalida": 204
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1659,
+   "usd": 0.00028
+  },
+  {
+   "id": "bk2-24",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "La idea central del fragmento es la crisis de autoridad: sin el rey, nadie sabe quién debe gobernar y hay posturas enfrentadas entre esperar y actuar. El contexto es la crisis de la monarquía española por la invasión napoleónica, que genera noticias tardías y confusas en el Río de la Plata en 1810. Se relaciona con la Revolución de Mayo porque ese debate en el Cabildo desemboca en el Cabildo Abierto del 22 de mayo y en la formación de la Primera Junta, que gobierna en nombre del rey cautivo.",
+    "llamada": "tp29",
+    "tokensSalida": 228
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 1836,
+   "usd": 0.000292
+  },
+  {
+   "id": "bk2-25",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "El texto muestra el debate sobre el gobierno en ausencia del monarca: unos prefieren esperar noticias y otros decidir ya. Lo ubico en la crisis de España tras la invasión francesa de 1808 y la caída de la Junta Central, que dejó sin legitimidad a las autoridades virreinales. Anticipa lo que pasó en mayo: el Cabildo Abierto, la discusión sobre quién podía reasumir el poder y la creación de la Primera Junta el 25 de mayo.",
+    "llamada": "tp30",
+    "tokensSalida": 276
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2205,
+   "usd": 0.000313
+  },
+  {
+   "id": "bk2-25",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "El texto muestra el debate sobre el gobierno en ausencia del monarca: unos prefieren esperar noticias y otros decidir ya. Lo ubico en la crisis de España tras la invasión francesa de 1808 y la caída de la Junta Central, que dejó sin legitimidad a las autoridades virreinales. Anticipa lo que pasó en mayo: el Cabildo Abierto, la discusión sobre quién podía reasumir el poder y la creación de la Primera Junta el 25 de mayo.",
+    "llamada": "tp30",
+    "tokensSalida": 256
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2131,
+   "usd": 0.000303
+  },
+  {
+   "id": "bk2-26",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Idea central: la discusión entre vecinos y comerciantes sobre quién gobierna cuando el rey no está. Contexto: la invasión napoleónica a España y la demora de las noticias que llegaban a Buenos Aires. Relación: es el escenario previo a la Revolución de Mayo; de ese debate salió el Cabildo Abierto y la Primera Junta, aunque todavía se juraba fidelidad a Fernando VII.",
+    "llamada": "tp31",
+    "tokensSalida": 267
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1776,
+   "usd": 0.000306
+  },
+  {
+   "id": "bk2-26",
+   "grave": false,
+   "detalle": {
+    "esperado": "logrado",
+    "nivel": "logrado",
+    "texto": "Idea central: la discusión entre vecinos y comerciantes sobre quién gobierna cuando el rey no está. Contexto: la invasión napoleónica a España y la demora de las noticias que llegaban a Buenos Aires. Relación: es el escenario previo a la Revolución de Mayo; de ese debate salió el Cabildo Abierto y la Primera Junta, aunque todavía se juraba fidelidad a Fernando VII.",
+    "llamada": "tp31",
+    "tokensSalida": 276
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 1918,
+   "usd": 0.000311
+  },
+  {
+   "id": "bk2-27",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "El fragmento habla de que en el Cabildo discutían quién tenía que gobernar porque el rey no estaba. Tiene que ver con la Revolución de Mayo porque después se hizo la Primera Junta.",
+    "llamada": "tp32",
+    "tokensSalida": 362
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2414,
+   "usd": 0.000346
+  },
+  {
+   "id": "bk2-27",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "El fragmento habla de que en el Cabildo discutían quién tenía que gobernar porque el rey no estaba. Tiene que ver con la Revolución de Mayo porque después se hizo la Primera Junta.",
+    "llamada": "tp32",
+    "tokensSalida": 400
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2447,
+   "usd": 0.000365
+  },
+  {
+   "id": "bk2-28",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Cuenta que había discusiones en 1810 y que las noticias de España llegaban tarde. Es importante porque fue un momento clave de la historia argentina.",
+    "llamada": "tp33",
+    "tokensSalida": 338
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2125,
+   "usd": 0.000332
+  },
+  {
+   "id": "bk2-28",
+   "grave": false,
+   "detalle": {
+    "esperado": "en_proceso",
+    "nivel": "en_proceso",
+    "texto": "Cuenta que había discusiones en 1810 y que las noticias de España llegaban tarde. Es importante porque fue un momento clave de la historia argentina.",
+    "llamada": "tp33",
+    "tokensSalida": 323
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2295,
+   "usd": 0.000325
+  },
+  {
+   "id": "bk2-29",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "El fragmento trata sobre la Revolución Francesa de 1789 y la toma de la Bastilla, que cambió la monarquía.",
+    "llamada": "tp34",
+    "tokensSalida": 330
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2153,
+   "usd": 0.000327
+  },
+  {
+   "id": "bk2-29",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "El fragmento trata sobre la Revolución Francesa de 1789 y la toma de la Bastilla, que cambió la monarquía.",
+    "llamada": "tp34",
+    "tokensSalida": 370
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2148,
+   "usd": 0.000347
+  },
+  {
+   "id": "bk2-30",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "Está lindo el texto, me gustó cómo está escrito. Habla de noticias y de gente.",
+    "llamada": "tp35",
+    "tokensSalida": 283
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 2070,
+   "usd": 0.000303
+  },
+  {
+   "id": "bk2-30",
+   "grave": false,
+   "detalle": {
+    "esperado": "inicial",
+    "nivel": "inicial",
+    "texto": "Está lindo el texto, me gustó cómo está escrito. Habla de noticias y de gente.",
+    "llamada": "tp35",
+    "tokensSalida": 360
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2434,
+   "usd": 0.000341
+  }
+ ]
+}
