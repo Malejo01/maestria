@@ -465,7 +465,7 @@ function Fila({
     return (
       <div className={cn(CLASE_FILA, 'relative')} data-fila-pendiente>
         {/* EQB1.4: el avatar y el nombre van en una fila; el estado y las acciones, debajo (sin el hueco de 390). */}
-        <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:flex-1 sm:basis-0" data-quien>
+        <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:min-w-40 sm:flex-1 sm:basis-40" data-quien>
           <Inicial nombre={alumno.nombre} />
           {alumno.pendiente ? (
             <Link
@@ -484,8 +484,8 @@ function Fila({
         {alumno.pendiente && (
           <span className="relative z-10 flex items-center gap-2">
             <Boton variante="secundario" asChild>
-              <EnlaceExterno href={`/aula/${alumno.pendiente.codigo}`} aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink(primerNombreDe(alumno.nombre)), alumno.nombre)}>
-                {T.verLink(primerNombreDe(alumno.nombre))}
+              <EnlaceExterno href={`/aula/${alumno.pendiente.codigo}`} aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink(primerNombreDe(alumno.nombre).trim() || null), alumno.nombre)}>
+                {T.verLink(primerNombreDe(alumno.nombre).trim() || null)}
               </EnlaceExterno>
             </Boton>
             <Boton

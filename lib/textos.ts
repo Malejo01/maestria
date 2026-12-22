@@ -546,7 +546,7 @@ export const MIS_ALUMNOS = {
   vista: { etiqueta: 'Cómo ver el listado', lista: 'Lista', planilla: 'Planilla' },
   todaviaNoEntro: 'Todavía no entró',
   /** EQB1.4 · El link personal dice de quién es y que es solo suyo (el de la materia es para todos). */
-  verLink: (nombre: string) => `Link de ${nombre} (solo suyo)`,
+  verLink: (nombre?: string | null) => (nombre?.trim() ? `Link de ${nombre.trim()} (solo suyo)` : 'Su link (solo suyo)'),
   quitar: (nombre: string) => `Quitar a ${nombre} del listado`,
   /** O17: va como texto oculto delante del nombre, para que lo que se lee esté en el nombre accesible. */
   verFichaDe: 'Ver la ficha de',
@@ -866,8 +866,8 @@ export const FICHA_PEDAGOGICA = {
     return de ? `Cuando ${de} entre con su link, vas a ver acá cómo le va.` : 'Cuando entre con su link, vas a ver acá cómo le va.'
   },
   /** EQB1.4 · Lo que todavía no está en la ficha de quien no entró. */
-  aparecenCuando: 'Cuando haga una tarea, acá van a aparecer «Contarle cómo le fue» y «Compartir informe».',
-  verLink: (nombre: string) => `Link de ${nombre} (solo suyo)`,
+  aparecenCuando: () => `Cuando haga una tarea, acá van a aparecer «${MENSAJES_WHATSAPP.botones.contarComoLeFue}» y «${INFORME_FAMILIA.compartir}».`,
+  verLink: (nombre?: string | null) => (nombre?.trim() ? `Link de ${nombre.trim()} (solo suyo)` : 'Su link (solo suyo)'),
   rinde: { hoy: 'Rinde hoy', manana: 'Rinde mañana', en: (dias: number) => `Rinde en ${contar(dias, 'día', 'días')}` },
 } as const
 

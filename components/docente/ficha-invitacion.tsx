@@ -183,13 +183,13 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
         {datos.grupo && (
           <Boton variante="secundario" className="shrink-0" asChild>
             <EnlaceExterno href={`/aula/${datos.grupo.codigo}`}>
-              {T.verLink(primerNombreDe(nombre || datos.nombre))}
+              {T.verLink(primerNombreDe(nombre || datos.nombre).trim() || null)}
             </EnlaceExterno>
           </Boton>
         )}
       </header>
 
-      <p className="nota text-texto-suave" data-aparecen-cuando>{T.aparecenCuando}</p>
+      {datos.disponible && <p className="nota text-texto-suave" data-aparecen-cuando>{T.aparecenCuando()}</p>}
 
       <SubirPrograma
         {...subirPrograma.dialogoProps}
