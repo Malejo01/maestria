@@ -9,8 +9,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/topes-docente'
 import { ERRORES_API } from '@/lib/textos'
 import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
-import { tieneLa052 } from '@/lib/destinatarios-server'
-import { mandadasDesdeFilas, TOPE_DE_MANDADAS } from '@/lib/tarea-docente'
+import { leerMandadas } from '@/lib/mandadas-server'
 
 /**
  * Forma del SELECT sobre `teacher_quizzes` — ver
@@ -39,43 +38,6 @@ interface TeacherQuizRow {
   tipo: string | null
   /** AM5: 'true' si es un borrador (058), leído con to_jsonb: NULL sin la migración. */
   borrador: string | null
-}
-
-/**
- * CG6 · A quién se mandó cada tarea de la docente: una fila por asignación, con la cantidad de destinatarios contada en
- * la base (GROUP BY). Solo grupos abiertos de ella y tareas de ella. Sin la 052 no se lee la tabla de destinatarios
- * (la válvula de siempre): las asignaciones individuales siguen contando 1 y las «para varios» no existen.
- */
-async function leerMandadas(userId: string) {
-  const con052 = await tieneLa052()
-  const filas = (con052
-    ? await sql`
-        SELECT a.teacher_quiz_id, a.classroom_id, c.name, a.due_at, a.opens_at,
-               (to_jsonb(a) ->> 'solo_user_id' IS NOT NULL OR to_jsonb(a) ->> 'solo_invitacion_id' IS NOT NULL) AS individual,
-               COALESCE((to_jsonb(a) ->> 'para_varios')::boolean, false) AS para_varios,
-               COUNT(d.assignment_id)::int AS destinatarios
-        FROM classroom_assignments a
-        JOIN classrooms c ON c.id = a.classroom_id
-        LEFT JOIN classroom_assignment_alumnos d ON d.assignment_id = a.id
-        WHERE c.teacher_id = ${userId} AND c.status = 'open'
-          AND a.teacher_quiz_id IN (SELECT id FROM teacher_quizzes WHERE user_id = ${userId})
-        GROUP BY a.id, c.name
-        ORDER BY a.created_at DESC NULLS LAST, a.id DESC
-        LIMIT ${TOPE_DE_MANDADAS}
-      `
-    : await sql`
-        SELECT a.teacher_quiz_id, a.classroom_id, c.name, a.due_at, a.opens_at,
-               (to_jsonb(a) ->> 'solo_user_id' IS NOT NULL OR to_jsonb(a) ->> 'solo_invitacion_id' IS NOT NULL) AS individual,
-               false AS para_varios,
-               0 AS destinatarios
-        FROM classroom_assignments a
-        JOIN classrooms c ON c.id = a.classroom_id
-        WHERE c.teacher_id = ${userId} AND c.status = 'open'
-          AND a.teacher_quiz_id IN (SELECT id FROM teacher_quizzes WHERE user_id = ${userId})
-        ORDER BY a.created_at DESC NULLS LAST, a.id DESC
-        LIMIT ${TOPE_DE_MANDADAS}
-      `) as Record<string, unknown>[]
-  return mandadasDesdeFilas(filas)
 }
 
 export async function GET(req: Request) {

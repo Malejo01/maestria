@@ -1319,7 +1319,7 @@ export const MIS_TAREAS = {
   /** Mientras se lee: sin número. "(0)" sería afirmar algo que todavía no se sabe. */
   guardadasSinContar: 'Listas para mandar',
   /** CG6 · A quién se mandó la tarea, en una línea (sin contar entregas ni intentos). Nada si nunca se mandó. */
-  mandadaA: (grupos: string[], alumnos: number, programadaPara: string | null = null): string | null => {
+  mandadaA: (grupos: string[], alumnos: number, programadaPara: string | null = null, deLaMateria: { total: number; nombres: string[] } | null = null): string | null => {
     const partes: string[] = []
     if (grupos.length === 1) partes.push(grupos[0])
     else if (grupos.length > 1) {
@@ -1329,6 +1329,14 @@ export const MIS_TAREAS = {
       partes.push(`${contar(grupos.length, 'grupo', 'grupos')}: ${nombres}${resto > 0 ? ` y +${resto}` : ''}`)
     }
     if (alumnos > 0) partes.push(contar(alumnos, 'alumno', 'alumnos'))
+    // EQB1.3 · En la materia de una docente particular el grupo es oculto (se llama como la materia): con 1 o 2 destinatarios
+    // se los nombra; con 3 o más se dice el total exacto (los nombres que llegan son pocos, no alcanzan para contar).
+    if (deLaMateria && deLaMateria.total > 0) {
+      const { total, nombres: quienes } = deLaMateria
+      if (total === 1 && quienes.length === 1) partes.push(quienes[0])
+      else if (total === 2 && quienes.length === 2) partes.push(`${quienes[0]} y ${quienes[1]}`)
+      else partes.push(contar(total, 'alumno', 'alumnos'))
+    }
     if (partes.length === 0) return null
     const destino = partes.join(' y a ')
     // CG7c · Una tarea que todavía no abre no está «mandada» a nadie que la pueda ver: se dice cuándo abre.
@@ -1337,6 +1345,20 @@ export const MIS_TAREAS = {
   hechasSinContar: 'Las que probé yo',
   /** EQB1.2 · En la tarjeta de una tarea mandada: lleva a la planilla «Quién hizo». */
   verQuienLaHizo: 'Ver quién la hizo',
+  /** EQB1.3 · Los borradores (tareas a medio armar) van juntos al final, plegados, para que no se confundan con las listas. */
+  sinTerminar: {
+    titulo: (n: number) => `Sin terminar (${n})`,
+    abrir: (n: number) => `Mostrar las tareas sin terminar (${n})`,
+    cerrar: (n: number) => `Ocultar las tareas sin terminar (${n})`,
+    borrarTodos: 'Borrar los borradores',
+    dialogo: {
+      titulo: (n: number) => `¿Borrar ${n === 1 ? 'el borrador' : `los ${n} borradores`}?`,
+      detalle: 'Se borran con sus preguntas. Las tareas listas para mandar no se tocan. No se puede deshacer.',
+    },
+    confirmar: 'Sí, borrarlos',
+    noBorrar: 'No borrar',
+    borrados: (n: number) => (n === 1 ? 'Listo, borraste 1 borrador.' : `Listo, borraste ${n} borradores.`),
+  },
   masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
   sinHechas: {
     titulo: 'Todavía no probaste ninguna tarea',

@@ -11,12 +11,12 @@ import { lineaMandada, tareaDesdeFila } from '@/lib/tarea-docente'
 import { pedirJson } from '@/lib/pedir-json'
 import { DUPLICAR_TAREA } from '@/lib/textos'
 import { EXAMEN_IMPRESO, EXPORTAR_MOODLE, TAREA_IMPRESA } from '@/lib/textos'
-import { MoreHorizontal } from 'lucide-react'
+import { ChevronDown, MoreHorizontal } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import Link from 'next/link'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { MIS_TAREAS as T } from '@/lib/textos'
 
@@ -31,14 +31,14 @@ import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoListaDeTareas } from '@/components/docente/esqueletos'
 import { resumirTemas } from '@/lib/alumnos-docente'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
-import { filtrarPorTipo, type FiltroDeTipo } from '@/lib/tarea-docente'
+import { filtrarPorTipo, separarBorradores, type FiltroDeTipo } from '@/lib/tarea-docente'
 import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { useToast } from '@/hooks/use-toast'
 import { contarMarcadas } from '@/lib/corregir-tipos'
 import { guardarPreguntas } from '@/lib/guardar-preguntas'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
-import { BORRADOR, CORREGIR_TIPOS, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
+import { BORRADOR, CORREGIR_TIPOS, ERRORES, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { useAppStore } from '@/lib/store'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
@@ -165,7 +165,48 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
   // L1: los cuestionarios del diagnóstico salían mezclados con las tareas.
   const [tipo, setTipo] = useState<FiltroDeTipo>('todas')
   const hayDiagnosticos = teacherQuizzes.some((quiz) => quiz.tipo === 'diagnostico')
-  const visibles = filtrarPorTipo(teacherQuizzes, hayDiagnosticos ? tipo : 'todas')
+  const filtradas = filtrarPorTipo(teacherQuizzes, hayDiagnosticos ? tipo : 'todas')
+  // EQB1.3 · Los borradores van juntos al final, plegados bajo «Sin terminar (N)».
+  const { listas, borradores } = separarBorradores(filtradas)
+  const [sinTerminarAbierto, setSinTerminarAbierto] = useState(false)
+  const [borrandoBorradores, setBorrandoBorradores] = useState(false)
+  const [ocupadoBorrando, setOcupadoBorrando] = useState(false)
+  const pestanaListasRef = useRef<HTMLButtonElement>(null)
+  const focoALasListas = useRef(false)
+  const visibles = sinTerminarAbierto ? [...listas, ...borradores] : listas
+  const cabeceraSinTerminar = borradores.length > 0 && (
+    <li data-sin-terminar className="flex flex-wrap items-center justify-between gap-2 lg:col-span-2">
+      <button
+        type="button"
+        aria-expanded={sinTerminarAbierto}
+        aria-label={sinTerminarAbierto ? T.sinTerminar.cerrar(borradores.length) : T.sinTerminar.abrir(borradores.length)}
+        className="cuerpo-s flex min-h-11 items-center gap-2 rounded-md px-1 font-semibold text-texto"
+        onClick={() => setSinTerminarAbierto(!sinTerminarAbierto)}
+      >
+        {T.sinTerminar.titulo(borradores.length)}
+        <ChevronDown aria-hidden="true" strokeWidth={TRAZO_ICONO} className={`size-5 shrink-0 motion-safe:transition-transform ${sinTerminarAbierto ? 'rotate-180' : ''}`} />
+      </button>
+      <Boton variante="secundario" onClick={() => setBorrandoBorradores(true)}>
+        {T.sinTerminar.borrarTodos}
+      </Boton>
+    </li>
+  )
+  async function borrarLosBorradores() {
+    setOcupadoBorrando(true)
+    const res = await pedirJson<{ ids: number[] }>('/api/teacher/quizzes/borradores', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: borradores.map((q) => q.id) }) })
+    setOcupadoBorrando(false)
+    setBorrandoBorradores(false)
+    if ('error' in res) {
+      toast({ variant: 'destructive', title: ERRORES.borrarCuestionario.titulo, description: res.error })
+      return
+    }
+    const ids = new Set(res.data.ids)
+    setTeacherQuizzes(teacherQuizzes.filter((q) => !ids.has(q.id)))
+    setSinTerminarAbierto(false)
+    // Lo que se tocó ya no existe: el foco va a «Listas para mandar» (ver `alCerrarFoco` del diálogo).
+    focoALasListas.current = true
+    toast({ title: T.sinTerminar.borrados(ids.size) })
+  }
 
   return (
     <>
@@ -270,7 +311,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
             <Tabs defaultValue="guardados">
               {/* LS38: el base del trigger mide 36 px; para el dedo, 44. */}
               <TabsList>
-                <TabsTrigger value="guardados" className="min-h-11">
+                <TabsTrigger ref={pestanaListasRef} value="guardados" className="min-h-11">
                   {tareasLeidas ? T.guardadas(teacherQuizzes.length) : T.guardadasSinContar}
                 </TabsTrigger>
                 <TabsTrigger value="realizados" className="min-h-11">
@@ -286,7 +327,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                     accion={<Boton onClick={() => setTeacherSection('crear')}>{PANEL_DOCENTE.tareas.armar}</Boton>}
                   />
                 )}
-                {tareasLeidas && teacherQuizzes.length > 0 && visibles.length === 0 && (
+                {tareasLeidas && teacherQuizzes.length > 0 && filtradas.length === 0 && (
                   <EstadoVacio
                     nivel="p"
                     titulo={T.sinDelTipo}
@@ -298,91 +339,95 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   />
                 )}
                 <ul role="list" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                  {visibles.map((quiz) => (
-                    <li key={quiz.id} className="flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4">
-                      <div>
-                        {quiz.borrador && (
-                          <span className="etiqueta mb-1 mr-1 inline-block rounded-sm border border-flojo bg-flojo-fondo px-2 py-0.5 font-bold text-texto">
-                            {BORRADOR.etiqueta}
-                          </span>
-                        )}
-                        {quiz.tipo === 'diagnostico' && (
-                          <span className="etiqueta mb-1 inline-block rounded-sm border border-accion-tenue-borde bg-accion-tenue px-2 py-0.5 text-accion">
-                            {T.diagnostico}
-                          </span>
-                        )}
-                        <h2 className="cuerpo text-texto">{tituloEnLista(quiz)}</h2>
-                        <p className="nota text-texto-suave">
-                          {materiaDeTarea(quiz)} · {T.preguntas(quiz.questionCount)} · {T.modo[quiz.mode]}
-                        </p>
-                        <TemasDeTarea temas={quiz.selectedTopics.map((topic) => topic?.name)} />
-                        {lineaMandada(quiz.mandadas) && (
-                          <p className="cuerpo-s mt-1 text-texto" data-mandada-a>
-                            {lineaMandada(quiz.mandadas)}
+                  {visibles.map((quiz, i) => (
+                    <Fragment key={quiz.id}>
+                      {quiz.borrador && (i === 0 || !visibles[i - 1].borrador) && cabeceraSinTerminar}
+                      <li className="flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4">
+                        <div>
+                          {quiz.borrador && (
+                            <span className="etiqueta mb-1 mr-1 inline-block rounded-sm border border-flojo bg-flojo-fondo px-2 py-0.5 font-bold text-texto">
+                              {BORRADOR.etiqueta}
+                            </span>
+                          )}
+                          {quiz.tipo === 'diagnostico' && (
+                            <span className="etiqueta mb-1 inline-block rounded-sm border border-accion-tenue-borde bg-accion-tenue px-2 py-0.5 text-accion">
+                              {T.diagnostico}
+                            </span>
+                          )}
+                          <h2 className="cuerpo text-texto">{tituloEnLista(quiz)}</h2>
+                          <p className="nota text-texto-suave">
+                            {materiaDeTarea(quiz)} · {T.preguntas(quiz.questionCount)} · {T.modo[quiz.mode]}
                           </p>
+                          <TemasDeTarea temas={quiz.selectedTopics.map((topic) => topic?.name)} />
+                          {lineaMandada(quiz.mandadas) && (
+                            <p className="cuerpo-s mt-1 text-texto" data-mandada-a>
+                              {lineaMandada(quiz.mandadas)}
+                            </p>
+                          )}
+                          {/* EQB1.2 · Una tarea mandada se sigue desde su tarjeta: lleva a «Quién hizo» de esa tarea. */}
+                          {!quiz.borrador && hrefDeQuienHizo(quiz.mandadas, quiz.id) && (
+                            <Link
+                              href={hrefDeQuienHizo(quiz.mandadas, quiz.id)!}
+                              aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verQuienLaHizo, quiz.title)}
+                              data-ver-quien-la-hizo
+                              className="cuerpo-s mt-1 inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+                            >
+                              {T.verQuienLaHizo}
+                            </Link>
+                          )}
+                        </div>
+
+                        {/* N2: lo marcado se corrige de una vez, con antes → después. */}
+                        {contarMarcadas(quiz.questions) > 0 && (
+                          <Boton variante="secundario" className="self-start border-flojo text-flojo hover:border-flojo hover:text-flojo" aria-label={ETIQUETAS_ACCESIBLES.conContexto(CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions)), quiz.title)} onClick={() => setCorrigiendo(quiz)}>
+                            {CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions))}
+                          </Boton>
                         )}
-                        {/* EQB1.2 · Una tarea mandada se sigue desde su tarjeta: lleva a «Quién hizo» de esa tarea. */}
-                        {!quiz.borrador && hrefDeQuienHizo(quiz.mandadas, quiz.id) && (
-                          <Link
-                            href={hrefDeQuienHizo(quiz.mandadas, quiz.id)!}
-                            aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verQuienLaHizo, quiz.title)}
-                            data-ver-quien-la-hizo
-                            className="cuerpo-s mt-1 inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
-                          >
-                            {T.verQuienLaHizo}
-                          </Link>
-                        )}
-                      </div>
 
-                      {/* N2: lo marcado se corrige de una vez, con antes → después. */}
-                      {contarMarcadas(quiz.questions) > 0 && (
-                        <Boton variante="secundario" className="self-start border-flojo text-flojo hover:border-flojo hover:text-flojo" aria-label={ETIQUETAS_ACCESIBLES.conContexto(CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions)), quiz.title)} onClick={() => setCorrigiendo(quiz)}>
-                          {CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions))}
-                        </Boton>
-                      )}
-
-                      {/* AM5: un borrador no se manda ni se comparte: se sigue revisando. */}
-                      {quiz.borrador ? (
-                        <Boton className="self-start" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.seguirRevisando, quiz.title)} disabled={abriendoBorrador === quiz.id} onClick={() => void seguirRevisando(quiz)}>
-                          {BORRADOR.seguirRevisando}
-                        </Boton>
-                      ) : (
-                        /* Una sola acción principal por tarea: mandarla. */
-                        <Boton
-                          className="self-start"
-                          data-recorrido="asignar"
-                          aria-label={ETIQUETAS_ACCESIBLES.conContexto(necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan), quiz.title)}
-                          onClick={() => mandarOAprobar(quiz)}
-                        >
-                          {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)}
-                        </Boton>
-                      )}
-
-                      <div className="flex flex-wrap gap-2">
+                        {/* AM5: un borrador no se manda ni se comparte: se sigue revisando. */}
                         {quiz.borrador ? (
-                          /* Borrar no se deshace: pide confirmación con el nombre (ConfirmarAccion, al final). */
-                          <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.borrar, quiz.title)} onClick={() => setBorrando(quiz.id)}>
-                            {BORRADOR.borrar}
+                          <Boton className="self-start" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.seguirRevisando, quiz.title)} disabled={abriendoBorrador === quiz.id} onClick={() => void seguirRevisando(quiz)}>
+                            {BORRADOR.seguirRevisando}
                           </Boton>
                         ) : (
-                          <>
-                            {/* Una sola acción principal: sin aprobar, «Revisá y aprobá para mandar» ya abre la revisión. */}
-                            <MasAccionesDeTarea
-                              quiz={quiz}
-                              onRevisar={necesitaRevision(quiz) ? undefined : () => setRevisandoQuiz(quiz)}
-                              duplicando={duplicando === quiz.id}
-                              exportando={exportingQuizId === quiz.id}
-                              onVerComoAlumno={() => handlePreviewQuiz(quiz)}
-                              onDuplicar={() => void duplicarYMandar(quiz.id)}
-                              onProbar={() => handleRunQuiz(quiz)}
-                              onExportar={(formato) => handleExportQuiz(quiz, formato)}
-                              onBorrar={() => setBorrando(quiz.id)}
-                            />
-                          </>
+                          /* Una sola acción principal por tarea: mandarla. */
+                          <Boton
+                            className="self-start"
+                            data-recorrido="asignar"
+                            aria-label={ETIQUETAS_ACCESIBLES.conContexto(necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan), quiz.title)}
+                            onClick={() => mandarOAprobar(quiz)}
+                          >
+                            {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)}
+                          </Boton>
                         )}
-                      </div>
-                    </li>
+
+                        <div className="flex flex-wrap gap-2">
+                          {quiz.borrador ? (
+                            /* Borrar no se deshace: pide confirmación con el nombre (ConfirmarAccion, al final). */
+                            <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.borrar, quiz.title)} onClick={() => setBorrando(quiz.id)}>
+                              {BORRADOR.borrar}
+                            </Boton>
+                          ) : (
+                            <>
+                              {/* Una sola acción principal: sin aprobar, «Revisá y aprobá para mandar» ya abre la revisión. */}
+                              <MasAccionesDeTarea
+                                quiz={quiz}
+                                onRevisar={necesitaRevision(quiz) ? undefined : () => setRevisandoQuiz(quiz)}
+                                duplicando={duplicando === quiz.id}
+                                exportando={exportingQuizId === quiz.id}
+                                onVerComoAlumno={() => handlePreviewQuiz(quiz)}
+                                onDuplicar={() => void duplicarYMandar(quiz.id)}
+                                onProbar={() => handleRunQuiz(quiz)}
+                                onExportar={(formato) => handleExportQuiz(quiz, formato)}
+                                onBorrar={() => setBorrando(quiz.id)}
+                              />
+                            </>
+                          )}
+                        </div>
+                      </li>
+                    </Fragment>
                   ))}
+                  {!sinTerminarAbierto && borradores.length > 0 && cabeceraSinTerminar}
                 </ul>
               </TabsContent>
               <TabsContent value="realizados" className="space-y-3">
@@ -455,6 +500,24 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
           const id = borrando
           setBorrando(null)
           if (id !== null) void handleDeleteQuiz(id)
+        }}
+      />
+
+      {/* EQB1.3 · Borrar todos los borradores no se deshace: se pregunta cuántos. */}
+      <ConfirmarAccion
+        abierto={borrandoBorradores}
+        titulo={T.sinTerminar.dialogo.titulo(borradores.length)}
+        detalle={T.sinTerminar.dialogo.detalle}
+        textoConfirmar={T.sinTerminar.confirmar}
+        textoCancelar={T.sinTerminar.noBorrar}
+        ocupado={ocupadoBorrando}
+        alCancelar={() => setBorrandoBorradores(false)}
+        alConfirmar={() => void borrarLosBorradores()}
+        alCerrarFoco={(e) => {
+          if (!focoALasListas.current) return
+          focoALasListas.current = false
+          e.preventDefault()
+          pestanaListasRef.current?.focus()
         }}
       />
 
