@@ -25,6 +25,7 @@ import type { AlumnoDelInforme, TareaDelInforme } from './use-informe-del-grupo'
 import { nombreDeArchivo } from '@/lib/nombre-de-archivo'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { armarCsv } from '@/lib/csv-seguro'
+import { fechaCortaConCeroAR } from '@/lib/fecha-ar'
 
 const T = PAGINA_DEL_GRUPO.planilla
 
@@ -52,13 +53,32 @@ export function tareasConColumna(tareas: TareaDelInforme[]): TareaDelInforme[] {
 }
 
 /**
+ * EQB5.4 · Los encabezados de las columnas por tarea. Si dos tienen el mismo título llevan la fecha de la tarea
+ * («Tarea 1 (12/12)»; sin fecha, su número), para que en la planilla no queden dos columnas iguales.
+ */
+export function encabezadosDeTareas(columnas: TareaDelInforme[]): string[] {
+  const veces = new Map<string, number>()
+  columnas.forEach((t) => veces.set(t.title, (veces.get(t.title) ?? 0) + 1))
+  const con = columnas.map((t) => {
+    if ((veces.get(t.title) ?? 0) < 2) return t.title
+    const dia = t.opensAt ?? t.dueAt
+    const fecha = dia ? fechaCortaConCeroAR(dia) : ''
+    return `${t.title} (${fecha || `#${t.id}`})`
+  })
+  // Misma tarea y mismo día: se distingue por el número.
+  const repetidos = new Map<string, number>()
+  con.forEach((h) => repetidos.set(h, (repetidos.get(h) ?? 0) + 1))
+  return con.map((h, i) => ((repetidos.get(h) ?? 0) > 1 ? h.replace(/\)$/, ` #${columnas[i].id})`) : h))
+}
+
+/**
  * Las filas del CSV, en el orden en que se ven. EQB4.2: después de las columnas de siempre, una por tarea con la mejor
  * nota del alumno (vacía si no la hizo), para no correr las que ya estaban.
  */
 export function filasDelCsv(alumnos: AlumnoDelInforme[], tareas: TareaDelInforme[] = []): string[][] {
   const columnas = tareasConColumna(tareas)
   return [
-    [...T.columnas, ...columnas.map((t) => t.title)],
+    [...T.columnas, ...encabezadosDeTareas(columnas)],
     ...alumnos.map((alumno) => [
       alumno.displayName,
       alumno.isVerified ? T.si : T.no,

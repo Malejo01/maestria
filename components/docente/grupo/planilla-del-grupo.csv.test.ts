@@ -16,6 +16,20 @@ const tarea = (id: number, title: string, extra: Partial<TareaDelInforme> = {}):
 })
 
 describe('CSV de notas del grupo · EQB4.2', () => {
+  it('EQB5.4 · títulos repetidos llevan la fecha de la tarea; los únicos quedan igual', () => {
+    const tareas = [
+      tarea(3, 'Única'),
+      tarea(2, 'Tarea 1', { opensAt: '2026-12-15T15:00:00.000Z' }),
+      tarea(1, 'Tarea 1', { opensAt: '2026-12-12T15:00:00.000Z' }),
+    ]
+    expect(filasDelCsv([alumno('Ana')], tareas)[0].slice(T.columnas.length)).toEqual(['Tarea 1 (12/12)', 'Tarea 1 (15/12)', 'Única'])
+  })
+
+  it('EQB5.4 · mismo título y sin fecha: lleva su número', () => {
+    const h = filasDelCsv([alumno('Ana')], [tarea(2, 'Tarea 1'), tarea(1, 'Tarea 1')])[0].slice(T.columnas.length)
+    expect(h).toEqual(['Tarea 1 (#1)', 'Tarea 1 (#2)'])
+  })
+
   it('«Verificado» pasa a «Entró con cuenta»', () => {
     expect(T.columnas[1]).toBe('Entró con cuenta')
     expect(T.columnas).not.toContain('Verificado')

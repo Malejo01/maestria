@@ -113,6 +113,7 @@ export function filasDeTarea(alumnos: AlumnoEnTarea[], conEstado = true): FilaDe
     promedio: alumno.mejor,
     mejor: alumno.mejor,
     ultimaActividad: alumno.ultimo,
+    // EQB5.4 · La fila no trae temas por alumno (la ruta de la tarea no los devuelve): sin consulta nueva, `reforzar` va vacío.
     temasFlojos: 0,
     ...(conEstado ? { estado: estadoDeAlumno(alumno) } : {}),
     alumno,

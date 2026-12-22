@@ -20,4 +20,12 @@ describe('nombreDeArchivo · EQB4.2', () => {
   it('un nombre que empieza con = no queda como fórmula', () => {
     expect(nombreDeArchivo('=HYPERLINK("x")')).toBe('hyperlink-x')
   })
+  it('EQB5.4 · corta en 80 caracteres sin dejar un guion al final', () => {
+    const largo = nombreDeArchivo('palabra '.repeat(30))
+    expect(largo.length).toBeLessThanOrEqual(80)
+    expect(largo.endsWith('-')).toBe(false)
+    // «palabra-» repetido: el corte en 80 cae justo en un guion (8 * 10 = 80).
+    expect(nombreDeArchivo('palabra '.repeat(30))).toBe('palabra-'.repeat(9) + 'palabra')
+    expect(nombreDeArchivo('a'.repeat(100))).toBe('a'.repeat(80))
+  })
 })
