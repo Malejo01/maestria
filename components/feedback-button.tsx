@@ -175,9 +175,15 @@ export function FeedbackButton() {
     ? ({ '--feedback-bottom': `calc(var(--alto-barra-de-accion, ${QUIZ_ACTION_BAR_FALLBACK_PX}px) + 0.75rem)` } as React.CSSProperties)
     : undefined
 
+  // COM9f: el control del cuestionario (dentro de la capa) pide abrir el reporte y se anota acá para recibir el foco al cerrar.
+  const volverARef = useRef<HTMLElement | null>(null)
+
   const close = useCallback(() => {
     setContext(null)
-    triggerRef.current?.focus()
+    const origen = volverARef.current
+    volverARef.current = null
+    const destino = origen && origen.isConnected && !origen.closest('[inert]') ? origen : triggerRef.current
+    destino?.focus()
   }, [])
 
   const openWithContext = () => {
@@ -215,7 +221,11 @@ export function FeedbackButton() {
     abrirRef.current = openWithContext
   })
   useEffect(() => {
-    const alPedir = () => abrirRef.current()
+    const alPedir = (e: Event) => {
+      const origen = (e as CustomEvent<{ volverA?: HTMLElement | null } | undefined>).detail?.volverA
+      volverARef.current = origen instanceof HTMLElement ? origen : null
+      abrirRef.current()
+    }
     window.addEventListener(EVENTO_ABRIR_REPORTE, alPedir)
     return () => window.removeEventListener(EVENTO_ABRIR_REPORTE, alPedir)
   }, [])
@@ -439,7 +449,11 @@ export function FeedbackButton() {
         layout={!reduceMotion}
         transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
         whileTap={reduceMotion ? undefined : { scale: 0.94 }}
-        onClick={() => (open ? close() : openWithContext())}
+        onClick={() => {
+          volverARef.current = null
+          if (open) close()
+          else openWithContext()
+        }}
         // Solo puntero que no sea táctil y foco de teclado: tras un toque en el
         // celular o tras cerrar el formulario con el mouse no queda desplegado.
         onPointerEnter={(e) => {

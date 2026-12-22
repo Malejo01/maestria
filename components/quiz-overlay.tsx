@@ -5,6 +5,7 @@ import { CUESTIONARIO_A_PANTALLA } from '@/lib/textos'
 import { CONTROLES, useFocoDentro } from '@/hooks/use-foco-dentro'
 import { useFondoInerte } from '@/hooks/use-fondo-inerte'
 import { useAppStore } from '@/lib/store'
+import { ReportarDesdeElCuestionario } from './reportar-desde-el-cuestionario'
 import { LoadingScreen } from './loading-screen'
 import { QuizEngine } from './quiz-engine'
 import { ResultsScreen } from './results-screen'
@@ -115,6 +116,8 @@ export function QuizOverlay() {
       {activeView === 'loading' && <LoadingScreen />}
       {activeView === 'quiz' && <QuizEngine />}
       {activeView === 'results' && <ResultsScreen />}
+      {/* COM9f: en el cuestionario el control va en su encabezado; en la espera y en los resultados, arriba a la derecha de la capa. */}
+      {activeView !== 'quiz' && <ReportarDesdeElCuestionario className="fixed right-3 top-3 z-30" />}
     </div>
   )
 }

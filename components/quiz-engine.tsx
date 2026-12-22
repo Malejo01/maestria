@@ -1,5 +1,6 @@
 'use client'
 
+import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cuestionario'
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
@@ -1041,6 +1042,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           <div className="shrink-0 rounded-full border border-borde bg-superficie-suave px-3 py-1 cuerpo-s font-bold text-texto">
             {currentIndex + 1}/{totalDeLaTarea}
           </div>
+          {/* COM9f: el reporte alcanzable con lector de pantalla (el flotante queda fuera del diálogo modal). */}
+          <ReportarDesdeElCuestionario />
         </div>
         <div className="px-4 pb-3">
           <span title={currentQuestion.topicName} className="nota font-semibold text-texto-suave tracking-wider">
