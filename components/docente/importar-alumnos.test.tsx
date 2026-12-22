@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ImportarAlumnos } from './importar-alumnos'
+import { PlanillaDelGrupo } from '@/components/docente/grupo/planilla-del-grupo'
+import { MENSAJE_SOLO_PARTICULAR } from '@/lib/planes'
 import { IMPORTAR_ALUMNOS, vocabularioDe } from '@/lib/textos'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: () => {}, push: () => {} }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }))
 
 const pedidos: { url: string; init?: RequestInit }[] = []
 let lectura: Record<string, unknown>
@@ -173,5 +177,62 @@ describe('EQB20.1 · el 404 de la ruta se dice según la modalidad', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: IMPORTAR_ALUMNOS.errores.noEsTuyo }), { status: 404 })))
     await abrir(props)
     expect((await screen.findByRole('alert')).textContent).toBe(esperado)
+  })
+})
+
+/** EQB20.2 (H1, decisión 23) · El plan Aula no suma alumnos sueltos: entran con el link del curso. */
+describe('ImportarAlumnos · el plan no permite alumnos sueltos', () => {
+  const bloqueo = { error: MENSAJE_SOLO_PARTICULAR, plan: { motivo: 'solo_particular', estado: 'activo', permiteIndividual: false } }
+
+  const comprobar = () => {
+    expect(screen.getByText(IMPORTAR_ALUMNOS.soloConLink)).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByText(/te faltan/)).toBeNull()
+    expect(screen.queryByRole('button', { name: IMPORTAR_ALUMNOS.cupo.ver })).toBeNull()
+  }
+
+  it('la lectura con solo_particular lo explica, sin ofrecer sumar lugares', async () => {
+    lectura = { existentes: [], libres: 0, limite: bloqueo, frena: 'plan' }
+    render(<ImportarAlumnos grupoId={4} nombreDelGrupo="3.º A" alImportar={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Importar una lista' }))
+    await screen.findByText(IMPORTAR_ALUMNOS.soloConLink)
+    comprobar()
+  })
+
+  it('el 402 con solo_particular al importar lo explica igual', async () => {
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) =>
+      new Response(JSON.stringify(init?.method === 'POST' ? bloqueo : lectura), { status: init?.method === 'POST' ? 402 : 200 }),
+    )
+    const alImportar = await abrir()
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana' } })
+    await userEvent.click(await screen.findByRole('button', { name: 'Importar 1 alumno' }))
+    await screen.findByText(IMPORTAR_ALUMNOS.soloConLink)
+    comprobar()
+    expect(alImportar).not.toHaveBeenCalled()
+  })
+})
+
+describe('PlanillaDelGrupo · «Importar una lista» según el plan', () => {
+  const planilla = (permiteSueltos?: boolean | null) =>
+    render(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="3.º A" codigo="ABC234" alumnos={[]} otrosGrupos={[]} alCambiar={() => {}} permiteSueltos={permiteSueltos} />)
+
+  it('sin alumnos sueltos no se ofrece y dice cómo entran', () => {
+    planilla(false)
+    expect(screen.queryByRole('button', { name: 'Importar una lista' })).toBeNull()
+    expect(screen.getByText(IMPORTAR_ALUMNOS.soloConLink)).toBeTruthy()
+    // Sin alumnos, el botón de copiar es el del estado vacío: uno solo.
+    expect(screen.getAllByRole('button', { name: /Copiar/ })).toHaveLength(1)
+  })
+
+  it('con alumnos sueltos se ofrece como siempre', () => {
+    planilla(true)
+    expect(screen.getByRole('button', { name: 'Importar una lista' })).toBeTruthy()
+    expect(screen.queryByText(IMPORTAR_ALUMNOS.soloConLink)).toBeNull()
+  })
+
+  it('sin saber todavía el plan, no se muestra ni uno ni otro', () => {
+    planilla(null)
+    expect(screen.queryByRole('button', { name: 'Importar una lista' })).toBeNull()
+    expect(screen.queryByText(IMPORTAR_ALUMNOS.soloConLink)).toBeNull()
   })
 })

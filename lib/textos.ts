@@ -1307,7 +1307,16 @@ export const COMPARTIR_TAREA = {
     /** EQB15.2 · Volver a mandar una tarea cerrada con el mismo cierre no la reabre. */
     yaCerro: 'Ya cerró: elegí un nuevo «Hasta» para volver a mandarla.',
   },
+  /** EQB20.2 · El mensaje de WhatsApp de una tarea programada. `dia` sale de `fechaParaMensaje` («el martes 29/12»). */
+  seAbre: (dia: string, hora: string) => `Se abre ${dia} a las ${hora}.`,
   lista: {
+    /** EQB20.2 · La confirmación de una tarea que todavía no abrió. */
+    programada: {
+      uno: (dia: string, hora: string) => `Todavía no la ve: le aparece en Mis tareas el ${dia} a las ${hora}.`,
+      varios: (dia: string, hora: string) => `Todavía no la ven: les aparece en Mis tareas el ${dia} a las ${hora}.`,
+      pasarElLink: 'Pasales el link para que entren.',
+      pasarElLinkAUno: 'Pasale el link para que entre.',
+    },
     titulo: 'La tarea ya está en el grupo.',
     detalle: 'Pasales el link para que entren. Quien ya está en el grupo la ve en Mis tareas.',
     /** EQB16.2 · Decisión 20: la docente particular. */
@@ -6832,6 +6841,8 @@ export const CALENDARIO_DE_EXAMENES = {
 /** AP1 · Importar alumnos de una lista (pegar o subir un CSV), como invitaciones del grupo. */
 export const IMPORTAR_ALUMNOS = {
   boton: 'Importar una lista',
+  /** EQB20.2 · Decisión 23: sin alumnos sueltos (plan Aula) no se importa; en su lugar, cómo entran. */
+  soloConLink: 'En el plan Aula tus alumnos entran con el link del curso: mandáselo y se anotan con su nombre.',
   titulo: (grupo: string) => `Importar alumnos a ${grupo}`,
   detalle:
     'Pegá los nombres (uno por línea, o copiados de una planilla) o subí un CSV. Los sumás como invitaciones: cada uno entra con su nombre, sin crear una cuenta.',
