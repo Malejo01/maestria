@@ -222,6 +222,7 @@ export function AnswerInput({
         submitted={submitted}
         disabled={disabled}
         isCorrect={isCorrect}
+        avisarAlSalir
         onChange={(value) => onChange({ type: 'short_answer', value })}
       />
     )
@@ -229,7 +230,7 @@ export function AnswerInput({
 
   if (question.type === 'essay' && selection.type === 'essay') {
     return (
-      <EssayInput question={question} value={selection.value} submitted={submitted} disabled={disabled} onChange={(value) => onChange({ type: 'essay', value })} />
+      <EssayInput question={question} value={selection.value} submitted={submitted} disabled={disabled} avisarAlSalir onChange={(value) => onChange({ type: 'essay', value })} />
     )
   }
 

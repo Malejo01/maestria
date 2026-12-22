@@ -17,6 +17,8 @@ interface ShortAnswerInputProps {
   disabled?: boolean
   /** BX4: el nombre de la materia; en una que no hace cuentas el botón de símbolos no se ofrece. */
   materia?: string
+  /** LS466: avisar al recargar o cerrar con texto sin enviar. Lo pide el cuestionario. */
+  avisarAlSalir?: boolean
 }
 
 /**
@@ -24,9 +26,9 @@ interface ShortAnswerInputProps {
  * LS17: si la pregunta no tiene cuentas (una de didáctica o de historia), la
  * barra queda detrás de un botón.
  */
-export function ShortAnswerInput({ question, value, submitted, onChange, isCorrect, disabled = false, materia }: ShortAnswerInputProps) {
+export function ShortAnswerInput({ question, value, submitted, onChange, isCorrect, disabled = false, materia, avisarAlSalir = false }: ShortAnswerInputProps) {
   // LS466: texto escrito y sin enviar → el navegador avisa al recargar o cerrar la pestaña.
-  useCambiosSinGuardar(!submitted && !disabled && value.trim() !== '')
+  useCambiosSinGuardar(avisarAlSalir && !submitted && !disabled && value.trim() !== '')
   const campo = useRef<HTMLTextAreaElement>(null)
   const [abierta, setAbierta] = useState(false)
   const conBarra = abierta || llevaBarra(question)
