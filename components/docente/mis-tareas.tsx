@@ -301,7 +301,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   )
                   setRevisandoQuiz(guardado)
                 }}
-                // AB7: «Aprobar todas y mandar» abre el diálogo de mandar de siempre.
+                // AB7: «Aprobar y mandar» abre el diálogo de mandar de siempre.
                 onAprobarYMandar={(aprobado) => {
                   setRevisandoQuiz(null)
                   setSharingQuiz(aprobado)

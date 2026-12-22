@@ -97,14 +97,14 @@ interface TeacherQuizReviewProps {
   /** Se llama con el cuestionario que devolvió el servidor: puede ser una copia. */
   onSaved: (quiz: TeacherQuiz, info: { copiado: boolean; reasignadas: number }) => void
   /**
-   * AB7: «Aprobar todas y mandar». Con cambios sin guardar, primero guarda (y
+   * AB7: «Aprobar y mandar». Con cambios sin guardar, primero guarda (y
    * si el servidor pide decidir por intentos ya hechos, no manda). Sin esto,
    * el botón no aparece.
    */
   onAprobarYMandar?: (quiz: TeacherQuiz) => void
   /**
    * LS371b: quien recibe `onAprobarYMandar` avisa que el envío está en curso.
-   * Apaga «Aprobar todas y mandar» (disabled + aria-busy) para que un segundo
+   * Apaga «Aprobar y mandar» (disabled + aria-busy) para que un segundo
    * clic no mande dos veces.
    */
   mandando?: boolean
@@ -383,15 +383,12 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         // claves deja de importar aunque en el futuro los dos valores no salgan
         // de la misma fuente.
         // EQB3.5 · Guardar una edición la da por revisada: la leíste para cambiarla.
-        const antes = new Map((JSON.parse(guardadoComo) as Question[]).map((q, i) => [claveDePregunta(q, i), stableStringify(q)]))
-        setAprobadas((actuales) => {
-          const nuevas = new Set(actuales)
-          delServidor.forEach((q, i) => {
-            const clave = claveDePregunta(q, i)
-            if (antes.get(clave) !== stableStringify(q) && origenDe(q) === 'editada') nuevas.add(clave)
-          })
-          return nuevas
-        })
+        // Solo las que difieren de verdad de lo último guardado, por id (sin id, no se marca).
+        const antes = new Map((JSON.parse(guardadoComo) as Question[]).filter((q) => q.id !== undefined && q.id !== null && q.id !== '').map((q) => [String(q.id), stableStringify(q)]))
+        const cambiadas = questions
+          .filter((q) => q.id !== undefined && q.id !== null && q.id !== '' && origenDe(q) === 'editada' && antes.get(String(q.id)) !== stableStringify(q))
+          .map((q) => String(q.id))
+        if (cambiadas.length > 0) setAprobadas((actuales) => new Set([...actuales, ...cambiadas]))
         setQuestions(delServidor)
         setGuardadoComo(stableStringify(delServidor))
         setConflicto(null)
@@ -466,7 +463,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
         <Button size="sm" className="min-h-11" variant={(onAprobarYMandar && !yaMandada) || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
           {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
-          {yaMandada && onAprobarYMandar ? REVISA_Y_APROBA.guardarCambios : RC.guardar}
+          {yaMandada ? REVISA_Y_APROBA.guardarCambios : RC.guardar}
         </Button>
 
         {esBorrador && (
@@ -486,7 +483,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             onClick={() => (revisadas < questions.length ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
           >
             <Check className="mr-1 h-4 w-4" />
-            {REVISA_Y_APROBA.aprobarTodasYMandar}
+            {REVISA_Y_APROBA.aprobarYMandar}
           </Button>
         )}
       </div>

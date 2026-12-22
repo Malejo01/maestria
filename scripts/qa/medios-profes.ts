@@ -174,7 +174,7 @@ async function generarYGuardar(page, { alRevisar, alTarjeta, ritmo = 0 } = {}) {
   await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill(String(CANTIDAD))
   await pausa(ritmo)
   await page.getByRole('button', { name: new RegExp(`^Generar ${CANTIDAD} preguntas`) }).click()
-  await page.getByRole('heading', { name: `Revisá tu cuestionario (${CANTIDAD})` }).waitFor({ timeout: 60_000 })
+  await page.getByRole('heading', { name: `Revisá y aprobá (${CANTIDAD})` }).waitFor({ timeout: 60_000 })
   const guardar = page.getByRole('button', { name: 'Listo: guardar' })
   await guardar.waitFor({ state: 'visible', timeout: 60_000 })
   await page.waitForFunction(() => !document.body.innerText.includes('Armando la pregunta'), null, { timeout: 30_000 })

@@ -1442,7 +1442,7 @@ export const REVISA_Y_APROBA = {
   editarEtiqueta: 'Editar pregunta',
   regenerarEtiqueta: 'Regenerar pregunta',
   /** EQB3.5 · Mismo verbo en las dos pantallas: «Aprobar y mandar». */
-  aprobarTodasYMandar: 'Aprobar y mandar',
+  aprobarYMandar: 'Aprobar y mandar',
   /** EQB3.5 · En una tarea ya mandada no se ofrece «mandar»: se guardan los cambios. */
   guardarCambios: 'Guardar cambios',
   /** AG · «Aprobar todas y mandar» sin haber revisado ninguna: se pide confirmación. */

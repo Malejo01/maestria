@@ -17,7 +17,7 @@ const T = REPARTO.revisar
 
 /**
  * AD3: «Revisá y aprobá» de UNA práctica del reparto. Es la MISMA compuerta de
- * AC2 (`TeacherQuizReview` con «Aprobar todas y mandar»), que deja el
+ * AC2 (`TeacherQuizReview` con «Aprobar y mandar»), que deja el
  * cuestionario aprobado (`saved`). Recién entonces se llama a
  * POST /api/teacher/grupos/[id]/reparto/[repartoId]/aprobar, que lo manda SÓLO
  * a los alumnos de esa práctica. Antes de eso, a ningún alumno le llega nada.
@@ -40,7 +40,7 @@ export function AprobarPractica({
 }) {
   const [tarea, setTarea] = useState<TeacherQuiz | null>(null)
   const [abriendo, setAbriendo] = useState(false)
-  // LS371: «Aprobar todas y mandar» no se manda dos veces mientras el pedido viaja.
+  // LS371: «Aprobar y mandar» no se manda dos veces mientras el pedido viaja.
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 

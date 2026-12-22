@@ -222,6 +222,26 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     expect(screen.getByRole('button', { name: /^Guardar$/ })).toBeTruthy()
   })
 
+  it('EQB3.5b · una «editada» que no cambió entre guardados no se marca como revisada', async () => {
+    const user = userEvent.setup({ delay: null })
+    const q = pregunta({ origin: 'editada' })
+    const conEditada: TeacherQuiz = { ...quiz, questions: [q] }
+    vi.mocked(fetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({ quiz: { id: 42, question_count: 2, questions: [q, pregunta({ id: 'q2', origin: 'editada' })] } }) } as Response)
+    render(<TeacherQuizReview quiz={conEditada} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.type(screen.getAllByRole('textbox')[0], '!')
+    await user.click(screen.getByRole('button', { name: /^Guardar/ }))
+    await waitFor(() => expect(screen.getByText('Todo guardado')).toBeTruthy())
+    // Se editó q1 (marcada); la q2 que vino del servidor no se tocó.
+    expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('1 de 2 revisadas')
+  })
+
+  it('EQB3.5b · sin onAprobarYMandar, una tarea ya mandada también dice «Guardar cambios»', () => {
+    const mandada: TeacherQuiz = { ...quiz, mandadas: [{ classroomId: 1, grupo: '3.° A', hasta: null, alumnos: 20, desde: null }] }
+    render(<TeacherQuizReview quiz={mandada} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeTruthy()
+  })
+
   it('con cambios pendientes, salir SÍ pide confirmación', async () => {
     const user = userEvent.setup({ delay: null })
     const onClose = vi.fn()
