@@ -191,6 +191,57 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('EQB3.5 · guardar una edición marca la pregunta como revisada', async () => {
+    const user = userEvent.setup({ delay: null })
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ quiz: { id: 42, question_count: 1, questions: [comoLoDevuelvePostgres('El grado de p(x) es:!')] } }),
+    } as Response)
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('0 de 1 revisada')
+
+    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.type(screen.getAllByRole('textbox')[0], '!')
+    await user.click(screen.getByRole('button', { name: /^Guardar/ }))
+    await waitFor(() => expect(screen.getByText('Todo guardado')).toBeTruthy())
+
+    expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('1 de 1 revisada')
+  })
+
+  it('EQB3.5 · en una tarea ya mandada no se ofrece «mandar»: el botón dice «Guardar cambios»', () => {
+    const mandada: TeacherQuiz = { ...quiz, mandadas: [{ classroomId: 1, grupo: '3.° A', hasta: null, alumnos: 20, desde: null }] }
+    render(<TeacherQuizReview quiz={mandada} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} />)
+    expect(screen.queryByRole('button', { name: /mandar/i })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeTruthy()
+  })
+
+  it('EQB3.5 · en una tarea sin mandar sigue «Aprobar y mandar»', () => {
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Aprobar y mandar' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Guardar$/ })).toBeTruthy()
+  })
+
+  it('EQB3.5b · una «editada» que no cambió entre guardados no se marca como revisada', async () => {
+    const user = userEvent.setup({ delay: null })
+    const q = pregunta({ origin: 'editada' })
+    const conEditada: TeacherQuiz = { ...quiz, questions: [q] }
+    vi.mocked(fetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({ quiz: { id: 42, question_count: 2, questions: [q, pregunta({ id: 'q2', origin: 'editada' })] } }) } as Response)
+    render(<TeacherQuizReview quiz={conEditada} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.type(screen.getAllByRole('textbox')[0], '!')
+    await user.click(screen.getByRole('button', { name: /^Guardar/ }))
+    await waitFor(() => expect(screen.getByText('Todo guardado')).toBeTruthy())
+    // Se editó q1 (marcada); la q2 que vino del servidor no se tocó.
+    expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('1 de 2 revisadas')
+  })
+
+  it('EQB3.5b · sin onAprobarYMandar, una tarea ya mandada también dice «Guardar cambios»', () => {
+    const mandada: TeacherQuiz = { ...quiz, mandadas: [{ classroomId: 1, grupo: '3.° A', hasta: null, alumnos: 20, desde: null }] }
+    render(<TeacherQuizReview quiz={mandada} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeTruthy()
+  })
+
   it('con cambios pendientes, salir SÍ pide confirmación', async () => {
     const user = userEvent.setup({ delay: null })
     const onClose = vi.fn()
@@ -425,14 +476,14 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
 
   it('sin onAprobarYMandar no aparece el botón de mandar', () => {
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
-    expect(screen.queryByRole('button', { name: /Aprobar todas y mandar/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Aprobar y mandar/ })).toBeNull()
   })
 
-  it('«Aprobar todas y mandar» sin cambios: aprueba todas y manda sin guardar', async () => {
+  it('«Aprobar y mandar» sin cambios: aprueba todas y manda sin guardar', async () => {
     const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     // AG: con 0 revisadas pide confirmación antes de aprobar.
     expect(onAprobarYMandar).not.toHaveBeenCalled()
     expect(screen.getByRole('alert').textContent).toContain('No revisaste ninguna. ¿Aprobar las 2 igual?')
@@ -443,7 +494,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(onAprobarYMandar).toHaveBeenCalledWith(expect.objectContaining({ id: 42, questions: dos.questions }))
   })
 
-  it('«Aprobar todas y mandar» con cambios: primero guarda y manda lo guardado', async () => {
+  it('«Aprobar y mandar» con cambios: primero guarda y manda lo guardado', async () => {
     const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     // Una respuesta nueva por llamada (el cuerpo se lee una sola vez); el PATCH devuelve lo guardado.
@@ -457,23 +508,23 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     const enunciado = screen.getByDisplayValue('El grado de p(x) es:')
     await user.clear(enunciado)
     await user.type(enunciado, 'Editada')
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     await user.click(screen.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await waitFor(() => expect(onAprobarYMandar).toHaveBeenCalled())
     expect(fetch).toHaveBeenCalledWith('/api/teacher/quizzes/42', expect.objectContaining({ method: 'PATCH' }))
     expect(onAprobarYMandar.mock.calls[0][0].questions[0].question).toBe('Editada')
   })
 
-  it('AG: con alguna revisada, «Aprobar todas y mandar» no pide confirmación; con 0, «Volver a revisar» no manda', async () => {
+  it('AG: con alguna revisada, «Aprobar y mandar» no pide confirmación; con 0, «Volver a revisar» no manda', async () => {
     const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     await user.click(screen.getByRole('button', { name: 'Volver a revisar' }))
     expect(onAprobarYMandar).not.toHaveBeenCalled()
     expect(document.querySelector('[data-confirmar-sin-revisar]')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }))
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     // EQB2.3 · Con 1 de 2 revisada, se avisa de la que falta (mismo diálogo) y recién ahí manda.
     expect(document.querySelector('[data-confirmar-sin-revisar]')?.textContent).toContain('Revisaste 1 de 2. ¿Aprobar igual la que falta?')
     expect(onAprobarYMandar).not.toHaveBeenCalled()
@@ -483,7 +534,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
 
   it('EQB2.3 · la barra fija queda debajo del menú del Caparazón (--alto-barra), no detrás', () => {
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
-    const barra = screen.getByRole('button', { name: /Aprobar todas y mandar/ }).parentElement as HTMLElement
+    const barra = screen.getByRole('button', { name: /Aprobar y mandar/ }).parentElement as HTMLElement
     expect(barra.className).toContain('sticky')
     expect(barra.className).toContain('top-[var(--alto-barra,0px)]')
   })
@@ -499,20 +550,20 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
     await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
     await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     await user.click(screen.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')).toBe(true))
     expect(onAprobarYMandar).not.toHaveBeenCalled()
   })
 })
 
-describe('TeacherQuizReview · LS371b, «Aprobar todas y mandar» en curso', () => {
+describe('TeacherQuizReview · LS371b, «Aprobar y mandar» en curso', () => {
   afterEach(() => cleanup())
   const uno: TeacherQuiz = { ...quiz, questions: [pregunta()], questionCount: 1 }
 
   it('con `mandando` el botón queda apagado y ocupado; sin eso, habilitado', () => {
     const { rerender } = render(<TeacherQuizReview quiz={uno} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} />)
-    const boton = () => screen.getByRole('button', { name: /Aprobar todas y mandar/ }) as HTMLButtonElement
+    const boton = () => screen.getByRole('button', { name: /Aprobar y mandar/ }) as HTMLButtonElement
     expect(boton().disabled).toBe(false)
     expect(boton().getAttribute('aria-busy')).toBe('false')
     rerender(<TeacherQuizReview quiz={uno} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} mandando />)
@@ -531,7 +582,7 @@ describe('TeacherQuizReview · AC2, la tarea que salió de «Compartir»', () =>
     vi.restoreAllMocks()
   })
 
-  it('«Aprobar todas y mandar» la deja aprobada (status saved) aunque no haya cambios, y manda la aprobada', async () => {
+  it('«Aprobar y mandar» la deja aprobada (status saved) aunque no haya cambios, y manda la aprobada', async () => {
     const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     vi.mocked(fetch).mockImplementation(async (_url, init) =>
@@ -540,7 +591,7 @@ describe('TeacherQuizReview · AC2, la tarea que salió de «Compartir»', () =>
         : new Response(JSON.stringify({}), { status: 200 }),
     )
     render(<TeacherQuizReview quiz={{ ...quiz, status: 'pending_share' }} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     await user.click(screen.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await waitFor(() => expect(onAprobarYMandar).toHaveBeenCalled())
     const patch = vi.mocked(fetch).mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')

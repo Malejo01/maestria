@@ -79,7 +79,7 @@ describe('CL4 · avisos de clave en «Revisá y aprobá»', () => {
     for (const b of screen.getAllByRole('button', { name: /Aprobar/ })) {
       expect((b as HTMLButtonElement).disabled).toBe(false)
     }
-    expect(screen.getByRole('button', { name: /Aprobar todas/ })).toHaveProperty('disabled', false)
+    expect(screen.getByRole('button', { name: /Aprobar y mandar/ })).toHaveProperty('disabled', false)
   })
 
   it('la vista previa del alumno (VistaDePregunta) no lo muestra', () => {

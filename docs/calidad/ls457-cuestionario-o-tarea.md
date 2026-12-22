@@ -38,7 +38,7 @@ Tests y e2e que repetían esas frases se actualizaron: `components/docente/revis
 | `WIZARD_TEMARIO.comoDas` | Cuenta cómo MaestrIA arma los cuestionarios |
 | `PLAN.limite.tituloCuestionarios` / `detalleCuestionarios`, `PLAN.vencimiento.noPuede`, `PRECIOS.aulaCursoDetalle`, `DISTINTIVO_DEL_PLAN`, `REPARTO` | Cuota de generación («Generaste 3 de 10 cuestionarios») |
 | `MIS_MATERIAS.crearCuestionario`, `AREA_DE_LA_MATERIA.modoMixto`, `PROGRAMA_PENDIENTE.bloqueo.generar`, `MODO_Y_CANTIDAD`, `ERRORES.armarCuestionario`, `GENERACION_FALLO`, `AVISOS_EN_VIVO.loteCaido`, `ARMAR_TAREA.pasoTemas` | Generar |
-| `REVISAR_CUESTIONARIO.titulo`, `.tituloParcial`, `.armandoTodo`, `.sinTemas` | La pantalla «Revisá tu cuestionario» mientras se genera |
+| `REVISAR_CUESTIONARIO.titulo`, `.tituloParcial`, `.armandoTodo`, `.sinTemas` | La pantalla «Revisá y aprobá» mientras se genera |
 | `MAILS_DOCENTE` | Cita lo que dice esa pantalla |
 | `DIAGNOSTICO` | LS430: los diagnósticos siguen diciendo «cuestionario» |
 | `ATAJOS`, `AVISOS_ALUMNO`, `RACHA`, `MI_PROGRESO`, `CUESTIONARIO_EMPEZADO`, `CUESTIONARIO_ACCESIBLE`, `PISTA`, `AUTODIDACTA`, `CARGANDO` | Lo ve el alumno o es la pantalla de resolver |

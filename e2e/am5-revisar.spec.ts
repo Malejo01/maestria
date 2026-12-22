@@ -38,7 +38,7 @@ test('el docente genera, revisa y recién después guarda', async ({ page }) => 
     await elegirYGenerar(page, 5, /^(Teoría|Teórico|Ejercicios|Examen práctico|Ejercicios:)/)
 
     // Revisar: se abre la pantalla y las preguntas están a la vista, con Editar, Rehacer y Borrar.
-    await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: 'Revisá y aprobá (5)' })).toBeVisible({ timeout: 30_000 })
     await expect(page.getByText('Pregunta de prueba 1', { exact: false }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Editar la pregunta 1' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Rehacer la pregunta 1' })).toBeVisible()

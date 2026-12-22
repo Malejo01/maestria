@@ -27,9 +27,9 @@ function props(extra: Partial<RevisarCuestionarioProps> = {}): RevisarCuestionar
 }
 
 describe('RevisarCuestionario', () => {
-  it('dice «Revisá tu cuestionario (10)» y cada pregunta trae Editar, Rehacer y Borrar', () => {
+  it('dice «Revisá y aprobá (10)» y cada pregunta trae Editar, Rehacer y Borrar', () => {
     render(<RevisarCuestionario {...props()} />)
-    expect(screen.getByRole('heading', { name: 'Revisá tu cuestionario (10)' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Revisá y aprobá (10)' })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /^Editar la pregunta/ })).toHaveLength(3)
     expect(screen.getAllByRole('button', { name: /^Rehacer la pregunta/ })).toHaveLength(3)
     expect(screen.getAllByRole('button', { name: /^Borrar la pregunta/ })).toHaveLength(3)
@@ -78,7 +78,7 @@ describe('RevisarCuestionario', () => {
     expect(cortado.onCompletarFaltantes).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Guardar las 3 que llegaron' }))
     expect(cortado.onGuardar).toHaveBeenCalled()
-    expect(screen.getByRole('heading', { name: 'Revisá tu cuestionario (3 de 10)' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Revisá y aprobá (3 de 10)' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
     unmount()
 
@@ -97,9 +97,9 @@ describe('RevisarCuestionario', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(onReintentar).toHaveBeenCalled()
     expect(screen.getByRole('alert').textContent).not.toMatch(/borrador/)
-    // AS8: sin ninguna pregunta, nada de «Revisá tu cuestionario (10)», «0 preguntas» ni «Agregar otra».
+    // AS8: sin ninguna pregunta, nada de «Revisá y aprobá (10)», «0 preguntas» ni «Agregar otra».
     expect(screen.getByRole('alert').textContent).toBe('No pudimos armar las preguntas' + 'Se cortó la conexión con la IA. Tocá Reintentar y lo pedimos de nuevo.')
-    expect(screen.queryByRole('heading', { name: /Revisá tu cuestionario/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Revisá y aprobá/ })).toBeNull()
     expect(screen.queryByText('0 preguntas')).toBeNull()
     expect(screen.queryByRole('button', { name: '+ Agregar otra pregunta' })).toBeNull()
     unmount()
@@ -155,7 +155,7 @@ describe('RevisarCuestionario', () => {
 
   it('el título recibe el foco al abrir', () => {
     render(<RevisarCuestionario {...props()} />)
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá tu cuestionario (10)' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá y aprobá (10)' }))
   })
 
   it('anuncia «Llegaron N de M» agrupado, no pregunta por pregunta', () => {
@@ -214,7 +214,7 @@ describe('RevisarCuestionario', () => {
     rerender(<RevisarCuestionario {...props({ foco: { id: 'q2', clave: 1 } })} />)
     expect(document.activeElement?.getAttribute('data-titulo-de')).toBe('q2')
     rerender(<RevisarCuestionario {...props({ foco: { id: null, clave: 2 } })} />)
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá tu cuestionario (10)' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá y aprobá (10)' }))
   })
 
   it('después de guardar el título dice «Tu tarea está guardada»', () => {

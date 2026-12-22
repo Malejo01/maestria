@@ -1441,7 +1441,10 @@ export const REVISA_Y_APROBA = {
   /** LS201 · el texto visible («Editar», «Regenerar») va al principio del nombre accesible. */
   editarEtiqueta: 'Editar pregunta',
   regenerarEtiqueta: 'Regenerar pregunta',
-  aprobarTodasYMandar: 'Aprobar todas y mandar',
+  /** EQB3.5 · Mismo verbo en las dos pantallas: «Aprobar y mandar». */
+  aprobarYMandar: 'Aprobar y mandar',
+  /** EQB3.5 · En una tarea ya mandada no se ofrece «mandar»: se guardan los cambios. */
+  guardarCambios: 'Guardar cambios',
   /** AG · «Aprobar todas y mandar» sin haber revisado ninguna: se pide confirmación. */
   sinRevisar: {
     /** EQB2.3 · Con revisadas parciales: dice cuántas faltan. */
@@ -5539,11 +5542,11 @@ export const MAILS_DOCENTE = {
       preheader: 'Así se manda por WhatsApp, en un minuto.',
       parrafos: [
         'Ya cargaste tu temario. Lo mejor para empezar es que 2 de tus alumnos practiquen esta semana.',
-        'Cuando generás un cuestionario se abre «Revisá tu cuestionario»: lo mirás, lo ajustás y lo guardás con «Listo: guardar». Después copiá este mensaje y pegalo en el chat de tu grupo.',
+        'Cuando generás un cuestionario se abre «Revisá y aprobá»: lo mirás, lo ajustás y lo guardás con «Listo: guardar». Después copiá este mensaje y pegalo en el chat de tu grupo.',
       ],
       parrafosSinTarea: [
         'Ya cargaste tu temario. Lo mejor para empezar es que 2 de tus alumnos practiquen esta semana.',
-        'Armá una tarea desde tu panel: al generar se abre «Revisá tu cuestionario» y lo guardás con «Listo: guardar». Después mandásela por WhatsApp.',
+        'Armá una tarea desde tu panel: al generar se abre «Revisá y aprobá» y lo guardás con «Listo: guardar». Después mandásela por WhatsApp.',
       ],
       encabezadoDelMensaje: 'El mensaje para tus alumnos:',
       boton: 'Mandar la tarea',
@@ -6379,8 +6382,9 @@ export const REVISAR_CUESTIONARIO = {
   sinVerificarInsignia: 'Sin verificar',
   sinVerificarDetalle: 'No llegamos a chequear la respuesta correcta. Revisala antes de guardar.',
   /** AS8: falló a mitad: «(2 de 5)». */
-  tituloParcial: (llegaron: number, total: number) => `Revisá tu cuestionario (${llegaron} de ${total})`,
-  titulo: (total: number) => `Revisá tu cuestionario (${total})`,
+  /** EQB3.5 · Las dos pantallas de revisar se llaman igual: sale de REVISA_Y_APROBA.titulo. */
+  tituloParcial: (llegaron: number, total: number) => `${REVISA_Y_APROBA.titulo} (${llegaron} de ${total})`,
+  titulo: (total: number) => `${REVISA_Y_APROBA.titulo} (${total})`,
   /** LS87: mientras se baja la pantalla de revisión (se carga al apretar «Generar»). */
   abriendo: 'Abriendo la revisión…',
   armando: (indice: number, total: number) => `Armando la pregunta ${indice} de ${total}…`,

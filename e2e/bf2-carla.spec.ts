@@ -369,9 +369,9 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     await page.screenshot({ path: `${DIR}/06a-generar-enfoque-y-cantidad.png` })
     await elegirYGenerar(page, CANTIDAD)
     if (actual) actual.clics += 3 // el enfoque, la cantidad y «Generar N preguntas»
-    const revisa = page.getByRole('heading', { name: /^Revisá tu cuestionario/ })
+    const revisa = page.getByRole('heading', { name: /^Revisá y aprobá/ })
     await esperarMidiendo(page, revisa, 'generación de las 5 preguntas', IA_REAL ? 300_000 : 60_000)
-    await expect(revisa).toHaveText(`Revisá tu cuestionario (${CANTIDAD})`, { timeout: IA_REAL ? 300_000 : 60_000 })
+    await expect(revisa).toHaveText(`Revisá y aprobá (${CANTIDAD})`, { timeout: IA_REAL ? 300_000 : 60_000 })
     const guardar = page.getByRole('button', { name: 'Listo: guardar' })
     // «Listo: guardar» queda deshabilitado mientras el verificador revisa: se mide cuánto.
     if (await guardar.isDisabled().catch(() => false)) {

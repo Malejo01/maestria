@@ -366,7 +366,7 @@ test('U1 · si un tipo pedido no se puede, el docente ve por qué', async ({ pag
   await page.getByRole('button', { name: /Emparejamiento/ }).click()
   await page.getByRole('button', { name: /Calculada/ }).click()
   await elegirYGenerar(page, 5)
-  // AM5: el aviso llega con la generación y se lee en «Revisá tu cuestionario», antes de guardar.
+  // AM5: el aviso llega con la generación y se lee en «Revisá y aprobá», antes de guardar.
   const aviso = page.getByText('No armamos preguntas de tipo calculada porque esta unidad no tiene cálculos.').first()
   await expect(aviso).toBeVisible({ timeout: 30_000 })
   await page.screenshot({ path: carpetaDeCapturas(`ronda-u/u1/aviso-${info.project.name}-1280.png`) })

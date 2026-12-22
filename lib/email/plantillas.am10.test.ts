@@ -28,7 +28,7 @@ describe('AM10 · los 5 mails pulidos', () => {
   })
 
   it('la bienvenida 3 cuenta el flujo de revisar antes de guardar', () => {
-    expect(todos[2].mail.texto).toContain('«Revisá tu cuestionario»')
+    expect(todos[2].mail.texto).toContain('«Revisá y aprobá»')
     expect(todos[2].mail.texto).toContain('«Listo: guardar»')
   })
 
