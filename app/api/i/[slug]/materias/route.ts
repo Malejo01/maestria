@@ -17,7 +17,7 @@ const Cuerpo = z.object({ programa: z.string().min(1).max(120) })
  * BV4 · POST /api/i/<slug>/materias { programa }: arma (o devuelve) la materia personal de quien practica un programa del portal,
  * con una COPIA del temario, sin IA, sin fecha de examen y sin compartir. Idempotente (073). Responde `{ id }` y el navegador va a
  * `/autodidacta/<id>`. Todo lo que no corresponde (portal apagado, programa de otro instituto, borrador, inexistente) es el mismo
- * 404. Una cuenta recibe la materia con las reglas de siempre (lo gratis y el pase): el portal no es una puerta para saltearlas.
+ * 404. COM4a (C276): durante el piloto (`MAESTRIA_PILOTO_GRATIS_HASTA`; sin la variable, el piloto sigue) una cuenta con esta materia del instituto tampoco tiene límite ni pase; terminado el piloto, rigen las reglas de siempre (lo gratis y el pase).
  */
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params

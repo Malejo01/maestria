@@ -133,6 +133,30 @@ export async function portalDeLaMateria(programId: number): Promise<{ slug: stri
   }
 }
 
+/**
+ * COM4a · «Materia del instituto» (la condición de COM3): una materia personal cuyo programa compartido está asignado a un
+ * instituto con `portal_activo = TRUE`. Lo decide el servidor con el id, nunca el navegador. Sin la 074, null. No mira de quién
+ * es la materia ni la llave global del portal (vale igual para el invitado y para la cuenta).
+ */
+export async function institutoDeLaMateria(programId: number): Promise<{ id: number; slug: string; nombre: string } | null> {
+  if (!Number.isSafeInteger(programId) || programId <= 0) return null
+  if (!(await tieneLa074())) return null
+  try {
+    const [f] = (await sql`
+      SELECT i.id, i.slug, i.nombre
+      FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      JOIN instituciones i ON i.id = p.institucion_id
+      WHERE t.id = ${programId} AND t.personal = TRUE AND i.portal_activo = TRUE
+      LIMIT 1
+    `) as { id: number; slug: string | null; nombre: string }[]
+    return f ? { id: Number(f.id), slug: String(f.slug ?? ''), nombre: String(f.nombre) } : null
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return null
+    throw error
+  }
+}
+
 /** BY5 · Una materia personal que alguien ya empezó desde la portada de un instituto. */
 export interface MateriaEmpezadaEnElPortal {
   id: number

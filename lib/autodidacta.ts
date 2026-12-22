@@ -362,6 +362,32 @@ export function paseVigente(paseHasta: string | null | undefined, hoy: Date): bo
   return Boolean(paseHasta) && diaArgentino(hoy) <= String(paseHasta).slice(0, 10)
 }
 
+/**
+ * COM4a · El piloto es gratis también para las cuentas (C276). `MAESTRIA_PILOTO_GRATIS_HASTA` es un día `AAAA-MM-DD` real: el
+ * piloto vale hasta ese día inclusive (día argentino). SIN la variable, o con una fecha que no se entiende, el piloto sigue:
+ * cobrar por una variable que se olvidó es peor que no cobrar.
+ */
+const VARIABLE_DEL_PILOTO = 'MAESTRIA_PILOTO_GRATIS_HASTA'
+
+function diaRealDelPiloto(valor: string | undefined): string | null {
+  const v = (valor ?? '').trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null
+  const d = new Date(`${v}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null
+}
+
+/** true si la variable trae algo que no es un día real (para avisarlo; vacía o ausente no es «ilegible»). */
+export function fechaDelPilotoIlegible(env: Record<string, string | undefined>): boolean {
+  const v = (env[VARIABLE_DEL_PILOTO] ?? '').trim()
+  return v !== '' && diaRealDelPiloto(v) === null
+}
+
+export function pilotoVigente(env: Record<string, string | undefined>, hoy: Date): boolean {
+  const dia = diaRealDelPiloto(env[VARIABLE_DEL_PILOTO])
+  if (!dia) return true
+  return diaArgentino(hoy) <= dia
+}
+
 export interface Acceso {
   /** El día hasta el que vale el pase, si está vigente. */
   pase: string | null

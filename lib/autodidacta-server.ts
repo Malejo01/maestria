@@ -12,6 +12,8 @@ import {
   ordenarMateriasPersonales,
   paseHastaPara,
   paseVigente,
+  pilotoVigente,
+  fechaDelPilotoIlegible,
   type CorrimientoDelPase,
   planHastaElExamen,
   practicoHoy,
@@ -26,7 +28,7 @@ import type { ProgramUnit } from '@/lib/types'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { temaDelPrograma } from '@/lib/a-reforzar'
 import { captureRouteFailure } from '@/lib/observability'
-import { portalDeLaMateria } from '@/lib/portal-institucion-server'
+import { portalDeLaMateria, institutoDeLaMateria } from '@/lib/portal-institucion-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
 import { tieneLa074, tieneLa079 } from '@/lib/valvulas-institucion'
 import { CLAVE_DEL_CANDADO } from '@/lib/tope-de-materias-server'
@@ -246,6 +248,8 @@ export interface MateriaConPlan {
   temasEditables?: boolean
   /** CH1 · Lo que se quitó antes (con su unidad y posición), para volver a ponerlo. Solo viaja si se pueden editar. */
   temasQuitados?: TemaQuitado[]
+  /** COM4a · Una cuenta con una materia del instituto durante el piloto: todo gratis, sin pase que ofrecer. Ausente si no. */
+  pilotoGratis?: boolean
 }
 
 /** La materia personal del alumno, con lo que ya sabe, lo que tiene que reforzar y el plan. null si no es suya. */
@@ -267,7 +271,9 @@ export async function leerMateriaPersonal(
   // Un invitado solo lee una materia del portal; con cualquier llave apagada es como si no existiera.
   const portal = opciones.invitado && f.programa_compartido_id ? await portalDeLaMateria(id) : null
   if (opciones.invitado && !portal) return null
-  const acceso = portal ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora)
+  // COM4a: una cuenta con una materia del instituto, durante el piloto, no tiene límite ni pase que comprar.
+  const pilotoGratis = !portal && !opciones.invitado && (await esDelPilotoGratis(id, ahora))
+  const acceso = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora)
   const resultados = (await sql`
     SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
   `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
@@ -295,6 +301,7 @@ export async function leerMateriaPersonal(
     acceso,
     precioPase: precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }),
     portal,
+    ...(pilotoGratis ? { pilotoGratis: true } : {}),
     temasEditables,
     ...(temasEditables ? { temasQuitados: leerQuitados(((f.pedagogy_profile ?? {}) as { temasQuitados?: unknown }).temasQuitados) } : {}),
   }
@@ -302,6 +309,26 @@ export async function leerMateriaPersonal(
 
 /** Sin límite: sin la 041 la materia personal se usa como en E1. */
 const SIN_LIMITE: Acceso = { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } }
+
+let avisadoElPilotoIlegible = false
+
+/**
+ * COM4a (C276) · ¿Esta materia es del instituto y el piloto sigue? Entonces la cuenta no tiene límite. La pregunta barata (el
+ * piloto) va primero; fuera del piloto no se consulta nada. Cualquier falla de la lectura del instituto es «no»: queda lo de hoy.
+ */
+async function esDelPilotoGratis(programId: number, ahora: Date): Promise<boolean> {
+  if (fechaDelPilotoIlegible(process.env) && !avisadoElPilotoIlegible) {
+    avisadoElPilotoIlegible = true
+    captureRouteFailure(new Error('MAESTRIA_PILOTO_GRATIS_HASTA no es una fecha AAAA-MM-DD real: el piloto sigue'), { endpoint: 'autodidacta-piloto', operation: 'fecha-ilegible', status: 400 })
+  }
+  if (!pilotoVigente(process.env, ahora)) return false
+  try {
+    return (await institutoDeLaMateria(programId)) !== null
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'autodidacta-piloto', operation: 'instituto-de-la-materia' })
+    return false
+  }
+}
 
 async function accesoConUsos(userId: string, programId: number, paseHasta: string | null, ahora: Date): Promise<Acceso> {
   try {
@@ -340,6 +367,8 @@ export async function accesoParaGenerar(
   const f = filas[0]
   if (!f) return { personal: false }
   if (String(f.user_id) !== userId) return { personal: true, ajena: true }
+  // COM4a: la cuenta con una materia del instituto, durante el piloto, no tiene límite.
+  if (await esDelPilotoGratis(programId, ahora)) return { personal: true, ajena: false, acceso: SIN_LIMITE }
   return { personal: true, ajena: false, acceso: await accesoConUsos(userId, programId, f.pase_hasta as string | null, ahora) }
 }
 

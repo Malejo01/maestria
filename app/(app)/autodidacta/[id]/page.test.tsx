@@ -980,3 +980,23 @@ describe('/autodidacta/[id] · CD8', () => {
     expect(estado.textContent).toContain('Armando tus preguntas')
   })
 })
+
+describe('/autodidacta/[id] · COM4a: el piloto es gratis para las cuentas', () => {
+  const SIN_LIMITE = { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } }
+
+  it('una materia del instituto con el piloto no dibuja la caja del pase', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), hizoDiagnostico: true, practicas: 1, resultados: 2, pilotoGratis: true, acceso: SIN_LIMITE } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
+    expect(container.querySelector('[data-pase]')).toBeNull()
+    expect(screen.queryAllByTestId('pase')).toHaveLength(0)
+  })
+
+  it('una materia propia (sin la marca) sí dibuja la caja del pase', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), hizoDiagnostico: true, practicas: 1, resultados: 2 } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
+    expect(container.querySelector('[data-pase]')).not.toBeNull()
+    expect(screen.getAllByTestId('pase').length).toBeGreaterThan(0)
+  })
+})

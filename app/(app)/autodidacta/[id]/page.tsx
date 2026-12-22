@@ -347,10 +347,10 @@ export default function MateriaAutodidactaPage() {
 
   // BI1: practicar a medida, debajo de la práctica de hoy (BJ4). En modo portal va primero (BV5).
   // P2-1: con la caja del pase a la vista, «Practicá» sólo avisa (sin botón); si la caja no se muestra, queda el aviso con su botón.
-  const cajaDelPaseVisible = !portal && (acceso.pase || !examenYaPaso(dias))
+  const cajaDelPaseVisible = !portal && !materia.pilotoGratis && (acceso.pase || !examenYaPaso(dias))
   // CD8: el bloque del pase; sin resultados baja debajo de «Prefiero practicar sin diagnóstico» para que esa opción entre en el primer pantallazo.
   const bloqueDelPase =
-    (!portal && (acceso.pase || !examenYaPaso(dias)) && (
+    (!portal && !materia.pilotoGratis && (acceso.pase || !examenYaPaso(dias)) && (
           <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
             {acceso.pase ? (
               <p className="cuerpo-s text-texto">{T.conPase(fechaCompletaDeDiaAR(acceso.pase))}</p>
