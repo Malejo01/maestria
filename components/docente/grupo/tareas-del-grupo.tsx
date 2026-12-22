@@ -21,6 +21,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { pedirJson } from '@/lib/pedir-json'
+import { useOrigen } from '@/hooks/use-origen'
 import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, type Vocabulario } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
@@ -197,9 +198,11 @@ export function TareasDelGrupo({
     delGrupo.filter((t) => t.pendingCount > 0).slice(0, MAX_TARJETAS_CON_NOMBRES).map((t) => t.id),
     delGrupo.map((t) => `${t.id}:${t.submittedCount}`).join(','),
   )
+  // EQB22.2 · Sin el dominio todavía no se arma el mensaje: los botones que lo usan llegan con la lista, ya hidratados.
+  const origen = useOrigen()
   const recordatorioDe = (tarea: TareaDelInforme) =>
-    codigo
-      ? { tarea: tarea.title, hasta: tarea.dueAt ? new Date(tarea.dueAt) : null, link: `${typeof window === 'undefined' ? '' : window.location.origin}/aula/${codigo}` }
+    codigo && origen
+      ? { tarea: tarea.title, hasta: tarea.dueAt ? new Date(tarea.dueAt) : null, link: `${origen}/aula/${codigo}` }
       : undefined
   const router = useRouter()
   const ruta = usePathname()

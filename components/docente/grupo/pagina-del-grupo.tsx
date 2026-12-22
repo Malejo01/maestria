@@ -30,6 +30,7 @@ import { TemasDePractica, hayTemasParaElegir, useTemasDePractica } from './temas
 import type { OtroGrupo } from './planilla-del-grupo'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
+import { useOrigen } from '@/hooks/use-origen'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
 import { botonesDelGrupo } from '@/lib/botones-del-grupo'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
@@ -117,6 +118,7 @@ export function PaginaDelGrupo({
   const [mandarMontado, setMandarMontado] = useState(false)
   if (mandando && !mandarMontado) setMandarMontado(true)
   const [regenerando, setRegenerando] = useState(false)
+  const origen = useOrigen()
   const [ocupado, setOcupado] = useState(false)
   // AG5 · Cerrar un grupo pregunta antes.
   const [cerrando, setCerrando] = useState(false)
@@ -173,7 +175,7 @@ export function PaginaDelGrupo({
     void leerDiagnosticos()
   }, [leerInforme, leerGrupo, leerDiagnosticos])
 
-  const link = typeof window === 'undefined' ? `/aula/${grupo.codigo}` : `${window.location.origin}/aula/${grupo.codigo}`
+  const link = `${origen}/aula/${grupo.codigo}`
   const alumnos = informe?.students ?? []
   // AT3: los invitados que no entraron cuentan en el contador de la cabecera, como en el cupo.
   const invitados = informe?.summary?.invitedCount ?? 0
@@ -220,8 +222,9 @@ export function PaginaDelGrupo({
   const avisoVisible = aviso === T.nuevo ? (particular ? T.nuevoParticular : v(aviso)) : aviso
 
   // El link y los botones de copiar y regenerar: abajo del título para un curso, arriba de todo para el particular.
+  // EQB22.2 · Sin el dominio todavía, ocupa su lugar pero no se ve ni se toca.
   const filaDelLink = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={cn('flex flex-wrap items-center gap-2', !origen && 'invisible')}>
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
