@@ -389,6 +389,89 @@ describe('COM2d · si el banco falla, se genera como hoy', () => {
   })
 })
 
+describe('COM2f · el pase también suma al banco', () => {
+  const CON_PASE = { personal: true, ajena: false, acceso: { pase: '2027-03-01', quedan: { diagnostico: null, practica: null, simulacro: null } } }
+  const generada = (n: number) => ({
+    id: `g${n}`, type: 'multiple_choice', topic: 'ad-u-1-t-2', topicName: TEMA_B, question: `Pregunta del pase número ${n} sobre dispersión`,
+    options: ['uno', 'dos', 'tres', 'cuatro'], correctAnswer: 0, explanation: 'Porque sí.',
+  })
+  function emitiendo(n = 2) {
+    h.accesoParaGenerar.mockResolvedValue(CON_PASE)
+    delete process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+    h.generateQuiz.mockImplementation(async (_p: unknown, _u: unknown, _o: unknown, opciones: { enVivo?: { alPregunta: (p: unknown) => void } }) => {
+      const preguntas = Array.from({ length: n }, (_, i) => generada(i + 1))
+      preguntas.forEach((pregunta, indice) => opciones.enVivo?.alPregunta({ id: `e${indice}`, indice, pregunta }))
+      return { ok: true, questions: preguntas }
+    })
+  }
+
+  it('1 · con pase y sin texto libre, las emitidas verificadas van a sumarAlBanco con "pase" (y se genera personalizada)', async () => {
+    emitiendo()
+    await leer(await POST(request({ autodidactaTipo: 'practica' })))
+    expect(h.preguntasDelTema).not.toHaveBeenCalled()
+    expect(h.generateQuiz).toHaveBeenCalledTimes(1)
+    expect(h.sumarAlBanco).toHaveBeenCalledTimes(1)
+    const [programaId, filas, origen] = h.sumarAlBanco.mock.calls[0] as [number, { pregunta: Record<string, unknown> }[], string]
+    expect(programaId).toBe(9)
+    expect(origen).toBe('pase')
+    expect(filas.map((f) => f.pregunta.question)).toEqual([generada(1).question, generada(2).question])
+  })
+
+  it('1b · sin stream también suma con "pase"', async () => {
+    emitiendo()
+    h.generateQuiz.mockResolvedValue({ ok: true, questions: [generada(1)] })
+    await POST(request({ autodidactaTipo: 'practica' }, null))
+    expect(h.sumarAlBanco).toHaveBeenCalledTimes(1)
+    expect(h.sumarAlBanco.mock.calls[0][2]).toBe('pase')
+  })
+
+  it('2 · con pedagogyContext lleno, o con un subject distinto, no va ninguna', async () => {
+    emitiendo()
+    await leer(await POST(request({ autodidactaTipo: 'practica', pedagogyContext: 'texto libre del navegador' })))
+    await leer(await POST(request({ autodidactaTipo: 'practica', subject: 'Otra materia cualquiera' })))
+    expect(h.generateQuiz).toHaveBeenCalledTimes(2)
+    expect(h.sumarAlBanco).not.toHaveBeenCalled()
+  })
+
+  it('3 · con la variable apagada o sin la 080, no va ninguna', async () => {
+    emitiendo()
+    delete process.env.MAESTRIA_BANCO_DEL_PROGRAMA
+    await leer(await POST(request({ autodidactaTipo: 'practica' })))
+    process.env.MAESTRIA_BANCO_DEL_PROGRAMA = '1'
+    h.tieneLa080.mockResolvedValue(false)
+    await leer(await POST(request({ autodidactaTipo: 'practica' })))
+    expect(h.generateQuiz).toHaveBeenCalledTimes(2)
+    expect(h.sumarAlBanco).not.toHaveBeenCalled()
+  })
+
+  it('3b · un programa sin instituto no suma', async () => {
+    emitiendo()
+    h.materiaParaElBanco.mockResolvedValue({ programaId: 9, programaConInstituto: false, temario: TEMARIO, unidades: COPIA, area: null, subject: 'Probabilidad y Estadística' })
+    await leer(await POST(request({ autodidactaTipo: 'practica' })))
+    expect(h.sumarAlBanco).not.toHaveBeenCalled()
+  })
+
+  it('4 · lo que ve la alumna es el mismo stream con la suma y sin ella, y si la suma falla o tarda, no lo rompe', async () => {
+    emitiendo(3)
+    const con = await leer(await POST(request({ autodidactaTipo: 'practica' })))
+    expect(h.sumarAlBanco).toHaveBeenCalledTimes(1)
+
+    h.sumarAlBanco.mockClear()
+    delete process.env.MAESTRIA_BANCO_DEL_PROGRAMA
+    const sin = await leer(await POST(request({ autodidactaTipo: 'practica' })))
+    expect(h.sumarAlBanco).not.toHaveBeenCalled()
+    expect(con).toEqual(sin)
+    expect(con.filter((e) => e.tipo === 'pregunta')).toHaveLength(3)
+
+    process.env.MAESTRIA_BANCO_DEL_PROGRAMA = '1'
+    h.sumarAlBanco.mockRejectedValue(new Error('la base no responde'))
+    const rota = await leer(await POST(request({ autodidactaTipo: 'practica' })))
+    expect(h.sumarAlBanco).toHaveBeenCalledTimes(1)
+    expect(rota).toEqual(sin)
+    expect(h.captureRouteFailure).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'banco_reponer' }))
+  })
+})
+
 describe('COM2d · las puertas de siempre no cambian', () => {
   it('un invitado con una materia que no es del portal sigue con el 403 y el banco no lo alcanza', async () => {
     const invitado = { id: 'g1', role: 'ALUMNO', isGuest: true, displayName: 'Invitada', email: null }

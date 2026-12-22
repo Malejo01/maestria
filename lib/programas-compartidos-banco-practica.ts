@@ -6,6 +6,7 @@ import {
   claveDeTema,
   fuenteDeLaPractica,
   temasDelPrograma,
+  type OrigenDeBanco,
   type VerificacionDeBanco,
 } from '@/lib/programas-compartidos-banco'
 import {
@@ -33,6 +34,8 @@ export interface ContextoDelBanco {
   unidades: ProgramUnit[]
   area: string | null
   subject: string
+  /** De dónde viene lo que se suma; sin esto, `reposicion`. */
+  origen?: OrigenDeBanco
 }
 
 /** Hasta cuántas preguntas ya servidas se le pasan al modelo para que no las repita al generar. */
@@ -63,6 +66,35 @@ export async function prepararBanco(i: {
     return { programaId: materia.programaId, temario: materia.temario, unidades: materia.unidades, area: materia.area, subject: materia.subject }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_preparar' })
+    return null
+  }
+}
+
+/**
+ * COM2f (C267) · El pase también suma al banco. La práctica o el diagnóstico de una cuenta CON pase vigente se generan personalizados,
+ * pero lo verificado va al banco del programa con origen `pase`. Devuelve el contexto solo para sumar (nunca para servir), o null.
+ * Mismas puertas que el banco (variable, 080, programa con instituto). Nunca lanza.
+ */
+export async function prepararSumaDelPase(i: { materiaId: number; tipo: 'diagnostico' | 'practica' | 'simulacro' }): Promise<ContextoDelBanco | null> {
+  if (!bancoDelProgramaPrendido()) return null
+  try {
+    if (!(await tieneLa080())) return null
+    const materia = await materiaParaElBanco(i.materiaId)
+    if (!materia) return null
+    // Con la cuenta sin pase y fuera del portal, la fuente es el banco: esa es la misma puerta de tipo y programa.
+    const fuente = fuenteDeLaPractica({
+      variablePrendida: true,
+      tiene080: true,
+      programaId: materia.programaId,
+      programaConInstituto: materia.programaConInstituto,
+      tipo: i.tipo,
+      esInvitadoDelPortal: false,
+      paseVigente: false,
+    })
+    if (fuente !== 'banco') return null
+    return { programaId: materia.programaId, temario: materia.temario, unidades: materia.unidades, area: materia.area, subject: materia.subject, origen: 'pase' }
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_preparar_pase' })
     return null
   }
 }
@@ -138,11 +170,11 @@ export function paraReponer(ctx: ContextoDelBanco, emitidas: readonly PreguntaEm
   return salida
 }
 
-/** Suma lo verificado al banco como `reposicion`. Nunca lanza: si falla, se captura sin datos de la alumna. */
+/** Suma lo verificado al banco como `reposicion` (o `pase`, si el contexto lo dice). Nunca lanza: si falla, se captura sin datos de la alumna. */
 export async function reponerAlBanco(ctx: ContextoDelBanco, emitidas: readonly PreguntaEmitida[], soloVerificadas: boolean, modelo: string): Promise<void> {
   try {
     const filas = paraReponer(ctx, emitidas, soloVerificadas, modelo)
-    if (filas.length > 0) await sumarAlBanco(ctx.programaId, filas, 'reposicion')
+    if (filas.length > 0) await sumarAlBanco(ctx.programaId, filas, ctx.origen ?? 'reposicion')
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_reponer' })
   }

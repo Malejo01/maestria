@@ -37,7 +37,7 @@ import { gruposDelInvitado } from '@/lib/practica-invitado-server'
 import { temasPedidosAbiertos } from '@/lib/practica-temas'
 import { temasAbiertosParaElAlumno } from '@/lib/practica-temas-server'
 import { codificarEvento, idDePregunta, pideStream, TIPO_NDJSON, type EventoDeGeneracion } from '@/lib/stream-generacion'
-import { pedidoSinTextoPropio, prepararBanco, reponerAlBanco, servirDelBanco, type ContextoDelBanco, type PreguntaEmitida } from '@/lib/programas-compartidos-banco-practica'
+import { pedidoSinTextoPropio, prepararBanco, prepararSumaDelPase, reponerAlBanco, servirDelBanco, type ContextoDelBanco, type PreguntaEmitida } from '@/lib/programas-compartidos-banco-practica'
 import { marcarServidas } from '@/lib/programas-compartidos-banco-server'
 import { avisosVigentes, frasesDeAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
@@ -168,7 +168,15 @@ export async function POST(req: Request) {
   // COM2d (C264, C265): antes del guard. Con el banco prendido y alcanzando, la práctica no llama a la IA ni al guard.
   // Si se agota un tema, o el banco falla, se genera entera como siempre (y lo verificado se repone al banco).
   let bancoParaReponer: ContextoDelBanco | null = null
-  if (autodidacta && viewer) {
+  if (autodidacta && viewer && paseVigenteDeLaCuenta) {
+    // COM2f: con pase se genera personalizada como siempre; lo verificado también suma al banco (origen `pase`) si el pedido no trae texto propio.
+    try {
+      const suma = await prepararSumaDelPase({ materiaId: autodidacta.programId, tipo: autodidacta.tipo })
+      if (suma && pedidoSinTextoPropio(params, suma, viewer.isGuest)) bancoParaReponer = suma
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_suma_pase' })
+    }
+  } else if (autodidacta && viewer) {
     const banco = await prepararBanco({ materiaId: autodidacta.programId, tipo: autodidacta.tipo, esInvitadoDelPortal: portalDelInvitado?.portal != null, paseVigente: paseVigenteDeLaCuenta })
     if (banco) {
       try {
