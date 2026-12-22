@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { formatearUsd } from '@/lib/gasto-ia'
-import type { PreguntaParaAdmin, TemaDeLaVista, UnidadDeLaVista } from '@/lib/programas-compartidos-banco'
+import { PREGUNTAS_POR_TEMA_DEL_BANCO, type PreguntaParaAdmin, TemaDeLaVista, UnidadDeLaVista } from '@/lib/programas-compartidos-banco'
 import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
 
 export interface PropsDelBanco {
@@ -20,6 +20,9 @@ export interface PropsDelBanco {
 }
 
 type Pedido = { tipo: 'armar'; unidad: UnidadDeLaVista } | { tipo: 'retirar'; pregunta: PreguntaParaAdmin }
+
+/** Lo que la unidad tiene que llegar a juntar: la meta por tema por la cantidad de temas. */
+const metaDe = (u: UnidadDeLaVista) => PREGUNTAS_POR_TEMA_DEL_BANCO * u.temas.length
 
 const usd = (v: number) => formatearUsd(v, 4)
 
@@ -126,7 +129,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 space-y-1">
                 <h3 className="cuerpo-s font-semibold text-texto">{T.unidad(u.numero, u.nombre)}</h3>
-                <p className="nota text-texto-suave">{u.faltan > 0 ? T.faltan(u.faltan) : T.completa}</p>
+                <p className="nota text-texto-suave">{u.faltan > 0 ? T.faltan(metaDe(u) - u.faltan, metaDe(u), u.faltan) : T.completa}</p>
               </div>
               {tope !== null && u.estimado && (
                 <Boton variante="secundario" aria-label={T.armarUnidad(u.numero)} onClick={() => setPedido({ tipo: 'armar', unidad: u })}>
@@ -155,13 +158,13 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
         <ConfirmarAccion
           abierto
           titulo={T.dialogo.titulo(pedido.unidad.numero, pedido.unidad.nombre)}
-          detalle={T.dialogo.detalle}
+          detalle={T.dialogo.detalle(pedido.unidad.faltan)}
           textoConfirmar={T.dialogo.confirmar}
           textoCancelar={T.dialogo.cancelar}
           textoOcupado={T.dialogo.armando}
           ocupado={ocupado}
           error={error}
-          confirmarComo="secundario"
+          confirmarComo="principal"
           alConfirmar={() => void armar(pedido.unidad)}
           alCancelar={cerrar}
         >
@@ -178,7 +181,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
       {pedido?.tipo === 'retirar' && (
         <ConfirmarAccion
           abierto
-          titulo={T.retirar.titulo(clave(pedido.pregunta))}
+          titulo={T.retirar.titulo}
           detalle={T.retirar.detalle}
           textoConfirmar={T.retirar.confirmar}
           textoCancelar={T.retirar.cancelar}
@@ -202,17 +205,18 @@ function Tema({ tema, clave, alRetirar }: { tema: TemaDeLaVista; clave: (p: Preg
         <span className="cuerpo-s text-texto">{tema.nombre}</span>
         <span className="nota tabular-nums text-texto-suave">{T.stock(tema.activas, tema.retiradas)}</span>
       </div>
+      {tema.preguntas.length === 0 ? (
+        <p className="nota text-texto-suave">{T.preguntas.vacia}</p>
+      ) : (
       <details className="group">
         <summary className="nota inline-flex min-h-11 cursor-pointer items-center font-semibold text-accion hover:underline">{T.preguntas.resumen(tema.preguntas.length)}</summary>
-        {tema.activas > tema.preguntas.length && tema.preguntas.length > 0 && <p className="nota text-texto-suave">{T.preguntas.primeras(tema.preguntas.length)}</p>}
-        {tema.preguntas.length === 0 ? (
-          <p className="nota text-texto-suave">{T.preguntas.vacia}</p>
-        ) : (
-          <ul role="list" className="space-y-2">
+        {tema.activas > tema.preguntas.length && <p className="nota text-texto-suave">{T.preguntas.primeras(tema.preguntas.length)}</p>}
+        <ul role="list" className="space-y-2">
             {tema.preguntas.map((p) => (
               <li key={p.id} className="flex flex-col gap-2 border-t border-borde py-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-1">
                   <p className="cuerpo-s break-words text-texto">{p.texto}</p>
+                  <p className="nota text-texto-suave">{T.preguntas.tipos[p.tipo] ?? p.tipo}</p>
                   <p className="nota tabular-nums text-texto-suave">{clave(p)}</p>
                 </div>
                 <Boton variante="secundario" aria-label={T.retirar.botonDe(clave(p))} onClick={() => alRetirar(p)}>
@@ -220,9 +224,9 @@ function Tema({ tema, clave, alRetirar }: { tema: TemaDeLaVista; clave: (p: Preg
                 </Boton>
               </li>
             ))}
-          </ul>
-        )}
+        </ul>
       </details>
+      )}
     </li>
   )
 }

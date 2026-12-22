@@ -73,6 +73,7 @@ describe('COM4b · CalendarioDelInstituto', () => {
   it('una fecha imposible muestra el error al lado del campo y no pide nada', () => {
     montar()
     const desde = screen.getByLabelText(C.desde) as HTMLInputElement
+    // jsdom, como el navegador, descarta del campo de fecha un día que no existe: queda vacío y vale como fecha faltante.
     fireEvent.change(desde, { target: { value: '2027-02-30' } })
     fireEvent.click(screen.getByRole('button', { name: C.guardar }))
     expect(fetchSim).not.toHaveBeenCalled()
@@ -103,10 +104,56 @@ describe('COM4b · CalendarioDelInstituto', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: C.agregar }))
   })
 
-  it('cada fecha tiene su ayuda visible con el formato y no hay alerta sin texto', () => {
+  it('«Hasta» avisa que incluye ese día y no hay alerta sin texto', () => {
     montar()
-    expect(screen.getAllByText(C.fechaAyuda)).toHaveLength(2)
+    expect(screen.getAllByText(C.fechaAyuda)).toHaveLength(1)
     expect(document.querySelectorAll('[role="alert"]')).toHaveLength(0)
+  })
+
+  it('«Desde» y «Hasta» son campos de fecha: abren el selector nativo, sin teclado numérico ni placeholder largo', () => {
+    montar()
+    for (const etiqueta of [C.desde, C.hasta]) {
+      const campo = screen.getByLabelText(etiqueta) as HTMLInputElement
+      expect(campo.type).toBe('date')
+      expect(campo.getAttribute('inputmode')).toBeNull()
+      expect(campo.getAttribute('placeholder')).toBeNull()
+    }
+  })
+
+  it('el error de fecha dice «Elegí una fecha válida.» (Borrador COM9a)', () => {
+    expect(C.errores.fecha).toBe('Elegí una fecha válida.')
+  })
+
+  it('los textos del calendario son los del Borrador COM4b', () => {
+    expect(C.detalle).toBe('Cada pase vence en la fecha “Hasta” del turno que cubre.')
+    expect(C.vacio).toBe('Sin calendario, los pases del instituto no se ofrecen. Agregá un turno para ofrecerlos.')
+    expect(C.tope(12)).toBe('Llegaste al máximo de turnos (12).')
+  })
+
+  it('al llegar al tope dice cuántos turnos es el máximo', () => {
+    montar()
+    for (let i = 0; i < 11; i++) fireEvent.click(screen.getByRole('button', { name: C.agregar }))
+    expect(screen.getByText(C.tope(12))).toBeTruthy()
+  })
+
+  it('muestra juntos todos los errores del turno: nombre y fechas a la vez', () => {
+    montar([])
+    fireEvent.click(screen.getByRole('button', { name: C.agregar }))
+    fireEvent.click(screen.getByRole('button', { name: C.guardar }))
+    expect(fetchSim).not.toHaveBeenCalled()
+    expect(screen.getByText(C.errores.nombre)).toBeTruthy()
+    expect(screen.getAllByText(C.errores.fecha)).toHaveLength(2)
+    expect((screen.getByLabelText(C.nombre) as HTMLInputElement).getAttribute('aria-invalid')).toBe('true')
+    expect((screen.getByLabelText(C.desde) as HTMLInputElement).getAttribute('aria-invalid')).toBe('true')
+    expect((screen.getByLabelText(C.hasta) as HTMLInputElement).getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('muestra los errores de todos los turnos, no solo del primero', () => {
+    montar([])
+    fireEvent.click(screen.getByRole('button', { name: C.agregar }))
+    fireEvent.click(screen.getByRole('button', { name: C.agregar }))
+    fireEvent.click(screen.getByRole('button', { name: C.guardar }))
+    expect(screen.getAllByText(C.errores.nombre)).toHaveLength(2)
   })
 
   it('no deja pasar de 12 turnos', () => {

@@ -11,6 +11,7 @@ import {
   calendarioValido,
   fechaDeCalendarioValida,
   NOMBRE_MAXIMO_DEL_TURNO,
+  NOMBRE_MINIMO_DEL_TURNO,
   TOPE_DE_TURNOS,
   type MotivoDeCalendarioInvalido,
   type TipoDeTurno,
@@ -49,6 +50,19 @@ function erroresDeLaFila(motivo: MotivoDeCalendarioInvalido, fila: Fila): Errore
     }
   }
   return { fila: mensaje }
+}
+
+/** Todos los errores de un turno a la vez (el servidor corta en el primero; acá se ven juntos). Vacío si el turno está bien. */
+function erroresJuntosDe(fila: Fila): ErroresDeFila {
+  const nombre = fila.nombre.trim().replace(/\s+/g, ' ')
+  const desdeBien = fechaDeCalendarioValida(fila.desde)
+  const hastaBien = fechaDeCalendarioValida(fila.hasta)
+  return {
+    ...(nombre.length < NOMBRE_MINIMO_DEL_TURNO || nombre.length > NOMBRE_MAXIMO_DEL_TURNO ? { nombre: C.errores.nombre } : {}),
+    ...(desdeBien ? {} : { desde: C.errores.fecha }),
+    ...(hastaBien ? {} : { hasta: C.errores.fecha }),
+    ...(desdeBien && hastaBien && fila.desde > fila.hasta ? { hasta: C.errores.orden } : {}),
+  }
 }
 
 /**
@@ -117,6 +131,15 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
     setErrorGeneral('')
     setErrores({})
     const enviado = filas.map(({ tipo, nombre, desde, hasta }) => ({ tipo, nombre, desde, hasta }))
+    const juntos: Record<number, ErroresDeFila> = {}
+    for (const f of filas) {
+      const e = erroresJuntosDe(f)
+      if (Object.keys(e).length > 0) juntos[f.clave] = e
+    }
+    if (Object.keys(juntos).length > 0) {
+      setErrores(juntos)
+      return
+    }
     const valido = calendarioValido(enviado)
     if (!valido.ok) {
       const fila = valido.indice === undefined ? undefined : filas[valido.indice]
@@ -170,9 +193,9 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
                     </select>
                   </div>
                   <Campo id={`${idFila}-nombre`} required etiqueta={C.nombre} ayuda={C.nombreAyuda} value={f.nombre} maxLength={NOMBRE_MAXIMO_DEL_TURNO} autoComplete="off" error={err.nombre} onChange={(e) => cambiar(f.clave, { nombre: e.target.value })} />
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Campo id={`${idFila}-desde`} required etiqueta={C.desde} ayuda={C.fechaAyuda} placeholder={C.fechaAyuda} inputMode="numeric" value={f.desde} maxLength={10} autoComplete="off" error={err.desde} onChange={(e) => cambiar(f.clave, { desde: e.target.value.trim() })} />
-                    <Campo id={`${idFila}-hasta`} required etiqueta={C.hasta} ayuda={C.fechaAyuda} placeholder={C.fechaAyuda} inputMode="numeric" value={f.hasta} maxLength={10} autoComplete="off" error={err.hasta} onChange={(e) => cambiar(f.clave, { hasta: e.target.value.trim() })} />
+                  <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+                    <Campo id={`${idFila}-desde`} required type="date" className="min-w-0" etiqueta={C.desde} value={f.desde} autoComplete="off" error={err.desde} onChange={(e) => cambiar(f.clave, { desde: e.target.value.trim() })} />
+                    <Campo id={`${idFila}-hasta`} required type="date" className="min-w-0" etiqueta={C.hasta} ayuda={C.fechaAyuda} value={f.hasta} autoComplete="off" error={err.hasta} onChange={(e) => cambiar(f.clave, { hasta: e.target.value.trim() })} />
                   </div>
                   {err.fila && (
                     <p role="alert" className="cuerpo-s text-flojo">
@@ -188,7 +211,7 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
           <Boton ref={botonAgregar} type="button" variante="secundario" disabled={filas.length >= TOPE_DE_TURNOS} onClick={agregar}>
             {C.agregar}
           </Boton>
-          {filas.length >= TOPE_DE_TURNOS && <span className="nota text-texto-suave">{C.tope}</span>}
+          {filas.length >= TOPE_DE_TURNOS && <span className="nota text-texto-suave">{C.tope(TOPE_DE_TURNOS)}</span>}
         </div>
         <Boton type="submit" disabled={ocupado}>
           {ocupado ? C.guardando : C.guardar}
