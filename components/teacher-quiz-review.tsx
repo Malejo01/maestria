@@ -49,7 +49,7 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { problemaDeTipo } from '@/lib/validar-tipo-de-pregunta'
 import { AvisoDeClave, enfocarEditor } from '@/components/docente/aviso-de-clave'
 import { contarMarcadas } from '@/lib/corregir-tipos'
-import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog'
+import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog.lazy'
 import { ValorarPregunta } from '@/components/docente/valorar-pregunta'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { pedirJson } from '@/lib/pedir-json'
@@ -513,17 +513,19 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           </Button>
         </div>
       )}
-      <CorregirTiposDialog
-        quizId={quiz.id}
-        preguntas={questions}
-        abierto={corrigiendo}
-        onOpenChange={setCorrigiendo}
-        alBloquear={setBloqueoPlan}
-        alAplicar={(nuevas, cambios) => {
-          setQuestions(nuevas)
-          toast({ title: CORREGIR_TIPOS.aplicado(cambios), description: CORREGIR_TIPOS.aplicadoSinGuardar })
-        }}
-      />
+      {corrigiendo && (
+        <CorregirTiposDialog
+          quizId={quiz.id}
+          preguntas={questions}
+          abierto={corrigiendo}
+          onOpenChange={setCorrigiendo}
+          alBloquear={setBloqueoPlan}
+          alAplicar={(nuevas, cambios) => {
+            setQuestions(nuevas)
+            toast({ title: CORREGIR_TIPOS.aplicado(cambios), description: CORREGIR_TIPOS.aplicadoSinGuardar })
+          }}
+        />
+      )}
 
       {questions.length === 0 && (
         <p className="py-12 text-center cuerpo-s text-texto-suave">

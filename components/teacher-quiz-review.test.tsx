@@ -631,3 +631,27 @@ describe('AG5: quitar una pregunta pregunta antes', () => {
     expect(screen.getByText('Cambios sin guardar')).toBeTruthy()
   })
 })
+
+describe('TeacherQuizReview · corregir tipos (diálogo bajo demanda)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('el diálogo no está hasta tocar «Corregir», aparece al tocarlo y al cerrarlo el foco vuelve al botón', async () => {
+    const user = userEvent.setup({ delay: null })
+    const marcada = { id: 'q1', type: 'true_false', topic: 't1', topicName: 'Divisibilidad', question: 'Aplicando el criterio, ¿es el número 1.242 divisible por 9?', correctAnswer: true, explanation: '' }
+    const conMarcada = { ...quiz, questions: [marcada] } as unknown as TeacherQuiz
+    render(<TeacherQuizReview quiz={conMarcada} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const boton = screen.getByRole('button', { name: /^Corregir \d+ pregunta/ })
+    await user.click(boton)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+})

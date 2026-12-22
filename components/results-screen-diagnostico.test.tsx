@@ -106,14 +106,11 @@ describe('ResultsScreen · un diagnóstico (AD1)', () => {
     expect(confeti).not.toHaveBeenCalled()
   })
 
-  it('una tarea común aprobada sí lo tira (la animación sigue como siempre)', () => {
+  it('una tarea común aprobada sí lo tira (la animación sigue como siempre)', async () => {
     vi.useFakeTimers()
     mostrar({ ...base, assignmentId: 12, classroomId: 4 }, bien)
-    act(() => {
-      vi.advanceTimersByTime(100)
-    })
     vi.useRealTimers()
-    expect(confeti).toHaveBeenCalled()
+    await waitFor(() => expect(confeti).toHaveBeenCalled())
   })
 
   it('LS12 · la fila de botones hace wrap: ninguno queda pegado al borde a 390 px', () => {
@@ -312,14 +309,11 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     window.sessionStorage.clear()
   })
 
-  it('al aprobar, el papel picado funciona como antes', () => {
+  it('al aprobar, el papel picado funciona como antes', async () => {
     vi.useFakeTimers()
     mostrar(autodidacta('simulacro'), bien)
-    act(() => {
-      vi.advanceTimersByTime(100)
-    })
     vi.useRealTimers()
-    expect(confeti).toHaveBeenCalled()
+    await waitFor(() => expect(confeti).toHaveBeenCalled())
   })
 
   it('desaprobado no hay papel picado (como siempre)', () => {

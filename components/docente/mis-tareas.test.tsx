@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherQuiz } from '@/lib/types'
@@ -349,5 +349,20 @@ describe('«Borrar los borradores» · foco y cuerpo (EQB1.3b)', () => {
     expect(JSON.parse(String(llamada[1]!.body))).toEqual({ ids: [2, 3] })
     expect(document.activeElement).toBe(screen.getAllByRole('tab')[0])
     vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+  })
+})
+
+describe('Mis tareas · corregir tipos (diálogo bajo demanda)', () => {
+  it('el diálogo no está hasta tocar «Corregir», aparece al tocarlo y al cerrarlo el foco vuelve al botón', async () => {
+    const marcada = { id: 'q1', type: 'true_false', topic: 't1', topicName: 'Divisibilidad', question: 'Aplicando el criterio, ¿es el número 1.242 divisible por 9?', correctAnswer: true, explanation: '' }
+    const conMarcada = { ...quiz, questions: [marcada] } as unknown as TeacherQuiz
+    render(<MisTareas panel={panel({ teacherQuizzes: [conMarcada] })} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const boton = screen.getByRole('button', { name: /^Corregir \d+ pregunta/ })
+    await userEvent.click(boton)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(boton))
   })
 })
