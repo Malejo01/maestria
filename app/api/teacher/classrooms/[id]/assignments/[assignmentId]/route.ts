@@ -12,7 +12,7 @@ import { ERRORES_API } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { leerEnVivo } from '@/lib/en-vivo-server'
 import { resumenDeCasillas } from '@/lib/en-vivo'
-import { armarTemas, intentoDesdeFila, temasDeIntentos, temasFlojosDe } from '@/lib/alumnos-docente'
+import { armarTemas, intentoDesdeFila, temasDeIntentos, temasFlojosDeUnaTarea } from '@/lib/alumnos-docente'
 
 export const dynamic = 'force-dynamic'
 
@@ -110,14 +110,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                          GROUP BY q.topic_name, q.is_correct) g) AS respuestas
         FROM quiz_attempts att
         WHERE att.assignment_id = ${context.assignmentId}
+          AND att.classroom_id = ${context.classroomId}
+          -- Solo el mejor intento de cada alumno, el mismo que da mejor y aciertos.
+          AND att.id = (SELECT b.id FROM quiz_attempts b WHERE b.user_id = att.user_id AND b.assignment_id = att.assignment_id ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1)
       ` as unknown as Promise<Record<string, unknown>[]>,
     ])
     // Sin esa lectura (falla): sin temas, y el mensaje queda como antes.
     let flojosPorAlumno = new Map<string, string[]>()
     if (respuestasLeidas.status === 'fulfilled') {
       try {
-        const porAlumno = temasDeIntentos(respuestasLeidas.value.map(intentoDesdeFila))
-        flojosPorAlumno = new Map([...porAlumno].map(([userId, temas]) => [userId, temasFlojosDe(armarTemas(temas))]))
+        const porAlumno = temasDeIntentos(respuestasLeidas.value.map(intentoDesdeFila), { sinRespaldo: true })
+        flojosPorAlumno = new Map([...porAlumno].map(([userId, temas]) => [userId, temasFlojosDeUnaTarea(armarTemas(temas))]))
       } catch (error) {
         captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'temas-flojos' })
       }
