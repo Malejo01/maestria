@@ -113,12 +113,31 @@ describe('BancoDelPrograma: armar', () => {
     expect(screen.getByRole('alertdialog')).toBeTruthy()
   })
 
+  it('ante un 409 estimado_cambio refresca (no reenvía el estimado viejo), cierra el diálogo y avisa', async () => {
+    const texto = T.errores.estimadoCambio('US$ 0,90')
+    fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ error: texto, codigo: 'estimado_cambio', p90Usd: 0.9 }), { status: 409 }))
+    render(<BancoDelPrograma {...base} />)
+    abrir(1)
+    fireEvent.click(await screen.findByRole('button', { name: T.dialogo.confirmar }))
+    await waitFor(() => expect(refrescar).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(screen.getByRole('status').textContent).toContain(texto)
+    expect(fetchEspiado).toHaveBeenCalledTimes(1)
+  })
+
   it('un lote cortado dice cuánto falta', async () => {
     fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ estado: 'cortado', preguntasNuevas: 9, gastadoUsd: 0.5, faltan: 6 }), { status: 200 }))
     render(<BancoDelPrograma {...base} />)
     abrir(1)
     fireEvent.click(await screen.findByRole('button', { name: T.dialogo.confirmar }))
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/El lote se cortó: 9 preguntas nuevas.*Faltan 6 preguntas/))
+  })
+})
+
+describe('BancoDelPrograma: lo que se ve de un tema lleno', () => {
+  it('si el tema tiene más activas que las listadas, dice que se ven las primeras N', () => {
+    render(<BancoDelPrograma {...base} />) // Tema A: 12 activas, 2 listadas
+    expect(screen.getByText(T.preguntas.primeras(2))).toBeTruthy()
   })
 })
 

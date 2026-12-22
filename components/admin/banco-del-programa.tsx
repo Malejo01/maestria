@@ -60,7 +60,15 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unidad: unidad.numero, estimadoVisto: unidad.estimado.p90Usd }) })
       const dato = await leer(res)
       if (!res.ok) {
-        setError(typeof dato?.error === 'string' ? dato.error : T.errores.generico)
+        const texto = typeof dato?.error === 'string' ? dato.error : T.errores.generico
+        if (dato?.codigo === 'estimado_cambio') {
+          // El estimado de la pantalla quedó viejo: reenviarlo daría 409 en loop. Se cierra, se avisa y se vuelve a leer.
+          setMensaje(texto)
+          setPedido(null)
+          router.refresh()
+          return
+        }
+        setError(texto)
         return
       }
       const nuevas = Number(dato?.preguntasNuevas ?? 0)
@@ -196,6 +204,7 @@ function Tema({ tema, clave, alRetirar }: { tema: TemaDeLaVista; clave: (p: Preg
       </div>
       <details className="group">
         <summary className="nota inline-flex min-h-11 cursor-pointer items-center font-semibold text-accion hover:underline">{T.preguntas.resumen(tema.preguntas.length)}</summary>
+        {tema.activas > tema.preguntas.length && tema.preguntas.length > 0 && <p className="nota text-texto-suave">{T.preguntas.primeras(tema.preguntas.length)}</p>}
         {tema.preguntas.length === 0 ? (
           <p className="nota text-texto-suave">{T.preguntas.vacia}</p>
         ) : (

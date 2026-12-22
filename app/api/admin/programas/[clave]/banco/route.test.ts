@@ -168,8 +168,21 @@ describe('POST /api/admin/programas/[clave]/banco (COM2g)', () => {
     // El lote se abre con el tope de la variable y se cierra «cortado».
     const apertura = escrituras.find((e) => e.sql.includes('INSERT INTO banco_programa_lotes'))
     expect(apertura?.valores).toContain(0.05)
-    const cierre = escrituras.find((e) => e.sql.includes('UPDATE banco_programa_lotes'))
+    const cierre = escrituras.find((e) => e.sql.includes('UPDATE banco_programa_lotes') && e.valores.includes('cortado'))
     expect(cierre?.valores).toContain('cortado')
+  })
+
+  it('antes de abrir el lote pasa a «fallido» los «corriendo» de este programa con más de 15 minutos', async () => {
+    const res = await post({ unidad: 1, estimadoVisto: 1000 })
+    expect(res.status).toBe(200)
+    const rescate = escrituras.findIndex((e) => e.sql.includes('UPDATE banco_programa_lotes') && e.sql.includes("'fallido'"))
+    const apertura = escrituras.findIndex((e) => e.sql.includes('INSERT INTO banco_programa_lotes'))
+    expect(rescate).toBeGreaterThan(-1)
+    expect(rescate).toBeLessThan(apertura)
+    expect(escrituras[rescate].sql).toMatch(/estado = 'corriendo'/)
+    expect(escrituras[rescate].sql).toMatch(/programa_id/)
+    expect(escrituras[rescate].valores).toContain(7) // el programa
+    expect(escrituras[rescate].valores).toContain(15) // MINUTOS_PARA_RESCATAR_UN_LOTE
   })
 
   it('un lote que termina devuelve «terminado» y suma las preguntas que entraron', async () => {
@@ -198,6 +211,7 @@ describe('PATCH /api/admin/programas/[clave]/banco: retirar una pregunta (COM2g)
     expect((await patch({})).status).toBe(400)
     expect((await patch({ preguntaId: 'x' })).status).toBe(400)
     expect((await patch({ preguntaId: 0 })).status).toBe(400)
+    expect((await patch({ preguntaId: 2147483648 })).status).toBe(400)
   })
 
   it('retira la pregunta solo si es de este programa', async () => {
