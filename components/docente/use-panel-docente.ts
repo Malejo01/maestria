@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { EVENTO_EJEMPLO } from '@/components/docente/materia-de-ejemplo'
 import { useAppStore } from '@/lib/store'
-import { SECCION_DOCENTE_POR_DEFECTO, esSeccionDocente, type SeccionDocente } from '@/lib/navegacion'
+import { seccionDocenteDeLaUrl, type SeccionDocente } from '@/lib/navegacion'
 import { teacherProgramToSubject } from '@/lib/teacher-programs'
 import { useSession } from 'next-auth/react'
 import { useToast } from '@/hooks/use-toast'
@@ -151,11 +151,7 @@ export function usePanelDocente() {
   // P5: "Primero creá una materia" de la barra abre el asistente de materia.
   const crearMateriaDesdeLaUrl = parametros.get('crear') === 'materia'
   /** La pestaña que marca la barra. Se sabe desde el primer render: sale de la URL. */
-  const seccionDeLaBarra: SeccionDocente = esSeccionDocente(seccionDeLaUrl)
-    ? seccionDeLaUrl
-    : vistaDeLaUrl || agregarDesdeLaUrl
-      ? 'alumnos'
-      : SECCION_DOCENTE_POR_DEFECTO
+  const seccionDeLaBarra: SeccionDocente = seccionDocenteDeLaUrl(seccionDeLaUrl, vistaDeLaUrl, agregarDesdeLaUrl ? '1' : null)
   /**
    * Falso mientras la sección del store no corresponde a la pestaña de la URL.
    * El store arranca en 'materias': sin esto, entrar a Mis alumnos dibujaba un
@@ -219,6 +215,8 @@ export function usePanelDocente() {
    * instante de carga: un estado que todavía no se sabe, mostrado como un hecho.
    */
   const [tareasLeidas, setTareasLeidas] = useState(false)
+  /** EQB7.1b · Falso hasta que se leyó el historial (sólo se lee en Mis tareas): sin esto se vería «Hechas (0)» al pasar de Hoy. */
+  const [historialLeido, setHistorialLeido] = useState(false)
   /** Lo mismo para las materias: falso hasta que terminó la primera lectura, haya salido bien o mal. */
   const [materiasLeidas, setMateriasLeidas] = useState(false)
   /** CE6 · La lectura de materias falló: no es «todavía no cargaste ninguna», es «no pudimos leerlas» (con «Reintentar»). */
@@ -397,6 +395,16 @@ export function usePanelDocente() {
       ? (teacherPrograms.find((program) => program.id === Number(quizSubjectFilter.replace('teacher-', '')))?.subjectName ?? null)
       : null
 
+  // EQB7.1b · El efecto depende de la consulta ya armada, no de la sección: pasar de Hoy a Mis tareas (y volver) no repite el pedido si la consulta es la misma.
+  const quizzesQuery = new URLSearchParams()
+  if (teacherProgramFilters.mode) quizzesQuery.set('mode', teacherProgramFilters.mode)
+  if (teacherProgramFilters.createdAfter) quizzesQuery.set('createdAfter', teacherProgramFilters.createdAfter)
+  if (teacherSection !== 'cuestionarios' && selectedSubject?.programId) {
+    quizzesQuery.set('programId', String(selectedSubject.programId))
+  } else if (teacherSection === 'cuestionarios' && quizSubjectFilter.startsWith('teacher-')) {
+    quizzesQuery.set('programId', quizSubjectFilter.replace('teacher-', ''))
+  }
+  const consultaDeTareas = quizzesQuery.toString()
   useEffect(() => {
     if (!isSignedIn || !isTeacher) return
 
@@ -404,35 +412,8 @@ export function usePanelDocente() {
 
     const loadData = async () => {
       try {
-        const quizzesQuery = new URLSearchParams()
-        if (teacherProgramFilters.mode) quizzesQuery.set('mode', teacherProgramFilters.mode)
-        if (teacherProgramFilters.createdAfter) quizzesQuery.set('createdAfter', teacherProgramFilters.createdAfter)
-
-        if (teacherSection !== 'cuestionarios' && selectedSubject?.programId) {
-          quizzesQuery.set('programId', String(selectedSubject.programId))
-        } else if (teacherSection === 'cuestionarios' && quizSubjectFilter.startsWith('teacher-')) {
-          quizzesQuery.set('programId', quizSubjectFilter.replace('teacher-', ''))
-        }
-
-        const historyQuery = new URLSearchParams()
-        if (teacherProgramFilters.mode) historyQuery.set('mode', teacherProgramFilters.mode)
-        if (teacherProgramFilters.createdAfter) historyQuery.set('createdAfter', teacherProgramFilters.createdAfter)
-
-        if (teacherSection !== 'cuestionarios' && selectedSubject?.programId) {
-          historyQuery.set('subject', selectedSubject.name)
-        } else if (teacherSection === 'cuestionarios' && quizSubjectFilter !== 'all') {
-          if (quizSubjectFilter.startsWith('teacher-')) {
-            if (materiaDelFiltro) historyQuery.set('subject', materiaDelFiltro)
-          }
-        }
-
-        const [savedRes, historyRes] = await Promise.all([
-          fetchCompartido(`/api/teacher/quizzes?${quizzesQuery.toString()}`),
-          fetchCompartido(`/api/quiz/history?${historyQuery.toString()}`),
-        ])
-
+        const savedRes = await fetchCompartido(`/api/teacher/quizzes?${consultaDeTareas}`)
         const savedData = await savedRes.json().catch(() => ({}))
-        const historyData = await historyRes.json().catch(() => ({}))
 
         if (!isMounted) return
 
@@ -442,17 +423,8 @@ export function usePanelDocente() {
         } else {
           setTeacherQuizzes([])
         }
-
-        if (historyRes.ok) {
-          setPerformedQuizzes(Array.isArray(historyData.attempts) ? historyData.attempts : [])
-        } else {
-          setPerformedQuizzes([])
-        }
       } catch {
-        if (isMounted) {
-          setTeacherQuizzes([])
-          setPerformedQuizzes([])
-        }
+        if (isMounted) setTeacherQuizzes([])
       } finally {
         if (isMounted) setTareasLeidas(true)
       }
@@ -463,7 +435,41 @@ export function usePanelDocente() {
     return () => {
       isMounted = false
     }
-  }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, materiaDelFiltro, setTeacherQuizzes])
+  }, [isSignedIn, isTeacher, consultaDeTareas, setTeacherQuizzes])
+
+  // EQB7.1 · El historial (lo que la persona rindió) es sólo de la pestaña «Hechas» de Mis tareas: Hoy, Alumnos y Materias no lo piden.
+  // Va en su propio efecto: cambiar de sección no vuelve a pedir las tareas. `historialLeido` evita «Hechas (0)» mientras llega.
+  const necesitaElHistorial = seccionDeLaBarra === 'tareas'
+  useEffect(() => {
+    if (!isSignedIn || !isTeacher || !necesitaElHistorial) return
+    let isMounted = true
+    const historyQuery = new URLSearchParams()
+    if (teacherProgramFilters.mode) historyQuery.set('mode', teacherProgramFilters.mode)
+    if (teacherProgramFilters.createdAfter) historyQuery.set('createdAfter', teacherProgramFilters.createdAfter)
+    if (teacherSection !== 'cuestionarios' && selectedSubject?.programId) {
+      historyQuery.set('subject', selectedSubject.name)
+    } else if (teacherSection === 'cuestionarios' && quizSubjectFilter !== 'all') {
+      if (quizSubjectFilter.startsWith('teacher-')) {
+        if (materiaDelFiltro) historyQuery.set('subject', materiaDelFiltro)
+      }
+    }
+    const leerHistorial = async () => {
+      try {
+        const res = await fetchCompartido(`/api/quiz/history?${historyQuery.toString()}`)
+        const datos = await res.json().catch(() => ({}))
+        if (!isMounted) return
+        setPerformedQuizzes(res.ok && Array.isArray(datos.attempts) ? datos.attempts : [])
+      } catch {
+        if (isMounted) setPerformedQuizzes([])
+      } finally {
+        if (isMounted) setHistorialLeido(true)
+      }
+    }
+    void leerHistorial()
+    return () => {
+      isMounted = false
+    }
+  }, [isSignedIn, isTeacher, necesitaElHistorial, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, materiaDelFiltro])
 
   // Un filtro que apunta a una materia que ya no está vuelve a «todas»: se corrige en render, sin efecto.
   const filtroCorregido = filtroVigente(quizSubjectFilter, teacherPrograms.map((program) => program.id))
@@ -613,6 +619,7 @@ export function usePanelDocente() {
     version,
     setVersion,
     tareasLeidas,
+    historialLeido,
     userProfile,
     teacherPrograms,
     teacherQuizzes,

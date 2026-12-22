@@ -116,6 +116,12 @@ export function esSeccionDocente(valor: string | null | undefined): valor is Sec
   return valor === 'hoy' || valor === 'alumnos' || valor === 'materias' || valor === 'tareas'
 }
 
+/** EQB7.1b · La pestaña del panel del docente según la URL: la usan el servidor (qué leer) y el cliente (qué dibujar). */
+export function seccionDocenteDeLaUrl(seccion: string | null | undefined, vista: string | null | undefined, agregar: string | null | undefined): SeccionDocente {
+  if (esSeccionDocente(seccion)) return seccion
+  return vista === 'grupos' || vista === 'alumnos' || agregar === '1' ? 'alumnos' : SECCION_DOCENTE_POR_DEFECTO
+}
+
 /**
  * P3: qué campanita va en la barra. El docente, la suya (sus grupos); el
  * alumno y el invitado, la suya (sus tareas). Ninguna para el visitante ni en

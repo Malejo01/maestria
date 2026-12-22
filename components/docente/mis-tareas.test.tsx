@@ -55,6 +55,7 @@ function panel(extra: Partial<PanelDocente> = {}) {
     setSharingQuiz: vi.fn(),
     setVersion: vi.fn(),
     tareasLeidas: true,
+    historialLeido: true,
     teacherPrograms: [],
     teacherQuizzes: [quiz],
     teacherSection: 'cuestionarios',
@@ -349,5 +350,14 @@ describe('«Borrar los borradores» · foco y cuerpo (EQB1.3b)', () => {
     expect(JSON.parse(String(llamada[1]!.body))).toEqual({ ids: [2, 3] })
     expect(document.activeElement).toBe(screen.getAllByRole('tab')[0])
     vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+  })
+})
+
+describe('EQB7.1b · el historial todavía no llegó', () => {
+  it('no muestra «Hechas (0)» ni el vacío de hechas', async () => {
+    render(<MisTareas panel={panel({ performedQuizzes: [], historialLeido: false })} />)
+    expect(screen.queryByRole('tab', { name: T.hechas(0) })).toBeNull()
+    expect(screen.getByRole('tab', { name: T.hechasSinContar })).toBeTruthy()
+    expect(screen.queryByText(T.sinHechas.titulo)).toBeNull()
   })
 })

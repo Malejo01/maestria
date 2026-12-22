@@ -10,6 +10,8 @@ import { FocoTrasQuitar } from '@/components/sistema/foco-tras-quitar'
 // Import por efecto secundario: instala el registro del último foco desde el arranque. NO se borra como «no usado».
 import '@/hooks/use-devolver-el-foco'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
+import { useSession } from 'next-auth/react'
+import { hayPendientesEnElDispositivo } from '@/lib/guardado-pendiente'
 
 // AL3: el motor del cuestionario y el botón de reportar no hacen falta para pintar
 // la pantalla; se bajan aparte, después de hidratar.
@@ -53,9 +55,28 @@ function OverlayDelCuestionario() {
  * M1: cualquier pantalla reintenta, al cargar, los resultados que quedaron sin
  * llegar al servidor (un alumno que terminó sin conexión y cerró la pestaña).
  */
-function ReintentoDePendientes() {
+function ReintentoActivo() {
   usePendientesDeGuardado()
   return null
+}
+
+/**
+ * EQB7.1 · El reintento le pide al servidor «quién soy» (`/api/student/viewer`): en el panel del docente, que no
+ * rinde cuestionarios, es un pedido de más. Un docente sin nada pendiente en el dispositivo no lo hace; el alumno
+ * (y cualquiera con pendientes) lo hace como siempre. Un pendiente que se crea después de montar (un docente que rinde una vista previa
+ * sin conexión) se reintenta en la próxima carga.
+ */
+function ReintentoDePendientes() {
+  const { data: session } = useSession()
+  const [hayPendientes] = useState(() => {
+    try {
+      return typeof window === 'undefined' ? false : hayPendientesEnElDispositivo(window.localStorage)
+    } catch {
+      return true
+    }
+  })
+  if (session?.user?.role === 'DOCENTE' && !hayPendientes) return null
+  return <ReintentoActivo />
 }
 
 export function AppGuards({ children }: { children: React.ReactNode }) {

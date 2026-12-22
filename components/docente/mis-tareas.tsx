@@ -70,6 +70,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     setSharingQuiz,
     setVersion,
     tareasLeidas,
+    historialLeido,
     teacherPrograms,
     teacherQuizzes,
     teacherSection,
@@ -315,7 +316,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   {tareasLeidas ? T.guardadas(teacherQuizzes.length) : T.guardadasSinContar}
                 </TabsTrigger>
                 <TabsTrigger value="realizados" className="min-h-11">
-                  {tareasLeidas ? T.hechas(performedQuizzes.length) : T.hechasSinContar}
+                  {tareasLeidas && historialLeido ? T.hechas(performedQuizzes.length) : T.hechasSinContar}
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="guardados" className="space-y-3">
@@ -431,7 +432,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                 </ul>
               </TabsContent>
               <TabsContent value="realizados" className="space-y-3">
-                {tareasLeidas && performedQuizzes.length === 0 && (
+                {tareasLeidas && historialLeido && performedQuizzes.length === 0 && (
                   <EstadoVacio
                     titulo={T.sinHechas.titulo}
                     detalle={T.sinHechas.detalle}
