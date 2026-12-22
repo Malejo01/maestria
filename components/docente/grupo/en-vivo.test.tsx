@@ -326,8 +326,10 @@ describe('EnVivo · LS481 · lo que se anuncia al refrescar', () => {
   })
 })
 
-describe('EnVivo · EQB2.2 · pliegue en celular', () => {
+describe('EnVivo · EQB2.2 y EQB14.2 · pliegue en todos los anchos', () => {
   const pliegue = () => document.querySelector('[data-en-vivo-pliegue]') as HTMLElement
+  const cuerpoPlegable = () => document.querySelector('div[data-en-vivo-plegable]') as HTMLElement
+  const oculto = (el: Element) => el.classList.contains('hidden')
 
   it('con alguien rindiendo: «En vivo (1 rindiendo)», abierto', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(datos)))
@@ -336,20 +338,27 @@ describe('EnVivo · EQB2.2 · pliegue en celular', () => {
     expect(pliegue().textContent).toContain(T.plegado(1))
     expect(T.plegado(1)).toBe('En vivo (1 rindiendo)')
     expect(pliegue().getAttribute('aria-expanded')).toBe('true')
-    expect(pliegue().className).toContain('sm:hidden')
-    expect(document.querySelector('[data-en-vivo-plegable]')!.className).not.toContain('max-sm:hidden')
+    expect(pliegue().className).not.toContain('sm:hidden')
+    for (const clase of ['flex', 'min-h-11', 'w-full', 'items-center', 'justify-between']) expect(pliegue().classList.contains(clase)).toBe(true)
+    expect(pliegue().getAttribute('aria-controls')).toBe(cuerpoPlegable().id)
+    expect(oculto(cuerpoPlegable())).toBe(false)
+    // El título no se repite: con datos, el encabezado es solo el botón.
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(T.plegado(1))
   })
 
-  it('con nadie rindiendo: plegado en celular (max-sm:hidden) y se abre al tocarlo', async () => {
+  it('con nadie rindiendo: plegado en cualquier ancho y se abre al tocarlo', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => respuestaOk({ ...datos, alumnos: [datos.alumnos[1]] })))
     render(<EnVivo grupoId={4} tareaId={9} />)
     await screen.findByText(T.nadie)
     expect(pliegue().textContent).toContain('En vivo (0 rindiendo)')
     expect(pliegue().getAttribute('aria-expanded')).toBe('false')
-    expect(document.querySelector('div[data-en-vivo-plegable]')!.className).toContain('max-sm:hidden')
+    for (const el of document.querySelectorAll('[data-en-vivo-plegable]')) {
+      expect(oculto(el)).toBe(true)
+      expect(el.className).not.toContain('max-sm:')
+    }
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(pliegue())
     expect(pliegue().getAttribute('aria-expanded')).toBe('true')
-    expect(document.querySelector('div[data-en-vivo-plegable]')!.className).not.toContain('max-sm:hidden')
+    expect(oculto(cuerpoPlegable())).toBe(false)
   })
 
   it('EQB13.1 · con la demo señalando las casillas de preguntas, se despliega aunque nadie rinda', async () => {
@@ -368,7 +377,7 @@ describe('EnVivo · EQB2.2 · pliegue en celular', () => {
         avanzarRecorrido()
       })
       expect(pliegue().getAttribute('aria-expanded')).toBe('true')
-      expect(document.querySelector('div[data-en-vivo-plegable]')!.className).not.toContain('max-sm:hidden')
+      expect(oculto(cuerpoPlegable())).toBe(false)
       expect(document.querySelector('[data-recorrido="grupo-preguntas"]')).not.toBeNull()
       // Lo que toca el docente sigue mandando: plegado a mano, queda plegado aunque la demo señale.
       await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(pliegue())

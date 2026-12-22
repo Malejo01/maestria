@@ -249,7 +249,7 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
         <div className="flex flex-col items-start gap-2">
           {/* Solo con 2 o más: con una, su propio «Estoy de acuerdo con la IA» ya es un toque. */}
           {n >= 2 && (
-            <Boton ref={botonRef} variante="secundario" disabled={progreso !== null || enLote} onClick={() => setDialogo(true)} data-de-acuerdo-en-la-pregunta="">
+            <Boton ref={botonRef} variante="secundario" className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-left" disabled={progreso !== null || enLote} onClick={() => setDialogo(true)} data-de-acuerdo-en-la-pregunta="">
               {T.deAcuerdoEnLaPregunta(n)}
             </Boton>
           )}
