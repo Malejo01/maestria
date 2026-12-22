@@ -109,6 +109,35 @@ describe.each([
   })
 })
 
+describe('EQB17.2 · en Mis tareas lo editado cuenta al tocar «Listo», sin guardar', () => {
+  const editar = (n: number) => {
+    fireEvent.click(boton(`Editar la pregunta ${n}`))
+    fireEvent.change(screen.getByDisplayValue(`Enunciado ${n}`), { target: { value: 'Consigna nueva' } })
+    fireEvent.click(boton('Listo: terminar edición'))
+  }
+
+  it('cuenta la editada, y si se sale sin guardar la recarga no la trae aprobada', async () => {
+    const preguntas = [pregunta(1), pregunta(2)]
+    const primera = render(desdeMisTareas(tarea(preguntas)))
+    editar(2)
+    expect(contador()).toBe('1 de 2 revisadas')
+    expect(boton('Aprobada: pregunta 2').getAttribute('aria-pressed')).toBe('true')
+    expect(fetch).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'PATCH' }))
+    primera.unmount()
+
+    render(desdeMisTareas(tarea(preguntas)))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(contador()).toBe('0 de 2 revisadas')
+  })
+
+  it('«Listo» sin cambiar nada no la da por revisada', () => {
+    render(desdeMisTareas(tarea([pregunta(1)])))
+    fireEvent.click(boton('Editar la pregunta 1'))
+    fireEvent.click(boton('Listo: terminar edición'))
+    expect(contador()).toBe('0 de 1 revisada')
+  })
+})
+
 describe('EQB15.1 · lo aprobado se borra del dispositivo al mandar, no al guardar', () => {
   it('al mandar desde Mis tareas', async () => {
     const onMandar = vi.fn()

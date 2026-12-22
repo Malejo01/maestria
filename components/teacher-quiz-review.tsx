@@ -123,6 +123,13 @@ interface TeacherQuizReviewProps {
   enfocarTitulo?: boolean
 }
 
+/** EQB3.5 · ¿La editaron respecto de lo último guardado? Por id: sin id, no se marca. */
+function editadaDesdeLoGuardado(question: Question, guardadoComo: string): boolean {
+  if (question.id === undefined || question.id === null || question.id === '' || origenDe(question) !== 'editada') return false
+  const antes = (JSON.parse(guardadoComo) as Question[]).find((q) => String(q.id) === String(question.id))
+  return stableStringify(antes) !== stableStringify(question)
+}
+
 /** Etiqueta legible del tipo, para el badge de cada pregunta. */
 const TIPO_LABEL: Record<Question['type'], string> = ETIQUETA_DE_TIPO
 
@@ -159,7 +166,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   }, [editando])
   // EQB9.7 · Al entrar (si se pide), el foco va al título de la pantalla y no al h1 «Mis tareas». Modo página: el h1; embebido: el rótulo «Revisá y aprobá».
   const refDeLaPantalla = useRef<HTMLDivElement>(null)
-  const refDelRotulo = useRef<HTMLParagraphElement>(null)
+  const refDelRotulo = useRef<HTMLHeadingElement & HTMLParagraphElement>(null)
   const refDelH1 = useRef<HTMLHeadingElement>(null)
   // Lo que se pidió al montar: los cambios de props después no mueven el foco.
   const alEntrar = useRef({ enfocarTitulo, tituloComoPagina })
@@ -432,11 +439,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         // claves deja de importar aunque en el futuro los dos valores no salgan
         // de la misma fuente.
         // EQB3.5 · Guardar una edición la da por revisada: la leíste para cambiarla.
-        // Solo las que difieren de verdad de lo último guardado, por id (sin id, no se marca).
-        const antes = new Map((JSON.parse(guardadoComo) as Question[]).filter((q) => q.id !== undefined && q.id !== null && q.id !== '').map((q) => [String(q.id), stableStringify(q)]))
-        const cambiadas = questions.flatMap((q, i) =>
-          q.id !== undefined && q.id !== null && q.id !== '' && origenDe(q) === 'editada' && antes.get(String(q.id)) !== stableStringify(q) ? [claves[i]] : [],
-        )
+        const cambiadas = questions.flatMap((q, i) => (editadaDesdeLoGuardado(q, guardadoComo) ? [claves[i]] : []))
         if (cambiadas.length > 0) setAprobadas((actuales) => new Set([...actuales, ...cambiadas]))
         setQuestions(delServidor)
         setGuardadoComo(stableStringify(delServidor))
@@ -469,6 +472,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
   // ─── Render ────────────────────────────────────────────────────────────────
 
+  const Rotulo = tituloComoPagina ? 'p' : 'h2'
+
   return (
     <div ref={refDeLaPantalla} className="space-y-4">
       {/* Barra fija: el estado de "sin guardar" tiene que estar siempre a la
@@ -485,7 +490,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             fila con el estado de guardado. Desde sm es el bloque de siempre (título arriba, progreso abajo). */}
         <div data-titulo-de-cabecera className="contents sm:block sm:min-w-0 sm:flex-1">
           {/* AB7: el paso se llama «Revisá y aprobá»: nada le llega al alumno sin tu OK. */}
-          <p ref={refDelRotulo} tabIndex={-1} data-titulo-de-la-pantalla className="etiqueta basis-full uppercase text-texto-suave outline-none sm:basis-auto">{REVISA_Y_APROBA.titulo}</p>
+          {/* EQB17.2 · Embebido es un h2 (la pantalla ya tiene su h1 o DialogTitle); como página va antes del h1 y queda como texto. */}
+          <Rotulo ref={refDelRotulo} tabIndex={-1} data-titulo-de-la-pantalla className="etiqueta basis-full uppercase text-texto-suave outline-none sm:basis-auto">{REVISA_Y_APROBA.titulo}</Rotulo>
           {/* AU6c · A 390 px el título pasa a dos líneas (con «…» sólo si es muy largo): «Diagnóstico…» cortado no decía qué se revisa. */}
           {tituloComoPagina ? (
             <h1 ref={refDelH1} tabIndex={-1} className="line-clamp-2 basis-full break-words cuerpo-s font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco sm:basis-auto">{quiz.title}</h1>
@@ -648,9 +654,13 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                       size="sm"
                       className="min-h-11 h-auto whitespace-normal"
                       variant={enEdicion ? 'default' : 'outline'}
-                      onClick={() => setEditando(enEdicion ? null : index)}
+                      onClick={() => {
+                        // EQB17.2 · Lo editado cuenta como revisado al tocar «Listo». Si se sale sin guardar, se pierde con el cambio.
+                        if (enEdicion && editadaDesdeLoGuardado(q, guardadoComo)) setAprobadas((actuales) => new Set([...actuales, clave]))
+                        setEditando(enEdicion ? null : index)
+                      }}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
-                      aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta : REVISA_Y_APROBA.editarEtiqueta}
+                      aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta : REVISA_Y_APROBA.editarEtiqueta(index + 1)}
                     >
                       {enEdicion ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
                       <span className="ml-1">{enEdicion ? 'Listo' : 'Editar'}</span>
@@ -665,7 +675,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                         setPidiendoMotivo(index)
                       }}
                       title={RC.pedirOtraPregunta}
-                      aria-label={REVISA_Y_APROBA.regenerarEtiqueta}
+                      aria-label={REVISA_Y_APROBA.regenerarEtiqueta(index + 1)}
                     >
                       {regenerando === index ? (
                         <Cargando className="h-4 w-4" />
