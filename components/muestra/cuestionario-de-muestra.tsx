@@ -147,7 +147,7 @@ export function CuestionarioDeMuestra({ nivel }: { nivel: NivelDeMuestra }) {
                 {T.laRespuesta} <strong>{laCorrecta(pregunta)}</strong>
               </p>
             )}
-            <ExplicacionMarkdown content={pregunta.explanation} tamano="compacto" />
+            <ExplicacionMarkdown content={pregunta.explanation} tamano="compacto" nivelBase={2} />
           </div>
         )}
       </div>
