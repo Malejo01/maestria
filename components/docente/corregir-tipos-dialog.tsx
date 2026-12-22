@@ -135,10 +135,12 @@ export function CorregirTiposDialog({
 
   const cuantas = elegidas.size
 
+  const sinNadaAplicable = propuestas !== null && aplicables(propuestas).length === 0
+
   return (
     <Dialog open={abierto} onOpenChange={cerrar}>
       <DialogContent etiquetaDeCierre={T.cerrarVentana} onCloseAutoFocus={alCerrarFoco} className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <DialogHeader className="p-6 pb-3 pr-12">
+        <DialogHeader className="p-6 pb-3 pr-12 text-left">
           <DialogTitle>{T.titulo}</DialogTitle>
           <DialogDescription>{T.detalle(guarda ?? true)}</DialogDescription>
         </DialogHeader>
@@ -180,11 +182,11 @@ export function CorregirTiposDialog({
                     <span className="nota block text-texto-suave">
                       {p.despues &&
                         (p.via === 'regla' ? (
-                          <span data-via="regla" className="etiqueta mr-2 inline-block rounded-full bg-superficie-base px-2 py-0.5 text-texto-suave">
+                          <span data-via="regla" className="etiqueta mr-2 inline-block rounded-full border border-borde bg-superficie-base px-2 py-0.5 text-texto-suave">
                             {T.pildoraRegla}
                           </span>
                         ) : (
-                          <span data-via="ia" className="etiqueta mr-2 inline-flex items-center gap-1 rounded-full bg-superficie-base px-2 py-0.5 text-texto-suave">
+                          <span data-via="ia" className="etiqueta mr-2 inline-flex items-center gap-1 rounded-full border border-borde bg-superficie-base px-2 py-0.5 text-texto-suave">
                             <Sparkles aria-hidden="true" className="size-3" strokeWidth={TRAZO_ICONO} />
                             {T.pildoraIa}
                           </span>
@@ -218,11 +220,23 @@ export function CorregirTiposDialog({
 
         <DialogFooter className="gap-2 border-t border-borde bg-superficie-base px-6 py-4">
           <Boton variante="secundario" disabled={aplicando} onClick={() => cerrar(false)}>
-            {error && !propuestas ? T.cerrar : T.cancelar}
+            {(error && !propuestas) || sinNadaAplicable ? T.cerrar : T.cancelar}
           </Boton>
           {propuestas && aplicables(propuestas).length > 0 && (
             <Boton disabled={aplicando || cuantas === 0} onClick={() => void aplicar()}>
               {aplicando ? T.aplicando(guarda ?? true) : T.aplicar(cuantas)}
+            </Boton>
+          )}
+          {/* EQB13.4 · Ninguna se pudo corregir (casi siempre, la IA no respondió): sin esto el pie era un callejón con «Cancelar» solo. */}
+          {propuestas && propuestas.length > 0 && sinNadaAplicable && (
+            <Boton
+              onClick={() => {
+                setPropuestas(null)
+                setError(null)
+                setVuelta((n) => n + 1)
+              }}
+            >
+              {T.reintentar}
             </Boton>
           )}
         </DialogFooter>
