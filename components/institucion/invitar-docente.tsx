@@ -10,6 +10,7 @@ export function InvitarDocente({
   endpoint = '/api/teacher/institucion/invitaciones',
   idDelTitulo,
   alGenerar,
+  origen,
 }: {
   /** CW1 · El admin genera el link por su propia ruta. Por defecto, la de la coordinación. */
   endpoint?: string
@@ -17,6 +18,8 @@ export function InvitarDocente({
   idDelTitulo?: string
   /** CW7 · Se llama después de un POST que salió bien (el admin recarga su lista de invitaciones sin usar). */
   alGenerar?: () => void
+  /** DE3 · El origen con el que se arma el link. Sin él, el de esta ventana. */
+  origen?: string
 } = {}) {
   const [estado, setEstado] = useState<'quieto' | 'generando' | 'error' | 'tope'>('quieto')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
@@ -35,7 +38,7 @@ export function InvitarDocente({
       if (!res.ok) throw new Error(String(res.status))
       const datos = (await res.json()) as { token: string; venceEl: string }
       setLink({
-        url: `${window.location.origin}/teacher/institucion/unirse/${datos.token}`,
+        url: `${origen ?? window.location.origin}/teacher/institucion/unirse/${datos.token}`,
         vence: fechaLargaAR(datos.venceEl),
       })
       setEstado('quieto')

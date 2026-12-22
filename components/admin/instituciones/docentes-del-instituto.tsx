@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Boton } from '@/components/sistema/boton'
@@ -56,8 +56,11 @@ export function DocentesDelInstituto({
   institucionId,
   invitaciones,
   docentes,
+  origen,
 }: {
   institucionId: number
+  /** DE3 · El origen del portal para el link de la invitación (el `base` de la ficha). Sin él, el de esta ventana. */
+  origen?: string
   invitaciones: InvitacionDelInstitutoVista[]
   docentes: DocenteDelInstitutoVista[]
 }) {
@@ -72,6 +75,18 @@ export function DocentesDelInstituto({
   // CW7 · Con un link nuevo a la vista no se dice «No hay invitaciones sin usar», aunque la lista tarde en recargar.
   const [hayLinkNuevo, setHayLinkNuevo] = useState(false)
 
+  // DE3 (C252) · `Anuncio` solo se oye cuando el texto cambia: el aviso se vacía y el mismo texto entra en el cuadro siguiente.
+  const cuadro = useRef<number | null>(null)
+  useEffect(() => () => { if (cuadro.current !== null) cancelAnimationFrame(cuadro.current) }, [])
+  function anunciarRevocada() {
+    if (cuadro.current !== null) cancelAnimationFrame(cuadro.current)
+    setAviso(null)
+    cuadro.current = requestAnimationFrame(() => {
+      cuadro.current = null
+      setAviso(g.pendientes.revocarDialogo.listo)
+    })
+  }
+
   async function revocar(id: number) {
     setOcupado(id)
     setFallo(false)
@@ -80,17 +95,19 @@ export function DocentesDelInstituto({
       if (res.status === 404) {
         // Ya no existe (se usó o la revocó otra persona): se recarga la lista.
         router.refresh()
+        setPorRevocar(null)
         return
       }
       if (!res.ok) throw new Error(String(res.status))
-      setAviso(g.pendientes.revocarDialogo.listo)
+      anunciarRevocada()
       setHayLinkNuevo(false)
       router.refresh()
+      setPorRevocar(null)
     } catch {
+      // DE3 · El diálogo queda abierto con el motivo: se puede reintentar sin volver a abrirlo.
       setFallo(true)
     } finally {
       setOcupado(null)
-      setPorRevocar(null)
     }
   }
 
@@ -116,6 +133,7 @@ export function DocentesDelInstituto({
       <InvitarDocente
         endpoint={base}
         idDelTitulo={`${idDelTitulo}-invitar`}
+        origen={origen}
         alGenerar={() => {
           setHayLinkNuevo(true)
           router.refresh()
@@ -142,7 +160,6 @@ export function DocentesDelInstituto({
             ))}
           </ul>
         )}
-        {fallo && <p role="alert" className="cuerpo-s text-texto">{g.pendientes.error}</p>}
       </div>
 
       <Anuncio texto={aviso} />
@@ -154,7 +171,11 @@ export function DocentesDelInstituto({
         textoCancelar={g.pendientes.revocarDialogo.no}
         textoOcupado={g.pendientes.revocando}
         ocupado={ocupado !== null}
-        alCancelar={() => setPorRevocar(null)}
+        error={fallo ? g.pendientes.error : null}
+        alCancelar={() => {
+          setPorRevocar(null)
+          setFallo(false)
+        }}
         alConfirmar={() => porRevocar && void revocar(porRevocar.id)}
       />
     </section>

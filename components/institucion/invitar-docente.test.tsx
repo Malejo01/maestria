@@ -64,3 +64,21 @@ describe('InvitarDocente · CW7 · alGenerar', () => {
     expect(alGenerar).not.toHaveBeenCalled()
   })
 })
+
+describe('InvitarDocente · DE3 · el origen del link', () => {
+  const respuesta = () => vi.fn(async () => new Response(JSON.stringify({ token: 'abc', venceEl: '2026-12-20T12:00:00.000Z' }), { status: 200 }))
+  it('con `origen` arma el link con ese origen', async () => {
+    vi.stubGlobal('fetch', respuesta())
+    render(<InvitarDocente origen="https://ejemplo.test" />)
+    fireEvent.click(screen.getByRole('button', { name: T.boton }))
+    await screen.findByText(T.listo)
+    expect(screen.getByDisplayValue('https://ejemplo.test/teacher/institucion/unirse/abc')).toBeTruthy()
+  })
+  it('sin `origen` usa el de la ventana', async () => {
+    vi.stubGlobal('fetch', respuesta())
+    render(<InvitarDocente />)
+    fireEvent.click(screen.getByRole('button', { name: T.boton }))
+    await screen.findByText(T.listo)
+    expect(screen.getByDisplayValue(`${window.location.origin}/teacher/institucion/unirse/abc`)).toBeTruthy()
+  })
+})
