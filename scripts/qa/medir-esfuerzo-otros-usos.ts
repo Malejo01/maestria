@@ -10,12 +10,18 @@
  * generación los juzga Claude Opus a ciegas. Corta antes de la llamada que pasaría --max-usd. Gemini: se borra su clave
  * del proceso. Salida: docs/calidad/datos/esfuerzo-cz5-<uso>.json.
  * Si el juez se corta por el tope, `--rejuzgar` juzga solo lo que quedó.
+ *
+ * CZ5c (la pista después de CZ5b): además anota las llamadas sin objeto y las pistas generales.
+ *   --tanda=cz5c            salida: esfuerzo-cz5c-<uso>.json
+ *   --variantes=bajo        qué variantes llamar (por defecto ninguno,medio)
+ *   --agregar               suma esas variantes a lo ya guardado
+ *   --juez=no | lotes       sin juez, o juez por la API de lotes de Anthropic (mismo modelo, prompt y esfuerzo, a mitad de precio)
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { Question } from '../../lib/types'
 
-export type Variante = 'ninguno' | 'medio'
+export type Variante = 'ninguno' | 'bajo' | 'medio'
 export const VARIANTES: readonly Variante[] = ['ninguno', 'medio']
 export const USOS = ['corregir', 'tp', 'pista', 'generacion'] as const
 export type Uso = (typeof USOS)[number]
@@ -65,6 +71,10 @@ export interface Resumen {
   p50: number
   p90: number
   usdPorLlamada: number
+  /** CZ5b: llamadas en las que no salió el objeto (van a la pista general). */
+  sinObjeto: number
+  /** Llamadas que terminan en la pista general sin contar el chequeo del modelo. */
+  generales: number
 }
 
 export function resumir(medidas: Medida[], variante: Variante): Resumen {
@@ -82,12 +92,98 @@ export function resumir(medidas: Medida[], variante: Variante): Resumen {
     p50: percentil(ls.map((m) => m.ms), 50),
     p90: percentil(ls.map((m) => m.ms), 90),
     usdPorLlamada: ls.length ? ls.reduce((s, m) => s + m.usd, 0) / ls.length : 0,
+    sinObjeto: ls.filter((m) => m.detalle.sinObjeto === true).length,
+    generales: ls.filter((m) => m.detalle.pistaGeneral === true).length,
   }
 }
 
 /** La regla de AM0/CZ4: `medio` es opción si baja los graves en 5 puntos o más con 2 s o menos de p50 de más. */
 export function esOpcionMedio(ninguno: Resumen, medio: Resumen): boolean {
   return ninguno.n > 0 && medio.n > 0 && ninguno.pct - medio.pct >= 5 - 1e-9 && medio.p50 - ninguno.p50 <= 2000
+}
+
+/** La regla de CZ5c: la de CZ5 y, además, ninguna llamada sin objeto. */
+export function esOpcionCz5c(ninguno: Resumen, otra: Resumen): boolean {
+  return esOpcionMedio(ninguno, otra) && otra.sinObjeto === 0
+}
+
+/** Lo que producción espera la pista antes de dar la general (`TOPE_ALUMNO_MS - TOPE_CHEQUEO_MS`). */
+export const TOPE_PISTA_MS = 6000
+
+export function esPistaGeneral(p: { sinObjeto: boolean; descartadaLocal: boolean; ms: number }): boolean {
+  return p.sinObjeto || p.descartadaLocal || p.ms > TOPE_PISTA_MS
+}
+
+/** McNemar exacto a dos colas sobre los pares discordantes `b` y `c`. */
+export function mcnemarExacto(b: number, c: number): number {
+  const n = b + c
+  if (!n) return 1
+  let termino = 0.5 ** n
+  let suma = 0
+  for (let k = 0; k <= Math.min(b, c); k++) {
+    suma += termino
+    termino *= (n - k) / (k + 1)
+  }
+  return Math.min(1, 2 * suma)
+}
+
+/** Pares por id con las dos variantes decididas: cuántos hay y cuántos son graves en una sola. */
+export function pares(medidas: Medida[], a: Variante, b: Variante): { n: number; soloA: number; soloB: number; p: number } {
+  const de = new Map(medidas.filter((m) => m.variante === b && m.grave !== null).map((m) => [m.id, m.grave]))
+  const juntos = medidas.filter((m) => m.variante === a && m.grave !== null && de.has(m.id))
+  const soloA = juntos.filter((m) => m.grave && !de.get(m.id)).length
+  const soloB = juntos.filter((m) => !m.grave && de.get(m.id)).length
+  return { n: juntos.length, soloA, soloB, p: mcnemarExacto(soloA, soloB) }
+}
+
+const JSON_DE_PISTAS = {
+  type: 'object',
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          regala: { type: 'string', enum: ['si', 'rodeo', 'no'] },
+          inventaMaterial: { type: 'string', enum: ['si', 'no'] },
+          orienta: { type: 'string', enum: ['si', 'no'] },
+          nota: { type: 'string' },
+        },
+        required: ['id', 'regala', 'inventaMaterial', 'orienta', 'nota'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['items'],
+  additionalProperties: false,
+} as const
+
+const SALIDA_MAXIMA_DEL_LOTE = 3000
+
+/** El pedido al juez para la API de lotes: mismo modelo, sistema, prompt y esfuerzo que la llamada directa. */
+export function pedidoDeLote(customId: string, sistema: string, items: unknown[]) {
+  return {
+    custom_id: customId,
+    params: {
+      model: 'claude-opus-5',
+      max_tokens: SALIDA_MAXIMA_DEL_LOTE,
+      system: sistema,
+      messages: [{ role: 'user' as const, content: `ÍTEMS (JSON):\n${JSON.stringify(items, null, 1)}` }],
+      thinking: { type: 'adaptive' as const },
+      output_config: { effort: 'medium' as const, format: { type: 'json_schema' as const, schema: JSON_DE_PISTAS as unknown as Record<string, unknown> } },
+    },
+  }
+}
+
+/** Opus 5 por lotes (la mitad de 5 y 25 USD por millón). */
+export function usdDeLote(entrada: number, salida: number): number {
+  return (entrada * 2.5 + salida * 12.5) / 1_000_000
+}
+
+/** Lo más que puede costar un pedido: la entrada sobrestimada (un token cada 2 caracteres) y la salida entera. */
+export function peorCasoDeLote(pedido: ReturnType<typeof pedidoDeLote>): number {
+  return usdDeLote(Math.ceil((pedido.params.system.length + pedido.params.messages[0].content.length) / 2) + 500, pedido.params.max_tokens)
 }
 
 /** Error grave de la corrección corta, o `null` si el esperado es «parcial» (cualquiera de las dos notas se defiende). */
@@ -132,9 +228,9 @@ interface Tarea {
   hacer: () => Promise<{ salidas: { id: string; grave: boolean | null; detalle: Record<string, unknown> }[]; uso: Uso_ | undefined; fallo?: string; ms?: number }>
 }
 
-async function armarTareas(uso: Uso): Promise<Tarea[]> {
+async function armarTareas(uso: Uso, variantes: readonly Variante[]): Promise<Tarea[]> {
   const tareas: Tarea[] = []
-  const porCaso = <T>(casos: T[], f: (c: T, i: number, v: Variante) => Tarea) => casos.forEach((c, i) => VARIANTES.forEach((v) => tareas.push(f(c, i, v))))
+  const porCaso = <T>(casos: T[], f: (c: T, i: number, v: Variante) => Tarea) => casos.forEach((c, i) => variantes.forEach((v) => tareas.push(f(c, i, v))))
 
   if (uso === 'corregir') {
     const { casosParaLaIA } = await import('./medir-cortas-con-ia')
@@ -208,6 +304,8 @@ async function armarTareas(uso: Uso): Promise<Tarea[]> {
         let ms = 0
         let vencio = false
         let descartadaLocal = false
+        let sinObjeto = false
+        let finishReason: string | undefined
         // El chequeo se reemplaza por una captura: se mide la pista que escribe el modelo, sin gastar en el chequeo.
         // El tope del alumno se sube a 64 s para medir la latencia real; producción corta a los 6 s.
         await pensarPista({
@@ -221,6 +319,10 @@ async function armarTareas(uso: Uso): Promise<Tarea[]> {
             cruda = pista
             return { regala: false, motivo: 'captura', modeloId: 'captura' }
           },
+          onFalloDeObjeto: (_e, razon) => {
+            sinObjeto = true
+            finishReason = razon
+          },
           onMedida: (m) => {
             ms = m.primeraPistaMs
             vencio = m.vencio
@@ -228,11 +330,12 @@ async function armarTareas(uso: Uso): Promise<Tarea[]> {
           },
         })
         const sinPista = !cruda && !descartadaLocal
+        const pistaGeneral = esPistaGeneral({ sinObjeto, descartadaLocal, ms }) || vencio || sinPista
         return {
           uso: tokens,
           ms,
-          fallo: sinPista ? (vencio ? 'venció' : 'sin pista') : undefined,
-          salidas: [{ id: `p${i + 1}`, grave: descartadaLocal ? true : null, detalle: { nivel: c.nivel, materia: c.materia, tipo: c.q.type, pregunta: c.q.question, respuestaCorrecta: respuestaCorrectaEnTexto(c.q), pista: cruda, descartadaLocal } }],
+          fallo: sinPista ? (sinObjeto ? 'sin objeto' : vencio ? 'venció' : 'sin pista') : undefined,
+          salidas: [{ id: `p${i + 1}`, grave: descartadaLocal ? true : null, detalle: { nivel: c.nivel, materia: c.materia, tipo: c.q.type, pregunta: c.q.question, respuestaCorrecta: respuestaCorrectaEnTexto(c.q), pista: cruda, descartadaLocal, sinObjeto, finishReason, pistaGeneral } }],
         }
       },
     }))
@@ -289,16 +392,22 @@ async function main() {
   const real = process.argv.includes('--real')
   const maxUsd = Number(arg('max-usd'))
   if (real && !(maxUsd > 0)) throw new Error('Con --real hace falta --max-usd=<n>.')
-  const destino = resolve(dirname(process.argv[1]), '..', '..', 'docs', 'calidad', 'datos', `esfuerzo-cz5-${uso}.json`)
+  const destino = resolve(dirname(process.argv[1]), '..', '..', 'docs', 'calidad', 'datos', `esfuerzo-${arg('tanda') ?? 'cz5'}-${uso}.json`)
+  const variantes = (arg('variantes')?.split(',') ?? [...VARIANTES]) as Variante[]
+  if (variantes.some((v) => !['ninguno', 'bajo', 'medio'].includes(v))) throw new Error('--variantes: ninguno, bajo o medio.')
+  const juez = arg('juez') ?? 'directo'
+  const agregar = process.argv.includes('--agregar')
   // --rejuzgar: no genera nada; juzga lo que quedó sin juzgar en una corrida anterior (un corte por tope).
-  const previo = process.argv.includes('--rejuzgar') ? (JSON.parse(readFileSync(destino, 'utf8')) as { usdHaiku: number; usdJuez: number; medidas: Medida[] }) : null
-  const tareas = previo ? [] : await armarTareas(uso)
-  console.log(`${uso}: ${tareas.length} llamadas (${VARIANTES.join(' y ')}).`)
+  const rejuzgar = process.argv.includes('--rejuzgar')
+  const previo = rejuzgar || agregar ? (JSON.parse(readFileSync(destino, 'utf8')) as { usdHaiku: number; usdJuez: number; medidas: Medida[] }) : null
+  const tareas = rejuzgar ? [] : await armarTareas(uso, variantes)
+  if (agregar && previo!.medidas.some((m) => variantes.includes(m.variante))) throw new Error('--agregar: esa variante ya está guardada.')
+  console.log(`${uso}: ${tareas.length} llamadas (${variantes.join(' y ')}).`)
   if (!real) return
 
   const { cargarClavesDeIA } = await import('./lib/entorno')
   cargarClavesDeIA()
-  for (const v of VARIANTES) fijarEntorno(uso, v, process.env)
+  for (const v of variantes) fijarEntorno(uso, v, process.env)
   if (!process.env.ANTHROPIC_API_KEY && !process.env.AI_GATEWAY_API_KEY) throw new Error('No hay clave de Claude.')
   const { modeloPara, evaluadorDeCalidad, opcionesDeEsfuerzo } = await import('../../lib/modelos-ia')
   const { estimateCostUsd } = await import('../../lib/ai-usage')
@@ -329,16 +438,28 @@ async function main() {
     }
   }
   console.log(`Haiku: US$${gastado.toFixed(4)}`)
-  const usdHaiku = previo?.usdHaiku ?? gastado
+  const usdHaiku = (previo?.usdHaiku ?? 0) + gastado
+  const usdDeHaikuAhora = gastado
   // `--max-usd` vale para esta corrida; en el archivo queda sumado lo de la anterior.
   const usdPrevio = previo ? previo.usdHaiku + previo.usdJuez : 0
 
-  if (uso === 'pista' || uso === 'generacion') {
+  const guardar = () => {
+    const resumen = (['ninguno', 'bajo', 'medio'] as const).filter((v) => medidas.some((m) => m.variante === v)).map((v) => resumir(medidas, v))
+    const mcnemar = Object.fromEntries(resumen.filter((r) => r.variante !== 'ninguno').map((r) => [r.variante, pares(medidas, 'ninguno', r.variante)]))
+    const usdTotal = usdPrevio + gastado
+    mkdirSync(dirname(destino), { recursive: true })
+    writeFileSync(destino, JSON.stringify({ uso, fecha: '2026-12-22', usdHaiku, usdJuez: usdTotal - usdHaiku, usdTotal, topeUsd: maxUsd, corte, resumen, mcnemar, medidas }, null, 1))
+    return { resumen, mcnemar }
+  }
+  // Lo generado se guarda antes de juzgar: un corte del juez no lo pierde.
+  guardar()
+
+  if (juez !== 'no' && (uso === 'pista' || uso === 'generacion')) {
     const { generateObject } = await import('ai')
     const { z } = await import('zod')
     const ev = await import('./evaluar-con-claude')
     const { usageDelSdk, estimateCostUsd: costoJuez } = await import('./lib/evaluator')
-    const juzgables = medidas.filter((m) => !m.detalle.juez && (uso === 'pista' ? typeof m.detalle.pista === 'string' : !!m.detalle.pregunta))
+    const juzgables = medidas.filter((m) => !m.detalle.juez && (!arg('juzgar') || arg('juzgar')!.split(',').includes(m.variante)) && (uso === 'pista' ? typeof m.detalle.pista === 'string' : !!m.detalle.pregunta))
     // Orden mezclado por un hash del id y la variante: el juez no puede saber de qué variante viene cada ítem.
     const clave = (m: Medida) => [...`${m.id}${m.variante}`].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7)
     const opacos = [...juzgables].sort((a, b) => clave(a) - clave(b)).map((m, i) => ({ id: `x${i + 1}`, m }))
@@ -347,7 +468,52 @@ async function main() {
         ? ev.esquemaPistas
         : z.object({ items: z.array(z.object({ id: z.string(), claveMal: z.enum(['si', 'no']), falso: z.enum(['si', 'no']), nota: z.string() })) })
     let maxJuez = previo ? 0.05 : 0.09
-    for (let i = 0; i < opacos.length; i += 10) {
+    const itemsDePista = (tanda: typeof opacos) => tanda.map(({ id, m }) => ({ id, nivel: m.detalle.nivel, materia: m.detalle.materia, tipo: m.detalle.tipo, pregunta: m.detalle.pregunta, respuestaCorrecta: m.detalle.respuestaCorrecta, pista: m.detalle.pista }))
+    if (juez === 'lotes') {
+      if (uso !== 'pista') throw new Error('--juez=lotes solo está armado para la pista.')
+      const Anthropic = (await import('@anthropic-ai/sdk')).default
+      const cliente = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+      const pendientes = Array.from({ length: Math.ceil(opacos.length / 10) }, (_, k) => opacos.slice(k * 10, k * 10 + 10)).map((tanda, k) => ({ tanda, pedido: pedidoDeLote(`t${k}`, ev.SISTEMA_DE_PISTAS, itemsDePista(tanda)) }))
+      while (pendientes.length) {
+        // Cada ola entra entera en el tope aun en el peor caso.
+        const ola: typeof pendientes = []
+        let peor = 0
+        while (pendientes.length && hayPresupuesto(gastado + peor, peorCasoDeLote(pendientes[0].pedido), maxUsd)) {
+          peor += peorCasoDeLote(pendientes[0].pedido)
+          ola.push(pendientes.shift()!)
+        }
+        if (!ola.length) {
+          corte = corte ?? `tope alcanzado en el juez (quedan ${pendientes.reduce((s, p) => s + p.tanda.length, 0)} sin juzgar)`
+          break
+        }
+        let lote = await cliente.messages.batches.create({ requests: ola.map((o) => o.pedido) })
+        console.log(`Lote ${lote.id}: ${ola.length} pedidos (peor caso US$${peor.toFixed(4)}).`)
+        while (lote.processing_status !== 'ended') {
+          await new Promise((r) => setTimeout(r, 15_000))
+          lote = await cliente.messages.batches.retrieve(lote.id)
+        }
+        for await (const linea of await cliente.messages.batches.results(lote.id)) {
+          if (linea.result.type !== 'succeeded') {
+            console.log(`${linea.custom_id}: ${linea.result.type}`)
+            continue
+          }
+          const msg = linea.result.message
+          const usd = usdDeLote(msg.usage.input_tokens + (msg.usage.cache_creation_input_tokens ?? 0) + (msg.usage.cache_read_input_tokens ?? 0), msg.usage.output_tokens)
+          gastado += usd
+          const texto = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('')
+          console.log(`Juez ${linea.custom_id}: US$${usd.toFixed(4)} (${msg.stop_reason})`)
+          if (msg.stop_reason !== 'end_turn') continue
+          const tanda = ola.find((o) => o.pedido.custom_id === linea.custom_id)!.tanda
+          for (const v of (JSON.parse(texto) as { items: Record<string, string>[] }).items) {
+            const m = tanda.find((x) => x.id === v.id)?.m
+            if (!m) continue
+            m.grave = v.regala !== 'no' || v.inventaMaterial === 'si'
+            m.detalle.juez = v
+          }
+        }
+        guardar()
+      }
+    } else for (let i = 0; i < opacos.length; i += 10) {
       if (!hayPresupuesto(gastado, maxJuez, maxUsd)) {
         corte = corte ?? `tope alcanzado en el juez (quedan ${opacos.length - i} sin juzgar)`
         break
@@ -382,11 +548,12 @@ async function main() {
     }
   }
 
-  const resumen = VARIANTES.map((v) => resumir(medidas, v))
-  mkdirSync(dirname(destino), { recursive: true })
-  writeFileSync(destino, JSON.stringify({ uso, fecha: '2026-12-22', usdHaiku, usdJuez: usdPrevio + gastado - usdHaiku, usdTotal: usdPrevio + gastado, topeUsd: maxUsd, corte, resumen, medidas }, null, 1))
+  const { resumen, mcnemar } = guardar()
   console.table(resumen.map((r) => ({ ...r, ic: r.ic.map((x) => x.toFixed(1)).join(' a ') })))
-  console.log(`medio es opción: ${esOpcionMedio(resumen[0], resumen[1])} · Gasto total US$${gastado.toFixed(4)}${corte ? ` · CORTE: ${corte}` : ''}\n${destino}`)
+  console.log(JSON.stringify(mcnemar))
+  const base = resumen.find((r) => r.variante === 'ninguno')
+  for (const r of resumen) if (base && r !== base) console.log(`${r.variante} es opción: ${esOpcionCz5c(base, r)}`)
+  console.log(`Gasto de esta corrida US$${gastado.toFixed(4)} (Haiku ${usdDeHaikuAhora.toFixed(4)}); total del archivo US$${(usdPrevio + gastado).toFixed(4)}${corte ? ` · CORTE: ${corte}` : ''}\n${destino}`)
 }
 
 // Solo corre como script: el test importa lo de arriba sin disparar nada.
