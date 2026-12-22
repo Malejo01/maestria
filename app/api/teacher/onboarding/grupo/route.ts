@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
-import { asegurarGrupoDe } from '@/lib/onboarding-docente-server'
+import { asegurarGrupoDe, grupoAbiertoDe } from '@/lib/onboarding-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar } from '@/lib/planes-server'
 import { ERRORES_API } from '@/lib/textos'
 
@@ -25,10 +25,6 @@ export async function POST(req: Request) {
   // Plan vencido: modo solo lectura (lib/planes.ts).
   const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email)
   if (bloqueo) return bloqueo
-  // B1: en el plan Aula, hasta los cursos pagos.
-  const sinCursos = await bloqueoParaCrearGrupo(teacher.id, teacher.email)
-  if (sinCursos) return sinCursos
-
   try {
     const body = (await req.json().catch(() => null)) as { teacherProgramId?: unknown } | null
     const teacherProgramId = Number(body?.teacherProgramId)
@@ -36,6 +32,15 @@ export async function POST(req: Request) {
     if (!esIdDeLaBase(teacherProgramId)) {
       return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
     }
+
+    // B1: el cupo de cursos se mira solo si hay que crear el grupo; si ya existe, se devuelve.
+    const previo = await grupoAbiertoDe(teacher.id, teacherProgramId)
+    if (!previo.materia) {
+      return NextResponse.json({ error: ERRORES_API.esaMateriaNoEsTuyaO }, { status: 404 })
+    }
+    if (previo.grupo) return NextResponse.json({ grupo: previo.grupo })
+    const sinCursos = await bloqueoParaCrearGrupo(teacher.id, teacher.email)
+    if (sinCursos) return sinCursos
 
     const grupo = await asegurarGrupoDe(teacher.id, teacherProgramId)
     if (!grupo) {

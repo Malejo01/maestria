@@ -64,10 +64,16 @@ export async function leerOnboardingDocente(teacherId: string): Promise<Onboardi
  *
  * Devuelve null si la materia no es de ese docente.
  */
-export async function asegurarGrupoDe(
+export type GrupoDeLaMateria = { id: number; nombre: string; codigo: string }
+
+/**
+ * Busca sin escribir. `materiaEsDeLaDocente` distingue «la materia no es tuya»
+ * (404) de «todavía no tiene grupo» (hay que crearlo, y ahí se mira el cupo).
+ */
+export async function grupoAbiertoDe(
   teacherId: string,
   teacherProgramId: number,
-): Promise<{ id: number; nombre: string; codigo: string } | null> {
+): Promise<{ materia: { id: number; subject_name: string } | null; grupo: GrupoDeLaMateria | null }> {
   const programas = (await sql`
     SELECT id, subject_name
     FROM teacher_programs
@@ -76,7 +82,7 @@ export async function asegurarGrupoDe(
   `) as { id: number; subject_name: string }[]
 
   const programa = programas[0]
-  if (!programa) return null
+  if (!programa) return { materia: null, grupo: null }
 
   const existentes = (await sql`
     SELECT id, name, join_code
@@ -86,9 +92,19 @@ export async function asegurarGrupoDe(
     LIMIT 1
   `) as { id: number; name: string; join_code: string }[]
 
-  if (existentes[0]) {
-    return { id: Number(existentes[0].id), nombre: existentes[0].name, codigo: existentes[0].join_code }
-  }
+  const grupo = existentes[0]
+    ? { id: Number(existentes[0].id), nombre: existentes[0].name, codigo: existentes[0].join_code }
+    : null
+  return { materia: programa, grupo }
+}
+
+export async function asegurarGrupoDe(
+  teacherId: string,
+  teacherProgramId: number,
+): Promise<GrupoDeLaMateria | null> {
+  const { materia: programa, grupo } = await grupoAbiertoDe(teacherId, teacherProgramId)
+  if (!programa) return null
+  if (grupo) return grupo
 
   const codigo = await createUniqueJoinCode()
   const creados = (await sql`

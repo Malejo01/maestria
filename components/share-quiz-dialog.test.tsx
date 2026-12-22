@@ -469,3 +469,31 @@ describe('ShareQuizDialog · CG6: ya está en el grupo', () => {
     expect(screen.queryByText(/^Ya está en/)).toBeNull()
   })
 })
+
+/** EQB2.1 · El 402 del cupo trae su texto: el diálogo lo muestra, no el genérico. */
+describe('ShareQuizDialog · EQB2.1: error del servidor al preparar el grupo', () => {
+  it('con un 402 que trae «error», muestra ese texto', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url === '/api/teacher/onboarding/grupo'
+          ? new Response(JSON.stringify({ error: 'Ya usaste todos los cursos de tu plan.' }), { status: 402 })
+          : new Response(JSON.stringify({ classrooms: [], alumnos: [] }), { status: 200 }),
+      ),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    expect(await screen.findByText('Ya usaste todos los cursos de tu plan.')).toBeTruthy()
+  })
+  it('sin texto del servidor, el genérico', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url === '/api/teacher/onboarding/grupo'
+          ? new Response('boom', { status: 500 })
+          : new Response(JSON.stringify({ classrooms: [], alumnos: [] }), { status: 200 }),
+      ),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    expect(await screen.findByText(/No pudimos mandarla/)).toBeTruthy()
+  })
+})
