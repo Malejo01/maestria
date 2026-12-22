@@ -50,4 +50,21 @@ describe('AccionesDeFila · CI4', () => {
     expect(clases).toContain('sm:ml-auto')
     expect(boton.className).toContain('size-11')
   })
+
+  it('EQB2.2 · con recordatorio, el menú suma «Recordarle» y «Copiar el mensaje» solo por debajo de sm', async () => {
+    const usuario = userEvent.setup()
+    render(<AccionesDeFila {...props} entrego={false} recordatorio="Hola Carla" />)
+    await usuario.click(screen.getByRole('button', { name: 'Más acciones para Carla Gómez' }))
+    const recordar = screen.getByRole('menuitem', { name: 'Recordarle' })
+    expect(recordar.getAttribute('href')).toContain('wa.me')
+    expect(recordar.className).toContain('sm:hidden')
+    const copiar = screen.getByRole('menuitem', { name: 'Copiar el mensaje' })
+    expect(copiar.className).toContain('sm:hidden')
+    expect(recordar.className).toContain('min-h-11')
+  })
+
+  it('EQB2.2 · sin recordatorio el menú queda como estaba', async () => {
+    await abrir(false)
+    expect(screen.queryByRole('menuitem', { name: 'Recordarle' })).toBeNull()
+  })
 })

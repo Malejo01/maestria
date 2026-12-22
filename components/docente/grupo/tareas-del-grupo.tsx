@@ -340,25 +340,26 @@ export function TareasDelGrupo({
                 {T.quitar}
               </Button>
             </div>
-            {/* AR0: el panel se abre dentro de su tarjeta, no al final de todas. */}
-            {tareaAbierta?.id === tarea.id && (
-              <div ref={planillaRef} className="border-t border-borde pt-4">
-                <PlanillaDeTarea
-                  key={tareaAbierta.id}
-                  grupoId={grupoId}
-                  tareaId={tareaAbierta.id}
-                  titulo={tareaAbierta.title}
-                  mensaje={recordatorioDe(tareaAbierta)}
-                  materiaId={materiaId ?? null}
-                  particular={particular}
-                  cerrada={tareaAbierta.dueAt !== null && new Date(tareaAbierta.dueAt).getTime() <= ahora}
-                />
-              </div>
-            )}
           </li>
           )
         })}
       </ul>
+
+      {/* EQB2.2 · La planilla abierta ocupa todo el ancho, debajo de las tarjetas: dentro de una tarjeta de la grilla quedaba en 360 px. */}
+      {tareaAbierta && (
+        <div ref={planillaRef} data-planilla-abierta="" className="col-span-full flex min-w-0 scroll-mt-24 flex-col gap-2 rounded-md border border-borde p-3 sm:p-4">
+          <PlanillaDeTarea
+            key={tareaAbierta.id}
+            grupoId={grupoId}
+            tareaId={tareaAbierta.id}
+            titulo={tareaAbierta.title}
+            mensaje={recordatorioDe(tareaAbierta)}
+            materiaId={materiaId ?? null}
+            particular={particular}
+            cerrada={tareaAbierta.dueAt !== null && new Date(tareaAbierta.dueAt).getTime() <= ahora}
+          />
+        </div>
+      )}
 
       <Dialog open={porQuitar !== null} onOpenChange={(abre) => !abre && ocupada === null && setPorQuitar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">

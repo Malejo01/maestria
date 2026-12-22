@@ -324,3 +324,30 @@ describe('EnVivo · LS481 · lo que se anuncia al refrescar', () => {
     expect(texto).not.toMatch(/^\s/)
   })
 })
+
+describe('EnVivo · EQB2.2 · pliegue en celular', () => {
+  const pliegue = () => document.querySelector('[data-en-vivo-pliegue]') as HTMLElement
+
+  it('con alguien rindiendo: «En vivo (1 rindiendo)», abierto', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(datos)))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    expect(pliegue().textContent).toContain(T.plegado(1))
+    expect(T.plegado(1)).toBe('En vivo (1 rindiendo)')
+    expect(pliegue().getAttribute('aria-expanded')).toBe('true')
+    expect(pliegue().className).toContain('sm:hidden')
+    expect(document.querySelector('[data-en-vivo-plegable]')!.className).not.toContain('max-sm:hidden')
+  })
+
+  it('con nadie rindiendo: plegado en celular (max-sm:hidden) y se abre al tocarlo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk({ ...datos, alumnos: [datos.alumnos[1]] })))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.nadie)
+    expect(pliegue().textContent).toContain('En vivo (0 rindiendo)')
+    expect(pliegue().getAttribute('aria-expanded')).toBe('false')
+    expect(document.querySelector('div[data-en-vivo-plegable]')!.className).toContain('max-sm:hidden')
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(pliegue())
+    expect(pliegue().getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('div[data-en-vivo-plegable]')!.className).not.toContain('max-sm:hidden')
+  })
+})

@@ -30,6 +30,8 @@ import { vacioDeQuienHizo } from '@/lib/quien-hizo'
 const T = PAGINA_DEL_GRUPO.tareas.planilla
 const TP = PAGINA_DEL_GRUPO.planilla
 const W = MENSAJES_WHATSAPP.botones
+/** EQB2.2 · Por debajo de `sm` cada celda es una línea de la tarjeta: «etiqueta  valor». */
+const CELDA_DE_TARJETA = 'max-sm:col-span-2 max-sm:grid max-sm:grid-cols-subgrid max-sm:border-b-0 max-sm:px-0 max-sm:py-1 max-sm:before:text-texto-suave max-sm:before:content-[attr(data-etiqueta)]'
 
 /** Una fila de GET /api/teacher/classrooms/[id]/assignments/[assignmentId]. */
 export interface AlumnoEnTarea {
@@ -174,9 +176,10 @@ export function PlanillaDeTarea({
             {TP.mostrando(visibles.length, todas.length)}
           </p>
           <TablaConScroll etiqueta={T.titulo(titulo)} className={C.contenedor}>
-            <table className={cn(C.tabla, 'min-w-[520px]')}>
+            {/* EQB2.2 · Desde `sm` es tabla; por debajo, cada alumno es una tarjeta (nombre, estado y nota a la vista; las etiquetas salen de `data-etiqueta`). */}
+            <table className={cn(C.tabla, 'sm:min-w-[520px] max-sm:block max-sm:min-w-0')} data-planilla-de-tarea-tabla="">
               <caption className="sr-only">{T.titulo(titulo)}</caption>
-              <thead>
+              <thead className="max-sm:sr-only">
                 <tr>
                   <EncabezadoOrdenable columna="alumno" etiqueta={T.alumno} estado={estado} onCambiar={cambiar} className={C.esquina} />
                   <EncabezadoOrdenable columna="resueltos" etiqueta={T.intentos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
@@ -184,7 +187,7 @@ export function PlanillaDeTarea({
                   <EncabezadoOrdenable columna="actividad" etiqueta={T.ultima} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-sm:flex max-sm:flex-col max-sm:gap-2 max-sm:p-2">
                 {visibles.length === 0 && (
                   <tr>
                     <td colSpan={4} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
@@ -193,8 +196,8 @@ export function PlanillaDeTarea({
                   </tr>
                 )}
                 {visibles.map(({ alumno }) => (
-                  <tr key={alumno.memberId}>
-                    <th scope="row" className={cn(C.celda, C.primeraCelda, 'pr-14 text-left font-medium text-texto sm:pr-3')}>
+                  <tr key={alumno.memberId} className="max-sm:relative max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:gap-x-3 max-sm:rounded-md max-sm:border max-sm:border-borde max-sm:bg-superficie-tarjeta max-sm:p-3" data-fila-de-alumno="">
+                    <th scope="row" className={cn(C.celda, C.primeraCelda, 'pr-14 text-left font-medium text-texto sm:pr-3 max-sm:static max-sm:col-span-2 max-sm:border-b-0 max-sm:p-0')}>
                       <span className="flex items-center gap-1.5">
                         {alumno.intentos > 0 ? (
                           // CE5 · Quien entregó: su nombre abre sus respuestas en esta tarea.
@@ -205,13 +208,18 @@ export function PlanillaDeTarea({
                           alumno.nombre
                         )}
                         {alumno.verificado && <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={TP.verificada} />}
-                        <AccionesDeFila nombre={alumno.nombre} userId={alumno.userId} tareaId={tareaId} materiaId={materiaId} entrego={alumno.intentos > 0} />
+                        <AccionesDeFila nombre={alumno.nombre} userId={alumno.userId} tareaId={tareaId} materiaId={materiaId} entrego={alumno.intentos > 0}
+                          recordatorio={mensaje && alumno.intentos === 0 && !cerrada ? mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje }) : undefined}
+                        />
                       </span>
                       {mensaje && (
                         <span className="mt-1 block font-normal">
                           {alumno.intentos === 0 ? (
                             cerrada ? null : (
-                              <BotonWhatsApp etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
+                              // Por debajo de `sm` «Recordarle» y «Copiar el mensaje» van en el menú «…» de la fila.
+                              <span className="max-sm:hidden" data-recordarle-en-fila>
+                                <BotonWhatsApp etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
+                              </span>
                             )
                           ) : (
                             <ContarComoLeFue
@@ -223,9 +231,9 @@ export function PlanillaDeTarea({
                         </span>
                       )}
                     </th>
-                    <td className={cn(C.celda, 'tabular-nums')}>{alumno.intentos}</td>
-                    <td className={cn(C.celda, 'font-semibold tabular-nums')}>{formatScore(alumno.mejor, false)}</td>
-                    <td className={cn(C.celda, 'whitespace-nowrap text-texto-suave')}>{formatDateTime(alumno.ultimo)}</td>
+                    <td data-etiqueta={T.intentos} className={cn(C.celda, 'tabular-nums', CELDA_DE_TARJETA)}>{alumno.intentos}</td>
+                    <td data-etiqueta={T.nota} className={cn(C.celda, 'font-semibold tabular-nums', CELDA_DE_TARJETA)}>{formatScore(alumno.mejor, false)}</td>
+                    <td data-etiqueta={T.ultima} className={cn(C.celda, 'whitespace-nowrap text-texto-suave', CELDA_DE_TARJETA)}>{formatDateTime(alumno.ultimo)}</td>
                   </tr>
                 ))}
               </tbody>

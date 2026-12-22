@@ -516,3 +516,14 @@ describe('TareasDelGrupo · EQB1.2 · docente particular y «Ver quién la hizo�
     expect(String(reemplazar.mock.calls[0][0])).not.toContain('tareaDe')
   })
 })
+
+describe('TareasDelGrupo · EQB2.2 · la planilla abierta ocupa todo el ancho', () => {
+  it('no queda dentro de una tarjeta de la grilla: va debajo, a todo el ancho', () => {
+    consultaActual = 'tarea=11'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10), tarea(11)]} alCambiar={vi.fn()} />)
+    const planilla = document.querySelector('[data-planilla="11"]')!
+    expect(planilla.closest('li')).toBeNull()
+    expect(planilla.closest('[data-planilla-abierta]')?.className).toContain('col-span-full')
+    expect(document.querySelectorAll('[data-planilla]')).toHaveLength(1)
+  })
+})

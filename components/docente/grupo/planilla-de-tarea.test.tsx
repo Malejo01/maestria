@@ -104,7 +104,7 @@ describe('PlanillaDeTarea · CI4 · menú «…» por fila', () => {
     const celda = boton.closest('th')
     expect(celda?.className).toContain('pr-14')
     expect(celda?.className).toContain('sm:pr-3')
-    expect(celda?.closest('table')?.className).toContain('min-w-[520px]')
+    expect(celda?.closest('table')?.className).toContain('sm:min-w-[520px]')
     expect(boton.className).toContain('size-11')
   })
 })
@@ -138,5 +138,37 @@ describe('PlanillaDeTarea · EQB1.2 · el vacío no contradice a «quién falta�
     dibujar()
     await screen.findByText(T.vacioSinEntrar)
     expect(buscandoPedido).toBe(false)
+  })
+})
+
+describe('PlanillaDeTarea · EQB2.2 · tarjetas por debajo de sm', () => {
+  it('cada alumno es una tarjeta en celular, con nombre, nota y etiquetas; «Recordarle» sale de la fila y va al menú', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            tarea: { id: 5, titulo: 'T', materia: 'Historia' },
+            alumnos: [
+              { memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null },
+              { memberId: 2, userId: 'u2', nombre: 'Bruno', verificado: false, intentos: 1, mejor: 8, promedio: 8, ultimo: '2026-12-10T12:00:00.000Z' },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" mensaje={{ tarea: 'T', hasta: null, link: 'https://x/aula/ABC' }} />)
+    await screen.findByRole('button', { name: 'Más acciones para Ana' })
+    const tabla = document.querySelector('[data-planilla-de-tarea-tabla]')!
+    expect(tabla.className).toContain('max-sm:block')
+    expect(tabla.className).not.toMatch(/(^|\s)min-w-\[520px\]/)
+    const fila = document.querySelector('[data-fila-de-alumno]')!
+    expect(fila.className).toContain('max-sm:rounded-md')
+    expect(fila.querySelector('td[data-etiqueta]')!.getAttribute('data-etiqueta')).toBe(PAGINA_DEL_GRUPO.tareas.planilla.intentos)
+    expect(document.querySelector('[data-recordarle-en-fila]')!.className).toContain('max-sm:hidden')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Más acciones para Ana' }))
+    expect(screen.getByRole('menuitem', { name: 'Recordarle' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Copiar el mensaje' })).toBeTruthy()
   })
 })
