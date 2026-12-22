@@ -23,6 +23,7 @@ import {
   type EventoDeExamen,
   type Mes,
 } from '@/lib/calendario-examenes'
+import { sumarDias } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
 import { leerPerfilGuardado, perfilEfectivo, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { hoyArgentino } from '@/lib/preparacion'
@@ -93,8 +94,7 @@ function MesDeExamenes({ eventos, hoy, curso }: { eventos: EventoDeExamen[]; hoy
   }
 
   function mover(fecha: string, dias: number) {
-    const [a, m, d] = fecha.split('-').map(Number)
-    irANuevaFecha(new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10))
+    irANuevaFecha(sumarDias(fecha, dias))
   }
 
   function irANuevaFecha(nueva: string) {

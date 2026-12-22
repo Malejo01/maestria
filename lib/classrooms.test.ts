@@ -4,6 +4,7 @@ import {
   JOIN_CODE_LENGTH,
   assignmentState,
   canStartAssignment,
+  estaCerrada,
   generateJoinCode,
   guestCapStatus,
   isValidJoinCode,
@@ -90,5 +91,21 @@ describe('guestCapStatus', () => {
 
   it('una clase de 30 con el tope por defecto no dispara ningún aviso', () => {
     expect(guestCapStatus(30, 60)).toBe('ok')
+  })
+})
+
+describe('EQB5.2 · estaCerrada', () => {
+  const limite = '2026-08-10T12:00:00.000Z'
+  it('sin límite nunca cierra', () => {
+    expect(estaCerrada({ dueAt: null }, NOW.getTime())).toBe(false)
+  })
+  it('cierra justo en el límite', () => {
+    expect(estaCerrada({ dueAt: limite }, NOW.getTime())).toBe(true)
+  })
+  it('un milisegundo antes sigue abierta', () => {
+    expect(estaCerrada({ dueAt: limite }, NOW.getTime() - 1)).toBe(false)
+  })
+  it('pasado el límite está cerrada', () => {
+    expect(estaCerrada({ dueAt: limite }, NOW.getTime() + 1)).toBe(true)
   })
 })

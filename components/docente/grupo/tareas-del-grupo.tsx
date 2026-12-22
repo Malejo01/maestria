@@ -1,7 +1,7 @@
 'use client'
 
 import { fechaCortaAR } from '@/lib/fecha-ar'
-import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
+import { CODIGO_CIERRE_ANTES_DE_APERTURA, estaCerrada } from '@/lib/classrooms'
 import type { TeacherQuiz } from '@/lib/types'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { tareaDeLaUrl } from '@/lib/quien-hizo'
@@ -187,7 +187,7 @@ export function TareasDelGrupo({
   // Las tarjetas que miran «rindiendo ahora»: abiertas de verdad (ya empezaron y no se cerraron), con tope.
   const conEnVivo = new Set(
     delGrupo
-      .filter((t) => !(t.dueAt !== null && new Date(t.dueAt).getTime() <= ahora) && !(t.opensAt !== null && new Date(t.opensAt).getTime() > ahora))
+      .filter((t) => !estaCerrada(t, ahora) && !(t.opensAt !== null && new Date(t.opensAt).getTime() > ahora))
       .slice(0, MAX_TARJETAS_EN_VIVO)
       .map((t) => t.id),
   )
@@ -242,7 +242,7 @@ export function TareasDelGrupo({
       {/* CE7b · Todas las tarjetas del mismo ancho (la abierta no se ensancha a toda la fila): `auto-fit` reparte la fila entre las que hay. */}
       <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
         {delGrupo.map((tarea) => {
-          const cerrada = tarea.dueAt !== null && new Date(tarea.dueAt).getTime() <= ahora
+          const cerrada = estaCerrada(tarea, ahora)
           // Un diagnóstico se cierra desde su pestaña (tiene su propio margen); una tarea que
           // todavía no abrió no se puede cerrar: su fecha límite quedaría antes de la apertura.
           const esDiagnostico = tarea.tipo === 'diagnostico'
@@ -371,7 +371,7 @@ export function TareasDelGrupo({
             mensaje={recordatorioDe(tareaAbierta)}
             materiaId={materiaId ?? null}
             particular={particular}
-            cerrada={tareaAbierta.dueAt !== null && new Date(tareaAbierta.dueAt).getTime() <= ahora}
+            cerrada={estaCerrada(tareaAbierta, ahora)}
           />
         </div>
       )}
@@ -448,7 +448,7 @@ export function TareasDelGrupo({
                       titulo={tarea.title}
                       materiaId={materiaId ?? null}
                       particular={particular}
-                      cerrada={tarea.dueAt !== null && new Date(tarea.dueAt).getTime() <= ahora}
+                      cerrada={estaCerrada(tarea, ahora)}
                     />
                   </div>
                 )}

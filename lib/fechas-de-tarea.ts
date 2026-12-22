@@ -1,4 +1,4 @@
-import { diaDeLaSemanaEnAR, diaIsoAR, fechaCortaConCeroAR } from '@/lib/fecha-ar'
+import { diaDeLaSemanaEnAR, diaIsoAR, fechaCortaConCeroAR, sumarDias } from '@/lib/fecha-ar'
 
 /**
  * CE4 · Atajos de fecha para el «Hasta» de «Mandar la tarea». El DÍA se calcula sobre el reloj en hora de Argentina (`lib/fecha-ar`),
@@ -16,13 +16,6 @@ export interface AtajoDeFecha {
   clave: ClaveDeAtajo
   /** AAAA-MM-DDT23:59 */
   valor: string
-}
-
-/** AAAA-MM-DD + n días (calendario puro: sin horas, sin zonas). */
-function sumarDias(ymd: string, dias: number): string {
-  const f = new Date(`${ymd}T12:00:00Z`)
-  f.setUTCDate(f.getUTCDate() + dias)
-  return f.toISOString().slice(0, 10)
 }
 
 /**
