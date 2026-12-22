@@ -19,9 +19,9 @@ function archivos(dir: string, salida: string[] = []): string[] {
 }
 
 describe('EQB6.1 · anillo de foco sin opacidad', () => {
-  it('ni app/ ni components/ usan outline-ring/NN ni ring-ring/NN', () => {
+  it('ni app/ ni components/ usan (outline|ring)-(ring|foco)/NN', () => {
     const malos = [...archivos(join(RAIZ, 'app')), ...archivos(join(RAIZ, 'components'))].filter((f) =>
-      /(?:outline|ring)-ring\/\d+/.test(readFileSync(f, 'utf8')),
+      /(?:outline|ring)-(?:ring|foco)\/\d+/.test(readFileSync(f, 'utf8')),
     )
     expect(malos).toEqual([])
   })
@@ -41,7 +41,11 @@ describe('EQB6.1 · anillo de foco sin opacidad', () => {
 describe('EQB6.1 · el foco no queda detrás de la barra inferior (H02)', () => {
   const css = readFileSync(join(RAIZ, 'app', 'globals.css'), 'utf8')
   it('html deja scroll-padding-bottom con la barra inferior, la zona segura y 1rem', () => {
-    expect(css).toMatch(/html:has\(\[data-barra-inferior\]\)\s*\{[^}]*scroll-padding-bottom:[^;]*4rem[^;]*safe-area-inset-bottom[^;]*1rem/)
+    expect(css).toMatch(/html:has\(\[data-barra-inferior\]\)\s*\{[^}]*scroll-padding-bottom:[^;]*var\(--alto-barra-inferior\)[^;]*safe-area-inset-bottom[^;]*1rem/)
+  })
+  it('--alto-barra-inferior se define en html, no solo en body', () => {
+    expect(css).toMatch(/html:has\(\[data-barra-inferior\]\)\s*\{[^}]*--alto-barra-inferior:\s*4rem/)
+    expect(css).not.toMatch(/body:has\(\[data-barra-inferior\]\)/)
   })
   it('el Banco publica el alto de su barra pegajosa y el CSS lo suma', () => {
     expect(css).toMatch(/html:has\(\[data-barra-del-banco\]\)\s*\{[^}]*scroll-padding-bottom:[^;]*--alto-barra-de-accion/)
