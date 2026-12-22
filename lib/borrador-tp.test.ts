@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { borrarBorradoresDelNavegador, claveDelBorrador, estadoDeConsigna, leerBorrador, armarBorrador, VIGENCIA_MS } from './borrador-tp'
 
 const consignas = [{ id: 'c1', tema: 'A', tipo: 'explicar' as const, enunciado: 'e', guia: 'g', criterios: ['x'] }]
@@ -54,6 +54,22 @@ describe('DA2 · borrarBorradoresDelNavegador', () => {
     }
     borrarBorradoresDelNavegador(almacen)
     expect(Object.keys(datos).sort()).toEqual(['maestria:otra-cosa', 'maestria:tp-borrador', 'tema'])
+  })
+
+  it('P3-18: también borra las cookies de la foto de «Qué cambió», y solo esas', () => {
+    const escritas: string[] = []
+    vi.stubGlobal('document', {
+      get cookie() {
+        return 'maestria_cookies=si; maestria_foto_7=1.a.0'
+      },
+      set cookie(v: string) {
+        escritas.push(v.split(';')[0])
+      },
+    })
+    // Sin almacén (o con uno roto) las cookies se borran igual.
+    borrarBorradoresDelNavegador(null)
+    vi.unstubAllGlobals()
+    expect(escritas).toEqual(['maestria_foto_7='])
   })
 
   it('sin almacén o con uno que falla no rompe', () => {
