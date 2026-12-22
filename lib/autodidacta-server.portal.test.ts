@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** BV5 · leerMateriaPersonal en modo invitado del portal: sin pase, con el instituto; una cuenta no cambia. Base simulada; datos ficticios. */
-const m = vi.hoisted(() => ({ sql: vi.fn(), portalDeLaMateria: vi.fn(), fila: { actual: null as Record<string, unknown> | null }, usos: vi.fn() }))
+const m = vi.hoisted(() => ({ sql: vi.fn(), portalDeLaMateria: vi.fn(), fila: { actual: null as Record<string, unknown> | null }, usos: vi.fn(), comoTeFue: vi.fn() }))
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
 vi.mock('@/lib/portal-institucion-server', () => ({ portalDeLaMateria: m.portalDeLaMateria }))
+vi.mock('@/lib/como-te-fue-portal-server', () => ({ leerComoTeFuePendiente: m.comoTeFue }))
 
 import { leerMateriaPersonal } from './autodidacta-server'
 
@@ -48,5 +49,23 @@ describe('leerMateriaPersonal · invitado del portal', () => {
     expect(materia?.acceso.quedan.practica).not.toBeNull()
     expect(m.usos).toHaveBeenCalled()
     expect(m.portalDeLaMateria).not.toHaveBeenCalled()
+  })
+})
+
+describe('leerMateriaPersonal · COM6b · «¿Cómo te fue?» pendiente', () => {
+  it('el invitado del portal trae el turno pendiente que calcula el servidor', async () => {
+    m.comoTeFue.mockResolvedValue({ turno: 'Mesa ficticia' })
+    const materia = await leerMateriaPersonal('inv-1', 7, new Date(), { invitado: true })
+    expect(materia?.comoTeFuePendiente).toEqual({ turno: 'Mesa ficticia' })
+    expect(m.comoTeFue).toHaveBeenCalledWith('inv-1', 7, expect.any(Date))
+  })
+  it('sin nada pendiente es null', async () => {
+    m.comoTeFue.mockResolvedValue(null)
+    expect((await leerMateriaPersonal('inv-1', 7, new Date(), { invitado: true }))?.comoTeFuePendiente).toBeNull()
+  })
+  it('una cuenta no consulta el calendario del portal: sigue con lo de «Me preparo solo»', async () => {
+    const materia = await leerMateriaPersonal('cuenta-1', 7)
+    expect(materia?.comoTeFuePendiente ?? null).toBeNull()
+    expect(m.comoTeFue).not.toHaveBeenCalled()
   })
 })

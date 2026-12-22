@@ -601,6 +601,8 @@ export default function MateriaAutodidactaPage() {
       {/* CW3: el repaso del portal va DESPUÉS de «Practicá lo que quieras» (C176); sin preguntas la tarjeta no se dibuja. */}
       {portal && conResultados && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
       {portal && materia.practicas >= 1 && <GuardarProgreso volverA={`/i/${portal.slug}`} />}
+      {/* COM6b: la mesa del calendario del instituto terminó y todavía no contestó: «¿Cómo te fue?» sin archivo ni fecha. */}
+      {portal && materia.comoTeFuePendiente && <ComoTeFue portal materiaId={materia.id} />}
 
       {/* BX2: con cuenta, «Practicá lo que quieras» también va sin diagnóstico; el diagnóstico queda como tarjeta opcional debajo. */}
       {!portal && !conResultados && (

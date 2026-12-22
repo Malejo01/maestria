@@ -32,6 +32,7 @@ import { portalDeLaMateria, institutoDeLaMateria } from '@/lib/portal-institucio
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
 import { tieneLa074, tieneLa079 } from '@/lib/valvulas-institucion'
 import { CLAVE_DEL_CANDADO } from '@/lib/tope-de-materias-server'
+import { leerComoTeFuePendiente } from '@/lib/como-te-fue-portal-server'
 
 /**
  * Ronda T · E1 — La base del modo autodidacta (migración 040).
@@ -250,6 +251,8 @@ export interface MateriaConPlan {
   temasQuitados?: TemaQuitado[]
   /** COM4a · Una cuenta con una materia del instituto durante el piloto: todo gratis, sin pase que ofrecer. Ausente si no. */
   pilotoGratis?: boolean
+  /** COM6b · Solo en el portal: la mesa terminada que falta contestar («¿Cómo te fue?»), o null. Ausente para una cuenta. */
+  comoTeFuePendiente?: { turno: string } | null
 }
 
 /** La materia personal del alumno, con lo que ya sabe, lo que tiene que reforzar y el plan. null si no es suya. */
@@ -302,6 +305,7 @@ export async function leerMateriaPersonal(
     precioPase: precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }),
     portal,
     ...(pilotoGratis ? { pilotoGratis: true } : {}),
+    ...(portal ? { comoTeFuePendiente: await leerComoTeFuePendiente(userId, id, ahora) } : {}),
     temasEditables,
     ...(temasEditables ? { temasQuitados: leerQuitados(((f.pedagogy_profile ?? {}) as { temasQuitados?: unknown }).temasQuitados) } : {}),
   }

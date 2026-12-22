@@ -6,6 +6,8 @@ const { viewer, guardarResultadoDeExamen, captureRouteFailure } = vi.hoisted(() 
   captureRouteFailure: vi.fn(),
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => viewer.actual }))
+// COM6b: la ruta pasa por viewerParaMateriaDe; sin una materia del portal, un invitado queda afuera (los casos del portal: route.portal.test.ts).
+vi.mock('@/lib/portal-materia-server', () => ({ viewerParaMateriaDe: async (v: { isGuest: boolean } | null) => (v && !v.isGuest ? { viewer: v, portal: null } : null) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
 vi.mock('@/lib/resultados-de-examen-server', () => ({ guardarResultadoDeExamen }))
 

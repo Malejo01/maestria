@@ -21,7 +21,76 @@ const T = AUTODIDACTA.comoTeFue
  * COM6a · Antes de hacer lo de siempre, manda la respuesta (`POST /api/autodidacta/[id]/como-te-fue`). Si el guardado falla, sigue igual
  * y lo captura sin datos de la persona: contestar no puede trabar el archivo ni la fecha nueva.
  */
-export function ComoTeFue({
+export function ComoTeFue(props: {
+  materiaId: number
+  fechaExamen?: string | null
+  alCambiarLaFecha?: (fechaExamen?: string, pase?: string | null) => void
+  /** COM6b · En la materia del portal (el invitado): ver `ComoTeFueDelPortal`. */
+  portal?: boolean
+}) {
+  if (props.portal) return <ComoTeFueDelPortal materiaId={props.materiaId} />
+  return <ComoTeFueDeLaCuenta materiaId={props.materiaId} fechaExamen={props.fechaExamen ?? null} alCambiarLaFecha={props.alCambiarLaFecha ?? (() => {})} />
+}
+
+/**
+ * COM6b · En el portal los tres botones guardan y dan las gracias: «Aprobé» NO archiva (el portal no tiene «Archivadas») y ni «No aprobé»
+ * ni «No rendí» piden fecha (el invitado no puede ponerla). Si el guardado falla se dice y se puede probar de nuevo.
+ */
+function ComoTeFueDelPortal({ materiaId }: { materiaId: number }) {
+  const P = T.portal
+  const [estado, setEstado] = useState<'preguntando' | 'guardando' | 'listo'>('preguntando')
+  const [error, setError] = useState(false)
+
+  async function contestar(resultado: ResultadoDeExamen) {
+    setEstado('guardando')
+    setError(false)
+    const res = await pedirJson<{ ok: boolean; guardada: boolean }>(`/api/autodidacta/${materiaId}/como-te-fue`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ resultado }),
+    })
+    if ('error' in res) {
+      captureClientInvariant(new Error('como-te-fue: no se guardó la respuesta del portal'), { component: 'ComoTeFue', expected: 'respuesta guardada', received: res.codigo ?? 'error' })
+      setError(true)
+      setEstado('preguntando')
+      return
+    }
+    setEstado('listo')
+  }
+
+  return (
+    <section id="como-te-fue" className="scroll-mt-24 space-y-3 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-como-te-fue>
+      <h2 className="titulo-m text-texto">{T.titulo}</h2>
+      {estado === 'listo' ? (
+        <>
+          <Anuncio texto={P.gracias} />
+          <p aria-hidden="true" className="cuerpo-s text-texto">
+            {P.gracias}
+          </p>
+        </>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Boton variante="secundario" disabled={estado === 'guardando'} onClick={() => void contestar('aprobe')}>
+            {P.aprobe}
+          </Boton>
+          <Boton variante="secundario" disabled={estado === 'guardando'} onClick={() => void contestar('no_aprobe')}>
+            {P.noAprobe}
+          </Boton>
+          <Boton variante="secundario" disabled={estado === 'guardando'} onClick={() => void contestar('no_rendi')}>
+            {P.noRendi}
+          </Boton>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="cuerpo-s text-flojo">
+          {P.noSePudo}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function ComoTeFueDeLaCuenta({
   materiaId,
   fechaExamen,
   alCambiarLaFecha,
