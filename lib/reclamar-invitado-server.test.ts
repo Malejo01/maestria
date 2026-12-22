@@ -1,35 +1,84 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-/** CX1 · El traspaso del invitado a la cuenta, movido de la ruta del claim sin cambiar. Datos ficticios. */
-const m = vi.hoisted(() => ({ sql: vi.fn(), orden: [] as string[], traspasar: vi.fn(), racha: vi.fn(), contexto: vi.fn() }))
-vi.mock('@/lib/db', () => ({ sql: m.sql }))
-vi.mock('@/lib/destinatario-server', () => ({ traspasarDeInvitadoACuenta: m.traspasar }))
+/**
+ * CX1 · El traspaso del invitado a la cuenta, movido de la ruta del claim sin cambiar. Datos ficticios.
+ * DC1 · Todo lo que escribe va en UNA `sql.transaction`; una sentencia «suelta» es una que alguien espera (`then`) fuera de ella.
+ */
+const m = vi.hoisted(() => ({
+  sql: vi.fn(),
+  tx: vi.fn(),
+  orden: [] as string[],
+  sueltas: [] as string[],
+  traspasar: vi.fn(),
+  armar: vi.fn(),
+  racha: vi.fn(),
+  contexto: vi.fn(),
+}))
+vi.mock('@/lib/db', () => ({ sql: Object.assign(m.sql, { transaction: m.tx }) }))
+vi.mock('@/lib/destinatario-server', () => ({
+  traspasarDeInvitadoACuenta: m.traspasar,
+  consultasDelTraspasoDeInvitado: m.armar,
+  destinatarioDisponible: async () => true,
+}))
+vi.mock('@/lib/destinatarios-server', () => ({ tieneLa052: async () => true }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ tieneLa076: async () => true }))
+vi.mock('@/lib/valvulas-institucion', () => ({ tieneLa079: async () => true }))
 vi.mock('@/lib/racha-server', () => ({ pasarRachaDeInvitado: m.racha }))
 vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: m.contexto }))
 
 import { nombresParaElTraspaso, reclamarInvitado } from './reclamar-invitado-server'
 
+const CLAVES = ['LEFT JOIN users s', 'UPDATE quiz_attempts', 'UPDATE student_misconceptions', 'INSERT INTO rachas_alumno', 'DELETE FROM classroom_members', 'UPDATE classroom_members', 'UPDATE ai_usage_log', 'UPDATE users SET claimed_by_user_id']
+/** Una sentencia armada: no hace nada hasta que alguien la espera; si la esperan, queda anotada como suelta. */
+const sentencia = (clave: string) => ({ clave, then: (ok: (v: unknown) => void) => { m.sueltas.push(clave); m.orden.push(clave); ok(clave === 'UPDATE quiz_attempts' ? [{ id: 1 }] : []) } })
+
 let lectura: unknown[] = []
 beforeEach(() => {
   vi.clearAllMocks()
   m.orden.length = 0
+  m.sueltas.length = 0
   lectura = [{ id: 'stg-cx1-inv', claimed_by_user_id: null }]
-  m.sql.mockImplementation(async (partes: TemplateStringsArray) => {
+  m.sql.mockImplementation((partes: TemplateStringsArray) => {
     const texto = partes.join('?')
-    const clave = ['LEFT JOIN users s', 'UPDATE quiz_attempts', 'UPDATE student_misconceptions', 'DELETE FROM classroom_members', 'UPDATE classroom_members', 'UPDATE ai_usage_log', 'UPDATE users SET claimed_by_user_id'].find((c) => texto.includes(c))
-    if (clave) m.orden.push(clave)
-    if (clave === 'LEFT JOIN users s') return lectura
-    return clave === 'UPDATE quiz_attempts' ? [{ id: 1 }, { id: 2 }] : []
+    const clave = CLAVES.find((c) => texto.includes(c))!
+    if (clave === 'LEFT JOIN users s') return Promise.resolve(lectura).then((r) => (m.orden.push(clave), r))
+    return sentencia(clave)
+  })
+  m.armar.mockImplementation(() => [sentencia('traspaso')])
+  m.tx.mockImplementation(async (qs: { clave: string }[]) => {
+    m.orden.push(`tx[${qs.map((q) => q.clave).join(' | ')}]`)
+    return qs.map((q) => (q.clave === 'UPDATE quiz_attempts' ? [{ id: 1 }, { id: 2 }] : q.clave === 'UPDATE classroom_members' ? [{ id: 9 }] : []))
   })
   m.traspasar.mockImplementation(async () => void m.orden.push('traspasar'))
   m.racha.mockImplementation(async () => void m.orden.push('racha'))
   m.contexto.mockImplementation(async () => void m.orden.push('contexto'))
 })
 
-describe('reclamarInvitado (CX1)', () => {
-  it('las sentencias salen en el mismo orden que en la ruta del claim', async () => {
+describe('reclamarInvitado (CX1, DC1)', () => {
+  it('1 · con todas las migraciones, todo lo que escribe sale dentro de UNA transacción y no se espera ninguna sentencia suelta', async () => {
     const r = await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', 'Ana')
-    expect(r).toEqual({ claimed: true, movedAttempts: 2, movedMemberships: 0 })
+    expect(r).toEqual({ claimed: true, movedAttempts: 2, movedMemberships: 1 })
+    expect(m.tx).toHaveBeenCalledTimes(1)
+    expect(m.sueltas).toEqual([])
+    expect(m.traspasar).not.toHaveBeenCalled()
+    expect(m.racha).not.toHaveBeenCalled()
+    expect(m.armar).toHaveBeenCalledWith('stg-cx1-inv', 'stg-cx1-cta', { la052: true, la076: true, la079: true, la028: true })
+    expect(m.contexto).toHaveBeenCalledWith('stg-cx1-cta')
+  })
+
+  it('2 · el orden dentro de la transacción es el de siempre (reemplaza al de «las sentencias salen en el mismo orden»), con claimed_by al final y el contexto después', async () => {
+    await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', 'Ana')
+    expect(m.orden).toEqual([
+      'LEFT JOIN users s',
+      'tx[UPDATE quiz_attempts | UPDATE student_misconceptions | INSERT INTO rachas_alumno | DELETE FROM classroom_members | UPDATE classroom_members | UPDATE ai_usage_log | traspaso | UPDATE users SET claimed_by_user_id]',
+      'contexto',
+    ])
+  })
+
+  it('3 · con 42P01 (falta una migración) hace el camino paso a paso de siempre y termina con claimed: true', async () => {
+    m.tx.mockRejectedValueOnce(Object.assign(new Error('no existe'), { code: '42P01' }))
+    const r = await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', 'Ana')
+    expect(r).toEqual({ claimed: true, movedAttempts: 1, movedMemberships: 0 })
     expect(m.orden).toEqual([
       'LEFT JOIN users s',
       'UPDATE quiz_attempts',
@@ -43,34 +92,36 @@ describe('reclamarInvitado (CX1)', () => {
       'contexto',
     ])
     expect(m.traspasar).toHaveBeenCalledWith('stg-cx1-inv', 'stg-cx1-cta')
-    expect(m.contexto).toHaveBeenCalledWith('stg-cx1-cta')
+  })
+
+  it('4 · con otro error lanza: ninguna sentencia suelta, no se escribe claimed_by y no hay contexto', async () => {
+    m.tx.mockRejectedValueOnce(Object.assign(new Error('caída'), { code: '08006' }))
+    await expect(reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', null)).rejects.toThrow('caída')
+    expect(m.sueltas).toEqual([])
+    expect(m.orden).not.toContain('UPDATE users SET claimed_by_user_id')
+    expect(m.contexto).not.toHaveBeenCalled()
   })
 
   it('un invitado ya reclamado da ya_reclamado y no mueve nada', async () => {
     lectura = [{ id: 'stg-cx1-inv', claimed_by_user_id: 'otra', sucesor_id: null }]
     expect(await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', null)).toEqual({ claimed: false, reason: 'ya_reclamado' })
     expect(m.orden).toEqual(['LEFT JOIN users s'])
-    expect(m.traspasar).not.toHaveBeenCalled()
+    expect(m.tx).not.toHaveBeenCalled()
   })
 
   it('un invitado que no existe tampoco mueve nada', async () => {
     lectura = []
     expect(await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', null)).toEqual({ claimed: false, reason: 'ya_reclamado' })
-    expect(m.traspasar).not.toHaveBeenCalled()
+    expect(m.tx).not.toHaveBeenCalled()
+    expect(m.armar).not.toHaveBeenCalled()
   })
 
   it('BS0b2: un invitado unido a otro vigente sigue UN solo salto, y traspasa lo del vigente', async () => {
     lectura = [{ id: 'stg-cx1-inv', claimed_by_user_id: 'stg-cx1-viejo', sucesor_id: 'stg-cx1-viejo' }]
     await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', null)
-    expect(m.traspasar).toHaveBeenCalledTimes(1)
-    expect(m.traspasar).toHaveBeenCalledWith('stg-cx1-viejo', 'stg-cx1-cta')
+    expect(m.armar).toHaveBeenCalledTimes(1)
+    expect(m.armar).toHaveBeenCalledWith('stg-cx1-viejo', 'stg-cx1-cta', expect.any(Object))
     expect(m.orden.filter((o) => o === 'LEFT JOIN users s')).toHaveLength(1)
-  })
-
-  it('si el traspaso de las materias falla, lanza y el invitado no queda reclamado', async () => {
-    m.traspasar.mockRejectedValueOnce(new Error('caída'))
-    await expect(reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', null)).rejects.toThrow('caída')
-    expect(m.orden).not.toContain('UPDATE users SET claimed_by_user_id')
   })
 })
 
