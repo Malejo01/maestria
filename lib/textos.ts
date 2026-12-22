@@ -6871,6 +6871,8 @@ export const MANDAR_A_ALUMNOS = {
     detalle: 'La recibe solo esta persona. Nadie más del grupo la ve.',
     grupo: 'En qué grupo',
     tarea: 'Qué tarea',
+    /** EQB14.3: la opción que no se puede elegir porque ya le llega. */
+    yaLaTiene: 'Ya la tiene: está mandada a todo el grupo',
     cargando: 'Buscando sus grupos y tus tareas…',
     noSeLeyo: 'No pudimos leer tus tareas. Probá de nuevo.',
     sinTareas: 'Todavía no tenés ninguna tarea de esta materia. Armá una y después la mandás.',

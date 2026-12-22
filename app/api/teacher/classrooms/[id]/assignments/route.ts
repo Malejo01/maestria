@@ -166,7 +166,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const creada = await crearTareaParaAlumnos(
         teacher.id,
         classroomId,
-        { teacherQuizId, opensAt: opensAt ?? null, dueAt: dueAt ?? null, maxAttempts: maxAttempts ?? null },
+        { teacherQuizId, opensAt: opensAt ?? null, dueAt: dueAt ?? null, maxAttempts: maxAttempts ?? null, sumarSiYaEsta: true },
         destinatarios.alumnos,
       )
       if (!creada.ok) {

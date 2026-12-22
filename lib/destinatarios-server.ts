@@ -101,6 +101,8 @@ export interface DatosDeLaTarea {
   opensAt?: Date | null
   dueAt?: Date | null
   maxAttempts?: number | null
+  /** EQB14.3: si la tarea ya va a algunos alumnos del grupo, sumarlos a esa lista en vez de decir `yaAsignada`. */
+  sumarSiYaEsta?: boolean
 }
 
 export interface AlumnoDestinatario {
@@ -133,6 +135,9 @@ export type ResultadoDeCrearTarea = { ok: true; assignmentId: number } | { ok: f
  * Una tarea por (grupo, cuestionario): si ese cuestionario ya está asignado en
  * el grupo, devuelve `yaAsignada` en vez de pisarla (la asignación del grupo
  * entero cambiaría de destinatarios sin que nadie lo pida).
+ *
+ * Decisión 17: con `sumarSiYaEsta`, si la que está es para algunos (`para_varios`) y el pedido no trae fechas
+ * ni intentos propios (se perderían sin avisar), suma los alumnos a su lista sin tocar nada más.
  */
 export async function crearTareaParaAlumnos(
   teacherId: string,
@@ -197,9 +202,23 @@ export async function crearTareaParaAlumnos(
   }
 
   const previa = (await sql`
-    SELECT 1 FROM classroom_assignments WHERE classroom_id = ${classroomId} AND teacher_quiz_id = ${datos.teacherQuizId} LIMIT 1
+    SELECT a.id, a.para_varios FROM classroom_assignments a
+    WHERE a.classroom_id = ${classroomId} AND a.teacher_quiz_id = ${datos.teacherQuizId}
+    LIMIT 1
   `) as Fila[]
-  if (previa.length > 0) return { ok: false, motivo: 'yaAsignada' }
+  if (previa.length > 0) {
+    const sinCondicionesPropias = !opensAt && !dueAt && (datos.maxAttempts ?? null) === null
+    if (!datos.sumarSiYaEsta || previa[0].para_varios !== true || !sinCondicionesPropias) return { ok: false, motivo: 'yaAsignada' }
+    const assignmentId = Number(previa[0].id)
+    await sql`
+      INSERT INTO classroom_assignment_alumnos (assignment_id, user_id, invitation_id)
+      SELECT ${assignmentId}, u, NULL::int FROM unnest(${userIds}::text[]) AS u
+      UNION ALL
+      SELECT ${assignmentId}, NULL::text, i FROM unnest(${invitacionIds}::int[]) AS i
+      ON CONFLICT DO NOTHING
+    `
+    return { ok: true, assignmentId }
+  }
 
   const filas = (await sql`
     WITH nueva AS (

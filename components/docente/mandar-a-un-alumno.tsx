@@ -11,6 +11,7 @@ import { Insignia } from '@/components/sistema/insignia'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { tareasMandables } from '@/lib/elegir-alumnos'
+import { destinatarioDeFila, esDelGrupo } from '@/lib/destinatario'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
@@ -135,9 +136,30 @@ export function MandarAUnAlumno({
   )
   useCargaInicial(leerTareas, { activo: puedeMandar })
 
+  // EQB14.3: las tareas que ya van a todo el grupo (esta persona ya las tiene). Si no se pueden leer, el servidor
+  // igual las frena al mandar.
+  const [enElGrupo, setEnElGrupo] = useState<{ classroomId: number; ids: Set<number> } | null>(null)
+  useEffect(() => {
+    if (!abierto || grupoId === null) return
+    let vigente = true
+    fetch(`/api/teacher/classrooms/${grupoId}/assignments`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((datos) => {
+        const filas = (datos?.assignments ?? []) as Record<string, unknown>[]
+        const delGrupo = filas.filter((f) => esDelGrupo(destinatarioDeFila(f)))
+        if (vigente) setEnElGrupo({ classroomId: grupoId, ids: new Set(delGrupo.map((f) => Number(f.teacher_quiz_id))) })
+      })
+      .catch(() => {})
+    return () => {
+      vigente = false
+    }
+  }, [abierto, grupoId])
+
   const grupo = useMemo(() => grupos.find((g) => g.classroomId === grupoId) ?? null, [grupos, grupoId])
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
   const hechas = useMemo(() => new Set(tareasHechas.map(Number)), [tareasHechas])
+  const yaLaTiene = (id: number) => enElGrupo?.classroomId === grupoId && enElGrupo.ids.has(id)
+  const hayParaElegir = mandables.some((t) => !yaLaTiene(t.id))
 
   // CE2: con el grupo ya sabido cambia solo la materia; el alumno y los temas que trae `armarHref` (desde la ficha) se conservan.
   const hrefDeArmar = grupo ? conMateriaDelGrupo(armarHref, grupo.materiaId) : armarHref
@@ -155,7 +177,7 @@ export function MandarAUnAlumno({
   }
 
   async function mandar() {
-    if (!grupo || tareaId === null) return
+    if (!grupo || tareaId === null || yaLaTiene(tareaId)) return
     setMandando(true)
     setError(null)
     try {
@@ -276,17 +298,22 @@ export function MandarAUnAlumno({
                         <ul role="list" className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
                           {mandables.map((t) => (
                             <li key={t.id}>
-                              <label className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde bg-superficie-tarjeta px-3 py-2 text-texto has-[:checked]:border-texto has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
+                              <label className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde bg-superficie-tarjeta px-3 py-2 text-texto has-[[aria-disabled=true]]:cursor-default has-[[aria-disabled=true]]:bg-superficie-suave has-[:checked]:border-texto has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
                                 <input
                                   type="radio"
                                   name="tarea-para-el-alumno"
-                                  checked={tareaId === t.id}
-                                  onChange={() => setTareaId(t.id)}
+                                  checked={tareaId === t.id && !yaLaTiene(t.id)}
+                                  // `aria-disabled` y no `disabled`: el foco puede llegar y se escucha por qué no se elige.
+                                  aria-disabled={yaLaTiene(t.id) || undefined}
+                                  onChange={() => {
+                                    if (!yaLaTiene(t.id)) setTareaId(t.id)
+                                  }}
                                   className="size-5 shrink-0 accent-accion"
                                 />
                                 <span className="min-w-0">
                                   <span className="block break-words font-semibold">{t.title}</span>
                                   <span className="nota block text-texto-suave">{T.ficha.preguntas(t.question_count)}</span>
+                                  {yaLaTiene(t.id) && <span className="nota block text-texto-suave">{T.ficha.yaLaTiene}</span>}
                                 </span>
                                 {hechas.has(t.id) && (
                                   <Insignia className="ml-auto">
@@ -299,7 +326,7 @@ export function MandarAUnAlumno({
                         </ul>
                       )}
                       {/* AS8b: con tareas para elegir, «Armarle una tarea nueva» queda sólo en la ficha (no dos veces a la vista). */}
-                      {mandables.length === 0 && (
+                      {!hayParaElegir && (
                         <>
                           <Boton asChild className="mt-3">
                             <Link href={`/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}`} onClick={() => setAbierto(false)}>
@@ -312,9 +339,9 @@ export function MandarAUnAlumno({
                     </fieldset>
                   )}
 
-                  {mandables.length > 0 && (
+                  {hayParaElegir && (
                     <>
-                      <Boton ancho onClick={mandar} disabled={mandando || tareaId === null || !grupo} aria-describedby="mandar-a-uno-ayuda">
+                      <Boton ancho onClick={mandar} disabled={mandando || tareaId === null || yaLaTiene(tareaId) || !grupo} aria-describedby="mandar-a-uno-ayuda">
                         {mandando && <Cargando />}
                         {mandando ? T.ficha.mandando : T.ficha.mandar(nombre)}
                       </Boton>
