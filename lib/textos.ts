@@ -399,6 +399,8 @@ export const CHIP_TEMA = {
   dominado: 'Dominado',
   flojo: 'Flojo',
   sin_datos: 'Sin datos',
+  /** EQB15.3 (N10): el nivel escrito junto al tema, para que no lo diga solo el color. */
+  conNivel: (nivel: string, tema: string) => `${nivel}: ${tema}`,
 } as const
 
 /** Tanda AB · AB5: «Esta semana», quién practicó y qué le falta (lib/esta-semana.ts). */
@@ -4343,7 +4345,7 @@ export const AREA_DE_LA_MATERIA = {
   // A4: las tarjetas de modo del selector, según el área.
   modoTeorico: 'Conceptos, definiciones y relaciones entre ideas.',
   modoPractico: (practicas: string) => `Aplicar lo aprendido: ${practicas}.`,
-  modoMixto: 'Las dos cosas en el mismo cuestionario.',
+  modoMixto: 'Las dos cosas en la misma tarea.',
 } as const
 
 /** Ronda T · B2: el estado del plan en el avatar y en el menú de la cuenta. */
@@ -6877,6 +6879,8 @@ export const MANDAR_A_ALUMNOS = {
     tarea: 'Qué tarea',
     /** EQB14.3: la opción que no se puede elegir porque ya le llega. */
     yaLaTiene: 'Ya la tiene: está mandada a todo el grupo',
+    /** EQB15.3: ya está entre los destinatarios de una tarea que no es de todo el grupo. */
+    yaLaTieneElla: 'Ya la tiene',
     cargando: 'Buscando sus grupos y tus tareas…',
     noSeLeyo: 'No pudimos leer tus tareas. Probá de nuevo.',
     sinTareas: 'Todavía no tenés ninguna tarea de esta materia. Armá una y después la mandás.',

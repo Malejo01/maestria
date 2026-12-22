@@ -35,7 +35,7 @@ import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, ETIQUETAS_ACCESIBLES, FICHA_ALUMNO, MIS_ALUMNOS as T } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, ETIQUETAS_ACCESIBLES, FICHA_ALUMNO, MIS_ALUMNOS as T, CHIP_TEMA } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -531,7 +531,7 @@ function Fila({
       {alumno.chips.length > 0 && (
         <span className="flex w-full min-w-0 flex-wrap gap-2 pl-[58px] sm:w-auto sm:pl-0">
           {alumno.chips.map((chip) => (
-            <ChipTema key={chip.tema} tema={temaCorto(chip.tema)} titulo={chip.tema} estado={chip.estado} />
+            <ChipTema key={chip.tema} tema={CHIP_TEMA.conNivel(CHIP_TEMA[chip.estado], temaCorto(chip.tema))} titulo={chip.tema} estado={chip.estado} anuncio={null} />
           ))}
         </span>
       )}

@@ -11,7 +11,7 @@ import { Insignia } from '@/components/sistema/insignia'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { tareasMandables } from '@/lib/elegir-alumnos'
-import { destinatarioDeFila, esDelGrupo } from '@/lib/destinatario'
+import { destinatarioDeFila, esDelGrupo, visibleParaAlumno, type DestinatarioDeAsignacion } from '@/lib/destinatario'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
@@ -136,9 +136,9 @@ export function MandarAUnAlumno({
   )
   useCargaInicial(leerTareas, { activo: puedeMandar })
 
-  // EQB14.3: las tareas que ya van a todo el grupo (esta persona ya las tiene). Si no se pueden leer, el servidor
-  // igual las frena al mandar.
-  const [enElGrupo, setEnElGrupo] = useState<{ classroomId: number; ids: Set<number> } | null>(null)
+  // EQB14.3 / EQB15.3: las tareas que esta persona ya tiene, sea porque van a todo el grupo o porque está entre
+  // los destinatarios. Si no se pueden leer, el servidor igual frena al mandar.
+  const [asignadas, setAsignadas] = useState<{ classroomId: number; filas: { tareaId: number; destino: DestinatarioDeAsignacion }[] } | null>(null)
   useEffect(() => {
     if (!abierto || grupoId === null) return
     let vigente = true
@@ -146,8 +146,7 @@ export function MandarAUnAlumno({
       .then((res) => (res.ok ? res.json() : null))
       .then((datos) => {
         const filas = (datos?.assignments ?? []) as Record<string, unknown>[]
-        const delGrupo = filas.filter((f) => esDelGrupo(destinatarioDeFila(f)))
-        if (vigente) setEnElGrupo({ classroomId: grupoId, ids: new Set(delGrupo.map((f) => Number(f.teacher_quiz_id))) })
+        if (vigente) setAsignadas({ classroomId: grupoId, filas: filas.map((f) => ({ tareaId: Number(f.teacher_quiz_id), destino: destinatarioDeFila(f) })) })
       })
       .catch(() => {})
     return () => {
@@ -158,7 +157,14 @@ export function MandarAUnAlumno({
   const grupo = useMemo(() => grupos.find((g) => g.classroomId === grupoId) ?? null, [grupos, grupoId])
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
   const hechas = useMemo(() => new Set(tareasHechas.map(Number)), [tareasHechas])
-  const yaLaTiene = (id: number) => enElGrupo?.classroomId === grupoId && enElGrupo.ids.has(id)
+  /** Por qué no se puede elegir (el texto de la opción), o null si todavía no la tiene. */
+  const avisoDeQueLaTiene = (id: number) => {
+    if (asignadas?.classroomId !== grupoId) return null
+    const suyas = asignadas.filas.filter((f) => f.tareaId === id && leLlega(f.destino, destino))
+    if (suyas.length === 0) return null
+    return suyas.some((f) => esDelGrupo(f.destino)) ? T.ficha.yaLaTiene : T.ficha.yaLaTieneElla
+  }
+  const yaLaTiene = (id: number) => avisoDeQueLaTiene(id) !== null
   const hayParaElegir = mandables.some((t) => !yaLaTiene(t.id))
 
   // CE2: con el grupo ya sabido cambia solo la materia; el alumno y los temas que trae `armarHref` (desde la ficha) se conservan.
@@ -313,7 +319,7 @@ export function MandarAUnAlumno({
                                 <span className="min-w-0">
                                   <span className="block break-words font-semibold">{t.title}</span>
                                   <span className="nota block text-texto-suave">{T.ficha.preguntas(t.question_count)}</span>
-                                  {yaLaTiene(t.id) && <span className="nota block text-texto-suave">{T.ficha.yaLaTiene}</span>}
+                                  {yaLaTiene(t.id) && <span className="nota block text-texto-suave">{avisoDeQueLaTiene(t.id)}</span>}
                                 </span>
                                 {hechas.has(t.id) && (
                                   <Insignia className="ml-auto">
@@ -365,6 +371,13 @@ export function MandarAUnAlumno({
       </Dialog>
     </>
   )
+}
+
+/** EQB15.3 · ¿Esta asignación ya le llega a esta persona (con cuenta o por su invitación)? */
+function leLlega(asignacion: DestinatarioDeAsignacion, destino: DestinoDeLaTarea): boolean {
+  if ('userId' in destino) return visibleParaAlumno(asignacion, destino.userId)
+  if (esDelGrupo(asignacion)) return true
+  return asignacion.soloInvitacionId === destino.invitacionId || (asignacion.lista?.invitacionIds.includes(destino.invitacionId) ?? false)
 }
 
 /** CE2 · El destino de «Armarle una tarea nueva» con la materia del grupo, sin perder el alumno ni los temas que pidió la ficha. */
