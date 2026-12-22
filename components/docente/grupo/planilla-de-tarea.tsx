@@ -82,8 +82,6 @@ export interface AlumnoEnTarea {
   mejor: number | null
   promedio: number | null
   ultimo: string | null
-  /** BM2b: los aciertos del mejor intento (null si no hay ninguno calificado). */
-  aciertos?: { correctas: number; total: number } | null
   /** EQB8.1 · Los temas en los que anda flojo en esta tarea (ruta vieja o sin datos de tema: vacío). */
   temasFlojos?: string[]
   /** EQB3.2 · Hecha, empezó (adentro sin entregar) o sin empezar; sin el dato (ruta vieja), se deduce de los intentos. */
@@ -164,7 +162,7 @@ export function PlanillaDeTarea({
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ alumnos: AlumnoEnTarea[]; estadoDisponible?: boolean; invitados?: unknown[]; tarea?: { materia?: string | null } }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
+    void pedirJson<{ alumnos: AlumnoEnTarea[]; estadoDisponible?: boolean; invitados?: unknown[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) setError(errorParaMostrar(respuesta))
       else {

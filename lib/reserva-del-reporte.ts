@@ -34,3 +34,10 @@ export const RESERVA_DEL_REPORTE = {
  *   1.5 + 3 + 0.5 − 1.5 = 3.5rem → `sm:pr-14`.
  */
 export const MARGEN_LATERAL_DEL_REPORTE = 'sm:pr-14'
+
+/**
+ * EQB9.9 · A 390 px el botón (separación 0.5rem + 2.75rem de ancho) tapaba el final de los renglones de una tarjeta con texto corrido.
+ * Un bloque de texto en el celular deja ese lado libre: 0.5 + 2.75 + 0.5 de aire − 1 del margen del contenido (`px-4`) = 2.75rem → `pr-11`.
+ * Desde `sm` el botón ya no pisa el texto de esas tarjetas, así que vuelve a 0.
+ */
+export const MARGEN_LATERAL_DEL_REPORTE_CELULAR = 'pr-11 sm:pr-0'

@@ -12,6 +12,8 @@ import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { CORTAS_REVISADAS as T } from '@/lib/textos'
+import { cn } from '@/lib/utils'
+import { MARGEN_LATERAL_DEL_REPORTE_CELULAR } from '@/lib/reserva-del-reporte'
 
 const CAMPO = 'w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
 const OPCIONES: Valoracion[] = ['bien', 'parcial', 'mal']
@@ -354,7 +356,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   }
 
   return (
-    <section id="cortas" aria-labelledby="cortas-titulo" aria-busy={enLote} className="flex scroll-mt-20 flex-col gap-4">
+    <section id="cortas" aria-labelledby="cortas-titulo" aria-busy={enLote} className={cn('flex scroll-mt-20 flex-col gap-4', MARGEN_LATERAL_DEL_REPORTE_CELULAR)}>
       <header className="flex flex-col gap-1">
         <h2 id="cortas-titulo" className="titulo-l text-texto">
           {T.titulo}

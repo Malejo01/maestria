@@ -105,7 +105,6 @@ export function linkDeWhatsAppA(mensaje: string, telefono?: string | null): stri
 
 interface IntentoMinimo {
   tarea: string | null
-  materia?: string
   temas: string[]
   correctas: number
   calificadas: number
@@ -123,7 +122,7 @@ interface IntentoMinimo {
 export function ultimaTareaParaContar(
   intentos: IntentoMinimo[],
   temasFlojos: string[],
-): { tarea: string; mejor: number | null; reforzar: string[]; materia: string | null; aciertos: { correctas: number; total: number } | null } | null {
+): { tarea: string; mejor: number | null; reforzar: string[] } | null {
   const deTarea = intentos.filter((i) => i.deTarea && !i.diagnostico && i.tarea)
   if (deTarea.length === 0) return null
   const ultimo = [...deTarea].sort((a, b) => b.completadoEl.localeCompare(a.completadoEl))[0]
@@ -134,7 +133,5 @@ export function ultimaTareaParaContar(
     tarea: ultimo.tarea as string,
     mejor: notaDeMejoresIntentos(mismos),
     reforzar,
-    materia: ultimo.materia?.trim() || null,
-    aciertos: ultimo.calificadas > 0 ? { correctas: ultimo.correctas, total: ultimo.calificadas } : null,
   }
 }

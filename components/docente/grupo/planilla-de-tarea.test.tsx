@@ -21,7 +21,7 @@ afterEach(() => {
 })
 
 describe('PlanillaDeTarea · «Contarle cómo le fue» (BM2b)', () => {
-  it('abre el diálogo editable con los aciertos y la materia de la tarea, sin abrir WhatsApp', async () => {
+  it('abre el diálogo editable con la nota y el nombre de la tarea, sin abrir WhatsApp', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
@@ -29,7 +29,7 @@ describe('PlanillaDeTarea · «Contarle cómo le fue» (BM2b)', () => {
           JSON.stringify({
             tarea: { id: 5, titulo: 'Matemática · tarea del 10/12', materia: 'Matemática' },
             alumnos: [
-              { memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: true, intentos: 1, mejor: 5, promedio: 5, ultimo: '2026-12-10T12:00:00.000Z', aciertos: { correctas: 5, total: 10 } },
+              { memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: true, intentos: 1, mejor: 5, promedio: 5, ultimo: '2026-12-10T12:00:00.000Z' },
             ],
           }),
           { status: 200 },
@@ -58,14 +58,14 @@ describe('PlanillaDeTarea · EQB8.1 · el mensaje nombra lo flojo', () => {
   }
 
   it('un alumno flojo recibe un mensaje que nombra el tema y no dice «seguí así»', async () => {
-    planilla({ mejor: 7, aciertos: { correctas: 7, total: 10 }, temasFlojos: ['Fracciones'] })
+    planilla({ mejor: 7, temasFlojos: ['Fracciones'] })
     const texto = await abrir()
     expect(texto).toContain('Fracciones')
     expect(texto).not.toContain('seguí así')
   })
 
   it('sin temas (ruta vieja o preguntas sin tema), el mensaje queda como antes', async () => {
-    planilla({ mejor: 7, aciertos: { correctas: 7, total: 10 } })
+    planilla({ mejor: 7 })
     const texto = await abrir()
     expect(texto).toContain('hiciste la tarea «Matemática · tarea del 10/12»: tu mejor nota fue 7,0 de 10.')
     expect(texto).toContain('seguí así')

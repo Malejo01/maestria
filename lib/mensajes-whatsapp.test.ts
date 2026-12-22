@@ -95,13 +95,6 @@ describe('EQB9.6 · una sola base con y sin temas flojos', () => {
   })
 })
 
-describe('BM2b · ultimaTareaParaContar', () => {
-  it('ultimaTareaParaContar trae la materia y los aciertos de la última tarea', () => {
-    const r = ultimaTareaParaContar([{ tarea: 'Matemática · tarea del 10/12', materia: 'Matemática', temas: [], correctas: 6, calificadas: 8, completadoEl: '2026-12-10', deTarea: true, diagnostico: false, asignacionId: 3 }], [])
-    expect(r).toMatchObject({ materia: 'Matemática', aciertos: { correctas: 6, total: 8 } })
-  })
-})
-
 describe('listaDeNombres y nota', () => {
   it('uno, dos', () => {
     expect(listaDeNombres(['Ana Gómez'])).toBe('Ana')
@@ -133,7 +126,7 @@ describe('ultimaTareaParaContar', () => {
   const i = (extra: object) => ({ tarea: 'Fracciones', temas: ['suma'], correctas: 5, calificadas: 10, completadoEl: '2026-12-01', deTarea: true, diagnostico: false, asignacionId: 1, ...extra })
   it('toma el mejor intento de la última tarea y los temas flojos que tocó', () => {
     const r = ultimaTareaParaContar([i({}), i({ correctas: 8, completadoEl: '2026-12-02' }), i({ tarea: null, deTarea: false })], ['Suma', 'otro'])
-    expect(r).toEqual({ tarea: 'Fracciones', mejor: 8, reforzar: ['suma'], materia: null, aciertos: { correctas: 8, total: 10 } })
+    expect(r).toEqual({ tarea: 'Fracciones', mejor: 8, reforzar: ['suma'] })
   })
   it('la nota es la de la app (redondeo a un decimal del mejor intento), no una cuenta propia', () => {
     const r = ultimaTareaParaContar([i({ correctas: 2, calificadas: 3 })], [])

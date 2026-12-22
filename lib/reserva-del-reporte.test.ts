@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MARGEN_LATERAL_DEL_REPORTE, POSICION_DEL_REPORTE, RESERVA_DEL_REPORTE } from './reserva-del-reporte'
+import { MARGEN_LATERAL_DEL_REPORTE, MARGEN_LATERAL_DEL_REPORTE_CELULAR, POSICION_DEL_REPORTE, RESERVA_DEL_REPORTE } from './reserva-del-reporte'
 
 const rem = (clase: string, delante: RegExp) => Number(clase.match(delante)![1])
 const BOTON = { celular: 2.75, escritorio: 3 }
@@ -28,5 +28,14 @@ describe('LS170 · el margen lateral deja pasar el botón de reportar', () => {
     const aire = 0.5
     const hace = Number(MARGEN_LATERAL_DEL_REPORTE.match(/pr-(\d+)/)![1]) / 4 // pr-14 → 3.5rem
     expect(hace).toBeGreaterThanOrEqual(separacion + BOTON.escritorio + aire - margenDelContenido)
+  })
+})
+
+describe('EQB9.9 · el margen lateral en el celular deja pasar el botón', () => {
+  it('cubre separación + ancho + aire, menos el px-4 del contenido', () => {
+    const separacion = Number(POSICION_DEL_REPORTE.celular.match(/calc\(([\d.]+)rem/)![1]) // 0.5
+    const hace = Number(MARGEN_LATERAL_DEL_REPORTE_CELULAR.match(/^pr-(\d+)/)![1]) / 4 // pr-11 → 2.75rem
+    expect(hace).toBeGreaterThanOrEqual(separacion + BOTON.celular + 0.5 - 1)
+    expect(MARGEN_LATERAL_DEL_REPORTE_CELULAR).toContain('sm:pr-0')
   })
 })
