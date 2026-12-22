@@ -6,6 +6,7 @@ import { Anuncio } from '@/components/sistema/anuncio'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
 import { abiertaVigente, contarRindiendo, estadoVisible, minutosSinLatido, resumenDeCasillas, type CasillaEnVivo, type FilaEnVivo } from '@/lib/en-vivo'
+import { almacenDeSesion, EVENTO_RECORRIDO, leerRecorrido } from '@/lib/recorrido'
 import { PAGINA_DEL_GRUPO, PISTA } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -201,6 +202,21 @@ function FilaDeAlumno({ fila, datos, ahora, primera = false }: { fila: FilaEnViv
   )
 }
 
+/** EQB13.1 · ¿El recorrido en curso (la demo) está señalando las casillas de preguntas? Entonces «En vivo» va desplegado en celular. */
+function useRecorridoSenalaPreguntas(): boolean {
+  const [senala, setSenala] = useState(false)
+  useEffect(() => {
+    const leer = () => {
+      const estado = leerRecorrido(almacenDeSesion())
+      setSenala(estado?.pasos[estado.indice]?.objetivo === 'grupo-preguntas')
+    }
+    leer()
+    window.addEventListener(EVENTO_RECORRIDO, leer)
+    return () => window.removeEventListener(EVENTO_RECORRIDO, leer)
+  }, [])
+  return senala
+}
+
 /**
  * AO1 · Lo que rinde cada alumno de esta tarea o diagnóstico, en vivo: la fila
  * «1 2 3 …» con la numeración que ve el alumno, qué respondió, ✓/✗ (en tareas)
@@ -242,7 +258,9 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
   })
 
   const idPlegable = useId()
-  const desplegado = pliegueManual ?? rindiendo > 0
+  // EQB13.1 · Si la demo señala las casillas de preguntas, se despliega: plegado, el globo no las encuentra a 390.
+  const senalaPreguntas = useRecorridoSenalaPreguntas()
+  const desplegado = pliegueManual ?? (rindiendo > 0 || senalaPreguntas)
   // Por debajo de `sm` lo plegado se oculta; desde `sm` siempre se ve.
   const plegable = desplegado ? '' : 'max-sm:hidden'
 
