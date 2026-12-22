@@ -4,6 +4,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CADA_MS, EnVivo, segundosDesde, type DatosEnVivo } from './en-vivo'
 import { PAGINA_DEL_GRUPO, PISTA } from '@/lib/textos'
+import { avanzarRecorrido, cerrarRecorrido, iniciarRecorrido } from '@/lib/recorrido'
 
 /** Tanda AO · AO1. La fila «1 2 3 …» en vivo. Datos ficticios. */
 const T = PAGINA_DEL_GRUPO.tareas.enVivo
@@ -349,5 +350,30 @@ describe('EnVivo · EQB2.2 · pliegue en celular', () => {
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(pliegue())
     expect(pliegue().getAttribute('aria-expanded')).toBe('true')
     expect(document.querySelector('div[data-en-vivo-plegable]')!.className).not.toContain('max-sm:hidden')
+  })
+
+  it('EQB13.1 · con la demo señalando las casillas de preguntas, se despliega aunque nadie rinda', async () => {
+    iniciarRecorrido([
+      { ruta: '/teacher/grupos/4?pestaña=tareas', objetivo: 'grupo-quienes', texto: 'a', demo: true },
+      { ruta: '/teacher/grupos/4?pestaña=tareas', objetivo: 'grupo-preguntas', texto: 'b', demo: true },
+    ])
+    // Uno que ya terminó: tiene fila de casillas, pero nadie está rindiendo.
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk({ ...datos, alumnos: [{ ...datos.alumnos[0], estado: 'termino' as const, abierta: null }] })))
+    try {
+      render(<EnVivo grupoId={4} tareaId={9} />)
+      await screen.findByText(T.nadie)
+      // En el paso anterior sigue plegado.
+      expect(pliegue().getAttribute('aria-expanded')).toBe('false')
+      act(() => {
+        avanzarRecorrido()
+      })
+      expect(pliegue().getAttribute('aria-expanded')).toBe('true')
+      expect(document.querySelector('div[data-en-vivo-plegable]')!.className).not.toContain('max-sm:hidden')
+      expect(document.querySelector('[data-recorrido="grupo-preguntas"]')).not.toBeNull()
+    } finally {
+      act(() => {
+        cerrarRecorrido()
+      })
+    }
   })
 })
