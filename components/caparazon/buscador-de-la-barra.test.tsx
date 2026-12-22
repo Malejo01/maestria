@@ -320,6 +320,25 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
       expect(document.activeElement).toBe(campo())
     })
 
+    it('al salir con Tab y volver, no queda ninguna opción activa', async () => {
+      const usuario = userEvent.setup({ delay: null })
+      render(
+        <>
+          <BuscadorEnLaBarra />
+          <button type="button">Siguiente</button>
+        </>,
+      )
+      await usuario.click(campo())
+      await usuario.keyboard('{ArrowDown}')
+      expect(campo().getAttribute('aria-activedescendant')).not.toBeNull()
+      await usuario.tab()
+      await usuario.tab({ shift: true })
+      expect(document.activeElement).toBe(campo())
+      expect(campo().getAttribute('aria-activedescendant')).toBeNull()
+      await usuario.keyboard('{Enter}')
+      expect(push).not.toHaveBeenCalled()
+    })
+
     it('Tab sale del buscador en un solo paso (las opciones no son paradas)', async () => {
       const usuario = userEvent.setup({ delay: null })
       render(

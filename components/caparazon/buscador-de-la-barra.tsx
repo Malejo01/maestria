@@ -316,6 +316,7 @@ function CajaDeBusqueda({
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
           setEnfocado(false)
+          setActivo(-1)
           if (flota) setAbierto(false)
         }
       }}
@@ -421,10 +422,10 @@ function CajaDeBusqueda({
 
         {vacioVisible && (
           <div className="space-y-2 p-3" data-buscador-vacio="">
-            <p className="etiqueta uppercase text-texto-suave">{T.probaCon}</p>
+            <p id={`${id}-proba-con`} className="etiqueta uppercase text-texto-suave">{T.probaCon}</p>
             {/* EQB6.4 · Las sugerencias son opciones de un listbox (patrón combobox de la APG): el foco queda en el campo y
                 Tab sale en un solo paso. */}
-            <ul id={idAtajos} role="listbox" aria-label={T.probaCon} className="flex flex-col gap-2">
+            <ul id={idAtajos} role="listbox" aria-labelledby={`${id}-proba-con`} className="flex flex-col gap-2">
               {ATAJOS_DEL_BUSCADOR.map((atajo, i) => (
                 <li
                   key={atajo.accionId}
