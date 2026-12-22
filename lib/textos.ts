@@ -1225,12 +1225,10 @@ export const MENSAJES_WHATSAPP = {
   yMas: (n: number) => `y ${n} más`,
   y: 'y',
   comoLeFue: (tarea: string, nota: string | null, paraRepasar = false) =>
-    paraRepasar ? `hiciste la tarea de ${tarea} y hay temas para repasar.` : nota ? `hiciste la tarea de ${tarea}. Tu mejor nota fue ${nota}.` : `hiciste la tarea de ${tarea}.`,
+    paraRepasar ? `hiciste la tarea «${tarea}» y hay temas para repasar.` : nota ? `hiciste la tarea «${tarea}»: tu mejor nota fue ${nota}.` : `hiciste la tarea «${tarea}».`,
   reforzar: (temas: string) => `Para reforzar: ${temas}.`,
   seguiAsi: 'Muy bien, seguí así.',
   seguimos: 'Seguimos practicando.',
-  /** BM2b: «hiciste la tarea de Matemática: acertaste 8 de 10.» */
-  acertaste: (materia: string, correctas: number, total: number) => `hiciste la tarea de ${materia}: acertaste ${correctas} de ${total}.`,
   /** BM2b: el diálogo con el mensaje editable, antes de abrir WhatsApp. */
   dialogo: {
     titulo: 'Contarle cómo le fue',

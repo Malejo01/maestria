@@ -41,8 +41,8 @@ describe('PlanillaDeTarea · «Contarle cómo le fue» (BM2b)', () => {
     expect(document.querySelector('a[href*="wa.me"]')).toBeNull()
     await userEvent.setup().click(boton)
     const campo = screen.getByLabelText(MENSAJES_WHATSAPP.dialogo.mensaje) as HTMLTextAreaElement
-    expect(campo.value).toContain('acertaste 5 de 10')
-    expect(campo.value).toContain('Matemática')
+    expect(campo.value).toContain('hiciste la tarea «Matemática · tarea del 10/12»')
+    expect(campo.value).not.toContain('acertaste')
     expect(campo.value).toContain('Hola Lucía')
   })
 })
@@ -67,7 +67,7 @@ describe('PlanillaDeTarea · EQB8.1 · el mensaje nombra lo flojo', () => {
   it('sin temas (ruta vieja o preguntas sin tema), el mensaje queda como antes', async () => {
     planilla({ mejor: 7, aciertos: { correctas: 7, total: 10 } })
     const texto = await abrir()
-    expect(texto).toContain('acertaste 7 de 10')
+    expect(texto).toContain('hiciste la tarea «Matemática · tarea del 10/12»: tu mejor nota fue 7,0 de 10.')
     expect(texto).toContain('seguí así')
   })
 })
