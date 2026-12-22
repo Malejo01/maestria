@@ -108,18 +108,83 @@ describe('EQB4.1 · cada cifra dice de qué tarea es y sobre cuántos', () => {
   const con = (entregasPorTarea: EntradaDelInicio['entregasPorTarea']) =>
     armarInicio({ ...base, alumnosTotal: 24, entregaron: ['Ana'], entregasPorTarea }).urgentes.find((u) => u.tipo === 'entregaron')
 
-  it('una sola frase para las entregas, por tarea', () => {
+  it('con varias tareas nombra la que más falta y cuenta el resto', () => {
     const u = con([
       { id: 1, titulo: 'Tarea 1', entregaron: 23, de: 24 },
       { id: 2, titulo: 'Tarea 2', entregaron: 10, de: 24 },
     ])
-    expect(u?.texto).toBe('23 de 24 entregaron «Tarea 1» · 10 de 24, «Tarea 2»')
+    expect(u?.texto).toBe('10 de 24 entregaron «Tarea 2» y 1 tarea más')
     expect(u?.boton).toBe('Ver quién entregó')
   })
 
-  it('con más de tres tareas nombra tres y cuenta el resto', () => {
+  it('con empate de faltantes, la más nueva; con prefijo común recortado', () => {
+    const u = con([
+      { id: 1, titulo: 'EQB Tarea de Lengua 1 · Gramática', entregaron: 1, de: 1 },
+      { id: 2, titulo: 'EQB Tarea de Lengua 2 · El cuento', entregaron: 1, de: 1 },
+    ])
+    expect(u?.texto).toBe('1 de 1 entregó «Lengua 2 · El cuento» y 1 tarea más')
+  })
+
+  it('EQB9.5b · con empate, gana la abierta aunque sea la más vieja; y al revés', () => {
+    const t = (id: number, cerrada: boolean) => ({ id, titulo: `Lengua ${id}`, entregaron: 1, de: 1, cerrada })
+    expect(con([t(1, true), t(2, false)])?.texto).toContain('«Lengua 2»')
+    expect(con([t(1, false), t(2, true)])?.texto).toContain('«Lengua 1»')
+    expect(con([t(1, true), t(2, true)])?.texto).toContain('«Lengua 2»')
+  })
+
+  it('EQB9.5b · una abierta con menos faltantes gana a una cerrada con más', () => {
+    const u = con([{ id: 1, titulo: 'A', entregaron: 0, de: 9, cerrada: true }, { id: 2, titulo: 'B', entregaron: 4, de: 5, cerrada: false }])
+    expect(u?.texto).toContain('«B»')
+  })
+
+  it('una sola tarea: su título entero, sin recortar ni «y más»', () => {
+    expect(con([{ id: 1, titulo: 'EQB Tarea de Lengua 1', entregaron: 2, de: 5 }])?.texto).toBe('2 de 5 entregaron «EQB Tarea de Lengua 1»')
+  })
+
+  it('con más de dos tareas cuenta el resto', () => {
     const u = con([1, 2, 3, 4, 5].map((id) => ({ id, titulo: `T${id}`, entregaron: 1, de: 2 })))
-    expect(u?.texto).toBe('1 de 2 entregó «T1» · 1 de 2, «T2» · 1 de 2, «T3» · y 2 tareas más')
+    expect(u?.texto).toBe('1 de 2 entregó «T5» y 4 tareas más')
+  })
+
+  it('el link abre el grupo y la tarea que nombra la frase', () => {
+    const r = armarInicio({ ...base, alumnosTotal: 24, entregaron: ['Ana'], ultimaEntrega: { grupoId: 9, tareaId: null }, entregasPorTarea: [
+      { id: 1, titulo: 'A', entregaron: 1, de: 1, grupoId: 9 },
+      { id: 2, titulo: 'B', entregaron: 1, de: 3, grupoId: 9 },
+    ] }).urgentes.find((u) => u.tipo === 'entregaron')
+    expect(r?.href).toBe('/teacher/grupos/9?tarea=2&pesta%C3%B1a=tareas')
+    expect(r?.texto).toContain('«B»')
+  })
+
+  it('EQB9.5c · dos tareas de grupos distintos: el grupo es el de la elegida, no el de la última entrega', () => {
+    const r = armarInicio({ ...base, alumnosTotal: 24, entregaron: ['Ana'], ultimaEntrega: { grupoId: 9, tareaId: null }, entregasPorTarea: [
+      { id: 1, titulo: 'A', entregaron: 1, de: 5, grupoId: 3 },
+      { id: 2, titulo: 'B', entregaron: 1, de: 2, grupoId: 9 },
+    ] }).urgentes.find((u) => u.tipo === 'entregaron')
+    expect(r?.href).toBe('/teacher/grupos/3?tarea=1&pesta%C3%B1a=tareas')
+  })
+
+  it('EQB9.5c · con `tareaId` no nulo y otra tarea con más faltantes, el link abre la que nombra la frase', () => {
+    const r = armarInicio({ ...base, alumnosTotal: 24, entregaron: ['Ana'], ultimaEntrega: { grupoId: 9, tareaId: 4 }, entregasPorTarea: [
+      { id: 4, titulo: 'A', entregaron: 2, de: 2, grupoId: 9 },
+      { id: 5, titulo: 'B', entregaron: 1, de: 4, grupoId: 9 },
+    ] }).urgentes.find((u) => u.tipo === 'entregaron')
+    expect(r?.href).toBe('/teacher/grupos/9?tarea=5&pesta%C3%B1a=tareas')
+  })
+
+  it('EQB9.5c · el prefijo se recorta solo entre las tareas del grupo de la elegida', () => {
+    const u = con([
+      { id: 1, titulo: 'EQB Tarea de Lengua 1 · X', entregaron: 1, de: 3, grupoId: 1 },
+      { id: 2, titulo: 'EQB Tarea de Lengua 2 · Y', entregaron: 1, de: 1, grupoId: 1 },
+      { id: 3, titulo: 'EQB Tarea de Lengua 3', entregaron: 1, de: 1, grupoId: 2 },
+    ])
+    expect(u?.texto).toBe('1 de 3 entregó «Lengua 1 · X» y 2 tareas más')
+  })
+
+  it('con una sola tarea (tareaId) o sin grupo único, el destino de antes', () => {
+    const una = armarInicio({ ...base, alumnosTotal: 24, entregaron: ['Ana'], ultimaEntrega: { grupoId: 9, tareaId: 4 } }).urgentes.find((u) => u.tipo === 'entregaron')
+    expect(una?.href).toContain('tarea=4')
+    const varios = armarInicio({ ...base, alumnosTotal: 24, entregaron: ['Ana'], ultimaEntrega: null }).urgentes.find((u) => u.tipo === 'entregaron')
+    expect(varios?.href).toBe('#esta-semana-titulo')
   })
 
   it('sin el dato por tarea (servidor viejo) queda la frase por nombres de antes', () => {
@@ -209,5 +274,24 @@ describe('arranqueSabidoPorLaSemana (EQB8.5)', () => {
   it('con menos de dos no se sabe: hay que esperar al arranque', () => {
     expect(arranqueSabidoPorLaSemana(0)).toBeUndefined()
     expect(arranqueSabidoPorLaSemana(1)).toBeUndefined()
+  })
+})
+
+describe('EQB9.5 · recortarPrefijoComun', () => {
+  it('quita el prefijo común por palabras y deja la última', async () => {
+    const { recortarPrefijoComun } = await import('./inicio-docente')
+    expect(recortarPrefijoComun(['EQB Tarea de Lengua 1 · Gramática', 'EQB Tarea de Lengua 2 · El cuento'])).toEqual(['Lengua 1 · Gramática', 'Lengua 2 · El cuento'])
+    expect(recortarPrefijoComun(['Tarea 1', 'Tarea 2'])).toEqual(['Tarea 1', 'Tarea 2'])
+    expect(recortarPrefijoComun(['Sola'])).toEqual(['Sola'])
+  })
+  it('EQB9.5c · ante la duda, los títulos enteros', async () => {
+    const { recortarPrefijoComun } = await import('./inicio-docente')
+    for (const t of [
+      ['Mate · A', 'Mate · B'],
+      ['Unidad 3 · Fracciones', 'Unidad 3 · Decimales'],
+      ['Tarea de 1', 'Tarea de 2'],
+      ['Tarea de Lengua', 'Tarea de Lengua'],
+      ['Tarea de Lengua', 'Tarea de Lengua 2 · X'],
+    ]) expect(recortarPrefijoComun(t)).toEqual(t)
   })
 })

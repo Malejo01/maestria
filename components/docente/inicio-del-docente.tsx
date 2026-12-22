@@ -77,7 +77,7 @@ export function InicioDelDocente({
                 </h2>
                 <ul role="list" className="divide-y divide-borde rounded-md border border-borde">
                   {inicio.urgentes.map((u) => (
-                    <li key={u.clave} className="flex items-center gap-3 px-3 py-2" data-urgente={u.tipo}>
+                    <li key={u.clave} className="flex flex-col items-stretch gap-2 px-3 py-2 sm:flex-row sm:items-center sm:gap-3" data-urgente={u.tipo}>
                       <p className="cuerpo-s min-w-0 flex-1 text-texto">
                         {u.texto}
                       </p>

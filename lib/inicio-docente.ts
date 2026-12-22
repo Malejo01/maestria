@@ -26,7 +26,7 @@ export interface EntradaDelInicio {
   /** CE5 · «Ver quién» abre el grupo en Tareas, con la tarea abierta si fue una sola (`tareaId` null: tareas distintas, ninguna abierta). Sin dato, lleva a «Esta semana» como antes. */
   ultimaEntrega?: { grupoId: number; tareaId: number | null } | null
   /** EQB4.1 · De cada tarea de la semana, cuántos de cuántos entregaron. Ausente o vacío: frase por nombres, como antes. */
-  entregasPorTarea?: { id: number; titulo: string; entregaron: number; de: number }[]
+  entregasPorTarea?: { id: number; titulo: string; entregaron: number; de: number; cerrada?: boolean; grupoId?: number }[]
   /** LS5 · Alumnos rindiendo ahora (al cargar) y la vista en vivo a la que lleva. */
   rindiendoAhora?: { alumnos: number; href: string } | null
   avisosSinLeer: number
@@ -73,15 +73,57 @@ export function fraseDeLosQueEntregaron(nombres: string[]): string {
   return T.entregaron.varios(a, b, resto.length)
 }
 
-/** EQB4.1 · «23 de 24 entregaron «Tarea 1» · 10 de 24, «Tarea 2»»: hasta tres tareas, el resto contado. */
-export const MAXIMO_DE_TAREAS_EN_LA_FRASE = 3
-export function fraseDeEntregasPorTarea(tareas: readonly { titulo: string; entregaron: number; de: number }[]): string {
+type EntregasDeUna = { id: number; titulo: string; entregaron: number; de: number; cerrada?: boolean; grupoId?: number }
+
+/**
+ * EQB9.5 · De varias tareas, la que pide acción: primero las abiertas (`cerrada` calculado por el servidor, nunca acá); dentro de cada grupo,
+ * la que tiene más faltantes (`de - entregaron`) y, con igual cantidad, la más nueva (id mayor). Si todas cerraron, rige lo mismo entre ellas.
+ */
+export function tareaConMasFaltantes<T extends { id: number; entregaron: number; de: number; cerrada?: boolean; grupoId?: number }>(tareas: readonly T[]): T | null {
+  const faltan = (t: T) => (Number.isFinite(t.de - t.entregaron) ? t.de - t.entregaron : 0)
+  const abiertas = tareas.filter((t) => !t.cerrada)
+  const candidatas = abiertas.length > 0 ? abiertas : tareas
+  let mejor: T | null = null
+  for (const t of candidatas) if (!mejor || faltan(t) > faltan(mejor) || (faltan(t) === faltan(mejor) && t.id > mejor.id)) mejor = t
+  return mejor
+}
+
+const CONECTORES = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y', 'a', 'en', 'para'])
+/** EQB9.5c · ¿Puede empezar un nombre? Con letras, sin ser conector o artículo, ni signo («·», «-», «:») ni número suelto. */
+function empiezaConPalabraConContenido(texto: string): boolean {
+  const primera = texto.trim().split(/\s+/)[0] ?? ''
+  return /\p{L}/u.test(primera) && !CONECTORES.has(primera.toLowerCase())
+}
+
+/**
+ * EQB9.5 · Quita el prefijo común (por palabras) de los títulos: «EQB Tarea de Lengua 1 · Gramática» y «EQB Tarea de Lengua 2 · El cuento»
+ * quedan «Lengua 1 · Gramática» y «Lengua 2 · El cuento». Prueba quitar todo el prefijo menos su última palabra, y si lo que queda no
+ * arranca con una palabra con contenido, una palabra menos. Ante la duda (queda vacío, igual a otro, o ningún corte sirve), los títulos enteros.
+ */
+export function recortarPrefijoComun(titulos: readonly string[]): string[] {
+  if (titulos.length < 2) return [...titulos]
+  const palabras = titulos.map((t) => t.trim().split(/\s+/))
+  const largo = Math.min(...palabras.map((p) => p.length))
+  let n = 0
+  while (n < largo && palabras.every((p) => p[n] === palabras[0][n])) n++
+  if (n >= largo) return [...titulos] // un título es prefijo (o igual) de otro: no hay nada propio que dejar
+  for (let quitar = n - 1; quitar >= 1; quitar--) {
+    const restos = palabras.map((p) => p.slice(quitar).join(' '))
+    if (restos.every((r) => r !== '' && empiezaConPalabraConContenido(r)) && new Set(restos).size === restos.length) return restos
+  }
+  return [...titulos]
+}
+
+/** EQB9.5 · «1 de 1 entregó «Lengua 2 · El cuento» y 1 tarea más»: una sola tarea nombrada (la que más falta) y el resto contado. */
+export function fraseDeEntregasPorTarea(tareas: readonly EntregasDeUna[]): string {
   const E = T.entregaron
-  const nombradas = tareas.slice(0, MAXIMO_DE_TAREAS_EN_LA_FRASE)
-  const partes = nombradas.map((t, i) => (i === 0 ? E.primeraTarea(t.entregaron, t.de, t.titulo) : E.otraTarea(t.entregaron, t.de, t.titulo)))
-  const resto = tareas.length - nombradas.length
-  if (resto > 0) partes.push(`y ${E.masTareas(resto)}`)
-  return partes.join(' · ')
+  const elegida = tareaConMasFaltantes(tareas)
+  if (!elegida) return ''
+  // EQB9.5c · El prefijo se busca entre las tareas de su mismo grupo (si se sabe cuál es), no entre las de otros grupos.
+  const delGrupo = elegida.grupoId === undefined ? tareas : tareas.filter((t) => t.grupoId === elegida.grupoId)
+  const titulo = recortarPrefijoComun(delGrupo.map((t) => t.titulo))[delGrupo.indexOf(elegida)]
+  const frase = E.primeraTarea(elegida.entregaron, elegida.de, titulo)
+  return tareas.length > 1 ? E.yMasTareas(frase, tareas.length - 1) : frase
 }
 
 function fraseConNombres(F: { uno: (a: string) => string; dos: (a: string, b: string) => string; varios: (a: string, b: string, mas: number) => string; muchos: (n: number) => string }, nombres: string[]): string {
@@ -91,6 +133,17 @@ function fraseConNombres(F: { uno: (a: string) => string; dos: (a: string, b: st
   if (nombres.length === 1) return F.uno(a)
   if (nombres.length === 2) return F.dos(a, b)
   return F.varios(a, b, resto.length)
+}
+
+/**
+ * CE5 / EQB9.5c · «Ver quién entregó» abre el grupo y la tarea que nombra la frase (la misma elegida). Sin tarea elegida
+ * (servidor viejo, sin grupo en el dato), el destino de antes: el de la última entrega, o «Esta semana».
+ */
+function hrefDeVerQuien(e: EntradaDelInicio): string {
+  const elegida = e.entregasPorTarea ? tareaConMasFaltantes(e.entregasPorTarea) : null
+  if (elegida && elegida.grupoId !== undefined && Number.isFinite(elegida.id)) return urlDeVerQuien(elegida.grupoId, elegida.id)
+  if (!e.ultimaEntrega) return '#esta-semana-titulo'
+  return urlDeVerQuien(e.ultimaEntrega.grupoId, e.ultimaEntrega.tareaId)
 }
 
 export function armarInicio(e: EntradaDelInicio): Inicio {
@@ -124,7 +177,7 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   const sinActividad = (e.sinPracticar ?? []).filter((n) => !(e.sinPracticarQueEntregaron ?? []).includes(n))
   const entregaron = e.entregaron ?? []
   if (!conArranque && e.alumnosTotal > 0 && entregaron.length > 0) {
-    urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: e.entregasPorTarea && e.entregasPorTarea.length > 0 ? fraseDeEntregasPorTarea(e.entregasPorTarea) : fraseDeLosQueEntregaron(entregaron), boton: T.entregaron.boton, etiqueta: T.entregaron.etiqueta, href: e.ultimaEntrega ? urlDeVerQuien(e.ultimaEntrega.grupoId, e.ultimaEntrega.tareaId) : '#esta-semana-titulo' })
+    urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: e.entregasPorTarea && e.entregasPorTarea.length > 0 ? fraseDeEntregasPorTarea(e.entregasPorTarea) : fraseDeLosQueEntregaron(entregaron), boton: T.entregaron.boton, etiqueta: T.entregaron.etiqueta, href: hrefDeVerQuien(e) })
   }
   if (!conArranque && e.alumnosTotal > 0 && e.sinPracticar.length > 0 && (sinActividad.length > 0 || entregaron.length === 0)) {
     urgentes.push({ clave: 'sin-practicar', tipo: 'sinPracticar', texto: fraseDeLosQueNoPracticaron(e.sinPracticar, e.sinPracticarQueEntregaron), boton: T.sinPracticar.boton, etiqueta: T.sinPracticar.etiqueta, href: '#esta-semana-titulo' })

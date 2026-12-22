@@ -23,6 +23,10 @@ export interface EntregasDeUnaTarea {
   titulo: string
   entregaron: number
   de: number
+  /** EQB9.5c · El grupo de la tarea (para que «Ver quién entregó» abra el grupo y la tarea que nombra la frase). */
+  grupoId?: number
+  /** EQB9.5b · La tarea ya cerró (su plazo pasó), según el reloj del servidor al leerla. Ausente: no se sabe (se trata como abierta). */
+  cerrada?: boolean
 }
 
 /**
@@ -30,7 +34,7 @@ export interface EntregasDeUnaTarea {
  * (son las mismas tareas, miembros y entregas de `contarTareasPorAlumno`). Las tareas sin ninguna entrega no aparecen.
  */
 export function entregasPorTarea(datos: {
-  tareas: readonly (TareaConDestinatario & { titulo: string })[]
+  tareas: readonly (TareaConDestinatario & { titulo: string; cerrada?: boolean })[]
   miembros: readonly { classroomId: number; userId: string }[]
   entregas: readonly { assignmentId: number; userId: string }[]
 }): EntregasDeUnaTarea[] {
@@ -41,6 +45,8 @@ export function entregasPorTarea(datos: {
       return {
         id: tarea.id,
         titulo: tarea.titulo,
+        grupoId: tarea.classroomId,
+        ...(tarea.cerrada === undefined ? {} : { cerrada: tarea.cerrada }),
         entregaron: destinatarios.filter((m) => entregadas.has(`${tarea.id}|${m.userId}`)).length,
         de: destinatarios.length,
       }

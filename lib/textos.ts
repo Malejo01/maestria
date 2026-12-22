@@ -4437,8 +4437,8 @@ export const INICIO_DOCENTE = {
     etiqueta: 'Ver quién entregó la tarea esta semana',
     /** EQB4.1 · Cada cifra dice de qué tarea es y sobre cuántos: «23 de 24 entregaron «Tarea 1» · 10 de 24, «Tarea 2»». */
     primeraTarea: (entregaron: number, de: number, titulo: string) => `${entregaron} de ${de} ${entregaron === 1 ? 'entregó' : 'entregaron'} «${titulo}»`,
-    otraTarea: (entregaron: number, de: number, titulo: string) => `${entregaron} de ${de}, «${titulo}»`,
-    masTareas: (n: number) => (n === 1 ? '1 tarea más' : `${n} tareas más`),
+    /** EQB9.5 · La tarea que más falta, y el resto contado: «1 de 1 entregó «Lengua 2 · El cuento» y 1 tarea más». */
+    yMasTareas: (frase: string, n: number) => `${frase} y ${n === 1 ? '1 tarea más' : `${n} tareas más`}`,
   },
   /** BM2a · Respuestas largas esperando corrección: hasta que el docente confirma, el alumno no ve su nota. */
   corregir: {

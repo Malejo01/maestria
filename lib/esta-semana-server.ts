@@ -394,6 +394,7 @@ async function leerCursos(
 async function leerTareasPorAlumno(teacherId: string): Promise<{ porAlumno: Map<string, TareasDeUnAlumno>; porTarea: EntregasDeUnaTarea[] }> {
   const tareasCrudas = (await sql`
     SELECT a.id, a.classroom_id, tq.title,
+           (a.due_at IS NOT NULL AND a.due_at <= NOW()) AS cerrada,
            to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
     FROM classroom_assignments a
@@ -429,6 +430,6 @@ async function leerTareasPorAlumno(teacherId: string): Promise<{ porAlumno: Map<
   return {
     porAlumno: contarTareasPorAlumno({ tareas, ...datos }),
     // EQB4.1 · Mismos datos ya leídos: de cada tarea, cuántos de cuántos entregaron.
-    porTarea: entregasPorTarea({ tareas: conLista.map((t, i) => ({ ...tareas[i], titulo: String(t.title ?? '') })), ...datos }),
+    porTarea: entregasPorTarea({ tareas: conLista.map((t, i) => ({ ...tareas[i], titulo: String(t.title ?? ''), cerrada: Boolean(t.cerrada) })), ...datos }),
   }
 }
