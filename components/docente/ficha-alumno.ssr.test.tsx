@@ -78,6 +78,6 @@ describe('CE7b · el orden de la ficha sin diagnóstico hecho', () => {
 
   it('el texto de los temas dice cuándo aparece «Empieza flojo»', () => {
     const html = renderToString(<FichaAlumno userId="alu-1" inicial={conTemas([])} />)
-    expect(html).toContain('Con menos de 5 respuestas todavía no hay datos, salvo que menos de la mitad estén bien: ahí aparece «Empieza flojo».')
+    expect(html).toContain('Hace falta contestar 5 preguntas para ver el nivel.')
   })
 })

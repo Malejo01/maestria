@@ -394,10 +394,10 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                           <Boton
                             className="self-start"
                             data-recorrido="asignar"
-                            aria-label={ETIQUETAS_ACCESIBLES.conContexto(necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan), quiz.title)}
+                            aria-label={ETIQUETAS_ACCESIBLES.conContexto(necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : ((quiz.mandadas?.length ?? 0) > 0 ? T.mandarDeNuevo : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)), quiz.title)}
                             onClick={() => mandarOAprobar(quiz)}
                           >
-                            {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)}
+                            {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : ((quiz.mandadas?.length ?? 0) > 0 ? T.mandarDeNuevo : T.mandarSegun(modalidadDelPlan, alumnosDelPlan))}
                           </Boton>
                         )}
 

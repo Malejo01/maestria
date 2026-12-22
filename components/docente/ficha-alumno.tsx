@@ -286,8 +286,8 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             )}
             {paraContar && (
               <ContarComoLeFue
-                etiqueta={MENSAJES_WHATSAPP.botones.escribirleUnMensaje}
-                mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
+                etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
+                mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar, flojos: ficha.temas.filter((t) => t.estado === 'flojo').map((t) => t.tema) })}
               />
             )}
             {/* V4: el informe para el alumno y la familia. */}
@@ -444,7 +444,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
       )}
 
       {/* J1: quitar es reversible y va al final, lejos de la acción principal. */}
-      <div>
+      <div className="mt-6 border-t border-borde pt-6" data-quitar-del-grupo>
         <Boton variante="secundario" onClick={() => setConfirmandoQuitar(true)}>
           <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {MIS_ALUMNOS.quitarAlumno.boton}

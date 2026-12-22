@@ -756,7 +756,7 @@ export const FICHA_ALUMNO = {
     titulo: 'Cómo le va en cada tema',
     /** CE7b · El número sale de `lib/alumnos-docente.ts`: el texto no puede decir otra cosa que la regla. */
     detalle: (paraFlojo: number) =>
-      `Con menos de ${contar(paraFlojo, 'respuesta', 'respuestas')} todavía no hay datos, salvo que menos de la mitad estén bien: ahí aparece «Empieza flojo».`,
+      `Hace falta contestar ${contar(paraFlojo, 'pregunta', 'preguntas')} para ver el nivel.`,
     vacio: 'Todavía no respondió nada. Cuando resuelva su primera tarea, acá vas a ver tema por tema.',
     aciertos: (correctas: number, calificadas: number) => `${correctas} de ${calificadas} bien`,
     /** CE2 · Menos de 5 respuestas y menos de la mitad bien: no es «Sin datos». */
@@ -1210,8 +1210,6 @@ export const MENSAJES_WHATSAPP = {
     recordarle: 'Recordarle',
     recordarATodos: 'Recordarle a todos',
     contarComoLeFue: 'Contarle cómo le fue',
-    /** CE6 · El mismo botón en la ficha del alumno: dice qué hace (abre el mensaje, editable, para WhatsApp). */
-    escribirleUnMensaje: 'Escribirle un mensaje',
     whatsapp: 'WhatsApp',
     copiar: 'Copiar el mensaje',
     /** AO7 · El ícono solo (44 px) lleva este nombre accesible. */
@@ -1374,6 +1372,8 @@ export const MIS_TAREAS = {
   /** BM2b: la tarjeta de la tarea según la modalidad y cuántos alumnos tiene (`null` = todavía no se sabe). */
   mandarSegun: (modalidad: 'particular' | 'curso' | null, alumnos: number) =>
     modalidad === null ? 'Mandar la tarea' : modalidad === 'curso' ? 'Mandar a mi curso' : alumnos === 1 ? 'Mandar a mi alumno' : alumnos > 1 ? 'Mandar a mis alumnos' : 'Mandar la tarea',
+  /** EQB4.3 · Una tarea que ya se mandó al grupo: el botón dice lo que hace ahora. */
+  mandarDeNuevo: 'Mandar de nuevo',
   /** AB7: el paso de revisión se llama como lo que hace. */
   revisar: 'Revisá y aprobá',
   verComoAlumno: 'Ver como alumno',
@@ -6814,7 +6814,7 @@ export const MANDAR_A_ALUMNOS = {
   },
   /** El diálogo de la ficha de un alumno. */
   ficha: {
-    /** CE6 · Se distingue de «Armarle una tarea nueva» y de «Escribirle un mensaje». */
+    /** CE6 · Se distingue de «Armarle una tarea nueva» y de «Contarle cómo le fue». */
     boton: 'Mandarle una tarea que ya tengo',
     titulo: (nombre: string) => `Mandarle una tarea a ${nombre}`,
     detalle: 'La recibe solo esta persona. Nadie más del grupo la ve.',
