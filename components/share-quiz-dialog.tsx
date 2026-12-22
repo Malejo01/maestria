@@ -164,7 +164,19 @@ function ShareQuizDialogConEstado({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ teacherProgramId: materiaId }),
         })
-        if (!asegurado.ok) throw new Error(`HTTP ${asegurado.status}`)
+        if (!asegurado.ok) {
+          // El 402 del cupo trae su propio texto: se muestra ése. El resto, el genérico.
+          const cuerpo = (await asegurado.json().catch(() => null)) as { error?: unknown } | null
+          const propio = typeof cuerpo?.error === 'string' && cuerpo.error.trim() ? cuerpo.error : null
+          if (propio) {
+            if (vigente()) {
+              setGrupos([])
+              setError(textoDelError(new Error(propio), T.mandar.fallo))
+            }
+            return
+          }
+          throw new Error(`HTTP ${asegurado.status}`)
+        }
 
         const [resGrupos, resAlumnos] = await Promise.all([fetch('/api/teacher/classrooms'), fetch('/api/teacher/alumnos')])
         if (!resGrupos.ok) throw new Error(`HTTP ${resGrupos.status}`)
