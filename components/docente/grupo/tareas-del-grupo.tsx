@@ -45,6 +45,8 @@ function diaYMes(iso: string): string {
 }
 
 const T0 = PAGINA_DEL_GRUPO.tareas
+/** EQB2.2b · La planilla abierta va después de las tarjetas: el botón de la tarjeta dice a cuál región controla. */
+const ID_PLANILLA = 'planilla-de-la-tarea-abierta'
 
 /** Un error sin mensaje legible (vacío, «HTTP 404» o el genérico de `pedirJson` cuando el servidor no dijo nada) se dice con el texto propio; el del servidor se respeta. */
 function mensajeLegible(error: string, propio: string): string {
@@ -175,7 +177,11 @@ export function TareasDelGrupo({
 
   // AO7: al abrir el panel de una tarea, la página va hasta él (en vivo no puede quedar enterrado).
   useEffect(() => {
-    if (idAbierta !== null) planillaRef.current?.scrollIntoView?.({ block: 'start', behavior: sinMovimiento ? 'auto' : 'smooth' })
+    if (idAbierta !== null) {
+      planillaRef.current?.scrollIntoView?.({ block: 'start', behavior: sinMovimiento ? 'auto' : 'smooth' })
+      // EQB2.2b · El foco va a la planilla (su región lleva el nombre de la tarea): quien usa teclado no queda en un botón que quedó arriba.
+      planillaRef.current?.focus?.({ preventScroll: true })
+    }
   }, [idAbierta, sinMovimiento])
 
   // Las tarjetas que miran «rindiendo ahora»: abiertas de verdad (ya empezaron y no se cerraron), con tope.
@@ -300,11 +306,12 @@ export function TareasDelGrupo({
                 data-recorrido="grupo-quienes"
                 variante={tareaAbierta?.id === tarea.id ? 'principal' : 'secundario'}
                 aria-expanded={tareaAbierta?.id === tarea.id}
-                aria-label={ETIQUETAS_ACCESIBLES.conContexto(tareaAbierta?.id === tarea.id ? T.ocultarQuienes : cerrada ? T.verQuienes : T.verComoVan, tarea.title)}
+                aria-controls={tareaAbierta?.id === tarea.id ? ID_PLANILLA : undefined}
+                aria-label={ETIQUETAS_ACCESIBLES.conContexto(tareaAbierta?.id === tarea.id ? T0.ocultarQuienes : cerrada ? T0.verQuienes : T0.verComoVan, tarea.title)}
                 onClick={() => verQuienes(tareaAbierta?.id === tarea.id ? null : tarea.id)}
               >
                 <Users aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                {tareaAbierta?.id === tarea.id ? T.ocultarQuienes : cerrada ? T.verQuienes : T.verComoVan}
+                {tareaAbierta?.id === tarea.id ? T0.ocultarQuienes : cerrada ? T0.verQuienes : T0.verComoVan}
               </Boton>
               {esDiagnostico || (sinAbrir && !cerrada) ? null : cerrada ? (
                 <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.reabrir, tarea.title)} disabled={ocupada === tarea.id} onClick={() => void reabrirTarea(tarea)}>
@@ -345,9 +352,17 @@ export function TareasDelGrupo({
         })}
       </ul>
 
-      {/* EQB2.2 · La planilla abierta ocupa todo el ancho, debajo de las tarjetas: dentro de una tarjeta de la grilla quedaba en 360 px. */}
+      {/* EQB2.2 · La planilla abierta ocupa todo el ancho de la sección, debajo de las tarjetas: dentro de una tarjeta de la grilla quedaba en 360 px. */}
       {tareaAbierta && (
-        <div ref={planillaRef} data-planilla-abierta="" className="col-span-full flex min-w-0 scroll-mt-24 flex-col gap-2 rounded-md border border-borde p-3 sm:p-4">
+        <div
+          ref={planillaRef}
+          id={ID_PLANILLA}
+          role="region"
+          aria-label={T0.planilla.titulo(tareaAbierta.title)}
+          tabIndex={-1}
+          data-planilla-abierta=""
+          className="flex min-w-0 scroll-mt-24 flex-col gap-2 rounded-md border border-borde p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco sm:p-4"
+        >
           <PlanillaDeTarea
             key={tareaAbierta.id}
             grupoId={grupoId}
@@ -420,11 +435,11 @@ export function TareasDelGrupo({
                       variante="principal"
                       className="self-start"
                       aria-expanded
-                      aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.ocultarQuienes, tarea.title)}
+                      aria-label={ETIQUETAS_ACCESIBLES.conContexto(T0.ocultarQuienes, tarea.title)}
                       onClick={() => verQuienes(null)}
                     >
                       <Users aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                      {T.ocultarQuienes}
+                      {T0.ocultarQuienes}
                     </Boton>
                     <PlanillaDeTarea
                       key={tarea.id}

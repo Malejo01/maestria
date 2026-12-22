@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { Check, ChevronDown, Lightbulb, X } from 'lucide-react'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Aparecer } from '@/components/sistema/aparecer'
@@ -241,6 +241,7 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
     },
   })
 
+  const idPlegable = useId()
   const desplegado = pliegueManual ?? rindiendo > 0
   // Por debajo de `sm` lo plegado se oculta; desde `sm` siempre se ve.
   const plegable = desplegado ? '' : 'max-sm:hidden'
@@ -248,21 +249,24 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
   return (
     <section aria-label={T.titulo} className="flex flex-col gap-2 rounded-md border border-borde p-3" data-en-vivo>
       <div className="flex flex-col gap-0.5">
-        <h3 className={cn('cuerpo-s font-bold text-texto', datos && 'max-sm:hidden')}>{T.titulo}</h3>
+        <h3 className="cuerpo-s font-bold text-texto">
+          <span className={cn(datos && 'max-sm:hidden')}>{T.titulo}</span>
+          {datos && (
+            <button
+              type="button"
+              data-en-vivo-pliegue=""
+              aria-expanded={desplegado}
+              aria-controls={idPlegable}
+              onClick={() => setPliegueManual(!desplegado)}
+              className="cuerpo-s flex min-h-11 w-full items-center justify-between gap-2 rounded-md text-left font-bold text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco sm:hidden"
+            >
+              {T.plegado(rindiendo)}
+              <ChevronDown aria-hidden="true" strokeWidth={2} className={cn('size-5 shrink-0', desplegado && 'rotate-180')} />
+            </button>
+          )}
+        </h3>
         <p className={cn('nota text-texto-suave', plegable)} data-en-vivo-plegable="">{T.bajada}</p>
       </div>
-      {datos && (
-        <button
-          type="button"
-          data-en-vivo-pliegue=""
-          aria-expanded={desplegado}
-          onClick={() => setPliegueManual(!desplegado)}
-          className="cuerpo-s flex min-h-11 items-center justify-between gap-2 rounded-md text-left font-bold text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco sm:hidden"
-        >
-          {T.plegado(rindiendo)}
-          <ChevronDown aria-hidden="true" strokeWidth={2} className={cn('size-5 shrink-0', desplegado && 'rotate-180')} />
-        </button>
-      )}
       {/* LS124a · Un solo nodo vivo, siempre el mismo: «Cargando…» y después «N rindiendo ahora» son texto que CAMBIA en una región que ya estaba (antes el resumen
           nacía con su aviso en otro nodo y no se anunciaba la primera vez). Cambia sólo el estilo; lo que se ve es igual. */}
       <p role="status" className={datos ? 'nota font-semibold text-texto' : 'nota text-texto-suave'}>
@@ -270,7 +274,7 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
       </p>
       <Anuncio texto={anuncio} data-en-vivo-anuncio="" />
       {!datos ? null : (
-        <div className={cn('flex flex-col gap-2', plegable)} data-en-vivo-plegable="">
+        <div id={idPlegable} className={cn('flex flex-col gap-2', plegable)} data-en-vivo-plegable="">
           {empezaron.length > 0 && (
             <ul role="list" className="flex flex-col gap-2">
               {empezaron.map((fila, i) => (

@@ -523,7 +523,10 @@ describe('TareasDelGrupo · EQB2.2 · la planilla abierta ocupa todo el ancho', 
     render(<TareasDelGrupo grupoId={4} tareas={[tarea(10), tarea(11)]} alCambiar={vi.fn()} />)
     const planilla = document.querySelector('[data-planilla="11"]')!
     expect(planilla.closest('li')).toBeNull()
-    expect(planilla.closest('[data-planilla-abierta]')?.className).toContain('col-span-full')
+    const region = planilla.closest('[data-planilla-abierta]')!
+    expect(region.getAttribute('tabindex')).toBe('-1')
+    expect(region.previousElementSibling?.tagName).toBe('UL')
+    expect(screen.getByRole('button', { name: /^Ocultar/ }).getAttribute('aria-controls')).toBe(region.id)
     expect(document.querySelectorAll('[data-planilla]')).toHaveLength(1)
   })
 })

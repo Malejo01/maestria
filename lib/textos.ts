@@ -2205,6 +2205,9 @@ export const PAGINA_DEL_GRUPO = {
       intentos: 'Intentos',
       nota: 'Mejor nota (de 10)',
       ultima: 'Última vez',
+      /** EQB2.2b · El orden en celular (donde no hay encabezado): un selector. */
+      ordenarPor: 'Ordenar por',
+      ordenOpcion: (columna: string, dir: 'asc' | 'desc') => `${columna} · ${dir === 'asc' ? 'ascendente' : 'descendente'}`,
       descargar: 'Descargar',
       filtros: {
         todos: (n: number) => `Todos (${n})`,

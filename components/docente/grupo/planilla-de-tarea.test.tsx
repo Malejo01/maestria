@@ -165,7 +165,10 @@ describe('PlanillaDeTarea · EQB2.2 · tarjetas por debajo de sm', () => {
     expect(tabla.className).not.toMatch(/(^|\s)min-w-\[520px\]/)
     const fila = document.querySelector('[data-fila-de-alumno]')!
     expect(fila.className).toContain('max-sm:rounded-md')
-    expect(fila.querySelector('td[data-etiqueta]')!.getAttribute('data-etiqueta')).toBe(PAGINA_DEL_GRUPO.tareas.planilla.intentos)
+    expect(fila.getAttribute('role')).toBe('row')
+    expect(fila.querySelector('td')!.textContent).toContain(PAGINA_DEL_GRUPO.tareas.planilla.intentos)
+    expect(document.querySelector('thead')!.className).toContain('max-sm:hidden')
+    expect(screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor }).parentElement!.className).toContain('sm:hidden')
     expect(document.querySelector('[data-recordarle-en-fila]')!.className).toContain('max-sm:hidden')
     await userEvent.setup().click(screen.getByRole('button', { name: 'Más acciones para Ana' }))
     expect(screen.getByRole('menuitem', { name: 'Recordarle' })).toBeTruthy()

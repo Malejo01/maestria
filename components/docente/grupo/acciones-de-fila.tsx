@@ -6,6 +6,7 @@ import { Check, ClipboardPlus, Copy, MessageCircle, ListChecks, MoreHorizontal, 
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { usePantallaAncha } from '@/hooks/use-pantalla-ancha'
 import { hrefDeArmarParaAlumno } from '@/lib/tarea-para-alumno'
 import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
 import { linkDeWhatsAppA } from '@/lib/mensajes-whatsapp'
@@ -37,6 +38,7 @@ export function AccionesDeFila({
   /** EQB2.2 · El mensaje de «Recordarle»: por debajo de `sm` los botones salen de la fila y van acá, en el menú. */
   recordatorio?: string
 }) {
+  const ancha = usePantallaAncha()
   const [copiado, setCopiado] = useState<'nada' | 'si' | 'fallo'>('nada')
   async function copiar() {
     try {
@@ -75,7 +77,7 @@ export function AccionesDeFila({
               {T.accionesDeFila.armar}
             </Link>
           </DropdownMenuItem>
-          {recordatorio && (
+          {recordatorio && !ancha && (
             <>
               <DropdownMenuItem asChild className={`${ITEM} sm:hidden`}>
                 <a href={linkDeWhatsAppA(recordatorio, null)} target="_blank" rel="noopener noreferrer" data-recordarle-del-menu>
@@ -91,12 +93,16 @@ export function AccionesDeFila({
                 }}
               >
                 {copiado === 'si' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
-                {copiado === 'si' ? W.copiado : copiado === 'fallo' ? W.noSePudoCopiar : W.copiar}
+                {W.copiar}
               </DropdownMenuItem>
             </>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      {/* El aviso de «copiado» se dice una vez, acá afuera (el ítem del menú no cambia de texto: no se lee dos veces). */}
+      <span role="status" className="sr-only">
+        {copiado === 'si' ? W.copiado : copiado === 'fallo' ? W.noSePudoCopiar : ''}
+      </span>
     </span>
   )
 }
