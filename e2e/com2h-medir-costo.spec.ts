@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { contenido, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 import { llegarA } from './portal-ayudas'
+import { RESULTADOS } from '@/lib/textos'
 import {
   ENDPOINTS_DE_GENERACION, entornoDeLaMedicion, ES_MODELO_DE_GOOGLE, esFase, exigirSinGoogle, exigirVariablesDeAnthropic, invitadosDeLaFase, NOMBRE_DE_LA_FASE_EN_EL_INVITADO,
   materiasPedidas, origenDeLaSesion, PREGUNTAS_POR_PRACTICA, saldoDeLaFase, sesionesDe, siguienteNDeLosNombres, temasFlojos, TOPES_USD, FASES,
@@ -50,6 +51,16 @@ type Sql = Awaited<ReturnType<typeof sqlDeStaging>>
 let sql: Sql | undefined
 let contexto: BrowserContext
 let page: Page
+let navegador: Browser
+
+/** Un navegador limpio por invitado: sin la cookie del anterior, el portal vuelve a pedir el nombre. */
+async function contextoNuevo() {
+  await contexto?.close()
+  contexto = await navegador.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', reducedMotion: 'reduce' })
+  page = await contexto.newPage()
+  // Defensa: lo que no es parte de la medición (leer un programa, el trabajo práctico) se ataja y no gasta.
+  await page.route(/\/api\/(autodidacta\/[^/]+\/trabajo-practico|curriculum\/parse-program)/, (ruta) => ruta.abort('blockedbyclient'))
+}
 /** Aviso de los defectos que no tiran la medición (se escriben en el JSON de la sesión). */
 let notasDeLaSesion: string[] = []
 /** Una vez pasado el tope (o visto un modelo de Google) no corre nada más de la fase. */
@@ -192,7 +203,7 @@ async function medirSesion(
  * Responde una pregunta con la primera opción (como `responderUna`) y dice si era la última: el botón que sigue dice «Ver resultados».
  * El servidor puede descartar una duplicada y mandar menos de las pedidas: no hay que esperar una que no va a llegar.
  */
-async function responderUnaYVerSiEraLaUltima(p: Page): Promise<boolean> {
+async function responderUnaYVerSiEraLaUltima(p: Page): Promise<boolean | 'terminada'> {
   const siguiente = p.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ })
   if (await siguiente.isVisible().catch(() => false)) {
     const era = /Ver resultados/.test(await siguiente.innerText())
@@ -201,7 +212,10 @@ async function responderUnaYVerSiEraLaUltima(p: Page): Promise<boolean> {
   }
   const opciones = p.getByRole('radio')
   const campo = p.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
-  await opciones.first().or(campo).first().waitFor({ state: 'visible', timeout: 20_000 })
+  // Si el stream trajo menos de las pedidas, «Siguiente» de la última lleva a los resultados: ahí no hay nada más que responder.
+  const terminada = p.getByText(RESULTADOS.practica.insignia, { exact: true })
+  await opciones.first().or(campo).first().or(terminada).first().waitFor({ state: 'visible', timeout: 20_000 })
+  if (await terminada.isVisible().catch(() => false)) return 'terminada'
   if (await opciones.first().isVisible().catch(() => false)) await opciones.first().click()
   else await campo.fill('1')
   await p.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click()
@@ -224,6 +238,7 @@ async function responder(fase: Fase, n: number): Promise<number> {
   for (let i = 0; i < n; i++) {
     await exigirSaldo(fase, `antes de la respuesta ${i + 1}`)
     const eraLaUltima = await responderUnaYVerSiEraLaUltima(page)
+    if (eraLaUltima === 'terminada') break
     hechas += 1
     progreso.respondidas = hechas
     if (eraLaUltima) break
@@ -343,6 +358,7 @@ async function unidadesDeLaMateria(materiaId: number): Promise<number> {
 
 /** Entra por la portada del instituto, abre la materia como invitado nuevo y devuelve su id y el de su materia. */
 async function entrarComoInvitado(materia: string, nombre: string) {
+  await contextoNuevo()
   const respuesta = await page.goto(`/i/${SLUG_DEL_INSTITUTO}`)
   expect(respuesta?.status(), 'la portada devolvió 404: falta MAESTRIA_PORTAL_INSTITUCION=1 o el seed del instituto').toBe(200)
   await esperarHidratacion(page)
@@ -386,10 +402,8 @@ test.beforeAll(async ({ browser }) => {
     console.warn(`[com2h] no se pudo resolver el modelo con lib/modelos-ia (${e.message.split('\n')[0]}); sigue la guardia de variables y la de ai_usage_log`)
   })
   sql = await sqlDeStaging()
-  contexto = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', reducedMotion: 'reduce' })
-  page = await contexto.newPage()
-  // Defensa: lo que no es parte de la medición (leer un programa, el trabajo práctico) se ataja y no gasta.
-  await page.route(/\/api\/(autodidacta\/[^/]+\/trabajo-practico|curriculum\/parse-program)/, (ruta) => ruta.abort('blockedbyclient'))
+  navegador = browser
+  await contextoNuevo()
 })
 
 // NO se borra nada al final: `ai_usage_log` se va en cascada con el usuario. La limpieza es `scripts/qa/com2h-limpiar.ts`, después del resumen.
