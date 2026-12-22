@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { emailDeUsuario, puedeImprimirYMoodle } from '@/lib/planes-server'
+import { emailDeUsuario, resumenDelPlan } from '@/lib/planes-server'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
 import { PLANES_GRATIS, TITULOS as TIT } from '@/lib/textos'
 import { InformeParaImprimir } from '@/components/docente/grupo/informe-para-imprimir'
@@ -23,7 +23,9 @@ export default async function ImprimirInformeDelGrupo({ params }: { params: Prom
   if (!grupo) notFound()
   // B1: el informe para imprimir viene con un plan pago (no en el gratis).
   const teacherId = String(grupo.teacher_id)
-  if (!(await puedeImprimirYMoodle(teacherId, await emailDeUsuario(teacherId)))) {
+  // EQB20.1: el resumen trae el permiso y la modalidad en la misma lectura.
+  const plan = await resumenDelPlan(teacherId, await emailDeUsuario(teacherId))
+  if (!plan.permiteImprimirYMoodle) {
     return (
       <div className="mx-auto max-w-md space-y-4 p-6 text-center">
         <p className="cuerpo text-texto">{MENSAJE_CON_UN_PLAN}</p>
@@ -36,5 +38,5 @@ export default async function ImprimirInformeDelGrupo({ params }: { params: Prom
   const materia = await etiquetaDeMateriaDe(grupo.teacher_id, Number(grupo.teacher_program_id), grupo.subject_name).catch(
     () => grupo.subject_name,
   )
-  return <InformeParaImprimir grupoId={Number(grupo.id)} nombre={grupo.name} materia={materia} />
+  return <InformeParaImprimir grupoId={Number(grupo.id)} nombre={grupo.name} materia={materia} modalidad={plan.modalidad} />
 }

@@ -84,6 +84,8 @@ export function ImportarAlumnos({
   const verLaVista = useRef(false)
   const sinMovimiento = useReducedMotion()
   const [limiteAbierto, setLimiteAbierto] = useState<CuerpoDeBloqueo | null>(null)
+  // EQB20.1: el 404 de la ruta es «ese grupo no es tuyo»; se dice según la modalidad. El resto, como llega.
+  const noEsTuyo = particular ? T.errores.noEsTuyoParticular : v(T.errores.noEsTuyo)
 
   const grupos = useMemo(
     () => [{ id: grupoId, name: nombreDelGrupo }, ...otrosGrupos.filter((g) => g.id !== grupoId)],
@@ -97,7 +99,7 @@ export function ImportarAlumnos({
     void pedirJson<LecturaDelGrupo>(`/api/teacher/grupos/${destino}/importar`).then((r) => {
       if (!vigente) return
       if ('error' in r) {
-        setError(r.error || '')
+        setError(r.noEncontrado ? noEsTuyo : r.error || '')
         return
       }
       setError(null)
@@ -106,7 +108,7 @@ export function ImportarAlumnos({
     return () => {
       vigente = false
     }
-  }, [abierto, destino])
+  }, [abierto, destino, noEsTuyo])
 
   const lista = useMemo(() => leerLista(texto), [texto])
   const vista = useMemo(() => (lectura ? armarVista(lista.nombres, lectura.existentes, lectura.libres) : null), [lista, lectura])
@@ -169,7 +171,7 @@ export function ImportarAlumnos({
     })
     setImportando(false)
     if ('error' in r) {
-      setError(errorParaMostrar(r))
+      setError(r.noEncontrado ? noEsTuyo : errorParaMostrar(r))
       return
     }
     setResultado({ creados: Number(r.data.creados ?? 0), saltados: r.data.saltados ?? [], frena: r.data.frena ?? null, topeCurso: r.data.topeCurso ?? null })

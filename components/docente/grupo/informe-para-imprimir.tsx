@@ -11,7 +11,8 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { descripcionDelEstado, tareasParaImprimir, temasParaImprimir } from '@/lib/informe-para-imprimir'
 import { filasVisibles } from '@/lib/planilla-grupo'
-import { INFORME_IMPRESO as T } from '@/lib/textos'
+import type { Modalidad } from '@/lib/modalidad'
+import { INFORME_IMPRESO as T, vocabularioDe } from '@/lib/textos'
 import { useEstadoDePlanilla } from './controles-de-planilla'
 import { filasDelCsv, filasDelGrupo } from './planilla-del-grupo'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
@@ -23,7 +24,21 @@ import { useInformeDelGrupo } from './use-informe-del-grupo'
  * diagnóstico (J7): nada de PDF en el servidor; el navegador imprime a PDF
  * solo y `print:` saca lo que no va al papel.
  */
-export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: number; nombre: string; materia: string }) {
+export function InformeParaImprimir({
+  grupoId,
+  nombre,
+  materia,
+  modalidad = null,
+}: {
+  grupoId: number
+  nombre: string
+  materia: string
+  /** EQB20.1: «curso» para el curso, «la materia» para el particular; sin dato, «grupo». */
+  modalidad?: Modalidad | null
+}) {
+  const particular = modalidad === 'particular'
+  const v = vocabularioDe(modalidad)
+  const temas = particular ? T.temasParticular : v(T.temas)
   const { informe, error, leer } = useInformeDelGrupo(grupoId)
   const { estado } = useEstadoDePlanilla()
 
@@ -40,7 +55,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
     <div className="mx-auto max-w-[900px] px-4 py-6 print:max-w-none print:p-0">
       <div className="mb-6 flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
         <Link href={`/teacher/grupos/${grupoId}`} className="nota inline-flex items-center gap-1 text-texto-suave hover:text-texto">
-          <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} /> {T.volver}
+          <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} /> {particular ? T.volverParticular : v(T.volver)}
         </Link>
         <Boton disabled={!informe} onClick={() => window.print()}>
           <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
@@ -59,7 +74,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
         <article className="hoja-impresa flex flex-col gap-6 text-texto">
           <header>
             <p className="nota text-texto-suave">{materia}</p>
-            <h1 className="titulo-l break-after-avoid">{T.titulo(nombre)}</h1>
+            <h1 className="titulo-l break-after-avoid">{particular ? T.tituloParticular(nombre) : T.titulo(nombre, v)}</h1>
             <p className="nota mt-1 text-texto-suave">
               {T.fecha(hoy)}
               {informe.summary &&
@@ -78,11 +93,11 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
           </section>
 
           <section className="flex flex-col gap-2 break-inside-avoid">
-            <h2 className="titulo-m break-after-avoid">{T.temas}</h2>
+            <h2 className="titulo-m break-after-avoid">{temas}</h2>
             {informe.topics.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
             ) : (
-              <Tabla etiqueta={T.temas} filas={[[...T.temasColumnas], ...temasParaImprimir(informe.topics)]} />
+              <Tabla etiqueta={temas} filas={[[...T.temasColumnas], ...temasParaImprimir(informe.topics)]} />
             )}
           </section>
 
