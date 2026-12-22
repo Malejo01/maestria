@@ -143,7 +143,7 @@ export function TareasDelGrupo({
 
   async function duplicar(tarea: TareaDelInforme) {
     // EQB6.2 · Un segundo Enter mientras espera no crea otra copia (el botón sigue recibiendo el foco, por eso no es `disabled`).
-    if (!tarea.teacherQuizId || duplicandoRef.current) return
+    if (!tarea.teacherQuizId || duplicandoRef.current || ocupada === tarea.id) return
     duplicandoRef.current = true
     setDuplicando(tarea.id)
     setError(null)
@@ -259,7 +259,8 @@ export function TareasDelGrupo({
             ))}
         </div>
       )}
-      <h2 className="cuerpo font-bold text-texto">{T.titulo}</h2>      {error && (
+      <h2 className="cuerpo font-bold text-texto">{T.titulo}</h2>
+      {error && (
         <p className="nota text-flojo" role="alert">
           {error}
         </p>

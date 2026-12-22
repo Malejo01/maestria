@@ -422,6 +422,24 @@ describe('TareasDelGrupo — duplicar (EQB6.2)', () => {
     expect(duplicados()).toHaveLength(1)
   })
 
+  it('con otra acción en curso sobre esa tarea, «Duplicar» no hace nada', async () => {
+    llamadas = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        llamadas.push({ url, init })
+        return init?.method === 'PATCH' || url.endsWith('/en-vivo') ? new Promise<Response>(() => {}) : Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      }),
+    )
+    dibujar([tarea(10, { teacherQuizId: 3, dueAt: '2020-01-01T00:00:00.000Z' })])
+    const usuario = rapido()
+    await usuario.click(screen.getByRole('button', { name: empieza(T.reabrir) }))
+    const boton = screen.getByRole('button', { name: /^Duplicar/ })
+    expect(boton.getAttribute('aria-disabled')).toBe('true')
+    await usuario.click(boton)
+    expect(duplicados()).toHaveLength(0)
+  })
+
   it('al cerrar el diálogo, el foco vuelve a «Duplicar» de la tarea original', async () => {
     const responder = simularDuplicar()
     dibujar([tarea(10, { teacherQuizId: 3 })])
