@@ -51,11 +51,19 @@ let invitadoId = ''
 const primera: string[] = []
 const segunda: string[] = []
 const pedidosDeIAFueraDelBanco: string[] = []
+/** Los cuerpos de `/api/generate-quiz` tal como los recibió la página (Playwright no puede leer un stream con `response.text()`). */
+const cuerposDelBanco: string[] = []
 
 test.beforeAll(async ({ browser }) => {
   sql = await sqlDeStaging().catch(() => undefined)
   contexto = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', reducedMotion: 'reduce' })
   page = await contexto.newPage()
+  // El pedido sigue su camino real: `route.fetch()` espera la respuesta entera y se le entrega a la página igual, con el cuerpo anotado.
+  await page.route('**/api/generate-quiz', async (ruta) => {
+    const real = await ruta.fetch()
+    cuerposDelBanco.push(await real.text())
+    await ruta.fulfill({ response: real })
+  })
   // Defensa: toda ruta de IA que no es la del banco se ataja y se anota. `/api/generate-quiz` pasa: es la ruta que sirve del banco.
   await page.route(/\/api\/(autodidacta\/[^/]+\/trabajo-practico|curriculum\/parse-program|quiz\/grade-short-answer)/, (ruta) => {
     pedidosDeIAFueraDelBanco.push(`${ruta.request().method()} ${new URL(ruta.request().url()).pathname}`)
@@ -108,9 +116,10 @@ async function practicarLaUnidadUno(): Promise<string[]> {
   await practicar.getByRole('checkbox').nth(1).check() // la primera unidad (el 0 es «Todo el programa»)
   const campo = practicar.getByLabel(/^Otra cantidad/)
   await campo.fill('10')
-  const respuesta = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/generate-quiz' && r.request().method() === 'POST', { timeout: 60_000 })
+  const antes = cuerposDelBanco.length
   await practicar.getByRole('button', { name: 'Generar 10 preguntas' }).click()
-  const cuerpo = await (await respuesta).text()
+  await expect.poll(() => cuerposDelBanco.length, { timeout: 60_000, message: 'no llegó la respuesta de /api/generate-quiz' }).toBeGreaterThan(antes)
+  const cuerpo = cuerposDelBanco[cuerposDelBanco.length - 1]
   const lector = crearLectorDeEventos()
   const eventos: EventoDeGeneracion[] = [...lector.empujar(cuerpo), ...lector.cerrar()]
   const enunciados = eventos.flatMap((e) => (e.tipo === 'pregunta' ? [String((e.pregunta as { question?: string }).question)] : []))
