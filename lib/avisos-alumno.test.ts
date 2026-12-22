@@ -230,7 +230,7 @@ describe('DB2 · sugerenciaDelCurso', () => {
     expect([a.tipo, a.rol, a.icono, a.clave, a.titulo, a.detalle, a.href, a.fecha]).toEqual([
       'sugerenciaDelCurso',
       'informacion',
-      'repaso',
+      'sugerencia',
       `sugerenciaDelCurso|3|${el}`,
       'Docente Prueba sugiere practicar: Límites.',
       'Análisis I',

@@ -356,6 +356,8 @@ describe('DB1 · «Ya está la materia que pediste»', () => {
     expect(within(tarjeta).getByText(PORTAL.portada.nota(5, 32))).toBeTruthy()
     expect(tarjeta.className).toContain('bg-accion-tenue')
     expect(tarjeta.className).toContain('border-accion-tenue-borde')
+    expect(tarjeta.className, 'DD5: borde de acento reforzado, sin sombra').toContain('border-l-accion')
+    expect(tarjeta.className).not.toMatch(/shadow/)
   })
   it('con un slug pedido que está en la portada se ve la línea con la materia y «Practicar»', () => {
     render(<Portada portal={portal()} quien={ana} pedidas={['materia-2']} />)

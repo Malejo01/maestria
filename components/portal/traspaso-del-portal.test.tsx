@@ -83,7 +83,8 @@ describe('TraspasoDelPortal · compu compartida (CZ1)', () => {
   it('con el 409 dibuja la pregunta con el nombre, no relee la página y no deja marca de recuperado', async () => {
     preguntar()
     render(<TraspasoDelPortal slug="inst" />)
-    expect(await screen.findByRole('region', { name: 'En este navegador hay práctica de Ana Cz. ¿Es tuya?' })).toBeTruthy()
+    const region = await screen.findByRole('region', { name: 'En este navegador hay práctica de Ana Cz. ¿Es tuya?' })
+    expect(region.className, 'DD5: en la portada la tarjeta no se centra').toContain('mx-0')
     expect(m.refresh).not.toHaveBeenCalled()
     expect(window.sessionStorage.getItem('maestria:traspaso-recuperado')).toBeNull()
   })

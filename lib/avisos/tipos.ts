@@ -13,7 +13,7 @@
 export type RolDeAviso = 'exito' | 'informacion' | 'atencion'
 
 /** Íconos de lucide, por nombre del sistema (el componente los resuelve). */
-export type IconoDeAviso = 'checkLista' | 'personaMas' | 'bandera' | 'tareaNueva' | 'reloj' | 'diagnostico' | 'resuelto' | 'trofeo' | 'llama' | 'repaso' | 'novedad'
+export type IconoDeAviso = 'checkLista' | 'personaMas' | 'bandera' | 'tareaNueva' | 'reloj' | 'diagnostico' | 'resuelto' | 'trofeo' | 'llama' | 'repaso' | 'novedad' | 'sugerencia'
 
 /** DC3.2 · Un tono propio para el círculo del ícono de un tipo, distinto del de su rol (ver aviso-item.tsx). */
 export type TonoDeAviso = 'sugerencia'
@@ -68,7 +68,7 @@ export const ESTILO_DEL_AVISO: Record<TipoDeAviso, { rol: RolDeAviso; icono: Ico
   reporteResuelto: { rol: 'exito', icono: 'resuelto' },
   temaSuperado: { rol: 'exito', icono: 'trofeo' },
   repasoDelDia: { rol: 'informacion', icono: 'repaso' },
-  sugerenciaDelCurso: { rol: 'informacion', icono: 'repaso' },
+  sugerenciaDelCurso: { rol: 'informacion', icono: 'sugerencia' },
 }
 
 /**
