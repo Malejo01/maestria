@@ -40,34 +40,34 @@ const config = [
 
   {
     rules: {
-      // 52 apariciones, 18 de ellas en app/api/generate-quiz/route.ts. Es la
+      // EQB8.4 (LS464): ya en `error`, 0 avisos. Antes: 52 apariciones, 18 de ellas en app/api/generate-quiz/route.ts. Es la
       // contracara de no tener ORM: las filas de Neon vuelven sin forma y el
       // `any` es el atajo. Cerrarlo es el mismo trabajo que ya se hizo con las
       // 4 filas tipadas de la limpieza anterior (ver docs/deuda-tecnica.md 3a).
-      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-explicit-any': 'error',
 
-      // 22 apariciones. Regla nueva de eslint-plugin-react-hooks 7: no existía
+      // EQB8.4 (LS464): ya en `error`, 0 avisos. Antes: 22 apariciones. Regla nueva de eslint-plugin-react-hooks 7: no existía
       // cuando se escribió este código. Varias son bootstrap de datos con
       // fetch, que es un falso positivo caro de reescribir; otras son resets de
       // estado que sí valdría la pena derivar en vez de sincronizar.
-      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/set-state-in-effect': 'error',
 
-      // 2 apariciones, ambas en app/api/generate-quiz/route.ts. Autofixeable
+      // EQB8.4 (LS464): ya en `error`, 0 avisos. Antes: 2 apariciones, ambas en app/api/generate-quiz/route.ts. Autofixeable
       // con `eslint --fix`; queda pendiente sólo para no mezclar un cambio de
       // código con el commit que instala la herramienta.
-      'prefer-const': 'warn',
+      'prefer-const': 'error',
 
-      // 2 apariciones: un `const module = await import('word-extractor')` en
+      // EQB8.4 (LS464): ya en `error`, 0 avisos. Antes: 2 apariciones: un `const module = await import('word-extractor')` en
       // dos rutas. No reasigna nada — declara una variable que se llama igual
       // que el `module` de CommonJS, que el bundler puede terminar sombreando.
       // Se arregla renombrando la variable.
-      '@next/next/no-assign-module-variable': 'warn',
+      '@next/next/no-assign-module-variable': 'error',
 
       // LS21: un nombre que empieza con `_` es «lo recibo pero no lo uso» a
       // propósito (la firma de un mock, una desestructuración para sacar un
       // campo). La convención de TypeScript; sin esto eran ~20 avisos falsos.
       '@typescript-eslint/no-unused-vars': [
-        'warn',
+        'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
       ],
     },

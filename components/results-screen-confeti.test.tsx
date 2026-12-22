@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 
 /** LS12 · El papel picado: movimiento reducido (no se crea nada) y desmontaje (no queda nada agendado). */
 const m = vi.hoisted(() => ({ reducido: false, reset: vi.fn(), create: vi.fn(), lanzar: vi.fn() }))

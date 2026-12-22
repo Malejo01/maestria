@@ -51,8 +51,6 @@ const NOMBRES = [
 export const nombreDelAlumno = (i: number) => `${NOMBRES[i % NOMBRES.length]} Prueba EQB`
 export const idDelAlumno = (i: number) => `${PREFIJO_ALUMNOS}${String(i + 1).padStart(2, '0')}`
 
-const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-
 // ─── Preguntas ───────────────────────────────────────────────────────────────
 
 function opcionMultiple(id: string, tema: { id: string; name: string }, texto: string, opciones: string[], correcta: number, explicacion: string): Pregunta {

@@ -37,7 +37,6 @@ import {
 } from './cursos-institucion-server'
 import { hashDelToken, nuevoTokenDeInvitacion } from './instituciones'
 
-const texto = (n: number) => (m.sqlMock.mock.calls[n][0] as TemplateStringsArray).join('?')
 const valores = (n: number) => m.sqlMock.mock.calls[n].slice(1) as unknown[]
 const textos = () => m.sqlMock.mock.calls.map((c) => (c[0] as TemplateStringsArray).join('?'))
 /** Responde según lo que se pregunta; la 076 está. `respuestas` busca por un trozo del SQL. */
