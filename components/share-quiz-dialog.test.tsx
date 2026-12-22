@@ -783,6 +783,21 @@ describe('ShareQuizDialog · EQB16.2 · mandar desde la página del grupo', () =
     await habilitado('Volver a mandar la tarea')
   })
 
+  it('EQB17.4 · «Queda hasta las 23:59.» sólo con un «Hasta» a esa hora, y el pie queda al ras del borde', async () => {
+    abrir(() => json({ assignments: [] }))
+    await habilitado('Mandar la tarea')
+    fireEvent.click(screen.getByRole('button', { name: 'Poner fechas o límite de intentos' }))
+    const campo = screen.getByLabelText('Hasta') as HTMLInputElement
+    const ayuda = () => screen.queryByText('Queda hasta las 23:59.')
+    expect(ayuda()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^En una semana / }))
+    expect(campo.value.endsWith('T23:59')).toBe(true)
+    expect(ayuda()).toBeTruthy()
+    fireEvent.change(campo, { target: { value: '2027-01-05T20:00' } })
+    expect(ayuda()).toBeNull()
+    expect(document.querySelector('[data-pie-de-mandar]')!.className).toContain('sticky -bottom-6')
+  })
+
   it('sin pedirlo (otros caminos), no lee las asignaciones', async () => {
     abrir(asignada(null, null, null), false)
     await habilitado('Mandar la tarea')

@@ -293,3 +293,29 @@ describe('crearTareaParaAlumnos · motivos', () => {
     expect(llamada.slice(1)).toEqual([3, 'docente-a'])
   })
 })
+
+describe('EQB17.4 · sumar a una tarea individual vieja', () => {
+  const individual = { id: 50, para_varios: false, due_at: null, solo_user_id: null, solo_invitacion_id: '9' }
+  beforeEach(() => {
+    m.respuestas.miembros = [{ user_id: 'ana' }]
+  })
+
+  it('también la de una invitación sin usar se convierte, en una sola sentencia', async () => {
+    m.respuestas.previa = [individual]
+    expect(await crear([{ userId: 'ana' }], { sumarSiYaEsta: true })).toEqual({ ok: true, assignmentId: 50 })
+    expect(m.consultas.filter((c) => c === 'insertar')).toHaveLength(1)
+  })
+
+  it('a la misma invitación: no escribe nada', async () => {
+    m.respuestas.previa = [individual]
+    expect(await crear([{ invitacionId: 9 }], { sumarSiYaEsta: true })).toEqual({ ok: true, assignmentId: 50 })
+    expect(m.consultas).not.toContain('insertar')
+  })
+
+  it('un diagnóstico individual no se convierte', async () => {
+    m.respuestas.previa = [individual]
+    m.respuestas.cuestionario = [{ id: 5, teacher_program_id: 31, tipo: 'diagnostico' }]
+    expect(await crear([{ userId: 'ana' }], { sumarSiYaEsta: true })).toEqual({ ok: false, motivo: 'yaAsignada' })
+    expect(m.consultas).not.toContain('insertar')
+  })
+})

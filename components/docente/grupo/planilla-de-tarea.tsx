@@ -159,6 +159,8 @@ export function PlanillaDeTarea({
   const [estadoDisponible, setEstadoDisponible] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const { estado, cambiar } = useEstadoDePlanilla('t-')
+  // EQB17.4 · Sin abrir no hay filtros a la vista: uno que venga en la URL tampoco esconde filas.
+  const filtrado = useMemo<EstadoDePlanilla>(() => (abreEl ? { ...estado, filtro: 'todos', busqueda: '' } : estado), [estado, abreEl])
 
   const [vuelta, setVuelta] = useState(0)
   const idFinDeLista = useId()
@@ -182,7 +184,7 @@ export function PlanillaDeTarea({
   }, [grupoId, tareaId, vuelta])
 
   const todas = useMemo(() => filasDeTarea(alumnos ?? [], estadoDisponible), [alumnos, estadoDisponible])
-  const visibles = useMemo(() => filasVisibles(todas, estado), [todas, estado])
+  const visibles = useMemo(() => filasVisibles(todas, filtrado), [todas, filtrado])
   const cuantas = useMemo(() => cuantasPorFiltro(todas), [todas])
 
   if (error && !alumnos) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
@@ -224,27 +226,30 @@ export function PlanillaDeTarea({
       </div>
       {/* AO1: lo que rinde cada alumno ahora mismo. */}
       {/* EQB1.2 · Sin ningún alumno adentro nadie puede estar rindiendo: no se dice que se busca a uno. */}
-      <EnVivo key={tareaId} grupoId={grupoId} tareaId={tareaId} buscandoAlumno={alumnos.length > 0} />
+      {/* EQB17.4 · Programada: nadie puede estar rindiendo. */}
+      {!abreEl && <EnVivo key={tareaId} grupoId={grupoId} tareaId={tareaId} buscandoAlumno={alumnos.length > 0} />}
       {abreEl && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4">{T.programadaSinAbrir(abreEl)}</p>}
       {alumnos.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{vacio === 'sinEntrar' ? T.vacioSinEntrar : particular ? T.vacioParticular : T.vacio}</p>
       ) : (
         <>
-          <BarraDePlanilla
-            estado={estado}
-            onCambiar={cambiar}
-            filtros={[
-              { id: 'todos', etiqueta: T.filtros.todos(cuantas.todos) },
-              { id: 'nada', etiqueta: T.filtros.nada(cuantas.nada) },
-              ...(estadoDisponible
-                ? [
-                    { id: 'empezaron' as const, etiqueta: T.filtros.empezaron(cuantas.empezaron) },
-                    { id: 'sinEmpezar' as const, etiqueta: T.filtros.sinEmpezar(cuantas.sinEmpezar) },
-                  ]
-                : []),
-              { id: 'debajo', etiqueta: T.filtros.debajo(NOTA_DE_APROBACION, cuantas.debajo) },
-            ]}
-          />
+          {!abreEl && (
+            <BarraDePlanilla
+              estado={estado}
+              onCambiar={cambiar}
+              filtros={[
+                { id: 'todos', etiqueta: T.filtros.todos(cuantas.todos) },
+                { id: 'nada', etiqueta: T.filtros.nada(cuantas.nada) },
+                ...(estadoDisponible
+                  ? [
+                      { id: 'empezaron' as const, etiqueta: T.filtros.empezaron(cuantas.empezaron) },
+                      { id: 'sinEmpezar' as const, etiqueta: T.filtros.sinEmpezar(cuantas.sinEmpezar) },
+                    ]
+                  : []),
+                { id: 'debajo', etiqueta: T.filtros.debajo(NOTA_DE_APROBACION, cuantas.debajo) },
+              ]}
+            />
+          )}
           {!abreEl && faltan > 0 && (
             <p className="cuerpo-s font-semibold text-texto" data-faltan-resumen="">
               {estadoDisponible ? T.faltanResumen(faltan, cuantas.empezaron, cuantas.sinEmpezar + invitados) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
@@ -267,7 +272,7 @@ export function PlanillaDeTarea({
             {T.saltarLaLista}
           </a>
           {/* EQB9.2 · Sin `max-h`: scrollea la página, no un recuadro dentro de ella (con 24-30 alumnos el scroll interno competía con el de la página). */}
-          <TablaConScroll etiqueta={T.titulo(titulo)} className="rounded-md border border-borde">
+          <TablaConScroll etiqueta={T.tabla(titulo)} className="rounded-md border border-borde">
             {/* EQB2.2 · Desde `sm` es tabla; por debajo, cada alumno es una tarjeta (nombre, estado y nota a la vista; las etiquetas salen de `data-etiqueta`). */}
             <table className={cn(C.tabla, 'sm:min-w-[520px] max-sm:block max-sm:min-w-0')} data-planilla-de-tarea-tabla="" role="table">
               <caption className="sr-only">{T.titulo(titulo)}</caption>
