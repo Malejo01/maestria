@@ -59,7 +59,6 @@ const DEUDA = 'Pendiente de mover a lib/textos.ts (deuda LS488); no se tocó por
 
 const SUELTOS: Record<string, { textos: number; motivo: string }> = {
   'app/(app)/privacidad/page.tsx': { textos: 72, motivo: LEGAL },
-  'app/(app)/teacher/diagnostico/vista.tsx': { textos: 3, motivo: DEUDA },
   'app/(app)/terminos/page.tsx': { textos: 52, motivo: LEGAL },
   'app/(entrada)/sign-in/dev/page.tsx': { textos: 3, motivo: DEV },
   'app/admin/ai-usage/page.tsx': { textos: 17, motivo: ADMIN },

@@ -1906,6 +1906,9 @@ export const DIAGNOSTICO_DEL_CURSO = {
   queReporte: 'el reporte',
   noSePudoCargar: 'No se pudo cargar el reporte.',
   sinDatos: 'Sin datos.',
+  volverAlPanel: 'Volver al panel',
+  titulo: 'Diagnóstico del 10 de agosto de 2026',
+  sinNombres: 'Sin nombres: esto es para planificar el curso.',
 } as const
 
 /** LS15 · La sección «Errores que se repiten» (la pestaña de Mi progreso y su vista previa): el mismo nombre en todos lados. */
@@ -5832,6 +5835,14 @@ export const PORTAL_MATERIA = {
   hacerDiagnostico: (minutos: number) => `Hacer el diagnóstico (${minutos} min)`,
   /** Mientras el invitado va de «Mis materias» a la portada de su instituto. */
   llevando: 'Te llevamos a tu instituto…',
+} as const
+
+/** EQB5.3 · Errores de la API que llevan un dato (van aparte de ERRORES_API, que es todo texto fijo). */
+export const ERRORES_API_CON_DATO = {
+  /** EQB5.3 · El nombre de un grupo con más caracteres que el máximo. */
+  nombreDeGrupoMuyLargo: (maximo: number) => `El nombre del grupo puede tener hasta ${contar(maximo, 'carácter', 'caracteres')}.`,
+  /** EQB5.3 · Regenerar una pregunta que no está en la tarea. */
+  preguntaNoExiste: (indice: number) => `La pregunta ${indice} no existe en esta tarea`,
 } as const
 
 /**
