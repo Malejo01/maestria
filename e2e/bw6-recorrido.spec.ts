@@ -442,7 +442,7 @@ test('5 · Rectora: trabajo práctico por consignas (navegación, borrador, reca
   })
   const t0 = Date.now()
   await form.getByRole('button', { name: 'Empezar el trabajo práctico' }).click()
-  const titulo = rectora.getByRole('heading', { name: T.titulo, level: 2 })
+  const titulo = rectora.getByRole('heading', { name: T.titulo, level: 1 })
   const error = contenido(rectora).locator('[data-error-de-generacion]')
   await titulo.or(error).first().waitFor({ state: 'visible', timeout: 240_000 })
   if (await error.isVisible().catch(() => false)) {

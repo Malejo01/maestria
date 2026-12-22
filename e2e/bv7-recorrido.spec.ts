@@ -355,7 +355,7 @@ test('2 · Secretaria (escritorio 1280 × 800): Ciencias Sociales, una unidad, t
     await captura(p, 'secretaria-05-trabajo-practico', true)
     const tEmpezar = Date.now()
     await tocar(p.getByRole('button', { name: 'Empezar el trabajo práctico', exact: true }))
-    await expect(p.getByRole('heading', { name: 'Trabajo práctico', level: 2 })).toBeVisible({ timeout: PASO })
+    await expect(p.getByRole('heading', { name: 'Trabajo práctico', level: 1 })).toBeVisible({ timeout: PASO })
     const campos = p.getByRole('textbox', { name: /^Consigna \d+ de \d+/ })
     await campos.first().waitFor({ state: 'visible', timeout: PASO })
     medidas.secretaria.empezarAConsignas_ms = Date.now() - tEmpezar

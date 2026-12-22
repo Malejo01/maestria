@@ -61,9 +61,9 @@ export function LoadingScreen({ preguntas }: { preguntas?: number } = {}) {
 
         {/* Loading Message */}
         <div className="space-y-3 mb-8">
-          <h2 className="text-2xl font-black text-texto">
+          <h1 className="text-2xl font-black text-texto">
             {TEXTOS_SUELTOS.preparandoTuCuestionario}
-          </h2>
+          </h1>
           <div className="flex items-center justify-center gap-2 text-texto-suave min-h-[28px]">
             <CurrentIcon className="w-5 h-5 text-accion" />
             <span className="font-medium" key={messageIndex}>

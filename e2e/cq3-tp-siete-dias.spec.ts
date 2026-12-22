@@ -49,7 +49,7 @@ async function armarElTP(p: Page) {
   await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
   await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
   await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
-  await expect(p.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 2 })).toBeVisible({ timeout: 30_000 })
+  await expect(p.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
 }
 
 test.beforeAll(async ({ browser }) => {

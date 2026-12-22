@@ -265,7 +265,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   if (etapa === 'error') {
     return (
       <div className="space-y-3">
-        <h2 className="titulo-m text-texto">{T.errorTitulo}</h2>
+        <h1 className="titulo-m text-texto">{T.errorTitulo}</h1>
         {/* error === '' es la marca de «la sesión venció»: la franja global ya lo dice y acá no va un segundo alerta (null = sin error).
             CQ7a (P1-1): `scroll-mt-24` para que la cabecera fija no tape el aviso cuando recibe el foco. */}
         {error !== '' && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo scroll-mt-24 text-texto">{error ?? T.noSePudoArmar}</p>}
@@ -285,7 +285,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
     return (
       <section className="space-y-4" aria-labelledby="tp-devolucion">
         <div>
-          <h2 id="tp-devolucion" ref={encabezado} tabIndex={-1} className="titulo-m text-texto">{T.devolucionTitulo}</h2>
+          <h1 id="tp-devolucion" ref={encabezado} tabIndex={-1} className="titulo-m text-texto">{T.devolucionTitulo}</h1>
           <p className="nota text-texto-suave">{T.devolucionDetalle}</p>
           <p role="status" className="nota text-texto-suave">{T.guardado}</p>
         </div>
@@ -327,7 +327,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   return (
     <section className="space-y-4" aria-labelledby="tp-titulo" aria-busy={corrigiendo}>
       <div>
-        <h2 id="tp-titulo" className="titulo-m text-texto">{T.titulo}</h2>
+        <h1 id="tp-titulo" className="titulo-m text-texto">{T.titulo}</h1>
         <p className="nota text-texto-suave">{T.intro(consignas.length)}</p>
         {!corrigiendo && <p className="nota mt-2 text-texto" data-testid="tp-autoguardado">{T.autoguardado}</p>}
       </div>
