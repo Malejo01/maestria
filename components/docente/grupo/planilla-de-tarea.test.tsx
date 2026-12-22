@@ -311,3 +311,48 @@ describe('PlanillaDeTarea · EQB6.3b · H06 · título, «Saltar la lista»', ()
     expect(fin.compareDocumentPosition(document.querySelector('table')!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
 })
+
+describe('PlanillaDeTarea · EQB14.1', () => {
+  const base = { verificado: false, mejor: null, promedio: null, ultimo: null, intentos: 0 }
+  const alumnos = [{ ...base, memberId: 1, userId: 'u1', nombre: 'Ana' }]
+  const dibujar = async (abreEl?: string) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" abreEl={abreEl} mensaje={{ tarea: 'T', hasta: null, link: 'https://x/aula/ABC' }} />)
+    await screen.findByRole('button', { name: 'Más acciones para Ana' })
+  }
+
+  it('N1 · por debajo de sm el nombre no se apila sobre el «…» de la fila', async () => {
+    await dibujar()
+    const celda = document.querySelector('[data-fila-de-alumno] th')!
+    expect(celda.className).toContain('max-sm:z-auto')
+    expect(celda.className).toContain('max-sm:bg-transparent')
+    expect(celda.className).toContain('max-sm:static')
+  })
+
+  it('N6 · desde sm «Recordarle» y «Copiar el mensaje» van en una línea, con «Copiar» como ícono de 44 px', async () => {
+    await dibujar()
+    const enFila = document.querySelector('[data-recordarle-en-fila]')!
+    expect(enFila.className).toContain('sm:[&>span]:flex-nowrap')
+    const copiar = screen.getByRole('button', { name: MENSAJES_WHATSAPP.botones.de(MENSAJES_WHATSAPP.botones.copiar, 'Ana') })
+    expect(copiar.className).toContain('size-11')
+    expect(copiar.textContent).toBe('')
+  })
+
+  it('N4 · programada: dice cuándo abre, sin «Quién falta» ni «Recordarle» (tampoco en el menú)', async () => {
+    await dibujar('25/12')
+    const aviso = screen.getByText(PAGINA_DEL_GRUPO.tareas.planilla.programadaSinAbrir('25/12'))
+    expect(aviso.className).toContain('bg-superficie-suave')
+    expect(document.querySelector('[data-faltan-resumen]')).toBeNull()
+    expect(document.querySelector('[data-recordarle-en-fila]')).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Más acciones para Ana' }))
+    expect(screen.queryByRole('menuitem', { name: /^Recordarle/ })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: MENSAJES_WHATSAPP.botones.copiar })).toBeNull()
+  })
+
+  it('N4 · abierta: sin el aviso, con «Quién falta» y «Recordarle»', async () => {
+    await dibujar()
+    expect(screen.queryByText(/Desde ese día/)).toBeNull()
+    expect(document.querySelector('[data-faltan-resumen]')).toBeTruthy()
+    expect(document.querySelector('[data-recordarle-en-fila]')).toBeTruthy()
+  })
+})

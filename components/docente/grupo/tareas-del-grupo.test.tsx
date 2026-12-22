@@ -29,8 +29,8 @@ vi.mock('@/components/share-quiz-dialog', () => ({
     p.open ? <button type="button" onClick={() => p.onOpenChange(false)}>cerrar-copia</button> : null,
 }))
 vi.mock('./planilla-de-tarea', () => ({
-  PlanillaDeTarea: (p: { tareaId: number; particular?: boolean; idTitulo?: string }) => (
-    <div data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))}>
+  PlanillaDeTarea: (p: { tareaId: number; particular?: boolean; idTitulo?: string; abreEl?: string }) => (
+    <div data-abre={p.abreEl} data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))}>
       <h3 id={p.idTitulo}>Titulo {p.tareaId}</h3>
       <button type="button">dentro</button>
     </div>
@@ -682,5 +682,19 @@ describe('TareasDelGrupo · EQB6.3b · H06 · la región se nombra y Escape ocul
     await rapido().keyboard('{Escape}')
     expect(String(reemplazar.mock.calls[0][0])).not.toContain('tareaDe')
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Ocultar/ }))
+  })
+})
+
+describe('TareasDelGrupo · EQB14.1 · la planilla sabe si la tarea todavía no abrió', () => {
+  beforeEach(() => simularRed())
+
+  it('a la programada le pasa la fecha de apertura; a la abierta, nada', () => {
+    consultaActual = 'tarea=12'
+    dibujar([tarea(12, { opensAt: '2099-12-25T15:00:00.000Z' })])
+    expect(document.querySelector('[data-planilla="12"]')!.getAttribute('data-abre')).toBe('25/12')
+    cleanup()
+    dibujar([tarea(12, { opensAt: '2020-01-01T15:00:00.000Z' })])
+    expect(document.querySelector('[data-planilla="12"]')!.hasAttribute('data-abre')).toBe(false)
+    consultaActual = ''
   })
 })

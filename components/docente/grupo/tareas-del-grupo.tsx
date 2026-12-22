@@ -44,6 +44,11 @@ function diaYMes(iso: string): string {
   return fechaCortaAR(iso)
 }
 
+/** EQB14.1 · La fecha en que abre una tarea programada; si ya abrió (o no tiene fecha), nada. */
+function abreEl(tarea: TareaDelInforme, ahora: number): string | undefined {
+  return tarea.opensAt && assignmentState(tarea, 0, new Date(ahora)) === 'programada' ? diaYMes(tarea.opensAt) : undefined
+}
+
 const T0 = PAGINA_DEL_GRUPO.tareas
 /** EQB2.2b · La planilla abierta va después de las tarjetas: el botón de la tarjeta dice a cuál región controla. */
 const ID_PLANILLA = 'planilla-de-la-tarea-abierta'
@@ -427,6 +432,7 @@ export function TareasDelGrupo({
             materiaId={materiaId ?? null}
             particular={particular}
             cerrada={estaCerrada(tareaAbierta, ahora)}
+            abreEl={abreEl(tareaAbierta, ahora)}
           />
         </div>
       )}
@@ -506,6 +512,7 @@ export function TareasDelGrupo({
                       materiaId={materiaId ?? null}
                       particular={particular}
                       cerrada={estaCerrada(tarea, ahora)}
+                      abreEl={abreEl(tarea, ahora)}
                     />
                   </div>
                 )}
