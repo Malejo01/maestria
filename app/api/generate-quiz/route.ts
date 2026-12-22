@@ -167,15 +167,18 @@ export async function POST(req: Request) {
 
   // COM2d (C264, C265): antes del guard. Con el banco prendido y alcanzando, la práctica no llama a la IA ni al guard.
   // Si se agota un tema, o el banco falla, se genera entera como siempre (y lo verificado se repone al banco).
-  let bancoParaReponer: ContextoDelBanco | null = null
-  if (autodidacta && viewer && paseVigenteDeLaCuenta) {
+  let bancoParaReponer: ContextoDelBanco | Promise<ContextoDelBanco | null> | null = null
+  if (autodidacta && viewer && !viewer.isGuest && paseVigenteDeLaCuenta) {
     // COM2f: con pase se genera personalizada como siempre; lo verificado también suma al banco (origen `pase`) si el pedido no trae texto propio.
-    try {
-      const suma = await prepararSumaDelPase({ materiaId: autodidacta.programId, tipo: autodidacta.tipo })
-      if (suma && pedidoSinTextoPropio(params, suma, viewer.isGuest)) bancoParaReponer = suma
-    } catch (error) {
-      captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_suma_pase' })
-    }
+    // Acá no se usa `puedeReponer` ni `previasExtra`: con pase no se sirve desde el banco, así que no hay lectura del banco ni previas que agregar.
+    // La consulta no se espera: corre mientras se genera y se resuelve recién donde se suma (nunca demora el stream ni lanza).
+    const pedidoDelPase = params
+    bancoParaReponer = prepararSumaDelPase({ materiaId: autodidacta.programId, tipo: autodidacta.tipo })
+      .then((suma) => (suma && pedidoSinTextoPropio(pedidoDelPase, suma, false) ? suma : null))
+      .catch((error) => {
+        captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_suma_pase' })
+        return null
+      })
   } else if (autodidacta && viewer) {
     const banco = await prepararBanco({ materiaId: autodidacta.programId, tipo: autodidacta.tipo, esInvitadoDelPortal: portalDelInvitado?.portal != null, paseVigente: paseVigenteDeLaCuenta })
     if (banco) {
@@ -255,7 +258,8 @@ export async function POST(req: Request) {
 
     await guard.finish(sumUsage(...usageParts))
     // COM2d: lo verificado se suma al banco del programa.
-    if (bancoParaReponer) await reponerAlBanco(bancoParaReponer, result.questions.map((q) => ({ pregunta: q as unknown as Record<string, unknown> })), verificaParaElAlumno(guard.viewer), idModeloPara('generar_cuestionario'))
+    const bancoDeLaSuma = await bancoParaReponer
+    if (bancoDeLaSuma) await reponerAlBanco(bancoDeLaSuma, result.questions.map((q) => ({ pregunta: q as unknown as Record<string, unknown> })), verificaParaElAlumno(guard.viewer), idModeloPara('generar_cuestionario'))
     // CQ1 (D2): el diagnóstico NO se anota al generar: se firma un cobro y se descuenta al responder la primera pregunta
     // (`/api/autodidacta/[id]/uso`, o `resultados`). Práctica y simulacro siguen contando al generar, como siempre.
     let cobro: Awaited<ReturnType<typeof firmarCobro>> | null = null
@@ -326,7 +330,7 @@ function respuestaEnVivo(ctx: {
   /** El pedido del navegador: si se va, no se piden más lotes. */
   signal?: AbortSignal
   /** COM2d: el banco del programa al que se repone lo verificado. */
-  bancoParaReponer?: ContextoDelBanco | null
+  bancoParaReponer?: ContextoDelBanco | Promise<ContextoDelBanco | null> | null
 }) {
   const { params, guard, usageParts, cuentas, autodidacta } = ctx
   const emitidasParaElBanco: PreguntaEmitida[] = []
@@ -396,7 +400,8 @@ function respuestaEnVivo(ctx: {
         } else {
           if (usoAnotado) await usoAnotado
           // COM2d: lo verificado se suma al banco antes del `fin` (como las anotaciones del verificador).
-          if (ctx.bancoParaReponer) await reponerAlBanco(ctx.bancoParaReponer, emitidasParaElBanco, verificaParaElAlumno(guard.viewer), idModeloPara('generar_cuestionario'))
+          const bancoDeLaSuma = await ctx.bancoParaReponer
+          if (bancoDeLaSuma) await reponerAlBanco(bancoDeLaSuma, emitidasParaElBanco, verificaParaElAlumno(guard.viewer), idModeloPara('generar_cuestionario'))
           const frases = frasesDeAvisos(avisosVigentes(result.avisosDeTipos ?? [], result.questions), (t) => ETIQUETA_DE_TIPO[t], TIPOS_PEDIDOS)
           for (const mensaje of frases) enviar({ tipo: 'aviso', mensaje })
           enviar({ tipo: 'fin', recibidas, faltan: result.faltan ?? Math.max(0, params.questionCount - recibidas) })

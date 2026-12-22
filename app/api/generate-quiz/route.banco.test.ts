@@ -451,6 +451,44 @@ describe('COM2f · el pase también suma al banco', () => {
     expect(h.sumarAlBanco).not.toHaveBeenCalled()
   })
 
+  it('5 · la consulta del banco no demora el arranque: el generador empieza antes de que se resuelva', async () => {
+    emitiendo()
+    let materiaResuelta = false
+    h.materiaParaElBanco.mockImplementation(() => new Promise((resolver) => setTimeout(() => {
+      materiaResuelta = true
+      resolver({ programaId: 9, programaConInstituto: true, temario: TEMARIO, unidades: COPIA, area: null, subject: 'Probabilidad y Estadística' })
+    }, 150)))
+    const alArrancar: boolean[] = []
+    const emite = h.generateQuiz.getMockImplementation()!
+    h.generateQuiz.mockImplementation((...args: unknown[]) => {
+      alArrancar.push(materiaResuelta)
+      return (emite as (...a: unknown[]) => Promise<unknown>)(...args)
+    })
+    await leer(await POST(request({ autodidactaTipo: 'practica' })))
+    expect(alArrancar).toEqual([false])
+    expect(h.sumarAlBanco).toHaveBeenCalledTimes(1)
+    expect(h.sumarAlBanco.mock.calls[0][2]).toBe('pase')
+  })
+
+  it('5b · si la consulta del banco falla, se captura y el stream sigue igual', async () => {
+    emitiendo()
+    h.materiaParaElBanco.mockRejectedValue(new Error('la base no responde'))
+    const eventos = await leer(await POST(request({ autodidactaTipo: 'practica' })))
+    expect(eventos.at(-1)).toMatchObject({ tipo: 'fin' })
+    expect(h.sumarAlBanco).not.toHaveBeenCalled()
+  })
+
+  it('6 · un invitado con un pase simulado no suma', async () => {
+    emitiendo()
+    const invitado = { id: 'g1', role: 'ALUMNO', isGuest: true, displayName: 'Invitada', email: null }
+    h.getViewer.mockResolvedValue(invitado)
+    h.guardAiCall.mockResolvedValue({ ok: true, viewer: invitado, actor: 'alumno', finish: h.guardFinish, fail: h.guardFail })
+    h.viewerParaMateriaDe.mockResolvedValue({ viewer: invitado, portal: { slug: 'demo', nombre: 'Instituto Demo' } })
+    h.grupoDeLaMateriaDelPortal.mockResolvedValue({ teacherProgramId: 57, abierto: true, practicaInvitados: true, temasAbiertos: null, subjectName: 'Probabilidad y Estadística', nivel: 'Superior', grado: null, units: COPIA })
+    await leer(await POST(request({ autodidactaTipo: 'practica' })))
+    expect(h.sumarAlBanco).not.toHaveBeenCalledWith(expect.anything(), expect.anything(), 'pase')
+  })
+
   it('4 · lo que ve la alumna es el mismo stream con la suma y sin ella, y si la suma falla o tarda, no lo rompe', async () => {
     emitiendo(3)
     const con = await leer(await POST(request({ autodidactaTipo: 'practica' })))
