@@ -131,10 +131,10 @@ export async function guardarSugerencia(teacherId: string, respuestaId: number, 
  * aprueba, igual que un intento) con la corrección en el payload, y vuelve a
  * calcular el intento (las sin calificar no cuentan, como siempre).
  */
-export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaCorregir, correccion: Correccion): Promise<void> {
+export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaCorregir, correccion: Correccion): Promise<{ score: number; passed: boolean }> {
   const aprobada = aprueba(correccion.nota)
   const enPayload = { estadoDeCorreccion: 'corregida', correccion }
-  await recalcularIntentoEnTransaccion(teacherId, ensayo.intentoId, () => [
+  return recalcularIntentoEnTransaccion(teacherId, ensayo.intentoId, () => [
     sql`
       INSERT INTO correcciones_ensayo (quiz_answer_id, teacher_id, correccion, nota, confirmada_el)
       VALUES (${ensayo.respuestaId}, ${teacherId}, ${JSON.stringify(correccion)}, ${correccion.nota}, NOW())

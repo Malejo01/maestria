@@ -69,4 +69,11 @@ describe('BM2a · «Corregir respuestas»', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar y mostrar al alumno' }))
     expect((await screen.findByRole('status')).textContent).toBe('Listo: el alumno ya la ve.')
   })
+
+  it('EQB2.3 · con la nota del intento, el aviso la dice con coma y nombra al alumno', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true, nota: 8.6 })))
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), ensayo(2)]} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Confirmar y mostrar al alumno' })[0])
+    await waitFor(() => expect(container.querySelector('[data-aviso-de-correccion]')?.textContent).toBe('Listo: la tarea de Alumna quedó en 8,6. Ya la ve.'))
+  })
 })

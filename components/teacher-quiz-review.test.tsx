@@ -474,8 +474,18 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(document.querySelector('[data-confirmar-sin-revisar]')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }))
     await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
-    expect(document.querySelector('[data-confirmar-sin-revisar]')).toBeNull()
+    // EQB2.3 · Con 1 de 2 revisada, se avisa de la que falta (mismo diálogo) y recién ahí manda.
+    expect(document.querySelector('[data-confirmar-sin-revisar]')?.textContent).toContain('Revisaste 1 de 2. ¿Aprobar igual la que falta?')
+    expect(onAprobarYMandar).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Aprobar y mandar igual' }))
     await waitFor(() => expect(onAprobarYMandar).toHaveBeenCalled())
+  })
+
+  it('EQB2.3 · la barra fija queda debajo del menú del Caparazón (--alto-barra), no detrás', () => {
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
+    const barra = screen.getByRole('button', { name: /Aprobar todas y mandar/ }).parentElement as HTMLElement
+    expect(barra.className).toContain('sticky')
+    expect(barra.className).toContain('top-[var(--alto-barra,0px)]')
   })
 
   it('si el servidor pide decidir (ya hay intentos), no manda', async () => {

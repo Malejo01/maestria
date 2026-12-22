@@ -113,11 +113,10 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef, bloqueada = f
           {OPCIONES.map((v) => (
             <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-control px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
               <input type="radio" name={nombreDelGrupo} value={v} checked={valoracion === v} disabled={bloqueada} onChange={() => cambiarValoracion(v)} />
-              {T.valoraciones[v]}
+              {T.opciones[v]}
             </label>
           ))}
         </div>
-        <p className="nota text-texto-suave">{T.parcialAclara}</p>
       </fieldset>
 
       <label className="flex flex-col gap-1">
