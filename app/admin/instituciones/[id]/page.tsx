@@ -33,40 +33,52 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
 
   // El link se arma con el origen de esta misma página (en staging abre en staging, no en producción).
   const base = urlDelPedido(new Request('http://localhost/', { headers: await headers() }))
-  const programas = inst === 'sin_migracion' ? 'sin_migracion' : await listarProgramas()
-  const duenos = inst === 'sin_migracion' || programas === 'sin_migracion' ? {} : await institutoDeLosProgramas()
+  const falla = (error: unknown) => captureRouteFailure(error, { endpoint: '/admin/instituciones/[id]', operation: 'GET' })
+  const conSlug = inst !== 'sin_migracion' && !!inst.slug
+  const conDocentes = conSlug && institucionesActivas()
+  const id_ = inst === 'sin_migracion' ? 0 : inst.id
 
-  // CW1 · Las docentes del instituto: solo con la variable de instituciones y un instituto del portal (con slug). Se lee acá, sin fetch al montar.
+  // DB5 · Las seis lecturas salen juntas, cada una con su degradación de siempre. El admin ya se pidió arriba.
+  type Fallo = { fallo: unknown }
+  const esFallo = (v: unknown): v is Fallo => typeof v === 'object' && v !== null && !Array.isArray(v) && 'fallo' in v
+  const [programasR, duenosR, invitacionesR, docentesR, cursosR, comoVaR] = await Promise.all([
+    inst === 'sin_migracion' ? Promise.resolve('sin_migracion' as const) : listarProgramas(),
+    // Si `programas` resulta 'sin_migracion', esta lectura se descarta (y su error también).
+    inst === 'sin_migracion' ? Promise.resolve({} as Awaited<ReturnType<typeof institutoDeLosProgramas>>) : institutoDeLosProgramas().catch((fallo): Fallo => ({ fallo })),
+    conDocentes ? invitacionesDelInstituto(id_).catch((fallo): Fallo => ({ fallo })) : Promise.resolve(null),
+    conDocentes ? docentesDelInstituto(id_).catch((fallo): Fallo => ({ fallo })) : Promise.resolve(null),
+    // Se descarta si no hay docentes.
+    conDocentes ? cursosDeLasDocentes(id_).catch((fallo): Fallo => ({ fallo })) : Promise.resolve(null),
+    conSlug ? comoVaElInstituto(id_).catch((fallo): Fallo => ({ fallo })) : Promise.resolve(null),
+  ])
+  const programas = programasR
+  let duenos: Awaited<ReturnType<typeof institutoDeLosProgramas>> = {}
+  if (programas !== 'sin_migracion' && duenosR) {
+    if (esFallo(duenosR)) throw duenosR.fallo
+    duenos = duenosR as typeof duenos
+  }
+
+  // CW1 · Las docentes del instituto: solo con la variable de instituciones y un instituto del portal (con slug).
   // Si la lectura falla, la sección no se dibuja (null) y el resto de la página sigue andando.
   let cursosPorDocente: CursosDeUnaDocente[] | null = null
   let docentesDelInst: { invitaciones: Awaited<ReturnType<typeof invitacionesDelInstituto>>; docentes: Awaited<ReturnType<typeof docentesDelInstituto>> } | null = null
-  if (inst !== 'sin_migracion' && inst.slug && institucionesActivas()) {
-    try {
-      docentesDelInst = { invitaciones: await invitacionesDelInstituto(inst.id), docentes: await docentesDelInstituto(inst.id) }
-    } catch (error) {
-      captureRouteFailure(error, { endpoint: '/admin/instituciones/[id]', operation: 'GET' })
-    }
-    // CY2 · Los cursos de cada docente (solo conteos). Su propio try/catch: si falla (o las llaves están apagadas), las docentes se dibujan
-    // como hoy, sin la línea de cursos. El `userId` se usa acá para unir y no viaja al cliente.
+  if (conDocentes) {
+    const fallo = [invitacionesR, docentesR].find(esFallo)
+    if (fallo) falla(fallo.fallo)
+    else if (invitacionesR && docentesR) docentesDelInst = { invitaciones: invitacionesR as never, docentes: docentesR as never }
+    // CY2 · Los cursos de cada docente (solo conteos). Si falla (o las llaves están apagadas), las docentes se dibujan sin la línea de cursos.
+    // El `userId` se usa acá para unir y no viaja al cliente.
     if (docentesDelInst?.docentes) {
-      try {
-        const c = await cursosDeLasDocentes(inst.id)
-        if (c !== null && c !== 'sin_migracion') cursosPorDocente = c
-      } catch (error) {
-        captureRouteFailure(error, { endpoint: '/admin/instituciones/[id]', operation: 'GET' })
-      }
+      if (esFallo(cursosR)) falla(cursosR.fallo)
+      else if (cursosR !== null && cursosR !== 'sin_migracion') cursosPorDocente = cursosR as CursosDeUnaDocente[]
     }
   }
 
-  // CX3 · Cómo les va a los alumnos: los conteos sin nombre de BR3, juntos. Mismo criterio: si falla, la sección no se dibuja.
+  // CX3 · Cómo les va a los alumnos. Mismo criterio: si falla, la sección no se dibuja.
   let comoVa: FilaDelInstituto[] | null = null
-  if (inst !== 'sin_migracion' && inst.slug) {
-    try {
-      const filas = await comoVaElInstituto(inst.id)
-      if (filas !== 'sin_migracion' && filas.length > 0) comoVa = filas
-    } catch (error) {
-      captureRouteFailure(error, { endpoint: '/admin/instituciones/[id]', operation: 'GET' })
-    }
+  if (conSlug) {
+    if (esFallo(comoVaR)) falla(comoVaR.fallo)
+    else if (comoVaR && comoVaR !== 'sin_migracion' && comoVaR.length > 0) comoVa = comoVaR as FilaDelInstituto[]
   }
 
   const faltaLa074 = inst === 'sin_migracion' || programas === 'sin_migracion'

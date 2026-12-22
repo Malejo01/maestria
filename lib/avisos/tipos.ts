@@ -44,6 +44,8 @@ export type TipoDeAviso =
   | 'temaSuperado'
   // Alumno (ronda X · X2): hay preguntas para repasar hoy
   | 'repasoDelDia'
+  // Alumna con cuenta (tanda DB · DB2): la docente de su curso le sugirió temas (vigente 7 días)
+  | 'sugerenciaDelCurso'
 
 export const ESTILO_DEL_AVISO: Record<TipoDeAviso, { rol: RolDeAviso; icono: IconoDeAviso }> = {
   tareaTerminada: { rol: 'exito', icono: 'checkLista' },
@@ -63,6 +65,7 @@ export const ESTILO_DEL_AVISO: Record<TipoDeAviso, { rol: RolDeAviso; icono: Ico
   reporteResuelto: { rol: 'exito', icono: 'resuelto' },
   temaSuperado: { rol: 'exito', icono: 'trofeo' },
   repasoDelDia: { rol: 'informacion', icono: 'repaso' },
+  sugerenciaDelCurso: { rol: 'informacion', icono: 'repaso' },
 }
 
 interface AvisoBase<T extends TipoDeAviso> {

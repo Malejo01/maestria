@@ -29,6 +29,16 @@ describe('consigna-sin-formato · lo que cae (pide mirar algo que no se ve)', ()
     cae('Clasificá las palabras marcadas en azul.')
   })
 
+  it('DB7 · color que remite a un formato que no está', () => {
+    expect(problemaDeFormato('¿Qué indica la palabra en rojo?')).toBe('color')
+    cae('Mirá lo resaltado en amarillo y decí qué significa.')
+    expect(problemaDeFormato('Identificá la frase de color azul del texto.')).toBe('color')
+    cae('¿Qué representa el cuadrado de color rojo?')
+    cae('Las palabras coloreadas en verde, ¿son sustantivos?')
+    cae('Leé la oración en gris y completala.')
+    cae('¿Cuál es el significado de lo escrito en azul?')
+  })
+
   it('imagen, gráfico, mapa o tabla que no están', () => {
     expect(problemaDeFormato('Observá la imagen y describí qué ocurre.')).toBe('recurso-visual')
     cae('Según el gráfico, ¿en qué año hubo más ventas?')
@@ -73,6 +83,21 @@ describe('consigna-sin-formato · lo que NO cae (conservador a propósito)', () 
     pasa('¿Qué atajo de teclado pone el texto en negrita en un procesador?')
     pasa('¿Qué botón aplica el formato en cursiva a una palabra?')
     pasa('¿Con qué opción se convierte la selección en negrita?')
+  })
+
+  it('DB7 · el color como tema no cae', () => {
+    pasa('¿De qué color es el cielo?')
+    pasa('Nombrá los colores primarios.')
+    pasa('El rojo es un color cálido. ¿Verdadero o falso?')
+    pasa('Mezclá azul y amarillo: ¿qué color resulta?')
+    pasa('¿Qué opciones de color ofrece un procesador de textos?')
+    pasa('¿Qué color se obtiene al mezclar rojo y blanco?')
+    pasa('Una flor de color rojo, ¿atrae a más insectos que una blanca?')
+    pasa('¿Cuáles son los colores secundarios del círculo cromático?')
+    pasa('Analizá los títulos de Rosa.')
+    pasa('Comentá las líneas de Rosa Luxemburgo.')
+    pasa('Los números en negro del balance, ¿son ganancias?')
+    pasa('Clasificá los datos marcados con gris.')
   })
 
   it('el texto está en la consigna', () => {

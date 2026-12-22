@@ -99,7 +99,7 @@ export function sinMarcaDelPedido<P extends Record<string, unknown>>(perfil: P |
 /**
  * DA1 (C223) · La definición pura de lo que hace el UPDATE de `cambiarEstado` al publicar (el SQL es el que vale, porque corre sobre
  * el perfil vigente y no pisa una edición concurrente): la marca pierde `email`, `nombre` e `invitadoId` y deja lo demás. Si había
- * `invitadoId` queda `invitadoHash = md5(invitadoId)` (`hash`), que no identifica a nadie pero deja contar el tope diario.
+ * `invitadoId` queda `invitadoHash = md5(invitadoId)` (`hash`), que no identifica a nadie pero deja contar el tope diario y, desde DB1 (C227), que quien lo pidió reconozca su materia ya publicada (`md5(viewer.id)` contra el hash).
  * Devuelve null si no hay nada que cambiar (sin marca, o ya reducida).
  */
 export function marcaAlPublicar(perfil: Record<string, unknown> | null | undefined, hash: (id: string) => string = (id) => id): Record<string, unknown> | null {

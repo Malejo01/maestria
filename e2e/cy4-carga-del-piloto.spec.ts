@@ -231,11 +231,11 @@ async function entrarComoInvitada(ctx: BrowserContext, nombre: string) {
 }
 
 /** Una invitada con 2 prácticas y una cuenta nueva en el mismo contexto: lo que hay antes de abrir la portada (CX1, caso B). */
-async function invitadaYCuenta(browser: Browser, i: number): Promise<Cookie[]> {
+async function invitadaYCuenta(browser: Browser, i: number, nombreDeLaCuenta = `stg-cy4 Cuenta ${i}`): Promise<Cookie[]> {
   const ctx = await contextoNuevo(browser)
   await entrarComoInvitada(ctx, `stg-cy4-inv-${i}-${SUFIJO}`)
   const sql = await sqlPromesa
-  await sql`INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at) VALUES (${CUENTA_NUEVA(i)}, ${`${CUENTA_NUEVA(i)}@staging.invalid`}, ${`stg-cy4 Cuenta ${i}`}, NULL, true, NULL, NOW(), NOW())`
+  await sql`INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at) VALUES (${CUENTA_NUEVA(i)}, ${`${CUENTA_NUEVA(i)}@staging.invalid`}, ${nombreDeLaCuenta}, NULL, true, NULL, NOW(), NOW())`
   await entrarEn(ctx, CUENTA_NUEVA(i))
   const cookies = await ctx.cookies()
   await ctx.close()
@@ -261,7 +261,7 @@ function escritorio(navegador: Browser, ancho: number): Pick<Browser, 'newContex
  * Una carga de reconocimiento, con las mismas condiciones: dice si la pantalla anduvo (estado, ruta final) y cuál fue el elemento
  * del LCP. Con `esperar` mide cuánto tarda en aparecer ese texto desde el inicio de la navegación.
  */
-async function sonda(navegador: Pick<Browser, 'newContext'>, url: string, cookies: Cookie[], esperar?: string) {
+async function sonda(navegador: Pick<Browser, 'newContext'>, url: string, cookies: Cookie[], esperar?: string, selector?: string) {
   const ctx = await navegador.newContext({ ...PANTALLA })
   try {
     await ctx.addCookies(cookies)
@@ -285,10 +285,11 @@ async function sonda(navegador: Pick<Browser, 'newContext'>, url: string, cookie
     let apareceMs: number | null = null
     if (esperar) {
       apareceMs = await pagina
-        .waitForFunction((texto) => {
+        .waitForFunction(([texto, marca]) => {
           const dentro = document.querySelector('#contenido') ?? document.body
-          return [...dentro.querySelectorAll('h1,h2,h3')].some((h) => (h.textContent ?? '').includes(texto)) ? performance.now() : false
-        }, esperar, { timeout: 30_000, polling: 50 })
+          // DB6: con `selector` se espera ese elemento con el texto (la pregunta «¿Es tuya?» es un párrafo, no un título).
+          return [...dentro.querySelectorAll(marca || 'h1,h2,h3')].some((h) => (h.textContent ?? '').includes(texto)) ? performance.now() : false
+        }, [esperar, selector ?? ''] as [string, string], { timeout: 30_000, polling: 50 })
         .then((h) => h.jsonValue() as Promise<number>)
         .catch(() => null)
     }
@@ -307,9 +308,9 @@ async function medirPantalla(
   nombre: string,
   url: string,
   cookies: Cookie[],
-  { cargas = 3, rutaEsperada, esperar, cookiesPorCarga }: { cargas?: number; rutaEsperada: RegExp; esperar?: string; cookiesPorCarga?: () => Promise<Cookie[]> },
+  { cargas = 3, rutaEsperada, esperar, selector, cookiesPorCarga }: { cargas?: number; rutaEsperada: RegExp; esperar?: string; selector?: string; cookiesPorCarga?: () => Promise<Cookie[]> },
 ) {
-  const reconocimiento = await sonda(navegador, url, cookiesPorCarga ? await cookiesPorCarga() : cookies, esperar)
+  const reconocimiento = await sonda(navegador, url, cookiesPorCarga ? await cookiesPorCarga() : cookies, esperar, selector)
   const anduvo = reconocimiento.estado === 200 && rutaEsperada.test(new URL(reconocimiento.finalUrl).pathname)
   if (!anduvo) {
     resultados.push({ pantalla: nombre, url, medida: false, motivo: `estado ${reconocimiento.estado}, terminó en ${new URL(reconocimiento.finalUrl).pathname}`, reconocimiento })
@@ -368,6 +369,32 @@ test('3 · la portada con cuenta que trae la cookie de una invitada con una prá
     fila.seguiConMs = todos
     fila.seguiConMediana = mediana(todos)
     console.log(`[cy4] 3: «Seguí con…» aparece a los ${JSON.stringify(todos)} ms (mediana ${fila.seguiConMediana})`)
+  }
+})
+
+test('3b · la misma portada con el nombre de la cuenta distinto al de la invitada: cuánto tarda en aparecer «¿Es tuya?» (DB6)', async ({ browser }) => {
+  test.setTimeout(900_000)
+  // La cuenta se llama distinto (primera palabra y nombre entero), así que el traspaso pregunta en vez de reclamar solo (CZ1).
+  let n = 100
+  const nuevoPar = () => invitadaYCuenta(browser, n++, `Zulema Ficticia ${SUFIJO}`)
+  const marca = '¿Es tuya?'
+  await medirPantalla(browser, '3b · /i/instituto-demo con cuenta + invitada de otro nombre (pregunta)', `${BASE}/i/${SLUG}`, [], {
+    rutaEsperada: /\/i\/instituto-demo$/,
+    esperar: marca,
+    selector: '[data-pregunta-del-traspaso]',
+    cookiesPorCarga: nuevoPar,
+  })
+  const extra: number[] = []
+  for (let i = 0; i < 2; i++) {
+    const r = await sonda(browser, `${BASE}/i/${SLUG}`, await nuevoPar(), marca, '[data-pregunta-del-traspaso]')
+    if (r.apareceMs != null) extra.push(r.apareceMs)
+  }
+  const fila = resultados.find((r) => String(r.pantalla).startsWith('3b ·')) as Record<string, unknown> | undefined
+  if (fila) {
+    const todos = [fila.apareceMs as number | null, ...extra].filter((v): v is number => v != null)
+    fila.preguntaMs = todos
+    fila.preguntaMediana = mediana(todos)
+    console.log(`[cy4] 3b: «${marca}» aparece a los ${JSON.stringify(todos)} ms (mediana ${fila.preguntaMediana})`)
   }
 })
 

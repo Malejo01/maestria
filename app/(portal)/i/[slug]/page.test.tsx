@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ cookie: vi.fn(), guest: vi.fn(), leerPortal: vi.fn(), getViewer: vi.fn(), materias: vi.fn(), repaso: vi.fn(), notFound: vi.fn(() => { throw new Error('NEXT_NOT_FOUND') }) }))
-vi.mock('@/lib/portal-institucion-server', () => ({ leerPortal: m.leerPortal, materiasDelViewerEnElPortal: m.materias }))
-vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+const m = vi.hoisted(() => ({ cookie: vi.fn(), guest: vi.fn(), leerPortal: vi.fn(), getViewer: vi.fn(), materias: vi.fn(), pedidas: vi.fn(), repaso: vi.fn(), notFound: vi.fn(() => { throw new Error('NEXT_NOT_FOUND') }) }))
+vi.mock('@/lib/portal-institucion-server', () => ({ leerPortal: m.leerPortal, materiasDelViewerEnElPortal: m.materias, pedidasYaPublicadas: m.pedidas }))
+const captura = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: captura }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
 vi.mock('@/lib/repaso-server', () => ({ cuantasParaRepasar: m.repaso }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: m.cookie }) }))
@@ -22,6 +23,8 @@ beforeEach(() => {
   m.leerPortal.mockResolvedValue(portal)
   m.getViewer.mockResolvedValue(null)
   m.materias.mockResolvedValue([])
+  m.pedidas.mockResolvedValue([])
+  captura.mockClear()
   m.cookie.mockReturnValue(undefined)
   m.guest.mockResolvedValue(null)
 })
@@ -59,6 +62,24 @@ describe('/i/[slug]', () => {
     m.getViewer.mockResolvedValue(null)
     await Pagina(props)
     expect(m.materias).not.toHaveBeenCalled()
+  })
+
+  it('DB1: con un viewer lee las pedidas ya publicadas de ESTE instituto y las pasa; sin viewer no consulta', async () => {
+    expect((await Pagina(props)).props.pedidas).toEqual([])
+    expect(m.pedidas).not.toHaveBeenCalled()
+    m.getViewer.mockResolvedValue({ id: 'guest_1', isGuest: true, displayName: 'Ana' })
+    m.pedidas.mockResolvedValue(['algebra-2'])
+    const el = await Pagina(props)
+    expect(m.pedidas).toHaveBeenCalledWith('guest_1', 1)
+    expect(el.props.pedidas).toEqual(['algebra-2'])
+  })
+
+  it('DB1: si falla la lectura, la portada sale igual y la falla se reporta', async () => {
+    m.getViewer.mockResolvedValue({ id: 'guest_1', isGuest: true, displayName: 'Ana' })
+    m.pedidas.mockRejectedValue(new Error('caída'))
+    const el = await Pagina(props)
+    expect(el.props.pedidas).toEqual([])
+    expect(captura).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'pedidas-ya-publicadas' }))
   })
 
   it('CW4: sin viewer o sin materias empezadas no lee el repaso', async () => {

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
 import { ListaDeCarreras, type PasoDelPortal } from '@/components/portal/lista-de-carreras'
 import type { MateriaDelPortal, PortalDeInstituto } from '@/lib/portal-institucion'
-import { PORTAL, REPASO } from '@/lib/textos'
+import { PEDIDO_LISTO, PORTAL, REPASO } from '@/lib/textos'
 import { borrarBorradoresDelNavegador } from '@/lib/borrador-tp'
 
 /**
@@ -21,6 +21,7 @@ export function Portada({
   quien: quienInicial,
   empezadas = [],
   repasar = {},
+  pedidas = [],
   recuperado = null,
   paso: pasoInicial = { carrera: null, anio: null },
 }: {
@@ -30,6 +31,8 @@ export function Portada({
   empezadas?: { id: number; nombre: string; unidades?: number; temas?: number }[]
   /** CW4 · Cuántas preguntas toca repasar hoy en cada materia empezada, por nombre. */
   repasar?: Record<string, number>
+  /** DB1 · Los slugs de las materias que esta persona pidió y ya están publicadas (hasta 3). Sin ellos, la portada no cambia. */
+  pedidas?: string[]
   /** CX6 · La línea «Progreso recuperado» (de una cuenta): va entre el encabezado y «Seguí con…», para no mover el título. */
   recuperado?: ReactNode
   /** BW1 · El paso que vino en la URL (`?carrera=…&anio=…`). */
@@ -40,6 +43,7 @@ export function Portada({
   const [elegida, setElegida] = useState<MateriaDelPortal | null>(null)
   const [errorDirecto, setErrorDirecto] = useState<string | null>(null)
   const idSeguiCon = useId()
+  const idPedidas = useId()
   const [paso, setPaso] = useState<PasoDelPortal>(pasoInicial)
   const armando = useRef(false)
   const saliendo = useRef(false)
@@ -114,6 +118,10 @@ export function Portada({
     }
   }
 
+  // DB1 · Solo se muestran las que están en la portada (si no, no hay a dónde ir).
+  const todas = portal.carreras.flatMap((c) => c.anios.flatMap((a) => a.materias))
+  const listas = pedidas.slice(0, 3).flatMap((slug) => todas.find((m) => m.slug === slug) ?? [])
+
   const primerNombre = quien?.nombre.trim().split(/\s+/)[0] ?? ''
 
   return (
@@ -140,6 +148,29 @@ export function Portada({
         <p role="alert" className="cuerpo-s text-flojo">
           {errorDirecto}
         </p>
+      )}
+
+      {listas.length > 0 && (
+        <section aria-labelledby={idPedidas} className="flex flex-col gap-2">
+          <h2 id={idPedidas} className="titulo-m text-texto">
+            {PEDIDO_LISTO.titulo}
+          </h2>
+          <ul role="list" className="flex flex-col gap-2">
+            {listas.map((m) => (
+              <li key={m.slug} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3">
+                <span className="cuerpo-s min-w-0 break-words font-semibold text-texto">{m.nombre}</span>
+                <button
+                  type="button"
+                  aria-label={PEDIDO_LISTO.practicarMateria(m.nombre)}
+                  onClick={() => void elegir(m)}
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover"
+                >
+                  {PEDIDO_LISTO.practicar}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {quien && empezadas.length > 0 && (
