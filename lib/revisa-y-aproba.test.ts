@@ -49,3 +49,11 @@ describe('AC2 · ninguna tarea se manda sin aprobar', () => {
     expect(rutaDeRevisarYAprobar(7)).toBe('/teacher?seccion=tareas&revisar=7')
   })
 })
+
+describe('contarRevisadas nunca pasa del total', () => {
+  it('ids repetidos o aprobadas de más no suman más que las preguntas actuales', async () => {
+    const { contarRevisadas } = await import('./revisa-y-aproba')
+    const preguntas = [{ id: 1 }, { id: 1 }, {}]
+    expect(contarRevisadas(preguntas, new Set(['1', '#2', 'otra', '#9']))).toBeLessThanOrEqual(preguntas.length)
+  })
+})

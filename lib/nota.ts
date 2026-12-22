@@ -27,3 +27,11 @@ export function notaConEscala(nota: number | string | null | undefined): string 
   const sola = notaSola(nota)
   return sola ? `${sola} ${ESCALA_TEXTO}` : ''
 }
+
+/** «7,5 sobre 10»: la nota que quedó en un intento, dicha en un aviso (cortas y ensayos). Con coma; '' si no hay nota. */
+export function notaEnPantalla(nota: number | string | null | undefined): string {
+  if (nota === null || nota === undefined || nota === '') return ''
+  const n = Number(nota)
+  if (!Number.isFinite(n)) return ''
+  return `${String(n).replace('.', ',')} sobre ${ESCALA_DE_NOTA}`
+}

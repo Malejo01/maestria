@@ -299,7 +299,7 @@ test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async (
     await expect(tarjeta).toContainText('la Revolución de Mayo fue en 1810')
     await page.screenshot({ path: carpetaDeCapturas('bp/monica/08-corregir-cortas-1280.png') })
     await page.setViewportSize({ width: VIEWPORT.width, height: VIEWPORT.height })
-    await tarjeta.getByRole('radio', { name: 'Parcial' }).check()
+    await tarjeta.getByRole('radio', { name: /^Parcial/ }).check()
     await tarjeta.getByRole('textbox', { name: /Nota para el alumno/ }).fill(NOTA_BO3)
     await tarjeta.getByRole('button', { name: 'Guardar revisión' }).click()
     // CE3 · El aviso cuelga de la sección (la tarjeta pasa a «Ya revisadas», plegada).

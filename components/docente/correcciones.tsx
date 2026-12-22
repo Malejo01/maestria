@@ -6,6 +6,7 @@ import { Boton } from '@/components/sistema/boton'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
+import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
@@ -225,8 +226,8 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
           ensayo={e}
           onConfirmada={(nota) => {
             setEnsayos((prev) => prev.filter((x) => x.respuestaId !== e.respuestaId))
-            // La nota que quedó en el intento, con coma (como las cortas); sin ella (respuesta vieja), el aviso de siempre.
-            setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, String(nota).replace('.', ',')))
+            // La nota que quedó en el intento, con el mismo formato que las cortas («8,6 sobre 10»); sin ella (respuesta vieja), el aviso de siempre.
+            setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, notaEnPantalla(nota)))
           }}
         />
       ))}

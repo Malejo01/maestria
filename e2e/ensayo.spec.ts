@@ -128,7 +128,7 @@ test('W5 · ensayo: en corrección, el docente confirma y el alumno ve la devolu
     await ensayo.getByRole('textbox', { name: 'Devolución para el alumno' }).fill('Muy bien la definición y el ejemplo. Te faltó nombrar los argumentos.')
     await ensayo.screenshot({ path: carpetaDeCapturas('ronda-w/w5/docente-correccion-escritorio.png') })
     await ensayo.getByRole('button', { name: 'Confirmar y mostrar al alumno' }).click()
-    await expect(docente.getByText('Listo: el alumno ya la ve.')).toBeVisible({ timeout: 30_000 })
+    await expect(docente.getByText(/Listo: la tarea de .+ quedó en/)).toBeVisible({ timeout: 30_000 })
 
     // 3. Corregida y recalculada.
     const [despues] = (await sql`

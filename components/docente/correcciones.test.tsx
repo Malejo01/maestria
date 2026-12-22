@@ -74,6 +74,6 @@ describe('BM2a · «Corregir respuestas»', () => {
     vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true, nota: 8.6 })))
     const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), ensayo(2)]} />)
     fireEvent.click(screen.getAllByRole('button', { name: 'Confirmar y mostrar al alumno' })[0])
-    await waitFor(() => expect(container.querySelector('[data-aviso-de-correccion]')?.textContent).toBe('Listo: la tarea de Alumna quedó en 8,6. Ya la ve.'))
+    await waitFor(() => expect(container.querySelector('[data-aviso-de-correccion]')?.textContent).toBe('Listo: la tarea de Alumna quedó en 8,6 sobre 10. Ya la ve.'))
   })
 })
