@@ -23,6 +23,7 @@ export function Portada({
   repasar = {},
   pedidas = [],
   recuperado = null,
+  traspaso = null,
   paso: pasoInicial = { carrera: null, anio: null },
 }: {
   portal: PortalDeInstituto
@@ -35,6 +36,8 @@ export function Portada({
   pedidas?: string[]
   /** CX6 · La línea «Progreso recuperado» (de una cuenta): va entre el encabezado y «Seguí con…», para no mover el título. */
   recuperado?: ReactNode
+  /** DC2 · El traspaso de un invitado a la cuenta y su pregunta «¿Es tuya?»: va después del encabezado, donde va `recuperado`, para no empujar el título ni la descripción. */
+  traspaso?: ReactNode
   /** BW1 · El paso que vino en la URL (`?carrera=…&anio=…`). */
   paso?: PasoDelPortal
 }) {
@@ -142,6 +145,8 @@ export function Portada({
         )}
       </header>
 
+      {traspaso}
+
       {recuperado}
 
       {errorDirecto && (
@@ -157,8 +162,11 @@ export function Portada({
           </h2>
           <ul role="list" className="flex flex-col gap-2">
             {listas.map((m) => (
-              <li key={m.slug} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3">
-                <span className="cuerpo-s min-w-0 break-words font-semibold text-texto">{m.nombre}</span>
+              <li key={m.slug} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3">
+                <span className="flex min-w-0 flex-col">
+                  <span className="cuerpo-s break-words font-semibold text-texto">{m.nombre}</span>
+                  {m.unidades > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>}
+                </span>
                 <button
                   type="button"
                   aria-label={PEDIDO_LISTO.practicarMateria(m.nombre)}

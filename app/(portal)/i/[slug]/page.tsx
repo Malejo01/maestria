@@ -37,39 +37,43 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
     }
   }
   // BY5 · «Seguí con…»: solo las materias de este viewer en este instituto. Si falla, la portada queda como siempre.
+  // CW4 · Cuántas hay para repasar hoy en cada materia empezada (depende de la anterior). Si falla, la portada queda como siempre.
+  // DB1 (C227) · «Ya está la materia que pediste»: los slugs de lo que ESTE viewer pidió y ya se publicó en este instituto.
+  // DC1 (T+) · Las pedidas no dependen de las materias: corren en paralelo con la cadena materias → repaso.
   let empezadas: MateriaEmpezadaEnElPortal[] = []
-  if (viewer) {
-    try {
-      empezadas = await materiasDelViewerEnElPortal(viewer.id, portal.id)
-    } catch (error) {
-      captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'materias-empezadas' })
-    }
-  }
-  // DB1 (C227) · «Ya está la materia que pediste»: los slugs de lo que ESTE viewer pidió y ya se publicó en este instituto. Solo con viewer;
-  // si falla, la portada queda como siempre.
   let pedidas: string[] = []
-  if (viewer) {
-    try {
-      pedidas = await pedidasYaPublicadas(viewer.id, portal.id)
-    } catch (error) {
-      captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'pedidas-ya-publicadas' })
-    }
-  }
-  // CW4 · Cuántas hay para repasar hoy en cada materia empezada. Solo con viewer y materias; si falla, la portada queda como siempre.
   let repasar: Record<string, number> = {}
-  if (viewer && empezadas.length > 0) {
-    try {
-      repasar = Object.fromEntries(await cuantasParaRepasar(viewer.id, empezadas.map((m) => m.nombre)))
-    } catch (error) {
-      captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'repaso-por-materia' })
+  if (viewer) {
+    const materiasYRepaso = async () => {
+      let materias: MateriaEmpezadaEnElPortal[] = []
+      try {
+        materias = await materiasDelViewerEnElPortal(viewer.id, portal.id)
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'materias-empezadas' })
+      }
+      let repaso: Record<string, number> = {}
+      if (materias.length > 0) {
+        try {
+          repaso = Object.fromEntries(await cuantasParaRepasar(viewer.id, materias.map((m) => m.nombre)))
+        } catch (error) {
+          captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'repaso-por-materia' })
+        }
+      }
+      return { materias, repaso }
     }
+    const pedidasDelViewer = async () => {
+      try {
+        return await pedidasYaPublicadas(viewer.id, portal.id)
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'pedidas-ya-publicadas' })
+        return [] as string[]
+      }
+    }
+    const [propias, ya] = await Promise.all([materiasYRepaso(), pedidasDelViewer()])
+    empezadas = propias.materias
+    repasar = propias.repaso
+    pedidas = ya
   }
-  const portada = <Portada portal={portal} quien={quien} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} pedidas={pedidas} repasar={repasar} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
-  if (!traspasoPendiente) return portada
-  return (
-    <>
-      <TraspasoDelPortal slug={slug} />
-      {portada}
-    </>
-  )
+  const portada = <Portada portal={portal} quien={quien} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} pedidas={pedidas} repasar={repasar} traspaso={traspasoPendiente ? <TraspasoDelPortal slug={slug} /> : null} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
+  return portada
 }

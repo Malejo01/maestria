@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
+import { llegarA } from './portal-ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 import { CONSENTIMIENTO_CURSO_VERSION } from '../lib/cursos-institucion'
 import { AUTODIDACTA, SEGUIMIENTO_CURSO as S } from '../lib/textos'
@@ -85,9 +86,7 @@ async function invitadaPractica(page: Page, nombre: string): Promise<{ id: numbe
   const respuesta = await page.goto(`/i/${SLUG}`)
   expect(respuesta?.status(), 'la portada devolvió 404: falta MAESTRIA_PORTAL_INSTITUCION=1 o el seed del instituto').toBe(200)
   await esperarHidratacion(page)
-  for (const boton of await page.getByRole('button', { name: /^Profesorado/ }).all()) {
-    if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
-  }
+  await llegarA(page, MATERIA_DEL_PORTAL) // BW1: la portada va por pasos (carrera → año → materias)
   await page.getByRole('button', { name: new RegExp(`^${MATERIA_DEL_PORTAL}`) }).click()
   const dialogo = page.getByRole('dialog')
   await dialogo.getByLabel('Tu nombre', { exact: true }).fill(nombre)

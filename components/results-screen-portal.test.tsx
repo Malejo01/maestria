@@ -75,3 +75,23 @@ describe('BV5c · ResultsScreen en modo portal', () => {
     })
   })
 })
+
+describe('DC3.4 · el pie de resultados: áreas táctiles', () => {
+  it('«Elegir otra materia» mide min-h-11 y va en una fila flex-wrap centrada con gap-x-6', () => {
+    montar(config({ programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }))
+    const enlace = screen.getByRole('link', { name: PORTAL_MATERIA.elegirOtra })
+    expect(enlace.className).toContain('min-h-11')
+    const fila = enlace.closest('[data-pie-elegir-otra]') as HTMLElement
+    expect(fila.className).toContain('flex flex-wrap justify-center gap-x-6')
+  })
+
+  it('«Volver a intentar» mide min-h-11 y su fila es flex-wrap, centrada y con gap-x-6', () => {
+    montar(config({ programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }))
+    const boton = screen.getByRole('button', { name: PANTALLA_DE_RESULTADOS.volverAIntentar })
+    expect(boton.className).toContain('min-h-11')
+    const fila = boton.closest('[data-pie-resultados]') as HTMLElement
+    expect(fila.className).toContain('flex-wrap')
+    expect(fila.className).toContain('justify-center')
+    expect(fila.className).toContain('gap-x-6')
+  })
+})

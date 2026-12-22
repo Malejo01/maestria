@@ -15,6 +15,9 @@ export type RolDeAviso = 'exito' | 'informacion' | 'atencion'
 /** Íconos de lucide, por nombre del sistema (el componente los resuelve). */
 export type IconoDeAviso = 'checkLista' | 'personaMas' | 'bandera' | 'tareaNueva' | 'reloj' | 'diagnostico' | 'resuelto' | 'trofeo' | 'llama' | 'repaso' | 'novedad'
 
+/** DC3.2 · Un tono propio para el círculo del ícono de un tipo, distinto del de su rol (ver aviso-item.tsx). */
+export type TonoDeAviso = 'sugerencia'
+
 export type TipoDeAviso =
   // Docente (O10)
   | 'tareaTerminada'
@@ -66,6 +69,14 @@ export const ESTILO_DEL_AVISO: Record<TipoDeAviso, { rol: RolDeAviso; icono: Ico
   temaSuperado: { rol: 'exito', icono: 'trofeo' },
   repasoDelDia: { rol: 'informacion', icono: 'repaso' },
   sugerenciaDelCurso: { rol: 'informacion', icono: 'repaso' },
+}
+
+/**
+ * DC3.2 · Estilo extra por tipo, sin tocar el rol: `detalleDestacado` sube el peso del detalle (la materia)
+ * y `tono` le da al ícono un tinte propio. Los tipos que no figuran se dibujan como siempre.
+ */
+export const ESTILO_EXTRA_DEL_AVISO: Partial<Record<TipoDeAviso, { detalleDestacado?: boolean; tono?: TonoDeAviso }>> = {
+  sugerenciaDelCurso: { detalleDestacado: true, tono: 'sugerencia' },
 }
 
 interface AvisoBase<T extends TipoDeAviso> {

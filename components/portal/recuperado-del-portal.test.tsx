@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { EVENTO_RECUPERADO, MARCA_DE_RECUPERADO, RecuperadoDelPortal, valorDeLaMarca } from './recuperado-del-portal'
 
 beforeEach(() => window.sessionStorage.clear())
@@ -44,11 +44,11 @@ describe('RecuperadoDelPortal (CX6 · P1-1)', () => {
       window.dispatchEvent(new Event(EVENTO_RECUPERADO))
     })
     expect(await screen.findByText('Progreso recuperado')).toBeTruthy()
-    // Por el evento no se borra: el refresco que sigue remonta la portada y ese montaje la muestra y la consume.
-    expect(window.sessionStorage.getItem(MARCA_DE_RECUPERADO)).not.toBeNull()
-    const b = render(<RecuperadoDelPortal slug="inst" />)
-    expect(await within(b.container).findByText('Progreso recuperado')).toBeTruthy()
+    // DC2: la portada ya no se remonta con el refresco, así que el evento también consume la marca.
     expect(window.sessionStorage.getItem(MARCA_DE_RECUPERADO)).toBeNull()
+    // Un remontaje posterior (recarga dentro de los 30 s) no la vuelve a mostrar.
+    const b = render(<RecuperadoDelPortal slug="inst" />)
+    expect(b.container.textContent).toBe('')
   })
 
   it('una marca vieja (de otra visita) no se muestra y se borra', () => {

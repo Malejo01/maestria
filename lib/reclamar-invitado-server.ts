@@ -1,6 +1,10 @@
 import { sql } from '@/lib/db'
 import { pasarRachaDeInvitado } from '@/lib/racha-server'
-import { traspasarDeInvitadoACuenta } from '@/lib/destinatario-server'
+import { consultasDelTraspasoDeInvitado, destinatarioDisponible, traspasarDeInvitadoACuenta } from '@/lib/destinatario-server'
+import { tieneLa052 } from '@/lib/destinatarios-server'
+import { tieneLa076 } from '@/lib/cursos-institucion-server'
+import { tieneLa079 } from '@/lib/valvulas-institucion'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import type { NombresDelTraspaso } from '@/lib/mismo-nombre'
 
@@ -41,52 +45,91 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
     return { claimed: false, reason: 'ya_reclamado' }
   }
 
-  const movedAttempts = await sql`
-    UPDATE quiz_attempts SET user_id = ${userId} WHERE user_id = ${guestId} RETURNING id
-  `
+  // DC1 · Las válvulas, para saber qué sentencias van. Las lecturas no escriben; si una falla, el error sube y no se movió nada.
+  const [la052, la076, la079, la028] = await Promise.all([tieneLa052(), tieneLa076(), tieneLa079(), destinatarioDisponible()])
 
-  // AM12: topic_mastery ya no se usa (el dominio por tema sale de quiz_attempts, que ya se movió).
-
-  await sql`UPDATE student_misconceptions SET user_id = ${userId} WHERE user_id = ${guestId}`
-
-  // O4: la racha del invitado pasa a la cuenta, si la cuenta no tenía.
-  await pasarRachaDeInvitado(guestId, userId)
-
-  // Memberships the account already has win; the guest's duplicates go away.
-  await sql`
-    DELETE FROM classroom_members g
-    WHERE g.user_id = ${guestId}
-      AND EXISTS (
-        SELECT 1 FROM classroom_members existing
-        WHERE existing.classroom_id = g.classroom_id AND existing.user_id = ${userId}
-      )
-  `
-  const movedMemberships = await sql`
-    UPDATE classroom_members
-    SET user_id = ${userId},
-        is_verified = true,
-        display_name = COALESCE(${nombreDeLaCuenta}, display_name),
-        updated_at = NOW()
-    WHERE user_id = ${guestId}
-    RETURNING id
-  `
-
-  // El consumo de IA del invitado se muda a la cuenta real: si no, crear
-  // cuenta sería la forma de resetear el contador, y el gasto quedaría
-  // huérfano en el dashboard.
-  await sql`UPDATE ai_usage_log SET user_id = ${userId}, is_guest = false WHERE user_id = ${guestId}`
-
-  // L0: las asignaciones y los diagnósticos que eran sólo para el invitado.
-  await traspasarDeInvitadoACuenta(guestId, userId)
-
-  await sql`
-    UPDATE users SET claimed_by_user_id = ${userId}, updated_at = NOW() WHERE id = ${guestId}
-  `
+  // DC1 · Todo lo que escribe va en UNA transacción, en el orden de siempre y con `claimed_by_user_id` al final: o se mueve todo o nada.
+  // Las consultas se arman sin await (patrón L0): salen en un solo pedido.
+  let movedAttempts: number
+  let movedMemberships: number
+  try {
+    const resultados = (await sql.transaction([
+      sql`UPDATE quiz_attempts SET user_id = ${userId} WHERE user_id = ${guestId} RETURNING id`,
+      // AM12: topic_mastery ya no se usa (el dominio por tema sale de quiz_attempts, que ya se movió).
+      sql`UPDATE student_misconceptions SET user_id = ${userId} WHERE user_id = ${guestId}`,
+      // O4: la racha del invitado pasa a la cuenta, si la cuenta no tenía (misma sentencia que `pasarRachaDeInvitado`).
+      sql`
+        INSERT INTO rachas_alumno (user_id, racha, mejor, migrada_de_local, actualizada_el)
+        SELECT ${userId}, racha, mejor, migrada_de_local, NOW() FROM rachas_alumno WHERE user_id = ${guestId}
+        ON CONFLICT (user_id) DO NOTHING
+      `,
+      // Memberships the account already has win; the guest's duplicates go away.
+      sql`
+        DELETE FROM classroom_members g
+        WHERE g.user_id = ${guestId}
+          AND EXISTS (
+            SELECT 1 FROM classroom_members existing
+            WHERE existing.classroom_id = g.classroom_id AND existing.user_id = ${userId}
+          )
+      `,
+      sql`
+        UPDATE classroom_members
+        SET user_id = ${userId},
+            is_verified = true,
+            display_name = COALESCE(${nombreDeLaCuenta}, display_name),
+            updated_at = NOW()
+        WHERE user_id = ${guestId}
+        RETURNING id
+      `,
+      // El consumo de IA del invitado se muda a la cuenta real: si no, crear cuenta sería la forma de resetear el contador.
+      sql`UPDATE ai_usage_log SET user_id = ${userId}, is_guest = false WHERE user_id = ${guestId}`,
+      // L0: las asignaciones y los diagnósticos que eran sólo para el invitado (y las materias del portal).
+      ...consultasDelTraspasoDeInvitado(guestId, userId, { la052, la076, la079, la028 }),
+      // Con `claimed_by_user_id IS NULL`: dos pedidos a la vez con cuentas distintas no se pisan (el que llega segundo no la reescribe).
+      sql`UPDATE users SET claimed_by_user_id = ${userId}, updated_at = NOW() WHERE id = ${guestId} AND claimed_by_user_id IS NULL`,
+    ])) as { id: unknown }[][]
+    // Índices de `resultados`: [0] es `UPDATE quiz_attempts … RETURNING id` y [4] es `UPDATE classroom_members … RETURNING id`
+    // (los otros no devuelven filas). El test 2 de reclamar-invitado-server.test.ts fija el orden de la transacción: si se mueve, se rompe.
+    movedAttempts = resultados[0].length
+    movedMemberships = resultados[4].length
+  } catch (error) {
+    // Falta una migración (tabla o columna): la transacción no hizo nada; se hace el camino paso a paso de siempre, cada paso con su válvula.
+    if (!esFaltaDeMigracion(error)) throw error
+    const intentos = await sql`
+      UPDATE quiz_attempts SET user_id = ${userId} WHERE user_id = ${guestId} RETURNING id
+    `
+    await sql`UPDATE student_misconceptions SET user_id = ${userId} WHERE user_id = ${guestId}`
+    await pasarRachaDeInvitado(guestId, userId)
+    await sql`
+      DELETE FROM classroom_members g
+      WHERE g.user_id = ${guestId}
+        AND EXISTS (
+          SELECT 1 FROM classroom_members existing
+          WHERE existing.classroom_id = g.classroom_id AND existing.user_id = ${userId}
+        )
+    `
+    const membresias = await sql`
+      UPDATE classroom_members
+      SET user_id = ${userId},
+          is_verified = true,
+          display_name = COALESCE(${nombreDeLaCuenta}, display_name),
+          updated_at = NOW()
+      WHERE user_id = ${guestId}
+      RETURNING id
+    `
+    await sql`UPDATE ai_usage_log SET user_id = ${userId}, is_guest = false WHERE user_id = ${guestId}`
+    await traspasarDeInvitadoACuenta(guestId, userId)
+    await sql`
+      UPDATE users SET claimed_by_user_id = ${userId}, updated_at = NOW() WHERE id = ${guestId} AND claimed_by_user_id IS NULL
+    `
+    movedAttempts = intentos.length
+    movedMemberships = membresias.length
+  }
 
   // BJ3: sus grupos pasaron a la cuenta: la barra del alumno se recalcula para ella.
   await escribirContextoDelAlumno(userId)
 
-  return { claimed: true, movedAttempts: movedAttempts.length, movedMemberships: movedMemberships.length }
+  return { claimed: true, movedAttempts, movedMemberships }
 }
 
 /**
