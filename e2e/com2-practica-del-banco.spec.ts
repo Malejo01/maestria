@@ -20,7 +20,7 @@ import { crearLectorDeEventos, type EventoDeGeneracion } from '../lib/stream-gen
  *   2. Practica la unidad 1 con 10 preguntas: todos los enunciados están en la fixture.
  *   3. Una segunda práctica de la unidad 1 trae 10 enunciados distintos de los primeros.
  *   4. `ai_usage_log` no tiene ninguna fila de ese invitado con `endpoint = 'autodidacta'`.
- *   5. «Mi progreso» muestra los dos temas.
+ *   5. El progreso de la materia (`[data-progreso-unidades]`, en la pantalla de la materia) muestra los dos temas con datos.
  *   6. 390 y 1280, en claro y oscuro: axe sin serious ni critical y sin desborde.
  *   7. Limpieza: el invitado y todo lo suyo se borran.
  *
@@ -215,11 +215,20 @@ test('4 · ai_usage_log no tiene ninguna fila del invitado y `autodidacta` tampo
   expect(pedidosDeIAFueraDelBanco, 'rutas de IA pedidas').toEqual([])
 })
 
-test('5 · «Mi progreso» muestra los dos temas', async () => {
+test('5 · el progreso de la materia muestra los dos temas con datos (lo que dejó la práctica del banco)', async () => {
   test.skip(!invitadoId, 'depende del caso 1')
-  await page.goto('/history?tab=temas')
+  // En el portal el progreso por tema vive en la pantalla de la materia (`ProgresoPorUnidad`), no en `/history`, que es de las tareas de un aula.
+  await page.goto(`/autodidacta/${materiaId}`)
   await esperarHidratacion(page)
-  for (const tema of TEMAS_DE_LA_UNIDAD) await expect(page.getByText(tema).first(), `«${tema}» en Mi progreso`).toBeVisible({ timeout: 30_000 })
+  const progreso = contenido(page).locator('[data-progreso-unidades]')
+  await expect(progreso).toBeVisible({ timeout: 30_000 })
+  await progreso.locator('summary').first().click() // la unidad 1
+  for (const tema of TEMAS_DE_LA_UNIDAD) {
+    const fila = progreso.locator('li[data-tema]').filter({ hasText: tema })
+    await expect(fila, `«${tema}» en el progreso de la materia`).toBeVisible({ timeout: 30_000 })
+    // Con respuestas guardadas el tema deja de estar «Sin datos»: prueba que lo servido del banco llegó anclado al tema de la copia.
+    expect(await fila.getAttribute('data-nivel'), `«${tema}» sigue sin datos: el resultado no quedó anclado al tema`).not.toBe('sin_datos')
+  }
 })
 
 for (const [ancho, alto] of [[390, 844], [1280, 800]] as const) {
