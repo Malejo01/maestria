@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
+import { recalcularIntentoEnTransaccion } from '@/lib/recalcular-intento-server'
 import {
   estadoDeLaCorta,
   leerCorreccionIa,
@@ -166,41 +166,12 @@ export async function revisarCorta(
   if (!actual) throw new Error('La respuesta no es de un grupo de esta docente')
   const correcta = valeComoAcierto(valoracion)
   const payload = payloadRevisado(actual.answer_payload, valoracion, nota, ahora)
-  const resultados = (await sql.transaction([
-    sql`SELECT att.id FROM quiz_attempts att WHERE att.id = ${corta.intentoId} FOR UPDATE`,
+  const intento = await recalcularIntentoEnTransaccion(teacherId, corta.intentoId, () => [
     sql`
       UPDATE quiz_answers SET is_correct = ${correcta}, answer_payload = ${JSON.stringify(payload)}::jsonb
       WHERE id = ${corta.respuestaId}
         AND EXISTS (SELECT 1 FROM quiz_attempts att JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId} WHERE att.id = quiz_answers.quiz_attempt_id)
     `,
-    sql`
-      WITH r AS (
-        SELECT GREATEST(COALESCE(att.total_questions, 0), COUNT(x.id))::int AS total,
-               (COUNT(*) FILTER (WHERE x.is_correct IS TRUE))::int AS bien,
-               (COUNT(*) FILTER (WHERE x.is_correct IS NULL AND x.id IS NOT NULL))::int AS sin
-        FROM quiz_attempts att
-        LEFT JOIN quiz_answers x ON x.quiz_attempt_id = att.id
-        WHERE att.id = ${corta.intentoId}
-        GROUP BY att.id
-      ), s AS (
-        SELECT total, LEAST(sin, total) AS sin, bien FROM r
-      ), k AS (
-        SELECT total, sin, LEAST(bien, total - sin) AS bien FROM s
-      ), n AS (
-        SELECT sin, bien, GREATEST(total - bien - sin, 0) AS mal,
-               CASE WHEN total - sin > 0 THEN ROUND(bien::numeric / (total - sin) * 10, 2) ELSE 0 END AS nota
-        FROM k
-      )
-      UPDATE quiz_attempts
-      SET correct_answers = n.bien, incorrect_answers = n.mal, ungraded_answers = n.sin,
-          score = n.nota, passed = n.nota >= ${NOTA_DE_APROBACION}
-      FROM n
-      WHERE quiz_attempts.id = ${corta.intentoId}
-        AND EXISTS (SELECT 1 FROM classrooms c WHERE c.id = quiz_attempts.classroom_id AND c.teacher_id = ${teacherId})
-      RETURNING quiz_attempts.score, quiz_attempts.passed
-    `,
-  ])) as Fila[][]
-  const intento = resultados[2]?.[0]
-  if (!intento) throw new Error('No se pudo recalcular el intento')
-  return { correcta, nota: Number(intento.score), aprobado: Boolean(intento.passed) }
+  ])
+  return { correcta, nota: intento.score, aprobado: intento.passed }
 }
