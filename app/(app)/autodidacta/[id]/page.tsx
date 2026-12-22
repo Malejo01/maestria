@@ -43,6 +43,7 @@ import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autod
 import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { textoDeManana } from '@/lib/autodidacta-lista'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
+import { ResumenDeAvance } from '@/components/autodidacta/resumen-de-avance'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
@@ -392,6 +393,7 @@ export default function MateriaAutodidactaPage() {
   const practicar = (
     <PracticarAMedida
       conTema={Boolean(portal)}
+      conDatos={conResultados}
       idEstado="autodidacta-generando"
       esperando={espera === 'medida'}
       error={errorDeGen?.donde === 'medida' && !topeDe('medida') ? errorDeGen.texto : null}
@@ -520,6 +522,8 @@ export default function MateriaAutodidactaPage() {
         {/* BK4: si el botón «Practicar <tema>» no pudo armar la práctica, se dice acá (región siempre montada). */}
         <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
+      {/* P3-17 (C299): «Tu avance» bajo el encabezado en la cuenta; en el portal va después de «Elegí qué practicar» (más abajo). Solo con resultados. */}
+      {!portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} animar={cambios !== null} />}
       {/* COM5 · El tope mensual del básico: el texto (si el 402 no lo puso ya junto al botón), cómo seguir ahora y, sin cuenta, entrar con Google.
           La caja de los pases es el punto de enganche: COM4d la reemplaza por la del instituto. */}
       {(errorDeGen?.topeBasico || topeAgotado) && !generando && (
@@ -646,6 +650,7 @@ export default function MateriaAutodidactaPage() {
 
       {/* BV5: en modo portal «Practicá lo que quieras» va primero, también sin diagnóstico; el diagnóstico es una tarjeta opcional al final. */}
       {portal && practicar}
+      {portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} animar={cambios !== null} />}
       {/* CW3: el repaso del portal va DESPUÉS de «Practicá lo que quieras» (C176); sin preguntas la tarjeta no se dibuja. */}
       {portal && conResultados && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
       {portal && materia.practicas >= 1 && <GuardarProgreso volverA={`/i/${portal.slug}`} />}

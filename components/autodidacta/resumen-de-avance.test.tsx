@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { ResumenDeAvance } from './resumen-de-avance'
+import { AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
+
+afterEach(cleanup)
+
+const unidades = [
+  { id: 'u1', name: 'Números', topics: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] },
+  { id: 'u2', name: 'Geometría', topics: [{ name: 'D' }, { name: 'E' }] },
+]
+const e = (tema: string, estado: 'sabido' | 'reforzar' | 'sin_datos', correctas: number, total: number) => ({ tema, estado, correctas, total })
+
+describe('P3-17 · «Tu avance»', () => {
+  it('dice «N de M temas en Bien» en texto y la barra es aria-hidden', () => {
+    const { container } = render(<ResumenDeAvance unidades={unidades} estados={[e('A', 'sabido', 4, 4), e('B', 'sabido', 3, 3), e('C', 'sabido', 2, 2), e('D', 'reforzar', 1, 5)]} conResultados />)
+    expect(screen.getByRole('heading', { name: P.avance.titulo })).toBeTruthy()
+    expect(screen.getByText('3 de 5 temas en Bien')).toBeTruthy()
+    expect(container.querySelector('[data-avance-barra]')?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('la línea de detalle solo trae las partes mayores que 0, con «·»', () => {
+    render(<ResumenDeAvance unidades={unidades} estados={[e('A', 'sabido', 4, 4), e('B', 'reforzar', 1, 5)]} conResultados />)
+    // B flojo (1 de 5), C, D y E sin datos; ningún Regular.
+    expect(document.querySelector('[data-avance-detalle]')?.textContent).toBe(`${P.avance.aReforzar(1)} · ${P.resumenSinDatos(3)}`)
+  })
+
+  it('sin resultados no dibuja nada', () => {
+    const { container } = render(<ResumenDeAvance unidades={unidades} estados={[]} conResultados={false} />)
+    expect(container.innerHTML).toBe('')
+  })
+
+  it('con todos en Bien, lo dice sin «5 de 5» ni línea de detalle', () => {
+    render(<ResumenDeAvance unidades={[unidades[1]]} estados={[e('D', 'sabido', 3, 3), e('E', 'sabido', 3, 3)]} conResultados />)
+    expect(screen.getByText(P.avance.todoEnBien)).toBeTruthy()
+    expect(document.querySelector('[data-avance-detalle]')).toBeNull()
+  })
+
+  it('el enlace lleva al detalle por unidad', () => {
+    render(<ResumenDeAvance unidades={unidades} estados={[e('A', 'sabido', 4, 4)]} conResultados />)
+    expect(screen.getByRole('link', { name: P.avance.verPorUnidad }).getAttribute('href')).toBe('#progreso-unidades')
+  })
+
+  it('no dice que el progreso «queda guardado»', () => {
+    const { container } = render(<ResumenDeAvance unidades={unidades} estados={[e('A', 'sabido', 4, 4)]} conResultados />)
+    expect(container.textContent).not.toMatch(/guard/i)
+  })
+
+  it('los segmentos pintan su parte del total (sin animar, ancho fijo desde el primer cuadro)', () => {
+    const { container } = render(<ResumenDeAvance unidades={unidades} estados={[e('A', 'sabido', 4, 4), e('B', 'sabido', 3, 3)]} conResultados />)
+    const bien = container.querySelector('[data-nivel="bien"]') as HTMLElement
+    expect(bien.style.width).toBe('40%')
+  })
+})

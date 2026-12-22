@@ -923,6 +923,45 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
     expect(screen.queryByRole('heading', { name: T.loQueReforzar })).toBeNull()
     expect(container.querySelector('[data-progreso-unidades]')).toBeNull()
   })
+
+  it('P3-17 · portal con resultados: «Tu avance» va después de «Elegí qué practicar» y antes de la grilla; un solo título', async () => {
+    pedirJson.mockResolvedValueOnce({
+      data: conPracticas({ portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' }, acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } } }),
+    })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const sabes = await screen.findByRole('heading', { name: T.loQueSabes })
+    const practicar = container.querySelector('[data-practicar-a-medida]')!
+    const avance = container.querySelector('[data-resumen-de-avance]')!
+    expect(avance).toBeTruthy()
+    expect(screen.getAllByRole('heading', { name: 'Tu avance' }).length).toBe(1)
+    expect(practicar.compareDocumentPosition(avance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(avance.compareDocumentPosition(sabes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(container.querySelector('#progreso-unidades')).toBeTruthy()
+  })
+
+  it('P3-17 · cuenta con resultados: «Tu avance» va bajo el encabezado, antes de la práctica; sin resultados no hay tarjeta', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conPracticas() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: T.loQueReforzar })
+    const avance = container.querySelector('[data-resumen-de-avance]')!
+    expect(avance).toBeTruthy()
+    expect(avance.compareDocumentPosition(container.querySelector('[data-practicar-a-medida]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    cleanup()
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    const sin = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('button', { name: 'Hacer el diagnóstico' })
+    expect(sin.container.querySelector('[data-resumen-de-avance]')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Tu avance' })).toBeNull()
+  })
+
+  it('P3-17 · la cifra de «sin datos» de la tarjeta es la misma que cuenta el aviso de la página', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conPracticas({ unidades: [{ id: 'u1', name: 'U1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Límites' }] }] }) })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: T.loQueReforzar })
+    const detalle = container.querySelector('[data-avance-detalle]')?.textContent ?? ''
+    expect(detalle).toContain('1 tema sin datos')
+    expect(container.querySelector('[data-sin-evaluar]')?.textContent).toBe(T.sinDatosSinDiagnostico(1, 2))
+  })
 })
 
 describe('/autodidacta/[id] · BY7: pulido', () => {

@@ -11,6 +11,9 @@ import {
   progresoPorUnidad,
   queCambio,
   respuestasQueFaltan,
+  resumenDeLaMateria,
+  temasConPocasRespuestas,
+  temasSinEvaluar,
 } from './autodidacta-progreso'
 
 const e = (tema: string, estado: 'sabido' | 'reforzar' | 'sin_datos', correctas: number, total: number) => ({ tema, estado, correctas, total })
@@ -130,5 +133,38 @@ describe('BI2 · la práctica autodidacta llega a «Mi progreso»', () => {
   it('results-screen guarda el intento con el nombre de la materia como subject', () => {
     const fuente = readFileSync(resolve(__dirname, '../components/results-screen.tsx'), 'utf8')
     expect(fuente).toMatch(/cola\.encolar\(clientAttemptId, \{\s*subject: config\.subjectName,/)
+  })
+})
+
+describe('P3-17 · resumen de la materia', () => {
+  const unidades = [
+    { id: 'u1', name: 'Números', topics: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] },
+    { id: 'u2', name: 'Geometría', topics: [{ name: 'D' }, { name: 'E' }] },
+  ]
+  const estados = [e('A', 'sabido', 4, 4), e('B', 'reforzar', 3, 5), e('C', 'reforzar', 1, 5), e('D', 'sin_datos', 1, 1), e('Viejo', 'sabido', 9, 9)]
+
+  it('cuenta por nivel sobre los temas actuales de las unidades (un tema quitado no cuenta)', () => {
+    expect(resumenDeLaMateria(unidades, estados)).toEqual({ bien: 1, regular: 1, flojo: 1, sinDatos: 2, total: 5 })
+  })
+
+  it('la suma por unidad es igual a la cifra global', () => {
+    const porUnidad = progresoPorUnidad(unidades, estados).map((u) => u.resumen)
+    const suma = (k: 'bien' | 'regular' | 'flojo' | 'sinDatos' | 'total') => porUnidad.reduce((n, r) => n + r[k], 0)
+    const global = resumenDeLaMateria(unidades, estados)
+    for (const k of ['bien', 'regular', 'flojo', 'sinDatos', 'total'] as const) expect(global[k]).toBe(suma(k))
+  })
+
+  it('«sin datos» es lo mismo que cuenta la página: sin evaluar más pocas respuestas', () => {
+    const nombres = unidades.flatMap((u) => u.topics.map((t) => t.name))
+    expect(resumenDeLaMateria(unidades, estados).sinDatos).toBe(temasSinEvaluar(nombres, estados) + temasConPocasRespuestas(nombres, estados))
+  })
+
+  it('sin unidades, todo en cero', () => {
+    expect(resumenDeLaMateria([], estados)).toEqual({ bien: 0, regular: 0, flojo: 0, sinDatos: 0, total: 0 })
+  })
+
+  it('un tema con el mismo nombre en dos unidades cuenta en cada una, igual que el detalle', () => {
+    const repetido = [{ id: 'a', name: 'A', topics: [{ name: 'X' }] }, { id: 'b', name: 'B', topics: [{ name: 'X' }] }]
+    expect(resumenDeLaMateria(repetido, [e('X', 'sabido', 3, 3)])).toEqual({ bien: 2, regular: 0, flojo: 0, sinDatos: 0, total: 2 })
   })
 })
