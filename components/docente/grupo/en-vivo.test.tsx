@@ -361,6 +361,19 @@ describe('EnVivo · EQB2.2 y EQB14.2 · pliegue en todos los anchos', () => {
     expect(oculto(cuerpoPlegable())).toBe(false)
   })
 
+  it('EQB14.2b · abierto solo porque alguien rendía, queda abierto cuando termina el último', async () => {
+    const terminado = { ...datos, alumnos: [{ ...datos.alumnos[0], estado: 'termino' as const, abierta: null }] }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(respuestaOk(datos, '"v1"')).mockResolvedValue(respuestaOk(terminado, '"v2"')))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    expect(pliegue().getAttribute('aria-expanded')).toBe('true')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CADA_MS + 50)
+    })
+    expect(screen.getByText(T.nadie)).toBeTruthy()
+    expect(pliegue().getAttribute('aria-expanded')).toBe('true')
+  })
+
   it('EQB13.1 · con la demo señalando las casillas de preguntas, se despliega aunque nadie rinda', async () => {
     iniciarRecorrido([
       { ruta: '/teacher/grupos/4?pestaña=tareas', objetivo: 'grupo-quienes', texto: 'a', demo: true },

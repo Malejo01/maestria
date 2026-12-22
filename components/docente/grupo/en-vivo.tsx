@@ -260,7 +260,10 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
   const idPlegable = useId()
   // EQB13.1 · Si la demo señala las casillas de preguntas, se despliega: plegado, el globo no las encuentra.
   const senalaPreguntas = useRecorridoSenalaPreguntas()
-  const desplegado = pliegueManual ?? (rindiendo > 0 || senalaPreguntas)
+  // EQB14.2b · Si se abrió solo porque alguien rendía, queda abierto: no se cierra mientras la docente lo mira cuando termina el último.
+  const [seAbrioSolo, setSeAbrioSolo] = useState(false)
+  if (rindiendo > 0 && !seAbrioSolo) setSeAbrioSolo(true)
+  const desplegado = pliegueManual ?? (rindiendo > 0 || seAbrioSolo || senalaPreguntas)
   const plegable = desplegado ? '' : 'hidden'
 
   return (
