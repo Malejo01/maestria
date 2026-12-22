@@ -278,7 +278,7 @@ describe('PaginaDelGrupo — EQB17.3, decisión 20: el rótulo de la nota de tar
         }),
       )
       dibujar()
-      const esperado = modalidad === 'particular' ? T.resumen.promedioParticular : T.resumen.promedio
+      const esperado = modalidad === 'particular' ? T.resumen.promedioParticular : modalidad === 'curso' ? 'nota de tareas del curso' : T.resumen.promedio
       expect(await screen.findByText(esperado)).toBeTruthy()
       if (modalidad === 'particular') expect(screen.queryByText(T.resumen.promedio)).toBeNull()
       olvidarLecturas()

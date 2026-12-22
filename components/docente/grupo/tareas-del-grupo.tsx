@@ -92,7 +92,7 @@ export function TareasDelGrupo({
   cerrado?: boolean
 }) {
   // EQB1.2 · Para el particular, los textos que dicen «grupo» se cambian; el resto es el mismo.
-  const T = particular ? { ...T0, titulo: T0.particular.titulo, quitar: T0.particular.quitar, noSePudoCerrarAntesDeAbrir: T0.particular.noSePudoCerrarAntesDeAbrir, vacio: { ...T0.vacio, detalle: T0.particular.vacioDetalle }, quitarDialogo: { ...T0.quitarDialogo, titulo: T0.particular.quitarTitulo, detalle: T0.particular.quitarDetalle } } : { ...T0, titulo: v(T0.titulo), quitar: v(T0.quitar), vacio: { ...T0.vacio, detalle: v(T0.vacio.detalle), cerrado: v(T0.vacio.cerrado) }, quitarDialogo: { ...T0.quitarDialogo, titulo: (tarea: string) => v(T0.quitarDialogo.titulo('\u0000')).replace('\u0000', () => tarea), detalle: v(T0.quitarDialogo.detalle) } }
+  const T = particular ? { ...T0, titulo: T0.particular.titulo, quitar: T0.particular.quitar, noSePudoCerrarAntesDeAbrir: T0.particular.noSePudoCerrarAntesDeAbrir, vacio: { ...T0.vacio, detalle: T0.particular.vacioDetalle }, quitarDialogo: { ...T0.quitarDialogo, titulo: T0.particular.quitarTitulo, detalle: T0.particular.quitarDetalle } } : { ...T0, titulo: v(T0.titulo), quitar: v(T0.quitar), noSePudoCerrarAntesDeAbrir: v(T0.noSePudoCerrarAntesDeAbrir), vacio: { ...T0.vacio, detalle: v(T0.vacio.detalle), cerrado: v(T0.vacio.cerrado) }, quitarDialogo: { ...T0.quitarDialogo, titulo: (tarea: string) => v(T0.quitarDialogo.titulo('\u0000')).replace('\u0000', () => tarea), detalle: v(T0.quitarDialogo.detalle) } }
   const [error, setError] = useState<string | null>(null)
   const [ocupada, setOcupada] = useState<number | null>(null)
   // W2: la copia que se está mandando a otro grupo.
@@ -435,6 +435,7 @@ export function TareasDelGrupo({
             mensaje={recordatorioDe(tareaAbierta)}
             materiaId={materiaId ?? null}
             particular={particular}
+            vocabulario={v}
             cerrada={estaCerrada(tareaAbierta, ahora)}
             abreEl={abreEl(tareaAbierta, ahora)}
           />
@@ -515,6 +516,7 @@ export function TareasDelGrupo({
                       titulo={tarea.title}
                       materiaId={materiaId ?? null}
                       particular={particular}
+                      vocabulario={v}
                       cerrada={estaCerrada(tarea, ahora)}
                       abreEl={abreEl(tarea, ahora)}
                     />

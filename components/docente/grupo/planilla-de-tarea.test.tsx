@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlanillaDeTarea } from './planilla-de-tarea'
-import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 vi.mock('next/navigation', () => ({
@@ -379,5 +379,27 @@ describe('PlanillaDeTarea · EQB14.1', () => {
     expect(screen.queryByText(/Desde ese día/)).toBeNull()
     expect(document.querySelector('[data-faltan-resumen]')).toBeTruthy()
     expect(document.querySelector('[data-recordarle-en-fila]')).toBeTruthy()
+  })
+})
+
+describe('PlanillaDeTarea · EQB18.3b', () => {
+  const responder = (alumnos: unknown[]) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'M' }, alumnos }), { status: 200 })))
+
+  it('curso, sin alumnos: «en el curso»', async () => {
+    responder([])
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" vocabulario={vocabularioDe('curso')} />)
+    expect(await screen.findByText('Todavía no hay alumnos en el curso.')).toBeTruthy()
+  })
+
+  it('el lugar del «…» se reserva solo cuando la tarea ya abrió', async () => {
+    const ana = { memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }
+    responder([ana])
+    const { unmount } = render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" abreEl="25/12" />)
+    expect((await screen.findByRole('rowheader', { name: /Ana/ })).className).not.toContain('pr-14')
+    unmount()
+    responder([ana])
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
+    expect((await screen.findByRole('rowheader', { name: /Ana/ })).className).toContain('pr-14')
   })
 })

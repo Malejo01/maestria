@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 import { pedirJson } from '@/lib/pedir-json'
 import { Boton } from '@/components/sistema/boton'
-import { GUARDADO_DEL_RESULTADO, PRACTICA_SIN_CUENTA } from '@/lib/textos'
+import { GUARDADO_DEL_RESULTADO, PRACTICA_SIN_CUENTA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 const T = PRACTICA_SIN_CUENTA.docente
@@ -14,7 +14,16 @@ const T = PRACTICA_SIN_CUENTA.docente
  * chica al pie, prendida por defecto. Sin la migración 055 no se dibuja nada y
  * la práctica de invitados sigue prendida (la válvula está en el servidor).
  */
-export function PracticaDeInvitados({ grupoId, particular = false }: { grupoId: number; particular?: boolean }) {
+export function PracticaDeInvitados({
+  grupoId,
+  particular = false,
+  vocabulario: v = vocabularioDe(null),
+}: {
+  grupoId: number
+  particular?: boolean
+  /** EQB18.3 · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
+}) {
   const [estado, setEstado] = useState<{ disponible: boolean; activa: boolean } | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -51,7 +60,7 @@ export function PracticaDeInvitados({ grupoId, particular = false }: { grupoId: 
           {T.titulo}
         </h2>
         <div role="alert" className="nota flex flex-wrap items-center gap-2 text-texto">
-          <span>{particular ? T.noSePudoLeerParticular : T.noSePudoLeer}</span>
+          <span>{particular ? T.noSePudoLeerParticular : v(T.noSePudoLeer)}</span>
           <Boton variante="secundario" onClick={() => void leer()}>
             {GUARDADO_DEL_RESULTADO.reintentar}
           </Boton>
@@ -82,7 +91,7 @@ export function PracticaDeInvitados({ grupoId, particular = false }: { grupoId: 
           <span id="practica-invitados-detalle" className="nota text-texto-suave">
             {particular
               ? `${estado.activa ? T.activadaParticular : T.desactivadaParticular} ${T.detalleParticular}`
-              : `${estado.activa ? T.activada : T.desactivada} ${T.detalle}`}
+              : v(`${estado.activa ? T.activada : T.desactivada} ${T.detalle}`)}
           </span>
         </span>
       </label>

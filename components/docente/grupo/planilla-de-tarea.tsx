@@ -14,7 +14,7 @@ import { mensajeComoLeFue, mensajeRecordatorio } from '@/lib/mensajes-whatsapp'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { cuantasPorFiltro, filasVisibles, type Columna, type Direccion, type EstadoDePlanilla, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import { AccionesDeFila } from './acciones-de-fila'
@@ -133,12 +133,15 @@ export function PlanillaDeTarea({
   abreEl,
   materiaId = null,
   particular = false,
+  vocabulario: v = vocabularioDe(null),
   idTitulo,
 }: {
   /** EQB6.3b · El id del título: la región que monta la planilla se nombra con él (`aria-labelledby`). */
   idTitulo?: string
   /** EQB1.2 · Docente particular: el vacío no habla de «grupo». */
   particular?: boolean
+  /** EQB18.3 · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
   /** CI4 · La materia del grupo: «Armarle una tarea» desde el menú de la fila la lleva. */
   materiaId?: number | null
   grupoId: number
@@ -230,7 +233,7 @@ export function PlanillaDeTarea({
       {!abreEl && <EnVivo key={tareaId} grupoId={grupoId} tareaId={tareaId} buscandoAlumno={alumnos.length > 0} />}
       {abreEl && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4">{T.programadaSinAbrir(abreEl)}</p>}
       {alumnos.length === 0 ? (
-        <p className="cuerpo-s text-texto-suave">{vacio === 'sinEntrar' ? T.vacioSinEntrar : particular ? T.vacioParticular : T.vacio}</p>
+        <p className="cuerpo-s text-texto-suave">{vacio === 'sinEntrar' ? T.vacioSinEntrar : particular ? T.vacioParticular : v(T.vacio)}</p>
       ) : (
         <>
           {!abreEl && (
@@ -297,7 +300,7 @@ export function PlanillaDeTarea({
                 )}
                 {visibles.map(({ alumno }) => (
                   <tr key={alumno.memberId} role="row" className="sm:h-14 max-sm:relative max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:gap-x-3 max-sm:rounded-md max-sm:border max-sm:border-borde max-sm:bg-superficie-tarjeta max-sm:p-3" data-fila-de-alumno="">
-                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, 'pr-14 text-left font-medium text-texto sm:min-w-[14rem] sm:pr-3 max-sm:static max-sm:z-auto max-sm:bg-transparent max-sm:col-span-2 max-sm:border-b-0 max-sm:p-0')}>
+                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, !abreEl && 'pr-14', 'text-left font-medium text-texto sm:min-w-[14rem] sm:pr-3 max-sm:static max-sm:z-auto max-sm:bg-transparent max-sm:col-span-2 max-sm:border-b-0 max-sm:p-0')}>
                       <span className="flex items-center gap-1.5">
                         {alumno.intentos > 0 ? (
                           // CE5 · Quien entregó: su nombre abre sus respuestas en esta tarea.
