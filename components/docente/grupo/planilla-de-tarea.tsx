@@ -151,7 +151,6 @@ export function PlanillaDeTarea({
   cerrada?: boolean
 }) {
   const [alumnos, setAlumnos] = useState<AlumnoEnTarea[] | null>(null)
-  const [materia, setMateria] = useState<string | null>(null)
   // EQB1.2 · Los invitados que todavía no entraron: faltan, aunque no haya ningún alumno adentro.
   const [invitados, setInvitados] = useState(0)
   // Sin «En vivo» (la ruta lo avisa con `false`) no se sabe quién empezó: sin chips ni resumen nuevos.
@@ -173,7 +172,6 @@ export function PlanillaDeTarea({
         setAlumnos(respuesta.data.alumnos ?? [])
         setInvitados(Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados.length : 0)
         setEstadoDisponible(respuesta.data.estadoDisponible !== false)
-        setMateria(respuesta.data.tarea?.materia ?? null)
       }
     })
     return () => {
@@ -316,7 +314,7 @@ export function PlanillaDeTarea({
                             <ContarComoLeFue
                               etiqueta={W.contarComoLeFue}
                               para={alumno.nombre}
-                              mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: alumno.temasFlojos ?? [], materia: materia ?? mensaje.tarea, aciertos: alumno.aciertos ?? null })}
+                              mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: alumno.temasFlojos ?? [] })}
                             />
                           )}
                         </span>

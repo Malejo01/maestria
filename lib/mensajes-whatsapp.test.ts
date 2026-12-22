@@ -46,7 +46,7 @@ describe('mensajeRecordatorioAlGrupo', () => {
 describe('mensajeComoLeFue', () => {
   it('con nota y temas a reforzar', () => {
     const m = mensajeComoLeFue({ nombre: 'Lu', tarea: 'Fracciones', mejor: 7.5, reforzar: ['suma', 'resta', 'producto', 'otro'] })
-    expect(m).toBe('Hola Lu, hiciste la tarea de Fracciones. Tu mejor nota fue 7,5 de 10. Para reforzar: suma y resta.')
+    expect(m).toBe('Hola Lu, hiciste la tarea «Fracciones»: tu mejor nota fue 7,5 de 10. Para reforzar: suma y resta.')
   })
   it('sin temas y nota que no aprueba, cierre neutro y sin la nota', () => {
     const m = mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: 4, reforzar: [] })
@@ -55,7 +55,7 @@ describe('mensajeComoLeFue', () => {
   })
   it('AO7 · nota menor a 6: no dice el número, dice que hay temas para repasar', () => {
     expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'Fracciones', mejor: 4.5, reforzar: ['suma'] })).toBe(
-      'Hola Lu, hiciste la tarea de Fracciones y hay temas para repasar. Para reforzar: suma.',
+      'Hola Lu, hiciste la tarea «Fracciones» y hay temas para repasar. Para reforzar: suma.',
     )
   })
   it('AO7 · temas: máximo 2, nombre corto hasta «:» o «.», sin doble punto', () => {
@@ -65,7 +65,7 @@ describe('mensajeComoLeFue', () => {
       mejor: 8,
       reforzar: ['Fracciones: suma de fracciones con distinto denominador.', 'Ecuaciones. Despeje de incógnitas.', 'Tercero'],
     })
-    expect(m).toBe('Hola Lu, hiciste la tarea de X. Tu mejor nota fue 8,0 de 10. Para reforzar: Fracciones y Ecuaciones.')
+    expect(m).toBe('Hola Lu, hiciste la tarea «X»: tu mejor nota fue 8,0 de 10. Para reforzar: Fracciones y Ecuaciones.')
     expect(m).not.toContain('..')
   })
   it('AO7 · la nota 6 sí se dice', () => {
@@ -73,24 +73,29 @@ describe('mensajeComoLeFue', () => {
   })
   it('sin nada que reforzar felicita; sin nota no la nombra', () => {
     expect(mensajeComoLeFue({ nombre: null, tarea: 'X', mejor: 10, reforzar: [] })).toBe(
-      'Hola, hiciste la tarea de X. Tu mejor nota fue 10 de 10. Muy bien, seguí así.',
+      'Hola, hiciste la tarea «X»: tu mejor nota fue 10 de 10. Muy bien, seguí así.',
     )
     expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: null, reforzar: [] })).not.toContain('Muy bien')
   })
 })
 
-describe('BM2b · mensajeComoLeFue con la materia y los aciertos', () => {
-  it('sin temas flojos: la materia (no el título de la tarea), cuántas acertó y «Seguimos practicando»', () => {
-    const m = mensajeComoLeFue({ nombre: 'Lu Pérez', tarea: 'Matemática · tarea del 10/12', materia: 'Matemática', mejor: 5, reforzar: [], aciertos: { correctas: 5, total: 10 } })
-    expect(m).toBe('Hola Lu, hiciste la tarea de Matemática: acertaste 5 de 10. Seguimos practicando.')
-    expect(m).not.toMatch(/temas para repasar|tarea del/)
+describe('EQB9.6 · una sola base con y sin temas flojos', () => {
+  it('con temas flojos: tarea, mejor nota y «Para reforzar»', () => {
+    expect(mensajeComoLeFue({ nombre: 'Martina Gil', tarea: 'Tarea 2 · Función lineal', mejor: 6, reforzar: ['Pendiente'] })).toBe(
+      'Hola Martina, hiciste la tarea «Tarea 2 · Función lineal»: tu mejor nota fue 6,0 de 10. Para reforzar: Pendiente.',
+    )
   })
-  it('sin materia usa el título; con buena nota cierra con «Muy bien, seguí así»', () => {
-    expect(mensajeComoLeFue({ nombre: null, tarea: 'Fracciones', mejor: 9, reforzar: [], aciertos: { correctas: 9, total: 10 } })).toBe('Hola, hiciste la tarea de Fracciones: acertaste 9 de 10. Muy bien, seguí así.')
+  it('sin temas flojos: la misma base (la tarea, no la materia, y la nota de la planilla) y «Muy bien, seguí así.»', () => {
+    const m = mensajeComoLeFue({ nombre: 'Julieta Roca', tarea: 'Tarea 2 · Función lineal', mejor: 8, reforzar: [] })
+    expect(m).toBe('Hola Julieta, hiciste la tarea «Tarea 2 · Función lineal»: tu mejor nota fue 8,0 de 10. Muy bien, seguí así.')
+    expect(m).not.toContain('acertaste')
   })
-  it('con temas flojos sigue como antes (para reforzar)', () => {
-    expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', materia: 'Mate', mejor: 8, reforzar: ['suma'], aciertos: { correctas: 8, total: 10 } })).toContain('Para reforzar: suma.')
+  it('la nota sale con el formato de la planilla', () => {
+    expect(mensajeComoLeFue({ nombre: null, tarea: 'X', mejor: 7.25, reforzar: [] })).toContain(`tu mejor nota fue ${notaParaMensaje(7.25)}`)
   })
+})
+
+describe('BM2b · ultimaTareaParaContar', () => {
   it('ultimaTareaParaContar trae la materia y los aciertos de la última tarea', () => {
     const r = ultimaTareaParaContar([{ tarea: 'Matemática · tarea del 10/12', materia: 'Matemática', temas: [], correctas: 6, calificadas: 8, completadoEl: '2026-12-10', deTarea: true, diagnostico: false, asignacionId: 3 }], [])
     expect(r).toMatchObject({ materia: 'Matemática', aciertos: { correctas: 6, total: 8 } })
@@ -142,12 +147,12 @@ describe('ultimaTareaParaContar', () => {
 
 describe('EQB4.3 · mensajeComoLeFue con temas flojos de la ficha', () => {
   it('a quien está «Flojo» en un tema no le dice «seguí así»: nombra el tema', () => {
-    const m = mensajeComoLeFue({ nombre: 'Lucas Pérez', tarea: 'Fracciones', mejor: 9, reforzar: [], aciertos: { correctas: 9, total: 10 }, flojos: ['Triángulos'] })
+    const m = mensajeComoLeFue({ nombre: 'Lucas Pérez', tarea: 'Fracciones', mejor: 9, reforzar: [], flojos: ['Triángulos'] })
     expect(m).toContain('Para reforzar: Triángulos.')
     expect(m).not.toContain('seguí así')
   })
   it('sin flojos sigue igual', () => {
-    expect(mensajeComoLeFue({ nombre: null, tarea: 'X', mejor: 9, reforzar: [], aciertos: { correctas: 9, total: 10 }, flojos: [] })).toContain('Muy bien, seguí así.')
+    expect(mensajeComoLeFue({ nombre: null, tarea: 'X', mejor: 9, reforzar: [], flojos: [] })).toContain('Muy bien, seguí así.')
   })
   it('si la tarea tocó temas flojos, se nombran esos', () => {
     expect(mensajeComoLeFue({ nombre: null, tarea: 'X', mejor: 4, reforzar: ['Áreas'], flojos: ['Triángulos'] })).toContain('Para reforzar: Áreas.')
