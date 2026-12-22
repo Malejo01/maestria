@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { hashDelToken, nuevoTokenDeInvitacion, tokenConForma } from '@/lib/instituciones'
 import { destinatarioDisponible } from '@/lib/destinatario-server'
+import { tieneLa080 } from '@/lib/programas-compartidos-banco-server'
 import { tieneLa052 } from '@/lib/destinatarios-server'
 import {
   clavePar,
@@ -277,7 +278,7 @@ export async function descartarDuplicado(docenteId: string, classroomId: number,
 export function consultasDeUnion(
   viejo: string,
   nuevo: string,
-  opciones: { opcionales: ReadonlySet<string>; conLa052: boolean; conLa028: boolean; conMateriasPersonales?: boolean; conCursos?: boolean },
+  opciones: { opcionales: ReadonlySet<string>; conLa052: boolean; conLa028: boolean; conMateriasPersonales?: boolean; conCursos?: boolean; conBanco?: boolean },
 ) {
   const q = [
     // 1. La guarda.
@@ -365,6 +366,16 @@ export function consultasDeUnion(
   // Los repartos de práctica de la docente guardan los alumnos en un arreglo (`user_ids`, sin clave a users): si la persona nueva
   // quedara en el arreglo, al dejar de ser miembro perdería la práctica asignada (lib/reparto-practica-server.ts filtra por membresía).
   if (o.has('reparto_practicas')) q.push(sql`UPDATE reparto_practicas SET user_ids = ARRAY(SELECT DISTINCT unnest(array_replace(user_ids, ${nuevo}, ${viejo}))) WHERE ${nuevo} = ANY(user_ids) AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+  // COM2e (080): lo que le salió del banco del programa pasa a la persona vieja (una sola fila si las dos ya tenían la misma pregunta).
+  if (opciones.conBanco) {
+    q.push(sql`
+      INSERT INTO banco_programa_servidas (user_id, pregunta_id, servida_el)
+      SELECT ${viejo}, pregunta_id, servida_el FROM banco_programa_servidas
+      WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})
+      ON CONFLICT (user_id, pregunta_id) DO NOTHING
+    `)
+    q.push(sql`DELETE FROM banco_programa_servidas WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+  }
   // Las membresías: las que la persona vieja no tiene pasan a ella; las que ya tiene (el grupo de siempre) se sueltan, y con la
   // membresía se va su link personal (cascada): el link de la persona nueva ya no existe, el de la vieja sigue valiendo.
   q.push(sql`
@@ -411,6 +422,7 @@ export async function unirMiembros(docenteId: string, classroomId: number, viejo
     conLa028: await destinatarioDisponible(),
     conMateriasPersonales: columnas.materiasPersonales,
     conCursos: columnas.materiasPersonales && columnas.cursos,
+    conBanco: await tieneLa080(),
   })
   await sql.transaction(consultas)
   return 'ok'

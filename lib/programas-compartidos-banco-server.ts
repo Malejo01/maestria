@@ -2,7 +2,10 @@ import { sql } from '@/lib/db'
 import { huellaDePregunta } from '@/lib/banco-huella'
 import { captureRouteFailure } from '@/lib/observability'
 import { numericSignature } from '@/lib/question-dedup'
+import { normalizeUnits } from '@/lib/teacher-programs'
+import type { ProgramUnit } from '@/lib/types'
 import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+export { bancoDelProgramaPrendido } from '@/lib/programas-compartidos-banco'
 import { estimateCostUsd } from '@/lib/ai-usage'
 import { formatearUsd } from '@/lib/gasto-ia'
 import {
@@ -333,11 +336,6 @@ export async function institucionDelPrograma(programaId: number): Promise<number
   }
 }
 
-/** La segunda llave: sin `MAESTRIA_BANCO_DEL_PROGRAMA=1` el banco no se sirve, no se repone y no se muestra. */
-export function bancoDelProgramaPrendido(env: Record<string, string | undefined> = process.env): boolean {
-  return env.MAESTRIA_BANCO_DEL_PROGRAMA === '1'
-}
-
 /** El tope de gasto de un lote del botón del admin (USD). Sin la variable, o con algo que no es un número mayor que 0: `null`, y no hay botón. */
 export function topeDelLote(env: Record<string, string | undefined> = process.env): number | null {
   const crudo = env.MAESTRIA_BANCO_TOPE_USD_POR_LOTE
@@ -432,6 +430,8 @@ export interface DepsDelLote {
   precio(modelo: string, entrada: number, salida: number): number
   anotarUso(fila: FilaDeUso): Promise<void>
   log(mensaje: string): void
+  /** Engancha lo que hay que hacer al recibir SIGINT/SIGTERM (el script). Devuelve cómo soltarlo. La ruta no lo usa. */
+  alInterrumpir?(alRecibir: () => void): () => void
 }
 
 const dolar = (n: number) => formatearUsd(n, 4)
@@ -468,6 +468,13 @@ export async function armarLote(
   }
 
   const unidadClave = temas[0]?.unidadClave ?? null
+  const soltar =
+    d.alInterrumpir?.(() => {
+      if (!controlador.signal.aborted) {
+        d.log('\nInterrumpido: se corta y se cierra el lote como «cortado».')
+        controlador.abort()
+      }
+    }) ?? (() => {})
   const id = await d.abrirLote({ programaId: programa.id, unidadClave, pedidoPor: usuario, estimadoUsd: estimacion.p90Usd, topeUsd: maxUsd })
   const temporizador =
     entrada.plazoMs && entrada.plazoMs > 0
@@ -506,6 +513,7 @@ export async function armarLote(
     throw error
   } finally {
     if (temporizador) clearTimeout(temporizador)
+    soltar()
   }
 }
 
@@ -635,4 +643,40 @@ export function depsDelLoteDeLaRuta(params: {
     },
     log: params.log ?? (() => {}),
   }
+}
+
+export interface MateriaParaElBanco {
+  programaId: number
+  /** El programa es de un instituto (`institucion_id`). */
+  programaConInstituto: boolean
+  /** El temario del programa en el servidor (la autoridad de los temas que entran al banco). */
+  temario: unknown
+  /** La copia de la alumna: sus temas, con sus ids. */
+  unidades: ProgramUnit[]
+  area: string | null
+  /** El nombre de la materia en la base (`teacher_programs.subject_name`). */
+  subject: string
+}
+
+/** COM2d · Lo que el banco necesita de la materia personal: su programa compartido, el temario de éste y la copia de la alumna. null si no tiene programa o no hay 080. */
+export function materiaParaElBanco(materiaId: number): Promise<MateriaParaElBanco | null> {
+  return conValvula<MateriaParaElBanco | null>('materiaParaElBanco', null, async () => {
+    const filas = (await sql`
+      SELECT pc.id AS programa_id, pc.institucion_id, pc.temario, t.units, t.pedagogy_profile, t.subject_name
+      FROM teacher_programs t
+      JOIN programas_compartidos pc ON pc.id = (to_jsonb(t) ->> 'programa_compartido_id')::int
+      WHERE t.id = ${materiaId}
+    `) as { programa_id: number; institucion_id: number | null; temario: unknown; units: unknown; pedagogy_profile: unknown; subject_name: string }[]
+    const f = filas[0]
+    if (!f) return null
+    const area = ((f.pedagogy_profile ?? {}) as { area?: unknown }).area
+    return {
+      programaId: Number(f.programa_id),
+      programaConInstituto: f.institucion_id != null,
+      temario: f.temario,
+      unidades: normalizeUnits(f.units),
+      area: typeof area === 'string' ? area : null,
+      subject: String(f.subject_name ?? ''),
+    }
+  })
 }

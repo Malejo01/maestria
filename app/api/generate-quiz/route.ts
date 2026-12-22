@@ -36,7 +36,9 @@ import { acotarPedidoDelInvitado, MAXIMO_DE_PREGUNTAS_DEL_PORTAL, mensajeDeRecha
 import { gruposDelInvitado } from '@/lib/practica-invitado-server'
 import { temasPedidosAbiertos } from '@/lib/practica-temas'
 import { temasAbiertosParaElAlumno } from '@/lib/practica-temas-server'
-import { codificarEvento, pideStream, TIPO_NDJSON, type EventoDeGeneracion } from '@/lib/stream-generacion'
+import { codificarEvento, idDePregunta, pideStream, TIPO_NDJSON, type EventoDeGeneracion } from '@/lib/stream-generacion'
+import { pedidoSinTextoPropio, prepararBanco, reponerAlBanco, servirDelBanco, type ContextoDelBanco, type PreguntaEmitida } from '@/lib/programas-compartidos-banco-practica'
+import { marcarServidas } from '@/lib/programas-compartidos-banco-server'
 import { avisosVigentes, frasesDeAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { TIPOS_PEDIDOS } from '@/lib/textos'
@@ -144,6 +146,8 @@ export async function POST(req: Request) {
   // gratis (diagnóstico y dos prácticas) o con el pase; y la IA va a su propio
   // tope ('autodidacta'), con el gasto anotado por alumno.
   let autodidacta: { userId: string; programId: number; tipo: TipoDeResultado } | null = null
+  // COM2d: lo que decide si la práctica sale del banco del programa (una cuenta con pase vigente genera como siempre).
+  let paseVigenteDeLaCuenta = false
   if (params.teacherProgramId) {
     // BV5 · Un invitado que es dueño de una materia del portal genera sin pase y sin el 402; con cualquier otra materia personal sigue el 403.
     const delPortal = portalDelInvitado?.portal != null
@@ -157,6 +161,31 @@ export async function POST(req: Request) {
         return Response.json({ questions: [], error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
       }
       autodidacta = { userId: viewer.id, programId: params.teacherProgramId, tipo }
+      paseVigenteDeLaCuenta = acceso.acceso.pase !== null
+    }
+  }
+
+  // COM2d (C264, C265): antes del guard. Con el banco prendido y alcanzando, la práctica no llama a la IA ni al guard.
+  // Si se agota un tema, o el banco falla, se genera entera como siempre (y lo verificado se repone al banco).
+  let bancoParaReponer: ContextoDelBanco | null = null
+  if (autodidacta && viewer) {
+    const banco = await prepararBanco({ materiaId: autodidacta.programId, tipo: autodidacta.tipo, esInvitadoDelPortal: portalDelInvitado?.portal != null, paseVigente: paseVigenteDeLaCuenta })
+    if (banco) {
+      try {
+        // Antes de sumarle lo que el servidor agrega a las previas: solo un pedido sin texto propio repone al banco compartido.
+        const puedeReponer = pedidoSinTextoPropio(params, banco, viewer.isGuest)
+        const servido = await servirDelBanco(banco, viewer.id, params)
+        if (servido.ok) {
+          const contexto = { userId: viewer.id, programId: autodidacta.programId, tipo: autodidacta.tipo }
+          return pideStream(req.headers)
+            ? respuestaDelBancoEnVivo({ ...servido, autodidacta: contexto })
+            : await respuestaDelBancoJson({ ...servido, autodidacta: contexto })
+        }
+        params = { ...params, previousQuestions: [...params.previousQuestions, ...servido.previasExtra] }
+        if (puedeReponer) bancoParaReponer = banco
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_servir' })
+      }
     }
   }
 
@@ -192,7 +221,7 @@ export async function POST(req: Request) {
   // AM1: con `Accept: application/x-ndjson` la respuesta es un stream (lib/stream-generacion.ts).
   // Todo lo de arriba (400/402/403/409 y el guard) ya respondió JSON como siempre.
   if (pideStream(req.headers)) {
-    return respuestaEnVivo({ params, guard, collectUsage, observar, usageParts, cuentas, autodidacta, signal: req.signal })
+    return respuestaEnVivo({ params, guard, collectUsage, observar, usageParts, cuentas, autodidacta, signal: req.signal, bancoParaReponer })
   }
 
   // BE1: al alumno (y al invitado) la práctica le llega con las claves verificadas, igual que las tareas.
@@ -217,6 +246,8 @@ export async function POST(req: Request) {
     }
 
     await guard.finish(sumUsage(...usageParts))
+    // COM2d: lo verificado se suma al banco del programa.
+    if (bancoParaReponer) await reponerAlBanco(bancoParaReponer, result.questions.map((q) => ({ pregunta: q as unknown as Record<string, unknown> })), verificaParaElAlumno(guard.viewer), idModeloPara('generar_cuestionario'))
     // CQ1 (D2): el diagnóstico NO se anota al generar: se firma un cobro y se descuenta al responder la primera pregunta
     // (`/api/autodidacta/[id]/uso`, o `resultados`). Práctica y simulacro siguen contando al generar, como siempre.
     let cobro: Awaited<ReturnType<typeof firmarCobro>> | null = null
@@ -286,8 +317,11 @@ function respuestaEnVivo(ctx: {
   autodidacta: { userId: string; programId: number; tipo: TipoDeResultado } | null
   /** El pedido del navegador: si se va, no se piden más lotes. */
   signal?: AbortSignal
+  /** COM2d: el banco del programa al que se repone lo verificado. */
+  bancoParaReponer?: ContextoDelBanco | null
 }) {
   const { params, guard, usageParts, cuentas, autodidacta } = ctx
+  const emitidasParaElBanco: PreguntaEmitida[] = []
   const corte = new AbortController()
   ctx.signal?.addEventListener('abort', () => corte.abort(), { once: true })
   const codificador = new TextEncoder()
@@ -331,6 +365,7 @@ function respuestaEnVivo(ctx: {
           enVivo: {
             alPregunta: ({ id, indice, pregunta, sinVerificar }) => {
               recibidas++
+              if (ctx.bancoParaReponer) emitidasParaElBanco.push({ pregunta: pregunta as unknown as Record<string, unknown>, ...(sinVerificar ? { sinVerificar: true } : {}) })
               // CQ1: el diagnóstico no se anota acá (se cobra al responder).
               if (autodidacta && autodidacta.tipo !== 'diagnostico' && !usoAnotado) {
                 const { userId, programId, tipo } = autodidacta
@@ -352,6 +387,8 @@ function respuestaEnVivo(ctx: {
           enviar({ tipo: 'error', mensaje: result.message, status: 409 })
         } else {
           if (usoAnotado) await usoAnotado
+          // COM2d: lo verificado se suma al banco antes del `fin` (como las anotaciones del verificador).
+          if (ctx.bancoParaReponer) await reponerAlBanco(ctx.bancoParaReponer, emitidasParaElBanco, verificaParaElAlumno(guard.viewer), idModeloPara('generar_cuestionario'))
           const frases = frasesDeAvisos(avisosVigentes(result.avisosDeTipos ?? [], result.questions), (t) => ETIQUETA_DE_TIPO[t], TIPOS_PEDIDOS)
           for (const mensaje of frases) enviar({ tipo: 'aviso', mensaje })
           enviar({ tipo: 'fin', recibidas, faltan: result.faltan ?? Math.max(0, params.questionCount - recibidas) })
@@ -396,6 +433,77 @@ function respuestaEnVivo(ctx: {
       'Cache-Control': 'no-store, no-transform',
       'X-Accel-Buffering': 'no',
     },
+  })
+}
+
+/** COM2d · Anota lo servido del banco. Nunca rompe la respuesta: si falla, se captura sin datos de la alumna. */
+async function anotarServidas(userId: string, ids: number[]) {
+  try {
+    await marcarServidas(userId, ids)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_marcar_servidas' })
+  }
+}
+
+type ServidoParaResponder = { preguntas: Question[] | unknown[]; ids: number[]; autodidacta: { userId: string; programId: number; tipo: TipoDeResultado } }
+
+/** COM2d · Lo del banco como `{ questions }`: el mismo cuerpo que la generación (con el `cobro` si es diagnóstico). */
+async function respuestaDelBancoJson(s: ServidoParaResponder) {
+  const { autodidacta } = s
+  let cobro: Awaited<ReturnType<typeof firmarCobro>> | null = null
+  if (autodidacta.tipo === 'diagnostico') cobro = await firmarCobro(autodidacta.userId, autodidacta.programId)
+  else await registrarUso(autodidacta.userId, autodidacta.programId, autodidacta.tipo)
+  await anotarServidas(autodidacta.userId, s.ids)
+  return Response.json({ questions: s.preguntas, ...(cobro ? { cobro } : {}) })
+}
+
+/** COM2d · Lo del banco con el contrato del stream de siempre: `inicio` (con el `cobro` del diagnóstico), una `pregunta` por cada una y `fin`. */
+function respuestaDelBancoEnVivo(s: ServidoParaResponder) {
+  const { autodidacta } = s
+  const codificador = new TextEncoder()
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let cerrado = false
+      const enviar = (evento: EventoDeGeneracion) => {
+        if (cerrado) return
+        try {
+          controller.enqueue(codificador.encode(codificarEvento(evento)))
+        } catch {
+          cerrado = true
+        }
+      }
+      let usoAnotado: Promise<void> | null = null
+      try {
+        const cobro = autodidacta.tipo === 'diagnostico' ? await firmarCobro(autodidacta.userId, autodidacta.programId) : null
+        enviar({ tipo: 'inicio', total: s.preguntas.length, ...(cobro ? { cobro } : {}) })
+        s.preguntas.forEach((pregunta, indice) => {
+          // CC1: la práctica se cuenta una vez, al salir la primera pregunta; el diagnóstico, nunca acá.
+          if (indice === 0 && autodidacta.tipo !== 'diagnostico') {
+            const { userId, programId, tipo } = autodidacta
+            usoAnotado = registrarUso(userId, programId, tipo)
+              .catch(() => registrarUso(userId, programId, tipo))
+              .catch((error) => captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'registrar_uso_stream' }))
+          }
+          enviar({ tipo: 'pregunta', id: idDePregunta(), indice, pregunta: pregunta as Question })
+        })
+        await anotarServidas(autodidacta.userId, s.ids)
+        if (usoAnotado) await usoAnotado
+        enviar({ tipo: 'fin', recibidas: s.preguntas.length, faltan: 0 })
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: '/api/generate-quiz', status: 500, operation: 'banco_stream' })
+        enviar({ tipo: 'error', mensaje: ERRORES_API.laIaNoPudoGenerarEl, status: 502 })
+      } finally {
+        cerrado = true
+        try {
+          controller.close()
+        } catch {
+          // Ya estaba cerrado.
+        }
+      }
+    },
+  })
+  return new Response(stream, {
+    headers: { 'Content-Type': `${TIPO_NDJSON}; charset=utf-8`, 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' },
   })
 }
 

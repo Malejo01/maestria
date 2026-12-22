@@ -16,6 +16,15 @@
  * - El gasto queda en `ai_usage_log` con `endpoint = 'banco_programa'` (generación y verificador), `is_guest = false`, a nombre del
  *   admin ficticio de staging (`--usuario=`, por defecto `stg-admin-qa`; lo crea `scripts/qa/admin-de-prueba-staging.ts`).
  *
+ * - Si el proceso recibe SIGINT o SIGTERM, corta (como si hubiera llegado al tope), cierra el lote como `cortado` con lo gastado
+ *   y sale. Un segundo Ctrl+C sale en el acto. Un lote que igual quedó `corriendo` (kill -9, corte de luz) bloquea el programa:
+ *   `--rescatar-lote=<id>` lo pasa a `fallido`, solo si está `corriendo` hace más de 15 minutos. Va a staging por defecto; contra
+ *   producción pide la misma confirmación de `db-target` (`CONFIRM_PRODUCTION=<proyecto>` o escribir el id).
+ * - MARGEN DEL TOPE: el corte se decide al terminar una llamada, así que lo que ya estaba en vuelo igual se cobra. El gasto
+ *   puede pasar el tope por, como mucho, una generación más su verificación (las llamadas en vuelo de cada tema; ver CX4 para
+ *   el costo de una generación con su verificación). Con `--max-usd` chico en relación con esa suma, el exceso es proporcionalmente
+ *   grande: poné el tope con ese margen en cuenta. Además el gasto es un piso (no ve el pensamiento del modelo).
+ *
  * Ningún precio vive acá: salen de `lib/ai-usage.ts` y de las filas medidas de `ai_usage_log`.
  */
 import type { Sql } from './lib/db-target'
@@ -56,13 +65,25 @@ export interface Argumentos {
   real: boolean
   maxUsd: number | null
   usuario: string
+  /** Pasa a `fallido` un lote colgado en `corriendo` (más de 15 minutos). Excluye todo lo demás. */
+  rescatarLote: number | null
 }
+
+/** Un lote `corriendo` más nuevo que esto todavía puede estar andando: no se rescata. */
+export const MINUTOS_PARA_RESCATAR_UN_LOTE = 15
 
 export const USUARIO_DE_PRUEBA = 'stg-admin-qa'
 
 const valorDe = (argv: string[], nombre: string): string | undefined => argv.find((a) => a.startsWith(`--${nombre}=`))?.slice(nombre.length + 3)
 
 export function leerArgumentos(argv: string[]): Argumentos {
+  const crudoRescate = valorDe(argv, 'rescatar-lote')
+  if (crudoRescate !== undefined) {
+    const id = Number(crudoRescate)
+    if (!Number.isInteger(id) || id < 1) throw new Error('--rescatar-lote tiene que ser el id (entero desde 1) de un lote.')
+    if (argv.includes('--real') || argv.includes('--estimar')) throw new Error('--rescatar-lote va solo: no se combina con --real ni --estimar.')
+    return { programa: '', unidad: null, estimar: false, real: false, maxUsd: null, usuario: valorDe(argv, 'usuario') ?? USUARIO_DE_PRUEBA, rescatarLote: id }
+  }
   const programa = (valorDe(argv, 'programa') ?? '').trim()
   if (!programa) throw new Error('Falta --programa=<id o slug>.')
   const real = argv.includes('--real')
@@ -86,7 +107,7 @@ export function leerArgumentos(argv: string[]): Argumentos {
     if (maxUsd === null) throw new Error('--real exige --max-usd=<n>: sin tope no se llama a la IA.')
     if (unidad === null) throw new Error('--real exige --unidad=<n>: un lote es una unidad.')
   }
-  return { programa, unidad, estimar, real, maxUsd, usuario: valorDe(argv, 'usuario') ?? USUARIO_DE_PRUEBA }
+  return { programa, unidad, estimar, real, maxUsd, usuario: valorDe(argv, 'usuario') ?? USUARIO_DE_PRUEBA, rescatarLote: null }
 }
 
 // ─── El gasto y el corte ─────────────────────────────────────────────────────
@@ -109,6 +130,10 @@ export async function escribirUso(sql: Sql, fila: FilaDeUso): Promise<void> {
 export interface DepsDelScript extends DepsDelLote {
   cargarPrograma(clave: string): Promise<ProgramaDelLote | null>
   costos(): Promise<CostosDelBanco>
+  /** Engancha lo que hay que hacer al recibir SIGINT/SIGTERM. Devuelve cómo soltarlo. */
+  alInterrumpir(alRecibir: () => void): () => void
+  /** Pasa a `fallido` un lote `corriendo` de más de 15 minutos. */
+  rescatarLote(id: number): Promise<'rescatado' | 'reciente' | 'no-existe' | 'no-corriendo'>
 }
 
 const dolar = (n: number) => `USD ${n.toFixed(4)}`
@@ -124,6 +149,14 @@ function imprimirEstimacion(d: DepsDelScript, programa: ProgramaDelLote, temas: 
 /** La corrida entera, con todo lo de afuera inyectado (los tests la usan con la IA simulada). */
 export async function ejecutar(argv: string[], d: DepsDelScript): Promise<ResultadoDelScript | null> {
   const args = leerArgumentos(argv)
+  if (args.rescatarLote !== null) {
+    const r = await d.rescatarLote(args.rescatarLote)
+    if (r === 'no-existe') throw new Error(`El lote ${args.rescatarLote} no existe.`)
+    if (r === 'no-corriendo') throw new Error(`El lote ${args.rescatarLote} no está «corriendo»: no hay nada que rescatar.`)
+    if (r === 'reciente') throw new Error(`El lote ${args.rescatarLote} empezó hace menos de ${MINUTOS_PARA_RESCATAR_UN_LOTE} minutos: puede seguir andando. Probá más tarde.`)
+    d.log(`Lote ${args.rescatarLote} rescatado: pasó a «fallido».`)
+    return null
+  }
   const programa = await d.cargarPrograma(args.programa)
   if (!programa) throw new Error(`No encuentro el programa «${args.programa}» (probé por id y por slug).`)
   const temas = seleccionarTemas(programa.temario, args.unidad)
@@ -210,6 +243,32 @@ async function armarDepsReales(sql: Sql, usuario: string): Promise<DepsDelScript
     precio: uso.estimateCostUsd,
     anotarUso: (fila) => escribirUso(sql, { ...fila, userId: usuario }),
     log: (m) => console.log(m),
+    alInterrumpir: (alRecibir) => {
+      const manejador = () => {
+        if (interrumpido) process.exit(130)
+        interrumpido = true
+        alRecibir()
+      }
+      let interrumpido = false
+      process.on('SIGINT', manejador)
+      process.on('SIGTERM', manejador)
+      return () => {
+        process.off('SIGINT', manejador)
+        process.off('SIGTERM', manejador)
+      }
+    },
+    rescatarLote: async (id) => {
+      const rescatados = (await sql`
+        UPDATE banco_programa_lotes
+        SET estado = 'fallido', terminado_el = NOW()
+        WHERE id = ${id} AND estado = 'corriendo' AND empezado_el < NOW() - make_interval(mins => ${MINUTOS_PARA_RESCATAR_UN_LOTE})
+        RETURNING id
+      `) as unknown[]
+      if (rescatados.length > 0) return 'rescatado'
+      const filas = (await sql`SELECT estado FROM banco_programa_lotes WHERE id = ${id}`) as { estado: string }[]
+      if (filas.length === 0) return 'no-existe'
+      return filas[0].estado === 'corriendo' ? 'reciente' : 'no-corriendo'
+    },
   }
 }
 
@@ -220,8 +279,10 @@ async function main() {
   const args = leerArgumentos(argv.filter((a) => !a.startsWith('--env=')))
 
   const { resolveDbTarget } = await import('./lib/db-target')
-  const target = await resolveDbTarget({ action: `armar el banco del programa ${args.programa}`, destructive: args.real })
-  if (target.isRealProduction) throw new Error('Este script no corre contra producción. Usá --env=staging.')
+  const rescate = args.rescatarLote !== null
+  // El rescate escribe: contra producción pide la confirmación de db-target (CONFIRM_PRODUCTION), no hay otra vía.
+  const target = await resolveDbTarget({ action: rescate ? `rescatar el lote ${args.rescatarLote}` : `armar el banco del programa ${args.programa}`, destructive: args.real || rescate })
+  if (target.isRealProduction && !rescate) throw new Error('Este script no corre contra producción. Usá --env=staging.')
 
   if (args.real) {
     const { cargarClavesDeIA } = await import('./qa/lib/entorno')
@@ -242,7 +303,7 @@ async function main() {
     }
     return `ai_usage_log: ${u.n} filas · banco_programa_lotes: ${lotes ?? 'sin la 080'}`
   }
-  const antes = args.real ? null : await contar()
+  const antes = args.real || rescate ? null : await contar()
   if (antes) console.log(`Antes   → ${antes}`)
 
   await ejecutar(argv.filter((a) => !a.startsWith('--env=')), await armarDepsReales(target.sql, args.usuario))
