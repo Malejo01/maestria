@@ -206,6 +206,20 @@ describe('EQB12.2b · la siembra no tapa una escritura ni un cambio externo', ()
     expect(fetchMock.mock.calls.filter(([u]) => u === '/api/teacher/plan')).toHaveLength(1)
   })
 
+  it('EQB13.3 · con dos pantallas que usan el plan, volver a la pestaña hace UN solo GET (lo comparten)', async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ plan: { alumnos: 7 }, renovar: null }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const a = renderHook(() => usePlanDocente('a', plan))
+    const b = renderHook(() => usePlanDocente('a', plan))
+    await act(async () => {
+      await vaciarPromesas()
+    })
+    act(() => visibilidad('visible'))
+    await waitFor(() => expect(a.result.current.datos?.plan).toMatchObject({ alumnos: 7 }))
+    await waitFor(() => expect(b.result.current.datos?.plan).toMatchObject({ alumnos: 7 }))
+    expect(fetchMock.mock.calls.filter(([u]) => u === '/api/teacher/plan')).toHaveLength(1)
+  })
+
   it('al desmontar no queda el listener', async () => {
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ plan: {}, renovar: null }), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
