@@ -435,6 +435,17 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(screen.getByRole('button', { name: 'Aprobada: pregunta 1' }).getAttribute('aria-pressed')).toBe('true')
   })
 
+  it('EQB9.7 · la barra pegada es opaca, con borde, y al entrar el foco va a «Revisá y aprobá»', () => {
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+    const titulo = document.querySelector('[data-titulo-de-la-pantalla]') as HTMLElement
+    expect(titulo.textContent).toBe('Revisá y aprobá')
+    expect(document.activeElement).toBe(titulo)
+    const barra = titulo.closest('.sticky') as HTMLElement
+    expect(barra.className).toContain('bg-superficie-base')
+    expect(barra.className).not.toMatch(/bg-superficie-base\//)
+    expect(barra.className).toContain('border-borde')
+  })
+
   it('LS195 · el nombre accesible de cada botón de la pregunta empieza con su texto visible', async () => {
     const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)

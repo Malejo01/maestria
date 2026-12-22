@@ -149,6 +149,12 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
     focoAlEditor.current = false
     enfocarEditor(document.querySelector<HTMLElement>(`[data-editor-de="${editando}"]`))
   }, [editando])
+  // EQB9.7 · Al entrar, el foco va al título de la pantalla («Revisá y aprobá») y no al h1 «Mis tareas». Dentro de un diálogo, el foco ya es del diálogo.
+  const refDelTituloDeLaPantalla = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (document.activeElement?.closest('[role="dialog"]')) return
+    refDelTituloDeLaPantalla.current?.focus({ preventScroll: true })
+  }, [])
   const [guardando, setGuardando] = useState(false)
   /** AM5: mientras sea borrador no se manda; «Listo: guardar» lo pasa a listo (la parte 2 reemplaza esto). */
   const [esBorrador, setEsBorrador] = useState(Boolean(quiz.borrador))
@@ -424,7 +430,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
     <div className="space-y-4">
       {/* Barra fija: el estado de "sin guardar" tiene que estar siempre a la
           vista, no al final de una lista de 20 preguntas. */}
-      <div className="sticky top-[var(--alto-barra,0px)] z-20 -mx-2 flex flex-wrap items-center gap-2 border-b bg-superficie-base/95 px-2 py-3">
+      <div className="sticky top-[var(--alto-barra,0px)] z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-3">
         <Button variant="ghost" size="sm" className="min-h-11" onClick={intentarSalir}>
           <ArrowLeft className="mr-1 h-4 w-4" />
           {RC.volver}
@@ -436,7 +442,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             fila con el estado de guardado. Desde sm es el bloque de siempre (título arriba, progreso abajo). */}
         <div data-titulo-de-cabecera className="contents sm:block sm:min-w-0 sm:flex-1">
           {/* AB7: el paso se llama «Revisá y aprobá»: nada le llega al alumno sin tu OK. */}
-          <p className="etiqueta basis-full uppercase text-texto-suave sm:basis-auto">{REVISA_Y_APROBA.titulo}</p>
+          <p ref={refDelTituloDeLaPantalla} tabIndex={-1} data-titulo-de-la-pantalla className="etiqueta basis-full uppercase text-texto-suave outline-none sm:basis-auto">{REVISA_Y_APROBA.titulo}</p>
           {/* AU6c · A 390 px el título pasa a dos líneas (con «…» sólo si es muy largo): «Diagnóstico…» cortado no decía qué se revisa. */}
           {tituloComoPagina ? (
             <h1 className="line-clamp-2 basis-full break-words cuerpo-s font-semibold sm:basis-auto">{quiz.title}</h1>

@@ -220,6 +220,17 @@ describe('CG6 · «Mandada a…» en Guardadas', () => {
     }
   })
 
+  it('EQB9.7 · «Mandar de nuevo» es principal sólo en la primera tarjeta; las demás van en contorno', () => {
+    const mandadas = [grupo(1, '3.º B')]
+    render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, id: 1, mandadas }, { ...quiz, id: 2, mandadas }, { ...quiz, id: 3, mandadas }] })} />)
+    const botones = screen.getAllByRole('button', { name: /^Mandar de nuevo/ })
+    expect(botones).toHaveLength(3)
+    const clase = (b: HTMLElement) => b.className
+    expect(clase(botones[1])).toBe(clase(botones[2]))
+    expect(clase(botones[0])).not.toBe(clase(botones[1]))
+    expect(clase(botones[1])).toContain('border')
+  })
+
   it('a todo un grupo, a varios grupos y a tres alumnos: las tres líneas exactas', () => {
     con([grupo(1, '3.º B')])
     expect(screen.getByText('Mandada a 3.º B')).toBeTruthy()

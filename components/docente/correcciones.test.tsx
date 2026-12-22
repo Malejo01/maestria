@@ -54,6 +54,14 @@ describe('BM2a · «Corregir respuestas»', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('EQB9.7 · con una sugerencia ya cargada, el botón dice «Sugerir de nuevo»', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => res({ sugerencia: sug })))
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir nota' }))
+    expect(await screen.findByRole('button', { name: 'Sugerir de nuevo' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Sugerir nota' })).toBeNull()
+  })
+
   it('al confirmar, queda un mensaje de listo en una región role=status que ya estaba montada', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true })))
     const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), ensayo(2)]} />)

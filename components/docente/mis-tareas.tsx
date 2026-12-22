@@ -394,7 +394,9 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                           </Boton>
                         ) : (
                           /* Una sola acción principal por tarea: mandarla. */
+                          /* EQB9.7 · «Mandar de nuevo» pesa como principal sólo en la primera tarjeta: en una lista larga, las demás van en contorno. */
                           <Boton
+                            variante={i > 0 && !necesitaRevision(quiz) && yaSeMando(quiz.mandadas) ? 'secundario' : 'principal'}
                             className="self-start"
                             data-recorrido="asignar"
                             aria-label={ETIQUETAS_ACCESIBLES.conContexto(necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : (yaSeMando(quiz.mandadas) ? T.mandarDeNuevo : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)), quiz.title)}
