@@ -1437,9 +1437,9 @@ export const REVISA_Y_APROBA = {
   quitarEtiqueta: (n: number) => `Quitar la pregunta ${n}`,
   /** LS195 · Visible: «Listo». */
   terminarEdicionEtiqueta: 'Listo: terminar edición',
-  /** LS201 · el texto visible («Editar», «Regenerar») va al principio del nombre accesible. */
+  /** LS201 · el texto visible («Editar», «Rehacer») va al principio del nombre accesible. */
   editarEtiqueta: 'Editar pregunta',
-  regenerarEtiqueta: 'Regenerar pregunta',
+  regenerarEtiqueta: 'Rehacer pregunta',
   /** EQB3.5 · Mismo verbo en las dos pantallas: «Aprobar y mandar». */
   aprobarYMandar: 'Aprobar y mandar',
   /** EQB3.5 · En una tarea ya mandada no se ofrece «mandar»: se guardan los cambios. */
@@ -6451,11 +6451,11 @@ export const REVISAR_CUESTIONARIO = {
   nombreDeLaTarea: 'Nombre de la tarea (opcional)',
   nombreDeLaTareaAyuda: 'Si lo dejás vacío, usamos el sugerido.',
   tipoPrincipalGenerico: 'preguntas',
-  borrada: 'Pregunta borrada.',
+  borrada: 'Pregunta quitada.',
   deshacer: 'Deshacer',
   anuncio: {
     rehecha: (n: number) => `Pregunta ${n} rehecha`,
-    borrada: (n: number) => `Pregunta ${n} borrada. Podés deshacerlo unos segundos.`,
+    borrada: (n: number) => `Pregunta ${n} quitada. Podés deshacerlo unos segundos.`,
     agregada: (n: number) => `Agregamos la pregunta ${n}`,
   },
   pregunta: (n: number) => `Pregunta ${n}`,
@@ -6464,7 +6464,7 @@ export const REVISAR_CUESTIONARIO = {
   /** EQB9.4b · La docente arma una tarea; el alumno practica por su cuenta (sinTemas). */
   sinTemasDocente: 'Elegí al menos un tema para generar la tarea.',
   rehaciendo: 'Rehaciendo…',
-  borrar: 'Borrar',
+  borrar: 'Quitar',
   agregando: 'Agregando…',
   volver: 'Volver',
   sinBorrador: 'Se guardó como tarea lista: tu base todavía no tiene los borradores. Lo que cambies se guarda solo.',
@@ -6476,7 +6476,7 @@ export const REVISAR_CUESTIONARIO = {
   aria: {
     editar: (n: number) => `Editar la pregunta ${n}`,
     rehacer: (n: number) => `Rehacer la pregunta ${n}`,
-    borrar: (n: number) => `Borrar la pregunta ${n}`,
+    borrar: (n: number) => `Quitar la pregunta ${n}`,
   },
   agregar: '+ Agregar otra pregunta',
   cortado: (cuantas: number, total: number) => `Se cortó la generación: llegaron ${cuantas} de ${total}.`,
@@ -7951,7 +7951,7 @@ export const REVISION_DEL_CUESTIONARIO = {
   correcta: 'Correcta:',
   salirSinGuardar: 'Salir sin guardar',
   seguirEditando: 'Seguir editando',
-  siSalisAhora: 'Si salís ahora se pierden las ediciones y las preguntas regeneradas que aceptaste.',
+  siSalisAhora: 'Si salís ahora se pierden las ediciones y las preguntas rehechas que aceptaste.',
   tenesCambios: 'Tenés cambios sin guardar',
   guardarComoCopia: 'Guardar como copia',
   cancelar: 'Cancelar',
@@ -7964,14 +7964,14 @@ export const REVISION_DEL_CUESTIONARIO = {
   actual: 'Actual',
   todaviaNoSeAplico: 'Todavía no se aplicó. Compará con la actual y decidí.',
   preguntaNueva: 'Pregunta nueva',
-  regenerar: 'Regenerar',
+  regenerar: 'Rehacer',
   motivoEjemplo: 'Por ejemplo: el enunciado es ambiguo, o dos opciones son correctas.',
-  regenerarDetalle: 'Si querés, contá qué no te convenció. Va al pedido para que la nueva no repita el problema — pero es opcional: podés regenerar sin dar motivo.',
-  regenerarEstaPregunta: 'Regenerar esta pregunta',
+  regenerarDetalle: 'Si querés, contá qué no te convenció. Va al pedido para que la nueva no repita el problema — pero es opcional: podés rehacerla sin dar motivo.',
+  regenerarEstaPregunta: 'Rehacer esta pregunta',
   quitar: 'Quitar',
   quitarEstaPregunta: 'Quitar esta pregunta de la tarea',
   pedirOtraPregunta: 'Pedir otra pregunta sobre el mismo tema',
-  regenerada: 'regenerada',
+  regenerada: 'rehecha',
   editada: 'editada',
   borrasteTodas: 'Borraste todas las preguntas. Volvé atrás para descartar, o guardá si es lo que querías.',
   guardar: 'Guardar',

@@ -57,3 +57,12 @@ describe('contarRevisadas nunca pasa del total', () => {
     expect(contarRevisadas(preguntas, new Set(['1', '#2', 'otra', '#9']))).toBeLessThanOrEqual(preguntas.length)
   })
 })
+
+describe('EQB15.1 · claves sin repetidas', () => {
+  it('las repetidas desempatan por el lugar y las demás quedan como estaban', async () => {
+    const { clavesDePreguntas, contarRevisadas } = await import('./revisa-y-aproba')
+    const preguntas = [{ id: 'q1' }, { id: 'q2' }, { id: 'q1' }, {}]
+    expect(clavesDePreguntas(preguntas)).toEqual(['q1#0', 'q2', 'q1#2', '#3'])
+    expect(contarRevisadas(preguntas, new Set(['q1#0']))).toBe(1)
+  })
+})

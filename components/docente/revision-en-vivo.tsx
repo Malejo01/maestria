@@ -72,7 +72,16 @@ function aQuiz(fila: Record<string, unknown>): TeacherQuiz {
 }
 
 function enVivoDesdeBorrador(quiz: TeacherQuiz): PreguntaEnVivo[] {
-  return quiz.questions.map((pregunta, indice) => ({ id: pregunta.id || idDePregunta(), indice, pregunta }))
+  const vistos = new Set<string>()
+  return quiz.questions.map((pregunta, indice) => {
+    // Un borrador viejo puede traer dos con el mismo id: la repetida toma uno propio (siempre el mismo, para no guardar de más).
+    if (pregunta.id && vistos.has(pregunta.id)) {
+      const id = `${pregunta.id}-${indice}`
+      return { id, indice, pregunta: { ...pregunta, id } }
+    }
+    if (pregunta.id) vistos.add(pregunta.id)
+    return { id: pregunta.id || idDePregunta(), indice, pregunta }
+  })
 }
 
 /**
@@ -380,7 +389,8 @@ export function RevisionEnVivo({
         toast({ variant: 'destructive', title: T.noSePudoRehacer, description: data.error })
         return
       }
-      reemplazar(id, data.question, { sinVerificar: data.sinVerificar === true })
+      // Conserva el id: la generación vuelve a numerar desde «q1» y quedaría repetido.
+      reemplazar(id, { ...data.question, id: actual.pregunta.id }, { sinVerificar: data.sinVerificar === true })
       const posicion = preguntasRef.current.findIndex((p) => p.id === id) + 1
       setAnuncio(T.anuncio.rehecha(posicion))
       enfocar(id)
@@ -457,7 +467,8 @@ export function RevisionEnVivo({
         return
       }
       enfocarAlAgregar.current = true
-      agregar(data.questions[0])
+      // La generación de una sola vuelve como «q1»: sin un id propio repetiría el de la primera.
+      agregar({ ...data.questions[0], id: idDePregunta() })
     } catch {
       toast({ variant: 'destructive', title: T.noSePudoAgregar })
     } finally {
