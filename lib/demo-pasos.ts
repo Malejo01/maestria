@@ -9,7 +9,7 @@
  * Nada de acá cambia datos.
  *
  * AT4: «Ahora con tu materia» y «Borrar el ejemplo» se ofrecen al final (`demoEnCurso`), y un paso abre
- * «Ver cómo van» para mostrar cómo le fue a cada alumno en cada pregunta.
+ * «Ver quién la hizo» para mostrar cómo le fue a cada alumno en cada pregunta.
  */
 import { rutaDePestana } from '@/lib/grupo-del-docente'
 import type { EstadoDelRecorrido, PasoDelRecorrido } from '@/lib/recorrido'
@@ -29,7 +29,7 @@ export function pasosDeLaDemo(grupoId: number | null): PasoDelRecorrido[] {
     ...delGrupo('alumnos', 'grupo-lista-alumnos', DEMO.pasos.alumnos),
     { ruta: '/teacher?seccion=tareas', objetivo: 'tareas-armar', texto: DEMO.pasos.generar },
     { ruta: '/teacher?seccion=tareas', objetivo: 'tareas-guardadas', texto: DEMO.pasos.revisar },
-    // «Siguiente» abre «Ver cómo van» (sin cambiar datos) para que el paso que sigue encuentre las preguntas de cada alumno.
+    // «Siguiente» abre «Ver quién la hizo» (sin cambiar datos) para que el paso que sigue encuentre las preguntas de cada alumno.
     ...delGrupo('tareas', 'grupo-quienes', DEMO.pasos.resultados, { tocarAlSeguir: true }),
     ...delGrupo('tareas', 'grupo-preguntas', DEMO.pasos.preguntas),
     ...delGrupo('alumnos', 'grupo-ficha', DEMO.pasos.ficha),

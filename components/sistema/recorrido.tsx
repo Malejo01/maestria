@@ -265,7 +265,7 @@ function Globo({
 
   function entendido() {
     const objetivo = elemento
-    // AT4: un paso que abre algo (p. ej. «Ver cómo van») lo abre al seguir, para que el próximo lo encuentre.
+    // AT4: un paso que abre algo (p. ej. «Ver quién la hizo») lo abre al seguir, para que el próximo lo encuentre.
     if (paso.tocarAlSeguir && objetivo && objetivo.getAttribute('aria-expanded') !== 'true') objetivo.click()
     avanzarRecorrido()
     // AN2b: si el paso siguiente está en otra pantalla, se va hacia ella; si no, el globo desaparecería.

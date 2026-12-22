@@ -233,7 +233,7 @@ export function TareasDelGrupo({
   // Las tarjetas que miran «rindiendo ahora»: abiertas de verdad (ya empezaron y no se cerraron), con tope.
   const conEnVivo = new Set(
     delGrupo
-      .filter((t) => !estaCerrada(t, ahora) && !(t.opensAt !== null && new Date(t.opensAt).getTime() > ahora))
+      .filter((t) => !estaCerrada(t, ahora) && assignmentState(t, 0, new Date(ahora)) !== 'programada')
       .slice(0, MAX_TARJETAS_EN_VIVO)
       .map((t) => t.id),
   )

@@ -21,6 +21,9 @@ export const POSICION_DEL_REPORTE = {
   escritorio: `sm:[--feedback-bottom:calc(1.5rem_+_var(--alto-barra-inferior,0px)_+_env(safe-area-inset-bottom)_+_var(--alto-barra-de-accion,0px))]`,
 } as const
 
+/** Dónde se apoya el botón del lado derecho (el celular en rem es 1 = `right-4`). Lo usan el botón y el test del margen lateral. */
+export const DERECHA_DEL_REPORTE = { celular: 'right-4', escritorio: 'sm:right-6' } as const
+
 /** El relleno inferior del contenido principal que deja libre ese lugar. */
 export const RESERVA_DEL_REPORTE = {
   celular: 'pb-[calc(4.25rem+var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom,0px)+var(--alto-barra-de-accion,0px))]',
@@ -34,3 +37,10 @@ export const RESERVA_DEL_REPORTE = {
  *   1.5 + 3 + 0.5 − 1.5 = 3.5rem → `sm:pr-14`.
  */
 export const MARGEN_LATERAL_DEL_REPORTE = 'sm:pr-14'
+
+/**
+ * EQB9.9 · A 390 px el botón (separación 0.5rem + 2.75rem de ancho) tapaba el final de los renglones de una tarjeta con texto corrido.
+ * Un bloque de texto en el celular deja ese lado libre: offset derecho 1rem (`right-4`, `DERECHA_DEL_REPORTE`) + 2.75 de ancho + 0.5 de aire − 1 del margen del contenido (`px-4`) = 3.25rem → `pr-13`.
+ * Desde `sm` el botón ya no pisa el texto de esas tarjetas, así que vuelve a 0.
+ */
+export const MARGEN_LATERAL_DEL_REPORTE_CELULAR = 'pr-13 sm:pr-0'

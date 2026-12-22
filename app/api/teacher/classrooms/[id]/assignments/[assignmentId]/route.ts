@@ -41,8 +41,6 @@ interface FilaDeAlumnoEnTarea {
   mejor: string | number | null
   promedio: string | number | null
   ultimo: string | null
-  mejor_correctas: number | null
-  mejor_calificadas: number | null
 }
 
 /** EQB3.2 · Un alumno con 0 intentos y estado `termino` en «En vivo» (no debería pasar: `termino` es tener intentos guardados) cae en «empezó»: no se lo manda a «sin empezar». */
@@ -88,9 +86,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                COUNT(a.id)::int    AS intentos,
                MAX(a.score)        AS mejor,
                AVG(a.score)        AS promedio,
-               MAX(a.completed_at) AS ultimo,
-               (SELECT b.correct_answers FROM quiz_attempts b WHERE b.user_id = m.user_id AND b.assignment_id = ${context.assignmentId} ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1) AS mejor_correctas,
-               (SELECT b.correct_answers + b.incorrect_answers FROM quiz_attempts b WHERE b.user_id = m.user_id AND b.assignment_id = ${context.assignmentId} ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1) AS mejor_calificadas
+               MAX(a.completed_at) AS ultimo
         FROM classroom_members m
         LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}
         WHERE m.classroom_id = ${context.classroomId} AND m.status = 'active'
@@ -111,7 +107,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         FROM quiz_attempts att
         WHERE att.assignment_id = ${context.assignmentId}
           AND att.classroom_id = ${context.classroomId}
-          -- Solo el mejor intento de cada alumno, el mismo que da mejor y aciertos.
+          -- Solo el mejor intento de cada alumno, el mismo que da la nota.
           AND att.id = (SELECT b.id FROM quiz_attempts b WHERE b.user_id = att.user_id AND b.assignment_id = att.assignment_id ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1)
       ` as unknown as Promise<Record<string, unknown>[]>,
     ])
@@ -173,8 +169,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           ultimo: f.ultimo,
           // EQB8.1: los temas flojos de este alumno en la tarea (vacío si no hay datos de tema).
           temasFlojos: flojosPorAlumno.get(f.user_id) ?? [],
-          // BM2b: los aciertos del mejor intento (para «Contarle cómo le fue»); null si no hay ninguno calificado.
-          aciertos: f.mejor_calificadas !== null && Number(f.mejor_calificadas) > 0 ? { correctas: Number(f.mejor_correctas ?? 0), total: Number(f.mejor_calificadas) } : null,
         })),
     })
   } catch (error) {
