@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { ImportarAlumnos } from './importar-alumnos'
 import { PlanillaDelGrupo } from '@/components/docente/grupo/planilla-del-grupo'
 import { MENSAJE_SOLO_PARTICULAR } from '@/lib/planes'
+import { olvidarLecturas } from '@/lib/pedir-json'
 import { IMPORTAR_ALUMNOS, vocabularioDe } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: () => {}, push: () => {} }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }))
@@ -234,5 +235,35 @@ describe('PlanillaDelGrupo · «Importar una lista» según el plan', () => {
     planilla(null)
     expect(screen.queryByRole('button', { name: 'Importar una lista' })).toBeNull()
     expect(screen.queryByText(IMPORTAR_ALUMNOS.soloConLink)).toBeNull()
+  })
+})
+
+/** EQB21.1 · El 400 y el 500 de la ruta dicen «grupo»: el cliente elige el texto por el `codigo` y la modalidad. */
+describe('ImportarAlumnos · errores del servidor según la modalidad', () => {
+  const responder = (status: number, codigo: string) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'texto del servidor con grupo', codigo }), { status })))
+
+  it.each([
+    ['grupo', {}, 'Ese grupo no es válido.', 'No pudimos leer el grupo. Probá de nuevo.'],
+    ['curso', { vocabulario: vocabularioDe('curso') }, 'Ese curso no es válido.', 'No pudimos leer el curso. Probá de nuevo.'],
+    ['particular', { particular: true }, 'Esa materia no es válida.', 'No pudimos leer la materia. Probá de nuevo.'],
+  ])('al leer, %s', async (_modo, props, invalido, ilegible) => {
+    responder(400, 'grupo_invalido')
+    await abrir(props)
+    expect((await screen.findByRole('alert')).textContent).toBe(invalido)
+    cleanup()
+    olvidarLecturas()
+    responder(500, 'no_se_pudo_leer')
+    await abrir(props)
+    expect((await screen.findByRole('alert')).textContent).toBe(ilegible)
+  })
+
+  it('al importar, un grupo inválido se dice según la modalidad', async () => {
+    await abrir({ particular: true })
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana' } })
+    await screen.findByRole('table')
+    responder(400, 'grupo_invalido')
+    await userEvent.click(screen.getByRole('button', { name: 'Importar 1 alumno' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Esa materia no es válida.')
   })
 })

@@ -6908,6 +6908,7 @@ export const IMPORTAR_ALUMNOS = {
   creados: (n: number) => (n === 1 ? 'Se importó 1 alumno.' : `Se importaron ${n} alumnos.`),
   errores: {
     grupo: 'Ese grupo no es válido.',
+    grupoParticular: 'Esa materia no es válida.',
     noEsTuyo: 'Ese grupo no es tuyo o ya está cerrado.',
     noEsTuyoParticular: 'Esa materia no es tuya o ya está cerrada.',
     vacio: 'Mandá al menos un nombre.',
