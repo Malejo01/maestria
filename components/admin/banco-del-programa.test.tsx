@@ -49,8 +49,22 @@ describe('BancoDelPrograma: el stock', () => {
 
   it('dice cuánto falta para completar cada unidad', () => {
     render(<BancoDelPrograma {...base} />)
-    expect(screen.getByText(T.faltan(3))).toBeTruthy()
-    expect(screen.getByText(T.faltan(15))).toBeTruthy()
+    // Unidad 1: 1 tema, meta 15, faltan 3 → tiene 12. Unidad 2: faltan 15 → tiene 0.
+    expect(screen.getByText('Tiene 12 de 15 preguntas. Faltan 3.')).toBeTruthy()
+    expect(screen.getByText(T.faltan(0, 15, 15))).toBeTruthy()
+  })
+
+  it('«Faltan» dice la meta: «Tiene 24 de 30 preguntas. Faltan 6.»', () => {
+    expect(T.faltan(24, 30, 6)).toBe('Tiene 24 de 30 preguntas. Faltan 6.')
+    expect(T.faltan(14, 15, 1)).toBe('Tiene 14 de 15 preguntas. Falta 1.')
+  })
+
+  it('un tema sin preguntas muestra «vacía» y no un enlace «Ver 0 preguntas»', () => {
+    const { container } = render(<BancoDelPrograma {...base} />)
+    const tema = container.querySelector('[data-unidad="2"] [data-tema="tema c"]') as HTMLElement
+    expect(within(tema).getByText(T.preguntas.vacia)).toBeTruthy()
+    expect(tema.querySelector('summary')).toBeNull()
+    expect(within(tema).queryByText(/Ver 0/)).toBeNull()
   })
 })
 
@@ -74,12 +88,29 @@ describe('BancoDelPrograma: armar', () => {
     const dialogo = await screen.findByRole('alertdialog')
     const texto = dialogo.textContent ?? ''
     expect(texto).toContain(T.dialogo.titulo(2, 'Derivadas'))
+    expect(texto).toContain('Se piden 15 preguntas nuevas para completar la unidad.')
     expect(texto).toMatch(/Estimado, caso típico: US\$\s*0,20/)
     expect(texto).toMatch(/Estimado, caso caro: US\$\s*0,40/)
     expect(texto).toMatch(/Tope de este lote: US\$\s*0,50/)
     expect(texto).toMatch(/Gastado hoy en todo el proyecto: US\$\s*1,25/)
     expect(texto).toContain(T.dialogo.sinMedir) // la unidad 2 viene «sin medir»
     expect(fetchEspiado).not.toHaveBeenCalled()
+  })
+
+  it('«Confirmar y armar» es el primario relleno y «Cancelar» el secundario', async () => {
+    render(<BancoDelPrograma {...base} />)
+    abrir(2)
+    const confirmar = await screen.findByRole('button', { name: T.dialogo.confirmar })
+    const cancelar = screen.getByRole('button', { name: T.dialogo.cancelar })
+    expect(confirmar.className).toContain('bg-accion')
+    expect(cancelar.className).not.toContain('bg-accion')
+  })
+
+  it('los textos del diálogo son los del Borrador COM2g', () => {
+    expect(T.dialogo.tope('US$ 0,50')).toContain('US$ 0,50')
+    expect(T.dialogo.tope('US$ 0,50')).toContain('Cuando se llegue a ese monto, se frena: las preguntas que ya se generaron quedan guardadas.')
+    expect(T.detalle).toBe('Preguntas ya verificadas que se muestran a las alumnas sin usar IA.')
+    expect(T.dialogo.detalle(1)).toMatch(/^Se pide 1 pregunta nueva para completar la unidad\./)
   })
 
   it('«Cancelar» cierra el diálogo y no hace ningún pedido', async () => {
@@ -142,6 +173,20 @@ describe('BancoDelPrograma: lo que se ve de un tema lleno', () => {
 })
 
 describe('BancoDelPrograma: retirar', () => {
+  it('el título del diálogo no lleva el id técnico y el enunciado va debajo', async () => {
+    render(<BancoDelPrograma {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: T.retirar.botonDe(T.preguntas.clave(5, 'abcdef1234567890')) }))
+    const dialogo = await screen.findByRole('alertdialog')
+    expect(within(dialogo).getByText('¿Retirar esta pregunta?')).toBeTruthy()
+    expect(dialogo.textContent).not.toContain('#5')
+    expect(within(dialogo).getByText('¿Cuánto es 2 más 2?')).toBeTruthy()
+  })
+
+  it('cada fila dice el tipo de pregunta debajo del enunciado', () => {
+    render(<BancoDelPrograma {...base} />)
+    expect(screen.getAllByText(T.preguntas.tipos.multiple_choice).length).toBe(2)
+  })
+
   it('lista las preguntas por tema con la clave a la vista, y «Retirar» pide confirmar y manda el id', async () => {
     render(<BancoDelPrograma {...base} />)
     expect(screen.getByText('¿Cuánto es 2 más 2?')).toBeTruthy()

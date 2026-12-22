@@ -10,7 +10,7 @@ import { BASE } from './base'
  *
  *   1. El admin ficticio (stg-admin-qa) abre un instituto de prueba SIN calendario: ve el aviso «Sin calendario…».
  *   2. Carga una mesa y un cuatrimestre ficticios, guarda, recarga con `goto` y los ve; la base los tiene en `instituciones.calendario`.
- *   3. Una fecha imposible (2027-02-30) muestra el error al lado del campo y no escribe.
+ *   3. Una fecha vacía (el campo de fecha no deja escribir 2027-02-30) muestra el error al lado del campo y no escribe.
  *   4. Quita los turnos, guarda, y el aviso de calendario vacío vuelve.
  *   5. A 1280 y a 390 px: sin desborde y axe sin serious ni critical. Pedidos a rutas de IA: 0.
  *
@@ -109,10 +109,11 @@ test('carga una mesa y un cuatrimestre, guarda, recarga con goto y los ve', asyn
   await sinGraves('con turnos 1280')
 })
 
-test('una fecha imposible muestra el error al lado del campo y no escribe', async () => {
+test('una fecha vacía muestra el error al lado del campo y no escribe', async () => {
   await abrir()
   const desde = seccion().locator('li[data-turno]').first().getByLabel(C.desde, { exact: true })
-  await desde.fill('2027-02-30')
+  // El campo es type="date": no admite un día que no existe, así que se prueba con la fecha vaciada.
+  await desde.fill('')
   await seccion().getByRole('button', { name: C.guardar }).click()
   await expect(seccion().getByText(C.errores.fecha)).toBeVisible()
   await expect(desde).toHaveAttribute('aria-invalid', 'true')
@@ -127,7 +128,7 @@ test('a 390 px se ve entero y sin problemas de accesibilidad', async () => {
   await expect(seccion().locator('li[data-turno]')).toHaveCount(2)
   await sinDesborde('con turnos 390')
   await sinGraves('con turnos 390')
-  await seccion().locator('li[data-turno]').first().getByLabel(C.desde, { exact: true }).fill('2027-02-30')
+  await seccion().locator('li[data-turno]').first().getByLabel(C.desde, { exact: true }).fill('')
   await seccion().getByRole('button', { name: C.guardar }).click()
   await expect(seccion().getByText(C.errores.fecha)).toBeVisible()
   await sinDesborde('con error 390')
