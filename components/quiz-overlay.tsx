@@ -11,7 +11,7 @@ import { QuizEngine } from './quiz-engine'
 import { ResultsScreen } from './results-screen'
 import { aprueba } from '@/lib/answer-grading'
 import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
-import { REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-reporte'
+import { ATRIBUTO_DE_LA_CAPA, REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-reporte'
 
 /**
  * Global full-screen overlay for the quiz-taking flow (loading/quiz/results).
@@ -112,7 +112,7 @@ export function QuizOverlay() {
   // visible way out.
   // COM9b: `aria-describedby={undefined}` va explícito: la capa es la pantalla entera, no hay un texto que la describa, y tests/dialogos-con-nombre.test.ts lo exige.
   return (
-    <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_A_PANTALLA.etiqueta} aria-describedby={undefined} tabIndex={-1} className="fixed inset-0 z-40 bg-background overflow-y-auto outline-none">
+    <div ref={capa} {...{ [ATRIBUTO_DE_LA_CAPA]: '' }} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_A_PANTALLA.etiqueta} aria-describedby={undefined} tabIndex={-1} className="fixed inset-0 z-40 bg-background overflow-y-auto outline-none">
       {activeView === 'loading' && <LoadingScreen />}
       {activeView === 'quiz' && <QuizEngine />}
       {activeView === 'results' && <ResultsScreen />}

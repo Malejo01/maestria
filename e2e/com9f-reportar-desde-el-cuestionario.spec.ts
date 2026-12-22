@@ -74,6 +74,8 @@ for (const ancho of ANCHOS) {
     })
 
     const capa = () => page.getByRole('dialog', { name: CUESTIONARIO_A_PANTALLA.etiqueta })
+    // Inerte puede quedar fuera del árbol de accesibilidad: se la busca incluyendo lo oculto.
+    const capaConInert = () => page.getByRole('dialog', { name: CUESTIONARIO_A_PANTALLA.etiqueta, includeHidden: true })
     const botonDeAdentro = () => capa().getByRole('button', { name: REPORTAR.abrir })
     const panel = () => page.getByRole('dialog').filter({ has: page.getByRole('button', { name: REPORTAR.cerrar }) })
 
@@ -98,6 +100,17 @@ for (const ancho of ANCHOS) {
       await expect(botonDeAdentro()).toBeFocused()
       // La capa sigue abierta: Escape cerró solo el reporte.
       await expect(capa()).toBeVisible()
+    })
+
+    test('COM9g: con la capa y el panel abiertos, el panel es modal y la capa queda inerte; al cerrar se va el inert', async () => {
+      await botonDeAdentro().click()
+      await expect(panel()).toBeVisible()
+      await expect(panel()).toHaveAttribute('aria-modal', 'true')
+      await expect(capaConInert()).toHaveAttribute('inert', '')
+      await page.keyboard.press('Escape')
+      await expect(panel()).toHaveCount(0)
+      await expect(capaConInert()).not.toHaveAttribute('inert', '')
+      await expect(botonDeAdentro()).toBeFocused()
     })
 
     test('en el encabezado, el botón no pisa el contador ni la barra de progreso', async () => {

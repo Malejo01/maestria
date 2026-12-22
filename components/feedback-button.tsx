@@ -13,7 +13,8 @@ import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { ETIQUETAS_ACCESIBLES, REPORTAR, REPORTAR_PANEL, ERRORES, ESPERANDO } from '@/lib/textos'
 import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
-import { POSICION_DEL_REPORTE } from '@/lib/reserva-del-reporte'
+import { useFocoDentro } from '@/hooks/use-foco-dentro'
+import { ATRIBUTO_DE_LA_CAPA, POSICION_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
@@ -95,6 +96,25 @@ export function FeedbackButton() {
   const cerrarGraciasRef = useRef<HTMLButtonElement>(null)
 
   const open = context !== null
+
+  // COM9g: con la capa del cuestionario abierta, el panel es el diálogo de arriba: aria-modal, el foco da la vuelta dentro y la capa
+  // queda inerte mientras tanto. Fuera del cuestionario no hay capa y el panel sigue como acompañante (no modal, sin atrapar el foco).
+  const panelRef = useRef<HTMLDivElement>(null)
+  const capaInerte = useRef<Element | null>(null)
+  const [sobreCapa, setSobreCapa] = useState(false)
+  const soltarCapa = useCallback(() => {
+    capaInerte.current?.removeAttribute('inert')
+    capaInerte.current = null
+  }, [])
+  useEffect(() => {
+    if (!open || !sobreCapa) return
+    const capa = document.querySelector(`[${ATRIBUTO_DE_LA_CAPA}]`)
+    if (!capa || capa.hasAttribute('inert')) return
+    capa.setAttribute('inert', '')
+    capaInerte.current = capa
+    return soltarCapa
+  }, [open, sobreCapa, soltarCapa])
+  useFocoDentro(panelRef, open && sobreCapa)
 
   // AM6: la primera vez entra como píldora con texto y a los ~3 s se achica a
   // círculo. Arranca en false (el servidor y el primer render no la muestran) y
@@ -179,12 +199,15 @@ export function FeedbackButton() {
   const volverARef = useRef<HTMLElement | null>(null)
 
   const close = useCallback(() => {
+    // La capa vuelve a ser accesible antes de devolver el foco: un control inerte no lo recibe.
+    soltarCapa()
     setContext(null)
+    setSobreCapa(false)
     const origen = volverARef.current
     volverARef.current = null
     const destino = origen && origen.isConnected && !origen.closest('[inert]') ? origen : triggerRef.current
     destino?.focus()
-  }, [])
+  }, [soltarCapa])
 
   const openWithContext = () => {
     // El caso de uso principal del botón es "esta pregunta está mal", así que
@@ -198,6 +221,7 @@ export function FeedbackButton() {
     // pantalla de "gracias" que quedó de la vez anterior.
     setStatus('idle')
     setErrorMessage(null)
+    setSobreCapa(document.querySelector(`[${ATRIBUTO_DE_LA_CAPA}]`) !== null)
     const config = question ? currentQuiz.config : null
     setContext({
       pathname,
@@ -356,8 +380,10 @@ export function FeedbackButton() {
           <motion.div
             {...panelMotion}
             transition={{ duration: reduceMotion ? 0.12 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+            ref={panelRef}
             id={panelId}
             role="dialog"
+            aria-modal={sobreCapa ? 'true' : undefined}
             aria-labelledby={`${panelId}-titulo`}
             aria-describedby={`${panelId}-detalle`}
             className="flex max-h-[min(80dvh,calc(100dvh_-_var(--feedback-bottom)_-_5rem))] w-[calc(100vw_-_2rem)] flex-col overflow-hidden sm:w-[22rem] origin-bottom-right rounded-lg border border-borde bg-superficie-tarjeta"
