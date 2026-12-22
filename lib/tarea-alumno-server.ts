@@ -2,6 +2,7 @@ import { sql } from '@/lib/db'
 import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/lib/classrooms'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { conIdsUnicos } from '@/lib/ids-de-preguntas'
 import { normalizeQuestions } from '@/lib/normalize-questions'
 import type { Question } from '@/lib/types'
 
@@ -10,9 +11,10 @@ import type { Question } from '@/lib/types'
  * respuestas correctas). Sólo para el servidor: al alumno le llega
  * `preguntaParaElAlumno` de cada una. Datos de antes de la 013 (sin `type`) se
  * normalizan acá, igual que antes lo hacía el navegador.
+ * EQB16.1: los ids repetidos se separan acá, así el alumno y quien corrige ven los mismos.
  */
 export function preguntasGuardadas(crudas: unknown): Question[] {
-  return Array.isArray(crudas) ? normalizeQuestions(crudas as Question[]) : []
+  return Array.isArray(crudas) ? conIdsUnicos(normalizeQuestions(crudas as Question[])) : []
 }
 
 /** Las preguntas completas de una tarea; `[]` si no se encuentran. */

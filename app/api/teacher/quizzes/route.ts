@@ -10,6 +10,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/topes-docente'
 import { ERRORES_API } from '@/lib/textos'
 import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
+import { conIdsUnicos } from '@/lib/ids-de-preguntas'
 
 export async function GET(req: Request) {
   const { teacher, haySesion } = await leerDocente()
@@ -80,7 +81,8 @@ export async function POST(req: Request) {
         : 'teorico'
     const status = (body?.status === 'pending_share' ? 'pending_share' : 'saved') as TeacherQuizStatus
     const selectedTopics = Array.isArray(body?.selectedTopics) ? body.selectedTopics : []
-    const questions = (Array.isArray(body?.questions) ? body.questions : []) as Question[]
+    // EQB16.1: no entran ids repetidos.
+    const questions = conIdsUnicos((Array.isArray(body?.questions) ? body.questions : []) as Question[])
     // LS404: el contexto pedagógico lo arma la pantalla (varias líneas): con tope y sin controles; si no, 400.
     const contextoLeido = body?.pedagogyContext ? leerCampo(body.pedagogyContext, { max: TOPES_DOCENTE.contextoPedagogico, variasLineas: true }) : null
     if (contextoLeido && !contextoLeido.ok) {

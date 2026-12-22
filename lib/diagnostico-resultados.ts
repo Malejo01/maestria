@@ -1,5 +1,6 @@
 import { normalizarNombre } from '@/lib/alumnos-docente'
 import type { ProgramUnit } from '@/lib/types'
+import { conIdsUnicos } from '@/lib/ids-de-preguntas'
 
 /**
  * El resultado del diagnóstico (J6), parte pura.
@@ -18,6 +19,8 @@ export interface PreguntaDelCuestionario {
   indice: number
   /** El id de la pregunta (`q1`…): la clave de `quiz_answers.question_id`. */
   id: string
+  /** EQB16.1: el id guardado, sólo si estaba repetido y se separó. */
+  idAnterior?: string
   temaId: string
   temaNombre: string
 }
@@ -47,10 +50,12 @@ export function preguntasDelCuestionario(
   preguntas: unknown[],
   temas: { id: string; name: string }[],
 ): PreguntaDelCuestionario[] {
-  return preguntas.map((cruda, indice) => {
+  // EQB16.1: los mismos ids que ve el alumno al rendir; `idAnterior` sirve para las respuestas guardadas con el repetido.
+  return conIdsUnicos(preguntas).map((cruda, indice) => {
     const pregunta = (cruda ?? {}) as { id?: unknown; topic?: unknown; topicName?: unknown }
     const tema = temaDePregunta(pregunta, temas)
-    return { indice, id: String(pregunta.id ?? `q-${indice}`), temaId: tema.id, temaNombre: tema.nombre }
+    const anterior = cruda === preguntas[indice] ? {} : { idAnterior: String((preguntas[indice] as { id: string }).id) }
+    return { indice, id: String(pregunta.id ?? `q-${indice}`), temaId: tema.id, temaNombre: tema.nombre, ...anterior }
   })
 }
 
@@ -61,7 +66,8 @@ export function marcasDeLaApp(
 ): MarcaDePregunta[] {
   return preguntas.map((p) => {
     const suya =
-      respuestas.find((r) => r.questionId === p.id) ?? respuestas.find((r) => r.questionIndex === p.indice && !r.questionId)
+      respuestas.find((r) => r.questionId === p.id) ??
+      respuestas.find((r) => r.questionIndex === p.indice && (!r.questionId || r.questionId === p.idAnterior))
     if (!suya || suya.isCorrect === null) return 'sin_responder'
     return suya.isCorrect ? 'bien' : 'mal'
   })
