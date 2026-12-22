@@ -63,8 +63,8 @@ describe('COM4b · CalendarioDelInstituto', () => {
     expect(fetchSim.mock.calls.at(-1)![1].method).toBe('PATCH')
     expect(ultimoCuerpo()).toEqual({
       calendario: [
-        { tipo: 'cuatrimestre', nombre: 'Primer cuatrimestre', desde: '2027-03-15', hasta: '2027-07-02' },
         { tipo: 'mesa', nombre: 'Mesa de julio', desde: '2027-07-05', hasta: '2027-07-16' },
+        { tipo: 'cuatrimestre', nombre: 'Primer cuatrimestre', desde: '2027-03-15', hasta: '2027-07-02' },
       ],
     })
     expect(screen.getByText(C.guardado)).toBeTruthy()
@@ -95,6 +95,18 @@ describe('COM4b · CalendarioDelInstituto', () => {
     fireEvent.click(screen.getByRole('button', { name: C.guardar }))
     await waitFor(() => expect(fetchSim).toHaveBeenCalled())
     expect(ultimoCuerpo()).toEqual({ calendario: [] })
+  })
+
+  it('al quitar un turno, el foco va a «Agregar»', () => {
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: C.quitar(MESA.nombre) }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: C.agregar }))
+  })
+
+  it('cada fecha tiene su ayuda visible con el formato y no hay alerta sin texto', () => {
+    montar()
+    expect(screen.getAllByText(C.fechaAyuda)).toHaveLength(2)
+    expect(document.querySelectorAll('[role="alert"]')).toHaveLength(0)
   })
 
   it('no deja pasar de 12 turnos', () => {

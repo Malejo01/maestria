@@ -204,6 +204,12 @@ describe('limpiar-staging (AQ6)', () => {
     const r = await limpiar(async (texto) => (texto.includes('count(*)') ? [{ n: 9 }] : [{ m: 'a' }, { m: 'b' }]), false)
     expect(texto5(r)).toBe(true)
   })
+
+  it('COM4b · el prefijo de la tanda COM toma stg-com<dígito> y nada más', () => {
+    const matchea = (id: string) => PREFIJOS_DE_ID.some((p) => id.startsWith(p))
+    for (const id of ['stg-com4b-x', 'stg-com1-1', 'stg-com3-alumna']) expect(matchea(id), id).toBe(true)
+    for (const id of ['eqb-1', 'stg-user-0008', 'stg-demo-sofia', 'stg-comunidad-x']) expect(matchea(id), id).toBe(false)
+  })
 })
 
 const texto5 = (r: { muestra?: string[] }[]) => r.every((x) => x.muestra && x.muestra.length <= 5 && x.muestra.length > 0)

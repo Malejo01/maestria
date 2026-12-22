@@ -75,9 +75,9 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => {
   const sql = await sqlPromesa
   await ctx?.close().catch(() => {})
-  await sql`DELETE FROM instituciones WHERE id = ${institutoId} OR slug LIKE 'stg-com4b-%'`.catch((e: unknown) => console.log('[com4b] limpieza:', String(e).slice(0, 160)))
-  const restos = (await sql`SELECT COUNT(*)::int AS n FROM instituciones WHERE slug LIKE 'stg-com4b-%'`) as { n: number }[]
-  expect(restos[0].n, 'filas stg-com4b- después de limpiar').toBe(0)
+  await sql`DELETE FROM instituciones WHERE id = ${institutoId}`.catch((e: unknown) => console.log('[com4b] limpieza:', String(e).slice(0, 160)))
+  const restos = (await sql`SELECT COUNT(*)::int AS n FROM instituciones WHERE id = ${institutoId}`) as { n: number }[]
+  expect(restos[0].n, 'el instituto de prueba después de limpiar').toBe(0)
   expect(aIA, 'pedidos a rutas de IA').toEqual([])
 })
 

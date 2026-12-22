@@ -22,7 +22,7 @@ export async function tieneLa081(ahora: number = Date.now()): Promise<boolean> {
   if (fallo081 && ahora - fallo081 < RECORDAR_EL_FALLO_MS081) return false
   try {
     const filas = (await sql`
-      SELECT (SELECT 1 FROM information_schema.columns WHERE table_name = 'instituciones' AND column_name = 'calendario' LIMIT 1) AS columna,
+      SELECT (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'instituciones' AND column_name = 'calendario' LIMIT 1) AS columna,
              to_regclass('pases_del_instituto') AS pases
     `) as { columna: number | null; pases: string | null }[]
     confirmada081 = Boolean(filas[0]?.columna && filas[0]?.pases)
