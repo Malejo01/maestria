@@ -349,6 +349,12 @@ export async function POST(req: Request) {
     const tiposMoodle: string[] = [...new Set<string>(answers.map((a: { type?: string }) => String(a.type ?? '')).filter(esTipoMoodle))]
     const tiposSinLugar = new Set<string>()
     for (const tipo of tiposMoodle) if (!(await laBaseAceptaElTipo(tipo))) tiposSinLugar.add(tipo)
+    // LS484: se arman las columnas de todas las respuestas y se insertan con UN solo INSERT … unnest (abajo).
+    const filas = {
+      indices: [] as number[], questionIds: [] as string[], textos: [] as string[], tipos: [] as string[],
+      options: [] as (string | null)[], selected: [] as (number | null)[], correct: [] as (number | null)[], payloads: [] as (string | null)[],
+      esCorrecta: [] as (boolean | null)[], explicaciones: [] as string[], temas: [] as string[],
+    }
     for (let i = 0; i < answers.length; i++) {
       const answer = answers[i]
       const tipoReal = answer.type || 'multiple_choice'
@@ -396,35 +402,40 @@ export async function POST(req: Request) {
       // errores — ver el porqué en scripts/021-ungraded-answers.sql.
       const isCorrectColumn = answer.gradingStatus === 'ungraded' ? null : answer.isCorrect
 
+      filas.indices.push(i)
+      filas.questionIds.push(answer.questionId || `q-${i}`)
+      filas.textos.push(answer.questionText)
+      filas.tipos.push(questionType)
+      filas.options.push(options)
+      filas.selected.push(selectedAnswerColumn ?? null)
+      filas.correct.push(correctAnswerColumn ?? null)
+      filas.payloads.push(answerPayload)
+      filas.esCorrecta.push(isCorrectColumn ?? null)
+      filas.explicaciones.push(answer.explanation || '')
+      filas.temas.push(answer.topicName || '')
+    }
+    if (answers.length > 0) {
+      // Un solo statement dentro de la misma transacción de siempre. Los arreglos van en paralelo (una posición por
+      // respuesta) y se castean explícito; `options` y `answer_payload` viajan como texto y se pasan a jsonb acá
+      // (un null del arreglo da NULL, igual que antes). `created_at` sigue siendo NOW().
       consultas.push(sql`
         INSERT INTO quiz_answers (
-          quiz_attempt_id,
-          question_index,
-          question_id,
-          question_text,
-          question_type,
-          options,
-          selected_answer,
-          correct_answer,
-          answer_payload,
-          is_correct,
-          explanation,
-          topic_name,
-          created_at
-        ) VALUES (
-          ${quizAttemptId},
-          ${i},
-          ${answer.questionId || `q-${i}`},
-          ${answer.questionText},
-          ${questionType},
-          ${options},
-          ${selectedAnswerColumn},
-          ${correctAnswerColumn},
-          ${answerPayload},
-          ${isCorrectColumn},
-          ${answer.explanation || ''},
-          ${answer.topicName || ''},
-          NOW()
+          quiz_attempt_id, question_index, question_id, question_text, question_type,
+          options, selected_answer, correct_answer, answer_payload,
+          is_correct, explanation, topic_name, created_at
+        )
+        SELECT
+          ${quizAttemptId}::int, t.question_index, t.question_id, t.question_text, t.question_type,
+          t.options::jsonb, t.selected_answer, t.correct_answer, t.answer_payload::jsonb,
+          t.is_correct, t.explanation, t.topic_name, NOW()
+        FROM unnest(
+          ${filas.indices}::int[], ${filas.questionIds}::text[], ${filas.textos}::text[], ${filas.tipos}::text[],
+          ${filas.options}::text[], ${filas.selected}::int[], ${filas.correct}::int[], ${filas.payloads}::text[],
+          ${filas.esCorrecta}::boolean[], ${filas.explicaciones}::text[], ${filas.temas}::text[]
+        ) AS t(
+          question_index, question_id, question_text, question_type,
+          options, selected_answer, correct_answer, answer_payload,
+          is_correct, explanation, topic_name
         )
       `)
     }

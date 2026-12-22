@@ -274,7 +274,7 @@ describe('BO3 · 070 · el motivo de la IA queda guardado y viaja a la respuesta
     )
     expect(guardar.status).toBe(200)
     const filaDeRespuesta = m.transaccion[0].find((c) => c.texto.includes('INSERT INTO quiz_answers'))!
-    const payload = filaDeRespuesta.valores.find((v) => typeof v === 'string' && v.includes('acceptedAnswers')) as string
+    const payload = (filaDeRespuesta.valores[8] as string[]).find((v) => typeof v === 'string' && v.includes('acceptedAnswers')) as string
     return { cuerpo, payload: JSON.parse(payload) as Record<string, unknown> }
   }
 
@@ -305,6 +305,6 @@ describe('BO3 · 070 · el motivo de la IA queda guardado y viaja a la respuesta
     )
     expect(res.status).toBe(200)
     const fila = m.transaccion[0].find((c) => c.texto.includes('INSERT INTO quiz_answers'))!
-    expect(fila.valores.find((v) => typeof v === 'string' && v.includes('acceptedAnswers'))).not.toContain('correccionIa')
+    expect((fila.valores[8] as string[]).find((v) => typeof v === 'string' && v.includes('acceptedAnswers'))).not.toContain('correccionIa')
   })
 })

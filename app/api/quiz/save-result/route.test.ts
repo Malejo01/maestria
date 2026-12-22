@@ -223,8 +223,8 @@ describe('Ronda T · F2: una respuesta de varias correctas (y la válvula de la 
           : []
     expect((await POST(pedido({ answers: [varias], correctAnswers: 0, score: 0 }))).status).toBe(200)
     const fila = insertada()
-    expect(fila.valores[4]).toBe('multiple_response')
-    expect(JSON.parse(String(fila.valores[8]))).toMatchObject({
+    expect((fila.valores[4] as unknown[])[0]).toBe('multiple_response')
+    expect(JSON.parse(String((fila.valores[8] as unknown[])[0]))).toMatchObject({
       tipo: 'multiple_response',
       selectedAnswers: [0],
       correctAnswers: [0, 2],
@@ -242,8 +242,8 @@ describe('Ronda T · F2: una respuesta de varias correctas (y la válvula de la 
           : []
     expect((await POST(pedido({ answers: [varias], correctAnswers: 0, score: 0 }))).status).toBe(200)
     const fila = insertada()
-    expect(fila.valores[4]).toBe('short_answer')
-    expect(JSON.parse(String(fila.valores[8]))).toMatchObject({ tipo: 'multiple_response', selectedText: 'A) Se aprende' })
+    expect((fila.valores[4] as unknown[])[0]).toBe('short_answer')
+    expect(JSON.parse(String((fila.valores[8] as unknown[])[0]))).toMatchObject({ tipo: 'multiple_response', selectedText: 'A) Se aprende' })
   })
 })
 

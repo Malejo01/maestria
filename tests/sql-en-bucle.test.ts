@@ -33,7 +33,6 @@ export function sqlEnBucle(texto: string, nombre = 'x.ts'): number[] {
 }
 
 const PERMITIDOS: Record<string, { consultas: number; motivo: string }> = {
-  'app/api/quiz/save-result/route.ts': { consultas: 1, motivo: 'Escritura: arma los INSERT de las respuestas (uno por pregunta) y los manda juntos en una transacción; no se pueden unificar sin cambiar el orden.' },
   'lib/a-reforzar-alumno-server.ts': { consultas: 1, motivo: 'Escritura: INSERT condicional por cada tema que trae el navegador (tope chico); cada uno depende de lo ya insertado.' },
   'lib/classrooms-server.ts': { consultas: 1, motivo: 'Reintento acotado (8) para un código único: no depende de los datos.' },
   'lib/materia-de-ejemplo-server.ts': { consultas: 6, motivo: 'Escrituras de la materia de ejemplo: unas 8 alumnas ficticias y 2 cuestionarios, una sola vez por docente. Cambiar el orden rompería las claves.' },
