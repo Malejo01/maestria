@@ -467,16 +467,19 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
         )}
 
       {/* EQB11.2 · Siempre montado: al cerrar se ve la animación de salida con el último contenido. */}
-      {ultimoCorregido && (
+      {ultimoCorregido && (() => {
+        // `ultimoCorregido` es una foto de cuando se abrió: se muestra la versión vigente de la lista.
+        const tarea = teacherQuizzes.find((q) => q.id === ultimoCorregido.id) ?? ultimoCorregido
+        return (
         <CorregirTiposDialog
-          quizId={ultimoCorregido.id}
-          preguntas={ultimoCorregido.questions}
+          quizId={tarea.id}
+          preguntas={tarea.questions}
           abierto={Boolean(corrigiendo)}
           guarda
           onOpenChange={(abierto) => !abierto && setCorrigiendo(null)}
           alBloquear={setBloqueoPlan}
           alAplicar={async (nuevas, cambios) => {
-            const resultado = await guardarPreguntas(ultimoCorregido, nuevas)
+            const resultado = await guardarPreguntas(tarea, nuevas)
             if (!resultado.ok) {
               if ('bloqueo' in resultado) {
                 setCorrigiendo(null)
@@ -498,7 +501,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
             })
           }}
         />
-      )}
+        )
+      })()}
       <DialogoDeLimite bloqueo={bloqueoPlan} onCerrar={() => setBloqueoPlan(null)} />
 
       {/* LS444 · Borrar una tarea no se deshace: se pregunta con su nombre y el foco empieza en «No borrar». */}

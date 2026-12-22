@@ -31,6 +31,7 @@ export function CorregirTiposDialog({
   onOpenChange,
   alAplicar,
   alBloquear,
+  alCerrarFoco,
 }: {
   quizId: number
   /** Las preguntas como están (en Revisar y editar, con lo no guardado). */
@@ -43,6 +44,8 @@ export function CorregirTiposDialog({
   alAplicar: (nuevas: Question[], cambios: number) => Promise<string | void> | string | void
   /** Un 402 del plan: lo muestra quien abrió el diálogo. */
   alBloquear?: (bloqueo: CuerpoDeBloqueo) => void
+  /** Se corre al cerrar, antes de que Radix devuelva el foco: con `preventDefault()` el foco lo maneja quien lo pasa. */
+  alCerrarFoco?: (e: Event) => void
 }) {
   const [propuestas, setPropuestas] = useState<PropuestaDeCorreccion[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -134,8 +137,8 @@ export function CorregirTiposDialog({
 
   return (
     <Dialog open={abierto} onOpenChange={cerrar}>
-      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <DialogHeader className="p-6 pb-3">
+      <DialogContent etiquetaDeCierre={T.cerrarVentana} onCloseAutoFocus={alCerrarFoco} className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="p-6 pb-3 pr-12">
           <DialogTitle>{T.titulo}</DialogTitle>
           <DialogDescription>{T.detalle(guarda ?? true)}</DialogDescription>
         </DialogHeader>
@@ -221,7 +224,7 @@ export function CorregirTiposDialog({
           </Boton>
           {propuestas && aplicables(propuestas).length > 0 && (
             <Boton disabled={aplicando || cuantas === 0} onClick={() => void aplicar()}>
-              {aplicando ? T.aplicando : T.aplicar(cuantas)}
+              {aplicando ? T.aplicando(guarda ?? true) : T.aplicar(cuantas)}
             </Boton>
           )}
         </DialogFooter>
