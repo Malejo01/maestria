@@ -124,18 +124,31 @@ test('3 · generate-quiz con autodidactaTipo practica no da 402 y sale del banco
   await expect(practicar.getByRole('checkbox').nth(0)).not.toBeChecked()
   await practicar.getByRole('checkbox').nth(1).check()
   await practicar.getByLabel(/^Otra cantidad/).fill(String(PIDE))
-  const respuesta = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/generate-quiz' && r.request().method() === 'POST', { timeout: 60_000 })
+  // El cuerpo es un stream: Playwright no puede leerlo de la respuesta del navegador. Se atrapa la ruta, se pide con `route.fetch()`,
+  // se lee el texto entero y se devuelve igual al navegador.
+  let estado = 0
+  let cuerpo = ''
+  let postData = ''
+  await page.route(/\/api\/generate-quiz(\?|$)/, async (ruta) => {
+    if (ruta.request().method() !== 'POST') return ruta.continue()
+    const r = await ruta.fetch()
+    estado = r.status()
+    cuerpo = await r.text()
+    postData = ruta.request().postData() ?? ''
+    await ruta.fulfill({ response: r, body: cuerpo })
+  })
   await practicar.getByRole('button', { name: `Generar ${PIDE} preguntas` }).click()
-  const r = await respuesta
-  expect(r.status(), 'la cuenta no debería recibir el 402 del pase durante el piloto').not.toBe(402)
-  expect(r.status()).toBe(200)
-  const pedido = JSON.parse(r.request().postData() ?? '{}') as { autodidactaTipo?: string; topics?: unknown[] }
+  await expect.poll(() => estado, { timeout: 60_000, message: 'no llegó la respuesta de /api/generate-quiz' }).not.toBe(0)
+  await page.unroute(/\/api\/generate-quiz(\?|$)/)
+  expect(estado, 'la cuenta no debería recibir el 402 del pase durante el piloto').not.toBe(402)
+  expect(estado).toBe(200)
+  const pedido = JSON.parse(postData || '{}') as { autodidactaTipo?: string; topics?: unknown[] }
   expect(pedido.autodidactaTipo).toBe('practica')
   // Exactamente los dos temas de la unidad 1: con los cuatro, la ruta generaría con IA real.
   const temasPedidos = (pedido.topics ?? []).map((t) => (typeof t === 'string' ? t : String((t as { name?: string }).name))).sort()
   expect(temasPedidos).toEqual([...TEMAS_DE_LA_UNIDAD].sort())
   const lector = crearLectorDeEventos()
-  const eventos: EventoDeGeneracion[] = [...lector.empujar(await r.text()), ...lector.cerrar()]
+  const eventos: EventoDeGeneracion[] = [...lector.empujar(cuerpo), ...lector.cerrar()]
   const enunciados = eventos.flatMap((e) => (e.tipo === 'pregunta' ? [String((e.pregunta as { question?: string }).question)] : []))
   expect(enunciados).toHaveLength(PIDE)
   for (const e of enunciados) expect(ENUNCIADOS_DE_LA_FIXTURE.has(e), `«${e}» no es de la fixture (¿generó con IA?)`).toBe(true)
