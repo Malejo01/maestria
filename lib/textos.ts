@@ -1262,6 +1262,9 @@ export const COMPARTIR_TAREA = {
       `Ya está en ${grupo}${hasta ? ` (hasta el ${hasta})` : ' (sin fecha límite)'}. Si la mandás de nuevo no se duplica: cambian sus fechas y su máximo de intentos.`,
     /** CG7c · El botón cuando el grupo elegido ya tiene la tarea. */
     volverAMandar: 'Volver a mandar la tarea',
+    /** EQB18.2b: hoy es individual y se está por mandar a todos. */
+    eraIndividual: 'Hoy la tiene un solo alumno. Al mandarla, la va a ver todo el grupo.',
+    eraIndividualParticular: 'Hoy la tiene un solo alumno. Al mandarla, la van a ver todos tus alumnos.',
     grupo: 'A qué grupo',
     alumnos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
     opciones: { mostrar: 'Poner fechas o límite de intentos', ocultar: 'Sin fechas ni límite' },
@@ -5437,6 +5440,11 @@ export const FICHA_PREPARACION = {
 /** AD3a · Mandar «al grupo» una tarea que ya se mandó a algunos alumnos. */
 export const TAREA_PARA_VARIOS = {
   yaMandada: 'Esta tarea ya se mandó a algunos alumnos. Para mandarla a todo el grupo, retirala primero.',
+  /** EQB18.1b · Decisión 20: la docente particular. */
+  yaMandadaParticular: 'Esta tarea ya se mandó a algunos alumnos. Para mandarla a todos los de la materia, retirala primero.',
+  /** EQB18.2: un diagnóstico de un solo alumno no se abre al resto. */
+  diagnosticoIndividual: 'Este diagnóstico es de un solo alumno. Para mandarlo a todo el grupo, retiralo primero.',
+  diagnosticoIndividualParticular: 'Este diagnóstico es de un solo alumno. Para mandarlo a todos los de la materia, retiralo primero.',
 } as const
 
 /** AD3 · «Mandar la práctica que le corresponde a cada uno», en el reporte del diagnóstico de un grupo. */

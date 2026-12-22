@@ -111,7 +111,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     const quizRows = await sql`
-      SELECT id, teacher_program_id, status
+      SELECT id, teacher_program_id, status, to_jsonb(teacher_quizzes) ->> 'tipo' AS tipo
       FROM teacher_quizzes
       WHERE id = ${teacherQuizId} AND user_id = ${teacher.id}
       LIMIT 1
@@ -183,16 +183,47 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // AD3a: si ese cuestionario ya se mandó a algunos alumnos, mandarlo «al grupo» no
     // lo abre a todos (el upsert no toca la marca): se pide retirarla primero.
     const previa = (await sql`
-      SELECT to_jsonb(a) ->> 'para_varios' AS para_varios
+      SELECT a.id, to_jsonb(a) ->> 'para_varios' AS para_varios,
+             to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
       FROM classroom_assignments a
       WHERE a.classroom_id = ${classroomId} AND a.teacher_quiz_id = ${teacherQuizId}
       LIMIT 1
-    `) as { para_varios: string | null }[]
+    `) as { id: number; para_varios: string | null; solo_user_id?: string | null; solo_invitacion_id?: string | null }[]
     if (previa[0]?.para_varios === 'true') {
-      return NextResponse.json({ error: TAREA_PARA_VARIOS.yaMandada }, { status: 409 })
+      return NextResponse.json({ error: TAREA_PARA_VARIOS.yaMandada, codigo: 'yaMandada' }, { status: 409 })
     }
 
-    const rows = await sql`
+    // EQB18.2: una individual (028) mandada al grupo se abre a todos. Es la misma asignación (los intentos cuelgan de
+    // ella) y una sola sentencia; el upsert no toca `solo_*`. Un diagnóstico no se abre (como en `convertirEnLista`).
+    const individual = Boolean(previa[0]?.solo_user_id || previa[0]?.solo_invitacion_id)
+    if (individual && quizRows[0].tipo === 'diagnostico') {
+      return NextResponse.json({ error: TAREA_PARA_VARIOS.diagnosticoIndividual, codigo: 'yaIndividual' }, { status: 409 })
+    }
+    // Sólo con `individual` se nombran las columnas: sin la 028 no existen.
+    let rows = individual
+      ? await sql`
+          UPDATE classroom_assignments
+          SET opens_at = ${opensAt ?? null}, due_at = ${dueAt ?? null}, max_attempts = ${maxAttempts ?? null},
+              solo_user_id = NULL, solo_invitacion_id = NULL, updated_at = NOW()
+          WHERE id = ${previa[0].id} AND (to_jsonb(classroom_assignments) ->> 'para_varios') IS DISTINCT FROM 'true'
+          RETURNING id, classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts, created_at
+        `
+      : []
+
+    // Sin filas: o pasó a ser una lista entre la lectura y el UPDATE (no se pisa), o se retiró (sigue al alta).
+    if (individual && rows.length === 0) {
+      const ahora = (await sql`
+        SELECT to_jsonb(a) ->> 'para_varios' AS para_varios
+        FROM classroom_assignments a
+        WHERE a.classroom_id = ${classroomId} AND a.teacher_quiz_id = ${teacherQuizId}
+        LIMIT 1
+      `) as { para_varios: string | null }[]
+      if (ahora[0]?.para_varios === 'true') {
+        return NextResponse.json({ error: TAREA_PARA_VARIOS.yaMandada, codigo: 'yaMandada' }, { status: 409 })
+      }
+    }
+
+    if (rows.length === 0) rows = await sql`
       INSERT INTO classroom_assignments (classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts, created_at, updated_at)
       VALUES (
         ${classroomId},

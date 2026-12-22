@@ -14,6 +14,7 @@ import { tareasMandables } from '@/lib/elegir-alumnos'
 import { destinatarioDeFila, esDelGrupo, visibleParaAlumno, type DestinatarioDeAsignacion } from '@/lib/destinatario'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { errorParaLaParticular } from '@/lib/destinatarios-pedido'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
 import { fetchCompartido, pedirJson } from '@/lib/pedir-json'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
@@ -81,7 +82,7 @@ export function MandarAUnAlumno({
   const delServidor = useRef(Boolean(inicial))
   const [tareaId, setTareaId] = useState<number | null>(null)
   const [mandando, setMandando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ texto: string; codigo: string | null } | null>(null)
   const [hecho, setHecho] = useState(false)
   // LS229d: el servidor dijo que la tarea elegida sigue sin aprobar (la lista estaba vieja): se ofrece «Revisá y aprobá».
   const [sinAprobar, setSinAprobar] = useState<number | null>(null)
@@ -211,6 +212,7 @@ export function MandarAUnAlumno({
     if (!grupo || tareaId === null || yaLaTiene(tareaId)) return
     setMandando(true)
     setError(null)
+    let codigo: string | null = null
     try {
       const res = await fetch(`/api/teacher/classrooms/${grupo.classroomId}/assignments`, {
         method: 'POST',
@@ -223,12 +225,13 @@ export function MandarAUnAlumno({
           setSinAprobar(tareaId)
           return
         }
+        codigo = datos?.codigo ?? null
         throw new Error(datos?.error || T.errores.otro)
       }
       setHecho(true)
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
-      setError(textoDelError(causa, T.errores.otro))
+      setError({ texto: textoDelError(causa, T.errores.otro), codigo })
     } finally {
       setMandando(false)
     }
@@ -385,7 +388,7 @@ export function MandarAUnAlumno({
                   )}
                   {error && (
                     <p className="cuerpo-s text-flojo" role="alert">
-                      {particular ? paraLaParticular(error) : error}
+                      {particular ? errorParaLaParticular(error.texto, error.codigo) : error.texto}
                     </p>
                   )}
                 </>
@@ -396,15 +399,6 @@ export function MandarAUnAlumno({
       </Dialog>
     </>
   )
-}
-
-/** EQB17.3 · Decisión 20: los rechazos del servidor que dicen «grupo», en las palabras de la docente particular. */
-function paraLaParticular(error: string): string {
-  const E = T.errores
-  if (error === E.yaAsignada) return E.yaAsignadaParticular
-  if (error === E.alumnoAjeno) return E.alumnoAjenoParticular
-  if (error === E.yaCerro) return E.yaCerroParticular
-  return error
 }
 
 /** EQB15.3 · ¿Esta asignación ya le llega a esta persona (con cuenta o por su invitación)? */

@@ -8,6 +8,7 @@ import { ShareQuizDialog } from './share-quiz-dialog'
 import type { TeacherQuiz } from '@/lib/types'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
+import { COMPARTIR_TAREA, MANDAR_A_ALUMNOS, TAREA_PARA_VARIOS } from '@/lib/textos'
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ classrooms: [], alumnos: [] }), { status: 200 })))
@@ -863,5 +864,110 @@ describe('ShareQuizDialog · EQB16.2 · decisión 20 en todos los pasos', () => 
       titulo: 'La tarea ya está en el curso.',
       detalle: 'Pasales el link para que entren. Quien ya está en el curso la ve en Mis tareas.',
     })
+  })
+})
+
+/** EQB18.1 · Los rechazos del servidor que dicen «grupo», en las palabras de la particular. */
+describe('ShareQuizDialog · EQB18.1: errores al mandar', () => {
+  const GRUPO = { id: 4, name: 'Matemática', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const E = MANDAR_A_ALUMNOS.errores
+
+  const mandarConError = async (modalidad: 'particular' | 'curso', cuerpo: { error: string; codigo?: string }) => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status })
+        if (init?.method === 'POST' && url.includes('/assignments')) return json(cuerpo, 409)
+        if (url === '/api/teacher/plan') return json({ plan: { modalidad }, renovar: null })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    await waitFor(() => expect(screen.queryByText(/Preparando/)).toBeNull())
+    fireEvent.click(boton)
+    return screen.findByRole('alert')
+  }
+
+  it.each([
+    ['yaAsignada', E.yaAsignadaParticular],
+    ['alumnoAjeno', E.alumnoAjenoParticular],
+    ['yaCerro', E.yaCerroParticular],
+  ])('particular, %s: la variante sin «grupo», elegida por código', async (codigo, esperado) => {
+    const alerta = await mandarConError('particular', { error: 'Un texto nuevo del grupo.', codigo })
+    await waitFor(() => expect(alerta.textContent).toBe(esperado))
+  })
+
+  it('particular, yaMandada al mandar a todos: sin «grupo»', async () => {
+    const alerta = await mandarConError('particular', { error: TAREA_PARA_VARIOS.yaMandada, codigo: 'yaMandada' })
+    await waitFor(() => expect(alerta.textContent).toBe(TAREA_PARA_VARIOS.yaMandadaParticular))
+  })
+
+  it('particular, servidor sin código: se reconoce el texto', async () => {
+    const alerta = await mandarConError('particular', { error: E.yaAsignada })
+    await waitFor(() => expect(alerta.textContent).toBe(E.yaAsignadaParticular))
+  })
+
+  it('con cursos: el texto del servidor', async () => {
+    const alerta = await mandarConError('curso', { error: E.yaAsignada, codigo: 'yaAsignada' })
+    expect(alerta.textContent).toBe(E.yaAsignada)
+  })
+})
+
+/** EQB18.2b · Mandar «a todos» una tarea que hoy tiene un solo alumno: se avisa antes. */
+describe('ShareQuizDialog · EQB18.2b: hoy la tiene un solo alumno', () => {
+  const GRUPO = { id: 4, name: 'Matemática', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const ALUMNOS = [
+    { clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false },
+    { clave: 'u:u2', userId: 'u2', invitacionId: null, nombre: 'Hugo Paz', pendiente: false },
+  ]
+  const C = COMPARTIR_TAREA.mandar
+
+  const abrir = async (modalidad: 'particular' | 'curso', destinatario: Record<string, unknown>, extra: Partial<TeacherQuiz> = {}) => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url === '/api/teacher/plan') return json({ plan: { modalidad }, renovar: null })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: ALUMNOS })
+        if (url === '/api/teacher/classrooms/4/assignments') return json({ assignments: [{ teacher_quiz_id: 9, max_attempts: null, opens_at: null, due_at: null, ...destinatario }] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+    // `alumnos: 1` a propósito: el aviso no se decide por la lista, sino por lo leído de la asignación.
+    const quiz = { ...tarea('saved'), mandadas: [{ classroomId: 4, grupo: 'Matemática', alumnos: 1, desde: null, hasta: null }], ...extra } as TeacherQuiz
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={quiz} />)
+    const boton = (await screen.findByRole('button', { name: C.volverAMandar })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    return boton
+  }
+
+  it.each([
+    ['particular', { solo_user_id: 'u1' }, C.eraIndividualParticular],
+    ['curso', { solo_invitacion_id: '12' }, 'Hoy la tiene un solo alumno. Al mandarla, la va a ver todo el curso.'],
+  ] as const)('%s: se avisa junto al botón, y no al elegir alumnos', async (modalidad, destinatario, texto) => {
+    const boton = await abrir(modalidad, destinatario)
+    const aviso = await screen.findByText(texto)
+    expect(boton.getAttribute('aria-describedby')).toContain(aviso.id)
+    await elegirAlumnos()
+    expect(screen.queryByText(texto)).toBeNull()
+  })
+
+  it.each([
+    ['del grupo o lista', { solo_user_id: null, solo_invitacion_id: null }, {}],
+    // El servidor no lo abre: no se promete que lo va a ver todo el grupo.
+    ['un diagnóstico', { solo_user_id: 'u1' }, { tipo: 'diagnostico' as const }],
+  ])('%s: sin aviso', async (_caso, destinatario, extra) => {
+    await abrir('curso', destinatario, extra)
+    await act(async () => {})
+    expect(screen.queryByText(/Hoy la tiene un solo alumno/)).toBeNull()
   })
 })
