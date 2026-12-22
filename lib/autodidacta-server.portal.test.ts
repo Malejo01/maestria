@@ -43,12 +43,12 @@ describe('leerMateriaPersonal · invitado del portal', () => {
     expect(await leerMateriaPersonal('inv-1', 7, new Date(), { invitado: true })).toBeNull()
   })
 
-  it('una cuenta no cambia: portal null, con sus usos y su pase, y sin consultar el portal', async () => {
+  it('una cuenta no cambia: portal null, con sus usos y su pase (COM9b: solo lee a qué instituto volver, no lo trata como portal)', async () => {
     const materia = await leerMateriaPersonal('cuenta-1', 7)
     expect(materia?.portal).toBeNull()
     expect(materia?.acceso.quedan.practica).not.toBeNull()
     expect(m.usos).toHaveBeenCalled()
-    expect(m.portalDeLaMateria).not.toHaveBeenCalled()
+    expect(materia?.volverAlInstituto).toEqual(PORTAL)
   })
 })
 

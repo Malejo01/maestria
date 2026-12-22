@@ -1,12 +1,16 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { CUESTIONARIO_A_PANTALLA } from '@/lib/textos'
+import { CONTROLES, useFocoDentro } from '@/hooks/use-foco-dentro'
+import { useFondoInerte } from '@/hooks/use-fondo-inerte'
 import { useAppStore } from '@/lib/store'
 import { LoadingScreen } from './loading-screen'
 import { QuizEngine } from './quiz-engine'
 import { ResultsScreen } from './results-screen'
 import { aprueba } from '@/lib/answer-grading'
 import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
+import { REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-reporte'
 
 /**
  * Global full-screen overlay for the quiz-taking flow (loading/quiz/results).
@@ -24,7 +28,20 @@ export function QuizOverlay() {
   // Un ref y no estado: sólo recuerda qué intento ya sumó a las estadísticas, nada se dibuja con él (y no re-corre el efecto).
   const statsUpdatedForQuizId = useRef<string | null>(null)
   // LS400 · Al cerrar el cuestionario (la app de atrás vuelve a ser accesible) el foco vuelve al botón que lo abrió.
-  useDevolverElFoco(activeView === 'loading' || activeView === 'quiz' || activeView === 'results')
+  const abierto = activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
+  useDevolverElFoco(abierto)
+  // COM9b · La capa es un diálogo modal de verdad: el resto de la app queda inerte (menos el botón «Algo no anduvo», que sigue
+  // usable: es justo acá, con una pregunta rota, que se lo necesita) y Tab da la vuelta dentro de la capa y de ese botón.
+  const capa = useRef<HTMLDivElement>(null)
+  useFondoInerte(capa, abierto, REPORTE_FUERA_DEL_FONDO)
+  useFocoDentro(capa, abierto, REPORTE_FUERA_DEL_FONDO)
+  // El foco inicial va al primer control de la capa (o a la capa misma si todavía no hay ninguno); si la pantalla ya lo llevó adentro, no se toca.
+  useEffect(() => {
+    const elemento = capa.current
+    if (!abierto || !elemento || elemento.contains(document.activeElement)) return
+    const primero = Array.from(elemento.querySelectorAll<HTMLElement>(CONTROLES)).find((c) => !c.matches(':disabled'))
+    ;(primero ?? elemento).focus({ preventScroll: true })
+  }, [abierto])
 
   useEffect(() => {
     // A teacher preview must never move streaks, averages or weak points.
@@ -92,8 +109,9 @@ export function QuizOverlay() {
   // lock and pointer-events, so opening one from inside the quiz (the unsaved
   // changes prompt, "Explicar con IA", "Revancha") froze the page with no
   // visible way out.
+  // COM9b: `aria-describedby={undefined}` va explícito: la capa es la pantalla entera, no hay un texto que la describa, y tests/dialogos-con-nombre.test.ts lo exige.
   return (
-    <div className="fixed inset-0 z-40 bg-background overflow-y-auto">
+    <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_A_PANTALLA.etiqueta} aria-describedby={undefined} tabIndex={-1} className="fixed inset-0 z-40 bg-background overflow-y-auto outline-none">
       {activeView === 'loading' && <LoadingScreen />}
       {activeView === 'quiz' && <QuizEngine />}
       {activeView === 'results' && <ResultsScreen />}
