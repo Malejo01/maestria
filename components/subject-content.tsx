@@ -148,11 +148,17 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   const clavesDelBanco = clavesPedidas.slice(0, MAX_PREGUNTAS_POR_TAREA).join(',')
   const sobranDelBanco = clavesPedidas.length > MAX_PREGUNTAS_POR_TAREA
   // CQ6 · (D8) El repaso de las erradas que llegó entero se manda desde 1 pregunta; el resto de las tareas, desde 5.
-  const [llegadasDelRepaso, setLlegadasDelRepaso] = useState(0)
+  // Lo que llegó vale solo para las claves con que se pidió: si la URL cambia, vuelve a 0 hasta que responda la nueva.
+  const [llegadasDe, setLlegadasDe] = useState<{ claves: string; n: number }>({ claves: '', n: 0 })
+  const llegadasDelRepaso = llegadasDe.claves === clavesDelBanco ? llegadasDe.n : 0
   const pedidasDelRepaso = clavesDelBanco ? clavesDelBanco.split(',').length : 0
   // CQ7b · «Solo lo cargado» se mide contra lo que de verdad va a la revisión (lo tildado), no contra lo que trajo la API.
-  const repasoLlegaron = esDocente && vieneDelRepaso && llegadasDelRepaso > 0 && llegadasDelRepaso === pedidasDelRepaso && bancoElegidas.size > 0 ? bancoElegidas.size : undefined
-  const minQuestionCount = minimoDeArmar({ vieneDelRepaso, llegaron: llegadasDelRepaso, pedidas: pedidasDelRepaso })
+  // EQB3.4 · «Armar tarea con estas» del Banco cuenta igual que el repaso: si llegaron todas las pedidas, la tarea se arma con ellas.
+  const vieneDelBanco = sumarDesdeElBanco && !vieneDelRepaso && pedidasDelRepaso > 0
+  const repasoLlegaron = esDocente && (vieneDelRepaso || vieneDelBanco) && llegadasDelRepaso > 0 && llegadasDelRepaso === pedidasDelRepaso && bancoElegidas.size > 0 ? bancoElegidas.size : undefined
+  /** Del Banco, entero: el botón de abajo arma la tarea y abre Revisá y aprobá sin pasar por el diálogo ni llamar a la IA. */
+  const bancoEnteroSinIA = vieneDelBanco && repasoLlegaron !== undefined
+  const minQuestionCount = minimoDeArmar({ vieneDelRepaso, vieneDelBanco, llegaron: llegadasDelRepaso, pedidas: pedidasDelRepaso })
   const parsedQuestionCount = Number(questionCountValue)
   const isQuestionCountValid = Number.isInteger(parsedQuestionCount)
     && parsedQuestionCount >= minQuestionCount
@@ -184,8 +190,9 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       setBancoElegidas((antes) => new Map([...llegaron.map((p): [string, PreguntaDelBanco] => [p.clave, p]), ...antes]))
       // La cantidad de la tarea alcanza al menos para las elegidas (y no baja si ya la cambió).
       // CQ6 · (D8) Con el repaso entero (1 o más) alcanza con lo que llegó: la IA no completa nada.
-      const minimo = minimoDeArmar({ vieneDelRepaso, llegaron: llegaron.length, pedidas })
-      setLlegadasDelRepaso(llegaron.length)
+      const minimo = minimoDeArmar({ vieneDelRepaso, vieneDelBanco, llegaron: llegaron.length, pedidas })
+      const delBancoEntero = vieneDelBanco && llegaron.length === pedidas
+      setLlegadasDe({ claves: clavesDelBanco, n: llegaron.length })
       const alcanza = Math.min(MAX_QUESTION_COUNT, Math.max(minimo, llegaron.length))
       setQuestionCountValue((actual) => (actual === String(DEFAULT_QUESTION_COUNT) ? String(alcanza) : String(Math.max(Number(actual) || 0, alcanza))))
       // Qué llegó (y si faltó alguna), y con menos del mínimo de una tarea, que la IA arma el resto: nunca «mandarlas así».
@@ -199,13 +206,13 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       // CQ7b · (P3-4) El aviso del repaso va en dos líneas (lo cargado / lo que se puede hacer), con `whitespace-pre-line`.
       const segundaLinea = [pocas ? masErradas.puedenSumarMasPocas : masErradas.puedenSumarMas, ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])].join(' ')
       const partes = delRepaso ? [`${primeraLinea}\n${segundaLinea}`] : [
-        llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.cargamos(llegaron.length) : BANCO_T.llegaron(llegaron.length),
-        ...(llegaron.length < MIN_QUESTION_COUNT ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
+        llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : BANCO_T.cargamosEnteras(llegaron.length),
+        ...(llegaron.length < MIN_QUESTION_COUNT && !delBancoEntero ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
         ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
       ]
       setAvisoDelBanco({ texto: partes.join(' '), falla: false, enDosLineas: delRepaso })
     })
-  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length, vieneDelRepaso, tareaParaAlumno])
+  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length, vieneDelRepaso, vieneDelBanco, tareaParaAlumno])
   // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
   const rolConocido = Boolean(userProfile?.role)
   const progressPercentage = totalTopics > 0 ? (completedTopics / totalTopics) * 100 : 0
@@ -414,6 +421,20 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         return
       }
       await realizarAhora(mode, parsedQuestionCount)
+    } finally {
+      arrancando.current = false
+    }
+  }
+
+  /**
+   * EQB3.4 · Con las preguntas del Banco que llegaron enteras, la tarea se arma con ellas: va directo a Revisá y aprobá
+   * (`soloLoCargado`: `cuerpo` nulo, nunca se llama a la generación).
+   */
+  const armarConLoDelBanco = () => {
+    if (arrancando.current) return
+    arrancando.current = true
+    try {
+      empezarRevision('mixto', Math.min(MAX_QUESTION_COUNT, bancoElegidas.size), true)
     } finally {
       arrancando.current = false
     }
@@ -885,7 +906,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-superficie-base border-t-2 border-borde z-30 transition-all md:bottom-0">
         <div className="max-w-4xl mx-auto space-y-2">
           <Button
-            onClick={() => setShowModeDialog(true)}
+            onClick={bancoEnteroSinIA ? armarConLoDelBanco : () => setShowModeDialog(true)}
             data-recorrido="cuestionario"
             disabled={isLoading || selectedTopics.length === 0}
             className={cn(
@@ -898,7 +919,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
           >
             <Play className="w-5 h-5 fill-current" />
             <span className="flex flex-col items-start leading-tight">
-              <span>{TEXTOS_SUELTOS.generarCuestionario}</span>
+              <span>{bancoEnteroSinIA ? BANCO_T.armarLaTarea : TEXTOS_SUELTOS.generarCuestionario}</span>
               <span className="nota font-medium opacity-90">
                 {selectedTopics.length === 0
                   ? 'Elegí al menos 1 tema arriba para seguir'

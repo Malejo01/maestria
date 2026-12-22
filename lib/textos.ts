@@ -4783,9 +4783,10 @@ export const BANCO = {
   materiaIr: 'Armar la tarea',
   materiaCancelar: 'Cancelar',
   /** BO5 · Armar, al llegar del Banco. */
-  llegaron: (n: number) => `Cargamos ${contar(n, 'pregunta', 'preguntas')} de tu banco. Podés generar más o mandarlas así.`,
-  /** Con menos del mínimo de una tarea no se puede «mandar así»: la IA completa hasta llegar. */
-  cargamos: (n: number) => `Cargamos ${n === 1 ? '1 pregunta' : `${n} preguntas`} de tu banco.`,
+  /** EQB3.4 · Llegaron todas las que elegiste: con ellas se arma la tarea, sin IA. */
+  cargamosEnteras: (n: number) => `Cargamos ${n === 1 ? 'la pregunta' : `las ${n} preguntas`} de tu banco. La tarea se arma con ${n === 1 ? 'ella' : 'ellas'}, sin IA. Si querés más, sumá del Banco.`,
+  /** EQB3.4 · El botón de abajo, con las del Banco enteras. */
+  armarLaTarea: 'Armar la tarea',
   faltanIA: (minimo: number) => `Una tarea lleva al menos ${minimo}: MaestrIA arma las que faltan.`,
   /** La URL traía más preguntas de las que lleva una tarea. */
   llegaronDeMas: (tope: number, pedidas: number) => `Elegiste ${contar(pedidas, 'pregunta', 'preguntas')} y una tarea lleva hasta ${tope}: cargamos ${tope === 1 ? 'la primera' : `las primeras ${tope}`}.`,
