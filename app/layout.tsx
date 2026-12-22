@@ -1,5 +1,6 @@
 import { RegistrarPwa } from '@/components/pwa/registrar-pwa'
 import { ImpresionEnClaro } from '@/components/sistema/impresion-en-claro'
+import { TemaGuardado } from '@/components/sistema/tema-guardado'
 import { urlDelSitio } from '@/lib/sitio'
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
@@ -101,6 +102,8 @@ export default function RootLayout({
         <RegistrarPwa />
         {/* LS376: la hoja impresa sale siempre en modo claro (el fondo no se imprime). */}
         <ImpresionEnClaro />
+        {/* DE7: si React rearma la raíz (notFound() en pleno render) y vuelve el «claro» del servidor, se re-aplica el oscuro elegido. */}
+        <TemaGuardado />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
