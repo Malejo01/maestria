@@ -36,6 +36,8 @@ export interface AlumnoDelInforme {
   weakTopics: TemaFlojo[]
   /** P4: las prácticas extra de las tareas del grupo, aparte del promedio. */
   practicasExtra?: { cantidad: number; promedio: number | null } | null
+  /** EQB4.2 · La mejor nota del alumno en cada tarea, por id de la tarea del grupo. */
+  notasPorTarea?: Record<string, number>
 }
 
 export interface TemaDelGrupo extends TemaFlojo {
@@ -61,6 +63,8 @@ export interface TareaDelInforme {
   averageScore: number | null
   /** L0: sólo para un alumno (un diagnóstico individual). No cuenta para el grupo. */
   individual?: boolean
+  /** AD3a: para varios alumnos elegidos. */
+  deVarios?: boolean
   destinatario?: string | null
 }
 

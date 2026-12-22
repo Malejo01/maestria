@@ -157,7 +157,7 @@ describe('el cuestionario de muestra se exporta con 0 errores', () => {
 
   it('con 30 temas largos, la categoría queda en "Varios temas" y ningún tramo pasa de 120', () => {
     const categoria = gift.split('\n')[0]
-    expect(categoria).toBe('$CATEGORY: $course$/Matematica 1 Virtual - Analisis de Sistemas/Varios temas')
+    expect(categoria).toBe('$CATEGORY: $course$/Matemática 1 Virtual - Análisis de Sistemas/Varios temas')
     for (const tramo of categoria.replace('$CATEGORY: ', '').split('/')) expect(tramo.length).toBeLessThanOrEqual(MAX_TRAMO_DE_CATEGORIA)
   })
 
