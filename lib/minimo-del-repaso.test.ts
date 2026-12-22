@@ -22,6 +22,14 @@ describe('minimoDeArmar (CQ6 · D8)', () => {
     expect(minimoDeArmar({ vieneDelRepaso: true, llegaron: 0, pedidas: 0 })).toBe(5)
     expect(minimoDeArmar({ vieneDelRepaso: true, llegaron: 0, pedidas: 2 })).toBe(5)
   })
+  it('EQB3.4 · del Banco con todas las pedidas llegadas (al menos 1): 1', () => {
+    expect(minimoDeArmar({ vieneDelRepaso: false, vieneDelBanco: true, llegaron: 2, pedidas: 2 })).toBe(1)
+    expect(minimoDeArmar({ vieneDelRepaso: false, vieneDelBanco: true, llegaron: 1, pedidas: 1 })).toBe(1)
+  })
+  it('EQB3.4 · del Banco con faltantes o sin llegadas: 5', () => {
+    expect(minimoDeArmar({ vieneDelRepaso: false, vieneDelBanco: true, llegaron: 2, pedidas: 3 })).toBe(5)
+    expect(minimoDeArmar({ vieneDelRepaso: false, vieneDelBanco: true, llegaron: 0, pedidas: 2 })).toBe(5)
+  })
   it('un repaso de 5 o más: el mínimo de siempre (con 5 llegadas no cambia nada)', () => {
     expect(minimoDeArmar({ vieneDelRepaso: true, llegaron: 5, pedidas: 5 })).toBe(1)
   })
