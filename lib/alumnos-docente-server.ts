@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { sumarDias } from '@/lib/fecha-ar'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { notaDeProporciones, separar, temaQueMasMejoro, type DosPoblaciones } from '@/lib/dos-poblaciones'
@@ -228,7 +229,7 @@ export async function leerExamenesCercanos(
   yaLeidas?: InvitacionCruda[],
 ): Promise<AlumnoParaExamen[]> {
   const hoy = hoyArgentino(ahora)
-  const hasta = new Date(new Date(`${hoy}T12:00:00Z`).getTime() + dias * 86_400_000).toISOString().slice(0, 10)
+  const hasta = sumarDias(hoy, dias)
   const sinFuente = (error: unknown) => faltaLaColumna(error) || faltaLa027(error)
   const leer = async (consulta: () => Promise<Fila[]>): Promise<Fila[]> => {
     try {

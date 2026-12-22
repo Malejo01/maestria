@@ -68,6 +68,15 @@ export function assignmentState(
   return 'disponible'
 }
 
+/**
+ * ¿La tarea ya cerró? Cierra EN el instante del límite (`dueAt <= ahora`), no después: es la regla que usa el panel del docente
+ * («Cerrada el 12/12»). Sin límite, nunca cierra. `assignmentState` usa `>` (vencida recién pasado el límite) a propósito: es la
+ * regla del alumno y no se toca.
+ */
+export function estaCerrada(tarea: { dueAt: string | null }, ahora: number): boolean {
+  return tarea.dueAt !== null && new Date(tarea.dueAt).getTime() <= ahora
+}
+
 export function canStartAssignment(state: AssignmentState): boolean {
   return state === 'disponible'
 }

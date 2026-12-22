@@ -1,4 +1,4 @@
-import { diaIsoAR } from '@/lib/fecha-ar'
+import { diaIsoAR, sumarDias } from '@/lib/fecha-ar'
 import { AUTODIDACTA } from '@/lib/textos'
 
 /**
@@ -13,16 +13,9 @@ import { AUTODIDACTA } from '@/lib/textos'
 
 const HORA_DE_PRACTICA_UTC = '220000'
 const MINUTOS_DE_PRACTICA = 20
-const MS_POR_DIA = 86_400_000
 
 /** «2026-12-25» → «20261225». */
 const compacto = (ymd: string) => ymd.replace(/-/g, '')
-
-/** Suma días a un «AAAA-MM-DD» (calendario, sin zonas). */
-function sumarDias(ymd: string, dias: number): string {
-  const [a, m, d] = ymd.split('-').map(Number)
-  return new Date(Date.UTC(a, m - 1, d) + dias * MS_POR_DIA).toISOString().slice(0, 10)
-}
 
 /** RFC 5545 §3.3.11: se escapan `\`, `;`, `,` y los saltos de línea. */
 export function escaparTexto(texto: string): string {
