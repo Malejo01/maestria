@@ -16,7 +16,7 @@ const CON_LITERALES_DE_ERROR: Record<string, { tope: number; motivo: string }> =
   'components/subject-content.tsx': { tope: 6, motivo: 'errores de cantidad, generación y exportación' },
   'components/docente/use-panel-docente.ts': { tope: 1, motivo: 'error al exportar a Moodle' },
   'components/explanation-modal.tsx': { tope: 1, motivo: 'error al armar la revancha' },
-  'components/teacher-quiz-review.tsx': { tope: 4, motivo: 'errores de regenerar y guardar' },
+  'components/teacher-quiz-review.tsx': { tope: 2, motivo: 'errores de regenerar y guardar' },
 }
 
 function archivos(dir: string): string[] {
