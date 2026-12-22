@@ -130,3 +130,55 @@ Medido con `PerformanceObserver` (`element`): el LCP es el párrafo `<p class="c
 ### Scripts y cierre
 
 `C:\Users\lizar\AppData\Local\Temp\claude\s\820074312063\scratchpad\eqb7\`: `medir.mjs`, `detalle.mjs` (elemento del LCP), `traza2.ts` (consultas de la ficha), `resultados.json`, `antes.json`, `detalle.json`, `ficha-q.json`. El `next start -p 3401` de esta medición quedó **detenido** (por su PID); el dev de `:3400` no se tocó.
+
+## Después de EQB9 (22/12)
+
+Mismo método (390 px, CDP 400 ms y 400 kbps, CPU ×4, caché desactivada, una corrida de calentamiento sin throttle y mediana), contra el build de `loopB/integracion` con EQB1 a EQB9 integradas, sin reconstruir. `next start -p 3401` con `.env.staging.local` (staging), cookie del dev de `:3400` (`POST /api/auth/callback/dev`), docente `eqb-laura-1`. Corridas entre 12:26 y 12:44 UTC. Sin datos reales.
+
+**Limitaciones.** Otro agente volvió a sembrar el seed de EQB mientras medía (12:31 y 12:40 UTC): los ids del grupo y de las tareas cambiaron (1161 → 1169 → 1171), así que repetí Hoy, Mis tareas y Quién hizo con datos nuevos y descarté las corridas que cayeron en «No encontramos esta página» o redirigieron a `/teacher`. Hoy y Mis tareas: 5 corridas; Quién hizo, Banco y Ficha: 3; **Corregir: 2 válidas** (la tercera cayó en el reseed). La máquina tiene carga ajena sin medir; diferencias menores de 1 s no son concluyentes.
+
+### Tabla antes (EQB7) → después (EQB9), mediana
+
+| Pantalla | LCP | TTFB | TTI aprox. | JS | Peso | Pedidos (a `/api`) |
+|---|---|---|---|---|---|---|
+| Hoy | 18,5 → **4,0 s** | 0,90 → 0,76 s | 18,5 → 19,6 s | 520 → 523 KB | 687 → 690 KB | 71 → 72 (10 → 10) |
+| Mis tareas | 17,5 → **3,1 s** | 0,22 → 0,22 s | 17,9 → 18,6 s | 520 → 550 KB | 686 → 718 KB | 70 → 70 (10 → 10) |
+| Corregir | 3,9 → 4,5 s | 0,24 → 0,70 s | 17,7 → 16,8 s | 489 → 492 KB | 668 → 663 KB | 57 → 57 |
+| Quién hizo | 3,3 → 2,9 s | 0,44 → 0,22 s | 26,6 → 20,5 s | 626 → 490 KB | 819 → 681 KB | 75 → 73 (17) |
+| Banco | 3,7 → 3,4 s | 0,78 → 0,69 s | 20,3 → 18,1 s | 577 → 504 KB | 737 → 680 KB | 58 → 59 |
+| Ficha | 3,8 → 4,0 s | 0,33 → 0,28 s | 18,6 → 18,1 s | 561 → 540 KB | 719 → 693 KB | 58 → 58 |
+
+Valores por corrida (dispersión):
+- **Hoy**: LCP 4,0 / 4,4 / **19,8** / 3,2 / 3,2 s; TTI 21,8 / 21,2 / 19,6 / 17,3 / 17,1 s. JS fijo en 523 KB.
+- **Mis tareas**: LCP 2,9 / 3,4 / 3,1 / 3,1 / 3,1 s; JS 624 / 690 / 550 / 550 / 550 KB (el chunk tardío entra o no, como antes).
+- **Quién hizo**: JS 490 / 577 / 490 KB. **Banco**: 504 / 578 / 504 KB.
+
+Antes de la resiembra, con el seed viejo (3 corridas de Hoy, solo la consola): LCP 17,8 / 17,6 / 3,3 s. La mejora de Hoy está, pero no es estable (ver abajo).
+
+### Lo que cambió
+
+- **Hoy**: el LCP deja de ser 18 s. El elemento es ahora «10 de 24 entregaron «Tarea 2 · Función lineal» y 1…», que viene en el HTML del servidor (EQB8.5 y EQB9.5), y se pinta a los 3 a 4 s. **Una corrida de cinco (19,8 s)** tuvo otro LCP: el párrafo «Con una materia y alumnos de ejemplo, botón por botón…» (la ayuda de ejemplo), que aparece al hidratar y es más grande que la tarjeta, así que desplaza al LCP. Con una mediana de 5 queda en 4,0 s, pero conviene vigilarlo. TTFB 0,76 s: el HTML todavía espera a `leerEstaSemana`.
+- **Mis tareas**: LCP 17,5 → 3,1 s en las cinco corridas. El elemento es «Programada para el 25/12/26… en EQB 2.º A», ya en el HTML. **`/api/teacher/quizzes` ya no se pide al montar** (EQB9.1). Siguen `/api/quiz/history`, `plan` (dos veces), `correcciones`, `correcciones/cortas`, `avisos`, `ejemplo`, `programs`, `user/profile`, `feedback/avisos`.
+- **Hoy** sigue pidiendo `/api/teacher/quizzes?` y `plan`, `onboarding`, `ejemplo`, `referidos`, `duplicados`, `avisos`, `programs`, `user/profile` y `feedback/avisos` (10).
+- **Corregir, Quién hizo, Banco y Ficha**: sin cambios reales. Quién hizo y Banco muestran el chunk tardío en una de tres corridas; el TTI de Quién hizo ya no sale de 26 s (20,5 s).
+- **TTI**: no mejoró en ninguna pantalla (16,8 a 20,5 s). Es el JS (490 a 550 KB, 10 a 11 s a 50 KB/s) más 2 a 3 s de *long tasks*.
+
+### Hidratación (§3.9 de `recorrido-2/informe.md`)
+
+Build de producción recién levantado (la primera carga de Laura a 1280 fue en frío). **48 cargas**: Laura y Mónica × 1280 y 390 × Hoy y Mis tareas × 6 cargas (la primera es la fría y 5 más), consola capturada (`error` y `warning`, más `pageerror`), 3,5 s de espera tras `load`, sin throttle.
+
+- **Resultado: 0 de 48 con error #418 ni #425, ni con ningún aviso de hidratación** («hydrat…»). Ningún `pageerror`. La primera carga en frío de Laura a 1280 tampoco.
+- Lo único que sale en la consola, en todas las cargas: `404` de `/_vercel/insights/script.js` («MIME type text/plain»). Es esperable fuera de Vercel; no es de la app.
+- En las cargas de **Mónica** aparecieron 3 a 6 errores de red `401`/`403` por carga (en 1280 las 12; en 390 hasta 10 de 12). Al repetirlo después a solas (3 cargas de `/teacher`) no pasó y todas las respuestas fueron 2xx. Probablemente coincidió con el reseed del seed (el login se tomó antes de la resiembra); no pude identificar las URLs (la captura de consola no las trae). Si vuelve, hay que registrar `response.url()` de cada 401/403.
+- Limitación: en producción React no da el detalle, así que un desajuste sin error #418/#425 no se vería. No se probó con `DEV_LOGIN`.
+
+### Lo que más pesa ahora y qué conviene hacer
+
+1. **El JS inicial (490 a 550 KB) es lo que fija el TTI de 17 a 22 s**; EQB8 y EQB9 no lo tocaron. Es lo próximo: sacar del arranque el cliente de Sentry con `browserTracingIntegration` (chunk de 116 KB) y cargar con `next/dynamic` lo que no se ve de entrada, y revisarlo con `@next/bundle-analyzer`.
+2. **El LCP de Hoy es frágil**: se corrige con la tarjeta en el HTML, pero cualquier texto de cliente más grande que aparezca al hidratar (la ayuda de ejemplo) lo desplaza a 19 s. Conviene que ese bloque no sea el elemento mayor (o que también venga del servidor).
+3. **TTFB de Hoy 0,76 s**: el HTML espera `leerEstaSemana`. `<Suspense>` con streaming lo bajaría a ~0,3 s sin perder la tarjeta.
+4. **Pedidos que ya no hacen falta**: `/api/quiz/history` en Mis tareas, `plan` doble en Mis tareas, y `plan`/`onboarding`/`quizzes` en Hoy cuando el servidor ya los trajo. Y la ficha, que sigue en ~39 consultas en la primera lectura (no remedido).
+
+### Scripts
+
+`C:\Users\lizar\AppData\Local\Temp\claude\s\820074312063\scratchpad\eqb95\`: `hid.mjs` y `hid.json` (48 cargas), `medir.mjs`, `medir*.log`, `resultados-final.json`. Ojo: `medir.mjs` escribió sobre `eqb7\resultados.json`, que ahora tiene los datos de esta medición (los de EQB7 siguen en el informe). El `next start -p 3401` quedó **detenido** (PID 4416); el dev de `:3400` no se tocó.
