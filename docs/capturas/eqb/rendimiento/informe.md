@@ -182,3 +182,35 @@ Build de producción recién levantado (la primera carga de Laura a 1280 fue en 
 ### Scripts
 
 `C:\Users\lizar\AppData\Local\Temp\claude\s\820074312063\scratchpad\eqb95\`: `hid.mjs` y `hid.json` (48 cargas), `medir.mjs`, `medir*.log`, `resultados-final.json`. Ojo: `medir.mjs` escribió sobre `eqb7\resultados.json`, que ahora tiene los datos de esta medición (los de EQB7 siguen en el informe). El `next start -p 3401` quedó **detenido** (PID 4416); el dev de `:3400` no se tocó.
+
+## Después de EQB13 (22/12) · EQB14.4, re-medición de Hoy
+
+Mismo método (390 px, CDP 400 ms y 400 kbps, CPU ×4, caché desactivada, una carga de calentamiento sin throttle, mediana), contra el build de `.next` de EQB13 (12:40 local, con EQB12.1 y EQB12.2), sin reconstruir. `next start -p 3401` con las variables de `.env.staging.local`, cookie del dev de `:3400` (`POST /api/auth/callback/dev`), docente `eqb-laura-1`. **10 cargas de Hoy y 5 de Mis tareas**, entre 16:26 y 16:32 UTC. No se corrió el seed ni se escribió en la base.
+
+**Limitación:** otra sesión tenía una corrida de Playwright e2e abierta en esta máquina (worktree `l7pre`) durante la medición; se esperaron unos 10 minutos y seguía. CPU en 21 % justo antes de medir. Aun así, la dispersión fue chica.
+
+### Tabla EQB9 → EQB13 (mediana)
+
+| Dato | Hoy EQB9 (5 cargas) | Hoy EQB13 (10) | Mis tareas EQB9 (5) | Mis tareas EQB13 (5) |
+|---|---|---|---|---|
+| LCP, mediana | 4,0 s | **3,2 s** | 3,1 s | **2,9 s** |
+| LCP, peor carga | **19,8 s** | **3,3 s** | 3,4 s | 2,9 s |
+| Cargas con LCP > 10 s | 1 de 5 | **0 de 10** | 0 de 5 | 0 de 5 |
+| TTFB | 0,76 s | 0,64 s | 0,22 s | 0,21 s |
+| TTI aprox., mediana (peor) | 19,6 s (21,8) | 16,9 s (17,2) | 18,6 s (22,0) | 16,7 s (17,2) |
+| Cargas con TTI > 10 s | 5 de 5 | 10 de 10 | 5 de 5 | 5 de 5 |
+| JS transferido | 523 KB | 523 KB | 550 KB | 551 KB |
+| Peso total | 690 KB | 685 KB | 718 KB | 719 KB |
+| GET `/api/teacher/plan` | 1 | **1** (10 de 10) | 2 | **2** (5 de 5) |
+| GET `/api/teacher/quizzes` | 1 | 1 | 0 | 0 |
+| GET `/api/teacher/onboarding` | 2 en 3 cargas, 1 en 2 | 2 en 9 cargas, 1 en 1 | 0 | 0 |
+
+### Lo que se ve
+
+- **La carga de 19,8 s desapareció** (EQB12.1). En las 10 de Hoy el LCP fue entre 3,08 y 3,28 s y el elemento fue siempre la tarjeta «10 de 24 entregaron «Tarea 2 · Función lineal» y 1 tarea más», que viene en el HTML. El párrafo de la ayuda de ejemplo no ganó el LCP en ninguna.
+- **Hoy hace 1 GET a `/api/teacher/plan`**, el mismo número que en EQB9: EQB12.2 no lo baja en esta medición. **Mis tareas sigue haciendo 2.** Causa probable, sin verificar: el avatar (`components/caparazon/menu-usuario.tsx`, `usePlanEnElAvatar`) lo pide antes de que el panel siembre lo que trajo el servidor.
+- **`onboarding` sale dos veces** en 9 de 10 cargas de Hoy (ya pasaba en EQB9).
+- **TTI y JS**: el JS no cambió. El TTI baja unos 2 s, pero con la carga ajena de la máquina sin controlar no se lo puedo atribuir a EQB10–13; sigue por encima de 15 s en todas.
+- **Hidratación**: 0 avisos #418 o #425 y ningún otro aviso de hidratación en las 15 cargas. En consola solo el `404` de `/_vercel/insights/script.js` (esperable fuera de Vercel). Sin respuestas 401 o 403.
+
+Scripts y datos en `C:\Users\lizar\AppData\Local\Temp\claude\s\820074312063\scratchpad\eqb144\` (`medir.mjs`, `resultados.json`, `medir.log`). El `next start -p 3401` quedó **detenido**; el dev de `:3400` no se tocó.
