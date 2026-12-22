@@ -2205,6 +2205,9 @@ export const PAGINA_DEL_GRUPO = {
       intentos: 'Intentos',
       nota: 'Mejor nota (de 10)',
       ultima: 'Última vez',
+      /** EQB2.2b · El orden en celular (donde no hay encabezado): un selector. */
+      ordenarPor: 'Ordenar por',
+      ordenOpcion: (columna: string, dir: 'asc' | 'desc') => `${columna} · ${dir === 'asc' ? 'ascendente' : 'descendente'}`,
       descargar: 'Descargar',
       filtros: {
         todos: (n: number) => `Todos (${n})`,
@@ -2236,6 +2239,8 @@ export const PAGINA_DEL_GRUPO = {
         `${respondidas} de ${total} ${total === 1 ? 'respondida' : 'respondidas'}${correctas + incorrectas > 0 ? ` · ${correctas} ✓ ${incorrectas} ✗` : ''}`,
       correctaEs: 'La correcta',
       resumen: (n: number) => (n === 1 ? '1 alumno rindiendo ahora' : `${n} alumnos rindiendo ahora`),
+      /** EQB2.2 · El botón que pliega «En vivo» en celular. */
+      plegado: (n: number) => `En vivo (${n} rindiendo)`,
       /** La fila de un alumno: «1 2 3 …». */
       filaDe: (nombre: string) => `Preguntas de ${nombre}`,
       estado: { rindiendo: 'Rindiendo', aMedias: 'Dejó a medias', termino: 'Terminó', dejoDeResponder: 'Sin novedades' },
