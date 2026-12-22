@@ -65,6 +65,7 @@ const NO_SE_MUEVE: Record<string, string> = {
   ai_generation_log: 'sin lectores: ninguna ruta escribe hoy en ella',
   banco_programa_lotes: 'solo el admin que arma el banco del programa (COM2a)',
   pases_del_instituto: 'solo cuentas con Google: lo acredita el webhook de un pago (COM4b)',
+  avisos_de_pedido: 'COM8a: el aviso es de quien pidió la materia y lleva su email solo hasta mandarlo (o a los 90 días): no viaja a otra persona, y si el invitado se une a una cuenta la fila queda con el id del invitado (que no se borra) y el mail sale igual',
 }
 
 describe('BS0b2 · «Unir» cubre cada tabla de una persona', () => {

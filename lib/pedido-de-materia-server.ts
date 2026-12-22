@@ -9,15 +9,17 @@ import { direccionesDeAdmin } from '@/lib/gasto-ia-alerta-server'
 import { captureRouteFailure } from '@/lib/observability'
 import {
   CLAVE_DEL_PEDIDO,
+  DIAS_QUE_VIVE_EL_EMAIL,
   PEDIDOS_POR_INSTITUTO_POR_DIA,
   PEDIDOS_POR_INVITADO_POR_DIA,
+  armarMailDeMateriaPublicada,
   armarMailDelPedido,
   type MarcaDelPedido,
 } from '@/lib/pedido-de-materia'
 import { DEPENDENCIAS_REALES_DE_LECTURA, leerArchivoDePrograma, type DependenciasDeLectura } from '@/lib/programas-compartidos-lectura-server'
 import type { UnidadDePrograma } from '@/lib/programas-compartidos'
 import { urlDelSitio } from '@/lib/sitio'
-import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * BW1b · Pedir una materia, la parte que toca la base y el mail. Sin migración: la marca vive en `programas_compartidos.perfil`
@@ -155,5 +157,185 @@ export async function avisarDelPedido(
   } catch (error) {
     captureRouteFailure(error, { endpoint: 'lib/pedido-de-materia-server', operation: 'avisarDelPedido' })
     return vacio('error')
+  }
+}
+
+
+/* ───────────────────────── COM8 · El aviso cuando se publica la materia pedida (migración 083) ───────────────────────── */
+
+let confirmada083 = false
+let sinLa083Desde = 0
+let fallo083 = 0
+const RECORDAR_EL_NO_MS083 = 5 * 60 * 1000
+const RECORDAR_EL_FALLO_MS083 = 10 * 1000
+
+/** Si la 083 corrió (la tabla `avisos_de_pedido`). Recuerda el sí para siempre y el no unos 5 minutos. Sin ella el formulario no muestra la casilla y el pedido es el de hoy. */
+export async function tieneLa083(ahora: number = Date.now()): Promise<boolean> {
+  if (confirmada083) return true
+  if (sinLa083Desde && ahora - sinLa083Desde < RECORDAR_EL_NO_MS083) return false
+  if (fallo083 && ahora - fallo083 < RECORDAR_EL_FALLO_MS083) return false
+  try {
+    const filas = (await sql`SELECT to_regclass('avisos_de_pedido') AS tabla`) as { tabla: string | null }[]
+    confirmada083 = Boolean(filas[0]?.tabla)
+    sinLa083Desde = confirmada083 ? 0 : ahora
+    fallo083 = 0
+    return confirmada083
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa083', error)
+    fallo083 = ahora
+    return false
+  }
+}
+
+/** Para los tests: olvidar lo confirmado. */
+export function olvidarLa083(): void {
+  confirmada083 = false
+  sinLa083Desde = 0
+  fallo083 = 0
+}
+
+/**
+ * COM8a (C294, C295) · Guarda el aviso de quien tildó la casilla: su email, hasta que se mande el aviso, y qué texto de la casilla vio.
+ * Una fila por (programa, persona). Sin la 083 no guarda nada. El llamador solo la usa con la casilla tildada y un email escrito.
+ */
+export async function guardarAvisoDelPedido(d: { programaId: number; userId: string; email: string; textoVersion: string }): Promise<'guardado' | 'sin_migracion'> {
+  if (!(await tieneLa083())) return 'sin_migracion'
+  try {
+    await sql`
+      INSERT INTO avisos_de_pedido (programa_id, user_id, email, consentido_el, texto_version, estado)
+      VALUES (${d.programaId}, ${d.userId}, ${d.email}, NOW(), ${d.textoVersion}, 'pendiente')
+      ON CONFLICT (programa_id, user_id) DO NOTHING
+    `
+    return 'guardado'
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return 'sin_migracion'
+    throw error
+  }
+}
+
+export interface ResultadoDelAvisoPublicada {
+  estado: 'apagado' | 'sin_migracion' | 'sin_pendientes' | 'enviado' | 'error'
+  enviados: number
+  omitidos: number
+  errores: number
+}
+
+type FilaDeAviso = { id: number; user_id: string; email: string; materia: string; instituto: string | null; instituto_slug: string | null }
+
+/** Cierra la fila de un aviso. Mandado u omitido: el email se borra. Con error se conserva para reintentar al publicar de nuevo (el barrido de los 90 días lo borra igual). */
+async function cerrarAviso(id: number, como: 'enviado' | 'omitido' | 'error'): Promise<void> {
+  if (como === 'enviado') await sql`UPDATE avisos_de_pedido SET estado = 'enviado', enviado_el = NOW(), email = NULL WHERE id = ${id}`
+  else if (como === 'omitido') await sql`UPDATE avisos_de_pedido SET estado = 'omitido', email = NULL WHERE id = ${id}`
+  else await sql`UPDATE avisos_de_pedido SET estado = 'error' WHERE id = ${id}`
+}
+
+/**
+ * COM8b (C296) · El mail a quien pidió una materia, cuando se publica. Lo llama la ruta del admin DESPUÉS de publicar, sin esperarlo y sin
+ * poder hacerla fallar: nunca lanza. Guardas: MAESTRIA_AVISO_MATERIA_PUBLICADA=1 y MAESTRIA_MAILS_ACTIVOS=1 y Resend; la 083 y el tipo en
+ * el CHECK; fuera de producción real, solo a ADMIN_EMAILS o delivered@resend.dev (lo demás se omite). Cada envío se registra en
+ * `mails_enviados` (tipo `materia_publicada`, clave `materia-<programa>`) y lleva su Idempotency-Key: es uno solo por persona.
+ */
+export async function avisarMateriaPublicada(programaId: number, env: Env = process.env, fetchFn: typeof fetch = fetch): Promise<ResultadoDelAvisoPublicada> {
+  const resumen = (estado: ResultadoDelAvisoPublicada['estado'], enviados = 0, omitidos = 0, errores = 0): ResultadoDelAvisoPublicada => ({ estado, enviados, omitidos, errores })
+  try {
+    if (env.MAESTRIA_AVISO_MATERIA_PUBLICADA !== '1' || env.MAESTRIA_MAILS_ACTIVOS !== '1' || !emailDisponible(env)) return resumen('apagado')
+    if (!(await tieneLa083()) || !(await elCheckAceptaElTipo('materia_publicada'))) return resumen('sin_migracion')
+
+    const filas = (await sql`
+      SELECT a.id, a.user_id, a.email, p.nombre AS materia, i.nombre AS instituto, i.slug AS instituto_slug
+      FROM avisos_de_pedido a
+      JOIN programas_compartidos p ON p.id = a.programa_id
+      LEFT JOIN instituciones i ON i.id = p.institucion_id
+      WHERE a.programa_id = ${programaId}
+        AND p.estado = 'publicado'
+        AND a.estado IN ('pendiente', 'error')
+        AND a.email IS NOT NULL
+      ORDER BY a.id
+    `) as FilaDeAviso[]
+    if (filas.length === 0) return resumen('sin_pendientes')
+
+    const produccionReal = await produccionRealAhora(env)
+    const registra = await tieneLa054()
+    const clave = `materia-${programaId}`
+    let enviados = 0
+    let omitidos = 0
+    let errores = 0
+    for (const fila of filas) {
+      try {
+        if (!destinatarioPermitido(fila.email, { produccionReal, adminEmails: env.ADMIN_EMAILS })) {
+          await cerrarAviso(fila.id, 'omitido')
+          omitidos++
+          continue
+        }
+        let reserva: number | null = null
+        if (registra) {
+          reserva = await reservarEnvio(fila.user_id, 'materia_publicada', clave)
+          if (reserva === null) {
+            // Ese envío ya se hizo (o está en curso): no se manda otro.
+            await cerrarAviso(fila.id, 'enviado')
+            continue
+          }
+        }
+        const url = fila.instituto_slug ? `${urlDelSitio()}/i/${fila.instituto_slug}` : urlDelSitio()
+        const mail = armarMailDeMateriaPublicada({ materia: fila.materia, instituto: fila.instituto ?? '', url })
+        const res = await fetchFn('https://api.resend.com/emails', {
+          method: 'POST',
+          signal: AbortSignal.timeout(20_000),
+          headers: { Authorization: `Bearer ${env.AUTH_RESEND_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `materia-publicada:${programaId}:${fila.user_id}` },
+          body: JSON.stringify({ from: env.AUTH_EMAIL_FROM, to: [fila.email], subject: mail.asunto, text: mail.texto, html: mail.html }),
+        })
+        if (!res.ok) {
+          if (reserva !== null) await cerrarEnvio(reserva, { estado: 'error', motivo: `resend_${res.status}` })
+          await cerrarAviso(fila.id, 'error')
+          errores++
+          continue
+        }
+        const cuerpo = (await res.json().catch(() => null)) as { id?: unknown } | null
+        if (reserva !== null) await cerrarEnvio(reserva, { estado: 'enviado', resendId: typeof cuerpo?.id === 'string' ? cuerpo.id : undefined })
+        await cerrarAviso(fila.id, 'enviado')
+        enviados++
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: 'lib/pedido-de-materia-server', operation: 'avisarMateriaPublicada' })
+        await cerrarAviso(fila.id, 'error').catch(() => undefined)
+        errores++
+      }
+    }
+    return resumen(enviados === 0 && errores > 0 ? 'error' : 'enviado', enviados, omitidos, errores)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/pedido-de-materia-server', operation: 'avisarMateriaPublicada' })
+    return resumen('error')
+  }
+}
+
+/** Al archivar el borrador: se borra el email de los avisos que seguían pendientes (quedan «omitido»). Devuelve cuántos. Sin la 083, 0. */
+export async function borrarEmailsDelAviso(programaId: number): Promise<number> {
+  if (!(await tieneLa083())) return 0
+  try {
+    const filas = (await sql`
+      UPDATE avisos_de_pedido SET email = NULL, estado = 'omitido'
+      WHERE programa_id = ${programaId} AND email IS NOT NULL AND estado IN ('pendiente', 'error')
+      RETURNING id
+    `) as unknown[]
+    return filas.length
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return 0
+    throw error
+  }
+}
+
+/** El barrido del cron: ningún email vive más de 90 días, se haya publicado la materia o no. Devuelve cuántos borró. Sin la 083, 0. */
+export async function barrerEmailsViejosDelAviso(): Promise<number> {
+  if (!(await tieneLa083())) return 0
+  try {
+    const filas = (await sql`
+      UPDATE avisos_de_pedido
+      SET email = NULL, estado = CASE WHEN estado = 'enviado' THEN estado ELSE 'omitido' END
+      WHERE email IS NOT NULL AND consentido_el < NOW() - make_interval(days => ${DIAS_QUE_VIVE_EL_EMAIL})
+      RETURNING id
+    `) as unknown[]
+    return filas.length
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return 0
+    throw error
   }
 }

@@ -74,6 +74,7 @@ const SOLO_CON_CUENTA = [
 const QUEDA_CON_EL_INVITADO = [
   'respuestas_reveladas', 'pistas_en_tareas', 'progreso_en_vivo', 'practicas_extra', 'avisos_lectura',
   'avisos_guardados', 'diagnostico_resultados_impresos',
+  'avisos_de_pedido', // COM8a: lo escribe el invitado del portal al pedir una materia; el email se borra al mandar el aviso, y la fila sigue la suerte del invitado
 ]
 
 describe('LS290 · cada tabla de una persona está clasificada frente al claim del invitado', () => {

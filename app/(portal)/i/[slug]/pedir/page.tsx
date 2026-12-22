@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { PedirMateria } from '@/components/portal/pedir-materia'
 import { getViewer } from '@/lib/auth-session'
+import { tieneLa083 } from '@/lib/pedido-de-materia-server'
 import { leerPortal } from '@/lib/portal-institucion-server'
 import { PEDIR_MATERIA as T, TITULOS as TIT } from '@/lib/textos'
 
@@ -21,6 +22,8 @@ export default async function PedirMateriaPage({ params, searchParams }: { param
   const consulta = await searchParams
   const anio = Number(primero(consulta.anio))
   const viewer = await getViewer()
+  // COM8a: sin la 083 no hay casilla y el formulario es el de siempre.
+  const conAviso = await tieneLa083()
   return (
     <div className="flex w-full max-w-[480px] flex-col gap-6">
       <header className="flex flex-col gap-2">
@@ -34,6 +37,7 @@ export default async function PedirMateriaPage({ params, searchParams }: { param
         anioInicial={Number.isInteger(anio) && anio > 0 ? anio : null}
         carreraInicial={primero(consulta.carrera)?.slice(0, 120) ?? ''}
         yaEntro={Boolean(viewer)}
+        conAviso={conAviso}
       />
     </div>
   )

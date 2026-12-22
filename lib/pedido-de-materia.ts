@@ -20,12 +20,16 @@ export const PESO_MAXIMO_DEL_PEDIDO = 4 * 1024 * 1024
 export const LARGO_MAXIMO_DEL_NOMBRE_DE_MATERIA = 120
 export const LARGO_MAXIMO_DEL_EMAIL = 254
 export const ANIO_MAXIMO = 8
+/** COM8a (C294) · Cuántos días vive el email de un aviso sin publicar: pasados, el barrido del cron lo borra. */
+export const DIAS_QUE_VIVE_EL_EMAIL = 90
 
 export interface PedidoValido {
   nombre: string
   anio: number
   carrera: string
   email: string | null
+  /** COM8a (C295): tildó «Avisame por mail cuando esté lista». Solo vale con un email escrito; sin la casilla el email no se guarda en ningún lado. */
+  avisame: boolean
 }
 
 export type ResultadoDeValidar = { ok: true; pedido: PedidoValido } | { ok: false; error: string }
@@ -33,7 +37,10 @@ export type ResultadoDeValidar = { ok: true; pedido: PedidoValido } | { ok: fals
 const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/
 
 /** `carreras`: las del instituto. Con una sola, esa es la carrera; con varias, la elegida tiene que ser una de ellas. */
-export function validarPedido(entrada: { nombre?: unknown; anio?: unknown; carrera?: unknown; email?: unknown }, carreras: readonly string[]): ResultadoDeValidar {
+/** Lo que manda el formulario para la casilla: `true`, `'true'`, `'1'` u `'on'`. Todo lo demás es sin tildar. */
+export const casillaTildada = (v: unknown): boolean => v === true || (typeof v === 'string' && ['true', '1', 'on'].includes(v.trim().toLowerCase()))
+
+export function validarPedido(entrada: { nombre?: unknown; anio?: unknown; carrera?: unknown; email?: unknown; avisame?: unknown }, carreras: readonly string[]): ResultadoDeValidar {
   const nombre = nombreDePersonaLimpio(entrada.nombre, LARGO_MAXIMO_DEL_NOMBRE_DE_MATERIA)
   if (nombre.length < 2) return { ok: false, error: T.errores.faltaNombre }
 
@@ -50,7 +57,9 @@ export function validarPedido(entrada: { nombre?: unknown; anio?: unknown; carre
 
   const crudo = typeof entrada.email === 'string' ? entrada.email.trim() : ''
   if (crudo && (crudo.length > LARGO_MAXIMO_DEL_EMAIL || !EMAIL.test(crudo))) return { ok: false, error: T.errores.emailInvalido }
-  return { ok: true, pedido: { nombre, anio, carrera, email: crudo ? crudo.toLowerCase() : null } }
+  const avisame = casillaTildada(entrada.avisame)
+  if (avisame && !crudo) return { ok: false, error: T.errores.avisameSinEmail }
+  return { ok: true, pedido: { nombre, anio, carrera, email: crudo ? crudo.toLowerCase() : null, avisame } }
 }
 
 /** PDF o Word, por extensión y tipo (la misma normalización que usa la lectura de /admin/programas). */
@@ -64,15 +73,23 @@ export interface MarcaDelPedido {
   anio: number
   carrera: string
   nombre: string
-  email: string | null
+  /** Solo en los pedidos de antes de la 083 (y sin ella): con la 083 el email va a `avisos_de_pedido`, si hay casilla, y no a la marca. */
+  email?: string | null
   /** Quién lo pidió (id del invitado o de la cuenta): sirve para contar el tope diario. */
   invitadoId: string
 }
 
-/** Lo que se guarda en `perfil.pedidoDeAlumno`. `fecha` es ISO. */
-export function armarMarca(pedido: PedidoValido, invitadoId: string, ahora: Date): MarcaDelPedido {
-  return { fecha: ahora.toISOString(), anio: pedido.anio, carrera: pedido.carrera, nombre: pedido.nombre, email: pedido.email, invitadoId }
+/**
+ * Lo que se guarda en `perfil.pedidoDeAlumno`. `fecha` es ISO. `conLa083` (C294): el email NO va a la marca, aunque lo haya escrito;
+ * si hay casilla va a `avisos_de_pedido` y si no, no se guarda en ningún lado. Sin la 083 la marca es la de siempre.
+ */
+export function armarMarca(pedido: PedidoValido, invitadoId: string, ahora: Date, conLa083 = false): MarcaDelPedido {
+  const base = { fecha: ahora.toISOString(), anio: pedido.anio, carrera: pedido.carrera, nombre: pedido.nombre }
+  return conLa083 ? { ...base, invitadoId } : { ...base, email: pedido.email, invitadoId }
 }
+
+/** El email que se guarda en `avisos_de_pedido`: solo con la casilla tildada y un email escrito (C295); si no, null. */
+export const emailParaElAviso = (pedido: PedidoValido): string | null => (pedido.avisame && pedido.email ? pedido.email : null)
 
 /** 21/12/2026, en el día argentino ('' si la fecha no se entiende). */
 export function fechaCorta(iso: string): string {
@@ -116,6 +133,18 @@ const escapar = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 /** Un asunto es una línea: se quitan los saltos de lo que escribió el alumno. */
 const unaLinea = (v: string) => v.replace(/[\r\n\u2028\u2029]+/g, ' ').trim()
 
+/** El HTML de los dos mails (el pedido a los admins y el aviso a quien pidió): los mismos colores y la misma estructura. */
+function htmlDelMail(parrafos: string[], url: string, boton: string, pie?: string): string {
+  const p = (x: string) => `<p style="margin:0 0 12px;font-size:16px;line-height:1.5;color:#1f2933">${escapar(x)}</p>`
+  const htmlDelPie = pie ? `\n<p style="margin:0;font-size:13px;line-height:1.5;color:#1f2933">${escapar(pie)}</p>` : ''
+  return `<!doctype html>
+<html lang="es"><body style="margin:0;padding:24px;background:#ffffff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
+<div style="max-width:520px;margin:0 auto">
+${parrafos.map(p).join('\n')}
+<p style="margin:22px 0"><a href="${escapar(url)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#1f2933;color:#ffffff;font-size:16px;font-weight:700;text-decoration:none">${escapar(boton)}</a></p>${htmlDelPie}
+</div></body></html>`
+}
+
 export function armarMailDelPedido(datos: { instituto: string; marca: MarcaDelPedido; url: string }): { asunto: string; texto: string; html: string } {
   const { instituto, marca, url } = datos
   const M = T.mail
@@ -124,12 +153,20 @@ export function armarMailDelPedido(datos: { instituto: string; marca: MarcaDelPe
   const cuerpo = M.cuerpo(unaLinea(instituto), fechaCorta(marca.fecha), Boolean(marca.email))
   const lineas = [cuerpo, materia, [marca.anio ? T.anioDe(marca.anio) : M.sinAnio, carrera].filter(Boolean).join(' · ')]
   const texto = [...lineas, '', `${M.boton}: ${url}`].join('\n')
-  const p = (x: string) => `<p style="margin:0 0 12px;font-size:16px;line-height:1.5;color:#1f2933">${escapar(x)}</p>`
-  const html = `<!doctype html>
-<html lang="es"><body style="margin:0;padding:24px;background:#ffffff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
-<div style="max-width:520px;margin:0 auto">
-${lineas.map(p).join('\n')}
-<p style="margin:22px 0"><a href="${escapar(url)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#1f2933;color:#ffffff;font-size:16px;font-weight:700;text-decoration:none">${escapar(M.boton)}</a></p>
-</div></body></html>`
-  return { asunto: M.asunto(materia, marca.anio ? T.anioDe(marca.anio) : M.sinAnio, carrera || undefined), texto, html }
+  return { asunto: M.asunto(materia, marca.anio ? T.anioDe(marca.anio) : M.sinAnio, carrera || undefined), texto, html: htmlDelMail(lineas, url, M.boton) }
+}
+
+/**
+ * COM8b (C296) · El mail a quien pidió la materia, cuando se publica: una línea, el botón al portal y el pie. Sin el nombre de la
+ * persona, sin link personal y sin seguimiento. El nombre de la materia y del instituto se escapan en el HTML y van en una sola línea.
+ */
+export function armarMailDeMateriaPublicada(datos: { materia: string; instituto: string; url: string }): { asunto: string; texto: string; html: string } {
+  const M = T.mailPublicada
+  const materia = unaLinea(datos.materia)
+  const linea = M.cuerpo(materia, unaLinea(datos.instituto))
+  return {
+    asunto: M.asunto(materia),
+    texto: [linea, '', `${M.boton}: ${datos.url}`, '', M.pie].join('\n'),
+    html: htmlDelMail([linea], datos.url, M.boton, M.pie),
+  }
 }

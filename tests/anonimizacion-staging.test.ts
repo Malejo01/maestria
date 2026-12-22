@@ -46,6 +46,12 @@ describe('scripts/anonymize-staging.ts', () => {
     expect(bloque).toContain('DELETE FROM links_personales')
   })
 
+  it('COM8a (083) · avisos_de_pedido guarda el email de quien pidió que le avisen: se anula, en el bloque que omite solo «no existe»', () => {
+    expect(fuente).toContain('UPDATE avisos_de_pedido SET email = NULL')
+    const bloque = fuente.slice(fuente.indexOf('const deLa06x'), fuente.indexOf('for (const [que, correr] of deLa06x)'))
+    expect(bloque).toContain('UPDATE avisos_de_pedido')
+  })
+
   it('BL2 · toda columna de texto nueva de 063 en adelante está clasificada (anonimizada o sin datos personales)', () => {
     const sinDatosPersonales = new Set([
       // 063
@@ -72,6 +78,8 @@ describe('scripts/anonymize-staging.ts', () => {
       'banco_programa_lotes.unidad_clave', 'banco_programa_lotes.pedido_por', 'banco_programa_lotes.estado',
       // 081 (COM4b): el alcance del pase (dos valores fijos) y el nombre del turno del calendario (lo escribe el admin: «Mesa de febrero»), no una persona
       'pases_del_instituto.alcance', 'pases_del_instituto.turno',
+      // 083 (COM8a): el estado del aviso (cuatro valores fijos) y la clave del texto de la casilla que vio quien pidió (una versión, no una persona)
+      'avisos_de_pedido.texto_version', 'avisos_de_pedido.estado',
     ])
     const anonimizadas = new Set([
       'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash', 'links_personales.token_hash', 'cursos_institucion.nombre', 'cursos_institucion.token_hash',
@@ -80,6 +88,8 @@ describe('scripts/anonymize-staging.ts', () => {
       'opiniones_materia.comentario',
       // 074: slug y descripción del portal (el admin puede escribir el nombre real del instituto)
       'instituciones.slug', 'instituciones.descripcion',
+      // 083 (COM8a): el email de quien pidió que le avisen
+      'avisos_de_pedido.email',
     ])
     const columnas = new Set<string>()
     // De la 063 en adelante, sin tope: una migración nueva con texto libre sin clasificar hace fallar este test.
