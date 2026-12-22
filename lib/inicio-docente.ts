@@ -24,6 +24,8 @@ export interface EntradaDelInicio {
   entregaron?: string[]
   /** CE5 · «Ver quién» abre el grupo en Tareas, con la tarea abierta si fue una sola (`tareaId` null: tareas distintas, ninguna abierta). Sin dato, lleva a «Esta semana» como antes. */
   ultimaEntrega?: { grupoId: number; tareaId: number | null } | null
+  /** EQB4.1 · De cada tarea de la semana, cuántos de cuántos entregaron. Ausente o vacío: frase por nombres, como antes. */
+  entregasPorTarea?: { id: number; titulo: string; entregaron: number; de: number }[]
   /** LS5 · Alumnos rindiendo ahora (al cargar) y la vista en vivo a la que lleva. */
   rindiendoAhora?: { alumnos: number; href: string } | null
   avisosSinLeer: number
@@ -70,6 +72,17 @@ export function fraseDeLosQueEntregaron(nombres: string[]): string {
   return T.entregaron.varios(a, b, resto.length)
 }
 
+/** EQB4.1 · «23 de 24 entregaron «Tarea 1» · 10 de 24, «Tarea 2»»: hasta tres tareas, el resto contado. */
+export const MAXIMO_DE_TAREAS_EN_LA_FRASE = 3
+export function fraseDeEntregasPorTarea(tareas: readonly { titulo: string; entregaron: number; de: number }[]): string {
+  const E = T.entregaron
+  const nombradas = tareas.slice(0, MAXIMO_DE_TAREAS_EN_LA_FRASE)
+  const partes = nombradas.map((t, i) => (i === 0 ? E.primeraTarea(t.entregaron, t.de, t.titulo) : E.otraTarea(t.entregaron, t.de, t.titulo)))
+  const resto = tareas.length - nombradas.length
+  if (resto > 0) partes.push(`y ${E.masTareas(resto)}`)
+  return partes.join(' · ')
+}
+
 function fraseConNombres(F: { uno: (a: string) => string; dos: (a: string, b: string) => string; varios: (a: string, b: string, mas: number) => string; muchos: (n: number) => string }, nombres: string[]): string {
   if (nombres.length >= MUCHOS_PARA_NOMBRAR) return F.muchos(nombres.length)
   const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n.trim()
@@ -110,7 +123,7 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   const sinActividad = (e.sinPracticar ?? []).filter((n) => !(e.sinPracticarQueEntregaron ?? []).includes(n))
   const entregaron = e.entregaron ?? []
   if (!conArranque && e.alumnosTotal > 0 && entregaron.length > 0) {
-    urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: fraseDeLosQueEntregaron(entregaron), boton: T.sinPracticar.boton, etiqueta: T.entregaron.etiqueta, href: e.ultimaEntrega ? urlDeVerQuien(e.ultimaEntrega.grupoId, e.ultimaEntrega.tareaId) : '#esta-semana-titulo' })
+    urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: e.entregasPorTarea && e.entregasPorTarea.length > 0 ? fraseDeEntregasPorTarea(e.entregasPorTarea) : fraseDeLosQueEntregaron(entregaron), boton: T.entregaron.boton, etiqueta: T.entregaron.etiqueta, href: e.ultimaEntrega ? urlDeVerQuien(e.ultimaEntrega.grupoId, e.ultimaEntrega.tareaId) : '#esta-semana-titulo' })
   }
   if (!conArranque && e.alumnosTotal > 0 && e.sinPracticar.length > 0 && (sinActividad.length > 0 || entregaron.length === 0)) {
     urgentes.push({ clave: 'sin-practicar', tipo: 'sinPracticar', texto: fraseDeLosQueNoPracticaron(e.sinPracticar, e.sinPracticarQueEntregaron), boton: T.sinPracticar.boton, etiqueta: T.sinPracticar.etiqueta, href: '#esta-semana-titulo' })

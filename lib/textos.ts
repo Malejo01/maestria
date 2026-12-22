@@ -250,6 +250,7 @@ export const PANEL_DOCENTE = {
     materias: 'Cargando tus materias…',
     tareas: 'Cargando tus tareas…',
     hoy: 'Cargando tu inicio…',
+    paraHoy: 'Cargando lo de hoy…',
   },
 } as const
 
@@ -405,8 +406,6 @@ export const ESTA_SEMANA = {
   titulo: 'Esta semana',
   /** AT2 · Cuando hubo tareas entregadas pero nadie practicó por su cuenta. */
   entregaronNadiePractico: (n: number) => (n === 1 ? '1 entregó la tarea; nadie practicó por su cuenta.' : `${n} entregaron la tarea; nadie practicó por su cuenta.`),
-  /** CE1 · Si unos practicaron por su cuenta y otros solo entregaron la tarea, la frase lo dice aparte (no los cuenta como «no practicaron»). */
-  ademasEntregaron: (n: number) => (n === 1 ? '1 más entregó la tarea.' : `${n} más entregaron la tarea.`),
   /** AT2 · Con alumnos particulares y de curso, dos pestañas; con una sola clase, sin pestañas. */
   pestanas: {
     etiqueta: 'Ver la semana de',
@@ -433,16 +432,15 @@ export const ESTA_SEMANA = {
   recordar: 'Copiar el recordatorio para WhatsApp',
   cursos: {
     lista: 'Cursos esta semana',
-    /** «3.º B · 12 entregaron · 18 no». */
-    fila: (nombre: string, entregaron: number, no: number) => `${nombre} · ${entregaron === 1 ? '1 entregó' : `${entregaron} entregaron`} · ${no} no`,
+    /** EQB4.1 · «3.º B · 12 de 30 entregaron» (sobre cuántos, no «12 entregaron · 18 no»). */
+    fila: (nombre: string, entregaron: number, no: number) => `${nombre} · ${entregaron} de ${entregaron + no} ${entregaron === 1 ? 'entregó' : 'entregaron'}`,
     tarea: (titulo: string) => `Última tarea: ${titulo}`,
     sinTarea: (nombre: string) => `${nombre} · sin tareas a la vista esta semana`,
-    verQuien: 'Ver quién',
-    verQuienDe: (nombre: string) => `Ver quién entregó en ${nombre}`,
+    verQuien: 'Ver quién entregó',
     recordarles: 'Recordarles',
     /** Para «Copiar resumen». */
     renglon: (nombre: string, entregaron: number, no: number, tarea: string) =>
-      `${nombre}: ${entregaron === 1 ? '1 entregó' : `${entregaron} entregaron`} y ${no} no, de ${tarea}.`,
+      `${nombre}: ${entregaron} de ${entregaron + no} ${entregaron === 1 ? 'entregó' : 'entregaron'} ${tarea}.`,
   },
   detalle: 'Los últimos 7 días en tus grupos.',
   /** AR0 · Con alumnos solo particulares, sin grupos. */
@@ -4408,7 +4406,7 @@ export const INICIO_DOCENTE = {
   examen: { boton: 'Armar práctica', etiqueta: (nombre: string) => `Armar práctica para ${nombre}` },
   sinAprobar: {
     texto: (n: number) => (n === 1 ? 'Tenés 1 tarea sin aprobar.' : `Tenés ${n} tareas sin aprobar.`),
-    boton: 'Revisar',
+    boton: 'Revisar tareas',
     etiqueta: (n: number) => (n === 1 ? 'Revisar y aprobar la tarea sin aprobar' : `Revisar y aprobar las ${n} tareas sin aprobar`),
   },
   sinPracticar: {
@@ -4417,7 +4415,7 @@ export const INICIO_DOCENTE = {
     varios: (a: string, b: string, mas: number) => `${a}, ${b} y ${mas} más no practicaron esta semana.`,
     /** AT6b · Con muchos, la cuenta y no los nombres. */
     muchos: (n: number) => `${n} alumnos no practicaron por su cuenta esta semana.`,
-    boton: 'Ver quién',
+    boton: 'Ver quién no practicó',
     etiqueta: 'Ver quién no practicó esta semana',
   },
   /** BF5 · Quién entregó la tarea esta semana, por nombre. */
@@ -4426,7 +4424,12 @@ export const INICIO_DOCENTE = {
     dos: (a: string, b: string) => `${a} y ${b} entregaron la tarea esta semana.`,
     varios: (a: string, b: string, mas: number) => `${a}, ${b} y ${mas} más entregaron la tarea esta semana.`,
     muchos: (n: number) => `${n} alumnos entregaron la tarea esta semana.`,
+    boton: 'Ver quién entregó',
     etiqueta: 'Ver quién entregó la tarea esta semana',
+    /** EQB4.1 · Cada cifra dice de qué tarea es y sobre cuántos: «23 de 24 entregaron «Tarea 1» · 10 de 24, «Tarea 2»». */
+    primeraTarea: (entregaron: number, de: number, titulo: string) => `${entregaron} de ${de} ${entregaron === 1 ? 'entregó' : 'entregaron'} «${titulo}»`,
+    otraTarea: (entregaron: number, de: number, titulo: string) => `${entregaron} de ${de}, «${titulo}»`,
+    masTareas: (n: number) => (n === 1 ? '1 tarea más' : `${n} tareas más`),
   },
   /** BM2a · Respuestas largas esperando corrección: hasta que el docente confirma, el alumno no ve su nota. */
   corregir: {
@@ -4437,7 +4440,7 @@ export const INICIO_DOCENTE = {
   /** BO3 · Respuestas cortas que la IA dio por malas (o no pudo corregir): la docente las revisa y el intento se recalcula. */
   revisarCortas: {
     texto: (n: number) => (n === 1 ? '1 respuesta corta para revisar.' : `${n} respuestas cortas para revisar.`),
-    boton: 'Revisar',
+    boton: 'Revisar cortas',
     etiqueta: (n: number) => (n === 1 ? 'Revisar la respuesta corta que corrigió la IA' : `Revisar las ${n} respuestas cortas que corrigió la IA`),
   },
   /** LS5 · Alguien está rindiendo ahora: la línea de arriba de «Para hoy». */

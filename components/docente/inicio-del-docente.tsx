@@ -7,6 +7,7 @@ import { Boton } from '@/components/sistema/boton'
 import { EVENTO_VER_DETALLE_SEMANA, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
 import { abrirAvisos, useAvisosSinLeer } from '@/lib/avisos/almacen'
 import { armarInicio } from '@/lib/inicio-docente'
+import { EsqueletoParaHoy } from '@/components/docente/esqueletos'
 import { TarjetaDelLunes } from '@/components/docente/tarjeta-del-lunes'
 import { armarResumenDelLunes, esLunesEnArgentina } from '@/lib/resumen-lunes'
 import { necesitaRevision } from '@/lib/revisa-y-aproba'
@@ -45,6 +46,7 @@ export function InicioDelDocente({
         sinPracticarQueEntregaron: (datos?.resumen.filas ?? []).filter(entregoSinPracticar).map((f) => f.nombre),
         entregaron: (datos?.resumen.filas ?? []).filter(entregoTarea).map((f) => f.nombre),
         ultimaEntrega: datos?.ultimaEntrega ?? null,
+        entregasPorTarea: datos?.entregasPorTarea,
         rindiendoAhora: datos?.rindiendoAhora ?? null,
         paraCorregir: datos?.paraCorregir ?? 0,
         cortasParaRevisar: datos?.cortasParaRevisar ?? 0,
@@ -58,7 +60,7 @@ export function InicioDelDocente({
   const resumenLunes = useMemo(() => (datos && esLunesEnArgentina(new Date()) ? armarResumenDelLunes(datos) : null), [datos])
 
   // BD4 · Mientras no se sabe qué hay, se reserva el alto de «Para hoy»: lo que llega después no empuja lo de abajo.
-  if (arranque === undefined || (!datos && !lectura.fallo)) return <div aria-hidden="true" data-reserva="para-hoy" className="min-h-40" />
+  if (arranque === undefined || (!datos && !lectura.fallo)) return <EsqueletoParaHoy />
   if (inicio.urgentes.length === 0 && !resumenLunes) return null
 
   return (

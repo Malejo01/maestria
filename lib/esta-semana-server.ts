@@ -5,7 +5,7 @@ import { notaDeProporciones } from '@/lib/dos-poblaciones'
 import { destinatarioDeFila, esDeVarios, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { destinoDeVerQuien } from '@/lib/revision-del-alumno'
-import { contarTareasPorAlumno, type TareasDeUnAlumno } from '@/lib/tareas-por-alumno'
+import { contarTareasPorAlumno, entregasPorTarea, type EntregasDeUnaTarea, type TareasDeUnAlumno } from '@/lib/tareas-por-alumno'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { sinFrasesRepetidas } from '@/lib/esta-semana'
 import { etiquetarNombres } from '@/lib/nombres-cortos'
@@ -52,6 +52,8 @@ export interface EstaSemana {
   rindiendoAhora?: RindiendoAhora | null
   /** CE5 · Adónde lleva «Ver quién entregó»: la tarea (si fue una sola) o solo el grupo (tareas distintas). Ausente o null: sin dato. */
   ultimaEntrega?: { grupoId: number; tareaId: number | null } | null
+  /** EQB4.1 · De cada tarea a la vista esta semana con entregas: «23 de 24 entregaron». Ausente: un servidor viejo (Hoy cuenta alumnos, como antes). */
+  entregasPorTarea?: EntregasDeUnaTarea[]
   /** BM2a: respuestas largas que esperan la corrección del docente (el alumno no ve su nota hasta entonces). Ausente o 0: nada. */
   paraCorregir?: number
   /** BO3 · Respuestas cortas que esperan la revisión de la docente. */
@@ -183,7 +185,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   }
   const notaDeTareas = new Map([...mejoresPorAlumno].map(([userId, mejores]) => [userId, notaDeProporciones(mejores)]))
   const porAlumno = new Map(semana.map((f) => [String(f.user_id), f]))
-  const tareasPorAlumno = asignadasPorAlumno ?? new Map<string, TareasDeUnAlumno>()
+  const tareasPorAlumno = asignadasPorAlumno?.porAlumno ?? new Map<string, TareasDeUnAlumno>()
   const alumnos: AlumnoDeLaSemana[] = listado.alumnos
     .filter((fila) => !fila.userId || !deEjemplo.has(fila.userId))
     .map((fila) => {
@@ -277,6 +279,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     ultimaTarea,
     rindiendoAhora,
     ultimaEntrega,
+    entregasPorTarea: asignadasPorAlumno?.porTarea,
     paraCorregir,
     cortasParaRevisar,
     programaPendiente,
@@ -385,9 +388,9 @@ async function leerCursos(
  * CE1 · Tareas asignadas y entregadas por alumno, de las que están a la vista esta semana. Tres lecturas sin bucle,
  * todas filtradas por la docente; el denominador sale de `contarTareasPorAlumno` (la regla de destinatarios).
  */
-async function leerTareasPorAlumno(teacherId: string): Promise<Map<string, TareasDeUnAlumno>> {
+async function leerTareasPorAlumno(teacherId: string): Promise<{ porAlumno: Map<string, TareasDeUnAlumno>; porTarea: EntregasDeUnaTarea[] }> {
   const tareasCrudas = (await sql`
-    SELECT a.id, a.classroom_id,
+    SELECT a.id, a.classroom_id, tq.title,
            to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
     FROM classroom_assignments a
@@ -399,7 +402,7 @@ async function leerTareasPorAlumno(teacherId: string): Promise<Map<string, Tarea
       AND (a.opens_at IS NULL OR a.opens_at <= NOW())
       AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
   `) as Fila[]
-  if (tareasCrudas.length === 0) return new Map()
+  if (tareasCrudas.length === 0) return { porAlumno: new Map(), porTarea: [] }
   const conLista = await conDestinatarios(tareasCrudas)
   const ids = tareasCrudas.map((t) => Number(t.id))
   const [miembros, entregas] = await Promise.all([
@@ -415,9 +418,14 @@ async function leerTareasPorAlumno(teacherId: string): Promise<Map<string, Tarea
       WHERE att.assignment_id = ANY(${ids})
     ` as unknown as Promise<Fila[]>,
   ])
-  return contarTareasPorAlumno({
-    tareas: conLista.map((t) => ({ id: Number(t.id), classroomId: Number(t.classroom_id), destinatario: destinatarioDeFila(t) })),
+  const datos = {
     miembros: miembros.map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id) })),
     entregas: entregas.map((e) => ({ assignmentId: Number(e.assignment_id), userId: String(e.user_id) })),
-  })
+  }
+  const tareas = conLista.map((t) => ({ id: Number(t.id), classroomId: Number(t.classroom_id), destinatario: destinatarioDeFila(t) }))
+  return {
+    porAlumno: contarTareasPorAlumno({ tareas, ...datos }),
+    // EQB4.1 · Mismos datos ya leídos: de cada tarea, cuántos de cuántos entregaron.
+    porTarea: entregasPorTarea({ tareas: conLista.map((t, i) => ({ ...tareas[i], titulo: String(t.title ?? '') })), ...datos }),
+  }
 }

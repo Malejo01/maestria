@@ -4,7 +4,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EstaSemana } from './esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA } from './use-esta-semana'
-import { ESTA_SEMANA } from '@/lib/textos'
+import { ESTA_SEMANA, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 
 /** AG4 · «Esta semana» nunca queda en blanco: sin alumnos y con la lectura caída dice qué es y qué hacer. */
@@ -68,7 +68,7 @@ describe('EstaSemana — estados vacíos (AG4)', () => {
     expect(screen.getAllByText(ESTA_SEMANA.noPractico)).toHaveLength(1)
   })
 
-  it('«Ver quién» (del inicio) abre el detalle plegado', async () => {
+  it('«Ver quién no practicó» (del inicio) abre el detalle plegado', async () => {
     const datos = {
       resumen: { total: 1, practicaron: 0, nadie: false, frase: 'Frase', filas: [{ nombre: 'Ana', intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, porcentajePractica: null, notaDeTareas: null }] },
       ultimaTarea: null,
@@ -141,12 +141,12 @@ describe('AT2 · Particulares y Cursos', () => {
     expect(screen.queryByText('Beto de Curso')).toBeNull()
   })
 
-  it('Cursos: una fila «3.º B · 12 entregaron · 18 no» con «Ver quién» (a la tarea del grupo) y «Recordarles» por WhatsApp', async () => {
+  it('Cursos: una fila «3.º B · 12 de 30 entregaron» con «Ver quién» (a la tarea del grupo) y «Recordarles» por WhatsApp', async () => {
     leer([particular, deCurso])
     render(<EstaSemana />)
     await userEvent.click(await screen.findByRole('tab', { name: /^Cursos/ }))
-    expect(screen.getByText('3.º B · 12 entregaron · 18 no')).toBeTruthy()
-    expect(screen.getByRole('link', { name: ESTA_SEMANA.cursos.verQuienDe('3.º B') }).getAttribute('href')).toBe('/teacher/grupos/4?faltan=7&pesta%C3%B1a=tareas')
+    expect(screen.getByText('3.º B · 12 de 30 entregaron')).toBeTruthy()
+    expect(screen.getByRole('link', { name: ETIQUETAS_ACCESIBLES.conContexto(ESTA_SEMANA.cursos.verQuien, '3.º B') }).getAttribute('href')).toBe('/teacher/grupos/4?faltan=7&pesta%C3%B1a=tareas')
     const whatsapp = screen.getByRole('link', { name: new RegExp(ESTA_SEMANA.cursos.recordarles) })
     const href = decodeURIComponent(whatsapp.getAttribute('href') ?? '')
     expect(href).toContain('https://wa.me/')
@@ -170,7 +170,7 @@ describe('AT2 · Particulares y Cursos', () => {
   it('sólo cursos: sin pestañas, la fila de cada curso', async () => {
     leer([deCurso])
     render(<EstaSemana />)
-    expect(await screen.findByText('3.º B · 12 entregaron · 18 no')).toBeTruthy()
+    expect(await screen.findByText('3.º B · 12 de 30 entregaron')).toBeTruthy()
     expect(screen.queryByRole('tablist')).toBeNull()
   })
 
@@ -179,20 +179,20 @@ describe('AT2 · Particulares y Cursos', () => {
     render(<EstaSemana />)
     await screen.findByText('Lucía Particular')
     expect(screen.queryByRole('tablist')).toBeNull()
-    expect(screen.queryByText('3.º B · 12 entregaron · 18 no')).toBeNull()
+    expect(screen.queryByText('3.º B · 12 de 30 entregaron')).toBeNull()
   })
 
   it('un curso sin tarea a la vista lo dice, sin números ni botones', async () => {
     leer([deCurso], [{ ...curso, tarea: null, entregaron: 0, noEntregaron: 0, faltan: [] }])
     render(<EstaSemana />)
     expect(await screen.findByText(ESTA_SEMANA.cursos.sinTarea('3.º B'))).toBeTruthy()
-    expect(screen.queryByRole('link', { name: ESTA_SEMANA.cursos.verQuienDe('3.º B') })).toBeNull()
+    expect(screen.queryByRole('link', { name: ETIQUETAS_ACCESIBLES.conContexto(ESTA_SEMANA.cursos.verQuien, '3.º B') })).toBeNull()
   })
 
   it('si todos entregaron, no ofrece «Recordarles»', async () => {
     leer([deCurso], [{ ...curso, entregaron: 5, noEntregaron: 0, faltan: [] }])
     render(<EstaSemana />)
-    await screen.findByText('3.º B · 5 entregaron · 0 no')
+    await screen.findByText('3.º B · 5 de 5 entregaron')
     expect(screen.queryByRole('link', { name: new RegExp(ESTA_SEMANA.cursos.recordarles) })).toBeNull()
   })
 })

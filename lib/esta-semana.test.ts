@@ -157,9 +157,9 @@ describe('AK3 · el titular cuenta sólo la práctica propia', () => {
     expect(r.frase).toBe('1 entregó la tarea; nadie practicó por su cuenta.')
   })
 
-  it('con práctica de por medio, «1 de tus 2 alumnos practicó» y el que entregó se dice aparte (CE1)', () => {
+  it('con práctica de por medio, «1 de tus 2 alumnos practicó» y lo entregado no suma otra cifra (EQB4.1)', () => {
     const r = resumenDeLaSemana([alumno('Ana', { intentos: 2, ejercicios: 5 }), alumno('Bruno', { intentos: 1, notaDeTareas: 7 })])
-    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana. 1 más entregó la tarea.')
+    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana.')
   })
 })
 
@@ -187,7 +187,7 @@ describe('AT2 · «Nadie practicó todavía» no se dice cuando hay entregas', (
 
   it('con práctica, el titular cuenta a los que practicaron como siempre', () => {
     const r = resumenDeLaSemana([alumno('Ana', { intentos: 1, ejercicios: 5, correctas: 4, calificadas: 5 }), alumno('Beto', { intentos: 1, tareasEntregadas: 1 })])
-    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana. 1 más entregó la tarea.')
+    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana.')
   })
 })
 
@@ -331,12 +331,12 @@ describe('CE1 · practicar y entregar no se mezclan', () => {
       alumno('B', { intentos: 1, tareasAsignadas: 1, tareasEntregadas: 1 }),
       alumno('C', { intentos: 1, tareasAsignadas: 1, tareasEntregadas: 1 }),
     ])
-    expect(r.frase).toBe('1 de tus 3 alumnos practicó esta semana. 2 más entregaron la tarea.')
+    expect(r.frase).toBe('1 de tus 3 alumnos practicó esta semana.')
   })
 
   it('con uno solo que entregó, va en singular', () => {
     const r = resumenDeLaSemana([alumno('A', { intentos: 2, ejercicios: 5 }), alumno('B', { intentos: 1, tareasAsignadas: 1, tareasEntregadas: 1 })])
-    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana. 1 más entregó la tarea.')
+    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana.')
   })
 
   it('la línea del alumno que no recibió la tarea no cuenta una de más', () => {
