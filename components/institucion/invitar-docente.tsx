@@ -5,6 +5,15 @@ import { useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { INSTITUCION as T } from '@/lib/textos'
 
+/**
+ * DE3 · El origen con el que se arma el link: el que llega solo si es `https://` o coincide con el de la ventana; si no
+ * (por ejemplo un `http://localhost` que cayó de `urlDelPedido`), el de la ventana.
+ */
+export function origenDelLink(origen: string | undefined, ventana: string): string {
+  if (origen && (/^https:\/\//.test(origen) || origen === ventana)) return origen
+  return ventana
+}
+
 /** BC2 · La coordinación genera un link de invitación. El token se muestra una vez. */
 export function InvitarDocente({
   endpoint = '/api/teacher/institucion/invitaciones',
@@ -38,7 +47,7 @@ export function InvitarDocente({
       if (!res.ok) throw new Error(String(res.status))
       const datos = (await res.json()) as { token: string; venceEl: string }
       setLink({
-        url: `${origen ?? window.location.origin}/teacher/institucion/unirse/${datos.token}`,
+        url: `${origenDelLink(origen, window.location.origin)}/teacher/institucion/unirse/${datos.token}`,
         vence: fechaLargaAR(datos.venceEl),
       })
       setEstado('quieto')

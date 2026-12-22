@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, unstable_rethrow } from 'next/navigation'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { SeguimientoDelCurso } from '@/components/institucion/seguimiento/seguimiento-del-curso'
 import { cursosDeLaDocente, cursosDisponibles, leerParaSugerir, leerVistaDelCurso } from '@/lib/cursos-institucion-server'
@@ -21,8 +21,15 @@ export const dynamic = 'force-dynamic'
 /** DE4 · El título sigue a la vista: con los cursos reales de la docente, el del h1; con el ejemplo (admin, coordinación), «de ejemplo». */
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ i?: string | string[]; curso?: string | string[] }> }) {
   const { curso } = await searchParams
-  const reales = await cursosReales(curso)
-  return { title: reales ? C.titulo : TITULOS.seguimientoEjemplo }
+  try {
+    const reales = await cursosReales(curso)
+    return { title: reales ? C.titulo : TITULOS.seguimientoEjemplo }
+  } catch (error) {
+    // Un 404 (notFound) sigue siendo 404; un tropiezo de la base no tira la metadata: cae al título de ejemplo y queda registrado.
+    unstable_rethrow(error)
+    captureRouteFailure(error, { endpoint: '/teacher/institucion/seguimiento', operation: 'titulo' })
+    return { title: TITULOS.seguimientoEjemplo }
+  }
 }
 
 /**

@@ -35,7 +35,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
   /** La última renovación pedida por curso: la respuesta que vuelve y no es esa se descarta. */
   const ultimoPedido = useRef<Record<number, number>>({})
   /** El curso cuyo link recién renovado recibe el foco (un objeto nuevo en cada renovación). */
-  const [enfocar, setEnfocar] = useState<{ id: number } | null>(null)
+  const [enfocar, setEnfocar] = useState<{ id: number; destino: 'campo' | 'boton' } | null>(null)
   const [errorDeLink, setErrorDeLink] = useState<{ id: number; texto: string } | null>(null)
   const [aCerrar, setACerrar] = useState<CursoDeLaDocente | null>(null)
   const [cerrando, setCerrando] = useState(false)
@@ -63,8 +63,15 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
 
   const campoDe = (id: number) => document.querySelector<HTMLInputElement>(`[data-curso="${id}"] input[readonly]`)
 
+  const botonNuevoDe = (id: number) => document.querySelector<HTMLButtonElement>(`[data-curso="${id}"] [data-nuevo-link]`)
+
   useEffect(() => {
     if (enfocar === null) return
+    const boton = botonNuevoDe(enfocar.id)
+    // El foco solo se mueve si está en el botón de ese curso o en `body` (el botón deshabilitado lo pierde): si ya está en otro control, no se toca.
+    const activo = document.activeElement
+    if (activo && activo !== document.body && activo !== boton) return
+    if (enfocar.destino === 'boton') return boton?.focus()
     const campo = campoDe(enfocar.id)
     if (!campo) return
     campo.focus()
@@ -122,11 +129,14 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
       sig.delete(curso.id)
       return sig
     })
-    if ('error' in res) return setErrorDeLink({ id: curso.id, texto: T.docente.link.error })
+    if ('error' in res) {
+      setErrorDeLink({ id: curso.id, texto: T.docente.link.error })
+      return setEnfocar({ id: curso.id, destino: 'boton' })
+    }
     setLinks((previos) => ({ ...previos, [curso.id]: { url: urlDe(res.data.slug, res.data.token), vence: fechaLargaAR(res.data.venceEl) } }))
     setCursos((previos) => previos.map((c) => (c.id === curso.id ? { ...c, linkVigente: true, venceEl: res.data.venceEl } : c)))
     setAviso(T.docente.link.listo)
-    setEnfocar({ id: curso.id })
+    setEnfocar({ id: curso.id, destino: 'campo' })
   }
 
   async function copiar(id: number, url: string) {
@@ -231,7 +241,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
                       <Link href={`/teacher/institucion/seguimiento?curso=${curso.id}#sugerir`} aria-label={T.docente.sugerencia.deNuevoDe(curso.nombre)}>{T.docente.sugerencia.deNuevo}</Link>
                     </Boton>
                   )}
-                  <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} disabled={ocupados.has(curso.id)} onClick={() => void renovar(curso)}>
+                  <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} data-nuevo-link disabled={ocupados.has(curso.id)} onClick={() => void renovar(curso)}>
                     {ocupados.has(curso.id) ? T.docente.link.generando : T.docente.link.nuevo}
                   </Boton>
                   <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} onClick={() => setACerrar(curso)}>{T.docente.cerrar.boton}</Boton>

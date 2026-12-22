@@ -195,6 +195,44 @@ describe('CursosDocente · DE1 «Nuevo link» y «Copiar link»', () => {
     expect(textos).toContain('')
   })
 
+  it('el foco no salta: si la docente ya está en otro control cuando llega la respuesta, no se lo roba', async () => {
+    const a = diferido()
+    pedirJson.mockReturnValueOnce(a.promesa)
+    render(<CursosDocente cursosIniciales={[curso, otro]} programas={programas} />)
+    const tarjeta = document.querySelector('[data-curso="4"]') as HTMLElement
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Nuevo link' }))
+    const otroBoton = within(document.querySelector('[data-curso="7"]') as HTMLElement).getByRole('button', { name: 'Cerrar curso' })
+    otroBoton.focus()
+    a.resolver(respuesta('A'.repeat(43)))
+    await within(tarjeta).findByLabelText('Link del curso')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(document.activeElement).toBe(otroBoton)
+  })
+
+  it('si renovar falla, el foco vuelve al botón «Nuevo link» de ese curso; si estaba en otro control, no se toca', async () => {
+    const a = diferido()
+    const b = diferido()
+    pedirJson.mockReturnValueOnce(a.promesa).mockReturnValueOnce(b.promesa)
+    render(<CursosDocente cursosIniciales={[curso, otro]} programas={programas} />)
+    const tarjeta = document.querySelector('[data-curso="4"]') as HTMLElement
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Nuevo link' }))
+    // el navegador suelta el foco del botón deshabilitado; jsdom no, así que se lo lleva a `body`
+    document.body.tabIndex = -1
+    document.body.focus()
+    expect(document.activeElement).toBe(document.body)
+    a.resolver({ error: 'x' })
+    await waitFor(() => expect(document.activeElement).toBe(within(tarjeta).getByRole('button', { name: 'Nuevo link' })))
+    // con el foco en otro control, queda ahí
+    const tarjeta7 = document.querySelector('[data-curso="7"]') as HTMLElement
+    await userEvent.click(within(tarjeta7).getByRole('button', { name: 'Nuevo link' }))
+    const cerrar = within(tarjeta).getByRole('button', { name: 'Cerrar curso' })
+    cerrar.focus()
+    b.resolver({ error: 'x' })
+    await within(tarjeta7).findByRole('alert')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(document.activeElement).toBe(cerrar)
+  })
+
   it('copiar: con éxito la región dice «copiado»; si falla, el foco va al campo con el texto seleccionado', async () => {
     pedirJson.mockResolvedValue(respuesta('A'.repeat(43)))
     render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
