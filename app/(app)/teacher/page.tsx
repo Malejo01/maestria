@@ -70,27 +70,29 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   const docente = viewer && !viewer.isGuest && viewer.role === 'DOCENTE' ? viewer : null
   if (docente) {
     // EQB7.1b · El plan, «Esta semana» y lo del instituto no dependen entre sí: corren juntos (cada uno con su propio manejo de fallas).
-    const leerPlanYSemana = async () => {
+    const leerPlanYSemana = async (): Promise<{ plan?: PlanDelPanel; semana?: EstaSemana }> => {
       try {
         const [plan, semana] = await Promise.all([planDelPanel(docente.id, docente.email).then((p) => p as PlanDelPanel), hoy ? estaSemanaConTope(docente.id) : Promise.resolve(undefined)])
-        planInicial = plan
-        estaSemanaInicial = semana
+        return { plan, semana }
       } catch (error) {
         captureRouteFailure(error, { endpoint: '/teacher', operation: 'lectura-inicial' })
+        return {}
       }
     }
     // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin ser docente de un instituto o si la lectura falla, no aparece.
-    const leerInstituto = async () => {
+    const leerInstituto = async (): Promise<{ cursos: boolean; vencidas: { cursoId: number; curso: string }[] }> => {
+      let cursos = false
+      let vencidas: { cursoId: number; curso: string }[] = []
       try {
-        if (!(await cursosDisponibles())) return
-        cursosDelInstituto = (await miInstitucion(docente.id))?.rol === 'docente'
+        if (!(await cursosDisponibles())) return { cursos, vencidas }
+        cursos = (await miInstitucion(docente.id))?.rol === 'docente'
         // CR2: las sugerencias que vencieron en los últimos 7 días (con el nombre del curso). Si falla, queda el acceso de siempre.
-        if (cursosDelInstituto) {
+        if (cursos) {
           try {
             const ahora = new Date()
             const desde = ahora.getTime() - 7 * 24 * 60 * 60 * 1000
             const estados = await sugerenciasDeMisCursos(docente.id, ahora)
-            sugerenciasVencidas = [...estados.entries()]
+            vencidas = [...estados.entries()]
               .filter(([, e]) => e.estado === 'vencida' && new Date(e.vencioEl).getTime() >= desde)
               .map(([cursoId, e]) => ({ cursoId, curso: e.curso }))
           } catch (error) {
@@ -100,8 +102,13 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
       } catch (error) {
         captureRouteFailure(error, { endpoint: '/teacher', operation: 'cursos-del-instituto' })
       }
+      return { cursos, vencidas }
     }
-    await Promise.all([leerPlanYSemana(), leerInstituto()])
+    const [leidoPlan, leidoInstituto] = await Promise.all([leerPlanYSemana(), leerInstituto()])
+    planInicial = leidoPlan.plan
+    estaSemanaInicial = leidoPlan.semana
+    cursosDelInstituto = leidoInstituto.cursos
+    sugerenciasVencidas = leidoInstituto.vencidas
   }
   return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} cursosDelInstituto={cursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} />
 }

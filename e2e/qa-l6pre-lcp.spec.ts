@@ -12,13 +12,14 @@ test('LCP /profes a 390', async ({ browser }) => {
       const p = await ctx.newPage()
       await p.route(/facebook\.(com|net)|connect\.facebook/, (x) => x.abort())
       await p.addInitScript(() => {
-        ;(window as any).__lcp = 0
-        new PerformanceObserver((l) => { for (const e of l.getEntries()) (window as any).__lcp = e.startTime }).observe({ type: 'largest-contentful-paint', buffered: true })
+        const w = window as unknown as { __lcp: number }
+        w.__lcp = 0
+        new PerformanceObserver((l) => { for (const e of l.getEntries()) w.__lcp = e.startTime }).observe({ type: 'largest-contentful-paint', buffered: true })
       })
       await p.goto(r, { waitUntil: 'load' })
       await p.waitForTimeout(2500)
       await p.mouse.click(5, 5).catch(() => {}) // el LCP se fija al primer input
-      out[r].push(Math.round(await p.evaluate(() => (window as any).__lcp)))
+      out[r].push(Math.round(await p.evaluate(() => (window as unknown as { __lcp: number }).__lcp)))
       await ctx.close()
     }
   }

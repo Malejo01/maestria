@@ -96,8 +96,6 @@ function azar(semilla: string): () => number {
   }
 }
 
-const entre = (r: () => number, desde: number, hasta: number) => desde + Math.floor(r() * (hasta - desde + 1))
-
 /** Hasta 10 temas, repartidos parejo a lo largo del temario; sin repetir. */
 export function elegirTemas(temas: readonly string[]): string[] {
   const unicos = [...new Set(temas.map((t) => t.trim()).filter(Boolean))]

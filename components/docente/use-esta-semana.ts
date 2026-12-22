@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { EstaSemana as Datos } from '@/lib/esta-semana-server'
 import { pedirJson } from '@/lib/pedir-json'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
@@ -24,7 +24,7 @@ export function useEstaSemana(refrescarCon: unknown, activo = true, inicial?: Da
   // EQB7.1 · Con la lectura que ya llegó del servidor no se pide al montar. Se vuelve a pedir si cambia `refrescarCon`
   // (el docente creó o borró algo) o si se sale de «Hoy» y se vuelve: ahí sí puede estar vieja.
   const [usarInicial, setUsarInicial] = useState(Boolean(inicial))
-  const refrescarAlMontar = useRef(refrescarCon)
+  const [refrescarAlMontar] = useState(refrescarCon)
   if (!activo && usarInicial) setUsarInicial(false)
   const [fallo, setFallo] = useState(false)
 
@@ -38,7 +38,7 @@ export function useEstaSemana(refrescarCon: unknown, activo = true, inicial?: Da
     }
   }, [])
 
-  useCargaInicial(leer, { activo: activo && !(usarInicial && Object.is(refrescarCon, refrescarAlMontar.current)), repetirCon: refrescarCon })
+  useCargaInicial(leer, { activo: activo && !(usarInicial && Object.is(refrescarCon, refrescarAlMontar)), repetirCon: refrescarCon })
 
   return { datos, fallo, leer }
 }
