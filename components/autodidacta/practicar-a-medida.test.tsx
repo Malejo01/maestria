@@ -305,8 +305,26 @@ describe('P3-16 · «Todo el programa» como estado propio (C298)', () => {
     fireEvent.click(screen.getByLabelText('Decimales'))
     expect(todo().checked).toBe(false)
     expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).indeterminate).toBe(true)
+    expect(todo().indeterminate).toBe(true)
     empezar()
     expect(ids(onEmpezar)).toEqual(['t2'])
+  })
+
+  it('tildar a mano todas las unidades: «Todo» queda destildado y sin estado intermedio, el pedido es el de hoy, y tocar «Todo» limpia lo manual', () => {
+    const onEmpezar = montar({ conTema: true })
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    expect(todo().checked).toBe(false)
+    expect(todo().indeterminate).toBe(false)
+    empezar()
+    expect(onEmpezar.mock.calls[0][0]).toEqual(temasDelPedidoDeHoy())
+    fireEvent.click(todo())
+    expect(todo().checked).toBe(true)
+    expect(todo().indeterminate).toBe(false)
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByLabelText(/Unidad 2/) as HTMLInputElement).checked).toBe(false)
+    empezar()
+    expect(onEmpezar.mock.calls[1][0]).toEqual(temasDelPedidoDeHoy())
   })
 
   it('tocar «Todo» con algo elegido a mano vuelve al programa entero y destilda lo demás', () => {

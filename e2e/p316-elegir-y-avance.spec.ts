@@ -2,7 +2,8 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { contenido, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 import { llegarA } from './portal-ayudas'
-import { AUTODIDACTA, AUTODIDACTA_PROGRESO } from '../lib/textos'
+import { rotuloDeUnidad } from '../lib/autodidacta'
+import { AUTODIDACTA, AUTODIDACTA_PROGRESO as P, PORTAL } from '../lib/textos'
 
 /**
  * P3-16 y P3-17 (C298 y C299) · «Elegí qué practicar» con «Todo el programa» como estado propio y la tarjeta «Tu avance». SIN IA (USD 0).
@@ -26,6 +27,9 @@ const SLUG = 'instituto-demo'
 const MATERIA = 'Didáctica de la Matemática'
 const NOMBRE = `stg-p316-${Date.now().toString(36)}`
 const T = AUTODIDACTA.practicar
+const E = PORTAL.entrar
+/** El nombre accesible de la casilla de una unidad empieza con su rótulo (`rotuloDeUnidad`), seguido de «(N temas)». */
+const alPrincipio = (texto: string) => new RegExp(`^${texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
 
 type Pedido = { topics?: { id: string; name: string }[] }
 const pedidos: Pedido[] = []
@@ -35,6 +39,7 @@ let contexto: BrowserContext
 let page: Page
 let materiaId = 0
 let invitadaId = ''
+let rotulos: string[] = []
 let temasDeLaUnidad1: string[] = []
 let todosLosTemas: string[] = []
 
@@ -59,11 +64,13 @@ test.afterAll(async () => {
   try {
     if (sql) {
       const filas = (await sql`SELECT id FROM users WHERE name = ${NOMBRE} AND is_guest = TRUE`) as { id: string }[]
+      // Todas las tablas con FK a `users` (scripts/*.sql: usos, resultados, teacher_programs, ai_usage_log, racha, pases, etc.) son
+      // ON DELETE CASCADE o SET NULL: borrar la invitada las limpia. Sin `.catch` mudo: si el DELETE falla, el error se ve.
       for (const { id } of filas) {
-        await sql`DELETE FROM autodidacta_resultados WHERE user_id = ${id}`.catch(() => {})
-        await sql`DELETE FROM autodidacta_usos WHERE user_id = ${id}`.catch(() => {})
-        await sql`DELETE FROM teacher_programs WHERE user_id = ${id} AND personal = TRUE`.catch(() => {})
-        await sql`DELETE FROM users WHERE id = ${id} AND is_guest = TRUE`.catch(() => {})
+        await sql`DELETE FROM autodidacta_resultados WHERE user_id = ${id}`
+        await sql`DELETE FROM autodidacta_usos WHERE user_id = ${id}`
+        await sql`DELETE FROM teacher_programs WHERE user_id = ${id} AND personal = TRUE`
+        await sql`DELETE FROM users WHERE id = ${id} AND is_guest = TRUE`
       }
     }
   } finally {
@@ -79,8 +86,8 @@ test('1 · un toque a la Unidad 1 deja solo esa unidad, «Todo» destildado y «
   await llegarA(page, MATERIA)
   await page.getByRole('button', { name: new RegExp(`^${MATERIA}`) }).click()
   const dialogo = page.getByRole('dialog')
-  await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE)
-  await dialogo.getByRole('button', { name: `Entrar a ${MATERIA}` }).click()
+  await dialogo.getByLabel(E.campo, { exact: true }).fill(NOMBRE)
+  await dialogo.getByRole('button', { name: E.boton(MATERIA), exact: true }).click()
   await page.waitForURL(/\/autodidacta\/\d+$/, { timeout: 60_000 })
   materiaId = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
   expect(materiaId).toBeGreaterThan(0)
@@ -88,16 +95,17 @@ test('1 · un toque a la Unidad 1 deja solo esa unidad, «Todo» destildado y «
   expect(invitada, 'la invitada del portal tiene que existir').toBeTruthy()
   invitadaId = invitada.id
   const [prog] = (await sql!`SELECT units FROM teacher_programs WHERE id = ${materiaId}`) as { units: { topics: { name: string }[] }[] | string }[]
-  const unidades = (typeof prog.units === 'string' ? JSON.parse(prog.units) : prog.units) as { topics: { name: string }[] }[]
+  const unidades = (typeof prog.units === 'string' ? JSON.parse(prog.units) : prog.units) as { name: string; topics: { name: string }[] }[]
   expect(unidades.length, 'hace falta una materia con 2 o más unidades').toBeGreaterThanOrEqual(2)
+  rotulos = unidades.map((u, i) => rotuloDeUnidad(i + 1, u.name))
   temasDeLaUnidad1 = unidades[0].topics.map((t) => t.name)
   todosLosTemas = unidades.flatMap((u) => u.topics.map((t) => t.name))
 
   await expect(page.getByRole('heading', { name: T.titulo })).toBeVisible({ timeout: 60_000 })
   const form = contenido(page).locator('[data-practicar-a-medida]')
   const todo = form.getByRole('checkbox', { name: T.todoElPrograma, exact: true })
-  const unidad1 = form.getByRole('checkbox', { name: /^Unidad 1\b/ })
-  const unidad2 = form.getByRole('checkbox', { name: /^Unidad 2\b/ })
+  const unidad1 = form.getByRole('checkbox', { name: alPrincipio(rotulos[0]) })
+  const unidad2 = form.getByRole('checkbox', { name: alPrincipio(rotulos[1]) })
   const generar = form.getByRole('button', { name: /^Generar/ })
   const viva = form.locator('[data-temas-elegidos]')
 
@@ -144,16 +152,16 @@ test('2 · sin resultados no hay «Tu avance»; con resultados sembrados va desp
   await page.goto(`/autodidacta/${materiaId}`)
   await esperarHidratacion(page)
   const avance = contenido(page).locator('[data-resumen-de-avance]')
-  await expect(avance.getByRole('heading', { name: AUTODIDACTA_PROGRESO.avance.titulo })).toBeVisible({ timeout: 60_000 })
-  await expect(avance.getByText(new RegExp(`^1 de ${todosLosTemas.length} temas en Bien$`))).toBeVisible()
-  await expect(avance.getByRole('link', { name: AUTODIDACTA_PROGRESO.avance.verPorUnidad })).toHaveAttribute('href', '#progreso-unidades')
+  await expect(avance.getByRole('heading', { name: P.avance.titulo })).toBeVisible({ timeout: 60_000 })
+  await expect(avance.getByText(P.resumen(1, todosLosTemas.length))).toBeVisible()
+  await expect(avance.getByRole('link', { name: P.avance.verPorUnidad })).toHaveAttribute('href', '#progreso-unidades')
   // La barra es decorativa: el dato está en texto.
   await expect(avance.locator('[data-avance-barra]')).toHaveAttribute('aria-hidden', 'true')
 
   // Orden: «Elegí qué practicar» -> «Tu avance» -> la grilla.
   const yPracticar = (await page.getByRole('heading', { name: T.titulo }).boundingBox())!.y
   const yAvance = (await avance.boundingBox())!.y
-  const ySabes = (await page.getByRole('heading', { name: 'Lo que ya sabés' }).boundingBox())!.y
+  const ySabes = (await page.getByRole('heading', { name: AUTODIDACTA.loQueSabes }).boundingBox())!.y
   expect(yPracticar, '«Tu avance» va después de «Elegí qué practicar»').toBeLessThan(yAvance)
   expect(yAvance, '«Tu avance» va antes de la grilla').toBeLessThan(ySabes)
 
