@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { InvitarDocente } from './invitar-docente'
+import { InvitarDocente, origenDelLink } from './invitar-docente'
 import { INSTITUCION } from '@/lib/textos'
 
 const T = INSTITUCION.invitar
@@ -80,5 +80,20 @@ describe('InvitarDocente · DE3 · el origen del link', () => {
     fireEvent.click(screen.getByRole('button', { name: T.boton }))
     await screen.findByText(T.listo)
     expect(screen.getByDisplayValue(`${window.location.origin}/teacher/institucion/unirse/abc`)).toBeTruthy()
+  })
+})
+
+describe('origenDelLink · DE3', () => {
+  it('localhost con la página en otro host: el de la ventana', () => {
+    expect(origenDelLink('http://localhost', 'https://preview.vercel.app')).toBe('https://preview.vercel.app')
+  })
+  it('https: el que llega', () => {
+    expect(origenDelLink('https://ejemplo.test', 'https://preview.vercel.app')).toBe('https://ejemplo.test')
+  })
+  it('localhost con la página en localhost: localhost', () => {
+    expect(origenDelLink('http://localhost:3000', 'http://localhost:3000')).toBe('http://localhost:3000')
+  })
+  it('sin origen: el de la ventana', () => {
+    expect(origenDelLink(undefined, 'http://localhost:3000')).toBe('http://localhost:3000')
   })
 })
