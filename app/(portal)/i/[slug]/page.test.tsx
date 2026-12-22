@@ -30,6 +30,22 @@ beforeEach(() => {
 })
 
 describe('/i/[slug]', () => {
+  it('DC1 (T+): las pedidas se piden antes de que se resuelvan las materias (corren en paralelo)', async () => {
+    m.getViewer.mockResolvedValue({ id: 'guest_1', isGuest: true, displayName: 'Ana' })
+    let resolverMaterias: (v: unknown[]) => void = () => {}
+    m.materias.mockReturnValue(new Promise((r) => (resolverMaterias = r)))
+    const pagina = Pagina(props)
+    // Se deja correr la página hasta que se detiene esperando las materias (que todavía no se resolvieron).
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+    expect(m.materias).toHaveBeenCalledTimes(1)
+    expect(m.pedidas).toHaveBeenCalledWith('guest_1', 1)
+    expect(m.repaso).not.toHaveBeenCalled()
+    resolverMaterias([{ id: 5, nombre: 'Álgebra' }])
+    await pagina
+    expect(m.repaso).toHaveBeenCalledWith('guest_1', ['Álgebra'])
+  })
+
+
   it('portal apagado o instituto inexistente: la 404 de siempre, sin leer quién mira', async () => {
     m.leerPortal.mockResolvedValue(null)
     await expect(Pagina(props)).rejects.toThrow('NEXT_NOT_FOUND')

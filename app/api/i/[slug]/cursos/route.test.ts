@@ -9,7 +9,11 @@ const m = vi.hoisted(() => ({
   cookie: { valor: undefined as string | undefined },
   invitado: { id: null as string | null },
   orden: [] as string[],
+  sql: vi.fn(async () => [] as unknown[]),
+  tx: vi.fn(async () => [] as unknown[]),
 }))
+// DC1 (guarda de CZ1): en la pregunta no se escribe nada ni se abre la transacción del traspaso.
+vi.mock('@/lib/db', () => ({ sql: Object.assign(m.sql, { transaction: m.tx }) }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => m.viewer.actual }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => (m.cookie.valor ? { value: m.cookie.valor } : undefined) }) }))
 vi.mock('@/lib/guest-session', () => ({ GUEST_COOKIE_NAME: 'g', verifyGuestToken: async () => m.invitado.id }))
@@ -158,6 +162,8 @@ describe('POST /api/i/[slug]/cursos · compu compartida (CZ1, C203)', () => {
     expect(m.nombres).toHaveBeenCalledWith('guest_1', 'alu-1')
     expect(m.reclamar).not.toHaveBeenCalled()
     expect(m.sumarse).not.toHaveBeenCalled()
+    expect(m.tx).not.toHaveBeenCalled()
+    expect(m.sql).not.toHaveBeenCalled()
     expect(r.headers.get('set-cookie')).toBeNull()
   })
   it("con 'no': se suma SIN reclamar y la cookie no se borra", async () => {

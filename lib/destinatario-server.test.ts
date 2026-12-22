@@ -190,3 +190,63 @@ describe('CZ2 · con la 079, los resultados de la duplicada pasan a la materia d
     ])
   })
 })
+
+describe('DC1 · consultasDelTraspasoDeInvitado', () => {
+  const escriben = (sentencias: string[]) => sentencias.filter((s) => /^(UPDATE|DELETE|INSERT)/.test(s))
+
+  const combinaciones = [false, true].flatMap((la076) =>
+    [false, true].flatMap((la079) => [false, true].flatMap((la052) => [false, true].map((la028) => ({ la076, la079, la052, la028 })))),
+  )
+
+  it.each(combinaciones)('5 · arma las mismas sentencias que traspasarDeInvitadoACuenta, en el mismo orden y carácter por carácter (%o)', async (v) => {
+    m.hay076 = v.la076
+    m.hay079 = v.la079
+    m.hay052 = v.la052
+    m.hay028 = v.la028
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    const deHoy = escriben(m.sentencias)
+
+    m.sentencias = []
+    vi.resetModules()
+    const { consultasDelTraspasoDeInvitado } = await import('@/lib/destinatario-server')
+    const armadas = consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', v)
+    await Promise.all(armadas)
+    expect(armadas.length).toBe(deHoy.length)
+    expect(escriben(m.sentencias)).toEqual(deHoy)
+    expect(deHoy.length).toBeGreaterThan(0)
+  })
+
+  it('2 · con todas las migraciones, el orden es: soltar curso, movido_de, archivar, mover teacher_programs, lo demás de las materias, listas, individual', async () => {
+    vi.resetModules()
+    const { consultasDelTraspasoDeInvitado } = await import('@/lib/destinatario-server')
+    m.sentencias = []
+    await Promise.all(consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', { la076: true, la079: true, la052: true, la028: true }))
+    const orden = escriben(m.sentencias)
+    const donde = (re: RegExp) => orden.findIndex((s) => re.test(s))
+    const claves = [
+      /UPDATE teacher_programs SET curso_id = NULL/,
+      /UPDATE autodidacta_resultados r SET program_id = e\.id, movido_de/,
+      /UPDATE teacher_programs g SET status = 'archived'/,
+      /UPDATE teacher_programs SET user_id/,
+      /UPDATE autodidacta_resultados SET user_id/,
+      /UPDATE autodidacta_usos/,
+      /UPDATE trabajos_entregados/,
+      /UPDATE opiniones_materia/,
+      /UPDATE classroom_assignment_alumnos g/,
+      /DELETE FROM classroom_assignment_alumnos/,
+      /UPDATE classroom_assignments SET solo_user_id/,
+      /UPDATE diagnosticos/,
+    ]
+    const posiciones = claves.map(donde)
+    expect(posiciones.every((p) => p >= 0)).toBe(true)
+    expect([...posiciones].sort((a, b) => a - b)).toEqual(posiciones)
+  })
+
+  it('no hace ninguna lectura: solo las sentencias que escriben', async () => {
+    vi.resetModules()
+    const { consultasDelTraspasoDeInvitado } = await import('@/lib/destinatario-server')
+    m.sentencias = []
+    await Promise.all(consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', { la076: false, la079: false, la052: false, la028: false }))
+    expect(m.sentencias.every((s) => /^UPDATE/.test(s))).toBe(true)
+  })
+})
