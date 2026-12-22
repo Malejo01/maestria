@@ -7,7 +7,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { esIdDeLaBase } from '@/lib/id-valido'
 
 /** Cuántos borradores se borran de una vez, como mucho. */
-export const TOPE_DE_BORRADORES = 200
+const TOPE_DE_BORRADORES = 200
 
 /**
  * EQB1.3 · «Borrar los borradores»: el cuerpo trae los `ids` que la docente ve (hasta 200); se borran SOLO los que son borradores
