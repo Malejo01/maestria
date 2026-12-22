@@ -103,6 +103,9 @@ export function hallazgosDeFoco(texto: string): number[] {
   return salida
 }
 
+// EQB5.1b · Recorren el repo entero: con la máquina cargada el global de 15 s no alcanza.
+const TIEMPO = 120_000
+
 describe('CJ6 · las pruebas no miran antes de tiempo', () => {
   it('la guardia reconoce lo prohibido y deja pasar lo bueno', () => {
     const mal = "await waitFor(() => expect(f).toHaveBeenCalled())\nexpect(screen.queryByText('x')).toBeNull()"
@@ -132,7 +135,7 @@ describe('CJ6 · las pruebas no miran antes de tiempo', () => {
       }
     }
     expect(malas).toEqual([])
-  })
+  }, TIEMPO)
 
   it('ninguna prueba afirma una pantalla justo después de esperar a un mock', () => {
     const malas: string[] = []
@@ -142,5 +145,5 @@ describe('CJ6 · las pruebas no miran antes de tiempo', () => {
       }
     }
     expect(malas).toEqual([])
-  })
+  }, TIEMPO)
 })

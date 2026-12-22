@@ -10,6 +10,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import { leerFuente } from './lib/fuente'
 
@@ -86,9 +87,12 @@ export function auditar(rel: string, fuente: string) {
   return { sinAlt, altRepetido, soloIcono }
 }
 
+// EQB5.1 · Se resuelve con Node (también a través de una junction), no con una ruta a `node_modules` armada a mano.
+const require = createRequire(import.meta.url)
+
 describe('LS236 · íconos, imágenes y botones de solo ícono', () => {
   it('lucide-react oculta sus íconos solo cuando no llevan nombre propio (si cambia, hay que repetir aria-hidden)', () => {
-    const icon = readFileSync(join(RAIZ, 'node_modules/lucide-react/dist/esm/Icon.js'), 'utf8')
+    const icon = readFileSync(require.resolve('lucide-react/dist/esm/Icon.js'), 'utf8')
     expect(icon).toMatch(/!children && !hasA11yProp\(rest\) && \{ "aria-hidden": "true" \}/)
   })
 
