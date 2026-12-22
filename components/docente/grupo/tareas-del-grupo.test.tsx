@@ -18,10 +18,11 @@ const T = PAGINA_DEL_GRUPO.tareas
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   usePathname: () => '/teacher/grupos/4',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(consultaActual),
 }))
+let consultaActual = ''
 vi.mock('@/components/share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
-vi.mock('./planilla-de-tarea', () => ({ PlanillaDeTarea: () => null }))
+vi.mock('./planilla-de-tarea', () => ({ PlanillaDeTarea: (p: { tareaId: number; particular?: boolean }) => <div data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))} /> }))
 
 const tarea = (id: number, extra: Partial<TareaDelInforme> = {}): TareaDelInforme => ({
   id,
@@ -63,7 +64,10 @@ function dibujar(tareas: TareaDelInforme[], alCambiar = vi.fn()) {
   return { alCambiar }
 }
 
-beforeEach(() => simularRed())
+beforeEach(() => {
+  consultaActual = ''
+  simularRed()
+})
 afterEach(async () => {
   cleanup()
   // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
@@ -449,5 +453,39 @@ describe('TareasDelGrupo — ancho de las tarjetas (CE7b)', () => {
     expect(tarjetas).toHaveLength(3)
     for (const li of tarjetas) expect(li?.className).not.toContain('grid-column')
     expect(tarjetas[0]?.parentElement?.className).toContain('auto-fit')
+  })
+})
+
+describe('TareasDelGrupo · EQB1.2 · docente particular y «Ver quién la hizo»', () => {
+  const P = T.particular
+
+  it('el particular no lee «grupo» en la tarjeta ni en el diálogo de quitar; el curso, igual que antes', async () => {
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10, { teacherQuizId: 3 })]} alCambiar={vi.fn()} particular />)
+    expect(screen.getByRole('heading', { name: P.titulo })).toBeTruthy()
+    expect(screen.getByRole('button', { name: empieza(P.quitar) })).toBeTruthy()
+    expect(screen.getByRole('button', { name: empieza(P.duplicar) })).toBeTruthy()
+    await rapido().click(screen.getByRole('button', { name: empieza(P.quitar) }))
+    expect(screen.getByText(P.quitarTitulo('Tarea de prueba 10'))).toBeTruthy()
+    expect(screen.getByText(P.quitarDetalle)).toBeTruthy()
+    for (const texto of [P.titulo, P.quitar, P.duplicar, P.quitarDetalle]) expect(texto).not.toMatch(/grupo/i)
+    cleanup()
+    dibujar([tarea(10, { teacherQuizId: 3 })])
+    expect(screen.getByRole('heading', { name: T.titulo })).toBeTruthy()
+    expect(screen.getByRole('button', { name: empieza(T.quitar) })).toBeTruthy()
+  })
+
+  it('?tareaDe=<tarea guardada> abre «Quién hizo» de la asignación que le corresponde, y se lo pasa como particular', () => {
+    consultaActual = 'tareaDe=3'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10, { teacherQuizId: 2 }), tarea(11, { teacherQuizId: 3 })]} alCambiar={vi.fn()} particular />)
+    const planilla = document.querySelector('[data-planilla]')
+    expect(planilla?.getAttribute('data-planilla')).toBe('11')
+    expect(planilla?.getAttribute('data-particular')).toBe('true')
+    expect(document.querySelectorAll('[data-planilla]')).toHaveLength(1)
+  })
+
+  it('una tarea armada para un solo alumno también abre su planilla con ?tareaDe=', () => {
+    consultaActual = 'tareaDe=3'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(12, { teacherQuizId: 3, individual: true, destinatario: 'Lucía' })]} alCambiar={vi.fn()} particular />)
+    expect(document.querySelector('[data-planilla]')?.getAttribute('data-planilla')).toBe('12')
   })
 })

@@ -238,3 +238,24 @@ describe('CG6 · «Mandada a…» en Guardadas', () => {
     expect(screen.queryByText(/^Mandada a/)).toBeNull()
   })
 })
+
+describe('EQB1.2 · «Ver quién la hizo» en la tarjeta', () => {
+  const con = (mandadas: TeacherQuiz['mandadas'], extra: Partial<TeacherQuiz> = {}) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, ...extra, mandadas }] })} />)
+  const grupo = (id: number) => ({ classroomId: id, grupo: 'Historia', hasta: null, desde: null as string | null, alumnos: 1 as number | null })
+
+  it('una tarea mandada lleva el enlace a la planilla de su primer grupo, de 44 px', () => {
+    con([grupo(7), grupo(9)])
+    const enlace = screen.getByRole('link', { name: 'Ver quién la hizo: Primer parcial' })
+    expect(enlace.textContent).toBe('Ver quién la hizo')
+    expect(enlace.getAttribute('href')).toBe('/teacher/grupos/7?pesta%C3%B1a=tareas&tareaDe=5')
+    expect(enlace.className).toContain('min-h-11')
+  })
+
+  it('sin mandar, o un borrador, no hay enlace', () => {
+    con([])
+    expect(screen.queryByRole('link', { name: /Ver quién la hizo/ })).toBeNull()
+    cleanup()
+    con([grupo(7)], { borrador: true })
+    expect(screen.queryByRole('link', { name: /Ver quién la hizo/ })).toBeNull()
+  })
+})

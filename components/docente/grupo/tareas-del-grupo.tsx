@@ -4,6 +4,7 @@ import { fechaCortaAR } from '@/lib/fecha-ar'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import type { TeacherQuiz } from '@/lib/types'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
+import { tareaDeLaUrl } from '@/lib/quien-hizo'
 import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import { useEffect, useRef, useState } from 'react'
@@ -33,12 +34,17 @@ const MAX_TARJETAS_EN_VIVO = 8
 /** CE5 · Para cuántas tarjetas (las primeras) se piden los nombres de «Quién falta»: un solo pedido por grupo, no uno por tarea. */
 const MAX_TARJETAS_CON_NOMBRES = 6
 
+/** Las tareas armadas para un solo alumno. */
+function individualesDe(tareas: TareaDelInforme[]): TareaDelInforme[] {
+  return tareas.filter((t) => t.individual)
+}
+
 /** «29/11». */
 function diaYMes(iso: string): string {
   return fechaCortaAR(iso)
 }
 
-const T = PAGINA_DEL_GRUPO.tareas
+const T0 = PAGINA_DEL_GRUPO.tareas
 
 /** Un error sin mensaje legible (vacío, «HTTP 404» o el genérico de `pedirJson` cuando el servidor no dijo nada) se dice con el texto propio; el del servidor se respeta. */
 function mensajeLegible(error: string, propio: string): string {
@@ -58,8 +64,11 @@ export function TareasDelGrupo({
   alMandarTarea,
   materiaId,
   cerrado = false,
+  particular = false,
 }: {
   grupoId: number
+  /** EQB1.2 · Docente particular (o el grupo oculto de su materia): el texto habla de alumnos, no de «grupo». */
+  particular?: boolean
   /** AO5 · El código del grupo: arma el link que va en los mensajes de WhatsApp. */
   codigo?: string
   /** CI4 · La materia del grupo, para «Armarle una tarea» del menú de cada fila. */
@@ -71,6 +80,8 @@ export function TareasDelGrupo({
   /** AG4 · Con el grupo cerrado el vacío dice por qué no hay botón. */
   cerrado?: boolean
 }) {
+  // EQB1.2 · Para el particular, los textos que dicen «grupo» se cambian; el resto es el mismo.
+  const T = particular ? { ...T0, titulo: T0.particular.titulo, quitar: T0.particular.quitar, noSePudoCerrarAntesDeAbrir: T0.particular.noSePudoCerrarAntesDeAbrir, vacio: { ...T0.vacio, detalle: T0.particular.vacioDetalle }, quitarDialogo: { ...T0.quitarDialogo, titulo: T0.particular.quitarTitulo, detalle: T0.particular.quitarDetalle } } : T0
   const [error, setError] = useState<string | null>(null)
   const [ocupada, setOcupada] = useState<number | null>(null)
   // W2: la copia que se está mandando a otro grupo.
@@ -148,8 +159,10 @@ export function TareasDelGrupo({
   const router = useRouter()
   const ruta = usePathname()
   const consulta = useSearchParams()
-  const abierta = Number(consulta?.get('tarea') ?? 0)
-  const tareaAbierta = delGrupo.find((t) => t.id === abierta) ?? null
+  // `?tarea=` es la asignación; `?tareaDe=` (desde «Ver quién la hizo» de Mis tareas) es la tarea guardada.
+  const pedida = tareaDeLaUrl(tareas, consulta)
+  const tareaAbierta = delGrupo.find((t) => t.id === pedida?.id) ?? null
+  const individualAbierta = individualesDe(tareas).find((t) => t.id === pedida?.id) ?? null
   const planillaRef = useRef<HTMLDivElement>(null)
   const sinMovimiento = useReducedMotion()
   const idAbierta = tareaAbierta?.id ?? null
@@ -181,7 +194,7 @@ export function TareasDelGrupo({
     const texto = params.toString()
     router.replace(`${ruta}${texto ? `?${texto}` : ''}`, { scroll: false })
   }
-  const individuales = tareas.filter((t) => t.individual)
+  const individuales = individualesDe(tareas)
 
   async function quitar(tarea: TareaDelInforme) {
     setOcupada(tarea.id)
@@ -307,11 +320,11 @@ export function TareasDelGrupo({
                 <Button
                   variant="ghost"
                   className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
-                  aria-label={ETIQUETAS_ACCESIBLES.conContexto(DUPLICAR_TAREA.botonGrupo, tarea.title)}
+                  aria-label={ETIQUETAS_ACCESIBLES.conContexto(particular ? T0.particular.duplicar : DUPLICAR_TAREA.botonGrupo, tarea.title)}
                   disabled={ocupada === tarea.id}
                   onClick={() => void duplicar(tarea)}
                 >
-                  {DUPLICAR_TAREA.botonGrupo}
+                  {particular ? T0.particular.duplicar : DUPLICAR_TAREA.botonGrupo}
                 </Button>
               )}
               <Button
@@ -335,6 +348,7 @@ export function TareasDelGrupo({
                   titulo={tareaAbierta.title}
                   mensaje={recordatorioDe(tareaAbierta)}
                   materiaId={materiaId ?? null}
+                  particular={particular}
                   cerrada={tareaAbierta.dueAt !== null && new Date(tareaAbierta.dueAt).getTime() <= ahora}
                 />
               </div>
@@ -396,6 +410,20 @@ export function TareasDelGrupo({
                 <span className="nota text-texto-suave">
                   {tarea.submittedCount > 0 ? ASIGNACIONES_INDIVIDUALES.entregado : ASIGNACIONES_INDIVIDUALES.pendiente}
                 </span>
+                {/* EQB1.2 · «Ver quién la hizo» de Mis tareas también llega a una tarea armada para un solo alumno. */}
+                {individualAbierta?.id === tarea.id && (
+                  <div className="w-full border-t border-borde pt-4">
+                    <PlanillaDeTarea
+                      key={tarea.id}
+                      grupoId={grupoId}
+                      tareaId={tarea.id}
+                      titulo={tarea.title}
+                      materiaId={materiaId ?? null}
+                      particular={particular}
+                      cerrada={tarea.dueAt !== null && new Date(tarea.dueAt).getTime() <= ahora}
+                    />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

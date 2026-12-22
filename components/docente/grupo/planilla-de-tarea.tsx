@@ -25,6 +25,7 @@ import type { DatosDelRecordatorio } from './quien-falta'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import Link from 'next/link'
 import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
+import { vacioDeQuienHizo } from '@/lib/quien-hizo'
 
 const T = PAGINA_DEL_GRUPO.tareas.planilla
 const TP = PAGINA_DEL_GRUPO.planilla
@@ -74,7 +75,10 @@ export function PlanillaDeTarea({
   mensaje,
   cerrada = false,
   materiaId = null,
+  particular = false,
 }: {
+  /** EQB1.2 · Docente particular: el vacío no habla de «grupo». */
+  particular?: boolean
   /** CI4 · La materia del grupo: «Armarle una tarea» desde el menú de la fila la lleva. */
   materiaId?: number | null
   grupoId: number
@@ -87,6 +91,8 @@ export function PlanillaDeTarea({
 }) {
   const [alumnos, setAlumnos] = useState<AlumnoEnTarea[] | null>(null)
   const [materia, setMateria] = useState<string | null>(null)
+  // EQB1.2 · Los invitados que todavía no entraron: faltan, aunque no haya ningún alumno adentro.
+  const [invitados, setInvitados] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const { estado, cambiar } = useEstadoDePlanilla('t-')
 
@@ -95,12 +101,13 @@ export function PlanillaDeTarea({
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ alumnos: AlumnoEnTarea[]; tarea?: { materia?: string | null } }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
+    void pedirJson<{ alumnos: AlumnoEnTarea[]; invitados?: unknown[]; tarea?: { materia?: string | null } }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) setError(errorParaMostrar(respuesta))
       else {
         setError(null)
         setAlumnos(respuesta.data.alumnos ?? [])
+        setInvitados(Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados.length : 0)
         setMateria(respuesta.data.tarea?.materia ?? null)
       }
     })
@@ -121,6 +128,8 @@ export function PlanillaDeTarea({
       </p>
     )
   }
+
+  const vacio = vacioDeQuienHizo({ alumnos: alumnos.length, invitados })
 
   function descargar() {
     const seguro = titulo.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()
@@ -146,9 +155,10 @@ export function PlanillaDeTarea({
         </Boton>
       </div>
       {/* AO1: lo que rinde cada alumno ahora mismo. */}
-      <EnVivo key={tareaId} grupoId={grupoId} tareaId={tareaId} buscandoAlumno />
+      {/* EQB1.2 · Sin ningún alumno adentro nadie puede estar rindiendo: no se dice que se busca a uno. */}
+      <EnVivo key={tareaId} grupoId={grupoId} tareaId={tareaId} buscandoAlumno={alumnos.length > 0} />
       {alumnos.length === 0 ? (
-        <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
+        <p className="cuerpo-s text-texto-suave">{vacio === 'sinEntrar' ? T.vacioSinEntrar : particular ? T.vacioParticular : T.vacio}</p>
       ) : (
         <>
           <BarraDePlanilla
