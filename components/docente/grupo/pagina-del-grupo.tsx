@@ -426,6 +426,7 @@ export function PaginaDelGrupo({
           alCambiar={releerTodo}
           particular={particular}
           vocabulario={v}
+          permiteSueltos={planCargado ? plan?.plan.permiteIndividual !== false : null}
         />
       ) : mostrada === 'tareas' ? (
         <TareasDelGrupo

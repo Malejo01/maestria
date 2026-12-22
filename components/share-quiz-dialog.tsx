@@ -33,7 +33,7 @@ import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { useAppStore } from '@/lib/store'
 import { yaMandadaAlGrupo, type MandadaA } from '@/lib/tarea-docente'
-import { fechaYHoraNumAR } from '@/lib/fecha-ar'
+import { fechaCortaAR, fechaYHoraNumAR, horaAR } from '@/lib/fecha-ar'
 import { atajosDeFecha, CLAVES_DE_ATAJO, fechaDeAtajo, type ClaveDeAtajo } from '@/lib/fechas-de-tarea'
 
 interface Grupo {
@@ -153,6 +153,8 @@ function ShareQuizDialogConEstado({
   // LS22 · Sin alumnos (o con uno solo) no hay radios a los que llevar el foco: va a la acción principal.
   const botonMandar = useRef<HTMLButtonElement>(null)
   const [mandadaA, setMandadaA] = useState<string[] | null>(null)
+  // EQB20.2 · La apertura con la que se mandó, sólo si todavía no llegó.
+  const [abreDespues, setAbreDespues] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState('')
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
 
@@ -332,7 +334,9 @@ function ShareQuizDialogConEstado({
         materia: quiz.subjectName,
         link,
         hasta: aFecha(hasta),
+        desde: abreEl ? new Date(abreEl) : null,
       })
+      setAbreDespues(abreEl && new Date(abreEl) > new Date() ? abreEl : null)
       setMensaje(texto)
       setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
       setMandada(true)
@@ -368,6 +372,11 @@ function ShareQuizDialogConEstado({
     }
   }
 
+  // EQB20.2 · Programada: ni «ya está» a una persona ni «la ve en Mis tareas»; se dice desde cuándo.
+  const paraTodos = mandadaA === null || mandadaA.length === 0
+  const unaSola = paraTodos ? soloAlumno : mandadaA.length === 1 ? mandadaA[0] : null
+  const todaviaNo = abreDespues ? T.lista.programada[unaSola ? 'uno' : 'varios'](fechaCortaAR(abreDespues), horaAR(abreDespues)) : null
+
   const textoDeError = error && (modalidadDelDialogo === 'particular' ? errorParaLaParticular(error.texto, error.codigo) : error.texto)
 
   // AC2: una tarea sin aprobar no se manda desde ningún camino: primero «Revisá y aprobá».
@@ -389,7 +398,9 @@ function ShareQuizDialogConEstado({
           <DialogTitle className="min-w-0 break-words leading-snug text-texto">
             {!mandada
               ? T.mandar.titulo
-              : mandadaA === null || mandadaA.length === 0
+              : todaviaNo && (unaSola || !paraTodos)
+                ? MA.ficha.hechoProgramada(unaSola ?? aQuienLlego(mandadaA ?? []))
+                : paraTodos
                 ? soloAlumno
                   ? T.lista.paraUno.titulo(soloAlumno)
                   : modalidadDelDialogo === 'particular'
@@ -402,7 +413,11 @@ function ShareQuizDialogConEstado({
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div className="-mt-3">
               <DialogDescription className="text-texto-suave">
-                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : modalidadDelDialogo === 'particular' ? T.lista.detalleParticular : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
+                {todaviaNo
+                  ? paraTodos
+                    ? `${soloAlumno ? T.lista.programada.pasarElLinkAUno : T.lista.programada.pasarElLink} ${todaviaNo}`
+                    : todaviaNo
+                  : paraTodos ? (soloAlumno ? T.lista.paraUno.detalle : modalidadDelDialogo === 'particular' ? T.lista.detalleParticular : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
 

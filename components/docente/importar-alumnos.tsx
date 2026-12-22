@@ -8,7 +8,7 @@ import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { armarVista, esArchivoDeExcel, leerLista, TOPE_POR_PEDIDO, type EstadoDeFila } from '@/lib/importar-alumnos'
-import { type CuerpoDeBloqueo } from '@/lib/planes'
+import { MENSAJE_SOLO_PARTICULAR, type CuerpoDeBloqueo } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
 import { IMPORTAR_ALUMNOS as T, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -92,6 +92,9 @@ export function ImportarAlumnos({
     [grupoId, nombreDelGrupo, otrosGrupos],
   )
   const nombreDestino = grupos.find((g) => g.id === destino)?.name ?? nombreDelGrupo
+  // EQB20.2 · El plan no suma alumnos sueltos: no es falta de cupo. Llega en la lectura (`limite`) o en el 402 al importar,
+  // del que `pedirJson` sólo deja el `error`: se compara con la misma constante que manda el servidor.
+  const soloConLink = lectura?.limite?.plan?.motivo === 'solo_particular' || error === MENSAJE_SOLO_PARTICULAR
 
   useEffect(() => {
     if (!abierto) return
@@ -189,7 +192,7 @@ export function ImportarAlumnos({
         <DialogContent className="max-h-[90dvh] overflow-y-auto overflow-x-hidden sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="break-words">{T.titulo(nombreDestino)}</DialogTitle>
-            <DialogDescription>{T.detalle}</DialogDescription>
+            <DialogDescription>{soloConLink ? T.soloConLink : T.detalle}</DialogDescription>
           </DialogHeader>
 
           {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el resultado entra adentro: una región que nace con el texto no se anuncia. */}
@@ -220,7 +223,12 @@ export function ImportarAlumnos({
             </div>
             )}
           </div>
-          {!resultado && (
+          {!resultado && soloConLink && (
+            <DialogFooter>
+              <Boton onClick={() => abrirOCerrar(false)}>{T.cerrar}</Boton>
+            </DialogFooter>
+          )}
+          {!resultado && !soloConLink && (
             <>
               {grupos.length > 1 && (
                 <label className="flex flex-col gap-1">

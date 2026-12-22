@@ -140,11 +140,14 @@ export function PlanillaDelGrupo({
   tareas = [],
   particular = false,
   vocabulario: v = vocabularioDe(null),
+  permiteSueltos = true,
 }: {
   /** EQB19.1 · Docente particular: «la materia» o «tus alumnos» en lugar de «grupo». */
   particular?: boolean
   /** EQB19.1 · En curso, «curso» donde el resto dice «grupo». */
   vocabulario?: Vocabulario
+  /** EQB20.2 · `permiteIndividual` del plan: false, no se importa (entran con el link); null, todavía no se sabe. */
+  permiteSueltos?: boolean | null
   grupoId: number
   nombreDelGrupo: string
   codigo: string
@@ -215,7 +218,7 @@ export function PlanillaDelGrupo({
             }}
           />
           {/* AP1: pegar o subir una lista; se crean como invitaciones del grupo. */}
-          {!cerrado && (
+          {!cerrado && permiteSueltos && (
             <ImportarAlumnos
               grupoId={grupoId}
               nombreDelGrupo={nombreDelGrupo}
@@ -234,6 +237,18 @@ export function PlanillaDelGrupo({
           </Boton>
         </div>
       </div>
+
+      {!cerrado && permiteSueltos === false && (
+        <div className="flex flex-wrap items-center gap-2" data-solo-con-link>
+          <p className="cuerpo-s text-texto-suave">{IMPORTAR_ALUMNOS.soloConLink}</p>
+          {/* Sin alumnos, el botón de copiar ya está en el estado vacío. */}
+          {alumnos.length > 0 && (
+            <Boton variante="secundario" onClick={() => void copiarLink()}>
+              <span aria-live="polite">{linkCopiado ? T.vacio.copiado : T.vacio.copiar}</span>
+            </Boton>
+          )}
+        </div>
+      )}
 
       {/* LS118: errores incluidos (siguen por `status`); la región ya está montada cuando entra el texto. */}
       <Anuncio texto={aviso} />

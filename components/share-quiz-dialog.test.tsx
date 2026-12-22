@@ -9,6 +9,8 @@ import type { TeacherQuiz } from '@/lib/types'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
 import { COMPARTIR_TAREA, MANDAR_A_ALUMNOS, TAREA_PARA_VARIOS } from '@/lib/textos'
+import { fechaParaMensaje } from '@/lib/compartir-tarea'
+import { fechaCortaAR, horaAR } from '@/lib/fecha-ar'
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ classrooms: [], alumnos: [] }), { status: 200 })))
@@ -103,6 +105,58 @@ describe('ShareQuizDialog · AS7b', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea a 3 alumnos' }))
     expect(await screen.findByText('La tarea ya está en la cuenta de Ana Pérez y 2 más.')).toBeTruthy()
     ALUMNOS.pop()
+  })
+})
+
+/** EQB20.2 (H3) · Si queda programada, la confirmación y el mensaje dicen desde cuándo la ve. */
+describe('ShareQuizDialog · EQB20.2: tarea programada', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const ana = { clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false }
+  const beto = { clave: 'u:u2', userId: 'u2', invitacionId: null, nombre: 'Beto Paz', pendiente: false }
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [ana, beto] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+  })
+
+  const DESDE = '2099-12-29T09:00'
+  const dia = fechaCortaAR(new Date(DESDE))
+  const hora = horaAR(new Date(DESDE))
+
+  const programar = async () => {
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    fireEvent.click(await screen.findByRole('button', { name: COMPARTIR_TAREA.mandar.opciones.mostrar }))
+    fireEvent.change(screen.getByLabelText(COMPARTIR_TAREA.mandar.desde), { target: { value: DESDE } })
+  }
+  const mandar = async (nombre: string) => {
+    const boton = (await screen.findByRole('button', { name: nombre })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    fireEvent.click(boton)
+    return (await screen.findByLabelText('Mensaje para WhatsApp')) as HTMLTextAreaElement
+  }
+
+  it('a todos: dice que todavía no la ven, y el mensaje desde cuándo se abre', async () => {
+    await programar()
+    const mensaje = await mandar('Mandar la tarea')
+    expect(screen.getByText(COMPARTIR_TAREA.lista.programada.varios(dia, hora), { exact: false })).toBeTruthy()
+    expect(screen.queryByText(/la ve en Mis tareas/)).toBeNull()
+    expect(mensaje.value).toContain(COMPARTIR_TAREA.seAbre(fechaParaMensaje(new Date(DESDE)), hora))
+  })
+
+  it('a una: «quedó mandada a», sin decir que ya está', async () => {
+    await programar()
+    await elegirAlumnos()
+    fireEvent.click(await screen.findByLabelText('Mandarle la tarea a Ana Pérez'))
+    await mandar('Mandar la tarea a 1 alumno')
+    expect(screen.getByRole('dialog', { name: MANDAR_A_ALUMNOS.ficha.hechoProgramada('Ana Pérez') })).toBeTruthy()
+    expect(screen.getByText(COMPARTIR_TAREA.lista.programada.uno(dia, hora), { exact: false })).toBeTruthy()
   })
 })
 
