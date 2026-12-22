@@ -102,9 +102,6 @@ export const diagnosticoDisponible = recordarElSi(async () => {
   }
 })
 
-/** Para los tests: olvidar lo confirmado. */
-export const olvidarDiagnosticoDisponible = diagnosticoDisponible.olvidar
-
 /** A quién va un diagnóstico: un alumno, una invitación, o (null) el grupo entero. */
 export type DestinatarioDiagnostico = Destino | null
 

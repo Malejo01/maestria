@@ -66,11 +66,9 @@ vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 import { invitacionPorNombre, pendientesDelGrupo, usarInvitacion } from './invitacion-al-entrar-server'
 import { olvidarLa051 } from './preparacion-server'
 import { olvidarLa052 } from './destinatarios-server'
-import { olvidarDestinatarioDisponible } from './destinatario-server'
 
 beforeEach(() => {
   consultas.length = 0
-  olvidarDestinatarioDisponible()
   estado.falta027 = false
   estado.falta028 = false
   estado.con051 = false

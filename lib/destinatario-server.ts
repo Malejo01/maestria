@@ -26,9 +26,6 @@ export const destinatarioDisponible = recordarElSi(async () => {
   }
 })
 
-/** Para los tests: olvidar lo confirmado. */
-export const olvidarDestinatarioDisponible = destinatarioDisponible.olvidar
-
 /**
  * Las consultas que pasan lo individual de una invitación a su alumno: las
  * asignaciones (`solo_invitacion_id` → `solo_user_id`) y los diagnósticos.

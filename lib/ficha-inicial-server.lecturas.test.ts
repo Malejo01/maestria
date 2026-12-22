@@ -50,11 +50,12 @@ describe('leerFichaInicial', () => {
     let soltar!: (v: unknown) => void
     m.ficha.mockReturnValue(new Promise((r) => (soltar = r)))
     const promesa = leerFichaInicial(DOC, 'a1')
-    await Promise.resolve()
-    expect(m.prep).toHaveBeenCalled()
-    expect(m.pedag).toHaveBeenCalled()
-    expect(m.diag).toHaveBeenCalled()
-    expect(m.grupos).toHaveBeenCalled()
+    await vi.waitFor(() => {
+      expect(m.prep).toHaveBeenCalled()
+      expect(m.pedag).toHaveBeenCalled()
+      expect(m.diag).toHaveBeenCalled()
+      expect(m.grupos).toHaveBeenCalled()
+    })
     soltar({ userId: 'a1', sinCuenta: false, grupoParaMarcar: null })
     expect((await promesa)?.linkPersonal).toBeNull()
     expect(m.la075).not.toHaveBeenCalled()

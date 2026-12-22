@@ -15,16 +15,14 @@ vi.mock('@/lib/db', () => ({
 }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
-import { diagnosticoDisponible, olvidarDiagnosticoDisponible } from './diagnostico-server'
-import { destinatarioDisponible, olvidarDestinatarioDisponible } from './destinatario-server'
-import { recordarElSi } from './valvula-de-migracion'
+import { diagnosticoDisponible } from './diagnostico-server'
+import { destinatarioDisponible } from './destinatario-server'
+import { olvidarTodoLoRecordado, recordarElSi } from './valvula-de-migracion'
 
 beforeEach(() => {
   m.consultas = []
   m.falta = false
   m.falla = false
-  olvidarDiagnosticoDisponible()
-  olvidarDestinatarioDisponible()
 })
 
 describe('comprobaciones de migración en caché (solo el sí)', () => {
@@ -56,7 +54,7 @@ describe('comprobaciones de migración en caché (solo el sí)', () => {
 
   it('olvidar vacía la caché', async () => {
     await destinatarioDisponible()
-    olvidarDestinatarioDisponible()
+    olvidarTodoLoRecordado()
     await destinatarioDisponible()
     expect(m.consultas).toHaveLength(4)
   })
@@ -68,5 +66,22 @@ describe('comprobaciones de migración en caché (solo el sí)', () => {
     expect(await hay()).toBe(true)
     expect(await hay()).toBe(true)
     expect(leer).toHaveBeenCalledTimes(2)
+  })
+
+  it('dos llamadas simultáneas comparten una sola consulta, y un rechazo no queda guardado', async () => {
+    let soltar!: (v: boolean) => void
+    const leer = vi.fn().mockReturnValueOnce(new Promise<boolean>((r) => (soltar = r)))
+    const hay = recordarElSi(leer)
+    const a = hay()
+    const b = hay()
+    soltar(true)
+    expect(await Promise.all([a, b])).toEqual([true, true])
+    expect(leer).toHaveBeenCalledTimes(1)
+
+    const falla = vi.fn().mockRejectedValueOnce(new Error('red')).mockResolvedValue(false)
+    const otra = recordarElSi(falla)
+    await expect(otra()).rejects.toThrow('red')
+    expect(await otra()).toBe(false)
+    expect(falla).toHaveBeenCalledTimes(2)
   })
 })

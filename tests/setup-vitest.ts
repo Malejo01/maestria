@@ -1,5 +1,5 @@
 import { appendFileSync } from 'node:fs'
-import { afterEach, beforeAll, expect, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, vi } from 'vitest'
 import { esAvisoDeReactProhibido, esExcepcion } from './lib/avisos-de-react'
 import { crearDetector } from './lib/colas-once'
 
@@ -15,6 +15,13 @@ beforeAll(async () => {
   if (typeof document === 'undefined') return
   const { configure } = await import('@testing-library/dom')
   configure({ asyncUtilTimeout: 5_000 })
+})
+
+// EQB7.2 · Lo que las comprobaciones de migración recuerdan por proceso (`recordarElSi`) no pasa de un test al siguiente.
+// El registro vive en globalThis: no se importa lib/valvula-de-migracion acá (arrastraría observability antes de los vi.mock).
+beforeEach(() => {
+  const olvidar = (globalThis as unknown as Record<symbol, Set<() => void> | undefined>)[Symbol.for('maestria.olvidarLoRecordado')]
+  if (olvidar) for (const f of olvidar) f()
 })
 
 // LS486 · Los avisos de React que son bugs reales de la pantalla (no del test) hacen fallar el test que los provoca.
