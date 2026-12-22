@@ -223,3 +223,23 @@ describe('ElegirAlumnos (CE7b)', () => {
     await waitFor(() => expect(ultimo).toMatchObject({ todoElGrupo: false, destinatarios: [{ userId: 'u1' }] }))
   })
 })
+
+describe('ElegirAlumnos · EQB16.4, decisión 20', () => {
+  for (const modalidad of ['particular', 'curso', null] as const) {
+    const particular = modalidad === 'particular'
+
+    it(`${modalidad ?? 'sin leer'}: si no se pueden traer los alumnos`, async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, json: async () => null })))
+      render(<ElegirAlumnos grupoId={9} modalidad={modalidad} onCambio={() => {}} />)
+      expect((await screen.findByRole('alert')).textContent).toBe(particular ? T.lista.noSeLeyoParticular : T.lista.noSeLeyo)
+      expect(screen.queryByRole('radio', { name: T.quien.todoElGrupo }) === null).toBe(modalidad !== null)
+    })
+
+    it(`${modalidad ?? 'sin leer'}: si nadie coincide con la búsqueda`, async () => {
+      render(<ElegirAlumnos grupoId={9} modalidad={modalidad} onCambio={() => {}} />)
+      await elegirAlumnos()
+      fireEvent.change(screen.getByLabelText(T.lista.buscar), { target: { value: 'zzz' } })
+      expect(screen.getByText(particular ? T.lista.sinCoincidenciasParticular('zzz') : T.lista.sinCoincidencias('zzz'))).toBeTruthy()
+    })
+  }
+})

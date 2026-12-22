@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MandarTareaAlGrupo } from './mandar-tarea-al-grupo'
+import { olvidarLecturas } from '@/lib/pedir-json'
+import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 const { toast, exportar } = vi.hoisted(() => ({ toast: vi.fn(), exportar: vi.fn() }))
@@ -23,6 +25,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+const T = PAGINA_DEL_GRUPO.elegirTarea
 const fila = (id: number, title: string, created_at: string, question_count: number) => ({ id, title, created_at, question_count, user_id: 'd', teacher_program_id: 1 })
 
 function servidor(quizzes: unknown[]) {
@@ -94,7 +97,8 @@ describe('MandarTareaAlGrupo · LS385 exportar a Moodle', () => {
   function servidorConDetalle(detalle: () => Response) {
     pedidos.length = 0
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      pedidos.push(url)
+      // El plan (EQB16.4) no es parte de lo que se mira acá.
+      if (url !== '/api/teacher/plan') pedidos.push(url)
       if (url.startsWith('/api/teacher/quizzes/')) return detalle()
       return new Response(JSON.stringify({ quizzes: [fila(1, 'Tarea A', '2026-11-19T15:00:00Z', 2)] }), { status: 200 })
     }))
@@ -158,4 +162,24 @@ describe('MandarTareaAlGrupo · LS385 exportar a Moodle', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'No pudimos exportar', description: 'Moodle no lo importaría: x' }))
     expect(await screen.findByText('exportar')).toBeTruthy()
   })
+})
+
+describe('MandarTareaAlGrupo · EQB16.4, decisión 20', () => {
+  for (const modalidad of ['particular', 'curso', null] as const) {
+    it(`${modalidad ?? 'sin leer'}: el título del diálogo`, async () => {
+      olvidarLecturas()
+      const fetchDoble = vi.fn(async (url: string) =>
+        url === '/api/teacher/plan'
+          ? new Response(JSON.stringify(modalidad ? { plan: { modalidad } } : {}), { status: modalidad ? 200 : 500 })
+          : new Response(JSON.stringify({ quizzes: [] }), { status: 200 }),
+      )
+      vi.stubGlobal('fetch', fetchDoble)
+      dibujar()
+      await screen.findByText(T.vacio)
+      const titulo = modalidad === 'particular' ? T.tituloParticular : T.titulo
+      await waitFor(() => expect(screen.getByRole('heading').textContent).toBe(titulo))
+      expect(fetchDoble.mock.calls.filter(([url]) => url === '/api/teacher/plan')).toHaveLength(1)
+      olvidarLecturas()
+    })
+  }
 })

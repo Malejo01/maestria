@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react'
 import { Cargando } from '@/components/sistema/cargando'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
+import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { useToast } from '@/hooks/use-toast'
@@ -44,6 +45,8 @@ export function MandarTareaAlGrupo({
   const [elegida, setElegida] = useState<TeacherQuiz | null>(null)
   const [exportando, setExportando] = useState(false)
   const { toast } = useToast()
+  // EQB16.4: la docente particular no lee «grupo». El diálogo de mandar ya lee el plan: es el mismo pedido.
+  const particular = usePlanDocente().datos?.plan?.modalidad === 'particular'
 
   // LS385: la lista viene sin las preguntas (`?resumen=1`); la tarea completa se pide recién al exportar.
   async function exportar(formato: FormatoMoodle) {
@@ -86,7 +89,7 @@ export function MandarTareaAlGrupo({
     <>
       <Dialog open={abierto} onOpenChange={onCambiar}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[520px]">
-          <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+          <DialogTitle className="text-texto">{particular ? T.tituloParticular : T.titulo}</DialogTitle>
           <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
 
           {tareas === null ? (

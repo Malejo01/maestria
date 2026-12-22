@@ -59,18 +59,42 @@ export function preguntasDelCuestionario(
   })
 }
 
+type RespuestaDeLaApp = { questionId: string; questionIndex: number; isCorrect: boolean | null }
+
 /** Las marcas por índice a partir de las respuestas de la app (`quiz_answers`). */
-export function marcasDeLaApp(
-  preguntas: PreguntaDelCuestionario[],
-  respuestas: { questionId: string; questionIndex: number; isCorrect: boolean | null }[],
-): MarcaDePregunta[] {
+export function marcasDeLaApp(preguntas: PreguntaDelCuestionario[], respuestas: RespuestaDeLaApp[]): MarcaDePregunta[] {
+  const filaDe = filasPorPregunta(preguntas, respuestas)
   return preguntas.map((p) => {
-    const suya =
-      respuestas.find((r) => r.questionId === p.id) ??
-      respuestas.find((r) => r.questionIndex === p.indice && (!r.questionId || r.questionId === p.idAnterior))
+    const suya = filaDe.get(p) ?? respuestas.find((r) => !r.questionId && r.questionIndex === p.indice)
     if (!suya || suya.isCorrect === null) return 'sin_responder'
     return suya.isCorrect ? 'bien' : 'mal'
   })
+}
+
+/**
+ * La fila de cada pregunta. Las que se guardaron con el id repetido (EQB16.4) se reparten entre las copias: la k-ésima
+ * fila con ese id va con la k-ésima copia. `question_index` es el lugar entre las respondidas, no el de la pregunta: sólo
+ * manda cuando todas las filas caen justo en el lugar de una copia (así la que no tiene fila no toma la de la siguiente).
+ */
+function filasPorPregunta(preguntas: PreguntaDelCuestionario[], respuestas: RespuestaDeLaApp[]): Map<PreguntaDelCuestionario, RespuestaDeLaApp> {
+  const porId = new Map<string, PreguntaDelCuestionario[]>()
+  for (const p of preguntas) {
+    const guardado = p.idAnterior ?? p.id
+    porId.set(guardado, [...(porId.get(guardado) ?? []), p])
+  }
+  const enOrden = [...respuestas].sort((a, b) => a.questionIndex - b.questionIndex)
+  const filaDe = new Map<PreguntaDelCuestionario, RespuestaDeLaApp>()
+  for (const [guardado, copias] of porId) {
+    // Una fila con un id ya separado (`q1-2`): el intento es nuevo y cada una va por su id.
+    const esNuevo = copias.some((c) => c.idAnterior !== undefined && enOrden.some((r) => r.questionId === c.id))
+    const filas = enOrden.filter((r) => r.questionId === guardado)
+    const porLugar = filas.every((f) => copias.some((c) => c.indice === f.questionIndex))
+    copias.forEach((c, k) => {
+      const fila = esNuevo ? enOrden.find((r) => r.questionId === c.id) : porLugar ? filas.find((f) => f.questionIndex === c.indice) : filas[k]
+      if (fila) filaDe.set(c, fila)
+    })
+  }
+  return filaDe
 }
 
 /** Las marcas por índice a partir de una carga del impreso (`{ "0": "bien", … }`). */

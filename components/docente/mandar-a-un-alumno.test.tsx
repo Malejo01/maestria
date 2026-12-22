@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MandarAUnAlumno } from './mandar-a-un-alumno'
 import { MANDAR_A_ALUMNOS as T, REVISA_Y_APROBA } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /** AS2 · «Mandarle una tarea» desde la ficha, sobre un servidor simulado. */
@@ -343,4 +344,32 @@ describe('EQB15.3 · la tarea «para algunos» que ya incluye a esta persona', (
     expect(screen.queryByRole('button', { name: T.ficha.mandar('Ana') })).toBeNull()
     expect(screen.queryByText(T.ficha.yaLaTiene)).toBeNull()
   })
+})
+
+describe('MandarAUnAlumno · EQB16.4, decisión 20', () => {
+  for (const modalidad of ['particular', 'curso', null] as const) {
+    it(`${modalidad ?? 'sin leer'}: cómo se nombra a quién le llega`, async () => {
+      olvidarLecturas()
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          const cuerpo = url.startsWith('/api/teacher/mandar-a-alumno')
+            ? { disponible: true, permitido: true, grupos: [GRUPO_A, GRUPO_B] }
+            : url.startsWith('/api/teacher/quizzes')
+              ? { quizzes: TAREAS }
+              : url === '/api/teacher/plan'
+                ? modalidad && { plan: { modalidad } }
+                : { assignments: [{ teacher_quiz_id: 1 }] }
+          return { ok: cuerpo !== null, status: cuerpo === null ? 500 : 200, json: async () => cuerpo }
+        }),
+      )
+      await abrir()
+      const particular = modalidad === 'particular'
+      expect(await screen.findByText(particular ? T.ficha.yaLaTieneParticular : T.ficha.yaLaTiene)).toBeTruthy()
+      await waitFor(() => expect(screen.getByText(particular ? T.ficha.materia : T.ficha.grupo)).toBeTruthy())
+      expect(screen.getByText(particular ? T.ficha.detalleParticular : T.ficha.detalle)).toBeTruthy()
+      if (particular) expect(screen.getByRole('dialog').textContent).not.toMatch(/todo el grupo|resto del grupo|En qué grupo/)
+      olvidarLecturas()
+    })
+  }
 })

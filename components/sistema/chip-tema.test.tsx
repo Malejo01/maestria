@@ -22,3 +22,18 @@ describe('ChipTema · el texto para lectores de pantalla (K7)', () => {
     expect(container.querySelector('.sr-only')).toBeNull()
   })
 })
+
+describe('ChipTema · el título al pasar el mouse (EQB16.4)', () => {
+  const tituloSobreElTexto = (container: HTMLElement, texto: string) =>
+    Array.from(container.querySelectorAll('span')).filter((s) => s.textContent === texto).at(-1)!.closest('[title]')!.getAttribute('title')
+
+  it('con título, sale completo también sobre el texto del chip', () => {
+    const { container } = render(<ChipTema tema="Flojo: El cue…" titulo="Flojo: El cuento" estado="flojo" anuncio={null} />)
+    expect(tituloSobreElTexto(container, 'Flojo: El cue…')).toBe('Flojo: El cuento')
+  })
+
+  it('sin título, sale el texto del chip (por si queda cortado)', () => {
+    const { container } = render(<ChipTema tema="Fracciones" estado="dominado" />)
+    expect(tituloSobreElTexto(container, 'Fracciones')).toBe('Fracciones')
+  })
+})
