@@ -42,6 +42,8 @@ export const MARGEN_LATERAL_DEL_REPORTE = 'sm:pr-14'
  */
 /** Atributo (sin valor) de la raíz de components/feedback-button.tsx. */
 export const ATRIBUTO_DEL_REPORTE = 'data-reporte-de-problema'
+/** COM9g: atributo (sin valor) de la capa del cuestionario (components/quiz-overlay.tsx): con ella abierta, el panel del reporte pasa a ser el diálogo modal de arriba. */
+export const ATRIBUTO_DE_LA_CAPA = 'data-capa-del-cuestionario'
 export const REPORTE_FUERA_DEL_FONDO = `[${ATRIBUTO_DEL_REPORTE}]`
 
 /**
