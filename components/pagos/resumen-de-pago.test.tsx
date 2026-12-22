@@ -153,3 +153,34 @@ describe('ResumenDePago · LS377 · volver atrás desde Mercado Pago', () => {
     expect((getByText('Pagar con Mercado Pago').closest('button') as HTMLButtonElement).disabled).toBe(false)
   })
 })
+
+describe('ResumenDePago · COM3 · el beneficio del instituto', () => {
+  const resumen = (extra: Record<string, unknown>) => ({
+    data: { cobro: { descripcion: 'Pase por materia', montoLista: 1000, monto: 800, descuentoInstituto: 25 }, codigo: null, conCheckout: true, manual: null, canje: false, descuentoInstituto: 25, ...extra },
+  })
+
+  it('muestra la línea del beneficio con el porcentaje y lo que se descuenta', async () => {
+    pedirMock.mockResolvedValue(resumen({}) as never)
+    const { container } = render(<ResumenDePago pedido={{ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57 }} />)
+    await waitFor(() => expect(container.querySelector('[data-beneficio-instituto]')).toBeTruthy())
+    const linea = container.querySelector('[data-beneficio-instituto]') as HTMLElement
+    expect(linea.textContent).toContain('Beneficio para estudiantes de tu instituto: 25 % off')
+    expect(linea.textContent).toContain('200')
+    expect(container.querySelector('[data-total]')?.getAttribute('data-total')).toBe('800')
+  })
+
+  it('sin beneficio no hay línea', async () => {
+    pedirMock.mockResolvedValue(resumen({ descuentoInstituto: null, cobro: { descripcion: 'Pase', montoLista: 1000, monto: 1000, descuentoInstituto: null } }) as never)
+    const { container } = render(<ResumenDePago pedido={{ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57 }} />)
+    await waitFor(() => expect(container.querySelector('[data-total]')).toBeTruthy())
+    expect(container.querySelector('[data-beneficio-instituto]')).toBeNull()
+  })
+
+  it('el pedido que sale del navegador no lleva ningún descuento', async () => {
+    pedirMock.mockResolvedValue(resumen({}) as never)
+    render(<ResumenDePago pedido={{ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57 }} />)
+    await waitFor(() => expect(pedirMock).toHaveBeenCalled())
+    const cuerpo = JSON.parse((pedirMock.mock.calls[0][1] as { body: string }).body)
+    expect(Object.keys(cuerpo).sort()).toEqual(['cantidad', 'codigo', 'forma', 'materia', 'plan'])
+  })
+})

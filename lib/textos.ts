@@ -3878,6 +3878,10 @@ export const PAGAR = {
   plan: 'Plan',
   precioDeLista: 'Precio',
   descuento: (porcentaje: number) => `Descuento (${porcentaje} %)`,
+  /** COM3 · Texto de Mauro (21/12): el beneficio automático, con el número de MAESTRIA_DESCUENTO_INSTITUTO_PCT. */
+  beneficioDelInstituto: (porcentaje: number) => `Beneficio para estudiantes de tu instituto: ${porcentaje} % off`,
+  /** Borrador (COM3): el código que no se aplica porque el beneficio del instituto es mayor (no se suman). */
+  codigoNoHaceFalta: 'No hace falta: tu beneficio es mayor.',
   total: 'Total',
   tenesUnCodigo: '¿Tenés un código?',
   aplicar: 'Aplicar',

@@ -33,6 +33,8 @@ export interface Cobro {
   dias: number
   /** Lo que se lee en Mercado Pago y en el resumen: "Plan Particular · 1 bloque · mes". */
   descripcion: string
+  /** COM3 · El porcentaje del beneficio del instituto, solo si fue el descuento que ganó; si no, null. */
+  descuentoInstituto: number | null
 }
 
 const nombreDelPedido = (p: PedidoDePago) => {
@@ -78,17 +80,54 @@ export function queSePaga(p: PedidoDePago): QueSePaga {
 }
 
 /**
+ * COM3 · El descuento automático del instituto: un entero de 1 a 99 en `MAESTRIA_DESCUENTO_INSTITUTO_PCT`. Vacía, 0, 100 o más,
+ * con decimales o con letras: sin descuento (el 100 % abriría el canje sin un código que lo limite).
+ */
+export function descuentoDelInstituto(env: Entorno = process.env): number | null {
+  const crudo = env.MAESTRIA_DESCUENTO_INSTITUTO_PCT?.trim()
+  if (!crudo || !/^\d{1,2}$/.test(crudo)) return null
+  const pct = Number(crudo)
+  return pct >= 1 && pct <= 99 ? pct : null
+}
+
+/** COM3 · El descuento del instituto y el del código no se suman: queda el mayor. Con el mismo porcentaje, el instituto (el código no se gasta). */
+export function mejorDescuento(d: { instituto: number | null; codigo: number | null }): { fuente: 'instituto' | 'codigo' | null; porcentaje: number } {
+  const instituto = d.instituto !== null && d.instituto > 0 ? d.instituto : null
+  const codigo = d.codigo !== null && d.codigo > 0 ? d.codigo : null
+  if (instituto !== null && (codigo === null || instituto >= codigo)) return { fuente: 'instituto', porcentaje: instituto }
+  if (codigo !== null) return { fuente: 'codigo', porcentaje: codigo }
+  return { fuente: null, porcentaje: 0 }
+}
+
+/**
  * El cobro: lista, descuento y días. null si no hay precio cargado. Con un
  * código rechazado, quien llama decide (el resumen lo muestra y no lo aplica).
+ * COM3: `descuentoInstituto` lo decide el servidor a partir de la materia (nunca del cuerpo) y solo cuenta en el pase de una materia.
  */
-export function armarCobro(p: PedidoDePago, codigo: ResultadoDelCodigo | null, env: Entorno = process.env): Cobro | null {
+export function armarCobro(
+  p: PedidoDePago,
+  codigo: ResultadoDelCodigo | null,
+  env: Entorno = process.env,
+  opciones: { descuentoInstituto?: number | null } = {},
+): Cobro | null {
   const lista = precioDeLista(p, env)
   if (lista === null) return null
-  const monto = codigo?.ok ? precioConDescuento(lista, codigo.porcentaje) : lista
+  const mejor = mejorDescuento({
+    instituto: p.plan === 'pase_alumno' ? (opciones.descuentoInstituto ?? null) : null,
+    codigo: codigo?.ok ? codigo.porcentaje : null,
+  })
+  const monto = mejor.fuente ? precioConDescuento(lista, mejor.porcentaje) : lista
   // El pase de alumno dura hasta el examen + 7 (E2, lib/autodidacta.ts): no son días fijos.
   const dias = p.plan === 'pase_alumno' ? 0 : p.forma === 'mensual' ? DIAS_MENSUAL : DIAS_PASE
   const duracion = p.plan === 'pase_alumno' ? 'hasta el examen + 7 días' : p.forma === 'mensual' ? 'mes' : 'pase de 90 días'
-  return { pedido: p, montoLista: lista, monto, dias, descripcion: `${nombreDelPedido(p)} · ${duracion}` }
+  return {
+    pedido: p,
+    montoLista: lista,
+    monto,
+    dias,
+    descripcion: `${nombreDelPedido(p)} · ${duracion}`,
+    descuentoInstituto: mejor.fuente === 'instituto' ? mejor.porcentaje : null,
+  }
 }
 
 /**

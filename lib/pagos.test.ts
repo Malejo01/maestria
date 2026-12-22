@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { armarCobro, estadoDelPago, firmaValida, leerPedido, nuevoVencimiento, precioDeLista } from './pagos'
+import { armarCobro, descuentoDelInstituto, estadoDelPago, firmaValida, leerPedido, mejorDescuento, nuevoVencimiento, precioDeLista } from './pagos'
 
 const ENV = {
   MAESTRIA_PRECIO_MENSUAL_BLOQUE: '20000',
@@ -84,5 +84,56 @@ describe('C2 · el estado de Mercado Pago', () => {
     expect(estadoDelPago('rejected')).toBe('rechazado')
     expect(estadoDelPago('refunded')).toBe('cancelado')
     expect(estadoDelPago('in_process')).toBe('pendiente')
+  })
+})
+
+/** COM3 · El descuento automático del instituto (montos y porcentajes inventados). */
+describe('COM3 · descuentoDelInstituto', () => {
+  it('lee un entero de 1 a 99 de la variable; cualquier otra cosa es sin descuento', () => {
+    expect(descuentoDelInstituto({ MAESTRIA_DESCUENTO_INSTITUTO_PCT: '25' })).toBe(25)
+    expect(descuentoDelInstituto({ MAESTRIA_DESCUENTO_INSTITUTO_PCT: ' 99 ' })).toBe(99)
+    for (const crudo of ['', '0', '100', '150', 'abc', '25.5', '-5', undefined]) {
+      expect(descuentoDelInstituto({ MAESTRIA_DESCUENTO_INSTITUTO_PCT: crudo })).toBeNull()
+    }
+    expect(descuentoDelInstituto({})).toBeNull()
+  })
+})
+
+describe('COM3 · mejorDescuento (no se suman: queda el mayor)', () => {
+  it('elige el mayor; con el mismo porcentaje gana el instituto (el código no se gasta)', () => {
+    expect(mejorDescuento({ instituto: 25, codigo: 30 })).toEqual({ fuente: 'codigo', porcentaje: 30 })
+    expect(mejorDescuento({ instituto: 25, codigo: 10 })).toEqual({ fuente: 'instituto', porcentaje: 25 })
+    expect(mejorDescuento({ instituto: 25, codigo: 25 })).toEqual({ fuente: 'instituto', porcentaje: 25 })
+    expect(mejorDescuento({ instituto: null, codigo: 10 })).toEqual({ fuente: 'codigo', porcentaje: 10 })
+    expect(mejorDescuento({ instituto: 25, codigo: null })).toEqual({ fuente: 'instituto', porcentaje: 25 })
+    expect(mejorDescuento({ instituto: null, codigo: null })).toEqual({ fuente: null, porcentaje: 0 })
+  })
+})
+
+describe('COM3 · armarCobro con el descuento del instituto', () => {
+  const PASE = { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57 } as const
+  const LISTA = { MAESTRIA_PRECIO_PASE_ALUMNO: '1000' }
+  const codigo = (porcentaje: number) => ({ ok: true as const, porcentaje, nuevoUso: false, codigo: { id: 3, codigo: 'X', fundadora: false } as never })
+
+  it('lista 1000 y 25 %: monto 800 y queda marcado el beneficio', () => {
+    const c = armarCobro(PASE, null, LISTA, { descuentoInstituto: 25 })
+    expect(c).toMatchObject({ montoLista: 1000, monto: 800, descuentoInstituto: 25 })
+  })
+  it('con un código del 30 % gana el código (700), sin marca del instituto', () => {
+    const c = armarCobro(PASE, codigo(30), LISTA, { descuentoInstituto: 25 })
+    expect(c).toMatchObject({ montoLista: 1000, monto: 700 })
+    expect(c?.descuentoInstituto ?? null).toBeNull()
+  })
+  it('con un código del 10 % gana el instituto (800)', () => {
+    const c = armarCobro(PASE, codigo(10), LISTA, { descuentoInstituto: 25 })
+    expect(c).toMatchObject({ monto: 800, descuentoInstituto: 25 })
+  })
+  it('sin el descuento (materia que no es del instituto) cobra la lista', () => {
+    expect(armarCobro(PASE, null, LISTA, { descuentoInstituto: null })).toMatchObject({ monto: 1000 })
+    expect(armarCobro(PASE, null, LISTA)).toMatchObject({ monto: 1000 })
+  })
+  it('el descuento del instituto solo vale para el pase de una materia', () => {
+    const c = armarCobro({ plan: 'particular', forma: 'mensual', cantidad: 1 }, null, { MAESTRIA_PRECIO_MENSUAL_BLOQUE: '1000' }, { descuentoInstituto: 25 })
+    expect(c).toMatchObject({ monto: 1000 })
   })
 })

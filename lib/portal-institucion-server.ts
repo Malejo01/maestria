@@ -133,6 +133,29 @@ export async function portalDeLaMateria(programId: number): Promise<{ slug: stri
   }
 }
 
+/**
+ * COM3 · ¿Esta materia personal es DE ESTE usuario y salió de un programa asignado a un instituto con el portal activo? Lo decide el
+ * servidor con el id de la materia (nunca el cuerpo del pedido). No mira la variable global del portal: el beneficio no depende de ella.
+ * false sin la 074 (tabla o columna que falta); otro error de la base se relanza.
+ */
+export async function materiaDelUsuarioEsDeUnInstitutoActivo(userId: string, materiaId: number): Promise<boolean> {
+  if (!userId || !Number.isSafeInteger(materiaId) || materiaId <= 0) return false
+  try {
+    const filas = (await sql`
+      SELECT t.id
+      FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      JOIN instituciones i ON i.id = p.institucion_id
+      WHERE t.id = ${materiaId} AND t.user_id = ${userId} AND t.personal = TRUE AND i.portal_activo = TRUE
+      LIMIT 1
+    `) as { id: number }[]
+    return filas.length > 0
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return false
+    throw error
+  }
+}
+
 /** BY5 · Una materia personal que alguien ya empezó desde la portada de un instituto. */
 export interface MateriaEmpezadaEnElPortal {
   id: number

@@ -11,6 +11,7 @@ vi.mock('@/lib/cursos-institucion-server', () => ({ cerrarCursosDeLosProgramas: 
 import {
   asignarProgramas,
   datosDeInstitucionValidos,
+  materiaDelUsuarioEsDeUnInstitutoActivo,
   leerPortal,
   materiasDelViewerEnElPortal,
   olvidarLa074,
@@ -190,5 +191,45 @@ describe('DB1 · pedidasYaPublicadas', () => {
     expect(await pedidasYaPublicadas('', 4)).toEqual([])
     expect(await pedidasYaPublicadas('guest_1', 0)).toEqual([])
     expect(sqlMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('COM3 · materiaDelUsuarioEsDeUnInstitutoActivo', () => {
+  it('true si la materia es de ESE usuario y su programa es de un instituto con el portal activo (filtra por user_id y personal)', async () => {
+    sqlMock.mockResolvedValueOnce([{ id: 4 }])
+    expect(await materiaDelUsuarioEsDeUnInstitutoActivo('u1', 57)).toBe(true)
+    const q = textoDe(sqlMock.mock.calls[0])
+    expect(q).toMatch(/t\.user_id = \?/)
+    expect(q).toMatch(/t\.personal = TRUE/)
+    expect(q).toMatch(/portal_activo = TRUE/)
+    expect(sqlMock.mock.calls[0].slice(1)).toEqual([57, 'u1'])
+  })
+
+  it('false si no hay fila (materia propia, de otro usuario, o instituto sin portal activo)', async () => {
+    sqlMock.mockResolvedValueOnce([])
+    expect(await materiaDelUsuarioEsDeUnInstitutoActivo('u1', 57)).toBe(false)
+  })
+
+  it('no depende de la variable global del portal (el descuento no mira esa llave)', async () => {
+    delete process.env.MAESTRIA_PORTAL_INSTITUCION
+    sqlMock.mockResolvedValueOnce([{ id: 4 }])
+    expect(await materiaDelUsuarioEsDeUnInstitutoActivo('u1', 57)).toBe(true)
+  })
+
+  it('un id inválido o sin usuario no consulta', async () => {
+    expect(await materiaDelUsuarioEsDeUnInstitutoActivo('', 57)).toBe(false)
+    expect(await materiaDelUsuarioEsDeUnInstitutoActivo('u1', 0)).toBe(false)
+    expect(await materiaDelUsuarioEsDeUnInstitutoActivo('u1', 1.5)).toBe(false)
+    expect(sqlMock).not.toHaveBeenCalled()
+  })
+
+  it('sin la 074 (tabla o columna que falta) es false y no lanza', async () => {
+    sqlMock.mockRejectedValueOnce(Object.assign(new Error('x'), { code: '42703' }))
+    expect(await materiaDelUsuarioEsDeUnInstitutoActivo('u1', 57)).toBe(false)
+  })
+
+  it('un error de la base que no es de migración se relanza', async () => {
+    sqlMock.mockRejectedValueOnce(new Error('timeout'))
+    await expect(materiaDelUsuarioEsDeUnInstitutoActivo('u1', 57)).rejects.toThrow('timeout')
   })
 })

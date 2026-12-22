@@ -115,6 +115,12 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
               <dd className="cuerpo-s text-logrado">−{formatearPesos(cobro.montoLista - cobro.monto)}</dd>
             </div>
           )}
+          {resumen?.descuentoInstituto ? (
+            <div className="flex justify-between gap-3" data-beneficio-instituto="">
+              <dt className="cuerpo-s text-logrado">{T.beneficioDelInstituto(resumen.descuentoInstituto)}</dt>
+              <dd className="cuerpo-s text-logrado">−{formatearPesos(cobro.montoLista - cobro.monto)}</dd>
+            </div>
+          ) : null}
           <div className="flex justify-between gap-3 border-t border-borde pt-2">
             <dt className="cuerpo font-bold text-texto">{T.total}</dt>
             <dd className="titulo-m text-texto" data-total={cobro.monto}>
