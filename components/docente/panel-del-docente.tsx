@@ -273,22 +273,24 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
             </p>
           ) : vista === 'alumnos' ? (
             <>
-              <div className="flex flex-wrap items-center justify-end gap-3">
-                <Link
-                  href="/teacher/calendario"
-                  className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
-                >
-                  {CALENDARIO_DE_EXAMENES.enlace}
-                </Link>
-                {modalidad === 'particular' && <CopiarTuLink refrescarCon={version} />}
-                <Link
-                  href="/teacher?seccion=alumnos&vista=grupos"
-                  className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
-                >
-                  {modalidad === 'particular' ? MIS_GRUPOS.verLink : vocabularioDe(modalidad)(MIS_GRUPOS.verGrupos)}
-                </Link>
-              </div>
               <MisAlumnos
+                accesos={
+                  <>
+                    <Link
+                      href="/teacher/calendario"
+                      className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+                    >
+                      {CALENDARIO_DE_EXAMENES.enlace}
+                    </Link>
+                    {modalidad === 'particular' && <CopiarTuLink refrescarCon={version} />}
+                    <Link
+                      href="/teacher?seccion=alumnos&vista=grupos"
+                      className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+                    >
+                      {modalidad === 'particular' ? MIS_GRUPOS.verLink : vocabularioDe(modalidad)(MIS_GRUPOS.verGrupos)}
+                    </Link>
+                  </>
+                }
                 agregarAbierto={agregarAlumno}
                 onAgregarCambia={(abierto) => {
                   setAgregarAlumno(abierto)

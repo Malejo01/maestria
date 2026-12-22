@@ -27,15 +27,22 @@ export function diasHastaElViernes(diaDeLaSemana: number): number {
   return falta === 0 ? 7 : falta
 }
 
+/**
+ * EQB19.3 · Dos atajos nunca dicen la misma fecha. Un martes «En 3 días» es el viernes: queda «El viernes», que nombra el día.
+ * Un viernes «El viernes» es el de la semana que viene: queda «En una semana», que no se confunde con hoy.
+ */
 export function atajosDeFecha(ahora: Date, hora: string = HORA_DE_CIERRE): AtajoDeFecha[] {
   const hoy = diaIsoAR(ahora)
   const en = (dias: number) => `${sumarDias(hoy, dias)}T${hora}`
-  return [
+  const alViernes = diasHastaElViernes(diaDeLaSemanaEnAR(ahora))
+  const atajos: AtajoDeFecha[] = [
     { clave: 'hoy', valor: en(0) },
     { clave: 'en3dias', valor: en(3) },
-    { clave: 'viernes', valor: en(diasHastaElViernes(diaDeLaSemanaEnAR(ahora))) },
+    { clave: 'viernes', valor: en(alViernes) },
     { clave: 'enUnaSemana', valor: en(7) },
   ]
+  const repetido: ClaveDeAtajo | null = alViernes === 3 ? 'en3dias' : alViernes === 7 ? 'viernes' : null
+  return atajos.filter((a) => a.clave !== repetido)
 }
 
 /** CE7b · La fecha que dice un atajo, «25/12» (el día argentino de su valor `AAAA-MM-DDTHH:mm`). */

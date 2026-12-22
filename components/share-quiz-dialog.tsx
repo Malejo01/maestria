@@ -12,8 +12,8 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { useAperturas } from '@/lib/use-aperturas'
-import { Check, Copy, MessageCircle, TriangleAlert } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Check, Copy, MessageCircle, TriangleAlert, X } from 'lucide-react'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
 import { COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, vocabularioDe } from '@/lib/textos'
@@ -264,7 +264,8 @@ function ShareQuizDialogConEstado({
   // Con el cierre ya pasado y sin tocar, mandarla no la reabre (y el mensaje daría un plazo vencido).
   const yaCerro = hastaElegido === null && vigenteHasta !== null && new Date(vigenteHasta) <= ahoraDelDialogo
   // Un cierre anterior a la apertura no sirve: ese atajo no se ofrece.
-  const atajosPosibles = CLAVES_DE_ATAJO.filter((clave) => !desde || atajoDeClave(clave) > desde)
+  // EQB19.3 · Hay días en que un atajo no está (diría la misma fecha que otro).
+  const atajosPosibles = CLAVES_DE_ATAJO.filter((clave) => atajoDeClave(clave) && (!desde || atajoDeClave(clave) > desde))
   const intentos = intentosElegidos ?? String(leido?.datos?.maximo ?? '')
   // Sin saber el vigente y sin que la docente haya escrito uno, mandar borraría el límite.
   // EQB16.2 · Si ni se sabe si está, escribir el número no alcanza: las fechas se borrarían igual.
@@ -382,14 +383,25 @@ function ShareQuizDialogConEstado({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] scroll-pb-32 overflow-y-auto rounded-lg border-borde sm:max-w-[520px]">
+      <DialogContent showCloseButton={false} onOpenAutoFocus={focoAlDialogo} className="flex max-h-[92dvh] scroll-pb-32 scroll-pt-24 flex-col overflow-y-auto rounded-lg border-borde sm:max-w-[520px]">
+        {/* EQB19.3 · Uno solo para las dos vistas: la X es el mismo botón antes y después de mandar. */}
+        <Encabezado>
+          <DialogTitle className="min-w-0 break-words leading-snug text-texto">
+            {!mandada
+              ? T.mandar.titulo
+              : mandadaA === null || mandadaA.length === 0
+                ? soloAlumno
+                  ? T.lista.paraUno.titulo(soloAlumno)
+                  : modalidadDelDialogo === 'particular'
+                    ? T.lista.tituloParticular
+                    : v(T.lista.titulo)
+                : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
+          </DialogTitle>
+        </Encabezado>
         {mandada ? (
           <Aparecer key="compartir" className="flex flex-col gap-4">
-            <div>
-              <DialogTitle className="text-texto">
-                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.titulo(soloAlumno) : modalidadDelDialogo === 'particular' ? T.lista.tituloParticular : v(T.lista.titulo)) : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
-              </DialogTitle>
-              <DialogDescription className="mt-1 text-texto-suave">
+            <div className="-mt-3">
+              <DialogDescription className="text-texto-suave">
                 {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : modalidadDelDialogo === 'particular' ? T.lista.detalleParticular : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
@@ -466,9 +478,8 @@ function ShareQuizDialogConEstado({
           </Aparecer>
         ) : (
           <div className="flex flex-col gap-4">
-            <div>
-              <DialogTitle className="text-texto">{T.mandar.titulo}</DialogTitle>
-              <DialogDescription className="mt-1 text-texto-suave">
+            <div className="-mt-3">
+              <DialogDescription className="text-texto-suave">
                 {quien.vacio ? T.mandar.detalleSinAlumnos : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno))}
               </DialogDescription>
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}
@@ -706,6 +717,31 @@ function ShareQuizDialogConEstado({
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+/**
+ * EQB19.3 · La X está arriba, así que Radix le daría el foco inicial y los efectos que lo llevan a los radios o a «Mandar» (LS17,
+ * LS22) la tomarían por un lugar elegido. El foco empieza en el diálogo.
+ */
+function focoAlDialogo(evento: Event) {
+  evento.preventDefault()
+  ;(evento.target as HTMLElement).focus()
+}
+
+/**
+ * EQB19.3 · El título y la X quedan fijos mientras el cuerpo se desplaza. `-top-6` y `-mt-6` dependen del `p-6` de DialogContent,
+ * como el `-bottom-6` del pie. Tiene que ser hijo directo de DialogContent (en columna flex: en grilla el sticky no sale de su fila).
+ */
+function Encabezado({ children }: { children: React.ReactNode }) {
+  return (
+    <div data-encabezado-de-mandar className="sticky -top-6 z-10 -mx-6 -mt-6 flex items-center justify-between gap-3 bg-background px-6 pb-2 pt-4">
+      {children}
+      <DialogClose className="-mr-3 inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-texto-suave hover:text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">
+        <X aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
+        <span className="sr-only">{T.cerrarDialogo}</span>
+      </DialogClose>
+    </div>
   )
 }
 

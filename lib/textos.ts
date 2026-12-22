@@ -1251,6 +1251,8 @@ export const MENSAJES_WHATSAPP = {
 } as const
 
 export const COMPARTIR_TAREA = {
+  /** EQB19.3 · El nombre de la X del diálogo de mandar. */
+  cerrarDialogo: 'Cerrar',
   mandar: {
     titulo: 'Mandar la tarea',
     /** `modalidad` null: todavía no se sabe cuál es y no se nombra ni «grupo» ni «materia». */

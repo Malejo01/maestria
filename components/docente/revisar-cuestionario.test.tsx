@@ -145,6 +145,20 @@ describe('RevisarCuestionario', () => {
     expect(document.documentElement.style.getPropertyValue('--alto-barra-de-accion')).not.toBe('')
   })
 
+  it('EQB19.3 · el pie fijo tiene solo el contador y la acción principal', () => {
+    render(<RevisarCuestionario {...props()} />)
+    const pie = document.querySelector('[data-pie-de-revision]')!
+    expect(pie.querySelector('[data-contador-revisadas]')).toBeTruthy()
+    expect(Array.from(pie.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Listo: guardar'])
+  })
+
+  it('EQB19.3b · guardada, en el pie fijo quedan «Mandar la tarea» y «Probarlo yo»; la pregunta va en el flujo', () => {
+    render(<RevisarCuestionario {...props({ despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
+    const pie = document.querySelector('[data-pie-de-revision]')!
+    expect(Array.from(pie.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Mandar la tarea', 'Probarlo yo'])
+    expect(pie.textContent).not.toContain('¿Qué querés hacer ahora?')
+  })
+
   it('rehaciendo: la pregunta ocupada no se puede volver a rehacer', () => {
     render(<RevisarCuestionario {...props({ rehaciendo: ['q2'] })} />)
     // Mientras rehace, su nombre es el texto visible («Rehaciendo…», WCAG 2.5.3), no el aria-label de siempre.

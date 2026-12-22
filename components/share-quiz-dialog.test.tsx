@@ -254,6 +254,17 @@ describe('ShareQuizDialog · AS8', () => {
     expect(screen.queryByText(/en el grupo/)).toBeNull()
   })
 
+  it('EQB19.3b · un nombre largo sin espacios corta renglón en el título y no empuja la X', async () => {
+    const largo = 'Maximiliano'.repeat(6)
+    montar([{ clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: largo, pendiente: false }], 'particular')
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea' }))
+    const titulo = await screen.findByRole('heading', { name: `La tarea ya está para ${largo}.` })
+    expect(titulo.className).toContain('min-w-0')
+    expect(titulo.className).toContain('break-words')
+    expect(document.querySelector('[data-encabezado-de-mandar]')!.contains(screen.getAllByRole('button', { name: 'Cerrar' })[0])).toBe(true)
+  })
+
   it('LS22 · sin alumnos no hay radios: el foco inicial va a «Mandar la tarea»', async () => {
     montar([], 'curso')
     await screen.findByText(/Todavía no tenés alumnos/)
@@ -797,6 +808,16 @@ describe('ShareQuizDialog · EQB16.2 · mandar desde la página del grupo', () =
     fireEvent.change(campo, { target: { value: '2027-01-05T20:00' } })
     expect(ayuda()).toBeNull()
     expect(document.querySelector('[data-pie-de-mandar]')!.className).toContain('sticky -bottom-6')
+  })
+
+  it('EQB19.3 · el título y la X van juntos en un encabezado fijo arriba', async () => {
+    abrir(() => json({ assignments: [] }))
+    await habilitado('Mandar la tarea')
+    const encabezado = document.querySelector('[data-encabezado-de-mandar]') as HTMLElement
+    expect(encabezado.className).toContain('sticky -top-6')
+    expect(encabezado.contains(screen.getByRole('heading', { level: 2 }))).toBe(true)
+    expect(encabezado.contains(screen.getByRole('button', { name: 'Cerrar' }))).toBe(true)
+    expect(screen.getAllByRole('button', { name: 'Cerrar' })).toHaveLength(1)
   })
 
   it('sin pedirlo (otros caminos), no lee las asignaciones', async () => {

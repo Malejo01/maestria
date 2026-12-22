@@ -208,7 +208,7 @@ describe('CE3 · agrupadas por pregunta', () => {
     servidor(() => json({ ok: true, nota: 5 }))
     render(<CortasParaRevisar inicial={[ana, bruno]} />)
     fireEvent.click(screen.getByRole('button', { name: /Estoy de acuerdo con la IA en la respuesta de Ana/ }))
-    expect(await screen.findByText('Listo: el intento de Ana Gómez quedó en 5 sobre 10.')).toBeTruthy()
+    expect(await screen.findByText('Listo: el intento de Ana Gómez quedó en 5,0 sobre 10.')).toBeTruthy()
     expect(screen.getByText('1 espera tu revisión')).toBeTruthy()
     expect(screen.getByText('Ya revisadas (1)')).toBeTruthy()
     // CE7a · El foco va a algo visible y operable de la siguiente: su «Estoy de acuerdo con la IA», no al contenedor.

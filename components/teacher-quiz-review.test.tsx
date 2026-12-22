@@ -437,7 +437,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
 
   it('EQB9.7 · la barra pegada es opaca y con borde', () => {
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
-    const barra = document.querySelector('[data-titulo-de-la-pantalla]')?.closest('.sticky') as HTMLElement
+    const barra = document.querySelector('[data-contador-revisadas]')?.closest('.sticky') as HTMLElement
     expect(barra.className).toContain('bg-superficie-base')
     expect(barra.className).not.toMatch(/bg-superficie-base\//)
     expect(barra.className).toContain('border-borde')
@@ -522,7 +522,41 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     revisar()
   })
 
-  it('LS230 · la cabecera a 390: «Volver» solo (con salto), título en su línea y el progreso con el estado de guardado; desde sm, como antes', () => {
+  it('EQB19.3 · en la barra fija quedan solo el contador y «Aprobar y mandar»; lo demás va en el flujo', () => {
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
+    const barra = document.querySelector('[data-barra-fija]') as HTMLElement
+    expect(document.querySelectorAll('.sticky')).toHaveLength(1)
+    expect(barra.querySelector('[data-contador-revisadas]')).toBeTruthy()
+    expect(Array.from(barra.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Aprobar y mandar'])
+    expect(barra.querySelector('[data-titulo-de-la-pantalla]')).toBeNull()
+    expect(barra.contains(screen.getByRole('button', { name: 'Volver' }))).toBe(false)
+    expect(barra.contains(screen.getByText('Todo guardado'))).toBe(false)
+  })
+
+  it('EQB19.3b · con cambios sin guardar, el aviso y «Guardar» vuelven a la barra fija, al lado de «Aprobar y mandar»', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
+    const barra = () => document.querySelector('[data-barra-fija]') as HTMLElement
+    const botones = () => Array.from(barra().querySelectorAll('button'), (b) => b.textContent)
+    expect(botones()).toEqual(['Aprobar y mandar'])
+    expect(barra().textContent).not.toContain('Cambios sin guardar')
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
+    expect(botones()).toEqual(['Guardar', 'Aprobar y mandar'])
+    expect(barra().textContent).toContain('Cambios sin guardar')
+    // Uno solo de cada: no quedan repetidos en la cabecera.
+    expect(screen.getAllByRole('button', { name: 'Guardar' })).toHaveLength(1)
+    expect(screen.getAllByText('Cambios sin guardar')).toHaveLength(1)
+    expect(screen.queryByText('Todo guardado')).toBeNull()
+  })
+
+  it('EQB19.3 · sin «Aprobar y mandar», al lado del contador queda «Guardar»', () => {
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+    const botones = document.querySelectorAll('[data-barra-fija] button')
+    expect(Array.from(botones, (b) => b.textContent)).toEqual(['Guardar'])
+  })
+
+  it('LS230 · la cabecera a 390: «Volver» solo (con salto) y el título en su línea; el contador va después, en la barra fija', () => {
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} tituloComoPagina />)
     const volver = screen.getByRole('button', { name: 'Volver' })
     const salto = volver.nextElementSibling as HTMLElement
@@ -536,11 +570,11 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(bloque.className).toContain('sm:block')
     const titulo = screen.getByRole('heading', { level: 1 })
     expect(titulo.className).toContain('basis-full')
-    // El orden del DOM no cambia: título, progreso, estado de guardado.
+    // El orden del DOM: título, estado de guardado, contador.
     const progreso = document.querySelector('[data-contador-revisadas]')!.parentElement as HTMLElement
     expect(titulo.compareDocumentPosition(progreso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(progreso.className).toContain('flex-1')
-    expect(progreso.compareDocumentPosition(screen.getByText('Todo guardado')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('Todo guardado').compareDocumentPosition(progreso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('sin onAprobarYMandar no aparece el botón de mandar', () => {

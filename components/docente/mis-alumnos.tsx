@@ -64,7 +64,10 @@ export function MisAlumnos({
   refrescarCon,
   alCambiarAlumnos,
   particular = false,
+  accesos,
 }: {
+  /** EQB19.3 · Los links de la sección (calendario, link, grupos): van después del título, en el DOM y a la vista. */
+  accesos?: React.ReactNode
   agregarAbierto: boolean
   onAgregarCambia: (abierto: boolean) => void
   /** Lleva a armar una tarea, con la materia ya elegida si se sabe cuál. */
@@ -168,10 +171,21 @@ export function MisAlumnos({
     }
   }
 
-  if (error && !datos) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+  const filaDeAccesos = accesos ? <div data-accesos-de-alumnos className="flex flex-wrap items-center gap-3">{accesos}</div> : null
+
+  if (error && !datos) {
+    return (
+      <div className="flex flex-col gap-3">
+        <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+        {filaDeAccesos}
+      </div>
+    )
+  }
   // Antes devolvía null: la pantalla de inicio del docente quedaba en blanco
   // mientras respondía el servidor.
-  if (!datos || !ahora) return <EsqueletoMisAlumnos />
+  // EQB19.3b · Los links están desde el primer momento. Se llama como función, sin ser un componente aparte, para que el árbol
+  // sea el mismo div que el de la lista (los links en el segundo lugar) y no se vuelvan a montar al llegar los datos.
+  if (!datos || !ahora) return EsqueletoMisAlumnos({ accesos: filaDeAccesos })
 
   const { alumnos, sugerencia, resumen, materias } = datos
   const hayLa051 = datos.hayLa051 === true
@@ -231,6 +245,8 @@ export function MisAlumnos({
           </div>
         )}
       </div>
+
+      {filaDeAccesos}
 
       {alumnos.length > 0 && <BuscadorDeAlumnos alumnos={alumnos} />}
 
