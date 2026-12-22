@@ -43,6 +43,7 @@ import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { useAppStore } from '@/lib/store'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
 import { tituloEnLista } from '@/lib/titulo-de-borrador'
+import { hrefDeQuienHizo } from '@/lib/quien-hizo'
 import type { TeacherQuiz } from '@/lib/types'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
@@ -319,6 +320,17 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                           <p className="cuerpo-s mt-1 text-texto" data-mandada-a>
                             {lineaMandada(quiz.mandadas)}
                           </p>
+                        )}
+                        {/* EQB1.2 · Una tarea mandada se sigue desde su tarjeta: lleva a «Quién hizo» de esa tarea. */}
+                        {!quiz.borrador && hrefDeQuienHizo(quiz.mandadas, quiz.id) && (
+                          <Link
+                            href={hrefDeQuienHizo(quiz.mandadas, quiz.id)!}
+                            aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verQuienLaHizo, quiz.title)}
+                            data-ver-quien-la-hizo
+                            className="cuerpo-s mt-1 inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+                          >
+                            {T.verQuienLaHizo}
+                          </Link>
                         )}
                       </div>
 

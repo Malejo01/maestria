@@ -20,6 +20,14 @@ describe('CrearGrupo · AC1', () => {
     expect(ayuda).toContain('Los cursos son para clases en una escuela o instituto.')
     expect(screen.getByRole('link', { name: 'Cómo das clases' }).getAttribute('href')).toBe('/teacher?comoDasClases=1')
   })
+  it('EQB1.2 · la nota del particular se alinea a la izquierda, no a la derecha', () => {
+    render(<CrearGrupo materias={materias} modalidad="particular" />)
+    const caja = document.querySelector('[data-crear-grupo-deshabilitado]') as HTMLElement
+    expect(caja.className).toContain('items-start')
+    expect(caja.className).not.toContain('items-end')
+    expect(caja.querySelector('p')?.className).not.toContain('text-right')
+  })
+
   it('al de curso y al que no eligió (null): habilitado, como siempre', () => {
     render(<CrearGrupo materias={materias} modalidad="curso" />)
     expect(screen.getByRole('button', { name: /Crear grupo/ }).hasAttribute('disabled')).toBe(false)

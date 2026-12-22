@@ -1335,6 +1335,8 @@ export const MIS_TAREAS = {
     return programadaPara ? `Programada para el ${programadaPara}, en ${destino}` : `Mandada a ${destino}`
   },
   hechasSinContar: 'Las que probé yo',
+  /** EQB1.2 · En la tarjeta de una tarea mandada: lleva a la planilla «Quién hizo». */
+  verQuienLaHizo: 'Ver quién la hizo',
   masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
   sinHechas: {
     titulo: 'Todavía no probaste ninguna tarea',
@@ -2038,6 +2040,16 @@ export const PAGINA_DEL_GRUPO = {
     no: 'No',
   },
   tareas: {
+    /** EQB1.2 · Docente particular: sus tareas se llaman por el alumno o la materia, no por un grupo que no tiene. */
+    particular: {
+      titulo: 'Lo que le mandaste a tus alumnos',
+      vacioDetalle: 'Acá ves cada tarea que mandás, cuántos la hicieron y quién falta. Elegí una de las que armaste y mandala.',
+      quitar: 'Quitar la tarea',
+      duplicar: 'Duplicar para otro alumno',
+      quitarTitulo: (tarea: string) => `¿Quitás «${tarea}»?`,
+      quitarDetalle: 'Tus alumnos dejan de verla y se pierde su seguimiento.',
+      noSePudoCerrarAntesDeAbrir: 'Esta tarea todavía no abrió, así que no se puede cerrar. Si no la querés, quitala.',
+    },
     titulo: 'Lo que le mandaste al grupo',
     vacio: {
       titulo: 'Todavía no le mandaste ninguna tarea',
@@ -2154,6 +2166,10 @@ export const PAGINA_DEL_GRUPO = {
       cargando: 'Buscando quién la hizo…',
       queCargamos: 'quién hizo la tarea',
       vacio: 'Todavía no hay alumnos en el grupo.',
+      /** EQB1.2 · Hay invitados que faltan pero ninguno entró: no se dice «no hay alumnos». */
+      vacioSinEntrar: 'Todavía no entró nadie con su link. Cuando entren, los vas a ver acá.',
+      /** EQB1.2 · Docente particular: sin «grupo». */
+      vacioParticular: 'Todavía no hay alumnos.',
       alumno: 'Alumno',
       /** CE5 · El nombre de quien entregó lleva a sus respuestas en esta tarea. */
       verRespuestasDe: (nombre: string) => `Ver las respuestas de ${nombre}`,

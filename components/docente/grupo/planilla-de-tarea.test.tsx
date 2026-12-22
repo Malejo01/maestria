@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlanillaDeTarea } from './planilla-de-tarea'
-import { MENSAJES_WHATSAPP } from '@/lib/textos'
+import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 vi.mock('next/navigation', () => ({
@@ -11,9 +11,11 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/teacher/grupos/1',
   useSearchParams: () => new URLSearchParams(),
 }))
-vi.mock('./en-vivo', () => ({ EnVivo: () => null }))
+let buscandoPedido = false
+vi.mock('./en-vivo', () => ({ EnVivo: (p: { buscandoAlumno?: boolean }) => { buscandoPedido = Boolean(p.buscandoAlumno); return null } }))
 
 afterEach(() => {
+  buscandoPedido = false
   cleanup()
   vi.unstubAllGlobals()
 })
@@ -104,5 +106,37 @@ describe('PlanillaDeTarea · CI4 · menú «…» por fila', () => {
     expect(celda?.className).toContain('sm:pr-3')
     expect(celda?.closest('table')?.className).toContain('min-w-[520px]')
     expect(boton.className).toContain('size-11')
+  })
+})
+
+describe('PlanillaDeTarea · EQB1.2 · el vacío no contradice a «quién falta»', () => {
+  const T = PAGINA_DEL_GRUPO.tareas.planilla
+  const responder = (cuerpo: object) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos: [], ...cuerpo }), { status: 200 })))
+  const dibujar = (particular = false) => render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" particular={particular} />)
+
+  it('con invitados que no entraron no dice «no hay alumnos»', async () => {
+    responder({ invitados: [{ id: 1, nombre: 'Lucía' }] })
+    dibujar(true)
+    expect(await screen.findByText(T.vacioSinEntrar)).toBeTruthy()
+    expect(screen.queryByText(T.vacio)).toBeNull()
+    expect(screen.queryByText(T.vacioParticular)).toBeNull()
+  })
+
+  it('sin nadie: curso dice «en el grupo»; el particular, no', async () => {
+    responder({ invitados: [] })
+    dibujar(false)
+    expect(await screen.findByText(T.vacio)).toBeTruthy()
+    cleanup()
+    responder({ invitados: [] })
+    dibujar(true)
+    expect(await screen.findByText(T.vacioParticular)).toBeTruthy()
+    expect(T.vacioParticular).not.toMatch(/grupo/i)
+  })
+
+  it('sin alumnos adentro no se dice «buscando al alumno que está rindiendo»', async () => {
+    responder({ invitados: [{ id: 1, nombre: 'Lucía' }] })
+    dibujar()
+    await screen.findByText(T.vacioSinEntrar)
+    expect(buscandoPedido).toBe(false)
   })
 })
