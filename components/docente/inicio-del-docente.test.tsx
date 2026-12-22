@@ -154,6 +154,12 @@ describe('«Para hoy» en el HTML del servidor (EQB8.5)', () => {
   const conEntregas = (n: number) =>
     ({ datos: { resumen: { total: 24, filas: entregaron(n) }, examenes: [], ultimaTarea: null, programaPendiente: null, entregasPorTarea: [{ tareaId: 5, titulo: 'EQB Tarea 1', entregaron: n, total: 24 }] }, fallo: false, leer: async () => {} }) as never
 
+  it('EQB9.5 · el botón va debajo del texto a 390 (columna) y al lado desde sm, igual en el servidor', async () => {
+    const { renderToString } = await import('react-dom/server')
+    const html = renderToString(<InicioDelDocente tareas={[]} lectura={conEntregas(3)} arranque={undefined} />)
+    expect(html).toMatch(/class="[^"]*flex-col[^"]*sm:flex-row[^"]*"[^>]*data-urgente="entregaron"/)
+  })
+
   it('con la semana leída y dos o más entregas, el HTML del servidor trae la tarjeta aunque el arranque no haya informado', async () => {
     const { renderToString } = await import('react-dom/server')
     const html = renderToString(<InicioDelDocente tareas={[]} lectura={conEntregas(3)} arranque={undefined} />)

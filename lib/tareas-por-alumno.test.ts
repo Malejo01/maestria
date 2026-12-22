@@ -26,6 +26,15 @@ describe('EQB4.1 · entregasPorTarea', () => {
     ])
   })
 
+  it('EQB9.5b · pasa `cerrada` tal como lo calculó el servidor', () => {
+    const tareas = [
+      { id: 1, titulo: 'T1', classroomId: 1, destinatario: grupo, cerrada: true },
+      { id: 2, titulo: 'T2', classroomId: 1, destinatario: grupo, cerrada: false },
+    ]
+    const entregas = [{ assignmentId: 1, userId: 'ana' }, { assignmentId: 2, userId: 'ana' }]
+    expect(entregasPorTarea({ tareas, miembros, entregas }).map((t) => t.cerrada)).toEqual([true, false])
+  })
+
   it('una tarea sin entregas no aparece, y las entregas de quien ya no está en el grupo no cuentan', () => {
     const tareas = [
       { id: 1, titulo: 'Tarea 1', classroomId: 1, destinatario: grupo },

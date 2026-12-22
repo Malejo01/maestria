@@ -77,22 +77,22 @@ export function InicioDelDocente({
                 </h2>
                 <ul role="list" className="divide-y divide-borde rounded-md border border-borde">
                   {inicio.urgentes.map((u) => (
-                    <li key={u.clave} className="flex items-center gap-3 px-3 py-2" data-urgente={u.tipo}>
+                    <li key={u.clave} className="flex flex-col items-stretch gap-2 px-3 py-2 sm:flex-row sm:items-center sm:gap-3" data-urgente={u.tipo}>
                       <p className="cuerpo-s min-w-0 flex-1 text-texto">
                         {u.texto}
                       </p>
                       {u.href === null ? (
-                        <Boton variante="secundario" className="shrink-0" aria-label={u.etiqueta} onClick={abrirAvisos}>
+                        <Boton variante="secundario" className="shrink-0 sm:w-auto" aria-label={u.etiqueta} onClick={abrirAvisos}>
                           {u.boton}
                         </Boton>
                       ) : u.href.startsWith('#') ? (
-                        <Boton variante="secundario" asChild className="shrink-0">
+                        <Boton variante="secundario" asChild className="shrink-0 sm:w-auto">
                           <a href={u.href} aria-label={u.etiqueta} onClick={() => window.dispatchEvent(new Event(EVENTO_VER_DETALLE_SEMANA))}>
                             {u.boton}
                           </a>
                         </Boton>
                       ) : (
-                        <Boton variante="secundario" asChild className="shrink-0">
+                        <Boton variante="secundario" asChild className="shrink-0 sm:w-auto">
                           <Link href={u.href} aria-label={u.etiqueta}>
                             {u.boton}
                           </Link>
