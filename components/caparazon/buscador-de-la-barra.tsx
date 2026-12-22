@@ -174,6 +174,8 @@ function CajaDeBusqueda({
   const listaVisible = hayTexto && abierto && !conAyuda
   const idLista = `${id}-lista`
   const idFila = (i: number) => `${id}-fila-${i}`
+  const idAtajos = `${id}-atajos`
+  const idAtajo = (i: number) => `${id}-atajo-${i}`
   const reales = cuantosResultados(lista)
   // AT6a · Sin nada escrito, el buscador no queda mudo: ofrece cuatro cosas para probar.
   const vacioVisible = !hayTexto && !conAyuda && (modo === 'pantalla' || (abierto && enfocado))
@@ -234,6 +236,12 @@ function CajaDeBusqueda({
     terminar()
   }
 
+  function elegirAtajo(i: number) {
+    const atajo = ATAJOS_DEL_BUSCADOR[i]
+    const accion = atajo ? accionPorId(atajo.accionId) : null
+    if (accion) mostrarDonde(accion)
+  }
+
   function reportar() {
     terminar()
     // Con el buscador cerrado, el botón flotante de «Algo no anduvo» abre su formulario.
@@ -242,12 +250,21 @@ function CajaDeBusqueda({
 
   function alTeclear(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (!hayTexto || conAyuda || lista.filas.length === 0) return
+      if (conAyuda) return
+      const total = hayTexto ? lista.filas.length : ATAJOS_DEL_BUSCADOR.length
+      if (total === 0) return
       e.preventDefault()
       setAbierto(true)
-      setActivo((actual) => moverActivo(actual, e.key === 'ArrowDown' ? 1 : -1, lista.filas.length))
+      setActivo((actual) => moverActivo(actual, e.key === 'ArrowDown' ? 1 : -1, total))
     } else if (e.key === 'Enter') {
-      if (!hayTexto || conAyuda) return
+      if (conAyuda) return
+      if (!hayTexto) {
+        if (vacioVisible && activo >= 0) {
+          e.preventDefault()
+          elegirAtajo(activo)
+        }
+        return
+      }
       const elegido = elegidoConEnter(lista, activo)
       if (elegido) {
         e.preventDefault()
@@ -265,6 +282,7 @@ function CajaDeBusqueda({
       } else if (texto) {
         e.preventDefault()
         setTexto('')
+        setActivo(-1)
       } else if (vacioVisible) {
         e.preventDefault()
         setAbierto(false)
@@ -298,6 +316,7 @@ function CajaDeBusqueda({
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
           setEnfocado(false)
+          setActivo(-1)
           if (flota) setAbierto(false)
         }
       }}
@@ -318,10 +337,16 @@ function CajaDeBusqueda({
           role="combobox"
           autoComplete="off"
           enterKeyHint="search"
-          aria-expanded={listaVisible}
-          aria-controls={idLista}
+          aria-expanded={listaVisible || vacioVisible}
+          aria-controls={vacioVisible ? idAtajos : idLista}
           aria-autocomplete="list"
-          aria-activedescendant={listaVisible && activo >= 0 && activo < lista.filas.length ? idFila(activo) : undefined}
+          aria-activedescendant={
+            listaVisible && activo >= 0 && activo < lista.filas.length
+              ? idFila(activo)
+              : vacioVisible && activo >= 0 && activo < ATAJOS_DEL_BUSCADOR.length
+                ? idAtajo(activo)
+                : undefined
+          }
           placeholder={T.placeholder}
           value={texto}
           maxLength={MAX_PREGUNTA}
@@ -397,20 +422,26 @@ function CajaDeBusqueda({
 
         {vacioVisible && (
           <div className="space-y-2 p-3" data-buscador-vacio="">
-            <p className="etiqueta uppercase text-texto-suave">{T.probaCon}</p>
-            <ul role="list" className="flex flex-col gap-2">
-              {ATAJOS_DEL_BUSCADOR.map((atajo) => (
-                <li key={atajo.accionId}>
-                  <Boton
-                    variante="secundario"
-                    className={CLASES_DE_BOTON_DE_RESPUESTA}
-                    onClick={() => {
-                      const accion = accionPorId(atajo.accionId)
-                      if (accion) mostrarDonde(accion)
-                    }}
-                  >
-                    {atajo.titulo}
-                  </Boton>
+            <p id={`${id}-proba-con`} className="etiqueta uppercase text-texto-suave">{T.probaCon}</p>
+            {/* EQB6.4 · Las sugerencias son opciones de un listbox (patrón combobox de la APG): el foco queda en el campo y
+                Tab sale en un solo paso. */}
+            <ul id={idAtajos} role="listbox" aria-labelledby={`${id}-proba-con`} className="flex flex-col gap-2">
+              {ATAJOS_DEL_BUSCADOR.map((atajo, i) => (
+                <li
+                  key={atajo.accionId}
+                  id={idAtajo(i)}
+                  role="option"
+                  aria-selected={i === activo}
+                  data-atajo=""
+                  onMouseMove={() => setActivo(i)}
+                  onClick={() => elegirAtajo(i)}
+                  className={cn(
+                    'flex min-h-11 cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 text-texto',
+                    CLASES_DEL_TEXTO_DE_RESPUESTA,
+                    i === activo && 'bg-accion-tenue outline outline-2 -outline-offset-2 outline-accion',
+                  )}
+                >
+                  {atajo.titulo}
                 </li>
               ))}
             </ul>

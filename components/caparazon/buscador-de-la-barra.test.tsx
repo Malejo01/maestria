@@ -274,10 +274,84 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
     await usuario.click(campo())
     expect(await screen.findByText('Probá con:')).toBeTruthy()
     const nombres = ['Imprimir una tarea', 'Mandarle una tarea a un alumno', 'Ver quién no la hizo', 'Agregar un alumno']
-    for (const n of nombres) expect(screen.getByRole('button', { name: n })).toBeTruthy()
-    await usuario.click(screen.getByRole('button', { name: 'Ver quién no la hizo' }))
+    for (const n of nombres) expect(screen.getByRole('option', { name: n })).toBeTruthy()
+    await usuario.click(screen.getByRole('option', { name: 'Ver quién no la hizo' }))
     expect(push).toHaveBeenCalledWith('/teacher?seccion=alumnos&vista=grupos')
     expect(leerRecorrido(almacenDeSesion())?.pasos[0]).toMatchObject({ objetivo: 'crear-grupo' })
+  })
+
+  describe('EQB6.4 · las sugerencias son opciones del listbox', () => {
+    it('aria-expanded refleja el estado y las flechas mueven aria-activedescendant', async () => {
+      const usuario = userEvent.setup({ delay: null })
+      render(<BuscadorEnLaBarra />)
+      expect(campo().getAttribute('aria-expanded')).toBe('false')
+      await usuario.click(campo())
+      expect(campo().getAttribute('aria-expanded')).toBe('true')
+      const lista = screen.getByRole('listbox', { name: T.probaCon })
+      expect(campo().getAttribute('aria-controls')).toBe(lista.id)
+      const opciones = within(lista).getAllByRole('option')
+      expect(opciones).toHaveLength(4)
+      expect(campo().getAttribute('aria-activedescendant')).toBeNull()
+      await usuario.keyboard('{ArrowDown}')
+      expect(campo().getAttribute('aria-activedescendant')).toBe(opciones[0].id)
+      await usuario.keyboard('{ArrowDown}')
+      expect(campo().getAttribute('aria-activedescendant')).toBe(opciones[1].id)
+      await usuario.keyboard('{ArrowUp}')
+      expect(campo().getAttribute('aria-activedescendant')).toBe(opciones[0].id)
+      expect(opciones[0].getAttribute('aria-selected')).toBe('true')
+      expect(document.activeElement).toBe(campo())
+    })
+
+    it('Enter elige la opción marcada', async () => {
+      const usuario = userEvent.setup({ delay: null })
+      render(<BuscadorEnLaBarra />)
+      await usuario.click(campo())
+      await usuario.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}')
+      expect(push).toHaveBeenCalledWith('/teacher?seccion=alumnos&vista=grupos')
+    })
+
+    it('Escape cierra: aria-expanded vuelve a false y el foco queda en el campo', async () => {
+      const usuario = userEvent.setup({ delay: null })
+      render(<BuscadorEnLaBarra />)
+      await usuario.click(campo())
+      await usuario.keyboard('{ArrowDown}{Escape}')
+      expect(campo().getAttribute('aria-expanded')).toBe('false')
+      expect(campo().getAttribute('aria-activedescendant')).toBeNull()
+      expect(document.activeElement).toBe(campo())
+    })
+
+    it('al salir con Tab y volver, no queda ninguna opción activa', async () => {
+      const usuario = userEvent.setup({ delay: null })
+      render(
+        <>
+          <BuscadorEnLaBarra />
+          <button type="button">Siguiente</button>
+        </>,
+      )
+      await usuario.click(campo())
+      await usuario.keyboard('{ArrowDown}')
+      expect(campo().getAttribute('aria-activedescendant')).not.toBeNull()
+      await usuario.tab()
+      await usuario.tab({ shift: true })
+      expect(document.activeElement).toBe(campo())
+      expect(campo().getAttribute('aria-activedescendant')).toBeNull()
+      await usuario.keyboard('{Enter}')
+      expect(push).not.toHaveBeenCalled()
+    })
+
+    it('Tab sale del buscador en un solo paso (las opciones no son paradas)', async () => {
+      const usuario = userEvent.setup({ delay: null })
+      render(
+        <>
+          <BuscadorEnLaBarra />
+          <button type="button">Siguiente</button>
+        </>,
+      )
+      await usuario.click(campo())
+      await usuario.tab()
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Siguiente' }))
+      expect(campo().getAttribute('aria-expanded')).toBe('false')
+    })
   })
 
   it('Escape en el campo no manda el foco a «body»: queda en el campo', async () => {
