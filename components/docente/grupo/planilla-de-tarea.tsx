@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { BadgeCheck, Download } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
@@ -70,6 +70,17 @@ function OrdenEnCelular({ estado, onCambiar }: { estado: EstadoDePlanilla; onCam
       </select>
     </div>
   )
+}
+
+/** El botón «Ver quién hizo» / «Ocultar» de esta planilla: el que la controla, o el que la precede si se abrió suelta. */
+function botonDeLaPlanilla(raiz: HTMLElement): HTMLElement | null {
+  const controla = raiz.closest<HTMLElement>('[data-planilla-abierta]')
+  if (controla?.id) {
+    const b = document.querySelector<HTMLElement>(`[aria-controls="${controla.id}"]`)
+    if (b) return b
+  }
+  const previo = raiz.previousElementSibling
+  return previo instanceof HTMLElement && previo.tagName === 'BUTTON' ? previo : null
 }
 
 /** Una fila de GET /api/teacher/classrooms/[id]/assignments/[assignmentId]. */
@@ -156,6 +167,10 @@ export function PlanillaDeTarea({
   const { estado, cambiar } = useEstadoDePlanilla('t-')
 
   const [vuelta, setVuelta] = useState(0)
+  const raizRef = useRef<HTMLDivElement>(null)
+  const idTitulo = useId()
+  const idFinDeLista = useId()
+  const cargada = alumnos !== null
   const leer = useCallback(() => setVuelta((n) => n + 1), [])
 
   useEffect(() => {
@@ -175,6 +190,35 @@ export function PlanillaDeTarea({
       vigente = false
     }
   }, [grupoId, tareaId, vuelta])
+
+  // EQB6.3 · H06: la región de la planilla se nombra con su título visible (`aria-labelledby`), y Escape la oculta.
+  // La región la pone quien monta la planilla (`data-planilla-abierta`); si no hay, la raíz misma lo es.
+  useEffect(() => {
+    const raiz = raizRef.current
+    if (!raiz || !cargada) return
+    const region = (raiz.closest('[data-planilla-abierta]') as HTMLElement | null) ?? raiz
+    const anterior = { rol: region.getAttribute('role'), nombre: region.getAttribute('aria-label') }
+    if (region === raiz) region.setAttribute('role', 'region')
+    region.setAttribute('aria-labelledby', idTitulo)
+    region.removeAttribute('aria-label')
+    function alTeclear(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.defaultPrevented || !region.contains(e.target as Node)) return
+      // Un menú o un diálogo abierto desde la planilla cierra con su propio Escape.
+      if (document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"]')) return
+      const boton = botonDeLaPlanilla(raiz as HTMLElement)
+      if (!boton) return
+      e.preventDefault()
+      boton.click()
+      boton.focus()
+    }
+    region.addEventListener('keydown', alTeclear)
+    return () => {
+      region.removeEventListener('keydown', alTeclear)
+      region.removeAttribute('aria-labelledby')
+      if (anterior.nombre !== null) region.setAttribute('aria-label', anterior.nombre)
+      if (region === raiz && anterior.rol === null) region.removeAttribute('role')
+    }
+  }, [cargada, idTitulo])
 
   const todas = useMemo(() => filasDeTarea(alumnos ?? [], estadoDisponible), [alumnos, estadoDisponible])
   const visibles = useMemo(() => filasVisibles(todas, estado), [todas, estado])
@@ -209,9 +253,9 @@ export function PlanillaDeTarea({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={raizRef} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="cuerpo-s font-bold text-texto">{T.titulo(titulo)}</h3>
+        <h3 id={idTitulo} className="cuerpo-s font-bold text-texto">{T.titulo(titulo)}</h3>
         <Boton variante="secundario" disabled={visibles.length === 0} onClick={descargar}>
           <Download aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {T.descargar}
@@ -248,6 +292,18 @@ export function PlanillaDeTarea({
             {TP.mostrando(visibles.length, todas.length)}
           </p>
           <OrdenEnCelular estado={estado} onCambiar={cambiar} />
+          {/* EQB6.3 · H06: tres paradas de Tab por fila; este enlace salta toda la lista. */}
+          <a
+            href={`#${idFinDeLista}`}
+            onClick={(e) => {
+              e.preventDefault()
+              document.getElementById(idFinDeLista)?.focus()
+            }}
+            className="cuerpo-s self-start rounded-sm px-1 font-semibold text-accion underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+            data-saltar-la-lista=""
+          >
+            {T.saltarLaLista}
+          </a>
           <TablaConScroll etiqueta={T.titulo(titulo)} className={C.contenedor}>
             {/* EQB2.2 · Desde `sm` es tabla; por debajo, cada alumno es una tarjeta (nombre, estado y nota a la vista; las etiquetas salen de `data-etiqueta`). */}
             <table className={cn(C.tabla, 'sm:min-w-[520px] max-sm:block max-sm:min-w-0')} data-planilla-de-tarea-tabla="" role="table">
@@ -314,6 +370,7 @@ export function PlanillaDeTarea({
               </tbody>
             </table>
           </TablaConScroll>
+          <span id={idFinDeLista} tabIndex={-1} aria-hidden="true" className="block h-0 outline-none" />
           {/* CL3: bajo la tabla, para que lo ya dibujado no salte. */}
           <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} />
         </>

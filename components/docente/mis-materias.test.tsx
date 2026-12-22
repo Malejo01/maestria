@@ -374,3 +374,27 @@ describe('CE6 · si falla la carga de materias, es un error y no un vacío', () 
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
   })
 })
+
+describe('EQB6.3 · estructura y nombres (H05, H10)', () => {
+  it('H10 · «Filtros» lleva aria-expanded y aria-controls apunta al panel solo cuando existe', () => {
+    dibujar(armarPanel())
+    const cerrado = screen.getByRole('button', { name: MIS_MATERIAS.filtros })
+    expect(cerrado.getAttribute('aria-expanded')).toBe('false')
+    expect(cerrado.hasAttribute('aria-controls')).toBe(false)
+    cleanup()
+    dibujar(armarPanel({ showFilters: true }))
+    const abierto = screen.getByRole('button', { name: MIS_MATERIAS.filtros })
+    expect(abierto.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById(abierto.getAttribute('aria-controls') as string)).not.toBeNull()
+  })
+
+  it('H05 · Armar tiene un único h1: «Armar la tarea» con la materia elegida, y el selector sin ella', () => {
+    dibujar(armarPanel({ teacherSection: 'crear', selectedSubject: 'Física de Prueba' }))
+    const h1 = screen.getAllByRole('heading', { level: 1 })
+    expect(h1).toHaveLength(1)
+    expect(h1[0].textContent).toBe('Armar la tarea')
+    cleanup()
+    dibujar(armarPanel({ teacherSection: 'crear' }))
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+})

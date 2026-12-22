@@ -2201,6 +2201,8 @@ export const PAGINA_DEL_GRUPO = {
       /** EQB1.2 · Docente particular: sin «grupo». */
       vacioParticular: 'Todavía no hay alumnos.',
       alumno: 'Alumno',
+      /** EQB6.3 · H06: salta la lista de alumnos (3 paradas de Tab por fila) hasta lo que sigue. */
+      saltarLaLista: 'Saltar la lista',
       /** CE5 · El nombre de quien entregó lleva a sus respuestas en esta tarea. */
       verRespuestasDe: (nombre: string) => `Ver las respuestas de ${nombre}`,
       /** CI4 · El menú «…» de cada fila: ir a lo del alumno sin salir a buscarlo. */
@@ -7292,7 +7294,7 @@ export const CAMPO_DE_RESPUESTA = {
 /** BD8 · Armar: el resumen de lo elegido en el encabezado de la materia (docente). */
 export const ARMAR_TAREA = {
   /** BD15 · El paso de temas no repite el nombre de la materia: ya está en el encabezado de abajo. */
-  pasoTemas: 'Armar el cuestionario',
+  pasoTemas: 'Armar la tarea',
   temasElegidos: (n: number) => (n === 0 ? 'Elegí al menos un tema' : contar(n, 'tema elegido', 'temas elegidos')),
   /** CE2 · El cartel cuando se llega desde la ficha de un alumno. `temasEnFrase`: «Ecuaciones y Fracciones» o vacío. */
   paraAlumno: (nombre: string, temasEnFrase: string) => (temasEnFrase ? `Para ${nombre} · para repasar ${temasEnFrase}` : `Para ${nombre}`),

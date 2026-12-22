@@ -239,3 +239,61 @@ describe('PlanillaDeTarea · EQB3.2 · empezó / sin empezar', () => {
     expect(await screen.findByText(T.filtros.sinEmpezar(1))).toBeTruthy()
   })
 })
+
+describe('PlanillaDeTarea · EQB6.3 · H06 · región con nombre, Escape y «Saltar la lista»', () => {
+  const respuesta = () =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            tarea: { id: 5, titulo: 'Tarea', materia: 'Matemática' },
+            alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: false, intentos: 1, mejor: 7, promedio: 7, ultimo: '2026-12-10T12:00:00.000Z' }],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+  const montada = () => {
+    const onClick = vi.fn()
+    render(
+      <>
+        <button aria-expanded aria-controls="planilla-de-la-tarea-abierta" onClick={onClick}>Ocultar</button>
+        <div id="planilla-de-la-tarea-abierta" role="region" aria-label="Quién hizo «Tarea»" tabIndex={-1} data-planilla-abierta="">
+          <PlanillaDeTarea grupoId={1} tareaId={5} titulo="Tarea" />
+        </div>
+      </>,
+    )
+    return onClick
+  }
+
+  it('la región se nombra con aria-labelledby apuntando al título «Quién hizo «…»»', async () => {
+    respuesta()
+    montada()
+    const titulo = await screen.findByRole('heading', { name: PAGINA_DEL_GRUPO.tareas.planilla.titulo('Tarea') })
+    const region = document.getElementById('planilla-de-la-tarea-abierta') as HTMLElement
+    await vi.waitFor(() => expect(region.getAttribute('aria-labelledby')).toBe(titulo.id))
+    expect(region.hasAttribute('aria-label')).toBe(false)
+  })
+
+  it('Escape dentro de la planilla aprieta «Ocultar» y le devuelve el foco', async () => {
+    respuesta()
+    const onClick = montada()
+    await screen.findByRole('heading', { name: PAGINA_DEL_GRUPO.tareas.planilla.titulo('Tarea') })
+    const enlace = document.querySelector<HTMLElement>('[data-saltar-la-lista]') as HTMLElement
+    enlace.focus()
+    await userEvent.setup().keyboard('{Escape}')
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ocultar' }))
+  })
+
+  it('«Saltar la lista» lleva el foco a lo que sigue a la tabla', async () => {
+    respuesta()
+    montada()
+    const enlace = await screen.findByRole('link', { name: PAGINA_DEL_GRUPO.tareas.planilla.saltarLaLista })
+    await userEvent.setup().click(enlace)
+    const fin = document.getElementById(enlace.getAttribute('href')!.slice(1)) as HTMLElement
+    expect(document.activeElement).toBe(fin)
+    expect(fin.compareDocumentPosition(document.querySelector('table')!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  })
+})
