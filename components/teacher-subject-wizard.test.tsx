@@ -93,7 +93,31 @@ describe('TeacherSubjectWizard — el marco, hoy (AF2)', () => {
   it('sin nombre de materia, Continuar queda bloqueado en el paso de la materia', () => {
     montar({ initialPath: 'curriculum' })
     // Paso 1 sin nivel: no se avanza.
-    expect((screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }).getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('EQB4.4b · el aviso de lo que falta es gris hasta intentar; el clic en «Continuar» bloqueado lo vuelve error anunciado y no avanza', async () => {
+    montar({ initialPath: 'manual' })
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Física de Prueba' } })
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    fireEvent.click(await screen.findByRole('button', { name: /Unidad nueva/ }))
+    // Con la unidad recién agregada falta su nombre: se dice, pero todavía sin alarma.
+    const aviso = await waitFor(() => {
+      const el = document.querySelector('[data-aviso-de-bloqueo]') as HTMLElement
+      expect(el.textContent).toBeTruthy()
+      return el
+    })
+    expect(aviso.getAttribute('data-aviso-de-bloqueo')).toBe('pendiente')
+    expect(document.querySelector('[role="alert"][data-aviso-de-bloqueo]')).toBeNull()
+    const continuar = screen.getByRole('button', { name: WIZARD_TEMARIO.continuar })
+    expect(continuar.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(continuar)
+    const alerta = document.querySelector('[role="alert"][data-aviso-de-bloqueo="error"]') as HTMLElement
+    expect(alerta).toBeTruthy()
+    expect(alerta.querySelector('svg[aria-hidden="true"]')).toBeTruthy()
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Falta completar un paso' }))
+    // No avanzó: sigue el paso del temario.
+    expect(screen.getByPlaceholderText('Nombre de la unidad')).toBeTruthy()
   })
 
   it('AU6c · al cambiar de paso, vuelve al título del asistente (no queda cortado arriba)', () => {
@@ -402,7 +426,7 @@ describe('TeacherSubjectWizard — los retoques de AF2', () => {
 
     // Intentar saltar al paso 2 desde el stepper con el paso 1 incompleto.
     fireEvent.click(pasoDelStepper(1))
-    await waitFor(() => expect(screen.getByText(WIZARD_TEMARIO.bloqueos.nivel).className).toContain('text-flojo'))
+    await waitFor(() => expect(screen.getByText(WIZARD_TEMARIO.bloqueos.nivel).closest('p')!.className).toContain('text-flojo'))
     expect(toast).toHaveBeenCalled()
   })
 
@@ -410,7 +434,7 @@ describe('TeacherSubjectWizard — los retoques de AF2', () => {
     simularPlanOficial()
     montar({ initialPath: 'curriculum' })
     fireEvent.click(pasoDelStepper(1))
-    await waitFor(() => expect(screen.getByText(WIZARD_TEMARIO.bloqueos.nivel).className).toContain('text-flojo'))
+    await waitFor(() => expect(screen.getByText(WIZARD_TEMARIO.bloqueos.nivel).closest('p')!.className).toContain('text-flojo'))
     fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
     const siguiente = await screen.findByText(WIZARD_TEMARIO.bloqueos.grado)
     expect(screen.queryByText(WIZARD_TEMARIO.bloqueos.nivel)).toBeNull()

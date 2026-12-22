@@ -113,7 +113,7 @@ for (const ancho of [390, 1280]) {
       d = page.getByRole('dialog', { name: 'Crear materia' })
       await expect(d).toBeVisible()
       await expect(d.getByRole('button', { name: /Nivel Secundario/ })).toHaveAttribute('aria-pressed', 'false')
-      await expect((d.getByRole('button', { name: 'Continuar' })).first()).toBeDisabled()
+      await expect((d.getByRole('button', { name: 'Continuar' })).first()).toHaveAttribute('aria-disabled', 'true')
       await expect(d.getByRole('textbox', { name: 'Nombre de la materia' })).toHaveCount(0)
       await page.keyboard.press('Escape')
       await expect(d).toBeHidden({ timeout: 15_000 })

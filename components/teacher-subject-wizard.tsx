@@ -7,7 +7,7 @@ import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { useAperturas } from '@/lib/use-aperturas'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
-import { Check } from 'lucide-react'
+import { AlertCircle, Check } from 'lucide-react'
 import { useReducedMotion } from 'framer-motion'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { normalizeTopicKey } from '@/components/temario/clave-de-tema'
@@ -599,6 +599,7 @@ function TeacherSubjectWizardConEstado({
     const blocker = ([1, 2, 3, 4] as StepId[]).map((id) => stepBlockers[id]).find(Boolean)
     if (blocker) {
       toast({ title: A.noSeGuardaTitulo, description: blocker })
+      setIntentoFallido(true)
       return
     }
 
@@ -958,18 +959,19 @@ function TeacherSubjectWizardConEstado({
             </p>
           )}
           {/* Lo que falta va en el pie, pegado a los botones: así se lee aunque el paso sea largo. */}
-          <p
-            aria-live="polite"
-            className={`cuerpo-s ${
-              !currentBlocker
-                ? 'sr-only'
-                : intentoFallido
-                ? 'text-flojo'
-                : 'text-texto-suave'
-            }`}
-          >
-            {currentBlocker}
-          </p>
+          {/* El contenedor vive siempre (una región viva que nace con su texto no se anuncia); adentro, el aviso gris o, tras un intento, el error con ícono. */}
+          <div aria-live="polite" className={currentBlocker ? undefined : 'sr-only'}>
+            {intentoFallido && currentBlocker ? (
+              <p role="alert" className="cuerpo-s flex items-start gap-1.5 font-semibold text-flojo" data-aviso-de-bloqueo="error">
+                <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span>{currentBlocker}</span>
+              </p>
+            ) : (
+              <p className="cuerpo-s text-texto-suave" data-aviso-de-bloqueo="pendiente">
+                {currentBlocker}
+              </p>
+            )}
+          </div>
           <div className="flex items-center justify-between gap-2">
             <Boton
               variante="secundario"
@@ -983,11 +985,11 @@ function TeacherSubjectWizardConEstado({
             </Boton>
 
             {siguiente !== null ? (
-              <Boton onClick={() => goToStep(siguiente)} disabled={Boolean(currentBlocker)}>
+              <Boton onClick={() => goToStep(siguiente)} aria-disabled={Boolean(currentBlocker) || undefined} className={APAGADO}>
                 {WIZARD_TEMARIO.continuar}
               </Boton>
             ) : (
-              <Boton onClick={handleSave} disabled={isSaving || Boolean(currentBlocker)}>
+              <Boton onClick={handleSave} disabled={isSaving} aria-disabled={Boolean(currentBlocker) || undefined} className={APAGADO}>
                 {isSaving ? <Cargando /> : null}
                 {isEditing ? WIZARD_TEMARIO.guardar : WIZARD_TEMARIO.crear}
               </Boton>
@@ -1008,6 +1010,10 @@ function TeacherSubjectWizardConEstado({
  * abierto (el padre suele limpiarlos al cerrar y eso no debe vaciar el diálogo que se está yendo), y una vez abierto
  * no se reabsorben: el borrador del docente no se pisa porque cambie la materia por detrás.
  */
+/** Un botón con un bloqueo sigue recibiendo el clic (para decir qué falta), pero se ve apagado como el deshabilitado del sistema. */
+const APAGADO =
+  'aria-disabled:cursor-not-allowed aria-disabled:border aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave aria-disabled:hover:bg-superficie-base aria-disabled:hover:text-texto-suave'
+
 export function TeacherSubjectWizard(props: TeacherSubjectWizardProps) {
   const aperturas = useAperturas(props.open)
   const [vigente, setVigente] = useState({ programToEdit: props.programToEdit ?? null, initialPath: props.initialPath ?? null })
