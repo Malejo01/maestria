@@ -55,12 +55,29 @@ describe('puedeLlegarA', () => {
 })
 
 describe('pasoARecuperar · EQB9.8', () => {
-  const orden = ordenDePasos('manual', false)
-  it('vuelve al paso guardado', () => expect(pasoARecuperar(PASO.temario, orden)).toBe(PASO.temario))
-  it('sin paso o con uno que no existe, abre en el 1', () => {
-    expect(pasoARecuperar(undefined, orden)).toBe(PASO.nivel)
-    expect(pasoARecuperar(9, orden)).toBe(PASO.nivel)
-    expect(pasoARecuperar('3', orden)).toBe(PASO.nivel)
+  const libres = { 1: null, 2: null, 3: null, 4: null }
+  const sinNivel = { ...libres, 1: 'Falta el nivel' }
+  const ordenes = { plan: ordenDePasos('curriculum', false), importar: ordenDePasos('import', false), manual: ordenDePasos('manual', false) }
+
+  it('sin paso guardado, el primero de cada orden', () => {
+    expect(pasoARecuperar(undefined, ordenes.plan, libres)).toBe(PASO.nivel)
+    expect(pasoARecuperar(undefined, ordenes.importar, libres)).toBe(PASO.materia)
+    expect(pasoARecuperar(undefined, ordenes.manual, libres)).toBe(PASO.materia)
+  })
+  it('un paso inválido no se toca (null)', () => {
+    for (const o of Object.values(ordenes)) {
+      expect(pasoARecuperar(9, o, libres)).toBeNull()
+      expect(pasoARecuperar('3', o, libres)).toBeNull()
+    }
+  })
+  it('vuelve al paso guardado si se puede llegar', () => {
+    for (const o of Object.values(ordenes)) expect(pasoARecuperar(PASO.temario, o, libres)).toBe(PASO.temario)
+  })
+  it('temario guardado por «subir archivo» sin nivel, reabierto por el plan oficial: queda en el nivel', () => {
+    expect(pasoARecuperar(PASO.temario, ordenes.plan, sinNivel)).toBe(PASO.nivel)
+  })
+  it('en el orden de importar, el nivel viene después del temario: se llega', () => {
+    expect(pasoARecuperar(PASO.temario, ordenes.importar, sinNivel)).toBe(PASO.temario)
   })
 })
 
