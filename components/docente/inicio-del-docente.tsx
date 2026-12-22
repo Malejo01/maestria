@@ -6,7 +6,7 @@ import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { EVENTO_VER_DETALLE_SEMANA, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
 import { abrirAvisos, useAvisosSinLeer } from '@/lib/avisos/almacen'
-import { armarInicio } from '@/lib/inicio-docente'
+import { armarInicio, arranqueSabidoPorLaSemana } from '@/lib/inicio-docente'
 import { EsqueletoParaHoy } from '@/components/docente/esqueletos'
 import { TarjetaDelLunes } from '@/components/docente/tarjeta-del-lunes'
 import { armarResumenDelLunes, esLunesEnArgentina } from '@/lib/resumen-lunes'
@@ -35,6 +35,8 @@ export function InicioDelDocente({
   const avisosSinLeer = useAvisosSinLeer() ?? 0
 
   const { datos } = lectura
+  // EQB8.5 · Con la semana ya leída (en el servidor), «Para hoy» no espera al arranque cuando éste no puede cambiar lo que se ve.
+  const arranqueEfectivo = arranque === undefined && datos ? arranqueSabidoPorLaSemana((datos.resumen.filas ?? []).filter(entregoTarea).length) : arranque
   const inicio = useMemo(
     () =>
       armarInicio({
@@ -51,16 +53,16 @@ export function InicioDelDocente({
         paraCorregir: datos?.paraCorregir ?? 0,
         cortasParaRevisar: datos?.cortasParaRevisar ?? 0,
         avisosSinLeer,
-        arranque: arranque ?? null,
+        arranque: arranqueEfectivo ?? null,
       }),
-    [datos, tareas, avisosSinLeer, arranque],
+    [datos, tareas, avisosSinLeer, arranqueEfectivo],
   )
 
   // AY1 · Los lunes (en Argentina), el resumen de la semana, con lo mismo que el mail y un solo botón.
   const resumenLunes = useMemo(() => (datos && esLunesEnArgentina(new Date()) ? armarResumenDelLunes(datos) : null), [datos])
 
   // BD4 · Mientras no se sabe qué hay, se reserva el alto de «Para hoy»: lo que llega después no empuja lo de abajo.
-  if (arranque === undefined || (!datos && !lectura.fallo)) return <EsqueletoParaHoy />
+  if (arranqueEfectivo === undefined || (!datos && !lectura.fallo)) return <EsqueletoParaHoy />
   if (inicio.urgentes.length === 0 && !resumenLunes) return null
 
   return (

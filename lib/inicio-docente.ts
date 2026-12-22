@@ -5,6 +5,7 @@
  */
 import { INICIO_DOCENTE as T } from '@/lib/textos'
 import { urlDeVerQuien } from '@/lib/revision-del-alumno'
+import { ALUMNOS_PARA_ARRANCAR } from '@/lib/arranque-docente'
 
 export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo' | 'corregir' | 'revisarCortas'
 
@@ -132,4 +133,13 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
     urgentes.push({ clave: 'avisos', tipo: 'avisos', texto: T.avisos.texto(e.avisosSinLeer), boton: T.avisos.boton, etiqueta: T.avisos.etiqueta(e.avisosSinLeer), href: null })
   }
   return { urgentes }
+}
+
+/**
+ * EQB8.5 · El arranque guiado lo decide el navegador (lee lo que la docente cerró en este equipo), así que el servidor no lo sabe.
+ * Pero si ya dos alumnos entregaron, el arranque no puede estar en «lista» (termina cuando practican dos): «Para hoy» se puede
+ * dibujar ya, con `null`. Con menos, devuelve `undefined`: hay que esperar al arranque para no mostrar una fila que después desaparece.
+ */
+export function arranqueSabidoPorLaSemana(alumnosQueEntregaron: number): null | undefined {
+  return alumnosQueEntregaron >= ALUMNOS_PARA_ARRANCAR ? null : undefined
 }
