@@ -91,7 +91,7 @@ describe('MandarAUnAlumno (AS2)', () => {
     await screen.findByText(T.ficha.hecho('Ana'))
     const post = llamadas.find((l) => l.init?.method === 'POST')!
     expect(post.url).toBe('/api/teacher/classrooms/3/assignments')
-    expect(JSON.parse(String(post.init!.body))).toEqual({ teacherQuizId: 1, destinatarios: [{ userId: 'u1' }] })
+    expect(JSON.parse(String(post.init!.body))).toEqual({ teacherQuizId: 1, destinatarios: [{ userId: 'u1' }], sumar: true })
   })
 
   it('una invitación pendiente se manda como invitacionId', async () => {
@@ -285,6 +285,21 @@ describe('EQB14.3 · tareas que ya están mandadas en el grupo', () => {
     expect(screen.queryByRole('button', { name: T.ficha.mandar('Ana') })).toBeNull()
     expect(screen.queryByText(T.ficha.elegirTarea)).toBeNull()
     expect(within(screen.getByRole('dialog')).getByRole('link', { name: T.ficha.armarNueva })).toBeTruthy()
+  })
+
+  it('si la tarea ya cerró, el diálogo muestra lo que dice el servidor', async () => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    const original = fetch as unknown as (url: string, init?: RequestInit) => Promise<unknown>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) =>
+        init?.method === 'POST' ? { ok: false, status: 409, json: async () => ({ error: T.errores.yaCerro }) } : original(url, init),
+      ),
+    )
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    expect((await screen.findByRole('alert')).textContent).toContain(T.errores.yaCerro)
   })
 
   it('la mandada solo a algunos se puede elegir y mandar', async () => {

@@ -6854,6 +6854,8 @@ export const MANDAR_A_ALUMNOS = {
     destinatariosInvalidos: 'No pudimos leer a quién mandarla. Volvé a elegir a los alumnos.',
     alumnoAjeno: 'Alguno de los alumnos elegidos ya no está en el grupo. Volvé a elegirlos.',
     yaAsignada: 'Esta tarea ya está asignada en el grupo. Para cambiar a quién le llega, retirala primero.',
+    /** EQB14.3b: no se suma a una tarea que ya cerró. */
+    yaCerro: 'Esa tarea ya cerró. Armale una nueva o reabrila desde el grupo.',
     sinActualizar: 'Todavía no se puede mandar una tarea a algunos alumnos. Probá más tarde.',
     fechas: 'La fecha límite tiene que ser posterior a la de apertura.',
     sinPrograma: 'Esta materia todavía no tiene temario. Subilo para poder mandar tareas.',
@@ -6868,7 +6870,7 @@ export const MANDAR_A_ALUMNOS = {
     /** CE6 · Se distingue de «Armarle una tarea nueva» y de «Contarle cómo le fue». */
     boton: 'Mandarle una tarea que ya tengo',
     titulo: (nombre: string) => `Mandarle una tarea a ${nombre}`,
-    detalle: 'La recibe solo esta persona. Nadie más del grupo la ve.',
+    detalle: 'La recibe esta persona; el resto del grupo no la ve si no se la mandaste.',
     grupo: 'En qué grupo',
     tarea: 'Qué tarea',
     /** EQB14.3: la opción que no se puede elegir porque ya le llega. */
@@ -6881,7 +6883,7 @@ export const MANDAR_A_ALUMNOS = {
     mandar: (nombre: string) => `Mandarle la tarea a ${nombre}`,
     mandando: 'Mandando…',
     hecho: (nombre: string) => `La tarea ya le llegó a ${nombre}.`,
-    hechoDetalle: 'La ve en Mis tareas. Nadie más del grupo la ve.',
+    hechoDetalle: 'La ve en Mis tareas.',
     elegirTarea: 'Elegí una tarea para mandarla',
     cerrar: 'Cerrar',
     preguntas: (n: number) => (n === 1 ? '1 pregunta' : `${n} preguntas`),

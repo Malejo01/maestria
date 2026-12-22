@@ -184,7 +184,7 @@ export function MandarAUnAlumno({
       const res = await fetch(`/api/teacher/classrooms/${grupo.classroomId}/assignments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teacherQuizId: tareaId, destinatarios: [destino] }),
+        body: JSON.stringify({ teacherQuizId: tareaId, destinatarios: [destino], sumar: true }),
       })
       const datos = await res.json().catch(() => null)
       if (!res.ok) {

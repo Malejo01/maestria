@@ -4,6 +4,7 @@ import { cuestionarioEsBorrador } from '@/lib/borrador-docente-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { pendientesDelGrupo } from '@/lib/invitaciones-pendientes-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { estaCerrada } from '@/lib/classrooms'
 
 /**
  * AD3a · Una tarea para varios alumnos del grupo (migración 052). La regla de
@@ -120,6 +121,7 @@ export type MotivoSinTarea =
   | 'fechas'
   | 'alumnoAjeno'
   | 'yaAsignada'
+  | 'yaCerro'
   | 'borrador'
   | 'sinAprobar'
   | 'sinChequeo'
@@ -137,7 +139,8 @@ export type ResultadoDeCrearTarea = { ok: true; assignmentId: number } | { ok: f
  * entero cambiaría de destinatarios sin que nadie lo pida).
  *
  * Decisión 17: con `sumarSiYaEsta`, si la que está es para algunos (`para_varios`) y el pedido no trae fechas
- * ni intentos propios (se perderían sin avisar), suma los alumnos a su lista sin tocar nada más.
+ * ni intentos propios (se perderían sin avisar), suma los alumnos a su lista sin tocar nada más. Si la que
+ * está ya cerró, devuelve `yaCerro`: la recibirían sin poder hacerla.
  */
 export async function crearTareaParaAlumnos(
   teacherId: string,
@@ -202,19 +205,21 @@ export async function crearTareaParaAlumnos(
   }
 
   const previa = (await sql`
-    SELECT a.id, a.para_varios FROM classroom_assignments a
+    SELECT a.id, a.para_varios, a.due_at FROM classroom_assignments a
     WHERE a.classroom_id = ${classroomId} AND a.teacher_quiz_id = ${datos.teacherQuizId}
     LIMIT 1
   `) as Fila[]
   if (previa.length > 0) {
     const sinCondicionesPropias = !opensAt && !dueAt && (datos.maxAttempts ?? null) === null
     if (!datos.sumarSiYaEsta || previa[0].para_varios !== true || !sinCondicionesPropias) return { ok: false, motivo: 'yaAsignada' }
+    const vence = previa[0].due_at
+    if (estaCerrada({ dueAt: vence ? new Date(vence as string | Date).toISOString() : null }, Date.now())) return { ok: false, motivo: 'yaCerro' }
     const assignmentId = Number(previa[0].id)
     await sql`
       INSERT INTO classroom_assignment_alumnos (assignment_id, user_id, invitation_id)
-      SELECT ${assignmentId}, u, NULL::int FROM unnest(${userIds}::text[]) AS u
+      SELECT ${assignmentId}::int, u, NULL::int FROM unnest(${userIds}::text[]) AS u
       UNION ALL
-      SELECT ${assignmentId}, NULL::text, i FROM unnest(${invitacionIds}::int[]) AS i
+      SELECT ${assignmentId}::int, NULL::text, i FROM unnest(${invitacionIds}::int[]) AS i
       ON CONFLICT DO NOTHING
     `
     return { ok: true, assignmentId }
