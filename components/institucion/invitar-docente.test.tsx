@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { InvitarDocente, origenDelLink } from './invitar-docente'
 import { INSTITUCION } from '@/lib/textos'
 
@@ -104,7 +104,7 @@ describe('InvitarDocente · DE3 · el foco', () => {
     render(<InvitarDocente origen="https://ejemplo.test" />)
     fireEvent.click(screen.getByRole('button', { name: T.boton }))
     const campo = (await screen.findByDisplayValue(/unirse\/abc$/)) as HTMLInputElement
-    expect(document.activeElement).toBe(campo)
+    await waitFor(() => expect(document.activeElement).toBe(campo))
     expect(campo.selectionEnd! - campo.selectionStart!).toBe(campo.value.length)
   })
 })
