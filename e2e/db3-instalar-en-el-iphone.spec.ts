@@ -74,7 +74,7 @@ test('DB3 · la invitada del portal practica 5 preguntas en el iPhone y los resu
   // El título del resultado a la vista: ahí la oferta ya habría montado.
   await expect(contenido(page).getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('Agregala a tu pantalla de inicio')).toHaveCount(0)
-  await expect(page.locator('[data-instalar]')).toHaveCount(0)
+  await expect(page.locator('[data-instalar]')).toHaveCount(0) // fuera de #contenido: a propósito, la oferta no tiene que aparecer en ningún lado de la página
 
   expect(pedidos).toBe(1)
   expect(llamadasDeIA).toEqual([])
