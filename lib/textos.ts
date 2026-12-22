@@ -1755,6 +1755,7 @@ export const MIS_GRUPOS = {
       desplegar: 'Tocá un nombre para ver tema por tema.',
       noRindieron: (n: number) => (n === 1 ? 'No lo rindió (1)' : `No lo rindieron (${n})`),
       sinAlumnos: 'Todavía no hay alumnos en el grupo.',
+      sinAlumnosParticular: 'Todavía no hay alumnos.',
       temaPendiente: 'Todavía no lo rindió',
       estadoTema: { acerto: 'Acertó', fallo: 'Falló', no_respondio: 'No respondió' },
     },
@@ -2015,6 +2016,9 @@ export const AVISO_DE_REPORTE = {
 export const REPORTES_DEL_GRUPO = {
   titulo: (n: number) =>
     n === 1 ? 'Tus alumnos reportaron 1 problema en las tareas de este grupo' : `Tus alumnos reportaron ${n} problemas en las tareas de este grupo`,
+  /** EQB19.1 · La particular no tiene grupos. */
+  tituloParticular: (n: number) =>
+    n === 1 ? 'Tus alumnos reportaron 1 problema en las tareas de esta materia' : `Tus alumnos reportaron ${n} problemas en las tareas de esta materia`,
   pregunta: (n: number, cuestionario: string) => `Pregunta ${n} de «${cuestionario}»`,
   revisar: 'Revisar y editar',
 } as const
@@ -2074,6 +2078,8 @@ export const PAGINA_DEL_GRUPO = {
       copiado: 'Link copiado',
       /** AG4 · Con el grupo cerrado no se ofrece copiar el link: nadie puede entrar. */
       cerrado: 'El grupo está cerrado, así que nadie puede entrar con el link. Abrilo para que se sumen alumnos.',
+      /** EQB19.1 · La particular no tiene grupos. */
+      cerradoParticular: 'La materia está cerrada, así que nadie puede entrar con el link. Abrila para que se sumen alumnos.',
     },
     alumno: 'Alumno',
     resueltos: 'Tareas hechas',
@@ -2108,8 +2114,16 @@ export const PAGINA_DEL_GRUPO = {
         n === 1 ? `Traer 1 alumno a ${grupo}` : `Traer ${n} alumnos a ${grupo}`,
       cancelar: 'Cancelar',
       trayendo: 'Trayendo…',
+      /** EQB19.1 · La particular trae de otra materia. */
+      botonParticular: 'Traer alumnos de otra materia',
+      detalleParticular: 'Elegí de qué materia y a quiénes. Siguen estando donde estaban: se suman a esta.',
+      deQueGrupoParticular: 'De qué materia',
+      elegirGrupoParticular: 'Elegí una materia',
+      yaEstaParticular: 'ya está en esta materia',
+      vacioParticular: 'Esa materia no tiene alumnos para traer.',
     },
     copiados: (n: number) => (n === 1 ? '1 alumno ahora también está en este grupo.' : `${n} alumnos ahora también están en este grupo.`),
+    copiadosParticular: (n: number) => (n === 1 ? '1 alumno ahora también está en esta materia.' : `${n} alumnos ahora también están en esta materia.`),
     pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. «Entró con su nombre» quiere decir que entró sin cuenta.',
     columnas: ['Alumno', 'Entró con cuenta', 'Tareas hechas', 'Promedio de tareas', 'Mejor tarea', 'Aprobados', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
     // M4: ordenar, buscar y filtrar.
@@ -2203,6 +2217,7 @@ export const PAGINA_DEL_GRUPO = {
       /** CN3 · Qué incorrecta eligieron más entre quienes la erraron (sin nombres). */
       masElegida: (texto: string, veces: number, erraron: number) => `Eligieron «${texto}»: ${veces} de las ${erraron} que se equivocaron`,
       vacio: 'Acá van a aparecer las preguntas que más erró el grupo cuando 2 o más alumnos hayan hecho la tarea.',
+      vacioParticular: 'Acá van a aparecer las preguntas que más erraron tus alumnos cuando 2 o más hayan hecho la tarea.',
       error: 'No pudimos ver las preguntas que más erraron. Probá de nuevo en un rato.',
       probarDeNuevo: 'Probar de nuevo',
       /** CM3 · Lleva a Armar con esas preguntas cargadas; no se genera ni se manda nada. */
@@ -2235,6 +2250,7 @@ export const PAGINA_DEL_GRUPO = {
       comoRespondieronDe: (n: number) => `Ver cómo respondieron la pregunta ${n}`,
       ocultarComoRespondieronDe: (n: number) => `Ocultar cómo respondieron la pregunta ${n}`,
       comoRespondieronTitulo: 'Cómo respondió el grupo',
+      comoRespondieronTituloParticular: 'Cómo respondieron tus alumnos',
       deCuantos: (veces: number, de: number) => `${veces} de ${contar(de, 'alumno', 'alumnos')}`,
       /** CR6a · Aclara el total de las barras: los alumnos que respondieron. */
       comoRespondieronNota: (de: number) => `Qué marcó cada alumno, de los ${de} que respondieron`,
@@ -2374,11 +2390,14 @@ export const PAGINA_DEL_GRUPO = {
   },
   temas: {
     titulo: 'Cómo le fue al grupo por tema',
+    tituloParticular: 'Cómo les fue a tus alumnos por tema',
     vacio: {
       titulo: 'Todavía no hay temas para mostrar',
       detalle: 'Acá ves en qué temas le va peor al grupo, para volver sobre ellos en clase. Aparecen los temas con al menos 3 respuestas del grupo: mandá una tarea para empezar.',
+      detalleParticular: 'Acá ves en qué temas les va peor a tus alumnos, para volver sobre ellos en clase. Aparecen los temas con al menos 3 respuestas: mandá una tarea para empezar.',
       mandar: 'Mandar tarea',
       cerrado: 'El grupo está cerrado: abrilo para mandar tareas y ver cómo le va por tema.',
+      cerradoParticular: 'La materia está cerrada: abrila para mandar tareas y ver cómo les va por tema.',
     },
     detalle: (bien: number, total: number, alumnos: number) =>
       `${bien} de ${total} · ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`}`,
@@ -2390,11 +2409,14 @@ export const PAGINA_DEL_GRUPO = {
       detalle: 'Un diagnóstico te dice qué sabe cada alumno antes de empezar; una práctica refuerza lo que le cuesta. Lo armás en un minuto y lo revisás antes de mandarlo.',
       armar: 'Armar diagnóstico',
       cerrado: 'El grupo está cerrado: abrilo para armar un diagnóstico o una práctica.',
+      cerradoParticular: 'La materia está cerrada: abrila para armar un diagnóstico o una práctica.',
     },
   },
   invitados: {
     lleno: (tope: number) => `Tu grupo llegó al tope de ${contar(tope, 'ingreso', 'ingresos')} sin cuenta en 24 h.`,
     cerca: (nuevos: number, tope: number) => `Tu grupo lleva ${nuevos} de ${contar(tope, 'ingreso', 'ingresos')} sin cuenta ${tope === 1 ? 'permitido' : 'permitidos'} en 24 h.`,
+    llenoParticular: (tope: number) => `El link de la materia llegó al tope de ${contar(tope, 'ingreso', 'ingresos')} sin cuenta en 24 h.`,
+    cercaParticular: (nuevos: number, tope: number) => `El link de la materia lleva ${nuevos} de ${contar(tope, 'ingreso', 'ingresos')} sin cuenta ${tope === 1 ? 'permitido' : 'permitidos'} en 24 h.`,
     llenoDetalle: 'Los que intenten entrar sin cuenta ahora ven un aviso y no pueden sumarse; con cuenta de Google entran igual. ',
     cercaDetalle: 'Al llegar al tope, los próximos sin cuenta no van a poder entrar. ',
     queHacer:
@@ -6364,6 +6386,13 @@ export const CONFIRMAR = {
     /** LS444 · Aviso al terminar. */
     listo: (nombre: string) => `Listo, quitaste a ${nombre} del grupo.`,
     fallo: 'No pudimos quitarlo del grupo. Probá de nuevo.',
+    /** EQB19.1 · La particular no tiene grupos. */
+    tituloParticular: (nombre: string) => `¿Quitar a ${nombre} de la materia?`,
+    detalleParticular:
+      'Deja de ver las tareas de la materia y no aparece más en la planilla. Sus respuestas anteriores se conservan, y si vuelve a entrar con el código, vuelve a estar.',
+    siParticular: 'Sí, quitarlo',
+    listoParticular: (nombre: string) => `Listo, quitaste a ${nombre} de la materia.`,
+    falloParticular: 'No pudimos quitarlo de la materia. Probá de nuevo.',
   },
   quitarInvitacion: {
     titulo: (nombre: string) => `¿Quitar a ${nombre}?`,

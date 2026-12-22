@@ -333,13 +333,13 @@ export function PaginaDelGrupo({
             {aviso === T.nuevo ? v(aviso) : aviso}
           </p>
         )}
-        {fila && <AvisoDeInvitados nuevos={fila.new_guests_today} tope={fila.guest_join_limit} />}
+        {fila && <AvisoDeInvitados nuevos={fila.new_guests_today} tope={fila.guest_join_limit} particular={particular} vocabulario={v} />}
         {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» (nada si no hay pares o falta la 075). */}
         <EntroDeNuevo classroomId={grupo.id} />
       </header>
 
       {/* M6: lo que reportaron los alumnos en las tareas de este grupo. */}
-      <ReportesDelGrupo grupoId={grupo.id} />
+      <ReportesDelGrupo grupoId={grupo.id} particular={particular} vocabulario={v} />
 
       {informe?.summary && (
         <Desplazable className="-mx-4 px-4 sm:mx-0 sm:px-0" etiqueta={T.resumen.regionAria}>
@@ -410,6 +410,8 @@ export function PaginaDelGrupo({
           cerrado={grupo.estado === 'closed'}
           otrosGrupos={otros}
           alCambiar={releerTodo}
+          particular={particular}
+          vocabulario={v}
         />
       ) : mostrada === 'tareas' ? (
         <TareasDelGrupo
@@ -428,12 +430,16 @@ export function PaginaDelGrupo({
       ) : mostrada === 'temas' ? (
         <TemasDelGrupo
           temas={informe.topics}
+          particular={particular}
+          vocabulario={v}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
           cerrado={grupo.estado === 'closed'}
         />
       ) : (
         <DiagnosticosDelGrupo
           grupoId={grupo.id}
+          particular={particular}
+          vocabulario={v}
           diagnosticos={listaDeDiagnosticos}
           cargando={diagnosticos === null}
           alCambiar={() => void leerDiagnosticos()}

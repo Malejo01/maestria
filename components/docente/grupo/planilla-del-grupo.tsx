@@ -15,7 +15,7 @@ import { formatDateTime, formatPercent, formatScore } from '@/components/classro
 import { pedirJson } from '@/lib/pedir-json'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { CONFIRMAR, IMPORTAR_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EXTRA } from '@/lib/textos'
+import { CONFIRMAR, IMPORTAR_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EXTRA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { TraerAlumnos } from '@/components/docente/grupo/traer-alumnos'
 import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import { cn } from '@/lib/utils'
@@ -138,7 +138,13 @@ export function PlanillaDelGrupo({
   alCambiar,
   cerrado = false,
   tareas = [],
+  particular = false,
+  vocabulario: v = vocabularioDe(null),
 }: {
+  /** EQB19.1 · Docente particular: «la materia» o «tus alumnos» en lugar de «grupo». */
+  particular?: boolean
+  /** EQB19.1 · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
   grupoId: number
   nombreDelGrupo: string
   codigo: string
@@ -169,13 +175,18 @@ export function PlanillaDelGrupo({
   const cuantas = useMemo(() => cuantasPorFiltro(todas), [todas])
   const yaEstan = useMemo(() => new Set(alumnos.map((a) => a.userId)), [alumnos])
 
+  // EQB19.1 · `v` se aplica a la frase sin el nombre: un alumno que se llame «… grupo» no se toca.
+  const conNombre = (frase: (nombre: string) => string, nombre: string) => v(frase('\u0000')).replace('\u0000', () => nombre)
+  const Q = CONFIRMAR.quitarAlumno
+
   async function quitar(alumno: AlumnoDelInforme) {
     setOcupado(true)
     const respuesta = await pedirJson(`/api/teacher/classrooms/${grupoId}/members/${alumno.memberId}`, { method: 'DELETE' })
     setOcupado(false)
     setPorQuitar(null)
     // LS444 · Al terminar se avisa con el nombre; el foco lo rescata el marco si la fila que lo tenía ya no está.
-    setAviso('error' in respuesta ? CONFIRMAR.quitarAlumno.fallo : CONFIRMAR.quitarAlumno.listo(alumno.displayName))
+    if ('error' in respuesta) setAviso(particular ? Q.falloParticular : v(Q.fallo))
+    else setAviso(particular ? Q.listoParticular(alumno.displayName) : conNombre(Q.listo, alumno.displayName))
     alCambiar()
   }
 
@@ -196,8 +207,10 @@ export function PlanillaDelGrupo({
             nombreDelGrupo={nombreDelGrupo}
             otrosGrupos={otrosGrupos}
             yaEstan={yaEstan}
+            particular={particular}
+            vocabulario={v}
             alTraer={(r) => {
-              setAviso('error' in r ? errorParaMostrar(r) : T.copiados(r.copiados))
+              setAviso('error' in r ? errorParaMostrar(r) : particular ? T.copiadosParticular(r.copiados) : v(T.copiados(r.copiados)))
               alCambiar()
             }}
           />
@@ -231,7 +244,7 @@ export function PlanillaDelGrupo({
       {alumnos.length === 0 ? (
         <EstadoVacio
           titulo={T.vacio.titulo}
-          detalle={cerrado ? T.vacio.cerrado : T.vacio.detalle(codigo)}
+          detalle={cerrado ? (particular ? T.vacio.cerradoParticular : v(T.vacio.cerrado)) : T.vacio.detalle(codigo)}
           accion={
             !cerrado && (
               <Boton variante="secundario" onClick={() => void copiarLink()}>
@@ -364,14 +377,14 @@ export function PlanillaDelGrupo({
 
       <Dialog open={porQuitar !== null} onOpenChange={(abre) => !abre && setPorQuitar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="text-texto">{CONFIRMAR.quitarAlumno.titulo(porQuitar?.displayName ?? '')}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{CONFIRMAR.quitarAlumno.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{particular ? Q.tituloParticular(porQuitar?.displayName ?? '') : conNombre(Q.titulo, porQuitar?.displayName ?? '')}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{particular ? Q.detalleParticular : v(Q.detalle)}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" autoFocus onClick={() => setPorQuitar(null)}>
-              {CONFIRMAR.quitarAlumno.no}
+              {Q.no}
             </Boton>
             <Boton variante="destructivo" disabled={ocupado} onClick={() => porQuitar && void quitar(porQuitar)}>
-              {CONFIRMAR.quitarAlumno.si}
+              {particular ? Q.siParticular : v(Q.si)}
             </Boton>
           </div>
         </DialogContent>

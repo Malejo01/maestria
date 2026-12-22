@@ -353,7 +353,7 @@ export function PlanillaDeTarea({
           </TablaConScroll>
           {/* CL3: bajo la tabla, para que lo ya dibujado no salte. */}
           <div id={idFinDeLista} tabIndex={-1} role="group" aria-labelledby={`mas-erradas-${tareaId}`} className="outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco">
-            <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} />
+            <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} particular={particular} vocabulario={v} />
           </div>
         </>
       )}
