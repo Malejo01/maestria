@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { ALUMNA, DOCENTE, GRUPO_LENGUA, aparece, entrarComo } from './ayudas'
+import { ALUMNA, DOCENTE, GRUPO_LENGUA, aparece, contenido, entrarComo } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { carpetaDeCapturas } from './capturas'
@@ -65,7 +65,7 @@ for (const ancho of [360, 390]) {
     }
 
     // COM9f: dentro de la capa del cuestionario, el que se ve es el del encabezado; el flotante queda detrás, inerte.
-    const reportar = page.locator('[data-reportar-en-el-cuestionario]')
+    const reportar = contenido(page).locator('[data-reportar-en-el-cuestionario]')
     const barra = page.locator('[data-quiz-action-bar]').getByRole('button')
     await expect(page.getByText(/^1\/2$/)).toBeVisible()
     await expect(reportar).toBeVisible()
@@ -142,7 +142,7 @@ test('a 390 px: en la tarjeta del error, "Reportar" no tapa el final de la expli
   const final = tarjeta.getByText('FIN-DE-LA-EXPLICACION')
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   // COM9f: en el cuestionario, el botón de la capa (el flotante queda detrás, inerte).
-  const reportar = page.locator('[data-reportar-en-el-cuestionario]')
+  const reportar = contenido(page).locator('[data-reportar-en-el-cuestionario]')
   await expect(reportar).toBeVisible()
   await noTapa(reportar, final, 'final de la explicación del error (390)')
   await page.screenshot({ path: carpetaDeCapturas('p6-reportar/explicacion-error-390.png') })
