@@ -547,3 +547,81 @@ describe('COM2d · las puertas de siempre no cambian', () => {
     expect(h.guardAiCall).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('COM5 · el tope mensual del básico', () => {
+  const BASICO = { renuevaEl: '2027-02-01', cupo: { diagnostico: 1, practica: 4 } }
+  const accesoDelBasico = (quedan: { diagnostico: number; practica: number }) => ({ personal: true, ajena: false, acceso: { pase: null, quedan: { ...quedan, simulacro: 0 }, basico: BASICO } })
+  const INVITADO = { id: 'g1', role: 'ALUMNO', isGuest: true, displayName: 'Invitada', email: null }
+
+  it('1 · la quinta práctica da 402 con motivo y renuevaEl; no llama al guard, ni a generateQuiz, ni al banco', async () => {
+    h.accesoParaGenerar.mockResolvedValue(accesoDelBasico({ diagnostico: 1, practica: 0 }))
+    const respuesta = await POST(request({ autodidactaTipo: 'practica' }))
+    expect(respuesta.status).toBe(402)
+    expect(await respuesta.json()).toMatchObject({
+      questions: [],
+      pase: true,
+      motivo: 'tope_basico',
+      renuevaEl: '2027-02-01',
+      error: 'Ya hiciste las 4 prácticas gratis de este mes en esta materia. Tenés 4 más el 1 de febrero, o seguí ahora con un pase.',
+    })
+    expect(h.guardAiCall).not.toHaveBeenCalled()
+    expect(h.generateQuiz).not.toHaveBeenCalled()
+    expect(h.tieneLa080).not.toHaveBeenCalled()
+    expect(h.materiaParaElBanco).not.toHaveBeenCalled()
+    expect(h.preguntasDelTema).not.toHaveBeenCalled()
+    expect(h.registrarUso).not.toHaveBeenCalled()
+  })
+
+  it('con prácticas que quedan, pasa y sale del banco como siempre', async () => {
+    h.accesoParaGenerar.mockResolvedValue(accesoDelBasico({ diagnostico: 1, practica: 1 }))
+    const eventos = await leer(await POST(request({ autodidactaTipo: 'practica' })))
+    expect(eventos.filter((e) => e.tipo === 'pregunta')).toHaveLength(10)
+    expect(h.guardAiCall).not.toHaveBeenCalled()
+  })
+
+  it('2 · un segundo diagnóstico del mes da 402 con el texto del diagnóstico', async () => {
+    h.accesoParaGenerar.mockResolvedValue(accesoDelBasico({ diagnostico: 0, practica: 4 }))
+    const respuesta = await POST(request({ autodidactaTipo: 'diagnostico' }, null))
+    expect(respuesta.status).toBe(402)
+    expect(await respuesta.json()).toMatchObject({ motivo: 'tope_basico', error: expect.stringContaining('diagnóstico gratis de este mes') })
+    expect(h.guardAiCall).not.toHaveBeenCalled()
+  })
+
+  it('el diagnóstico de uno que no se terminó (el cupo sigue) no da 402', async () => {
+    h.accesoParaGenerar.mockResolvedValue(accesoDelBasico({ diagnostico: 1, practica: 0 }))
+    const respuesta = await POST(request({ autodidactaTipo: 'diagnostico' }, null))
+    expect(respuesta.status).not.toBe(402)
+  })
+
+  it('el invitado del portal también tiene el tope (hoy no tiene ninguno): 402 antes del banco y del guard', async () => {
+    h.getViewer.mockResolvedValue(INVITADO)
+    h.viewerParaMateriaDe.mockResolvedValue({ viewer: INVITADO, portal: { slug: 'demo', nombre: 'Instituto Demo' } })
+    h.grupoDeLaMateriaDelPortal.mockResolvedValue({ teacherProgramId: 57, abierto: true, practicaInvitados: true, temasAbiertos: null, subjectName: 'Probabilidad y Estadística', nivel: 'Superior', grado: null, units: COPIA })
+    h.accesoParaGenerar.mockResolvedValue(accesoDelBasico({ diagnostico: 1, practica: 0 }))
+    const respuesta = await POST(request({ autodidactaTipo: 'practica' }))
+    expect(respuesta.status).toBe(402)
+    expect(await respuesta.json()).toMatchObject({ motivo: 'tope_basico' })
+    expect(h.guardAiCall).not.toHaveBeenCalled()
+    expect(h.materiaParaElBanco).not.toHaveBeenCalled()
+  })
+
+  it('5 · sin el tope (sin `basico` en el acceso), el invitado del portal sigue sin 402 y un 402 de siempre no lleva motivo', async () => {
+    h.getViewer.mockResolvedValue(INVITADO)
+    h.viewerParaMateriaDe.mockResolvedValue({ viewer: INVITADO, portal: { slug: 'demo', nombre: 'Instituto Demo' } })
+    h.grupoDeLaMateriaDelPortal.mockResolvedValue({ teacherProgramId: 57, abierto: true, practicaInvitados: true, temasAbiertos: null, subjectName: 'Probabilidad y Estadística', nivel: 'Superior', grado: null, units: COPIA })
+    h.accesoParaGenerar.mockResolvedValue({ personal: true, ajena: false, acceso: { pase: null, quedan: { diagnostico: 0, practica: 0, simulacro: 0 } } })
+    expect((await POST(request({ autodidactaTipo: 'practica' }))).status).not.toBe(402)
+    h.getViewer.mockResolvedValue(ALUMNA)
+    h.viewerParaMateriaDe.mockResolvedValue(null)
+    const respuesta = await POST(request({ autodidactaTipo: 'practica' }, null))
+    expect(respuesta.status).toBe(402)
+    expect((await respuesta.json()).motivo).toBeUndefined()
+  })
+
+  it('el simulacro con el básico es del pase: 402 de siempre, sin motivo del tope', async () => {
+    h.accesoParaGenerar.mockResolvedValue(accesoDelBasico({ diagnostico: 1, practica: 4 }))
+    const respuesta = await POST(request({ autodidactaTipo: 'simulacro' }, null))
+    expect(respuesta.status).toBe(402)
+    expect((await respuesta.json()).motivo).toBeUndefined()
+  })
+})

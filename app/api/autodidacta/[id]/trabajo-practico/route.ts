@@ -52,6 +52,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const delPrograma = new Map(temasDelPrograma.map((t) => [normal(t), t]))
       const temas = limpiarTemas(pedido.temas).flatMap((t) => delPrograma.get(normal(t)) ?? [])
       if (temas.length === 0) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
+      // COM5 · El TP no es parte del básico (queda para revisar con Mauro): con el tope prendido pide el pase, antes del guard. También al invitado del portal.
+      if (materia.acceso.basico) {
+        return NextResponse.json({ error: AUTODIDACTA.topeDelBasico.trabajoPractico, pase: true, motivo: 'tope_basico', renuevaEl: materia.acceso.basico.renuevaEl }, { status: 402 })
+      }
       if (!esInvitado && !puedeGenerar(materia.acceso, 'practica')) return NextResponse.json({ error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
       const guard = await guardAiCall({ bucket: 'autodidacta', uso: 'rubrica_ensayo', nivel: 'Superior' })
       if (!guard.ok) return guard.response
