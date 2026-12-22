@@ -197,6 +197,16 @@ describe('CorregirTiposDialog', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
   })
 
+  it('EQB13.4b: si ninguna tiene corrección automática (via: null), no se ofrece «Reintentar»: volvería lo mismo', async () => {
+    respuestas.corregir = [
+      { status: 200, cuerpo: { propuestas: [{ indice: 0, problema: 'inecuacion-como-valor', antes: siNo, despues: null, via: null, motivo: 'No hay una corrección automática para este caso.' }] } },
+    ]
+    render(<CorregirTiposDialog quizId={41} preguntas={[siNo]} abierto onOpenChange={() => {}} alAplicar={() => {}} />)
+    expect(await screen.findByText(/No hay una corrección automática/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
   it('EQB13.4: el encabezado va alineado a la izquierda, como la lista, y las píldoras tienen borde', async () => {
     render(<CorregirTiposDialog quizId={41} preguntas={[siNo]} abierto onOpenChange={() => {}} alAplicar={() => {}} />)
     await screen.findByRole('button', { name: /Aplicar/ })
