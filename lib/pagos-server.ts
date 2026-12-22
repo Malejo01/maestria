@@ -146,7 +146,9 @@ export async function iniciarCheckout(params: {
   materia?: string | null
   /** BO2: la declaración «soy mayor de 18 o un adulto responsable paga», que el pase pide al pagar. */
   declaroAdulto?: boolean
-}): Promise<{ ok: true; url: string; pagoId: number; canje?: boolean } | { ok: false; error: string }> {
+  /** COM3 · El monto que la persona vio en el resumen. Si el servidor recalcula otro, no se cobra: `monto_cambio`. */
+  montoEsperado?: number
+}): Promise<{ ok: true; url: string; pagoId: number; canje?: boolean } | { ok: false; error: string; codigo?: 'monto_cambio' }> {
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()
   // BI4: el canje (monto 0) no pasa por Mercado Pago, así que no necesita el token; el resto sí.
   if (!token && !params.textoDelCodigo.trim()) return { ok: false, error: T.sinCheckout }
@@ -154,6 +156,8 @@ export async function iniciarCheckout(params: {
   if (resultado && !resultado.ok) return { ok: false, error: MOTIVO_DEL_RECHAZO[resultado.motivo] }
   const cobro = conMateria(cobroDelPedido(params.pedido, resultado, await descuentoDelPedido(params.userId, params.pedido)), params.materia)
   if (!cobro) return { ok: false, error: T.sinPrecio }
+  // COM3: lo que se vio tiene que ser lo que se cobra; si cambió (el código, el beneficio, el precio), se vuelve a mostrar antes de cobrar.
+  if (params.montoEsperado !== undefined && params.montoEsperado !== cobro.monto) return { ok: false, error: T.montoCambio, codigo: 'monto_cambio' }
   // COM3: si ganó el beneficio del instituto, el código ni se registra, ni se reserva ni se gasta.
   const codigoAplicado = cobro.descuentoInstituto ? null : resultado
   if (cobro.monto <= 0) {

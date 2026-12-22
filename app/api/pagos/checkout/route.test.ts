@@ -66,6 +66,20 @@ describe('POST /api/pagos/checkout', () => {
     expect(enviado.notification_url).toBe('http://localhost:3000/api/pagos/mercadopago')
   })
 
+  it('COM3 · montoEsperado: si el monto que se vio no es el que calcula el servidor, 409 monto_cambio, sin fila ni preferencia', async () => {
+    const res = await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1, codigo: 'fundadora-sil', montoEsperado: 20000 })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: T.montoCambio, codigo: 'monto_cambio' })
+    expect(insertado).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('COM3 · con el montoEsperado que coincide cobra normal', async () => {
+    const res = await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1, codigo: 'fundadora-sil', montoEsperado: 10000 })
+    expect(res.status).toBe(200)
+    expect(insertado?.[5]).toBe(10000)
+  })
+
   it('BQ2 · si Mercado Pago rechaza crear la preferencia: 502 con el texto de «no se pudo», sin link y queda en Sentry', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
     const res = await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1, codigo: 'fundadora-sil' })
