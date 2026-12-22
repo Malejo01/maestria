@@ -26,8 +26,6 @@ const IGNORAR = new Set(['node_modules', '.next', '.git', '.claude', 'docs', 'pu
 export const CON_MOTIVO: Record<string, string> = {
   'lib/question-migration.ts':
     'Compatibilidad con datos anteriores a la migración 013 (CLAUDE.md: «no lo limpies sin mirar»). Tiene test propio.',
-  'lib/programas-compartidos-banco-server.ts':
-    'COM2a: la capa de datos del banco del programa. La importan COM2c y COM2d (la ruta de la práctica y el armado); cuando estén, sacala de acá.',
   'lib/pregunta-alumno.ejemplos.ts':
     'Conjunto de ejemplos de las respuestas al alumno: lo importan ocho tests. Es un fixture que vive en lib/.',
 }

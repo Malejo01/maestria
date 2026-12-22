@@ -368,3 +368,12 @@ describe('bucket «extraccion_examen» (BB1)', () => {
     expect(evaluate('ayuda', 'docente', 20, 5).allowed).toBe(false)
   })
 })
+
+describe('bucket «banco_programa» (COM2c)', () => {
+  it('solo el admin lo usa: los demás roles quedan bloqueados y el admin saltea el límite', () => {
+    expect(evaluate('banco_programa', 'alumno', 0).allowed).toBe(false)
+    expect(evaluate('banco_programa', 'guest', 0).allowed).toBe(false)
+    expect(evaluate('banco_programa', 'docente', 0).allowed).toBe(false)
+    expect(evaluate('banco_programa', 'admin', 500).allowed).toBe(true)
+  })
+})

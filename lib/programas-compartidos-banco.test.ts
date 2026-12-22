@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { aptaParaElBanco, claveDeTema, motivoDeNoAptaParaElBanco, temasDelPrograma } from './programas-compartidos-banco'
+import type { CostosPorUso } from '@/lib/capacidad-del-piloto'
+import {
+  aptaParaElBanco, claveDeTema, costosPorTarifa, estimarCostoDelBanco, motivoDeNoAptaParaElBanco, PREGUNTAS_POR_TEMA_DEL_BANCO, temasDelPrograma,
+} from './programas-compartidos-banco'
 
 const buena = {
   type: 'multiple_choice',
@@ -77,5 +80,49 @@ describe('aptaParaElBanco usa las mismas reglas que la generación (no las copia
     expect(fuente).toMatch(/from '@\/lib\/avisos-de-clave'/)
     expect(fuente).toMatch(/from '@\/lib\/tipos-moodle'/)
     expect(fuente).not.toMatch(/subrayad/i)
+  })
+})
+
+// Los costos de CX4 (staging): una práctica con su verificación = USD 0,026727 de mediana y 0,044657 de p90.
+const CX4: CostosPorUso = {
+  generacion: { mediana: 0.02, p90: 0.035 },
+  verificador: { mediana: 0.006727, p90: 0.009657 },
+  verificacionesPorGeneracion: 1,
+}
+
+describe('estimarCostoDelBanco (C266)', () => {
+  it('16 temas de 15 preguntas: 36 generaciones, USD 0,96 de mediana y 1,61 de p90', () => {
+    const e = estimarCostoDelBanco({ temas: 16, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, costos: CX4 })
+    expect(PREGUNTAS_POR_TEMA_DEL_BANCO).toBe(15)
+    expect(e.generaciones).toBe(36)
+    expect(e.medianaUsd).toBeCloseTo(0.96, 2)
+    expect(e.p90Usd).toBeCloseTo(1.61, 2)
+    expect(e.sinMedir).toBe(false)
+  })
+  it('redondea para arriba dos veces: las tandas de 10 y el 1,5 del descarte', () => {
+    // 1 tema x 15 = 15 preguntas -> 2 generaciones de 10 -> x1,5 = 3
+    expect(estimarCostoDelBanco({ temas: 1, porTema: 15, costos: CX4 }).generaciones).toBe(3)
+    // 9 temas x 15 = 135 -> 14 -> 21
+    expect(estimarCostoDelBanco({ temas: 9, porTema: 15, costos: CX4 }).generaciones).toBe(21)
+  })
+  it('sin temas o sin preguntas no cuesta nada', () => {
+    expect(estimarCostoDelBanco({ temas: 0, porTema: 15, costos: CX4 })).toMatchObject({ generaciones: 0, medianaUsd: 0, p90Usd: 0 })
+    expect(estimarCostoDelBanco({ temas: 3, porTema: 0, costos: CX4 }).generaciones).toBe(0)
+  })
+  it('suma las verificaciones por generación al costo de cada generación', () => {
+    const e = estimarCostoDelBanco({ temas: 1, porTema: 10, costos: { ...CX4, verificacionesPorGeneracion: 3 } })
+    // 10 preguntas -> 1 generación -> x1,5 = 2 ; 2 x (0,02 + 3 x 0,006727)
+    expect(e.generaciones).toBe(2)
+    expect(e.medianaUsd).toBeCloseTo(2 * (0.02 + 3 * 0.006727), 6)
+  })
+  it('marca «sin medir» cuando los costos salen de la tarifa y no de filas', () => {
+    const c = costosPorTarifa((_modelo, entrada, salida) => (entrada + salida) / 1_000_000, 'gen', 'ver')
+    expect(c.sinMedir).toBe(true)
+    expect(estimarCostoDelBanco({ temas: 2, porTema: 15, costos: c }).sinMedir).toBe(true)
+    expect(c.generacion.p90).toBeGreaterThanOrEqual(c.generacion.mediana)
+  })
+  it('no lleva ningún precio escrito: los costos entran por parámetro', () => {
+    const fuente = readFileSync(join(process.cwd(), 'lib', 'programas-compartidos-banco.ts'), 'utf8')
+    expect(fuente).not.toMatch(/0[.,]0\d{2,}/)
   })
 })

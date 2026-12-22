@@ -1,3 +1,4 @@
+import type { CostosPorUso } from '@/lib/capacidad-del-piloto'
 import { avisosDeClave } from '@/lib/avisos-de-clave'
 import { problemaDeFormato } from '@/lib/consigna-sin-formato'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
@@ -88,3 +89,71 @@ export const PREGUNTAS_POR_TEMA_DEL_BANCO = 15
 
 export type OrigenDeBanco = 'lote' | 'reposicion' | 'pase'
 export type VerificacionDeBanco = 'ok' | 'no_aplica'
+
+// ─── COM2c · Cuánto cuesta armar el banco ─────────────────────────────────────────────────────────────────────
+
+/** Cuántas preguntas pide una llamada de generación. */
+export const PREGUNTAS_POR_GENERACION = 10
+/** Cubre lo que se descarta: el verificador, la dedup del tema y BW0. */
+export const FACTOR_DE_DESCARTE_DEL_BANCO = 1.5
+
+/** Los costos por uso (los de CX4, medidos en `ai_usage_log`) y si salen de una medición o de la tarifa. */
+export type CostosDelBanco = CostosPorUso & { sinMedir?: boolean }
+
+export interface EstimacionDelBanco {
+  /** ⌈⌈temas × porTema ÷ 10⌉ × 1,5⌉. */
+  generaciones: number
+  /** USD de una generación con sus verificaciones. */
+  porGeneracion: { mediana: number; p90: number }
+  medianaUsd: number
+  p90Usd: number
+  /** Los costos no se midieron: salen de la tarifa con tokens estimados. */
+  sinMedir: boolean
+}
+
+/**
+ * C266 · Lo que va a costar un lote, ANTES de gastar nada. Pura: los costos entran por parámetro (de `costosDeFilas` sobre
+ * `CONSULTA_DE_COSTOS`, o de `costosPorTarifa`). Ningún precio vive acá.
+ */
+export function estimarCostoDelBanco(params: { temas: number; porTema: number; costos: CostosDelBanco }): EstimacionDelBanco {
+  const { costos } = params
+  const temas = Math.max(0, Math.floor(Number(params.temas) || 0))
+  const porTema = Math.max(0, Math.floor(Number(params.porTema) || 0))
+  const generaciones = Math.ceil(Math.ceil((temas * porTema) / PREGUNTAS_POR_GENERACION) * FACTOR_DE_DESCARTE_DEL_BANCO)
+  const porGeneracion = {
+    mediana: costos.generacion.mediana + costos.verificacionesPorGeneracion * costos.verificador.mediana,
+    p90: costos.generacion.p90 + costos.verificacionesPorGeneracion * costos.verificador.p90,
+  }
+  return {
+    generaciones,
+    porGeneracion,
+    medianaUsd: generaciones * porGeneracion.mediana,
+    p90Usd: generaciones * porGeneracion.p90,
+    sinMedir: Boolean(costos.sinMedir),
+  }
+}
+
+/** Tokens supuestos de UNA generación de 10 preguntas y de UNA verificación (no son precios). Solo para cuando no hay filas medidas. */
+export const TOKENS_SUPUESTOS = {
+  generacion: { entrada: 3000, salida: 4000 },
+  verificacion: { entrada: 800, salida: 600 },
+  verificacionesPorGeneracion: 8,
+  /** El p90 se supone este múltiplo de la mediana. */
+  factorP90: 1.5,
+}
+
+/**
+ * Sin filas en `ai_usage_log`: los costos salen de la tarifa (`precio`, que es `estimateCostUsd`) con los tokens supuestos.
+ * Quedan marcados `sinMedir`.
+ */
+export function costosPorTarifa(precio: (modelo: string, entrada: number, salida: number) => number, modeloGeneracion: string, modeloVerificador: string): CostosDelBanco {
+  const gen = precio(modeloGeneracion, TOKENS_SUPUESTOS.generacion.entrada, TOKENS_SUPUESTOS.generacion.salida)
+  const ver = precio(modeloVerificador, TOKENS_SUPUESTOS.verificacion.entrada, TOKENS_SUPUESTOS.verificacion.salida)
+  const f = TOKENS_SUPUESTOS.factorP90
+  return {
+    generacion: { mediana: gen, p90: gen * f },
+    verificador: { mediana: ver, p90: ver * f },
+    verificacionesPorGeneracion: TOKENS_SUPUESTOS.verificacionesPorGeneracion,
+    sinMedir: true,
+  }
+}
