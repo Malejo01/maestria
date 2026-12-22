@@ -167,7 +167,7 @@ test.afterAll(async () => {
       const [p] = (await sql`SELECT COUNT(*)::int AS n FROM programas_compartidos WHERE slug LIKE ${'stgcy4%'}`) as { n: number }[]
       const usosDespues = await totalDeUsos()
       console.log(`[cy4] filas stg-cy4- después: usuarios ${u.n}, cursos ${c.n}, programas ${p.n}; ai_usage_log antes ${usosAntes}, después ${usosDespues}; pedidos de IA ${pedidosDeIA.length}`)
-      writeFileSync(SALIDA, JSON.stringify({ base: BASE, usosAntes, usosDespues, filasDespues: { usuarios: u.n, cursos: c.n, programas: p.n }, pedidosDeIA: pedidosDeIA.length, resultados }, null, 2))
+      writeFileSync(SALIDA, JSON.stringify({ base: BASE, usosAntes, usosDespues, filasDespues: { usuarios: u.n, cursos: c.n, programas: p.n }, pedidosDeIA: pedidosDeIA.length, chequeos, resultados }, null, 2))
     }
   } finally {
     for (const c of contextos) await c.close().catch(() => {})
@@ -230,16 +230,67 @@ async function entrarComoInvitada(ctx: BrowserContext, nombre: string) {
   return { id, userId: m.user_id }
 }
 
+/** DC1 · Las filas de una persona que mueve el traspaso, y a quién quedó reclamada (solo tiene sentido para la invitada). */
+type Filas = { materias: number; intentos: number; resultados: number; reclamadaPor: string | null }
+async function filasDe(userId: string): Promise<Filas> {
+  const sql = await sqlPromesa
+  const [f] = (await sql`
+    SELECT (SELECT COUNT(*)::int FROM teacher_programs WHERE user_id = ${userId}) AS materias,
+           (SELECT COUNT(*)::int FROM quiz_attempts WHERE user_id = ${userId}) AS intentos,
+           (SELECT COUNT(*)::int FROM autodidacta_resultados WHERE user_id = ${userId}) AS resultados,
+           (SELECT claimed_by_user_id FROM users WHERE id = ${userId}) AS "reclamadaPor"
+  `) as Filas[]
+  return f
+}
+
+/** DC1 · El último par sembrado (el de la carga que acaba de salir) y lo que tenía la invitada antes de abrir la portada. */
+type Par = { invitada: string; cuenta: string; antes: Filas }
+let ultimoPar: Par | null = null
+
 /** Una invitada con 2 prácticas y una cuenta nueva en el mismo contexto: lo que hay antes de abrir la portada (CX1, caso B). */
 async function invitadaYCuenta(browser: Browser, i: number, nombreDeLaCuenta = `stg-cy4 Cuenta ${i}`): Promise<Cookie[]> {
   const ctx = await contextoNuevo(browser)
-  await entrarComoInvitada(ctx, `stg-cy4-inv-${i}-${SUFIJO}`)
+  const inv = await entrarComoInvitada(ctx, `stg-cy4-inv-${i}-${SUFIJO}`)
   const sql = await sqlPromesa
   await sql`INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at) VALUES (${CUENTA_NUEVA(i)}, ${`${CUENTA_NUEVA(i)}@staging.invalid`}, ${nombreDeLaCuenta}, NULL, true, NULL, NOW(), NOW())`
   await entrarEn(ctx, CUENTA_NUEVA(i))
   const cookies = await ctx.cookies()
   await ctx.close()
+  ultimoPar = { invitada: inv.userId, cuenta: CUENTA_NUEVA(i), antes: await filasDe(inv.userId) }
   return cookies
+}
+
+/**
+ * DC1 · El chequeo de datos después de cada carga (tanda DC, «A/B»). `traspaso` (la 3): la invitada queda sin filas y reclamada por la
+ * cuenta, que tiene lo que tenía la invitada; se espera hasta 30 s porque el reclamo puede seguir en el servidor después de cerrar la
+ * página. `pregunta` (la 3b): no se mueve nada, ni la invitada se reclama; se mira a los 3 s de la carga.
+ */
+const chequeos: { pantalla: string; ok: boolean; detalle: string }[] = []
+async function chequearDatos(pantalla: string, caso: 'traspaso' | 'pregunta') {
+  const par = ultimoPar
+  if (!par) return
+  ultimoPar = null
+  let inv = await filasDe(par.invitada)
+  if (caso === 'traspaso') {
+    for (let t = 0; t < 60 && inv.reclamadaPor !== par.cuenta; t++) {
+      await new Promise((r) => setTimeout(r, 500))
+      inv = await filasDe(par.invitada)
+    }
+  } else {
+    await new Promise((r) => setTimeout(r, 3000))
+    inv = await filasDe(par.invitada)
+  }
+  const cuenta = await filasDe(par.cuenta)
+  const ok =
+    caso === 'traspaso'
+      ? inv.reclamadaPor === par.cuenta && inv.materias === 0 && inv.intentos === 0 && inv.resultados === 0 &&
+        cuenta.materias === par.antes.materias && cuenta.intentos === par.antes.intentos && cuenta.resultados === par.antes.resultados
+      : inv.reclamadaPor === null && inv.materias === par.antes.materias && inv.intentos === par.antes.intentos && inv.resultados === par.antes.resultados &&
+        cuenta.materias === 0 && cuenta.intentos === 0 && cuenta.resultados === 0
+  const detalle = `antes ${JSON.stringify(par.antes)} · invitada ${JSON.stringify(inv)} · cuenta ${JSON.stringify({ ...cuenta, reclamadaPor: undefined })}`
+  chequeos.push({ pantalla, ok, detalle })
+  if (!ok) console.log(`[cy4] chequeo de datos de ${pantalla} (${caso}) FALLÓ: ${detalle}`)
+  expect.soft(ok, `${pantalla}: chequeo de datos (${caso}) · ${detalle}`).toBe(true)
 }
 
 /** El navegador de la medición con la pantalla de un escritorio (el proyector de la ficha del admin); lo demás, igual. */
@@ -281,6 +332,40 @@ async function sonda(navegador: Pick<Browser, 'newContext'>, url: string, cookie
         }
       }).observe({ type: 'largest-contentful-paint', buffered: true })
     })
+    // DC1 · Paso 0: `fetch` envuelto para el reclamo (`/api/student/guest/claim`) y los RSC (el del `router.refresh()`). Tiempos desde el
+    // inicio de la navegación: cuándo sale, cuándo llegan los encabezados y cuándo termina el cuerpo (leído de una copia).
+    await pagina.addInitScript(() => {
+      type Pedido = { tipo: 'claim' | 'rsc'; ruta: string; prefetch: boolean; inicio: number; respuesta: number | null; fin: number | null; estado: number | null }
+      const w = window as unknown as { __pedidos: Pedido[] }
+      w.__pedidos = []
+      const original = window.fetch.bind(window)
+      window.fetch = (entrada: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : entrada.url
+        const encabezados = new Headers(init?.headers ?? (entrada instanceof Request ? entrada.headers : undefined))
+        const claim = url.includes('/api/student/guest/claim')
+        const rsc = encabezados.get('rsc') === '1' || /[?&]_rsc=/.test(url)
+        if (!claim && !rsc) return original(entrada, init)
+        const p: Pedido = {
+          tipo: claim ? 'claim' : 'rsc',
+          ruta: new URL(url, location.href).pathname,
+          prefetch: encabezados.has('next-router-prefetch') || encabezados.has('next-router-segment-prefetch'),
+          inicio: performance.now(),
+          respuesta: null,
+          fin: null,
+          estado: null,
+        }
+        w.__pedidos.push(p)
+        return original(entrada, init).then((res) => {
+          p.respuesta = performance.now()
+          p.estado = res.status
+          res.clone().arrayBuffer().then(
+            () => { p.fin = performance.now() },
+            () => {},
+          )
+          return res
+        })
+      }
+    })
     const respuesta = await pagina.goto(url, { waitUntil: 'load', timeout: 120_000 })
     let apareceMs: number | null = null
     if (esperar) {
@@ -295,7 +380,24 @@ async function sonda(navegador: Pick<Browser, 'newContext'>, url: string, cookie
     }
     await pagina.waitForTimeout(1500)
     const lcp = await pagina.evaluate(() => (window as unknown as { __lcp: string }).__lcp)
-    return { estado: respuesta?.status() ?? 0, finalUrl: pagina.url(), lcpElemento: lcp, apareceMs: apareceMs == null ? null : Math.round(apareceMs) }
+    const pedidos = await pagina.evaluate(
+      () => (window as unknown as { __pedidos: { tipo: string; ruta: string; prefetch: boolean; inicio: number; respuesta: number | null; fin: number | null; estado: number | null }[] }).__pedidos,
+    )
+    // El reclamo es el primero; el RSC del refresco es el primero que no es prefetch y sale después de la respuesta del reclamo.
+    const claim = pedidos.find((p) => p.tipo === 'claim')
+    const rsc = claim?.respuesta != null ? pedidos.find((p) => p.tipo === 'rsc' && !p.prefetch && p.inicio >= (claim.respuesta as number)) : undefined
+    const r = (n: number | null | undefined) => (n == null ? null : Math.round(n))
+    const paso0 = {
+      claimSale: r(claim?.inicio),
+      claimMs: claim?.fin != null ? r(claim.fin - claim.inicio) : null,
+      claimEstado: claim?.estado ?? null,
+      rscSale: r(rsc?.inicio),
+      rscMs: rsc?.fin != null ? r(rsc.fin - rsc.inicio) : null,
+      rscTermina: r(rsc?.fin),
+      rscEstado: rsc?.estado ?? null,
+      otrosRsc: pedidos.filter((p) => p.tipo === 'rsc' && p !== rsc).map((p) => `${p.prefetch ? 'prefetch ' : ''}${p.ruta}`),
+    }
+    return { estado: respuesta?.status() ?? 0, finalUrl: pagina.url(), lcpElemento: lcp, apareceMs: apareceMs == null ? null : Math.round(apareceMs), paso0 }
   } finally {
     await ctx.close()
   }
@@ -308,9 +410,10 @@ async function medirPantalla(
   nombre: string,
   url: string,
   cookies: Cookie[],
-  { cargas = 3, rutaEsperada, esperar, selector, cookiesPorCarga }: { cargas?: number; rutaEsperada: RegExp; esperar?: string; selector?: string; cookiesPorCarga?: () => Promise<Cookie[]> },
+  { cargas = 3, rutaEsperada, esperar, selector, cookiesPorCarga, chequeo }: { cargas?: number; rutaEsperada: RegExp; esperar?: string; selector?: string; cookiesPorCarga?: () => Promise<Cookie[]>; chequeo?: () => Promise<void> },
 ) {
   const reconocimiento = await sonda(navegador, url, cookiesPorCarga ? await cookiesPorCarga() : cookies, esperar, selector)
+  await chequeo?.()
   const anduvo = reconocimiento.estado === 200 && rutaEsperada.test(new URL(reconocimiento.finalUrl).pathname)
   if (!anduvo) {
     resultados.push({ pantalla: nombre, url, medida: false, motivo: `estado ${reconocimiento.estado}, terminó en ${new URL(reconocimiento.finalUrl).pathname}`, reconocimiento })
@@ -319,6 +422,7 @@ async function medirPantalla(
   const tomas: Medida[] = []
   for (let i = 0; i < cargas; i++) {
     tomas.push((await medirPagina(navegador, url, { cookies: (cookiesPorCarga ? await cookiesPorCarga() : cookies) as never[], red: '4g-lenta', cpu: 4 })) as Medida)
+    await chequeo?.()
   }
   const m = (k: keyof Medida) => mediana(tomas.map((t) => t[k] as number | null))
   const fila = {
@@ -330,6 +434,7 @@ async function medirPantalla(
     tomas: tomas.map((t) => ({ lcp: redondo(t.lcp), cls: Math.round(t.cls * 1000) / 1000, tbt: redondo(t.tbt), js: t.js, final: new URL(t.finalUrl).pathname })),
     lcpElemento: reconocimiento.lcpElemento,
     apareceMs: reconocimiento.apareceMs,
+    paso0: [reconocimiento.paso0],
   }
   resultados.push(fila)
   console.log(`[cy4] ${nombre}: ${JSON.stringify(fila.mediana)} · LCP en ${fila.lcpElemento}${fila.apareceMs != null ? ` · «${esperar}» a los ${fila.apareceMs} ms` : ''}`)
@@ -356,15 +461,22 @@ test('3 · la portada con cuenta que trae la cookie de una invitada con una prá
     rutaEsperada: /\/i\/instituto-demo$/,
     esperar: PORTAL.portada.seguiCon,
     cookiesPorCarga: nuevoPar,
+    chequeo: () => chequearDatos('3', 'traspaso'),
   })
   // La mediana del tiempo hasta «Seguí con…»: dos reconocimientos más (el primero ya salió en la fila).
   const extra: number[] = []
+  const paso0: unknown[] = []
   for (let i = 0; i < 2; i++) {
     const r = await sonda(browser, `${BASE}/i/${SLUG}`, await nuevoPar(), PORTAL.portada.seguiCon)
+    await chequearDatos('3', 'traspaso')
     if (r.apareceMs != null) extra.push(r.apareceMs)
+    paso0.push(r.paso0)
   }
   const fila = resultados.find((r) => String(r.pantalla).startsWith('3 ·')) as Record<string, unknown> | undefined
   if (fila) {
+    fila.paso0 = [...(fila.paso0 as unknown[]), ...paso0]
+    fila.chequeos = chequeos.filter((c) => c.pantalla === '3')
+    console.log(`[cy4] 3 · Paso 0: ${JSON.stringify(fila.paso0)}`)
     const todos = [fila.apareceMs as number | null, ...extra].filter((v): v is number => v != null)
     fila.seguiConMs = todos
     fila.seguiConMediana = mediana(todos)
@@ -383,14 +495,21 @@ test('3b · la misma portada con el nombre de la cuenta distinto al de la invita
     esperar: marca,
     selector: '[data-pregunta-del-traspaso]',
     cookiesPorCarga: nuevoPar,
+    chequeo: () => chequearDatos('3b', 'pregunta'),
   })
   const extra: number[] = []
+  const paso0: unknown[] = []
   for (let i = 0; i < 2; i++) {
     const r = await sonda(browser, `${BASE}/i/${SLUG}`, await nuevoPar(), marca, '[data-pregunta-del-traspaso]')
+    await chequearDatos('3b', 'pregunta')
     if (r.apareceMs != null) extra.push(r.apareceMs)
+    paso0.push(r.paso0)
   }
   const fila = resultados.find((r) => String(r.pantalla).startsWith('3b ·')) as Record<string, unknown> | undefined
   if (fila) {
+    fila.paso0 = [...(fila.paso0 as unknown[]), ...paso0]
+    fila.chequeos = chequeos.filter((c) => c.pantalla === '3b')
+    console.log(`[cy4] 3b · Paso 0: ${JSON.stringify(fila.paso0)}`)
     const todos = [fila.apareceMs as number | null, ...extra].filter((v): v is number => v != null)
     fila.preguntaMs = todos
     fila.preguntaMediana = mediana(todos)
