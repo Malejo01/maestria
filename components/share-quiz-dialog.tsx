@@ -171,7 +171,7 @@ function ShareQuizDialogConEstado({
           if (propio) {
             if (vigente()) {
               setGrupos([])
-              setError(propio)
+              setError(textoDelError(new Error(propio), T.mandar.fallo))
             }
             return
           }
