@@ -27,7 +27,7 @@ export function Portada({
   paso: pasoInicial = { carrera: null, anio: null },
 }: {
   portal: PortalDeInstituto
-  quien: { nombre: string; esInvitado: boolean } | null
+  quien: { nombre: string; esInvitado: boolean; rol?: string | null } | null
   /** BY5 · Materias que esta persona ya empezó en este instituto (hasta 3). */
   empezadas?: { id: number; nombre: string; unidades?: number; temas?: number }[]
   /** CW4 · Cuántas preguntas toca repasar hoy en cada materia empezada, por nombre. */
@@ -133,11 +133,13 @@ export function Portada({
         <h1 className="titulo-l break-words text-texto">{portal.nombre}</h1>
         {/* COM9b: una sola frase en el color principal. La descripción del instituto manda; la genérica, que la repite, queda suave (sin descripción, ella es la principal). */}
         {portal.descripcion && <p className="cuerpo-s break-words text-texto">{portal.descripcion}</p>}
-        {/* COM9b: con cuenta no se dice «No hace falta cuenta»: se ofrece volver a sus materias. */}
+        {/* COM9b: con cuenta no se dice «No hace falta cuenta»: la alumna ve «Ir a mis materias»; el docente, nada de las dos. */}
         {quien && !quien.esInvitado ? (
-          <Link href="/autodidacta" className="inline-flex min-h-11 w-fit items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
-            {PORTAL.portada.irAMisMaterias}
-          </Link>
+          quien.rol === 'ALUMNO' && (
+            <Link href="/autodidacta" className="inline-flex min-h-11 w-fit items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
+              {PORTAL.portada.irAMisMaterias}
+            </Link>
+          )
         ) : (
           <p className={portal.descripcion ? 'cuerpo-s text-texto-suave' : 'cuerpo-s text-texto'}>{PORTAL.portada.sinCuenta}</p>
         )}

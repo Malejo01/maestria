@@ -40,27 +40,32 @@ describe('QuizEngine · COM9b · el enunciado no queda tapado al mostrar la expl
   })
   afterEach(() => {
     Element.prototype.getBoundingClientRect = original
+    document.querySelector('[data-intruso]')?.remove()
   })
   const responder = (medidas: Record<string, ReturnType<typeof rect>>) => {
+    // Un <header> de la página de atrás, antes en el documento: no tiene que confundirse con el encabezado del cuestionario.
+    const intruso = document.createElement('header')
+    intruso.setAttribute('data-intruso', '')
+    document.body.prepend(intruso)
     act(() => store().startQuiz(config, [q('a'), q('b')]))
     render(<QuizEngine />)
     act(() => void screen.getAllByRole('radio')[1].click())
     Element.prototype.getBoundingClientRect = function (this: Element) {
-      for (const [attr, r] of Object.entries(medidas)) if (this.hasAttribute(attr) || this.tagName.toLowerCase() === attr) return r
+      for (const [attr, r] of Object.entries(medidas)) if (this.hasAttribute(attr) || false) return r
       return original.call(this)
     }
     act(() => void screen.getByRole('button', { name: 'Verificar' }).click())
   }
 
   it('si bajar hasta la explicación sacaría el enunciado por arriba de la barra, se alinea el enunciado', () => {
-    responder({ 'data-quiz-action-bar': rect(700, 800), 'data-retroalimentacion': rect(400, 1100), 'data-enunciado': rect(100, 250), header: rect(0, 60) })
+    responder({ 'data-quiz-action-bar': rect(700, 800), 'data-retroalimentacion': rect(400, 1100), 'data-enunciado': rect(100, 250), 'data-quiz-header': rect(0, 60), 'data-intruso': rect(-2000, -1000) })
     expect(llamadas).toHaveLength(1)
     expect(llamadas[0].el.hasAttribute('data-enunciado')).toBe(true)
     expect(llamadas[0].opts).toMatchObject({ block: 'start' })
   })
 
   it('si entran las dos cosas, se sigue mostrando la explicación como antes', () => {
-    responder({ 'data-quiz-action-bar': rect(700, 800), 'data-retroalimentacion': rect(300, 600), 'data-enunciado': rect(100, 250), header: rect(0, 60) })
+    responder({ 'data-quiz-action-bar': rect(700, 800), 'data-retroalimentacion': rect(300, 600), 'data-enunciado': rect(100, 250), 'data-quiz-header': rect(0, 60) })
     expect(llamadas).toHaveLength(1)
     expect(llamadas[0].el.hasAttribute('data-retroalimentacion')).toBe(true)
     expect(llamadas[0].opts).toMatchObject({ block: 'nearest' })

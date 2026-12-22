@@ -24,7 +24,7 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
   const portal = await leerPortal(slug)
   if (!portal) notFound()
   const viewer = await getViewer()
-  const quien = viewer ? { nombre: viewer.displayName, esInvitado: viewer.isGuest } : null
+  const quien = viewer ? { nombre: viewer.displayName, esInvitado: viewer.isGuest, rol: viewer.role } : null
   // CX1 · Una cuenta con la cookie de OTRO invitado vigente tiene un traspaso pendiente (como en `/aulas`): solo se LEE la cookie, lo escribe
   // el POST del navegador. Sin cuenta o sin cookie no se lee nada más: la portada anónima no cambia.
   let traspasoPendiente = false

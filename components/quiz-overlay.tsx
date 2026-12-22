@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { CUESTIONARIO_A_PANTALLA } from '@/lib/textos'
-import { useFocoDentro } from '@/hooks/use-foco-dentro'
+import { CONTROLES, useFocoDentro } from '@/hooks/use-foco-dentro'
 import { useFondoInerte } from '@/hooks/use-fondo-inerte'
 import { useAppStore } from '@/lib/store'
 import { LoadingScreen } from './loading-screen'
@@ -39,7 +39,7 @@ export function QuizOverlay() {
   useEffect(() => {
     const elemento = capa.current
     if (!abierto || !elemento || elemento.contains(document.activeElement)) return
-    const primero = elemento.querySelector<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')
+    const primero = Array.from(elemento.querySelectorAll<HTMLElement>(CONTROLES)).find((c) => !c.matches(':disabled'))
     ;(primero ?? elemento).focus({ preventScroll: true })
   }, [abierto])
 
@@ -109,6 +109,7 @@ export function QuizOverlay() {
   // lock and pointer-events, so opening one from inside the quiz (the unsaved
   // changes prompt, "Explicar con IA", "Revancha") froze the page with no
   // visible way out.
+  // COM9b: `aria-describedby={undefined}` va explícito: la capa es la pantalla entera, no hay un texto que la describa, y tests/dialogos-con-nombre.test.ts lo exige.
   return (
     <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_A_PANTALLA.etiqueta} aria-describedby={undefined} tabIndex={-1} className="fixed inset-0 z-40 bg-background overflow-y-auto outline-none">
       {activeView === 'loading' && <LoadingScreen />}

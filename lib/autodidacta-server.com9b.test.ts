@@ -44,3 +44,12 @@ describe('COM9b · volverAlInstituto', () => {
     expect(materia?.volverAlInstituto).toBeUndefined()
   })
 })
+
+describe('COM9b · el invitado del portal', () => {
+  it('trae `portal` cargado, no trae volverAlInstituto y el portal se consulta una sola vez', async () => {
+    const materia = await leerMateriaPersonal('inv-1', 7, HOY, { invitado: true })
+    expect(materia?.portal).toEqual(PORTAL)
+    expect(materia?.volverAlInstituto).toBeUndefined()
+    expect(m.portalDeLaMateria).toHaveBeenCalledTimes(1)
+  })
+})

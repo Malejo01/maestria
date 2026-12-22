@@ -530,7 +530,7 @@ export function ResultsScreen() {
         <h1 ref={titulo} tabIndex={-1} className="text-2xl sm:text-3xl font-black text-texto outline-none">
           {emotionalInfo.title}
         </h1>
-        <p className={cn("nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed", MARGEN_LATERAL_EN_CELULAR)}>
+        <p className={cn('nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed', MARGEN_LATERAL_EN_CELULAR)}>
           {emotionalInfo.subtitle}
         </p>
       </header>

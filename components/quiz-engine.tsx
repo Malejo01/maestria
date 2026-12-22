@@ -818,7 +818,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       // COM9b: si para ver la explicación entera hay que bajar tanto que el enunciado sale por arriba (bajo el encabezado fijo), gana el
       // enunciado: se alinea al inicio y la explicación se sigue con el scroll. Con las dos a la vista, como siempre.
       const enunciado = document.querySelector<HTMLElement>('[data-enunciado]')
-      const encabezado = document.querySelector<HTMLElement>('header')
+      const encabezado = document.querySelector<HTMLElement>('[data-quiz-header]')
       if (enunciado) {
         const bajar = Math.max(0, caja.getBoundingClientRect().bottom - (barra.getBoundingClientRect().top - 16))
         const techo = encabezado?.getBoundingClientRect().bottom ?? 0
@@ -1009,7 +1009,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       )}
 
       {/* Header with Progress */}
-      <header className="sticky top-0 z-20 bg-superficie-tarjeta border-b-2 border-borde">
+      <header data-quiz-header="" className="sticky top-0 z-20 bg-superficie-tarjeta border-b-2 border-borde">
         <div className="px-4 py-3 flex items-center gap-4">
           <Button
             variant="ghost"

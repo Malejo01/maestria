@@ -24,9 +24,14 @@ afterEach(cleanup)
 
 describe('Portada · COM9b', () => {
   it('con una cuenta: no dice «No hace falta cuenta» y ofrece «Ir a mis materias» hacia /autodidacta', () => {
-    render(<Portada portal={portal()} quien={{ nombre: 'Ana Pérez', esInvitado: false }} />)
+    render(<Portada portal={portal()} quien={{ nombre: 'Ana Pérez', esInvitado: false, rol: 'ALUMNO' }} />)
     expect(screen.queryByText(PORTAL.portada.sinCuenta)).toBeNull()
     expect(screen.getByRole('link', { name: PORTAL.portada.irAMisMaterias }).getAttribute('href')).toBe('/autodidacta')
+  })
+  it('con un docente: ni «No hace falta cuenta» ni «Ir a mis materias» (las materias son de alumnas)', () => {
+    render(<Portada portal={portal()} quien={{ nombre: 'Marta', esInvitado: false, rol: 'DOCENTE' }} />)
+    expect(screen.queryByText(PORTAL.portada.sinCuenta)).toBeNull()
+    expect(screen.queryByRole('link', { name: PORTAL.portada.irAMisMaterias })).toBeNull()
   })
   it('sin nadie o con un invitado: la frase de siempre y sin ese enlace', () => {
     const { rerender } = render(<Portada portal={portal()} quien={null} />)

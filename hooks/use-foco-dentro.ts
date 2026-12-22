@@ -2,7 +2,7 @@
 
 import { useEffect, type RefObject } from 'react'
 
-const CONTROLES = 'button, [href], input, select, textarea, summary, [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
+export const CONTROLES = 'button, [href], input, select, textarea, summary, [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
 
 /** Los controles que se pueden tocar: habilitados (también por un `fieldset` deshabilitado), no inertes, visibles y dibujados. */
 function controlesDe(capa: HTMLElement, tambien?: string): HTMLElement[] {
