@@ -7,7 +7,7 @@ import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { tareaDeLaUrl } from '@/lib/quien-hizo'
 import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useReducedMotion } from 'framer-motion'
 import { Trash2, Users } from 'lucide-react'
@@ -200,6 +200,18 @@ export function TareasDelGrupo({
   const tareaAbierta = delGrupo.find((t) => t.id === pedida?.id) ?? null
   const individualAbierta = individualesDe(tareas).find((t) => t.id === pedida?.id) ?? null
   const planillaRef = useRef<HTMLDivElement>(null)
+  // EQB6.3b · H06: la región se nombra con el título visible de la planilla; Escape la oculta y vuelve a «Ocultar».
+  const idTituloPlanilla = useId()
+  const botonOcultarRef = useRef<HTMLButtonElement>(null)
+  function escapeOculta(e: KeyboardEvent<HTMLElement>) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return
+    // Un menú o un diálogo abierto desde la planilla cierra con su propio Escape.
+    if ((e.target as HTMLElement).closest('[role="menu"], [role="dialog"], [role="alertdialog"]')) return
+    e.preventDefault()
+    const boton = botonOcultarRef.current
+    verQuienes(null)
+    boton?.focus()
+  }
   const sinMovimiento = useReducedMotion()
   const idAbierta = tareaAbierta?.id ?? individualAbierta?.id ?? null
   // AT6b · «Ver quién» de «Esta semana» llega con `&faltan=<tarea>`: se abre «Quién falta» de esa tarea y la página va hasta ella.
@@ -338,6 +350,7 @@ export function TareasDelGrupo({
             <div className="flex flex-wrap gap-2">
               <Boton
                 data-recorrido="grupo-quienes"
+                ref={tareaAbierta?.id === tarea.id ? botonOcultarRef : undefined}
                 variante={tareaAbierta?.id === tarea.id ? 'principal' : 'secundario'}
                 aria-expanded={tareaAbierta?.id === tarea.id}
                 aria-controls={tareaAbierta?.id === tarea.id ? ID_PLANILLA : undefined}
@@ -394,12 +407,15 @@ export function TareasDelGrupo({
           id={ID_PLANILLA}
           role="region"
           aria-label={T0.planilla.titulo(tareaAbierta.title)}
+          aria-labelledby={idTituloPlanilla}
+          onKeyDown={escapeOculta}
           tabIndex={-1}
           data-planilla-abierta=""
           className="flex min-w-0 scroll-mt-24 flex-col gap-2 rounded-md border border-borde p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco sm:p-4"
         >
           <PlanillaDeTarea
             key={tareaAbierta.id}
+            idTitulo={idTituloPlanilla}
             grupoId={grupoId}
             tareaId={tareaAbierta.id}
             titulo={tareaAbierta.title}
@@ -465,8 +481,9 @@ export function TareasDelGrupo({
                 </span>
                 {/* EQB1.2 · «Ver quién la hizo» de Mis tareas también llega a una tarea armada para un solo alumno. */}
                 {individualAbierta?.id === tarea.id && (
-                  <div ref={planillaRef} className="flex w-full flex-col gap-3 border-t border-borde pt-4">
+                  <div ref={planillaRef} role="region" aria-label={T0.planilla.titulo(tarea.title)} aria-labelledby={idTituloPlanilla} onKeyDown={escapeOculta} className="flex w-full flex-col gap-3 border-t border-borde pt-4">
                     <Boton
+                      ref={botonOcultarRef}
                       variante="principal"
                       className="self-start"
                       aria-expanded
@@ -478,6 +495,7 @@ export function TareasDelGrupo({
                     </Boton>
                     <PlanillaDeTarea
                       key={tarea.id}
+                      idTitulo={idTituloPlanilla}
                       grupoId={grupoId}
                       tareaId={tarea.id}
                       titulo={tarea.title}

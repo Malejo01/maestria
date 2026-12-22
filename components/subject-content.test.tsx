@@ -83,6 +83,14 @@ afterEach(() => {
 })
 
 describe('SubjectContent · AM5 parte 2', () => {
+  it('EQB6.3b · el título de la materia es un h2 por defecto y respeta `nivelDelTitulo`', () => {
+    const { unmount } = render(<SubjectContent subject={subject} />)
+    expect(screen.getAllByRole('heading', { level: 2, name: subject.name }).length).toBe(1)
+    unmount()
+    render(<SubjectContent subject={subject} nivelDelTitulo={4} />)
+    expect(screen.getAllByRole('heading', { level: 4, name: subject.name }).length).toBe(1)
+  })
+
   it('docente: «Generar» abre la revisión, con el mismo cuerpo de siempre y sin pedir nada antes', async () => {
     render(<SubjectContent subject={subject} />)
     fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))

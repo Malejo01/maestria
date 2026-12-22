@@ -28,7 +28,14 @@ vi.mock('@/components/share-quiz-dialog', () => ({
   ShareQuizDialog: (p: { open: boolean; onOpenChange: (abre: boolean) => void }) =>
     p.open ? <button type="button" onClick={() => p.onOpenChange(false)}>cerrar-copia</button> : null,
 }))
-vi.mock('./planilla-de-tarea', () => ({ PlanillaDeTarea: (p: { tareaId: number; particular?: boolean }) => <div data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))} /> }))
+vi.mock('./planilla-de-tarea', () => ({
+  PlanillaDeTarea: (p: { tareaId: number; particular?: boolean; idTitulo?: string }) => (
+    <div data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))}>
+      <h3 id={p.idTitulo}>Titulo {p.tareaId}</h3>
+      <button type="button">dentro</button>
+    </div>
+  ),
+}))
 
 const tarea = (id: number, extra: Partial<TareaDelInforme> = {}): TareaDelInforme => ({
   id,
@@ -602,5 +609,55 @@ describe('TareasDelGrupo · EQB2.2 · la planilla abierta ocupa todo el ancho', 
     expect(region.previousElementSibling?.tagName).toBe('UL')
     expect(screen.getByRole('button', { name: /^Ocultar/ }).getAttribute('aria-controls')).toBe(region.id)
     expect(document.querySelectorAll('[data-planilla]')).toHaveLength(1)
+  })
+})
+
+describe('TareasDelGrupo · EQB6.3b · H06 · la región se nombra y Escape oculta', () => {
+  it('el grupo: aria-labelledby apunta al h3 de la planilla, también al cambiar de tarea', () => {
+    consultaActual = 'tarea=10'
+    const { rerender } = render(<TareasDelGrupo grupoId={4} tareas={[tarea(10), tarea(11)]} alCambiar={vi.fn()} />)
+    const region = () => document.querySelector('[data-planilla-abierta]') as HTMLElement
+    expect(region().getAttribute('aria-labelledby')).toBe(document.querySelector('[data-planilla="10"] h3')!.id)
+    consultaActual = 'tarea=11'
+    rerender(<TareasDelGrupo grupoId={4} tareas={[tarea(10), tarea(11)]} alCambiar={vi.fn()} />)
+    expect(region().getAttribute('aria-labelledby')).toBe(document.querySelector('[data-planilla="11"] h3')!.id)
+    expect(document.querySelector('[data-planilla="11"] h3')!.textContent).toBe('Titulo 11')
+  })
+
+  it('el grupo: Escape dentro de la planilla la oculta y devuelve el foco a «Ocultar»', async () => {
+    reemplazar.mockClear()
+    consultaActual = 'tarea=11'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10), tarea(11)]} alCambiar={vi.fn()} />)
+    const dentro = screen.getByRole('button', { name: 'dentro' })
+    dentro.focus()
+    await rapido().keyboard('{Escape}')
+    expect(String(reemplazar.mock.calls[0][0])).not.toContain('tarea=')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Ocultar/ }))
+  })
+
+  it('Escape que viene de un menú o diálogo abierto no oculta la planilla', async () => {
+    reemplazar.mockClear()
+    consultaActual = 'tarea=11'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10), tarea(11)]} alCambiar={vi.fn()} />)
+    const menu = document.createElement('div')
+    menu.setAttribute('role', 'menu')
+    const item = document.createElement('button')
+    menu.appendChild(item)
+    document.querySelector('[data-planilla="11"]')!.appendChild(menu)
+    item.focus()
+    await rapido().keyboard('{Escape}')
+    expect(reemplazar).not.toHaveBeenCalled()
+  })
+
+  it('el individual: región con aria-labelledby, y Escape oculta y devuelve el foco a «Ocultar»', async () => {
+    reemplazar.mockClear()
+    consultaActual = 'tareaDe=3'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(12, { teacherQuizId: 3, individual: true, destinatario: 'Lucía' })]} alCambiar={vi.fn()} particular />)
+    const region = screen.getByRole('region')
+    expect(region.getAttribute('aria-labelledby')).toBe(document.querySelector('[data-planilla="12"] h3')!.id)
+    screen.getByRole('button', { name: 'dentro' }).focus()
+    await rapido().keyboard('{Escape}')
+    expect(String(reemplazar.mock.calls[0][0])).not.toContain('tareaDe')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Ocultar/ }))
   })
 })

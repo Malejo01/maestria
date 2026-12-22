@@ -665,7 +665,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                         {abierto && !sinCupo && (
                           <div className="border-t border-borde pt-4">
                             <p className="cuerpo-s mb-3 text-texto-suave">{T.grupos.practicaDetalle}</p>
-                            <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} />
+                            <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} nivelDelTitulo={4} />
                           </div>
                         )}
                       </div>
