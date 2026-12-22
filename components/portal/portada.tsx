@@ -131,8 +131,16 @@ export function Portada({
     <div className="flex w-full max-w-xl flex-col gap-6 self-start md:max-w-3xl md:self-center">
       <header className="flex flex-col gap-2">
         <h1 className="titulo-l break-words text-texto">{portal.nombre}</h1>
-        {portal.descripcion && <p className="cuerpo-s break-words text-texto-suave">{portal.descripcion}</p>}
-        <p className="cuerpo-s text-texto">{PORTAL.portada.sinCuenta}</p>
+        {/* COM9b: una sola frase en el color principal. La descripción del instituto manda; la genérica, que la repite, queda suave (sin descripción, ella es la principal). */}
+        {portal.descripcion && <p className="cuerpo-s break-words text-texto">{portal.descripcion}</p>}
+        {/* COM9b: con cuenta no se dice «No hace falta cuenta»: se ofrece volver a sus materias. */}
+        {quien && !quien.esInvitado ? (
+          <Link href="/autodidacta" className="inline-flex min-h-11 w-fit items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
+            {PORTAL.portada.irAMisMaterias}
+          </Link>
+        ) : (
+          <p className={portal.descripcion ? 'cuerpo-s text-texto-suave' : 'cuerpo-s text-texto'}>{PORTAL.portada.sinCuenta}</p>
+        )}
         {quien && primerNombre && (
           <p className="flex flex-wrap items-center gap-x-3 cuerpo-s text-texto">
             <span>{PORTAL.portada.hola(primerNombre)}</span>

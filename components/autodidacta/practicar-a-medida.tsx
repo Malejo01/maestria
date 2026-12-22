@@ -10,6 +10,8 @@ import { CANTIDADES_DE_PRACTICA, cantidadEscrita, rotuloDeUnidad, temasParaPract
 import { AUTODIDACTA, TRABAJO_PRACTICO } from '@/lib/textos'
 import type { QuestionType } from '@/lib/types'
 import { TIPOS_DE_TRABAJO, TIPO_DE_TRABAJO_POR_DEFECTO, type TipoDeTrabajo } from '@/lib/trabajo-practico'
+import { cn } from '@/lib/utils'
+import { MARGEN_LATERAL_EN_CELULAR } from '@/lib/reserva-del-reporte'
 
 const T = AUTODIDACTA.practicar
 
@@ -200,7 +202,7 @@ export function PracticarAMedida({
               <Opcion activa={tipo === 'cuestionario'} aria-describedby={`${base}-d-cuestionario`} onClick={() => setTipo('cuestionario')}>
                 {T.cuestionario}
               </Opcion>
-              <p id={`${base}-d-cuestionario`} className="nota text-texto-suave">
+              <p id={`${base}-d-cuestionario`} className={cn('nota text-texto-suave', MARGEN_LATERAL_EN_CELULAR)}>
                 {T.cuestionarioDetalle}
               </p>
             </div>
@@ -208,7 +210,7 @@ export function PracticarAMedida({
               <Opcion activa={tipo === 'trabajo_practico'} aria-describedby={`${base}-d-trabajo`} onClick={() => setTipo('trabajo_practico')}>
                 {T.trabajoPractico}
               </Opcion>
-              <p id={`${base}-d-trabajo`} className="nota text-texto-suave">
+              <p id={`${base}-d-trabajo`} className={cn('nota text-texto-suave', MARGEN_LATERAL_EN_CELULAR)}>
                 {T.trabajoPracticoDetalle}
               </p>
             </div>

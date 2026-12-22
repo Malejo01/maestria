@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PracticarAMedida } from './practicar-a-medida'
 import { AUTODIDACTA } from '@/lib/textos'
+import { MARGEN_LATERAL_EN_CELULAR } from '@/lib/reserva-del-reporte'
 
 const T = AUTODIDACTA.practicar
 afterEach(cleanup)
@@ -355,5 +356,12 @@ describe('BW3 · cuestionario o trabajo práctico: qué es cada uno', () => {
       const p = screen.getByText(texto)
       expect(screen.getByRole('button', { name: nombre }).getAttribute('aria-describedby')).toBe(p.id)
     }
+  })
+})
+
+describe('PracticarAMedida · COM9b · el botón flotante no tapa la descripción', () => {
+  it('la descripción del trabajo práctico reserva el lugar del botón de reportar en un celular', () => {
+    montar({ alTrabajoPractico: vi.fn() })
+    expect(screen.getByText(T.trabajoPracticoDetalle).className).toContain(MARGEN_LATERAL_EN_CELULAR)
   })
 })

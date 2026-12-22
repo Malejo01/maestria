@@ -815,6 +815,19 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       }
       const alto = Math.ceil(barra.getBoundingClientRect().height)
       caja.style.scrollMarginBottom = `${alto + 16}px`
+      // COM9b: si para ver la explicación entera hay que bajar tanto que el enunciado sale por arriba (bajo el encabezado fijo), gana el
+      // enunciado: se alinea al inicio y la explicación se sigue con el scroll. Con las dos a la vista, como siempre.
+      const enunciado = document.querySelector<HTMLElement>('[data-enunciado]')
+      const encabezado = document.querySelector<HTMLElement>('header')
+      if (enunciado) {
+        const bajar = Math.max(0, caja.getBoundingClientRect().bottom - (barra.getBoundingClientRect().top - 16))
+        const techo = encabezado?.getBoundingClientRect().bottom ?? 0
+        if (bajar > 0 && enunciado.getBoundingClientRect().top - bajar < techo) {
+          enunciado.style.scrollMarginTop = `${Math.ceil(techo) + 16}px`
+          enunciado.scrollIntoView({ block: 'start', behavior: sinMovimiento ? 'auto' : 'smooth' })
+          return
+        }
+      }
       caja.scrollIntoView({ block: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
     }
     mostrar()
@@ -1047,7 +1060,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           uno de los dos cuando el contenido llega al final del scroll. */}
       {/* LS72: `focus:outline-none` es seguro porque el foco es programático (al seguir respondiendo) y el contenedor no es interactivo: nadie "está" en él con el teclado. */}
       <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
-        <div className="space-y-5">
+        {/* COM9b: con ancho máximo y centrado: a 1280 px el contenido medía la ventana entera. */}
+        <div className="mx-auto w-full max-w-2xl space-y-5">
           {/* DD1: el h1 del cuestionario, solo para lector de pantalla (la capa fija deja inert la página con el h1 de la materia). Es el primer hijo y sale del flujo: no cambia nada de lo que se ve. */}
           <h1 className="sr-only">{config?.subjectName || TITULOS.practicar}</h1>
           {/* LS124b: región viva siempre montada y PRIMER hijo (fuera del flujo, no cambia el espaciado del space-y): el aviso de «vale tu primera respuesta» entra en ella. */}
@@ -1056,7 +1070,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               cada pregunta, así que al pasar de pregunta arranca vacío). Con la devolución al final no se dice nada: no hay veredicto. */}
           <Anuncio data-veredicto="" texto={veredictoAnunciado} />
           {/* Question */}
-          <Card className="p-6 border-2 border-borde bg-superficie-tarjeta">
+          <Card data-enunciado="" className="p-6 border-2 border-borde bg-superficie-tarjeta">
             <div className="space-y-4">
               {isPreviewMode && currentQuestion.type === 'multiple_choice' && (
                 <div className="flex flex-wrap gap-2">

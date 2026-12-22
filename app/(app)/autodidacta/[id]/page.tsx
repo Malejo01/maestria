@@ -471,9 +471,17 @@ export default function MateriaAutodidactaPage() {
           <ArrowLeft className="size-4 shrink-0" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> <span className="truncate" title={TP.volver(portal.nombre)}>{TP.volver(portal.nombre)}</span>
         </Link>
       ) : (
-        <Link href="/autodidacta" className="nota inline-flex min-h-11 items-center gap-1 text-texto-suave hover:text-texto">
-          <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volver}
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-4">
+          <Link href="/autodidacta" className="nota inline-flex min-h-11 items-center gap-1 text-texto-suave hover:text-texto">
+            <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volver}
+          </Link>
+          {/* COM9b: la cuenta que vino del portal vuelve a la portada de su instituto (el dato lo lee el servidor). */}
+          {materia.volverAlInstituto && (
+            <Link href={`/i/${materia.volverAlInstituto.slug}`} aria-label={TP.volver(materia.volverAlInstituto.nombre)} className="nota inline-flex min-h-11 max-w-full items-center gap-1 text-texto-suave hover:text-texto">
+              <ArrowLeft className="size-4 shrink-0" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> <span className="truncate" title={TP.volver(materia.volverAlInstituto.nombre)}>{TP.volver(materia.volverAlInstituto.nombre)}</span>
+            </Link>
+          )}
+        </div>
       )}
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>

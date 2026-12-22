@@ -254,6 +254,8 @@ export interface MateriaConPlan {
    * null para cualquier cuenta: una cuenta ve la misma materia de siempre, con el pase.
    */
   portal: { slug: string; nombre: string } | null
+  /** COM9b · Solo una CUENTA con una materia de un instituto con portal activo: a dónde vuelve («Volver a {instituto}»). Ausente si no. */
+  volverAlInstituto?: { slug: string; nombre: string }
   /** CH1 · Se pueden editar los temas: materia propia, sin programa compartido ni curso, y no es un invitado del portal. */
   temasEditables?: boolean
   /** CH1 · Lo que se quitó antes (con su unidad y posición), para volver a ponerlo. Solo viaja si se pueden editar. */
@@ -292,6 +294,8 @@ export async function leerMateriaPersonal(
   const deInstituto = Boolean(f.programa_compartido_id)
   // COM4d: los pases del instituto. Una materia propia no consulta nada del instituto; con el piloto tampoco hay nada que ofrecer.
   // El pase del instituto se lee una sola vez y se le pasa al acceso (sin una segunda consulta por carga).
+  // COM9b: la cuenta con una materia del instituto vuelve al portal (el invitado ya lo trae en `portal`). Sin llave o sin la 074, nada.
+  const volverAlInstituto = deInstituto && !portal && !opciones.invitado ? ((await portalDeLaMateria(id)) ?? null) : null
   const paseDelInstituto = deInstituto && !portal && !pilotoGratis ? await paseDelInstitutoVigente(userId, id, ahora) : null
   const accesoBase = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora, deInstituto, paseDelInstituto)
   // COM5: con el tope prendido y el piloto terminado, la materia del instituto sin pase tiene el básico mensual (también el invitado del portal).
@@ -324,6 +328,7 @@ export async function leerMateriaPersonal(
     acceso,
     precioPase: precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }),
     portal,
+    ...(volverAlInstituto ? { volverAlInstituto } : {}),
     ...(pilotoGratis ? { pilotoGratis: true } : {}),
     ...(ofertas.length > 0 ? { ofertas } : {}),
     ...(paseDelInstituto ? { paseDelInstituto } : {}),

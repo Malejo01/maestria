@@ -3533,6 +3533,8 @@ export const PORTAL = {
     seguir: 'Seguir',
     yaTengoCuenta: 'Ya tengo cuenta',
     seguiCon: 'Seguí con…',
+    /** Borrador COM9b · Para quien entró con cuenta: la portada no dice «no hace falta cuenta» y ofrece volver a sus materias. */
+    irAMisMaterias: 'Ir a mis materias',
   },
   // Borrador (BW1): el consejo revisa el texto
   pasos: {
@@ -8395,4 +8397,9 @@ export const INFORME_DEL_PILOTO = {
   aprobe: 'Aprobaron',
   noAprobe: 'No aprobaron',
   noRendi: 'No rindieron',
+} as const
+
+/** Borrador COM9b · El cuestionario a pantalla completa se anuncia como diálogo (lo lee el lector de pantalla). */
+export const CUESTIONARIO_A_PANTALLA = {
+  etiqueta: 'Cuestionario',
 } as const
