@@ -171,7 +171,7 @@ describe('PlanillaDeTarea · EQB2.2 · tarjetas por debajo de sm', () => {
     expect(screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor }).parentElement!.className).toContain('sm:hidden')
     expect(document.querySelector('[data-recordarle-en-fila]')!.className).toContain('max-sm:hidden')
     await userEvent.setup().click(screen.getByRole('button', { name: 'Más acciones para Ana' }))
-    expect(screen.getByRole('menuitem', { name: 'Recordarle' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: /^Recordarle/ })).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: 'Copiar el mensaje' })).toBeTruthy()
   })
 })

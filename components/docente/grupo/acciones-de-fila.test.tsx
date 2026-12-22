@@ -55,7 +55,7 @@ describe('AccionesDeFila · CI4', () => {
     const usuario = userEvent.setup()
     render(<AccionesDeFila {...props} entrego={false} recordatorio="Hola Carla" />)
     await usuario.click(screen.getByRole('button', { name: 'Más acciones para Carla Gómez' }))
-    const recordar = screen.getByRole('menuitem', { name: 'Recordarle' })
+    const recordar = screen.getByRole('menuitem', { name: /^Recordarle/ })
     expect(recordar.getAttribute('href')).toContain('wa.me')
     expect(recordar.className).toContain('sm:hidden')
     const copiar = screen.getByRole('menuitem', { name: 'Copiar el mensaje' })
@@ -65,7 +65,7 @@ describe('AccionesDeFila · CI4', () => {
 
   it('EQB2.2 · sin recordatorio el menú queda como estaba', async () => {
     await abrir(false)
-    expect(screen.queryByRole('menuitem', { name: 'Recordarle' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: /^Recordarle/ })).toBeNull()
   })
 
   it('EQB2.2b · en pantalla ancha no dibuja los ítems de celular; «copiado» se dice en una región aparte', async () => {
@@ -73,7 +73,7 @@ describe('AccionesDeFila · CI4', () => {
     const usuario = userEvent.setup()
     render(<AccionesDeFila {...props} entrego={false} recordatorio="Hola Carla" />)
     await usuario.click(screen.getByRole('button', { name: 'Más acciones para Carla Gómez' }))
-    expect(screen.queryByRole('menuitem', { name: 'Recordarle' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: /^Recordarle/ })).toBeNull()
     vi.unstubAllGlobals()
   })
 

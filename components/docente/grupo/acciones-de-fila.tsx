@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { Check, ClipboardPlus, Copy, MessageCircle, ListChecks, MoreHorizontal, UserRound } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { usePantallaAncha } from '@/hooks/use-pantalla-ancha'
@@ -80,10 +81,10 @@ export function AccionesDeFila({
           {recordatorio && !ancha && (
             <>
               <DropdownMenuItem asChild className={`${ITEM} sm:hidden`}>
-                <a href={linkDeWhatsAppA(recordatorio, null)} target="_blank" rel="noopener noreferrer" data-recordarle-del-menu>
+                <EnlaceExterno href={linkDeWhatsAppA(recordatorio, null)} conIcono={false} destino="WhatsApp" data-recordarle-del-menu>
                   <MessageCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                   {W.recordarle}
-                </a>
+                </EnlaceExterno>
               </DropdownMenuItem>
               <DropdownMenuItem
                 className={`${ITEM} sm:hidden`}
