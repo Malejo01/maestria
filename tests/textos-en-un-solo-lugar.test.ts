@@ -66,10 +66,7 @@ const SUELTOS: Record<string, { textos: number; motivo: string }> = {
   'app/global-error.tsx': { textos: 3, motivo: ULTIMO_RECURSO },
   'components/admin/acreditar-plan.tsx': { textos: 13, motivo: ADMIN },
   'components/admin/codigos.tsx': { textos: 1, motivo: ADMIN },
-  'components/diagnostic-course-report.tsx': { textos: 19, motivo: DEUDA },
-  'components/diagnostic-report-card.tsx': { textos: 15, motivo: DEUDA },
   'components/pagos/resumen-de-pago.tsx': { textos: 1, motivo: DEUDA },
-  'components/weak-points-section.tsx': { textos: 6, motivo: DEUDA },
 }
 
 const todos = [...archivos(join(RAIZ, 'app')), ...archivos(join(RAIZ, 'components'))]
