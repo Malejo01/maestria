@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { aptaParaElBanco, claveDeTema, motivoDeNoAptaParaElBanco, temasDelPrograma } from './programas-compartidos-banco'
+import { aptaParaElBanco, claveDeTema, fuenteDeLaPractica, motivoDeNoAptaParaElBanco, temasDelPrograma } from './programas-compartidos-banco'
 
 const buena = {
   type: 'multiple_choice',
@@ -77,5 +77,28 @@ describe('aptaParaElBanco usa las mismas reglas que la generación (no las copia
     expect(fuente).toMatch(/from '@\/lib\/avisos-de-clave'/)
     expect(fuente).toMatch(/from '@\/lib\/tipos-moodle'/)
     expect(fuente).not.toMatch(/subrayad/i)
+  })
+})
+
+describe('COM2d · fuenteDeLaPractica (C265)', () => {
+  const base = { variablePrendida: true, tiene080: true, programaId: 7, programaConInstituto: true, tipo: 'practica' as const, esInvitadoDelPortal: true, paseVigente: false }
+
+  it("da 'banco' para el invitado del portal, en práctica y en diagnóstico", () => {
+    expect(fuenteDeLaPractica(base)).toBe('banco')
+    expect(fuenteDeLaPractica({ ...base, tipo: 'diagnostico' })).toBe('banco')
+  })
+  it("da 'banco' para una cuenta sin pase, en práctica y en diagnóstico", () => {
+    expect(fuenteDeLaPractica({ ...base, esInvitadoDelPortal: false })).toBe('banco')
+    expect(fuenteDeLaPractica({ ...base, esInvitadoDelPortal: false, tipo: 'diagnostico' })).toBe('banco')
+  })
+  it("da 'generar' sin la variable, sin la 080, sin programa o con un programa sin instituto", () => {
+    expect(fuenteDeLaPractica({ ...base, variablePrendida: false })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, tiene080: false })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, programaId: null })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, programaConInstituto: false })).toBe('generar')
+  })
+  it("da 'generar' con el simulacro, y con el pase vigente de una cuenta", () => {
+    expect(fuenteDeLaPractica({ ...base, tipo: 'simulacro' })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, esInvitadoDelPortal: false, paseVigente: true })).toBe('generar')
   })
 })

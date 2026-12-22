@@ -88,3 +88,35 @@ export const PREGUNTAS_POR_TEMA_DEL_BANCO = 15
 
 export type OrigenDeBanco = 'lote' | 'reposicion' | 'pase'
 export type VerificacionDeBanco = 'ok' | 'no_aplica'
+
+/** La variable que prende el banco: servir, reponer y sumar (todo apagado sin ella). */
+export const VARIABLE_DEL_BANCO = 'MAESTRIA_BANCO_DEL_PROGRAMA'
+
+export function bancoDelProgramaPrendido(env: Record<string, string | undefined> = process.env): boolean {
+  return env[VARIABLE_DEL_BANCO] === '1'
+}
+
+export interface DatosDeLaFuente {
+  variablePrendida: boolean
+  tiene080: boolean
+  /** `programa_compartido_id` de la materia personal. */
+  programaId: number | null
+  /** El programa tiene `institucion_id`. */
+  programaConInstituto: boolean
+  tipo: 'diagnostico' | 'practica' | 'simulacro'
+  esInvitadoDelPortal: boolean
+  /** Una cuenta con pase vigente en esa materia. */
+  paseVigente: boolean
+}
+
+/**
+ * COM2d (C265) · De dónde sale la práctica gratis: del banco del programa o de la generación de siempre.
+ * Banco solo para práctica y diagnóstico, en una materia con programa de un instituto, para el invitado del portal o una cuenta sin pase.
+ */
+export function fuenteDeLaPractica(d: DatosDeLaFuente): 'banco' | 'generar' {
+  if (!d.variablePrendida || !d.tiene080) return 'generar'
+  if (d.programaId == null || !d.programaConInstituto) return 'generar'
+  if (d.tipo !== 'practica' && d.tipo !== 'diagnostico') return 'generar'
+  if (!d.esInvitadoDelPortal && d.paseVigente) return 'generar'
+  return 'banco'
+}

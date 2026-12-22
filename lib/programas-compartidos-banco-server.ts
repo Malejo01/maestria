@@ -2,6 +2,8 @@ import { sql } from '@/lib/db'
 import { huellaDePregunta } from '@/lib/banco-huella'
 import { captureRouteFailure } from '@/lib/observability'
 import { numericSignature } from '@/lib/question-dedup'
+import { normalizeUnits } from '@/lib/teacher-programs'
+import type { ProgramUnit } from '@/lib/types'
 import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import {
   aptaParaElBanco,
@@ -275,5 +277,38 @@ export function retirar(id: number, motivo: string): Promise<boolean> {
       RETURNING id
     `) as unknown[]
     return filas.length > 0
+  })
+}
+
+export interface MateriaParaElBanco {
+  programaId: number
+  /** El programa es de un instituto (`institucion_id`). */
+  programaConInstituto: boolean
+  /** El temario del programa en el servidor (la autoridad de los temas que entran al banco). */
+  temario: unknown
+  /** La copia de la alumna: sus temas, con sus ids. */
+  unidades: ProgramUnit[]
+  area: string | null
+}
+
+/** COM2d · Lo que el banco necesita de la materia personal: su programa compartido, el temario de éste y la copia de la alumna. null si no tiene programa o no hay 080. */
+export function materiaParaElBanco(materiaId: number): Promise<MateriaParaElBanco | null> {
+  return conValvula<MateriaParaElBanco | null>('materiaParaElBanco', null, async () => {
+    const filas = (await sql`
+      SELECT pc.id AS programa_id, pc.institucion_id, pc.temario, t.units, t.pedagogy_profile
+      FROM teacher_programs t
+      JOIN programas_compartidos pc ON pc.id = (to_jsonb(t) ->> 'programa_compartido_id')::int
+      WHERE t.id = ${materiaId}
+    `) as { programa_id: number; institucion_id: number | null; temario: unknown; units: unknown; pedagogy_profile: unknown }[]
+    const f = filas[0]
+    if (!f) return null
+    const area = ((f.pedagogy_profile ?? {}) as { area?: unknown }).area
+    return {
+      programaId: Number(f.programa_id),
+      programaConInstituto: f.institucion_id != null,
+      temario: f.temario,
+      unidades: normalizeUnits(f.units),
+      area: typeof area === 'string' ? area : null,
+    }
   })
 }
