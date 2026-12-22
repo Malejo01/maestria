@@ -66,6 +66,14 @@ describe('/admin/instituciones/[id] (CW1)', () => {
     expect(programas.map((p) => [p.id, p.nivel])).toEqual([[1, 'Superior'], [2, 'Secundario']])
   })
 
+  it('DE3 · la ficha le pasa a DocentesDelInstituto el mismo `base` que al editor', async () => {
+    renderToStaticMarkup(await Pagina({ params }))
+    const editor = m.editorProps.mock.calls[0][0] as { base: string }
+    const docentes = m.docentesProps.mock.calls[0][0] as { origen: string }
+    expect(editor.base).toBeTruthy()
+    expect(docentes.origen).toBe(editor.base)
+  })
+
   it('dibuja la sección de docentes y NO le pasa el userId de nadie al cliente', async () => {
     const html = renderToStaticMarkup(await Pagina({ params }))
     expect(html).toContain('data-docentes')

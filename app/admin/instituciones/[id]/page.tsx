@@ -115,6 +115,7 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
           {docentesDelInst && docentesDelInst.invitaciones && docentesDelInst.docentes && !faltaLa074 && (
             <DocentesDelInstituto
               institucionId={inst.id}
+              origen={base}
               invitaciones={docentesDelInst.invitaciones.map((i) => ({ id: i.id, creada: fechaLargaAR(i.creadaEl), vence: fechaLargaAR(i.venceEl), vencida: i.estado === 'vencida' }))}
               docentes={docentesDelInst.docentes.map((d) => {
                 const esCoordinacion = d.rol === 'coordinacion'
