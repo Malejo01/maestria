@@ -186,6 +186,9 @@ export function mandadasDeFila(crudo: unknown): MandadaA[] | undefined {
   return salida
 }
 
+/** EQB4.3 · La tarea ya se mandó (a un grupo o a un solo alumno): el botón dice «Mandar de nuevo». */
+export const yaSeMando = (mandadas: MandadaA[] | undefined): boolean => (mandadas?.length ?? 0) > 0
+
 /** CG6 · El grupo (de los dados) que ya tiene la tarea, o null. */
 export function yaMandadaAlGrupo(mandadas: MandadaA[] | undefined, grupoId: number | null): MandadaA | null {
   if (!mandadas || grupoId === null) return null

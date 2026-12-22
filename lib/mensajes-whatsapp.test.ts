@@ -139,3 +139,17 @@ describe('ultimaTareaParaContar', () => {
     expect(ultimaTareaParaContar([i({ deTarea: false }), i({ diagnostico: true })], [])).toBeNull()
   })
 })
+
+describe('EQB4.3 · mensajeComoLeFue con temas flojos de la ficha', () => {
+  it('a quien está «Flojo» en un tema no le dice «seguí así»: nombra el tema', () => {
+    const m = mensajeComoLeFue({ nombre: 'Lucas Pérez', tarea: 'Fracciones', mejor: 9, reforzar: [], aciertos: { correctas: 9, total: 10 }, flojos: ['Triángulos'] })
+    expect(m).toContain('Para reforzar: Triángulos.')
+    expect(m).not.toContain('seguí así')
+  })
+  it('sin flojos sigue igual', () => {
+    expect(mensajeComoLeFue({ nombre: null, tarea: 'X', mejor: 9, reforzar: [], aciertos: { correctas: 9, total: 10 }, flojos: [] })).toContain('Muy bien, seguí así.')
+  })
+  it('si la tarea tocó temas flojos, se nombran esos', () => {
+    expect(mensajeComoLeFue({ nombre: null, tarea: 'X', mejor: 4, reforzar: ['Áreas'], flojos: ['Triángulos'] })).toContain('Para reforzar: Áreas.')
+  })
+})

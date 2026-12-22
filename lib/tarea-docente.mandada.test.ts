@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lineaMandada, mandadasDesdeFilas, tareaDesdeFila, yaMandadaAlGrupo, type MandadaA } from './tarea-docente'
+import { lineaMandada, mandadasDesdeFilas, tareaDesdeFila, yaMandadaAlGrupo, yaSeMando, type MandadaA } from './tarea-docente'
 
 const grupo = (id: number, nombre: string, alumnos: number | null = null, hasta: string | null = null, desde: string | null = null): MandadaA => ({ classroomId: id, grupo: nombre, hasta, alumnos, desde })
 
@@ -98,5 +98,13 @@ describe('EQB1.3 · «Mandada a Lucía» en la materia de una docente particular
       expect(mandadasDesdeFilas([fila], false).get(1)![0]).not.toHaveProperty('oculto')
       expect(mandadasDesdeFilas([{ ...fila, name: '3.º B' }], true).get(1)![0]).not.toHaveProperty('oculto')
     })
+  })
+})
+
+describe('EQB4.3 · yaSeMando', () => {
+  it('con datos sí; vacío o indefinido no', () => {
+    expect(yaSeMando([{ classroomId: 1, grupo: 'A', hasta: null, alumnos: null, desde: null }])).toBe(true)
+    expect(yaSeMando([])).toBe(false)
+    expect(yaSeMando(undefined)).toBe(false)
   })
 })

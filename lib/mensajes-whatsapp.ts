@@ -74,6 +74,7 @@ export function mensajeComoLeFue({
   reforzar,
   materia,
   aciertos,
+  flojos = [],
 }: {
   nombre: string | null
   tarea: string
@@ -83,8 +84,11 @@ export function mensajeComoLeFue({
   materia?: string | null
   /** BM2b: cuántas acertó en esa tarea. */
   aciertos?: { correctas: number; total: number } | null
+  /** EQB4.3 · Los temas en los que el alumno está «Flojo» hoy: si la tarea no tocó ninguno, igual se nombran (nunca «seguí así» a quien está flojo). */
+  flojos?: string[]
 }): string {
-  const temas = [...new Set(reforzar.map(temaCorto).filter(Boolean))].slice(0, MAX_TEMAS)
+  const deLaTarea = [...new Set(reforzar.map(temaCorto).filter(Boolean))]
+  const temas = (deLaTarea.length > 0 ? deLaTarea : [...new Set(flojos.map(temaCorto).filter(Boolean))]).slice(0, MAX_TEMAS)
   // BM2b: sin temas flojos y con los aciertos a mano, se cuenta cuántas acertó (no «hay temas para repasar», que no es cierto).
   if (temas.length === 0 && aciertos && aciertos.total > 0) {
     const cierreSinTemas = mejor !== null && mejor >= NOTA_DE_APROBACION ? M.seguiAsi : M.seguimos

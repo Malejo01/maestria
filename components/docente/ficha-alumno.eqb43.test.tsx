@@ -1,0 +1,52 @@
+import { describe, expect, it, vi } from 'vitest'
+import { renderToString } from 'react-dom/server'
+import { FichaAlumno } from './ficha-alumno'
+import type { FichaInicial } from '@/lib/ficha-inicial-server'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/teacher/alumnos/alu-1',
+}))
+// El mensaje vive en un diálogo cerrado: se deja a la vista para probarlo.
+vi.mock('./contar-como-le-fue', () => ({
+  ContarComoLeFue: ({ etiqueta, mensaje }: { etiqueta: string; mensaje: string }) => <button data-mensaje={mensaje}>{etiqueta}</button>,
+}))
+
+const ficha = (temas: unknown[]) =>
+  ({
+    ficha: {
+      userId: 'alu-1', nombre: 'Lucas Pérez', contexto: '', sinCuenta: false, materias: [{ id: 31, nombre: 'Física' }],
+      ultimaVez: '2026-12-07T10:00:00.000Z', temas, errores: [], grupoParaMarcar: 3, tareaPendiente: null,
+      intentos: [{ tarea: 'Tarea 1', materia: 'Física', temas: ['Fracciones'], correctas: 9, calificadas: 10, completadoEl: '2026-12-06T10:00:00.000Z', deTarea: true, diagnostico: false, asignacionId: 1, tareaId: 1 }],
+      poblaciones: { tareas: { cantidad: 1, entregadas: 1, nota: 9 }, practica: { ejercicios: 0, aciertos: 0, mejora: null }, diagnosticos: { intentos: 0 } },
+      temaQueMejoro: null,
+    },
+    hayLa051: false, grupos: [], ahora: '2026-12-08T10:00:00.000Z', mandar: { disponible: true, permitido: true, grupos: [{ classroomId: 3, nombre: '3.º A', materiaId: 31, materia: 'Física' }], tareas: [] },
+  }) as unknown as FichaInicial
+
+const mensaje = (html: string) => (html.match(/data-mensaje="([^"]*)"/)?.[1] ?? '').replace(/&#x27;|&quot;/g, '')
+
+describe('EQB4.3 · «Contarle cómo le fue» en la ficha', () => {
+  it('el botón se llama «Contarle cómo le fue»', () => {
+    const html = renderToString(<FichaAlumno userId="alu-1" inicial={ficha([])} />)
+    expect(html).toContain('>Contarle cómo le fue<')
+    expect(html).not.toContain('Escribirle un mensaje')
+  })
+
+  it('«Flojo» en un tema: el mensaje lo nombra y no dice «seguí así»', () => {
+    const m = mensaje(renderToString(<FichaAlumno userId="alu-1" inicial={ficha([{ tema: 'Triángulos', correctas: 2, calificadas: 5, estado: 'flojo' }])} />))
+    expect(m).toContain('Para reforzar: Triángulos.')
+    expect(m).not.toContain('seguí así')
+  })
+
+  it('«Empieza flojo» (0 de 2): también se nombra', () => {
+    const m = mensaje(renderToString(<FichaAlumno userId="alu-1" inicial={ficha([{ tema: 'Ángulos', correctas: 0, calificadas: 2, estado: 'sin_datos' }])} />))
+    expect(m).toContain('Para reforzar: Ángulos.')
+    expect(m).not.toContain('seguí así')
+  })
+
+  it('sin temas flojos sigue con «seguí así»', () => {
+    expect(mensaje(renderToString(<FichaAlumno userId="alu-1" inicial={ficha([])} />))).toContain('seguí así')
+  })
+})

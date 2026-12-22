@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { FichaAlumno } from './ficha-alumno'
 import type { FichaInicial } from '@/lib/ficha-inicial-server'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
+import { RESPUESTAS_PARA_DOMINADO, RESPUESTAS_PARA_FLOJO } from '@/lib/alumnos-docente'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
@@ -76,8 +77,8 @@ describe('CE7b · el orden de la ficha sin diagnóstico hecho', () => {
     expect(html.indexOf('id="ficha-diagnostico"')).toBeLessThan(html.indexOf('id="ficha-temas"'))
   })
 
-  it('el texto de los temas dice cuándo aparece «Empieza flojo»', () => {
+  it('el texto de los temas dice cuántas respuestas hacen falta, sin números a mano', () => {
     const html = renderToString(<FichaAlumno userId="alu-1" inicial={conTemas([])} />)
-    expect(html).toContain('Con menos de 5 respuestas todavía no hay datos, salvo que menos de la mitad estén bien: ahí aparece «Empieza flojo».')
+    expect(html).toContain(`Con ${RESPUESTAS_PARA_FLOJO} respuestas ya se ve el nivel (${RESPUESTAS_PARA_DOMINADO} para «Dominado»). Si empieza con muchos errores, lo marcamos antes.`)
   })
 })

@@ -7,7 +7,7 @@ import { caminoAlMandar, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { REVISA_Y_APROBA } from '@/lib/textos'
 import { notaConEscala } from '@/lib/nota'
 import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
-import { lineaMandada, tareaDesdeFila } from '@/lib/tarea-docente'
+import { lineaMandada, tareaDesdeFila, yaSeMando } from '@/lib/tarea-docente'
 import { pedirJson } from '@/lib/pedir-json'
 import { DUPLICAR_TAREA } from '@/lib/textos'
 import { EXAMEN_IMPRESO, EXPORTAR_MOODLE, TAREA_IMPRESA } from '@/lib/textos'
@@ -394,10 +394,10 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                           <Boton
                             className="self-start"
                             data-recorrido="asignar"
-                            aria-label={ETIQUETAS_ACCESIBLES.conContexto(necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan), quiz.title)}
+                            aria-label={ETIQUETAS_ACCESIBLES.conContexto(necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : (yaSeMando(quiz.mandadas) ? T.mandarDeNuevo : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)), quiz.title)}
                             onClick={() => mandarOAprobar(quiz)}
                           >
-                            {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)}
+                            {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : (yaSeMando(quiz.mandadas) ? T.mandarDeNuevo : T.mandarSegun(modalidadDelPlan, alumnosDelPlan))}
                           </Boton>
                         )}
 
