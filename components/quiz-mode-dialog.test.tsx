@@ -143,6 +143,12 @@ describe('AM4 · el diálogo de modo y cantidad', () => {
     expect(screen.getByText('Rango permitido: 5 a 50.')).toBeTruthy()
   })
 
+  it('EQB9.4b · el enfoque dice «tarea» con docente y «cuestionario» con alumno', () => {
+    render(<Prueba rol="alumno" alElegir={() => {}} />)
+    expect(screen.getByRole('radiogroup', { name: 'Enfoque del cuestionario' })).toBeTruthy()
+    expect(screen.queryByRole('radiogroup', { name: 'Enfoque de la tarea' })).toBeNull()
+  })
+
   it('el grupo de modos tiene título visible y está asociado', () => {
     render(<Prueba rol="docente" alElegir={() => {}} />)
     expect(screen.getByRole('radiogroup', { name: 'Enfoque de la tarea' })).toBeTruthy()

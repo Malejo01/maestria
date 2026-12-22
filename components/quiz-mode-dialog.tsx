@@ -354,7 +354,7 @@ function QuizModeDialogConEstado({
           {!soloLoCargado && (
           <>
           <p id={idDelTitulo} className="pt-1 cuerpo-s font-semibold text-texto">
-            {MODO_Y_CANTIDAD.grupoDeModos}
+            {esDocente ? MODO_Y_CANTIDAD.grupoDeModosDocente : MODO_Y_CANTIDAD.grupoDeModos}
           </p>
           <div role="radiogroup" aria-labelledby={idDelTitulo} className="space-y-2">
             {tarjetas.map(({ mode, title: modeTitle, description: modeDescription, icon: Icon }) => {

@@ -448,7 +448,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
    */
   const empezarRevision = (mode: 'teorico' | 'practico' | 'mixto', questionCount: number, soloLoCargado = false) => {
     if (selectedTopics.length === 0) {
-      toast({ title: REVISAR_CUESTIONARIO.sinTemas })
+      toast({ title: esDocente ? REVISAR_CUESTIONARIO.sinTemasDocente : REVISAR_CUESTIONARIO.sinTemas })
       return
     }
     bloqueoRef.current = null
@@ -726,7 +726,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
 
       {/* Units List */}
       <div className="space-y-1">
-        <h3 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">{ETM.titulo}</h3>
+        <h3 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">{esDocente ? ETM.tituloDocente : ETM.titulo}</h3>
         <p className="cuerpo-s text-texto-suave">{ETM.detalle}</p>
       </div>
 
@@ -927,7 +927,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
           >
             <Play className="w-5 h-5 fill-current" />
             <span className="flex flex-col items-start leading-tight">
-              <span>{bancoEnteroSinIA ? BANCO_T.armarLaTarea : TEXTOS_SUELTOS.generarCuestionario}</span>
+              <span>{bancoEnteroSinIA ? BANCO_T.armarLaTarea : esDocente ? TEXTOS_SUELTOS.generarLaTarea : TEXTOS_SUELTOS.generarCuestionario}</span>
               <span className="nota font-medium opacity-90">
                 {selectedTopics.length === 0
                   ? 'Elegí al menos 1 tema arriba para seguir'
@@ -945,7 +945,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         rol={esDocente ? 'docente' : 'alumno'}
         area={areaDeLaMateria}
         isLoading={isLoading}
-        title={TEXTOS_SUELTOS.generarCuestionario}
+        title={esDocente ? TEXTOS_SUELTOS.generarLaTarea : TEXTOS_SUELTOS.generarCuestionario}
         description="Elegí cuántas preguntas querés y sobre qué."
         questionCountValue={questionCountValue}
         onQuestionCountValueChange={setQuestionCountValue}

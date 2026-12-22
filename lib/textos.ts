@@ -6431,7 +6431,9 @@ export const REVISAR_CUESTIONARIO = {
   },
   pregunta: (n: number) => `Pregunta ${n}`,
   probarDeNuevo: 'Probar de nuevo',
-  sinTemas: 'Elegí al menos un tema para generar la tarea.',
+  sinTemas: 'Elegí al menos un tema para generar el cuestionario.',
+  /** EQB9.4b · La docente arma una tarea; el alumno practica por su cuenta (sinTemas). */
+  sinTemasDocente: 'Elegí al menos un tema para generar la tarea.',
   rehaciendo: 'Rehaciendo…',
   borrar: 'Borrar',
   agregando: 'Agregando…',
@@ -6476,7 +6478,9 @@ export const REVISAR_CUESTIONARIO = {
 
 /** AM4: elegir el modo y la cantidad, y un botón que dice lo que va a pasar. */
 export const MODO_Y_CANTIDAD = {
-  grupoDeModos: 'Enfoque de la tarea',
+  grupoDeModos: 'Enfoque del cuestionario',
+  /** EQB9.4b · Lo ve la docente; el alumno ve `grupoDeModos`. */
+  grupoDeModosDocente: 'Enfoque de la tarea',
   formatoTitulo: 'Formato',
   cambiar: 'Cambiar',
   listoFormato: 'Listo',
@@ -6755,7 +6759,7 @@ export const IMPORTAR_ALUMNOS = {
 export const CARGA_FALLIDA = {
   titulo: (que: string) => `No pudimos cargar ${que}.`,
   detalle: 'No es que no haya nada cargado: falló la consulta. Probá de nuevo en unos instantes; si sigue igual, avisá con este detalle.',
-  /** EQB9.4 · Sin detalle técnico que mostrar: un solo mensaje, el mismo en Alumnos, Materias y Armar. */
+  /** EQB9.4 · Sin detalle técnico que mostrar: lo usa Materias (lista y Armar). Alumnos pasa `detalle={error}` y no lo usa. */
   sinDetalle: 'Tus datos están a salvo. Probá de nuevo en unos instantes.',
   reintentar: 'Reintentar',
 } as const
@@ -7756,7 +7760,9 @@ export const TEXTOS_SUELTOS = {
   marcarComoCorrecta: 'Marcar como respuesta correcta',
   campoNoSePudoMostrar: 'No se pudo mostrar el campo de respuesta para esta pregunta. Ya nos avisamos del problema.',
   reintentarCuestionario: 'Reintentar cuestionario',
-  generarCuestionario: 'Generar la tarea',
+  generarCuestionario: 'Generar cuestionario',
+  /** EQB9.4b · Lo ve la docente; el alumno, en la práctica libre, ve `generarCuestionario`. */
+  generarLaTarea: 'Generar la tarea',
 } as const
 
 /** LS496 · El panel «Reportar un problema» (botón flotante). */
@@ -7809,7 +7815,9 @@ export const EXPLICACION_Y_REVANCHA = {
 export const ELEGIR_TEMAS_DE_LA_MATERIA = {
   completado: 'completado',
   temasSeleccionados: (n: number) => contar(n, 'tema seleccionado', 'temas seleccionados'),
-  titulo: 'Elegir temas para la tarea',
+  titulo: 'Elegir temas para el cuestionario',
+  /** EQB9.4b · Lo ve la docente; el alumno ve `titulo`. */
+  tituloDocente: 'Elegir temas para la tarea',
   detalle: 'Elegí los temas que quieras incluir.',
 } as const
 

@@ -91,6 +91,20 @@ describe('SubjectContent · AM5 parte 2', () => {
     expect(screen.getAllByRole('heading', { level: 4, name: subject.name }).length).toBe(1)
   })
 
+  it('EQB9.4b · el botón y el título de temas dicen «tarea» con docente y «cuestionario» con alumno', () => {
+    tienda.rol = 'ALUMNO'
+    const { unmount } = render(<SubjectContent subject={subject} />)
+    expect(screen.getByRole('button', { name: /Generar cuestionario/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Generar la tarea/ })).toBeNull()
+    expect(screen.getByText('Elegir temas para el cuestionario')).toBeTruthy()
+    unmount()
+    tienda.rol = 'DOCENTE'
+    render(<SubjectContent subject={subject} />)
+    expect(screen.getByRole('button', { name: /Generar la tarea/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Generar cuestionario/ })).toBeNull()
+    expect(screen.getByText('Elegir temas para la tarea')).toBeTruthy()
+  })
+
   it('docente: «Generar» abre la revisión, con el mismo cuerpo de siempre y sin pedir nada antes', async () => {
     render(<SubjectContent subject={subject} />)
     fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
@@ -121,7 +135,7 @@ describe('SubjectContent · AM5 parte 2', () => {
     tienda.rol = 'ALUMNO'
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: Array.from({ length: 10 }, (_, i) => ({ id: `q${i}`, question: `P${i}` })) }) })
     render(<SubjectContent subject={subject} />)
-    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
     fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
 
     await waitFor(() => expect(tienda.startQuiz).toHaveBeenCalled())
