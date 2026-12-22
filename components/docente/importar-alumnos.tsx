@@ -10,7 +10,7 @@ import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { armarVista, esArchivoDeExcel, leerLista, TOPE_POR_PEDIDO, type EstadoDeFila } from '@/lib/importar-alumnos'
 import { type CuerpoDeBloqueo } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
-import { IMPORTAR_ALUMNOS as T } from '@/lib/textos'
+import { IMPORTAR_ALUMNOS as T, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
@@ -36,8 +36,11 @@ interface Resultado {
   topeCurso?: number | null
 }
 
-const etiquetaDeEstado = (estado: EstadoDeFila) =>
-  estado === 'sobre_el_tope' ? T.estados.sobre_el_tope(TOPE_POR_PEDIDO) : T.estados[estado]
+const etiquetaDeEstado = (estado: EstadoDeFila, particular: boolean, v: Vocabulario) => {
+  if (estado === 'sobre_el_tope') return T.estados.sobre_el_tope(TOPE_POR_PEDIDO)
+  if (estado === 'ya_esta') return particular ? T.estados.ya_estaParticular : v(T.estados.ya_esta)
+  return T.estados[estado]
+}
 
 /**
  * AP1 · Importar alumnos de una lista. Se pega o se sube un CSV, se ve una
@@ -52,7 +55,13 @@ export function ImportarAlumnos({
   nombreDelGrupo,
   otrosGrupos = [],
   alImportar,
+  particular = false,
+  vocabulario: v = vocabularioDe(null),
 }: {
+  /** EQB19.1b · Docente particular: «la materia» en lugar de «el grupo». */
+  particular?: boolean
+  /** EQB19.1b · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
   grupoId: number
   nombreDelGrupo: string
   otrosGrupos?: GrupoParaImportar[]
@@ -88,7 +97,7 @@ export function ImportarAlumnos({
     void pedirJson<LecturaDelGrupo>(`/api/teacher/grupos/${destino}/importar`).then((r) => {
       if (!vigente) return
       if ('error' in r) {
-        setError(r.error || T.noSePudoLeerElGrupo)
+        setError(r.error || '')
         return
       }
       setError(null)
@@ -197,7 +206,7 @@ export function ImportarAlumnos({
                   <ul className="cuerpo-s mt-1 max-h-40 list-disc overflow-auto pl-5 text-texto">
                     {resultado.saltados.map((s, i) => (
                       <li key={`${s.nombre}-${i}`}>
-                        {s.nombre} <span className="nota text-texto-suave">· {etiquetaDeEstado(s.motivo as EstadoDeFila)}</span>
+                        {s.nombre} <span className="nota text-texto-suave">· {etiquetaDeEstado(s.motivo as EstadoDeFila, particular, v)}</span>
                       </li>
                     ))}
                   </ul>
@@ -213,7 +222,7 @@ export function ImportarAlumnos({
             <>
               {grupos.length > 1 && (
                 <label className="flex flex-col gap-1">
-                  <span className="nota font-semibold text-texto-suave">{T.grupo}</span>
+                  <span className="nota font-semibold text-texto-suave">{particular ? T.grupoParticular : v(T.grupo)}</span>
                   <select
                     className={campo}
                     value={destino}
@@ -292,9 +301,9 @@ export function ImportarAlumnos({
                 )}
               </div>
 
-              {!lectura && !error && (
+              {!lectura && error === null && (
                 <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-                  <Cargando /> {T.buscando}
+                  <Cargando /> {particular ? T.buscandoParticular : v(T.buscando)}
                 </p>
               )}
 
@@ -330,7 +339,7 @@ export function ImportarAlumnos({
 
                       <ul role="list" className="cuerpo-s text-texto" data-resumen>
                         {vista.repetidos.length > 0 && <li>{T.resumen.repetidos(vista.repetidos.length)}</li>}
-                        {vista.yaEstan.length > 0 && <li>{T.resumen.yaEstan(vista.yaEstan.length)}</li>}
+                        {vista.yaEstan.length > 0 && <li>{particular ? T.resumen.yaEstanParticular(vista.yaEstan.length) : v(T.resumen.yaEstan(vista.yaEstan.length))}</li>}
                         {lista.vacias > 0 && <li>{T.resumen.vacias(lista.vacias)}</li>}
                         {vista.sinCupo.length > 0 && <li>{T.resumen.sinCupo(vista.sinCupo.length)}</li>}
                       </ul>
@@ -355,7 +364,7 @@ export function ImportarAlumnos({
                                   {f.nombre}
                                 </th>
                                 <td className={`border-b border-borde px-3 py-2 ${f.estado === 'nuevo' ? 'text-texto' : 'text-texto-suave'}`}>
-                                  {etiquetaDeEstado(f.estado)}
+                                  {etiquetaDeEstado(f.estado, particular, v)}
                                 </td>
                               </tr>
                             ))}
@@ -367,9 +376,9 @@ export function ImportarAlumnos({
                 </section>
               )}
 
-              {error && (
+              {error !== null && (
                 <p className="cuerpo-s text-flojo" role="alert">
-                  {error}
+                  {error || (particular ? T.noSePudoLeerElGrupoParticular : v(T.noSePudoLeerElGrupo))}
                 </p>
               )}
 

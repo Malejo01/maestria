@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlanillaDelGrupo } from './planilla-del-grupo'
 import { TemasDelGrupo } from './temas-del-grupo'
@@ -8,8 +8,12 @@ import { DiagnosticosDelGrupo } from './diagnosticos-del-grupo'
 import { AvisoDeInvitados } from './aviso-de-invitados'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { PreguntasDeLaTarea } from './preguntas-de-la-tarea'
+import { PaginaDelGrupo, type GrupoDeLaPagina } from './pagina-del-grupo'
+import { ConfirmarCerrarGrupo } from './confirmar-cerrar-grupo'
+import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import type { AlumnoDelInforme } from './use-informe-del-grupo'
 import { vocabularioDe } from '@/lib/textos'
+import { olvidarLectura } from '@/lib/pedir-json'
 
 /**
  * EQB19.1 · Las pestañas Alumnos, Temas y Diagnósticos (y lo que se ve con ellas): la docente de curso lee «curso»,
@@ -21,6 +25,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 vi.mock('@/components/classroom-student-dialog', () => ({ ClassroomStudentDialog: () => null }))
+vi.mock('next/dynamic', () => ({ default: () => () => null }))
+vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
+vi.mock('@/components/docente/entro-de-nuevo', () => ({ EntroDeNuevo: () => null }))
 
 afterEach(() => {
   cleanup()
@@ -154,5 +161,60 @@ describe('EQB19.1 · avisos sobre las pestañas', () => {
     responder({ preguntas: [] })
     render(<PreguntasDeLaTarea grupoId={4} tareaId={5} {...MODOS[modo]} />)
     await waitFor(() => expect(texto()).toContain(vacio))
+  })
+})
+
+describe('EQB19.1b · cabecera, cerrar e importar', () => {
+  const grupo: GrupoDeLaPagina = { id: 4, nombre: 'Álgebra', codigo: 'ABC123', estado: 'closed', materiaId: 1, materia: 'Matemática', nivel: null, grado: null }
+
+  it.each([
+    [null, 'Más acciones del grupo', 'Secciones del grupo', 'Grupo cerrado', 'Reabrir grupo', 'Resumen del grupo', 'Copiar link del grupo Álgebra'],
+    ['curso', 'Más acciones del curso', 'Secciones del curso', 'Curso cerrado', 'Reabrir curso', 'Resumen del curso', 'Copiar link del curso Álgebra'],
+    ['particular', 'Más acciones de la materia', 'Secciones de la materia', 'Materia cerrada', 'Reabrir materia', 'Resumen de la materia', 'Copiar link de la materia Álgebra'],
+  ])('%s: la cabecera', async (modalidad, mas, secciones, cerrado, reabrir, resumen, copiar) => {
+    // El plan se guarda unos segundos entre lecturas: cada caso arranca sin lo del anterior.
+    olvidarLectura('/api/teacher/plan')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: { studentCount: 0, groupAverage: null, inactiveCount: 0 } }))
+      }),
+    )
+    render(<PaginaDelGrupo grupo={grupo} pestana="alumnos" nuevo={false} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: copiar })).toBeTruthy())
+    expect(screen.getByRole('button', { name: mas })).toBeTruthy()
+    expect(screen.getByRole('button', { name: reabrir })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: secciones })).toBeTruthy()
+    expect(texto()).toContain(cerrado)
+    await waitFor(() => expect(document.querySelector(`[aria-label^="${resumen}"]`)).toBeTruthy())
+  })
+
+  it.each([
+    ['sin', '¿Cerrar el grupo Álgebra?', 'Sí, cerrar el grupo'],
+    ['curso', '¿Cerrar el curso Álgebra?', 'Sí, cerrar el curso'],
+    ['particular', '¿Cerrar la materia Álgebra?', 'Sí, cerrar la materia'],
+  ] as const)('%s: cerrar', (modo, titulo, si) => {
+    render(<ConfirmarCerrarGrupo nombre="Álgebra" alConfirmar={() => {}} alCancelar={() => {}} {...MODOS[modo]} />)
+    expect(screen.getByText(titulo)).toBeTruthy()
+    expect(screen.getByRole('button', { name: si })).toBeTruthy()
+    if (modo !== 'sin') expect(texto()).not.toMatch(/grupo/i)
+  })
+
+  it.each([
+    ['sin', 'A qué grupo van', '1 ya está en el grupo.', 'Ya está en el grupo'],
+    ['curso', 'A qué curso van', '1 ya está en el curso.', 'Ya está en el curso'],
+    ['particular', 'A qué materia van', '1 ya está en la materia.', 'Ya está en la materia'],
+  ] as const)('%s: importar una lista', async (modo, destino, resumen, estado) => {
+    responder({ existentes: ['Cami Paz'], libres: null, limite: null })
+    render(<ImportarAlumnos grupoId={4} nombreDelGrupo="Álgebra" otrosGrupos={[{ id: 9, name: 'Otra' }]} alImportar={() => {}} {...MODOS[modo]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Importar una lista' }))
+    expect(screen.getByRole('combobox', { name: destino })).toBeTruthy()
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Cami Paz\nBeto Ruiz' } })
+    await screen.findByRole('table')
+    expect(screen.getByText(resumen)).toBeTruthy()
+    expect(screen.getByText(estado)).toBeTruthy()
+    if (modo !== 'sin') expect(texto()).not.toMatch(/grupo/i)
   })
 })

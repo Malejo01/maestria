@@ -220,6 +220,8 @@ export function PlanillaDelGrupo({
               grupoId={grupoId}
               nombreDelGrupo={nombreDelGrupo}
               otrosGrupos={otrosGrupos}
+              particular={particular}
+              vocabulario={v}
               alImportar={(r) => {
                 setAviso(IMPORTAR_ALUMNOS.creados(r.creados))
                 alCambiar()

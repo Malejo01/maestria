@@ -121,7 +121,7 @@ for (const ancho of [1280, 390]) {
       expect(q.get('banco')).toBe('1')
       expect(q.get('origen')).toBe('repaso')
       expect(q.getAll('preguntas')).toEqual([`${quizId}:0`, `${quizId}:1`])
-      await expect(page.locator('[data-aviso-del-banco]')).toHaveText(`${T.cargadasPocas(2)} ${T.puedenSumarMasPocas}`, { timeout: 60_000 }) // CQ6: con 2 no falta nada
+      await expect(page.locator('[data-aviso-del-banco]')).toHaveText(`${T.cargadasPocasParticular(2)} ${T.puedenSumarMasPocas}`, { timeout: 60_000 }) // CQ6: con 2 no falta nada
       await expect(page.locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas', { timeout: 60_000 })
 
       // Nada se generó, se guardó ni se mandó.

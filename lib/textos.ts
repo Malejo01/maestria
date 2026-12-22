@@ -1690,6 +1690,9 @@ export const MIS_GRUPOS = {
   /** AF1: al docente particular el grupo no se le presenta como un curso, sino como su link. */
   particular: {
     titulo: 'Tu link para alumnos',
+    /** EQB19.1b · La cabecera de la página del grupo. */
+    cerrar: 'Cerrar materia',
+    copiarLink: (materia: string) => `Copiar link de la materia ${materia}`,
     /** EQB1.4 · Rótulo de la tarjeta en la pantalla del link: el título de la pantalla ya dice «Tu link para alumnos». */
     rotuloTarjeta: 'Link de la materia (para todos)',
     vacio: {
@@ -2027,6 +2030,13 @@ export const REPORTES_DEL_GRUPO = {
 export const PAGINA_DEL_GRUPO = {
   /** AG · El menú de lo que se usa poco: informe, regenerar el código y cerrar el grupo. */
   mas: 'Más acciones del grupo',
+  /** EQB19.1b · La cabecera de la particular, que no tiene grupos. */
+  masParticular: 'Más acciones de la materia',
+  cargandoParticular: 'Buscando el seguimiento de tus alumnos…',
+  queCargamosParticular: 'el seguimiento de tus alumnos',
+  cerradoParticular: 'Materia cerrada: tus alumnos ya no ven las tareas.',
+  reabrirParticular: 'Reabrir materia',
+  nuevoParticular: 'Listo. Copiá el link y mandáselo a tus alumnos.',
   cargando: 'Buscando el seguimiento del grupo…',
   queCargamos: 'el seguimiento del grupo',
   cerrado: 'Grupo cerrado: sus alumnos ya no ven las tareas.',
@@ -2037,6 +2047,8 @@ export const PAGINA_DEL_GRUPO = {
   regenerarCodigo: 'Regenerar código',
   regenerarDialogo: {
     titulo: '¿Cambiás el código del grupo?',
+    tituloParticular: '¿Cambiás el código de la materia?',
+    detalleParticular: 'El código y el link de ahora dejan de servir. Los alumnos que ya entraron siguen con vos.',
     detalle: 'El código y el link de ahora dejan de servir. Los alumnos que ya entraron siguen en el grupo.',
     cancelar: 'No cambiar',
     confirmar: 'Sí, cambiar el código',
@@ -2045,6 +2057,7 @@ export const PAGINA_DEL_GRUPO = {
   nuevo: 'Grupo creado. Copiá el link y mandáselo a tus alumnos.',
   pestanas: {
     etiqueta: 'Secciones del grupo',
+    etiquetaParticular: 'Secciones de la materia',
     alumnos: (n: number) => `Alumnos (${n})`,
     tareas: (n: number) => `Tareas (${n})`,
     temas: (n: number) => `Temas (${n})`,
@@ -2055,6 +2068,7 @@ export const PAGINA_DEL_GRUPO = {
   resumen: {
     /** AR0 · Nombre de la fila de números que se desplaza a 390 px. */
     regionAria: 'Resumen del grupo, se desplaza hacia los costados',
+    regionAriaParticular: 'Resumen de la materia, se desplaza hacia los costados',
     alumnos: 'alumnos',
     promedio: 'nota de tareas del grupo',
     /** EQB17.3 · Decisión 20: la docente particular. */
@@ -2226,6 +2240,7 @@ export const PAGINA_DEL_GRUPO = {
       armarRepasoAyuda: 'Abre Armar con estas mismas preguntas para que las edites antes de mandarlas.',
       /** CM6a · El aviso del Banco en Armar cuando las preguntas vienen de este repaso. */
       cargadas: (n: number) => n === 1 ? 'Cargamos la pregunta que más erró el grupo.' : `Cargamos las ${n} preguntas que más erró el grupo.`,
+      cargadasParticular: (n: number) => n === 1 ? 'Cargamos la pregunta que más erraron tus alumnos.' : `Cargamos las ${n} preguntas que más erraron tus alumnos.`,
       /** CM6a · Con 5 o más preguntas cargadas no falta ninguna: se puede sumar más. */
       puedenSumarMas: 'Podés sumar más del Banco antes de generar.',
       /** CO6b · Repaso de un alumno: nombra al alumno, no al grupo. */
@@ -2239,6 +2254,7 @@ export const PAGINA_DEL_GRUPO = {
       /** CQ6 · (D8) Con 1 a 4 en el repaso no falta nada: se puede mandar así, sin que la IA complete. */
       cargadasPocas: (n: number) => n === 1 ? 'Cargamos la pregunta que más erró el grupo. Se puede mandar así.' : `Cargamos las ${n} preguntas que más erró el grupo. Se pueden mandar así.`,
       cargadasPocasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que ${nombre} erró. Se puede mandar así.` : `Cargamos las ${n} preguntas que ${nombre} erró. Se pueden mandar así.`,
+      cargadasPocasParticular: (n: number) => n === 1 ? 'Cargamos la pregunta que más erraron tus alumnos. Se puede mandar así.' : `Cargamos las ${n} preguntas que más erraron tus alumnos. Se pueden mandar así.`,
       puedenSumarMasPocas: 'Si querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.',
       /** CQ7b · (P2-3) El diálogo de cantidad del repaso: con lo que llegó no se usa IA; con más, arma solo la diferencia. */
       dialogoSoloCargadas: 'Son las preguntas que ya cargamos: no se usa IA.',
@@ -6376,6 +6392,11 @@ export const CONFIRMAR = {
       'Mientras esté cerrado, nadie puede entrar con el link ni hacer las tareas, y no podés mandar nuevas. No se borra nada: lo reabrís cuando quieras desde Grupos, en los grupos cerrados.',
     si: 'Sí, cerrar el grupo',
     no: 'No cerrar',
+    /** EQB19.1b · La particular no tiene grupos. */
+    tituloParticular: (nombre: string) => `¿Cerrar la materia ${nombre}?`,
+    detalleParticular:
+      'Mientras esté cerrada, nadie puede entrar con el link ni hacer las tareas, y no podés mandar nuevas. No se borra nada: la reabrís cuando quieras desde «Tu link para alumnos», en Cerrados.',
+    siParticular: 'Sí, cerrar la materia',
   },
   quitarAlumno: {
     titulo: (nombre: string) => `¿Quitar a ${nombre} del grupo?`,
@@ -6799,6 +6820,8 @@ export const IMPORTAR_ALUMNOS = {
   detalle:
     'Pegá los nombres (uno por línea, o copiados de una planilla) o subí un CSV. Los sumás como invitaciones: cada uno entra con su nombre, sin crear una cuenta.',
   grupo: 'A qué grupo van',
+  /** EQB19.1b · La particular importa a una materia. */
+  grupoParticular: 'A qué materia van',
   pegar: { etiqueta: 'Pegá la lista', ayuda: 'Un nombre por línea. También sirve «Apellido, Nombre» o lo copiado de Excel.', ejemplo: 'Sofía Ramírez\nGómez, Ana\nBeto Ruiz' },
   subir: 'O subí un CSV',
   /** LS18 · El botón propio: el selector nativo del navegador sale en inglés. */
@@ -6811,6 +6834,8 @@ export const IMPORTAR_ALUMNOS = {
   archivoIlegible: 'No pudimos leer ese archivo. Probá con un CSV o pegá los nombres.',
   buscando: 'Buscando a los que ya están en el grupo…',
   noSePudoLeerElGrupo: 'No pudimos leer el grupo. Probá de nuevo.',
+  buscandoParticular: 'Buscando a los que ya están en la materia…',
+  noSePudoLeerElGrupoParticular: 'No pudimos leer la materia. Probá de nuevo.',
   vistaPrevia: 'Vista previa',
   tablaDescripcion: 'Los nombres de la lista y qué va a pasar con cada uno',
   columnas: { nombre: 'Nombre', estado: 'Qué pasa' },
@@ -6818,6 +6843,7 @@ export const IMPORTAR_ALUMNOS = {
     nuevo: 'Se crea',
     repetido: 'Repetido en la lista',
     ya_esta: 'Ya está en el grupo',
+    ya_estaParticular: 'Ya está en la materia',
     largo: 'Nombre demasiado largo',
     sin_cupo: 'No entra por el cupo',
     sobre_el_tope: (tope: number) => `Pasa de ${tope} por vez`,
@@ -6826,6 +6852,7 @@ export const IMPORTAR_ALUMNOS = {
     crean: (n: number) => (n === 1 ? 'Se crea 1 alumno.' : `Se crean ${n} alumnos.`),
     repetidos: (n: number) => (n === 1 ? '1 repetido en la lista.' : `${n} repetidos en la lista.`),
     yaEstan: (n: number) => (n === 1 ? '1 ya está en el grupo.' : `${n} ya están en el grupo.`),
+    yaEstanParticular: (n: number) => (n === 1 ? '1 ya está en la materia.' : `${n} ya están en la materia.`),
     vacias: (n: number) => (n === 1 ? '1 fila vacía descartada.' : `${n} filas vacías descartadas.`),
     sinCupo: (n: number) => (n === 1 ? '1 no entra por el cupo.' : `${n} no entran por el cupo.`),
   },

@@ -99,7 +99,7 @@ async function abrirElRepaso(page: import('@playwright/test').Page) {
   await expect(boton).toBeVisible({ timeout: 60_000 })
   await boton.click()
   await page.waitForURL(/\/teacher\?.*armar=1/, { timeout: 60_000 })
-  await expect(page.locator('[data-aviso-del-banco]')).toHaveText(`${T.cargadasPocas(2)} ${T.puedenSumarMasPocas}`, { timeout: 60_000 })
+  await expect(page.locator('[data-aviso-del-banco]')).toHaveText(`${T.cargadasPocasParticular(2)} ${T.puedenSumarMasPocas}`, { timeout: 60_000 })
   await expect(page.locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas', { timeout: 60_000 })
 }
 
