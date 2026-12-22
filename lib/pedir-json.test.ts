@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { ERRORES, ERRORES_API } from '@/lib/textos'
-import { pedirJson } from './pedir-json'
+import { pedirJson, esperarLectura, sembrarLectura, olvidarLecturas } from './pedir-json'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -286,5 +286,37 @@ describe('pedirJson · LS267b · 404', () => {
   it('los demás errores no lo traen', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'Se cayó' }), { status: 500 })))
     expect(await pedirJson('/x-500')).toEqual({ error: 'Se cayó' })
+  })
+})
+
+describe('EQB16.3 · esperarLectura', () => {
+  beforeEach(() => olvidarLecturas())
+  afterEach(() => {
+    olvidarLecturas()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('resuelve cuando otra parte siembra la URL', async () => {
+    vi.stubGlobal('window', {})
+    vi.stubGlobal('fetch', vi.fn())
+    const listo = vi.fn()
+    void esperarLectura('/api/teacher/plan', 60_000).then(listo)
+    await Promise.resolve()
+    expect(listo).not.toHaveBeenCalled()
+    sembrarLectura('/api/teacher/plan', { plan: 1 })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(listo).toHaveBeenCalledTimes(1)
+  })
+
+  it('si nadie la trae, resuelve al pasar el tope', async () => {
+    vi.useFakeTimers()
+    const listo = vi.fn()
+    void esperarLectura('/api/teacher/plan', 1_000).then(listo)
+    await vi.advanceTimersByTimeAsync(999)
+    expect(listo).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(listo).toHaveBeenCalledTimes(1)
   })
 })
