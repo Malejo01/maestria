@@ -8,7 +8,8 @@
  *   - Laura (`eqb-laura-1`, curso): materia, grupo con 24 alumnos (12 con cuenta y 12 invitados), tres tareas
  *     (vencida, abierta, programada), una tarea por aprobar («Revisá y aprobá»), cortas por revisar, práctica
  *     por tema, errores frecuentes y 8 preguntas en el Banco.
- *   - Mónica (`eqb-monica-2`, particular): materia, 4 alumnos, 2 tareas individuales con intentos, cortas por
+ *   - Mónica (`eqb-monica-2`, particular): materia, 4 alumnos, 2 tareas individuales y una tercera con 2 preguntas
+ *     de tipo incoherente (aparece «Corregir 2 preguntas») con intentos, cortas por
  *     revisar y 8 preguntas en el Banco.
  *
  * SE NIEGA A CORRER fuera de staging. Idempotente: borra SOLO lo suyo (ids `eqb-alumno-*`, `eqb-laura-1`,
@@ -18,6 +19,7 @@
  */
 import { resolveDbTarget } from './lib/db-target'
 import { huellaDePregunta } from '../lib/banco-huella'
+import { preguntasMarcadas } from '../lib/corregir-tipos'
 
 const DIA = 86_400_000
 const LAURA = 'eqb-laura-1'
@@ -55,6 +57,9 @@ export const idDelAlumno = (i: number) => `${PREFIJO_ALUMNOS}${String(i + 1).pad
 
 function opcionMultiple(id: string, tema: { id: string; name: string }, texto: string, opciones: string[], correcta: number, explicacion: string): Pregunta {
   return { id, type: 'multiple_choice', topic: tema.id, topicName: tema.name, question: texto, options: opciones, correctAnswer: correcta, explanation: explicacion }
+}
+function verdaderoFalso(id: string, tema: { id: string; name: string }, texto: string, correcta: boolean, explicacion: string): Pregunta {
+  return { id, type: 'true_false', topic: tema.id, topicName: tema.name, question: texto, correctAnswer: correcta, explanation: explicacion }
 }
 function corta(id: string, tema: { id: string; name: string }, texto: string, aceptadas: string[], explicacion: string): Pregunta {
   return { id, type: 'short_answer', topic: tema.id, topicName: tema.name, question: texto, acceptedAnswers: aceptadas, explanation: explicacion }
@@ -115,6 +120,15 @@ function preguntasDeMonica(temas: Tema[]) {
     corta('eqb-m2-3', t2, 'EQB: ¿Qué hace el narrador?', ['cuenta la historia', 'relata los hechos'], 'El narrador es quien cuenta la historia.'),
     corta('eqb-m2-4', t2, 'EQB: ¿Qué es el nudo de un cuento?', ['el conflicto', 'el problema'], 'El nudo es donde aparece y crece el conflicto.'),
   ]
+  // EQB10.2: dos verdadero o falso escritos como pregunta, para que aparezca «Corregir 2 preguntas»
+  // (lib/validar-tipo-de-pregunta.ts). La primera se arregla sin IA («¿Es cierto que…?»); la segunda pide IA.
+  const tarea3 = [
+    opcionMultiple('eqb-m4-1', t1, 'EQB: ¿Cuál de estas palabras es un verbo?', ['mesa', 'saltar', 'azul', 'lento'], 1, '«Saltar» expresa una acción.'),
+    verdaderoFalso('eqb-m4-2', t1, '¿Es cierto que «mesa» es un sustantivo?', true, '«Mesa» nombra una cosa, así que es un sustantivo.'),
+    verdaderoFalso('eqb-m4-3', t1, '¿Es «rápido» un adjetivo?', true, '«Rápido» dice cómo es algo, así que es un adjetivo.'),
+    corta('eqb-m4-4', t2, 'EQB: ¿Cómo se llama el final de un cuento?', ['desenlace'], 'El final de un cuento es el desenlace.'),
+    verdaderoFalso('eqb-m4-5', t2, 'EQB: El narrador es quien cuenta la historia.', true, 'El narrador cuenta la historia.'),
+  ]
   const banco = [
     opcionMultiple('eqb-m3-1', t1, 'EQB: ¿Cuál es el plural de «lápiz»?', ['lápizes', 'lápices', 'lápis', 'lápizs'], 1, 'Se cambia z por c y se agrega -es.'),
     opcionMultiple('eqb-m3-2', t1, 'EQB: ¿Cuál es un verbo?', ['cantar', 'canción', 'cantante', 'cantor'], 0, 'El verbo expresa acción.'),
@@ -125,7 +139,7 @@ function preguntasDeMonica(temas: Tema[]) {
     corta('eqb-m3-7', t2, 'EQB: Nombrá las tres partes de un cuento.', ['planteo nudo desenlace', 'inicio nudo desenlace'], 'Planteo, nudo y desenlace.'),
     corta('eqb-m3-8', t1, 'EQB: ¿Qué es un antónimo?', ['una palabra con significado opuesto', 'significa lo contrario'], 'Un antónimo significa lo contrario.'),
   ]
-  return { tarea1, tarea2, banco }
+  return { tarea1, tarea2, tarea3, banco }
 }
 
 // ─── Base ────────────────────────────────────────────────────────────────────
@@ -497,6 +511,7 @@ async function main() {
 
   const quizM1 = await crearTarea(MONICA, materiaM, MATERIA_M, 'EQB Tarea de Lengua 1 · Gramática', [temasM[0]], pM.tarea1, 'saved')
   const quizM2 = await crearTarea(MONICA, materiaM, MATERIA_M, 'EQB Tarea de Lengua 2 · El cuento', [temasM[1]], pM.tarea2, 'saved')
+  const quizM3 = await crearTarea(MONICA, materiaM, MATERIA_M, 'EQB Tarea de Lengua 3 · Para corregir', [temasM[0], temasM[1]], pM.tarea3, 'saved')
   const asgM1 = await asignar(grupoM, quizM1, 5, 7, alumnosM[0].id)
   const asgM2 = await asignar(grupoM, quizM2, 3, 9, alumnosM[1].id)
   const hechoM = await rendir({ userId: alumnosM[0].id, asignacionId: asgM1, grupoId: grupoM, materia: MATERIA_M, preguntas: pM.tarea1, haceD: 2, semilla: 101, cortasMalas: [2, 3], ensayosPendientes: [4] })
@@ -506,6 +521,10 @@ async function main() {
   await practica(alumnosM[0].id, MATERIA_M, grupoM, temasM[1].name, 4, 10, 6)
   await error(alumnosM[0].id, MATERIA_M, temasM[0], 'Confunde sustantivos con adjetivos cuando la palabra cambia de lugar.')
   const bancoM = await alBanco(MONICA, materiaM, MATERIA_M, pM.banco)
+
+  // La marca se calcula con la misma función que usa la pantalla (contarMarcadas).
+  const [{ questions: preguntasM3 }] = await q<{ questions: unknown }>(`SELECT questions FROM teacher_quizzes WHERE id = $1`, [quizM3])
+  const marcadasM3 = preguntasMarcadas(typeof preguntasM3 === 'string' ? JSON.parse(preguntasM3) : (preguntasM3 as unknown[]))
 
   // ── Chequeo y salida ─────────────────────────────────────────────────────
   const [{ n: pendientesL }] = await q<{ n: number }>(
@@ -537,7 +556,7 @@ async function main() {
         programada: { asignacionId: asg3, quizId: quiz3 },
         porAprobar: { quizId: quizPorAprobar },
       },
-      monica: { individual1: { asignacionId: asgM1, quizId: quizM1, alumno: alumnosM[0].id }, individual2: { asignacionId: asgM2, quizId: quizM2, alumno: alumnosM[1].id } },
+      monica: { individual1: { asignacionId: asgM1, quizId: quizM1, alumno: alumnosM[0].id }, individual2: { asignacionId: asgM2, quizId: quizM2, alumno: alumnosM[1].id }, paraCorregir: { quizId: quizM3, marcadas: marcadasM3 } },
     },
     banco: { laura: bancoL, monica: bancoM },
     rutas: {
@@ -547,6 +566,7 @@ async function main() {
       fichaDeAlumnoMonica: `/teacher/alumnos/${alumnosM[0].id}`,
       quienHizoLaTareaAbierta: `/teacher/grupos/${grupoL}?pestaña=tareas&tarea=${asg2}`,
       revisaYAproba: `/teacher?seccion=tareas&revisar=${quizPorAprobar}`,
+      corregirTipos: `/teacher?seccion=tareas&revisar=${quizM3}`,
       banco: '/teacher/banco',
       ingresoDeDesarrollo: 'POST /api/auth/callback/dev con userId (ver entrarConId en e2e/ayudas.ts)',
     },
