@@ -56,6 +56,7 @@ const entrar = (request: APIRequestContext, ip: string, nombre: string) =>
   request.post(`${BASE}/api/i/${SLUG}/entrar`, { headers: { 'x-real-ip': ip, 'content-type': 'application/json' }, data: { nombre } })
 
 test('A · entrar al portal: 150 por hora por IP, el 151 recibe 429 con el texto del portal; otra IP entra', async ({ playwright }) => {
+  test.setTimeout(240_000)
   const request = await playwright.request.newContext()
   const ip = ipUnica()
   const antes = await usuariosCom1()
@@ -77,6 +78,8 @@ test('A · entrar al portal: 150 por hora por IP, el 151 recibe 429 con el texto
 })
 
 test('B · el link del curso: 200 vistas por hora por IP, la 201 recibe 429 con «Vas muy rápido»', async ({ playwright, browser }) => {
+  // 200 renders enteros de la página en el dev server (~0,6 s cada uno): el tope de 120 s del proyecto no alcanza.
+  test.setTimeout(300_000)
   const request = await playwright.request.newContext()
   const ip = ipUnica()
   const ruta = `${BASE}/i/${SLUG}/c/${TOKEN}`
