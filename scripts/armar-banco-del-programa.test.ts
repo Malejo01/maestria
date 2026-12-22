@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   ejecutar,
+  MINUTOS_PARA_RESCATAR_UN_LOTE,
   escribirUso,
   leerArgumentos,
   seleccionarTemas,
@@ -43,16 +44,20 @@ interface Registro {
   generados: string[]
   sumadas: PreguntaParaSumar[][]
   usos: unknown[]
+  interrumpir?: () => void
+  desregistrado: number
+  rescates: number[]
   lotes: { abierto?: Record<string, unknown>; cerrado?: Record<string, unknown> }
 }
 
 function deps(opciones: {
   proveedor?: 'google' | 'anthropic'
   porLlamada?: number
+  interrumpirEnLaLlamada?: number
   llamadasPorTema?: number
   sinLote?: boolean
 } = {}): { deps: DepsDelScript; reg: Registro } {
-  const reg: Registro = { llamadasAModelo: [], generados: [], sumadas: [], usos: [], lotes: {} }
+  const reg: Registro = { llamadasAModelo: [], generados: [], sumadas: [], usos: [], lotes: {}, desregistrado: 0, rescates: [] }
   const porLlamada = opciones.porLlamada ?? 0.4
   const d: DepsDelScript = {
     modeloPara: vi.fn((uso: string) => {
@@ -80,6 +85,7 @@ function deps(opciones: {
       for (let i = 0; i < (opciones.llamadasPorTema ?? 5); i++) {
         if (ctx.señal.aborted) break
         ctx.cobrar({ uso: 'generar_cuestionario', modelo: 'claude-haiku-5-5', entrada: 1000, salida: 1000, ok: true })
+        if (opciones.interrumpirEnLaLlamada === i + 1) reg.interrumpir?.()
         preguntas.push(unaPregunta(reg.generados.length * 100 + i))
       }
       return { preguntas, descartadas: 0 }
@@ -89,6 +95,16 @@ function deps(opciones: {
       reg.usos.push(fila)
     },
     log: () => {},
+    alInterrumpir: (cb) => {
+      reg.interrumpir = cb
+      return () => {
+        reg.desregistrado++
+      }
+    },
+    rescatarLote: async (id) => {
+      reg.rescates.push(id)
+      return id === 5 ? 'rescatado' : id === 6 ? 'reciente' : 'no-existe'
+    },
   }
   return { deps: d, reg }
 }
@@ -254,5 +270,64 @@ describe('la fuente del script', () => {
   })
   it('no lleva ningún precio escrito', () => {
     expect(fuente).not.toMatch(/\b0[.,]0\d{2,}\b/)
+  })
+})
+
+describe('SIGINT / SIGTERM: el lote no queda colgado en «corriendo»', () => {
+  it('al interrumpir corta, cierra el lote como «cortado» con lo gastado y conserva lo verificado', async () => {
+    const { deps: d, reg } = deps({ porLlamada: 0.1, llamadasPorTema: 5, interrumpirEnLaLlamada: 2 })
+    const r = await ejecutar(['--programa=stg-com2-ficticio', '--unidad=1', '--real', '--max-usd=50'], d)
+    expect(r?.estado).toBe('cortado')
+    expect(reg.lotes.cerrado).toMatchObject({ estado: 'cortado', preguntasNuevas: 2 })
+    expect(Number(reg.lotes.cerrado?.gastadoUsd)).toBeCloseTo(0.2, 6)
+    // No pasa al tema siguiente.
+    expect(reg.generados).toEqual(['Tema A'])
+  })
+  it('suelta el manejador de señales al terminar, bien o mal', async () => {
+    const { deps: d, reg } = deps({ porLlamada: 0.01, llamadasPorTema: 1 })
+    await ejecutar(['--programa=stg-com2-ficticio', '--unidad=1', '--real', '--max-usd=5'], d)
+    expect(reg.desregistrado).toBe(1)
+    const otra = deps()
+    otra.deps.generarTema = async () => {
+      throw new Error('se cayó')
+    }
+    await expect(ejecutar(['--programa=stg-com2-ficticio', '--unidad=1', '--real', '--max-usd=1'], otra.deps)).rejects.toThrow()
+    expect(otra.reg.desregistrado).toBe(1)
+  })
+  it('la fuente engancha SIGINT y SIGTERM', () => {
+    const fuente = readFileSync(join(process.cwd(), 'scripts', 'armar-banco-del-programa.ts'), 'utf8')
+    expect(fuente).toMatch(/process\.on\('SIGINT'/)
+    expect(fuente).toMatch(/process\.on\('SIGTERM'/)
+  })
+})
+
+describe('--rescatar-lote=<id>', () => {
+  it('se lee sin pedir --programa y no se mezcla con --real ni --estimar', () => {
+    expect(leerArgumentos(['--rescatar-lote=5'])).toMatchObject({ rescatarLote: 5 })
+    expect(() => leerArgumentos(['--rescatar-lote=0'])).toThrow(/--rescatar-lote/)
+    expect(() => leerArgumentos(['--rescatar-lote=x'])).toThrow(/--rescatar-lote/)
+    expect(() => leerArgumentos(['--rescatar-lote=5', '--programa=7', '--unidad=1', '--real', '--max-usd=1'])).toThrow(/--rescatar-lote/)
+    expect(() => leerArgumentos(['--rescatar-lote=5', '--programa=7', '--estimar'])).toThrow(/--rescatar-lote/)
+  })
+  it('pasa a «fallido» un lote colgado y no llama a la IA ni abre otro lote', async () => {
+    const { deps: d, reg } = deps()
+    const lineas: string[] = []
+    d.log = (m) => lineas.push(m)
+    await ejecutar(['--rescatar-lote=5'], d)
+    expect(reg.rescates).toEqual([5])
+    expect(d.modeloPara).not.toHaveBeenCalled()
+    expect(reg.lotes.abierto).toBeUndefined()
+    expect(lineas.join('\n')).toMatch(/fallido/)
+  })
+  it('un lote de menos de 15 minutos o inexistente no se rescata, y lo dice', async () => {
+    expect(MINUTOS_PARA_RESCATAR_UN_LOTE).toBe(15)
+    const { deps: d } = deps()
+    await expect(ejecutar(['--rescatar-lote=6'], d)).rejects.toThrow(/15 minutos/)
+    await expect(ejecutar(['--rescatar-lote=99'], d)).rejects.toThrow(/no existe|no está/i)
+  })
+  it('la fuente solo rescata lotes «corriendo» de más de 15 minutos', () => {
+    const fuente = readFileSync(join(process.cwd(), 'scripts', 'armar-banco-del-programa.ts'), 'utf8')
+    expect(fuente).toMatch(/estado = 'corriendo'/)
+    expect(fuente).toMatch(/MINUTOS_PARA_RESCATAR_UN_LOTE/)
   })
 })

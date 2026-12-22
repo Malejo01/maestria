@@ -28,6 +28,7 @@ vi.mock('@/lib/destinatarios-server', () => ({ tieneLa052: async () => true }))
 vi.mock('@/lib/destinatario-server', () => ({ destinatarioDisponible: async () => true }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
+import { olvidarLa080 } from './programas-compartidos-banco-server'
 import { canjearLinkPersonal, crearLinkPersonal, descartarDuplicado, duplicadosDeLaDocente, hayInvitadoConEseNombre, olvidarLa075, revocarLinksPersonales, unirMiembros } from './links-personales-server'
 
 const con075 = () => lecturas.push({ cuando: /to_regclass\('links_personales'\)/, filas: [{ links: 'links_personales', descartados: 'duplicados_descartados' }] })
@@ -39,6 +40,7 @@ beforeEach(() => {
   lecturas.length = 0
   transacciones.length = 0
   olvidarLa075()
+  olvidarLa080()
 })
 
 describe('BS0b · la válvula: sin la 075 todo funciona como hoy', () => {
@@ -279,5 +281,30 @@ describe('BS0b2 · Unir: solo la dueña y sin perder nada', () => {
     con075() // ahora el par ya no existe
     expect(await unirMiembros('doc', 4, 1, 2)).toBe('no_encontrado')
     expect(transacciones).toHaveLength(1)
+  })
+
+  it('COM2e · con la 080, lo que le salió del banco pasa a la persona vieja (una sola fila si las dos la tenían) y se borra lo de la nueva, con la guarda', async () => {
+    con075()
+    par()
+    lee(/to_regclass\('banco_programa_preguntas'\)/, [{ preguntas: 'a', servidas: 'b', lotes: 'c' }])
+    lee(/information_schema\.tables/, [])
+    await unirMiembros('doc', 4, 1, 2)
+    const t = transacciones[0]
+    const ins = t.findIndex((c) => /^INSERT INTO banco_programa_servidas/.test(c.texto))
+    const del = t.findIndex((c) => /^DELETE FROM banco_programa_servidas/.test(c.texto))
+    expect(ins).toBeGreaterThan(0)
+    expect(del).toBeGreaterThan(ins)
+    expect(t[ins].texto).toContain('ON CONFLICT (user_id, pregunta_id) DO NOTHING')
+    expect(t[ins].texto).toContain('u.claimed_by_user_id = ?')
+    expect(t[del].texto).toContain('u.claimed_by_user_id = ?')
+    expect(t[ins].valores[0]).toBe('guest_viejo')
+  })
+
+  it('COM2e · sin la 080 la unión es la de hoy: no nombra el banco', async () => {
+    con075()
+    par()
+    lee(/information_schema\.tables/, [])
+    expect(await unirMiembros('doc', 4, 1, 2)).toBe('ok')
+    expect(transacciones[0].some((c) => /banco_programa_servidas/.test(c.texto))).toBe(false)
   })
 })
