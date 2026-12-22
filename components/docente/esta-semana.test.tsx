@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { renderToString } from 'react-dom/server'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EstaSemana } from './esta-semana'
@@ -8,6 +9,7 @@ import { horaAR } from '@/lib/fecha-ar'
 import { EVENTO_VER_DETALLE_SEMANA } from './use-esta-semana'
 import { COMPARTIR_TAREA, ESTA_SEMANA, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
+import type { LecturaDeLaSemana } from './use-esta-semana'
 
 /** AG4 · «Esta semana» nunca queda en blanco: sin alumnos y con la lectura caída dice qué es y qué hacer. */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -262,5 +264,66 @@ describe('EQB20.4 · el recordatorio de una tarea programada dice desde cuándo 
 
   it('sin apertura no dice nada', async () => {
     expect(await textoDelRecordatorio(null)).not.toContain('Se abre')
+  })
+})
+
+describe('EQB21.2 · «Esta semana» según la modalidad', () => {
+  const fila = { nombre: 'Ana', intentos: 1, ejercicios: 1, correctas: 1, calificadas: 1, temaMasFlojo: null, practico: true, activo: true, porcentajePractica: null, notaDeTareas: null }
+  const lectura = { datos: { resumen: { total: 1, practicaron: 1, nadie: false, frase: 'Frase', filas: [fila] }, ultimaTarea: null, programaPendiente: null, examenes: [] }, fallo: false, leer: async () => {} } as unknown as LecturaDeLaSemana
+
+  it('con curso dice «cursos», sin «grupos»', () => {
+    render(<EstaSemana lectura={lectura} modalidad="curso" />)
+    expect(screen.getByText('Los últimos 7 días en tus cursos.')).toBeTruthy()
+    expect(screen.queryByText(/grupos/)).toBeNull()
+  })
+
+  it('con particular habla de los alumnos', () => {
+    render(<EstaSemana lectura={lectura} modalidad="particular" />)
+    expect(screen.getByText(ESTA_SEMANA.detalleSinGrupos)).toBeTruthy()
+  })
+
+  it('sin modalidad queda como antes', () => {
+    render(<EstaSemana lectura={lectura} />)
+    expect(screen.getByText(ESTA_SEMANA.detalle)).toBeTruthy()
+  })
+})
+
+describe('EQB21.2 · el primer render no depende de window (hidratación)', () => {
+  const tarea = { id: 7, titulo: 'Fracciones', codigo: 'ABC234', hasta: null }
+  const curso = { grupoId: 4, nombre: '3.º B', entregaron: 1, noEntregaron: 2, faltan: ['Cami'], tarea }
+  const fila = { nombre: 'Beto', intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null }
+  const comun = { programaPendiente: null, examenes: [] }
+  const deCurso = { ...comun, resumen: { total: 1, practicaron: 0, nadie: false, frase: 'Frase', filas: [{ ...fila, soloParticular: false }] }, ultimaTarea: null, cursos: [curso] }
+  const nadie = {
+    ...comun,
+    resumen: { total: 1, practicaron: 0, nadie: true, frase: 'Frase', filas: [fila] },
+    ultimaTarea: { materia: 'Matemática', temas: ['Fracciones'], codigo: 'ABC234', hasta: null, desde: null, alumnos: [{ nombre: 'Beto' }] },
+  }
+  const elemento = (datos: unknown) => <EstaSemana lectura={{ datos, fallo: false, leer: async () => {} } as unknown as LecturaDeLaSemana} />
+
+  it.each([
+    ['«Recordarles» del curso', deCurso],
+    ['el recordatorio de «nadie practicó»', nadie],
+  ])('%s: mismo HTML con y sin window, y no se puede tocar sin el dominio', (_, datos) => {
+    const conWindow = renderToString(elemento(datos))
+    vi.stubGlobal('window', undefined)
+    const sinWindow = renderToString(elemento(datos))
+    vi.unstubAllGlobals()
+    expect(conWindow).toBe(sinWindow)
+    expect(conWindow).not.toContain(encodeURIComponent(window.location.origin))
+    const caja = document.createElement('div')
+    caja.innerHTML = conWindow
+    for (const enlace of caja.querySelectorAll('a[href^="https://wa.me/"]')) expect(enlace.closest('.invisible')).toBeTruthy()
+    expect(caja.querySelector('a[href^="https://wa.me/"]')).toBeTruthy()
+  })
+
+  it.each([
+    ['«Recordarles» del curso', deCurso],
+    ['el recordatorio de «nadie practicó»', nadie],
+  ])('%s: ya montado, el link lleva el dominio y se ve', (_, datos) => {
+    const { container } = render(elemento(datos))
+    const enlace = container.querySelector('a[href^="https://wa.me/"]')!
+    expect(decodeURIComponent(enlace.getAttribute('href')!)).toContain(`${window.location.origin}/aula/ABC234`)
+    expect(enlace.closest('.invisible')).toBeNull()
   })
 })

@@ -60,6 +60,9 @@ import { aprobarTodas, clavesDePreguntas, contarRevisadas, necesitaRevision, tex
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 
+/** EQB21.2 · El primario al 90 % del `Button` no llega a 4,5:1 en claro: los botones llenos de acá usan el token de hover. */
+const HOVER_LLENO = 'hover:bg-accion-hover'
+
 /**
  * Revisión y edición de un cuestionario guardado, pregunta por pregunta.
  *
@@ -486,7 +489,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   /** EQB19.3 · La que acompaña al contador en la barra fija. */
   const accionFija = esBorrador ? 'listo' : onAprobarYMandar && !yaMandada ? 'mandar' : 'guardar'
   const botonDeGuardar = (
-    <Button ref={botonGuardar} size="sm" className="min-h-11" variant={(onAprobarYMandar && !yaMandada) || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
+    <Button ref={botonGuardar} size="sm" className={cn('min-h-11', !((onAprobarYMandar && !yaMandada) || esBorrador) && HOVER_LLENO)} variant={(onAprobarYMandar && !yaMandada) || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
       {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
       {yaMandada ? REVISA_Y_APROBA.guardarCambios : RC.guardar}
     </Button>
@@ -547,7 +550,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           {(sucio || accionFija === 'guardar') && botonDeGuardar}
 
           {accionFija === 'listo' && (
-            <Button size="sm" className="min-h-11" disabled={guardando || questions.length === 0} onClick={() => void guardar('in_place', undefined, true)}>
+            <Button size="sm" className={cn('min-h-11', HOVER_LLENO)} disabled={guardando || questions.length === 0} onClick={() => void guardar('in_place', undefined, true)}>
               <Check className="mr-1 h-4 w-4" />
               {REVISAR_CUESTIONARIO.guardar}
             </Button>
@@ -556,7 +559,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           {accionFija === 'mandar' && (
             <Button
               size="sm"
-              className="min-h-11"
+              className={cn('min-h-11', HOVER_LLENO)}
               disabled={guardando || mandando || questions.length === 0}
               aria-busy={mandando}
               // AG · Sin haber revisado todas (ninguna o solo algunas), antes de aprobar se pide confirmación.
@@ -576,7 +579,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           <Button size="sm" variant="outline" autoFocus onClick={() => setConfirmandoSinRevisar(false)}>
             {REVISA_Y_APROBA.sinRevisar.volver}
           </Button>
-          <Button size="sm" disabled={guardando || mandando} aria-busy={mandando} onClick={() => void aprobarTodasYMandar()}>
+          <Button size="sm" className={HOVER_LLENO} disabled={guardando || mandando} aria-busy={mandando} onClick={() => void aprobarTodasYMandar()}>
             {revisadas === 0 ? REVISA_Y_APROBA.sinRevisar.aprobar(questions.length) : REVISA_Y_APROBA.sinRevisar.aprobarIgual}
           </Button>
         </div>
@@ -666,7 +669,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                     {/* AB7: aprobar en un clic. */}
                     <Button
                       size="sm"
-                      className="min-h-11 h-auto whitespace-normal"
+                      className={cn('min-h-11 h-auto whitespace-normal', aprobada && HOVER_LLENO)}
                       variant={aprobada ? 'default' : 'outline'}
                       aria-pressed={aprobada}
                       onClick={() => alternar(q, clave)}
@@ -678,7 +681,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                     </Button>
                     <Button
                       size="sm"
-                      className="min-h-11 h-auto whitespace-normal"
+                      className={cn('min-h-11 h-auto whitespace-normal', enEdicion && HOVER_LLENO)}
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => editar(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
@@ -811,6 +814,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
               {RC.cancelar}
             </Button>
             <Button
+              className={HOVER_LLENO}
               onClick={() => pidiendoMotivo !== null && pedirRegeneracion(pidiendoMotivo, motivo)}
             >
               <RefreshCw className="mr-1 h-4 w-4" />
@@ -868,7 +872,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
               <RefreshCw className="mr-1 h-4 w-4" />
               {RC.pedirOtra}
             </Button>
-            <Button onClick={aceptarPropuesta}>
+            <Button className={HOVER_LLENO} onClick={aceptarPropuesta}>
               <Check className="mr-1 h-4 w-4" />
               {RC.usarLaNueva}
             </Button>
@@ -914,7 +918,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             <Button variant="outline" onClick={() => setConflicto(null)}>
               {RC.cancelar}
             </Button>
-            <Button disabled={guardando} onClick={() => guardar('copy')}>
+            <Button className={HOVER_LLENO} disabled={guardando} onClick={() => guardar('copy')}>
               {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
               {RC.guardarComoCopia}
             </Button>
@@ -1301,6 +1305,7 @@ export function EditorDePregunta({
                 type="button"
                 size="sm"
                 variant={question.correctAnswer === valor ? 'default' : 'outline'}
+                className={cn(question.correctAnswer === valor && HOVER_LLENO)}
                 onClick={() => onChange({ correctAnswer: valor } as Partial<Question>)}
               >
                 {valor ? 'Verdadero' : 'Falso'}

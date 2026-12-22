@@ -11,6 +11,9 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/teacher/alumnos/alu-1',
 }))
 
+const movimiento = vi.hoisted(() => ({ reducido: false }))
+vi.mock('framer-motion', async (original) => ({ ...(await original<typeof import('framer-motion')>()), useReducedMotion: () => movimiento.reducido }))
+
 /** BD4 · Datos ficticios. */
 const inicial = {
   ficha: {
@@ -80,5 +83,29 @@ describe('CE7b · el orden de la ficha sin diagnóstico hecho', () => {
   it('el texto de los temas dice cuántas respuestas hacen falta, sin números a mano', () => {
     const html = renderToString(<FichaAlumno userId="alu-1" inicial={conTemas([])} />)
     expect(html).toContain(`Con ${RESPUESTAS_PARA_FLOJO} respuestas ya se ve el nivel (${RESPUESTAS_PARA_DOMINADO} para «Dominado»). Si empieza con muchos errores, lo marcamos antes.`)
+  })
+})
+
+describe('EQB21.2 · la ficha hidrata igual en el servidor y el cliente', () => {
+  const conTarea = {
+    ...inicial,
+    ficha: {
+      ...inicial.ficha,
+      tareaPendiente: { tarea: 'Fracciones', codigo: 'ABC234', hasta: null },
+      temas: [{ tema: 'Ecuaciones', correctas: 5, calificadas: 10, estado: 'flojo' }],
+    },
+  } as unknown as FichaInicial
+
+  it('las barras de temas salen igual con movimiento reducido (el servidor no lo sabe)', () => {
+    const normal = renderToString(<FichaAlumno userId="alu-1" inicial={conTarea} />)
+    movimiento.reducido = true
+    const reducido = renderToString(<FichaAlumno userId="alu-1" inicial={conTarea} />)
+    movimiento.reducido = false
+    expect(reducido).toBe(normal)
+  })
+
+  it('«Recordarle» no se puede tocar antes de conocer el dominio', () => {
+    const html = renderToString(<FichaAlumno userId="alu-1" inicial={conTarea} />)
+    expect(html).toMatch(/<span class="invisible"[^>]*><span[^>]*><a [^>]*href="https:\/\/wa\.me\//)
   })
 })

@@ -273,17 +273,20 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             )}
             {/* LS6: con una tarea sin hacer, «Recordarle» abre WhatsApp con el mensaje armado. */}
             {ficha.tareaPendiente && (
-              <BotonWhatsApp
-                compacto
-                etiqueta={MENSAJES_WHATSAPP.botones.recordarle}
-                mensaje={mensajeRecordatorio({
-                  nombre: ficha.nombre,
-                  tarea: ficha.tareaPendiente.tarea,
-                  hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
-                  link: linkPersonalCopiado ?? `${origen}/aula/${ficha.tareaPendiente.codigo}`,
-                  sugerirCuenta: ficha.sinCuenta,
-                })}
-              />
+              // EQB21.2 · Sin el dominio todavía (servidor e hidratación) no se ve ni se puede tocar.
+              <span className={origen ? 'contents' : 'invisible'}>
+                <BotonWhatsApp
+                  compacto
+                  etiqueta={MENSAJES_WHATSAPP.botones.recordarle}
+                  mensaje={mensajeRecordatorio({
+                    nombre: ficha.nombre,
+                    tarea: ficha.tareaPendiente.tarea,
+                    hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
+                    link: linkPersonalCopiado ?? `${origen}/aula/${ficha.tareaPendiente.codigo}`,
+                    sugerirCuenta: ficha.sinCuenta,
+                  })}
+                />
+              </span>
             )}
             {paraContar && (
               <ContarComoLeFue
@@ -693,7 +696,8 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
         <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
           <motion.div
             className={cn('h-full rounded-full', BARRA[empiezaFlojo ? 'flojo' : tema.estado])}
-            initial={sinMovimiento ? false : { width: 0 }}
+            // EQB21.2 · El mismo `initial` siempre: el servidor no sabe si hay movimiento reducido.
+            initial={{ width: 0 }}
             animate={{ width: `${porcentaje}%` }}
             transition={sinMovimiento ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}
           />
