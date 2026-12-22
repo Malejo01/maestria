@@ -35,6 +35,8 @@ export interface TareaParaReenviar {
   temas: string[]
   codigo: string
   hasta: string | null
+  /** EQB20.4 · Desde cuándo la ven (ISO); el mensaje sólo lo dice si todavía no llegó. */
+  desde?: string | null
   alumnos: { nombre: string }[]
 }
 
@@ -153,12 +155,14 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       GROUP BY att.user_id, att.assignment_id
     ` as unknown as Promise<Fila[]>,
     sql`
-      SELECT a.id AS tarea_id, q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at
+      SELECT a.id AS tarea_id, q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at, a.opens_at
       FROM classroom_assignments a
       JOIN classrooms c ON c.id = a.classroom_id
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+        -- EQB20.4: una tarea cerrada (la regla de estaCerrada, lib/classrooms.ts) no se recuerda; una programada sí.
+        AND (a.due_at IS NULL OR a.due_at > NOW())
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT 1
     ` as unknown as Promise<Fila[]>,
@@ -225,6 +229,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       temas: temasDe(fila.selected_topics),
       codigo: String(fila.join_code),
       hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null,
+      // EQB20.4 · Una programada se sigue ofreciendo (su link ya sirve para entrar): el mensaje dice desde cuándo la ven.
+      desde: fila.opens_at ? new Date(fila.opens_at as string).toISOString() : null,
       alumnos: nombres.filter((n) => !esDeVarios(destinatario) || visibleParaAlumno(destinatario, String(n.user_id))).map((n) => ({ nombre: String(n.display_name ?? '') })),
     }
   }

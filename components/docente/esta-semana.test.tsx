@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EstaSemana } from './esta-semana'
+import { fechaParaMensaje } from '@/lib/compartir-tarea'
+import { horaAR } from '@/lib/fecha-ar'
 import { EVENTO_VER_DETALLE_SEMANA } from './use-esta-semana'
-import { ESTA_SEMANA, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
+import { COMPARTIR_TAREA, ESTA_SEMANA, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 
 /** AG4 · «Esta semana» nunca queda en blanco: sin alumnos y con la lectura caída dice qué es y qué hacer. */
@@ -230,5 +232,35 @@ describe('LS153 · «nadie practicó»: la acción cambia según hayan entrado o
     expect(await screen.findByText('Nadie practicó todavía: 1 de tus 2 alumnos todavía no entró.')).toBeTruthy()
     expect(screen.getByRole('link', { name: ESTA_SEMANA.verSuLink }).getAttribute('href')).toBe('/teacher/alumnos/invitacion/4')
     expect(screen.queryByRole('button', { name: ESTA_SEMANA.recordar })).toBeNull()
+  })
+})
+
+describe('EQB20.4 · el recordatorio de una tarea programada dice desde cuándo la ven', () => {
+  const fila = { intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null, nombre: 'Ana' }
+  const textoDelRecordatorio = async (desde: string | null) => {
+    const datos = {
+      resumen: { total: 1, practicaron: 0, nadie: true, frase: 'Frase', filas: [fila] },
+      ultimaTarea: { materia: 'Matemática', temas: ['Fracciones'], codigo: 'ABC234', hasta: null, desde, alumnos: [{ nombre: 'Ana' }] },
+      programaPendiente: null,
+      examenes: [],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+    render(<EstaSemana />)
+    const enlace = await screen.findByRole('link', { name: new RegExp(ESTA_SEMANA.abrirWhatsApp) })
+    return decodeURIComponent(enlace.getAttribute('href') ?? '')
+  }
+  const enDias = (n: number) => new Date(Date.now() + n * 86_400_000)
+
+  it('con apertura futura', async () => {
+    const desde = enDias(7)
+    expect(await textoDelRecordatorio(desde.toISOString())).toContain(COMPARTIR_TAREA.seAbre(fechaParaMensaje(desde), horaAR(desde)))
+  })
+
+  it('con apertura pasada no dice nada', async () => {
+    expect(await textoDelRecordatorio(enDias(-1).toISOString())).not.toContain('Se abre')
+  })
+
+  it('sin apertura no dice nada', async () => {
+    expect(await textoDelRecordatorio(null)).not.toContain('Se abre')
   })
 })

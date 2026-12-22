@@ -8,6 +8,8 @@ export interface UltimaTareaMandada {
   codigo: string
   /** Hasta cuándo, si el docente puso fecha (ISO). */
   hasta: string | null
+  /** EQB20.4 · Desde cuándo la ven (ISO), si se programó la apertura. */
+  desde?: string | null
   /** Los nombres del grupo, para saludar sólo si hay uno. */
   alumnos: { nombre: string }[]
 }
@@ -49,15 +51,17 @@ export async function leerArranque(teacherId: string, ahora: Date = new Date()):
       GROUP BY att.user_id
     ` as unknown as Promise<{ user_id: string; primero: string | Date }[]>,
     sql`
-      SELECT q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at
+      SELECT q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at, a.opens_at
       FROM classroom_assignments a
       JOIN classrooms c ON c.id = a.classroom_id
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+        -- EQB20.4: una tarea cerrada (la regla de estaCerrada, lib/classrooms.ts) no se ofrece; una programada sí.
+        AND (a.due_at IS NULL OR a.due_at > ${ahora.toISOString()})
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT 1
-    ` as unknown as Promise<{ subject_name: string; selected_topics: unknown; grupo_id: number; join_code: string; due_at: string | Date | null }[]>,
+    ` as unknown as Promise<{ subject_name: string; selected_topics: unknown; grupo_id: number; join_code: string; due_at: string | Date | null; opens_at: string | Date | null }[]>,
   ])
 
   const estado = estadoDelArranque(
@@ -83,6 +87,7 @@ export async function leerArranque(teacherId: string, ahora: Date = new Date()):
       temas: temasDe(fila.selected_topics),
       codigo: fila.join_code,
       hasta: fila.due_at ? new Date(fila.due_at).toISOString() : null,
+      desde: fila.opens_at ? new Date(fila.opens_at).toISOString() : null,
       alumnos: miembros.map((m) => ({ nombre: String(m.display_name ?? '') })),
     }
   }

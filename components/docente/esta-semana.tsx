@@ -69,6 +69,7 @@ export function EstaSemana({
       materia: tarea.materia,
       link: `${window.location.origin}/aula/${tarea.codigo}`,
       hasta: tarea.hasta ? new Date(tarea.hasta) : null,
+      desde: tarea.desde ? new Date(tarea.desde) : null,
     })
   }, [datos])
 
