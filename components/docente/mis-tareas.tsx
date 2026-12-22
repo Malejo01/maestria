@@ -291,6 +291,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
               />
             ) : revisandoQuiz ? (
               <TeacherQuizReview
+                enfocarTitulo
                 quiz={revisandoQuiz}
                 onClose={() => setRevisandoQuiz(null)}
                 onSaved={(guardado, info) => {
