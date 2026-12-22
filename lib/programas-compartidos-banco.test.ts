@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CostosPorUso } from '@/lib/capacidad-del-piloto'
 import {
-  aptaParaElBanco, claveDeTema, costosPorTarifa, estimarCostoDelBanco, motivoDeNoAptaParaElBanco, PREGUNTAS_POR_TEMA_DEL_BANCO, temasDelPrograma,
+  aptaParaElBanco, claveDeTema, costosPorTarifa, estimarCostoDelBanco, fuenteDeLaPractica, motivoDeNoAptaParaElBanco, PREGUNTAS_POR_TEMA_DEL_BANCO, temasDelPrograma,
 } from './programas-compartidos-banco'
 
 const buena = {
@@ -124,5 +124,28 @@ describe('estimarCostoDelBanco (C266)', () => {
   it('no lleva ningún precio escrito: los costos entran por parámetro', () => {
     const fuente = readFileSync(join(process.cwd(), 'lib', 'programas-compartidos-banco.ts'), 'utf8')
     expect(fuente).not.toMatch(/0[.,]0\d{2,}/)
+  })
+})
+
+describe('COM2d · fuenteDeLaPractica (C265)', () => {
+  const base = { variablePrendida: true, tiene080: true, programaId: 7, programaConInstituto: true, tipo: 'practica' as const, esInvitadoDelPortal: true, paseVigente: false }
+
+  it("da 'banco' para el invitado del portal, en práctica y en diagnóstico", () => {
+    expect(fuenteDeLaPractica(base)).toBe('banco')
+    expect(fuenteDeLaPractica({ ...base, tipo: 'diagnostico' })).toBe('banco')
+  })
+  it("da 'banco' para una cuenta sin pase, en práctica y en diagnóstico", () => {
+    expect(fuenteDeLaPractica({ ...base, esInvitadoDelPortal: false })).toBe('banco')
+    expect(fuenteDeLaPractica({ ...base, esInvitadoDelPortal: false, tipo: 'diagnostico' })).toBe('banco')
+  })
+  it("da 'generar' sin la variable, sin la 080, sin programa o con un programa sin instituto", () => {
+    expect(fuenteDeLaPractica({ ...base, variablePrendida: false })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, tiene080: false })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, programaId: null })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, programaConInstituto: false })).toBe('generar')
+  })
+  it("da 'generar' con el simulacro, y con el pase vigente de una cuenta", () => {
+    expect(fuenteDeLaPractica({ ...base, tipo: 'simulacro' })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, esInvitadoDelPortal: false, paseVigente: true })).toBe('generar')
   })
 })

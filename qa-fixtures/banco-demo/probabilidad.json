@@ -1,0 +1,281 @@
+{
+  "programa": "demoprobab",
+  "unidad": "Estadística descriptiva",
+  "aviso": "Preguntas ficticias escritas a mano para probar el banco del programa en staging. Sin IA.",
+  "temas": [
+    {
+      "tema": "Medidas de tendencia central",
+      "preguntas": [
+        {
+          "type": "multiple_choice",
+          "question": "En una muestra ordenada de menor a mayor, ¿qué medida es el valor que deja la mitad de los datos a cada lado?",
+          "options": [
+            "La media",
+            "La mediana",
+            "La moda",
+            "El rango"
+          ],
+          "correctAnswer": 1,
+          "explanation": "La mediana es el valor central de los datos ordenados."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cómo se llama el valor que aparece con mayor frecuencia en un conjunto de datos?",
+          "options": [
+            "Mediana",
+            "Media aritmética",
+            "Moda",
+            "Cuartil"
+          ],
+          "correctAnswer": 2,
+          "explanation": "La moda es el dato más repetido."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Si a todos los datos de una muestra se les suma la misma constante, ¿qué le pasa a la media?",
+          "options": [
+            "No cambia",
+            "Aumenta en esa constante",
+            "Se multiplica por la constante",
+            "Se vuelve cero"
+          ],
+          "correctAnswer": 1,
+          "explanation": "La media se desplaza en la misma cantidad que se suma a cada dato."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué medida de tendencia central se ve más afectada por un valor extremo muy alejado del resto?",
+          "options": [
+            "La mediana",
+            "La moda",
+            "La media aritmética",
+            "El primer cuartil"
+          ],
+          "correctAnswer": 2,
+          "explanation": "La media usa todos los valores, por eso un dato extremo la arrastra."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una muestra tiene los datos 4, 6, 6, 8 y 11. ¿Cuál es su moda?",
+          "options": [
+            "4",
+            "6",
+            "8",
+            "11"
+          ],
+          "correctAnswer": 1,
+          "explanation": "El 6 es el único valor que se repite."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Para una variable cualitativa como el color preferido, ¿cuál es la única medida de tendencia central que tiene sentido calcular?",
+          "options": [
+            "La media",
+            "La mediana",
+            "La moda",
+            "Todas por igual"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Con categorías sin orden ni valor numérico solo se puede identificar la más frecuente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué conviene ordenar los datos antes de buscar la mediana?",
+          "options": [
+            "Para que la media coincida con ella siempre",
+            "Porque depende de la posición de cada dato",
+            "Para eliminar los datos repetidos de la lista",
+            "Para calcular la moda al mismo tiempo que ella"
+          ],
+          "correctAnswer": 1,
+          "explanation": "La mediana se define por la posición central, que solo existe con los datos ordenados."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Si un conjunto de siete datos está ordenado, ¿en qué posición está la mediana?",
+          "options": [
+            "La primera",
+            "La tercera",
+            "La cuarta",
+            "La séptima"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Con siete datos hay tres de cada lado, así que la mediana es el cuarto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué le ocurre a la media si todos los datos se multiplican por dos?",
+          "options": [
+            "Queda igual",
+            "Se duplica",
+            "Aumenta en dos unidades",
+            "Se reduce a la mitad"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Multiplicar cada dato por una constante multiplica la media por la misma constante."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En una distribución con una cola muy larga hacia la derecha, ¿qué suele cumplirse entre la media y la mediana?",
+          "options": [
+            "Son siempre iguales",
+            "La media es mayor que la mediana",
+            "La media es menor que la mediana",
+            "La moda es mayor que ambas"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Los valores altos de la cola arrastran la media por encima de la mediana."
+        },
+        {
+          "type": "true_false",
+          "question": "Un conjunto de datos puede tener más de una moda.",
+          "correctAnswer": true,
+          "explanation": "Si dos o más valores comparten la mayor frecuencia, hay varias modas."
+        },
+        {
+          "type": "true_false",
+          "question": "La mediana siempre coincide con alguno de los datos observados.",
+          "correctAnswer": false,
+          "explanation": "Con una cantidad par de datos se promedian los dos centrales y el resultado puede no estar en la muestra."
+        }
+      ]
+    },
+    {
+      "tema": "Medidas de dispersión",
+      "preguntas": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué indica un rango igual a cero en un conjunto de datos?",
+          "options": [
+            "Que la media es cero",
+            "Que todos los datos son iguales",
+            "Que hay un solo dato extremo",
+            "Que la muestra está vacía"
+          ],
+          "correctAnswer": 1,
+          "explanation": "El rango es la diferencia entre el máximo y el mínimo: si es cero, no hay variación."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cómo se calcula el rango de un conjunto de datos?",
+          "options": [
+            "Máximo menos mínimo",
+            "Máximo más mínimo",
+            "Media menos mediana",
+            "Suma de los desvíos"
+          ],
+          "correctAnswer": 0,
+          "explanation": "El rango mide la distancia entre el valor mayor y el menor."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué la varianza se expresa en las unidades de los datos elevadas al cuadrado?",
+          "options": [
+            "Porque se calcula con los desvíos al cuadrado",
+            "Porque se divide por la media",
+            "Porque usa solo valores positivos",
+            "Porque es siempre mayor que la media"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Al elevar cada desvío al cuadrado, las unidades también quedan al cuadrado."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué ventaja tiene el desvío estándar sobre la varianza al interpretar los resultados?",
+          "options": [
+            "Es siempre menor que uno en cualquier caso",
+            "Usa las mismas unidades de los datos",
+            "No depende de la media de la muestra",
+            "Ignora por completo los valores extremos"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Al sacar la raíz cuadrada se vuelve a las unidades originales."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Si todos los datos de una muestra se multiplican por tres, ¿qué le pasa al desvío estándar?",
+          "options": [
+            "Queda igual",
+            "Se multiplica por tres",
+            "Se multiplica por nueve",
+            "Se suma tres"
+          ],
+          "correctAnswer": 1,
+          "explanation": "El desvío estándar escala con el mismo factor que los datos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Si a todos los datos se les suma la misma constante, ¿qué le pasa al desvío estándar?",
+          "options": [
+            "Aumenta en esa constante",
+            "Se multiplica por la constante",
+            "No cambia",
+            "Se vuelve cero"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Desplazar todos los datos no modifica qué tan separados están entre sí."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Dos grupos tienen la misma media pero el primero tiene mayor desvío estándar. ¿Qué se puede afirmar?",
+          "options": [
+            "Los datos del primero están más dispersos",
+            "Los datos del segundo están más dispersos",
+            "Ambos grupos son idénticos",
+            "El primero tiene más datos"
+          ],
+          "correctAnswer": 0,
+          "explanation": "A igual media, un desvío mayor indica datos más alejados del centro."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué medida de dispersión usa únicamente los dos valores extremos?",
+          "options": [
+            "La varianza",
+            "El desvío estándar",
+            "El rango",
+            "El rango intercuartil"
+          ],
+          "correctAnswer": 2,
+          "explanation": "El rango solo considera el máximo y el mínimo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cómo se obtiene el rango intercuartil?",
+          "options": [
+            "Tercer cuartil menos el primero",
+            "Máximo menos el mínimo de la muestra",
+            "Mediana menos media de los datos",
+            "Raíz cuadrada de la varianza total"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Es la distancia entre el cuartil 3 y el cuartil 1, y abarca la mitad central de los datos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuándo conviene usar el coeficiente de variación para comparar dos conjuntos de datos?",
+          "options": [
+            "Si difieren las unidades o las medias",
+            "Cuando tienen exactamente la misma cantidad de datos",
+            "Cuando en ninguno de ellos hay valores repetidos",
+            "Cuando la moda de cada uno es única y clara"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Al dividir el desvío por la media se obtiene una medida relativa, comparable entre escalas distintas."
+        },
+        {
+          "type": "true_false",
+          "question": "El desvío estándar nunca puede ser negativo.",
+          "correctAnswer": true,
+          "explanation": "Es la raíz cuadrada de la varianza, que es una suma de cuadrados."
+        },
+        {
+          "type": "true_false",
+          "question": "Un dato muy alejado del resto aumenta el rango de la muestra.",
+          "correctAnswer": true,
+          "explanation": "El rango depende del máximo y el mínimo, y un dato extremo modifica alguno de los dos."
+        }
+      ]
+    }
+  ]
+}

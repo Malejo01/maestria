@@ -1,0 +1,145 @@
+import { tiposPorDefectoDeLaMateria } from '@/lib/autodidacta'
+import { captureRouteFailure } from '@/lib/observability'
+import { elegirDelBanco, type PreguntaDelBanco } from '@/lib/programas-compartidos-banco-elegir'
+import {
+  bancoDelProgramaPrendido,
+  claveDeTema,
+  fuenteDeLaPractica,
+  temasDelPrograma,
+  type VerificacionDeBanco,
+} from '@/lib/programas-compartidos-banco'
+import {
+  materiaParaElBanco,
+  preguntasDelTema,
+  servidasDe,
+  sumarAlBanco,
+  tieneLa080,
+  type PreguntaParaSumar,
+} from '@/lib/programas-compartidos-banco-server'
+import type { GeneratedQuestion, QuizRequestParams } from '@/lib/quiz-generation'
+import { TIPOS_VERIFICABLES } from '@/lib/verificar-pregunta'
+import type { ProgramUnit } from '@/lib/types'
+
+/**
+ * COM2d · La práctica gratis sale del banco del programa (C264, C265, C267). La decisión es de `fuenteDeLaPractica`;
+ * esto la une con la base. Todo se apaga sin la variable o sin la 080, y un fallo del banco nunca llega a la alumna:
+ * quien llama genera como siempre.
+ */
+
+export interface ContextoDelBanco {
+  programaId: number
+  /** El temario del programa en el servidor: de ahí sale el tema de lo que se repone, nunca del navegador. */
+  temario: unknown
+  unidades: ProgramUnit[]
+  area: string | null
+}
+
+/** Hasta cuántas preguntas ya servidas se le pasan al modelo para que no las repita al generar. */
+export const MAXIMO_DE_PREVIAS_DEL_BANCO = 40
+
+/** El contexto del banco para este pedido, o null si la práctica sale de la generación de siempre. Nunca lanza. */
+export async function prepararBanco(i: {
+  materiaId: number
+  tipo: 'diagnostico' | 'practica' | 'simulacro'
+  esInvitadoDelPortal: boolean
+  paseVigente: boolean
+}): Promise<ContextoDelBanco | null> {
+  if (!bancoDelProgramaPrendido()) return null
+  try {
+    if (!(await tieneLa080())) return null
+    const materia = await materiaParaElBanco(i.materiaId)
+    if (!materia) return null
+    const fuente = fuenteDeLaPractica({
+      variablePrendida: true,
+      tiene080: true,
+      programaId: materia.programaId,
+      programaConInstituto: materia.programaConInstituto,
+      tipo: i.tipo,
+      esInvitadoDelPortal: i.esInvitadoDelPortal,
+      paseVigente: i.paseVigente,
+    })
+    if (fuente !== 'banco') return null
+    return { programaId: materia.programaId, temario: materia.temario, unidades: materia.unidades, area: materia.area }
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_preparar' })
+    return null
+  }
+}
+
+export type ServidoDelBanco =
+  | { ok: true; preguntas: GeneratedQuestion[]; ids: number[] }
+  | { ok: false; previasExtra: { question: string }[] }
+
+/**
+ * Elige del banco lo que pidió la alumna (todo o nada). Los temas se resuelven contra la COPIA de la alumna, por nombre normalizado:
+ * si uno no está, no se sirve del banco. Si un tema se agota, `previasExtra` trae lo que ya le salió de los temas pedidos (hasta 40).
+ * Puede lanzar si la lectura falla: quien llama genera como hoy.
+ */
+export async function servirDelBanco(ctx: ContextoDelBanco, userId: string, params: QuizRequestParams): Promise<ServidoDelBanco> {
+  const delasCopia = new Map<string, { id: string; name: string }>()
+  for (const u of ctx.unidades) for (const t of u.topics) delasCopia.set(claveDeTema(t.name), { id: t.id, name: t.name })
+
+  const temas: { id: string; name: string }[] = []
+  const vistos = new Set<string>()
+  for (const t of params.topics) {
+    const propio = delasCopia.get(claveDeTema(t.name))
+    if (!propio) return { ok: false, previasExtra: [] }
+    if (vistos.has(propio.id)) continue
+    vistos.add(propio.id)
+    temas.push(propio)
+  }
+  if (temas.length === 0) return { ok: false, previasExtra: [] }
+
+  const claves = [...new Set(temas.map((t) => claveDeTema(t.name)))]
+  const stock: PreguntaDelBanco[] = (await Promise.all(claves.map((c) => preguntasDelTema(ctx.programaId, c)))).flat()
+  const servidas = await servidasDe(userId, ctx.programaId)
+  const mezcla = tiposPorDefectoDeLaMateria(ctx.area)
+  const tipos = params.explicitQuestionTypes.length > 0 ? params.explicitQuestionTypes : mezcla
+
+  const eleccion = elegirDelBanco({ stock, servidas, previas: params.previousQuestions, temas, cantidad: params.questionCount, tipos, mezcla })
+  if (eleccion.ok) return { ok: true, preguntas: eleccion.preguntas, ids: eleccion.ids }
+
+  const yaServidas = new Set(servidas)
+  // La práctica se genera entera, sobre todos los temas pedidos: no repetirle ninguno de lo que ya le salió de ellos.
+  const previasExtra = stock
+    .filter((c) => yaServidas.has(c.id))
+    .map((c) => ({ question: String(c.pregunta.question ?? '') }))
+    .filter((p) => p.question)
+    .slice(0, MAXIMO_DE_PREVIAS_DEL_BANCO)
+  return { ok: false, previasExtra }
+}
+
+export interface PreguntaEmitida {
+  pregunta: Record<string, unknown>
+  sinVerificar?: boolean
+}
+
+/**
+ * C267 · Lo que de lo emitido puede entrar al banco: solo con `soloVerificadas` prendido, sin `sinVerificar`, y con el tema del
+ * TEMARIO DEL PROGRAMA en el servidor (si el nombre no coincide, no entra). La pregunta se guarda sin el tema de la copia.
+ */
+export function paraReponer(ctx: ContextoDelBanco, emitidas: readonly PreguntaEmitida[], soloVerificadas: boolean, modelo: string): PreguntaParaSumar[] {
+  if (!soloVerificadas) return []
+  const temas = new Map(temasDelPrograma(ctx.temario).map((t) => [t.temaClave, t]))
+  const salida: PreguntaParaSumar[] = []
+  for (const e of emitidas) {
+    if (e.sinVerificar) continue
+    const tema = temas.get(claveDeTema(String(e.pregunta.topicName ?? '')))
+    if (!tema) continue
+    const { topic: _topic, topicName: _topicName, id: _id, ...limpia } = e.pregunta
+    void _topic; void _topicName; void _id
+    const verificacion: VerificacionDeBanco = (TIPOS_VERIFICABLES as readonly string[]).includes(String(limpia.type)) ? 'ok' : 'no_aplica'
+    salida.push({ unidadNombre: tema.unidadNombre, temaNombre: tema.temaNombre, pregunta: limpia, verificacion, modelo })
+  }
+  return salida
+}
+
+/** Suma lo verificado al banco como `reposicion`. Nunca lanza: si falla, se captura sin datos de la alumna. */
+export async function reponerAlBanco(ctx: ContextoDelBanco, emitidas: readonly PreguntaEmitida[], soloVerificadas: boolean, modelo: string): Promise<void> {
+  try {
+    const filas = paraReponer(ctx, emitidas, soloVerificadas, modelo)
+    if (filas.length > 0) await sumarAlBanco(ctx.programaId, filas, 'reposicion')
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_reponer' })
+  }
+}
