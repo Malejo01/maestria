@@ -43,13 +43,6 @@ describe('Caparazon — «Saltar al contenido» (AG)', () => {
   })
 })
 
-describe('Caparazon — anillo de foco (EQB9.9)', () => {
-  it('el encabezado dibuja el anillo de foco de 3 px en todo lo que contiene', () => {
-    render(<Caparazon quien={null}><p>contenido</p></Caparazon>)
-    expect(document.querySelector('header')?.className).toContain('[&_:focus-visible]:[outline-width:3px]')
-  })
-})
-
 describe('Caparazon — alto de la barra (BJ9)', () => {
   it('publica el alto real del header en --alto-barra y lo quita al desmontar', () => {
     const original = HTMLElement.prototype.getBoundingClientRect

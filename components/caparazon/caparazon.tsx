@@ -128,8 +128,7 @@ function Marco({
 
       {/* z-30: sobre el contenido, debajo del cuestionario a pantalla completa
           (z-40) y de toda capa de Radix (z-50). Ver components/quiz-overlay.tsx. */}
-      {/* EQB9.9 · El anillo de foco mide 3 px en toda la barra, igual que en el buscador. */}
-      <header ref={barra} className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta print:hidden [&_:focus-visible]:[outline-width:3px]">
+      <header ref={barra} className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta print:hidden">
         {/* O16: a 360 px el docente tiene modo, campanita, "+ Alumno" y su menú: en el
             celular la separación es más chica para que nada se salga de la pantalla. */}
         {/* AT1: con la lupa del buscador, el docente suma un botón de 44 px: en el celular el logo queda en el isotipo (como ya pasaba con el botón de admin) para que todo entre en 360 px. */}
