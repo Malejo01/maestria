@@ -418,3 +418,37 @@ describe('leerEstaSemana (EQB20.4) · desde cuándo ve la última tarea', () => 
     expect((await conApertura(null))?.desde).toBeNull()
   })
 })
+
+describe('leerEstaSemana (EQB20.4b) · una tarea cerrada no se ofrece para recordar', () => {
+  const PASADO = '2020-03-01T12:00:00+00:00'
+  const FUTURO = '2999-03-01T12:00:00+00:00'
+  const tarea = (join_code: string, opens_at: string | null, due_at: string | null) => ({ tarea_id: 7, subject_name: 'Matemática', selected_topics: [], grupo_id: 4, join_code, due_at, opens_at })
+  // La base simulada: de la más nueva a la más vieja, y filtra las cerradas sólo si la consulta lo pide.
+  const ofrecida = async (filas: ReturnType<typeof tarea>[]) => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (!texto.includes('c.join_code') || !texto.includes('LIMIT 1')) return []
+      const sinCerradas = texto.includes('(a.due_at IS NULL OR a.due_at > NOW())')
+      return filas.filter((f) => !sinCerradas || f.due_at === null || new Date(f.due_at) > new Date()).slice(0, 1)
+    }) as never)
+    return (await leerEstaSemana('docente')).ultimaTarea
+  }
+
+  it('ya cerró: se ofrece la anterior que sigue abierta', async () => {
+    expect((await ofrecida([tarea('CERRADA', null, PASADO), tarea('ABIERTA', null, FUTURO)]))?.codigo).toBe('ABIERTA')
+  })
+
+  it('ya cerró y no hay otra: no hay recordatorio', async () => {
+    expect(await ofrecida([tarea('CERRADA', null, PASADO)])).toBeNull()
+  })
+
+  it('abierta (con plazo por delante o sin plazo): se ofrece', async () => {
+    expect((await ofrecida([tarea('ABIERTA', PASADO, FUTURO)]))?.codigo).toBe('ABIERTA')
+    expect((await ofrecida([tarea('SINPLAZO', null, null)]))?.codigo).toBe('SINPLAZO')
+  })
+
+  it('programada: se ofrece', async () => {
+    expect((await ofrecida([tarea('PROGRAMADA', FUTURO, null)]))?.codigo).toBe('PROGRAMADA')
+  })
+})

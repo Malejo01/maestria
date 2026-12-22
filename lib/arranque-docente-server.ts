@@ -57,6 +57,8 @@ export async function leerArranque(teacherId: string, ahora: Date = new Date()):
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+        -- EQB20.4: una tarea cerrada (la regla de estaCerrada, lib/classrooms.ts) no se ofrece; una programada sí.
+        AND (a.due_at IS NULL OR a.due_at > ${ahora.toISOString()})
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT 1
     ` as unknown as Promise<{ subject_name: string; selected_topics: unknown; grupo_id: number; join_code: string; due_at: string | Date | null; opens_at: string | Date | null }[]>,

@@ -161,6 +161,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+        -- EQB20.4: una tarea cerrada (la regla de estaCerrada, lib/classrooms.ts) no se recuerda; una programada sí.
+        AND (a.due_at IS NULL OR a.due_at > NOW())
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT 1
     ` as unknown as Promise<Fila[]>,
