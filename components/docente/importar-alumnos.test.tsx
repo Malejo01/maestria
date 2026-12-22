@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ImportarAlumnos } from './importar-alumnos'
+import { IMPORTAR_ALUMNOS, vocabularioDe } from '@/lib/textos'
 
 const pedidos: { url: string; init?: RequestInit }[] = []
 let lectura: Record<string, unknown>
@@ -160,5 +161,17 @@ describe('ImportarAlumnos · LS118b · la región viva existe antes del resultad
     await screen.findByText('Se crearon 2 alumnos.')
     expect(regiones()[0]).toBe(region)
     expect(region.textContent).toContain('Se crearon 2 alumnos.')
+  })
+})
+
+describe('EQB20.1 · el 404 de la ruta se dice según la modalidad', () => {
+  it.each([
+    ['sin', {}, 'Ese grupo no es tuyo o ya está cerrado.'],
+    ['curso', { vocabulario: vocabularioDe('curso') }, 'Ese curso no es tuyo o ya está cerrado.'],
+    ['particular', { particular: true }, 'Esa materia no es tuya o ya está cerrada.'],
+  ])('%s', async (_modo, props, esperado) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: IMPORTAR_ALUMNOS.errores.noEsTuyo }), { status: 404 })))
+    await abrir(props)
+    expect((await screen.findByRole('alert')).textContent).toBe(esperado)
   })
 })

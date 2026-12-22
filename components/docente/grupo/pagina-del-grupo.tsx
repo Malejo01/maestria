@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
 import { EntroDeNuevo } from '@/components/docente/entro-de-nuevo'
 import { useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
+import { TextoSinAlumnosDelReparto, textoSinAlumnosDelReparto } from '@/components/docente/reparto/texto-sin-alumnos'
 import { PracticaDeInvitados } from './practica-de-invitados'
 import { TemasDePractica, hayTemasParaElegir, useTemasDePractica } from './temas-de-practica'
 import type { OtroGrupo } from './planilla-del-grupo'
@@ -242,6 +243,7 @@ export function PaginaDelGrupo({
 
   return (
     <TextoDeEspera.Provider value={particular ? CARGANDO.grupoParticular : v(CARGANDO.grupo)}>
+    <TextoSinAlumnosDelReparto.Provider value={textoSinAlumnosDelReparto(particular, v)}>
     <div className="flex min-w-0 max-w-full flex-col gap-4 overflow-x-clip">
       {/* AG2: miga «Grupos > [Grupo]» (en particular, «Tu link para alumnos > [Grupo]»). */}
       <Migas
@@ -523,6 +525,7 @@ export function PaginaDelGrupo({
         </DialogContent>
       </Dialog>
     </div>
+    </TextoSinAlumnosDelReparto.Provider>
     </TextoDeEspera.Provider>
   )
 }

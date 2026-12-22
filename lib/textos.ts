@@ -1857,16 +1857,21 @@ export const INFORME_IMPRESO = {
   boton: 'Imprimir informe',
   imprimir: 'Imprimir',
   volver: 'Volver al grupo',
+  /** EQB20.1 · Docente particular: el grupo es la materia. */
+  volverParticular: 'Volver a la materia',
   /** EQB6.1 (H01) · Nombre de la región que se desplaza a los costados, para quien navega con teclado. */
   tablaDesplazable: (nombre: string) => `${nombre} (se desplaza a los costados)`,
   ayuda: 'Se imprime en A4. Para guardarlo como PDF, elegí "Guardar como PDF" en la impresora.',
-  titulo: (grupo: string) => `Informe del grupo ${grupo}`,
+  // EQB20.1: el vocabulario (curso) va solo sobre la frase, nunca sobre el nombre que puso el docente.
+  titulo: (nombre: string, v: Vocabulario = vocabularioDe(null)) => `${v('Informe del grupo')} ${nombre}`,
+  tituloParticular: (nombre: string) => `Informe de la materia ${nombre}`,
   fecha: (fecha: string) => `Al ${fecha}`,
   // AK3: la nota es solo de tareas; la práctica no se promedia con ellas.
   resumen: (alumnos: number, nota: string, tareas: number) =>
     `${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`} · nota de tareas ${nota} · ${tareas === 1 ? '1 tarea entregada' : `${tareas} tareas entregadas`}`,
   planilla: 'Planilla',
   temas: 'Temas flojos del grupo',
+  temasParticular: 'Temas flojos de la materia',
   temasColumnas: ['Tema', 'Aciertos', 'Alumnos'],
   sinTemas: 'No hay temas flojos.',
   tareas: 'Tareas',
@@ -5581,6 +5586,7 @@ export const REPARTO = {
     sinGenerar: 'Esa práctica todavía no se armó.',
     sinAprobar: 'Falta aprobar la práctica antes de mandarla.',
     sinAlumnos: 'Los alumnos de esta práctica ya no están en el grupo.',
+    sinAlumnosParticular: 'Los alumnos de esta práctica ya no están en la materia.',
     noSeMando: 'No se pudo mandar la práctica.',
     yaSeEstaArmando: 'Ya se está armando esa práctica. Esperá unos minutos y, si no apareció, tocá «Armar las que faltan» de nuevo.',
     yaHayReparto: 'Ya hay un reparto en pie para este diagnóstico. Aprobá lo que falta o deshacelo antes de armar otro.',
@@ -6892,6 +6898,7 @@ export const IMPORTAR_ALUMNOS = {
   errores: {
     grupo: 'Ese grupo no es válido.',
     noEsTuyo: 'Ese grupo no es tuyo o ya está cerrado.',
+    noEsTuyoParticular: 'Esa materia no es tuya o ya está cerrada.',
     vacio: 'Mandá al menos un nombre.',
     tope: (tope: number) => `Importá hasta ${contar(tope, 'alumno', 'alumnos')} por vez.`,
     leer: 'No se pudo leer el grupo',
