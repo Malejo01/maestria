@@ -55,7 +55,7 @@ import { ValorarPregunta } from '@/components/docente/valorar-pregunta'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Motivo, Valoracion } from '@/lib/valoraciones'
-import { aprobarTodas, claveDePregunta, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
+import { aprobarTodas, clavesDePreguntas, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 
@@ -174,7 +174,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   /** AM5: mientras sea borrador no se manda; «Listo: guardar» lo pasa a listo (la parte 2 reemplaza esto). */
   const [esBorrador, setEsBorrador] = useState(Boolean(quiz.borrador))
   /** AB7: las preguntas que el docente aprobó (lib/revisa-y-aproba.ts). EQB15.1: sobreviven a una recarga. */
-  const { aprobadas, setAprobadas, alternar, desaprobar, olvidar } = useAprobadasLocales(questions)
+  const claves = useMemo(() => clavesDePreguntas(questions), [questions])
+  const { aprobadas, setAprobadas, alternar, desaprobar, soltar, olvidar } = useAprobadasLocales(questions, claves)
 
   /** Índice que se está regenerando, para el spinner de esa fila. */
   const [regenerando, setRegenerando] = useState<number | null>(null)
@@ -305,9 +306,15 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   }, [])
 
   const eliminar = useCallback((index: number) => {
-    setQuestions((prev) => prev.filter((_, i) => i !== index))
+    // Las claves de las repetidas dependen del lugar: lo aprobado se pasa a las nuevas.
+    const restantes = questions.filter((_, i) => i !== index)
+    const anteriores = claves.filter((_, i) => i !== index)
+    const nuevas = clavesDePreguntas(restantes)
+    setAprobadas((antes) => new Set(nuevas.filter((_, i) => antes.has(anteriores[i]))))
+    soltar(questions[index], restantes)
+    setQuestions(restantes)
     setEditando(null)
-  }, [])
+  }, [questions, claves, setAprobadas, soltar])
   // AG5: quitar una pregunta se confirma antes (dice qué va a pasar).
   const [porQuitar, setPorQuitar] = useState<number | null>(null)
 
@@ -360,11 +367,14 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   const aceptarPropuesta = useCallback(() => {
     if (!propuesta) return
     const anterior = questions[propuesta.index]
-    desaprobar(anterior, claveDePregunta(anterior, propuesta.index))
-    setQuestions((prev) => prev.map((q, i) => (i === propuesta.index ? propuesta.question : q)))
+    desaprobar(claves[propuesta.index])
+    soltar(anterior, questions.filter((_, i) => i !== propuesta.index))
+    // Conserva el id: la generación vuelve a numerar desde «q1» y quedaría repetido.
+    const nueva = { ...propuesta.question, id: anterior.id }
+    setQuestions((prev) => prev.map((q, i) => (i === propuesta.index ? nueva : q)))
     setPropuesta(null)
     setMotivo('')
-  }, [propuesta, questions, desaprobar])
+  }, [propuesta, questions, claves, desaprobar, soltar])
 
   // ─── Guardado ──────────────────────────────────────────────────────────────
 
@@ -422,15 +432,13 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         // EQB3.5 · Guardar una edición la da por revisada: la leíste para cambiarla.
         // Solo las que difieren de verdad de lo último guardado, por id (sin id, no se marca).
         const antes = new Map((JSON.parse(guardadoComo) as Question[]).filter((q) => q.id !== undefined && q.id !== null && q.id !== '').map((q) => [String(q.id), stableStringify(q)]))
-        const cambiadas = questions
-          .filter((q) => q.id !== undefined && q.id !== null && q.id !== '' && origenDe(q) === 'editada' && antes.get(String(q.id)) !== stableStringify(q))
-          .map((q) => String(q.id))
+        const cambiadas = questions.flatMap((q, i) =>
+          q.id !== undefined && q.id !== null && q.id !== '' && origenDe(q) === 'editada' && antes.get(String(q.id)) !== stableStringify(q) ? [claves[i]] : [],
+        )
         if (cambiadas.length > 0) setAprobadas((actuales) => new Set([...actuales, ...cambiadas]))
         setQuestions(delServidor)
         setGuardadoComo(stableStringify(delServidor))
         setConflicto(null)
-        // EQB15.1: guardado, el borrador local de lo aprobado se borra (en pantalla sigue marcado).
-        olvidar([...questions, ...delServidor])
         onSaved(normalizado, {
           copiado: Boolean(data.copiado),
           reasignadas: Number(data.reasignadas ?? 0),
@@ -454,7 +462,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         setGuardando(false)
       }
     },
-    [quiz, questions, guardadoComo, onSaved, toast, setAprobadas, olvidar],
+    [quiz, questions, claves, guardadoComo, onSaved, toast, setAprobadas],
   )
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -581,7 +589,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           const enEdicion = editando === index
           // M2: la consigna no encaja con su tipo (lib/validar-tipo-de-pregunta.ts).
           const problema = problemaDeTipo(q)
-          const clave = claveDePregunta(q, index)
+          const clave = claves[index]
           const aprobada = aprobadas.has(clave)
 
           return (

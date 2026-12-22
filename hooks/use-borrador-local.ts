@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { SessionContext, useSession } from 'next-auth/react'
 import { almacenDelNavegador, barrerVencidos, borrar as borrarGuardado, guardar, leer, type BorradorLocal } from '@/lib/borrador-local'
-import { alternarAprobada, claveDePregunta } from '@/lib/revisa-y-aproba'
+import { alternarAprobada } from '@/lib/revisa-y-aproba'
 import { stableStringify } from '@/lib/stable-json'
 import type { Question } from '@/lib/types'
 
@@ -105,65 +105,82 @@ export function useBorradorLocal<T>(clave: string, valor: T, { activo = true, su
 
 const SIN_SESION = createContext<undefined>(undefined)
 
-const claveDeAprobada = (id: string) => `aprobada-${id}`
-/** Lo que se leyó al aprobar: sin el id ni el origen, que no cambian lo que dice la pregunta. */
-const loQueSeAprobo = (pregunta: Question) => stableStringify({ ...pregunta, id: '', origin: '' })
+/** Lo que dice la pregunta: sin el id ni el origen. */
+export const contenidoDePregunta = (pregunta: Question) => stableStringify({ ...pregunta, id: '', origin: '' })
+
+/** FNV-1a: alcanza para distinguir preguntas, no es un hash criptográfico. */
+function huella(texto: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < texto.length; i += 1) h = Math.imul(h ^ texto.charCodeAt(i), 0x01000193)
+  return (h >>> 0).toString(36)
+}
+
+/** La entrada de una pregunta aprobada. Lleva lo que dice: «q1» se repite en todas las tareas. */
+const claveDeAprobada = (pregunta: Question) => `aprobada-${pregunta.id ?? ''}-${huella(contenidoDePregunta(pregunta))}`
 
 /**
  * EQB15.1 · Las preguntas aprobadas en «Revisá y aprobá» quedan en el borrador local, una entrada por pregunta (así valen en las dos
- * pantallas), y se vuelven a marcar al recargar si la pregunta sigue diciendo lo mismo. Las editadas cuentan como revisadas al abrir.
- * `olvidar` las borra del dispositivo (se guardó o se mandó) sin tocar lo que se ve. Sin sesión quedan solo en la pantalla.
+ * pantallas), y se vuelven a marcar al recargar. Las editadas cuentan como revisadas al abrir. Las entradas se borran al mandar
+ * (`olvidar`) y al quitar o rehacer la pregunta (`soltar`); las huérfanas vencen como cualquier borrador. Sin sesión quedan solo en la
+ * pantalla. `claves` identifica cada pregunta en la pantalla (sin repetidas), en el mismo orden que `preguntas`.
  */
-export function useAprobadasLocales(preguntas: readonly Question[]) {
+export function useAprobadasLocales(preguntas: readonly Question[], claves: readonly string[]) {
   // Se lee el contexto y no `useSession`, que rompe sin `SessionProvider`.
   const duenio = useContext(SessionContext ?? SIN_SESION)?.data?.user?.id ?? null
-  const [aprobadas, setAprobadas] = useState<Set<string>>(
-    () => new Set(preguntas.flatMap((p, i) => (p.origin === 'editada' ? [claveDePregunta(p, i)] : []))),
-  )
-  const actuales = useRef(preguntas)
+  const [aprobadas, setAprobadas] = useState<Set<string>>(() => new Set(claves.filter((_, i) => preguntas[i].origin === 'editada')))
+  const actuales = useRef({ preguntas, claves })
   const miradas = useRef(new Set<string>())
   useEffect(() => {
-    actuales.current = preguntas
+    actuales.current = { preguntas, claves }
   })
 
   // Cuando aparece una pregunta (al abrir, o porque recién llegó), ¿ya estaba aprobada?
-  const ids = preguntas.map((p) => p.id ?? '').join('|')
+  const firma = claves.join('|')
   useEffect(() => {
     if (!duenio) return
     const t = setTimeout(() => {
       const almacen = almacenDelNavegador()
+      barrerVencidos(almacen, duenio)
       const halladas: string[] = []
-      for (const p of actuales.current) {
-        if (!p.id || miradas.current.has(p.id)) continue
-        miradas.current.add(p.id)
-        if (leer<string>(almacen, duenio, claveDeAprobada(p.id))?.valor === loQueSeAprobo(p)) halladas.push(p.id)
-      }
+      actuales.current.preguntas.forEach((p, i) => {
+        const clave = actuales.current.claves[i]
+        if (miradas.current.has(clave)) return
+        miradas.current.add(clave)
+        if (leer(almacen, duenio, claveDeAprobada(p))) halladas.push(clave)
+      })
       if (halladas.length > 0) setAprobadas((antes) => new Set([...antes, ...halladas]))
     }, 0)
     return () => clearTimeout(t)
-  }, [duenio, ids])
+  }, [duenio, firma])
 
   const olvidar = useCallback(
     (lista: readonly Question[]) => {
       if (!duenio) return
-      for (const p of lista) if (p.id) borrarGuardado(almacenDelNavegador(), duenio, claveDeAprobada(p.id))
+      for (const p of lista) borrarGuardado(almacenDelNavegador(), duenio, claveDeAprobada(p))
     },
     [duenio],
+  )
+
+  /** La pregunta dejó de estar (se quitó o se rehízo): se borra su entrada, salvo que otra igual la siga usando. */
+  const soltar = useCallback(
+    (pregunta: Question, restantes: readonly Question[]) => {
+      const suya = claveDeAprobada(pregunta)
+      if (!restantes.some((p) => claveDeAprobada(p) === suya)) olvidar([pregunta])
+    },
+    [olvidar],
   )
 
   const alternar = (pregunta: Question, clave: string) => {
     const aprobar = !aprobadas.has(clave)
     setAprobadas((antes) => alternarAprobada(antes, clave))
-    if (!duenio || !pregunta.id) return
-    if (aprobar) guardar(almacenDelNavegador(), duenio, claveDeAprobada(pregunta.id), loQueSeAprobo(pregunta))
+    if (!duenio) return
+    if (aprobar) guardar(almacenDelNavegador(), duenio, claveDeAprobada(pregunta), true)
     else olvidar([pregunta])
   }
 
-  /** La pregunta cambió por otra (se rehace): deja de contar. */
-  const desaprobar = (pregunta: Question, clave: string) => {
+  const desaprobar = useCallback((clave: string) => {
     setAprobadas((antes) => (antes.has(clave) ? alternarAprobada(antes, clave) : antes))
-    olvidar([pregunta])
-  }
+  }, [])
 
-  return { aprobadas, setAprobadas, alternar, desaprobar, olvidar }
+  return { aprobadas, setAprobadas, alternar, desaprobar, soltar, olvidar }
 }

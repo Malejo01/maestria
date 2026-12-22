@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { TeacherQuizReview } from './teacher-quiz-review'
 import { RevisarCuestionario, type RevisarCuestionarioProps } from './docente/revisar-cuestionario'
 import { claveLocal } from '@/lib/borrador-local'
+import { CONFIRMAR } from '@/lib/textos'
 import type { Question, TeacherQuiz } from '@/lib/types'
 
 vi.mock('next-auth/react', async () => {
@@ -108,8 +109,8 @@ describe.each([
   })
 })
 
-describe('EQB15.1 · lo aprobado se borra del dispositivo', () => {
-  it('al mandar', async () => {
+describe('EQB15.1 · lo aprobado se borra del dispositivo al mandar, no al guardar', () => {
+  it('al mandar desde Mis tareas', async () => {
     const onMandar = vi.fn()
     render(desdeMisTareas(tarea([pregunta(1)]), onMandar))
     fireEvent.click(boton('Aprobar la pregunta 1'))
@@ -119,21 +120,92 @@ describe('EQB15.1 · lo aprobado se borra del dispositivo', () => {
     expect(guardadas()).toHaveLength(0)
   })
 
-  it('al guardar desde Mis tareas', async () => {
+  it('guardar desde Mis tareas la conserva', async () => {
     const preguntas = [pregunta(1)]
     vi.mocked(fetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({ quiz: { id: 42, question_count: 1, questions: preguntas } }) } as Response)
     render(desdeMisTareas(tarea(preguntas, { borrador: true })))
     fireEvent.click(boton('Aprobar la pregunta 1'))
     fireEvent.click(boton('Listo: guardar'))
-    await waitFor(() => expect(guardadas()).toHaveLength(0))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull())
+    expect(guardadas()).toHaveLength(1)
   })
 
-  it('al guardar la tarea recién armada', () => {
+  it('al salir de Armar, guardar la conserva y «Mandar la tarea» la borra', () => {
     const preguntas = [pregunta(1)]
+    const onMandar = vi.fn()
     const { rerender } = render(alArmar(preguntas))
     fireEvent.click(boton('Aprobar la pregunta 1'))
+    rerender(alArmar(preguntas, { despuesDeGuardar: { onMandar, onProbar: () => {} } }))
     expect(guardadas()).toHaveLength(1)
-    rerender(alArmar(preguntas, { despuesDeGuardar: { onMandar: () => {}, onProbar: () => {} } }))
+    fireEvent.click(boton('Mandar la tarea'))
+    expect(onMandar).toHaveBeenCalled()
     expect(guardadas()).toHaveLength(0)
+  })
+})
+
+describe('EQB15.1 · ids repetidos y entradas de otras tareas', () => {
+  const repetidas = [pregunta(1), pregunta(2, { id: 'p1' })]
+
+  it.each([
+    ['desde Mis tareas', () => desdeMisTareas(tarea(repetidas))],
+    ['al salir de Armar', () => alArmar(repetidas)],
+  ])('%s: aprobar una no aprueba a la que repite su id, ni al recargar', async (_nombre, pantalla) => {
+    const primera = render(pantalla())
+    fireEvent.click(boton('Aprobar la pregunta 1'))
+    expect(contador()).toBe('1 de 2 revisadas')
+    primera.unmount()
+    render(pantalla())
+    await waitFor(() => expect(contador()).toBe('1 de 2 revisadas'))
+    expect(boton('Aprobar la pregunta 2')).toBeTruthy()
+  })
+
+  it('«q1» de otra tarea no pisa ni borra la de esta', async () => {
+    const una = [pregunta(1)]
+    const otra = [pregunta(1, { question: 'De otra tarea' })]
+    const primera = render(desdeMisTareas(tarea(una)))
+    fireEvent.click(boton('Aprobar la pregunta 1'))
+    primera.unmount()
+    const segunda = render(desdeMisTareas(tarea(otra, { id: 43 })))
+    fireEvent.click(boton('Aprobar la pregunta 1'))
+    expect(guardadas()).toHaveLength(2)
+    fireEvent.click(boton('Aprobada: pregunta 1'))
+    expect(guardadas()).toHaveLength(1)
+    segunda.unmount()
+    render(desdeMisTareas(tarea(una)))
+    await waitFor(() => expect(contador()).toBe('1 de 1 revisada'))
+  })
+
+  it('«Quitar» borra la entrada: desde Mis tareas, al confirmar', () => {
+    render(desdeMisTareas(tarea([pregunta(1), pregunta(2)])))
+    fireEvent.click(boton('Aprobar la pregunta 2'))
+    fireEvent.click(boton('Quitar la pregunta 2'))
+    fireEvent.click(screen.getByRole('button', { name: CONFIRMAR.quitarPregunta.si }))
+    expect(guardadas()).toHaveLength(0)
+    expect(contador()).toBe('0 de 1 revisada')
+  })
+
+  it('«Quitar» borra la entrada: al salir de Armar, cuando la pregunta se va', () => {
+    const { rerender } = render(alArmar([pregunta(1), pregunta(2)]))
+    fireEvent.click(boton('Aprobar la pregunta 2'))
+    rerender(alArmar([pregunta(1)]))
+    expect(guardadas()).toHaveLength(0)
+  })
+
+  it('«Rehacer» conserva la aprobación hasta que llega la nueva', () => {
+    const { rerender } = render(alArmar([pregunta(1)]))
+    fireEvent.click(boton('Aprobar la pregunta 1'))
+    fireEvent.click(boton('Rehacer la pregunta 1'))
+    expect(contador()).toBe('1 de 1 revisada')
+    expect(guardadas()).toHaveLength(1)
+    rerender(alArmar([pregunta(1, { question: 'La nueva', origin: 'ai_regenerada' })]))
+    expect(contador()).toBe('0 de 1 revisada')
+    expect(guardadas()).toHaveLength(0)
+  })
+
+  it('al abrir se barren las entradas vencidas', async () => {
+    const vencida = claveLocal('docente-1', 'aprobada-vieja')
+    window.localStorage.setItem(vencida, JSON.stringify({ version: 1, duenio: 'docente-1', guardadoEl: '2020-01-01T00:00:00.000Z', valor: true }))
+    render(alArmar([pregunta(1)]))
+    await waitFor(() => expect(window.localStorage.getItem(vencida)).toBeNull())
   })
 })

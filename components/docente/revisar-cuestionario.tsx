@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
-import { useAprobadasLocales } from '@/hooks/use-borrador-local'
-import { claveDePregunta, contarRevisadas, textoDelContador } from '@/lib/revisa-y-aproba'
+import { contenidoDePregunta, useAprobadasLocales } from '@/hooks/use-borrador-local'
+import { clavesDePreguntas, textoDelContador } from '@/lib/revisa-y-aproba'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Check, CircleAlert, Pencil, RefreshCw, Trash2, TriangleAlert, Undo2, WifiOff } from 'lucide-react'
@@ -116,15 +116,27 @@ export function RevisarCuestionario({
   const llegaron = preguntas.length
   const guardado = Boolean(despuesDeGuardar)
 
-  // EQB15.1 · Aprobar, como en la revisión desde Mis tareas. La pregunta lleva el id estable si no trae uno propio.
-  const enRevision = preguntas.map((p) => (p.pregunta.id ? p.pregunta : ({ ...p.pregunta, id: p.id } as Question)))
-  const { aprobadas, setAprobadas, alternar, desaprobar, olvidar } = useAprobadasLocales(enRevision)
-  const revisadas = contarRevisadas(enRevision, aprobadas)
-  // Guardada la tarea, lo aprobado se borra del dispositivo.
-  const porOlvidar = useUltimo(enRevision)
+  // EQB15.1 · Aprobar, como en la revisión desde Mis tareas. La clave es el id del ítem: el de la pregunta se puede repetir.
+  const enRevision = preguntas.map((p) => p.pregunta)
+  const claves = clavesDePreguntas(preguntas)
+  const { aprobadas, setAprobadas, alternar, desaprobar, soltar, olvidar } = useAprobadasLocales(enRevision, claves)
+  const revisadas = claves.filter((c) => aprobadas.has(c)).length
+  // Una quitada pierde su entrada. Una rehecha, además, la aprobación: recién cuando llega la nueva (si falla, no cambia nada).
+  const vistas = useRef(new Map<string, Question>())
   useEffect(() => {
-    if (guardado) olvidar(porOlvidar.current)
-  }, [guardado, olvidar, porOlvidar])
+    // Sin ninguna no se compara: al salir o reiniciar la generación la lista se vacía y no se quitó nada.
+    if (enRevision.length === 0) return
+    const ahora = new Map(claves.map((c, n) => [c, enRevision[n]]))
+    for (const [clave, anterior] of vistas.current) {
+      const actual = ahora.get(clave)
+      if (actual && (actual === anterior || contenidoDePregunta(actual) === contenidoDePregunta(anterior))) continue
+      // Editada a mano sigue aprobada.
+      if (actual?.origin === 'editada') continue
+      desaprobar(clave)
+      soltar(anterior, enRevision)
+    }
+    vistas.current = ahora
+  })
 
   // Al abrir, el foco va al título: quien usa teclado o lector de pantalla sabe dónde está.
   const refDelTitulo = useRef<HTMLHeadingElement>(null)
@@ -293,8 +305,7 @@ export function RevisarCuestionario({
 
       <ol role="list" ref={refDeLaLista} className="min-w-0 space-y-3">
         {preguntas.map((item, posicion) => {
-          const revisable = enRevision[posicion]
-          const clave = claveDePregunta(revisable, posicion)
+          const clave = claves[posicion]
           const aprobada = aprobadas.has(clave)
           const enEdicion = editandoId === item.id && borrador !== null
           if (borrandoIds.includes(item.id)) {
@@ -366,7 +377,7 @@ export function RevisarCuestionario({
                         aria-pressed={aprobada}
                         title={aprobada ? REVISA_Y_APROBA.desaprobar : REVISA_Y_APROBA.aprobarTitulo}
                         aria-label={REVISA_Y_APROBA.aprobarEtiqueta(item.indice, aprobada)}
-                        onClick={() => alternar(revisable, clave)}
+                        onClick={() => alternar(item.pregunta, clave)}
                       >
                         <Check aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
                         {aprobada ? REVISA_Y_APROBA.aprobada : REVISA_Y_APROBA.aprobar}
@@ -380,10 +391,7 @@ export function RevisarCuestionario({
                         // Mientras rehace, el botón dice «Rehaciendo…»: ese texto visible es su nombre (WCAG 2.5.3).
                         aria-label={rehaciendo.includes(item.id) ? undefined : T.aria.rehacer(item.indice)}
                         disabled={rehaciendo.includes(item.id)}
-                        onClick={() => {
-                          desaprobar(revisable, clave)
-                          onRehacer(item.id)
-                        }}
+                        onClick={() => onRehacer(item.id)}
                       >
                         <RefreshCw aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
                         {rehaciendo.includes(item.id) ? T.rehaciendo : T.rehacer}
@@ -456,7 +464,13 @@ export function RevisarCuestionario({
                     animate={{ opacity: 1, y: 0 }}
                     transition={reducirMovimiento ? { duration: 0 } : { duration: 0.2 }}
                   >
-                    <Boton className="sm:flex-1" onClick={despuesDeGuardar!.onMandar}>
+                    <Boton
+                      className="sm:flex-1"
+                      onClick={() => {
+                        olvidar(enRevision)
+                        despuesDeGuardar!.onMandar()
+                      }}
+                    >
                       {T.despues.mandar}
                     </Boton>
                     <div className="flex flex-col gap-1 sm:flex-1">

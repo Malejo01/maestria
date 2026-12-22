@@ -543,3 +543,27 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     expect(despues.defaultPrevented).toBe(false)
   })
 })
+
+describe('EQB15.1 · ids de pregunta sin repetir', () => {
+  it('la agregada no usa el «q1» que devuelve la generación', async () => {
+    const respuesta = { ...pregunta(7), id: 'q1' } as Question
+    vi.mocked(fetch).mockImplementation(async (url) => ({ ok: true, status: 200, json: async () => (String(url) === '/api/generate-quiz' ? { questions: [respuesta] } : {}) }) as Response)
+    definirHook({ estado: 'listo', total: 1, preguntas: [enVivo(1)] })
+    render(<RevisionEnVivo {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar otra pregunta' }))
+    await waitFor(() => expect(hook.current.agregar).toHaveBeenCalled())
+    const agregada = (hook.current.agregar as ReturnType<typeof vi.fn>).mock.calls[0][0] as Question
+    expect(agregada.id).not.toBe('q1')
+    expect(agregada.id).toMatch(/^q-/)
+  })
+
+  it('un borrador viejo con dos «q1» se abre con ids propios y así se guarda', async () => {
+    const repetidas = [pregunta(1), { ...pregunta(2), id: pregunta(1).id }] as Question[]
+    const quiz = { id: 77, title: 'T', mode: 'teorico', status: 'saved', questions: repetidas, borrador: true, teacherProgramId: 3 } as unknown as TeacherQuiz
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
+    await waitFor(() => expect(patches()).toHaveLength(1))
+    const ids = (patches()[0].cuerpo.questions as Question[]).map((q) => q.id)
+    expect(new Set(ids).size).toBe(2)
+  })
+})
