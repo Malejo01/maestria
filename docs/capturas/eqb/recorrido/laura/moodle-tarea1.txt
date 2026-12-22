@@ -1,0 +1,39 @@
+$CATEGORY: $course$/EQB Matematica 2 ano/Ecuaciones de primer grado-Numeros enteros
+
+::Q1::EQB\: ¿Cuánto vale x en 2x + 6 \= 14? {
+~2
+=4
+~6
+~8
+####2x \= 8, entonces x \= 4.
+}
+
+::Q2::EQB\: ¿Cuánto vale x en 3x - 5 \= 10? {
+~3
+~4
+=5
+~15
+####3x \= 15, entonces x \= 5.
+}
+
+::Q3::EQB\: ¿Cuál es el resultado de (-3) · (-4)? {
+~-12
+~-7
+~7
+=12
+####Signos iguales dan positivo\: 12.
+}
+
+::Q4::EQB\: ¿Cuál es el resultado de 5 - (-2)? {
+~3
+=7
+~-3
+~-7
+####Restar un negativo es sumar\: 7.
+}
+
+::Q5::EQB\: Explicá con tus palabras qué es despejar una incógnita. {=dejar la incógnita sola=aislar la incógnita####Despejar es dejar la incógnita sola de un lado de la igualdad.}
+
+::Q6::EQB\: ¿Por qué un número negativo por otro negativo da positivo? {=signos iguales dan positivo=menos por menos es más####Porque la regla de los signos dice que signos iguales dan positivo.}
+
+::Q7::EQB\: Resolvé 3x + 4 \= 19 y explicá cada paso que hacés, diciendo por qué lo hacés. {####Restar 4 de los dos lados, dividir por 3 y verificar\: x \= 5. Criterios\: Explica el procedimiento paso a paso; Usa el vocabulario del tema; Llega a una conclusión justificada}

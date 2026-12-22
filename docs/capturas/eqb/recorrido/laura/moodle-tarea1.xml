@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/EQB Matematica 2 ano/Ecuaciones de primer grado-Numeros enteros</text></category>
+  </question>
+  <question type="multichoice">
+    <name><text>1. EQB: ¿Cuánto vale x en 2x + 6 = 14?</text></name>
+    <questiontext format="html"><text><![CDATA[<p>EQB: ¿Cuánto vale x en 2x + 6 = 14?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>2x = 8, entonces x = 4.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <showstandardinstruction>0</showstandardinstruction>
+    <answer fraction="0" format="html"><text><![CDATA[<p>2</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="html"><text><![CDATA[<p>4</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>6</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>8</p>]]></text><feedback format="html"><text></text></feedback></answer>
+  </question>
+  <question type="multichoice">
+    <name><text>2. EQB: ¿Cuánto vale x en 3x - 5 = 10?</text></name>
+    <questiontext format="html"><text><![CDATA[<p>EQB: ¿Cuánto vale x en 3x - 5 = 10?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>3x = 15, entonces x = 5.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <showstandardinstruction>0</showstandardinstruction>
+    <answer fraction="0" format="html"><text><![CDATA[<p>3</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>4</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="html"><text><![CDATA[<p>5</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>15</p>]]></text><feedback format="html"><text></text></feedback></answer>
+  </question>
+  <question type="multichoice">
+    <name><text>3. EQB: ¿Cuál es el resultado de (-3) · (-4)?</text></name>
+    <questiontext format="html"><text><![CDATA[<p>EQB: ¿Cuál es el resultado de (-3) · (-4)?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Signos iguales dan positivo: 12.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <showstandardinstruction>0</showstandardinstruction>
+    <answer fraction="0" format="html"><text><![CDATA[<p>-12</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>-7</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>7</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="html"><text><![CDATA[<p>12</p>]]></text><feedback format="html"><text></text></feedback></answer>
+  </question>
+  <question type="multichoice">
+    <name><text>4. EQB: ¿Cuál es el resultado de 5 - (-2)?</text></name>
+    <questiontext format="html"><text><![CDATA[<p>EQB: ¿Cuál es el resultado de 5 - (-2)?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Restar un negativo es sumar: 7.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <showstandardinstruction>0</showstandardinstruction>
+    <answer fraction="0" format="html"><text><![CDATA[<p>3</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="html"><text><![CDATA[<p>7</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>-3</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>-7</p>]]></text><feedback format="html"><text></text></feedback></answer>
+  </question>
+  <question type="shortanswer">
+    <name><text>5. EQB: Explicá con tus palabras qué es despejar una incógnita.</text></name>
+    <questiontext format="html"><text><![CDATA[<p>EQB: Explicá con tus palabras qué es despejar una incógnita.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Despejar es dejar la incógnita sola de un lado de la igualdad.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <usecase>0</usecase>
+    <answer fraction="100" format="moodle_auto_format"><text>dejar la incógnita sola</text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="moodle_auto_format"><text>aislar la incógnita</text><feedback format="html"><text></text></feedback></answer>
+  </question>
+  <question type="shortanswer">
+    <name><text>6. EQB: ¿Por qué un número negativo por otro negativo da pos…</text></name>
+    <questiontext format="html"><text><![CDATA[<p>EQB: ¿Por qué un número negativo por otro negativo da positivo?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Porque la regla de los signos dice que signos iguales dan positivo.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <usecase>0</usecase>
+    <answer fraction="100" format="moodle_auto_format"><text>signos iguales dan positivo</text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="moodle_auto_format"><text>menos por menos es más</text><feedback format="html"><text></text></feedback></answer>
+  </question>
+  <question type="essay">
+    <name><text>7. EQB: Resolvé 3x + 4 = 19 y explicá cada paso que hacés, d…</text></name>
+    <questiontext format="html"><text><![CDATA[<p>EQB: Resolvé 3x + 4 = 19 y explicá cada paso que hacés, diciendo por qué lo hacés.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Restar 4 de los dos lados, dividir por 3 y verificar: x = 5.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <responseformat>editor</responseformat>
+    <responserequired>1</responserequired>
+    <responsefieldlines>15</responsefieldlines>
+    <attachments>0</attachments>
+    <attachmentsrequired>0</attachmentsrequired>
+    <graderinfo format="html"><text><![CDATA[<p>Criterios:</p><ul><li>Explica el procedimiento paso a paso</li><li>Usa el vocabulario del tema</li><li>Llega a una conclusión justificada</li></ul>]]></text></graderinfo>
+    <responsetemplate format="html"><text></text></responsetemplate>
+  </question>
+</quiz>
