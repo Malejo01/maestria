@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** COM4a · El piloto es gratis también para las cuentas (C276). Base simulada; datos ficticios. */
-const m = vi.hoisted(() => ({ sql: vi.fn(), portalDeLaMateria: vi.fn(), institutoDeLaMateria: vi.fn(), usos: vi.fn() }))
+const m = vi.hoisted(() => ({ sql: vi.fn(), portalDeLaMateria: vi.fn(), institutoDeLaMateria: vi.fn(), usos: vi.fn(), propia: { actual: false } }))
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
 vi.mock('@/lib/portal-institucion-server', () => ({ portalDeLaMateria: m.portalDeLaMateria, institutoDeLaMateria: m.institutoDeLaMateria }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
@@ -16,13 +16,14 @@ const HOY = new Date('2026-12-22T15:00:00Z')
 
 beforeEach(() => {
   vi.clearAllMocks()
+  m.propia.actual = false
   delete process.env.MAESTRIA_PILOTO_GRATIS_HASTA
   m.institutoDeLaMateria.mockResolvedValue(INSTITUTO)
   m.portalDeLaMateria.mockResolvedValue(null)
   m.sql.mockImplementation(async (partes: TemplateStringsArray) => {
     const q = partes.join('?')
     if (q.includes('FROM teacher_programs')) {
-      return [{ id: 7, user_id: 'cuenta-1', subject_name: 'Probabilidad', fecha_examen: null, units: unidades, pedagogy_profile: {}, nivel: 'Superior', pase_hasta: null, programa_compartido_id: '3', curso_id: null }]
+      return [{ id: 7, user_id: 'cuenta-1', programa_compartido_id: m.propia.actual ? null : '3', subject_name: 'Probabilidad', fecha_examen: null, units: unidades, pedagogy_profile: {}, nivel: 'Superior', pase_hasta: null, curso_id: null }]
     }
     if (q.includes('autodidacta_usos')) {
       m.usos()
@@ -90,5 +91,15 @@ describe('COM4a · leerMateriaPersonal (el TP y el simulacro leen de acá)', () 
     expect(materia?.acceso).toEqual(SIN_LIMITE)
     expect(materia?.pilotoGratis).toBeFalsy()
     expect(m.usos).not.toHaveBeenCalled()
+  })
+})
+
+describe('COM4a · una materia propia no consulta el instituto', () => {
+  it('sin programa compartido, ni accesoParaGenerar ni leerMateriaPersonal preguntan por el instituto', async () => {
+    m.propia.actual = true
+    expect(await accesoParaGenerar('cuenta-1', 7, HOY)).toMatchObject({ acceso: AGOTADO })
+    const materia = await leerMateriaPersonal('cuenta-1', 7, HOY)
+    expect(materia?.acceso).toEqual(AGOTADO)
+    expect(m.institutoDeLaMateria).not.toHaveBeenCalled()
   })
 })

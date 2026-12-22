@@ -34,6 +34,7 @@ const SLUG_INSTITUTO = 'instituto-demo'
 const SLUG_PROGRAMA = 'demoprobab'
 const ID = 'stg-com4a-1'
 const PIDE = 10
+const TEMAS_DE_LA_UNIDAD = ['Medidas de tendencia central', 'Medidas de dispersión']
 
 type Fixture = { temas: { tema: string; preguntas: { question: string }[] }[] }
 const ENUNCIADOS_DE_LA_FIXTURE = new Set(
@@ -106,7 +107,8 @@ test('2 · la materia no muestra la caja del pase', async () => {
   test.skip(!materiaId, 'depende del caso 1')
   await page.goto(`/autodidacta/${materiaId}`)
   await esperarHidratacion(page)
-  await expect(page.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible()
+  // La cuenta no es el invitado del portal: la práctica a medida está dentro de «Prefiero practicar sin diagnóstico» (cerrado). Se espera lo que sí se ve.
+  await expect(contenido(page).getByRole('heading', { name: 'Simulacro de examen' })).toBeVisible()
   await expect(contenido(page).locator('[data-pase]')).toHaveCount(0)
   await expect(contenido(page).locator('[data-practicas-usadas]')).toHaveCount(0)
 })
@@ -115,15 +117,23 @@ test('3 · generate-quiz con autodidactaTipo practica no da 402 y sale del banco
   test.skip(!materiaId, 'depende del caso 1')
   test.setTimeout(120_000)
   await exigirStockDelBanco()
+  await contenido(page).getByText('Prefiero practicar sin diagnóstico', { exact: true }).click()
   const practicar = contenido(page).locator('[data-practicar-a-medida]')
-  await practicar.getByRole('checkbox').nth(1).check() // la primera unidad (el 0 es «Todo el programa»)
+  await expect(practicar).toBeVisible()
+  // En una cuenta no arranca nada tildado (solo el portal arranca con «Todo el programa»): el 0 es «Todo el programa», el 1 la unidad 1.
+  await expect(practicar.getByRole('checkbox').nth(0)).not.toBeChecked()
+  await practicar.getByRole('checkbox').nth(1).check()
   await practicar.getByLabel(/^Otra cantidad/).fill(String(PIDE))
   const respuesta = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/generate-quiz' && r.request().method() === 'POST', { timeout: 60_000 })
   await practicar.getByRole('button', { name: `Generar ${PIDE} preguntas` }).click()
   const r = await respuesta
   expect(r.status(), 'la cuenta no debería recibir el 402 del pase durante el piloto').not.toBe(402)
   expect(r.status()).toBe(200)
-  expect(JSON.parse(r.request().postData() ?? '{}').autodidactaTipo).toBe('practica')
+  const pedido = JSON.parse(r.request().postData() ?? '{}') as { autodidactaTipo?: string; topics?: unknown[] }
+  expect(pedido.autodidactaTipo).toBe('practica')
+  // Exactamente los dos temas de la unidad 1: con los cuatro, la ruta generaría con IA real.
+  const temasPedidos = (pedido.topics ?? []).map((t) => (typeof t === 'string' ? t : String((t as { name?: string }).name))).sort()
+  expect(temasPedidos).toEqual([...TEMAS_DE_LA_UNIDAD].sort())
   const lector = crearLectorDeEventos()
   const eventos: EventoDeGeneracion[] = [...lector.empujar(await r.text()), ...lector.cerrar()]
   const enunciados = eventos.flatMap((e) => (e.tipo === 'pregunta' ? [String((e.pregunta as { question?: string }).question)] : []))
