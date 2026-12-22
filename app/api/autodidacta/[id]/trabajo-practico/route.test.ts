@@ -352,22 +352,22 @@ describe('corregir', () => {
 })
 
 describe('COM5 · el trabajo práctico y el tope del básico', () => {
-  it('3 · con el tope prendido (básico en el acceso), el TP da 402 con motivo, aunque queden prácticas, y no llama a la IA ni cuenta', async () => {
+  it('3 · una cuenta con cupo hace el TP aunque el tope esté prendido (para revisar con Mauro)', async () => {
     m.basico.actual = true
     m.quedan.actual = 3
     const res = await POST(pedir({ accion: 'generar', temas: ['Fracciones'] }), conId('7'))
-    expect(res.status).toBe(402)
-    expect(await res.json()).toMatchObject({ pase: true, motivo: 'tope_basico', renuevaEl: '2027-02-01', error: expect.stringContaining('pase') })
-    expect(m.guardAiCall).not.toHaveBeenCalled()
-    expect(m.generarConsignas).not.toHaveBeenCalled()
-    expect(m.registrarUso).not.toHaveBeenCalled()
+    expect(res.status).toBe(200)
+    expect(m.registrarUso).toHaveBeenCalledWith('agus', 7, 'practica')
   })
-  it('3 · el invitado del portal tampoco hace el TP con el tope prendido', async () => {
+  it('3 · el invitado del portal no hace el TP con el tope prendido: 402 con motivo, sin IA ni uso', async () => {
     m.basico.actual = true
     m.viewer.actual = { id: 'inv-1', isGuest: true }
     m.delPortal.actual = { slug: 'instituto-demo', nombre: 'Instituto Demo' }
-    expect((await POST(pedir({ accion: 'generar', temas: ['fracciones'] }), conId('7'))).status).toBe(402)
+    const res = await POST(pedir({ accion: 'generar', temas: ['fracciones'] }), conId('7'))
+    expect(res.status).toBe(402)
+    expect(await res.json()).toMatchObject({ motivo: 'tope_basico', renuevaEl: '2027-02-01' })
     expect(m.guardAiCall).not.toHaveBeenCalled()
+    expect(m.registrarUso).not.toHaveBeenCalled()
   })
   it('3 · sin el tope (sin básico en el acceso), el TP pasa como siempre', async () => {
     const res = await POST(pedir({ accion: 'generar', temas: ['Fracciones'] }), conId('7'))

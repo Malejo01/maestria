@@ -44,7 +44,7 @@ describe('COM5 · la pantalla con el tope del mes', () => {
     pedirJson.mockResolvedValue({ data: materia })
     render(<MateriaAutodidactaPage />)
     expect(await screen.findByText(TEXTO_DEL_TOPE)).toBeTruthy()
-    expect(TEXTO_DEL_TOPE).toBe('Ya hiciste las 4 prácticas gratis de este mes en esta materia. Tenés 4 más el 1 de febrero, o seguí ahora con un pase.')
+    expect(TEXTO_DEL_TOPE).toBe('Ya hiciste 4 prácticas gratis de este mes en esta materia. Tenés 4 más el 1 de febrero, o seguí ahora con un pase.')
     // Una sola caja de pases (la del tope reemplaza a la de «gratis»).
     expect(screen.getAllByText('Caja de los pases')).toHaveLength(1)
     expect(screen.queryByRole('button', { name: T.topeDelBasico.entrar })).toBeNull()
@@ -83,6 +83,7 @@ describe('COM5 · la pantalla con el tope del mes', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Hacer el diagnóstico' }))
     await waitFor(() => expect(screen.getAllByText(error)).toHaveLength(1))
     expect(container.querySelector('[data-tope-del-basico]')).not.toBeNull()
-    expect(screen.getAllByText('Caja de los pases').length).toBeGreaterThanOrEqual(1)
+    // Una sola caja de pases: con el 402 se oculta la del bloque «gratis».
+    expect(screen.getAllByText('Caja de los pases')).toHaveLength(1)
   })
 })

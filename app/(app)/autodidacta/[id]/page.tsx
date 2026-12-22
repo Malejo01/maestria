@@ -356,7 +356,7 @@ export default function MateriaAutodidactaPage() {
   const cajaDelPaseVisible = !portal && !materia.pilotoGratis && (acceso.pase || !examenYaPaso(dias))
   // CD8: el bloque del pase; sin resultados baja debajo de «Prefiero practicar sin diagnóstico» para que esa opción entre en el primer pantallazo.
   const bloqueDelPase =
-    (!portal && !materia.pilotoGratis && !topeAgotado && (acceso.pase || !examenYaPaso(dias)) && (
+    (!portal && !materia.pilotoGratis && !topeAgotado && !errorDeGen?.topeBasico && (acceso.pase || !examenYaPaso(dias)) && (
           <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
             {acceso.pase ? (
               <p className="cuerpo-s text-texto">{T.conPase(fechaCompletaDeDiaAR(acceso.pase))}</p>

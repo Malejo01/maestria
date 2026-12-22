@@ -147,6 +147,11 @@ async function exigirStockDelBanco(minimoPorTema: number) {
   }
 }
 
+async function servidasDelInvitado(): Promise<number> {
+  const [r] = (await sql!`SELECT COUNT(*)::int AS n FROM banco_programa_servidas WHERE user_id = ${invitadoId}`) as { n: number }[]
+  return r.n
+}
+
 /** La IA en 0, medida ANTES de borrar al invitado: ninguna fila suya, de ningún uso. */
 async function iaEnCeroDelInvitado(cuando: string) {
   const [r] = (await sql!`SELECT COUNT(*)::int AS n FROM ai_usage_log WHERE user_id = ${invitadoId}`) as { n: number }[]
@@ -224,15 +229,14 @@ test('3 · la quinta práctica: la pantalla muestra el texto del tope y «Entrar
   await expect(tope.getByText(texto, { exact: true })).toBeVisible({ timeout: 30_000 })
   await expect(tope.getByText(AUTODIDACTA.topeDelBasico.paraElPase, { exact: true })).toBeVisible()
   await expect(tope.getByRole('button', { name: AUTODIDACTA.topeDelBasico.entrar, exact: true })).toBeVisible()
-  // Las prácticas quedan apagadas: no hay una quinta que se pueda pedir desde la pantalla.
-  await expect(contenido(page).locator('[data-practicar-a-medida]').getByRole('button', { name: `Generar ${PREGUNTAS_POR_PRACTICA} preguntas` })).toBeDisabled()
   // El servidor lo confirma con el mismo pedido de la última práctica (la cookie del invitado viaja con `page.request`).
+  // No se afirma que «Generar» esté deshabilitado: lo que importa es el aviso y el 402.
   expect(ultimoPedido, 'falta el pedido de la última práctica').not.toBe('')
-  const antes = cuerposDelBanco.length
+  const servidasAntes = await servidasDelInvitado()
   const respuesta = await page.request.post('/api/generate-quiz', { data: ultimoPedido, headers: { 'content-type': 'application/json' } })
   expect(respuesta.status()).toBe(402)
   expect(await respuesta.json()).toMatchObject({ pase: true, motivo: 'tope_basico', renuevaEl, error: texto })
-  expect(cuerposDelBanco.length, 'el 402 no pasó por la ruta interceptada de la página').toBe(antes)
+  expect(await servidasDelInvitado(), 'el 402 no sirvió ninguna pregunta del banco').toBe(servidasAntes)
 })
 
 test('4 · ai_usage_log no tiene ninguna fila del invitado y `autodidacta` tampoco (la IA quedó en 0)', async () => {

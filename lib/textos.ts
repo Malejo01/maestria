@@ -3296,15 +3296,23 @@ export const AUTODIDACTA = {
    * (por defecto 1 y 4, los de Mauro del 21/12); `renueva` es el día ya escrito, «1 de febrero». Los aprueba Mauro.
    */
   topeDelBasico: {
+    // Criterio de los textos del tope: siempre con cifra («1 práctica», «4 prácticas»), nunca «una» ni «la».
+    // Borde del diagnóstico: `creado_el` es cuando se GENERA, no cuando se termina; uno generado el 31 y terminado el 1 cuenta en el mes anterior.
+    // Hueco conocido, junto al de la cookie: dos pedidos en paralelo pueden leer el mismo conteo y pasar el cupo por uno o dos (el uso se anota al generar).
     practica: (cupo: number, renueva: string) =>
-      `Ya hiciste ${cupo === 1 ? 'la práctica gratis' : `las ${cupo} prácticas gratis`} de este mes en esta materia. Tenés ${cupo === 1 ? 'una más' : `${cupo} más`} el ${renueva}, o seguí ahora con un pase.`,
+      `Ya hiciste ${cupo === 1 ? '1 práctica gratis' : `${cupo} prácticas gratis`} de este mes en esta materia. Tenés ${cupo} más el ${renueva}, o seguí ahora con un pase.`,
     diagnostico: (cupo: number, renueva: string) =>
-      `Ya hiciste ${cupo === 1 ? 'el diagnóstico gratis' : `los ${cupo} diagnósticos gratis`} de este mes en esta materia. Podés hacer ${cupo === 1 ? 'otro' : 'más'} el ${renueva}, o seguí ahora con un pase.`,
-    /** El TP no es parte del básico (queda para revisar con Mauro). */
+      `Ya hiciste ${cupo === 1 ? '1 diagnóstico gratis' : `${cupo} diagnósticos gratis`} de este mes en esta materia. Podés hacer ${cupo} más el ${renueva}, o seguí ahora con un pase.`,
+    /** El TP no es parte del básico para el invitado del portal; para la cuenta sigue como hoy. Para revisar con Mauro. */
     trabajoPractico: 'El trabajo práctico viene con el pase. Con el pase lo hacés ahora, junto con todo lo demás.',
-    /** En la pantalla de la materia, con cupo todavía: cuánto queda este mes. */
-    quedan: (practicas: number, diagnosticos: number, renueva: string) =>
-      `Este mes te quedan ${practicas === 1 ? '1 práctica gratis' : `${practicas} prácticas gratis`}${diagnosticos > 0 ? ` y ${diagnosticos === 1 ? '1 diagnóstico' : `${diagnosticos} diagnósticos`}` : ''}. El ${renueva} se renuevan.`,
+    /** En la pantalla de la materia, con cupo todavía: cuánto queda este mes (sin nombrar lo que está en 0). */
+    quedan: (practicas: number, diagnosticos: number, renueva: string) => {
+      const partes = [
+        ...(practicas > 0 ? [practicas === 1 ? '1 práctica gratis' : `${practicas} prácticas gratis`] : []),
+        ...(diagnosticos > 0 ? [diagnosticos === 1 ? '1 diagnóstico' : `${diagnosticos} diagnósticos`] : []),
+      ]
+      return `Este mes te quedan ${partes.join(' y ')}. El ${renueva} se renuevan.`
+    },
     /** Solo para quien practica sin cuenta: el pase se saca con la cuenta. */
     paraElPase: 'Para sacar un pase tenés que entrar con Google. Tu avance de acá pasa a tu cuenta.',
     entrar: 'Entrar con Google',
