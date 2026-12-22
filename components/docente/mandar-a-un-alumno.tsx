@@ -193,7 +193,7 @@ export function MandarAUnAlumno({
   const mostrarMandar = estado === 'listo' ? hayTareas : estado === 'error'
 
   if (!puedeMandar) {
-    // EQB17.3: solo cuando lo que oculta el botón es el plan (con la 052 y con grupo). `order-last`: va bajo las acciones de la ficha.
+    // EQB17.3: solo cuando lo que oculta el botón es el plan (con la 052 y con grupo). Sin `order-*`: se ve donde está en el DOM (LS453).
     const loOcultaElPlan = Boolean(disponible) && !permitido && grupos.length > 0
     return (
       <>
@@ -202,7 +202,7 @@ export function MandarAUnAlumno({
             <Link href={hrefDeArmar}>{T.ficha.armarNueva}</Link>
           </Boton>
         )}
-        {loOcultaElPlan && <p className="nota order-last w-full text-texto-suave">{T.ficha.soloPlanParticular}</p>}
+        {loOcultaElPlan && <p className="nota w-full text-texto-suave">{T.ficha.soloPlanParticular}</p>}
       </>
     )
   }
