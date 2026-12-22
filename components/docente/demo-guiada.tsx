@@ -108,11 +108,17 @@ export function ItemVerLaDemo({ className }: { className?: string }) {
   )
 }
 
+interface PropsDeDemoGuiada {
+  pasosHechos?: number | null
+  /** EQB12.1: «Tus primeros pasos» todavía no dijo cuántos hay hechos: la oferta espera (si no, aparece y se va, y el texto grande se queda como LCP). */
+  esperandoPasos?: boolean
+}
+
 /**
  * En el inicio del docente: la primera vez ofrece la demo (descartable y recordado); cuando la demo ya
  * empezó y el ejemplo sigue ahí, ofrece seguir con la materia propia o borrar los datos de ejemplo.
  */
-export function DemoGuiada({ pasosHechos, esperandoPasos = false }: { pasosHechos?: number | null; /** EQB12.1: «Tus primeros pasos» todavía no dijo cuántos hay hechos: la oferta espera (si no, aparece y se va, y el texto grande se queda como LCP). */ esperandoPasos?: boolean } = {}) {
+export function DemoGuiada({ pasosHechos, esperandoPasos = false }: PropsDeDemoGuiada = {}) {
   const estado = useMateriaDeEjemplo()
   const reducido = useReducedMotion()
   const { arrancar, creando, error } = useDemo()

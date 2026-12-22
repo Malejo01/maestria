@@ -41,9 +41,6 @@ export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | 
     sembrarLectura(URL_DEL_PLAN, inicial)
   }
   const ultimoRefresco = useRef(refrescarCon)
-  // EQB12.2: mientras lo único que hay es lo que trajo el servidor, que `refrescarCon` pase de «todavía no sé» a su primer valor no pide el plan:
-  // antes lo pedía igual y, si el guardado ya había vencido (cargas lentas), era un segundo GET por carga. Una relectura a mano o un cambio real lo vuelven a pedir.
-  const soloLoDelServidor = useRef(Boolean(inicial))
 
   useEffect(() => {
     if (primeraConInicial.current) {
@@ -54,12 +51,10 @@ export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | 
     // LS7: si lo que cambió es `refrescarCon`, el plan puede haber cambiado: se pide de nuevo, no del guardado.
     // Que `refrescarCon` pase de «todavía no sé» (undefined) a su primer valor no es un cambio: es que terminó de leerse la lista.
     if (ultimoRefresco.current !== refrescarCon) {
-      const eraElArranque = ultimoRefresco.current === undefined
-      if (!eraElArranque) olvidarLectura(URL_DEL_PLAN)
+      if (ultimoRefresco.current !== undefined) olvidarLectura(URL_DEL_PLAN)
       ultimoRefresco.current = refrescarCon
-      if (eraElArranque && soloLoDelServidor.current) return
     }
-    soloLoDelServidor.current = false
+    // EQB12.2: lo sembrado por el servidor (vale 90 s) lo devuelve `pedirJson` sin red mientras siga vivo; si una escritura lo vació o venció, se pide.
     void pedirJson<PlanDelPanel>(URL_DEL_PLAN).then((res) => {
       if (!vigente) return
       setDatos('data' in res ? res.data : null)
@@ -71,10 +66,7 @@ export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | 
   }, [refrescarCon, vuelta])
 
   // El evento ya vació lo guardado (avisarCambioDelPlan): cada instancia sólo vuelve a leer, y el primer pedido lo comparten.
-  const releer = useCallback(() => {
-    soloLoDelServidor.current = false
-    setVuelta((n) => n + 1)
-  }, [])
+  const releer = useCallback(() => setVuelta((n) => n + 1), [])
   const recargar = useCallback(() => {
     olvidarLectura(URL_DEL_PLAN)
     releer()
@@ -83,6 +75,17 @@ export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | 
   useEffect(() => {
     window.addEventListener(EVENTO_PLAN_CAMBIO, releer)
     return () => window.removeEventListener(EVENTO_PLAN_CAMBIO, releer)
+  }, [releer])
+
+  // EQB12.2: el plan sembrado vale 90 s, pero el cupo puede cambiar fuera de esta pestaña (un alumno que se une, un pago): al volver a verla se relee.
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible') return
+      olvidarLectura(URL_DEL_PLAN)
+      releer()
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => document.removeEventListener('visibilitychange', alVolver)
   }, [releer])
 
   return { datos, recargar, cargado }
