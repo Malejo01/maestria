@@ -44,7 +44,15 @@ export const PREFIJOS_DE_ID = [
 
 /** Ids del seed base: JAMÁS se borran, aunque algo los matchee. */
 /** `stg-admin-qa` es el admin ficticio de los recorridos (BP/BR5): se reusa, no se borra (LS173). */
-export const IDS_PROTEGIDOS = ['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa'] as const
+/** `eqb-%`: los datos del equipo B (docs/tandas/equipo-b-2026-12-22.md) comparten staging y solo los borra B. */
+export const IDS_PROTEGIDOS = ['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa', 'eqb-%'] as const
+
+/**
+ * Antigüedad mínima para borrar usuarios, grupos, materias e invitaciones de prueba: lo creado hace menos es de una corrida
+ * que puede seguir en curso (de este equipo o del B, con los mismos specs) y no se toca. Lo que queda cae en la próxima limpieza.
+ */
+export const HORAS_MINIMAS_DE_PRUEBA = 1
+const YA_VIEJO = `created_at < now() - interval '${HORAS_MINIMAS_DE_PRUEBA} hours'`
 
 /** Prefijos de nombre de lo que crean los e2e y las recorridas de ux-ui (materias, grupos, invitados, alumnos agregados). */
 export const PREFIJOS_DE_NOMBRE = [
@@ -126,12 +134,12 @@ export function pasosDeLimpieza(): Paso[] {
     {
       etiqueta: 'alumnos agregados por nombre',
       tabla: 'classroom_invitations',
-      condicion: 'nombre LIKE ANY($1) AND NOT EXISTS (SELECT 1 FROM classrooms c WHERE c.id = classroom_id AND c.teacher_id LIKE ANY($2))',
+      condicion: `nombre LIKE ANY($1) AND NOT EXISTS (SELECT 1 FROM classrooms c WHERE c.id = classroom_id AND c.teacher_id LIKE ANY($2)) AND ${YA_VIEJO}`,
       parametros: [nombres, [...IDS_PROTEGIDOS]],
       muestra: 'nombre',
     },
-    { etiqueta: 'grupos de prueba', tabla: 'classrooms', condicion: 'name LIKE ANY($1) AND NOT (teacher_id LIKE ANY($2))', parametros: [nombres, [...IDS_PROTEGIDOS]], muestra: 'name' },
-    { etiqueta: 'materias de prueba', tabla: 'teacher_programs', condicion: 'subject_name LIKE ANY($1) AND NOT (user_id LIKE ANY($2))', parametros: [nombres, [...IDS_PROTEGIDOS]], muestra: 'subject_name' },
+    { etiqueta: 'grupos de prueba', tabla: 'classrooms', condicion: `name LIKE ANY($1) AND NOT (teacher_id LIKE ANY($2)) AND ${YA_VIEJO}`, parametros: [nombres, [...IDS_PROTEGIDOS]], muestra: 'name' },
+    { etiqueta: 'materias de prueba', tabla: 'teacher_programs', condicion: `subject_name LIKE ANY($1) AND NOT (user_id LIKE ANY($2)) AND ${YA_VIEJO}`, parametros: [nombres, [...IDS_PROTEGIDOS]], muestra: 'subject_name' },
     {
       etiqueta: 'programas compartidos de prueba (del recorrido o del admin ficticio)',
       tabla: 'programas_compartidos',
@@ -143,7 +151,7 @@ export function pasosDeLimpieza(): Paso[] {
     {
       etiqueta: 'usuarios de prueba',
       tabla: 'users',
-      condicion: '(id LIKE ANY($1) OR name LIKE ANY($2)) AND NOT (id LIKE ANY($3))',
+      condicion: `(id LIKE ANY($1) OR name LIKE ANY($2)) AND NOT (id LIKE ANY($3)) AND ${YA_VIEJO}`,
       parametros: [comoPatrones(PREFIJOS_DE_ID), nombres, [...IDS_PROTEGIDOS]],
       muestra: 'id',
     },
