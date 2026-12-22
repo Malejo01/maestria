@@ -21,8 +21,8 @@ describe('EQB4.1 · entregasPorTarea', () => {
       { assignmentId: 2, userId: 'bruno' },
     ]
     expect(entregasPorTarea({ tareas, miembros, entregas })).toEqual([
-      { id: 1, titulo: 'Tarea 1', entregaron: 2, de: 3 },
-      { id: 2, titulo: 'Tarea 2', entregaron: 1, de: 1 },
+      { id: 1, titulo: 'Tarea 1', entregaron: 2, de: 3, grupoId: 1 },
+      { id: 2, titulo: 'Tarea 2', entregaron: 1, de: 1, grupoId: 1 },
     ])
   })
 

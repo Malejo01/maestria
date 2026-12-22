@@ -82,17 +82,17 @@ export function InicioDelDocente({
                         {u.texto}
                       </p>
                       {u.href === null ? (
-                        <Boton variante="secundario" className="shrink-0 sm:w-auto" aria-label={u.etiqueta} onClick={abrirAvisos}>
+                        <Boton variante="secundario" className="shrink-0" aria-label={u.etiqueta} onClick={abrirAvisos}>
                           {u.boton}
                         </Boton>
                       ) : u.href.startsWith('#') ? (
-                        <Boton variante="secundario" asChild className="shrink-0 sm:w-auto">
+                        <Boton variante="secundario" asChild className="shrink-0">
                           <a href={u.href} aria-label={u.etiqueta} onClick={() => window.dispatchEvent(new Event(EVENTO_VER_DETALLE_SEMANA))}>
                             {u.boton}
                           </a>
                         </Boton>
                       ) : (
-                        <Boton variante="secundario" asChild className="shrink-0 sm:w-auto">
+                        <Boton variante="secundario" asChild className="shrink-0">
                           <Link href={u.href} aria-label={u.etiqueta}>
                             {u.boton}
                           </Link>
