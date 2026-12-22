@@ -27,6 +27,7 @@ export function CorregirTiposDialog({
   quizId,
   preguntas,
   abierto,
+  guarda,
   onOpenChange,
   alAplicar,
   alBloquear,
@@ -35,6 +36,8 @@ export function CorregirTiposDialog({
   /** Las preguntas como están (en Revisar y editar, con lo no guardado). */
   preguntas: Question[]
   abierto: boolean
+  /** Si «Aplicar» guarda (Mis tareas) o deja los cambios en pantalla (Revisar). */
+  guarda?: boolean
   onOpenChange: (abierto: boolean) => void
   /** Devuelve un error para mostrar, o nada si salió bien (y el diálogo se cierra). */
   alAplicar: (nuevas: Question[], cambios: number) => Promise<string | void> | string | void
@@ -134,7 +137,7 @@ export function CorregirTiposDialog({
       <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
         <DialogHeader className="p-6 pb-3">
           <DialogTitle>{T.titulo}</DialogTitle>
-          <DialogDescription>{T.detalle}</DialogDescription>
+          <DialogDescription>{T.detalle(guarda ?? true)}</DialogDescription>
         </DialogHeader>
 
         <div data-testid="corregir-lista" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 pb-3">
