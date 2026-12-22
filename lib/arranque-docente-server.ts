@@ -1,5 +1,7 @@
 import { sql } from '@/lib/db'
 import { estadoDelArranque, type EstadoDelArranque } from '@/lib/arranque-docente'
+import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
 
 /** Lo que hace falta para volver a armar el mensaje de la última tarea mandada (lib/compartir-tarea.ts). */
 export interface UltimaTareaMandada {
@@ -10,7 +12,7 @@ export interface UltimaTareaMandada {
   hasta: string | null
   /** EQB20.4 · Desde cuándo la ven (ISO), si se programó la apertura. */
   desde?: string | null
-  /** Los nombres del grupo, para saludar sólo si hay uno. */
+  /** Los nombres de quienes recibieron la tarea, para saludar sólo si hay uno. */
   alumnos: { nombre: string }[]
 }
 
@@ -51,7 +53,8 @@ export async function leerArranque(teacherId: string, ahora: Date = new Date()):
       GROUP BY att.user_id
     ` as unknown as Promise<{ user_id: string; primero: string | Date }[]>,
     sql`
-      SELECT q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at, a.opens_at
+      SELECT a.id AS tarea_id, q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at, a.opens_at,
+             to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
       FROM classroom_assignments a
       JOIN classrooms c ON c.id = a.classroom_id
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
@@ -63,7 +66,7 @@ export async function leerArranque(teacherId: string, ahora: Date = new Date()):
         AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT 1
-    ` as unknown as Promise<{ subject_name: string; selected_topics: unknown; grupo_id: number; join_code: string; due_at: string | Date | null; opens_at: string | Date | null }[]>,
+    ` as unknown as Promise<{ tarea_id: number; solo_user_id?: string | null; solo_invitacion_id?: string | null; subject_name: string; selected_topics: unknown; grupo_id: number; join_code: string; due_at: string | Date | null; opens_at: string | Date | null }[]>,
   ])
 
   const estado = estadoDelArranque(
@@ -81,16 +84,19 @@ export async function leerArranque(teacherId: string, ahora: Date = new Date()):
   // Sólo hace falta mientras se ve la lista con el paso 3 hecho (volver a mandarla).
   if (fila && estado.mostrar === 'lista') {
     const miembros = (await sql`
-      SELECT m.display_name FROM classroom_members m
+      SELECT m.user_id, m.display_name FROM classroom_members m
       WHERE m.classroom_id = ${fila.grupo_id} AND m.status = 'active' AND m.user_id <> ${teacherId}
-    `) as { display_name: string }[]
+    `) as { user_id: string; display_name: string }[]
+    // EQB21.1b: sólo quienes la recibieron (del grupo, individual o lista).
+    const [tarea] = await conDestinatarios([{ id: fila.tarea_id, solo_user_id: fila.solo_user_id, solo_invitacion_id: fila.solo_invitacion_id }])
+    const destinatario = destinatarioDeFila(tarea)
     ultimaTarea = {
       materia: fila.subject_name,
       temas: temasDe(fila.selected_topics),
       codigo: fila.join_code,
       hasta: fila.due_at ? new Date(fila.due_at).toISOString() : null,
       desde: fila.opens_at ? new Date(fila.opens_at).toISOString() : null,
-      alumnos: miembros.map((m) => ({ nombre: String(m.display_name ?? '') })),
+      alumnos: miembros.filter((m) => visibleParaAlumno(destinatario, String(m.user_id))).map((m) => ({ nombre: String(m.display_name ?? '') })),
     }
   }
 

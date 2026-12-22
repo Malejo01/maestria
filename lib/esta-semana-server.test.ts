@@ -479,3 +479,45 @@ describe('leerEstaSemana (EQB21.1) · un diagnóstico no se ofrece para recordar
     expect((await ofrecida([tarea('VIEJA', null)]))?.codigo).toBe('VIEJA')
   })
 })
+
+describe('leerEstaSemana (EQB21.1b) · el recordatorio nombra sólo a quienes recibieron la tarea', () => {
+  const MIEMBROS = [
+    { user_id: 'ana', display_name: 'Ana' },
+    { user_id: 'beto', display_name: 'Beto' },
+    { user_id: 'cami', display_name: 'Cami' },
+  ]
+  const base = { tarea_id: 7, subject_name: 'Matemática', selected_topics: [], grupo_id: 4, join_code: 'ABC234', due_at: null, opens_at: null }
+  // La base simulada: `solo_*` sólo vienen si la consulta de la última tarea los pide.
+  const responder = (solo: Record<string, unknown>, lista: string[]) => async (partes: TemplateStringsArray) => {
+    const q = partes.join('?')
+    if (q.includes('c.join_code')) return [{ ...base, ...(q.includes("->> 'solo_user_id'") && q.includes("->> 'solo_invitacion_id'") ? solo : {}) }]
+    if (q.includes('to_regclass')) return [{ tabla: 'classroom_assignment_alumnos', marca: true }]
+    if (q.includes('LEFT JOIN classroom_assignment_alumnos')) return lista.map((user_id) => ({ assignment_id: 7, user_id, invitation_id: null }))
+    if (q.includes('FROM classroom_members m')) return MIEMBROS
+    if (q.includes('COUNT(*)::int AS total')) return [{ total: 1 }]
+    return []
+  }
+  const ultima = async (solo: Record<string, unknown>, lista: string[]) => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    sqlMock.mockImplementation(responder(solo, lista) as never)
+    return (await leerEstaSemana('docente')).ultimaTarea
+  }
+
+  const nombres = (r: { alumnos: { nombre: string }[] } | null) => r?.alumnos.map((a) => a.nombre)
+
+  it('para un solo alumno: sólo él', async () => {
+    expect(nombres(await ultima({ solo_user_id: 'beto' }, []))).toEqual(['Beto'])
+  })
+
+  it('para una invitación sin usar: ningún nombre', async () => {
+    expect(nombres(await ultima({ solo_invitacion_id: '3' }, []))).toEqual([])
+  })
+
+  it('para una lista: sólo los de la lista', async () => {
+    expect(nombres(await ultima({}, ['ana', 'cami']))).toEqual(['Ana', 'Cami'])
+  })
+
+  it('del grupo: todos', async () => {
+    expect(nombres(await ultima({}, []))).toEqual(['Ana', 'Beto', 'Cami'])
+  })
+})
