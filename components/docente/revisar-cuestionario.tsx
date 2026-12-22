@@ -3,9 +3,11 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
+import { useAprobadasLocales } from '@/hooks/use-borrador-local'
+import { claveDePregunta, contarRevisadas, textoDelContador } from '@/lib/revisa-y-aproba'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
-import { CircleAlert, Pencil, RefreshCw, Trash2, TriangleAlert, Undo2, WifiOff } from 'lucide-react'
+import { Check, CircleAlert, Pencil, RefreshCw, Trash2, TriangleAlert, Undo2, WifiOff } from 'lucide-react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
@@ -17,7 +19,7 @@ import { faltantes, principalEsReintentar, puedeCompletar, situacionDeLaRevision
 import { AvisoDeClave, enfocarEditor } from '@/components/docente/aviso-de-clave'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { HREF_DEL_BANCO } from '@/lib/ia-no-disponible-error'
-import { REVISAR_CUESTIONARIO as T } from '@/lib/textos'
+import { REVISA_Y_APROBA, REVISAR_CUESTIONARIO as T } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 
 /** Cuánto se espera sin preguntas nuevas para anunciar cuántas llegaron. */
@@ -113,6 +115,16 @@ export function RevisarCuestionario({
 
   const llegaron = preguntas.length
   const guardado = Boolean(despuesDeGuardar)
+
+  // EQB15.1 · Aprobar, como en la revisión desde Mis tareas. La pregunta lleva el id estable si no trae uno propio.
+  const enRevision = preguntas.map((p) => (p.pregunta.id ? p.pregunta : ({ ...p.pregunta, id: p.id } as Question)))
+  const { aprobadas, setAprobadas, alternar, desaprobar, olvidar } = useAprobadasLocales(enRevision)
+  const revisadas = contarRevisadas(enRevision, aprobadas)
+  // Guardada la tarea, lo aprobado se borra del dispositivo.
+  const porOlvidar = useUltimo(enRevision)
+  useEffect(() => {
+    if (guardado) olvidar(porOlvidar.current)
+  }, [guardado, olvidar, porOlvidar])
 
   // Al abrir, el foco va al título: quien usa teclado o lector de pantalla sabe dónde está.
   const refDelTitulo = useRef<HTMLHeadingElement>(null)
@@ -241,6 +253,11 @@ export function RevisarCuestionario({
           {anuncioDeAccion}
         </p>
         <p className="cuerpo-s text-texto-suave">{titulo}</p>
+        {!guardado && llegaron > 0 && (
+          <p data-contador-revisadas className="nota text-texto-suave">
+            {textoDelContador(revisadas, llegaron)}
+          </p>
+        )}
         {nombreDeLaTarea && !guardado && !sinNinguna && (
           <Campo autoComplete="off"
             id="nombre-de-la-tarea"
@@ -275,7 +292,10 @@ export function RevisarCuestionario({
       </header>
 
       <ol role="list" ref={refDeLaLista} className="min-w-0 space-y-3">
-        {preguntas.map((item) => {
+        {preguntas.map((item, posicion) => {
+          const revisable = enRevision[posicion]
+          const clave = claveDePregunta(revisable, posicion)
+          const aprobada = aprobadas.has(clave)
           const enEdicion = editandoId === item.id && borrador !== null
           if (borrandoIds.includes(item.id)) {
             return (
@@ -295,7 +315,7 @@ export function RevisarCuestionario({
             )
           }
           return (
-            <li key={item.id} data-pregunta-id={item.id} className="min-w-0 space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+            <li key={item.id} data-pregunta-id={item.id} className={`min-w-0 space-y-3 rounded-lg border bg-superficie-tarjeta p-4 ${aprobada && !guardado && !enEdicion ? 'border-logrado' : 'border-borde'}`}>
               <h3 data-titulo-de={item.id} tabIndex={-1} className="etiqueta text-texto-suave outline-none">
                 {T.pregunta(item.indice)}
               </h3>
@@ -313,6 +333,7 @@ export function RevisarCuestionario({
                     <Boton
                       onClick={() => {
                         onEditar(item.id, { ...borrador, origin: 'editada' } as Question)
+                        setAprobadas((antes) => new Set([...antes, clave]))
                         cerrarEdicion()
                       }}
                     >
@@ -340,6 +361,16 @@ export function RevisarCuestionario({
                   </div>
                   {!guardado && (
                     <div className="flex flex-wrap gap-2">
+                      <Boton
+                        variante={aprobada ? 'principal' : 'secundario'}
+                        aria-pressed={aprobada}
+                        title={aprobada ? REVISA_Y_APROBA.desaprobar : REVISA_Y_APROBA.aprobarTitulo}
+                        aria-label={REVISA_Y_APROBA.aprobarEtiqueta(item.indice, aprobada)}
+                        onClick={() => alternar(revisable, clave)}
+                      >
+                        <Check aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
+                        {aprobada ? REVISA_Y_APROBA.aprobada : REVISA_Y_APROBA.aprobar}
+                      </Boton>
                       <Boton variante="secundario" aria-label={T.aria.editar(item.indice)} onClick={() => empezarAEditar(item)}>
                         <Pencil aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
                         {T.editar}
@@ -349,7 +380,10 @@ export function RevisarCuestionario({
                         // Mientras rehace, el botón dice «Rehaciendo…»: ese texto visible es su nombre (WCAG 2.5.3).
                         aria-label={rehaciendo.includes(item.id) ? undefined : T.aria.rehacer(item.indice)}
                         disabled={rehaciendo.includes(item.id)}
-                        onClick={() => onRehacer(item.id)}
+                        onClick={() => {
+                          desaprobar(revisable, clave)
+                          onRehacer(item.id)
+                        }}
                       >
                         <RefreshCw aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
                         {rehaciendo.includes(item.id) ? T.rehaciendo : T.rehacer}

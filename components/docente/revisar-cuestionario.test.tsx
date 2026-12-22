@@ -27,19 +27,19 @@ function props(extra: Partial<RevisarCuestionarioProps> = {}): RevisarCuestionar
 }
 
 describe('RevisarCuestionario', () => {
-  it('dice «Revisá y aprobá (10)» y cada pregunta trae Editar, Rehacer y Borrar', () => {
+  it('dice «Revisá y aprobá (10)» y cada pregunta trae Aprobar, Editar, Rehacer y Quitar', () => {
     render(<RevisarCuestionario {...props()} />)
     expect(screen.getByRole('heading', { name: 'Revisá y aprobá (10)' })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /^Editar la pregunta/ })).toHaveLength(3)
     expect(screen.getAllByRole('button', { name: /^Rehacer la pregunta/ })).toHaveLength(3)
-    expect(screen.getAllByRole('button', { name: /^Borrar la pregunta/ })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: /^Quitar la pregunta/ })).toHaveLength(3)
   })
 
   it('las acciones llaman con el id estable de la pregunta', () => {
     const p = props()
     render(<RevisarCuestionario {...p} />)
     fireEvent.click(screen.getByRole('button', { name: 'Rehacer la pregunta 2' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 3' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar la pregunta 3' }))
     expect(p.onRehacer).toHaveBeenCalledWith('q2')
     expect(p.onBorrar).toHaveBeenCalledWith('q3')
   })
@@ -224,7 +224,7 @@ describe('RevisarCuestionario', () => {
 
   it('«Borrar» lleva el token de acción destructiva (flojo) y el cuerpo de la pregunta un ancho de lectura', () => {
     const { container } = render(<RevisarCuestionario {...props()} />)
-    expect(screen.getByRole('button', { name: 'Borrar la pregunta 1' }).className).toContain('text-flojo')
+    expect(screen.getByRole('button', { name: 'Quitar la pregunta 1' }).className).toContain('text-flojo')
     expect(container.querySelector('.max-w-prose')).toBeTruthy()
   })
 })

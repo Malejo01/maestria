@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/dialog'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { useToast } from '@/hooks/use-toast'
+import { useAprobadasLocales } from '@/hooks/use-borrador-local'
 import { cn } from '@/lib/utils'
 import { stableStringify } from '@/lib/stable-json'
 import { comaDecimal, formatearNumero, respuestaCorrectaNumerica } from '@/lib/numeros'
@@ -54,7 +55,7 @@ import { ValorarPregunta } from '@/components/docente/valorar-pregunta'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Motivo, Valoracion } from '@/lib/valoraciones'
-import { alternarAprobada, aprobarTodas, claveDePregunta, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
+import { aprobarTodas, claveDePregunta, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 
@@ -172,8 +173,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   const [guardando, setGuardando] = useState(false)
   /** AM5: mientras sea borrador no se manda; «Listo: guardar» lo pasa a listo (la parte 2 reemplaza esto). */
   const [esBorrador, setEsBorrador] = useState(Boolean(quiz.borrador))
-  /** AB7: las preguntas que el docente aprobó en esta revisión (lib/revisa-y-aproba.ts). */
-  const [aprobadas, setAprobadas] = useState<Set<string>>(() => new Set())
+  /** AB7: las preguntas que el docente aprobó (lib/revisa-y-aproba.ts). EQB15.1: sobreviven a una recarga. */
+  const { aprobadas, setAprobadas, alternar, desaprobar, olvidar } = useAprobadasLocales(questions)
 
   /** Índice que se está regenerando, para el spinner de esa fila. */
   const [regenerando, setRegenerando] = useState<number | null>(null)
@@ -266,7 +267,10 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
     // Con cambios sin guardar, primero se guardan: lo que se manda es lo que se ve.
     // AC2: y si la tarea estaba sin aprobar, queda aprobada.
     const listo = sucio || necesitaRevision(quiz) ? await guardar('in_place', 'saved') : { ...quiz, questions }
-    if (listo) onAprobarYMandar(listo)
+    if (listo) {
+      olvidar(listo.questions)
+      onAprobarYMandar(listo)
+    }
   }
 
   // ─── Guardas de salida ─────────────────────────────────────────────────────
@@ -331,7 +335,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         if (!res.ok || !data?.question) {
           toast({
             variant: 'destructive',
-            title: 'No pudimos regenerar la pregunta',
+            title: REVISAR_CUESTIONARIO.noSePudoRehacer,
             description: data?.error || ERRORES.generico,
           })
           return
@@ -343,7 +347,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       } catch (err) {
         toast({
           variant: 'destructive',
-          title: 'No pudimos regenerar la pregunta',
+          title: REVISAR_CUESTIONARIO.noSePudoRehacer,
           description: textoDelError(err, ERRORES.generico),
         })
       } finally {
@@ -355,10 +359,12 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
   const aceptarPropuesta = useCallback(() => {
     if (!propuesta) return
+    const anterior = questions[propuesta.index]
+    desaprobar(anterior, claveDePregunta(anterior, propuesta.index))
     setQuestions((prev) => prev.map((q, i) => (i === propuesta.index ? propuesta.question : q)))
     setPropuesta(null)
     setMotivo('')
-  }, [propuesta])
+  }, [propuesta, questions, desaprobar])
 
   // ─── Guardado ──────────────────────────────────────────────────────────────
 
@@ -423,6 +429,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         setQuestions(delServidor)
         setGuardadoComo(stableStringify(delServidor))
         setConflicto(null)
+        // EQB15.1: guardado, el borrador local de lo aprobado se borra (en pantalla sigue marcado).
+        olvidar([...questions, ...delServidor])
         onSaved(normalizado, {
           copiado: Boolean(data.copiado),
           reasignadas: Number(data.reasignadas ?? 0),
@@ -446,7 +454,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         setGuardando(false)
       }
     },
-    [quiz, questions, guardadoComo, onSaved, toast],
+    [quiz, questions, guardadoComo, onSaved, toast, setAprobadas, olvidar],
   )
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -619,7 +627,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                       className="min-h-11 h-auto whitespace-normal"
                       variant={aprobada ? 'default' : 'outline'}
                       aria-pressed={aprobada}
-                      onClick={() => setAprobadas((actuales) => alternarAprobada(actuales, clave))}
+                      onClick={() => alternar(q, clave)}
                       title={aprobada ? REVISA_Y_APROBA.desaprobar : REVISA_Y_APROBA.aprobarTitulo}
                       aria-label={REVISA_Y_APROBA.aprobarEtiqueta(index + 1, aprobada)}
                     >

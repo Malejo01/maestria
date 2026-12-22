@@ -110,7 +110,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     const titulo = screen.getByText(quiz.title)
     expect(titulo.className).toContain('line-clamp-2')
     expect(titulo.className).not.toContain('truncate')
-    for (const rotulo of ['Editar', 'Regenerar', 'Quitar']) {
+    for (const rotulo of ['Editar', 'Rehacer', 'Quitar']) {
       expect(screen.getByText(rotulo).className).not.toContain('hidden')
       const boton = screen.getByText(rotulo).closest('button')!
       expect(boton.className).toContain('h-11')
@@ -301,9 +301,9 @@ describe('TeacherQuizReview · regenerar una pregunta', () => {
 
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Regenerar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Rehacer pregunta' }))
     await user.type(screen.getByRole('textbox'), 'Muy parecida a la anterior')
-    await user.click(screen.getByRole('button', { name: 'Regenerar' }))
+    await user.click(screen.getByRole('button', { name: 'Rehacer' }))
 
     // La comparación lado a lado, sin aplicar todavía.
     await waitFor(() => expect(screen.getByText('Pregunta nueva')).toBeTruthy())
@@ -335,8 +335,8 @@ describe('TeacherQuizReview · regenerar una pregunta', () => {
 
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Regenerar pregunta' }))
-    await user.click(screen.getByRole('button', { name: 'Regenerar' }))
+    await user.click(screen.getByRole('button', { name: 'Rehacer pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Rehacer' }))
 
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.filter(([u]) => !String(u).endsWith('/valoraciones'))).toHaveLength(1))
     expect(screen.queryByText('Pregunta nueva')).toBeNull()

@@ -460,10 +460,10 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
   const tresGuardadas = () =>
     ({ id: 77, title: 'G', mode: 'teorico', teacherProgramId: 3, subjectName: 'Física', selectedTopics: [], questionCount: 3, questions: [pregunta(1), pregunta(2), pregunta(3)], borrador: true }) as unknown as TeacherQuiz
 
-  it('borrar deja «Pregunta borrada. Deshacer» unos segundos y recién ahí se borra y se guarda', async () => {
+  it('borrar deja «Pregunta quitada. Deshacer» unos segundos y recién ahí se borra y se guarda', async () => {
     render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 2' }))
-    expect(screen.getByText(/Pregunta borrada\./)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar la pregunta 2' }))
+    expect(screen.getByText(/Pregunta quitada\./)).toBeTruthy()
     expect(screen.queryByText('Enunciado 2')).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Deshacer' }))
     await esperar(ESPERA_DE_DESHACER_MS - 500)
@@ -478,7 +478,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
 
   it('«Deshacer» devuelve la pregunta y no guarda nada', async () => {
     render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar la pregunta 2' }))
     fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
     expect(screen.getByText('Enunciado 2')).toBeTruthy()
     await esperar(ESPERA_DE_DESHACER_MS + ESPERA_DEL_BORRADOR_MS)
@@ -488,7 +488,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
 
   it('«Listo: guardar» con un borrado pendiente guarda sin esa pregunta', async () => {
     render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar la pregunta 1' }))
     fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
     await waitFor(() => expect(patches().some((l) => l.cuerpo.borrador === false)).toBe(true))
     const cierre = patches().find((l) => l.cuerpo.borrador === false)!
@@ -497,7 +497,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
 
   it('al vencer el plazo, si el foco se perdió pasa a la siguiente pregunta', async () => {
     render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar la pregunta 1' }))
     await esperar(ESPERA_DE_DESHACER_MS + 50)
     await waitFor(() => expect(document.activeElement?.getAttribute('data-titulo-de')).toBe('q2'), { timeout: 5000 })
   })
@@ -520,10 +520,10 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     await waitFor(() => expect(document.activeElement?.textContent).toBe('Pregunta 4'), { timeout: 5000 })
   })
 
-  it('borrar: se anuncia «Pregunta N borrada»', () => {
+  it('borrar: se anuncia «Pregunta N quitada»', () => {
     render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 3' }))
-    expect(anuncioDeAccion()).toMatch(/^Pregunta 3 borrada/)
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar la pregunta 3' }))
+    expect(anuncioDeAccion()).toMatch(/^Pregunta 3 quitada/)
   })
 
   // ─── Cerrar la pestaña mientras se genera ─────────────────────────────────

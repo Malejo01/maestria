@@ -1,8 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSession } from 'next-auth/react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { SessionContext, useSession } from 'next-auth/react'
 import { almacenDelNavegador, barrerVencidos, borrar as borrarGuardado, guardar, leer, type BorradorLocal } from '@/lib/borrador-local'
+import { alternarAprobada, claveDePregunta } from '@/lib/revisa-y-aproba'
+import { stableStringify } from '@/lib/stable-json'
+import type { Question } from '@/lib/types'
 
 /** Cuánto se espera sin escribir antes de guardar. */
 export const ESPERA_DEL_BORRADOR_MS = 800
@@ -98,4 +101,69 @@ export function useBorradorLocal<T>(clave: string, valor: T, { activo = true, su
   }, [duenio, clave])
 
   return { borradorEncontrado: encontrado, recuperar, descartar, borrar }
+}
+
+const SIN_SESION = createContext<undefined>(undefined)
+
+const claveDeAprobada = (id: string) => `aprobada-${id}`
+/** Lo que se leyó al aprobar: sin el id ni el origen, que no cambian lo que dice la pregunta. */
+const loQueSeAprobo = (pregunta: Question) => stableStringify({ ...pregunta, id: '', origin: '' })
+
+/**
+ * EQB15.1 · Las preguntas aprobadas en «Revisá y aprobá» quedan en el borrador local, una entrada por pregunta (así valen en las dos
+ * pantallas), y se vuelven a marcar al recargar si la pregunta sigue diciendo lo mismo. Las editadas cuentan como revisadas al abrir.
+ * `olvidar` las borra del dispositivo (se guardó o se mandó) sin tocar lo que se ve. Sin sesión quedan solo en la pantalla.
+ */
+export function useAprobadasLocales(preguntas: readonly Question[]) {
+  // Se lee el contexto y no `useSession`, que rompe sin `SessionProvider`.
+  const duenio = useContext(SessionContext ?? SIN_SESION)?.data?.user?.id ?? null
+  const [aprobadas, setAprobadas] = useState<Set<string>>(
+    () => new Set(preguntas.flatMap((p, i) => (p.origin === 'editada' ? [claveDePregunta(p, i)] : []))),
+  )
+  const actuales = useRef(preguntas)
+  const miradas = useRef(new Set<string>())
+  useEffect(() => {
+    actuales.current = preguntas
+  })
+
+  // Cuando aparece una pregunta (al abrir, o porque recién llegó), ¿ya estaba aprobada?
+  const ids = preguntas.map((p) => p.id ?? '').join('|')
+  useEffect(() => {
+    if (!duenio) return
+    const t = setTimeout(() => {
+      const almacen = almacenDelNavegador()
+      const halladas: string[] = []
+      for (const p of actuales.current) {
+        if (!p.id || miradas.current.has(p.id)) continue
+        miradas.current.add(p.id)
+        if (leer<string>(almacen, duenio, claveDeAprobada(p.id))?.valor === loQueSeAprobo(p)) halladas.push(p.id)
+      }
+      if (halladas.length > 0) setAprobadas((antes) => new Set([...antes, ...halladas]))
+    }, 0)
+    return () => clearTimeout(t)
+  }, [duenio, ids])
+
+  const olvidar = useCallback(
+    (lista: readonly Question[]) => {
+      if (!duenio) return
+      for (const p of lista) if (p.id) borrarGuardado(almacenDelNavegador(), duenio, claveDeAprobada(p.id))
+    },
+    [duenio],
+  )
+
+  const alternar = (pregunta: Question, clave: string) => {
+    const aprobar = !aprobadas.has(clave)
+    setAprobadas((antes) => alternarAprobada(antes, clave))
+    if (!duenio || !pregunta.id) return
+    if (aprobar) guardar(almacenDelNavegador(), duenio, claveDeAprobada(pregunta.id), loQueSeAprobo(pregunta))
+    else olvidar([pregunta])
+  }
+
+  /** La pregunta cambió por otra (se rehace): deja de contar. */
+  const desaprobar = (pregunta: Question, clave: string) => {
+    setAprobadas((antes) => (antes.has(clave) ? alternarAprobada(antes, clave) : antes))
+    olvidar([pregunta])
+  }
+
+  return { aprobadas, setAprobadas, alternar, desaprobar, olvidar }
 }
