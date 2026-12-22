@@ -361,11 +361,11 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     const tarjeta = page
       .locator('div')
       .filter({ has: page.getByText(MATERIA, { exact: true }) })
-      .filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) })
+      .filter({ has: page.getByRole('button', { name: 'Crear tarea' }) })
       .last()
-    await clic(tarjeta.getByRole('button', { name: 'Crear cuestionario' }), 'Crear cuestionario')
+    await clic(tarjeta.getByRole('button', { name: 'Crear tarea' }), 'Crear tarea')
     await clic(page.getByRole('button', { name: /Unidad 1:/ }).first(), 'Unidad 1')
-    await clic(page.getByRole('button', { name: /^Generar cuestionario/ }), 'Generar cuestionario')
+    await clic(page.getByRole('button', { name: /^Generar la tarea/ }), 'Generar la tarea')
     await page.screenshot({ path: `${DIR}/06a-generar-enfoque-y-cantidad.png` })
     await elegirYGenerar(page, CANTIDAD)
     if (actual) actual.clics += 3 // el enfoque, la cantidad y «Generar N preguntas»

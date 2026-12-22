@@ -61,7 +61,7 @@ test('AS1 · la generación falla, «Reintentar» la vuelve a pedir, y AS5 · qu
 
   await page.goto('/teacher?seccion=tareas&armar=1')
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await elegirYGenerar(page, 5)
 
   // Falló sin ninguna pregunta: mensaje simple, «Reintentar» como principal, sin «guardar» apagado ni borrador.

@@ -211,7 +211,7 @@ test('3 · con materia y sin práctica, «día 5» → mandar la tarea a 2 alumn
   await page.goto('/teacher?seccion=tareas&armar=1')
   await page.waitForURL(/seccion=tareas/)
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await elegirYGenerar(page, 5)
   await guardarYSeguir(page, 'Mandar la tarea')
   await page.getByRole('dialog', { name: 'Mandar la tarea' }).getByRole('button', { name: 'Mandar la tarea' }).click()

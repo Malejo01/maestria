@@ -91,9 +91,23 @@ describe('SubjectContent · AM5 parte 2', () => {
     expect(screen.getAllByRole('heading', { level: 4, name: subject.name }).length).toBe(1)
   })
 
+  it('EQB9.4b · el botón y el título de temas dicen «tarea» con docente y «cuestionario» con alumno', () => {
+    tienda.rol = 'ALUMNO'
+    const { unmount } = render(<SubjectContent subject={subject} />)
+    expect(screen.getByRole('button', { name: /Generar cuestionario/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Generar la tarea/ })).toBeNull()
+    expect(screen.getByText('Elegir temas para el cuestionario')).toBeTruthy()
+    unmount()
+    tienda.rol = 'DOCENTE'
+    render(<SubjectContent subject={subject} />)
+    expect(screen.getByRole('button', { name: /Generar la tarea/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Generar cuestionario/ })).toBeNull()
+    expect(screen.getByText('Elegir temas para la tarea')).toBeTruthy()
+  })
+
   it('docente: «Generar» abre la revisión, con el mismo cuerpo de siempre y sin pedir nada antes', async () => {
     render(<SubjectContent subject={subject} />)
-    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
     fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
 
     await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
@@ -109,7 +123,7 @@ describe('SubjectContent · AM5 parte 2', () => {
 
   it('docente: el mixto va en UNA llamada, con mode tal cual', async () => {
     render(<SubjectContent subject={subject} />)
-    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
     fireEvent.click(screen.getByRole('button', { name: 'modo mixto' }))
     await waitFor(() => expect(revision).toHaveBeenCalled())
     const { fuente } = revision.mock.calls[0][0] as { fuente: { cuerpo: Record<string, unknown> } }
@@ -137,7 +151,7 @@ describe('SubjectContent · AM5 parte 2', () => {
         <SubjectContent subject={subject} />
       </StrictMode>,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
     fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
     await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
     expect(vivo.generar).toHaveBeenCalledTimes(1)
@@ -205,7 +219,7 @@ describe('SubjectContent · LS76 · buscar la materia antes de crearla', () => {
 
   async function resolver() {
     render(<SubjectContent subject={deEjemplo} />)
-    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
     fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
     await waitFor(() => expect(revision).toHaveBeenCalled())
     return (revision.mock.calls[0][0] as { resolverMateria: () => Promise<number> }).resolverMateria
@@ -257,7 +271,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     render(<SubjectContent subject={subject} />)
     await screen.findByText('Del banco: 2')
     expect(screen.queryByText(/lleva al menos/)).toBeNull()
-    expect(screen.queryByRole('button', { name: /Generar cuestionario/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Generar la tarea/ })).toBeNull()
     const llamadasAntes = fetchMock.mock.calls.length
     fireEvent.click(screen.getByRole('button', { name: /Armar la tarea/ }))
     await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
@@ -292,7 +306,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     expect(vivo.generar).not.toHaveBeenCalled()
     expect((revision.mock.calls[0][0] as { fuente: { delBanco: unknown[] } }).fuente.delBanco).toHaveLength(50)
   })
-  it('EQB3.4b · si cambian las claves de la URL, lo que había llegado no vale: vuelve «Generar cuestionario» hasta que responda la nueva', async () => {
+  it('EQB3.4b · si cambian las claves de la URL, lo que había llegado no vale: vuelve «Generar la tarea» hasta que responda la nueva', async () => {
     tienda.query = 'armar=1&banco=1&preguntas=1:0&preguntas=g:5'
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }) })
     const { rerender } = render(<SubjectContent subject={subject} />)
@@ -300,7 +314,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     fetchMock.mockImplementation(() => new Promise(() => {}))
     tienda.query = 'armar=1&banco=1&preguntas=1:0&preguntas=g:5'.replace('g:5', 'g:6')
     rerender(<SubjectContent subject={subject} />)
-    await waitFor(() => expect(screen.getByRole('button', { name: /Generar cuestionario/ })).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('button', { name: /Generar la tarea/ })).toBeTruthy())
     expect(screen.queryByRole('button', { name: /Armar la tarea/ })).toBeNull()
   })
   it('EQB3.4 · si faltan, el botón queda como siempre y completa la IA', async () => {
@@ -308,7 +322,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una')] }) })
     render(<SubjectContent subject={subject} />)
     await screen.findByText('Del banco: 1')
-    expect(screen.getByRole('button', { name: /Generar cuestionario/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Generar la tarea/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Armar la tarea/ })).toBeNull()
   })
   it('LS395 · si cambian las preguntas pedidas, la respuesta lenta de las anteriores no pisa a la nueva', async () => {
@@ -344,7 +358,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }) })
     render(<SubjectContent subject={subject} />)
     await screen.findByText('Del banco: 2')
-    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
     fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
     await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
     const { fuente } = revision.mock.calls[0][0] as { fuente: { cuerpo: Record<string, unknown> } }
@@ -433,7 +447,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
       await screen.findByText('Del banco: 2')
     }
     const generar = () => {
-      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
       fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
     }
 
@@ -452,20 +466,20 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
       const aviso = document.querySelector('[data-aviso-del-banco]') as HTMLElement
       expect(aviso.textContent?.split('\n')).toHaveLength(2)
       expect(aviso.className).toContain('whitespace-pre-line')
-      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
       expect((document.querySelector('[data-cantidad]') as HTMLElement).getAttribute('data-repaso-llegaron')).toBe('2')
     })
 
     it('CQ7b · del Banco con faltantes el diálogo no recibe «llegaron»', async () => {
       await abrirConFaltantes()
-      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
       expect((document.querySelector('[data-cantidad]') as HTMLElement).getAttribute('data-repaso-llegaron')).toBe('')
     })
 
     it('CQ7b · si la docente destilda una, «llegaron» sigue a lo elegido y con «solo lo cargado» no se llama a la IA', async () => {
       await abrir(repaso(3))
       fireEvent.click(screen.getByRole('button', { name: 'destildar una' }))
-      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
       expect((document.querySelector('[data-cantidad]') as HTMLElement).getAttribute('data-repaso-llegaron')).toBe('2')
       // cantidad original (3) ya no es «solo lo cargado»: se arma 1 con IA, a pedido explícito del diálogo.
       fireEvent.click(screen.getByRole('button', { name: 'cantidad 3' }))
@@ -478,7 +492,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     it('CQ7b · con 4 llegadas y una destildada, cantidad 3 = lo elegido: 0 llamadas a la IA', async () => {
       await abrir(repaso(4))
       fireEvent.click(screen.getByRole('button', { name: 'destildar una' }))
-      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
       fireEvent.click(screen.getByRole('button', { name: 'cantidad 3' }))
       fireEvent.click(screen.getByRole('button', { name: 'modo mixto' }))
       await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
@@ -496,7 +510,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
 
     it('la cantidad arranca en lo que llegó (2), el mínimo del diálogo es 1 y es válida', async () => {
       await abrir(repaso(2))
-      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
       const cantidad = document.querySelector('[data-cantidad]') as HTMLElement
       expect(cantidad.textContent).toBe('2')
       expect(cantidad.getAttribute('data-minimo')).toBe('1')
@@ -505,7 +519,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
 
     it('si la docente sube la cantidad a 4, la IA completa las 2 que faltan (su elección explícita)', async () => {
       await abrir(repaso(2))
-      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
       fireEvent.click(screen.getByRole('button', { name: 'cantidad 4' }))
       fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
       await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
@@ -515,7 +529,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
 
     it('del Banco con faltantes el mínimo sigue siendo 5: la cantidad 3 es inválida y no arranca', async () => {
       await abrirConFaltantes()
-      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
       expect(document.querySelector('[data-cantidad]')?.getAttribute('data-minimo')).toBe('5')
       fireEvent.click(screen.getByRole('button', { name: 'cantidad 3' }))
       expect(document.querySelector('[data-cantidad]')?.getAttribute('data-valida')).toBe('false')

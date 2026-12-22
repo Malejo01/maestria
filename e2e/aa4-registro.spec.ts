@@ -181,7 +181,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   const primeraUnidad = page.getByRole('button', { name: /Unidad 1:/ }).first()
   await expect(primeraUnidad).toBeVisible({ timeout: 60_000 })
   await clic(primeraUnidad)
-  await clic(page.getByRole('button', { name: /^Generar cuestionario/ }))
+  await clic(page.getByRole('button', { name: /^Generar la tarea/ }))
   // AM4/AM5: modo (radio) + cantidad + «Generar N preguntas»; se revisa en vivo y recién ahí se guarda.
   await elegirYGenerar(page, 5)
   clics += 2 // el modo y «Generar»

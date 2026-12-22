@@ -323,7 +323,7 @@ for (const { perfil, id, modalidad } of PASADAS) {
       await page.goto('/teacher?seccion=tareas&armar=1')
       await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
       await pantalla(page, perfil, notas, 'tareas-armar')
-      await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+      await page.getByRole('button', { name: /^Generar la tarea/ }).click()
       await elegirYGenerar(page, 5)
       await guardarYSeguir(page, 'Mandar la tarea')
       await pantalla(page, perfil, notas, 'tareas-guardada')

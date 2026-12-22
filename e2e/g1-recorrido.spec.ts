@@ -122,7 +122,7 @@ for (const [i, d] of DOCENTES.entries()) {
     })
     expect(creada.ok()).toBe(true)
     await page.goto('/teacher?seccion=materias')
-    const tarjeta = page.locator('div').filter({ has: page.getByText(d.materia, { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) }).last()
+    const tarjeta = page.locator('div').filter({ has: page.getByText(d.materia, { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Crear tarea' }) }).last()
     await expect(tarjeta).toContainText(d.area, { timeout: 30_000 })
     await foto(page, `${i + 1}a-materia-con-area`)
 
@@ -137,9 +137,9 @@ for (const [i, d] of DOCENTES.entries()) {
 
     // 2. La tarea práctica con los tipos de Moodle, con la IA de verdad.
     await page.goto('/teacher?seccion=materias')
-    await page.locator('div').filter({ has: page.getByText(d.materia, { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) }).last().getByRole('button', { name: 'Crear cuestionario' }).click()
+    await page.locator('div').filter({ has: page.getByText(d.materia, { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Crear tarea' }) }).last().getByRole('button', { name: 'Crear tarea' }).click()
     await page.getByRole('button', { name: /Unidad 1/ }).first().click()
-    await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+    await page.getByRole('button', { name: /^Generar la tarea/ }).click()
     await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
     await page.getByRole('button', { name: /Más tipos \(como en Moodle\)/ }).click()
     for (const tipo of d.tipos) await page.getByRole('button', { name: new RegExp(`^${tipo}`) }).click()

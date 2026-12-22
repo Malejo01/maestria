@@ -31,7 +31,7 @@ import { carpetaDeCapturas } from './capturas'
  * docs/capturas/am11/toques.json). Estimación por tramo:
  *   rol «Soy docente» y modalidad 2 · mostrame dónde + Entendido 2 · ejemplo (abrir, elegir,
  *   borrar ×2) 4 · materia propia 11 · «+ Alumno» (abrir, nombre, agregar,
- *   cerrar) 4 · ir a materias 1 · generar (Crear cuestionario, unidad, Generar
+ *   cerrar) 4 · ir a materias 1 · generar (Crear tarea, unidad, Generar
  *   cuestionario, enfoque, «5 preguntas», «+», Generar) 7 · editar (Editar,
  *   enunciado, Aplicar) 3 · rehacer 1 · guardar 1 · asignar 1 · mandar 1 · ir a la
  *   ficha 2 · reportar 1  41 toques (medidos en la corrida).
@@ -240,11 +240,11 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     const tarjeta = page
       .locator('div')
       .filter({ has: page.getByText(MATERIA, { exact: true }) })
-      .filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) })
+      .filter({ has: page.getByRole('button', { name: 'Crear tarea' }) })
       .last()
-    await toque(tarjeta.getByRole('button', { name: 'Crear cuestionario' }))
+    await toque(tarjeta.getByRole('button', { name: 'Crear tarea' }))
     await toque(page.getByRole('button', { name: /Unidad 1:/ }).first())
-    await toque(page.getByRole('button', { name: /^Generar cuestionario/ }))
+    await toque(page.getByRole('button', { name: /^Generar la tarea/ }))
     await toque(page.getByRole('radio', { name: MODO_PRACTICO }))
     await toque(page.getByRole('button', { name: '5 preguntas', exact: true }))
     await toque(page.getByRole('button', { name: 'Una pregunta más' }))

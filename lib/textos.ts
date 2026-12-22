@@ -292,7 +292,7 @@ export const PRIMEROS_PASOS = {
       titulo: 'Armá y revisá un cuestionario',
       detalle: 'Elegís los temas, MaestrIA arma las preguntas y vos las mirás antes de aprobarlas. Nada le llega a tu alumno sin tu OK.',
       globo: 'Marcá los temas y tocá este botón: MaestrIA arma las preguntas para que las mires.',
-      sinObjetivo: 'Primero elegí tu materia y marcá algunos temas. Cuando los marques, acá aparece «Generar cuestionario». Si todavía no cargaste tu temario, empezá por el paso 1.',
+      sinObjetivo: 'Primero elegí tu materia y marcá algunos temas. Cuando los marques, acá aparece «Generar la tarea». Si todavía no cargaste tu temario, empezá por el paso 1.',
     },
     asignar: {
       titulo: 'Mandáselo a un grupo',
@@ -2994,7 +2994,6 @@ export const EMBUDO = {
 export const MIS_MATERIAS = {
   /** CE6 · Si la lectura de materias falla: es un error, no «todavía no cargaste ninguna». */
   queCargamos: 'tus materias',
-  noCargaron: 'No pudimos leer tus materias. Tus datos están a salvo.',
   /** LS444 · Borrar una materia: dice cuál (antes: «Esta seguro que desea eliminar esta materia?»). */
   borrarDialogo: {
     titulo: (materia: string) => `¿Borrar la materia ${materia}?`,
@@ -3018,7 +3017,7 @@ export const MIS_MATERIAS = {
   completarNivelYAnio: 'Completá nivel y año',
   crearMateria: 'Crear materia',
   filtros: 'Filtros',
-  crearCuestionario: 'Crear cuestionario',
+  crearCuestionario: 'Crear tarea',
   verDetalle: (materia: string) => `Ver el detalle de ${materia}`,
   editar: (materia: string) => `Editar ${materia}`,
   eliminar: (materia: string) => `Eliminar ${materia}`,
@@ -6414,7 +6413,7 @@ export const REVISAR_CUESTIONARIO = {
   editar: 'Editar',
   rehacer: 'Rehacer',
   llegaron: (cuantas: number, total: number) => `${cuantas === 1 ? 'Llegó' : 'Llegaron'} ${cuantas} de ${contar(total, 'pregunta', 'preguntas')}.`,
-  armandoTodo: 'Armando tu cuestionario…',
+  armandoTodo: 'Armando tu tarea…',
   armandoContador: (cuantas: number, total: number) => `Armando tus preguntas… (${cuantas} de ${total})`,
   dejaAbierta: 'Dejá esta pantalla abierta unos segundos',
   esperaLlegar: 'Esperá que lleguen las preguntas',
@@ -6435,6 +6434,8 @@ export const REVISAR_CUESTIONARIO = {
   pregunta: (n: number) => `Pregunta ${n}`,
   probarDeNuevo: 'Probar de nuevo',
   sinTemas: 'Elegí al menos un tema para generar el cuestionario.',
+  /** EQB9.4b · La docente arma una tarea; el alumno practica por su cuenta (sinTemas). */
+  sinTemasDocente: 'Elegí al menos un tema para generar la tarea.',
   rehaciendo: 'Rehaciendo…',
   borrar: 'Borrar',
   agregando: 'Agregando…',
@@ -6480,6 +6481,8 @@ export const REVISAR_CUESTIONARIO = {
 /** AM4: elegir el modo y la cantidad, y un botón que dice lo que va a pasar. */
 export const MODO_Y_CANTIDAD = {
   grupoDeModos: 'Enfoque del cuestionario',
+  /** EQB9.4b · Lo ve la docente; el alumno ve `grupoDeModos`. */
+  grupoDeModosDocente: 'Enfoque de la tarea',
   formatoTitulo: 'Formato',
   cambiar: 'Cambiar',
   listoFormato: 'Listo',
@@ -6758,6 +6761,8 @@ export const IMPORTAR_ALUMNOS = {
 export const CARGA_FALLIDA = {
   titulo: (que: string) => `No pudimos cargar ${que}.`,
   detalle: 'No es que no haya nada cargado: falló la consulta. Probá de nuevo en unos instantes; si sigue igual, avisá con este detalle.',
+  /** EQB9.4 · Sin detalle técnico que mostrar: lo usa Materias (lista y Armar). Alumnos pasa `detalle={error}` y no lo usa. */
+  sinDetalle: 'Tus datos están a salvo. Probá de nuevo en unos instantes.',
   reintentar: 'Reintentar',
 } as const
 
@@ -7758,6 +7763,8 @@ export const TEXTOS_SUELTOS = {
   campoNoSePudoMostrar: 'No se pudo mostrar el campo de respuesta para esta pregunta. Ya nos avisamos del problema.',
   reintentarCuestionario: 'Reintentar cuestionario',
   generarCuestionario: 'Generar cuestionario',
+  /** EQB9.4b · Lo ve la docente; el alumno, en la práctica libre, ve `generarCuestionario`. */
+  generarLaTarea: 'Generar la tarea',
 } as const
 
 /** LS496 · El panel «Reportar un problema» (botón flotante). */
@@ -7811,6 +7818,8 @@ export const ELEGIR_TEMAS_DE_LA_MATERIA = {
   completado: 'completado',
   temasSeleccionados: (n: number) => contar(n, 'tema seleccionado', 'temas seleccionados'),
   titulo: 'Elegir temas para el cuestionario',
+  /** EQB9.4b · Lo ve la docente; el alumno ve `titulo`. */
+  tituloDocente: 'Elegir temas para la tarea',
   detalle: 'Elegí los temas que quieras incluir.',
 } as const
 
@@ -7887,7 +7896,7 @@ export const MIS_MATERIAS_ARMAR = {
   complejidad: 'Complejidad',
   cambiarMateria: 'Cambiar materia',
   elegiLosTemas: 'Elegí los temas que va a cubrir.',
-  elegiUnaDeTusMaterias: 'Elegí una de tus materias para armar el cuestionario.',
+  elegiUnaDeTusMaterias: 'Elegí una de tus materias para armar la tarea.',
   elegiUnaMateria: 'Elegí una materia',
   ayudaParaCrear: 'Ayuda para crear',
   misMaterias: 'Mis materias',

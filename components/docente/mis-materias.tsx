@@ -390,7 +390,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               ) : (
                 <>
                   {teacherPrograms.length === 0 && materiasConError && (
-                    <CargaFallida que={MIS_MATERIAS.queCargamos} detalle={MIS_MATERIAS.noCargaron} onReintentar={reintentarMaterias} />
+                    <CargaFallida que={MIS_MATERIAS.queCargamos} onReintentar={reintentarMaterias} />
                   )}
                   {teacherPrograms.length === 0 && !materiasConError && (
                     <EstadoVacio
@@ -411,17 +411,24 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
 
         {teacherSection === 'crear' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
-            {/* Arriving from a materia's own "Crear cuestionario" button means
+            {/* Arriving from a materia's own "Crear tarea" button means
                 the materia is already picked — showing the picker again would
                 be the extra step this was meant to remove. */}
             {!selectedSubject && (
               <div className="space-y-3">
-                <h1 className="titulo-m">{MMA.elegiUnaMateria}</h1>
-                <p className="cuerpo-s text-texto-suave">{MMA.elegiUnaDeTusMaterias}</p>
+                {/* EQB9.4 · Con la lectura caída no se pide «Elegí una materia» (no hay salida): queda solo el error, con un título para quien lee con lector. */}
+                {materiasLeidas && teacherPrograms.length === 0 && materiasConError ? (
+                  <h1 className="sr-only">{MMA.misMaterias}</h1>
+                ) : (
+                  <>
+                    <h1 className="titulo-m">{MMA.elegiUnaMateria}</h1>
+                    <p className="cuerpo-s text-texto-suave">{MMA.elegiUnaDeTusMaterias}</p>
+                  </>
+                )}
 
                 {/* Como en la lista: «todavía no cargaste» es un hecho recién cuando terminó la lectura. */}
                 {materiasLeidas && teacherPrograms.length === 0 && materiasConError && (
-                  <CargaFallida que={MIS_MATERIAS.queCargamos} detalle={MIS_MATERIAS.noCargaron} onReintentar={reintentarMaterias} />
+                  <CargaFallida que={MIS_MATERIAS.queCargamos} onReintentar={reintentarMaterias} />
                 )}
                 {materiasLeidas && teacherPrograms.length === 0 && !materiasConError && (
                   <EstadoVacio

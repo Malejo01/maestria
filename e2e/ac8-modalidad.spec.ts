@@ -94,7 +94,7 @@ test('AC8 · el docente de curso: su 3.er alumno entra por el link; y «Comparti
   await simularGeneracion(page)
   await page.goto('/teacher?seccion=tareas&armar=1')
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await elegirYGenerar(page, 5)
   // AM5: la revisión es en vivo, antes de guardar; «Compartir» ya abre «Mandar la tarea» sin otra revisión.
   await expect(page.getByRole('heading', { name: 'Revisá y aprobá (5)' })).toBeVisible({ timeout: 60_000 })

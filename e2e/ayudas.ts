@@ -79,13 +79,13 @@ export async function cobroDelPedido(
   return cobroFirmado(diagnostico.userId, programId)
 }
 
-/** Los modos de práctica del diálogo de generar (radio «Enfoque del cuestionario»). */
+/** Los modos de práctica del diálogo de generar (radio «Enfoque de la tarea»). */
 export const MODO_PRACTICO = /^(Ejercicios|Examen práctico|Práctico:)/
 
 /**
  * AM4: en el diálogo de generar se elige el modo (radio) y la cantidad, y recién
  * el botón «Generar N preguntas …» genera. Con el diálogo abierto (después de
- * «Generar cuestionario»), deja al docente en «Revisá y aprobá» (AM5).
+ * «Generar la tarea»), deja al docente en «Revisá y aprobá» (AM5).
  */
 export async function elegirYGenerar(page: Page, cantidad: number, modo: RegExp = MODO_PRACTICO) {
   await page.getByRole('radio', { name: modo }).first().click()

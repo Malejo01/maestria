@@ -302,9 +302,9 @@ test('F8 · el docente elige un tipo de "Más tipos (como en Moodle)" y la gener
     })
   })
   await page.goto('/teacher?seccion=materias')
-  await page.getByRole('button', { name: 'Crear cuestionario' }).first().click()
+  await page.getByRole('button', { name: 'Crear tarea' }).first().click()
   await page.getByRole('button', { name: /Unidad 1/ }).first().click()
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await page.getByRole('button', { name: 'Cambiar', exact: true }).click() // AM4: el formato queda plegado
   const grupo = page.getByRole('button', { name: /Más tipos \(como en Moodle\)/ })
   await expect(grupo).toBeVisible()
@@ -358,9 +358,9 @@ test('U1 · si un tipo pedido no se puede, el docente ve por qué', async ({ pag
     })
   })
   await page.goto('/teacher?seccion=materias')
-  await page.getByRole('button', { name: 'Crear cuestionario' }).first().click()
+  await page.getByRole('button', { name: 'Crear tarea' }).first().click()
   await page.getByRole('button', { name: /Unidad 1/ }).first().click()
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await page.getByRole('button', { name: 'Cambiar', exact: true }).click() // AM4: el formato queda plegado
   await page.getByRole('button', { name: /Más tipos \(como en Moodle\)/ }).click()
   await page.getByRole('button', { name: /Emparejamiento/ }).click()

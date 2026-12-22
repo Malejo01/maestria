@@ -61,11 +61,11 @@ async function crearYMandarTarea(page: Page) {
   const tarjeta = page
     .locator('div')
     .filter({ has: page.getByText(MATERIA, { exact: true }) })
-    .filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) })
+    .filter({ has: page.getByRole('button', { name: 'Crear tarea' }) })
     .last()
-  await tarjeta.getByRole('button', { name: 'Crear cuestionario' }).click()
+  await tarjeta.getByRole('button', { name: 'Crear tarea' }).click()
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   // 5 preguntas: el mínimo, para que el invitado termine rápido.
   await elegirYGenerar(page, 5)
   await guardarYSeguir(page, 'Mandar la tarea')

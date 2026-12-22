@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MisMaterias } from './mis-materias'
-import { MIS_MATERIAS } from '@/lib/textos'
+import { CARGA_FALLIDA, MIS_MATERIAS, MIS_MATERIAS_ARMAR } from '@/lib/textos'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherProgram } from '@/lib/types'
 
@@ -218,12 +218,12 @@ describe('Mis materias — la tarjeta es un botón (AF3)', () => {
 describe('Mis materias — «Sin programa» (AE3, que AF3 no rompe)', () => {
   const pendiente = programa(3, 'Otra Materia de Prueba', { units: [] })
 
-  it('una materia sin unidades muestra «Sin programa», su explicación y «Subir programa»; no ofrece «Crear cuestionario»', () => {
+  it('una materia sin unidades muestra «Sin programa», su explicación y «Subir programa»; no ofrece «Crear tarea»', () => {
     dibujar(armarPanel({ teacherPrograms: [pendiente] }))
     expect(screen.getByText(MIS_MATERIAS.sinPrograma)).toBeTruthy()
     expect(screen.getByText(MIS_MATERIAS.sinProgramaExplicacion)).toBeTruthy()
     expect(screen.getByRole('button', { name: MIS_MATERIAS.subirPrograma })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Crear cuestionario' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Crear tarea' })).toBeNull()
   })
 
   it('el botón del detalle apunta a la explicación con aria-describedby', () => {
@@ -241,10 +241,10 @@ describe('Mis materias — «Sin programa» (AE3, que AF3 no rompe)', () => {
     expect(panel.setShowDetailDialog).not.toHaveBeenCalled()
   })
 
-  it('una materia con programa NO dice «Sin programa» y sí ofrece «Crear cuestionario»', () => {
+  it('una materia con programa NO dice «Sin programa» y sí ofrece «Crear tarea»', () => {
     dibujar(armarPanel({ teacherPrograms: [programa(1, 'Física de Prueba')] }))
     expect(screen.queryByText(MIS_MATERIAS.sinPrograma)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Crear cuestionario' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeTruthy()
   })
 })
 
@@ -367,6 +367,17 @@ describe('CE6 · si falla la carga de materias, es un error y no un vacío', () 
     expect(screen.queryByText(MIS_MATERIAS.vacio.titulo)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(reintentar).toHaveBeenCalledTimes(1)
+  })
+  it('EQB9.4 · Materias y Armar muestran un solo mensaje de error, y Armar no pide «Elegí una materia»', () => {
+    for (const teacherSection of ['materias', 'crear']) {
+      dibujar(armarPanel({ teacherSection, teacherPrograms: [], materiasLeidas: true, materiasConError: true }))
+      expect(screen.getAllByText('No pudimos cargar tus materias.')).toHaveLength(1)
+      expect(screen.getByText(CARGA_FALLIDA.sinDetalle)).toBeTruthy()
+      expect(screen.getAllByRole('button', { name: 'Reintentar' })).toHaveLength(1)
+      expect(document.body.textContent).not.toMatch(/No pudimos leer tus materias|falló la consulta/)
+      expect(screen.queryByText(MIS_MATERIAS_ARMAR.elegiUnaMateria)).toBeNull()
+      cleanup()
+    }
   })
   it('sin error y sin materias sigue el vacío de siempre', () => {
     dibujar(armarPanel({ teacherPrograms: [], materiasLeidas: true, materiasConError: false }))
