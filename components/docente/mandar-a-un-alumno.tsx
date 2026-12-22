@@ -148,7 +148,10 @@ export function MandarAUnAlumno({
         const filas = (datos?.assignments ?? []) as Record<string, unknown>[]
         if (vigente) setAsignadas({ classroomId: grupoId, filas: filas.map((f) => ({ tareaId: Number(f.teacher_quiz_id), destino: destinatarioDeFila(f) })) })
       })
-      .catch(() => {})
+      // Sin la lista no se marca ninguna como «Ya la tiene»: se ofrecen todas y el servidor frena al mandar (con su mensaje).
+      .catch(() => {
+        if (vigente) setEnElGrupo({ classroomId: grupoId, ids: new Set() })
+      })
     return () => {
       vigente = false
     }
