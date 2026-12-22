@@ -235,3 +235,39 @@ describe('PATCH /api/admin/programas/[clave]/banco: retirar una pregunta (COM2g)
     expect((await patch({ preguntaId: 99 })).status).toBe(404)
   })
 })
+
+describe('PATCH reactivar (COM9d)', () => {
+  const reactivar = (cuerpo: unknown) => PATCH(pedido(cuerpo, 'PATCH'), params())
+
+  it('403 si no sos admin, sin tocar la base', async () => {
+    viewer.actual = { id: 'u1', email: 'alumna@ejemplo.test', isGuest: false }
+    expect((await reactivar({ preguntaId: 3, accion: 'reactivar' })).status).toBe(403)
+    expect(sqlMock).not.toHaveBeenCalled()
+  })
+
+  it('reactiva solo una retirada de este programa', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      escrituras.push({ sql: q, valores })
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      if (q.includes('UPDATE banco_programa_preguntas')) return [{ id: 3 }]
+      return []
+    })
+    const res = await reactivar({ preguntaId: 3, accion: 'reactivar' })
+    expect(res.status).toBe(200)
+    const update = escrituras.find((e) => e.sql.includes('UPDATE banco_programa_preguntas'))
+    expect(update?.sql).toMatch(/SET estado = 'activa'/)
+    expect(update?.valores).toEqual(expect.arrayContaining([3, 7]))
+  })
+
+  it('404 si no estaba retirada o es de otro programa', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => (partes.join('?').includes('to_regclass') ? [{ preguntas: 'a', servidas: 'b', lotes: 'c' }] : []))
+    expect((await reactivar({ preguntaId: 99, accion: 'reactivar' })).status).toBe(404)
+  })
+
+  it('400 con una acción desconocida o sin id', async () => {
+    expect((await reactivar({ preguntaId: 3, accion: 'borrar' })).status).toBe(400)
+    expect((await reactivar({ accion: 'reactivar' })).status).toBe(400)
+  })
+})
+

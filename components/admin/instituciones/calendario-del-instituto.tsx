@@ -187,7 +187,7 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
                   </div>
                   <div className="flex flex-col gap-2">
                     <Etiqueta htmlFor={`${idFila}-tipo`}>{C.tipo}</Etiqueta>
-                    <select id={`${idFila}-tipo`} required aria-invalid={err.fila ? true : undefined} className={CLASES_DE_CAMPO} value={f.tipo} onChange={(e) => cambiar(f.clave, { tipo: e.target.value as TipoDeTurno })}>
+                    <select id={`${idFila}-tipo`} required aria-invalid={err.fila ? true : undefined} aria-describedby={err.fila ? `${idFila}-fila-error` : undefined} className={CLASES_DE_CAMPO} value={f.tipo} onChange={(e) => cambiar(f.clave, { tipo: e.target.value as TipoDeTurno })}>
                       <option value="mesa">{C.tipos.mesa}</option>
                       <option value="cuatrimestre">{C.tipos.cuatrimestre}</option>
                     </select>
@@ -198,7 +198,7 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
                     <Campo id={`${idFila}-hasta`} required type="date" className="min-w-0" etiqueta={C.hasta} ayuda={C.fechaAyuda} value={f.hasta} autoComplete="off" error={err.hasta} onChange={(e) => cambiar(f.clave, { hasta: e.target.value.trim() })} />
                   </div>
                   {err.fila && (
-                    <p role="alert" className="cuerpo-s text-flojo">
+                    <p id={`${idFila}-fila-error`} role="alert" className="cuerpo-s text-flojo">
                       {err.fila}
                     </p>
                   )}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
@@ -47,6 +47,9 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
+  /** COM9d · El tema al que vuelve el foco después de reactivar (las filas cambian al refrescar: el foco no se pierde). */
+  const [focoEn, setFocoEn] = useState<string | null>(null)
+  const [reactivando, setReactivando] = useState<number | null>(null)
   const url = `/api/admin/programas/${encodeURIComponent(programaClave)}/banco`
 
   const cerrar = () => {
@@ -106,6 +109,26 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
     }
   }
 
+  /** COM9d · Vuelve a servir una retirada. Sin diálogo: es reversible («Retirar» la deshace). El aviso va al `role="status"`. */
+  async function reactivar(pregunta: PreguntaParaAdmin) {
+    setReactivando(pregunta.id)
+    setMensaje(null)
+    try {
+      const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preguntaId: pregunta.id, accion: 'reactivar' }) })
+      if (!res.ok) {
+        setMensaje(T.errores.reactivar)
+        return
+      }
+      setMensaje(T.retiradas.reactivada)
+      setFocoEn(pregunta.temaClave)
+      router.refresh()
+    } catch {
+      setMensaje(T.errores.reactivar)
+    } finally {
+      setReactivando(null)
+    }
+  }
+
   const clave = (p: PreguntaParaAdmin) => T.preguntas.clave(p.id, p.huella)
 
   return (
@@ -137,7 +160,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
                 </Boton>
               )}
             </div>
-            {u.temas.length === 0 ? <p className="nota text-texto-suave">{T.sinTemas}</p> : <ul role="list" className="space-y-3">{u.temas.map((t) => <Tema key={t.clave} tema={t} clave={clave} alRetirar={(p) => setPedido({ tipo: 'retirar', pregunta: p })} />)}</ul>}
+            {u.temas.length === 0 ? <p className="nota text-texto-suave">{T.sinTemas}</p> : <ul role="list" className="space-y-3">{u.temas.map((t) => <Tema key={t.clave} tema={t} clave={clave} alRetirar={(p) => setPedido({ tipo: 'retirar', pregunta: p })} alReactivar={(p) => void reactivar(p)} reactivando={reactivando} focoEn={focoEn} />)}</ul>}
           </li>
         ))}
       </ul>
@@ -148,7 +171,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
           <p className="nota text-texto-suave">{T.sinTemaDetalle}</p>
           <ul role="list" className="space-y-3">
             {sinTema.map((t) => (
-              <Tema key={t.clave} tema={t} clave={clave} alRetirar={(p) => setPedido({ tipo: 'retirar', pregunta: p })} />
+              <Tema key={t.clave} tema={t} clave={clave} alRetirar={(p) => setPedido({ tipo: 'retirar', pregunta: p })} alReactivar={(p) => void reactivar(p)} reactivando={reactivando} focoEn={focoEn} />
             ))}
           </ul>
         </div>
@@ -198,9 +221,31 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
   )
 }
 
-function Tema({ tema, clave, alRetirar }: { tema: TemaDeLaVista; clave: (p: PreguntaParaAdmin) => string; alRetirar: (p: PreguntaParaAdmin) => void }) {
+function Tema({
+  tema,
+  clave,
+  alRetirar,
+  alReactivar,
+  reactivando,
+  focoEn,
+}: {
+  tema: TemaDeLaVista
+  clave: (p: PreguntaParaAdmin) => string
+  alRetirar: (p: PreguntaParaAdmin) => void
+  alReactivar: (p: PreguntaParaAdmin) => void
+  reactivando: number | null
+  focoEn: string | null
+}) {
+  const resumenRetiradas = useRef<HTMLElement>(null)
+  const fila = useRef<HTMLLIElement>(null)
+  const nRetiradas = tema.listaRetiradas.length
+  // COM9d · Después de reactivar el foco vuelve a «Ver N retiradas»; si ya no quedan retiradas (el resumen desaparece), al tema.
+  useEffect(() => {
+    if (focoEn !== tema.clave) return
+    ;(resumenRetiradas.current ?? fila.current)?.focus()
+  }, [focoEn, tema.clave, nRetiradas])
   return (
-    <li data-tema={tema.clave} className="space-y-2 border-t border-borde pt-3 first:border-t-0 first:pt-0">
+    <li ref={fila} tabIndex={-1} data-tema={tema.clave} className="space-y-2 border-t border-borde pt-3 first:border-t-0 first:pt-0 focus:outline-none">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="cuerpo-s text-texto">{tema.nombre}</span>
         <span className="nota tabular-nums text-texto-suave">{T.stock(tema.activas, tema.retiradas)}</span>
@@ -217,6 +262,7 @@ function Tema({ tema, clave, alRetirar }: { tema: TemaDeLaVista; clave: (p: Preg
                 <div className="min-w-0 space-y-1">
                   <p className="cuerpo-s break-words text-texto">{p.texto}</p>
                   <p className="nota text-texto-suave">{T.preguntas.tipos[p.tipo] ?? p.tipo}</p>
+                  <p className="nota text-texto-suave">{p.respuesta ? T.preguntas.respuesta(p.respuesta) : T.preguntas.sinRespuesta}</p>
                   <p className="nota tabular-nums text-texto-suave">{clave(p)}</p>
                 </div>
                 <Boton variante="secundario" aria-label={T.retirar.botonDe(clave(p))} onClick={() => alRetirar(p)}>
@@ -226,6 +272,27 @@ function Tema({ tema, clave, alRetirar }: { tema: TemaDeLaVista; clave: (p: Preg
             ))}
         </ul>
       </details>
+      )}
+      {nRetiradas > 0 && (
+        <details data-retiradas className="group">
+          <summary ref={resumenRetiradas} className="nota inline-flex min-h-11 cursor-pointer items-center font-semibold text-accion hover:underline">{T.retiradas.resumen(nRetiradas)}</summary>
+          {tema.retiradas > nRetiradas && <p className="nota text-texto-suave">{T.retiradas.primeras(nRetiradas)}</p>}
+          <ul role="list" className="space-y-2">
+            {tema.listaRetiradas.map((p) => (
+              <li key={p.id} className="flex flex-col gap-2 border-t border-borde py-2 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 space-y-1">
+                  <p className="cuerpo-s break-words text-texto">{p.texto}</p>
+                  <p className="nota text-texto-suave">{T.preguntas.tipos[p.tipo] ?? p.tipo}</p>
+                  <p className="nota text-texto-suave">{p.respuesta ? T.preguntas.respuesta(p.respuesta) : T.preguntas.sinRespuesta}</p>
+                  <p className="nota tabular-nums text-texto-suave">{clave(p)}</p>
+                </div>
+                <Boton variante="secundario" aria-label={T.retiradas.reactivarDe(clave(p))} disabled={reactivando !== null} onClick={() => alReactivar(p)}>
+                  {reactivando === p.id ? T.retiradas.reactivando : T.retiradas.reactivar}
+                </Boton>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </li>
   )

@@ -170,4 +170,15 @@ describe('COM4b · CalendarioDelInstituto', () => {
     await waitFor(() => expect(screen.getByText(C.errores.pisa)).toBeTruthy())
     expect(refresh).not.toHaveBeenCalled()
   })
+
+  it('COM9d: el error del turno entero (pisa) queda asociado al selector de tipo por aria-describedby', async () => {
+    fetchSim.mockResolvedValue(new Response(JSON.stringify({ error: C.errores.pisa, campo: 'calendario', motivo: 'pisa', indice: 0 }), { status: 400 }))
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: C.guardar }))
+    const mensaje = await screen.findByText(C.errores.pisa)
+    const tipo = screen.getByLabelText(C.tipo)
+    expect(tipo.getAttribute('aria-invalid')).toBe('true')
+    expect(tipo.getAttribute('aria-describedby')).toBe(mensaje.id)
+    expect(mensaje.id).not.toBe('')
+  })
 })

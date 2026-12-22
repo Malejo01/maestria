@@ -33,6 +33,7 @@ vi.mock('@/lib/programas-compartidos-banco-server', async (importar) => ({
   institucionDelPrograma: async () => m.institucionId,
   stockCompletoDelPrograma: m.stock,
   preguntasActivasDelPrograma: m.preguntas,
+  preguntasRetiradasDelPrograma: async () => [],
   costosDelBanco: m.costos,
 }))
 

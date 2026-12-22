@@ -10,16 +10,16 @@ import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
 
 // Datos ficticios.
 const preguntas = [
-  { id: 5, temaClave: 'tema a', tipo: 'multiple_choice', texto: '¿Cuánto es 2 más 2?', huella: 'abcdef1234567890' },
-  { id: 6, temaClave: 'tema a', tipo: 'multiple_choice', texto: '¿Cuánto es 3 más 3?', huella: '1234567890abcdef' },
+  { id: 5, temaClave: 'tema a', tipo: 'multiple_choice', texto: '¿Cuánto es 2 más 2?', huella: 'abcdef1234567890', respuesta: '4' },
+  { id: 6, temaClave: 'tema a', tipo: 'multiple_choice', texto: '¿Cuánto es 3 más 3?', huella: '1234567890abcdef', respuesta: '6' },
 ]
 const base: PropsDelBanco = {
   programaClave: 'ficticio',
   unidades: [
-    { numero: 1, nombre: 'Límites', faltan: 3, estimado: { medianaUsd: 0.4, p90Usd: 0.8, sinMedir: false }, temas: [{ clave: 'tema a', nombre: 'Tema A', activas: 12, retiradas: 1, preguntas }] },
-    { numero: 2, nombre: 'Derivadas', faltan: 15, estimado: { medianaUsd: 0.2, p90Usd: 0.4, sinMedir: true }, temas: [{ clave: 'tema c', nombre: 'Tema C', activas: 0, retiradas: 0, preguntas: [] }] },
+    { numero: 1, nombre: 'Límites', faltan: 3, estimado: { medianaUsd: 0.4, p90Usd: 0.8, sinMedir: false }, temas: [{ clave: 'tema a', nombre: 'Tema A', activas: 12, retiradas: 1, preguntas, listaRetiradas: [{ id: 9, temaClave: 'tema a', tipo: 'true_false', texto: '¿El cero es par?', huella: 'ffff000011112222', respuesta: 'Verdadero' }] }] },
+    { numero: 2, nombre: 'Derivadas', faltan: 15, estimado: { medianaUsd: 0.2, p90Usd: 0.4, sinMedir: true }, temas: [{ clave: 'tema c', nombre: 'Tema C', activas: 0, retiradas: 0, preguntas: [], listaRetiradas: [] }] },
   ],
-  sinTema: [{ clave: 'tema viejo', nombre: 'Tema viejo', activas: 2, retiradas: 0, preguntas: [] }],
+  sinTema: [{ clave: 'tema viejo', nombre: 'Tema viejo', activas: 2, retiradas: 0, preguntas: [], listaRetiradas: [] }],
   tope: 0.5,
   gastadoHoyUsd: 1.25,
 }
@@ -210,3 +210,64 @@ describe('BancoDelPrograma: retirar', () => {
     expect(fetchEspiado).not.toHaveBeenCalled()
   })
 })
+
+describe('BancoDelPrograma: respuesta correcta a la vista (COM9d)', () => {
+  it('cada fila muestra la respuesta correcta debajo del enunciado, en nota suave', () => {
+    render(<BancoDelPrograma {...base} />)
+    const r = screen.getByText(T.preguntas.respuesta('4'))
+    expect(r.className).toContain('nota')
+    expect(r.className).toContain('text-texto-suave')
+    expect(screen.getByText(T.preguntas.respuesta('6'))).toBeTruthy()
+  })
+
+  it('sin respuesta escrita lo dice, no deja la fila muda', () => {
+    const sin = { ...base, unidades: [{ ...base.unidades[0], temas: [{ ...base.unidades[0].temas[0], preguntas: [{ ...preguntas[0], respuesta: '' }] }] }] }
+    render(<BancoDelPrograma {...sin} />)
+    expect(screen.getByText(T.preguntas.sinRespuesta)).toBeTruthy()
+  })
+})
+
+describe('BancoDelPrograma: reactivar una retirada (COM9d)', () => {
+  const abrirRetiradas = () => fireEvent.click(screen.getByText(T.retiradas.resumen(1)))
+
+  it('«Ver 1 retirada» está plegada y solo aparece en el tema que tiene retiradas', () => {
+    const { container } = render(<BancoDelPrograma {...base} />)
+    expect(screen.getAllByText(/Ver \d+ retiradas?/).length).toBe(1)
+    const detalle = screen.getByText(T.retiradas.resumen(1)).closest('details') as HTMLDetailsElement
+    expect(detalle.open).toBe(false)
+    expect(container.querySelector('[data-unidad="2"] [data-retiradas]')).toBeNull()
+  })
+
+  it('cada retirada tiene «Reactivar», con su enunciado, tipo y respuesta', () => {
+    render(<BancoDelPrograma {...base} />)
+    abrirRetiradas()
+    expect(screen.getByText('¿El cero es par?')).toBeTruthy()
+    expect(screen.getByText(T.preguntas.respuesta('Verdadero'))).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.retiradas.reactivarDe(T.preguntas.clave(9, 'ffff000011112222')) })).toBeTruthy()
+  })
+
+  it('«Reactivar» manda el id con la acción, anuncia el resultado, refresca y deja el foco en «Ver retiradas»', async () => {
+    fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    render(<BancoDelPrograma {...base} />)
+    abrirRetiradas()
+    fireEvent.click(screen.getByRole('button', { name: T.retiradas.reactivarDe(T.preguntas.clave(9, 'ffff000011112222')) }))
+    await waitFor(() => expect(fetchEspiado).toHaveBeenCalledTimes(1))
+    const [url, init] = fetchEspiado.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/admin/programas/ficticio/banco')
+    expect(init.method).toBe('PATCH')
+    expect(JSON.parse(String(init.body))).toEqual({ preguntaId: 9, accion: 'reactivar' })
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain(T.retiradas.reactivada))
+    expect(refrescar).toHaveBeenCalled()
+    expect(document.activeElement).toBe(screen.getByText(T.retiradas.resumen(1)))
+  })
+
+  it('si falla, lo dice en el aviso y no refresca', async () => {
+    fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 500 }))
+    render(<BancoDelPrograma {...base} />)
+    abrirRetiradas()
+    fireEvent.click(screen.getByRole('button', { name: /Reactivar la pregunta/ }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain(T.errores.reactivar))
+    expect(refrescar).not.toHaveBeenCalled()
+  })
+})
+

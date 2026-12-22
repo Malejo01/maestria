@@ -19,6 +19,7 @@ import {
   type EstimacionDelBanco,
   type MotivoDeNoApta,
   type OrigenDeBanco,
+  respuestaCorrectaLegible,
   type PreguntaParaAdmin,
   type StockCompletoDeTema,
   type TemaDelBanco,
@@ -294,6 +295,22 @@ export function retirar(id: number, motivo: string, programaId?: number): Promis
   })
 }
 
+/**
+ * COM9d · Vuelve a servir una pregunta retirada. Solo si es de ese programa y estaba retirada. Devuelve si la reactivó.
+ * Sin la 080 (válvula) no hace nada.
+ */
+export function reactivar(id: number, programaId: number): Promise<boolean> {
+  return conValvula('reactivar', false, async () => {
+    const filas = (await sql`
+      UPDATE banco_programa_preguntas
+      SET estado = 'activa', retirada_motivo = NULL
+      WHERE id = ${id} AND estado = 'retirada' AND programa_id = ${programaId}
+      RETURNING id
+    `) as unknown[]
+    return filas.length > 0
+  })
+}
+
 // ─── COM2g · Lo que lee la pantalla del admin ────────────────────────────────────────────────────────────────────
 
 /** Las activas y las retiradas por tema (un tema que solo tiene retiradas también sale). */
@@ -329,7 +346,29 @@ export function preguntasActivasDelPrograma(programaId: number): Promise<Pregunt
       WHERE posicion <= ${LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN}
       ORDER BY tema_clave, id
     `) as { id: number; tema_clave: string; tipo: string; pregunta: Record<string, unknown>; huella: string }[]
-    return filas.map((f) => ({ id: Number(f.id), temaClave: f.tema_clave, tipo: f.tipo, texto: String(f.pregunta?.question ?? ''), huella: f.huella }))
+    return filas.map(paraAdmin)
+  })
+}
+
+function paraAdmin(f: { id: number; tema_clave: string; tipo: string; pregunta: Record<string, unknown>; huella: string }): PreguntaParaAdmin {
+  return { id: Number(f.id), temaClave: f.tema_clave, tipo: f.tipo, texto: String(f.pregunta?.question ?? ''), huella: f.huella, respuesta: respuestaCorrectaLegible(f.pregunta) }
+}
+
+/** COM9d · Las retiradas del programa (hasta `LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN` por tema), para poder reactivarlas. */
+export function preguntasRetiradasDelPrograma(programaId: number): Promise<PreguntaParaAdmin[]> {
+  return conValvula('preguntasRetiradasDelPrograma', [], async () => {
+    const filas = (await sql`
+      SELECT id, tema_clave, tipo, pregunta, huella
+      FROM (
+        SELECT id, tema_clave, tipo, pregunta, huella,
+               ROW_NUMBER() OVER (PARTITION BY tema_clave ORDER BY id) AS posicion
+        FROM banco_programa_preguntas
+        WHERE programa_id = ${programaId} AND estado = 'retirada'
+      ) AS p
+      WHERE posicion <= ${LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN}
+      ORDER BY tema_clave, id
+    `) as { id: number; tema_clave: string; tipo: string; pregunta: Record<string, unknown>; huella: string }[]
+    return filas.map(paraAdmin)
   })
 }
 
