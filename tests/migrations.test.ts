@@ -112,3 +112,23 @@ describe('077 · la sugerencia del curso (CI3)', () => {
     expect(runner).not.toMatch(/process\.env\.DATABASE_URL/)
   })
 })
+
+describe('080 · el banco de preguntas por programa (COM2a)', () => {
+  const sql = readFileSync(join(SCRIPTS_DIR, '080-banco-del-programa.sql'), 'utf8')
+  const ejecutable = sql.replace(/--.*$/gm, '')
+
+  it('es aditiva e idempotente: solo CREATE ... IF NOT EXISTS, sin DROP ni cambios a datos', () => {
+    const creates = [...ejecutable.matchAll(/CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX)\s+(IF NOT EXISTS)?/g)]
+    expect(creates.length).toBeGreaterThan(0)
+    for (const c of creates) expect(c[1], c[0]).toBe('IF NOT EXISTS')
+    expect(ejecutable.replace(/ON (DELETE|UPDATE) (CASCADE|SET NULL)/gi, '')).not.toMatch(/\b(DROP|DELETE|UPDATE|TRUNCATE|RENAME|ALTER)\b/i)
+  })
+
+  it('tiene su runner con resolveDbTarget y la registra', () => {
+    const runner = readFileSync(join(SCRIPTS_DIR, 'run-migration-080.ts'), 'utf8')
+    expect(runner).toContain('resolveDbTarget')
+    expect(runner).toContain('080-banco-del-programa.sql')
+    expect(runner).toContain("recordMigration(sql, '080')")
+    expect(runner).not.toMatch(/process\.env\.DATABASE_URL/)
+  })
+})

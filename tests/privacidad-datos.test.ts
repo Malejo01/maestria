@@ -62,6 +62,7 @@ const SOLO_CON_CUENTA = [
   'topic_mastery', // AM12: ya no se usa
   'ai_generation_log', // ninguna ruta escribe hoy en ella
   'users', // claimed_by_user_id: es la marca del propio claim
+  'banco_programa_lotes', // COM2a: pedido_por es el admin que arma el banco
 ]
 
 /**
@@ -71,6 +72,7 @@ const SOLO_CON_CUENTA = [
 const QUEDA_CON_EL_INVITADO = [
   'respuestas_reveladas', 'pistas_en_tareas', 'progreso_en_vivo', 'practicas_extra', 'avisos_lectura',
   'avisos_guardados', 'diagnostico_resultados_impresos',
+  'banco_programa_servidas', // COM2a: solo ids (qué pregunta del banco le salió); COM2e la pasa a la cuenta al entrar con Google, y cuando esté, sale de acá y va a MUEVE_EL_CLAIM
 ]
 
 describe('LS290 · cada tabla de una persona está clasificada frente al claim del invitado', () => {
