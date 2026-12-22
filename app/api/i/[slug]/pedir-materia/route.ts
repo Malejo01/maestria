@@ -3,7 +3,7 @@ import { getViewer } from '@/lib/auth-session'
 import { esMismoOrigen } from '@/lib/origen-del-pedido'
 import { captureRouteFailure } from '@/lib/observability'
 import { armarMarca, emailParaElAviso, esArchivoDePedido, PESO_MAXIMO_DEL_PEDIDO, validarPedido } from '@/lib/pedido-de-materia'
-import { avisarDelPedido, contarPedidosDelDia, crearBorradorDelPedido, guardarAvisoDelPedido, leerProgramaDelPedido, tieneLa083, topeSuperado } from '@/lib/pedido-de-materia-server'
+import { avisarDelPedido, contarPedidosDelDia, crearBorradorDelPedido, elAvisoPuedeSalir, guardarAvisoDelPedido, leerProgramaDelPedido, tieneLa083, topeSuperado } from '@/lib/pedido-de-materia-server'
 import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { pedidosEnCurso, reservarPedido } from '@/lib/pedidos-en-curso'
 import { leerPortal } from '@/lib/portal-institucion-server'
@@ -20,7 +20,7 @@ const error = (texto: string, status: number, extra: Record<string, unknown> = {
  * BW1b · POST /api/i/<slug>/pedir-materia (multipart: nombre, anio, carrera, email, file): un alumno sin cuenta pide una materia que
  * el portal no tiene. El programa se lee con la MISMA lectura de /admin/programas (leerArchivoDePrograma) y queda como BORRADOR
  * asignado al instituto, marcado «Pedido por un alumno» en `perfil.pedidoDeAlumno`. Avisa por mail a los ADMIN_EMAILS. Al alumno solo se
- * le avisa si tildó la casilla «Avisame» (COM8, con la 083): su email va a `avisos_de_pedido`, nunca a la marca.
+ * le avisa si tildó la casilla «Avisame» (COM8, y solo si el mail puede salir): su email va a `avisos_de_pedido`, nunca a la marca.
  *
  * Quién pide: el invitado del portal (cookie de `/entrar`) o una cuenta; sin ninguno, 401. Topes: 3 por invitado y 10 por instituto en
  * 24 h (se cuentan antes de leer, así un pedido rechazado no gasta IA); la lectura pasa por guardAiCall y suma al pool de invitados.
@@ -79,8 +79,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       if (creado === 'sin_migracion') return error(T.errores.red, 503)
 
       // El aviso al alumno: una fila con su consentimiento. Si no se pudo guardar, el pedido sigue en pie (no se avisa a esa persona).
-      const emailDelAviso = conLa083 ? emailParaElAviso(valido.pedido) : null
-      if (emailDelAviso) {
+      // COM8c: aunque llegue `avisame`, si el mail no puede salir no se guarda ni el email ni la fila.
+      const emailDelAviso = emailParaElAviso(valido.pedido)
+      if (emailDelAviso && (await elAvisoPuedeSalir())) {
         try {
           await guardarAvisoDelPedido({ programaId: creado.id, userId: viewer.id, email: emailDelAviso, textoVersion: T.avisameVersion })
         } catch (e) {

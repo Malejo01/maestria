@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   avisar: vi.fn(),
   tiene083: vi.fn(),
   guardarAviso: vi.fn(),
+  puedeSalir: vi.fn(),
 }))
 vi.mock('@/lib/portal-institucion-server', () => ({ leerPortal: m.leerPortal }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
@@ -22,6 +23,7 @@ vi.mock('@/lib/pedido-de-materia-server', async () => {
     crearBorradorDelPedido: m.crear,
     avisarDelPedido: m.avisar,
     tieneLa083: m.tiene083,
+    elAvisoPuedeSalir: m.puedeSalir,
     guardarAvisoDelPedido: m.guardarAviso,
     real,
   }
@@ -47,6 +49,7 @@ beforeEach(() => {
   m.avisar.mockResolvedValue({ estado: 'enviado', enviados: 1, sinRegistro: 0 })
   m.tiene083.mockResolvedValue(false)
   m.guardarAviso.mockResolvedValue('guardado')
+  m.puedeSalir.mockResolvedValue(false)
 })
 
 describe('POST /api/i/[slug]/pedir-materia', () => {
@@ -137,6 +140,16 @@ describe('POST /api/i/[slug]/pedir-materia', () => {
 describe('COM8a · el aviso por mail, con consentimiento (C294, C295)', () => {
   beforeEach(() => {
     m.tiene083.mockResolvedValue(true)
+    m.puedeSalir.mockResolvedValue(true)
+  })
+  it('COM8c · si el aviso no puede salir, el pedido se guarda igual pero sin email ni fila, aunque llegue avisame', async () => {
+    m.puedeSalir.mockResolvedValue(false)
+    const r = await llamar({ email: 'stg-com8-1@example.com', avisame: 'true' })
+    expect(r.status).toBe(200)
+    expect(m.crear).toHaveBeenCalledTimes(1)
+    expect(m.guardarAviso).not.toHaveBeenCalled()
+    expect('email' in m.crear.mock.calls[0][0].marca).toBe(false)
+    expect(JSON.stringify(m.crear.mock.calls[0][0])).not.toContain('stg-com8-1@example.com')
   })
   it('2 · con email y SIN casilla no guarda el email en ningún lado: ni en la marca ni en la tabla', async () => {
     const r = await llamar({ email: 'stg-com8-1@example.com' })
@@ -173,6 +186,7 @@ describe('COM8a · el aviso por mail, con consentimiento (C294, C295)', () => {
   })
   it('desfase de la 083 · si llega avisame y la 083 no está, el email no se guarda en ningún lado (ni en la marca)', async () => {
     m.tiene083.mockResolvedValue(false)
+    m.puedeSalir.mockResolvedValue(false)
     const r = await llamar({ email: 'ana@ejemplo.com', avisame: 'true' })
     expect(r.status).toBe(200)
     expect(m.guardarAviso).not.toHaveBeenCalled()
