@@ -31,7 +31,7 @@ describe('LS492 · planilla de la tarea: el permiso va antes que las lecturas', 
     expect(m.invitados).not.toHaveBeenCalled()
   })
 
-  it('en un grupo propio, la tarea y los alumnos se piden juntos: las dos consultas arrancan antes de que termine ninguna', async () => {
+  it('en un grupo propio, la tarea, los alumnos y los temas flojos se piden juntos (EQB8.1): las tres consultas arrancan antes de que termine ninguna', async () => {
     m.duenio.mockResolvedValue({ id: 4 })
     m.invitados.mockResolvedValue([])
     const arrancadas: number[] = []
@@ -45,7 +45,7 @@ describe('LS492 · planilla de la tarea: el permiso va antes que las lecturas', 
     })
     const respuesta = llamar()
     await new Promise((r) => setTimeout(r, 20))
-    expect(arrancadas).toHaveLength(2)
+    expect(arrancadas).toHaveLength(3)
     liberar()
     expect((await respuesta).status).toBe(200)
   })

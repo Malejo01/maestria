@@ -75,6 +75,11 @@ export function esEmpiezaFlojo(correctas: number, calificadas: number): boolean 
   return calificadas >= 1 && calificadas < RESPUESTAS_PARA_FLOJO && correctas / calificadas < 0.5
 }
 
+/** EQB8.1 · Los temas en los que el alumno anda flojo («Flojo» y «Empieza flojo»), en el orden en que vienen. Es la regla de «Contarle cómo le fue» (ficha y planilla). */
+export function temasFlojosDe(temas: readonly Pick<TemaDeAlumno, 'tema' | 'correctas' | 'calificadas' | 'estado'>[]): string[] {
+  return temas.filter((t) => t.estado === 'flojo' || (t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas))).map((t) => t.tema)
+}
+
 /** Los temas para armarle una tarea: primero los «Flojo» (el peor arriba) y después los «Empieza flojo». Nombres sin repetir. */
 export function temasParaArmarle(temas: readonly Pick<TemaDeAlumno, 'tema' | 'correctas' | 'calificadas' | 'estado'>[]): string[] {
   const prop = (t: { correctas: number; calificadas: number }) => (t.calificadas > 0 ? t.correctas / t.calificadas : 0)

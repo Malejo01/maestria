@@ -38,6 +38,7 @@ import {
   RESPUESTAS_PARA_DOMINADO,
   RESPUESTAS_PARA_FLOJO,
   esEmpiezaFlojo,
+  temasFlojosDe,
   haceCuanto,
   resumirTemas,
   temasParaArmarle,
@@ -204,7 +205,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
 
   // AO5: «Contarle cómo le fue» con la última tarea que hizo.
   // EQB4.3b · «Flojo» y «Empieza flojo»: a quien anda mal en un tema no se le dice «seguí así».
-  const temasFlojos = ficha.temas.filter((t) => t.estado === 'flojo' || (t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas))).map((t) => t.tema)
+  const temasFlojos = temasFlojosDe(ficha.temas)
   const paraContar = ultimaTareaParaContar(ficha.intentos, temasFlojos)
 
   // LS158: «Prepara: Mesa · 12/12». Con la 051, una frase por grupo con dato; sin ella, el texto libre de siempre.
