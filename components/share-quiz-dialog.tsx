@@ -3,6 +3,7 @@
 import { intentosDelFormulario } from '@/lib/intentos-de-tarea'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { ExportarMoodle } from '@/components/docente/exportar-moodle'
+import { cortasQueCorrigeLaIa } from '@/lib/cortas-en-moodle'
 import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { Cargando } from '@/components/sistema/cargando'
@@ -590,7 +591,7 @@ function ShareQuizDialogConEstado({
             )}
 
             <div className="border-t border-borde pt-2">
-              <ExportarMoodle como="enlace" onExportar={onExportMoodle} exportando={isExporting} />
+              <ExportarMoodle como="enlace" onExportar={onExportMoodle} exportando={isExporting} cortas={cortasQueCorrigeLaIa(quiz)} />
             </div>
           </div>
         )}

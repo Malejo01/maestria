@@ -21,7 +21,8 @@ import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import { cn } from '@/lib/utils'
 
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
-import type { AlumnoDelInforme } from './use-informe-del-grupo'
+import type { AlumnoDelInforme, TareaDelInforme } from './use-informe-del-grupo'
+import { nombreDeArchivo } from '@/lib/nombre-de-archivo'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { armarCsv } from '@/lib/csv-seguro'
 
@@ -45,10 +46,19 @@ export function descargarCsv(nombreDeArchivo: string, filas: string[][]) {
 
 export const notaCsv = (nota: number | null) => (nota === null ? '' : formatearNumero(nota, { decimales: 1 }))
 
-/** Las filas del CSV, en el orden en que se ven. */
-export function filasDelCsv(alumnos: AlumnoDelInforme[]): string[][] {
+/** Las tareas con su propia columna de nota: las de todo el grupo (sin diagnósticos, individuales ni de varios), de la más vieja a la más nueva. */
+export function tareasConColumna(tareas: TareaDelInforme[]): TareaDelInforme[] {
+  return tareas.filter((t) => !t.individual && !t.deVarios && t.tipo !== 'diagnostico').reverse()
+}
+
+/**
+ * Las filas del CSV, en el orden en que se ven. EQB4.2: después de las columnas de siempre, una por tarea con la mejor
+ * nota del alumno (vacía si no la hizo), para no correr las que ya estaban.
+ */
+export function filasDelCsv(alumnos: AlumnoDelInforme[], tareas: TareaDelInforme[] = []): string[][] {
+  const columnas = tareasConColumna(tareas)
   return [
-    [...T.columnas],
+    [...T.columnas, ...columnas.map((t) => t.title)],
     ...alumnos.map((alumno) => [
       alumno.displayName,
       alumno.isVerified ? T.si : T.no,
@@ -59,6 +69,7 @@ export function filasDelCsv(alumnos: AlumnoDelInforme[]): string[][] {
       String(alumno.ejerciciosPractica ?? 0),
       alumno.lastAttemptAt ? formatDateTime(alumno.lastAttemptAt) : '',
       alumno.weakTopics.map((tema) => `${tema.topicName} (${formatPercent(tema.accuracy)})`).join(' | '),
+      ...columnas.map((t) => notaCsv(alumno.notasPorTarea?.[String(t.id)] ?? null)),
     ]),
   ]
 }
@@ -105,6 +116,7 @@ export function PlanillaDelGrupo({
   otrosGrupos,
   alCambiar,
   cerrado = false,
+  tareas = [],
 }: {
   grupoId: number
   nombreDelGrupo: string
@@ -114,6 +126,8 @@ export function PlanillaDelGrupo({
   alCambiar: () => void
   /** AG4 · Con el grupo cerrado no se ofrece copiar el link. */
   cerrado?: boolean
+  /** EQB4.2 · Las tareas del grupo: cada una es una columna de nota en el CSV. */
+  tareas?: TareaDelInforme[]
 }) {
   const [porQuitar, setPorQuitar] = useState<AlumnoDelInforme | null>(null)
   const [abierto, setAbierto] = useState<AlumnoDelInforme | null>(null)
@@ -145,9 +159,8 @@ export function PlanillaDelGrupo({
   }
 
   function descargar() {
-    const seguro = nombreDelGrupo.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()
-    // Lo que se ve, en el orden en que se ve (M4).
-    descargarCsv(`notas-${seguro}.csv`, filasDelCsv(visibles.map((f) => f.alumno)))
+    // Lo que se ve, en el orden en que se ve (M4). EQB4.2: el nombre sin caracteres sueltos («notas-eqb-2-a.csv»).
+    descargarCsv(`notas-${nombreDeArchivo(nombreDelGrupo, 'grupo')}.csv`, filasDelCsv(visibles.map((f) => f.alumno), tareas))
     setAviso(T.descargadas)
   }
 

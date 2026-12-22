@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { armarCsv } from '@/lib/csv-seguro'
+import { nombreDeArchivo } from '@/lib/nombre-de-archivo'
+import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { filasDelCsv, tareasConColumna } from './planilla-del-grupo'
+import type { AlumnoDelInforme, TareaDelInforme } from './use-informe-del-grupo'
+
+const T = PAGINA_DEL_GRUPO.planilla
+
+const alumno = (nombre: string, notas?: Record<string, number>): AlumnoDelInforme => ({
+  memberId: 1, userId: nombre, displayName: nombre, isVerified: true, joinedAt: '', attemptCount: 1,
+  averageScore: 7.5, bestScore: 8, passedCount: 1, tareasHechas: 1, ejerciciosPractica: 0, lastAttemptAt: null, weakTopics: [], notasPorTarea: notas,
+})
+const tarea = (id: number, title: string, extra: Partial<TareaDelInforme> = {}): TareaDelInforme => ({
+  id, title, questionCount: 5, opensAt: null, dueAt: null, maxAttempts: null, submittedCount: 0, pendingCount: 0, attemptCount: 0, averageScore: null, ...extra,
+})
+
+describe('CSV de notas del grupo · EQB4.2', () => {
+  it('«Verificado» pasa a «Entró con cuenta»', () => {
+    expect(T.columnas[1]).toBe('Entró con cuenta')
+    expect(T.columnas).not.toContain('Verificado')
+  })
+
+  it('una columna por tarea después de las de siempre, con la mejor nota', () => {
+    // La API trae la más nueva primero.
+    const tareas = [tarea(11, 'Tarea 2'), tarea(10, 'Tarea 1')]
+    const filas = filasDelCsv([alumno('Ana', { '10': 8.5, '11': 6 }), alumno('Beto', { '10': 10 })], tareas)
+    expect(filas[0]).toEqual([...T.columnas, 'Tarea 1', 'Tarea 2'])
+    expect(filas[1].slice(0, T.columnas.length)).toEqual(filasDelCsv([alumno('Ana')])[1])
+    expect(filas[1].slice(T.columnas.length)).toEqual(['8,5', '6,0'])
+    expect(filas[2].slice(T.columnas.length)).toEqual(['10,0', ''])
+  })
+
+  it('sin tareas, el archivo es el de antes', () => {
+    expect(filasDelCsv([alumno('Ana')])[0]).toEqual([...T.columnas])
+  })
+
+  it('no hay columna para diagnósticos, individuales ni tareas de varios', () => {
+    const ids = tareasConColumna([tarea(1, 'D', { tipo: 'diagnostico' }), tarea(2, 'I', { individual: true }), tarea(3, 'V', { deVarios: true }), tarea(4, 'Normal', { tipo: 'tarea' })]).map((t) => t.id)
+    expect(ids).toEqual([4])
+  })
+
+  it('el CSV sigue neutralizando fórmulas, también en el título de la tarea', () => {
+    const csv = armarCsv(filasDelCsv([alumno('=HYPERLINK("x")', { '1': 7 })], [tarea(1, '=SUMA(A1)')]))
+    expect(csv).toContain(`"'=HYPERLINK(""x"")"`)
+    expect(csv).toContain(`"'=SUMA(A1)"`)
+  })
+
+  it('el nombre del archivo: notas-eqb-2-a.csv', () => {
+    expect(`notas-${nombreDeArchivo('EQB 2º A', 'grupo')}.csv`).toBe('notas-eqb-2-a.csv')
+  })
+})

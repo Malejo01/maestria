@@ -2050,7 +2050,7 @@ export const PAGINA_DEL_GRUPO = {
     },
     copiados: (n: number) => (n === 1 ? '1 alumno ahora también está en este grupo.' : `${n} alumnos ahora también están en este grupo.`),
     pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. «Entró con su nombre» quiere decir que entró sin cuenta.',
-    columnas: ['Alumno', 'Verificado', 'Tareas hechas', 'Nota de tareas', 'Mejor nota', 'Aprobados', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
+    columnas: ['Alumno', 'Entró con cuenta', 'Tareas hechas', 'Nota de tareas', 'Mejor nota', 'Aprobados', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
     // M4: ordenar, buscar y filtrar.
     buscar: 'Buscar por nombre',
     filtros: {
@@ -3924,6 +3924,8 @@ export const EXPORTAR_MOODLE = {
   xmlDetalle: 'Recomendado: lleva todos los tipos de pregunta.',
   gift: 'GIFT (.txt)',
   giftDetalle: 'El formato de siempre. No lleva ordenar ni arrastrar, y los gráficos van descriptos en texto.',
+  /** EQB4.2 · Las cortas las corrige la IA en MaestrIA; en Moodle, por coincidencia exacta. */
+  cortas: (n: number) => (n === 1 ? 'En Moodle esta pregunta se corrige por coincidencia exacta.' : `En Moodle estas ${n} preguntas se corrigen por coincidencia exacta.`),
 } as const
 
 /** Ronda T · C2: pagar desde la app (Mercado Pago Checkout Pro). */

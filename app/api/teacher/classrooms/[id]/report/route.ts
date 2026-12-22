@@ -10,6 +10,7 @@ import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
 import { ERRORES_API } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
+import { notasPorTareaDeAlumno, type FilaDeNotaPorTarea } from '@/lib/notas-por-tarea'
 
 export const dynamic = 'force-dynamic'
 
@@ -98,7 +99,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     // LS489: después de comprobar que el grupo es del docente, todas las lecturas van juntas. Los invitados que faltan conservan su
     // propio manejo de error (si falla, el conteo vuelve a ser el de los que entraron).
-    const [studentRows, topicRows, studentTopicRows, assignmentRows, extras, invitados] = await Promise.all([
+    const [studentRows, topicRows, studentTopicRows, assignmentRows, extras, invitados, notasRows] = await Promise.all([
       sql`
         SELECT m.id AS member_id,
                m.user_id,
@@ -221,7 +222,20 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/report', operation: 'invitados' })
         return []
       }),
+      // EQB4.2: la mejor nota de cada alumno en cada tarea, para el CSV de notas del grupo (una sola consulta, sin las prácticas extra).
+      sql`
+        SELECT x.user_id, x.assignment_id, MAX(x.score) AS mejor
+        FROM quiz_attempts x
+        WHERE x.classroom_id = ${classroomId}
+          AND x.assignment_id IS NOT NULL
+          AND (to_jsonb(x) ->> 'practica_extra_id') IS NULL
+        GROUP BY x.user_id, x.assignment_id
+      `.catch((error: unknown) => {
+        captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/report', operation: 'notas-por-tarea' })
+        return []
+      }),
     ])
+    const notasPorAlumno = notasPorTareaDeAlumno(notasRows as FilaDeNotaPorTarea[])
 
     const students = (studentRows as FilaDeAlumno[]).map((row) => String(row.user_id))
 
@@ -310,6 +324,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         lastAttemptAt: row.last_attempt_at,
         weakTopics: (weakByStudent.get(String(row.user_id)) ?? []).slice(0, 3),
         practicasExtra: extras.get(String(row.user_id)) ?? null,
+        notasPorTarea: notasPorAlumno.get(String(row.user_id)) ?? {},
       })),
       topics,
       assignments: asignaciones.map((row) => {

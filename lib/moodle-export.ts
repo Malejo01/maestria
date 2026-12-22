@@ -3,10 +3,23 @@ import type { Question, TeacherQuiz } from '@/lib/types'
 import { margenAbsoluto } from '@/lib/calculada'
 import { TIPOS_MOODLE_TEXTOS } from '@/lib/textos'
 import { cantidadDeHuecos, fraccionesVariasCorrectas } from '@/lib/tipos-moodle'
-import { sanitizeSubjectSegment as sanitizePathSegment, slugifySubject as toSlug } from '@/lib/subject-slug'
+import { slugifySubject as toSlug } from '@/lib/subject-slug'
+import { nombreDeArchivo } from '@/lib/nombre-de-archivo'
 import { esFactorizacion, factorizar } from '@/lib/factorizacion'
 
 const MAX_CATEGORY_TOPICS = 5
+
+/**
+ * EQB4.2 · Un tramo de la categoría: conserva las tildes y las «ñ» (igual que las preguntas) y saca lo que parte
+ * la ruta o no es texto (`/`, signos). `gift-validar` y Moodle aceptan letras con tilde en la categoría.
+ */
+function sanitizePathSegment(value: string): string {
+  return value
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{N}\s_.-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 
 export function normalizeMathJaxDelimiters(text: string): string {
   let normalized = text.replace(/\$\$([\s\S]+?)\$\$/g, (_match, expr) => `\\[${expr}\\]`)
@@ -283,12 +296,20 @@ export function convertQuizToGift(quiz: TeacherQuiz): string {
   return [categoryLine, '', questionBlocks.join('\n\n'), ''].join('\n')
 }
 
-export function buildMoodleFileName(quiz: TeacherQuiz): string {
-  const subjectSlug = toSlug(quiz.subjectName || quiz.title)
+/**
+ * EQB4.2 · El archivo se llama como la tarea (su título), no como el tema. Sin título, vale lo de antes:
+ * materia y temas.
+ */
+export function buildMoodleBaseName(quiz: TeacherQuiz): string {
+  const titulo = nombreDeArchivo(quiz.title ?? '', '')
+  if (titulo) return titulo
+  const subjectSlug = toSlug(quiz.subjectName)
   const topicSlugs = extractTopicNames(quiz).map(toSlug).filter(Boolean)
-  const topicPart = topicSlugs.length > 0 ? topicSlugs.join('-') : 'general'
+  return `${subjectSlug}_${topicSlugs.length > 0 ? topicSlugs.join('-') : 'general'}`
+}
 
-  return `${subjectSlug}_${topicPart}.txt`
+export function buildMoodleFileName(quiz: TeacherQuiz): string {
+  return `${buildMoodleBaseName(quiz)}.txt`
 }
 
 export function downloadGiftFile(content: string, fileName: string): void {
