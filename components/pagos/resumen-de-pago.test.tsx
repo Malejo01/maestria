@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import { ResumenDePago } from './resumen-de-pago'
 import { pedirJson } from '@/lib/pedir-json'
 import type { PedidoDePago } from '@/lib/pagos'
+import { PAGAR as T } from '@/lib/textos'
 
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: vi.fn() }))
 const pedirMock = vi.mocked(pedirJson)
@@ -182,5 +183,47 @@ describe('ResumenDePago · COM3 · el beneficio del instituto', () => {
     await waitFor(() => expect(pedirMock).toHaveBeenCalled())
     const cuerpo = JSON.parse((pedirMock.mock.calls[0][1] as { body: string }).body)
     expect(Object.keys(cuerpo).sort()).toEqual(['cantidad', 'codigo', 'forma', 'materia', 'plan'])
+  })
+})
+
+describe('ResumenDePago · COM3 · monto y código con el beneficio', () => {
+  const base = { cobro: { descripcion: 'Pase', montoLista: 1000, monto: 800, descuentoInstituto: 25 }, conCheckout: true, manual: null, canje: false, descuentoInstituto: 25 }
+  const PEDIDO_PASE = { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57 } as PedidoDePago
+
+  it('instituto con un código menor: Pagar habilitado y solo la línea del beneficio (la del código no se dibuja como aplicada)', async () => {
+    pedirMock.mockResolvedValue({ data: { ...base, codigo: { ok: false, texto: 'X', motivo: 'No hace falta: tu beneficio es mayor.' } } } as never)
+    const { container, getByText } = render(<ResumenDePago pedido={PEDIDO_PASE} codigoInicial="X" />)
+    await waitFor(() => expect(container.querySelector('[data-beneficio-instituto]')).toBeTruthy())
+    fireEvent.click(container.querySelector('[data-declaracion-adulto] input') as HTMLInputElement)
+    const boton = getByText('Pagar con Mercado Pago').closest('button') as HTMLButtonElement
+    expect(boton.disabled).toBe(false)
+    expect(container.querySelectorAll('[data-beneficio-instituto]')).toHaveLength(1)
+    expect(container.textContent).not.toMatch(/X: \d+ % de descuento/)
+    expect(container.querySelector('dl')?.textContent).not.toContain('Descuento (')
+  })
+
+  it('manda montoEsperado (el monto del resumen) al pagar', async () => {
+    pedirMock.mockResolvedValueOnce({ data: { ...base, codigo: null } } as never)
+    const { container, getByText } = render(<ResumenDePago pedido={PEDIDO_PASE} />)
+    await waitFor(() => expect(container.querySelector('[data-total]')).toBeTruthy())
+    fireEvent.click(container.querySelector('[data-declaracion-adulto] input') as HTMLInputElement)
+    pedirMock.mockResolvedValueOnce({ error: 'x' } as never)
+    fireEvent.click(getByText('Pagar con Mercado Pago'))
+    await waitFor(() => expect(pedirMock).toHaveBeenCalledTimes(2))
+    expect(JSON.parse((pedirMock.mock.calls[1][1] as { body: string }).body).montoEsperado).toBe(800)
+  })
+
+  it('con monto_cambio vuelve a pedir el resumen y muestra el texto nuevo', async () => {
+    pedirMock.mockResolvedValueOnce({ data: { ...base, codigo: null } } as never)
+    const { container, getByText, findByText } = render(<ResumenDePago pedido={PEDIDO_PASE} />)
+    await waitFor(() => expect(container.querySelector('[data-total]')).toBeTruthy())
+    fireEvent.click(container.querySelector('[data-declaracion-adulto] input') as HTMLInputElement)
+    pedirMock.mockResolvedValueOnce({ error: 'cambió', codigo: 'monto_cambio' } as never)
+    pedirMock.mockResolvedValueOnce({ data: { ...base, cobro: { ...base.cobro, monto: 1000, descuentoInstituto: null }, descuentoInstituto: null, codigo: null } } as never)
+    fireEvent.click(getByText('Pagar con Mercado Pago'))
+    await findByText(T.montoCambio)
+    await waitFor(() => expect(container.querySelector('[data-total]')?.getAttribute('data-total')).toBe('1000'))
+    expect(pedirMock).toHaveBeenCalledTimes(3)
+    expect(pedirMock.mock.calls[2][0]).toBe('/api/pagos/resumen')
   })
 })

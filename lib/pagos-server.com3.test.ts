@@ -153,4 +153,38 @@ describe('COM3 · iniciarCheckout', () => {
     expect(r.ok).toBe(false)
     expect(inserciones).toHaveLength(0)
   })
+
+  it('montoEsperado distinto: monto_cambio, sin fila ni preferencia; igual: cobra', async () => {
+    const mal = await iniciarCheckout({ userId: 'agus', email: null, pedido: PEDIDO, textoDelCodigo: '', urlBase: 'http://x', materia: 'P', declaroAdulto: true, montoEsperado: 1000 })
+    expect(mal).toMatchObject({ ok: false, codigo: 'monto_cambio' })
+    expect(inserciones).toHaveLength(0)
+    expect(fetch).not.toHaveBeenCalled()
+    const bien = await iniciarCheckout({ userId: 'agus', email: null, pedido: PEDIDO, textoDelCodigo: '', urlBase: 'http://x', materia: 'P', declaroAdulto: true, montoEsperado: 800 })
+    expect(bien).toMatchObject({ ok: true })
+  })
+
+  it('con el instituto activo y un código mayor (100 %, canje) gana el código y reservarUso se llama una sola vez', async () => {
+    buscarCodigo.mockResolvedValue(codigo(100))
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...v: unknown[]) => {
+      const q = partes.join('?')
+      if (q.includes('INSERT INTO pagos')) {
+        inserciones.push({ q, v })
+        return [{ id: 77, user_id: 'agus', plan: 'pase_alumno', forma: 'pase', cantidad: 1, monto: 0, codigo_id: 9, detalle: { canje: true, materia: 57 } }]
+      }
+      return []
+    })
+    const r = await pagar('codigo-x')
+    expect(r).toMatchObject({ ok: true, canje: true })
+    expect(reservarUso).toHaveBeenCalledTimes(1)
+    // el canje deja el monto en 0 literal: user, plan, forma, cantidad, lista, codigo_id, codigo
+    expect(inserciones[0].v.slice(4, 7)).toEqual([1000, 9, 'CODIGO-X'])
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('con el instituto activo y un código del 30 % gana el código (700) y no se canjea ni se reserva', async () => {
+    buscarCodigo.mockResolvedValue(codigo(30))
+    await pagar('codigo-x')
+    expect(inserciones[0].v.slice(4, 8)).toEqual([1000, 700, 9, 'CODIGO-X'])
+    expect(reservarUso).not.toHaveBeenCalled()
+  })
 })

@@ -7,6 +7,12 @@ import { PAGAR as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
+/** COM3 · El monto que se vio en el resumen: un número finito, o nada (los clientes viejos no lo mandan). */
+function montoEsperadoDe(cuerpo: unknown): number | undefined {
+  const v = (cuerpo as { montoEsperado?: unknown } | null)?.montoEsperado
+  return typeof v === 'number' && Number.isFinite(v) ? v : undefined
+}
+
 /**
  * Ronda T · C2 — POST /api/pagos/checkout { plan, forma, cantidad, codigo? }
  * Crea la fila en `pagos` y la preferencia de Checkout Pro con el monto que
@@ -29,8 +35,9 @@ export async function POST(req: Request) {
       urlBase: new URL(req.url).origin,
       materia: pagador.materia,
       declaroAdulto: (cuerpo as { declaracionAdulto?: unknown })?.declaracionAdulto === true,
+      montoEsperado: montoEsperadoDe(cuerpo),
     })
-    if (!resultado.ok) return NextResponse.json({ error: resultado.error }, { status: 409 })
+    if (!resultado.ok) return NextResponse.json({ error: resultado.error, ...(resultado.codigo ? { codigo: resultado.codigo } : {}) }, { status: 409 })
     return NextResponse.json({ url: resultado.url, pago: resultado.pagoId, ...(resultado.canje ? { canje: true } : {}) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/pagos/checkout', operation: 'POST' })

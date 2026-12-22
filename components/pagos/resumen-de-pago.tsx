@@ -74,11 +74,23 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
     const res = await pedirJson<{ url: string }>('/api/pagos/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...pedido, codigo: resumen?.codigo?.ok ? aplicado : '', ...(pideDeclaracion ? { declaracionAdulto: declaro } : {}) }),
+      body: JSON.stringify({ ...pedido, codigo: resumen?.codigo?.ok ? aplicado : '', ...(resumen?.cobro ? { montoEsperado: resumen.cobro.monto } : {}), ...(pideDeclaracion ? { declaracionAdulto: declaro } : {}) }),
     })
     if ('error' in res) {
-      setError(errorParaMostrar(res))
       setPagando(false)
+      if (res.codigo === 'monto_cambio') {
+        // COM3: el monto cambió: se vuelve a pedir el resumen (con el total nuevo) y se avisa; no se cobra nada.
+        setError(T.montoCambio)
+        void pedirJson<ResumenDelPago>('/api/pagos/resumen', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...pedidoRef.current, codigo: aplicado }),
+        }).then((nuevo) => {
+          if (!('error' in nuevo)) setResumen(nuevo.data)
+        })
+        return
+      }
+      setError(errorParaMostrar(res))
       return
     }
     window.location.assign(res.data.url)

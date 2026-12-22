@@ -3882,6 +3882,8 @@ export const PAGAR = {
   beneficioDelInstituto: (porcentaje: number) => `Beneficio para estudiantes de tu instituto: ${porcentaje} % off`,
   /** Borrador (COM3): el código que no se aplica porque el beneficio del instituto es mayor (no se suman). */
   codigoNoHaceFalta: 'No hace falta: tu beneficio es mayor.',
+  /** Borrador (COM3): el monto cambió entre el resumen y el pago; se muestra el nuevo antes de cobrar. */
+  montoCambio: 'El monto cambió. Revisá el total nuevo y volvé a tocar Pagar.',
   total: 'Total',
   tenesUnCodigo: '¿Tenés un código?',
   aplicar: 'Aplicar',
