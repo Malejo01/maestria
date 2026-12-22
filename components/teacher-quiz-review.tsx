@@ -55,6 +55,7 @@ import { ValorarPregunta } from '@/components/docente/valorar-pregunta'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Motivo, Valoracion } from '@/lib/valoraciones'
+import { conIdsUnicos } from '@/lib/ids-de-preguntas'
 import { aprobarTodas, clavesDePreguntas, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
@@ -145,8 +146,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
    * con el estado local aunque el dato fuera idéntico, y el cartel de "cambios
    * sin guardar" no se apagaba jamás. Ver lib/stable-json.ts.
    */
-  const [guardadoComo, setGuardadoComo] = useState<string>(() => stableStringify(quiz.questions))
-  const [questions, setQuestions] = useState<Question[]>(() => structuredClone(quiz.questions))
+  // EQB16.1 · con los mismos ids que el servidor guarda y el alumno ve (una tarea vieja puede traer dos q1).
+  const [guardadoComo, setGuardadoComo] = useState<string>(() => stableStringify(conIdsUnicos(quiz.questions)))
+  const [questions, setQuestions] = useState<Question[]>(() => structuredClone(conIdsUnicos(quiz.questions)))
   const [editando, setEditando] = useState<number | null>(null)
   // CL6a: «Editar» desde el aviso de clave lleva el foco al editor (el aviso se desmonta y el foco caería en el h1).
   const focoAlEditor = useRef(false)
