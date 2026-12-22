@@ -131,7 +131,7 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     await page.getByRole('radio', { name: MODO_PRACTICO }).click()
     await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill(String(CANTIDAD))
     await page.getByRole('button', { name: new RegExp(`^Generar ${CANTIDAD} preguntas`) }).click()
-    await expect(page.getByRole('heading', { name: `Revisá tu cuestionario (${CANTIDAD})` })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('heading', { name: `Revisá y aprobá (${CANTIDAD})` })).toBeVisible({ timeout: 60_000 })
     await page.getByRole('button', { name: 'Listo: guardar' }).click()
     await expect(page.getByRole('button', { name: 'Mandar la tarea', exact: true })).toBeVisible({ timeout: 60_000 })
 

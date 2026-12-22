@@ -119,7 +119,7 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
     await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill(String(CANTIDAD))
     t = Date.now()
     await page.getByRole('button', { name: new RegExp(`^Generar ${CANTIDAD} preguntas`) }).click()
-    await expect(page.getByRole('heading', { name: /^Revisá tu cuestionario/ })).toBeVisible({ timeout: 300_000 })
+    await expect(page.getByRole('heading', { name: /^Revisá y aprobá/ })).toBeVisible({ timeout: 300_000 })
     const guardar = page.getByRole('button', { name: 'Listo: guardar' })
     await expect(guardar).toBeEnabled({ timeout: 300_000 })
     medidas.segundosDeLaGeneracion = segundos(t)

@@ -115,7 +115,7 @@ afterEach(() => {
 describe('RevisionEnVivo · AM5 parte 2', () => {
   it('abre la revisión; las preguntas aparecen a medida que llegan', async () => {
     const { rerender } = render(<RevisionEnVivo {...props()} />)
-    expect(screen.getByRole('heading', { name: 'Revisá tu cuestionario (4)' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Revisá y aprobá (4)' })).toBeTruthy()
     expect(screen.queryByText('Enunciado 1')).toBeNull()
 
     definirHook({ preguntas: [enVivo(1), enVivo(2)] })
@@ -138,7 +138,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
 
   it('al abrir, el foco va al título', () => {
     render(<RevisionEnVivo {...props()} />)
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá tu cuestionario (4)' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá y aprobá (4)' }))
   })
 
   it('el borrador se crea con la primera pregunta (borrador: true) y no antes', async () => {

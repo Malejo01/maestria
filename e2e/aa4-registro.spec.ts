@@ -185,7 +185,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   // AM4/AM5: modo (radio) + cantidad + «Generar N preguntas»; se revisa en vivo y recién ahí se guarda.
   await elegirYGenerar(page, 5)
   clics += 2 // el modo y «Generar»
-  await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByRole('heading', { name: 'Revisá y aprobá (5)' })).toBeVisible({ timeout: 120_000 })
   await expect(page.getByRole('button', { name: 'Editar la pregunta 1' })).toBeVisible()
   await page.screenshot({ path: `${DIR}/06a-revisa-tu-cuestionario.png` })
   await guardarYSeguir(page, 'Mandar la tarea')

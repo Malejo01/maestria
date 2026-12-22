@@ -2,11 +2,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-// La compuerta real (TeacherQuizReview) es enorme: acá solo importa su botón «Aprobar todas y mandar».
+// La compuerta real (TeacherQuizReview) es enorme: acá solo importa su botón «Aprobar y mandar».
 vi.mock('@/components/teacher-quiz-review', () => ({
   TeacherQuizReview: ({ quiz, onAprobarYMandar }: { quiz: unknown; onAprobarYMandar: (q: unknown) => void }) => (
     <button type="button" onClick={() => onAprobarYMandar(quiz)}>
-      Aprobar todas y mandar
+      Aprobar y mandar
     </button>
   ),
 }))
@@ -16,7 +16,7 @@ import { AprobarPractica } from './reparto/aprobar-practica'
 import { AprobarDiagnostico } from './grupo/aprobar-diagnostico'
 import { DIAGNOSTICO, REPARTO } from '@/lib/textos'
 
-/** LS371 · «Aprobar todas y mandar» no manda dos veces al darle dos clics seguidos. */
+/** LS371 · «Aprobar y mandar» no manda dos veces al darle dos clics seguidos. */
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -37,7 +37,7 @@ describe('aprobar y mandar · doble clic', () => {
     const alAprobar = vi.fn()
     render(<AprobarPractica grupoId={3} repartoId={41} practicaId={9} quizId={7} unidad="Unidad 1" alAprobar={alAprobar} />)
     fireEvent.click(screen.getByRole('button', { name: REPARTO.revisar.aprobarAria('Unidad 1') }))
-    const boton = await screen.findByRole('button', { name: 'Aprobar todas y mandar' })
+    const boton = await screen.findByRole('button', { name: 'Aprobar y mandar' })
     fireEvent.click(boton)
     fireEvent.click(boton)
     await waitFor(() => expect(alAprobar).toHaveBeenCalled())
@@ -49,7 +49,7 @@ describe('aprobar y mandar · doble clic', () => {
     const alAprobar = vi.fn()
     render(<AprobarDiagnostico quizId={7} diagnosticoId={12} titulo="Diagnóstico de Prueba" alAprobar={alAprobar} />)
     fireEvent.click(screen.getByRole('button', { name: DIAGNOSTICO.aprobar.botonAria('Diagnóstico de Prueba') }))
-    const boton = await screen.findByRole('button', { name: 'Aprobar todas y mandar' })
+    const boton = await screen.findByRole('button', { name: 'Aprobar y mandar' })
     fireEvent.click(boton)
     fireEvent.click(boton)
     await waitFor(() => expect(alAprobar).toHaveBeenCalled())

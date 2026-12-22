@@ -19,7 +19,7 @@ import { carpetaDeCapturas } from './capturas'
  *   4. la materia de ejemplo (y se borra)                      12. la ficha de la alumna
  *   5. agregar un alumno                                       13. la lista en «5 de 5»
  *   6. generar: enfoque, «+» y «Generar»                       14. «Algo no anduvo» visible y se abre
- *   7. «Revisá tu cuestionario»: llegan las preguntas
+ *   7. «Revisá y aprobá»: llegan las preguntas
  *   8. editar una y rehacer otra
  *
  * Sobre el paso 4: la materia de ejemplo NO cuenta para «Tus primeros pasos»
@@ -252,8 +252,8 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await foto(page, 7, 'generar-enfoque-y-cantidad')
     await toque(page.getByRole('button', { name: new RegExp(`^Generar ${CANTIDAD} preguntas`) }))
 
-    // ── 7 · Las preguntas llegan: «Revisá tu cuestionario» ──────────────────
-    await expect(page.getByRole('heading', { name: `Revisá tu cuestionario (${CANTIDAD})` })).toBeVisible({ timeout: 60_000 })
+    // ── 7 · Las preguntas llegan: «Revisá y aprobá» ──────────────────
+    await expect(page.getByRole('heading', { name: `Revisá y aprobá (${CANTIDAD})` })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText('Pregunta de prueba 1', { exact: false }).first()).toBeVisible()
     await expect(page.getByText(`Pregunta de prueba ${CANTIDAD}`, { exact: false }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Mandar la tarea', exact: true })).toHaveCount(0)

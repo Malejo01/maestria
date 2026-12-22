@@ -224,6 +224,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
     [questions],
   )
   const revisadas = contarRevisadas(questions, aprobadas)
+  /** EQB3.5 · Una tarea ya mandada a algún grupo no ofrece «mandar»: solo guardar los cambios. */
+  const yaMandada = (quiz.mandadas?.length ?? 0) > 0
   const [confirmandoSinRevisar, setConfirmandoSinRevisar] = useState(false)
 
   async function aprobarTodasYMandar() {
@@ -380,6 +382,16 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         // La comparación además usa `stableStringify`, así que el orden de
         // claves deja de importar aunque en el futuro los dos valores no salgan
         // de la misma fuente.
+        // EQB3.5 · Guardar una edición la da por revisada: la leíste para cambiarla.
+        const antes = new Map((JSON.parse(guardadoComo) as Question[]).map((q, i) => [claveDePregunta(q, i), stableStringify(q)]))
+        setAprobadas((actuales) => {
+          const nuevas = new Set(actuales)
+          delServidor.forEach((q, i) => {
+            const clave = claveDePregunta(q, i)
+            if (antes.get(clave) !== stableStringify(q) && origenDe(q) === 'editada') nuevas.add(clave)
+          })
+          return nuevas
+        })
         setQuestions(delServidor)
         setGuardadoComo(stableStringify(delServidor))
         setConflicto(null)
@@ -406,7 +418,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         setGuardando(false)
       }
     },
-    [quiz, questions, onSaved, toast],
+    [quiz, questions, guardadoComo, onSaved, toast],
   )
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -452,9 +464,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           </Badge>
         )}
 
-        <Button size="sm" className="min-h-11" variant={onAprobarYMandar || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
+        <Button size="sm" className="min-h-11" variant={(onAprobarYMandar && !yaMandada) || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
           {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
-          {RC.guardar}
+          {yaMandada && onAprobarYMandar ? REVISA_Y_APROBA.guardarCambios : RC.guardar}
         </Button>
 
         {esBorrador && (
@@ -464,7 +476,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           </Button>
         )}
 
-        {onAprobarYMandar && !esBorrador && (
+        {onAprobarYMandar && !esBorrador && !yaMandada && (
           <Button
             size="sm"
             className="min-h-11"

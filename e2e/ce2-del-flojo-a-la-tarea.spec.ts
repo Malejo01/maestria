@@ -154,7 +154,7 @@ async function deLaFichaAlDialogo(page: Page, cuenta: ReturnType<typeof contador
   await cuenta.clic(page.getByRole('radio', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first())
   await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
   await cuenta.clic(page.getByRole('button', { name: /^Generar \d+ preguntas?/ }))
-  await expect(page.getByRole('heading', { name: /^Revisá tu cuestionario/ })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('heading', { name: /^Revisá y aprobá/ })).toBeVisible({ timeout: 60_000 })
   const guardar = page.getByRole('button', { name: 'Listo: guardar' })
   await expect(guardar).toBeEnabled({ timeout: 60_000 })
   await cuenta.clic(guardar)

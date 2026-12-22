@@ -172,7 +172,7 @@ describe('AC2 · los caminos que abren el diálogo de mandar', () => {
       'components/docente/grupo/mandar-tarea-al-grupo.tsx', // una tarea guardada, desde la página del grupo
       'components/docente/grupo/tareas-del-grupo.tsx', // duplicar una tarea ya mandada a otro grupo
       'components/docente/mis-tareas.tsx', // «Mandar a mi grupo» y «Duplicar y mandar» (sin aprobar → revisión)
-      'components/subject-content.tsx', // «Compartir» después de generar → revisión → «Aprobar todas y mandar»
+      'components/subject-content.tsx', // «Compartir» después de generar → revisión → «Aprobar y mandar»
     ])
   })
 })

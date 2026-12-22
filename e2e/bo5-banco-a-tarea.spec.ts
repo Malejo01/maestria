@@ -106,7 +106,7 @@ for (const persona of PERSONAS) {
       // La cantidad arranca en 5 (el mínimo, ya que se cargaron 2): 3 las arma la IA.
       await expect(page.getByRole('spinbutton', { name: 'Cantidad de preguntas' })).toHaveValue('5')
       await page.getByRole('button', { name: /^Generar \d+ preguntas?/ }).click()
-      await expect(page.getByRole('heading', { name: /^Revisá tu cuestionario/ })).toBeVisible({ timeout: 120_000 })
+      await expect(page.getByRole('heading', { name: /^Revisá y aprobá/ })).toBeVisible({ timeout: 120_000 })
       await expect.poll(() => (pedido as { questionCount?: number } | null)?.questionCount ?? null, { timeout: 30_000 }).toBe(3)
       expect((pedido as { previousQuestions?: unknown[] } | null)?.previousQuestions).toHaveLength(2)
       await expect(page.getByText('Pregunta 1 del banco de prueba').first()).toBeVisible({ timeout: 30_000 })
