@@ -247,6 +247,11 @@ for (const ancho of ANCHOS) {
     await medir(docente, 'seguimiento-sugerir-abierto', info)
 
     // La ficha de la alumna del nombre largo: sus temas, con la fila a la vista.
+    // «Sugerir temas» ya se midió abierto: se cierra para que axe no cuente sus casillas
+    // fuera de pantalla como «tapadas» (a 1280, con la ficha abierta quedan arriba del
+    // viewport; a la vista miden 24 px y nada las tapa — diagnóstico de DE6, 22/12).
+    await sugerir.locator('summary').click()
+    await expect(docente.getByText(Q.privacidad)).toBeHidden()
     const fila = vista.locator(`[data-alumno="${materia2}"]:visible`)
     await expect(fila.getByText(ALUMNA2_NOMBRE).first()).toBeVisible()
     await fila.getByRole('button', { name: SEGUIMIENTO_CURSO.verTemas }).click()
