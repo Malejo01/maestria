@@ -149,7 +149,10 @@ export function MandarAUnAlumno({
         const delGrupo = filas.filter((f) => esDelGrupo(destinatarioDeFila(f)))
         if (vigente) setEnElGrupo({ classroomId: grupoId, ids: new Set(delGrupo.map((f) => Number(f.teacher_quiz_id))) })
       })
-      .catch(() => {})
+      // Sin la lista no se marca ninguna como «Ya la tiene»: se ofrecen todas y el servidor frena al mandar (con su mensaje).
+      .catch(() => {
+        if (vigente) setEnElGrupo({ classroomId: grupoId, ids: new Set() })
+      })
     return () => {
       vigente = false
     }
