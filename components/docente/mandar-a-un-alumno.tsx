@@ -15,7 +15,8 @@ import { destinatarioDeFila, esDelGrupo, visibleParaAlumno, type DestinatarioDeA
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
-import { fetchCompartido } from '@/lib/pedir-json'
+import { fetchCompartido, pedirJson } from '@/lib/pedir-json'
+import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
 
@@ -108,6 +109,19 @@ export function MandarAUnAlumno({
     }
   }, [consulta])
 
+  // EQB16.4 · Decisión 20: la modalidad se lee recién al abrir el diálogo. Sin leerla, los textos de siempre.
+  const [particular, setParticular] = useState(false)
+  useEffect(() => {
+    if (!abierto) return
+    let vigente = true
+    void pedirJson<PlanDelPanel>('/api/teacher/plan').then((respuesta) => {
+      if (vigente && 'data' in respuesta) setParticular(respuesta.data.plan?.modalidad === 'particular')
+    })
+    return () => {
+      vigente = false
+    }
+  }, [abierto])
+
   const puedeMandar = Boolean(disponible) && permitido && grupos.length > 0
 
   // LS8: la lista de tareas se lee al poder mandar y cada vez que se abre el diálogo.
@@ -165,7 +179,8 @@ export function MandarAUnAlumno({
     if (asignadas?.classroomId !== grupoId) return null
     const suyas = asignadas.filas.filter((f) => f.tareaId === id && leLlega(f.destino, destino))
     if (suyas.length === 0) return null
-    return suyas.some((f) => esDelGrupo(f.destino)) ? T.ficha.yaLaTiene : T.ficha.yaLaTieneElla
+    if (!suyas.some((f) => esDelGrupo(f.destino))) return T.ficha.yaLaTieneElla
+    return particular ? T.ficha.yaLaTieneParticular : T.ficha.yaLaTiene
   }
   const yaLaTiene = (id: number) => avisoDeQueLaTiene(id) !== null
   const hayParaElegir = mandables.some((t) => !yaLaTiene(t.id))
@@ -259,7 +274,7 @@ export function MandarAUnAlumno({
             <div className="flex flex-col gap-4" ref={contenido}>
               <div>
                 <DialogTitle className="text-texto">{T.ficha.titulo(nombre)}</DialogTitle>
-                <DialogDescription className="mt-1 text-texto-suave">{T.ficha.detalle}</DialogDescription>
+                <DialogDescription className="mt-1 text-texto-suave">{particular ? T.ficha.detalleParticular : T.ficha.detalle}</DialogDescription>
               </div>
 
               {estado === 'cargando' && (
@@ -278,7 +293,7 @@ export function MandarAUnAlumno({
                 <>
                   {grupos.length > 1 && (
                     <fieldset>
-                      <legend className="nota mb-2 block font-semibold text-texto-suave">{T.ficha.grupo}</legend>
+                      <legend className="nota mb-2 block font-semibold text-texto-suave">{particular ? T.ficha.materia : T.ficha.grupo}</legend>
                       <div className="flex flex-wrap gap-2">
                         {grupos.map((g) => (
                           <Boton

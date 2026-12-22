@@ -2384,6 +2384,8 @@ export const PAGINA_DEL_GRUPO = {
   },
   elegirTarea: {
     titulo: 'Mandar una tarea al grupo',
+    /** EQB16.4 · Decisión 20: la docente particular. */
+    tituloParticular: 'Mandar una tarea a tus alumnos',
     detalle: 'Elegí una de las tareas que armaste para esta materia.',
     cargando: 'Buscando tus tareas…',
     vacio: 'Todavía no armaste tareas para esta materia.',
@@ -6840,6 +6842,9 @@ export const MANDAR_A_ALUMNOS = {
     cargando: 'Buscando a los alumnos…',
     noSeLeyo: 'No pudimos traer a los alumnos del grupo. Probá de nuevo.',
     sinCoincidencias: (texto: string) => `Nadie del grupo se llama «${texto}».`,
+    /** EQB16.4 · Decisión 20: la docente particular. */
+    noSeLeyoParticular: 'No pudimos traer a tus alumnos. Probá de nuevo.',
+    sinCoincidenciasParticular: (texto: string) => `Ninguno de tus alumnos se llama «${texto}».`,
     invitado: 'invitado, todavía no entró',
     elegidos: (n: number) => (n === 1 ? '1 elegido' : `${n} elegidos`),
     elegidosArriba: 'Elegidos:',
@@ -6898,6 +6903,10 @@ export const MANDAR_A_ALUMNOS = {
     titulo: (nombre: string) => `Mandarle una tarea a ${nombre}`,
     detalle: 'La recibe esta persona; el resto del grupo no la ve si no se la mandaste.',
     grupo: 'En qué grupo',
+    /** EQB16.4 · Decisión 20: la docente particular. */
+    detalleParticular: 'La recibe esta persona; tus otros alumnos no la ven si no se la mandaste.',
+    materia: 'En qué materia',
+    yaLaTieneParticular: 'Ya la tiene: está mandada a todos tus alumnos',
     tarea: 'Qué tarea',
     /** EQB14.3: la opción que no se puede elegir porque ya le llega. */
     yaLaTiene: 'Ya la tiene: está mandada a todo el grupo',
