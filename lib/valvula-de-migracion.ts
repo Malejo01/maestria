@@ -45,3 +45,51 @@ export function avisarFalloDeValvula(nombre: string, error: unknown, ahora: numb
 export function olvidarAvisosDeValvulas(): void {
   ultimoAviso.clear()
 }
+
+/**
+ * Registro de lo que recuerda cada `recordarElSi`, en `globalThis` para que `tests/setup-vitest.ts` lo vacíe antes de cada test
+ * sin importar este módulo (importarlo antes de los `vi.mock` de cada archivo rompería sus simulacros). Sobrevive a `vi.resetModules()`.
+ */
+const CLAVE_REGISTRO = Symbol.for('maestria.olvidarLoRecordado')
+function registro(): Set<() => void> {
+  const g = globalThis as unknown as Record<symbol, Set<() => void> | undefined>
+  return (g[CLAVE_REGISTRO] ??= new Set())
+}
+
+/** Para los tests: vacía todo lo que recordó cada `recordarElSi` en este proceso. */
+export function olvidarTodoLoRecordado(): void {
+  for (const olvidar of registro()) olvidar()
+}
+
+/**
+ * EQB7.2 · Recuerda por proceso solo el «sí» de una comprobación de migración: una migración aplicada no se desaplica,
+ * y una que falta se vuelve a mirar en cada pedido (así la válvula de «falta la migración» no cambia). `leer` conserva su
+ * manejo de errores: si lanza, el error sube como antes y no se recuerda nada. Dos llamadas simultáneas comparten una sola
+ * consulta; la pendiente se suelta al terminar, así que nunca queda guardado un rechazo ni un «no».
+ * `olvidar()` es para los tests.
+ */
+export function recordarElSi(leer: () => Promise<boolean>): { (): Promise<boolean>; olvidar: () => void } {
+  let confirmada = false
+  let enVuelo: Promise<boolean> | null = null
+  const comprobar = (): Promise<boolean> => {
+    if (confirmada) return Promise.resolve(true)
+    if (enVuelo) return enVuelo
+    const pendiente = (async () => {
+      try {
+        const hay = await leer()
+        if (hay) confirmada = true
+        return hay
+      } finally {
+        enVuelo = null
+      }
+    })()
+    enVuelo = pendiente
+    return pendiente
+  }
+  comprobar.olvidar = () => {
+    confirmada = false
+    enVuelo = null
+  }
+  registro().add(comprobar.olvidar)
+  return comprobar
+}
