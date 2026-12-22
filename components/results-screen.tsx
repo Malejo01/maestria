@@ -842,9 +842,11 @@ export function ResultsScreen() {
           )}
           {/* BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */}
           {config?.autodidacta?.portal && (
-            <Button asChild variant="link" className="h-auto min-h-11 w-full whitespace-normal py-2 font-semibold text-texto underline underline-offset-2">
-              <Link href={`/i/${config.autodidacta.portal.slug}`}>{PORTAL_MATERIA.elegirOtra}</Link>
-            </Button>
+            <div className="flex flex-wrap justify-center gap-x-6" data-pie-elegir-otra>
+              <Button asChild variant="link" className="h-auto min-h-11 whitespace-normal py-2 font-semibold text-texto underline underline-offset-2">
+                <Link href={`/i/${config.autodidacta.portal.slug}`}>{PORTAL_MATERIA.elegirOtra}</Link>
+              </Button>
+            </div>
           )}
           {/* P4: otra práctica igual a la tarea, con preguntas nuevas (no cuenta como intento). */}
           {!config?.previewOnly && (config?.assignmentId || config?.practicaDeTarea) && (
@@ -876,7 +878,7 @@ export function ResultsScreen() {
           )}
 
           {!sinRevanchaAutodidacta && (
-          <div className="relative z-10 flex flex-wrap gap-2.5">
+          <div className={cn('relative z-10 flex flex-wrap', config?.autodidacta ? 'justify-center gap-x-6 gap-y-2.5' : 'gap-2.5')} data-pie-resultados>
             {results.passed && conRevancha && (
               <Button
                 variant={config?.autodidacta ? 'link' : 'outline'}
