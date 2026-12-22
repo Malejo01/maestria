@@ -56,7 +56,7 @@ describe('/autodidacta/[id] · COM6b · «¿Cómo te fue?» en el portal', () =>
   it('en el portal con un turno pendiente: la tarjeta está, con los tres botones de Mauro', () => {
     montar({ ...base, portal, comoTeFuePendiente: { turno: 'Mesa ficticia' } }, [])
     expect(screen.getByRole('heading', { name: '¿Cómo te fue?' })).toBeTruthy()
-    for (const n of ['Aprobé', 'No aprobé', 'No rendí']) expect(screen.getByRole('button', { name: n, exact: true })).toBeTruthy()
+    for (const n of ['Aprobé', 'No aprobé', 'No rendí']) expect(screen.getByRole('button', { name: n })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Todavía no rendí' })).toBeNull()
   })
   it('en el portal sin nada pendiente (o sin el dato): no hay tarjeta', () => {

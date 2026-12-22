@@ -62,16 +62,16 @@ describe('leerComoTeFuePendiente (COM6b)', () => {
 
 describe('guardarResultadoDelPortal (COM6b)', () => {
   it('guarda con el turno del calendario (nunca uno que mande el navegador), sobre su propia materia', async () => {
-    m.sql.mockResolvedValueOnce([{ id: 7 }])
+    m.sql.mockResolvedValueOnce([{ primero: '2026-12-15T12:00:00Z' }]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 7 }])
     expect(await guardarResultadoDelPortal('g1', 7, 'no_rendi', AHORA)).toBe('ok')
-    const t = textoDe(m.sql.mock.calls[0])
+    const t = textoDe(m.sql.mock.calls[2])
     expect(t).toContain('INSERT INTO resultados_de_examen')
     expect(t).toContain('ON CONFLICT (user_id, materia_id, turno) DO UPDATE')
     expect(t).toContain('personal = TRUE')
-    expect(m.sql.mock.calls[0].slice(1)).toEqual(['g1', 'Mesa ficticia', 'no_rendi', 7, 'g1'])
+    expect(m.sql.mock.calls[2].slice(1)).toEqual(['g1', 'Mesa ficticia', 'no_rendi', 7, 'g1'])
   })
   it('una materia que no es suya es "ajena" y no deja fila', async () => {
-    m.sql.mockResolvedValueOnce([])
+    m.sql.mockResolvedValueOnce([{ primero: '2026-12-15T12:00:00Z' }]).mockResolvedValueOnce([]).mockResolvedValueOnce([])
     expect(await guardarResultadoDelPortal('g1', 7, 'aprobe', AHORA)).toBe('ajena')
   })
   it('sin la 082 no escribe; sin mesa terminada, "sin_turno"', async () => {
@@ -83,7 +83,17 @@ describe('guardarResultadoDelPortal (COM6b)', () => {
     expect(m.sql).not.toHaveBeenCalled()
   })
   it('una tabla que desaparece a mitad de camino es "sin_migracion"', async () => {
-    m.sql.mockRejectedValueOnce({ code: '42P01' })
+    m.sql.mockResolvedValueOnce([{ primero: '2026-12-15T12:00:00Z' }]).mockResolvedValueOnce([]).mockRejectedValueOnce({ code: '42P01' })
     expect(await guardarResultadoDelPortal('g1', 7, 'aprobe', AHORA)).toBe('sin_migracion')
+  })
+  it('exige lo mismo que la tarjeta: sin uso hasta la mesa, o con el turno ya contestado, no escribe', async () => {
+    m.sql.mockResolvedValueOnce([{ primero: null }]).mockResolvedValueOnce([])
+    expect(await guardarResultadoDelPortal('g1', 7, 'aprobe', AHORA)).toBe('sin_turno')
+    m.sql.mockResolvedValueOnce([{ primero: '2026-12-22T12:00:00Z' }]).mockResolvedValueOnce([])
+    expect(await guardarResultadoDelPortal('g1', 7, 'aprobe', AHORA)).toBe('sin_turno')
+    m.sql.mockResolvedValueOnce([{ primero: '2026-12-15T12:00:00Z' }]).mockResolvedValueOnce([{ turno: 'Mesa ficticia' }])
+    expect(await guardarResultadoDelPortal('g1', 7, 'aprobe', AHORA)).toBe('sin_turno')
+    expect(m.sql).toHaveBeenCalledTimes(6)
+    expect(m.sql.mock.calls.some((c) => textoDe(c).includes('INSERT'))).toBe(false)
   })
 })

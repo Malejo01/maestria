@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Boton } from '@/components/sistema/boton'
@@ -38,8 +38,13 @@ export function ComoTeFue(props: {
  */
 function ComoTeFueDelPortal({ materiaId }: { materiaId: number }) {
   const P = T.portal
-  const [estado, setEstado] = useState<'preguntando' | 'guardando' | 'listo'>('preguntando')
+  const [estado, setEstado] = useState<'preguntando' | 'guardando' | 'listo' | 'cerrada'>('preguntando')
   const [error, setError] = useState(false)
+  const seccion = useRef<HTMLElement>(null)
+  // Al contestar, los botones desaparecen: el foco pasa a la sección para que no se pierda.
+  useEffect(() => {
+    if (estado === 'listo') seccion.current?.focus()
+  }, [estado])
 
   async function contestar(resultado: ResultadoDeExamen) {
     setEstado('guardando')
@@ -55,11 +60,13 @@ function ComoTeFueDelPortal({ materiaId }: { materiaId: number }) {
       setEstado('preguntando')
       return
     }
-    setEstado('listo')
+    // `guardada: false` (sin la 082, o ya no corresponde): no se agradece lo que no se guardó, la tarjeta se cierra.
+    setEstado(res.data.guardada ? 'listo' : 'cerrada')
   }
 
+  if (estado === 'cerrada') return null
   return (
-    <section id="como-te-fue" className="scroll-mt-24 space-y-3 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-como-te-fue>
+    <section ref={seccion} tabIndex={-1} id="como-te-fue" className="scroll-mt-24 space-y-3 rounded-lg border-2 border-accion bg-accion-tenue p-4 outline-none" data-como-te-fue>
       <h2 className="titulo-m text-texto">{T.titulo}</h2>
       {estado === 'listo' ? (
         <>

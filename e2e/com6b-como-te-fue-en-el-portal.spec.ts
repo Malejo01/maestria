@@ -67,8 +67,10 @@ const respuestasDelInvitado = async () =>
 /** Borra todo lo de la corrida, por id (mejor esfuerzo; sirve también si un caso falló). */
 async function limpiar() {
   if (!sql) return
-  const invitados = (await sql`SELECT id FROM users WHERE name = ${NOMBRE_INVITADO} AND is_guest = TRUE`) as { id: string }[]
-  for (const { id } of invitados) {
+  // Por el id guardado (si el caso 1 llegó a leerlo) y, además, por el nombre.
+  const porNombre = (await sql`SELECT id FROM users WHERE name = ${NOMBRE_INVITADO} AND is_guest = TRUE`) as { id: string }[]
+  const ids = new Set([...porNombre.map((f) => f.id), ...(invitadoId ? [invitadoId] : [])])
+  for (const id of ids) {
     await sql`DELETE FROM resultados_de_examen WHERE user_id = ${id}`.catch(() => undefined)
     await sql`DELETE FROM ai_usage_log WHERE user_id = ${id}`.catch(() => undefined)
     await sql`DELETE FROM autodidacta_resultados WHERE user_id = ${id}`.catch(() => undefined)
