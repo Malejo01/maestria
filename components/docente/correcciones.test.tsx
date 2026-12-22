@@ -58,7 +58,7 @@ describe('BM2a · «Corregir respuestas»', () => {
     const region = container.querySelector('[role="status"]')
     expect(region).toBeTruthy()
     expect(region?.textContent).toBe('')
-    fireEvent.click(screen.getAllByRole('button', { name: 'Confirmar y mostrar al alumno' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Confirmar y pasar al siguiente' })[0])
     await waitFor(() => expect(container.querySelector('[role="status"]')?.textContent).toBe('Listo: el alumno ya la ve.'))
     expect(container.querySelector('[role="status"]')).toBe(region)
   })
@@ -73,7 +73,75 @@ describe('BM2a · «Corregir respuestas»', () => {
   it('EQB2.3 · con la nota del intento, el aviso la dice con coma y nombra al alumno', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true, nota: 8.6 })))
     const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), ensayo(2)]} />)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Confirmar y mostrar al alumno' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Confirmar y pasar al siguiente' })[0])
     await waitFor(() => expect(container.querySelector('[data-aviso-de-correccion]')?.textContent).toBe('Listo: la tarea de Alumna quedó en 8,6 sobre 10. Ya la ve.'))
+  })
+
+  it('EQB3.3 · los ensayos de una misma pregunta van juntos: la consigna una sola vez y «Faltan 2 de 2»', () => {
+    const { container } = render(<Correcciones inicial={[ensayo(1), ensayo(2)]} />)
+    expect(screen.getAllByText('Explicá')).toHaveLength(1)
+    expect(container.querySelector('[data-faltan]')?.textContent).toBe('Faltan 2 de 2')
+  })
+
+  it('EQB3.3 · cada tarjeta plegable lleva aria-expanded y aria-controls; solo la primera empieza abierta', () => {
+    render(<Correcciones inicial={[ensayo(1), ensayo(2)]} />)
+    const botones = screen.getAllByRole('button', { expanded: true }).concat(screen.getAllByRole('button', { expanded: false }))
+    expect(botones).toHaveLength(2)
+    const [abierta, cerrada] = [document.querySelector('[data-ensayo="1"] button[aria-expanded]')!, document.querySelector('[data-ensayo="2"] button[aria-expanded]')!]
+    expect(abierta.getAttribute('aria-expanded')).toBe('true')
+    expect(cerrada.getAttribute('aria-expanded')).toBe('false')
+    expect(document.getElementById(cerrada.getAttribute('aria-controls')!)?.hidden).toBe(true)
+    fireEvent.click(cerrada)
+    expect(cerrada.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('EQB3.3 · confirmar y pasar al siguiente abre la próxima con el foco en su primer control y baja el contador', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true, nota: 8 })))
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), ensayo(2)]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar y pasar al siguiente' }))
+    await waitFor(() => expect(container.querySelector('[data-faltan]')?.textContent).toBe('Faltan 1 de 2'))
+    expect(document.querySelector('[data-ensayo="2"] button[aria-expanded]')?.getAttribute('aria-expanded')).toBe('true')
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-ensayo="2"] input')))
+    // La última ya no tiene «siguiente».
+    expect(screen.getByRole('button', { name: 'Confirmar y mostrar al alumno' })).toBeTruthy()
+  })
+
+  it('EQB3.3 · preguntas distintas quedan en grupos distintos', () => {
+    const otra = { ...ensayo(2), consigna: 'Comparás' } as EnsayoParaCorregir
+    const { container } = render(<Correcciones inicial={[ensayo(1), otra]} />)
+    expect(container.querySelectorAll('[data-pregunta]')).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'Confirmar y mostrar al alumno' })).toHaveLength(2)
+  })
+
+  it('EQB3.3b · dos homónimos (otro grupo o tarea con el mismo nombre y consigna) no se mezclan', () => {
+    const otro = { ...ensayo(2), grupoId: 9, tareaId: 9 } as unknown as EnsayoParaCorregir
+    const { container } = render(<Correcciones inicial={[{ ...ensayo(1), grupoId: 1, tareaId: 1 } as unknown as EnsayoParaCorregir, otro]} />)
+    expect(container.querySelectorAll('[data-pregunta]')).toHaveLength(2)
+  })
+
+  it('EQB3.3b · distinta guía o criterios con la misma consigna tampoco se mezclan', () => {
+    const otro = { ...ensayo(2), rubrica: [{ criterio: 'Otro' }] } as unknown as EnsayoParaCorregir
+    const { container } = render(<Correcciones inicial={[ensayo(1), otro]} />)
+    expect(container.querySelectorAll('[data-pregunta]')).toHaveLength(2)
+  })
+
+  it('EQB3.3b · una sola región viva propia: el contador es texto común', () => {
+    const { container } = render(<Correcciones inicial={[ensayo(1), ensayo(2)]} />)
+    expect(container.querySelector('[data-faltan]')?.getAttribute('role')).toBeNull()
+  })
+
+  it('EQB3.3b · al confirmar la última de una pregunta, el foco va al encabezado de la que sigue; si no hay más, al aviso', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true, nota: 8 })))
+    const otra = { ...ensayo(2), consigna: 'Comparás' } as EnsayoParaCorregir
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), otra]} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Confirmar y mostrar al alumno' })[0])
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('[data-titulo-de-pregunta="2"]')))
+  })
+
+  it('EQB3.3b · sin más preguntas, el foco va a la región del aviso', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true, nota: 8 })))
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar y mostrar al alumno' }))
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('[data-aviso-de-correccion]')))
   })
 })
