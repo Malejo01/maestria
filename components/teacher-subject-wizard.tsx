@@ -30,6 +30,7 @@ import {
   gradoAPrecargar,
   ordenDePasos,
   pasoVecino,
+  pasoARecuperar,
   pendienteDeAjustes,
   puedeLlegarA,
   vistaDelTemario,
@@ -251,6 +252,8 @@ interface BorradorDelAsistente {
   pedagogy: PedagogyProfile
   nivel: Nivel | null
   grado: string | null
+  /** EQB9.8 · El paso donde había quedado. Un borrador anterior no lo trae: abre en el 1. */
+  paso?: number
 }
 
 /** EQB7.5: un borrador viejo o roto (otra forma) no se recupera ni rompe el asistente. */
@@ -362,7 +365,7 @@ function TeacherSubjectWizardConEstado({
   // EQB7.5 (LS479) · Lo que la docente escribió queda también en el dispositivo (7 días, atado a su cuenta) por si se corta la sesión.
   const borrador = useBorradorLocal<BorradorDelAsistente>(
     `materia-${programToEdit?.id ?? 'nueva'}`,
-    { subjectName, units, pedagogy, nivel, grado: gradoElegido },
+    { subjectName, units, pedagogy, nivel, grado: gradoElegido, paso: step },
     {
       activo: open,
       sucio: firmaDeAhora !== firmaAlAbrir,
@@ -380,6 +383,8 @@ function TeacherSubjectWizardConEstado({
         setPedagogy({ ...DEFAULT_PEDAGOGY, ...b.pedagogy })
         setNivel(b.nivel)
         setGrado(b.grado)
+        // EQB9.8 · Vuelve al paso donde había quedado (sin paso guardado, al 1).
+        setStep(pasoARecuperar(b.paso, orden))
       },
     },
   )

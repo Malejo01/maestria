@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PASO, bloqueoParaLaVista, mostrarInsigniaPropio, elegirGrado, gradoAPrecargar, leerNivelSugerido, ordenDePasos, pasoVecino, pendienteDeAjustes, puedeLlegarA, vistaDelTemario, type PasoId } from './wizard-temario'
+import { PASO, bloqueoParaLaVista, mostrarInsigniaPropio, elegirGrado, gradoAPrecargar, leerNivelSugerido, ordenDePasos, pasoARecuperar, pasoVecino, pendienteDeAjustes, puedeLlegarA, vistaDelTemario, type PasoId } from './wizard-temario'
 
 const sinPendientes: Record<PasoId, string | null> = { 1: null, 2: null, 3: null, 4: null }
 
@@ -51,6 +51,16 @@ describe('puedeLlegarA', () => {
 
   it('con el plan oficial, sin nivel no se llega a la materia', () => {
     expect(puedeLlegarA(ordenDePasos('curriculum', false), { ...sinPendientes, 1: 'Elegí un nivel.' }, PASO.materia)).toBe(false)
+  })
+})
+
+describe('pasoARecuperar · EQB9.8', () => {
+  const orden = ordenDePasos('manual', false)
+  it('vuelve al paso guardado', () => expect(pasoARecuperar(PASO.temario, orden)).toBe(PASO.temario))
+  it('sin paso o con uno que no existe, abre en el 1', () => {
+    expect(pasoARecuperar(undefined, orden)).toBe(PASO.nivel)
+    expect(pasoARecuperar(9, orden)).toBe(PASO.nivel)
+    expect(pasoARecuperar('3', orden)).toBe(PASO.nivel)
   })
 })
 

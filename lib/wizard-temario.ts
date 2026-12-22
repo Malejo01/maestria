@@ -118,6 +118,12 @@ export function pasoVecino(orden: PasoId[], paso: PasoId, direccion: -1 | 1): Pa
   return orden[orden.indexOf(paso) + direccion] ?? null
 }
 
+/** EQB9.8 · El paso donde había quedado la docente (guardado en el borrador). Sin paso, uno que no es de este asistente o que no está en este camino: el primero. */
+export function pasoARecuperar(guardado: unknown, orden: PasoId[]): PasoId {
+  const primero = orden.includes(PASO.nivel) ? PASO.nivel : orden[0]
+  return typeof guardado === 'number' && (orden as number[]).includes(guardado) ? (guardado as PasoId) : primero
+}
+
 // ─── Lo que la IA leyó del archivo ────────────────────────────────────────────
 
 export interface NivelSugerido {
