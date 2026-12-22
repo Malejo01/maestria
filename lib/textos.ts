@@ -8289,6 +8289,9 @@ export const BANCO_DEL_PROGRAMA = {
     apagado: 'El armado del banco está apagado en este entorno.',
     proveedor: 'El banco no se arma con el modelo configurado. Revisá los modelos de IA.',
     retirar: 'No se pudo retirar la pregunta.',
+    /** Borrador (COM9d). */
+    reactivar: 'No se pudo reactivar la pregunta.',
+    pedidoInvalido: 'El pedido no es válido.',
   },
   retirar: {
     boton: 'Retirar',
@@ -8306,6 +8309,20 @@ export const BANCO_DEL_PROGRAMA = {
     clave: (id: number, huella: string) => `#${id} · ${huella.slice(0, 8)}`,
     vacia: 'Este tema no tiene preguntas activas.',
     tipos: { multiple_choice: 'Opción múltiple', true_false: 'Verdadero o falso', numeric: 'Numérica', short_answer: 'Respuesta corta' } as Record<string, string>,
+    primeras: (n: number) => `Se ven las primeras ${n}.`,
+    /** Borrador (COM9d): lo que el admin ve debajo del enunciado. */
+    respuesta: (texto: string) => `Respuesta correcta: ${texto}`,
+    sinRespuesta: 'Respuesta correcta: no se puede mostrar para este tipo.',
+    verdadero: 'Verdadero',
+    falso: 'Falso',
+  },
+  /** Borrador (COM9d): las retiradas de un tema, plegadas, con vuelta. */
+  retiradas: {
+    resumen: (n: number) => `Ver ${contar(n, 'retirada', 'retiradas')}`,
+    reactivar: 'Reactivar',
+    reactivarDe: (clave: string) => `Reactivar la pregunta ${clave}`,
+    reactivando: 'Reactivando…',
+    reactivada: 'Pregunta reactivada. Vuelve a servirse a las alumnas.',
     primeras: (n: number) => `Se ven las primeras ${n}.`,
   },
 } as const

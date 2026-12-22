@@ -20,6 +20,7 @@ import {
   costosDelBanco,
   institucionDelPrograma,
   preguntasActivasDelPrograma,
+  preguntasRetiradasDelPrograma,
   stockCompletoDelPrograma,
   tieneLa080,
   topeDelLote,
@@ -50,13 +51,14 @@ async function seccionDelBanco(programa: ProgramaCompartido) {
     if (!(await tieneLa080())) return null
     if ((await institucionDelPrograma(programa.id)) === null) return null
     const tope = topeDelLote()
-    const [stock, preguntas, costos, gasto] = await Promise.all([
+    const [stock, preguntas, retiradas, costos, gasto] = await Promise.all([
       stockCompletoDelPrograma(programa.id),
       preguntasActivasDelPrograma(programa.id),
+      preguntasRetiradasDelPrograma(programa.id),
       tope === null ? null : costosDelBanco({ generacion: idModeloPara('generar_cuestionario'), verificador: idModeloPara('verificar_pregunta') }),
       tope === null ? null : readDailySpend().catch(() => null),
     ])
-    const vista = armarVistaDelBanco({ temario: programa.temario, stock, preguntas, costos })
+    const vista = armarVistaDelBanco({ temario: programa.temario, stock, preguntas, retiradas, costos })
     return <BancoDelPrograma programaClave={programa.slug ?? String(programa.id)} unidades={vista.unidades} sinTema={vista.sinTema} tope={tope} gastadoHoyUsd={gasto?.totalUsd ?? null} />
   } catch {
     return null

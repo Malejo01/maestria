@@ -1,4 +1,5 @@
 import type { CostosPorUso } from '@/lib/capacidad-del-piloto'
+import { BANCO_DEL_PROGRAMA } from '@/lib/textos'
 import { avisosDeClave } from '@/lib/avisos-de-clave'
 import { problemaDeFormato } from '@/lib/consigna-sin-formato'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
@@ -169,13 +170,35 @@ export interface StockCompletoDeTema {
   retiradas: number
 }
 
-/** Una pregunta activa para la lista de «Retirar»: el enunciado y la clave, nunca la respuesta. */
+/**
+ * Una pregunta del banco para la lista del admin (activa o retirada): el enunciado, la clave y, solo para el admin (COM9d),
+ * la respuesta correcta ya escrita en texto. Nunca viaja a la alumna.
+ */
 export interface PreguntaParaAdmin {
   id: number
   temaClave: string
   tipo: string
   texto: string
   huella: string
+  /** COM9d · La respuesta correcta en texto; vacía si el tipo no la tiene a mano. */
+  respuesta?: string
+}
+
+/** COM9d · La respuesta correcta de una pregunta guardada, en texto, para que el admin decida con ella a la vista. */
+export function respuestaCorrectaLegible(pregunta: unknown): string {
+  if (!pregunta || typeof pregunta !== 'object') return ''
+  const q = pregunta as Record<string, unknown>
+  const opciones = Array.isArray(q.options) ? q.options.map(String) : []
+  if (typeof q.correctAnswer === 'boolean') return q.correctAnswer ? BANCO_DEL_PROGRAMA.preguntas.verdadero : BANCO_DEL_PROGRAMA.preguntas.falso
+  if (typeof q.correctAnswer === 'number') {
+    // Un tipo de opción (con `options`) devuelve la opción; sin `options` el número solo vale si la pregunta es numérica (no trae `options` ni `correctAnswers`).
+    if ('options' in q || q.type === 'multiple_choice') return opciones[q.correctAnswer] ?? ''
+    return String(q.correctAnswer)
+  }
+  if (Array.isArray(q.correctAnswers)) return q.correctAnswers.map((i) => opciones[Number(i)] ?? '').filter(Boolean).join(' · ')
+  // short_answer: el generador guarda las respuestas aceptadas como lista de textos.
+  if (Array.isArray(q.acceptedAnswers)) return q.acceptedAnswers.map(String).join(' · ')
+  return ''
 }
 
 export interface TemaDeLaVista {
@@ -184,6 +207,8 @@ export interface TemaDeLaVista {
   activas: number
   retiradas: number
   preguntas: PreguntaParaAdmin[]
+  /** COM9d · Las retiradas del tema, para poder reactivarlas. */
+  listaRetiradas: PreguntaParaAdmin[]
 }
 
 export interface UnidadDeLaVista {
@@ -211,18 +236,21 @@ export function armarVistaDelBanco(params: {
   temario: unknown
   stock: readonly StockCompletoDeTema[]
   preguntas: readonly PreguntaParaAdmin[]
+  /** COM9d · Las retiradas (opcional: sin ellas la lista de retiradas sale vacía). */
+  retiradas?: readonly PreguntaParaAdmin[]
   costos: CostosDelBanco | null
 }): VistaDelBanco {
   const temas = temasDelPrograma(params.temario)
   const porClave = new Map(params.stock.map((s) => [s.temaClave, s]))
   const preguntasDe = (clave: string) => params.preguntas.filter((p) => p.temaClave === clave)
+  const retiradasDe = (clave: string) => (params.retiradas ?? []).filter((p) => p.temaClave === clave)
 
   const claves = [...new Set(temas.map((t) => t.unidadClave))]
   const unidades: UnidadDeLaVista[] = claves.map((unidadClave, i) => {
     const deLaUnidad = temas.filter((t) => t.unidadClave === unidadClave)
     const vista: TemaDeLaVista[] = deLaUnidad.map((t) => {
       const s = porClave.get(t.temaClave)
-      return { clave: t.temaClave, nombre: t.temaNombre, activas: s?.activas ?? 0, retiradas: s?.retiradas ?? 0, preguntas: preguntasDe(t.temaClave) }
+      return { clave: t.temaClave, nombre: t.temaNombre, activas: s?.activas ?? 0, retiradas: s?.retiradas ?? 0, preguntas: preguntasDe(t.temaClave), listaRetiradas: retiradasDe(t.temaClave) }
     })
     const estimacion = params.costos ? estimarCostoDelBanco({ temas: deLaUnidad.length, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, costos: params.costos }) : null
     return {
@@ -237,7 +265,7 @@ export function armarVistaDelBanco(params: {
   const delTemario = new Set(temas.map((t) => t.temaClave))
   const sinTema = params.stock
     .filter((s) => !delTemario.has(s.temaClave))
-    .map((s) => ({ clave: s.temaClave, nombre: s.temaNombre, activas: s.activas, retiradas: s.retiradas, preguntas: preguntasDe(s.temaClave) }))
+    .map((s) => ({ clave: s.temaClave, nombre: s.temaNombre, activas: s.activas, retiradas: s.retiradas, preguntas: preguntasDe(s.temaClave), listaRetiradas: retiradasDe(s.temaClave) }))
   return { unidades, sinTema }
 }
 

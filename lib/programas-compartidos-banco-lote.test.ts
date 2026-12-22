@@ -10,6 +10,8 @@ import {
   olvidarLa080,
   LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN,
   preguntasActivasDelPrograma,
+  preguntasRetiradasDelPrograma,
+  reactivar,
   rescatarLotesColgados,
   preguntasDelTema,
   retirar,
@@ -181,7 +183,7 @@ describe('«Retirar» y el stock (COM2g)', () => {
     ])
   })
 
-  it('la lista para retirar trae solo las activas, con el id y la huella a la vista, y nunca la respuesta', async () => {
+  it('la lista para retirar trae solo las activas, con el id y la huella a la vista (y, COM9d, la respuesta escrita; la clave cruda no viaja)', async () => {
     baseConPreguntas()
     sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
       const q = partes.join('?')
@@ -189,7 +191,7 @@ describe('«Retirar» y el stock (COM2g)', () => {
       return [{ id: 4, tema_clave: 'tema a', tipo: 'multiple_choice', pregunta: { question: '¿Cuánto es 2 más 2?', correctAnswer: 1 }, huella: 'abcdef123456' }]
     })
     const lista = await preguntasActivasDelPrograma(7)
-    expect(lista).toEqual([{ id: 4, temaClave: 'tema a', tipo: 'multiple_choice', texto: '¿Cuánto es 2 más 2?', huella: 'abcdef123456' }])
+    expect(lista).toEqual([{ id: 4, temaClave: 'tema a', tipo: 'multiple_choice', texto: '¿Cuánto es 2 más 2?', huella: 'abcdef123456', respuesta: '1' }])
     expect(JSON.stringify(lista)).not.toContain('correctAnswer')
   })
 
@@ -204,6 +206,41 @@ describe('«Retirar» y el stock (COM2g)', () => {
     expect(LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN).toBe(50)
     await preguntasActivasDelPrograma(7)
     expect(sqlMock.mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('COM9d: la lista del admin trae la respuesta correcta escrita (solo para el admin)', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      if (partes.join('?').includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      return [{ id: 4, tema_clave: 'tema a', tipo: 'multiple_choice', pregunta: { question: 'q', options: ['uno', 'cuatro'], correctAnswer: 1 }, huella: 'h' }]
+    })
+    expect((await preguntasActivasDelPrograma(7))[0].respuesta).toBe('cuatro')
+  })
+
+  it('COM9d: preguntasRetiradasDelPrograma lee solo las retiradas del programa, con tope por tema', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      expect(q).toMatch(/estado = 'retirada'/)
+      expect(q).toMatch(/PARTITION BY tema_clave/)
+      expect(valores).toContain(7)
+      return [{ id: 8, tema_clave: 'tema a', tipo: 'true_false', pregunta: { question: 'q', correctAnswer: false }, huella: 'h' }]
+    })
+    expect(await preguntasRetiradasDelPrograma(7)).toEqual([{ id: 8, temaClave: 'tema a', tipo: 'true_false', texto: 'q', huella: 'h', respuesta: 'Falso' }])
+  })
+
+  it('COM9d: reactivar solo toca una retirada de ESE programa', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      expect(q).toMatch(/SET estado = 'activa'/)
+      expect(q).toMatch(/estado = 'retirada'/)
+      expect(q).toMatch(/programa_id = /)
+      expect(valores).toEqual(expect.arrayContaining([2, 7]))
+      return [{ id: 2 }]
+    })
+    expect(await reactivar(2, 7)).toBe(true)
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => (partes.join('?').includes('to_regclass') ? [{ preguntas: 'a', servidas: 'b', lotes: 'c' }] : []))
+    expect(await reactivar(2, 99)).toBe(false)
   })
 
   it('rescatarLotesColgados pasa a fallido los corriendo de ese programa de más de 15 minutos y dice cuántos', async () => {

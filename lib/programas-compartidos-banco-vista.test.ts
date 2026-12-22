@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { armarVistaDelBanco, claveDeTema, PREGUNTAS_POR_TEMA_DEL_BANCO } from './programas-compartidos-banco'
+import { BANCO_DEL_PROGRAMA } from './textos'
+import { armarVistaDelBanco, respuestaCorrectaLegible, claveDeTema, PREGUNTAS_POR_TEMA_DEL_BANCO } from './programas-compartidos-banco'
 
 // Datos ficticios.
 const TEMARIO = [
@@ -36,7 +37,7 @@ describe('armarVistaDelBanco (COM2g)', () => {
   it('lo de un tema renombrado en el temario queda en «sin tema», con sus preguntas', () => {
     const p = { id: 9, temaClave: claveDeTema('Tema viejo'), tipo: 'multiple_choice', texto: '¿Cuánto es 1 más 1?', huella: 'abc' }
     const v = armarVistaDelBanco({ temario: TEMARIO, stock: [stock('Tema A', 3, 0), stock('Tema viejo', 4, 1)], preguntas: [p], costos: null })
-    expect(v.sinTema).toEqual([{ clave: claveDeTema('Tema viejo'), nombre: 'Tema viejo', activas: 4, retiradas: 1, preguntas: [p] }])
+    expect(v.sinTema).toEqual([{ clave: claveDeTema('Tema viejo'), nombre: 'Tema viejo', activas: 4, retiradas: 1, preguntas: [p], listaRetiradas: [] }])
     expect(v.unidades.flatMap((u) => u.temas.map((t) => t.nombre))).not.toContain('Tema viejo')
   })
 
@@ -48,3 +49,27 @@ describe('armarVistaDelBanco (COM2g)', () => {
     expect(armarVistaDelBanco({ temario: null, stock: [], preguntas: [], costos: null })).toEqual({ unidades: [], sinTema: [] })
   })
 })
+
+describe('COM9d: retiradas y respuesta legible', () => {
+  it('cada retirada va en el tema de su clave', () => {
+    const r = { id: 3, temaClave: claveDeTema('Tema A'), tipo: 'multiple_choice', texto: 'x', huella: 'h' }
+    const v = armarVistaDelBanco({ temario: TEMARIO, stock: [stock('Tema A', 1, 1)], preguntas: [], retiradas: [r], costos: null })
+    expect(v.unidades[0].temas[0].listaRetiradas).toEqual([r])
+    expect(v.unidades[0].temas[1].listaRetiradas).toEqual([])
+  })
+
+  it('la respuesta correcta se escribe según el tipo', () => {
+    expect(respuestaCorrectaLegible({ options: ['a', 'b'], correctAnswer: 1 })).toBe('b')
+    expect(respuestaCorrectaLegible({ correctAnswer: true })).toBe('Verdadero')
+    expect(respuestaCorrectaLegible({ correctAnswer: 0.5 })).toBe('0.5')
+    expect(respuestaCorrectaLegible({ options: ['a', 'b', 'c'], correctAnswers: [0, 2] })).toBe('a · c')
+    expect(respuestaCorrectaLegible({ acceptedAnswers: ['x', 'y'] })).toBe('x · y')
+    expect(respuestaCorrectaLegible(null)).toBe('')
+    expect(respuestaCorrectaLegible({ options: ['a'], correctAnswer: 5 })).toBe('')
+    expect(respuestaCorrectaLegible({ correctAnswer: false })).toBe(BANCO_DEL_PROGRAMA.preguntas.falso)
+    // Un tipo de opción sin `options` no devuelve el índice.
+    expect(respuestaCorrectaLegible({ type: 'multiple_choice', options: undefined, correctAnswer: 2 })).toBe('')
+    expect(respuestaCorrectaLegible({ type: 'multiple_choice', correctAnswer: 2 })).toBe('')
+  })
+})
+

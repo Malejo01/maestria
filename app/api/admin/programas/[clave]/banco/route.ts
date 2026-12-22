@@ -12,6 +12,7 @@ import {
   generarTemaConIA,
   institucionDelPrograma,
   LoteCorriendoError,
+  reactivar,
   rescatarLotesColgados,
   retirar,
   seleccionarTemas,
@@ -29,6 +30,7 @@ import { formatearUsd } from '@/lib/gasto-ia'
  *
  *   POST  { unidad, estimadoVisto }  arma un lote de UNA unidad con la IA. Gasta: el tope sale de MAESTRIA_BANCO_TOPE_USD_POR_LOTE.
  *   PATCH { preguntaId }             retira una pregunta del banco (deja de servirse, no se borra).
+ *   PATCH { preguntaId, accion: 'reactivar' }  COM9d · vuelve a servir una pregunta retirada de este programa.
  *
  * Solo el admin, DOS veces: el proxy no deja pasar a quien no tiene sesión (`/api/admin/*` no es público) y acá `isAdminEmail`
  * (los invitados no entran). Todo apagado sin MAESTRIA_BANCO_DEL_PROGRAMA=1, sin la 080 y —para armar— sin el tope.
@@ -138,18 +140,26 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
   if (!admin) return NO_ES_ADMIN()
   if (!bancoDelProgramaPrendido()) return APAGADO()
 
-  const preguntaId = entero((await leerCuerpo(req))?.preguntaId)
-  if (preguntaId === null) return NextResponse.json({ error: T.errores.retirar }, { status: 400 })
+  const cuerpo = await leerCuerpo(req)
+  const preguntaId = entero(cuerpo?.preguntaId)
+  const accion = cuerpo?.accion
+  if (accion !== undefined && accion !== 'reactivar') return NextResponse.json({ error: T.errores.pedidoInvalido }, { status: 400 })
+  if (preguntaId === null) return NextResponse.json({ error: accion === 'reactivar' ? T.errores.reactivar : T.errores.retirar }, { status: 400 })
 
   try {
     const programa = await obtenerPrograma((await params).clave)
     if (!programa || programa === 'sin_migracion') return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
+    if (accion === 'reactivar') {
+      // Solo una retirada de ESTE programa (COM9d).
+      if (!(await reactivar(preguntaId, programa.id))) return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
+      return NextResponse.json({ ok: true })
+    }
     // Solo si la pregunta es de ESTE programa: un id de otro no se toca.
     const retirada = await retirar(preguntaId, 'Retirada por el admin desde la pantalla del programa', programa.id)
     if (!retirada) return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/admin/programas/[clave]/banco', operation: 'PATCH' })
-    return NextResponse.json({ error: T.errores.retirar }, { status: 500 })
+    return NextResponse.json({ error: accion === 'reactivar' ? T.errores.reactivar : T.errores.retirar }, { status: 500 })
   }
 }
