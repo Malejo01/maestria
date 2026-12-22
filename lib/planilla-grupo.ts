@@ -120,10 +120,11 @@ export function pasaElFiltro(fila: FilaDePlanilla, filtro: Filtro): boolean {
       return fila.promedio !== null && fila.promedio < NOTA_DE_APROBACION
     case 'flojos':
       return fila.temasFlojos > 0
+    // Sin `estado` (la planilla del grupo, o «En vivo» no disponible) estos filtros no filtran: pasa todo, como «todos».
     case 'empezaron':
-      return fila.estado === 'empezo'
+      return fila.estado === undefined || fila.estado === 'empezo'
     case 'sinEmpezar':
-      return fila.estado === 'sin_empezar'
+      return fila.estado === undefined || fila.estado === 'sin_empezar'
   }
 }
 

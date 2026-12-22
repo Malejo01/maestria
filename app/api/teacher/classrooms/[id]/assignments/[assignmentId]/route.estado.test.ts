@@ -65,6 +65,23 @@ describe('GET assignments/[assignmentId] · estado por alumno (EQB3.2)', () => {
     expect(por.cora).toMatchObject({ estado: 'sin_empezar', respondidas: null, total: null })
   })
 
+  it('estadoDisponible: true con «En vivo»; false si falla, si da null o si falta la 060', async () => {
+    expect((await leer()).estadoDisponible).toBe(true)
+    estado.falla = true
+    expect((await leer()).estadoDisponible).toBe(false)
+    estado.falla = false
+    estado.enVivo = null
+    expect((await leer()).estadoDisponible).toBe(false)
+    estado.enVivo = { tipo: 'tarea', conProgreso: false, preguntas: [], alumnos: [] }
+    expect((await leer()).estadoDisponible).toBe(false)
+  })
+
+  it('0 intentos con estado `termino` en «En vivo» cae en «Empezó», no en «Sin empezar»', async () => {
+    estado.enVivo = { tipo: 'tarea', conProgreso: true, preguntas: [], alumnos: [{ userId: 'cora', estado: 'termino', casillas: casillas(2, 4) }] }
+    const { alumnos } = await leer()
+    expect(alumnos.find((a: { userId: string }) => a.userId === 'cora')).toMatchObject({ estado: 'empezo', respondidas: 2, total: 4 })
+  })
+
   it('una sola lectura de «En vivo» por planilla (sin N+1)', async () => {
     await leer()
     expect(estado.consultas).toBe(1)

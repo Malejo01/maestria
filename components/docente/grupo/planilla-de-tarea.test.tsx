@@ -224,6 +224,16 @@ describe('PlanillaDeTarea · EQB3.2 · empezó / sin empezar', () => {
     expect(await screen.findByText('Quién falta (4): 1 empezó y 3 no la abrieron')).toBeTruthy()
   })
 
+  it('sin «En vivo» (estadoDisponible: false): sin chips nuevos, resumen de siempre y «Hecha» o «—»', async () => {
+    dibujar({ alumnos: alumnos.map((a) => ({ ...a, estado: a.intentos > 0 ? 'hecha' : 'sin_empezar' })), estadoDisponible: false })
+    await screen.findByText('Beto')
+    expect(screen.queryByRole('button', { name: /^Empezaron/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Sin empezar/ })).toBeNull()
+    expect(screen.getByText(PAGINA_DEL_GRUPO.tareas.quienFalta(3))).toBeTruthy()
+    const estados = Array.from(document.querySelectorAll('[data-estado-de-alumno]')).map((c) => c.textContent?.replace(T.estado.columna, '').trim())
+    expect(estados).toEqual([T.estado.hecha, T.estado.noSeSabe, T.estado.noSeSabe, T.estado.noSeSabe])
+  })
+
   it('sin el dato de la ruta (ruta vieja) se deduce de los intentos', async () => {
     dibujar({ alumnos: [{ ...base, memberId: 1, userId: 'u1', nombre: 'Ana' }] })
     expect(await screen.findByText(T.filtros.sinEmpezar(1))).toBeTruthy()

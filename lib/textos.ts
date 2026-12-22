@@ -2226,6 +2226,8 @@ export const PAGINA_DEL_GRUPO = {
         hecha: 'Hecha',
         empezo: (respondidas: number | null, total: number | null) => (respondidas !== null && total !== null ? `Empezó (${respondidas} de ${total})` : 'Empezó'),
         sinEmpezar: 'Sin empezar',
+        /** Sin «En vivo» no se sabe si empezó: quien no entregó dice «—». */
+        noSeSabe: '—',
       },
       /** EQB3.2 · Sobre la tabla: «Quién falta (14): 5 empezaron y 9 no la abrieron». */
       faltanResumen: (total: number, empezaron: number, sinAbrir: number) => {
@@ -2235,7 +2237,7 @@ export const PAGINA_DEL_GRUPO = {
         ].filter(Boolean)
         return `Quién falta (${total}): ${partes.join(' y ')}`
       },
-      columnas: ['Alumno', 'Estado', 'Intentos', 'Mejor nota', 'Promedio', 'Última vez'],
+      columnas: ['Alumno', 'Intentos', 'Mejor nota', 'Promedio', 'Última vez', 'Estado'],
     },
     /** AO1 · Seguimiento en vivo de lo que rinde cada alumno. */
     enVivo: {

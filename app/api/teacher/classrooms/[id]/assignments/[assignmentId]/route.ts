@@ -44,6 +44,7 @@ interface FilaDeAlumnoEnTarea {
   mejor_calificadas: number | null
 }
 
+/** EQB3.2 · Un alumno con 0 intentos y estado `termino` en «En vivo» (no debería pasar: `termino` es tener intentos guardados) cae en «empezó»: no se lo manda a «sin empezar». */
 /** EQB3.2 · «Hecha» si entregó; «empezó» (respondidas de total) si «En vivo» ya lo vio adentro; si no, «sin empezar». */
 function estadoDelAlumno(intentos: number, fila: { estado: string; casillas: readonly { estado: string }[] } | undefined) {
   if (intentos > 0) return { estado: 'hecha' as const, respondidas: null, total: null }
@@ -101,6 +102,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // Sin «En vivo» (sin la 060, o falla): quien no entregó queda «sin empezar», como antes.
     const enVivo = enVivoLeido.status === 'fulfilled' ? enVivoLeido.value : null
     if (enVivoLeido.status === 'rejected') captureRouteFailure(enVivoLeido.reason, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'en-vivo' })
+    // Sin la 060 (`conProgreso` en falso) o sin lectura, «empezó» no se puede saber: la planilla no ofrece ese estado.
+    const estadoDisponible = Boolean(enVivo?.conProgreso)
     const enVivoPorAlumno = new Map((enVivo?.alumnos ?? []).map((a) => [a.userId, a]))
 
     // LS489b: la tarea manda. Si no existe, 404 aunque la lectura de alumnos haya fallado; si existe, una falla de cualquiera de las dos es la de siempre.
@@ -129,6 +132,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({
       tarea: { id: Number(tarea.id), titulo: tarea.title, materia: tarea.subject_name?.trim() || null },
       invitados,
+      estadoDisponible,
       alumnos: filas
         .filter((f) => visibleParaAlumno(destinatario, f.user_id))
         .map((f) => ({

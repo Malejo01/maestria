@@ -115,7 +115,7 @@ describe('filtros combinados con orden', () => {
   })
 
   it('cuántos hay en cada chip', () => {
-    expect(cuantasPorFiltro(grupo)).toEqual({ todos: 5, nada: 1, debajo: 2, flojos: 3, empezaron: 0, sinEmpezar: 0 })
+    expect(cuantasPorFiltro(grupo)).toEqual({ todos: 5, nada: 1, debajo: 2, flojos: 3, empezaron: 5, sinEmpezar: 5 })
   })
 })
 
@@ -158,6 +158,12 @@ describe('EQB3.2 · filtros «Empezaron» y «Sin empezar»', () => {
   it('cada filtro deja sólo a los suyos', () => {
     expect(con('empezaron')).toEqual(['Beto', 'Dani'])
     expect(con('sinEmpezar')).toEqual(['Cora'])
+  })
+
+  it('sin `estado` en la fila no filtran: pasa todo, como «todos»', () => {
+    const sinDato = [fila('Ana', 'hecha'), fila('Beto', 'empezo')].map(({ estado: _e, ...resto }) => resto)
+    expect(filasVisibles(sinDato, { ...ESTADO_INICIAL, filtro: 'empezaron' })).toHaveLength(2)
+    expect(filasVisibles(sinDato, { ...ESTADO_INICIAL, filtro: 'sinEmpezar' })).toHaveLength(2)
   })
 
   it('se cuentan y se guardan en la URL', () => {
