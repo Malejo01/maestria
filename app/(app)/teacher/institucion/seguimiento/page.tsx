@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
@@ -16,7 +17,13 @@ import { generarSeguimiento, MATERIAS_FICTICIAS, type MateriaDeEntrada } from '@
 import { SEGUIMIENTO_CURSO as C, SEGUIMIENTO_EJEMPLO as T, TITULOS } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: TITULOS.seguimientoEjemplo }
+
+/** DE4 · El título sigue a la vista: con los cursos reales de la docente, el del h1; con el ejemplo (admin, coordinación), «de ejemplo». */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ i?: string | string[]; curso?: string | string[] }> }) {
+  const { curso } = await searchParams
+  const reales = await cursosReales(curso)
+  return { title: reales ? C.titulo : TITULOS.seguimientoEjemplo }
+}
 
 /**
  * Quién puede verla: el administrador (aunque no integre ninguna institución; puede pedir cualquier instituto con `?i=`) o la
@@ -35,7 +42,7 @@ async function puedeVerla(): Promise<{ admin: boolean; institucionId: number | n
  * ejemplo) y solo si tiene cursos. Sin `?curso=` abre el primero que todavía cumple; con `?curso=` de otra persona, cerrado o que dejó
  * de cumplir, es 404 (igual que uno que no existe). Con cursos pero ninguno visible: `vista` null (estado vacío, no el ejemplo). Devuelve null si no corresponde la vista real: sigue el ejemplo de BV6.
  */
-async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: { id: number; nombre: string }[]; vista: VistaDelCurso | null; sugerir: Awaited<ReturnType<typeof leerParaSugerir>> } | null> {
+const cursosReales = cache(async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: { id: number; nombre: string }[]; vista: VistaDelCurso | null; sugerir: Awaited<ReturnType<typeof leerParaSugerir>> } | null> {
   if (!(await cursosDisponibles())) return null
   if (await getAdminViewer()) return null
   const viewer = await getTeacherViewer()
@@ -58,7 +65,7 @@ async function cursosReales(curso: string | string[] | undefined): Promise<{ cur
     if (vista) return { cursos, vista, sugerir: await paraSugerir(viewer.id, vista.cursoId) }
   }
   return { cursos, vista: null, sugerir: null }
-}
+})
 
 /** CI3 · Lo que hace falta para «Sugerir temas» (`leerParaSugerir` da null sin la 077). Un fallo acá no tira el seguimiento: el bloque no se dibuja. */
 async function paraSugerir(docenteId: string, cursoId: number) {
