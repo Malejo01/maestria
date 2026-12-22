@@ -12,6 +12,7 @@ import { ERRORES_API } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { leerEnVivo } from '@/lib/en-vivo-server'
 import { resumenDeCasillas } from '@/lib/en-vivo'
+import { armarTemas, intentoDesdeFila, temasDeIntentos, temasFlojosDeUnaTarea } from '@/lib/alumnos-docente'
 
 export const dynamic = 'force-dynamic'
 
@@ -72,7 +73,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     // LS489: la lista de alumnos con sus intentos no depende de la tarea (el grupo ya se comprobó en loadContext): se leen juntas.
     // Si la tarea no existe, se responde 404 igual que antes (la lectura de alumnos se descarta).
-    const [tareasLeidas, filasLeidas, enVivoLeido] = await Promise.allSettled([
+    const [tareasLeidas, filasLeidas, enVivoLeido, respuestasLeidas] = await Promise.allSettled([
       sql`
         SELECT a.id, q.title, q.subject_name,
                to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
@@ -98,7 +99,32 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       ` as unknown as Promise<FilaDeAlumnoEnTarea[]>,
       // EQB3.2: quién empezó y no terminó sale de lo mismo que lee «En vivo» (una lectura, sin tablas nuevas).
       leerEnVivo(context.classroomId, context.assignmentId),
+      // EQB8.1: los temas de cada alumno en ESTA tarea, de todos juntos en una consulta (no una por alumno). Mismo cálculo que la ficha (`leerTemas`), acotado a la tarea.
+      sql`
+        SELECT att.id, att.user_id, att.assignment_id, att.topics,
+               att.correct_answers, att.total_questions, att.ungraded_answers,
+               to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
+               (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
+                  FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n
+                          FROM quiz_answers q WHERE q.quiz_attempt_id = att.id
+                         GROUP BY q.topic_name, q.is_correct) g) AS respuestas
+        FROM quiz_attempts att
+        WHERE att.assignment_id = ${context.assignmentId}
+          AND att.classroom_id = ${context.classroomId}
+          -- Solo el mejor intento de cada alumno, el mismo que da mejor y aciertos.
+          AND att.id = (SELECT b.id FROM quiz_attempts b WHERE b.user_id = att.user_id AND b.assignment_id = att.assignment_id ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1)
+      ` as unknown as Promise<Record<string, unknown>[]>,
     ])
+    // Sin esa lectura (falla): sin temas, y el mensaje queda como antes.
+    let flojosPorAlumno = new Map<string, string[]>()
+    if (respuestasLeidas.status === 'fulfilled') {
+      try {
+        const porAlumno = temasDeIntentos(respuestasLeidas.value.map(intentoDesdeFila), { sinRespaldo: true })
+        flojosPorAlumno = new Map([...porAlumno].map(([userId, temas]) => [userId, temasFlojosDeUnaTarea(armarTemas(temas))]))
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'temas-flojos' })
+      }
+    } else captureRouteFailure(respuestasLeidas.reason, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'temas-flojos' })
     // Sin «En vivo» (sin la 060, o falla): quien no entregó queda «sin empezar», como antes.
     const enVivo = enVivoLeido.status === 'fulfilled' ? enVivoLeido.value : null
     if (enVivoLeido.status === 'rejected') captureRouteFailure(enVivoLeido.reason, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'en-vivo' })
@@ -145,6 +171,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           mejor: numero(f.mejor),
           promedio: numero(f.promedio),
           ultimo: f.ultimo,
+          // EQB8.1: los temas flojos de este alumno en la tarea (vacío si no hay datos de tema).
+          temasFlojos: flojosPorAlumno.get(f.user_id) ?? [],
           // BM2b: los aciertos del mejor intento (para «Contarle cómo le fue»); null si no hay ninguno calificado.
           aciertos: f.mejor_calificadas !== null && Number(f.mejor_calificadas) > 0 ? { correctas: Number(f.mejor_correctas ?? 0), total: Number(f.mejor_calificadas) } : null,
         })),

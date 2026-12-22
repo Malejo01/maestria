@@ -84,6 +84,8 @@ export interface AlumnoEnTarea {
   ultimo: string | null
   /** BM2b: los aciertos del mejor intento (null si no hay ninguno calificado). */
   aciertos?: { correctas: number; total: number } | null
+  /** EQB8.1 · Los temas en los que anda flojo en esta tarea (ruta vieja o sin datos de tema: vacío). */
+  temasFlojos?: string[]
   /** EQB3.2 · Hecha, empezó (adentro sin entregar) o sin empezar; sin el dato (ruta vieja), se deduce de los intentos. */
   estado?: 'hecha' | 'empezo' | 'sin_empezar'
   respondidas?: number | null
@@ -113,8 +115,7 @@ export function filasDeTarea(alumnos: AlumnoEnTarea[], conEstado = true): FilaDe
     promedio: alumno.mejor,
     mejor: alumno.mejor,
     ultimaActividad: alumno.ultimo,
-    // EQB5.4 · La fila no trae temas por alumno (la ruta de la tarea no los devuelve): sin consulta nueva, `reforzar` va vacío.
-    temasFlojos: 0,
+    temasFlojos: alumno.temasFlojos?.length ?? 0,
     ...(conEstado ? { estado: estadoDeAlumno(alumno) } : {}),
     alumno,
   }))
@@ -315,7 +316,7 @@ export function PlanillaDeTarea({
                             <ContarComoLeFue
                               etiqueta={W.contarComoLeFue}
                               para={alumno.nombre}
-                              mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: [], materia: materia ?? mensaje.tarea, aciertos: alumno.aciertos ?? null })}
+                              mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: alumno.temasFlojos ?? [], materia: materia ?? mensaje.tarea, aciertos: alumno.aciertos ?? null })}
                             />
                           )}
                         </span>

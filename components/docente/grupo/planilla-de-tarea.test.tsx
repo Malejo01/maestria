@@ -47,6 +47,31 @@ describe('PlanillaDeTarea · «Contarle cómo le fue» (BM2b)', () => {
   })
 })
 
+describe('PlanillaDeTarea · EQB8.1 · el mensaje nombra lo flojo', () => {
+  const planilla = (alumno: Record<string, unknown>) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'Matemática · tarea del 10/12', materia: 'Matemática' }, alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: true, intentos: 1, mejor: 5, promedio: 5, ultimo: '2026-12-10T12:00:00.000Z', ...alumno }] }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Matemática · tarea del 10/12" mensaje={{ tarea: 'Matemática · tarea del 10/12', hasta: null, link: 'https://x/aula/ABC' }} />)
+  }
+  const abrir = async () => {
+    await userEvent.setup().click(await screen.findByRole('button', { name: new RegExp(MENSAJES_WHATSAPP.botones.contarComoLeFue) }))
+    return (screen.getByLabelText(MENSAJES_WHATSAPP.dialogo.mensaje) as HTMLTextAreaElement).value
+  }
+
+  it('un alumno flojo recibe un mensaje que nombra el tema y no dice «seguí así»', async () => {
+    planilla({ mejor: 7, aciertos: { correctas: 7, total: 10 }, temasFlojos: ['Fracciones'] })
+    const texto = await abrir()
+    expect(texto).toContain('Fracciones')
+    expect(texto).not.toContain('seguí así')
+  })
+
+  it('sin temas (ruta vieja o preguntas sin tema), el mensaje queda como antes', async () => {
+    planilla({ mejor: 7, aciertos: { correctas: 7, total: 10 } })
+    const texto = await abrir()
+    expect(texto).toContain('acertaste 7 de 10')
+    expect(texto).toContain('seguí así')
+  })
+})
+
 describe('PlanillaDeTarea · LS95b · sesión vencida', () => {
   it('un 500 muestra «Reintentar» (control)', async () => {
     responderConError(500, { error: 'Se cayó' })
