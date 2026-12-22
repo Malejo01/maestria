@@ -8,6 +8,7 @@ const rapido = () => userEvent.setup({ delay: null })
 import { TareasDelGrupo } from './tareas-del-grupo'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /**
  * Tanda AF · AF1. Cerrar y reabrir UNA tarea, «Entregaron X de N» y «Quién falta»,
@@ -22,7 +23,11 @@ vi.mock('next/navigation', () => ({
 }))
 let consultaActual = ''
 const reemplazar = vi.hoisted(() => vi.fn())
-vi.mock('@/components/share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
+// EQB6.2 · El diálogo de la copia, reducido a lo que importa acá: abierto muestra un botón que lo cierra.
+vi.mock('@/components/share-quiz-dialog', () => ({
+  ShareQuizDialog: (p: { open: boolean; onOpenChange: (abre: boolean) => void }) =>
+    p.open ? <button type="button" onClick={() => p.onOpenChange(false)}>cerrar-copia</button> : null,
+}))
 vi.mock('./planilla-de-tarea', () => ({ PlanillaDeTarea: (p: { tareaId: number; particular?: boolean }) => <div data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))} /> }))
 
 const tarea = (id: number, extra: Partial<TareaDelInforme> = {}): TareaDelInforme => ({
@@ -374,6 +379,57 @@ describe('TareasDelGrupo — la presentación nueva (AF1)', () => {
     dibujar([tarea(10, { teacherQuizId: 3 })])
     expect(screen.getByRole('button', { name: empieza(T.quitar) })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Duplicar/ })).toBeTruthy()
+  })
+})
+
+describe('TareasDelGrupo — duplicar (EQB6.2)', () => {
+  const filaCopia = { id: 77, title: 'Tarea de prueba 10 (copia)', questions: [] }
+  function simularDuplicar() {
+    let resolver!: (r: Response) => void
+    const espera = new Promise<Response>((r) => (resolver = r))
+    llamadas = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        llamadas.push({ url, init })
+        if (url.endsWith('/duplicar')) return espera
+        return url.endsWith('/en-vivo') ? new Promise<Response>(() => {}) : Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      }),
+    )
+    return () => resolver(new Response(JSON.stringify({ quiz: filaCopia }), { status: 200 }))
+  }
+  const duplicados = () => llamadas.filter((l) => l.url.endsWith('/duplicar'))
+
+  it('mientras espera: aria-disabled (no disabled), el foco queda, dice «Duplicando…» y un segundo Enter no crea otra copia', async () => {
+    const responder = simularDuplicar()
+    dibujar([tarea(10, { teacherQuizId: 3 })])
+    const usuario = rapido()
+    const boton = screen.getByRole('button', { name: /^Duplicar/ })
+    boton.focus()
+    await usuario.keyboard('{Enter}')
+    const ocupado = await screen.findByRole('button', { name: /^Duplicando/ })
+    expect(ocupado.getAttribute('aria-disabled')).toBe('true')
+    expect((ocupado as HTMLButtonElement).disabled).toBe(false)
+    await vaciarPromesas()
+    expect(document.activeElement).toBe(ocupado)
+    expect(ocupado.textContent).toBe('Duplicando…')
+    expect(document.querySelector('[data-anuncio-duplicar]')?.textContent).toBe('Duplicando…')
+    await usuario.keyboard('{Enter}')
+    await usuario.click(ocupado)
+    expect(duplicados()).toHaveLength(1)
+    await act(async () => responder())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'cerrar-copia' })).toBeTruthy())
+    expect(duplicados()).toHaveLength(1)
+  })
+
+  it('al cerrar el diálogo, el foco vuelve a «Duplicar» de la tarea original', async () => {
+    const responder = simularDuplicar()
+    dibujar([tarea(10, { teacherQuizId: 3 })])
+    const usuario = rapido()
+    await usuario.click(screen.getByRole('button', { name: /^Duplicar/ }))
+    await act(async () => responder())
+    await usuario.click(await screen.findByRole('button', { name: 'cerrar-copia' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Duplicar/ })))
   })
 })
 
