@@ -2,7 +2,7 @@
 
 import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import type { SeccionDocente } from '@/lib/navegacion'
-import { INICIO_DOCENTE, MIS_ALUMNOS, MIS_TAREAS, NAVEGACION, PANEL_DOCENTE } from '@/lib/textos'
+import { MIS_ALUMNOS, MIS_TAREAS, NAVEGACION, PANEL_DOCENTE } from '@/lib/textos'
 
 /**
  * Lo que se ve en el panel del docente mientras se leen los datos: la misma
@@ -158,14 +158,13 @@ export function EsqueletoHoy() {
 }
 
 /**
- * EQB4.1 · «Para hoy» mientras se lee: la tarjeta con su título y filas de alto fijo (h-64), no un hueco en blanco.
+ * EQB4.1 · «Para hoy» mientras se lee: la tarjeta con su título y filas de alto fijo (h-40), no un hueco en blanco.
  * Al llegar los datos, lo de abajo se corre lo mínimo.
  */
 export function EsqueletoParaHoy() {
   return (
-    <div data-reserva="para-hoy" className={`${TARJETA} h-64 overflow-hidden`}>
+    <div data-reserva="para-hoy" className={`${TARJETA} h-40 overflow-hidden`}>
       <ZonaDeCarga etiqueta={PANEL_DOCENTE.cargando.paraHoy} className="space-y-3">
-        <h2 className="cuerpo font-bold text-texto">{INICIO_DOCENTE.titulo}</h2>
         {[0, 1, 2].map((fila) => (
           <div key={fila} className="flex items-center justify-between gap-3 rounded-md border border-borde px-3 py-2">
             <Esqueleto className="h-4 w-56 max-w-full" />

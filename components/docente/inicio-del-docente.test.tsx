@@ -57,7 +57,7 @@ describe('InicioDelDocente (AG3)', () => {
     const pendiente = { datos: null, fallo: false, leer: async () => {} } as never
     const { container, rerender } = render(<InicioDelDocente tareas={[]} lectura={pendiente} arranque={null} />)
     const reserva = container.querySelector('[data-reserva="para-hoy"]')
-    expect(reserva?.className).toContain('h-64')
+    expect(reserva?.className).toContain('h-40')
     expect(screen.getByRole('status').textContent).toContain('Cargando lo de hoy…')
     rerender(<InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={null} />)
     expect(container.querySelector('[data-reserva="para-hoy"]')).toBeNull()

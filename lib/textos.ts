@@ -436,7 +436,8 @@ export const ESTA_SEMANA = {
     fila: (nombre: string, entregaron: number, no: number) => `${nombre} · ${entregaron} de ${entregaron + no} ${entregaron === 1 ? 'entregó' : 'entregaron'}`,
     tarea: (titulo: string) => `Última tarea: ${titulo}`,
     sinTarea: (nombre: string) => `${nombre} · sin tareas a la vista esta semana`,
-    verQuien: 'Ver quién entregó',
+    /** Lleva a los que faltan (`faltan=<tarea>`). */
+    verQuien: 'Ver quién falta',
     recordarles: 'Recordarles',
     /** Para «Copiar resumen». */
     renglon: (nombre: string, entregaron: number, no: number, tarea: string) =>
@@ -4407,7 +4408,7 @@ export const INICIO_DOCENTE = {
   sinAprobar: {
     texto: (n: number) => (n === 1 ? 'Tenés 1 tarea sin aprobar.' : `Tenés ${n} tareas sin aprobar.`),
     boton: 'Revisar tareas',
-    etiqueta: (n: number) => (n === 1 ? 'Revisar y aprobar la tarea sin aprobar' : `Revisar y aprobar las ${n} tareas sin aprobar`),
+    etiqueta: (n: number) => (n === 1 ? 'Revisar tareas: 1 sin aprobar' : `Revisar tareas: ${n} sin aprobar`),
   },
   sinPracticar: {
     uno: (a: string) => `${a} no practicó esta semana.`,
@@ -4441,7 +4442,7 @@ export const INICIO_DOCENTE = {
   revisarCortas: {
     texto: (n: number) => (n === 1 ? '1 respuesta corta para revisar.' : `${n} respuestas cortas para revisar.`),
     boton: 'Revisar cortas',
-    etiqueta: (n: number) => (n === 1 ? 'Revisar la respuesta corta que corrigió la IA' : `Revisar las ${n} respuestas cortas que corrigió la IA`),
+    etiqueta: (n: number) => (n === 1 ? 'Revisar cortas: 1 respuesta que corrigió la IA' : `Revisar cortas: ${n} respuestas que corrigió la IA`),
   },
   /** LS5 · Alguien está rindiendo ahora: la línea de arriba de «Para hoy». */
   rindiendo: {

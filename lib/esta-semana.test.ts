@@ -238,7 +238,7 @@ describe('AT2 · particulares y cursos', () => {
     const r = resumenDeLaSemana([alumno('Ana', { soloParticular: true, intentos: 1, ejercicios: 3, correctas: 2, calificadas: 3 }), alumno('Beto', { soloParticular: false })])
     const curso = armarCursoDeLaSemana({ ...datos, miembros: [{ userId: 'b', nombre: 'Beto' }], entregaron: new Set(), invitados: [] })
     const texto = textoParaCopiar(r, AHORA, [curso])
-    expect(texto).toContain('3.º B: 0 entregaron y 1 no, de Fracciones.')
+    expect(texto).toContain('3.º B: 0 de 1 entregaron Fracciones.')
     expect(texto).toContain('Ana practicó 3 ejercicios')
     expect(texto).not.toContain('Beto:')
   })
