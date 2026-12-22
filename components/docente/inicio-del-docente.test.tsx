@@ -148,3 +148,40 @@ describe('la tarjeta del lunes (AY1)', () => {
     expect(screen.getByRole('link', { name: T.rindiendo.etiqueta(1) }).getAttribute('href')).toBe('/teacher/grupos/4?pesta%C3%B1a=tareas&tarea=9')
   })
 })
+
+describe('«Para hoy» en el HTML del servidor (EQB8.5)', () => {
+  const entregaron = (n: number) => Array.from({ length: n }, (_, i) => ({ nombre: `Alumno ${i}`, practico: false, activo: true, tareasEntregadas: 1, intentos: 1, ejercicios: 0 }))
+  const conEntregas = (n: number) =>
+    ({ datos: { resumen: { total: 24, filas: entregaron(n) }, examenes: [], ultimaTarea: null, programaPendiente: null, entregasPorTarea: [{ tareaId: 5, titulo: 'EQB Tarea 1', entregaron: n, total: 24 }] }, fallo: false, leer: async () => {} }) as never
+
+  it('con la semana leída y dos o más entregas, el HTML del servidor trae la tarjeta aunque el arranque no haya informado', async () => {
+    const { renderToString } = await import('react-dom/server')
+    const html = renderToString(<InicioDelDocente tareas={[]} lectura={conEntregas(3)} arranque={undefined} />)
+    expect(html).toContain('data-inicio-docente')
+    expect(html).toContain('data-urgente="entregaron"')
+    expect(html).not.toContain('data-reserva="para-hoy"')
+  })
+
+  it('con una sola entrega sigue esperando al arranque (no dibuja una fila que después podría desaparecer)', async () => {
+    const { renderToString } = await import('react-dom/server')
+    const html = renderToString(<InicioDelDocente tareas={[]} lectura={conEntregas(1)} arranque={undefined} />)
+    expect(html).toContain('data-reserva="para-hoy"')
+    expect(html).not.toContain('data-urgente="entregaron"')
+  })
+
+  it('hidrata sobre ese HTML sin avisos de desajuste', async () => {
+    const { renderToString } = await import('react-dom/server')
+    const { hydrateRoot } = await import('react-dom/client')
+    const aviso = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const contenedor = document.createElement('div')
+    contenedor.innerHTML = renderToString(<InicioDelDocente tareas={[]} lectura={conEntregas(3)} arranque={undefined} />)
+    document.body.appendChild(contenedor)
+    await act(async () => {
+      hydrateRoot(contenedor, <InicioDelDocente tareas={[]} lectura={conEntregas(3)} arranque={undefined} />)
+    })
+    const avisos = aviso.mock.calls.map((c) => String(c[0]))
+    aviso.mockRestore()
+    contenedor.remove()
+    expect(avisos.filter((m) => /hydrat|did not match/i.test(m))).toEqual([])
+  })
+})

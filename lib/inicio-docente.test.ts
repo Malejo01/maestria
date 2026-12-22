@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarInicio, type EntradaDelInicio } from './inicio-docente'
+import { armarInicio, arranqueSabidoPorLaSemana, type EntradaDelInicio } from './inicio-docente'
 
 const base: EntradaDelInicio = {
   examenes: [],
@@ -198,5 +198,16 @@ describe('CE5 · «Ver quién entregó» lleva al grupo, en Tareas', () => {
   it('sin el dato, queda como antes (el detalle de «Esta semana»)', () => {
     const u = armarInicio(entradas).urgentes.find((x) => x.tipo === 'entregaron')
     expect(u?.href).toBe('#esta-semana-titulo')
+  })
+})
+
+describe('arranqueSabidoPorLaSemana (EQB8.5)', () => {
+  it('con dos o más alumnos que entregaron el arranque no puede estar en «lista»: se sabe sin esperarlo', () => {
+    expect(arranqueSabidoPorLaSemana(2)).toBe(null)
+    expect(arranqueSabidoPorLaSemana(23)).toBe(null)
+  })
+  it('con menos de dos no se sabe: hay que esperar al arranque', () => {
+    expect(arranqueSabidoPorLaSemana(0)).toBeUndefined()
+    expect(arranqueSabidoPorLaSemana(1)).toBeUndefined()
   })
 })
