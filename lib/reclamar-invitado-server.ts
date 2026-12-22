@@ -85,8 +85,11 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
       sql`UPDATE ai_usage_log SET user_id = ${userId}, is_guest = false WHERE user_id = ${guestId}`,
       // L0: las asignaciones y los diagnósticos que eran sólo para el invitado (y las materias del portal).
       ...consultasDelTraspasoDeInvitado(guestId, userId, { la052, la076, la079, la028 }),
-      sql`UPDATE users SET claimed_by_user_id = ${userId}, updated_at = NOW() WHERE id = ${guestId}`,
+      // Con `claimed_by_user_id IS NULL`: dos pedidos a la vez con cuentas distintas no se pisan (el que llega segundo no la reescribe).
+      sql`UPDATE users SET claimed_by_user_id = ${userId}, updated_at = NOW() WHERE id = ${guestId} AND claimed_by_user_id IS NULL`,
     ])) as { id: unknown }[][]
+    // Índices de `resultados`: [0] es `UPDATE quiz_attempts … RETURNING id` y [4] es `UPDATE classroom_members … RETURNING id`
+    // (los otros no devuelven filas). El test 2 de reclamar-invitado-server.test.ts fija el orden de la transacción: si se mueve, se rompe.
     movedAttempts = resultados[0].length
     movedMemberships = resultados[4].length
   } catch (error) {
@@ -117,7 +120,7 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
     await sql`UPDATE ai_usage_log SET user_id = ${userId}, is_guest = false WHERE user_id = ${guestId}`
     await traspasarDeInvitadoACuenta(guestId, userId)
     await sql`
-      UPDATE users SET claimed_by_user_id = ${userId}, updated_at = NOW() WHERE id = ${guestId}
+      UPDATE users SET claimed_by_user_id = ${userId}, updated_at = NOW() WHERE id = ${guestId} AND claimed_by_user_id IS NULL
     `
     movedAttempts = intentos.length
     movedMemberships = membresias.length

@@ -75,8 +75,8 @@ describe('reclamarInvitado (CX1, DC1)', () => {
     ])
   })
 
-  it('3 · con 42P01 (falta una migración) hace el camino paso a paso de siempre y termina con claimed: true', async () => {
-    m.tx.mockRejectedValueOnce(Object.assign(new Error('no existe'), { code: '42P01' }))
+  it.each(['42P01', '42703'])('3 · con %s (falta una migración) hace el camino paso a paso de siempre y termina con claimed: true', async (code) => {
+    m.tx.mockRejectedValueOnce(Object.assign(new Error('no existe'), { code }))
     const r = await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', 'Ana')
     expect(r).toEqual({ claimed: true, movedAttempts: 1, movedMemberships: 0 })
     expect(m.orden).toEqual([
@@ -100,6 +100,20 @@ describe('reclamarInvitado (CX1, DC1)', () => {
     expect(m.sueltas).toEqual([])
     expect(m.orden).not.toContain('UPDATE users SET claimed_by_user_id')
     expect(m.contexto).not.toHaveBeenCalled()
+  })
+
+  it('la sentencia final lleva `claimed_by_user_id IS NULL` (dos pedidos con cuentas distintas no se pisan), en la transacción y en el respaldo', async () => {
+    const textos: string[] = []
+    const base = m.sql.getMockImplementation()!
+    m.sql.mockImplementation((partes: TemplateStringsArray, ...v: unknown[]) => {
+      if (partes.join('?').includes('UPDATE users SET claimed_by_user_id')) textos.push(partes.join('?'))
+      return base(partes, ...v)
+    })
+    await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', null)
+    m.tx.mockRejectedValueOnce(Object.assign(new Error('no existe'), { code: '42P01' }))
+    await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', null)
+    expect(textos).toHaveLength(3) // 1 de la primera transacción + 1 armada en la segunda (que falló) + 1 del respaldo
+    for (const t of textos) expect(t).toMatch(/WHERE id = \? AND claimed_by_user_id IS NULL/)
   })
 
   it('un invitado ya reclamado da ya_reclamado y no mueve nada', async () => {
