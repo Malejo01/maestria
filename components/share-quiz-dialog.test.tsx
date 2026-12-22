@@ -8,7 +8,7 @@ import { ShareQuizDialog } from './share-quiz-dialog'
 import type { TeacherQuiz } from '@/lib/types'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
-import { MANDAR_A_ALUMNOS } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, TAREA_PARA_VARIOS } from '@/lib/textos'
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ classrooms: [], alumnos: [] }), { status: 200 })))
@@ -901,6 +901,11 @@ describe('ShareQuizDialog · EQB18.1: errores al mandar', () => {
   ])('particular, %s: la variante sin «grupo», elegida por código', async (codigo, esperado) => {
     const alerta = await mandarConError('particular', { error: 'Un texto nuevo del grupo.', codigo })
     await waitFor(() => expect(alerta.textContent).toBe(esperado))
+  })
+
+  it('particular, yaMandada al mandar a todos: sin «grupo»', async () => {
+    const alerta = await mandarConError('particular', { error: TAREA_PARA_VARIOS.yaMandada, codigo: 'yaMandada' })
+    await waitFor(() => expect(alerta.textContent).toBe(TAREA_PARA_VARIOS.yaMandadaParticular))
   })
 
   it('particular, servidor sin código: se reconoce el texto', async () => {

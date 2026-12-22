@@ -5437,6 +5437,11 @@ export const FICHA_PREPARACION = {
 /** AD3a · Mandar «al grupo» una tarea que ya se mandó a algunos alumnos. */
 export const TAREA_PARA_VARIOS = {
   yaMandada: 'Esta tarea ya se mandó a algunos alumnos. Para mandarla a todo el grupo, retirala primero.',
+  /** EQB18.1b · Decisión 20: la docente particular. */
+  yaMandadaParticular: 'Esta tarea ya se mandó a algunos alumnos. Para mandarla a todos los de la materia, retirala primero.',
+  /** EQB18.2: un diagnóstico de un solo alumno no se abre al resto. */
+  diagnosticoIndividual: 'Este diagnóstico es de un solo alumno. Para mandarlo a todo el grupo, retiralo primero.',
+  diagnosticoIndividualParticular: 'Este diagnóstico es de un solo alumno. Para mandarlo a todos los de la materia, retiralo primero.',
 } as const
 
 /** AD3 · «Mandar la práctica que le corresponde a cada uno», en el reporte del diagnóstico de un grupo. */

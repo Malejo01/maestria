@@ -19,7 +19,7 @@ vi.mock('@/lib/classrooms-server', () => ({
 
 import { POST } from './route'
 import { olvidarLa052 } from '@/lib/destinatarios-server'
-import { MANDAR_A_ALUMNOS } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, TAREA_PARA_VARIOS } from '@/lib/textos'
 
 /** La asignación que ya existe, y su lista (un Set: como el índice único de la 052). */
 let paraVarios: boolean
@@ -27,6 +27,7 @@ let lista: Set<string>
 let vence: Date | null
 /** EQB17.4: la individual de antes (028): a quién va solo, y qué tipo de tarea es. */
 let soloUsuario: string | null
+let soloInvitacion: string | null
 let tipo: string | null
 let consultas: string[]
 
@@ -37,6 +38,7 @@ beforeEach(() => {
   lista = new Set(['julieta'])
   vence = null
   soloUsuario = null
+  soloInvitacion = null
   tipo = null
   consultas = []
   getTeacherViewer.mockResolvedValue({ id: 'docente', email: 'd@example.com' })
@@ -48,7 +50,19 @@ beforeEach(() => {
     if (q.includes('FROM teacher_programs')) return [{ subject_name: 'Lengua', units: [{ id: 'u1' }] }]
     if (q.includes('FROM teacher_quizzes')) return [{ id: 4, teacher_program_id: 31, status: 'saved', tipo }]
     if (q.includes('FROM classroom_members')) return (valores[1] as string[]).filter((id) => id !== 'ajeno').map((user_id) => ({ user_id }))
-    if (q.includes('SELECT a.id, a.para_varios')) return [{ id: 50, para_varios: paraVarios, due_at: vence, solo_user_id: soloUsuario, solo_invitacion_id: null }]
+    if (q.includes('SELECT a.id, a.para_varios')) return [{ id: 50, para_varios: paraVarios, due_at: vence, solo_user_id: soloUsuario, solo_invitacion_id: soloInvitacion }]
+    // EQB18.2: el camino «a todo el grupo».
+    if (q.includes("to_jsonb(a) ->> 'para_varios'")) return [{ id: 50, para_varios: String(paraVarios), solo_user_id: soloUsuario, solo_invitacion_id: soloInvitacion }]
+    if (q.startsWith(' UPDATE classroom_assignments') && q.includes('solo_user_id = NULL')) {
+      // La misma fila (sus intentos cuelgan de ella): una sola sentencia con las condiciones nuevas y sin destinatario.
+      expect(q).toContain('solo_invitacion_id = NULL')
+      expect(q).toContain('max_attempts = ')
+      expect(valores.at(-1)).toBe(50)
+      soloUsuario = null
+      soloInvitacion = null
+      return [{ id: 50 }]
+    }
+    if (q.includes('INSERT INTO classroom_assignments ') && q.includes('ON CONFLICT')) return [{ id: 50 }]
     if (q.includes('WITH previa')) {
       // Una sola sentencia: la marca, solo_* en NULL y las filas van juntas.
       for (const parte of ['FOR UPDATE', 'UPDATE classroom_assignments', 'para_varios = TRUE', 'solo_user_id = NULL', 'INSERT INTO classroom_assignment_alumnos', 'ON CONFLICT DO NOTHING'])
@@ -171,5 +185,45 @@ describe('EQB17.4 · la tarea ya está mandada a uno solo', () => {
     tipo = 'diagnostico'
     expect((await mandar('clara')).status).toBe(409)
     expect([soloUsuario, paraVarios, lista.size]).toEqual(['julieta', false, 0])
+  })
+})
+
+describe('EQB18.2 · mandar a todo el grupo una tarea individual', () => {
+  const aTodos = (extra: Record<string, unknown> = {}) =>
+    POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ teacherQuizId: 4, ...extra }) }), { params: Promise.resolve({ id: '9' }) })
+  const borroOInserto = () => consultas.some((q) => q.includes('INSERT INTO classroom_assignments') || q.includes('DELETE'))
+
+  beforeEach(() => {
+    paraVarios = false
+    lista = new Set()
+  })
+
+  it.each([
+    ['de un alumno con cuenta', 'julieta', null],
+    ['de una invitación', null, '12'],
+  ])('%s: la abre a todos en la misma asignación', async (_caso, usuario, invitacion) => {
+    soloUsuario = usuario
+    soloInvitacion = invitacion
+    const res = await aTodos()
+    expect(res.status).toBe(200)
+    expect((await res.json()).assignment.id).toBe(50)
+    expect([soloUsuario, soloInvitacion, paraVarios, lista.size]).toEqual([null, null, false, 0])
+    expect(borroOInserto()).toBe(false)
+  })
+
+  it('un diagnóstico de un solo alumno no se abre: 409 con su código y sin tocar nada', async () => {
+    soloUsuario = 'julieta'
+    tipo = 'diagnostico'
+    const res = await aTodos()
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: TAREA_PARA_VARIOS.diagnosticoIndividual, codigo: 'yaIndividual' })
+    expect(soloUsuario).toBe('julieta')
+    expect(borroOInserto()).toBe(false)
+    expect(consultas.some((q) => q.startsWith(' UPDATE'))).toBe(false)
+  })
+
+  it('una del grupo se vuelve a mandar como siempre', async () => {
+    expect((await aTodos()).status).toBe(200)
+    expect(borroOInserto()).toBe(true)
   })
 })

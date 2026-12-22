@@ -1,4 +1,4 @@
-import { MANDAR_A_ALUMNOS, REVISA_Y_APROBA } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, REVISA_Y_APROBA, TAREA_PARA_VARIOS } from '@/lib/textos'
 import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
 import type { AlumnoDestinatario, MotivoSinTarea } from '@/lib/destinatarios-server'
 
@@ -90,6 +90,9 @@ const PARA_LA_PARTICULAR = [
   { codigo: 'yaAsignada', texto: E.yaAsignada, particular: E.yaAsignadaParticular },
   { codigo: 'alumnoAjeno', texto: E.alumnoAjeno, particular: E.alumnoAjenoParticular },
   { codigo: 'yaCerro', texto: E.yaCerro, particular: E.yaCerroParticular },
+  // Los dos de mandar a todo el grupo (los responde la ruta, no `crearTareaParaAlumnos`).
+  { codigo: 'yaMandada', texto: TAREA_PARA_VARIOS.yaMandada, particular: TAREA_PARA_VARIOS.yaMandadaParticular },
+  { codigo: 'yaIndividual', texto: TAREA_PARA_VARIOS.diagnosticoIndividual, particular: TAREA_PARA_VARIOS.diagnosticoIndividualParticular },
 ]
 
 /** El error del servidor en palabras de la particular. Se elige por `codigo`; sin código (servidor viejo), por el texto. */

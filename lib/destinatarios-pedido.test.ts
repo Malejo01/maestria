@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { errorParaLaParticular, leerDestinatariosDelPedido, respuestaDelMotivo, MAXIMO_DE_DESTINATARIOS } from '@/lib/destinatarios-pedido'
-import { MANDAR_A_ALUMNOS } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, TAREA_PARA_VARIOS } from '@/lib/textos'
 
 describe('AS2 · leer destinatarios del pedido', () => {
   it('sin el campo: al grupo, como siempre', () => {
@@ -58,6 +58,8 @@ describe('EQB18.1 · la variante de la docente particular', () => {
     ['yaAsignada', E.yaAsignada, E.yaAsignadaParticular],
     ['alumnoAjeno', E.alumnoAjeno, E.alumnoAjenoParticular],
     ['yaCerro', E.yaCerro, E.yaCerroParticular],
+    ['yaMandada', TAREA_PARA_VARIOS.yaMandada, TAREA_PARA_VARIOS.yaMandadaParticular],
+    ['yaIndividual', TAREA_PARA_VARIOS.diagnosticoIndividual, TAREA_PARA_VARIOS.diagnosticoIndividualParticular],
   ] as const
 
   it.each(variantes)('%s: se elige por código, diga lo que diga el texto', (codigo, _texto, particular) => {
@@ -71,5 +73,11 @@ describe('EQB18.1 · la variante de la docente particular', () => {
     expect(errorParaLaParticular(E.fechas, 'fechas')).toBe(E.fechas)
     expect(errorParaLaParticular('cualquier cosa')).toBe('cualquier cosa')
     expect(errorParaLaParticular('cualquier cosa', 'toString')).toBe('cualquier cosa')
+  })
+})
+
+describe('EQB18.1b y 18.2 · las variantes de mandar a todos no dicen «grupo»', () => {
+  it.each([TAREA_PARA_VARIOS.yaMandadaParticular, TAREA_PARA_VARIOS.diagnosticoIndividualParticular])('%s', (texto) => {
+    expect(texto).not.toMatch(/grupo/i)
   })
 })

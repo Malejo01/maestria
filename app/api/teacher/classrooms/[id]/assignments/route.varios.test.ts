@@ -44,7 +44,7 @@ describe('POST /api/teacher/classrooms/[id]/assignments (AD3a) · una tarea que 
     filas.previa = [{ para_varios: 'true' }]
     const res = await pedir()
     expect(res.status).toBe(409)
-    expect((await res.json()).error).toBe(TAREA_PARA_VARIOS.yaMandada)
+    expect(await res.json()).toEqual({ error: TAREA_PARA_VARIOS.yaMandada, codigo: 'yaMandada' })
     expect(textos().some((q) => q.includes('INSERT INTO classroom_assignments'))).toBe(false)
     expect(textos().some((q) => q.includes('UPDATE teacher_quizzes'))).toBe(false)
   })
