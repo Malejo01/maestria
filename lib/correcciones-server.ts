@@ -18,6 +18,9 @@ export interface EnsayoParaCorregir {
   intentoId: number
   alumno: string
   grupo: string
+  /** EQB3.3b · Para juntar por pregunta sin mezclar homónimos. */
+  grupoId: number
+  tareaId: number
   tarea: string
   consigna: string
   guia: string
@@ -35,7 +38,7 @@ async function filasDeEnsayos(teacherId: string, respuestaId?: number): Promise<
   return (await sql`
     SELECT a.id AS respuesta_id, a.question_index, a.question_text, a.answer_payload, a.created_at,
            att.id AS intento_id, att.user_id,
-           COALESCE(m.display_name, u.name, 'Alumno') AS alumno, c.name AS grupo,
+           COALESCE(m.display_name, u.name, 'Alumno') AS alumno, c.name AS grupo, c.id AS grupo_id, asg.id AS tarea_id,
            q.title, q.questions, q.subject_name,
            ce.sugerencia
     FROM quiz_answers a
@@ -65,6 +68,8 @@ function armar(f: Fila): EnsayoParaCorregir {
     intentoId: Number(f.intento_id),
     alumno: String(f.alumno),
     grupo: String(f.grupo),
+    grupoId: Number(f.grupo_id),
+    tareaId: Number(f.tarea_id),
     tarea: String(f.title),
     consigna: String(f.question_text ?? pregunta.question ?? ''),
     guia: String(pregunta.explanation ?? ''),

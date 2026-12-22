@@ -112,4 +112,36 @@ describe('BM2a · «Corregir respuestas»', () => {
     expect(container.querySelectorAll('[data-pregunta]')).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: 'Confirmar y mostrar al alumno' })).toHaveLength(2)
   })
+
+  it('EQB3.3b · dos homónimos (otro grupo o tarea con el mismo nombre y consigna) no se mezclan', () => {
+    const otro = { ...ensayo(2), grupoId: 9, tareaId: 9 } as unknown as EnsayoParaCorregir
+    const { container } = render(<Correcciones inicial={[{ ...ensayo(1), grupoId: 1, tareaId: 1 } as unknown as EnsayoParaCorregir, otro]} />)
+    expect(container.querySelectorAll('[data-pregunta]')).toHaveLength(2)
+  })
+
+  it('EQB3.3b · distinta guía o criterios con la misma consigna tampoco se mezclan', () => {
+    const otro = { ...ensayo(2), rubrica: [{ criterio: 'Otro' }] } as unknown as EnsayoParaCorregir
+    const { container } = render(<Correcciones inicial={[ensayo(1), otro]} />)
+    expect(container.querySelectorAll('[data-pregunta]')).toHaveLength(2)
+  })
+
+  it('EQB3.3b · una sola región viva propia: el contador es texto común', () => {
+    const { container } = render(<Correcciones inicial={[ensayo(1), ensayo(2)]} />)
+    expect(container.querySelector('[data-faltan]')?.getAttribute('role')).toBeNull()
+  })
+
+  it('EQB3.3b · al confirmar la última de una pregunta, el foco va al encabezado de la que sigue; si no hay más, al aviso', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true, nota: 8 })))
+    const otra = { ...ensayo(2), consigna: 'Comparás' } as EnsayoParaCorregir
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), otra]} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Confirmar y mostrar al alumno' })[0])
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('[data-titulo-de-pregunta="2"]')))
+  })
+
+  it('EQB3.3b · sin más preguntas, el foco va a la región del aviso', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true, nota: 8 })))
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar y mostrar al alumno' }))
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('[data-aviso-de-correccion]')))
+  })
 })

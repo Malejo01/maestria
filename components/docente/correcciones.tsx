@@ -41,7 +41,7 @@ function haySugerencia(s: Correccion | null | undefined): s is Correccion {
 }
 
 /** EQB3.3 · Los ensayos de una misma pregunta (grupo + tarea + consigna) van juntos. */
-const claveDeGrupo = (e: EnsayoParaCorregir) => JSON.stringify([e.grupo, e.tarea, e.consigna])
+const claveDeGrupo = (e: EnsayoParaCorregir) => JSON.stringify([e.grupoId, e.tareaId, e.grupo, e.tarea, e.consigna, e.guia, e.rubrica])
 
 function TarjetaDeEnsayo({
   ensayo,
@@ -241,7 +241,8 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
     }
     return a
   })
-  const aEnfocar = useRef<number | null>(null)
+  // A dónde va el foco tras confirmar: el primer control de la próxima, el encabezado del grupo siguiente o la región del aviso.
+  const aEnfocar = useRef<{ ensayo: number } | { grupo: number } | 'aviso' | null>(null)
   const regionDelAviso = useRef<HTMLDivElement>(null)
   // BM2a · Al confirmar, la tarjeta desaparece: la confirmación (región siempre montada, así se anuncia) se lleva a la vista.
   useEffect(() => {
@@ -249,10 +250,12 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
   }, [aviso])
   // «Pasar al siguiente»: el foco va al primer control de la que se abrió.
   useEffect(() => {
-    if (aEnfocar.current === null) return
-    const id = aEnfocar.current
+    const destino = aEnfocar.current
+    if (destino === null) return
     aEnfocar.current = null
-    document.querySelector<HTMLElement>(`[data-ensayo="${id}"] input, [data-ensayo="${id}"] textarea`)?.focus()
+    if (destino === 'aviso') regionDelAviso.current?.focus()
+    else if ('ensayo' in destino) document.querySelector<HTMLElement>(`[data-ensayo="${destino.ensayo}"] input, [data-ensayo="${destino.ensayo}"] textarea`)?.focus()
+    else document.querySelector<HTMLElement>(`[data-titulo-de-pregunta="${destino.grupo}"]`)?.focus()
   }, [ensayos])
 
   const grupos: Grupo[] = []
@@ -264,7 +267,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
   }
 
   const estadoDelAviso = (
-    <div ref={regionDelAviso} role="status" data-aviso-de-correccion="">
+    <div ref={regionDelAviso} role="status" tabIndex={-1} className="outline-none" data-aviso-de-correccion="">
       {aviso && <p className="cuerpo-s text-texto">{aviso}</p>}
     </div>
   )
@@ -289,7 +292,14 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
       if (hay) n.add(siguiente.respuestaId)
       return n
     })
-    if (hay) aEnfocar.current = siguiente.respuestaId
+    if (hay) aEnfocar.current = { ensayo: siguiente.respuestaId }
+    else {
+      // Era la última de su pregunta: el foco va al encabezado de la pregunta que sigue, o al aviso si no hay más.
+      const claves = [...new Set(ensayos.map(claveDeGrupo))]
+      const proxima = claves[claves.indexOf(claveDeGrupo(e)) + 1]
+      const primeroDeLaProxima = proxima === undefined ? undefined : ensayos.find((x) => claveDeGrupo(x) === proxima)
+      aEnfocar.current = primeroDeLaProxima ? { grupo: primeroDeLaProxima.respuestaId } : 'aviso'
+    }
     // La nota que quedó en el intento, con el mismo formato que las cortas («8,6 sobre 10»); sin ella (respuesta vieja), el aviso de siempre.
     setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, notaEnPantalla(nota)))
   }
@@ -305,19 +315,19 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
               <p className="nota text-texto-suave">
                 {primero.grupo} · {T.tarea(primero.tarea)}
               </p>
-              <h2 className="cuerpo-l whitespace-pre-line text-texto">
+              <h2 tabIndex={-1} data-titulo-de-pregunta={primero.respuestaId} className="cuerpo-l whitespace-pre-line text-texto outline-none">
                 <span className="nota block font-semibold text-texto">{T.consigna}</span>
                 {primero.consigna}
               </h2>
               {primero.guia && (
                 <div className="space-y-1">
-                  <h3 className="nota font-semibold text-texto">{T.guia}</h3>
+                  <h4 className="nota font-semibold text-texto">{T.guia}</h4>
                   <p className="cuerpo-s whitespace-pre-line text-texto-suave">{primero.guia}</p>
                 </div>
               )}
               {primero.rubrica.length > 0 && (
                 <div className="space-y-1">
-                  <h3 className="nota font-semibold text-texto">{T.criterios}</h3>
+                  <h4 className="nota font-semibold text-texto">{T.criterios}</h4>
                   <ul className="list-disc space-y-0.5 pl-5 cuerpo-s text-texto">
                     {primero.rubrica.map((c, i) => (
                       <li key={i}>{c.criterio}</li>
@@ -325,7 +335,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
                   </ul>
                 </div>
               )}
-              <p role="status" className="nota font-semibold text-texto" data-faltan="">
+              <p className="nota font-semibold text-texto" data-faltan="">
                 {T.faltan(g.ensayos.length, g.total)}
               </p>
             </header>
