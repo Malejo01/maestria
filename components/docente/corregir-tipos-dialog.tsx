@@ -146,9 +146,7 @@ export function CorregirTiposDialog({
         <div data-testid="corregir-lista" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 pb-3">
         {error && !propuestas ? (
           // Sin `detalle`: CargaFallida muestra su mensaje propio y no el texto crudo del servidor.
-          <div className="-my-8">
-            <CargaFallida que={T.queCargamos} onReintentar={() => setVuelta((n) => n + 1)} />
-          </div>
+          <CargaFallida compacta que={T.queCargamos} onReintentar={() => setVuelta((n) => n + 1)} />
         ) : !propuestas ? (
           <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
             <Cargando /> {T.buscando}

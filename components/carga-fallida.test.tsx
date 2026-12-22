@@ -42,4 +42,12 @@ describe('CargaFallida', () => {
     const fuente = readFileSync(join(__dirname, 'carga-fallida.tsx'), 'utf8')
     expect(fuente).not.toMatch(/text-(destructive|primary|foreground|muted-foreground)|text-\[\d|font-mono|\bw-\d|\bh-\d/)
   })
+  it('EQB12.3 · compacta: sin el aire de pantalla entera (para diálogos y tarjetas)', () => {
+    const { container, rerender } = render(<CargaFallida que="x" onReintentar={() => {}} />)
+    expect((container.firstChild as HTMLElement).className).toContain('py-12')
+    rerender(<CargaFallida compacta que="x" onReintentar={() => {}} />)
+    const raiz = container.firstChild as HTMLElement
+    expect(raiz.className).toContain('py-4')
+    expect(raiz.className).not.toContain('py-12')
+  })
 })
