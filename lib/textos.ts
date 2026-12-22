@@ -3311,7 +3311,7 @@ export const AUTODIDACTA = {
         ...(practicas > 0 ? [practicas === 1 ? '1 práctica gratis' : `${practicas} prácticas gratis`] : []),
         ...(diagnosticos > 0 ? [diagnosticos === 1 ? '1 diagnóstico' : `${diagnosticos} diagnósticos`] : []),
       ]
-      return `Este mes te quedan ${partes.join(' y ')}. El ${renueva} se renuevan.`
+      return partes.length > 0 ? `Este mes te quedan ${partes.join(' y ')}. El ${renueva} se renuevan.` : `El ${renueva} se renuevan tus prácticas gratis.`
     },
     /** Solo para quien practica sin cuenta: el pase se saca con la cuenta. */
     paraElPase: 'Para sacar un pase tenés que entrar con Google. Tu avance de acá pasa a tu cuenta.',
@@ -8291,7 +8291,8 @@ export const BANCO_DEL_PROGRAMA = {
   retirar: {
     boton: 'Retirar',
     botonDe: (clave: string) => `Retirar la pregunta ${clave}`,
-    titulo: '¿Retirar esta pregunta?',
+    /** Borrador (COM9a): el nombre de lo que se pierde es el enunciado, recortado (sin el id técnico). */
+    titulo: (enunciado: string) => `¿Retirar «${enunciado.length > 60 ? `${enunciado.slice(0, 57).trimEnd()}…` : enunciado}»?`,
     detalle: 'Deja de servirse a las alumnas. No se borra: queda guardada como retirada.',
     confirmar: 'Sí, retirar',
     cancelar: 'Cancelar',

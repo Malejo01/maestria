@@ -173,11 +173,11 @@ describe('BancoDelPrograma: lo que se ve de un tema lleno', () => {
 })
 
 describe('BancoDelPrograma: retirar', () => {
-  it('el título del diálogo no lleva el id técnico y el enunciado va debajo', async () => {
+  it('el título del diálogo nombra la pregunta por su enunciado, sin el id técnico, y el enunciado va debajo', async () => {
     render(<BancoDelPrograma {...base} />)
     fireEvent.click(screen.getByRole('button', { name: T.retirar.botonDe(T.preguntas.clave(5, 'abcdef1234567890')) }))
     const dialogo = await screen.findByRole('alertdialog')
-    expect(within(dialogo).getByText('¿Retirar esta pregunta?')).toBeTruthy()
+    expect(within(dialogo).getByText('¿Retirar «¿Cuánto es 2 más 2?»?')).toBeTruthy()
     expect(dialogo.textContent).not.toContain('#5')
     expect(within(dialogo).getByText('¿Cuánto es 2 más 2?')).toBeTruthy()
   })

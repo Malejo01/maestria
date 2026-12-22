@@ -181,7 +181,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
       {pedido?.tipo === 'retirar' && (
         <ConfirmarAccion
           abierto
-          titulo={T.retirar.titulo}
+          titulo={T.retirar.titulo(pedido.pregunta.texto)}
           detalle={T.retirar.detalle}
           textoConfirmar={T.retirar.confirmar}
           textoCancelar={T.retirar.cancelar}
