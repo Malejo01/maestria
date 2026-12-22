@@ -46,7 +46,7 @@ describe('MisGrupos — según la modalidad (AF1)', () => {
   it('particular con un grupo: «Tu link para alumnos» en la tarjeta', async () => {
     simular([fila(1, 'Física de Prueba')])
     render(<MisGrupos materias={[]} modalidad="particular" />)
-    expect(await screen.findByText(MIS_GRUPOS.particular.titulo)).toBeTruthy()
+    expect(await screen.findByText(MIS_GRUPOS.particular.rotuloTarjeta)).toBeTruthy()
     expect(screen.getByText(MIS_GRUPOS.particular.explicacion('COD1'))).toBeTruthy()
   })
 
@@ -54,7 +54,7 @@ describe('MisGrupos — según la modalidad (AF1)', () => {
     simular([fila(1, 'Física de Prueba')])
     render(<MisGrupos materias={[]} modalidad="curso" />)
     expect(await screen.findByRole('link', { name: 'Física de Prueba: abrir el grupo' })).toBeTruthy()
-    expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
+    expect(screen.queryByText(MIS_GRUPOS.particular.rotuloTarjeta)).toBeNull()
   })
 
   it('sin grupos: el particular lee su vacío y el de curso, el de siempre', async () => {

@@ -93,7 +93,7 @@ describe('tarjeta de grupo — modalidad (AF1, AC1)', () => {
 
   it('particular: «Tu link para alumnos», la materia como enlace, el link con «Copiar link», la explicación y cuántos entraron', () => {
     conModalidad(true)
-    const titulo = screen.getByText(MIS_GRUPOS.particular.titulo)
+    const titulo = screen.getByText(MIS_GRUPOS.particular.rotuloTarjeta)
     // El enlace de apertura es la materia (no el nombre del grupo).
     const materia = screen.getByRole('link', { name: 'Matemática' })
     expect(materia.getAttribute('href')).toBe('/teacher/grupos/4')
@@ -112,7 +112,7 @@ describe('tarjeta de grupo — modalidad (AF1, AC1)', () => {
 
   it('curso: no cambia — sin «Tu link para alumnos» y con el link debajo del nombre', () => {
     conModalidad(false)
-    expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
+    expect(screen.queryByText(MIS_GRUPOS.particular.rotuloTarjeta)).toBeNull()
     expect(screen.queryByText(MIS_GRUPOS.particular.explicacion('XYZ789'))).toBeNull()
     const nombre = screen.getByRole('link', { name: 'Matemática 1 Virtual: abrir el grupo' })
     const copiar = screen.getByRole('button', { name: 'Copiar link del grupo Matemática 1 Virtual' })
@@ -125,7 +125,7 @@ describe('tarjeta de grupo — modalidad (AF1, AC1)', () => {
         <TarjetaDeGrupo grupo={grupo} materia="Matemática" ocupado={false} alCerrar={vi.fn()} />
       </ul>,
     )
-    expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
+    expect(screen.queryByText(MIS_GRUPOS.particular.rotuloTarjeta)).toBeNull()
   })
 })
 

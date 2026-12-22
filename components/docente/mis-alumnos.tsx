@@ -42,6 +42,7 @@ import { cn } from '@/lib/utils'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
+import { primerNombreDe } from '@/lib/nombres-cortos'
 
 type Vista = 'lista' | 'planilla'
 type Orden = 'reciente' | 'examen'
@@ -452,7 +453,7 @@ function Fila({
   const rinde = avisoDeExamen(alumno.fechaExamen ?? null, ahora)
   const aviso = rinde && <span className="nota block font-semibold text-texto">{rinde}</span>
   const quien = (
-    <span className="min-w-0 flex-1 basis-40">
+    <span className="min-w-0 flex-1">
       <span title={alumno.nombre} className="cuerpo block break-words text-texto">{alumno.nombre}</span>
       <span title={alumno.contexto} className="nota block break-words text-texto-suave">{alumno.contexto}</span>
       {aviso}
@@ -462,26 +463,29 @@ function Fila({
   // J2: quien todavía no entró también tiene ficha (la de su invitación).
   if (alumno.pendiente || !alumno.userId) {
     return (
-      <div className={cn(CLASE_FILA, 'relative')}>
-        <Inicial nombre={alumno.nombre} />
-        {alumno.pendiente ? (
-          <Link
-            href={`/teacher/alumnos/invitacion/${alumno.pendiente.invitacionId}`}
-            className="flex min-h-11 min-w-0 flex-1 basis-40 flex-col justify-center rounded-sm after:absolute after:inset-0 after:rounded-lg after:content-['']"
-          >
-            {/* O17: el nombre accesible empieza por lo que se lee en pantalla (WCAG 2.5.3). */}
-            <span className="sr-only">{T.verFichaDe} </span>
-            {quien}
-          </Link>
-        ) : (
-          quien
-        )}
+      <div className={cn(CLASE_FILA, 'relative')} data-fila-pendiente>
+        {/* EQB1.4: el avatar y el nombre van en una fila; el estado y las acciones, debajo (sin el hueco de 390). */}
+        <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:flex-1 sm:basis-0" data-quien>
+          <Inicial nombre={alumno.nombre} />
+          {alumno.pendiente ? (
+            <Link
+              href={`/teacher/alumnos/invitacion/${alumno.pendiente.invitacionId}`}
+              className="flex min-h-11 min-w-0 flex-1 basis-0 flex-col justify-center rounded-sm after:absolute after:inset-0 after:rounded-lg after:content-['']"
+            >
+              {/* O17: el nombre accesible empieza por lo que se lee en pantalla (WCAG 2.5.3). */}
+              <span className="sr-only">{T.verFichaDe} </span>
+              {quien}
+            </Link>
+          ) : (
+            quien
+          )}
+        </div>
         <span className="nota text-texto-suave">{T.todaviaNoEntro}</span>
         {alumno.pendiente && (
           <span className="relative z-10 flex items-center gap-2">
             <Boton variante="secundario" asChild>
-              <EnlaceExterno href={`/aula/${alumno.pendiente.codigo}`} aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink, alumno.nombre)}>
-                {T.verLink}
+              <EnlaceExterno href={`/aula/${alumno.pendiente.codigo}`} aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink(primerNombreDe(alumno.nombre)), alumno.nombre)}>
+                {T.verLink(primerNombreDe(alumno.nombre))}
               </EnlaceExterno>
             </Boton>
             <Boton

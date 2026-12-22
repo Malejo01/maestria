@@ -83,7 +83,7 @@ export function TarjetaDeGrupo({
         // El particular no «tiene un grupo»: tiene un link por materia. Sin nombre de grupo repetido
         // ni «Cerrar grupo» (eso se hace desde la página del grupo).
         <div className="flex flex-col gap-2">
-          <p className="nota text-texto-suave">{T.particular.titulo}</p>
+          <p className="nota text-texto-suave">{T.particular.rotuloTarjeta}</p>
           <h2 className="titulo-m text-texto">
             <a
               href={ruta}

@@ -545,7 +545,8 @@ export const MIS_ALUMNOS = {
   },
   vista: { etiqueta: 'Cómo ver el listado', lista: 'Lista', planilla: 'Planilla' },
   todaviaNoEntro: 'Todavía no entró',
-  verLink: 'Ver su link',
+  /** EQB1.4 · El link personal dice de quién es y que es solo suyo (el de la materia es para todos). */
+  verLink: (nombre: string) => `Link de ${nombre} (solo suyo)`,
   quitar: (nombre: string) => `Quitar a ${nombre} del listado`,
   /** O17: va como texto oculto delante del nombre, para que lo que se lee esté en el nombre accesible. */
   verFichaDe: 'Ver la ficha de',
@@ -859,8 +860,14 @@ export const FICHA_PEDAGOGICA = {
   fallo: 'No se pudo guardar. Probá de nuevo.',
   sinNombre: 'El nombre no puede quedar vacío.',
   todaviaNoEntro: 'Todavía no entró',
-  pasaleElLink: 'Cuando entre con este link, la ficha pasa a ser suya.',
-  verLink: 'Ver su link',
+  /** EQB1.4 · Con el nombre de pila; sin nombre, «Cuando entre con su link…». */
+  pasaleElLink: (nombre?: string | null) => {
+    const de = nombre?.trim()
+    return de ? `Cuando ${de} entre con su link, vas a ver acá cómo le va.` : 'Cuando entre con su link, vas a ver acá cómo le va.'
+  },
+  /** EQB1.4 · Lo que todavía no está en la ficha de quien no entró. */
+  aparecenCuando: 'Cuando haga una tarea, acá van a aparecer «Contarle cómo le fue» y «Compartir informe».',
+  verLink: (nombre: string) => `Link de ${nombre} (solo suyo)`,
   rinde: { hoy: 'Rinde hoy', manana: 'Rinde mañana', en: (dias: number) => `Rinde en ${contar(dias, 'día', 'días')}` },
 } as const
 
@@ -1567,13 +1574,13 @@ export const MIS_GRUPOS = {
   /** AG2 · La acción de la barra del docente de curso. */
   agregarCorto: '+ Grupo',
   /** AG2 · «Copiar tu link» en la cabecera de Alumnos (particular) y los pasos entre las dos listas. */
-  copiarTuLink: 'Copiar tu link',
+  copiarTuLink: 'Copiar link de la materia (para todos)',
   noSeCopio: 'No se pudo copiar. Probá de nuevo.',
   titulo: 'Mis cursos',
   tituloParticular: 'Tu link para alumnos',
   verAlumnos: 'Ver todos tus alumnos',
   verGrupos: 'Ver tus grupos',
-  verLink: 'Ver tu link',
+  verLink: 'Ver link de la materia (para todos)',
   /** AG · búsqueda y filtro cuando hay muchos grupos. */
   busqueda: {
     buscar: 'Buscar un grupo por nombre o materia',
@@ -1599,6 +1606,8 @@ export const MIS_GRUPOS = {
   /** AF1: al docente particular el grupo no se le presenta como un curso, sino como su link. */
   particular: {
     titulo: 'Tu link para alumnos',
+    /** EQB1.4 · Rótulo de la tarjeta en la pantalla del link: el título de la pantalla ya dice «Tu link para alumnos». */
+    rotuloTarjeta: 'Link de la materia (para todos)',
     vacio: {
       titulo: 'Todavía no tenés un link para tus alumnos',
       detalle: 'Se arma solo cuando sumás un alumno o mandás una tarea desde una materia.',
