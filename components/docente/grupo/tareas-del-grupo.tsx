@@ -7,7 +7,7 @@ import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { tareaDeLaUrl } from '@/lib/quien-hizo'
 import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useReducedMotion } from 'framer-motion'
 import { Trash2, Users } from 'lucide-react'
@@ -88,6 +88,10 @@ export function TareasDelGrupo({
   const [ocupada, setOcupada] = useState<number | null>(null)
   // W2: la copia que se está mandando a otro grupo.
   const [copia, setCopia] = useState<TeacherQuiz | null>(null)
+  // EQB6.2 · La tarea que se está duplicando (el pedido tarda unos segundos) y adónde vuelve el foco al cerrar el diálogo.
+  const [duplicando, setDuplicando] = useState<number | null>(null)
+  const duplicandoRef = useRef(false)
+  const focoAlCerrar = useRef<{ original: number; copiaQuizId: number | null } | null>(null)
   // AF1: cerrar una tarea pregunta antes; la fecha que tenía se guarda para poder deshacer.
   // «Ahora» se fija al abrir y se renueva cuando una tarea cambia: leer el reloj en el render no es puro.
   const [ahora, setAhora] = useState(() => Date.now())
@@ -138,16 +142,46 @@ export function TareasDelGrupo({
   }
 
   async function duplicar(tarea: TareaDelInforme) {
-    if (!tarea.teacherQuizId) return
-    setOcupada(tarea.id)
+    // EQB6.2 · Un segundo Enter mientras espera no crea otra copia (el botón sigue recibiendo el foco, por eso no es `disabled`).
+    if (!tarea.teacherQuizId || duplicandoRef.current || ocupada === tarea.id) return
+    duplicandoRef.current = true
+    setDuplicando(tarea.id)
+    setError(null)
     const res = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${tarea.teacherQuizId}/duplicar`, { method: 'POST' })
-    setOcupada(null)
+    duplicandoRef.current = false
+    setDuplicando(null)
     if ('error' in res) {
       setError(DUPLICAR_TAREA.noSePudo)
       return
     }
+    focoAlCerrar.current = { original: tarea.id, copiaQuizId: null }
     setCopia(tareaDesdeFila(res.data.quiz))
   }
+
+  /** EQB6.2 · Al cerrar el diálogo de la copia, el foco vuelve a «Duplicar» de la tarea original; si la copia aparece en la lista, a la suya. */
+  function irAlBotonDuplicar(selector: string) {
+    document.querySelector<HTMLElement>(selector)?.focus()
+  }
+  function alCerrarLaCopia() {
+    const quizDeLaCopia = copia?.id ?? null
+    const destino = focoAlCerrar.current
+    setCopia(null)
+    alCambiar()
+    if (destino) {
+      focoAlCerrar.current = { ...destino, copiaQuizId: quizDeLaCopia }
+      // Radix devuelve el foco al desmontar el diálogo; esto va después, para que gane el botón correcto.
+      setTimeout(() => irAlBotonDuplicar(`[data-duplicar-de="${destino.original}"]`), 0)
+    }
+  }
+  // La copia mandada aparece en la lista cuando el grupo se vuelve a leer: el foco pasa a su tarjeta.
+  useEffect(() => {
+    const destino = focoAlCerrar.current
+    if (!destino || destino.copiaQuizId === null) return
+    const propia = tareas.find((t) => t.teacherQuizId === destino.copiaQuizId)
+    if (!propia) return
+    focoAlCerrar.current = null
+    irAlBotonDuplicar(`[data-duplicar-de="${propia.id}"]`)
+  }, [tareas])
   const delGrupo = tareas.filter((t) => !t.individual)
   const faltanPorTarea = useQuienFaltaDelGrupo(
     grupoId,
@@ -166,6 +200,18 @@ export function TareasDelGrupo({
   const tareaAbierta = delGrupo.find((t) => t.id === pedida?.id) ?? null
   const individualAbierta = individualesDe(tareas).find((t) => t.id === pedida?.id) ?? null
   const planillaRef = useRef<HTMLDivElement>(null)
+  // EQB6.3b · H06: la región se nombra con el título visible de la planilla; Escape la oculta y vuelve a «Ocultar».
+  const idTituloPlanilla = useId()
+  const botonOcultarRef = useRef<HTMLButtonElement>(null)
+  function escapeOculta(e: KeyboardEvent<HTMLElement>) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return
+    // Un menú o un diálogo abierto desde la planilla cierra con su propio Escape.
+    if ((e.target as HTMLElement).closest('[role="menu"], [role="dialog"], [role="alertdialog"]')) return
+    e.preventDefault()
+    const boton = botonOcultarRef.current
+    verQuienes(null)
+    boton?.focus()
+  }
   const sinMovimiento = useReducedMotion()
   const idAbierta = tareaAbierta?.id ?? individualAbierta?.id ?? null
   // AT6b · «Ver quién» de «Esta semana» llega con `&faltan=<tarea>`: se abre «Quién falta» de esa tarea y la página va hasta ella.
@@ -304,6 +350,7 @@ export function TareasDelGrupo({
             <div className="flex flex-wrap gap-2">
               <Boton
                 data-recorrido="grupo-quienes"
+                ref={tareaAbierta?.id === tarea.id ? botonOcultarRef : undefined}
                 variante={tareaAbierta?.id === tarea.id ? 'principal' : 'secundario'}
                 aria-expanded={tareaAbierta?.id === tarea.id}
                 aria-controls={tareaAbierta?.id === tarea.id ? ID_PLANILLA : undefined}
@@ -328,12 +375,13 @@ export function TareasDelGrupo({
               {tarea.teacherQuizId && (
                 <Button
                   variant="ghost"
-                  className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
-                  aria-label={ETIQUETAS_ACCESIBLES.conContexto(particular ? T0.particular.duplicar : DUPLICAR_TAREA.botonGrupo, tarea.title)}
-                  disabled={ocupada === tarea.id}
+                  className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+                  data-duplicar-de={tarea.id}
+                  aria-label={ETIQUETAS_ACCESIBLES.conContexto(duplicando === tarea.id ? DUPLICAR_TAREA.duplicando : particular ? T0.particular.duplicar : DUPLICAR_TAREA.botonGrupo, tarea.title)}
+                  aria-disabled={duplicando !== null || ocupada === tarea.id || undefined}
                   onClick={() => void duplicar(tarea)}
                 >
-                  {particular ? T0.particular.duplicar : DUPLICAR_TAREA.botonGrupo}
+                  {duplicando === tarea.id ? DUPLICAR_TAREA.duplicando : particular ? T0.particular.duplicar : DUPLICAR_TAREA.botonGrupo}
                 </Button>
               )}
               <Button
@@ -359,12 +407,15 @@ export function TareasDelGrupo({
           id={ID_PLANILLA}
           role="region"
           aria-label={T0.planilla.titulo(tareaAbierta.title)}
+          aria-labelledby={idTituloPlanilla}
+          onKeyDown={escapeOculta}
           tabIndex={-1}
           data-planilla-abierta=""
           className="flex min-w-0 scroll-mt-24 flex-col gap-2 rounded-md border border-borde p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco sm:p-4"
         >
           <PlanillaDeTarea
             key={tareaAbierta.id}
+            idTitulo={idTituloPlanilla}
             grupoId={grupoId}
             tareaId={tareaAbierta.id}
             titulo={tareaAbierta.title}
@@ -430,8 +481,9 @@ export function TareasDelGrupo({
                 </span>
                 {/* EQB1.2 · «Ver quién la hizo» de Mis tareas también llega a una tarea armada para un solo alumno. */}
                 {individualAbierta?.id === tarea.id && (
-                  <div ref={planillaRef} className="flex w-full flex-col gap-3 border-t border-borde pt-4">
+                  <div ref={planillaRef} role="region" aria-label={T0.planilla.titulo(tarea.title)} aria-labelledby={idTituloPlanilla} onKeyDown={escapeOculta} className="flex w-full flex-col gap-3 border-t border-borde pt-4">
                     <Boton
+                      ref={botonOcultarRef}
                       variante="principal"
                       className="self-start"
                       aria-expanded
@@ -443,6 +495,7 @@ export function TareasDelGrupo({
                     </Boton>
                     <PlanillaDeTarea
                       key={tarea.id}
+                      idTitulo={idTituloPlanilla}
                       grupoId={grupoId}
                       tareaId={tarea.id}
                       titulo={tarea.title}
@@ -457,13 +510,12 @@ export function TareasDelGrupo({
           </ul>
         </div>
       )}
+      {/* EQB6.2 · La región de estado del grupo: dice «Duplicando…» mientras espera (ya estaba en la página, así que se anuncia). */}
+      <Anuncio texto={duplicando !== null ? DUPLICAR_TAREA.duplicando : null} data-anuncio-duplicar="" />
       <ShareQuizDialog
         open={copia !== null}
         onOpenChange={(abre) => {
-          if (!abre) {
-            setCopia(null)
-            alCambiar()
-          }
+          if (!abre) alCerrarLaCopia()
         }}
         quiz={copia}
         onExportMoodle={(formato) => copia && void exportarParaMoodleAlPedirlo(copia, formato)}

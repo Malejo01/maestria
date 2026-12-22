@@ -239,3 +239,38 @@ describe('PlanillaDeTarea · EQB3.2 · empezó / sin empezar', () => {
     expect(await screen.findByText(T.filtros.sinEmpezar(1))).toBeTruthy()
   })
 })
+
+describe('PlanillaDeTarea · EQB6.3b · H06 · título, «Saltar la lista»', () => {
+  const respuesta = () =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            tarea: { id: 5, titulo: 'Tarea', materia: 'Matemática' },
+            alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: false, intentos: 1, mejor: 7, promedio: 7, ultimo: '2026-12-10T12:00:00.000Z' }],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+
+  it('el h3 lleva el id que recibe', async () => {
+    respuesta()
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Tarea" idTitulo="titulo-x" />)
+    const titulo = await screen.findByRole('heading', { name: PAGINA_DEL_GRUPO.tareas.planilla.titulo('Tarea') })
+    expect(titulo.id).toBe('titulo-x')
+  })
+
+  it('«Saltar la lista» deja el foco en el contenedor de lo que sigue, que se anuncia por su título', async () => {
+    respuesta()
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Tarea" />)
+    const enlace = await screen.findByRole('link', { name: PAGINA_DEL_GRUPO.tareas.planilla.saltarLaLista })
+    await userEvent.setup().click(enlace)
+    const fin = document.getElementById(enlace.getAttribute('href')!.slice(1)) as HTMLElement
+    expect(document.activeElement).toBe(fin)
+    expect(fin.getAttribute('role')).toBe('group')
+    expect(fin.getAttribute('aria-labelledby')).toBe('mas-erradas-5')
+    expect(fin.compareDocumentPosition(document.querySelector('table')!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  })
+})

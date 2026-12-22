@@ -27,7 +27,7 @@ import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
 import { useToast } from '@/hooks/use-toast'
 import { PERFILES, type AreaId, type Caracter } from '@/lib/areas'
 import { caracterDeLaUnidad } from '@/lib/area-del-programa'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { esMateriaPendiente } from '@/lib/materia-pendiente'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
@@ -44,6 +44,7 @@ import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
  * temario se rehace en el bloque 4 del rediseño.
  */
 export function MisMaterias({ panel }: { panel: PanelDocente }) {
+  const idPanelDeFiltros = useId()
   // AN2: la demo ilumina la tarjeta de la materia de ejemplo, no la primera que haya.
   const ejemplos = useMateriaDeEjemplo()
   const {
@@ -309,6 +310,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 variant={showFilters ? 'default' : 'outline'}
                 className="min-h-11 h-auto whitespace-normal"
                 onClick={() => setShowFilters((prev) => !prev)}
+                aria-expanded={showFilters}
+                aria-controls={showFilters ? idPanelDeFiltros : undefined}
               >
                 <Filter className="w-4 h-4 mr-2" />
                 {MIS_MATERIAS.filtros}
@@ -316,7 +319,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             </div>
 
             {showFilters && (
-              <div className="space-y-3">
+              <div id={idPanelDeFiltros} className="space-y-3">
                 <Button
                   variant={showOnlyMySubjects ? 'default' : 'outline'}
                   className="min-h-11 h-auto whitespace-normal"
@@ -413,7 +416,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 be the extra step this was meant to remove. */}
             {!selectedSubject && (
               <div className="space-y-3">
-                <h2 className="titulo-m">{MMA.elegiUnaMateria}</h2>
+                <h1 className="titulo-m">{MMA.elegiUnaMateria}</h1>
                 <p className="cuerpo-s text-texto-suave">{MMA.elegiUnaDeTusMaterias}</p>
 
                 {/* Como en la lista: «todavía no cargaste» es un hecho recién cuando terminó la lectura. */}
@@ -422,7 +425,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 )}
                 {materiasLeidas && teacherPrograms.length === 0 && !materiasConError && (
                   <EstadoVacio
-                    nivel="h3"
+                    nivel="h2"
                     titulo={MIS_MATERIAS.vacio.titulo}
                     detalle={MIS_MATERIAS.vacio.detalle}
                     accion={<Boton onClick={() => setShowCreateWizard(true)}>{MIS_MATERIAS.vacio.crear}</Boton>}
@@ -441,7 +444,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="titulo-m break-words">{ARMAR_TAREA.pasoTemas}</h2>
+                    <h1 className="titulo-m break-words">{ARMAR_TAREA.pasoTemas}</h1>
                     <p className="cuerpo-s text-texto-suave">{MMA.elegiLosTemas}</p>
                   </div>
                   <Button

@@ -53,6 +53,8 @@ interface SubjectContentProps {
   classroomId?: number
   /** BD15 · Cómo se nombra la materia en el encabezado (con nivel y año si el nombre se repite). Sin él, el nombre. */
   etiqueta?: string
+  /** EQB6.3b · El nivel del título de la materia: `2` bajo el `h1` de Armar; `4` en Mis grupos, donde va bajo un `h3`. */
+  nivelDelTitulo?: 2 | 3 | 4
 }
 
 const MIN_QUESTION_COUNT = MIN_PREGUNTAS_POR_TAREA
@@ -96,7 +98,7 @@ const colorConfig = {
   }
 }
 
-export function SubjectContent({ subject, classroomId, etiqueta }: SubjectContentProps) {
+export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo = 2 }: SubjectContentProps) {
   const { selectedTopics, toggleTopic, setActiveView, startQuiz, getUsedQuestionIds, addTeacherQuiz, updateTeacherQuiz, userProfile, currentQuiz, tareaParaAlumno } = useAppStore()
   const [isLoading, setIsLoading] = useState(false)
   const [showModeDialog, setShowModeDialog] = useState(false)
@@ -647,7 +649,13 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         <div className={cn('p-4 text-texto-sobre-accion', colors.gradient)}>
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <div className="min-w-0">
-              <h3 className="titulo-m font-bold">{etiqueta ?? subject.name}</h3>
+              {nivelDelTitulo === 2 ? (
+                <h2 className="titulo-m font-bold">{etiqueta ?? subject.name}</h2>
+              ) : nivelDelTitulo === 3 ? (
+                <h3 className="titulo-m font-bold">{etiqueta ?? subject.name}</h3>
+              ) : (
+                <h4 className="titulo-m font-bold">{etiqueta ?? subject.name}</h4>
+              )}
               <p className="text-texto-sobre-accion cuerpo-s">{contar(subject.units.length, 'unidad', 'unidades')}</p>
             </div>
             {!rolConocido ? (

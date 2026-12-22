@@ -8,6 +8,7 @@ const rapido = () => userEvent.setup({ delay: null })
 import { TareasDelGrupo } from './tareas-del-grupo'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /**
  * Tanda AF · AF1. Cerrar y reabrir UNA tarea, «Entregaron X de N» y «Quién falta»,
@@ -22,8 +23,19 @@ vi.mock('next/navigation', () => ({
 }))
 let consultaActual = ''
 const reemplazar = vi.hoisted(() => vi.fn())
-vi.mock('@/components/share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
-vi.mock('./planilla-de-tarea', () => ({ PlanillaDeTarea: (p: { tareaId: number; particular?: boolean }) => <div data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))} /> }))
+// EQB6.2 · El diálogo de la copia, reducido a lo que importa acá: abierto muestra un botón que lo cierra.
+vi.mock('@/components/share-quiz-dialog', () => ({
+  ShareQuizDialog: (p: { open: boolean; onOpenChange: (abre: boolean) => void }) =>
+    p.open ? <button type="button" onClick={() => p.onOpenChange(false)}>cerrar-copia</button> : null,
+}))
+vi.mock('./planilla-de-tarea', () => ({
+  PlanillaDeTarea: (p: { tareaId: number; particular?: boolean; idTitulo?: string }) => (
+    <div data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))}>
+      <h3 id={p.idTitulo}>Titulo {p.tareaId}</h3>
+      <button type="button">dentro</button>
+    </div>
+  ),
+}))
 
 const tarea = (id: number, extra: Partial<TareaDelInforme> = {}): TareaDelInforme => ({
   id,
@@ -377,6 +389,75 @@ describe('TareasDelGrupo — la presentación nueva (AF1)', () => {
   })
 })
 
+describe('TareasDelGrupo — duplicar (EQB6.2)', () => {
+  const filaCopia = { id: 77, title: 'Tarea de prueba 10 (copia)', questions: [] }
+  function simularDuplicar() {
+    let resolver!: (r: Response) => void
+    const espera = new Promise<Response>((r) => (resolver = r))
+    llamadas = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        llamadas.push({ url, init })
+        if (url.endsWith('/duplicar')) return espera
+        return url.endsWith('/en-vivo') ? new Promise<Response>(() => {}) : Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      }),
+    )
+    return () => resolver(new Response(JSON.stringify({ quiz: filaCopia }), { status: 200 }))
+  }
+  const duplicados = () => llamadas.filter((l) => l.url.endsWith('/duplicar'))
+
+  it('mientras espera: aria-disabled (no disabled), el foco queda, dice «Duplicando…» y un segundo Enter no crea otra copia', async () => {
+    const responder = simularDuplicar()
+    dibujar([tarea(10, { teacherQuizId: 3 })])
+    const usuario = rapido()
+    const boton = screen.getByRole('button', { name: /^Duplicar/ })
+    boton.focus()
+    await usuario.keyboard('{Enter}')
+    const ocupado = await screen.findByRole('button', { name: /^Duplicando/ })
+    expect(ocupado.getAttribute('aria-disabled')).toBe('true')
+    expect((ocupado as HTMLButtonElement).disabled).toBe(false)
+    await vaciarPromesas()
+    expect(document.activeElement).toBe(ocupado)
+    expect(ocupado.textContent).toBe('Duplicando…')
+    expect(document.querySelector('[data-anuncio-duplicar]')?.textContent).toBe('Duplicando…')
+    await usuario.keyboard('{Enter}')
+    await usuario.click(ocupado)
+    expect(duplicados()).toHaveLength(1)
+    await act(async () => responder())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'cerrar-copia' })).toBeTruthy())
+    expect(duplicados()).toHaveLength(1)
+  })
+
+  it('con otra acción en curso sobre esa tarea, «Duplicar» no hace nada', async () => {
+    llamadas = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        llamadas.push({ url, init })
+        return init?.method === 'PATCH' || url.endsWith('/en-vivo') ? new Promise<Response>(() => {}) : Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      }),
+    )
+    dibujar([tarea(10, { teacherQuizId: 3, dueAt: '2020-01-01T00:00:00.000Z' })])
+    const usuario = rapido()
+    await usuario.click(screen.getByRole('button', { name: empieza(T.reabrir) }))
+    const boton = screen.getByRole('button', { name: /^Duplicar/ })
+    expect(boton.getAttribute('aria-disabled')).toBe('true')
+    await usuario.click(boton)
+    expect(duplicados()).toHaveLength(0)
+  })
+
+  it('al cerrar el diálogo, el foco vuelve a «Duplicar» de la tarea original', async () => {
+    const responder = simularDuplicar()
+    dibujar([tarea(10, { teacherQuizId: 3 })])
+    const usuario = rapido()
+    await usuario.click(screen.getByRole('button', { name: /^Duplicar/ }))
+    await act(async () => responder())
+    await usuario.click(await screen.findByRole('button', { name: 'cerrar-copia' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Duplicar/ })))
+  })
+})
+
 describe('TareasDelGrupo — AO7: En vivo encontrable', () => {
   const enVivoConAlguien = (url: string) =>
     url.endsWith('/en-vivo')
@@ -528,5 +609,55 @@ describe('TareasDelGrupo · EQB2.2 · la planilla abierta ocupa todo el ancho', 
     expect(region.previousElementSibling?.tagName).toBe('UL')
     expect(screen.getByRole('button', { name: /^Ocultar/ }).getAttribute('aria-controls')).toBe(region.id)
     expect(document.querySelectorAll('[data-planilla]')).toHaveLength(1)
+  })
+})
+
+describe('TareasDelGrupo · EQB6.3b · H06 · la región se nombra y Escape oculta', () => {
+  it('el grupo: aria-labelledby apunta al h3 de la planilla, también al cambiar de tarea', () => {
+    consultaActual = 'tarea=10'
+    const { rerender } = render(<TareasDelGrupo grupoId={4} tareas={[tarea(10), tarea(11)]} alCambiar={vi.fn()} />)
+    const region = () => document.querySelector('[data-planilla-abierta]') as HTMLElement
+    expect(region().getAttribute('aria-labelledby')).toBe(document.querySelector('[data-planilla="10"] h3')!.id)
+    consultaActual = 'tarea=11'
+    rerender(<TareasDelGrupo grupoId={4} tareas={[tarea(10), tarea(11)]} alCambiar={vi.fn()} />)
+    expect(region().getAttribute('aria-labelledby')).toBe(document.querySelector('[data-planilla="11"] h3')!.id)
+    expect(document.querySelector('[data-planilla="11"] h3')!.textContent).toBe('Titulo 11')
+  })
+
+  it('el grupo: Escape dentro de la planilla la oculta y devuelve el foco a «Ocultar»', async () => {
+    reemplazar.mockClear()
+    consultaActual = 'tarea=11'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10), tarea(11)]} alCambiar={vi.fn()} />)
+    const dentro = screen.getByRole('button', { name: 'dentro' })
+    dentro.focus()
+    await rapido().keyboard('{Escape}')
+    expect(String(reemplazar.mock.calls[0][0])).not.toContain('tarea=')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Ocultar/ }))
+  })
+
+  it('Escape que viene de un menú o diálogo abierto no oculta la planilla', async () => {
+    reemplazar.mockClear()
+    consultaActual = 'tarea=11'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10), tarea(11)]} alCambiar={vi.fn()} />)
+    const menu = document.createElement('div')
+    menu.setAttribute('role', 'menu')
+    const item = document.createElement('button')
+    menu.appendChild(item)
+    document.querySelector('[data-planilla="11"]')!.appendChild(menu)
+    item.focus()
+    await rapido().keyboard('{Escape}')
+    expect(reemplazar).not.toHaveBeenCalled()
+  })
+
+  it('el individual: región con aria-labelledby, y Escape oculta y devuelve el foco a «Ocultar»', async () => {
+    reemplazar.mockClear()
+    consultaActual = 'tareaDe=3'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(12, { teacherQuizId: 3, individual: true, destinatario: 'Lucía' })]} alCambiar={vi.fn()} particular />)
+    const region = screen.getByRole('region')
+    expect(region.getAttribute('aria-labelledby')).toBe(document.querySelector('[data-planilla="12"] h3')!.id)
+    screen.getByRole('button', { name: 'dentro' }).focus()
+    await rapido().keyboard('{Escape}')
+    expect(String(reemplazar.mock.calls[0][0])).not.toContain('tareaDe')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Ocultar/ }))
   })
 })

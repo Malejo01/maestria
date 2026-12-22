@@ -42,7 +42,6 @@ export const EXCEPCIONES_DE_TEXTOS: Record<string, string> = {
   'MODO_Y_CANTIDAD': 'El enfoque que se elige al generar.',
   'AVISOS_EN_VIVO.loteCaido': 'Un tramo de la generación no salió.',
   'GENERACION_FALLO': 'Es el error de generar.',
-  'ARMAR_TAREA.pasoTemas': 'Es el paso de generar («Armar el cuestionario»).',
   'TOPES_DOCENTE_TEXTOS.preguntas': 'El tope se muestra al generar y al guardar; LS448 toca esta misma línea: se decide al integrar.',
   'MAILS_DOCENTE': 'Cita lo que dice la pantalla de generar («Revisá y aprobá»).',
   'ELEGIR_TEMAS_DE_LA_MATERIA.titulo': 'Se eligen los temas con los que se genera.',

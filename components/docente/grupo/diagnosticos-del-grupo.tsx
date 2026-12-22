@@ -82,7 +82,7 @@ export function DiagnosticosDelGrupo({
         </p>
       ) : diagnosticos.length === 0 ? (
         <EstadoVacio
-          nivel="h3"
+          nivel="h2"
           className="border-0 p-0"
           titulo={PAGINA_DEL_GRUPO.diagnosticos.vacio.titulo}
           detalle={cerrado ? PAGINA_DEL_GRUPO.diagnosticos.vacio.cerrado : PAGINA_DEL_GRUPO.diagnosticos.vacio.detalle}

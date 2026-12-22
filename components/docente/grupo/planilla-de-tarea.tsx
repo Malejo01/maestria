@@ -133,7 +133,10 @@ export function PlanillaDeTarea({
   cerrada = false,
   materiaId = null,
   particular = false,
+  idTitulo,
 }: {
+  /** EQB6.3b · El id del título: la región que monta la planilla se nombra con él (`aria-labelledby`). */
+  idTitulo?: string
   /** EQB1.2 · Docente particular: el vacío no habla de «grupo». */
   particular?: boolean
   /** CI4 · La materia del grupo: «Armarle una tarea» desde el menú de la fila la lleva. */
@@ -156,6 +159,7 @@ export function PlanillaDeTarea({
   const { estado, cambiar } = useEstadoDePlanilla('t-')
 
   const [vuelta, setVuelta] = useState(0)
+  const idFinDeLista = useId()
   const leer = useCallback(() => setVuelta((n) => n + 1), [])
 
   useEffect(() => {
@@ -211,7 +215,7 @@ export function PlanillaDeTarea({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="cuerpo-s font-bold text-texto">{T.titulo(titulo)}</h3>
+        <h3 id={idTitulo} className="cuerpo-s font-bold text-texto">{T.titulo(titulo)}</h3>
         <Boton variante="secundario" disabled={visibles.length === 0} onClick={descargar}>
           <Download aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {T.descargar}
@@ -248,6 +252,18 @@ export function PlanillaDeTarea({
             {TP.mostrando(visibles.length, todas.length)}
           </p>
           <OrdenEnCelular estado={estado} onCambiar={cambiar} />
+          {/* EQB6.3 · H06: tres paradas de Tab por fila; este enlace salta toda la lista. */}
+          <a
+            href={`#${idFinDeLista}`}
+            onClick={(e) => {
+              e.preventDefault()
+              document.getElementById(idFinDeLista)?.focus()
+            }}
+            className="cuerpo-s self-start rounded-sm px-1 font-semibold text-accion underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+            data-saltar-la-lista=""
+          >
+            {T.saltarLaLista}
+          </a>
           <TablaConScroll etiqueta={T.titulo(titulo)} className={C.contenedor}>
             {/* EQB2.2 · Desde `sm` es tabla; por debajo, cada alumno es una tarjeta (nombre, estado y nota a la vista; las etiquetas salen de `data-etiqueta`). */}
             <table className={cn(C.tabla, 'sm:min-w-[520px] max-sm:block max-sm:min-w-0')} data-planilla-de-tarea-tabla="" role="table">
@@ -315,7 +331,9 @@ export function PlanillaDeTarea({
             </table>
           </TablaConScroll>
           {/* CL3: bajo la tabla, para que lo ya dibujado no salte. */}
-          <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} />
+          <div id={idFinDeLista} tabIndex={-1} role="group" aria-labelledby={`mas-erradas-${tareaId}`} className="outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco">
+            <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} />
+          </div>
         </>
       )}
     </div>
