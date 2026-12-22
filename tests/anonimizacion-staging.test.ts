@@ -65,6 +65,11 @@ describe('scripts/anonymize-staging.ts', () => {
       'teacher_programs.consentimiento_version',
       // 076: docente_id es la clave a users (ya anonimizada con ellos)
       'cursos_institucion.docente_id',
+      // 080 (COM2a): el banco del programa es contenido del temario: claves por nombre de tema, huellas, tipo, modelo y estado. Ninguna fila lleva texto de una alumna. pedido_por es el id del admin (clave a users, ya anonimizada con ellos).
+      'banco_programa_preguntas.unidad_clave', 'banco_programa_preguntas.tema_clave', 'banco_programa_preguntas.tema_nombre', 'banco_programa_preguntas.tipo',
+      'banco_programa_preguntas.huella', 'banco_programa_preguntas.firma_numerica', 'banco_programa_preguntas.verificacion', 'banco_programa_preguntas.origen',
+      'banco_programa_preguntas.modelo', 'banco_programa_preguntas.estado', 'banco_programa_preguntas.retirada_motivo',
+      'banco_programa_lotes.unidad_clave', 'banco_programa_lotes.pedido_por', 'banco_programa_lotes.estado',
     ])
     const anonimizadas = new Set([
       'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash', 'links_personales.token_hash', 'cursos_institucion.nombre', 'cursos_institucion.token_hash',

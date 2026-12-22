@@ -40,6 +40,8 @@ const FUERA_DEL_RESPALDO: Record<string, string> = {
   progreso_en_vivo: 'estado efímero del en vivo',
   avisos_guardados: 'avisos de la campanita: se vuelven a generar',
   avisos_lectura: 'solo la hora en que se vio la campanita',
+  banco_programa_servidas: 'COM2a: solo ids de qué pregunta del banco le salió a cada persona; si se pierde, la alumna vuelve a ver alguna ya vista',
+  banco_programa_lotes: 'COM2a: registro de lo gastado al armar el banco, sin datos de alumnas',
   // Para decidir (Mauro): ver docs/calidad/ls305-crons.md
   banco_guardadas: 'PENDIENTE (Mauro): contenido del docente, sin datos personales; perderlo es perder su trabajo',
   hitos_docente: 'PENDIENTE (Mauro): canal, UTM y consentimiento de cookies de Meta: dato de marketing',
