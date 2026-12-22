@@ -14,7 +14,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { resolveDbTarget, type Sql } from '../lib/db-target'
 import {
-  alumnosDeLosRegistros, calcular, mediana, porcentaje, PROGRAMAS, promedio, REGLA, sesionesFaltantes, TOPES_USD, TOPE_DEL_BANCO_USD, TOPE_TOTAL_USD, usd,
+  alumnosDeLosRegistros, calcular, mediana, porcentaje, PROGRAMAS, promedio, REGLA, sesionCuenta, sesionesFaltantes, TOPES_USD, TOPE_DEL_BANCO_USD, TOPE_TOTAL_USD, usd,
   type BancoDeMateria, type Fase, type RegistroDeSesion, type Resultado, type Slug,
 } from './com2h-medicion'
 
@@ -92,6 +92,13 @@ export function informeMarkdown(d: DatosDelResumen, r: Resultado = calcularDe(d)
       [...r.filas, r.global].map((x) => [x.nombre, String(x.nAntes), f(x.antes), String(x.nDespues), f(x.directo), porcentaje(x.pctDirecto), f(x.bancoUsd)]),
     ),
   )
+  L.push('')
+  for (const x of r.filas) {
+    for (const [fase, parcial, excluidos, n] of [['antes', x.parcialAntes, x.excluidosAntes, x.nAntes], ['después', x.parcialDespues, x.excluidosDespues, x.nDespues]] as const) {
+      if (parcial) L.push(`- ${x.nombre}, ${fase}: PARCIAL. Ningún invitado tiene todas sus sesiones; el costo es el de ${n} invitado(s) con las sesiones que hay y no vale para el veredicto.`)
+      else if (excluidos) L.push(`- ${x.nombre}, ${fase}: ${excluidos} invitado(s) incompleto(s) quedan fuera del promedio; el costo es solo el de los ${n} completo(s).`)
+    }
+  }
   L.push('')
   L.push('Después = directo + banco ÷ A. En la fila del promedio, el banco es el promedio de las dos materias.')
   L.push('')
@@ -178,9 +185,12 @@ export function informeMarkdown(d: DatosDelResumen, r: Resultado = calcularDe(d)
   if (d.filasDeGoogle > 0) avisos.push(`HAY ${d.filasDeGoogle} fila(s) de \`ai_usage_log\` con un modelo de Google: la medición NO vale (Gemini va en 0).`)
   if (sinBase.length > 0) avisos.push(`Sin filas en \`ai_usage_log\` para ${sinBase.length} invitado(s) (¿ya se limpiaron?): se usó la suma de sus JSON (${sinBase.join(', ')}).`)
   const faltan = sesionesFaltantes(d.registros)
-  for (const [id, s] of Object.entries(faltan)) avisos.push(`Al invitado ${id} le faltan sesiones: ${s.join(', ')}.`)
+  // El nombre `stg-com2h-…`, no el id: el informe va al repo, que es público.
+  const nombreDe = (id: string) => d.registros.find((x) => x.user_id === id)?.nombre || id
+  for (const [id, s] of Object.entries(faltan)) avisos.push(`Al invitado ${nombreDe(id)} le faltan sesiones: ${s.join(', ')}.`)
   for (const x of d.registros) {
-    if (x.error) avisos.push(`${x.fase} · ${x.materia} · ${x.sesion}: ${x.error}`)
+    if (x.error && sesionCuenta(x)) avisos.push(`${x.fase} · ${x.materia} · ${x.sesion}: terminó con error («${x.error}») pero respondió ${x.preguntas_respondidas} pregunta(s) y costó ${f(x.usd)}: cuenta en el promedio, con esta nota.`)
+    else if (x.error) avisos.push(`${x.fase} · ${x.materia} · ${x.sesion}: ${x.error}`)
     for (const n of x.notas) avisos.push(`${x.fase} · ${x.materia} · ${x.sesion}: ${n}`)
     if (x.preguntas_respondidas === 0 && !x.error && !x.notas.length) avisos.push(`${x.fase} · ${x.materia} · ${x.sesion}: no respondió ninguna pregunta.`)
   }

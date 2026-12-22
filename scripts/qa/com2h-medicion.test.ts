@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   alumnosDeLosRegistros, calcular, entornoDeLaMedicion, esFase, exigirSinGoogle, exigirVariablesDeAnthropic, invitadosDeLaFase, mediana, NOMBRE_DE_LA_FASE_EN_EL_INVITADO,
-  origenDeLaSesion, saldoDeLaFase, sesionesDe, sesionesFaltantes, temasFlojos, TOPES_USD, type Alumno, type BancoDeMateria, type RegistroDeSesion,
+  ENDPOINTS_DE_GENERACION, filaDeMateria, materiasPedidas, origenDeLaSesion, saldoDeLaFase, sesionCuenta, sesionesDe, sesionesFaltantes, siguienteNDeLosNombres, temasFlojos, TOPES_USD, type Alumno, type BancoDeMateria, type RegistroDeSesion,
 } from './com2h-medicion'
 import { bancosDeLosLotes, calcularDe, informeMarkdown, type DatosDelResumen, type LoteDelBanco } from './com2h-resumen'
 import { esInvitadoDeCom2h, exigirStaging, limpiarInvitados, PREFIJO_DE_COM2H, quiereBorrar } from './com2h-limpiar'
@@ -163,11 +163,13 @@ const REG = (fase: RegistroDeSesion['fase'], slug: RegistroDeSesion['slug'], use
   fase, slug, materia: slug === 'demoanali1' ? 'Análisis Matemático I' : 'Ciencias Sociales y su Didáctica', sesion, user_id, nombre: `stg-com2h-${fase}-1`, usd: 0.01, filas: 3, ttfq_ms: 4000, origen: fase === 'antes' ? 'ia' : 'banco',
   servidas_nuevas: 10, preguntas_respondidas: 10, stock_antes: 100, empezo: '2026-12-22T10:00:00Z', termino: '2026-12-22T10:05:00Z', notas: [], ...extra,
 })
+/** Todas las sesiones de la fase para un invitado. */
+const ENTERO = (fase: RegistroDeSesion['fase'], slug: RegistroDeSesion['slug'], id: string, extra: Partial<RegistroDeSesion> = {}) => sesionesDe(fase).map((s) => REG(fase, slug, id, s, extra))
 const LOTE = (slug: LoteDelBanco['slug'], id: number, gastado_usd: number, usd_log = gastado_usd): LoteDelBanco => ({ slug, id, estado: 'terminado', unidad_clave: 'u1', gastado_usd, usd_log, preguntas_nuevas: 40, descartadas: 3 })
 
 describe('COM2h · el resumen en markdown', () => {
   const datos = (): DatosDelResumen => ({
-    registros: [REG('antes', 'demoanali1', 'a1', 'diagnostico'), REG('antes', 'democssoc', 'a2', 'diagnostico'), REG('despues', 'demoanali1', 'd1', 'unidad-1'), REG('despues', 'democssoc', 'd2', 'unidad-1'), REG('intenso', 'demoanali1', 'i1', 'intenso-1', { origen: 'mixto' })],
+    registros: [...ENTERO('antes', 'demoanali1', 'a1'), ...ENTERO('antes', 'democssoc', 'a2'), ...ENTERO('despues', 'demoanali1', 'd1'), ...ENTERO('despues', 'democssoc', 'd2'), ...ENTERO('intenso', 'demoanali1', 'i1', { origen: 'mixto' })],
     usdDeLaBase: new Map([['a1', 0.13], ['a2', 0.13], ['d1', 0.01], ['d2', 0.01], ['i1', 0.05]]),
     lotes: [LOTE('demoanali1', 1, 0.6), LOTE('democssoc', 2, 0.6)],
     reposicion: { preguntasSumadas: 7 },
@@ -208,7 +210,7 @@ describe('COM2h · el resumen en markdown', () => {
 
   it('lista las sesiones que faltan y los errores', () => {
     const d = datos()
-    const md = informeMarkdown({ ...d, registros: [...d.registros, REG('antes', 'demoanali1', 'a1', 'unidad-1', { error: 'se cortó', preguntas_respondidas: 0 })] })
+    const md = informeMarkdown({ ...d, registros: [...d.registros.filter((r) => !(r.user_id === 'a1' && r.sesion === 'unidad-1')), REG('antes', 'demoanali1', 'a1', 'unidad-1', { error: 'se cortó', preguntas_respondidas: 0 })] })
     expect(md).toContain('le faltan sesiones')
     expect(md).toContain('se cortó')
   })
@@ -280,3 +282,92 @@ describe('COM2h · el limpiador se niega fuera de staging', () => {
     expect(llamadas).toHaveLength(1)
   })
 })
+
+describe('COM2h · la corrida real: origen, materias, números y sesiones incompletas', () => {
+  it('el origen cuenta los endpoints que de verdad escribe la generación (bucket), no la ruta', () => {
+    // app/api/generate-quiz/route.ts: bucket `autodidacta` (portal) o `quiz_generation`; lib/ai-usage.ts: startAiUsage anota el bucket.
+    expect([...ENDPOINTS_DE_GENERACION].sort()).toEqual(['autodidacta', 'quiz_generation'])
+    expect(ENDPOINTS_DE_GENERACION).not.toContain('/api/generate-quiz')
+    expect(ENDPOINTS_DE_GENERACION).not.toContain('verificar_pregunta')
+    expect(ENDPOINTS_DE_GENERACION).not.toContain('feedback')
+    // Con la cuenta correcta (las filas de generación son >0 en una sesión con IA) ya no da sin_preguntas.
+    expect(origenDeLaSesion(0, 1)).toBe('ia')
+  })
+
+  it('COM2H_MATERIAS limita las materias; vacío es todas; un slug malo falla', () => {
+    expect(materiasPedidas(undefined)).toBeNull()
+    expect(materiasPedidas('  ')).toBeNull()
+    expect(materiasPedidas('democssoc')).toEqual(['democssoc'])
+    expect(materiasPedidas('democssoc, demoanali1,democssoc')).toEqual(['democssoc', 'demoanali1'])
+    expect(() => materiasPedidas('democsoc')).toThrow(/no existen/)
+    expect(invitadosDeLaFase('antes', ['democssoc']).map((i) => i.slug)).toEqual(['democssoc'])
+    expect(invitadosDeLaFase('despues', ['democssoc']).map((i) => i.slug)).toEqual(['democssoc', 'democssoc'])
+    expect(invitadosDeLaFase('antes', null)).toHaveLength(2)
+  })
+
+  it('el n del invitado sigue al último que exista, no a la cuenta', () => {
+    expect(siguienteNDeLosNombres('antes', [])).toBe(1)
+    expect(siguienteNDeLosNombres('antes', ['stg-com2h-antes-1'])).toBe(2)
+    expect(siguienteNDeLosNombres('antes', ['stg-com2h-antes-1', 'stg-com2h-antes-3'])).toBe(4)
+    expect(siguienteNDeLosNombres('antes', ['stg-com2h-despues-9', 'stg-com2h-antes-x', 'otro'])).toBe(1)
+    expect(siguienteNDeLosNombres('despues', ['stg-com2h-despues-2', 'stg-com2h-antes-7'])).toBe(3)
+  })
+
+  it('una sesión con error cuenta si respondió algo y costó; sin eso, no', () => {
+    expect(sesionCuenta({ preguntas_respondidas: 9, usd: 0.1 })).toBe(true)
+    expect(sesionCuenta({ error: 'x', preguntas_respondidas: 9, usd: 0.1 })).toBe(true)
+    expect(sesionCuenta({ error: 'x', preguntas_respondidas: 0, usd: 0.1 })).toBe(false)
+    expect(sesionCuenta({ error: 'x', preguntas_respondidas: 9, usd: 0 })).toBe(false)
+    const rs = [...ENTERO('antes', 'demoanali1', 'u1').filter((r) => r.sesion !== 'unidad-3'), REG('antes', 'demoanali1', 'u1', 'unidad-3', { error: 'timeout', preguntas_respondidas: 9 })]
+    expect(sesionesFaltantes(rs)).toEqual({})
+    expect(alumnosDeLosRegistros(rs, new Map([['u1', 0.3]])).alumnos[0].completo).toBe(true)
+  })
+
+  it('el resumen avisa con nota de la sesión con error que cuenta', () => {
+    const d = datos2()
+    const md = informeMarkdown({ ...d, registros: [...d.registros.filter((r) => !(r.user_id === 'a1' && r.sesion === 'unidad-3')), REG('antes', 'demoanali1', 'a1', 'unidad-3', { error: 'Timeout 20000ms', preguntas_respondidas: 9 })] })
+    expect(md).toContain('cuenta en el promedio, con esta nota')
+    expect(md).not.toContain('le faltan sesiones')
+    expect(md).not.toContain('PARCIAL')
+  })
+
+  it('un invitado al que le falta una sesión queda fuera; el costo es solo de los completos', () => {
+    const alumnos: Alumno[] = [{ ...A('a1', 'antes', 'demoanali1', 0.3), completo: false }, { ...A('a2', 'antes', 'demoanali1', 0.1), completo: true }, { ...A('a3', 'antes', 'demoanali1', 0.2), completo: true }]
+    const f = filaDeMateria('demoanali1', alumnos, undefined)
+    cerca(f.antes, 0.15)
+    expect(f.nAntes).toBe(2)
+    expect(f.excluidosAntes).toBe(1)
+    expect(f.parcialAntes).toBe(false)
+  })
+
+  it('sin ningún completo: parcial, con las sesiones que hay, sin inventar y sin veredicto', () => {
+    const d = datos2()
+    const md = informeMarkdown({ ...d, registros: d.registros.filter((r) => !(r.user_id === 'a1' && r.sesion === 'lo-flojo')) })
+    expect(md).toContain('Análisis Matemático I, antes: PARCIAL')
+    const f = calcularDe({ ...d, registros: d.registros.filter((r) => !(r.user_id === 'a1' && r.sesion === 'lo-flojo')) })
+    expect(f.filas[0].parcialAntes).toBe(true)
+    cerca(f.filas[0].antes, 0.13) // el de la base, sin extrapolar
+    expect(f.veredictoPorMateria.demoanali1.veredicto).toBe('sin_datos')
+    expect(f.veredicto).toBe('sin_datos')
+  })
+
+  it('el invitado incompleto no arrastra el promedio de la materia si hay otro completo (informe)', () => {
+    const d = datos2()
+    const extra = [...ENTERO('antes', 'demoanali1', 'a9').filter((r) => r.sesion !== 'lo-flojo')]
+    const md = informeMarkdown({ ...d, registros: [...d.registros, ...extra], usdDeLaBase: new Map([...d.usdDeLaBase, ['a9', 5]]) })
+    expect(md).toContain('1 invitado(s) incompleto(s) quedan fuera del promedio')
+    expect(md).toContain('Al invitado stg-com2h-antes-1 le faltan sesiones: lo-flojo')
+    expect(md, 'el informe va al repo público: el nombre, no el id').not.toContain('Al invitado a9')
+  })
+})
+
+function datos2(): DatosDelResumen {
+  return {
+    registros: [...ENTERO('antes', 'demoanali1', 'a1'), ...ENTERO('antes', 'democssoc', 'a2'), ...ENTERO('despues', 'demoanali1', 'd1'), ...ENTERO('despues', 'democssoc', 'd2')],
+    usdDeLaBase: new Map([['a1', 0.13], ['a2', 0.13], ['d1', 0.01], ['d2', 0.01]]),
+    lotes: [LOTE('demoanali1', 1, 0.6), LOTE('democssoc', 2, 0.6)],
+    reposicion: { preguntasSumadas: null },
+    stockPorPrograma: { demoanali1: 1, democssoc: 1 },
+    filasDeGoogle: 0,
+  }
+}

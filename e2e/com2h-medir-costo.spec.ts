@@ -1,12 +1,13 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
-import { contenido, responderUna, sqlDeStaging } from './ayudas'
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
+import { contenido, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 import { llegarA } from './portal-ayudas'
+import { RESULTADOS } from '@/lib/textos'
 import {
-  entornoDeLaMedicion, ES_MODELO_DE_GOOGLE, esFase, exigirSinGoogle, exigirVariablesDeAnthropic, invitadosDeLaFase, NOMBRE_DE_LA_FASE_EN_EL_INVITADO,
-  origenDeLaSesion, PREGUNTAS_POR_PRACTICA, saldoDeLaFase, sesionesDe, temasFlojos, TOPES_USD, FASES,
+  ENDPOINTS_DE_GENERACION, entornoDeLaMedicion, ES_MODELO_DE_GOOGLE, esFase, exigirSinGoogle, exigirVariablesDeAnthropic, invitadosDeLaFase, NOMBRE_DE_LA_FASE_EN_EL_INVITADO,
+  materiasPedidas, origenDeLaSesion, PREGUNTAS_POR_PRACTICA, saldoDeLaFase, sesionesDe, siguienteNDeLosNombres, temasFlojos, TOPES_USD, FASES,
   type Fase, type RegistroDeSesion, type Sesion, type Slug,
 } from '../scripts/qa/com2h-medicion'
 
@@ -28,6 +29,9 @@ import {
  * (unidad 1, unidad 2, unidad 3 y «lo flojo»: los 3 temas con menos aciertos de su diagnóstico). Responde siempre la primera opción.
  * El «intenso» hace 3 prácticas de 10 de UN solo tema (el primero de la unidad 1 de Análisis), para forzar al menos una reposición.
  *
+ * `COM2H_MATERIAS=democssoc` (slugs separados por coma) limita las materias de la fase: sirve para completar lo que falta sin repetir lo medido.
+ * El tope se sigue leyendo sobre TODOS los `stg-com2h-<fase>-*` (también los de corridas anteriores) y el `<n>` del invitado sigue al último que exista.
+ *
  * Antes de cada pedido y de cada respuesta frena si lo ya gastado en la fase (suma de `ai_usage_log` por `user_id`) pasó su tope:
  * antes 0,6 · después 0,4 (con el intenso adentro). Al terminar cada sesión escribe un JSON en COM2H_SALIDA (por defecto, la carpeta
  * `com2h` del scratchpad). NO borra a los invitados: `ai_usage_log` se va en cascada con el usuario. La limpieza es otro paso:
@@ -37,6 +41,7 @@ const FASE = process.env.COM2H_FASE
 const SALIDA = process.env.COM2H_SALIDA ?? 'C:\\Users\\lizar\\AppData\\Local\\Temp\\claude\\s\\033341568393\\scratchpad\\com2h'
 const SLUG_DEL_INSTITUTO = 'instituto-demo'
 const HAY_FASE = esFase(FASE)
+const MATERIAS_PEDIDAS = HAY_FASE ? materiasPedidas(process.env.COM2H_MATERIAS) : null
 
 test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.skip(!HAY_FASE, `Sin COM2H_FASE=${FASES.join('|')}: es la medición con IA real y no corre sola`)
@@ -46,6 +51,16 @@ type Sql = Awaited<ReturnType<typeof sqlDeStaging>>
 let sql: Sql | undefined
 let contexto: BrowserContext
 let page: Page
+let navegador: Browser
+
+/** Un navegador limpio por invitado: sin la cookie del anterior, el portal vuelve a pedir el nombre. */
+async function contextoNuevo() {
+  await contexto?.close()
+  contexto = await navegador.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', reducedMotion: 'reduce' })
+  page = await contexto.newPage()
+  // Defensa: lo que no es parte de la medición (leer un programa, el trabajo práctico) se ataja y no gasta.
+  await page.route(/\/api\/(autodidacta\/[^/]+\/trabajo-practico|curriculum\/parse-program)/, (ruta) => ruta.abort('blockedbyclient'))
+}
 /** Aviso de los defectos que no tiran la medición (se escriben en el JSON de la sesión). */
 let notasDeLaSesion: string[] = []
 /** Una vez pasado el tope (o visto un modelo de Google) no corre nada más de la fase. */
@@ -75,7 +90,7 @@ async function exigirSaldo(fase: Fase, cuando: string) {
 async function usdDe(userId: string): Promise<{ usd: number; filas: number; generacion: number; google: number }> {
   const [r] = (await sql!`
     SELECT COALESCE(SUM(estimated_cost_usd), 0)::float8 AS usd, COUNT(*)::int AS filas,
-           COUNT(*) FILTER (WHERE endpoint = '/api/generate-quiz')::int AS generacion,
+           COUNT(*) FILTER (WHERE endpoint = ANY(${ENDPOINTS_DE_GENERACION as string[]}))::int AS generacion,
            COUNT(*) FILTER (WHERE model ~* 'gemini|google')::int AS google
     FROM ai_usage_log WHERE user_id = ${userId}
   `) as { usd: number; filas: number; generacion: number; google: number }[]
@@ -118,11 +133,14 @@ function escribir(r: RegistroDeSesion) {
   writeFileSync(join(SALIDA, `${r.fase}-${r.user_id}-${r.slug}-${r.sesion}.json`), JSON.stringify(r, null, 2))
 }
 
-/** Cuántos invitados de esta fase ya hay (por nombre): el siguiente `<n>` no pisa a los de una corrida anterior. */
+/** El siguiente `<n>` sigue al último invitado de esta fase que exista (por nombre): no pisa a los de una corrida anterior, aunque falten números. */
 async function siguienteN(fase: Fase): Promise<number> {
-  const [r] = (await sql!`SELECT COUNT(*)::int AS n FROM users WHERE is_guest = TRUE AND name LIKE ${`stg-com2h-${fase}-%`}`) as { n: number }[]
-  return Number(r.n) + 1
+  const filas = (await sql!`SELECT name FROM users WHERE is_guest = TRUE AND name LIKE ${`stg-com2h-${fase}-%`}`) as { name: string }[]
+  return siguienteNDeLosNombres(fase, filas.map((x) => x.name))
 }
+
+/** Lo que se va sabiendo de la sesión en curso: si el error salta a mitad, no se pierde. */
+const progreso: { ttfqMs: number | null; respondidas: number; pedidas: number } = { ttfqMs: null, respondidas: 0, pedidas: 0 }
 
 /** Hecha la sesión: usd de la sesión, tiempo hasta la primera pregunta, de dónde salió, y el JSON. Aunque falle, se escribe. */
 async function medirSesion(
@@ -130,6 +148,9 @@ async function medirSesion(
   correr: () => Promise<{ ttfqMs: number | null; respondidas: number }>,
 ) {
   notasDeLaSesion = []
+  progreso.ttfqMs = null
+  progreso.respondidas = 0
+  progreso.pedidas = 0
   await exigirSaldo(m.fase, `antes de la sesión «${m.sesion}»`)
   const antes = await usdDe(m.userId)
   const servidasAntes = await servidasDe(m.userId)
@@ -145,6 +166,9 @@ async function medirSesion(
   } catch (e) {
     error = e instanceof Error ? e.message.split('\n')[0] : String(e)
   }
+  // Lo anotado a medida que se supo (si el error saltó a mitad) no se pierde.
+  ttfqMs = ttfqMs ?? progreso.ttfqMs
+  respondidas = Math.max(respondidas, progreso.respondidas)
   await esperarQueSeAsiente(m.userId)
   const despues = await usdDe(m.userId)
   const servidas = (await servidasDe(m.userId)) - servidasAntes
@@ -162,6 +186,7 @@ async function medirSesion(
     origen: origenDeLaSesion(servidas, despues.generacion - antes.generacion),
     servidas_nuevas: servidas,
     preguntas_respondidas: respondidas,
+    ...(progreso.pedidas > 0 ? { preguntas_pedidas: progreso.pedidas } : {}),
     stock_antes: stock,
     empezo,
     termino: new Date().toISOString(),
@@ -174,14 +199,51 @@ async function medirSesion(
   if (error) throw new Error(`La sesión «${m.sesion}» falló: ${error}`)
 }
 
-/** Contesta `n` preguntas con la primera opción, frenando por el tope antes de cada una (la corrección y las pistas también gastan). */
+/**
+ * Responde una pregunta con la primera opción (como `responderUna`) y dice si era la última: el botón que sigue dice «Ver resultados».
+ * El servidor puede descartar una duplicada y mandar menos de las pedidas: no hay que esperar una que no va a llegar.
+ */
+async function responderUnaYVerSiEraLaUltima(p: Page): Promise<boolean | 'terminada'> {
+  const siguiente = p.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ })
+  if (await siguiente.isVisible().catch(() => false)) {
+    const era = /Ver resultados/.test(await siguiente.innerText())
+    await siguiente.click()
+    return era
+  }
+  const opciones = p.getByRole('radio')
+  const campo = p.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
+  // Si el stream trajo menos de las pedidas, «Siguiente» de la última lleva a los resultados: ahí no hay nada más que responder.
+  const terminada = p.getByText(RESULTADOS.practica.insignia, { exact: true })
+  await opciones.first().or(campo).first().or(terminada).first().waitFor({ state: 'visible', timeout: 20_000 })
+  if (await terminada.isVisible().catch(() => false)) return 'terminada'
+  if (await opciones.first().isVisible().catch(() => false)) await opciones.first().click()
+  else await campo.fill('1')
+  await p.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click()
+  if (await siguiente.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false)) {
+    const era = /Ver resultados/.test(await siguiente.innerText())
+    await siguiente.click()
+    return era
+  }
+  // Sin botón «Siguiente»: o terminó el quiz sin él o no hubo respuesta. Si ya no hay pregunta a la vista, era la última.
+  return !(await opciones.first().or(campo).first().isVisible().catch(() => false))
+}
+
+/**
+ * Contesta hasta `n` preguntas con la primera opción, frenando por el tope antes de cada una (la corrección y las pistas también gastan).
+ * Corta cuando la última respuesta lleva a los resultados (puede haber menos de `n`) y anota cuántas respondió de verdad, a medida que las responde.
+ */
 async function responder(fase: Fase, n: number): Promise<number> {
+  progreso.pedidas = n
   let hechas = 0
   for (let i = 0; i < n; i++) {
     await exigirSaldo(fase, `antes de la respuesta ${i + 1}`)
-    await responderUna(page)
+    const eraLaUltima = await responderUnaYVerSiEraLaUltima(page)
+    if (eraLaUltima === 'terminada') break
     hechas += 1
+    progreso.respondidas = hechas
+    if (eraLaUltima) break
   }
+  if (hechas < n) notasDeLaSesion.push(`el quiz trajo ${hechas} pregunta(s) de las ${n} pedidas (el servidor descartó duplicadas): se respondieron las ${hechas}`)
   return hechas
 }
 
@@ -189,7 +251,8 @@ async function responder(fase: Fase, n: number): Promise<number> {
 async function primeraPregunta(desde: number): Promise<number> {
   const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
   await page.getByRole('radio').first().or(campo).first().waitFor({ state: 'visible', timeout: 150_000 })
-  return Date.now() - desde
+  progreso.ttfqMs = Date.now() - desde
+  return progreso.ttfqMs
 }
 
 function practicarDe(p: Page): Locator {
@@ -295,6 +358,7 @@ async function unidadesDeLaMateria(materiaId: number): Promise<number> {
 
 /** Entra por la portada del instituto, abre la materia como invitado nuevo y devuelve su id y el de su materia. */
 async function entrarComoInvitado(materia: string, nombre: string) {
+  await contextoNuevo()
   const respuesta = await page.goto(`/i/${SLUG_DEL_INSTITUTO}`)
   expect(respuesta?.status(), 'la portada devolvió 404: falta MAESTRIA_PORTAL_INSTITUCION=1 o el seed del instituto').toBe(200)
   await esperarHidratacion(page)
@@ -338,10 +402,8 @@ test.beforeAll(async ({ browser }) => {
     console.warn(`[com2h] no se pudo resolver el modelo con lib/modelos-ia (${e.message.split('\n')[0]}); sigue la guardia de variables y la de ai_usage_log`)
   })
   sql = await sqlDeStaging()
-  contexto = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', reducedMotion: 'reduce' })
-  page = await contexto.newPage()
-  // Defensa: lo que no es parte de la medición (leer un programa, el trabajo práctico) se ataja y no gasta.
-  await page.route(/\/api\/(autodidacta\/[^/]+\/trabajo-practico|curriculum\/parse-program)/, (ruta) => ruta.abort('blockedbyclient'))
+  navegador = browser
+  await contextoNuevo()
 })
 
 // NO se borra nada al final: `ai_usage_log` se va en cascada con el usuario. La limpieza es `scripts/qa/com2h-limpiar.ts`, después del resumen.
@@ -351,7 +413,7 @@ test.afterAll(async () => {
 
 if (HAY_FASE) {
   const fase = FASE as Fase
-  const invitados = invitadosDeLaFase(fase)
+  const invitados = invitadosDeLaFase(fase, MATERIAS_PEDIDAS)
   const sesiones = sesionesDe(fase)
   test.beforeEach(() => {
     test.skip(cortado, 'la fase se cortó (tope de gasto o un modelo de Google): no se sigue')
