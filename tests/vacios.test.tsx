@@ -102,7 +102,7 @@ describe('AN4 · docente', () => {
   it('CE3 · Correcciones sin respuestas largas: una línea, no una tarjeta de estado vacío', () => {
     const { container } = render(<Correcciones inicial={[]} />)
     expect(container.querySelector('[data-estado-vacio]')).toBeNull()
-    expect(screen.getByText('No hay respuestas largas para corregir por ahora.')).toBeTruthy()
+    expect(screen.getByText('Sin respuestas largas por corregir.')).toBeTruthy()
   })
 
   it('la ficha de un alumno sin actividad: una explicación y un solo paso, no tres secciones vacías', async () => {
