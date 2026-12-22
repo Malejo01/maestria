@@ -25,6 +25,9 @@ import { MANDAR_A_ALUMNOS } from '@/lib/textos'
 let paraVarios: boolean
 let lista: Set<string>
 let vence: Date | null
+/** EQB17.4: la individual de antes (028): a quién va solo, y qué tipo de tarea es. */
+let soloUsuario: string | null
+let tipo: string | null
 let consultas: string[]
 
 beforeEach(() => {
@@ -33,6 +36,8 @@ beforeEach(() => {
   paraVarios = true
   lista = new Set(['julieta'])
   vence = null
+  soloUsuario = null
+  tipo = null
   consultas = []
   getTeacherViewer.mockResolvedValue({ id: 'docente', email: 'd@example.com' })
   sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
@@ -41,9 +46,21 @@ beforeEach(() => {
     if (q.includes('to_regclass')) return [{ tabla: 'classroom_assignment_alumnos', marca: true }]
     if (q.includes('FROM classrooms c JOIN')) return [{ teacher_program_id: 31, units: [{ id: 'u1' }] }]
     if (q.includes('FROM teacher_programs')) return [{ subject_name: 'Lengua', units: [{ id: 'u1' }] }]
-    if (q.includes('FROM teacher_quizzes')) return [{ id: 4, teacher_program_id: 31, status: 'saved' }]
+    if (q.includes('FROM teacher_quizzes')) return [{ id: 4, teacher_program_id: 31, status: 'saved', tipo }]
     if (q.includes('FROM classroom_members')) return (valores[1] as string[]).filter((id) => id !== 'ajeno').map((user_id) => ({ user_id }))
-    if (q.includes('SELECT a.id, a.para_varios')) return [{ id: 50, para_varios: paraVarios, due_at: vence }]
+    if (q.includes('SELECT a.id, a.para_varios')) return [{ id: 50, para_varios: paraVarios, due_at: vence, solo_user_id: soloUsuario, solo_invitacion_id: null }]
+    if (q.includes('WITH previa')) {
+      // Una sola sentencia: la marca, solo_* en NULL y las filas van juntas.
+      for (const parte of ['FOR UPDATE', 'UPDATE classroom_assignments', 'para_varios = TRUE', 'solo_user_id = NULL', 'INSERT INTO classroom_assignment_alumnos', 'ON CONFLICT DO NOTHING'])
+        expect(q).toContain(parte)
+      expect(valores[0]).toBe(50)
+      // Como Postgres: quien la tenía sale de la fila, no del pedido.
+      if (soloUsuario) lista.add(soloUsuario)
+      for (const id of valores[1] as string[]) lista.add(id)
+      soloUsuario = null
+      paraVarios = true
+      return []
+    }
     if (q.includes('INSERT INTO classroom_assignment_alumnos') && !q.includes('WITH nueva')) {
       expect(q).toContain('ON CONFLICT DO NOTHING')
       // Dentro de un UNION, Postgres tipa como text un parámetro sin cast: «column assignment_id is of type integer».
@@ -114,5 +131,40 @@ describe('POST assignments · la tarea ya está asignada', () => {
     expect((await mandar('clara', { dueAt: '2027-01-05T00:00:00Z' })).status).toBe(409)
     expect((await mandar('clara', { maxAttempts: 2 })).status).toBe(409)
     expect([...lista]).toEqual(['julieta'])
+  })
+})
+
+describe('EQB17.4 · la tarea ya está mandada a uno solo', () => {
+  beforeEach(() => {
+    paraVarios = false
+    soloUsuario = 'julieta'
+    lista = new Set()
+  })
+
+  it('pasa a lista con los dos, sin crear ni retirar, y mandarla otra vez no duplica', async () => {
+    const res = await mandar('clara')
+    expect(res.status).toBe(200)
+    expect((await res.json()).assignment.id).toBe(50)
+    expect([...lista].sort()).toEqual(['clara', 'julieta'])
+    expect(creoAsignacion()).toBe(false)
+    expect((await mandar('clara')).status).toBe(200)
+    expect([...lista].sort()).toEqual(['clara', 'julieta'])
+  })
+
+  it('a quien ya la tiene: 200 y la asignación queda como estaba', async () => {
+    expect((await mandar('julieta')).status).toBe(200)
+    expect([soloUsuario, paraVarios, lista.size]).toEqual(['julieta', false, 0])
+  })
+
+  it('cerrada, con fechas propias, sin `sumar`, alumno ajeno o diagnóstico: no se convierte', async () => {
+    vence = new Date(Date.now() - 60_000)
+    expect((await mandar('clara')).status).toBe(409)
+    vence = null
+    expect((await mandar('clara', { maxAttempts: 2 })).status).toBe(409)
+    expect((await mandar('clara', { sumar: undefined })).status).toBe(409)
+    expect((await mandar('ajeno')).status).toBe(400)
+    tipo = 'diagnostico'
+    expect((await mandar('clara')).status).toBe(409)
+    expect([soloUsuario, paraVarios, lista.size]).toEqual(['julieta', false, 0])
   })
 })

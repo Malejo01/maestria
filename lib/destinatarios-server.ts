@@ -141,6 +141,9 @@ export type ResultadoDeCrearTarea = { ok: true; assignmentId: number } | { ok: f
  * Decisión 17: con `sumarSiYaEsta`, si la que está es para algunos (`para_varios`) y el pedido no trae fechas
  * ni intentos propios (se perderían sin avisar), suma los alumnos a su lista sin tocar nada más. Si la que
  * está ya cerró, devuelve `yaCerro`: la recibirían sin poder hacerla.
+ *
+ * EQB17.4: si la que está es individual (028), se vuelve una lista con quien ya la tenía y los nuevos. No se le
+ * saca a nadie: los intentos cuelgan de la asignación, que es la misma. Un diagnóstico no se convierte.
  */
 export async function crearTareaParaAlumnos(
   teacherId: string,
@@ -174,7 +177,7 @@ export async function crearTareaParaAlumnos(
   if (aulaSinPrograma(grupo.units)) return { ok: false, motivo: 'sinPrograma' }
 
   const cuestionario = (await sql`
-    SELECT id, teacher_program_id, status FROM teacher_quizzes WHERE id = ${datos.teacherQuizId} AND user_id = ${teacherId} LIMIT 1
+    SELECT id, teacher_program_id, status, to_jsonb(teacher_quizzes) ->> 'tipo' AS tipo FROM teacher_quizzes WHERE id = ${datos.teacherQuizId} AND user_id = ${teacherId} LIMIT 1
   `) as Fila[]
   if (cuestionario.length === 0) return { ok: false, motivo: 'cuestionarioAjeno' }
   if (Number(cuestionario[0].teacher_program_id) !== Number(grupo.teacher_program_id)) return { ok: false, motivo: 'otraMateria' }
@@ -205,16 +208,28 @@ export async function crearTareaParaAlumnos(
   }
 
   const previa = (await sql`
-    SELECT a.id, a.para_varios, a.due_at FROM classroom_assignments a
+    SELECT a.id, a.para_varios, a.due_at,
+           to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+    FROM classroom_assignments a
     WHERE a.classroom_id = ${classroomId} AND a.teacher_quiz_id = ${datos.teacherQuizId}
     LIMIT 1
   `) as Fila[]
   if (previa.length > 0) {
     const sinCondicionesPropias = !opensAt && !dueAt && (datos.maxAttempts ?? null) === null
-    if (!datos.sumarSiYaEsta || previa[0].para_varios !== true || !sinCondicionesPropias) return { ok: false, motivo: 'yaAsignada' }
+    const soloUsuario = (previa[0].solo_user_id ?? null) as string | null
+    const soloInvitacion = previa[0].solo_invitacion_id == null ? null : Number(previa[0].solo_invitacion_id)
+    const esLista = previa[0].para_varios === true
+    const convertible = (soloUsuario !== null || soloInvitacion !== null) && cuestionario[0].tipo !== 'diagnostico'
+    if (!datos.sumarSiYaEsta || !(esLista || convertible) || !sinCondicionesPropias) return { ok: false, motivo: 'yaAsignada' }
     const vence = previa[0].due_at
     if (estaCerrada({ dueAt: vence ? new Date(vence as string | Date).toISOString() : null }, Date.now())) return { ok: false, motivo: 'yaCerro' }
     const assignmentId = Number(previa[0].id)
+    if (!esLista) {
+      // Sólo quien ya la tiene: no hay nada que convertir.
+      if (userIds.every((id) => id === soloUsuario) && invitacionIds.every((id) => id === soloInvitacion)) return { ok: true, assignmentId }
+      await convertirEnLista(assignmentId, userIds, invitacionIds)
+      return { ok: true, assignmentId }
+    }
     await sql`
       INSERT INTO classroom_assignment_alumnos (assignment_id, user_id, invitation_id)
       SELECT ${assignmentId}::int, u, NULL::int FROM unnest(${userIds}::text[]) AS u
@@ -244,4 +259,37 @@ export async function crearTareaParaAlumnos(
 
   marcarHitoDespues(teacherId, 'primera_tarea', { deGrupo: classroomId }) // AW1
   return { ok: true, assignmentId: Number(filas[0].assignment_id) }
+}
+
+/**
+ * EQB17.4 · De individual a lista, en una sola sentencia: la marca, el vaciado de `solo_*` y las filas (las de
+ * quien ya la tenía y las nuevas) pasan juntas o no pasa nada. El `FOR UPDATE` relee la fila si otro pedido la
+ * convirtió antes (`solo_*` ya en NULL): entonces sólo se agregan los nuevos.
+ */
+async function convertirEnLista(assignmentId: number, userIds: string[], invitacionIds: number[]): Promise<void> {
+  await sql`
+    WITH previa AS (
+      SELECT id, solo_user_id, solo_invitacion_id FROM classroom_assignments
+      WHERE id = ${assignmentId}::int AND (para_varios OR solo_user_id IS NOT NULL OR solo_invitacion_id IS NOT NULL)
+      FOR UPDATE
+    ),
+    convertida AS (
+      UPDATE classroom_assignments a
+      SET para_varios = TRUE, solo_user_id = NULL, solo_invitacion_id = NULL, updated_at = NOW()
+      FROM previa p WHERE a.id = p.id
+      RETURNING a.id, p.solo_user_id, p.solo_invitacion_id
+    ),
+    destinos AS (
+      SELECT solo_user_id AS user_id, NULL::int AS invitation_id FROM convertida WHERE solo_user_id IS NOT NULL
+      UNION ALL
+      SELECT NULL::text, solo_invitacion_id FROM convertida WHERE solo_invitacion_id IS NOT NULL
+      UNION ALL
+      SELECT u, NULL::int FROM unnest(${userIds}::text[]) AS u
+      UNION ALL
+      SELECT NULL::text, i FROM unnest(${invitacionIds}::int[]) AS i
+    )
+    INSERT INTO classroom_assignment_alumnos (assignment_id, user_id, invitation_id)
+    SELECT c.id, d.user_id, d.invitation_id FROM convertida c CROSS JOIN destinos d
+    ON CONFLICT DO NOTHING
+  `
 }

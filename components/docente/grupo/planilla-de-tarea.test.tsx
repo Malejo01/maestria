@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 let buscandoPedido = false
-vi.mock('./en-vivo', () => ({ EnVivo: (p: { buscandoAlumno?: boolean }) => { buscandoPedido = Boolean(p.buscandoAlumno); return null } }))
+vi.mock('./en-vivo', () => ({ EnVivo: (p: { buscandoAlumno?: boolean }) => { buscandoPedido = Boolean(p.buscandoAlumno); return <span data-en-vivo-doble="" /> } }))
 
 afterEach(() => {
   buscandoPedido = false
@@ -349,8 +349,22 @@ describe('PlanillaDeTarea · EQB14.1', () => {
     expect(screen.queryByRole('menuitem', { name: MENSAJES_WHATSAPP.botones.copiar })).toBeNull()
   })
 
+  it('EQB17.4 · programada: sin «En vivo» ni filtros', async () => {
+    await dibujar('25/12')
+    expect(document.querySelector('[data-en-vivo-doble]')).toBeNull()
+    expect(screen.queryByRole('group', { name: PAGINA_DEL_GRUPO.planilla.filtros.etiqueta })).toBeNull()
+  })
+
+  it('EQB17.4 · la tabla no se llama igual que la planilla (axe: landmark-unique)', async () => {
+    await dibujar()
+    expect(screen.getByRole('region', { name: PAGINA_DEL_GRUPO.tareas.planilla.tabla('T') })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: PAGINA_DEL_GRUPO.tareas.planilla.titulo('T') })).toBeNull()
+  })
+
   it('N4 · abierta: sin el aviso, con «Quién falta» y «Recordarle»', async () => {
     await dibujar()
+    expect(document.querySelector('[data-en-vivo-doble]')).toBeTruthy()
+    expect(screen.getByRole('group', { name: PAGINA_DEL_GRUPO.planilla.filtros.etiqueta })).toBeTruthy()
     expect(screen.queryByText(/Desde ese día/)).toBeNull()
     expect(document.querySelector('[data-faltan-resumen]')).toBeTruthy()
     expect(document.querySelector('[data-recordarle-en-fila]')).toBeTruthy()

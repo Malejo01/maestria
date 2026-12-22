@@ -566,7 +566,8 @@ function ShareQuizDialogConEstado({
                           }}
                           className={CAMPO}
                         />
-                        <p className="nota mt-1 text-texto-suave">{T.mandar.atajos.ayuda}</p>
+                        {/* EQB17.4 · Con otra hora, la ayuda mentiría: la hora ya se lee en el campo. */}
+                        {hasta.endsWith('T23:59') && <p className="nota mt-1 text-texto-suave">{T.mandar.atajos.ayuda}</p>}
                       </div>
                       <div className="sm:col-span-2">
                         <label htmlFor={`${id}-desde`} className={ETIQUETA}>
@@ -633,7 +634,8 @@ function ShareQuizDialogConEstado({
                           : null
                   return (
                     // AS7b: el pie queda a la vista aunque la lista de alumnos sea larga.
-                    <div className="sticky bottom-0 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3" data-pie-de-mandar>
+                    // EQB17.4 · `-bottom-6`: al ras del borde (un sticky respeta el padding del diálogo y por esa franja asomaba «Exportar a Moodle» cortado).
+                    <div className="sticky -bottom-6 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3" data-pie-de-mandar>
                       <Boton
                         ref={botonMandar}
                         ancho
