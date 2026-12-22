@@ -71,6 +71,9 @@ function destinosSinRuta(codigo: string, rel: string, rutas: RegExp[]): string[]
   return rotos
 }
 
+// EQB5.1b · Recorren el repo entero: con la máquina cargada el global de 15 s no alcanza.
+const TIEMPO = 120_000
+
 describe('enlaces internos (LS372)', () => {
   const rutas = rutasDeLaApp()
 
@@ -84,7 +87,7 @@ describe('enlaces internos (LS372)', () => {
       }
     }
     expect(rotos).toEqual([])
-  })
+  }, TIEMPO)
 
   it('las imágenes y enlaces de content/ (ayuda y novedades) existen', () => {
     const rotos: string[] = []
@@ -97,7 +100,7 @@ describe('enlaces internos (LS372)', () => {
       }
     }
     expect(rotos).toEqual([])
-  })
+  }, TIEMPO)
 
   it('los enlaces a /ayuda/<guía> y /novedades/<nota> escritos a mano apuntan a un .md de content/', () => {
     const rotos: string[] = []
@@ -110,7 +113,7 @@ describe('enlaces internos (LS372)', () => {
       }
     }
     expect(rotos).toEqual([])
-  })
+  }, TIEMPO)
 
   it('el chequeo detecta un destino sin ruta y deja pasar uno con ruta, uno dinámico y un prefijo', () => {
     expect(destinosSinRuta("const a = '/aula'", 'lib/x.ts', rutas)).toEqual(['/aula'])

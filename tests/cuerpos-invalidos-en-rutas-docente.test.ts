@@ -20,14 +20,17 @@ vi.mock('@/lib/db', async () => (await import('./lib/cuerpos-invalidos')).simula
 
 const docente = conEscritura.filter(esDelDocente)
 
+// EQB5.1 · Con la máquina cargada el global de 15 s no alcanza (imports dinámicos pesados): 60 s explícitos.
+const TIEMPO = 60_000
+
 describe('LS480 · rutas de teacher/ que escriben, frente a un pedido inválido', () => {
   it('hay rutas de teacher/ que recorrer', () => expect(docente.length).toBeGreaterThan(30))
 
   it('lo común que importan las rutas', async () => {
     await precargarLoComun()
-  })
+  }, TIEMPO)
 
   it.each(docente)('%s', async (ruta) => {
     await probarRuta(ruta)
-  })
+  }, TIEMPO)
 })
