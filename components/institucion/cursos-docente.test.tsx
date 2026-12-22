@@ -233,6 +233,24 @@ describe('CursosDocente · DE1 «Nuevo link» y «Copiar link»', () => {
     expect(document.activeElement).toBe(cerrar)
   })
 
+  it('copiar con éxito y después con falla: el status queda vacío (ya no dice «copiado»)', async () => {
+    pedirJson.mockResolvedValue(respuesta('A'.repeat(43)))
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    const tarjeta = document.querySelector('[data-curso="4"]') as HTMLElement
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Nuevo link' }))
+    await within(tarjeta).findByLabelText('Link del curso')
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Copiar link' }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(T.docente.link.copiado))
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } })
+    await userEvent.click(within(tarjeta).getByRole('button', { name: /Copiar link|Link copiado/ }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(''))
+  })
+
+  it('el status es solo para lectores de pantalla: lleva sr-only', () => {
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    expect(screen.getByRole('status').classList.contains('sr-only')).toBe(true)
+  })
+
   it('copiar: con éxito la región dice «copiado»; si falla, el foco va al campo con el texto seleccionado', async () => {
     pedirJson.mockResolvedValue(respuesta('A'.repeat(43)))
     render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)

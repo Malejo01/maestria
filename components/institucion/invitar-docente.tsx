@@ -1,7 +1,7 @@
 'use client'
 
 import { fechaLargaAR } from '@/lib/fecha-ar'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { INSTITUCION as T } from '@/lib/textos'
 
@@ -33,6 +33,13 @@ export function InvitarDocente({
   const [estado, setEstado] = useState<'quieto' | 'generando' | 'error' | 'tope'>('quieto')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const campo = useRef<HTMLInputElement>(null)
+  // DE3 · «Generando…» deja el botón deshabilitado y el foco caía al body: cuando el link llega, el foco va al campo.
+  useEffect(() => {
+    if (!link) return
+    campo.current?.focus()
+    campo.current?.select()
+  }, [link])
 
   async function generar() {
     setEstado('generando')
@@ -83,6 +90,7 @@ export function InvitarDocente({
         <div className="space-y-2">
           <p className="cuerpo-s text-texto">{T.invitar.listo}</p>
           <input
+            ref={campo}
             readOnly
             value={link.url}
             aria-label={T.invitar.copiar}

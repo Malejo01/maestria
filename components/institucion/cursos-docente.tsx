@@ -146,6 +146,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
       setAviso(T.docente.link.copiado)
     } catch {
       setCopiado(null)
+      setAviso('')
       campoDe(id)?.focus()
     }
   }
@@ -191,7 +192,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
         )}
       </section>
 
-      <div role="status" className="cuerpo-s text-texto empty:sr-only">{aviso}</div>
+      <div role="status" className="sr-only">{aviso}</div>
 
       {cursos.length === 0 ? (
         <EstadoVacio titulo={T.docente.vacio.titulo} detalle={T.docente.vacio.detalle} nivel="h2" />
