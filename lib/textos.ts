@@ -8322,7 +8322,7 @@ export const BANCO_DEL_PROGRAMA = {
     reactivar: 'Reactivar',
     reactivarDe: (clave: string) => `Reactivar la pregunta ${clave}`,
     reactivando: 'Reactivando…',
-    reactivada: 'Pregunta reactivada. Vuelve a servirse a las alumnas.',
+    reactivada: 'Pregunta reactivada: se sirve otra vez a las alumnas.',
     primeras: (n: number) => `Se ven las primeras ${n}.`,
   },
 } as const

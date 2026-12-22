@@ -258,7 +258,7 @@ describe('BancoDelPrograma: reactivar una retirada (COM9d)', () => {
     expect(JSON.parse(String(init.body))).toEqual({ preguntaId: 9, accion: 'reactivar' })
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain(T.retiradas.reactivada))
     expect(refrescar).toHaveBeenCalled()
-    expect(document.activeElement).toBe(screen.getByText(T.retiradas.resumen(1)))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText(T.retiradas.resumen(1))))
   })
 
   it('si falla, lo dice en el aviso y no refresca', async () => {
