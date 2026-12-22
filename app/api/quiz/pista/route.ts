@@ -109,6 +109,8 @@ export async function POST(req: Request) {
       question: pregunta, nivel, grado, materia: body?.materia,
       onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo, onMedida: (m) => (general = m.deterministica),
       onUsageChequeo: (u, modeloId, uso) => { if (uso === 'verificar_pregunta') apartados.push({ usage: u, modeloId }) },
+      // CZ5b: el alumno recibe la pista general, pero el fallo de esquema se tiene que ver igual.
+      onFalloDeObjeto: (error, finishReason) => captureAiSchemaFailure(error, { endpoint: '/api/quiz/pista', fallback: 'heuristic', nivel, uso: 'pista', finishReason }),
     })
     const resto = (campo: 'inputTokens' | 'outputTokens') => Math.max(0, (usage?.[campo] ?? 0) - apartados.reduce((n, a) => n + (a.usage?.[campo] ?? 0), 0))
     await guard.finish(usage && apartados.length ? { inputTokens: resto('inputTokens'), outputTokens: resto('outputTokens'), totalTokens: resto('inputTokens') + resto('outputTokens') } : usage)

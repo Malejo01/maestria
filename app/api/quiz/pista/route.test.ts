@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   finish: vi.fn(),
   fail: vi.fn(),
   registrarVerificador: vi.fn(),
+  esquemaFallido: vi.fn(),
 }))
 vi.mock('@/lib/ai-usage', () => ({ registrarLlamadaDeVerificador: m.registrarVerificador }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
@@ -18,7 +19,7 @@ vi.mock('@/lib/tarea-alumno-server', () => ({ abrirTareaParaCorregir: m.abrirTar
 vi.mock('@/lib/pistas-en-tareas-server', () => ({ tieneLa063: m.tieneLa063, registrarPista: m.registrarPista, liberarPista: m.liberarPista }))
 vi.mock('@/lib/ai-guard', () => ({ guardAiCall: m.guardAiCall }))
 vi.mock('@/lib/pista-ia', () => ({ pensarPista: m.pensarPista }))
-vi.mock('@/lib/observability', () => ({ captureAiSchemaFailure: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureAiSchemaFailure: m.esquemaFallido }))
 
 import { base } from '@/lib/pregunta-alumno.ejemplos'
 import { evaluateAiRateLimit, type AiBucket } from '@/lib/ai-rate-limit'
@@ -167,6 +168,25 @@ describe('BA3 · la IA no responde', () => {
     expect(await res.json()).toMatchObject({ motivo: 'ia_no_disponible' })
     expect(m.fail).toHaveBeenCalledTimes(1)
     expect(m.liberarPista).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('CZ5b · el modelo no devuelve el objeto', () => {
+  it('200 con la pista general, el uso anotado, el cupo gastado y el aviso de esquema a Sentry', async () => {
+    const error = new Error('No object generated')
+    m.pensarPista.mockImplementation(async (p: { onUsage: (u: unknown) => void; onMedida: (x: unknown) => void; onFalloDeObjeto: (e: unknown, f?: string) => void }) => {
+      p.onFalloDeObjeto(error, 'length')
+      p.onMedida({ deterministica: true })
+      p.onUsage({ inputTokens: 5, outputTokens: 800 })
+      return 'Releé.'
+    })
+    const res = await pedir(enTarea)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ pista: 'Releé.', general: true })
+    expect(m.finish).toHaveBeenCalledWith({ inputTokens: 5, outputTokens: 800 })
+    expect(m.fail).not.toHaveBeenCalled()
+    expect(m.liberarPista).not.toHaveBeenCalled()
+    expect(m.esquemaFallido).toHaveBeenCalledWith(error, expect.objectContaining({ endpoint: '/api/quiz/pista', fallback: 'heuristic', uso: 'pista', finishReason: 'length' }))
   })
 })
 

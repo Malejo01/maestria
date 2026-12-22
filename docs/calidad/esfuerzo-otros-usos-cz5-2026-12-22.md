@@ -77,6 +77,10 @@ Los graves son de dos fuentes: los que atajó el chequeo local sin IA (6 con `ni
 
 1. **Esto mide la pista antes del chequeo.** En la app, después del modelo vienen el chequeo local y el chequeo con un modelo más fuerte, y lo que regala se reemplaza por la pista general. O sea que la diferencia para el alumno no es «ve menos respuestas regaladas» sino, sobre todo, «recibe menos pistas generales». Y solo corre en preguntas abiertas con el chequeo fuerte configurado.
 2. **Con `medio`, 2 de 40 llamadas no devolvieron objeto** (`maxOutputTokens: 800` de `lib/pista-ia.ts`, que incluye el pensamiento). Por el código, `pensarPista` lanza y la ruta da error en vez de la pista general. Antes de prender `MAESTRIA_ESFUERZO_PISTA=medio` habría que subir ese techo o atajar el error, y volver a medir. En esta tanda no se tocó.
+   - **Arreglado en CZ5b (22/12):**
+     - si no sale el objeto, la alumna recibe la pista general (con el aviso a Sentry) y no un error;
+     - con `bajo` o `medio`, el tope de salida sube a 2000, y con `ninguno` sigue en 800.
+     - Falta volver a medir `medio` con el tope nuevo antes de prender `MAESTRIA_ESFUERZO_PISTA`.
 
 ### Generación de cuestionarios
 
