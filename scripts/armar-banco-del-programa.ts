@@ -38,6 +38,7 @@ import {
 import {
   armarLote,
   generarTemaConIA,
+  textoDelDesglose,
   MINUTOS_PARA_RESCATAR_UN_LOTE,
   preguntasDelTema,
   seleccionarTemas,
@@ -180,7 +181,7 @@ export async function ejecutar(argv: string[], d: DepsDelScript): Promise<Result
   }
 
   const r = await armarLote({ programa, temas, unidad: args.unidad as number, maxUsd: args.maxUsd, usuario: args.usuario, estimacion }, d)
-  d.log(`\nLote ${r.estado}: ${r.preguntasNuevas} preguntas nuevas, ${r.descartadas} descartadas, ${dolar(r.gastadoUsd)} de ${dolar(args.maxUsd)}.\nAnotá el gasto en el informe de la tanda ahora.`)
+  d.log(`\nLote ${r.estado}: ${r.preguntasNuevas} preguntas nuevas, ${textoDelDesglose(r.desglose)}, ${dolar(r.gastadoUsd)} de ${dolar(args.maxUsd)}.\nAnotá el gasto en el informe de la tanda ahora.`)
   return r
 }
 

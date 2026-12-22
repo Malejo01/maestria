@@ -477,12 +477,71 @@ export interface ProgramaDelLote {
 
 export type EstadoDelLote = 'terminado' | 'cortado' | 'fallido'
 
+/**
+ * COM2i · Por qué se descartó lo descartado. La suma de los seis es exactamente `descartadas`; lo que no se puede
+ * atribuir va a `otros` (nunca se inventa un motivo).
+ */
+export interface DesgloseDeDescartes {
+  /** La clave no pasó el verificador (ni la rehecha), o no llegó a verificarse. */
+  verificador: number
+  /** Repetida contra lo ya visto, re-vestida (misma firma numérica) o misma plantilla. */
+  dedup: number
+  /** BW0: la consigna pide algo que no está (subrayado, imagen, texto ausente). */
+  bw0: number
+  tipoNoPedido: number
+  /** No entró al banco por repetida (misma huella) o parecida (misma firma numérica) contra lo que ya había. */
+  yaEnElBanco: number
+  otros: number
+}
+
+export const MOTIVOS_DEL_DESGLOSE = ['verificador', 'dedup', 'bw0', 'tipoNoPedido', 'yaEnElBanco', 'otros'] as const
+
+export function desgloseVacio(): DesgloseDeDescartes {
+  return { verificador: 0, dedup: 0, bw0: 0, tipoNoPedido: 0, yaEnElBanco: 0, otros: 0 }
+}
+
+export function sumarDesgloses(a: DesgloseDeDescartes, b: DesgloseDeDescartes): DesgloseDeDescartes {
+  const r = desgloseVacio()
+  for (const k of MOTIVOS_DEL_DESGLOSE) r[k] = a[k] + b[k]
+  return r
+}
+
+export function totalDelDesglose(d: DesgloseDeDescartes): number {
+  return MOTIVOS_DEL_DESGLOSE.reduce((t, k) => t + d[k], 0)
+}
+
+/** A qué casillero va un motivo de descarte del generador (`MotivoDeDescarte`). Lo desconocido va a `otros`. */
+export function casilleroDelMotivo(motivo: string): keyof DesgloseDeDescartes {
+  if (motivo === 'clave_dudosa') return 'verificador'
+  if (motivo === 'repetida' || motivo === 'plantilla_repetida') return 'dedup'
+  if (motivo === 'consigna-sin-formato') return 'bw0'
+  if (motivo === 'tipo-no-pedido') return 'tipoNoPedido'
+  return 'otros'
+}
+
+/** «4 descartadas (verificador 2, dedup 1, BW0 1)»: solo los motivos con algo. */
+export function textoDelDesglose(d: DesgloseDeDescartes): string {
+  const nombres: Record<keyof DesgloseDeDescartes, string> = { verificador: 'verificador', dedup: 'dedup', bw0: 'BW0', tipoNoPedido: 'tipo no pedido', yaEnElBanco: 'ya en el banco', otros: 'otros' }
+  const partes = MOTIVOS_DEL_DESGLOSE.filter((k) => d[k] > 0).map((k) => `${nombres[k]} ${d[k]}`)
+  const total = totalDelDesglose(d)
+  return partes.length ? `${total} descartadas (${partes.join(', ')})` : `${total} descartadas`
+}
+
 export interface ResultadoDelScript {
   estado: EstadoDelLote
   gastadoUsd: number
   preguntasNuevas: number
   descartadas: number
+  /** COM2i: `descartadas` por motivo (la suma da `descartadas`). */
+  desglose: DesgloseDeDescartes
   estimacion: EstimacionDelBanco
+}
+
+/** Lo que da generar un tema. `desglose` es opcional: sin él, todo lo descartado se cuenta en `otros`. */
+export interface ResultadoDeGenerarTema {
+  preguntas: PreguntaParaSumar[]
+  descartadas: number
+  desglose?: DesgloseDeDescartes
 }
 
 /** Todo lo de afuera que necesita armar un lote: la base, la IA y el precio. Los tests lo dan simulado. */
@@ -492,7 +551,7 @@ export interface DepsDelLote {
   abrirLote(lote: { programaId: number; unidadClave: string | null; pedidoPor: string; estimadoUsd: number; topeUsd: number }): Promise<number>
   cerrarLote(id: number, cierre: { estado: EstadoDelLote; gastadoUsd: number; preguntasNuevas: number; descartadas: number }): Promise<void>
   sumar(programaId: number, preguntas: PreguntaParaSumar[], origen: 'lote'): Promise<ResultadoDeSumar>
-  generarTema(args: { programa: ProgramaDelLote; tema: TemaDelBanco; cantidad: number; previas: string[]; ctx: ContextoDelLote }): Promise<{ preguntas: PreguntaParaSumar[]; descartadas: number }>
+  generarTema(args: { programa: ProgramaDelLote; tema: TemaDelBanco; cantidad: number; previas: string[]; ctx: ContextoDelLote }): Promise<ResultadoDeGenerarTema>
   precio(modelo: string, entrada: number, salida: number): number
   anotarUso(fila: FilaDeUso): Promise<void>
   log(mensaje: string): void
@@ -545,6 +604,7 @@ export async function armarLote(
   let temporizador: ReturnType<typeof setTimeout> | null = null
   let nuevas = 0
   let descartadas = 0
+  let desglose = desgloseVacio()
   try {
     // Dentro del try: si abrir el lote falla (409 por el índice único), igual se sueltan los manejadores de señal.
     id = await d.abrirLote({ programaId: programa.id, unidadClave, pedidoPor: usuario, estimadoUsd: estimacion.p90Usd, topeUsd: maxUsd })
@@ -568,13 +628,23 @@ export async function armarLote(
       const sumado = r.preguntas.length ? await d.sumar(programa.id, r.preguntas, 'lote') : null
       const entraron = sumado?.nuevas ?? 0
       nuevas += entraron
-      descartadas += r.descartadas + (r.preguntas.length - entraron)
-      d.log(`  ${tema.temaNombre}: ${entraron} nuevas, ${r.descartadas + (r.preguntas.length - entraron)} descartadas. Gastado: ${dolar(gastado)}.`)
+      const sinEntrar = r.preguntas.length - entraron
+      // Lo que el generador atribuyó (o, si no trae desglose, todo a `otros`) + lo que no entró al banco.
+      const delTema = r.desglose ? { ...r.desglose } : { ...desgloseVacio(), otros: r.descartadas }
+      const repetidasEnBanco = Math.min(sinEntrar, (sumado?.repetidas ?? 0) + (sumado?.parecidas ?? 0))
+      delTema.yaEnElBanco += repetidasEnBanco
+      delTema.otros += sinEntrar - repetidasEnBanco
+      // Si el generador informó un desglose que no suma lo suyo, la diferencia es `otros`: la suma siempre da el total.
+      delTema.otros += Math.max(0, r.descartadas - (r.desglose ? totalDelDesglose(r.desglose) : r.descartadas))
+      const totalDelTema = r.descartadas + sinEntrar
+      descartadas += totalDelTema
+      desglose = sumarDesgloses(desglose, delTema)
+      d.log(`  ${tema.temaNombre}: ${entraron} nuevas, ${textoDelDesglose(delTema)}. Gastado: ${dolar(gastado)}.`)
     }
     await Promise.all(anotaciones)
     const estado: EstadoDelLote = controlador.signal.aborted ? 'cortado' : 'terminado'
     await d.cerrarLote(id, { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas })
-    return { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas, estimacion }
+    return { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas, desglose, estimacion }
   } catch (error) {
     await Promise.allSettled(anotaciones)
     if (id !== null) await d.cerrarLote(id, { estado: 'fallido', gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas }).catch(() => {})
@@ -589,13 +659,14 @@ export async function armarLote(
  * La generación de verdad de UN tema: `generateQuiz` con el verificador en `soloVerificadas`. Junta cada pregunta apenas sale
  * (así, si el tope corta, lo ya verificado igual se conserva) y cobra cada llamada al contexto del lote.
  */
-export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: TemaDelBanco; cantidad: number; previas: string[]; ctx: ContextoDelLote }): Promise<{ preguntas: PreguntaParaSumar[]; descartadas: number }> {
+export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: TemaDelBanco; cantidad: number; previas: string[]; ctx: ContextoDelLote }): Promise<ResultadoDeGenerarTema> {
   const { programa, tema, cantidad, previas, ctx } = args
   const { generateQuiz } = await import('@/lib/quiz-generation')
   const { esVerificable } = await import('@/lib/verificar-pregunta')
   const estados = new Map<string, string>()
   const preguntas: PreguntaParaSumar[] = []
   let descartadas = 0
+  const desglose = desgloseVacio()
   try {
     await generateQuiz(
       {
@@ -614,7 +685,12 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
       (usage) => {
         ctx.cobrar({ uso: 'generar_cuestionario', modelo: ctx.modeloDeGeneracion, entrada: usage?.inputTokens ?? 0, salida: usage?.outputTokens ?? 0, ok: true })
       },
-      { descarte: () => void descartadas++ },
+      {
+        descarte: (_pregunta, motivo) => {
+          descartadas++
+          desglose[casilleroDelMotivo(motivo)]++
+        },
+      },
       {
         signal: ctx.señal,
         verificador: {
@@ -631,6 +707,7 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
             const q = pregunta as unknown as Record<string, unknown>
             if (sinVerificar) {
               descartadas++
+              desglose.verificador++
               return
             }
             const estado = estados.get(String(q.question ?? ''))
@@ -638,6 +715,7 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
             const verificacion = esVerificable(q as { type?: string }) ? (estado === 'ok' ? 'ok' : null) : 'no_aplica'
             if (!verificacion) {
               descartadas++
+              desglose.verificador++
               return
             }
             preguntas.push({ unidadNombre: tema.unidadNombre, temaNombre: tema.temaNombre, pregunta: q, verificacion, modelo: ctx.modeloDeGeneracion })
@@ -649,7 +727,7 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
     // Un corte por el tope no es un error: lo que ya salió verificado se conserva. Cualquier otra cosa sí.
     if (!ctx.señal.aborted) throw error
   }
-  return { preguntas, descartadas }
+  return { preguntas, descartadas, desglose }
 }
 
 /** Ya hay un lote «corriendo» para el programa (el índice único de la 080). La ruta lo cuenta como 409. */
