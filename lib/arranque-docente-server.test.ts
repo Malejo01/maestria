@@ -113,3 +113,32 @@ describe('leerArranque (EQB20.4b) · una tarea cerrada no se ofrece en el mail 3
     expect((await ofrecida([tarea('PROGRAMADA', '2026-12-07T12:00:00Z', null)]))?.codigo).toBe('PROGRAMADA')
   })
 })
+
+describe('leerArranque (EQB21.1) · un diagnóstico no se ofrece como la última tarea', () => {
+  const tarea = (join_code: string, tipo: string | null) => ({ subject_name: 'Matemática', selected_topics: [], grupo_id: 4, join_code, due_at: null, opens_at: null, tipo })
+  // La base simulada: de la más nueva a la más vieja, y saltea los diagnósticos sólo si la consulta lo pide.
+  const ofrecida = async (filas: ReturnType<typeof tarea>[]) => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('c.join_code')) {
+        const sinDiagnosticos = q.includes("COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'")
+        return filas.filter((f) => !sinDiagnosticos || f.tipo !== 'diagnostico').slice(0, 1)
+      }
+      if (q.includes('COUNT(*)')) return [{ total: 1 }]
+      return []
+    })
+    return (await leerArranque('docente')).ultimaTarea
+  }
+
+  it('lo último mandado fue un diagnóstico: se ofrece la tarea anterior', async () => {
+    expect((await ofrecida([tarea('DIAG', 'diagnostico'), tarea('TAREA', 'tarea')]))?.codigo).toBe('TAREA')
+  })
+
+  it('sólo hay un diagnóstico: el mail sale sin tarea', async () => {
+    expect(await ofrecida([tarea('DIAG', 'diagnostico')])).toBeNull()
+  })
+
+  it('sin tipo (antes de la migración) cuenta como tarea', async () => {
+    expect((await ofrecida([tarea('VIEJA', null)]))?.codigo).toBe('VIEJA')
+  })
+})

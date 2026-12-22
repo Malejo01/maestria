@@ -163,6 +163,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
         -- EQB20.4: una tarea cerrada (la regla de estaCerrada, lib/classrooms.ts) no se recuerda; una programada sí.
         AND (a.due_at IS NULL OR a.due_at > NOW())
+        -- EQB21.1: un diagnóstico no es «una tarea de…» (sin la migración no hay tipo: cuenta como tarea).
+        AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT 1
     ` as unknown as Promise<Fila[]>,

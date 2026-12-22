@@ -452,3 +452,30 @@ describe('leerEstaSemana (EQB20.4b) · una tarea cerrada no se ofrece para recor
     expect((await ofrecida([tarea('PROGRAMADA', FUTURO, null)]))?.codigo).toBe('PROGRAMADA')
   })
 })
+
+describe('leerEstaSemana (EQB21.1) · un diagnóstico no se ofrece para recordar', () => {
+  const tarea = (join_code: string, tipo: string | null) => ({ tarea_id: 7, subject_name: 'Matemática', selected_topics: [], grupo_id: 4, join_code, due_at: null, opens_at: null, tipo })
+  // La base simulada: de la más nueva a la más vieja, y saltea los diagnósticos sólo si la consulta lo pide.
+  const ofrecida = async (filas: ReturnType<typeof tarea>[]) => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (!texto.includes('c.join_code') || !texto.includes('LIMIT 1')) return []
+      const sinDiagnosticos = texto.includes("COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'")
+      return filas.filter((f) => !sinDiagnosticos || f.tipo !== 'diagnostico').slice(0, 1)
+    }) as never)
+    return (await leerEstaSemana('docente')).ultimaTarea
+  }
+
+  it('lo último mandado fue un diagnóstico: se recuerda la tarea anterior', async () => {
+    expect((await ofrecida([tarea('DIAG', 'diagnostico'), tarea('TAREA', 'tarea')]))?.codigo).toBe('TAREA')
+  })
+
+  it('sólo hay un diagnóstico: no hay recordatorio', async () => {
+    expect(await ofrecida([tarea('DIAG', 'diagnostico')])).toBeNull()
+  })
+
+  it('sin tipo (antes de la migración) cuenta como tarea', async () => {
+    expect((await ofrecida([tarea('VIEJA', null)]))?.codigo).toBe('VIEJA')
+  })
+})
