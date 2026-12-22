@@ -5072,7 +5072,7 @@ export const ENSAYO = {
     titulo: 'Respuestas para corregir',
     detalle: 'Las respuestas largas de tus alumnos. MaestrIA te sugiere una nota y una devolución por criterio; vos la confirmás o la cambiás. El alumno la ve recién cuando confirmás.',
     /** CE3 · Sin respuestas largas, la sección es una línea. */
-    vacio: 'No hay respuestas largas para corregir por ahora.',
+    vacio: 'Sin respuestas largas por corregir.',
     noDisponible: 'La corrección de respuestas largas todavía no está disponible.',
     tarea: (t: string) => `En «${t}»`,
     consigna: 'Consigna',

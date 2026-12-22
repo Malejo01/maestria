@@ -447,7 +447,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="rounded-lg"
+                    className="min-h-11 rounded-lg px-4"
                     onClick={() => handleSubjectChange(null)}
                   >
                     {MMA.cambiarMateria}

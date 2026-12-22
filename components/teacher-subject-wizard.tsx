@@ -963,7 +963,7 @@ function TeacherSubjectWizardConEstado({
             className={`cuerpo-s ${
               !currentBlocker
                 ? 'sr-only'
-                : intentoFallido || currentBlocker === B.unidadSinNombre || currentBlocker === B.unidadSinTemas
+                : intentoFallido
                 ? 'text-flojo'
                 : 'text-texto-suave'
             }`}
