@@ -37,6 +37,8 @@ const NOMBRE = `stg-com2-${SUFIJO}`
 const MATERIA_DEL_PORTAL = 'Probabilidad y Estadística'
 const TEMAS_DE_LA_UNIDAD = ['Medidas de tendencia central', 'Medidas de dispersión']
 const GRAVES = new Set(['serious', 'critical'])
+/** 10 preguntas repartidas entre los dos temas de la unidad 1. */
+const PREGUNTAS_POR_TEMA = 5
 
 type Fixture = { temas: { tema: string; preguntas: { question: string }[] }[] }
 const ENUNCIADOS_DE_LA_FIXTURE = new Set(
@@ -53,6 +55,8 @@ const segunda: string[] = []
 const pedidosDeIAFueraDelBanco: string[] = []
 /** Los cuerpos de `/api/generate-quiz` tal como los recibió la página (Playwright no puede leer un stream con `response.text()`). */
 const cuerposDelBanco: string[] = []
+/** Los temas que pidió la página en cada pedido (para afirmar que se tildó solo la unidad 1). */
+const temasPedidos: string[][] = []
 
 test.beforeAll(async ({ browser }) => {
   sql = await sqlDeStaging().catch(() => undefined)
@@ -60,6 +64,8 @@ test.beforeAll(async ({ browser }) => {
   page = await contexto.newPage()
   // El pedido sigue su camino real: `route.fetch()` espera la respuesta entera y se le entrega a la página igual, con el cuerpo anotado.
   await page.route('**/api/generate-quiz', async (ruta) => {
+    const pedido = ruta.request().postDataJSON() as { topics?: { name: string }[] } | null
+    temasPedidos.push((pedido?.topics ?? []).map((t) => t.name))
     const real = await ruta.fetch()
     cuerposDelBanco.push(await real.text())
     await ruta.fulfill({ response: real })
@@ -107,12 +113,41 @@ async function modo(p: Page, m: 'claro' | 'oscuro') {
   await p.waitForTimeout(300)
 }
 
+/**
+ * Frena con un error claro ANTES de pedir la práctica si el banco no alcanza para los dos temas (5 por tema, sin contar lo que ya le salió
+ * al invitado): si faltara, la ruta generaría con IA real.
+ */
+async function exigirStockDelBanco() {
+  const filas = (await sql!`
+    SELECT p.tema_nombre, COUNT(*)::int AS n
+    FROM banco_programa_preguntas p
+    JOIN programas_compartidos pc ON pc.id = p.programa_id AND pc.slug = 'demoprobab'
+    WHERE p.estado = 'activa' AND p.tema_nombre = ANY(${TEMAS_DE_LA_UNIDAD})
+      AND NOT EXISTS (SELECT 1 FROM banco_programa_servidas s WHERE s.pregunta_id = p.id AND s.user_id = ${invitadoId})
+    GROUP BY p.tema_nombre
+  `) as { tema_nombre: string; n: number }[]
+  const por = Object.fromEntries(filas.map((f) => [f.tema_nombre, Number(f.n)]))
+  const faltan = TEMAS_DE_LA_UNIDAD.filter((t) => (por[t] ?? 0) < PREGUNTAS_POR_TEMA)
+  if (faltan.length > 0) {
+    throw new Error(`El banco no alcanza para pedir la práctica sin IA: faltan preguntas activas (hacen falta ${PREGUNTAS_POR_TEMA} por tema) en ${faltan.map((t) => `«${t}» (${por[t] ?? 0})`).join(', ')}. Corré scripts/seed-staging-banco-demo.ts --env=staging.`)
+  }
+}
+
+/** La IA en 0, medida ANTES de borrar al invitado (`ai_usage_log` se va en cascada con el usuario): ninguna fila suya, de ningún uso. */
+async function iaEnCeroDelInvitado(cuando: string) {
+  const [r] = (await sql!`SELECT COUNT(*)::int AS n FROM ai_usage_log WHERE user_id = ${invitadoId}`) as { n: number }[]
+  expect(r.n, `${cuando}: el invitado tiene filas en ai_usage_log (se generó con IA)`).toBe(0)
+}
+
 /** Practica la unidad 1 con 10 preguntas y devuelve los enunciados que llegaron por el stream. */
 async function practicarLaUnidadUno(): Promise<string[]> {
+  await exigirStockDelBanco()
   await page.goto(`/autodidacta/${materiaId}`)
   await esperarHidratacion(page)
   await expect(page.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible()
   const practicar = contenido(page).locator('[data-practicar-a-medida]')
+  // En el portal TODO arranca tildado: sin destildar «Todo el programa», `check()` de la unidad 1 no hace nada y se pide todo el programa.
+  await practicar.getByRole('checkbox', { name: 'Todo el programa' }).uncheck()
   await practicar.getByRole('checkbox').nth(1).check() // la primera unidad (el 0 es «Todo el programa»)
   const campo = practicar.getByLabel(/^Otra cantidad/)
   await campo.fill('10')
@@ -120,6 +155,7 @@ async function practicarLaUnidadUno(): Promise<string[]> {
   await practicar.getByRole('button', { name: 'Generar 10 preguntas' }).click()
   await expect.poll(() => cuerposDelBanco.length, { timeout: 60_000, message: 'no llegó la respuesta de /api/generate-quiz' }).toBeGreaterThan(antes)
   const cuerpo = cuerposDelBanco[cuerposDelBanco.length - 1]
+  expect([...(temasPedidos.at(-1) ?? [])].sort(), 'el pedido tiene que ser solo de la unidad 1').toEqual([...TEMAS_DE_LA_UNIDAD].sort())
   const lector = crearLectorDeEventos()
   const eventos: EventoDeGeneracion[] = [...lector.empujar(cuerpo), ...lector.cerrar()]
   const enunciados = eventos.flatMap((e) => (e.tipo === 'pregunta' ? [String((e.pregunta as { question?: string }).question)] : []))
@@ -156,6 +192,7 @@ test('2 · la primera práctica de la unidad 1 trae 10 enunciados, todos de la f
   test.skip(!invitadoId, 'depende del caso 1')
   test.setTimeout(180_000)
   primera.push(...(await practicarLaUnidadUno()))
+  await iaEnCeroDelInvitado('después de la primera práctica')
   expect(primera).toHaveLength(10)
   for (const e of primera) expect(ENUNCIADOS_DE_LA_FIXTURE.has(e), `«${e}» no es de la fixture (¿generó con IA?)`).toBe(true)
 })
@@ -164,13 +201,15 @@ test('3 · la segunda práctica trae 10 enunciados distintos de los primeros', a
   test.skip(!invitadoId, 'depende del caso 1')
   test.setTimeout(180_000)
   segunda.push(...(await practicarLaUnidadUno()))
+  await iaEnCeroDelInvitado('después de la segunda práctica')
   expect(segunda).toHaveLength(10)
   for (const e of segunda) expect(ENUNCIADOS_DE_LA_FIXTURE.has(e), `«${e}» no es de la fixture`).toBe(true)
   expect(segunda.filter((e) => primera.includes(e)), 'enunciados repetidos entre las dos prácticas').toEqual([])
 })
 
-test('4 · ai_usage_log no tiene ninguna fila `autodidacta` del invitado (la IA quedó en 0)', async () => {
+test('4 · ai_usage_log no tiene ninguna fila del invitado y `autodidacta` tampoco (la IA quedó en 0)', async () => {
   test.skip(!sql || !invitadoId, 'depende del caso 1')
+  await iaEnCeroDelInvitado('al final de las dos prácticas')
   const [r] = (await sql!`SELECT COUNT(*)::int AS n FROM ai_usage_log WHERE user_id = ${invitadoId} AND endpoint = 'autodidacta'`) as { n: number }[]
   expect(r.n).toBe(0)
   expect(pedidosDeIAFueraDelBanco, 'rutas de IA pedidas').toEqual([])

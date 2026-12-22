@@ -11,7 +11,7 @@ import { BASE } from './base'
  *   A. 150 `POST /api/i/instituto-demo/entrar` con `{ nombre: '' }`: cada uno da 400 `needsName` (no crea nada, pero cuenta).
  *      El 151 da 429 con el texto del portal. Con otra IP, un alta real (`stg-com1-1`) da 200.
  *   B. 200 `GET /i/instituto-demo/c/<token inventado>` dan «Este link no sirve» (404). El 201 da 429 con `TOPES.vasMuyRapido`.
- *   C. La IA queda en 0: `ai_usage_log` no cambia.
+ *   C. La IA queda en 0: `ai_usage_log` no cambia. Se mide ANTES de la limpieza, porque sus filas se van en cascada con el usuario.
  *
  * Limpieza: el invitado `stg-com1-1` (y lo que cuelga) se borra en el `afterAll`, aunque falle un caso.
  * Además de este spec corren `bv-portal`, `cx1-del-portal-al-curso` y `dd3-link-que-no-sirve`.
@@ -50,7 +50,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await borrarAltas()
   expect(await usuariosCom1(), 'quedaron usuarios stg-com1-').toBe(0)
-  expect(await filasDeIA(), 'ai_usage_log cambió').toBe(iaAntes)
 })
 
 const entrar = (request: APIRequestContext, ip: string, nombre: string) =>
@@ -97,4 +96,10 @@ test('B · el link del curso: 200 vistas por hora por IP, la 201 recibe 429 con 
   await page.goto(`/i/${SLUG}/c/${TOKEN}`)
   await expect(contenido(page).getByRole('heading', { level: 1, name: T.titulo })).toBeVisible()
   await contexto.close()
+})
+
+test('C · la IA quedó en 0: ni filas nuevas ni filas del alta, medido antes de borrar al invitado', async () => {
+  expect(await filasDeIA(), 'ai_usage_log cambió').toBe(iaAntes)
+  const [r] = (await sql`SELECT COUNT(*)::int AS n FROM ai_usage_log WHERE user_id IN (SELECT id FROM users WHERE name LIKE 'stg-com1-%')`) as { n: number }[]
+  expect(r.n, 'el alta stg-com1- tiene filas en ai_usage_log').toBe(0)
 })
