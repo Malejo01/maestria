@@ -1255,6 +1255,8 @@ export const COMPARTIR_TAREA = {
     /** AS8: la materia todavía no tiene a nadie: se entra por el link. */
     detalleSinAlumnos: 'Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.',
     preparando: 'Preparando el grupo…',
+    /** EQB16.2 · Decisión 20: lo mismo para la docente particular. */
+    preparandoParticular: 'Preparando la materia…',
     /** CG6 · Mandarla de nuevo a un grupo que ya la tiene no la duplica: cambian sus fechas y su máximo de intentos. `hasta` es la fecha real (hora de Argentina, 24 h) o null si no tiene. */
     yaEsta: (grupo: string, hasta: string | null) =>
       `Ya está en ${grupo}${hasta ? ` (hasta el ${hasta})` : ' (sin fecha límite)'}. Si la mandás de nuevo no se duplica: cambian sus fechas y su máximo de intentos.`,
@@ -1286,12 +1288,18 @@ export const COMPARTIR_TAREA = {
     leyendoIntentos: 'Un momento, viendo cómo la mandaste.',
     noSeLeyeronIntentos: 'No pudimos ver cuántas veces la pueden hacer. Volvé a leerlo o escribí el número.',
     reintentarIntentos: 'Volver a leer',
+    /** EQB16.2 · Desde la página del grupo, antes de mandar se mira si ya la tiene (reenviar pisa fechas e intentos). */
+    leyendoSiYaEsta: 'Un momento, viendo si ya la mandaste.',
+    noSeLeyoSiYaEsta: 'No pudimos ver si ya la mandaste. Volvé a leerlo.',
     /** EQB15.2 · Volver a mandar una tarea cerrada con el mismo cierre no la reabre. */
     yaCerro: 'Ya cerró: elegí un nuevo «Hasta» para volver a mandarla.',
   },
   lista: {
     titulo: 'La tarea ya está en el grupo.',
     detalle: 'Pasales el link para que entren. Quien ya está en el grupo la ve en Mis tareas.',
+    /** EQB16.2 · Decisión 20: la docente particular. */
+    tituloParticular: 'La tarea ya está en la materia.',
+    detalleParticular: 'Pasales el link para que entren. Quien ya está en la materia la ve en Mis tareas.',
     link: 'Link del grupo',
     /** EQB15.2 · Decisión 20: la docente particular no tiene «grupo», tiene la materia. */
     linkDeMateria: 'Link de la materia',
@@ -6838,6 +6846,8 @@ export const MANDAR_A_ALUMNOS = {
     yMas: (n: number) => `y ${n} más`,
     sacarA: (nombre: string) => `Sacar a ${nombre}`,
     cargandoGrupo: 'Un momento, cargando tu grupo.',
+    /** EQB16.2 · Decisión 20: la docente particular. */
+    cargandoAlumnos: 'Un momento, cargando tus alumnos.',
     marcarTodos: 'Elegir a todos los que se ven',
     desmarcarTodos: 'Sacar a todos los que se ven',
     alumnoAria: (nombre: string) => `Mandarle la tarea a ${nombre}`,

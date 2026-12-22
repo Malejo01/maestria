@@ -140,6 +140,8 @@ export function MandarTareaAlGrupo({
         }}
         quiz={elegida}
         grupoInicial={grupoId}
+        // EQB16.2: la lista viene sin «mandadas»; reenviar a ciegas borraría fechas y límite de intentos.
+        leerSiYaEsta
         onExportMoodle={(formato) => void exportar(formato)}
         isExporting={exportando}
       />

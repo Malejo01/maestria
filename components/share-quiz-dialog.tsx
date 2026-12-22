@@ -53,6 +53,8 @@ interface ShareQuizDialogProps {
   quiz?: TeacherQuiz | null
   /** M3: desde la página de un grupo, ése es el grupo elegido (si es de la materia). */
   grupoInicial?: number | null
+  /** EQB16.2: `quiz` puede no traer `mandadas` aunque ya esté en el grupo: se averigua leyendo las tareas del grupo elegido. */
+  leerSiYaEsta?: boolean
 }
 
 const CAMPO =
@@ -98,6 +100,7 @@ function ShareQuizDialogConEstado({
   isExporting = false,
   quiz = null,
   grupoInicial = null,
+  leerSiYaEsta = false,
 }: ShareQuizDialogProps) {
   const id = useId()
   // AS8: en la modalidad particular se habla de «tu materia», no de «tu grupo».
@@ -111,9 +114,9 @@ function ShareQuizDialogConEstado({
   // EQB15.2 · null: no tocó el campo (vale lo vigente si la tarea ya está en el grupo, o vacío).
   const [desdeElegido, setDesde] = useState<string | null>(null)
   const [hastaElegido, setHasta] = useState<string | null>(null)
-  // EQB15.2 · null: no tocó el campo. `vigentes`: lo leído del grupo que ya tiene la tarea (sin `datos` = falló).
+  // EQB15.2 · null: no tocó el campo. `vigentes`: lo leído de las tareas del grupo (sin `datos` = falló).
   const [intentosElegidos, setIntentos] = useState<string | null>(null)
-  const [vigentes, setVigentes] = useState<{ grupoId: number; datos?: { maximo: number | null; desde: string | null; hasta: string | null } } | null>(null)
+  const [vigentes, setVigentes] = useState<{ grupoId: number; datos?: { esta: boolean; maximo: number | null; desde: string | null; hasta: string | null } } | null>(null)
   const [relectura, setRelectura] = useState(0)
   // CE4 · «Hoy», «En 3 días»…: se calculan al hacer clic (sobre el día argentino de ese momento), no al abrir el diálogo.
   const [atajoElegido, setAtajoElegido] = useState<ClaveDeAtajo | null>(null)
@@ -213,34 +216,41 @@ function ShareQuizDialogConEstado({
   const grupo = useMemo(() => grupos?.find((g) => g.id === grupoId) ?? null, [grupos, grupoId])
   const link = grupo ? `${window.location.origin}/aula/${grupo.join_code}` : ''
   // CG6 · El grupo elegido ya tiene esta tarea: se avisa antes de mandarla de nuevo (el servidor no cambia: pisa fechas e intentos).
-  const yaEnElGrupo = yaMandadaAlGrupo(quiz?.mandadas, grupo?.id ?? null)
-  // CG7c · Con aviso, las fechas y los intentos se ven abiertos: es justo lo que cambia al volver a mandarla.
-  const conOpciones = eleccionDeOpciones ?? yaEnElGrupo !== null
-  useEffect(() => {
-    if (conOpciones) bloqueDeFechas.current?.scrollIntoView?.({ block: 'nearest' })
-  }, [conOpciones])
+  const enLaLista = yaMandadaAlGrupo(quiz?.mandadas, grupo?.id ?? null)
+  // EQB16.2 · Sin el dato en la lista, se averigua en el grupo elegido.
+  const hayQueAveriguar = leerSiYaEsta && !quiz?.mandadas
 
   // EQB15.2 · Volver a mandar pisa fechas y límite de intentos (la ruta toma «sin el campo» igual que null): se leen los vigentes.
-  const grupoConLaTarea = open ? (yaEnElGrupo?.classroomId ?? null) : null
+  const grupoALeer = open ? ((hayQueAveriguar ? grupo?.id : enLaLista?.classroomId) ?? null) : null
   const tareaId = quiz?.id ?? null
   useEffect(() => {
-    if (grupoConLaTarea === null) return
+    if (grupoALeer === null) return
     let vigente = true
     type Asignacion = { teacher_quiz_id: number; max_attempts: number | null; opens_at: string | null; due_at: string | null }
-    void pedirJson<{ assignments?: Asignacion[] }>(`/api/teacher/classrooms/${grupoConLaTarea}/assignments`).then((res) => {
+    void pedirJson<{ assignments?: Asignacion[] }>(`/api/teacher/classrooms/${grupoALeer}/assignments`).then((res) => {
       if (!vigente) return
       const lista = 'data' in res ? res.data.assignments : undefined
       const suya = lista?.find((a) => Number(a.teacher_quiz_id) === tareaId)
       setVigentes({
-        grupoId: grupoConLaTarea,
-        datos: lista ? { maximo: suya?.max_attempts ?? null, desde: suya?.opens_at ?? null, hasta: suya?.due_at ?? null } : undefined,
+        grupoId: grupoALeer,
+        datos: lista ? { esta: suya !== undefined, maximo: suya?.max_attempts ?? null, desde: suya?.opens_at ?? null, hasta: suya?.due_at ?? null } : undefined,
       })
     })
     return () => {
       vigente = false
     }
-  }, [grupoConLaTarea, tareaId, relectura])
-  const leido = vigentes && vigentes.grupoId === grupoConLaTarea ? vigentes : null
+  }, [grupoALeer, tareaId, relectura])
+  const leido = vigentes && vigentes.grupoId === grupoALeer ? vigentes : null
+  const yaEnElGrupo =
+    enLaLista ??
+    (hayQueAveriguar && grupo && leido?.datos?.esta
+      ? { classroomId: grupo.id, grupo: grupo.name, desde: leido.datos.desde, hasta: leido.datos.hasta, alumnos: null }
+      : null)
+  // CG7c · Con aviso, las fechas y los intentos se ven abiertos: es justo lo que cambia al volver a mandarla.
+  const conOpciones = eleccionDeOpciones ?? yaEnElGrupo !== null
+  useEffect(() => {
+    if (conOpciones) bloqueDeFechas.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [conOpciones])
   // Las fechas de la lista pueden estar viejas: valen sólo hasta que llega la lectura, o si falla.
   const vigenteDesde = (leido?.datos ? leido.datos.desde : yaEnElGrupo?.desde) ?? null
   const vigenteHasta = (leido?.datos ? leido.datos.hasta : yaEnElGrupo?.hasta) ?? null
@@ -255,7 +265,8 @@ function ShareQuizDialogConEstado({
   const atajosPosibles = CLAVES_DE_ATAJO.filter((clave) => !desde || atajoDeClave(clave) > desde)
   const intentos = intentosElegidos ?? String(leido?.datos?.maximo ?? '')
   // Sin saber el vigente y sin que la docente haya escrito uno, mandar borraría el límite.
-  const faltaElLimite = grupoConLaTarea !== null && intentosElegidos === null && !leido?.datos
+  // EQB16.2 · Si ni se sabe si está, escribir el número no alcanza: las fechas se borrarían igual.
+  const faltaElLimite = grupoALeer !== null && (hayQueAveriguar || intentosElegidos === null) && !leido?.datos
   const leyendoElLimite = faltaElLimite && !leido
   const botonDeOpciones = useRef<HTMLButtonElement>(null)
 
@@ -367,10 +378,10 @@ function ShareQuizDialogConEstado({
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div>
               <DialogTitle className="text-texto">
-                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.titulo(soloAlumno) : v(T.lista.titulo)) : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
+                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.titulo(soloAlumno) : modalidadDelDialogo === 'particular' ? T.lista.tituloParticular : v(T.lista.titulo)) : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
               </DialogTitle>
               <DialogDescription className="mt-1 text-texto-suave">
-                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
+                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : modalidadDelDialogo === 'particular' ? T.lista.detalleParticular : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
 
@@ -462,7 +473,7 @@ function ShareQuizDialogConEstado({
             {grupos === null && (
               <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
                 <Cargando />
-                {v(T.mandar.preparando)}
+                {modalidadDelDialogo === 'particular' ? T.mandar.preparandoParticular : v(T.mandar.preparando)}
               </p>
             )}
 
@@ -603,13 +614,19 @@ function ShareQuizDialogConEstado({
                   const sinElegir = !quien.todoElGrupo && quien.elegidos === 0
                   const cargandoDestinatarios = Boolean(quien.cargando)
                   const ayuda = cargandoDestinatarios
-                    ? v(MA.lista.cargandoGrupo)
+                    ? modalidadDelDialogo === 'particular'
+                      ? MA.lista.cargandoAlumnos
+                      : v(MA.lista.cargandoGrupo)
                     : sinElegir
                       ? v(MA.boton.elegirPrimero)
                       : faltaElLimite
                         ? leyendoElLimite
-                          ? T.mandar.leyendoIntentos
-                          : T.mandar.noSeLeyeronIntentos
+                          ? hayQueAveriguar
+                            ? T.mandar.leyendoSiYaEsta
+                            : T.mandar.leyendoIntentos
+                          : hayQueAveriguar
+                            ? T.mandar.noSeLeyoSiYaEsta
+                            : T.mandar.noSeLeyeronIntentos
                         : yaCerro
                           ? T.mandar.yaCerro
                           : null
