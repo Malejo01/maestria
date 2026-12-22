@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
@@ -19,17 +19,8 @@ import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from
 import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS, vocabularioDe } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { cn } from '@/lib/utils'
+import { useOrigen } from '@/hooks/use-origen'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
-
-const sinSuscripcion = () => () => {}
-
-/**
- * EQB21.2 · El origen para armar links: vacío en el servidor y al hidratar (mismo HTML en los dos),
- * el dominio enseguida después. Mientras está vacío, lo que lleve el link no se muestra.
- */
-function useOrigen(): string {
-  return useSyncExternalStore(sinSuscripcion, () => window.location.origin, () => '')
-}
 
 /**
  * AB5 · «Esta semana» en el panel: una frase («3 de tus 4 alumnos practicaron
