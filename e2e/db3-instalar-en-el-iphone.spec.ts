@@ -72,7 +72,7 @@ test('DB3 · la invitada del portal practica 5 preguntas en el iPhone y los resu
   for (let i = 0; i < 5; i++) await responderUna(page)
 
   // El título del resultado a la vista: ahí la oferta ya habría montado.
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 })
+  await expect(contenido(page).getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('Agregala a tu pantalla de inicio')).toHaveCount(0)
   await expect(page.locator('[data-instalar]')).toHaveCount(0)
 

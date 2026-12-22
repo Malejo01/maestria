@@ -4,6 +4,7 @@ import { entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO } from '../lib/textos'
 import { BASE } from './base'
+import { esperarHidratacion } from './az-ayudas'
 import { carpetaDeCapturas } from './capturas'
 
 /**
@@ -104,12 +105,14 @@ test.afterAll(async () => {
 })
 
 const campanita = () => page.getByRole('banner').getByRole('button', { name: /^Avisos/ })
-const aviso = () => page.locator('[data-aviso="sugerenciaDelCurso"]') // fuera de #contenido: el panel de la campanita vive en el encabezado
+const panel = () => page.getByRole('dialog') // el panel de la campanita (Popover de Radix) vive fuera de #contenido, en el encabezado
+const aviso = () => panel().getByRole('listitem').filter({ hasText: MATERIA }) // el aviso de la sugerencia: es el que nombra la materia de la alumna
 
 test('1 · la campanita muestra la sugerencia vigente y tocarla lleva a la materia', async () => {
   test.setTimeout(120_000)
-  await page.goto('/aulas')
+  await page.goto('/autodidacta') // /aulas redirige acá: se va directo para que el clic no caiga en medio de la redirección
   await expect(campanita()).toBeVisible({ timeout: 60_000 })
+  await esperarHidratacion(page)
   await campanita().click()
   await expect(aviso()).toHaveCount(1, { timeout: 30_000 })
   await expect(aviso()).toContainText(CURSOS_INSTITUTO.sugerencia.titulo(DOCENTE_NOMBRE, TEMAS))
@@ -124,10 +127,11 @@ test('2 · con la sugerencia de hace 8 días no hay aviso', async () => {
   test.setTimeout(120_000)
   const sql = await sqlPromesa
   await sql`UPDATE cursos_institucion SET sugerida_el = NOW() - INTERVAL '8 days' WHERE id = ${cursoId}`
-  await page.goto('/aulas')
+  await page.goto('/autodidacta') // /aulas redirige acá: se va directo para que el clic no caiga en medio de la redirección
   await expect(campanita()).toBeVisible({ timeout: 60_000 })
+  await esperarHidratacion(page)
   await campanita().click()
-  await expect(page.getByRole('dialog').or(page.getByRole('region', { name: /avisos/i })).first()).toBeVisible({ timeout: 30_000 })
+  await expect(panel()).toBeVisible({ timeout: 30_000 })
   await expect(aviso()).toHaveCount(0)
   await page.screenshot({ path: `${DIR}/02-sin-aviso-390.png` })
 })
