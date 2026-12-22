@@ -2,7 +2,7 @@ import type { EstadoDeLaRevision } from '@/lib/borrador-docente'
 import type { EstadoGeneracion, PreguntaEnVivo } from '@/lib/generacion-en-vivo'
 import { contenidoParaComparar } from '@/lib/question-dedup'
 import { stableStringify } from '@/lib/stable-json'
-import { REVISAR_CUESTIONARIO } from '@/lib/textos'
+import { MIS_TAREAS, REVISAR_CUESTIONARIO } from '@/lib/textos'
 import { TOPES_DOCENTE } from '@/lib/topes-docente'
 import type { Question, TeacherQuiz } from '@/lib/types'
 
@@ -112,7 +112,7 @@ const temaCorto = (tema: string) => tema.split(/[:.]/)[0].trim().slice(0, 40).tr
 
 /**
  * BM2k · El nombre sugerido de una tarea, ÚNICO en todos lados (subtítulo, borrador y campo de nombre):
- * «{materia} · {tema principal} · {día/mes}». El tema principal es el primero que se eligió; sin temas, «preguntas».
+ * «{materia} · {tema principal} · {día/mes}». El tema principal es el primero que se eligió; con más, «… Tema y 2 temas más …»; sin temas, «preguntas».
  * Si ya hay una tarea con ese nombre (`existentes`, la lista que el cliente ya tiene), se suma « (2)», « (3)»…
  */
 export function nombreSugeridoDeLaTarea(
@@ -132,7 +132,9 @@ export function nombreSugeridoDeLaTarea(
     return repetido(`${inicio}${cola}`, existentes)
   }
   const tema = temaCorto(temas[0] ?? '') || REVISAR_CUESTIONARIO.tipoPrincipalGenerico
-  const resto = ` · ${tema} · ${dia}`
+  // EQB1.3 · Con varios temas se dice cuántos más: «Causas y 2 temas más», para que dos tareas no se confundan.
+  const mas = temas.filter((t) => temaCorto(t)).length - 1
+  const resto = ` · ${tema}${mas > 0 ? ` ${MIS_TAREAS.masTemas(mas)}` : ''} · ${dia}`
   // LS273b: el servidor acepta títulos de hasta 120; lo que se arma solo nunca nace más largo (se recorta la materia,
   // y se deja lugar para el « (n)» de repetido).
   return repetido(`${materia.slice(0, Math.max(0, TOPES_DOCENTE.titulo - 10 - resto.length)).trim()}${resto}`, existentes)

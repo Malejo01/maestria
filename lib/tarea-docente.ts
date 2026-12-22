@@ -115,7 +115,14 @@ export interface MandadaA {
   alumnos: number | null
   /** CG7c · Cuándo abre (ISO), o null si abre al mandarla. Con una fecha futura, la tarea está «programada». */
   desde: string | null
+  /** EQB1.3 · La materia del grupo y a quiénes llegó, por nombre (pocos): para decir «Mandada a Lucía» en vez del grupo oculto. */
+  materia?: string
+  nombres?: string[]
 }
+
+/** EQB1.3 · El grupo de una materia particular es oculto y se llama como la materia: «EQB Historia 3.º año». */
+const normalizarNombre = (t: string) => t.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
+export const esGrupoOculto = (m: Pick<MandadaA, 'grupo' | 'materia'>) => !!m.materia && normalizarNombre(m.grupo) === normalizarNombre(m.materia)
 
 /** CG6: tope de asignaciones que se leen para el resumen «Mandada a…» (una por tarea y grupo). */
 export const TOPE_DE_MANDADAS = 2000
@@ -139,6 +146,8 @@ export function mandadasDesdeFilas(filas: Record<string, unknown>[]): Map<number
       hasta: hasta && !Number.isNaN(hasta.getTime()) ? hasta.toISOString() : null,
       desde: desde && !Number.isNaN(desde.getTime()) ? desde.toISOString() : null,
       alumnos: individual ? 1 : paraVarios ? destinatarios : null,
+      ...(typeof f.subject_name === 'string' ? { materia: f.subject_name } : {}),
+      ...(Array.isArray(f.nombres) ? { nombres: f.nombres.filter((n): n is string => typeof n === 'string' && n.trim() !== '') } : {}),
     })
     porTarea.set(tarea, lista)
   }
@@ -151,7 +160,7 @@ export function mandadasDeFila(crudo: unknown): MandadaA[] | undefined {
   const salida: MandadaA[] = []
   for (const m of crudo) {
     if (typeof m !== 'object' || m === null) continue
-    const { classroomId, grupo, hasta, alumnos, desde } = m as Record<string, unknown>
+    const { classroomId, grupo, hasta, alumnos, desde, materia, nombres } = m as Record<string, unknown>
     if (!Number.isInteger(Number(classroomId))) continue
     salida.push({
       classroomId: Number(classroomId),
@@ -159,6 +168,8 @@ export function mandadasDeFila(crudo: unknown): MandadaA[] | undefined {
       hasta: typeof hasta === 'string' ? hasta : null,
       desde: typeof desde === 'string' ? desde : null,
       alumnos: alumnos === null || alumnos === undefined ? null : Number(alumnos),
+      ...(typeof materia === 'string' ? { materia } : {}),
+      ...(Array.isArray(nombres) ? { nombres: nombres.filter((n): n is string => typeof n === 'string') } : {}),
     })
   }
   return salida
@@ -176,10 +187,22 @@ export function yaMandadaAlGrupo(mandadas: MandadaA[] | undefined, grupoId: numb
  */
 export function lineaMandada(mandadas: MandadaA[] | undefined, ahora: Date = new Date()): string | null {
   if (!mandadas || mandadas.length === 0) return null
-  const grupos = mandadas.filter((m) => m.alumnos === null).map((m) => m.grupo)
-  const alumnos = mandadas.reduce((suma, m) => suma + (m.alumnos ?? 0), 0)
+  // EQB1.3 · Del grupo oculto de una materia particular se dice a quiénes (sin repetir); si no se sabe, como siempre.
+  const conNombres = (m: MandadaA) => esGrupoOculto(m) && (m.nombres?.length ?? 0) > 0
+  const nombres = [...new Set(mandadas.filter(conNombres).flatMap((m) => m.nombres ?? []))]
+  const resto = mandadas.filter((m) => !conNombres(m))
+  const grupos = resto.filter((m) => m.alumnos === null).map((m) => m.grupo)
+  const alumnos = resto.reduce((suma, m) => suma + (m.alumnos ?? 0), 0)
   const aperturas = mandadas.map((m) => (m.desde ? new Date(m.desde) : null))
   const todasFuturas = aperturas.every((d) => d !== null && !Number.isNaN(d.getTime()) && d.getTime() > ahora.getTime())
   const proxima = todasFuturas ? aperturas.reduce((a, d) => (a && a.getTime() <= d!.getTime() ? a : d), null as Date | null) : null
-  return MIS_TAREAS.mandadaA(grupos, alumnos, proxima ? fechaYHoraNumAR(proxima) : null)
+  return MIS_TAREAS.mandadaA(grupos, alumnos, proxima ? fechaYHoraNumAR(proxima) : null, nombres)
+}
+
+/** EQB1.3 · Las tareas listas primero y los borradores (sin terminar) juntos al final; cada grupo conserva su orden. */
+export function separarBorradores<T extends Pick<TeacherQuiz, 'borrador'>>(tareas: T[]): { listas: T[]; borradores: T[] } {
+  const listas: T[] = []
+  const borradores: T[] = []
+  for (const t of tareas) (t.borrador ? borradores : listas).push(t)
+  return { listas, borradores }
 }

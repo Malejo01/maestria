@@ -238,3 +238,61 @@ describe('CG6 · «Mandada a…» en Guardadas', () => {
     expect(screen.queryByText(/^Mandada a/)).toBeNull()
   })
 })
+
+describe('«Sin terminar (N)» · EQB1.3', () => {
+  const borrador = (id: number, title: string) => ({ ...quiz, id, title, borrador: true, selectedTopics: [] }) as unknown as TeacherQuiz
+  const lista = { ...quiz, id: 1, title: 'Lista uno', selectedTopics: [] } as unknown as TeacherQuiz
+  const con = (extra: Partial<PanelDocente> = {}) => panel({ teacherQuizzes: [borrador(2, 'Borrador A'), lista, borrador(3, 'Borrador B')], ...extra })
+
+  it('los borradores van plegados bajo «Sin terminar (2)» y las listas se ven', () => {
+    render(<MisTareas panel={con()} />)
+    expect(screen.getByText('Lista uno')).toBeTruthy()
+    expect(screen.queryByText(/Borrador A/)).toBeNull()
+    const abrir = screen.getByRole('button', { name: T.sinTerminar.abrir(2) })
+    expect(abrir.getAttribute('aria-expanded')).toBe('false')
+    expect(abrir.textContent).toContain('Sin terminar (2)')
+  })
+
+  it('al abrirlos quedan al final, después de las listas', async () => {
+    render(<MisTareas panel={con()} />)
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.abrir(2) }))
+    const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent ?? '')
+    const iLista = titulos.findIndex((t) => t.includes('Lista uno'))
+    const iBorrador = titulos.findIndex((t) => t.includes('Borrador A'))
+    expect(iLista).toBeGreaterThanOrEqual(0)
+    expect(iBorrador).toBeGreaterThan(iLista)
+    expect(screen.getByRole('button', { name: T.sinTerminar.cerrar(2) }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('sin borradores no hay sección', () => {
+    render(<MisTareas panel={panel({ teacherQuizzes: [lista] })} />)
+    expect(screen.queryByText(/Sin terminar/)).toBeNull()
+  })
+
+  it('«Borrar los borradores» pide confirmación y no borra hasta confirmar; borra solo los borradores', async () => {
+    const setTeacherQuizzes = vi.fn()
+    FETCH_POR_DEFECTO.mockClear()
+    const respuesta = vi.fn((_u: string, _i?: RequestInit) => Promise.resolve(new Response(JSON.stringify({ success: true, ids: [2, 3] }), { status: 200 })))
+    vi.stubGlobal('fetch', respuesta)
+    render(<MisTareas panel={con({ setTeacherQuizzes })} />)
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.borrarTodos }))
+    expect(screen.getByText(T.sinTerminar.dialogo.titulo(2))).toBeTruthy()
+    expect(respuesta.mock.calls.some(([, i]) => i?.method === 'DELETE')).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.confirmar }))
+    await act(async () => {})
+    const llamada = respuesta.mock.calls.find(([, i]) => i?.method === 'DELETE')!
+    expect(llamada[0]).toBe('/api/teacher/quizzes/borradores')
+    expect(setTeacherQuizzes).toHaveBeenCalledWith([lista])
+    vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+  })
+
+  it('«No borrar» no llama a nada', async () => {
+    const respuesta = vi.fn((_u: string, _i?: RequestInit) => new Promise<Response>(() => {}))
+    vi.stubGlobal('fetch', respuesta)
+    render(<MisTareas panel={con()} />)
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.borrarTodos }))
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.noBorrar }))
+    expect(respuesta.mock.calls.some(([, i]) => i?.method === 'DELETE')).toBe(false)
+    vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+  })
+})

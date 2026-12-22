@@ -53,13 +53,32 @@ async function leerMandadas(userId: string) {
         SELECT a.teacher_quiz_id, a.classroom_id, c.name, a.due_at, a.opens_at,
                (to_jsonb(a) ->> 'solo_user_id' IS NOT NULL OR to_jsonb(a) ->> 'solo_invitacion_id' IS NOT NULL) AS individual,
                COALESCE((to_jsonb(a) ->> 'para_varios')::boolean, false) AS para_varios,
-               COUNT(d.assignment_id)::int AS destinatarios
+               COUNT(d.assignment_id)::int AS destinatarios,
+               p.subject_name,
+               ARRAY(
+                 SELECT n FROM (
+                   SELECT m.display_name AS n FROM classroom_members m
+                    WHERE m.classroom_id = a.classroom_id AND m.status = 'active' AND m.user_id <> c.teacher_id
+                      AND (to_jsonb(a) ->> 'solo_user_id' IS NULL AND to_jsonb(a) ->> 'solo_invitacion_id' IS NULL
+                           AND NOT COALESCE((to_jsonb(a) ->> 'para_varios')::boolean, false)
+                           OR m.user_id = to_jsonb(a) ->> 'solo_user_id'
+                           OR m.user_id IN (SELECT x.user_id FROM classroom_assignment_alumnos x WHERE x.assignment_id = a.id))
+                   UNION ALL
+                   SELECT i.nombre FROM classroom_invitations i
+                    WHERE i.classroom_id = a.classroom_id
+                      AND (to_jsonb(a) ->> 'solo_user_id' IS NULL AND to_jsonb(a) ->> 'solo_invitacion_id' IS NULL
+                           AND NOT COALESCE((to_jsonb(a) ->> 'para_varios')::boolean, false)
+                           OR i.id = (to_jsonb(a) ->> 'solo_invitacion_id')::int
+                           OR i.id IN (SELECT x.invitation_id FROM classroom_assignment_alumnos x WHERE x.assignment_id = a.id))
+                 ) nombres ORDER BY n LIMIT 4
+               ) AS nombres
         FROM classroom_assignments a
         JOIN classrooms c ON c.id = a.classroom_id
+        JOIN teacher_programs p ON p.id = c.teacher_program_id
         LEFT JOIN classroom_assignment_alumnos d ON d.assignment_id = a.id
         WHERE c.teacher_id = ${userId} AND c.status = 'open'
           AND a.teacher_quiz_id IN (SELECT id FROM teacher_quizzes WHERE user_id = ${userId})
-        GROUP BY a.id, c.name
+        GROUP BY a.id, c.name, p.subject_name
         ORDER BY a.created_at DESC NULLS LAST, a.id DESC
         LIMIT ${TOPE_DE_MANDADAS}
       `
@@ -67,9 +86,18 @@ async function leerMandadas(userId: string) {
         SELECT a.teacher_quiz_id, a.classroom_id, c.name, a.due_at, a.opens_at,
                (to_jsonb(a) ->> 'solo_user_id' IS NOT NULL OR to_jsonb(a) ->> 'solo_invitacion_id' IS NOT NULL) AS individual,
                false AS para_varios,
-               0 AS destinatarios
+               0 AS destinatarios,
+               p.subject_name,
+               ARRAY(
+                 SELECT m.display_name FROM classroom_members m
+                  WHERE m.classroom_id = a.classroom_id AND m.status = 'active' AND m.user_id <> c.teacher_id
+                    AND (to_jsonb(a) ->> 'solo_user_id' IS NULL AND to_jsonb(a) ->> 'solo_invitacion_id' IS NULL
+                         OR m.user_id = to_jsonb(a) ->> 'solo_user_id')
+                  ORDER BY m.display_name LIMIT 4
+               ) AS nombres
         FROM classroom_assignments a
         JOIN classrooms c ON c.id = a.classroom_id
+        JOIN teacher_programs p ON p.id = c.teacher_program_id
         WHERE c.teacher_id = ${userId} AND c.status = 'open'
           AND a.teacher_quiz_id IN (SELECT id FROM teacher_quizzes WHERE user_id = ${userId})
         ORDER BY a.created_at DESC NULLS LAST, a.id DESC
