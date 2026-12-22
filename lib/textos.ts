@@ -1006,6 +1006,65 @@ export const DIAGNOSTICO = {
     guardando: 'Guardando tu respuesta',
     etiqueta: 'Diagnóstico',
   },
+  /** El reporte del diagnóstico del 10/08 a nivel curso (`DiagnosticCourseReport`). */
+  informeDelCurso: {
+    noDice: 'Qué no dice este reporte',
+    escritasAfuera: (n: number) => (n === 1 ? 'La respuesta escrita quedó afuera.' : `Las ${n} respuestas escritas quedaron afuera.`),
+    escritasMalGuardadas: (n: number) =>
+      n === 1
+        ? '1 se guardó como incorrecta sin que el corrector llegara a leerla, y no hay forma de distinguirla de un error real. Ningún número de acá las usa.'
+        : `${n} se guardaron como incorrectas sin que el corrector llegara a leerlas, y no hay forma de distinguirlas de un error real. Ningún número de acá las usa.`,
+    noComparables: 'Los porcentajes no son comparables entre sí.',
+    pisos: (multiple: string, verdaderoFalso: string) =>
+      `Cada tipo tiene su piso de azar: ${multiple} en múltiple choice de 4 opciones, ${verdaderoFalso} en verdadero/falso, 0% en numérica. La columna numérica es la única que retrata lo que el curso puede producir.`,
+    faltanUnidades: 'Faltan 5 de las 7 unidades del temario.',
+    faltanUnidadesDetalle: 'El diagnóstico midió el currículum de Secundario 4to, así que no dice nada sobre lógica, conjuntos, matrices, límites ni derivadas.',
+    sinAsignar: (n: number, total: number) =>
+      `${n} de ${contar(total, 'cuestionario', 'cuestionarios')} ${
+        n === 1
+          ? 'mezclaba temas de varias unidades y no se puede asignar a una sola: quedó fuera del corte.'
+          : 'mezclaban temas de varias unidades y no se pueden asignar a una sola: quedaron fuera del corte.'
+      }`,
+    enElTemario: 'Entra en el temario — esto es lo que hay que nivelar',
+    fueraDelTemario: 'No se dicta en la materia',
+    prerrequisito: (unidad: string, porque: string) => `Prerrequisito de ${unidad}. ${porque}`,
+    columnas: { tipo: 'Tipo · piso de azar', respuestas: 'Resp.', acierto: 'Acierto', lectura: 'Lectura' },
+    piso: (porcentaje: string) => `· ${porcentaje}`,
+    sinPiso: '· sin piso',
+    reparto: 'Cómo está repartido el curso',
+    alumnos: 'Alumnos',
+    promedio: 'Promedio',
+    desvio: 'Desvío',
+    mediana: 'Mediana',
+    rango: (min: string, max: string) => `Rango: ${min} a ${max}. Sobre los tres tipos confiables juntos, contando a cada alumno una vez.`,
+    escritasExcluidas: (n: number) => `${contar(n, 'respuesta escrita excluida', 'respuestas escritas excluidas')} en esta unidad.`,
+  },
+  /** El mismo diagnóstico como lo ve el alumno en Mi progreso (`DiagnosticReportCard`). */
+  informeDelAlumno: {
+    fecha: (dia: number, mes: string, anio: number) => `${dia} de ${mes} de ${anio}`,
+    titulo: (fecha: string) => `Tu diagnóstico del ${fecha}`,
+    resumen: (temas: number, cuestionarios: number) => `${contar(temas, 'tema', 'temas')} · ${contar(cuestionarios, 'cuestionario', 'cuestionarios')}`,
+    noSePudoCargar: (motivo: string) => `No pudimos cargar tu reporte del diagnóstico (${motivo}). Recargá la página para reintentar.`,
+    aciertos: (bien: number, total: number) => `${bien} de ${total}`,
+    porAzar: (n: number) => `azar ≈ ${n}`,
+    sinAzar: 'sin azar posible',
+    problema: 'Hubo un problema técnico con las preguntas de respuesta escrita',
+    /** Va partido en tres: en el medio, `noContadas` va en negrita. */
+    problemaAntes: (n: number) =>
+      `Ese día, un error nuestro hizo que el corrector automático no llegara a revisar las respuestas escritas y quedaran marcadas como incorrectas sin haber sido leídas. ${n === 1 ? 'Te tocó 1 de esas preguntas' : `Te tocaron ${n} de esas preguntas`} y`,
+    noContadas: (n: number) => (n === 1 ? 'no está contada acá' : 'no están contadas acá'),
+    problemaDespues: ': si respondiste bien, el sistema no lo registró, y no es tu error. Lo de abajo sólo usa las preguntas que sí se corrigieron bien.',
+    enElTemario: 'Entra en el temario de la materia',
+    enElTemarioDetalle: 'Esto es lo que conviene repasar.',
+    fueraDelTemario: 'No se va a dictar en la materia',
+    fueraDelTemarioDetalle: 'Te lo mostramos para que sepas de dónde salió, pero no tenés que preocuparte por estos números.',
+    sinAsignar: (n: number) =>
+      n === 1
+        ? 'Otra respuesta tuya fue de cuestionarios que mezclaban temas de varias unidades, así que no se puede asignar a una sola y quedó fuera de este corte.'
+        : `Otras ${n} respuestas tuyas fueron de cuestionarios que mezclaban temas de varias unidades, así que no se pueden asignar a una sola y quedaron fuera de este corte.`,
+    prepara: (unidad: string) => `Prepara: ${unidad}`,
+    escritasSinContar: (n: number) => `+ ${n} de respuesta escrita, sin contar por el problema técnico.`,
+  },
 } as const
 
 export const WIZARD_TEMARIO = {
@@ -1998,6 +2057,15 @@ export const ERRORES_QUE_SE_REPITEN = {
   dialogo: (materia: string) => `Errores que se repiten — ${materia}`,
   sacar: 'Sacar de errores que se repiten',
   practicar: 'Practicar los temas con errores',
+  practicarDetalle: 'Elegí sobre qué querés que sean las preguntas.',
+  verTodos: 'Ver todos',
+  ver: 'Ver',
+  dialogoDetalle: 'Seleccioná un tema para tomar un micro-entrenamiento o practicá todos los contenidos a la vez.',
+  practicarLosTemas: (n: number) => `Practicar todos los temas de esta materia (${n})`,
+  practicarTodo: 'Practicar todo',
+  sinMotivo: 'Necesita refuerzo conceptual',
+  fallas: (n: number) => contar(n, 'falla', 'fallas'),
+  entrenar: 'Entrenar (3 preguntas)',
   /** LS336 · La práctica no se armó (falló el pedido): el aviso va dentro del diálogo del que se pidió. */
   noSePudoArmar: 'No pudimos armar la práctica. Probá de nuevo en un rato.',
 } as const
