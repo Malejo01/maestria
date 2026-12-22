@@ -16,9 +16,10 @@ import { mensajeRecordatorioAlGrupo } from '@/lib/mensajes-whatsapp'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { claseInicial, partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
-import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS } from '@/lib/textos'
+import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS, vocabularioDe } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { cn } from '@/lib/utils'
+import { useOrigen } from '@/hooks/use-origen'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 /**
@@ -41,7 +42,7 @@ export function EstaSemana({
   sinExamenes?: boolean
   /** AQ2 · En «Hoy» el acceso grande «Agregar alumno» ya está arriba: sin segundo botón igual. */
   sinAgregar?: boolean
-  /** AT6b · La modalidad de la docente: desempata qué pestaña abre primero. */
+  /** AT6b · La modalidad de la docente: desempata qué pestaña abre primero y elige «grupos», «cursos» o «alumnos». */
   modalidad?: 'particular' | 'curso' | null
 }) {
   const propia = useEstaSemana(refrescarCon, !lectura)
@@ -60,18 +61,19 @@ export function EstaSemana({
     return () => window.removeEventListener(EVENTO_VER_DETALLE_SEMANA, abrir)
   }, [])
 
+  const origen = useOrigen()
   const mensaje = useMemo(() => {
     const tarea = datos?.ultimaTarea
-    if (!tarea || typeof window === 'undefined') return null
+    if (!tarea) return null
     return armarMensaje({
       nombre: aQuienSaludar(tarea.alumnos),
       temas: tarea.temas,
       materia: tarea.materia,
-      link: `${window.location.origin}/aula/${tarea.codigo}`,
+      link: `${origen}/aula/${tarea.codigo}`,
       hasta: tarea.hasta ? new Date(tarea.hasta) : null,
       desde: tarea.desde ? new Date(tarea.desde) : null,
     })
-  }, [datos])
+  }, [datos, origen])
 
   // AG4 · Nunca en blanco: si falla la lectura o todavía no hay alumnos, lo dice y ofrece el paso.
   if (!datos && fallo) {
@@ -133,7 +135,7 @@ export function EstaSemana({
           <h2 id="esta-semana-titulo" className="cuerpo font-bold text-texto">
             {T.titulo}
           </h2>
-          <p className="nota text-texto-suave">{resumen.filas.every((f) => f.soloParticular) ? T.detalleSinGrupos : T.detalle}</p>
+          <p className="nota text-texto-suave">{modalidad === 'particular' || resumen.filas.every((f) => f.soloParticular) ? T.detalleSinGrupos : vocabularioDe(modalidad)(T.detalle)}</p>
         </div>
         <p className="cuerpo text-texto" data-frase>
           {resumen.frase}
@@ -181,7 +183,7 @@ export function EstaSemana({
               </Link>
             </Boton>
           ) : resumen.nadie && mensaje ? (
-            <>
+            <div className={cn('contents', !origen && 'invisible')}>
               <Boton onClick={() => void copiar(mensaje, 'link')}>
                 {/* LS153 · Ya entraron y no practicaron: se lo recuerdan, no se les reenvía una invitación que ya usaron. */}
                 <span aria-live="polite">{copiado === 'link' ? T.copiado : T.recordar}</span>
@@ -191,7 +193,7 @@ export function EstaSemana({
                   {T.abrirWhatsApp}
                 </EnlaceExterno>
               </Boton>
-            </>
+            </div>
           ) : resumen.nadie && datos.programaPendiente ? (
             <>
               <p className="nota flex items-center font-semibold text-flojo">
@@ -265,7 +267,8 @@ function ListaDeCursos({ cursos }: { cursos: CursoDeLaSemana[] }) {
 
 function FilaDeCurso({ curso }: { curso: CursoDeLaSemana }) {
   const tarea = curso.tarea
-  const link = typeof window === 'undefined' ? `/aula/${tarea?.codigo ?? ''}` : `${window.location.origin}/aula/${tarea?.codigo ?? ''}`
+  const origen = useOrigen()
+  const link = `${origen}/aula/${tarea?.codigo ?? ''}`
   return (
     <li className="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3" data-fila-curso>
       <div className="min-w-0">
@@ -282,11 +285,13 @@ function FilaDeCurso({ curso }: { curso: CursoDeLaSemana }) {
             </Link>
           </Boton>
           {curso.noEntregaron > 0 && (
-            <BotonWhatsApp
-              etiqueta={T.cursos.recordarles}
-              para={curso.nombre}
-              mensaje={mensajeRecordatorioAlGrupo({ nombres: curso.faltan, tarea: tarea.titulo, hasta: tarea.hasta ? new Date(tarea.hasta) : null, link })}
-            />
+            <span className={origen ? 'contents' : 'invisible'}>
+              <BotonWhatsApp
+                etiqueta={T.cursos.recordarles}
+                para={curso.nombre}
+                mensaje={mensajeRecordatorioAlGrupo({ nombres: curso.faltan, tarea: tarea.titulo, hasta: tarea.hasta ? new Date(tarea.hasta) : null, link })}
+              />
+            </span>
           )}
         </div>
       )}

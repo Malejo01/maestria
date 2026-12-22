@@ -398,7 +398,11 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
     render(<TeacherQuizReview quiz={{ ...quiz, questions: [clarita] }} onClose={() => {}} onSaved={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Editar: pregunta 1' }))
     expect(screen.queryByText('Conviene reescribir esta pregunta')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Listo: terminar de editar la pregunta 1' })).toBeTruthy()
+    const listo = screen.getByRole('button', { name: 'Listo: terminar de editar la pregunta 1' })
+    expect(listo).toBeTruthy()
+    // EQB21.2 · H4: al pasar el mouse, el token de hover (el primario al 90 % daba 4,39:1 en claro).
+    expect(listo.className).toContain('hover:bg-accion-hover')
+    expect(listo.className).not.toContain('hover:bg-primary/90')
   })
 
   it('una afirmación bien escrita no muestra nada', () => {

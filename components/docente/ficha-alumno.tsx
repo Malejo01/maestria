@@ -62,6 +62,7 @@ import { agruparIntentos } from '@/lib/agrupar-intentos'
 import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useSearchParams } from 'next/navigation'
+import { useOrigen } from '@/hooks/use-origen'
 
 // LS99: «Subir programa» trae el asistente de materia entero y se abre con un clic: no viaja con la ficha.
 
@@ -82,9 +83,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   // LS458: un alumno que no existe o que no es de esta docente (para la API es lo mismo): la 404 de siempre, sin «Reintentar» ni «no es tu alumno».
   const [noEncontrado, setNoEncontrado] = useState(false)
   const [ahora, setAhora] = useState<Date | null>(inicial ? new Date(inicial.ahora) : null)
-  const [origen, setOrigen] = useState('')
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- window.location solo existe en el cliente, después de hidratar
-  useEffect(() => setOrigen(window.location.origin), [])
+  const origen = useOrigen()
   const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
   // BS0b1: el link personal que la docente acaba de copiar; el mensaje de «Recordarle» lo usa en vez del link del grupo.
   const [linkPersonalCopiado, setLinkPersonalCopiado] = useState<string | null>(null)
@@ -273,17 +272,20 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             )}
             {/* LS6: con una tarea sin hacer, «Recordarle» abre WhatsApp con el mensaje armado. */}
             {ficha.tareaPendiente && (
-              <BotonWhatsApp
-                compacto
-                etiqueta={MENSAJES_WHATSAPP.botones.recordarle}
-                mensaje={mensajeRecordatorio({
-                  nombre: ficha.nombre,
-                  tarea: ficha.tareaPendiente.tarea,
-                  hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
-                  link: linkPersonalCopiado ?? `${origen}/aula/${ficha.tareaPendiente.codigo}`,
-                  sugerirCuenta: ficha.sinCuenta,
-                })}
-              />
+              // EQB21.2 · Sin el dominio todavía (servidor e hidratación) no se ve ni se puede tocar.
+              <span className={origen ? 'contents' : 'invisible'}>
+                <BotonWhatsApp
+                  compacto
+                  etiqueta={MENSAJES_WHATSAPP.botones.recordarle}
+                  mensaje={mensajeRecordatorio({
+                    nombre: ficha.nombre,
+                    tarea: ficha.tareaPendiente.tarea,
+                    hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
+                    link: linkPersonalCopiado ?? `${origen}/aula/${ficha.tareaPendiente.codigo}`,
+                    sugerirCuenta: ficha.sinCuenta,
+                  })}
+                />
+              </span>
             )}
             {paraContar && (
               <ContarComoLeFue
@@ -693,7 +695,8 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
         <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
           <motion.div
             className={cn('h-full rounded-full', BARRA[empiezaFlojo ? 'flojo' : tema.estado])}
-            initial={sinMovimiento ? false : { width: 0 }}
+            // EQB21.2 · El mismo `initial` siempre: el servidor no sabe si hay movimiento reducido.
+            initial={{ width: 0 }}
             animate={{ width: `${porcentaje}%` }}
             transition={sinMovimiento ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}
           />
