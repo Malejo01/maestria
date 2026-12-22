@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/EQB Lengua 1.º año/El cuento</text></category>
+  </question>
+  <question type="multichoice">
+    <name><text>1. EQB: ¿Qué tipo de texto es un cuento?</text></name>
+    <questiontext format="html"><text><![CDATA[<p>EQB: ¿Qué tipo de texto es un cuento?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>El cuento narra una historia.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <showstandardinstruction>0</showstandardinstruction>
+    <answer fraction="0" format="html"><text><![CDATA[<p>argumentativo</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="html"><text><![CDATA[<p>narrativo</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>instructivo</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>científico</p>]]></text><feedback format="html"><text></text></feedback></answer>
+  </question>
+  <question type="multichoice">
+    <name><text>2. EQB: ¿Cómo se llama el inicio de un cuento?</text></name>
+    <questiontext format="html"><text><![CDATA[<p>EQB: ¿Cómo se llama el inicio de un cuento?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>El planteo presenta personajes y lugar.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <showstandardinstruction>0</showstandardinstruction>
+    <answer fraction="0" format="html"><text><![CDATA[<p>desenlace</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>nudo</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="html"><text><![CDATA[<p>planteo</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>moraleja</p>]]></text><feedback format="html"><text></text></feedback></answer>
+  </question>
+  <question type="shortanswer">
+    <name><text>3. EQB: ¿Qué hace el narrador?</text></name>
+    <questiontext format="html"><text><![CDATA[<p>EQB: ¿Qué hace el narrador?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>El narrador es quien cuenta la historia.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <usecase>0</usecase>
+    <answer fraction="100" format="moodle_auto_format"><text>cuenta la historia</text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="moodle_auto_format"><text>relata los hechos</text><feedback format="html"><text></text></feedback></answer>
+  </question>
+  <question type="shortanswer">
+    <name><text>4. EQB: ¿Qué es el nudo de un cuento?</text></name>
+    <questiontext format="html"><text><![CDATA[<p>EQB: ¿Qué es el nudo de un cuento?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>El nudo es donde aparece y crece el conflicto.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <usecase>0</usecase>
+    <answer fraction="100" format="moodle_auto_format"><text>el conflicto</text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="moodle_auto_format"><text>el problema</text><feedback format="html"><text></text></feedback></answer>
+  </question>
+</quiz>
