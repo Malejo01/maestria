@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { ShareQuizDialog } from './share-quiz-dialog'
 import type { TeacherQuiz } from '@/lib/types'
 import { olvidarLecturas } from '@/lib/pedir-json'
+import { useAppStore } from '@/lib/store'
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ classrooms: [], alumnos: [] }), { status: 200 })))
@@ -704,5 +705,148 @@ describe('ShareQuizDialog · EQB15.2 · las fechas vigentes y una tarea ya cerra
     fireEvent.click(boton)
     await screen.findByLabelText('Mensaje para WhatsApp')
     expect(JSON.parse(String(posts()[0][1]!.body)).dueAt).toBe(nueva)
+  })
+})
+
+/** EQB16.2 · Desde la página del grupo la lista viene sin `mandadas`: el diálogo averigua en el grupo elegido. */
+describe('ShareQuizDialog · EQB16.2 · mandar desde la página del grupo', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const enDias = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString()
+  const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status })
+  const abrir = (asignaciones: () => Response, leerSiYaEsta = true) => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url.endsWith('/assignments') && !init?.method) return asignaciones()
+        return json({ alumnos: [] })
+      }),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} grupoInicial={4} leerSiYaEsta={leerSiYaEsta} />)
+  }
+  const asignada = (opens_at: string | null, due_at: string | null, max_attempts: number | null) => () =>
+    json({ assignments: [{ teacher_quiz_id: 9, opens_at, due_at, max_attempts }] })
+  const posts = () => vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'POST' && String(init.body).includes('teacherQuizId'))
+  it('al mandar, pone al día las «mandadas» de la lista aunque la tarea haya llegado sin ellas', async () => {
+    useAppStore.setState({ teacherQuizzes: [{ ...tarea('saved'), mandadas: [] } as TeacherQuiz] })
+    abrir(() => json({ assignments: [] }))
+    fireEvent.click(await habilitado('Mandar la tarea'))
+    await screen.findByLabelText('Mensaje para WhatsApp')
+    expect(useAppStore.getState().teacherQuizzes[0].mandadas).toMatchObject([{ classroomId: 4, grupo: '3.º A' }])
+    useAppStore.setState({ teacherQuizzes: [] })
+  })
+
+  const lecturas = () => vi.mocked(fetch).mock.calls.filter(([u, init]) => String(u).endsWith('/assignments') && !init?.method)
+  const habilitado = async (nombre: string) => {
+    const boton = (await screen.findByRole('button', { name: nombre })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    return boton
+  }
+
+  it('ya mandada con «Hasta» e intentos: avisa y reenviarla sin tocar nada manda lo mismo', async () => {
+    const [abre, cierra] = [enDias(-3), enDias(4)]
+    abrir(asignada(abre, cierra, 2))
+    fireEvent.click(await habilitado('Volver a mandar la tarea'))
+    await screen.findByLabelText('Mensaje para WhatsApp')
+    expect(JSON.parse(String(posts()[0][1]!.body))).toMatchObject({ opensAt: abre, dueAt: cierra, maxAttempts: 2 })
+  })
+
+  it('ya cerrada: pide un nuevo «Hasta»', async () => {
+    abrir(asignada(null, enDias(-2), null))
+    expect(await screen.findByText('Ya cerró: elegí un nuevo «Hasta» para volver a mandarla.')).toBeTruthy()
+    const boton = screen.getByRole('button', { name: 'Volver a mandar la tarea' }) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: /^En una semana / }))
+    await waitFor(() => expect(boton.disabled).toBe(false))
+  })
+
+  it('que no está en el grupo: se manda como nueva, con una sola lectura', async () => {
+    abrir(() => json({ assignments: [{ teacher_quiz_id: 8, max_attempts: 1, opens_at: null, due_at: enDias(-2) }] }))
+    fireEvent.click(await habilitado('Mandar la tarea'))
+    await screen.findByLabelText('Mensaje para WhatsApp')
+    expect(JSON.parse(String(posts()[0][1]!.body))).toMatchObject({ opensAt: null, dueAt: null, maxAttempts: null })
+    expect(lecturas()).toHaveLength(1)
+  })
+
+  it('si la lectura falla no deja mandar, ni escribiendo los intentos (borraría las fechas), y se puede reintentar', async () => {
+    let falla = true
+    abrir(() => (falla ? json({ error: 'x' }, 500) : asignada(null, enDias(4), 2)()))
+    const reintentar = await screen.findByRole('button', { name: 'Volver a leer' })
+    expect(screen.getByText('No pudimos ver si ya la mandaste. Volvé a leerlo.').getAttribute('role')).toBe('status')
+    fireEvent.click(screen.getByRole('button', { name: 'Poner fechas o límite de intentos' }))
+    fireEvent.change(screen.getByLabelText('Cuántas veces la pueden hacer'), { target: { value: '3' } })
+    expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(true)
+    falla = false
+    fireEvent.click(reintentar)
+    await habilitado('Volver a mandar la tarea')
+  })
+
+  it('sin pedirlo (otros caminos), no lee las asignaciones', async () => {
+    abrir(asignada(null, null, null), false)
+    await habilitado('Mandar la tarea')
+    expect(lecturas()).toHaveLength(0)
+  })
+})
+
+/** EQB16.2 · Decisión 20: la particular no tiene «grupo» en ningún paso del diálogo. */
+describe('ShareQuizDialog · EQB16.2 · decisión 20 en todos los pasos', () => {
+  const GRUPO = { id: 4, name: 'Matemática', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const ALUMNOS = [
+    { clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false },
+    { clave: 'u:u2', userId: 'u2', invitacionId: null, nombre: 'Hugo Paz', pendiente: false },
+  ]
+  const recorrer = async (modalidad: 'particular' | 'curso', textos: { preparando: string; cargando: string; titulo: string; detalle: string }) => {
+    olvidarLecturas()
+    let soltarGrupos: () => void = () => {}
+    let soltarAlumnos: () => void = () => {}
+    const grupos = new Promise<void>((r) => (soltarGrupos = r))
+    const lista = new Promise<void>((r) => (soltarAlumnos = r))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url === '/api/teacher/plan') return json({ plan: { modalidad }, renovar: null })
+        if (url.includes('/destinatarios')) {
+          await lista
+          return json({ disponible: true, permitido: true, alumnos: ALUMNOS })
+        }
+        if (url === '/api/teacher/classrooms') {
+          await grupos
+          return json({ classrooms: [GRUPO] })
+        }
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    expect(await screen.findByText(textos.preparando)).toBeTruthy()
+    await act(async () => soltarGrupos())
+    expect(await screen.findByText(textos.cargando)).toBeTruthy()
+    await act(async () => soltarAlumnos())
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    fireEvent.click(boton)
+    expect(await screen.findByText(textos.titulo)).toBeTruthy()
+    expect(screen.getByText(textos.detalle)).toBeTruthy()
+  }
+
+  it('particular', async () => {
+    await recorrer('particular', {
+      preparando: 'Preparando la materia…',
+      cargando: 'Un momento, cargando tus alumnos.',
+      titulo: 'La tarea ya está en la materia.',
+      detalle: 'Pasales el link para que entren. Quien ya está en la materia la ve en Mis tareas.',
+    })
+  })
+
+  it('con cursos, como siempre', async () => {
+    await recorrer('curso', {
+      preparando: 'Preparando el curso…',
+      cargando: 'Un momento, cargando tu curso.',
+      titulo: 'La tarea ya está en el curso.',
+      detalle: 'Pasales el link para que entren. Quien ya está en el curso la ve en Mis tareas.',
+    })
   })
 })

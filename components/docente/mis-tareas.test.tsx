@@ -14,7 +14,13 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: avisar }) }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => ({}) }))
 vi.mock('@/components/docente/revision-en-vivo', () => ({ RevisionEnVivo: () => null }))
 vi.mock('@/components/teacher-quiz-review', () => ({ TeacherQuizReview: () => null }))
-vi.mock('@/components/share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
+const dialogoDeMandar = vi.hoisted(() => vi.fn())
+vi.mock('@/components/share-quiz-dialog', () => ({
+  ShareQuizDialog: (props: unknown) => {
+    dialogoDeMandar(props)
+    return null
+  },
+}))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
 
 import { MisTareas } from './mis-tareas'
@@ -423,5 +429,12 @@ describe('EQB15.2 · `?revisar=` de una tarea que no está', () => {
       await new Promise((r) => setTimeout(r, 0))
     })
     expect(avisar).not.toHaveBeenCalled()
+  })
+})
+
+describe('«Mis tareas» · EQB16.2b', () => {
+  it('el diálogo de mandar averigua si ya está cuando la tarea llega sin «mandadas» («Seguir revisando», `?revisar=`)', () => {
+    render(<MisTareas panel={panel({ sharingQuiz: quiz })} />)
+    expect(dialogoDeMandar).toHaveBeenLastCalledWith(expect.objectContaining({ quiz, leerSiYaEsta: true }))
   })
 })

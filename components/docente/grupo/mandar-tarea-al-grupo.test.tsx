@@ -9,9 +9,9 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 vi.mock('@/lib/exportar-moodle-perezoso', () => ({ exportarParaMoodleAlPedirlo: exportar }))
 // El diálogo de mandar, reducido a lo que importa acá: el botón de exportar y su estado.
 vi.mock('@/components/share-quiz-dialog', () => ({
-  ShareQuizDialog: ({ quiz, onExportMoodle, isExporting }: { quiz: { id: number } | null; onExportMoodle: (f: 'xml' | 'gift') => void; isExporting?: boolean }) =>
+  ShareQuizDialog: ({ quiz, onExportMoodle, isExporting, grupoInicial, leerSiYaEsta }: { grupoInicial?: number | null; leerSiYaEsta?: boolean; quiz: { id: number } | null; onExportMoodle: (f: 'xml' | 'gift') => void; isExporting?: boolean }) =>
     quiz ? (
-      <button type="button" data-exportar disabled={isExporting} onClick={() => onExportMoodle('xml')}>
+      <button type="button" data-exportar data-grupo={grupoInicial} data-leer={String(leerSiYaEsta)} disabled={isExporting} onClick={() => onExportMoodle('xml')}>
         {isExporting ? 'exportando' : 'exportar'}
       </button>
     ) : null,
@@ -67,6 +67,17 @@ describe('MandarTareaAlGrupo — tareas con el mismo nombre (AG7)', () => {
     dibujar()
     expect(await screen.findByText('Tarea A')).toBeTruthy()
     expect(screen.getByText('Tarea B')).toBeTruthy()
+  })
+})
+
+describe('MandarTareaAlGrupo · EQB16.2', () => {
+  it('abre el diálogo con este grupo y le pide que averigüe si ya tiene la tarea (la lista no lo trae)', async () => {
+    servidor([fila(1, 'Tarea A', '2026-11-19T15:00:00Z', 7)])
+    dibujar()
+    fireEvent.click(await screen.findByText('Tarea A'))
+    const boton = await screen.findByText('exportar')
+    expect(boton.getAttribute('data-grupo')).toBe('4')
+    expect(boton.getAttribute('data-leer')).toBe('true')
   })
 })
 

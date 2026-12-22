@@ -593,6 +593,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         onExportMoodle={handleExportPendingShare}
         isExporting={isExportingMoodle}
         quiz={pendingSharedQuiz}
+        // EQB16.2b: la tarea recién armada no trae «mandadas»; volver a mandarla a ciegas borraría fechas e intentos.
+        leerSiYaEsta
       />
     </>
   )
