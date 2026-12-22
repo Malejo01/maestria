@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ getViewer: vi.fn(), plan: vi.fn(), disponibles: vi.fn(), mia: vi.fn(), estados: vi.fn(), cursos: vi.fn(), semana: vi.fn() }))
+const m = vi.hoisted(() => ({ getViewer: vi.fn(), getTeacherViewer: vi.fn(), plan: vi.fn(), disponibles: vi.fn(), mia: vi.fn(), estados: vi.fn(), cursos: vi.fn(), semana: vi.fn(), tareas: vi.fn() }))
+vi.mock('@/lib/tareas-del-docente-server', () => ({ leerTareasDelDocente: m.tareas }))
 vi.mock('@/lib/esta-semana-server', () => ({ leerEstaSemana: m.semana }))
-vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
+vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer, getTeacherViewer: m.getTeacherViewer }))
 vi.mock('@/lib/plan-del-panel-server', () => ({ planDelPanel: m.plan }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, sugerenciasDeMisCursos: m.estados, cursosDeLaDocente: m.cursos }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.mia }))
@@ -15,12 +16,14 @@ import Pagina from './page'
 beforeEach(() => {
   vi.clearAllMocks()
   m.getViewer.mockResolvedValue({ id: 'doc-1', isGuest: false, role: 'DOCENTE', email: 'a@x.com' })
+  m.getTeacherViewer.mockResolvedValue({ id: 'doc-1', isGuest: false, role: 'DOCENTE' })
   m.plan.mockResolvedValue({})
   m.disponibles.mockResolvedValue(true)
   m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'docente' })
   m.estados.mockResolvedValue(new Map())
   m.cursos.mockResolvedValue([])
   m.semana.mockResolvedValue({ resumen: { total: 2 }, examenes: [] })
+  m.tareas.mockResolvedValue([{ id: 1, title: 'Primer parcial', created_at: new Date('2026-12-01T10:00:00Z') }])
 })
 
 describe('/teacher · acceso a «Cursos del instituto» (BZ5)', () => {
@@ -129,5 +132,70 @@ describe('/teacher · tope a «Esta semana» (EQB7.1b)', () => {
     await new Promise((r) => setTimeout(r, 20))
     expect(m.mia).toHaveBeenCalled()
     expect(m.estados).toHaveBeenCalled()
+  })
+})
+
+describe('/teacher · Mis tareas desde el servidor (EQB9.1)', () => {
+  const tareas = { seccion: 'tareas' }
+  it('con ?seccion=tareas lee las tareas de ESTA docente y se las pasa al panel como JSON plano', async () => {
+    const el = await Pagina({ searchParams: Promise.resolve(tareas) })
+    expect(m.tareas).toHaveBeenCalledWith('doc-1')
+    expect(el.props.tareasIniciales).toEqual([{ id: 1, title: 'Primer parcial', created_at: '2026-12-01T10:00:00.000Z' }])
+  })
+  it('dos docentes seguidas: cada una recibe solo lo suyo', async () => {
+    m.tareas.mockImplementation(async (id: string) => [{ id: 1, title: `de ${id}` }])
+    const a = await Pagina({ searchParams: Promise.resolve(tareas) })
+    m.getViewer.mockResolvedValue({ id: 'doc-2', isGuest: false, role: 'DOCENTE', email: 'b@x.com' })
+    const b = await Pagina({ searchParams: Promise.resolve(tareas) })
+    expect(a.props.tareasIniciales).toEqual([{ id: 1, title: 'de doc-1' }])
+    expect(b.props.tareasIniciales).toEqual([{ id: 1, title: 'de doc-2' }])
+  })
+  it('en las otras secciones, y al armar una tarea, no las lee', async () => {
+    for (const q of [{}, { seccion: 'hoy' }, { seccion: 'alumnos' }, { seccion: 'materias' }, { seccion: 'tareas', armar: '1' }]) {
+      m.tareas.mockClear()
+      expect((await Pagina({ searchParams: Promise.resolve(q) })).props.tareasIniciales).toBeUndefined()
+      expect(m.tareas).not.toHaveBeenCalled()
+    }
+  })
+  it('EQB9.1b · con un JWT que dice DOCENTE y una base que dice ALUMNO no lee las tareas (el cliente las pide)', async () => {
+    m.getTeacherViewer.mockResolvedValue(null)
+    const el = await Pagina({ searchParams: Promise.resolve(tareas) })
+    expect(m.getTeacherViewer).toHaveBeenCalledTimes(1)
+    expect(m.tareas).not.toHaveBeenCalled()
+    expect(el.props.tareasIniciales).toBeUndefined()
+  })
+  it('EQB9.1b · pasa la hora del servidor para «Programada para…»', async () => {
+    expect(Number.isNaN(new Date((await Pagina({ searchParams: Promise.resolve(tareas) })).props.ahoraDelServidor).getTime())).toBe(false)
+  })
+  it('sin sesión de docente no lee nada', async () => {
+    m.getViewer.mockResolvedValue({ id: 'a', isGuest: false, role: 'ALUMNO', email: 'a@x.com' })
+    expect((await Pagina({ searchParams: Promise.resolve(tareas) })).props.tareasIniciales).toBeUndefined()
+    expect(m.tareas).not.toHaveBeenCalled()
+  })
+  it('si la lectura falla: el panel recibe el resto, la pide desde el navegador y se avisa', async () => {
+    m.tareas.mockRejectedValue(new Error('x'))
+    const el = await Pagina({ searchParams: Promise.resolve(tareas) })
+    expect(el.props.tareasIniciales).toBeUndefined()
+    expect(el.props.cursosDelInstituto).toBe(true)
+    expect(captura).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'tareas-iniciales' }))
+  })
+  it('pasado el tope, sin tareas y sin avisar a Sentry', async () => {
+    vi.useFakeTimers()
+    try {
+      m.tareas.mockImplementation(() => new Promise(() => {}))
+      const pedido = Pagina({ searchParams: Promise.resolve(tareas) })
+      await vi.advanceTimersByTimeAsync(4001)
+      const el = await pedido
+      expect(el.props.tareasIniciales).toBeUndefined()
+      expect(captura).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('se lee en paralelo con el plan', async () => {
+    m.plan.mockImplementation(() => new Promise(() => {}))
+    void Pagina({ searchParams: Promise.resolve(tareas) })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(m.tareas).toHaveBeenCalledTimes(1)
   })
 })

@@ -47,10 +47,6 @@ export const SIN_TOPE_CONOCIDAS: Record<string, { cuantas: number; motivo: strin
     cuantas: 1,
     motivo: 'Solo títulos de las tareas de una materia, para numerar la copia («… (copia 2)»): necesita ver todos.',
   },
-  'app/api/teacher/quizzes/route.ts': {
-    cuantas: 1,
-    motivo: 'Lista de tareas de la docente; las pantallas muestran todas (con ?resumen=1 sin las preguntas). Las acota el plan.',
-  },
   'app/api/user/tips/route.ts': {
     cuantas: 1,
     motivo: 'Pestaña Tips de Mi progreso: la pantalla muestra todos los tips de la persona.',
@@ -106,6 +102,11 @@ export const SIN_TOPE_CONOCIDAS: Record<string, { cuantas: number; motivo: strin
   'lib/practica-extra-server.ts': {
     cuantas: 1,
     motivo: 'Notas de las prácticas extra de un grupo: se promedian todas.',
+  },
+  // EQB9.1: la lectura de la ruta GET /api/teacher/quizzes se movió acá (la comparte con la página del panel).
+  'lib/tareas-del-docente-server.ts': {
+    cuantas: 1,
+    motivo: 'Lista de tareas de la docente; las pantallas muestran todas (con ?resumen=1 sin las preguntas). Las acota el plan.',
   },
 }
 

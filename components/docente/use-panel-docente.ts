@@ -7,7 +7,7 @@ import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { AVISOS_DE_EXITO, ERRORES, PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react'
 import { EVENTO_EJEMPLO } from '@/components/docente/materia-de-ejemplo'
 import { useAppStore } from '@/lib/store'
 import { seccionDocenteDeLaUrl, type SeccionDocente } from '@/lib/navegacion'
@@ -79,6 +79,14 @@ const PESTANAS_DE: Record<'materias' | 'crear' | 'cuestionarios' | 'aulas', Secc
   crear: ['tareas', 'materias'],
 }
 
+/** La sección del store que corresponde a la pestaña de la URL (la misma regla que aplica el efecto que la sincroniza). */
+function seccionDelStoreDeLaUrl(seccionDeLaBarra: SeccionDocente, armar: boolean): 'materias' | 'crear' | 'cuestionarios' | 'aulas' {
+  return seccionDeLaBarra === 'alumnos' || seccionDeLaBarra === 'hoy' ? 'aulas' : seccionDeLaBarra === 'materias' ? 'materias' : armar ? 'crear' : 'cuestionarios'
+}
+
+/** La consulta de tareas que la página ya leyó en el servidor (sin filtros): si la del panel es ésta, no se vuelve a pedir al montar. */
+const CONSULTA_DE_LAS_TAREAS_INICIALES = ''
+
 /**
  * El estado y los datos del panel del docente: materias, tareas guardadas,
  * la materia elegida, los filtros y los diálogos abiertos.
@@ -91,14 +99,19 @@ const PESTANAS_DE: Record<'materias' | 'crear' | 'cuestionarios' | 'aulas', Secc
  * Los tres comparten un solo estado a propósito: la materia elegida en
  * "Mis materias" es la que usa "Armar tarea", y decide qué tareas guardadas
  * se piden al servidor.
+ *
+ * EQB9.1 · `tareasIniciales`: la lista que la página leyó en el servidor (`?seccion=tareas`). En el primer render (servidor y
+ * navegador, igual) el panel dibuja ESA lista y la sección que dice la URL; el store de zustand no se escribe en el servidor (es un
+ * singleton del proceso). En el navegador, un `useLayoutEffect` vuelca la lista y la sección al store antes de pintar, y desde ahí
+ * manda el store. Si esa lista es la de la consulta por defecto, no se pide `/api/teacher/quizzes` al montar.
  */
-export function usePanelDocente() {
+export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasIniciales?: readonly unknown[] | null; ahoraDelServidor?: string } = {}) {
   const {
     userProfile,
     teacherPrograms,
-    teacherQuizzes,
+    teacherQuizzes: tareasDelStore,
     teacherProgramFilters,
-    teacherSection,
+    teacherSection: seccionDelStore,
     setSelectedSubject,
     setTeacherPrograms,
     addTeacherProgram,
@@ -158,17 +171,28 @@ export function usePanelDocente() {
    * instante Mis materias. Se deduce en vez de guardarse: no hay un "ya
    * sincronizó" que pueda quedar marcado de más.
    */
+  // EQB9.1 · La semilla se fija al montar (las props que lleguen después no pisan lo que la docente ya hizo).
+  // EQB9.1b · «Ahora» fijo al montar: el del servidor si vino (mismo en HTML e hidratación), si no el del navegador.
+  const [ahora] = useState(() => (ahoraDelServidor ? new Date(ahoraDelServidor) : new Date()))
+  const [semilla] = useState(() => (tareasIniciales ? tareasIniciales.map((fila) => tareaDesdeFila(fila as Record<string, unknown>)) : null))
+  /** Se vuelve verdadera, y ya no vuelve a falso, cuando el store tiene la semilla: desde ahí manda el store. */
+  const [semillaEnElStore, setSemillaEnElStore] = useState(false)
+  if (semilla && !semillaEnElStore && tareasDelStore === semilla) setSemillaEnElStore(true)
+  const porSembrar = semilla !== null && !semillaEnElStore
+  const teacherQuizzes = porSembrar ? semilla : tareasDelStore
+  const teacherSection = porSembrar ? seccionDelStoreDeLaUrl(seccionDeLaBarra, armarDesdeLaUrl) : seccionDelStore
+  // Antes de pintar (no corre en el servidor): la lista y la sección pasan al store; así el re-render que sigue ya dibuja lo mismo desde el store.
+  const yaSembrada = useRef(false)
+  useLayoutEffect(() => {
+    if (!semilla || yaSembrada.current) return
+    yaSembrada.current = true
+    const estado = useAppStore.getState()
+    estado.setTeacherQuizzes(semilla)
+    estado.setTeacherSection(seccionDelStoreDeLaUrl(seccionDeLaBarra, armarDesdeLaUrl))
+  }, [semilla, seccionDeLaBarra, armarDesdeLaUrl])
   const seccionLista = PESTANAS_DE[teacherSection].includes(seccionDeLaBarra)
   useEffect(() => {
-    setTeacherSection(
-      seccionDeLaBarra === 'alumnos' || seccionDeLaBarra === 'hoy'
-        ? 'aulas'
-        : seccionDeLaBarra === 'materias'
-          ? 'materias'
-          : armarDesdeLaUrl
-            ? 'crear'
-            : 'cuestionarios',
-    )
+    setTeacherSection(seccionDelStoreDeLaUrl(seccionDeLaBarra, armarDesdeLaUrl))
   }, [seccionDeLaBarra, armarDesdeLaUrl, setTeacherSection])
 
   const [activeSubject, setActiveSubject] = useState<string | null>(null)
@@ -214,7 +238,7 @@ export function usePanelDocente() {
    * vacía inicial se dibuja como "todavía no armaste ninguna tarea" durante el
    * instante de carga: un estado que todavía no se sabe, mostrado como un hecho.
    */
-  const [tareasLeidas, setTareasLeidas] = useState(false)
+  const [tareasLeidas, setTareasLeidas] = useState(semilla !== null)
   /** EQB7.1b · Falso hasta que se leyó el historial (sólo se lee en Mis tareas): sin esto se vería «Hechas (0)» al pasar de Hoy. */
   const [historialLeido, setHistorialLeido] = useState(false)
   /** Lo mismo para las materias: falso hasta que terminó la primera lectura, haya salido bien o mal. */
@@ -405,8 +429,12 @@ export function usePanelDocente() {
     quizzesQuery.set('programId', quizSubjectFilter.replace('teacher-', ''))
   }
   const consultaDeTareas = quizzesQuery.toString()
+  // EQB9.1 · La consulta que ya llegó del servidor; apenas la consulta es otra se olvida y se pide como siempre (también si vuelve a ésta).
+  const consultaYaLeida = useRef<string | null>(semilla ? CONSULTA_DE_LAS_TAREAS_INICIALES : null)
   useEffect(() => {
     if (!isSignedIn || !isTeacher) return
+    if (consultaYaLeida.current === consultaDeTareas) return
+    consultaYaLeida.current = null
 
     let isMounted = true
 
@@ -564,6 +592,7 @@ export function usePanelDocente() {
     sesionCargando: status === 'loading',
     seccionDeLaBarra,
     seccionLista,
+    ahora,
     materiasLeidas,
     materiasConError,
     reintentarMaterias: () => setRelecturaDeMaterias((n) => n + 1),
