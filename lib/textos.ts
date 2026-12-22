@@ -1284,6 +1284,8 @@ export const COMPARTIR_TAREA = {
     leyendoIntentos: 'Un momento, viendo cómo la mandaste.',
     noSeLeyeronIntentos: 'No pudimos ver cuántas veces la pueden hacer. Volvé a leerlo o escribí el número.',
     reintentarIntentos: 'Volver a leer',
+    /** EQB15.2 · Volver a mandar una tarea cerrada con el mismo cierre no la reabre. */
+    yaCerro: 'Ya cerró: elegí un nuevo «Hasta» para volver a mandarla.',
   },
   lista: {
     titulo: 'La tarea ya está en el grupo.',

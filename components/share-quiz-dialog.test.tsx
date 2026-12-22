@@ -515,7 +515,7 @@ describe('ShareQuizDialog · EQB15.2 · «Mandar de nuevo» una programada', () 
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) =>
-        new Response(JSON.stringify(url === '/api/teacher/classrooms' ? { classrooms: [GRUPO] } : url.includes('/destinatarios') ? { disponible: true, permitido: true, alumnos: [] } : url.endsWith('/assignments') ? { assignments: [] } : { alumnos: [] }), { status: 200 }),
+        new Response(JSON.stringify(url === '/api/teacher/classrooms' ? { classrooms: [GRUPO] } : url.includes('/destinatarios') ? { disponible: true, permitido: true, alumnos: [] } : url.endsWith('/assignments') ? { assignments: (quiz.mandadas ?? []).map((m) => ({ teacher_quiz_id: 9, max_attempts: null, opens_at: m.desde, due_at: m.hasta })) } : { alumnos: [] }), { status: 200 }),
       ),
     )
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={quiz} />)
@@ -634,7 +634,7 @@ describe('ShareQuizDialog · EQB15.2 · reenviar no cambia «Cuántas veces la p
   it('mientras no se leyó, no deja mandar', async () => {
     let soltar: (r: Response) => void = () => {}
     abrir(() => new Promise<Response>((r) => (soltar = r)))
-    expect(await screen.findByText('Un momento, viendo cómo la mandaste.')).toBeTruthy()
+    expect((await screen.findByText('Un momento, viendo cómo la mandaste.')).getAttribute('role')).toBe('status')
     expect((await boton()).disabled).toBe(true)
     await act(async () => soltar(vigente()))
     await waitFor(async () => expect((await boton()).disabled).toBe(false))
@@ -645,8 +645,11 @@ describe('ShareQuizDialog · EQB15.2 · reenviar no cambia «Cuántas veces la p
     abrir(() => (falla ? json({ error: 'x' }, 500) : vigente()))
     const reintentar = await screen.findByRole('button', { name: 'Volver a leer' })
     expect((await boton()).disabled).toBe(true)
+    expect(screen.getByText(/^No pudimos ver cuántas veces/).getAttribute('role')).toBe('status')
     falla = false
+    reintentar.focus()
     fireEvent.click(reintentar)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Sin fechas ni límite' }))
     await waitFor(() => expect(campo().value).toBe('2'))
     expect((await boton()).disabled).toBe(false)
   })
@@ -656,5 +659,50 @@ describe('ShareQuizDialog · EQB15.2 · reenviar no cambia «Cuántas veces la p
     await screen.findByRole('button', { name: 'Volver a leer' })
     fireEvent.change(campo(), { target: { value: '3' } })
     expect((await mandado()).maxAttempts).toBe(3)
+  })
+})
+
+describe('ShareQuizDialog · EQB15.2 · las fechas vigentes y una tarea ya cerrada', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString()
+  const en = (dias: number) => hace(-dias)
+  const abrir = async (enLaLista: string | null, leidoHasta: string | null) => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url.endsWith('/assignments') && !init?.method) return json({ assignments: [{ teacher_quiz_id: 9, max_attempts: null, opens_at: null, due_at: leidoHasta }] })
+        return json({ alumnos: [] })
+      }),
+    )
+    const quiz = { ...tarea('saved'), mandadas: [{ classroomId: 4, grupo: '3.º A', alumnos: null, desde: null, hasta: enLaLista }] } as TeacherQuiz
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={quiz} />)
+    return (await screen.findByRole('button', { name: 'Volver a mandar la tarea' })) as HTMLButtonElement
+  }
+  const AVISO = 'Ya cerró: elegí un nuevo «Hasta» para volver a mandarla.'
+  const posts = () => vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'POST' && String(init.body).includes('teacherQuizId'))
+
+  it('cerrada y sin tocar «Hasta»: no se manda; con un «Hasta» nuevo, sí', async () => {
+    const boton = await abrir(hace(2), hace(2))
+    expect((await screen.findByText(AVISO)).getAttribute('role')).toBe('status')
+    expect(boton.disabled).toBe(true)
+    fireEvent.click(boton)
+    expect(posts()).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: /^En una semana / }))
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    expect(screen.queryByText(AVISO)).toBeNull()
+  })
+
+  it('manda la fecha leída, no la de la lista (que puede estar vieja)', async () => {
+    const nueva = en(6)
+    const boton = await abrir(hace(2), nueva)
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    expect(screen.queryByText(AVISO)).toBeNull()
+    fireEvent.click(boton)
+    await screen.findByLabelText('Mensaje para WhatsApp')
+    expect(JSON.parse(String(posts()[0][1]!.body)).dueAt).toBe(nueva)
   })
 })

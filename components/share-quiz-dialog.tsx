@@ -111,9 +111,9 @@ function ShareQuizDialogConEstado({
   // EQB15.2 · null: no tocó el campo (vale lo vigente si la tarea ya está en el grupo, o vacío).
   const [desdeElegido, setDesde] = useState<string | null>(null)
   const [hastaElegido, setHasta] = useState<string | null>(null)
-  // EQB15.2 · null: no tocó el campo. `vigentes`: lo leído del grupo que ya tiene la tarea (`maximo` indefinido = falló).
+  // EQB15.2 · null: no tocó el campo. `vigentes`: lo leído del grupo que ya tiene la tarea (sin `datos` = falló).
   const [intentosElegidos, setIntentos] = useState<string | null>(null)
-  const [vigentes, setVigentes] = useState<{ grupoId: number; maximo?: number | null } | null>(null)
+  const [vigentes, setVigentes] = useState<{ grupoId: number; datos?: { maximo: number | null; desde: string | null; hasta: string | null } } | null>(null)
   const [relectura, setRelectura] = useState(0)
   // CE4 · «Hoy», «En 3 días»…: se calculan al hacer clic (sobre el día argentino de ese momento), no al abrir el diálogo.
   const [atajoElegido, setAtajoElegido] = useState<ClaveDeAtajo | null>(null)
@@ -216,50 +216,60 @@ function ShareQuizDialogConEstado({
   const yaEnElGrupo = yaMandadaAlGrupo(quiz?.mandadas, grupo?.id ?? null)
   // CG7c · Con aviso, las fechas y los intentos se ven abiertos: es justo lo que cambia al volver a mandarla.
   const conOpciones = eleccionDeOpciones ?? yaEnElGrupo !== null
-  // EQB15.2 · Volver a mandar pisa las fechas: parten de las vigentes, así reenviar sin tocar nada no las cambia.
-  const desde = desdeElegido ?? aValorLocal(yaEnElGrupo?.desde ?? null)
-  const hasta = hastaElegido ?? aValorLocal(yaEnElGrupo?.hasta ?? null)
-  // Lo no tocado viaja tal como estaba (el campo no muestra los segundos).
-  const abreEl = desdeElegido === null ? (yaEnElGrupo?.desde ?? null) : (aFecha(desdeElegido)?.toISOString() ?? null)
-  const cierraEl = hastaElegido === null ? (yaEnElGrupo?.hasta ?? null) : (aFecha(hastaElegido)?.toISOString() ?? null)
-  // Un cierre anterior a la apertura no sirve: ese atajo no se ofrece.
-  const atajosPosibles = CLAVES_DE_ATAJO.filter((clave) => !desde || atajoDeClave(clave) > desde)
   useEffect(() => {
     if (conOpciones) bloqueDeFechas.current?.scrollIntoView?.({ block: 'nearest' })
   }, [conOpciones])
 
-  // EQB15.2 · Volver a mandar pisa también el límite de intentos (la ruta toma «sin el campo» igual que null): se lee el vigente.
+  // EQB15.2 · Volver a mandar pisa fechas y límite de intentos (la ruta toma «sin el campo» igual que null): se leen los vigentes.
   const grupoConLaTarea = open ? (yaEnElGrupo?.classroomId ?? null) : null
   const tareaId = quiz?.id ?? null
   useEffect(() => {
     if (grupoConLaTarea === null) return
     let vigente = true
-    void pedirJson<{ assignments?: { teacher_quiz_id: number; max_attempts: number | null }[] }>(`/api/teacher/classrooms/${grupoConLaTarea}/assignments`).then((res) => {
+    type Asignacion = { teacher_quiz_id: number; max_attempts: number | null; opens_at: string | null; due_at: string | null }
+    void pedirJson<{ assignments?: Asignacion[] }>(`/api/teacher/classrooms/${grupoConLaTarea}/assignments`).then((res) => {
       if (!vigente) return
       const lista = 'data' in res ? res.data.assignments : undefined
-      setVigentes(lista ? { grupoId: grupoConLaTarea, maximo: lista.find((a) => Number(a.teacher_quiz_id) === tareaId)?.max_attempts ?? null } : { grupoId: grupoConLaTarea })
+      const suya = lista?.find((a) => Number(a.teacher_quiz_id) === tareaId)
+      setVigentes({
+        grupoId: grupoConLaTarea,
+        datos: lista ? { maximo: suya?.max_attempts ?? null, desde: suya?.opens_at ?? null, hasta: suya?.due_at ?? null } : undefined,
+      })
     })
     return () => {
       vigente = false
     }
   }, [grupoConLaTarea, tareaId, relectura])
   const leido = vigentes && vigentes.grupoId === grupoConLaTarea ? vigentes : null
-  const intentos = intentosElegidos ?? String(leido?.maximo ?? '')
+  // Las fechas de la lista pueden estar viejas: valen sólo hasta que llega la lectura, o si falla.
+  const vigenteDesde = (leido?.datos ? leido.datos.desde : yaEnElGrupo?.desde) ?? null
+  const vigenteHasta = (leido?.datos ? leido.datos.hasta : yaEnElGrupo?.hasta) ?? null
+  const desde = desdeElegido ?? aValorLocal(vigenteDesde)
+  const hasta = hastaElegido ?? aValorLocal(vigenteHasta)
+  // Lo no tocado viaja tal como estaba (el campo no muestra los segundos).
+  const abreEl = desdeElegido === null ? vigenteDesde : (aFecha(desdeElegido)?.toISOString() ?? null)
+  const cierraEl = hastaElegido === null ? vigenteHasta : (aFecha(hastaElegido)?.toISOString() ?? null)
+  // Con el cierre ya pasado y sin tocar, mandarla no la reabre (y el mensaje daría un plazo vencido).
+  const yaCerro = hastaElegido === null && vigenteHasta !== null && new Date(vigenteHasta) <= ahoraDelDialogo
+  // Un cierre anterior a la apertura no sirve: ese atajo no se ofrece.
+  const atajosPosibles = CLAVES_DE_ATAJO.filter((clave) => !desde || atajoDeClave(clave) > desde)
+  const intentos = intentosElegidos ?? String(leido?.datos?.maximo ?? '')
   // Sin saber el vigente y sin que la docente haya escrito uno, mandar borraría el límite.
-  const faltaElLimite = grupoConLaTarea !== null && intentosElegidos === null && leido?.maximo === undefined
+  const faltaElLimite = grupoConLaTarea !== null && intentosElegidos === null && !leido?.datos
   const leyendoElLimite = faltaElLimite && !leido
+  const botonDeOpciones = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (quien.cargando !== false || leyendoElLimite) return
+    if (quien.cargando !== false || leyendoElLimite || yaCerro) return
     const activo = document.activeElement
     // Mismo criterio que el de los radios (ElegirAlumnos): sólo si el foco no está en un lugar que la persona eligió.
     const sinDestino = !activo || activo === document.body || activo.getAttribute('role') === 'dialog' || activo.getAttribute('aria-haspopup') === 'menu'
     if (sinDestino) botonMandar.current?.focus()
-  }, [quien.cargando, leyendoElLimite])
+  }, [quien.cargando, leyendoElLimite, yaCerro])
 
   async function mandar() {
     if (!quiz || !grupo) return
-    if (quien.cargando || faltaElLimite) return
+    if (quien.cargando || faltaElLimite || yaCerro) return
     if (!quien.todoElGrupo && quien.elegidos === 0) return
 
     const validados = intentosDelFormulario(intentos)
@@ -494,12 +504,13 @@ function ShareQuizDialogConEstado({
                 {yaEnElGrupo && (
                   <p data-ya-esta-en-el-grupo className="cuerpo-s flex items-start gap-2 rounded-md border border-flojo bg-flojo-fondo px-3 py-2 text-texto">
                     <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
-                    <span>{T.mandar.yaEsta(yaEnElGrupo.grupo || grupo.name, yaEnElGrupo.hasta ? fechaYHoraNumAR(yaEnElGrupo.hasta) : null)}</span>
+                    <span>{T.mandar.yaEsta(yaEnElGrupo.grupo || grupo.name, vigenteHasta ? fechaYHoraNumAR(vigenteHasta) : null)}</span>
                   </p>
                 )}
 
                 <div>
                   <button
+                    ref={botonDeOpciones}
                     type="button"
                     aria-expanded={conOpciones}
                     onClick={() => setConOpciones(!conOpciones)}
@@ -599,7 +610,9 @@ function ShareQuizDialogConEstado({
                         ? leyendoElLimite
                           ? T.mandar.leyendoIntentos
                           : T.mandar.noSeLeyeronIntentos
-                        : null
+                        : yaCerro
+                          ? T.mandar.yaCerro
+                          : null
                   return (
                     // AS7b: el pie queda a la vista aunque la lista de alumnos sea larga.
                     <div className="sticky bottom-0 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3" data-pie-de-mandar>
@@ -607,7 +620,7 @@ function ShareQuizDialogConEstado({
                         ref={botonMandar}
                         ancho
                         onClick={mandar}
-                        disabled={mandando || sinElegir || cargandoDestinatarios || faltaElLimite}
+                        disabled={mandando || sinElegir || cargandoDestinatarios || faltaElLimite || yaCerro}
                         aria-describedby={ayuda ? `${id}-sin-elegir` : undefined}
                       >
                         {mandando && <Cargando />}
@@ -619,15 +632,16 @@ function ShareQuizDialogConEstado({
                               : T.mandar.boton
                             : MA.boton.mandarA(quien.elegidos)}
                       </Boton>
-                      {ayuda && (
-                        <p id={`${id}-sin-elegir`} className="nota text-texto-suave">
-                          {ayuda}
-                        </p>
-                      )}
+                      {/* Siempre montado: una región viva que aparece con el texto puesto no siempre se anuncia. */}
+                      <p id={`${id}-sin-elegir`} role="status" className={ayuda ? 'nota text-texto-suave' : 'sr-only'}>
+                        {ayuda}
+                      </p>
                       {faltaElLimite && !leyendoElLimite && (
                         <Boton
                           variante="secundario"
                           onClick={() => {
+                            // El botón se va mientras lee: el foco pasa antes a uno que se queda, junto a lo que se está leyendo.
+                            botonDeOpciones.current?.focus()
                             setVigentes(null)
                             setRelectura((n) => n + 1)
                           }}
