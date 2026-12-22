@@ -7396,6 +7396,7 @@ export const TITULOS = {
   /** Páginas de /admin que no son una sección de la barra. */
   adminPrograma: 'Programa',
   adminInstitucion: 'Instituto',
+  adminInformeDelPiloto: 'Informe del piloto',
   adminAlumnosDelPrograma: 'Alumnos del programa',
   adminDocente: 'Docente',
 } as const
@@ -8330,4 +8331,49 @@ export const PASES_DEL_INSTITUTO = {
       cuatrimestral: (fecha: string) => `Tenés el pase de todas tus materias del cuatrimestre hasta el ${fecha}.`,
     },
   },
+} as const
+
+/** Borrador (COM7) · El informe del piloto para el instituto: solo números, sin nombres, para imprimir o guardar en PDF. */
+export const INFORME_DEL_PILOTO = {
+  enlace: 'Informe del piloto',
+  de: (instituto: string) => `Informe del piloto de ${instituto}`,
+  nota: 'Datos agregados, sin nombres. Un número de 1 a 4 se muestra como <5.',
+  volver: 'Volver al instituto',
+  imprimir: 'Imprimir o guardar en PDF',
+  ayudaImprimir: 'Se abre la ventana de impresión del navegador: elegí «Guardar como PDF».',
+  generado: (fecha: string) => `Generado el ${fecha}`,
+  periodo: {
+    piloto: (desde: string, hasta: string) => `Todo el piloto, del ${desde} al ${hasta}`,
+    turno: (nombre: string, desde: string, hasta: string) => `${nombre}, del ${desde} al ${hasta}`,
+    ultimosDias: (desde: string, hasta: string) => `Los últimos 90 días, del ${desde} al ${hasta}. El instituto no tiene calendario todavía.`,
+    elegir: 'Ver un turno',
+    todo: 'Todo el piloto',
+  },
+  faltaMigracion: 'Falta correr la migración 071 para armar el informe.',
+  vacio: 'Ninguna materia de este instituto empezó en este período.',
+  materias: 'Materias',
+  columnas: {
+    entraron: 'Entraron',
+    practicaron: 'Practicaron',
+    dosOMas: 'Practicaron 2 o más veces',
+    practicasPorAlumno: 'Prácticas por alumno',
+    tp: 'Entregaron el trabajo práctico',
+  },
+  practicasAyuda: 'Mediana entre quienes practicaron; se muestra con 5 o más.',
+  sinPracticas: 'Nadie practicó todavía',
+  temasFlojos: 'Los temas más flojos',
+  temasAyuda: 'Solo temas que contestaron 5 o más personas distintas.',
+  sinTemas: 'Ningún tema llegó todavía a 5 personas.',
+  tema: (tema: string, aciertos: number, respuestas: number) => `${tema}: ${aciertos}% de aciertos en ${contar(respuestas, 'respuesta', 'respuestas')}`,
+  opinion: 'La opinión',
+  opinionAyuda: 'Promedio de 1 a 5, con 3 respuestas o más. Sin comentarios.',
+  segundaPractica: 'Después de la segunda práctica',
+  postExamen: 'Después del examen',
+  respuestas: (n: number | string) => (typeof n === 'number' ? contar(n, 'respuesta', 'respuestas') : `${n} respuestas`),
+  promedio: (p: string) => `promedio ${p}`,
+  pocasRespuestas: 'pocas respuestas para promediar',
+  aprobados: 'Resultado del examen',
+  aprobe: 'Aprobaron',
+  noAprobe: 'No aprobaron',
+  noRendi: 'No rindieron',
 } as const

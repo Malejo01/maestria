@@ -17,7 +17,7 @@ import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { institutoDeLosProgramas, obtenerInstitucion } from '@/lib/portal-institucion-server'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
 import { urlDelPedido } from '@/lib/sitio'
-import { ADMIN_INSTITUCIONES as T, TITULOS } from '@/lib/textos'
+import { ADMIN_INSTITUCIONES as T, INFORME_DEL_PILOTO, TITULOS } from '@/lib/textos'
 import { tituloDeAdmin } from '@/lib/titulos'
 
 export const metadata = { title: tituloDeAdmin(TITULOS.adminInstitucion) }
@@ -95,6 +95,12 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
         {!faltaLa074 && inst.slug && (
           <Link href={`/teacher/institucion/seguimiento?i=${encodeURIComponent(inst.slug)}`} className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion hover:underline">
             {T.vistaDocente}
+          </Link>
+        )}
+        {/* COM7 · El informe del piloto, imprimible, solo números. */}
+        {!faltaLa074 && (
+          <Link href={`/admin/instituciones/${inst.id}/informe`} className="cuerpo-s flex min-h-11 w-fit items-center font-semibold text-accion hover:underline" data-enlace-informe>
+            {INFORME_DEL_PILOTO.enlace}
           </Link>
         )}
       </header>
