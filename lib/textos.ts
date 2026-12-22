@@ -1536,6 +1536,8 @@ export const CORREGIR_TIPOS = {
   aplicar: (n: number) => (n === 1 ? 'Aplicar 1 cambio' : `Aplicar ${n} cambios`),
   aplicando: (guarda: boolean) => (guarda ? 'Guardando…' : 'Aplicando…'),
   cancelar: 'Cancelar',
+  /** EQB13.4 · Si ninguna se pudo corregir (la IA no respondió), el pie ofrece volver a pedirlas; mismo verbo que el aviso de carga fallida. */
+  reintentar: 'Reintentar',
   sinCambios: 'No hay nada para corregir.',
   queCargamos: 'las correcciones',
   correcta: 'Correcta',

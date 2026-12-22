@@ -181,6 +181,28 @@ describe('CorregirTiposDialog', () => {
     expect(screen.queryByRole('checkbox')).toBeNull()
     expect(screen.queryByRole('button', { name: /Aplicar/ })).toBeNull()
   })
+
+  it('EQB13.4: si ninguna se pudo corregir, el pie dice «Cerrar» y ofrece «Reintentar», que vuelve a pedirlas', async () => {
+    respuestas.corregir = [
+      { status: 200, cuerpo: { propuestas: [{ indice: 0, problema: 'vf-pregunta-si-no', antes: siNo, despues: null, via: 'ia', motivo: 'La IA no respondió.' }] } },
+      { status: 200, cuerpo: { propuestas: [{ indice: 0, problema: 'vf-pregunta-si-no', antes: siNo, despues: siNoCorregida, via: 'ia' }] } },
+    ]
+    render(<CorregirTiposDialog quizId={41} preguntas={[siNo]} abierto onOpenChange={() => {}} alAplicar={() => {}} />)
+    expect(await screen.findByText(/La IA no respondió/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('button', { name: /Aplicar 1 cambio/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
+  it('EQB13.4: el encabezado va alineado a la izquierda, como la lista, y las píldoras tienen borde', async () => {
+    render(<CorregirTiposDialog quizId={41} preguntas={[siNo]} abierto onOpenChange={() => {}} alAplicar={() => {}} />)
+    await screen.findByRole('button', { name: /Aplicar/ })
+    expect(screen.getByRole('heading').parentElement!.className).toContain('text-left')
+    expect(document.querySelector('[data-via]')!.className).toContain('border-borde')
+  })
 })
 
 describe('guardarPreguntas (Mis tareas)', () => {
