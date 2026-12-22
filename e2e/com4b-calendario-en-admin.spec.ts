@@ -53,10 +53,10 @@ async function abrir() {
 
 async function cargar(fila: number, v: { tipo?: string; nombre: string; desde: string; hasta: string }) {
   const li = seccion().locator('li[data-turno]').nth(fila)
-  if (v.tipo) await li.getByLabel(C.tipo).selectOption(v.tipo)
-  await li.getByLabel(C.nombre).fill(v.nombre)
-  await li.getByLabel(C.desde).fill(v.desde)
-  await li.getByLabel(C.hasta).fill(v.hasta)
+  if (v.tipo) await li.getByLabel(C.tipo, { exact: true }).selectOption(v.tipo)
+  await li.getByLabel(C.nombre, { exact: true }).fill(v.nombre)
+  await li.getByLabel(C.desde, { exact: true }).fill(v.desde)
+  await li.getByLabel(C.hasta, { exact: true }).fill(v.hasta)
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -102,8 +102,8 @@ test('carga una mesa y un cuatrimestre, guarda, recarga con goto y los ve', asyn
   expect(f.calendario.map((t) => `${t.tipo}:${t.nombre}`)).toEqual(['mesa:Mesa de prueba', 'cuatrimestre:Cuatrimestre de prueba'])
 
   await abrir()
-  await expect(seccion().getByLabel(C.nombre).first()).toHaveValue('Mesa de prueba')
-  await expect(seccion().getByLabel(C.nombre).nth(1)).toHaveValue('Cuatrimestre de prueba')
+  await expect(seccion().getByLabel(C.nombre, { exact: true }).first()).toHaveValue('Mesa de prueba')
+  await expect(seccion().getByLabel(C.nombre, { exact: true }).nth(1)).toHaveValue('Cuatrimestre de prueba')
   await expect(seccion().getByText(C.vacio)).toHaveCount(0)
   await sinDesborde('con turnos 1280')
   await sinGraves('con turnos 1280')
@@ -111,7 +111,7 @@ test('carga una mesa y un cuatrimestre, guarda, recarga con goto y los ve', asyn
 
 test('una fecha imposible muestra el error al lado del campo y no escribe', async () => {
   await abrir()
-  const desde = seccion().locator('li[data-turno]').first().getByLabel(C.desde)
+  const desde = seccion().locator('li[data-turno]').first().getByLabel(C.desde, { exact: true })
   await desde.fill('2027-02-30')
   await seccion().getByRole('button', { name: C.guardar }).click()
   await expect(seccion().getByText(C.errores.fecha)).toBeVisible()
@@ -127,7 +127,7 @@ test('a 390 px se ve entero y sin problemas de accesibilidad', async () => {
   await expect(seccion().locator('li[data-turno]')).toHaveCount(2)
   await sinDesborde('con turnos 390')
   await sinGraves('con turnos 390')
-  await seccion().locator('li[data-turno]').first().getByLabel(C.desde).fill('2027-02-30')
+  await seccion().locator('li[data-turno]').first().getByLabel(C.desde, { exact: true }).fill('2027-02-30')
   await seccion().getByRole('button', { name: C.guardar }).click()
   await expect(seccion().getByText(C.errores.fecha)).toBeVisible()
   await sinDesborde('con error 390')
