@@ -30,14 +30,14 @@ function leer(): { slug: string; t: number } | null {
 
 /**
  * Al montar: muestra la marca de este portal si es reciente, y la borra siempre (se lee una sola vez).
- * Por el evento: la muestra sin borrarla, porque el `router.refresh()` que viene después remonta la portada y ese montaje la consume.
+ * Por el evento: igual, la muestra y la borra (DC2: `TraspasoDelPortal` vive dentro de la portada y el refresco ya no la remonta; si la marca quedara, una recarga la repetiría).
  */
-function leerMarca(slug: string, mostrar: (v: boolean) => void, deEvento: boolean) {
+function leerMarca(slug: string, mostrar: (v: boolean) => void) {
   try {
     const marca = leer()
     if (marca === null) return
     const deEste = marca.slug === slug && Date.now() - marca.t < VIGENCIA_DE_LA_MARCA_MS
-    if (!deEvento || !deEste) window.sessionStorage.removeItem(MARCA_DE_RECUPERADO)
+    window.sessionStorage.removeItem(MARCA_DE_RECUPERADO)
     if (deEste) mostrar(true)
   } catch {
     // sin sessionStorage (navegación privada estricta): la línea simplemente no sale
@@ -53,8 +53,8 @@ export function RecuperadoDelPortal({ slug }: { slug: string }) {
   const [recuperado, setRecuperado] = useState(false)
 
   useEffect(() => {
-    leerMarca(slug, setRecuperado, false)
-    const alLlegar = () => leerMarca(slug, setRecuperado, true)
+    leerMarca(slug, setRecuperado)
+    const alLlegar = () => leerMarca(slug, setRecuperado)
     window.addEventListener(EVENTO_RECUPERADO, alLlegar)
     return () => window.removeEventListener(EVENTO_RECUPERADO, alLlegar)
   }, [slug])
