@@ -82,6 +82,55 @@ describe('CorregirTiposDialog', () => {
     expect(alAplicar).toHaveBeenCalledWith([siNoCorregida, abierta], 1)
   })
 
+  it('EQB11.1: el pie queda fuera del área con scroll y la cabecera también', async () => {
+    render(<CorregirTiposDialog quizId={41} preguntas={[siNo, abierta]} abierto onOpenChange={() => {}} alAplicar={vi.fn()} />)
+    const aplicar = await screen.findByRole('button', { name: 'Aplicar 2 cambios' })
+    const lista = screen.getByTestId('corregir-lista')
+    expect(lista.className).toContain('overflow-y-auto')
+    expect(lista.contains(aplicar)).toBe(false)
+    expect(lista.contains(screen.getByText('Corregir las preguntas marcadas'))).toBe(false)
+    const pie = aplicar.parentElement as HTMLElement
+    expect(pie.className).toContain('border-t')
+    expect(pie.className).toContain('bg-superficie-base')
+    expect((pie.parentElement as HTMLElement).className).toContain('max-h-[90dvh]')
+  })
+
+  it('EQB11.1: cada propuesta lleva su píldora, neutra y con Sparkles la de IA', async () => {
+    respuestas.corregir = [{ status: 200, cuerpo: { propuestas: [
+      { indice: 0, problema: 'vf-pregunta-si-no', antes: siNo, despues: siNoCorregida, via: 'regla' },
+      { indice: 1, problema: 'vf-pregunta-abierta', antes: abierta, despues: abiertaCorregida, via: 'ia' },
+    ] } }]
+    const { container } = render(<CorregirTiposDialog quizId={41} preguntas={[siNo, abierta]} abierto onOpenChange={() => {}} alAplicar={vi.fn()} />)
+    await screen.findByText('Cambio simple')
+    const ia = screen.getByText('Reescrita con IA · revisala')
+    expect(ia.querySelector('svg')).not.toBeNull()
+    expect(ia.className).not.toContain('flojo')
+    expect(document.body.querySelector('[data-via="regla"]')?.className).not.toContain('flojo')
+    expect(container).toBeTruthy()
+  })
+
+  it('EQB11.1: cada casilla tiene un nombre accesible con el número y la consigna', async () => {
+    render(<CorregirTiposDialog quizId={41} preguntas={[siNo, abierta]} abierto onOpenChange={() => {}} alAplicar={vi.fn()} />)
+    const casilla = await screen.findByRole('checkbox', { name: /^Aplicar el cambio de la pregunta 2: Al multiplicar/ })
+    expect(casilla.className).toContain('after:-inset-3')
+  })
+
+  it('EQB11.1: si falla, dice «Cerrar» (no «Cancelar») y no muestra el texto crudo del servidor', async () => {
+    respuestas.corregir = [{ status: 503, cuerpo: { error: 'IA no disponible: ECONNRESET 10.0.0.1' } }]
+    render(<CorregirTiposDialog quizId={41} preguntas={[siNo]} abierto onOpenChange={() => {}} alAplicar={vi.fn()} />)
+    await screen.findByText(/No pudimos cargar las correcciones/)
+    expect(screen.queryByText(/ECONNRESET/)).toBeNull()
+    expect(screen.getByText(/Tus datos están a salvo/)).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Cerrar' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull()
+  })
+
+  it('EQB11.1: el texto de carga avisa que puede tardar', async () => {
+    render(<CorregirTiposDialog quizId={41} preguntas={[siNo]} abierto onOpenChange={() => {}} alAplicar={vi.fn()} />)
+    expect(screen.getByRole('status').textContent).toContain('pueden tardar unos segundos')
+    await screen.findByRole('button', { name: /Aplicar/ })
+  })
+
   it('una que no se pudo corregir queda como está, sin casilla', async () => {
     respuestas.corregir = [{ status: 200, cuerpo: { propuestas: [
       { indice: 0, problema: 'vf-pregunta-si-no', antes: siNo, despues: null, via: 'ia', motivo: 'La IA cambió el valor de verdad.' },
