@@ -55,6 +55,8 @@ interface SubjectContentProps {
   etiqueta?: string
   /** EQB6.3b · El nivel del título de la materia: `2` bajo el `h1` de Armar; `4` en Mis grupos, donde va bajo un `h3`. */
   nivelDelTitulo?: 2 | 3 | 4
+  /** EQB15.2 · Avisa cuando la revisión ocupa la pantalla (true) y cuando la deja (false). Tiene que ser estable. */
+  alRevisar?: (abierta: boolean) => void
 }
 
 const MIN_QUESTION_COUNT = MIN_PREGUNTAS_POR_TAREA
@@ -98,13 +100,20 @@ const colorConfig = {
   }
 }
 
-export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo = 2 }: SubjectContentProps) {
+export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo = 2, alRevisar }: SubjectContentProps) {
   const { selectedTopics, toggleTopic, setActiveView, startQuiz, getUsedQuestionIds, addTeacherQuiz, updateTeacherQuiz, userProfile, currentQuiz, tareaParaAlumno } = useAppStore()
   const [isLoading, setIsLoading] = useState(false)
   const [showModeDialog, setShowModeDialog] = useState(false)
   const [showShareDialog, setShowShareDialog] = useState(false)
   /** AM5: la pantalla de revisión del docente (generar y revisar, antes de guardar). */
   const [revision, setRevision] = useState<{ cuerpo: Record<string, unknown> | null; base: Record<string, unknown>; delBanco: Question[]; mode: 'teorico' | 'practico' | 'mixto' } | null>(null)
+  // EQB15.2 · Quien envuelve este armado saca su encabezado mientras la revisión ocupa la pantalla.
+  const revisando = revision !== null
+  useEffect(() => {
+    if (!revisando) return
+    alRevisar?.(true)
+    return () => alRevisar?.(false)
+  }, [revisando, alRevisar])
   const [questionCountValue, setQuestionCountValue] = useState<string>(String(DEFAULT_QUESTION_COUNT))
   const [selectedQuestionTypes, setSelectedQuestionTypes] = useState<QuestionType[]>(DEFAULT_QUESTION_TYPES)
   // O3: en un grupo, los tipos se mandan sólo si el alumno tocó el selector.

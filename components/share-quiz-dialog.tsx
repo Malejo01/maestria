@@ -68,6 +68,14 @@ function aFecha(valor: string): Date | null {
   return Number.isNaN(fecha.getTime()) ? null : fecha
 }
 
+/** Un instante ISO como valor de un `datetime-local` (hora local, la misma que lee `aFecha`). */
+function aValorLocal(iso: string | null): string {
+  const fecha = iso ? new Date(iso) : null
+  if (!fecha || Number.isNaN(fecha.getTime())) return ''
+  const dos = (n: number) => String(n).padStart(2, '0')
+  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}T${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`
+}
+
 /**
  * Mandar una tarea y compartirla. Dos pasos en el mismo diálogo:
  *
@@ -99,8 +107,9 @@ function ShareQuizDialogConEstado({
   const [alumnos, setAlumnos] = useState<{ nombre: string }[]>([])
   // CG7c · null: no tocó el desplegable (se abre solo si hay aviso de «Ya está en…»); true/false: lo que eligió.
   const [eleccionDeOpciones, setConOpciones] = useState<boolean | null>(null)
-  const [desde, setDesde] = useState('')
-  const [hasta, setHasta] = useState('')
+  // EQB15.2 · null: no tocó el campo (vale lo vigente de una programada, o vacío).
+  const [desdeElegido, setDesde] = useState<string | null>(null)
+  const [hastaElegido, setHasta] = useState<string | null>(null)
   const [intentos, setIntentos] = useState('')
   // CE4 · «Hoy», «En 3 días»…: se calculan al hacer clic (sobre el día argentino de ese momento), no al abrir el diálogo.
   const [atajoElegido, setAtajoElegido] = useState<ClaveDeAtajo | null>(null)
@@ -210,6 +219,12 @@ function ShareQuizDialogConEstado({
   const yaEnElGrupo = yaMandadaAlGrupo(quiz?.mandadas, grupo?.id ?? null)
   // CG7c · Con aviso, las fechas y los intentos se ven abiertos: es justo lo que cambia al volver a mandarla.
   const conOpciones = eleccionDeOpciones ?? yaEnElGrupo !== null
+  // EQB15.2 · Volver a mandar una programada pisa sus fechas: parten de las vigentes, para que no quede disponible ya.
+  const programada = yaEnElGrupo?.desde && new Date(yaEnElGrupo.desde) > ahoraDelDialogo ? yaEnElGrupo : null
+  const desde = desdeElegido ?? aValorLocal(programada?.desde ?? null)
+  const hasta = hastaElegido ?? aValorLocal(programada?.hasta ?? null)
+  // Un cierre anterior a la apertura no sirve: ese atajo no se ofrece.
+  const atajosPosibles = CLAVES_DE_ATAJO.filter((clave) => !desde || atajoDeClave(clave) > desde)
   useEffect(() => {
     if (conOpciones) bloqueDeFechas.current?.scrollIntoView?.({ block: 'nearest' })
   }, [conOpciones])
@@ -473,7 +488,7 @@ function ShareQuizDialogConEstado({
                           {T.mandar.hasta}
                         </label>
                         <div role="group" aria-label={T.mandar.atajos.grupo} className="mb-2 flex flex-wrap gap-2" data-atajos-de-fecha>
-                          {CLAVES_DE_ATAJO.map((clave) => (
+                          {atajosPosibles.map((clave) => (
                             <Boton
                               key={clave}
                               variante="secundario"

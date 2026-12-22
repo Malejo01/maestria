@@ -118,14 +118,28 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     else setSharingQuiz(quiz)
   }
 
+  const { toast } = useToast()
   // AC2: `?revisar=<id>` (desde el diálogo de mandar o desde «Compartir») abre su revisión.
   const parametros = useSearchParams()
-  const revisarId = Number(parametros?.get('revisar') ?? '')
+  const revisarCrudo = parametros?.get('revisar') ?? ''
+  const revisarId = Number(revisarCrudo)
   // Sólo corre cuando llega un `?revisar=` nuevo: la lista y el setter se leen en ese momento.
   const tareasRef = useUltimo(teacherQuizzes)
   const revisarRef = useUltimo(setRevisandoQuiz)
+  const toastRef = useUltimo(toast)
   useEffect(() => {
-    if (!revisarId) return
+    if (!revisarCrudo) return
+    // EQB15.2 · No existe o no es de la docente: se avisa y se saca de la URL, para que no vuelva a avisar al navegar.
+    const avisarQueNoEsta = () => {
+      toastRef.current({ title: T.noEncontrada })
+      const url = new URL(window.location.href)
+      url.searchParams.delete('revisar')
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+    }
+    if (!Number.isInteger(revisarId) || revisarId <= 0) {
+      avisarQueNoEsta()
+      return
+    }
     const tarea = tareasRef.current.find((q) => q.id === revisarId)
     if (tarea) {
       revisarRef.current(tarea)
@@ -134,12 +148,14 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     // Recién guardada (todavía no está en la lista del panel): se pide.
     let vigente = true
     void pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${revisarId}`).then((res) => {
-      if (vigente && !('error' in res)) revisarRef.current(tareaDesdeFila(res.data.quiz))
+      if (!vigente) return
+      if (!('error' in res)) revisarRef.current(tareaDesdeFila(res.data.quiz))
+      else if (res.noEncontrado) avisarQueNoEsta()
     })
     return () => {
       vigente = false
     }
-  }, [revisarId, tareasRef, revisarRef])
+  }, [revisarCrudo, revisarId, tareasRef, revisarRef, toastRef])
 
   /** AM5: el borrador que se retoma con «Seguir revisando». */
   const [retomando, setRetomando] = useState<TeacherQuiz | null>(null)
@@ -161,7 +177,6 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
   }
 
   // N2: corregir en lote las preguntas cuyo tipo no encaja con la consigna.
-  const { toast } = useToast()
   const [corrigiendo, setCorrigiendo] = useState<(typeof teacherQuizzes)[number] | null>(null)
   /** EQB11.2 · La última tarea que se abrió: el diálogo la sigue mostrando mientras se cierra. */
   const [ultimoCorregido, setUltimoCorregido] = useState<(typeof teacherQuizzes)[number] | null>(null)

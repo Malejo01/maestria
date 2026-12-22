@@ -1390,6 +1390,8 @@ export const MIS_TAREAS = {
   diagnostico: 'Diagnóstico',
   tipos: { etiqueta: 'Qué mostrar', todas: 'Todas', tarea: 'Tareas', diagnostico: 'Diagnósticos' },
   sinDelTipo: 'No hay ninguna de este tipo con este filtro.',
+  /** EQB15.2 · `?revisar=` de una tarea que no existe o no es de la docente. */
+  noEncontrada: 'No encontramos esa tarea.',
   /** LS425 · La acción del vacío del filtro: sacarlo. */
   verTodas: 'Ver todas',
 } as const

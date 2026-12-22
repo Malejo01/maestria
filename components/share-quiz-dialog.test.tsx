@@ -497,3 +497,47 @@ describe('ShareQuizDialog · EQB2.1: error del servidor al preparar el grupo', (
     expect(await screen.findByText(/No pudimos mandarla/)).toBeTruthy()
   })
 })
+
+describe('ShareQuizDialog · EQB15.2 · «Mandar de nuevo» una programada', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const dentroDe = (dias: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() + dias)
+    d.setHours(8, 30, 0, 0)
+    return d
+  }
+  const dos = (n: number) => String(n).padStart(2, '0')
+  const local = (d: Date) => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`
+  const conMandada = (desde: Date | null, hasta: Date | null) =>
+    ({ ...tarea('saved'), mandadas: [{ classroomId: 4, grupo: '3.º A', alumnos: null, desde: desde?.toISOString() ?? null, hasta: hasta?.toISOString() ?? null }] }) as TeacherQuiz
+  const abrir = async (quiz: TeacherQuiz) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        new Response(JSON.stringify(url === '/api/teacher/classrooms' ? { classrooms: [GRUPO] } : url.includes('/destinatarios') ? { disponible: true, permitido: true, alumnos: [] } : { alumnos: [] }), { status: 200 }),
+      ),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={quiz} />)
+    return { desde: (await screen.findByLabelText('Desde')) as HTMLInputElement, hasta: screen.getByLabelText('Hasta') as HTMLInputElement }
+  }
+
+  it('precarga «Desde» y «Hasta» con lo vigente y no ofrece atajos anteriores a «Desde»', async () => {
+    const [abre, cierra] = [dentroDe(5), dentroDe(12)]
+    const campos = await abrir(conMandada(abre, cierra))
+    expect(campos.desde.value).toBe(local(abre))
+    expect(campos.hasta.value).toBe(local(cierra))
+    expect(screen.queryByRole('button', { name: /^Hoy / })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^En 3 días / })).toBeNull()
+    expect(screen.getByRole('button', { name: /^En una semana / })).toBeTruthy()
+    // Si la docente borra «Desde», queda vacío y vuelven todos los atajos.
+    fireEvent.change(campos.desde, { target: { value: '' } })
+    expect(campos.desde.value).toBe('')
+    expect(screen.getByRole('button', { name: /^Hoy / })).toBeTruthy()
+  })
+
+  it('una que ya está abierta no precarga fechas', async () => {
+    const campos = await abrir(conMandada(null, dentroDe(3)))
+    expect(campos.desde.value).toBe('')
+    expect(campos.hasta.value).toBe('')
+  })
+})
