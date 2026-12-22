@@ -38,7 +38,7 @@ const PERMITIDOS: Record<string, { consultas: number; motivo: string }> = {
   'lib/materia-de-ejemplo-server.ts': { consultas: 6, motivo: 'Escrituras de la materia de ejemplo: unas 8 alumnas ficticias y 2 cuestionarios, una sola vez por docente. Cambiar el orden rompería las claves.' },
   'lib/programas-compartidos-server.ts': { consultas: 1, motivo: 'Reintento acotado (5) cuando el slug ya existía.' },
   'lib/referidos-server.ts': { consultas: 4, motivo: 'Reintento acotado (5) del código, y el premio por cada referido pagado (uno o dos por pago): escrituras condicionales en orden.' },
-  'lib/reparto-practica-server.ts': { consultas: 4, motivo: 'Escrituras de un reparto (una por unidad, unos pocos): se arman y se deshacen en orden, con borrado del reparto si falla. Las lecturas ya van en una consulta (LS484).' },
+  'lib/reparto-practica-server.ts': { consultas: 5, motivo: 'Escrituras de un reparto (una por unidad, unos pocos): se arman y se deshacen en orden, con borrado del reparto si falla. Las lecturas ya van en una consulta (LS484). Son 5 por las ramas de deshacer: por cada práctica corre una sola.' },
 }
 
 function archivos(dir: string, salida: string[] = []): string[] {

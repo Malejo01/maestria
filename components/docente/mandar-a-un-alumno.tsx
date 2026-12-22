@@ -10,6 +10,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { Insignia } from '@/components/sistema/insignia'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
+import { fechaCortaAR, horaAR } from '@/lib/fecha-ar'
 import { tareasMandables } from '@/lib/elegir-alumnos'
 import { destinatarioDeFila, esDelGrupo, visibleParaAlumno, type DestinatarioDeAsignacion } from '@/lib/destinatario'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
@@ -84,6 +85,8 @@ export function MandarAUnAlumno({
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<{ texto: string; codigo: string | null } | null>(null)
   const [hecho, setHecho] = useState(false)
+  // EQB19.2: cuándo abre la tarea recién mandada, si todavía no abrió.
+  const [abreEl, setAbreEl] = useState<string | null>(null)
   // LS229d: el servidor dijo que la tarea elegida sigue sin aprobar (la lista estaba vieja): se ofrece «Revisá y aprobá».
   const [sinAprobar, setSinAprobar] = useState<number | null>(null)
 
@@ -228,6 +231,9 @@ export function MandarAUnAlumno({
         codigo = datos?.codigo ?? null
         throw new Error(datos?.error || T.errores.otro)
       }
+      const filas = (datos?.assignments ?? []) as { teacher_quiz_id?: unknown; opens_at?: string | null }[]
+      const abre = filas.find((f) => Number(f.teacher_quiz_id) === tareaId)?.opens_at
+      setAbreEl(abre && new Date(abre).getTime() > Date.now() ? abre : null)
       setHecho(true)
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
@@ -270,8 +276,10 @@ export function MandarAUnAlumno({
           ) : hecho ? (
             <div className="flex flex-col gap-4">
               <div>
-                <DialogTitle className="text-texto">{T.ficha.hecho(nombre)}</DialogTitle>
-                <DialogDescription className="mt-1 text-texto-suave">{T.ficha.hechoDetalle}</DialogDescription>
+                <DialogTitle className="text-texto">{abreEl ? T.ficha.hechoProgramada(nombre) : T.ficha.hecho(nombre)}</DialogTitle>
+                <DialogDescription className="mt-1 text-texto-suave">
+                  {abreEl ? T.ficha.hechoProgramadaDetalle(fechaCortaAR(abreEl), horaAR(abreEl)) : T.ficha.hechoDetalle}
+                </DialogDescription>
               </div>
               {linkPersonal && 'userId' in destino && (
                 <CopiarLinkPersonal classroomId={linkPersonal.classroomId} userId={destino.userId} nombre={nombre} alCrear={alCrearLink} />

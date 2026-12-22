@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { SessionContext } from 'next-auth/react'
+import { useAprobadasLocales } from '@/hooks/use-borrador-local'
+import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
+import type { Question } from '@/lib/types'
 import userEvent from '@testing-library/user-event'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherQuiz } from '@/lib/types'
@@ -459,5 +463,35 @@ describe('EQB17.3 · una tarea cerrada dice «Cerrada en…»', () => {
     ['todavía abierta', [grupo(1, '3.º B', manana)], 'Mandada a 3.º B'],
   ])('%s', (_caso, mandadas, esperado) => {
     expect(linea(mandadas)).toBe(esperado)
+  })
+})
+
+describe('EQB19.2 · mandar desde la tarjeta borra las aprobaciones locales', () => {
+  const pregunta = (id: string) => ({ id, type: 'multiple_choice', question: `¿${id}?`, options: ['a', 'b'], correctAnswer: 0 }) as unknown as Question
+  const sesion = { data: { user: { id: 'docente-a' } }, status: 'authenticated', update: vi.fn() } as unknown as React.ContextType<NonNullable<typeof SessionContext>>
+  const guardadas = () => Object.keys(window.localStorage).filter((k) => k.includes('aprobada-')).length
+
+  it('al avisar que la tarea salió, borra las de esa tarea y no las de otra', () => {
+    window.localStorage.clear()
+    const preguntas = [pregunta('q1'), pregunta('q2')]
+    const todas = [...preguntas, pregunta('q9')]
+    const { result } = renderHook(() => useAprobadasLocales(todas, ['q1', 'q2', 'q9']), {
+      wrapper: ({ children }) => <SessionContext.Provider value={sesion}>{children}</SessionContext.Provider>,
+    })
+    todas.forEach((p, i) => act(() => result.current.alternar(p, ['q1', 'q2', 'q9'][i])))
+    expect(guardadas()).toBe(3)
+
+    const tarea = { ...quiz, questions: preguntas }
+    render(
+      <SessionContext.Provider value={sesion}>
+        <MisTareas panel={panel({ teacherQuizzes: [tarea], sharingQuiz: tarea })} />
+      </SessionContext.Provider>,
+    )
+    // Abrir el diálogo, sin mandar, no borra nada.
+    expect(guardadas()).toBe(3)
+    act(() => {
+      window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
+    })
+    expect(guardadas()).toBe(1)
   })
 })

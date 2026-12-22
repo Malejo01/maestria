@@ -3,6 +3,9 @@
 import { fechaCompletaAR } from '@/lib/fecha-ar'
 import { useSearchParams } from 'next/navigation'
 import { useUltimo } from '@/hooks/use-ultimo'
+import { useOlvidarAprobadas } from '@/hooks/use-borrador-local'
+import { conIdsUnicos } from '@/lib/ids-de-preguntas'
+import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { caminoAlMandar, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { REVISA_Y_APROBA } from '@/lib/textos'
 import { notaConEscala } from '@/lib/nota'
@@ -554,6 +557,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
         }}
       />
 
+      {sharingQuiz && <OlvidarAprobadasAlMandar quiz={sharingQuiz} />}
       <ShareQuizDialog
         open={Boolean(sharingQuiz)}
         onOpenChange={(open) => {
@@ -570,6 +574,20 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
       />
     </>
   )
+}
+
+/**
+ * EQB19.2 · Mandar desde la tarjeta (sin pasar por la revisión) también borra las aprobaciones locales, como «Aprobar y mandar».
+ * Vive sólo mientras el diálogo de esa tarea está abierto.
+ */
+function OlvidarAprobadasAlMandar({ quiz }: { quiz: TeacherQuiz }) {
+  const olvidar = useOlvidarAprobadas()
+  useEffect(() => {
+    const alMandar = () => olvidar(conIdsUnicos(quiz.questions))
+    window.addEventListener(EVENTO_TAREA_MANDADA, alMandar)
+    return () => window.removeEventListener(EVENTO_TAREA_MANDADA, alMandar)
+  }, [quiz, olvidar])
+  return null
 }
 
 /** EQB17.3 · «Mandada a…», o «Cerrada…» cuando ya cerró en TODOS los envíos (con uno abierto o sin límite, sigue «Mandada a…»). */

@@ -5512,14 +5512,18 @@ export const REPARTO = {
   deshacer: {
     boton: 'Deshacer el reparto',
     detalle: 'Podés deshacerlo hasta 24 horas después de mandar cada práctica.',
-    confirmar: 'Se retiran las prácticas mandadas hace menos de 24 horas. Las que ya hicieron algunos alumnos se cierran, no se borran.',
+    confirmar: 'Se retiran las prácticas mandadas hace menos de 24 horas. Las que ya hicieron algunos alumnos se cierran, no se borran. Si a una le sumaste a alguien aparte, esa sigue: se la sacamos solo a los del reparto que no la hicieron.',
     confirmarBoton: 'Sí, deshacer',
-    hecho: (retiradas: number, cerradas: number, descartadas: number, fueraDePlazo: number) => {
+    hecho: (retiradas: number, cerradas: number, descartadas: number, fueraDePlazo: number, compartidas = 0) => {
       const partes: string[] = []
       if (retiradas > 0) partes.push(retiradas === 1 ? 'Se retiró 1 práctica.' : `Se retiraron ${retiradas} prácticas.`)
       if (cerradas > 0) partes.push(cerradas === 1 ? 'Se cerró 1 que ya tenía intentos.' : `Se cerraron ${cerradas} que ya tenían intentos.`)
       if (descartadas > 0) partes.push(descartadas === 1 ? 'Se descartó 1 que no se había mandado.' : `Se descartaron ${descartadas} que no se habían mandado.`)
       if (fueraDePlazo > 0) partes.push(fueraDePlazo === 1 ? '1 se mandó hace más de 24 horas y quedó como una tarea más.' : `${fueraDePlazo} se mandaron hace más de 24 horas y quedaron como tareas.`)
+      if (compartidas > 0) {
+        const cuantas = compartidas === 1 ? '1 sigue' : `${compartidas} siguen`
+        partes.push(`${cuantas} para quien sumaste aparte: se la sacamos a los del reparto que no la habían hecho.`)
+      }
       return partes.length > 0 ? partes.join(' ') : 'No había nada para retirar.'
     },
     fallo: 'No se pudo deshacer. Probá de nuevo.',
@@ -6958,6 +6962,9 @@ export const MANDAR_A_ALUMNOS = {
     mandando: 'Mandando…',
     hecho: (nombre: string) => `La tarea ya le llegó a ${nombre}.`,
     hechoDetalle: 'La ve en Mis tareas.',
+    /** EQB19.2 · La tarea a la que se sumó todavía no abrió: ni «le llegó» ni «la ve». */
+    hechoProgramada: (nombre: string) => `La tarea quedó mandada a ${nombre}.`,
+    hechoProgramadaDetalle: (dia: string, hora: string) => `Todavía no la ve: le aparece en Mis tareas el ${dia} a las ${hora}.`,
     elegirTarea: 'Elegí una tarea para mandarla',
     cerrar: 'Cerrar',
     preguntas: (n: number) => (n === 1 ? '1 pregunta' : `${n} preguntas`),

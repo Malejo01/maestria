@@ -463,7 +463,7 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
   it('sin intentos y en plazo: BORRA la tarea (del grupo correcto)', async () => {
     m.responder = repartoBase([practica({ id: 1, teacher_quiz_id: 50, assignment_id: 60, asignada_el: horasAtras(2) })])
     const r = await deshacerReparto('docente-a', 41, AHORA)
-    expect(r).toEqual({ retiradas: 1, cerradas: 0, descartadas: 0, fueraDePlazo: 0 })
+    expect(r).toEqual({ retiradas: 1, cerradas: 0, descartadas: 0, fueraDePlazo: 0, compartidas: 0 })
     expect(con('DELETE FROM classroom_assignments')[0].valores).toEqual([60, 3])
   })
 
@@ -471,7 +471,7 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
     intentosPorTarea.set(60, 4)
     m.responder = repartoBase([practica({ id: 1, teacher_quiz_id: 50, assignment_id: 60, asignada_el: horasAtras(2) })])
     const r = await deshacerReparto('docente-a', 41, AHORA)
-    expect(r).toEqual({ retiradas: 0, cerradas: 1, descartadas: 0, fueraDePlazo: 0 })
+    expect(r).toEqual({ retiradas: 0, cerradas: 1, descartadas: 0, fueraDePlazo: 0, compartidas: 0 })
     expect(con('UPDATE classroom_assignments SET due_at = NOW()')[0].valores).toEqual([60, 3])
     expect(con('DELETE FROM classroom_assignments')).toHaveLength(0)
   })
@@ -484,7 +484,7 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
       practica({ id: 3, teacher_quiz_id: 52, assignment_id: 62, asignada_el: horasAtras(2) }),
     ])
     const r = await deshacerReparto('docente-a', 41, AHORA)
-    expect(r).toEqual({ retiradas: 2, cerradas: 1, descartadas: 0, fueraDePlazo: 0 })
+    expect(r).toEqual({ retiradas: 2, cerradas: 1, descartadas: 0, fueraDePlazo: 0, compartidas: 0 })
     expect(con('FROM quiz_attempts')).toHaveLength(1)
     expect(con('FROM quiz_attempts')[0].valores).toEqual([[60, 61, 62]])
   })
@@ -496,7 +496,7 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
       practica({ id: 2, teacher_quiz_id: 51, assignment_id: 60, asignada_el: horasAtras(2) }),
     ])
     const r = await deshacerReparto('docente-a', 41, AHORA)
-    expect(r).toEqual({ retiradas: 0, cerradas: 2, descartadas: 0, fueraDePlazo: 0 })
+    expect(r).toEqual({ retiradas: 0, cerradas: 2, descartadas: 0, fueraDePlazo: 0, compartidas: 0 })
     expect(con('FROM quiz_attempts')).toHaveLength(1)
     expect(con('FROM quiz_attempts')[0].texto).toContain('::int[]')
   })
@@ -508,7 +508,7 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
       practica({ id: 2, teacher_quiz_id: 51, assignment_id: 61, asignada_el: horasAtras(48) }),
     ])
     const r = await deshacerReparto('docente-a', 41, AHORA)
-    expect(r).toEqual({ retiradas: 0, cerradas: 0, descartadas: 0, fueraDePlazo: 2 })
+    expect(r).toEqual({ retiradas: 0, cerradas: 0, descartadas: 0, fueraDePlazo: 2, compartidas: 0 })
     expect(con('DELETE FROM classroom_assignments')).toHaveLength(0)
     expect(con('UPDATE classroom_assignments')).toHaveLength(0)
   })
@@ -531,7 +531,7 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
       practica({ id: 3, assignment_id: 62, teacher_quiz_id: 52, asignada_el: horasAtras(40) }),
       practica({ id: 4 }),
     ])
-    expect(await deshacerReparto('docente-a', 41, AHORA)).toEqual({ retiradas: 1, cerradas: 1, descartadas: 1, fueraDePlazo: 1 })
+    expect(await deshacerReparto('docente-a', 41, AHORA)).toEqual({ retiradas: 1, cerradas: 1, descartadas: 1, fueraDePlazo: 1, compartidas: 0 })
     const marca = con('UPDATE repartos_de_practica SET deshecho_el = NOW()')
     expect(marca).toHaveLength(1)
     expect(marca[0].valores).toEqual([41, 'docente-a'])
