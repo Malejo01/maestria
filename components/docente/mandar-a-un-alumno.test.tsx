@@ -467,3 +467,34 @@ describe('MandarAUnAlumno · EQB17.3, la nota del plan Aula', () => {
     expect(screen.queryByText(T.ficha.soloPlanParticular)).toBeNull()
   })
 })
+
+describe('EQB19.2 · sumar a una tarea programada', () => {
+  const mandarConApertura = async (opens_at: string | null) => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    const original = fetch as unknown as (url: string, init?: RequestInit) => Promise<unknown>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) =>
+        init?.method === 'POST'
+          ? { ok: true, status: 200, json: async () => ({ assignment: { id: 50 }, assignments: [{ id: 50, teacher_quiz_id: 1, opens_at }] }) }
+          : original(url, init),
+      ),
+    )
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+  }
+
+  it('dice cuándo la va a ver, en hora de Argentina', async () => {
+    await mandarConApertura('2099-12-24T11:00:00.000Z')
+    await screen.findByText(T.ficha.hechoProgramada('Ana'))
+    expect(screen.getByText(T.ficha.hechoProgramadaDetalle('24/12', '08:00'))).toBeTruthy()
+    expect(screen.queryByText(T.ficha.hechoDetalle)).toBeNull()
+  })
+
+  it.each([null, '2020-01-01T00:00:00.000Z'])('con apertura %s, la ve ya', async (opens) => {
+    await mandarConApertura(opens)
+    await screen.findByText(T.ficha.hecho('Ana'))
+    expect(screen.getByText(T.ficha.hechoDetalle)).toBeTruthy()
+  })
+})

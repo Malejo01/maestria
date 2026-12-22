@@ -118,6 +118,19 @@ function huella(texto: string): string {
 /** La entrada de una pregunta aprobada. Lleva lo que dice: «q1» se repite en todas las tareas. */
 const claveDeAprobada = (pregunta: Question) => `aprobada-${pregunta.id ?? ''}-${huella(contenidoDePregunta(pregunta))}`
 
+/** Borra las aprobaciones locales de estas preguntas (la tarea ya se mandó). Sin sesión no hay nada guardado. */
+export function useOlvidarAprobadas() {
+  // Se lee el contexto y no `useSession`, que rompe sin `SessionProvider`.
+  const duenio = useContext(SessionContext ?? SIN_SESION)?.data?.user?.id ?? null
+  return useCallback(
+    (lista: readonly Question[]) => {
+      if (!duenio) return
+      for (const p of lista) borrarGuardado(almacenDelNavegador(), duenio, claveDeAprobada(p))
+    },
+    [duenio],
+  )
+}
+
 /**
  * EQB15.1 · Las preguntas aprobadas en «Revisá y aprobá» quedan en el borrador local, una entrada por pregunta (así valen en las dos
  * pantallas), y se vuelven a marcar al recargar. Las editadas cuentan como revisadas al abrir. Las entradas se borran al mandar
@@ -153,13 +166,7 @@ export function useAprobadasLocales(preguntas: readonly Question[], claves: read
     return () => clearTimeout(t)
   }, [duenio, firma])
 
-  const olvidar = useCallback(
-    (lista: readonly Question[]) => {
-      if (!duenio) return
-      for (const p of lista) borrarGuardado(almacenDelNavegador(), duenio, claveDeAprobada(p))
-    },
-    [duenio],
-  )
+  const olvidar = useOlvidarAprobadas()
 
   /** La pregunta dejó de estar (se quitó o se rehízo): se borra su entrada, salvo que otra igual la siga usando. */
   const soltar = useCallback(
