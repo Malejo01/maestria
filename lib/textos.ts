@@ -7556,7 +7556,7 @@ export const ALUMNOS_DEL_PROGRAMA = {
   columnas: { examen: 'Examen', practicas: 'Prácticas y trabajos prácticos', progreso: 'Progreso', ultimoUso: 'Último uso', resultado: 'Resultado del examen' },
   sinFecha: 'Sin fecha',
   nivel: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
-  resultadoValor: { aprobo: 'Aprobó', sin_respuesta: 'Sin respuesta', todaviaNoRindio: 'Todavía no rindió' },
+  resultadoValor: { aprobo: 'Aprobó', no_aprobo: 'No aprobó', no_rindio: 'No rindió', sin_respuesta: 'Sin respuesta', todaviaNoRindio: 'Todavía no rindió' },
   /** BR10 · punto 20: «Rindieron» cuenta a todos, el detalle solo a quienes aceptaron. */
   rindieronAclaracion: '«Rindieron» cuenta a todos; el detalle de abajo solo muestra a quienes aceptaron compartir.',
   sinDato: '—',

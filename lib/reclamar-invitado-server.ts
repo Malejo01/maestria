@@ -5,6 +5,7 @@ import { tieneLa052 } from '@/lib/destinatarios-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
 import { tieneLa079 } from '@/lib/valvulas-institucion'
 import { tieneLa080 } from '@/lib/programas-compartidos-banco-server'
+import { tieneLa082 } from '@/lib/resultados-de-examen-server'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import type { NombresDelTraspaso } from '@/lib/mismo-nombre'
@@ -47,7 +48,7 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
   }
 
   // DC1 · Las válvulas, para saber qué sentencias van. Las lecturas no escriben; si una falla, el error sube y no se movió nada.
-  const [la052, la076, la079, la028, la080] = await Promise.all([tieneLa052(), tieneLa076(), tieneLa079(), destinatarioDisponible(), tieneLa080()])
+  const [la052, la076, la079, la028, la080, la082] = await Promise.all([tieneLa052(), tieneLa076(), tieneLa079(), destinatarioDisponible(), tieneLa080(), tieneLa082()])
 
   // DC1 · Todo lo que escribe va en UNA transacción, en el orden de siempre y con `claimed_by_user_id` al final: o se mueve todo o nada.
   // Las consultas se arman sin await (patrón L0): salen en un solo pedido.
@@ -85,7 +86,7 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
       // El consumo de IA del invitado se muda a la cuenta real: si no, crear cuenta sería la forma de resetear el contador.
       sql`UPDATE ai_usage_log SET user_id = ${userId}, is_guest = false WHERE user_id = ${guestId}`,
       // L0: las asignaciones y los diagnósticos que eran sólo para el invitado (y las materias del portal).
-      ...consultasDelTraspasoDeInvitado(guestId, userId, { la052, la076, la079, la028, la080 }),
+      ...consultasDelTraspasoDeInvitado(guestId, userId, { la052, la076, la079, la028, la080, la082 }),
       // Con `claimed_by_user_id IS NULL`: dos pedidos a la vez con cuentas distintas no se pisan (el que llega segundo no la reescribe).
       sql`UPDATE users SET claimed_by_user_id = ${userId}, updated_at = NOW() WHERE id = ${guestId} AND claimed_by_user_id IS NULL`,
     ])) as { id: unknown }[][]

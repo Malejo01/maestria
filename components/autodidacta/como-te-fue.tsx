@@ -6,6 +6,8 @@ import { Anuncio } from '@/components/sistema/anuncio'
 import { Boton } from '@/components/sistema/boton'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { pedirJson } from '@/lib/pedir-json'
+import { captureClientInvariant } from '@/lib/observability'
+import type { ResultadoDeExamen } from '@/lib/resultados-de-examen'
 import { AUTODIDACTA } from '@/lib/textos'
 
 const T = AUTODIDACTA.comoTeFue
@@ -15,6 +17,9 @@ const T = AUTODIDACTA.comoTeFue
  * principal; está en «Archivadas») y vuelve a la lista. «No aprobé» y «Todavía no rendí» piden la fecha
  * nueva (el mismo formulario de siempre, ya abierto) y, al guardarla, `alCambiarLaFecha` relee el plan.
  * Solo en la app: sin mails.
+ *
+ * COM6a · Antes de hacer lo de siempre, manda la respuesta (`POST /api/autodidacta/[id]/como-te-fue`). Si el guardado falla, sigue igual
+ * y lo captura sin datos de la persona: contestar no puede trabar el archivo ni la fecha nueva.
  */
 export function ComoTeFue({
   materiaId,
@@ -30,9 +35,29 @@ export function ComoTeFue({
   const [archivando, setArchivando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  async function guardar(resultado: ResultadoDeExamen) {
+    setArchivando(true)
+    const res = await pedirJson<{ ok: boolean; guardada: boolean }>(`/api/autodidacta/${materiaId}/como-te-fue`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ resultado }),
+    })
+    if ('error' in res) {
+      captureClientInvariant(new Error('como-te-fue: no se guardó la respuesta'), { component: 'ComoTeFue', expected: 'respuesta guardada', received: res.codigo ?? 'error' })
+    }
+  }
+
+  async function otraFecha(resultado: ResultadoDeExamen) {
+    setArchivando(true)
+    await guardar(resultado)
+    setArchivando(false)
+    setPaso('fecha')
+  }
+
   async function aprobe() {
     setArchivando(true)
     setError(null)
+    await guardar('aprobe')
     const res = await pedirJson<{ archivada: boolean }>(`/api/autodidacta/${materiaId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -56,10 +81,10 @@ export function ComoTeFue({
             <Boton variante="secundario" disabled={archivando} onClick={() => void aprobe()}>
               {archivando ? T.archivando : T.aprobe}
             </Boton>
-            <Boton variante="secundario" disabled={archivando} onClick={() => setPaso('fecha')}>
+            <Boton variante="secundario" disabled={archivando} onClick={() => void otraFecha('no_aprobe')}>
               {T.noAprobe}
             </Boton>
-            <Boton variante="secundario" disabled={archivando} onClick={() => setPaso('fecha')}>
+            <Boton variante="secundario" disabled={archivando} onClick={() => void otraFecha('no_rendi')}>
               {T.todaviaNoRendi}
             </Boton>
           </div>

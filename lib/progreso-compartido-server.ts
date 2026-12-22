@@ -6,6 +6,7 @@ import type { DecideNombre } from '@/lib/opiniones'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { cursosDisponibles, tieneLa076, tieneLa076ParaLeer } from '@/lib/cursos-institucion-server'
 import { consentimientoDelCursoVigente, cursosActivos } from '@/lib/cursos-institucion'
+import { leerRespuestasDeExamen } from '@/lib/resultados-de-examen-server'
 
 /**
  * BR3 · Lo que toca la base del consentimiento de compartir el progreso (columnas de la migración 071).
@@ -149,6 +150,8 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
     const resultados = ids.length
       ? ((await sql`SELECT program_id, tipo, por_tema, creado_el FROM autodidacta_resultados WHERE program_id = ANY(${ids}) ORDER BY creado_el`) as Record<string, unknown>[])
       : []
+    // COM6a (082): lo que contestó en «¿Cómo te fue?», solo de quienes comparten (los mismos ids). Sin la 082, vacío: sale de `archivada`.
+    const respuestas = await leerRespuestasDeExamen(ids)
     const porMateria = new Map<number, ResultadoCrudo[]>()
     for (const r of resultados) {
       const lista = porMateria.get(Number(r.program_id)) ?? []
@@ -160,6 +163,7 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
       nombre: typeof m.name === 'string' ? m.name : null,
       fechaExamen: fechaDeColumna(m.fecha_examen),
       archivada: m.status === 'archived',
+      respuestaDeExamen: respuestas.get(Number(m.id)) ?? null,
       consentimiento: consentimientoDe(m),
       diagnosticos: Number(m.n_diagnosticos ?? 0),
       practicas: Number(m.n_practicas ?? 0),

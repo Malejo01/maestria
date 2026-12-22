@@ -161,3 +161,30 @@ describe('081 · el calendario del instituto y los pases de todas las materias (
     expect(runner).not.toMatch(/process\.env\.DATABASE_URL/)
   })
 })
+
+describe('082 · «¿Cómo te fue en la mesa?» guarda la respuesta (COM6a)', () => {
+  const sql = readFileSync(join(SCRIPTS_DIR, '082-resultados-de-examen.sql'), 'utf8')
+  const ejecutable = sql.replace(/--.*$/gm, '')
+
+  it('es aditiva e idempotente: IF NOT EXISTS y ningún DROP, DELETE, UPDATE, TRUNCATE ni ALTER', () => {
+    const creates = [...ejecutable.matchAll(/CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX)\s+(IF NOT EXISTS)?/g)]
+    expect(creates.length).toBeGreaterThan(0)
+    for (const c of creates) expect(c[1], c[0]).toBe('IF NOT EXISTS')
+    expect(ejecutable.replace(/ON (DELETE|UPDATE) (CASCADE|SET NULL)/gi, '')).not.toMatch(/\b(DROP|DELETE|UPDATE|TRUNCATE|RENAME|ALTER)\b/i)
+  })
+
+  it('guarda uno de tres valores por persona, materia y turno, y ninguna columna de texto libre ni de nota', () => {
+    expect(ejecutable).toContain("resultado IN ('aprobe', 'no_aprobe', 'no_rendi')")
+    expect(ejecutable).toMatch(/UNIQUE \(user_id, materia_id, turno\)/)
+    expect(ejecutable).toMatch(/materia_id\s+INTEGER\s+NOT NULL REFERENCES teacher_programs\(id\) ON DELETE CASCADE/)
+    expect(ejecutable).not.toMatch(/\b(nota|comentario|texto|detalle)\b/i)
+  })
+
+  it('tiene su runner con resolveDbTarget y la registra', () => {
+    const runner = readFileSync(join(SCRIPTS_DIR, 'run-migration-082.ts'), 'utf8')
+    expect(runner).toContain('resolveDbTarget')
+    expect(runner).toContain('082-resultados-de-examen.sql')
+    expect(runner).toContain("recordMigration(sql, '082')")
+    expect(runner).not.toMatch(/process\.env\.DATABASE_URL/)
+  })
+})

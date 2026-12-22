@@ -42,6 +42,7 @@ const FUERA_DEL_RESPALDO: Record<string, string> = {
   avisos_lectura: 'solo la hora en que se vio la campanita',
   banco_programa_servidas: 'COM2a: solo ids de qué pregunta del banco le salió a cada persona; si se pierde, la alumna vuelve a ver alguna ya vista',
   pases_del_instituto: 'COM4b: PENDIENTE (lead): un pase pagado por persona e instituto, sin texto personal; se repone desde pagos aprobados (pago_id). Decidir si entra a TABLAS_CRITICAS cuando la 081 esté en producción',
+  resultados_de_examen: 'COM6a: PENDIENTE (lead): solo cuál de tres botones tocó cada persona por materia y turno, sin texto ni nota; dato de uso, no se pierde nada crítico. Decidir si entra a TABLAS_CRITICAS cuando la 082 esté en producción',
   banco_programa_lotes: 'COM2a: registro de lo gastado al armar el banco, sin datos de alumnas',
   // Para decidir (Mauro): ver docs/calidad/ls305-crons.md
   banco_guardadas: 'PENDIENTE (Mauro): contenido del docente, sin datos personales; perderlo es perder su trabajo',

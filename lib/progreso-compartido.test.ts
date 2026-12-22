@@ -101,3 +101,23 @@ describe('yaRespondio (BR8)', () => {
     expect(yaRespondio({ compartidoEn: null, retiradoEn: '2026-12-01T10:00:00.000Z' })).toBe(true)
   })
 })
+
+describe('COM6a · «¿Cómo te fue?» sale de la respuesta guardada', () => {
+  const comoTeFue = (o: Partial<AlumnoCrudo>) => armarVistaDelPrograma(UNIDADES, [alumno(o)], '2026-12-21').alumnos[0].comoTeFue
+  it('una respuesta «no aprobé» con la materia sin archivar no es «aprobó»', () => {
+    const r = comoTeFue({ archivada: false, respuestaDeExamen: 'no_aprobe' })
+    expect(r).not.toBe('aprobo')
+    expect(r).toBe('no_aprobo')
+  })
+  it('«aprobé» y «no rendí» salen de la respuesta, aunque la materia no esté archivada o sí lo esté', () => {
+    expect(comoTeFue({ respuestaDeExamen: 'aprobe' })).toBe('aprobo')
+    expect(comoTeFue({ respuestaDeExamen: 'no_rendi' })).toBe('no_rindio')
+    expect(comoTeFue({ archivada: true, respuestaDeExamen: 'no_aprobe' })).toBe('no_aprobo')
+  })
+  it('sin respuesta (o sin la 082) es lo de hoy: archivada, examen pasado o nada', () => {
+    expect(comoTeFue({ archivada: true })).toBe('aprobo')
+    expect(comoTeFue({ archivada: true, respuestaDeExamen: null })).toBe('aprobo')
+    expect(comoTeFue({ fechaExamen: '2026-12-20' })).toBe('sin_respuesta')
+    expect(comoTeFue({ fechaExamen: '2026-12-30' })).toBeNull()
+  })
+})

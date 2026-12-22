@@ -51,6 +51,7 @@ const MUEVE_EL_CLAIM = [
   'classroom_assignment_alumnos', // LS290
   'trabajos_entregados', // CQ3: el invitado del portal entrega su TP; lo mueven destinatario-server y links-personales-server
   'banco_programa_servidas', // COM2e: lo que le salió del banco del programa viaja con ella (destinatario-server y links-personales-server)
+  'resultados_de_examen', // COM6a: las respuestas de «¿Cómo te fue?» viajan con la materia (destinatario-server y links-personales-server)
 ]
 
 /** Un invitado no escribe ahí: hace falta una cuenta (docente, pago, mails, autodidacta, institución...). */
