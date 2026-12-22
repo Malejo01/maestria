@@ -97,6 +97,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
     userProfile,
     teacherPrograms,
     tareasLeidas,
+    materiasLeidas,
     teacherQuizzes,
     teacherSection,
     version,
@@ -105,7 +106,8 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
   // alumnos tiene contra su cupo.
   const { datos: planDatos, recargar: recargarPlan, cargado: planCargado } = usePlanDocente(
     // LS7: hasta que no terminó de leerse la lista no hay «cambio» que releer (sería el propio arranque).
-    tareasLeidas ? `${teacherPrograms.length}-${teacherQuizzes.length}-${version}` : undefined,
+    // EQB16.3 · También las materias: con las tareas traídas del servidor, «0 materias → las que hay» se tomaba como un cambio y pedía el plan.
+    tareasLeidas && materiasLeidas ? `${teacherPrograms.length}-${teacherQuizzes.length}-${version}` : undefined,
     planInicial,
   )
 

@@ -47,6 +47,33 @@ export const VIGENCIA_SEMBRADA_MS = 90_000
 
 const claveDe = (url: string) => url.replace(/\?$/, '')
 
+/** EQB16.3 · Quienes esperan a que otra parte de la pantalla traiga una URL (sembrándola o pidiéndola). */
+const esperando = new Map<string, Set<() => void>>()
+
+function avisarALosQueEsperan(clave: string): void {
+  for (const listo of [...(esperando.get(clave) ?? [])]) listo()
+}
+
+/**
+ * EQB16.3 · Para quien monta ANTES que la parte que trae el dato (el avatar del menú hidrata antes que la página, que es la que siembra):
+ * resuelve apenas esta URL está sembrada o pedida, o al pasar `topeMs` si nadie la trae. Después se lee con `fetchCompartido`, como siempre.
+ */
+export function esperarLectura(url: string, topeMs: number): Promise<void> {
+  const clave = claveDe(url)
+  if (enCurso.has(clave)) return Promise.resolve()
+  return new Promise((resolver) => {
+    const cola = esperando.get(clave) ?? new Set<() => void>()
+    esperando.set(clave, cola)
+    const listo = () => {
+      clearTimeout(reloj)
+      cola.delete(listo)
+      resolver()
+    }
+    const reloj = setTimeout(listo, topeMs)
+    cola.add(listo)
+  })
+}
+
 /** Que la próxima lectura de esta URL vuelva al servidor (p. ej. cambió el plan). */
 export function olvidarLectura(url: string): void {
   const clave = claveDe(url)
@@ -81,6 +108,7 @@ export function sembrarLectura(url: string, cuerpo: unknown): void {
     invalidada: false,
     vigencia: VIGENCIA_SEMBRADA_MS,
   })
+  avisarALosQueEsperan(clave)
 }
 
 /** Para los tests: nada guardado de antes. */
@@ -109,6 +137,7 @@ function leerCompartida(url: string, puedeReintentar: boolean): Promise<Response
     const nueva = { pedido, con: fetch, desde: Date.now(), resuelta: false, invalidada: false }
     entrada = nueva
     enCurso.set(clave, nueva)
+    avisarALosQueEsperan(clave)
     const olvidar = () => {
       if (enCurso.get(clave) === nueva) enCurso.delete(clave)
     }
