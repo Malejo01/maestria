@@ -142,7 +142,7 @@ test('CE5 · de «Hoy» a la respuesta equivocada en 3 clics, y «Quién falta»
   await page.getByRole('link', { name: 'Ver quién entregó la tarea esta semana' }).click()
   await page.waitForURL(new RegExp(`/teacher/grupos/${grupoId}\\?`), { timeout: 60_000 })
   expect(new URL(page.url()).searchParams.get('pestaña')).toBe('tareas')
-  expect(new URL(page.url()).searchParams.get('tarea'), 'con tareas distintas no se abre ninguna').toBeNull()
+  expect(new URL(page.url()).searchParams.get('tarea'), 'EQB9.5c: abre la tarea que nombra la frase (la que más falta)').not.toBeNull()
 
   // «Quién falta» muestra los nombres sin desplegar (de la tarea A faltan Ana y Bruno).
   const falta = page.locator(`[data-quien-falta-de="${asignacionA}"] [data-quien-falta-nombres]`)
@@ -151,9 +151,8 @@ test('CE5 · de «Hoy» a la respuesta equivocada en 3 clics, y «Quién falta»
   await expect(falta).toContainText(BRUNO.nombre)
   await expect(falta).not.toContainText(CARLA.nombre)
 
-  // Clic 2: «Ver quién la hizo» en la tarea A abre su planilla.
-  const tarjetaA = page.locator(`xpath=//*[@data-quien-falta-de="${asignacionA}"]/ancestor::*[.//button[contains(., 'Ver quién la hizo')]][1]`)
-  await tarjetaA.getByRole('button', { name: /Ver quién la hizo/ }).click()
+  // EQB9.5c: el clic 1 ya abrió la tarea A (la que nombra la frase) con su planilla «Quién hizo» a la vista: no hace falta otro clic.
+  await expect(page.getByRole('heading', { name: `Quién hizo «${TITULO_A}»` })).toBeVisible({ timeout: 60_000 })
 
   // CI4 · El menú «…» de la fila, con teclado: Enter abre, las flechas recorren, Esc cierra y el foco vuelve al botón.
   const masAcciones = page.getByRole('button', { name: `Más acciones para ${CARLA.nombre}` });

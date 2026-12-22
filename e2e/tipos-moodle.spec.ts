@@ -252,7 +252,7 @@ test('F7 · calculada: el alumno ve números (no comodines), responde con coma y
   ])
   await expect(page.getByRole('heading', { name: /cuesta 250 pesos y sube un 12 %/ })).toBeVisible({ timeout: 30_000 })
   // 279,5 está dentro del 1 %.
-  await page.getByRole('textbox').first().fill('279,5')
+  await page.getByRole('textbox', { name: /^Tu respuesta/ }).fill('279,5')
   await verificarYSeguir(page)
   await expect(page.getByText(RESULTADOS.practica.bien(1, 1))).toBeVisible({ timeout: 30_000 })
 

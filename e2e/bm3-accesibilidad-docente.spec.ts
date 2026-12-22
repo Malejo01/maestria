@@ -268,7 +268,7 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
     await enAmbosAnchos(page, '/teacher?seccion=materias', 'Detalle de la materia · menú «Cambiar de materia» abierto', abrirMenuDelDetalle('Cambiar de materia (elegí el tipo)'))
     await enAmbosAnchos(page, '/teacher?seccion=materias', 'Detalle de la materia · menú del chip de carácter abierto', abrirMenuDelDetalle(/Cambiar cómo se evalúa$/))
     await enAmbosAnchos(page, '/teacher?seccion=tareas', 'Mandar la tarea · menú «Exportar a Moodle» abierto', async (p) => {
-      await p.getByRole('button', { name: /^Mandar a / }).first().click()
+      await p.getByRole('button', { name: /^Mandar (a |de nuevo)/ }).first().click()
       await expect(p.getByRole('dialog')).toBeVisible()
       const boton = p.getByRole('dialog').getByRole('button', { name: /Exportar a Moodle/ }).first()
       await expect(boton).toBeVisible({ timeout: 10_000 })
