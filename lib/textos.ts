@@ -3509,7 +3509,9 @@ export const AUTODIDACTA = {
      * En la cuenta, que arranca sin nada tildado, y en el portal, donde viene todo el programa tildado.
      */
     detalleSinDatos: 'Tildá las unidades o los temas, cuántas preguntas y de qué tipo. Repartimos las preguntas entre lo que elijas.',
-    detalleSinDatosPortal: 'Viene todo el programa; sacá lo que no quieras o elegí solo una unidad. Después elegí cuántas preguntas y de qué tipo.',
+    detalleSinDatosPortal: 'Viene todo el programa. Si querés practicar una parte, tocá esa unidad. Después elegí cuántas preguntas y de qué tipo.',
+    /** Borrador (P3-16b), para revisar con Mauro: el portal con resultados, mientras «Todo el programa» está tildado. */
+    detallePortal: 'Viene todo el programa y empezamos por lo que más te cuesta. Si querés practicar una parte, tocá esa unidad.',
   },
 } as const
 

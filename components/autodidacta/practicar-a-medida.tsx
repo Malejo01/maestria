@@ -169,7 +169,7 @@ export function PracticarAMedida({
         <h2 id={`${base}-t`} className="titulo-m text-texto">
           {T.titulo}
         </h2>
-        <p className="cuerpo-s text-texto-suave">{conDatos ? T.detalle : conTema ? T.detalleSinDatosPortal : T.detalleSinDatos}</p>
+        <p className="cuerpo-s text-texto-suave">{conDatos ? (conTema && todo ? T.detallePortal : T.detalle) : conTema ? T.detalleSinDatosPortal : T.detalleSinDatos}</p>
       </div>
 
       <fieldset className="space-y-1">
@@ -309,14 +309,10 @@ export function PracticarAMedida({
           {aviso}
         </div>
       )}
-      {!hayAlgo && (
-        <p id={`${base}-pista`} className="nota text-texto-suave">
-          {T.elegiAlgo}
-        </p>
-      )}
-      {/* P3-16: la región viva está siempre montada (una región que aparece recién con el texto no siempre se anuncia). */}
-      <p className="nota text-texto-suave" aria-live="polite" data-temas-elegidos="">
-        {hayAlgo ? T.temasElegidos(cuantosTemas) : ''}
+      {/* P3-16: la región viva está siempre montada (una región que aparece recién con el texto no siempre se anuncia).
+          Sin nada elegido anuncia qué falta, y el botón la referencia. */}
+      <p id={`${base}-pista`} className="nota text-texto-suave" aria-live="polite" data-temas-elegidos="">
+        {hayAlgo ? T.temasElegidos(cuantosTemas) : T.elegiAlgo}
       </p>
       <Boton
         disabled={deshabilitado || !hayAlgo || sinTipos || cantidadMala}
