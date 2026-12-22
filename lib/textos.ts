@@ -5837,18 +5837,18 @@ export const PORTAL_MATERIA = {
   llevando: 'Te llevamos a tu instituto…',
 } as const
 
+/** EQB5.3 · Errores de la API que llevan un dato (van aparte de ERRORES_API, que es todo texto fijo). */
+export const ERRORES_API_CON_DATO = {
+  /** EQB5.3 · El nombre de un grupo con más caracteres que el máximo. */
+  nombreDeGrupoMuyLargo: (maximo: number) => `El nombre del grupo puede tener hasta ${contar(maximo, 'carácter', 'caracteres')}.`,
+  /** EQB5.3 · Regenerar una pregunta que no está en la tarea. */
+  preguntaNoExiste: (indice: number) => `La pregunta ${indice} no existe en esta tarea`,
+} as const
+
 /**
  * LS417 · Los textos de error que las rutas de la API devuelven en `error:` y que se repiten (3 veces o más). Voseo, sin tecnicismos,
  * diciendo qué hacer. `tests/errores-de-la-api.test.ts` falla si una ruta repite uno de estos literales en vez de usar la constante.
  */
-/** EQB5.3 · Errores de la API que llevan un dato (van aparte de ERRORES_API, que es todo texto fijo). */
-export const ERRORES_API_CON_DATO = {
-  /** EQB5.3 · El nombre de un grupo con más caracteres que el máximo. */
-  nombreDeGrupoMuyLargo: (maximo: number) => `El nombre del grupo puede tener hasta ${maximo} caracteres.`,
-  /** EQB5.3 · Regenerar una pregunta que no está en el cuestionario. */
-  preguntaNoExiste: (indice: number) => `La pregunta ${indice} no existe en este cuestionario`,
-} as const
-
 export const ERRORES_API = {
   soloDocentes: 'Esto es solo para docentes. Entrá con tu cuenta de docente.',
   /** LS430 · Un alumno con sesión que llega a una ruta de docente (lo sabe el proxy por el rol de la sesión): no le sirve «entrá con tu cuenta». */
