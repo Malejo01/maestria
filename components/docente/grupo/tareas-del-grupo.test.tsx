@@ -472,10 +472,33 @@ describe('TareasDelGrupo — AO7: En vivo encontrable', () => {
         )
       : undefined
 
-  it('en una tarea abierta el botón dice «Ver cómo van»; en una cerrada, «Ver quién la hizo»', () => {
-    dibujar([tarea(10), tarea(11, { dueAt: '2020-01-01T10:00:00.000Z' })])
-    expect(screen.getAllByRole('button', { name: empieza(T.verComoVan) })).toHaveLength(1)
-    expect(screen.getAllByRole('button', { name: empieza(T.verQuienes) })).toHaveLength(1)
+  it('EQB9.3 · el botón dice «Ver quién la hizo» en la abierta, la cerrada y la programada', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-22T15:00:00.000Z'))
+    dibujar([tarea(10), tarea(11, { dueAt: '2020-01-01T10:00:00.000Z' }), tarea(12, { opensAt: '2026-12-25T15:00:00.000Z' })])
+    expect(screen.getAllByRole('button', { name: empieza(T.verQuienes) })).toHaveLength(3)
+    vi.useRealTimers()
+  })
+
+  it('EQB9.3 · la programada muestra «Abre el 25/12», sin «Entregaron 0 de N» ni «Quién falta»; la abierta y la cerrada, como antes', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-22T15:00:00.000Z'))
+    dibujar([
+      tarea(10, { submittedCount: 0, pendingCount: 24 }),
+      tarea(11, { submittedCount: 3, pendingCount: 1, dueAt: '2020-01-01T10:00:00.000Z' }),
+      tarea(12, { submittedCount: 0, pendingCount: 24, opensAt: '2026-12-25T15:00:00.000Z' }),
+    ])
+    const tarjeta = (n: number) => screen.getByText(`Tarea de prueba ${n}`).closest('li') as HTMLElement
+    expect(within(tarjeta(12)).getByText(T.programadaAbre('25/12')).className).toContain('bg-superficie-suave')
+    expect(within(tarjeta(12)).queryByText(T.entregaronDe(0, 24))).toBeNull()
+    expect(within(tarjeta(12)).queryByText(T.quienFalta(24))).toBeNull()
+    // Abierta: la alarma de siempre y «Quién falta».
+    expect(within(tarjeta(10)).getByText(T.entregaronDe(0, 24)).className).toContain('text-flojo')
+    expect(within(tarjeta(10)).getByText(T.quienFalta(24))).toBeTruthy()
+    // Cerrada: sin alarma y con su «Cerrada».
+    expect(within(tarjeta(11)).getByText(T.entregaronDe(3, 4)).className).not.toContain('text-flojo')
+    expect(within(tarjeta(11)).getByText(T.cerrada)).toBeTruthy()
+    vi.useRealTimers()
   })
 
   it('con alguien rindiendo, la tarjeta de la tarea abierta muestra «● 1 rindiendo ahora»; la cerrada no lo busca', async () => {
@@ -584,7 +607,7 @@ describe('TareasDelGrupo · EQB1.2 · docente particular y «Ver quién la hizo�
   it('abrir otra con `tarea=` no deja el `tareaDe` anterior', async () => {
     consultaActual = 'tareaDe=3'
     render(<TareasDelGrupo grupoId={4} tareas={[tarea(11, { teacherQuizId: 3 }), tarea(12, { teacherQuizId: 4 })]} alCambiar={vi.fn()} particular />)
-    await rapido().click(screen.getByRole('button', { name: new RegExp(`^${T.verComoVan}: Tarea de prueba 12`) }))
+    await rapido().click(screen.getByRole('button', { name: new RegExp(`^${T.verQuienes}: Tarea de prueba 12`) }))
     const destino = String(reemplazar.mock.calls[0][0])
     expect(destino).toContain('tarea=12')
     expect(destino).not.toContain('tareaDe')

@@ -2186,8 +2186,8 @@ export const PAGINA_DEL_GRUPO = {
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',
-    /** AO7 · En una tarea abierta, el botón lleva a lo que pasa ahora. */
-    verComoVan: 'Ver cómo van',
+    /** EQB9.3 · La tarea que todavía no abrió: una píldora neutra con la fecha, no el aviso de «Entregaron 0 de N». */
+    programadaAbre: (fecha: string) => `Abre el ${fecha}`,
     ocultarQuienes: 'Ocultar',
     /** AO7 · La pastilla de la tarjeta cuando alguien está rindiendo. */
     rindiendoAhora: (n: number) => `${n} rindiendo ahora`,
@@ -6642,7 +6642,7 @@ export const DEMO = {
     alumnos: 'Estos son los alumnos del grupo (ficticios). A tus alumnos reales los sumás con su nombre y un link.',
     generar: 'Acá armás una tarea nueva: marcás los temas y MaestrIA genera las preguntas. Esta vez solo mirá dónde está.',
     revisar: 'Las tareas quedan guardadas acá. Las abrís y revisás cada pregunta antes de mandarlas: nada le llega a un alumno sin tu OK.',
-    resultados: 'Acá está «Ver cómo van»: quién hizo la tarea y cómo le fue a cada uno. Al tocar «Siguiente» lo abrimos por vos.',
+    resultados: 'Acá está «Ver quién la hizo»: quién hizo la tarea y cómo le fue a cada uno. Al tocar «Siguiente» lo abrimos por vos.',
     preguntas: 'Cada cuadradito es una pregunta: con tilde si la acertó, con cruz si no. Tocá uno y ves qué respondió.',
     ficha: 'En la ficha de cada alumno ves cómo le fue en cada tarea y en cada tema, y qué le falta reforzar.',
     final: 'Ahora con tu materia: tocá este botón y cargá la tuya. Los datos de ejemplo los borrás desde el inicio, con «Borrar el ejemplo».',
