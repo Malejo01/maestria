@@ -192,8 +192,14 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   const numerosMarcadas = useMemo(() => preguntasMarcadas(questions).map((m) => m.indice + 1), [questions])
   /** EQB11.2 · Al aplicar, el aviso y su botón se van: el foco pasa a «Guardar», que queda activo. */
   const botonGuardar = useRef<HTMLButtonElement>(null)
-  const [pedidosDeFoco, setPedidosDeFoco] = useState(0)
-  const focosAtendidos = useRef(0)
+  const focoPendiente = useRef(false)
+  /** Radix devuelve el foco al cerrar (tras la animación de salida): si Aplicar lo pidió, va a «Guardar» y no al botón «Corregir». */
+  const alCerrarFoco = (e: Event) => {
+    if (!focoPendiente.current) return
+    focoPendiente.current = false
+    e.preventDefault()
+    botonGuardar.current?.focus()
+  }
 
   // O8: el pulgar del docente en cada pregunta (lo guardado, por índice).
   const [valoraciones, setValoraciones] = useState<Map<number, Valoracion>>(new Map())
@@ -243,12 +249,6 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   const [salidaPendiente, setSalidaPendiente] = useState(false)
 
   const sucio = useMemo(() => stableStringify(questions) !== guardadoComo, [questions, guardadoComo])
-  useEffect(() => {
-    // Con el diálogo cerrado y «Guardar» ya habilitado (hay cambios), el foco pasa ahí.
-    if (pedidosDeFoco === focosAtendidos.current || corrigiendo || !sucio) return
-    focosAtendidos.current = pedidosDeFoco
-    botonGuardar.current?.focus()
-  }, [pedidosDeFoco, corrigiendo, sucio])
 
   const editadas = useMemo(
     () => questions.filter((q) => origenDe(q) !== 'ai').length,
@@ -551,10 +551,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           abierto={corrigiendo}
           guarda={false}
           onOpenChange={setCorrigiendo}
+          alCerrarFoco={alCerrarFoco}
           alBloquear={setBloqueoPlan}
           alAplicar={(nuevas, cambios) => {
             setQuestions(nuevas)
-            setPedidosDeFoco((n) => n + 1)
+            focoPendiente.current = true
             toast({ title: CORREGIR_TIPOS.aplicado(cambios), description: CORREGIR_TIPOS.aplicadoSinGuardar })
           }}
         />

@@ -748,4 +748,26 @@ describe('TeacherQuizReview · corregir tipos (diálogo bajo demanda)', () => {
     await waitFor(() => expect(document.activeElement).toBe(guardar))
     expect(guardar.disabled).toBe(false)
   })
+
+  it('EQB11b: si aplica sólo una parte (destilda una), el foco también termina en «Guardar» y no en «Corregir»', async () => {
+    const user = userEvent.setup({ delay: null })
+    const a1 = vf('q1', 'Aplicando el criterio, ¿es el número 1.242 divisible por 9?')
+    const a2 = vf('q2', 'Aplicando el criterio, ¿es el número 2.511 divisible por 9?')
+    const d1 = vf('q1', 'El número 1.242 es divisible por 9.')
+    const d2 = vf('q2', 'El número 2.511 es divisible por 9.')
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ propuestas: [
+      { indice: 0, problema: 'vf-pregunta-si-no', antes: a1, despues: d1, via: 'regla' },
+      { indice: 1, problema: 'vf-pregunta-si-no', antes: a2, despues: d2, via: 'regla' },
+    ] }), { status: 200 }))))
+    render(<TeacherQuizReview quiz={{ ...quiz, questions: [a1, a2] } as unknown as TeacherQuiz} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getByRole('button', { name: /^Corregir \d+ pregunta/ }))
+    await user.click(await screen.findByRole('checkbox', { name: /pregunta 2/ }))
+    await user.click(await screen.findByRole('button', { name: /^Aplicar 1 cambio/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const guardar = screen.getByRole('button', { name: /^Guardar/ })
+    await waitFor(() => expect(document.activeElement).toBe(guardar))
+    // Sigue marcada la pregunta 2: el botón «Corregir» está en el DOM, y no se queda con el foco.
+    expect(screen.getByRole('button', { name: /^Corregir 1 pregunta/ })).toBeTruthy()
+    expect(document.activeElement).toBe(guardar)
+  })
 })

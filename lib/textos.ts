@@ -1527,12 +1527,14 @@ export const CORREGIR_TIPOS = {
   },
   /** EQB11.1 · Con la carga fallida el botón no cancela nada: cierra. */
   cerrar: 'Cerrar',
+  /** EQB11b · Nombre de la X, para no repetir «Cerrar» con el botón del pie. */
+  cerrarVentana: 'Cerrar ventana',
   pregunta: (n: number) => `Pregunta ${n}`,
   antes: 'Antes',
   despues: 'Después',
   noSePudo: 'Queda como está',
   aplicar: (n: number) => (n === 1 ? 'Aplicar 1 cambio' : `Aplicar ${n} cambios`),
-  aplicando: 'Guardando…',
+  aplicando: (guarda: boolean) => (guarda ? 'Guardando…' : 'Aplicando…'),
   cancelar: 'Cancelar',
   sinCambios: 'No hay nada para corregir.',
   queCargamos: 'las correcciones',
@@ -6248,7 +6250,7 @@ export const ERRORES = {
   generico: ERRORES_GENERICO,
   subirArchivo: 'No pudimos subir el archivo. Probá de nuevo o con otro archivo.',
   leerFicha: 'No pudimos abrir la ficha. Probá de nuevo en un momento.',
-  corregirTipos: 'No pudimos revisar los tipos de pregunta. Probá de nuevo en un momento.',
+  corregirTipos: 'No pudimos armar las correcciones. Probá de nuevo en un momento.',
   guardarReporte: 'No pudimos guardar tu reporte. Probá de nuevo en un momento.',
   guardarCuestionario: {
     titulo: 'No pudimos guardar la tarea',
