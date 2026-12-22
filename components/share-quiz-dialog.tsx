@@ -27,6 +27,7 @@ import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tar
 import type { TeacherQuiz } from '@/lib/types'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { errorParaLaParticular } from '@/lib/destinatarios-pedido'
 import { pedirJson } from '@/lib/pedir-json'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
@@ -136,7 +137,8 @@ function ShareQuizDialogConEstado({
     if (enfocarIntentos > 0) campoDeIntentos.current?.focus()
   }, [enfocarIntentos])
   const [mandando, setMandando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // EQB18.1: con el `codigo` del servidor, para decirlo en las palabras de la particular.
+  const [error, setError] = useState<{ texto: string; codigo?: string | null } | null>(null)
   // LS229c: el servidor dijo que la tarea sigue sin aprobar (el diálogo se abrió con datos viejos): se ofrece «Revisá y aprobá».
   const [sinAprobarEnElServidor, setSinAprobarEnElServidor] = useState(false)
   // Al cerrarse, el aviso se olvida (ajustar estado cuando cambia una prop, sin efecto): el diálogo reabierto parte sin él.
@@ -181,7 +183,7 @@ function ShareQuizDialogConEstado({
           if (propio) {
             if (vigente()) {
               setGrupos([])
-              setError(textoDelError(new Error(propio), T.mandar.fallo))
+              setError({ texto: textoDelError(new Error(propio), T.mandar.fallo) })
             }
             return
           }
@@ -205,7 +207,7 @@ function ShareQuizDialogConEstado({
       } catch {
         if (vigente()) {
           setGrupos([])
-          setError(T.mandar.fallo)
+          setError({ texto: T.mandar.fallo })
         }
       }
     },
@@ -296,6 +298,7 @@ function ShareQuizDialogConEstado({
 
     setMandando(true)
     setError(null)
+    let codigo: string | null = null
     try {
       const res = await fetch(`/api/teacher/classrooms/${grupo.id}/assignments`, {
         method: 'POST',
@@ -314,6 +317,7 @@ function ShareQuizDialogConEstado({
           setSinAprobarEnElServidor(true)
           return
         }
+        codigo = data?.codigo ?? null
         throw new Error(data?.error || T.mandar.fallo)
       }
 
@@ -346,7 +350,7 @@ function ShareQuizDialogConEstado({
       useAppStore.getState().setTareaParaAlumno(null)
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
-      setError(textoDelError(causa, T.mandar.fallo))
+      setError({ texto: textoDelError(causa, T.mandar.fallo), codigo })
     } finally {
       setMandando(false)
     }
@@ -360,6 +364,8 @@ function ShareQuizDialogConEstado({
       setCopiado('fallo')
     }
   }
+
+  const textoDeError = error && (modalidadDelDialogo === 'particular' ? errorParaLaParticular(error.texto, error.codigo) : error.texto)
 
   // AC2: una tarea sin aprobar no se manda desde ningún camino: primero «Revisá y aprobá».
   if (open && (necesitaRevision(quiz) || sinAprobarEnElServidor)) {
@@ -671,7 +677,7 @@ function ShareQuizDialogConEstado({
                       )}
                       {error && (
                         <p className="cuerpo-s text-flojo" role="alert">
-                          {error}
+                          {textoDeError}
                         </p>
                       )}
                     </div>
@@ -682,7 +688,7 @@ function ShareQuizDialogConEstado({
 
             {error && !grupo && (
               <p className="cuerpo-s text-flojo" role="alert">
-                {error}
+                {textoDeError}
               </p>
             )}
 

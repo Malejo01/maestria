@@ -8,6 +8,7 @@ import { ShareQuizDialog } from './share-quiz-dialog'
 import type { TeacherQuiz } from '@/lib/types'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
+import { MANDAR_A_ALUMNOS } from '@/lib/textos'
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ classrooms: [], alumnos: [] }), { status: 200 })))
@@ -863,5 +864,52 @@ describe('ShareQuizDialog · EQB16.2 · decisión 20 en todos los pasos', () => 
       titulo: 'La tarea ya está en el curso.',
       detalle: 'Pasales el link para que entren. Quien ya está en el curso la ve en Mis tareas.',
     })
+  })
+})
+
+/** EQB18.1 · Los rechazos del servidor que dicen «grupo», en las palabras de la particular. */
+describe('ShareQuizDialog · EQB18.1: errores al mandar', () => {
+  const GRUPO = { id: 4, name: 'Matemática', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const E = MANDAR_A_ALUMNOS.errores
+
+  const mandarConError = async (modalidad: 'particular' | 'curso', cuerpo: { error: string; codigo?: string }) => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status })
+        if (init?.method === 'POST' && url.includes('/assignments')) return json(cuerpo, 409)
+        if (url === '/api/teacher/plan') return json({ plan: { modalidad }, renovar: null })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    await waitFor(() => expect(screen.queryByText(/Preparando/)).toBeNull())
+    fireEvent.click(boton)
+    return screen.findByRole('alert')
+  }
+
+  it.each([
+    ['yaAsignada', E.yaAsignadaParticular],
+    ['alumnoAjeno', E.alumnoAjenoParticular],
+    ['yaCerro', E.yaCerroParticular],
+  ])('particular, %s: la variante sin «grupo», elegida por código', async (codigo, esperado) => {
+    const alerta = await mandarConError('particular', { error: 'Un texto nuevo del grupo.', codigo })
+    await waitFor(() => expect(alerta.textContent).toBe(esperado))
+  })
+
+  it('particular, servidor sin código: se reconoce el texto', async () => {
+    const alerta = await mandarConError('particular', { error: E.yaAsignada })
+    await waitFor(() => expect(alerta.textContent).toBe(E.yaAsignadaParticular))
+  })
+
+  it('con cursos: el texto del servidor', async () => {
+    const alerta = await mandarConError('curso', { error: E.yaAsignada, codigo: 'yaAsignada' })
+    expect(alerta.textContent).toBe(E.yaAsignada)
   })
 })

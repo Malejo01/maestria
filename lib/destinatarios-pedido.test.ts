@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leerDestinatariosDelPedido, respuestaDelMotivo, MAXIMO_DE_DESTINATARIOS } from '@/lib/destinatarios-pedido'
+import { errorParaLaParticular, leerDestinatariosDelPedido, respuestaDelMotivo, MAXIMO_DE_DESTINATARIOS } from '@/lib/destinatarios-pedido'
 import { MANDAR_A_ALUMNOS } from '@/lib/textos'
 
 describe('AS2 · leer destinatarios del pedido', () => {
@@ -29,7 +29,7 @@ describe('AS2 · leer destinatarios del pedido', () => {
 
 describe('AS2 · el motivo se traduce a estado y texto', () => {
   it('alumno ajeno al grupo: 400', () => {
-    expect(respuestaDelMotivo('alumnoAjeno')).toEqual({ status: 400, error: MANDAR_A_ALUMNOS.errores.alumnoAjeno })
+    expect(respuestaDelMotivo('alumnoAjeno')).toEqual({ status: 400, error: MANDAR_A_ALUMNOS.errores.alumnoAjeno, codigo: 'alumnoAjeno' })
   })
   it('ya asignada y sin 052: 409', () => {
     expect(respuestaDelMotivo('yaAsignada').status).toBe(409)
@@ -40,5 +40,36 @@ describe('AS2 · el motivo se traduce a estado y texto', () => {
   })
   it('grupo ajeno: 404', () => {
     expect(respuestaDelMotivo('grupoAjeno').status).toBe(404)
+  })
+})
+
+describe('EQB18.1 · cada motivo lleva un código estable', () => {
+  it.each(['sinAlumnos', 'alumnoAjeno', 'fechas', 'sinPrograma', 'yaAsignada', 'yaCerro', 'sin052', 'grupoAjeno', 'cuestionarioAjeno', 'otraMateria', 'borrador', 'sinChequeo'] as const)(
+    '%s: el código es el motivo',
+    (motivo) => {
+      expect(respuestaDelMotivo(motivo).codigo).toBe(motivo)
+    },
+  )
+})
+
+describe('EQB18.1 · la variante de la docente particular', () => {
+  const E = MANDAR_A_ALUMNOS.errores
+  const variantes = [
+    ['yaAsignada', E.yaAsignada, E.yaAsignadaParticular],
+    ['alumnoAjeno', E.alumnoAjeno, E.alumnoAjenoParticular],
+    ['yaCerro', E.yaCerro, E.yaCerroParticular],
+  ] as const
+
+  it.each(variantes)('%s: se elige por código, diga lo que diga el texto', (codigo, _texto, particular) => {
+    expect(errorParaLaParticular('otro texto del servidor', codigo)).toBe(particular)
+  })
+  it.each(variantes)('%s sin código (servidor viejo): se elige por el texto', (_codigo, texto, particular) => {
+    expect(errorParaLaParticular(texto)).toBe(particular)
+    expect(errorParaLaParticular(texto, null)).toBe(particular)
+  })
+  it('sin variante: queda el texto del servidor', () => {
+    expect(errorParaLaParticular(E.fechas, 'fechas')).toBe(E.fechas)
+    expect(errorParaLaParticular('cualquier cosa')).toBe('cualquier cosa')
+    expect(errorParaLaParticular('cualquier cosa', 'toString')).toBe('cualquier cosa')
   })
 })

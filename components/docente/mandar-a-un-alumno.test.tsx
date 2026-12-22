@@ -376,11 +376,11 @@ describe('MandarAUnAlumno · EQB16.4, decisión 20', () => {
 
 describe('MandarAUnAlumno · EQB17.3, decisión 20: carga y errores', () => {
   const E = T.errores
-  const servidor = (modalidad: 'particular' | 'curso' | null, alMandar: string) =>
+  const servidor = (modalidad: 'particular' | 'curso' | null, alMandar: string, codigo?: string) =>
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
-        if (init?.method === 'POST') return { ok: false, status: 409, json: async () => ({ error: alMandar }) }
+        if (init?.method === 'POST') return { ok: false, status: 409, json: async () => ({ error: alMandar, codigo }) }
         const cuerpo = url.startsWith('/api/teacher/mandar-a-alumno')
           ? { disponible: true, permitido: true, grupos: [GRUPO_A] }
           : url.startsWith('/api/teacher/quizzes')
@@ -410,6 +410,31 @@ describe('MandarAUnAlumno · EQB17.3, decisión 20: carga y errores', () => {
       olvidarLecturas()
     })
   }
+
+  // EQB18.1: con código, la variante sale del código aunque el texto del servidor cambie.
+  it.each([
+    ['yaAsignada', E.yaAsignadaParticular],
+    ['alumnoAjeno', E.alumnoAjenoParticular],
+    ['yaCerro', E.yaCerroParticular],
+  ])('particular con código %s y otro texto: la variante', async (codigo, esperado) => {
+    olvidarLecturas()
+    servidor('particular', 'Un texto nuevo del grupo.', codigo)
+    await abrir()
+    fireEvent.click(await screen.findByLabelText(/Tarea de Física/))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(esperado))
+    olvidarLecturas()
+  })
+
+  it('curso con código: queda el texto del servidor', async () => {
+    olvidarLecturas()
+    servidor('curso', E.yaAsignada, 'yaAsignada')
+    await abrir()
+    fireEvent.click(await screen.findByLabelText(/Tarea de Física/))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(E.yaAsignada))
+    olvidarLecturas()
+  })
 
   it('el texto de carga de la particular no dice «grupo»', () => {
     expect(T.ficha.cargandoParticular).not.toMatch(/grupo/i)

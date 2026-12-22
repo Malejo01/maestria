@@ -117,8 +117,13 @@ describe('POST assignments · la tarea ya está asignada', () => {
     vence = new Date(Date.now() - 60_000)
     const res = await mandar('clara')
     expect(res.status).toBe(409)
-    expect((await res.json()).error).toBe(MANDAR_A_ALUMNOS.errores.yaCerro)
+    expect(await res.json()).toEqual({ error: MANDAR_A_ALUMNOS.errores.yaCerro, codigo: 'yaCerro' })
     expect([...lista]).toEqual(['julieta'])
+  })
+
+  it('EQB18.1: el rechazo lleva su código, además del texto', async () => {
+    expect(await (await mandar('ajeno')).json()).toEqual({ error: MANDAR_A_ALUMNOS.errores.alumnoAjeno, codigo: 'alumnoAjeno' })
+    expect(await (await mandar('clara', { sumar: undefined })).json()).toEqual({ error: MANDAR_A_ALUMNOS.errores.yaAsignada, codigo: 'yaAsignada' })
   })
 
   it('si todavía no venció, suma', async () => {
