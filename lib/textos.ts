@@ -3896,6 +3896,10 @@ export const PAGAR = {
   sinPrecio: 'Ese plan todavía no tiene precio cargado.',
   montoCero: 'Con ese código no hay nada que pagar: escribile a Mauro y te lo acredita.',
   pedidoInvalido: 'Ese plan no existe.',
+  /** Borrador (COM4c): el pase del instituto durante el piloto. */
+  yaEsGratis: 'Esta materia es gratis durante el piloto. No hace falta pagar.',
+  /** Borrador (COM4c): ya tiene un pase que llega hasta el final de ese turno. */
+  yaTenesElPase: 'Ya tenés un pase que cubre este período. No hace falta pagar de nuevo.',
   /** BO2 · El pase se paga con esta declaración, en el momento de pagar (no al entrar a «Me preparo solo»). Texto para que Mauro apruebe. */
   declaracionAdulto: 'Soy mayor de 18 o un adulto responsable paga.',
   declaracionFalta: 'Tildá la declaración para poder pagar.',
@@ -8243,4 +8247,28 @@ export const BANCO_DEL_PROGRAMA = {
     vacia: 'Este tema no tiene preguntas activas.',
     primeras: (n: number) => `Se ven las primeras ${n}.`,
   },
+} as const
+
+/**
+ * COM4c · Los tres pases del instituto. Los nombres son de Mauro (21/12, `docs/tandas/tanda-com-2026-12-21.md`): «Una materia por mesa»,
+ * «Todas mis materias de esta mesa» y «Cuatrimestral (todas, todo el cuatrimestre)». El paréntesis del tercero va aparte, como
+ * descripción. Las descripciones y el resto son Borrador (COM4c), para que Mauro los apruebe.
+ */
+export const PASES_DEL_INSTITUTO = {
+  /** Texto de Mauro (21/12): el nombre de cada pase. «para revisar»: si quiere otro nombre, se cambia solo acá. */
+  nombres: {
+    mesa_materia: 'Una materia por mesa',
+    mesa_todas: 'Todas mis materias de esta mesa',
+    cuatrimestral: 'Cuatrimestral',
+  },
+  /** Borrador (COM4c): qué cubre cada uno. */
+  descripciones: {
+    mesa_materia: 'Esta materia, hasta que termine la mesa.',
+    mesa_todas: 'Todas tus materias del instituto, hasta que termine la mesa.',
+    cuatrimestral: 'Todas tus materias del instituto, durante todo el cuatrimestre.',
+  },
+  /** Borrador (COM4c): lo que se lee en Mercado Pago y en el resumen. «Pase · Todas mis materias de esta mesa · hasta el 12/3/2027». */
+  descripcionDelCobro: (nombre: string, hasta: string) => `Pase · ${nombre} · hasta el ${hasta}`,
+  /** Borrador (COM4c): cuando la materia no tiene mesa en el calendario, vale como el pase de siempre. */
+  hastaElExamen: 'examen + 7 días',
 } as const
