@@ -103,6 +103,10 @@ export function PaginaDelGrupo({
   const [copiado, setCopiado] = useState(false)
   const [armando, setArmando] = useState(false)
   const [mandando, setMandando] = useState(false)
+  // EQB17.1 (P0) · «Mandar tarea» cierra la lista y abre el diálogo de mandar, que vive DENTRO de MandarTareaAlGrupo:
+  // si se desmonta al cerrar la lista, el diálogo no llega a abrirse. Se monta al primer uso y queda montado.
+  const [mandarMontado, setMandarMontado] = useState(false)
+  if (mandando && !mandarMontado) setMandarMontado(true)
   const [regenerando, setRegenerando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   // AG5 · Cerrar un grupo pregunta antes.
@@ -471,7 +475,7 @@ export function PaginaDelGrupo({
         />
       )}
 
-      {mandando && (
+      {mandarMontado && (
         <MandarTareaAlGrupo
           abierto={mandando}
           onCambiar={setMandando}
