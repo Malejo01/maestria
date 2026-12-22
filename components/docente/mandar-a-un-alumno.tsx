@@ -150,7 +150,7 @@ export function MandarAUnAlumno({
       })
       // Sin la lista no se marca ninguna como «Ya la tiene»: se ofrecen todas y el servidor frena al mandar (con su mensaje).
       .catch(() => {
-        if (vigente) setEnElGrupo({ classroomId: grupoId, ids: new Set() })
+        if (vigente) setAsignadas({ classroomId: grupoId, filas: [] })
       })
     return () => {
       vigente = false
