@@ -120,3 +120,73 @@ describe('ComoTeFue (COM6a) · si el guardado falla, sigue igual que hoy', () =>
     expect(captureClientInvariant).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('ComoTeFue (COM6b) · en el portal', () => {
+  it('tiene los tres botones de Mauro, iguales entre sí, y ninguno es «Todavía no rendí»', () => {
+    render(<ComoTeFue portal materiaId={7} />)
+    expect(screen.getByRole('heading', { name: '¿Cómo te fue?' })).toBeTruthy()
+    const clases = ['Aprobé', 'No aprobé', 'No rendí'].map((n) => screen.getByRole('button', { name: n }).className)
+    expect(new Set(clases).size).toBe(1)
+    expect(screen.queryByRole('button', { name: 'Todavía no rendí' })).toBeNull()
+  })
+
+  it('«Aprobé» guarda y NO llama al PATCH de archivar ni navega; muestra «Gracias por contarnos.»', async () => {
+    render(<ComoTeFue portal materiaId={7} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobé' }))
+    expect((await screen.findAllByText('Gracias por contarnos.')).length).toBeGreaterThan(0)
+    expect(pedirJson).toHaveBeenCalledTimes(1)
+    expect(pedirJson.mock.calls[0][0]).toBe('/api/autodidacta/7/como-te-fue')
+    expect((pedirJson.mock.calls[0][1] as RequestInit).method).toBe('POST')
+    expect(JSON.parse((pedirJson.mock.calls[0][1] as RequestInit).body as string)).toEqual({ resultado: 'aprobe' })
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('«No aprobé» y «No rendí» guardan, no piden fecha y dan las gracias', async () => {
+    for (const [nombre, resultado] of [['No aprobé', 'no_aprobe'], ['No rendí', 'no_rendi']] as const) {
+      pedirJson.mockClear()
+      const { unmount } = render(<ComoTeFue portal materiaId={7} />)
+      await userEvent.click(screen.getByRole('button', { name: nombre }))
+      expect((await screen.findAllByText('Gracias por contarnos.')).length).toBeGreaterThan(0)
+      expect(screen.queryByText('Fecha nueva del examen')).toBeNull()
+      expect(JSON.parse((pedirJson.mock.calls[0][1] as RequestInit).body as string)).toEqual({ resultado })
+      unmount()
+    }
+  })
+
+  it('si el guardado falla, lo dice, se captura sin datos y se puede probar de nuevo', async () => {
+    pedirJson.mockResolvedValueOnce({ error: 'no se pudo', codigo: 'x' })
+    render(<ComoTeFue portal materiaId={7} />)
+    await userEvent.click(screen.getByRole('button', { name: 'No rendí' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('No pudimos guardar tu respuesta')
+    expect(captureClientInvariant).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Gracias por contarnos.')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'No rendí' }))
+    expect((await screen.findAllByText('Gracias por contarnos.')).length).toBeGreaterThan(0)
+  })
+
+  it('200 con guardada: false: la tarjeta se cierra sin «Gracias por contarnos.»', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true, guardada: false } })
+    const { container } = render(<ComoTeFue portal materiaId={7} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobé' }))
+    await waitFor(() => expect(container.querySelector('[data-como-te-fue]')).toBeNull())
+    expect(screen.queryByText('Gracias por contarnos.')).toBeNull()
+  })
+
+  it('tras contestar, el foco va a la sección de las gracias', async () => {
+    const { container } = render(<ComoTeFue portal materiaId={7} />)
+    await userEvent.click(screen.getByRole('button', { name: 'No rendí' }))
+    await screen.findAllByText('Gracias por contarnos.')
+    const seccion = container.querySelector('[data-como-te-fue]') as HTMLElement
+    expect(seccion.getAttribute('tabindex')).toBe('-1')
+    await waitFor(() => expect(document.activeElement).toBe(seccion))
+  })
+})
+
+describe('ComoTeFue (COM6b) · en una cuenta, guardada: false sigue como en COM6a', () => {
+  it('«No aprobé» abre la fecha nueva igual', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true, guardada: false } })
+    render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'No aprobé' }))
+    expect(await screen.findByText('Fecha nueva del examen')).toBeTruthy()
+  })
+})

@@ -41,6 +41,7 @@ import { fechaDeCalendarioValida } from '@/lib/instituciones-calendario'
 import { esAlcanceDeTodas, ofertasDelInstituto, type AlcanceDelPase, type OfertaDelPase } from '@/lib/pases-del-instituto'
 import { tieneLa074, tieneLa079 } from '@/lib/valvulas-institucion'
 import { CLAVE_DEL_CANDADO } from '@/lib/tope-de-materias-server'
+import { leerComoTeFuePendiente } from '@/lib/como-te-fue-portal-server'
 
 /**
  * Ronda T · E1 — La base del modo autodidacta (migración 040).
@@ -263,6 +264,8 @@ export interface MateriaConPlan {
   ofertas?: OfertaDelPase[]
   /** COM4d · El pase de todas las materias del instituto que esta persona ya tiene vigente, con su alcance y su día límite. */
   paseDelInstituto?: { alcance: Exclude<AlcanceDelPase, 'mesa_materia'>; hasta: string } | null
+  /** COM6b · Solo en el portal: la mesa terminada que falta contestar («¿Cómo te fue?»), o null. Ausente para una cuenta. */
+  comoTeFuePendiente?: { turno: string } | null
 }
 
 /** La materia personal del alumno, con lo que ya sabe, lo que tiene que reforzar y el plan. null si no es suya. */
@@ -324,6 +327,7 @@ export async function leerMateriaPersonal(
     ...(pilotoGratis ? { pilotoGratis: true } : {}),
     ...(ofertas.length > 0 ? { ofertas } : {}),
     ...(paseDelInstituto ? { paseDelInstituto } : {}),
+    ...(portal ? { comoTeFuePendiente: await leerComoTeFuePendiente(userId, id, ahora) } : {}),
     temasEditables,
     ...(temasEditables ? { temasQuitados: leerQuitados(((f.pedagogy_profile ?? {}) as { temasQuitados?: unknown }).temasQuitados) } : {}),
   }

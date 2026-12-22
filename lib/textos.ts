@@ -3381,6 +3381,17 @@ export const AUTODIDACTA = {
     /** CJ2 · En la tarjeta de la lista, con el examen pasado. */
     contar: 'Contar cómo me fue',
     contarDe: (materia: string) => `Contar cómo me fue: ${materia}`,
+    /**
+     * COM6b · La misma pregunta en la materia del portal (el invitado). Los tres botones son de Mauro; `gracias` y `noSePudo` son
+     * Borrador (COM6b), para que Mauro los apruebe. Sin fecha nueva ni archivo: el portal no los tiene.
+     */
+    portal: {
+      aprobe: 'Aprobé',
+      noAprobe: 'No aprobé',
+      noRendi: 'No rendí',
+      gracias: 'Gracias por contarnos.',
+      noSePudo: 'No pudimos guardar tu respuesta. Probá de nuevo.',
+    },
   },
   /** BK3 · Las materias archivadas, en la lista de «Me preparo solo». */
   archivadas: {
