@@ -8145,3 +8145,65 @@ export const ADMIN_EL_PILOTO = {
     sinCursos: 'Todavía no armó ningún curso.',
   },
 } as const
+
+/**
+ * Borrador (COM2g): para que Mauro lo apruebe. La sección «Banco de preguntas» de `/admin/programas/[clave]`: solo la ve el admin,
+ * y solo con un programa de un instituto, la migración 080 y `MAESTRIA_BANCO_DEL_PROGRAMA=1`. Voseo.
+ * El botón «Armar banco» existe solo con `MAESTRIA_BANCO_TOPE_USD_POR_LOTE`. Ningún precio vive acá: los montos llegan ya calculados.
+ */
+export const BANCO_DEL_PROGRAMA = {
+  titulo: 'Banco de preguntas',
+  detalle: 'Preguntas ya verificadas que se sirven a las alumnas gratis, sin llamar a la IA. Se arma una unidad por vez.',
+  sinTope: 'El armado desde acá está apagado: falta la variable del tope de gasto por lote. Podés ver el stock y retirar preguntas.',
+  unidad: (numero: number, nombre: string) => `Unidad ${numero} · ${nombre}`,
+  stock: (activas: number, retiradas: number) => `${contar(activas, 'activa', 'activas')} · ${contar(retiradas, 'retirada', 'retiradas')}`,
+  faltan: (n: number) => (n === 1 ? 'Falta 1 pregunta para completar la unidad.' : `Faltan ${n} preguntas para completar la unidad.`),
+  completa: 'La unidad está completa.',
+  sinTemas: 'Esta unidad no tiene temas.',
+  sinTemaTitulo: 'Sin tema en el temario',
+  sinTemaDetalle: 'Preguntas de un tema que se renombró o se quitó del temario. No se sirven, pero siguen guardadas.',
+  armar: 'Armar banco',
+  armarUnidad: (numero: number) => `Armar banco de la unidad ${numero}`,
+  dialogo: {
+    titulo: (numero: number, nombre: string) => `¿Armar el banco de la unidad ${numero} · ${nombre}?`,
+    detalle: 'Esto llama a la IA y gasta. No se gasta nada hasta que confirmes.',
+    estimadoMediana: (monto: string) => `Estimado, caso típico: ${monto}`,
+    estimadoP90: (monto: string) => `Estimado, caso caro: ${monto}`,
+    sinMedir: 'Todavía no hay uso medido: el estimado sale de la tarifa con tokens supuestos.',
+    tope: (monto: string) => `Tope de este lote: ${monto}. Al llegar, el lote se corta y queda lo que ya entró.`,
+    gastadoHoy: (monto: string) => `Gastado hoy en todo el proyecto: ${monto}.`,
+    confirmar: 'Confirmar y armar',
+    cancelar: 'Cancelar',
+    armando: 'Armando…',
+  },
+  resultado: {
+    terminado: (nuevas: number, gastado: string) => `Lote terminado: ${contar(nuevas, 'pregunta nueva', 'preguntas nuevas')}. Gastado: ${gastado}.`,
+    cortado: (nuevas: number, gastado: string, faltan: number) =>
+      `El lote se cortó: ${contar(nuevas, 'pregunta nueva', 'preguntas nuevas')}. Gastado: ${gastado}. ${faltan === 1 ? 'Falta 1 pregunta' : `Faltan ${faltan} preguntas`}: podés volver a armar la unidad.`,
+    fallido: 'El lote falló. Lo que ya entró quedó guardado; revisá el stock antes de volver a armar.',
+  },
+  errores: {
+    generico: 'No se pudo armar el banco. No se confirmó ningún gasto.',
+    yaCorriendo: 'Ya hay un lote corriendo para este programa. Esperá a que termine.',
+    estimadoCambio: (monto: string) => `El estimado cambió: ahora es ${monto} en el caso caro. Volvé a abrir el armado para verlo antes de confirmar.`,
+    sinPermiso: 'Solo el admin puede armar el banco.',
+    apagado: 'El armado del banco está apagado en este entorno.',
+    proveedor: 'El banco no se arma con el modelo configurado. Revisá los modelos de IA.',
+    retirar: 'No se pudo retirar la pregunta.',
+  },
+  retirar: {
+    boton: 'Retirar',
+    botonDe: (clave: string) => `Retirar la pregunta ${clave}`,
+    titulo: (clave: string) => `¿Retirar la pregunta ${clave}?`,
+    detalle: 'Deja de servirse a las alumnas. No se borra: queda guardada como retirada.',
+    confirmar: 'Sí, retirar',
+    cancelar: 'Cancelar',
+    retirando: 'Retirando…',
+    retirada: 'Pregunta retirada.',
+  },
+  preguntas: {
+    resumen: (n: number) => `Ver ${contar(n, 'pregunta', 'preguntas')}`,
+    clave: (id: number, huella: string) => `#${id} · ${huella.slice(0, 8)}`,
+    vacia: 'Este tema no tiene preguntas activas.',
+  },
+} as const

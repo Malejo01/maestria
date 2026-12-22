@@ -36,13 +36,21 @@ describe('LS442 · tope de tiempo de los pedidos', () => {
       return duracion > 20 || /@\/lib\/ai-guard|\bgenerateObject\b|\bgenerateText\b|\bstreamText\b/.test(r.src)
     })
     expect(lentas.length).toBeGreaterThan(10)
-    const cortas = lentas.filter((r) => topeDeTiempoParaRuta(r.url) !== TOPE_LARGO_MS).map((r) => r.url)
+    // COM2g: el lote del banco (300 s) tiene un tope todavía más largo que el largo; lo que nunca puede tener es el corto.
+    const cortas = lentas.filter((r) => topeDeTiempoParaRuta(r.url) < TOPE_LARGO_MS).map((r) => r.url)
     expect(cortas, 'ruta lenta con el tope corto: agregarla a RUTAS_LARGAS en lib/tope-de-red.ts').toEqual([])
   })
 
   it('el tope corto es corto y el largo cubre el maxDuration del servidor', () => {
     expect(TOPE_CORTO_MS).toBeLessThanOrEqual(30_000)
-    const mayor = Math.max(...rutas.filter((r) => !r.url.startsWith('/api/cron/')).map((r) => Number(/export const maxDuration = (\d+)/.exec(r.src)?.[1] ?? 0)))
+    // Cada ruta, contra su propio tope: el del navegador tiene que cubrir el `maxDuration` de esa ruta.
+    const cortas = rutas
+      .filter((r) => !r.url.startsWith('/api/cron/'))
+      .filter((r) => topeDeTiempoParaRuta(r.url) > TOPE_CORTO_MS) // las comunes no declaran un maxDuration largo
+      .filter((r) => topeDeTiempoParaRuta(r.url) <= Number(/export const maxDuration = (\d+)/.exec(r.src)?.[1] ?? 0) * 1000)
+      .map((r) => r.url)
+    expect(cortas, 'el tope del navegador no cubre el maxDuration de la ruta').toEqual([])
+    const mayor = Math.max(...rutas.filter((r) => !r.url.startsWith('/api/cron/') && topeDeTiempoParaRuta(r.url) === TOPE_LARGO_MS).map((r) => Number(/export const maxDuration = (\d+)/.exec(r.src)?.[1] ?? 0)))
     expect(TOPE_LARGO_MS).toBeGreaterThan(mayor * 1000)
   })
 

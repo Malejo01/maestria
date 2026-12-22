@@ -22,12 +22,30 @@ import type { Sql } from './lib/db-target'
 import {
   estimarCostoDelBanco,
   PREGUNTAS_POR_TEMA_DEL_BANCO,
-  temasDelPrograma,
   type CostosDelBanco,
   type EstimacionDelBanco,
   type TemaDelBanco,
 } from '../lib/programas-compartidos-banco'
-import { preguntasDelTema, stockDelPrograma, sumarAlBanco, type PreguntaParaSumar, type ResultadoDeSumar } from '../lib/programas-compartidos-banco-server'
+import {
+  armarLote,
+  generarTemaConIA,
+  preguntasDelTema,
+  seleccionarTemas,
+  stockDelPrograma,
+  sumarAlBanco,
+  type ContextoDelLote,
+  type DepsDelLote,
+  type EstadoDelLote,
+  type FilaDeUso,
+  type LlamadaDeIA,
+  type ProgramaDelLote,
+  type ResultadoDelScript,
+} from '../lib/programas-compartidos-banco-server'
+
+// COM2g · El armado de un lote vive en `lib/programas-compartidos-banco-server.ts` y lo comparten este script y la ruta del admin.
+// Se re-exporta para que los tests y quien importaba desde acá sigan igual.
+export { armarLote, seleccionarTemas }
+export type { ContextoDelLote, EstadoDelLote, FilaDeUso, LlamadaDeIA, ProgramaDelLote, ResultadoDelScript }
 
 // ─── Argumentos ──────────────────────────────────────────────────────────────
 
@@ -71,48 +89,7 @@ export function leerArgumentos(argv: string[]): Argumentos {
   return { programa, unidad, estimar, real, maxUsd, usuario: valorDe(argv, 'usuario') ?? USUARIO_DE_PRUEBA }
 }
 
-// ─── Temas ───────────────────────────────────────────────────────────────────
-
-/** Los temas del programa, o solo los de la unidad `unidad` (desde 1, en el orden del temario). */
-export function seleccionarTemas(temario: unknown, unidad: number | null): TemaDelBanco[] {
-  const temas = temasDelPrograma(temario)
-  if (unidad === null) return temas
-  const unidades = [...new Set(temas.map((t) => t.unidadClave))]
-  const clave = unidades[unidad - 1]
-  if (!clave) throw new Error(`El programa tiene ${unidades.length} unidad(es): la unidad ${unidad} no existe.`)
-  return temas.filter((t) => t.unidadClave === clave)
-}
-
 // ─── El gasto y el corte ─────────────────────────────────────────────────────
-
-export interface FilaDeUso {
-  userId: string
-  isGuest: boolean
-  endpoint: 'banco_programa'
-  model: string
-  status: 'ok' | 'error'
-  inputTokens: number
-  outputTokens: number
-  costUsd: number
-}
-
-export interface LlamadaDeIA {
-  uso: 'generar_cuestionario' | 'verificar_pregunta'
-  modelo: string
-  entrada: number
-  salida: number
-  ok: boolean
-}
-
-/** Lo que recibe quien llama a la IA: la señal de corte y cómo anotar cada llamada. */
-export interface ContextoDelLote {
-  señal: AbortSignal
-  /** Anota una llamada (tokens × tarifa), suma al gasto y, si llega al tope, corta el lote. Devuelve el costo de esa llamada. */
-  cobrar(llamada: LlamadaDeIA): number
-  /** Modelos que van a anotarse. */
-  modeloDeGeneracion: string
-  modeloDelVerificador: string
-}
 
 /** Una fila de `ai_usage_log`. Nunca lanza: un problema de anotación no tira el lote. */
 export async function escribirUso(sql: Sql, fila: FilaDeUso): Promise<void> {
@@ -128,40 +105,10 @@ export async function escribirUso(sql: Sql, fila: FilaDeUso): Promise<void> {
 
 // ─── El lote ─────────────────────────────────────────────────────────────────
 
-export interface ProgramaDelLote {
-  id: number
-  slug: string | null
-  nombre: string
-  carrera: string
-  nivel: string
-  anio: number | null
-  institucionId: number | null
-  temario: unknown
-}
-
-export type EstadoDelLote = 'terminado' | 'cortado' | 'fallido'
-
-export interface ResultadoDelScript {
-  estado: EstadoDelLote
-  gastadoUsd: number
-  preguntasNuevas: number
-  descartadas: number
-  estimacion: EstimacionDelBanco
-}
-
-export interface DepsDelScript {
-  /** El modelo de un uso. Solo se llama con `--real --max-usd`: es lo que «construye» un modelo. */
-  modeloPara(uso: 'generar_cuestionario' | 'verificar_pregunta'): { proveedor: 'google' | 'anthropic'; id: string }
+/** Lo del script además de lo que comparte con la ruta: cargar el programa, leer los costos. */
+export interface DepsDelScript extends DepsDelLote {
   cargarPrograma(clave: string): Promise<ProgramaDelLote | null>
   costos(): Promise<CostosDelBanco>
-  stockDeTema(programaId: number, temaClave: string): Promise<{ activas: number; previas: string[] }>
-  abrirLote(lote: { programaId: number; unidadClave: string | null; pedidoPor: string; estimadoUsd: number; topeUsd: number }): Promise<number>
-  cerrarLote(id: number, cierre: { estado: EstadoDelLote; gastadoUsd: number; preguntasNuevas: number; descartadas: number }): Promise<void>
-  sumar(programaId: number, preguntas: PreguntaParaSumar[], origen: 'lote'): Promise<ResultadoDeSumar>
-  generarTema(args: { programa: ProgramaDelLote; tema: TemaDelBanco; cantidad: number; previas: string[]; ctx: ContextoDelLote }): Promise<{ preguntas: PreguntaParaSumar[]; descartadas: number }>
-  precio(modelo: string, entrada: number, salida: number): number
-  anotarUso(fila: FilaDeUso): Promise<void>
-  log(mensaje: string): void
 }
 
 const dolar = (n: number) => `USD ${n.toFixed(4)}`
@@ -172,62 +119,6 @@ function imprimirEstimacion(d: DepsDelScript, programa: ProgramaDelLote, temas: 
   for (const t of temas) d.log(`  - ${t.unidadNombre} / ${t.temaNombre}`)
   d.log(`${PREGUNTAS_POR_TEMA_DEL_BANCO} preguntas por tema → ${e.generaciones} generaciones (con el descarte del verificador, la dedup y BW0).`)
   d.log(`Estimado: ${dolar(e.medianaUsd)} de mediana, ${dolar(e.p90Usd)} de p90${e.sinMedir ? ' (sin medir: sale de la tarifa con tokens supuestos)' : ''}.`)
-}
-
-/** C266 · Un lote: tema por tema, hasta el tope. */
-export async function armarLote(entrada: { programa: ProgramaDelLote; temas: TemaDelBanco[]; unidad: number; maxUsd: number; usuario: string; estimacion: EstimacionDelBanco }, d: DepsDelScript): Promise<ResultadoDelScript> {
-  const { programa, temas, maxUsd, usuario, estimacion } = entrada
-  const controlador = new AbortController()
-  let gastado = 0
-  const anotaciones: Promise<void>[] = []
-  const gen = d.modeloPara('generar_cuestionario')
-  const ver = d.modeloPara('verificar_pregunta')
-
-  const ctx: ContextoDelLote = {
-    señal: controlador.signal,
-    modeloDeGeneracion: gen.id,
-    modeloDelVerificador: ver.id,
-    cobrar: (llamada) => {
-      const costo = d.precio(llamada.modelo, llamada.entrada, llamada.salida)
-      gastado += costo
-      anotaciones.push(d.anotarUso({ userId: usuario, isGuest: false, endpoint: 'banco_programa', model: llamada.modelo, status: llamada.ok ? 'ok' : 'error', inputTokens: llamada.entrada, outputTokens: llamada.salida, costUsd: costo }))
-      if (gastado >= maxUsd && !controlador.signal.aborted) {
-        d.log(`Tope de gasto alcanzado (${dolar(gastado)} de ${dolar(maxUsd)}): se corta.`)
-        controlador.abort()
-      }
-      return costo
-    },
-  }
-
-  const unidadClave = temas[0]?.unidadClave ?? null
-  const id = await d.abrirLote({ programaId: programa.id, unidadClave, pedidoPor: usuario, estimadoUsd: estimacion.p90Usd, topeUsd: maxUsd })
-  let nuevas = 0
-  let descartadas = 0
-  try {
-    for (const tema of temas) {
-      if (controlador.signal.aborted) break
-      const { activas, previas } = await d.stockDeTema(programa.id, tema.temaClave)
-      const cantidad = PREGUNTAS_POR_TEMA_DEL_BANCO - activas
-      if (cantidad <= 0) {
-        d.log(`  ${tema.temaNombre}: ya tiene ${activas}, se saltea.`)
-        continue
-      }
-      const r = await d.generarTema({ programa, tema, cantidad, previas, ctx })
-      const sumado = r.preguntas.length ? await d.sumar(programa.id, r.preguntas, 'lote') : null
-      const entraron = sumado?.nuevas ?? 0
-      nuevas += entraron
-      descartadas += r.descartadas + (r.preguntas.length - entraron)
-      d.log(`  ${tema.temaNombre}: ${entraron} nuevas, ${r.descartadas + (r.preguntas.length - entraron)} descartadas. Gastado: ${dolar(gastado)}.`)
-    }
-    await Promise.all(anotaciones)
-    const estado: EstadoDelLote = controlador.signal.aborted ? 'cortado' : 'terminado'
-    await d.cerrarLote(id, { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas })
-    return { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas, estimacion }
-  } catch (error) {
-    await Promise.allSettled(anotaciones)
-    await d.cerrarLote(id, { estado: 'fallido', gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas }).catch(() => {})
-    throw error
-  }
 }
 
 /** La corrida entera, con todo lo de afuera inyectado (los tests la usan con la IA simulada). */
@@ -261,73 +152,6 @@ export async function ejecutar(argv: string[], d: DepsDelScript): Promise<Result
 }
 
 // ─── Lo de verdad (base, IA) ─────────────────────────────────────────────────
-
-/**
- * La generación de verdad de UN tema: `generateQuiz` con el verificador en `soloVerificadas`. Junta cada pregunta apenas sale
- * (así, si el tope corta, lo ya verificado igual se conserva) y cobra cada llamada al contexto del lote.
- */
-async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: TemaDelBanco; cantidad: number; previas: string[]; ctx: ContextoDelLote }): Promise<{ preguntas: PreguntaParaSumar[]; descartadas: number }> {
-  const { programa, tema, cantidad, previas, ctx } = args
-  const { generateQuiz } = await import('../lib/quiz-generation')
-  const { esVerificable } = await import('../lib/verificar-pregunta')
-  const estados = new Map<string, string>()
-  const preguntas: PreguntaParaSumar[] = []
-  let descartadas = 0
-  try {
-    await generateQuiz(
-      {
-        subject: programa.nombre,
-        subjectUnits: [{ name: tema.unidadNombre, topics: [{ name: tema.temaNombre }] }],
-        topics: [{ id: 'banco-1', name: tema.temaNombre }],
-        mode: 'practico',
-        previousQuestions: previas.map((question) => ({ question })),
-        questionCount: Math.min(50, Math.max(1, cantidad)),
-        nivel: programa.nivel,
-        grado: programa.anio ? String(programa.anio) : undefined,
-        carrera: programa.carrera,
-        difficulty: 'intermedio',
-        explicitQuestionTypes: [],
-      },
-      (usage) => {
-        ctx.cobrar({ uso: 'generar_cuestionario', modelo: ctx.modeloDeGeneracion, entrada: usage?.inputTokens ?? 0, salida: usage?.outputTokens ?? 0, ok: true })
-      },
-      { descarte: () => void descartadas++ },
-      {
-        signal: ctx.señal,
-        verificador: {
-          soloVerificadas: true,
-          alUso: ({ ok, usage }) => {
-            ctx.cobrar({ uso: 'verificar_pregunta', modelo: ctx.modeloDelVerificador, entrada: usage?.inputTokens ?? 0, salida: usage?.outputTokens ?? 0, ok })
-          },
-          alVeredicto: ({ pregunta, estado }) => {
-            estados.set(String(pregunta.question ?? ''), estado)
-          },
-        },
-        enVivo: {
-          alPregunta: ({ pregunta, sinVerificar }) => {
-            const q = pregunta as unknown as Record<string, unknown>
-            if (sinVerificar) {
-              descartadas++
-              return
-            }
-            const estado = estados.get(String(q.question ?? ''))
-            // Una verificable solo entra con veredicto «ok»; el resto de los tipos no tiene clave única (`no_aplica`).
-            const verificacion = esVerificable(q as { type?: string }) ? (estado === 'ok' ? 'ok' : null) : 'no_aplica'
-            if (!verificacion) {
-              descartadas++
-              return
-            }
-            preguntas.push({ unidadNombre: tema.unidadNombre, temaNombre: tema.temaNombre, pregunta: q, verificacion, modelo: ctx.modeloDeGeneracion })
-          },
-        },
-      },
-    )
-  } catch (error) {
-    // Un corte por el tope no es un error: lo que ya salió verificado se conserva. Cualquier otra cosa sí.
-    if (!ctx.señal.aborted) throw error
-  }
-  return { preguntas, descartadas }
-}
 
 async function armarDepsReales(sql: Sql, usuario: string): Promise<DepsDelScript> {
   const modelos = await import('../lib/modelos-ia')

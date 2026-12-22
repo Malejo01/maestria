@@ -1,0 +1,223 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// Todo ficticio. La IA va simulada: ningún modelo real se construye ni se llama.
+const { viewer, sqlMock, generarTema, obtenerPrograma, modelo, capturar } = vi.hoisted(() => ({
+  viewer: { actual: null as null | { id: string; email: string | null; isGuest: boolean } },
+  sqlMock: vi.fn(),
+  generarTema: vi.fn(),
+  obtenerPrograma: vi.fn(),
+  modelo: { proveedor: 'anthropic' as 'anthropic' | 'google' },
+  capturar: vi.fn(),
+}))
+vi.mock('@/lib/auth-session', () => ({ getViewer: async () => viewer.actual }))
+vi.mock('@/lib/db', () => ({ sql: Object.assign(sqlMock, { query: async () => [] }) }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: capturar }))
+vi.mock('@/lib/programas-compartidos-server', () => ({ obtenerPrograma }))
+vi.mock('@/lib/modelos-ia', () => ({
+  modeloPara: () => ({ proveedor: modelo.proveedor }),
+  idModeloPara: () => 'claude-haiku-5-5',
+}))
+vi.mock('@/lib/programas-compartidos-banco-server', async (importar) => ({
+  ...(await importar<typeof import('@/lib/programas-compartidos-banco-server')>()),
+  generarTemaConIA: generarTema,
+}))
+
+import { olvidarLa080 } from '@/lib/programas-compartidos-banco-server'
+import { PATCH, POST, maxDuration } from './route'
+
+const PROGRAMA = {
+  id: 7,
+  slug: 'ficticio',
+  nombre: 'Materia ficticia',
+  carrera: '',
+  nivel: 'Superior',
+  anio: 1,
+  estado: 'publicado',
+  temario: [
+    { id: 'u-1', name: 'Límites', topics: [{ id: 'u-1-t-1', name: 'Tema A' }] },
+    { id: 'u-2', name: 'Derivadas', topics: [{ id: 'u-2-t-1', name: 'Tema C' }] },
+  ],
+}
+
+let lotesCorriendo = false
+let escrituras: { sql: string; valores: unknown[] }[] = []
+
+function baseSimulada() {
+  sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+    const q = partes.join('?')
+    escrituras.push({ sql: q, valores })
+    if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+    if (q.includes('FROM programas_compartidos')) return [{ institucion_id: 3 }]
+    if (q.includes('INSERT INTO banco_programa_lotes')) {
+      if (lotesCorriendo) throw Object.assign(new Error('duplicate key'), { code: '23505' })
+      return [{ id: 11 }]
+    }
+    if (q.includes('GROUP BY')) return []
+    if (q.includes('SELECT tema_clave, firma_numerica')) return []
+    if (q.includes('INSERT INTO banco_programa_preguntas')) return (valores[7] as string[]).map((_, i) => ({ id: i + 1 }))
+    return []
+  })
+}
+
+const pedido = (cuerpo: unknown, metodo = 'POST') => new Request('http://x/api/admin/programas/ficticio/banco', { method: metodo, body: JSON.stringify(cuerpo) })
+const params = (clave = 'ficticio') => ({ params: Promise.resolve({ clave }) })
+const post = (cuerpo: unknown) => POST(pedido(cuerpo), params())
+const iaLlamada = () => generarTema.mock.calls.length > 0
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  olvidarLa080()
+  vi.stubEnv('ADMIN_EMAILS', 'admin@ejemplo.test')
+  vi.stubEnv('MAESTRIA_BANCO_DEL_PROGRAMA', '1')
+  vi.stubEnv('MAESTRIA_BANCO_TOPE_USD_POR_LOTE', '0.5')
+  viewer.actual = { id: 'admin-ficticio', email: 'admin@ejemplo.test', isGuest: false }
+  modelo.proveedor = 'anthropic'
+  lotesCorriendo = false
+  escrituras = []
+  obtenerPrograma.mockResolvedValue(PROGRAMA)
+  baseSimulada()
+  generarTema.mockResolvedValue({ preguntas: [], descartadas: 0 })
+})
+afterEach(() => vi.unstubAllEnvs())
+
+describe('POST /api/admin/programas/[clave]/banco (COM2g)', () => {
+  it('maxDuration es 300', () => {
+    expect(maxDuration).toBe(300)
+  })
+
+  it('403 si no sos admin: sin sesión, con una cuenta común o como invitado, y no se toca nada', async () => {
+    for (const quien of [null, { id: 'u1', email: 'alumna@ejemplo.test', isGuest: false }, { id: 'g1', email: null, isGuest: true }]) {
+      viewer.actual = quien
+      const res = await post({ unidad: 1, estimadoVisto: 1 })
+      expect(res.status).toBe(403)
+    }
+    expect(sqlMock).not.toHaveBeenCalled()
+    expect(iaLlamada()).toBe(false)
+  })
+
+  it('400 si falta estimadoVisto, o si no es un número, o si la unidad no es válida', async () => {
+    for (const cuerpo of [{ unidad: 1 }, { unidad: 1, estimadoVisto: 'mucho' }, { unidad: 1, estimadoVisto: -1 }, { estimadoVisto: 1 }, { unidad: 0, estimadoVisto: 1 }, { unidad: 1.5, estimadoVisto: 1 }]) {
+      const res = await post(cuerpo)
+      expect(res.status, JSON.stringify(cuerpo)).toBe(400)
+    }
+    expect((await POST(new Request('http://x', { method: 'POST', body: 'no es json' }), params())).status).toBe(400)
+    expect(iaLlamada()).toBe(false)
+    expect(escrituras.some((e) => e.sql.includes('INSERT INTO banco_programa_lotes'))).toBe(false)
+  })
+
+  it('sin la variable del tope no hay armado: 404, sin abrir lote ni llamar a la IA', async () => {
+    vi.stubEnv('MAESTRIA_BANCO_TOPE_USD_POR_LOTE', '')
+    const res = await post({ unidad: 1, estimadoVisto: 1 })
+    expect(res.status).toBe(404)
+    expect(iaLlamada()).toBe(false)
+  })
+
+  it('sin MAESTRIA_BANCO_DEL_PROGRAMA o sin la 080: 404', async () => {
+    vi.stubEnv('MAESTRIA_BANCO_DEL_PROGRAMA', '')
+    expect((await post({ unidad: 1, estimadoVisto: 1 })).status).toBe(404)
+    vi.stubEnv('MAESTRIA_BANCO_DEL_PROGRAMA', '1')
+    olvidarLa080()
+    sqlMock.mockImplementation(async () => [{ preguntas: null, servidas: null, lotes: null }])
+    expect((await post({ unidad: 1, estimadoVisto: 1 })).status).toBe(404)
+    expect(iaLlamada()).toBe(false)
+  })
+
+  it('409 con un lote «corriendo» del mismo programa (el índice único de la 080), sin llamar a la IA', async () => {
+    lotesCorriendo = true
+    const res = await post({ unidad: 1, estimadoVisto: 1000 })
+    expect(res.status).toBe(409)
+    expect((await res.json()).codigo).toBe('lote_corriendo')
+    expect(iaLlamada()).toBe(false)
+  })
+
+  it('se niega con Gemini (la tanda lo tiene en USD 0): nada se abre ni se llama', async () => {
+    modelo.proveedor = 'google'
+    const res = await post({ unidad: 1, estimadoVisto: 1000 })
+    expect(res.status).toBe(503)
+    expect(iaLlamada()).toBe(false)
+    expect(escrituras.some((e) => e.sql.includes('INSERT INTO banco_programa_lotes'))).toBe(false)
+  })
+
+  it('si el estimado de ahora es mayor que el que vio, no gasta: 409 con el estimado nuevo', async () => {
+    const res = await post({ unidad: 1, estimadoVisto: 0.000001 })
+    expect(res.status).toBe(409)
+    expect((await res.json()).codigo).toBe('estimado_cambio')
+    expect(iaLlamada()).toBe(false)
+  })
+
+  it('con la IA simulada corta en el tope de la variable y anota banco_programa en ai_usage_log', async () => {
+    vi.stubEnv('MAESTRIA_BANCO_TOPE_USD_POR_LOTE', '0.05')
+    let llamadas = 0
+    generarTema.mockImplementation(async ({ ctx }: { ctx: { señal: AbortSignal; cobrar: (l: unknown) => number } }) => {
+      while (!ctx.señal.aborted && llamadas < 20) {
+        llamadas++
+        ctx.cobrar({ uso: 'generar_cuestionario', modelo: 'claude-haiku-5-5', entrada: 1_000_000, salida: 100_000, ok: true })
+      }
+      return { preguntas: [], descartadas: 0 }
+    })
+    const res = await post({ unidad: 1, estimadoVisto: 1000 })
+    expect(res.status).toBe(200)
+    const cuerpo = await res.json()
+    expect(cuerpo.estado).toBe('cortado')
+    expect(llamadas).toBe(1) // la primera llamada ya pasa el tope: ninguna más
+    expect(cuerpo.gastadoUsd).toBeGreaterThanOrEqual(0.05)
+    const usos = escrituras.filter((e) => e.sql.includes('INSERT INTO ai_usage_log'))
+    expect(usos).toHaveLength(1)
+    expect(usos[0].valores).toContain('banco_programa')
+    expect(usos[0].valores).toContain('admin-ficticio')
+    // El lote se abre con el tope de la variable y se cierra «cortado».
+    const apertura = escrituras.find((e) => e.sql.includes('INSERT INTO banco_programa_lotes'))
+    expect(apertura?.valores).toContain(0.05)
+    const cierre = escrituras.find((e) => e.sql.includes('UPDATE banco_programa_lotes'))
+    expect(cierre?.valores).toContain('cortado')
+  })
+
+  it('un lote que termina devuelve «terminado» y suma las preguntas que entraron', async () => {
+    generarTema.mockResolvedValue({
+      preguntas: [{ unidadNombre: 'Límites', temaNombre: 'Tema A', pregunta: { type: 'multiple_choice', question: '¿Cuánto es 3 más 4?', options: ['5', '6', '7', '8'], correctAnswer: 2, explanation: 'porque sí' }, verificacion: 'ok', modelo: 'claude-haiku-5-5' }],
+      descartadas: 0,
+    })
+    const res = await post({ unidad: 1, estimadoVisto: 1000 })
+    expect(res.status).toBe(200)
+    const cuerpo = await res.json()
+    expect(cuerpo).toMatchObject({ estado: 'terminado', preguntasNuevas: 1 })
+    expect(typeof cuerpo.faltan).toBe('number')
+  })
+})
+
+describe('PATCH /api/admin/programas/[clave]/banco: retirar una pregunta (COM2g)', () => {
+  const patch = (cuerpo: unknown) => PATCH(pedido(cuerpo, 'PATCH'), params())
+
+  it('403 si no sos admin', async () => {
+    viewer.actual = { id: 'u1', email: 'alumna@ejemplo.test', isGuest: false }
+    expect((await patch({ preguntaId: 3 })).status).toBe(403)
+    expect(sqlMock).not.toHaveBeenCalled()
+  })
+
+  it('400 sin un preguntaId entero', async () => {
+    expect((await patch({})).status).toBe(400)
+    expect((await patch({ preguntaId: 'x' })).status).toBe(400)
+    expect((await patch({ preguntaId: 0 })).status).toBe(400)
+  })
+
+  it('retira la pregunta solo si es de este programa', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      escrituras.push({ sql: q, valores })
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      if (q.includes('UPDATE banco_programa_preguntas')) return [{ id: 3 }]
+      return []
+    })
+    const res = await patch({ preguntaId: 3 })
+    expect(res.status).toBe(200)
+    const update = escrituras.find((e) => e.sql.includes('UPDATE banco_programa_preguntas'))
+    expect(update?.valores).toContain(3)
+    expect(update?.valores).toContain(7) // el id del programa
+    expect(update?.sql).toMatch(/programa_id/)
+  })
+
+  it('404 si la pregunta no existe, ya estaba retirada o es de otro programa', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => (partes.join('?').includes('to_regclass') ? [{ preguntas: 'a', servidas: 'b', lotes: 'c' }] : []))
+    expect((await patch({ preguntaId: 99 })).status).toBe(404)
+  })
+})

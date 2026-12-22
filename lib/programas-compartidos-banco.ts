@@ -157,3 +157,86 @@ export function costosPorTarifa(precio: (modelo: string, entrada: number, salida
     sinMedir: true,
   }
 }
+
+// ─── COM2g · Lo que muestra «Banco de preguntas» en /admin/programas/[clave] ─────────────────────────────────────
+
+/** Las preguntas activas y retiradas de un tema (de `stockCompletoDelPrograma`). */
+export interface StockCompletoDeTema {
+  temaClave: string
+  temaNombre: string
+  unidadClave: string
+  activas: number
+  retiradas: number
+}
+
+/** Una pregunta activa para la lista de «Retirar»: el enunciado y la clave, nunca la respuesta. */
+export interface PreguntaParaAdmin {
+  id: number
+  temaClave: string
+  tipo: string
+  texto: string
+  huella: string
+}
+
+export interface TemaDeLaVista {
+  clave: string
+  nombre: string
+  activas: number
+  retiradas: number
+  preguntas: PreguntaParaAdmin[]
+}
+
+export interface UnidadDeLaVista {
+  /** Desde 1, en el orden del temario: es el `--unidad` del script y el `unidad` de la API. */
+  numero: number
+  nombre: string
+  /** Cuántas preguntas faltan para que cada tema llegue a `PREGUNTAS_POR_TEMA_DEL_BANCO`. */
+  faltan: number
+  /** Lo que costaría armarla entera (mediana y p90). `null` si no hay costos o no se arma desde acá. */
+  estimado: { medianaUsd: number; p90Usd: number; sinMedir: boolean } | null
+  temas: TemaDeLaVista[]
+}
+
+export interface VistaDelBanco {
+  unidades: UnidadDeLaVista[]
+  /** Lo que quedó guardado de un tema que ya no está en el temario (se renombró o se quitó). */
+  sinTema: TemaDeLaVista[]
+}
+
+/**
+ * Junta el temario del programa con el stock del banco. El stock se ancla por la clave del NOMBRE del tema (C263), así que un
+ * tema renombrado deja sus preguntas en `sinTema` y el tema nuevo arranca en 0. Pura: nada de base ni de IA.
+ */
+export function armarVistaDelBanco(params: {
+  temario: unknown
+  stock: readonly StockCompletoDeTema[]
+  preguntas: readonly PreguntaParaAdmin[]
+  costos: CostosDelBanco | null
+}): VistaDelBanco {
+  const temas = temasDelPrograma(params.temario)
+  const porClave = new Map(params.stock.map((s) => [s.temaClave, s]))
+  const preguntasDe = (clave: string) => params.preguntas.filter((p) => p.temaClave === clave)
+
+  const claves = [...new Set(temas.map((t) => t.unidadClave))]
+  const unidades: UnidadDeLaVista[] = claves.map((unidadClave, i) => {
+    const deLaUnidad = temas.filter((t) => t.unidadClave === unidadClave)
+    const vista: TemaDeLaVista[] = deLaUnidad.map((t) => {
+      const s = porClave.get(t.temaClave)
+      return { clave: t.temaClave, nombre: t.temaNombre, activas: s?.activas ?? 0, retiradas: s?.retiradas ?? 0, preguntas: preguntasDe(t.temaClave) }
+    })
+    const estimacion = params.costos ? estimarCostoDelBanco({ temas: deLaUnidad.length, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, costos: params.costos }) : null
+    return {
+      numero: i + 1,
+      nombre: deLaUnidad[0].unidadNombre,
+      faltan: vista.reduce((suma, t) => suma + Math.max(0, PREGUNTAS_POR_TEMA_DEL_BANCO - t.activas), 0),
+      estimado: estimacion ? { medianaUsd: estimacion.medianaUsd, p90Usd: estimacion.p90Usd, sinMedir: estimacion.sinMedir } : null,
+      temas: vista,
+    }
+  })
+
+  const delTemario = new Set(temas.map((t) => t.temaClave))
+  const sinTema = params.stock
+    .filter((s) => !delTemario.has(s.temaClave))
+    .map((s) => ({ clave: s.temaClave, nombre: s.temaNombre, activas: s.activas, retiradas: s.retiradas, preguntas: preguntasDe(s.temaClave) }))
+  return { unidades, sinTema }
+}
