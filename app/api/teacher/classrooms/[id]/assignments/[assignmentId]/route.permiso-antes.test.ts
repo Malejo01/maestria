@@ -11,6 +11,8 @@ vi.mock('@/lib/classrooms-server', async (original) => ({ ...(await original<typ
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/alumnos-docente-server', () => ({ invitadosSinEntrarDelGrupo: m.invitados }))
 vi.mock('@/lib/destinatarios-server', () => ({ conDestinatarios: vi.fn(async (f: unknown[]) => f) }))
+// EQB3.2 · «En vivo» (quién empezó) tiene su propia lectura y su propio test: acá se cuentan sólo la tarea y los alumnos.
+vi.mock('@/lib/en-vivo-server', () => ({ leerEnVivo: vi.fn(async () => null) }))
 vi.mock('@/lib/db', () => ({ sql: (...a: unknown[]) => m.sql(...a) }))
 
 import { GET } from './route'

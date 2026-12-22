@@ -24,13 +24,15 @@ export interface FilaDePlanilla {
   /** ISO, o `null` si nunca hizo nada. */
   ultimaActividad: string | null
   temasFlojos: number
+  /** EQB3.2 · Sólo en la planilla de una tarea: hecha, empezó (adentro, sin entregar) o sin empezar. */
+  estado?: 'hecha' | 'empezo' | 'sin_empezar'
 }
 
 export const COLUMNAS = ['alumno', 'resueltos', 'promedio', 'mejor', 'practica', 'actividad', 'temas'] as const
 export type Columna = (typeof COLUMNAS)[number]
 export type Direccion = 'asc' | 'desc'
 
-export const FILTROS = ['todos', 'nada', 'debajo', 'flojos'] as const
+export const FILTROS = ['todos', 'nada', 'debajo', 'flojos', 'empezaron', 'sinEmpezar'] as const
 export type Filtro = (typeof FILTROS)[number]
 
 export interface EstadoDePlanilla {
@@ -118,6 +120,10 @@ export function pasaElFiltro(fila: FilaDePlanilla, filtro: Filtro): boolean {
       return fila.promedio !== null && fila.promedio < NOTA_DE_APROBACION
     case 'flojos':
       return fila.temasFlojos > 0
+    case 'empezaron':
+      return fila.estado === 'empezo'
+    case 'sinEmpezar':
+      return fila.estado === 'sin_empezar'
   }
 }
 
@@ -145,6 +151,8 @@ export function cuantasPorFiltro(filas: FilaDePlanilla[]): Record<Filtro, number
     nada: filas.filter((f) => pasaElFiltro(f, 'nada')).length,
     debajo: filas.filter((f) => pasaElFiltro(f, 'debajo')).length,
     flojos: filas.filter((f) => pasaElFiltro(f, 'flojos')).length,
+    empezaron: filas.filter((f) => pasaElFiltro(f, 'empezaron')).length,
+    sinEmpezar: filas.filter((f) => pasaElFiltro(f, 'sinEmpezar')).length,
   }
 }
 

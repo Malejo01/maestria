@@ -84,6 +84,19 @@ export interface AlumnoEnTarea {
   ultimo: string | null
   /** BM2b: los aciertos del mejor intento (null si no hay ninguno calificado). */
   aciertos?: { correctas: number; total: number } | null
+  /** EQB3.2 · Hecha, empezó (adentro sin entregar) o sin empezar; sin el dato (ruta vieja), se deduce de los intentos. */
+  estado?: 'hecha' | 'empezo' | 'sin_empezar'
+  respondidas?: number | null
+  total?: number | null
+}
+
+/** EQB3.2 · «Hecha», «Empezó (3 de 5)» o «Sin empezar». */
+export function estadoDeAlumno(a: Pick<AlumnoEnTarea, 'intentos' | 'estado'>): 'hecha' | 'empezo' | 'sin_empezar' {
+  return a.estado ?? (a.intentos > 0 ? 'hecha' : 'sin_empezar')
+}
+export function textoDeEstado(a: AlumnoEnTarea): string {
+  const e = estadoDeAlumno(a)
+  return e === 'hecha' ? T.estado.hecha : e === 'empezo' ? T.estado.empezo(a.respondidas ?? null, a.total ?? null) : T.estado.sinEmpezar
 }
 
 type FilaDeTarea = FilaDePlanilla & { alumno: AlumnoEnTarea }
@@ -100,6 +113,7 @@ export function filasDeTarea(alumnos: AlumnoEnTarea[]): FilaDeTarea[] {
     mejor: alumno.mejor,
     ultimaActividad: alumno.ultimo,
     temasFlojos: 0,
+    estado: estadoDeAlumno(alumno),
     alumno,
   }))
 }
@@ -178,6 +192,7 @@ export function PlanillaDeTarea({
       [...T.columnas],
       ...visibles.map(({ alumno }) => [
         alumno.nombre,
+        textoDeEstado(alumno),
         String(alumno.intentos),
         notaCsv(alumno.mejor),
         notaCsv(alumno.promedio),
@@ -208,9 +223,16 @@ export function PlanillaDeTarea({
             filtros={[
               { id: 'todos', etiqueta: T.filtros.todos(cuantas.todos) },
               { id: 'nada', etiqueta: T.filtros.nada(cuantas.nada) },
+              { id: 'empezaron', etiqueta: T.filtros.empezaron(cuantas.empezaron) },
+              { id: 'sinEmpezar', etiqueta: T.filtros.sinEmpezar(cuantas.sinEmpezar) },
               { id: 'debajo', etiqueta: T.filtros.debajo(NOTA_DE_APROBACION, cuantas.debajo) },
             ]}
           />
+          {cuantas.empezaron + cuantas.sinEmpezar + invitados > 0 && (
+            <p className="cuerpo-s font-semibold text-texto" data-faltan-resumen="">
+              {T.faltanResumen(cuantas.empezaron + cuantas.sinEmpezar + invitados, cuantas.empezaron, cuantas.sinEmpezar + invitados)}
+            </p>
+          )}
           <p className="nota text-texto-suave" aria-live="polite">
             {TP.mostrando(visibles.length, todas.length)}
           </p>
@@ -222,6 +244,7 @@ export function PlanillaDeTarea({
               <thead className="max-sm:hidden" role="rowgroup">
                 <tr role="row">
                   <EncabezadoOrdenable columna="alumno" etiqueta={T.alumno} estado={estado} onCambiar={cambiar} className={C.esquina} />
+                  <th scope="col" role="columnheader" className={cn(C.encabezado, 'nota px-3 py-2 text-left font-semibold uppercase tracking-wider text-texto-suave')}>{T.estado.columna}</th>
                   <EncabezadoOrdenable columna="resueltos" etiqueta={T.intentos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="mejor" etiqueta={T.nota} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="actividad" etiqueta={T.ultima} estado={estado} onCambiar={cambiar} className={C.encabezado} />
@@ -230,7 +253,7 @@ export function PlanillaDeTarea({
               <tbody role="rowgroup" className="max-sm:flex max-sm:flex-col max-sm:gap-2 max-sm:p-2">
                 {visibles.length === 0 && (
                   <tr role="row">
-                    <td role="cell" colSpan={4} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
+                    <td role="cell" colSpan={5} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
                       {TP.ningunoCoincide}
                     </td>
                   </tr>
@@ -271,6 +294,7 @@ export function PlanillaDeTarea({
                         </span>
                       )}
                     </th>
+                    <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo> {textoDeEstado(alumno)}</td>
                     <td role="cell" className={cn(C.celda, 'tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.intentos}</Rotulo> {alumno.intentos}</td>
                     <td role="cell" className={cn(C.celda, 'font-semibold tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.nota}</Rotulo> {formatScore(alumno.mejor, false)}</td>
                     <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-texto-suave', CELDA_DE_TARJETA)}><Rotulo>{T.ultima}</Rotulo> {formatDateTime(alumno.ultimo)}</td>

@@ -166,12 +166,66 @@ describe('PlanillaDeTarea · EQB2.2 · tarjetas por debajo de sm', () => {
     const fila = document.querySelector('[data-fila-de-alumno]')!
     expect(fila.className).toContain('max-sm:rounded-md')
     expect(fila.getAttribute('role')).toBe('row')
-    expect(fila.querySelector('td')!.textContent).toContain(PAGINA_DEL_GRUPO.tareas.planilla.intentos)
+    expect(fila.querySelector('td')!.textContent).toContain(PAGINA_DEL_GRUPO.tareas.planilla.estado.columna)
+    expect(fila.querySelectorAll('td')[1].textContent).toContain(PAGINA_DEL_GRUPO.tareas.planilla.intentos)
     expect(document.querySelector('thead')!.className).toContain('max-sm:hidden')
     expect(screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor }).parentElement!.className).toContain('sm:hidden')
     expect(document.querySelector('[data-recordarle-en-fila]')!.className).toContain('max-sm:hidden')
     await userEvent.setup().click(screen.getByRole('button', { name: 'Más acciones para Ana' }))
     expect(screen.getByRole('menuitem', { name: 'Recordarle' })).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: 'Copiar el mensaje' })).toBeTruthy()
+  })
+})
+
+describe('PlanillaDeTarea · EQB3.2 · empezó / sin empezar', () => {
+  const T = PAGINA_DEL_GRUPO.tareas.planilla
+  const base = { verificado: false, mejor: null, promedio: null, ultimo: null, intentos: 0 }
+  const alumnos = [
+    { ...base, memberId: 1, userId: 'u1', nombre: 'Ana', intentos: 1, mejor: 8, promedio: 8, ultimo: '2026-12-10T12:00:00.000Z', estado: 'hecha' },
+    { ...base, memberId: 2, userId: 'u2', nombre: 'Beto', estado: 'empezo', respondidas: 3, total: 5 },
+    { ...base, memberId: 3, userId: 'u3', nombre: 'Cora', estado: 'sin_empezar' },
+    { ...base, memberId: 4, userId: 'u4', nombre: 'Dani', estado: 'sin_empezar' },
+  ]
+  const dibujar = (cuerpo: object = { alumnos }) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, ...cuerpo }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
+  }
+
+  it('cada fila dice «Hecha», «Empezó (3 de 5)» o «Sin empezar»', async () => {
+    dibujar()
+    await screen.findByText('Beto')
+    const estados = Array.from(document.querySelectorAll('[data-estado-de-alumno]')).map((c) => c.textContent?.replace(T.estado.columna, '').trim())
+    expect(estados).toEqual([T.estado.hecha, 'Empezó (3 de 5)', T.estado.sinEmpezar, T.estado.sinEmpezar])
+  })
+
+  it('los chips traen su cuenta y el título dice cuántos empezaron y cuántos no la abrieron', async () => {
+    dibujar()
+    expect(await screen.findByRole('button', { name: T.filtros.empezaron(1) })).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.filtros.sinEmpezar(2) })).toBeTruthy()
+    expect(screen.getByText('Quién falta (3): 1 empezó y 2 no la abrieron')).toBeTruthy()
+  })
+
+  it('«Sin empezar» filtra la lista', async () => {
+    // El estado vive en la URL: acá se simula con un `useSearchParams` que ya trae el filtro.
+    vi.doMock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => '/x', useSearchParams: () => new URLSearchParams('t-filtro=sinEmpezar') }))
+    vi.resetModules()
+    const { PlanillaDeTarea: Otra } = await import('./planilla-de-tarea')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: null }, alumnos }), { status: 200 })))
+    render(<Otra grupoId={1} tareaId={5} titulo="T" />)
+    await screen.findByText('Cora')
+    expect(screen.queryByText('Beto')).toBeNull()
+    expect(screen.queryByText('Ana')).toBeNull()
+    expect(screen.getByText('Dani')).toBeTruthy()
+    vi.doUnmock('next/navigation')
+  })
+
+  it('con los invitados que no entraron, suman a «no la abrieron»', async () => {
+    dibujar({ alumnos, invitados: [{ id: 1, nombre: 'Lucía' }] })
+    expect(await screen.findByText('Quién falta (4): 1 empezó y 3 no la abrieron')).toBeTruthy()
+  })
+
+  it('sin el dato de la ruta (ruta vieja) se deduce de los intentos', async () => {
+    dibujar({ alumnos: [{ ...base, memberId: 1, userId: 'u1', nombre: 'Ana' }] })
+    expect(await screen.findByText(T.filtros.sinEmpezar(1))).toBeTruthy()
   })
 })
