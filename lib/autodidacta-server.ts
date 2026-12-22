@@ -272,7 +272,7 @@ export async function leerMateriaPersonal(
   const portal = opciones.invitado && f.programa_compartido_id ? await portalDeLaMateria(id) : null
   if (opciones.invitado && !portal) return null
   // COM4a: una cuenta con una materia del instituto, durante el piloto, no tiene límite ni pase que comprar.
-  const pilotoGratis = !portal && !opciones.invitado && (await esDelPilotoGratis(id, ahora))
+  const pilotoGratis = !portal && !opciones.invitado && Boolean(f.programa_compartido_id) && (await esDelPilotoGratis(id, ahora))
   const acceso = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora)
   const resultados = (await sql`
     SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
@@ -356,7 +356,8 @@ export async function accesoParaGenerar(
   let filas: Record<string, unknown>[]
   try {
     filas = (await sql`
-      SELECT user_id, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
+      SELECT user_id, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta,
+             to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id
       FROM teacher_programs
       WHERE id = ${programId} AND COALESCE((to_jsonb(teacher_programs) ->> 'personal')::boolean, false) = true
     `) as Record<string, unknown>[]
@@ -368,7 +369,7 @@ export async function accesoParaGenerar(
   if (!f) return { personal: false }
   if (String(f.user_id) !== userId) return { personal: true, ajena: true }
   // COM4a: la cuenta con una materia del instituto, durante el piloto, no tiene límite.
-  if (await esDelPilotoGratis(programId, ahora)) return { personal: true, ajena: false, acceso: SIN_LIMITE }
+  if (f.programa_compartido_id && (await esDelPilotoGratis(programId, ahora))) return { personal: true, ajena: false, acceso: SIN_LIMITE }
   return { personal: true, ajena: false, acceso: await accesoConUsos(userId, programId, f.pase_hasta as string | null, ahora) }
 }
 

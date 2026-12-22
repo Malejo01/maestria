@@ -323,6 +323,8 @@ export default function MateriaAutodidactaPage() {
 
   const { acceso } = materia
   const topeDe = (donde: string) => (tope?.donde === donde ? tope : null)
+  // COM4a · Durante el piloto la cuenta del instituto ve lo mismo que quien tiene el pase (simulacro, sin «cuenta como gratis»).
+  const conTodo = Boolean(acceso.pase) || Boolean(materia.pilotoGratis)
   const diagnosticoUsado = !acceso.pase && acceso.quedan.diagnostico === 0
   // BV5 · Un invitado del portal: sin pase, fecha, compartir, encuesta, plan ni simulacros; «Practicá lo que quieras» va primero.
   const portal = materia.portal
@@ -403,7 +405,7 @@ export default function MateriaAutodidactaPage() {
 
   const alPracticarLosTemas: ((nombres: string[]) => void) | undefined = puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined
   const tarjetaDelCurso = (
-    <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar && sugerenciaDelServidor !== null} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={alPracticarLosTemas} />
+    <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar && sugerenciaDelServidor !== null} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} />
   )
   const pedidos = (
     <>
@@ -454,7 +456,7 @@ export default function MateriaAutodidactaPage() {
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
         {/* BZ5: «Te sumaste a «{curso}»» y la tarjeta del curso, justo bajo el título, solo para quien todavía no decidió. */}
         {!portal && !enSuLugar && tarjetaDelCurso}
-        {!portal && sugerenciaDelServidor && <div className="pt-2"><SugerenciaDelDocente docente={sugerenciaDelServidor.docente} temas={sugerenciaDelServidor.temas} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={alPracticarLosTemas} /></div>}
+        {!portal && sugerenciaDelServidor && <div className="pt-2"><SugerenciaDelDocente docente={sugerenciaDelServidor.docente} temas={sugerenciaDelServidor.temas} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} /></div>}
         {!portal && materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
             {dias < 0
@@ -530,7 +532,7 @@ export default function MateriaAutodidactaPage() {
         ocupado={generando}
         hayFlojos={flojos.length > 0}
         practicoHoy={Boolean(materia.practicoHoy)}
-        sinPase={!acceso.pase}
+        sinPase={!conTodo}
         manana={materia.manana}
         onSimulacro={() => empezar('final', 'simulacro', todos, SIMULACRO_CORTO.preguntas, SIMULACRO_CORTO.minutos)}
         onRepasarLoFlojo={() => empezar('final', 'practica', todos.filter((t) => flojos.includes(t.name)), PREGUNTAS_POR_DIA)}
@@ -556,14 +558,14 @@ export default function MateriaAutodidactaPage() {
                 <p className="cuerpo-s font-semibold text-texto" data-listo-por-hoy="">
                   {T.paraHoyListo}
                 </p>
-                {textoDeManana(materia.manana, undefined, !acceso.pase) && (
+                {textoDeManana(materia.manana, undefined, !conTodo) && (
                   <p className="cuerpo-s text-texto" data-manana="">
-                    {textoDeManana(materia.manana, undefined, !acceso.pase)}
+                    {textoDeManana(materia.manana, undefined, !conTodo)}
                   </p>
                 )}
               </>
             ) : (
-              <p className="cuerpo-s text-texto">{hoy.corto ? (acceso.pase ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(hoy.temas.join(' · ')) : hoy.simulacro ? (acceso.pase ? T.diaDeSimulacro : T.diaDeRepaso) : hoy.temas.join(' · ')}</p>
+              <p className="cuerpo-s text-texto">{hoy.corto ? (conTodo ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(hoy.temas.join(' · ')) : hoy.simulacro ? (conTodo ? T.diaDeSimulacro : T.diaDeRepaso) : hoy.temas.join(' · ')}</p>
             )}
             {!hoy.simulacro && (
               <Boton
@@ -575,7 +577,7 @@ export default function MateriaAutodidactaPage() {
               </Boton>
             )}
             {/* CJ2: sin pase, esta práctica es una de las gratis (un hecho de hoy; no cambia qué descuenta). */}
-            {!hoy.simulacro && materia.practicoHoy && !acceso.pase && !(avisoDiceListo && flojos.length > 0) && (
+            {!hoy.simulacro && materia.practicoHoy && !conTodo && !(avisoDiceListo && flojos.length > 0) && (
               <p className="nota text-texto-suave" data-cuenta-como-gratis="">
                 {T.cuentaComoGratis}
               </p>
@@ -723,7 +725,7 @@ export default function MateriaAutodidactaPage() {
                     {i === separador && <li className="nota pt-2 font-semibold text-texto">{T.separadorDelPlan}</li>}
                     <li className="nota grid grid-cols-[5.5rem_1fr] gap-x-3 text-texto-suave">
                       <span className="whitespace-nowrap tabular-nums">{fechaDeFilaDelPlan(d.fecha)}</span>
-                      <span className="min-w-0 break-words text-texto">{d.corto ? (acceso.pase ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(d.temas.join(' · ')) : d.simulacro ? (acceso.pase ? T.diaDeSimulacro : T.diaDeRepaso) : d.temas.join(' · ')}</span>
+                      <span className="min-w-0 break-words text-texto">{d.corto ? (conTodo ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(d.temas.join(' · ')) : d.simulacro ? (conTodo ? T.diaDeSimulacro : T.diaDeRepaso) : d.temas.join(' · ')}</span>
                     </li>
                   </Fragment>
                 ))}
