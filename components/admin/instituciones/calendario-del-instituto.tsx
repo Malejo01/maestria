@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { X } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -66,6 +66,15 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
   const [errorGeneral, setErrorGeneral] = useState('')
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const botonAgregar = useRef<HTMLButtonElement>(null)
+  const enfocarAgregar = useRef(false)
+
+  // Tras quitar un turno el foco pasa a «Agregar», ya habilitado si estábamos en el tope.
+  useEffect(() => {
+    if (!enfocarAgregar.current) return
+    enfocarAgregar.current = false
+    botonAgregar.current?.focus()
+  }, [filas])
 
   if (!conCalendario) {
     return (
@@ -87,6 +96,16 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
     })
   }
 
+  /** Al quitar un turno, la fila (y su botón) desaparece: el foco pasa a «Agregar» para no perderse. */
+  function quitar(clave: number) {
+    setFilas((actuales) => actuales.filter((x) => x.clave !== clave))
+    setErrores((e) => {
+      const { [clave]: _quitada, ...resto } = e
+      return resto
+    })
+    enfocarAgregar.current = true
+  }
+
   function agregar() {
     if (filas.length >= TOPE_DE_TURNOS) return
     setFilas([...filas, { clave: siguienteClave, tipo: 'mesa', nombre: '', desde: '', hasta: '' }])
@@ -106,7 +125,7 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
       return
     }
     setOcupado(true)
-    const r = await pedirAlAdmin(`/api/admin/instituciones/portal/${institucionId}`, 'PATCH', { calendario: valido.calendario }, T.errores.noSePudoGuardar)
+    const r = await pedirAlAdmin(`/api/admin/instituciones/portal/${institucionId}`, 'PATCH', { calendario: enviado }, T.errores.noSePudoGuardar)
     setOcupado(false)
     if (!r.ok) {
       const fila = r.indice === undefined ? undefined : filas[r.indice]
@@ -139,7 +158,7 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
                 <li key={f.clave} className="space-y-3 rounded-md border border-borde p-3" data-turno={f.clave}>
                   <div className="flex items-center justify-between gap-2">
                     <p className="cuerpo-s font-semibold text-texto">{C.turno(i + 1)}</p>
-                    <Boton type="button" variante="icono" aria-label={C.quitar(f.nombre.trim() || C.sinNombre)} onClick={() => setFilas(filas.filter((x) => x.clave !== f.clave))}>
+                    <Boton type="button" variante="icono" aria-label={C.quitar(f.nombre.trim() || C.sinNombre)} onClick={() => quitar(f.clave)}>
                       <X aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                     </Boton>
                   </div>
@@ -152,8 +171,8 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
                   </div>
                   <Campo id={`${idFila}-nombre`} required etiqueta={C.nombre} ayuda={C.nombreAyuda} value={f.nombre} maxLength={NOMBRE_MAXIMO_DEL_TURNO} autoComplete="off" error={err.nombre} onChange={(e) => cambiar(f.clave, { nombre: e.target.value })} />
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <Campo id={`${idFila}-desde`} required etiqueta={C.desde} placeholder={C.fechaAyuda} inputMode="numeric" value={f.desde} maxLength={10} autoComplete="off" error={err.desde} onChange={(e) => cambiar(f.clave, { desde: e.target.value.trim() })} />
-                    <Campo id={`${idFila}-hasta`} required etiqueta={C.hasta} placeholder={C.fechaAyuda} inputMode="numeric" value={f.hasta} maxLength={10} autoComplete="off" error={err.hasta} onChange={(e) => cambiar(f.clave, { hasta: e.target.value.trim() })} />
+                    <Campo id={`${idFila}-desde`} required etiqueta={C.desde} ayuda={C.fechaAyuda} placeholder={C.fechaAyuda} inputMode="numeric" value={f.desde} maxLength={10} autoComplete="off" error={err.desde} onChange={(e) => cambiar(f.clave, { desde: e.target.value.trim() })} />
+                    <Campo id={`${idFila}-hasta`} required etiqueta={C.hasta} ayuda={C.fechaAyuda} placeholder={C.fechaAyuda} inputMode="numeric" value={f.hasta} maxLength={10} autoComplete="off" error={err.hasta} onChange={(e) => cambiar(f.clave, { hasta: e.target.value.trim() })} />
                   </div>
                   {err.fila && (
                     <p role="alert" className="cuerpo-s text-flojo">
@@ -166,7 +185,7 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
           </ol>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <Boton type="button" variante="secundario" disabled={filas.length >= TOPE_DE_TURNOS} onClick={agregar}>
+          <Boton ref={botonAgregar} type="button" variante="secundario" disabled={filas.length >= TOPE_DE_TURNOS} onClick={agregar}>
             {C.agregar}
           </Boton>
           {filas.length >= TOPE_DE_TURNOS && <span className="nota text-texto-suave">{C.tope}</span>}
@@ -178,9 +197,11 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
       <div role="status" aria-live="polite" className="nota text-texto-suave">
         {aviso}
       </div>
-      <p role="alert" className="cuerpo-s text-flojo">
-        {errorGeneral}
-      </p>
+      {errorGeneral && (
+        <p role="alert" className="cuerpo-s text-flojo">
+          {errorGeneral}
+        </p>
+      )}
     </section>
   )
 }

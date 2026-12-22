@@ -4038,7 +4038,7 @@ export const ADMIN_INSTITUCIONES = {
     nombreAyuda: 'Por ejemplo: Mesa de febrero. De 2 a 60 letras.',
     desde: 'Desde',
     hasta: 'Hasta',
-    fechaAyuda: 'AAAA-MM-DD',
+    fechaAyuda: 'Formato AAAA-MM-DD, por ejemplo 2027-03-12.',
     agregar: 'Agregar turno',
     quitar: (n: string) => `Quitar ${n}`,
     sinNombre: 'Sin nombre',
