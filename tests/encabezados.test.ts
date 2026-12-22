@@ -132,7 +132,7 @@ const H1_ALTERNATIVOS: Record<string, { n: number; motivo: string }> = {
   'app/(app)/teacher/institucion/seguimiento/page.tsx': { n: 2, motivo: 'BZ3 · El seguimiento real de los cursos de la docente (h1) o, sin cursos o para la admin, el ejemplo de BV6 (h1 del ejemplo).' },
   'app/(app)/teacher/institucion/unirse/[token]/page.tsx': { n: 2, motivo: 'CW7 · La invitación: «Te invitaron a…» (h1) hasta que se acepta; al sumarse ese h1 se reemplaza por el aviso «Ya integrás…» (h1); y, con un link inválido, el h1 del `EstadoVacio` («Este link ya no sirve»). Nunca dos a la vez.' },
   'app/(portal)/i/[slug]/c/[token]/page.tsx': { n: 4, motivo: 'BZ2 · El link de un curso: «Guardá tu progreso con Google para sumarte» (sin cuenta), el curso propio de la docente, «Sumarte a…» (con cuenta) o, BZ5, el curso en el que ya está; uno por estado.' },
-  'app/(app)/autodidacta/[id]/page.tsx': { n: 4, motivo: 'LS458 · La materia (h1) o, si no existe o no es suya, la página de «no encontrado»; CL1 · y la capa «Tenés un cuestionario empezado», modal sobre la materia inerte; CM1 · y la capa «Tenés un trabajo práctico empezado», igual (nunca a la vez que la de CL1).' },
+  'app/(app)/autodidacta/[id]/page.tsx': { n: 7, motivo: 'LS458 · La materia (h1) o, si no existe o no es suya, la página de «no encontrado»; CL1 · y la capa «Tenés un cuestionario empezado», modal sobre la materia inerte; CM1 · y la capa «Tenés un trabajo práctico empezado», igual (nunca a la vez que la de CL1); DD1 · y el trabajo práctico, que tapa la página y lleva su propio h1 en cada etapa (error, devolución, consignas): uno por etapa, nunca dos a la vez.' },
   'app/(app)/teacher/alumnos/[userId]/page.tsx': { n: 2, motivo: 'La ficha lleva el h1 (el revisor de la tarea se carga aparte desde LS427) y LS458 · si el alumno no existe o no es suyo, la página de «no encontrado».' },
   'app/(app)/teacher/tareas/[id]/revisar/page.tsx': { n: 2, motivo: 'El revisor (h1 del título) o, si la tarea no existe, la página de «no encontrado».' },
   'app/(aula)/aula/[codigo]/page.tsx': { n: 2, motivo: 'El link de grupo: la tarjeta de entrada (h1) o el error de «grupo no encontrado».' },
@@ -147,7 +147,7 @@ const H1_ALTERNATIVOS: Record<string, { n: number; motivo: string }> = {
   'app/(focus)/teacher/diagnosticos/imprimir/[quizId]/page.tsx': { n: 3, motivo: 'La hoja, la pantalla de carga o el «no encontrado».' },
   'app/(publica)/preparar/page.tsx': { n: 3, motivo: 'La lista, o la página de un programa (activo o link inactivo).' },
   'app/(app)/teacher/page.tsx': { n: 5, motivo: 'El panel dibuja el h1 de Hoy (oculto a la vista) y el de Grupos, según la sección; los esqueletos de carga suman tres más (Hoy, Alumnos, Tareas). Nunca se ve más de uno.' },
-  'app/(app)/practicar/page.tsx': { n: 8, motivo: 'El selector tiene un h1 por paso (7) y el borrador otro: un solo paso a la vez.' },
+  'app/(app)/practicar/page.tsx': { n: 9, motivo: 'El selector tiene un h1 por paso (7), el borrador otro y DD1 · la espera del cuestionario (`loading-screen`) un h1 más: un solo paso a la vez.' },
 }
 
 describe('LS418 · los contadores (autotest)', () => {

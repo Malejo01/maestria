@@ -345,3 +345,22 @@ describe('BW5 · el trabajo por consignas', () => {
     expect(screen.queryByText(T.borradorRecuperado)).toBeNull()
   })
 })
+
+describe('DD1 · el TP tiene un h1 en cada etapa', () => {
+  it('consignas, error y devolución dibujan exactamente un h1 con su texto', async () => {
+    simular()
+    const a = render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const campos = await screen.findAllByRole('textbox', { hidden: true })
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([T.titulo])
+    campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
+    fireEvent.click(screen.getByRole('button', { name: T.entregar }))
+    const h = await screen.findByRole('heading', { level: 1, name: T.devolucionTitulo })
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    await waitFor(() => expect(document.activeElement).toBe(h))
+    a.unmount()
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'Ya usaste lo gratis de esta materia.' }, { status: 402 })))
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    await screen.findByRole('alert')
+    expect(screen.getAllByRole('heading', { level: 1 }).map((x) => x.textContent)).toEqual([T.errorTitulo])
+  })
+})
