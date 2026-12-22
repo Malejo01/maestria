@@ -11,11 +11,13 @@
  *   repasoDelDia      hay preguntas para repasar hoy (X2), una vez por día y
  *                     sólo si practicó en la última semana
  *   novedad           una novedad de MaestrIA (Y3), una vez por novedad
+ *   sugerenciaDelCurso DB2: la docente de su curso le sugirió temas (vigente 7 días, solo cuentas)
  *   examenCerca       BY4: la cuenta regresiva de una materia personal (7, 3 y 1 días antes, el día y el día después)
  */
 import { diaEnArgentina, ordenarAvisos } from '@/lib/avisos/armar'
 import { crearAviso, type Aviso, type Lectura } from '@/lib/avisos/tipos'
-import { AVISOS_ALUMNO as T, NOVEDADES as TN, REPASO as TR } from '@/lib/textos'
+import { sugerenciaVigente, temasSugeridosEnLaMateria } from '@/lib/cursos-institucion'
+import { AVISOS_ALUMNO as T, CURSOS_INSTITUTO as TC, NOVEDADES as TN, REPASO as TR } from '@/lib/textos'
 
 export const VENTANA_DIAS = 14
 export const HORAS_VENCE_PRONTO = 24
@@ -31,6 +33,17 @@ export type FilaDeAvisoAlumno =
   | { tipo: 'repaso'; cuantas: number; practicoEnLaSemana: boolean }
   | { tipo: 'novedad'; slug: string; titulo: string; resumen: string; fecha: string }
   | { tipo: 'examenCerca'; materiaId: number; materia: string; fechaExamen: string; archivada?: boolean }
+  | {
+      /** DB2 · Lo crudo de la base: el puro decide si está vigente y qué temas siguen en la materia. */
+      tipo: 'sugerenciaDelCurso'
+      cursoId: number
+      materiaId: number
+      materia: string
+      docente: string
+      sugerencia: unknown
+      sugeridaEl: string | null
+      unidades: unknown
+    }
 
 /** A una tarea de Mis tareas. Query y no `#`: la navegación de Next no avisa los cambios de `#`. */
 export const hrefDeTarea = (asignacionId: number) => `/aulas?tarea=${asignacionId}`
@@ -187,6 +200,20 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
       return crearAviso(
         'examenCerca',
         { clave: `examenCerca|${f.materiaId}|${e.clave}`, titulo: T.examenCerca(e.dias, f.materia), detalle: T.detalleExamenCerca(e.dias), href: `/autodidacta/${f.materiaId}`, fecha: e.desde },
+        lectura,
+      )
+    }
+    case 'sugerenciaDelCurso': {
+      // Los cursos son solo de cuentas: el invitado no recibe nada. Vencida o sin temas en su materia, tampoco.
+      if (esInvitado) return null
+      const vigente = sugerenciaVigente(f.sugerencia, f.sugeridaEl, ahora)
+      if (!vigente) return null
+      const suyos = temasSugeridosEnLaMateria(vigente.temas, f.unidades)
+      if (!suyos || !f.sugeridaEl) return null
+      const fecha = new Date(f.sugeridaEl).toISOString()
+      return crearAviso(
+        'sugerenciaDelCurso',
+        { clave: `sugerenciaDelCurso|${f.cursoId}|${fecha}`, titulo: TC.sugerencia.titulo(f.docente, suyos), detalle: f.materia, href: `/autodidacta/${f.materiaId}`, fecha },
         lectura,
       )
     }

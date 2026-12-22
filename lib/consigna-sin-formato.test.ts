@@ -94,6 +94,10 @@ describe('consigna-sin-formato · lo que NO cae (conservador a propósito)', () 
     pasa('¿Qué color se obtiene al mezclar rojo y blanco?')
     pasa('Una flor de color rojo, ¿atrae a más insectos que una blanca?')
     pasa('¿Cuáles son los colores secundarios del círculo cromático?')
+    pasa('Analizá los títulos de Rosa.')
+    pasa('Comentá las líneas de Rosa Luxemburgo.')
+    pasa('Los números en negro del balance, ¿son ganancias?')
+    pasa('Clasificá los datos marcados con gris.')
   })
 
   it('el texto está en la consigna', () => {

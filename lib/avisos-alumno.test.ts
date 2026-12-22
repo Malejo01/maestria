@@ -209,3 +209,54 @@ describe('BY4 · la cuenta regresiva del examen', () => {
     expect(armarAvisosDelAlumno([fila('mañana')], LEER, AHORA)).toEqual([])
   })
 })
+
+describe('DB2 · sugerenciaDelCurso', () => {
+  const unidades = [{ topics: [{ name: 'Límites' }, { name: 'Derivadas' }] }]
+  const sug = (sugeridaEl: string | null, temas = ['Límites', 'Series'], extra: Partial<Extract<FilaDeAvisoAlumno, { tipo: 'sugerenciaDelCurso' }>> = {}): FilaDeAvisoAlumno => ({
+    tipo: 'sugerenciaDelCurso',
+    cursoId: 3,
+    materiaId: 8,
+    materia: 'Análisis I',
+    docente: 'Docente Prueba',
+    sugerencia: { temas: temas.map((nombre, i) => ({ id: `t${i}`, nombre })) },
+    sugeridaEl,
+    unidades,
+    ...extra,
+  })
+
+  it('la vigente arma el aviso con su clave, título, destino y fecha', () => {
+    const el = horas(-24)
+    const [a] = armarAvisosDelAlumno([sug(el)], LEER, AHORA)
+    expect([a.tipo, a.rol, a.icono, a.clave, a.titulo, a.detalle, a.href, a.fecha]).toEqual([
+      'sugerenciaDelCurso',
+      'informacion',
+      'repaso',
+      `sugerenciaDelCurso|3|${el}`,
+      'Docente Prueba sugiere practicar: Límites.',
+      'Análisis I',
+      '/autodidacta/8',
+      el,
+    ])
+  })
+
+  it('la vencida no arma nada', () => {
+    expect(armarAvisosDelAlumno([sug(horas(-24 * 7 - 1))], LEER, AHORA)).toEqual([])
+  })
+
+  it('con temas que ya no están en la materia no arma nada', () => {
+    expect(armarAvisosDelAlumno([sug(horas(-2), ['Series', 'Integrales'])], LEER, AHORA)).toEqual([])
+  })
+
+  it('el invitado no recibe nada', () => {
+    expect(armarAvisosDelAlumno([sug(horas(-2))], LEER, AHORA, { esInvitado: true })).toEqual([])
+  })
+
+  it('dos cursos dan dos avisos', () => {
+    const avisos = armarAvisosDelAlumno([sug(horas(-2)), sug(horas(-3), ['Derivadas'], { cursoId: 4, materiaId: 9 })], LEER, AHORA)
+    expect(avisos.map((a) => a.href).sort()).toEqual(['/autodidacta/8', '/autodidacta/9'])
+  })
+
+  it('sin fecha de sugerencia no arma nada', () => {
+    expect(armarAvisosDelAlumno([sug(null)], LEER, AHORA)).toEqual([])
+  })
+})
