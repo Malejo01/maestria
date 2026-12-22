@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'docente-1' }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 
 import { Correcciones } from './correcciones'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'

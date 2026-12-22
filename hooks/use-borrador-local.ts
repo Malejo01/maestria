@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useViewerId } from '@/hooks/use-viewer-id'
+import { useSession } from 'next-auth/react'
 import { almacenDelNavegador, borrar as borrarGuardado, guardar, leer, type BorradorLocal } from '@/lib/borrador-local'
 
 /** Cuánto se espera sin escribir antes de guardar. */
@@ -23,7 +23,10 @@ interface Opciones<T> {
  * se borra y no se vuelve a guardar. Al desmontar se guarda lo que estaba esperando el retardo.
  */
 export function useBorradorLocal<T>(clave: string, valor: T, { activo = true, sucio = true, alRecuperar }: Opciones<T> = {}) {
-  const duenio = useViewerId()
+  // El id sale de la sesión (llega del servidor en el primer render): nada de pedir `/api/student/viewer` en pantallas del docente.
+  // Sin sesión (un invitado) no hay dueño y no se guarda nada.
+  const { data: sesion } = useSession()
+  const duenio = sesion?.user?.id ?? null
   const [encontrado, setEncontrado] = useState<BorradorLocal<T> | null>(null)
   const [revisado, setRevisado] = useState(false)
   const cerrado = useRef(false)

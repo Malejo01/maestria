@@ -6,7 +6,9 @@ import { BORRADOR_LOCAL as T } from '@/lib/textos'
 import { guardar, leer } from '@/lib/borrador-local'
 
 const duenio = vi.hoisted(() => ({ id: 'ana' as string | null }))
-vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => duenio.id }))
+vi.mock('next-auth/react', () => ({
+  useSession: () => ({ data: duenio.id ? { user: { id: duenio.id } } : null, status: duenio.id ? 'authenticated' : 'unauthenticated' }),
+}))
 
 import { ESPERA_DEL_BORRADOR_MS, useBorradorLocal } from './use-borrador-local'
 
@@ -69,6 +71,31 @@ describe('EQB7.5 · useBorradorLocal', () => {
     renderHook(() => useBorradorLocal('f', { t: 'nuevo' }))
     await esperar(3000)
     expect(leer<{ t: string }>(localStorage, 'ana', 'f')?.valor).toEqual({ t: 'viejo' })
+  })
+
+  it('sin sesión (invitado) no guarda ni busca nada, y nunca hace un pedido', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    guardar(localStorage, 'ana', 'f', { t: 'viejo' })
+    duenio.id = null
+    const { result } = renderHook(() => useBorradorLocal('f', { t: 'x' }))
+    await esperar(3000)
+    expect(result.current.borradorEncontrado).toBeNull()
+    expect(localStorage.length).toBe(1)
+    expect(leer<{ t: string }>(localStorage, 'ana', 'f')?.valor).toEqual({ t: 'viejo' })
+    vi.unstubAllGlobals()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('con sesión guarda bajo su id y no hace ningún fetch', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    renderHook(() => useBorradorLocal('f', { t: 'x' }))
+    await esperar(0)
+    await esperar(2000)
+    expect(leer<{ t: string }>(localStorage, 'ana', 'f')?.valor).toEqual({ t: 'x' })
+    expect(fetchMock).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
   })
 
   it('otra cuenta no ve el borrador', async () => {

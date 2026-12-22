@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-// EQB7.5: el borrador local pregunta quién es la docente; ese pedido no es parte de lo que estos tests miran.
-vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'docente-1' }))
+// EQB7.5: el borrador local toma el id de la sesión.
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { Correcciones } from './correcciones'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 
