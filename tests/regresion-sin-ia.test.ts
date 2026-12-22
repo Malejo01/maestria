@@ -45,9 +45,10 @@ describe('CP5 · la lista de specs', () => {
     expect(sinMotivo).toEqual([])
   })
 
-  it('trae los 19 de la rama vieja y bv7-recorrido; los que ya se saltean solos entran', () => {
-    expect(Object.keys(EXCLUIDOS)).toHaveLength(20)
+  it('trae los 19 de la rama vieja, bv7-recorrido y com2h-medir-costo; los que ya se saltean solos entran', () => {
+    expect(Object.keys(EXCLUIDOS)).toHaveLength(21)
     expect(EXCLUIDOS).toHaveProperty(['bv7-recorrido.spec.ts'])
+    expect(EXCLUIDOS).toHaveProperty(['com2h-medir-costo.spec.ts'])
     expect(specsQueEntran()).toContain('cq1-cobro-del-diagnostico.spec.ts')
     expect(specsQueEntran()).toContain('cq3-tp-siete-dias.spec.ts')
   })
