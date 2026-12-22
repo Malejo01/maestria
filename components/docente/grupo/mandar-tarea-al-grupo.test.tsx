@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MandarTareaAlGrupo } from './mandar-tarea-al-grupo'
@@ -32,7 +33,12 @@ function servidor(quizzes: unknown[]) {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ quizzes }), { status: 200 })))
 }
 
-const dibujar = () => render(<MandarTareaAlGrupo abierto onCambiar={() => {}} grupoId={4} materiaId={1} alMandar={() => {}} />)
+// Como en la página: la lista se cierra al elegir (el diálogo de mandar espera a que se cierre).
+function EnLaPagina() {
+  const [abierto, setAbierto] = useState(true)
+  return <MandarTareaAlGrupo abierto={abierto} onCambiar={setAbierto} grupoId={4} materiaId={1} alMandar={() => {}} />
+}
+const dibujar = () => render(<EnLaPagina />)
 
 describe('MandarTareaAlGrupo — tareas con el mismo nombre (AG7)', () => {
   it('dos tareas con el mismo título se distinguen por la fecha y las preguntas', async () => {

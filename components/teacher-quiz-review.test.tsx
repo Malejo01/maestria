@@ -125,7 +125,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     expect(screen.getByText('Todo guardado')).toBeTruthy()
     expect(screen.getByRole('button', { name: /^Guardar/ }).hasAttribute('disabled')).toBe(true)
 
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     const enunciado = screen.getAllByRole('textbox')[0]
     await user.type(enunciado, '!')
 
@@ -151,7 +151,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
 
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     await user.type(screen.getAllByRole('textbox')[0], '!')
     expect(screen.getByText('Cambios sin guardar')).toBeTruthy()
 
@@ -179,7 +179,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
 
     render(<TeacherQuizReview quiz={quiz} onClose={onClose} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     await user.type(screen.getAllByRole('textbox')[0], '!')
     await user.click(screen.getByRole('button', { name: /^Guardar/ }))
     await waitFor(() => expect(screen.getByText('Todo guardado')).toBeTruthy())
@@ -201,7 +201,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
     expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('0 de 1 revisada')
 
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     await user.type(screen.getAllByRole('textbox')[0], '!')
     await user.click(screen.getByRole('button', { name: /^Guardar/ }))
     await waitFor(() => expect(screen.getByText('Todo guardado')).toBeTruthy())
@@ -228,7 +228,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     const conEditada: TeacherQuiz = { ...quiz, questions: [q] }
     vi.mocked(fetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({ quiz: { id: 42, question_count: 2, questions: [q, pregunta({ id: 'q2', origin: 'editada' })] } }) } as Response)
     render(<TeacherQuizReview quiz={conEditada} onClose={() => {}} onSaved={() => {}} />)
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     await user.type(screen.getAllByRole('textbox')[0], '!')
     await user.click(screen.getByRole('button', { name: /^Guardar/ }))
     await waitFor(() => expect(screen.getByText('Todo guardado')).toBeTruthy())
@@ -248,7 +248,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
 
     render(<TeacherQuizReview quiz={quiz} onClose={onClose} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     await user.type(screen.getAllByRole('textbox')[0], '!')
     await user.click(screen.getByRole('button', { name: 'Volver' }))
 
@@ -301,7 +301,7 @@ describe('TeacherQuizReview · regenerar una pregunta', () => {
 
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Rehacer pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Rehacer la pregunta 1' }))
     await user.type(screen.getByRole('textbox'), 'Muy parecida a la anterior')
     await user.click(screen.getByRole('button', { name: 'Rehacer' }))
 
@@ -335,7 +335,7 @@ describe('TeacherQuizReview · regenerar una pregunta', () => {
 
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Rehacer pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Rehacer la pregunta 1' }))
     await user.click(screen.getByRole('button', { name: 'Rehacer' }))
 
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.filter(([u]) => !String(u).endsWith('/valoraciones'))).toHaveLength(1))
@@ -451,12 +451,10 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
       expect(document.activeElement).toBe(document.body)
     })
 
-    it('embebido (Mis tareas): el foco va al rótulo «Revisá y aprobá», un <p> sin rol ni aria-label', () => {
+    it('embebido (Mis tareas): el foco va al título «Revisá y aprobá», un h2 sin aria-label', () => {
       render(<TeacherQuizReview enfocarTitulo quiz={dos} onClose={() => {}} onSaved={() => {}} />)
       expect(document.activeElement).toBe(rotulo())
-      expect(rotulo().tagName).toBe('P')
-      expect(rotulo().textContent).toBe('Revisá y aprobá')
-      expect(rotulo().getAttribute('role')).toBeNull()
+      expect(screen.getByRole('heading', { level: 2, name: 'Revisá y aprobá' })).toBe(rotulo())
       expect(rotulo().getAttribute('aria-label')).toBeNull()
     })
 
@@ -465,6 +463,8 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
       const h1 = screen.getByRole('heading', { level: 1, name: dos.title })
       expect(document.activeElement).toBe(h1)
       expect(h1.getAttribute('tabindex')).toBe('-1')
+      // Un encabezado antes del h1 rompería el orden: en modo página el rótulo queda como texto.
+      expect(rotulo().tagName).toBe('P')
     })
 
     it('si el foco ya está en un control de la pantalla, no se mueve', () => {
@@ -518,7 +518,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     revisar()
     await user.click(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }))
     revisar()
-    await user.click(screen.getAllByRole('button', { name: 'Editar pregunta' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Editar la pregunta 1' })[0])
     revisar()
   })
 
@@ -573,7 +573,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
         : new Response(JSON.stringify({}), { status: 200 }),
     )
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     const enunciado = screen.getByDisplayValue('El grado de p(x) es:')
     await user.clear(enunciado)
     await user.type(enunciado, 'Editada')
@@ -617,7 +617,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
         : new Response(JSON.stringify({}), { status: 200 }),
     )
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
     await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     await user.click(screen.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
@@ -771,3 +771,32 @@ describe('TeacherQuizReview · corregir tipos (diálogo bajo demanda)', () => {
     expect(document.activeElement).toBe(guardar)
   })
 })
+
+describe('TeacherQuizReview · EQB17.2b', () => {
+  const dosVf = {
+    id: 1,
+    title: 'Unidad 5',
+    status: 'saved',
+    questions: [1, 2].map((n) => ({ id: `p${n}`, type: 'true_false', question: `Enunciado ${n}`, correctAnswer: true, explanation: 'x', topic: 't', topicName: 'Tema' })),
+  } as unknown as TeacherQuiz
+  const contador = () => document.querySelector('[data-contador-revisadas]')?.textContent
+
+  it('dentro de un diálogo (`enDialogo`) el rótulo no es un encabezado: ya está el DialogTitle', () => {
+    render(<TeacherQuizReview enDialogo quiz={dosVf} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-titulo-de-la-pantalla]')?.tagName).toBe('P')
+    expect(screen.queryByRole('heading', { name: 'Revisá y aprobá' })).toBeNull()
+  })
+
+  it('pasar a «Editar» otra sin tocar «Listo» también da por revisada la que se editó', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<TeacherQuizReview quiz={dosVf} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    await user.type(screen.getByDisplayValue('Enunciado 1'), ' cambiado')
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 2' }))
+    expect(contador()).toBe('1 de 2 revisadas')
+    // La 2 no se tocó: salir de ella no la cuenta.
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    expect(contador()).toBe('1 de 2 revisadas')
+  })
+})
+

@@ -1456,8 +1456,8 @@ export const REVISA_Y_APROBA = {
   /** LS195 · Visible: «Listo». */
   terminarEdicionEtiqueta: 'Listo: terminar edición',
   /** LS201 · el texto visible («Editar», «Rehacer») va al principio del nombre accesible. */
-  editarEtiqueta: 'Editar pregunta',
-  regenerarEtiqueta: 'Rehacer pregunta',
+  editarEtiqueta: (n: number) => `Editar la pregunta ${n}`,
+  regenerarEtiqueta: (n: number) => `Rehacer la pregunta ${n}`,
   /** EQB3.5 · Mismo verbo en las dos pantallas: «Aprobar y mandar». */
   aprobarYMandar: 'Aprobar y mandar',
   /** EQB3.5 · En una tarea ya mandada no se ofrece «mandar»: se guardan los cambios. */
