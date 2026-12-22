@@ -22,6 +22,7 @@ import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { useSearchParams } from 'next/navigation'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
+import { primerNombreDe } from '@/lib/nombres-cortos'
 
 /**
  * J2: la ficha de alguien que todavía no entró. Así el docente arma la ficha
@@ -146,7 +147,7 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
           <ComoFunciona guia="grupos-y-alumnos" soloIcono />
         </div>
           <p className="nota mt-1 text-texto-suave">
-            {T.todaviaNoEntro} · {T.pasaleElLink}
+            {T.todaviaNoEntro} · {T.pasaleElLink(nombre ? primerNombreDe(nombre) : null)}
           </p>
           {/* AS2: mandarle una tarea sólo a él, aunque todavía no haya entrado. */}
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -182,11 +183,13 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
         {datos.grupo && (
           <Boton variante="secundario" className="shrink-0" asChild>
             <EnlaceExterno href={`/aula/${datos.grupo.codigo}`}>
-              {T.verLink}
+              {T.verLink(primerNombreDe(nombre || datos.nombre).trim() || null)}
             </EnlaceExterno>
           </Boton>
         )}
       </header>
+
+      {datos.disponible && <p className="nota text-texto-suave" data-aparecen-cuando>{T.aparecenCuando()}</p>}
 
       <SubirPrograma
         {...subirPrograma.dialogoProps}
