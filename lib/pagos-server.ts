@@ -6,9 +6,10 @@ import { MOTIVO_DEL_RECHAZO, validarCodigo, type CodigoDeDescuento, type Resulta
 import { buscarCodigo, liberarUso, registrarUso, reservarUso } from '@/lib/codigos-descuento-server'
 import { acreditarPlan, marcarFundadora } from '@/lib/planes-server'
 import { acreditarPase } from '@/lib/autodidacta-server'
+import { materiaDelUsuarioEsDeUnInstitutoActivo } from '@/lib/portal-institucion-server'
 import { linkDePago, type NivelPlan } from '@/lib/planes'
 import { linkDeWhatsApp } from '@/lib/precios'
-import { armarCobro, estadoDelPago, nuevoVencimiento, queSePaga, type Cobro, type PedidoDePago } from '@/lib/pagos'
+import { armarCobro, descuentoDelInstituto, estadoDelPago, nuevoVencimiento, queSePaga, type Cobro, type PedidoDePago } from '@/lib/pagos'
 import { consultarPago, crearPreferencia, esDePrueba, type Pedir } from '@/lib/mercadopago'
 import { captureRouteFailure } from '@/lib/observability'
 import { premiarReferidos, validarCodigoDeReferido } from '@/lib/referidos-server'
@@ -33,6 +34,8 @@ export interface ResumenDelPago {
   manual: { link: string | null; whatsapp: string | null } | null
   /** BI4: el código cubre todo el pase: se activa sin Mercado Pago. */
   canje: boolean
+  /** COM3 · El porcentaje del beneficio del instituto, si es el descuento que se aplicó (ganó al código o no hay código). */
+  descuentoInstituto: number | null
 }
 
 /** El cobro con el nombre de la materia del pase, para que se lea en Mercado Pago. */
@@ -45,11 +48,23 @@ function conMateria(cobro: Cobro | null, materia: string | null | undefined): Co
  * código lo cubre entero, el canje no necesita precio (el monto es 0 igual):
  * se arma el cobro con lista 0. Con menos del 100 %, sin precio no hay cobro.
  */
-function cobroDelPedido(pedido: PedidoDePago, resultado: ResultadoDelCodigo | null): Cobro | null {
-  const cobro = armarCobro(pedido, resultado)
+function cobroDelPedido(pedido: PedidoDePago, resultado: ResultadoDelCodigo | null, descuentoInstituto: number | null): Cobro | null {
+  const cobro = armarCobro(pedido, resultado, process.env, { descuentoInstituto })
   if (cobro || pedido.plan !== 'pase_alumno' || !resultado?.ok || resultado.porcentaje < 100) return cobro
-  const conLista = armarCobro(pedido, resultado, { ...process.env, MAESTRIA_PRECIO_PASE_ALUMNO: '1' })
+  const conLista = armarCobro(pedido, resultado, { ...process.env, MAESTRIA_PRECIO_PASE_ALUMNO: '1' }, { descuentoInstituto })
   return conLista ? { ...conLista, montoLista: 0, monto: 0 } : null
+}
+
+/**
+ * COM3 · El porcentaje del beneficio del instituto para ESTE pedido, o null. Lo decide el servidor: la variable de entorno y la
+ * materia (que ya validó `pagadorDelPedido` como del usuario); nada del cuerpo del pedido entra. Solo el pase de una materia.
+ * Sin la variable no se consulta la base.
+ */
+async function descuentoDelPedido(userId: string, pedido: PedidoDePago): Promise<number | null> {
+  if (pedido.plan !== 'pase_alumno' || !pedido.materia) return null
+  const porcentaje = descuentoDelInstituto()
+  if (porcentaje === null) return null
+  return (await materiaDelUsuarioEsDeUnInstitutoActivo(userId, pedido.materia)) ? porcentaje : null
 }
 
 async function validar(userId: string, pedido: PedidoDePago, texto: string): Promise<ResultadoDelCodigo | null> {
@@ -79,15 +94,20 @@ async function hayTablaDePagos(): Promise<boolean> {
 /** Lo que se muestra antes de pagar: lista, código, total y cómo se paga. */
 export async function resumenDelPago(userId: string, pedido: PedidoDePago, textoDelCodigo: string, materia?: string | null): Promise<ResumenDelPago> {
   const resultado = await validar(userId, pedido, textoDelCodigo)
-  let cobro = conMateria(cobroDelPedido(pedido, resultado), materia)
+  const descuentoInstituto = await descuentoDelPedido(userId, pedido)
+  let cobro = conMateria(cobroDelPedido(pedido, resultado, descuentoInstituto), materia)
+  // COM3: si el beneficio del instituto fue el mayor, el código no se aplica (no se suman).
+  const codigoAplicado = cobro?.descuentoInstituto ? null : resultado
   const conCheckout = Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()) && (await hayTablaDePagos())
   let codigo: ResumenDelPago['codigo'] =
     resultado === null
       ? null
-      : resultado.ok
+      : resultado.ok && !codigoAplicado
+        ? { texto: resultado.codigo.codigo, ok: false as const, motivo: T.codigoNoHaceFalta }
+        : resultado.ok
         ? { texto: resultado.codigo.codigo, ok: true as const, porcentaje: resultado.porcentaje }
         : { texto: textoDelCodigo.trim().toUpperCase(), ok: false as const, motivo: MOTIVO_DEL_RECHAZO[resultado.motivo] }
-  let canje = Boolean(cobro && cobro.monto <= 0 && resultado?.ok && pedido.plan === 'pase_alumno' && resultado.codigo.id > 0) && (await hayTablaDePagos())
+  let canje = Boolean(cobro && cobro.monto <= 0 && codigoAplicado?.ok && pedido.plan === 'pase_alumno' && codigoAplicado.codigo.id > 0) && (await hayTablaDePagos())
   // Un canje por persona y por código: si ya lo usó en OTRA materia, no se ofrece.
   if (canje && resultado?.ok && (await canjesAnteriores(userId, resultado.codigo.id)).some((c) => c.materia !== pedido.materia)) {
     canje = false
@@ -108,7 +128,7 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
             ? linkDeWhatsApp(T.mensajeWhatsApp(cobro?.descripcion ?? '', codigo?.ok ? codigo.texto : null))
             : null,
       }
-  return { cobro, codigo, conCheckout, manual, canje }
+  return { cobro, codigo, conCheckout, manual, canje, descuentoInstituto: cobro?.descuentoInstituto ?? null }
 }
 
 /**
@@ -132,11 +152,13 @@ export async function iniciarCheckout(params: {
   if (!token && !params.textoDelCodigo.trim()) return { ok: false, error: T.sinCheckout }
   const resultado = await validar(params.userId, params.pedido, params.textoDelCodigo)
   if (resultado && !resultado.ok) return { ok: false, error: MOTIVO_DEL_RECHAZO[resultado.motivo] }
-  const cobro = conMateria(cobroDelPedido(params.pedido, resultado), params.materia)
+  const cobro = conMateria(cobroDelPedido(params.pedido, resultado, await descuentoDelPedido(params.userId, params.pedido)), params.materia)
   if (!cobro) return { ok: false, error: T.sinPrecio }
+  // COM3: si ganó el beneficio del instituto, el código ni se registra, ni se reserva ni se gasta.
+  const codigoAplicado = cobro.descuentoInstituto ? null : resultado
   if (cobro.monto <= 0) {
     // BI4: un código del 100 % para el pase del alumno se canjea sin Mercado Pago.
-    if (resultado?.ok && cobro.pedido.plan === 'pase_alumno' && resultado.codigo.id > 0) return canjearPase(params.userId, cobro, resultado.codigo)
+    if (codigoAplicado?.ok && cobro.pedido.plan === 'pase_alumno' && codigoAplicado.codigo.id > 0) return canjearPase(params.userId, cobro, codigoAplicado.codigo)
     return { ok: false, error: T.montoCero }
   }
   if (!token) return { ok: false, error: T.sinCheckout }
@@ -146,12 +168,13 @@ export async function iniciarCheckout(params: {
   const [fila] = (await sql`
     INSERT INTO pagos (user_id, plan, forma, cantidad, monto_lista, monto, codigo_id, codigo, detalle)
     VALUES (${params.userId}, ${cobro.pedido.plan}, ${cobro.pedido.forma}, ${cobro.pedido.cantidad}, ${cobro.montoLista}, ${cobro.monto},
-            ${resultado?.ok && resultado.codigo.id > 0 ? resultado.codigo.id : null}, ${resultado?.ok ? resultado.codigo.codigo : null},
+            ${codigoAplicado?.ok && codigoAplicado.codigo.id > 0 ? codigoAplicado.codigo.id : null}, ${codigoAplicado?.ok ? codigoAplicado.codigo.codigo : null},
             ${JSON.stringify({
               descripcion: cobro.descripcion,
               dias: cobro.dias,
-              fundadora: resultado?.ok ? resultado.codigo.fundadora : false,
-              ...(resultado?.ok && resultado.codigo.id === 0 ? { referido: true } : {}),
+              fundadora: codigoAplicado?.ok ? codigoAplicado.codigo.fundadora : false,
+              ...(codigoAplicado?.ok && codigoAplicado.codigo.id === 0 ? { referido: true } : {}),
+              ...(cobro.descuentoInstituto ? { descuentoInstituto: cobro.descuentoInstituto } : {}),
               ...(cobro.pedido.materia ? { materia: cobro.pedido.materia } : {}),
               ...(cobro.pedido.plan === 'pase_alumno' ? { declaracionAdulto: true } : {}),
             })})
