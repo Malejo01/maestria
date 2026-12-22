@@ -1012,7 +1012,7 @@ export const DIAGNOSTICO = {
     escritasAfuera: (n: number) => (n === 1 ? 'La respuesta escrita quedó afuera.' : `Las ${n} respuestas escritas quedaron afuera.`),
     escritasMalGuardadas: (n: number) =>
       n === 1
-        ? '1 se guardó como incorrecta sin que el corrector llegara a leerla, y no hay forma de distinguirla de un error real. Ningún número de acá las usa.'
+        ? '1 se guardó como incorrecta sin que el corrector llegara a leerla, y no hay forma de distinguirla de un error real. Ningún número de acá la usa.'
         : `${n} se guardaron como incorrectas sin que el corrector llegara a leerlas, y no hay forma de distinguirlas de un error real. Ningún número de acá las usa.`,
     noComparables: 'Los porcentajes no son comparables entre sí.',
     pisos: (multiple: string, verdaderoFalso: string) =>
