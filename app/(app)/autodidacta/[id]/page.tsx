@@ -30,6 +30,7 @@ import { CompartirConElDocente, cursoCambiadoEnEstaPestana, LUGAR_DE_LA_TARJETA_
 import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
 import { SemanaDelFinal } from '@/components/autodidacta/semana-del-final'
 import { CambiarNombre } from '@/components/autodidacta/cambiar-nombre'
+import { ResumenDesplegable } from '@/components/autodidacta/resumen-desplegable'
 import { EditarTemas } from '@/components/autodidacta/editar-temas'
 import { SumarTemas } from '@/components/autodidacta/sumar-temas'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
@@ -496,7 +497,7 @@ export default function MateriaAutodidactaPage() {
           </p>
         )}
         {!portal && (
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-2" data-cambiar-de-la-materia>
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-3 pt-3" data-cambiar-de-la-materia>
           <CambiarFechaDelExamen
             className="has-[form]:basis-full"
             materiaId={materia.id}
@@ -660,7 +661,7 @@ export default function MateriaAutodidactaPage() {
           className="rounded-lg border border-borde bg-superficie-tarjeta"
           data-practicar-plegado=""
         >
-          <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center px-4 font-semibold text-texto">{T.practicarSinDiagnostico}</summary>
+          <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between px-4 font-semibold text-texto">{T.practicarSinDiagnostico}</ResumenDesplegable>
           <div className="p-4 pt-0">{practicar}</div>
         </details>
       )}

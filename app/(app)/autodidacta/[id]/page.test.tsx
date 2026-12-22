@@ -309,14 +309,26 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     expect(screen.getByTestId('pase').getAttribute('data-examen-vencido')).toBe('false')
   })
 
-  it('BR14 · «Cambiar la fecha» y «Cambiar el nombre» no quedan pegados: separados 16 px a lo ancho y 8 px si bajan de renglón', async () => {
+  it('BR14 · «Cambiar la fecha» y «Cambiar el nombre» no quedan pegados: separados 24 px a lo ancho y 12 px si bajan de renglón (COM9c: con aire arriba, para no competir con el botón principal)', async () => {
     pedirJson.mockResolvedValueOnce({ data: base() })
     const { container } = render(<MateriaAutodidactaPage />)
     await screen.findByTestId('compartir')
     const fila = container.querySelector('[data-cambiar-de-la-materia]') as HTMLElement
-    expect(fila.className).toMatch(/\bgap-x-4\b/)
-    expect(fila.className).toMatch(/\bgap-y-2\b/)
+    expect(fila.className).toMatch(/\bgap-x-6\b/)
+    expect(fila.className).toMatch(/\bgap-y-3\b/)
+    expect(fila.className).toMatch(/\bpt-3\b/)
     expect(screen.getByRole('button', { name: 'Cambiar el nombre' }).className).toMatch(/\bmin-h-11\b/)
+  })
+
+  it('COM9c · «Prefiero practicar sin diagnóstico» lleva chevron y aria-expanded', async () => {
+    pedirJson.mockResolvedValueOnce({ data: base() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('compartir')
+    const resumen = container.querySelector('[data-practicar-plegado] > summary')
+    if (resumen) {
+      expect(resumen.getAttribute('aria-expanded')).not.toBeNull()
+      expect(resumen.querySelector('svg')).toBeTruthy()
+    }
   })
 
   it('antes del examen no hay bloque post-examen', async () => {

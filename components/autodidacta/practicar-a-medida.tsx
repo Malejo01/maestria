@@ -29,6 +29,16 @@ function Casilla({ checked, indeterminate = false, onChange, children }: { check
   )
 }
 
+/**
+ * COM9c · Para revisar con Mauro: en el portal (piloto gratis) la respuesta corta, que corrige la IA, arranca destildada.
+ * Fuera del portal no cambia nada. Si fuera lo único que había, se deja.
+ */
+function tiposPorDefectoEnElPortal(tipos: QuestionType[], portal: boolean): QuestionType[] {
+  if (!portal) return tipos
+  const sinCorta = tipos.filter((t) => t !== 'short_answer')
+  return sinCorta.length > 0 ? sinCorta : tipos
+}
+
 type Tema = { id: string; name: string }
 type Tipo = 'cuestionario' | 'trabajo_practico'
 
@@ -84,7 +94,7 @@ export function PracticarAMedida({
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(() => new Set(conTema ? todosLosIds : []))
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set())
   const [cantidadTexto, setCantidadTexto] = useState<string>(String(conTema ? 5 : 10))
-  const [tipos, setTipos] = useState<QuestionType[]>(() => tiposPorDefectoDeLaMateria(area))
+  const [tipos, setTipos] = useState<QuestionType[]>(() => tiposPorDefectoEnElPortal(tiposPorDefectoDeLaMateria(area), conTema))
   const [tipo, setTipo] = useState<Tipo>('cuestionario')
   const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>(tipoSugerido)
 

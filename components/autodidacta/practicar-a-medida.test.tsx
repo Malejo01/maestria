@@ -365,3 +365,24 @@ describe('PracticarAMedida · COM9b · el botón flotante no tapa la descripció
     expect(screen.getByText(T.trabajoPracticoDetalle).className).toContain(MARGEN_LATERAL_EN_CELULAR)
   })
 })
+
+describe('COM9c · «Respuesta corta» (la corrige la IA) en el portal', () => {
+  const corta = () => screen.getByRole('button', { name: /Respuesta corta/ })
+  it('en el portal arranca destildada y la ayuda dice que la corrige la IA', () => {
+    const onEmpezar = montar({ conTema: true })
+    expect(corta().getAttribute('aria-pressed')).toBe('false')
+    expect(corta().textContent).toMatch(/la IA la corrige/)
+    empezar()
+    expect(onEmpezar.mock.calls[0][2]).not.toContain('short_answer')
+  })
+  it('se puede tildar a mano en el portal', () => {
+    const onEmpezar = montar({ conTema: true })
+    fireEvent.click(corta())
+    empezar()
+    expect(onEmpezar.mock.calls[0][2]).toContain('short_answer')
+  })
+  it('fuera del portal sigue como estaba (tildada por defecto)', () => {
+    montar()
+    expect(corta().getAttribute('aria-pressed')).toBe('true')
+  })
+})
