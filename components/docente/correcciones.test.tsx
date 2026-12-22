@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+// EQB7.5: el borrador local pregunta quién es la docente; ese pedido no es parte de lo que estos tests miran.
+vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'docente-1' }))
 import { Correcciones } from './correcciones'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 

@@ -7714,6 +7714,15 @@ export const CAMBIOS_SIN_GUARDAR = {
   salir: 'Salir sin guardar',
 } as const
 
+/** EQB7.5 (LS479): el aviso de un borrador local en un formulario largo del docente (components/sistema/aviso-de-borrador.tsx). */
+export const BORRADOR_LOCAL = {
+  etiqueta: 'Borrador guardado en este dispositivo',
+  titulo: (fecha: string) => `Tenés cambios sin guardar del ${fecha}`,
+  detalle: 'Quedaron guardados solo en este dispositivo, por si se cortó la sesión o cerraste la pantalla.',
+  recuperar: 'Recuperarlos',
+  descartar: 'Descartar',
+} as const
+
 /** LS404: lo que dice el servidor cuando un texto de un campo no se puede guardar (lib/texto-de-campo.ts). */
 export const TEXTO_DE_CAMPO = {
   controles: 'Ese texto tiene caracteres que no se pueden guardar. Escribilo de nuevo.',

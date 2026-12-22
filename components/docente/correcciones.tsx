@@ -6,6 +6,8 @@ import { Boton } from '@/components/sistema/boton'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
+import { useBorradorLocal } from '@/hooks/use-borrador-local'
+import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
 import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
@@ -65,6 +67,14 @@ function TarjetaDeEnsayo({
   const [inicial] = useState(() => JSON.stringify(b))
   // Sucio hasta que la confirmación salga bien (entonces la corrección se va de la lista): si falla, sigue el aviso.
   useCambiosSinGuardar(JSON.stringify(b) !== inicial)
+  // EQB7.5 (LS479) · Lo escrito queda también en el dispositivo, una clave por intento y pregunta (la respuesta del alumno es una sola).
+  const borrador = useBorradorLocal<Borrador>(`correccion-${ensayo.respuestaId}`, b, {
+    sucio: JSON.stringify(b) !== inicial,
+    alRecuperar: (guardado) => {
+      setB(guardado)
+      setSugerida(false)
+    },
+  })
 
   const nivelCompleto = b.niveles.every((n) => n !== '')
   const notaNumero = Number(b.nota.replace(',', '.'))
@@ -106,6 +116,7 @@ function TarjetaDeEnsayo({
     setEstado('quieto')
     // LS479 · Con la sesión vencida la nota y las devoluciones siguen en pantalla (el borrador es estado de esta tarjeta): se dice y no se borra.
     if ('error' in r) return setError(r.codigo === CODIGO_SESION_VENCIDA ? SESION_VENCIDA.sinGuardar : T.noSePudoConfirmar)
+    borrador.borrar()
     avisarQueCambioLoPendiente()
     onConfirmada(typeof r.data?.nota === 'number' ? r.data.nota : null)
   }
@@ -129,6 +140,9 @@ function TarjetaDeEnsayo({
       </h3>
       {/* Cerrada sigue montada: lo que el docente escribió no se pierde al plegarla. */}
       <div id={idCuerpo} hidden={!abierta} className="space-y-4 px-4 pb-4">
+      {borrador.borradorEncontrado && (
+        <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado.guardadoEl} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
+      )}
       <section className="space-y-1">
         <h4 className="nota font-semibold text-texto">{T.respuesta}</h4>
         <p className="cuerpo-s whitespace-pre-line rounded-md border border-borde bg-superficie-suave p-3 text-texto">{ensayo.respuesta}</p>
