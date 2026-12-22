@@ -12,3 +12,9 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 ## 2. Autodidacta: el trabajo práctico no avisa al salir (para que lo sepan)
 
 - EQB7.4 (LS466) agregó el aviso del navegador al salir con texto sin enviar en las respuestas cortas y los ensayos del cuestionario. Es opt-in (`avisarAlSalir`), y `components/autodidacta/trabajo-practico.tsx` no lo usa porque guarda solo en cada tecla. No hace falta cambiar nada.
+
+## 3. `puedeImprimirYMoodle` quedó sin uso (para que lo sepan)
+
+- EQB20.1 cambió la página `app/(focus)/teacher/grupos/[id]/imprimir/page.tsx` para que use `resumenDelPlan`. Así lee el permiso y la modalidad en una sola llamada; el permiso es el mismo, porque las dos hacen `permiteImprimirYMoodle(estadoDelPlan(...))`.
+- `puedeImprimirYMoodle` (`lib/planes-server.ts:319`) ya no tiene ningún llamador. B no lo borró porque el archivo es de A; si no lo usan en otro lado, lo pueden sacar.
+- Preexistente: un docente exento, o con la lectura del plan caída, no trae `modalidad` y lee «grupo».
