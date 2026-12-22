@@ -144,6 +144,8 @@ export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaC
       UPDATE quiz_answers
       SET is_correct = ${aprobada}, answer_payload = COALESCE(answer_payload, '{}'::jsonb) || ${JSON.stringify(enPayload)}::jsonb
       WHERE id = ${ensayo.respuestaId}
+        AND quiz_attempt_id = ${ensayo.intentoId}
+        AND EXISTS (SELECT 1 FROM quiz_attempts att JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId} WHERE att.id = quiz_answers.quiz_attempt_id)
     `,
   ])
 }

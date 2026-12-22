@@ -39,6 +39,10 @@ describe('recalcularIntentoEnTransaccion', () => {
     expect(lote[0]).toContain('FOR UPDATE')
     expect(lote[1]).toBe('MEDIO')
     expect(lote[2]).toContain('GREATEST(COALESCE(att.total_questions, 0), COUNT(x.id))')
+    // EQB1.1 (revisor): lo sin responder no tiene fila; cuenta porque el total sale de total_questions y las filas se suman con LEFT JOIN.
+    expect(lote[2]).toContain('LEFT JOIN quiz_answers x ON x.quiz_attempt_id = att.id')
+    expect(lote[2]).toMatch(/GREATEST\(total - bien - sin, 0\) AS mal/)
+    expect(lote[2]).toMatch(/ROUND\(bien::numeric \/ \(total - sin\) \* 10, 2\)/)
     expect(lote[2]).toContain('c.teacher_id =')
     expect(registro.consultas.at(-1)!.valores).toContain('doc-1')
     expect(r).toEqual({ score: 3, passed: false })
@@ -71,6 +75,9 @@ describe('confirmarCorreccion y revisarCorta comparten el recálculo', () => {
     expect(deEnsayo[0]).toContain('FOR UPDATE')
     expect(deEnsayo[1]).toContain('correcciones_ensayo')
     expect(deEnsayo[2]).toMatch(/^UPDATE quiz_answers/)
+    // EQB1.1 (revisor): la respuesta del ensayo solo se toca si es de ese intento y de un grupo de la docente.
+    expect(deEnsayo[2]).toContain('quiz_attempt_id = ?')
+    expect(deEnsayo[2]).toContain('c.teacher_id = ?')
     expect(deCorta).toHaveLength(3)
     expect(deEnsayo.at(-1)).toBe(deCorta.at(-1))
     expect(deEnsayo[0]).toBe(deCorta[0])
