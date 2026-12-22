@@ -192,3 +192,22 @@ describe('DB1 · pedidasYaPublicadas', () => {
     expect(sqlMock).not.toHaveBeenCalled()
   })
 })
+
+describe('COM4a · institutoDeLaMateria', () => {
+  it('con un id inválido no consulta, y sin la 074 es null', async () => {
+    const { institutoDeLaMateria } = await import('@/lib/portal-institucion-server')
+    expect(await institutoDeLaMateria(0)).toBeNull()
+    expect(await institutoDeLaMateria(1.5)).toBeNull()
+    expect(sqlMock).not.toHaveBeenCalled()
+    sqlMock.mockResolvedValueOnce([])
+    expect(await institutoDeLaMateria(7)).toBeNull()
+  })
+
+  it('con la 074 devuelve el instituto, sin pedir la llave global del portal; una columna que falta (42703) es null', async () => {
+    const { institutoDeLaMateria } = await import('@/lib/portal-institucion-server')
+    sqlMock.mockResolvedValueOnce([{ hay: 1 }]).mockResolvedValueOnce([{ id: 3, slug: 'instituto-demo', nombre: 'Instituto Demo' }])
+    expect(await institutoDeLaMateria(7)).toEqual({ id: 3, slug: 'instituto-demo', nombre: 'Instituto Demo' })
+    sqlMock.mockRejectedValueOnce(Object.assign(new Error('column "portal_activo" does not exist'), { code: '42703' }))
+    expect(await institutoDeLaMateria(8)).toBeNull()
+  })
+})
