@@ -163,6 +163,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
   // N2: corregir en lote las preguntas cuyo tipo no encaja con la consigna.
   const { toast } = useToast()
   const [corrigiendo, setCorrigiendo] = useState<(typeof teacherQuizzes)[number] | null>(null)
+  /** EQB11.2 · La última tarea que se abrió: el diálogo la sigue mostrando mientras se cierra. */
+  const [ultimoCorregido, setUltimoCorregido] = useState<(typeof teacherQuizzes)[number] | null>(null)
   const [bloqueoPlan, setBloqueoPlan] = useState<CuerpoDeBloqueo | null>(null)
 
   // L1: los cuestionarios del diagnóstico salían mezclados con las tareas.
@@ -383,9 +385,12 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 
                         {/* N2: lo marcado se corrige de una vez, con antes → después. */}
                         {contarMarcadas(quiz.questions) > 0 && (
-                          <Boton variante="secundario" className="self-start border-flojo text-flojo hover:border-flojo hover:text-flojo" aria-label={ETIQUETAS_ACCESIBLES.conContexto(CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions)), quiz.title)} onClick={() => setCorrigiendo(quiz)}>
+                          <>
+                          <p className="nota text-texto-suave" data-pista-corregir>{CORREGIR_TIPOS.pistaTarjeta}</p>
+                          <Boton variante="secundario" className="self-start border-flojo text-flojo hover:border-flojo hover:text-flojo" aria-label={ETIQUETAS_ACCESIBLES.conContexto(CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions)), quiz.title)} onClick={() => { setUltimoCorregido(quiz); setCorrigiendo(quiz) }}>
                             {CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions))}
                           </Boton>
+                          </>
                         )}
 
                         {/* AM5: un borrador no se manda ni se comparte: se sigue revisando. */}
@@ -461,15 +466,17 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
           </section>
         )}
 
-      {corrigiendo && (
+      {/* EQB11.2 · Siempre montado: al cerrar se ve la animación de salida con el último contenido. */}
+      {ultimoCorregido && (
         <CorregirTiposDialog
-          quizId={corrigiendo.id}
-          preguntas={corrigiendo.questions}
+          quizId={ultimoCorregido.id}
+          preguntas={ultimoCorregido.questions}
           abierto={Boolean(corrigiendo)}
+          guarda
           onOpenChange={(abierto) => !abierto && setCorrigiendo(null)}
           alBloquear={setBloqueoPlan}
           alAplicar={async (nuevas, cambios) => {
-            const resultado = await guardarPreguntas(corrigiendo, nuevas)
+            const resultado = await guardarPreguntas(ultimoCorregido, nuevas)
             if (!resultado.ok) {
               if ('bloqueo' in resultado) {
                 setCorrigiendo(null)

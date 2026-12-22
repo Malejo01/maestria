@@ -1463,7 +1463,7 @@ export const REVISA_Y_APROBA = {
 } as const
 
 export const TIPO_INCOHERENTE = {
-  aviso: 'Esta consigna no encaja con su tipo',
+  aviso: 'Conviene reescribir esta pregunta',
   detalle: {
     'vf-pregunta-si-no': 'Es verdadero o falso, pero está escrita como pregunta. Conviene una afirmación que se pueda juzgar.',
     'vf-pregunta-abierta': 'Es verdadero o falso, pero pregunta algo que no se contesta con Verdadero o Falso.',
@@ -1502,11 +1502,20 @@ export const AVISOS_DE_CLAVE = {
 /** N2: corregir en lote las preguntas cuyo tipo no encaja con la consigna. */
 export const CORREGIR_TIPOS = {
   boton: (n: number) => (n === 1 ? 'Corregir 1 pregunta' : `Corregir ${n} preguntas`),
-  resumen: (n: number) =>
-    n === 1 ? 'Hay 1 pregunta cuyo tipo no encaja con la consigna.' : `Hay ${n} preguntas cuyo tipo no encaja con la consigna.`,
+  /** `numeros` son las posiciones (1, 2, 3…) de las preguntas: «la 2 y la 3». */
+  resumen: (n: number, numeros?: readonly number[]) => {
+    const base = n === 1 ? 'Hay 1 pregunta que conviene reescribir' : `Hay ${n} preguntas que conviene reescribir`
+    if (!numeros || numeros.length === 0) return `${base} para que se puedan contestar bien.`
+    const lista = numeros.map((x) => `la ${x}`)
+    const dicha = lista.length === 1 ? lista[0] : `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`
+    return `${base}: ${dicha}.`
+  },
   titulo: 'Corregir las preguntas marcadas',
-  detalle:
-    'Son las preguntas cuyo tipo no encaja con la consigna. Mirá cada cambio y destildá lo que no quieras. Nada se guarda hasta que toques Aplicar.',
+  /** `guarda`: en Mis tareas, Aplicar guarda la tarea; en Revisar, los cambios quedan en pantalla. */
+  detalle: (guarda: boolean) =>
+    `Son preguntas que conviene reescribir para que se puedan contestar bien. Mirá cada cambio y destildá los que no quieras. ${
+      guarda ? 'Al tocar Aplicar se guarda la tarea.' : 'Al tocar Aplicar los cambios quedan en pantalla; guardás vos después.'
+    }`,
   buscando: 'Armando las correcciones…',
   pregunta: (n: number) => `Pregunta ${n}`,
   antes: 'Antes',
@@ -1526,6 +1535,8 @@ export const CORREGIR_TIPOS = {
   aplicadoCopia: 'Ya tenía intentos: se guardó como copia y las tareas pasaron a la versión corregida. Las respuestas que ya estaban no cambian.',
   aplicadoSinGuardar: 'Quedaron en la pantalla sin guardar: tocá Guardar para que las vean tus alumnos.',
   noSeGuardo: 'No se pudo guardar',
+  /** EQB11.2 · Nota de la tarjeta de Mis tareas: qué pasa y que se puede mandar igual. */
+  pistaTarjeta: 'Hay preguntas que conviene reescribir para que se puedan contestar bien. Podés mandar la tarea igual, pero conviene corregirlas.',
 } as const
 
 export const TAMANO_DE_TAREA = (preguntas: number, minutos: number) =>

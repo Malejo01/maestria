@@ -379,8 +379,11 @@ describe('Mis tareas · corregir tipos (diálogo bajo demanda)', () => {
     const conMarcada = { ...quiz, questions: [marcada] } as unknown as TeacherQuiz
     render(<MisTareas panel={panel({ teacherQuizzes: [conMarcada] })} />)
     expect(screen.queryByRole('dialog')).toBeNull()
+    // EQB11.2 · La tarjeta explica qué pasa y que se puede mandar igual.
+    expect(screen.getByText(/Podés mandar la tarea igual/)).toBeTruthy()
     const boton = screen.getByRole('button', { name: /^Corregir \d+ pregunta/ })
     await userEvent.click(boton)
+    expect(await screen.findByText(/Al tocar Aplicar se guarda la tarea/)).toBeTruthy()
     expect(await screen.findByRole('dialog')).toBeTruthy()
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

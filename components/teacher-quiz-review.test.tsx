@@ -384,7 +384,7 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
   it('muestra el aviso y "Pasar a opción múltiple" pide la misma consigna con opciones', async () => {
     render(<TeacherQuizReview quiz={{ ...quiz, questions: [clarita] }} onClose={() => {}} onSaved={() => {}} />)
 
-    expect(screen.getByText('Esta consigna no encaja con su tipo')).toBeTruthy()
+    expect(screen.getByText('Conviene reescribir esta pregunta')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Pasar a opción múltiple' }))
 
     const [url, init] = vi.mocked(fetch).mock.calls.find(([u]) => !String(u).endsWith('/valoraciones'))!
@@ -397,7 +397,7 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
   it('"Editar" abre el editor de esa pregunta', async () => {
     render(<TeacherQuizReview quiz={{ ...quiz, questions: [clarita] }} onClose={() => {}} onSaved={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Editar: pregunta 1' }))
-    expect(screen.queryByText('Esta consigna no encaja con su tipo')).toBeNull()
+    expect(screen.queryByText('Conviene reescribir esta pregunta')).toBeNull()
     expect(screen.getByRole('button', { name: 'Listo: terminar edición' })).toBeTruthy()
   })
 
@@ -409,7 +409,7 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
         onSaved={() => {}}
       />,
     )
-    expect(screen.queryByText('Esta consigna no encaja con su tipo')).toBeNull()
+    expect(screen.queryByText('Conviene reescribir esta pregunta')).toBeNull()
   })
 })
 
@@ -722,5 +722,30 @@ describe('TeacherQuizReview · corregir tipos (diálogo bajo demanda)', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+
+  const vf = (id: string, question: string) => ({ id, type: 'true_false', topic: 't1', topicName: 'Divisibilidad', question, correctAnswer: true, explanation: '' })
+
+  it('el aviso nombra cuáles son («la 2 y la 3») y no habla de «tipo»', () => {
+    const preguntas = [vf('q0', 'El 12 es múltiplo de 3.'), vf('q1', 'Aplicando el criterio, ¿es el número 1.242 divisible por 9?'), vf('q2', 'Aplicando el criterio, ¿es el número 2.511 divisible por 9?')]
+    render(<TeacherQuizReview quiz={{ ...quiz, questions: preguntas } as unknown as TeacherQuiz} onClose={() => {}} onSaved={() => {}} />)
+    const aviso = screen.getByText(/Hay 2 preguntas que conviene reescribir/)
+    expect(aviso.textContent).toBe('Hay 2 preguntas que conviene reescribir: la 2 y la 3.')
+    expect(aviso.textContent).not.toMatch(/tipo/i)
+  })
+
+  it('al aplicar, el diálogo dice que no guarda y el foco va a «Guardar», que queda activo', async () => {
+    const user = userEvent.setup({ delay: null })
+    const antes = vf('q1', 'Aplicando el criterio, ¿es el número 1.242 divisible por 9?')
+    const despues = vf('q1', 'El número 1.242 es divisible por 9.')
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ propuestas: [{ indice: 0, problema: 'vf-pregunta-si-no', antes, despues, via: 'regla' }] }), { status: 200 }))))
+    render(<TeacherQuizReview quiz={{ ...quiz, questions: [antes] } as unknown as TeacherQuiz} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getByRole('button', { name: /^Corregir \d+ pregunta/ }))
+    expect(await screen.findByText(/los cambios quedan en pantalla; guardás vos después/)).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: /^Aplicar 1 cambio/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const guardar = screen.getByRole('button', { name: /^Guardar/ }) as HTMLButtonElement
+    await waitFor(() => expect(document.activeElement).toBe(guardar))
+    expect(guardar.disabled).toBe(false)
   })
 })

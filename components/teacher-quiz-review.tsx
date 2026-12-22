@@ -48,7 +48,7 @@ import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { problemaDeTipo } from '@/lib/validar-tipo-de-pregunta'
 import { AvisoDeClave, enfocarEditor } from '@/components/docente/aviso-de-clave'
-import { contarMarcadas } from '@/lib/corregir-tipos'
+import { contarMarcadas, preguntasMarcadas } from '@/lib/corregir-tipos'
 import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog.lazy'
 import { ValorarPregunta } from '@/components/docente/valorar-pregunta'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
@@ -189,6 +189,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   /** N2: el diálogo de corregir en lote lo marcado. */
   const [corrigiendo, setCorrigiendo] = useState(false)
   const marcadas = useMemo(() => contarMarcadas(questions), [questions])
+  const numerosMarcadas = useMemo(() => preguntasMarcadas(questions).map((m) => m.indice + 1), [questions])
+  /** EQB11.2 · Al aplicar, el aviso y su botón se van: el foco pasa a «Guardar», que queda activo. */
+  const botonGuardar = useRef<HTMLButtonElement>(null)
+  const [pedidosDeFoco, setPedidosDeFoco] = useState(0)
+  const focosAtendidos = useRef(0)
 
   // O8: el pulgar del docente en cada pregunta (lo guardado, por índice).
   const [valoraciones, setValoraciones] = useState<Map<number, Valoracion>>(new Map())
@@ -238,6 +243,12 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   const [salidaPendiente, setSalidaPendiente] = useState(false)
 
   const sucio = useMemo(() => stableStringify(questions) !== guardadoComo, [questions, guardadoComo])
+  useEffect(() => {
+    // Con el diálogo cerrado y «Guardar» ya habilitado (hay cambios), el foco pasa ahí.
+    if (pedidosDeFoco === focosAtendidos.current || corrigiendo || !sucio) return
+    focosAtendidos.current = pedidosDeFoco
+    botonGuardar.current?.focus()
+  }, [pedidosDeFoco, corrigiendo, sucio])
 
   const editadas = useMemo(
     () => questions.filter((q) => origenDe(q) !== 'ai').length,
@@ -481,7 +492,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           </Badge>
         )}
 
-        <Button size="sm" className="min-h-11" variant={(onAprobarYMandar && !yaMandada) || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
+        <Button ref={botonGuardar} size="sm" className="min-h-11" variant={(onAprobarYMandar && !yaMandada) || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
           {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
           {yaMandada ? REVISA_Y_APROBA.guardarCambios : RC.guardar}
         </Button>
@@ -527,7 +538,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       {marcadas > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-flojo/50 p-3">
           <AlertTriangle className="h-4 w-4 text-flojo" aria-hidden="true" />
-          <p className="flex-1 cuerpo-s">{CORREGIR_TIPOS.resumen(marcadas)}</p>
+          <p className="flex-1 cuerpo-s">{CORREGIR_TIPOS.resumen(marcadas, numerosMarcadas)}</p>
           <Button size="sm" variant="outline" onClick={() => setCorrigiendo(true)}>
             {CORREGIR_TIPOS.boton(marcadas)}
           </Button>
@@ -538,10 +549,12 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           quizId={quiz.id}
           preguntas={questions}
           abierto={corrigiendo}
+          guarda={false}
           onOpenChange={setCorrigiendo}
           alBloquear={setBloqueoPlan}
           alAplicar={(nuevas, cambios) => {
             setQuestions(nuevas)
+            setPedidosDeFoco((n) => n + 1)
             toast({ title: CORREGIR_TIPOS.aplicado(cambios), description: CORREGIR_TIPOS.aplicadoSinGuardar })
           }}
         />
