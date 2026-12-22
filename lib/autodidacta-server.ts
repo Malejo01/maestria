@@ -24,16 +24,16 @@ import {
   type ResultadoDeTema,
   type TipoDeResultado,
 } from '@/lib/autodidacta'
-import { precioDeLista } from '@/lib/pagos'
+import { descuentoDelInstituto, precioDeLista } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { temaDelPrograma } from '@/lib/a-reforzar'
 import { captureRouteFailure } from '@/lib/observability'
 import { portalDeLaMateria, institutoDeLaMateria } from '@/lib/portal-institucion-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
-import { tieneLa081 } from '@/lib/instituciones-calendario-server'
+import { leerCalendarioDeLaMateria, tieneLa081 } from '@/lib/instituciones-calendario-server'
 import { fechaDeCalendarioValida } from '@/lib/instituciones-calendario'
-import { esAlcanceDeTodas, type AlcanceDelPase } from '@/lib/pases-del-instituto'
+import { esAlcanceDeTodas, ofertasDelInstituto, type AlcanceDelPase, type OfertaDelPase } from '@/lib/pases-del-instituto'
 import { tieneLa074, tieneLa079 } from '@/lib/valvulas-institucion'
 import { CLAVE_DEL_CANDADO } from '@/lib/tope-de-materias-server'
 
@@ -254,6 +254,12 @@ export interface MateriaConPlan {
   temasQuitados?: TemaQuitado[]
   /** COM4a · Una cuenta con una materia del instituto durante el piloto: todo gratis, sin pase que ofrecer. Ausente si no. */
   pilotoGratis?: boolean
+  /** COM4d · Los pases del instituto que se ofrecen en esta materia (ausente: no se dibuja la caja del instituto). */
+  ofertas?: OfertaDelPase[]
+  /** COM4d · La materia es de un instituto con el portal activo y sin piloto: las ofertas (o su falta) reemplazan a la caja del pase de siempre. */
+  deInstituto?: boolean
+  /** COM4d · El pase de todas las materias del instituto que esta persona ya tiene vigente, con su alcance y su día límite. */
+  paseDelInstituto?: { alcance: Exclude<AlcanceDelPase, 'mesa_materia'>; hasta: string } | null
 }
 
 /** La materia personal del alumno, con lo que ya sabe, lo que tiene que reforzar y el plan. null si no es suya. */
@@ -278,6 +284,11 @@ export async function leerMateriaPersonal(
   // COM4a: una cuenta con una materia del instituto, durante el piloto, no tiene límite ni pase que comprar.
   const pilotoGratis = !portal && !opciones.invitado && Boolean(f.programa_compartido_id) && (await esDelPilotoGratis(id, ahora))
   const acceso = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora, Boolean(f.programa_compartido_id))
+  const deInstituto = Boolean(f.programa_compartido_id)
+  // COM4d: los pases del instituto. Una materia propia no consulta nada del instituto; con el piloto tampoco hay nada que ofrecer.
+  const paseDelInstituto = deInstituto && !portal && !pilotoGratis ? await paseDelInstitutoVigente(userId, id, ahora) : null
+  const delInstituto = deInstituto && !pilotoGratis ? await ofertasDeLaMateria(id, ahora, Boolean(acceso.pase)) : { ofertas: [], esDeInstituto: false }
+  const ofertas = delInstituto.ofertas
   const resultados = (await sql`
     SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
   `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
@@ -306,6 +317,9 @@ export async function leerMateriaPersonal(
     precioPase: precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }),
     portal,
     ...(pilotoGratis ? { pilotoGratis: true } : {}),
+    ...(delInstituto.esDeInstituto ? { deInstituto: true } : {}),
+    ...(ofertas.length > 0 ? { ofertas } : {}),
+    ...(paseDelInstituto ? { paseDelInstituto } : {}),
     temasEditables,
     ...(temasEditables ? { temasQuitados: leerQuitados(((f.pedagogy_profile ?? {}) as { temasQuitados?: unknown }).temasQuitados) } : {}),
   }
@@ -338,27 +352,47 @@ async function esDelPilotoGratis(programId: number, ahora: Date): Promise<boolea
  * COM4c · Hasta cuándo vale el pase del instituto de esta persona para el instituto de la materia (`pases_del_instituto`, 081), o null.
  * Un solo SELECT, con el día argentino de hoy: un pase vencido no vuelve. Sin la 081 (o sin la tabla) no hay pase: como antes.
  */
-async function paseDelInstitutoVigente(userId: string, programId: number, ahora: Date): Promise<string | null> {
+async function paseDelInstitutoVigente(userId: string, programId: number, ahora: Date): Promise<{ alcance: Exclude<AlcanceDelPase, 'mesa_materia'>; hasta: string } | null> {
   if (!(await tieneLa081())) return null
   try {
     const [f] = (await sql`
-      SELECT to_char(MAX(pi.hasta), 'YYYY-MM-DD') AS hasta
+      SELECT to_char(pi.hasta, 'YYYY-MM-DD') AS hasta, pi.alcance
       FROM pases_del_instituto pi
       JOIN programas_compartidos pc ON pc.institucion_id = pi.institucion_id
       JOIN teacher_programs t ON t.programa_compartido_id = pc.id
       WHERE pi.user_id = ${userId} AND t.id = ${programId} AND pi.hasta >= ${diaArgentino(ahora)}::date
-    `) as { hasta: string | null }[]
-    return f?.hasta ?? null
+      ORDER BY pi.hasta DESC
+      LIMIT 1
+    `) as { hasta: string | null; alcance?: string }[]
+    if (!f?.hasta) return null
+    return { hasta: f.hasta, alcance: f.alcance === 'cuatrimestral' ? 'cuatrimestral' : 'mesa_todas' }
   } catch (error) {
     if (faltaLaMigracion(error)) return null
     throw error
   }
 }
 
+/**
+ * COM4d · Qué pases del instituto se ofrecen en esta materia: nada durante el piloto, con un pase vigente, sin precios o sin calendario.
+ * Cualquier falla de la lectura es «ninguno»: la pantalla queda como antes.
+ */
+async function ofertasDeLaMateria(programId: number, ahora: Date, paseVigente: boolean): Promise<{ ofertas: OfertaDelPase[]; esDeInstituto: boolean }> {
+  const ninguna = { ofertas: [], esDeInstituto: false }
+  if (paseVigente || pilotoVigente(process.env, ahora)) return ninguna
+  try {
+    const instituto = await leerCalendarioDeLaMateria(programId)
+    if (!instituto) return ninguna
+    return { esDeInstituto: true, ofertas: ofertasDelInstituto({ env: process.env, calendario: instituto.calendario, hoy: ahora, piloto: false, paseVigente: false, descuentoInstituto: descuentoDelInstituto(process.env) }) }
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'autodidacta-ofertas', operation: 'ofertas-del-instituto' })
+    return ninguna
+  }
+}
+
 async function accesoConUsos(userId: string, programId: number, paseHasta: string | null, ahora: Date, deInstituto = false): Promise<Acceso> {
   // COM4c: con un pase del instituto vigente, el de la materia o el del instituto, el que dure más.
   if (deInstituto) {
-    const delInstituto = await paseDelInstitutoVigente(userId, programId, ahora)
+    const delInstituto = (await paseDelInstitutoVigente(userId, programId, ahora))?.hasta ?? null
     if (delInstituto && (!paseHasta || String(paseHasta).slice(0, 10) < delInstituto)) paseHasta = delInstituto
   }
   try {

@@ -8267,4 +8267,25 @@ export const PASES_DEL_INSTITUTO = {
   descripcionDelCobro: (nombre: string, hasta: string) => `Pase · ${nombre} · hasta el ${hasta}`,
   /** Borrador (COM4c): cuando la materia no tiene mesa en el calendario, vale como el pase de siempre. */
   hastaElExamen: 'examen + 7 días',
+  /** Borrador (COM4d): la caja de los pases en la materia del instituto. */
+  caja: {
+    titulo: 'Pases de tu instituto',
+    /** La fecha límite de cada pase, con `fechaCompletaDeDiaAR`. */
+    vale: (fecha: string) => `Vale hasta el ${fecha}`,
+    sacar: 'Sacar este pase',
+    sacarAria: (nombre: string) => `Sacar este pase: ${nombre}`,
+    /** Solo para lectores de pantalla: qué es cada precio cuando hay uno tachado. */
+    precioDeLista: 'Precio de lista',
+    precioConBeneficio: 'Precio con el beneficio',
+    /** El invitado ve las ofertas, pero para pagar tiene que entrar con su cuenta. */
+    invitado: 'Para sacar el pase, entrá con tu cuenta de Google. Lo que practicaste viene con vos.',
+    entrar: 'Entrar con Google',
+    /** Debajo del botón de pagar: el efectivo se acredita cuando se acredita el pago (C283). */
+    efectivo: 'Si pagás en efectivo, el pase se activa cuando se acredita el pago, en uno o dos días hábiles.',
+    /** Con el pase del instituto ya vigente. */
+    vigente: {
+      mesa_todas: (fecha: string) => `Tenés el pase de todas tus materias de esta mesa hasta el ${fecha}.`,
+      cuatrimestral: (fecha: string) => `Tenés el pase de todas tus materias del cuatrimestre hasta el ${fecha}.`,
+    },
+  },
 } as const

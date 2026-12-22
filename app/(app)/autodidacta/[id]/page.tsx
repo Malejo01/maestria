@@ -15,7 +15,7 @@ import { TIPO_NDJSON } from '@/lib/stream-generacion'
 import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, hayAlgoAbajoDe, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuestionType, QuizConfig } from '@/lib/types'
-import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PORTAL_MATERIA as TP, SIN_DIAGNOSTICO_DESPUES, SIN_DIAGNOSTICO_ENLACE } from '@/lib/textos'
+import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PASES_DEL_INSTITUTO, PORTAL_MATERIA as TP, SIN_DIAGNOSTICO_DESPUES, SIN_DIAGNOSTICO_ENLACE } from '@/lib/textos'
 import { CargaFallida } from '@/components/carga-fallida'
 import { GuardarProgreso } from '@/components/autodidacta/guardar-progreso'
 import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
@@ -34,6 +34,7 @@ import { EditarTemas } from '@/components/autodidacta/editar-temas'
 import { SumarTemas } from '@/components/autodidacta/sumar-temas'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { PaseConCodigo } from '@/components/alumno/pase-con-codigo'
+import { PasesDelInstituto } from '@/components/alumno/pases-del-instituto'
 import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
@@ -349,21 +350,34 @@ export default function MateriaAutodidactaPage() {
 
   // BI1: practicar a medida, debajo de la práctica de hoy (BJ4). En modo portal va primero (BV5).
   // P2-1: con la caja del pase a la vista, «Practicá» sólo avisa (sin botón); si la caja no se muestra, queda el aviso con su botón.
-  const cajaDelPaseVisible = !portal && !materia.pilotoGratis && (acceso.pase || !examenYaPaso(dias))
+  // COM4d: en la materia del instituto los pases del instituto reemplazan al de siempre; sin ofertas (sin precios, sin calendario) no hay caja.
+  const ofertas = materia.ofertas ?? []
+  const sinPaseDeSiempre = Boolean(materia.deInstituto) || ofertas.length > 0
+  const cajaDelPaseVisible = !portal && !materia.pilotoGratis && (acceso.pase || !examenYaPaso(dias)) && (Boolean(acceso.pase) || !sinPaseDeSiempre || ofertas.length > 0)
+  const delInstituto = materia.paseDelInstituto && acceso.pase && String(acceso.pase).slice(0, 10) === materia.paseDelInstituto.hasta ? materia.paseDelInstituto : null
   // CD8: el bloque del pase; sin resultados baja debajo de «Prefiero practicar sin diagnóstico» para que esa opción entre en el primer pantallazo.
-  const bloqueDelPase =
-    (!portal && !materia.pilotoGratis && (acceso.pase || !examenYaPaso(dias)) && (
+  const bloqueDelPase = portal ? (
+    // COM4d: el invitado del portal ve las ofertas y el botón de entrar (nunca un enlace de pago).
+    ofertas.length > 0 && <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} invitado volverA={`/i/${portal.slug}`} />
+  ) : (
+    !materia.pilotoGratis && (acceso.pase || !examenYaPaso(dias)) && (acceso.pase || !sinPaseDeSiempre || ofertas.length > 0) && (
+          <div className="space-y-3">
           <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
             {acceso.pase ? (
-              <p className="cuerpo-s text-texto">{T.conPase(fechaCompletaDeDiaAR(acceso.pase))}</p>
+              <p className="cuerpo-s text-texto">
+                {delInstituto ? PASES_DEL_INSTITUTO.caja.vigente[delInstituto.alcance](fechaCompletaDeDiaAR(delInstituto.hasta)) : T.conPase(fechaCompletaDeDiaAR(acceso.pase))}
+              </p>
             ) : (
               <>
                 <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado)}</p>
-                <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
+                {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />}
               </>
             )}
           </section>
-          ))
+          {!acceso.pase && ofertas.length > 0 && <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} />}
+          </div>
+          )
+  )
 
   const practicar = (
     <PracticarAMedida
@@ -384,7 +398,7 @@ export default function MateriaAutodidactaPage() {
             ) : (
               <div className="space-y-2">
                 <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-                <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
+                {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />}
               </div>
             )
           )
@@ -615,7 +629,7 @@ export default function MateriaAutodidactaPage() {
           <div className="p-4 pt-0">{practicar}</div>
         </details>
       )}
-      {!portal && !conResultados && bloqueDelPase}
+      {!conResultados && bloqueDelPase}
 
       <>
         {conResultados && (
