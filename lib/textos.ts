@@ -1312,7 +1312,7 @@ export const MIS_TAREAS = {
   /** Mientras se lee: sin número. "(0)" sería afirmar algo que todavía no se sabe. */
   guardadasSinContar: 'Listas para mandar',
   /** CG6 · A quién se mandó la tarea, en una línea (sin contar entregas ni intentos). Nada si nunca se mandó. */
-  mandadaA: (grupos: string[], alumnos: number, programadaPara: string | null = null, nombres: string[] = []): string | null => {
+  mandadaA: (grupos: string[], alumnos: number, programadaPara: string | null = null, deLaMateria: { total: number; nombres: string[] } | null = null): string | null => {
     const partes: string[] = []
     if (grupos.length === 1) partes.push(grupos[0])
     else if (grupos.length > 1) {
@@ -1322,10 +1322,14 @@ export const MIS_TAREAS = {
       partes.push(`${contar(grupos.length, 'grupo', 'grupos')}: ${nombres}${resto > 0 ? ` y +${resto}` : ''}`)
     }
     if (alumnos > 0) partes.push(contar(alumnos, 'alumno', 'alumnos'))
-    // EQB1.3 · En una materia particular el grupo es oculto (se llama como la materia): se nombra a los alumnos.
-    if (nombres.length === 1) partes.push(nombres[0])
-    else if (nombres.length === 2) partes.push(`${nombres[0]} y ${nombres[1]}`)
-    else if (nombres.length > 2) partes.push(contar(nombres.length, 'alumno', 'alumnos'))
+    // EQB1.3 · En la materia de una docente particular el grupo es oculto (se llama como la materia): con 1 o 2 destinatarios
+    // se los nombra; con 3 o más se dice el total exacto (los nombres que llegan son pocos, no alcanzan para contar).
+    if (deLaMateria && deLaMateria.total > 0) {
+      const { total, nombres: quienes } = deLaMateria
+      if (total === 1 && quienes.length === 1) partes.push(quienes[0])
+      else if (total === 2 && quienes.length === 2) partes.push(`${quienes[0]} y ${quienes[1]}`)
+      else partes.push(contar(total, 'alumno', 'alumnos'))
+    }
     if (partes.length === 0) return null
     const destino = partes.join(' y a ')
     // CG7c · Una tarea que todavía no abre no está «mandada» a nadie que la pueda ver: se dice cuándo abre.

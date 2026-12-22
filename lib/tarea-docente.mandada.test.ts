@@ -61,30 +61,42 @@ describe('CG6 · mandadasDesdeFilas y tareaDesdeFila', () => {
   })
 })
 
-describe('EQB1.3 · «Mandada a Lucía» en una materia particular', () => {
-  const oculto = (nombres: string[], alumnos: number | null = null): MandadaA => ({ ...grupo(7, 'EQB Historia 3.º año', alumnos), materia: 'EQB Historia 3.º año', nombres })
-  it('1, 2 y 3 alumnos: los nombra o los cuenta', () => {
-    expect(lineaMandada([oculto(['Lucía'])])).toBe('Mandada a Lucía')
-    expect(lineaMandada([oculto(['Lucía', 'Tomás'])])).toBe('Mandada a Lucía y Tomás')
-    expect(lineaMandada([oculto(['Lucía', 'Tomás', 'Ana'])])).toBe('Mandada a 3 alumnos')
+describe('EQB1.3 · «Mandada a Lucía» en la materia de una docente particular', () => {
+  const oculto = (total: number, nombres: string[]): MandadaA => ({ ...grupo(7, 'EQB Historia 3.º año'), oculto: true, total, nombres })
+  it('1 y 2 destinatarios: los nombra', () => {
+    expect(lineaMandada([oculto(1, ['Lucía'])])).toBe('Mandada a Lucía')
+    expect(lineaMandada([oculto(2, ['Lucía', 'Tomás'])])).toBe('Mandada a Lucía y Tomás')
   })
-  it('el nombre del grupo oculto se compara sin tildes ni mayúsculas', () => {
-    expect(lineaMandada([{ ...grupo(7, 'eqb historia 3.o año'), materia: 'EQB Historia 3.o año', nombres: ['Lucía'] }])).toBe('Mandada a Lucía')
+  it('dos «Ana» son dos: no se juntan por nombre', () => {
+    expect(lineaMandada([oculto(2, ['Ana', 'Ana'])])).toBe('Mandada a Ana y Ana')
   })
-  it('un curso (el grupo no se llama como la materia) queda igual que antes, aunque traiga nombres', () => {
-    expect(lineaMandada([{ ...grupo(1, '3.º B'), materia: 'Historia', nombres: ['Lucía'] }])).toBe('Mandada a 3.º B')
+  it('3 o más: el total exacto de la base, no los nombres que llegaron', () => {
+    expect(lineaMandada([oculto(3, ['Ana', 'Lucía'])])).toBe('Mandada a 3 alumnos')
+    expect(lineaMandada([oculto(24, ['Ana', 'Lucía'])])).toBe('Mandada a 24 alumnos')
   })
-  it('sin nombres conocidos, como antes', () => {
-    expect(lineaMandada([{ ...grupo(7, 'Física', 1), materia: 'Física', nombres: [] }])).toBe('Mandada a 1 alumno')
-    expect(lineaMandada([{ ...grupo(7, 'Física'), materia: 'Física' }])).toBe('Mandada a Física')
+  it('un «para varios» de 10 dice 10 alumnos', () => {
+    expect(lineaMandada([{ ...oculto(10, ['Ana', 'Beto']), alumnos: 10 }])).toBe('Mandada a 10 alumnos')
+  })
+  it('si los nombres no alcanzan para el total, cuenta', () => {
+    expect(lineaMandada([oculto(2, ['Ana'])])).toBe('Mandada a 2 alumnos')
+  })
+  it('sin la marca de oculto (curso, ambas, sin dato) queda el nombre del grupo, como antes', () => {
+    expect(lineaMandada([grupo(7, 'Física')])).toBe('Mandada a Física')
+    expect(lineaMandada([grupo(1, '3.º B', 1)])).toBe('Mandada a 1 alumno')
   })
   it('suma un curso y la materia particular, y programada sigue diciendo cuándo', () => {
-    expect(lineaMandada([grupo(1, '3.º B'), oculto(['Lucía'])])).toBe('Mandada a 3.º B y a Lucía')
+    expect(lineaMandada([grupo(1, '3.º B'), oculto(1, ['Lucía'])])).toBe('Mandada a 3.º B y a Lucía')
     const ahora = new Date('2026-12-20T12:00:00Z')
-    expect(lineaMandada([{ ...oculto(['Lucía']), desde: '2026-12-21T11:00:00.000Z' }], ahora)).toBe('Programada para el 21/12/26, 08:00, en Lucía')
+    expect(lineaMandada([{ ...oculto(1, ['Lucía']), desde: '2026-12-21T11:00:00.000Z' }], ahora)).toBe('Programada para el 21/12/26, 08:00, en Lucía')
   })
-  it('las filas de la base traen materia y nombres', () => {
-    const filas = [{ teacher_quiz_id: 1, classroom_id: 7, name: 'Física', subject_name: 'Física', individual: true, nombres: ['Lucía', null] }]
-    expect(mandadasDesdeFilas(filas).get(1)).toEqual([{ classroomId: 7, grupo: 'Física', hasta: null, desde: null, alumnos: 1, materia: 'Física', nombres: ['Lucía'] }])
+  describe('mandadasDesdeFilas', () => {
+    const fila = { teacher_quiz_id: 1, classroom_id: 7, name: 'eqb física', subject_name: 'EQB Física', individual: false, para_varios: false, total: 24, nombres: ['Ana', 'Ana'] }
+    it('particular y grupo llamado como la materia (sin tildes ni mayúsculas): oculto, con total y nombres', () => {
+      expect(mandadasDesdeFilas([fila], true).get(1)).toEqual([{ classroomId: 7, grupo: 'eqb física', hasta: null, desde: null, alumnos: null, oculto: true, total: 24, nombres: ['Ana', 'Ana'] }])
+    })
+    it('docente que no es particular, o grupo con otro nombre: no se marca', () => {
+      expect(mandadasDesdeFilas([fila], false).get(1)![0]).not.toHaveProperty('oculto')
+      expect(mandadasDesdeFilas([{ ...fila, name: '3.º B' }], true).get(1)![0]).not.toHaveProperty('oculto')
+    })
   })
 })

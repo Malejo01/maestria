@@ -296,3 +296,22 @@ describe('«Sin terminar (N)» · EQB1.3', () => {
     vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
   })
 })
+
+describe('«Borrar los borradores» · foco y cuerpo (EQB1.3b)', () => {
+  const borrador = (id: number, title: string) => ({ ...quiz, id, title, borrador: true, selectedTopics: [] }) as unknown as TeacherQuiz
+  const lista = { ...quiz, id: 1, title: 'Lista uno', selectedTopics: [] } as unknown as TeacherQuiz
+
+  it('manda los ids de los borradores visibles y el foco queda en «Listas para mandar», no en body', async () => {
+    const respuesta = vi.fn((_u: string, _i?: RequestInit) => Promise.resolve(new Response(JSON.stringify({ success: true, ids: [2, 3] }), { status: 200 })))
+    vi.stubGlobal('fetch', respuesta)
+    const setTeacherQuizzes = vi.fn()
+    render(<MisTareas panel={panel({ teacherQuizzes: [borrador(2, 'A'), lista, borrador(3, 'B')], setTeacherQuizzes })} />)
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.borrarTodos }))
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.confirmar }))
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+    const llamada = respuesta.mock.calls.find(([, i]) => i?.method === 'DELETE')!
+    expect(JSON.parse(String(llamada[1]!.body))).toEqual({ ids: [2, 3] })
+    expect(document.activeElement).toBe(screen.getAllByRole('tab')[0])
+    vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+  })
+})

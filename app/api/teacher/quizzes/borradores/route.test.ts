@@ -5,7 +5,9 @@ vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getViewer, getTeacherViewer }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
-import { DELETE } from './route'
+import { DELETE as BORRAR } from './route'
+
+const DELETE = (cuerpo: unknown = { ids: [3, 5] }) => BORRAR(new Request('http://x', { method: 'DELETE', body: typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo) }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -24,7 +26,8 @@ describe('DELETE /api/teacher/quizzes/borradores · EQB1.3', () => {
     expect(q).toMatch(/DELETE FROM teacher_quizzes/)
     expect(q).toMatch(/user_id = \?/)
     expect(q).toMatch(/->> 'borrador' = 'true'/)
-    expect(valores).toEqual(['doc'])
+    expect(q).toMatch(/id = ANY\(\?::int\[\]\)/)
+    expect(valores).toEqual(['doc', [3, 5]])
   })
   it('sin sesión: 401 y no toca la base', async () => {
     getViewer.mockResolvedValue(null)
@@ -42,5 +45,21 @@ describe('DELETE /api/teacher/quizzes/borradores · EQB1.3', () => {
   it('si la base falla, 500 con mensaje', async () => {
     sqlMock.mockRejectedValue(new Error('boom'))
     expect((await DELETE()).status).toBe(500)
+  })
+  it.each([['sin cuerpo', ''], ['no es objeto', '[1]'], ['sin ids', {}], ['ids vacío', { ids: [] }], ['ids no es lista', { ids: 5 }], ['id decimal', { ids: [1.5] }], ['id negativo', { ids: [-1] }], ['id de texto', { ids: ['1'] }], ['id enorme', { ids: [99999999999] }], ['más de 200', { ids: Array.from({ length: 201 }, (_, i) => i + 1) }]])(
+    'cuerpo basura (%s): 400 y no toca la base',
+    async (_que, cuerpo) => {
+      expect((await DELETE(cuerpo)).status).toBe(400)
+      expect(sqlMock).not.toHaveBeenCalled()
+    },
+  )
+  it('200 ids es el tope y entra', async () => {
+    expect((await DELETE({ ids: Array.from({ length: 200 }, (_, i) => i + 1) })).status).toBe(200)
+  })
+  it('sin la 058 no borra nada (to_jsonb no trae la columna: ninguna fila coincide)', async () => {
+    sqlMock.mockResolvedValue([])
+    const res = await DELETE()
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ success: true, ids: [] })
   })
 })

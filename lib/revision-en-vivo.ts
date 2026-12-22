@@ -131,9 +131,11 @@ export function nombreSugeridoDeLaTarea(
     const inicio = `Para ${paraAlumno}`.slice(0, Math.max(0, TOPES_DOCENTE.titulo - 10 - cola.length)).trim()
     return repetido(`${inicio}${cola}`, existentes)
   }
-  const tema = temaCorto(temas[0] ?? '') || REVISAR_CUESTIONARIO.tipoPrincipalGenerico
+  // Dos temas que se acortan igual («Verbos: regulares» y «Verbos: irregulares») son uno solo para el nombre.
+  const distintos = temas.map(temaCorto).filter((t, i, todos) => t !== '' && todos.findIndex((o) => o.toLowerCase() === t.toLowerCase()) === i)
+  const tema = distintos[0] ?? REVISAR_CUESTIONARIO.tipoPrincipalGenerico
   // EQB1.3 · Con varios temas se dice cuántos más: «Causas y 2 temas más», para que dos tareas no se confundan.
-  const mas = temas.filter((t) => temaCorto(t)).length - 1
+  const mas = distintos.length - 1
   const resto = ` · ${tema}${mas > 0 ? ` ${MIS_TAREAS.masTemas(mas)}` : ''} · ${dia}`
   // LS273b: el servidor acepta títulos de hasta 120; lo que se arma solo nunca nace más largo (se recorta la materia,
   // y se deja lugar para el « (n)» de repetido).
