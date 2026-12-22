@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { tituloDelPanel } from '@/lib/titulos'
 import { PanelDelDocente } from '@/components/docente/panel-del-docente'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
-import { getViewer } from '@/lib/auth-session'
+import { getTeacherViewer, getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { planDelPanel } from '@/lib/plan-del-panel-server'
 import { cursosDisponibles, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
@@ -71,6 +71,8 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   let planInicial: PlanDelPanel | undefined
   let estaSemanaInicial: EstaSemana | undefined
   let tareasIniciales: unknown[] | undefined
+  // EQB9.1b · La hora con la que se dibuja «Programada para…»: una sola, la del servidor, así el HTML y la hidratación dicen lo mismo.
+  const ahoraDelServidor = new Date().toISOString()
   let cursosDelInstituto = false
   let sugerenciasVencidas: { cursoId: number; curso: string }[] = []
   let viewer: Awaited<ReturnType<typeof getViewer>> = null
@@ -79,12 +81,13 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/teacher', operation: 'lectura-inicial' })
   }
+  // EQB9.1b · El rol del viewer sale del JWT y puede estar viejo: antes de leer las tareas se confirma contra la base (`getTeacherViewer`, un SELECT, en el mismo Promise.all).
   const docente = viewer && !viewer.isGuest && viewer.role === 'DOCENTE' ? viewer : null
   if (docente) {
     // EQB7.1b · El plan, «Esta semana» y lo del instituto no dependen entre sí: corren juntos (cada uno con su propio manejo de fallas).
     const leerPlanYSemana = async (): Promise<{ plan?: PlanDelPanel; semana?: EstaSemana; tareas?: unknown[] }> => {
       try {
-        const [plan, semana, tareasLeidas] = await Promise.all([planDelPanel(docente.id, docente.email).then((p) => p as PlanDelPanel), hoy ? conTope(() => leerEstaSemana(docente.id), 'esta-semana-inicial') : Promise.resolve(undefined), tareas ? conTope(() => leerTareasDelDocente(docente.id), 'tareas-iniciales') : Promise.resolve(undefined)])
+        const [plan, semana, tareasLeidas] = await Promise.all([planDelPanel(docente.id, docente.email).then((p) => p as PlanDelPanel), hoy ? conTope(() => leerEstaSemana(docente.id), 'esta-semana-inicial') : Promise.resolve(undefined), tareas ? conTope(async () => ((await getTeacherViewer()) ? leerTareasDelDocente(docente.id) : undefined), 'tareas-iniciales') : Promise.resolve(undefined)])
         return { plan, semana, tareas: tareasLeidas }
       } catch (error) {
         captureRouteFailure(error, { endpoint: '/teacher', operation: 'lectura-inicial' })
@@ -123,5 +126,5 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     cursosDelInstituto = leidoInstituto.cursos
     sugerenciasVencidas = leidoInstituto.vencidas
   }
-  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} cursosDelInstituto={cursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} />
+  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} />
 }

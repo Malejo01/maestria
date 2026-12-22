@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ getViewer: vi.fn(), plan: vi.fn(), disponibles: vi.fn(), mia: vi.fn(), estados: vi.fn(), cursos: vi.fn(), semana: vi.fn(), tareas: vi.fn() }))
+const m = vi.hoisted(() => ({ getViewer: vi.fn(), getTeacherViewer: vi.fn(), plan: vi.fn(), disponibles: vi.fn(), mia: vi.fn(), estados: vi.fn(), cursos: vi.fn(), semana: vi.fn(), tareas: vi.fn() }))
 vi.mock('@/lib/tareas-del-docente-server', () => ({ leerTareasDelDocente: m.tareas }))
 vi.mock('@/lib/esta-semana-server', () => ({ leerEstaSemana: m.semana }))
-vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
+vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer, getTeacherViewer: m.getTeacherViewer }))
 vi.mock('@/lib/plan-del-panel-server', () => ({ planDelPanel: m.plan }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, sugerenciasDeMisCursos: m.estados, cursosDeLaDocente: m.cursos }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.mia }))
@@ -16,6 +16,7 @@ import Pagina from './page'
 beforeEach(() => {
   vi.clearAllMocks()
   m.getViewer.mockResolvedValue({ id: 'doc-1', isGuest: false, role: 'DOCENTE', email: 'a@x.com' })
+  m.getTeacherViewer.mockResolvedValue({ id: 'doc-1', isGuest: false, role: 'DOCENTE' })
   m.plan.mockResolvedValue({})
   m.disponibles.mockResolvedValue(true)
   m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'docente' })
@@ -155,6 +156,16 @@ describe('/teacher · Mis tareas desde el servidor (EQB9.1)', () => {
       expect((await Pagina({ searchParams: Promise.resolve(q) })).props.tareasIniciales).toBeUndefined()
       expect(m.tareas).not.toHaveBeenCalled()
     }
+  })
+  it('EQB9.1b · con un JWT que dice DOCENTE y una base que dice ALUMNO no lee las tareas (el cliente las pide)', async () => {
+    m.getTeacherViewer.mockResolvedValue(null)
+    const el = await Pagina({ searchParams: Promise.resolve(tareas) })
+    expect(m.getTeacherViewer).toHaveBeenCalledTimes(1)
+    expect(m.tareas).not.toHaveBeenCalled()
+    expect(el.props.tareasIniciales).toBeUndefined()
+  })
+  it('EQB9.1b · pasa la hora del servidor para «Programada para…»', async () => {
+    expect(Number.isNaN(new Date((await Pagina({ searchParams: Promise.resolve(tareas) })).props.ahoraDelServidor).getTime())).toBe(false)
   })
   it('sin sesión de docente no lee nada', async () => {
     m.getViewer.mockResolvedValue({ id: 'a', isGuest: false, role: 'ALUMNO', email: 'a@x.com' })

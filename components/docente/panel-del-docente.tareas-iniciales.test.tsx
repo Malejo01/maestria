@@ -108,6 +108,14 @@ describe('EQB9.1 · el HTML del servidor trae la lista', () => {
     expect(sinLectura).not.toContain('Tarea privada de Ana')
   })
 
+  it('EQB9.1b · «Programada para…» se decide con la hora del servidor que llega por props', () => {
+    const mandada = [{ classroomId: 3, grupo: '3.º B', alumnos: null, desde: '2026-12-25T11:00:00.000Z' }]
+    const antes = renderToString(<PanelDelDocente ahoraDelServidor="2026-12-20T10:00:00.000Z" tareasIniciales={[fila(1, 'Con fecha', { mandadas: mandada })]} />)
+    const despues = renderToString(<PanelDelDocente ahoraDelServidor="2026-12-26T10:00:00.000Z" tareasIniciales={[fila(1, 'Con fecha', { mandadas: mandada })]} />)
+    expect(antes).toContain('Programada para')
+    expect(despues).not.toContain('Programada para')
+  })
+
   it('sin tareas iniciales (falló la lectura o pasó el tope) el servidor dibuja el esqueleto de siempre', () => {
     const html = renderToString(<PanelDelDocente />)
     expect(html).not.toContain('Primer parcial')

@@ -77,6 +77,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     setTeacherQuizzes,
     setTeacherSection,
   } = panel
+  // EQB9.1b · La misma hora en el servidor y en la hidratación; sin ella (tests, otras entradas) la de este render.
+  const [ahora] = useState(() => panel.ahora ?? new Date())
 
   // H6: con dos materias del mismo nombre, el filtro y la tarjeta suman nivel y año.
   const materias = teacherPrograms.map(materiaDePrograma)
@@ -360,9 +362,9 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                             {materiaDeTarea(quiz)} · {T.preguntas(quiz.questionCount)} · {T.modo[quiz.mode]}
                           </p>
                           <TemasDeTarea temas={quiz.selectedTopics.map((topic) => topic?.name)} />
-                          {lineaMandada(quiz.mandadas) && (
+                          {lineaMandada(quiz.mandadas, ahora) && (
                             <p className="cuerpo-s mt-1 text-texto" data-mandada-a>
-                              {lineaMandada(quiz.mandadas)}
+                              {lineaMandada(quiz.mandadas, ahora)}
                             </p>
                           )}
                           {/* EQB1.2 · Una tarea mandada se sigue desde su tarjeta: lleva a «Quién hizo» de esa tarea. */}

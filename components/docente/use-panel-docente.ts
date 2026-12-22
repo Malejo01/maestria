@@ -105,7 +105,7 @@ const CONSULTA_DE_LAS_TAREAS_INICIALES = ''
  * singleton del proceso). En el navegador, un `useLayoutEffect` vuelca la lista y la sección al store antes de pintar, y desde ahí
  * manda el store. Si esa lista es la de la consulta por defecto, no se pide `/api/teacher/quizzes` al montar.
  */
-export function usePanelDocente({ tareasIniciales }: { tareasIniciales?: readonly unknown[] | null } = {}) {
+export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasIniciales?: readonly unknown[] | null; ahoraDelServidor?: string } = {}) {
   const {
     userProfile,
     teacherPrograms,
@@ -172,6 +172,8 @@ export function usePanelDocente({ tareasIniciales }: { tareasIniciales?: readonl
    * sincronizó" que pueda quedar marcado de más.
    */
   // EQB9.1 · La semilla se fija al montar (las props que lleguen después no pisan lo que la docente ya hizo).
+  // EQB9.1b · «Ahora» fijo al montar: el del servidor si vino (mismo en HTML e hidratación), si no el del navegador.
+  const [ahora] = useState(() => (ahoraDelServidor ? new Date(ahoraDelServidor) : new Date()))
   const [semilla] = useState(() => (tareasIniciales ? tareasIniciales.map((fila) => tareaDesdeFila(fila as Record<string, unknown>)) : null))
   /** Se vuelve verdadera, y ya no vuelve a falso, cuando el store tiene la semilla: desde ahí manda el store. */
   const [semillaEnElStore, setSemillaEnElStore] = useState(false)
@@ -590,6 +592,7 @@ export function usePanelDocente({ tareasIniciales }: { tareasIniciales?: readonl
     sesionCargando: status === 'loading',
     seccionDeLaBarra,
     seccionLista,
+    ahora,
     materiasLeidas,
     materiasConError,
     reintentarMaterias: () => setRelecturaDeMaterias((n) => n + 1),
