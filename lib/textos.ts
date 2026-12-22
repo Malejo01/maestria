@@ -2216,8 +2216,28 @@ export const PAGINA_DEL_GRUPO = {
         todos: (n: number) => `Todos (${n})`,
         nada: (n: number) => `No la hicieron (${n})`,
         debajo: (nota: number, n: number) => `Debajo de ${nota} (${n})`,
+        /** EQB3.2 · Quien ya está adentro y no entregó, y quien ni abrió la tarea. */
+        empezaron: (n: number) => `Empezaron (${n})`,
+        sinEmpezar: (n: number) => `Sin empezar (${n})`,
       },
-      columnas: ['Alumno', 'Intentos', 'Mejor nota', 'Promedio', 'Última vez'],
+      /** EQB3.2 · El estado de cada alumno: «Hecha», «Empezó (3 de 5)» o «Sin empezar». */
+      estado: {
+        columna: 'Estado',
+        hecha: 'Hecha',
+        empezo: (respondidas: number | null, total: number | null) => (respondidas !== null && total !== null ? `Empezó (${respondidas} de ${total})` : 'Empezó'),
+        sinEmpezar: 'Sin empezar',
+        /** Sin «En vivo» no se sabe si empezó: quien no entregó dice «—». */
+        noSeSabe: '—',
+      },
+      /** EQB3.2 · Sobre la tabla: «Quién falta (14): 5 empezaron y 9 no la abrieron». */
+      faltanResumen: (total: number, empezaron: number, sinAbrir: number) => {
+        const partes = [
+          empezaron > 0 ? `${empezaron} ${empezaron === 1 ? 'empezó' : 'empezaron'}` : null,
+          sinAbrir > 0 ? `${sinAbrir} ${sinAbrir === 1 ? 'no la abrió' : 'no la abrieron'}` : null,
+        ].filter(Boolean)
+        return `Quién falta (${total}): ${partes.join(' y ')}`
+      },
+      columnas: ['Alumno', 'Intentos', 'Mejor nota', 'Promedio', 'Última vez', 'Estado'],
     },
     /** AO1 · Seguimiento en vivo de lo que rinde cada alumno. */
     enVivo: {

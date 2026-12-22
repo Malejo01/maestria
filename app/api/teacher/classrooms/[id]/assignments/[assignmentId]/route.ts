@@ -10,6 +10,8 @@ import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
+import { leerEnVivo } from '@/lib/en-vivo-server'
+import { resumenDeCasillas } from '@/lib/en-vivo'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,6 +44,15 @@ interface FilaDeAlumnoEnTarea {
   mejor_calificadas: number | null
 }
 
+/** EQB3.2 · Un alumno con 0 intentos y estado `termino` en «En vivo» (no debería pasar: `termino` es tener intentos guardados) cae en «empezó»: no se lo manda a «sin empezar». */
+/** EQB3.2 · «Hecha» si entregó; «empezó» (respondidas de total) si «En vivo» ya lo vio adentro; si no, «sin empezar». */
+function estadoDelAlumno(intentos: number, fila: { estado: string; casillas: readonly { estado: string }[] } | undefined) {
+  if (intentos > 0) return { estado: 'hecha' as const, respondidas: null, total: null }
+  if (!fila || fila.estado === 'sin_empezar') return { estado: 'sin_empezar' as const, respondidas: null, total: null }
+  const { respondidas, total } = resumenDeCasillas(fila.casillas as Parameters<typeof resumenDeCasillas>[0])
+  return { estado: 'empezo' as const, respondidas, total: total > 0 ? total : null }
+}
+
 /**
  * GET — M4: quién hizo UNA tarea del grupo. Por alumno activo: cuántos
  * intentos, la mejor nota, el promedio y cuándo fue el último. Una tarea
@@ -61,7 +72,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     // LS489: la lista de alumnos con sus intentos no depende de la tarea (el grupo ya se comprobó en loadContext): se leen juntas.
     // Si la tarea no existe, se responde 404 igual que antes (la lectura de alumnos se descarta).
-    const [tareasLeidas, filasLeidas] = await Promise.allSettled([
+    const [tareasLeidas, filasLeidas, enVivoLeido] = await Promise.allSettled([
       sql`
         SELECT a.id, q.title, q.subject_name,
                to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
@@ -85,7 +96,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         GROUP BY m.id, m.user_id, m.display_name, m.is_verified
         ORDER BY m.display_name
       ` as unknown as Promise<FilaDeAlumnoEnTarea[]>,
+      // EQB3.2: quién empezó y no terminó sale de lo mismo que lee «En vivo» (una lectura, sin tablas nuevas).
+      leerEnVivo(context.classroomId, context.assignmentId),
     ])
+    // Sin «En vivo» (sin la 060, o falla): quien no entregó queda «sin empezar», como antes.
+    const enVivo = enVivoLeido.status === 'fulfilled' ? enVivoLeido.value : null
+    if (enVivoLeido.status === 'rejected') captureRouteFailure(enVivoLeido.reason, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'en-vivo' })
+    // Sin la 060 (`conProgreso` en falso) o sin lectura, «empezó» no se puede saber: la planilla no ofrece ese estado.
+    const estadoDisponible = Boolean(enVivo?.conProgreso)
+    const enVivoPorAlumno = new Map((enVivo?.alumnos ?? []).map((a) => [a.userId, a]))
 
     // LS489b: la tarea manda. Si no existe, 404 aunque la lectura de alumnos haya fallado; si existe, una falla de cualquiera de las dos es la de siempre.
     if (tareasLeidas.status === 'rejected') throw tareasLeidas.reason
@@ -113,9 +132,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({
       tarea: { id: Number(tarea.id), titulo: tarea.title, materia: tarea.subject_name?.trim() || null },
       invitados,
+      estadoDisponible,
       alumnos: filas
         .filter((f) => visibleParaAlumno(destinatario, f.user_id))
         .map((f) => ({
+          ...estadoDelAlumno(Number(f.intentos), enVivoPorAlumno.get(f.user_id)),
           memberId: Number(f.member_id),
           userId: f.user_id,
           nombre: f.display_name,

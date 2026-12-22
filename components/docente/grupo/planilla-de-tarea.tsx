@@ -84,6 +84,20 @@ export interface AlumnoEnTarea {
   ultimo: string | null
   /** BM2b: los aciertos del mejor intento (null si no hay ninguno calificado). */
   aciertos?: { correctas: number; total: number } | null
+  /** EQB3.2 · Hecha, empezó (adentro sin entregar) o sin empezar; sin el dato (ruta vieja), se deduce de los intentos. */
+  estado?: 'hecha' | 'empezo' | 'sin_empezar'
+  respondidas?: number | null
+  total?: number | null
+}
+
+/** EQB3.2 · «Hecha», «Empezó (3 de 5)» o «Sin empezar». */
+export function estadoDeAlumno(a: Pick<AlumnoEnTarea, 'intentos' | 'estado'>): 'hecha' | 'empezo' | 'sin_empezar' {
+  return a.estado ?? (a.intentos > 0 ? 'hecha' : 'sin_empezar')
+}
+export function textoDeEstado(a: AlumnoEnTarea, disponible = true): string {
+  const e = estadoDeAlumno(a)
+  if (!disponible) return e === 'hecha' ? T.estado.hecha : T.estado.noSeSabe
+  return e === 'hecha' ? T.estado.hecha : e === 'empezo' ? T.estado.empezo(a.respondidas ?? null, a.total ?? null) : T.estado.sinEmpezar
 }
 
 type FilaDeTarea = FilaDePlanilla & { alumno: AlumnoEnTarea }
@@ -92,7 +106,7 @@ type FilaDeTarea = FilaDePlanilla & { alumno: AlumnoEnTarea }
  * Para la tarea, "Promedio" y "Debajo de 6" miran la MEJOR nota: es la que
  * cuenta para el docente (la misma que usa el promedio del curso de la tarjeta).
  */
-export function filasDeTarea(alumnos: AlumnoEnTarea[]): FilaDeTarea[] {
+export function filasDeTarea(alumnos: AlumnoEnTarea[], conEstado = true): FilaDeTarea[] {
   return alumnos.map((alumno) => ({
     nombre: alumno.nombre,
     resueltos: alumno.intentos,
@@ -100,6 +114,7 @@ export function filasDeTarea(alumnos: AlumnoEnTarea[]): FilaDeTarea[] {
     mejor: alumno.mejor,
     ultimaActividad: alumno.ultimo,
     temasFlojos: 0,
+    ...(conEstado ? { estado: estadoDeAlumno(alumno) } : {}),
     alumno,
   }))
 }
@@ -134,6 +149,8 @@ export function PlanillaDeTarea({
   const [materia, setMateria] = useState<string | null>(null)
   // EQB1.2 · Los invitados que todavía no entraron: faltan, aunque no haya ningún alumno adentro.
   const [invitados, setInvitados] = useState(0)
+  // Sin «En vivo» (la ruta lo avisa con `false`) no se sabe quién empezó: sin chips ni resumen nuevos.
+  const [estadoDisponible, setEstadoDisponible] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const { estado, cambiar } = useEstadoDePlanilla('t-')
 
@@ -142,13 +159,14 @@ export function PlanillaDeTarea({
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ alumnos: AlumnoEnTarea[]; invitados?: unknown[]; tarea?: { materia?: string | null } }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
+    void pedirJson<{ alumnos: AlumnoEnTarea[]; estadoDisponible?: boolean; invitados?: unknown[]; tarea?: { materia?: string | null } }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) setError(errorParaMostrar(respuesta))
       else {
         setError(null)
         setAlumnos(respuesta.data.alumnos ?? [])
         setInvitados(Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados.length : 0)
+        setEstadoDisponible(respuesta.data.estadoDisponible !== false)
         setMateria(respuesta.data.tarea?.materia ?? null)
       }
     })
@@ -157,7 +175,7 @@ export function PlanillaDeTarea({
     }
   }, [grupoId, tareaId, vuelta])
 
-  const todas = useMemo(() => filasDeTarea(alumnos ?? []), [alumnos])
+  const todas = useMemo(() => filasDeTarea(alumnos ?? [], estadoDisponible), [alumnos, estadoDisponible])
   const visibles = useMemo(() => filasVisibles(todas, estado), [todas, estado])
   const cuantas = useMemo(() => cuantasPorFiltro(todas), [todas])
 
@@ -170,6 +188,8 @@ export function PlanillaDeTarea({
     )
   }
 
+  // Quién falta: quien no entregó y los invitados que no entraron.
+  const faltan = alumnos.filter((a) => a.intentos === 0).length + invitados
   const vacio = vacioDeQuienHizo({ alumnos: alumnos.length, invitados })
 
   function descargar() {
@@ -182,6 +202,7 @@ export function PlanillaDeTarea({
         notaCsv(alumno.mejor),
         notaCsv(alumno.promedio),
         alumno.ultimo ? formatDateTime(alumno.ultimo) : '',
+        textoDeEstado(alumno, estadoDisponible),
       ]),
     ])
   }
@@ -208,9 +229,20 @@ export function PlanillaDeTarea({
             filtros={[
               { id: 'todos', etiqueta: T.filtros.todos(cuantas.todos) },
               { id: 'nada', etiqueta: T.filtros.nada(cuantas.nada) },
+              ...(estadoDisponible
+                ? [
+                    { id: 'empezaron' as const, etiqueta: T.filtros.empezaron(cuantas.empezaron) },
+                    { id: 'sinEmpezar' as const, etiqueta: T.filtros.sinEmpezar(cuantas.sinEmpezar) },
+                  ]
+                : []),
               { id: 'debajo', etiqueta: T.filtros.debajo(NOTA_DE_APROBACION, cuantas.debajo) },
             ]}
           />
+          {faltan > 0 && (
+            <p className="cuerpo-s font-semibold text-texto" data-faltan-resumen="">
+              {estadoDisponible ? T.faltanResumen(faltan, cuantas.empezaron, cuantas.sinEmpezar + invitados) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
+            </p>
+          )}
           <p className="nota text-texto-suave" aria-live="polite">
             {TP.mostrando(visibles.length, todas.length)}
           </p>
@@ -222,6 +254,7 @@ export function PlanillaDeTarea({
               <thead className="max-sm:hidden" role="rowgroup">
                 <tr role="row">
                   <EncabezadoOrdenable columna="alumno" etiqueta={T.alumno} estado={estado} onCambiar={cambiar} className={C.esquina} />
+                  <th scope="col" role="columnheader" className={cn(C.encabezado, 'nota px-3 py-2 text-left font-semibold uppercase tracking-wider text-texto-suave')}>{T.estado.columna}</th>
                   <EncabezadoOrdenable columna="resueltos" etiqueta={T.intentos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="mejor" etiqueta={T.nota} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="actividad" etiqueta={T.ultima} estado={estado} onCambiar={cambiar} className={C.encabezado} />
@@ -230,7 +263,7 @@ export function PlanillaDeTarea({
               <tbody role="rowgroup" className="max-sm:flex max-sm:flex-col max-sm:gap-2 max-sm:p-2">
                 {visibles.length === 0 && (
                   <tr role="row">
-                    <td role="cell" colSpan={4} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
+                    <td role="cell" colSpan={5} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
                       {TP.ningunoCoincide}
                     </td>
                   </tr>
@@ -271,6 +304,7 @@ export function PlanillaDeTarea({
                         </span>
                       )}
                     </th>
+                    <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo> {textoDeEstado(alumno, estadoDisponible)}</td>
                     <td role="cell" className={cn(C.celda, 'tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.intentos}</Rotulo> {alumno.intentos}</td>
                     <td role="cell" className={cn(C.celda, 'font-semibold tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.nota}</Rotulo> {formatScore(alumno.mejor, false)}</td>
                     <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-texto-suave', CELDA_DE_TARJETA)}><Rotulo>{T.ultima}</Rotulo> {formatDateTime(alumno.ultimo)}</td>
