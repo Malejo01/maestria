@@ -45,6 +45,8 @@ import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
  */
 export function MisMaterias({ panel }: { panel: PanelDocente }) {
   const idPanelDeFiltros = useId()
+  // EQB15.2 · Con la revisión de una tarea recién generada en pantalla, el encabezado de Armar no se dibuja.
+  const [enRevision, setEnRevision] = useState(false)
   // AN2: la demo ilumina la tarjeta de la materia de ejemplo, no la primera que haya.
   const ejemplos = useMateriaDeEjemplo()
   const {
@@ -449,20 +451,25 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
 
             {selectedSubject && (
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <h1 className="titulo-m break-words">{ARMAR_TAREA.pasoTemas}</h1>
-                    <p className="cuerpo-s text-texto-suave">{MMA.elegiLosTemas}</p>
+                {enRevision ? (
+                  // La revisión trae su propio título (h2); queda el h1 de la página para quien lee con lector.
+                  <h1 className="sr-only">{ARMAR_TAREA.pasoTemas}</h1>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <h1 className="titulo-m break-words">{ARMAR_TAREA.pasoTemas}</h1>
+                      <p className="cuerpo-s text-texto-suave">{MMA.elegiLosTemas}</p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11 rounded-lg px-4"
+                      onClick={() => handleSubjectChange(null)}
+                    >
+                      {MMA.cambiarMateria}
+                    </Button>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="min-h-11 rounded-lg px-4"
-                    onClick={() => handleSubjectChange(null)}
-                  >
-                    {MMA.cambiarMateria}
-                  </Button>
-                </div>
+                )}
                 {esMateriaPendiente(selectedSubject.units) ? (
                   <div className="space-y-2">
                     <p className="cuerpo-s text-texto-suave">{MIS_MATERIAS.sinProgramaExplicacion}</p>
@@ -471,7 +478,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     )}
                   </div>
                 ) : (
-                  <SubjectContent subject={selectedSubject} etiqueta={activeTeacherProgram ? etiquetaDe(activeTeacherProgram) : undefined} />
+                  <SubjectContent subject={selectedSubject} etiqueta={activeTeacherProgram ? etiquetaDe(activeTeacherProgram) : undefined} alRevisar={setEnRevision} />
                 )}
               </div>
             )}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
@@ -7,7 +7,10 @@ import type { TeacherQuiz } from '@/lib/types'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { MIS_TAREAS as T, PANEL_DOCENTE, REVISA_Y_APROBA, EXPORTAR_MOODLE, EXAMEN_IMPRESO, TAREA_IMPRESA } from '@/lib/textos'
 
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }) }))
+const url = vi.hoisted(() => ({ query: '' }))
+const avisar = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.query), useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: avisar }) }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => ({}) }))
 vi.mock('@/components/docente/revision-en-vivo', () => ({ RevisionEnVivo: () => null }))
 vi.mock('@/components/teacher-quiz-review', () => ({ TeacherQuizReview: () => null }))
@@ -388,5 +391,37 @@ describe('Mis tareas · corregir tipos (diálogo bajo demanda)', () => {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+})
+
+describe('EQB15.2 · `?revisar=` de una tarea que no está', () => {
+  beforeEach(() => avisar.mockClear())
+  afterEach(() => {
+    url.query = ''
+    olvidarLecturas()
+    vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+    window.history.replaceState(null, '', '/')
+  })
+  const entrar = (query: string, status: number) => {
+    url.query = query
+    window.history.replaceState(null, '', `/teacher?${query}`)
+    vi.stubGlobal('fetch', vi.fn((u: string) => (u.startsWith('/api/teacher/quizzes/') ? Promise.resolve(new Response('{"error":"x"}', { status })) : new Promise<Response>(() => {}))))
+    return render(<MisTareas panel={panel()} />)
+  }
+
+  it.each(['seccion=tareas&revisar=999999', 'seccion=tareas&revisar=abc'])('%s: avisa, sigue en Mis tareas y saca el parámetro', async (query) => {
+    entrar(query, 404)
+    await waitFor(() => expect(avisar).toHaveBeenCalledWith({ title: T.noEncontrada }))
+    expect(avisar).toHaveBeenCalledTimes(1)
+    expect(window.location.search).toBe('?seccion=tareas')
+    expect(screen.getByRole('heading', { level: 1, name: T.titulo })).toBeTruthy()
+  })
+
+  it('si la consulta falla (500) no dice que no existe', async () => {
+    entrar('seccion=tareas&revisar=999999', 500)
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    expect(avisar).not.toHaveBeenCalled()
   })
 })

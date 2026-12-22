@@ -18,7 +18,14 @@ import type { TeacherProgram } from '@/lib/types'
 vi.mock('@/components/teacher-subject-wizard', () => ({ TeacherSubjectWizard: () => null }))
 vi.mock('@/components/teacher-onboarding-modal', () => ({ TeacherOnboardingModal: () => null }))
 vi.mock('@/components/docente/subir-programa', () => ({ SubirPrograma: () => null }))
-vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
+vi.mock('@/components/subject-content', () => ({
+  SubjectContent: ({ alRevisar }: { alRevisar?: (abierta: boolean) => void }) => (
+    <>
+      <button onClick={() => alRevisar?.(true)}>abrir revisión</button>
+      <button onClick={() => alRevisar?.(false)}>cerrar revisión</button>
+    </>
+  ),
+}))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
@@ -407,5 +414,19 @@ describe('EQB6.3 · estructura y nombres (H05, H10)', () => {
     cleanup()
     dibujar(armarPanel({ teacherSection: 'crear' }))
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+})
+
+describe('EQB15.2 · el encabezado de Armar y la revisión', () => {
+  it('con la revisión abierta no se dibuja «Elegí los temas» ni «Cambiar materia»; al cerrarla vuelve', () => {
+    const elegida = programa(1, 'Física de Prueba')
+    dibujar(armarPanel({ teacherSection: 'crear', selectedSubject: { id: 'teacher-1', name: 'Física de Prueba', units: elegida.units }, activeTeacherProgram: elegida }))
+    expect(screen.getByRole('button', { name: MIS_MATERIAS_ARMAR.cambiarMateria })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'abrir revisión' }))
+    expect(screen.queryByRole('button', { name: MIS_MATERIAS_ARMAR.cambiarMateria })).toBeNull()
+    expect(screen.queryByText(MIS_MATERIAS_ARMAR.elegiLosTemas)).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('sr-only')
+    fireEvent.click(screen.getByRole('button', { name: 'cerrar revisión' }))
+    expect(screen.getByRole('button', { name: MIS_MATERIAS_ARMAR.cambiarMateria })).toBeTruthy()
   })
 })

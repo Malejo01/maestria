@@ -121,6 +121,17 @@ describe('SubjectContent · AM5 parte 2', () => {
     expect(screen.queryByText('¿Qué querés hacer?')).toBeNull()
   })
 
+  it('EQB15.2 · avisa cuando se abre la revisión, y que se cerró al desmontarse', async () => {
+    const alRevisar = vi.fn()
+    const { unmount } = render(<SubjectContent subject={subject} alRevisar={alRevisar} />)
+    expect(alRevisar).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await waitFor(() => expect(alRevisar).toHaveBeenLastCalledWith(true))
+    unmount()
+    expect(alRevisar).toHaveBeenLastCalledWith(false)
+  })
+
   it('docente: el mixto va en UNA llamada, con mode tal cual', async () => {
     render(<SubjectContent subject={subject} />)
     fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
