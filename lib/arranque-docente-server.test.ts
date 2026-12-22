@@ -44,3 +44,36 @@ describe('leerArranque (AE3) · «Tu arranque» y las materias sin programa', ()
     expect(arranque.hechos.programa).toBe(true)
   })
 })
+
+describe('leerArranque (EQB20.4) · desde cuándo ve la última tarea', () => {
+  const conApertura = async (opens_at: string | null) => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('FROM teacher_programs p') && q.includes("p.status = 'active'")) return [{ total: 1 }]
+      if (q.includes('LIMIT 1') && q.includes('c.join_code')) {
+        return [{ subject_name: 'Matemática', selected_topics: [], grupo_id: 4, join_code: 'ABC234', due_at: null, opens_at }]
+      }
+      // Tareas armadas y mandadas: con eso el paso 3 está hecho y la lista sigue a la vista.
+      if (q.includes('COUNT(*)')) return [{ total: 1 }]
+      return []
+    })
+    return (await leerArranque('docente')).ultimaTarea
+  }
+
+  it('la consulta trae opens_at', async () => {
+    await conApertura(null)
+    expect(consulta('c.join_code')).toContain('a.opens_at')
+  })
+
+  it('con apertura futura', async () => {
+    expect((await conApertura('2999-03-01T12:00:00+00:00'))?.desde).toBe('2999-03-01T12:00:00.000Z')
+  })
+
+  it('con apertura pasada', async () => {
+    expect((await conApertura('2020-03-01T12:00:00+00:00'))?.desde).toBe('2020-03-01T12:00:00.000Z')
+  })
+
+  it('sin apertura', async () => {
+    expect((await conApertura(null))?.desde).toBeNull()
+  })
+})

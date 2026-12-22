@@ -71,6 +71,7 @@ describe('LS314 · leerEstaSemana: la salida', () => {
       temas: ['Fracciones'],
       codigo: 'ABC234',
       hasta: null,
+      desde: null,
       alumnos: [{ nombre: 'Ana' }, { nombre: 'Beto' }],
     })
     expect(r.paraCorregir).toBe(3)

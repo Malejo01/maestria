@@ -384,3 +384,37 @@ describe('leerEstaSemana (BM2a) · respuestas largas para corregir', () => {
     expect(captureRouteFailure).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ operation: 'contarParaCorregir' }))
   })
 })
+
+describe('leerEstaSemana (EQB20.4) · desde cuándo ve la última tarea', () => {
+  const conApertura = async (opens_at: string | null) => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('LIMIT 1') && texto.includes('c.join_code')) {
+        return [{ tarea_id: 7, subject_name: 'Matemática', selected_topics: [], grupo_id: 4, join_code: 'ABC234', due_at: null, opens_at }]
+      }
+      return []
+    }) as never)
+    return (await leerEstaSemana('docente')).ultimaTarea
+  }
+
+  it('la consulta trae opens_at y no descarta las programadas', async () => {
+    await conApertura(null)
+    const consultas = (sqlMock.mock.calls as unknown as [TemplateStringsArray][]).map((c) => c[0].join('?'))
+    const deLaUltima = consultas.find((q) => q.includes('c.join_code') && q.includes('LIMIT 1')) ?? ''
+    expect(deLaUltima).toContain('a.opens_at')
+    expect(deLaUltima).not.toContain('a.opens_at <=')
+  })
+
+  it('con apertura futura', async () => {
+    expect((await conApertura('2999-03-01T12:00:00+00:00'))?.desde).toBe('2999-03-01T12:00:00.000Z')
+  })
+
+  it('con apertura pasada', async () => {
+    expect((await conApertura('2020-03-01T12:00:00+00:00'))?.desde).toBe('2020-03-01T12:00:00.000Z')
+  })
+
+  it('sin apertura', async () => {
+    expect((await conApertura(null))?.desde).toBeNull()
+  })
+})

@@ -153,3 +153,33 @@ describe('LS375 · un corte de tiempo antes del límite de la función', () => {
     expect(r.cortadoPorTiempo).toBe(true)
   })
 })
+
+describe('EQB20.4 · el mail 3 con una tarea programada dice desde cuándo la ven', () => {
+  const mensajeDelMail = async (desde: string | null) => {
+    m.candidatos = [{ ...docente(1), created_at: new Date(AHORA.getTime() - 6 * 86_400_000).toISOString() }]
+    m.arranque = {
+      hechos: { programa: true },
+      practicaron: 0,
+      ultimaTarea: { materia: 'Matemática', temas: ['Fracciones'], codigo: 'ABC234', hasta: null, desde, alumnos: [] },
+    }
+    await correrMailsDelDocente(AHORA, ENV)
+    const pedido = m.enviar.mock.calls[0][0] as { armar: (c: { nombre: string | null; urlDeBaja: string }) => { texto: string } }
+    return pedido.armar({ nombre: 'Ana', urlDeBaja: 'https://ejemplo.test/baja' }).texto
+  }
+
+  it('con apertura futura (respecto de la corrida del cron)', async () => {
+    expect(await mensajeDelMail('2026-12-07T12:00:00.000Z')).toContain('Se abre el lunes 7/12 a las 09:00.')
+  })
+
+  it('con apertura pasada no dice nada', async () => {
+    const texto = await mensajeDelMail('2026-11-29T12:00:00.000Z')
+    expect(texto).toContain('/aula/ABC234')
+    expect(texto).not.toContain('Se abre')
+  })
+
+  it('sin apertura no dice nada', async () => {
+    const texto = await mensajeDelMail(null)
+    expect(texto).toContain('/aula/ABC234')
+    expect(texto).not.toContain('Se abre')
+  })
+})
