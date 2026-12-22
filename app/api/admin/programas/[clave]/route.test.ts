@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { admin, obtenerPrograma, actualizarPrograma, cambiarEstado } = vi.hoisted(() => ({
+const { admin, obtenerPrograma, actualizarPrograma, cambiarEstado, avisarMateriaPublicada, borrarEmailsDelAviso } = vi.hoisted(() => ({
   admin: { actual: { email: 'admin@ejemplo.test', displayName: 'Admin' } as { email: string; displayName: string } | null },
   obtenerPrograma: vi.fn(),
   actualizarPrograma: vi.fn(),
   cambiarEstado: vi.fn(),
+  avisarMateriaPublicada: vi.fn(),
+  borrarEmailsDelAviso: vi.fn(),
 }))
 vi.mock('@/lib/auth-session', () => ({ getAdminViewer: async () => admin.actual }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/programas-compartidos-server', () => ({ obtenerPrograma, actualizarPrograma, cambiarEstado }))
+vi.mock('@/lib/pedido-de-materia-server', () => ({ avisarMateriaPublicada, borrarEmailsDelAviso }))
 
 import { GET, PATCH } from './route'
 
@@ -25,6 +28,8 @@ beforeEach(() => {
   obtenerPrograma.mockResolvedValue(PROGRAMA)
   actualizarPrograma.mockResolvedValue('ok')
   cambiarEstado.mockResolvedValue({ ...PROGRAMA, estado: 'publicado', slug: 'abcdefg' })
+  avisarMateriaPublicada.mockResolvedValue({ estado: 'apagado', enviados: 0, omitidos: 0, errores: 0 })
+  borrarEmailsDelAviso.mockResolvedValue(0)
 })
 
 describe('/api/admin/programas/[clave] (BR1): permisos', () => {
@@ -113,3 +118,50 @@ describe('/api/admin/programas/[clave] (BR1): editar y publicar', () => {
     expect((await parchar({ estado: 'publicado' })).status).toBe(409)
   })
 })
+
+describe('/api/admin/programas/[clave] (COM8b): el aviso al publicar la materia pedida', () => {
+  it('al publicar, después de cambiarEstado, avisa a quien la pidió; no al archivar ni al editar', async () => {
+    const orden: string[] = []
+    cambiarEstado.mockImplementation(async () => (orden.push('estado'), { ...PROGRAMA, estado: 'publicado', slug: 'abcdefg' }))
+    avisarMateriaPublicada.mockImplementation(async () => (orden.push('aviso'), { estado: 'enviado', enviados: 1, omitidos: 0, errores: 0 }))
+    expect((await parchar({ estado: 'publicado' })).status).toBe(200)
+    await vi.waitFor(() => expect(avisarMateriaPublicada).toHaveBeenCalledWith(7))
+    expect(orden).toEqual(['estado', 'aviso'])
+    expect(borrarEmailsDelAviso).not.toHaveBeenCalled()
+
+    avisarMateriaPublicada.mockClear()
+    await parchar({ nombre: 'Solo edito' })
+    await parchar({ estado: 'archivado' })
+    expect(avisarMateriaPublicada).not.toHaveBeenCalled()
+  })
+
+  it('archivar borra el email de los avisos que seguían pendientes', async () => {
+    expect((await parchar({ estado: 'archivado' })).status).toBe(200)
+    await vi.waitFor(() => expect(borrarEmailsDelAviso).toHaveBeenCalledWith(7))
+  })
+
+  it('no avisa si el cambio de estado no se hizo (transición, conflicto)', async () => {
+    cambiarEstado.mockResolvedValueOnce('transicion')
+    await parchar({ estado: 'publicado' })
+    cambiarEstado.mockResolvedValueOnce('conflicto')
+    await parchar({ estado: 'publicado', version: 'viejo' })
+    expect(avisarMateriaPublicada).not.toHaveBeenCalled()
+  })
+
+  it('4 · si el aviso falla (rechaza o lanza), el admin recibe igual su 200', async () => {
+    avisarMateriaPublicada.mockRejectedValueOnce(new Error('Resend caído'))
+    const res = await parchar({ estado: 'publicado' })
+    expect(res.status).toBe(200)
+    avisarMateriaPublicada.mockImplementationOnce(() => {
+      throw new Error('síncrono')
+    })
+    expect((await parchar({ estado: 'publicado' })).status).toBe(200)
+  })
+
+  it('no espera al aviso para responder', async () => {
+    avisarMateriaPublicada.mockReturnValueOnce(new Promise(() => undefined))
+    const res = await Promise.race([parchar({ estado: 'publicado' }), new Promise<'tarde'>((r) => setTimeout(() => r('tarde'), 500))])
+    expect(res).not.toBe('tarde')
+  })
+})
+

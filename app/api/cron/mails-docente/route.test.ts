@@ -3,11 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({
   entorno: 'production' as string | null,
   captura: vi.fn(),
+  barrer: vi.fn(async () => 0),
   correr: vi.fn(async (_ahora: Date) => ({ bienvenida_2: { enviados: 1, omitidos: 0, errores: 0 } })),
 }))
 
 vi.mock('@/lib/email/enviar-server', () => ({ produccionRealAhora: vi.fn(async () => m.entorno === 'production') }))
 vi.mock('@/lib/mails-bienvenida-server', () => ({ correrMailsDelDocente: m.correr }))
+vi.mock('@/lib/pedido-de-materia-server', () => ({ barrerEmailsViejosDelAviso: m.barrer }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
 
 import { GET } from '@/app/api/cron/mails-docente/route'
@@ -17,6 +19,7 @@ const pedido = (autorizacion?: string, query = '') =>
 
 beforeEach(() => {
   m.correr.mockClear()
+  m.barrer.mockReset().mockResolvedValue(0)
   m.entorno = 'production'
   vi.stubEnv('CRON_SECRET', 'secreto-del-cron')
   vi.stubEnv('NODE_ENV', 'production')
@@ -73,3 +76,28 @@ describe('LS375 · el corte por tiempo se ve en Sentry', () => {
     expect(m.captura).not.toHaveBeenCalled()
   })
 })
+
+describe('GET /api/cron/mails-docente · el barrido de los emails del aviso (COM8b)', () => {
+  it('6 · corre el barrido de los 90 días y cuenta lo que borró', async () => {
+    m.barrer.mockResolvedValueOnce(3)
+    const res = await GET(pedido('Bearer secreto-del-cron'))
+    expect(m.barrer).toHaveBeenCalledTimes(1)
+    expect(await res.json()).toMatchObject({ ok: true, avisos_de_pedido: { emailsBorrados: 3 } })
+  })
+  it('sin el secreto no barre', async () => {
+    await GET(pedido())
+    expect(m.barrer).not.toHaveBeenCalled()
+  })
+  it('si el barrido falla, los mails del docente siguen y la respuesta es la de siempre', async () => {
+    m.barrer.mockRejectedValueOnce(new Error('base caída'))
+    const res = await GET(pedido('Bearer secreto-del-cron'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ ok: true, bienvenida_2: { enviados: 1 } })
+  })
+  it('barre aunque los mails estén apagados: no depende de MAESTRIA_MAILS_ACTIVOS', async () => {
+    vi.stubEnv('MAESTRIA_MAILS_ACTIVOS', '0')
+    await GET(pedido('Bearer secreto-del-cron'))
+    expect(m.barrer).toHaveBeenCalledTimes(1)
+  })
+})
+

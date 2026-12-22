@@ -1,16 +1,31 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getAdminViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { ESTADOS_DE_PROGRAMA, TOPE_CUERPO_BYTES, validarDatosDelPrograma, validarTemario } from '@/lib/programas-compartidos'
+import { avisarMateriaPublicada, borrarEmailsDelAviso } from '@/lib/pedido-de-materia-server'
 import { actualizarPrograma, cambiarEstado, obtenerPrograma } from '@/lib/programas-compartidos-server'
 import { PROGRAMAS_ADMIN as T, ERRORES_API } from '@/lib/textos'
 
 /**
- * BR1 · Un programa compartido (por id o por slug). GET: el programa completo. PATCH: guarda los datos y el
- * temario editados y/o cambia el estado (publicar, archivar). Si vienen las dos cosas, primero se guarda y
- * después se cambia el estado. Solo ADMIN_EMAILS; para el resto, 404.
+ * COM8b · Corre `tarea` después de responder (`after`) y, fuera de un pedido, en segundo plano. Nunca lanza ni hace esperar al admin:
+ * si falla, va a Sentry.
  */
+function despuesDeResponder(tarea: () => Promise<unknown>, operation: string) {
+  const segura = async () => {
+    try {
+      await tarea()
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/api/admin/programas/[clave]', operation })
+    }
+  }
+  try {
+    after(segura)
+  } catch {
+    void segura()
+  }
+}
+
 const NO_ENCONTRADO = () => NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
 
 const cuerpo = z.object({
@@ -38,6 +53,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ clave: 
   }
 }
 
+/**
+ * BR1 · Un programa compartido (por id o por slug). GET: el programa completo. PATCH: guarda los datos y el
+ * temario editados y/o cambia el estado (publicar, archivar). Si vienen las dos cosas, primero se guarda y
+ * después se cambia el estado. Solo ADMIN_EMAILS; para el resto, 404.
+ */
 export async function PATCH(req: Request, { params }: { params: Promise<{ clave: string }> }) {
   const admin = await getAdminViewer()
   if (!admin) return NO_ENCONTRADO()
@@ -84,6 +104,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
       if (cambio === 'no_existe') return NextResponse.json({ error: T.errores.noExiste }, { status: 404 })
       if (cambio === 'conflicto') return NextResponse.json({ error: T.errores.cambioAjeno, codigo: 'conflicto' }, { status: 409 })
       if (cambio === 'transicion') return NextResponse.json({ error: T.errores.estadoInvalido }, { status: 409 })
+      // COM8b (C296): ya publicado, se le avisa a quien pidió la materia; al archivar se borran los emails que seguían pendientes.
+      // Sin esperar y sin poder hacer fallar al admin (apagado por defecto: MAESTRIA_AVISO_MATERIA_PUBLICADA).
+      if (estado === 'publicado') despuesDeResponder(() => avisarMateriaPublicada(actual.id), 'avisarMateriaPublicada')
+      if (estado === 'archivado') despuesDeResponder(() => borrarEmailsDelAviso(actual.id), 'borrarEmailsDelAviso')
     }
 
     const despues = await obtenerPrograma(String(actual.id))

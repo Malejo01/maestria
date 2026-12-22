@@ -212,6 +212,8 @@ async function run() {
       // BO3 (070): lo que la IA le dijo al alumno al corregir una respuesta corta; puede citar lo que el alumno escribió.
       ['respuestas_reveladas.feedback (070)', () => sql`UPDATE respuestas_reveladas SET feedback = NULL`],
       ['opiniones_materia.comentario (072)', () => sql`UPDATE opiniones_materia SET comentario = NULL`],
+      // COM8a (083): el email de quien pidió que le avisen cuando se publique su materia (vive solo hasta mandar el aviso; en staging no sirve de nada).
+      ['avisos_de_pedido.email (083)', () => sql`UPDATE avisos_de_pedido SET email = NULL`],
     ]
     for (const [que, correr] of deLa06x) {
       try {

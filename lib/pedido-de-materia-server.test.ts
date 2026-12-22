@@ -13,7 +13,7 @@ vi.mock('@/lib/programas-compartidos-lectura-server', () => ({ DEPENDENCIAS_REAL
 import { armarMarca } from '@/lib/pedido-de-materia'
 import { avisarDelPedido, contarPedidosDelDia, crearBorradorDelPedido, topeSuperado } from '@/lib/pedido-de-materia-server'
 
-const marca = armarMarca({ nombre: 'Lengua', anio: 2, carrera: '', email: null }, 'guest_1', new Date('2026-12-21T15:00:00Z'))
+const marca = armarMarca({ nombre: 'Lengua', anio: 2, carrera: '', email: null, avisame: false }, 'guest_1', new Date('2026-12-21T15:00:00Z'))
 const ENV = { MAESTRIA_MAILS_ACTIVOS: '1', AUTH_RESEND_KEY: 'k', AUTH_EMAIL_FROM: 'MaestrIA <a@b.co>', ADMIN_EMAILS: 'admin@ejemplo.com, otra@ejemplo.com' }
 
 beforeEach(() => {

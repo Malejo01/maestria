@@ -3597,6 +3597,14 @@ export const PEDIR_MATERIA = {
   programaAyuda: 'PDF o Word, hasta 4 MB.',
   email: 'Tu email (opcional)',
   emailAyuda: 'Solo para avisarte cuando esté lista. No lo usamos para otra cosa.',
+  /** Borrador (COM8a): con la 083 el email solo se guarda si tildás la casilla; la ayuda del campo lo dice. */
+  emailAyudaConCasilla: 'Solo lo guardamos si tildás la casilla de abajo.',
+  /** Borrador (COM8a): la casilla, sin tildar. Va deshabilitada hasta que escribís un email. */
+  avisame: 'Avisame por mail cuando esté lista',
+  /** Borrador (COM8a): qué pasa con el email. Coincide con lo que hace el servidor (se borra al mandar, al archivar o a los 90 días). */
+  avisameAyuda: 'Te escribimos una sola vez, cuando la materia esté lista. Después borramos tu email. Si no la publicamos, lo borramos a los 90 días.',
+  /** Borrador (COM8a): la versión del texto de la casilla que se guarda con el consentimiento. Cambia si cambia `avisame` o `avisameAyuda`. */
+  avisameVersion: 'com8-borrador-1',
   /** Solo si todavía no entró nadie: el pedido se hace como invitado. */
   tuNombre: 'Tu nombre',
   tuNombreAyuda: 'Solo para identificar tu pedido. No hace falta cuenta.',
@@ -3613,6 +3621,8 @@ export const PEDIR_MATERIA = {
     muyGrande: 'El archivo pesa más de 4 MB. Probá con uno más liviano o con otra versión del programa.',
     tipoInvalido: 'Tiene que ser un PDF o un Word (.doc o .docx).',
     emailInvalido: 'Revisá el email, o dejalo vacío.',
+    /** Borrador (COM8a) */
+    avisameSinEmail: 'Escribí tu email para que te avisemos, o destildá la casilla.',
     noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
     topeInvitado: 'Ya pediste 3 materias hoy. Mañana podés pedir más.',
     topeInstituto: 'Hoy ya llegaron muchos pedidos de este instituto. Probá de nuevo mañana.',
@@ -3629,6 +3639,13 @@ export const PEDIR_MATERIA = {
       `Un alumno de ${instituto} pidió esta materia el ${fecha}. El programa ya está leído y quedó como borrador.${conEmail ? ' Dejó su email para que le avisen.' : ''}`,
     boton: 'Revisar el borrador',
     sinAnio: 'sin año',
+  },
+  /** Borrador (COM8b): el mail a quien pidió la materia, cuando se publica (MAESTRIA_AVISO_MATERIA_PUBLICADA). Sin nombre, sin link personal, sin seguimiento. */
+  mailPublicada: {
+    asunto: (materia: string) => `Ya está ${materia} para practicar`,
+    cuerpo: (materia: string, instituto: string) => `Pediste ${materia} en ${instituto} y ya la podés practicar.`,
+    boton: 'Practicar',
+    pie: 'Te escribimos porque lo pediste. No te vamos a volver a escribir por esto.',
   },
 } as const
 

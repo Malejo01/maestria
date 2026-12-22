@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 
@@ -71,3 +72,60 @@ test('un tope del servidor se muestra como mensaje, sin romper el formulario', a
   await expect(page.getByRole('alert').filter({ hasText: 'Ya pediste 3 materias hoy' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Enviar el pedido' })).toBeEnabled()
 })
+
+/**
+ * COM8a · La casilla «Avisame por mail cuando esté lista» (con la 083 corrida en staging). Con la IA interceptada, a 390 px:
+ * sin tildar y deshabilitada mientras no hay email; con el email, se tilda y el cuerpo interceptado lleva `avisame`; sin tildar, no.
+ * Que el servidor guarde la fila y no el email en la marca lo cubren los tests de la ruta, no este e2e. Sin la 083 el formulario no
+ * muestra la casilla: este test se saltea.
+ */
+test('COM8a · la casilla «Avisame» aparece sin tildar y deshabilitada sin email; tildada, el pedido lleva avisame (IA interceptada)', async ({ page }) => {
+  const cuerpos: string[] = []
+  await page.route('**/api/i/instituto-demo/pedir-materia', async (route) => {
+    cuerpos.push(route.request().postData() ?? '')
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) })
+  })
+  await page.route('**/api/i/instituto-demo/entrar', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, nombre: 'Ana', esInvitado: true, creado: true }) }))
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(RUTA)
+  await esperarHidratacion(page)
+  const casilla = page.getByLabel('Avisame por mail cuando esté lista', { exact: true })
+  test.skip((await casilla.count()) === 0, 'Sin la migración 083 en staging el formulario no muestra la casilla (es lo esperado)')
+
+  await expect(casilla).not.toBeChecked()
+  await expect(casilla).toBeDisabled()
+
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('nextjs-portal').analyze()
+  expect(violations.filter((v) => ['serious', 'critical'].includes(String(v.impact))).map((v) => `${v.impact} · ${v.id}`), 'axe a 390 px').toEqual([])
+
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba COM8')
+  await page.getByLabel('Nombre de la materia', { exact: true }).fill('stg-com8-materia (ficticia)')
+  await page.getByLabel('Programa de la materia', { exact: true }).setInputFiles(PROGRAMA)
+  await elegirCarreraSiLaPide(page)
+
+  // Con email y SIN tildar: el cuerpo no lleva avisame.
+  await page.getByLabel('Tu email (opcional)', { exact: true }).fill('stg-com8-1@example.com')
+  await expect(casilla).toBeEnabled()
+  await expect(casilla).not.toBeChecked()
+  await page.getByRole('button', { name: 'Enviar el pedido' }).click()
+  await expect(page.getByText('¡Gracias! Lo revisamos y, cuando esté para practicar, va a aparecer en esta página.')).toBeVisible()
+  expect(cuerpos).toHaveLength(1)
+  expect(cuerpos[0]).not.toContain('name="avisame"')
+
+  // Otro pedido, con el email y TILDADA: el cuerpo lleva avisame: true.
+  await page.getByRole('button', { name: 'Pedir otra materia' }).click()
+  await expect(casilla).not.toBeChecked()
+  await expect(casilla).toBeDisabled()
+  await page.getByLabel('Nombre de la materia', { exact: true }).fill('stg-com8-materia dos (ficticia)')
+  await page.getByLabel('Programa de la materia', { exact: true }).setInputFiles(PROGRAMA)
+  await elegirCarreraSiLaPide(page)
+  await page.getByLabel('Tu email (opcional)', { exact: true }).fill('stg-com8-1@example.com')
+  await casilla.check()
+  await expect(casilla).toBeChecked()
+  await page.getByRole('button', { name: 'Enviar el pedido' }).click()
+  await expect(page.getByText('¡Gracias! Lo revisamos y, cuando esté para practicar, va a aparecer en esta página.')).toBeVisible()
+  expect(cuerpos).toHaveLength(2)
+  expect(cuerpos[1]).toMatch(/name="avisame"\r?\n\r?\ntrue/)
+})
+

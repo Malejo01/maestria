@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth-session'
 import { esMismoOrigen } from '@/lib/origen-del-pedido'
 import { captureRouteFailure } from '@/lib/observability'
-import { armarMarca, esArchivoDePedido, PESO_MAXIMO_DEL_PEDIDO, validarPedido } from '@/lib/pedido-de-materia'
-import { avisarDelPedido, contarPedidosDelDia, crearBorradorDelPedido, leerProgramaDelPedido, topeSuperado } from '@/lib/pedido-de-materia-server'
+import { armarMarca, emailParaElAviso, esArchivoDePedido, PESO_MAXIMO_DEL_PEDIDO, validarPedido } from '@/lib/pedido-de-materia'
+import { avisarDelPedido, contarPedidosDelDia, crearBorradorDelPedido, guardarAvisoDelPedido, leerProgramaDelPedido, tieneLa083, topeSuperado } from '@/lib/pedido-de-materia-server'
 import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { pedidosEnCurso, reservarPedido } from '@/lib/pedidos-en-curso'
 import { leerPortal } from '@/lib/portal-institucion-server'
@@ -19,7 +19,8 @@ const error = (texto: string, status: number, extra: Record<string, unknown> = {
 /**
  * BW1b · POST /api/i/<slug>/pedir-materia (multipart: nombre, anio, carrera, email, file): un alumno sin cuenta pide una materia que
  * el portal no tiene. El programa se lee con la MISMA lectura de /admin/programas (leerArchivoDePrograma) y queda como BORRADOR
- * asignado al instituto, marcado «Pedido por un alumno» en `perfil.pedidoDeAlumno`. Avisa por mail a los ADMIN_EMAILS (nunca al alumno).
+ * asignado al instituto, marcado «Pedido por un alumno» en `perfil.pedidoDeAlumno`. Avisa por mail a los ADMIN_EMAILS. Al alumno solo se
+ * le avisa si tildó la casilla «Avisame» (COM8, con la 083): su email va a `avisos_de_pedido`, nunca a la marca.
  *
  * Quién pide: el invitado del portal (cookie de `/entrar`) o una cuenta; sin ninguno, 401. Topes: 3 por invitado y 10 por instituto en
  * 24 h (se cuentan antes de leer, así un pedido rechazado no gasta IA); la lectura pasa por guardAiCall y suma al pool de invitados.
@@ -40,7 +41,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     const form = await req.formData().catch(() => null)
     if (!form) return error(T.errores.red, 400)
     const carreras = portal.carreras.map((c) => c.nombre).filter(Boolean)
-    const valido = validarPedido({ nombre: form.get('nombre'), anio: form.get('anio'), carrera: form.get('carrera'), email: form.get('email') }, carreras)
+    const valido = validarPedido({ nombre: form.get('nombre'), anio: form.get('anio'), carrera: form.get('carrera'), email: form.get('email'), avisame: form.get('avisame') }, carreras)
     if (!valido.ok) return error(valido.error, 400)
 
     const archivo = form.get('file')
@@ -63,7 +64,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       const temario = validarTemario(respuesta.units)
       if (!temario.ok) return error(T.errores.noSePudoLeer, 422)
 
-      const marca = armarMarca(valido.pedido, viewer.id, new Date())
+      // Si llega `avisame` y la 083 no está (la página la vio y el POST no), el email no se guarda en ningún lado, ni en la marca.
+      // COM8a (C294): con la 083 el email NO va a la marca; si tildó la casilla va a avisos_de_pedido y si no, no se guarda en ningún lado.
+      const conLa083 = await tieneLa083()
+      const marca = armarMarca(valido.pedido, viewer.id, new Date(), conLa083 || valido.pedido.avisame)
       const creado = await crearBorradorDelPedido({
         institucionId: portal.id,
         unidades: temario.unidades,
@@ -73,6 +77,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
         creadoPor: `portal:${portal.slug}`,
       })
       if (creado === 'sin_migracion') return error(T.errores.red, 503)
+
+      // El aviso al alumno: una fila con su consentimiento. Si no se pudo guardar, el pedido sigue en pie (no se avisa a esa persona).
+      const emailDelAviso = conLa083 ? emailParaElAviso(valido.pedido) : null
+      if (emailDelAviso) {
+        try {
+          await guardarAvisoDelPedido({ programaId: creado.id, userId: viewer.id, email: emailDelAviso, textoVersion: T.avisameVersion })
+        } catch (e) {
+          captureRouteFailure(e, { endpoint: '/api/i/[slug]/pedir-materia', operation: 'guardarAviso' })
+        }
+      }
 
       // El aviso a los admins nunca tira el pedido (avisarDelPedido no lanza).
       await avisarDelPedido({ programaId: creado.id, instituto: portal.nombre, marca })
