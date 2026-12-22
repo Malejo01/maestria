@@ -335,6 +335,7 @@ export function escenariosDeLosLinksDelPiloto() {
     links: escenariosDeLosLinks([
       { alumnas: 30, cursos: 1, vistasPorAlumna: 2, vistasDeLaDocente: 1 },
       { alumnas: 30, cursos: 2, vistasPorAlumna: 2, vistasDeLaDocente: 1 },
+      { alumnas: 90, cursos: 1, vistasPorAlumna: 2, vistasDeLaDocente: 1 },
     ]),
     escrituras: escenariosDeEscrituras([
       { alumnas: 30, cortasPorPractica: 0 },
