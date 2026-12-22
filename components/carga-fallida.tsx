@@ -22,14 +22,17 @@ export function CargaFallida({
   que,
   detalle,
   onReintentar,
+  compacta = false,
 }: {
   que: string
   /** Detalle técnico. Sin él, el bloque dice solo que los datos están a salvo (un único mensaje). */
   detalle?: string
   onReintentar: () => void
+  /** EQB12.3 · Dentro de un diálogo o una tarjeta, sin el aire de una pantalla entera. */
+  compacta?: boolean
 }) {
   return (
-    <div className="space-y-3 py-12 text-center">
+    <div className={`space-y-3 text-center ${compacta ? 'py-4' : 'py-12'}`}>
       <AlertTriangle className="mx-auto size-6 text-flojo" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
       <p className="cuerpo-s font-semibold text-texto">{T.titulo(que)}</p>
       {detalle ? (
