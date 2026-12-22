@@ -1,8 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { ALUMNA, DOCENTE, GRUPO_LENGUA, aparece, contenido, entrarComo } from './ayudas'
+import { ALUMNA, DOCENTE, GRUPO_LENGUA, aparece, entrarComo } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { carpetaDeCapturas } from './capturas'
+import { CUESTIONARIO_A_PANTALLA, REPORTAR } from '../lib/textos'
 
 /**
  * P6 · El botón flotante de "Reportar un problema" no tapa "Siguiente" (ni
@@ -64,8 +65,8 @@ for (const ancho of [360, 390]) {
       await page.getByRole('button', { name: 'Sí, empezar de nuevo' }).click()
     }
 
-    // COM9f: dentro de la capa del cuestionario, el que se ve es el del encabezado; el flotante queda detrás, inerte.
-    const reportar = contenido(page).locator('[data-reportar-en-el-cuestionario]')
+    // COM9f: dentro de la capa del cuestionario (fuera de #contenido, en app-guards) se ve el del encabezado; el flotante queda detrás, inerte.
+    const reportar = page.getByRole('dialog', { name: CUESTIONARIO_A_PANTALLA.etiqueta }).getByRole('button', { name: REPORTAR.abrir })
     const barra = page.locator('[data-quiz-action-bar]').getByRole('button')
     await expect(page.getByText(/^1\/2$/)).toBeVisible()
     await expect(reportar).toBeVisible()
@@ -142,7 +143,7 @@ test('a 390 px: en la tarjeta del error, "Reportar" no tapa el final de la expli
   const final = tarjeta.getByText('FIN-DE-LA-EXPLICACION')
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   // COM9f: en el cuestionario, el botón de la capa (el flotante queda detrás, inerte).
-  const reportar = contenido(page).locator('[data-reportar-en-el-cuestionario]')
+  const reportar = page.getByRole('dialog', { name: CUESTIONARIO_A_PANTALLA.etiqueta }).getByRole('button', { name: REPORTAR.abrir })
   await expect(reportar).toBeVisible()
   await noTapa(reportar, final, 'final de la explicación del error (390)')
   await page.screenshot({ path: carpetaDeCapturas('p6-reportar/explicacion-error-390.png') })

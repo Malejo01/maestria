@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ALUMNA, DOCENTE, entrarComo, sqlDeStaging, elegirYGenerar, guardarYSeguir, vigilarCuestionarios, borrarCuestionarios, reabrirLaPracticaDeHoy } from './ayudas'
-import { RESULTADOS } from '../lib/textos'
+import { CUESTIONARIO_A_PANTALLA, RESULTADOS } from '../lib/textos'
 import { carpetaDeCapturas } from './capturas'
 
 /**
@@ -252,7 +252,8 @@ test('F7 · calculada: el alumno ve números (no comodines), responde con coma y
   ])
   await expect(page.getByRole('heading', { name: /cuesta 250 pesos y sube un 12 %/ })).toBeVisible({ timeout: 30_000 })
   // 279,5 está dentro del 1 %.
-  await page.getByRole('textbox').first().fill('279,5')
+  // COM9b: el cuestionario es una capa (role=dialog) encima de la página; «Otra cantidad» de atrás sigue en el árbol, inerte.
+  await page.getByRole('dialog', { name: CUESTIONARIO_A_PANTALLA.etiqueta }).getByRole('textbox').first().fill('279,5')
   await verificarYSeguir(page)
   await expect(page.getByText(RESULTADOS.practica.bien(1, 1))).toBeVisible({ timeout: 30_000 })
 
