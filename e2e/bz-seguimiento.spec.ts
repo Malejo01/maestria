@@ -82,6 +82,8 @@ async function idDeMateria(p: Page): Promise<number> {
 async function seguimiento(p: Page) {
   await p.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
   await expect(contenido(p).locator('[data-seguimiento-del-curso]')).toBeVisible({ timeout: 60_000 })
+  // DE4 · El seguimiento real no se titula «de ejemplo» (el anunciador de rutas lee el título).
+  await expect(p).toHaveTitle(new RegExp(`^${S.titulo}`))
   return contenido(p).locator('[data-seguimiento-del-curso]')
 }
 

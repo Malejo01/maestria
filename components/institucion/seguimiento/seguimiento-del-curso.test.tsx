@@ -101,6 +101,19 @@ describe('SeguimientoDelCurso (BZ3)', () => {
     expect(within(enTarjetas(container)).getByRole('button', { name: 'Quitar a Beto' })).toBeTruthy()
   })
 
+  it('DE1: si el portapapeles falla, el foco va al campo del link y su texto queda seleccionado', async () => {
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } })
+    pedirJson.mockResolvedValueOnce({ data: { token: 'T'.repeat(43), slug: 'demo', venceEl: '2027-01-19T12:00:00.000Z' } }).mockResolvedValueOnce({ data: { ok: true } })
+    const { container } = render(<SeguimientoDelCurso vista={vista()} />)
+    await userEvent.click(within(enTabla(container)).getByRole('button', { name: 'Quitar a Ana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar y armar un link nuevo' }))
+    const campo = (await screen.findByLabelText('Link del curso')) as HTMLInputElement
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar link' }))
+    await waitFor(() => expect(document.activeElement).toBe(campo))
+    expect(campo.selectionStart).toBe(0)
+    expect(campo.selectionEnd).toBe(campo.value.length)
+  })
+
   it('P2-4: con 0 prácticas, en lugar de los chips y «Ver temas» dice «Todavía no practicó»', () => {
     const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, bien: 0, flojos: 0, temas: [] }), alumno(2, 'Beto')] })} />)
     const ana = enTabla(container).querySelector('[data-alumno="1"]') as HTMLElement

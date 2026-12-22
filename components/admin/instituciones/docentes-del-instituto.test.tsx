@@ -143,3 +143,102 @@ describe('DocentesDelInstituto · cursos (CY2)', () => {
   })
 })
 
+
+describe('DocentesDelInstituto · DE3', () => {
+  const DOS = [
+    { id: 7, creada: '20 de diciembre', vence: '27 de diciembre', vencida: false },
+    { id: 8, creada: '21 de diciembre', vence: '28 de diciembre', vencida: false },
+  ]
+  const textoDeEstado = () => Array.from(document.querySelectorAll('[data-anuncio]')).map((n) => n.textContent).join('')
+
+  it('dos revocaciones seguidas: la región de estado pasa por vacío y vuelve a «listo» las dos veces', async () => {
+    montar(DOS)
+    const vistos: string[] = []
+    const mirar = new MutationObserver(() => {
+      const ahora = textoDeEstado()
+      if (vistos[vistos.length - 1] !== ahora) vistos.push(ahora)
+    })
+    mirar.observe(document.body, { childList: true, subtree: true, characterData: true })
+    const listo = T.gestion.pendientes.revocarDialogo.listo
+    for (let vez = 1; vez <= 2; vez++) {
+      fireEvent.click(screen.getAllByRole('button', { name: T.gestion.pendientes.revocar })[0])
+      fireEvent.click(await screen.findByRole('button', { name: T.gestion.pendientes.revocarDialogo.si }))
+      await waitFor(() => expect(vistos.filter((v) => v === listo).length).toBe(vez))
+    }
+    mirar.disconnect()
+    // Cada «listo» llegó después de un vacío: el lector lo oyó las dos veces.
+    expect(vistos.filter((v, i) => v === listo && vistos[i - 1] === '').length).toBe(2)
+  })
+
+  it('un DELETE que da 500 deja el diálogo abierto con el error adentro, sin otro aviso afuera', async () => {
+    fetchSim.mockResolvedValue(new Response(null, { status: 500 }))
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: T.gestion.pendientes.revocar }))
+    fireEvent.click(await screen.findByRole('button', { name: T.gestion.pendientes.revocarDialogo.si }))
+    const dialogo = await screen.findByRole('alertdialog')
+    await waitFor(() => expect(dialogo.textContent).toContain(T.gestion.pendientes.error))
+    expect(screen.getAllByText(T.gestion.pendientes.error)).toHaveLength(1)
+    expect(screen.getAllByRole('alert').filter((a) => !dialogo.contains(a))).toHaveLength(0)
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('un 404 cierra el diálogo y recarga, como siempre', async () => {
+    fetchSim.mockResolvedValue(new Response(null, { status: 404 }))
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: T.gestion.pendientes.revocar }))
+    fireEvent.click(await screen.findByRole('button', { name: T.gestion.pendientes.revocarDialogo.si }))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(screen.queryByText(T.gestion.pendientes.error)).toBeNull()
+  })
+
+  it('con `origen`, el link de la invitación sale con ese origen', async () => {
+    fetchSim.mockResolvedValue(new Response(JSON.stringify({ token: 'abc', venceEl: '2026-12-28T12:00:00.000Z' }), { status: 200 }))
+    render(<DocentesDelInstituto institucionId={4} invitaciones={[]} docentes={DOCENTES} origen="https://ejemplo.test" />)
+    fireEvent.click(screen.getByRole('button', { name: T.invitar.boton }))
+    await screen.findByText(T.invitar.listo)
+    expect(screen.getByDisplayValue('https://ejemplo.test/teacher/institucion/unirse/abc')).toBeTruthy()
+  })
+})
+
+describe('DocentesDelInstituto · DE3 · el foco', () => {
+  const TRES = [7, 8, 9].map((id) => ({ id, creada: '20 de diciembre', vence: '27 de diciembre', vencida: false }))
+  const revocarLa = async (indice: number) => {
+    fireEvent.click(screen.getAllByRole('button', { name: T.gestion.pendientes.revocar })[indice])
+    fireEvent.click(await screen.findByRole('button', { name: T.gestion.pendientes.revocarDialogo.si }))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+  }
+  const con = (invitaciones: typeof TRES) => <DocentesDelInstituto institucionId={4} invitaciones={invitaciones} docentes={DOCENTES} />
+
+  it('después de revocar, el foco va al «Revocar» de la fila siguiente', async () => {
+    const { rerender } = render(con(TRES))
+    await revocarLa(0)
+    rerender(con(TRES.slice(1)))
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-invitacion="8"] button')))
+  })
+
+  it('si era la última, al de la anterior', async () => {
+    const { rerender } = render(con(TRES))
+    await revocarLa(2)
+    rerender(con(TRES.slice(0, 2)))
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-invitacion="8"] button')))
+  })
+
+  it('si la lista quedó vacía, al título «Invitaciones sin usar»', async () => {
+    const { rerender } = render(con([TRES[0]]))
+    await revocarLa(0)
+    rerender(con([]))
+    await waitFor(() => expect(document.activeElement?.textContent).toBe(T.gestion.pendientes.titulo))
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1')
+  })
+
+  it('con el 500, el foco vuelve a «Sí, revocarla» ya habilitado', async () => {
+    fetchSim.mockResolvedValue(new Response(null, { status: 500 }))
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: T.gestion.pendientes.revocar }))
+    fireEvent.click(await screen.findByRole('button', { name: T.gestion.pendientes.revocarDialogo.si }))
+    await screen.findByText(T.gestion.pendientes.error)
+    await waitFor(() => expect(document.activeElement?.textContent).toBe(T.gestion.pendientes.revocarDialogo.si))
+    expect((document.activeElement as HTMLButtonElement).disabled).toBe(false)
+  })
+})
