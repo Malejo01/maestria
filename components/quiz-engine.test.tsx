@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 // X1: la pista lee la sesión; acá no hay SessionProvider.
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
 import { render, screen, cleanup, act, fireEvent, waitFor } from '@testing-library/react'
-import { ATAJOS, CUESTIONARIO_ACCESIBLE } from '@/lib/textos'
+import { ATAJOS, CUESTIONARIO_ACCESIBLE, TITULOS } from '@/lib/textos'
 import { QuizEngine } from './quiz-engine'
 import { useAppStore } from '@/lib/store'
 import type { MultipleChoiceQuestion, Question, QuizConfig } from '@/lib/types'
@@ -504,5 +504,25 @@ describe('QuizEngine — LS46, salir del cuestionario', () => {
     await waitFor(() => expect(document.activeElement === null || document.activeElement.isConnected).toBe(true))
     expect(errores).not.toHaveBeenCalled()
     errores.mockRestore()
+  })
+})
+
+describe('DD1 · un h1 en el cuestionario', () => {
+  it('hay un solo h1 sr-only con el nombre de la materia y la pregunta sigue en h2', () => {
+    startQuizWith([multipleChoice])
+    render(<QuizEngine />)
+    const h1 = screen.getAllByRole('heading', { level: 1 })
+    expect(h1).toHaveLength(1)
+    expect(h1[0].textContent).toBe('Matemática')
+    expect(h1[0].className).toContain('sr-only')
+    expect(screen.getByRole('heading', { level: 2, name: multipleChoice.question })).toBeTruthy()
+  })
+
+  it('sin subjectName, el h1 dice TITULOS.practicar', () => {
+    act(() => {
+      useAppStore.getState().startQuiz({ ...config, subjectName: undefined } as unknown as QuizConfig, [multipleChoice])
+    })
+    render(<QuizEngine />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(TITULOS.practicar)
   })
 })

@@ -221,17 +221,31 @@ export const reglaDelLinkDeCurso = () => leerRegla('GET', '/i/x/c/y', 'el link d
 export const reglaDeEscriturasSinCuenta = () => leerRegla('POST', '/api/i/x/materias', 'las escrituras sin cuenta')
 
 /**
- * Los pedidos de escritura que hace hoy una práctica de un invitado del portal, leídos del código (archivo y línea de cada
- * `fetch`). `porCorta`: se repite por cada respuesta corta. Sin `/api/autodidacta/<id>/uso`: solo lo manda el diagnóstico (+1).
+ * Los pedidos de escritura que hace hoy una práctica de un invitado del portal, leídos del código (archivo de cada
+ * `fetch`; sin número de línea, que se corría con cada tanda: ver `pedidoEstaEn`). `porCorta`: se repite por cada respuesta corta. Sin `/api/autodidacta/<id>/uso`: solo lo manda el diagnóstico (+1).
  * Cada `ruta` es un ejemplo con ids de mentira, para pasarla por `reglaDeTope`.
  */
-export interface EscrituraDeUnaPractica { que: string; ruta: string; archivo: string; linea: number; porCorta: boolean }
+export interface EscrituraDeUnaPractica { que: string; ruta: string; archivo: string; porCorta: boolean }
 export const ESCRITURAS_DE_UNA_PRACTICA: EscrituraDeUnaPractica[] = [
-  { que: 'el alta de la materia', ruta: '/api/i/x/materias', archivo: 'components/portal/portada.tsx', linea: 78, porCorta: false },
-  { que: 'la generación', ruta: '/api/generate-quiz', archivo: 'app/(app)/autodidacta/[id]/page.tsx', linea: 773, porCorta: false },
-  { que: 'el resultado', ruta: '/api/autodidacta/1/resultados', archivo: 'components/results-screen.tsx', linea: 358, porCorta: false },
-  { que: 'la corrección de una respuesta corta', ruta: '/api/quiz/grade-short-answer', archivo: 'components/quiz-engine.tsx', linea: 491, porCorta: true },
+  { que: 'el alta de la materia', ruta: '/api/i/x/materias', archivo: 'components/portal/portada.tsx', porCorta: false },
+  { que: 'la generación', ruta: '/api/generate-quiz', archivo: 'app/(app)/autodidacta/[id]/page.tsx', porCorta: false },
+  { que: 'el resultado', ruta: '/api/autodidacta/1/resultados', archivo: 'components/results-screen.tsx', porCorta: false },
+  { que: 'la corrección de una respuesta corta', ruta: '/api/quiz/grade-short-answer', archivo: 'components/quiz-engine.tsx', porCorta: true },
 ]
+
+/**
+ * ¿La fuente tiene un `fetch(` cuyo primer argumento contiene la ruta? En la ruta, un segmento `x` o numérico es un id: en la
+ * fuente puede ser cualquier `${...}` (con `encodeURIComponent` o no). Las líneas de comentario (`//`, `*`) no cuentan, ni un
+ * `href` o un texto que nombre la ruta sin pedirla.
+ */
+export function pedidoEstaEn(fuente: string, ruta: string): boolean {
+  const codigo = fuente.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
+  const patron = ruta
+    .split('/')
+    .map((seg) => (seg === 'x' || /^\d+$/.test(seg) ? '\\$\\{[^`\'"]*?\\}' : seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+    .join('/')
+  return new RegExp(`fetch\\(\\s*[\`'"][^\`'"]*?${patron}(?![\\w-])`).test(codigo)
+}
 
 /** Escrituras sin cuenta de una práctica con `cortas` respuestas cortas. */
 export function escriturasPorPractica(cortas: number): number {

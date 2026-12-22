@@ -55,7 +55,7 @@ async function sinDesborde(p: Page, etiqueta: string) {
 }
 
 /** Mide la pantalla actual en claro y oscuro; a 390 también el desborde. */
-async function medir(page: Page, pantalla: string, info: TestInfo, opciones: { desborde?: boolean } = {}) {
+async function medir(page: Page, pantalla: string, info: TestInfo, opciones: { desborde?: boolean; conH1?: boolean } = {}) {
   const ancho = page.viewportSize()?.width ?? 0
   for (const tema of TEMAS) {
     await modo(page, tema)
@@ -64,7 +64,8 @@ async function medir(page: Page, pantalla: string, info: TestInfo, opciones: { d
     const { violations } = await new AxeBuilder({ page }).withTags(ETIQUETAS).exclude('nextjs-portal').analyze()
     const resumen = (v: (typeof violations)[number]) =>
       `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} :: ${(n.any[0]?.message ?? n.failureSummary ?? '').slice(0, 110).replace(/\s+/g, ' ')}`).join(' | ')}`
-    const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    // DD1: en el cuestionario y en el TP, la falta de h1 también falla (los demás moderate se siguen anotando).
+    const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical' || (opciones.conH1 && v.id === 'page-has-heading-one'))
     for (const v of violations) {
       console.log(`[axe ${v.impact}] ${etiqueta}: ${resumen(v)}`)
       if (!graves.includes(v)) info.annotations.push({ type: `axe-${v.impact}`, description: `${etiqueta}: ${resumen(v)}` })
@@ -224,6 +225,9 @@ for (const ancho of ANCHOS) {
     await esperarHidratacion(page)
 
     await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
+    // Se mide la primera pregunta, no la espera ni la pantalla de atrás: con sus opciones o su campo ya dibujados.
+    await expect(page.getByRole('radio').or(page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea')).first()).toBeVisible({ timeout: 60_000 })
+    await medir(page, 'cuestionario-pregunta-1', info, { conH1: true })
     for (let i = 0; i < 5; i++) await responderUna(page)
     await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
     await esperarHidratacion(page)
@@ -234,14 +238,14 @@ for (const ancho of ANCHOS) {
     await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
     await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
     await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
-    await expect(page.getByRole('heading', { name: T.titulo, level: 2 })).toBeVisible({ timeout: 30_000 })
-    await medir(page, 'tp-consigna-1', info)
+    await expect(page.getByRole('heading', { name: T.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
+    await medir(page, 'tp-consigna-1', info, { conH1: true })
 
     // Entregar incompleto: las marcas de «falta» a la vista.
     await page.getByRole('textbox').fill('tres palabras nomás')
     await page.getByRole('button', { name: T.entregar }).click()
     await expect(page.getByText(T.faltanConsignas([1, 2]))).toBeVisible()
-    await medir(page, 'tp-entrega-incompleta', info)
+    await medir(page, 'tp-entrega-incompleta', info, { conH1: true })
   })
 }
 

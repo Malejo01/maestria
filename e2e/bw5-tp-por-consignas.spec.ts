@@ -81,7 +81,7 @@ for (const ancho of [390, 1280]) {
       // BW2: hay que tildar al menos un tema antes de empezar.
       await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
       await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
-      await expect(page.getByRole('heading', { name: T.titulo, level: 2 })).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByRole('heading', { name: T.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
     }
     await abrirElTrabajo()
 

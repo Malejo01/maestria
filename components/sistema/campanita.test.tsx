@@ -68,7 +68,7 @@ describe('Campanita · LS481 · el contador para lectores de pantalla no hace ru
 
 describe('Campanita · DC3 · el aviso de la sugerencia del curso', () => {
   const base = { href: '/materia', fecha: '2026-12-01T10:00:00.000Z', noLeido: true }
-  const sugerencia = { ...base, tipo: 'sugerenciaDelCurso', rol: 'informacion', icono: 'repaso', clave: 's1', titulo: 'Ana sugiere practicar: Fracciones', detalle: 'Matemática 1' }
+  const sugerencia = { ...base, tipo: 'sugerenciaDelCurso', rol: 'informacion', icono: 'sugerencia', clave: 's1', titulo: 'Ana sugiere practicar: Fracciones', detalle: 'Matemática 1' }
   const novedad = { ...base, tipo: 'novedad', rol: 'informacion', icono: 'novedad', clave: 'n1', titulo: 'Novedad', detalle: 'Algo nuevo' }
   const montar = async (avisos: unknown[], puedeMarcar = true) => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ avisos, vistoEl: null, puedeMarcar }))))

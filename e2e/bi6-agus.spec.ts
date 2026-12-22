@@ -388,7 +388,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(bloque.getByText(TRABAJO_PRACTICO.tipos.comentario.detalle)).toBeVisible()
     await expect(bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP })).toBeVisible()
     await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
-    await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 2 })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
     expect(sim.tp.generar, 'las consignas se arman una sola vez').toBe(1)
     expect(sim.tp.tipos, 'el pedido lleva el tipo elegido').toEqual(['comentario'])
     await expect(page.getByText(TRABAJO_PRACTICO.intro(3))).toBeVisible()

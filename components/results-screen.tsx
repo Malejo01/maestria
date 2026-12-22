@@ -330,6 +330,12 @@ export function ResultsScreen() {
   const esSimulacroAutodidacta = config?.autodidacta?.tipo === 'simulacro'
   const sinRevanchaAutodidacta = esDiagnosticoAutodidacta || esSimulacroAutodidacta
   const conRevancha = revanchaPermitida(config) && !sinRevanchaAutodidacta
+  /** BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */
+  const enlaceElegirOtra = config?.autodidacta?.portal ? (
+    <Button asChild variant="link" className="h-auto min-h-11 whitespace-normal py-2 font-semibold text-texto underline underline-offset-2">
+      <Link href={`/i/${config.autodidacta.portal.slug}`}>{PORTAL_MATERIA.elegirOtra}</Link>
+    </Button>
+  ) : null
   // CD6: el invitado (sin cuenta) del portal: su avance vive en este navegador. CD5: para él «Volver a mi plan» no existe (no tiene plan): es «Volver a la materia».
   const esInvitadoAutodidacta = status === 'unauthenticated' && Boolean(config?.autodidacta?.portal)
   // CD5: el stream terminó con menos de las pedidas: el resultado es sobre las que llegaron.
@@ -841,11 +847,10 @@ export function ResultsScreen() {
             </Button>
           )}
           {/* BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */}
-          {config?.autodidacta?.portal && (
-            <div className="flex flex-wrap justify-center gap-x-6" data-pie-elegir-otra>
-              <Button asChild variant="link" className="h-auto min-h-11 whitespace-normal py-2 font-semibold text-texto underline underline-offset-2">
-                <Link href={`/i/${config.autodidacta.portal.slug}`}>{PORTAL_MATERIA.elegirOtra}</Link>
-              </Button>
+          {/* DD5 (DC3.4): si «Volver a intentar» también sale, los dos van en el mismo contenedor (abajo) para que `gap-x-6` actúe. */}
+          {config?.autodidacta?.portal && !(results.passed && conRevancha) && (
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1" data-pie-elegir-otra>
+              {enlaceElegirOtra}
             </div>
           )}
           {/* P4: otra práctica igual a la tarea, con preguntas nuevas (no cuenta como intento). */}
@@ -878,13 +883,14 @@ export function ResultsScreen() {
           )}
 
           {!sinRevanchaAutodidacta && (
-          <div className={cn('relative z-10 flex flex-wrap', config?.autodidacta ? 'justify-center gap-x-6 gap-y-2.5' : 'gap-2.5')} data-pie-resultados>
+          <div className={cn('relative z-10 flex flex-wrap', config?.autodidacta ? (config.autodidacta.portal ? 'items-center justify-center gap-x-6 gap-y-1' : 'justify-center gap-x-6 gap-y-2.5') : 'gap-2.5')} data-pie-resultados>
+            {config?.autodidacta?.portal && results.passed && conRevancha && enlaceElegirOtra}
             {results.passed && conRevancha && (
               <Button
                 variant={config?.autodidacta ? 'link' : 'outline'}
                 onClick={() => setShowRetryModal(true)}
                 disabled={isRetrying}
-                className={cn('min-w-36 flex-1 gap-2 text-xs sm:text-sm', config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : 'h-13 rounded-lg border-2 font-bold')}
+                className={cn('gap-2 text-xs sm:text-sm', !config?.autodidacta?.portal && 'min-w-36 flex-1', config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : 'h-13 rounded-lg border-2 font-bold')}
               >
                 {isRetrying ? (
                   <>

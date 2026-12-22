@@ -44,4 +44,15 @@ describe('PreguntaDelTraspaso (CZ1)', () => {
     expect(screen.getByText('En este navegador hay práctica de otra persona. ¿Es tuya?')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Sí, es mía' }) as HTMLButtonElement).disabled).toBe(true)
   })
+
+  it('DD5: acepta un className (mx-0 anula el centrado) y la pregunta con foco conserva su contorno', () => {
+    render(<PreguntaDelTraspaso nombre="Ana Cz" par="par-1" alConfirmar={vi.fn()} alNegar={vi.fn()} className="mx-0" />)
+    const region = screen.getByRole('region')
+    expect(region.className).toContain('mx-0')
+    expect(region.className).toContain('max-w-md')
+    const pregunta = screen.getByText('En este navegador hay práctica de Ana Cz. ¿Es tuya?')
+    expect(pregunta.className).toContain('rounded-sm')
+    expect(pregunta.className).toContain('outline-offset-4')
+    expect(pregunta.className).not.toContain('outline-none')
+  })
 })

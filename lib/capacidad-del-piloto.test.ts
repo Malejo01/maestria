@@ -10,7 +10,7 @@ vi.mock('@/lib/tope-de-escrituras', async (original) => {
 })
 
 import {
-  ESCRITURAS_DE_UNA_PRACTICA, escenariosDeEscrituras, escenariosDeLosLinks, escenariosDeLosLinksDelPiloto, escriturasPorPractica,
+  ESCRITURAS_DE_UNA_PRACTICA, pedidoEstaEn, escenariosDeEscrituras, escenariosDeLosLinks, escenariosDeLosLinksDelPiloto, escriturasPorPractica,
   CONSULTA_DE_COSTOS, costosDeFilas, escenarios, escenariosDelPiloto, esSoloLectura, topesDelCodigo,
   type CostosPorUso, type TopesDelPortal,
 } from './capacidad-del-piloto'
@@ -234,16 +234,52 @@ describe('CY3 · los topes de los links', () => {
   describe('el conteo cita sus rutas', () => {
     const raiz = join(__dirname, '..')
     for (const e of ESCRITURAS_DE_UNA_PRACTICA) {
-      it(`${e.que}: ${e.ruta} existe en app/api y el pedido está en ${e.archivo}:${e.linea}`, () => {
+      it(`${e.que}: ${e.ruta} existe en app/api y el pedido está en ${e.archivo}`, () => {
         const carpeta = e.ruta.replace(/^\//, '').split('/').map((p) => (/^\d+$/.test(p) ? '[id]' : p === 'x' ? '[slug]' : p))
         expect(existsSync(join(raiz, 'app', ...carpeta, 'route.ts'))).toBe(true)
-        const lineas = readFileSync(join(raiz, e.archivo), 'utf8').split('\n')
-        expect(lineas[e.linea - 1]).toContain(e.ruta.startsWith('/api/i/') ? '/materias' : e.ruta.replace('/1/', '/${').split('${')[0])
+        expect(pedidoEstaEn(readFileSync(join(raiz, e.archivo), 'utf8'), e.ruta)).toBe(true)
+      })
+      it(`${e.que}: si el fetch de ${e.ruta} desaparece de ${e.archivo}, la guardia falla`, () => {
+        const fuente = readFileSync(join(raiz, e.archivo), 'utf8')
+        const sin = fuente.split('\n').map((l) => (pedidoEstaEn(l, e.ruta) ? '' : l)).join('\n')
+        expect(sin).not.toBe(fuente)
+        expect(pedidoEstaEn(sin, e.ruta)).toBe(false)
       })
       it(`${e.que}: sin cuenta cae en escrituras-sin-cuenta`, () => {
         expect(original('POST', e.ruta, false)?.grupo).toBe('escrituras-sin-cuenta')
       })
     }
+  })
+
+  describe('pedidoEstaEn', () => {
+    const portada = () => readFileSync(join(__dirname, '..', 'components/portal/portada.tsx'), 'utf8')
+    it('no depende de la línea: una línea en blanco arriba no la rompe (la guardia por número de línea sí se rompía)', () => {
+      const fuente = portada()
+      const antes = fuente.split('\n').findIndex((l) => l.includes('fetch(') && l.includes('/materias'))
+      expect(antes).toBeGreaterThan(-1)
+      const corrida = `\n${fuente}`.split('\n')
+      expect(corrida[antes]).not.toContain('/materias')
+      expect(pedidoEstaEn(`\n${fuente}`, '/api/i/x/materias')).toBe(true)
+    })
+    it('da true en cualquier línea, con comillas, con template literal y con encodeURIComponent', () => {
+      expect(pedidoEstaEn("fetch('/api/generate-quiz', {})", '/api/generate-quiz')).toBe(true)
+      expect(pedidoEstaEn('\n\n\nconst r = await fetch(`/api/i/${encodeURIComponent(p.slug)}/materias`, {})', '/api/i/x/materias')).toBe(true)
+      expect(pedidoEstaEn('fetch(`/api/autodidacta/${ad.programId}/resultados`, {})', '/api/autodidacta/1/resultados')).toBe(true)
+      expect(pedidoEstaEn('fetch(\n  `/api/autodidacta/${id}/resultados`)', '/api/autodidacta/1/resultados')).toBe(true)
+    })
+    it('da false sin el fetch, o con otra ruta que comparte el prefijo', () => {
+      expect(pedidoEstaEn('const x = 1', '/api/generate-quiz')).toBe(false)
+      expect(pedidoEstaEn('fetch(`/api/i/${s}/salir`, {})', '/api/i/x/materias')).toBe(false)
+      expect(pedidoEstaEn('fetch(`/api/autodidacta/${id}/uso`)', '/api/autodidacta/1/resultados')).toBe(false)
+      expect(pedidoEstaEn("fetch('/api/generate-quiz-v2', {})", '/api/generate-quiz')).toBe(false)
+      expect(pedidoEstaEn("fetch('/api/generate-quiz?x=1', {})", '/api/generate-quiz')).toBe(true)
+    })
+    it('da false si la ruta aparece solo en un comentario o en un href', () => {
+      expect(pedidoEstaEn("// fetch('/api/generate-quiz')", '/api/generate-quiz')).toBe(false)
+      expect(pedidoEstaEn(" * await fetch('/api/generate-quiz')", '/api/generate-quiz')).toBe(false)
+      expect(pedidoEstaEn('<a href="/api/generate-quiz">x</a>', '/api/generate-quiz')).toBe(false)
+      expect(pedidoEstaEn('const u = `/api/i/${s}/materias`', '/api/i/x/materias')).toBe(false)
+    })
   })
 
   it('los escenarios del documento salen de la función', () => {

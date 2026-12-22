@@ -8,6 +8,7 @@ import {
   ClipboardPlus,
   Flag,
   Flame,
+  Lightbulb,
   RotateCcw,
   Megaphone,
   ListChecks,
@@ -35,6 +36,7 @@ const ICONO: Record<IconoDeAviso, LucideIcon> = {
   llama: Flame,
   repaso: RotateCcw,
   novedad: Megaphone,
+  sugerencia: Lightbulb,
 }
 
 /** El tinte del círculo por rol semántico. Sólo tokens de app/tokens.css. */

@@ -83,7 +83,7 @@ test('BP · Sofi (17): sin declarar, diagnóstico sin nota, práctica, TP y la d
   await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
   t = Date.now()
   await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
-  await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 2 })).toBeVisible({ timeout: 180_000 })
+  await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 1 })).toBeVisible({ timeout: 180_000 })
   medidas.segundosHastaLasConsignas = segundos(t)
   const consignas = page.getByRole('textbox', { name: /^Consigna \d+ de \d+/ })
   const cuantas = await consignas.count()

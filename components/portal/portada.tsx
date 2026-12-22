@@ -162,7 +162,7 @@ export function Portada({
           </h2>
           <ul role="list" className="flex flex-col gap-2">
             {listas.map((m) => (
-              <li key={m.slug} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3">
+              <li key={m.slug} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-l-4 border-accion-tenue-borde border-l-accion bg-accion-tenue p-3">
                 <span className="flex min-w-0 flex-col">
                   <span className="cuerpo-s break-words font-semibold text-texto">{m.nombre}</span>
                   {m.unidades > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>}
