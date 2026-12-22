@@ -8,6 +8,7 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { LARGO_NOTA, agruparPorPregunta, confirmablesDelGrupo, esperaRevision, valoracionDeLaIa, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
+import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { CORTAS_REVISADAS as T } from '@/lib/textos'
@@ -15,8 +16,6 @@ import { CORTAS_REVISADAS as T } from '@/lib/textos'
 const CAMPO = 'w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
 const OPCIONES: Valoracion[] = ['bien', 'parcial', 'mal']
 
-/** «7,5 sobre 10»: la nota que quedó en el intento, con coma. */
-const notaEnPantalla = (n: number) => `${String(n).replace('.', ',')} sobre 10`
 
 /**
  * Lo que dijo la IA, y solo eso: el veredicto sale de lo que la IA dejó guardado (`ia`), nunca de la nota de hoy, que puede
@@ -113,11 +112,10 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef, bloqueada = f
           {OPCIONES.map((v) => (
             <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-control px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
               <input type="radio" name={nombreDelGrupo} value={v} checked={valoracion === v} disabled={bloqueada} onChange={() => cambiarValoracion(v)} />
-              {T.valoraciones[v]}
+              {T.opciones[v]}
             </label>
           ))}
         </div>
-        <p className="nota text-texto-suave">{T.parcialAclara}</p>
       </fieldset>
 
       <label className="flex flex-col gap-1">

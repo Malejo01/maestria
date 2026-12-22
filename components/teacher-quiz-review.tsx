@@ -415,7 +415,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
     <div className="space-y-4">
       {/* Barra fija: el estado de "sin guardar" tiene que estar siempre a la
           vista, no al final de una lista de 20 preguntas. */}
-      <div className="sticky top-0 z-20 -mx-2 flex flex-wrap items-center gap-2 border-b bg-superficie-base/95 px-2 py-3">
+      <div className="sticky top-[var(--alto-barra,0px)] z-20 -mx-2 flex flex-wrap items-center gap-2 border-b bg-superficie-base/95 px-2 py-3">
         <Button variant="ghost" size="sm" className="min-h-11" onClick={intentarSalir}>
           <ArrowLeft className="mr-1 h-4 w-4" />
           {RC.volver}
@@ -470,8 +470,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             className="min-h-11"
             disabled={guardando || mandando || questions.length === 0}
             aria-busy={mandando}
-            // AG · Sin haber revisado ninguna, antes de aprobar se pide confirmación.
-            onClick={() => (revisadas === 0 ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
+            // AG · Sin haber revisado todas (ninguna o solo algunas), antes de aprobar se pide confirmación.
+            onClick={() => (revisadas < questions.length ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
           >
             <Check className="mr-1 h-4 w-4" />
             {REVISA_Y_APROBA.aprobarTodasYMandar}
@@ -482,12 +482,12 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       {confirmandoSinRevisar && onAprobarYMandar && (
         <div role="alert" data-confirmar-sin-revisar className="flex flex-wrap items-center gap-2 rounded-md border border-flojo/50 p-3">
           <AlertTriangle className="h-4 w-4 text-flojo" aria-hidden="true" />
-          <p className="flex-1 cuerpo-s">{REVISA_Y_APROBA.sinRevisar.pregunta(questions.length)}</p>
+          <p className="flex-1 cuerpo-s">{revisadas === 0 ? REVISA_Y_APROBA.sinRevisar.pregunta(questions.length) : REVISA_Y_APROBA.sinRevisar.parcial(revisadas, questions.length)}</p>
           <Button size="sm" variant="outline" autoFocus onClick={() => setConfirmandoSinRevisar(false)}>
             {REVISA_Y_APROBA.sinRevisar.volver}
           </Button>
           <Button size="sm" disabled={guardando || mandando} aria-busy={mandando} onClick={() => void aprobarTodasYMandar()}>
-            {REVISA_Y_APROBA.sinRevisar.aprobar(questions.length)}
+            {revisadas === 0 ? REVISA_Y_APROBA.sinRevisar.aprobar(questions.length) : REVISA_Y_APROBA.sinRevisar.aprobarIgual}
           </Button>
         </div>
       )}

@@ -6,6 +6,7 @@ import { Boton } from '@/components/sistema/boton'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
+import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
@@ -39,7 +40,7 @@ function haySugerencia(s: Correccion | null | undefined): s is Correccion {
   return Boolean(s) && Array.isArray(s?.criterios) && (s?.criterios.length ?? 0) > 0 && typeof s?.nota === 'number'
 }
 
-function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir; onConfirmada: () => void }) {
+function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir; onConfirmada: (nota: number | null) => void }) {
   const [b, setB] = useState<Borrador>(() => borradorDe(ensayo, haySugerencia(ensayo.sugerencia) ? ensayo.sugerencia : null))
   const [sugerida, setSugerida] = useState(haySugerencia(ensayo.sugerencia))
   const [estado, setEstado] = useState<'quieto' | 'sugiriendo' | 'confirmando'>('quieto')
@@ -77,7 +78,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
   async function confirmar() {
     setEstado('confirmando')
     setError(null)
-    const r = await pedirJson(`/api/teacher/correcciones/${ensayo.respuestaId}/confirmar`, {
+    const r = await pedirJson<{ nota?: number | null }>(`/api/teacher/correcciones/${ensayo.respuestaId}/confirmar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -90,7 +91,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
     // LS479 · Con la sesión vencida la nota y las devoluciones siguen en pantalla (el borrador es estado de esta tarjeta): se dice y no se borra.
     if ('error' in r) return setError(r.codigo === CODIGO_SESION_VENCIDA ? SESION_VENCIDA.sinGuardar : T.noSePudoConfirmar)
     avisarQueCambioLoPendiente()
-    onConfirmada()
+    onConfirmada(typeof r.data?.nota === 'number' ? r.data.nota : null)
   }
 
   return (
@@ -223,9 +224,10 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
         <TarjetaDeEnsayo
           key={e.respuestaId}
           ensayo={e}
-          onConfirmada={() => {
+          onConfirmada={(nota) => {
             setEnsayos((prev) => prev.filter((x) => x.respuestaId !== e.respuestaId))
-            setAviso(T.confirmada)
+            // La nota que quedó en el intento, con el mismo formato que las cortas («8,6 sobre 10»); sin ella (respuesta vieja), el aviso de siempre.
+            setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, notaEnPantalla(nota)))
           }}
         />
       ))}

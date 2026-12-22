@@ -27,8 +27,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ answerI
     if (excedeLaDevolucion(cuerpo)) return NextResponse.json({ error: mensajeDeCampo('largo', LARGO_MAXIMO_DEVOLUCION) }, { status: 400 })
     const correccion = correccionConfirmada(cuerpo, ensayo.rubrica)
     if (!correccion) return NextResponse.json({ error: ERRORES_API.noPudimosEntenderEsaCorreccionRevisala }, { status: 400 })
-    await confirmarCorreccion(teacher.id, ensayo, correccion)
-    return NextResponse.json({ ok: true, correccion })
+    const intento = await confirmarCorreccion(teacher.id, ensayo, correccion)
+    // La nota que quedó en el intento (la que ve el alumno), para decirla en el aviso.
+    return NextResponse.json({ ok: true, correccion, nota: intento?.score ?? null })
   } catch (error) {
     if (esFaltaDeMigracion(error)) {
       return NextResponse.json({ error: ERRORES_API.laCorreccionTodaviaNoEstaDisponible }, { status: 409 })

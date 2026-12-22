@@ -18,6 +18,7 @@ vi.mock('@/lib/correcciones-server', () => ({
   },
   confirmarCorreccion: async (...args: unknown[]) => {
     m.confirmadas.push(args)
+    return { score: 8.6, passed: true }
   },
 }))
 
@@ -63,6 +64,10 @@ describe('POST /api/teacher/correcciones/[answerId]/confirmar (LS266)', () => {
     expect(m.confirmadas).toHaveLength(1)
     expect(m.confirmadas[0][0]).toBe('docente-1')
     expect(m.confirmadas[0][2]).toMatchObject({ nota: 7.3, devolucion: 'Bien' })
+  })
+  it('devuelve la nota que quedó en el intento, para el aviso de la pantalla', async () => {
+    const res = await confirmar({ nota: 7.25, devolucion: 'Bien', criterios: [{ nivel: 'logrado' }] })
+    expect((await res.json()).nota).toBe(8.6)
   })
 })
 

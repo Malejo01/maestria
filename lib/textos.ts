@@ -1444,6 +1444,9 @@ export const REVISA_Y_APROBA = {
   aprobarTodasYMandar: 'Aprobar todas y mandar',
   /** AG · «Aprobar todas y mandar» sin haber revisado ninguna: se pide confirmación. */
   sinRevisar: {
+    /** EQB2.3 · Con revisadas parciales: dice cuántas faltan. */
+    parcial: (hechas: number, total: number) => `Revisaste ${hechas} de ${total}. ¿Aprobar igual ${total - hechas === 1 ? 'la que falta' : `las ${total - hechas} que faltan`}?`,
+    aprobarIgual: 'Aprobar y mandar igual',
     pregunta: (n: number) => `No revisaste ninguna. ¿Aprobar ${n === 1 ? 'la pregunta' : `las ${n}`} igual?`,
     aprobar: (n: number) => (n === 1 ? 'Aprobar y mandar igual' : `Aprobar las ${n} y mandar`),
     volver: 'Volver a revisar',
@@ -5062,6 +5065,8 @@ export const ENSAYO = {
     confirmar: 'Confirmar y mostrar al alumno',
     confirmando: 'Guardando…',
     confirmada: 'Listo: el alumno ya la ve.',
+    /** EQB2.3 · Con la nota que quedó en el intento (como las cortas). */
+    confirmadaConNota: (alumno: string, nota: string) => `Listo: la tarea de ${alumno} quedó en ${nota}. Ya la ve.`,
     noSePudoConfirmar: 'No se pudo guardar la corrección.',
     sugerida: 'Sugerencia de MaestrIA: revisala antes de confirmar.',
   },
@@ -5089,7 +5094,8 @@ export const CORTAS_REVISADAS = {
   sinCorreccionDeLaIa: 'La IA no llegó a corregirla: hoy no suma ni resta en la nota.',
   tuCorreccion: 'Tu corrección',
   valoraciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial' },
-  parcialAclara: 'Parcial cuenta como acierto en la nota.',
+  /** EQB2.3 · El botón de elegir dice lo que pasa con la nota; «Revisada por vos: Parcial» sigue corto. */
+  opciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial (cuenta como bien)' },
   nota: 'Nota para el alumno (opcional)',
   notaAyuda: 'La ve en su historial, junto a «Revisada por tu profe».',
   guardar: 'Guardar revisión',
