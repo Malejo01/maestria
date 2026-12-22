@@ -1280,11 +1280,17 @@ export const COMPARTIR_TAREA = {
     mandando: 'Mandando…',
     fallo: 'No pudimos mandarla. Probá de nuevo.',
     intentosInvalidos: 'Tiene que ser un número mayor que cero.',
+    /** EQB15.2 · Al volver a mandar, antes de pisar el límite de intentos hay que leer el vigente. */
+    leyendoIntentos: 'Un momento, viendo cómo la mandaste.',
+    noSeLeyeronIntentos: 'No pudimos ver cuántas veces la pueden hacer. Volvé a leerlo o escribí el número.',
+    reintentarIntentos: 'Volver a leer',
   },
   lista: {
     titulo: 'La tarea ya está en el grupo.',
     detalle: 'Pasales el link para que entren. Quien ya está en el grupo la ve en Mis tareas.',
     link: 'Link del grupo',
+    /** EQB15.2 · Decisión 20: la docente particular no tiene «grupo», tiene la materia. */
+    linkDeMateria: 'Link de la materia',
     /** AU6c · Docente particular con un solo alumno: no hay «grupo», hay una persona. */
     paraUno: {
       titulo: (nombre: string) => `La tarea ya está para ${nombre}.`,
@@ -6851,6 +6857,8 @@ export const MANDAR_A_ALUMNOS = {
     /** `aQuien` sale de `aQuienLlego` (lib/elegir-alumnos.ts): «Ana Pérez», «Ana Pérez y Hugo Paz» o «Ana Pérez y 2 más». */
     titulo: (aQuien: string) => `La tarea ya está en la cuenta de ${aQuien}.`,
     detalle: 'Solo la ven los que elegiste. Los demás del grupo no la ven ni les cuenta en «Quién falta».',
+    /** EQB15.2 · Decisión 20: el mismo aviso para la docente particular. */
+    detalleParticular: 'Solo la ven los que elegiste. Tus otros alumnos no la ven ni les cuenta en «Quién falta».',
   },
   /** Lo que se le dice a la docente cuando el servidor no la mandó. */
   errores: {

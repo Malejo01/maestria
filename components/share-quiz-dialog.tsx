@@ -27,6 +27,7 @@ import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tar
 import type { TeacherQuiz } from '@/lib/types'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { pedirJson } from '@/lib/pedir-json'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { useAppStore } from '@/lib/store'
@@ -107,10 +108,13 @@ function ShareQuizDialogConEstado({
   const [alumnos, setAlumnos] = useState<{ nombre: string }[]>([])
   // CG7c · null: no tocó el desplegable (se abre solo si hay aviso de «Ya está en…»); true/false: lo que eligió.
   const [eleccionDeOpciones, setConOpciones] = useState<boolean | null>(null)
-  // EQB15.2 · null: no tocó el campo (vale lo vigente de una programada, o vacío).
+  // EQB15.2 · null: no tocó el campo (vale lo vigente si la tarea ya está en el grupo, o vacío).
   const [desdeElegido, setDesde] = useState<string | null>(null)
   const [hastaElegido, setHasta] = useState<string | null>(null)
-  const [intentos, setIntentos] = useState('')
+  // EQB15.2 · null: no tocó el campo. `vigentes`: lo leído del grupo que ya tiene la tarea (`maximo` indefinido = falló).
+  const [intentosElegidos, setIntentos] = useState<string | null>(null)
+  const [vigentes, setVigentes] = useState<{ grupoId: number; maximo?: number | null } | null>(null)
+  const [relectura, setRelectura] = useState(0)
   // CE4 · «Hoy», «En 3 días»…: se calculan al hacer clic (sobre el día argentino de ese momento), no al abrir el diálogo.
   const [atajoElegido, setAtajoElegido] = useState<ClaveDeAtajo | null>(null)
   // CE4 · Al desplegar las fechas, `Hasta` queda a la vista (el pie fijo no lo tapa).
@@ -143,13 +147,6 @@ function ShareQuizDialogConEstado({
   const [quien, setQuien] = useState<QuienRecibe>({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
   // LS22 · Sin alumnos (o con uno solo) no hay radios a los que llevar el foco: va a la acción principal.
   const botonMandar = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (quien.cargando !== false) return
-    const activo = document.activeElement
-    // Mismo criterio que el de los radios (ElegirAlumnos): sólo si el foco no está en un lugar que la persona eligió.
-    const sinDestino = !activo || activo === document.body || activo.getAttribute('role') === 'dialog' || activo.getAttribute('aria-haspopup') === 'menu'
-    if (sinDestino) botonMandar.current?.focus()
-  }, [quien.cargando])
   const [mandadaA, setMandadaA] = useState<string[] | null>(null)
   const [mensaje, setMensaje] = useState('')
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
@@ -219,19 +216,50 @@ function ShareQuizDialogConEstado({
   const yaEnElGrupo = yaMandadaAlGrupo(quiz?.mandadas, grupo?.id ?? null)
   // CG7c · Con aviso, las fechas y los intentos se ven abiertos: es justo lo que cambia al volver a mandarla.
   const conOpciones = eleccionDeOpciones ?? yaEnElGrupo !== null
-  // EQB15.2 · Volver a mandar una programada pisa sus fechas: parten de las vigentes, para que no quede disponible ya.
-  const programada = yaEnElGrupo?.desde && new Date(yaEnElGrupo.desde) > ahoraDelDialogo ? yaEnElGrupo : null
-  const desde = desdeElegido ?? aValorLocal(programada?.desde ?? null)
-  const hasta = hastaElegido ?? aValorLocal(programada?.hasta ?? null)
+  // EQB15.2 · Volver a mandar pisa las fechas: parten de las vigentes, así reenviar sin tocar nada no las cambia.
+  const desde = desdeElegido ?? aValorLocal(yaEnElGrupo?.desde ?? null)
+  const hasta = hastaElegido ?? aValorLocal(yaEnElGrupo?.hasta ?? null)
+  // Lo no tocado viaja tal como estaba (el campo no muestra los segundos).
+  const abreEl = desdeElegido === null ? (yaEnElGrupo?.desde ?? null) : (aFecha(desdeElegido)?.toISOString() ?? null)
+  const cierraEl = hastaElegido === null ? (yaEnElGrupo?.hasta ?? null) : (aFecha(hastaElegido)?.toISOString() ?? null)
   // Un cierre anterior a la apertura no sirve: ese atajo no se ofrece.
   const atajosPosibles = CLAVES_DE_ATAJO.filter((clave) => !desde || atajoDeClave(clave) > desde)
   useEffect(() => {
     if (conOpciones) bloqueDeFechas.current?.scrollIntoView?.({ block: 'nearest' })
   }, [conOpciones])
 
+  // EQB15.2 · Volver a mandar pisa también el límite de intentos (la ruta toma «sin el campo» igual que null): se lee el vigente.
+  const grupoConLaTarea = open ? (yaEnElGrupo?.classroomId ?? null) : null
+  const tareaId = quiz?.id ?? null
+  useEffect(() => {
+    if (grupoConLaTarea === null) return
+    let vigente = true
+    void pedirJson<{ assignments?: { teacher_quiz_id: number; max_attempts: number | null }[] }>(`/api/teacher/classrooms/${grupoConLaTarea}/assignments`).then((res) => {
+      if (!vigente) return
+      const lista = 'data' in res ? res.data.assignments : undefined
+      setVigentes(lista ? { grupoId: grupoConLaTarea, maximo: lista.find((a) => Number(a.teacher_quiz_id) === tareaId)?.max_attempts ?? null } : { grupoId: grupoConLaTarea })
+    })
+    return () => {
+      vigente = false
+    }
+  }, [grupoConLaTarea, tareaId, relectura])
+  const leido = vigentes && vigentes.grupoId === grupoConLaTarea ? vigentes : null
+  const intentos = intentosElegidos ?? String(leido?.maximo ?? '')
+  // Sin saber el vigente y sin que la docente haya escrito uno, mandar borraría el límite.
+  const faltaElLimite = grupoConLaTarea !== null && intentosElegidos === null && leido?.maximo === undefined
+  const leyendoElLimite = faltaElLimite && !leido
+
+  useEffect(() => {
+    if (quien.cargando !== false || leyendoElLimite) return
+    const activo = document.activeElement
+    // Mismo criterio que el de los radios (ElegirAlumnos): sólo si el foco no está en un lugar que la persona eligió.
+    const sinDestino = !activo || activo === document.body || activo.getAttribute('role') === 'dialog' || activo.getAttribute('aria-haspopup') === 'menu'
+    if (sinDestino) botonMandar.current?.focus()
+  }, [quien.cargando, leyendoElLimite])
+
   async function mandar() {
     if (!quiz || !grupo) return
-    if (quien.cargando) return
+    if (quien.cargando || faltaElLimite) return
     if (!quien.todoElGrupo && quien.elegidos === 0) return
 
     const validados = intentosDelFormulario(intentos)
@@ -253,8 +281,8 @@ function ShareQuizDialogConEstado({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           teacherQuizId: quiz.id,
-          opensAt: aFecha(desde)?.toISOString() ?? null,
-          dueAt: aFecha(hasta)?.toISOString() ?? null,
+          opensAt: abreEl,
+          dueAt: cierraEl,
           maxAttempts: maximo,
           ...(quien.todoElGrupo ? {} : { destinatarios: quien.destinatarios }),
         }),
@@ -282,7 +310,7 @@ function ShareQuizDialogConEstado({
       setMandada(true)
       // CG6 · «Mandada a…» de Guardadas al día sin releer (si la lista traía el dato).
       if (quiz.mandadas) {
-        const nueva: MandadaA = { classroomId: grupo.id, grupo: grupo.name, hasta: aFecha(hasta)?.toISOString() ?? null, desde: aFecha(desde)?.toISOString() ?? null, alumnos: quien.todoElGrupo ? null : quien.elegidos }
+        const nueva: MandadaA = { classroomId: grupo.id, grupo: grupo.name, hasta: cierraEl, desde: abreEl, alumnos: quien.todoElGrupo ? null : quien.elegidos }
         const estado = useAppStore.getState()
         estado.setTeacherQuizzes(
           estado.teacherQuizzes.map((t) =>
@@ -332,13 +360,13 @@ function ShareQuizDialogConEstado({
                 {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.titulo(soloAlumno) : v(T.lista.titulo)) : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
               </DialogTitle>
               <DialogDescription className="mt-1 text-texto-suave">
-                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : v(T.lista.detalle)) : v(MA.lista_ok.detalle)}
+                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
 
             <div>
               <label htmlFor={`${id}-link`} className={ETIQUETA}>
-                {soloAlumno ? T.lista.paraUno.link(soloAlumno) : v(T.lista.link)}
+                {soloAlumno ? T.lista.paraUno.link(soloAlumno) : modalidadDelDialogo === 'particular' ? T.lista.linkDeMateria : v(T.lista.link)}
               </label>
               <input
                 id={`${id}-link`}
@@ -563,7 +591,15 @@ function ShareQuizDialogConEstado({
                 {(() => {
                   const sinElegir = !quien.todoElGrupo && quien.elegidos === 0
                   const cargandoDestinatarios = Boolean(quien.cargando)
-                  const ayuda = cargandoDestinatarios ? v(MA.lista.cargandoGrupo) : sinElegir ? v(MA.boton.elegirPrimero) : null
+                  const ayuda = cargandoDestinatarios
+                    ? v(MA.lista.cargandoGrupo)
+                    : sinElegir
+                      ? v(MA.boton.elegirPrimero)
+                      : faltaElLimite
+                        ? leyendoElLimite
+                          ? T.mandar.leyendoIntentos
+                          : T.mandar.noSeLeyeronIntentos
+                        : null
                   return (
                     // AS7b: el pie queda a la vista aunque la lista de alumnos sea larga.
                     <div className="sticky bottom-0 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3" data-pie-de-mandar>
@@ -571,7 +607,7 @@ function ShareQuizDialogConEstado({
                         ref={botonMandar}
                         ancho
                         onClick={mandar}
-                        disabled={mandando || sinElegir || cargandoDestinatarios}
+                        disabled={mandando || sinElegir || cargandoDestinatarios || faltaElLimite}
                         aria-describedby={ayuda ? `${id}-sin-elegir` : undefined}
                       >
                         {mandando && <Cargando />}
@@ -587,6 +623,17 @@ function ShareQuizDialogConEstado({
                         <p id={`${id}-sin-elegir`} className="nota text-texto-suave">
                           {ayuda}
                         </p>
+                      )}
+                      {faltaElLimite && !leyendoElLimite && (
+                        <Boton
+                          variante="secundario"
+                          onClick={() => {
+                            setVigentes(null)
+                            setRelectura((n) => n + 1)
+                          }}
+                        >
+                          {T.mandar.reintentarIntentos}
+                        </Boton>
                       )}
                       {error && (
                         <p className="cuerpo-s text-flojo" role="alert">

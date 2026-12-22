@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { useState } from 'react'
 import { ShareQuizDialog } from './share-quiz-dialog'
 import type { TeacherQuiz } from '@/lib/types'
+import { olvidarLecturas } from '@/lib/pedir-json'
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ classrooms: [], alumnos: [] }), { status: 200 })))
@@ -514,7 +515,7 @@ describe('ShareQuizDialog · EQB15.2 · «Mandar de nuevo» una programada', () 
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) =>
-        new Response(JSON.stringify(url === '/api/teacher/classrooms' ? { classrooms: [GRUPO] } : url.includes('/destinatarios') ? { disponible: true, permitido: true, alumnos: [] } : { alumnos: [] }), { status: 200 }),
+        new Response(JSON.stringify(url === '/api/teacher/classrooms' ? { classrooms: [GRUPO] } : url.includes('/destinatarios') ? { disponible: true, permitido: true, alumnos: [] } : url.endsWith('/assignments') ? { assignments: [] } : { alumnos: [] }), { status: 200 }),
       ),
     )
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={quiz} />)
@@ -535,9 +536,125 @@ describe('ShareQuizDialog · EQB15.2 · «Mandar de nuevo» una programada', () 
     expect(screen.getByRole('button', { name: /^Hoy / })).toBeTruthy()
   })
 
-  it('una que ya está abierta no precarga fechas', async () => {
-    const campos = await abrir(conMandada(null, dentroDe(3)))
+  it('una ya abierta trae sus fechas y reenviarla sin tocar nada no las cambia', async () => {
+    const [abrio, cierra] = [dentroDe(-3), dentroDe(3)]
+    // Con segundos: el campo no los muestra, pero sin tocarlo viaja el instante original.
+    cierra.setSeconds(45)
+    const campos = await abrir(conMandada(abrio, cierra))
+    expect(campos.desde.value).toBe(local(abrio))
+    expect(campos.hasta.value).toBe(local(cierra))
+    expect(screen.getByRole('button', { name: /^Hoy / })).toBeTruthy()
+    const boton = (await screen.findByRole('button', { name: 'Volver a mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    fireEvent.click(boton)
+    await screen.findByLabelText('Mensaje para WhatsApp')
+    const [, pedido] = vi.mocked(fetch).mock.calls.find(([u, init]) => String(u).endsWith('/assignments') && init?.method === 'POST')!
+    expect(JSON.parse(String(pedido!.body))).toMatchObject({ opensAt: abrio.toISOString(), dueAt: cierra.toISOString() })
+  })
+
+  it('una ya abierta sin cierre deja «Hasta» vacío', async () => {
+    const campos = await abrir(conMandada(null, null))
     expect(campos.desde.value).toBe('')
     expect(campos.hasta.value).toBe('')
+  })
+})
+
+describe('ShareQuizDialog · EQB15.2 · decisión 20: «la materia» y «tus otros alumnos» para la particular', () => {
+  const GRUPO = { id: 4, name: 'Matemática', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const ALUMNOS = [
+    { clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false },
+    { clave: 'u:u2', userId: 'u2', invitacionId: null, nombre: 'Hugo Paz', pendiente: false },
+  ]
+  const mandarAUna = async (modalidad: 'particular' | 'curso') => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url === '/api/teacher/plan') return json({ plan: { modalidad }, renovar: null })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: ALUMNOS })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    await elegirAlumnos()
+    fireEvent.click(await screen.findByLabelText('Mandarle la tarea a Ana Pérez'))
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea a 1 alumno' }))
+    await screen.findByLabelText('Mensaje para WhatsApp')
+  }
+
+  it('particular', async () => {
+    await mandarAUna('particular')
+    expect(screen.getByLabelText('Link de la materia')).toBeTruthy()
+    expect(screen.getByText('Solo la ven los que elegiste. Tus otros alumnos no la ven ni les cuenta en «Quién falta».')).toBeTruthy()
+  })
+
+  it('con cursos, como siempre', async () => {
+    await mandarAUna('curso')
+    expect(screen.getByLabelText('Link del curso')).toBeTruthy()
+    expect(screen.getByText('Solo la ven los que elegiste. Los demás del curso no la ven ni les cuenta en «Quién falta».')).toBeTruthy()
+  })
+})
+
+describe('ShareQuizDialog · EQB15.2 · reenviar no cambia «Cuántas veces la pueden hacer»', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const mandada = { ...tarea('saved'), mandadas: [{ classroomId: 4, grupo: '3.º A', alumnos: null, desde: null, hasta: null }] } as TeacherQuiz
+  const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status })
+  const abrir = (asignaciones: () => Response | Promise<Response>) => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url.endsWith('/assignments') && !init?.method) return asignaciones()
+        return json({ alumnos: [] })
+      }),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={mandada} />)
+  }
+  const boton = async () => (await screen.findByRole('button', { name: 'Volver a mandar la tarea' })) as HTMLButtonElement
+  const campo = () => screen.getByLabelText('Cuántas veces la pueden hacer') as HTMLInputElement
+  const mandado = async () => {
+    fireEvent.click(await boton())
+    await screen.findByLabelText('Mensaje para WhatsApp')
+    const [, pedido] = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'POST' && String(init.body).includes('teacherQuizId'))!
+    return JSON.parse(String(pedido!.body)) as { maxAttempts: number | null }
+  }
+  const vigente = () => json({ assignments: [{ teacher_quiz_id: 8, max_attempts: 9 }, { teacher_quiz_id: 9, max_attempts: 2 }] })
+
+  it('precarga el límite vigente y lo vuelve a mandar igual', async () => {
+    abrir(vigente)
+    await waitFor(() => expect(campo().value).toBe('2'))
+    expect((await mandado()).maxAttempts).toBe(2)
+  })
+
+  it('mientras no se leyó, no deja mandar', async () => {
+    let soltar: (r: Response) => void = () => {}
+    abrir(() => new Promise<Response>((r) => (soltar = r)))
+    expect(await screen.findByText('Un momento, viendo cómo la mandaste.')).toBeTruthy()
+    expect((await boton()).disabled).toBe(true)
+    await act(async () => soltar(vigente()))
+    await waitFor(async () => expect((await boton()).disabled).toBe(false))
+  })
+
+  it('si la lectura falla, avisa, no deja mandar a ciegas y se puede reintentar', async () => {
+    let falla = true
+    abrir(() => (falla ? json({ error: 'x' }, 500) : vigente()))
+    const reintentar = await screen.findByRole('button', { name: 'Volver a leer' })
+    expect((await boton()).disabled).toBe(true)
+    falla = false
+    fireEvent.click(reintentar)
+    await waitFor(() => expect(campo().value).toBe('2'))
+    expect((await boton()).disabled).toBe(false)
+  })
+
+  it('si la lectura falla y la docente escribe el número, manda ese', async () => {
+    abrir(() => json({ error: 'x' }, 500))
+    await screen.findByRole('button', { name: 'Volver a leer' })
+    fireEvent.change(campo(), { target: { value: '3' } })
+    expect((await mandado()).maxAttempts).toBe(3)
   })
 })
