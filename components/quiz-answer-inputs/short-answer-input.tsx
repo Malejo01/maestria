@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { CAMPO_DE_RESPUESTA, TECLADO_MATEMATICO } from '@/lib/textos'
 import { llevaBarra, ofreceBotonDeSimbolos } from '@/lib/notacion-matematica'
 import { cn } from '@/lib/utils'
@@ -24,6 +25,8 @@ interface ShortAnswerInputProps {
  * barra queda detrás de un botón.
  */
 export function ShortAnswerInput({ question, value, submitted, onChange, isCorrect, disabled = false, materia }: ShortAnswerInputProps) {
+  // LS466: texto escrito y sin enviar → el navegador avisa al recargar o cerrar la pestaña.
+  useCambiosSinGuardar(!submitted && !disabled && value.trim() !== '')
   const campo = useRef<HTMLTextAreaElement>(null)
   const [abierta, setAbierta] = useState(false)
   const conBarra = abierta || llevaBarra(question)

@@ -28,12 +28,12 @@ export function formatPercent(value: number | null | undefined): string {
 }
 
 /**
- * Red below 60%, amber below 80%, green above — the same cut the API uses to
+ * Naranja below 60%, azul (acción) below 80%, green above — the same cut the API uses to
  * decide what counts as a weak topic, so the colour and the wording agree.
  */
 export function accuracyColorClass(accuracy: number): string {
   if (accuracy < 0.6) return 'bg-flojo'
-  if (accuracy < 0.8) return 'bg-flojo'
+  if (accuracy < 0.8) return 'bg-accion'
   return 'bg-logrado'
 }
 

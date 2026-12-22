@@ -1024,7 +1024,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
 
       {question.explanation && (
         <div className="rounded-md bg-superficie-base/40 p-2 nota text-texto-suave">
-          <ExplicacionMarkdown content={question.explanation} tamano="compacto" />
+          <ExplicacionMarkdown content={question.explanation} tamano="compacto" nivelBase={2} />
         </div>
       )}
     </div>

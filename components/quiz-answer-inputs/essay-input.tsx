@@ -1,5 +1,6 @@
 'use client'
 
+import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import type { EssayQuestion } from '@/lib/types'
 import { LARGO_MAXIMO_RESPUESTA } from '@/lib/ensayo'
@@ -21,6 +22,8 @@ interface EssayInputProps {
  * marca bien o mal acá: queda "En corrección".
  */
 export function EssayInput({ question, value, submitted, onChange, disabled = false, etiqueta }: EssayInputProps) {
+  // LS466: texto escrito y sin enviar → el navegador avisa al recargar o cerrar la pestaña.
+  useCambiosSinGuardar(!submitted && !disabled && value.trim() !== '')
   const palabras = value.trim() ? value.trim().split(/\s+/).length : 0
   return (
     <div className="space-y-3" data-ensayo>
