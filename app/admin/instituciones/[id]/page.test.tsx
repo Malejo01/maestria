@@ -84,6 +84,12 @@ describe('/admin/instituciones/[id] (CW1)', () => {
     expect(m.calendarioProps.mock.calls[0][0]).toEqual({ institucionId: 7, calendario: [], conCalendario: false })
   })
 
+  it('COM7 · la ficha enlaza al informe del piloto del instituto', async () => {
+    const html = renderToStaticMarkup(await Pagina({ params }))
+    expect(html).toContain('href="/admin/instituciones/7/informe"')
+    expect(html).toContain('Informe del piloto')
+  })
+
   it('dibuja la sección de docentes y NO le pasa el userId de nadie al cliente', async () => {
     const html = renderToStaticMarkup(await Pagina({ params }))
     expect(html).toContain('data-docentes')
