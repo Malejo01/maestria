@@ -37,7 +37,7 @@ import { gruposDelInvitado } from '@/lib/practica-invitado-server'
 import { temasPedidosAbiertos } from '@/lib/practica-temas'
 import { temasAbiertosParaElAlumno } from '@/lib/practica-temas-server'
 import { codificarEvento, idDePregunta, pideStream, TIPO_NDJSON, type EventoDeGeneracion } from '@/lib/stream-generacion'
-import { prepararBanco, reponerAlBanco, servirDelBanco, type ContextoDelBanco, type PreguntaEmitida } from '@/lib/programas-compartidos-banco-practica'
+import { pedidoSinTextoPropio, prepararBanco, reponerAlBanco, servirDelBanco, type ContextoDelBanco, type PreguntaEmitida } from '@/lib/programas-compartidos-banco-practica'
 import { marcarServidas } from '@/lib/programas-compartidos-banco-server'
 import { avisosVigentes, frasesDeAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
@@ -172,6 +172,8 @@ export async function POST(req: Request) {
     const banco = await prepararBanco({ materiaId: autodidacta.programId, tipo: autodidacta.tipo, esInvitadoDelPortal: portalDelInvitado?.portal != null, paseVigente: paseVigenteDeLaCuenta })
     if (banco) {
       try {
+        // Antes de sumarle lo que el servidor agrega a las previas: solo un pedido sin texto propio repone al banco compartido.
+        const puedeReponer = pedidoSinTextoPropio(params, banco, viewer.isGuest)
         const servido = await servirDelBanco(banco, viewer.id, params)
         if (servido.ok) {
           const contexto = { userId: viewer.id, programId: autodidacta.programId, tipo: autodidacta.tipo }
@@ -180,10 +182,10 @@ export async function POST(req: Request) {
             : await respuestaDelBancoJson({ ...servido, autodidacta: contexto })
         }
         params = { ...params, previousQuestions: [...params.previousQuestions, ...servido.previasExtra] }
+        if (puedeReponer) bancoParaReponer = banco
       } catch (error) {
         captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_servir' })
       }
-      bancoParaReponer = banco
     }
   }
 
@@ -489,7 +491,7 @@ function respuestaDelBancoEnVivo(s: ServidoParaResponder) {
         enviar({ tipo: 'fin', recibidas: s.preguntas.length, faltan: 0 })
       } catch (error) {
         captureRouteFailure(error, { endpoint: '/api/generate-quiz', status: 500, operation: 'banco_stream' })
-        enviar({ tipo: 'error', mensaje: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.', status: 502 })
+        enviar({ tipo: 'error', mensaje: ERRORES_API.laIaNoPudoGenerarEl, status: 502 })
       } finally {
         cerrado = true
         try {
