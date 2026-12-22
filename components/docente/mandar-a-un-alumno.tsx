@@ -193,11 +193,18 @@ export function MandarAUnAlumno({
   const mostrarMandar = estado === 'listo' ? hayTareas : estado === 'error'
 
   if (!puedeMandar) {
-    return hrefDeArmar ? (
-      <Boton asChild>
-        <Link href={hrefDeArmar}>{T.ficha.armarNueva}</Link>
-      </Boton>
-    ) : null
+    // EQB17.3: solo cuando lo que oculta el botón es el plan (con la 052 y con grupo). `order-last`: va bajo las acciones de la ficha.
+    const loOcultaElPlan = Boolean(disponible) && !permitido && grupos.length > 0
+    return (
+      <>
+        {hrefDeArmar && (
+          <Boton asChild>
+            <Link href={hrefDeArmar}>{T.ficha.armarNueva}</Link>
+          </Boton>
+        )}
+        {loOcultaElPlan && <p className="nota order-last w-full text-texto-suave">{T.ficha.soloPlanParticular}</p>}
+      </>
+    )
   }
 
   async function mandar() {
@@ -280,7 +287,7 @@ export function MandarAUnAlumno({
               {estado === 'cargando' && (
                 <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
                   <Cargando />
-                  {T.ficha.cargando}
+                  {particular ? T.ficha.cargandoParticular : T.ficha.cargando}
                 </p>
               )}
               {estado === 'error' && (
@@ -378,7 +385,7 @@ export function MandarAUnAlumno({
                   )}
                   {error && (
                     <p className="cuerpo-s text-flojo" role="alert">
-                      {error}
+                      {particular ? paraLaParticular(error) : error}
                     </p>
                   )}
                 </>
@@ -389,6 +396,15 @@ export function MandarAUnAlumno({
       </Dialog>
     </>
   )
+}
+
+/** EQB17.3 · Decisión 20: los rechazos del servidor que dicen «grupo», en las palabras de la docente particular. */
+function paraLaParticular(error: string): string {
+  const E = T.errores
+  if (error === E.yaAsignada) return E.yaAsignadaParticular
+  if (error === E.alumnoAjeno) return E.alumnoAjenoParticular
+  if (error === E.yaCerro) return E.yaCerroParticular
+  return error
 }
 
 /** EQB15.3 · ¿Esta asignación ya le llega a esta persona (con cuenta o por su invitación)? */

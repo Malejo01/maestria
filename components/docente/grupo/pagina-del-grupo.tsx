@@ -346,7 +346,7 @@ export function PaginaDelGrupo({
         <dl className="flex gap-3 sm:grid sm:grid-cols-5">
           {([
             [String(informe.summary.studentCount + invitados), T.resumen.alumnos],
-            [informe.summary.groupAverage === null ? '—' : <NotaConEscala nota={informe.summary.groupAverage} />, T.resumen.promedio],
+            [informe.summary.groupAverage === null ? '—' : <NotaConEscala nota={informe.summary.groupAverage} />, particular ? T.resumen.promedioParticular : T.resumen.promedio],
             [String(informe.summary.tareasEntregadas ?? 0), T.resumen.resueltos],
             [String(informe.summary.ejerciciosPractica ?? 0), T.resumen.practica],
             [String(informe.summary.inactiveCount), T.resumen.sinActividad],
