@@ -8239,5 +8239,6 @@ export const BANCO_DEL_PROGRAMA = {
     resumen: (n: number) => `Ver ${contar(n, 'pregunta', 'preguntas')}`,
     clave: (id: number, huella: string) => `#${id} · ${huella.slice(0, 8)}`,
     vacia: 'Este tema no tiene preguntas activas.',
+    primeras: (n: number) => `Se ven las primeras ${n}.`,
   },
 } as const

@@ -12,6 +12,7 @@ import {
   generarTemaConIA,
   institucionDelPrograma,
   LoteCorriendoError,
+  rescatarLotesColgados,
   retirar,
   seleccionarTemas,
   stockDelPrograma,
@@ -59,7 +60,8 @@ async function leerCuerpo(req: Request): Promise<Record<string, unknown> | null>
   }
 }
 
-const entero = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 1 ? v : null)
+/** Un entero desde 1 hasta el máximo de un `int` de Postgres (más que eso reventaría la consulta). */
+const entero = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 2147483647 ? v : null)
 
 export async function POST(req: Request, { params }: { params: Promise<{ clave: string }> }) {
   const admin = await esAdmin()
@@ -116,6 +118,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ clave: 
       modeloPara: (uso) => ({ proveedor: modeloPara(uso).proveedor, id: idModeloPara(uso) }),
       generarTema: generarTemaConIA,
     })
+    // Un lote que quedó «corriendo» por un corte (más de 15 minutos) no puede dejar el programa en 409 para siempre.
+    await rescatarLotesColgados(programa.id)
     const r = await armarLote({ programa: delLote, temas, unidad, maxUsd: tope, usuario: admin.id, estimacion, plazoMs: PLAZO_DEL_LOTE_MS }, deps)
 
     // Lo que falta, para que el botón diga cuánto: contra lo que hay ahora.

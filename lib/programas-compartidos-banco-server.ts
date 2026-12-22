@@ -312,13 +312,21 @@ export function stockCompletoDelPrograma(programaId: number): Promise<StockCompl
   })
 }
 
-/** Las preguntas activas del programa para la lista de «Retirar»: enunciado y clave, nunca la respuesta ni la explicación. */
+/** Cuántas preguntas por tema lista «Retirar» (las primeras por id): un tema lleno no vuelve pesada la página. */
+export const LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN = 50
+
+/** Las preguntas activas del programa para la lista de «Retirar» (hasta `LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN` por tema): enunciado y clave, nunca la respuesta ni la explicación. */
 export function preguntasActivasDelPrograma(programaId: number): Promise<PreguntaParaAdmin[]> {
   return conValvula('preguntasActivasDelPrograma', [], async () => {
     const filas = (await sql`
       SELECT id, tema_clave, tipo, pregunta, huella
-      FROM banco_programa_preguntas
-      WHERE programa_id = ${programaId} AND estado = 'activa'
+      FROM (
+        SELECT id, tema_clave, tipo, pregunta, huella,
+               ROW_NUMBER() OVER (PARTITION BY tema_clave ORDER BY id) AS posicion
+        FROM banco_programa_preguntas
+        WHERE programa_id = ${programaId} AND estado = 'activa'
+      ) AS p
+      WHERE posicion <= ${LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN}
       ORDER BY tema_clave, id
     `) as { id: number; tema_clave: string; tipo: string; pregunta: Record<string, unknown>; huella: string }[]
     return filas.map((f) => ({ id: Number(f.id), temaClave: f.tema_clave, tipo: f.tipo, texto: String(f.pregunta?.question ?? ''), huella: f.huella }))
@@ -342,6 +350,25 @@ export function topeDelLote(env: Record<string, string | undefined> = process.en
   if (crudo == null || crudo.trim() === '') return null
   const n = Number(crudo)
   return Number.isFinite(n) && n > 0 ? n : null
+}
+
+/** Un lote `corriendo` más nuevo que esto todavía puede estar andando: no se rescata. */
+export const MINUTOS_PARA_RESCATAR_UN_LOTE = 15
+
+/**
+ * Pasa a `fallido` los lotes de ESTE programa que siguen `corriendo` hace más de `MINUTOS_PARA_RESCATAR_UN_LOTE`
+ * (se cortó el proceso sin cerrarlos): el índice único de la 080 los dejaría el programa en 409 para siempre. Devuelve cuántos.
+ */
+export function rescatarLotesColgados(programaId: number): Promise<number> {
+  return conValvula('rescatarLotesColgados', 0, async () => {
+    const filas = (await sql`
+      UPDATE banco_programa_lotes
+      SET estado = 'fallido', terminado_el = NOW()
+      WHERE programa_id = ${programaId} AND estado = 'corriendo' AND empezado_el < NOW() - make_interval(mins => ${MINUTOS_PARA_RESCATAR_UN_LOTE})
+      RETURNING id
+    `) as unknown[]
+    return filas.length
+  })
 }
 
 /** Los costos medidos (CX4, una lectura de solo lectura) o, sin filas, los de la tarifa marcados «sin medir». */
@@ -475,19 +502,21 @@ export async function armarLote(
         controlador.abort()
       }
     }) ?? (() => {})
-  const id = await d.abrirLote({ programaId: programa.id, unidadClave, pedidoPor: usuario, estimadoUsd: estimacion.p90Usd, topeUsd: maxUsd })
-  const temporizador =
-    entrada.plazoMs && entrada.plazoMs > 0
-      ? setTimeout(() => {
-          if (!controlador.signal.aborted) {
-            d.log('Se acabó el plazo del lote: se corta.')
-            controlador.abort()
-          }
-        }, entrada.plazoMs)
-      : null
+  let id: number | null = null
+  let temporizador: ReturnType<typeof setTimeout> | null = null
   let nuevas = 0
   let descartadas = 0
   try {
+    // Dentro del try: si abrir el lote falla (409 por el índice único), igual se sueltan los manejadores de señal.
+    id = await d.abrirLote({ programaId: programa.id, unidadClave, pedidoPor: usuario, estimadoUsd: estimacion.p90Usd, topeUsd: maxUsd })
+    if (entrada.plazoMs && entrada.plazoMs > 0) {
+      temporizador = setTimeout(() => {
+        if (!controlador.signal.aborted) {
+          d.log('Se acabó el plazo del lote: se corta.')
+          controlador.abort()
+        }
+      }, entrada.plazoMs)
+    }
     for (const tema of temas) {
       if (controlador.signal.aborted) break
       const { activas, previas } = await d.stockDeTema(programa.id, tema.temaClave)
@@ -509,7 +538,7 @@ export async function armarLote(
     return { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas, estimacion }
   } catch (error) {
     await Promise.allSettled(anotaciones)
-    await d.cerrarLote(id, { estado: 'fallido', gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas }).catch(() => {})
+    if (id !== null) await d.cerrarLote(id, { estado: 'fallido', gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas }).catch(() => {})
     throw error
   } finally {
     if (temporizador) clearTimeout(temporizador)

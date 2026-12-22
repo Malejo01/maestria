@@ -38,6 +38,7 @@ import {
 import {
   armarLote,
   generarTemaConIA,
+  MINUTOS_PARA_RESCATAR_UN_LOTE,
   preguntasDelTema,
   seleccionarTemas,
   stockDelPrograma,
@@ -69,8 +70,7 @@ export interface Argumentos {
   rescatarLote: number | null
 }
 
-/** Un lote `corriendo` más nuevo que esto todavía puede estar andando: no se rescata. */
-export const MINUTOS_PARA_RESCATAR_UN_LOTE = 15
+export { MINUTOS_PARA_RESCATAR_UN_LOTE }
 
 export const USUARIO_DE_PRUEBA = 'stg-admin-qa'
 

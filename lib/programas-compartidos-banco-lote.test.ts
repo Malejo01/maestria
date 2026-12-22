@@ -8,7 +8,9 @@ import {
   armarLote,
   bancoDelProgramaPrendido,
   olvidarLa080,
+  LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN,
   preguntasActivasDelPrograma,
+  rescatarLotesColgados,
   preguntasDelTema,
   retirar,
   seleccionarTemas,
@@ -78,6 +80,18 @@ describe('armarLote: el plazo interno (COM2g)', () => {
   }
   const temas: TemaDelBanco[] = seleccionarTemas(TEMARIO, 1)
   const estimacion = estimarCostoDelBanco({ temas: 1, porTema: 15, costos: COSTOS })
+
+  it('si abrir el lote falla (409), los manejadores de señal se sueltan igual', async () => {
+    const d = deps()
+    const soltar = vi.fn()
+    d.alInterrumpir = () => soltar
+    d.abrirLote = async () => {
+      throw new Error('ya hay un lote')
+    }
+    await expect(armarLote({ programa: PROGRAMA, temas, unidad: 1, maxUsd: 5, usuario: 'admin-ficticio', estimacion, plazoMs: 1000 }, d)).rejects.toThrow('ya hay un lote')
+    expect(soltar).toHaveBeenCalledTimes(1)
+    expect(d.cierre.estado).toBeUndefined() // no hay lote que cerrar
+  })
 
   it('si pasa el plazo, el lote se corta y queda «cortado»', async () => {
     const d = deps()
@@ -177,6 +191,27 @@ describe('«Retirar» y el stock (COM2g)', () => {
     const lista = await preguntasActivasDelPrograma(7)
     expect(lista).toEqual([{ id: 4, temaClave: 'tema a', tipo: 'multiple_choice', texto: '¿Cuánto es 2 más 2?', huella: 'abcdef123456' }])
     expect(JSON.stringify(lista)).not.toContain('correctAnswer')
+  })
+
+  it('la lista para retirar trae como mucho 50 por tema (el límite está en la consulta)', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      expect(q).toMatch(/PARTITION BY tema_clave/)
+      expect(valores).toContain(LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN)
+      return []
+    })
+    expect(LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN).toBe(50)
+    await preguntasActivasDelPrograma(7)
+    expect(sqlMock.mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('rescatarLotesColgados pasa a fallido los corriendo de ese programa de más de 15 minutos y dice cuántos', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => (partes.join('?').includes('to_regclass') ? [{ preguntas: 'a', servidas: 'b', lotes: 'c' }] : [{ id: 3 }]))
+    expect(await rescatarLotesColgados(7)).toBe(1)
+    const q = sqlMock.mock.calls.find((c) => (c[0] as TemplateStringsArray).join('?').includes('UPDATE banco_programa_lotes'))!
+    expect((q[0] as TemplateStringsArray).join('?')).toMatch(/estado = 'corriendo'/)
+    expect(q.slice(1)).toEqual([7, 15])
   })
 
   it('sin la 080 todo vuelve vacío y no lanza', async () => {
