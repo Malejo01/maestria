@@ -162,7 +162,7 @@ export const GRUPO = {
 /** L0: en el seguimiento de un grupo, lo armado para un solo alumno. */
 export const ASIGNACIONES_INDIVIDUALES = {
   titulo: 'Solo para un alumno',
-  detalle: 'Los diagnósticos que armaste desde la ficha de un alumno. No cuentan para el promedio del grupo ni para los pendientes.',
+  detalle: 'Lo que le mandaste a un solo alumno. No cuenta para el promedio ni para los pendientes.',
   para: (nombre: string) => `Para ${nombre}`,
   sinNombre: 'un alumno que todavía no entró',
   entregado: 'Entregado',
@@ -583,10 +583,14 @@ export const MIS_ALUMNOS = {
   /** J1: quitar alumnos sin borrar su historia. */
   quitarAlumno: {
     boton: 'Quitar de mis grupos',
+    /** EQB18.3 · La particular no tiene grupos. */
+    botonParticular: 'Quitar de mis alumnos',
     /** CE6 · El texto visible del botón de cada fila (a 390 era solo un ícono). */
     corto: 'Quitar',
     aria: (nombre: string) => `Quitar a ${nombre} de mis grupos`,
+    ariaParticular: (nombre: string) => `Quitar a ${nombre} de mis alumnos`,
     titulo: (nombre: string) => `¿Quitar a ${nombre} de tus grupos?`,
+    tituloParticular: (nombre: string) => `¿Quitar a ${nombre} de tus alumnos?`,
     detalle: 'Deja de aparecer en tu listado y de ocupar un lugar en tu plan. No se borra nada de lo que respondió: si vuelve, vuelve con su historia.',
     confirmar: 'Quitar',
     quitando: 'Quitando…',
@@ -597,10 +601,12 @@ export const MIS_ALUMNOS = {
     boton: (n: number) => `Quitar a los que nunca respondieron (${n})`,
     titulo: (n: number) => (n === 1 ? '¿Quitar al alumno que nunca respondió?' : `¿Quitar a los ${n} alumnos que nunca respondieron?`),
     detalle: 'Entraron a tu grupo y no respondieron ninguna tarea ni práctica. No se borra nada: podés volver a sumarlos cuando quieras.',
+    detalleParticular: 'Entraron y no respondieron ninguna tarea ni práctica. No se borra nada: podés volver a sumarlos cuando quieras.',
     lista: 'Se quitan',
     confirmar: (n: number) => (n === 1 ? 'Quitar a 1 alumno' : `Quitar a ${n} alumnos`),
     /** K8: para confirmar el de uno. */
     ultimaActividad: (actividad: string) => `Última actividad en tus grupos: ${actividad}.`,
+    ultimaActividadParticular: (actividad: string) => `Última actividad: ${actividad}.`,
   },
   quitados: {
     titulo: (n: number) => `Quitados (${n})`,
@@ -1462,7 +1468,7 @@ export const REVISA_Y_APROBA = {
   /** LS195 · Visible: «Quitar». */
   quitarEtiqueta: (n: number) => `Quitar la pregunta ${n}`,
   /** LS195 · Visible: «Listo». */
-  terminarEdicionEtiqueta: 'Listo: terminar edición',
+  terminarEdicionEtiqueta: (n: number) => `Listo: terminar de editar la pregunta ${n}`,
   /** LS201 · el texto visible («Editar», «Rehacer») va al principio del nombre accesible. */
   editarEtiqueta: (n: number) => `Editar la pregunta ${n}`,
   regenerarEtiqueta: (n: number) => `Rehacer la pregunta ${n}`,
@@ -5710,6 +5716,12 @@ export const PRACTICA_SIN_CUENTA = {
     etiqueta: 'Dejar que los invitados practiquen el temario',
     activada: 'Los invitados pueden practicar el temario de este grupo.',
     desactivada: 'Los invitados de este grupo solo hacen las tareas que mandás.',
+    /** EQB18.3 · La particular no tiene grupos. */
+    detalleParticular:
+      'Los alumnos que entraron con su nombre, sin cuenta, pueden practicar el temario de esta materia hasta 3 veces por día. Si preferís que solo hagan las tareas que mandás, desactivala.',
+    activadaParticular: 'Los invitados pueden practicar el temario de esta materia.',
+    desactivadaParticular: 'Los invitados de esta materia solo hacen las tareas que mandás.',
+    noSePudoLeerParticular: 'No pudimos leer si los invitados pueden practicar en esta materia.',
     errorAlGuardar: 'No pudimos guardar el cambio. Probá de nuevo en un momento.',
     /** LS336b · La lectura de la opción falló: se dice por qué no se ve el interruptor. */
     noSePudoLeer: 'No pudimos leer si los invitados pueden practicar en este grupo.',

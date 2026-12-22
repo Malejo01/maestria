@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 const rapido = () => userEvent.setup({ delay: null })
 import { TareasDelGrupo } from './tareas-del-grupo'
 import type { TareaDelInforme } from './use-informe-del-grupo'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { PAGINA_DEL_GRUPO, ASIGNACIONES_INDIVIDUALES, vocabularioDe } from '@/lib/textos'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /**
@@ -29,8 +29,8 @@ vi.mock('@/components/share-quiz-dialog', () => ({
     p.open ? <button type="button" onClick={() => p.onOpenChange(false)}>cerrar-copia</button> : null,
 }))
 vi.mock('./planilla-de-tarea', () => ({
-  PlanillaDeTarea: (p: { tareaId: number; particular?: boolean; idTitulo?: string; abreEl?: string }) => (
-    <div data-abre={p.abreEl} data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))}>
+  PlanillaDeTarea: (p: { tareaId: number; particular?: boolean; idTitulo?: string; abreEl?: string; vocabulario?: (t: string) => string }) => (
+    <div data-abre={p.abreEl} data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))} data-vocabulario={p.vocabulario?.('grupo')}>
       <h3 id={p.idTitulo}>Titulo {p.tareaId}</h3>
       <button type="button">dentro</button>
     </div>
@@ -696,5 +696,40 @@ describe('TareasDelGrupo · EQB14.1 · la planilla sabe si la tarea todavía no 
     dibujar([tarea(12, { opensAt: '2020-01-01T15:00:00.000Z' })])
     expect(document.querySelector('[data-planilla="12"]')!.hasAttribute('data-abre')).toBe(false)
     consultaActual = ''
+  })
+})
+
+describe('TareasDelGrupo · EQB18.3, en curso se dice «curso»', () => {
+  it('curso: el título habla del curso', () => {
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10, { teacherQuizId: 3 })]} alCambiar={vi.fn()} vocabulario={vocabularioDe('curso')} />)
+    expect(screen.getByRole('heading', { name: 'Lo que le mandaste al curso' })).toBeTruthy()
+    expect(screen.queryByText(/grupo/i)).toBeNull()
+  })
+
+  it('sin plan leído: el texto de siempre', () => {
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10, { teacherQuizId: 3 })]} alCambiar={vi.fn()} />)
+    expect(screen.getByRole('heading', { name: T.titulo })).toBeTruthy()
+  })
+
+  it('solo para un alumno: la descripción dice lo que lista', () => {
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(12, { teacherQuizId: 3, individual: true, destinatario: 'Lucía' })]} alCambiar={vi.fn()} particular />)
+    const detalle = screen.getByText(ASIGNACIONES_INDIVIDUALES.detalle)
+    expect(detalle.textContent).not.toMatch(/grupo|diagn/i)
+  })
+})
+
+describe('TareasDelGrupo · EQB18.3b, en curso', () => {
+  it('le pasa «curso» a «Quién hizo»', async () => {
+    consultaActual = 'tarea=10'
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10)]} alCambiar={vi.fn()} vocabulario={vocabularioDe('curso')} />)
+    await waitFor(() => expect(document.querySelector('[data-planilla]')?.getAttribute('data-vocabulario')).toBe('curso'))
+  })
+
+  it('el cierre de una que no abrió dice «quitala del curso»', async () => {
+    simularRed(() => new Response(JSON.stringify({ error: 'x', codigo: 'cierre_antes_de_apertura' }), { status: 400 }))
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10)]} alCambiar={vi.fn()} vocabulario={vocabularioDe('curso')} />)
+    await rapido().click(screen.getByRole('button', { name: new RegExp(`^${T.cerrar}`) }))
+    await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
+    expect(await screen.findByText(/quitala del curso\./)).toBeTruthy()
   })
 })

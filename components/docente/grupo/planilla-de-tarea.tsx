@@ -14,7 +14,7 @@ import { mensajeComoLeFue, mensajeRecordatorio } from '@/lib/mensajes-whatsapp'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { cuantasPorFiltro, filasVisibles, type Columna, type Direccion, type EstadoDePlanilla, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import { AccionesDeFila } from './acciones-de-fila'
@@ -133,12 +133,15 @@ export function PlanillaDeTarea({
   abreEl,
   materiaId = null,
   particular = false,
+  vocabulario: v = vocabularioDe(null),
   idTitulo,
 }: {
   /** EQB6.3b · El id del título: la región que monta la planilla se nombra con él (`aria-labelledby`). */
   idTitulo?: string
   /** EQB1.2 · Docente particular: el vacío no habla de «grupo». */
   particular?: boolean
+  /** EQB18.3 · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
   /** CI4 · La materia del grupo: «Armarle una tarea» desde el menú de la fila la lleva. */
   materiaId?: number | null
   grupoId: number
@@ -230,7 +233,7 @@ export function PlanillaDeTarea({
       {!abreEl && <EnVivo key={tareaId} grupoId={grupoId} tareaId={tareaId} buscandoAlumno={alumnos.length > 0} />}
       {abreEl && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4">{T.programadaSinAbrir(abreEl)}</p>}
       {alumnos.length === 0 ? (
-        <p className="cuerpo-s text-texto-suave">{vacio === 'sinEntrar' ? T.vacioSinEntrar : particular ? T.vacioParticular : T.vacio}</p>
+        <p className="cuerpo-s text-texto-suave">{vacio === 'sinEntrar' ? T.vacioSinEntrar : particular ? T.vacioParticular : v(T.vacio)}</p>
       ) : (
         <>
           {!abreEl && (
@@ -258,7 +261,8 @@ export function PlanillaDeTarea({
           <p className="nota text-texto-suave" aria-live="polite">
             {TP.mostrando(visibles.length, todas.length)}
           </p>
-          <OrdenEnCelular estado={estado} onCambiar={cambiar} />
+          {/* EQB18.3 · Programada: nada que ordenar ni que hacer por fila; queda la lista de quién la va a recibir. */}
+          {!abreEl && <OrdenEnCelular estado={estado} onCambiar={cambiar} />}
           {/* EQB6.3 · H06: tres paradas de Tab por fila; este enlace salta toda la lista. */}
           <a
             href={`#${idFinDeLista}`}
@@ -283,7 +287,7 @@ export function PlanillaDeTarea({
                   <EncabezadoOrdenable columna="resueltos" etiqueta={T.intentos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="mejor" etiqueta={T.nota} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="actividad" etiqueta={T.ultima} estado={estado} onCambiar={cambiar} className={C.encabezado} />
-                  <th scope="col" role="columnheader" className={cn(C.encabezado, 'sr-only')}>{T.accionesColumna}</th>
+                  {!abreEl && <th scope="col" role="columnheader" className={cn(C.encabezado, 'sr-only')}>{T.accionesColumna}</th>}
                 </tr>
               </thead>
               <tbody role="rowgroup" className="max-sm:flex max-sm:flex-col max-sm:gap-2 max-sm:p-2">
@@ -296,7 +300,7 @@ export function PlanillaDeTarea({
                 )}
                 {visibles.map(({ alumno }) => (
                   <tr key={alumno.memberId} role="row" className="sm:h-14 max-sm:relative max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:gap-x-3 max-sm:rounded-md max-sm:border max-sm:border-borde max-sm:bg-superficie-tarjeta max-sm:p-3" data-fila-de-alumno="">
-                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, 'pr-14 text-left font-medium text-texto sm:min-w-[14rem] sm:pr-3 max-sm:static max-sm:z-auto max-sm:bg-transparent max-sm:col-span-2 max-sm:border-b-0 max-sm:p-0')}>
+                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, !abreEl && 'pr-14', 'text-left font-medium text-texto sm:min-w-[14rem] sm:pr-3 max-sm:static max-sm:z-auto max-sm:bg-transparent max-sm:col-span-2 max-sm:border-b-0 max-sm:p-0')}>
                       <span className="flex items-center gap-1.5">
                         {alumno.intentos > 0 ? (
                           // CE5 · Quien entregó: su nombre abre sus respuestas en esta tarea.
@@ -314,32 +318,34 @@ export function PlanillaDeTarea({
                     <td role="cell" className={cn(C.celda, 'font-semibold tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.nota}</Rotulo> {formatScore(alumno.mejor, false)}</td>
                     <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-texto-suave', CELDA_DE_TARJETA)}><Rotulo>{T.ultima}</Rotulo> {formatDateTime(alumno.ultimo)}</td>
                     {/* EQB9.2 · Desde `sm` las acciones son la última columna, a la derecha y en una línea; por debajo de `sm` el menú «…» queda arriba a la derecha de la tarjeta y «Contarle cómo le fue» al pie de ella. */}
-                    <td role="cell" className={cn(C.celda, 'sm:whitespace-nowrap sm:text-right max-sm:col-span-2 max-sm:block max-sm:border-b-0 max-sm:px-0 max-sm:pb-0 max-sm:pt-1')} data-acciones-de-la-fila="">
-                      <span className="inline-flex items-center justify-end gap-2 max-sm:flex max-sm:flex-col max-sm:items-start max-sm:gap-0">
-                        {mensaje && (
-                          <span className="block font-normal">
-                            {alumno.intentos === 0 ? (
-                              sinRecordar ? null : (
-                                // Por debajo de `sm` «Recordarle» y «Copiar el mensaje» van en el menú «…» de la fila.
-                                <span className="max-sm:hidden sm:[&>span]:flex-nowrap" data-recordarle-en-fila>
-                                  {/* EQB14.1 · «Copiar el mensaje» como ícono: con los dos textos la fila se apilaba y medía el doble. */}
-                                  <BotonWhatsApp compacto copiarAria={W.de(W.copiar, alumno.nombre)} etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
-                                </span>
-                              )
-                            ) : (
-                              <ContarComoLeFue
-                                etiqueta={W.contarComoLeFue}
-                                para={alumno.nombre}
-                                mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: alumno.temasFlojos ?? [] })}
-                              />
-                            )}
-                          </span>
-                        )}
-                        <AccionesDeFila nombre={alumno.nombre} userId={alumno.userId} tareaId={tareaId} materiaId={materiaId} entrego={alumno.intentos > 0}
-                          recordatorio={mensaje && alumno.intentos === 0 && !sinRecordar ? mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje }) : undefined}
-                        />
-                      </span>
-                    </td>
+                    {!abreEl && (
+                      <td role="cell" className={cn(C.celda, 'sm:whitespace-nowrap sm:text-right max-sm:col-span-2 max-sm:block max-sm:border-b-0 max-sm:px-0 max-sm:pb-0 max-sm:pt-1')} data-acciones-de-la-fila="">
+                        <span className="inline-flex items-center justify-end gap-2 max-sm:flex max-sm:flex-col max-sm:items-start max-sm:gap-0">
+                          {mensaje && (
+                            <span className="block font-normal">
+                              {alumno.intentos === 0 ? (
+                                sinRecordar ? null : (
+                                  // Por debajo de `sm` «Recordarle» y «Copiar el mensaje» van en el menú «…» de la fila.
+                                  <span className="max-sm:hidden sm:[&>span]:flex-nowrap" data-recordarle-en-fila>
+                                    {/* EQB14.1 · «Copiar el mensaje» como ícono: con los dos textos la fila se apilaba y medía el doble. */}
+                                    <BotonWhatsApp compacto copiarAria={W.de(W.copiar, alumno.nombre)} etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
+                                  </span>
+                                )
+                              ) : (
+                                <ContarComoLeFue
+                                  etiqueta={W.contarComoLeFue}
+                                  para={alumno.nombre}
+                                  mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: alumno.temasFlojos ?? [] })}
+                                />
+                              )}
+                            </span>
+                          )}
+                          <AccionesDeFila nombre={alumno.nombre} userId={alumno.userId} tareaId={tareaId} materiaId={materiaId} entrego={alumno.intentos > 0}
+                            recordatorio={mensaje && alumno.intentos === 0 && !sinRecordar ? mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje }) : undefined}
+                          />
+                        </span>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

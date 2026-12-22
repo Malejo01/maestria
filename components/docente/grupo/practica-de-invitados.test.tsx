@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PracticaDeInvitados } from './practica-de-invitados'
-import { GUARDADO_DEL_RESULTADO, PRACTICA_SIN_CUENTA } from '@/lib/textos'
+import { GUARDADO_DEL_RESULTADO, PRACTICA_SIN_CUENTA, vocabularioDe } from '@/lib/textos'
 
 /** AG8 · La opción secundaria del grupo y su válvula (sin la 055 no se dibuja). Fetch simulado. */
 const T = PRACTICA_SIN_CUENTA.docente
@@ -81,5 +81,42 @@ describe('PracticaDeInvitados (AG8)', () => {
     fireEvent.click(await screen.findByRole('switch'))
     expect((await screen.findByRole('alert')).textContent).toBe(T.errorAlGuardar)
     expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(true)
+  })
+})
+
+describe('PracticaDeInvitados · EQB18.3, por modalidad', () => {
+  for (const activa of [true, false]) {
+    it(`particular (${activa ? 'prendida' : 'apagada'}): habla de la materia, no de «grupo»`, async () => {
+      simular({ disponible: true, activa })
+      const { container } = render(<PracticaDeInvitados grupoId={4} particular />)
+      await screen.findByRole('switch')
+      expect(screen.getByText(new RegExp(activa ? T.activadaParticular : T.desactivadaParticular))).toBeTruthy()
+      expect(container.textContent).not.toMatch(/grupo/i)
+    })
+  }
+
+  it('curso o sin plan leído: el texto de siempre', async () => {
+    simular({ disponible: true, activa: true })
+    const { container } = render(<PracticaDeInvitados grupoId={4} />)
+    await screen.findByRole('switch')
+    expect(container.textContent).toContain(`${T.activada} ${T.detalle}`)
+  })
+})
+
+describe('PracticaDeInvitados · EQB18.3b, en curso', () => {
+  for (const activa of [true, false]) {
+    it(`curso (${activa ? 'prendida' : 'apagada'}): «curso», no «grupo»`, async () => {
+      simular({ disponible: true, activa })
+      const { container } = render(<PracticaDeInvitados grupoId={4} vocabulario={vocabularioDe('curso')} />)
+      await screen.findByRole('switch')
+      expect(container.textContent).toContain(activa ? 'temario de este curso' : 'de este curso solo hacen')
+      expect(container.textContent).not.toMatch(/grupo/i)
+    })
+  }
+
+  it('curso, si la lectura falla: el aviso dice «curso»', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
+    render(<PracticaDeInvitados grupoId={4} vocabulario={vocabularioDe('curso')} />)
+    expect((await screen.findByRole('alert')).textContent).toContain('en este curso')
   })
 })

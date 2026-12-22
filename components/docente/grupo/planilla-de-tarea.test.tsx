@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlanillaDeTarea } from './planilla-de-tarea'
-import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 vi.mock('next/navigation', () => ({
@@ -318,7 +318,7 @@ describe('PlanillaDeTarea · EQB14.1', () => {
   const dibujar = async (abreEl?: string) => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos }), { status: 200 })))
     render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" abreEl={abreEl} mensaje={{ tarea: 'T', hasta: null, link: 'https://x/aula/ABC' }} />)
-    await screen.findByRole('button', { name: 'Más acciones para Ana' })
+    await screen.findByRole('rowheader', { name: /Ana/ })
   }
 
   it('N1 · por debajo de sm el nombre no se apila sobre el «…» de la fila', async () => {
@@ -344,9 +344,20 @@ describe('PlanillaDeTarea · EQB14.1', () => {
     expect(aviso.className).toContain('bg-superficie-suave')
     expect(document.querySelector('[data-faltan-resumen]')).toBeNull()
     expect(document.querySelector('[data-recordarle-en-fila]')).toBeNull()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Más acciones para Ana' }))
-    expect(screen.queryByRole('menuitem', { name: /^Recordarle/ })).toBeNull()
-    expect(screen.queryByRole('menuitem', { name: MENSAJES_WHATSAPP.botones.copiar })).toBeNull()
+  })
+
+  it('EQB18.3 · programada: la lista queda, sin «…» por fila ni «Ordenar por»', async () => {
+    await dibujar('25/12')
+    expect(screen.queryByRole('button', { name: 'Más acciones para Ana' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor })).toBeNull()
+    expect(document.querySelector('[data-acciones-de-la-fila]')).toBeNull()
+    expect(screen.queryByRole('columnheader', { name: PAGINA_DEL_GRUPO.tareas.planilla.accionesColumna })).toBeNull()
+  })
+
+  it('EQB18.3 · abierta: con «…» y «Ordenar por»', async () => {
+    await dibujar()
+    expect(screen.getByRole('button', { name: 'Más acciones para Ana' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor })).toBeTruthy()
   })
 
   it('EQB17.4 · programada: sin «En vivo» ni filtros', async () => {
@@ -368,5 +379,27 @@ describe('PlanillaDeTarea · EQB14.1', () => {
     expect(screen.queryByText(/Desde ese día/)).toBeNull()
     expect(document.querySelector('[data-faltan-resumen]')).toBeTruthy()
     expect(document.querySelector('[data-recordarle-en-fila]')).toBeTruthy()
+  })
+})
+
+describe('PlanillaDeTarea · EQB18.3b', () => {
+  const responder = (alumnos: unknown[]) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'M' }, alumnos }), { status: 200 })))
+
+  it('curso, sin alumnos: «en el curso»', async () => {
+    responder([])
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" vocabulario={vocabularioDe('curso')} />)
+    expect(await screen.findByText('Todavía no hay alumnos en el curso.')).toBeTruthy()
+  })
+
+  it('el lugar del «…» se reserva solo cuando la tarea ya abrió', async () => {
+    const ana = { memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }
+    responder([ana])
+    const { unmount } = render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" abreEl="25/12" />)
+    expect((await screen.findByRole('rowheader', { name: /Ana/ })).className).not.toContain('pr-14')
+    unmount()
+    responder([ana])
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
+    expect((await screen.findByRole('rowheader', { name: /Ana/ })).className).toContain('pr-14')
   })
 })

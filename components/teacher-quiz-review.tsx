@@ -666,7 +666,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => editar(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
-                      aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta : REVISA_Y_APROBA.editarEtiqueta(index + 1)}
+                      aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta(index + 1) : REVISA_Y_APROBA.editarEtiqueta(index + 1)}
                     >
                       {enEdicion ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
                       <span className="ml-1">{enEdicion ? 'Listo' : 'Editar'}</span>

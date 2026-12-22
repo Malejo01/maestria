@@ -346,7 +346,7 @@ export function PaginaDelGrupo({
         <dl className="flex gap-3 sm:grid sm:grid-cols-5">
           {([
             [String(informe.summary.studentCount + invitados), T.resumen.alumnos],
-            [informe.summary.groupAverage === null ? '—' : <NotaConEscala nota={informe.summary.groupAverage} />, particular ? T.resumen.promedioParticular : T.resumen.promedio],
+            [informe.summary.groupAverage === null ? '—' : <NotaConEscala nota={informe.summary.groupAverage} />, particular ? T.resumen.promedioParticular : v(T.resumen.promedio)],
             [String(informe.summary.tareasEntregadas ?? 0), T.resumen.resueltos],
             [String(informe.summary.ejerciciosPractica ?? 0), T.resumen.practica],
             [String(informe.summary.inactiveCount), T.resumen.sinActividad],
@@ -417,6 +417,7 @@ export function PaginaDelGrupo({
           codigo={grupo.codigo}
           materiaId={grupo.materiaId}
           particular={particular}
+          vocabulario={v}
           tareas={informe.assignments}
           alCambiar={releerTodo}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
@@ -458,7 +459,7 @@ export function PaginaDelGrupo({
       />
 
       {/* AG8: opción secundaria, al pie. Sin la migración 055 no se dibuja. */}
-      <PracticaDeInvitados grupoId={grupo.id} />
+      <PracticaDeInvitados grupoId={grupo.id} particular={particular} vocabulario={v} />
 
       {diagnosticos?.grupo && armando && (
         <ArmarDiagnostico

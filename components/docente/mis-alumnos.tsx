@@ -63,6 +63,7 @@ export function MisAlumnos({
   onArmarTarea,
   refrescarCon,
   alCambiarAlumnos,
+  particular = false,
 }: {
   agregarAbierto: boolean
   onAgregarCambia: (abierto: boolean) => void
@@ -81,6 +82,8 @@ export function MisAlumnos({
    * panel, y sin este aviso seguían con el número de antes hasta recargar.
    */
   alCambiarAlumnos?: () => void
+  /** EQB18.3 · La particular no lee «grupos» al quitar a un alumno. La modalidad la lee el panel. */
+  particular?: boolean
 }) {
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -291,6 +294,7 @@ export function MisAlumnos({
                     <Fila
                       alumno={alumno}
                       ahora={ahora}
+                      particular={particular}
                       onQuitar={(id, nombre) => { setFallaAlQuitar(false); setInvitacionAQuitar({ id, nombre }) }}
                       onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
                       programa={programaDe(alumno)}
@@ -394,6 +398,7 @@ export function MisAlumnos({
       <ConfirmarQuitar
         quienes={aQuitar?.quienes ?? null}
         lote={aQuitar?.lote ?? false}
+        particular={particular}
         onCerrar={() => setAQuitar(null)}
         alQuitar={releerTrasCambio}
       />
@@ -440,7 +445,9 @@ function Fila({
   programa,
   onSubirPrograma,
   invitarACargar,
+  particular,
 }: {
+  particular: boolean
   alumno: FilaAlumno
   ahora: Date
   onQuitar: (invitacionId: number, nombre: string) => void
@@ -550,8 +557,8 @@ function Fila({
       <Boton
         variante="secundario"
         className="relative z-10 shrink-0"
-        aria-label={T.quitarAlumno.aria(alumno.nombre)}
-        title={T.quitarAlumno.boton}
+        aria-label={(particular ? T.quitarAlumno.ariaParticular : T.quitarAlumno.aria)(alumno.nombre)}
+        title={particular ? T.quitarAlumno.botonParticular : T.quitarAlumno.boton}
         onClick={() => onQuitarAlumno({ userId, nombre: alumno.nombre, ultimaVez: alumno.ultimaVez })}
       >
         <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
