@@ -550,7 +550,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(screen.queryByText('Todo guardado')).toBeNull()
   })
 
-  it('EQB20.3 · a 390 y con cambios, contador y aviso arriba; «Guardar» y «Aprobar y mandar» mitad y mitad', async () => {
+  it('EQB20.3 · a 390 y con cambios, contador y aviso arriba; «Guardar» y «Aprobar y mandar» mitad y mitad, sin desbordar a 320', async () => {
     const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
     const acciones = () => document.querySelector('[data-barra-fija] [data-acciones-de-la-barra]') as HTMLElement
@@ -558,7 +558,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     const mandar = screen.getByRole('button', { name: 'Aprobar y mandar' })
     await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
-    for (const clase of ['grid', 'w-full', 'grid-cols-2', 'gap-2', 'sm:contents']) expect(acciones().classList.contains(clase)).toBe(true)
+    for (const clase of ['flex', 'w-full', 'flex-wrap', 'gap-2', 'max-sm:[&>*]:flex-1', 'sm:contents']) expect(acciones().classList.contains(clase)).toBe(true)
     expect(Array.from(acciones().children, (b) => b.textContent)).toEqual(['Guardar', 'Aprobar y mandar'])
     expect(acciones().textContent).not.toContain('Cambios sin guardar')
     expect(acciones().querySelector('[data-contador-revisadas]')).toBeNull()

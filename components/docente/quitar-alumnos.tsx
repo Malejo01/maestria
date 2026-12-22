@@ -82,7 +82,7 @@ export function ConfirmarQuitar({
     <Dialog open={quienes !== null} onOpenChange={(abierto) => !abierto && cerrar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[480px]">
         <DialogTitle className="text-texto">
-          {lote ? L.titulo(n) : particular ? Q.tituloParticular(quienes?.[0]?.nombre ?? '') : v(Q.titulo(quienes?.[0]?.nombre ?? ''))}
+          {lote ? L.titulo(n) : particular ? Q.tituloParticular(quienes?.[0]?.nombre ?? '') : Q.titulo(quienes?.[0]?.nombre ?? '', v)}
         </DialogTitle>
         <DialogDescription className="text-texto-suave">{lote ? (particular ? L.detalleParticular : v(L.detalle)) : Q.detalle}</DialogDescription>
 

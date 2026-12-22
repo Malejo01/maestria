@@ -2,18 +2,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MisAlumnos } from './mis-alumnos'
-import { CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS } from '@/lib/textos'
+import { CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS, vocabularioDe } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
-
-// EQB20.3 · La modalidad sale del plan: acá se fija a mano, así los pedidos simulados de cada caso son solo los de la lista.
-const elPlan = vi.hoisted(() => ({ modalidad: null as 'particular' | 'curso' | null }))
-vi.mock('@/components/docente/use-plan-docente', async (original) => ({
-  ...(await original<typeof import('@/components/docente/use-plan-docente')>()),
-  usePlanDocente: () => ({ datos: elPlan.modalidad ? { plan: { modalidad: elPlan.modalidad } } : null }),
-}))
 
 /**
  * I5: al crear la primera materia, "Mis alumnos" se vuelve a leer. Antes la
@@ -22,7 +15,6 @@ vi.mock('@/components/docente/use-plan-docente', async (original) => ({
  */
 afterEach(async () => {
   cleanup()
-  elPlan.modalidad = null
   // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
   if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
   vi.unstubAllGlobals()
@@ -472,6 +464,14 @@ describe('MisAlumnos — CV3: los temas van antes de «Quitar» en el DOM', () =
   })
 })
 
+describe('EQB20.3b · el vocabulario no toca el nombre del alumno', () => {
+  it('un alumno apellidado «Grupo» no pasa a llamarse «Curso»', () => {
+    const v = vocabularioDe('curso')
+    expect(MIS_ALUMNOS.quitarAlumno.aria('Ana Grupo', v)).toBe('Quitar a Ana Grupo de mis cursos')
+    expect(MIS_ALUMNOS.quitarAlumno.titulo('Ana Grupo', v)).toBe('¿Quitar a Ana Grupo de tus cursos?')
+  })
+})
+
 describe('MisAlumnos · EQB18.3, quitar un alumno según la modalidad', () => {
   const uno = {
     clave: 'alumno-7', userId: '7', pendiente: null, nombre: 'Dana Prueba', contexto: 'Matemática',
@@ -480,9 +480,8 @@ describe('MisAlumnos · EQB18.3, quitar un alumno según la modalidad', () => {
   }
   for (const modalidad of ['particular', 'curso'] as const) {
     it(`${modalidad}: el botón de la fila y la confirmación`, async () => {
-      elPlan.modalidad = modalidad
       vi.stubGlobal('fetch', vi.fn(async () => respuesta({ ...conMateria, alumnos: [uno], quitados: [] })))
-      render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} particular={modalidad === 'particular'} />)
+      render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} modalidad={modalidad} />)
       const Q = MIS_ALUMNOS.quitarAlumno
       const esParticular = modalidad === 'particular'
       const boton = await screen.findByRole('button', { name: esParticular ? Q.ariaParticular('Dana Prueba') : 'Quitar a Dana Prueba de mis cursos' })

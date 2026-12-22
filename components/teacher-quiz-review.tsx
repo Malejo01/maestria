@@ -542,8 +542,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           </Badge>
         )}
 
-        {/* EQB20.3 · A 390 y con cambios, el contador y el aviso van arriba y los dos botones abajo, mitad y mitad. Desde sm, en la misma fila. */}
-        <div data-acciones-de-la-barra className={sucio && accionFija !== 'guardar' ? 'grid w-full grid-cols-2 gap-2 sm:contents' : 'contents'}>
+        {/* EQB20.3 · A 390 y con cambios, el contador y el aviso van arriba y los dos botones abajo, mitad y mitad; si no entran (320), uno por renglón. Desde sm, en la misma fila. */}
+        <div data-acciones-de-la-barra className={sucio && accionFija !== 'guardar' ? 'flex w-full flex-wrap gap-2 max-sm:[&>*]:flex-1 sm:contents' : 'contents'}>
           {(sucio || accionFija === 'guardar') && botonDeGuardar}
 
           {accionFija === 'listo' && (

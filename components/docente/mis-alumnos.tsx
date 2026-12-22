@@ -1,6 +1,6 @@
 'use client'
 
-import { avisarCambioDelPlan, usePlanDocente } from '@/components/docente/use-plan-docente'
+import { avisarCambioDelPlan } from '@/components/docente/use-plan-docente'
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BuscadorDeAlumnos } from '@/components/docente/buscador-de-alumnos'
@@ -34,6 +34,7 @@ import type { MisAlumnos as Datos } from '@/lib/alumnos-docente-server'
 import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
+import type { Modalidad } from '@/lib/modalidad'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { BUSCAR_ALUMNO as B, CONFIRMAR, ETIQUETAS_ACCESIBLES, FICHA_ALUMNO, MIS_ALUMNOS as T, CHIP_TEMA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -63,7 +64,7 @@ export function MisAlumnos({
   onArmarTarea,
   refrescarCon,
   alCambiarAlumnos,
-  particular = false,
+  modalidad = null,
   accesos,
 }: {
   /** EQB19.3 · Los links de la sección (calendario, link, grupos): van después del título, en el DOM y a la vista. */
@@ -85,9 +86,11 @@ export function MisAlumnos({
    * panel, y sin este aviso seguían con el número de antes hasta recargar.
    */
   alCambiarAlumnos?: () => void
-  /** EQB18.3 · La particular no lee «grupos» al quitar a un alumno. La modalidad la lee el panel. */
-  particular?: boolean
+  /** EQB18.3 · Al quitar a un alumno, la particular no lee «grupos» y en curso se lee «cursos». La modalidad la lee el panel. */
+  modalidad?: Modalidad | null
 }) {
+  const particular = modalidad === 'particular'
+  const vocabulario = vocabularioDe(modalidad)
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vista, setVista] = useState<Vista>('lista')
@@ -114,8 +117,6 @@ export function MisAlumnos({
   }, [])
 
   useCargaInicial(leer, { repetirCon: refrescarCon })
-  // EQB20.3 · El docente de curso lee «cursos». Es la misma lectura del plan que hace el panel (compartida, sin otro pedido).
-  const vocabulario = vocabularioDe(usePlanDocente().datos?.plan?.modalidad)
 
   /** Después de agregar, quitar o volver a sumar: la lista y el plan del panel. */
   const releerTrasCambio = useCallback(async () => {
@@ -579,7 +580,7 @@ function Fila({
       <Boton
         variante="secundario"
         className="relative z-10 shrink-0"
-        aria-label={particular ? T.quitarAlumno.ariaParticular(alumno.nombre) : v(T.quitarAlumno.aria(alumno.nombre))}
+        aria-label={particular ? T.quitarAlumno.ariaParticular(alumno.nombre) : T.quitarAlumno.aria(alumno.nombre, v)}
         title={particular ? T.quitarAlumno.botonParticular : v(T.quitarAlumno.boton)}
         onClick={() => onQuitarAlumno({ userId, nombre: alumno.nombre, ultimaVez: alumno.ultimaVez })}
       >
