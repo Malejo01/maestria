@@ -386,7 +386,7 @@ function ShareQuizDialogConEstado({
       <DialogContent showCloseButton={false} onOpenAutoFocus={focoAlDialogo} className="flex max-h-[92dvh] scroll-pb-32 scroll-pt-24 flex-col overflow-y-auto rounded-lg border-borde sm:max-w-[520px]">
         {/* EQB19.3 · Uno solo para las dos vistas: la X es el mismo botón antes y después de mandar. */}
         <Encabezado>
-          <DialogTitle className="text-texto">
+          <DialogTitle className="min-w-0 break-words leading-snug text-texto">
             {!mandada
               ? T.mandar.titulo
               : mandadaA === null || mandadaA.length === 0

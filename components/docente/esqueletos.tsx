@@ -17,7 +17,7 @@ import { MIS_ALUMNOS, MIS_TAREAS, NAVEGACION, PANEL_DOCENTE } from '@/lib/textos
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4'
 
 /** Mis alumnos: filas de persona, y debajo los dos números de la semana. */
-export function EsqueletoMisAlumnos() {
+export function EsqueletoMisAlumnos({ accesos }: { accesos?: React.ReactNode } = {}) {
   return (
     <div className="flex flex-col gap-3">
       {/* CW5: el lugar de la barra de herramientas y del buscador de la pantalla real (mis-alumnos.tsx:202-233 y buscador-de-alumnos.tsx), para que al llegar los datos nada salte. */}
@@ -34,6 +34,7 @@ export function EsqueletoMisAlumnos() {
           </span>
         </div>
       </div>
+      {accesos}
       <div data-esqueleto-buscador>
         <Esqueleto className="h-11 w-full rounded-md" />
       </div>

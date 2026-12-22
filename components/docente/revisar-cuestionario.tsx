@@ -266,17 +266,9 @@ export function RevisarCuestionario({
         </p>
         <p className="cuerpo-s text-texto-suave">{titulo}</p>
         {guardado && (
-          // EQB19.3 · Lo que acompaña a «Mandar la tarea» va en el flujo: en el pie fijo quedaba media pantalla.
+          // EQB19.3 · La pregunta va en el flujo: en el pie fijo quedan solo las dos acciones, en una fila.
           <div data-que-sigue className="space-y-2 pt-2">
             <p className="cuerpo-s text-texto">{T.despues.queSigue}</p>
-            <div className="flex flex-col items-start gap-1">
-              <Boton variante="secundario" aria-describedby="detalle-probar" onClick={despuesDeGuardar!.onProbar}>
-                {T.despues.probar}
-              </Boton>
-              <p id="detalle-probar" className="nota text-texto-suave">
-                {T.despues.probarDetalle}
-              </p>
-            </div>
           </div>
         )}
         {nombreDeLaTarea && !guardado && !sinNinguna && (
@@ -471,13 +463,13 @@ export function RevisarCuestionario({
                 <motion.div
                   ref={refDeLasAcciones}
                   data-despues-de-guardar
-                  className="mx-auto max-w-3xl"
+                  className="mx-auto flex max-w-3xl flex-wrap gap-2"
                   initial={reducirMovimiento ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={reducirMovimiento ? { duration: 0 } : { duration: 0.2 }}
                 >
                   <Boton
-                    ancho
+                    className="grow"
                     onClick={() => {
                       olvidar(enRevision)
                       despuesDeGuardar!.onMandar()
@@ -485,6 +477,12 @@ export function RevisarCuestionario({
                   >
                     {T.despues.mandar}
                   </Boton>
+                  <Boton variante="secundario" aria-describedby="detalle-probar" onClick={despuesDeGuardar!.onProbar}>
+                    {T.despues.probar}
+                  </Boton>
+                  <p id="detalle-probar" className="sr-only">
+                    {T.despues.probarDetalle}
+                  </p>
                 </motion.div>
               ) : (
                 // EQB19.3 · Una sola fila: el contador (y por qué hay que esperar) junto a la acción principal.

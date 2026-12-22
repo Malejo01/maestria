@@ -175,15 +175,17 @@ export function MisAlumnos({
 
   if (error && !datos) {
     return (
-      <>
+      <div className="flex flex-col gap-3">
         <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
         {filaDeAccesos}
-      </>
+      </div>
     )
   }
   // Antes devolvía null: la pantalla de inicio del docente quedaba en blanco
   // mientras respondía el servidor.
-  if (!datos || !ahora) return <EsqueletoMisAlumnos />
+  // EQB19.3b · Los links están desde el primer momento. Se llama como función, sin ser un componente aparte, para que el árbol
+  // sea el mismo div que el de la lista (los links en el segundo lugar) y no se vuelvan a montar al llegar los datos.
+  if (!datos || !ahora) return EsqueletoMisAlumnos({ accesos: filaDeAccesos })
 
   const { alumnos, sugerencia, resumen, materias } = datos
   const hayLa051 = datos.hayLa051 === true

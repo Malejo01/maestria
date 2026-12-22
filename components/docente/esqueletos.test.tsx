@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, act, waitFor } from '@testing-library/react'
 import { EsqueletoPanel } from './esqueletos'
 import { MisAlumnos } from './mis-alumnos'
 
@@ -102,5 +102,19 @@ describe('MisAlumnos mientras el servidor no respondió', () => {
     expect(container.firstChild).not.toBeNull()
     expect(screen.getByRole('status').textContent).toContain('Cargando tus alumnos…')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Mis alumnos')
+  })
+
+  it('EQB19.3b · los accesos se dibujan mientras carga, después del título, y no se vuelven a montar al llegar los datos', async () => {
+    let llegar: (r: Response) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolver) => { llegar = resolver })))
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} accesos={<a href="/x">Calendario</a>} />)
+    const link = screen.getByRole('link', { name: 'Calendario' })
+    expect(screen.getByRole('heading', { level: 1 }).compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await act(async () => {
+      llegar(new Response(JSON.stringify({ alumnos: [], sugerencia: null, resumen: { tareasEstaSemana: 0, temaMasFlojo: null }, materias: [] }), { status: 200 }))
+    })
+    await waitFor(() => expect(document.querySelector('[data-esqueleto-barra]')).toBeNull())
+    expect(screen.getByRole('link', { name: 'Calendario' })).toBe(link)
   })
 })

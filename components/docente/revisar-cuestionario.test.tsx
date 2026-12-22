@@ -152,12 +152,11 @@ describe('RevisarCuestionario', () => {
     expect(Array.from(pie.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Listo: guardar'])
   })
 
-  it('EQB19.3 · guardada, en el pie fijo queda «Mandar la tarea»; «Probarlo yo» va en el flujo', () => {
+  it('EQB19.3b · guardada, en el pie fijo quedan «Mandar la tarea» y «Probarlo yo»; la pregunta va en el flujo', () => {
     render(<RevisarCuestionario {...props({ despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
     const pie = document.querySelector('[data-pie-de-revision]')!
-    expect(Array.from(pie.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Mandar la tarea'])
+    expect(Array.from(pie.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Mandar la tarea', 'Probarlo yo'])
     expect(pie.textContent).not.toContain('¿Qué querés hacer ahora?')
-    expect(pie.contains(screen.getByRole('button', { name: /Probarlo yo/ }))).toBe(false)
   })
 
   it('rehaciendo: la pregunta ocupada no se puede volver a rehacer', () => {

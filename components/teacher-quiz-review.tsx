@@ -516,29 +516,33 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           )}
         </div>
 
-        {sucio ? (
-          <Badge variant="outline" className="border-flojo/50 text-flojo">
-            <AlertTriangle className="mr-1 h-3 w-3" />
-            {RC.cambiosSinGuardar}
-          </Badge>
-        ) : (
+        {/* EQB19.3b · Sin cambios, el estado y «Guardar» quedan acá; con cambios pasan a la barra fija. */}
+        {!sucio && (
           <Badge variant="outline" className="text-texto-suave">
             <Check className="mr-1 h-3 w-3" />
             {RC.todoGuardado}
           </Badge>
         )}
 
-        {accionFija !== 'guardar' && botonDeGuardar}
+        {!sucio && accionFija !== 'guardar' && botonDeGuardar}
       </div>
 
-      {/* EQB19.3 · Lo único fijo: el contador y la acción principal. Hijo directo de la columna larga, para que siga a la vista. */}
+      {/* EQB19.3 · Lo único fijo: el contador y la acción principal (decisión 22: en todos los tamaños). Con cambios sin guardar,
+          además el aviso y «Guardar». Hijo directo de la columna larga, para que siga a la vista. */}
       <div data-barra-fija className="sticky top-[var(--alto-barra,0px)] z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-2">
         <p className="nota min-w-0 flex-1 text-texto-suave">
           <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
           {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
         </p>
 
-        {accionFija === 'guardar' && botonDeGuardar}
+        {sucio && (
+          <Badge variant="outline" className="border-flojo/50 text-flojo">
+            <AlertTriangle className="mr-1 h-3 w-3" />
+            {RC.cambiosSinGuardar}
+          </Badge>
+        )}
+
+        {(sucio || accionFija === 'guardar') && botonDeGuardar}
 
         {accionFija === 'listo' && (
           <Button size="sm" className="min-h-11" disabled={guardando || questions.length === 0} onClick={() => void guardar('in_place', undefined, true)}>

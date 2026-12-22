@@ -533,6 +533,23 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(barra.contains(screen.getByText('Todo guardado'))).toBe(false)
   })
 
+  it('EQB19.3b · con cambios sin guardar, el aviso y «Guardar» vuelven a la barra fija, al lado de «Aprobar y mandar»', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
+    const barra = () => document.querySelector('[data-barra-fija]') as HTMLElement
+    const botones = () => Array.from(barra().querySelectorAll('button'), (b) => b.textContent)
+    expect(botones()).toEqual(['Aprobar y mandar'])
+    expect(barra().textContent).not.toContain('Cambios sin guardar')
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
+    expect(botones()).toEqual(['Guardar', 'Aprobar y mandar'])
+    expect(barra().textContent).toContain('Cambios sin guardar')
+    // Uno solo de cada: no quedan repetidos en la cabecera.
+    expect(screen.getAllByRole('button', { name: 'Guardar' })).toHaveLength(1)
+    expect(screen.getAllByText('Cambios sin guardar')).toHaveLength(1)
+    expect(screen.queryByText('Todo guardado')).toBeNull()
+  })
+
   it('EQB19.3 · sin «Aprobar y mandar», al lado del contador queda «Guardar»', () => {
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
     const botones = document.querySelectorAll('[data-barra-fija] button')
