@@ -265,7 +265,8 @@ export function PlanillaDeTarea({
           >
             {T.saltarLaLista}
           </a>
-          <TablaConScroll etiqueta={T.titulo(titulo)} className={C.contenedor}>
+          {/* EQB9.2 · Sin `max-h`: scrollea la página, no un recuadro dentro de ella (con 24-30 alumnos el scroll interno competía con el de la página). */}
+          <TablaConScroll etiqueta={T.titulo(titulo)} className="rounded-md border border-borde">
             {/* EQB2.2 · Desde `sm` es tabla; por debajo, cada alumno es una tarjeta (nombre, estado y nota a la vista; las etiquetas salen de `data-etiqueta`). */}
             <table className={cn(C.tabla, 'sm:min-w-[520px] max-sm:block max-sm:min-w-0')} data-planilla-de-tarea-tabla="" role="table">
               <caption className="sr-only">{T.titulo(titulo)}</caption>
@@ -276,19 +277,20 @@ export function PlanillaDeTarea({
                   <EncabezadoOrdenable columna="resueltos" etiqueta={T.intentos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="mejor" etiqueta={T.nota} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="actividad" etiqueta={T.ultima} estado={estado} onCambiar={cambiar} className={C.encabezado} />
+                  <th scope="col" role="columnheader" className={cn(C.encabezado, 'sr-only')}>{T.accionesColumna}</th>
                 </tr>
               </thead>
               <tbody role="rowgroup" className="max-sm:flex max-sm:flex-col max-sm:gap-2 max-sm:p-2">
                 {visibles.length === 0 && (
                   <tr role="row">
-                    <td role="cell" colSpan={5} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
+                    <td role="cell" colSpan={6} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
                       {TP.ningunoCoincide}
                     </td>
                   </tr>
                 )}
                 {visibles.map(({ alumno }) => (
-                  <tr key={alumno.memberId} role="row" className="max-sm:relative max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:gap-x-3 max-sm:rounded-md max-sm:border max-sm:border-borde max-sm:bg-superficie-tarjeta max-sm:p-3" data-fila-de-alumno="">
-                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, 'pr-14 text-left font-medium text-texto sm:pr-3 max-sm:static max-sm:col-span-2 max-sm:border-b-0 max-sm:p-0')}>
+                  <tr key={alumno.memberId} role="row" className="sm:h-14 max-sm:relative max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:gap-x-3 max-sm:rounded-md max-sm:border max-sm:border-borde max-sm:bg-superficie-tarjeta max-sm:p-3" data-fila-de-alumno="">
+                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, 'pr-14 text-left font-medium text-texto sm:min-w-[14rem] sm:pr-3 max-sm:static max-sm:col-span-2 max-sm:border-b-0 max-sm:p-0')}>
                       <span className="flex items-center gap-1.5">
                         {alumno.intentos > 0 ? (
                           // CE5 · Quien entregó: su nombre abre sus respuestas en esta tarea.
@@ -299,33 +301,38 @@ export function PlanillaDeTarea({
                           alumno.nombre
                         )}
                         {alumno.verificado && <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={TP.verificada} />}
-                        <AccionesDeFila nombre={alumno.nombre} userId={alumno.userId} tareaId={tareaId} materiaId={materiaId} entrego={alumno.intentos > 0}
-                          recordatorio={mensaje && alumno.intentos === 0 && !cerrada ? mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje }) : undefined}
-                        />
                       </span>
-                      {mensaje && (
-                        <span className="mt-1 block font-normal">
-                          {alumno.intentos === 0 ? (
-                            cerrada ? null : (
-                              // Por debajo de `sm` «Recordarle» y «Copiar el mensaje» van en el menú «…» de la fila.
-                              <span className="max-sm:hidden" data-recordarle-en-fila>
-                                <BotonWhatsApp etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
-                              </span>
-                            )
-                          ) : (
-                            <ContarComoLeFue
-                              etiqueta={W.contarComoLeFue}
-                              para={alumno.nombre}
-                              mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: alumno.temasFlojos ?? [], materia: materia ?? mensaje.tarea, aciertos: alumno.aciertos ?? null })}
-                            />
-                          )}
-                        </span>
-                      )}
                     </th>
                     <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo> {textoDeEstado(alumno, estadoDisponible)}</td>
                     <td role="cell" className={cn(C.celda, 'tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.intentos}</Rotulo> {alumno.intentos}</td>
                     <td role="cell" className={cn(C.celda, 'font-semibold tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.nota}</Rotulo> {formatScore(alumno.mejor, false)}</td>
                     <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-texto-suave', CELDA_DE_TARJETA)}><Rotulo>{T.ultima}</Rotulo> {formatDateTime(alumno.ultimo)}</td>
+                    {/* EQB9.2 · Desde `sm` las acciones son la última columna, a la derecha y en una línea; por debajo de `sm` el menú «…» queda arriba a la derecha de la tarjeta y «Contarle cómo le fue» al pie de ella. */}
+                    <td role="cell" className={cn(C.celda, 'sm:whitespace-nowrap sm:text-right max-sm:col-span-2 max-sm:block max-sm:border-b-0 max-sm:px-0 max-sm:pb-0 max-sm:pt-1')} data-acciones-de-la-fila="">
+                      <span className="inline-flex items-center justify-end gap-2 max-sm:flex max-sm:flex-col max-sm:items-start max-sm:gap-0">
+                        {mensaje && (
+                          <span className="block font-normal">
+                            {alumno.intentos === 0 ? (
+                              cerrada ? null : (
+                                // Por debajo de `sm` «Recordarle» y «Copiar el mensaje» van en el menú «…» de la fila.
+                                <span className="max-sm:hidden" data-recordarle-en-fila>
+                                  <BotonWhatsApp etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
+                                </span>
+                              )
+                            ) : (
+                              <ContarComoLeFue
+                                etiqueta={W.contarComoLeFue}
+                                para={alumno.nombre}
+                                mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: alumno.temasFlojos ?? [], materia: materia ?? mensaje.tarea, aciertos: alumno.aciertos ?? null })}
+                              />
+                            )}
+                          </span>
+                        )}
+                        <AccionesDeFila nombre={alumno.nombre} userId={alumno.userId} tareaId={tareaId} materiaId={materiaId} entrego={alumno.intentos > 0}
+                          recordatorio={mensaje && alumno.intentos === 0 && !cerrada ? mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje }) : undefined}
+                        />
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

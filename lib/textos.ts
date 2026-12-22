@@ -2219,6 +2219,8 @@ export const PAGINA_DEL_GRUPO = {
       ultima: 'Última vez',
       /** EQB2.2b · El orden en celular (donde no hay encabezado): un selector. */
       ordenarPor: 'Ordenar por',
+      /** EQB9.2 · Encabezado (solo para lectores) de la última columna: los botones de cada fila. */
+      accionesColumna: 'Acciones',
       ordenOpcion: (columna: string, dir: 'asc' | 'desc') => `${columna} · ${dir === 'asc' ? 'ascendente' : 'descendente'}`,
       descargar: 'Descargar',
       filtros: {
