@@ -130,6 +130,7 @@ export function PlanillaDeTarea({
   titulo,
   mensaje,
   cerrada = false,
+  abreEl,
   materiaId = null,
   particular = false,
   idTitulo,
@@ -147,7 +148,10 @@ export function PlanillaDeTarea({
   mensaje?: DatosDelRecordatorio
   /** AO7 · Cerrada o vencida: no se ofrece «Recordarle» a quien no la hizo. */
   cerrada?: boolean
+  /** EQB14.1 · Tarea programada: la fecha en que abre («25/12»). Sin abrir no hay a quién recordarle ni quién falte. */
+  abreEl?: string
 }) {
+  const sinRecordar = cerrada || Boolean(abreEl)
   const [alumnos, setAlumnos] = useState<AlumnoEnTarea[] | null>(null)
   // EQB1.2 · Los invitados que todavía no entraron: faltan, aunque no haya ningún alumno adentro.
   const [invitados, setInvitados] = useState(0)
@@ -221,6 +225,7 @@ export function PlanillaDeTarea({
       {/* AO1: lo que rinde cada alumno ahora mismo. */}
       {/* EQB1.2 · Sin ningún alumno adentro nadie puede estar rindiendo: no se dice que se busca a uno. */}
       <EnVivo key={tareaId} grupoId={grupoId} tareaId={tareaId} buscandoAlumno={alumnos.length > 0} />
+      {abreEl && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4">{T.programadaSinAbrir(abreEl)}</p>}
       {alumnos.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{vacio === 'sinEntrar' ? T.vacioSinEntrar : particular ? T.vacioParticular : T.vacio}</p>
       ) : (
@@ -240,7 +245,7 @@ export function PlanillaDeTarea({
               { id: 'debajo', etiqueta: T.filtros.debajo(NOTA_DE_APROBACION, cuantas.debajo) },
             ]}
           />
-          {faltan > 0 && (
+          {!abreEl && faltan > 0 && (
             <p className="cuerpo-s font-semibold text-texto" data-faltan-resumen="">
               {estadoDisponible ? T.faltanResumen(faltan, cuantas.empezaron, cuantas.sinEmpezar + invitados) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
             </p>
@@ -286,7 +291,7 @@ export function PlanillaDeTarea({
                 )}
                 {visibles.map(({ alumno }) => (
                   <tr key={alumno.memberId} role="row" className="sm:h-14 max-sm:relative max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:gap-x-3 max-sm:rounded-md max-sm:border max-sm:border-borde max-sm:bg-superficie-tarjeta max-sm:p-3" data-fila-de-alumno="">
-                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, 'pr-14 text-left font-medium text-texto sm:min-w-[14rem] sm:pr-3 max-sm:static max-sm:col-span-2 max-sm:border-b-0 max-sm:p-0')}>
+                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, 'pr-14 text-left font-medium text-texto sm:min-w-[14rem] sm:pr-3 max-sm:static max-sm:z-auto max-sm:bg-transparent max-sm:col-span-2 max-sm:border-b-0 max-sm:p-0')}>
                       <span className="flex items-center gap-1.5">
                         {alumno.intentos > 0 ? (
                           // CE5 · Quien entregó: su nombre abre sus respuestas en esta tarea.
@@ -309,10 +314,11 @@ export function PlanillaDeTarea({
                         {mensaje && (
                           <span className="block font-normal">
                             {alumno.intentos === 0 ? (
-                              cerrada ? null : (
+                              sinRecordar ? null : (
                                 // Por debajo de `sm` «Recordarle» y «Copiar el mensaje» van en el menú «…» de la fila.
-                                <span className="max-sm:hidden" data-recordarle-en-fila>
-                                  <BotonWhatsApp etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
+                                <span className="max-sm:hidden sm:[&>span]:flex-nowrap" data-recordarle-en-fila>
+                                  {/* EQB14.1 · «Copiar el mensaje» como ícono: con los dos textos la fila se apilaba y medía el doble. */}
+                                  <BotonWhatsApp compacto copiarAria={W.de(W.copiar, alumno.nombre)} etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
                                 </span>
                               )
                             ) : (
@@ -325,7 +331,7 @@ export function PlanillaDeTarea({
                           </span>
                         )}
                         <AccionesDeFila nombre={alumno.nombre} userId={alumno.userId} tareaId={tareaId} materiaId={materiaId} entrego={alumno.intentos > 0}
-                          recordatorio={mensaje && alumno.intentos === 0 && !cerrada ? mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje }) : undefined}
+                          recordatorio={mensaje && alumno.intentos === 0 && !sinRecordar ? mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje }) : undefined}
                         />
                       </span>
                     </td>

@@ -2216,6 +2216,8 @@ export const PAGINA_DEL_GRUPO = {
     seCerroEl: (fecha: string) => `Se cerró el ${fecha}. Reabrila si querés que la hagan.`,
     planilla: {
       titulo: (tarea: string) => `Quién hizo «${tarea}»`,
+      /** EQB14.1 · La tarea programada: en lugar de «Quién falta» y «Recordarle». */
+      programadaSinAbrir: (fecha: string) => `Abre el ${fecha}. Desde ese día vas a ver acá quién la hizo.`,
       cargando: 'Buscando quién la hizo…',
       queCargamos: 'quién hizo la tarea',
       vacio: 'Todavía no hay alumnos en el grupo.',
