@@ -107,7 +107,12 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
 function Tabla({ etiqueta, filas }: { etiqueta: string; filas: string[][] }) {
   const [encabezado, ...cuerpo] = filas
   return (
-    <div className="overflow-x-auto print:overflow-visible">
+    <div
+      role="region"
+      tabIndex={0}
+      aria-label={T.tablaDesplazable(etiqueta)}
+      className="overflow-x-auto rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco print:overflow-visible"
+    >
       <table className="cuerpo-s w-full border-collapse text-left">
         <caption className="sr-only">{etiqueta}</caption>
         <thead className="table-header-group">

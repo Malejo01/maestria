@@ -1793,6 +1793,8 @@ export const INFORME_IMPRESO = {
   boton: 'Imprimir informe',
   imprimir: 'Imprimir',
   volver: 'Volver al grupo',
+  /** EQB6.1 (H01) · Nombre de la región que se desplaza a los costados, para quien navega con teclado. */
+  tablaDesplazable: (nombre: string) => `${nombre} (se desplaza a los costados)`,
   ayuda: 'Se imprime en A4. Para guardarlo como PDF, elegí "Guardar como PDF" en la impresora.',
   titulo: (grupo: string) => `Informe del grupo ${grupo}`,
   fecha: (fecha: string) => `Al ${fecha}`,

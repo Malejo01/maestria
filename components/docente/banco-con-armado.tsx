@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -17,6 +18,8 @@ import { BANCO as T } from '@/lib/textos'
  */
 export function BancoConArmado() {
   const router = useRouter()
+  // EQB6.1 (H02): publica el alto de la barra pegajosa para que el foco no quede debajo (scroll-padding en globals.css).
+  const refDeLaBarra = useBarraDeAccion()
   const [elegidas, setElegidas] = useState<Map<string, PreguntaDelBanco>>(new Map())
   const [materiaDelFiltro, setMateriaDelFiltro] = useState('')
   const [preguntando, setPreguntando] = useState(false)
@@ -97,6 +100,7 @@ export function BancoConArmado() {
           role="region"
           aria-label={T.barraAria}
           data-barra-del-banco
+          ref={refDeLaBarra}
           className="sticky bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-wrap items-center gap-3 border-t-2 border-borde bg-superficie-base p-3 sm:mx-0 sm:rounded-md sm:border-2"
         >
           <div className="min-w-0 flex-1" role="status" data-contador-del-banco>
