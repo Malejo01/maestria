@@ -523,7 +523,7 @@ export default function MateriaAutodidactaPage() {
         <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
       {/* P3-17 (C299): «Tu avance» bajo el encabezado en la cuenta; en el portal va después de «Elegí qué practicar» (más abajo). Solo con resultados. */}
-      {!portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} animar={cambios !== null} />}
+      {!portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} />}
       {/* COM5 · El tope mensual del básico: el texto (si el 402 no lo puso ya junto al botón), cómo seguir ahora y, sin cuenta, entrar con Google.
           La caja de los pases es el punto de enganche: COM4d la reemplaza por la del instituto. */}
       {(errorDeGen?.topeBasico || topeAgotado) && !generando && (
@@ -650,7 +650,7 @@ export default function MateriaAutodidactaPage() {
 
       {/* BV5: en modo portal «Practicá lo que quieras» va primero, también sin diagnóstico; el diagnóstico es una tarjeta opcional al final. */}
       {portal && practicar}
-      {portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} animar={cambios !== null} />}
+      {portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} />}
       {/* CW3: el repaso del portal va DESPUÉS de «Practicá lo que quieras» (C176); sin preguntas la tarjeta no se dibuja. */}
       {portal && conResultados && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
       {portal && materia.practicas >= 1 && <GuardarProgreso volverA={`/i/${portal.slug}`} />}

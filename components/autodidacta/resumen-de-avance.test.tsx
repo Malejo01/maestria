@@ -31,6 +31,11 @@ describe('P3-17 · «Tu avance»', () => {
     expect(container.innerHTML).toBe('')
   })
 
+  it('con resultados pero todos los temas sin datos, no dibuja nada (no se lee un «0 de 5»)', () => {
+    const { container } = render(<ResumenDeAvance unidades={unidades} estados={[e('A', 'sin_datos', 1, 1), e('D', 'sin_datos', 1, 1)]} conResultados />)
+    expect(container.innerHTML).toBe('')
+  })
+
   it('con todos en Bien, lo dice sin «5 de 5» ni línea de detalle', () => {
     render(<ResumenDeAvance unidades={[unidades[1]]} estados={[e('D', 'sabido', 3, 3), e('E', 'sabido', 3, 3)]} conResultados />)
     expect(screen.getByText(P.avance.todoEnBien)).toBeTruthy()

@@ -344,8 +344,10 @@ describe('P3-16 · «Todo el programa» como estado propio (C298)', () => {
     fireEvent.click(screen.getByLabelText(/Unidad 2/))
     expect(viva().textContent).toBe(T.temasElegidos(1))
     fireEvent.click(screen.getByLabelText(/Unidad 2/))
-    // Sin nada elegido la región sigue ahí, vacía.
-    expect(viva().textContent).toBe('')
+    // Sin nada elegido la región sigue ahí y anuncia qué falta (una sola vez en pantalla, y el botón la apunta).
+    expect(viva().textContent).toBe(T.elegiAlgo)
+    expect(screen.getAllByText(T.elegiAlgo)).toHaveLength(1)
+    expect(boton().getAttribute('aria-describedby')).toBe(viva().id)
   })
 
   it('en la cuenta nada cambia: arranca sin nada y tocar una unidad la suma', () => {
@@ -359,6 +361,16 @@ describe('P3-16 · «Todo el programa» como estado propio (C298)', () => {
 
   it('la ayuda: con datos, la de siempre; sin datos no promete «lo que más te cuesta» (portal y cuenta)', () => {
     montar({ conTema: true })
+    expect(screen.getByText(T.detallePortal)).toBeTruthy()
+    // Con una selección manual, la de siempre; al volver a «Todo», otra vez la del portal.
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    expect(screen.getByText(T.detalle)).toBeTruthy()
+    fireEvent.click(todo())
+    expect(screen.getByText(T.detallePortal)).toBeTruthy()
+    cleanup()
+    // En la cuenta, también con «Todo» tildado a mano, la de siempre.
+    montar()
+    fireEvent.click(todo())
     expect(screen.getByText(T.detalle)).toBeTruthy()
     cleanup()
     montar({ conTema: true, conDatos: false })
