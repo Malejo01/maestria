@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { ChevronDown, Sparkles } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -40,7 +40,23 @@ function haySugerencia(s: Correccion | null | undefined): s is Correccion {
   return Boolean(s) && Array.isArray(s?.criterios) && (s?.criterios.length ?? 0) > 0 && typeof s?.nota === 'number'
 }
 
-function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir; onConfirmada: (nota: number | null) => void }) {
+/** EQB3.3 · Los ensayos de una misma pregunta (grupo + tarea + consigna) van juntos. */
+const claveDeGrupo = (e: EnsayoParaCorregir) => JSON.stringify([e.grupo, e.tarea, e.consigna])
+
+function TarjetaDeEnsayo({
+  ensayo,
+  abierta,
+  onAlternar,
+  haySiguiente,
+  onConfirmada,
+}: {
+  ensayo: EnsayoParaCorregir
+  abierta: boolean
+  onAlternar: () => void
+  haySiguiente: boolean
+  onConfirmada: (nota: number | null) => void
+}) {
+  const idCuerpo = useId()
   const [b, setB] = useState<Borrador>(() => borradorDe(ensayo, haySugerencia(ensayo.sugerencia) ? ensayo.sugerencia : null))
   const [sugerida, setSugerida] = useState(haySugerencia(ensayo.sugerencia))
   const [estado, setEstado] = useState<'quieto' | 'sugiriendo' | 'confirmando'>('quieto')
@@ -95,26 +111,26 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
   }
 
   return (
-    <article className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-ensayo={ensayo.respuestaId}>
-      <header className="space-y-0.5">
-        <h2 className="cuerpo-l text-texto">{ensayo.alumno}</h2>
-        <p className="nota text-texto-suave">
-          {ensayo.grupo} · {T.tarea(ensayo.tarea)}
-        </p>
-      </header>
-
+    <article className="rounded-lg border border-borde bg-superficie-tarjeta" data-ensayo={ensayo.respuestaId}>
+      <h3 className="m-0">
+        <button
+          type="button"
+          onClick={onAlternar}
+          aria-expanded={abierta}
+          aria-controls={idCuerpo}
+          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-4 py-2 text-left"
+        >
+          <span className="min-w-0 space-y-0.5">
+            <span className="cuerpo-l block text-texto">{ensayo.alumno}</span>
+            {!abierta && <span className="nota block truncate text-texto-suave">{ensayo.respuesta}</span>}
+          </span>
+          <ChevronDown className={`size-4 shrink-0 ${abierta ? 'rotate-180' : ''}`} aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+        </button>
+      </h3>
+      {/* Cerrada sigue montada: lo que el docente escribió no se pierde al plegarla. */}
+      <div id={idCuerpo} hidden={!abierta} className="space-y-4 px-4 pb-4">
       <section className="space-y-1">
-        <h3 className="nota font-semibold text-texto">{T.consigna}</h3>
-        <p className="cuerpo-s whitespace-pre-line text-texto">{ensayo.consigna}</p>
-      </section>
-      {ensayo.guia && (
-        <section className="space-y-1">
-          <h3 className="nota font-semibold text-texto">{T.guia}</h3>
-          <p className="cuerpo-s whitespace-pre-line text-texto-suave">{ensayo.guia}</p>
-        </section>
-      )}
-      <section className="space-y-1">
-        <h3 className="nota font-semibold text-texto">{T.respuesta}</h3>
+        <h4 className="nota font-semibold text-texto">{T.respuesta}</h4>
         <p className="cuerpo-s whitespace-pre-line rounded-md border border-borde bg-superficie-suave p-3 text-texto">{ensayo.respuesta}</p>
       </section>
 
@@ -189,21 +205,64 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
         </p>
       )}
       <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida}>
-        {estado === 'confirmando' ? T.confirmando : T.confirmar}
+        {estado === 'confirmando' ? T.confirmando : haySiguiente ? T.confirmarYSeguir : T.confirmar}
       </Boton>
+      </div>
     </article>
   )
 }
 
-/** Ronda W · W5 — La cola de ensayos para corregir. */
+interface Grupo {
+  clave: string
+  ensayos: EnsayoParaCorregir[]
+  total: number
+}
+
+/** Ronda W · W5 — La cola de ensayos para corregir; EQB3.3 la junta por consigna. */
 export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
   const [ensayos, setEnsayos] = useState(inicial)
   const [aviso, setAviso] = useState<string | null>(null)
+  // Cuántos había de cada pregunta al abrir la pantalla: «Faltan 3 de 4».
+  const [totales] = useState(() => {
+    const m = new Map<string, number>()
+    for (const e of inicial) m.set(claveDeGrupo(e), (m.get(claveDeGrupo(e)) ?? 0) + 1)
+    return m
+  })
+  // Abierta, la primera sin corregir de cada pregunta.
+  const [abiertas, setAbiertas] = useState<Set<number>>(() => {
+    const vistas = new Set<string>()
+    const a = new Set<number>()
+    for (const e of inicial) {
+      const c = claveDeGrupo(e)
+      if (!vistas.has(c)) {
+        vistas.add(c)
+        a.add(e.respuestaId)
+      }
+    }
+    return a
+  })
+  const aEnfocar = useRef<number | null>(null)
   const regionDelAviso = useRef<HTMLDivElement>(null)
   // BM2a · Al confirmar, la tarjeta desaparece: la confirmación (región siempre montada, así se anuncia) se lleva a la vista.
   useEffect(() => {
     if (aviso) regionDelAviso.current?.scrollIntoView?.({ block: 'nearest' })
   }, [aviso])
+  // «Pasar al siguiente»: el foco va al primer control de la que se abrió.
+  useEffect(() => {
+    if (aEnfocar.current === null) return
+    const id = aEnfocar.current
+    aEnfocar.current = null
+    document.querySelector<HTMLElement>(`[data-ensayo="${id}"] input, [data-ensayo="${id}"] textarea`)?.focus()
+  }, [ensayos])
+
+  const grupos: Grupo[] = []
+  for (const e of ensayos) {
+    const clave = claveDeGrupo(e)
+    const g = grupos.find((x) => x.clave === clave)
+    if (g) g.ensayos.push(e)
+    else grupos.push({ clave, ensayos: [e], total: totales.get(clave) ?? 1 })
+  }
+
   const estadoDelAviso = (
     <div ref={regionDelAviso} role="status" data-aviso-de-correccion="">
       {aviso && <p className="cuerpo-s text-texto">{aviso}</p>}
@@ -217,20 +276,81 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
       </div>
     )
   }
+
+  function confirmada(e: EnsayoParaCorregir, nota: number | null) {
+    const delGrupo = ensayos.filter((x) => claveDeGrupo(x) === claveDeGrupo(e))
+    const pos = delGrupo.findIndex((x) => x.respuestaId === e.respuestaId)
+    const siguiente = delGrupo[pos + 1] ?? delGrupo[0]
+    const hay = siguiente && siguiente.respuestaId !== e.respuestaId
+    setEnsayos((prev) => prev.filter((x) => x.respuestaId !== e.respuestaId))
+    setAbiertas((prev) => {
+      const n = new Set(prev)
+      n.delete(e.respuestaId)
+      if (hay) n.add(siguiente.respuestaId)
+      return n
+    })
+    if (hay) aEnfocar.current = siguiente.respuestaId
+    // La nota que quedó en el intento, con el mismo formato que las cortas («8,6 sobre 10»); sin ella (respuesta vieja), el aviso de siempre.
+    setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, notaEnPantalla(nota)))
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {estadoDelAviso}
-      {ensayos.map((e) => (
-        <TarjetaDeEnsayo
-          key={e.respuestaId}
-          ensayo={e}
-          onConfirmada={(nota) => {
-            setEnsayos((prev) => prev.filter((x) => x.respuestaId !== e.respuestaId))
-            // La nota que quedó en el intento, con el mismo formato que las cortas («8,6 sobre 10»); sin ella (respuesta vieja), el aviso de siempre.
-            setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, notaEnPantalla(nota)))
-          }}
-        />
-      ))}
+      {grupos.map((g) => {
+        const primero = g.ensayos[0]
+        return (
+          <section key={g.clave} className="space-y-3" data-pregunta="">
+            <header className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4">
+              <p className="nota text-texto-suave">
+                {primero.grupo} · {T.tarea(primero.tarea)}
+              </p>
+              <h2 className="cuerpo-l whitespace-pre-line text-texto">
+                <span className="nota block font-semibold text-texto">{T.consigna}</span>
+                {primero.consigna}
+              </h2>
+              {primero.guia && (
+                <div className="space-y-1">
+                  <h3 className="nota font-semibold text-texto">{T.guia}</h3>
+                  <p className="cuerpo-s whitespace-pre-line text-texto-suave">{primero.guia}</p>
+                </div>
+              )}
+              {primero.rubrica.length > 0 && (
+                <div className="space-y-1">
+                  <h3 className="nota font-semibold text-texto">{T.criterios}</h3>
+                  <ul className="list-disc space-y-0.5 pl-5 cuerpo-s text-texto">
+                    {primero.rubrica.map((c, i) => (
+                      <li key={i}>{c.criterio}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <p role="status" className="nota font-semibold text-texto" data-faltan="">
+                {T.faltan(g.ensayos.length, g.total)}
+              </p>
+            </header>
+            <div className="space-y-3">
+              {g.ensayos.map((e) => (
+                <TarjetaDeEnsayo
+                  key={e.respuestaId}
+                  ensayo={e}
+                  abierta={abiertas.has(e.respuestaId)}
+                  onAlternar={() =>
+                    setAbiertas((prev) => {
+                      const n = new Set(prev)
+                      if (n.has(e.respuestaId)) n.delete(e.respuestaId)
+                      else n.add(e.respuestaId)
+                      return n
+                    })
+                  }
+                  haySiguiente={g.ensayos.length > 1}
+                  onConfirmada={(nota) => confirmada(e, nota)}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      })}
     </div>
   )
 }

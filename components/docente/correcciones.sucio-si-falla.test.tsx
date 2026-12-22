@@ -50,7 +50,7 @@ function montar() {
 const cambiarNotaYConfirmar = async () => {
   fireEvent.change(screen.getAllByLabelText(T.nota)[0], { target: { value: '7' } })
   await act(async () => {
-    fireEvent.click(screen.getAllByRole('button', { name: T.confirmar })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: T.confirmarYSeguir })[0])
   })
 }
 

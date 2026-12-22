@@ -5063,6 +5063,10 @@ export const ENSAYO = {
     nota: 'Nota (0 a 10)',
     devolucionGeneral: 'Devolución para el alumno',
     confirmar: 'Confirmar y mostrar al alumno',
+    /** EQB3.3 · Con otra sin corregir de la misma pregunta, confirma y abre la próxima. */
+    confirmarYSeguir: 'Confirmar y pasar al siguiente',
+    criterios: 'Criterios',
+    faltan: (n: number, total: number) => `Faltan ${n} de ${total}`,
     confirmando: 'Guardando…',
     confirmada: 'Listo: el alumno ya la ve.',
     /** EQB2.3 · Con la nota que quedó en el intento (como las cortas). */
