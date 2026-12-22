@@ -25,7 +25,6 @@ import { LaTeXRenderer } from './latex-renderer'
 import { ExplicacionMarkdown } from './explicacion-markdown'
 import { Home, RotateCcw, TrendingUp, TrendingDown, Sparkles, XCircle, CheckCircle, ChevronDown, ChevronUp, AlertCircle, Lightbulb, History } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import papelPicado from 'canvas-confetti'
 import type { Answer } from '@/lib/types'
 import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from '@/lib/answer-grading'
 import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
@@ -219,39 +218,48 @@ export function ResultsScreen() {
     if (reducirMovimiento) return
     if (results.passed && !esDiagnostico) {
       const duration = 3000
-      const end = Date.now() + duration
       let vigente = true
       let cuadro = 0
-      const confetti = lienzo.current ? papelPicado.create(lienzo.current, { resize: true, useWorker: false, disableForReducedMotion: true }) : papelPicado
+      let limpiar: (() => void) | undefined
 
-      const frame = () => {
-        if (!vigente) return
-        confetti({
-          particleCount: 3,
-          angle: 60,
-          spread: 55,
-          origin: { x: 0 },
-          colors: coloresDelSistema(),
-          disableForReducedMotion: true,
-        })
-        confetti({
-          particleCount: 3,
-          angle: 120,
-          spread: 55,
-          origin: { x: 1 },
-          colors: coloresDelSistema(),
-          disableForReducedMotion: true,
-        })
+      // La librería se baja recién acá, al aprobar: no pesa en la carga inicial. Si falla, la pantalla sigue igual.
+      import('canvas-confetti')
+        .then(({ default: papelPicado }) => {
+          if (!vigente) return
+          const end = Date.now() + duration
+          const confetti = (lienzo.current ? papelPicado.create(lienzo.current, { resize: true, useWorker: false, disableForReducedMotion: true }) : papelPicado) as ((opciones: Record<string, unknown>) => unknown) & { reset?: () => void }
+          limpiar = () => confetti.reset?.()
 
-        if (Date.now() < end) {
-          cuadro = requestAnimationFrame(frame)
-        }
-      }
-      frame()
+          const frame = () => {
+            if (!vigente) return
+            confetti({
+              particleCount: 3,
+              angle: 60,
+              spread: 55,
+              origin: { x: 0 },
+              colors: coloresDelSistema(),
+              disableForReducedMotion: true,
+            })
+            confetti({
+              particleCount: 3,
+              angle: 120,
+              spread: 55,
+              origin: { x: 1 },
+              colors: coloresDelSistema(),
+              disableForReducedMotion: true,
+            })
+
+            if (Date.now() < end) {
+              cuadro = requestAnimationFrame(frame)
+            }
+          }
+          frame()
+        })
+        .catch(() => {})
       return () => {
         vigente = false
         cancelAnimationFrame(cuadro)
-        ;(confetti as { reset?: () => void }).reset?.()
+        limpiar?.()
       }
     }
   }, [results.passed, esDiagnostico, reducirMovimiento])
