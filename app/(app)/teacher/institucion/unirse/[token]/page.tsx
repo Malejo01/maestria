@@ -37,7 +37,13 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
   }
   if (!puede && !esAlumno) notFound()
   const { token } = await params
-  const invitacion = await institucionDeLaInvitacion(token)
+  // C255 · Si la base tropieza acá, el link se dibuja como «ya no sirve» (no un 500), y queda registrado.
+  let invitacion: Awaited<ReturnType<typeof institucionDeLaInvitacion>> = null
+  try {
+    invitacion = await institucionDeLaInvitacion(token)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher/institucion/unirse/[token]', operation: 'invitacion' })
+  }
 
   return (
     <div className="mx-auto w-full max-w-xl space-y-6 py-8">
