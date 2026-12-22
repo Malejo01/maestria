@@ -6,6 +6,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QuizEngine } from './quiz-engine'
 import { useAppStore } from '@/lib/store'
+import { ATRIBUTO_DE_LA_CAPA } from '@/lib/reserva-del-reporte'
 import type { MultipleChoiceQuestion, NumericQuestion, Question, QuizConfig } from '@/lib/types'
 
 /**
@@ -120,6 +121,25 @@ describe('L2 · atajos de teclado', () => {
     // En un campo de texto, Enter confirma lo escrito.
     await usuario.keyboard('{Enter}')
     expect(screen.getByText('Correcto')).toBeTruthy()
+  })
+
+  it('COM9h: dentro de la capa del cuestionario (role="dialog" a pantalla completa) los atajos andan: número elige y Esc abre «¿Salís…?»', async () => {
+    const usuario = userEvent.setup()
+    empezar([opcionMultiple])
+    render(
+      <div role="dialog" aria-modal="true" aria-label="Cuestionario" {...{ [ATRIBUTO_DE_LA_CAPA]: '' }}>
+        <QuizEngine />
+      </div>,
+    )
+    await usuario.keyboard('2')
+    expect(opcion('1').getAttribute('aria-checked')).toBe('true')
+    await usuario.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: '¿Salís del cuestionario?' })).toBeTruthy()
+    // Con «¿Salís…?» encima, la capa ya no es lo único abierto: las teclas no eligen.
+    await usuario.keyboard('1')
+    const radios = screen.getAllByRole('radio', { hidden: true })
+    expect(radios.find((r) => r.textContent?.includes('1'))!.getAttribute('aria-checked')).toBe('true')
+    expect(radios.filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(1)
   })
 
   it('con un diálogo abierto, las flechas no hacen nada', async () => {

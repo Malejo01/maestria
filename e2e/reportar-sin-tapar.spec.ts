@@ -64,7 +64,8 @@ for (const ancho of [360, 390]) {
       await page.getByRole('button', { name: 'Sí, empezar de nuevo' }).click()
     }
 
-    const reportar = page.getByRole('button', { name: 'Reportar un problema' })
+    // COM9f: dentro de la capa del cuestionario, el que se ve es el del encabezado; el flotante queda detrás, inerte.
+    const reportar = page.locator('[data-reportar-en-el-cuestionario]')
     const barra = page.locator('[data-quiz-action-bar]').getByRole('button')
     await expect(page.getByText(/^1\/2$/)).toBeVisible()
     await expect(reportar).toBeVisible()
@@ -140,7 +141,8 @@ test('a 390 px: en la tarjeta del error, "Reportar" no tapa el final de la expli
   await expect(tarjeta).toBeVisible()
   const final = tarjeta.getByText('FIN-DE-LA-EXPLICACION')
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  const reportar = page.getByRole('button', { name: 'Reportar un problema' })
+  // COM9f: en el cuestionario, el botón de la capa (el flotante queda detrás, inerte).
+  const reportar = page.locator('[data-reportar-en-el-cuestionario]')
   await expect(reportar).toBeVisible()
   await noTapa(reportar, final, 'final de la explicación del error (390)')
   await page.screenshot({ path: carpetaDeCapturas('p6-reportar/explicacion-error-390.png') })
