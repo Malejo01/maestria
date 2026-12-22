@@ -45,3 +45,22 @@ export function avisarFalloDeValvula(nombre: string, error: unknown, ahora: numb
 export function olvidarAvisosDeValvulas(): void {
   ultimoAviso.clear()
 }
+
+/**
+ * EQB7.2 · Recuerda por proceso solo el «sí» de una comprobación de migración: una migración aplicada no se desaplica,
+ * y una que falta se vuelve a mirar en cada pedido (así la válvula de «falta la migración» no cambia). Si `leer` lanza,
+ * el error sube y no se recuerda nada. `olvidar()` es para los tests.
+ */
+export function recordarElSi(leer: () => Promise<boolean>): { (): Promise<boolean>; olvidar: () => void } {
+  let confirmada = false
+  const comprobar = async (): Promise<boolean> => {
+    if (confirmada) return true
+    const hay = await leer()
+    if (hay) confirmada = true
+    return hay
+  }
+  comprobar.olvidar = () => {
+    confirmada = false
+  }
+  return comprobar
+}
