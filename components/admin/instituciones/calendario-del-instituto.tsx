@@ -194,8 +194,8 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
                   </div>
                   <Campo id={`${idFila}-nombre`} required etiqueta={C.nombre} ayuda={C.nombreAyuda} value={f.nombre} maxLength={NOMBRE_MAXIMO_DEL_TURNO} autoComplete="off" error={err.nombre} onChange={(e) => cambiar(f.clave, { nombre: e.target.value })} />
                   <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-                    <Campo id={`${idFila}-desde`} required type="date" className="min-w-0" etiqueta={C.desde} value={f.desde} autoComplete="off" error={err.desde} onChange={(e) => cambiar(f.clave, { desde: e.target.value.trim() })} />
-                    <Campo id={`${idFila}-hasta`} required type="date" className="min-w-0" etiqueta={C.hasta} ayuda={C.fechaAyuda} value={f.hasta} autoComplete="off" error={err.hasta} onChange={(e) => cambiar(f.clave, { hasta: e.target.value.trim() })} />
+                    <Campo id={`${idFila}-desde`} required type="date" className="min-w-0" etiqueta={C.desde} value={f.desde} autoComplete="off" error={err.desde} aria-invalid={err.desde || err.fila ? true : undefined} aria-describedby={err.fila ? `${idFila}-fila-error` : undefined} onChange={(e) => cambiar(f.clave, { desde: e.target.value.trim() })} />
+                    <Campo id={`${idFila}-hasta`} required type="date" className="min-w-0" etiqueta={C.hasta} ayuda={C.fechaAyuda} value={f.hasta} autoComplete="off" error={err.hasta} aria-invalid={err.hasta || err.fila ? true : undefined} aria-describedby={err.fila ? `${idFila}-fila-error` : undefined} onChange={(e) => cambiar(f.clave, { hasta: e.target.value.trim() })} />
                   </div>
                   {err.fila && (
                     <p id={`${idFila}-fila-error`} role="alert" className="cuerpo-s text-flojo">

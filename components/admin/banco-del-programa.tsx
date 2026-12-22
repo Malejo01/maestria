@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
@@ -129,6 +129,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
     }
   }
 
+  const sinFoco = useCallback(() => setFocoEn(null), [])
   const clave = (p: PreguntaParaAdmin) => T.preguntas.clave(p.id, p.huella)
 
   return (
@@ -160,7 +161,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
                 </Boton>
               )}
             </div>
-            {u.temas.length === 0 ? <p className="nota text-texto-suave">{T.sinTemas}</p> : <ul role="list" className="space-y-3">{u.temas.map((t) => <Tema key={t.clave} tema={t} clave={clave} alRetirar={(p) => setPedido({ tipo: 'retirar', pregunta: p })} alReactivar={(p) => void reactivar(p)} reactivando={reactivando} focoEn={focoEn} />)}</ul>}
+            {u.temas.length === 0 ? <p className="nota text-texto-suave">{T.sinTemas}</p> : <ul role="list" className="space-y-3">{u.temas.map((t) => <Tema key={t.clave} tema={t} clave={clave} alRetirar={(p) => setPedido({ tipo: 'retirar', pregunta: p })} alReactivar={(p) => void reactivar(p)} reactivando={reactivando} focoEn={focoEn} alEnfocar={sinFoco} />)}</ul>}
           </li>
         ))}
       </ul>
@@ -171,7 +172,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
           <p className="nota text-texto-suave">{T.sinTemaDetalle}</p>
           <ul role="list" className="space-y-3">
             {sinTema.map((t) => (
-              <Tema key={t.clave} tema={t} clave={clave} alRetirar={(p) => setPedido({ tipo: 'retirar', pregunta: p })} alReactivar={(p) => void reactivar(p)} reactivando={reactivando} focoEn={focoEn} />
+              <Tema key={t.clave} tema={t} clave={clave} alRetirar={(p) => setPedido({ tipo: 'retirar', pregunta: p })} alReactivar={(p) => void reactivar(p)} reactivando={reactivando} focoEn={focoEn} alEnfocar={sinFoco} />
             ))}
           </ul>
         </div>
@@ -228,6 +229,7 @@ function Tema({
   alReactivar,
   reactivando,
   focoEn,
+  alEnfocar,
 }: {
   tema: TemaDeLaVista
   clave: (p: PreguntaParaAdmin) => string
@@ -235,6 +237,7 @@ function Tema({
   alReactivar: (p: PreguntaParaAdmin) => void
   reactivando: number | null
   focoEn: string | null
+  alEnfocar: () => void
 }) {
   const resumenRetiradas = useRef<HTMLElement>(null)
   const fila = useRef<HTMLLIElement>(null)
@@ -243,7 +246,8 @@ function Tema({
   useEffect(() => {
     if (focoEn !== tema.clave) return
     ;(resumenRetiradas.current ?? fila.current)?.focus()
-  }, [focoEn, tema.clave, nRetiradas])
+    alEnfocar()
+  }, [focoEn, tema.clave, nRetiradas, alEnfocar])
   return (
     <li ref={fila} tabIndex={-1} data-tema={tema.clave} className="space-y-2 border-t border-borde pt-3 first:border-t-0 first:pt-0 focus:outline-none">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

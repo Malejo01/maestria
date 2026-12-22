@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { BANCO_DEL_PROGRAMA } from './textos'
 import { armarVistaDelBanco, respuestaCorrectaLegible, claveDeTema, PREGUNTAS_POR_TEMA_DEL_BANCO } from './programas-compartidos-banco'
 
 // Datos ficticios.
@@ -65,6 +66,10 @@ describe('COM9d: retiradas y respuesta legible', () => {
     expect(respuestaCorrectaLegible({ acceptedAnswers: ['x', 'y'] })).toBe('x · y')
     expect(respuestaCorrectaLegible(null)).toBe('')
     expect(respuestaCorrectaLegible({ options: ['a'], correctAnswer: 5 })).toBe('')
+    expect(respuestaCorrectaLegible({ correctAnswer: false })).toBe(BANCO_DEL_PROGRAMA.preguntas.falso)
+    // Un tipo de opción sin `options` no devuelve el índice.
+    expect(respuestaCorrectaLegible({ type: 'multiple_choice', options: undefined, correctAnswer: 2 })).toBe('')
+    expect(respuestaCorrectaLegible({ type: 'multiple_choice', correctAnswer: 2 })).toBe('')
   })
 })
 

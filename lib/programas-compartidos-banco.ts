@@ -1,4 +1,5 @@
 import type { CostosPorUso } from '@/lib/capacidad-del-piloto'
+import { BANCO_DEL_PROGRAMA } from '@/lib/textos'
 import { avisosDeClave } from '@/lib/avisos-de-clave'
 import { problemaDeFormato } from '@/lib/consigna-sin-formato'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
@@ -188,12 +189,14 @@ export function respuestaCorrectaLegible(pregunta: unknown): string {
   if (!pregunta || typeof pregunta !== 'object') return ''
   const q = pregunta as Record<string, unknown>
   const opciones = Array.isArray(q.options) ? q.options.map(String) : []
-  if (typeof q.correctAnswer === 'boolean') return q.correctAnswer ? 'Verdadero' : 'Falso'
+  if (typeof q.correctAnswer === 'boolean') return q.correctAnswer ? BANCO_DEL_PROGRAMA.preguntas.verdadero : BANCO_DEL_PROGRAMA.preguntas.falso
   if (typeof q.correctAnswer === 'number') {
-    if (Array.isArray(q.options)) return opciones[q.correctAnswer] ?? ''
+    // Un tipo de opción (con `options`) devuelve la opción; sin `options` el número solo vale si la pregunta es numérica (no trae `options` ni `correctAnswers`).
+    if ('options' in q || q.type === 'multiple_choice') return opciones[q.correctAnswer] ?? ''
     return String(q.correctAnswer)
   }
   if (Array.isArray(q.correctAnswers)) return q.correctAnswers.map((i) => opciones[Number(i)] ?? '').filter(Boolean).join(' · ')
+  // short_answer: el generador guarda las respuestas aceptadas como lista de textos.
   if (Array.isArray(q.acceptedAnswers)) return q.acceptedAnswers.map(String).join(' · ')
   return ''
 }

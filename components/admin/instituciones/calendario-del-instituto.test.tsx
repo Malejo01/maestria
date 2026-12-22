@@ -180,5 +180,9 @@ describe('COM4b · CalendarioDelInstituto', () => {
     expect(tipo.getAttribute('aria-invalid')).toBe('true')
     expect(tipo.getAttribute('aria-describedby')).toBe(mensaje.id)
     expect(mensaje.id).not.toBe('')
+    for (const campo of [screen.getByLabelText(C.desde), screen.getByLabelText(C.hasta)]) {
+      expect(campo.getAttribute('aria-invalid')).toBe('true')
+      expect(campo.getAttribute('aria-describedby')).toContain(mensaje.id)
+    }
   })
 })

@@ -8291,6 +8291,7 @@ export const BANCO_DEL_PROGRAMA = {
     retirar: 'No se pudo retirar la pregunta.',
     /** Borrador (COM9d). */
     reactivar: 'No se pudo reactivar la pregunta.',
+    pedidoInvalido: 'El pedido no es válido.',
   },
   retirar: {
     boton: 'Retirar',
@@ -8312,6 +8313,8 @@ export const BANCO_DEL_PROGRAMA = {
     /** Borrador (COM9d): lo que el admin ve debajo del enunciado. */
     respuesta: (texto: string) => `Respuesta correcta: ${texto}`,
     sinRespuesta: 'Respuesta correcta: no se puede mostrar para este tipo.',
+    verdadero: 'Verdadero',
+    falso: 'Falso',
   },
   /** Borrador (COM9d): las retiradas de un tema, plegadas, con vuelta. */
   retiradas: {

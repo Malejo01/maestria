@@ -23,6 +23,7 @@ vi.mock('@/lib/programas-compartidos-banco-server', async (importar) => ({
 }))
 
 import { olvidarLa080 } from '@/lib/programas-compartidos-banco-server'
+import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
 import { PATCH, POST, maxDuration } from './route'
 
 const PROGRAMA = {
@@ -266,7 +267,9 @@ describe('PATCH reactivar (COM9d)', () => {
   })
 
   it('400 con una acción desconocida o sin id', async () => {
-    expect((await reactivar({ preguntaId: 3, accion: 'borrar' })).status).toBe(400)
+    const mala = await reactivar({ preguntaId: 3, accion: 'borrar' })
+    expect(mala.status).toBe(400)
+    expect(((await mala.json()) as { error: string }).error).toBe(T.errores.pedidoInvalido)
     expect((await reactivar({ accion: 'reactivar' })).status).toBe(400)
   })
 })

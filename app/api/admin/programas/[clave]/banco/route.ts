@@ -143,7 +143,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
   const cuerpo = await leerCuerpo(req)
   const preguntaId = entero(cuerpo?.preguntaId)
   const accion = cuerpo?.accion
-  if (accion !== undefined && accion !== 'reactivar') return NextResponse.json({ error: T.errores.retirar }, { status: 400 })
+  if (accion !== undefined && accion !== 'reactivar') return NextResponse.json({ error: T.errores.pedidoInvalido }, { status: 400 })
   if (preguntaId === null) return NextResponse.json({ error: accion === 'reactivar' ? T.errores.reactivar : T.errores.retirar }, { status: 400 })
 
   try {
