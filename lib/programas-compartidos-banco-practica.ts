@@ -32,6 +32,7 @@ export interface ContextoDelBanco {
   temario: unknown
   unidades: ProgramUnit[]
   area: string | null
+  subject: string
 }
 
 /** Hasta cuántas preguntas ya servidas se le pasan al modelo para que no las repita al generar. */
@@ -59,7 +60,7 @@ export async function prepararBanco(i: {
       paseVigente: i.paseVigente,
     })
     if (fuente !== 'banco') return null
-    return { programaId: materia.programaId, temario: materia.temario, unidades: materia.unidades, area: materia.area }
+    return { programaId: materia.programaId, temario: materia.temario, unidades: materia.unidades, area: materia.area, subject: materia.subject }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_preparar' })
     return null
@@ -90,10 +91,13 @@ export async function servirDelBanco(ctx: ContextoDelBanco, userId: string, para
   }
   if (temas.length === 0) return { ok: false, previasExtra: [] }
 
+  // Un tipo tildado que no es de la mezcla de la materia no se sirve del banco: se genera como hoy.
+  const mezcla = tiposPorDefectoDeLaMateria(ctx.area)
+  if (params.explicitQuestionTypes.some((t) => !mezcla.includes(t))) return { ok: false, previasExtra: [] }
+
   const claves = [...new Set(temas.map((t) => claveDeTema(t.name)))]
   const stock: PreguntaDelBanco[] = (await Promise.all(claves.map((c) => preguntasDelTema(ctx.programaId, c)))).flat()
   const servidas = await servidasDe(userId, ctx.programaId)
-  const mezcla = tiposPorDefectoDeLaMateria(ctx.area)
   const tipos = params.explicitQuestionTypes.length > 0 ? params.explicitQuestionTypes : mezcla
 
   const eleccion = elegirDelBanco({ stock, servidas, previas: params.previousQuestions, temas, cantidad: params.questionCount, tipos, mezcla })
@@ -142,4 +146,28 @@ export async function reponerAlBanco(ctx: ContextoDelBanco, emitidas: readonly P
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_reponer' })
   }
+}
+
+const DIFICULTADES_CONOCIDAS = ['basico', 'intermedio', 'avanzado']
+
+/**
+ * ADR §4 · ¿Se puede reponer al banco compartido lo que salga de este pedido? Solo si no trae texto propio del navegador:
+ * el invitado (su pedido ya lo reescribió `acotarPedidoDelInvitado`) o una cuenta con `pedagogyContext` vacío, `subject` igual al de la
+ * base, `subjectUnits` solo con unidades y temas de su copia, ninguna `previousQuestions` propia y una `difficulty` conocida.
+ * Lo que el servidor agrega desde el banco a las previas se suma DESPUÉS de llamar a esto.
+ */
+export function pedidoSinTextoPropio(params: QuizRequestParams, ctx: ContextoDelBanco, esInvitado: boolean): boolean {
+  if (esInvitado) return true
+  if (params.pedagogyContext && params.pedagogyContext.trim()) return false
+  if (claveDeTema(params.subject) !== claveDeTema(ctx.subject)) return false
+  if (params.carrera && params.carrera.trim()) return false
+  if (!DIFICULTADES_CONOCIDAS.includes(params.difficulty)) return false
+  if (params.previousQuestions.some((q) => q?.question && String(q.question).trim())) return false
+  const unidades = new Set(ctx.unidades.map((u) => claveDeTema(u.name)))
+  const temas = new Set(ctx.unidades.flatMap((u) => u.topics.map((t) => claveDeTema(t.name))))
+  for (const u of params.subjectUnits) {
+    if (!unidades.has(claveDeTema(String(u.name ?? '')))) return false
+    for (const t of u.topics ?? []) if (!temas.has(claveDeTema(String(t.name ?? '')))) return false
+  }
+  return true
 }

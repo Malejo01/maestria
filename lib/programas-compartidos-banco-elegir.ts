@@ -5,8 +5,7 @@
  * Todo o nada (C264): si un solo tema no alcanza para su parte, no se arma nada y se
  * devuelven los temas agotados; la práctica se genera entera por el camino de siempre.
  */
-import { avisosDeClave } from '@/lib/avisos-de-clave'
-import { problemaDeFormato } from '@/lib/consigna-sin-formato'
+import { aptaParaElBanco } from '@/lib/programas-compartidos-banco'
 import {
   contenidoParaComparar,
   normalizeQuestionText,
@@ -48,19 +47,6 @@ export interface PedidoDelBanco {
   mezcla?: readonly string[]
   /** Azar inyectable (tests). */
   azar?: () => number
-}
-
-/**
- * Versión mínima de COM2b para poder elegir sin la capa de datos. COM2d tiene que usar el
- * `aptaParaElBanco` de la capa de datos (COM2a), que es el que vale; este se reemplaza por aquel.
- *
- * Lo que hoy tiene que cumplir una pregunta para entrar o salir del banco: BW0 (la misma
- * función que la generación) y sin aviso de clave. Se vuelve a pasar al servir.
- */
-export function aptaParaElBancoMinima(pregunta: Record<string, unknown>): boolean {
-  if (problemaDeFormato(pregunta.question) !== null) return false
-  if (avisosDeClave(pregunta).length > 0) return false
-  return true
 }
 
 function mezclar<T>(lista: T[], azar: () => number): T[] {
@@ -116,7 +102,7 @@ export function elegirDelBanco(pedido: PedidoDelBanco): EleccionDelBanco {
   // preferidos van primero; dentro de cada grupo, en orden azaroso.
   const candidatas = pedido.temas.map((_, i) => {
     const propias = pedido.stock.filter((c) =>
-      c.temaClave === clavesDeLosTemas[i] && !servidas.has(c.id) && mezcla.has(c.tipo) && aptaParaElBancoMinima(c.pregunta))
+      c.temaClave === clavesDeLosTemas[i] && !servidas.has(c.id) && mezcla.has(c.tipo) && aptaParaElBanco(c.pregunta))
     const primeras = mezclar(propias.filter((c) => preferidos.has(c.tipo)), azar)
     const resto = mezclar(propias.filter((c) => !preferidos.has(c.tipo)), azar)
     return [...primeras, ...resto]
