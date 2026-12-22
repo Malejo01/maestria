@@ -106,6 +106,29 @@ describe('DemoGuiada · LS103 · «Armando el ejemplo…» legible', () => {
   })
 })
 
+describe('DemoGuiada · EQB12.1 · el LCP de Hoy no depende de la carrera entre pedidos', () => {
+  it('mientras «Tus primeros pasos» no dijo cuántos hay hechos, la oferta no aparece (aunque el ejemplo ya llegó)', async () => {
+    red()
+    const { rerender } = render(<DemoGuiada esperandoPasos />)
+    await waitFor(() => expect(llamadas).toContain('GET /api/teacher/ejemplo'))
+    await act(async () => {
+      await new Promise<void>((resolver) => setTimeout(resolver, 20))
+    })
+    expect(screen.queryByText(T.oferta.detalle)).toBeNull()
+    // Con pasos conocidos y menos de 3: aparece, igual que antes.
+    rerender(<DemoGuiada esperandoPasos={false} pasosHechos={1} />)
+    expect(await screen.findByText(T.oferta.detalle)).toBeTruthy()
+  })
+
+  it('con 3 pasos hechos, la oferta nunca llegó a pintarse', async () => {
+    red()
+    const { rerender } = render(<DemoGuiada esperandoPasos />)
+    await waitFor(() => expect(llamadas).toContain('GET /api/teacher/ejemplo'))
+    rerender(<DemoGuiada esperandoPasos={false} pasosHechos={3} />)
+    expect(screen.queryByText(T.oferta.detalle)).toBeNull()
+  })
+})
+
 describe('DemoGuiada (AN2)', () => {
   it('AU6c · con 3 primeros pasos hechos no ofrece la demo (el menú sigue teniéndola)', async () => {
     red()

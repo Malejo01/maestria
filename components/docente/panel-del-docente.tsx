@@ -237,7 +237,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
             />
           </div>
           {/* AN2: la demo guiada (se ofrece la primera vez), debajo de los accesos. */}
-          <DemoGuiada pasosHechos={conteoDePasos?.hechos} />
+          <DemoGuiada pasosHechos={conteoDePasos?.hechos} esperandoPasos={arranqueMostrado === undefined} />
           <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
           {/* Lo urgente, la semana y Recomendar quedan debajo del pliegue. */}
           <InicioDelDocente

@@ -54,6 +54,7 @@ export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | 
       if (ultimoRefresco.current !== undefined) olvidarLectura(URL_DEL_PLAN)
       ultimoRefresco.current = refrescarCon
     }
+    // EQB12.2: lo sembrado por el servidor (vale 90 s) lo devuelve `pedirJson` sin red mientras siga vivo; si una escritura lo vació o venció, se pide.
     void pedirJson<PlanDelPanel>(URL_DEL_PLAN).then((res) => {
       if (!vigente) return
       setDatos('data' in res ? res.data : null)
@@ -74,6 +75,17 @@ export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | 
   useEffect(() => {
     window.addEventListener(EVENTO_PLAN_CAMBIO, releer)
     return () => window.removeEventListener(EVENTO_PLAN_CAMBIO, releer)
+  }, [releer])
+
+  // EQB12.2: el plan sembrado vale 90 s, pero el cupo puede cambiar fuera de esta pestaña (un alumno que se une, un pago): al volver a verla se relee.
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible') return
+      olvidarLectura(URL_DEL_PLAN)
+      releer()
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => document.removeEventListener('visibilitychange', alVolver)
   }, [releer])
 
   return { datos, recargar, cargado }
