@@ -185,7 +185,9 @@ export function informeMarkdown(d: DatosDelResumen, r: Resultado = calcularDe(d)
   if (d.filasDeGoogle > 0) avisos.push(`HAY ${d.filasDeGoogle} fila(s) de \`ai_usage_log\` con un modelo de Google: la medición NO vale (Gemini va en 0).`)
   if (sinBase.length > 0) avisos.push(`Sin filas en \`ai_usage_log\` para ${sinBase.length} invitado(s) (¿ya se limpiaron?): se usó la suma de sus JSON (${sinBase.join(', ')}).`)
   const faltan = sesionesFaltantes(d.registros)
-  for (const [id, s] of Object.entries(faltan)) avisos.push(`Al invitado ${id} le faltan sesiones: ${s.join(', ')}.`)
+  // El nombre `stg-com2h-…`, no el id: el informe va al repo, que es público.
+  const nombreDe = (id: string) => d.registros.find((x) => x.user_id === id)?.nombre || id
+  for (const [id, s] of Object.entries(faltan)) avisos.push(`Al invitado ${nombreDe(id)} le faltan sesiones: ${s.join(', ')}.`)
   for (const x of d.registros) {
     if (x.error && sesionCuenta(x)) avisos.push(`${x.fase} · ${x.materia} · ${x.sesion}: terminó con error («${x.error}») pero respondió ${x.preguntas_respondidas} pregunta(s) y costó ${f(x.usd)}: cuenta en el promedio, con esta nota.`)
     else if (x.error) avisos.push(`${x.fase} · ${x.materia} · ${x.sesion}: ${x.error}`)

@@ -356,7 +356,8 @@ describe('COM2h · la corrida real: origen, materias, números y sesiones incomp
     const extra = [...ENTERO('antes', 'demoanali1', 'a9').filter((r) => r.sesion !== 'lo-flojo')]
     const md = informeMarkdown({ ...d, registros: [...d.registros, ...extra], usdDeLaBase: new Map([...d.usdDeLaBase, ['a9', 5]]) })
     expect(md).toContain('1 invitado(s) incompleto(s) quedan fuera del promedio')
-    expect(md).toContain('Al invitado a9 le faltan sesiones: lo-flojo')
+    expect(md).toContain('Al invitado stg-com2h-antes-1 le faltan sesiones: lo-flojo')
+    expect(md, 'el informe va al repo público: el nombre, no el id').not.toContain('Al invitado a9')
   })
 })
 
