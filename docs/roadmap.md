@@ -64,6 +64,9 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - COM8: el aviso de la materia publicada (083);
      - COM9a–COM9g: la ux del admin y de la alumna. El cuestionario a pantalla completa es un diálogo modal. Desde COM9f el reporte va dentro de esa capa y, en COM9g, abierto sobre el cuestionario, es el diálogo modal de arriba. **COM9h** arregla un bug de COM9b que encontró la regresión: como la capa es `role="dialog"`, con el cuestionario abierto no andaba ningún atajo de teclado (Esc, números, Enter);
      - **P3-16/P3-17** (C298/C299): un toque a una unidad en «Elegí qué practicar» y la tarjeta «Tu avance» en la materia. Los textos están en Borrador;
+     - **COM8c** (C301): la casilla «Avisame por mail» y el email del aviso, solo si el mail puede salir (la 083 entera, la variable del aviso, los mails y Resend). Lo encontró la revisión de las válvulas 080–083, que no halló ningún 500 por falta de migración;
+     - **P3-18** (C300): «Qué cambió» se dibuja en el servidor. Está terminada en `tanda-com/p318-que-cambio` y **sin integrar**, a la espera de que Mauro decida la frase de privacidad por la cookie;
+     - **`limpiar-staging`**: protege los datos `eqb-` del equipo B y no borra nada de menos de 1 h;
      - **CZ5:** el pensamiento apagado, medido en corregir, TP, pista y generación ([informe](calidad/esfuerzo-otros-usos-cz5-2026-12-22.md), USD 0,88);
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
