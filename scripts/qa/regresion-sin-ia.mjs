@@ -53,6 +53,7 @@ export const EXCLUIDOS = {
   'ar1-laura.spec.ts': 'Recorrido de Laura: simula la IA en el navegador pero hay lectura y generación en el servidor; excluido por la lista de LS504.',
   'ar1-martin.spec.ts': 'Recorrido de Martín: guarda las preguntas por SQL pero pasa por la lectura de programa en el servidor; excluido por la lista de LS504.',
   'ar1-monica.spec.ts': 'Recorrido de Mónica: alta de materia con lectura de programa en el servidor; excluido por la lista de LS504.',
+  'com2h-medir-costo.spec.ts': 'COM2h: mide el costo por alumno gratis con IA real (generación y verificador) si COM2H_FASE está puesta; sin ella se saltea solo.',
   'bf2-carla.spec.ts': 'Lectura de PDF, generación (Haiku + verificador) y pista con IA real si BF2_IA_REAL o BP_IA_REAL.',
   'bp-agus.spec.ts': 'Solo corre con BP_IA_REAL=1: generación y verificación con IA real.',
   'bp-br.spec.ts': 'Recorrido BP con IA real (BP_IA_REAL=1).',
