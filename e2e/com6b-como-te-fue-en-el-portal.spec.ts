@@ -170,7 +170,8 @@ test('2 · con un resultado de antes de la mesa: la tarjeta aparece con los tres
 test('3 · «No rendí» guarda con el turno de la mesa, da las gracias, no archiva ni pide fecha; al recargar la tarjeta se fue', async () => {
   test.skip(!invitadoId, 'depende del caso 1')
   await tarjeta().getByRole('button', { name: C.portal.noRendi, exact: true }).click()
-  await expect(tarjeta().getByText(C.portal.gracias)).toBeVisible({ timeout: 30_000 })
+  // El texto visible es aria-hidden: lo dice el Anuncio (role=status).
+  await expect(tarjeta().getByRole('status').filter({ hasText: C.portal.gracias })).toBeAttached({ timeout: 30_000 })
   await expect(tarjeta().getByText(AUTODIDACTA.comoTeFue.fechaNueva)).toHaveCount(0)
   expect(await respuestasDelInvitado()).toEqual([{ resultado: 'no_rendi', turno: NOMBRE_MESA }])
   expect(pedidosDeArchivar, 'el portal no archiva').toEqual([])
