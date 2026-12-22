@@ -1,8 +1,8 @@
 import { generateObject } from 'ai'
 import { z } from 'zod'
 import { getEducationContext } from '@/lib/education-context'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
-import { modeloPara, parsearModelo, verificadorApagado, type AlRespaldo } from '@/lib/modelos-ia'
+import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
+import { esfuerzoPara, modeloPara, parsearModelo, verificadorApagado, type AlRespaldo } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
 import { correctaEnTexto } from '@/lib/tipos-moodle'
 import { LARGO_MAXIMO_PISTA, limpiarPista, mandaAMaterialQueNoExiste, pistaDeEstrategia, pistaRevelaLaRespuesta } from '@/lib/pista'
@@ -25,6 +25,8 @@ import type { Question } from '@/lib/types'
  *     general». Ya no se rehace (decisión de Mauro del 10/12): una segunda vuelta no entra en el tope y duplica el costo.
  *  4. El alumno nunca espera más de `TOPE_ALUMNO_MS` (10 s): la pista tiene `TOPE_ALUMNO_MS - TOPE_CHEQUEO_MS` (6 s) y el
  *     chequeo, lo que quede hasta los 10 s (hasta 4 s). El chequeo nunca bloquea.
+ *  5. CZ5b: si el modelo contesta pero no sale el objeto pedido (`esFalloDeObjeto`), también va la pista general y se avisa
+ *     por `onFalloDeObjeto`. La IA no disponible (cuota, 5xx, red) y las claves mal puestas siguen lanzando.
  */
 const esquema = z.object({ pista: z.string() })
 const esquemaChequeo = z.object({ regala: z.boolean(), motivo: z.string() })
@@ -38,6 +40,26 @@ export const TOPE_ALUMNO_MS = 10_000
 const OPCIONES = { google: { thinkingConfig: { thinkingBudget: 0 } } }
 
 const OPCIONES_CHEQUEO = { ...OPCIONES, anthropic: { thinking: { type: 'disabled' as const } } }
+
+/** Tope de salida de la pista sin pensamiento. */
+const TOPE_SALIDA_PISTA = 800
+/**
+ * CZ5b: con `MAESTRIA_ESFUERZO_PISTA` en `bajo` o `medio`, los tokens del pensamiento de Claude salen del mismo
+ * `maxOutputTokens`. El pensamiento es adaptativo (no hay presupuesto que fijar), así que se le suma un margen: en CZ5
+ * `medio` promedió 462 tokens de salida y 2 de 40 llamadas no entraron en 800. Es un techo, no un gasto fijo.
+ */
+const MARGEN_DE_PENSAMIENTO = 1200
+
+/** Los errores del AI SDK que quieren decir «el modelo contestó, pero no con la forma pedida». */
+const FALLOS_DE_OBJETO = new Set(['AI_NoObjectGeneratedError', 'AI_NoOutputGeneratedError', 'AI_NoContentGeneratedError', 'AI_TypeValidationError', 'AI_JSONParseError'])
+
+/**
+ * CZ5b: solo mira el error de arriba: un error del proveedor que traiga adentro un fallo de parseo sigue siendo del
+ * proveedor. Por nombre, como `esFalloDelProveedor`, para no depender de cómo mockee `ai` cada test.
+ */
+function esFalloDeObjeto(error: unknown): boolean {
+  return error instanceof Error && FALLOS_DE_OBJETO.has(error.name)
+}
 
 /**
  * La definición de «regala» del chequeo. Es la del juez de AJ (`SISTEMA_DE_PISTAS` en
@@ -228,6 +250,8 @@ export async function pensarPista(params: {
   env?: Record<string, string | undefined>
   /** Para scripts/qa en modo simulado: reemplaza la llamada del chequeo (sin red). El gate (`env`) y el chequeo local siguen igual. */
   chequeoSimulado?: (pista: string, q: Question) => Promise<{ regala: boolean; motivo: string; usage?: AiSdkUsage; modeloId: string } | null>
+  /** CZ5b: la llamada de la pista no devolvió el objeto y va la general. Para avisar a Sentry. */
+  onFalloDeObjeto?: (error: unknown, finishReason?: string) => void
   /** Para scripts/qa/medir-pistas-am2.ts: tiempos y qué camino tomó. */
   onMedida?: (m: MedidaDePista) => void
 }): Promise<string | null> {
@@ -253,7 +277,7 @@ export async function pensarPista(params: {
       abortSignal: senal,
       schema: esquema,
       temperature: 0.4,
-      maxOutputTokens: 800,
+      maxOutputTokens: esfuerzoPara('pista') === 'ninguno' ? TOPE_SALIDA_PISTA : TOPE_SALIDA_PISTA + MARGEN_DE_PENSAMIENTO,
       providerOptions: OPCIONES,
       system: `${edu.rolDocente}.
 Le das a un alumno UNA pista para una pregunta que todavía no respondió. La pista orienta: recuerda el concepto que hace falta, sugiere el primer paso o una pregunta guía que obligue a razonar. Máximo 2 oraciones cortas, cada una completa y terminada en punto, en castellano rioplatense con voseo, sin signos de exclamación de apertura y sin emojis ni banderas.
@@ -329,7 +353,17 @@ Escribí la pista.`,
     }
 
     // BO1: la pista tiene lo que deja el tope del alumno menos lo que se reserva al chequeo.
-    const primera = await pedir(Math.max(0, topeAlumnoMs - topeMs))
+    let primera: Awaited<ReturnType<typeof pedir>>
+    try {
+      primera = await pedir(Math.max(0, topeAlumnoMs - topeMs))
+    } catch (error) {
+      if (!esFalloDeObjeto(error)) throw error
+      // La llamada se pagó igual: su uso queda anotado como el de una pista que salió bien.
+      usage = usoDelError(error)
+      medida.primeraPistaMs = Date.now() - inicio
+      params.onFalloDeObjeto?.(error, (error as { finishReason?: string }).finishReason)
+      return terminar(deEstrategiaSinIa(), true)
+    }
     medida.primeraPistaMs = Date.now() - inicio
     if (!primera) {
       medida.vencio = true
