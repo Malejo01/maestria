@@ -7,12 +7,17 @@ const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
 const pedirJson = vi.fn()
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
+const captureClientInvariant = vi.fn()
+vi.mock('@/lib/observability', () => ({ captureClientInvariant: (...a: unknown[]) => captureClientInvariant(...a) }))
 
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { ComoTeFue } from './como-te-fue'
 
 beforeEach(() => {
   push.mockReset()
   pedirJson.mockReset()
+  captureClientInvariant.mockReset()
+  pedirJson.mockResolvedValue({ data: { ok: true, guardada: true } })
 })
 afterEach(cleanup)
 
@@ -36,13 +41,16 @@ describe('ComoTeFue (BK3)', () => {
     render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Aprobé' }))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta?aprobada=1'))
-    const [url, init] = pedirJson.mock.calls[0]
-    expect(url).toBe('/api/autodidacta/7')
-    expect(JSON.parse((init as RequestInit).body as string)).toEqual({ archivar: true })
+    // COM6a: primero guarda «aprobé» y después archiva.
+    const [guardado, archivado] = pedirJson.mock.calls
+    expect(guardado[0]).toBe('/api/autodidacta/7/como-te-fue')
+    expect(JSON.parse((guardado[1] as RequestInit).body as string)).toEqual({ resultado: 'aprobe' })
+    expect(archivado[0]).toBe('/api/autodidacta/7')
+    expect(JSON.parse((archivado[1] as RequestInit).body as string)).toEqual({ archivar: true })
   })
 
   it('si archivar falla, lo dice y no se va', async () => {
-    pedirJson.mockResolvedValue({ error: 'x' })
+    pedirJson.mockResolvedValueOnce({ data: { ok: true, guardada: true } }).mockResolvedValue({ error: 'x' })
     render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Aprobé' }))
     expect((await screen.findByRole('alert')).textContent).toContain('No se pudo archivar')
@@ -52,9 +60,13 @@ describe('ComoTeFue (BK3)', () => {
   it('«No aprobé» y «Todavía no rendí» piden la fecha nueva, con el formulario ya abierto', async () => {
     for (const nombre of ['No aprobé', 'Todavía no rendí']) {
       const { unmount } = render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
+      pedirJson.mockClear()
       await userEvent.click(screen.getByRole('button', { name: nombre }))
-      expect(screen.getByText('Fecha nueva del examen')).toBeTruthy()
-      expect(pedirJson).not.toHaveBeenCalled()
+      expect(await screen.findByText('Fecha nueva del examen')).toBeTruthy()
+      // COM6a: antes de pedir la fecha, guarda la respuesta (y nada más: no archiva).
+      expect(pedirJson).toHaveBeenCalledTimes(1)
+      expect(pedirJson.mock.calls[0][0]).toBe('/api/autodidacta/7/como-te-fue')
+      expect(JSON.parse((pedirJson.mock.calls[0][1] as RequestInit).body as string)).toEqual({ resultado: nombre === 'No aprobé' ? 'no_aprobe' : 'no_rendi' })
       unmount()
     }
   })
@@ -62,13 +74,15 @@ describe('ComoTeFue (BK3)', () => {
   it('al abrir el formulario el foco cae en el campo de fecha', async () => {
     const { container } = render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'No aprobé' }))
+    await screen.findByText('Fecha nueva del examen')
+    await vaciarPromesas()
     expect(document.activeElement).toBe(container.querySelector('input[type="date"]'))
   })
 
   it('«Cancelar» vuelve a la pregunta con los tres botones', async () => {
     render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Todavía no rendí' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
     for (const n of ['Aprobé', 'No aprobé', 'Todavía no rendí']) expect(screen.getByRole('button', { name: n })).toBeTruthy()
   })
 
@@ -77,11 +91,32 @@ describe('ComoTeFue (BK3)', () => {
     const alCambiar = vi.fn()
     const { container } = render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={alCambiar} />)
     await userEvent.click(screen.getByRole('button', { name: 'No aprobé' }))
+    await screen.findByText('Fecha nueva del examen')
+    pedirJson.mockResolvedValue({ data: { fechaExamen: '2027-02-10', pase: null, resultado: 'sin-pase' } })
     const campo = container.querySelector('input[type="date"]') as HTMLInputElement
     await userEvent.type(campo, '2027-02-10')
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(alCambiar).toHaveBeenCalledWith('2027-02-10', null))
     // CK7a · confirma con una sola región viva.
     expect(screen.getAllByRole('status').filter((n) => n.textContent === 'Listo, cambiamos la fecha del examen.')).toHaveLength(1)
+  })
+})
+
+describe('ComoTeFue (COM6a) · si el guardado falla, sigue igual que hoy', () => {
+  it('«Aprobé» archiva igual y se captura sin datos de la persona', async () => {
+    pedirJson.mockResolvedValueOnce({ error: 'no se pudo', codigo: 'x' }).mockResolvedValue({ data: { archivada: true } })
+    render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobé' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta?aprobada=1'))
+    expect(pedirJson.mock.calls[1][0]).toBe('/api/autodidacta/7')
+    expect(captureClientInvariant).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(captureClientInvariant.mock.calls[0][1])).not.toMatch(/2026-12-01|aprobe/)
+  })
+  it('«No aprobé» abre la fecha nueva igual', async () => {
+    pedirJson.mockResolvedValue({ error: 'no se pudo' })
+    render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'No aprobé' }))
+    expect(await screen.findByText('Fecha nueva del examen')).toBeTruthy()
+    expect(captureClientInvariant).toHaveBeenCalledTimes(1)
   })
 })

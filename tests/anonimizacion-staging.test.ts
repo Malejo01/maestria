@@ -72,6 +72,8 @@ describe('scripts/anonymize-staging.ts', () => {
       'banco_programa_lotes.unidad_clave', 'banco_programa_lotes.pedido_por', 'banco_programa_lotes.estado',
       // 081 (COM4b): el alcance del pase (dos valores fijos) y el nombre del turno del calendario (lo escribe el admin: «Mesa de febrero»), no una persona
       'pases_del_instituto.alcance', 'pases_del_instituto.turno',
+      // 082 (COM6a): el turno es una fecha (AAAA-MM-DD) o el nombre del turno del calendario, y el resultado uno de tres valores fijos. Sin texto libre ni nota.
+      'resultados_de_examen.turno', 'resultados_de_examen.resultado',
     ])
     const anonimizadas = new Set([
       'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash', 'links_personales.token_hash', 'cursos_institucion.nombre', 'cursos_institucion.token_hash',

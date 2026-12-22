@@ -29,6 +29,7 @@ vi.mock('@/lib/destinatario-server', () => ({ destinatarioDisponible: async () =
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
 import { olvidarLa080 } from './programas-compartidos-banco-server'
+import { olvidarLa082 } from './resultados-de-examen-server'
 import { canjearLinkPersonal, crearLinkPersonal, descartarDuplicado, duplicadosDeLaDocente, hayInvitadoConEseNombre, olvidarLa075, revocarLinksPersonales, unirMiembros } from './links-personales-server'
 
 const con075 = () => lecturas.push({ cuando: /to_regclass\('links_personales'\)/, filas: [{ links: 'links_personales', descartados: 'duplicados_descartados' }] })
@@ -41,6 +42,7 @@ beforeEach(() => {
   transacciones.length = 0
   olvidarLa075()
   olvidarLa080()
+  olvidarLa082()
 })
 
 describe('BS0b · la válvula: sin la 075 todo funciona como hoy', () => {
@@ -306,5 +308,33 @@ describe('BS0b2 · Unir: solo la dueña y sin perder nada', () => {
     lee(/information_schema\.tables/, [])
     expect(await unirMiembros('doc', 4, 1, 2)).toBe('ok')
     expect(transacciones[0].some((c) => /banco_programa_servidas/.test(c.texto))).toBe(false)
+  })
+})
+
+describe('COM6a · al unir, las respuestas de «¿Cómo te fue?» pasan a la persona vieja', () => {
+  const par = () => lee(/SELECT m\.id, m\.user_id/, [{ id: 1, user_id: 'guest_viejo' }, { id: 2, user_id: 'guest_nuevo' }])
+  it('con la 082: copia con ON CONFLICT DO NOTHING y borra lo de la nueva, las dos con la guarda', async () => {
+    con075()
+    par()
+    lee(/to_regclass\('resultados_de_examen'\)/, [{ tabla: 'resultados_de_examen' }])
+    lee(/information_schema\.tables/, [])
+    await unirMiembros('doc', 4, 1, 2)
+    const t = transacciones[0]
+    const ins = t.findIndex((c) => /^INSERT INTO resultados_de_examen/.test(c.texto))
+    const del = t.findIndex((c) => /^DELETE FROM resultados_de_examen/.test(c.texto))
+    expect(ins).toBeGreaterThan(0)
+    expect(del).toBeGreaterThan(ins)
+    expect(t[ins].texto).toContain('ON CONFLICT (user_id, materia_id, turno) DO NOTHING')
+    expect(t[ins].texto).toContain('u.claimed_by_user_id = ?')
+    expect(t[del].texto).toContain('u.claimed_by_user_id = ?')
+    expect(t[ins].valores[0]).toBe('guest_viejo')
+  })
+
+  it('sin la 082 la unión es la de hoy: no nombra la tabla', async () => {
+    con075()
+    par()
+    lee(/information_schema\.tables/, [])
+    expect(await unirMiembros('doc', 4, 1, 2)).toBe('ok')
+    expect(transacciones[0].some((c) => /resultados_de_examen/.test(c.texto))).toBe(false)
   })
 })
