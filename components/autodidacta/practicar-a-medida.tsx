@@ -64,6 +64,7 @@ export function PracticarAMedida({
   error = null,
   conTema = false,
   area = null,
+  conDatos = true,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly Tema[]; caracter?: unknown; caracterManual?: unknown }[]
   estados: readonly { tema: string; estado: EstadoDelTema }[]
@@ -87,11 +88,16 @@ export function PracticarAMedida({
   conTema?: boolean
   /** BW2: el área de la materia (`lib/areas.ts`): su mezcla decide los tipos que vienen tildados. */
   area?: string | null
+  /** P3-16 · Hay resultados: el texto de ayuda puede decir «empezamos por lo que más te cuesta». Sin resultados no lo promete. */
+  conDatos?: boolean
 }) {
   const base = useId()
   const todosLosIds = useMemo(() => unidades.flatMap((u) => u.topics.map((t) => t.id)), [unidades])
-  // BW2: los temas tildados. En el portal arranca todo tildado («Todo el programa»); en la cuenta, nada.
-  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(() => new Set(conTema ? todosLosIds : []))
+  // P3-16 (C298) · «Todo el programa» es un estado propio: en el portal arranca tildado y, mientras lo está, las unidades y los
+  // temas se ven destildados (los cubre «Todo»). Tocar una unidad o un tema lo destilda y deja solo eso; en la cuenta arranca destildado.
+  const [todo, setTodo] = useState<boolean>(conTema)
+  // Los temas tildados a mano (vacío mientras «Todo» está tildado).
+  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(() => new Set())
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set())
   const [cantidadTexto, setCantidadTexto] = useState<string>(String(conTema ? 5 : 10))
   const [tipos, setTipos] = useState<QuestionType[]>(() => tiposPorDefectoEnElPortal(tiposPorDefectoDeLaMateria(area), conTema))
@@ -99,9 +105,10 @@ export function PracticarAMedida({
   const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>(tipoSugerido)
 
   const cantidad = cantidadEscrita(cantidadTexto)
+  // Lo que se pide: con «Todo» tildado, todos los temas (igual que antes del cambio); si no, lo tildado a mano.
   const aElegir = useMemo(
-    () => unidades.map((u) => ({ ...u, topics: u.topics.filter((t) => elegidos.has(t.id)) })).filter((u) => u.topics.length > 0),
-    [unidades, elegidos],
+    () => unidades.map((u) => ({ ...u, topics: u.topics.filter((t) => todo || elegidos.has(t.id)) })).filter((u) => u.topics.length > 0),
+    [unidades, elegidos, todo],
   )
   const idAviso = `${base}-aviso`
   const esTP = tipo === 'trabajo_practico' && Boolean(alTrabajoPractico)
@@ -111,14 +118,20 @@ export function PracticarAMedida({
   const conNumerica = numericaDisponible(area, aElegir)
   const tiposAlPedir = useMemo(() => tipos.filter((t) => conNumerica || t !== 'numeric'), [tipos, conNumerica])
   const sinTipos = !esTP && tiposAlPedir.length === 0
-  const todoTildado = todosLosIds.length > 0 && todosLosIds.every((id) => elegidos.has(id))
+  const cuantosTemas = aElegir.reduce((n, u) => n + u.topics.length, 0)
 
+  function alternarTodo() {
+    setTodo(!todo)
+    setElegidos(new Set())
+  }
   function poner(ids: readonly string[], tildar: boolean) {
-    const nuevo = new Set(elegidos)
+    // Con «Todo» tildado, lo que se toca es lo único que queda elegido.
+    const nuevo = new Set(todo ? [] : elegidos)
     for (const id of ids) {
       if (tildar) nuevo.add(id)
       else nuevo.delete(id)
     }
+    setTodo(false)
     setElegidos(nuevo)
   }
   function alternarAbierta(id: string) {
@@ -156,12 +169,12 @@ export function PracticarAMedida({
         <h2 id={`${base}-t`} className="titulo-m text-texto">
           {T.titulo}
         </h2>
-        <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
+        <p className="cuerpo-s text-texto-suave">{conDatos ? T.detalle : conTema ? T.detalleSinDatosPortal : T.detalleSinDatos}</p>
       </div>
 
       <fieldset className="space-y-1">
         <legend className="etiqueta mb-1 text-texto-suave">{T.queLegend}</legend>
-        <Casilla checked={todoTildado} indeterminate={!todoTildado && elegidos.size > 0} onChange={() => poner(todosLosIds, !todoTildado)}>
+        <Casilla checked={todo} indeterminate={!todo && elegidos.size > 0 && elegidos.size < todosLosIds.length} onChange={alternarTodo}>
           <span className="font-semibold">{T.todoElPrograma}</span>
         </Casilla>
         {unidades.map((u, i) => {
@@ -301,11 +314,10 @@ export function PracticarAMedida({
           {T.elegiAlgo}
         </p>
       )}
-      {hayAlgo && (
-        <p className="nota text-texto-suave">
-          {T.temasElegidos(aElegir.reduce((n, u) => n + u.topics.length, 0))}
-        </p>
-      )}
+      {/* P3-16: la región viva está siempre montada (una región que aparece recién con el texto no siempre se anuncia). */}
+      <p className="nota text-texto-suave" aria-live="polite" data-temas-elegidos="">
+        {hayAlgo ? T.temasElegidos(cuantosTemas) : ''}
+      </p>
       <Boton
         disabled={deshabilitado || !hayAlgo || sinTipos || cantidadMala}
         aria-describedby={[deshabilitado && aviso ? idAviso : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null, sinTipos ? `${base}-pista-tipos` : null, cantidadMala ? `${base}-pista-cantidad` : null].filter(Boolean).join(' ') || undefined}

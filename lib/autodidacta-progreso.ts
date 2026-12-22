@@ -75,6 +75,28 @@ export function progresoPorUnidad(
   })
 }
 
+/**
+ * P3-17 (C299) · El resumen de toda la materia: la suma de lo que ya cuenta `progresoPorUnidad` sobre los temas actuales de
+ * las unidades. Es la misma cuenta que el detalle por unidad (no hay dos), así que la suma por unidad es igual a esta cifra.
+ * «Sin datos» es el nivel «Sin datos»: lo que la página cuenta aparte como `temasSinEvaluar` + `temasConPocasRespuestas`.
+ * Un tema con el mismo nombre en dos unidades cuenta dos veces, igual que en cada unidad.
+ */
+export function resumenDeLaMateria(
+  unidades: readonly { id: string; name: string; topics: readonly { name: string }[] }[],
+  estados: readonly EstadoConConteo[],
+): ResumenDeUnidad {
+  return progresoPorUnidad(unidades, estados).reduce<ResumenDeUnidad>(
+    (suma, u) => ({
+      bien: suma.bien + u.resumen.bien,
+      regular: suma.regular + u.resumen.regular,
+      flojo: suma.flojo + u.resumen.flojo,
+      sinDatos: suma.sinDatos + u.resumen.sinDatos,
+      total: suma.total + u.resumen.total,
+    }),
+    { bien: 0, regular: 0, flojo: 0, sinDatos: 0, total: 0 },
+  )
+}
+
 /** Una foto del nivel de cada tema, para comparar antes y después de practicar. */
 export type FotoDeNiveles = Record<string, NivelDeTema>
 

@@ -165,7 +165,8 @@ async function practicarLaUnidadUno(): Promise<string[]> {
   await esperarHidratacion(page)
   await expect(page.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible()
   const practicar = contenido(page).locator('[data-practicar-a-medida]')
-  // En el portal TODO arranca tildado: sin destildar «Todo el programa», `check()` de la unidad 1 no hace nada y se pide todo el programa.
+  // P3-16 (C298): en el portal «Todo el programa» arranca tildado como estado propio (las unidades se ven destildadas) y tocar una unidad lo destilda solo.
+  // El `uncheck()` de abajo ya no hace falta para elegir solo la unidad 1: se deja porque deja la misma selección de partida.
   await practicar.getByRole('checkbox', { name: 'Todo el programa' }).uncheck()
   await practicar.getByRole('checkbox').nth(1).check() // la primera unidad (el 0 es «Todo el programa»)
   await practicar.getByLabel(/^Otra cantidad/).fill(String(PREGUNTAS_POR_PRACTICA))

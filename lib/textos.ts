@@ -3504,6 +3504,12 @@ export const AUTODIDACTA = {
     ocultarLosTemas: 'Ocultar los temas',
     cuestionarioDetalle: 'Preguntas para responder rápido (opción múltiple, verdadero o falso, respuesta corta…). Después de cada una te dice si acertaste y te explica por qué.',
     trabajoPracticoDetalle: 'De 2 a 4 consignas para desarrollar con tus palabras. Al entregar, la IA corrige cada una con criterios y te dice qué estuvo bien, qué faltó y cómo mejorarla. No lleva nota.',
+    /**
+     * Borrador (P3-16, C298), para revisar con Mauro: la ayuda cuando todavía no hay resultados (no promete «lo que más te cuesta»).
+     * En la cuenta, que arranca sin nada tildado, y en el portal, donde viene todo el programa tildado.
+     */
+    detalleSinDatos: 'Tildá las unidades o los temas, cuántas preguntas y de qué tipo. Repartimos las preguntas entre lo que elijas.',
+    detalleSinDatosPortal: 'Viene todo el programa; sacá lo que no quieras o elegí solo una unidad. Después elegí cuántas preguntas y de qué tipo.',
   },
 } as const
 
@@ -7486,6 +7492,18 @@ export const AUTODIDACTA_PROGRESO = {
   cambioBaja: (tema: string, de: string, a: string) => `${tema} bajó de ${de} a ${a}. Con otra práctica lo recuperás.`,
   cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
   sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
+  /**
+   * Borrador (P3-17, C299), para revisar con Mauro: la tarjeta «Tu avance». La cifra reutiliza `resumen(bien, total)` y la de
+   * «sin datos», `resumenSinDatos(n)`: es la misma definición que el aviso «Todavía sin datos» de la página (nivel «Sin datos»).
+   * No dice que el progreso «queda guardado». La promesa de la última frase de `todoEnBien` la mira Mauro.
+   */
+  avance: {
+    titulo: 'Tu avance',
+    aReforzar: (n: number) => `${n} para reforzar`,
+    enRegular: (n: number) => `${n} en Regular`,
+    todoEnBien: 'Todos los temas están en Bien. Con repasos cortos se mantienen.',
+    verPorUnidad: 'Ver cómo vas en cada unidad',
+  },
 } as const
 
 /** BK1 · Leer el programa que sube un alumno (PDF, Word, escaneo o foto). */

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PracticarAMedida } from './practicar-a-medida'
 import { AUTODIDACTA } from '@/lib/textos'
+import { temasParaPracticar } from '@/lib/autodidacta'
 import { MARGEN_LATERAL_EN_CELULAR } from '@/lib/reserva-del-reporte'
 
 const T = AUTODIDACTA.practicar
@@ -51,10 +52,11 @@ describe('BI1 · Practicar a medida', () => {
     expect(onEmpezar.mock.calls[0][0].map((t: { id: string }) => t.id)).toEqual(['t1', 't2', 't3'])
   })
 
-  it('«Todo el programa» tilda todas y pide todo', () => {
+  it('«Todo el programa» es un estado propio: las unidades se ven destildadas y pide todo', () => {
     const onEmpezar = montar()
     fireEvent.click(screen.getByLabelText(T.todoElPrograma))
-    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(false)
     empezar()
     expect(onEmpezar.mock.calls[0][0]).toHaveLength(3)
   })
@@ -92,17 +94,17 @@ describe('BI1 · Practicar a medida', () => {
     expect(onEmpezar).not.toHaveBeenCalled()
   })
 
-  it('con «Todo el programa», destildar una unidad deja las demás; y al tildar todas se tilda «Todo»', () => {
+  it('con «Todo el programa», tocar una unidad la tilda y destilda «Todo»; la pide sola', () => {
     const onEmpezar = montar()
     fireEvent.click(screen.getByLabelText(T.todoElPrograma))
     fireEvent.click(screen.getByLabelText(/Unidad 1/))
-    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(false)
-    expect((screen.getByLabelText(/Unidad 2/) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText(/Unidad 2/) as HTMLInputElement).checked).toBe(false)
     expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(false)
     empezar()
-    expect(onEmpezar.mock.calls[0][0].map((t: { id: string }) => t.id)).toEqual(['t3'])
-    fireEvent.click(screen.getByLabelText(/Unidad 1/))
-    expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(true)
+    expect(onEmpezar.mock.calls[0][0].map((t: { id: string }) => t.id)).toEqual(['t1', 't2'])
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(false)
   })
 
   it('el botón deshabilitado apunta a su explicación y la pista se ve junto al aviso', () => {
@@ -185,10 +187,11 @@ describe('BV5b · en el portal (conTema) todo arranca tildado y se destilda', ()
   const alTP = vi.fn()
   const abrir = (n: number) => fireEvent.click(screen.getAllByRole('button', { name: /^Ver (los \d+ temas|el tema)$/ })[n])
 
-  it('«Todo el programa» y las unidades vienen tildadas, sin los chips de alcance', () => {
+  it('«Todo el programa» viene tildado y las unidades destildadas (las cubre «Todo»), sin los chips de alcance', () => {
     montar({ conTema: true })
     expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByLabelText(/Unidad 2/) as HTMLInputElement).checked).toBe(false)
     expect(screen.queryByRole('button', { name: 'Una unidad' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Un tema' })).toBeNull()
   })
@@ -268,6 +271,110 @@ describe('BV5b · en el portal (conTema) todo arranca tildado y se destilda', ()
     expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(false)
   })
 })
+
+describe('P3-16 · «Todo el programa» como estado propio (C298)', () => {
+  const todo = () => screen.getByLabelText(T.todoElPrograma) as HTMLInputElement
+  const boton = () => screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement
+  const viva = () => document.querySelector('[data-temas-elegidos]') as HTMLElement
+  const ids = (m: ReturnType<typeof montar>, n = 0) => m.mock.calls[n][0].map((t: { id: string }) => t.id)
+
+  it('en el portal «Generar» está habilitado de entrada y el pedido es el programa entero (como antes)', () => {
+    const onEmpezar = montar({ conTema: true })
+    expect(boton().disabled).toBe(false)
+    empezar()
+    expect(ids(onEmpezar)).toEqual(['t1', 't2', 't3'])
+    expect(onEmpezar.mock.calls[0][1]).toBe(5)
+    expect(onEmpezar.mock.calls[0][0]).toEqual(temasDelPedidoDeHoy())
+  })
+
+  it('un toque a una unidad deja solo esa unidad, «Todo» destildado y «Generar» habilitado', () => {
+    const onEmpezar = montar({ conTema: true })
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    expect(todo().checked).toBe(false)
+    expect((screen.getByLabelText(/Unidad 2/) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(false)
+    expect(boton().disabled).toBe(false)
+    empezar()
+    expect(ids(onEmpezar)).toEqual(['t3'])
+  })
+
+  it('un tema son dos toques: abrir la unidad y tildarlo; con «Todo» los temas se ven destildados', () => {
+    const onEmpezar = montar({ conTema: true })
+    fireEvent.click(screen.getAllByRole('button', { name: /^Ver los 2 temas$/ })[0])
+    expect((screen.getByLabelText('Decimales') as HTMLInputElement).checked).toBe(false)
+    fireEvent.click(screen.getByLabelText('Decimales'))
+    expect(todo().checked).toBe(false)
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).indeterminate).toBe(true)
+    expect(todo().indeterminate).toBe(true)
+    empezar()
+    expect(ids(onEmpezar)).toEqual(['t2'])
+  })
+
+  it('tildar a mano todas las unidades: «Todo» queda destildado y sin estado intermedio, el pedido es el de hoy, y tocar «Todo» limpia lo manual', () => {
+    const onEmpezar = montar({ conTema: true })
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    expect(todo().checked).toBe(false)
+    expect(todo().indeterminate).toBe(false)
+    empezar()
+    expect(onEmpezar.mock.calls[0][0]).toEqual(temasDelPedidoDeHoy())
+    fireEvent.click(todo())
+    expect(todo().checked).toBe(true)
+    expect(todo().indeterminate).toBe(false)
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByLabelText(/Unidad 2/) as HTMLInputElement).checked).toBe(false)
+    empezar()
+    expect(onEmpezar.mock.calls[1][0]).toEqual(temasDelPedidoDeHoy())
+  })
+
+  it('tocar «Todo» con algo elegido a mano vuelve al programa entero y destilda lo demás', () => {
+    const onEmpezar = montar({ conTema: true })
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
+    fireEvent.click(todo())
+    expect(todo().checked).toBe(true)
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(false)
+    empezar()
+    expect(ids(onEmpezar)).toEqual(['t1', 't2', 't3'])
+  })
+
+  it('«N temas elegidos» está en una región aria-live siempre montada, y con «Todo» cuenta todos', () => {
+    montar({ conTema: true })
+    expect(viva().getAttribute('aria-live')).toBe('polite')
+    expect(viva().textContent).toBe(T.temasElegidos(3))
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    expect(viva().textContent).toBe(T.temasElegidos(1))
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    // Sin nada elegido la región sigue ahí, vacía.
+    expect(viva().textContent).toBe('')
+  })
+
+  it('en la cuenta nada cambia: arranca sin nada y tocar una unidad la suma', () => {
+    const onEmpezar = montar()
+    expect(boton().disabled).toBe(true)
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    empezar()
+    expect(ids(onEmpezar)).toEqual(['t1', 't2', 't3'])
+  })
+
+  it('la ayuda: con datos, la de siempre; sin datos no promete «lo que más te cuesta» (portal y cuenta)', () => {
+    montar({ conTema: true })
+    expect(screen.getByText(T.detalle)).toBeTruthy()
+    cleanup()
+    montar({ conTema: true, conDatos: false })
+    expect(screen.getByText(T.detalleSinDatosPortal)).toBeTruthy()
+    expect(T.detalleSinDatosPortal).not.toMatch(/más te cuestan/)
+    cleanup()
+    montar({ conDatos: false })
+    expect(screen.getByText(T.detalleSinDatos)).toBeTruthy()
+    expect(T.detalleSinDatos).not.toMatch(/más te cuestan/)
+  })
+})
+
+/** Lo que pedía «Todo el programa» antes del cambio: `temasParaPracticar` sobre todas las unidades, con los estados de la prueba. */
+function temasDelPedidoDeHoy() {
+  return temasParaPracticar({ unidades, estados, cantidad: 5 })
+}
 
 describe('BW2 · cantidad y tipos de pregunta', () => {
   const tildarTodo = () => fireEvent.click(screen.getByLabelText(T.todoElPrograma))
