@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   miInstitucion: vi.fn(),
   portal: vi.fn(),
   materias: vi.fn(),
+  captura: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
@@ -18,8 +19,8 @@ vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer, get
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion }))
 vi.mock('@/lib/portal-institucion', () => ({ portalGlobalActivo: m.portal }))
 vi.mock('@/lib/portal-institucion-server', () => ({ materiasDelInstitutoParaEjemplo: m.materias }))
-vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('next/navigation', () => ({ notFound: m.notFound, useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }) }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
+vi.mock('next/navigation', () => ({ notFound: m.notFound, unstable_rethrow: (e: unknown) => { if (e instanceof Error && e.message === 'NEXT_NOT_FOUND') throw e }, useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }) }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children?: unknown }) => <a href={href} {...r}>{children as never}</a> }))
 
 // `cache` de React solo memoiza dentro de un pedido de servidor: acá se simula uno por prueba.
@@ -151,5 +152,19 @@ describe('/teacher/institucion/seguimiento (BZ3)', () => {
     await Pagina(q)
     expect(m.cursos).toHaveBeenCalledTimes(1)
     expect(m.leer).toHaveBeenCalledTimes(1)
+  })
+
+  it('DE4: si la base falla en la metadata: título de ejemplo y un registro', async () => {
+    const error = new Error('base caída')
+    m.cursos.mockRejectedValue(error)
+    expect((await generateMetadata(props())).title).toBe(TITULOS.seguimientoEjemplo)
+    expect(m.captura).toHaveBeenCalledTimes(1)
+    expect(m.captura).toHaveBeenCalledWith(error, expect.objectContaining({ operation: 'titulo' }))
+  })
+
+  it('DE4: si cursosReales da notFound en la metadata, sigue lanzando (404)', async () => {
+    m.leer.mockResolvedValue(null)
+    await expect(generateMetadata(props({ curso: '99' }))).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(m.captura).not.toHaveBeenCalled()
   })
 })
