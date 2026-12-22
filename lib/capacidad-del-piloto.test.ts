@@ -271,6 +271,8 @@ describe('CY3 · los topes de los links', () => {
       expect(pedidoEstaEn('const x = 1', '/api/generate-quiz')).toBe(false)
       expect(pedidoEstaEn('fetch(`/api/i/${s}/salir`, {})', '/api/i/x/materias')).toBe(false)
       expect(pedidoEstaEn('fetch(`/api/autodidacta/${id}/uso`)', '/api/autodidacta/1/resultados')).toBe(false)
+      expect(pedidoEstaEn("fetch('/api/generate-quiz-v2', {})", '/api/generate-quiz')).toBe(false)
+      expect(pedidoEstaEn("fetch('/api/generate-quiz?x=1', {})", '/api/generate-quiz')).toBe(true)
     })
     it('da false si la ruta aparece solo en un comentario o en un href', () => {
       expect(pedidoEstaEn("// fetch('/api/generate-quiz')", '/api/generate-quiz')).toBe(false)

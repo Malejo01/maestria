@@ -244,7 +244,7 @@ export function pedidoEstaEn(fuente: string, ruta: string): boolean {
     .split('/')
     .map((seg) => (seg === 'x' || /^\d+$/.test(seg) ? '\\$\\{[^`\'"]*?\\}' : seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
     .join('/')
-  return new RegExp(`fetch\\(\\s*[\`'"][^\`'"]*?${patron}`).test(codigo)
+  return new RegExp(`fetch\\(\\s*[\`'"][^\`'"]*?${patron}(?![\\w-])`).test(codigo)
 }
 
 /** Escrituras sin cuenta de una práctica con `cortas` respuestas cortas. */

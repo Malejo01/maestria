@@ -225,6 +225,8 @@ for (const ancho of ANCHOS) {
     await esperarHidratacion(page)
 
     await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
+    // Se mide la primera pregunta, no la espera ni la pantalla de atrás: con sus opciones o su campo ya dibujados.
+    await expect(page.getByRole('radio').or(page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea')).first()).toBeVisible({ timeout: 60_000 })
     await medir(page, 'cuestionario-pregunta-1', info, { conH1: true })
     for (let i = 0; i < 5; i++) await responderUna(page)
     await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
