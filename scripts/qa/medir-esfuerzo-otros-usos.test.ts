@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esOpcionMedio, fijarEntorno, graveDeCorreccion, hayPresupuesto, percentil, repartir, resumir, wilson, type Medida } from './medir-esfuerzo-otros-usos'
+import { esOpcionCz5c, esOpcionMedio, esPistaGeneral, mcnemarExacto, pares, pedidoDeLote, peorCasoDeLote, usdDeLote, fijarEntorno, graveDeCorreccion, hayPresupuesto, percentil, repartir, resumir, wilson, type Medida } from './medir-esfuerzo-otros-usos'
 
 const medida = (variante: 'ninguno' | 'medio', grave: boolean | null, ms = 1000): Medida => ({ id: 'x', variante, grave, fallo: false, ms, usd: 0.001, detalle: {} })
 const muchas = (variante: 'ninguno' | 'medio', graves: number, n: number, ms: number) => Array.from({ length: n }, (_, i) => medida(variante, i < graves, ms))
@@ -43,5 +43,39 @@ describe('CZ5 · cuentas de la medición de esfuerzo', () => {
     expect(repartir([1], 5)).toEqual([1])
     expect(hayPresupuesto(0.9, 0.2, 1)).toBe(false)
     expect(hayPresupuesto(0.8, 0.2, 1)).toBe(true)
+  })
+})
+
+describe('CZ5c · sin objeto, pistas generales y juez por lotes', () => {
+  const de = (id: string, variante: 'ninguno' | 'medio', grave: boolean | null, detalle: Record<string, unknown> = {}): Medida => ({ ...medida(variante, grave), id, detalle })
+  it('cuenta aparte las llamadas sin objeto y las pistas generales', () => {
+    const r = resumir([de('a', 'medio', null, { sinObjeto: true, pistaGeneral: true }), de('b', 'medio', true, { pistaGeneral: true }), de('c', 'medio', false)], 'medio')
+    expect([r.sinObjeto, r.generales, r.n]).toEqual([1, 2, 2])
+  })
+  it('la general: sin objeto, descarte local o más de 6 s', () => {
+    expect(esPistaGeneral({ sinObjeto: false, descartadaLocal: false, ms: 6000 })).toBe(false)
+    expect(esPistaGeneral({ sinObjeto: false, descartadaLocal: false, ms: 6001 })).toBe(true)
+    expect(esPistaGeneral({ sinObjeto: true, descartadaLocal: false, ms: 1 })).toBe(true)
+    expect(esPistaGeneral({ sinObjeto: false, descartadaLocal: true, ms: 1 })).toBe(true)
+  })
+  it('la regla pide además 0 sin objeto', () => {
+    const base = resumir(muchas('ninguno', 8, 40, 1000), 'ninguno')
+    const buena = resumir(muchas('medio', 2, 40, 2000), 'medio')
+    expect(esOpcionCz5c(base, buena)).toBe(true)
+    expect(esOpcionCz5c(base, { ...buena, sinObjeto: 1 })).toBe(false)
+  })
+  it('McNemar exacto y pares: solo cuentan los casos decididos en las dos', () => {
+    expect(mcnemarExacto(0, 0)).toBe(1)
+    expect(mcnemarExacto(7, 1)).toBeCloseTo(0.0703, 3)
+    expect(mcnemarExacto(3, 3)).toBe(1)
+    const r = pares([de('a', 'ninguno', true), de('a', 'medio', false), de('b', 'ninguno', true), de('b', 'medio', null)], 'ninguno', 'medio')
+    expect([r.n, r.soloA, r.soloB, r.p]).toEqual([1, 1, 0, 1])
+  })
+  it('el pedido por lotes usa el mismo juez y tiene un peor caso acotado', () => {
+    const p = pedidoDeLote('t0', 'sistema', [{ id: 'x1' }])
+    expect(p.params).toMatchObject({ model: 'claude-opus-5', thinking: { type: 'adaptive' }, output_config: { effort: 'medium' } })
+    expect(usdDeLote(1_000_000, 1_000_000)).toBe(15)
+    expect(peorCasoDeLote(p)).toBeGreaterThan(usdDeLote(0, p.params.max_tokens))
+    expect(peorCasoDeLote(p)).toBeLessThan(0.05)
   })
 })

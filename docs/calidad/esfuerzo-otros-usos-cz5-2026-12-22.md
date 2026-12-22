@@ -123,3 +123,47 @@ done
 ```
 
 Los casos, las salidas y los veredictos están en `docs/calidad/datos/esfuerzo-cz5-{corregir,tp,pista,generacion}.json`.
+
+## CZ5c: la pista después de CZ5b
+
+Segunda medición de la pista (22/12/2026), con el tope de salida de CZ5b: 2000 con `bajo` o `medio`, 800 con `ninguno`. Solo medición. Mismo set (40 preguntas abiertas), mismo script y mismo juez ciego (Claude Opus 5, esfuerzo medio, mismo prompt, ítems mezclados), esta vez pedido por la API de lotes de Anthropic (mitad de precio) para entrar en el tope de gasto.
+
+La regla, escrita antes de medir: `medio` es una opción para Mauro si baja los errores graves en 5 puntos o más, con 2 s o menos de p50 de más, **y deja 0 llamadas sin objeto**.
+
+| Variante | N | Graves (regala o inventa) | IC 95 % (Wilson) | Sin objeto | Pistas generales | p50 / p90 | USD por llamada |
+|---|---|---|---|---|---|---|---|
+| `ninguno` | 40 | 14 (35 %) | 22,1 a 50,5 % | 0 | 7 de 40 | 1,0 / 1,2 s | 0,00051 |
+| `medio` | 40 | 7 (17,5 %) | 8,7 a 31,9 % | 0 | 3 de 40 | 3,0 / 3,9 s | 0,00072 |
+| `bajo` | no se midió | | | | | | |
+
+McNemar exacto contra `ninguno`, pareado (40 casos): 9 graves solo con `ninguno`, 2 solo con `medio`, p = 0,065.
+
+**Resultado según la regla: `medio` es una opción para Mauro**, con el p50 en el límite.
+
+- Graves: 17,5 puntos menos (pide 5 o más).
+- p50: 1,98 s de más (3008 contra 1027 ms), a 19 ms del límite. El p50 es el del script, igual que en CZ5 (el valor 20 de 40). Con la mediana convencional (promedio de los valores 20 y 21) la diferencia es 2,01 s y **no pasaría**. En CZ5 fue 1,85 s. La latencia está justo en el borde de la regla.
+- Sin objeto: 0 (en CZ5, 2 de 40). Dos llamadas de `medio` usaron 847 y 893 tokens de salida: con el tope viejo de 800 se habrían cortado. El máximo fue 893, lejos de 2000.
+
+**Detalle de los graves**
+
+| Variante | Atajados por el chequeo local | Marcados por el juez entre el resto | De ellos, rodeo / inventa material |
+|---|---|---|---|
+| `ninguno` | 7 | 7 de 33 | 7 / 0 |
+| `medio` | 3 | 4 de 37 | 3 / 1 |
+
+El «inventa material» de `medio` es una pista que habla de los mapas y provincias «que estudiaste».
+
+**Pistas generales.** Las 7 y las 3 de la tabla son los descartes del chequeo local: no hubo llamadas sin objeto ni pistas que pasaran los 6 s (máximo 1,6 s con `ninguno` y 5,2 s con `medio`). Falta el chequeo del modelo, que en la app corre después y no se midió (fuera del tope). Si atajara exactamente lo que marcó el juez, serían 14 de 40 con `ninguno` y 7 de 40 con `medio`; es una cuenta supuesta, no una medición.
+
+**Límites.** N chico y p sin significación al 5 %. Es el mismo set de CZ5, así que las dos corridas no suman casos independientes. `bajo` no entraba en el tope (quedaban USD 0,065 y hacían falta unos 0,12). Vale además el primer reparo de CZ5: la alumna no ve las pistas que los chequeos descartan, así que la mejora es sobre todo recibir menos pistas generales, a cambio de unos 2 s más de espera.
+
+**Gasto.** Haiku USD 0,0491, juez USD 0,1863, total **USD 0,2353** (tope 0,30). Gemini: 0. Ninguna base se escribió ni se leyó.
+
+**Para repetir** (desde la carpeta principal; sin `--real` solo cuenta):
+
+```bash
+S=.claude/worktrees/c5c
+npx tsx --tsconfig $S/tsconfig.json $S/scripts/qa/medir-esfuerzo-otros-usos.ts --env=staging --uso=pista --tanda=cz5c --juez=lotes --real --max-usd=0.29
+```
+
+Casos, salidas y veredictos en `docs/calidad/datos/esfuerzo-cz5c-pista.json`.
