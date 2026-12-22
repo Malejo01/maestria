@@ -542,28 +542,31 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           </Badge>
         )}
 
-        {(sucio || accionFija === 'guardar') && botonDeGuardar}
+        {/* EQB20.3 · A 390 y con cambios, el contador y el aviso van arriba y los dos botones abajo, mitad y mitad. Desde sm, en la misma fila. */}
+        <div data-acciones-de-la-barra className={sucio && accionFija !== 'guardar' ? 'grid w-full grid-cols-2 gap-2 sm:contents' : 'contents'}>
+          {(sucio || accionFija === 'guardar') && botonDeGuardar}
 
-        {accionFija === 'listo' && (
-          <Button size="sm" className="min-h-11" disabled={guardando || questions.length === 0} onClick={() => void guardar('in_place', undefined, true)}>
-            <Check className="mr-1 h-4 w-4" />
-            {REVISAR_CUESTIONARIO.guardar}
-          </Button>
-        )}
+          {accionFija === 'listo' && (
+            <Button size="sm" className="min-h-11" disabled={guardando || questions.length === 0} onClick={() => void guardar('in_place', undefined, true)}>
+              <Check className="mr-1 h-4 w-4" />
+              {REVISAR_CUESTIONARIO.guardar}
+            </Button>
+          )}
 
-        {accionFija === 'mandar' && (
-          <Button
-            size="sm"
-            className="min-h-11"
-            disabled={guardando || mandando || questions.length === 0}
-            aria-busy={mandando}
-            // AG · Sin haber revisado todas (ninguna o solo algunas), antes de aprobar se pide confirmación.
-            onClick={() => (revisadas < questions.length ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
-          >
-            <Check className="mr-1 h-4 w-4" />
-            {REVISA_Y_APROBA.aprobarYMandar}
-          </Button>
-        )}
+          {accionFija === 'mandar' && (
+            <Button
+              size="sm"
+              className="min-h-11"
+              disabled={guardando || mandando || questions.length === 0}
+              aria-busy={mandando}
+              // AG · Sin haber revisado todas (ninguna o solo algunas), antes de aprobar se pide confirmación.
+              onClick={() => (revisadas < questions.length ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
+            >
+              <Check className="mr-1 h-4 w-4" />
+              {REVISA_Y_APROBA.aprobarYMandar}
+            </Button>
+          )}
+        </div>
       </div>
 
       {confirmandoSinRevisar && onAprobarYMandar && (

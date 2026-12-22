@@ -17,9 +17,17 @@ import { MIS_ALUMNOS, MIS_TAREAS, NAVEGACION, PANEL_DOCENTE } from '@/lib/textos
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4'
 
 /** Mis alumnos: filas de persona, y debajo los dos números de la semana. */
-export function EsqueletoMisAlumnos({ accesos }: { accesos?: React.ReactNode } = {}) {
+export function EsqueletoMisAlumnos({ accesos, reservarCopiarLink = false }: { accesos?: React.ReactNode; reservarCopiarLink?: boolean } = {}) {
   return (
-    <div className="flex flex-col gap-3">
+    // EQB20.3 · La particular: mientras «Copiar link» no llegó, a 390 se le guarda su renglón (44 px del botón y 12 del hueco) después
+    // del primer acceso, para que «Ver link» no baje. Va como clase de la raíz: así los accesos no se vuelven a montar.
+    <div
+      className={
+        reservarCopiarLink
+          ? 'flex flex-col gap-3 max-sm:[&:not(:has([data-copiar-tu-link]))_[data-accesos-de-alumnos]>:first-child]:mb-14'
+          : 'flex flex-col gap-3'
+      }
+    >
       {/* CW5: el lugar de la barra de herramientas y del buscador de la pantalla real (mis-alumnos.tsx:202-233 y buscador-de-alumnos.tsx), para que al llegar los datos nada salte. */}
       <div data-esqueleto-barra className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">

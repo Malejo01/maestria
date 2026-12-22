@@ -550,6 +550,22 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(screen.queryByText('Todo guardado')).toBeNull()
   })
 
+  it('EQB20.3 · a 390 y con cambios, contador y aviso arriba; «Guardar» y «Aprobar y mandar» mitad y mitad', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
+    const acciones = () => document.querySelector('[data-barra-fija] [data-acciones-de-la-barra]') as HTMLElement
+    expect(acciones().className).toBe('contents')
+    const mandar = screen.getByRole('button', { name: 'Aprobar y mandar' })
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
+    for (const clase of ['grid', 'w-full', 'grid-cols-2', 'gap-2', 'sm:contents']) expect(acciones().classList.contains(clase)).toBe(true)
+    expect(Array.from(acciones().children, (b) => b.textContent)).toEqual(['Guardar', 'Aprobar y mandar'])
+    expect(acciones().textContent).not.toContain('Cambios sin guardar')
+    expect(acciones().querySelector('[data-contador-revisadas]')).toBeNull()
+    // El botón no se vuelve a montar al aparecer el segundo.
+    expect(screen.getByRole('button', { name: 'Aprobar y mandar' })).toBe(mandar)
+  })
+
   it('EQB19.3 · sin «Aprobar y mandar», al lado del contador queda «Guardar»', () => {
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
     const botones = document.querySelectorAll('[data-barra-fija] button')
@@ -637,7 +653,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
 
   it('EQB2.3 · la barra fija queda debajo del menú del Caparazón (--alto-barra), no detrás', () => {
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
-    const barra = screen.getByRole('button', { name: /Aprobar y mandar/ }).parentElement as HTMLElement
+    const barra = screen.getByRole('button', { name: /Aprobar y mandar/ }).closest('[data-barra-fija]') as HTMLElement
     expect(barra.className).toContain('sticky')
     expect(barra.className).toContain('top-[var(--alto-barra,0px)]')
   })

@@ -5765,14 +5765,10 @@ export const PRACTICA_SIN_CUENTA = {
   docente: {
     titulo: 'Práctica de invitados',
     detalle:
-      'Los alumnos que entraron con su nombre, sin cuenta, pueden practicar el temario de este grupo hasta 3 veces por día. Si preferís que solo hagan las tareas que mandás, desactivala.',
+      'Los alumnos que entraron con su nombre, sin cuenta, pueden practicar el temario hasta 3 veces por día. Si preferís que solo hagan las tareas que mandás, desactivala.',
     etiqueta: 'Dejar que los invitados practiquen el temario',
-    activada: 'Los invitados pueden practicar el temario de este grupo.',
     desactivada: 'Los invitados de este grupo solo hacen las tareas que mandás.',
     /** EQB18.3 · La particular no tiene grupos. */
-    detalleParticular:
-      'Los alumnos que entraron con su nombre, sin cuenta, pueden practicar el temario de esta materia hasta 3 veces por día. Si preferís que solo hagan las tareas que mandás, desactivala.',
-    activadaParticular: 'Los invitados pueden practicar el temario de esta materia.',
     desactivadaParticular: 'Los invitados de esta materia solo hacen las tareas que mandás.',
     noSePudoLeerParticular: 'No pudimos leer si los invitados pueden practicar en esta materia.',
     errorAlGuardar: 'No pudimos guardar el cambio. Probá de nuevo en un momento.',
@@ -7594,7 +7590,7 @@ export const TITULOS = {
   imprimirExamen: 'Imprimir el examen',
   imprimirTarea: 'Imprimir la tarea',
   imprimirDiagnostico: 'Imprimir el diagnóstico',
-  imprimirInforme: 'Imprimir el informe del grupo',
+  imprimirInforme: 'Informe para imprimir',
   consejos: 'Consejos',
   reporte: 'Tu reporte',
   autodidacta: 'Me preparo solo para un examen',

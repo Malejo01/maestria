@@ -89,9 +89,8 @@ export function PracticaDeInvitados({
         <span className="flex flex-col gap-1">
           <span className="cuerpo-s text-texto">{T.etiqueta}</span>
           <span id="practica-invitados-detalle" className="nota text-texto-suave">
-            {particular
-              ? `${estado.activa ? T.activadaParticular : T.desactivadaParticular} ${T.detalleParticular}`
-              : v(`${estado.activa ? T.activada : T.desactivada} ${T.detalle}`)}
+            {/* EQB20.3 · Prendida, el detalle ya lo dice todo; apagada, primero se avisa que solo hacen las tareas. */}
+            {estado.activa ? T.detalle : `${particular ? T.desactivadaParticular : v(T.desactivada)} ${T.detalle}`}
           </span>
         </span>
       </label>

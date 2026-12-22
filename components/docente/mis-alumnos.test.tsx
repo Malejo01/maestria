@@ -8,6 +8,13 @@ import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
 
+// EQB20.3 · La modalidad sale del plan: acá se fija a mano, así los pedidos simulados de cada caso son solo los de la lista.
+const elPlan = vi.hoisted(() => ({ modalidad: null as 'particular' | 'curso' | null }))
+vi.mock('@/components/docente/use-plan-docente', async (original) => ({
+  ...(await original<typeof import('@/components/docente/use-plan-docente')>()),
+  usePlanDocente: () => ({ datos: elPlan.modalidad ? { plan: { modalidad: elPlan.modalidad } } : null }),
+}))
+
 /**
  * I5: al crear la primera materia, "Mis alumnos" se vuelve a leer. Antes la
  * tarjeta de hitos decía "2 de 4 pasos" y esta sección seguía con "Primero
@@ -15,6 +22,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }
  */
 afterEach(async () => {
   cleanup()
+  elPlan.modalidad = null
   // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
   if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
   vi.unstubAllGlobals()
@@ -472,14 +480,17 @@ describe('MisAlumnos · EQB18.3, quitar un alumno según la modalidad', () => {
   }
   for (const modalidad of ['particular', 'curso'] as const) {
     it(`${modalidad}: el botón de la fila y la confirmación`, async () => {
+      elPlan.modalidad = modalidad
       vi.stubGlobal('fetch', vi.fn(async () => respuesta({ ...conMateria, alumnos: [uno], quitados: [] })))
       render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} particular={modalidad === 'particular'} />)
       const Q = MIS_ALUMNOS.quitarAlumno
       const esParticular = modalidad === 'particular'
-      const boton = await screen.findByRole('button', { name: (esParticular ? Q.ariaParticular : Q.aria)('Dana Prueba') })
+      const boton = await screen.findByRole('button', { name: esParticular ? Q.ariaParticular('Dana Prueba') : 'Quitar a Dana Prueba de mis cursos' })
+      expect(boton.getAttribute('title')).toBe(esParticular ? Q.botonParticular : 'Quitar de mis cursos')
       fireEvent.click(boton)
-      expect(await screen.findByRole('heading', { name: (esParticular ? Q.tituloParticular : Q.titulo)('Dana Prueba') })).toBeTruthy()
-      if (esParticular) expect(screen.getByRole('dialog').textContent).not.toMatch(/grupo/i)
+      expect(await screen.findByRole('heading', { name: esParticular ? Q.tituloParticular('Dana Prueba') : '¿Quitar a Dana Prueba de tus cursos?' })).toBeTruthy()
+      expect(screen.getByRole('dialog').textContent).not.toMatch(/grupo/i)
+      if (!esParticular) expect(screen.getByRole('dialog').textContent).toContain('Última actividad en tus cursos')
     })
   }
 })
