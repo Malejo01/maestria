@@ -303,7 +303,7 @@ describe('POST /api/quiz/save-result recalcula la tarea en el servidor', () => {
     // isCorrect, la correcta y la explicación son los de la base.
     expect(col(7)[k]).toBe(2)
     expect(col(10)[k]).toBe('LA EXPLICACION SECRETA')
-    expect(col(10)).not.toContain('inventada')
+    expect(JSON.stringify(filas[0].valores)).not.toContain('inventada')
     expect(col(9)[k]).toBe(false)
   })
 

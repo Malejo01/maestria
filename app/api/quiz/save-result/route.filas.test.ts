@@ -14,6 +14,7 @@ interface Consulta {
   valores: unknown[]
 }
 const enTransaccion: Consulta[][] = []
+let checkDeLaBase: { def: string }[] = []
 
 vi.mock('@/lib/db', () => {
   const sql = Object.assign(
@@ -22,7 +23,7 @@ vi.mock('@/lib/db', () => {
       return {
         consulta,
         then(ok: (v: unknown) => unknown, mal: (e: unknown) => unknown) {
-          return Promise.resolve(consulta.texto.includes('nextval') ? [{ id: 31 }] : []).then(ok, mal)
+          return Promise.resolve(consulta.texto.includes('nextval') ? [{ id: 31 }] : consulta.texto.includes('pg_constraint') ? checkDeLaBase : []).then(ok, mal)
         },
       }
     },
@@ -85,9 +86,40 @@ function pedido(answers: unknown[]) {
 beforeEach(() => {
   olvidarLaBaseAceptaElTipo()
   enTransaccion.length = 0
+  checkDeLaBase = []
 })
 
+// Los siete tipos Moodle que faltaban (los otros cinco están arriba): los 12 de QuestionType.
+const tiposMoodle = [
+  { type: 'matching', questionId: 'm1', questionText: 'Unir', isCorrect: true, pairs: [{ left: 'a', right: '1' }, { left: 'b', right: '2' }], selectedRights: ['1', '2'], topicName: 'Unir' },
+  { type: 'ordering', questionId: 'o1', questionText: 'Ordenar', isCorrect: false, items: ['uno', 'dos', 'tres'], selectedOrder: [1, 0, 2], topicName: 'Orden', explanation: 'Primero uno' },
+  { type: 'gapselect', questionId: 'g1', questionText: 'Completar', isCorrect: true, text: 'El [[1]] es [[2]]', choices: ['cielo', 'azul'], selectedChoices: [0, 1], topicName: 'Huecos' },
+  { type: 'ddwtos', questionId: 'd1', questionText: 'Arrastrar', isCorrect: false, text: 'El [[1]] es [[2]]', choices: ['sol', 'amarillo'], selectedChoices: [1, 0], topicName: 'Huecos' },
+  { type: 'missing_word', questionId: 'w1', questionText: 'Palabra', isCorrect: true, text: 'Un [[1]] grande', options: ['perro', 'gato'], selectedAnswer: 0, correctAnswer: 0, topicName: 'Palabras' },
+  { type: 'calculated', questionId: 'c1', questionText: 'Calcular', isCorrect: true, formula: 'a+b', valores: { a: 1, b: 2 }, correctAnswer: 3, tolerance: 0.1, selectedValue: 3, topicName: 'Cálculo' },
+  { type: 'essay', questionId: 'e1', questionText: 'Ensayo', isCorrect: false, selectedText: 'Mi texto, con "comillas" y {llaves}', rubrica: [{ criterio: 'Claridad', puntos: 2 }], topicName: 'Ensayo' },
+]
+
 describe('LS484 · filas de quiz_answers', () => {
+  it('los 12 tipos de QuestionType (los cinco de arriba más los siete de Moodle) guardan las mismas filas', async () => {
+    const res = await POST(pedido([...respuestas, ...tiposMoodle]))
+    expect(res.status).toBe(200)
+    expect(enTransaccion[0].filter((c) => c.texto.includes('INSERT INTO quiz_answers'))).toHaveLength(1)
+    const filas = filasGuardadas(enTransaccion[0])
+    expect(new Set(filas.map((f) => f.question_type))).toEqual(new Set(['multiple_choice', 'true_false', 'numeric', 'short_answer', 'multiple_response', ...tiposMoodle.map((t) => t.type)]))
+    expect(filas).toMatchSnapshot()
+  })
+
+  it('válvula de la 042: sin la 042, los tipos Moodle caen a short_answer con el tipo real en el payload', async () => {
+    checkDeLaBase = [{ def: "CHECK ((question_type = ANY (ARRAY['multiple_choice'::text, 'short_answer'::text, 'true_false'::text, 'numeric'::text])))" }]
+    const res = await POST(pedido([...respuestas, ...tiposMoodle]))
+    expect(res.status).toBe(200)
+    const filas = filasGuardadas(enTransaccion[0])
+    expect(filas.map((f) => f.question_type)).not.toContain('essay')
+    expect(filas.filter((f) => (f.answer_payload as { tipo?: string } | null)?.tipo).length).toBe(8)
+    expect(filas).toMatchSnapshot()
+  })
+
   it('un intento con todos los tipos guarda las mismas filas, y los INSERT a quiz_answers son uno solo', async () => {
     const res = await POST(pedido(respuestas))
     expect(res.status).toBe(200)

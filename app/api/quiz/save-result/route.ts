@@ -352,8 +352,8 @@ export async function POST(req: Request) {
     // LS484: se arman las columnas de todas las respuestas y se insertan con UN solo INSERT … unnest (abajo).
     const filas = {
       indices: [] as number[], questionIds: [] as string[], textos: [] as string[], tipos: [] as string[],
-      options: [] as (string | null)[], selected: [] as unknown[], correct: [] as unknown[], payloads: [] as (string | null)[],
-      esCorrecta: [] as unknown[], explicaciones: [] as string[], temas: [] as string[],
+      options: [] as (string | null)[], selected: [] as (number | null)[], correct: [] as (number | null)[], payloads: [] as (string | null)[],
+      esCorrecta: [] as (boolean | null)[], explicaciones: [] as string[], temas: [] as string[],
     }
     for (let i = 0; i < answers.length; i++) {
       const answer = answers[i]
