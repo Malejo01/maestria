@@ -9,6 +9,7 @@ import { cursosDisponibles, sugerenciasDeMisCursos } from '@/lib/cursos-instituc
 import { leerEstaSemana, type EstaSemana } from '@/lib/esta-semana-server'
 import { seccionDocenteDeLaUrl } from '@/lib/navegacion'
 import { miInstitucion } from '@/lib/instituciones-server'
+import { leerTareasDelDocente } from '@/lib/tareas-del-docente-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,20 +20,23 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   return { title: tituloDelPanel(uno(q.seccion), uno(q.vista)) }
 }
 
-/** EQB7.1b · Lo más que se espera a «Esta semana» en el servidor: pasado el tope el panel la pide desde el navegador, como antes. */
-const TOPE_DE_ESTA_SEMANA_MS = 4000
+/** EQB7.1b · Lo más que se espera a una lectura del servidor (`Esta semana`, las tareas): pasado el tope el panel la pide desde el navegador, como antes. */
+const TOPE_DE_LECTURA_MS = 4000
 
-/** Lee «Esta semana» con tope. Pasarse del tope devuelve `undefined` sin avisar a Sentry; un error sí se avisa. */
-async function estaSemanaConTope(teacherId: string): Promise<EstaSemana | undefined> {
+/**
+ * Lee con tope y la deja como JSON plano (es lo que viaja a un componente del navegador). Pasarse del tope devuelve
+ * `undefined` sin avisar a Sentry; un error sí se avisa (con su `operation`) y también devuelve `undefined`.
+ */
+async function conTope<T>(leer: () => Promise<T>, operation: string): Promise<T | undefined> {
   let reloj: ReturnType<typeof setTimeout> | undefined
   const tope = new Promise<undefined>((resolver) => {
-    reloj = setTimeout(() => resolver(undefined), TOPE_DE_ESTA_SEMANA_MS)
+    reloj = setTimeout(() => resolver(undefined), TOPE_DE_LECTURA_MS)
   })
   try {
-    const datos = await Promise.race([leerEstaSemana(teacherId), tope])
-    return datos === undefined ? undefined : (JSON.parse(JSON.stringify(datos)) as EstaSemana)
+    const datos = await Promise.race([leer(), tope])
+    return datos === undefined ? undefined : (JSON.parse(JSON.stringify(datos)) as T)
   } catch (error) {
-    captureRouteFailure(error, { endpoint: '/teacher', operation: 'esta-semana-inicial' })
+    captureRouteFailure(error, { endpoint: '/teacher', operation })
     return undefined
   } finally {
     clearTimeout(reloj)
@@ -50,15 +54,23 @@ async function estaSemanaConTope(teacherId: string): Promise<EstaSemana | undefi
  *
  * EQB7.1: en «Hoy», «Esta semana» se lee acá también (a la par del plan y de lo del instituto, con un tope de 4 s) y el panel
  * no la pide al montar; la sigue refrescando `/api/teacher/esta-semana`. Los demás datos
- * (materias, tareas, los primeros pasos) siguen llegando por consulta del navegador; la presentación y el estado están en
+ * (materias, los primeros pasos) siguen llegando por consulta del navegador; la presentación y el estado están en
  * components/docente/panel-del-docente.tsx y use-panel-docente.ts.
+ *
+ * EQB9.1: con `?seccion=tareas` (sin `armar=1`) la primera página de «Mis tareas» (los filtros por defecto, la misma forma que
+ * `GET /api/teacher/quizzes`) se lee acá también, con el mismo tope, y llega como `tareasIniciales`: la primera tarea sale en el HTML y el
+ * panel no la pide al montar. El store no se toca en el servidor (es un singleton del proceso: lo compartirían todas las docentes).
  */
 export default async function TeacherPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams
   const uno = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
-  const hoy = seccionDocenteDeLaUrl(uno(q.seccion), uno(q.vista), uno(q.agregar)) === 'hoy'
+  const seccion = seccionDocenteDeLaUrl(uno(q.seccion), uno(q.vista), uno(q.agregar))
+  const hoy = seccion === 'hoy'
+  // Armar una tarea (`armar=1`) no muestra la lista de la misma consulta: no se adelanta.
+  const tareas = seccion === 'tareas' && uno(q.armar) !== '1'
   let planInicial: PlanDelPanel | undefined
   let estaSemanaInicial: EstaSemana | undefined
+  let tareasIniciales: unknown[] | undefined
   let cursosDelInstituto = false
   let sugerenciasVencidas: { cursoId: number; curso: string }[] = []
   let viewer: Awaited<ReturnType<typeof getViewer>> = null
@@ -70,10 +82,10 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   const docente = viewer && !viewer.isGuest && viewer.role === 'DOCENTE' ? viewer : null
   if (docente) {
     // EQB7.1b · El plan, «Esta semana» y lo del instituto no dependen entre sí: corren juntos (cada uno con su propio manejo de fallas).
-    const leerPlanYSemana = async (): Promise<{ plan?: PlanDelPanel; semana?: EstaSemana }> => {
+    const leerPlanYSemana = async (): Promise<{ plan?: PlanDelPanel; semana?: EstaSemana; tareas?: unknown[] }> => {
       try {
-        const [plan, semana] = await Promise.all([planDelPanel(docente.id, docente.email).then((p) => p as PlanDelPanel), hoy ? estaSemanaConTope(docente.id) : Promise.resolve(undefined)])
-        return { plan, semana }
+        const [plan, semana, tareasLeidas] = await Promise.all([planDelPanel(docente.id, docente.email).then((p) => p as PlanDelPanel), hoy ? conTope(() => leerEstaSemana(docente.id), 'esta-semana-inicial') : Promise.resolve(undefined), tareas ? conTope(() => leerTareasDelDocente(docente.id), 'tareas-iniciales') : Promise.resolve(undefined)])
+        return { plan, semana, tareas: tareasLeidas }
       } catch (error) {
         captureRouteFailure(error, { endpoint: '/teacher', operation: 'lectura-inicial' })
         return {}
@@ -107,8 +119,9 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     const [leidoPlan, leidoInstituto] = await Promise.all([leerPlanYSemana(), leerInstituto()])
     planInicial = leidoPlan.plan
     estaSemanaInicial = leidoPlan.semana
+    tareasIniciales = leidoPlan.tareas
     cursosDelInstituto = leidoInstituto.cursos
     sugerenciasVencidas = leidoInstituto.vencidas
   }
-  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} cursosDelInstituto={cursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} />
+  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} cursosDelInstituto={cursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} />
 }
