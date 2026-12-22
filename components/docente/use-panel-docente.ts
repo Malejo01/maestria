@@ -397,6 +397,7 @@ export function usePanelDocente() {
       ? (teacherPrograms.find((program) => program.id === Number(quizSubjectFilter.replace('teacher-', '')))?.subjectName ?? null)
       : null
 
+  const necesitaElHistorial = seccionDeLaBarra === 'tareas'
   useEffect(() => {
     if (!isSignedIn || !isTeacher) return
 
@@ -428,11 +429,12 @@ export function usePanelDocente() {
 
         const [savedRes, historyRes] = await Promise.all([
           fetchCompartido(`/api/teacher/quizzes?${quizzesQuery.toString()}`),
-          fetchCompartido(`/api/quiz/history?${historyQuery.toString()}`),
+          // EQB7.1 · El historial (lo que la persona rindió) es sólo de la pestaña «Hechas» de Mis tareas: Hoy, Alumnos y Materias no lo piden.
+          necesitaElHistorial ? fetchCompartido(`/api/quiz/history?${historyQuery.toString()}`) : Promise.resolve(null),
         ])
 
         const savedData = await savedRes.json().catch(() => ({}))
-        const historyData = await historyRes.json().catch(() => ({}))
+        const historyData = historyRes ? await historyRes.json().catch(() => ({})) : {}
 
         if (!isMounted) return
 
@@ -443,7 +445,9 @@ export function usePanelDocente() {
           setTeacherQuizzes([])
         }
 
-        if (historyRes.ok) {
+        if (!historyRes) {
+          // Sin pedirlo: queda lo que había.
+        } else if (historyRes.ok) {
           setPerformedQuizzes(Array.isArray(historyData.attempts) ? historyData.attempts : [])
         } else {
           setPerformedQuizzes([])
@@ -463,7 +467,7 @@ export function usePanelDocente() {
     return () => {
       isMounted = false
     }
-  }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, materiaDelFiltro, setTeacherQuizzes])
+  }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, materiaDelFiltro, setTeacherQuizzes, necesitaElHistorial])
 
   // Un filtro que apunta a una materia que ya no está vuelve a «todas»: se corrige en render, sin efecto.
   const filtroCorregido = filtroVigente(quizSubjectFilter, teacherPrograms.map((program) => program.id))

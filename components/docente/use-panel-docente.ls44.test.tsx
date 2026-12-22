@@ -56,3 +56,24 @@ describe('LS44 · las tareas y el historial se piden una vez, aunque lleguen las
     expect(pedidos.filter((u) => u.startsWith('/api/quiz/history'))).toHaveLength(1)
   })
 })
+
+describe('EQB7.1 · el historial del alumno no se pide fuera de Mis tareas', () => {
+  it('en «Hoy» pide las tareas pero no /api/quiz/history', async () => {
+    vi.resetModules()
+    vi.doMock('next/navigation', () => ({
+      useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+      useSearchParams: () => new URLSearchParams(''),
+    }))
+    const { usePanelDocente: usar } = await import('./use-panel-docente')
+    const pedidos: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      pedidos.push(String(url))
+      return new Response(JSON.stringify({ quizzes: [], attempts: [], programs: [] }))
+    }))
+    const { result } = renderHook(() => usar())
+    await waitFor(() => expect(result.current.tareasLeidas).toBe(true))
+    expect(pedidos.some((u) => u.startsWith('/api/teacher/quizzes'))).toBe(true)
+    expect(pedidos.some((u) => u.startsWith('/api/quiz/history'))).toBe(false)
+    vi.doUnmock('next/navigation')
+  })
+})

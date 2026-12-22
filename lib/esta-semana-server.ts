@@ -319,6 +319,12 @@ async function leerCursos(
     if (grupos.size === 0) return []
     const ids = [...grupos.keys()]
 
+    // EQB7.1 · Los invitados que no entraron no dependen de las tareas ni de las entregas: se piden en paralelo con ellas.
+    const invitadosPedidos = invitadosSinEntrarPorGrupo(teacherId, { miembros }).catch((error) => {
+      captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos-invitados' })
+      return new Map<number, { id: number; nombre: string }[]>()
+    })
+
     const tareas = (await sql`
       SELECT a.id, a.classroom_id AS grupo_id, q.title, q.subject_name, q.selected_topics, c.join_code, a.due_at,
              to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
@@ -349,10 +355,7 @@ async function leerCursos(
       const id = Number(e.assignment_id)
       entregaronPorTarea.set(id, (entregaronPorTarea.get(id) ?? new Set()).add(String(e.user_id)))
     }
-    const invitados = await invitadosSinEntrarPorGrupo(teacherId, { miembros }).catch((error) => {
-      captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos-invitados' })
-      return new Map<number, { id: number; nombre: string }[]>()
-    })
+    const invitados = await invitadosPedidos
 
     return ids
       .map((grupoId) => {

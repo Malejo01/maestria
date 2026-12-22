@@ -148,6 +148,19 @@ export function descartarPendientesDe(almacen: (Almacen & Pick<Storage, 'length'
   }
 }
 
+/** EQB7.1 · ¿Quedó algún resultado sin enviar, de quien sea, en este dispositivo? Sin leer el id de nadie. */
+export function hayPendientesEnElDispositivo(almacen: Pick<Storage, 'length' | 'key'> | null): boolean {
+  if (!almacen) return false
+  try {
+    for (let i = 0; i < almacen.length; i += 1) {
+      if (almacen.key(i)?.startsWith(PREFIJO)) return true
+    }
+  } catch {
+    return true // Sin poder mirar, se hace lo de siempre.
+  }
+  return false
+}
+
 /** Los pendientes de esta persona que quedaron en el almacén. */
 export function listarPendientes(almacen: (Almacen & Pick<Storage, 'length' | 'key'>) | null, viewerId: string): Pendiente[] {
   if (!almacen) return []

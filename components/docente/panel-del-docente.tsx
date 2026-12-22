@@ -11,6 +11,7 @@ import { EstaSemana } from '@/components/docente/esta-semana'
 import { EntroDeNuevo } from '@/components/docente/entro-de-nuevo'
 import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
 import { useEstaSemana } from '@/components/docente/use-esta-semana'
+import type { EstaSemana as EstaSemanaDatos } from '@/lib/esta-semana-server'
 import { Cargando } from '@/components/sistema/cargando'
 import { CopiarTuLink } from '@/components/docente/copiar-tu-link'
 import { Building2, ChevronRight, Flag } from 'lucide-react'
@@ -48,7 +49,7 @@ const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((
  * de la barra. El estado y los datos están en use-panel-docente.ts; cada
  * pestaña es un componente de components/docente/.
  */
-export function PanelDelDocente({ planInicial, cursosDelInstituto = false, sugerenciasVencidas = [] }: { planInicial?: PlanDelPanel | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[] }) {
+export function PanelDelDocente({ planInicial, estaSemanaInicial, cursosDelInstituto = false, sugerenciasVencidas = [] }: { planInicial?: PlanDelPanel | null; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[] }) {
   const panel = usePanelDocente()
   const detalle =
     sugerenciasVencidas.length === 0
@@ -109,7 +110,7 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
 
   // AG3 · «Para hoy» y «Esta semana» comparten una sola lectura; el arranque dice qué se omite arriba.
   const [arranqueMostrado, setArranqueMostrado] = useState<'lista' | 'listo' | null | undefined>(undefined)
-  const lecturaDeLaSemana = useEstaSemana(version, seccionDeLaBarra === 'hoy')
+  const lecturaDeLaSemana = useEstaSemana(version, seccionDeLaBarra === 'hoy', estaSemanaInicial)
   // AG2 · Alumnos y Grupos son un solo destino: el docente de curso abre en sus grupos y el resto en sus alumnos; `?vista=` lo fija.
   const modalidad = planDatos?.plan.modalidad ?? null
   // AN1: el perfil de inicio (preferencia de vista, guardada en este navegador) decide qué lista abre sin `?vista=`; sin preferencia, sale de la modalidad.
