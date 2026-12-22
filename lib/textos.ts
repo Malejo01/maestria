@@ -4023,6 +4023,36 @@ export const ADMIN_INSTITUCIONES = {
     noSePudoGuardar: 'No se pudo guardar. Probá de nuevo en un momento.',
     pedido: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.',
   },
+  /** Borrador (COM4b) · El calendario del instituto: las mesas y los cuatrimestres, con sus fechas. De acá salen los pases (COM4c). */
+  calendario: {
+    titulo: 'Calendario',
+    detalle: 'Las mesas de examen y los cuatrimestres del instituto, con sus fechas. Los pases de los alumnos toman la fecha límite de acá.',
+    faltaMigracion: 'Falta correr la migración 081 en esta base.',
+    vacio: 'Sin calendario, los pases del instituto no se ofrecen.',
+    tipos: { mesa: 'Mesa de examen', cuatrimestre: 'Cuatrimestre' },
+    turno: (n: number) => `Turno ${n}`,
+    tipo: 'Tipo',
+    nombre: 'Nombre',
+    nombreAyuda: 'Por ejemplo: Mesa de febrero. De 2 a 60 letras.',
+    desde: 'Desde',
+    hasta: 'Hasta',
+    fechaAyuda: 'AAAA-MM-DD',
+    agregar: 'Agregar turno',
+    quitar: (n: string) => `Quitar ${n}`,
+    sinNombre: 'Sin nombre',
+    tope: 'Llegaste al máximo de turnos.',
+    guardar: 'Guardar calendario',
+    guardando: 'Guardando…',
+    guardado: 'Calendario guardado.',
+    errores: {
+      forma: 'Revisá este turno: falta el tipo o algún dato.',
+      nombre: 'El nombre lleva de 2 a 60 letras.',
+      fecha: 'Esa fecha no existe. Escribila como AAAA-MM-DD, por ejemplo 2027-03-12.',
+      orden: 'La fecha «Desde» no puede ser después de «Hasta».',
+      pisa: 'Este turno se pisa con otro del mismo tipo.',
+      tope: 'Hay demasiados turnos: el máximo es 12.',
+    },
+  },
 } as const
 
 /** BR1 · /admin/programas: cargar, revisar y publicar programas para compartir con un link. */

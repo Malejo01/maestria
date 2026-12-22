@@ -64,6 +64,7 @@ const SOLO_CON_CUENTA = [
   'ai_generation_log', // ninguna ruta escribe hoy en ella
   'users', // claimed_by_user_id: es la marca del propio claim
   'banco_programa_lotes', // COM2a: pedido_por es el admin que arma el banco
+  'pases_del_instituto', // COM4b: lo escribe el cobro (webhook) de una cuenta; un invitado no paga
 ]
 
 /**

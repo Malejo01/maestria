@@ -132,3 +132,32 @@ describe('080 · el banco de preguntas por programa (COM2a)', () => {
     expect(runner).not.toMatch(/process\.env\.DATABASE_URL/)
   })
 })
+
+describe('081 · el calendario del instituto y los pases de todas las materias (COM4b)', () => {
+  const sql = readFileSync(join(SCRIPTS_DIR, '081-calendario-y-pases-del-instituto.sql'), 'utf8')
+  const ejecutable = sql.replace(/--.*$/gm, '')
+
+  it('es aditiva e idempotente: IF NOT EXISTS en todo y ningún DROP, DELETE, UPDATE ni TRUNCATE', () => {
+    const creates = [...ejecutable.matchAll(/CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX)\s+(IF NOT EXISTS)?/g)]
+    expect(creates.length).toBeGreaterThan(0)
+    for (const c of creates) expect(c[1], c[0]).toBe('IF NOT EXISTS')
+    const alters = [...ejecutable.matchAll(/ALTER\s+TABLE\s+\w+\s+ADD\s+COLUMN\s+(IF NOT EXISTS)?/gi)]
+    expect(alters.length).toBe(1)
+    for (const a of alters) expect(a[1], a[0]).toBe('IF NOT EXISTS')
+    expect(ejecutable.replace(/ON (DELETE|UPDATE) (CASCADE|SET NULL)/gi, '').replace(/ALTER\s+TABLE\s+\w+\s+ADD\s+COLUMN\s+IF NOT EXISTS/gi, '')).not.toMatch(/\b(DROP|DELETE|UPDATE|TRUNCATE|RENAME|ALTER)\b/i)
+  })
+
+  it('el calendario nace vacío y la tabla de pases cubre los dos alcances de todas las materias', () => {
+    expect(ejecutable).toMatch(/calendario\s+JSONB\s+NOT NULL\s+DEFAULT\s+'\[\]'::jsonb/)
+    expect(ejecutable).toContain("alcance IN ('mesa_todas', 'cuatrimestral')")
+    expect(ejecutable).toMatch(/pago_id\s+INTEGER\s+NULL UNIQUE/)
+  })
+
+  it('tiene su runner con resolveDbTarget y la registra', () => {
+    const runner = readFileSync(join(SCRIPTS_DIR, 'run-migration-081.ts'), 'utf8')
+    expect(runner).toContain('resolveDbTarget')
+    expect(runner).toContain('081-calendario-y-pases-del-instituto.sql')
+    expect(runner).toContain("recordMigration(sql, '081')")
+    expect(runner).not.toMatch(/process\.env\.DATABASE_URL/)
+  })
+})
