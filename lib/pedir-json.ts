@@ -24,7 +24,7 @@ import { ERRORES, SESION_VENCIDA } from '@/lib/textos'
  * No sirve para pedidos con AbortController: la señal es de quien pide y no se puede repartir (llevan `init`,
  * así que `pedirJson` los manda directo). Sólo en el navegador: en el servidor cada pedido es el suyo.
  */
-const enCurso = new Map<string, { pedido: Promise<Response>; con: typeof fetch; desde: number; resuelta: boolean; invalidada: boolean }>()
+const enCurso = new Map<string, { pedido: Promise<Response>; con: typeof fetch; desde: number; resuelta: boolean; invalidada: boolean; /** EQB12.2: cuánto vale una lectura sembrada por el servidor (si no, la de su URL). */ vigencia?: number }>()
 /** Un pedido que no vuelve no puede dejar mudas a las lecturas siguientes: pasado este tiempo, se pide de nuevo. */
 const VIGENCIA_MS = 10_000
 
@@ -37,6 +37,13 @@ const VIGENCIA_DESPUES_DE_RESOLVER_MS: Record<string, number> = {
   '/api/teacher/plan': 15_000,
   '/api/teacher/ejemplo': 15_000,
 }
+
+/**
+ * EQB12.2 · Lo que la página trajo del servidor vale más que una lectura del navegador: una carga lenta (3G) tarda más de 15 s en
+ * llegar a la parte que lo pide, y con 15 s el plan se volvía a pedir aunque el servidor ya lo había mandado. Una escritura o
+ * `olvidarLectura` lo vacían igual.
+ */
+export const VIGENCIA_SEMBRADA_MS = 90_000
 
 const claveDe = (url: string) => url.replace(/\?$/, '')
 
@@ -72,6 +79,7 @@ export function sembrarLectura(url: string, cuerpo: unknown): void {
     desde: Date.now(),
     resuelta: true,
     invalidada: false,
+    vigencia: VIGENCIA_SEMBRADA_MS,
   })
 }
 
@@ -94,7 +102,7 @@ function leerCompartida(url: string, puedeReintentar: boolean): Promise<Response
   const vigente =
     actual &&
     esElMismoFetch(actual.con, fetch) &&
-    Date.now() - actual.desde < (actual.resuelta ? guardar : VIGENCIA_MS)
+    Date.now() - actual.desde < (actual.resuelta ? (actual.vigencia ?? guardar) : VIGENCIA_MS)
   let entrada = vigente ? actual : undefined
   if (!entrada) {
     const pedido = fetch(url)

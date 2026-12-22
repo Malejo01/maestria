@@ -188,6 +188,28 @@ describe('sembrarLectura (LS7)', () => {
   })
 })
 
+describe('sembrarLectura · EQB12.2 · vale más que una lectura común', () => {
+  it('a los 30 s lo del servidor sigue valiendo (una común ya venció) y a los 2 min, no', async () => {
+    vi.stubGlobal('window', {})
+    vi.useFakeTimers()
+    try {
+      const { fetchCompartido, sembrarLectura, olvidarLecturas } = await import('./pedir-json')
+      olvidarLecturas()
+      const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ plan: 'pedido' }), { status: 200 }))
+      vi.stubGlobal('fetch', fetchMock)
+      sembrarLectura('/api/teacher/plan', { plan: 'servidor' })
+      vi.advanceTimersByTime(30_000)
+      expect(await (await fetchCompartido('/api/teacher/plan')).json()).toEqual({ plan: 'servidor' })
+      expect(fetchMock).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(120_000)
+      await fetchCompartido('/api/teacher/plan')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('LS7 · ajustes del revisor', () => {
   it('un GET del plan que sale durante una escritura y vuelve con datos viejos no queda guardado', async () => {
     vi.stubGlobal('window', {})

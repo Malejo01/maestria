@@ -98,3 +98,53 @@ describe('LS7 · el plan se lee una sola vez entre las partes de la pantalla', (
   })
 })
 
+
+describe('EQB12.2 · un solo GET del plan por carga (el que ya hizo el servidor)', () => {
+  const ESTADO = [{ plan: { alumnos: 2 }, renovar: null }]
+  afterEach(() => vi.useRealTimers())
+
+  it('el panel con el plan del servidor, «Mis tareas», el avatar y el paso de `refrescarCon` a su primer valor: CERO GET aunque la carga sea lenta', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(ESTADO[0]), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { fetchCompartido } = await import('@/lib/pedir-json')
+    // El panel (con `planInicial`) arranca y el plan se siembra para el resto.
+    const panel = renderHook(({ k }: { k?: string }) => usePlanDocente(k, ESTADO[0] as unknown as PlanDelPanel), { initialProps: { k: undefined as string | undefined } })
+    // Pasan 30 s (mucho más que los 15 s de una lectura común) antes de que lleguen «Mis tareas» y el avatar.
+    await act(async () => {
+      vi.advanceTimersByTime(30_000)
+    })
+    const misTareas = renderHook(() => usePlanDocente())
+    await act(async () => {
+      await fetchCompartido('/api/teacher/plan')
+    })
+    // Y las tareas terminan de leerse: `refrescarCon` pasa de undefined a su primer valor.
+    panel.rerender({ k: '0-0-0' })
+    await act(async () => {
+      await vaciarPromesas()
+    })
+    expect(misTareas.result.current.cargado).toBe(true)
+    expect(fetchMock.mock.calls.filter(([u]) => u === '/api/teacher/plan')).toHaveLength(0)
+  })
+
+  it('sin plan del servidor, el plan se pide UNA vez aunque lo usen el panel, «Mis tareas» y el avatar', async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(ESTADO[0]), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { fetchCompartido } = await import('@/lib/pedir-json')
+    const panel = renderHook(() => usePlanDocente('a'))
+    const misTareas = renderHook(() => usePlanDocente())
+    await act(async () => {
+      await fetchCompartido('/api/teacher/plan')
+    })
+    await waitFor(() => expect(panel.result.current.cargado && misTareas.result.current.cargado).toBe(true))
+    expect(fetchMock.mock.calls.filter(([u]) => u === '/api/teacher/plan')).toHaveLength(1)
+  })
+
+  it('una relectura a mano después de lo del servidor sí vuelve a pedirlo', async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(ESTADO[0]), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { result } = renderHook(() => usePlanDocente('a', ESTADO[0] as unknown as PlanDelPanel))
+    act(() => result.current.recargar())
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+  })
+})
