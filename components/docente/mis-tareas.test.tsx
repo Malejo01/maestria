@@ -204,6 +204,21 @@ describe('CG6 · «Mandada a…» en Guardadas', () => {
   const con = (mandadas: TeacherQuiz['mandadas']) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
   const grupo = (id: number, nombre: string, alumnos: number | null = null) => ({ classroomId: id, grupo: nombre, hasta: null, desde: null as string | null, alumnos })
 
+  it('EQB4.3 · mandada (a un grupo o a un alumno) dice «Mandar de nuevo»; vacía o sin dato, el texto de antes', () => {
+    con([grupo(1, '3.º B')])
+    expect(screen.getByRole('button', { name: /^Mandar de nuevo/ })).toBeTruthy()
+    cleanup()
+    con([grupo(1, '3.º B', 1)])
+    expect(screen.getByRole('button', { name: /^Mandar de nuevo/ })).toBeTruthy()
+    cleanup()
+    for (const sin of [[], undefined] as TeacherQuiz['mandadas'][]) {
+      con(sin)
+      expect(screen.queryByRole('button', { name: /^Mandar de nuevo/ })).toBeNull()
+      expect(screen.getByRole('button', { name: /^Mandar/ })).toBeTruthy()
+      cleanup()
+    }
+  })
+
   it('a todo un grupo, a varios grupos y a tres alumnos: las tres líneas exactas', () => {
     con([grupo(1, '3.º B')])
     expect(screen.getByText('Mandada a 3.º B')).toBeTruthy()

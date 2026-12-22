@@ -755,8 +755,8 @@ export const FICHA_ALUMNO = {
   temas: {
     titulo: 'Cómo le va en cada tema',
     /** CE7b · El número sale de `lib/alumnos-docente.ts`: el texto no puede decir otra cosa que la regla. */
-    detalle: (paraFlojo: number) =>
-      `Hace falta contestar ${contar(paraFlojo, 'pregunta', 'preguntas')} para ver el nivel.`,
+    detalle: (paraFlojo: number, paraDominado: number) =>
+      `Con ${contar(paraFlojo, 'respuesta', 'respuestas')} ya se ve el nivel (${paraDominado} para «Dominado»). Si empieza con muchos errores, lo marcamos antes.`,
     vacio: 'Todavía no respondió nada. Cuando resuelva su primera tarea, acá vas a ver tema por tema.',
     aciertos: (correctas: number, calificadas: number) => `${correctas} de ${calificadas} bien`,
     /** CE2 · Menos de 5 respuestas y menos de la mitad bien: no es «Sin datos». */

@@ -35,6 +35,7 @@ import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import {
+  RESPUESTAS_PARA_DOMINADO,
   RESPUESTAS_PARA_FLOJO,
   esEmpiezaFlojo,
   haceCuanto,
@@ -202,10 +203,9 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   )
 
   // AO5: «Contarle cómo le fue» con la última tarea que hizo.
-  const paraContar = ultimaTareaParaContar(
-    ficha.intentos,
-    ficha.temas.filter((t) => t.estado === 'flojo').map((t) => t.tema),
-  )
+  // EQB4.3b · «Flojo» y «Empieza flojo»: a quien anda mal en un tema no se le dice «seguí así».
+  const temasFlojos = ficha.temas.filter((t) => t.estado === 'flojo' || (t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas))).map((t) => t.tema)
+  const paraContar = ultimaTareaParaContar(ficha.intentos, temasFlojos)
 
   // LS158: «Prepara: Mesa · 12/12». Con la 051, una frase por grupo con dato; sin ella, el texto libre de siempre.
   const frasesDePreparacion = preparacion?.hayLa051
@@ -287,7 +287,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             {paraContar && (
               <ContarComoLeFue
                 etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
-                mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar, flojos: ficha.temas.filter((t) => t.estado === 'flojo').map((t) => t.tema) })}
+                mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar, flojos: temasFlojos })}
               />
             )}
             {/* V4: el informe para el alumno y la familia. */}
@@ -382,7 +382,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
         <h2 id="ficha-temas" className="titulo-m text-texto">
           {T.temas.titulo}
         </h2>
-        <p className="nota mt-1 text-texto-suave">{T.temas.detalle(RESPUESTAS_PARA_FLOJO)}</p>
+        <p className="nota mt-1 text-texto-suave">{T.temas.detalle(RESPUESTAS_PARA_FLOJO, RESPUESTAS_PARA_DOMINADO)}</p>
         {ficha.temas.length === 0 ? (
           <p className="cuerpo-s mt-4 text-texto-suave">{T.temas.vacio}</p>
         ) : (
