@@ -59,6 +59,7 @@ vi.mock('./share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
 vi.mock('@/components/docente/pantalla-de-limite', () => ({ DialogoDeLimite: () => null }))
 
 import { SubjectContent } from './subject-content'
+import { olvidarLectura } from '@/lib/pedir-json'
 
 const subject = {
   id: 'fisica',
@@ -418,6 +419,22 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     const aviso = await screen.findByText('Cargamos las 2 preguntas que más erró el grupo. Se pueden mandar así. Si querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.')
     expect(aviso.textContent).not.toMatch(/lleva al menos|arma las que faltan/)
   })
+  it.each([
+    ['curso', 'Cargamos las 2 preguntas que más erró el curso.'],
+    ['particular', 'Cargamos las 2 preguntas que más erraron tus alumnos.'],
+    [null, 'Cargamos las 2 preguntas que más erró el grupo.'],
+  ])('EQB19.1b · el aviso del repaso con modalidad %s', async (modalidad, primera) => {
+    olvidarLectura('/api/teacher/plan')
+    tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0&preguntas=g:5'
+    fetchMock.mockImplementation(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => (String(url) === '/api/teacher/plan' ? { plan: { modalidad }, renovar: null } : { preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }),
+    }))
+    render(<SubjectContent subject={subject} />)
+    expect(await screen.findByText((_, el) => el?.tagName === 'P' && Boolean(el.textContent?.startsWith(primera)))).toBeTruthy()
+    fetchMock.mockReset()
+  })
   it('CO6b · del repaso de un alumno: nombra al alumno, no al grupo', async () => {
     tienda.para = { userId: 'u1', nombre: 'Bruno', materiaId: 5 }
     tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0&preguntas=g:5'
@@ -475,7 +492,8 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     it('CQ7b · el aviso del repaso va en dos líneas y el diálogo sabe cuántas llegaron', async () => {
       await abrir(repaso(2))
       const aviso = document.querySelector('[data-aviso-del-banco]') as HTMLElement
-      expect(aviso.textContent?.split('\n')).toHaveLength(2)
+      // EQB19.1b · El texto entra cuando llega el plan (la modalidad).
+      await waitFor(() => expect(aviso.textContent?.split('\n')).toHaveLength(2))
       expect(aviso.className).toContain('whitespace-pre-line')
       fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
       expect((document.querySelector('[data-cantidad]') as HTMLElement).getAttribute('data-repaso-llegaron')).toBe('2')

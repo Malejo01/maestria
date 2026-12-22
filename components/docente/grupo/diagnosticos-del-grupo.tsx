@@ -18,7 +18,7 @@ import type { EstadoDeTema } from '@/lib/diagnostico-resultados'
 import type { EstadoTema } from '@/lib/alumnos-docente'
 import { pedirJson } from '@/lib/pedir-json'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
-import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { MIS_GRUPOS, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import type { DiagnosticoDelGrupo } from '@/lib/diagnostico-grupo-server'
 import type { ProgramUnit } from '@/lib/types'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
@@ -57,7 +57,13 @@ export function DiagnosticosDelGrupo({
   cargando = false,
   alArmar,
   cerrado = false,
+  particular = false,
+  vocabulario: v = vocabularioDe(null),
 }: {
+  /** EQB19.1 · Docente particular: «la materia» o «tus alumnos» en lugar de «grupo». */
+  particular?: boolean
+  /** EQB19.1 · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
   grupoId: number
   diagnosticos: DiagnosticoDelGrupo[]
   /** AG4 · El primer paso del vacío: abre «Armar diagnóstico» de la página del grupo. */
@@ -85,11 +91,11 @@ export function DiagnosticosDelGrupo({
           nivel="h2"
           className="border-0 p-0"
           titulo={PAGINA_DEL_GRUPO.diagnosticos.vacio.titulo}
-          detalle={cerrado ? PAGINA_DEL_GRUPO.diagnosticos.vacio.cerrado : PAGINA_DEL_GRUPO.diagnosticos.vacio.detalle}
+          detalle={cerrado ? (particular ? PAGINA_DEL_GRUPO.diagnosticos.vacio.cerradoParticular : v(PAGINA_DEL_GRUPO.diagnosticos.vacio.cerrado)) : PAGINA_DEL_GRUPO.diagnosticos.vacio.detalle}
           accion={alArmar && <Boton onClick={alArmar}>{PAGINA_DEL_GRUPO.diagnosticos.vacio.armar}</Boton>}
         />
       ) : (
-        diagnosticos.map((d) => <SeguimientoDeDiagnostico key={d.id} diagnostico={d} grupoId={grupoId} alCambiar={alCambiar} etiquetas={etiquetas} />)
+        diagnosticos.map((d) => <SeguimientoDeDiagnostico key={d.id} diagnostico={d} grupoId={grupoId} alCambiar={alCambiar} etiquetas={etiquetas} sinAlumnos={particular ? A.sinAlumnosParticular : v(A.sinAlumnos)} />)
       )}
     </section>
   )
@@ -101,7 +107,9 @@ function SeguimientoDeDiagnostico({
   grupoId,
   alCambiar,
   etiquetas,
+  sinAlumnos,
 }: {
+  sinAlumnos: string
   diagnostico: DiagnosticoDelGrupo
   grupoId: number
   alCambiar: () => void
@@ -163,7 +171,7 @@ function SeguimientoDeDiagnostico({
           </ul>
         </div>
       )}
-      <PorAlumno alumnos={d.alumnos} rindieron={d.rindieron} noRindieron={d.noRindieron} sinAsignar={d.estado === 'por_aprobar'} />
+      <PorAlumno alumnos={d.alumnos} rindieron={d.rindieron} noRindieron={d.noRindieron} sinAsignar={d.estado === 'por_aprobar'} sinAlumnos={sinAlumnos} />
       {/* AD3: la práctica que le corresponde a cada uno; sólo si alguien ya lo rindió. */}
       {d.rindieron > 0 && <MandarPractica grupoId={grupoId} diagnosticoId={d.id} alCambiar={alCambiar} />}
     </article>
@@ -227,7 +235,9 @@ function PorAlumno({
   rindieron,
   noRindieron,
   sinAsignar,
+  sinAlumnos,
 }: {
+  sinAlumnos: string
   alumnos: ResultadoDeAlumno[]
   rindieron: number
   noRindieron: number
@@ -235,7 +245,7 @@ function PorAlumno({
   sinAsignar: boolean
 }) {
   if (sinAsignar) return null
-  if (alumnos.length === 0) return <p className="cuerpo-s text-texto-suave">{A.sinAlumnos}</p>
+  if (alumnos.length === 0) return <p className="cuerpo-s text-texto-suave">{sinAlumnos}</p>
   const quienes = alumnos.filter((a) => a.estado !== 'no_rindio')
   const faltan = alumnos.filter((a) => a.estado === 'no_rindio')
 

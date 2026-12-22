@@ -1,7 +1,7 @@
 'use client'
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -34,13 +34,21 @@ import { botonesDelGrupo } from '@/lib/botones-del-grupo'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const cargandoLaPestana = () => (
-  <div className="min-h-[24rem]">
-    <p role="status" className="cuerpo-s text-texto-suave">
-      {CARGANDO.grupo}
-    </p>
-  </div>
-)
+// EQB19.1c · El texto de la espera según la modalidad: `loading` de `dynamic` no recibe props, así que llega por contexto.
+const TextoDeEspera = createContext<string>(CARGANDO.grupo)
+
+function EsperandoLaPestana() {
+  const texto = useContext(TextoDeEspera)
+  return (
+    <div className="min-h-[24rem]">
+      <p role="status" className="cuerpo-s text-texto-suave">
+        {texto}
+      </p>
+    </div>
+  )
+}
+
+const cargandoLaPestana = () => <EsperandoLaPestana />
 
 // AL3: sólo se baja la pestaña que se mira (y los diálogos cuando se abren), no todas.
 const PlanillaDelGrupo = dynamic(() => import('./planilla-del-grupo').then((m) => m.PlanillaDelGrupo), { ssr: false, loading: cargandoLaPestana })
@@ -207,13 +215,16 @@ export function PaginaDelGrupo({
     practica: 0,
   }
 
+  // EQB19.1b · El aviso de «recién creado» se guarda como clave y se dice según la modalidad.
+  const avisoVisible = aviso === T.nuevo ? (particular ? T.nuevoParticular : v(aviso)) : aviso
+
   // El link y los botones de copiar y regenerar: abajo del título para un curso, arriba de todo para el particular.
   const filaDelLink = (
     <div className="flex flex-wrap items-center gap-2">
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
-        aria-label={copiado ? undefined : MIS_GRUPOS.copiarLink(grupo.nombre)}
+        aria-label={copiado ? undefined : particular ? MIS_GRUPOS.particular.copiarLink(grupo.nombre) : plan?.plan.modalidad === 'curso' ? MIS_GRUPOS.copiarLinkCurso(grupo.nombre) : MIS_GRUPOS.copiarLink(grupo.nombre)}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(link)
@@ -230,6 +241,7 @@ export function PaginaDelGrupo({
   )
 
   return (
+    <TextoDeEspera.Provider value={particular ? CARGANDO.grupoParticular : v(CARGANDO.grupo)}>
     <div className="flex min-w-0 max-w-full flex-col gap-4 overflow-x-clip">
       {/* AG2: miga «Grupos > [Grupo]» (en particular, «Tu link para alumnos > [Grupo]»). */}
       <Migas
@@ -264,7 +276,7 @@ export function PaginaDelGrupo({
               {/* AU6c · Si ninguno entró, la planilla ya dice «Todavía no entró ningún alumno»: no se repite al lado del total. */}
               {invitados > 0 && alumnos.length > 0 && ` (${CONTADORES.invitadosSinEntrar(invitados)})`}
             </p>
-            {grupo.estado === 'closed' && <p className="nota mt-1 font-semibold text-flojo">{v(T.cerrado)}</p>}
+            {grupo.estado === 'closed' && <p className="nota mt-1 font-semibold text-flojo">{particular ? T.cerradoParticular : v(T.cerrado)}</p>}
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             {/* AS6: el botón principal según el momento. Sin diagnósticos, «Armar diagnóstico»; con alguno, «Mandar tarea». */}
@@ -289,13 +301,13 @@ export function PaginaDelGrupo({
             )}
             {grupo.estado === 'closed' && (
               <Boton variante="secundario" disabled={ocupado} onClick={() => void cambiarEstado('open')}>
-                {v(T.reabrir)}
+                {particular ? T.reabrirParticular : v(T.reabrir)}
               </Boton>
             )}
             {/* AG: lo de uso poco frecuente va en «Más» para que Armar, Mandar tarea y Copiar link entren en 390 px. */}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Boton ref={masRef} variante="icono" aria-label={v(T.mas)} aria-disabled={ocupado || undefined} className="aria-disabled:opacity-60">
+                <Boton ref={masRef} variante="icono" aria-label={particular ? T.masParticular : v(T.mas)} aria-disabled={ocupado || undefined} className="aria-disabled:opacity-60">
                   <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 </Boton>
               </DropdownMenuTrigger>
@@ -315,7 +327,7 @@ export function PaginaDelGrupo({
                     </DropdownMenuItem>
                     <DropdownMenuItem className={ITEM_DEL_MENU} disabled={ocupado} onSelect={() => setCerrando(true)}>
                       <Lock aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                      {v(MIS_GRUPOS.cerrar)}
+                      {particular ? MIS_GRUPOS.particular.cerrar : v(MIS_GRUPOS.cerrar)}
                     </DropdownMenuItem>
                   </>
                 )}
@@ -327,22 +339,22 @@ export function PaginaDelGrupo({
         {planCargado && !particular && filaDelLink}
 
         {/* LS118: el aviso (incluidos los errores, que siguen por `status`) entra en una región ya montada. */}
-        <Anuncio texto={aviso && (aviso === T.nuevo ? v(aviso) : aviso)} />
+        <Anuncio texto={avisoVisible} />
         {aviso && (
           <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" aria-hidden="true">
-            {aviso === T.nuevo ? v(aviso) : aviso}
+            {avisoVisible}
           </p>
         )}
-        {fila && <AvisoDeInvitados nuevos={fila.new_guests_today} tope={fila.guest_join_limit} />}
+        {fila && <AvisoDeInvitados nuevos={fila.new_guests_today} tope={fila.guest_join_limit} particular={particular} vocabulario={v} />}
         {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» (nada si no hay pares o falta la 075). */}
         <EntroDeNuevo classroomId={grupo.id} />
       </header>
 
       {/* M6: lo que reportaron los alumnos en las tareas de este grupo. */}
-      <ReportesDelGrupo grupoId={grupo.id} />
+      <ReportesDelGrupo grupoId={grupo.id} particular={particular} vocabulario={v} />
 
       {informe?.summary && (
-        <Desplazable className="-mx-4 px-4 sm:mx-0 sm:px-0" etiqueta={T.resumen.regionAria}>
+        <Desplazable className="-mx-4 px-4 sm:mx-0 sm:px-0" etiqueta={particular ? T.resumen.regionAriaParticular : v(T.resumen.regionAria)}>
         <dl className="flex gap-3 sm:grid sm:grid-cols-5">
           {([
             [String(informe.summary.studentCount + invitados), T.resumen.alumnos],
@@ -370,7 +382,7 @@ export function PaginaDelGrupo({
       )}
 
       <Desplazable className="-mx-4 border-b border-borde px-4 sm:mx-0 sm:px-0">
-        <nav ref={pestanasRef} aria-label={T.pestanas.etiqueta} className="flex gap-1">
+        <nav ref={pestanasRef} aria-label={particular ? T.pestanas.etiquetaParticular : v(T.pestanas.etiqueta)} className="flex gap-1">
           {PESTANAS_DEL_GRUPO.filter((p) => p !== 'practica' || hayPractica).map((p) => (
             <Link
               key={p}
@@ -392,12 +404,12 @@ export function PaginaDelGrupo({
 
       {error && !informe ? (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta">
-          <CargaFallida que={v(T.queCargamos)} detalle={error} onReintentar={leerInforme} />
+          <CargaFallida que={particular ? T.queCargamosParticular : v(T.queCargamos)} detalle={error} onReintentar={leerInforme} />
         </div>
       ) : !informe ? (
         <div className="min-h-[24rem]" aria-busy="true">
           <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-            <Cargando /> {v(T.cargando)}
+            <Cargando /> {particular ? T.cargandoParticular : v(T.cargando)}
           </p>
         </div>
       ) : mostrada === 'alumnos' ? (
@@ -410,6 +422,8 @@ export function PaginaDelGrupo({
           cerrado={grupo.estado === 'closed'}
           otrosGrupos={otros}
           alCambiar={releerTodo}
+          particular={particular}
+          vocabulario={v}
         />
       ) : mostrada === 'tareas' ? (
         <TareasDelGrupo
@@ -428,12 +442,16 @@ export function PaginaDelGrupo({
       ) : mostrada === 'temas' ? (
         <TemasDelGrupo
           temas={informe.topics}
+          particular={particular}
+          vocabulario={v}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
           cerrado={grupo.estado === 'closed'}
         />
       ) : (
         <DiagnosticosDelGrupo
           grupoId={grupo.id}
+          particular={particular}
+          vocabulario={v}
           diagnosticos={listaDeDiagnosticos}
           cargando={diagnosticos === null}
           alCambiar={() => void leerDiagnosticos()}
@@ -449,6 +467,7 @@ export function PaginaDelGrupo({
       <ConfirmarCerrarGrupo
         nombre={cerrando ? grupo.nombre : null}
         vocabulario={v}
+        particular={particular}
         ocupado={ocupado}
         alCerrarFoco={devolverFoco}
         alCancelar={() => setCerrando(false)}
@@ -473,6 +492,8 @@ export function PaginaDelGrupo({
           unidades={diagnosticos.grupo.unidades}
           temasDificiles={[]}
           alTerminar={leerDiagnosticos}
+          particular={particular}
+          vocabulario={v}
         />
       )}
 
@@ -488,8 +509,8 @@ export function PaginaDelGrupo({
 
       <Dialog open={regenerando} onOpenChange={setRegenerando}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]" onCloseAutoFocus={devolverFoco}>
-          <DialogTitle className="text-texto">{v(T.regenerarDialogo.titulo)}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{v(T.regenerarDialogo.detalle)}</DialogDescription>
+          <DialogTitle className="text-texto">{particular ? T.regenerarDialogo.tituloParticular : v(T.regenerarDialogo.titulo)}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{particular ? T.regenerarDialogo.detalleParticular : v(T.regenerarDialogo.detalle)}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" onClick={() => setRegenerando(false)}>
               {T.regenerarDialogo.cancelar}
@@ -502,5 +523,6 @@ export function PaginaDelGrupo({
         </DialogContent>
       </Dialog>
     </div>
+    </TextoDeEspera.Provider>
   )
 }

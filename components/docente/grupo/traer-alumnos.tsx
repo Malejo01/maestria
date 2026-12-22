@@ -6,7 +6,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { pedirJson } from '@/lib/pedir-json'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = PAGINA_DEL_GRUPO.planilla.traer
@@ -35,7 +35,13 @@ export function TraerAlumnos({
   otrosGrupos,
   yaEstan,
   alTraer,
+  particular = false,
+  vocabulario: v = vocabularioDe(null),
 }: {
+  /** EQB19.1 · Docente particular: «la materia» o «tus alumnos» en lugar de «grupo». */
+  particular?: boolean
+  /** EQB19.1 · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
   grupoId: number
   nombreDelGrupo: string
   otrosGrupos: GrupoDeOrigen[]
@@ -103,17 +109,17 @@ export function TraerAlumnos({
   return (
     <>
       <Boton variante="secundario" onClick={() => abrirOCerrar(true)}>
-        {T.boton}
+        {particular ? T.botonParticular : v(T.boton)}
       </Boton>
       <Dialog open={abierto} onOpenChange={abrirOCerrar}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto overflow-x-hidden sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="break-words">{T.titulo(nombreDelGrupo)}</DialogTitle>
-            <DialogDescription>{T.detalle}</DialogDescription>
+            <DialogDescription>{particular ? T.detalleParticular : v(T.detalle)}</DialogDescription>
           </DialogHeader>
 
           <label className="flex flex-col gap-1">
-            <span className="nota font-semibold text-texto-suave">{T.deQueGrupo}</span>
+            <span className="nota font-semibold text-texto-suave">{particular ? T.deQueGrupoParticular : v(T.deQueGrupo)}</span>
             <select
               className="cuerpo-s min-h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-2 text-texto"
               value={origen}
@@ -123,7 +129,7 @@ export function TraerAlumnos({
                 setOrigen(e.target.value)
               }}
             >
-              <option value="">{T.elegirGrupo}</option>
+              <option value="">{particular ? T.elegirGrupoParticular : v(T.elegirGrupo)}</option>
               {otrosGrupos.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name} ({g.member_count})
@@ -138,7 +144,7 @@ export function TraerAlumnos({
             </p>
           )}
 
-          {miembros && miembros.length === 0 && <p className="cuerpo-s text-texto-suave">{T.vacio}</p>}
+          {miembros && miembros.length === 0 && <p className="cuerpo-s text-texto-suave">{particular ? T.vacioParticular : v(T.vacio)}</p>}
 
           {miembros && miembros.length > 0 && (
             <div className="flex flex-col gap-2">
@@ -173,7 +179,7 @@ export function TraerAlumnos({
                       <label htmlFor={id} className="cuerpo-s flex-1 text-texto">
                         {m.display_name}
                         {!m.is_verified && <span className="nota text-texto-suave"> · {T.invitado}</span>}
-                        {esta && <span className="nota text-texto-suave"> · {T.yaEsta}</span>}
+                        {esta && <span className="nota text-texto-suave"> · {particular ? T.yaEstaParticular : v(T.yaEsta)}</span>}
                       </label>
                     </li>
                   )

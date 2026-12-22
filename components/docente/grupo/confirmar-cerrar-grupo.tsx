@@ -18,7 +18,10 @@ export function ConfirmarCerrarGrupo({
   alCancelar,
   alCerrarFoco,
   vocabulario = (texto) => texto,
+  particular = false,
 }: {
+  /** EQB19.1b · Docente particular: «la materia» en lugar de «el grupo». */
+  particular?: boolean
   /** El grupo que se va a cerrar, o null con el diálogo cerrado. */
   nombre: string | null
   ocupado?: boolean
@@ -32,14 +35,14 @@ export function ConfirmarCerrarGrupo({
   return (
     <Dialog open={nombre !== null} onOpenChange={(abierto) => !abierto && alCancelar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[460px]" onCloseAutoFocus={alCerrarFoco}>
-        <DialogTitle className="text-texto">{vocabulario(CONFIRMAR.cerrarGrupo.titulo(MARCA)).replace(MARCA, nombre ?? '')}</DialogTitle>
-        <DialogDescription className="text-texto-suave">{vocabulario(CONFIRMAR.cerrarGrupo.detalle)}</DialogDescription>
+        <DialogTitle className="text-texto">{particular ? CONFIRMAR.cerrarGrupo.tituloParticular(nombre ?? '') : vocabulario(CONFIRMAR.cerrarGrupo.titulo(MARCA)).replace(MARCA, nombre ?? '')}</DialogTitle>
+        <DialogDescription className="text-texto-suave">{particular ? CONFIRMAR.cerrarGrupo.detalleParticular : vocabulario(CONFIRMAR.cerrarGrupo.detalle)}</DialogDescription>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Boton variante="secundario" autoFocus onClick={alCancelar}>
             {CONFIRMAR.cerrarGrupo.no}
           </Boton>
           <Boton disabled={ocupado} onClick={alConfirmar}>
-            {vocabulario(CONFIRMAR.cerrarGrupo.si)}
+            {particular ? CONFIRMAR.cerrarGrupo.siParticular : vocabulario(CONFIRMAR.cerrarGrupo.si)}
           </Boton>
         </div>
       </DialogContent>

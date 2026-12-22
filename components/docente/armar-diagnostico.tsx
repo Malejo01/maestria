@@ -11,7 +11,7 @@ import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnosti
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { hastaEsteTema, planDiagnostico, resumirPlan, type CuestionarioPlaneado, type ModoDiagnostico } from '@/lib/diagnostico'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
-import { DIAGNOSTICO } from '@/lib/textos'
+import { DIAGNOSTICO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import type { ProgramUnit } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -47,7 +47,13 @@ export function ArmarDiagnostico({
   temasDificiles,
   alTerminar,
   nombre = null,
+  particular = false,
+  vocabulario: v = vocabularioDe(null),
 }: {
+  /** EQB19.1c · Docente particular: «tus alumnos de esta materia» en lugar de «del grupo». */
+  particular?: boolean
+  /** EQB19.1c · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
   abierto: boolean
   onCambiar: (abierto: boolean) => void
   /** { alumno } o { invitacion }, tal cual lo espera POST /api/teacher/diagnosticos. */
@@ -205,7 +211,7 @@ export function ArmarDiagnostico({
         ) : (
           <>
             <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
-            <DialogDescription className="text-texto-suave">{T.detalle(materia, deGrupo)}</DialogDescription>
+            <DialogDescription className="text-texto-suave">{particular && deGrupo ? T.detalleParticular(materia) : v(T.detalle('\u0000', deGrupo)).replace('\u0000', () => materia.replace(/\.$/, ''))}</DialogDescription>
             {deGrupo && paso.tipo === 'elegir' && <p className="nota text-texto-suave">{T.sirveParaAmbos}</p>}
 
             {paso.tipo === 'elegir' ? (

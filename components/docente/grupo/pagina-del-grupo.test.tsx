@@ -147,7 +147,7 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     const usuario = userEvent.setup()
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
-    expect(screen.getByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.nombre) })).toBeTruthy()
+    expect(screen.getByRole('button', { name: vc(MIS_GRUPOS.copiarLink(grupo.nombre)) })).toBeTruthy()
     expect(screen.queryByRole('button', { name: T.regenerarCodigo })).toBeNull()
     expect(screen.queryByRole('button', { name: vc(MIS_GRUPOS.cerrar) })).toBeNull()
     await usuario.click(screen.getByRole('button', { name: vc(T.mas) }))

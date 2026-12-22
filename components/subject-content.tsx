@@ -2,7 +2,8 @@
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
+import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { listaEnFrase } from '@/lib/elegir-alumnos'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { useSearchParams } from 'next/navigation'
@@ -42,6 +43,17 @@ import { RevisionEnVivo } from '@/components/docente/revision-perezosa'
 
 // LS87: el diálogo de mandar sólo lo usa el docente, al apretar un botón (la revisión en vivo, con el mismo estado de carga, viene de revision-perezosa).
 const ShareQuizDialog = dynamic(() => import('./share-quiz-dialog').then((m) => m.ShareQuizDialog), { ssr: false })
+
+/**
+ * EQB19.1b · El aviso del repaso («…que más erró el grupo») según la modalidad. Vive aparte para leer el plan solo en el
+ * repaso de la docente (el alumno no lo pide); hasta leerlo la región queda vacía y el texto entra una sola vez.
+ */
+function TextoDelRepaso({ texto, particular }: { texto: string; particular: string }) {
+  const { datos, cargado } = usePlanDocente()
+  if (!cargado) return null
+  const modalidad = datos?.plan?.modalidad
+  return <>{modalidad === 'particular' ? particular : vocabularioDe(modalidad)(texto)}</>
+}
 
 interface SubjectContentProps {
   subject: Subject
@@ -180,7 +192,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     setQuestionCountValue(String(next))
   }
 
-  const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; falla: boolean; enDosLineas?: boolean } | null>(null)
+  const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; textoParticular?: string; falla: boolean; enDosLineas?: boolean } | null>(null)
   const [reintentoDelBanco, setReintentoDelBanco] = useState(0)
   const clavesYaCargadas = useRef('')
   useEffect(() => {
@@ -221,7 +233,9 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         ...(llegaron.length < MIN_QUESTION_COUNT && !delBancoEntero ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
         ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
       ]
-      setAvisoDelBanco({ texto: partes.join(' '), falla: false, enDosLineas: delRepaso })
+      // EQB19.1b · El repaso de un alumno ya lo nombra; el del grupo lleva además la versión de la particular.
+      const textoParticular = delRepaso && !alumnoDelRepaso ? `${pocas ? masErradas.cargadasPocasParticular(llegaron.length) : masErradas.cargadasParticular(llegaron.length)}\n${segundaLinea}` : undefined
+      setAvisoDelBanco({ texto: partes.join(' '), textoParticular, falla: false, enDosLineas: delRepaso })
     })
   }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length, vieneDelRepaso, vieneDelBanco, tareaParaAlumno])
   // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
@@ -714,7 +728,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
           <ElegirDelBanco materiaId={Number(subject.programId)} temas={selectedTopics.map((t) => t.name)} elegidas={bancoElegidas} onCambiar={setBancoElegidas} />
           {avisoDelBanco && (
             <p className={cn('cuerpo-s basis-full', avisoDelBanco.enDosLineas && 'whitespace-pre-line', avisoDelBanco.falla ? 'text-flojo' : 'text-texto-suave')} role={avisoDelBanco.falla ? 'alert' : 'status'} data-aviso-del-banco>
-              {avisoDelBanco.texto}
+              {avisoDelBanco.textoParticular ? <TextoDelRepaso texto={avisoDelBanco.texto} particular={avisoDelBanco.textoParticular} /> : avisoDelBanco.texto}
             </p>
           )}
           {avisoDelBanco?.falla && (
