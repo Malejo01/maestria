@@ -19,29 +19,33 @@ import { PASES_DEL_INSTITUTO, PAGAR } from '../lib/textos'
  *   MAESTRIA_DESCUENTO_INSTITUTO_PCT=25
  *   (sin MERCADOPAGO_ACCESS_TOKEN; con DEV_LOGIN=1 y `next dev` contra staging, como siempre)
  *
- * En staging: la 081 corrida y el instituto demo sembrado (`scripts/seed-staging-instituto-demo.ts --env=staging`). El spec le carga
- * al Instituto Demo un calendario ficticio (mesa y cuatrimestre lejanos) y en el `afterAll` le devuelve el que tenía.
+ * En staging: la 081 corrida. El spec arma SU PROPIO instituto `stg-com4d-…` (portal activo, calendario ficticio con una mesa y un
+ * cuatrimestre lejanos, un programa publicado con una materia) y lo borra por id: no toca el Instituto Demo ni su calendario.
  *
- *   1. La cuenta `stg-com4d-1` abre «Probabilidad y Estadística» (Instituto Demo): tres pases con su fecha y el beneficio del 25 %; ni
+ *   1. La cuenta `stg-com4d-1` abre la materia del instituto propio: tres pases con su fecha y el beneficio del 25 %; ni
  *      rastro del pase de siempre; la línea del efectivo. A 390 y a 1280, en claro y en oscuro: sin desborde y axe sin serious ni critical.
  *   2. «Todas mis materias de esta mesa» lleva al resumen: el nombre, la fecha, el total con el 25 % (6.000), la casilla de BO2 y, sin token,
  *      «Por ahora el pago es con el link de Mercado Pago». Nunca se abre Mercado Pago.
  *   3. Un invitado del portal (nombre «Invitada Prueba COM4d …») ve las ofertas y el botón de entrar, y ningún enlace a /precios/pagar.
  *   4. La IA en 0: ningún pedido a una ruta de IA y ninguna fila de `ai_usage_log` de las cuentas (se cuentan por user_id ANTES de borrar).
- *   5. Limpieza por id: las cuentas, sus materias y los usos; el calendario vuelve a como estaba.
+ *   5. Limpieza por id: las cuentas, sus materias y los usos; el instituto y el programa propios también.
  *
  * Además corren, sin cambios: bo2-menores-solos, br2-entrar-por-el-link y bv-portal.
+ *
+ * Va con `--workers=1`: los casos son seriales y comparten la cuenta, el instituto y el contexto del navegador.
  *
  *   E2E_BASE=http://localhost:3000 npx playwright test e2e/com4d-pases-del-instituto.spec.ts --workers=1 --retries=0
  */
 test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.describe.configure({ mode: 'serial' })
 
-const SLUG_INSTITUTO = 'instituto-demo'
-const SLUG_PROGRAMA = 'demoprobab'
-const MATERIA = 'Probabilidad y Estadística'
-const ID_CUENTA = 'stg-com4d-1'
 const SUFIJO = Date.now().toString(36)
+const SLUG_INSTITUTO = `stg-com4d-${SUFIJO}`
+const SLUG_PROGRAMA = `c4d${SUFIJO}`.slice(0, 15)
+const MATERIA = `Materia ficticia COM4d ${SUFIJO}`
+const CARRERA = 'Carrera ficticia COM4d'
+const UNIDADES = [{ id: 'u-1', name: 'Unidad 1: Azar', topics: [{ id: 'u-1-t-1', name: 'Probabilidad simple' }, { id: 'u-1-t-2', name: 'Conteo' }] }]
+const ID_CUENTA = 'stg-com4d-1'
 const NOMBRE_INVITADA = `Invitada Prueba COM4d ${SUFIJO}`
 const GRAVES = new Set(['serious', 'critical'])
 const C = PASES_DEL_INSTITUTO.caja
@@ -55,7 +59,7 @@ let contexto: BrowserContext
 let page: Page
 let materiaId = 0
 let institutoId = 0
-let calendarioOriginal: unknown = null
+let programaId = 0
 const idsDeInvitadas: string[] = []
 const aIA: string[] = []
 const aMercadoPago: string[] = []
@@ -89,6 +93,9 @@ async function limpiar() {
     await sql`DELETE FROM teacher_programs WHERE user_id = ${id} AND personal = TRUE`.catch(() => undefined)
     await sql`DELETE FROM users WHERE id = ${id}`.catch(() => undefined)
   }
+  // Por id: el programa y el instituto de la corrida.
+  if (programaId) await sql`DELETE FROM programas_compartidos WHERE id = ${programaId}`.catch(() => undefined)
+  if (institutoId) await sql`DELETE FROM instituciones WHERE id = ${institutoId}`.catch(() => undefined)
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -115,7 +122,6 @@ test.afterAll(async () => {
         const [r] = (await sql`SELECT COUNT(*)::int AS n FROM ai_usage_log WHERE user_id = ANY(${ids})`.catch(() => [{ n: 0 }])) as { n: number }[]
         filasDeIA = r.n
       }
-      if (institutoId) await sql`UPDATE instituciones SET calendario = ${JSON.stringify(calendarioOriginal ?? [])}::jsonb WHERE id = ${institutoId}`.catch((e: unknown) => console.log('[com4d] calendario:', String(e).slice(0, 120)))
       await limpiar()
     }
   } finally {
@@ -126,13 +132,21 @@ test.afterAll(async () => {
 test('1 · la cuenta abre la materia del instituto: tres pases con su fecha y el beneficio, sin el pase de siempre', async () => {
   test.skip(!sql, 'sin base de staging')
   test.setTimeout(120_000)
-  const [inst] = (await sql!`SELECT id, calendario FROM instituciones WHERE slug = ${SLUG_INSTITUTO}`) as { id: number; calendario: unknown }[]
-  expect(inst, 'falta el instituto demo: npx tsx scripts/seed-staging-instituto-demo.ts --env=staging').toBeTruthy()
-  institutoId = Number(inst.id)
-  calendarioOriginal = inst.calendario
-  await sql!`UPDATE instituciones SET calendario = ${JSON.stringify(CALENDARIO_FICTICIO)}::jsonb WHERE id = ${institutoId}`
-
   await limpiar()
+  const [tabla] = (await sql!`SELECT 1 AS ok FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'instituciones' AND column_name = 'calendario' LIMIT 1`) as { ok: number }[]
+  expect(tabla, 'falta la 081 en staging: npx tsx scripts/run-migration-081.ts --env=staging').toBeTruthy()
+  const [inst] = (await sql!`
+    INSERT INTO instituciones (nombre, slug, descripcion, portal_activo, calendario)
+    VALUES (${`Instituto Prueba COM4d ${SUFIJO}`}, ${SLUG_INSTITUTO}, '', TRUE, ${JSON.stringify(CALENDARIO_FICTICIO)}::jsonb)
+    RETURNING id
+  `) as { id: number }[]
+  institutoId = Number(inst.id)
+  const [prog] = (await sql!`
+    INSERT INTO programas_compartidos (slug, nombre, carrera, anio, nivel, temario, estado, creado_por, publicado_el, institucion_id)
+    VALUES (${SLUG_PROGRAMA}, ${MATERIA}, ${CARRERA}, 1, 'Superior', ${JSON.stringify(UNIDADES)}::jsonb, 'publicado', ${`stg-com4d-${SUFIJO}`}, NOW(), ${institutoId})
+    RETURNING id
+  `) as { id: number }[]
+  programaId = Number(prog.id)
   await sinPrimeraVez(contexto)
   await sql!`INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at) VALUES (${ID_CUENTA}, ${`${ID_CUENTA}@staging.invalid`}, 'Alumna Prueba COM4d', 'ALUMNO', true, NOW(), NOW())`
   await entrarConId(page, ID_CUENTA)
@@ -201,7 +215,7 @@ test('3 · un invitado del portal ve las ofertas y el botón de entrar, sin enla
     })
     await p.goto(`/i/${SLUG_INSTITUTO}`)
     await esperarHidratacion(p)
-    await llegarA(p, MATERIA)
+    await llegarA(p, MATERIA, { carreras: [CARRERA] })
     await tarjeta(p, MATERIA).click()
     const dialogo = p.getByRole('dialog')
     await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE_INVITADA)
@@ -233,17 +247,14 @@ test('4 · la IA quedó en 0: ningún pedido y ninguna fila de ai_usage_log (con
   expect(aIA, 'pedidos a rutas de IA').toEqual([])
 })
 
-test('5 · limpieza por id: las cuentas y lo suyo se borran, y el calendario vuelve a como estaba', async () => {
+test('5 · limpieza por id: las cuentas, el programa y el instituto propios se borran', async () => {
   test.skip(!sql, 'sin base de staging')
-  if (institutoId) await sql!`UPDATE instituciones SET calendario = ${JSON.stringify(calendarioOriginal ?? [])}::jsonb WHERE id = ${institutoId}`
   await limpiar()
   const ids = [ID_CUENTA, ...idsDeInvitadas]
   const [u] = (await sql!`SELECT COUNT(*)::int AS n FROM users WHERE id = ANY(${ids})`) as { n: number }[]
   const [p] = (await sql!`SELECT COUNT(*)::int AS n FROM teacher_programs WHERE user_id = ANY(${ids})`) as { n: number }[]
   const [s] = (await sql!`SELECT COUNT(*)::int AS n FROM autodidacta_usos WHERE user_id = ANY(${ids})`) as { n: number }[]
-  expect([u.n, p.n, s.n]).toEqual([0, 0, 0])
-  if (institutoId) {
-    const [c] = (await sql!`SELECT calendario FROM instituciones WHERE id = ${institutoId}`) as { calendario: unknown }[]
-    expect(c.calendario).toEqual(calendarioOriginal ?? [])
-  }
+  const [i] = (await sql!`SELECT COUNT(*)::int AS n FROM instituciones WHERE id = ${institutoId}`) as { n: number }[]
+  const [g] = (await sql!`SELECT COUNT(*)::int AS n FROM programas_compartidos WHERE id = ${programaId}`) as { n: number }[]
+  expect([u.n, p.n, s.n, i.n, g.n]).toEqual([0, 0, 0, 0, 0])
 })

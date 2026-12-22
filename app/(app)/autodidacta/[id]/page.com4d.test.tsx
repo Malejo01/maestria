@@ -41,7 +41,7 @@ afterEach(cleanup)
 
 describe('/autodidacta/[id] · COM4d · los pases del instituto', () => {
   it('con las tres ofertas: cada una con su fecha, el beneficio, y ninguna caja del pase de siempre', async () => {
-    pedirJson.mockResolvedValueOnce({ data: { ...base, deInstituto: true, ofertas: TRES } })
+    pedirJson.mockResolvedValueOnce({ data: { ...base, ofertas: TRES } })
     const { container } = render(<MateriaAutodidactaPage />)
     expect(await screen.findByText('Una materia por mesa')).toBeTruthy()
     expect(screen.getByText('Todas mis materias de esta mesa')).toBeTruthy()
@@ -52,13 +52,19 @@ describe('/autodidacta/[id] · COM4d · los pases del instituto', () => {
     expect(container.querySelectorAll('a[href*="/precios/pagar"]')).toHaveLength(3)
   })
 
-  it('en una materia del instituto sin ofertas (sin precios, sin calendario o durante el piloto) no hay caja de pases', async () => {
-    pedirJson.mockResolvedValueOnce({ data: { ...base, deInstituto: true } })
+  it('con ofertas y el examen ya pasado, las ofertas se ven igual (son por turno, no por examen)', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base, fechaExamen: '2020-01-10', ofertas: TRES } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText('Todas mis materias de esta mesa')).toBeTruthy()
+    expect(container.querySelector('[data-pase-de-siempre]')).toBeNull()
+  })
+
+  it('sin ofertas (sin precios, sin calendario) vuelve el pase de siempre y ninguna caja del instituto', async () => {
+    pedirJson.mockResolvedValueOnce({ data: base })
     const { container } = render(<MateriaAutodidactaPage />)
     await screen.findByRole('heading', { level: 1 })
     expect(container.querySelector('[data-pases-del-instituto]')).toBeNull()
-    expect(container.querySelector('[data-pase-de-siempre]')).toBeNull()
-    expect(container.querySelector('[data-pase]')).toBeNull()
+    expect(container.querySelector('[data-pase-de-siempre]')).not.toBeNull()
   })
 
   it('una materia que no es del instituto sigue con el pase de siempre', async () => {
@@ -78,7 +84,7 @@ describe('/autodidacta/[id] · COM4d · los pases del instituto', () => {
   })
 
   it('con el pase del instituto vigente dice cuál es y hasta cuándo, y no ofrece nada', async () => {
-    pedirJson.mockResolvedValueOnce({ data: { ...base, deInstituto: true, acceso: { pase: '2027-03-12', quedan: { diagnostico: null, practica: null, simulacro: null } }, paseDelInstituto: { alcance: 'mesa_todas', hasta: '2027-03-12' } } })
+    pedirJson.mockResolvedValueOnce({ data: { ...base, acceso: { pase: '2027-03-12', quedan: { diagnostico: null, practica: null, simulacro: null } }, paseDelInstituto: { alcance: 'mesa_todas', hasta: '2027-03-12' } } })
     const { container } = render(<MateriaAutodidactaPage />)
     expect(await screen.findByText('Tenés el pase de todas tus materias de esta mesa hasta el 12/3/2027.')).toBeTruthy()
     expect(container.querySelector('[data-pases-del-instituto]')).toBeNull()

@@ -256,8 +256,6 @@ export interface MateriaConPlan {
   pilotoGratis?: boolean
   /** COM4d · Los pases del instituto que se ofrecen en esta materia (ausente: no se dibuja la caja del instituto). */
   ofertas?: OfertaDelPase[]
-  /** COM4d · La materia es de un instituto con el portal activo y sin piloto: las ofertas (o su falta) reemplazan a la caja del pase de siempre. */
-  deInstituto?: boolean
   /** COM4d · El pase de todas las materias del instituto que esta persona ya tiene vigente, con su alcance y su día límite. */
   paseDelInstituto?: { alcance: Exclude<AlcanceDelPase, 'mesa_materia'>; hasta: string } | null
 }
@@ -283,12 +281,12 @@ export async function leerMateriaPersonal(
   if (opciones.invitado && !portal) return null
   // COM4a: una cuenta con una materia del instituto, durante el piloto, no tiene límite ni pase que comprar.
   const pilotoGratis = !portal && !opciones.invitado && Boolean(f.programa_compartido_id) && (await esDelPilotoGratis(id, ahora))
-  const acceso = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora, Boolean(f.programa_compartido_id))
   const deInstituto = Boolean(f.programa_compartido_id)
   // COM4d: los pases del instituto. Una materia propia no consulta nada del instituto; con el piloto tampoco hay nada que ofrecer.
+  // El pase del instituto se lee una sola vez y se le pasa al acceso (sin una segunda consulta por carga).
   const paseDelInstituto = deInstituto && !portal && !pilotoGratis ? await paseDelInstitutoVigente(userId, id, ahora) : null
-  const delInstituto = deInstituto && !pilotoGratis ? await ofertasDeLaMateria(id, ahora, Boolean(acceso.pase)) : { ofertas: [], esDeInstituto: false }
-  const ofertas = delInstituto.ofertas
+  const acceso = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora, deInstituto, paseDelInstituto)
+  const ofertas = deInstituto && !pilotoGratis ? await ofertasDeLaMateria(id, ahora, Boolean(acceso.pase)) : []
   const resultados = (await sql`
     SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
   `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
@@ -317,7 +315,6 @@ export async function leerMateriaPersonal(
     precioPase: precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }),
     portal,
     ...(pilotoGratis ? { pilotoGratis: true } : {}),
-    ...(delInstituto.esDeInstituto ? { deInstituto: true } : {}),
     ...(ofertas.length > 0 ? { ofertas } : {}),
     ...(paseDelInstituto ? { paseDelInstituto } : {}),
     temasEditables,
@@ -334,7 +331,7 @@ let avisadoElPilotoIlegible = false
  * COM4a (C276) · ¿Esta materia es del instituto y el piloto sigue? Entonces la cuenta no tiene límite. La pregunta barata (el
  * piloto) va primero; fuera del piloto no se consulta nada. Cualquier falla de la lectura del instituto es «no»: queda lo de hoy.
  */
-async function esDelPilotoGratis(programId: number, ahora: Date): Promise<boolean> {
+export async function esDelPilotoGratis(programId: number, ahora: Date): Promise<boolean> {
   if (fechaDelPilotoIlegible(process.env) && !avisadoElPilotoIlegible) {
     avisadoElPilotoIlegible = true
     captureRouteFailure(new Error('MAESTRIA_PILOTO_GRATIS_HASTA no es una fecha AAAA-MM-DD real: el piloto sigue'), { endpoint: 'autodidacta-piloto', operation: 'fecha-ilegible', status: 400 })
@@ -359,7 +356,8 @@ async function paseDelInstitutoVigente(userId: string, programId: number, ahora:
       SELECT to_char(pi.hasta, 'YYYY-MM-DD') AS hasta, pi.alcance
       FROM pases_del_instituto pi
       JOIN programas_compartidos pc ON pc.institucion_id = pi.institucion_id
-      JOIN teacher_programs t ON t.programa_compartido_id = pc.id
+      JOIN instituciones i ON i.id = pc.institucion_id AND i.portal_activo = TRUE
+      JOIN teacher_programs t ON t.programa_compartido_id = pc.id AND t.personal = TRUE
       WHERE pi.user_id = ${userId} AND t.id = ${programId} AND pi.hasta >= ${diaArgentino(ahora)}::date
       ORDER BY pi.hasta DESC
       LIMIT 1
@@ -368,31 +366,46 @@ async function paseDelInstitutoVigente(userId: string, programId: number, ahora:
     return { hasta: f.hasta, alcance: f.alcance === 'cuatrimestral' ? 'cuatrimestral' : 'mesa_todas' }
   } catch (error) {
     if (faltaLaMigracion(error)) return null
-    throw error
+    // Una lectura (la pantalla, generar) no se cae por esto: sin pase y a Sentry. El webhook escribe con `acreditarPaseDelInstituto`, que sí lanza.
+    captureRouteFailure(error, { endpoint: 'autodidacta-pase-del-instituto', operation: 'leer-pase-vigente' })
+    return null
   }
 }
 
 /**
  * COM4d · Qué pases del instituto se ofrecen en esta materia: nada durante el piloto, con un pase vigente, sin precios o sin calendario.
- * Cualquier falla de la lectura es «ninguno»: la pantalla queda como antes.
+ * Cualquier falla de la lectura es «ninguno»: la pantalla queda como antes (falla hacia lo que ya funciona: sin ofertas vuelve el pase de siempre).
  */
-async function ofertasDeLaMateria(programId: number, ahora: Date, paseVigente: boolean): Promise<{ ofertas: OfertaDelPase[]; esDeInstituto: boolean }> {
-  const ninguna = { ofertas: [], esDeInstituto: false }
-  if (paseVigente || pilotoVigente(process.env, ahora)) return ninguna
+async function ofertasDeLaMateria(programId: number, ahora: Date, paseVigente: boolean): Promise<OfertaDelPase[]> {
+  if (paseVigente || pilotoVigente(process.env, ahora)) return []
   try {
     const instituto = await leerCalendarioDeLaMateria(programId)
-    if (!instituto) return ninguna
-    return { esDeInstituto: true, ofertas: ofertasDelInstituto({ env: process.env, calendario: instituto.calendario, hoy: ahora, piloto: false, paseVigente: false, descuentoInstituto: descuentoDelInstituto(process.env) }) }
+    if (!instituto) return []
+    return ofertasDelInstituto({ env: process.env, calendario: instituto.calendario, hoy: ahora, piloto: false, paseVigente: false, descuentoInstituto: descuentoDelInstituto(process.env) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: 'autodidacta-ofertas', operation: 'ofertas-del-instituto' })
-    return ninguna
+    return []
   }
 }
 
-async function accesoConUsos(userId: string, programId: number, paseHasta: string | null, ahora: Date, deInstituto = false): Promise<Acceso> {
-  // COM4c: con un pase del instituto vigente, el de la materia o el del instituto, el que dure más.
+/**
+ * COM4c · Los pases vigentes de esta persona para esta materia, por separado: el de la materia (`pase_hasta`) y el del instituto. Para
+ * no cobrar de nuevo lo que ya cubre. Un pedido de otra persona o de una materia que no existe da todo null.
+ */
+export async function pasesVigentes(userId: string, programId: number, ahora: Date = new Date()): Promise<{ deLaMateria: string | null; delInstituto: string | null }> {
+  const [f] = (await sql`
+    SELECT to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
+    FROM teacher_programs WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE
+  `) as { pase_hasta: string | null }[]
+  if (!f) return { deLaMateria: null, delInstituto: null }
+  const deLaMateria = f.pase_hasta && paseVigente(f.pase_hasta, ahora) ? String(f.pase_hasta).slice(0, 10) : null
+  return { deLaMateria, delInstituto: (await paseDelInstitutoVigente(userId, programId, ahora))?.hasta ?? null }
+}
+
+async function accesoConUsos(userId: string, programId: number, paseHasta: string | null, ahora: Date, deInstituto = false, leido?: { hasta: string } | null): Promise<Acceso> {
+  // COM4c: con un pase del instituto vigente, el de la materia o el del instituto, el que dure más. `leido`: ya leído por quien llama (undefined: se lee acá).
   if (deInstituto) {
-    const delInstituto = (await paseDelInstitutoVigente(userId, programId, ahora))?.hasta ?? null
+    const delInstituto = (leido === undefined ? await paseDelInstitutoVigente(userId, programId, ahora) : leido)?.hasta ?? null
     if (delInstituto && (!paseHasta || String(paseHasta).slice(0, 10) < delInstituto)) paseHasta = delInstituto
   }
   try {

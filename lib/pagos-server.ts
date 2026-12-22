@@ -5,7 +5,7 @@ import { marcarHitoDespues } from '@/lib/hitos-server'
 import { MOTIVO_DEL_RECHAZO, validarCodigo, type CodigoDeDescuento, type ResultadoDelCodigo } from '@/lib/codigos-descuento'
 import { buscarCodigo, liberarUso, registrarUso, reservarUso } from '@/lib/codigos-descuento-server'
 import { acreditarPlan, marcarFundadora } from '@/lib/planes-server'
-import { acreditarPase, acreditarPaseDelInstituto, acreditarPaseHasta } from '@/lib/autodidacta-server'
+import { acreditarPase, acreditarPaseDelInstituto, acreditarPaseHasta, esDelPilotoGratis, pasesVigentes } from '@/lib/autodidacta-server'
 import { materiaDelUsuarioEsDeUnInstitutoActivo } from '@/lib/portal-institucion-server'
 import { leerCalendarioDeLaMateria } from '@/lib/instituciones-calendario-server'
 import { turnoVigenteOProximo } from '@/lib/instituciones-calendario'
@@ -42,6 +42,8 @@ export interface ResumenDelPago {
   descuentoInstituto: number | null
   /** COM4c · El pedido no tiene sentido (un pase del instituto sin instituto, sin la 081 o sin turno): no hay cobro y la ruta da 400. */
   pedidoInvalido?: true
+  /** COM4c · Por qué no hay cobro, en palabras (ya es gratis, ya tiene el pase); sin él, `pedidoInvalido` es el texto genérico. */
+  error?: string
 }
 
 /** El cobro con el nombre de la materia del pase, para que se lea en Mercado Pago. */
@@ -74,14 +76,23 @@ type Turno = { nombre: string; hasta: string }
  * - Con la 081 pero sin un turno vigente o que venga, tampoco los de todas.
  * Sin alcance (el pase de siempre) no se consulta nada.
  */
-async function contextoDelAlcance(userId: string, pedido: PedidoDePago): Promise<{ ok: true; turno: Turno | null; institucionId: number | null } | { ok: false }> {
+async function contextoDelAlcance(userId: string, pedido: PedidoDePago): Promise<{ ok: true; turno: Turno | null; institucionId: number | null } | { ok: false; error: string }> {
+  // DEUDA: el pase de siempre (sin alcance) no se rechaza durante el piloto ni con un pase vigente; la pantalla (COM4d) no lo ofrece.
   if (!pedido.alcance) return { ok: true, turno: null, institucionId: null }
-  if (!pedido.materia || !(await materiaDelUsuarioEsDeUnInstitutoActivo(userId, pedido.materia))) return { ok: false }
+  const invalido = { ok: false as const, error: T.pedidoInvalido }
+  if (!pedido.materia || !(await materiaDelUsuarioEsDeUnInstitutoActivo(userId, pedido.materia))) return invalido
+  const ahora = new Date()
+  // Durante el piloto la materia es gratis: no se cobra nada.
+  if (await esDelPilotoGratis(pedido.materia, ahora)) return { ok: false, error: T.yaEsGratis }
   const instituto = await leerCalendarioDeLaMateria(pedido.materia)
-  if (!instituto) return { ok: false }
-  const delTurno = turnoVigenteOProximo(instituto.calendario, tipoDeTurnoDelAlcance(pedido.alcance), diaIsoAR(new Date()))
+  if (!instituto) return invalido
+  const delTurno = turnoVigenteOProximo(instituto.calendario, tipoDeTurnoDelAlcance(pedido.alcance), diaIsoAR(ahora))
   const turno = delTurno ? { nombre: delTurno.nombre, hasta: delTurno.hasta } : null
-  if (esAlcanceDeTodas(pedido.alcance) && (!instituto.conCalendario || !turno)) return { ok: false }
+  if (esAlcanceDeTodas(pedido.alcance) && (!instituto.conCalendario || !turno)) return invalido
+  // Un pase que ya llega hasta el final de ese turno lo cubre: el de la materia solo cubre «una materia por mesa»; el del instituto, los tres.
+  const vigentes = await pasesVigentes(userId, pedido.materia, ahora)
+  const cubierto = (hasta: string | null) => hasta !== null && (turno === null || hasta >= turno.hasta)
+  if (cubierto(vigentes.delInstituto) || (pedido.alcance === 'mesa_materia' && cubierto(vigentes.deLaMateria))) return { ok: false, error: T.yaTenesElPase }
   return { ok: true, turno, institucionId: instituto.institucionId }
 }
 
@@ -123,9 +134,9 @@ async function hayTablaDePagos(): Promise<boolean> {
 
 /** Lo que se muestra antes de pagar: lista, código, total y cómo se paga. */
 export async function resumenDelPago(userId: string, pedido: PedidoDePago, textoDelCodigo: string, materia?: string | null): Promise<ResumenDelPago> {
-  const resultado = await validar(userId, pedido, textoDelCodigo)
   const contexto = await contextoDelAlcance(userId, pedido)
-  if (!contexto.ok) return { cobro: null, codigo: null, conCheckout: false, manual: null, canje: false, descuentoInstituto: null, pedidoInvalido: true }
+  if (!contexto.ok) return { cobro: null, codigo: null, conCheckout: false, manual: null, canje: false, descuentoInstituto: null, pedidoInvalido: true, error: contexto.error }
+  const resultado = await validar(userId, pedido, textoDelCodigo)
   const descuentoInstituto = await descuentoDelPedido(userId, pedido)
   let cobro = conMateria(cobroDelPedido(pedido, resultado, descuentoInstituto, contexto.turno), materia)
   // COM3: si el beneficio del instituto fue el mayor, el código no se aplica (no se suman).
@@ -186,11 +197,11 @@ export async function iniciarCheckout(params: {
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()
   // BI4: el canje (monto 0) no pasa por Mercado Pago, así que no necesita el token; el resto sí.
   if (!token && !params.textoDelCodigo.trim()) return { ok: false, error: T.sinCheckout }
+  // COM4c: un pase del instituto sin instituto, sin la 081, sin turno, en el piloto o ya cubierto no es un pedido (y no cobra nada).
+  const contexto = await contextoDelAlcance(params.userId, params.pedido)
+  if (!contexto.ok) return { ok: false, error: contexto.error }
   const resultado = await validar(params.userId, params.pedido, params.textoDelCodigo)
   if (resultado && !resultado.ok) return { ok: false, error: MOTIVO_DEL_RECHAZO[resultado.motivo] }
-  // COM4c: un pase del instituto sin instituto, sin la 081 o sin turno no es un pedido (y no cobra nada).
-  const contexto = await contextoDelAlcance(params.userId, params.pedido)
-  if (!contexto.ok) return { ok: false, error: T.pedidoInvalido }
   const cobro = conMateria(cobroDelPedido(params.pedido, resultado, await descuentoDelPedido(params.userId, params.pedido), contexto.turno), params.materia)
   if (!cobro) return { ok: false, error: T.sinPrecio }
   // COM3: lo que se vio tiene que ser lo que se cobra; si cambió (el código, el beneficio, el precio), se vuelve a mostrar antes de cobrar.
@@ -493,6 +504,10 @@ async function acreditarDesdePago(fila: Record<string, unknown>): Promise<void> 
     // E2: el pase de alumno, a su materia personal (examen + 7).
     if (plan === 'pase_alumno') {
       const alcance = alcanceDelPase(detalle.alcance)
+      // Si el aviso llega después del día límite se acredita igual (la persona pagó), pero queda a la vista. Sin datos de la persona.
+      if (alcance && detalle.hasta && detalle.hasta < diaIsoAR(new Date())) {
+        captureRouteFailure(new Error(`Pago ${fila.id}: el pago se acreditó después del día límite del pase (${detalle.hasta})`), { endpoint: '/api/pagos/mercadopago', operation: 'paseVencidoAlAcreditar' })
+      }
       if (alcance && esAlcanceDeTodas(alcance)) {
         // COM4c: todas las materias de esa persona en el instituto, hasta el día que se fijó al cobrar. Si no se puede escribir (la 081
         // se fue, el detalle no sirve), lanza: el pago queda para reintentar y a la vista, no «aprobado» sin pase.
@@ -500,7 +515,10 @@ async function acreditarDesdePago(fila: Record<string, unknown>): Promise<void> 
         if (!escrito) throw new Error(`Pago ${fila.id}: no se pudo acreditar el pase del instituto (${alcance})`)
       } else {
         // Una materia por mesa: hasta el día del turno que se pagó; sin turno (el calendario no lo tenía), como el pase de siempre.
-        const ok = !detalle.materia ? false : alcance === 'mesa_materia' && detalle.hasta ? await acreditarPaseHasta(userId, Number(detalle.materia), detalle.hasta) : await acreditarPase(userId, Number(detalle.materia))
+        const conFecha = alcance === 'mesa_materia' && Boolean(detalle.hasta)
+        const ok = !detalle.materia ? false : conFecha ? await acreditarPaseHasta(userId, Number(detalle.materia), String(detalle.hasta)) : await acreditarPase(userId, Number(detalle.materia))
+        // Como los de todas: un pase con fecha que no se pudo escribir deja el pago para reintentar y a la vista.
+        if (!ok && conFecha) throw new Error(`Pago ${fila.id}: no se pudo acreditar el pase de una materia por mesa`)
         if (!ok) {
           captureRouteFailure(new Error(`Pago ${fila.id}: pase sin materia personal de esa persona`), { endpoint: '/api/pagos/mercadopago', operation: 'paseSinMateria' })
         }

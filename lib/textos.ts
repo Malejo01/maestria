@@ -3896,6 +3896,10 @@ export const PAGAR = {
   sinPrecio: 'Ese plan todavía no tiene precio cargado.',
   montoCero: 'Con ese código no hay nada que pagar: escribile a Mauro y te lo acredita.',
   pedidoInvalido: 'Ese plan no existe.',
+  /** Borrador (COM4c): el pase del instituto durante el piloto. */
+  yaEsGratis: 'Esta materia es gratis durante el piloto. No hace falta pagar.',
+  /** Borrador (COM4c): ya tiene un pase que llega hasta el final de ese turno. */
+  yaTenesElPase: 'Ya tenés un pase que cubre este período. No hace falta pagar de nuevo.',
   /** BO2 · El pase se paga con esta declaración, en el momento de pagar (no al entrar a «Me preparo solo»). Texto para que Mauro apruebe. */
   declaracionAdulto: 'Soy mayor de 18 o un adulto responsable paga.',
   declaracionFalta: 'Tildá la declaración para poder pagar.',

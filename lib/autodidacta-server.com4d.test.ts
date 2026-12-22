@@ -58,7 +58,6 @@ describe('COM4d · leerMateriaPersonal y los pases del instituto', () => {
     expect(r?.ofertas?.map((o) => o.hasta)).toEqual(['2027-03-12', '2027-03-12', '2027-07-02'])
     expect(r?.ofertas?.[1]).toMatchObject({ montoLista: 2222, descuentoInstituto: 25 })
     expect(r?.paseDelInstituto).toBeUndefined()
-    expect(r?.deInstituto).toBe(true)
   })
 
   it('con el piloto vigente: ni ofertas ni consulta del calendario', async () => {
@@ -74,8 +73,13 @@ describe('COM4d · leerMateriaPersonal y los pases del instituto', () => {
     m.calendario.mockResolvedValue({ institucionId: 3, conCalendario: false, calendario: [] })
     const sinCalendario = await leerMateriaPersonal('cuenta-1', 7, HOY)
     expect(sinCalendario?.ofertas).toBeUndefined()
-    // Es del instituto: la pantalla no vuelve al pase de siempre.
-    expect(sinCalendario?.deInstituto).toBe(true)
+    // Sin ofertas la pantalla vuelve al pase de siempre (falla hacia lo que ya funciona): el servidor no manda nada del instituto.
+    expect(sinCalendario).not.toHaveProperty('deInstituto')
+  })
+
+  it('lee el pase del instituto una sola vez por carga', async () => {
+    await leerMateriaPersonal('cuenta-1', 7, HOY)
+    expect(m.consultas.filter((c) => c.q.includes('FROM pases_del_instituto')).length).toBe(1)
   })
 
   it('con un pase del instituto vigente: sin ofertas y devuelve el pase con su alcance', async () => {

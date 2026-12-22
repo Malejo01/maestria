@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** COM4c · La acreditación de los pases del instituto y el acceso que dan. Base simulada; datos ficticios. */
-const m = vi.hoisted(() => ({ sql: vi.fn(), tieneLa081: vi.fn(), consultas: [] as { q: string; v: unknown[] }[], pasesDelInstituto: { actual: null as string | null | 'falla' } }))
+const m = vi.hoisted(() => ({ captureRouteFailure: vi.fn(), sql: vi.fn(), tieneLa081: vi.fn(), consultas: [] as { q: string; v: unknown[] }[], pasesDelInstituto: { actual: null as string | null | 'falla' | 'cae' } }))
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
 vi.mock('@/lib/portal-institucion-server', () => ({ portalDeLaMateria: vi.fn(async () => null), institutoDeLaMateria: vi.fn(async () => null) }))
 vi.mock('@/lib/instituciones-calendario-server', () => ({ tieneLa081: m.tieneLa081 }))
-vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captureRouteFailure }))
 
-import { accesoParaGenerar, acreditarPaseDelInstituto, acreditarPaseHasta, leerMateriaPersonal } from './autodidacta-server'
+import { accesoParaGenerar, acreditarPaseDelInstituto, acreditarPaseHasta, leerMateriaPersonal, pasesVigentes } from './autodidacta-server'
 
 const unidades = [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Tema 1' }] }]
 const AGOTADO = { pase: null, quedan: { diagnostico: 0, practica: 0, simulacro: 0 } }
@@ -29,6 +29,7 @@ beforeEach(() => {
     m.consultas.push({ q, v })
     if (q.includes('pases_del_instituto') && q.includes('SELECT')) {
       if (m.pasesDelInstituto.actual === 'falla') throw faltaTabla
+      if (m.pasesDelInstituto.actual === 'cae') throw new Error('red caída')
       return [{ hasta: m.pasesDelInstituto.actual }]
     }
     if (q.includes('INSERT INTO pases_del_instituto')) return []
@@ -126,5 +127,32 @@ describe('COM4c · acreditarPaseDelInstituto (todas las materias)', () => {
     expect(await acreditarPaseDelInstituto({ ...pase, alcance: 'mesa_materia' as never })).toBe(false)
     expect(await acreditarPaseDelInstituto({ ...pase, hasta: '2027-02-30' })).toBe(false)
     expect(m.consultas.some((c) => c.q.includes('INSERT'))).toBe(false)
+  })
+})
+
+describe('COM4c (revisión) · las lecturas no se caen por el pase del instituto', () => {
+  it('un error que no es de migración se degrada a sin pase y se avisa; la lectura no lanza', async () => {
+    m.pasesDelInstituto.actual = 'cae'
+    await expect(accesoParaGenerar('cuenta-1', 7, HOY)).resolves.toMatchObject({ acceso: AGOTADO })
+    await expect(leerMateriaPersonal('cuenta-1', 7, HOY)).resolves.toMatchObject({ acceso: AGOTADO })
+    expect(m.captureRouteFailure).toHaveBeenCalled()
+  })
+  it('la consulta pide el instituto con el portal activo y la materia personal', async () => {
+    await accesoParaGenerar('cuenta-1', 7, HOY)
+    const q = m.consultas.find((c) => c.q.includes('pases_del_instituto'))?.q ?? ''
+    expect(q).toContain('portal_activo = TRUE')
+    expect(q).toContain('t.personal = TRUE')
+  })
+})
+
+describe('COM4c (revisión) · pasesVigentes', () => {
+  it('separa el pase de la materia del pase del instituto', async () => {
+    m.pasesDelInstituto.actual = '2027-07-30'
+    materiaDe = materia({ pase_hasta: '2027-04-10' })
+    expect(await pasesVigentes('cuenta-1', 7, HOY)).toEqual({ deLaMateria: '2027-04-10', delInstituto: '2027-07-30' })
+  })
+  it('un pase de la materia vencido no cuenta', async () => {
+    materiaDe = materia({ pase_hasta: '2027-03-01' })
+    expect(await pasesVigentes('cuenta-1', 7, HOY)).toEqual({ deLaMateria: null, delInstituto: null })
   })
 })

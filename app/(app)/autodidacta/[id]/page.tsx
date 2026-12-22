@@ -352,15 +352,17 @@ export default function MateriaAutodidactaPage() {
   // P2-1: con la caja del pase a la vista, «Practicá» sólo avisa (sin botón); si la caja no se muestra, queda el aviso con su botón.
   // COM4d: en la materia del instituto los pases del instituto reemplazan al de siempre; sin ofertas (sin precios, sin calendario) no hay caja.
   const ofertas = materia.ofertas ?? []
-  const sinPaseDeSiempre = Boolean(materia.deInstituto) || ofertas.length > 0
-  const cajaDelPaseVisible = !portal && !materia.pilotoGratis && (acceso.pase || !examenYaPaso(dias)) && (Boolean(acceso.pase) || !sinPaseDeSiempre || ofertas.length > 0)
+  // Las ofertas son por turno del calendario, no por la fecha del examen: con ofertas la caja se ve aunque el examen haya pasado. Sin ofertas, el pase de siempre (falla hacia lo que ya funciona).
+  const sinPaseDeSiempre = ofertas.length > 0
+  const hayCajaDelPase = !materia.pilotoGratis && Boolean(acceso.pase || sinPaseDeSiempre || !examenYaPaso(dias))
+  const cajaDelPaseVisible = !portal && hayCajaDelPase
   const delInstituto = materia.paseDelInstituto && acceso.pase && String(acceso.pase).slice(0, 10) === materia.paseDelInstituto.hasta ? materia.paseDelInstituto : null
   // CD8: el bloque del pase; sin resultados baja debajo de «Prefiero practicar sin diagnóstico» para que esa opción entre en el primer pantallazo.
   const bloqueDelPase = portal ? (
     // COM4d: el invitado del portal ve las ofertas y el botón de entrar (nunca un enlace de pago).
     ofertas.length > 0 && <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} invitado volverA={`/i/${portal.slug}`} />
   ) : (
-    !materia.pilotoGratis && (acceso.pase || !examenYaPaso(dias)) && (acceso.pase || !sinPaseDeSiempre || ofertas.length > 0) && (
+    hayCajaDelPase && (
           <div className="space-y-3">
           <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
             {acceso.pase ? (
