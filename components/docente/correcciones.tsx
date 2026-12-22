@@ -165,7 +165,7 @@ function TarjetaDeEnsayo({
       <div className="flex flex-wrap items-center gap-3">
         <Boton variante="secundario" onClick={sugerir} disabled={estado !== 'quieto'}>
           <Sparkles className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {estado === 'sugiriendo' ? T.sugiriendo : T.sugerir}
+          {estado === 'sugiriendo' ? T.sugiriendo : sugerida ? T.sugerirDeNuevo : T.sugerir}
         </Boton>
         {/* BM2a: el aviso sale sólo cuando hay una sugerencia, y no mientras se pide otra. */}
         {sugerida && estado === 'quieto' && <p className="nota text-texto-suave">{T.sugerida}</p>}

@@ -435,6 +435,75 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(screen.getByRole('button', { name: 'Aprobada: pregunta 1' }).getAttribute('aria-pressed')).toBe('true')
   })
 
+  it('EQB9.7 · la barra pegada es opaca y con borde', () => {
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+    const barra = document.querySelector('[data-titulo-de-la-pantalla]')?.closest('.sticky') as HTMLElement
+    expect(barra.className).toContain('bg-superficie-base')
+    expect(barra.className).not.toMatch(/bg-superficie-base\//)
+    expect(barra.className).toContain('border-borde')
+  })
+
+  describe('EQB9.7b · foco al entrar (opt-in)', () => {
+    const rotulo = () => document.querySelector('[data-titulo-de-la-pantalla]') as HTMLElement
+
+    it('sin `enfocarTitulo` el foco no se mueve', () => {
+      render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it('embebido (Mis tareas): el foco va al rótulo «Revisá y aprobá», un <p> sin rol ni aria-label', () => {
+      render(<TeacherQuizReview enfocarTitulo quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+      expect(document.activeElement).toBe(rotulo())
+      expect(rotulo().tagName).toBe('P')
+      expect(rotulo().textContent).toBe('Revisá y aprobá')
+      expect(rotulo().getAttribute('role')).toBeNull()
+      expect(rotulo().getAttribute('aria-label')).toBeNull()
+    })
+
+    it('modo página: el foco va al h1 del título, con tabIndex -1', () => {
+      render(<TeacherQuizReview enfocarTitulo tituloComoPagina quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+      const h1 = screen.getByRole('heading', { level: 1, name: dos.title })
+      expect(document.activeElement).toBe(h1)
+      expect(h1.getAttribute('tabindex')).toBe('-1')
+    })
+
+    it('si el foco ya está en un control de la pantalla, no se mueve', () => {
+      // Se simula que la docente ya tiene el foco en un botón de la pantalla cuando corre el efecto de montaje.
+      const real = Object.getOwnPropertyDescriptor(Document.prototype, 'activeElement')!
+      Object.defineProperty(document, 'activeElement', { configurable: true, get: () => document.querySelector('button') ?? document.body })
+      try {
+        render(<TeacherQuizReview enfocarTitulo quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+        expect(rotulo().ownerDocument.activeElement).toBe(document.querySelector('button'))
+      } finally {
+        delete (document as unknown as Record<string, unknown>).activeElement
+        Object.defineProperty(Document.prototype, 'activeElement', real)
+      }
+      expect(document.activeElement).not.toBe(rotulo())
+    })
+
+    it('si el foco quedó fuera de la pantalla (el botón que la abrió), sí cede al rótulo', () => {
+      const abrio = document.createElement('button')
+      document.body.appendChild(abrio)
+      abrio.focus()
+      render(<TeacherQuizReview enfocarTitulo quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+      expect(document.activeElement).toBe(rotulo())
+      abrio.remove()
+    })
+
+    it('dentro de un Dialog el foco es del diálogo, aunque se pida', async () => {
+      const { Dialog, DialogContent, DialogTitle } = await import('@/components/ui/dialog')
+      render(
+        <Dialog open>
+          <DialogContent>
+            <DialogTitle>Revisá</DialogTitle>
+            <TeacherQuizReview enfocarTitulo quiz={dos} onClose={() => {}} onSaved={() => {}} />
+          </DialogContent>
+        </Dialog>,
+      )
+      expect(document.activeElement).not.toBe(rotulo())
+    })
+  })
+
   it('LS195 · el nombre accesible de cada botón de la pregunta empieza con su texto visible', async () => {
     const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)

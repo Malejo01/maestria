@@ -5091,6 +5091,8 @@ export const ENSAYO = {
     respuesta: 'Respuesta',
     guia: 'Lo que tendría una respuesta completa',
     sugerir: 'Sugerir nota',
+    /** EQB9.7 · Con una sugerencia ya cargada, el botón no parece que no hizo nada. */
+    sugerirDeNuevo: 'Sugerir de nuevo',
     sugiriendo: 'Corrigiendo…',
     noSePudoSugerir: 'No se pudo sugerir la corrección. Corregila vos o probá de nuevo.',
     notaInvalida: 'La nota va de 0 a 10.',
