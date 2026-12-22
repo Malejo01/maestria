@@ -312,3 +312,35 @@ describe('EQB14.3 · tareas que ya están mandadas en el grupo', () => {
     expect(screen.queryByText(T.ficha.yaLaTiene)).toBeNull()
   })
 })
+
+describe('EQB15.3 · la tarea «para algunos» que ya incluye a esta persona', () => {
+  const conAsignadas = (assignments: unknown[]) => {
+    const original = fetch as unknown as (url: string, init?: RequestInit) => Promise<unknown>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (!init && url === '/api/teacher/classrooms/3/assignments') return { ok: true, status: 200, json: async () => ({ assignments }) }
+        return original(url, init)
+      }),
+    )
+  }
+  const paraVarios = (destinatarios: unknown[]) => ({ id: 50, teacher_quiz_id: 1, para_varios: true, destinatarios })
+
+  const casos: [string, { userId: string } | { invitacionId: number }, unknown][] = [
+    ['en la lista, con cuenta', { userId: 'u1' }, paraVarios([{ user_id: 'u1', invitation_id: null }])],
+    ['en la lista, por invitación', { invitacionId: 12 }, paraVarios([{ user_id: null, invitation_id: 12 }])],
+    ['asignada solo a ella', { userId: 'u1' }, { id: 51, teacher_quiz_id: 1, solo_user_id: 'u1' }],
+    ['asignada solo a su invitación', { invitacionId: 12 }, { id: 52, teacher_quiz_id: 1, solo_invitacion_id: 12 }],
+  ]
+  it.each(casos)('%s: dice «Ya la tiene» y no se puede elegir', async (_caso, destino, asignacion) => {
+    conAsignadas([asignacion])
+    await abrir(destino)
+    await screen.findByText(T.ficha.yaLaTieneElla)
+    const radio = screen.getByRole('radio') as HTMLInputElement
+    expect(radio.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(radio)
+    expect(radio.checked).toBe(false)
+    expect(screen.queryByRole('button', { name: T.ficha.mandar('Ana') })).toBeNull()
+    expect(screen.queryByText(T.ficha.yaLaTiene)).toBeNull()
+  })
+})
