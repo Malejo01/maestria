@@ -60,6 +60,8 @@ export function respuestaDelMotivo(motivo: MotivoSinTarea): { status: number; er
       return { status: 400, error: E.sinPrograma }
     case 'yaAsignada':
       return { status: 409, error: E.yaAsignada }
+    case 'yaCerro':
+      return { status: 409, error: E.yaCerro }
     case 'sin052':
       return { status: 409, error: E.sinActualizar }
     case 'grupoAjeno':
