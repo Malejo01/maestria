@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { borrarBorradoresDelNavegador } from '@/lib/borrador-tp'
+import { borrarTodosDe } from '@/lib/borrador-local'
 import { descartarPendientesDe } from '@/lib/guardado-pendiente'
 import { obtenerViewerId, viewerIdConocido } from '@/lib/viewer-cliente'
 
@@ -21,7 +22,11 @@ async function cerrarSesion() {
     id = await Promise.race([obtenerViewerId(), new Promise<null>((resolver) => setTimeout(() => resolver(null), ESPERA_DEL_ID_MS))]).catch(() => null)
   }
   try {
-    if (id) descartarPendientesDe(window.localStorage, id)
+    if (id) {
+      descartarPendientesDe(window.localStorage, id)
+      // EQB7.5: los borradores de formularios del docente también se van con quien cierra sesión (con la sesión vencida, no).
+      borrarTodosDe(window.localStorage, id)
+    }
   } catch {
     // Sin almacén no hay nada que descartar.
   }

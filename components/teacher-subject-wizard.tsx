@@ -4,6 +4,8 @@ import { Cargando } from '@/components/sistema/cargando'
 import { pedirJson } from '@/lib/pedir-json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
+import { useBorradorLocal } from '@/hooks/use-borrador-local'
+import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
 import { useAperturas } from '@/lib/use-aperturas'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
@@ -242,6 +244,33 @@ function armarArranque(programToEdit: TeacherProgram | null, initialPath: Exclud
   }
 }
 
+/** EQB7.5: lo que se guarda en el dispositivo: solo lo que la docente escribió o eligió. */
+interface BorradorDelAsistente {
+  subjectName: string
+  units: ProgramUnit[]
+  pedagogy: PedagogyProfile
+  nivel: Nivel | null
+  grado: string | null
+}
+
+/** EQB7.5: un borrador viejo o roto (otra forma) no se recupera ni rompe el asistente. */
+function esBorradorDelAsistente(v: unknown): boolean {
+  const b = v as Partial<BorradorDelAsistente> | null
+  if (!b || typeof b !== 'object') return false
+  if (typeof b.subjectName !== 'string' || !b.pedagogy || typeof b.pedagogy !== 'object') return false
+  if (b.nivel !== null && typeof b.nivel !== 'string') return false
+  if (b.grado !== null && typeof b.grado !== 'string') return false
+  if (!Array.isArray(b.units)) return false
+  return b.units.every(
+    (u) =>
+      !!u &&
+      typeof u.id === 'string' &&
+      typeof u.name === 'string' &&
+      Array.isArray(u.topics) &&
+      u.topics.every((t) => !!t && typeof t.id === 'string' && typeof t.name === 'string'),
+  )
+}
+
 function TeacherSubjectWizardConEstado({
   open,
   onOpenChange,
@@ -330,6 +359,30 @@ function TeacherSubjectWizardConEstado({
   const firmaDeAhora = useMemo(() => JSON.stringify([subjectName, units, pedagogy]), [subjectName, units, pedagogy])
   // Sucio mientras guarda: si el guardado falla, los cambios siguen sin guardar.
   useCambiosSinGuardar(open && firmaDeAhora !== firmaAlAbrir)
+  // EQB7.5 (LS479) · Lo que la docente escribió queda también en el dispositivo (7 días, atado a su cuenta) por si se corta la sesión.
+  const borrador = useBorradorLocal<BorradorDelAsistente>(
+    `materia-${programToEdit?.id ?? 'nueva'}`,
+    { subjectName, units, pedagogy, nivel, grado: gradoElegido },
+    {
+      activo: open,
+      sucio: firmaDeAhora !== firmaAlAbrir,
+      // Si la materia cambió en el servidor desde que se escribió el borrador, ya no corresponde.
+      firma: firmaAlAbrir,
+      validar: esBorradorDelAsistente,
+      alRecuperar: (b) => {
+        // Los ids de lo recuperado quedan en uso: lo que se agregue después no puede repetirlos.
+        for (const unit of b.units) {
+          usedIds.current.add(unit.id)
+          for (const topic of unit.topics) usedIds.current.add(topic.id)
+        }
+        setSubjectName(b.subjectName)
+        setUnits(b.units)
+        setPedagogy({ ...DEFAULT_PEDAGOGY, ...b.pedagogy })
+        setNivel(b.nivel)
+        setGrado(b.grado)
+      },
+    },
+  )
   // Lo que falta se dice en tono neutro hasta que la persona intenta pasar de paso sin completarlo.
   const [intentoFallido, setIntentoFallido] = useState(false)
   // Two collapsible ways to grow "Tu temario": start open on curriculum since
@@ -682,6 +735,7 @@ function TeacherSubjectWizardConEstado({
           ? A.actualizadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades'))
           : A.creadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades')),
       })
+      borrador.borrar()
       onOpenChange(false)
     } catch (error) {
       toast({ title: ERRORES.guardarMateria.titulo, description: textoDelError(error, ERRORES.guardarMateria.detalle) })
@@ -763,6 +817,8 @@ function TeacherSubjectWizardConEstado({
           </DialogTitle>
           <DialogDescription className="text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
         </DialogHeader>
+
+        <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado?.guardadoEl ?? null} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
 
         {/* BM2f: en el celular, una línea («Paso 3 de 4 · Temario») en vez de la barra de pasos en dos filas.
             LS127: en pantallas anchas la línea sigue montada pero `sm:sr-only` (no `sm:hidden`: display:none no se anuncia), así el cambio de paso lo lee el lector de pantalla. */}

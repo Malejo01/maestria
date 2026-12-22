@@ -4,6 +4,8 @@
  * aviso de sesión vencida y el texto que se ve dice qué hacer (nunca el código «sesion_vencida»).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+// EQB7.5: el borrador local toma el id de la sesión.
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Correcciones } from '@/components/docente/correcciones'
 import { FeedbackButton } from '@/components/feedback-button'
