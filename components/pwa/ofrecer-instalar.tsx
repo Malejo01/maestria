@@ -27,11 +27,14 @@ export function OfrecerInstalar({ intento, invitadoDelPortal = false }: { intent
       debeOfrecerInstalar({ terminados: contarTerminado(intento), yaOfrecido: yaSeOfrecio(), instalable: sePuedeInstalar(), instalada: estaInstalada(), celular: esCelularActual(), perderiaLaSesion: invitadoDelPortal && esIOS() }),
   )
 
-  useEffect(() => {
-    if (visible) marcarOfrecido()
-  }, [visible])
+  // DB3 · La sesión puede llegar después de montar (`loading` → `unauthenticated`): se deriva en cada render, no se decide una sola vez.
+  const perderiaLaSesion = invitadoDelPortal && esIOS()
 
-  if (!visible) return null
+  useEffect(() => {
+    if (visible && !perderiaLaSesion) marcarOfrecido()
+  }, [visible, perderiaLaSesion])
+
+  if (!visible || perderiaLaSesion) return null
   const ios = esIOS()
   return (
     <motion.section

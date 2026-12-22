@@ -74,4 +74,12 @@ describe('OfrecerInstalar', () => {
     render(<OfrecerInstalar intento="3" invitadoDelPortal />)
     expect(document.querySelector('[data-instalar]')).not.toBeNull()
   })
+
+  it('DB3 · si la sesión llega después de montar, la oferta ya mostrada se retira', () => {
+    usuario(IPHONE)
+    const { rerender } = render(<OfrecerInstalar intento="1" invitadoDelPortal={false} />)
+    expect(document.querySelector('[data-instalar]')).not.toBeNull()
+    rerender(<OfrecerInstalar intento="1" invitadoDelPortal />)
+    expect(document.querySelector('[data-instalar]')).toBeNull()
+  })
 })
