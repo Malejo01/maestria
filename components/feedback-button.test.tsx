@@ -309,3 +309,40 @@ describe('LS477 · el panel de reportar y una capa modal encima', () => {
     expect(disparador().getAttribute('aria-expanded')).toBe('false')
   })
 })
+
+describe('COM9f · el reporte pedido desde el control del cuestionario', () => {
+  it('abre el formulario y, al cerrarlo, el foco vuelve al control que lo pidió (no al flotante)', async () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    const { ReportarDesdeElCuestionario } = await import('./reportar-desde-el-cuestionario')
+    render(
+      <>
+        <ReportarDesdeElCuestionario />
+        <FeedbackButton />
+      </>,
+    )
+    const control = document.querySelector('[data-reportar-en-el-cuestionario]') as HTMLButtonElement
+    expect(control.getAttribute('aria-label')).toBe(REPORTAR.abrir)
+    control.focus()
+    act(() => {
+      control.click()
+    })
+    expect(disparador().getAttribute('aria-expanded')).toBe('true')
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' })
+    })
+    expect(disparador().getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(control)
+  })
+
+  it('con el flotante, el foco sigue volviendo al flotante', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    act(() => {
+      disparador().click()
+    })
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' })
+    })
+    expect(document.activeElement).toBe(disparador())
+  })
+})

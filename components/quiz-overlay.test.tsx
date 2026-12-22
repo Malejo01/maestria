@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 const { estado, acciones } = vi.hoisted(() => ({
   estado: { activeView: 'results', currentQuiz: {} as Record<string, unknown> },
@@ -16,7 +16,8 @@ vi.mock('./quiz-engine', () => ({ QuizEngine: () => null }))
 vi.mock('./results-screen', () => ({ ResultsScreen: () => null }))
 
 import { QuizOverlay } from './quiz-overlay'
-import { CUESTIONARIO_A_PANTALLA } from '@/lib/textos'
+import { CUESTIONARIO_A_PANTALLA, REPORTAR } from '@/lib/textos'
+import { EVENTO_ABRIR_REPORTE } from '@/lib/algo-no-anduvo'
 
 const quiz = (extra: Record<string, unknown> = {}) => ({
   config: { subject: 'mat', subjectName: 'Matemática', nivel: 'Secundario', grado: '2', topics: [{ id: 't1', name: 'Fracciones' }], ...extra },
@@ -140,5 +141,29 @@ describe('QuizOverlay · COM9b · diálogo modal con el foco atrapado', () => {
     expect(document.activeElement).toBe(abrir)
     app.remove()
     reporte.remove()
+  })
+})
+
+describe('QuizOverlay · COM9f · el reporte alcanzable dentro del diálogo', () => {
+  it('con la capa abierta hay un control de reportar DENTRO del role=dialog, de 44 px como mínimo', () => {
+    estado.activeView = 'results'
+    render(<QuizOverlay />)
+    const capa = screen.getByRole('dialog', { name: CUESTIONARIO_A_PANTALLA.etiqueta })
+    const control = screen.getByRole('button', { name: REPORTAR.abrir })
+    expect(capa.contains(control)).toBe(true)
+    expect(control.className).toContain('min-h-11')
+    expect(control.className).toContain('min-w-11')
+  })
+
+  it('al activarlo pide abrir el reporte, diciendo a quién devolver el foco', () => {
+    estado.activeView = 'results'
+    render(<QuizOverlay />)
+    const control = screen.getByRole('button', { name: REPORTAR.abrir })
+    const pedido = vi.fn()
+    window.addEventListener(EVENTO_ABRIR_REPORTE, pedido)
+    fireEvent.click(control)
+    window.removeEventListener(EVENTO_ABRIR_REPORTE, pedido)
+    expect(pedido).toHaveBeenCalledTimes(1)
+    expect((pedido.mock.calls[0][0] as CustomEvent).detail.volverA).toBe(control)
   })
 })
