@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react'
 import { Boton } from '@/components/sistema/boton'
+import { cn } from '@/lib/utils'
 import { TRASPASO_COMPARTIDO as T } from '@/lib/textos'
 
 /**
@@ -43,6 +44,7 @@ export function PreguntaDelTraspaso({
   alConfirmar,
   alNegar,
   ocupado = false,
+  className,
 }: {
   nombre: string | null
   /** El par opaco que devolvió el 409: la marca de «No soy …» queda atada a él. */
@@ -51,6 +53,8 @@ export function PreguntaDelTraspaso({
   /** Quien llama no manda nada al servidor: acá se deja la marca de la sesión y se avisa. */
   alNegar: () => void
   ocupado?: boolean
+  /** DD5: quien la pone en una columna alineada a la izquierda pasa `mx-0` (la tarjeta no se centra sola). */
+  className?: string
 }) {
   const idPregunta = useId()
   const pregunta = useRef<HTMLParagraphElement>(null)
@@ -61,8 +65,8 @@ export function PreguntaDelTraspaso({
   }, [])
 
   return (
-    <section role="region" aria-labelledby={idPregunta} className="mx-auto w-full max-w-md space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-pregunta-del-traspaso>
-      <p id={idPregunta} ref={pregunta} tabIndex={-1} className="cuerpo-s font-semibold text-texto">
+    <section role="region" aria-labelledby={idPregunta} className={cn('mx-auto w-full max-w-md space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4', className)} data-pregunta-del-traspaso>
+      <p id={idPregunta} ref={pregunta} tabIndex={-1} className="cuerpo-s rounded-sm font-semibold text-texto outline-offset-4">
         {T.pregunta(quien)}
       </p>
       <div className="flex flex-wrap gap-2">

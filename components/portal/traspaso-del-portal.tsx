@@ -72,6 +72,7 @@ export function TraspasoDelPortal({ slug }: { slug: string }) {
       nombre={pregunta.nombre}
       par={pregunta.par}
       ocupado={ocupado}
+      className="mx-0"
       alConfirmar={() => {
         setOcupado(true)
         void reclamar(true)
