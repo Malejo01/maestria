@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { PaginaDelGrupo, type GrupoDeLaPagina } from './pagina-del-grupo'
 import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
 
 /**
  * Tanda AF · AF1 (AC1). La cabecera de la página del grupo según la modalidad:
@@ -262,4 +263,25 @@ describe('PaginaDelGrupo · LS118 · el aviso se anuncia en una región que ya e
     await waitFor(() => expect(region.textContent).toBe(vc(T.codigoNuevo)))
     expect(document.querySelector('[data-anuncio]')).toBe(region)
   })
+})
+
+describe('PaginaDelGrupo — EQB17.3, decisión 20: el rótulo de la nota de tareas', () => {
+  for (const modalidad of ['particular', 'curso', null] as const) {
+    it(`${modalidad ?? 'sin leer'}`, async () => {
+      olvidarLecturas()
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad }, renovar: null }), { status: modalidad ? 200 : 500 })
+          if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+          return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: { studentCount: 1, groupAverage: 8, inactiveCount: 0 } }))
+        }),
+      )
+      dibujar()
+      const esperado = modalidad === 'particular' ? T.resumen.promedioParticular : T.resumen.promedio
+      expect(await screen.findByText(esperado)).toBeTruthy()
+      if (modalidad === 'particular') expect(screen.queryByText(T.resumen.promedio)).toBeNull()
+      olvidarLecturas()
+    })
+  }
 })

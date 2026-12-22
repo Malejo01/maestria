@@ -438,3 +438,26 @@ describe('«Mis tareas» · EQB16.2b', () => {
     expect(dialogoDeMandar).toHaveBeenLastCalledWith(expect.objectContaining({ quiz, leerSiYaEsta: true }))
   })
 })
+
+describe('EQB17.3 · una tarea cerrada dice «Cerrada en…»', () => {
+  const ayer = new Date(Date.now() - 86_400_000).toISOString()
+  const manana = new Date(Date.now() + 86_400_000).toISOString()
+  const grupo = (id: number, nombre: string, hasta: string | null, alumnos: number | null = null) => ({ classroomId: id, grupo: nombre, hasta, desde: null as string | null, alumnos })
+  const linea = (mandadas: TeacherQuiz['mandadas']) => {
+    render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
+    return document.querySelector('[data-mandada-a]')!.textContent
+  }
+
+  it.each([
+    ['un grupo cerrado', [grupo(1, '2.º A', ayer)], 'Cerrada en 2.º A'],
+    ['dos grupos cerrados', [grupo(1, '3.º B', ayer), grupo(2, '2.º A', ayer)], 'Cerrada en 2 grupos: 3.º B, 2.º A'],
+    ['tres grupos cerrados', [grupo(1, '3.º B', ayer), grupo(2, '2.º A', ayer), grupo(3, '1.º C', ayer)], 'Cerrada en 3 grupos: 3.º B, 2.º A y +1'],
+    ['cerrada, a algunos alumnos', [grupo(1, '3.º B', ayer, 2)], 'Cerrada · mandada a 2 alumnos'],
+    ['cerrada, materia de la particular', [{ ...grupo(1, 'Historia', ayer), oculto: true, total: 1, nombres: ['Lucía'] }], 'Cerrada · mandada a Lucía'],
+    ['una cerrada y otra abierta', [grupo(1, '3.º B', ayer), grupo(2, '2.º A', manana)], 'Mandada a 2 grupos: 3.º B, 2.º A'],
+    ['una cerrada y otra sin límite', [grupo(1, '3.º B', ayer), grupo(2, '2.º A', null)], 'Mandada a 2 grupos: 3.º B, 2.º A'],
+    ['todavía abierta', [grupo(1, '3.º B', manana)], 'Mandada a 3.º B'],
+  ])('%s', (_caso, mandadas, esperado) => {
+    expect(linea(mandadas)).toBe(esperado)
+  })
+})

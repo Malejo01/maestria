@@ -373,3 +373,72 @@ describe('MandarAUnAlumno · EQB16.4, decisión 20', () => {
     })
   }
 })
+
+describe('MandarAUnAlumno · EQB17.3, decisión 20: carga y errores', () => {
+  const E = T.errores
+  const servidor = (modalidad: 'particular' | 'curso' | null, alMandar: string) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') return { ok: false, status: 409, json: async () => ({ error: alMandar }) }
+        const cuerpo = url.startsWith('/api/teacher/mandar-a-alumno')
+          ? { disponible: true, permitido: true, grupos: [GRUPO_A] }
+          : url.startsWith('/api/teacher/quizzes')
+            ? { quizzes: TAREAS }
+            : url === '/api/teacher/plan'
+              ? modalidad && { plan: { modalidad } }
+              : { assignments: [] }
+        return { ok: cuerpo !== null, status: cuerpo === null ? 500 : 200, json: async () => cuerpo }
+      }),
+    )
+
+  for (const modalidad of ['particular', 'curso', null] as const) {
+    const particular = modalidad === 'particular'
+    const casos = [
+      ['yaAsignada', E.yaAsignada, particular ? E.yaAsignadaParticular : E.yaAsignada],
+      ['alumnoAjeno', E.alumnoAjeno, particular ? E.alumnoAjenoParticular : E.alumnoAjeno],
+      ['yaCerro', E.yaCerro, particular ? E.yaCerroParticular : E.yaCerro],
+    ] as const
+    it.each(casos)(`${modalidad ?? 'sin leer'}: error %s`, async (_caso, delServidor, esperado) => {
+      olvidarLecturas()
+      servidor(modalidad, delServidor)
+      await abrir()
+      fireEvent.click(await screen.findByLabelText(/Tarea de Física/))
+      fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+      await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(esperado))
+      if (particular) expect(screen.getByRole('alert').textContent).not.toMatch(/grupo/i)
+      olvidarLecturas()
+    })
+  }
+
+  it('el texto de carga de la particular no dice «grupo»', () => {
+    expect(T.ficha.cargandoParticular).not.toMatch(/grupo/i)
+  })
+})
+
+describe('MandarAUnAlumno · EQB17.3, la nota del plan Aula', () => {
+  const inicial = (disponible: boolean, permitido: boolean, grupos = [GRUPO_A]) => ({ disponible, permitido, grupos, tareas: TAREAS })
+  const montar = (datos: ReturnType<typeof inicial>, armarHref = '/teacher?seccion=tareas') =>
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref={armarHref} inicial={datos} />)
+
+  it('plan Aula: sin el botón de mandar, se explica; armar sigue estando', () => {
+    montar(inicial(true, false))
+    expect(screen.getByText(T.ficha.soloPlanParticular)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
+    expect(screen.getByRole('link', { name: T.ficha.armarNueva })).toBeTruthy()
+  })
+
+  it('plan Aula sin destino para armar: queda la nota sola', () => {
+    render(<MandarAUnAlumno destino={{ invitacionId: 12 }} nombre="Ana" inicial={inicial(true, false, [])} />)
+    expect(screen.queryByText(T.ficha.soloPlanParticular)).toBeNull()
+  })
+
+  it.each([
+    ['con permiso', inicial(true, true)],
+    ['sin la 052', inicial(false, false)],
+    ['sin grupos abiertos', inicial(true, false, [])],
+  ])('%s: sin nota', (_caso, datos) => {
+    montar(datos)
+    expect(screen.queryByText(T.ficha.soloPlanParticular)).toBeNull()
+  })
+})

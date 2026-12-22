@@ -7,7 +7,8 @@ import { caminoAlMandar, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { REVISA_Y_APROBA } from '@/lib/textos'
 import { notaConEscala } from '@/lib/nota'
 import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
-import { lineaMandada, tareaDesdeFila, yaSeMando } from '@/lib/tarea-docente'
+import { lineaMandada, tareaDesdeFila, yaSeMando, type MandadaA } from '@/lib/tarea-docente'
+import { estaCerrada } from '@/lib/classrooms'
 import { pedirJson } from '@/lib/pedir-json'
 import { DUPLICAR_TAREA } from '@/lib/textos'
 import { EXAMEN_IMPRESO, EXPORTAR_MOODLE, TAREA_IMPRESA } from '@/lib/textos'
@@ -380,9 +381,9 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                             {materiaDeTarea(quiz)} · {T.preguntas(quiz.questionCount)} · {T.modo[quiz.mode]}
                           </p>
                           <TemasDeTarea temas={quiz.selectedTopics.map((topic) => topic?.name)} />
-                          {lineaMandada(quiz.mandadas, ahora) && (
+                          {lineaDeEnvio(quiz.mandadas, ahora) && (
                             <p className="cuerpo-s mt-1 text-texto" data-mandada-a>
-                              {lineaMandada(quiz.mandadas, ahora)}
+                              {lineaDeEnvio(quiz.mandadas, ahora)}
                             </p>
                           )}
                           {/* EQB1.2 · Una tarea mandada se sigue desde su tarjeta: lleva a «Quién hizo» de esa tarea. */}
@@ -569,6 +570,15 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
       />
     </>
   )
+}
+
+/** EQB17.3 · «Mandada a…», o «Cerrada…» cuando ya cerró en TODOS los envíos (con uno abierto o sin límite, sigue «Mandada a…»). */
+function lineaDeEnvio(mandadas: MandadaA[] | undefined, ahora: Date): string | null {
+  const linea = lineaMandada(mandadas, ahora)
+  if (!linea || !mandadas?.every((m) => estaCerrada({ dueAt: m.hasta }, ahora.getTime()))) return linea
+  // Solo a grupos enteros se dice «en»; con alumnos sueltos (o la materia de la particular) se conserva a quiénes.
+  const aGruposEnteros = mandadas.every((m) => m.alumnos === null && !(m.oculto && (m.total ?? 0) > 0))
+  return aGruposEnteros ? T.cerradaEn(mandadas.map((m) => m.grupo)) : T.cerradaMandada(linea)
 }
 
 /**
