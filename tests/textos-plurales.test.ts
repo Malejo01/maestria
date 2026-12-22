@@ -29,6 +29,7 @@ export const EXCEPCIONES: Record<string, string> = {
   'REPORTE_DOS.todaviaNoEntro.varios': 'Va junto a `uno`: solo se usa con 2 o más alumnos.',
   'INICIO_DOCENTE.entregaron.muchos': 'Va junto a `uno`/`algunos`: solo se usa con muchos alumnos.',
   'INICIO_DOCENTE.sinPracticar.muchos': 'Va junto a `uno`/`algunos`: solo se usa con muchos alumnos.',
+  'ERRORES_API_CON_DATO.nombreDeGrupoMuyLargo': 'EQB5.3: el máximo es un tope grande y fijo (nunca 1); el recorrido lo prueba con 1 igual.',
   'AVISO_DE_REPORTE.varios': 'Va junto a `uno`: solo se usa con 2 o más reportes.',
   'PANTALLA_DE_RESULTADOS.correctasDeTotal': 'LS496: movido sin cambiar la redacción. «1 de 1 correctas» ya se leía así en la pantalla de resultados (un cuestionario de una pregunta); queda anotado para Mauro.',
 }

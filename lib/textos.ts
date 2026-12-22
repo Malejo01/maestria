@@ -1906,6 +1906,9 @@ export const DIAGNOSTICO_DEL_CURSO = {
   queReporte: 'el reporte',
   noSePudoCargar: 'No se pudo cargar el reporte.',
   sinDatos: 'Sin datos.',
+  volverAlPanel: 'Volver al panel',
+  titulo: 'Diagnóstico del 10 de agosto de 2026',
+  sinNombres: 'Sin nombres: esto es para planificar el curso.',
 } as const
 
 /** LS15 · La sección «Errores que se repiten» (la pestaña de Mi progreso y su vista previa): el mismo nombre en todos lados. */
@@ -5838,6 +5841,14 @@ export const PORTAL_MATERIA = {
  * LS417 · Los textos de error que las rutas de la API devuelven en `error:` y que se repiten (3 veces o más). Voseo, sin tecnicismos,
  * diciendo qué hacer. `tests/errores-de-la-api.test.ts` falla si una ruta repite uno de estos literales en vez de usar la constante.
  */
+/** EQB5.3 · Errores de la API que llevan un dato (van aparte de ERRORES_API, que es todo texto fijo). */
+export const ERRORES_API_CON_DATO = {
+  /** EQB5.3 · El nombre de un grupo con más caracteres que el máximo. */
+  nombreDeGrupoMuyLargo: (maximo: number) => `El nombre del grupo puede tener hasta ${maximo} caracteres.`,
+  /** EQB5.3 · Regenerar una pregunta que no está en el cuestionario. */
+  preguntaNoExiste: (indice: number) => `La pregunta ${indice} no existe en este cuestionario`,
+} as const
+
 export const ERRORES_API = {
   soloDocentes: 'Esto es solo para docentes. Entrá con tu cuenta de docente.',
   /** LS430 · Un alumno con sesión que llega a una ruta de docente (lo sabe el proxy por el rol de la sesión): no le sirve «entrá con tu cuenta». */
