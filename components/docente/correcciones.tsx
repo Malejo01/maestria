@@ -122,7 +122,7 @@ function TarjetaDeEnsayo({
         >
           <span className="min-w-0 space-y-0.5">
             <span className="cuerpo-l block text-texto">{ensayo.alumno}</span>
-            {!abierta && <span className="nota block truncate text-texto-suave">{ensayo.respuesta}</span>}
+            {!abierta && <span className="nota block truncate text-texto-suave" title={ensayo.respuesta}>{ensayo.respuesta}</span>}
           </span>
           <ChevronDown className={`size-4 shrink-0 ${abierta ? 'rotate-180' : ''}`} aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         </button>
@@ -312,7 +312,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
         return (
           <section key={g.clave} className="space-y-3" data-pregunta="">
             <header className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4">
-              <p className="nota text-texto-suave">
+              <p className="nota text-texto">
                 {primero.grupo} · {T.tarea(primero.tarea)}
               </p>
               <h2 tabIndex={-1} data-titulo-de-pregunta={primero.respuestaId} className="cuerpo-l whitespace-pre-line text-texto outline-none">
@@ -321,13 +321,13 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
               </h2>
               {primero.guia && (
                 <div className="space-y-1">
-                  <h4 className="nota font-semibold text-texto">{T.guia}</h4>
-                  <p className="cuerpo-s whitespace-pre-line text-texto-suave">{primero.guia}</p>
+                  <h3 className="nota font-semibold text-texto">{T.guia}</h3>
+                  <p className="cuerpo-s whitespace-pre-line text-texto">{primero.guia}</p>
                 </div>
               )}
               {primero.rubrica.length > 0 && (
                 <div className="space-y-1">
-                  <h4 className="nota font-semibold text-texto">{T.criterios}</h4>
+                  <h3 className="nota font-semibold text-texto">{T.criterios}</h3>
                   <ul className="list-disc space-y-0.5 pl-5 cuerpo-s text-texto">
                     {primero.rubrica.map((c, i) => (
                       <li key={i}>{c.criterio}</li>
