@@ -67,8 +67,8 @@ test('el admin abre el informe del Instituto Demo y ve la nota, el período y la
   const materias = await hoja.locator('[data-materia]').count()
   if (materias === 0) await expect(hoja.locator('[data-informe-vacio]')).toBeVisible()
   else await expect(hoja.locator('[data-materia]').first().getByRole('heading', { level: 4, name: T.aprobados, exact: true })).toBeVisible()
-  // Cada cifra que se ve es un número o «<5»: nunca un 1, 2, 3 o 4 suelto en las columnas de personas.
-  const cifras = await hoja.locator('[data-materia] dl dd').allInnerTexts()
+  // Cada cifra de PERSONAS es un número o «<5»: nunca un 1, 2, 3 o 4 suelto. La mediana de prácticas por alumno no es un conteo de personas.
+  const cifras = await hoja.locator('[data-materia] dl > div').filter({ hasNotText: T.columnas.practicasPorAlumno }).locator('dd').allInnerTexts()
   for (const c of cifras) expect(c.trim(), 'una cifra de 1 a 4 sin suprimir').not.toMatch(/^[1-4]$/)
 })
 

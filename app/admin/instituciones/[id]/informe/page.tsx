@@ -50,7 +50,7 @@ export default async function InformeDelPilotoPage({ params, searchParams }: { p
         instituto={inst.nombre}
         periodo={periodo}
         generado={fechaDeDiaAR(hoy)}
-        turnos={calendario.map((t, i) => ({ nombre: t.nombre, href: `${base}?turno=${i}`, activo: ventana.origen === 'turno' && ventana.turno === t.nombre }))}
+        turnos={calendario.map((t, i) => ({ nombre: t.nombre, href: `${base}?turno=${i}`, activo: ventana.indice === i }))}
         hrefTodo={base}
         hrefVolver={`/admin/instituciones/${inst.id}`}
         turnoElegido={ventana.origen === 'turno'}

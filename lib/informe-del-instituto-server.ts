@@ -1,13 +1,15 @@
 import { sql } from '@/lib/db'
 import { diaIsoAR } from '@/lib/fecha-ar'
-import type { TurnoDelCalendario } from '@/lib/instituciones-calendario'
 import {
-  CONSULTA_APROBADOS_DEL_PILOTO, CONSULTA_HAY_078, CONSULTA_HAY_082, CONSULTA_HAY_OPINIONES, CONSULTA_PRACTICAS_POR_ALUMNO, CONSULTA_TEMAS_DEL_PILOTO,
-  aprobadosDelPiloto, consultaDelPiloto, informeDelPiloto, practicasPorAlumno, temasMasFlojos,
+  CONSULTA_HAY_078, CONSULTA_HAY_082, CONSULTA_HAY_OPINIONES,
+  aprobadosDelPiloto, informeDelPiloto, practicasPorAlumno, temasMasFlojos,
   type AprobadosDelPiloto, type Conteo, type EncuestaDelPiloto, type FilaDeTema, type FilaDelPiloto, type PasoDelPiloto, type SIN_DATO_APROBADOS,
   type TemaFlojo,
 } from '@/lib/lectura-del-piloto'
+import { consultasDelInforme, type VentanaDelInforme } from '@/lib/informe-del-instituto'
 import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+
+export { DIAS_SIN_CALENDARIO, consultasDelInforme, turnoDeLaUrl, ventanaDelInforme, type ConsultaDelInforme, type VentanaDelInforme } from '@/lib/informe-del-instituto'
 
 /**
  * COM7 · La lectura para el informe del piloto de un instituto. SOLO CUENTA: reusa la consulta de CU1 (`lib/lectura-del-piloto.ts`,
@@ -17,40 +19,6 @@ import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migra
  * Válvulas: sin la 082 los aprobados salen «sin dato (falta la 082)», sin la 078 el TP, sin la 072 la encuesta; sin la 081 la ventana
  * es de 90 días. Sin la 071 la lectura devuelve 'sin_migracion'.
  */
-
-export const DIAS_SIN_CALENDARIO = 90
-
-export interface VentanaDelInforme {
-  /** AAAA-MM-DD, día argentino. */
-  desde: string
-  hasta: string
-  /** El nombre del turno elegido; null si la ventana es el piloto entero. */
-  turno: string | null
-  origen: 'piloto' | 'turno' | 'ultimos_dias'
-}
-
-function restarDias(ymd: string, dias: number): string {
-  const [a, m, d] = ymd.split('-').map(Number)
-  return new Date(Date.UTC(a, m - 1, d - dias)).toISOString().slice(0, 10)
-}
-
-/**
- * La ventana del informe: un turno del calendario (por su posición en la lista ordenada) o el piloto, desde el `desde` del primer
- * turno hasta hoy. Sin calendario, o si el piloto todavía no empezó, los últimos 90 días.
- */
-export function ventanaDelInforme(calendario: readonly TurnoDelCalendario[], turno: number | null, hoy: string): VentanaDelInforme {
-  const elegido = turno !== null && Number.isInteger(turno) ? calendario[turno] : undefined
-  if (elegido) return { desde: elegido.desde, hasta: elegido.hasta, turno: elegido.nombre, origen: 'turno' }
-  const primero = [...calendario].sort((a, b) => a.desde.localeCompare(b.desde))[0]
-  if (primero && primero.desde <= hoy) return { desde: primero.desde, hasta: hoy, turno: null, origen: 'piloto' }
-  return { desde: restarDias(hoy, DIAS_SIN_CALENDARIO), hasta: hoy, turno: null, origen: 'ultimos_dias' }
-}
-
-/** Lo que llega por `?turno=`: un entero de 0 a 11, o null. */
-export function turnoDeLaUrl(valor: string | string[] | undefined): number | null {
-  if (typeof valor !== 'string' || !/^\d{1,2}$/.test(valor)) return null
-  return Number(valor)
-}
 
 export function hoyDelInforme(ahora: Date = new Date()): string {
   return diaIsoAR(ahora)
@@ -102,14 +70,15 @@ export async function leerInformeDelInstituto(institucionId: number, ventana: Ve
       hay(CONSULTA_HAY_OPINIONES, 'tieneLa072ParaElInforme'),
       tieneLaTablaDeResultados(),
     ])
-    const parametros = [ventana.desde, institucionId, ventana.hasta]
-    const [filas, practicas, temas, aprobados, nombres] = (await Promise.all([
-      sql.query(consultaDelPiloto({ tp: tpDisponible, encuesta: encuestaDisponible, fechas: true }), parametros),
-      sql.query(CONSULTA_PRACTICAS_POR_ALUMNO, parametros),
-      sql.query(CONSULTA_TEMAS_DEL_PILOTO, parametros),
-      hay082 ? sql.query(CONSULTA_APROBADOS_DEL_PILOTO, [...parametros, ventana.turno]) : Promise.resolve([]),
-      sql`SELECT id, nombre FROM programas_compartidos WHERE institucion_id = ${institucionId}`,
-    ])) as [FilaDelPiloto[], { programa_id: number; practicas: number }[], (FilaDeTema & { programa_id: number })[], { programa_id: number; aprobe: number; no_aprobe: number; no_rendi: number }[], { id: number; nombre: string }[]]
+    // Todas las lecturas van juntas en UNA transacción READ ONLY (como el script de CU1): la base misma rechaza cualquier escritura.
+    const consultas = consultasDelInforme({ tp: tpDisponible, encuesta: encuestaDisponible, hay082, institucionId, ventana })
+    const resultados = (await sql.transaction((txn) => consultas.map((c) => txn.query(c.texto, c.parametros)), { readOnly: true })) as unknown as Record<string, unknown>[][]
+    const de = (nombre: string) => (resultados[consultas.findIndex((c) => c.nombre === nombre)] ?? []) as never[]
+    const filas = de('piloto') as FilaDelPiloto[]
+    const practicas = de('practicas') as { programa_id: number; practicas: number }[]
+    const temas = de('temas') as (FilaDeTema & { programa_id: number })[]
+    const aprobados = de('aprobados') as { programa_id: number; aprobe: number; no_aprobe: number; no_rendi: number }[]
+    const nombres = de('nombres') as { id: number; nombre: string }[]
 
     const informe = informeDelPiloto(filas, { dias: 0, tpDisponible, encuestaDisponible })
     const nombreDe = new Map(nombres.map((p) => [Number(p.id), String(p.nombre ?? '')]))

@@ -9,7 +9,7 @@ const materia = (o: Partial<MateriaDelInforme> = {}): MateriaDelInforme => ({
   opinion: { segundaPractica: { respuestas: 6, promedio: 4.25 }, postExamen: { respuestas: '<5', promedio: null } },
   tp: 'sin dato (falta la 078)', aprobados: { aprobe: '<5', noAprobe: '<5', noRendi: 0 }, ...o,
 })
-const informe = (programas: MateriaDelInforme[]): InformeDelInstituto => ({ institucionId: 7, ventana: { desde: '2026-10-01', hasta: '2026-12-22', turno: null, origen: 'piloto' }, hay082: true, programas })
+const informe = (programas: MateriaDelInforme[]): InformeDelInstituto => ({ institucionId: 7, ventana: { desde: '2026-10-01', hasta: '2026-12-22', turno: null, indice: null, origen: 'piloto' }, hay082: true, programas })
 const dibujar = (programas: MateriaDelInforme[], turnos: { nombre: string; href: string; activo: boolean }[] = []) =>
   renderToStaticMarkup(<InformeDelPiloto instituto="Instituto Demo" periodo="Todo el piloto" generado="22 de diciembre de 2026" turnos={turnos} hrefTodo="/x" hrefVolver="/v" turnoElegido={false} informe={informe(programas)} />)
 

@@ -36,7 +36,7 @@ hechos AS (
          COUNT(*) FILTER (WHERE r.tipo = 'practica') AS practicas,
          COUNT(r.id) AS resultados
   FROM materias m
-  LEFT JOIN autodidacta_resultados r ON r.program_id = m.materia
+  LEFT JOIN autodidacta_resultados r ON r.program_id = m.materia__FILTRO_R__
   GROUP BY m.materia
 ),
 por_materia AS (
@@ -88,15 +88,24 @@ const ENCUESTA_SIN_TABLA = `encuesta AS (
 
 const VENTANA_EN_DIAS = 'AND tp.created_at > NOW() - make_interval(days => $1::int)'
 
-/** COM7 · La ventana en fechas (día argentino de creación de la materia): $1 = desde, $3 = hasta (AAAA-MM-DD). */
-export const VENTANA_EN_FECHAS = `AND (tp.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date BETWEEN $1::date AND $3::date`
+const DIA_AR = "'America/Argentina/Buenos_Aires'"
+
+/** COM7 · Un resultado dentro de la ventana: su día argentino cae entre $1 (desde) y $3 (hasta), AAAA-MM-DD. `r` es autodidacta_resultados. */
+export const RESULTADO_EN_FECHAS = `(r.creado_el AT TIME ZONE ${DIA_AR})::date BETWEEN $1::date AND $3::date`
+
+/** COM7 · La materia ya existía al terminar la ventana (creada hasta el `hasta`). Sin cota inferior: la ventana mide actividad, no el alta. */
+export const CREADA_HASTA = `(tp.created_at AT TIME ZONE ${DIA_AR})::date <= $3::date`
+
+/** COM7 · La ventana en fechas mide ACTIVIDAD: materias creadas hasta el `hasta` con algún resultado dentro de la ventana. */
+export const VENTANA_EN_FECHAS = `AND ${CREADA_HASTA}
+    AND EXISTS (SELECT 1 FROM autodidacta_resultados r WHERE r.program_id = tp.id AND ${RESULTADO_EN_FECHAS})`
 
 /**
  * Arma la consulta según qué tablas opcionales existen. `programas_compartidos` (071) es obligatoria.
  * Por defecto la ventana son los últimos `$1` días (el script de CU1); con `fechas`, de `$1` a `$3` (el informe de COM7).
  */
 export function consultaDelPiloto(opciones: { tp: boolean; encuesta: boolean; fechas?: boolean }): string {
-  const base = PARTE_COMUN.replace('__VENTANA__', () => (opciones.fechas ? VENTANA_EN_FECHAS : VENTANA_EN_DIAS)).replace('__ENCUESTA__', opciones.encuesta ? ENCUESTA_CON_TABLA : ENCUESTA_SIN_TABLA)
+  const base = PARTE_COMUN.replace('__VENTANA__', () => (opciones.fechas ? VENTANA_EN_FECHAS : VENTANA_EN_DIAS)).replace('__FILTRO_R__', () => (opciones.fechas ? ` AND ${RESULTADO_EN_FECHAS}` : '')).replace('__ENCUESTA__', opciones.encuesta ? ENCUESTA_CON_TABLA : ENCUESTA_SIN_TABLA)
   return opciones.tp
     ? base
       .replace('__COLUMNA_TP__', ', (SELECT COUNT(*) FROM trabajos_entregados te WHERE te.program_id = m.materia) > 0 AS con_tp')
@@ -269,38 +278,45 @@ export const MINIMO_DE_PERSONAS_POR_TEMA = 5
 export const TOPE_DE_TEMAS_FLOJOS = 3
 
 /** La ventana en fechas, ya sin el resto de la consulta: las tres consultas de abajo la comparten con `consultaDelPiloto({ fechas })`. */
-const MATERIAS_EN_FECHAS = PARTE_COMUN.slice(0, PARTE_COMUN.indexOf(',\nhechos AS')).replace('__VENTANA__', () => VENTANA_EN_FECHAS)
+const MATERIAS_ANTES_DE_HECHOS = PARTE_COMUN.slice(0, PARTE_COMUN.indexOf(',\nhechos AS'))
+const MATERIAS_EN_FECHAS = MATERIAS_ANTES_DE_HECHOS.replace('__VENTANA__', () => VENTANA_EN_FECHAS)
+/** Para los aprobados: las materias creadas hasta el `hasta`, con o sin actividad en la ventana (el «¿Cómo te fue?» llega después de practicar). */
+const MATERIAS_HASTA_EL_FINAL = MATERIAS_ANTES_DE_HECHOS.replace('__VENTANA__', () => `AND ${CREADA_HASTA}`)
 
 /** Una fila por materia que practicó (sin id de la materia ni de la persona): cuántas prácticas hizo. $1 desde, $2 instituto o NULL, $3 hasta. */
 export const CONSULTA_PRACTICAS_POR_ALUMNO = `${MATERIAS_EN_FECHAS}
 SELECT m.programa AS programa_id, COUNT(r.id)::int AS practicas
 FROM materias m
-JOIN autodidacta_resultados r ON r.program_id = m.materia AND r.tipo = 'practica'
+JOIN autodidacta_resultados r ON r.program_id = m.materia AND r.tipo = 'practica' AND ${RESULTADO_EN_FECHAS}
 GROUP BY m.programa, m.materia`
 
 /** Una fila por programa y tema: aciertos, respuestas y a cuántas personas distintas corresponden. Mismos parámetros. */
 export const CONSULTA_TEMAS_DEL_PILOTO = `${MATERIAS_EN_FECHAS}
 SELECT m.programa AS programa_id,
        MIN(t.elem->>'tema') AS tema,
-       SUM((t.elem->>'correctas')::int)::int AS correctas,
-       SUM((t.elem->>'total')::int)::int AS total,
+       SUM((t.elem->>'correctas')::numeric)::int AS correctas,
+       SUM((t.elem->>'total')::numeric)::int AS total,
        COUNT(DISTINCT m.materia)::int AS personas
 FROM materias m
-JOIN autodidacta_resultados r ON r.program_id = m.materia
+JOIN autodidacta_resultados r ON r.program_id = m.materia AND ${RESULTADO_EN_FECHAS}
 CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.por_tema) = 'array' THEN r.por_tema ELSE '[]'::jsonb END) AS t(elem)
-WHERE (t.elem->>'tema') IS NOT NULL AND COALESCE((t.elem->>'total')::int, 0) > 0
+WHERE (t.elem->>'tema') IS NOT NULL
+  AND jsonb_typeof(t.elem->'total') = 'number' AND jsonb_typeof(t.elem->'correctas') = 'number'
+  AND (t.elem->>'total')::numeric > 0
 GROUP BY m.programa, lower(btrim(t.elem->>'tema'))`
 
 /**
  * Los resultados de examen (migración 082): el último de cada materia, o el de un turno ($4 = nombre del turno, o NULL).
  * Solo cuenta: no sale ni el id de la materia ni el de la persona.
  */
-export const CONSULTA_APROBADOS_DEL_PILOTO = `${MATERIAS_EN_FECHAS},
+export const CONSULTA_APROBADOS_DEL_PILOTO = `${MATERIAS_HASTA_EL_FINAL},
 ultimo AS (
   SELECT DISTINCT ON (x.materia_id) x.materia_id, x.resultado
   FROM resultados_de_examen x
   JOIN materias m ON m.materia = x.materia_id
-  WHERE $4::text IS NULL OR x.turno = $4::text
+  WHERE $4::text IS NULL
+     OR x.turno = $4::text
+     OR (CASE WHEN x.turno ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN x.turno::date END) BETWEEN $1::date AND $3::date
   ORDER BY x.materia_id, x.creado_el DESC
 )
 SELECT m.programa AS programa_id,

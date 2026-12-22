@@ -93,3 +93,49 @@ describe('COM7 · el módulo de la lectura solo lee', () => {
     expect(fuente).not.toMatch(/\b(insert|update|delete)\b/i)
   })
 })
+
+describe('COM7 · la ventana mide actividad, no el alta', () => {
+  const fechas = consultaDelPiloto({ tp: true, encuesta: true, fechas: true })
+  it('una materia creada en diciembre que practicó en la mesa cuenta: sin cota inferior por alta, y con la actividad dentro de la ventana', () => {
+    for (const q of [fechas, CONSULTA_PRACTICAS_POR_ALUMNO, CONSULTA_TEMAS_DEL_PILOTO]) {
+      expect(q).toContain("(tp.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date <= $3::date")
+      expect(q).not.toMatch(/tp\.created_at[^\n]*(>=|>|BETWEEN)/)
+      expect(q).toContain("(r.creado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date BETWEEN $1::date AND $3::date")
+    }
+  })
+  it('«practicaron» y los diagnósticos de la consulta principal cuentan solo resultados de la ventana', () => {
+    expect(fechas).toContain('LEFT JOIN autodidacta_resultados r ON r.program_id = m.materia AND (r.creado_el')
+    expect(fechas).toContain('EXISTS (SELECT 1 FROM autodidacta_resultados r WHERE r.program_id = tp.id')
+  })
+  it('el script de CU1 sigue igual: sin filtro de actividad y con su ventana de días', () => {
+    const cu1 = consultaDelPiloto({ tp: true, encuesta: true })
+    expect(cu1).not.toContain('creado_el')
+    expect(cu1).toContain('LEFT JOIN autodidacta_resultados r ON r.program_id = m.materia\n')
+  })
+  it('los aprobados toman las materias creadas hasta el hasta, sin exigir actividad', () => {
+    expect(CONSULTA_APROBADOS_DEL_PILOTO).toContain('<= $3::date')
+    expect(CONSULTA_APROBADOS_DEL_PILOTO).not.toContain('EXISTS (SELECT 1 FROM autodidacta_resultados')
+  })
+  it('los temas castean solo si total y correctas son números', () => {
+    expect(CONSULTA_TEMAS_DEL_PILOTO).toContain("jsonb_typeof(t.elem->'total') = 'number'")
+    expect(CONSULTA_TEMAS_DEL_PILOTO).toContain("jsonb_typeof(t.elem->'correctas') = 'number'")
+  })
+})
+
+describe('COM7 · aprobados con turno: las dos formas de guardarlo', () => {
+  it('acepta el nombre del turno (portal) y la fecha AAAA-MM-DD dentro de la ventana (cuentas)', () => {
+    expect(CONSULTA_APROBADOS_DEL_PILOTO).toContain('x.turno = $4::text')
+    expect(CONSULTA_APROBADOS_DEL_PILOTO).toContain("x.turno ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'")
+    expect(CONSULTA_APROBADOS_DEL_PILOTO).toContain('BETWEEN $1::date AND $3::date')
+  })
+  // Réplica en JS del filtro, para fijar el criterio con filas de las dos formas.
+  const cuenta = (turno: string, elegido: string | null, desde: string, hasta: string) =>
+    elegido === null || turno === elegido || (/^\d{4}-\d{2}-\d{2}$/.test(turno) && turno >= desde && turno <= hasta)
+  it('filas de las dos formas con un turno elegido', () => {
+    const v = ['2027-02-08', '2027-03-12'] as const
+    expect(cuenta('Mesa de febrero', 'Mesa de febrero', ...v)).toBe(true)
+    expect(cuenta('2027-02-20', 'Mesa de febrero', ...v)).toBe(true)
+    expect(cuenta('2027-05-20', 'Mesa de febrero', ...v)).toBe(false)
+    expect(cuenta('Mesa de julio', 'Mesa de febrero', ...v)).toBe(false)
+  })
+})
