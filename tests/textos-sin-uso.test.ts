@@ -16,6 +16,9 @@ const RAIZ = path.resolve(__dirname, '..')
 
 /** Con motivo. Sale de acá apenas la clave se use o se borre. */
 const EXCEPCIONES: Record<string, string> = {
+  'PASES_DEL_INSTITUTO.descripciones.mesa_materia': 'COM4c la deja escrita; COM4d la dibuja en la caja del pase de la materia.',
+  'PASES_DEL_INSTITUTO.descripciones.mesa_todas': 'COM4c la deja escrita; COM4d la dibuja en la caja del pase de la materia.',
+  'PASES_DEL_INSTITUTO.descripciones.cuatrimestral': 'COM4c la deja escrita; COM4d la dibuja en la caja del pase de la materia.',
   'VOCABULARIO.temario': 'Glosario del producto (qué palabra va y cuál no): documenta el vocabulario, no se consume.',
   'VOCABULARIO.tarea': 'Glosario del producto.',
   'VOCABULARIO.desde': 'Glosario del producto.',

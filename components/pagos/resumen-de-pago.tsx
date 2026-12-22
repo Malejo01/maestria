@@ -34,7 +34,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
   useAlVolverDelCache(() => setPagando(false))
 
   // El pedido es un objeto nuevo en cada render del padre: la clave lo fija.
-  const clave = `${pedido.plan}|${pedido.forma}|${pedido.cantidad}`
+  const clave = `${pedido.plan}|${pedido.forma}|${pedido.cantidad}|${pedido.alcance ?? ''}`
   const pedidoRef = useUltimo(pedido)
   useEffect(() => {
     let vigente = true

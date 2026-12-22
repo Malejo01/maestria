@@ -137,3 +137,56 @@ describe('COM3 · armarCobro con el descuento del instituto', () => {
     expect(c).toMatchObject({ monto: 1000 })
   })
 })
+
+describe('COM4c · el pedido con alcance y su cobro (montos inventados)', () => {
+  const ENV_PASES = {
+    MAESTRIA_PRECIO_PASE_ALUMNO: '6000',
+    MAESTRIA_PRECIO_PASE_MESA_MATERIA: '1000',
+    MAESTRIA_PRECIO_PASE_MESA_TODAS: '2000',
+    MAESTRIA_PRECIO_PASE_CUATRIMESTRAL: '3000',
+  }
+  const base = { plan: 'pase_alumno', forma: 'pase', materia: 7 }
+
+  it('leerPedido acepta los tres alcances y rechaza cualquier otro', () => {
+    expect(leerPedido({ ...base, alcance: 'mesa_todas' })).toEqual({ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 7, alcance: 'mesa_todas' })
+    expect(leerPedido({ ...base, alcance: 'mesa_materia' })?.alcance).toBe('mesa_materia')
+    expect(leerPedido({ ...base, alcance: 'cuatrimestral' })?.alcance).toBe('cuatrimestral')
+    expect(leerPedido({ ...base, alcance: 'anual' })).toBeNull()
+    expect(leerPedido({ ...base, alcance: ['mesa_todas'] })).toBeNull()
+    // Sin alcance, el pedido de siempre (sin la clave).
+    expect(leerPedido(base)).toEqual({ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 7 })
+  })
+
+  it('el alcance es solo del pase del alumno y siempre lleva su materia', () => {
+    expect(leerPedido({ plan: 'particular', forma: 'mensual', cantidad: 1, alcance: 'mesa_todas' })).toBeNull()
+    expect(leerPedido({ plan: 'pase_alumno', forma: 'pase', alcance: 'mesa_todas' })).toBeNull()
+  })
+
+  it('el precio de lista sale de la variable de cada alcance, no de la del pase de siempre', () => {
+    const pedido = (alcance?: 'mesa_materia' | 'mesa_todas' | 'cuatrimestral') => ({ plan: 'pase_alumno' as const, forma: 'pase' as const, cantidad: 1, materia: 7, ...(alcance ? { alcance } : {}) })
+    expect(precioDeLista(pedido(), ENV_PASES)).toBe(6000)
+    expect(precioDeLista(pedido('mesa_materia'), ENV_PASES)).toBe(1000)
+    expect(precioDeLista(pedido('mesa_todas'), ENV_PASES)).toBe(2000)
+    expect(precioDeLista(pedido('cuatrimestral'), ENV_PASES)).toBe(3000)
+    // Sin la variable de ese pase no hay precio, aunque haya la del pase de siempre.
+    expect(precioDeLista(pedido('cuatrimestral'), { ...ENV_PASES, MAESTRIA_PRECIO_PASE_CUATRIMESTRAL: undefined })).toBeNull()
+  })
+
+  it('el cobro lleva el alcance, el turno y el hasta, y la descripción dice hasta cuándo', () => {
+    const cobro = armarCobro(
+      { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 7, alcance: 'mesa_todas' },
+      null,
+      ENV_PASES,
+      { descuentoInstituto: 25, turno: { nombre: 'Mesa de marzo', hasta: '2027-03-12' } },
+    )
+    expect(cobro).toMatchObject({ montoLista: 2000, monto: 1500, alcance: 'mesa_todas', turno: 'Mesa de marzo', hasta: '2027-03-12', descuentoInstituto: 25 })
+    expect(cobro?.descripcion).toBe('Pase · Todas mis materias de esta mesa · hasta el 12/3/2027')
+  })
+
+  it('una materia por mesa sin turno en el calendario cae a la fecha de siempre (examen + 7)', () => {
+    const cobro = armarCobro({ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 7, alcance: 'mesa_materia' }, null, ENV_PASES)
+    expect(cobro).toMatchObject({ montoLista: 1000, monto: 1000 })
+    expect(cobro?.hasta).toBeUndefined()
+    expect(cobro?.descripcion).toBe('Pase · Una materia por mesa · hasta el examen + 7 días')
+  })
+})

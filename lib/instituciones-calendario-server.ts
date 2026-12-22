@@ -78,3 +78,33 @@ export async function guardarCalendario(institucionId: number, calendario: reado
     throw error
   }
 }
+
+export interface CalendarioDeLaMateria extends CalendarioLeido {
+  institucionId: number
+}
+
+/**
+ * COM4c · El calendario del instituto del que salió esta materia personal (programa compartido de un instituto con el portal activo).
+ * null si la materia no es de un instituto, o sin la 074. Sin la 081 el instituto se sabe, y el calendario es `[]`. No mira de quién es
+ * la materia: quien la pide ya lo verificó.
+ */
+export async function leerCalendarioDeLaMateria(programId: number): Promise<CalendarioDeLaMateria | null> {
+  if (!Number.isSafeInteger(programId) || programId <= 0) return null
+  let institucionId: number
+  try {
+    const [f] = (await sql`
+      SELECT i.id
+      FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      JOIN instituciones i ON i.id = p.institucion_id
+      WHERE t.id = ${programId} AND t.personal = TRUE AND i.portal_activo = TRUE
+      LIMIT 1
+    `) as { id: number }[]
+    if (!f) return null
+    institucionId = Number(f.id)
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return null
+    throw error
+  }
+  return { institucionId, ...(await leerCalendario(institucionId)) }
+}

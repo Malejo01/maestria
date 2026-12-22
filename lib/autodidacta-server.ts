@@ -12,6 +12,7 @@ import {
   ordenarMateriasPersonales,
   paseHastaPara,
   paseVigente,
+  diaArgentino,
   pilotoVigente,
   fechaDelPilotoIlegible,
   type CorrimientoDelPase,
@@ -30,6 +31,9 @@ import { temaDelPrograma } from '@/lib/a-reforzar'
 import { captureRouteFailure } from '@/lib/observability'
 import { portalDeLaMateria, institutoDeLaMateria } from '@/lib/portal-institucion-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
+import { tieneLa081 } from '@/lib/instituciones-calendario-server'
+import { fechaDeCalendarioValida } from '@/lib/instituciones-calendario'
+import { esAlcanceDeTodas, type AlcanceDelPase } from '@/lib/pases-del-instituto'
 import { tieneLa074, tieneLa079 } from '@/lib/valvulas-institucion'
 import { CLAVE_DEL_CANDADO } from '@/lib/tope-de-materias-server'
 
@@ -273,7 +277,7 @@ export async function leerMateriaPersonal(
   if (opciones.invitado && !portal) return null
   // COM4a: una cuenta con una materia del instituto, durante el piloto, no tiene límite ni pase que comprar.
   const pilotoGratis = !portal && !opciones.invitado && Boolean(f.programa_compartido_id) && (await esDelPilotoGratis(id, ahora))
-  const acceso = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora)
+  const acceso = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora, Boolean(f.programa_compartido_id))
   const resultados = (await sql`
     SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
   `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
@@ -330,7 +334,33 @@ async function esDelPilotoGratis(programId: number, ahora: Date): Promise<boolea
   }
 }
 
-async function accesoConUsos(userId: string, programId: number, paseHasta: string | null, ahora: Date): Promise<Acceso> {
+/**
+ * COM4c · Hasta cuándo vale el pase del instituto de esta persona para el instituto de la materia (`pases_del_instituto`, 081), o null.
+ * Un solo SELECT, con el día argentino de hoy: un pase vencido no vuelve. Sin la 081 (o sin la tabla) no hay pase: como antes.
+ */
+async function paseDelInstitutoVigente(userId: string, programId: number, ahora: Date): Promise<string | null> {
+  if (!(await tieneLa081())) return null
+  try {
+    const [f] = (await sql`
+      SELECT to_char(MAX(pi.hasta), 'YYYY-MM-DD') AS hasta
+      FROM pases_del_instituto pi
+      JOIN programas_compartidos pc ON pc.institucion_id = pi.institucion_id
+      JOIN teacher_programs t ON t.programa_compartido_id = pc.id
+      WHERE pi.user_id = ${userId} AND t.id = ${programId} AND pi.hasta >= ${diaArgentino(ahora)}::date
+    `) as { hasta: string | null }[]
+    return f?.hasta ?? null
+  } catch (error) {
+    if (faltaLaMigracion(error)) return null
+    throw error
+  }
+}
+
+async function accesoConUsos(userId: string, programId: number, paseHasta: string | null, ahora: Date, deInstituto = false): Promise<Acceso> {
+  // COM4c: con un pase del instituto vigente, el de la materia o el del instituto, el que dure más.
+  if (deInstituto) {
+    const delInstituto = await paseDelInstitutoVigente(userId, programId, ahora)
+    if (delInstituto && (!paseHasta || String(paseHasta).slice(0, 10) < delInstituto)) paseHasta = delInstituto
+  }
   try {
     const filas = (await sql`
       SELECT tipo, COUNT(*)::int AS n FROM autodidacta_usos WHERE user_id = ${userId} AND program_id = ${programId} GROUP BY tipo
@@ -370,7 +400,7 @@ export async function accesoParaGenerar(
   if (String(f.user_id) !== userId) return { personal: true, ajena: true }
   // COM4a: la cuenta con una materia del instituto, durante el piloto, no tiene límite.
   if (f.programa_compartido_id && (await esDelPilotoGratis(programId, ahora))) return { personal: true, ajena: false, acceso: SIN_LIMITE }
-  return { personal: true, ajena: false, acceso: await accesoConUsos(userId, programId, f.pase_hasta as string | null, ahora) }
+  return { personal: true, ajena: false, acceso: await accesoConUsos(userId, programId, f.pase_hasta as string | null, ahora, Boolean(f.programa_compartido_id)) }
 }
 
 /** E2 · Anota un cuestionario generado (para contar lo gratis). Sin la 041, nada. */
@@ -405,7 +435,21 @@ export async function materiaParaElPase(userId: string, programId: number): Prom
 export async function acreditarPase(userId: string, programId: number, ahora = new Date()): Promise<boolean> {
   const materia = await materiaParaElPase(userId, programId)
   if (!materia) return false
-  const hasta = paseHastaPara(materia.fechaExamen, ahora)
+  return escribirPaseHasta(userId, programId, paseHastaPara(materia.fechaExamen, ahora))
+}
+
+/**
+ * COM4c · Acredita el pase de UNA materia hasta un día fijo, el del turno que se pagó («una materia por mesa»). Mismo `GREATEST`
+ * que `acreditarPase`: un pase más largo no se acorta. false si la materia no es de esa persona o el día no existe.
+ */
+export async function acreditarPaseHasta(userId: string, programId: number, hasta: string): Promise<boolean> {
+  if (!fechaDeCalendarioValida(hasta)) return false
+  const materia = await materiaParaElPase(userId, programId)
+  if (!materia) return false
+  return escribirPaseHasta(userId, programId, hasta)
+}
+
+async function escribirPaseHasta(userId: string, programId: number, hasta: string): Promise<boolean> {
   const filas = (await sql`
     UPDATE teacher_programs SET pase_hasta = GREATEST(COALESCE(pase_hasta, ${hasta}::date), ${hasta}::date), updated_at = NOW()
     WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE
@@ -419,6 +463,27 @@ export async function acreditarPase(userId: string, programId: number, ahora = n
     if (!faltaLaMigracion(error)) throw error
   }
   return true
+}
+
+/**
+ * COM4c · Acredita un pase de todas las materias (`mesa_todas` o `cuatrimestral`): una fila en `pases_del_instituto` (081), una sola por
+ * pago (`ON CONFLICT (pago_id)`: dos avisos del mismo pago no la duplican). Vale para las materias de esa persona en ese instituto, también
+ * las que empiece después. false sin la 081 o con datos que no sirven.
+ */
+export async function acreditarPaseDelInstituto(p: { userId: string; institucionId: number; alcance: AlcanceDelPase; turno: string; hasta: string; pagoId: number }): Promise<boolean> {
+  if (!esAlcanceDeTodas(p.alcance) || !fechaDeCalendarioValida(p.hasta) || !Number.isSafeInteger(p.institucionId) || p.institucionId <= 0) return false
+  if (!(await tieneLa081())) return false
+  try {
+    await sql`
+      INSERT INTO pases_del_instituto (user_id, institucion_id, alcance, turno, hasta, pago_id)
+      VALUES (${p.userId}, ${p.institucionId}, ${p.alcance}, ${p.turno}, ${p.hasta}::date, ${p.pagoId})
+      ON CONFLICT (pago_id) DO NOTHING
+    `
+    return true
+  } catch (error) {
+    if (faltaLaMigracion(error)) return false
+    throw error
+  }
 }
 
 /**

@@ -4,7 +4,7 @@ const sqlMock = vi.fn()
 vi.mock('@/lib/db', () => ({ sql: (...args: unknown[]) => sqlMock(...args) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
-import { guardarCalendario, leerCalendario, olvidarLa081, tieneLa081 } from '@/lib/instituciones-calendario-server'
+import { guardarCalendario, leerCalendario, leerCalendarioDeLaMateria, olvidarLa081, tieneLa081 } from '@/lib/instituciones-calendario-server'
 
 const CAL = [{ tipo: 'mesa', nombre: 'Mesa de febrero', desde: '2027-02-08', hasta: '2027-03-12' }]
 const faltaTabla = Object.assign(new Error('no existe'), { code: '42P01' })
@@ -84,5 +84,31 @@ describe('COM4b · guardarCalendario', () => {
     conLa081()
     sqlMock.mockRejectedValueOnce(faltaTabla)
     expect(await guardarCalendario(3, CAL as never)).toEqual({ ok: false, motivo: 'sin_migracion' })
+  })
+})
+
+describe('COM4c · leerCalendarioDeLaMateria', () => {
+  it('el instituto de la materia y su calendario', async () => {
+    sqlMock.mockResolvedValueOnce([{ id: 3 }])
+    conLa081()
+    sqlMock.mockResolvedValueOnce([{ calendario: CAL }])
+    expect(await leerCalendarioDeLaMateria(57)).toEqual({ institucionId: 3, conCalendario: true, calendario: CAL })
+  })
+  it('una materia que no es de un instituto: null, sin leer el calendario', async () => {
+    sqlMock.mockResolvedValueOnce([])
+    expect(await leerCalendarioDeLaMateria(57)).toBeNull()
+    expect(sqlMock).toHaveBeenCalledTimes(1)
+  })
+  it('sin la 081 el calendario es [] pero el instituto se sabe', async () => {
+    sqlMock.mockResolvedValueOnce([{ id: 3 }])
+    sinLa081()
+    expect(await leerCalendarioDeLaMateria(57)).toEqual({ institucionId: 3, conCalendario: false, calendario: [] })
+  })
+  it('sin la 074 (42P01): null y no lanza; un id que no sirve no consulta', async () => {
+    sqlMock.mockRejectedValueOnce(faltaTabla)
+    expect(await leerCalendarioDeLaMateria(57)).toBeNull()
+    sqlMock.mockReset()
+    expect(await leerCalendarioDeLaMateria(0)).toBeNull()
+    expect(sqlMock).not.toHaveBeenCalled()
   })
 })

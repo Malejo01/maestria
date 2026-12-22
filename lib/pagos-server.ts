@@ -5,8 +5,12 @@ import { marcarHitoDespues } from '@/lib/hitos-server'
 import { MOTIVO_DEL_RECHAZO, validarCodigo, type CodigoDeDescuento, type ResultadoDelCodigo } from '@/lib/codigos-descuento'
 import { buscarCodigo, liberarUso, registrarUso, reservarUso } from '@/lib/codigos-descuento-server'
 import { acreditarPlan, marcarFundadora } from '@/lib/planes-server'
-import { acreditarPase } from '@/lib/autodidacta-server'
+import { acreditarPase, acreditarPaseDelInstituto, acreditarPaseHasta } from '@/lib/autodidacta-server'
 import { materiaDelUsuarioEsDeUnInstitutoActivo } from '@/lib/portal-institucion-server'
+import { leerCalendarioDeLaMateria } from '@/lib/instituciones-calendario-server'
+import { turnoVigenteOProximo } from '@/lib/instituciones-calendario'
+import { alcanceDelPase, esAlcanceDeTodas, tipoDeTurnoDelAlcance, VARIABLE_DEL_PRECIO } from '@/lib/pases-del-instituto'
+import { diaIsoAR } from '@/lib/fecha-ar'
 import { linkDePago, type NivelPlan } from '@/lib/planes'
 import { linkDeWhatsApp } from '@/lib/precios'
 import { armarCobro, descuentoDelInstituto, estadoDelPago, nuevoVencimiento, queSePaga, type Cobro, type PedidoDePago } from '@/lib/pagos'
@@ -36,10 +40,14 @@ export interface ResumenDelPago {
   canje: boolean
   /** COM3 · El porcentaje del beneficio del instituto, si es el descuento que se aplicó (ganó al código o no hay código). */
   descuentoInstituto: number | null
+  /** COM4c · El pedido no tiene sentido (un pase del instituto sin instituto, sin la 081 o sin turno): no hay cobro y la ruta da 400. */
+  pedidoInvalido?: true
 }
 
 /** El cobro con el nombre de la materia del pase, para que se lea en Mercado Pago. */
 function conMateria(cobro: Cobro | null, materia: string | null | undefined): Cobro | null {
+  // COM4c: los pases de todas las materias no son de la materia desde la que se compraron.
+  if (cobro?.alcance && cobro.alcance !== 'mesa_materia') return cobro
   return cobro && materia ? { ...cobro, descripcion: `${cobro.descripcion} · ${materia.slice(0, 60)}` } : cobro
 }
 
@@ -48,11 +56,33 @@ function conMateria(cobro: Cobro | null, materia: string | null | undefined): Co
  * código lo cubre entero, el canje no necesita precio (el monto es 0 igual):
  * se arma el cobro con lista 0. Con menos del 100 %, sin precio no hay cobro.
  */
-function cobroDelPedido(pedido: PedidoDePago, resultado: ResultadoDelCodigo | null, descuentoInstituto: number | null): Cobro | null {
-  const cobro = armarCobro(pedido, resultado, process.env, { descuentoInstituto })
+function cobroDelPedido(pedido: PedidoDePago, resultado: ResultadoDelCodigo | null, descuentoInstituto: number | null, turno: Turno | null = null): Cobro | null {
+  const cobro = armarCobro(pedido, resultado, process.env, { descuentoInstituto, turno })
   if (cobro || pedido.plan !== 'pase_alumno' || !resultado?.ok || resultado.porcentaje < 100) return cobro
-  const conLista = armarCobro(pedido, resultado, { ...process.env, MAESTRIA_PRECIO_PASE_ALUMNO: '1' }, { descuentoInstituto })
+  // La variable que falta es la del pase de este pedido (COM4c: la de su alcance; si no, la de siempre).
+  const variable = pedido.alcance ? VARIABLE_DEL_PRECIO[pedido.alcance] : 'MAESTRIA_PRECIO_PASE_ALUMNO'
+  const conLista = armarCobro(pedido, resultado, { ...process.env, [variable]: '1' }, { descuentoInstituto, turno })
   return conLista ? { ...conLista, montoLista: 0, monto: 0 } : null
+}
+
+type Turno = { nombre: string; hasta: string }
+
+/**
+ * COM4c · El contexto de un pase del instituto, decidido por el servidor (nunca por el cuerpo): la materia tiene que ser de esta
+ * persona y de un instituto con el portal activo, y el turno sale del calendario de ESE instituto. `ok: false` es un pedido inválido.
+ * - Sin la 081 (calendario sin leer), `mesa_todas` y `cuatrimestral` no existen. `mesa_materia` sigue: sin turno cae a examen + 7.
+ * - Con la 081 pero sin un turno vigente o que venga, tampoco los de todas.
+ * Sin alcance (el pase de siempre) no se consulta nada.
+ */
+async function contextoDelAlcance(userId: string, pedido: PedidoDePago): Promise<{ ok: true; turno: Turno | null; institucionId: number | null } | { ok: false }> {
+  if (!pedido.alcance) return { ok: true, turno: null, institucionId: null }
+  if (!pedido.materia || !(await materiaDelUsuarioEsDeUnInstitutoActivo(userId, pedido.materia))) return { ok: false }
+  const instituto = await leerCalendarioDeLaMateria(pedido.materia)
+  if (!instituto) return { ok: false }
+  const delTurno = turnoVigenteOProximo(instituto.calendario, tipoDeTurnoDelAlcance(pedido.alcance), diaIsoAR(new Date()))
+  const turno = delTurno ? { nombre: delTurno.nombre, hasta: delTurno.hasta } : null
+  if (esAlcanceDeTodas(pedido.alcance) && (!instituto.conCalendario || !turno)) return { ok: false }
+  return { ok: true, turno, institucionId: instituto.institucionId }
 }
 
 /**
@@ -94,8 +124,10 @@ async function hayTablaDePagos(): Promise<boolean> {
 /** Lo que se muestra antes de pagar: lista, código, total y cómo se paga. */
 export async function resumenDelPago(userId: string, pedido: PedidoDePago, textoDelCodigo: string, materia?: string | null): Promise<ResumenDelPago> {
   const resultado = await validar(userId, pedido, textoDelCodigo)
+  const contexto = await contextoDelAlcance(userId, pedido)
+  if (!contexto.ok) return { cobro: null, codigo: null, conCheckout: false, manual: null, canje: false, descuentoInstituto: null, pedidoInvalido: true }
   const descuentoInstituto = await descuentoDelPedido(userId, pedido)
-  let cobro = conMateria(cobroDelPedido(pedido, resultado, descuentoInstituto), materia)
+  let cobro = conMateria(cobroDelPedido(pedido, resultado, descuentoInstituto, contexto.turno), materia)
   // COM3: si el beneficio del instituto fue el mayor, el código no se aplica (no se suman).
   const codigoAplicado = cobro?.descuentoInstituto ? null : resultado
   const conCheckout = Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()) && (await hayTablaDePagos())
@@ -107,7 +139,9 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
         : resultado.ok
         ? { texto: resultado.codigo.codigo, ok: true as const, porcentaje: resultado.porcentaje }
         : { texto: textoDelCodigo.trim().toUpperCase(), ok: false as const, motivo: MOTIVO_DEL_RECHAZO[resultado.motivo] }
-  let canje = Boolean(cobro && cobro.monto <= 0 && codigoAplicado?.ok && pedido.plan === 'pase_alumno' && codigoAplicado.codigo.id > 0) && (await hayTablaDePagos())
+  // COM4c (C282): el canje es solo del pase de una materia; los de todas no se apoyan en una materia.
+  const canjeable = !pedido.alcance || !esAlcanceDeTodas(pedido.alcance)
+  let canje = Boolean(cobro && cobro.monto <= 0 && codigoAplicado?.ok && pedido.plan === 'pase_alumno' && codigoAplicado.codigo.id > 0 && canjeable) && (await hayTablaDePagos())
   // Un canje por persona y por código: si ya lo usó en OTRA materia, no se ofrece.
   if (canje && resultado?.ok && (await canjesAnteriores(userId, resultado.codigo.id)).some((c) => c.materia !== pedido.materia)) {
     canje = false
@@ -154,7 +188,10 @@ export async function iniciarCheckout(params: {
   if (!token && !params.textoDelCodigo.trim()) return { ok: false, error: T.sinCheckout }
   const resultado = await validar(params.userId, params.pedido, params.textoDelCodigo)
   if (resultado && !resultado.ok) return { ok: false, error: MOTIVO_DEL_RECHAZO[resultado.motivo] }
-  const cobro = conMateria(cobroDelPedido(params.pedido, resultado, await descuentoDelPedido(params.userId, params.pedido)), params.materia)
+  // COM4c: un pase del instituto sin instituto, sin la 081 o sin turno no es un pedido (y no cobra nada).
+  const contexto = await contextoDelAlcance(params.userId, params.pedido)
+  if (!contexto.ok) return { ok: false, error: T.pedidoInvalido }
+  const cobro = conMateria(cobroDelPedido(params.pedido, resultado, await descuentoDelPedido(params.userId, params.pedido), contexto.turno), params.materia)
   if (!cobro) return { ok: false, error: T.sinPrecio }
   // COM3: lo que se vio tiene que ser lo que se cobra; si cambió (el código, el beneficio, el precio), se vuelve a mostrar antes de cobrar.
   if (params.montoEsperado !== undefined && params.montoEsperado !== cobro.monto) return { ok: false, error: T.montoCambio, codigo: 'monto_cambio' }
@@ -162,7 +199,11 @@ export async function iniciarCheckout(params: {
   const codigoAplicado = cobro.descuentoInstituto ? null : resultado
   if (cobro.monto <= 0) {
     // BI4: un código del 100 % para el pase del alumno se canjea sin Mercado Pago.
-    if (codigoAplicado?.ok && cobro.pedido.plan === 'pase_alumno' && codigoAplicado.codigo.id > 0) return canjearPase(params.userId, cobro, codigoAplicado.codigo)
+    if (codigoAplicado?.ok && cobro.pedido.plan === 'pase_alumno' && codigoAplicado.codigo.id > 0) {
+      // COM4c (C282): un código del 100 % no canjea los pases de todas las materias.
+      if (cobro.alcance && esAlcanceDeTodas(cobro.alcance)) return { ok: false, error: T.canje.noSePuedeCanjear }
+      return canjearPase(params.userId, cobro, codigoAplicado.codigo)
+    }
     return { ok: false, error: T.montoCero }
   }
   if (!token) return { ok: false, error: T.sinCheckout }
@@ -180,6 +221,7 @@ export async function iniciarCheckout(params: {
               ...(codigoAplicado?.ok && codigoAplicado.codigo.id === 0 ? { referido: true } : {}),
               ...(cobro.descuentoInstituto ? { descuentoInstituto: cobro.descuentoInstituto } : {}),
               ...(cobro.pedido.materia ? { materia: cobro.pedido.materia } : {}),
+              ...detalleDelAlcance(cobro, contexto.institucionId),
               ...(cobro.pedido.plan === 'pase_alumno' ? { declaracionAdulto: true } : {}),
             })})
     RETURNING id
@@ -205,6 +247,19 @@ export async function iniciarCheckout(params: {
   await sql`UPDATE pagos SET mp_preference_id = ${preferencia.id}, actualizado_el = NOW() WHERE id = ${pagoId}`
   const url = esDePrueba(token) && preferencia.sandboxInitPoint ? preferencia.sandboxInitPoint : preferencia.initPoint
   return { ok: true, url, pagoId }
+}
+
+/**
+ * COM4c (C280) · Lo que se fija AL COBRAR: el alcance, el turno y el día límite (y el instituto, para los de todas las materias). El
+ * webhook acredita con esto, no con el calendario de después: si Mauro lo cambia, el pase pagado no se acorta.
+ */
+function detalleDelAlcance(cobro: Cobro, institucionId: number | null): Record<string, unknown> {
+  if (!cobro.alcance) return {}
+  return {
+    alcance: cobro.alcance,
+    ...(cobro.turno && cobro.hasta ? { turno: cobro.turno, hasta: cobro.hasta } : {}),
+    ...(institucionId !== null && esAlcanceDeTodas(cobro.alcance) ? { institucionId } : {}),
+  }
 }
 
 /**
@@ -244,7 +299,7 @@ async function canjearPase(userId: string, cobro: Cobro, codigo: CodigoDeDescuen
       INSERT INTO pagos (user_id, plan, forma, cantidad, monto_lista, monto, codigo_id, codigo, estado, detalle)
       VALUES (${userId}, ${cobro.pedido.plan}, ${cobro.pedido.forma}, ${cobro.pedido.cantidad}, ${cobro.montoLista}, 0,
               ${codigo.id}, ${codigo.codigo}, 'pendiente',
-              ${JSON.stringify({ descripcion: cobro.descripcion, dias: cobro.dias, fundadora: false, canje: true, ...(cobro.pedido.materia ? { materia: cobro.pedido.materia } : {}) })})
+              ${JSON.stringify({ descripcion: cobro.descripcion, dias: cobro.dias, fundadora: false, canje: true, ...(cobro.pedido.materia ? { materia: cobro.pedido.materia } : {}), ...detalleDelAlcance(cobro, null) })})
       RETURNING id, user_id, plan, forma, cantidad, monto, codigo_id, detalle
     `) as Record<string, unknown>[]
     pagoId = Number(fila.id)
@@ -413,7 +468,7 @@ async function sinTumbarElPago(paso: () => Promise<unknown>, operation: string):
 
 async function acreditarDesdePago(fila: Record<string, unknown>): Promise<void> {
   const userId = String(fila.user_id)
-  const detalle = (fila.detalle ?? {}) as { dias?: number; fundadora?: boolean; descripcion?: string; materia?: number }
+  const detalle = (fila.detalle ?? {}) as { dias?: number; fundadora?: boolean; descripcion?: string; materia?: number; alcance?: string; turno?: string; hasta?: string; institucionId?: number }
   const plan = String(fila.plan)
   // Primera etapa: lo que la persona pagó (el plan o el pase). Si falla, lanza (el webhook deja el pago para reintentar; el canje cancela su fila).
   {
@@ -437,9 +492,18 @@ async function acreditarDesdePago(fila: Record<string, unknown>): Promise<void> 
     }
     // E2: el pase de alumno, a su materia personal (examen + 7).
     if (plan === 'pase_alumno') {
-      const ok = detalle.materia ? await acreditarPase(userId, Number(detalle.materia)) : false
-      if (!ok) {
-        captureRouteFailure(new Error(`Pago ${fila.id}: pase sin materia personal de esa persona`), { endpoint: '/api/pagos/mercadopago', operation: 'paseSinMateria' })
+      const alcance = alcanceDelPase(detalle.alcance)
+      if (alcance && esAlcanceDeTodas(alcance)) {
+        // COM4c: todas las materias de esa persona en el instituto, hasta el día que se fijó al cobrar. Si no se puede escribir (la 081
+        // se fue, el detalle no sirve), lanza: el pago queda para reintentar y a la vista, no «aprobado» sin pase.
+        const escrito = await acreditarPaseDelInstituto({ userId, institucionId: Number(detalle.institucionId), alcance, turno: String(detalle.turno ?? ''), hasta: String(detalle.hasta ?? ''), pagoId: Number(fila.id) })
+        if (!escrito) throw new Error(`Pago ${fila.id}: no se pudo acreditar el pase del instituto (${alcance})`)
+      } else {
+        // Una materia por mesa: hasta el día del turno que se pagó; sin turno (el calendario no lo tenía), como el pase de siempre.
+        const ok = !detalle.materia ? false : alcance === 'mesa_materia' && detalle.hasta ? await acreditarPaseHasta(userId, Number(detalle.materia), detalle.hasta) : await acreditarPase(userId, Number(detalle.materia))
+        if (!ok) {
+          captureRouteFailure(new Error(`Pago ${fila.id}: pase sin materia personal de esa persona`), { endpoint: '/api/pagos/mercadopago', operation: 'paseSinMateria' })
+        }
       }
     }
   }

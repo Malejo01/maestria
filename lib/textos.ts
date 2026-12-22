@@ -8244,3 +8244,27 @@ export const BANCO_DEL_PROGRAMA = {
     primeras: (n: number) => `Se ven las primeras ${n}.`,
   },
 } as const
+
+/**
+ * COM4c · Los tres pases del instituto. Los nombres son de Mauro (21/12, `docs/tandas/tanda-com-2026-12-21.md`): «Una materia por mesa»,
+ * «Todas mis materias de esta mesa» y «Cuatrimestral (todas, todo el cuatrimestre)». El paréntesis del tercero va aparte, como
+ * descripción. Las descripciones y el resto son Borrador (COM4c), para que Mauro los apruebe.
+ */
+export const PASES_DEL_INSTITUTO = {
+  /** Texto de Mauro (21/12): el nombre de cada pase. «para revisar»: si quiere otro nombre, se cambia solo acá. */
+  nombres: {
+    mesa_materia: 'Una materia por mesa',
+    mesa_todas: 'Todas mis materias de esta mesa',
+    cuatrimestral: 'Cuatrimestral',
+  },
+  /** Borrador (COM4c): qué cubre cada uno. */
+  descripciones: {
+    mesa_materia: 'Esta materia, hasta que termine la mesa.',
+    mesa_todas: 'Todas tus materias del instituto, hasta que termine la mesa.',
+    cuatrimestral: 'Todas tus materias del instituto, durante todo el cuatrimestre.',
+  },
+  /** Borrador (COM4c): lo que se lee en Mercado Pago y en el resumen. «Pase · Todas mis materias de esta mesa · hasta el 12/3/2027». */
+  descripcionDelCobro: (nombre: string, hasta: string) => `Pase · ${nombre} · hasta el ${hasta}`,
+  /** Borrador (COM4c): cuando la materia no tiene mesa en el calendario, vale como el pase de siempre. */
+  hastaElExamen: 'examen + 7 días',
+} as const
