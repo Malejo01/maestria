@@ -51,6 +51,13 @@ function servidorEnSerie(falla: (n: number) => boolean = () => false) {
 }
 
 describe('CP3 · «Estoy de acuerdo con la IA en las N de esta pregunta»', () => {
+  it('EQB14.2 · N7: el botón corta el texto en varias líneas y no desborda a 390', () => {
+    render(<CortasParaRevisar inicial={tres} />)
+    const clases = screen.getByRole('button', { name: BOTON }).classList
+    for (const clase of ['h-auto', 'min-h-11', 'max-w-full', 'whitespace-normal', 'text-left', 'py-2']) expect(clases.contains(clase)).toBe(true)
+    expect(clases.contains('whitespace-nowrap')).toBe(false)
+  })
+
   it('con 1 confirmable no hay botón; con 2 o más, sí, con N en el texto', () => {
     const { unmount } = render(<CortasParaRevisar inicial={[tres[0]]} />)
     expect(screen.queryByRole('button', { name: BOTON })).toBeNull()

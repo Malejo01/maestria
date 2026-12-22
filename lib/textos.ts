@@ -5129,7 +5129,7 @@ export const ENSAYO = {
     /** EQB3.3 · Con otra sin corregir de la misma pregunta, confirma y abre la próxima. */
     confirmarYSeguir: 'Confirmar y pasar al siguiente',
     criterios: 'Criterios',
-    faltan: (n: number, total: number) => `Faltan ${n} de ${total}`,
+    faltan: (n: number, total: number) => (n === 1 ? `Falta 1 de ${total}` : `Faltan ${n} de ${total}`),
     confirmando: 'Guardando…',
     confirmada: 'Listo: el alumno ya la ve.',
     /** EQB2.3 · Con la nota que quedó en el intento (como las cortas). */

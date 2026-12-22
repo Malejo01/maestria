@@ -109,7 +109,7 @@ describe('BM2a · «Corregir respuestas»', () => {
     vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true, nota: 8 })))
     const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), ensayo(2)]} />)
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar y pasar al siguiente' }))
-    await waitFor(() => expect(container.querySelector('[data-faltan]')?.textContent).toBe('Faltan 1 de 2'))
+    await waitFor(() => expect(container.querySelector('[data-faltan]')?.textContent).toBe('Falta 1 de 2'))
     expect(document.querySelector('[data-ensayo="2"] button[aria-expanded]')?.getAttribute('aria-expanded')).toBe('true')
     await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-ensayo="2"] input')))
     // La última ya no tiene «siguiente».

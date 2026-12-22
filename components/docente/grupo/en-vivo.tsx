@@ -202,7 +202,7 @@ function FilaDeAlumno({ fila, datos, ahora, primera = false }: { fila: FilaEnViv
   )
 }
 
-/** EQB13.1 · ¿El recorrido en curso (la demo) está señalando las casillas de preguntas? Entonces «En vivo» va desplegado en celular. */
+/** EQB13.1 · ¿El recorrido en curso (la demo) está señalando las casillas de preguntas? Entonces «En vivo» va desplegado. */
 function useRecorridoSenalaPreguntas(): boolean {
   const [senala, setSenala] = useState(false)
   useEffect(() => {
@@ -224,7 +224,7 @@ function useRecorridoSenalaPreguntas(): boolean {
  */
 export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: number; tareaId: number; /** LS13 · Se llegó con `?tarea=`: hasta el primer dato, se dice que se busca al alumno. */ buscandoAlumno?: boolean }) {
   const { datos, falla } = useEnVivo(grupoId, tareaId)
-  // EQB2.2 · En celular «En vivo» se pliega: abierto si hay alguien rindiendo, salvo que el docente lo haya tocado.
+  // EQB2.2 · EQB14.2 · «En vivo» se pliega en todos los anchos: abierto si hay alguien rindiendo, salvo que el docente lo haya tocado.
   const [pliegueManual, setPliegueManual] = useState<boolean | null>(null)
   const [ahora, setAhora] = useState(() => Date.now())
   const tic = useCallback(() => setAhora(Date.now()), [])
@@ -258,25 +258,28 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
   })
 
   const idPlegable = useId()
-  // EQB13.1 · Si la demo señala las casillas de preguntas, se despliega: plegado, el globo no las encuentra a 390.
+  // EQB13.1 · Si la demo señala las casillas de preguntas, se despliega: plegado, el globo no las encuentra.
   const senalaPreguntas = useRecorridoSenalaPreguntas()
-  const desplegado = pliegueManual ?? (rindiendo > 0 || senalaPreguntas)
-  // Por debajo de `sm` lo plegado se oculta; desde `sm` siempre se ve.
-  const plegable = desplegado ? '' : 'max-sm:hidden'
+  // EQB14.2b · Si se abrió solo porque alguien rendía, queda abierto: no se cierra mientras la docente lo mira cuando termina el último.
+  const [seAbrioSolo, setSeAbrioSolo] = useState(false)
+  if (rindiendo > 0 && !seAbrioSolo) setSeAbrioSolo(true)
+  const desplegado = pliegueManual ?? (rindiendo > 0 || seAbrioSolo || senalaPreguntas)
+  const plegable = desplegado ? '' : 'hidden'
 
   return (
     <section aria-label={T.titulo} className="flex flex-col gap-2 rounded-md border border-borde p-3" data-en-vivo>
       <div className="flex flex-col gap-0.5">
         <h3 className="cuerpo-s font-bold text-texto">
-          <span className={cn(datos && 'max-sm:hidden')}>{T.titulo}</span>
-          {datos && (
+          {!datos ? (
+            T.titulo
+          ) : (
             <button
               type="button"
               data-en-vivo-pliegue=""
               aria-expanded={desplegado}
               aria-controls={idPlegable}
               onClick={() => setPliegueManual(!desplegado)}
-              className="cuerpo-s flex min-h-11 w-full items-center justify-between gap-2 rounded-md text-left font-bold text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco sm:hidden"
+              className="cuerpo-s flex min-h-11 w-full items-center justify-between gap-2 rounded-md text-left font-bold text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
             >
               {T.plegado(rindiendo)}
               <ChevronDown aria-hidden="true" strokeWidth={2} className={cn('size-5 shrink-0', desplegado && 'rotate-180')} />
