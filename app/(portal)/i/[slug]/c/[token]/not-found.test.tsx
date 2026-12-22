@@ -26,6 +26,13 @@ describe('not-found del link de un curso (BZ5 · P1-4, DD3 · C245)', () => {
     expect(dibujar()).toContain('href="/"')
   })
 
+  it('DD6 · «Ir al inicio» sigue siendo el botón principal (el Slot de Boton le pasa sus clases al enlace)', () => {
+    params = { slug: 'instituto-demo' }
+    const a = dibujar().match(/<a [^>]*href="\/i\/instituto-demo"[^>]*>/)?.[0] ?? ''
+    expect(a).toContain('bg-accion')
+    expect(a).toContain('min-h-11')
+  })
+
   it('el metadata sigue en noindex', () => {
     expect(metadata.robots).toEqual({ index: false, follow: false })
     expect(metadata.title).toBe('Este link no sirve')

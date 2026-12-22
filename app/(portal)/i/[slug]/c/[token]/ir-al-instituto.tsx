@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import type { ReactNode } from 'react'
+import type { ReactNode, ComponentProps } from 'react'
 
 /**
  * DD3 (C245) · Destino de «Ir al inicio» desde el link de curso que no sirve: el portal del mismo instituto (`/i/<slug>`).
@@ -14,7 +14,12 @@ export function destinoDelInstituto(slug: unknown): string {
   return `/i/${encodeURIComponent(valor)}`
 }
 
-export function IrAlInstituto({ children }: { children: ReactNode }) {
+/** DD6 · Reenvía el resto de las props: `<Boton asChild>` le pasa sus clases (y lo que haga falta) por el Slot de Radix. */
+export function IrAlInstituto({ children, ...props }: { children: ReactNode } & Omit<ComponentProps<'a'>, 'href' | 'children'>) {
   const params = useParams<{ slug?: string | string[] }>()
-  return <Link href={destinoDelInstituto(params?.slug)}>{children}</Link>
+  return (
+    <Link href={destinoDelInstituto(params?.slug)} {...props}>
+      {children}
+    </Link>
+  )
 }
