@@ -37,6 +37,21 @@ function borradorDe(ensayo: EnsayoParaCorregir, s: Correccion | null): Borrador 
   }
 }
 
+/** EQB7.5 · Un borrador guardado con otra forma (viejo o roto) no se recupera. */
+function esBorradorDeCorreccion(v: unknown): boolean {
+  const b = v as Partial<Borrador> | null
+  return (
+    !!b &&
+    typeof b === 'object' &&
+    Array.isArray(b.niveles) &&
+    b.niveles.every((n) => typeof n === 'string') &&
+    Array.isArray(b.devoluciones) &&
+    b.devoluciones.every((d) => typeof d === 'string') &&
+    typeof b.nota === 'string' &&
+    typeof b.devolucion === 'string'
+  )
+}
+
 /** BM2a · Una sugerencia que de verdad trae algo: criterios y nota. Una vacía o incompleta no cuenta como «sugerida». */
 function haySugerencia(s: Correccion | null | undefined): s is Correccion {
   return Boolean(s) && Array.isArray(s?.criterios) && (s?.criterios.length ?? 0) > 0 && typeof s?.nota === 'number'
@@ -69,6 +84,7 @@ function TarjetaDeEnsayo({
   useCambiosSinGuardar(JSON.stringify(b) !== inicial)
   // EQB7.5 (LS479) · Lo escrito queda también en el dispositivo, una clave por intento y pregunta (la respuesta del alumno es una sola).
   const borrador = useBorradorLocal<Borrador>(`correccion-${ensayo.respuestaId}`, b, {
+    validar: esBorradorDeCorreccion,
     sucio: JSON.stringify(b) !== inicial,
     alRecuperar: (guardado) => {
       setB(guardado)
@@ -140,9 +156,7 @@ function TarjetaDeEnsayo({
       </h3>
       {/* Cerrada sigue montada: lo que el docente escribió no se pierde al plegarla. */}
       <div id={idCuerpo} hidden={!abierta} className="space-y-4 px-4 pb-4">
-      {borrador.borradorEncontrado && (
-        <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado.guardadoEl} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
-      )}
+      <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado?.guardadoEl ?? null} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
       <section className="space-y-1">
         <h4 className="nota font-semibold text-texto">{T.respuesta}</h4>
         <p className="cuerpo-s whitespace-pre-line rounded-md border border-borde bg-superficie-suave p-3 text-texto">{ensayo.respuesta}</p>

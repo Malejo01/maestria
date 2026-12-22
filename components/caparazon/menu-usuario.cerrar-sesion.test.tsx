@@ -6,6 +6,7 @@ import { signOut } from 'next-auth/react'
 import { MenuUsuario } from './menu-usuario'
 import { claveDePendiente } from '@/lib/guardado-pendiente'
 import { claveDelBorrador } from '@/lib/borrador-tp'
+import { claveLocal } from '@/lib/borrador-local'
 
 /**
  * LS479c · Cerrar sesión a propósito descarta los pendientes de ESA persona del dispositivo y no los de otra. Si el id no se
@@ -48,6 +49,15 @@ describe('MenuUsuario · LS479c · cerrar sesión y los pendientes', () => {
     await cerrarSesion()
     expect(window.localStorage.getItem(claveDePendiente('ana', 'a1'))).toBeNull()
     expect(window.localStorage.getItem(claveDePendiente('bruno', 'b1'))).not.toBeNull()
+  })
+
+  it('EQB7.5 · con el id conocido borra los borradores de formularios de esa persona y no los de otra', async () => {
+    window.localStorage.setItem(claveLocal('ana', 'materia-1'), '{}')
+    window.localStorage.setItem(claveLocal('bruno', 'materia-1'), '{}')
+    viewer.conocido = 'ana'
+    await cerrarSesion()
+    expect(window.localStorage.getItem(claveLocal('ana', 'materia-1'))).toBeNull()
+    expect(window.localStorage.getItem(claveLocal('bruno', 'materia-1'))).not.toBeNull()
   })
 
   it('sin el id a mano lo espera y descarta con el que llega', async () => {

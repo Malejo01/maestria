@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { TOPE_DE_BYTES, borrar, claveLocal, guardar, leer, type Almacen } from './borrador-local'
+import { TOPE_DE_BYTES, barrerVencidos, borrar, borrarTodosDe, claveLocal, guardar, leer, type Almacen } from './borrador-local'
 
-function almacen(): Almacen & { datos: Map<string, string> } {
+function almacen() {
   const datos = new Map<string, string>()
-  return { datos, getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => void datos.set(k, v), removeItem: (k) => void datos.delete(k) }
+  return { datos, get length() { return datos.size }, key: (i: number) => [...datos.keys()][i] ?? null, getItem: (k: string) => datos.get(k) ?? null, setItem: (k: string, v: string) => void datos.set(k, v), removeItem: (k: string) => void datos.delete(k) }
 }
 const roto: Almacen = {
   getItem: () => { throw new Error('bloqueado') },
@@ -59,5 +59,42 @@ describe('borrador local (EQB7.5)', () => {
     expect(() => borrar(roto, 'u1', 'k')).not.toThrow()
     expect(guardar(null, 'u1', 'k', 1, hoy)).toBe(false)
     expect(leer(null, 'u1', 'k', hoy)).toBeNull()
+  })
+  it('con otra firma (la materia cambió en el servidor) se descarta en silencio', () => {
+    const a = almacen()
+    guardar(a, 'u1', 'k', 1, hoy, 'v1')
+    expect(leer(a, 'u1', 'k', hoy, { firma: 'v1' })?.valor).toBe(1)
+    expect(leer(a, 'u1', 'k', hoy, { firma: 'v2' })).toBeNull()
+    expect(a.datos.size).toBe(0)
+  })
+  it('con una forma inválida se descarta sin romper', () => {
+    const a = almacen()
+    guardar(a, 'u1', 'k', { units: 'no es lista' }, hoy)
+    expect(leer(a, 'u1', 'k', hoy, { validar: (v) => Array.isArray((v as { units: unknown }).units) })).toBeNull()
+    expect(a.datos.size).toBe(0)
+  })
+  it('borrarTodosDe borra solo lo de esa persona (cerrar sesión), no lo de otra ni otras claves', () => {
+    const a = almacen()
+    guardar(a, 'ana', 'a', 1, hoy)
+    guardar(a, 'ana', 'b', 2, hoy)
+    guardar(a, 'bruno', 'a', 3, hoy)
+    a.datos.set('otra-cosa', 'x')
+    borrarTodosDe(a, 'ana')
+    expect(leer(a, 'ana', 'a', hoy)).toBeNull()
+    expect(leer(a, 'ana', 'b', hoy)).toBeNull()
+    expect(leer(a, 'bruno', 'a', hoy)?.valor).toBe(3)
+    expect(a.datos.get('otra-cosa')).toBe('x')
+    expect(() => borrarTodosDe(roto, 'ana')).not.toThrow()
+    expect(() => borrarTodosDe(null, 'ana')).not.toThrow()
+  })
+  it('barrerVencidos quita los vencidos de esa persona y deja los vigentes', () => {
+    const a = almacen()
+    guardar(a, 'ana', 'viejo', 1, new Date('2026-12-01T00:00:00Z'))
+    guardar(a, 'ana', 'nuevo', 2, hoy)
+    guardar(a, 'bruno', 'viejo', 3, new Date('2026-12-01T00:00:00Z'))
+    barrerVencidos(a, 'ana', hoy)
+    expect(a.datos.has(claveLocal('ana', 'viejo'))).toBe(false)
+    expect(a.datos.has(claveLocal('ana', 'nuevo'))).toBe(true)
+    expect(a.datos.has(claveLocal('bruno', 'viejo'))).toBe(true)
   })
 })

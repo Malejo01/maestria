@@ -4,6 +4,7 @@ import { act, cleanup, render, renderHook, screen, fireEvent } from '@testing-li
 import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
 import { BORRADOR_LOCAL as T } from '@/lib/textos'
 import { guardar, leer } from '@/lib/borrador-local'
+import { useState } from 'react'
 
 const duenio = vi.hoisted(() => ({ id: 'ana' as string | null }))
 vi.mock('next-auth/react', () => ({
@@ -141,6 +142,37 @@ describe('EQB7.5 · useBorradorLocal', () => {
   })
 })
 
+describe('EQB7.5c · hook', () => {
+  it('al pasar activo a falso (se cierra sin enviar) guarda lo pendiente', async () => {
+    const { rerender } = renderHook(({ v, a }) => useBorradorLocal('f', v, { activo: a }), { initialProps: { v: { t: 'a' }, a: true } })
+    await esperar(0)
+    rerender({ v: { t: 'ab' }, a: true })
+    expect(leer(localStorage, 'ana', 'f')).toBeNull()
+    rerender({ v: { t: 'ab' }, a: false })
+    expect(leer<{ t: string }>(localStorage, 'ana', 'f')?.valor).toEqual({ t: 'ab' })
+  })
+  it('con otra firma no ofrece el borrador y lo descarta', async () => {
+    guardar(localStorage, 'ana', 'f', { t: 'viejo' }, new Date(), 'v1')
+    const { result } = renderHook(() => useBorradorLocal('f', { t: '' }, { sucio: false, firma: 'v2' }))
+    await esperar(0)
+    expect(result.current.borradorEncontrado).toBeNull()
+    expect(localStorage.length).toBe(0)
+  })
+  it('con una forma inválida no lo ofrece', async () => {
+    guardar(localStorage, 'ana', 'f', 'basura')
+    const { result } = renderHook(() => useBorradorLocal('f', { t: '' }, { sucio: false, validar: (v) => typeof v === 'object' }))
+    await esperar(0)
+    expect(result.current.borradorEncontrado).toBeNull()
+  })
+  it('al montar barre los borradores vencidos de esa persona', async () => {
+    guardar(localStorage, 'ana', 'viejo', 1, new Date(Date.now() - 10 * 24 * 3600 * 1000))
+    renderHook(() => useBorradorLocal('f', { t: '' }, { sucio: false }))
+    await esperar(0)
+    expect(leer(localStorage, 'ana', 'viejo')).toBeNull()
+    expect(localStorage.length).toBe(0)
+  })
+})
+
 describe('EQB7.5 · AvisoDeBorrador', () => {
   it('dice la fecha en hora argentina y ofrece las dos acciones', () => {
     const recuperar = vi.fn()
@@ -152,5 +184,34 @@ describe('EQB7.5 · AvisoDeBorrador', () => {
     fireEvent.click(screen.getByRole('button', { name: T.descartar }))
     expect(recuperar).toHaveBeenCalled()
     expect(descartar).toHaveBeenCalled()
+  })
+
+  it('la región de estado está siempre montada: vacía sin borrador, con el contenido adentro cuando hay', () => {
+    const { rerender } = render(<AvisoDeBorrador guardadoEl={null} onRecuperar={() => {}} onDescartar={() => {}} />)
+    const region = screen.getByRole('status', { name: T.etiqueta })
+    expect(region.textContent).toBe('')
+    rerender(<AvisoDeBorrador guardadoEl="2026-12-22T13:12:00Z" onRecuperar={() => {}} onDescartar={() => {}} />)
+    expect(screen.getByRole('status', { name: T.etiqueta })).toBe(region)
+    expect(region.textContent).toContain(T.recuperar)
+  })
+
+  it('tras «Descartar» el foco queda en la región, no en el body; tras «Recuperarlos», en el primer campo', async () => {
+    vi.useRealTimers()
+    function Forma() {
+      const [hay, setHay] = useState<string | null>('2026-12-22T13:12:00Z')
+      return (
+        <article>
+          <AvisoDeBorrador guardadoEl={hay} onRecuperar={() => setHay(null)} onDescartar={() => setHay(null)} />
+          <input aria-label="nombre" />
+        </article>
+      )
+    }
+    const { unmount } = render(<Forma />)
+    fireEvent.click(screen.getByRole('button', { name: T.descartar }))
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('status', { name: T.etiqueta })))
+    unmount()
+    render(<Forma />)
+    fireEvent.click(screen.getByRole('button', { name: T.recuperar }))
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('nombre')))
   })
 })

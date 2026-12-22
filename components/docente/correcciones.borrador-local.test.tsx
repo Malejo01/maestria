@@ -30,11 +30,10 @@ describe('EQB7.5 · Correcciones con borrador local', () => {
   it('aparece el aviso y «Recuperarlos» repone nota y devoluciones', async () => {
     guardar(localStorage, 'docente-1', 'correccion-1', guardado)
     render(<Correcciones inicial={[ensayo(1)]} />)
-    expect(await screen.findByRole('status', { name: B.etiqueta })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: B.recuperar }))
+    fireEvent.click(await screen.findByRole('button', { name: B.recuperar }))
     expect((screen.getByLabelText(T.nota) as HTMLInputElement).value).toBe('9')
     expect((screen.getByLabelText(T.devolucionGeneral) as HTMLTextAreaElement).value).toBe('Excelente')
-    expect(screen.queryByRole('status', { name: B.etiqueta })).toBeNull()
+    expect(screen.queryByRole('button', { name: B.recuperar })).toBeNull()
   })
 
   it('el borrador de otra pregunta o de otra cuenta no aparece', async () => {
@@ -42,7 +41,27 @@ describe('EQB7.5 · Correcciones con borrador local', () => {
     guardar(localStorage, 'otra-docente', 'correccion-1', guardado)
     render(<Correcciones inicial={[ensayo(1)]} />)
     await act(async () => {})
-    expect(screen.queryByRole('status', { name: B.etiqueta })).toBeNull()
+    expect(screen.queryByRole('button', { name: B.recuperar })).toBeNull()
+  })
+
+  it('un borrador roto o viejo no se ofrece ni rompe la tarjeta', async () => {
+    guardar(localStorage, 'docente-1', 'correccion-1', { niveles: 'x', nota: 5 })
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    await waitFor(() => expect(leer(localStorage, 'docente-1', 'correccion-1')).toBeNull())
+    expect(screen.queryByRole('button', { name: B.recuperar })).toBeNull()
+  })
+
+  it('tras «Recuperarlos» el foco va al primer campo y tras «Descartar» a la región, nunca al body', async () => {
+    guardar(localStorage, 'docente-1', 'correccion-1', guardado)
+    const { unmount } = render(<Correcciones inicial={[ensayo(1)]} />)
+    fireEvent.click(await screen.findByRole('button', { name: B.recuperar }))
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+    expect(document.activeElement?.tagName).toBe('INPUT')
+    unmount()
+    guardar(localStorage, 'docente-1', 'correccion-1', guardado)
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    fireEvent.click(await screen.findByRole('button', { name: B.descartar }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('status', { name: B.etiqueta })))
   })
 
   it('escribir guarda el borrador; confirmar bien lo borra y confirmar mal lo deja', async () => {

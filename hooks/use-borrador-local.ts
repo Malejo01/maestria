@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
-import { almacenDelNavegador, borrar as borrarGuardado, guardar, leer, type BorradorLocal } from '@/lib/borrador-local'
+import { almacenDelNavegador, barrerVencidos, borrar as borrarGuardado, guardar, leer, type BorradorLocal } from '@/lib/borrador-local'
 
 /** Cuánto se espera sin escribir antes de guardar. */
 export const ESPERA_DEL_BORRADOR_MS = 800
@@ -14,6 +14,10 @@ interface Opciones<T> {
   sucio?: boolean
   /** Qué hacer con el valor al «Recuperarlos» (reponer los campos). */
   alRecuperar?: (valor: T) => void
+  /** Qué se abrió: si al volver es otra (la materia cambió en el servidor), el borrador se descarta en silencio. */
+  firma?: string
+  /** La forma que tiene que tener lo guardado; si no coincide (un borrador viejo o roto) se descarta en silencio. */
+  validar?: (valor: unknown) => boolean
 }
 
 /**
@@ -22,7 +26,7 @@ interface Opciones<T> {
  * Mientras haya un borrador por decidir no se guarda nada (el formulario recién abierto lo pisaría). Con `borrar()` (envío exitoso)
  * se borra y no se vuelve a guardar. Al desmontar se guarda lo que estaba esperando el retardo.
  */
-export function useBorradorLocal<T>(clave: string, valor: T, { activo = true, sucio = true, alRecuperar }: Opciones<T> = {}) {
+export function useBorradorLocal<T>(clave: string, valor: T, { activo = true, sucio = true, alRecuperar, firma, validar }: Opciones<T> = {}) {
   // El id sale de la sesión (llega del servidor en el primer render): nada de pedir `/api/student/viewer` en pantallas del docente.
   // Sin sesión (un invitado) no hay dueño y no se guarda nada.
   const { data: sesion } = useSession()
@@ -33,9 +37,11 @@ export function useBorradorLocal<T>(clave: string, valor: T, { activo = true, su
   const pendiente = useRef<(() => void) | null>(null)
   const texto = JSON.stringify(valor)
   const ultimo = useRef(valor)
+  const validarRef = useRef(validar)
 
   useEffect(() => {
     ultimo.current = valor
+    validarRef.current = validar
   })
 
   // Al abrir, ¿hay un borrador de esta persona?
@@ -43,11 +49,13 @@ export function useBorradorLocal<T>(clave: string, valor: T, { activo = true, su
     if (!activo || !duenio) return
     // Se lee el almacén fuera del render y fuera del cuerpo del efecto: el aviso aparece un instante después de abrir.
     const t = setTimeout(() => {
-      setEncontrado(leer<T>(almacenDelNavegador(), duenio, clave))
+      const almacen = almacenDelNavegador()
+      barrerVencidos(almacen, duenio)
+      setEncontrado(leer<T>(almacen, duenio, clave, new Date(), { firma, validar: validarRef.current }))
       setRevisado(true)
     }, 0)
     return () => clearTimeout(t)
-  }, [activo, duenio, clave])
+  }, [activo, duenio, clave, firma])
 
   const puedeGuardar = activo && sucio && Boolean(duenio) && revisado && !encontrado
 
@@ -58,15 +66,15 @@ export function useBorradorLocal<T>(clave: string, valor: T, { activo = true, su
     }
     const correr = () => {
       pendiente.current = null
-      if (!cerrado.current) guardar(almacenDelNavegador(), duenio, clave, ultimo.current)
+      if (!cerrado.current) guardar(almacenDelNavegador(), duenio, clave, ultimo.current, new Date(), firma)
     }
     pendiente.current = correr
     const t = setTimeout(correr, ESPERA_DEL_BORRADOR_MS)
     return () => clearTimeout(t)
-  }, [puedeGuardar, texto, duenio, clave])
+  }, [puedeGuardar, texto, duenio, clave, firma])
 
-  // Al irse, lo que esperaba el retardo se guarda igual.
-  useEffect(() => () => pendiente.current?.(), [])
+  // Al irse (se desmonta, o `activo` pasa a falso: se cerró el formulario sin enviar), lo que esperaba el retardo se guarda igual.
+  useEffect(() => () => pendiente.current?.(), [activo])
 
   const recuperar = useCallback(() => {
     if (!encontrado) return null

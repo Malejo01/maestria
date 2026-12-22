@@ -253,6 +253,24 @@ interface BorradorDelAsistente {
   grado: string | null
 }
 
+/** EQB7.5: un borrador viejo o roto (otra forma) no se recupera ni rompe el asistente. */
+function esBorradorDelAsistente(v: unknown): boolean {
+  const b = v as Partial<BorradorDelAsistente> | null
+  if (!b || typeof b !== 'object') return false
+  if (typeof b.subjectName !== 'string' || !b.pedagogy || typeof b.pedagogy !== 'object') return false
+  if (b.nivel !== null && typeof b.nivel !== 'string') return false
+  if (b.grado !== null && typeof b.grado !== 'string') return false
+  if (!Array.isArray(b.units)) return false
+  return b.units.every(
+    (u) =>
+      !!u &&
+      typeof u.id === 'string' &&
+      typeof u.name === 'string' &&
+      Array.isArray(u.topics) &&
+      u.topics.every((t) => !!t && typeof t.id === 'string' && typeof t.name === 'string'),
+  )
+}
+
 function TeacherSubjectWizardConEstado({
   open,
   onOpenChange,
@@ -348,6 +366,9 @@ function TeacherSubjectWizardConEstado({
     {
       activo: open,
       sucio: firmaDeAhora !== firmaAlAbrir,
+      // Si la materia cambió en el servidor desde que se escribió el borrador, ya no corresponde.
+      firma: firmaAlAbrir,
+      validar: esBorradorDelAsistente,
       alRecuperar: (b) => {
         // Los ids de lo recuperado quedan en uso: lo que se agregue después no puede repetirlos.
         for (const unit of b.units) {
@@ -797,9 +818,7 @@ function TeacherSubjectWizardConEstado({
           <DialogDescription className="text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
         </DialogHeader>
 
-        {borrador.borradorEncontrado && (
-          <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado.guardadoEl} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
-        )}
+        <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado?.guardadoEl ?? null} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
 
         {/* BM2f: en el celular, una línea («Paso 3 de 4 · Temario») en vez de la barra de pasos en dos filas.
             LS127: en pantallas anchas la línea sigue montada pero `sm:sr-only` (no `sm:hidden`: display:none no se anuncia), así el cambio de paso lo lee el lector de pantalla. */}
