@@ -250,6 +250,9 @@ export async function cambiarEstado(
                             || CASE WHEN perfil -> 'pedidoDeAlumno' ? 'invitadoId'
                                     THEN jsonb_build_object('invitadoHash', md5(perfil -> 'pedidoDeAlumno' ->> 'invitadoId'))
                                     ELSE '{}'::jsonb END)
+                     -- COM8a (C294): archivar un borrador sin publicar también saca el email de la marca (el aviso ya no puede salir).
+                     WHEN ${hasta} = 'archivado' AND jsonb_typeof(perfil -> 'pedidoDeAlumno') = 'object' AND (perfil -> 'pedidoDeAlumno') ? 'email'
+                     THEN perfil #- '{pedidoDeAlumno,email}'
                      ELSE perfil END
         WHERE id = ${id} AND estado = ${actual.estado}
         RETURNING id, slug, nombre, carrera, anio, nivel, temario, perfil, archivo_nombre, estado, creado_por, creado_el, actualizado_el, publicado_el, actualizado_el::text AS version

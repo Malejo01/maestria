@@ -49,3 +49,13 @@ describe('AU4 · AppGuards monta el overlay al primer cuestionario y no lo suelt
     expect(screen.getByTestId('overlay')).toBeTruthy()
   })
 })
+
+describe('COM9b · el botón de reportar queda después de la capa del cuestionario', () => {
+  it('en el DOM el overlay va antes que el botón: Tab, al salir de la capa, llega al botón (que queda fuera del fondo inerte)', () => {
+    render(<AppGuards>x</AppGuards>)
+    irA('quiz')
+    const capa = screen.getByTestId('overlay')
+    const boton = screen.getByTestId('feedback')
+    expect(capa.compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})

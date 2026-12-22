@@ -326,3 +326,75 @@ describe('sistema de diseño — las pantallas de la tanda BR (LS178)', () => {
     expect(conLiteral).toEqual([])
   })
 })
+
+/**
+ * COM4b · La sección «Calendario» del admin de institutos. Valores solo de tokens (la regla léxica de arriba ya mira todo `components/`),
+ * textos en `lib/textos.ts` y, si algún día se anima con Framer Motion, con `useReducedMotion`.
+ */
+const PANTALLAS_COM4B = ['components/admin/instituciones/calendario-del-instituto.tsx']
+
+describe('sistema de diseño — el calendario del instituto (COM4b)', () => {
+  it.each(PANTALLAS_COM4B)('%s está dentro de lo que se revisa y no es de lo viejo', (ruta) => {
+    expect(FUENTES).toContain(ruta)
+    expect(TODAVIA_VIEJOS).not.toContain(ruta)
+  })
+
+  it('sin hexadecimales, sombras, degradés ni rojo escrito, ni texto de interfaz en el archivo', () => {
+    for (const ruta of PANTALLAS_COM4B) {
+      const fuente = leer(ruta)
+      expect(fuente, ruta).not.toMatch(/#[0-9a-fA-F]{3,8}\b|shadow-\[|gradient|\bred-\d|rgb\(|hsl\(/)
+      expect(/(aria-label|placeholder|title)="[^"]*[a-záéíóú]{3,}|(?<![=\-])>\s*[A-ZÁÉÍÓÚ¿¡][^<>{}();=]*[a-záéíóú]{3,}[^<>{}]*<\//.test(fuente), ruta).toBe(false)
+    }
+  })
+
+  it('si usa Framer Motion, usa useReducedMotion', () => {
+    for (const ruta of PANTALLAS_COM4B) {
+      const fuente = leer(ruta)
+      if (/framer-motion/.test(fuente)) expect(fuente, ruta).toContain('useReducedMotion')
+    }
+  })
+})
+
+/**
+ * COM7 · El informe del piloto para el instituto: una hoja imprimible hecha con tokens (sin librería de PDF). Lo que es de pantalla
+ * (volver, turnos, el botón) lleva `print:hidden`, cada materia no se parte entre páginas y nada trae un color, una sombra ni un texto escritos.
+ */
+const PANTALLAS_COM7 = [
+  'app/admin/instituciones/[id]/informe/page.tsx',
+  'components/admin/instituciones/informe-del-piloto.tsx',
+  'components/admin/instituciones/imprimir-el-informe.tsx',
+]
+
+describe('sistema de diseño — el informe del piloto (COM7)', () => {
+  it.each(PANTALLAS_COM7)('%s está dentro de lo que se revisa y no es de lo viejo', (ruta) => {
+    expect(FUENTES).toContain(ruta)
+    expect(TODAVIA_VIEJOS).not.toContain(ruta)
+  })
+
+  it('sin hexadecimales, sombras, degradés ni rojo escrito, ni texto de interfaz en el archivo', () => {
+    for (const ruta of PANTALLAS_COM7) {
+      const fuente = leer(ruta)
+      expect(fuente, ruta).not.toMatch(/#[0-9a-fA-F]{3,8}\b|shadow-\[|gradient|\bred-\d|rgb\(|hsl\(/)
+      expect(/(aria-label|placeholder|title)="[^"]*[a-záéíóú]{3,}|(?<![=\-])>\s*[A-ZÁÉÍÓÚ¿¡][^<>{}();=]*[a-záéíóú]{3,}[^<>{}]*<\//.test(fuente), ruta).toBe(false)
+    }
+  })
+
+  it('la hoja de impresión: lo de pantalla no sale en el papel, la página no tiene tope de ancho y cada materia entera', () => {
+    const hoja = leer('components/admin/instituciones/informe-del-piloto.tsx')
+    expect(hoja).toContain('print:hidden')
+    expect(hoja).toContain('print:break-inside-avoid')
+    expect(leer('components/admin/instituciones/imprimir-el-informe.tsx')).toContain('print:hidden')
+    expect(leer('app/admin/instituciones/[id]/informe/page.tsx')).toContain('print:max-w-none')
+  })
+
+  it('no usa una librería de PDF', () => {
+    for (const ruta of PANTALLAS_COM7) expect(leer(ruta), ruta).not.toMatch(/jspdf|pdfkit|pdf-lib|react-pdf|puppeteer/i)
+  })
+
+  it('si usa Framer Motion, usa useReducedMotion', () => {
+    for (const ruta of PANTALLAS_COM7) {
+      const fuente = leer(ruta)
+      if (/framer-motion/.test(fuente)) expect(fuente, ruta).toContain('useReducedMotion')
+    }
+  })
+})

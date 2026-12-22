@@ -19,7 +19,7 @@ const Cuerpo = z.object({ nombre: z.unknown().optional() })
  *
  * Si ya hay alguien (cuenta o invitado con su cookie) no crea otro: devuelve quién es. Si no, crea un invitado SIN grupo (mismo
  * `newGuestId`, cookie y tope de nombre que `/api/classrooms/join`) y registra el canal de su primera visita. Con el portal apagado
- * (la variable global, `portal_activo` o sin la 074) es la 404 de siempre. El tope por IP (60 por hora) lo pone `reglaDeTope`.
+ * (la variable global, `portal_activo` o sin la 074) es la 404 de siempre. El tope por IP (150 por hora, COM1a) lo pone `reglaDeTope`.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params

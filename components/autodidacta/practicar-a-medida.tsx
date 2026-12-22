@@ -10,6 +10,8 @@ import { CANTIDADES_DE_PRACTICA, cantidadEscrita, rotuloDeUnidad, temasParaPract
 import { AUTODIDACTA, TRABAJO_PRACTICO } from '@/lib/textos'
 import type { QuestionType } from '@/lib/types'
 import { TIPOS_DE_TRABAJO, TIPO_DE_TRABAJO_POR_DEFECTO, type TipoDeTrabajo } from '@/lib/trabajo-practico'
+import { cn } from '@/lib/utils'
+import { MARGEN_LATERAL_EN_CELULAR } from '@/lib/reserva-del-reporte'
 
 const T = AUTODIDACTA.practicar
 
@@ -25,6 +27,16 @@ function Casilla({ checked, indeterminate = false, onChange, children }: { check
       {children}
     </label>
   )
+}
+
+/**
+ * COM9c · Para revisar con Mauro: en el portal (piloto gratis) la respuesta corta, que corrige la IA, arranca destildada.
+ * Fuera del portal no cambia nada. Si fuera lo único que había, se deja.
+ */
+function tiposPorDefectoEnElPortal(tipos: QuestionType[], portal: boolean): QuestionType[] {
+  if (!portal) return tipos
+  const sinCorta = tipos.filter((t) => t !== 'short_answer')
+  return sinCorta.length > 0 ? sinCorta : tipos
 }
 
 type Tema = { id: string; name: string }
@@ -82,7 +94,7 @@ export function PracticarAMedida({
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(() => new Set(conTema ? todosLosIds : []))
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set())
   const [cantidadTexto, setCantidadTexto] = useState<string>(String(conTema ? 5 : 10))
-  const [tipos, setTipos] = useState<QuestionType[]>(() => tiposPorDefectoDeLaMateria(area))
+  const [tipos, setTipos] = useState<QuestionType[]>(() => tiposPorDefectoEnElPortal(tiposPorDefectoDeLaMateria(area), conTema))
   const [tipo, setTipo] = useState<Tipo>('cuestionario')
   const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>(tipoSugerido)
 
@@ -200,7 +212,7 @@ export function PracticarAMedida({
               <Opcion activa={tipo === 'cuestionario'} aria-describedby={`${base}-d-cuestionario`} onClick={() => setTipo('cuestionario')}>
                 {T.cuestionario}
               </Opcion>
-              <p id={`${base}-d-cuestionario`} className="nota text-texto-suave">
+              <p id={`${base}-d-cuestionario`} className={cn('nota text-texto-suave', MARGEN_LATERAL_EN_CELULAR)}>
                 {T.cuestionarioDetalle}
               </p>
             </div>
@@ -208,7 +220,7 @@ export function PracticarAMedida({
               <Opcion activa={tipo === 'trabajo_practico'} aria-describedby={`${base}-d-trabajo`} onClick={() => setTipo('trabajo_practico')}>
                 {T.trabajoPractico}
               </Opcion>
-              <p id={`${base}-d-trabajo`} className="nota text-texto-suave">
+              <p id={`${base}-d-trabajo`} className={cn('nota text-texto-suave', MARGEN_LATERAL_EN_CELULAR)}>
                 {T.trabajoPracticoDetalle}
               </p>
             </div>

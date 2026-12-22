@@ -309,13 +309,14 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     expect(screen.getByTestId('pase').getAttribute('data-examen-vencido')).toBe('false')
   })
 
-  it('BR14 · «Cambiar la fecha» y «Cambiar el nombre» no quedan pegados: separados 16 px a lo ancho y 8 px si bajan de renglón', async () => {
+  it('BR14 · «Cambiar la fecha» y «Cambiar el nombre» no quedan pegados: separados 24 px a lo ancho y 12 px si bajan de renglón (COM9c: con aire arriba, para no competir con el botón principal)', async () => {
     pedirJson.mockResolvedValueOnce({ data: base() })
     const { container } = render(<MateriaAutodidactaPage />)
     await screen.findByTestId('compartir')
     const fila = container.querySelector('[data-cambiar-de-la-materia]') as HTMLElement
-    expect(fila.className).toMatch(/\bgap-x-4\b/)
-    expect(fila.className).toMatch(/\bgap-y-2\b/)
+    expect(fila.className).toMatch(/\bgap-x-6\b/)
+    expect(fila.className).toMatch(/\bgap-y-3\b/)
+    expect(fila.className).toMatch(/\bpt-3\b/)
     expect(screen.getByRole('button', { name: 'Cambiar el nombre' }).className).toMatch(/\bmin-h-11\b/)
   })
 
@@ -687,6 +688,17 @@ describe('/autodidacta/[id] · BX1: el tope de IA con salida y texto correcto', 
 })
 
 describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cuenta', () => {
+  it('COM9c · «Prefiero practicar sin diagnóstico» lleva chevron', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Para empezar' })
+    const plegable = container.querySelector('[data-practicar-plegado]') as HTMLElement
+    expect(plegable).toBeTruthy()
+    expect(plegable.className).toMatch(/\bgroup\b/)
+    const resumen = plegable.querySelector(':scope > summary') as HTMLElement
+    expect(resumen.querySelector('svg')).toBeTruthy()
+  })
+
   it('CD4: sin resultados el diagnóstico va arriba (único primario) y «Practicá lo que quieras» queda plegado, no oculto', async () => {
     pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
     const { container } = render(<MateriaAutodidactaPage />)
@@ -978,5 +990,25 @@ describe('/autodidacta/[id] · CD8', () => {
       return el
     })
     expect(estado.textContent).toContain('Armando tus preguntas')
+  })
+})
+
+describe('/autodidacta/[id] · COM4a: el piloto es gratis para las cuentas', () => {
+  const SIN_LIMITE = { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } }
+
+  it('una materia del instituto con el piloto no dibuja la caja del pase', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), hizoDiagnostico: true, practicas: 1, resultados: 2, pilotoGratis: true, acceso: SIN_LIMITE } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
+    expect(container.querySelector('[data-pase]')).toBeNull()
+    expect(screen.queryAllByTestId('pase')).toHaveLength(0)
+  })
+
+  it('una materia propia (sin la marca) sí dibuja la caja del pase', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), hizoDiagnostico: true, practicas: 1, resultados: 2 } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
+    expect(container.querySelector('[data-pase]')).not.toBeNull()
+    expect(screen.getAllByTestId('pase').length).toBeGreaterThan(0)
   })
 })

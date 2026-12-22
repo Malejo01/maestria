@@ -10,8 +10,11 @@ import { useEffect, type RefObject } from 'react'
  * Marca `inert` en los hermanos de la capa y en los de cada uno de sus ancestros hasta `<body>` (la capa y su
  * camino quedan accesibles), y al cerrarse saca SÓLO lo que puso: lo que ya era inerte de antes no se toca. Lo que se
  * monte después (un diálogo de Radix, por ejemplo) no se marca.
+ *
+ * COM9b: `excepto` (un selector) deja fuera de lo inerte a los hermanos que lo cumplan (el botón «Algo no anduvo», que sigue
+ * siendo útil con el cuestionario abierto).
  */
-export function useFondoInerte(capa: RefObject<HTMLElement | null>, activa: boolean) {
+export function useFondoInerte(capa: RefObject<HTMLElement | null>, activa: boolean, excepto?: string) {
   useEffect(() => {
     const elemento = capa.current
     if (!activa || !elemento) return
@@ -20,7 +23,7 @@ export function useFondoInerte(capa: RefObject<HTMLElement | null>, activa: bool
     while (nodo.parentElement && nodo !== document.body) {
       const padre: Element = nodo.parentElement
       for (const hermano of Array.from(padre.children)) {
-        if (hermano === nodo || hermano.hasAttribute('inert') || hermano.matches('script, style, link, template')) continue
+        if (hermano === nodo || hermano.hasAttribute('inert') || hermano.matches('script, style, link, template') || (excepto && hermano.matches(excepto))) continue
         hermano.setAttribute('inert', '')
         marcados.push(hermano)
       }
@@ -29,5 +32,5 @@ export function useFondoInerte(capa: RefObject<HTMLElement | null>, activa: bool
     return () => {
       for (const marcado of marcados) marcado.removeAttribute('inert')
     }
-  }, [capa, activa])
+  }, [capa, activa, excepto])
 }

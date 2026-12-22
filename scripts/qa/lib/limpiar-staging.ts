@@ -38,6 +38,8 @@ export const PREFIJOS_DE_ID = [
   'stg-bm3-',
   'stg-bn1-',
   'stg-bo5-',
+  // COM4b: la tanda COM (`stg-com3-`, `stg-com4b-`, `stg-com6-`…): `stg-com` seguido de un dígito, para no tomar `stg-comunidad-…`. Sus pases (`pases_del_instituto`) caen con la cuenta (ON DELETE CASCADE).
+  ...['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => `stg-com${d}`),
 ] as const
 
 /** Ids del seed base: JAMÁS se borran, aunque algo los matchee. */

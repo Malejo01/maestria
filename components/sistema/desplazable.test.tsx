@@ -29,6 +29,19 @@ describe('LS160 · Desplazable avisa que hay más a la derecha sólo si hay desb
     restaurar()
   })
 
+  it('COM9d: el indicio tiene un borde que corta lo que queda debajo, y no tapa el contorno de foco de las pestañas', () => {
+    const restaurar = conMedidas(1031, 322)
+    const { container } = render(<Desplazable><a href="/x">Instituciones</a></Desplazable>)
+    const indicio = container.querySelector('[data-hay-mas]') as HTMLElement
+    expect(indicio.className).toContain('border-l')
+    expect(indicio.className).toContain('border-borde')
+    expect(indicio.className).toContain('pointer-events-none')
+    expect(indicio.className).not.toMatch(/gradient|mask/)
+    // Lo enfocado se desplaza hasta quedar libre del indicio (scroll-padding del ancho del indicio).
+    expect((container.querySelector('[data-desplazable]') as HTMLElement).className).toContain('scroll-pr-8')
+    restaurar()
+  })
+
   it('con todo a la vista, no hay flecha', () => {
     const restaurar = conMedidas(322, 322)
     const { container } = render(<Desplazable><table /></Desplazable>)

@@ -11,6 +11,21 @@ import { obtenerPrograma } from '@/lib/programas-compartidos-server'
 import { headers } from 'next/headers'
 import { urlDelPedido } from '@/lib/sitio'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
+import { BancoDelPrograma } from '@/components/admin/banco-del-programa'
+import { readDailySpend } from '@/lib/ai-usage'
+import { idModeloPara } from '@/lib/modelos-ia'
+import { armarVistaDelBanco } from '@/lib/programas-compartidos-banco'
+import {
+  bancoDelProgramaPrendido,
+  costosDelBanco,
+  institucionDelPrograma,
+  preguntasActivasDelPrograma,
+  preguntasRetiradasDelPrograma,
+  stockCompletoDelPrograma,
+  tieneLa080,
+  topeDelLote,
+} from '@/lib/programas-compartidos-banco-server'
+import type { ProgramaCompartido } from '@/lib/programas-compartidos-server'
 
 export const metadata = { title: tituloDeAdmin(TITULOS.adminPrograma) }
 
@@ -21,6 +36,30 @@ async function leerCodigos(): Promise<CodigoDeDescuento[] | null> {
   try {
     const lista = await listarCodigos()
     return Array.isArray(lista) ? lista.map(({ creadoPor: _p, creadoEl: _c, usos: _u, ...codigo }) => codigo) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * COM2g · «Banco de preguntas»: solo con el programa de un instituto, la 080 y MAESTRIA_BANCO_DEL_PROGRAMA=1. Sin la variable del
+ * tope muestra el stock y no el botón de armar. Si algo de la lectura falla, la página se arma igual, sin la sección.
+ */
+async function seccionDelBanco(programa: ProgramaCompartido) {
+  if (!bancoDelProgramaPrendido()) return null
+  try {
+    if (!(await tieneLa080())) return null
+    if ((await institucionDelPrograma(programa.id)) === null) return null
+    const tope = topeDelLote()
+    const [stock, preguntas, retiradas, costos, gasto] = await Promise.all([
+      stockCompletoDelPrograma(programa.id),
+      preguntasActivasDelPrograma(programa.id),
+      preguntasRetiradasDelPrograma(programa.id),
+      tope === null ? null : costosDelBanco({ generacion: idModeloPara('generar_cuestionario'), verificador: idModeloPara('verificar_pregunta') }),
+      tope === null ? null : readDailySpend().catch(() => null),
+    ])
+    const vista = armarVistaDelBanco({ temario: programa.temario, stock, preguntas, retiradas, costos })
+    return <BancoDelPrograma programaClave={programa.slug ?? String(programa.id)} unidades={vista.unidades} sinTema={vista.sinTema} tope={tope} gastadoHoyUsd={gasto?.totalUsd ?? null} />
   } catch {
     return null
   }
@@ -47,6 +86,7 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
   if (!programa) notFound()
   // BR11 · Para decirle a Mauro, al escribir el código, si existe y de cuánto es. Sin migración o con un error, la línea no aparece.
   const codigos = await leerCodigos()
+  const banco = await seccionDelBanco(programa)
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
@@ -79,6 +119,7 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
           temario: programa.temario,
         }}
       />
+      {banco}
     </div>
   )
 }

@@ -319,6 +319,7 @@ export function FeedbackButton() {
 
   return (
     <div
+      data-reporte-de-problema=""
       style={quizOffsetStyle}
       className={cn(
         'fixed right-4 sm:right-6 z-[45] flex flex-col items-end gap-3 print:hidden',

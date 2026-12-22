@@ -39,6 +39,13 @@ describe('POST /api/i/[slug]/entrar', () => {
     expect(m.crear).not.toHaveBeenCalled()
   })
 
+  it('COM1a · portal apagado: 200 pedidos seguidos no llaman nunca a crearInvitadoDelPortal', async () => {
+    m.leerPortal.mockResolvedValue(null)
+    for (let i = 0; i < 200; i++) expect((await llamar({ nombre: `Ana ${i}` })).status).toBe(404)
+    expect(m.crear).not.toHaveBeenCalled()
+    expect(m.registrarOrigen).not.toHaveBeenCalled()
+  })
+
   it('crea un invitado sin grupo, registra el origen y deja la cookie firmada', async () => {
     const r = await llamar({ nombre: '  Ana   Pérez ' })
     expect(r.status).toBe(200)
