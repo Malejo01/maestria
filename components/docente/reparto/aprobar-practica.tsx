@@ -101,6 +101,7 @@ export function AprobarPractica({
           )}
           {tarea && (
             <TeacherQuizReview
+              enDialogo
               quiz={tarea}
               onClose={() => setTarea(null)}
               onSaved={(guardado) => setTarea(guardado)}

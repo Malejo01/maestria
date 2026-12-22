@@ -116,6 +116,8 @@ interface TeacherQuizReviewProps {
    * h1 o un DialogTitle: ahí queda como texto.
    */
   tituloComoPagina?: boolean
+  /** EQB17.2b · Adentro de un diálogo cuyo DialogTitle ya lo dice: el rótulo queda como texto. */
+  enDialogo?: boolean
   /**
    * EQB9.7b · Al entrar, el foco va al título de la pantalla («Revisá y aprobá» o, en modo página, el h1). Es opt-in: sólo lo
    * piden Mis tareas y revisar-tarea. Dentro de un Dialog de Radix el foco es del diálogo (su FocusScope corre después de este efecto).
@@ -137,7 +139,7 @@ function origenDe(question: Question): 'ai' | 'ai_regenerada' | 'editada' {
   return question.origin ?? 'ai'
 }
 
-export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enfocarTitulo = false }: TeacherQuizReviewProps) {
+export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enDialogo = false, enfocarTitulo = false }: TeacherQuizReviewProps) {
   const { toast } = useToast()
 
   /**
@@ -327,6 +329,14 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   // AG5: quitar una pregunta se confirma antes (dice qué va a pasar).
   const [porQuitar, setPorQuitar] = useState<number | null>(null)
 
+  /** EQB17.2 · Lo editado cuenta como revisado al dejar el editor («Listo» o «Editar» otra). Si se sale sin guardar, se pierde con el cambio. */
+  const editar = (siguiente: number | null) => {
+    if (editando !== null && editadaDesdeLoGuardado(questions[editando], guardadoComo)) {
+      setAprobadas((actuales) => new Set([...actuales, claves[editando]]))
+    }
+    setEditando(siguiente)
+  }
+
   // ─── Regeneración ──────────────────────────────────────────────────────────
 
   const pedirRegeneracion = useCallback(
@@ -472,7 +482,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
   // ─── Render ────────────────────────────────────────────────────────────────
 
-  const Rotulo = tituloComoPagina ? 'p' : 'h2'
+  const Rotulo = tituloComoPagina || enDialogo ? 'p' : 'h2'
 
   return (
     <div ref={refDeLaPantalla} className="space-y-4">
@@ -490,7 +500,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             fila con el estado de guardado. Desde sm es el bloque de siempre (título arriba, progreso abajo). */}
         <div data-titulo-de-cabecera className="contents sm:block sm:min-w-0 sm:flex-1">
           {/* AB7: el paso se llama «Revisá y aprobá»: nada le llega al alumno sin tu OK. */}
-          {/* EQB17.2 · Embebido es un h2 (la pantalla ya tiene su h1 o DialogTitle); como página va antes del h1 y queda como texto. */}
+          {/* EQB17.2 · En Mis tareas es un h2; como página (va antes del h1) y en un diálogo (ya está el DialogTitle) queda como texto. */}
           <Rotulo ref={refDelRotulo} tabIndex={-1} data-titulo-de-la-pantalla className="etiqueta basis-full uppercase text-texto-suave outline-none sm:basis-auto">{REVISA_Y_APROBA.titulo}</Rotulo>
           {/* AU6c · A 390 px el título pasa a dos líneas (con «…» sólo si es muy largo): «Diagnóstico…» cortado no decía qué se revisa. */}
           {tituloComoPagina ? (
@@ -654,11 +664,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                       size="sm"
                       className="min-h-11 h-auto whitespace-normal"
                       variant={enEdicion ? 'default' : 'outline'}
-                      onClick={() => {
-                        // EQB17.2 · Lo editado cuenta como revisado al tocar «Listo». Si se sale sin guardar, se pierde con el cambio.
-                        if (enEdicion && editadaDesdeLoGuardado(q, guardadoComo)) setAprobadas((actuales) => new Set([...actuales, clave]))
-                        setEditando(enEdicion ? null : index)
-                      }}
+                      onClick={() => editar(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
                       aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta : REVISA_Y_APROBA.editarEtiqueta(index + 1)}
                     >
@@ -722,7 +728,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                           {regenerando === index ? TIPO_INCOHERENTE.convirtiendo : TIPO_INCOHERENTE.pasarAOpcionMultiple}
                         </Button>
                       )}
-                      <Button size="sm" variant="outline" aria-label={ETIQUETAS_ACCESIBLES.conContexto(TIPO_INCOHERENTE.editar, ETIQUETAS_ACCESIBLES.deLaPregunta(index + 1))} onClick={() => setEditando(index)}>
+                      <Button size="sm" variant="outline" aria-label={ETIQUETAS_ACCESIBLES.conContexto(TIPO_INCOHERENTE.editar, ETIQUETAS_ACCESIBLES.deLaPregunta(index + 1))} onClick={() => editar(index)}>
                         <Pencil className="mr-1 h-4 w-4" />
                         {TIPO_INCOHERENTE.editar}
                       </Button>
@@ -736,7 +742,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                   numero={index + 1}
                   onEditar={enEdicion ? undefined : () => {
                     focoAlEditor.current = true
-                    setEditando(index)
+                    editar(index)
                   }}
                 />
 

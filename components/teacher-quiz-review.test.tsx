@@ -771,3 +771,32 @@ describe('TeacherQuizReview · corregir tipos (diálogo bajo demanda)', () => {
     expect(document.activeElement).toBe(guardar)
   })
 })
+
+describe('TeacherQuizReview · EQB17.2b', () => {
+  const dosVf = {
+    id: 1,
+    title: 'Unidad 5',
+    status: 'saved',
+    questions: [1, 2].map((n) => ({ id: `p${n}`, type: 'true_false', question: `Enunciado ${n}`, correctAnswer: true, explanation: 'x', topic: 't', topicName: 'Tema' })),
+  } as unknown as TeacherQuiz
+  const contador = () => document.querySelector('[data-contador-revisadas]')?.textContent
+
+  it('dentro de un diálogo (`enDialogo`) el rótulo no es un encabezado: ya está el DialogTitle', () => {
+    render(<TeacherQuizReview enDialogo quiz={dosVf} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-titulo-de-la-pantalla]')?.tagName).toBe('P')
+    expect(screen.queryByRole('heading', { name: 'Revisá y aprobá' })).toBeNull()
+  })
+
+  it('pasar a «Editar» otra sin tocar «Listo» también da por revisada la que se editó', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<TeacherQuizReview quiz={dosVf} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    await user.type(screen.getByDisplayValue('Enunciado 1'), ' cambiado')
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 2' }))
+    expect(contador()).toBe('1 de 2 revisadas')
+    // La 2 no se tocó: salir de ella no la cuenta.
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    expect(contador()).toBe('1 de 2 revisadas')
+  })
+})
+

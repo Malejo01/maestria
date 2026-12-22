@@ -43,6 +43,8 @@ export function MandarTareaAlGrupo({
   const etiquetas = etiquetasDeTareas((tareas ?? []).map((t) => ({ titulo: t.title, creada: t.createdAt, preguntas: t.questionCount })))
   const [error, setError] = useState<string | null>(null)
   const [elegida, setElegida] = useState<TeacherQuiz | null>(null)
+  // EQB17.2b · La tocada en la lista, hasta que la lista termina de cerrarse.
+  const [porMandar, setPorMandar] = useState<TeacherQuiz | null>(null)
   const [exportando, setExportando] = useState(false)
   const { toast } = useToast()
   // EQB16.4: la docente particular no lee «grupo». El diálogo de mandar ya lee el plan: es el mismo pedido.
@@ -88,7 +90,16 @@ export function MandarTareaAlGrupo({
   return (
     <>
       <Dialog open={abierto} onOpenChange={onCambiar}>
-        <DialogContent className="rounded-lg border-borde sm:max-w-[520px]">
+        <DialogContent
+          className="rounded-lg border-borde sm:max-w-[520px]"
+          // El diálogo de mandar se abre recién acá: la lista devuelve el foco a quien la abrió (después de esto, en
+          // components/ui/dialog.tsx) y el de mandar lo toma de ahí para devolverlo al cerrarse.
+          onCloseAutoFocus={() => {
+            if (!porMandar) return
+            setElegida(porMandar)
+            setPorMandar(null)
+          }}
+        >
           <DialogTitle className="text-texto">{particular ? T.tituloParticular : T.titulo}</DialogTitle>
           <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
 
@@ -115,7 +126,7 @@ export function MandarTareaAlGrupo({
                   <button
                     type="button"
                     onClick={() => {
-                      setElegida(tarea)
+                      setPorMandar(tarea)
                       onCambiar(false)
                     }}
                     className="flex min-h-11 w-full items-center justify-between gap-3 p-3 text-left hover:bg-superficie-suave"
