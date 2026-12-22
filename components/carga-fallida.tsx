@@ -24,15 +24,22 @@ export function CargaFallida({
   onReintentar,
 }: {
   que: string
-  detalle: string
+  /** Detalle técnico. Sin él, el bloque dice solo que los datos están a salvo (un único mensaje). */
+  detalle?: string
   onReintentar: () => void
 }) {
   return (
     <div className="space-y-3 py-12 text-center">
       <AlertTriangle className="mx-auto size-6 text-flojo" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
       <p className="cuerpo-s font-semibold text-texto">{T.titulo(que)}</p>
-      <p className="nota mx-auto max-w-sm text-texto-suave">{T.detalle}</p>
-      <p className="nota break-words px-4 text-texto-suave">{detalle}</p>
+      {detalle ? (
+        <>
+          <p className="nota mx-auto max-w-sm text-texto-suave">{T.detalle}</p>
+          <p className="nota break-words px-4 text-texto-suave">{detalle}</p>
+        </>
+      ) : (
+        <p className="nota mx-auto max-w-sm text-texto-suave">{T.sinDetalle}</p>
+      )}
       <Boton variante="secundario" onClick={onReintentar}>
         {T.reintentar}
       </Boton>

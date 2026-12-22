@@ -112,7 +112,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'generar-cuestionario',
-    boton: '«Generar cuestionario»',
+    boton: '«Generar la tarea»',
     previa: { id: 'cargar-temario', aviso: 'Primero cargá tu temario y marcá algunos temas: recién ahí aparece el botón.' },
     ruta: '/teacher?seccion=tareas&armar=1',
     objetivo: 'cuestionario',

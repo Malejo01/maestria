@@ -96,11 +96,11 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
     const tarjeta = page
       .locator('div')
       .filter({ has: page.getByText(MATERIA, { exact: true }) })
-      .filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) })
+      .filter({ has: page.getByRole('button', { name: 'Crear tarea' }) })
       .last()
-    await tarjeta.getByRole('button', { name: 'Crear cuestionario' }).click()
+    await tarjeta.getByRole('button', { name: 'Crear tarea' }).click()
     await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
-    await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+    await page.getByRole('button', { name: /^Generar la tarea/ }).click()
     await page.getByRole('radio', { name: MODO_PRACTICO }).click()
     // BO4 · El primer toque sobre otro tipo reemplaza al de defecto (Opción múltiple); el segundo suma; el tercero quita. Termina como empezó.
     await page.getByRole('button', { name: 'Cambiar', exact: true }).click()

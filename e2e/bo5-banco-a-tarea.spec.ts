@@ -101,7 +101,7 @@ for (const persona of PERSONAS) {
           json: { questions: Array.from({ length: cantidad }, (_, i) => ({ id: `n${i + 1}`, type: 'multiple_choice', topic: 't1', topicName: TEMAS[0].name, question: `Pregunta nueva de la IA ${i + 1}`, options: ['a', 'b', 'c', 'd'], correctAnswer: 0, explanation: '' })) },
         })
       })
-      await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+      await page.getByRole('button', { name: /^Generar la tarea/ }).click()
       await page.getByRole('radio', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first().click()
       // La cantidad arranca en 5 (el mínimo, ya que se cargaron 2): 3 las arma la IA.
       await expect(page.getByRole('spinbutton', { name: 'Cantidad de preguntas' })).toHaveValue('5')

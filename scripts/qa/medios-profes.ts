@@ -160,15 +160,15 @@ async function crearMateria(page) {
 /** Generar -> revisar -> guardar. `alRevisar` corre con la revisión a la vista. */
 async function generarYGuardar(page, { alRevisar, alTarjeta, ritmo = 0 } = {}) {
   await page.goto(`${BASE}/teacher?seccion=materias`)
-  const tarjeta = page.locator('div').filter({ has: page.getByText(MATERIA, { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) }).last()
+  const tarjeta = page.locator('div').filter({ has: page.getByText(MATERIA, { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Crear tarea' }) }).last()
   await esperar(tarjeta)
   alTarjeta?.()
   await pausa(ritmo)
-  await tarjeta.getByRole('button', { name: 'Crear cuestionario' }).click()
+  await tarjeta.getByRole('button', { name: 'Crear tarea' }).click()
   await pausa(ritmo)
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
   await pausa(ritmo)
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await pausa(ritmo)
   await page.getByRole('radio', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first().click()
   await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill(String(CANTIDAD))

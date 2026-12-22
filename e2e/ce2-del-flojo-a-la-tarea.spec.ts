@@ -10,7 +10,7 @@ import { atajosDeFecha, fechaDeAtajo } from '../lib/fechas-de-tarea'
  * «Proporcionalidad directa» (0 de 2); Carla también anda floja en «Ecuaciones» (1 de 5); Ana no hizo nada. Desde la FICHA de Bruno:
  *
  *   «Armarle una tarea nueva» → el armado llega con los dos temas tildados y el cartel «Para Bruno · para repasar …»
- *   → «Generar cuestionario» → enfoque → cantidad → «Generar N preguntas» → «Listo: guardar» → «Mandar la tarea»
+ *   → «Generar la tarea» → enfoque → cantidad → «Generar N preguntas» → «Listo: guardar» → «Mandar la tarea»
  *   → el diálogo llega con «Elegir alumnos» y Bruno marcado → «Mandar la tarea a 1 alumno» → mandada.
  *
  * Cuenta los clics (≤ 8) y mira que la tarea haya ido SOLO a Bruno (el cuerpo del POST). La generación va simulada con
@@ -150,7 +150,7 @@ async function deLaFichaAlDialogo(page: Page, cuenta: ReturnType<typeof contador
   await expect(cartel).toContainText('Proporcionalidad directa')
   await expect(page.getByText('2 temas elegidos').first()).toBeVisible()
 
-  await cuenta.clic(page.getByRole('button', { name: /^Generar cuestionario/ }))
+  await cuenta.clic(page.getByRole('button', { name: /^Generar la tarea/ }))
   await cuenta.clic(page.getByRole('radio', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first())
   await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
   await cuenta.clic(page.getByRole('button', { name: /^Generar \d+ preguntas?/ }))

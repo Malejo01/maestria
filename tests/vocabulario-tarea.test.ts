@@ -20,10 +20,10 @@ const RAIZ = process.cwd()
 export const EXCEPCIONES_DE_TEXTOS: Record<string, string> = {
   'PORTAL_MATERIA.rehacerCuestionario': 'Botón de results-screen del invitado del portal (alumno): rehace el cuestionario que acaba de resolver.',
   // Generar
+  // EQB9.4: el botón, el enfoque, la elección de temas y el aviso de armar ya dicen «tarea».
   'TEXTOS_SUELTOS.preparandoTuCuestionario': 'Pantalla de carga mientras se genera (loading-screen), también del lado del alumno.',
   'TEXTOS_SUELTOS.reintentarCuestionario': 'Botón de results-screen: es la pantalla del alumno al terminar de resolver.',
-  'TEXTOS_SUELTOS.generarCuestionario': 'Botón «Generar cuestionario» de subject-content: es generar.',
-  'PRIMEROS_PASOS.pasos.cuestionario': 'El paso «Armá y revisá un cuestionario» es el de generar, y nombra el botón «Generar cuestionario».',
+  'PRIMEROS_PASOS.pasos.cuestionario': 'El paso «Armá y revisá un cuestionario» es el de generar, y su título sigue diciendo «cuestionario» (EQB9.4 cambió el botón a «Generar la tarea»).',
   'WIZARD_TEMARIO.comoDas': 'Cuenta cómo MaestrIA arma («genera») los cuestionarios de la materia.',
   'PLAN.limite.tituloCuestionarios': 'Es la cuota de generación: «Generaste 3 de 10 cuestionarios».',
   'PLAN.limite.detalleCuestionarios': 'Es la cuota de generación.',
@@ -31,21 +31,15 @@ export const EXCEPCIONES_DE_TEXTOS: Record<string, string> = {
   'PRECIOS.aulaCursoDetalle': 'La cuota mensual de generación («60 cuestionarios por mes»).',
   'DISTINTIVO_DEL_PLAN': 'Cuota de generación del plan.',
   'REPARTO': 'Cuota de generación: cada práctica gasta un cuestionario generado.',
-  'MIS_MATERIAS.crearCuestionario': 'El botón de la materia que lleva a generar.',
   'AREA_DE_LA_MATERIA.modoMixto': 'Es una opción del generador: el modo del cuestionario que se genera.',
   'PROGRAMA_PENDIENTE.bloqueo.generar': 'Es el aviso al generar sin programa.',
   'ERRORES.armarCuestionario': 'El error de generar.',
   'REVISAR_CUESTIONARIO.titulo': 'Es la pantalla «Revisá y aprobá»: la revisión mientras se genera.',
   'REVISAR_CUESTIONARIO.tituloParcial': 'La misma pantalla, cuando llegaron solo algunas preguntas.',
-  'REVISAR_CUESTIONARIO.armandoTodo': 'Mientras se genera.',
-  'REVISAR_CUESTIONARIO.sinTemas': 'Es el aviso de generar sin haber elegido temas.',
-  'MODO_Y_CANTIDAD': 'El enfoque que se elige al generar.',
   'AVISOS_EN_VIVO.loteCaido': 'Un tramo de la generación no salió.',
   'GENERACION_FALLO': 'Es el error de generar.',
   'TOPES_DOCENTE_TEXTOS.preguntas': 'El tope se muestra al generar y al guardar; LS448 toca esta misma línea: se decide al integrar.',
   'MAILS_DOCENTE': 'Cita lo que dice la pantalla de generar («Revisá y aprobá»).',
-  'ELEGIR_TEMAS_DE_LA_MATERIA.titulo': 'Se eligen los temas con los que se genera.',
-  'MIS_MATERIAS_ARMAR.elegiUnaDeTusMaterias': 'Llega desde «Crear cuestionario»: es generar.',
   'ELEGIR_NIVEL_Y_MATERIA.generarElCuestionario': 'El botón de generar.',
   'ELEGIR_NIVEL_Y_MATERIA.tipoDeCuestionario': 'Es una opción del generador.',
   'ELEGIR_NIVEL_Y_MATERIA.parametros': 'Son las opciones del generador.',
@@ -149,6 +143,16 @@ describe('LS457 · tarea y cuestionario en lo que ve la docente', () => {
       }
     }
     expect(sueltos, `Decí «tarea», o anotá la excepción en EXCEPCIONES_DE_COMPONENTES:\n${sueltos.join('\n')}`).toEqual([])
+  })
+
+  it('EQB9.4 · Armar y Materias dicen «tarea»', () => {
+    expect(textos.MIS_MATERIAS.crearCuestionario).toBe('Crear tarea')
+    expect(textos.TEXTOS_SUELTOS.generarCuestionario).toBe('Generar la tarea')
+    expect(textos.MODO_Y_CANTIDAD.grupoDeModos).toBe('Enfoque de la tarea')
+    expect(textos.ELEGIR_TEMAS_DE_LA_MATERIA.titulo).toBe('Elegir temas para la tarea')
+    expect(textos.MIS_MATERIAS_ARMAR.elegiUnaDeTusMaterias).toMatch(/la tarea/)
+    expect(textos.REVISAR_CUESTIONARIO.armandoTodo).not.toMatch(/cuestionario/i)
+    expect(textos.REVISAR_CUESTIONARIO.sinTemas).not.toMatch(/cuestionario/i)
   })
 
   it('cada excepción de textos existe y dice por qué', () => {

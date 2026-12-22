@@ -86,7 +86,7 @@ for (const ancho of ANCHOS) {
       await probar(page, 'importar', ancho, importar, /^Importar alumnos a/)
     })
 
-    test('«Generar cuestionario»: vuelta al botón', async ({ page }) => {
+    test('«Generar la tarea»: vuelta al botón', async ({ page }) => {
       await entrarComo(page, DOCENTE)
       await saltearPrimeraVez(page)
       await page.goto('/teacher?seccion=tareas')
@@ -94,7 +94,7 @@ for (const ancho of ANCHOS) {
       await page.getByRole('button', { name: 'Elegir Lengua', exact: true }).click()
       await page.getByRole('button', { name: 'Mostrar temas' }).first().click()
       await page.getByText('Lenguas y variedades lingüísticas').click()
-      const generar = () => page.getByRole('button', { name: /^Generar cuestionario/ })
+      const generar = () => page.getByRole('button', { name: /^Generar la tarea/ })
       await expect(generar()).toBeEnabled({ timeout: 15_000 })
       await probar(page, 'generar', ancho, generar, /./)
     })
