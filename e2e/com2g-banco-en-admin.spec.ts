@@ -125,7 +125,7 @@ test('«Retirar» una pregunta de la siembra la saca del stock (y se reactiva al
 
   await primera.click()
   await admin.getByRole('alertdialog').getByRole('button', { name: T.retirar.confirmar }).click()
-  await expect(admin.getByRole('status')).toContainText(T.retirar.retirada, { timeout: 30_000 })
+  await expect(seccion.getByRole('status')).toContainText(T.retirar.retirada, { timeout: 30_000 })
 
   const sql = await sqlPromesa
   const [f] = (await sql`SELECT estado FROM banco_programa_preguntas WHERE id = ${id}`) as { estado: string }[]
