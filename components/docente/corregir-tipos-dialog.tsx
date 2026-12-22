@@ -228,7 +228,8 @@ export function CorregirTiposDialog({
             </Boton>
           )}
           {/* EQB13.4 · Ninguna se pudo corregir (casi siempre, la IA no respondió): sin esto el pie era un callejón con «Cancelar» solo. */}
-          {propuestas && propuestas.length > 0 && sinNadaAplicable && (
+          {/* EQB13.4b · Solo si alguna dependía de la IA: las que no tienen corrección automática (`via: null`) volverían iguales. */}
+          {propuestas && sinNadaAplicable && propuestas.some((p) => p.via === 'ia') && (
             <Boton
               onClick={() => {
                 setPropuestas(null)

@@ -370,6 +370,9 @@ describe('EnVivo · EQB2.2 · pliegue en celular', () => {
       expect(pliegue().getAttribute('aria-expanded')).toBe('true')
       expect(document.querySelector('div[data-en-vivo-plegable]')!.className).not.toContain('max-sm:hidden')
       expect(document.querySelector('[data-recorrido="grupo-preguntas"]')).not.toBeNull()
+      // Lo que toca el docente sigue mandando: plegado a mano, queda plegado aunque la demo señale.
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(pliegue())
+      expect(pliegue().getAttribute('aria-expanded')).toBe('false')
     } finally {
       act(() => {
         cerrarRecorrido()
