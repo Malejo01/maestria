@@ -70,6 +70,8 @@ describe('scripts/anonymize-staging.ts', () => {
       'banco_programa_preguntas.huella', 'banco_programa_preguntas.firma_numerica', 'banco_programa_preguntas.verificacion', 'banco_programa_preguntas.origen',
       'banco_programa_preguntas.modelo', 'banco_programa_preguntas.estado', 'banco_programa_preguntas.retirada_motivo',
       'banco_programa_lotes.unidad_clave', 'banco_programa_lotes.pedido_por', 'banco_programa_lotes.estado',
+      // 081 (COM4b): el alcance del pase (dos valores fijos) y el nombre del turno del calendario (lo escribe el admin: «Mesa de febrero»), no una persona
+      'pases_del_instituto.alcance', 'pases_del_instituto.turno',
     ])
     const anonimizadas = new Set([
       'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash', 'links_personales.token_hash', 'cursos_institucion.nombre', 'cursos_institucion.token_hash',

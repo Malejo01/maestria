@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { headers } from 'next/headers'
 import { ArrowLeft } from 'lucide-react'
 import { notFound } from 'next/navigation'
+import { CalendarioDelInstituto } from '@/components/admin/instituciones/calendario-del-instituto'
 import { EditorDeInstitucion } from '@/components/admin/instituciones/editor-de-institucion'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { DocentesDelInstituto } from '@/components/admin/instituciones/docentes-del-instituto'
@@ -112,6 +113,8 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
             antesDeProgramas={comoVa ? <ComoVaElInstituto filas={comoVa} /> : null}
             programas={programas.map((p) => ({ id: p.id, nombre: p.nombre, carrera: p.carrera, nivel: p.nivel, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
           />
+          {/* COM4b · Las mesas y los cuatrimestres. Sin la 081 la sección avisa que falta; el calendario ficticio de un test llega por `inst`. */}
+          <CalendarioDelInstituto institucionId={inst.id} calendario={inst.calendario ?? []} conCalendario={inst.conCalendario !== false} />
           {docentesDelInst && docentesDelInst.invitaciones && docentesDelInst.docentes && !faltaLa074 && (
             <DocentesDelInstituto
               institucionId={inst.id}

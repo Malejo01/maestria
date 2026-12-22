@@ -64,6 +64,7 @@ const NO_SE_MUEVE: Record<string, string> = {
   topic_mastery: 'en desuso (AM12): el dominio sale de quiz_attempts',
   ai_generation_log: 'sin lectores: ninguna ruta escribe hoy en ella',
   banco_programa_lotes: 'solo el admin que arma el banco del programa (COM2a)',
+  pases_del_instituto: 'solo cuentas con Google: lo acredita el webhook de un pago (COM4b)',
 }
 
 describe('BS0b2 · «Unir» cubre cada tabla de una persona', () => {

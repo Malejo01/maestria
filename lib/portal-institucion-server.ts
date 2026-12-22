@@ -9,6 +9,8 @@ import {
   type ProgramaDelPortal,
 } from '@/lib/portal-institucion'
 import { cerrarCursosDeLosProgramas } from '@/lib/cursos-institucion-server'
+import { leerCalendario } from '@/lib/instituciones-calendario-server'
+import type { TurnoDelCalendario } from '@/lib/instituciones-calendario'
 import { captureRouteFailure } from '@/lib/observability'
 import { obtenerPublicadoPorSlug, type ProgramaCompartido } from '@/lib/programas-compartidos-server'
 import { slugValido } from '@/lib/programas-compartidos'
@@ -246,8 +248,8 @@ export async function listarInstituciones(): Promise<InstitucionParaAdmin[] | 's
   }
 }
 
-/** Una institución por id, con los ids de sus programas asignados. null si no existe; 'sin_migracion' sin la 074. */
-export async function obtenerInstitucion(id: number): Promise<(InstitucionParaAdmin & { programaIds: number[] }) | null | 'sin_migracion'> {
+/** Una institución por id, con los ids de sus programas asignados y su calendario (COM4b: `[]` y `conCalendario: false` sin la 081). null si no existe; 'sin_migracion' sin la 074. */
+export async function obtenerInstitucion(id: number): Promise<(InstitucionParaAdmin & { programaIds: number[]; calendario: TurnoDelCalendario[]; conCalendario: boolean }) | null | 'sin_migracion'> {
   if (!Number.isSafeInteger(id) || id <= 0 || id > 2_147_483_647) return null
   try {
     const [f] = (await sql`
@@ -258,7 +260,8 @@ export async function obtenerInstitucion(id: number): Promise<(InstitucionParaAd
     `) as Record<string, unknown>[]
     if (!f) return null
     const ids = (await sql`SELECT id FROM programas_compartidos WHERE institucion_id = ${id} ORDER BY id LIMIT 500`) as { id: number }[]
-    return { ...institucionDesdeFila(f), programaIds: ids.map((r) => Number(r.id)) }
+    const { calendario, conCalendario } = await leerCalendario(id)
+    return { ...institucionDesdeFila(f), programaIds: ids.map((r) => Number(r.id)), calendario, conCalendario }
   } catch (error) {
     if (esFaltaDeMigracion(error)) return 'sin_migracion'
     throw error

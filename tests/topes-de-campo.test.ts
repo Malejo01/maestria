@@ -188,6 +188,8 @@ const TABLA: Record<string, Fila> = {
   // ─── Admin ─────────────────────────────────────────────────────────────────
   'components/admin/acreditar-plan.tsx|300': { fuera: ADMIN },
   'components/admin/buzon-de-reportes.tsx|1000': { fuera: ADMIN },
+  'components/admin/instituciones/calendario-del-instituto.tsx|NOMBRE_MAXIMO_DEL_TURNO': { fuera: ADMIN + ' COM4b: el calendario lo valida calendarioValido (nombre de 2 a 60), que usa la ruta PATCH.' },
+  'components/admin/instituciones/calendario-del-instituto.tsx|10': { cuenta: 2, fuera: ADMIN + ' COM4b: una fecha AAAA-MM-DD; la ruta la valida con calendarioValido.' },
   'components/admin/codigos.tsx|40': { fuera: ADMIN },
   'components/admin/codigos.tsx|300': { fuera: ADMIN },
   'components/admin/compartir-programa.tsx|40': { fuera: ADMIN },

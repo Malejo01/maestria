@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   docentesProps: vi.fn(),
   editorProps: vi.fn(),
   comoVa: vi.fn(),
+  calendarioProps: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
@@ -30,6 +31,12 @@ vi.mock('@/components/admin/instituciones/editor-de-institucion', () => ({ Edito
     m.editorProps(p)
     return <div data-editor>{p.antesDeProgramas}</div>
   } }))
+vi.mock('@/components/admin/instituciones/calendario-del-instituto', () => ({
+  CalendarioDelInstituto: (p: unknown) => {
+    m.calendarioProps(p)
+    return <div data-calendario />
+  },
+}))
 vi.mock('@/components/admin/instituciones/como-va-el-instituto', () => ({ ComoVaElInstituto: () => <div data-como-va /> }))
 vi.mock('@/components/admin/instituciones/docentes-del-instituto', () => ({
   DocentesDelInstituto: (p: unknown) => {
@@ -64,6 +71,17 @@ describe('/admin/instituciones/[id] (CW1)', () => {
     renderToStaticMarkup(await Pagina({ params }))
     const { programas } = m.editorProps.mock.calls[0][0] as { programas: { id: number; nivel: string }[] }
     expect(programas.map((p) => [p.id, p.nivel])).toEqual([[1, 'Superior'], [2, 'Secundario']])
+  })
+
+  it('COM4b · dibuja el calendario con lo que leyó (con la 081) y con la válvula cerrada si no', async () => {
+    const turno = { tipo: 'mesa', nombre: 'Mesa de febrero', desde: '2027-02-08', hasta: '2027-03-12' }
+    m.obtener.mockResolvedValue({ id: 7, nombre: 'Instituto Ejemplo', slug: 'ejemplo', calendario: [turno], conCalendario: true })
+    expect(renderToStaticMarkup(await Pagina({ params }))).toContain('data-calendario')
+    expect(m.calendarioProps.mock.calls[0][0]).toEqual({ institucionId: 7, calendario: [turno], conCalendario: true })
+    m.calendarioProps.mockClear()
+    m.obtener.mockResolvedValue({ id: 7, nombre: 'Instituto Ejemplo', slug: 'ejemplo', calendario: [], conCalendario: false })
+    renderToStaticMarkup(await Pagina({ params }))
+    expect(m.calendarioProps.mock.calls[0][0]).toEqual({ institucionId: 7, calendario: [], conCalendario: false })
   })
 
   it('dibuja la sección de docentes y NO le pasa el userId de nadie al cliente', async () => {
