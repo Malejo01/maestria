@@ -121,15 +121,17 @@ describe('/i/[slug]', () => {
       expect(m.guest).not.toHaveBeenCalled()
       expect(sin.type).not.toBe(Symbol.for('react.fragment'))
       expect(inv.props.portal).toEqual(portal)
+      expect(sin.props.traspaso).toBeNull()
     })
-    it('una cuenta con la cookie de otro invitado monta el traspaso, junto a la portada', async () => {
+    it('una cuenta con la cookie de otro invitado monta el traspaso, dentro de la portada (DC2: ya no va antes)', async () => {
       m.getViewer.mockResolvedValue(cuenta)
       m.cookie.mockReturnValue({ value: 'token' })
       m.guest.mockResolvedValue('guest_1')
       const el = await Pagina(props)
-      const hijos = el.props.children as { type: unknown; props: unknown }[]
-      expect(hijos.map((h) => (h.type as { name?: string }).name)).toEqual(['TraspasoDelPortal', 'Portada'])
-      expect(hijos[1].props).toMatchObject({ portal })
+      expect(el.type).not.toBe(Symbol.for('react.fragment'))
+      expect((el.type as { name?: string }).name).toBe('Portada')
+      expect(el.props).toMatchObject({ portal })
+      expect((el.props.traspaso as { type: { name?: string } }).type.name).toBe('TraspasoDelPortal')
     })
     it('una cuenta sin cookie, o con la cookie de su misma cuenta, no lo monta', async () => {
       m.getViewer.mockResolvedValue(cuenta)

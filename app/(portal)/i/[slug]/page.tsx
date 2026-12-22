@@ -64,12 +64,6 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
       captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'repaso-por-materia' })
     }
   }
-  const portada = <Portada portal={portal} quien={quien} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} pedidas={pedidas} repasar={repasar} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
-  if (!traspasoPendiente) return portada
-  return (
-    <>
-      <TraspasoDelPortal slug={slug} />
-      {portada}
-    </>
-  )
+  const portada = <Portada portal={portal} quien={quien} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} pedidas={pedidas} repasar={repasar} traspaso={traspasoPendiente ? <TraspasoDelPortal slug={slug} /> : null} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
+  return portada
 }

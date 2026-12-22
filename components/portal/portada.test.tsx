@@ -349,6 +349,14 @@ describe('BY5 · «Seguí con…»', () => {
 
 describe('DB1 · «Ya está la materia que pediste»', () => {
   const ana = { nombre: 'Ana', esInvitado: true }
+  it('DC3.1: la tarjeta lleva el subtítulo de unidades y temas, y el tono de acento', () => {
+    render(<Portada portal={portal()} quien={ana} pedidas={['materia-2']} />)
+    const boton = screen.getByRole('button', { name: PEDIDO_LISTO.practicarMateria('Materia 2') })
+    const tarjeta = boton.closest('li') as HTMLElement
+    expect(within(tarjeta).getByText(PORTAL.portada.nota(5, 32))).toBeTruthy()
+    expect(tarjeta.className).toContain('bg-accion-tenue')
+    expect(tarjeta.className).toContain('border-accion-tenue-borde')
+  })
   it('con un slug pedido que está en la portada se ve la línea con la materia y «Practicar»', () => {
     render(<Portada portal={portal()} quien={ana} pedidas={['materia-2']} />)
     expect(screen.getByRole('heading', { name: PEDIDO_LISTO.titulo })).toBeTruthy()
@@ -385,5 +393,18 @@ describe('DB1 · «Ya está la materia que pediste»', () => {
     const titulo = screen.getByRole('heading', { name: PEDIDO_LISTO.titulo })
     const segui = screen.getByRole('heading', { name: PORTAL.portada.seguiCon })
     expect(titulo.compareDocumentPosition(segui) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('DC2 · el slot «traspaso»', () => {
+  it('se dibuja después del h1 y de la descripción, y antes de las carreras', () => {
+    render(<Portada portal={portal()} quien={null} traspaso={<p data-testid="pregunta">¿Es tuya?</p>} />)
+    const h1 = screen.getByRole('heading', { level: 1 })
+    const descripcion = screen.getByText('Un instituto de ejemplo.')
+    const pregunta = screen.getByTestId('pregunta')
+    expect(h1.compareDocumentPosition(pregunta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(descripcion.compareDocumentPosition(pregunta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const carreras = screen.getAllByRole('button')[0]
+    expect(pregunta.compareDocumentPosition(carreras) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
