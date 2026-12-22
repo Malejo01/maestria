@@ -562,6 +562,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
           setVersion((actual) => actual + 1)
         }}
         quiz={sharingQuiz}
+        // EQB16.2b: «Seguir revisando» y `?revisar=` la traen sin «mandadas».
+        leerSiYaEsta
         onExportMoodle={(formato) => sharingQuiz && handleExportQuiz(sharingQuiz, formato)}
         isExporting={exportingQuizId === sharingQuiz?.id}
       />

@@ -329,13 +329,14 @@ function ShareQuizDialogConEstado({
       setMensaje(texto)
       setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
       setMandada(true)
-      // CG6 · «Mandada a…» de Guardadas al día sin releer (si la lista traía el dato).
-      if (quiz.mandadas) {
+      // CG6 · «Mandada a…» de Guardadas al día sin releer. EQB16.2b: vale lo que tenga la lista, aunque `quiz` haya llegado sin el dato
+      // (un `mandadas: []` viejo haría que el próximo «Mandar» borre las fechas). Sin el dato en la lista, no se inventa.
+      const estado = useAppStore.getState()
+      if (estado.teacherQuizzes.some((t) => t.id === quiz.id && t.mandadas)) {
         const nueva: MandadaA = { classroomId: grupo.id, grupo: grupo.name, hasta: cierraEl, desde: abreEl, alumnos: quien.todoElGrupo ? null : quien.elegidos }
-        const estado = useAppStore.getState()
         estado.setTeacherQuizzes(
           estado.teacherQuizzes.map((t) =>
-            t.id === quiz.id ? { ...t, mandadas: [...(t.mandadas ?? []).filter((m) => m.classroomId !== grupo.id), nueva] } : t,
+            t.id === quiz.id && t.mandadas ? { ...t, mandadas: [...t.mandadas.filter((m) => m.classroomId !== grupo.id), nueva] } : t,
           ),
         )
       }

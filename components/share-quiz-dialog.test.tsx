@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { ShareQuizDialog } from './share-quiz-dialog'
 import type { TeacherQuiz } from '@/lib/types'
 import { olvidarLecturas } from '@/lib/pedir-json'
+import { useAppStore } from '@/lib/store'
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ classrooms: [], alumnos: [] }), { status: 200 })))
@@ -728,6 +729,15 @@ describe('ShareQuizDialog · EQB16.2 · mandar desde la página del grupo', () =
   const asignada = (opens_at: string | null, due_at: string | null, max_attempts: number | null) => () =>
     json({ assignments: [{ teacher_quiz_id: 9, opens_at, due_at, max_attempts }] })
   const posts = () => vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'POST' && String(init.body).includes('teacherQuizId'))
+  it('al mandar, pone al día las «mandadas» de la lista aunque la tarea haya llegado sin ellas', async () => {
+    useAppStore.setState({ teacherQuizzes: [{ ...tarea('saved'), mandadas: [] } as TeacherQuiz] })
+    abrir(() => json({ assignments: [] }))
+    fireEvent.click(await habilitado('Mandar la tarea'))
+    await screen.findByLabelText('Mensaje para WhatsApp')
+    expect(useAppStore.getState().teacherQuizzes[0].mandadas).toMatchObject([{ classroomId: 4, grupo: '3.º A' }])
+    useAppStore.setState({ teacherQuizzes: [] })
+  })
+
   const lecturas = () => vi.mocked(fetch).mock.calls.filter(([u, init]) => String(u).endsWith('/assignments') && !init?.method)
   const habilitado = async (nombre: string) => {
     const boton = (await screen.findByRole('button', { name: nombre })) as HTMLButtonElement
