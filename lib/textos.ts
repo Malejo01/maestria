@@ -3088,8 +3088,7 @@ function T_SIN_DIAGNOSTICO_PARTES(practicados: number, total: number) {
 export const AUTODIDACTA = {
   /** CQ2 · El error del servidor al crear la materia 6 (409). */
   topeDeMaterias: `Llegaste a ${TOPE_DE_MATERIAS} materias, el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.`,
-  /** CQ7c · «Mis materias»: cuántas lleva contra el tope, desde la 4.ª. */
-  /** COM9c · Borrador: si ya pasó el tope (datos viejos), «7 materias» a secas, sin «de 5». */
+  /** CQ7c · «Mis materias»: cuántas lleva contra el tope, desde la 4.ª. COM9c · Borrador: si ya pasó el tope (datos viejos), «7 materias» a secas, sin «de 5». */
   contadorDeMaterias: (n: number) => (n > TOPE_DE_MATERIAS ? `${n} materias` : `${n} de ${TOPE_DE_MATERIAS} materias`),
   /** LS458 · «No pudimos cargar la materia.» (`CargaFallida`). */
   queCargamos: 'la materia',

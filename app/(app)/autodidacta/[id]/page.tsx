@@ -658,7 +658,7 @@ export default function MateriaAutodidactaPage() {
           ref={abrirSiLoPidio}
           // CD4: abierto cuando no hay diagnóstico para hacer (usado, tope, sin acceso) o hay una práctica esperando o con error.
           open={!puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico')) || diagnosticoUsado || espera === 'medida' || (errorDeGen?.donde === 'medida') || undefined}
-          className="rounded-lg border border-borde bg-superficie-tarjeta"
+          className="group rounded-lg border border-borde bg-superficie-tarjeta"
           data-practicar-plegado=""
         >
           <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between px-4 font-semibold text-texto">{T.practicarSinDiagnostico}</ResumenDesplegable>

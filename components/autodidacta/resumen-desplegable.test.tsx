@@ -1,34 +1,25 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { ResumenDesplegable } from './resumen-desplegable'
 
 afterEach(cleanup)
 
 describe('COM9c · el resumen del plegable se ve como desplegable', () => {
-  it('lleva un chevron decorativo y aria-expanded según el plegable', async () => {
-    const { container } = render(
-      <details>
+  it('lleva un chevron decorativo que gira al abrir, sin triángulo nativo ni aria-expanded propio', () => {
+    render(
+      <details className="group">
         <ResumenDesplegable className="x">Prefiero practicar sin diagnóstico</ResumenDesplegable>
         <p>contenido</p>
       </details>,
     )
     const resumen = screen.getByText('Prefiero practicar sin diagnóstico').closest('summary') as HTMLElement
-    expect(resumen.getAttribute('aria-expanded')).toBe('false')
-    expect(container.querySelector('summary svg')?.getAttribute('aria-hidden')).toBe('true')
-    const detalles = container.querySelector('details') as HTMLDetailsElement
-    act(() => detalles.setAttribute('open', ''))
-    await waitFor(() => expect(resumen.getAttribute('aria-expanded')).toBe('true'))
-    act(() => detalles.removeAttribute('open'))
-    await waitFor(() => expect(resumen.getAttribute('aria-expanded')).toBe('false'))
-  })
-
-  it('si el plegable ya viene abierto, arranca expandido', async () => {
-    render(
-      <details open>
-        <ResumenDesplegable>Hola</ResumenDesplegable>
-      </details>,
-    )
-    await waitFor(() => expect(screen.getByText('Hola').closest('summary')?.getAttribute('aria-expanded')).toBe('true'))
+    const chevron = resumen.querySelector('svg') as SVGElement
+    expect(chevron.getAttribute('aria-hidden')).toBe('true')
+    expect(chevron.getAttribute('class')).toMatch(/group-open:rotate-180/)
+    expect(chevron.getAttribute('class')).toMatch(/motion-reduce:transition-none/)
+    expect(resumen.className).toMatch(/list-none/)
+    expect(resumen.className).toContain('[&::-webkit-details-marker]:hidden')
+    expect(resumen.hasAttribute('aria-expanded')).toBe(false)
   })
 })

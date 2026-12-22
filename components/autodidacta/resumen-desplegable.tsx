@@ -1,35 +1,21 @@
-'use client'
-
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import type { ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { cn } from '@/lib/utils'
 
 /**
- * COM9c · El `<summary>` de un `<details>` con chevron que gira y `aria-expanded`: sin esto «Prefiero practicar sin diagnóstico»
- * parecía una etiqueta. Mira el atributo `open` del plegable (también cuando lo abre la página por fuera).
+ * COM9c · El `<summary>` de un `<details class="group">` con chevron que gira al abrir (CSS, sin giro con movimiento reducido).
+ * `<details>` ya anuncia expandido/contraído; el triángulo nativo se oculta para no duplicar el indicador.
  */
 export function ResumenDesplegable({ className, children }: { className?: string; children: ReactNode }) {
-  const ref = useRef<HTMLElement>(null)
-  const [abierto, setAbierto] = useState(false)
-  const sinMovimiento = useReducedMotion()
-
-  useEffect(() => {
-    const detalles = ref.current?.parentElement
-    if (!(detalles instanceof HTMLDetailsElement)) return
-    const leer = () => setAbierto(detalles.open)
-    leer()
-    const observador = new MutationObserver(leer)
-    observador.observe(detalles, { attributes: true, attributeFilter: ['open'] })
-    return () => observador.disconnect()
-  }, [])
-
   return (
-    <summary ref={ref} className={className} aria-expanded={abierto}>
+    <summary className={cn('list-none [&::-webkit-details-marker]:hidden', className)}>
       <span className="min-w-0 flex-1">{children}</span>
-      <motion.span className="ml-2 inline-flex shrink-0" aria-hidden="true" animate={{ rotate: abierto ? 180 : 0 }} transition={{ duration: sinMovimiento ? 0 : 0.18 }}>
-        <ChevronDown className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-      </motion.span>
+      <ChevronDown
+        className="ml-2 size-4 shrink-0 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+        aria-hidden="true"
+        strokeWidth={TRAZO_ICONO}
+      />
     </summary>
   )
 }

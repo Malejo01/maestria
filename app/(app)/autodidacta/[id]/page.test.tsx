@@ -320,17 +320,6 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     expect(screen.getByRole('button', { name: 'Cambiar el nombre' }).className).toMatch(/\bmin-h-11\b/)
   })
 
-  it('COM9c · «Prefiero practicar sin diagnóstico» lleva chevron y aria-expanded', async () => {
-    pedirJson.mockResolvedValueOnce({ data: base() })
-    const { container } = render(<MateriaAutodidactaPage />)
-    await screen.findByTestId('compartir')
-    const resumen = container.querySelector('[data-practicar-plegado] > summary')
-    if (resumen) {
-      expect(resumen.getAttribute('aria-expanded')).not.toBeNull()
-      expect(resumen.querySelector('svg')).toBeTruthy()
-    }
-  })
-
   it('antes del examen no hay bloque post-examen', async () => {
     pedirJson.mockResolvedValueOnce({ data: base() })
     const { container } = render(<MateriaAutodidactaPage />)
@@ -699,6 +688,17 @@ describe('/autodidacta/[id] · BX1: el tope de IA con salida y texto correcto', 
 })
 
 describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cuenta', () => {
+  it('COM9c · «Prefiero practicar sin diagnóstico» lleva chevron', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Para empezar' })
+    const plegable = container.querySelector('[data-practicar-plegado]') as HTMLElement
+    expect(plegable).toBeTruthy()
+    expect(plegable.className).toMatch(/\bgroup\b/)
+    const resumen = plegable.querySelector(':scope > summary') as HTMLElement
+    expect(resumen.querySelector('svg')).toBeTruthy()
+  })
+
   it('CD4: sin resultados el diagnóstico va arriba (único primario) y «Practicá lo que quieras» queda plegado, no oculto', async () => {
     pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
     const { container } = render(<MateriaAutodidactaPage />)
