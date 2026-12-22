@@ -28,11 +28,15 @@ describe('FichaAlumno · EQB18.3, el botón de quitar según la modalidad', () =
     expect(html).not.toContain(Q.boton)
   })
 
-  for (const modalidad of ['curso', null] as const) {
-    it(`${modalidad ?? 'sin plan leído'}: el texto de siempre`, () => {
-      const html = renderToString(<FichaAlumno userId="alu-1" inicial={inicial} modalidad={modalidad} />)
-      expect(html).toContain(Q.boton)
-      expect(html).not.toContain(Q.botonParticular)
-    })
-  }
+  it('sin plan leído: el texto de siempre', () => {
+    const html = renderToString(<FichaAlumno userId="alu-1" inicial={inicial} modalidad={null} />)
+    expect(html).toContain(Q.boton)
+    expect(html).not.toContain(Q.botonParticular)
+  })
+
+  it('EQB20.3 · curso: «Quitar de mis cursos»', () => {
+    const html = renderToString(<FichaAlumno userId="alu-1" inicial={inicial} modalidad="curso" />)
+    expect(html).toContain('Quitar de mis cursos')
+    expect(html).not.toContain('Quitar de mis grupos')
+  })
 })

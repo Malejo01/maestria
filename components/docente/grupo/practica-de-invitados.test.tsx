@@ -54,7 +54,7 @@ describe('PracticaDeInvitados (AG8)', () => {
     const interruptor = (await screen.findByRole('switch', { name: new RegExp(T.etiqueta) })) as HTMLInputElement
     expect(interruptor.checked).toBe(true)
     expect(screen.getByText(T.titulo)).toBeTruthy()
-    expect(screen.getByText(new RegExp(T.activada))).toBeTruthy()
+    expect(screen.getByText(T.detalle)).toBeTruthy()
   })
 
   it('apagada: el interruptor llega destildado y dice que sólo hacen las tareas', async () => {
@@ -62,7 +62,7 @@ describe('PracticaDeInvitados (AG8)', () => {
     render(<PracticaDeInvitados grupoId={4} />)
     const interruptor = (await screen.findByRole('switch')) as HTMLInputElement
     expect(interruptor.checked).toBe(false)
-    expect(screen.getByText(new RegExp(T.desactivada))).toBeTruthy()
+    expect(screen.getByText(T.desactivada)).toBeTruthy()
   })
 
   it('apagarla manda PATCH {activa:false} al grupo y refleja el cambio', async () => {
@@ -90,7 +90,7 @@ describe('PracticaDeInvitados · EQB18.3, por modalidad', () => {
       simular({ disponible: true, activa })
       const { container } = render(<PracticaDeInvitados grupoId={4} particular />)
       await screen.findByRole('switch')
-      expect(screen.getByText(new RegExp(activa ? T.activadaParticular : T.desactivadaParticular))).toBeTruthy()
+      expect(container.textContent).toContain(activa ? T.detalle : T.desactivadaParticular)
       expect(container.textContent).not.toMatch(/grupo/i)
     })
   }
@@ -99,7 +99,9 @@ describe('PracticaDeInvitados · EQB18.3, por modalidad', () => {
     simular({ disponible: true, activa: true })
     const { container } = render(<PracticaDeInvitados grupoId={4} />)
     await screen.findByRole('switch')
-    expect(container.textContent).toContain(`${T.activada} ${T.detalle}`)
+    expect(container.textContent).toContain(T.detalle)
+    // EQB20.3 · «pueden practicar el temario» se dice una sola vez.
+    expect(container.textContent?.match(/pueden practicar el temario/g)).toHaveLength(1)
   })
 })
 
@@ -109,7 +111,7 @@ describe('PracticaDeInvitados · EQB18.3b, en curso', () => {
       simular({ disponible: true, activa })
       const { container } = render(<PracticaDeInvitados grupoId={4} vocabulario={vocabularioDe('curso')} />)
       await screen.findByRole('switch')
-      expect(container.textContent).toContain(activa ? 'temario de este curso' : 'de este curso solo hacen')
+      expect(container.textContent).toContain(activa ? T.detalle : 'de este curso solo hacen')
       expect(container.textContent).not.toMatch(/grupo/i)
     })
   }
@@ -119,4 +121,22 @@ describe('PracticaDeInvitados · EQB18.3b, en curso', () => {
     render(<PracticaDeInvitados grupoId={4} vocabulario={vocabularioDe('curso')} />)
     expect((await screen.findByRole('alert')).textContent).toContain('en este curso')
   })
+})
+
+describe('PracticaDeInvitados · EQB20.3b, apagada', () => {
+  for (const [nombre, props, de] of [
+    ['particular', { particular: true }, 'de esta materia'],
+    ['curso', { vocabulario: vocabularioDe('curso') }, 'de este curso'],
+    ['sin modalidad', {}, 'de este grupo'],
+  ] as const) {
+    it(`${nombre}: dice qué pasa al activarla, sin «desactivala» ni frases repetidas`, async () => {
+      simular({ disponible: true, activa: false })
+      const { container } = render(<PracticaDeInvitados grupoId={4} {...props} />)
+      await screen.findByRole('switch')
+      const texto = container.textContent ?? ''
+      expect(texto).toContain(`Los invitados ${de} solo hacen las tareas que mandás. Si la activás,`)
+      expect(texto).not.toContain('desactivala')
+      expect(texto.match(/solo ha(cen|gan) las tareas/g)).toHaveLength(1)
+    })
+  }
 })

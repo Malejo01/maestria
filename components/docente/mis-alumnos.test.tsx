@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MisAlumnos } from './mis-alumnos'
-import { CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS } from '@/lib/textos'
+import { CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS, vocabularioDe } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 const push = vi.fn()
@@ -464,6 +464,14 @@ describe('MisAlumnos — CV3: los temas van antes de «Quitar» en el DOM', () =
   })
 })
 
+describe('EQB20.3b · el vocabulario no toca el nombre del alumno', () => {
+  it('un alumno apellidado «Grupo» no pasa a llamarse «Curso»', () => {
+    const v = vocabularioDe('curso')
+    expect(MIS_ALUMNOS.quitarAlumno.aria('Ana Grupo', v)).toBe('Quitar a Ana Grupo de mis cursos')
+    expect(MIS_ALUMNOS.quitarAlumno.titulo('Ana Grupo', v)).toBe('¿Quitar a Ana Grupo de tus cursos?')
+  })
+})
+
 describe('MisAlumnos · EQB18.3, quitar un alumno según la modalidad', () => {
   const uno = {
     clave: 'alumno-7', userId: '7', pendiente: null, nombre: 'Dana Prueba', contexto: 'Matemática',
@@ -473,13 +481,15 @@ describe('MisAlumnos · EQB18.3, quitar un alumno según la modalidad', () => {
   for (const modalidad of ['particular', 'curso'] as const) {
     it(`${modalidad}: el botón de la fila y la confirmación`, async () => {
       vi.stubGlobal('fetch', vi.fn(async () => respuesta({ ...conMateria, alumnos: [uno], quitados: [] })))
-      render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} particular={modalidad === 'particular'} />)
+      render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} modalidad={modalidad} />)
       const Q = MIS_ALUMNOS.quitarAlumno
       const esParticular = modalidad === 'particular'
-      const boton = await screen.findByRole('button', { name: (esParticular ? Q.ariaParticular : Q.aria)('Dana Prueba') })
+      const boton = await screen.findByRole('button', { name: esParticular ? Q.ariaParticular('Dana Prueba') : 'Quitar a Dana Prueba de mis cursos' })
+      expect(boton.getAttribute('title')).toBe(esParticular ? Q.botonParticular : 'Quitar de mis cursos')
       fireEvent.click(boton)
-      expect(await screen.findByRole('heading', { name: (esParticular ? Q.tituloParticular : Q.titulo)('Dana Prueba') })).toBeTruthy()
-      if (esParticular) expect(screen.getByRole('dialog').textContent).not.toMatch(/grupo/i)
+      expect(await screen.findByRole('heading', { name: esParticular ? Q.tituloParticular('Dana Prueba') : '¿Quitar a Dana Prueba de tus cursos?' })).toBeTruthy()
+      expect(screen.getByRole('dialog').textContent).not.toMatch(/grupo/i)
+      if (!esParticular) expect(screen.getByRole('dialog').textContent).toContain('Última actividad en tus cursos')
     })
   }
 })

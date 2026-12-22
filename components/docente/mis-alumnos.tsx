@@ -34,8 +34,9 @@ import type { MisAlumnos as Datos } from '@/lib/alumnos-docente-server'
 import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
+import type { Modalidad } from '@/lib/modalidad'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, ETIQUETAS_ACCESIBLES, FICHA_ALUMNO, MIS_ALUMNOS as T, CHIP_TEMA } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, ETIQUETAS_ACCESIBLES, FICHA_ALUMNO, MIS_ALUMNOS as T, CHIP_TEMA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -63,7 +64,7 @@ export function MisAlumnos({
   onArmarTarea,
   refrescarCon,
   alCambiarAlumnos,
-  particular = false,
+  modalidad = null,
   accesos,
 }: {
   /** EQB19.3 · Los links de la sección (calendario, link, grupos): van después del título, en el DOM y a la vista. */
@@ -85,9 +86,11 @@ export function MisAlumnos({
    * panel, y sin este aviso seguían con el número de antes hasta recargar.
    */
   alCambiarAlumnos?: () => void
-  /** EQB18.3 · La particular no lee «grupos» al quitar a un alumno. La modalidad la lee el panel. */
-  particular?: boolean
+  /** EQB18.3 · Al quitar a un alumno, la particular no lee «grupos» y en curso se lee «cursos». La modalidad la lee el panel. */
+  modalidad?: Modalidad | null
 }) {
+  const particular = modalidad === 'particular'
+  const vocabulario = vocabularioDe(modalidad)
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vista, setVista] = useState<Vista>('lista')
@@ -185,7 +188,7 @@ export function MisAlumnos({
   // mientras respondía el servidor.
   // EQB19.3b · Los links están desde el primer momento. Se llama como función, sin ser un componente aparte, para que el árbol
   // sea el mismo div que el de la lista (los links en el segundo lugar) y no se vuelvan a montar al llegar los datos.
-  if (!datos || !ahora) return EsqueletoMisAlumnos({ accesos: filaDeAccesos })
+  if (!datos || !ahora) return EsqueletoMisAlumnos({ accesos: filaDeAccesos, reservarCopiarLink: particular })
 
   const { alumnos, sugerencia, resumen, materias } = datos
   const hayLa051 = datos.hayLa051 === true
@@ -311,6 +314,7 @@ export function MisAlumnos({
                       alumno={alumno}
                       ahora={ahora}
                       particular={particular}
+                      vocabulario={vocabulario}
                       onQuitar={(id, nombre) => { setFallaAlQuitar(false); setInvitacionAQuitar({ id, nombre }) }}
                       onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
                       programa={programaDe(alumno)}
@@ -415,6 +419,7 @@ export function MisAlumnos({
         quienes={aQuitar?.quienes ?? null}
         lote={aQuitar?.lote ?? false}
         particular={particular}
+        vocabulario={vocabulario}
         onCerrar={() => setAQuitar(null)}
         alQuitar={releerTrasCambio}
       />
@@ -462,8 +467,10 @@ function Fila({
   onSubirPrograma,
   invitarACargar,
   particular,
+  vocabulario: v,
 }: {
   particular: boolean
+  vocabulario: Vocabulario
   alumno: FilaAlumno
   ahora: Date
   onQuitar: (invitacionId: number, nombre: string) => void
@@ -573,8 +580,8 @@ function Fila({
       <Boton
         variante="secundario"
         className="relative z-10 shrink-0"
-        aria-label={(particular ? T.quitarAlumno.ariaParticular : T.quitarAlumno.aria)(alumno.nombre)}
-        title={particular ? T.quitarAlumno.botonParticular : T.quitarAlumno.boton}
+        aria-label={particular ? T.quitarAlumno.ariaParticular(alumno.nombre) : T.quitarAlumno.aria(alumno.nombre, v)}
+        title={particular ? T.quitarAlumno.botonParticular : v(T.quitarAlumno.boton)}
         onClick={() => onQuitarAlumno({ userId, nombre: alumno.nombre, ultimaVez: alumno.ultimaVez })}
       >
         <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />

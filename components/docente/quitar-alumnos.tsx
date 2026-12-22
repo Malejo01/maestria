@@ -8,7 +8,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import type { FilaQuitado } from '@/lib/alumnos-docente'
-import { MIS_ALUMNOS } from '@/lib/textos'
+import { MIS_ALUMNOS, vocabularioDe, type Vocabulario } from '@/lib/textos'
 
 const Q = MIS_ALUMNOS.quitarAlumno
 const L = MIS_ALUMNOS.sinRespuestas
@@ -33,6 +33,7 @@ export function ConfirmarQuitar({
   onCerrar,
   alQuitar,
   particular = false,
+  vocabulario: v = vocabularioDe(null),
 }: {
   /** null: el diálogo está cerrado. */
   quienes: AQuitar[] | null
@@ -41,6 +42,8 @@ export function ConfirmarQuitar({
   alQuitar: () => void
   /** EQB18.3 · Docente particular: el texto no habla de «grupos». */
   particular?: boolean
+  /** EQB20.3 · En curso, «cursos» donde el resto dice «grupos». */
+  vocabulario?: Vocabulario
 }) {
   const [enviando, setEnviando] = useState(false)
   const [fallo, setFallo] = useState(false)
@@ -79,12 +82,12 @@ export function ConfirmarQuitar({
     <Dialog open={quienes !== null} onOpenChange={(abierto) => !abierto && cerrar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[480px]">
         <DialogTitle className="text-texto">
-          {lote ? L.titulo(n) : (particular ? Q.tituloParticular : Q.titulo)(quienes?.[0]?.nombre ?? '')}
+          {lote ? L.titulo(n) : particular ? Q.tituloParticular(quienes?.[0]?.nombre ?? '') : Q.titulo(quienes?.[0]?.nombre ?? '', v)}
         </DialogTitle>
-        <DialogDescription className="text-texto-suave">{lote ? (particular ? L.detalleParticular : L.detalle) : Q.detalle}</DialogDescription>
+        <DialogDescription className="text-texto-suave">{lote ? (particular ? L.detalleParticular : v(L.detalle)) : Q.detalle}</DialogDescription>
 
         {!lote && quienes?.[0] && quienes[0].ultimaVez !== undefined && (
-          <p className="nota text-texto-suave">{(particular ? L.ultimaActividadParticular : L.ultimaActividad)(ultimaActividad(quienes[0].ultimaVez ?? null, new Date()))}</p>
+          <p className="nota text-texto-suave">{(particular ? L.ultimaActividadParticular : (actividad: string) => v(L.ultimaActividad(actividad)))(ultimaActividad(quienes[0].ultimaVez ?? null, new Date()))}</p>
         )}
 
         {lote && quienes && (

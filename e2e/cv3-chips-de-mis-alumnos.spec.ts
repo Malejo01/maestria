@@ -133,7 +133,7 @@ for (const ancho of [390, 1280]) {
         const chipFlojo = page.getByText(TEMA_FLOJO, { exact: true }).first()
         await expect(chipBien).toBeVisible()
         await expect(chipFlojo).toBeVisible()
-        const quitar = page.getByRole('button', { name: `Quitar a ${NOMBRE_ALUMNO} de mis grupos` })
+        const quitar = page.getByRole('button', { name: `Quitar a ${NOMBRE_ALUMNO} de mis cursos` })
         await expect(quitar).toBeVisible()
 
         const [cb, cf, q] = await Promise.all([chipBien.boundingBox(), chipFlojo.boundingBox(), quitar.boundingBox()])

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, act, waitFor } from '@testing-library/react'
-import { EsqueletoPanel } from './esqueletos'
+import { EsqueletoMisAlumnos, EsqueletoPanel } from './esqueletos'
 import { MisAlumnos } from './mis-alumnos'
 
 /**
@@ -116,5 +116,25 @@ describe('MisAlumnos mientras el servidor no respondió', () => {
     })
     await waitFor(() => expect(document.querySelector('[data-esqueleto-barra]')).toBeNull())
     expect(screen.getByRole('link', { name: 'Calendario' })).toBe(link)
+  })
+})
+
+describe('EQB20.3 · Alumnos a 390: el renglón de «Copiar link»', () => {
+  const CLASE = 'max-sm:[&:not(:has([data-copiar-tu-link]))_[data-accesos-de-alumnos]>:first-child]:mb-14'
+  const accesos = (
+    <div data-accesos-de-alumnos>
+      <a href="/x">Calendario</a>
+      <a href="/y">Ver link</a>
+    </div>
+  )
+
+  it('la particular lo reserva (solo a 390 y hasta que el botón llega)', () => {
+    const { container } = render(<EsqueletoMisAlumnos accesos={accesos} reservarCopiarLink />)
+    expect((container.firstElementChild as HTMLElement).className).toContain(CLASE)
+  })
+
+  it('quien no es particular no reserva nada', () => {
+    const { container } = render(<EsqueletoMisAlumnos accesos={accesos} />)
+    expect(container.innerHTML).not.toContain('mb-14')
   })
 })

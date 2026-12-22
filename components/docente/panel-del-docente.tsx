@@ -301,7 +301,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
                   router.push(`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`)
                 }
                 refrescarCon={teacherPrograms.length}
-                particular={modalidad === 'particular'}
+                modalidad={modalidad}
                 // K4: el contador del plan y los hitos se releen con `version`.
                 alCambiarAlumnos={() => panel.setVersion((v) => v + 1)}
               />

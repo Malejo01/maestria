@@ -49,7 +49,7 @@ import type { FichaAlumno as Ficha } from '@/lib/alumnos-docente-server'
 import type { FichaInicial } from '@/lib/ficha-inicial-server'
 import { formatearNotaDeTareas, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
-import { CHIP_TEMA, DOS_POBLACIONES, REPORTE_DOS, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES } from '@/lib/textos'
+import { CHIP_TEMA, DOS_POBLACIONES, REPORTE_DOS, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
@@ -448,13 +448,14 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
       <div className="mt-6 border-t border-borde pt-6" data-quitar-del-grupo>
         <Boton variante="secundario" onClick={() => setConfirmandoQuitar(true)}>
           <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {modalidad === 'particular' ? MIS_ALUMNOS.quitarAlumno.botonParticular : MIS_ALUMNOS.quitarAlumno.boton}
+          {modalidad === 'particular' ? MIS_ALUMNOS.quitarAlumno.botonParticular : vocabularioDe(modalidad)(MIS_ALUMNOS.quitarAlumno.boton)}
         </Boton>
       </div>
       <ConfirmarQuitar
         quienes={confirmandoQuitar ? [{ userId: ficha.userId, nombre: ficha.nombre }] : null}
         lote={false}
         particular={modalidad === 'particular'}
+        vocabulario={vocabularioDe(modalidad)}
         onCerrar={() => setConfirmandoQuitar(false)}
         alQuitar={() => router.push('/teacher?seccion=alumnos&vista=alumnos')}
       />

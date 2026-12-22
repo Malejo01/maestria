@@ -587,9 +587,10 @@ export const MIS_ALUMNOS = {
     botonParticular: 'Quitar de mis alumnos',
     /** CE6 · El texto visible del botón de cada fila (a 390 era solo un ícono). */
     corto: 'Quitar',
-    aria: (nombre: string) => `Quitar a ${nombre} de mis grupos`,
+    /** EQB20.3b · El vocabulario toca solo la frase, nunca el nombre del alumno. */
+    aria: (nombre: string, v: Vocabulario = vocabularioDe(null)) => `Quitar a ${nombre} ${v('de mis grupos')}`,
     ariaParticular: (nombre: string) => `Quitar a ${nombre} de mis alumnos`,
-    titulo: (nombre: string) => `¿Quitar a ${nombre} de tus grupos?`,
+    titulo: (nombre: string, v: Vocabulario = vocabularioDe(null)) => `¿Quitar a ${nombre} ${v('de tus grupos')}?`,
     tituloParticular: (nombre: string) => `¿Quitar a ${nombre} de tus alumnos?`,
     detalle: 'Deja de aparecer en tu listado y de ocupar un lugar en tu plan. No se borra nada de lo que respondió: si vuelve, vuelve con su historia.',
     confirmar: 'Quitar',
@@ -5774,15 +5775,14 @@ export const PRACTICA_SIN_CUENTA = {
   docente: {
     titulo: 'Práctica de invitados',
     detalle:
-      'Los alumnos que entraron con su nombre, sin cuenta, pueden practicar el temario de este grupo hasta 3 veces por día. Si preferís que solo hagan las tareas que mandás, desactivala.',
+      'Los alumnos que entraron con su nombre, sin cuenta, pueden practicar el temario hasta 3 veces por día. Si preferís que solo hagan las tareas que mandás, desactivala.',
     etiqueta: 'Dejar que los invitados practiquen el temario',
-    activada: 'Los invitados pueden practicar el temario de este grupo.',
-    desactivada: 'Los invitados de este grupo solo hacen las tareas que mandás.',
+    /** EQB20.3b · Apagada tiene su propio detalle: no dice que «pueden» ni pide desactivarla. */
+    desactivada:
+      'Los invitados de este grupo solo hacen las tareas que mandás. Si la activás, los que entraron con su nombre, sin cuenta, pueden practicar el temario hasta 3 veces por día.',
     /** EQB18.3 · La particular no tiene grupos. */
-    detalleParticular:
-      'Los alumnos que entraron con su nombre, sin cuenta, pueden practicar el temario de esta materia hasta 3 veces por día. Si preferís que solo hagan las tareas que mandás, desactivala.',
-    activadaParticular: 'Los invitados pueden practicar el temario de esta materia.',
-    desactivadaParticular: 'Los invitados de esta materia solo hacen las tareas que mandás.',
+    desactivadaParticular:
+      'Los invitados de esta materia solo hacen las tareas que mandás. Si la activás, los que entraron con su nombre, sin cuenta, pueden practicar el temario hasta 3 veces por día.',
     noSePudoLeerParticular: 'No pudimos leer si los invitados pueden practicar en esta materia.',
     errorAlGuardar: 'No pudimos guardar el cambio. Probá de nuevo en un momento.',
     /** LS336b · La lectura de la opción falló: se dice por qué no se ve el interruptor. */
@@ -7605,7 +7605,7 @@ export const TITULOS = {
   imprimirExamen: 'Imprimir el examen',
   imprimirTarea: 'Imprimir la tarea',
   imprimirDiagnostico: 'Imprimir el diagnóstico',
-  imprimirInforme: 'Imprimir el informe del grupo',
+  imprimirInforme: 'Informe para imprimir',
   consejos: 'Consejos',
   reporte: 'Tu reporte',
   autodidacta: 'Me preparo solo para un examen',
