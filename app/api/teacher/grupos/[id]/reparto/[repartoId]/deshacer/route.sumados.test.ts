@@ -5,6 +5,7 @@ const m = vi.hoisted(() => ({
   consultas: [] as { texto: string; valores: unknown[] }[],
   destinatarios: [] as { assignment_id: number; user_id: string | null }[],
   intentos: 0,
+  reclamados: [] as { id: string; claimed_by_user_id: string }[],
 }))
 
 vi.mock('@/lib/db', () => ({
@@ -18,6 +19,7 @@ vi.mock('@/lib/db', () => ({
     }
     if (texto.startsWith('SELECT assignment_id, user_id FROM classroom_assignment_alumnos')) return m.destinatarios
     if (texto.startsWith('SELECT assignment_id, COUNT(*)')) return m.intentos > 0 ? [{ assignment_id: 60, total: m.intentos }] : []
+    if (texto.startsWith('SELECT id, claimed_by_user_id FROM users')) return m.reclamados
     return []
   }),
 }))
@@ -37,6 +39,7 @@ beforeEach(() => {
   m.consultas = []
   m.destinatarios = delReparto
   m.intentos = 0
+  m.reclamados = []
 })
 
 describe('deshacer un reparto con alumnos sumados a mano', () => {
@@ -65,5 +68,24 @@ describe('deshacer un reparto con alumnos sumados a mano', () => {
     m.intentos = 1
     expect(await (await deshacer()).json()).toMatchObject({ cerradas: 0, compartidas: 1 })
     expect(tocanLaTarea()).toHaveLength(0)
+  })
+
+  describe('un invitado del reparto que después creó su cuenta', () => {
+    beforeEach(() => {
+      // El traspaso movió su fila al id nuevo; la práctica sigue guardando el del invitado.
+      m.reclamados = [{ id: 'beto', claimed_by_user_id: 'beto-cuenta' }]
+      m.destinatarios = [{ assignment_id: 60, user_id: 'ana' }, { assignment_id: 60, user_id: 'beto-cuenta' }]
+    })
+
+    it('no cuenta como sumado: la tarea se borra', async () => {
+      expect(await (await deshacer()).json()).toMatchObject({ retiradas: 1, compartidas: 0 })
+      expect(tocanLaTarea()).toHaveLength(1)
+    })
+
+    it('si además hay alguien sumado, sale con los del reparto', async () => {
+      m.destinatarios = [...m.destinatarios, { assignment_id: 60, user_id: 'carla' }]
+      expect(await (await deshacer()).json()).toMatchObject({ compartidas: 1 })
+      expect(sacanDeLaLista()[0].valores).toEqual([60, ['ana', 'beto', 'beto-cuenta'], 3])
+    })
   })
 })

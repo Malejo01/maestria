@@ -336,7 +336,8 @@ export interface ResultadoDeDeshacer {
  * EQB19.2: si la docente sumó a alguien desde la ficha (EQB14.3), la tarea no se
  * borra ni se cierra: se sacan de la lista sólo los del reparto que no la
  * hicieron. «Sumado aparte» es todo destinatario que no está en los `user_ids`
- * de la práctica (una invitación nunca lo está).
+ * de la práctica (una invitación nunca lo está). Un invitado del reparto que
+ * creó su cuenta sigue siendo del reparto (`claimed_by_user_id`).
  */
 export async function deshacerReparto(teacherId: string, repartoId: number, ahora: Date = new Date()): Promise<ResultadoDeDeshacer | null> {
   const reparto = await leerReparto(teacherId, repartoId, ahora)
@@ -353,6 +354,8 @@ export async function deshacerReparto(teacherId: string, repartoId: number, ahor
   const tareas = reparto.practicas.flatMap((p) => (p.assignmentId === null ? [] : [p.assignmentId]))
   const intentosPorTarea = new Map<number, number>()
   let destinatarios: Fila[] = []
+  // El traspaso de un invitado mueve su fila de la lista al id nuevo, pero no toca los `user_ids` de la práctica.
+  const pasoA = new Map<string, string>()
   if (tareas.length > 0) {
     destinatarios = (await sql`
       SELECT assignment_id, user_id FROM classroom_assignment_alumnos WHERE assignment_id = ANY(${tareas}::int[])
@@ -361,20 +364,29 @@ export async function deshacerReparto(teacherId: string, repartoId: number, ahor
       SELECT assignment_id, COUNT(*)::int AS total FROM quiz_attempts WHERE assignment_id = ANY(${tareas}::int[]) GROUP BY assignment_id
     `) as Fila[]
     for (const c of cuentas) intentosPorTarea.set(Number(c.assignment_id), Number(c.total ?? 0))
+    const reclamados = (await sql`
+      SELECT id, claimed_by_user_id FROM users
+      WHERE id = ANY(${reparto.practicas.flatMap((p) => p.userIds)}::text[]) AND claimed_by_user_id IS NOT NULL
+    `) as Fila[]
+    for (const u of reclamados) pasoA.set(String(u.id), String(u.claimed_by_user_id))
   }
 
   for (const practica of reparto.practicas) {
     const intentos = practica.assignmentId === null ? 0 : (intentosPorTarea.get(practica.assignmentId) ?? 0)
     const accion = accionAlDeshacer({ assignmentId: practica.assignmentId, asignadaEl: practica.asignadaEl, intentos }, ahora)
+    const delReparto = practica.userIds.flatMap((id) => {
+      const nuevo = pasoA.get(id)
+      return nuevo ? [id, nuevo] : [id]
+    })
     const haySumados =
       (accion === 'cerrar' || accion === 'retirar') &&
-      destinatarios.some((d) => Number(d.assignment_id) === practica.assignmentId && (d.user_id === null || !practica.userIds.includes(String(d.user_id))))
+      destinatarios.some((d) => Number(d.assignment_id) === practica.assignmentId && (d.user_id === null || !delReparto.includes(String(d.user_id))))
     if (accion === 'dejar') resultado.fueraDePlazo++
     else if (haySumados) {
       // Quien ya la hizo se queda en la lista: su intento cuelga de esta tarea.
       await sql`
         DELETE FROM classroom_assignment_alumnos d
-        WHERE d.assignment_id = ${practica.assignmentId} AND d.user_id = ANY(${practica.userIds}::text[])
+        WHERE d.assignment_id = ${practica.assignmentId} AND d.user_id = ANY(${delReparto}::text[])
           AND EXISTS (SELECT 1 FROM classroom_assignments a WHERE a.id = d.assignment_id AND a.classroom_id = ${reparto.classroomId})
           AND NOT EXISTS (SELECT 1 FROM quiz_attempts q WHERE q.assignment_id = d.assignment_id AND q.user_id = d.user_id)
       `
