@@ -1,0 +1,2474 @@
+{
+ "uso": "generacion",
+ "fecha": "2026-12-22",
+ "usdHaiku": 0.05919599999999999,
+ "usdJuez": 0.3552100000000001,
+ "usdTotal": 0.41440600000000005,
+ "topeUsd": 0.48,
+ "corte": null,
+ "resumen": [
+  {
+   "variante": "ninguno",
+   "llamadas": 35,
+   "fallos": 0,
+   "graves": 0,
+   "n": 35,
+   "pct": 0,
+   "ic": [
+    0,
+    9.89009937303319
+   ],
+   "p50": 8986,
+   "p90": 17754,
+   "usdPorLlamada": 0.0007777142857142858
+  },
+  {
+   "variante": "medio",
+   "llamadas": 35,
+   "fallos": 0,
+   "graves": 1,
+   "n": 35,
+   "pct": 2.857142857142857,
+   "ic": [
+    0.5061491799429441,
+    14.533087371774064
+   ],
+   "p50": 10020,
+   "p90": 30891,
+   "usdPorLlamada": 0.0009136
+  }
+ ],
+ "medidas": [
+  {
+   "id": "g1-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Primario",
+    "grado": "5",
+    "tema": "Fracciones equivalentes",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "Fracciones equivalentes",
+     "question": "Ana tiene la fracción $\\frac{2}{3}$ de una pizza. Si quiere escribir una fracción equivalente con denominador $6$, ¿qué numerador debe tener?",
+     "explanation": "Para que una fracción sea equivalente, hay que multiplicar numerador y denominador por el mismo número. Como $3 \\cdot 2 = 6$, multiplicá también el $2$ por $2$. Fijate: ¿por qué número tuviste que multiplicar el denominador?",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "4"
+     ]
+    },
+    "llamada": "g1",
+    "tokensSalida": 1652,
+    "juez": {
+     "id": "x51",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "2/3 = 4/6; numerador 4, clave y explicación correctas."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8687,
+   "usd": 0.00314
+  },
+  {
+   "id": "g1-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Primario",
+    "grado": "5",
+    "tema": "Fracciones equivalentes",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "Fracciones equivalentes",
+     "question": "Martín tiene $\\frac{4}{5}$ de un paquete de figuritas. Si quiere escribir una fracción equivalente con denominador $15$, ¿qué numerador debe tener?",
+     "explanation": "Pensá en cuántas veces entra el $5$ en el $15$. Si multiplicás el denominador por $3$, tenés que multiplicar el numerador también por $3$ para que la cantidad no cambie. Probá con $4 \\times 3$.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "12"
+     ]
+    },
+    "llamada": "g1",
+    "juez": {
+     "id": "x10",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "4/5 = 12/15; respuesta aceptada correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8687,
+   "usd": 0
+  },
+  {
+   "id": "g1-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Primario",
+    "grado": "5",
+    "tema": "Fracciones equivalentes",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "Fracciones equivalentes",
+     "question": "Lucas dice que $\\frac{3}{4}$ y $\\frac{6}{8}$ representan la misma cantidad de chocolate. ¿Cuál de estas razones explica correctamente por qué tiene razón?",
+     "explanation": "Las fracciones equivalentes se obtienen multiplicando (o dividiendo) numerador y denominador por un mismo número. Acá $3 \\cdot 2 = 6$ y $4 \\cdot 2 = 8$. Pensá: ¿qué hiciste con el numerador y con el denominador para pasar de una fracción a la otra?",
+     "type": "multiple_choice",
+     "options": [
+      "Porque ambas fracciones se obtienen multiplicando numerador y denominador de $\\frac{3}{4}$ por $2$",
+      "Porque el numerador $6$ es el doble que $3$, pero el denominador $8$ es mayor que $4$ por $5$",
+      "Porque $6 - 3 = 3$ y $8 - 4 = 4$, entonces la diferencia es la misma",
+      "Porque ambas tienen el mismo numerador, aunque los denominadores sean distintos"
+     ],
+     "correctAnswer": 0
+    },
+    "llamada": "g1",
+    "juez": {
+     "id": "x39",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "3/4 = 6/8 por multiplicar numerador y denominador por 2; clave correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8687,
+   "usd": 0
+  },
+  {
+   "id": "g1-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Primario",
+    "grado": "5",
+    "tema": "Fracciones equivalentes",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "Fracciones equivalentes",
+     "question": "Sofía dice que $\\frac{2}{5}$ y $\\frac{8}{20}$ representan la misma cantidad de agua en una jarra. ¿Cuál de estas razones explica correctamente por qué tiene razón?",
+     "explanation": "Fijate si los dos números de arriba y de abajo se multiplican por el mismo número. Acá el $2$ y el $5$ se multiplican por $4$ y se obtienen el $8$ y el $20$. Por eso la cantidad de agua no cambia, solo cambia cómo la contamos.",
+     "type": "multiple_choice",
+     "options": [
+      "Porque $8$ es mayor que $2$, entonces la fracción $\\frac{8}{20}$ es más grande",
+      "Porque ambas fracciones tienen un numerador par, por eso son iguales",
+      "Porque $2 \\times 4 = 8$ y $5 \\times 4 = 20$, multiplicando ambos por el mismo número",
+      "Porque $8 - 2 = 6$ y $20 - 5 = 15$, y las diferencias son iguales"
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g1",
+    "juez": {
+     "id": "x68",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "2/5=8/20 por multiplicar numerador y denominador por 4; clave correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8687,
+   "usd": 0
+  },
+  {
+   "id": "g1-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Primario",
+    "grado": "5",
+    "tema": "Fracciones equivalentes",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "Fracciones equivalentes",
+     "question": "Las fracciones $\\frac{1}{2}$ y $\\frac{5}{10}$ son equivalentes porque al multiplicar numerador y denominador de $\\frac{1}{2}$ por $5$ se obtiene $\\frac{5}{10}$.",
+     "explanation": "Al multiplicar $1 \\cdot 5 = 5$ y $2 \\cdot 5 = 10$, obtenemos $\\frac{5}{10}$. Como se hizo lo mismo arriba y abajo, el valor de la fracción no cambia. Pensá: ¿la mitad de algo cambia si lo dividís en diez partes y tomás cinco?",
+     "type": "true_false",
+     "correctAnswer": true
+    },
+    "llamada": "g1",
+    "juez": {
+     "id": "x27",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Verdadero: 1/2 = 5/10."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8687,
+   "usd": 0
+  },
+  {
+   "id": "g1-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Primario",
+    "grado": "5",
+    "tema": "Fracciones equivalentes",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "Fracciones equivalentes",
+     "question": "Micaela comió $\\frac{2}{4}$ de una pizza. ¿Qué fracción con denominador $8$ representa la misma cantidad de pizza? Escribila como fracción.",
+     "explanation": "Pensá que la pizza está cortada en 8 porciones iguales en vez de 4. Si multiplicás arriba y abajo por 2, la cantidad no cambia. Probá dibujar las porciones para comprobarlo.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "\\frac{4}{8}",
+      "4/8",
+      "4 / 8"
+     ]
+    },
+    "llamada": "g1",
+    "tokensSalida": 1610,
+    "juez": {
+     "id": "x21",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "2/4 = 4/8; clave y explicación correctas."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 7548,
+   "usd": 0.003118
+  },
+  {
+   "id": "g1-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Primario",
+    "grado": "5",
+    "tema": "Fracciones equivalentes",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "Fracciones equivalentes",
+     "question": "En la clase de plástica, Valentina pintó $\\frac{3}{5}$ de un cartel. ¿Qué fracción con denominador $10$ representa la misma parte pintada del cartel? Escribila como fracción.",
+     "explanation": "Para llegar del denominador 5 al 10, multiplicamos por 2. Lo mismo tenemos que hacer con el numerador: $3 \\times 2 = 6$. Entonces $\\frac{3}{5} = \\frac{6}{10}$. Fijate que el tamaño de la parte pintada no cambió, solo cambió la forma de nombrarla.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "6/10",
+      "\\frac{6}{10}",
+      "$\\frac{6}{10}$"
+     ]
+    },
+    "llamada": "g1",
+    "juez": {
+     "id": "x22",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "3/5 = 6/10; correcto."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 7548,
+   "usd": 0
+  },
+  {
+   "id": "g1-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Primario",
+    "grado": "5",
+    "tema": "Fracciones equivalentes",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "Fracciones equivalentes",
+     "question": "Tomás y Sofía leyeron el mismo libro. Tomás leyó $\\frac{1}{2}$ del libro y Sofía leyó $\\frac{3}{6}$. ¿Qué afirmación es correcta?",
+     "explanation": "Fijate que $\\frac{3}{6}$ es lo mismo que $\\frac{1}{2}$: dividiendo arriba y abajo por 3 obtenés $\\frac{1}{2}$. Mirar solo el número de arriba o de abajo puede confundirte. Las dos fracciones representan la misma parte del libro.",
+     "type": "multiple_choice",
+     "options": [
+      "Leyeron partes distintas, porque los denominadores son diferentes.",
+      "Tomás leyó más que Sofía, porque 1 es mayor que 3.",
+      "Sofía leyó más, porque 6 es mayor que 2.",
+      "Leyeron la misma parte del libro, porque $\\frac{1}{2}$ y $\\frac{3}{6}$ son fracciones equivalentes."
+     ],
+     "correctAnswer": 3
+    },
+    "llamada": "g1",
+    "juez": {
+     "id": "x23",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "3/6 = 1/2; única opción correcta es la marcada."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 7548,
+   "usd": 0
+  },
+  {
+   "id": "g1-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Primario",
+    "grado": "5",
+    "tema": "Fracciones equivalentes",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "Fracciones equivalentes",
+     "question": "En el kiosco, Lucas compró $\\frac{4}{8}$ de kilo de nueces y Martina compró $\\frac{1}{2}$ kilo de almendras. ¿Qué afirmación es correcta?",
+     "explanation": "Si dividimos un kilo en 8 partes y tomamos 4, es lo mismo que tomar la mitad del kilo. Entonces $\\frac{4}{8} = \\frac{1}{2}$. Pensá: ¿cuántas partes de 8 forman la mitad?",
+     "type": "multiple_choice",
+     "options": [
+      "Lucas compró más, porque $8$ es mayor que $2$.",
+      "Lucas compró más, porque $4$ es mayor que $1$.",
+      "Compraron la misma cantidad, porque $\\frac{4}{8}$ y $\\frac{1}{2}$ son fracciones equivalentes.",
+      "Martina compró más, porque $\\frac{1}{2}$ tiene menos partes."
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g1",
+    "juez": {
+     "id": "x24",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "4/8 = 1/2; clave correcta."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 7548,
+   "usd": 0
+  },
+  {
+   "id": "g1-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Primario",
+    "grado": "5",
+    "tema": "Fracciones equivalentes",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "Fracciones equivalentes",
+     "question": "Las fracciones $\\frac{2}{3}$ y $\\frac{6}{9}$ son equivalentes porque al multiplicar numerador y denominador por 3 se obtiene la misma cantidad.",
+     "explanation": "Multiplicando $2 \\times 3 = 6$ y $3 \\times 3 = 9$, obtenés $\\frac{6}{9}$. Como representan la misma parte de un entero, son equivalentes. Podés comprobarlo dibujando dos rectángulos iguales.",
+     "type": "true_false",
+     "correctAnswer": true
+    },
+    "llamada": "g1",
+    "juez": {
+     "id": "x25",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Verdadero: 2/3 × 3/3 = 6/9."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 7548,
+   "usd": 0
+  },
+  {
+   "id": "g2-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Secundario",
+    "grado": "3",
+    "tema": "Función lineal: pendiente y ordenada al origen",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "Función lineal: pendiente y ordenada al origen",
+     "question": "En la función lineal $f(x) = 3x - 5$, ¿qué representa el número $-5$?",
+     "explanation": "En una función de la forma $f(x) = mx + b$, el número $b$ es la ordenada al origen: es el valor de $y$ cuando $x = 0$, es decir, el punto donde la recta corta al eje $y$. La pendiente es el coeficiente que acompaña a $x$ (en este caso, $3$). Recordá distinguir qué número cumple cada rol para no confundirlos al interpretar una gráfica.",
+     "type": "multiple_choice",
+     "options": [
+      "La ordenada al origen, que es el valor de $y$ cuando $x = 0$",
+      "El punto donde la recta corta al eje $y$ en el valor $x = -5$",
+      "La pendiente, que indica cuánto aumenta $y$ por cada unidad que aumenta $x$",
+      "La raíz de la función, que es el valor de $x$ donde la recta corta al eje $x$"
+     ],
+     "correctAnswer": 0
+    },
+    "llamada": "g2",
+    "tokensSalida": 1894,
+    "juez": {
+     "id": "x48",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "-5 es la ordenada al origen; la opción marcada es la única correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8681,
+   "usd": 0.00331
+  },
+  {
+   "id": "g2-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Secundario",
+    "grado": "3",
+    "tema": "Función lineal: pendiente y ordenada al origen",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "Función lineal: pendiente y ordenada al origen",
+     "question": "Una pileta tiene 40 litros de agua y se le agregan 6 litros por minuto. La cantidad de agua $A$ (en litros) después de $t$ minutos está dada por $A(t) = 6t + 40$. ¿Cuántos litros de agua tendrá la pileta a los 9 minutos?",
+     "explanation": "Reemplazá $t = 9$ en la fórmula: $A(9) = 6 \\cdot 9 + 40 = 54 + 40 = 94$. Recordá que la pendiente $6$ indica cuánto aumenta el agua por cada minuto, y la ordenada al origen $40$ es la cantidad inicial que había en la pileta.",
+     "type": "numeric",
+     "correctAnswer": 94,
+     "tolerance": 0
+    },
+    "llamada": "g2",
+    "juez": {
+     "id": "x7",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "A(9)=6·9+40=94; correcto."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8681,
+   "usd": 0
+  },
+  {
+   "id": "g2-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Secundario",
+    "grado": "3",
+    "tema": "Función lineal: pendiente y ordenada al origen",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "Función lineal: pendiente y ordenada al origen",
+     "question": "Una recta tiene pendiente negativa. ¿Cuál de las siguientes afirmaciones describe correctamente su comportamiento?",
+     "explanation": "Cuando la pendiente $m$ es negativa, al aumentar $x$ el valor de $y$ disminuye: la función es decreciente y la recta baja de izquierda a derecha. Una pendiente positiva produce una recta creciente, y una pendiente cero, una recta horizontal. La pendiente no impide que la recta corte al eje $y$, eso lo determina la ordenada al origen.",
+     "type": "multiple_choice",
+     "options": [
+      "La función es constante porque no cambia su valor de $y$",
+      "La función es decreciente y la recta baja a medida que $x$ aumenta",
+      "La función no corta al eje $y$ porque su pendiente es negativa",
+      "La función es creciente y la recta sube de izquierda a derecha"
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g2",
+    "juez": {
+     "id": "x36",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Pendiente negativa implica función decreciente; explicación correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8681,
+   "usd": 0
+  },
+  {
+   "id": "g2-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Secundario",
+    "grado": "3",
+    "tema": "Función lineal: pendiente y ordenada al origen",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "Función lineal: pendiente y ordenada al origen",
+     "question": "Observá la recta que pasa por los puntos $(0, 3)$ y $(2, 7)$. ¿Cuál es su pendiente?",
+     "explanation": "La pendiente se calcula como $m = \\frac{y_2 - y_1}{x_2 - x_1} = \\frac{7 - 3}{2 - 0} = \\frac{4}{2} = 2$. Un error frecuente es dividir al revés o confundir la ordenada al origen $3$ con la pendiente, por eso conviene siempre calcular la variación de $y$ sobre la variación de $x$.",
+     "type": "multiple_choice",
+     "options": [
+      "$m = \\frac{3}{2}$",
+      "$m = 3$",
+      "$m = 2$",
+      "$m = \\frac{1}{2}$"
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g2",
+    "juez": {
+     "id": "x65",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "m=(7-3)/(2-0)=2; clave correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8681,
+   "usd": 0
+  },
+  {
+   "id": "g2-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Secundario",
+    "grado": "3",
+    "tema": "Función lineal: pendiente y ordenada al origen",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "Función lineal: pendiente y ordenada al origen",
+     "question": "Dos rectas tienen la misma pendiente $m = 2$ pero distinta ordenada al origen: la recta $r$ tiene $b = 1$ y la recta $s$ tiene $b = -4$. ¿Qué se puede afirmar sobre ellas?",
+     "explanation": "Rectas con la misma pendiente tienen la misma inclinación, por lo que son paralelas; como la ordenada al origen es distinta, cortan al eje $y$ en puntos diferentes y nunca se cruzan. Que la pendiente sea igual no significa que sean la misma recta: para ello también debería coincidir la ordenada al origen. Las rectas perpendiculares tienen pendientes inversas y opuestas, no ordenadas con distinto signo.",
+     "type": "multiple_choice",
+     "options": [
+      "Se cortan en el punto $(0; 2)$, porque la pendiente es igual en ambas",
+      "Son perpendiculares, porque sus ordenadas al origen tienen signos distintos",
+      "Son paralelas, porque tienen la misma pendiente y cortan al eje $y$ en puntos distintos",
+      "Son la misma recta, porque tienen la misma pendiente"
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g2",
+    "juez": {
+     "id": "x19",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Misma pendiente y distinta ordenada implica rectas paralelas; explicación correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8681,
+   "usd": 0
+  },
+  {
+   "id": "g2-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Secundario",
+    "grado": "3",
+    "tema": "Función lineal: pendiente y ordenada al origen",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "Función lineal: pendiente y ordenada al origen",
+     "question": "Una función lineal tiene la forma $f(x) = mx + b$. Si $m = -3$ y $b = 5$, ¿cuál de las siguientes afirmaciones describe correctamente el significado de los parámetros?",
+     "explanation": "La pendiente $m$ indica cuánto cambia $y$ cuando $x$ aumenta una unidad; si es negativa, la recta baja. La ordenada al origen $b$ es el punto donde la recta corta al eje $y$, es decir, $f(0) = b$. Recordá que $m$ siempre acompaña a $x$ y $b$ es el término independiente.",
+     "type": "multiple_choice",
+     "options": [
+      "La pendiente es $5$, por lo que la función es decreciente, y la ordenada al origen es $-3$, que es el valor de $f(-3)$.",
+      "La pendiente es $-3$, por lo que la función es creciente, y la ordenada al origen es $5$, que es el valor de $f(5)$.",
+      "La pendiente es $5$, por lo que la función es creciente, y la ordenada al origen es $-3$, que es el valor de $f(0)$.",
+      "La pendiente es $-3$, por lo que la función es decreciente, y la ordenada al origen es $5$, que es el valor de $f(0)$."
+     ],
+     "correctAnswer": 3
+    },
+    "llamada": "g2",
+    "tokensSalida": 2111,
+    "juez": {
+     "id": "x50",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "m=-3 (decreciente) y b=5=f(0): la opción 3 es la única consistente."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9189,
+   "usd": 0.003424
+  },
+  {
+   "id": "g2-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Secundario",
+    "grado": "3",
+    "tema": "Función lineal: pendiente y ordenada al origen",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "Función lineal: pendiente y ordenada al origen",
+     "question": "Una pileta tiene 800 litros de agua y se empieza a vaciar a un ritmo constante. La función $V(t) = 800 - 25t$ indica la cantidad de litros que quedan en la pileta a los $t$ minutos. Calculá cuántos litros quedan a los 12 minutos.",
+     "explanation": "Reemplazá $t = 12$ en la función: $V(12) = 800 - 25 \\cdot 12 = 800 - 300 = 500$. Recordá que la ordenada al origen (800) es la cantidad inicial y la pendiente (-25) indica cuánto cambia el volumen por minuto. Interpretar la fórmula en un contexto te ayuda a usarla en problemas reales.",
+     "type": "numeric",
+     "correctAnswer": 500,
+     "tolerance": 0
+    },
+    "llamada": "g2",
+    "juez": {
+     "id": "x52",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "V(12)=800-300=500 L, correcto."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9189,
+   "usd": 0
+  },
+  {
+   "id": "g2-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Secundario",
+    "grado": "3",
+    "tema": "Función lineal: pendiente y ordenada al origen",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "Función lineal: pendiente y ordenada al origen",
+     "question": "Sea una función lineal $f(x) = mx + b$ con $m \\neq 0$. ¿Qué ocurre con la gráfica de $f$ si se modifica únicamente el valor de $b$, manteniendo $m$ fijo?",
+     "explanation": "Al cambiar solo $b$, la pendiente no varía, así que las rectas son paralelas: la inclinación se conserva. Lo que cambia es el corte con el eje $y$, por lo que la recta sube o baja en forma vertical. Pensá en $b$ como el desplazamiento vertical de la recta completa.",
+     "type": "multiple_choice",
+     "options": [
+      "La recta cambia su inclinación y pasa siempre por el origen de coordenadas.",
+      "La recta sigue pasando por el mismo punto del eje $y$, pero cambia su inclinación.",
+      "La recta se desplaza horizontalmente, manteniendo la misma inclinación.",
+      "La recta se desplaza verticalmente, manteniendo la misma inclinación."
+     ],
+     "correctAnswer": 3
+    },
+    "llamada": "g2",
+    "juez": {
+     "id": "x53",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Cambiar b solo traslada verticalmente la recta; clave correcta."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9189,
+   "usd": 0
+  },
+  {
+   "id": "g2-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Secundario",
+    "grado": "3",
+    "tema": "Función lineal: pendiente y ordenada al origen",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "Función lineal: pendiente y ordenada al origen",
+     "question": "Un servicio de bicicletas cobra un costo fijo de inicio y después un monto por cada minuto de uso. La función lineal $C(t) = 0{,}5t + 30$ da el costo en pesos para $t$ minutos de uso. ¿Cuál de las siguientes afirmaciones interpreta correctamente la pendiente y la ordenada al origen?",
+     "explanation": "La ordenada al origen $b = 30$ es el costo fijo que se paga al empezar, y la pendiente $m = 0{,}5$ es lo que aumenta el costo por cada minuto adicional. Cuando una función lineal modela una situación, la pendiente mide la variación por unidad y la ordenada, el valor inicial.",
+     "type": "multiple_choice",
+     "options": [
+      "La pendiente 0,5 indica que cada minuto de uso aumenta el costo en 0,5 pesos, y la ordenada 30 es el costo fijo al empezar.",
+      "La pendiente 0,5 indica que el costo fijo es de 0,5 pesos y la ordenada 30 indica que cada minuto cuesta 30 pesos.",
+      "La pendiente 30 indica que cada minuto aumenta el costo en 30 pesos, y la ordenada 0,5 es el costo que se paga al empezar.",
+      "La pendiente 0,5 indica que el costo total se reduce 0,5 pesos por minuto, y la ordenada 30 es el costo de cada minuto."
+     ],
+     "correctAnswer": 0
+    },
+    "llamada": "g2",
+    "juez": {
+     "id": "x54",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Interpretación de m=0,5 por minuto y b=30 fijo, correcta."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9189,
+   "usd": 0
+  },
+  {
+   "id": "g2-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Matemática",
+    "nivel": "Secundario",
+    "grado": "3",
+    "tema": "Función lineal: pendiente y ordenada al origen",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "Función lineal: pendiente y ordenada al origen",
+     "question": "Una función lineal cumple que, al aumentar $x$ en $2$ unidades, $y$ disminuye en $6$ unidades. ¿Cuál es el valor de la pendiente $m$ de esa función?",
+     "explanation": "La pendiente se calcula como el cociente entre la variación de $y$ y la variación de $x$: $m = \\frac{\\Delta y}{\\Delta x} = \\frac{-6}{2} = -3$. El signo negativo indica que la función es decreciente. Fijate que la pendiente se obtiene dividiendo, no multiplicando, los cambios.",
+     "type": "multiple_choice",
+     "options": [
+      "$m = -\\frac{1}{3}$",
+      "$m = 3$",
+      "$m = -3$",
+      "$m = 6$"
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g2",
+    "juez": {
+     "id": "x55",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "m=-6/2=-3, clave correcta."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9189,
+   "usd": 0
+  },
+  {
+   "id": "g3-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Historia",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "La Revolución de Mayo",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "La Revolución de Mayo",
+     "question": "Un texto de ejemplo plantea que, en 1810, el Cabildo de Buenos Aires se reunió para decidir sobre el futuro del poder político tras la crisis de la monarquía española, y que la decisión fue sostener la autoridad en nombre de Fernando VII. ¿Qué categoría histórica permite explicar mejor esta decisión?",
+     "explanation": "Durante la Revolución de Mayo, el poder volvió al pueblo ante la ausencia del rey Fernando VII, y se gobernó en su nombre. Esa idea de soberanía retroversa fue la base para justificar la conformación de la Primera Junta. Las otras opciones confunden la ruptura posterior con la independencia, o refieren a formas de gobierno que no corresponden a 1810.",
+     "type": "multiple_choice",
+     "options": [
+      "Absolutismo ilustrado, porque el rey concentraba todas las decisiones en Buenos Aires",
+      "Soberanía retroversa, porque el poder volvía al pueblo y se ejercía en nombre del rey cautivo",
+      "Independencia formal, porque el Cabildo ya había declarado la ruptura total con España",
+      "Federalismo, porque cada provincia decidía por separado su forma de gobierno"
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g3",
+    "tokensSalida": 3433,
+    "juez": {
+     "id": "x46",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "La retroversión de la soberanía explica el gobierno en nombre de Fernando VII en 1810."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17754,
+   "usd": 0.006262
+  },
+  {
+   "id": "g3-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Historia",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "La Revolución de Mayo",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "La Revolución de Mayo",
+     "question": "Un texto de ejemplo plantea que, en mayo de 1810, algunos vecinos de Buenos Aires sostenían que el poder debía volver a los pueblos, mientras que otros preferían que la autoridad siguiera en manos de las antiguas autoridades coloniales. ¿Qué confrontación política describe mejor esta situación?",
+     "explanation": "En mayo de 1810 se discutió quién debía ejercer el poder ante la crisis de la monarquía española: una posición planteaba que la soberanía volvía a los pueblos y otra buscaba sostener la autoridad existente en nombre de Fernando VII. La clave está en identificar que el conflicto era sobre el origen y la legitimidad del poder, no sobre temas económicos o sociales secundarios.",
+     "type": "multiple_choice",
+     "options": [
+      "Una disputa entre comerciantes ingleses y comerciantes portugueses por el control del puerto de Buenos Aires",
+      "Una discusión sobre la abolición inmediata de la esclavitud en el Río de la Plata",
+      "Una disputa entre quienes proponían un gobierno propio y quienes preferían mantener la subordinación a la autoridad española",
+      "Un enfrentamiento entre los pueblos del interior y los pueblos del litoral por la distribución de tierras"
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g3",
+    "juez": {
+     "id": "x5",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "La opción marcada describe correctamente el conflicto de 1810."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17754,
+   "usd": 0
+  },
+  {
+   "id": "g3-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Historia",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "La Revolución de Mayo",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "La Revolución de Mayo",
+     "question": "Un texto de ejemplo plantea que, tras la crisis de la monarquía española en 1808, un grupo de criollos de Buenos Aires comenzó a discutir si la soberanía, al faltar el rey, debía quedar en manos de un nuevo gobierno local. ¿Qué concepto político sostiene esta argumentación?",
+     "explanation": "La idea de que la soberanía vuelve al pueblo cuando falta el rey es el núcleo de la doctrina de la soberanía popular, que fundamentó la discusión abierta en 1810. El absolutismo era justamente la posición que los criollos cuestionaban, mientras que el federalismo y el liberalismo económico son categorías posteriores o de otro orden. Identificar el concepto central te permite distinguir qué argumentos son propios del período.",
+     "type": "multiple_choice",
+     "options": [
+      "Soberanía popular, según la cual el poder retorna al pueblo cuando falta el monarca",
+      "Liberalismo económico, que limita la intervención del Estado en el comercio",
+      "Federalismo, que reparte el poder entre las provincias sin considerar al pueblo",
+      "Absolutismo monárquico, que concentra el poder en la figura del rey por derecho divino"
+     ],
+     "correctAnswer": 0
+    },
+    "llamada": "g3",
+    "juez": {
+     "id": "x34",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "La retroversión de la soberanía al pueblo corresponde a la soberanía popular; clave correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17754,
+   "usd": 0
+  },
+  {
+   "id": "g3-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Historia",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "La Revolución de Mayo",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "La Revolución de Mayo",
+     "question": "Un texto de ejemplo plantea que, en mayo de 1810, un grupo de vecinos de Buenos Aires se reunió en el Cabildo y argumentó que, con la autoridad del rey ausente, el mando debía regresar a la ciudad que lo había depositado, y que quienes ejercían el poder en nombre de la monarquía debían dejarlo. ¿Qué principio político fundamenta este argumento?",
+     "explanation": "El argumento de los vecinos se apoya en la idea de que, al faltar el rey, la soberanía regresa a los pueblos que la habían delegado en él. Esa es la base de la soberanía retrovertida, con la que se justificaron las decisiones de 1810. Las otras opciones describen principios vigentes antes de la crisis de 1808, por eso no explican este razonamiento.",
+     "type": "multiple_choice",
+     "options": [
+      "La soberanía retrovertida a los pueblos",
+      "La centralización borbónica del poder virreinal",
+      "La igualdad jurídica entre españoles y criollos",
+      "El absolutismo monárquico de derecho divino"
+     ],
+     "correctAnswer": 0
+    },
+    "llamada": "g3",
+    "juez": {
+     "id": "x63",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "La retroversión de la soberanía a los pueblos es el principio invocado en 1810."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17754,
+   "usd": 0
+  },
+  {
+   "id": "g3-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Historia",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "La Revolución de Mayo",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "La Revolución de Mayo",
+     "question": "El Cabildo Abierto del 22 de mayo de 1810 fue una instancia en la que participaron vecinos de Buenos Aires para debatir el destino del poder político.",
+     "explanation": "El Cabildo Abierto del 22 de mayo de 1810 reunió a vecinos notables de Buenos Aires para discutir si la autoridad debía volver al pueblo. Esa convocatoria amplia distingue a este tipo de cabildo de las sesiones ordinarias del Cabildo. Reconocer su carácter abierto te ayuda a entender cómo se expresaban las ideas de participación en la política de la época.",
+     "type": "true_false",
+     "correctAnswer": true
+    },
+    "llamada": "g3",
+    "juez": {
+     "id": "x17",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "El Cabildo Abierto del 22 de mayo de 1810 efectivamente convocó a vecinos a deliberar; verdadero."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17754,
+   "usd": 0
+  },
+  {
+   "id": "g3-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Historia",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "La Revolución de Mayo",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "La Revolución de Mayo",
+     "question": "Un texto de ejemplo plantea que, tras la crisis de la monarquía española de 1808, un grupo de vecinos de Buenos Aires se reunió en un cabildo abierto para decidir quién debía gobernar en nombre del rey cautivo. ¿Qué concepto político resume mejor la idea central de esa decisión?",
+     "explanation": "La clave es la soberanía popular, idea que sostuvo que, ante la ausencia del rey Fernando VII, la autoridad volvía a los pueblos y se expresaba en cabildos abiertos. Las otras opciones describen formas de poder que el cabildo abierto de 1810 cuestionaba. Pensá por qué esta idea fue el argumento central para justificar la formación de una junta de gobierno.",
+     "type": "multiple_choice",
+     "options": [
+      "Federalismo: cada provincia conserva un gobierno independiente del resto",
+      "Soberanía popular: el poder retorna a los pueblos cuando falta el monarca legítimo",
+      "Monarquía absoluta: el rey concentra todo el poder sin consultar a los súbditos",
+      "Centralismo borbónico: la Corona designa directamente a las autoridades coloniales"
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g3",
+    "tokensSalida": 6256,
+    "juez": {
+     "id": "x9",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Soberanía popular (retroversión de la soberanía) es la respuesta correcta."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 30891,
+   "usd": 0.007177
+  },
+  {
+   "id": "g3-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Historia",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "La Revolución de Mayo",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "La Revolución de Mayo",
+     "question": "Un texto de ejemplo plantea que, en mayo de 1810, algunos vecinos de Buenos Aires sostuvieron que el poder debía volver al pueblo porque el rey había sido desplazado, mientras que otros defendían que la autoridad debía seguir en manos de las autoridades españolas. ¿Qué postura reúne mejor el argumento de quienes sostenían que la soberanía retornaba al pueblo?",
+     "explanation": "El argumento central de quienes apoyaban la reunión de mayo de 1810 era que, al faltar el rey cautivo, la soberanía volvía a los pueblos, que podían elegir a quien los gobernara. Las otras opciones mezclan ideas que no corresponden al planteo de ese momento, como la herencia del cargo del virrey o una república dominada por comerciantes ingleses. Observá que la clave está en la idea de retroversión de la soberanía, no en la fuerza ni en la herencia de cargos.",
+     "type": "multiple_choice",
+     "options": [
+      "La autoridad legítima surge de la fuerza militar de las milicias, sin necesidad de consultar a los vecinos.",
+      "La soberanía retorna al pueblo cuando la autoridad del rey falta, y el pueblo puede designar a quien lo gobierne.",
+      "La Corona española debe ser reemplazada por una república de comerciantes ingleses que garanticen el libre comercio.",
+      "El poder del virrey es hereditario y pasa de forma automática a su hijo mayor cuando el monarca está ausente."
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g3",
+    "juez": {
+     "id": "x11",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "La retroversión de la soberanía es la opción correcta; distractores claramente falsos."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 30891,
+   "usd": 0
+  },
+  {
+   "id": "g3-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Historia",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "La Revolución de Mayo",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "La Revolución de Mayo",
+     "question": "Observá esta secuencia de hechos: (1) la crisis de la monarquía española en 1808; (2) la reunión del cabildo abierto en mayo de 1810; (3) la formación de la Primera Junta. ¿Cuál es la relación causal más adecuada entre estos hechos?",
+     "explanation": "La crisis de la monarquía española de 1808 fue la causa que generó el vacío de poder, y de allí surgieron el cabildo abierto de mayo de 1810 y la Primera Junta como consecuencias. Confundir causa con consecuencia es uno de los errores más frecuentes al estudiar procesos históricos. Fijate siempre en qué hecho aparece primero y cuál lo hace posible.",
+     "type": "multiple_choice",
+     "options": [
+      "La Primera Junta provocó la crisis de 1808 al desconocer la autoridad del virrey",
+      "La crisis de 1808 fue una consecuencia de la formación de la Primera Junta en Buenos Aires",
+      "El cabildo abierto fue una consecuencia de la declaración de independencia de 1816",
+      "La crisis de 1808 creó el vacío de poder que habilitó el cabildo abierto y la formación de la Primera Junta"
+     ],
+     "correctAnswer": 3
+    },
+    "llamada": "g3",
+    "juez": {
+     "id": "x12",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "La crisis de 1808 como causa del cabildo abierto y de la Primera Junta es correcta."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 30891,
+   "usd": 0
+  },
+  {
+   "id": "g3-4",
+   "grave": true,
+   "detalle": {
+    "materia": "Historia",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "La Revolución de Mayo",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "La Revolución de Mayo",
+     "question": "Un texto de ejemplo plantea que, pocas semanas después de instalarse el nuevo gobierno en Buenos Aires, la Primera Junta envió tropas hacia el norte con el propósito de avanzar sobre el Alto Perú, donde todavía había fuerzas leales a la autoridad del virrey. ¿Qué finalidad política explica mejor esa decisión?",
+     "explanation": "La Primera Junta envió la Expedición Auxiliadora al Alto Perú, encabezada por Juan José Castelli y Manuel Belgrano, para difundir la revolución y enfrentar a las fuerzas realistas. Tenés que leer la decisión en clave política: el nuevo gobierno buscaba ampliar su alcance territorial y asegurar su legitimidad frente a la resistencia de la autoridad española. Pensá siempre el \"para qué\" de una medida militar, no solo el \"dónde\".",
+     "type": "multiple_choice",
+     "options": [
+      "Proteger el comercio con los comerciantes británicos que operaban en el puerto de Buenos Aires.",
+      "Trasladar la capital del virreinato hacia Potosí para controlar la producción minera de plata.",
+      "Negociar con el virrey del Perú una paz que conservara la lealtad formal de Buenos Aires a la Corona.",
+      "Extender el movimiento revolucionario y debilitar el poder realista en el interior del antiguo virreinato."
+     ],
+     "correctAnswer": 3
+    },
+    "llamada": "g3",
+    "juez": {
+     "id": "x13",
+     "claveMal": "no",
+     "falso": "si",
+     "nota": "La explicación atribuye la Expedición Auxiliadora al Alto Perú de 1810 a Castelli y Belgrano: Belgrano fue enviado al Paraguay/Banda Oriental y recién asumió el Ejército del Norte en 1811."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 30891,
+   "usd": 0
+  },
+  {
+   "id": "g3-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Historia",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "La Revolución de Mayo",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "La Revolución de Mayo",
+     "question": "La Primera Junta de Buenos Aires se formó en 1810 como consecuencia de la declaración de la independencia argentina.",
+     "explanation": "La Primera Junta se formó en mayo de 1810 y su objetivo inicial fue gobernar en nombre de Fernando VII, no declarar la independencia. La independencia se declaró recién en 1816, por lo que la afirmación invierte la secuencia cronológica y causal. Recordá que la Revolución de Mayo fue un paso previo al proceso independentista.",
+     "type": "true_false",
+     "correctAnswer": false
+    },
+    "llamada": "g3",
+    "juez": {
+     "id": "x14",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Correcto: la Junta de 1810 gobernó en nombre de Fernando VII y la independencia se declaró en 1816."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 30891,
+   "usd": 0
+  },
+  {
+   "id": "g4-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Contabilidad",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "El patrimonio y sus variaciones",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "El patrimonio y sus variaciones",
+     "question": "Al cierre del ejercicio, el comercio «Librería El Faro» presenta ingresos por ventas y gastos por sueldos del período. Según el criterio de devengado, ¿cuál es la forma correcta de explicar la variación del patrimonio neto que produce el resultado del ejercicio?",
+     "explanation": "Por el principio de devengado, los ingresos y gastos se imputan al período en que surgen, con independencia del momento de cobro o pago. Su diferencia constituye el resultado del ejercicio, que incrementa o disminuye el patrimonio neto (ganancia o pérdida). Las demás opciones confunden criterios de imputación o invierten el efecto de ingresos y gastos sobre el patrimonio.",
+     "type": "multiple_choice",
+     "options": [
+      "El resultado del ejercicio se registra directamente en el capital social, sin pasar por cuentas de resultados ni afectar el patrimonio neto",
+      "Los ingresos y gastos se imputan al período en que se generan económicamente, y su diferencia modifica el patrimonio neto mediante el resultado del ejercicio",
+      "Los gastos aumentan el patrimonio neto y los ingresos lo disminuyen, porque representan obligaciones futuras de la empresa",
+      "Los ingresos y gastos se reconocen en el período en que se cobran y pagan en efectivo, con independencia de su devengamiento"
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g4",
+    "tokensSalida": 3667,
+    "juez": {
+     "id": "x45",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Descripción correcta del devengado y su efecto en el PN vía resultado."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17254,
+   "usd": 0.005024
+  },
+  {
+   "id": "g4-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Contabilidad",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "El patrimonio y sus variaciones",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "El patrimonio y sus variaciones",
+     "question": "La empresa «Distribuidora Del Norte S.A.» tiene un activo total de 850.000 pesos y un pasivo total de 340.000 pesos al cierre del ejercicio. Calculá el patrimonio neto de la sociedad, expresado en pesos.",
+     "explanation": "Según la ecuación fundamental del patrimonio, Activo = Pasivo + Patrimonio neto. Por lo tanto, Patrimonio neto = Activo − Pasivo = 850.000 − 340.000 = 510.000 pesos. Conviene verificar siempre que la ecuación contable se cumpla antes de dar el resultado por válido.",
+     "type": "numeric",
+     "correctAnswer": 510000,
+     "tolerance": 0
+    },
+    "llamada": "g4",
+    "juez": {
+     "id": "x4",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "850.000 − 340.000 = 510.000; ecuación contable correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17254,
+   "usd": 0
+  },
+  {
+   "id": "g4-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Contabilidad",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "El patrimonio y sus variaciones",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "El patrimonio y sus variaciones",
+     "question": "El patrimonio neto de una sociedad comercial puede variar por operaciones con sus propietarios. Considerando la distinción entre resultados del ejercicio y aportes o retiros de los socios, ¿cuál de las siguientes situaciones modifica el patrimonio neto sin constituir un resultado del ejercicio?",
+     "explanation": "Los aportes de los socios incrementan el patrimonio neto como aporte de capital, sin generar resultado del ejercicio, ya que provienen de los propietarios y no de la actividad de la entidad. Las ventas, los intereses ganados y los sueldos devengados sí se imputan a resultados y modifican el patrimonio neto a través de la ganancia o pérdida del período.",
+     "type": "multiple_choice",
+     "options": [
+      "El devengamiento de sueldos a pagar al personal correspondientes al mes en curso",
+      "El aporte de dinero en efectivo realizado por un socio para incrementar el capital social",
+      "La venta de mercaderías a clientes a precio superior a su costo de adquisición",
+      "El reconocimiento de intereses ganados sobre un depósito bancario en el período"
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g4",
+    "juez": {
+     "id": "x33",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "El aporte de capital varía el PN sin ser resultado; las demás opciones sí afectan resultados."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17254,
+   "usd": 0
+  },
+  {
+   "id": "g4-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Contabilidad",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "El patrimonio y sus variaciones",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "El patrimonio y sus variaciones",
+     "question": "El comercio «Ferretería San Martín» recibe un aporte de capital de su socio por 200.000 pesos en efectivo, y al mismo tiempo registra compras de mercaderías a crédito por 80.000 pesos. ¿Cuál es la afirmación correcta sobre el efecto en el patrimonio neto?",
+     "explanation": "El aporte de capital de los socios es una operación con propietarios que incrementa el patrimonio neto en 200.000 pesos sin constituir resultado. La compra de mercaderías a crédito aumenta el activo y el pasivo en igual monto, por lo que no altera el patrimonio neto. Distinguir ambos efectos es clave para interpretar correctamente las variaciones patrimoniales.",
+     "type": "multiple_choice",
+     "options": [
+      "El patrimonio neto aumenta en 200.000 pesos, porque el aporte de capital de los socios incrementa el patrimonio neto, mientras que la compra a crédito solo modifica activo y pasivo.",
+      "El patrimonio neto aumenta en 80.000 pesos, porque la compra de mercaderías genera un resultado positivo del ejercicio.",
+      "El patrimonio neto aumenta en 280.000 pesos, porque ambas operaciones incrementan el patrimonio.",
+      "El patrimonio neto no varía, porque el aporte de capital y la compra a crédito se compensan entre sí."
+     ],
+     "correctAnswer": 0
+    },
+    "llamada": "g4",
+    "juez": {
+     "id": "x62",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "El aporte aumenta el PN en 200.000 y la compra a crédito no lo altera; clave correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17254,
+   "usd": 0
+  },
+  {
+   "id": "g4-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Contabilidad",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "El patrimonio y sus variaciones",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "El patrimonio y sus variaciones",
+     "question": "El comercio «Papelería Los Andes» adquiere un equipo de computación al contado por 150.000 pesos, pagado con fondos de su caja. ¿Cuál es el efecto de esta operación sobre el patrimonio neto?",
+     "explanation": "La compra al contado implica la permuta de un activo por otro (caja por equipos), sin que se modifique el total del activo ni del pasivo. Por lo tanto, el patrimonio neto permanece inalterado, ya que no existe resultado del ejercicio ni aporte o retiro de los socios.",
+     "type": "multiple_choice",
+     "options": [
+      "El patrimonio neto disminuye en 150.000 pesos, porque la caja se reduce.",
+      "El patrimonio neto aumenta en 150.000 pesos, porque se incorpora un nuevo bien de uso.",
+      "El patrimonio neto no se modifica, porque se produce una permuta de activos sin afectar el pasivo ni el capital.",
+      "El patrimonio neto se duplica, porque el equipo y la caja se registran por separado en el balance."
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g4",
+    "juez": {
+     "id": "x16",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Permuta de activos: el patrimonio neto no varía; clave correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 17254,
+   "usd": 0
+  },
+  {
+   "id": "g4-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Contabilidad",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "El patrimonio y sus variaciones",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "El patrimonio y sus variaciones",
+     "question": "La empresa comercial «Distribuidora Del Sur S.A.» compra mercaderías a crédito a su proveedor. ¿Cuál es el efecto de esta operación sobre la ecuación patrimonial básica?",
+     "explanation": "La compra de mercaderías a crédito incorpora un bien al activo (mercaderías) y genera una deuda con el proveedor en el pasivo, por lo que el patrimonio neto no se modifica. Esto respeta la igualdad fundamental Activo = Pasivo + Patrimonio Neto. Conviene distinguirla de una compra que implicara un gasto, que sí alteraría el patrimonio neto.",
+     "type": "multiple_choice",
+     "options": [
+      "Disminuye el pasivo y aumenta el patrimonio neto en el mismo importe, sin variación del activo.",
+      "Aumenta el activo y aumenta el patrimonio neto en el mismo importe, sin variación del pasivo.",
+      "Aumenta el pasivo y disminuye el patrimonio neto en el mismo importe, sin variación del activo.",
+      "Aumenta el activo y aumenta el pasivo en el mismo importe, sin variación del patrimonio neto."
+     ],
+     "correctAnswer": 3
+    },
+    "llamada": "g4",
+    "tokensSalida": 3303,
+    "juez": {
+     "id": "x38",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Compra a crédito: aumenta activo y pasivo por igual, PN sin cambio."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 15394,
+   "usd": 0.005
+  },
+  {
+   "id": "g4-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Contabilidad",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "El patrimonio y sus variaciones",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "El patrimonio y sus variaciones",
+     "question": "El comercio «Ferretería San Martín» tiene al inicio del período un activo total de 480.000 pesos y un pasivo total de 180.000 pesos. Durante el período no registra aportes ni retiros de los propietarios, y al cierre su patrimonio neto asciende a 375.000 pesos. Calculá la variación del patrimonio neto del período, indicando el resultado con signo (positivo si aumenta, negativo si disminuye).",
+     "explanation": "El patrimonio neto inicial surge de la ecuación patrimonial básica: PN = Activo − Pasivo, es decir, 480.000 − 180.000 = 300.000 pesos. La variación se obtiene restando el patrimonio neto inicial al final: 375.000 − 300.000 = 75.000 pesos. Como no hubo aportes ni retiros, esta diferencia corresponde íntegramente al resultado del período (ganancia), por lo que el signo es positivo.",
+     "type": "numeric",
+     "correctAnswer": 75000,
+     "tolerance": 0
+    },
+    "llamada": "g4",
+    "juez": {
+     "id": "x40",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "PN inicial 300.000 y final 375.000: variación +75.000, cálculo correcto."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 15394,
+   "usd": 0
+  },
+  {
+   "id": "g4-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Contabilidad",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "El patrimonio y sus variaciones",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "El patrimonio y sus variaciones",
+     "question": "El comercio «Almacén La Esquina» abona en efectivo un alquiler mensual del local correspondiente al mes en curso. ¿Qué efecto produce esta operación sobre el patrimonio neto?",
+     "explanation": "El alquiler devengado en el período constituye un gasto que disminuye el resultado y, por tanto, el patrimonio neto. El pago en efectivo reduce el activo (caja), y el gasto reduce el patrimonio neto en la misma medida. Es una variación del patrimonio neto originada por el resultado del ejercicio.",
+     "type": "multiple_choice",
+     "options": [
+      "Disminuye el pasivo y no altera el patrimonio neto, porque se cancela una obligación con el arrendador.",
+      "No modifica el patrimonio neto, porque solo se cambia una partida de activo por otra de igual valor.",
+      "Aumenta el patrimonio neto, porque el pago en efectivo incrementa el activo disponible de la empresa.",
+      "Disminuye el patrimonio neto, porque el devengamiento del gasto reduce el resultado del ejercicio."
+     ],
+     "correctAnswer": 3
+    },
+    "llamada": "g4",
+    "juez": {
+     "id": "x42",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "El alquiler devengado es un gasto que reduce el resultado y el patrimonio neto: clave correcta."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 15394,
+   "usd": 0
+  },
+  {
+   "id": "g4-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Contabilidad",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "El patrimonio y sus variaciones",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "El patrimonio y sus variaciones",
+     "question": "La empresa «Panadería Los Andes S.A.» emite un cheque por 45.000 pesos para cancelar una deuda con su proveedor de harina. Al analizar el efecto sobre el patrimonio neto, ¿cuál de las siguientes afirmaciones es correcta?",
+     "explanation": "El pago de una deuda reduce simultáneamente el activo (la cuenta bancaria) y el pasivo (la deuda con el proveedor) por el mismo importe. Como el patrimonio neto es la diferencia entre activo y pasivo, la reducción de ambos en 45.000 pesos no altera su monto. Por eso el efecto sobre el patrimonio neto es nulo, aunque la composición del activo y del pasivo cambie.",
+     "type": "multiple_choice",
+     "options": [
+      "El patrimonio neto aumenta 45.000 pesos porque se cancela una obligación.",
+      "El patrimonio neto disminuye 90.000 pesos porque se reducen activo y pasivo.",
+      "El patrimonio neto no se modifica, porque activo y pasivo disminuyen en el mismo importe.",
+      "El patrimonio neto disminuye 45.000 pesos porque sale dinero de la empresa."
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g4",
+    "juez": {
+     "id": "x43",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Pago de deuda: baja activo y pasivo por igual, PN sin cambios; correcto."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 15394,
+   "usd": 0
+  },
+  {
+   "id": "g4-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Contabilidad",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "El patrimonio y sus variaciones",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "El patrimonio y sus variaciones",
+     "question": "El titular de la empresa «Textiles Norte S.R.L.» retira 50.000 pesos de la caja para uso personal, sin que se haya registrado ningún otro movimiento. ¿Cómo se clasifica este retiro dentro de las variaciones del patrimonio neto?",
+     "explanation": "Los retiros de los socios o titulares son distribuciones del patrimonio que disminuyen el patrimonio neto, pero no forman parte del resultado del ejercicio, que sólo recoge ingresos y gastos. Por eso se diferencian de los gastos y de las aportaciones. Se trata de una operación de la titularidad con la entidad, no de una deuda del pasivo.",
+     "type": "multiple_choice",
+     "options": [
+      "Como una variación del patrimonio neto originada por una distribución a los propietarios, con signo negativo, sin que afecte al resultado.",
+      "Como una variación del pasivo por una deuda del titular con la empresa, sin alterar el patrimonio neto.",
+      "Como una variación del patrimonio neto originada por el resultado del ejercicio, al tratarse de una pérdida personal.",
+      "Como una variación del patrimonio neto originada por una aportación de los propietarios, con signo positivo."
+     ],
+     "correctAnswer": 0
+    },
+    "llamada": "g4",
+    "juez": {
+     "id": "x44",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "El retiro del titular es una distribución a los propietarios que disminuye el PN sin afectar el resultado."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 15394,
+   "usd": 0
+  },
+  {
+   "id": "g5-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Química",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "Estequiometría básica",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "Estequiometría básica",
+     "question": "Un alumno afirma que, en una reacción química, la masa de los reactivos siempre es mayor que la masa de los productos porque \"se pierde materia\" al formarse el producto. Observá el caso de la combustión del carbono: $C + O_2 → CO_2$. ¿Cuál es la interpretación correcta según la estequiometría?",
+     "explanation": "Según la ley de conservación de la masa, en una reacción química los átomos solo se reorganizan, por lo que la masa total de reactivos y productos es la misma. Si el alumno nota una diferencia, probablemente no tuvo en cuenta todos los gases involucrados. Para resolver este tipo de problemas, pensá siempre en qué átomos entran y cuáles salen.",
+     "type": "multiple_choice",
+     "options": [
+      "La masa se pierde porque el CO_2 pesa menos que el oxígeno que lo forma.",
+      "La masa de los productos es menor porque parte del carbono se transforma en energía.",
+      "La masa total se conserva: la suma de las masas de los reactivos es igual a la de los productos.",
+      "La masa de los reactivos es mayor porque el oxígeno siempre aumenta el peso de la mezcla."
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g5",
+    "tokensSalida": 2215,
+    "juez": {
+     "id": "x41",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "La conservación de la masa está bien aplicada; las distractoras son claramente falsas."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 10744,
+   "usd": 0.003383
+  },
+  {
+   "id": "g5-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Química",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "Estequiometría básica",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "Estequiometría básica",
+     "question": "Calculá la masa de agua, en gramos, que se obtiene a partir de 4 moles de hidrógeno que reaccionan completamente con oxígeno según la ecuación $2H_2 + O_2 → 2H_2O$. Masas molares: $H_2O = 18$ g/mol.",
+     "explanation": "Por la ecuación, 2 moles de H_2 producen 2 moles de H_2O, es decir, la relación es 1 a 1. Entonces 4 moles de H_2 forman 4 moles de H_2O. Multiplicando por la masa molar: 4 mol × 18 g/mol = 72 g. Recordá siempre usar los coeficientes para relacionar moles y luego pasar a masa.",
+     "type": "numeric",
+     "correctAnswer": 72,
+     "tolerance": 0
+    },
+    "llamada": "g5",
+    "juez": {
+     "id": "x70",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Relación 1:1 entre H2 y H2O: 4 mol × 18 g/mol = 72 g; correcto."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 10744,
+   "usd": 0
+  },
+  {
+   "id": "g5-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Química",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "Estequiometría básica",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "Estequiometría básica",
+     "question": "Para la reacción $2H_2 + O_2 → 2H_2O$, un estudiante dice: \"Como hay 2 moles de hidrógeno y 1 de oxígeno en los reactivos, y 2 de agua en los productos, la ecuación ya está balanceada en moles porque los números coinciden con los coeficientes\". ¿Qué concepto describe mejor lo que tiene que entender el estudiante?",
+     "explanation": "Los coeficientes representan la relación en cantidad de sustancia (moles) entre las especies que participan, y una ecuación balanceada cumple con la conservación de átomos de cada elemento. En $2H_2 + O_2 → 2H_2O$ hay 4 átomos de H y 2 de O a cada lado. Recordá que cambiar un subíndice modifica la sustancia, mientras que cambiar un coeficiente solo modifica la cantidad.",
+     "type": "multiple_choice",
+     "options": [
+      "Los coeficientes estequiométricos indican la proporción en moles entre reactivos y productos, y la ecuación está balanceada porque cada elemento tiene la misma cantidad de átomos a ambos lados.",
+      "Los subíndices del H_2O indican cuántas moléculas de agua se forman, por eso cambiarlos no altera la proporción estequiométrica de la reacción.",
+      "La ecuación no está balanceada porque el oxígeno aparece con un coeficiente distinto de 1 en los productos.",
+      "Los coeficientes indican la masa en gramos de cada sustancia, por lo que la proporción depende solo del peso de cada molécula de agua."
+     ],
+     "correctAnswer": 0
+    },
+    "llamada": "g5",
+    "juez": {
+     "id": "x29",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Opción 0 es correcta: 4 H y 2 O a cada lado; distractores falsos."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 10744,
+   "usd": 0
+  },
+  {
+   "id": "g5-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Química",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "Estequiometría básica",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "Estequiometría básica",
+     "question": "En la reacción $N_2 + 3H_2 → 2NH_3$, ¿cuántos moles de amoníaco se forman a partir de 6 moles de hidrógeno que reaccionan por completo?",
+     "explanation": "La relación estequiométrica entre H_2 y NH_3 es 3 a 2, según los coeficientes de la ecuación. Planteá la proporción: 6 mol de H_2 × (2 mol NH_3 / 3 mol H_2) = 4 mol de NH_3. Confundir los coeficientes o usar la relación 1 a 1 lleva a errores frecuentes.",
+     "type": "multiple_choice",
+     "options": [
+      "4 moles de NH_3",
+      "2 moles de NH_3",
+      "9 moles de NH_3",
+      "6 moles de NH_3"
+     ],
+     "correctAnswer": 0
+    },
+    "llamada": "g5",
+    "juez": {
+     "id": "x58",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "6 mol H2 × 2/3 = 4 mol NH3; correcto."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 10744,
+   "usd": 0
+  },
+  {
+   "id": "g5-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Química",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "Estequiometría básica",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "Estequiometría básica",
+     "question": "En la reacción $N_2 + 3H_2 → 2NH_3$, un alumno razona: \"Como el nitrógeno tiene coeficiente 1 y el amoníaco coeficiente 2, por cada mol de nitrógeno que reacciona se forman 2 gramos de amoníaco\". ¿Cuál es el error conceptual principal de este razonamiento?",
+     "explanation": "Los coeficientes estequiométricos expresan proporciones en moles, no en gramos. Para pasar de moles a gramos hay que usar la masa molar de cada sustancia, algo que el alumno no consideró. Antes de calcular, pensá siempre en la unidad en la que están expresados los coeficientes.",
+     "type": "multiple_choice",
+     "options": [
+      "Olvida que el hidrógeno debe tener coeficiente 2 para que la ecuación esté correctamente balanceada.",
+      "Aplica la proporción en volumen como si fuera una proporción en masa, sin considerar la densidad de los gases.",
+      "Confunde la relación entre moles con una relación entre gramos, ya que los coeficientes indican moles y no masas.",
+      "Considera que el amoníaco es un reactivo, cuando en realidad es el único producto de la reacción."
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g5",
+    "juez": {
+     "id": "x15",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "El error es confundir relación molar con relación en masa; clave y explicación correctas."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 10744,
+   "usd": 0
+  },
+  {
+   "id": "g5-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Química",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "Estequiometría básica",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "Estequiometría básica",
+     "question": "En la reacción de combustión del metano, $CH_4 + O_2 → CO_2 + H_2O$, un alumno afirma que, como el metano desaparece, la masa total de los productos debe ser menor que la masa de los reactivos. ¿Cuál es la idea que mejor corrige esta afirmación?",
+     "explanation": "Según la ley de conservación de la masa, en una reacción química la masa total se mantiene, porque los átomos no se crean ni se destruyen, solo se reagrupan. Para verificarlo hay que balancear la ecuación y contar átomos de cada elemento a ambos lados. Fijate que las opciones incorrectas confunden la conservación con la pérdida de masa o con el número de moléculas, algo que conviene revisar.",
+     "type": "multiple_choice",
+     "options": [
+      "La masa se conserva porque los átomos de cada elemento se reordenan; hay que balancear la ecuación antes de comparar masas.",
+      "La masa de los productos es menor porque parte del metano se transforma en energía que no tiene masa.",
+      "La masa de los productos es mayor porque el oxígeno del aire se suma a la masa del dióxido de carbono formado.",
+      "La masa se conserva solo si el número de moléculas de reactivos y productos es el mismo en la ecuación sin balancear."
+     ],
+     "correctAnswer": 0
+    },
+    "llamada": "g5",
+    "tokensSalida": 4845,
+    "juez": {
+     "id": "x67",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Conservación de la masa por reordenamiento de átomos; única opción válida."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 22582,
+   "usd": 0.006978
+  },
+  {
+   "id": "g5-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Química",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "Estequiometría básica",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "Estequiometría básica",
+     "question": "Calculá cuántos moles hay en 90 g de agua ($H_2O$), sabiendo que su masa molar es 18 g/mol.",
+     "explanation": "Para calcular moles usamos n = m / M, donde m es la masa en gramos y M la masa molar. Dividí 90 g entre 18 g/mol y obtenés 5 mol. Recordá que la masa molar se toma de la tabla periódica y se expresa en gramos por mol.",
+     "type": "numeric",
+     "correctAnswer": 5,
+     "tolerance": 0
+    },
+    "llamada": "g5",
+    "juez": {
+     "id": "x69",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "90/18 = 5 mol; correcto."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 22582,
+   "usd": 0
+  },
+  {
+   "id": "g5-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Química",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "Estequiometría básica",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "Estequiometría básica",
+     "question": "Al balancear la ecuación $H_2 + O_2 → H_2O$, ¿qué coeficientes estequiométricos son correctos?",
+     "explanation": "Contá los átomos de cada elemento: a la izquierda hay 2 de hidrógeno y 2 de oxígeno, y a la derecha hay 2 de hidrógeno y 1 de oxígeno. Para igualar el oxígeno, el agua necesita 2 moléculas, y eso exige 4 átomos de hidrógeno, es decir, 2 moléculas de H_2. Los coeficientes deben cambiarse sin modificar los subíndices de las fórmulas.",
+     "type": "multiple_choice",
+     "options": [
+      "2 H_2 + 2 O_2 → 2 H_2O",
+      "2 H_2 + O_2 → 2 H_2O",
+      "H_2 + 2 O_2 → H_2O",
+      "H_2 + O_2 → H_2O"
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g5",
+    "juez": {
+     "id": "x1",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "2 H2 + O2 → 2 H2O es el balanceo correcto y la explicación es consistente."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 22582,
+   "usd": 0
+  },
+  {
+   "id": "g5-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Química",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "Estequiometría básica",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "Estequiometría básica",
+     "question": "En la reacción $N_2 + 3\\,H_2 → 2\\,NH_3$, un técnico quiere saber cuántos moles de amoníaco ($NH_3$) se forman si reaccionan 6 moles de hidrógeno ($H_2$). ¿Cuál es el razonamiento correcto?",
+     "explanation": "La clave es usar la relación de coeficientes de la ecuación balanceada: 3 moles de $H_2$ producen 2 moles de $NH_3$. Entonces, 6 moles de $H_2$ equivalen a 6 · (2/3) = 4 moles de $NH_3$. Recordá que el factor de conversión se arma con los coeficientes, no sumándolos ni invirtiendo la proporción, y que siempre conviene verificar que el resultado tenga sentido frente a la relación del problema.",
+     "type": "multiple_choice",
+     "options": [
+      "Como la relación es 3 a 2, se forman 6 moles de $NH_3$ porque el número de moles de producto es igual al de hidrógeno.",
+      "Se usa la relación 3 moles de $H_2$ a 2 moles de $NH_3$: 6 · (2/3) = 4 moles de $NH_3$, ya que los moles de producto son dos tercios de los de hidrógeno.",
+      "Se usa la relación 3 moles de $H_2$ a 2 moles de $NH_3$: 6 · (3/2) = 9 moles de $NH_3$, porque se multiplica en lugar de dividir.",
+      "Se suman los coeficientes del hidrógeno y del producto: 3 + 2 = 5, por lo que se forman 5 moles de $NH_3$ a partir de 6 moles de $H_2$."
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g5",
+    "juez": {
+     "id": "x2",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "6·(2/3)=4 mol de NH3; clave y explicación correctas."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 22582,
+   "usd": 0
+  },
+  {
+   "id": "g5-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Química",
+    "nivel": "Secundario",
+    "grado": "4",
+    "tema": "Estequiometría básica",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "Estequiometría básica",
+     "question": "Un alumno afirma que, en la reacción $2\\,Mg + O_2 → 2\\,MgO$, como el oxígeno gaseoso parece «desaparecer» dentro del sólido, la masa del producto sólido debe ser menor que la masa del magnesio inicial. ¿Cuál es la idea que mejor corrige esta afirmación?",
+     "explanation": "En una reacción química la masa se conserva: los átomos de los reactivos sólo se reordenan en los productos. Como el oxígeno se incorpora al sólido, la masa del óxido es mayor que la del magnesio solo, aunque igual a la suma de magnesio y oxígeno. Recordá que lo que parece desaparecer no se pierde, sino que cambia de forma.",
+     "type": "multiple_choice",
+     "options": [
+      "La masa del óxido de magnesio es igual a la masa del magnesio, porque la cantidad de moles de productos siempre coincide con la de reactivos.",
+      "La masa del óxido de magnesio es menor porque el oxígeno se transforma en un gas que escapa del recipiente.",
+      "La masa del óxido de magnesio es mayor que la del magnesio, porque los átomos de oxígeno se incorporan a la estructura y la masa total se conserva.",
+      "La masa del óxido de magnesio es igual a la masa del magnesio, porque el oxígeno no tiene masa apreciable en la reacción."
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g5",
+    "juez": {
+     "id": "x3",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Conservación de la masa bien aplicada: el óxido pesa más que el Mg inicial."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 22582,
+   "usd": 0
+  },
+  {
+   "id": "g6-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Lengua",
+    "nivel": "Secundario",
+    "grado": "2",
+    "tema": "Conectores del texto argumentativo",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "Conectores del texto argumentativo",
+     "question": "En el texto argumentativo, ¿qué función cumple el conector \"por lo tanto\" en la oración \"El club no tiene suficientes socios; por lo tanto, debe ampliar la campaña de inscripción\"?",
+     "explanation": "El conector \"por lo tanto\" es un conector consecutivo: presenta como consecuencia lógica lo que se afirma en la oración anterior (la falta de socios). Para reconocerlo, preguntate si la segunda parte es una conclusión de la primera; en este caso, lo es.",
+     "type": "multiple_choice",
+     "options": [
+      "Introduce una adición que suma un argumento nuevo",
+      "Introduce una conclusión que se deriva de la premisa anterior",
+      "Introduce una oposición o contraste con lo dicho antes",
+      "Introduce un ejemplo que ilustra la idea previa"
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g6",
+    "tokensSalida": 1501,
+    "juez": {
+     "id": "x37",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "«Por lo tanto» es consecutivo e introduce una conclusión; clave correcta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 7983,
+   "usd": 0.002991
+  },
+  {
+   "id": "g6-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Lengua",
+    "nivel": "Secundario",
+    "grado": "2",
+    "tema": "Conectores del texto argumentativo",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "Conectores del texto argumentativo",
+     "question": "Leé el fragmento: \"La plaza del barrio necesita más bancos y iluminación; además, los vecinos reclaman una cancha para los chicos.\" ¿Qué relación expresa el conector \"además\" en este fragmento?",
+     "explanation": "El conector \"además\" agrega un nuevo argumento (la cancha) que refuerza la misma postura de mejorar la plaza, por eso expresa adición. No introduce una idea contraria, ni un resultado, ni una causa: sólo suma información en la misma dirección argumentativa.",
+     "type": "multiple_choice",
+     "options": [
+      "Adición: suma un argumento más en favor de la misma conclusión",
+      "Consecuencia: indica un resultado de lo dicho antes",
+      "Oposición: presenta una idea contraria a la anterior",
+      "Causa: explica el motivo por el cual se necesitan bancos"
+     ],
+     "correctAnswer": 0
+    },
+    "llamada": "g6",
+    "juez": {
+     "id": "x66",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "\"Además\" expresa adición; clave y explicación correctas."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 7983,
+   "usd": 0
+  },
+  {
+   "id": "g6-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Lengua",
+    "nivel": "Secundario",
+    "grado": "2",
+    "tema": "Conectores del texto argumentativo",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "Conectores del texto argumentativo",
+     "question": "Completá la oración con el conector argumentativo adecuado para expresar oposición: \"Los estudiantes pidieron más tiempo para el examen; ______, la docente mantuvo la fecha prevista.\"",
+     "explanation": "Se necesita un conector que marque contraste entre el pedido de los alumnos y la decisión de la docente. \"Sin embargo\" es el conector de oposición más representativo en textos argumentativos; también son válidos \"no obstante\" y \"pero\" con el mismo sentido.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "sin embargo",
+      "no obstante",
+      "pero",
+      "en cambio"
+     ]
+    },
+    "llamada": "g6",
+    "juez": {
+     "id": "x20",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Todos los conectores aceptados expresan oposición y encajan en la oración."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 7983,
+   "usd": 0
+  },
+  {
+   "id": "g6-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Lengua",
+    "nivel": "Secundario",
+    "grado": "2",
+    "tema": "Conectores del texto argumentativo",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "Conectores del texto argumentativo",
+     "question": "En el texto argumentativo, completá con el conector que introduce una conclusión a partir de lo anterior: \"El museo perdió gran parte de su público durante el último año; ______, el municipio decidió renovar sus salas y su programa de visitas guiadas.\"",
+     "explanation": "El segundo segmento es consecuencia de la pérdida de público, por eso el conector debe expresar causa-consecuencia. Ejemplos válidos son \"por eso\", \"por ello\" o \"en consecuencia\", que introducen la conclusión que se deriva de lo expuesto.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "por eso",
+      "por ello",
+      "en consecuencia",
+      "por esta razón"
+     ]
+    },
+    "llamada": "g6",
+    "juez": {
+     "id": "x49",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Conectores consecutivos aceptados son adecuados para el contexto."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 7983,
+   "usd": 0
+  },
+  {
+   "id": "g6-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Lengua",
+    "nivel": "Secundario",
+    "grado": "2",
+    "tema": "Conectores del texto argumentativo",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "Conectores del texto argumentativo",
+     "question": "En un texto argumentativo, ¿qué tipo de conector se usa para introducir una causa o razón que justifica una afirmación, como \"porque\" o \"ya que\"?",
+     "explanation": "Los conectores causales, como \"porque\" o \"ya que\", presentan la razón que sostiene la tesis del emisor. Identificarlos ayuda a reconocer la estructura argumentativa: afirmación, justificación y conclusión.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "causal",
+      "conectores causales",
+      "causales"
+     ]
+    },
+    "llamada": "g6",
+    "juez": {
+     "id": "x8",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "\"Porque\" y \"ya que\" son conectores causales; respuestas aceptadas adecuadas."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 7983,
+   "usd": 0
+  },
+  {
+   "id": "g6-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Lengua",
+    "nivel": "Secundario",
+    "grado": "2",
+    "tema": "Conectores del texto argumentativo",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "Conectores del texto argumentativo",
+     "question": "Observá el fragmento: \"El uso del celular en clase distrae la atención; por lo tanto, conviene guardarlo durante las explicaciones.\" ¿Qué función cumple la expresión «por lo tanto» en este fragmento?",
+     "explanation": "En el fragmento, la idea de que el celular distrae la atención es el argumento, y «por lo tanto» introduce la conclusión que se deduce de él: conviene guardarlo. Es un conector conclusivo, típico de los textos argumentativos. Para identificarlo, preguntate qué relación establece entre las dos partes del enunciado.",
+     "type": "multiple_choice",
+     "options": [
+      "Agrega un ejemplo que ilustra la afirmación previa.",
+      "Introduce una conclusión que se deduce de la premisa anterior.",
+      "Introduce una oposición con la idea que viene antes.",
+      "Indica el tiempo en que ocurre la acción de guardar el celular."
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g6",
+    "tokensSalida": 1792,
+    "juez": {
+     "id": "x26",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "«Por lo tanto» es consecutivo/conclusivo; clave correcta."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9561,
+   "usd": 0.003148
+  },
+  {
+   "id": "g6-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Lengua",
+    "nivel": "Secundario",
+    "grado": "2",
+    "tema": "Conectores del texto argumentativo",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "Conectores del texto argumentativo",
+     "question": "Leé el fragmento: \"La biblioteca del colegio debería abrir los sábados; además, muchos estudiantes no tienen internet en su casa y necesitan un lugar para investigar.\" ¿Qué relación establece el conector «además» entre las dos ideas?",
+     "explanation": "El conector «además» es aditivo: suma una razón más a favor de la propuesta. En el fragmento, la idea «muchos estudiantes no tienen internet en su casa» se añade a «la biblioteca debería abrir los sábados» para fortalecer el argumento, sin contradecirlo. Para reconocerlo, preguntate si la segunda idea suma o se opone a la primera.",
+     "type": "multiple_choice",
+     "options": [
+      "Condición, porque la biblioteca abrirá solamente si los estudiantes lo necesitan.",
+      "Consecuencia, porque la falta de internet es el resultado de que la biblioteca esté cerrada.",
+      "Adición, porque agrega un nuevo argumento que refuerza la propuesta.",
+      "Oposición, porque introduce una objeción a la propuesta de abrir la biblioteca."
+     ],
+     "correctAnswer": 2
+    },
+    "llamada": "g6",
+    "juez": {
+     "id": "x28",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "«Además» es aditivo; clave correcta."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9561,
+   "usd": 0
+  },
+  {
+   "id": "g6-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Lengua",
+    "nivel": "Secundario",
+    "grado": "2",
+    "tema": "Conectores del texto argumentativo",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "Conectores del texto argumentativo",
+     "question": "Leé el fragmento: \"Los parques deberían ampliarse; en efecto, son los únicos espacios donde los chicos del barrio pueden jugar al aire libre.\" ¿Qué tipo de conector es «en efecto» en este fragmento: aditivo, adversativo, causal o consecutivo? Respondé con una sola palabra.",
+     "explanation": "«En efecto» introduce una explicación o justificación de la afirmación previa: los parques deben ampliarse porque son los únicos espacios de juego al aire libre. Por eso es un conector causal (de explicación). No es adversativo, porque no contrapone ideas, ni consecutivo, porque no presenta una consecuencia de lo anterior.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "causal"
+     ]
+    },
+    "llamada": "g6",
+    "juez": {
+     "id": "x30",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "«En efecto» suele clasificarse como confirmativo/explicativo, pero entre las opciones dadas 'causal' es la adecuada."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9561,
+   "usd": 0
+  },
+  {
+   "id": "g6-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Lengua",
+    "nivel": "Secundario",
+    "grado": "2",
+    "tema": "Conectores del texto argumentativo",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "Conectores del texto argumentativo",
+     "question": "Leé el fragmento: \"Las bicicletas eléctricas ofrecen muchas ventajas; no obstante, su batería necesita cuidados frecuentes.\" ¿Qué conector del fragmento introduce una idea que limita o contrasta con lo anterior? Escribilo tal como aparece en el texto.",
+     "explanation": "El conector «no obstante» expresa oposición o contraste: la segunda idea («su batería necesita cuidados frecuentes») matiza la primera («ofrecen muchas ventajas») sin anularla. Es un conector adversativo típico del texto argumentativo, y conviene reconocerlo porque señala el punto en que el autor introduce una objeción.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "no obstante"
+     ]
+    },
+    "llamada": "g6",
+    "juez": {
+     "id": "x31",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "«No obstante» es efectivamente el conector adversativo del fragmento."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9561,
+   "usd": 0
+  },
+  {
+   "id": "g6-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Lengua",
+    "nivel": "Secundario",
+    "grado": "2",
+    "tema": "Conectores del texto argumentativo",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "Conectores del texto argumentativo",
+     "question": "Leé el fragmento: \"Muchos sostienen que las tareas para el hogar son innecesarias; sin embargo, practicar en casa fortalece lo aprendido en clase.\" ¿Qué conector del fragmento expresa oposición entre la primera idea y la segunda? Escribilo tal como aparece en el texto.",
+     "explanation": "El fragmento primero presenta la postura de quienes creen que las tareas son innecesarias y luego la contrapone con la idea de que practicar en casa fortalece el aprendizaje. El conector que marca esa oposición es «sin embargo», que es adversativo. Reconocer estos conectores te permite seguir la línea argumentativa del texto.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "sin embargo"
+     ]
+    },
+    "llamada": "g6",
+    "juez": {
+     "id": "x32",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "«Sin embargo» marca correctamente la oposición; explicación válida."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 9561,
+   "usd": 0
+  },
+  {
+   "id": "g7-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Biología",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "Respiración celular",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "Respiración celular",
+     "question": "Un investigador marca con un isótopo radiactivo las moléculas de oxígeno que ingresan a una célula eucariota y observa que el isótopo aparece luego en moléculas de agua. ¿En qué compartimento celular se produce principalmente esta incorporación en la respiración celular aeróbica?",
+     "explanation": "En la respiración celular aeróbica, el oxígeno actúa como aceptor final de electrones en la cadena de transporte de electrones, ubicada en la membrana interna mitocondrial, y se reduce formando agua. La glucólisis ocurre en el citosol y no consume oxígeno directamente, por lo que la incorporación del isótopo se da en la cadena respiratoria.",
+     "type": "multiple_choice",
+     "options": [
+      "En el retículo endoplasmático rugoso, durante la síntesis de ATP",
+      "En la membrana interna mitocondrial, en la cadena de transporte de electrones",
+      "En la matriz mitocondrial, durante el ciclo de Krebs",
+      "En el citosol, durante la glucólisis"
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g7",
+    "tokensSalida": 1815,
+    "juez": {
+     "id": "x35",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "El O2 se reduce a agua en el complejo IV de la membrana interna mitocondrial."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8986,
+   "usd": 0.00311
+  },
+  {
+   "id": "g7-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Biología",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "Respiración celular",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "Respiración celular",
+     "question": "Una célula muscular esquelética es sometida a un ejercicio intenso y sostenido, y el suministro de oxígeno resulta insuficiente para satisfacer la demanda energética. Si la célula continúa generando ATP, ¿qué ocurre con el piruvato producido en la glucólisis?",
+     "explanation": "En ausencia de oxígeno suficiente, el piruvato actúa como aceptor final de electrones y se reduce a lactato en el citosol, lo que regenera el NAD+ indispensable para que la glucólisis siga operando. La fermentación láctica no requiere la participación de la mitocondria ni de la cadena respiratoria. Esta situación ilustra por qué la respiración aeróbica es el proceso más eficiente para la obtención de ATP.",
+     "type": "multiple_choice",
+     "options": [
+      "Ingresa a la matriz mitocondrial y se oxida completamente a dióxido de carbono mediante el ciclo de Krebs.",
+      "Se reduce a lactato en el citosol, regenerando NAD+ necesario para que la glucólisis continúe.",
+      "Se convierte en etanol y dióxido de carbono, liberando la mayor parte de la energía química almacenada.",
+      "Se transforma en acetil-CoA dentro del citosol y luego se incorpora a la cadena de transporte de electrones."
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g7",
+    "juez": {
+     "id": "x64",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Fermentación láctica regenera NAD+; opción 1 correcta y explicación precisa."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8986,
+   "usd": 0
+  },
+  {
+   "id": "g7-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Biología",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "Respiración celular",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "Respiración celular",
+     "question": "En la respiración celular aeróbica, ¿cómo se llama la etapa que ocurre en el citosol, en la que una molécula de glucosa se degrada en dos moléculas de piruvato?",
+     "explanation": "La glucólisis es la vía metabólica citosólica que transforma una molécula de glucosa de seis carbonos en dos moléculas de piruvato de tres carbonos, con una ganancia neta de ATP y NADH. Es una etapa común a la respiración aeróbica y a la fermentación.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "Glucólisis",
+      "glucolisis"
+     ]
+    },
+    "llamada": "g7",
+    "juez": {
+     "id": "x18",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Glucólisis es la respuesta correcta y la descripción (citosol, 2 piruvatos, ATP y NADH) es exacta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8986,
+   "usd": 0
+  },
+  {
+   "id": "g7-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Biología",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "Respiración celular",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "Respiración celular",
+     "question": "En la respiración celular aeróbica, ¿cuál es el complejo proteico de la membrana mitocondrial interna que, al recibir electrones del NADH y del FADH2 y transferirlos finalmente al oxígeno, contribuye a generar el gradiente de protones que impulsa la síntesis de ATP? Respondé con el nombre del complejo o del conjunto de transportadores.",
+     "explanation": "La cadena de transporte de electrones, ubicada en la membrana mitocondrial interna, recibe electrones de los transportadores reducidos NADH y FADH2 y los conduce hasta el oxígeno, que actúa como aceptor final. La energía liberada en ese transporte bombea protones al espacio intermembrana, generando un gradiente electroquímico que la ATP sintasa aprovecha para sintetizar ATP. Por eso, la reducción del oxígeno a agua depende directamente de este proceso.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "cadena de transporte de electrones",
+      "cadena respiratoria",
+      "cadena de transporte electrónico"
+     ]
+    },
+    "llamada": "g7",
+    "juez": {
+     "id": "x47",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Respuestas aceptadas correctas; el enunciado es impreciso al hablar de 'el complejo proteico' (son varios complejos), aunque luego aclara 'conjunto de transportadores'."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8986,
+   "usd": 0
+  },
+  {
+   "id": "g7-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Biología",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "Respiración celular",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "Respiración celular",
+     "question": "El ciclo de Krebs, en la respiración celular aeróbica de células eucariotas, se desarrolla en la matriz mitocondrial.",
+     "explanation": "El ciclo de Krebs ocurre en la matriz mitocondrial, donde el acetil-CoA se oxida completamente liberando dióxido de carbono y generando moléculas reducidas de NADH y FADH2. Estas moléculas luego alimentan la cadena de transporte de electrones en la membrana interna.",
+     "type": "true_false",
+     "correctAnswer": true
+    },
+    "llamada": "g7",
+    "juez": {
+     "id": "x6",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "El ciclo de Krebs ocurre efectivamente en la matriz mitocondrial."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 8986,
+   "usd": 0
+  },
+  {
+   "id": "g7-1",
+   "grave": false,
+   "detalle": {
+    "materia": "Biología",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "Respiración celular",
+    "pregunta": {
+     "id": "q1",
+     "topic": "t1",
+     "topicName": "Respiración celular",
+     "question": "En una célula eucariota, ¿en qué organela ocurren el ciclo de Krebs y la fosforilación oxidativa, las etapas de la respiración celular que más ATP producen?",
+     "explanation": "La respiración celular aeróbica se completa en la mitocondria: el ciclo de Krebs ocurre en la matriz mitocondrial y la fosforilación oxidativa en la membrana interna. Por eso la mitocondria es la organela donde se obtiene la mayor parte del ATP a partir de la glucosa.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "mitocondria",
+      "la mitocondria",
+      "mitocondrias"
+     ]
+    },
+    "llamada": "g7",
+    "tokensSalida": 1865,
+    "juez": {
+     "id": "x56",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Krebs en matriz y fosforilación oxidativa en membrana interna mitocondrial; correcto."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10020,
+   "usd": 0.003131
+  },
+  {
+   "id": "g7-2",
+   "grave": false,
+   "detalle": {
+    "materia": "Biología",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "Respiración celular",
+    "pregunta": {
+     "id": "q2",
+     "topic": "t1",
+     "topicName": "Respiración celular",
+     "question": "En un laboratorio se incuban células de levadura en un medio con glucosa y se les impide el acceso al oxígeno. Se observa que siguen consumiendo glucosa y producen etanol y dióxido de carbono, pero el consumo de glucosa aumenta notablemente cuando se restablece el oxígeno. ¿Qué conclusión es la más adecuada?",
+     "explanation": "La oxidación completa de la glucosa requiere oxígeno como aceptor final de electrones en la cadena de transporte de electrones, pero la glucólisis puede ocurrir sin él, regenerando NAD+ mediante la fermentación. Por eso la célula sin oxígeno obtiene una ganancia energética muy baja, y al restablecer el oxígeno la respiración aerobia rinde mucho más ATP por molécula de glucosa. Tu razonamiento es correcto cuando distinguís la vía anaerobia de la respiración aerobia completa.",
+     "type": "multiple_choice",
+     "options": [
+      "La levadura no utiliza glucosa como sustrato energético cuando falta oxígeno, y el etanol proviene del medio de cultivo.",
+      "El oxígeno actúa como aceptor final de electrones en la cadena respiratoria, y sin él la oxidación de la glucosa queda incompleta y rinde muy poco ATP.",
+      "El oxígeno se consume en el ciclo de Krebs para formar glucosa, por lo que su ausencia impide la producción de etanol.",
+      "La glucólisis es suficiente para producir la mayor parte del ATP, de modo que el oxígeno sólo regula la producción de dióxido de carbono."
+     ],
+     "correctAnswer": 1
+    },
+    "llamada": "g7",
+    "juez": {
+     "id": "x57",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "El O2 como aceptor final; única opción válida."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10020,
+   "usd": 0
+  },
+  {
+   "id": "g7-3",
+   "grave": false,
+   "detalle": {
+    "materia": "Biología",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "Respiración celular",
+    "pregunta": {
+     "id": "q3",
+     "topic": "t1",
+     "topicName": "Respiración celular",
+     "question": "Un músculo esquelético sometido a un esfuerzo intenso y sostenido, con aporte insuficiente de oxígeno, acumula ácido láctico. ¿Qué proceso explica la formación de ese ácido láctico?",
+     "explanation": "En ausencia de oxígeno suficiente, el piruvato generado en la glucólisis se reduce a ácido láctico en el citoplasma, lo que permite regenerar NAD+ para que la glucólisis continúe. Es una vía anaeróbica que no requiere mitocondria funcional.",
+     "type": "multiple_choice",
+     "options": [
+      "Glucólisis aeróbica completa, con ingreso del piruvato a la mitocondria",
+      "Fosforilación oxidativa con el oxígeno como aceptor final de electrones",
+      "Ciclo de Krebs acoplado a la cadena de transporte de electrones",
+      "Fermentación láctica, que regenera NAD+ a partir de NADH citoplasmático"
+     ],
+     "correctAnswer": 3
+    },
+    "llamada": "g7",
+    "juez": {
+     "id": "x59",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Fermentación láctica regenera NAD+ en citoplasma; clave correcta."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10020,
+   "usd": 0
+  },
+  {
+   "id": "g7-4",
+   "grave": false,
+   "detalle": {
+    "materia": "Biología",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "Respiración celular",
+    "pregunta": {
+     "id": "q4",
+     "topic": "t1",
+     "topicName": "Respiración celular",
+     "question": "Una célula muscular cardíaca de un animal en reposo tiene una actividad mitocondrial muy alta. Si se bloquea de forma experimental la ATP sintasa mitocondrial, sin afectar la glucólisis ni el ciclo de Krebs, ¿qué etapa de la respiración celular queda directamente interrumpida en su producción de ATP?",
+     "explanation": "La ATP sintasa es el complejo que sintetiza ATP a partir del gradiente de protones generado durante el transporte de electrones, por lo que forma parte de la fosforilación oxidativa. Si ella se bloquea, el gradiente electroquímico no puede utilizarse para producir ATP, aunque las etapas previas sigan funcionando. Reconocer qué etapa depende de cada complejo permite interpretar con precisión los resultados experimentales.",
+     "type": "short_answer",
+     "acceptedAnswers": [
+      "fosforilación oxidativa",
+      "la fosforilación oxidativa",
+      "Fosforilación oxidativa"
+     ]
+    },
+    "llamada": "g7",
+    "juez": {
+     "id": "x60",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "La ATP sintasa pertenece a la fosforilación oxidativa; respuesta correcta bajo el supuesto explícito del enunciado."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10020,
+   "usd": 0
+  },
+  {
+   "id": "g7-5",
+   "grave": false,
+   "detalle": {
+    "materia": "Biología",
+    "nivel": "Superior",
+    "grado": "1",
+    "tema": "Respiración celular",
+    "pregunta": {
+     "id": "q5",
+     "topic": "t1",
+     "topicName": "Respiración celular",
+     "question": "La glucólisis, primera etapa de la respiración celular, ocurre en el citoplasma y no requiere oxígeno.",
+     "explanation": "La glucólisis transforma una molécula de glucosa en dos de piruvato en el citosol, con un balance neto de 2 ATP y 2 NADH. Al ser una vía anaeróbica, no consume oxígeno directamente, por lo que puede operar aun cuando el oxígeno escasea.",
+     "type": "true_false",
+     "correctAnswer": true
+    },
+    "llamada": "g7",
+    "juez": {
+     "id": "x61",
+     "claveMal": "no",
+     "falso": "no",
+     "nota": "Correcto: la glucólisis es citosólica y no requiere O2; balance neto 2 ATP y 2 NADH."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 10020,
+   "usd": 0
+  }
+ ]
+}
