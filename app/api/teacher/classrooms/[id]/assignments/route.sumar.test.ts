@@ -28,6 +28,9 @@ let vence: Date | null
 /** EQB17.4: la individual de antes (028): a quién va solo, y qué tipo de tarea es. */
 let soloUsuario: string | null
 let soloInvitacion: string | null
+/** EQB18.2b: qué le pasa a la individual justo antes del UPDATE. */
+let entreMedio: 'lista' | 'retirada' | null
+let retirada: boolean
 let tipo: string | null
 let consultas: string[]
 
@@ -39,6 +42,8 @@ beforeEach(() => {
   vence = null
   soloUsuario = null
   soloInvitacion = null
+  entreMedio = null
+  retirada = false
   tipo = null
   consultas = []
   getTeacherViewer.mockResolvedValue({ id: 'docente', email: 'd@example.com' })
@@ -52,12 +57,16 @@ beforeEach(() => {
     if (q.includes('FROM classroom_members')) return (valores[1] as string[]).filter((id) => id !== 'ajeno').map((user_id) => ({ user_id }))
     if (q.includes('SELECT a.id, a.para_varios')) return [{ id: 50, para_varios: paraVarios, due_at: vence, solo_user_id: soloUsuario, solo_invitacion_id: soloInvitacion }]
     // EQB18.2: el camino «a todo el grupo».
-    if (q.includes("to_jsonb(a) ->> 'para_varios'")) return [{ id: 50, para_varios: String(paraVarios), solo_user_id: soloUsuario, solo_invitacion_id: soloInvitacion }]
+    if (q.includes("to_jsonb(a) ->> 'para_varios'")) return retirada ? [] : [{ id: 50, para_varios: String(paraVarios), solo_user_id: soloUsuario, solo_invitacion_id: soloInvitacion }]
     if (q.startsWith(' UPDATE classroom_assignments') && q.includes('solo_user_id = NULL')) {
       // La misma fila (sus intentos cuelgan de ella): una sola sentencia con las condiciones nuevas y sin destinatario.
       expect(q).toContain('solo_invitacion_id = NULL')
       expect(q).toContain('max_attempts = ')
       expect(valores.at(-1)).toBe(50)
+      expect(q).toContain("(to_jsonb(classroom_assignments) ->> 'para_varios') IS DISTINCT FROM 'true'")
+      // Otro pedido se metió entre la lectura y el UPDATE.
+      if (entreMedio === 'lista') { paraVarios = true; soloUsuario = null; soloInvitacion = null; return [] }
+      if (entreMedio === 'retirada') { retirada = true; return [] }
       soloUsuario = null
       soloInvitacion = null
       return [{ id: 50 }]
@@ -220,6 +229,22 @@ describe('EQB18.2 · mandar a todo el grupo una tarea individual', () => {
     expect(soloUsuario).toBe('julieta')
     expect(borroOInserto()).toBe(false)
     expect(consultas.some((q) => q.startsWith(' UPDATE'))).toBe(false)
+  })
+
+  it('si entre la lectura y el UPDATE pasó a ser una lista: 409 yaMandada, sin upsert', async () => {
+    soloUsuario = 'julieta'
+    entreMedio = 'lista'
+    const res = await aTodos()
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: TAREA_PARA_VARIOS.yaMandada, codigo: 'yaMandada' })
+    expect(borroOInserto()).toBe(false)
+  })
+
+  it('si entre la lectura y el UPDATE se retiró: se manda de nuevo', async () => {
+    soloUsuario = 'julieta'
+    entreMedio = 'retirada'
+    expect((await aTodos()).status).toBe(200)
+    expect(borroOInserto()).toBe(true)
   })
 
   it('una del grupo se vuelve a mandar como siempre', async () => {

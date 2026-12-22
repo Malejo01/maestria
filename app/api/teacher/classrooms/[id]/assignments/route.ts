@@ -205,12 +205,24 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           UPDATE classroom_assignments
           SET opens_at = ${opensAt ?? null}, due_at = ${dueAt ?? null}, max_attempts = ${maxAttempts ?? null},
               solo_user_id = NULL, solo_invitacion_id = NULL, updated_at = NOW()
-          WHERE id = ${previa[0].id}
+          WHERE id = ${previa[0].id} AND (to_jsonb(classroom_assignments) ->> 'para_varios') IS DISTINCT FROM 'true'
           RETURNING id, classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts, created_at
         `
       : []
 
-    // También si la individual se retiró entre la lectura y el UPDATE.
+    // Sin filas: o pasó a ser una lista entre la lectura y el UPDATE (no se pisa), o se retiró (sigue al alta).
+    if (individual && rows.length === 0) {
+      const ahora = (await sql`
+        SELECT to_jsonb(a) ->> 'para_varios' AS para_varios
+        FROM classroom_assignments a
+        WHERE a.classroom_id = ${classroomId} AND a.teacher_quiz_id = ${teacherQuizId}
+        LIMIT 1
+      `) as { para_varios: string | null }[]
+      if (ahora[0]?.para_varios === 'true') {
+        return NextResponse.json({ error: TAREA_PARA_VARIOS.yaMandada, codigo: 'yaMandada' }, { status: 409 })
+      }
+    }
+
     if (rows.length === 0) rows = await sql`
       INSERT INTO classroom_assignments (classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts, created_at, updated_at)
       VALUES (

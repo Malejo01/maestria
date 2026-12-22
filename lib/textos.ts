@@ -1262,6 +1262,9 @@ export const COMPARTIR_TAREA = {
       `Ya está en ${grupo}${hasta ? ` (hasta el ${hasta})` : ' (sin fecha límite)'}. Si la mandás de nuevo no se duplica: cambian sus fechas y su máximo de intentos.`,
     /** CG7c · El botón cuando el grupo elegido ya tiene la tarea. */
     volverAMandar: 'Volver a mandar la tarea',
+    /** EQB18.2b: hoy es individual y se está por mandar a todos. */
+    eraIndividual: 'Hoy la tiene un solo alumno. Al mandarla, la va a ver todo el grupo.',
+    eraIndividualParticular: 'Hoy la tiene un solo alumno. Al mandarla, la van a ver todos tus alumnos.',
     grupo: 'A qué grupo',
     alumnos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
     opciones: { mostrar: 'Poner fechas o límite de intentos', ocultar: 'Sin fechas ni límite' },

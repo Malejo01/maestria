@@ -117,7 +117,7 @@ function ShareQuizDialogConEstado({
   const [hastaElegido, setHasta] = useState<string | null>(null)
   // EQB15.2 · null: no tocó el campo. `vigentes`: lo leído de las tareas del grupo (sin `datos` = falló).
   const [intentosElegidos, setIntentos] = useState<string | null>(null)
-  const [vigentes, setVigentes] = useState<{ grupoId: number; datos?: { esta: boolean; maximo: number | null; desde: string | null; hasta: string | null } } | null>(null)
+  const [vigentes, setVigentes] = useState<{ grupoId: number; datos?: { esta: boolean; individual: boolean; maximo: number | null; desde: string | null; hasta: string | null } } | null>(null)
   const [relectura, setRelectura] = useState(0)
   // CE4 · «Hoy», «En 3 días»…: se calculan al hacer clic (sobre el día argentino de ese momento), no al abrir el diálogo.
   const [atajoElegido, setAtajoElegido] = useState<ClaveDeAtajo | null>(null)
@@ -228,14 +228,14 @@ function ShareQuizDialogConEstado({
   useEffect(() => {
     if (grupoALeer === null) return
     let vigente = true
-    type Asignacion = { teacher_quiz_id: number; max_attempts: number | null; opens_at: string | null; due_at: string | null }
+    type Asignacion = { teacher_quiz_id: number; max_attempts: number | null; opens_at: string | null; due_at: string | null; solo_user_id?: string | null; solo_invitacion_id?: string | null }
     void pedirJson<{ assignments?: Asignacion[] }>(`/api/teacher/classrooms/${grupoALeer}/assignments`).then((res) => {
       if (!vigente) return
       const lista = 'data' in res ? res.data.assignments : undefined
       const suya = lista?.find((a) => Number(a.teacher_quiz_id) === tareaId)
       setVigentes({
         grupoId: grupoALeer,
-        datos: lista ? { esta: suya !== undefined, maximo: suya?.max_attempts ?? null, desde: suya?.opens_at ?? null, hasta: suya?.due_at ?? null } : undefined,
+        datos: lista ? { esta: suya !== undefined, individual: Boolean(suya?.solo_user_id || suya?.solo_invitacion_id), maximo: suya?.max_attempts ?? null, desde: suya?.opens_at ?? null, hasta: suya?.due_at ?? null } : undefined,
       })
     })
     return () => {
@@ -271,6 +271,8 @@ function ShareQuizDialogConEstado({
   const faltaElLimite = grupoALeer !== null && (hayQueAveriguar || intentosElegidos === null) && !leido?.datos
   const leyendoElLimite = faltaElLimite && !leido
   const botonDeOpciones = useRef<HTMLButtonElement>(null)
+  // EQB18.2b · Hoy la tiene un solo alumno y va «a todos»: se avisa. Un diagnóstico no se abre (lo frena la ruta).
+  const seAbreATodos = Boolean(leido?.datos?.individual) && quien.todoElGrupo && quiz?.tipo !== 'diagnostico'
 
   useEffect(() => {
     if (quien.cargando !== false || leyendoElLimite || yaCerro) return
@@ -642,12 +644,17 @@ function ShareQuizDialogConEstado({
                     // AS7b: el pie queda a la vista aunque la lista de alumnos sea larga.
                     // EQB17.4 · `-bottom-6`: al ras del borde (un sticky respeta el padding del diálogo y por esa franja asomaba «Exportar a Moodle» cortado).
                     <div className="sticky -bottom-6 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3" data-pie-de-mandar>
+                      {seAbreATodos && (
+                        <p id={`${id}-era-individual`} className="nota text-texto">
+                          {modalidadDelDialogo === 'particular' ? T.mandar.eraIndividualParticular : v(T.mandar.eraIndividual)}
+                        </p>
+                      )}
                       <Boton
                         ref={botonMandar}
                         ancho
                         onClick={mandar}
                         disabled={mandando || sinElegir || cargandoDestinatarios || faltaElLimite || yaCerro}
-                        aria-describedby={ayuda ? `${id}-sin-elegir` : undefined}
+                        aria-describedby={[seAbreATodos && `${id}-era-individual`, ayuda && `${id}-sin-elegir`].filter(Boolean).join(' ') || undefined}
                       >
                         {mandando && <Cargando />}
                         {mandando
