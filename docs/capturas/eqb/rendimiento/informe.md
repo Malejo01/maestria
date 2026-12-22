@@ -80,3 +80,53 @@ Mejora de baja prioridad (S): los `Seq Scan` sobre tablas chicas no hay que toca
 `C:\Users\lizar\AppData\Local\Temp\claude\s\820074312063\scratchpad\eqb45\`: `medir.mjs` (Playwright + CDP), `traza.ts` (intercepta `fetch`, bloquea todo lo que no sea SELECT, hace EXPLAIN), `resultados.json`, `traza.json` (planes completos), `apis.out` (tiempos con `curl`).
 
 `next start -p 3401` quedó **detenido**; el dev de `:3400` no se tocó.
+
+## Después de EQB7 (22/12)
+
+Mismas condiciones que arriba (390 px, CDP 400 ms, 400 kbps de bajada y subida, CPU ×4, caché desactivada, una corrida de calentamiento y 3 medidas, mediana), contra el build de `tanda-eqb7` con EQB7.1 a 7.4 integradas, sin reconstruir. `next start -p 3401` con `.env.staging.local` (staging), cookie del dev de `:3400`, docente `eqb-laura-1`. Corridas entre 09:19 y 09:27 UTC. Sin datos reales. Máquina con carga ajena sin medir; las diferencias menores de 1 s no son concluyentes.
+
+### Tabla antes / después (mediana de 3)
+
+| Pantalla | LCP antes → después | TTFB antes → después | TTI aprox. antes → después | JS antes → después | Peso antes → después | Pedidos antes → después |
+|---|---|---|---|---|---|---|
+| Hoy | 19,1 → **18,5 s** | 0,22 → **0,90 s** | 18,7 → 18,5 s | 520 → 520 KB | 693 → 687 KB | 78 → 71 |
+| Mis tareas | 20,8 → **17,5 s** | 0,47 → 0,22 s | 23,3 → **17,9 s** | 699 → 520 KB | 873 → 686 KB | 75 → 70 |
+| Corregir | 4,4 → 3,9 s | 0,51 → 0,24 s | 18,7 → 17,7 s | 489 → 489 KB | 666 → 668 KB | 58 → 57 |
+| Grupo «Quién hizo» | 3,3 → 3,3 s | 0,23 → 0,44 s | 20,7 → **26,6 s** | 488 → 626 KB | 680 → 819 KB | 76 → 75 |
+| Banco | 3,3 → 3,7 s | 0,22 → 0,78 s | 17,1 → 20,3 s | 502 → 577 KB | 667 → 737 KB | 60 → 58 |
+| Ficha | 4,4 → 3,8 s | 0,23 → 0,33 s | 17,5 → 18,6 s | 538 → 561 KB | 693 → 719 KB | 60 → 58 |
+
+Valores por corrida (para ver la dispersión): el JS salta entre un piso y un piso + 60 a 180 KB según la corrida (Hoy 520/520/697, Mis tareas 520/687/520, Grupo 576/626/626, Banco 502/577/577). Antes también pasaba (Corregir 570/489/489, Banco 502/502/583). Es un chunk que llega o no dentro de la ventana de 2 s sin pedidos; la mediana de 3 lo agarra o no al azar. Por eso Mis tareas "baja 180 KB" y Grupo y Banco "suben": **el piso real de JS no cambió (490 a 520 KB)**. El TTI del Grupo (26,6 s) sale de una corrida con 3,2 s de *long tasks* y 626 KB; las 3 corridas dieron 22,8 / 26,6 / 26,7 s, así que es peor que antes (20,7 s), pero atribuirlo a EQB7 requiere repetirlo sin carga ajena.
+
+### TTFB de `/teacher` (Hoy)
+
+Antes 0,22 s; **ahora 0,86 / 0,90 / 0,97 s (mediana 0,90 s)**. Es lo esperado: el servidor espera a `leerEstaSemana` antes de enviar el HTML (`app/(app)/teacher/page.tsx`, con tope de 4 s). Con `curl` sin throttle: primer byte 0,82 s en Hoy contra 0,27 s en Mis tareas, es decir unos 0,55 s de espera. El HTML trae los datos de «Esta semana» (en el payload RSC) y el panel ya no pide `/api/teacher/esta-semana`. A cambio, no mejoró el LCP (ver abajo).
+
+### Pedidos al cargar
+
+- **Hoy** (14 pedidos a `/api` antes, 10 ahora): **ya no aparecen** `/api/student/viewer`, `/api/quiz/history` ni `/api/teacher/esta-semana`. Quedan `user/profile`, `feedback/avisos`, `teacher/programs`, `duplicados`, `avisos`, `quizzes`, `ejemplo`, `onboarding`, `plan`, `referidos`. (`/api/teacher/plan` y `onboarding` se piden aunque el plan ya viene del servidor.)
+- **Mis tareas** (11 antes, 10 ahora): `/api/student/viewer` ya no sale. **Sigue `/api/quiz/history`**, y `user/profile`, `feedback/avisos`, `programs`, `plan`, `avisos`, `quizzes`, `ejemplo`, `correcciones` y `correcciones/cortas`.
+
+### Consultas de la ficha (interceptor de solo SELECT, mismo método)
+
+`leerFichaInicial` con el interceptor que rechaza todo lo que no sea SELECT/WITH (nada se bloqueó; `deployment_env = staging` verificado): **1.ª vez 39 consultas (3,4 s); 2.ª vez, en el mismo proceso, 31 (1,7 s)**. Antes: 38 consultas (3,6 s). Es decir: la caché de las válvulas ahorra 8 consultas en la segunda lectura, pero **la primera vez, que es la que paga el docente tras cada arranque en frío de una función, no bajó** (39 contra 38). Las 31 restantes siguen yendo de a una por viaje. En Vercel, con la función en la región de Neon, el costo sería mucho menor (no medido).
+
+### Por qué Mis tareas sigue lenta (LCP 17,5 a 20,7 s)
+
+Medido con `PerformanceObserver` (`element`): el LCP es el párrafo `<p class="cuerpo-s mt-1 text-texto">` «Programada para el 25/12/26, 01:33, en EQB 2.º A» (12 KB de tamaño pintado), la línea de estado de la primera tarea de la lista. El HTML de `/teacher?seccion=tareas` no la trae (0 apariciones; 56 KB). La lista de tareas se pide desde el navegador en `use-panel-docente.ts` (línea ~415, `fetchCompartido('/api/teacher/quizzes?…')`) después de bajar el JS (520 KB, 10 s a 50 KB/s) e hidratar. El LCP ocurre ~0 a 3 s después del TTI. En Hoy pasa lo mismo aunque el dato ya venga en el HTML: el LCP es la tarjeta «23 de 24 entregaron «EQB Tarea 1…»» (`<p class="cuerpo-s min-w-0 flex-1 text-texto">`), que es un componente de cliente: **se dibuja recién al hidratar**, así que el dato en el servidor no alcanzó para adelantarla; solo subió el TTFB.
+
+### Qué mejoró y qué no
+
+- Mejoró: Hoy y Mis tareas ya no piden `viewer`, `history` ni `esta-semana` (Hoy −4 pedidos a `/api`); Mis tareas LCP −3 s y TTI −5 s (en parte, según la mediana, por la dispersión del chunk de 170 KB); Corregir y Ficha −0,5 a −0,6 s de LCP.
+- No mejoró: el piso de JS (490 a 520 KB; sigue el chunk de 116 KB con Sentry y el de 82 KB), el TTI de las seis pantallas (17 a 27 s), el LCP de Hoy (18,5 s), las consultas de la ficha en la primera lectura (39).
+- Empeoró: el TTFB de Hoy (+0,7 s, esperable y acotado por el tope de 4 s). Grupo y Banco muestran más TTI y JS, pero por la dispersión de chunks tardíos y la carga de la máquina; hay que repetirlo antes de culpar a EQB7.
+
+### Tres mejoras siguientes
+
+1. **Que «Hoy» y «Mis tareas» pinten su elemento más grande en el HTML del servidor.** Hoy ya trae «Esta semana» en el payload, pero la tarjeta se dibuja al hidratar. Renderizar la tarjeta (y la primera tarea de Mis tareas) como componente de servidor o con `initial` ya dibujado y hidratarla solo para la interacción, y pasar a `<Suspense>` con streaming en vez de bloquear el TTFB con `leerEstaSemana`. Archivos: `app/(app)/teacher/page.tsx`, `components/docente/panel-del-docente.tsx`, `components/docente/use-panel-docente.ts` (línea ~415: leer `quizzes?` de tareas también en el servidor). Esperado: LCP de ~18 s a ~4 s en las dos; TTFB de Hoy de vuelta a ~0,3 s.
+2. **Bajar el piso de JS (490 a 520 KB).** Es el cuello del TTI en las seis pantallas y EQB7.3 no lo movió: sacar del arranque el cliente de Sentry con `browserTracingIntegration` (chunk de 116 KB: `Sentry.lazyLoadIntegration` o iniciarlo tras `load`) y revisar con `@next/bundle-analyzer` qué trae el de 82 KB. Archivos: `instrumentation-client.ts`, `sentry.client.config.*` o equivalente, `next.config.mjs`. Cada 100 KB menos son unos 2 s de TTI. Fijar el chunk tardío (60 a 180 KB, según la corrida) para que las mediciones sean estables.
+3. **Ficha: bajar la primera lectura de 39 consultas.** Cachear las comprobaciones de migración también en frío (mismo patrón de `tieneLa061`, o resolverlas en una sola consulta al arrancar) y agrupar las lecturas en una ida con `sql.transaction([...])`. Archivos: `lib/ficha-inicial-server.ts`, `lib/alumnos-docente-server.ts` (`leerFichaAlumno`), `lib/diagnostico-estado-server.ts`, `lib/mandar-a-alumno-server.ts`, `lib/links-personales-server.ts`. De paso, no pedir `/api/quiz/history` en Mis tareas ni `/api/teacher/plan` y `onboarding` en Hoy cuando el servidor ya los entregó (`components/docente/use-panel-docente.ts`).
+
+### Scripts y cierre
+
+`C:\Users\lizar\AppData\Local\Temp\claude\s\820074312063\scratchpad\eqb7\`: `medir.mjs`, `detalle.mjs` (elemento del LCP), `traza2.ts` (consultas de la ficha), `resultados.json`, `antes.json`, `detalle.json`, `ficha-q.json`. El `next start -p 3401` de esta medición quedó **detenido** (por su PID); el dev de `:3400` no se tocó.
