@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { armarCsv } from '@/lib/csv-seguro'
 import { nombreDeArchivo } from '@/lib/nombre-de-archivo'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
-import { filasDelCsv, tareasConColumna } from './planilla-del-grupo'
+import { filasDelCsv, notaCsv, tareasConColumna } from './planilla-del-grupo'
 import type { AlumnoDelInforme, TareaDelInforme } from './use-informe-del-grupo'
 
 const T = PAGINA_DEL_GRUPO.planilla
@@ -42,7 +42,19 @@ describe('CSV de notas del grupo · EQB4.2', () => {
     expect(filas[0]).toEqual([...T.columnas, 'Tarea 1', 'Tarea 2'])
     expect(filas[1].slice(0, T.columnas.length)).toEqual(filasDelCsv([alumno('Ana')])[1])
     expect(filas[1].slice(T.columnas.length)).toEqual(['8,5', '6,0'])
-    expect(filas[2].slice(T.columnas.length)).toEqual(['10,0', ''])
+    expect(filas[2].slice(T.columnas.length)).toEqual(['10', ''])
+  })
+
+  it('EQB9.8 · la nota del CSV es la de la pantalla y la del mensaje: coma, un decimal, «10» sin decimal', async () => {
+    const { formatScore } = await import('@/components/classroom-report-parts')
+    const { notaParaMensaje } = await import('@/lib/mensajes-whatsapp')
+    for (const n of [0, 5, 6.25, 7.5, 8, 9.96, 10]) {
+      expect(notaCsv(n)).toBe(formatScore(n, false))
+      expect(notaParaMensaje(n)).toBe(`${notaCsv(n)} de 10`)
+    }
+    expect(notaCsv(9.96)).toBe('10')
+    expect(notaCsv(8)).toBe('8,0')
+    expect(notaCsv(null)).toBe('')
   })
 
   it('sin tareas, el archivo es el de antes', () => {

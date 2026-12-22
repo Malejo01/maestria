@@ -68,15 +68,15 @@ describe('planilla del grupo', () => {
     expect(screen.getByRole('columnheader', { name: /Alumno/ }).getAttribute('aria-sort')).toBe('ascending')
   })
 
-  it('tocar Nota de tareas ordena de mayor a menor (vacíos al final) y lo guarda en la URL; otro toque invierte', async () => {
+  it('tocar Promedio de tareas ordena de mayor a menor (vacíos al final) y lo guarda en la URL; otro toque invierte', async () => {
     const { rerender } = dibujar()
-    await userEvent.click(screen.getByRole('button', { name: 'Nota de tareas (de 10): ordenar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Promedio de tareas (de 10): ordenar' }))
     expect(replace).toHaveBeenLastCalledWith('/teacher/grupos/4?orden=promedio', { scroll: false })
     rerender(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="Grupo 4" codigo="XYZ789" alumnos={alumnos} otrosGrupos={[]} alCambiar={() => {}} />)
     expect(nombresEnOrden()).toEqual(['Bruno Quiroga', 'clarita Zolorza', 'Ana Pérez'])
-    expect(screen.getByRole('columnheader', { name: /Nota de tareas/ }).getAttribute('aria-sort')).toBe('descending')
+    expect(screen.getByRole('columnheader', { name: /Promedio de tareas/ }).getAttribute('aria-sort')).toBe('descending')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Nota de tareas (de 10): ordenar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Promedio de tareas (de 10): ordenar' }))
     expect(replace).toHaveBeenLastCalledWith('/teacher/grupos/4?orden=promedio&dir=asc', { scroll: false })
     rerender(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="Grupo 4" codigo="XYZ789" alumnos={alumnos} otrosGrupos={[]} alCambiar={() => {}} />)
     expect(nombresEnOrden()).toEqual(['clarita Zolorza', 'Bruno Quiroga', 'Ana Pérez'])

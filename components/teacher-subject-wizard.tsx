@@ -30,6 +30,7 @@ import {
   gradoAPrecargar,
   ordenDePasos,
   pasoVecino,
+  pasoARecuperar,
   pendienteDeAjustes,
   puedeLlegarA,
   vistaDelTemario,
@@ -251,6 +252,27 @@ interface BorradorDelAsistente {
   pedagogy: PedagogyProfile
   nivel: Nivel | null
   grado: string | null
+  /** EQB9.8 · El paso donde había quedado. Un borrador anterior no lo trae: abre en el 1. */
+  paso?: number
+}
+
+/** Lo que le falta a cada paso (nada = completo). Puro: lo usa la validación del asistente y también el paso a recuperar (EQB9.8). */
+function bloqueosDelAsistente(nivel: Nivel | null, grado: string, subjectName: string, units: ProgramUnit[], pedagogy: PedagogyProfile): Record<StepId, string | null> {
+  const cleanUnits = units.filter((unit) => unit.name.trim() && unit.topics.length > 0)
+  return {
+    1: !nivel ? B.nivel : !grado.trim() ? B.grado : null,
+    2: !subjectName.trim() ? B.materia : null,
+    3:
+      cleanUnits.length === 0
+        ? B.sinUnidades
+        : units.some((unit) => !unit.name.trim())
+          ? B.unidadSinNombre
+          : units.some((unit) => unit.topics.length === 0)
+            ? B.unidadSinTemas
+            : null,
+    // AS4: la metodología es opcional, no figura entre lo que frena.
+    4: BLOQUEO_DE_AJUSTES[pendienteDeAjustes({ nivel, carrera: pedagogy.degree, complejidad: pedagogy.complexity }) ?? 'ninguno'],
+  }
 }
 
 /** EQB7.5: un borrador viejo o roto (otra forma) no se recupera ni rompe el asistente. */
@@ -362,7 +384,7 @@ function TeacherSubjectWizardConEstado({
   // EQB7.5 (LS479) · Lo que la docente escribió queda también en el dispositivo (7 días, atado a su cuenta) por si se corta la sesión.
   const borrador = useBorradorLocal<BorradorDelAsistente>(
     `materia-${programToEdit?.id ?? 'nueva'}`,
-    { subjectName, units, pedagogy, nivel, grado: gradoElegido },
+    { subjectName, units, pedagogy, nivel, grado: gradoElegido, paso: step },
     {
       activo: open,
       sucio: firmaDeAhora !== firmaAlAbrir,
@@ -380,6 +402,9 @@ function TeacherSubjectWizardConEstado({
         setPedagogy({ ...DEFAULT_PEDAGOGY, ...b.pedagogy })
         setNivel(b.nivel)
         setGrado(b.grado)
+        // EQB9.8 · Vuelve al paso donde había quedado (sin paso guardado, al 1).
+        const paso = pasoARecuperar(b.paso, orden, bloqueosDelAsistente(b.nivel, b.grado ?? '', b.subjectName, b.units, { ...DEFAULT_PEDAGOGY, ...b.pedagogy }))
+        if (paso !== null) setStep(paso)
       },
     },
   )
@@ -614,24 +639,10 @@ function TeacherSubjectWizardConEstado({
   }
 
   // ─── Step validation ───────────────────────────────────────────────────────
-  const stepBlockers: Record<StepId, string | null> = useMemo(() => {
-    const cleanUnits = units.filter((unit) => unit.name.trim() && unit.topics.length > 0)
-
-    return {
-      1: !nivel ? B.nivel : !grado.trim() ? B.grado : null,
-      2: !subjectName.trim() ? B.materia : null,
-      3:
-        cleanUnits.length === 0
-          ? B.sinUnidades
-          : units.some((unit) => !unit.name.trim())
-            ? B.unidadSinNombre
-            : units.some((unit) => unit.topics.length === 0)
-              ? B.unidadSinTemas
-              : null,
-      // AS4: la metodología es opcional, no figura entre lo que frena.
-      4: BLOQUEO_DE_AJUSTES[pendienteDeAjustes({ nivel, carrera: pedagogy.degree, complejidad: pedagogy.complexity }) ?? 'ninguno'],
-    }
-  }, [nivel, grado, subjectName, units, pedagogy])
+  const stepBlockers: Record<StepId, string | null> = useMemo(
+    () => bloqueosDelAsistente(nivel, grado, subjectName, units, pedagogy),
+    [nivel, grado, subjectName, units, pedagogy],
+  )
 
   const canReachStep = (target: StepId): boolean => puedeLlegarA(orden, stepBlockers, target)
   const anterior = pasoVecino(orden, step, -1)

@@ -2018,10 +2018,10 @@ export const PAGINA_DEL_GRUPO = {
     },
     alumno: 'Alumno',
     resueltos: 'Tareas hechas',
-    promedio: 'Nota de tareas (de 10)',
+    promedio: 'Promedio de tareas (de 10)',
     /** El detalle de la columna (title del encabezado y pie). */
     promedioDetalle: 'De cada tarea cuenta el mejor intento.',
-    mejor: 'Mejor nota (de 10)',
+    mejor: 'Mejor tarea (de 10)',
     practica: 'Práctica',
     ejercicios: (n: number) => (n === 1 ? '1 ejercicio' : `${n} ejercicios`),
     sinTareas: 'Sin tareas hechas todavía',
@@ -2052,7 +2052,7 @@ export const PAGINA_DEL_GRUPO = {
     },
     copiados: (n: number) => (n === 1 ? '1 alumno ahora también está en este grupo.' : `${n} alumnos ahora también están en este grupo.`),
     pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. «Entró con su nombre» quiere decir que entró sin cuenta.',
-    columnas: ['Alumno', 'Entró con cuenta', 'Tareas hechas', 'Nota de tareas', 'Mejor nota', 'Aprobados', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
+    columnas: ['Alumno', 'Entró con cuenta', 'Tareas hechas', 'Promedio de tareas', 'Mejor tarea', 'Aprobados', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
     // M4: ordenar, buscar y filtrar.
     buscar: 'Buscar por nombre',
     filtros: {

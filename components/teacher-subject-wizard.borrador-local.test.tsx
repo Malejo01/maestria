@@ -58,6 +58,23 @@ describe('EQB7.5 · Asistente de materia con borrador local', () => {
     expect(await screen.findByDisplayValue('Física recuperada')).toBeTruthy()
   })
 
+  it('EQB9.8 · «Recuperarlos» abre en el paso donde había quedado; un borrador sin paso abre en el 1', async () => {
+    await dejarUnBorrador('Física recuperada')
+    expect(leer<{ paso?: number }>(localStorage, 'docente-1', 'materia-1')?.valor.paso).toBe(2)
+    const { unmount } = render(<TeacherSubjectWizard {...base} />)
+    expect(document.querySelector('[data-paso-corto]')?.textContent).toContain(WIZARD_TEMARIO.pasoDe(3, 4, WIZARD_TEMARIO.pasos[3]))
+    fireEvent.click(await screen.findByRole('button', { name: B.recuperar }))
+    await waitFor(() => expect(document.querySelector('[data-paso-corto]')?.textContent).toContain(WIZARD_TEMARIO.pasoDe(2, 4, WIZARD_TEMARIO.pasos[2])))
+    unmount()
+
+    const guardado = JSON.parse(localStorage.getItem(CLAVE)!)
+    delete guardado.valor.paso
+    localStorage.setItem(CLAVE, JSON.stringify(guardado))
+    render(<TeacherSubjectWizard {...base} />)
+    fireEvent.click(await screen.findByRole('button', { name: B.recuperar }))
+    await waitFor(() => expect(document.querySelector('[data-paso-corto]')?.textContent).toContain(WIZARD_TEMARIO.pasoDe(1, 4, WIZARD_TEMARIO.pasos[1])))
+  })
+
   it('la materia cambió en el servidor: el borrador no se ofrece y se descarta', async () => {
     guardar(localStorage, 'docente-1', 'materia-1', { subjectName: 'X', units: [], pedagogy: {}, nivel: null, grado: null }, new Date(), 'otra-firma')
     render(<TeacherSubjectWizard {...base} />)

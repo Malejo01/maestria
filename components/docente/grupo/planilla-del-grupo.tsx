@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { BadgeCheck, Download, UserMinus } from 'lucide-react'
 import Link from 'next/link'
-import { formatearNumero } from '@/lib/numeros'
+import { notaSola } from '@/lib/nota'
 import { Boton } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -45,7 +45,8 @@ export function descargarCsv(nombreDeArchivo: string, filas: string[][]) {
   URL.revokeObjectURL(url)
 }
 
-export const notaCsv = (nota: number | null) => (nota === null ? '' : formatearNumero(nota, { decimales: 1 }))
+/** EQB9.8 · La nota del CSV es la de la pantalla (`notaSola`: coma, un decimal, «10» sin decimal); sin nota, vacía. Los textos no llevan fórmulas: salen de números. */
+export const notaCsv = (nota: number | null) => (nota === null ? '' : notaSola(nota))
 
 /** Las tareas con su propia columna de nota: las de todo el grupo (sin diagnósticos, individuales ni de varios), de la más vieja a la más nueva. */
 export function tareasConColumna(tareas: TareaDelInforme[]): TareaDelInforme[] {
