@@ -24,6 +24,8 @@ export interface VistaDelGrupo {
     icon_name: string | null
     color_name: string | null
     teacher_name: string
+    /** EQB28.3 · Cómo da clases quien invita (null: sin dato o sin la 050). */
+    modalidad?: string | null
   }
   viewer: { displayName: string; isGuest: boolean } | null
   pendientes: InvitacionPendiente[]
@@ -56,7 +58,8 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
   try {
     const rows = await sql`
       SELECT c.id, c.name, c.status, p.subject_name, p.nivel, p.grado, p.icon_name, p.color_name,
-             COALESCE(t.name, 'Docente') AS teacher_name
+             COALESCE(t.name, 'Docente') AS teacher_name,
+             to_jsonb(t) ->> 'modalidad' AS modalidad
       FROM classrooms c
       JOIN teacher_programs p ON p.id = c.teacher_program_id
       JOIN users t ON t.id = c.teacher_id

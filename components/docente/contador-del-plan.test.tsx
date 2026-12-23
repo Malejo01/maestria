@@ -87,8 +87,8 @@ describe('AC3 · el contador del gratis según la modalidad', () => {
     expect(texto({ modalidad: 'particular', alumnos: 1, lugares: { particulares: 1, curso: 0 } })).toBe('1 de 2 alumnos · plan gratis')
   })
 
-  it('curso: «Particulares 1 de 2 · Curso 18 de 35»', () => {
-    expect(texto({ modalidad: 'curso', alumnos: 19, lugares: { particulares: 1, curso: 18 } })).toBe('Particulares 1 de 2 · Curso 18 de 35')
+  it('curso: los dos cupos se llaman por cómo entraron, no «Particulares» (EQB28.3)', () => {
+    expect(texto({ modalidad: 'curso', alumnos: 19, lugares: { particulares: 1, curso: 18 } })).toBe('1 de 2 por nombre · 18 de 35 por link')
   })
 
   it('sin dato (null), la regla B1: igual que curso; sin alumnos de curso, como antes', () => {
