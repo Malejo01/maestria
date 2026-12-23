@@ -61,13 +61,13 @@ export interface ProgramaParaCurso {
 
 const iso = (v: unknown) => (v ? new Date(String(v)).toISOString() : null)
 
-/** Los cursos abiertos de la docente que todavía se pueden ver (sigue siendo docente del instituto y el programa cumple: los demás darían 404). Sin conteos ni nombres de alumnos: acá no se muestra quién se sumó (eso es BZ3, y solo de quienes comparten). */
+/** Los cursos abiertos de la docente que todavía se pueden ver (sigue en el instituto y el programa cumple: los demás darían 404). Sin conteos ni nombres de alumnos: acá no se muestra quién se sumó (eso es BZ3, y solo de quienes comparten). */
 export async function cursosDeLaDocente(docenteId: string): Promise<CursoDeLaDocente[]> {
   const filas = (await sql`
     SELECT c.id, c.nombre, c.programa_compartido_id, p.nombre AS programa, c.creado_el, c.vence_el,
            (c.token_hash IS NOT NULL AND c.revocado_el IS NULL AND c.vence_el > NOW()) AS link_vigente
     FROM cursos_institucion c
-    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
     JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
     WHERE c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
     ORDER BY c.creado_el DESC
@@ -90,7 +90,7 @@ export async function programasParaCurso(docenteId: string): Promise<ProgramaPar
     SELECT p.id, p.nombre, p.carrera
     FROM miembros_institucion m
     JOIN programas_compartidos p ON p.institucion_id = m.institucion_id
-    WHERE m.user_id = ${docenteId} AND m.rol = 'docente' AND p.nivel = 'Superior' AND p.estado = 'publicado'
+    WHERE m.user_id = ${docenteId} AND m.rol IN ('docente', 'coordinacion') AND p.nivel = 'Superior' AND p.estado = 'publicado'
     ORDER BY p.nombre
     LIMIT 200
   `) as Record<string, unknown>[]
@@ -104,7 +104,7 @@ export type ResultadoDeCrearCurso =
 const esFuera = (n: number) => !Number.isSafeInteger(n) || n <= 0 || n > 2_147_483_647
 
 /**
- * Crea un curso. Exige ser DOCENTE del instituto (`miembros_institucion`, rol docente) y que el programa esté asignado a ESE
+ * Crea un curso. Exige integrar el instituto (`miembros_institucion`, rol docente o coordinación: E11) y que el programa esté asignado a ESE
  * instituto, sea de nivel Superior y esté publicado. Todo en una sentencia (incluido el tope de cursos abiertos).
  * El link necesita el `slug` del instituto: sin él no hay a dónde apuntar ('sin_slug').
  */
@@ -113,7 +113,7 @@ export async function crearCurso(docenteId: string, institucionId: number, progr
   if (!limpio || esFuera(institucionId) || esFuera(programaId)) return { ok: false, motivo: 'ajeno' }
   const [inst] = (await sql`
     SELECT i.slug FROM miembros_institucion m JOIN instituciones i ON i.id = m.institucion_id
-    WHERE m.user_id = ${docenteId} AND m.institucion_id = ${institucionId} AND m.rol = 'docente'
+    WHERE m.user_id = ${docenteId} AND m.institucion_id = ${institucionId} AND m.rol IN ('docente', 'coordinacion')
     LIMIT 1
   `) as { slug: string | null }[]
   if (!inst) return { ok: false, motivo: 'ajeno' }
@@ -125,7 +125,7 @@ export async function crearCurso(docenteId: string, institucionId: number, progr
     SELECT m.institucion_id, m.user_id, p.id, ${limpio}, ${hashDelToken(token)}, ${venceEl.toISOString()}
     FROM miembros_institucion m
     JOIN programas_compartidos p ON p.institucion_id = m.institucion_id
-    WHERE m.user_id = ${docenteId} AND m.institucion_id = ${institucionId} AND m.rol = 'docente'
+    WHERE m.user_id = ${docenteId} AND m.institucion_id = ${institucionId} AND m.rol IN ('docente', 'coordinacion')
       AND p.id = ${programaId} AND p.nivel = 'Superior' AND p.estado = 'publicado'
       AND (SELECT COUNT(*) FROM cursos_institucion x WHERE x.docente_id = m.user_id AND x.cerrado_el IS NULL) < ${MAX_CURSOS_ABIERTOS}
     RETURNING id
@@ -147,7 +147,7 @@ export async function renovarLink(docenteId: string, cursoId: number, ahora: Dat
     FROM instituciones i
     WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
       AND i.id = c.institucion_id AND i.slug IS NOT NULL
-      AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente')
+      AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion'))
       AND EXISTS (SELECT 1 FROM programas_compartidos p WHERE p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado')
     RETURNING i.slug
   `) as { slug: string }[]
@@ -214,7 +214,7 @@ export async function cursoDelLink(slug: string, token: unknown): Promise<CursoD
            COALESCE(NULLIF(TRIM(d.name), ''), 'Docente') AS docente
     FROM cursos_institucion c
     JOIN instituciones i ON i.id = c.institucion_id
-    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
     JOIN users d ON d.id = c.docente_id
     JOIN programas_compartidos p ON p.id = c.programa_compartido_id
     WHERE i.slug = ${slug} AND c.token_hash = ${hashDelToken(token)}
@@ -420,7 +420,7 @@ export async function leerVistaDelCurso(docenteId: string, cursoId: number): Pro
   const [curso] = (await sql`
     SELECT c.id, c.nombre, p.nombre AS programa, p.temario
     FROM cursos_institucion c
-    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
     JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
     WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
     LIMIT 1
@@ -435,7 +435,7 @@ export async function leerVistaDelCurso(docenteId: string, cursoId: number): Pro
                 ELSE 'mas_de_2' END AS tramo,
            COALESCE(jsonb_agg(r.por_tema) FILTER (WHERE r.id IS NOT NULL), '[]'::jsonb) AS por_tema
     FROM cursos_institucion c
-    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
     JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
     JOIN teacher_programs t ON t.curso_id = c.id AND t.personal = TRUE AND t.status = 'active'
     JOIN users u ON u.id = t.user_id AND u.is_guest = FALSE
@@ -464,7 +464,7 @@ export async function leerComoTeVeTuDocente(userId: string, materiaId: number): 
     SELECT c.id, p.temario
     FROM teacher_programs t
     JOIN cursos_institucion c ON c.id = t.curso_id
-    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
     JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
     WHERE t.id = ${materiaId} AND t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'active' AND c.cerrado_el IS NULL
     LIMIT 1
@@ -513,7 +513,7 @@ export async function sugerirAlCurso(docenteId: string, cursoId: number, ids: re
   const [curso] = (await sql`
     SELECT p.temario
     FROM cursos_institucion c
-    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
     JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
     WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
     LIMIT 1
@@ -524,7 +524,7 @@ export async function sugerirAlCurso(docenteId: string, cursoId: number, ids: re
   const filas = (await sql`
     UPDATE cursos_institucion c SET sugerencia = ${JSON.stringify({ temas })}::jsonb, sugerida_el = ${ahora.toISOString()}
     WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
-      AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente')
+      AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion'))
       AND EXISTS (SELECT 1 FROM programas_compartidos p WHERE p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado')
     RETURNING c.id
   `) as { id: number }[]
@@ -539,7 +539,7 @@ export async function quitarSugerencia(docenteId: string, cursoId: number): Prom
   const filas = (await sql`
     UPDATE cursos_institucion c SET sugerencia = NULL, sugerida_el = NULL
     WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
-      AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente')
+      AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion'))
       AND EXISTS (SELECT 1 FROM programas_compartidos p WHERE p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado')
     RETURNING c.id
   `) as { id: number }[]
@@ -566,7 +566,7 @@ export async function leerParaSugerir(docenteId: string, cursoId: number, ahora:
   const [f] = (await sql`
     SELECT p.temario, c.sugerencia, c.sugerida_el
     FROM cursos_institucion c
-    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
     JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
     WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
     LIMIT 1
@@ -616,7 +616,7 @@ export async function sugerenciasDeMisCursos(docenteId: string, ahora: Date = ne
   const filas = (await sql`
     SELECT c.id, c.nombre, c.sugerencia, c.sugerida_el, p.temario
     FROM cursos_institucion c
-    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
     JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
     WHERE c.docente_id = ${docenteId} AND c.cerrado_el IS NULL AND c.sugerencia IS NOT NULL
     LIMIT 100

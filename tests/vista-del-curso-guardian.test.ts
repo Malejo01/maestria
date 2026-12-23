@@ -186,7 +186,7 @@ describe('CG5 · el SQL de leerComoTeVeTuDocente', () => {
     }
     const primera = consultas[0]
     expect(primera).toContain('c.cerrado_el IS NULL')
-    expect(primera).toContain("m.rol = 'docente'")
+    expect(primera).toContain("m.rol IN ('docente', 'coordinacion')")
     expect(primera).toContain("p.nivel = 'Superior'")
     expect(primera).toContain("p.estado = 'publicado'")
     expect(primera).toContain('p.institucion_id = c.institucion_id')

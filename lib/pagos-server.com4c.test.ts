@@ -19,13 +19,14 @@ const m = vi.hoisted(() => ({
   acreditarPaseDelInstituto: vi.fn(),
   esDelPilotoGratis: vi.fn(),
   pasesVigentes: vi.fn(),
+  materiaParaElPase: vi.fn(),
   captureRouteFailure: vi.fn(),
 }))
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
 vi.mock('@/lib/codigos-descuento-server', () => ({ buscarCodigo: m.buscarCodigo, reservarUso: m.reservarUso, liberarUso: m.liberarUso, registrarUso: m.registrarUso }))
 vi.mock('@/lib/portal-institucion-server', () => ({ materiaDelUsuarioEsDeUnInstitutoActivo: m.materiaEsDelInstituto }))
 vi.mock('@/lib/instituciones-calendario-server', () => ({ leerCalendarioDeLaMateria: m.leerCalendarioDeLaMateria }))
-vi.mock('@/lib/autodidacta-server', () => ({ acreditarPase: m.acreditarPase, acreditarPaseHasta: m.acreditarPaseHasta, acreditarPaseDelInstituto: m.acreditarPaseDelInstituto, esDelPilotoGratis: m.esDelPilotoGratis, pasesVigentes: m.pasesVigentes }))
+vi.mock('@/lib/autodidacta-server', () => ({ acreditarPase: m.acreditarPase, acreditarPaseHasta: m.acreditarPaseHasta, acreditarPaseDelInstituto: m.acreditarPaseDelInstituto, esDelPilotoGratis: m.esDelPilotoGratis, pasesVigentes: m.pasesVigentes, materiaParaElPase: m.materiaParaElPase }))
 vi.mock('@/lib/planes-server', () => ({ acreditarPlan: vi.fn(), marcarFundadora: vi.fn() }))
 vi.mock('@/lib/referidos-server', () => ({ premiarReferidos: vi.fn(), validarCodigoDeReferido: vi.fn(async () => null) }))
 vi.mock('@/lib/meta-capi-hitos', () => ({ enviarEventoDeHito: vi.fn() }))
@@ -70,6 +71,7 @@ beforeEach(() => {
   m.acreditarPaseDelInstituto.mockResolvedValue(true)
   m.esDelPilotoGratis.mockResolvedValue(false)
   m.pasesVigentes.mockResolvedValue({ deLaMateria: null, delInstituto: null })
+  m.materiaParaElPase.mockResolvedValue({ id: 57, nombre: 'Probabilidad', fechaExamen: '2027-03-15' })
   m.sql.mockImplementation(async (partes: TemplateStringsArray, ...v: unknown[]) => {
     const q = partes.join('?')
     if (q.includes('INSERT INTO pagos')) {
@@ -116,6 +118,14 @@ describe('COM4c · el resumen de cada pase', () => {
   it('un alcance en una materia que no es del instituto: pedido inválido', async () => {
     m.materiaEsDelInstituto.mockResolvedValue(false)
     expect((await resumenDelPago('agus', pedido('mesa_materia'), '', 'Probabilidad')).pedidoInvalido).toBe(true)
+  })
+
+  it('E13 · mesa_materia sin turno: la descripción dice la fecha calculada con el examen de la materia', async () => {
+    m.leerCalendarioDeLaMateria.mockResolvedValue({ institucionId: 3, conCalendario: true, calendario: [] })
+    const r = await resumenDelPago('agus', pedido('mesa_materia'), '', 'Probabilidad')
+    expect(r.cobro?.descripcion).toBe('Pase · Una materia por mesa · hasta el 22/3/2027 · Probabilidad')
+    expect(r.cobro?.hasta).toBeUndefined()
+    expect(m.materiaParaElPase).toHaveBeenCalledWith('agus', 57)
   })
 
   it('el código del 100 % no canjea los dos de todas las materias y dice por qué', async () => {

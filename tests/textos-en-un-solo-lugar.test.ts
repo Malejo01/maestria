@@ -58,7 +58,7 @@ const ULTIMO_RECURSO = 'Página de último recurso cuando la app entera se rompi
 const DEUDA = 'Pendiente de mover a lib/textos.ts (deuda LS488); no se tocó por tamaño: hay que revisar cada texto con su prueba.'
 
 const SUELTOS: Record<string, { textos: number; motivo: string }> = {
-  'app/(app)/privacidad/page.tsx': { textos: 72, motivo: LEGAL },
+  'app/(app)/privacidad/page.tsx': { textos: 74, motivo: LEGAL }, // E5 (22/12): +1 ítem en 2.3, la frase de Mauro sobre el nivel por tema (P3-18)
   'app/(app)/teacher/diagnostico/vista.tsx': { textos: 3, motivo: DEUDA },
   'app/(app)/terminos/page.tsx': { textos: 52, motivo: LEGAL },
   'app/(entrada)/sign-in/dev/page.tsx': { textos: 3, motivo: DEV },

@@ -42,13 +42,18 @@ describe('/api/teacher/institucion/cursos (BZ2)', () => {
     expect((await post({ nombre: 'X', programaId: 1 })).status).toBe(401)
   })
 
-  it('quien no integra un instituto, o es coordinación: 404 y no crea', async () => {
+  it('quien no integra un instituto: 404 y no crea', async () => {
     m.miInstitucion.mockResolvedValue(null)
-    expect((await post({ nombre: 'X', programaId: 1 })).status).toBe(404)
-    m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
     expect((await post({ nombre: 'X', programaId: 1 })).status).toBe(404)
     expect((await GET()).status).toBe(404)
     expect(m.crearCurso).not.toHaveBeenCalled()
+  })
+
+  it('E11: la coordinación lee y crea como una docente, en SU instituto', async () => {
+    m.miInstitucion.mockResolvedValue({ id: 3, nombre: 'I', rol: 'coordinacion' })
+    expect((await GET()).status).toBe(200)
+    expect((await post({ nombre: 'X', programaId: 1 })).status).toBe(200)
+    expect(m.crearCurso).toHaveBeenCalledWith('doc-1', 3, 1, 'X')
   })
 
   it('crea con el instituto de la MEMBRESÍA (nunca del pedido) y devuelve el token una vez', async () => {

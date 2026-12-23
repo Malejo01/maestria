@@ -133,11 +133,12 @@ describe('POST /api/pagos/checkout', () => {
   it('E2 · el pase de alumno lo paga el alumno dueño de la materia, y la fila lleva la materia', async () => {
     docente.actual = null
     buscarCodigo.mockResolvedValue(null)
+    materiaParaElPase.mockResolvedValue({ id: 57, nombre: 'Economía', fechaExamen: '2099-03-01' })
     const res = await pedir(POST, { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57, declaracionAdulto: true })
     expect(await res.json()).toEqual({ url: 'https://mp/sandbox', pago: 41 })
     // user, plan, forma, cantidad, lista, monto
     expect(insertado?.slice(0, 6)).toEqual(['sofia', 'pase_alumno', 'pase', 1, 6000, 6000])
-    expect(JSON.parse(String(insertado?.[8]))).toMatchObject({ materia: 57, descripcion: 'Pase por materia · hasta el examen + 7 días · Economía', declaracionAdulto: true })
+    expect(JSON.parse(String(insertado?.[8]))).toMatchObject({ materia: 57, descripcion: 'Pase por materia · hasta el 8/3/2099 · Economía', declaracionAdulto: true })
   })
 
   it('BO2 · el pase sin la declaración «soy mayor de 18 o un adulto responsable paga»: 409 y no se crea el pago', async () => {

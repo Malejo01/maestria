@@ -4,6 +4,7 @@ import { esIdDeLaBase } from './id-valido'
 import { precioAula } from './precios'
 import { precioConDescuento, type QueSePaga, type ResultadoDelCodigo } from './codigos-descuento'
 import { fechaCompletaDeDiaAR } from './fecha-ar'
+import { paseHastaPara } from './autodidacta'
 import { alcanceDelPase, precioDelPase, type AlcanceDelPase } from './pases-del-instituto'
 import { PASES_DEL_INSTITUTO } from './textos'
 
@@ -123,7 +124,7 @@ export function armarCobro(
   p: PedidoDePago,
   codigo: ResultadoDelCodigo | null,
   env: Entorno = process.env,
-  opciones: { descuentoInstituto?: number | null; turno?: { nombre: string; hasta: string } | null } = {},
+  opciones: { descuentoInstituto?: number | null; turno?: { nombre: string; hasta: string } | null; fechaExamen?: string | null; hoy?: Date } = {},
 ): Cobro | null {
   const lista = precioDeLista(p, env)
   if (lista === null) return null
@@ -134,7 +135,9 @@ export function armarCobro(
   const monto = mejor.fuente ? precioConDescuento(lista, mejor.porcentaje) : lista
   // El pase de alumno dura hasta el examen + 7 (E2, lib/autodidacta.ts): no son días fijos.
   const dias = p.plan === 'pase_alumno' ? 0 : p.forma === 'mensual' ? DIAS_MENSUAL : DIAS_PASE
-  const duracion = p.plan === 'pase_alumno' ? 'hasta el examen + 7 días' : p.forma === 'mensual' ? 'mes' : 'pase de 90 días'
+  // E13: lo que se lee es la fecha calculada: la del turno o, sin turno, examen + 7 (sin fecha de examen, hoy + 7).
+  const hastaCalculado = () => fechaCompletaDeDiaAR(paseHastaPara(opciones.fechaExamen ?? null, opciones.hoy ?? new Date()))
+  const duracion = p.plan === 'pase_alumno' ? `hasta el ${hastaCalculado()}` : p.forma === 'mensual' ? 'mes' : 'pase de 90 días'
   const turno = p.alcance ? (opciones.turno ?? null) : null
   return {
     pedido: p,
@@ -142,7 +145,7 @@ export function armarCobro(
     monto,
     dias,
     descripcion: p.alcance
-      ? PASES_DEL_INSTITUTO.descripcionDelCobro(PASES_DEL_INSTITUTO.nombres[p.alcance], turno ? fechaCompletaDeDiaAR(turno.hasta) : PASES_DEL_INSTITUTO.hastaElExamen)
+      ? PASES_DEL_INSTITUTO.descripcionDelCobro(PASES_DEL_INSTITUTO.nombres[p.alcance], turno ? fechaCompletaDeDiaAR(turno.hasta) : hastaCalculado())
       : `${nombreDelPedido(p)} · ${duracion}`,
     descuentoInstituto: mejor.fuente === 'instituto' ? mejor.porcentaje : null,
     ...(p.alcance ? { alcance: p.alcance } : {}),

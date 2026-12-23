@@ -23,7 +23,12 @@ describe('P3-17 · «Tu avance»', () => {
   it('la línea de detalle solo trae las partes mayores que 0, con «·»', () => {
     render(<ResumenDeAvance unidades={unidades} estados={[e('A', 'sabido', 4, 4), e('B', 'reforzar', 1, 5)]} conResultados />)
     // B flojo (1 de 5), C, D y E sin datos; ningún Regular.
-    expect(document.querySelector('[data-avance-detalle]')?.textContent).toBe(`${P.avance.aReforzar(1)} · ${P.resumenSinDatos(3)}`)
+    expect(document.querySelector('[data-avance-detalle]')?.textContent).toBe(`1 tema en Flojo · ${P.resumenSinDatos(3)}`)
+  })
+
+  it('E13 · con dos o más, en plural', () => {
+    render(<ResumenDeAvance unidades={unidades} estados={[e('A', 'sabido', 4, 4), e('B', 'reforzar', 1, 5), e('C', 'reforzar', 1, 5)]} conResultados />)
+    expect(document.querySelector('[data-avance-detalle]')?.textContent).toContain('2 temas en Flojo')
   })
 
   it('sin resultados no dibuja nada', () => {

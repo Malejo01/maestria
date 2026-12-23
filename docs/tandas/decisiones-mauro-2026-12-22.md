@@ -16,3 +16,18 @@ Mandan sobre lo que el consejo dejó abierto. Van a `loop7` (equipo A), salvo lo
 | E10 | Pista con más esfuerzo (CZ5c) | **No:** `MAESTRIA_ESFUERZO_PISTA` queda como está. Se vuelve a medir con datos del piloto. |
 | E11 | Coordinación que da clases | **Sí arma sus propios cursos**, como cualquier docente del instituto. |
 | E12 | Textos en Borrador (`docs/calidad/textos-para-aprobar-2026-12-22.md`) | **Los 138 sin ⚠ quedan aprobados.** Los 34 con ⚠ los revisa Mauro: esperar su respuesta antes de publicarlos; si `loop7` sale antes, que salgan con lo que diga Mauro o queden como están si no respondió. Aplicar E1/E2/E9 a los que correspondan. |
+
+## E13 · Los 34 textos con ⚠ y los detalles (respuesta de Mauro, 22/12 21:49)
+Mauro aprobó **los 34 textos con ⚠ tal como figuran en su doc de revisión**, que ya tiene aplicados E1, E2 y E9:
+- las fechas del piloto dicen **15/3/2027** («hasta el 15/3/2027», «Vale hasta el 15 de marzo de 2027»; salen de la variable, no escritas a mano);
+- COM5 dice «El 1 de febrero tenés 4 más» / «El 1 de febrero tenés 1 más» (en vez de «Tenés 4 más el 1 de febrero»; el mes sale del cálculo).
+
+Y aprobó **los seis detalles**:
+1. Para el invitado que quiere el pase queda una sola frase: «Para sacar el pase, entrá con tu cuenta de Google. Lo que practicaste viene con vos.» (sale `topeDelBasico.paraElPase` y usa la de `caja.invitado`).
+2. «Tu avance» dice «2 temas en Flojo» en vez de «2 para reforzar» (E9).
+3. El pase de una materia en Mercado Pago muestra la fecha calculada («hasta el 22/2/2027» = examen + 7 días), no «hasta el examen + 7 días».
+4. En el portal queda «No rendí»; en la cuenta, «Todavía no rendí» (como está).
+5. En el informe, el porcentaje con espacio: «48 % de aciertos».
+6. El informe dice «Prácticas por estudiante» en vez de «por alumno».
+
+Con E13 no queda ningún texto de `docs/calidad/textos-para-aprobar-2026-12-22.md` pendiente de Mauro.

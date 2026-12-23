@@ -164,7 +164,7 @@ describe('COM8a · el aviso por mail, con consentimiento (C294, C295)', () => {
     const r = await llamar({ email: 'Stg-Com8-1@Example.com', avisame: 'true' })
     expect(r.status).toBe(200)
     expect(m.guardarAviso).toHaveBeenCalledTimes(1)
-    expect(m.guardarAviso).toHaveBeenCalledWith({ programaId: 7, userId: 'guest_1', email: 'stg-com8-1@example.com', textoVersion: expect.stringMatching(/\S/) })
+    expect(m.guardarAviso).toHaveBeenCalledWith({ programaId: 7, userId: 'guest_1', email: 'stg-com8-1@example.com', textoVersion: 'com8-1' })
     const borrador = m.crear.mock.calls[0][0]
     expect('email' in borrador.marca).toBe(false)
     expect(JSON.stringify(borrador)).not.toMatch(/stg-com8-1@example\.com/i)

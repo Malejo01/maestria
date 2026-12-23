@@ -36,7 +36,7 @@ const estado = {
 }
 
 describe('SeccionDiagnostico · el chip del resultado (K7)', () => {
-  it('anuncia sólo lo que muestra: ni "Dominado" ni "Flojo"', async () => {
+  it('anuncia sólo lo que muestra: ni "Bien" ni "Flojo"', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(estado), { status: 200 })))
     render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
     await screen.findByText('Fracciones')
@@ -44,7 +44,7 @@ describe('SeccionDiagnostico · el chip del resultado (K7)', () => {
     expect(seccion.textContent).toContain('Acertó')
     expect(seccion.textContent).toContain('Falló')
     expect(seccion.textContent).toContain('No respondió')
-    expect(seccion.textContent).not.toMatch(/Dominado|Flojo|Sin datos/)
+    expect(seccion.textContent).not.toMatch(/Bien|Flojo|Sin datos/)
   })
 })
 

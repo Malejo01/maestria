@@ -5,7 +5,7 @@ import { marcarHitoDespues } from '@/lib/hitos-server'
 import { MOTIVO_DEL_RECHAZO, validarCodigo, type CodigoDeDescuento, type ResultadoDelCodigo } from '@/lib/codigos-descuento'
 import { buscarCodigo, liberarUso, registrarUso, reservarUso } from '@/lib/codigos-descuento-server'
 import { acreditarPlan, marcarFundadora } from '@/lib/planes-server'
-import { acreditarPase, acreditarPaseDelInstituto, acreditarPaseHasta, esDelPilotoGratis, pasesVigentes } from '@/lib/autodidacta-server'
+import { acreditarPase, acreditarPaseDelInstituto, acreditarPaseHasta, esDelPilotoGratis, materiaParaElPase, pasesVigentes } from '@/lib/autodidacta-server'
 import { materiaDelUsuarioEsDeUnInstitutoActivo } from '@/lib/portal-institucion-server'
 import { leerCalendarioDeLaMateria } from '@/lib/instituciones-calendario-server'
 import { turnoVigenteOProximo } from '@/lib/instituciones-calendario'
@@ -58,27 +58,35 @@ function conMateria(cobro: Cobro | null, materia: string | null | undefined): Co
  * código lo cubre entero, el canje no necesita precio (el monto es 0 igual):
  * se arma el cobro con lista 0. Con menos del 100 %, sin precio no hay cobro.
  */
-function cobroDelPedido(pedido: PedidoDePago, resultado: ResultadoDelCodigo | null, descuentoInstituto: number | null, turno: Turno | null = null): Cobro | null {
-  const cobro = armarCobro(pedido, resultado, process.env, { descuentoInstituto, turno })
+function cobroDelPedido(pedido: PedidoDePago, resultado: ResultadoDelCodigo | null, descuentoInstituto: number | null, turno: Turno | null = null, fechaExamen: string | null = null): Cobro | null {
+  const opciones = { descuentoInstituto, turno, fechaExamen }
+  const cobro = armarCobro(pedido, resultado, process.env, opciones)
   if (cobro || pedido.plan !== 'pase_alumno' || !resultado?.ok || resultado.porcentaje < 100) return cobro
   // La variable que falta es la del pase de este pedido (COM4c: la de su alcance; si no, la de siempre).
   const variable = pedido.alcance ? VARIABLE_DEL_PRECIO[pedido.alcance] : 'MAESTRIA_PRECIO_PASE_ALUMNO'
-  const conLista = armarCobro(pedido, resultado, { ...process.env, [variable]: '1' }, { descuentoInstituto, turno })
+  const conLista = armarCobro(pedido, resultado, { ...process.env, [variable]: '1' }, opciones)
   return conLista ? { ...conLista, montoLista: 0, monto: 0 } : null
 }
 
 type Turno = { nombre: string; hasta: string }
+
+async function fechaDelExamen(userId: string, programId: number): Promise<string | null> {
+  return (await materiaParaElPase(userId, programId))?.fechaExamen ?? null
+}
 
 /**
  * COM4c · El contexto de un pase del instituto, decidido por el servidor (nunca por el cuerpo): la materia tiene que ser de esta
  * persona y de un instituto con el portal activo, y el turno sale del calendario de ESE instituto. `ok: false` es un pedido inválido.
  * - Sin la 081 (calendario sin leer), `mesa_todas` y `cuatrimestral` no existen. `mesa_materia` sigue: sin turno cae a examen + 7.
  * - Con la 081 pero sin un turno vigente o que venga, tampoco los de todas.
- * Sin alcance (el pase de siempre) no se consulta nada.
+ * Sin alcance (el pase de siempre) solo se lee la fecha del examen de la materia, para decir hasta cuándo vale (E13).
  */
-async function contextoDelAlcance(userId: string, pedido: PedidoDePago): Promise<{ ok: true; turno: Turno | null; institucionId: number | null } | { ok: false; error: string }> {
+async function contextoDelAlcance(userId: string, pedido: PedidoDePago): Promise<{ ok: true; turno: Turno | null; institucionId: number | null; fechaExamen?: string | null } | { ok: false; error: string }> {
   // DEUDA: el pase de siempre (sin alcance) no se rechaza durante el piloto ni con un pase vigente; la pantalla (COM4d) no lo ofrece.
-  if (!pedido.alcance) return { ok: true, turno: null, institucionId: null }
+  if (!pedido.alcance) {
+    const fechaExamen = pedido.plan === 'pase_alumno' && pedido.materia ? await fechaDelExamen(userId, pedido.materia) : null
+    return { ok: true, turno: null, institucionId: null, fechaExamen }
+  }
   const invalido = { ok: false as const, error: T.pedidoInvalido }
   if (!pedido.materia || !(await materiaDelUsuarioEsDeUnInstitutoActivo(userId, pedido.materia))) return invalido
   const ahora = new Date()
@@ -93,7 +101,9 @@ async function contextoDelAlcance(userId: string, pedido: PedidoDePago): Promise
   const vigentes = await pasesVigentes(userId, pedido.materia, ahora)
   const cubierto = (hasta: string | null) => hasta !== null && (turno === null || hasta >= turno.hasta)
   if (cubierto(vigentes.delInstituto) || (pedido.alcance === 'mesa_materia' && cubierto(vigentes.deLaMateria))) return { ok: false, error: T.yaTenesElPase }
-  return { ok: true, turno, institucionId: instituto.institucionId }
+  // E13: sin turno (solo «una materia por mesa») el pase vale hasta el examen + 7, y lo que se lee antes de pagar es esa fecha.
+  const fechaExamen = turno ? null : await fechaDelExamen(userId, pedido.materia)
+  return { ok: true, turno, institucionId: instituto.institucionId, fechaExamen }
 }
 
 /**
@@ -138,7 +148,7 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
   if (!contexto.ok) return { cobro: null, codigo: null, conCheckout: false, manual: null, canje: false, descuentoInstituto: null, pedidoInvalido: true, error: contexto.error }
   const resultado = await validar(userId, pedido, textoDelCodigo)
   const descuentoInstituto = await descuentoDelPedido(userId, pedido)
-  let cobro = conMateria(cobroDelPedido(pedido, resultado, descuentoInstituto, contexto.turno), materia)
+  let cobro = conMateria(cobroDelPedido(pedido, resultado, descuentoInstituto, contexto.turno, contexto.fechaExamen), materia)
   // COM3: si el beneficio del instituto fue el mayor, el código no se aplica (no se suman).
   const codigoAplicado = cobro?.descuentoInstituto ? null : resultado
   const conCheckout = Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()) && (await hayTablaDePagos())
@@ -202,7 +212,7 @@ export async function iniciarCheckout(params: {
   if (!contexto.ok) return { ok: false, error: contexto.error }
   const resultado = await validar(params.userId, params.pedido, params.textoDelCodigo)
   if (resultado && !resultado.ok) return { ok: false, error: MOTIVO_DEL_RECHAZO[resultado.motivo] }
-  const cobro = conMateria(cobroDelPedido(params.pedido, resultado, await descuentoDelPedido(params.userId, params.pedido), contexto.turno), params.materia)
+  const cobro = conMateria(cobroDelPedido(params.pedido, resultado, await descuentoDelPedido(params.userId, params.pedido), contexto.turno, contexto.fechaExamen), params.materia)
   if (!cobro) return { ok: false, error: T.sinPrecio }
   // COM3: lo que se vio tiene que ser lo que se cobra; si cambió (el código, el beneficio, el precio), se vuelve a mostrar antes de cobrar.
   if (params.montoEsperado !== undefined && params.montoEsperado !== cobro.monto) return { ok: false, error: T.montoCambio, codigo: 'monto_cambio' }
