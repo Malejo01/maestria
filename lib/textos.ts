@@ -8881,7 +8881,7 @@ export const MIS_TAREAS_SEGUN_DOCENTE = {
     curso: 'Tu docente te sacó del curso',
     particular: 'Tu docente te sacó de la materia',
     grupo: 'Tu docente te sacó del grupo',
-    detalle: 'Lo que hiciste quedó guardado. Si fue un error, avisale: con el código podés volver a entrar.',
+    detalle: 'Lo que hiciste quedó guardado. Si creés que es un error, hablale a tu docente.',
   },
   /** Sin ningún grupo no hay «otro»: el cuadro del código dice solo eso. */
   sumarmeSinNada: { etiqueta: 'Sumarme con un código', boton: 'Entrar' },

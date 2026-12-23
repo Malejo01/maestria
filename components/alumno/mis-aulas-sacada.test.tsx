@@ -41,6 +41,8 @@ describe('MisAulas · EQB40.3', () => {
     dibujar({ classrooms: [], sacada: { modalidad } })
     expect(screen.getByRole('heading', { name: titulo })).toBeTruthy()
     expect(screen.queryByText('Todavía no estás en ningún grupo')).toBeNull()
+    // EQB40.3b · No se la invita a volver a entrar sin que su docente lo sepa.
+    expect(screen.getByText('Lo que hiciste quedó guardado. Si creés que es un error, hablale a tu docente.')).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'Sumarme con un código' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
   })
