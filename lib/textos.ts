@@ -640,6 +640,22 @@ export const MURO = {
   cargando: 'Mirando lo que practicaron…',
 } as const
 
+/**
+ * EQB27.1 · Docente de curso en el plan gratis: lo que tiene tope es la carga por nombre; el curso entra completo por su link.
+ * Lo dicen la vista previa de importar y el muro del tercer alumno, en lugar de ofrecer el plan Particular.
+ */
+export const CURSO_POR_LINK = {
+  titulo: 'Para tu curso, pasales el link',
+  texto: (porNombre: number, porCurso: number) =>
+    `Con el plan gratis podés cargar ${contar(porNombre, 'alumno', 'alumnos')} por nombre. Tu curso entra completo, hasta ${porCurso}, si les pasás el link: cada uno escribe su nombre.`,
+  copiar: 'Copiar el link del curso',
+  /** Con más de un curso abierto se dice de cuál es cada link: no se elige por ella. */
+  copiarDe: (curso: string) => `Copiar el link de ${curso}`,
+  soloPorNombre: (n: number) => `Cargar solo ${n} por nombre`,
+  noSeLeyo: 'No pudimos traer el link del curso. Lo encontrás en Cursos.',
+  sinCurso: 'Primero creá tu curso: ahí te damos el link.',
+} as const
+
 export const AGREGAR_ALUMNO = {
   titulo: 'Agregar alumno',
   detalle: 'Escribí su nombre y te damos el link para pasarle. Entra con su nombre, sin crear una cuenta.',
@@ -1451,6 +1467,8 @@ export const COMPARTIR_TAREA = {
     mensajeCopiado: 'Mensaje copiado',
     abrirWhatsApp: 'Abrir WhatsApp',
     recordatorio: 'Tu alumno entra con su nombre. No necesita cuenta.',
+    /** EQB27.1 (H12) · En curso son muchos. */
+    recordatorioEnCurso: 'Cada alumno entra con su nombre. No necesita cuenta.',
     noSeCopio: 'No pudimos copiarlo. Seleccioná el texto y copialo a mano.',
     cerrar: 'Cerrar',
   },

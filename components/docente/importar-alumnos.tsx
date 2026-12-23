@@ -6,11 +6,12 @@ import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { AccionesDelLink, useCursosAbiertos } from '@/components/docente/acciones-del-link'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { armarVista, esArchivoDeExcel, leerLista, TOPE_POR_PEDIDO, type EstadoDeFila } from '@/lib/importar-alumnos'
 import { MENSAJE_SOLO_PARTICULAR, type CuerpoDeBloqueo } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
-import { IMPORTAR_ALUMNOS as T, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { CURSO_POR_LINK, IMPORTAR_ALUMNOS as T, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
@@ -124,6 +125,15 @@ export function ImportarAlumnos({
     previaRef.current?.scrollIntoView?.({ block: 'start', behavior: sinMovimiento ? 'auto' : 'smooth' })
   }, [vista, sinMovimiento])
   const excedeElCupo = Boolean(vista && lectura && lectura.libres !== null && vista.sinCupo.length > 0)
+
+  // EQB27.1 · Curso en el plan gratis: lo que no entra es la carga por nombre; el curso entra completo por su link.
+  const planDelLimite = lectura?.limite?.plan
+  const porLink =
+    excedeElCupo && planDelLimite?.motivo === 'sin_cupo' && planDelLimite.estado === 'gratis' && planDelLimite.modalidad === 'curso' && planDelLimite.tipo !== 'aula'
+      ? planDelLimite
+      : null
+  const cursos = useCursosAbiertos(porLink !== null)
+  const codigoDelCurso = cursos?.find((c) => c.id === destino)?.join_code
 
   function reiniciar() {
     setTexto('')
@@ -330,7 +340,14 @@ export function ImportarAlumnos({
                   ) : (
                     <>
                       <p className="cuerpo-s font-semibold text-texto" data-resumen-titular>{T.resumen.crean(vista.entran.length)}</p>
-                      {excedeElCupo && lectura.libres !== null && (
+                      {porLink && (
+                        <div className="rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" role="alert" data-cupo data-por-link>
+                          <p className="cuerpo font-bold text-texto">{CURSO_POR_LINK.titulo}</p>
+                          <p className="cuerpo-s mt-1 text-texto">{CURSO_POR_LINK.texto(porLink.cupoGratis, porLink.alumnosPorCurso)}</p>
+                          {(cursos === null || (cursos && !codigoDelCurso)) && <p className="cuerpo-s mt-1 text-texto">{CURSO_POR_LINK.noSeLeyo}</p>}
+                        </div>
+                      )}
+                      {!porLink && excedeElCupo && lectura.libres !== null && (
                         <div className="rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" role="alert" data-cupo>
                           <p className="cuerpo-s text-texto">
                             {lectura.frena === 'curso' && lectura.topeCurso
@@ -399,13 +416,18 @@ export function ImportarAlumnos({
                 <Boton variante="secundario" disabled={importando} onClick={() => abrirOCerrar(false)}>
                   {T.cancelar}
                 </Boton>
-                <Boton
-                  className="h-auto min-h-11 whitespace-normal py-2"
-                  disabled={importando || !vista || vista.entran.length === 0}
-                  onClick={() => void importar()}
-                >
-                  {importando ? T.importando : T.confirmar(vista?.entran.length ?? 0)}
-                </Boton>
+                {/* EQB27.1 · Sin lugar por nombre no queda nada que cargar: solo el link. */}
+                {(!porLink || (vista?.entran.length ?? 0) > 0) && (
+                  <Boton
+                    variante={porLink ? 'secundario' : 'principal'}
+                    className="h-auto min-h-11 whitespace-normal py-2"
+                    disabled={importando || !vista || vista.entran.length === 0}
+                    onClick={() => void importar()}
+                  >
+                    {importando ? T.importando : porLink ? CURSO_POR_LINK.soloPorNombre(vista?.entran.length ?? 0) : T.confirmar(vista?.entran.length ?? 0)}
+                  </Boton>
+                )}
+                {porLink && codigoDelCurso && <AccionesDelLink key={codigoDelCurso} nombre={nombreDestino} codigo={codigoDelCurso} soloCopiar={{ etiqueta: CURSO_POR_LINK.copiar }} />}
               </DialogFooter>
             </>
           )}

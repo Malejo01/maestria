@@ -967,7 +967,7 @@ describe('ShareQuizDialog · EQB23.2: el éxito sin ningún alumno', () => {
     await waitFor(() => expect(boton.disabled).toBe(false))
     await waitFor(() => expect(screen.queryByText(/Preparando/)).toBeNull())
     fireEvent.click(boton)
-    await screen.findByText(COMPARTIR_TAREA.lista.recordatorio)
+    await screen.findByText(COMPARTIR_TAREA.lista[modalidad === 'curso' ? 'recordatorioEnCurso' : 'recordatorio'])
     return cerrar
   }
 
