@@ -140,7 +140,7 @@ test.describe('axe · Mis tareas (CH6)', () => {
       // Las tareas llegan después del esqueleto: se mide con la lista dibujada.
       await expect(page.getByRole('heading', { name: 'Tarea uno de CH6' })).toBeVisible({ timeout: 30_000 })
       await page.waitForTimeout(400)
-      for (const pestana of [/^Guardadas \(/, /^Las que probé yo/]) {
+      for (const pestana of [/^Las que armé/, /^Las que probé yo/]) {
         await page.getByRole('tab', { name: pestana }).click()
         await page.waitForTimeout(300)
         const etiqueta = `mis-tareas · oscuro · ${ancho} · ${String(pestana)}`

@@ -1504,11 +1504,11 @@ export const MIS_TAREAS = {
   titulo: 'Mis tareas',
   filtro: 'Filtrar por materia',
   todas: 'Todas las materias',
-  /** EQB30.2 · Incluye las ya mandadas: se llama como la pestaña de Tareas, no «Listas para mandar». */
-  guardadas: (n: number) => `Guardadas (${n})`,
+  /** EQB30.2b · Incluye las ya mandadas y no repite «Guardadas», la pestaña de Tareas. */
+  guardadas: (n: number) => `Las que armé (${n})`,
   hechas: (n: number) => `Las que probé yo (${n})`,
   /** Mientras se lee: sin número. "(0)" sería afirmar algo que todavía no se sabe. */
-  guardadasSinContar: 'Guardadas',
+  guardadasSinContar: 'Las que armé',
   /** EQB17.3 · La tarea cerró en todos los grupos a los que fue entera: los nombra igual que «Mandada a…». */
   cerradaEn: (grupos: string[], v: Vocabulario = vocabularioDe(null)) => `Cerrada en ${grupos.length === 1 ? grupos[0] : listaDeGrupos(grupos, v)}`,
   /** EQB17.3 · Cerrada y mandada a algunos alumnos: «en» no va con personas, se conserva a quiénes. */

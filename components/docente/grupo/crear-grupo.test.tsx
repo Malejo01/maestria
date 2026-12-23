@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { CREAR_GRUPO } from '@/lib/textos'
+import { CARGA_FALLIDA, CREAR_GRUPO, MIS_MATERIAS, PANEL_DOCENTE } from '@/lib/textos'
 import { CrearGrupo } from './crear-grupo'
 import type { TeacherProgram } from '@/lib/types'
 import { CREAR_GRUPO as T } from '@/lib/textos'
@@ -175,5 +175,22 @@ describe('EQB30.2 · sin materias hay salida', () => {
     render(<CrearGrupo materias={[]} materiasLeidas={false} modalidad="curso" abrirAlMontar />)
     expect(screen.queryByRole('link', { name: T.crearMateria })).toBeNull()
     expect(screen.queryByText('Primero creá la materia de este curso.')).toBeNull()
+  })
+})
+
+describe('EQB30.2b · si no se pudieron leer las materias, o se están leyendo', () => {
+  it('error: lo dice y ofrece «Reintentar», sin «Crear materia» ni girador', () => {
+    const reintentar = vi.fn()
+    render(<CrearGrupo materias={[]} materiasConError onReintentarMaterias={reintentar} modalidad="curso" abrirAlMontar />)
+    expect(screen.getByRole('alert').textContent).toContain(CARGA_FALLIDA.titulo(MIS_MATERIAS.queCargamos))
+    expect(screen.queryByRole('link', { name: T.crearMateria })).toBeNull()
+    expect(screen.queryByText(PANEL_DOCENTE.cargando.materias)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: CARGA_FALLIDA.reintentar }))
+    expect(reintentar).toHaveBeenCalledTimes(1)
+  })
+
+  it('mientras lee, el lector de pantalla lo escucha', () => {
+    render(<CrearGrupo materias={[]} materiasLeidas={false} modalidad="curso" abrirAlMontar />)
+    expect(screen.getByText(PANEL_DOCENTE.cargando.materias).closest('[role="status"]')).toBeTruthy()
   })
 })
