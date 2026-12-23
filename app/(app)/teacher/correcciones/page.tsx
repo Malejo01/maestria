@@ -56,7 +56,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   const sinNada = filtro !== null && cortas.length + ensayos.length === 0
   // CE5 · Las listas guardan su estado: con otra clave por filtro, «Ver las de todos» (navegación sin recarga) las vuelve a armar con lo nuevo.
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 py-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6 py-6">
       <PestanasDeTareas activa="corregir" />
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{ENSAYO.correcciones.titulo}</h1>

@@ -7,7 +7,7 @@ export const metadata = { title: TIT.importar }
 /** Ronda W · W3 — Importar preguntas de Moodle (GIFT o Moodle XML) a un cuestionario nuevo. */
 export default function ImportarPage() {
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 py-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6 py-6">
       <PestanasDeTareas activa="importar" />
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{IMPORTAR_MOODLE.titulo}</h1>
