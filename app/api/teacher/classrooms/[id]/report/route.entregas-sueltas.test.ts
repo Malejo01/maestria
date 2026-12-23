@@ -20,11 +20,11 @@ vi.mock('@/lib/db', () => ({
   sql: (strings: TemplateStringsArray) => {
     const texto = strings.join('?')
     // La consulta de alumnos ya excluye las individuales: por eso da 0.
-    if (texto.includes('FROM classroom_members m')) return Promise.resolve([{ member_id: 1, user_id: 'ana', display_name: 'Ana', attempt_count: 0, tareas_hechas: 0, average_score: null, best_score: null, passed_count: 0 }])
+    if (texto.includes('FROM classroom_members m')) return Promise.resolve([{ member_id: 1, user_id: 'ana', display_name: 'Ana', attempt_count: 0, tareas_hechas: 0, average_score: null, best_score: null, passed_count: 0, last_attempt_at: null }, { member_id: 2, user_id: 'beto', display_name: 'Beto', attempt_count: 0, tareas_hechas: 0, average_score: null, best_score: null, passed_count: 0, last_attempt_at: null }])
     if (texto.includes('GROUP BY x.user_id, x.assignment_id')) {
       return Promise.resolve([
-        { user_id: 'ana', assignment_id: 10, mejor: 8, aprobados: 1 },
-        { user_id: 'ana', assignment_id: 11, mejor: '6', aprobados: 1 },
+        { user_id: 'ana', assignment_id: 10, mejor: 8, aprobados: 1, intentos: 2, ultimo: '2026-12-20T15:00:00Z' },
+        { user_id: 'ana', assignment_id: 11, mejor: '6', aprobados: 1, intentos: 1, ultimo: '2026-12-22T15:00:00Z' },
         { user_id: 'ana', assignment_id: 12, mejor: 6 }, // diagnóstico
         { user_id: 'se-fue', assignment_id: 10, mejor: 6 },
       ])
@@ -35,6 +35,7 @@ vi.mock('@/lib/db', () => ({
 }))
 
 import { GET } from './route'
+import { filasVisibles } from '@/lib/planilla-grupo'
 import { filasDelGrupo } from '@/components/docente/grupo/planilla-del-grupo'
 import { informeConSueltas } from '@/components/docente/grupo/informe-con-sueltas'
 
@@ -54,5 +55,18 @@ describe('report · entregas con las mandadas a alumnos sueltos (EQB33.3)', () =
     // Sin transformar (curso), como estaba.
     expect(leido.students[0]).toMatchObject({ tareasHechas: 0, averageScore: null })
     expect(leido.summary).toMatchObject({ tareasEntregadas: 0, groupAverage: null })
+  })
+
+  it('con sus tareas sueltas no figura sin actividad, y la última actividad es el último intento (EQB33.3c)', async () => {
+    const leido = await (await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })).json()
+    const { students, summary } = informeConSueltas(leido)
+    expect(students[0]).toMatchObject({ attemptCount: 3, lastAttemptAt: '2026-12-22T15:00:00Z' })
+    // Beto no hizo nada: es el único sin actividad, en el recuadro y en el filtro.
+    expect(summary!.inactiveCount).toBe(1)
+    const sinActividad = filasVisibles(filasDelGrupo(students), { orden: 'alumno', dir: 'asc', filtro: 'nada', busqueda: '' })
+    expect(sinActividad.map((f) => f.nombre)).toEqual(['Beto'])
+    // Curso, como estaba.
+    expect(leido.students[0]).toMatchObject({ attemptCount: 0, lastAttemptAt: null })
+    expect(leido.summary.inactiveCount).toBe(2)
   })
 })

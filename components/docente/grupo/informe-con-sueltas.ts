@@ -9,6 +9,7 @@ export function informeConSueltas(informe: InformeDelGrupo): InformeDelGrupo {
     summary: s && {
       ...s,
       tareasEntregadas: s.tareasEntregadasConSueltas ?? s.tareasEntregadas,
+      inactiveCount: s.inactiveCountConSueltas ?? s.inactiveCount,
       groupAverage: s.groupAverageConSueltas !== undefined ? s.groupAverageConSueltas : s.groupAverage,
     },
   }

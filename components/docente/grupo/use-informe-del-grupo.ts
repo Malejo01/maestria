@@ -39,7 +39,7 @@ export interface AlumnoDelInforme {
   /** EQB4.2 · La mejor nota del alumno en cada tarea, por id de la tarea del grupo. */
   notasPorTarea?: Record<string, number>
   /** EQB33.3b · Los mismos datos contando las tareas mandadas a alumnos sueltos o elegidos. */
-  conSueltas?: Pick<AlumnoDelInforme, 'tareasHechas' | 'averageScore' | 'bestScore' | 'passedCount'>
+  conSueltas?: Pick<AlumnoDelInforme, 'tareasHechas' | 'averageScore' | 'bestScore' | 'passedCount' | 'attemptCount' | 'lastAttemptAt'>
 }
 
 export interface TemaDelGrupo extends TemaFlojo {
@@ -82,6 +82,7 @@ export interface ResumenDelGrupo {
   /** EQB33.3 · Con las mandadas a alumnos sueltos: lo que muestra la particular. */
   tareasEntregadasConSueltas?: number
   groupAverageConSueltas?: number | null
+  inactiveCountConSueltas?: number
   ejerciciosPractica?: number
   weakTopicCount: number
 }
