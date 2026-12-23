@@ -171,3 +171,26 @@ describe('PlanillaDelGrupo · LS118 · el aviso se anuncia en una región que ya
     vi.unstubAllGlobals()
   })
 })
+
+describe('EQB34.1 · la particular y las tareas sueltas', () => {
+  const suelta = { id: 7, title: 'Solo de Bruno', questionCount: 5, opensAt: null, dueAt: null, maxAttempts: null, submittedCount: 1, pendingCount: 0, attemptCount: 1, averageScore: 9, individual: true }
+  const conSuelta = [alumno(1, 'Ana Pérez'), alumno(2, 'Bruno Quiroga', { notasPorTarea: { '7': 9 } })]
+  const conParticular = (particular: boolean) =>
+    render(
+      <PlanillaDelGrupo grupoId={4} nombreDelGrupo="Álgebra" codigo="XYZ789" alumnos={conSuelta} tareas={[suelta]} otrosGrupos={[]} alCambiar={() => {}} particular={particular} />,
+    )
+
+  it('dice dónde se ven y el número de quien hizo una lleva a su ficha', () => {
+    conParticular(true)
+    expect(screen.getByText(PAGINA_DEL_GRUPO.planilla.sueltasEnPantalla)).toBeTruthy()
+    const link = screen.getByRole('link', { name: PAGINA_DEL_GRUPO.planilla.verCuales(1, 'Bruno Quiroga') })
+    expect(link.getAttribute('href')).toContain('/teacher/alumnos/u2?')
+    expect(screen.queryByRole('link', { name: PAGINA_DEL_GRUPO.planilla.verCuales(1, 'Ana Pérez') })).toBeNull()
+  })
+
+  it('curso: ni nota ni link', () => {
+    conParticular(false)
+    expect(screen.queryByText(PAGINA_DEL_GRUPO.planilla.sueltasEnPantalla)).toBeNull()
+    expect(screen.queryByRole('link', { name: PAGINA_DEL_GRUPO.planilla.verCuales(1, 'Bruno Quiroga') })).toBeNull()
+  })
+})

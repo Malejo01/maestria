@@ -66,6 +66,22 @@ describe('CSV de notas del grupo · EQB4.2', () => {
     expect(ids).toEqual([4])
   })
 
+  it('EQB34.1 · particular: las tareas sueltas que alguien hizo van en columnas al final; en curso, no', () => {
+    const tareas = [
+      tarea(4, 'Para varios', { deVarios: true }),
+      tarea(3, 'Nadie la hizo', { individual: true }),
+      tarea(2, 'Solo de Ana', { individual: true }),
+      tarea(5, 'Diagnóstico suelto', { individual: true, tipo: 'diagnostico' }),
+      tarea(1, 'Del grupo'),
+    ]
+    const alumnos = [alumno('Ana', { '1': 7, '2': 9, '5': 4 }), alumno('Beto', { '4': 6 })]
+    const filas = filasDelCsv(alumnos, tareas, true)
+    expect(filas[0].slice(T.columnas.length)).toEqual(['Del grupo', 'Solo de Ana', 'Para varios'])
+    expect(filas[1].slice(T.columnas.length)).toEqual(['7,0', '9,0', ''])
+    expect(filas[2].slice(T.columnas.length)).toEqual(['', '', '6,0'])
+    expect(filasDelCsv(alumnos, tareas)[0].slice(T.columnas.length)).toEqual(['Del grupo'])
+  })
+
   it('el CSV sigue neutralizando fórmulas, también en el título de la tarea', () => {
     const csv = armarCsv(filasDelCsv([alumno('=HYPERLINK("x")', { '1': 7 })], [tarea(1, '=SUMA(A1)')]))
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`)

@@ -55,6 +55,16 @@ export function tareasConColumna(tareas: TareaDelInforme[]): TareaDelInforme[] {
 }
 
 /**
+ * EQB34.1 · Las mandadas a alumnos sueltos o elegidos que alguno de `alumnos` hizo (sin diagnósticos), de la más vieja
+ * a la más nueva. A la particular «Tareas hechas» se las cuenta (EQB33.3b).
+ */
+export function sueltasHechas(alumnos: AlumnoDelInforme[], tareas: TareaDelInforme[]): TareaDelInforme[] {
+  return tareas
+    .filter((t) => (t.individual || t.deVarios) && t.tipo !== 'diagnostico' && alumnos.some((a) => a.notasPorTarea?.[String(t.id)] !== undefined))
+    .reverse()
+}
+
+/**
  * EQB5.4 · Los encabezados de las columnas por tarea. Si dos tienen el mismo título llevan la fecha de la tarea
  * («Tarea 1 (12/12)»; sin fecha, su número), para que en la planilla no queden dos columnas iguales.
  */
@@ -75,10 +85,11 @@ export function encabezadosDeTareas(columnas: TareaDelInforme[]): string[] {
 
 /**
  * Las filas del CSV, en el orden en que se ven. EQB4.2: después de las columnas de siempre, una por tarea con la mejor
- * nota del alumno (vacía si no la hizo), para no correr las que ya estaban.
+ * nota del alumno (vacía si no la hizo), para no correr las que ya estaban. EQB34.1: a la particular, al final van
+ * también las sueltas que alguien hizo.
  */
-export function filasDelCsv(alumnos: (AlumnoDelInforme & { sinEntrar?: boolean })[], tareas: TareaDelInforme[] = []): string[][] {
-  const columnas = tareasConColumna(tareas)
+export function filasDelCsv(alumnos: (AlumnoDelInforme & { sinEntrar?: boolean })[], tareas: TareaDelInforme[] = [], particular = false): string[][] {
+  const columnas = [...tareasConColumna(tareas), ...(particular ? sueltasHechas(alumnos, tareas) : [])]
   return [
     [...T.columnas, ...encabezadosDeTareas(columnas)],
     ...alumnos.map((alumno) => alumno.sinEntrar ? [
@@ -215,6 +226,10 @@ export function PlanillaDelGrupo({
   const cuantas = useMemo(() => cuantasPorFiltro(todas), [todas])
   const yaEstan = useMemo(() => new Set(alumnos.map((a) => a.userId)), [alumnos])
 
+  const sueltas = useMemo(() => (particular ? sueltasHechas(alumnos, tareas) : []), [particular, alumnos, tareas])
+  const fichaDe = (alumno: AlumnoDelInforme) =>
+    `/teacher/alumnos/${encodeURIComponent(alumno.userId)}?volver=${encodeURIComponent(`/teacher/grupos/${grupoId}`)}&grupo=${encodeURIComponent(nombreDelGrupo)}`
+
   // EQB19.1 · `v` se aplica a la frase sin el nombre: un alumno que se llame «… grupo» no se toca.
   const conNombre = (frase: (nombre: string) => string, nombre: string) => v(frase('\u0000')).replace('\u0000', () => nombre)
   const Q = CONFIRMAR.quitarAlumno
@@ -232,7 +247,7 @@ export function PlanillaDelGrupo({
 
   function descargar() {
     // Lo que se ve, en el orden en que se ve (M4). EQB4.2: el nombre sin caracteres sueltos («notas-eqb-2-a.csv»).
-    descargarCsv(`notas-${nombreDeArchivo(nombreDelGrupo, 'grupo')}.csv`, filasDelCsv(visibles.map((f) => f.alumno), tareas))
+    descargarCsv(`notas-${nombreDeArchivo(nombreDelGrupo, 'grupo')}.csv`, filasDelCsv(visibles.map((f) => f.alumno), tareas, particular))
     setAviso(T.descargadas)
   }
 
@@ -386,7 +401,19 @@ export function PlanillaDelGrupo({
                         {alumno.isVerified && <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={T.verificada} />}
                       </button>
                     </th>
-                    <td className={cn(C.celda, 'tabular-nums')}>{alumno.tareasHechas ?? 0}</td>
+                    <td className={cn(C.celda, 'tabular-nums')}>
+                      {alumno.userId && sueltas.some((t) => alumno.notasPorTarea?.[String(t.id)] !== undefined) ? (
+                        <Link
+                          href={fichaDe(alumno)}
+                          aria-label={T.verCuales(alumno.tareasHechas ?? 0, alumno.displayName)}
+                          className="inline-flex min-h-11 min-w-11 items-center rounded-sm font-semibold text-accion underline hover:text-accion-hover"
+                        >
+                          {alumno.tareasHechas ?? 0}
+                        </Link>
+                      ) : (
+                        (alumno.tareasHechas ?? 0)
+                      )}
+                    </td>
                     <td className={cn(C.celda, 'font-semibold tabular-nums')} title={alumno.averageScore === null ? T.sinTareas : undefined}>
                       {formatScore(alumno.averageScore, false)}
                     </td>
@@ -416,7 +443,7 @@ export function PlanillaDelGrupo({
                       {/* AG2: de la lista del grupo a la ficha; la miga de la ficha vuelve acá. */}
                       {alumno.userId && (
                         <Link
-                          href={`/teacher/alumnos/${encodeURIComponent(alumno.userId)}?volver=${encodeURIComponent(`/teacher/grupos/${grupoId}`)}&grupo=${encodeURIComponent(nombreDelGrupo)}`}
+                          href={fichaDe(alumno)}
                           data-recorrido="grupo-ficha"
                           className="nota mr-1 inline-flex min-h-11 items-center rounded-sm px-1 font-semibold text-accion hover:text-accion-hover"
                         >
@@ -445,6 +472,7 @@ export function PlanillaDelGrupo({
         </>
       )}
 
+      {sueltas.length > 0 && <p className="nota text-texto-suave">{T.sueltasEnPantalla}</p>}
       <p className="nota text-texto-suave">{T.pie}</p>
 
       <Dialog open={porQuitar !== null} onOpenChange={(abre) => !abre && setPorQuitar(null)}>

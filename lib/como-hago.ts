@@ -313,11 +313,44 @@ function enModalidad(accion: AccionDeAyuda, modalidad: Modalidad | null): Accion
   }
 }
 
+/** EQB34.1 · «grupo» es masculino y «materia» femenino: lo que va delante también cambia. */
+const EN_FEMENINO: Record<string, string> = {
+  el: 'la', los: 'las', un: 'una', unos: 'unas', al: 'a la', del: 'de la', este: 'esta', ese: 'esa', estos: 'estas',
+  esos: 'esas', todos: 'todas', nuevo: 'nueva', nuevos: 'nuevas', otro: 'otra', otros: 'otras', mismo: 'misma',
+  ningún: 'ninguna', algún: 'alguna', primer: 'primera',
+}
+const GRUPO_CON_LO_DE_ADELANTE = new RegExp(`(?<![\\p{L}])((?:(?:${Object.keys(EN_FEMENINO).join('|')}) )*)(grupos?)(?![\\p{L}])`, 'giu')
+
+const conMayusculaDe = (original: string, nueva: string) => (original[0] === original[0].toUpperCase() ? nueva[0].toUpperCase() + nueva.slice(1) : nueva)
+
+/**
+ * EQB34.1 · El texto libre de la IA para la particular: los botones que tiene en pantalla (los de EQB32.2), las frases
+ * de la ayuda y, lo que quede, «materia» por «grupo» («Grupos», el menú, es «Alumnos»).
+ */
+function textoDeParticular(texto: string): string {
+  const conBotones = texto
+    .replace(/«(?:Crear (?:grupo|curso)|\+ (?:Grupo|Curso))»|(?<![\p{L}])Crear (?:grupo|curso)(?![\p{L}])/gu, () => PM.particular['crear-grupo'].boton)
+    .replace(/«?Mandar a mi (?:curso|grupo)»?/g, '«Mandar a mis alumnos»')
+  return ayudaEnModalidad(conBotones, 'particular').replace(GRUPO_CON_LO_DE_ADELANTE, (_, antes: string, grupo: string) => {
+    if (!antes && grupo === 'Grupos') return 'Alumnos'
+    const delante = antes.replace(/\p{L}+/gu, (p) => conMayusculaDe(p, EN_FEMENINO[p.toLowerCase()]))
+    return delante + conMayusculaDe(grupo, grupo.toLowerCase() === 'grupos' ? 'materias' : 'materia')
+  })
+}
+
 /** EQB28.3b · La respuesta de la IA como la lee quien pregunta. Los títulos de guía se traducen como se ven en `/ayuda` (EQB29.2). */
 export function respuestaEnModalidad(respuesta: string, modalidad: Modalidad | null): string {
-  if (modalidad !== 'curso') return respuesta
+  if (!modalidad) return respuesta
+  const traducida =
+    modalidad === 'curso'
+      ? ayudaEnModalidad(respuesta, modalidad)
+      : // EQB29.2: los links a las guías quedan como son.
+        respuesta
+          .split(/(\/ayuda\/[\w-]+)/)
+          .map((parte, i) => (i % 2 ? parte : textoDeParticular(parte)))
+          .join('')
   return (
-    ayudaEnModalidad(respuesta, modalidad)
+    traducida
       // La IA puede nombrar las dos formas por su cuenta: al traducir quedan repetidas.
       .replace(/(«[^»]+»)(?: \(o \1[^)]*\)| o \1)/g, '$1')
       .replace(/(?<![\p{L}])([Cc]ursos?) o \1(?![\p{L}])/giu, '$1')

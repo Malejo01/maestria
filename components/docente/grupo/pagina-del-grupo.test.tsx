@@ -388,3 +388,27 @@ describe('PaginaDelGrupo · el curso que no recibe por link (EQB28.2)', () => {
     expect(screen.queryByText(/el link recibe alumnos en un solo curso/)).toBeNull()
   })
 })
+
+describe('EQB34.1 · el informe llega antes que el plan', () => {
+  it('no muestra los números del grupo hasta saber la modalidad', async () => {
+    let soltarPlan: (r: Response) => void = () => {}
+    olvidarLecturas()
+    const summary = { studentCount: 1, inactiveCount: 1, totalAttempts: 0, groupAverage: null, tareasEntregadas: 0, tareasEntregadasConSueltas: 3, inactiveCountConSueltas: 0, weakTopicCount: 0 }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url === '/api/teacher/plan') return new Promise<Response>((res) => (soltarPlan = res))
+        if (url === '/api/teacher/classrooms') return Promise.resolve(new Response(JSON.stringify({ classrooms: [] })))
+        return Promise.resolve(new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary })))
+      }),
+    )
+    dibujar()
+    // Espera fija a propósito: se afirma que los números NO aparecen con el informe ya contestado.
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+    expect(screen.queryByText(T.resumen.resueltos)).toBeNull()
+    expect(screen.getByText(T.alumnosSinDato, { exact: false })).toBeTruthy()
+    await act(async () => soltarPlan(new Response(JSON.stringify({ plan: { modalidad: 'particular' }, renovar: null }))))
+    const etiqueta = await screen.findByText(T.resumen.resueltos)
+    expect(etiqueta.parentElement!.querySelector('dd')!.textContent).toBe('3')
+  })
+})
