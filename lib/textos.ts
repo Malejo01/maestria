@@ -8722,7 +8722,7 @@ export const COMO_HAGO_POR_MODALIDAD = {
     'crear-grupo': {
       titulo: 'Pasarles el link a mis alumnos',
       boton: `«${MIS_GRUPOS.verLink}»`,
-      texto: 'Tocá este botón: cada materia tiene su link, para pasarles a tus alumnos. Si todavía no aparece, sumá un alumno.',
+      texto: 'Tocá este botón: cada materia tiene su link, para pasarles a tus alumnos. Si al entrar no ves tu materia, sumá un alumno.',
       aviso: 'El link es de la materia: primero creá una.',
     },
     'importar-alumnos': {
