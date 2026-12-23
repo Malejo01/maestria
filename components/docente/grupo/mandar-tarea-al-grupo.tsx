@@ -118,7 +118,7 @@ export function MandarTareaAlGrupo({
                 </p>
               )}
               <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
-              <Link href={`/teacher?seccion=tareas&armar=1&materia=${materiaId}`} className="cuerpo-s font-semibold text-accion underline">
+              <Link href={`/teacher?seccion=tareas&armar=1&materia=${materiaId}&grupo=${grupoId}`} className="cuerpo-s font-semibold text-accion underline">
                 {T.armar}
               </Link>
             </div>

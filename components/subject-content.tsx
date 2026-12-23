@@ -7,6 +7,7 @@ import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { listaEnFrase } from '@/lib/elegir-alumnos'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { useSearchParams } from 'next/navigation'
+import { idPositivoDeConsulta } from '@/lib/id-valido'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
 import { tituloDeUnidad } from '@/lib/nombre-de-unidad'
@@ -566,6 +567,15 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     }
   }
 
+  // EQB28.1b · El `&grupo=` de la URL vale para la tarea que se está armando: al dejarla (mandada o no) se saca, así la próxima
+  // no sale con ese curso elegido. `replaceState` y no el router: es la misma pantalla y Next actualiza `useSearchParams`.
+  const soltarElCurso = () => {
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has('grupo')) return
+    url.searchParams.delete('grupo')
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+  }
+
   const handleExportPendingShare = async (formato: FormatoMoodle) => {
     if (!pendingSharedQuiz) {
       toast({ title: 'No hay cuestionario para exportar', description: 'Generá o seleccioná un cuestionario primero.' })
@@ -577,6 +587,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       const fileName = await exportarParaMoodleAlPedirlo(pendingSharedQuiz, formato)
       toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(fileName) })
       setShowShareDialog(false)
+      soltarElCurso()
     } catch (error) {
       toast({
         title: ERRORES.exportarMoodle.titulo,
@@ -603,10 +614,15 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       <DialogoDeLimite bloqueo={bloqueoPlan} onCerrar={() => setBloqueoPlan(null)} />
       <ShareQuizDialog
         open={showShareDialog}
-        onOpenChange={setShowShareDialog}
+        onOpenChange={(abierto) => {
+          setShowShareDialog(abierto)
+          if (!abierto) soltarElCurso()
+        }}
         onExportMoodle={handleExportPendingShare}
         isExporting={isExportingMoodle}
         quiz={pendingSharedQuiz}
+        // EQB28.1: `&grupo=` llega del curso desde el que se pidió armar; el diálogo ignora el que no sea de la materia o esté cerrado.
+        grupoInicial={idPositivoDeConsulta(parametrosDeLaUrl?.get('grupo'))}
         // EQB16.2b: la tarea recién armada no trae «mandadas»; volver a mandarla a ciegas borraría fechas e intentos.
         leerSiYaEsta
       />
@@ -636,7 +652,10 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
           }}
           resolverMateria={resolveTeacherProgramId}
           cuerpoParaAgregar={revision.base}
-          alCerrar={() => setRevision(null)}
+          alCerrar={() => {
+            setRevision(null)
+            soltarElCurso()
+          }}
           alCrearBorrador={(quiz) => addTeacherQuiz(quiz)}
           alCambiar={(quiz) => updateTeacherQuiz(quiz.id, quiz)}
           alGuardar={(quiz) => updateTeacherQuiz(quiz.id, { ...quiz, borrador: false })}

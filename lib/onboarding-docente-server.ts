@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
+import type { CursoAbierto } from '@/lib/agregar-alumno'
 import { calcularOnboarding, contarTemas, type EstadoOnboarding } from '@/lib/onboarding-docente'
 
 export type OnboardingDocente = EstadoOnboarding
@@ -96,6 +97,28 @@ export async function grupoAbiertoDe(
     ? { id: Number(existentes[0].id), nombre: existentes[0].name, codigo: existentes[0].join_code }
     : null
   return { materia: programa, grupo }
+}
+
+/** EQB28.1 · Todos los grupos abiertos de una materia de la docente: con dos o más, el alta pregunta a cuál. */
+export async function gruposAbiertosDe(teacherId: string, teacherProgramId: number): Promise<GrupoDeLaMateria[]> {
+  const filas = (await sql`
+    SELECT id, name, join_code
+    FROM classrooms
+    WHERE teacher_id = ${teacherId} AND teacher_program_id = ${teacherProgramId} AND status = 'open'
+    ORDER BY created_at ASC, id ASC
+  `) as { id: number; name: string; join_code: string }[]
+  return filas.map((f) => ({ id: Number(f.id), nombre: f.name, codigo: f.join_code }))
+}
+
+/** EQB28.1 · Los cursos abiertos de la docente, para el campo «Curso» de «Agregar alumno». */
+export async function cursosAbiertosDelDocente(teacherId: string): Promise<CursoAbierto[]> {
+  const filas = (await sql`
+    SELECT id, name, teacher_program_id
+    FROM classrooms
+    WHERE teacher_id = ${teacherId} AND status = 'open'
+    ORDER BY name ASC, id ASC
+  `) as { id: number; name: string; teacher_program_id: number }[]
+  return filas.map((f) => ({ id: Number(f.id), nombre: f.name, materiaId: Number(f.teacher_program_id) }))
 }
 
 export async function asegurarGrupoDe(

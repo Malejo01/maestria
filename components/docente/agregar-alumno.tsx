@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { Check, ChevronDown, Copy } from 'lucide-react'
 import { Cargando } from '@/components/sistema/cargando'
@@ -27,8 +27,10 @@ import {
   etiquetaDeGrado,
   materiaInicial,
   ordenarMaterias,
+  revisarCurso,
   validarAlta,
   type CampoDelAlta,
+  type CursoAbierto,
   type EleccionDeMateria,
   type MateriaDelDocente,
 } from '@/lib/agregar-alumno'
@@ -41,6 +43,7 @@ const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre
 const CAMPO =
   'h-12 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
+const SIN_CURSOS: CursoAbierto[] = []
 
 /**
  * Agregar a un alumno: alcanza con su nombre y la materia. Qué prepara y para
@@ -61,6 +64,7 @@ export function AgregarAlumno({
   materias,
   alAgregar,
   hayLa051 = false,
+  cursos = SIN_CURSOS,
 }: {
   abierto: boolean
   onCambiar: (abierto: boolean) => void
@@ -70,6 +74,8 @@ export function AgregarAlumno({
   alAgregar: () => void
   /** La válvula de la 051: sin ella no hay «Otra materia» ni «Qué prepara». */
   hayLa051?: boolean
+  /** EQB28.1: los cursos abiertos (vacío para la particular). Con dos o más en la materia elegida, hay que elegir uno. */
+  cursos?: CursoAbierto[]
 }) {
   const id = useId()
   const lista: MateriaDelDocente[] = useMemo(
@@ -90,6 +96,7 @@ export function AgregarAlumno({
   const [eleccion, setEleccion] = useState<'nueva' | number | null | undefined>(undefined)
   const reducirMovimiento = useReducedMotion()
   const [nombreNueva, setNombreNueva] = useState('')
+  const [cursoElegido, setCursoElegido] = useState<number | null>(null)
   const [masDatos, setMasDatos] = useState(false)
   const [preparacion, setPreparacion] = useState<Preparacion>(PREPARACION_VACIA)
   const [errores, setErrores] = useState<Partial<Record<CampoDelAlta, string>>>({})
@@ -120,6 +127,22 @@ export function AgregarAlumno({
   const nivelMostrado = existente?.nivel ?? nivel
   const gradoMostrado = existente?.nivel ? existente.grado : grado
   const ordenadas = ordenarMaterias(lista, null, null)
+  const cursosDeLaMateria = existente ? cursos.filter((c) => c.materiaId === existente.id) : []
+  const pideCurso = cursosDeLaMateria.length >= 2
+  // Uno de otra materia (cambió después de elegirlo) no cuenta.
+  const curso = pideCurso && cursosDeLaMateria.some((c) => c.id === cursoElegido) ? cursoElegido : null
+  // EQB28.1b · El 400 del curso llega después de un `await`: el foco va en un efecto, y si el campo todavía no está (se está
+  // releyendo la lista de cursos) va cuando aparece. El ref hace que se lleve una sola vez.
+  const focoAlCurso = useRef(false)
+  const [pedidoDeFoco, setPedidoDeFoco] = useState(0)
+  useEffect(() => {
+    if (!focoAlCurso.current) return
+    const campo = document.getElementById(`${id}-curso`)
+    if (!campo) return
+    focoAlCurso.current = false
+    campo.focus()
+    campo.scrollIntoView({ block: 'center', behavior: reducirMovimiento ? 'auto' : 'smooth' })
+  }, [pedidoDeFoco, pideCurso, id, reducirMovimiento])
 
   function cerrar(siguiente: boolean) {
     // Con el pedido en vuelo no se cierra: al reabrir quedaría el «listo» de otro alumno.
@@ -131,6 +154,8 @@ export function AgregarAlumno({
       setGrado(null)
       setEleccion(undefined)
       setNombreNueva('')
+      setCursoElegido(null)
+      focoAlCurso.current = false
       setMasDatos(false)
       setPreparacion(PREPARACION_VACIA)
       setErrores({})
@@ -166,6 +191,8 @@ export function AgregarAlumno({
 
   function elegirMateria(valor: string) {
     limpiarError('materia')
+    limpiarError('curso')
+    focoAlCurso.current = false
     if (valor === '') return setEleccion(null)
     if (valor === 'nueva') {
       // Nivel y año arrancan vacíos: no se heredan de la materia anterior.
@@ -195,11 +222,12 @@ export function AgregarAlumno({
       nivel: `${id}-nivel-0`,
       grado: `${id}-grado`,
       materia: esNueva ? `${id}-materia-nueva` : `${id}-materia`,
+      curso: `${id}-curso`,
       preparacion: `${id}-otro`,
       fecha: `${id}-fecha`,
     }
     // Orden visual del formulario: nombre, materia (o su nombre si es nueva), nivel, año, preparación, fecha.
-    const primero = (['nombre', 'materia', 'nivel', 'grado', 'preparacion', 'fecha'] as const).find((c) => e[c])
+    const primero = (['nombre', 'materia', 'curso', 'nivel', 'grado', 'preparacion', 'fecha'] as const).find((c) => e[c])
     if (!primero) return
     requestAnimationFrame(() => {
       const campo = document.getElementById(destino[primero])
@@ -220,10 +248,12 @@ export function AgregarAlumno({
       { nombre, nivel: nivelMostrado, grado: gradoMostrado, materia, preparacion },
       { materias: lista, hayLa051 },
     )
-    if (!revisado.ok) {
-      setErrores(revisado.errores)
+    const delCurso = revisarCurso(cursosDeLaMateria, curso)
+    if (!revisado.ok || !delCurso.ok) {
+      const todos = { ...(revisado.ok ? {} : revisado.errores), ...(delCurso.ok ? {} : { curso: delCurso.error }) }
+      setErrores(todos)
       setError(null)
-      irAlPrimerError(revisado.errores)
+      irAlPrimerError(todos)
       return
     }
     setErrores({})
@@ -242,12 +272,22 @@ export function AgregarAlumno({
           grado: nueva?.grado,
           materia: nueva ? { tipo: 'nueva', nombre: nueva.nombre } : datos.materia,
           preparacion: datos.preparacion ?? undefined,
+          grupoId: delCurso.id ?? undefined,
         }),
       })
       const data = await res.json().catch(() => null)
       const frenado = res.status === 402 ? leerBloqueo(data) : null
       if (frenado) {
         setBloqueo(frenado)
+        return
+      }
+      // EQB28.1: los cursos cambiaron desde que se leyó la lista (otra pestaña): se releen y el campo se pone al día.
+      if (res.status === 400 && data?.errores?.curso) {
+        setCursoElegido(null)
+        setErrores({ curso: String(data.errores.curso) })
+        focoAlCurso.current = true
+        setPedidoDeFoco((n) => n + 1)
+        alAgregar()
         return
       }
       if (!res.ok) throw new Error(data?.error || T.fallo)
@@ -403,6 +443,34 @@ export function AgregarAlumno({
                 </select>
                 {!esNueva && <ErrorDeCampo id={`${id}-materia-error`} texto={errores.materia} />}
               </div>
+
+              {pideCurso && (
+                <div>
+                  <label htmlFor={`${id}-curso`} className={ETIQUETA}>
+                    {T.curso.etiqueta}
+                  </label>
+                  <select
+                    id={`${id}-curso`}
+                    value={curso ?? ''}
+                    onChange={(evento) => {
+                      limpiarError('curso')
+                      setCursoElegido(Number(evento.target.value) || null)
+                    }}
+                    aria-required="true"
+                    aria-invalid={Boolean(errores.curso)}
+                    aria-describedby={errores.curso ? `${id}-curso-error` : undefined}
+                    className={CAMPO}
+                  >
+                    {curso === null && <option value="">{T.curso.elegir}</option>}
+                    {cursosDeLaMateria.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  <ErrorDeCampo id={`${id}-curso-error`} texto={errores.curso} />
+                </div>
+              )}
 
               {esNueva && (
                 <div>
@@ -566,9 +634,10 @@ export function AgregarAlumno({
                 </div>
               )}
 
-              {error && (
+              {/* Sin el campo a la vista (la lista de cursos cambió), el error del curso se dice acá. */}
+              {(error || (!pideCurso && errores.curso)) && (
                 <p className="nota text-flojo" role="alert">
-                  {error}
+                  {error ?? errores.curso}
                 </p>
               )}
 
