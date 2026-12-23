@@ -29,7 +29,7 @@
  */
 
 import type { PasoDelRecorrido } from '@/lib/recorrido'
-import { PRIMEROS_PASOS as T } from '@/lib/textos'
+import { PRIMEROS_PASOS as T, vocabularioDe } from '@/lib/textos'
 import type { Almacen } from '@/lib/almacen-local'
 
 export const PASOS =['temario', 'alumno', 'cuestionario', 'asignar', 'ficha'] as const
@@ -62,7 +62,10 @@ const PASO_QUE_FALTA: Record<Exclude<Paso, 'temario'>, Paso> = {
  */
 export function textosDelPaso(paso: Paso, modalidad: 'particular' | 'curso' | null): { titulo: string; detalle: string; globo: string } {
   const base = T.pasos[paso]
-  if (paso === 'asignar' && modalidad === 'particular') return { ...T.pasos.asignar.particular }
+  if (paso === 'asignar' && modalidad === 'particular') {
+    const { titulo, detalle, globo } = T.pasos.asignar.particular
+    return { titulo, detalle, globo }
+  }
   return { titulo: base.titulo, detalle: base.detalle, globo: base.globo }
 }
 
@@ -78,12 +81,18 @@ export function pasoDelRecorrido(paso: Paso, conAviso = true, modalidad: 'partic
   return {
     ...base,
     sinObjetivo: {
-      texto: T.pasos[paso].sinObjetivo,
+      texto: avisoSinBoton(paso, modalidad),
       ...(faltante
         ? { accion: { texto: T.irAlPaso(PASOS.indexOf(faltante) + 1), paso: pasoDelRecorrido(faltante, false) } }
         : {}),
     },
   }
+}
+
+/** EQB23.2 · «Mandar a mi grupo» solo lo lee quien tiene grupo (o curso). */
+function avisoSinBoton(paso: Paso, modalidad: 'particular' | 'curso' | null): string {
+  if (paso === 'asignar' && modalidad === 'particular') return T.pasos.asignar.particular.sinObjetivo
+  return vocabularioDe(modalidad)(T.pasos[paso].sinObjetivo)
 }
 
 /** Lo que hay que saber del docente para deducir en qué paso está. */
@@ -92,7 +101,7 @@ export interface DatosOnboarding {
   materias: number
   /** Temas sumados en todas sus materias: una materia sin temas todavía no tiene temario. */
   temas: number
-  /** Personas activas en sus grupos, sin contarlo a él. */
+  /** Personas activas en sus grupos más las invitadas que no entraron, sin contarlo a él. */
   alumnos: number
   /** Cuestionarios guardados que ya revisó y aprobó (los que esperan su OK no cuentan). */
   tareasAprobadas: number
@@ -121,7 +130,8 @@ export function calcularOnboarding(datos: DatosOnboarding): EstadoOnboarding {
     alumno: datos.alumnos > 0,
     // Mandar una tarea es haberla aprobado: ya pasó por la revisión.
     cuestionario: datos.tareasAprobadas > 0 || mandada,
-    asignar: mandada,
+    // EQB23.2 (H2): sin alumno ni invitación la tarea no le llegó a nadie.
+    asignar: mandada && datos.alumnos > 0,
     ficha: datos.intentos > 0,
   }
   const siguiente = PASOS.find((paso) => !hechos[paso]) ?? null

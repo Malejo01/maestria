@@ -907,7 +907,8 @@ describe('ShareQuizDialog · EQB16.2 · decisión 20 en todos los pasos', () => 
           await grupos
           return json({ classrooms: [GRUPO] })
         }
-        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        // Dos en la materia: ni «sin alumnos» (EQB23.2) ni el caso de uno solo (AU6c).
+        if (url === '/api/teacher/alumnos') return json({ alumnos: ALUMNOS.map((a) => ({ ...a, materias: [{ id: 3 }] })) })
         return json({ ok: true })
       }),
     )
@@ -939,6 +940,54 @@ describe('ShareQuizDialog · EQB16.2 · decisión 20 en todos los pasos', () => 
       titulo: 'La tarea ya está en el curso.',
       detalle: 'Pasales el link para que entren. Quien ya está en el curso la ve en Mis tareas.',
     })
+  })
+})
+
+/** EQB23.2 (H2) · Mandar sin ningún alumno: el diálogo lo dice y ofrece el alta. */
+describe('ShareQuizDialog · EQB23.2: el éxito sin ningún alumno', () => {
+  const GRUPO = { id: 4, name: 'Matemática', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 0 }
+  const S = COMPARTIR_TAREA.lista.sinAlumnos
+
+  const mandar = async (modalidad: 'particular' | 'curso', alumnos: unknown[] | null) => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status })
+        if (url === '/api/teacher/plan') return json({ plan: { modalidad }, renovar: null })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return alumnos ? json({ alumnos }) : json({}, 500)
+        return json({ ok: true })
+      }),
+    )
+    const cerrar = vi.fn()
+    render(<ShareQuizDialog open onOpenChange={cerrar} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    await waitFor(() => expect(screen.queryByText(/Preparando/)).toBeNull())
+    fireEvent.click(boton)
+    await screen.findByText(COMPARTIR_TAREA.lista.recordatorio)
+    return cerrar
+  }
+
+  it('particular sin alumnos ni invitaciones: texto propio y «Agregar alumno»', async () => {
+    const cerrar = await mandar('particular', [])
+    expect(screen.getByText(S.detalle)).toBeTruthy()
+    const enlace = screen.getByRole('link', { name: S.agregar })
+    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=alumnos&agregar=1')
+    fireEvent.click(enlace)
+    expect(cerrar).toHaveBeenCalledWith(false)
+  })
+
+  it.each([
+    ['con un alumno', 'particular' as const, [{ nombre: 'Ana Pérez', materias: [{ id: 3 }] }]],
+    ['en curso', 'curso' as const, []],
+    ['si no se pudo leer la lista', 'particular' as const, null],
+  ])('%s: como siempre', async (_, modalidad, alumnos) => {
+    await mandar(modalidad, alumnos)
+    expect(screen.queryByText(S.detalle)).toBeNull()
+    expect(screen.queryByRole('link', { name: S.agregar })).toBeNull()
   })
 })
 

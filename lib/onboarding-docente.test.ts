@@ -17,6 +17,29 @@ import {
 const nada: DatosOnboarding = { materias: 0, temas: 0, alumnos: 0, tareasAprobadas: 0, tareasMandadas: 0, intentos: 0 }
 const con = (parcial: Partial<DatosOnboarding>) => calcularOnboarding({ ...nada, ...parcial })
 
+describe('calcularOnboarding · EQB23.2 (H2): «asignar» pide a quién', () => {
+  it('con una tarea mandada y ningún alumno ni invitación, «asignar» sigue sin hacer', () => {
+    const estado = con({ tareasMandadas: 1, alumnos: 0 })
+    expect(estado.hechos).toMatchObject({ cuestionario: true, asignar: false })
+  })
+  it('con un alumno (o invitación) y la tarea mandada, hecho', () => {
+    expect(con({ tareasMandadas: 1, alumnos: 1 }).hechos.asignar).toBe(true)
+    expect(con({ tareasMandadas: 0, alumnos: 1 }).hechos.asignar).toBe(false)
+  })
+})
+
+describe('pasoDelRecorrido · EQB23.2: el aviso de «asignar» por modalidad', () => {
+  it('particular no habla de grupo', () => {
+    const texto = pasoDelRecorrido('asignar', true, 'particular').sinObjetivo?.texto
+    expect(texto).not.toMatch(/grupo/i)
+    expect(texto).toContain('tu alumno')
+  })
+  it('curso dice curso, y sin modalidad queda como estaba', () => {
+    expect(pasoDelRecorrido('asignar', true, 'curso').sinObjetivo?.texto).toContain('«Mandar a mi curso»')
+    expect(pasoDelRecorrido('asignar').sinObjetivo?.texto).toContain('«Mandar a mi grupo»')
+  })
+})
+
 describe('calcularOnboarding (AM7: cinco pasos)', () => {
   it('un docente recién llegado no tiene ningún paso y empieza por el temario', () => {
     const estado = con({})
@@ -44,7 +67,7 @@ describe('calcularOnboarding (AM7: cinco pasos)', () => {
   })
 
   it('mandar una tarea implica que ya estaba aprobada', () => {
-    const estado = con({ tareasMandadas: 1 })
+    const estado = con({ tareasMandadas: 1, alumnos: 1 })
     expect(estado.hechos).toMatchObject({ cuestionario: true, asignar: true })
   })
 
