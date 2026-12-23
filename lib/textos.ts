@@ -31,8 +31,8 @@ export const VOCABULARIO = {
   /** No "ventana de disponibilidad". */
   desde: 'Desde',
   hasta: 'Hasta',
-  /** No "diseño curricular". La jurisdicción no se muestra nunca. */
-  planOficial: 'plan oficial de la provincia',
+  /** No "diseño curricular". La provincia sale de `DEFAULT_JURISDICTION`. */
+  planOficial: `plan oficial de ${DEFAULT_JURISDICTION}`,
   /** No "perfil pedagógico". */
   comoDasLaMateria: 'cómo das la materia',
 } as const
@@ -1194,7 +1194,7 @@ export const WIZARD_TEMARIO = {
     escribirAMano: 'O escribir los temas a mano',
   },
   plan: {
-    titulo: 'Elegir del plan oficial de la provincia',
+    titulo: `Elegir del plan oficial de ${DEFAULT_JURISDICTION}`,
     buscar: 'Buscar tema…',
     cargando: 'Cargando temas…',
     sinResultados: 'No se encontraron temas para esa búsqueda.',
@@ -1218,7 +1218,7 @@ export const WIZARD_TEMARIO = {
   panel: {
     titulo: 'Tu temario',
     vacio:
-      'Todavía no armaste unidades. Abrí "Elegir del plan oficial de la provincia" o "Agregar temas personalizados" para empezar.',
+      `Todavía no armaste unidades. Abrí "Elegir del plan oficial de ${DEFAULT_JURISDICTION}" o "Agregar temas personalizados" para empezar.`,
     /** BM2j · El plan oficial ya está desplegado: no se manda a abrir lo que está abierto. */
     vacioConPlanAbierto: 'Todavía no armaste unidades. Elegí temas del plan oficial o agregá temas personalizados.',
     nombreUnidad: 'Nombre de la unidad',
@@ -2523,6 +2523,9 @@ export const PAGINA_DEL_GRUPO = {
         /** Sin «En vivo» no se sabe si empezó: quien no entregó dice «—». */
         noSeSabe: '—',
       },
+      /** EQB31.2 · «Quién falta» y la cabecera cuentan a los invitados que no entraron; la tabla y sus filtros, no. */
+      invitadosFueraDeLaTabla: (n: number) =>
+        n === 1 ? 'La tabla no lista a 1 invitado que todavía no entró.' : `La tabla no lista a los ${n} invitados que todavía no entraron.`,
       /** EQB3.2 · Sobre la tabla: «Quién falta (14): 5 empezaron y 9 no la abrieron». */
       faltanResumen: (total: number, empezaron: number, sinAbrir: number) => {
         const partes = [

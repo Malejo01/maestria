@@ -86,12 +86,14 @@ function MuroDelCurso({
   cupoGratis,
   alumnosPorCurso,
   destino,
+  materiaDelAlta,
   alIr,
   onVolver,
 }: {
   cupoGratis: number
   alumnosPorCurso: number
   destino: number | null | undefined
+  materiaDelAlta?: number
   alIr?: () => void
   onVolver: () => void
 }) {
@@ -110,7 +112,7 @@ function MuroDelCurso({
         <DialogDescription className="text-texto">{CURSO_DEL_ALTA.porNombre(cupoGratis)}</DialogDescription>
         <p className="cuerpo-s text-texto">{CURSO_DEL_ALTA.sinCurso}</p>
         <Boton asChild>
-          <Link href="/teacher?seccion=alumnos&vista=grupos&crear=grupo" onClick={alIr}>
+          <Link href={`/teacher?seccion=alumnos&vista=grupos&crear=grupo${materiaDelAlta ? `&materia=${materiaDelAlta}` : ''}`} onClick={alIr}>
             {CURSO_DEL_ALTA.crearCurso}
           </Link>
         </Boton>
@@ -181,13 +183,15 @@ interface MuroProps {
   alumnosPorCurso?: number
   /** EQB29.1 · El curso donde iba a quedar el alumno del alta; null: su materia no tiene ninguno. Sin alta (la campanita), ausente. */
   destino?: number | null
+  /** EQB31.2 · La materia del alta, para que «Crear el curso» la traiga elegida. */
+  materiaDelAlta?: number
   /** EQB29.1 · Antes de ir a los planes (se cierra el diálogo del alta). */
   alIr?: () => void
   onVolver: () => void
 }
 
-export function MuroDelTercerAlumno({ modalidad, alumnosPorCurso = alumnosMaximosPorCurso(), destino, alIr, ...props }: MuroProps) {
-  if (modalidad === 'curso') return <MuroDelCurso cupoGratis={props.cupoGratis} alumnosPorCurso={alumnosPorCurso} destino={destino} alIr={alIr} onVolver={props.onVolver} />
+export function MuroDelTercerAlumno({ modalidad, alumnosPorCurso = alumnosMaximosPorCurso(), destino, materiaDelAlta, alIr, ...props }: MuroProps) {
+  if (modalidad === 'curso') return <MuroDelCurso cupoGratis={props.cupoGratis} alumnosPorCurso={alumnosPorCurso} destino={destino} materiaDelAlta={materiaDelAlta} alIr={alIr} onVolver={props.onVolver} />
   return <MuroConOferta {...props} />
 }
 

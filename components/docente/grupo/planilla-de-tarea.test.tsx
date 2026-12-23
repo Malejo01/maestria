@@ -428,3 +428,25 @@ describe('PlanillaDeTarea · EQB30.2 · sin destinatarios', () => {
     expect(container.querySelector('[data-en-vivo-doble]')).toBeTruthy()
   })
 })
+
+describe('PlanillaDeTarea · EQB31.2 · la tabla dice a quiénes no lista', () => {
+  const alumnos = [{ memberId: 1, userId: 'u1', nombre: 'Carla', verificado: true, intentos: 0, mejor: null, promedio: null, ultimo: null }]
+  const responder = (invitados: { id: number; nombre: string }[]) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos, invitados }), { status: 200 })))
+
+  it.each([
+    [2, 'La tabla no lista a los 2 invitados que todavía no entraron.'],
+    [1, 'La tabla no lista a 1 invitado que todavía no entró.'],
+  ])('con %i sin entrar lo dice', async (n, texto) => {
+    responder([{ id: 1, nombre: 'Ana' }, { id: 2, nombre: 'Bruno' }].slice(0, n))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Tarea" />)
+    expect(await screen.findByText(texto)).toBeTruthy()
+  })
+
+  it('sin invitados no agrega nada', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos: [...alumnos, { ...alumnos[0], memberId: 2, userId: 'u2', nombre: 'Dani' }], invitados: [] }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Tarea" />)
+    await screen.findByRole('table')
+    expect(screen.queryByText(/La tabla no lista/)).toBeNull()
+  })
+})

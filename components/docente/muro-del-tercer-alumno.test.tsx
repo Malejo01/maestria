@@ -155,6 +155,16 @@ describe('MuroDelTercerAlumno según la modalidad', () => {
     expect(pedidos).not.toContain('/api/teacher/classrooms')
   })
 
+  it('EQB31.2 · el link lleva la materia del alta', () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <MuroDelTercerAlumno cupoGratis={2} precioBloque={null} modalidad="curso" alumnosPorCurso={35} destino={null} materiaDelAlta={7} onVolver={vi.fn()} />
+        </DialogContent>
+      </Dialog>,
+    )
+    expect(screen.getByRole('link', { name: CURSO_DEL_ALTA.crearCurso }).getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=grupos&crear=grupo&materia=7')
+  })
   it('curso sin ningún curso abierto: lo dice', async () => {
     montar('curso', [])
     expect(await screen.findByText(CURSO_POR_LINK.sinCurso)).toBeTruthy()

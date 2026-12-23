@@ -40,12 +40,15 @@ export function textosDelLimite(bloqueo: CuerpoDeBloqueo): { titulo: string; det
 export function PantallaDeLimite({
   bloqueo,
   destino,
+  materiaDelAlta,
   alIr,
   onVolver,
 }: {
   bloqueo: CuerpoDeBloqueo
   /** EQB29.1 · El curso del alta que se frenó, para el muro. */
   destino?: number | null
+  /** EQB31.2 · La materia de ese alta. */
+  materiaDelAlta?: number
   alIr?: () => void
   onVolver: () => void
 }) {
@@ -54,7 +57,7 @@ export function PantallaDeLimite({
   // lo que ya practicaron sus 2, y después la oferta del bloque de 5.
   if (esMuroDelTercerAlumno(bloqueo)) {
     const bloque = plan.siguiente?.nivel === 1 ? (plan.siguiente.mensual?.monto ?? null) : null
-    return <MuroDelTercerAlumno cupoGratis={plan.cupoGratis} precioBloque={bloque} modalidad={plan.modalidad} alumnosPorCurso={plan.alumnosPorCurso} destino={destino} alIr={alIr} onVolver={onVolver} />
+    return <MuroDelTercerAlumno cupoGratis={plan.cupoGratis} precioBloque={bloque} modalidad={plan.modalidad} alumnosPorCurso={plan.alumnosPorCurso} destino={destino} materiaDelAlta={materiaDelAlta} alIr={alIr} onVolver={onVolver} />
   }
   const { titulo, detalle } = textosDelLimite(bloqueo)
   const conBarra = plan.motivo === 'tope_cuestionarios' || (plan.motivo === 'sin_cupo' && plan.cupo !== null)

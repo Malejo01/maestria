@@ -17,7 +17,7 @@
  *
  * Todo esto es puro.
  */
-import { vocabularioDe } from '@/lib/textos'
+import { MIS_GRUPOS, vocabularioDe } from '@/lib/textos'
 import type { Modalidad } from '@/lib/modalidad'
 
 export const GUIAS = [
@@ -121,10 +121,34 @@ const MENU_DE_CURSO: readonly (readonly [string, string])[] = [
   ['**Alumnos**', '**Grupos** › **Ver todos tus alumnos**'],
 ]
 
+/** EQB31.2 · La particular no tiene «Grupos» en su menú: a cada materia se llega desde «Alumnos», por su link. */
+const MENU_DE_PARTICULAR: readonly (readonly [string, string])[] = [
+  ['Abrí tu grupo desde **Grupos**, en la lista de **Alumnos**.', `En **Alumnos**, tocá **${MIS_GRUPOS.verLink}** y abrí tu materia.`],
+  ['Abrí tu grupo y entrá', `En **Alumnos**, tocá **${MIS_GRUPOS.verLink}**, abrí tu materia y entrá`],
+  ['**Alumnos** o **Grupos**', '**Alumnos**'],
+  [' al grupo como invitaciones', ' como invitaciones'],
+  ['quién ya está en el grupo', 'quién ya está'],
+]
+
+const cambiar = (texto: string, cambios: readonly (readonly [string, string])[]) => cambios.reduce((s, [de, a]) => s.replaceAll(de, a), texto)
+
+function guiaDeParticular(guia: GuiaLeida): GuiaLeida {
+  const t = (texto: string) => cambiar(texto, MENU_DE_PARTICULAR)
+  const vaAGrupos = guia.accionTexto === 'Ir a Grupos'
+  return {
+    ...guia,
+    resumen: t(guia.resumen),
+    accion: vaAGrupos ? '/teacher?seccion=alumnos&vista=alumnos' : guia.accion,
+    accionTexto: vaAGrupos ? 'Ir a Alumnos' : guia.accionTexto,
+    partes: guia.partes.map((p) => (p.tipo === 'texto' ? { ...p, markdown: t(p.markdown) } : p)),
+  }
+}
+
 /** EQB29.2 · La guía que se muestra: con modalidad curso, «curso» donde el archivo dice «grupo». */
 export function guiaEnModalidad(guia: GuiaLeida, modalidad: Modalidad | null): GuiaLeida {
+  if (modalidad === 'particular') return guiaDeParticular(guia)
   if (modalidad !== 'curso') return guia
-  const t = (texto: string) => ayudaEnModalidad(MENU_DE_CURSO.reduce((s, [de, a]) => s.replaceAll(de, a), texto), modalidad)
+  const t = (texto: string) => ayudaEnModalidad(cambiar(texto, MENU_DE_CURSO), modalidad)
   const vaAAlumnos = guia.accionTexto === 'Ir a Alumnos'
   return {
     ...guia,

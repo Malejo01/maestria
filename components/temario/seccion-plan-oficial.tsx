@@ -19,7 +19,7 @@ export interface EjeDelPlan {
   temas: string[]
 }
 
-/** «Elegir del plan oficial de la provincia»: ejes y temas del diseño curricular. */
+/** «Elegir del plan oficial de Salta»: ejes y temas del diseño curricular. */
 export function SeccionPlanOficial({
   nivel,
   grado,
