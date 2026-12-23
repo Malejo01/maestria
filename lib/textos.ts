@@ -8585,3 +8585,15 @@ export const ADMIN_EL_PILOTO = {
     sinCursos: 'Todavía no armó ningún curso.',
   },
 } as const
+
+/** EQB23.3 · La X de la cabecera fija de Crear materia. */
+export const CABECERA_DE_CREAR_MATERIA = {
+  cerrar: 'Cerrar',
+}
+
+/** EQB23.3 · El aviso de Armar recién creada la primera materia. */
+export const MATERIA_CREADA_EN_ARMAR = {
+  etiqueta: 'Materia creada',
+  texto: 'Materia creada. Ahora elegí los temas de tu primera tarea.',
+  entendido: 'Entendido',
+}

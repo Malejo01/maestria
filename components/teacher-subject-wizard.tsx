@@ -7,9 +7,10 @@ import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { useBorradorLocal } from '@/hooks/use-borrador-local'
 import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
 import { useAperturas } from '@/lib/use-aperturas'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
-import { AlertCircle, Check } from 'lucide-react'
+import { AlertCircle, Check, X } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useReducedMotion } from 'framer-motion'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { normalizeTopicKey } from '@/components/temario/clave-de-tema'
@@ -39,7 +40,7 @@ import {
   type PasoId,
   type RespuestaArchivo,
 } from '@/lib/wizard-temario'
-import { SUBIR_PROGRAMA, WIZARD_TEMARIO, contar, ERRORES } from '@/lib/textos'
+import { CABECERA_DE_CREAR_MATERIA, SUBIR_PROGRAMA, WIZARD_TEMARIO, contar, ERRORES } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import type {
   Nivel,
@@ -332,13 +333,23 @@ function TeacherSubjectWizardConEstado({
   const [step, setStep] = useState<StepId>(arranque.step)
   // AU6c · Al avanzar, el título del asistente no queda cortado arriba: se vuelve a él (al instante con movimiento reducido).
   const reducirMovimiento = useReducedMotion()
-  const tituloRef = useRef<HTMLHeadingElement | null>(null)
+  const contenidoRef = useRef<HTMLDivElement | null>(null)
+  const pasoCortoRef = useRef<HTMLParagraphElement | null>(null)
   const pasoAnterior = useRef(step)
   useEffect(() => {
     if (pasoAnterior.current === step) return
     pasoAnterior.current = step
-    tituloRef.current?.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
+    // EQB23.3 · Se desplaza el diálogo (la cabecera es fija: llevarla a la vista no mueve nada) y el foco va a «Paso N de 4»,
+    // no queda en «Continuar» deshabilitado.
+    contenidoRef.current?.scrollTo?.({ top: 0, behavior: reducirMovimiento ? 'auto' : 'smooth' })
+    pasoCortoRef.current?.focus({ preventScroll: true })
   }, [step, reducirMovimiento])
+  // EQB23.3 · «Sumar toda la unidad» se deshabilita al tocarlo: el foco pasa a «Tu temario», cuando ya está dibujado.
+  const tituloDelTemarioRef = useRef<HTMLHeadingElement | null>(null)
+  const [focoAlTemario, setFocoAlTemario] = useState(0)
+  useEffect(() => {
+    if (focoAlTemario) tituloDelTemarioRef.current?.focus()
+  }, [focoAlTemario])
   /**
    * El camino elegido al abrir. Puede cambiar adentro del wizard: si el
    * archivo no se pudo leer, el docente pasa al plan oficial desde ahí (I4).
@@ -532,6 +543,7 @@ function TeacherSubjectWizardConEstado({
 
     setUnits((prev) => [...prev, created])
     setActiveUnitId(created.id)
+    setFocoAlTemario((n) => n + 1)
   }
 
   const addEmptyUnit = () => {
@@ -818,22 +830,35 @@ function TeacherSubjectWizardConEstado({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* EQB23.3 · En columna y no en grilla: en una celda de grilla el `sticky` de la cabecera no sale de su fila. */}
       <DialogContent
-        className="max-w-[calc(100%-2rem)] sm:max-w-5xl max-h-[92vh] overflow-y-auto [&>*]:min-w-0"
+        ref={contenidoRef}
+        showCloseButton={false}
+        className="flex max-w-[calc(100%-2rem)] sm:max-w-5xl max-h-[92vh] flex-col overflow-y-auto scroll-pt-20 scroll-pb-40 [&>*]:min-w-0 [&>*]:shrink-0"
+        // Sin esto el foco inicial caería en la X, que ahora es lo primero del diálogo.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          contenidoRef.current?.focus()
+        }}
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <DialogHeader className="text-left">
-          <DialogTitle ref={tituloRef} className="text-texto">
+        {/* EQB23.3 · El título y la X quedan fijos. `-top-6` y `-mt-6` dependen del `p-6` de DialogContent. */}
+        <div data-cabecera-de-materia className="sticky -top-6 z-10 -mx-6 -mt-6 flex items-center justify-between gap-3 bg-background px-6 pb-2 pt-4">
+          <DialogTitle className="min-w-0 break-words text-texto">
             {isEditing ? WIZARD_TEMARIO.tituloEditar : WIZARD_TEMARIO.tituloCrear}
           </DialogTitle>
-          <DialogDescription className="text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
-        </DialogHeader>
+          <DialogClose className="-mr-3 inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-texto-suave hover:text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">
+            <X aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
+            <span className="sr-only">{CABECERA_DE_CREAR_MATERIA.cerrar}</span>
+          </DialogClose>
+        </div>
+        <DialogDescription className="text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
 
         <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado?.guardadoEl ?? null} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
 
         {/* BM2f: en el celular, una línea («Paso 3 de 4 · Temario») en vez de la barra de pasos en dos filas.
             LS127: en pantallas anchas la línea sigue montada pero `sm:sr-only` (no `sm:hidden`: display:none no se anuncia), así el cambio de paso lo lee el lector de pantalla. */}
-        <p aria-live="polite" className="cuerpo-s font-semibold text-texto sm:sr-only" data-paso-corto>
+        <p ref={pasoCortoRef} tabIndex={-1} aria-live="polite" className="cuerpo-s rounded-sm font-semibold text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco sm:sr-only sm:focus-visible:not-sr-only" data-paso-corto>
           {WIZARD_TEMARIO.pasoDe(Math.max(orden.indexOf(step), 0) + 1, orden.length, STEP_LABEL[step])}
         </p>
         <ol role="list" className="hidden flex-wrap items-center gap-2 pb-1 sm:flex">
@@ -987,6 +1012,7 @@ function TeacherSubjectWizardConEstado({
               }
               panel={
                 <PanelTemario
+                  tituloRef={tituloDelTemarioRef}
                   planOficialAbierto={Boolean(nivel && grado && showCurriculumSection)}
                   units={units}
                   topicCount={topicCount}

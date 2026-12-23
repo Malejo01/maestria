@@ -122,18 +122,19 @@ describe('TeacherSubjectWizard — el marco, hoy (AF2)', () => {
     expect(screen.getByPlaceholderText('Nombre de la unidad')).toBeTruthy()
   })
 
-  it('AU6c · al cambiar de paso, vuelve al título del asistente (no queda cortado arriba)', () => {
+  it('AU6c · al cambiar de paso, el diálogo vuelve arriba (no queda cortado)', () => {
     const scroll = vi.fn()
-    const original = Element.prototype.scrollIntoView
-    Element.prototype.scrollIntoView = scroll
+    const original = Element.prototype.scrollTo
+    Element.prototype.scrollTo = scroll as typeof Element.prototype.scrollTo
     try {
       montar({ programToEdit: programa() })
       scroll.mockClear() // abrir en el paso de la edición no cuenta
       fireEvent.click(screen.getAllByRole('listitem')[0].querySelector('button')!)
       expect(scroll).toHaveBeenCalled()
-      expect((scroll.mock.instances[0] as HTMLElement).textContent).toContain(WIZARD_TEMARIO.tituloEditar)
+      expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }))
+      expect((scroll.mock.instances[0] as HTMLElement).getAttribute('role')).toBe('dialog')
     } finally {
-      Element.prototype.scrollIntoView = original
+      Element.prototype.scrollTo = original
     }
   })
 
