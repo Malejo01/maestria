@@ -127,7 +127,7 @@ describe('EQB23.3 · Armar después de crear la materia', () => {
     const { titulo } = await crearDesdeArmar()
     fireEvent.click(screen.getByRole('button', { name: T.entendido }))
     await waitFor(() => expect(screen.queryByText(T.texto)).toBeNull())
-    expect(document.activeElement).toBe(titulo)
+    await waitFor(() => expect(document.activeElement).toBe(titulo))
   })
 
   it('el aviso se va al cambiar de pestaña y no vuelve', async () => {

@@ -53,7 +53,7 @@ describe('EQB23.3 · el foco en Crear materia', () => {
     expect(paso().textContent).toBe(WIZARD_TEMARIO.pasoDe(2, 4, WIZARD_TEMARIO.pasos[2]))
     fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.atras }))
     await waitFor(() => expect(paso().textContent).toBe(WIZARD_TEMARIO.pasoDe(1, 4, WIZARD_TEMARIO.pasos[1])))
-    expect(document.activeElement).toBe(paso())
+    await waitFor(() => expect(document.activeElement).toBe(paso()))
   })
 
   it('después de «Sumar toda la unidad», el foco va al título «Tu temario»', async () => {
