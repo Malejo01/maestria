@@ -1,5 +1,6 @@
 'use client'
 
+import type { Ref } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -27,6 +28,7 @@ export function PanelTemario({
   onBorrador,
   onAgregarTemaPropio,
   planOficialAbierto = false,
+  tituloRef,
 }: {
   units: ProgramUnit[]
   topicCount: number
@@ -42,6 +44,8 @@ export function PanelTemario({
   onAgregarTemaPropio: (unitId: string) => void
   /** BM2j: el plan oficial ya está desplegado en pantalla. */
   planOficialAbierto?: boolean
+  /** EQB23.3: para llevar el foco al título después de sumar una unidad. */
+  tituloRef?: Ref<HTMLHeadingElement>
 }) {
   if (modoSubirPrograma && units.length === 0) return null
   const conInsigniaPropio = mostrarInsigniaPropio(units)
@@ -49,7 +53,7 @@ export function PanelTemario({
   return (
     <Superficie>
       <div>
-        <h3 className="cuerpo-l text-texto">{T.titulo}</h3>
+        <h3 ref={tituloRef} tabIndex={-1} className="cuerpo-l rounded-sm text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">{T.titulo}</h3>
         <p className="nota text-texto-suave">
           {contar(units.length, 'unidad', 'unidades')} · {contar(topicCount, 'tema', 'temas')}
         </p>

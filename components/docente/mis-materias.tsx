@@ -14,13 +14,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { BookOpen, Plus, Filter, Pencil, X, AlertTriangle, FilePlus, Sparkles } from 'lucide-react'
 import { TeacherSubjectWizard } from '@/components/teacher-subject-wizard'
+import { Aviso } from '@/components/sistema/aviso'
 import { TeacherOnboardingModal } from '@/components/teacher-onboarding-modal'
 import { SUBJECT_ICON_COMPONENTS } from '@/lib/subject-icons'
 import { llevarALaVista } from '@/lib/llevar-a-la-vista'
 import type { TeacherProgram } from '@/lib/types'
 import { ASSESSMENT_STYLE_LABELS, type PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoTarjetasDeMateria } from '@/components/docente/esqueletos'
-import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES, MIS_MATERIAS_ARMAR as MMA } from '@/lib/textos'
+import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES, MIS_MATERIAS_ARMAR as MMA, MATERIA_CREADA_EN_ARMAR } from '@/lib/textos'
 import { AreaDeLaMateria, ChipDeCaracter } from '@/components/docente/area-de-la-materia'
 import { SepararTema } from '@/components/docente/separar-tema'
 import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
@@ -127,10 +128,30 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
 
   // BM2h: «Materia creada» es un aviso flotante que puede quedar fuera de la vista; cuando la tarjeta nueva ya está dibujada se la lleva a la vista.
   const [materiaNuevaId, setMateriaNuevaId] = useState<TeacherProgram['id'] | null>(null)
+  // EQB23.3 · La primera materia creada desde Armar la deja elegida ahí mismo: se vuelve arriba, el foco va al título y un
+  // aviso dice qué sigue (no hay tarjeta que llevar a la vista). Se va con «Entendido», al cambiar de materia o de sección.
+  const [avisoDeMateria, setAvisoDeMateria] = useState<TeacherProgram['id'] | null>(null)
+  const creadaEnArmar = useRef(false)
+  const tituloDeArmar = useRef<HTMLHeadingElement | null>(null)
+  if (avisoDeMateria !== null && teacherSection !== 'crear') setAvisoDeMateria(null)
   function alCrearMateria(program: TeacherProgram) {
     addTeacherProgram(program)
-    setMateriaNuevaId(program.id)
+    if (teacherSection === 'crear' && teacherPrograms.length === 0) {
+      creadaEnArmar.current = true
+      setAvisoDeMateria(program.id)
+    } else setMateriaNuevaId(program.id)
   }
+  // Al cerrarse el asistente (ya no hay capa encima), en vez de devolver el foco a un botón que ya no está.
+  function alCerrarElAsistente(event: Event) {
+    if (!creadaEnArmar.current) return
+    creadaEnArmar.current = false
+    const titulo = tituloDeArmar.current
+    if (!titulo) return
+    event.preventDefault()
+    window.scrollTo({ top: 0, behavior: 'auto' })
+    titulo.focus({ preventScroll: true })
+  }
+  const conAvisoDeMateria = avisoDeMateria !== null && teacherSection === 'crear' && selectedSubject?.programId === avisoDeMateria
   useEffect(() => {
     if (!materiaNuevaId) return
     let intentos = 0
@@ -411,6 +432,24 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           </Card>
         )}
 
+        <Aviso
+          visible={conAvisoDeMateria}
+          etiqueta={MATERIA_CREADA_EN_ARMAR.etiqueta}
+          accion={
+            <Boton
+              variante="secundario"
+              onClick={() => {
+                setAvisoDeMateria(null)
+                tituloDeArmar.current?.focus()
+              }}
+            >
+              {MATERIA_CREADA_EN_ARMAR.entendido}
+            </Boton>
+          }
+        >
+          <p className="cuerpo-s font-semibold text-texto">{MATERIA_CREADA_EN_ARMAR.texto}</p>
+        </Aviso>
+
         {teacherSection === 'crear' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
             {/* Arriving from a materia's own "Crear tarea" button means
@@ -457,14 +496,17 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <h1 className="titulo-m break-words">{ARMAR_TAREA.pasoTemas}</h1>
+                      <h1 ref={tituloDeArmar} tabIndex={-1} className="titulo-m break-words rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">{ARMAR_TAREA.pasoTemas}</h1>
                       <p className="cuerpo-s text-texto-suave">{MMA.elegiLosTemas}</p>
                     </div>
                     <Button
                       variant="outline"
                       size="sm"
                       className="min-h-11 rounded-lg px-4"
-                      onClick={() => handleSubjectChange(null)}
+                      onClick={() => {
+                        setAvisoDeMateria(null)
+                        handleSubjectChange(null)
+                      }}
                     >
                       {MMA.cambiarMateria}
                     </Button>
@@ -497,6 +539,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           if (!open) setInitialWizardPath(null)
         }}
         onProgramCreated={alCrearMateria}
+        onCloseAutoFocus={alCerrarElAsistente}
         initialPath={initialWizardPath}
       />
 

@@ -391,7 +391,7 @@ export function TareasDelGrupo({
               {tarea.teacherQuizId && (
                 <Button
                   variant="ghost"
-                  className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+                  className="min-h-11 px-3 font-semibold text-texto hover:bg-superficie-suave hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
                   data-duplicar-de={tarea.id}
                   aria-label={ETIQUETAS_ACCESIBLES.conContexto(duplicando === tarea.id ? DUPLICAR_TAREA.duplicando : particular ? T0.particular.duplicar : v(DUPLICAR_TAREA.botonGrupo), tarea.title)}
                   aria-disabled={duplicando !== null || ocupada === tarea.id || undefined}
@@ -402,7 +402,7 @@ export function TareasDelGrupo({
               )}
               <Button
                 variant="ghost"
-                className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                className="min-h-11 px-3 font-semibold text-texto hover:bg-superficie-suave hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
                 aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.quitar, tarea.title)}
                 disabled={ocupada === tarea.id}
                 onClick={() => setPorQuitar(tarea)}

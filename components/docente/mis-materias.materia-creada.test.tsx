@@ -1,0 +1,140 @@
+// @vitest-environment jsdom
+import { useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MisMaterias } from './mis-materias'
+import { MATERIA_CREADA_EN_ARMAR as T, ARMAR_TAREA, MIS_MATERIAS } from '@/lib/textos'
+import type { PanelDocente } from '@/components/docente/use-panel-docente'
+import type { TeacherProgram } from '@/lib/types'
+
+/**
+ * EQB23.3 (H4) · Al crear la primera materia desde Armar, la pantalla vuelve arriba, el foco va al título y un aviso
+ * dice qué sigue. El asistente se simula: acá se prueba lo que hace Armar cuando termina. Datos ficticios.
+ */
+const programa = {
+  id: 7,
+  userId: 'docente-prueba',
+  subjectName: 'Física de Prueba',
+  iconName: 'book-open',
+  colorName: 'teal',
+  pedagogyProfile: { complexity: 'Intermedia', assessmentStyle: 'mixto', methodology: '', degree: '' },
+  units: [{ id: 'u1', name: 'Unidad uno', topics: [{ id: 't1', name: 'Tema uno' }] }],
+  sourceFileName: null,
+  createdAt: '2026-11-01T00:00:00Z',
+  nivel: 'Secundario',
+  grado: '3er Año',
+  jurisdiccion: null,
+  createdFrom: 'manual',
+} as unknown as TeacherProgram
+
+vi.mock('@/components/teacher-subject-wizard', () => ({
+  TeacherSubjectWizard: ({ open, onProgramCreated, onOpenChange, onCloseAutoFocus }: {
+    open: boolean
+    onProgramCreated: (p: TeacherProgram) => void
+    onOpenChange: (o: boolean) => void
+    onCloseAutoFocus?: (e: Event) => void
+  }) =>
+    open ? (
+      <button
+        type="button"
+        onClick={() => {
+          onProgramCreated(programa)
+          onOpenChange(false)
+          setTimeout(() => onCloseAutoFocus?.(new Event('cierre', { cancelable: true })), 0)
+        }}
+      >
+        terminar
+      </button>
+    ) : null,
+}))
+vi.mock('@/components/teacher-onboarding-modal', () => ({ TeacherOnboardingModal: () => null }))
+vi.mock('@/components/docente/subir-programa', () => ({ SubirPrograma: () => null }))
+vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
+vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function Arnes() {
+  const [programas, setProgramas] = useState<TeacherProgram[]>([])
+  const [abierto, setAbierto] = useState(false)
+  const [seccion, setSeccion] = useState('crear')
+  const materia = programas[0] ? { id: 'teacher-7', programId: 7, name: programas[0].subjectName, units: programas[0].units } : undefined
+  const panel = {
+    dismissOnboarding: vi.fn(),
+    selectedSubject: materia,
+    handleSubjectChange: vi.fn(),
+    activeTeacherProgram: null,
+    handleDeleteActiveProgram: vi.fn(),
+    activeSubject: materia?.id ?? null,
+    showCreateWizard: abierto,
+    setShowCreateWizard: setAbierto,
+    showEditWizard: false,
+    setShowEditWizard: vi.fn(),
+    showOnboardingModal: false,
+    setShowOnboardingModal: vi.fn(),
+    initialWizardPath: null,
+    setInitialWizardPath: vi.fn(),
+    showDeleteDialog: false,
+    setShowDeleteDialog: vi.fn(),
+    showDetailDialog: false,
+    setShowDetailDialog: vi.fn(),
+    showOnlyMySubjects: false,
+    setShowOnlyMySubjects: vi.fn(),
+    showFilters: false,
+    setShowFilters: vi.fn(),
+    teacherPrograms: programas,
+    materiasLeidas: true,
+    materiasConError: false,
+    teacherProgramFilters: { name: '', level: '', degree: '', mode: '', createdAfter: '' },
+    teacherSection: seccion,
+    addTeacherProgram: (p: TeacherProgram) => setProgramas([p]),
+    updateTeacherProgram: vi.fn(),
+    setTeacherProgramFilters: vi.fn(),
+    setTeacherSection: setSeccion,
+  }
+  return (
+    <>
+      <button type="button" onClick={() => setSeccion(seccion === 'crear' ? 'cuestionarios' : 'crear')}>otra pestaña</button>
+      <MisMaterias panel={panel as unknown as PanelDocente} />
+    </>
+  )
+}
+
+async function crearDesdeArmar() {
+  const scrollTo = vi.fn()
+  vi.stubGlobal('scrollTo', scrollTo)
+  render(<Arnes />)
+  expect(screen.queryByText(T.texto)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: MIS_MATERIAS.vacio.crear }))
+  fireEvent.click(screen.getByRole('button', { name: 'terminar' }))
+  const titulo = await screen.findByRole('heading', { level: 1, name: ARMAR_TAREA.pasoTemas })
+  await waitFor(() => expect(document.activeElement).toBe(titulo))
+  return { scrollTo, titulo }
+}
+
+describe('EQB23.3 · Armar después de crear la materia', () => {
+  it('sube al principio, enfoca el H1 y muestra el aviso', async () => {
+    const { scrollTo } = await crearDesdeArmar()
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }))
+    expect(screen.getByRole('status', { name: T.etiqueta }).textContent).toContain(T.texto)
+  })
+
+  it('el aviso se va con «Entendido» y el foco vuelve al título', async () => {
+    const { titulo } = await crearDesdeArmar()
+    fireEvent.click(screen.getByRole('button', { name: T.entendido }))
+    await waitFor(() => expect(screen.queryByText(T.texto)).toBeNull())
+    expect(document.activeElement).toBe(titulo)
+  })
+
+  it('el aviso se va al cambiar de pestaña y no vuelve', async () => {
+    await crearDesdeArmar()
+    fireEvent.click(screen.getByRole('button', { name: 'otra pestaña' }))
+    await waitFor(() => expect(screen.queryByText(T.texto)).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'otra pestaña' }))
+    expect(screen.queryByText(T.texto)).toBeNull()
+  })
+})
