@@ -1,0 +1,430 @@
+{
+  "fecha": "2026-12-21",
+  "modelo": "claude-haiku-5-5",
+  "esfuerzo": "medio",
+  "juez": "claude-opus-5 (effort por defecto: medium, como CF5)",
+  "casos": 30,
+  "contenidoFalso": 0,
+  "explicaDelTodo": 20,
+  "parcial": 6,
+  "noExplica": 4,
+  "nivelInadecuado": 0,
+  "cortes": 0,
+  "generacion": {
+    "usd": 0.033953,
+    "tokensEntrada": 87215,
+    "tokensSalida": 50463,
+    "latenciaMs": {
+      "p50": 7625,
+      "p90": 9386
+    },
+    "primeraPalabraMs": {
+      "p50": 4939,
+      "p90": 6710
+    }
+  },
+  "veredictos": {
+    "primario-01": {
+      "explica": "parcial",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "No hipotetiza el error (tabla del 7 mal memorizada) pero sí señala que 54 = 6×9; cuentas correctas (5×8=40, 2×8=16, 40+16=56; 32+24=56).",
+      "tokensEntrada": 2972,
+      "tokensSalida": 1931,
+      "ms": 9386,
+      "primeraPalabraMs": 7400,
+      "finishReason": "stop"
+    },
+    "primario-02": {
+      "explica": "parcial",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "La hipótesis del 70+3 es rebuscada (el error típico es restar 7−0 al revés), pero las cuentas y la verificación 63+37=100 son correctas.",
+      "tokensEntrada": 3067,
+      "tokensSalida": 1716,
+      "ms": 8527,
+      "primeraPalabraMs": 6739,
+      "finishReason": "stop"
+    },
+    "primario-03": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Identifica bien el 12+5=17 y la confusión suma/multiplicación; cuentas correctas, aunque la pregunta '¿16 o 17 alfajores tendría cada caja?' es confusa.",
+      "tokensEntrada": 2994,
+      "tokensSalida": 1439,
+      "ms": 6968,
+      "primeraPalabraMs": 4772,
+      "finishReason": "stop"
+    },
+    "primario-04": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Detecta que calculó solo 1/4 y explica bien el procedimiento dividir-y-multiplicar; todo correcto.",
+      "tokensEntrada": 2974,
+      "tokensSalida": 1640,
+      "ms": 7839,
+      "primeraPalabraMs": 5906,
+      "finishReason": "stop"
+    },
+    "primario-05": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Identifica la confusión área/perímetro y da 26 cm correctamente por dos caminos; muy clara para 6° grado.",
+      "tokensEntrada": 3002,
+      "tokensSalida": 1191,
+      "ms": 6088,
+      "primeraPalabraMs": 3591,
+      "finishReason": "stop"
+    },
+    "primario-06": {
+      "explica": "parcial",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "No arriesga el error típico (sumar 1 arriba y abajo), pero muestra que 2/3 > 1/2 y justifica 3/6 correctamente.",
+      "tokensEntrada": 2991,
+      "tokensSalida": 1344,
+      "ms": 6801,
+      "primeraPalabraMs": 4018,
+      "finishReason": "stop"
+    },
+    "primario-07": {
+      "explica": "no",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Matemáticamente correcta y bien nivelada, pero no plantea la causa probable (creer que más cifras o el 5 'suelto' importa).",
+      "tokensEntrada": 2978,
+      "tokensSalida": 1785,
+      "ms": 9242,
+      "primeraPalabraMs": 6710,
+      "finishReason": "stop"
+    },
+    "primario-08": {
+      "explica": "no",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Explicación y regla de la última cifra correctas, pero no hipotetiza por qué el alumno dijo 'Verdadero'.",
+      "tokensEntrada": 2980,
+      "tokensSalida": 1148,
+      "ms": 5571,
+      "primeraPalabraMs": 3596,
+      "finishReason": "stop"
+    },
+    "primario-09": {
+      "explica": "no",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Contenido correcto (0,50<0,75) y lenguaje adecuado, pero evita explicar el posible razonamiento del alumno.",
+      "tokensEntrada": 2985,
+      "tokensSalida": 1461,
+      "ms": 7469,
+      "primeraPalabraMs": 5187,
+      "finishReason": "stop"
+    },
+    "primario-10": {
+      "explica": "parcial",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Conecta el 360 con el cuadrilátero, hecho correcto, y el ejemplo 50+60+70=180 cierra bien; falta más precisión sobre la causa.",
+      "tokensEntrada": 2983,
+      "tokensSalida": 1412,
+      "ms": 6715,
+      "primeraPalabraMs": 4445,
+      "finishReason": "stop"
+    },
+    "secundario-01": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Reconstruye con precisión el error de signo al despejar y verifica x=5; cuentas correctas y lenguaje adecuado a 2º año.",
+      "tokensEntrada": 2937,
+      "tokensSalida": 1662,
+      "ms": 7625,
+      "primeraPalabraMs": 4939,
+      "finishReason": "stop"
+    },
+    "secundario-02": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Regla de signos bien explicada y el patrón numérico es correcto (8, 12, 16, 20, 24); hipótesis del error plausible.",
+      "tokensEntrada": 2922,
+      "tokensSalida": 1750,
+      "ms": 8403,
+      "primeraPalabraMs": 5527,
+      "finishReason": "stop"
+    },
+    "secundario-03": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Distingue bien pendiente de ordenada al origen y la verificación con dos puntos es exacta.",
+      "tokensEntrada": 2836,
+      "tokensSalida": 1738,
+      "ms": 7916,
+      "primeraPalabraMs": 4911,
+      "finishReason": "stop"
+    },
+    "secundario-04": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Identifica la suma de catetos como error, aplica Pitágoras correctamente (36+64=100, c=10) y contrasta con 14²=196.",
+      "tokensEntrada": 2852,
+      "tokensSalida": 1421,
+      "ms": 6625,
+      "primeraPalabraMs": 3679,
+      "finishReason": "stop"
+    },
+    "secundario-05": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Explica la confusión entre diferencia de cuadrados y binomio al cuadrado; desarrollo (x−3)²=x²−6x+9 correcto.",
+      "tokensEntrada": 2869,
+      "tokensSalida": 1814,
+      "ms": 8699,
+      "primeraPalabraMs": 5663,
+      "finishReason": "stop"
+    },
+    "secundario-06": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Atribuye el error al traslado de los 180° del triángulo y justifica los 360° con la diagonal y la fórmula (n−2)·180°.",
+      "tokensEntrada": 2942,
+      "tokensSalida": 1411,
+      "ms": 6535,
+      "primeraPalabraMs": 4064,
+      "finishReason": "stop"
+    },
+    "secundario-07": {
+      "explica": "no",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "El cálculo es correcto pero renuncia a explicar el origen del 15,6 (p. ej. 15 + 0,6, o 240÷15≈16); no reconstruye la confusión.",
+      "tokensEntrada": 2827,
+      "tokensSalida": 1301,
+      "ms": 6601,
+      "primeraPalabraMs": 4782,
+      "finishReason": "stop"
+    },
+    "secundario-08": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Detecta la multiplicación en lugar del cociente, usa análisis de unidades y verifica 75·2=150; todo correcto.",
+      "tokensEntrada": 3084,
+      "tokensSalida": 1736,
+      "ms": 7735,
+      "primeraPalabraMs": 5199,
+      "finishReason": "stop"
+    },
+    "secundario-09": {
+      "explica": "parcial",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Física impecable (N=kg·m/s², J=N·m), pero sólo conjetura vagamente por qué el alumno eligió joule.",
+      "tokensEntrada": 3076,
+      "tokensSalida": 1527,
+      "ms": 7404,
+      "primeraPalabraMs": 4590,
+      "finishReason": "stop"
+    },
+    "secundario-10": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Pese al 'no se puede saber', explica bien la confusión entre ausencia de rozamiento y fuerza neta nula; v≈19,6 m/s a los 2 s es correcto.",
+      "tokensEntrada": 3086,
+      "tokensSalida": 1983,
+      "ms": 9456,
+      "primeraPalabraMs": 5995,
+      "finishReason": "stop"
+    },
+    "superior-01": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Reconstruye dos vías plausibles del 0 y resuelve correctamente el límite con factorización; nivel adecuado.",
+      "tokensEntrada": 2820,
+      "tokensSalida": 2924,
+      "ms": 13029,
+      "primeraPalabraMs": 9207,
+      "finishReason": "stop"
+    },
+    "superior-02": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Identifica bien la confusión f(2) vs f'(2); desarrollo y verificación por definición correctos.",
+      "tokensEntrada": 2815,
+      "tokensSalida": 1372,
+      "ms": 6391,
+      "primeraPalabraMs": 3879,
+      "finishReason": "stop"
+    },
+    "superior-03": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Explicación correcta por definición y límites notables; solo observación menor: usa \\sen sin definir (detalle de render, no de contenido).",
+      "tokensEntrada": 2826,
+      "tokensSalida": 1883,
+      "ms": 8724,
+      "primeraPalabraMs": 5564,
+      "finishReason": "stop"
+    },
+    "superior-04": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Hipótesis del error (primitiva 2x) coherente con el 6; Barrow aplicado correctamente, resultado 9.",
+      "tokensEntrada": 2809,
+      "tokensSalida": 1577,
+      "ms": 7278,
+      "primeraPalabraMs": 4483,
+      "finishReason": "stop"
+    },
+    "superior-05": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Distingue bien Rolle de criterio del cociente; enunciado de d'Alembert y ejemplo n/2^n correctos.",
+      "tokensEntrada": 2854,
+      "tokensSalida": 1875,
+      "ms": 8533,
+      "primeraPalabraMs": 4986,
+      "finishReason": "stop"
+    },
+    "superior-06": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "ad+bc=11 reproduce exactamente el error; det=5 y justificación por permutaciones correctos.",
+      "tokensEntrada": 2812,
+      "tokensSalida": 1942,
+      "ms": 8655,
+      "primeraPalabraMs": 5773,
+      "finishReason": "stop"
+    },
+    "superior-07": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Contraejemplo verificado (AB=[[2,1],[4,3]], BA=[[3,4],[1,2]]); buena explicación lógica del contraejemplo.",
+      "tokensEntrada": 2812,
+      "tokensSalida": 2574,
+      "ms": 11084,
+      "primeraPalabraMs": 6207,
+      "finishReason": "stop"
+    },
+    "superior-08": {
+      "explica": "parcial",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Hipótesis razonable (confusión con M3(R)) pero no explora la más probable (3²=9 por 'cubo'); matemática correcta.",
+      "tokensEntrada": 2804,
+      "tokensSalida": 1586,
+      "ms": 7141,
+      "primeraPalabraMs": 3794,
+      "finishReason": "stop"
+    },
+    "superior-09": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "Explica el vínculo determinante/ecuación característica y lo distingue del autovalor; ejemplo verificado (λ=2, det=6).",
+      "tokensEntrada": 2832,
+      "tokensSalida": 2103,
+      "ms": 9217,
+      "primeraPalabraMs": 5195,
+      "finishReason": "stop"
+    },
+    "superior-10": {
+      "explica": "si",
+      "contenidoFalso": false,
+      "nivelInadecuado": false,
+      "nota": "40/4=10 explica el error; media 40/5=8 correcta y aclaración oportuna sobre n−1 en la varianza.",
+      "tokensEntrada": 2474,
+      "tokensSalida": 1217,
+      "ms": 6018,
+      "primeraPalabraMs": 3855,
+      "finishReason": "stop"
+    }
+  },
+  "paraLeer": [
+    {
+      "id": "primario-01",
+      "materia": "Matemática",
+      "explica": "parcial",
+      "nota": "No hipotetiza el error (tabla del 7 mal memorizada) pero sí señala que 54 = 6×9; cuentas correctas (5×8=40, 2×8=16, 40+16=56; 32+24=56).",
+      "devolucion": "## 1. 🧠 ¿Cómo llegaste a ese resultado?\n\nNo se puede saber con seguridad cómo llegaste a ese 54. Lo que sí podemos ver es que 54 es el resultado de 6 × 9, no de 7 × 8.\n\nPensemos juntos: si tenés 7 grupos de 8 cosas, ¿cuántas cosas tenés en total?\n\n## 2. 💡 Explicación paso a paso\n\nImaginá que tenés 7 bolsitas con 8 caramelos en cada una. Para contarlos, podés separar el 7 en partes fáciles:\n\n- **Paso 1:** separamos el 7 en 5 + 2.\n- **Paso 2:** 5 × 8 = 40\n- **Paso 3:** 2 × 8 = 16\n- **Paso 4:** 40 + 16 = 56\n\nEntonces, 7 × 8 = 56.\n\n## 3. 📌 ¿Por qué la respuesta correcta es la única válida?\n\nMultiplicar 7 × 8 significa tener 7 grupos de 8. Al contar todo, el total es 56, y 8 × 7 también da 56.\n\n## 4. ⭐ Tip para recordar\n\nSi no te acordás de una multiplicación, sumá los grupos de a poco. Para 7 × 8, probá así: 8 + 8 + 8 + 8 = 32 y 8 + 8 + 8 = 24. Después, 32 + 24 = 56. ¡Te animo a practicarlo con tu cuaderno! 🔢"
+    },
+    {
+      "id": "primario-02",
+      "materia": "Matemática",
+      "explica": "parcial",
+      "nota": "La hipótesis del 70+3 es rebuscada (el error típico es restar 7−0 al revés), pero las cuentas y la verificación 63+37=100 son correctas.",
+      "devolucion": "## 1. 🧠 ¿Cómo llegaste a ese resultado?\n\nNo se puede saber con seguridad cómo llegaste a 73. Pero fijate en esto: si a 70 le sumás 3 en vez de restarlo, da 73. 🌱\n\n¡Vas por buen camino! Estás cerca del resultado. 💧\n\n## 2. 💡 Explicación paso a paso\n\nImaginá que tenés 100 pollitos 🐥 y se van 37.\n\n**Paso 1:** Primero quitamos 30 pollitos.\n$100 - 30 = 70$ 🐥\n\n**Paso 2:** Ahora quitamos los 7 pollitos que faltan.\n$70 - 7 = 63$ 🔢\n\n**Resultado:** Quedan **63** pollitos. ☀️\n\n## 3. 📌 ¿Por qué la respuesta correcta es la única válida?\n\nRestar significa quitar. Si quitás 37 de 100, quedan 63. Es la única cuenta que da ese resultado.\n\n## 4. ⭐ Tip o consejo para recordar\n\nProbá comprobar con una suma: $63 + 37 = 100$ ✅\n\nSi la suma te da 100, tu resta está bien. ¡Así te das cuenta de tus errores solito! 🌟"
+    },
+    {
+      "id": "primario-06",
+      "materia": "Matemática",
+      "explica": "parcial",
+      "nota": "No arriesga el error típico (sumar 1 arriba y abajo), pero muestra que 2/3 > 1/2 y justifica 3/6 correctamente.",
+      "devolucion": "## 1. 🧠 ¿Por qué elegiste esta opción?\n\nNo se puede saber con seguridad cómo llegaste a $\\frac{2}{3}$. Lo que sí podemos hacer es comprobar si esa fracción es igual a $\\frac{1}{2}$.\n\nFijate: si $\\frac{2}{3}$ fuera equivalente a $\\frac{1}{2}$, las dos partes de la pizza deberían ocupar lo mismo. Pensalo así: ¿$\\frac{2}{3}$ es más grande o más chica que la mitad?\n\n## 2. 💡 Explicación paso a paso\n\nImaginá una pizza cortada en **6 porciones iguales**:\n\n- Si comés **3 porciones**, comiste $\\frac{3}{6}$ de la pizza. 🍕\n- Esas 3 porciones son **la mitad** de la pizza.\n\nEntonces: $\\frac{1}{2} = \\frac{3}{6}$\n\nPara comprobarlo con cuentas, multiplicá arriba y abajo por el mismo número:\n\n$$\\frac{1}{2} = \\frac{1 \\times 3}{2 \\times 3} = \\frac{3}{6}$$\n\nAhora probá con $\\frac{2}{3}$: en una pizza de 3 porciones, comer 2 es comer **más de la mitad**. Por eso no es equivalente a $\\frac{1}{2}$.\n\n## 3. 📌 ¿Por qué la respuesta correcta es la única válida?\n\nDos fracciones son equivalentes cuando representan la misma cantidad. Se consigue multiplicando (o dividiendo) numerador y denominador por el mismo número. 🔢\n\n## 4. ⭐ Tip o consejo para recordar\n\nAntes de elegir, hacé esta pregunta: **¿Multipliqué arriba y abajo por el mismo número?** Si la respuesta es sí, la fracción es equivalente. Si no, probá con otra opción. 🌱"
+    },
+    {
+      "id": "primario-07",
+      "materia": "Matemática",
+      "explica": "no",
+      "nota": "Matemáticamente correcta y bien nivelada, pero no plantea la causa probable (creer que más cifras o el 5 'suelto' importa).",
+      "devolucion": "## 1. 🧠 ¿Cómo llegaste a ese resultado?\n\nNo se puede saber con seguridad cómo llegaste a esa respuesta. Pensemos juntos: ¿cuántas cifras tiene cada número después de la coma?\n\n## 2. 💡 Explicación paso a paso\n\nPara comparar decimales, primero los hacemos \"de la misma familia\": les agregamos ceros al final sin cambiar su valor.\n\n- $0,5 = 0,50$\n- $0,75$ ya tiene dos cifras decimales.\n\nImaginá que son monedas de **centavos** (100 centavos = $1):\n\n- $0,50$ son **50 centavos** 🪙\n- $0,75$ son **75 centavos** 🪙🪙🪙\n\nAhora comparamos de izquierda a derecha:\n\n- Décimos: $0,\\mathbf{5}0$ tiene 5 y $0,\\mathbf{7}5$ tiene 7. Como $7 > 5$, ya sabemos que $0,75$ es mayor. 🔢\n\nEntonces, **0,75 es mayor que 0,5**.\n\n## 3. 📌 ¿Por qué la respuesta correcta es la única válida?\n\nAl comparar decimales, miramos primero los décimos (la primera cifra después de la coma). Si son iguales, seguimos con los centésimos. Con 0,75 y 0,5, los décimos ya deciden: 7 es más que 5.\n\n## 4. ⭐ Tip o consejo para recordar\n\nAntes de comparar, escribí ceros al final para que los dos números tengan la misma cantidad de cifras decimales. Después comparálos cifra por cifra, de izquierda a derecha. 🌱"
+    },
+    {
+      "id": "primario-08",
+      "materia": "Matemática",
+      "explica": "no",
+      "nota": "Explicación y regla de la última cifra correctas, pero no hipotetiza por qué el alumno dijo 'Verdadero'.",
+      "devolucion": "## 1. 🧠 ¿Por qué elegiste Verdadero?\n\nNo se puede saber con seguridad cómo llegaste a esa respuesta. Contame qué pensaste cuando leíste la frase.\n\n## 2. 💡 Explicación paso a paso\n\nPara saber si un número es **par** o **impar**, probá repartirlo en dos grupos iguales.\n\nImaginá que tenés **14 pollitos** 🐥 y querés ponerlos en **2 corrales**, con la misma cantidad en cada uno:\n\n- Primer corral: 7 pollitos 🐥\n- Segundo corral: 7 pollitos 🐥\n- ¿Sobró alguno? No. \n\nComo se reparten justo, **14 es par**.\n\nSi hubieran sobrado pollitos, el número sería impar.\n\nEntonces, la frase \"El número 14 es impar\" es **Falso**.\n\n## 3. 📌 ¿Por qué la respuesta correcta es la única válida?\n\nUn número es par cuando se puede dividir en dos partes iguales sin que sobre nada. Como 14 ÷ 2 = 7 sin resto, 14 es par, no impar.\n\n## 4. ⭐ Tip o consejo para recordar\n\nFijate en la última cifra del número:\n\n- Si termina en **0, 2, 4, 6 u 8**, es **par**.\n- Si termina en **1, 3, 5, 7 u 9**, es **impar**.\n\nEl 14 termina en 4, así que es par. 🔢"
+    },
+    {
+      "id": "primario-09",
+      "materia": "Matemática",
+      "explica": "no",
+      "nota": "Contenido correcto (0,50<0,75) y lenguaje adecuado, pero evita explicar el posible razonamiento del alumno.",
+      "devolucion": "## 1. 🧠 ¿Por qué elegiste Verdadero?\n\nNo se puede saber con seguridad cómo llegaste a esa respuesta, así que vamos directo a cómo se resuelve.\n\n## 2. 💡 Explicación paso a paso\n\nPensá en plata: **0,5** es lo mismo que **50 centavos** 🪙 y **0,75** son **75 centavos**.\n\n1. Escribí los dos números con la misma cantidad de cifras después de la coma:\n   - $0,5 = 0,50$\n   - $0,75$ queda igual.\n2. Compará la primera cifra después de la coma (las décimas):\n   - En $0,50$ hay un **5** en las décimas.\n   - En $0,75$ hay un **7** en las décimas.\n3. Como $5 < 7$, resulta que $0,50 < 0,75$.\n\nEntonces, 0,5 **no** es mayor que 0,75. La afirmación es **Falsa** ❌.\n\n## 3. 📌 ¿Por qué la respuesta correcta es la única válida?\n\nPara comparar decimales, primero mirás la posición de las décimas, y después la de las centésimas. Agregar un cero al final no cambia el valor del número.\n\n## 4. ⭐ Tip o consejo para recordar\n\nAntes de comparar, escribí los dos números con la misma cantidad de cifras decimales. Por ejemplo, $0,5$ pasa a ser $0,50$. Después, compará esas cifras de izquierda a derecha, como si fueran la plata: 50 centavos contra 75 centavos. 🔢"
+    },
+    {
+      "id": "primario-10",
+      "materia": "Matemática",
+      "explica": "parcial",
+      "nota": "Conecta el 360 con el cuadrilátero, hecho correcto, y el ejemplo 50+60+70=180 cierra bien; falta más precisión sobre la causa.",
+      "devolucion": "## 1. 🧠 ¿Cómo llegaste a ese resultado?\n\nNo se puede saber con seguridad cómo llegaste a ese 360. Igual, es un número importante: es lo que suman los ángulos de un cuadrilátero, como un cuadrado o un rectángulo. ¿Pensaste en alguna de esas figuras?\n\n## 2. 💡 Explicación paso a paso\n\nPensá en un triángulo de papel. Tiene tres esquinas (ángulos). Hacé este experimento:\n\n1. Recortá las tres esquinas del triángulo.\n2. Juntá las tres puntas, una al lado de la otra, con el mismo vértice arriba.\n3. Fijate qué forma aparece: una línea recta. 📏\n\nUna línea recta forma un ángulo de **180°**, que es media vuelta. 🔢\n\nAhora probalo con números. Si un triángulo tiene ángulos de 50°, 60° y 70°:\n\n$50° + 60° + 70° = 180°$\n\nSiempre que sumes los tres ángulos de cualquier triángulo, el resultado va a ser 180°.\n\n## 3. 📌 ¿Por qué la respuesta correcta es la única válida?\n\nLos tres ángulos interiores de un triángulo juntos forman media vuelta, o sea, **180°**. Esta propiedad se cumple en todos los triángulos, sin importar su forma o tamaño.\n\n## 4. ⭐ Tip o consejo para recordar\n\nUsá esta comparación: **triángulo = 3 lados = 180°**, y **cuadrilátero = 4 lados = 360°**. Así no confundís las dos figuras."
+    },
+    {
+      "id": "secundario-07",
+      "materia": "Matemática",
+      "explica": "no",
+      "nota": "El cálculo es correcto pero renuncia a explicar el origen del 15,6 (p. ej. 15 + 0,6, o 240÷15≈16); no reconstruye la confusión.",
+      "devolucion": "## 1. ¿Cómo llegaste a ese resultado?\n\nNo se puede saber con seguridad cómo llegaste a 15,6, así que conviene revisar directamente el cálculo correcto.\n\n## 2. Explicación paso a paso\n\n1. Pasar el porcentaje a número decimal: $15\\% = \\frac{15}{100} = 0{,}15$.\n2. Multiplicar ese decimal por la cantidad: $0{,}15 \\cdot 240 = 36$.\n3. Control por descomposición: $10\\% \\text{ de } 240 = 24$ y $5\\% \\text{ de } 240 = 12$. Entonces $15\\% = 10\\% + 5\\%$, y $24 + 12 = 36$.\n\n## 3. Por qué la respuesta correcta es la única válida\n\nCalcular el $p\\%$ de una cantidad es multiplicarla por $\\frac{p}{100}$. Con $p = 15$ y cantidad $240$, el único resultado posible es $36$, y las dos vías (directa y descompuesta) lo confirman.\n\n## 4. Cómo recordarlo\n\nAntes de dar por bueno un resultado, hacé una estimación: el 10% de 240 es 24, así que el 15% tiene que ser mayor que 24. Como 15,6 es menor que 24, ya sabés que está mal, sin necesidad de hacer toda la cuenta. Esta comprobación rápida sirve para detectar errores en cualquier cálculo de porcentajes."
+    },
+    {
+      "id": "secundario-09",
+      "materia": "Física",
+      "explica": "parcial",
+      "nota": "Física impecable (N=kg·m/s², J=N·m), pero sólo conjetura vagamente por qué el alumno eligió joule.",
+      "devolucion": "## 1. ¿Por qué elegiste esta opción?\n\nNo se puede saber con seguridad cómo llegaste a \"Joule\". Lo que sí se observa es que el joule es la unidad de energía y de trabajo, magnitudes que se estudian junto con la fuerza, y es probable que la confusión venga de ahí.\n\n## 2. Explicación paso a paso\n\n1. La fuerza se define con la segunda ley de Newton: $F = m \\cdot a$, donde $m$ es la masa y $a$ la aceleración.\n2. En el Sistema Internacional, la masa se mide en kilogramos (kg) y la aceleración en metros por segundo al cuadrado (m/s²).\n3. Multiplicando las unidades: $\\text{kg} \\cdot \\frac{\\text{m}}{\\text{s}^2} = \\text{kg}\\cdot\\text{m}/\\text{s}^2$.\n4. Esa combinación recibe el nombre de newton (N). Por lo tanto, $1\\ \\text{N} = 1\\ \\text{kg}\\cdot\\text{m}/\\text{s}^2$.\n5. El joule, en cambio, es la unidad de trabajo y energía: $W = F \\cdot d$, es decir, $1\\ \\text{J} = 1\\ \\text{N}\\cdot\\text{m}$. Como tiene dimensiones de fuerza por distancia, no puede ser la unidad de la fuerza misma.\n\n## 3. Por qué la respuesta correcta es la única válida\n\nLa fuerza se mide en newton (N) porque $1\\ \\text{N}$ es la fuerza que le imprime a una masa de $1\\ \\text{kg}$ una aceleración de $1\\ \\text{m/s}^2$. El joule mide energía o trabajo, y tiene dimensiones de fuerza por longitud.\n\n## 4. Cómo recordarlo\n\nAsociá cada unidad con su magnitud a través de la fórmula que la define: si la ecuación es $F = m \\cdot a$, la unidad es el newton; si es $W = F \\cdot d$ o $E = W$, la unidad es el joule. Antes de responder, identificá qué magnitud te preguntan y escribí la fórmula que la define para ver qué unidad le corresponde."
+    },
+    {
+      "id": "superior-08",
+      "materia": "Álgebra",
+      "explica": "parcial",
+      "nota": "Hipótesis razonable (confusión con M3(R)) pero no explora la más probable (3²=9 por 'cubo'); matemática correcta.",
+      "devolucion": "## 1. ¿Cómo llegaste a ese resultado?\n\nNo se puede saber con seguridad cómo llegaste a ese resultado. Una posibilidad es que hayas calculado la dimensión de otro espacio, como $\\mathrm{M}_3(\\mathbb{R})$ o $\\mathrm{End}(\\mathbb{R}^3)$, que tiene dimensión $9$. Ese espacio tiene como elementos a las matrices $3\\times 3$ o a las transformaciones lineales de $\\mathbb{R}^3$ en sí mismo, pero no es $\\mathbb{R}^3$.\n\n## 2. Explicación paso a paso\n\n1. Un espacio vectorial $V$ tiene dimensión $n$ cuando una base de $V$ tiene exactamente $n$ elementos. Esa cantidad no depende de la base elegida.\n2. En $\\mathbb{R}^3$ consideramos la base canónica $\\mathcal{B} = \\{e_1, e_2, e_3\\}$, con $e_1=(1,0,0)$, $e_2=(0,1,0)$ y $e_3=(0,0,1)$.\n3. $\\mathcal{B}$ es un conjunto generador: para todo $(x,y,z)\\in\\mathbb{R}^3$ se cumple $(x,y,z)=x\\,e_1+y\\,e_2+z\\,e_3$.\n4. $\\mathcal{B}$ es linealmente independiente: si $a\\,e_1+b\\,e_2+c\\,e_3=(0,0,0)$, entonces $(a,b,c)=(0,0,0)$, es decir, $a=b=c=0$.\n5. Por lo tanto, $\\mathcal{B}$ es una base de $\\mathbb{R}^3$ con $3$ elementos, y $\\dim \\mathbb{R}^3 = 3$.\n\n## 3. Por qué la respuesta correcta es la única válida\n\nComo $\\dim \\mathbb{R}^n = n$ y toda base de $\\mathbb{R}^3$ tiene exactamente tres vectores, la dimensión es $3$. El número $9$ corresponde a la dimensión de $\\mathrm{M}_3(\\mathbb{R})$, que es un espacio distinto.\n\n## 4. Cómo recordarlo\n\nPara $\\mathbb{R}^n$, la dimensión es el número de coordenadas de cada vector, es decir, $n$. Antes de responder, identificá el espacio: si los elementos son ternas de números reales, estás en $\\mathbb{R}^3$ y la dimensión es $3$. Si los elementos son matrices $3\\times 3$, la dimensión es $9$, pero ese es otro espacio."
+    }
+  ]
+}

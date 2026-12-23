@@ -54,4 +54,4 @@ El píxel de Meta (apagado hoy: no hay `META_PIXEL_ID` en producción) se carga 
 8. **Producción distinta de staging.** Los reportes de `report-uri` deben leerse por entorno: el DSN de Sentry puede ser otro.
 9. **Vercel Analytics** (sólo en producción): confirmar que `/_vercel/insights/*` no genera reportes.
 
-Cuando 1 a 9 estén limpios y los nonces resueltos, el paso a bloqueo es cambiar `Content-Security-Policy-Report-Only` por `Content-Security-Policy` en `encabezadosDeSeguridad` (y su test).
+Cuando 1 a 9 estén limpios y los nonces resueltos, el paso a bloqueo es la variable `MAESTRIA_CSP_BLOQUEO=1` (CR5): con ese valor exacto `encabezadosDeSeguridad` emite `Content-Security-Policy` en lugar de `Content-Security-Policy-Report-Only`, con la misma política y el mismo `report-uri`. La prende Mauro; los pasos, el repaso de los puntos 1 a 9 contra el código y lo que el bloqueo no hace están en [csp-bs5-2026-12-21.md](csp-bs5-2026-12-21.md).

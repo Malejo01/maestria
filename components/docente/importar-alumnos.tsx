@@ -167,7 +167,7 @@ export function ImportarAlumnos({
     alImportar({ creados: Number(r.data.creados ?? 0) })
   }
 
-  const campo = 'cuerpo-s min-h-11 w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 text-texto'
+  const campo = 'cuerpo-s min-h-11 w-full min-w-0 rounded-md border border-borde-control bg-superficie-tarjeta px-2 text-texto'
 
   return (
     <>
@@ -248,7 +248,7 @@ export function ImportarAlumnos({
                   }}
                   aria-describedby={`${id}-ayuda`}
                   placeholder={T.pegar.ejemplo}
-                  className="cuerpo-s w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto placeholder:text-texto-suave"
+                  className="cuerpo-s w-full min-w-0 rounded-md border border-borde-control bg-superficie-tarjeta p-3 text-texto placeholder:text-texto-suave"
                 />
                 <p id={`${id}-ayuda`} className="nota text-texto-suave">
                   {T.pegar.ayuda}
@@ -280,7 +280,7 @@ export function ImportarAlumnos({
                 />
                 <label
                   htmlFor={`${id}-archivo`}
-                  className="cuerpo-s inline-flex min-h-11 w-fit cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto hover:border-texto peer-focus-visible:ring-2 peer-focus-visible:ring-foco peer-disabled:pointer-events-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+                  className="cuerpo-s inline-flex min-h-11 w-fit cursor-pointer items-center rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-texto hover:border-texto peer-focus-visible:ring-2 peer-focus-visible:ring-foco peer-disabled:pointer-events-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
                 >
                   {T.subirBoton}
                 </label>

@@ -90,7 +90,7 @@ export function DiagnosticoDelDiezDeAgosto() {
               setReport(null)
               setPrograma(e.target.value)
             }}
-            className="cuerpo-s min-h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto"
+            className="cuerpo-s min-h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-texto"
           >
             <option value="">{DIAGNOSTICO_DEL_CURSO.mapaOriginal}</option>
             {programas.map((p) => (

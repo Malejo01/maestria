@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { capturarSinRecargar, DOCENTE, entrarComo } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda Y · Y2 — /admin/salud dice si el respaldo diario está configurado. En
@@ -17,7 +18,7 @@ test('Y2 · sin configurar, /admin/salud avisa que el respaldo no se está hacie
   await expect(seccion).toHaveAttribute('data-respaldo', 'sin-configurar', { timeout: 30_000 })
   await expect(seccion).toContainText('No está configurado: no se está haciendo.')
   await expect(seccion).toContainText('RESPALDO_SECRETO')
-  await capturarSinRecargar(page, 'docs/capturas/ronda-y/y2', 'respaldo-sin-configurar', seccion)
+  await capturarSinRecargar(page, carpetaDeCapturas('ronda-y/y2'), 'respaldo-sin-configurar', seccion)
   // La ruta del cron, sin configurar, no hace nada.
   const res = await page.request.get('/api/cron/respaldo')
   expect(res.status()).toBe(503)

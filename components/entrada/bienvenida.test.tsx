@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Bienvenida } from './bienvenida'
@@ -74,13 +75,54 @@ describe('Bienvenida · AQ4, el foco en las pantallas del alumno', () => {
     render(<Bienvenida />)
     const seguir = await screen.findByRole('button', { name: 'Seguir' })
     // La primera pantalla no roba el foco: recién se abrió.
+    await vaciarPromesas()
     expect(document.activeElement).toBe(document.body)
     await userEvent.click(seguir)
     const titulo2 = await screen.findByRole('heading', { level: 1 })
     await waitFor(() => expect(document.activeElement).toBe(titulo2))
-    await userEvent.click(screen.getByRole('button', { name: 'Todavía no tengo código' }))
-    const titulo3 = await screen.findByRole('heading', { level: 1, name: /Mis tareas/ })
-    await waitFor(() => expect(document.activeElement).toBe(titulo3))
+    // CD1: la salida de la segunda pantalla ya no es «Mis tareas»: guarda y va a «Me preparo solo».
+    await userEvent.click(screen.getByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
+  })
+})
+
+describe('Bienvenida · CD1, el alumno sin profe', () => {
+  it('«No tengo profe: me preparo solo» guarda el rol y va a /autodidacta, sin pasar por «Mis tareas»', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    expect(screen.queryByRole('button', { name: 'Todavía no tengo código' })).toBeNull()
+    await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
+    await waitFor(() => expect(cuerpos).toContainEqual({ role: 'ALUMNO' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
+  })
+
+  it('si falla el guardado, el reintento conserva el destino /autodidacta', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    let patches = 0
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'PATCH') {
+        patches += 1
+        return new Response('{}', { status: patches === 1 ? 500 : 200 })
+      }
+      return new Response('{}', { status: 200 })
+    }))
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
+    await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.tareas.boton }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
+    expect(patches).toBe(2)
+  })
+
+  it('al terminar marca «Primeros pasos» como visto: un solo recorrido', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(url === '/api/student/viewer' ? '{"id":"u-1"}' : '{}', { status: 200 })))
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
+    expect(localStorage.getItem('maestria-primera-vez:u-1')).toBe('1')
   })
 })
 

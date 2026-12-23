@@ -102,6 +102,33 @@ describe('LS299 · decidirProxy y la vista previa del grupo', () => {
   })
 })
 
+describe('CX2 · una cuenta de alumno solo ve (GET) la invitación de instituto', () => {
+  const alumno = { user: { role: 'ALUMNO', email: 'a@x.com' } }
+  const conMetodo = (ruta: string, method: string) => ({ ...pedido(ruta, alumno), method })
+  it('GET /teacher/institucion/unirse/<token>: sigue de largo', () => {
+    const r = decidirProxy(conMetodo('/teacher/institucion/unirse/tok', 'GET'))
+    expect(r.status).toBe(200)
+    expect(r.headers.get('location')).toBeNull()
+  })
+  it.each([
+    ['POST', '/teacher/institucion/unirse/tok'],
+    ['GET', '/teacher/institucion/unirse/a/b'],
+    ['GET', '/teacher/institucion'],
+    ['GET', '/teacher'],
+  ])('%s %s: redirige a / como hoy', (metodo, ruta) => {
+    const r = decidirProxy(conMetodo(ruta, metodo))
+    expect(r.status).toBe(307)
+    expect(r.headers.get('location')).toBe(`${origen}/`)
+  })
+  it('POST /api/teacher/institucion/unirse: 403 como hoy', () => {
+    expect(decidirProxy(conMetodo('/api/teacher/institucion/unirse', 'POST')).status).toBe(403)
+  })
+  it('con dobles barras se decide sobre la ruta normalizada', () => {
+    expect(decidirProxy(conMetodo('//teacher//institucion/unirse/x', 'GET')).status).toBe(200)
+    expect(decidirProxy(conMetodo('//teacher//institucion/unirse/x', 'POST')).status).toBe(307)
+  })
+})
+
 describe('LS285 · el alumno no entra a /teacher ni a /api/teacher por una variante de la ruta', () => {
   const alumno = { user: { role: 'ALUMNO', email: 'a@x.com' } }
   it.each([
@@ -146,5 +173,62 @@ describe('LS285b · el tope de escrituras clasifica la ruta normalizada', () => 
     for (let i = 0; i < 150; i++) expect(decidirProxy(conSesion()).status).toBe(200)
     for (let i = 150; i < 300; i++) decidirProxy(conSesion())
     expect(decidirProxy(conSesion()).status).toBe(429)
+  })
+})
+
+describe('BU2 · decidirProxy reescribe /profes por ángulo', () => {
+  const profes = (query: string, auth: PedidoDelProxy['auth'] = null): PedidoDelProxy => ({
+    nextUrl: { pathname: '/profes', origin: origen, search: query ? `?${query}` : '', searchParams: new URLSearchParams(query) },
+    auth,
+  })
+  const destino = (r: ReturnType<typeof decidirProxy>) => r.headers.get('x-middleware-rewrite')
+
+  it('utm_content a1/a2/a3 → la variante, con la query entera (las UTM no se pierden)', () => {
+    const q = 'utm_source=instagram&utm_medium=paid&utm_campaign=profes-2026-12&utm_content=a2-revisas-feed45'
+    const r = decidirProxy(profes(q))
+    expect(r.status).toBe(200)
+    expect(destino(r)).toBe(`${origen}/profes/a2?${q}`)
+    expect(destino(decidirProxy(profes('a=3&origen=meta&ref=AD-x')))).toBe(`${origen}/profes/a3?a=3&origen=meta&ref=AD-x`)
+    expect(destino(decidirProxy(profes('utm_content=a1-falta-story916')))).toContain('/profes/a1?')
+  })
+
+  it('sin ángulo, o con uno desconocido, la página de siempre (sin reescritura)', () => {
+    expect(destino(decidirProxy(profes('')))).toBeNull()
+    expect(destino(decidirProxy(profes('origen=meta&ref=AD-x')))).toBeNull()
+    expect(destino(decidirProxy(profes('utm_content=a9-x')))).toBeNull()
+  })
+
+  it('también con sesión (docente o alumno): es una página pública, la sesión no cambia el ángulo', () => {
+    expect(destino(decidirProxy(profes('a=1', { user: { role: 'DOCENTE' } })))).toBe(`${origen}/profes/a1?a=1`)
+    expect(destino(decidirProxy(profes('a=1', { user: { role: 'ALUMNO' } })))).toBe(`${origen}/profes/a1?a=1`)
+  })
+
+  it('otras rutas con utm_content no se reescriben', () => {
+    const r = decidirProxy({ nextUrl: { pathname: '/precios', origin: origen, search: '?utm_content=a1-x', searchParams: new URLSearchParams('utm_content=a1-x') }, auth: null })
+    expect(destino(r)).toBeNull()
+  })
+
+  it('un pedido sin searchParams (los de antes) sigue pasando', () => {
+    expect(decidirProxy(pedido('/profes')).status).toBe(200)
+    expect(destino(decidirProxy(pedido('/profes')))).toBeNull()
+  })
+})
+
+describe('CW2 · el proxy y la docente nueva (cuenta sin rol)', () => {
+  const sinRol: PedidoDelProxy['auth'] = { user: { id: 'u1', role: null } }
+  it('deja pasar la página y la ruta de la invitación a una cuenta sin rol', () => {
+    for (const ruta of ['/teacher/institucion/unirse/abc', '/api/teacher/institucion/unirse']) {
+      const r = decidirProxy(pedido(ruta, sinRol))
+      expect(r.status, ruta).toBe(200)
+      expect(r.headers.get('location'), ruta).toBeNull()
+    }
+  })
+  it('el alumno sigue sin /teacher ni /api/teacher, también en la invitación', async () => {
+    const alumno: PedidoDelProxy['auth'] = { user: { id: 'u2', role: 'ALUMNO' } }
+    expect(decidirProxy(pedido('/teacher/institucion/unirse/abc', alumno)).headers.get('location')).toBe(`${origen}/`)
+    expect(decidirProxy(pedido('/api/teacher/institucion/unirse', alumno)).status).toBe(403)
+  })
+  it('sin sesión, la invitación manda al ingreso', () => {
+    expect(decidirProxy(pedido('/teacher/institucion/unirse/abc')).status).toBe(307)
   })
 })

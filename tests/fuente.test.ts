@@ -2,6 +2,16 @@ import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
+
+/** Caché de disco propio de este test: así no compite con las demás guardias que escriben el de verdad (se fija antes de cargar `./lib/fuente`). */
+const cacheDir = vi.hoisted(() => {
+  const { mkdtempSync } = require('node:fs') as typeof import('node:fs')
+  const { tmpdir } = require('node:os') as typeof import('node:os')
+  const { join } = require('node:path') as typeof import('node:path')
+  const dir = mkdtempSync(join(tmpdir(), 'ls242-cache-'))
+  process.env.GUARDIAS_CACHE_DIR = dir
+  return dir
+})
 import { guardarCaches, leerFuente, veredictos } from './lib/fuente'
 
 /** Cuenta cuántas veces se abre cada archivo con `readFileSync` (ver la prueba del caché de disco). */
@@ -20,7 +30,10 @@ vi.mock('node:fs', async (original) => {
 /** LS242 · el caché de lectura nunca devuelve un texto viejo: si el archivo cambió, se lee de nuevo. */
 // En la carpeta temporal del sistema, no en el repo: lo que quedara de basura lo escanearían las demás guardias.
 const carpeta = mkdtempSync(join(tmpdir(), 'ls242-'))
-afterAll(() => rmSync(carpeta, { recursive: true, force: true }))
+afterAll(() => {
+  rmSync(carpeta, { recursive: true, force: true })
+  rmSync(cacheDir, { recursive: true, force: true })
+})
 const abiertas = (f: string) => lecturas.rutas.filter((r) => r === f).length
 
 describe('leerFuente', () => {

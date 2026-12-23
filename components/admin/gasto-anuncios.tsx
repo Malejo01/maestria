@@ -9,12 +9,12 @@ import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { CAMPANA_MAX, parsearMonto, semanaCorta, type GastoListado } from '@/lib/embudo-hitos'
 import { pedirJson } from '@/lib/pedir-json'
 import { CANALES, NOMBRE_DEL_CANAL } from '@/lib/origen'
-import { EMBUDO_HITOS } from '@/lib/textos'
+import { EMBUDO_HITOS, etiquetaDeTabla } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { fechaCortaAR } from '@/lib/fecha-ar'
 
 const T = EMBUDO_HITOS.gasto
-const CAMPO = 'h-10 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto'
+const CAMPO = 'h-10 rounded-md border border-borde-control bg-superficie-tarjeta px-2 cuerpo-s text-texto'
 
 /** AW2 · Cargar el gasto en anuncios de una semana. Al guardar, la página se relee. */
 export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: GastoListado[] }) {
@@ -151,7 +151,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
       {cargados.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{L.vacio}</p>
       ) : (
-        <TablaConScroll etiqueta={L.titulo}>
+        <TablaConScroll etiqueta={etiquetaDeTabla(L.titulo)}>
           <table className="w-full min-w-[40rem] text-left">
             <caption className="sr-only">{L.titulo}</caption>
             <thead>

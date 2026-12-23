@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, IA_REAL, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * AR1 · Ayudas de los tres recorridos de punta a punta (Mónica, Laura, Martín).
@@ -8,7 +9,7 @@ import { entrarConId, IA_REAL, preguntasSimuladas, sqlDeStaging } from './ayudas
  * La IA va simulada en el navegador: ninguna de estas ayudas llama a un modelo.
  */
 export const PREFIJO = 'E2E AR1'
-export const DIR_VIDEOS = process.env.E2E_VIDEOS ?? 'docs/capturas/ar1'
+export const DIR_VIDEOS = process.env.E2E_VIDEOS ?? carpetaDeCapturas('ar1')
 
 type Sql = Awaited<ReturnType<typeof sqlDeStaging>>
 

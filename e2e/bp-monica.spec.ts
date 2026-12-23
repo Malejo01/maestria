@@ -2,6 +2,8 @@ import { expect, test, type Browser } from '@playwright/test'
 import { entrarConId, IA_REAL, MODO_PRACTICO, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO, simularGeneracionConStream, sinPrimeraVez } from './ar1-ayudas'
 import { guardarGasto, guardarMedidas, segundos, vigilar } from './bp-ayudas'
+import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BP2 · Mónica (390 × 844), particular, con IA REAL: generar y mandar una tarea (1 generación de 5 preguntas, Haiku + verificador
@@ -23,7 +25,6 @@ const DOCENTE_ID = `stg-bp-monica-${SUFIJO}`
 const MATERIA = `${PREFIJO} BP Geografía ${SUFIJO}`
 const ALUMNO = `Julieta Prueba BP ${SUFIJO}`
 const CANTIDAD = 5
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const TEMAS = [{ id: 't1', name: 'Relieve de América' }, { id: 't2', name: 'Clima de América' }]
 
 test.use({ viewport: VIEWPORT, video: { mode: 'on', size: VIEWPORT } })
@@ -47,7 +48,7 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
   const sql = await sqlDeStaging()
   const { consola, cincoXX } = vigilar(page)
   const medidas: Record<string, unknown> = { persona: 'Mónica', ancho: VIEWPORT.width, iaReal: true }
-  const foto = (nombre: string) => page.screenshot({ path: `docs/capturas/bp/monica/${nombre}-390.png` })
+  const foto = (nombre: string) => page.screenshot({ path: carpetaDeCapturas(`bp/monica/${nombre}-390.png`) })
   const t0 = Date.now()
 
   try {
@@ -144,7 +145,7 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
     await page.getByText(ALUMNO).first().click()
     await page.waitForURL(/\/teacher\/alumnos\//, { timeout: 60_000 })
     // El alumno todavía no entró: la ficha no ofrece «Compartir informe» (no hay nada que informar); alcanza con ver el título y «Mandarle una tarea».
-    await expect(page.getByRole('button', { name: 'Mandarle una tarea' }).first()).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('button', { name: 'Mandarle una tarea que ya tengo' }).first()).toBeVisible({ timeout: 60_000 })
     medidas.segundosHastaLaFicha = segundos(t)
     await foto('04-ficha')
 
@@ -223,7 +224,7 @@ test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async (
   const sql = await sqlDeStaging()
   const { consola, cincoXX } = vigilar(page)
   const medidas: Record<string, unknown> = { persona: 'Mónica', tramo: 'BO3', ancho: VIEWPORT.width }
-  const foto = (nombre: string) => page.screenshot({ path: `docs/capturas/bp/monica/${nombre}-390.png` })
+  const foto = (nombre: string) => page.screenshot({ path: carpetaDeCapturas(`bp/monica/${nombre}-390.png`) })
   let alumno: Awaited<ReturnType<typeof alumnoConSesion>> | null = null
 
   try {
@@ -296,16 +297,17 @@ test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async (
     // LS-BO3 · Lo mismo a 1280, con la tarjeta ya cargada (no el cartel de carga).
     await page.setViewportSize({ width: 1280, height: 800 })
     await expect(tarjeta).toContainText('la Revolución de Mayo fue en 1810')
-    await page.screenshot({ path: 'docs/capturas/bp/monica/08-corregir-cortas-1280.png' })
+    await page.screenshot({ path: carpetaDeCapturas('bp/monica/08-corregir-cortas-1280.png') })
     await page.setViewportSize({ width: VIEWPORT.width, height: VIEWPORT.height })
     await tarjeta.getByRole('radio', { name: 'Parcial' }).check()
     await tarjeta.getByRole('textbox', { name: /Nota para el alumno/ }).fill(NOTA_BO3)
     await tarjeta.getByRole('button', { name: 'Guardar revisión' }).click()
-    await expect(tarjeta.locator('[data-aviso-de-revision]')).toHaveText(`Listo: el intento de ${NOMBRE_BO3} quedó en 10 sobre 10.`, { timeout: 30_000 })
+    // CE3 · El aviso cuelga de la sección (la tarjeta pasa a «Ya revisadas», plegada).
+    await expect(page.locator('[data-aviso-de-revision]')).toHaveText(`Listo: el intento de ${NOMBRE_BO3} quedó en 10 sobre 10.`, { timeout: 30_000 })
     await foto('09-cortas-revisada')
     await page.setViewportSize({ width: 1280, height: 800 })
-    await expect(tarjeta.locator('[data-aviso-de-revision]')).toBeVisible()
-    await page.screenshot({ path: 'docs/capturas/bp/monica/09-cortas-revisada-1280.png' })
+    await expect(page.locator('[data-aviso-de-revision]')).toBeVisible()
+    await page.screenshot({ path: carpetaDeCapturas('bp/monica/09-cortas-revisada-1280.png') })
     await page.setViewportSize({ width: VIEWPORT.width, height: VIEWPORT.height })
 
     // ── 3 · El intento quedó recalculado ────────────────────────────────────
@@ -328,7 +330,7 @@ test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async (
     const marca = suya.locator('[data-revisada-por-tu-profe]')
     await expect(marca).toContainText('Revisada por tu profe: Parcial', { timeout: 30_000 })
     await expect(marca).toContainText(NOTA_BO3)
-    await suya.screenshot({ path: 'docs/capturas/bp/monica/10-alumno-revisada-390.png' })
+    await suya.screenshot({ path: carpetaDeCapturas('bp/monica/10-alumno-revisada-390.png') })
 
     medidas.erroresDeConsola = consola
     medidas.respuestas5xx = cincoXX

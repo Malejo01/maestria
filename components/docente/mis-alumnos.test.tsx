@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MisAlumnos } from './mis-alumnos'
 import { CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
@@ -379,5 +379,87 @@ describe('MisAlumnos — LS163b: la columna de 72 px no recibe la frase larga', 
     const celda = container.querySelector('[data-ultima-vez]')!
     expect(celda.querySelector('[aria-hidden="true"]')!.textContent).toBe('Nunca')
     expect(celda.querySelector('.sr-only')!.textContent).toBe(FICHA_ALUMNO.nuncaPractico)
+  })
+})
+
+describe('MisAlumnos — «Agregar otro alumno» a la vista (CA2)', () => {
+  const alumno = {
+    clave: 'alumno-a', userId: 'a', pendiente: null, nombre: 'Ana Ruiz', contexto: 'Matemática',
+    materias: [{ id: 1, nombre: 'Matemática' }], chips: [], temaMasFlojo: null, ultimaVez: null,
+    intentos: 0, tareasEntregadas: 0, correctas: 0, calificadas: 0,
+  }
+
+  it('con alumnos en el listado, el botón se ve y abre el alta (el aviso del plan lo da el alta, como siempre)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta({ ...conMateria, alumnos: [alumno], quitados: [] })))
+    const alCambiar = vi.fn()
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={alCambiar} onArmarTarea={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: MIS_ALUMNOS.agregarOtro }))
+    expect(alCambiar).toHaveBeenCalledWith(true)
+  })
+
+  it('sin materias y sin la 051 no se puede agregar: el botón no se ve', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta({ ...sinNada, alumnos: [alumno], quitados: [] })))
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    await screen.findByText('Ana Ruiz')
+    expect(screen.queryByRole('button', { name: MIS_ALUMNOS.agregarOtro })).toBeNull()
+  })
+
+  it('sin alumnos no aparece (está el vacío con su propio botón)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta(conMateria)))
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    await screen.findByText(MIS_ALUMNOS.vacio.titulo)
+    expect(screen.queryByRole('button', { name: MIS_ALUMNOS.agregarOtro })).toBeNull()
+  })
+})
+
+describe('CE6 · el botón de quitar de cada fila tiene texto y dice a quién', () => {
+  it('texto visible «Quitar» y nombre accesible con el alumno (que empieza igual)', () => {
+    expect(MIS_ALUMNOS.quitarAlumno.corto).toBe('Quitar')
+    expect(MIS_ALUMNOS.quitarAlumno.aria('Bruno')).toContain('Bruno')
+    expect(MIS_ALUMNOS.quitarAlumno.aria('Bruno').startsWith(MIS_ALUMNOS.quitarAlumno.corto)).toBe(true)
+  })
+})
+
+describe('MisAlumnos — CV3: los temas van antes de «Quitar» en el DOM', () => {
+  const conChips = {
+    clave: 'alumno-9',
+    userId: '9',
+    pendiente: null,
+    nombre: 'Cora Chips',
+    contexto: 'Matemática',
+    materias: [{ id: 1, nombre: 'Matemática' }],
+    chips: [
+      { tema: 'Fracciones', estado: 'dominado' },
+      { tema: 'Ecuaciones', estado: 'flojo' },
+    ],
+    temaMasFlojo: 'Ecuaciones',
+    ultimaVez: null,
+    intentos: 3,
+    tareasEntregadas: 0,
+    correctas: 4,
+    calificadas: 8,
+    invitacionId: null,
+    fechaExamen: null,
+  }
+
+  it('los chips preceden al botón y ningún ancestro común entre los dos reordena con `order-`', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta({ ...conMateria, alumnos: [conChips], quitados: [] })))
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    await screen.findByText('Cora Chips')
+    const chip = screen.getByText('Fracciones')
+    const quitar = screen.getByRole('button', { name: /Cora Chips/ })
+    expect(chip.compareDocumentPosition(quitar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (let n: HTMLElement | null = chip; n; n = n.parentElement) {
+      if (n.contains(quitar)) {
+        // Del ancestro común hacia abajo no puede haber un `order-` en el camino.
+        for (const rama of [chip, quitar]) {
+          for (let m: HTMLElement | null = rama; m && m !== n; m = m.parentElement) {
+            expect(m.className, 'order- en el camino').not.toMatch(/(^|\s)(sm:)?order-/)
+          }
+        }
+        expect(n.className).not.toMatch(/(^|\s)(sm:)?order-/)
+        break
+      }
+    }
   })
 })

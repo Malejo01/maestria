@@ -96,6 +96,22 @@ export function sinMarcaDelPedido<P extends Record<string, unknown>>(perfil: P |
   return resto
 }
 
+/**
+ * DA1 (C223) · La definición pura de lo que hace el UPDATE de `cambiarEstado` al publicar (el SQL es el que vale, porque corre sobre
+ * el perfil vigente y no pisa una edición concurrente): la marca pierde `email`, `nombre` e `invitadoId` y deja lo demás. Si había
+ * `invitadoId` queda `invitadoHash = md5(invitadoId)` (`hash`), que no identifica a nadie pero deja contar el tope diario y, desde DB1 (C227), que quien lo pidió reconozca su materia ya publicada (`md5(viewer.id)` contra el hash).
+ * Devuelve null si no hay nada que cambiar (sin marca, o ya reducida).
+ */
+export function marcaAlPublicar(perfil: Record<string, unknown> | null | undefined, hash: (id: string) => string = (id) => id): Record<string, unknown> | null {
+  const m = perfil?.[CLAVE_DEL_PEDIDO]
+  if (!perfil || !m || typeof m !== 'object' || Array.isArray(m)) return null
+  const { email, nombre, invitadoId, ...resto } = m as Record<string, unknown>
+  if (email === undefined && nombre === undefined && invitadoId === undefined) return null
+  const reducida: Record<string, unknown> = { ...resto }
+  if (typeof invitadoId === 'string') reducida.invitadoHash = hash(invitadoId)
+  return { ...perfil, [CLAVE_DEL_PEDIDO]: reducida }
+}
+
 const escapar = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 /** Un asunto es una línea: se quitan los saltos de lo que escribió el alumno. */
 const unaLinea = (v: string) => v.replace(/[\r\n\u2028\u2029]+/g, ' ').trim()

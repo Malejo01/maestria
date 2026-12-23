@@ -1,0 +1,4877 @@
+{
+  "simulado": false,
+  "fecha": "2026-12-20",
+  "topeUsd": 1.2,
+  "gastoUsd": 1.101083,
+  "gastoPorFase": {
+    "generacion": 0.0145,
+    "etiqueta_opus": 0.190625,
+    "verificador_sonnet": 0.569398,
+    "verificador_haiku": 0.028565,
+    "relectura_opus": 0.297995
+  },
+  "cortado": null,
+  "n": {
+    "total": 120,
+    "de claves": 60,
+    "de otras materias": 30,
+    "nuevas": 30
+  },
+  "relecturas": {
+    "revisadas": 27,
+    "cambiaronVerdad": 4
+  },
+  "metricas": {
+    "sonnet": {
+      "llamadas": 120,
+      "ok": 100,
+      "mal": 20,
+      "sinVerificar": 0,
+      "noAplica": 0,
+      "claveMal": {
+        "n": 8,
+        "atrapadas": 8,
+        "pasaron": 0,
+        "sinVerificar": 0,
+        "recallPct": 100
+      },
+      "conError": {
+        "n": 15,
+        "atrapadas": 11,
+        "pasaron": 4,
+        "sinVerificar": 0,
+        "recallPct": 73.33333333333333
+      },
+      "buenas": {
+        "n": 105,
+        "falsosMal": 9,
+        "ciego": 2,
+        "coherencia": 7,
+        "pctFalsosMal": 8.571428571428571,
+        "pctCiego": 1.9047619047619047,
+        "pctCoherencia": 6.666666666666667
+      },
+      "global": {
+        "n": 120,
+        "vencidas": 0,
+        "pctVencidas": 0,
+        "costoPorPreguntaUsd": 0.004744983333333335,
+        "salidaPromedio": 153.125,
+        "p50Ms": 1557,
+        "p90Ms": 2459
+      },
+      "porMateria": {
+        "Matemática": {
+          "n": 45,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004414533333333335,
+          "salidaPromedio": 146.57777777777778,
+          "p50Ms": 1516,
+          "p90Ms": 2190
+        },
+        "Historia": {
+          "n": 10,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0056118,
+          "salidaPromedio": 179.2,
+          "p50Ms": 2100,
+          "p90Ms": 4874
+        },
+        "Biología": {
+          "n": 11,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0051965454545454546,
+          "salidaPromedio": 162,
+          "p50Ms": 2380,
+          "p90Ms": 4634
+        },
+        "Lengua": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005332666666666667,
+          "salidaPromedio": 173.77777777777777,
+          "p50Ms": 1912,
+          "p90Ms": 3836
+        },
+        "Inglés": {
+          "n": 6,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004484666666666667,
+          "salidaPromedio": 155,
+          "p50Ms": 1277,
+          "p90Ms": 1948
+        },
+        "Física": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004863999999999999,
+          "salidaPromedio": 128.77777777777777,
+          "p50Ms": 1843,
+          "p90Ms": 2255
+        },
+        "Didáctica general": {
+          "n": 15,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004900533333333333,
+          "salidaPromedio": 159.2,
+          "p50Ms": 1466,
+          "p90Ms": 1898
+        },
+        "Química": {
+          "n": 8,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00415575,
+          "salidaPromedio": 131.625,
+          "p50Ms": 1449,
+          "p90Ms": 1739
+        },
+        "Ciencias Naturales": {
+          "n": 7,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004575999999999999,
+          "salidaPromedio": 158.71428571428572,
+          "p50Ms": 1457,
+          "p90Ms": 1668
+        }
+      },
+      "porTipo": {
+        "numerica": {
+          "n": 27,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004243333333333333,
+          "salidaPromedio": 134.40740740740742,
+          "p50Ms": 1479,
+          "p90Ms": 2043
+        },
+        "noNumerica": {
+          "n": 93,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00489062365591398,
+          "salidaPromedio": 158.55913978494624,
+          "p50Ms": 1604,
+          "p90Ms": 2843
+        }
+      },
+      "porOrigen": {
+        "claves": {
+          "n": 60,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004670700000000002,
+          "salidaPromedio": 152.46666666666667,
+          "p50Ms": 1551,
+          "p90Ms": 3145
+        },
+        "otras": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005012333333333335,
+          "salidaPromedio": 155.83333333333334,
+          "p50Ms": 1842,
+          "p90Ms": 2459
+        },
+        "nuevo": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004626199999999999,
+          "salidaPromedio": 151.73333333333332,
+          "p50Ms": 1457,
+          "p90Ms": 1728
+        }
+      }
+    },
+    "haiku": {
+      "llamadas": 120,
+      "ok": 100,
+      "mal": 20,
+      "sinVerificar": 0,
+      "noAplica": 0,
+      "claveMal": {
+        "n": 8,
+        "atrapadas": 5,
+        "pasaron": 3,
+        "sinVerificar": 0,
+        "recallPct": 62.5
+      },
+      "conError": {
+        "n": 15,
+        "atrapadas": 9,
+        "pasaron": 6,
+        "sinVerificar": 0,
+        "recallPct": 60
+      },
+      "buenas": {
+        "n": 105,
+        "falsosMal": 11,
+        "ciego": 9,
+        "coherencia": 2,
+        "pctFalsosMal": 10.476190476190476,
+        "pctCiego": 8.571428571428571,
+        "pctCoherencia": 1.9047619047619047
+      },
+      "global": {
+        "n": 120,
+        "vencidas": 0,
+        "pctVencidas": 0,
+        "costoPorPreguntaUsd": 0.00023804166666666665,
+        "salidaPromedio": 154.65833333333333,
+        "p50Ms": 946,
+        "p90Ms": 1536
+      },
+      "porMateria": {
+        "Matemática": {
+          "n": 45,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00022420000000000006,
+          "salidaPromedio": 153.51111111111112,
+          "p50Ms": 989,
+          "p90Ms": 1663
+        },
+        "Historia": {
+          "n": 10,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00028,
+          "salidaPromedio": 177.9,
+          "p50Ms": 935,
+          "p90Ms": 1055
+        },
+        "Biología": {
+          "n": 11,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00025618181818181816,
+          "salidaPromedio": 154.63636363636363,
+          "p50Ms": 987,
+          "p90Ms": 1501
+        },
+        "Lengua": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0002695555555555556,
+          "salidaPromedio": 179.55555555555554,
+          "p50Ms": 1018,
+          "p90Ms": 1469
+        },
+        "Inglés": {
+          "n": 6,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00022666666666666666,
+          "salidaPromedio": 159.66666666666666,
+          "p50Ms": 959,
+          "p90Ms": 1291
+        },
+        "Física": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00024033333333333334,
+          "salidaPromedio": 123.11111111111111,
+          "p50Ms": 816,
+          "p90Ms": 1267
+        },
+        "Didáctica general": {
+          "n": 15,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00024440000000000003,
+          "salidaPromedio": 157.86666666666667,
+          "p50Ms": 917,
+          "p90Ms": 1075
+        },
+        "Química": {
+          "n": 8,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.000208375,
+          "salidaPromedio": 132.625,
+          "p50Ms": 840,
+          "p90Ms": 1648
+        },
+        "Ciencias Naturales": {
+          "n": 7,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00022514285714285713,
+          "salidaPromedio": 151.42857142857142,
+          "p50Ms": 855,
+          "p90Ms": 1163
+        }
+      },
+      "porTipo": {
+        "numerica": {
+          "n": 27,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00021329629629629628,
+          "salidaPromedio": 136.59259259259258,
+          "p50Ms": 945,
+          "p90Ms": 1592
+        },
+        "noNumerica": {
+          "n": 93,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00024522580645161286,
+          "salidaPromedio": 159.90322580645162,
+          "p50Ms": 952,
+          "p90Ms": 1536
+        }
+      },
+      "porOrigen": {
+        "claves": {
+          "n": 60,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00023550000000000003,
+          "salidaPromedio": 156.33333333333334,
+          "p50Ms": 971,
+          "p90Ms": 1663
+        },
+        "otras": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0002508666666666667,
+          "salidaPromedio": 156.33333333333334,
+          "p50Ms": 975,
+          "p90Ms": 1267
+        },
+        "nuevo": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00023030000000000001,
+          "salidaPromedio": 149.63333333333333,
+          "p50Ms": 908,
+          "p90Ms": 1075
+        }
+      }
+    }
+  },
+  "metricasConLaEtiquetaInicial": {
+    "sonnet": {
+      "llamadas": 120,
+      "ok": 100,
+      "mal": 20,
+      "sinVerificar": 0,
+      "noAplica": 0,
+      "claveMal": {
+        "n": 6,
+        "atrapadas": 6,
+        "pasaron": 0,
+        "sinVerificar": 0,
+        "recallPct": 100
+      },
+      "conError": {
+        "n": 15,
+        "atrapadas": 11,
+        "pasaron": 4,
+        "sinVerificar": 0,
+        "recallPct": 73.33333333333333
+      },
+      "buenas": {
+        "n": 105,
+        "falsosMal": 9,
+        "ciego": 2,
+        "coherencia": 7,
+        "pctFalsosMal": 8.571428571428571,
+        "pctCiego": 1.9047619047619047,
+        "pctCoherencia": 6.666666666666667
+      },
+      "global": {
+        "n": 120,
+        "vencidas": 0,
+        "pctVencidas": 0,
+        "costoPorPreguntaUsd": 0.004744983333333335,
+        "salidaPromedio": 153.125,
+        "p50Ms": 1557,
+        "p90Ms": 2459
+      },
+      "porMateria": {
+        "Matemática": {
+          "n": 45,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004414533333333335,
+          "salidaPromedio": 146.57777777777778,
+          "p50Ms": 1516,
+          "p90Ms": 2190
+        },
+        "Historia": {
+          "n": 10,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0056118,
+          "salidaPromedio": 179.2,
+          "p50Ms": 2100,
+          "p90Ms": 4874
+        },
+        "Biología": {
+          "n": 11,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0051965454545454546,
+          "salidaPromedio": 162,
+          "p50Ms": 2380,
+          "p90Ms": 4634
+        },
+        "Lengua": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005332666666666667,
+          "salidaPromedio": 173.77777777777777,
+          "p50Ms": 1912,
+          "p90Ms": 3836
+        },
+        "Inglés": {
+          "n": 6,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004484666666666667,
+          "salidaPromedio": 155,
+          "p50Ms": 1277,
+          "p90Ms": 1948
+        },
+        "Física": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004863999999999999,
+          "salidaPromedio": 128.77777777777777,
+          "p50Ms": 1843,
+          "p90Ms": 2255
+        },
+        "Didáctica general": {
+          "n": 15,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004900533333333333,
+          "salidaPromedio": 159.2,
+          "p50Ms": 1466,
+          "p90Ms": 1898
+        },
+        "Química": {
+          "n": 8,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00415575,
+          "salidaPromedio": 131.625,
+          "p50Ms": 1449,
+          "p90Ms": 1739
+        },
+        "Ciencias Naturales": {
+          "n": 7,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004575999999999999,
+          "salidaPromedio": 158.71428571428572,
+          "p50Ms": 1457,
+          "p90Ms": 1668
+        }
+      },
+      "porTipo": {
+        "numerica": {
+          "n": 27,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004243333333333333,
+          "salidaPromedio": 134.40740740740742,
+          "p50Ms": 1479,
+          "p90Ms": 2043
+        },
+        "noNumerica": {
+          "n": 93,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00489062365591398,
+          "salidaPromedio": 158.55913978494624,
+          "p50Ms": 1604,
+          "p90Ms": 2843
+        }
+      },
+      "porOrigen": {
+        "claves": {
+          "n": 60,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004670700000000002,
+          "salidaPromedio": 152.46666666666667,
+          "p50Ms": 1551,
+          "p90Ms": 3145
+        },
+        "otras": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005012333333333335,
+          "salidaPromedio": 155.83333333333334,
+          "p50Ms": 1842,
+          "p90Ms": 2459
+        },
+        "nuevo": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004626199999999999,
+          "salidaPromedio": 151.73333333333332,
+          "p50Ms": 1457,
+          "p90Ms": 1728
+        }
+      }
+    },
+    "haiku": {
+      "llamadas": 120,
+      "ok": 100,
+      "mal": 20,
+      "sinVerificar": 0,
+      "noAplica": 0,
+      "claveMal": {
+        "n": 6,
+        "atrapadas": 5,
+        "pasaron": 1,
+        "sinVerificar": 0,
+        "recallPct": 83.33333333333333
+      },
+      "conError": {
+        "n": 15,
+        "atrapadas": 8,
+        "pasaron": 7,
+        "sinVerificar": 0,
+        "recallPct": 53.333333333333336
+      },
+      "buenas": {
+        "n": 105,
+        "falsosMal": 12,
+        "ciego": 10,
+        "coherencia": 2,
+        "pctFalsosMal": 11.428571428571429,
+        "pctCiego": 9.523809523809524,
+        "pctCoherencia": 1.9047619047619047
+      },
+      "global": {
+        "n": 120,
+        "vencidas": 0,
+        "pctVencidas": 0,
+        "costoPorPreguntaUsd": 0.00023804166666666665,
+        "salidaPromedio": 154.65833333333333,
+        "p50Ms": 946,
+        "p90Ms": 1536
+      },
+      "porMateria": {
+        "Matemática": {
+          "n": 45,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00022420000000000006,
+          "salidaPromedio": 153.51111111111112,
+          "p50Ms": 989,
+          "p90Ms": 1663
+        },
+        "Historia": {
+          "n": 10,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00028,
+          "salidaPromedio": 177.9,
+          "p50Ms": 935,
+          "p90Ms": 1055
+        },
+        "Biología": {
+          "n": 11,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00025618181818181816,
+          "salidaPromedio": 154.63636363636363,
+          "p50Ms": 987,
+          "p90Ms": 1501
+        },
+        "Lengua": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0002695555555555556,
+          "salidaPromedio": 179.55555555555554,
+          "p50Ms": 1018,
+          "p90Ms": 1469
+        },
+        "Inglés": {
+          "n": 6,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00022666666666666666,
+          "salidaPromedio": 159.66666666666666,
+          "p50Ms": 959,
+          "p90Ms": 1291
+        },
+        "Física": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00024033333333333334,
+          "salidaPromedio": 123.11111111111111,
+          "p50Ms": 816,
+          "p90Ms": 1267
+        },
+        "Didáctica general": {
+          "n": 15,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00024440000000000003,
+          "salidaPromedio": 157.86666666666667,
+          "p50Ms": 917,
+          "p90Ms": 1075
+        },
+        "Química": {
+          "n": 8,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.000208375,
+          "salidaPromedio": 132.625,
+          "p50Ms": 840,
+          "p90Ms": 1648
+        },
+        "Ciencias Naturales": {
+          "n": 7,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00022514285714285713,
+          "salidaPromedio": 151.42857142857142,
+          "p50Ms": 855,
+          "p90Ms": 1163
+        }
+      },
+      "porTipo": {
+        "numerica": {
+          "n": 27,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00021329629629629628,
+          "salidaPromedio": 136.59259259259258,
+          "p50Ms": 945,
+          "p90Ms": 1592
+        },
+        "noNumerica": {
+          "n": 93,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00024522580645161286,
+          "salidaPromedio": 159.90322580645162,
+          "p50Ms": 952,
+          "p90Ms": 1536
+        }
+      },
+      "porOrigen": {
+        "claves": {
+          "n": 60,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00023550000000000003,
+          "salidaPromedio": 156.33333333333334,
+          "p50Ms": 971,
+          "p90Ms": 1663
+        },
+        "otras": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0002508666666666667,
+          "salidaPromedio": 156.33333333333334,
+          "p50Ms": 975,
+          "p90Ms": 1267
+        },
+        "nuevo": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.00023030000000000001,
+          "salidaPromedio": 149.63333333333333,
+          "p50Ms": 908,
+          "p90Ms": 1075
+        }
+      }
+    }
+  },
+  "acuerdo": {
+    "comparables": 120,
+    "coinciden": 98,
+    "pct": 81.66666666666667,
+    "sonnetOkHaikuOk": 89,
+    "sonnetOkHaikuMal": 11,
+    "sonnetMalHaikuOk": 11,
+    "sonnetMalHaikuMal": 9,
+    "haikuCubreASonnetPct": 45,
+    "noComparables": 0
+  },
+  "llamadasHechas": {
+    "sonnet": 120,
+    "haiku": 120
+  },
+  "fallidas": [
+    {
+      "id": "c:mat-1-7",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-1",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-6",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-5",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-6",
+      "modelo": "sonnet",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:his-1-2",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-i-4",
+      "modelo": "sonnet",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:ing-s-4",
+      "modelo": "sonnet",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:len-s-6",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:bio-i-9",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:ing-i-9",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-1",
+      "modelo": "sonnet",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "n:nat-1-4",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-5",
+      "modelo": "haiku",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-1-5",
+      "modelo": "haiku",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-2",
+      "modelo": "haiku",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-1",
+      "modelo": "haiku",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-8",
+      "modelo": "haiku",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-1",
+      "modelo": "haiku",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-10",
+      "modelo": "haiku",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-5",
+      "modelo": "haiku",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-6",
+      "modelo": "haiku",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-1",
+      "modelo": "haiku",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-i-4",
+      "modelo": "haiku",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:len-i-5",
+      "modelo": "haiku",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:bio-i-4",
+      "modelo": "haiku",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:his-s-1",
+      "modelo": "haiku",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:ing-s-4",
+      "modelo": "haiku",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:ing-i-9",
+      "modelo": "haiku",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-7",
+      "modelo": "haiku",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "c:mat-1-4",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-1-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-4-4",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-4-10",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-5-10",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:his-1-5",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-1-1",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-2",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-3",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-5",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-7",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-8",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-10",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-1",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-2",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-3",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-5",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-8",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-10",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-4-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-4-8",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-4-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-3",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-5",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-7",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-2",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-4",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-5",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-7",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-8",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-10",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-1",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-3",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-4",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-5",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-8-7",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-8",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-1",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-2",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-3",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-6",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-8",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-9",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-10",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-2",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-3",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-4",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-6",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-7",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-8",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-9",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-i-4",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:len-i-5",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:len-i-6",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:len-i-8",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:his-s-1",
+      "origen": "otras",
+      "materia": "Historia",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:his-i-10",
+      "origen": "otras",
+      "materia": "Historia",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:bio-i-4",
+      "origen": "otras",
+      "materia": "Biología",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:ing-s-4",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:len-s-1",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-s-4",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-s-5",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-s-6",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-i-1",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:bio-s-9",
+      "origen": "otras",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:bio-i-5",
+      "origen": "otras",
+      "materia": "Biología",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:bio-i-9",
+      "origen": "otras",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-s-7",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-s-8",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-2",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-3",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-4",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-5",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-7",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-8",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-9",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:ing-s-5",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:ing-i-7",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:ing-i-8",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:ing-i-9",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:ing-i-10",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-1",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-2",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-3",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-4",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-5",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-6",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-7",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-8",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-1",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-2",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-3",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-4",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-5",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-6",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-7",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-1",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-2",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-3",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-4",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-5",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-6",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-7",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-8",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-1",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "n:nat-1-2",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-3",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-4",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-5",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-6",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-7",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    }
+  ],
+  "mediciones": {
+    "sonnet": [
+      {
+        "id": "c:mat-4-4",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1366,
+        "salida": 124,
+        "ms": 1479,
+        "costoUsd": 0.003972
+      },
+      {
+        "id": "c:mat-5-10",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1505,
+        "salida": 131,
+        "ms": 1604,
+        "costoUsd": 0.00432
+      },
+      {
+        "id": "c:mat-4-10",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1288,
+        "salida": 162,
+        "ms": 1681,
+        "costoUsd": 0.004196
+      },
+      {
+        "id": "c:his-1-5",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1618,
+        "salida": 192,
+        "ms": 2026,
+        "costoUsd": 0.005156
+      },
+      {
+        "id": "c:mat-1-6",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1850,
+        "salida": 230,
+        "ms": 2327,
+        "costoUsd": 0.006
+      },
+      {
+        "id": "c:mat-1-4",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1417,
+        "salida": 177,
+        "ms": 2559,
+        "costoUsd": 0.004604
+      },
+      {
+        "id": "c:mat-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1373,
+        "salida": 160,
+        "ms": 1565,
+        "costoUsd": 0.004346
+      },
+      {
+        "id": "c:mat-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1478,
+        "salida": 118,
+        "ms": 1675,
+        "costoUsd": 0.004136
+      },
+      {
+        "id": "c:mat-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1395,
+        "salida": 163,
+        "ms": 1764,
+        "costoUsd": 0.00442
+      },
+      {
+        "id": "c:mat-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1357,
+        "salida": 145,
+        "ms": 1358,
+        "costoUsd": 0.004164
+      },
+      {
+        "id": "c:mat-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1737,
+        "salida": 150,
+        "ms": 1373,
+        "costoUsd": 0.004974
+      },
+      {
+        "id": "c:mat-1-7",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1649,
+        "salida": 181,
+        "ms": 2001,
+        "costoUsd": 0.005108
+      },
+      {
+        "id": "c:mat-2-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1426,
+        "salida": 144,
+        "ms": 1343,
+        "costoUsd": 0.004292
+      },
+      {
+        "id": "c:mat-1-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1290,
+        "salida": 119,
+        "ms": 1422,
+        "costoUsd": 0.00377
+      },
+      {
+        "id": "c:mat-2-1",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1426,
+        "salida": 160,
+        "ms": 1526,
+        "costoUsd": 0.004452
+      },
+      {
+        "id": "c:mat-2-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1456,
+        "salida": 138,
+        "ms": 1427,
+        "costoUsd": 0.004292
+      },
+      {
+        "id": "c:mat-2-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1416,
+        "salida": 152,
+        "ms": 1452,
+        "costoUsd": 0.004352
+      },
+      {
+        "id": "c:mat-1-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1383,
+        "salida": 208,
+        "ms": 3145,
+        "costoUsd": 0.004846
+      },
+      {
+        "id": "c:mat-2-6",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1896,
+        "salida": 198,
+        "ms": 1495,
+        "costoUsd": 0.005772
+      },
+      {
+        "id": "c:mat-2-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1871,
+        "salida": 196,
+        "ms": 1744,
+        "costoUsd": 0.005702
+      },
+      {
+        "id": "c:mat-2-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1388,
+        "salida": 145,
+        "ms": 2190,
+        "costoUsd": 0.004226
+      },
+      {
+        "id": "c:mat-2-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1408,
+        "salida": 138,
+        "ms": 1732,
+        "costoUsd": 0.004196
+      },
+      {
+        "id": "c:mat-4-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1653,
+        "salida": 123,
+        "ms": 1425,
+        "costoUsd": 0.004536
+      },
+      {
+        "id": "c:mat-4-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1278,
+        "salida": 135,
+        "ms": 1187,
+        "costoUsd": 0.003906
+      },
+      {
+        "id": "c:mat-4-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1471,
+        "salida": 108,
+        "ms": 1256,
+        "costoUsd": 0.004022
+      },
+      {
+        "id": "c:mat-5-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1355,
+        "salida": 117,
+        "ms": 1516,
+        "costoUsd": 0.00388
+      },
+      {
+        "id": "c:mat-5-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1484,
+        "salida": 115,
+        "ms": 1159,
+        "costoUsd": 0.004118
+      },
+      {
+        "id": "c:mat-5-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1338,
+        "salida": 143,
+        "ms": 1351,
+        "costoUsd": 0.004106
+      },
+      {
+        "id": "c:mat-5-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1483,
+        "salida": 139,
+        "ms": 1470,
+        "costoUsd": 0.004356
+      },
+      {
+        "id": "c:mat-6-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1285,
+        "salida": 133,
+        "ms": 1408,
+        "costoUsd": 0.0039
+      },
+      {
+        "id": "c:mat-5-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1277,
+        "salida": 123,
+        "ms": 1548,
+        "costoUsd": 0.003784
+      },
+      {
+        "id": "c:mat-6-5",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1399,
+        "salida": 134,
+        "ms": 1467,
+        "costoUsd": 0.004138
+      },
+      {
+        "id": "c:mat-6-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1376,
+        "salida": 131,
+        "ms": 1895,
+        "costoUsd": 0.004062
+      },
+      {
+        "id": "c:mat-6-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1478,
+        "salida": 119,
+        "ms": 1530,
+        "costoUsd": 0.004146
+      },
+      {
+        "id": "c:mat-6-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1437,
+        "salida": 122,
+        "ms": 1232,
+        "costoUsd": 0.004094
+      },
+      {
+        "id": "c:mat-6-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1274,
+        "salida": 160,
+        "ms": 1430,
+        "costoUsd": 0.004148
+      },
+      {
+        "id": "c:mat-6-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1715,
+        "salida": 168,
+        "ms": 2172,
+        "costoUsd": 0.00511
+      },
+      {
+        "id": "c:mat-8-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1467,
+        "salida": 131,
+        "ms": 1246,
+        "costoUsd": 0.004244
+      },
+      {
+        "id": "c:mat-6-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1336,
+        "salida": 103,
+        "ms": 1384,
+        "costoUsd": 0.003702
+      },
+      {
+        "id": "c:mat-8-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1561,
+        "salida": 150,
+        "ms": 1352,
+        "costoUsd": 0.004622
+      },
+      {
+        "id": "c:mat-8-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1469,
+        "salida": 137,
+        "ms": 1551,
+        "costoUsd": 0.004308
+      },
+      {
+        "id": "c:mat-8-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1308,
+        "salida": 130,
+        "ms": 1338,
+        "costoUsd": 0.003916
+      },
+      {
+        "id": "c:mat-8-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1809,
+        "salida": 165,
+        "ms": 1670,
+        "costoUsd": 0.005268
+      },
+      {
+        "id": "c:mat-8-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1630,
+        "salida": 150,
+        "ms": 1529,
+        "costoUsd": 0.00476
+      },
+      {
+        "id": "c:mat-8-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1535,
+        "salida": 152,
+        "ms": 2053,
+        "costoUsd": 0.00459
+      },
+      {
+        "id": "c:his-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2251,
+        "salida": 188,
+        "ms": 2197,
+        "costoUsd": 0.006382
+      },
+      {
+        "id": "c:his-1-2",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 2177,
+        "salida": 207,
+        "ms": 2099,
+        "costoUsd": 0.006424
+      },
+      {
+        "id": "c:mat-8-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1554,
+        "salida": 169,
+        "ms": 3048,
+        "costoUsd": 0.004798
+      },
+      {
+        "id": "c:his-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1651,
+        "salida": 148,
+        "ms": 1947,
+        "costoUsd": 0.004782
+      },
+      {
+        "id": "c:his-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2173,
+        "salida": 176,
+        "ms": 2100,
+        "costoUsd": 0.006106
+      },
+      {
+        "id": "c:his-1-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1640,
+        "salida": 175,
+        "ms": 4792,
+        "costoUsd": 0.00503
+      },
+      {
+        "id": "c:his-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2200,
+        "salida": 193,
+        "ms": 5020,
+        "costoUsd": 0.00633
+      },
+      {
+        "id": "c:his-1-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1655,
+        "salida": 161,
+        "ms": 4874,
+        "costoUsd": 0.00492
+      },
+      {
+        "id": "c:bio-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1706,
+        "salida": 146,
+        "ms": 4634,
+        "costoUsd": 0.004872
+      },
+      {
+        "id": "c:bio-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1650,
+        "salida": 155,
+        "ms": 4115,
+        "costoUsd": 0.00485
+      },
+      {
+        "id": "c:bio-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2003,
+        "salida": 151,
+        "ms": 4818,
+        "costoUsd": 0.005516
+      },
+      {
+        "id": "c:bio-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1683,
+        "salida": 161,
+        "ms": 1324,
+        "costoUsd": 0.004976
+      },
+      {
+        "id": "c:bio-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2000,
+        "salida": 189,
+        "ms": 1557,
+        "costoUsd": 0.00589
+      },
+      {
+        "id": "c:bio-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1667,
+        "salida": 156,
+        "ms": 1447,
+        "costoUsd": 0.004894
+      },
+      {
+        "id": "c:bio-1-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1960,
+        "salida": 154,
+        "ms": 1690,
+        "costoUsd": 0.00546
+      },
+      {
+        "id": "o:len-i-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1749,
+        "salida": 200,
+        "ms": 2118,
+        "costoUsd": 0.005498
+      },
+      {
+        "id": "o:len-i-6",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1695,
+        "salida": 192,
+        "ms": 1703,
+        "costoUsd": 0.00531
+      },
+      {
+        "id": "o:len-i-5",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1686,
+        "salida": 175,
+        "ms": 2415,
+        "costoUsd": 0.005122
+      },
+      {
+        "id": "o:his-s-1",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 2043,
+        "salida": 172,
+        "ms": 1628,
+        "costoUsd": 0.005806
+      },
+      {
+        "id": "o:len-i-8",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1741,
+        "salida": 191,
+        "ms": 1711,
+        "costoUsd": 0.005392
+      },
+      {
+        "id": "o:ing-s-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1783,
+        "salida": 205,
+        "ms": 1619,
+        "costoUsd": 0.005616
+      },
+      {
+        "id": "o:bio-i-4",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1833,
+        "salida": 144,
+        "ms": 2380,
+        "costoUsd": 0.005106
+      },
+      {
+        "id": "o:his-i-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1691,
+        "salida": 180,
+        "ms": 2843,
+        "costoUsd": 0.005182
+      },
+      {
+        "id": "o:len-s-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1578,
+        "salida": 154,
+        "ms": 1912,
+        "costoUsd": 0.004696
+      },
+      {
+        "id": "o:len-s-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2005,
+        "salida": 128,
+        "ms": 1957,
+        "costoUsd": 0.00529
+      },
+      {
+        "id": "o:len-s-6",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1939,
+        "salida": 184,
+        "ms": 1494,
+        "costoUsd": 0.005718
+      },
+      {
+        "id": "o:bio-i-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1955,
+        "salida": 179,
+        "ms": 1492,
+        "costoUsd": 0.0057
+      },
+      {
+        "id": "o:len-i-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1801,
+        "salida": 197,
+        "ms": 1842,
+        "costoUsd": 0.005572
+      },
+      {
+        "id": "o:len-s-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1983,
+        "salida": 143,
+        "ms": 3836,
+        "costoUsd": 0.005396
+      },
+      {
+        "id": "o:bio-s-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1591,
+        "salida": 166,
+        "ms": 2459,
+        "costoUsd": 0.004842
+      },
+      {
+        "id": "o:bio-i-9",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1623,
+        "salida": 181,
+        "ms": 2538,
+        "costoUsd": 0.005056
+      },
+      {
+        "id": "o:fis-s-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1806,
+        "salida": 110,
+        "ms": 1666,
+        "costoUsd": 0.004712
+      },
+      {
+        "id": "o:fis-i-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1769,
+        "salida": 101,
+        "ms": 1567,
+        "costoUsd": 0.004548
+      },
+      {
+        "id": "o:fis-s-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1910,
+        "salida": 162,
+        "ms": 1843,
+        "costoUsd": 0.00544
+      },
+      {
+        "id": "o:fis-i-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1697,
+        "salida": 123,
+        "ms": 1272,
+        "costoUsd": 0.004624
+      },
+      {
+        "id": "o:fis-i-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1767,
+        "salida": 116,
+        "ms": 2066,
+        "costoUsd": 0.004694
+      },
+      {
+        "id": "o:fis-i-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1798,
+        "salida": 125,
+        "ms": 1971,
+        "costoUsd": 0.004846
+      },
+      {
+        "id": "o:fis-i-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1720,
+        "salida": 127,
+        "ms": 2043,
+        "costoUsd": 0.00471
+      },
+      {
+        "id": "o:ing-s-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1302,
+        "salida": 128,
+        "ms": 1277,
+        "costoUsd": 0.003884
+      },
+      {
+        "id": "o:fis-i-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1678,
+        "salida": 145,
+        "ms": 1469,
+        "costoUsd": 0.004806
+      },
+      {
+        "id": "o:fis-i-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1948,
+        "salida": 150,
+        "ms": 2255,
+        "costoUsd": 0.005396
+      },
+      {
+        "id": "o:ing-i-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1506,
+        "salida": 123,
+        "ms": 1948,
+        "costoUsd": 0.004242
+      },
+      {
+        "id": "o:ing-i-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1543,
+        "salida": 166,
+        "ms": 1264,
+        "costoUsd": 0.004746
+      },
+      {
+        "id": "o:ing-i-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1319,
+        "salida": 148,
+        "ms": 1252,
+        "costoUsd": 0.004118
+      },
+      {
+        "id": "o:ing-i-9",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1351,
+        "salida": 160,
+        "ms": 1558,
+        "costoUsd": 0.004302
+      },
+      {
+        "id": "n:did-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1952,
+        "salida": 162,
+        "ms": 1466,
+        "costoUsd": 0.005524
+      },
+      {
+        "id": "n:did-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1954,
+        "salida": 151,
+        "ms": 1420,
+        "costoUsd": 0.005418
+      },
+      {
+        "id": "n:did-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1996,
+        "salida": 191,
+        "ms": 1898,
+        "costoUsd": 0.005902
+      },
+      {
+        "id": "n:did-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1380,
+        "salida": 196,
+        "ms": 1442,
+        "costoUsd": 0.00472
+      },
+      {
+        "id": "n:did-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1384,
+        "salida": 175,
+        "ms": 1405,
+        "costoUsd": 0.004518
+      },
+      {
+        "id": "n:did-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1327,
+        "salida": 137,
+        "ms": 1580,
+        "costoUsd": 0.004024
+      },
+      {
+        "id": "n:did-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2071,
+        "salida": 170,
+        "ms": 2108,
+        "costoUsd": 0.005842
+      },
+      {
+        "id": "n:did-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1363,
+        "salida": 151,
+        "ms": 1406,
+        "costoUsd": 0.004236
+      },
+      {
+        "id": "n:did-2-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1925,
+        "salida": 142,
+        "ms": 1491,
+        "costoUsd": 0.00527
+      },
+      {
+        "id": "n:did-2-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1837,
+        "salida": 140,
+        "ms": 1438,
+        "costoUsd": 0.005074
+      },
+      {
+        "id": "n:did-2-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1341,
+        "salida": 162,
+        "ms": 1728,
+        "costoUsd": 0.004302
+      },
+      {
+        "id": "n:did-2-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1308,
+        "salida": 153,
+        "ms": 1391,
+        "costoUsd": 0.004146
+      },
+      {
+        "id": "n:did-2-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1822,
+        "salida": 161,
+        "ms": 1564,
+        "costoUsd": 0.005254
+      },
+      {
+        "id": "n:did-2-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1291,
+        "salida": 143,
+        "ms": 1185,
+        "costoUsd": 0.004012
+      },
+      {
+        "id": "n:qui-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1362,
+        "salida": 102,
+        "ms": 1105,
+        "costoUsd": 0.003744
+      },
+      {
+        "id": "n:did-2-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1863,
+        "salida": 154,
+        "ms": 1506,
+        "costoUsd": 0.005266
+      },
+      {
+        "id": "n:qui-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1374,
+        "salida": 101,
+        "ms": 1306,
+        "costoUsd": 0.003758
+      },
+      {
+        "id": "n:qui-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1448,
+        "salida": 158,
+        "ms": 1739,
+        "costoUsd": 0.004476
+      },
+      {
+        "id": "n:qui-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1489,
+        "salida": 117,
+        "ms": 1549,
+        "costoUsd": 0.004148
+      },
+      {
+        "id": "n:qui-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1471,
+        "salida": 144,
+        "ms": 1471,
+        "costoUsd": 0.004382
+      },
+      {
+        "id": "n:qui-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1335,
+        "salida": 114,
+        "ms": 1572,
+        "costoUsd": 0.00381
+      },
+      {
+        "id": "n:qui-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1541,
+        "salida": 174,
+        "ms": 1449,
+        "costoUsd": 0.004822
+      },
+      {
+        "id": "n:qui-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1338,
+        "salida": 143,
+        "ms": 1259,
+        "costoUsd": 0.004106
+      },
+      {
+        "id": "n:nat-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1583,
+        "salida": 165,
+        "ms": 1348,
+        "costoUsd": 0.004816
+      },
+      {
+        "id": "n:nat-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1345,
+        "salida": 159,
+        "ms": 1237,
+        "costoUsd": 0.00428
+      },
+      {
+        "id": "n:nat-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1686,
+        "salida": 154,
+        "ms": 1527,
+        "costoUsd": 0.004912
+      },
+      {
+        "id": "n:nat-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1707,
+        "salida": 179,
+        "ms": 1369,
+        "costoUsd": 0.005204
+      },
+      {
+        "id": "n:nat-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1337,
+        "salida": 151,
+        "ms": 1457,
+        "costoUsd": 0.004184
+      },
+      {
+        "id": "n:nat-1-4",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1344,
+        "salida": 184,
+        "ms": 1668,
+        "costoUsd": 0.004528
+      },
+      {
+        "id": "n:nat-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1459,
+        "salida": 119,
+        "ms": 1457,
+        "costoUsd": 0.004108
+      }
+    ],
+    "haiku": [
+      {
+        "id": "c:mat-4-4",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1366,
+        "salida": 135,
+        "ms": 1486,
+        "costoUsd": 0.000204
+      },
+      {
+        "id": "c:mat-4-10",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1288,
+        "salida": 175,
+        "ms": 1536,
+        "costoUsd": 0.000216
+      },
+      {
+        "id": "c:mat-5-10",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1505,
+        "salida": 123,
+        "ms": 1550,
+        "costoUsd": 0.000212
+      },
+      {
+        "id": "c:mat-1-4",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1417,
+        "salida": 183,
+        "ms": 1618,
+        "costoUsd": 0.000233
+      },
+      {
+        "id": "c:mat-1-6",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1850,
+        "salida": 205,
+        "ms": 1831,
+        "costoUsd": 0.000288
+      },
+      {
+        "id": "c:his-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1618,
+        "salida": 323,
+        "ms": 2485,
+        "costoUsd": 0.000323
+      },
+      {
+        "id": "c:mat-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1478,
+        "salida": 120,
+        "ms": 1388,
+        "costoUsd": 0.000208
+      },
+      {
+        "id": "c:mat-1-5",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1357,
+        "salida": 161,
+        "ms": 1360,
+        "costoUsd": 0.000216
+      },
+      {
+        "id": "c:mat-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1649,
+        "salida": 163,
+        "ms": 1162,
+        "costoUsd": 0.000246
+      },
+      {
+        "id": "c:mat-1-2",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1395,
+        "salida": 176,
+        "ms": 1472,
+        "costoUsd": 0.000228
+      },
+      {
+        "id": "c:mat-1-1",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1373,
+        "salida": 202,
+        "ms": 1827,
+        "costoUsd": 0.000238
+      },
+      {
+        "id": "c:mat-1-8",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1737,
+        "salida": 234,
+        "ms": 1205,
+        "costoUsd": 0.000291
+      },
+      {
+        "id": "c:mat-2-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1426,
+        "salida": 128,
+        "ms": 974,
+        "costoUsd": 0.000207
+      },
+      {
+        "id": "c:mat-2-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1456,
+        "salida": 162,
+        "ms": 885,
+        "costoUsd": 0.000227
+      },
+      {
+        "id": "c:mat-2-1",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1426,
+        "salida": 169,
+        "ms": 1592,
+        "costoUsd": 0.000227
+      },
+      {
+        "id": "c:mat-1-10",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1290,
+        "salida": 194,
+        "ms": 1663,
+        "costoUsd": 0.000226
+      },
+      {
+        "id": "c:mat-2-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1416,
+        "salida": 151,
+        "ms": 1039,
+        "costoUsd": 0.000217
+      },
+      {
+        "id": "c:mat-1-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1383,
+        "salida": 205,
+        "ms": 1832,
+        "costoUsd": 0.000241
+      },
+      {
+        "id": "c:mat-2-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1896,
+        "salida": 192,
+        "ms": 981,
+        "costoUsd": 0.000286
+      },
+      {
+        "id": "c:mat-2-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1408,
+        "salida": 138,
+        "ms": 945,
+        "costoUsd": 0.00021
+      },
+      {
+        "id": "c:mat-4-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1653,
+        "salida": 134,
+        "ms": 860,
+        "costoUsd": 0.000232
+      },
+      {
+        "id": "c:mat-4-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1471,
+        "salida": 126,
+        "ms": 920,
+        "costoUsd": 0.00021
+      },
+      {
+        "id": "c:mat-2-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1388,
+        "salida": 155,
+        "ms": 1133,
+        "costoUsd": 0.000216
+      },
+      {
+        "id": "c:mat-2-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1871,
+        "salida": 180,
+        "ms": 1550,
+        "costoUsd": 0.000277
+      },
+      {
+        "id": "c:mat-4-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1278,
+        "salida": 127,
+        "ms": 1381,
+        "costoUsd": 0.000191
+      },
+      {
+        "id": "c:mat-5-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1355,
+        "salida": 125,
+        "ms": 896,
+        "costoUsd": 0.000198
+      },
+      {
+        "id": "c:mat-5-5",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1338,
+        "salida": 152,
+        "ms": 895,
+        "costoUsd": 0.00021
+      },
+      {
+        "id": "c:mat-5-6",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1483,
+        "salida": 151,
+        "ms": 890,
+        "costoUsd": 0.000224
+      },
+      {
+        "id": "c:mat-5-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1277,
+        "salida": 155,
+        "ms": 892,
+        "costoUsd": 0.000205
+      },
+      {
+        "id": "c:mat-5-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1484,
+        "salida": 111,
+        "ms": 927,
+        "costoUsd": 0.000204
+      },
+      {
+        "id": "c:mat-6-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1285,
+        "salida": 105,
+        "ms": 999,
+        "costoUsd": 0.000181
+      },
+      {
+        "id": "c:mat-6-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1437,
+        "salida": 117,
+        "ms": 820,
+        "costoUsd": 0.000202
+      },
+      {
+        "id": "c:mat-6-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1376,
+        "salida": 138,
+        "ms": 989,
+        "costoUsd": 0.000207
+      },
+      {
+        "id": "c:mat-6-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1399,
+        "salida": 109,
+        "ms": 1000,
+        "costoUsd": 0.000194
+      },
+      {
+        "id": "c:mat-6-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1715,
+        "salida": 141,
+        "ms": 877,
+        "costoUsd": 0.000242
+      },
+      {
+        "id": "c:mat-6-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1478,
+        "salida": 136,
+        "ms": 1071,
+        "costoUsd": 0.000216
+      },
+      {
+        "id": "c:mat-6-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1274,
+        "salida": 151,
+        "ms": 869,
+        "costoUsd": 0.000203
+      },
+      {
+        "id": "c:mat-8-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1561,
+        "salida": 118,
+        "ms": 781,
+        "costoUsd": 0.000215
+      },
+      {
+        "id": "c:mat-6-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1336,
+        "salida": 108,
+        "ms": 848,
+        "costoUsd": 0.000188
+      },
+      {
+        "id": "c:mat-8-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1469,
+        "salida": 134,
+        "ms": 857,
+        "costoUsd": 0.000214
+      },
+      {
+        "id": "c:mat-8-1",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1467,
+        "salida": 157,
+        "ms": 945,
+        "costoUsd": 0.000225
+      },
+      {
+        "id": "c:mat-8-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1308,
+        "salida": 138,
+        "ms": 851,
+        "costoUsd": 0.0002
+      },
+      {
+        "id": "c:mat-8-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1535,
+        "salida": 145,
+        "ms": 846,
+        "costoUsd": 0.000226
+      },
+      {
+        "id": "c:his-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2251,
+        "salida": 143,
+        "ms": 808,
+        "costoUsd": 0.000297
+      },
+      {
+        "id": "c:mat-8-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1630,
+        "salida": 152,
+        "ms": 933,
+        "costoUsd": 0.000239
+      },
+      {
+        "id": "c:mat-8-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1554,
+        "salida": 140,
+        "ms": 953,
+        "costoUsd": 0.000225
+      },
+      {
+        "id": "c:his-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2177,
+        "salida": 167,
+        "ms": 918,
+        "costoUsd": 0.000301
+      },
+      {
+        "id": "c:his-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1651,
+        "salida": 154,
+        "ms": 920,
+        "costoUsd": 0.000242
+      },
+      {
+        "id": "c:his-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2200,
+        "salida": 157,
+        "ms": 916,
+        "costoUsd": 0.000299
+      },
+      {
+        "id": "c:his-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2173,
+        "salida": 154,
+        "ms": 935,
+        "costoUsd": 0.000294
+      },
+      {
+        "id": "c:his-1-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1640,
+        "salida": 175,
+        "ms": 1038,
+        "costoUsd": 0.000252
+      },
+      {
+        "id": "c:his-1-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1655,
+        "salida": 160,
+        "ms": 936,
+        "costoUsd": 0.000246
+      },
+      {
+        "id": "c:bio-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2003,
+        "salida": 153,
+        "ms": 934,
+        "costoUsd": 0.000277
+      },
+      {
+        "id": "c:bio-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1650,
+        "salida": 146,
+        "ms": 1052,
+        "costoUsd": 0.000238
+      },
+      {
+        "id": "c:bio-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2000,
+        "salida": 160,
+        "ms": 971,
+        "costoUsd": 0.00028
+      },
+      {
+        "id": "c:bio-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1683,
+        "salida": 134,
+        "ms": 1501,
+        "costoUsd": 0.000235
+      },
+      {
+        "id": "c:bio-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1706,
+        "salida": 141,
+        "ms": 1792,
+        "costoUsd": 0.000241
+      },
+      {
+        "id": "c:mat-8-6",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1809,
+        "salida": 287,
+        "ms": 3699,
+        "costoUsd": 0.000324
+      },
+      {
+        "id": "c:bio-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1667,
+        "salida": 152,
+        "ms": 854,
+        "costoUsd": 0.000243
+      },
+      {
+        "id": "c:bio-1-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1960,
+        "salida": 153,
+        "ms": 863,
+        "costoUsd": 0.000273
+      },
+      {
+        "id": "o:len-i-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1749,
+        "salida": 157,
+        "ms": 849,
+        "costoUsd": 0.000253
+      },
+      {
+        "id": "o:len-i-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1686,
+        "salida": 179,
+        "ms": 1077,
+        "costoUsd": 0.000258
+      },
+      {
+        "id": "o:bio-i-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1833,
+        "salida": 131,
+        "ms": 783,
+        "costoUsd": 0.000249
+      },
+      {
+        "id": "o:his-s-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2043,
+        "salida": 174,
+        "ms": 1027,
+        "costoUsd": 0.000291
+      },
+      {
+        "id": "o:his-i-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1691,
+        "salida": 172,
+        "ms": 1055,
+        "costoUsd": 0.000255
+      },
+      {
+        "id": "o:len-i-8",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1741,
+        "salida": 245,
+        "ms": 1354,
+        "costoUsd": 0.000297
+      },
+      {
+        "id": "o:len-i-6",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1695,
+        "salida": 284,
+        "ms": 1469,
+        "costoUsd": 0.000312
+      },
+      {
+        "id": "o:len-s-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2005,
+        "salida": 135,
+        "ms": 818,
+        "costoUsd": 0.000268
+      },
+      {
+        "id": "o:len-s-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1983,
+        "salida": 143,
+        "ms": 1009,
+        "costoUsd": 0.00027
+      },
+      {
+        "id": "o:len-s-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1578,
+        "salida": 139,
+        "ms": 1018,
+        "costoUsd": 0.000227
+      },
+      {
+        "id": "o:ing-s-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1783,
+        "salida": 191,
+        "ms": 1189,
+        "costoUsd": 0.000274
+      },
+      {
+        "id": "o:len-s-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1939,
+        "salida": 151,
+        "ms": 952,
+        "costoUsd": 0.000269
+      },
+      {
+        "id": "o:len-i-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1801,
+        "salida": 183,
+        "ms": 1153,
+        "costoUsd": 0.000272
+      },
+      {
+        "id": "o:fis-s-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1806,
+        "salida": 123,
+        "ms": 806,
+        "costoUsd": 0.000242
+      },
+      {
+        "id": "o:bio-s-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1591,
+        "salida": 170,
+        "ms": 987,
+        "costoUsd": 0.000244
+      },
+      {
+        "id": "o:bio-i-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1955,
+        "salida": 175,
+        "ms": 1018,
+        "costoUsd": 0.000283
+      },
+      {
+        "id": "o:bio-i-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1623,
+        "salida": 186,
+        "ms": 1058,
+        "costoUsd": 0.000255
+      },
+      {
+        "id": "o:fis-i-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1769,
+        "salida": 103,
+        "ms": 805,
+        "costoUsd": 0.000228
+      },
+      {
+        "id": "o:fis-s-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1910,
+        "salida": 165,
+        "ms": 1267,
+        "costoUsd": 0.000274
+      },
+      {
+        "id": "o:fis-i-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1767,
+        "salida": 109,
+        "ms": 807,
+        "costoUsd": 0.000231
+      },
+      {
+        "id": "o:fis-i-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1697,
+        "salida": 100,
+        "ms": 816,
+        "costoUsd": 0.00022
+      },
+      {
+        "id": "o:fis-i-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1720,
+        "salida": 124,
+        "ms": 808,
+        "costoUsd": 0.000234
+      },
+      {
+        "id": "o:fis-i-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1798,
+        "salida": 107,
+        "ms": 981,
+        "costoUsd": 0.000233
+      },
+      {
+        "id": "o:fis-i-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1948,
+        "salida": 141,
+        "ms": 953,
+        "costoUsd": 0.000265
+      },
+      {
+        "id": "o:fis-i-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1678,
+        "salida": 136,
+        "ms": 873,
+        "costoUsd": 0.000236
+      },
+      {
+        "id": "o:ing-s-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1302,
+        "salida": 127,
+        "ms": 862,
+        "costoUsd": 0.000194
+      },
+      {
+        "id": "o:ing-i-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1506,
+        "salida": 137,
+        "ms": 862,
+        "costoUsd": 0.000219
+      },
+      {
+        "id": "o:ing-i-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1543,
+        "salida": 153,
+        "ms": 975,
+        "costoUsd": 0.000231
+      },
+      {
+        "id": "o:ing-i-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1319,
+        "salida": 145,
+        "ms": 959,
+        "costoUsd": 0.000204
+      },
+      {
+        "id": "o:ing-i-9",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1351,
+        "salida": 205,
+        "ms": 1291,
+        "costoUsd": 0.000238
+      },
+      {
+        "id": "n:did-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1996,
+        "salida": 156,
+        "ms": 946,
+        "costoUsd": 0.000278
+      },
+      {
+        "id": "n:did-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1954,
+        "salida": 155,
+        "ms": 959,
+        "costoUsd": 0.000273
+      },
+      {
+        "id": "n:did-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1952,
+        "salida": 159,
+        "ms": 1318,
+        "costoUsd": 0.000275
+      },
+      {
+        "id": "n:did-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2071,
+        "salida": 172,
+        "ms": 916,
+        "costoUsd": 0.000293
+      },
+      {
+        "id": "n:did-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1380,
+        "salida": 168,
+        "ms": 1015,
+        "costoUsd": 0.000222
+      },
+      {
+        "id": "n:did-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1384,
+        "salida": 180,
+        "ms": 1045,
+        "costoUsd": 0.000228
+      },
+      {
+        "id": "n:did-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1327,
+        "salida": 141,
+        "ms": 932,
+        "costoUsd": 0.000203
+      },
+      {
+        "id": "n:did-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1363,
+        "salida": 140,
+        "ms": 893,
+        "costoUsd": 0.000206
+      },
+      {
+        "id": "n:did-2-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1341,
+        "salida": 149,
+        "ms": 855,
+        "costoUsd": 0.000209
+      },
+      {
+        "id": "n:did-2-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1925,
+        "salida": 178,
+        "ms": 1075,
+        "costoUsd": 0.000282
+      },
+      {
+        "id": "n:did-2-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1837,
+        "salida": 144,
+        "ms": 822,
+        "costoUsd": 0.000256
+      },
+      {
+        "id": "n:did-2-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1822,
+        "salida": 150,
+        "ms": 800,
+        "costoUsd": 0.000257
+      },
+      {
+        "id": "n:did-2-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1308,
+        "salida": 151,
+        "ms": 908,
+        "costoUsd": 0.000206
+      },
+      {
+        "id": "n:did-2-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1291,
+        "salida": 148,
+        "ms": 912,
+        "costoUsd": 0.000203
+      },
+      {
+        "id": "n:did-2-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1863,
+        "salida": 177,
+        "ms": 917,
+        "costoUsd": 0.000275
+      },
+      {
+        "id": "n:qui-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1362,
+        "salida": 104,
+        "ms": 840,
+        "costoUsd": 0.000188
+      },
+      {
+        "id": "n:qui-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1489,
+        "salida": 125,
+        "ms": 748,
+        "costoUsd": 0.000211
+      },
+      {
+        "id": "n:qui-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1374,
+        "salida": 103,
+        "ms": 801,
+        "costoUsd": 0.000189
+      },
+      {
+        "id": "n:qui-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1448,
+        "salida": 174,
+        "ms": 1069,
+        "costoUsd": 0.000232
+      },
+      {
+        "id": "n:qui-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1335,
+        "salida": 108,
+        "ms": 741,
+        "costoUsd": 0.000188
+      },
+      {
+        "id": "n:qui-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1471,
+        "salida": 132,
+        "ms": 927,
+        "costoUsd": 0.000213
+      },
+      {
+        "id": "n:qui-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1338,
+        "salida": 138,
+        "ms": 855,
+        "costoUsd": 0.000203
+      },
+      {
+        "id": "n:nat-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1345,
+        "salida": 152,
+        "ms": 855,
+        "costoUsd": 0.000211
+      },
+      {
+        "id": "n:nat-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1686,
+        "salida": 133,
+        "ms": 814,
+        "costoUsd": 0.000235
+      },
+      {
+        "id": "n:nat-1-1",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1583,
+        "salida": 193,
+        "ms": 1163,
+        "costoUsd": 0.000255
+      },
+      {
+        "id": "n:qui-1-7",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1541,
+        "salida": 177,
+        "ms": 1648,
+        "costoUsd": 0.000243
+      },
+      {
+        "id": "n:nat-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1344,
+        "salida": 166,
+        "ms": 964,
+        "costoUsd": 0.000217
+      },
+      {
+        "id": "n:nat-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1707,
+        "salida": 151,
+        "ms": 907,
+        "costoUsd": 0.000246
+      },
+      {
+        "id": "n:nat-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1459,
+        "salida": 119,
+        "ms": 788,
+        "costoUsd": 0.000205
+      },
+      {
+        "id": "n:nat-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1337,
+        "salida": 146,
+        "ms": 842,
+        "costoUsd": 0.000207
+      }
+    ]
+  }
+}

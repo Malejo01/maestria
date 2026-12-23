@@ -7,6 +7,7 @@ import { SubjectContent } from '@/components/subject-content'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Boton } from '@/components/sistema/boton'
+import { CargaFallida } from '@/components/carga-fallida'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -70,6 +71,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     setShowFilters,
     teacherPrograms,
     materiasLeidas,
+    materiasConError,
+    reintentarMaterias,
     teacherProgramFilters,
     teacherSection,
     addTeacherProgram,
@@ -323,28 +326,28 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 </Button>
                 <div className="grid sm:grid-cols-2 gap-2">
                   <input autoComplete="off"
-                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                    className="h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nombre}
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nombre}
                     value={teacherProgramFilters.name}
                     onChange={(event) => setTeacherProgramFilters({ name: event.target.value })}
                   />
                   <input autoComplete="off"
-                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                    className="h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nivel}
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nivel}
                     value={teacherProgramFilters.level}
                     onChange={(event) => setTeacherProgramFilters({ level: event.target.value })}
                   />
                   <input autoComplete="off"
-                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                    className="h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.carrera}
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.carrera}
                     value={teacherProgramFilters.degree}
                     onChange={(event) => setTeacherProgramFilters({ degree: event.target.value })}
                   />
                   <select
-                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                    className="h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.tipoDePreguntas}
                     value={teacherProgramFilters.mode}
                     onChange={(event) => setTeacherProgramFilters({ mode: event.target.value as '' | 'teorico' | 'practico' | 'mixto' })}
@@ -355,7 +358,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     <option value="mixto">{MMA.teoriaYEjercicios}</option>
                   </select>
                   <input
-                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto sm:col-span-2"
+                    className="h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto sm:col-span-2"
                     type="date"
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.creadasDesde}
                     value={teacherProgramFilters.createdAfter}
@@ -383,7 +386,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <EsqueletoTarjetasDeMateria />
               ) : (
                 <>
-                  {teacherPrograms.length === 0 && (
+                  {teacherPrograms.length === 0 && materiasConError && (
+                    <CargaFallida que={MIS_MATERIAS.queCargamos} detalle={MIS_MATERIAS.noCargaron} onReintentar={reintentarMaterias} />
+                  )}
+                  {teacherPrograms.length === 0 && !materiasConError && (
                     <EstadoVacio
                       titulo={MIS_MATERIAS.vacio.titulo}
                       detalle={MIS_MATERIAS.vacio.detalle}
@@ -392,7 +398,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   )}
                   {/* LS422 · Las materias se leen como lista (`role="list"` explícito: Safari pierde el rol con `list-style: none`). */}
                   <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {teacherPrograms.map((program) => <li key={program.id} className="grid">{renderTeacherProgramCard(program, { showCreateQuizAction: true })}</li>)}
+                    {teacherPrograms.map((program) => <li key={program.id} className="grid grid-cols-1">{renderTeacherProgramCard(program, { showCreateQuizAction: true })}</li>)}
                   </ul>
                 </>
               )}
@@ -411,7 +417,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <p className="cuerpo-s text-texto-suave">{MMA.elegiUnaDeTusMaterias}</p>
 
                 {/* Como en la lista: «todavía no cargaste» es un hecho recién cuando terminó la lectura. */}
-                {materiasLeidas && teacherPrograms.length === 0 && (
+                {materiasLeidas && teacherPrograms.length === 0 && materiasConError && (
+                  <CargaFallida que={MIS_MATERIAS.queCargamos} detalle={MIS_MATERIAS.noCargaron} onReintentar={reintentarMaterias} />
+                )}
+                {materiasLeidas && teacherPrograms.length === 0 && !materiasConError && (
                   <EstadoVacio
                     nivel="h3"
                     titulo={MIS_MATERIAS.vacio.titulo}
@@ -422,7 +431,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
 
                 {teacherPrograms.length > 0 && (
                   <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {teacherPrograms.map((program) => <li key={program.id} className="grid">{renderTeacherProgramCard(program, { alClic: 'elegir' })}</li>)}
+                    {teacherPrograms.map((program) => <li key={program.id} className="grid grid-cols-1">{renderTeacherProgramCard(program, { alClic: 'elegir' })}</li>)}
                   </ul>
                 )}
               </div>

@@ -21,7 +21,7 @@ import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ENTRADA, GRUPO } from '@/lib/textos'
+import { ENTRADA, GRUPO, NOMBRE_REPETIDO } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
 
 interface ClassroomPreview {
@@ -81,6 +81,9 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   // K5: los que el docente sumó por nombre y no entraron todavía.
   const [pendientes, setPendientes] = useState<{ id: number; nombre: string }[]>(vistaDelServidor?.pendientes ?? [])
   const [esOtraPersona, setEsOtraPersona] = useState(false)
+  // BS0b2: el nombre que ya está en el grupo (null: no hay nada que preguntar) y si el alumno dijo «Soy yo».
+  const [nombreRepetido, setNombreRepetido] = useState<string | null>(null)
+  const [pideElLink, setPideElLink] = useState(false)
 
   // `inicial` no cambia en la vida del componente: la página lo lee una vez en el servidor.
   const llegoDelServidor = Boolean(inicial)
@@ -114,7 +117,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     }
   }, [code, codigoValido, llegoDelServidor])
 
-  const join = async (displayName?: string, invitacionId?: number) => {
+  const join = async (displayName?: string, invitacionId?: number, otraPersona?: boolean) => {
     setIsJoining(true)
     setError(null)
 
@@ -122,11 +125,17 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
       const response = await fetch('/api/classrooms/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, displayName, invitacionId }),
+        body: JSON.stringify({ code, displayName, invitacionId, otraPersona }),
       })
       const data = await response.json()
 
       if (!response.ok) {
+        // BS0b2: ya hay alguien con ese nombre: se pregunta «¿Ya entraste antes a este grupo?» en vez de crear a otro.
+        if (data?.nombreRepetido && displayName) {
+          setNombreRepetido(displayName)
+          setPideElLink(false)
+          return
+        }
         setError(data?.error || GRUPO.noPudimosSumarte)
         // Alguien ya entró con ese nombre: se saca de la lista y sigue el camino de siempre.
         if (data?.invitacionUsada) {
@@ -248,6 +257,32 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                 {GRUPO.soyOtraPersona}
               </button>
             </section>
+          ) : nombreRepetido && !yaTieneIdentidad ? (
+            <section aria-labelledby={`${idNombre}-repetido`} data-nombre-repetido="">
+              <h2 id={`${idNombre}-repetido`} className="titulo-m text-texto">
+                {NOMBRE_REPETIDO.alumno.titulo}
+              </h2>
+              <p className="nota mb-3 mt-1 text-texto-suave">{NOMBRE_REPETIDO.alumno.detalle(nombreRepetido)}</p>
+              {pideElLink ? (
+                <>
+                  <p className="cuerpo-s text-texto" role="status">
+                    {NOMBRE_REPETIDO.alumno.pediElLink}
+                  </p>
+                  <button type="button" className={`${CLASE_ENLACE_ENTRADA} mt-3`} onClick={() => setNombreRepetido(null)}>
+                    {NOMBRE_REPETIDO.alumno.volver}
+                  </button>
+                </>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <Boton ancho variante="secundario" disabled={isJoining} onClick={() => setPideElLink(true)}>
+                    {NOMBRE_REPETIDO.alumno.soyYo}
+                  </Boton>
+                  <Boton ancho variante="secundario" disabled={isJoining} onClick={() => void join(nombreRepetido, undefined, true)}>
+                    {NOMBRE_REPETIDO.alumno.soyOtra}
+                  </Boton>
+                </div>
+              )}
+            </section>
           ) : yaTieneIdentidad ? (
             <Boton ancho disabled={isJoining} onClick={() => join()}>
               {isJoining && <Cargando />}
@@ -277,7 +312,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                   autoCapitalize="words"
                   enterKeyHint="go"
                   maxLength={80}
-                  className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
+                  className="mb-3 h-12 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
                 />
                 {errorNombre && (
                   <p id={`${idNombre}-error`} className="nota -mt-1 mb-3 text-flojo" role="alert">

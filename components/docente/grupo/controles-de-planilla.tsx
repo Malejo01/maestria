@@ -114,7 +114,7 @@ export function BarraDePlanilla({
           placeholder={T.buscar}
           autoComplete="off"
           enterKeyHint="search"
-          className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta pl-9 pr-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
+          className="h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta pl-9 pr-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
         />
       </div>
       <div role="group" aria-label={T.filtros.etiqueta} className="flex flex-wrap gap-2">
@@ -128,7 +128,7 @@ export function BarraDePlanilla({
               'nota min-h-11 rounded-full border px-3 font-semibold',
               estado.filtro === f.id
                 ? 'border-accion bg-accion text-texto-sobre-accion'
-                : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-accion',
+                : 'border-borde-control bg-superficie-tarjeta text-texto hover:border-accion',
             )}
           >
             {f.etiqueta}

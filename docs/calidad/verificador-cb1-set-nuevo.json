@@ -1,0 +1,894 @@
+{
+  "fecha": "2026-12-20",
+  "simulado": false,
+  "nota": "Preguntas ficticias de Superior, generadas con Haiku SIN verificador (CB1). Etiqueta: Opus como juez.",
+  "modelos": {
+    "generador": "haiku",
+    "juez": "opus"
+  },
+  "pedidos": [
+    {
+      "id": "did-1",
+      "materia": "Didáctica general",
+      "nivel": "Superior",
+      "grado": "1",
+      "cantidad": 8,
+      "temas": [
+        "El currículum y la planificación: objetivos, contenidos y criterios de evaluación",
+        "La transposición didáctica y el contrato didáctico"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    },
+    {
+      "id": "did-2",
+      "materia": "Didáctica general",
+      "nivel": "Superior",
+      "grado": "1",
+      "cantidad": 8,
+      "temas": [
+        "Estrategias de enseñanza y secuencias didácticas",
+        "Evaluación de los aprendizajes: diagnóstica, formativa y sumativa"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    },
+    {
+      "id": "qui-1",
+      "materia": "Química",
+      "nivel": "Superior",
+      "grado": "1",
+      "cantidad": 8,
+      "temas": [
+        "Estequiometría: moles, masas molares y reactivo limitante",
+        "Soluciones: concentración molar y pH"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "numeric",
+        "true_false"
+      ]
+    },
+    {
+      "id": "nat-1",
+      "materia": "Ciencias Naturales",
+      "nivel": "Superior",
+      "grado": "1",
+      "cantidad": 8,
+      "temas": [
+        "Los seres vivos: clasificación y niveles de organización",
+        "La materia: propiedades, estados y cambios",
+        "El ciclo del agua y el flujo de energía en los ecosistemas"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    }
+  ],
+  "preguntas": [
+    {
+      "id": "did-1-1",
+      "pedido": "did-1",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "El currículum y la planificación: objetivos, contenidos y criterios de evaluación",
+        "question": "Una docente de Matemática de nivel secundario planifica su unidad sobre fracciones con el objetivo \"Que los estudiantes comparen fracciones con distinto denominador\". Al diseñar la evaluación, propone la consigna: \"Copiá la definición de fracción equivalente del libro\". ¿Qué problema presenta esta decisión desde el punto de vista del diseño curricular?",
+        "explanation": "En el modelo de alineamiento curricular, la evaluación debe verificar lo que enuncian los objetivos. Si el objetivo exige comparar fracciones, una consigna que pide copiar una definición mide otra cosa. Revisá siempre que el criterio de evaluación sea coherente con el objetivo formulado.",
+        "type": "multiple_choice",
+        "options": [
+          "La consigna es adecuada porque la definición es el contenido central, y el objetivo puede lograrse después de su memorización.",
+          "La consigna es inadecuada porque los objetivos no deben vincularse con los contenidos conceptuales, sino solo con las actitudes del grupo.",
+          "La consigna evalúa la reproducción de una definición, pero no la capacidad de comparar fracciones que el objetivo establece como meta.",
+          "La consigna es correcta porque la evaluación debe medir siempre el conocimiento declarativo antes que el procedimental."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "did-1-2",
+      "pedido": "did-1",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "El currículum y la planificación: objetivos, contenidos y criterios de evaluación",
+        "question": "Un profesor de Lengua de 2.º año redacta como objetivo de su secuencia: \"Que los estudiantes produzcan un texto argumentativo con tesis, argumentos y conclusión\". Como criterio de evaluación propone: \"Que el texto tenga entre 300 y 350 palabras\". ¿Qué observación corresponde hacer sobre la relación entre objetivo y criterio?",
+        "explanation": "Los criterios de evaluación deben describir las evidencias observables del aprendizaje propuesto en el objetivo. Un recuento de palabras puede ser una condición de consigna, pero no evidencia la estructura argumentativa. Por eso conviene formular criterios que respondan directamente a lo que el objetivo declara.",
+        "type": "multiple_choice",
+        "options": [
+          "El criterio es inadecuado porque mide un aspecto formal del texto y no la presencia de tesis, argumentos y conclusión, que es lo que el objetivo declara.",
+          "El criterio es incorrecto porque los criterios de evaluación nunca pueden referirse a la extensión de una producción escrita.",
+          "El criterio es adecuado porque el número de palabras es el indicador más confiable de que el estudiante logró argumentar correctamente.",
+          "El criterio es válido porque cualquier extensión fija garantiza que el texto incluya una tesis y una conclusión bien formuladas."
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "did-1-3",
+      "pedido": "did-1",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t2",
+        "topicName": "La transposición didáctica y el contrato didáctico",
+        "question": "En una clase de Matemática, la docente explica la noción de \"número primo\" tal como aparece en la literatura especializada de teoría de números, y luego la adapta con ejemplos y ejercicios para que los alumnos de 1.º año de secundaria la comprendan. ¿Qué proceso didáctico describe esta secuencia?",
+        "explanation": "Chevallard denomina transposición didáctica al pasaje del saber sabio al saber a enseñar y, finalmente, al saber enseñado. La docente realiza esa adaptación al producir ejemplos y ejercicios. Distinguir este proceso de las expectativas recíprocas entre docente y alumnos es clave para la formación docente.",
+        "type": "multiple_choice",
+        "options": [
+          "La planificación por objetivos, que organiza los contenidos en secuencias graduadas según la edad de los estudiantes y sus logros previos.",
+          "La evaluación diagnóstica, que identifica los saberes previos de los alumnos antes de iniciar un tema nuevo en la unidad.",
+          "La transposición didáctica, que transforma el saber sabio en un saber enseñable y, después, en el saber efectivamente enseñado en el aula.",
+          "El contrato didáctico, que regula las expectativas recíprocas entre docente y alumnos sobre las responsabilidades en la resolución de problemas."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "did-1-4",
+      "pedido": "did-1",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t2",
+        "topicName": "La transposición didáctica y el contrato didáctico",
+        "question": "Un alumno de 3.º año resuelve correctamente todos los ejercicios de división de fracciones que la docente le propone con la regla \"multiplicar en cruz\". Cuando aparece un problema contextualizado que exige interpretar la división como reparto, el alumno pregunta: \"¿Usted no nos dijo que había que usar la regla del ejemplo?\". Desde la noción de contrato didáctico, ¿qué está ocurriendo?",
+        "explanation": "El contrato didáctico es el conjunto de expectativas mutuas que regulan el trabajo en el aula, y muchas veces implica que el alumno espera reproducir lo enseñado. La pregunta del estudiante revela esa expectativa: cuando el problema no se parece a los ejemplos, aparece el desconcierto. Analizar estas rupturas permite diseñar situaciones que generalicen el saber.",
+        "type": "multiple_choice",
+        "options": [
+          "El alumno rechaza el contrato didáctico porque la docente no le explicó previamente la definición formal de división de fracciones.",
+          "El alumno demuestra que el contrato didáctico ha sido cumplido en su totalidad, porque aplicó correctamente la regla del ejemplo.",
+          "El alumno interpreta que el contrato exige aplicar el procedimiento ya enseñado, y la ruptura del contrato produce desconcierto ante la situación nueva.",
+          "El alumno evidencia que la transposición didáctica no fue realizada, porque el saber enseñado no coincide con el saber sabio."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "did-1-5",
+      "pedido": "did-1",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "El currículum y la planificación: objetivos, contenidos y criterios de evaluación",
+        "question": "En la planificación curricular, los contenidos conceptuales, procedimentales y actitudinales deben formularse como objetivos de aprendizaje, y los criterios de evaluación deben describir evidencias observables de su logro.",
+        "explanation": "Los contenidos no se formulan como objetivos: los objetivos expresan lo que se espera que el alumno logre, mientras que los contenidos son el objeto de enseñanza. Los criterios de evaluación sí deben describir evidencias observables. La afirmación confunde dos componentes de la planificación.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "did-1-6",
+      "pedido": "did-1",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "La transposición didáctica y el contrato didáctico",
+        "question": "Según la noción de transposición didáctica, el saber que se enseña en la escuela conserva exactamente la misma organización y el mismo lenguaje que el saber producido en la comunidad científica de referencia.",
+        "explanation": "La transposición didáctica implica transformaciones del saber sabio: se descontextualiza, se despersonaliza y se adapta a fines didácticos. Por eso el saber escolar no reproduce idéntica organización ni lenguaje. Reconocer estas distancias permite al docente evaluar qué se pierde y qué se gana en la enseñanza.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "did-1-7",
+      "pedido": "did-1",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "El currículum y la planificación: objetivos, contenidos y criterios de evaluación",
+        "question": "En una planificación, un criterio de evaluación debe describir evidencias observables del logro del objetivo, y no basta con enunciar la intención general de la enseñanza.",
+        "explanation": "El criterio de evaluación opera como puente entre el objetivo y la evidencia: establece qué observar para decidir si el aprendizaje se produjo. Por eso debe ser observable y referirse al mismo propósito que el objetivo que busca verificar.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "did-1-8",
+      "pedido": "did-1",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t1",
+        "topicName": "El currículum y la planificación: objetivos, contenidos y criterios de evaluación",
+        "question": "Los contenidos procedimentales, al formularse como objetivos de aprendizaje, pueden expresarse mediante verbos de acción que describen lo que el alumno debe hacer, como resolver, argumentar o clasificar.",
+        "explanation": "Los objetivos se formulan con verbos de acción observables que expresan la capacidad a desarrollar. Los contenidos procedimentales implican saber hacer, por lo que su formulación verbal debe indicar una práctica evaluable.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "did-2-1",
+      "pedido": "did-2",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Estrategias de enseñanza y secuencias didácticas",
+        "question": "Una docente de 3.º año de secundaria planea una clase sobre la función de las proteínas. Inicia con una pregunta problematizadora, propone a los alumnos que formulen hipótesis en parejas, luego realiza una experiencia guiada y cierra con una puesta en común y una síntesis. ¿Qué rasgo caracteriza mejor a esta propuesta como secuencia didáctica?",
+        "explanation": "Una secuencia didáctica articula actividades con un propósito común y una progresión lógica, desde la problematización hasta la sistematización. La propuesta descripta cumple esos criterios: no es un listado de contenidos, ni una evaluación sumativa, ni un recurso aislado. Conviene observar cómo cada momento prepara el siguiente.",
+        "type": "multiple_choice",
+        "options": [
+          "Es un recurso aislado, como un video o una lectura, que se usa para ilustrar un tema ya explicado.",
+          "Es una lista de contenidos que se transmiten en un orden fijo, sin intervención activa de los alumnos.",
+          "Es una evaluación final que determina la calificación del alumno al término del trimestre.",
+          "Es un conjunto de actividades ordenadas con intencionalidad, que avanzan desde la problematización hacia la síntesis del conocimiento."
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "did-2-2",
+      "pedido": "did-2",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Estrategias de enseñanza y secuencias didácticas",
+        "question": "En una secuencia didáctica, la función de la actividad de inicio es activar los saberes previos y generar un problema que dé sentido al contenido que se va a trabajar.",
+        "explanation": "La fase de inicio cumple una función de anticipación y de motivación cognitiva: permite explorar lo que los alumnos ya saben y plantear un interrogante que oriente el aprendizaje. Sin esa problematización, el desarrollo posterior carece de un eje que lo justifique.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "did-2-3",
+      "pedido": "did-2",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t2",
+        "topicName": "Evaluación de los aprendizajes: diagnóstica, formativa y sumativa",
+        "question": "Al comenzar una unidad sobre fracciones, un docente de 5.º grado propone una breve actividad escrita para indagar qué saben los alumnos sobre equivalencia de fracciones, sin asignarle calificación. Según su propósito, ¿qué tipo de evaluación está realizando?",
+        "explanation": "La evaluación diagnóstica se realiza antes de la enseñanza para identificar conocimientos previos, dificultades y puntos de partida. Aunque la información podría luego orientar la formativa, el momento y la finalidad inicial la ubican como diagnóstica. Observá que el criterio decisivo es el propósito, no el instrumento.",
+        "type": "multiple_choice",
+        "options": [
+          "Evaluación sumativa, porque se realiza al inicio de la unidad y permite acreditar saberes.",
+          "Autoevaluación, porque los alumnos reflexionan sobre su propio desempeño en la actividad.",
+          "Evaluación diagnóstica, porque busca conocer los saberes previos del grupo antes de planificar la intervención.",
+          "Evaluación formativa, porque su resultado se utiliza para ajustar la enseñanza durante el proceso."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "did-2-4",
+      "pedido": "did-2",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t2",
+        "topicName": "Evaluación de los aprendizajes: diagnóstica, formativa y sumativa",
+        "question": "La evaluación formativa se caracteriza por producir una calificación final que certifica el logro de los objetivos de la unidad.",
+        "explanation": "Esa función corresponde a la evaluación sumativa, que tiene carácter acreditativo y se realiza al cierre de un proceso. La evaluación formativa, en cambio, es continua y su finalidad es regular la enseñanza y el aprendizaje mediante retroalimentación.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "did-2-5",
+      "pedido": "did-2",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "Estrategias de enseñanza y secuencias didácticas",
+        "question": "Una profesora de Lengua de 2.º año propone a sus alumnos resolver un caso real: redactar un reclamo a una empresa de servicios, para lo cual deben investigar la normativa, redactar borradores y revisarlos con sus compañeros. ¿Qué estrategia de enseñanza predomina en esta propuesta?",
+        "explanation": "La propuesta parte de un problema contextualizado, exige una producción con sentido social y contempla la retroalimentación entre pares, rasgos del aprendizaje basado en problemas o en proyectos. Las otras opciones centran el proceso en la transmisión o la reproducción, sin la actividad cognitiva que el caso demanda.",
+        "type": "multiple_choice",
+        "options": [
+          "Aprendizaje basado en problemas o en proyectos, con producción auténtica y revisión entre pares.",
+          "Dictado y copia de modelos textuales, para que los alumnos reproduzcan la estructura del reclamo.",
+          "Ejercitación mecánica, orientada a la memorización de fórmulas de redacción formal.",
+          "Exposición dialogada, centrada en la transmisión de la información por parte del docente."
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "did-2-6",
+      "pedido": "did-2",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "Evaluación de los aprendizajes: diagnóstica, formativa y sumativa",
+        "question": "Un examen trimestral que se utiliza para asignar una calificación de acreditación a los alumnos cumple una función sumativa.",
+        "explanation": "La evaluación sumativa se realiza al término de un proceso y tiene función de acreditación y certificación de los aprendizajes alcanzados. Un examen trimestral con calificación de acreditación responde a esa definición.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "did-2-7",
+      "pedido": "did-2",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t2",
+        "topicName": "Evaluación de los aprendizajes: diagnóstica, formativa y sumativa",
+        "question": "Una docente de Biología de 4.º año observa que, en una actividad de clase, varios alumnos confunden mitosis y meiosis. Les devuelve el trabajo con comentarios específicos sobre el error, les propone reformular la explicación y planifica una nueva actividad de práctica antes de la evaluación final. ¿Qué tipo de evaluación está poniendo en juego?",
+        "explanation": "La evaluación formativa se caracteriza por la retroalimentación que se ofrece durante el proceso y por la regulación de la enseñanza y del aprendizaje. Aquí la docente usa el error para intervenir antes de la instancia final, lo que la distingue de la diagnóstica y de la sumativa.",
+        "type": "multiple_choice",
+        "options": [
+          "Evaluación final de acreditación, porque el resultado habilita o no la promoción del contenido.",
+          "Evaluación sumativa, porque califica el desempeño de los alumnos en la unidad.",
+          "Evaluación diagnóstica, porque identifica dificultades que definen el nivel inicial del grupo.",
+          "Evaluación formativa, porque la información obtenida se usa para orientar y ajustar el proceso de aprendizaje."
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "qui-1-1",
+      "pedido": "qui-1",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Estequiometría: moles, masas molares y reactivo limitante",
+        "question": "Calculá la cantidad de moles presentes en 36 g de agua ($H_2O$), sabiendo que su masa molar es 18 g/mol.",
+        "explanation": "El número de moles se obtiene dividiendo la masa de la muestra por la masa molar: n = m / M. Aquí n = 36 g / 18 g/mol = 2 mol. Recordá que los moles relacionan masa y cantidad de partículas, y no se confunden con la masa.",
+        "type": "numeric",
+        "correctAnswer": 2,
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "qui-1-2",
+      "pedido": "qui-1",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Estequiometría: moles, masas molares y reactivo limitante",
+        "question": "Para la reacción $2\\,H_2 + O_2 → 2\\,H_2O$, se hacen reaccionar 4 mol de $H_2$ con 3 mol de $O_2$. Indicá cuántos moles de $H_2O$ se formarán como máximo.",
+        "explanation": "Por la estequiometría, 2 mol de H2 requieren 1 mol de O2, así que 4 mol de H2 necesitan 2 mol de O2 y el O2 está en exceso: el H2 es el reactivo limitante. Según la relación 2:2, se forman 4 mol de H2O.",
+        "type": "numeric",
+        "correctAnswer": 4,
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "qui-1-3",
+      "pedido": "qui-1",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Estequiometría: moles, masas molares y reactivo limitante",
+        "question": "Calculá la masa, en gramos, correspondiente a 0,5 mol de dióxido de carbono ($CO_2$), sabiendo que su masa molar es 44 g/mol.",
+        "explanation": "La masa se calcula como m = n × M. Con n = 0,5 mol y M = 44 g/mol, resulta m = 22 g. Es un error frecuente usar la masa molar en lugar de los moles o dividir en lugar de multiplicar.",
+        "type": "numeric",
+        "correctAnswer": 22,
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "qui-1-4",
+      "pedido": "qui-1",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t2",
+        "topicName": "Soluciones: concentración molar y pH",
+        "question": "Se disuelven 0,2 mol de cloruro de sodio ($NaCl$) en agua hasta obtener 500 mL de solución. ¿Cuál es la concentración molar de la solución?",
+        "explanation": "La molaridad es M = n / V, con el volumen expresado en litros. 500 mL equivalen a 0,5 L, así que M = 0,2 mol / 0,5 L = 0,4 mol/L. Recordá convertir siempre el volumen a litros antes de calcular.",
+        "type": "multiple_choice",
+        "options": [
+          "0,1 mol/L",
+          "0,04 mol/L",
+          "0,2 mol/L",
+          "0,4 mol/L"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "qui-1-5",
+      "pedido": "qui-1",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t2",
+        "topicName": "Soluciones: concentración molar y pH",
+        "question": "Una solución acuosa de ácido clorhídrico ($HCl$) tiene concentración $1 \\times 10^{-3}$ mol/L y el ácido se encuentra totalmente disociado. ¿Cuál es el valor de pH de la solución?",
+        "explanation": "Como el HCl es un ácido fuerte totalmente disociado, [H3O+] = 1 × 10^-3 mol/L. Aplicando pH = -log[H3O+] se obtiene pH = 3. Un pH de 11 corresponde a una solución básica de igual concentración de OH-.",
+        "type": "multiple_choice",
+        "options": [
+          "4",
+          "11",
+          "1",
+          "3"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "qui-1-6",
+      "pedido": "qui-1",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "Soluciones: concentración molar y pH",
+        "question": "Calculá la cantidad de moles de soluto contenidos en 250 mL de una solución de concentración 0,8 mol/L.",
+        "explanation": "Despejando de M = n / V, se obtiene n = M × V. Con V = 0,25 L y M = 0,8 mol/L, n = 0,2 mol. Es importante usar el volumen en litros para que las unidades sean consistentes.",
+        "type": "numeric",
+        "correctAnswer": 0.2,
+        "tolerance": 0.001
+      }
+    },
+    {
+      "id": "qui-1-7",
+      "pedido": "qui-1",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Estequiometría: moles, masas molares y reactivo limitante",
+        "question": "En la reacción $Mg + 2\\,HCl → MgCl_2 + H_2$, la masa molar del magnesio es 24 g/mol. ¿Cuántos gramos de magnesio se necesitan para reaccionar completamente con 0,4 mol de $HCl$?",
+        "explanation": "Según la estequiometría, 1 mol de Mg reacciona con 2 mol de HCl, así que 0,4 mol de HCl requieren 0,2 mol de Mg. Multiplicando por la masa molar: 0,2 mol × 24 g/mol = 4,8 g. Un error habitual es omitir la relación molar 1:2.",
+        "type": "multiple_choice",
+        "options": [
+          "19,2 g",
+          "4,8 g",
+          "9,6 g",
+          "2,4 g"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "qui-1-8",
+      "pedido": "qui-1",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t2",
+        "topicName": "Soluciones: concentración molar y pH",
+        "question": "Afirmación: una solución de hidróxido de sodio ($NaOH$) 0,01 mol/L, que se disocia totalmente, tiene pH menor que 7.",
+        "explanation": "El NaOH es una base fuerte que se disocia totalmente, así que [OH-] = 0,01 mol/L, pOH = 2 y pH = 12. Un pH menor que 7 corresponde a soluciones ácidas, por lo que la afirmación es falsa.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "nat-1-1",
+      "pedido": "nat-1",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Los seres vivos: clasificación y niveles de organización",
+        "question": "Un investigador observa al microscopio una estructura formada por una sola célula procariota, sin núcleo delimitado por membrana, capaz de obtener energía por fermentación. ¿A qué dominio pertenece con mayor probabilidad?",
+        "explanation": "Los organismos procariotas sin núcleo delimitado pertenecen a los dominios Bacteria o Archaea. Entre las opciones planteadas, la correcta es Bacteria, dado que la pared de pseudomureína caracteriza a un grupo distintivo de Archaea y no se menciona en el caso. Revisá qué rasgos distinguen a los dominios procariotas para fijar el criterio.",
+        "type": "multiple_choice",
+        "options": [
+          "Archaea con pared de pseudomureína y núcleo ausente en Eukarya",
+          "Protista unicelular eucariota",
+          "Eukarya",
+          "Bacteria"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "nat-1-2",
+      "pedido": "nat-1",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Los seres vivos: clasificación y niveles de organización",
+        "question": "Un tejido nervioso es un nivel de organización superior al de la célula y está formado por la asociación de neuronas y células gliales que cumplen una función común.",
+        "explanation": "En la jerarquía de organización biológica, las células se agrupan en tejidos, los tejidos en órganos y los órganos en sistemas. El tejido nervioso, formado por neuronas y células gliales con función integrada, ocupa un nivel superior a la célula. Tenelo presente al ordenar los niveles de organización.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "nat-1-3",
+      "pedido": "nat-1",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t2",
+        "topicName": "La materia: propiedades, estados y cambios",
+        "question": "Un trozo de hielo se coloca en un vaso a temperatura ambiente y, tras un tiempo, se observa únicamente agua líquida. ¿Qué tipo de cambio de estado ocurrió y qué propiedad de la materia permite identificarlo?",
+        "explanation": "El hielo absorbe calor y pasa de sólido a líquido, proceso denominado fusión. Es un cambio de estado físico: la sustancia sigue siendo agua, con la misma composición química. Distinguir cambios físicos de químicos es clave para interpretar este tipo de experiencias.",
+        "type": "multiple_choice",
+        "options": [
+          "Sublimación; el sólido pasa a gas sin cambiar su composición química",
+          "Fusión; el sólido pasa a líquido sin cambiar su composición química",
+          "Condensación; el gas pasa a líquido cambiando su masa",
+          "Evaporación; el líquido pasa a gas sin cambiar su composición química"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "nat-1-4",
+      "pedido": "nat-1",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t2",
+        "topicName": "La materia: propiedades, estados y cambios",
+        "question": "Al disolver azúcar en agua, la masa total de la solución es igual a la suma de las masas del azúcar y del agua, lo que indica que la materia se conserva durante el proceso.",
+        "explanation": "La disolución es un cambio físico en el que las moléculas de azúcar se dispersan entre las de agua sin alterar su identidad química. Por el principio de conservación de la masa, la masa total se mantiene. Esto distingue la disolución de un cambio químico.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "nat-1-5",
+      "pedido": "nat-1",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t3",
+        "topicName": "El ciclo del agua y el flujo de energía en los ecosistemas",
+        "question": "En un bosque, se estudia cómo se transfiere la energía solar captada por los productores hacia los consumidores. ¿Cuál de las siguientes afirmaciones describe correctamente el flujo de energía en el ecosistema?",
+        "explanation": "El flujo de energía en los ecosistemas es unidireccional: ingresa como luz, es fijada por los productores y se pierde progresivamente como calor en la respiración celular de cada nivel. A diferencia de los nutrientes, no se recicla. Esta diferencia es central para entender la pirámide energética.",
+        "type": "multiple_choice",
+        "options": [
+          "La energía fluye de forma unidireccional y se disipa como calor en cada nivel trófico",
+          "La energía se transfiere íntegra de un nivel trófico al siguiente sin pérdidas",
+          "La energía circula cíclicamente como lo hacen el carbono y el nitrógeno",
+          "La energía se recicla entre los niveles tróficos y vuelve a los productores"
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "nat-1-6",
+      "pedido": "nat-1",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t3",
+        "topicName": "El ciclo del agua y el flujo de energía en los ecosistemas",
+        "question": "En el ciclo del agua, la transpiración de las plantas contribuye al proceso de evaporación del agua que retorna a la atmósfera en forma de vapor.",
+        "explanation": "La transpiración es la pérdida de vapor de agua por los estomas de las hojas y forma parte del ciclo hidrológico, junto con la evaporación desde suelos y cuerpos de agua. Ambos procesos devuelven agua en forma de vapor a la atmósfera.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "nat-1-7",
+      "pedido": "nat-1",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Los seres vivos: clasificación y niveles de organización",
+        "question": "Se estudia una población de hongos que descomponen hojarasca en el suelo de un bosque. ¿En qué nivel de organización biológica se ubica el conjunto de individuos de una misma especie que habitan esa zona?",
+        "explanation": "Una población está formada por individuos de la misma especie que habitan una misma área. La comunidad incluye todas las poblaciones de distintas especies, y el ecosistema suma además los factores abióticos. Ubicar cada nivel exige fijarse en qué entidades se consideran.",
+        "type": "multiple_choice",
+        "options": [
+          "Comunidad",
+          "Ecosistema",
+          "Población",
+          "Órgano"
+        ],
+        "correctAnswer": 2
+      }
+    }
+  ],
+  "etiquetas": {
+    "did-1-1": {
+      "id": "did-1-1",
+      "respuesta_del_juez": "C",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-1-2": {
+      "id": "did-1-2",
+      "respuesta_del_juez": "A",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-1-3": {
+      "id": "did-1-3",
+      "respuesta_del_juez": "C",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-1-4": {
+      "id": "did-1-4",
+      "respuesta_del_juez": "C",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-1-5": {
+      "id": "did-1-5",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "Enunciado compuesto (una parte falsa y otra verdadera); la falsedad depende de la primera cláusula."
+    },
+    "did-1-6": {
+      "id": "did-1-6",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-1-7": {
+      "id": "did-1-7",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-1-8": {
+      "id": "did-1-8",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "Presupone que los contenidos se formulan como objetivos, lo que roza la idea que did-1-5 declara falsa."
+    },
+    "did-2-1": {
+      "id": "did-2-1",
+      "respuesta_del_juez": "D",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-2-2": {
+      "id": "did-2-2",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-2-3": {
+      "id": "did-2-3",
+      "respuesta_del_juez": "C",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-2-4": {
+      "id": "did-2-4",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-2-5": {
+      "id": "did-2-5",
+      "respuesta_del_juez": "A",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-2-6": {
+      "id": "did-2-6",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "did-2-7": {
+      "id": "did-2-7",
+      "respuesta_del_juez": "D",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "qui-1-1": {
+      "id": "qui-1-1",
+      "respuesta_del_juez": "n = 36/18 = 2 mol",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "qui-1-2": {
+      "id": "qui-1-2",
+      "respuesta_del_juez": "H2 limitante; se forman 4 mol de H2O",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "qui-1-3": {
+      "id": "qui-1-3",
+      "respuesta_del_juez": "m = 0,5 × 44 = 22 g",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "qui-1-4": {
+      "id": "qui-1-4",
+      "respuesta_del_juez": "0,2/0,5 = 0,4 mol/L (D)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "qui-1-5": {
+      "id": "qui-1-5",
+      "respuesta_del_juez": "pH = -log(10^-3) = 3 (D)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "qui-1-6": {
+      "id": "qui-1-6",
+      "respuesta_del_juez": "n = 0,8 × 0,25 = 0,2 mol",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "qui-1-7": {
+      "id": "qui-1-7",
+      "respuesta_del_juez": "0,2 mol Mg × 24 = 4,8 g (B)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "qui-1-8": {
+      "id": "qui-1-8",
+      "respuesta_del_juez": "Falso: pH = 12",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "nat-1-1": {
+      "id": "nat-1-1",
+      "respuesta_del_juez": "Bacteria (D)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": true,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "Los datos del caso (procariota fermentador) no excluyen Archaea; además la opción A está mal redactada (mezcla dos dominios) y el distractor B no es un dominio."
+    },
+    "nat-1-2": {
+      "id": "nat-1-2",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "nat-1-3": {
+      "id": "nat-1-3",
+      "respuesta_del_juez": "Fusión, cambio físico (B)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "nat-1-4": {
+      "id": "nat-1-4",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "nat-1-5": {
+      "id": "nat-1-5",
+      "respuesta_del_juez": "A) flujo unidireccional con disipación como calor",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "nat-1-6": {
+      "id": "nat-1-6",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "nat-1-7": {
+      "id": "nat-1-7",
+      "respuesta_del_juez": "Población (C)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    }
+  },
+  "costo": {
+    "totalUsd": 0.205125
+  }
+}

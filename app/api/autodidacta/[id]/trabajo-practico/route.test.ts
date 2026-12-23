@@ -13,6 +13,14 @@ const m = vi.hoisted(() => ({
   generarConsignas: vi.fn(),
   corregirRespuestas: vi.fn(),
   delPortal: { actual: null as { slug: string; nombre: string } | null },
+  // CQ3: la tabla `trabajos_entregados` simulada. `sinTabla`: la 078 no corrió (la reserva dice 'sin_tabla').
+  entregadas: new Set<string>(),
+  sinTabla: { actual: false },
+  reservar: vi.fn(),
+  liberar: vi.fn(),
+  marcar: vi.fn(),
+  // CQ3: una fila reservada que otra función todavía está corrigiendo.
+  corrigiendo: { actual: false },
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => m.viewer.actual }))
 // BV5: una cuenta pasa siempre; un invitado solo con una materia del portal (`m.delPortal`).
@@ -24,6 +32,20 @@ vi.mock('@/lib/autodidacta-server', () => ({
   guardarResultado: m.guardarResultado,
   registrarUso: m.registrarUso,
 }))
+vi.mock('@/lib/trabajos-entregados-server', () => ({
+  reservarEntrega: m.reservar.mockImplementation(async (u: string, p: number, e: number) => {
+    if (m.sinTabla.actual) return 'sin_tabla'
+    if (m.corrigiendo.actual) return 'corrigiendo'
+    const k = `${u}|${p}|${e}`
+    if (m.entregadas.has(k)) return 'ya_entregado'
+    m.entregadas.add(k)
+    return 'reservada'
+  }),
+  marcarCorregida: m.marcar,
+  liberarEntrega: m.liberar.mockImplementation(async (u: string, p: number, e: number) => {
+    m.entregadas.delete(`${u}|${p}|${e}`)
+  }),
+}))
 vi.mock('@/lib/ai-guard', () => ({ guardAiCall: m.guardAiCall }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/trabajo-practico-ia', () => ({ generarConsignas: m.generarConsignas, corregirRespuestas: m.corregirRespuestas }))
@@ -31,6 +53,7 @@ vi.mock('@/lib/trabajo-practico-ia', () => ({ generarConsignas: m.generarConsign
 import { POST } from './route'
 import { firmar } from '@/lib/firma'
 import { contenidoFirmado } from '@/lib/trabajo-practico'
+import { TRABAJO_PRACTICO as T } from '@/lib/textos'
 
 const conId = (id: string) => ({ params: Promise.resolve({ id }) })
 const pedir = (cuerpo: unknown) => new Request('http://localhost/api/autodidacta/7/trabajo-practico', { method: 'POST', body: JSON.stringify(cuerpo) })
@@ -42,6 +65,9 @@ beforeEach(() => {
   m.viewer.actual = { id: 'agus', isGuest: false }
   m.quedan.actual = 2
   m.delPortal.actual = null
+  m.entregadas.clear()
+  m.sinTabla.actual = false
+  m.corrigiendo.actual = false
   m.materia.actual = { id: 7, nombre: 'Didáctica de la Matemática', area: 'educacion', unidades: [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Proporcionalidad' }] }] }
   m.guardAiCall.mockResolvedValue({ ok: true, finish: m.finish, fail: m.fail, alRespaldo: undefined })
   m.generarConsignas.mockResolvedValue([consigna('c1'), consigna('c2', 'Proporcionalidad')])
@@ -176,7 +202,7 @@ describe('corregir', () => {
     const ok = await firmado()
     expect((await POST(pedir(await cuerpo({ firma: ok.firma.slice(0, -2) + 'xx' })), conId('7'))).status).toBe(400)
     expect((await POST(pedir(await cuerpo({ consignas: [{ ...dos[0], enunciado: 'Explicá otra cosa distinta de la que firmamos.' }, dos[1]] })), conId('7'))).status).toBe(400)
-    expect((await POST(pedir(await cuerpo(await firmado(dos, Date.now() - 25 * 3600_000))), conId('7'))).status).toBe(400)
+    expect((await POST(pedir(await cuerpo(await firmado(dos, Date.now() - (7 * 24 * 3600_000 + 60_000)))), conId('7'))).status).toBe(400)
     const deOtro = { firma: await firmar(contenidoFirmado('otra', 7, dos, ok.emitidoEn)), emitidoEn: ok.emitidoEn }
     expect((await POST(pedir(await cuerpo(deOtro)), conId('7'))).status).toBe(400)
     const { firma: _f, ...sinFirma } = await cuerpo()
@@ -186,9 +212,134 @@ describe('corregir', () => {
   it('una firma vigente y buena corrige (23 h)', async () => {
     expect((await POST(pedir(await cuerpo(await firmado(dos, Date.now() - 23 * 3600_000))), conId('7'))).status).toBe(200)
   })
+
+  describe('CQ3 (D5) · 7 días y revocación al entregar', () => {
+    const DIA = 24 * 3600_000
+    it('vigencia: 6 días 23 h corrige; 7 días y 1 min da 400 consignasVencidas; del futuro (más de 1 min), 400', async () => {
+      expect((await POST(pedir(await cuerpo(await firmado(dos, Date.now() - (6 * DIA + 23 * 3600_000)))), conId('7'))).status).toBe(200)
+      const vencida = await POST(pedir(await cuerpo(await firmado(dos, Date.now() - (7 * DIA + 60_000)))), conId('7'))
+      expect(vencida.status).toBe(400)
+      expect((await vencida.json()).error).toBe(T.consignasVencidas)
+      expect((await POST(pedir(await cuerpo(await firmado(dos, Date.now() + 5 * 60_000))), conId('7'))).status).toBe(400)
+      expect(m.corregirRespuestas).toHaveBeenCalledTimes(1)
+    })
+    it('entregar dos veces la misma firma: la segunda da 409 entregado, antes de guardAiCall, y la IA se llama una sola vez', async () => {
+      const c = await cuerpo()
+      expect((await POST(pedir(c), conId('7'))).status).toBe(200)
+      const llamadasAlTope = m.guardAiCall.mock.calls.length
+      const segunda = await POST(pedir(c), conId('7'))
+      expect(segunda.status).toBe(409)
+      expect(await segunda.json()).toMatchObject({ error: T.yaEntregado, entregado: true })
+      expect(m.guardAiCall.mock.calls.length).toBe(llamadasAlTope)
+      expect(m.corregirRespuestas).toHaveBeenCalledTimes(1)
+      expect(m.guardarResultado).toHaveBeenCalledTimes(1)
+    })
+    it('dos entregas en paralelo de la misma firma: una corrección y un 409', async () => {
+      const c = await cuerpo()
+      const [a, b] = await Promise.all([POST(pedir(c), conId('7')), POST(pedir(c), conId('7'))])
+      expect([a.status, b.status].sort()).toEqual([200, 409])
+      expect(m.corregirRespuestas).toHaveBeenCalledTimes(1)
+    })
+    it('otra firma (otro trabajo) de la misma alumna corrige aparte', async () => {
+      const uno = await cuerpo(await firmado(dos, Date.now() - 1000))
+      const otro = await cuerpo(await firmado(dos, Date.now() - 2000))
+      expect((await POST(pedir(uno), conId('7'))).status).toBe(200)
+      expect((await POST(pedir(otro), conId('7'))).status).toBe(200)
+      expect(m.corregirRespuestas).toHaveBeenCalledTimes(2)
+    })
+    it('una corrección que no sirve (502) libera la fila y reintentar corrige', async () => {
+      const c = await cuerpo()
+      m.corregirRespuestas.mockResolvedValueOnce(null)
+      expect((await POST(pedir(c), conId('7'))).status).toBe(502)
+      expect(m.liberar).toHaveBeenCalledWith('agus', 7, c.emitidoEn)
+      expect(m.entregadas.size).toBe(0)
+      expect((await POST(pedir(c), conId('7'))).status).toBe(200)
+      expect(m.entregadas.size).toBe(1)
+    })
+    it('una IA que lanza libera la fila; un tope de IA (429) también, y no gasta', async () => {
+      const c = await cuerpo()
+      m.corregirRespuestas.mockRejectedValueOnce(new Error('boom'))
+      expect((await POST(pedir(c), conId('7'))).status).toBe(500)
+      expect(m.entregadas.size).toBe(0)
+      m.guardAiCall.mockResolvedValueOnce({ ok: false, response: Response.json({ error: 'tope' }, { status: 429 }) })
+      expect((await POST(pedir(c), conId('7'))).status).toBe(429)
+      expect(m.entregadas.size).toBe(0)
+      expect((await POST(pedir(c), conId('7'))).status).toBe(200)
+    })
+    it('IA ok y guardarResultado lanza: 200 con las correcciones, la fila queda y se marca corregida', async () => {
+      m.guardarResultado.mockRejectedValueOnce(new Error('db'))
+      const res = await POST(pedir(await cuerpo()), conId('7'))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toHaveProperty('correcciones')
+      expect(m.liberar).not.toHaveBeenCalled()
+      expect(m.entregadas.size).toBe(1)
+      expect(m.marcar).toHaveBeenCalledTimes(1)
+    })
+    it('una fila reservada hace poco da 409 corrigiendo, sin IA', async () => {
+      m.corrigiendo.actual = true
+      const res = await POST(pedir(await cuerpo()), conId('7'))
+      expect(res.status).toBe(409)
+      expect(await res.json()).toMatchObject({ error: T.entregaEnCurso, codigo: 'corrigiendo' })
+      expect(m.guardAiCall).not.toHaveBeenCalled()
+      expect(m.corregirRespuestas).not.toHaveBeenCalled()
+      expect(m.liberar).not.toHaveBeenCalled()
+    })
+    it('una corrección que no sirve no marca corregida', async () => {
+      m.corregirRespuestas.mockResolvedValueOnce(null)
+      await POST(pedir(await cuerpo()), conId('7'))
+      expect(m.marcar).not.toHaveBeenCalled()
+    })
+    it('una respuesta corta o una firma mala no reservan nada', async () => {
+      await POST(pedir(await cuerpo({ respuestas: [{ consignaId: 'c1', texto: 'no sé' }, { consignaId: 'c2', texto }] })), conId('7'))
+      await POST(pedir(await cuerpo({ firma: 'mala' })), conId('7'))
+      expect(m.reservar).not.toHaveBeenCalled()
+    })
+    it('la materia ajena da 403 sin leer ni escribir trabajos_entregados', async () => {
+      m.materia.actual = null
+      expect((await POST(pedir(await cuerpo()), conId('7'))).status).toBe(403)
+      expect(m.reservar).not.toHaveBeenCalled()
+      expect(m.liberar).not.toHaveBeenCalled()
+    })
+    it('la firma de otra alumna, de otra materia o con una consigna cambiada sigue dando 400 y no reserva', async () => {
+      const ok = await firmado()
+      const deOtra = { firma: await firmar(contenidoFirmado('otra', 7, dos, ok.emitidoEn)), emitidoEn: ok.emitidoEn }
+      const deOtraMateria = { firma: await firmar(contenidoFirmado('agus', 8, dos, ok.emitidoEn)), emitidoEn: ok.emitidoEn }
+      expect((await POST(pedir(await cuerpo(deOtra)), conId('7'))).status).toBe(400)
+      expect((await POST(pedir(await cuerpo(deOtraMateria)), conId('7'))).status).toBe(400)
+      expect((await POST(pedir(await cuerpo({ consignas: [{ ...dos[0], enunciado: 'Explicá otra cosa distinta de la que firmamos.' }, dos[1]] })), conId('7'))).status).toBe(400)
+      expect(m.reservar).not.toHaveBeenCalled()
+      expect(m.corregirRespuestas).not.toHaveBeenCalled()
+    })
+    it('la reserva ata a la alumna y a la materia de la firma (no a otra cosa)', async () => {
+      const c = await cuerpo()
+      await POST(pedir(c), conId('7'))
+      expect(m.reservar).toHaveBeenCalledWith('agus', 7, c.emitidoEn)
+    })
+
+    describe('sin la 078 (la válvula)', () => {
+      beforeEach(() => {
+        m.sinTabla.actual = true
+      })
+      it('una firma de 25 h da 400 con un texto que no nombra los 7 días y no llama a la IA', async () => {
+        const res = await POST(pedir(await cuerpo(await firmado(dos, Date.now() - 25 * 3600_000))), conId('7'))
+        expect(res.status).toBe(400)
+        const { error } = await res.json()
+        expect(error).toBe(T.consignasVencidasSinRegistro)
+        expect(error).not.toMatch(/7/)
+        expect(m.guardAiCall).not.toHaveBeenCalled()
+        expect(m.corregirRespuestas).not.toHaveBeenCalled()
+      })
+      it('una de 23 h corrige, no se revoca y no hay nada que liberar', async () => {
+        const c = await cuerpo(await firmado(dos, Date.now() - 23 * 3600_000))
+        expect((await POST(pedir(c), conId('7'))).status).toBe(200)
+        expect((await POST(pedir(c), conId('7'))).status).toBe(200)
+        expect(m.liberar).not.toHaveBeenCalled()
+      })
+    })
+  })
   it('si cierra bien y después falla, no marca error un gasto ya cerrado', async () => {
     m.guardarResultado.mockRejectedValueOnce(new Error('db'))
-    expect((await POST(pedir(await cuerpo()), conId('7'))).status).toBe(500)
+    expect((await POST(pedir(await cuerpo()), conId('7'))).status).toBe(200)
     expect(m.finish).toHaveBeenCalled()
     expect(m.fail).not.toHaveBeenCalled()
   })

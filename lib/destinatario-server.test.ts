@@ -5,14 +5,17 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ sentencias: [] as string[], hay052: true, hay028: true, faltan: [] as string[] }))
+const m = vi.hoisted(() => ({ sentencias: [] as string[], hay052: true, hay028: true, hay076: false, hay079: false, error076: false, faltan: [] as string[] }))
 vi.mock('@/lib/db', () => {
   const texto = (strings: TemplateStringsArray) => strings.join('?').replace(/\s+/g, ' ').trim()
   const sql = Object.assign(
     async (strings: TemplateStringsArray) => {
       const t = texto(strings)
       m.sentencias.push(t)
+      if (t.includes("table_name = 'autodidacta_resultados'")) return m.hay079 ? [{ hay: 1 }] : []
       if (t.includes("to_regclass('classroom_assignment_alumnos')")) return [{ tabla: m.hay052 ? 'classroom_assignment_alumnos' : null, marca: m.hay052 }]
+      if (t.includes("to_regclass('cursos_institucion')") && m.error076) throw Object.assign(new Error('red'), { code: '08006' })
+      if (t.includes("to_regclass('cursos_institucion')")) return [{ tabla: m.hay076 ? 'cursos_institucion' : null, columna: m.hay076 ? 1 : null }]
       if (m.faltan.includes('__romper__') && t.includes('UPDATE autodidacta_usos')) throw Object.assign(new Error('la base se cayó'), { code: '08006' })
       if (m.faltan.some((f) => f !== '__romper__' && t.includes(`UPDATE ${f}`))) throw Object.assign(new Error('no existe'), { code: '42P01' })
       if (t.includes('LIMIT 0') && !m.hay028) throw Object.assign(new Error('no existe'), { code: '42703' })
@@ -27,7 +30,7 @@ vi.mock('@/lib/db', () => {
 
 // tieneLa052 recuerda el sí en el módulo: cada prueba lo carga de nuevo.
 async function traspasarDeInvitadoACuenta(a: string, b: string) {
-  vi.resetModules()
+  vi.resetModules() // también olvida lo que recuerda tieneLa076
   return (await import('@/lib/destinatario-server')).traspasarDeInvitadoACuenta(a, b)
 }
 
@@ -35,6 +38,9 @@ beforeEach(() => {
   m.sentencias = []
   m.hay052 = true
   m.hay028 = true
+  m.hay076 = false
+  m.hay079 = false
+  m.error076 = false
   m.faltan = []
 })
 
@@ -100,5 +106,147 @@ describe('BV5 · traspasarDeInvitadoACuenta con las materias del portal', () => 
   it('un error que no es de migración sí se propaga (el claim responde 500 y se puede reintentar)', async () => {
     m.faltan = ['__romper__']
     await expect(traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')).rejects.toThrow('la base se cayó')
+  })
+})
+
+describe('BZ1 · el claim y los cursos (076)', () => {
+  it('con la 076, las materias del invitado en un curso lo sueltan y apagan el consentimiento ANTES de moverse', async () => {
+    m.hay076 = true
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    const suelta = m.sentencias.findIndex((s) => /UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE/.test(s))
+    const mueve = m.sentencias.findIndex((s) => /UPDATE teacher_programs SET user_id/.test(s))
+    expect(suelta).toBeGreaterThan(-1)
+    expect(suelta).toBeLessThan(mueve)
+    expect(m.sentencias[suelta]).toContain('curso_id IS NOT NULL')
+    // solo las que tienen curso: el consentimiento de BR3 del invitado sin curso no se toca
+    expect(m.sentencias[suelta]).toContain('personal = TRUE')
+  })
+  it('con la 076, archivar una duplicada también suelta el curso', async () => {
+    m.hay076 = true
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    const archiva = m.sentencias.find((s) => /UPDATE teacher_programs g SET status = 'archived'/.test(s))!
+    expect(archiva).toMatch(/curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW\(\) ELSE retirado_en END/)
+  })
+  it('sin la 076, el claim es el de siempre: no nombra curso_id', async () => {
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    expect(m.sentencias.some((s) => /curso_id/.test(s) && !s.includes('to_regclass'))).toBe(false)
+    expect(m.sentencias.some((s) => /UPDATE teacher_programs g SET status = 'archived', updated_at/.test(s))).toBe(true)
+  })
+})
+
+describe('BZ1 · A1 · si la válvula de la 076 no puede preguntar, el claim no cae a la rama sin guarda', () => {
+  it('el traspaso falla (se puede reintentar) y no mueve ninguna materia', async () => {
+    m.error076 = true
+    await expect(traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')).rejects.toThrow()
+    expect(m.sentencias.some((s) => /UPDATE teacher_programs/.test(s))).toBe(false)
+  })
+})
+
+describe('CZ2 · con la 079, los resultados de la duplicada pasan a la materia de la cuenta antes de archivarla', () => {
+  const juntar = () => m.sentencias.findIndex((s) => /^UPDATE autodidacta_resultados r SET program_id = e\.id, movido_de = g\.id/.test(s))
+  const archiva = () => m.sentencias.findIndex((s) => /^UPDATE teacher_programs g SET status = 'archived'/.test(s))
+
+  it('el UPDATE de los resultados sale ANTES del que archiva y anota movido_de', async () => {
+    m.hay079 = true
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    expect(juntar()).toBeGreaterThan(-1)
+    expect(juntar()).toBeLessThan(archiva())
+    expect(m.sentencias[juntar()]).toContain('movido_de = g.id')
+  })
+  it('filtra por la invitada, por el mismo programa compartido y por una materia activa y personal de la cuenta', async () => {
+    m.hay079 = true
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    const t = m.sentencias[juntar()]
+    expect(t).toContain('r.user_id = ?')
+    expect(t).toContain('g.user_id = ?')
+    expect(t).toContain("g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL")
+    expect(t).toContain("e.user_id = ? AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id")
+  })
+  it('no mueve usos, trabajos prácticos ni opiniones de materia: esos siguen solo por user_id', async () => {
+    m.hay079 = true
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    expect(m.sentencias[juntar()]).not.toMatch(/autodidacta_usos|trabajos_entregados|opiniones_materia|quiz_attempts/)
+    for (const tabla of ['autodidacta_usos', 'trabajos_entregados', 'opiniones_materia']) {
+      const t = m.sentencias.filter((s) => s.startsWith(`UPDATE ${tabla}`))
+      expect(t).toEqual([`UPDATE ${tabla} SET user_id = ? WHERE user_id = ?`])
+    }
+  })
+  it('con la 079, lo de siempre sigue: archiva y mueve las materias y los resultados por user_id', async () => {
+    m.hay079 = true
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    expect(archiva()).toBeGreaterThan(-1)
+    expect(m.sentencias).toContain('UPDATE autodidacta_resultados SET user_id = ? WHERE user_id = ?')
+  })
+  it('sin la 079 no nombra movido_de y las sentencias de las materias son las de hoy, carácter por carácter', async () => {
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    expect(m.sentencias.some((s) => s.includes('movido_de') && !s.includes('information_schema'))).toBe(false)
+    expect(m.sentencias.filter((s) => /^UPDATE (teacher_programs|autodidacta_|trabajos_|opiniones_)/.test(s))).toEqual([
+      "UPDATE teacher_programs g SET status = 'archived', updated_at = NOW() WHERE g.user_id = ? AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL AND EXISTS ( SELECT 1 FROM teacher_programs e WHERE e.user_id = ? AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id )",
+      'UPDATE teacher_programs SET user_id = ?, updated_at = NOW() WHERE user_id = ? AND personal = TRUE',
+      'UPDATE autodidacta_resultados SET user_id = ? WHERE user_id = ?',
+      'UPDATE autodidacta_usos SET user_id = ? WHERE user_id = ?',
+      'UPDATE trabajos_entregados SET user_id = ? WHERE user_id = ?',
+      'UPDATE opiniones_materia SET user_id = ? WHERE user_id = ?',
+    ])
+  })
+})
+
+describe('DC1 · consultasDelTraspasoDeInvitado', () => {
+  const escriben = (sentencias: string[]) => sentencias.filter((s) => /^(UPDATE|DELETE|INSERT)/.test(s))
+
+  const combinaciones = [false, true].flatMap((la076) =>
+    [false, true].flatMap((la079) => [false, true].flatMap((la052) => [false, true].map((la028) => ({ la076, la079, la052, la028 })))),
+  )
+
+  it.each(combinaciones)('5 · arma las mismas sentencias que traspasarDeInvitadoACuenta, en el mismo orden y carácter por carácter (%o)', async (v) => {
+    m.hay076 = v.la076
+    m.hay079 = v.la079
+    m.hay052 = v.la052
+    m.hay028 = v.la028
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    const deHoy = escriben(m.sentencias)
+
+    m.sentencias = []
+    vi.resetModules()
+    const { consultasDelTraspasoDeInvitado } = await import('@/lib/destinatario-server')
+    const armadas = consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', v)
+    await Promise.all(armadas)
+    expect(armadas.length).toBe(deHoy.length)
+    expect(escriben(m.sentencias)).toEqual(deHoy)
+    expect(deHoy.length).toBeGreaterThan(0)
+  })
+
+  it('2 · con todas las migraciones, el orden es: soltar curso, movido_de, archivar, mover teacher_programs, lo demás de las materias, listas, individual', async () => {
+    vi.resetModules()
+    const { consultasDelTraspasoDeInvitado } = await import('@/lib/destinatario-server')
+    m.sentencias = []
+    await Promise.all(consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', { la076: true, la079: true, la052: true, la028: true }))
+    const orden = escriben(m.sentencias)
+    const donde = (re: RegExp) => orden.findIndex((s) => re.test(s))
+    const claves = [
+      /UPDATE teacher_programs SET curso_id = NULL/,
+      /UPDATE autodidacta_resultados r SET program_id = e\.id, movido_de/,
+      /UPDATE teacher_programs g SET status = 'archived'/,
+      /UPDATE teacher_programs SET user_id/,
+      /UPDATE autodidacta_resultados SET user_id/,
+      /UPDATE autodidacta_usos/,
+      /UPDATE trabajos_entregados/,
+      /UPDATE opiniones_materia/,
+      /UPDATE classroom_assignment_alumnos g/,
+      /DELETE FROM classroom_assignment_alumnos/,
+      /UPDATE classroom_assignments SET solo_user_id/,
+      /UPDATE diagnosticos/,
+    ]
+    const posiciones = claves.map(donde)
+    expect(posiciones.every((p) => p >= 0)).toBe(true)
+    expect([...posiciones].sort((a, b) => a - b)).toEqual(posiciones)
+  })
+
+  it('no hace ninguna lectura: solo las sentencias que escriben', async () => {
+    vi.resetModules()
+    const { consultasDelTraspasoDeInvitado } = await import('@/lib/destinatario-server')
+    m.sentencias = []
+    await Promise.all(consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', { la076: false, la079: false, la052: false, la028: false }))
+    expect(m.sentencias.every((s) => /^UPDATE/.test(s))).toBe(true)
   })
 })

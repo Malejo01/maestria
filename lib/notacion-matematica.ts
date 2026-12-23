@@ -48,6 +48,18 @@ const SIGNOS_DE_CUENTA = /[\d$=+^√π·×÷≤≥≠²³]|\b(?:x|y)\s*[=<>]/u
 const SIGNOS_EN_EL_ENUNCIADO = /[$=+^√π·×÷≤≥≠²³]|\d\s*[-*/:]\s*\d|\b(?:x|y)\s*[=<>]/u
 const MATERIA_CON_CUENTAS = /matem|[aá]lgebra|aritm|geometr|ecuaci|fracci|f[ií]sica|qu[ií]mica|estad[ií]stic|c[aá]lculo|trigonom|funci[oó]n|potenci|ra[ií]z|radic|factoriz|primos/i
 
+/** BX4 · Más nombres de materias con cuentas: un falso negativo (no ofrecer los símbolos) es peor que un falso positivo. */
+const MATERIA_DE_CIENCIAS_EXACTAS = /mate(?![\p{L}\d_])|an[aá]lisis|mec[aá]nica|termodin|electr|magnet|[oó]ptica|probab|[aá]lg|ingenier|l[oó]gica|num[eé]ric|combinat|vectori|matric|derivad|integral|diferencial|astronom|cin[eé]tica|din[aá]mica|estática|resistencia de materiales|circuitos|cripto|discret/iu
+
+/**
+ * BX4 · ¿Se ofrece «Insertar símbolos matemáticos» en esta materia? Sólo en las que hacen cuentas (matemática, física, química…).
+ * Sin nombre de materia (otras pantallas) se ofrece como siempre.
+ */
+export function ofreceBotonDeSimbolos(materia: string | null | undefined): boolean {
+  if (!materia || !materia.trim()) return true
+  return MATERIA_CON_CUENTAS.test(materia) || MATERIA_DE_CIENCIAS_EXACTAS.test(materia)
+}
+
 export function respuestaCortaConCuentas(pregunta: { question?: string; topicName?: string; acceptedAnswers?: string[] }): boolean {
   if (MATERIA_CON_CUENTAS.test(pregunta.topicName ?? '')) return true
   // BW6: en el enunciado, un número suelto («Sala de 5 años», «2.º grado») no es una cuenta; hace falta un signo. En las respuestas

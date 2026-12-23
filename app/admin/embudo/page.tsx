@@ -6,7 +6,7 @@ import { conteoPorPaso, PASOS, type DocenteEnElEmbudo } from '@/lib/embudo'
 import { embudoDeDocentes } from '@/lib/embudo-server'
 import { personasConOrigen } from '@/lib/origen-server'
 import { NOMBRE_DEL_CANAL, porcentaje, resumenPorCanal } from '@/lib/origen'
-import { ORIGEN, CRITERIO_DE_VERIFICACION as CV } from '@/lib/textos'
+import { ORIGEN, CRITERIO_DE_VERIFICACION as CV, etiquetaDeTabla } from '@/lib/textos'
 import { contarCriterio, META_ACTIVADOS, META_PAGANDO, resumenDeMeta, type DocenteParaElCriterio } from '@/lib/criterio-de-verificacion'
 import { docentesParaElCriterio } from '@/lib/criterio-de-verificacion-server'
 import { EMBUDO as T } from '@/lib/textos'
@@ -22,6 +22,8 @@ import { canalDeCohorte, cohortesPorSemanaYCanal, formatearConversion, semanaCor
 import { HITOS } from '@/lib/hitos'
 import { lunesDe } from '@/lib/aviso-semanal'
 import { CargarGasto } from '@/components/admin/gasto-anuncios'
+import { EmbudoPorAngulo } from '@/components/admin/embudo-por-angulo'
+import { tieneLa067 } from '@/lib/hitos-server'
 import { EMBUDO_HITOS as H, EMBUDO_FILTRO as F } from '@/lib/textos'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
@@ -58,7 +60,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
     opcionesDelFiltro().catch(() => ({ campanas: null, anuncios: null }) as OpcionesDelFiltro),
   ])
 
-  const [todosLosDocentes, todasLasPersonas, paraElCriterio, mails, todosLosHitos, gastos, listado, gasto] = await Promise.all([
+  const [todosLosDocentes, todasLasPersonas, paraElCriterio, mails, todosLosHitos, gastos, listado, gasto, conLa067] = await Promise.all([
     embudoDeDocentes(),
     personasConOrigen().catch(() => []),
     // AA2: si la consulta falla, las dos secciones nuevas no aparecen; el resto del embudo sí.
@@ -74,6 +76,8 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
     gastosListados().catch(() => null as GastoListado[] | null),
     // BA1: si la consulta falla, el cuadro no aparece; el resto sí.
     gastoPorDia().catch(() => null),
+    // BU3: sin la 067 no hay utm_content y la tabla por ángulo solo avisa.
+    tieneLa067().catch(() => false),
   ])
   const docentes = filtrarPorIds(todosLosDocentes, (d) => d.id, idsFiltrados)
   const personas = filtrarPorIds(todasLasPersonas, (p) => (p as { id?: string }).id, idsFiltrados)
@@ -126,7 +130,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
             {porCanal.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{ORIGEN.vacio}</p>
             ) : (
-              <TablaConScroll etiqueta={ORIGEN.porCanal}>
+              <TablaConScroll etiqueta={etiquetaDeTabla(ORIGEN.porCanal)}>
                 <table className="w-full min-w-[32rem] text-left">
                   <caption className="sr-only">{ORIGEN.porCanal}</caption>
                   <thead>
@@ -170,6 +174,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
         </>
       )}
       {hitos !== undefined && gastos !== undefined && <CohortesPorCanal filas={hitos === null ? null : cohortesPorSemanaYCanal(hitos, gastos ?? [])} cargados={listado ?? []} hoy={lunesDe(new Date())} />}
+      {hitos && gastos !== undefined && <EmbudoPorAngulo docentes={hitos} gastos={gastos ?? []} tieneLa067={conLa067} conFiltro={idsFiltrados !== null} />}
       {mails !== undefined && <MailsDelEmbudo resumen={mails} />}
       {gasto !== null && <GastoDeIA filas={gasto} hoy={diaArgentino(new Date())} />}
     </div>
@@ -191,7 +196,7 @@ function FiltroDelEmbudoForm({ filtro, opciones, aplicado }: { filtro: FiltroDel
           <form method="get" className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1">
               <span className="nota text-texto-suave">{F.campana}</span>
-              <select name="campana" defaultValue={filtro.campana ?? ''} className="cuerpo-s rounded-md border border-borde bg-superficie-base px-2 py-2 text-texto">
+              <select name="campana" defaultValue={filtro.campana ?? ''} className="cuerpo-s rounded-md border border-borde-control bg-superficie-base px-2 py-2 text-texto">
                 <option value="">{F.todas}</option>
                 {campanas.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -199,7 +204,7 @@ function FiltroDelEmbudoForm({ filtro, opciones, aplicado }: { filtro: FiltroDel
             {anuncios !== null && (
               <label className="flex flex-col gap-1">
                 <span className="nota text-texto-suave">{F.anuncio}</span>
-                <select name="anuncio" defaultValue={filtro.anuncio ?? ''} className="cuerpo-s rounded-md border border-borde bg-superficie-base px-2 py-2 text-texto">
+                <select name="anuncio" defaultValue={filtro.anuncio ?? ''} className="cuerpo-s rounded-md border border-borde-control bg-superficie-base px-2 py-2 text-texto">
                   <option value="">{F.todos}</option>
                   {anuncios.map((a) => <option key={a} value={a}>{a}</option>)}
                 </select>
@@ -231,7 +236,7 @@ function MailsDelEmbudo({ resumen }: { resumen: ResumenDeMails | null }) {
           {resumen.total === 0 ? (
             <p className="cuerpo-s text-texto-suave">{M.sinMails}</p>
           ) : (
-            <TablaConScroll etiqueta={M.titulo}>
+            <TablaConScroll etiqueta={etiquetaDeTabla(M.titulo)}>
               <table className="w-full min-w-[32rem] text-left">
                 <caption className="sr-only">{M.titulo}</caption>
                 <thead>
@@ -313,7 +318,7 @@ function AnuncioDeMeta({ docentes }: { docentes: DocenteParaElCriterio[] }) {
     <section aria-labelledby="embudo-meta" className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-meta>
       <h2 id="embudo-meta" className="cuerpo font-bold text-texto">{T.titulo}</h2>
       <p className="nota text-texto-suave">{T.detalle}</p>
-      <TablaConScroll etiqueta={T.titulo}>
+      <TablaConScroll etiqueta={etiquetaDeTabla(T.titulo)}>
         <table className="w-full min-w-[32rem] text-left">
           <caption className="sr-only">{T.titulo}</caption>
           <thead>
@@ -364,7 +369,7 @@ function CohortesPorCanal({ filas, cargados, hoy }: { filas: FilaDeCohorte[] | n
           {filas.length === 0 ? (
             <p className="cuerpo-s text-texto-suave">{H.vacio}</p>
           ) : (
-            <TablaConScroll etiqueta={H.titulo}>
+            <TablaConScroll etiqueta={etiquetaDeTabla(H.titulo)}>
               <table className="w-full min-w-[64rem] border-separate border-spacing-0 text-left">
                 <caption className="sr-only">{H.titulo}</caption>
                 <thead>

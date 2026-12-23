@@ -17,7 +17,7 @@ const PROGRAMA = { name: 'programa-ficticio.pdf', mimeType: 'application/pdf', b
 
 /** El Instituto Demo tiene más de una carrera: el formulario la pide. */
 async function elegirCarreraSiLaPide(page: import('@playwright/test').Page) {
-  const carrera = page.getByLabel('Carrera')
+  const carrera = page.getByLabel('Carrera', { exact: true })
   if ((await carrera.count()) === 0) return
   const opciones = await carrera.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean))
   await carrera.selectOption(opciones[0])
@@ -35,7 +35,7 @@ test('el año viene precargado, valida y muestra el agradecimiento (IA intercept
   await page.goto(RUTA)
   await esperarHidratacion(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Pedí tu materia' })).toBeVisible()
-  await expect(page.getByLabel('Año')).toHaveValue('2')
+  await expect(page.getByLabel('Año', { exact: true })).toHaveValue('2')
 
   // Sin nada completo: avisa y no manda.
   await page.getByRole('button', { name: 'Enviar el pedido' }).click()
@@ -44,12 +44,12 @@ test('el año viene precargado, valida y muestra el agradecimiento (IA intercept
   expect(pedidos).toBe(0)
 
   // Un archivo que no es PDF ni Word.
-  await page.getByLabel('Programa de la materia').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from('x') })
+  await page.getByLabel('Programa de la materia', { exact: true }).setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from('x') })
   await expect(page.getByText('Tiene que ser un PDF o un Word (.doc o .docx).')).toBeVisible()
 
-  await page.getByLabel('Tu nombre').fill('Ana Prueba BW1b')
-  await page.getByLabel('Nombre de la materia').fill('Lengua y Literatura (ficticia)')
-  await page.getByLabel('Programa de la materia').setInputFiles(PROGRAMA)
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba BW1b')
+  await page.getByLabel('Nombre de la materia', { exact: true }).fill('Lengua y Literatura (ficticia)')
+  await page.getByLabel('Programa de la materia', { exact: true }).setInputFiles(PROGRAMA)
   await elegirCarreraSiLaPide(page)
   await page.getByRole('button', { name: 'Enviar el pedido' }).click()
   await expect(page.getByText('¡Gracias! Lo revisamos y, cuando esté para practicar, va a aparecer en esta página.')).toBeVisible()
@@ -63,9 +63,9 @@ test('un tope del servidor se muestra como mensaje, sin romper el formulario', a
   await page.route('**/api/i/instituto-demo/entrar', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) }))
   await page.goto(RUTA)
   await esperarHidratacion(page)
-  await page.getByLabel('Tu nombre').fill('Ana Prueba BW1b')
-  await page.getByLabel('Nombre de la materia').fill('Historia (ficticia)')
-  await page.getByLabel('Programa de la materia').setInputFiles(PROGRAMA)
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba BW1b')
+  await page.getByLabel('Nombre de la materia', { exact: true }).fill('Historia (ficticia)')
+  await page.getByLabel('Programa de la materia', { exact: true }).setInputFiles(PROGRAMA)
   await elegirCarreraSiLaPide(page)
   await page.getByRole('button', { name: 'Enviar el pedido' }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'Ya pediste 3 materias hoy' })).toBeVisible()

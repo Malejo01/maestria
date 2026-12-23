@@ -55,6 +55,13 @@ export function Desplazable({
       <div
         ref={ref}
         onScroll={medir}
+        // CW5: al enfocar algo que quedo medio fuera de la tira (Tab), se desplaza lo justo para verlo entero; Chromium no lo hace si se ve en parte.
+        onFocusCapture={(e) => {
+          const destino = e.target as HTMLElement
+          if (typeof destino.scrollIntoView !== 'function') return
+          const sinMovimiento = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          destino.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
+        }}
         className={cn(
           // `relative`: lo posicionado adentro (el texto `sr-only` de una tabla) se contiene en el área que se desplaza y no ensancha la página.
           'relative max-w-full overflow-x-auto',

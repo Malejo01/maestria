@@ -6,6 +6,8 @@ import { lunesDe } from '../lib/aviso-semanal'
 import { semanaCorta } from '../lib/embudo-hitos'
 import { formatearPesosConCentavos } from '../lib/numeros'
 import { EMBUDO_HITOS } from '../lib/textos'
+import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda AW · AW4 — Los hitos de activación del docente (064) y el embudo de cohortes, de punta a punta:
@@ -38,8 +40,7 @@ const MATERIA_2 = `E2E AW4 Materia dos ${SUFIJO}`
 const CURSO = `E2E AW4 Curso ${SUFIJO}`
 const CAMPANA = 'AD-PRUEBA'
 const ADMIN_ID = process.env.AW4_ADMIN_ID ?? ''
-const DIR = 'docs/capturas/aw4'
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
+const DIR = carpetaDeCapturas('aw4')
 
 test.describe.configure({ mode: 'serial' })
 
@@ -199,10 +200,10 @@ test('3 · /admin/embudo: la fila de la semana en «Anuncio de Meta» con la cam
 
   // Cargar un gasto ficticio de la semana, en la campaña.
   const monto = 12345
-  await page.getByLabel('Un día de la semana').fill(semana)
+  await page.getByLabel('Un día de la semana', { exact: true }).fill(semana)
   await page.getByLabel('Canal', { exact: true }).selectOption({ label: 'Anuncio de Meta' })
-  await page.getByLabel('Campaña (opcional)').fill(CAMPANA)
-  await page.getByLabel('Monto en pesos').fill(String(monto))
+  await page.getByLabel('Campaña (opcional)', { exact: true }).fill(CAMPANA)
+  await page.getByLabel('Monto en pesos', { exact: true }).fill(String(monto))
   await page.getByRole('button', { name: 'Guardar el gasto' }).click()
   await expect(page.getByText(EMBUDO_HITOS.gasto.guardado(formatearPesosConCentavos(monto), 'Anuncio de Meta', semanaCorta(semana), CAMPANA))).toBeVisible({ timeout: 30_000 })
 

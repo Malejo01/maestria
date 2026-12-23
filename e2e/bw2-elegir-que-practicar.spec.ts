@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { entrarConId, preguntasSimuladas } from './ayudas'
+import { contenido, entrarConId, preguntasSimuladas } from './ayudas'
 import { esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 
 /**
@@ -33,9 +33,9 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('BW2 · una unidad, 12 preguntas escritas y sin verdadero o falso: eso llega al servidor', async ({ page }) => {
-  const practicar = page.locator('[data-practicar-a-medida]')
+  const practicar = contenido(page).locator('[data-practicar-a-medida]')
   await practicar.getByRole('checkbox').nth(1).check() // la primera unidad (el 0 es «Todo el programa»)
-  const campo = practicar.getByLabel(/Otra cantidad/)
+  const campo = practicar.getByLabel(/^Otra cantidad/)
   await campo.fill('')
   await expect(practicar.getByRole('button', { name: /^Generar/ })).toBeDisabled()
   await campo.fill('12')
@@ -52,9 +52,9 @@ test('BW2 · una unidad, 12 preguntas escritas y sin verdadero o falso: eso lleg
 })
 
 test('BW2 · 30 es el máximo: 31 no deja generar y 30 llega entero', async ({ page }) => {
-  const practicar = page.locator('[data-practicar-a-medida]')
-  await practicar.getByLabel('Todo el programa').check()
-  const campo = practicar.getByLabel(/Otra cantidad/)
+  const practicar = contenido(page).locator('[data-practicar-a-medida]')
+  await practicar.getByLabel('Todo el programa', { exact: true }).check()
+  const campo = practicar.getByLabel(/^Otra cantidad/)
   await campo.fill('31')
   await expect(practicar.getByRole('button', { name: /^Generar/ })).toBeDisabled()
   await expect(practicar.getByText('Elegí entre 1 y 30 preguntas.')).toBeVisible()
@@ -65,8 +65,8 @@ test('BW2 · 30 es el máximo: 31 no deja generar y 30 llega entero', async ({ p
 })
 
 test('BW2 · sin ningún tipo tildado no deja generar y dice por qué', async ({ page }) => {
-  const practicar = page.locator('[data-practicar-a-medida]')
-  await practicar.getByLabel('Todo el programa').check()
+  const practicar = contenido(page).locator('[data-practicar-a-medida]')
+  await practicar.getByLabel('Todo el programa', { exact: true }).check()
   const tipos = practicar.locator('[data-tipo-de-pregunta]')
   for (const tipo of await tipos.all()) if ((await tipo.getAttribute('aria-pressed')) === 'true') await tipo.click()
   await expect(practicar.getByText('Tildá al menos un tipo de pregunta para generar.')).toBeVisible()
@@ -75,7 +75,7 @@ test('BW2 · sin ningún tipo tildado no deja generar y dice por qué', async ({
 })
 
 test('BW3 · cada opción explica qué es', async ({ page }) => {
-  const practicar = page.locator('[data-practicar-a-medida]')
+  const practicar = contenido(page).locator('[data-practicar-a-medida]')
   await expect(practicar.getByText(/Preguntas para responder rápido/)).toBeVisible()
   await expect(practicar.getByText(/Consignas para desarrollar con tus palabras|consignas para desarrollar con tus palabras/)).toBeVisible()
 })

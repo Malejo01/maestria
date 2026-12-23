@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Copy, X } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -11,12 +11,15 @@ import { Insignia } from '@/components/sistema/insignia'
 import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
 import { normalizarCarreras, slugDeInstitutoValido, sugerirSlugDeInstituto } from '@/lib/portal-institucion'
 import { ADMIN_INSTITUCIONES as T, PROGRAMAS_ADMIN } from '@/lib/textos'
+import type { Nivel } from '@/lib/types'
 import { pedirAlAdmin } from './pedido'
 
 export interface ProgramaParaAsignar {
   id: number
   nombre: string
   carrera: string
+  /** CZ3b · El nivel del programa (un dato): decide si sirve para un curso, que pide Superior (C206). */
+  nivel: Nivel
   estado: 'publicado' | 'borrador' | 'archivado'
   /** El nombre del OTRO instituto que lo tiene asignado, si lo hay. */
   enOtro: string | null
@@ -45,7 +48,7 @@ function moverEn<T>(lista: readonly T[], i: number, paso: -1 | 1): T[] {
  * BV2 · El editor de un instituto: datos y carreras, programas asignados, la llave del portal y el link para copiar.
  * Cada bloque guarda por su cuenta. `base` es el origen del pedido (en staging, el link abre en staging).
  */
-export function EditorDeInstitucion({ institucion, programas, base }: { institucion: InstitucionParaEditar; programas: ProgramaParaAsignar[]; base: string }) {
+export function EditorDeInstitucion({ institucion, programas, base, antesDeProgramas = null }: { institucion: InstitucionParaEditar; programas: ProgramaParaAsignar[]; base: string; /** CX6 · Una sección de la página que va antes de la lista de programas (ej. «Cómo les va a los alumnos»). */ antesDeProgramas?: ReactNode }) {
   const router = useRouter()
   const id = useId()
   const idNueva = `${id}-nueva`
@@ -219,7 +222,7 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
             />
             {activo && <p className="nota font-semibold text-texto" data-aviso-del-link>{T.datos.avisoLink}</p>}
             {sugerido && sugerido !== slug && slugDeInstitutoValido(sugerido) && (
-              <Boton type="button" variante="secundario" onClick={() => setSlug(sugerido)}>
+              <Boton type="button" variante="secundario" className="max-w-full whitespace-normal break-all text-left" onClick={() => setSlug(sugerido)}>
                 {T.datos.slugUsar}: {sugerido}
               </Boton>
             )}
@@ -286,6 +289,8 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
         </form>
       </section>
 
+      {antesDeProgramas}
+
       <section aria-labelledby={`${id}-programas`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <h2 id={`${id}-programas`} className="titulo-m text-texto">
           {T.asignar.titulo}
@@ -306,7 +311,9 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
                   />
                   <span className="min-w-0 flex-1">
                     <span className="cuerpo-s block font-semibold text-texto">{p.nombre}</span>
-                    <span className="nota block text-texto-suave">{p.carrera || PROGRAMAS_ADMIN.lista.sinCarrera}</span>
+                    <span className="nota block text-texto-suave" data-nivel-del-programa={p.nivel}>
+                      {[p.carrera || PROGRAMAS_ADMIN.lista.sinCarrera, p.nivel].join(' · ')}
+                    </span>
                     {p.estado === 'borrador' && <span className="nota block font-semibold text-texto">{T.asignar.borrador}</span>}
                     {p.enOtro && <span className="nota block font-semibold text-texto" data-en-otro>{T.asignar.enOtro(p.enOtro)}</span>}
                   </span>

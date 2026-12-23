@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page, type Locator } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda BV · BV7 · El recorrido de la demo institucional CON IA REAL (staging genera con Claude Haiku).
@@ -23,7 +24,7 @@ import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-
  *
  * Mide y logea (`[bv7] ...`) y escribe `docs/capturas/bv7/medidas.json`: tiempos (materia, primera pregunta con IA real,
  * corrección del TP), toques hasta la primera pregunta, palabras de cobro/pase/cuenta vistas en `main` antes de terminar la
- * primera práctica, errores de consola y respuestas 4xx/5xx de `/api/`. Capturas en `docs/capturas/bv7/`.
+ * primera práctica, errores de consola y respuestas 4xx/5xx de `/api/`. Capturas en `docs/capturas/bv7/`. Para versionarlas: CAPTURAS_VERSIONADAS=1 (sin la variable van a test-results/capturas/bv7/).
  * Datos ficticios: instituto-demo; los invitados «Rectora (prueba)» y «Secretaria (prueba)» se borran en el `afterAll`.
  */
 const IA_REAL = process.env.BV7_IA_REAL === '1'
@@ -34,7 +35,7 @@ test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.describe.configure({ mode: 'serial' })
 
 const SLUG = 'instituto-demo'
-const DIR = 'docs/capturas/bv7'
+const DIR = carpetaDeCapturas('bv7')
 const PASO = 90_000 // la IA real tarda: 90 s por paso
 const RECTORA = 'Rectora (prueba)'
 const SECRETARIA = 'Secretaria (prueba)'
@@ -123,10 +124,22 @@ function tocador(p: Page, tactil: boolean) {
   return { cuenta, tocar }
 }
 
-async function abrirCarrera(p: Page, tocar: (l: Locator) => Promise<void>, carrera: string) {
+/** BW1: carrera -> año -> materias. Cada toque cuenta (es parte de lo que mide el recorrido). Deja la portada en el año de la materia. */
+async function abrirCarrera(p: Page, tocar: (l: Locator) => Promise<void>, carrera: string, materia: string) {
   const boton = p.getByRole('button', { name: new RegExp(carrera.replace(/[()]/g, '\\$&')) })
   await boton.waitFor({ state: 'visible', timeout: 30_000 })
-  if ((await boton.getAttribute('aria-expanded')) !== 'true') await tocar(boton)
+  await tocar(boton)
+  const anios = p.getByRole('button', { name: /^(\d\.(er|º) año|Otras materias)$/ })
+  const tarjetaMateria = p.getByRole('button', { name: new RegExp(`^${materia}`) })
+  await anios.first().waitFor({ state: 'visible', timeout: 30_000 })
+  const cuantos = await anios.count()
+  for (let i = 0; i < cuantos; i++) {
+    await tocar(anios.nth(i))
+    await p.getByRole('button', { name: 'Volver a elegir el año' }).waitFor({ state: 'visible', timeout: 30_000 })
+    if ((await tarjetaMateria.count()) > 0) return
+    await tocar(p.getByRole('button', { name: 'Volver a elegir el año' }))
+  }
+  throw new Error(`la materia «${materia}» no aparece en ningún año de ${carrera}`)
 }
 
 /**
@@ -143,7 +156,9 @@ async function responderPregunta(p: Page): Promise<string> {
     await siguiente.click()
     return 'ya-verificada'
   }
-  const main = p.locator('main')
+  // La práctica es una capa a pantalla completa sobre la pantalla anterior (que sigue montada, con sus casillas): se busca dentro de la capa.
+  const capa = p.locator('div.fixed.inset-0.z-40')
+  const main = (await capa.count()) > 0 ? capa.last() : p.locator('main')
   let tipo = 'ordenar-o-desconocido'
   if (await main.getByRole('radio').first().isVisible().catch(() => false)) {
     tipo = 'radio'
@@ -239,7 +254,7 @@ test('1 · Rectora (Android 390 × 844): Análisis Matemático I, 5 preguntas co
     await mirarMain(p, 'rectora', 'portada')
     await captura(p, 'rectora-01-portada')
 
-    await abrirCarrera(p, tocar, CARRERA_MATE)
+    await abrirCarrera(p, tocar, CARRERA_MATE, 'Análisis Matemático I')
     await mirarMain(p, 'rectora', 'carrera abierta')
     await captura(p, 'rectora-02-carrera', true)
 
@@ -315,7 +330,7 @@ test('2 · Secretaria (escritorio 1280 × 800): Ciencias Sociales, una unidad, t
     await mirarMain(p, 'secretaria', 'portada')
     await captura(p, 'secretaria-01-portada')
 
-    await abrirCarrera(p, tocar, CARRERA_PRIMARIA)
+    await abrirCarrera(p, tocar, CARRERA_PRIMARIA, 'Ciencias Sociales y su Didáctica')
     await captura(p, 'secretaria-02-carrera', true)
 
     await tocar(p.getByRole('button', { name: /^Ciencias Sociales y su Didáctica/ }))
@@ -340,18 +355,19 @@ test('2 · Secretaria (escritorio 1280 × 800): Ciencias Sociales, una unidad, t
     await captura(p, 'secretaria-05-trabajo-practico', true)
     const tEmpezar = Date.now()
     await tocar(p.getByRole('button', { name: 'Empezar el trabajo práctico', exact: true }))
-    await expect(p.getByRole('heading', { name: 'Trabajo práctico', level: 2 })).toBeVisible({ timeout: PASO })
+    await expect(p.getByRole('heading', { name: 'Trabajo práctico', level: 1 })).toBeVisible({ timeout: PASO })
     const campos = p.getByRole('textbox', { name: /^Consigna \d+ de \d+/ })
     await campos.first().waitFor({ state: 'visible', timeout: PASO })
     medidas.secretaria.empezarAConsignas_ms = Date.now() - tEmpezar
-    const n = await campos.count()
+    const n = await p.getByRole('textbox', { name: /^Consigna \d+ de \d+/, includeHidden: true }).count() // BW5: de a una consigna, las otras ocultas
     medidas.secretaria.consignas = n
     console.log(`[bv7] secretaria: «Empezar el trabajo práctico» -> ${n} consignas (IA real): ${medidas.secretaria.empezarAConsignas_ms} ms`)
     await mirarMain(p, 'secretaria', 'consignas')
     await captura(p, 'secretaria-06-consignas', true)
 
     for (let i = 0; i < n; i++) {
-      await campos.nth(i).fill(`Respuesta ficticia ${i + 1}: lo explico con mis palabras, con un ejemplo de aula y la razón de por qué ocurre.`)
+      await campos.fill(`Respuesta ficticia ${i + 1}: lo explico con mis palabras, con un ejemplo de aula y la razón de por qué ocurre.`)
+      if (i < n - 1) await p.getByRole('button', { name: 'Siguiente', exact: true }).click()
     }
     const entregar = p.getByRole('button', { name: 'Entregar para corregir' })
     await expect(entregar).toBeEnabled()

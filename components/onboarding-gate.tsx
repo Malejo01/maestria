@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
+import { esLinkDeInvitacionDeInstituto } from '@/lib/ruta-de-invitacion'
 import { useAppStore } from '@/lib/store'
 import dynamic from 'next/dynamic'
 import { CARGANDO } from '@/lib/textos'
@@ -24,6 +26,7 @@ const Bienvenida = dynamic(() => import('@/components/entrada/bienvenida').then(
 export function OnboardingGate({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession()
   const [forceOnboarded, setForceOnboarded] = useState(false)
+  const pathname = usePathname()
   const resetQuiz = useAppStore((state) => state.resetQuiz)
 
   useEffect(() => {
@@ -33,6 +36,9 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
   // AM8: mientras la sesión carga (ya no pasa en (app) ni (focus): la sesión inicial baja del
   // servidor) se dibuja el contenido igual; un caparazón en blanco es peor que un parpadeo.
   if (status === 'loading') return <>{children}</>
+
+  // CW2: la docente nueva llega con el link de un instituto antes de elegir rol: esa pantalla pasa sin la bienvenida.
+  if (esLinkDeInvitacionDeInstituto(pathname ?? '')) return <>{children}</>
 
   if (status === 'authenticated' && !session?.user?.isOnboarded && !forceOnboarded) {
     return (

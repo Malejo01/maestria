@@ -5,6 +5,7 @@ import { borrarTodo, crearDocente, entrarDocente, idDelInvitado, sinPrimeraVez, 
 import { leerCookieDeOrigen } from '../lib/origen'
 import { PRIMEROS_PASOS } from '../lib/textos'
 import { datosDeRegistroDeLaCookie } from '../lib/hitos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BF2 · El primer día de Carla, de punta a punta, en el celular (390 × 844).
@@ -38,15 +39,18 @@ import { datosDeRegistroDeLaCookie } from '../lib/hitos'
  */
 const VIEWPORT = { width: 390, height: 844 }
 const IA_REAL = process.env.BF2_IA_REAL === '1' || process.env.BP_IA_REAL === '1'
-const DIR = 'docs/capturas/bf2'
+// BU4: `BU4_ANGULO=a1|a2|a3` repite el recorrido entrando por la variante de ese ángulo (capturas en docs/capturas/bu4/<ángulo>).
+const ANGULO = process.env.BU4_ANGULO && /^a[1-3]$/.test(process.env.BU4_ANGULO) ? process.env.BU4_ANGULO : null
+const UTM_CONTENT = ANGULO ? `${ANGULO}-bu4` : 'a1-falta-story916'
+const DIR = ANGULO ? carpetaDeCapturas(`bu4/${ANGULO}`) : carpetaDeCapturas('bf2')
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-bf2-carla-${SUFIJO}`
 const MATERIA = `E2E BF2 Lengua 2.º año ${SUFIJO}`
 const ALUMNOS = [`Alumno Uno Prueba BF2 ${SUFIJO}`, `Alumna Dos Prueba BF2 ${SUFIJO}`]
 const CANTIDAD = 5
 const PDF = 'qa-fixtures/bf2/programa-lengua.pdf'
-const URL_DEL_ANUNCIO = '/profes?utm_source=instagram&utm_medium=paid&utm_campaign=prueba1&utm_content=a1-falta-story916'
-const COOKIE_ESPERADA = /^meta\|\|\d{4}-\d{2}-\d{2}\|instagram\|paid\|prueba1\|a1-falta-story916$/
+const URL_DEL_ANUNCIO = `/profes?utm_source=instagram&utm_medium=paid&utm_campaign=prueba1&utm_content=${UTM_CONTENT}`
+const COOKIE_ESPERADA = new RegExp(`^meta\\|\\|\\d{4}-\\d{2}-\\d{2}\\|instagram\\|paid\\|prueba1\\|${UTM_CONTENT}$`)
 
 test.use({ viewport: VIEWPORT, video: { mode: 'on', size: VIEWPORT } })
 test.describe.configure({ mode: 'serial' })
@@ -196,7 +200,7 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     expect(valorDeLaCookie, 'la cookie de origen con los 4 campos de UTM').toMatch(COOKIE_ESPERADA)
     expect(cookie?.httpOnly).toBe(true)
     const origen = leerCookieDeOrigen(cookie!.value)!
-    expect(origen).toMatchObject({ origen: 'meta', utmSource: 'instagram', utmMedium: 'paid', utmCampaign: 'prueba1', utmContent: 'a1-falta-story916' })
+    expect(origen).toMatchObject({ origen: 'meta', utmSource: 'instagram', utmMedium: 'paid', utmCampaign: 'prueba1', utmContent: UTM_CONTENT })
     nota(`cookie maestria_origen = ${valorDeLaCookie}`)
     const h1 = page.getByRole('heading', { level: 1 })
     await expect(h1).toBeVisible()
@@ -323,8 +327,8 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     for (const [i, alumno] of ALUMNOS.entries()) {
       if (i === 0) await clic(page.locator('[data-accesos-grandes]').getByRole('link', { name: 'Agregar alumno' }), 'Agregar alumno (acceso grande)')
       else {
-        // Con el link del primero a la vista, «Volver al listado» deja a Carla en Alumnos: el camino para el segundo.
-        const otro = page.getByRole('button', { name: /^(\+ ?Alumno|Agregar alumno|\+ Agregar)/ }).or(page.getByRole('link', { name: /^(\+ ?Alumno|Agregar alumno)/ })).first()
+        // CA2 · «Volver al listado» deja a Carla en Alumnos, con «Agregar otro alumno» a la vista.
+        const otro = page.getByRole('button', { name: 'Agregar otro alumno', exact: true })
         if (await otro.isVisible({ timeout: 3_000 }).catch(() => false)) await clic(otro, 'Agregar otro alumno')
         else {
           duda('Después de agregar al primer alumno, el segundo no tiene un botón a la vista en el listado: hubo que volver a «Hoy» y usar el acceso grande.')
@@ -440,6 +444,10 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     await page.goto(`/teacher/grupos/${grupoId}?pestaña=tareas`)
     const rindiendo = page.getByRole('button', { name: /^1 rindiendo ahora/ })
     await expect(rindiendo).toBeVisible({ timeout: 60_000 })
+    // CA3 · La línea sube al primer bloque: a la vista, sin desplazarse.
+    const cajaRindiendo = await rindiendo.boundingBox()
+    if (!cajaRindiendo) duda('«1 rindiendo ahora» no estaba dibujado al medirlo.')
+    else if (cajaRindiendo.y >= VIEWPORT.height) duda(`«1 rindiendo ahora» no se ve sin scroll (está a ${Math.round(cajaRindiendo.y)} px del tope; la pantalla mide ${VIEWPORT.height}).`)
     await clic(rindiendo, '1 rindiendo ahora')
     const enVivo = page.locator('[data-en-vivo]')
     await expect(enVivo).toBeVisible({ timeout: 30_000 })
@@ -501,9 +509,16 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     }
     // `registro` es el hito que lleva el origen (lib/hitos-server.ts: los demás se unen a él por `user_id`).
     expect(porHito.get('registro')).toMatchObject({ canal: 'meta', utm_source: 'instagram', utm_medium: 'paid', utm_campaign: 'prueba1' })
-    if (col.ok) expect(porHito.get('registro')).toMatchObject({ utm_content: 'a1-falta-story916' })
+    if (col.ok) expect(porHito.get('registro')).toMatchObject({ utm_content: UTM_CONTENT })
   } finally {
     await contextoAlumno?.close().catch(() => {})
+    // BU4: si el recorrido falló antes de leer el gasto, se lee igual acá: `borrarTodo` lo borra en cascada.
+    if (gasto.length === 0) {
+      gasto = (await sql`
+        SELECT endpoint, model, status, COUNT(*)::int AS llamadas, COALESCE(SUM(estimated_cost_usd), 0)::float8 AS usd
+        FROM ai_usage_log WHERE user_id = ${DOCENTE_ID} OR user_id = ANY(${invitados})
+        GROUP BY endpoint, model, status ORDER BY endpoint`.catch(() => [])) as Record<string, unknown>[]
+    }
     const minutos = Math.round((Date.now() - t0) / 600) / 100
     writeFileSync(
       `${DIR}/pasos.json`,

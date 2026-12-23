@@ -122,7 +122,7 @@ export function BancoConArmado() {
             <label className="block space-y-1">
               <span className="nota font-semibold text-texto">{T.materiaEtiqueta}</span>
               <select
-                className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                className="h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                 value={materiaElegida}
                 onChange={(e) => setMateriaElegida(e.target.value)}
               >

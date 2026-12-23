@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
+import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BR2 · El alumno entra por el link de un programa: `/preparar?programa=<slug>[&codigo=…]`.
@@ -16,7 +18,6 @@ import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
  * Con otro servidor: `E2E_BASE=http://localhost:3001 npx playwright test e2e/br2-entrar-por-el-link.spec.ts --workers=1`.
  */
 const SUFIJO = Date.now().toString(36)
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const ANCHOS = [390, 320] as const
 const ALUMNAS = { ana: `stg-br2-ana-${SUFIJO}`, beto: `stg-br2-beto-${SUFIJO}` }
 const SLUG = { publicado: `stgbr2p${SUFIJO}`, archivado: `stgbr2a${SUFIJO}`, borrador: `stgbr2b${SUFIJO}`, inventado: `stgbr2x${SUFIJO}` }
@@ -31,7 +32,7 @@ const EN_30_DIAS = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0,
 
 type Sql = Awaited<ReturnType<typeof sqlDeStaging>>
 let sql: Sql
-const foto = (page: Page, nombre: string, ancho: number) => capturaCompleta(page, `docs/capturas/br2/${nombre}-${ancho}.png`)
+const foto = (page: Page, nombre: string, ancho: number) => capturaCompleta(page, carpetaDeCapturas(`br2/${nombre}-${ancho}.png`))
 
 test.describe.configure({ mode: 'serial' })
 
@@ -78,7 +79,7 @@ for (const ancho of ANCHOS) {
     await page.goto(`/preparar?programa=${SLUG.publicado}&codigo=NOVALE-27`)
     await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText(`${CARRERA} · 2.º año`)).toBeVisible()
-    await expect(page.getByText(/Tenés el código NOVALE-27/)).toBeVisible()
+    await expect(page.getByText(/El código NOVALE-27 se aplica/)).toBeVisible()
     const entrar = page.getByRole('link', { name: 'Entrá con Google' })
     await expect(entrar).toBeVisible()
     // La vuelta de Google conserva el programa y el código.
@@ -110,7 +111,7 @@ test('BR2 · con sesión (390): «¿Cuándo rendís?», casilla sin marcar, crea
     await expect(page.locator('[data-empezar-con-el-programa] [role="alert"]')).toContainText('Elegí la fecha de tu examen')
     expect(await materiasDe(ALUMNAS.ana)).toHaveLength(0)
 
-    await page.getByLabel('Fecha del examen').fill(EN_30_DIAS)
+    await page.getByLabel('Fecha del examen', { exact: true }).fill(EN_30_DIAS)
     await foto(page, '03-con-fecha', 390)
     await page.getByRole('button', { name: 'Empezar con el diagnóstico' }).click()
     await page.waitForURL(/\/autodidacta\/\d+/, { timeout: 150_000 })
@@ -184,6 +185,6 @@ test('BR2 · el código inválido no frena nada (sin sesión, con basura)', asyn
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto(`/preparar?programa=${SLUG.publicado}&codigo=${encodeURIComponent('<x>')}`)
   await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByText(/Tenés el código/)).toHaveCount(0)
+  await expect(page.getByText(/se aplica cuando saques el pase/)).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Entrá con Google' })).toBeVisible()
 })

@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import {
   armarVistaDeCoordinacion,
+  TEMAS_POR_CURSO_EN_LA_COORDINACION,
   idsDeCursosVisibles,
   estadoDeInvitacion,
   sePuedeQuitarA,
@@ -17,7 +18,9 @@ import {
   type TemaPorCursoCrudo,
   type VistaDeCoordinacion,
 } from '@/lib/instituciones'
-import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
+import { tieneLa066, tieneLa076 } from '@/lib/valvulas-institucion'
+
+export { olvidarLa066, tieneLa066 } from '@/lib/valvulas-institucion'
 
 /**
  * BC2 · Escuelas e institutos, la parte que toca la base (migración 066).
@@ -31,39 +34,8 @@ import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
  * Lo comprueba lib/instituciones-server.test.ts leyendo este archivo.
  */
 
-let confirmada = false
-let sinTablaDesde = 0
-let fallo = 0
-const RECORDAR_EL_NO_MS = 5 * 60 * 1000
-/** Si la consulta de la válvula falla (la base caída), no se insiste en cada pedido. */
-const RECORDAR_EL_FALLO_MS = 10 * 1000
 /** Invitaciones vigentes (sin usar y sin vencer) que puede tener una institución a la vez. */
 export const MAXIMO_DE_INVITACIONES_VIGENTES = 20
-
-/** Si la 066 corrió. Recuerda el sí para siempre y el no unos 5 minutos; si la consulta falla, es «no». */
-export async function tieneLa066(ahora: number = Date.now()): Promise<boolean> {
-  if (confirmada) return true
-  if (sinTablaDesde && ahora - sinTablaDesde < RECORDAR_EL_NO_MS) return false
-  if (fallo && ahora - fallo < RECORDAR_EL_FALLO_MS) return false
-  try {
-    const filas = (await sql`SELECT to_regclass('instituciones') AS tabla`) as { tabla: string | null }[]
-    confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
-    sinTablaDesde = confirmada ? 0 : ahora
-    fallo = 0
-    return confirmada
-  } catch (error) {
-    avisarFalloDeValvula('tieneLa066', error)
-    fallo = ahora
-    return false
-  }
-}
-
-/** Para los tests: olvidar lo confirmado. */
-export function olvidarLa066(): void {
-  confirmada = false
-  sinTablaDesde = 0
-  fallo = 0
-}
 
 /** Las dos válvulas juntas: la variable y la migración. Sin la variable, ni siquiera consulta. */
 export async function institucionesDisponibles(): Promise<boolean> {
@@ -165,8 +137,28 @@ export async function institucionDeLaInvitacion(token: string): Promise<{ nombre
 }
 
 /**
+ * CW2 · ¿Esta cuenta puede sumarse como docente? Sí si su rol en la base es DOCENTE o todavía no eligió
+ * (NULL: una docente nueva que llegó por el link, antes de la bienvenida). Una cuenta de alumno, no, ni una de invitado (`is_guest`, que también tiene role NULL).
+ * Lee la base, no el JWT. La sentencia de `unirseConInvitacion` repite la condición: esto solo sirve
+ * para decidir qué mostrar (página y ruta).
+ */
+export async function puedeSumarseComoDocente(userId: string): Promise<boolean> {
+  const filas = (await sql`SELECT role, is_guest FROM users WHERE id = ${userId} LIMIT 1`) as { role: string | null; is_guest: boolean }[]
+  const f = filas[0]
+  return !!f && f.is_guest === false && (f.role === 'DOCENTE' || f.role === null)
+}
+
+/** CX2 · El rol de una cuenta (no invitado), leído de la base. `null` si no tiene rol o si no existe. Solo para decidir qué mostrar. */
+export async function rolDeLaCuenta(userId: string): Promise<string | null> {
+  const filas = (await sql`SELECT role FROM users WHERE id = ${userId} AND is_guest = false LIMIT 1`) as { role: string | null }[]
+  return filas[0]?.role ?? null
+}
+
+/**
  * Aceptar una invitación: en una sola sentencia se gasta el token (si sigue vigente y sin
- * usar) y se suma al docente. Si ya integra una institución, el token no se gasta.
+ * usar) y se suma al docente. Si ya integra una institución, el token no se gasta. CW2: una cuenta
+ * de alumno tampoco lo gasta, y a una sin rol se le completa `DOCENTE` en la MISMA sentencia
+ * (sin pasar por /api/user/profile: no hay mail de bienvenida ni evento de Meta).
  */
 export async function unirseConInvitacion(userId: string, token: string): Promise<ResultadoDeUnirse> {
   if (!(await institucionesDisponibles())) return { ok: false, motivo: 'apagado' }
@@ -181,12 +173,18 @@ export async function unirseConInvitacion(userId: string, token: string): Promis
         AND usada_el IS NULL
         AND vence_el > NOW()
         AND NOT EXISTS (SELECT 1 FROM miembros_institucion WHERE user_id = ${userId})
+        AND EXISTS (SELECT 1 FROM users WHERE id = ${userId} AND is_guest = false AND (role = 'DOCENTE' OR role IS NULL))
       RETURNING institucion_id
     ),
     sumado AS (
       INSERT INTO miembros_institucion (institucion_id, user_id, rol)
       SELECT institucion_id, ${userId}, 'docente' FROM gastada
       RETURNING institucion_id
+    ),
+    rol_completado AS (
+      UPDATE users SET role = 'DOCENTE', is_onboarded = TRUE
+      WHERE id = ${userId} AND role IS NULL AND EXISTS (SELECT 1 FROM sumado)
+      RETURNING id
     )
     SELECT i.nombre FROM sumado s JOIN instituciones i ON i.id = s.institucion_id
   `) as { nombre: string }[]
@@ -204,7 +202,10 @@ export async function unirseConInvitacion(userId: string, token: string): Promis
  * Los agregados de la coordinación. Solo para quien es coordinación de esa institución:
  * si no, null (la página responde 404). Las consultas devuelven conteos, nunca personas.
  */
-export async function vistaDeCoordinacion(userId: string): Promise<VistaDeCoordinacion | null> {
+export async function vistaDeCoordinacion(
+  userId: string,
+  conTemasPorCurso: boolean = TEMAS_POR_CURSO_EN_LA_COORDINACION,
+): Promise<VistaDeCoordinacion | null> {
   const mia = await miInstitucion(userId)
   if (!mia || mia.rol !== 'coordinacion') return null
 
@@ -238,7 +239,8 @@ export async function vistaDeCoordinacion(userId: string): Promise<VistaDeCoordi
 
   // BG2 · Temas por curso: solo de los cursos con alumnos suficientes (los demás ni se consultan).
   const idsConAlumnos = idsDeCursosVisibles(crudosCursos)
-  const temasDeCursos = idsConAlumnos.length === 0 ? [] : (await sql`
+  // CG3 · Con `TEMAS_POR_CURSO_EN_LA_COORDINACION` apagada esta consulta no se ejecuta.
+  const temasDeCursos = !conTemasPorCurso || idsConAlumnos.length === 0 ? [] : (await sql`
     SELECT c.id AS curso_id,
            ra.topic_name AS tema,
            COUNT(DISTINCT q.user_id) AS alumnos,
@@ -282,13 +284,13 @@ export async function vistaDeCoordinacion(userId: string): Promise<VistaDeCoordi
     respuestas: Number(f.respuestas),
     correctas: Number(f.correctas),
   }))
-  return armarVistaDeCoordinacion({ id: mia.id, nombre: mia.nombre }, crudosCursos, crudosTemas, crudosTemasPorCurso)
+  return armarVistaDeCoordinacion({ id: mia.id, nombre: mia.nombre }, crudosCursos, crudosTemas, crudosTemasPorCurso, conTemasPorCurso)
 }
 
 /**
  * BG2 · Gestión de la institución: invitaciones pendientes, docentes y quitar. Todo es solo de la
  * coordinación de ESA institución: se comprueba acá, con la institución de quien llama (nunca una
- * que venga del pedido). Sin migración nueva: revocar una invitación borra su fila y quitar a un
+ * que venga del pedido). Revocar una invitación borra su fila y quitar a un
  * docente borra su membresía (el trade-off: no queda registro de quién se quitó ni cuándo).
  */
 export interface InvitacionPendiente {
@@ -357,9 +359,10 @@ export async function docentesDeLaInstitucion(userId: string): Promise<DocenteDe
 export type ResultadoDeQuitar = 'quitada' | 'no_existe' | 'no_permitido' | null
 
 /**
- * Quita a una docente de la institución de quien llama. Solo borra la membresía: sus cursos y
- * alumnos siguen siendo suyos (la institución es solo una vista). No se puede quitar a la
- * coordinación (ni a una misma). null si quien llama no es coordinación de una institución.
+ * Quita a una docente de la institución de quien llama. Sus grupos (aulas) y sus alumnos siguen siendo suyos (la institución
+ * es solo una vista). Con la 076, además, sus CURSOS del instituto se cierran y sueltan a sus alumnos en la MISMA transacción
+ * que borra la membresía (BZ2). No se puede quitar a la coordinación (ni a una misma).
+ * null si quien llama no es coordinación de una institución.
  */
 export async function quitarDocente(userId: string, docenteId: string): Promise<ResultadoDeQuitar> {
   const mia = await miInstitucion(userId)
@@ -373,10 +376,34 @@ export async function quitarDocente(userId: string, docenteId: string): Promise<
   const objetivo = filas[0] ? { userId: filas[0].user_id, rol: filas[0].rol } : null
   if (!objetivo) return 'no_existe'
   if (!sePuedeQuitarA({ userId, rol: mia.rol }, objetivo)) return 'no_permitido'
-  const borradas = (await sql`
-    DELETE FROM miembros_institucion
-    WHERE institucion_id = ${mia.id} AND user_id = ${docenteId} AND rol = 'docente'
-    RETURNING user_id
-  `) as { user_id: string }[]
+  // BZ2 · Con la 076, irse del instituto cierra los cursos de la docente: UNA transacción (el driver HTTP de Neon no tiene
+  // transacciones interactivas, así que va como lista), para que no quede un curso abierto sin docente del instituto ni
+  // materias con un consentimiento hacia alguien que ya no está. Sin la 076, solo la membresía, como antes.
+  let borradas: { user_id: string }[]
+  if (await tieneLa076()) {
+    const resultados = (await sql.transaction([
+      sql`
+        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE,
+          retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END
+        WHERE curso_id IN (SELECT id FROM cursos_institucion WHERE docente_id = ${docenteId} AND institucion_id = ${mia.id})
+      `,
+      sql`
+        UPDATE cursos_institucion SET cerrado_el = NOW(), revocado_el = NOW()
+        WHERE docente_id = ${docenteId} AND institucion_id = ${mia.id} AND cerrado_el IS NULL
+      `,
+      sql`
+        DELETE FROM miembros_institucion
+        WHERE institucion_id = ${mia.id} AND user_id = ${docenteId} AND rol = 'docente'
+        RETURNING user_id
+      `,
+    ])) as { user_id: string }[][]
+    borradas = resultados[2] ?? []
+  } else {
+    borradas = (await sql`
+      DELETE FROM miembros_institucion
+      WHERE institucion_id = ${mia.id} AND user_id = ${docenteId} AND rol = 'docente'
+      RETURNING user_id
+    `) as { user_id: string }[]
+  }
   return borradas.length > 0 ? 'quitada' : 'no_existe'
 }

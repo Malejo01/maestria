@@ -15,6 +15,8 @@ import { AVISOS_ALUMNO, AVISOS_DOCENTE } from '@/lib/textos'
  * experiencias, con la lectura simulada vacía, dice qué va ahí (título), para
  * qué sirve (una frase) y trae EXACTAMENTE un botón con destino. Datos
  * ficticios, sin servidor.
+ *
+ * Excepción (CE3): «Correcciones» sin respuestas largas es una sola línea de texto, sin tarjeta de estado vacío ni botón.
  */
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -97,10 +99,10 @@ describe('AN4 · docente', () => {
     expect(within(vacio).getByRole('link').getAttribute('href')).toContain('agregar=1')
   })
 
-  it('Correcciones sin nada para revisar: un solo link a las tareas', () => {
-    render(<Correcciones inicial={[]} />)
-    const vacio = verificarVacio()
-    expect(within(vacio).getByRole('link').getAttribute('href')).toBe('/teacher?seccion=tareas')
+  it('CE3 · Correcciones sin respuestas largas: una línea, no una tarjeta de estado vacío', () => {
+    const { container } = render(<Correcciones inicial={[]} />)
+    expect(container.querySelector('[data-estado-vacio]')).toBeNull()
+    expect(screen.getByText('No hay respuestas largas para corregir por ahora.')).toBeTruthy()
   })
 
   it('la ficha de un alumno sin actividad: una explicación y un solo paso, no tres secciones vacías', async () => {
@@ -139,7 +141,8 @@ describe('AN4 · alumno', () => {
       render(<MisAulas inicial={{ classrooms: [], viewer: { isGuest: false, displayName: 'Alumno de Prueba' } }} />) // LS136b: las lecturas del montaje terminan dentro de act
     })
     const vacio = verificarVacio()
-    expect(within(vacio).getByRole('button')).toBeTruthy()
+    // CD1: la única acción es armar el plan propio; el código queda como secundario fuera del vacío.
+    expect(within(vacio).getByRole('link').getAttribute('href')).toBe('/autodidacta')
   })
 })
 

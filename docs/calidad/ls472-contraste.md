@@ -60,3 +60,8 @@ No hay hexadecimales en componentes: lo que lleva hex es el test, que es donde s
 - Texto sobre imágenes, degradés o capas con transparencia (el fondo de los diálogos, `bg-black/50`) no entra.
 - El estado `hover`/`disabled` no se mide (los deshabilitados están exentos en WCAG).
 - Sin migraciones ni variables.
+
+
+## BS3: aplicado
+
+Se aplicaron `borde-control` (claro `#7f8ba0`, oscuro `#6b7a91`, 3:1 sobre base, tarjeta y suave) y `accion` oscuro `#6a8dff`. Queda un par bajo 4,5:1: **`accion` sobre `logrado-fondo` en oscuro, 4,47:1, a 0,03 del umbral** (antes 3,96). No aparece en pantallas hoy; sigue en FALLAS de `tests/contraste-de-tokens.test.ts`. Los tokens se regeneran con `node scripts/generar-tokens.mjs` y se comprueban con `npm run tokens:check`.

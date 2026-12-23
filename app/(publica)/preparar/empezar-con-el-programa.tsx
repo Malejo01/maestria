@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
@@ -12,7 +12,9 @@ import { PREPARAR } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 const T = PREPARAR.programa
-const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
+/** «Hoy» no cambia mientras se mira la pantalla: no hay nada a qué suscribirse. */
+const sinSuscripcion = () => () => {}
+const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
 /** El código del link se recuerda en el navegador: el pase de la materia lo lee de ahí (BI4). Sin código no hace nada. */
 function useRecordarElCodigo(codigo: string | null) {
@@ -56,7 +58,17 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
   // LS333b: el foco al campo de fecha va después de que React lo vuelve a habilitar.
   // Con requestAnimationFrame podía llegar antes del render (campo todavía deshabilitado) y perderse.
   const [enfocarFecha, setEnfocarFecha] = useState(0)
-  const [limites] = useState(() => limitesDeLaFechaDeExamen())
+  // BX4: los límites dependen de «hoy»: se calculan en el navegador, después de hidratar. Con `new Date()` en el primer dibujo,
+  // el servidor y el cliente pueden no coincidir (cambio de día, reloj) y React avisa de un error de hidratación.
+  const limitesTexto = useSyncExternalStore(
+    sinSuscripcion,
+    () => {
+      const l = limitesDeLaFechaDeExamen()
+      return `${l.min}|${l.max}`
+    },
+    () => null,
+  )
+  const limites = limitesTexto ? { min: limitesTexto.split('|')[0], max: limitesTexto.split('|')[1] } : null
   const idErrorFecha = `${idFecha}-error`
   useRecordarElCodigo(codigo)
   useEffect(() => {
@@ -111,8 +123,8 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
           ref={campoFecha}
           id={idFecha}
           type="date"
-          min={limites.min}
-          max={limites.max}
+          min={limites?.min}
+          max={limites?.max}
           value={fecha}
           disabled={enviando}
           onChange={(e) => {
@@ -143,7 +155,7 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
           }}
           className={cn(
             'cuerpo-s inline-flex min-h-11 w-full items-center justify-center rounded-md border px-3 font-semibold text-texto',
-            noSe ? 'border-accion bg-superficie-suave' : 'border-borde-fuerte bg-superficie-tarjeta',
+            noSe ? 'border-accion bg-superficie-suave' : 'border-borde-control bg-superficie-tarjeta',
           )}
         >
           {T.cuando.noSe}

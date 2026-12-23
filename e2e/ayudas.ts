@@ -12,6 +12,17 @@ const IDS_DEL_SEED: Record<string, string> = { [ALUMNA]: 'stg-demo-sofia' }
 /** Grupo Lengua de Irina (id 2), con la tarea "Prueba M1 · sin conexión". */
 export const GRUPO_LENGUA = { id: 2, codigo: 'ADVU7B' }
 
+/**
+ * CU4 · El contenido de la pantalla, sin la copia oculta del streaming. React 19 manda cada límite de Suspense resuelto en un
+ * `<div hidden id="S:n">` al final del `body`, fuera de `#contenido`, y lo saca al revelarlo; mientras tanto, un marcador de
+ * pantalla buscado a nivel de página (`page.locator('[data-comparten]')`) puede contar la copia oculta y la visible, y falla
+ * con `strict mode violation`. Buscarlo dentro de `#contenido` cuenta solo la visible. Lo exige tests/copia-oculta-en-e2e.test.ts.
+ * Medición: docs/calidad/copia-oculta-cu4-2026-12-21.md.
+ */
+export function contenido(page: Page): Locator {
+  return page.locator('#contenido')
+}
+
 /** Entra por el ingreso de desarrollo como el usuario cuyo nombre contiene `nombre`. */
 export async function entrarComo(page: Page, nombre: string) {
   // /sign-in/dev lista sólo doce usuarios: los docentes sembrados por las corridas desplazan a los del seed.
@@ -43,13 +54,29 @@ export const IA_REAL = process.env.BP_IA_REAL === '1'
  * La IA simulada: `/api/generate-quiz` devuelve preguntas fijas, tantas como
  * se pidieron (el cliente descarta una tanda incompleta). Correr las pruebas no gasta.
  */
-export async function simularGeneracion(page: Page) {
+export async function simularGeneracion(page: Page, opciones: { diagnostico?: { userId: string; programId?: number } } = {}) {
   // BP1: con BP_IA_REAL=1 la generación va a la IA de verdad (cuesta: ver docs/tandas/tanda-bp-2026-12-10.md).
   if (IA_REAL) return
   await page.route('**/api/generate-quiz', async (ruta) => {
-    const pedido = ruta.request().postDataJSON() as { questionCount?: number } | null
-    await ruta.fulfill({ json: { questions: preguntasSimuladas(Number(pedido?.questionCount) || 3) } })
+    const pedido = ruta.request().postDataJSON() as { questionCount?: number; autodidactaTipo?: string; teacherProgramId?: number } | null
+    // CS2: el diagnóstico de «Me preparo solo» trae el cobro firmado, como la generación real (CQ1).
+    const cobro = await cobroDelPedido(pedido, opciones.diagnostico)
+    await ruta.fulfill({ json: { questions: preguntasSimuladas(Number(pedido?.questionCount) || 3), ...(cobro ? { cobro } : {}) } })
   })
+}
+
+/**
+ * CS2 (C146): el `cobro` que la generación real le pone a un diagnóstico, para el cuerpo simulado. Solo si el pedido es un
+ * diagnóstico de la alumna indicada; la materia sale del pedido (`teacherProgramId`) salvo que se la dé. Devuelve solo el cobro.
+ */
+export async function cobroDelPedido(
+  pedido: { autodidactaTipo?: string; teacherProgramId?: number } | null,
+  diagnostico?: { userId: string; programId?: number },
+) {
+  if (!diagnostico || pedido?.autodidactaTipo !== 'diagnostico') return null
+  const programId = diagnostico.programId ?? Number(pedido.teacherProgramId)
+  if (!Number.isInteger(programId) || programId <= 0) throw new Error('El pedido del diagnóstico no trae la materia (teacherProgramId)')
+  return cobroFirmado(diagnostico.userId, programId)
 }
 
 /** Los modos de práctica del diálogo de generar (radio «Enfoque del cuestionario»). */
@@ -238,13 +265,24 @@ export async function desplegarPrimerosPasos(page: Page) {
 }
 
 /**
+ * CT4 · Espera a que `locator` se vea, hasta `ms`, y dice si apareció. Para las ramas opcionales: `isVisible` con la opción `timeout`
+ * ignora el `timeout` (Playwright 1.63) y contesta ya, sin esperar; `waitFor` sí espera. Nunca falla.
+ */
+export async function aparece(locator: Locator, ms: number): Promise<boolean> {
+  return locator.waitFor({ state: 'visible', timeout: ms }).then(
+    () => true,
+    () => false,
+  )
+}
+
+/**
  * AS4 · En el paso del temario de «Crear materia», contesta «¿Tenés tu programa en un archivo?».
  * Si el asistente ya se abrió con un camino elegido (subir el programa, plan oficial), la pregunta no
  * aparece y no se hace nada: sirve para los dos modos de abrirlo.
  */
 export async function contestarPreguntaDelArchivo(dialogo: Locator, respuesta: 'archivo' | 'plan') {
   const boton = dialogo.getByRole('button', { name: respuesta === 'archivo' ? /^Sí, subirlo/ : 'No, elegir del plan oficial' })
-  if (await boton.isVisible({ timeout: 3_000 }).catch(() => false)) await boton.click()
+  if (await aparece(boton, 3_000)) await boton.click()
 }
 
 /**
@@ -264,10 +302,65 @@ export async function esperarAltaCompleta(page: Page, modalidad: 'curso' | 'part
   }
   await page.goto('/')
   const soyDocente = page.getByRole('button', { name: /Soy docente/ })
-  if (await soyDocente.isVisible({ timeout: 15_000 }).catch(() => false)) await soyDocente.click()
+  if (await aparece(soyDocente, 15_000)) await soyDocente.click()
   const como = page.getByText(modalidad === 'curso' ? 'Doy clases en un curso' : 'Doy clases particulares', { exact: true })
-  if (await como.isVisible({ timeout: 8_000 }).catch(() => false)) await como.click()
+  if (await aparece(como, 8_000)) await como.click()
   await expect
     .poll(alta, { timeout: 30_000, message: 'la sesión no quedó «dado de alta» (isOnboarded) después de elegir el rol' })
     .toBe(true)
+}
+
+/**
+ * CS2 (C146) · El cobro firmado del diagnóstico, igual que lo firma el servidor (CQ1), para ponerlo en la respuesta simulada de
+ * la generación. Lee AUTH_SECRET de `.env.staging.local` (el de :3100, ver scripts/dev-staging.mjs) y, como `sqlDeStaging`, se
+ * niega si la base no está marcada staging. El secreto no se imprime ni se guarda: sale solo `{ emitidoEn, firma }`.
+ */
+export async function cobroFirmado(userId: string, programId: number) {
+  await sqlDeStaging() // se niega si la base no es staging
+  const { readFileSync, existsSync } = await import('node:fs')
+  const archivo = ['.env.staging.local', '../../../.env.staging.local'].find((a) => existsSync(a)) ?? '.env.staging.local'
+  const { firmarCobroConSecreto, secretoDeStaging } = await import('./cobro-firmado')
+  return firmarCobroConSecreto(secretoDeStaging(readFileSync(archivo, 'utf8')), userId, programId)
+}
+
+/**
+ * CP5 · CQ2 (D4): la cuenta `stg-demo-sofia` ya tiene más de 5 materias (las corridas viejas las fueron dejando) y el servidor no la deja
+ * crear otra ni dibuja el formulario de materia nueva. Los specs que CREAN una materia entran con una alumna nueva por corrida
+ * (como cq1/cq2) y la borran al final con `borrarAlumnaNueva`. Datos «@staging.invalid».
+ */
+export async function alumnaNueva(page: Page, etiqueta: string): Promise<string> {
+  const sql = await sqlDeStaging()
+  const { sinPrimeraVez } = await import('./ar1-ayudas')
+  await sinPrimeraVez(page.context())
+  const id = `stg-cp5-${etiqueta}-${Date.now().toString(36)}`
+  await sql`
+    INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
+    VALUES (${id}, ${`${id}@staging.invalid`}, 'Alumna Prueba CP5', 'ALUMNO', true, NOW(), NOW())
+  `
+  await entrarConId(page, id)
+  await page.goto('/')
+  return id
+}
+
+export async function borrarAlumnaNueva(id: string | null) {
+  if (!id) return
+  const sql = await sqlDeStaging()
+  await sql`DELETE FROM autodidacta_resultados WHERE user_id = ${id}`.catch(() => {})
+  await sql`DELETE FROM autodidacta_usos WHERE user_id = ${id}`.catch(() => {})
+  await sql`DELETE FROM teacher_programs WHERE user_id = ${id}`.catch(() => {})
+  await sql`DELETE FROM users WHERE id = ${id}`.catch(() => {})
+}
+
+/**
+ * CP5 · «Práctica de hoy»: con una práctica o un simulacro ya hecho hoy, el plan dice «Listo por hoy» y no ofrece el botón
+ * (`practicoHoy`, lib/autodidacta.ts). Los specs que eligen «la última materia de Sofía» heredan lo que hizo otra corrida el mismo día:
+ * se borran de esa materia los resultados de práctica y simulacro de hoy (día argentino) para que el botón vuelva.
+ */
+export async function reabrirLaPracticaDeHoy(materiaId: number) {
+  const sql = await sqlDeStaging()
+  await sql`
+    DELETE FROM autodidacta_resultados
+    WHERE program_id = ${materiaId} AND tipo IN ('practica', 'simulacro')
+      AND (creado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date = (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
+  `
 }

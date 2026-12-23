@@ -49,6 +49,7 @@ const MUEVE_EL_CLAIM = [
   'classroom_assignments', // solo_user_id
   'diagnosticos',
   'classroom_assignment_alumnos', // LS290
+  'trabajos_entregados', // CQ3: el invitado del portal entrega su TP; lo mueven destinatario-server y links-personales-server
 ]
 
 /** Un invitado no escribe ahí: hace falta una cuenta (docente, pago, mails, autodidacta, institución...). */
@@ -56,7 +57,7 @@ const SOLO_CON_CUENTA = [
   'accounts', 'teacher_programs', 'teacher_program_uploads', 'teacher_quizzes', 'classrooms', 'fichas_alumno',
   'correcciones_ensayo', 'pregunta_valoraciones', 'repartos_de_practica', 'banco_guardadas', 'informes_compartidos',
   'mails_preferencias', 'mails_enviados', 'hitos_docente', 'miembros_institucion', 'instituciones',
-  'invitaciones_institucion', 'referidos', 'pagos', 'codigos_descuento_usos', 'codigos_descuento',
+  'invitaciones_institucion', 'cursos_institucion', 'referidos', 'pagos', 'codigos_descuento_usos', 'codigos_descuento',
   'autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia', 'feedback_reports',
   'topic_mastery', // AM12: ya no se usa
   'ai_generation_log', // ninguna ruta escribe hoy en ella
@@ -82,6 +83,7 @@ describe('LS290 · cada tabla de una persona está clasificada frente al claim d
 
   it('las tablas que el claim mueve las mueve de verdad', () => {
     const claim = readFileSync(path.join(RAIZ, 'app/api/student/guest/claim/route.ts'), 'utf8') +
+      readFileSync(path.join(RAIZ, 'lib/reclamar-invitado-server.ts'), 'utf8') +
       readFileSync(path.join(RAIZ, 'lib/destinatario-server.ts'), 'utf8')
     for (const t of MUEVE_EL_CLAIM.filter((x) => x !== 'quiz_attempts' && x !== 'rachas_alumno')) expect(claim, t).toContain(t)
     expect(claim).toMatch(/UPDATE quiz_attempts SET user_id/)

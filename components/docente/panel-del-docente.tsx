@@ -8,11 +8,15 @@ import { PrimerosPasos } from '@/components/docente/primeros-pasos'
 import { AccionesDeLaDemo, DemoGuiada } from '@/components/docente/demo-guiada'
 import { cupoGratis as cupoGratisPorDefecto } from '@/lib/planes'
 import { EstaSemana } from '@/components/docente/esta-semana'
+import { EntroDeNuevo } from '@/components/docente/entro-de-nuevo'
 import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
 import { useEstaSemana } from '@/components/docente/use-esta-semana'
 import { Cargando } from '@/components/sistema/cargando'
 import { CopiarTuLink } from '@/components/docente/copiar-tu-link'
-import { MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
+import { Building2, ChevronRight, Flag } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { CURSOS_INSTITUTO, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoPanel } from '@/components/docente/esqueletos'
 import { AvisoDePrueba } from '@/components/docente/aviso-de-prueba'
@@ -44,8 +48,38 @@ const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((
  * de la barra. El estado y los datos están en use-panel-docente.ts; cada
  * pestaña es un componente de components/docente/.
  */
-export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | null }) {
+export function PanelDelDocente({ planInicial, cursosDelInstituto = false, sugerenciasVencidas = [] }: { planInicial?: PlanDelPanel | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[] }) {
   const panel = usePanelDocente()
+  const detalle =
+    sugerenciasVencidas.length === 0
+      ? CURSOS_INSTITUTO.docente.enHoy.detalle
+      : sugerenciasVencidas.length === 1
+        ? CURSOS_INSTITUTO.docente.enHoy.vencida(sugerenciasVencidas[0].curso)
+        : CURSOS_INSTITUTO.docente.enHoy.vencidas(sugerenciasVencidas.length)
+  const hayVencida = sugerenciasVencidas.length > 0
+  // CR2 · Con una vencida el acceso se marca (borde y fondo de «flojo», ícono y texto fuerte); sin ella es el discreto de siempre.
+  const accesoACursos = (
+    <Link
+      href={sugerenciasVencidas.length === 1 ? `/teacher/institucion/seguimiento?curso=${sugerenciasVencidas[0].cursoId}#sugerir` : '/teacher/institucion/cursos'}
+      data-acceso-cursos-del-instituto
+      data-con-vencida={hayVencida ? '' : undefined}
+      className={cn(
+        'flex min-h-11 items-center gap-3 rounded-lg border px-4 py-2 text-texto hover:border-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
+        hayVencida ? 'border-flojo/40 bg-flojo-fondo' : 'border-borde bg-superficie-tarjeta',
+      )}
+    >
+      {hayVencida ? (
+        <Flag aria-hidden="true" data-icono-vencida className="size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+      ) : (
+        <Building2 aria-hidden="true" className="size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="cuerpo-s block font-semibold">{CURSOS_INSTITUTO.docente.enHoy.titulo}</span>
+        <span className={cn('nota block', hayVencida ? 'text-texto' : 'text-texto-suave')}>{detalle}</span>
+      </span>
+      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+    </Link>
+  )
   const {
     isSignedIn,
     router,
@@ -162,6 +196,8 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
           <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
           {/* AN3 · La primera pantalla: los accesos grandes. BD4: van primero y no dependen de nada que llegue tarde; lo que llega después (el arranque, «Para hoy», la semana) va debajo y con su lugar reservado, así no corren nada. */}
           <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
+          {/* CW7 · Para quien integra un instituto, «Cursos del instituto» va antes de «Tus primeros pasos» (en el DOM, sin `order-`): a 390 quedaba a ~1750 px de scroll. */}
+          {cursosDelInstituto && accesoACursos}
           {/* AN3 · «Tus primeros pasos», plegada. */}
           {/* Mientras no se sabe si la lista corresponde, se reserva su alto: el primer pintado no salta. */}
           {arranqueMostrado === undefined && <div aria-hidden="true" className="min-h-14" />}
@@ -214,6 +250,8 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
           </div>
           {/* BD4: mientras la semana no llegó se reserva su lugar: «Recomendar» y el pie no bajan al llegar. */}
           {!lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
+          {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» de todos sus grupos (nada si no hay pares o falta la 075). */}
+          <EntroDeNuevo />
           <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
           <Recomendar />
         </div>

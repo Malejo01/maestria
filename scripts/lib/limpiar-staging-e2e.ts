@@ -8,7 +8,9 @@
  *  1. intentos (y sus respuestas, por cascada) de materias «E2E · » con más de 24 h;
  *  2. errores frecuentes (`student_misconceptions`) de esas materias;
  *  3. materias «E2E · » con más de 24 h (por cascada: sus temas, cuestionarios, grupos y resultados);
- *  4. docentes `aa4-docente-%` con más de 1 h (y el script aplica sólo si ninguno es de los últimos 10 minutos: un e2e en curso).
+ *  4. docentes `aa4-docente-%` con más de 1 h (y el script aplica sólo si ninguno es de los últimos 10 minutos: un e2e en curso);
+ *  5. CS1 · tareas mandadas (`classroom_assignments`) a grupos de un docente del seed cuyo cuestionario se llama «E2E · …» y tienen
+ *     más de 24 h: son las que llenan la campanita de la alumna del seed. Nunca «Prueba M1 · sin conexión» ni nada sin el prefijo.
  *
  * Los alumnos ficticios `ejemplo_*` NO se tocan: `users.ejemplo = TRUE` puede ser el alumno de ejemplo que la app le arma
  * a un docente nuevo (la demo), no basura de e2e.
@@ -65,7 +67,7 @@ export const SQL_GUARDIA_E2E_EN_CURSO = `DO $$ BEGIN IF EXISTS (SELECT 1 FROM us
 // ─── Los pasos de SQL ───────────────────────────────────────────────────────
 
 export interface PasoDeLimpieza {
-  clave: 'intentos' | 'errores_frecuentes' | 'materias' | 'docentes_aa4' | 'invitados_portal'
+  clave: 'intentos' | 'errores_frecuentes' | 'tareas_e2e' | 'materias' | 'docentes_aa4' | 'invitados_portal'
   etiqueta: string
   /** `SELECT count(*)::int AS n …` con los mismos parámetros que el borrado. */
   contar: string
@@ -92,6 +94,8 @@ export function pasosDeLimpieza(): PasoDeLimpieza[] {
   const intentos = `subject LIKE $1 AND completed_at < now() - ${viejaMateria}`
   const errores = `subject LIKE $1 AND created_at < now() - ${viejaMateria}`
   const materias = `subject_name LIKE $1 AND created_at < now() - ${viejaMateria}`
+  // CS1: la tarea (no el cuestionario) mandada a un grupo cuyo docente es del seed; el título «E2E · » y más de 24 h.
+  const tareas = `teacher_quiz_id IN (SELECT id FROM teacher_quizzes WHERE title LIKE $1) AND classroom_id IN (SELECT id FROM classrooms WHERE teacher_id LIKE ANY($2)) AND created_at < now() - ${viejaMateria}`
   const docentes = `id LIKE $1 AND NOT (id LIKE ANY($2)) AND created_at < now() - ${viejoDocente}`
   // Solo invitados (is_guest) sin reclamar, con alguna materia personal que salió de un programa compartido (los del portal), nunca protegidos.
   const invitadosDelPortal = `is_guest = TRUE AND claimed_by_user_id IS NULL AND NOT (id LIKE ANY($1)) AND created_at < now() - make_interval(days => ${DIAS_MINIMOS_DE_INVITADO_DEL_PORTAL}) AND EXISTS (SELECT 1 FROM teacher_programs t WHERE t.user_id = users.id AND t.personal = TRUE AND t.programa_compartido_id IS NOT NULL)`
@@ -110,6 +114,14 @@ export function pasosDeLimpieza(): PasoDeLimpieza[] {
       contar: `SELECT count(*)::int AS n FROM student_misconceptions WHERE ${errores}`,
       borrar: `DELETE FROM student_misconceptions WHERE ${errores}`,
       parametros: [COMO_MATERIA_E2E],
+      arrastra: [],
+    },
+    {
+      clave: 'tareas_e2e',
+      etiqueta: 'tareas «E2E · » mandadas a grupos del seed con más de 24 h',
+      contar: `SELECT count(*)::int AS n FROM classroom_assignments WHERE ${tareas}`,
+      borrar: `DELETE FROM classroom_assignments WHERE ${tareas}`,
+      parametros: [COMO_MATERIA_E2E, protegidos],
       arrastra: [],
     },
     {

@@ -205,18 +205,25 @@ export function MisAlumnos({
           <ComoFunciona guia="grupos-y-alumnos" soloIcono />
         </div>
         {alumnos.length > 0 && (
-          <div role="group" aria-label={T.vista.etiqueta} className="flex gap-2">
-            {(['lista', 'planilla'] as const).map((opcion) => (
-              <Boton
-                key={opcion}
-                variante="secundario"
-                aria-pressed={vista === opcion}
-                className="aria-pressed:border-texto"
-                onClick={() => setVista(opcion)}
-              >
-                {T.vista[opcion]}
+          <div className="flex flex-wrap items-center gap-2">
+            {puedeAgregar && (
+              <Boton variante="secundario" data-agregar-otro="" onClick={() => onAgregarCambia(true)}>
+                {T.agregarOtro}
               </Boton>
-            ))}
+            )}
+            <div role="group" aria-label={T.vista.etiqueta} className="flex gap-2">
+              {(['lista', 'planilla'] as const).map((opcion) => (
+                <Boton
+                  key={opcion}
+                  variante="secundario"
+                  aria-pressed={vista === opcion}
+                  className="aria-pressed:border-texto"
+                  onClick={() => setVista(opcion)}
+                >
+                  {T.vista[opcion]}
+                </Boton>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -410,6 +417,9 @@ export function MisAlumnos({
 
 const CLASE_FILA = 'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4'
 
+/** CU5 (P2-2): en celular «Quitar» baja a su renglón y el nombre ocupa todo el ancho; desde sm, todo en una fila. */
+const CLASE_FILA_ALUMNO = 'flex flex-col items-start gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2'
+
 function Inicial({ nombre }: { nombre: string }) {
   return (
     <span
@@ -495,7 +505,8 @@ function Fila({
   // `after:`), y el botón de quitar queda encima: un botón no puede ir dentro
   // de un enlace.
   return (
-    <div className={cn(CLASE_FILA, 'relative transition-colors hover:border-borde-fuerte')}>
+    <div className={cn(CLASE_FILA_ALUMNO, 'relative transition-colors hover:border-borde-fuerte')}>
+      <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:flex-1 sm:basis-0">
       <Inicial nombre={alumno.nombre} />
       <Link
         href={`/teacher/alumnos/${encodeURIComponent(userId)}`}
@@ -511,9 +522,10 @@ function Fila({
             baja a un renglón propio, debajo de qué prepara. */}
         <span className="nota block text-texto-suave sm:hidden">{cuando}</span>
       </Link>
+      </div>
       {/* K5: con dos temas de nombre largo, sin `flex-wrap` la fila se pasaba de 390 px. */}
       {alumno.chips.length > 0 && (
-        <span className="order-3 flex w-full min-w-0 flex-wrap gap-2 pl-[58px] sm:order-none sm:w-auto sm:pl-0">
+        <span className="flex w-full min-w-0 flex-wrap gap-2 pl-[58px] sm:w-auto sm:pl-0">
           {alumno.chips.map((chip) => (
             <ChipTema key={chip.tema} tema={temaCorto(chip.tema)} titulo={chip.tema} estado={chip.estado} />
           ))}
@@ -530,14 +542,16 @@ function Fila({
           </>
         )}
       </span>
+      {/* CE6: con texto visible («Quitar») y un nombre accesible que dice a quién (empieza igual: WCAG 2.5.3). */}
       <Boton
-        variante="icono"
-        className="relative z-10"
+        variante="secundario"
+        className="relative z-10 shrink-0"
         aria-label={T.quitarAlumno.aria(alumno.nombre)}
         title={T.quitarAlumno.boton}
         onClick={() => onQuitarAlumno({ userId, nombre: alumno.nombre, ultimaVez: alumno.ultimaVez })}
       >
         <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+        {T.quitarAlumno.corto}
       </Boton>
       {programa && <AvisoDePrograma programa={programa} onSubir={onSubirPrograma} className="order-last w-full pl-[58px]" />}
       {invitarACargar && <CargarPreparacion alumno={alumno} className="order-last w-full pl-[58px]" />}

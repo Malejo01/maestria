@@ -1,6 +1,8 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente } from './ar1-ayudas'
+import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS56 · Lo del lado docente de loop4 que hasta ahora sólo se vio en tests de componentes:
@@ -12,7 +14,7 @@ import { borrarTodo, crearDocente, entrarDocente } from './ar1-ayudas'
  * A 390 y 1280 px. Docente nuevo por corrida (`stg-ls56-…`, @staging.invalid) con dos materias y un grupo, todo con el prefijo
  * «E2E LS56» y borrado al final. Sin IA: las rutas de IA se abortan y se verifica que ninguna se llamó.
  *
- * Necesita `npm run dev:staging` en http://localhost:3000 y `.env.staging.local`:
+ * Necesita `npm run dev:staging` en la dirección de E2E_BASE y `.env.staging.local`:
  *   npx playwright test e2e/ls56-docente.spec.ts
  */
 const SUFIJO = Date.now().toString(36)
@@ -62,7 +64,7 @@ test.describe.configure({ mode: 'serial' })
 test.beforeAll(async ({ browser }) => {
   sql = await sqlDeStaging()
   await crearDocente(sql, { id: DOCENTE_ID, nombre: 'Docente Prueba LS56', modalidad: 'curso', planPago: true, nivelPlan: 3 })
-  const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000' })
+  const contexto = await browser.newContext({ baseURL: BASE })
   const page = await contexto.newPage()
   await entrarDocente(page, DOCENTE_ID)
   materiaA = await crearMateria(page, MATERIA_A)
@@ -116,7 +118,7 @@ for (const ancho of [390, 1280]) {
       await page.keyboard.press('Escape')
       await expect(d).toBeHidden({ timeout: 15_000 })
       await expect(abrir).toBeFocused()
-      await page.screenshot({ path: `docs/capturas/ls56/crear-reabierto-${ancho}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ls56/crear-reabierto-${ancho}.png`) })
     })
 
     test('LS21 · «Editar materia»: se cambia el nombre, se cierra sin guardar y al reabrir vuelve lo guardado', async ({ page }) => {
@@ -147,7 +149,7 @@ for (const ancho of [390, 1280]) {
       await expect(d.getByRole('textbox', { name: 'Nombre de la materia' })).toHaveValue(MATERIA_A)
       await page.keyboard.press('Escape')
       await expect(d).toBeHidden({ timeout: 15_000 })
-      await page.screenshot({ path: `docs/capturas/ls56/editar-reabierto-${ancho}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ls56/editar-reabierto-${ancho}.png`) })
     })
 
     test('LS27 · `?crear=materia` abre el asistente, limpia la URL y recargar no lo reabre', async ({ page }) => {
@@ -155,7 +157,7 @@ for (const ancho of [390, 1280]) {
       const camino = page.getByRole('dialog', { name: '¿Cómo querés armar tu temario?' })
       await expect(camino).toBeVisible({ timeout: 60_000 })
       await expect(page).not.toHaveURL(/crear=materia/, { timeout: 15_000 })
-      await page.screenshot({ path: `docs/capturas/ls56/crear-materia-url-${ancho}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ls56/crear-materia-url-${ancho}.png`) })
 
       await page.reload()
       await expect(page.getByRole('button', { name: 'Crear materia' }).first()).toBeVisible({ timeout: 60_000 })
@@ -181,7 +183,7 @@ for (const ancho of [390, 1280]) {
       await page.waitForTimeout(800)
       await expect(materiaElegida(MATERIA_B)).toBeVisible()
       await expect(materiaElegida(MATERIA_A)).toHaveCount(0)
-      await page.screenshot({ path: `docs/capturas/ls56/armar-materia-${ancho}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ls56/armar-materia-${ancho}.png`) })
     })
 
     test('LS43 · `/aula/<código>` con sesión de docente: se dibuja y la sesión se lee a lo sumo 2 veces', async ({ page }) => {
@@ -200,11 +202,11 @@ for (const ancho of [390, 1280]) {
       await page.waitForTimeout(3000)
       test.info().annotations.push({ type: 'lecturas de sesión en /aula', description: lecturas.join(' | ') })
       expect(lecturas.length, `lecturas de sesión: ${lecturas.length}`).toBeLessThanOrEqual(2)
-      await page.screenshot({ path: `docs/capturas/ls56/aula-docente-${ancho}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ls56/aula-docente-${ancho}.png`) })
     })
 
     test('LS43 · `/aula/<código>` sin sesión: pide el nombre y la sesión se lee a lo sumo 2 veces', async ({ browser }) => {
-      const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: { width: ancho, height: 844 } })
+      const contexto = await browser.newContext({ baseURL: BASE, viewport: { width: ancho, height: 844 } })
       const page = await contexto.newPage()
       const lecturas: string[] = []
       page.on('request', (r) => { if (new URL(r.url()).pathname === '/api/auth/session') lecturas.push(r.url()) })
@@ -214,7 +216,7 @@ for (const ancho of [390, 1280]) {
       await expect(page.getByText('Buscando el grupo…')).toHaveCount(0)
       await page.waitForTimeout(3000)
       expect(lecturas.length, `lecturas de sesión: ${lecturas.length}`).toBeLessThanOrEqual(2)
-      await page.screenshot({ path: `docs/capturas/ls56/aula-sin-sesion-${ancho}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ls56/aula-sin-sesion-${ancho}.png`) })
       await contexto.close()
     })
   })

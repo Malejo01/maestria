@@ -22,6 +22,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
+import { EntroDeNuevo } from '@/components/docente/entro-de-nuevo'
 import { useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
 import { PracticaDeInvitados } from './practica-de-invitados'
 import { TemasDePractica, hayTemasParaElegir, useTemasDePractica } from './temas-de-practica'
@@ -329,6 +330,8 @@ export function PaginaDelGrupo({
           </p>
         )}
         {fila && <AvisoDeInvitados nuevos={fila.new_guests_today} tope={fila.guest_join_limit} />}
+        {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» (nada si no hay pares o falta la 075). */}
+        <EntroDeNuevo classroomId={grupo.id} />
       </header>
 
       {/* M6: lo que reportaron los alumnos en las tareas de este grupo. */}
@@ -371,8 +374,9 @@ export function PaginaDelGrupo({
               scroll={false}
               data-recorrido={`grupo-${p}`}
               aria-current={mostrada === p ? 'page' : undefined}
+              // CW5: contorno hacia adentro (el `overflow-x-auto` de `Desplazable` recorta el eje vertical); excepción a los +2 px de accesibilidad.md:30.
               className={cn(
-                'cuerpo-s -mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold',
+                'cuerpo-s -mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold focus-visible:outline-offset-[-2px]',
                 mostrada === p ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
               )}
             >
@@ -406,6 +410,7 @@ export function PaginaDelGrupo({
         <TareasDelGrupo
           grupoId={grupo.id}
           codigo={grupo.codigo}
+          materiaId={grupo.materiaId}
           tareas={informe.assignments}
           alCambiar={releerTodo}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}

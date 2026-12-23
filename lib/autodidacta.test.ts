@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema, cantidadEscrita, MAXIMO_A_MEDIDA, tiposPorDefectoDeLaMateria, numericaDisponible } from './autodidacta'
+import { diaArgentino, nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, ordenarMateriasPersonales, preguntasDelDiagnostico, diagnosticoDeLaMateria, temasDelDiagnostico, puedeGenerar, resultadoPorTema, practicoHoy, mananaDelPlan, cantidadEscrita, MAXIMO_A_MEDIDA, tiposPorDefectoDeLaMateria, numericaDisponible } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -330,6 +330,196 @@ describe('BI7e · nombrePropuestoDeMateria', () => {
     expect(nombrePropuestoDeMateria('álgebra lineal.docx')).toBe('Álgebra lineal')
     expect(nombrePropuestoDeMateria('x.pdf', '   ')).toBe('X')
     expect(nombrePropuestoDeMateria('x.pdf', 'a'.repeat(200))).toHaveLength(120)
+  })
+})
+
+describe('CD4 · diagnosticoDeLaMateria', () => {
+  it('cantidad y minutos salen de una sola cuenta', () => {
+    expect(diagnosticoDeLaMateria(3)).toEqual({ preguntas: 5, minutos: 8 })
+    expect(diagnosticoDeLaMateria(12)).toEqual({ preguntas: 12, minutos: 18 })
+    // CD7: los 20 temas se reparten en todo el programa, así que siempre es «de todo el programa».
+    expect(diagnosticoDeLaMateria(103)).toEqual({ preguntas: 20, minutos: 30 })
+    expect(diagnosticoDeLaMateria(0)).toEqual({ preguntas: 0, minutos: 0 })
+    expect(diagnosticoDeLaMateria(103).preguntas).toBe(preguntasDelDiagnostico(103))
+  })
+})
+
+describe('CD7 · temasDelDiagnostico', () => {
+  const unidad = (n: number, largo: number, desde = 0) => ({ id: `u${n}`, topics: Array.from({ length: largo }, (_, i) => ({ id: `u${n}t${i + desde}`, name: `U${n} T${i}` })) })
+  const porUnidad = (r: { id: string }[]) => {
+    const c: Record<string, number> = {}
+    for (const t of r) c[t.id.split('t')[0]] = (c[t.id.split('t')[0]] ?? 0) + 1
+    return c
+  }
+
+  it('5 unidades de 20/20/20/20/23: 4 o 5 de cada una, 20 en total', () => {
+    const r = temasDelDiagnostico([unidad(1, 20), unidad(2, 20), unidad(3, 20), unidad(4, 20), unidad(5, 23)])
+    expect(r).toHaveLength(20)
+    for (const n of Object.values(porUnidad(r))) expect([4, 5]).toContain(n)
+    expect(Object.keys(porUnidad(r))).toHaveLength(5)
+  })
+
+  it('unidades desparejas (1, 50, 3): al menos uno de cada una, 20 en total', () => {
+    const r = temasDelDiagnostico([unidad(1, 1), unidad(2, 50), unidad(3, 3)])
+    expect(r).toHaveLength(20)
+    const c = porUnidad(r)
+    expect(c.u1).toBe(1)
+    expect(c.u3).toBeGreaterThanOrEqual(1)
+    expect(c.u3).toBeLessThanOrEqual(3)
+    expect(c.u2).toBeGreaterThan(c.u3)
+  })
+
+  it('más unidades que 20: 20 temas de 20 unidades distintas, repartidas por el programa', () => {
+    const us = Array.from({ length: 30 }, (_, i) => unidad(i, 4))
+    const r = temasDelDiagnostico(us)
+    expect(r).toHaveLength(20)
+    expect(Object.keys(porUnidad(r))).toHaveLength(20)
+    expect(r[0].id.startsWith('u0t')).toBe(true)
+    expect(Number(r[19].id.split('t')[0].slice(1))).toBeGreaterThanOrEqual(25)
+  })
+
+  it('20 temas o menos: todos, en orden; sin temas: vacío', () => {
+    const us = [unidad(1, 3), unidad(2, 0), unidad(3, 9)]
+    expect(temasDelDiagnostico(us).map((t) => t.id)).toEqual([...us[0].topics, ...us[2].topics].map((t) => t.id))
+    expect(temasDelDiagnostico([])).toEqual([])
+  })
+
+  it('mantiene el orden del programa, sin repetir y es determinista', () => {
+    const us = [unidad(1, 20), unidad(2, 20), unidad(3, 20), unidad(4, 20), unidad(5, 23)]
+    const todos = us.flatMap((u) => u.topics.map((t) => t.id))
+    const r = temasDelDiagnostico(us)
+    const pos = r.map((t) => todos.indexOf(t.id))
+    expect(pos).toEqual([...pos].sort((a, b) => a - b))
+    expect(new Set(pos).size).toBe(20)
+    expect(temasDelDiagnostico(us)).toEqual(r)
+  })
+})
+
+describe('CI1 · el plan no repite el mismo tema días seguidos', () => {
+  type T = { tema: string; estado: 'reforzar' | 'sin_datos' | 'sabido' }
+  // Copia de la función de antes de CI1 (solo para comparar).
+  function planHastaElExamenAnterior(params: { temas: readonly T[]; hoy: Date; fechaExamen: string }) {
+    const dias = diasHastaElExamen(params.hoy, params.fechaExamen)
+    if (dias < 1) return []
+    const flojos = params.temas.filter((t) => t.estado === 'reforzar').map((t) => t.tema)
+    const sinDatos = params.temas.filter((t) => t.estado === 'sin_datos').map((t) => t.tema)
+    const aRepasar = [...flojos, ...sinDatos]
+    const lista = aRepasar.length > 0 ? aRepasar : params.temas.map((t) => t.tema)
+    const diasDeSimulacro = dias >= 4 ? 2 : dias >= 2 ? 1 : 0
+    const diasDeEstudio = Math.max(1, dias - diasDeSimulacro)
+    const porDia = Math.max(1, Math.ceil(lista.length / diasDeEstudio))
+    const inicio = Date.parse(`${diaArgentino(params.hoy)}T00:00:00Z`)
+    return Array.from({ length: dias }, (_, i) => {
+      const fecha = new Date(inicio + i * 86400000).toISOString().slice(0, 10)
+      const simulacro = i >= dias - diasDeSimulacro
+      const temas = simulacro ? flojos.slice(0, 5) : lista.slice((i % diasDeEstudio) * porDia, (i % diasDeEstudio) * porDia + porDia)
+      return { fecha, temas: temas.length > 0 ? temas : lista.slice(0, porDia), simulacro }
+    })
+  }
+  const nombres = (n: number) => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(i) : ''))
+  const conTemas = (n: number): T[] => nombres(n).map((tema) => ({ tema, estado: 'reforzar' as const }))
+  const fechaA = (dias: number) => new Date(Date.parse('2027-02-01T00:00:00Z') + dias * 86400000).toISOString().slice(0, 10)
+
+  it('plan[0] idéntico al de antes en toda la grilla; plan entero cuando L = díasDeEstudio · porDia', () => {
+    for (let L = 1; L <= 30; L++) {
+      for (let d = 8; d <= 60; d++) {
+        const params = { temas: conTemas(L), hoy: HOY, fechaExamen: fechaA(d) }
+        const nuevo = planHastaElExamen(params)
+        const viejo = planHastaElExamenAnterior(params)
+        expect(nuevo[0]).toEqual(viejo[0])
+        expect(nuevo).toHaveLength(viejo.length)
+        const estudio = d - 2
+        const porDia = Math.ceil(L / estudio)
+        if (L === estudio * porDia) expect(nuevo).toEqual(viejo)
+        // simulacros iguales
+        expect(nuevo.slice(-2)).toEqual(viejo.slice(-2))
+      }
+    }
+  })
+
+  it('casos fijos: 2 temas a 20 días alterna; 10 temas a 10 días, días 5 a 7 siguen la lista', () => {
+    const dos = planHastaElExamen({ temas: conTemas(2), hoy: HOY, fechaExamen: fechaA(20) })
+    expect(dos.slice(0, 18).map((d) => d.temas.join(''))).toEqual(Array.from({ length: 18 }, (_, i) => (i % 2 === 0 ? 'A' : 'B')))
+    const diez = planHastaElExamen({ temas: conTemas(10), hoy: HOY, fechaExamen: fechaA(10) })
+    expect(diez.slice(0, 8).map((d) => d.temas.join(''))).toEqual(['AB', 'CD', 'EF', 'GH', 'IJ', 'AB', 'CD', 'EF'])
+  })
+
+  it('días de estudio: nunca vacíos, sin repetir dentro del día ni con los mismos temas dos días seguidos, y todo tema antes de repetirse', () => {
+    for (let L = 2; L <= 30; L++) {
+      for (let d = 8; d <= 60; d++) {
+        const plan = planHastaElExamen({ temas: conTemas(L), hoy: HOY, fechaExamen: fechaA(d) })
+        const estudio = plan.filter((x) => !x.simulacro)
+        const porDia = Math.ceil(L / (d - 2))
+        for (const dia of estudio) {
+          expect(dia.temas.length).toBe(porDia)
+          expect(new Set(dia.temas).size).toBe(dia.temas.length)
+        }
+        for (let i = 1; i < estudio.length; i++) expect(estudio[i].temas).not.toEqual(estudio[i - 1].temas)
+        const vistos = new Set<string>()
+        for (const dia of estudio) for (const t of dia.temas) { vistos.add(t); if (vistos.size === L) break }
+        if (estudio.length * porDia >= L) expect(new Set(estudio.flatMap((x) => x.temas)).size).toBe(L)
+      }
+    }
+  })
+})
+
+describe('CI2 · practicoHoy y mañana del plan', () => {
+  // 20/12/2026 12:00 AR = 15:00Z. El día argentino va de 03:00Z a 03:00Z.
+  const ahora = new Date('2026-12-20T15:00:00Z')
+  it('una práctica a las 23:30 AR de ayer no cuenta; a las 00:10 AR de hoy sí', () => {
+    expect(practicoHoy([{ tipo: 'practica', creado_el: '2026-12-20T02:30:00Z' }], ahora)).toBe(false)
+    expect(practicoHoy([{ tipo: 'practica', creado_el: '2026-12-20T03:10:00Z' }], ahora)).toBe(true)
+  })
+  it('un simulacro de hoy cuenta; un diagnóstico de hoy no', () => {
+    expect(practicoHoy([{ tipo: 'simulacro', creado_el: new Date('2026-12-20T10:00:00Z') }], ahora)).toBe(true)
+    expect(practicoHoy([{ tipo: 'diagnostico', creado_el: '2026-12-20T10:00:00Z' }], ahora)).toBe(false)
+  })
+  it('sin fecha, con fecha inválida o sin resultados: no', () => {
+    expect(practicoHoy([], ahora)).toBe(false)
+    expect(practicoHoy([{ tipo: 'practica' }, { tipo: 'practica', creado_el: 'basura' }], ahora)).toBe(false)
+  })
+  it('cuenta el día de `ahora` en Argentina, no el UTC', () => {
+    // 21/12 01:00Z es todavía 20/12 22:00 AR.
+    expect(practicoHoy([{ tipo: 'practica', creado_el: '2026-12-20T20:00:00Z' }], new Date('2026-12-21T01:00:00Z'))).toBe(true)
+  })
+
+  const dia = (fecha: string, temas: string[], simulacro = false) => ({ fecha, temas, simulacro })
+  it('mañana: los temas de plan[1]', () => {
+    expect(mananaDelPlan([dia('a', ['A']), dia('b', ['B', 'C'])])).toEqual({ tipo: 'temas', temas: ['B', 'C'] })
+  })
+  it('mañana: simulacro', () => {
+    expect(mananaDelPlan([dia('a', ['A']), dia('b', ['X'], true)])).toEqual({ tipo: 'simulacro' })
+  })
+  it('mañana es el examen (plan de un solo día) y sin plan, nada', () => {
+    expect(mananaDelPlan([dia('a', ['A'], true)])).toEqual({ tipo: 'examen' })
+    expect(mananaDelPlan([])).toBeNull()
+  })
+  it('con 2 temas a 20 días, mañana alterna (CI1)', () => {
+    const plan = planHastaElExamen({ temas: [{ tema: 'A', estado: 'sin_datos' }, { tema: 'B', estado: 'sin_datos' }], hoy: ahora, fechaExamen: '2027-01-09' })
+    expect(plan[0].temas).toEqual(['A'])
+    expect(mananaDelPlan(plan)).toEqual({ tipo: 'temas', temas: ['B'] })
+  })
+})
+
+describe('CK1 · ordenarMateriasPersonales', () => {
+  const HOY = new Date('2026-12-20T15:00:00Z')
+  const m = (id: number, fechaExamen: string | null) => ({ id, fechaExamen })
+  const matriz = [m(1, '2026-11-20'), m(2, '2026-12-19'), m(3, '2026-12-20'), m(4, '2026-12-21'), m(5, '2027-01-09'), m(6, null)]
+  it('hoy, mañana, en 20 días, sin fecha, ayer, hace 30', () => {
+    expect(ordenarMateriasPersonales(matriz, HOY).map((x) => x.id)).toEqual([3, 4, 5, 6, 2, 1])
+  })
+  it('a igual fecha gana el id más alto, también entre las pasadas y sin fecha', () => {
+    const l = [m(1, '2026-12-25'), m(9, '2026-12-25'), m(2, null), m(8, null), m(3, '2026-12-01'), m(7, '2026-12-01')]
+    expect(ordenarMateriasPersonales(l, HOY).map((x) => x.id)).toEqual([9, 1, 8, 2, 7, 3])
+  })
+  it('a las 23:30 de Argentina (02:30Z del día siguiente) el examen de hoy sigue en el primer grupo', () => {
+    const tarde = new Date('2026-12-21T02:30:00Z')
+    expect(ordenarMateriasPersonales([m(1, '2026-12-19'), m(2, '2026-12-20'), m(3, null)], tarde).map((x) => x.id)).toEqual([2, 3, 1])
+  })
+  it('no muta la lista de entrada', () => {
+    const l = [m(1, null), m(2, '2026-12-21')]
+    ordenarMateriasPersonales(l, HOY)
+    expect(l.map((x) => x.id)).toEqual([1, 2])
   })
 })
 

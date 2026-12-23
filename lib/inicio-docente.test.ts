@@ -158,3 +158,15 @@ describe('BO3 · armarInicio: respuestas cortas para revisar', () => {
     expect(tipos({ cortasParaRevisar: 2, arranque: 'lista' })).toEqual(['revisarCortas'])
   })
 })
+
+describe('CE5 · «Ver quién entregó» lleva al grupo, en Tareas', () => {
+  const entradas = { ...base, alumnosTotal: 3, sinPracticar: ['Ana'], sinPracticarQueEntregaron: ['Ana'], entregaron: ['Ana', 'Bruno'] }
+  it('con la tarea conocida, abre el grupo en la pestaña de tareas con esa tarea', () => {
+    const u = armarInicio({ ...entradas, ultimaEntrega: { grupoId: 7, tareaId: 99 } }).urgentes.find((x) => x.tipo === 'entregaron')
+    expect(u?.href).toBe('/teacher/grupos/7?tarea=99&pesta%C3%B1a=tareas')
+  })
+  it('sin el dato, queda como antes (el detalle de «Esta semana»)', () => {
+    const u = armarInicio(entradas).urgentes.find((x) => x.tipo === 'entregaron')
+    expect(u?.href).toBe('#esta-semana-titulo')
+  })
+})

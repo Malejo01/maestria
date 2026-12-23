@@ -29,7 +29,7 @@ export function linkDePedido(slug: string, paso: PasoDelPortal, hayVariasCarrera
   return `/i/${slug}/pedir${resto ? `?${resto}` : ''}`
 }
 
-const boton = 'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-borde-fuerte bg-superficie-tarjeta px-4 py-3 text-left hover:border-texto'
+const boton = 'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-borde-control bg-superficie-tarjeta px-4 py-3 text-left hover:border-texto'
 
 /**
  * BW1 · La portada paso a paso. Con más de una carrera: carrera → año → materias; con una sola: año → materias. Solo hay años
@@ -95,14 +95,17 @@ export function ListaDeCarreras({
       <>
         <h2 className="titulo-m text-texto">{PORTAL.pasos.carrera}</h2>
         <ul role="list" className="flex flex-col gap-3">
-          {carreras.map((c) => (
-            <li key={claveDeCarrera(c)}>
-              <button type="button" onClick={() => alCambiar({ carrera: claveDeCarrera(c), anio: null })} className={boton}>
-                <span className="cuerpo font-semibold text-texto">{c.nombre || PORTAL.portada.otrasMaterias}</span>
-                <span className="nota text-texto-suave">{PORTAL.portada.materias(c.anios.reduce((n, a) => n + a.materias.length, 0))}</span>
-              </button>
-            </li>
-          ))}
+          {carreras.map((c) => {
+            const nombre = c.nombre || PORTAL.portada.otrasMaterias
+            return (
+              <li key={claveDeCarrera(c)}>
+                <button type="button" onClick={() => alCambiar({ carrera: claveDeCarrera(c), anio: null })} className={boton}>
+                  <span className="cuerpo min-w-0 break-words font-semibold text-texto">{nombre}</span>
+                  <span className="nota text-texto-suave">{PORTAL.portada.materias(c.anios.reduce((n, a) => n + a.materias.length, 0))}</span>
+                </button>
+              </li>
+            )
+          })}
         </ul>
       </>
     )
@@ -111,7 +114,7 @@ export function ListaDeCarreras({
     cuerpo = (
       <>
         {variasCarreras && volver({ carrera: null, anio: null }, 'carrera')}
-        {variasCarreras && carrera && <p className="cuerpo-s text-texto-suave">{carrera.nombre || PORTAL.portada.otrasMaterias}</p>}
+        {variasCarreras && carrera && <p className="cuerpo-s break-words text-texto-suave">{carrera.nombre || PORTAL.portada.otrasMaterias}</p>}
         <h2 className="titulo-m text-texto">{PORTAL.pasos.anio}</h2>
         <ul role="list" className="grid grid-cols-2 gap-3">
           {anios.map((a) => (
@@ -130,7 +133,7 @@ export function ListaDeCarreras({
     cuerpo = (
       <>
         {!unSoloAnio ? volver({ carrera: paso.carrera, anio: null }, 'anio') : variasCarreras && volver({ carrera: null, anio: null }, 'carrera')}
-        <h2 className="titulo-m text-texto">{PORTAL.pasos.dondeEstas(variasCarreras && carrera ? carrera.nombre || PORTAL.portada.otrasMaterias : null, nombre)}</h2>
+        <h2 className="titulo-m text-texto break-words">{PORTAL.pasos.dondeEstas(variasCarreras && carrera ? carrera.nombre || PORTAL.portada.otrasMaterias : null, nombre)}</h2>
         {materias.length === 0 ? (
           <div className="flex flex-col gap-2">
             <p className="cuerpo text-texto">{PORTAL.pasos.anioVacio(nombre)}</p>
@@ -159,8 +162,8 @@ export function ListaDeCarreras({
             <ul role="list" className="flex flex-col gap-2">
               {visibles.map((m) => (
                 <li key={m.slug}>
-                  <button type="button" onClick={() => alElegir(m)} className="flex min-h-11 w-full flex-col items-start rounded-md border border-borde-fuerte bg-superficie-base px-3 py-2 text-left hover:border-texto">
-                    <span className="cuerpo-s font-semibold text-texto">{m.nombre}</span>
+                  <button type="button" onClick={() => alElegir(m)} className="flex min-h-11 w-full flex-col items-start rounded-md border border-borde-control bg-superficie-base px-3 py-2 text-left hover:border-texto">
+                    <span className="cuerpo-s min-w-0 max-w-full break-words font-semibold text-texto">{m.nombre}</span>
                     <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>
                   </button>
                 </li>

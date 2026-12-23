@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { sqlDeStaging } from './ayudas'
+import { aparece, contenido, sqlDeStaging } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 import { BASE, esperarHidratacion } from './az-ayudas'
 
 /**
@@ -13,11 +14,10 @@ import { BASE, esperarHidratacion } from './az-ayudas'
  * `BW6_SALIDA` (por defecto `docs/capturas/bw6/resultado.json`); las capturas, en `docs/capturas/bw6/`. Solo datos ficticios.
  */
 test.skip(process.env.BW6_IA_REAL !== '1', 'Recorrido con IA real: hace falta BW6_IA_REAL=1 (gasta unos centavos)')
-test.skip(!process.env.E2E_BASE, 'Hace falta E2E_BASE: el dev de staging contra el que corre')
 test.describe.configure({ mode: 'serial' })
 
 const SLUG = 'instituto-demo'
-const DIR = 'docs/capturas/bw6'
+const DIR = carpetaDeCapturas('bw6')
 const SALIDA = process.env.BW6_SALIDA ?? `${DIR}/resultado.json`
 const SUFIJO = (process.env.BW6_SUFIJO ?? Date.now().toString(36)).slice(0, 8)
 const RECTORA = `Rectora Prueba BW6 ${SUFIJO}`
@@ -87,8 +87,8 @@ async function entrarALaMateria(p: Page, nombre: string, materia: RegExp | strin
   const tarjeta = p.getByRole('button', { name: materia instanceof RegExp ? materia : new RegExp(`^${materia}`) }).first()
   await tarjeta.click()
   const dialogo = p.getByRole('dialog')
-  if (await dialogo.isVisible({ timeout: 4_000 }).catch(() => false)) {
-    await dialogo.getByLabel('Tu nombre').fill(nombre)
+  if (await aparece(dialogo, 4_000)) {
+    await dialogo.getByLabel('Tu nombre', { exact: true }).fill(nombre)
     await dialogo.getByRole('button', { name: /^Entrar a / }).click()
   }
   await p.waitForURL(/\/autodidacta\/\d+$/, { timeout: 60_000 })
@@ -179,7 +179,7 @@ async function elegirCarreraYAnio(p: Page, indiceCarrera: number, indiceAnio: nu
 /** Espera la primera pregunta o el error de generación (y lo anota con captura). */
 async function esperarPregunta(p: Page, prefijo: string) {
   const pregunta = p.getByRole('radio').or(p.locator('input[inputmode="decimal"], input[inputmode="text"], textarea')).first()
-  const error = p.locator('[data-error-de-generacion]')
+  const error = contenido(p).locator('[data-error-de-generacion]')
   await pregunta.or(error).first().waitFor({ state: 'visible', timeout: 180_000 })
   if (await error.isVisible().catch(() => false)) {
     const texto = (await error.innerText()).trim()
@@ -207,18 +207,18 @@ test('2 · Rectora: entra sin cuenta, tilda 2 temas, 7 preguntas sin numéricas 
   anotar(`r2: materia ${id} (${nombres[0]})`)
   await captura(rectora, 'r2-1-materia')
 
-  const form = rectora.locator('[data-practicar-a-medida]')
+  const form = contenido(rectora).locator('[data-practicar-a-medida]')
   await form.scrollIntoViewIfNeeded()
   // Tilda 2 temas de la primera unidad.
   await form.getByRole('button', { name: /^Ver (los \d+ temas|el tema)$/ }).first().click()
   const temas = form.locator('[data-unidad]').first().locator('input[type="checkbox"]')
   const total = await temas.count()
   anotar(`r2: la primera unidad muestra ${total} casillas (la 0 es la unidad)`)
-  await form.getByLabel('Todo el programa').uncheck()
+  await form.getByLabel('Todo el programa', { exact: true }).uncheck()
   await temas.nth(1).check()
   await temas.nth(2).check()
   await expect(form.getByText('2 temas elegidos')).toBeVisible()
-  await form.getByLabel(/Otra cantidad/).fill('7')
+  await form.getByLabel(/^Otra cantidad/).fill('7')
   // Sin numéricas: el selector no las ofrece (o se destildan).
   const numerica = form.locator('[data-tipo-de-pregunta]').filter({ hasText: /num[eé]ric/i })
   anotar(`r2: botones de tipo «numérica» visibles: ${await numerica.count()}`)
@@ -364,12 +364,12 @@ test('4 · Secretaria (1280): portada por pasos y pedir una materia con un PDF f
   await secretaria.getByRole('link', { name: /materia no está/ }).click()
   await expect(secretaria.getByRole('heading', { level: 1, name: 'Pedí tu materia' })).toBeVisible()
   await esperarHidratacion(secretaria)
-  await expect(secretaria.getByLabel('Año')).toHaveValue('2')
-  const carrera = secretaria.getByLabel('Carrera')
+  await expect(secretaria.getByLabel('Año', { exact: true })).toHaveValue('2')
+  const carrera = secretaria.getByLabel('Carrera', { exact: true })
   if ((await carrera.count()) > 0) anotar(`s4: el formulario precarga la carrera: «${await carrera.inputValue()}»`)
 
-  await secretaria.getByLabel('Tu nombre').fill(SECRETARIA)
-  await secretaria.getByLabel('Nombre de la materia').fill(MATERIA_PEDIDA)
+  await secretaria.getByLabel('Tu nombre', { exact: true }).fill(SECRETARIA)
+  await secretaria.getByLabel('Nombre de la materia', { exact: true }).fill(MATERIA_PEDIDA)
   if ((await carrera.count()) > 0 && !(await carrera.inputValue())) {
     const op = await carrera.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean))
     await carrera.selectOption(op[0])
@@ -386,7 +386,7 @@ test('4 · Secretaria (1280): portada por pasos y pedir una materia con un PDF f
     '  3.1 El resumen',
     '  3.2 El comentario personal',
   ])
-  await secretaria.getByLabel('Programa de la materia').setInputFiles({ name: 'programa-ficticio.pdf', mimeType: 'application/pdf', buffer: pdf })
+  await secretaria.getByLabel('Programa de la materia', { exact: true }).setInputFiles({ name: 'programa-ficticio.pdf', mimeType: 'application/pdf', buffer: pdf })
   await captura(secretaria, 's4-4-formulario')
   const t0 = Date.now()
   await secretaria.getByRole('button', { name: 'Enviar el pedido' }).click()
@@ -430,10 +430,10 @@ test('5 · Rectora: trabajo práctico por consignas (navegación, borrador, reca
   await elegirCarreraYAnio(rectora, 0, 0)
   const nombres = (await rectora.locator('ul button').allInnerTexts()).map((t) => t.split('\n')[0])
   await entrarALaMateria(rectora, RECTORA, new RegExp(`^${nombres[0].replace(/[()]/g, '\\$&')}`))
-  const form = rectora.locator('[data-practicar-a-medida]')
+  const form = contenido(rectora).locator('[data-practicar-a-medida]')
   await form.scrollIntoViewIfNeeded()
   await form.getByRole('button', { name: 'Trabajo práctico', exact: true }).click()
-  await form.getByLabel('Todo el programa').uncheck()
+  await form.getByLabel('Todo el programa', { exact: true }).uncheck()
   await form.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
   await captura(rectora, 'r5-1-elegir-tp')
   let generaciones = 0
@@ -442,8 +442,8 @@ test('5 · Rectora: trabajo práctico por consignas (navegación, borrador, reca
   })
   const t0 = Date.now()
   await form.getByRole('button', { name: 'Empezar el trabajo práctico' }).click()
-  const titulo = rectora.getByRole('heading', { name: T.titulo, level: 2 })
-  const error = rectora.locator('[data-error-de-generacion]')
+  const titulo = rectora.getByRole('heading', { name: T.titulo, level: 1 })
+  const error = contenido(rectora).locator('[data-error-de-generacion]')
   await titulo.or(error).first().waitFor({ state: 'visible', timeout: 240_000 })
   if (await error.isVisible().catch(() => false)) {
     anotar(`r5: LA GENERACIÓN DEL TP FALLÓ: «${(await error.innerText()).trim()}»`)
@@ -490,20 +490,29 @@ test('5 · Rectora: trabajo práctico por consignas (navegación, borrador, reca
   const antes = generaciones
   await rectora.reload()
   await esperarHidratacion(rectora)
-  let recuperado = await rectora.getByText(T.recuperado).isVisible({ timeout: 8_000 }).catch(() => false)
+  let recuperado = await aparece(rectora.getByText(T.recuperado), 8_000)
+  // Hoy la recarga ofrece retomar el TP en una capa (CL1/CV2: «Tenés un trabajo práctico empezado»): «Seguir» no llama a la IA.
+  const capaRetomar = rectora.getByTestId('retomar-trabajo-practico')
+  if (!recuperado && (await aparece(capaRetomar, 8_000))) {
+    anotar('r5: tras recargar aparece la capa «Tenés un trabajo práctico empezado»; se toca «Seguir»')
+    await capaRetomar.getByRole('button').first().click()
+    recuperado = await aparece(rectora.getByRole('textbox'), 20_000)
+  }
   anotar(`r5: tras recargar (sin tocar nada), «${T.recuperado}» visible: ${recuperado}; vuelve a la pantalla de elegir qué practicar: ${await form.isVisible().catch(() => false)}`)
   await captura(rectora, 'r5-5-tras-recargar')
   if (!recuperado) {
     // En el portal la recarga vuelve a «Elegí qué practicar»: se vuelve a empezar el mismo TP y se espera el borrador.
     await form.getByRole('button', { name: 'Trabajo práctico', exact: true }).click()
-    await form.getByLabel('Todo el programa').uncheck()
+    await form.getByLabel('Todo el programa', { exact: true }).uncheck()
     await form.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
     await form.getByRole('button', { name: 'Empezar el trabajo práctico' }).click()
-    recuperado = await rectora.getByText(T.recuperado).isVisible({ timeout: 60_000 }).catch(() => false)
+    recuperado = await aparece(rectora.getByText(T.recuperado), 60_000)
     anotar(`r5: al volver a «Empezar el trabajo práctico», borrador recuperado: ${recuperado}; generaciones nuevas: ${generaciones - antes}`)
     await captura(rectora, 'r5-5-recuperado')
   }
   expect(recuperado).toBe(true)
+  // Al retomar, el TP abre en la consigna donde había quedado (la que faltaba): se vuelve a la 1.ª para ver lo guardado.
+  await rectora.getByRole('navigation', { name: T.nav }).getByRole('button').nth(0).click()
   await expect(rectora.getByRole('textbox')).toHaveValue(respuesta(1))
   expect(generaciones - antes).toBe(0)
 

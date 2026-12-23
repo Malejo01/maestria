@@ -61,3 +61,48 @@ describe('PlanillaDeTarea · LS95b · sesión vencida', () => {
     expect(screen.getByRole('status')).toBeTruthy()
   })
 })
+
+describe('PlanillaDeTarea · CI4 · menú «…» por fila', () => {
+  it('cada fila trae su menú; el nombre-enlace queda y el CSV no cambia de columnas', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            tarea: { id: 5, titulo: 'T', materia: 'Historia' },
+            alumnos: [
+              { memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null },
+              { memberId: 2, userId: 'u2', nombre: 'Bruno', verificado: false, intentos: 1, mejor: 8, promedio: 8, ultimo: '2026-12-10T12:00:00.000Z' },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" materiaId={9} />)
+    const usuario = userEvent.setup()
+    await usuario.click(await screen.findByRole('button', { name: 'Más acciones para Bruno' }))
+    expect(screen.getByRole('menuitem', { name: 'Armarle una tarea' }).getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=9&alumno=u2')
+    expect(screen.getByRole('link', { name: 'Ver las respuestas de Bruno' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Más acciones para Ana' })).toBeTruthy()
+  })
+
+  it('CI6c · la celda del nombre reserva el aire del botón a 390 sin ensanchar la tabla', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }] }),
+          { status: 200 },
+        ),
+      ),
+    )
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" materiaId={9} />)
+    const boton = await screen.findByRole('button', { name: 'Más acciones para Ana' })
+    const celda = boton.closest('th')
+    expect(celda?.className).toContain('pr-14')
+    expect(celda?.className).toContain('sm:pr-3')
+    expect(celda?.closest('table')?.className).toContain('min-w-[520px]')
+    expect(boton.className).toContain('size-11')
+  })
+})

@@ -89,8 +89,9 @@ async function sinLoRindible<F extends { quiz_id?: number | null }>(userId: stri
 
 /** Lo que toca repasar hoy (de todo, o de una materia del autodidacta). */
 export async function paraRepasarHoy(userId: string, materia?: string, ahora = new Date()): Promise<Question[]> {
-  const diasAlExamen = materia ? await diasAlExamenDeLaMateria(userId, materia, ahora) : null
-  return elegirParaRepasar(await filasDelAlumno(userId, ahora), ahora, { materia, diasAlExamen })
+  // CI5: las dos lecturas no dependen una de otra; en paralelo, la materia (que ahora la lee en el servidor) no suma dos esperas.
+  const [diasAlExamen, filas] = await Promise.all([materia ? diasAlExamenDeLaMateria(userId, materia, ahora) : Promise.resolve(null), filasDelAlumno(userId, ahora)])
+  return elegirParaRepasar(filas, ahora, { materia, diasAlExamen })
 }
 
 /**
@@ -108,6 +109,19 @@ async function diasAlExamenDeLaMateria(userId: string, materia: string, ahora: D
   } catch {
     return null
   }
+}
+
+/**
+ * CW4 · Cuántas preguntas toca repasar hoy en cada una de estas materias (por nombre), leyendo las filas del alumno UNA vez.
+ * Sin fecha de examen (el portal no la tiene). Sin materias no consulta.
+ */
+export async function cuantasParaRepasar(userId: string, materias: string[], ahora = new Date()): Promise<Map<string, number>> {
+  const cuantas = new Map<string, number>()
+  const nombres = [...new Set(materias)]
+  if (nombres.length === 0) return cuantas
+  const filas = await filasDelAlumno(userId, ahora)
+  for (const materia of nombres) cuantas.set(materia, elegirParaRepasar(filas, ahora, { materia }).length)
+  return cuantas
 }
 
 /** Para la campanita: cuántas tocan hoy, y si practicó en la última semana. */

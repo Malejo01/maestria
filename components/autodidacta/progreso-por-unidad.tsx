@@ -58,19 +58,24 @@ export function QueCambio({ cambios }: { cambios: CambioDeTema[] | null }) {
 export function ProgresoPorUnidad({
   unidades,
   estados,
+  encabezado = true,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly { name: string }[] }[]
   estados: readonly EstadoConConteo[]
+  /** BX5 · `false` dentro de una tarjeta que ya tiene su propio título (así no se repite el h2 ni su id). */
+  encabezado?: boolean
 }) {
   const grupos = progresoPorUnidad(unidades, estados)
   return (
-    <section aria-labelledby="progreso-unidades" className="space-y-3" data-progreso-unidades="">
-      <div>
-        <h2 id="progreso-unidades" className="titulo-m text-texto">
-          {P.titulo}
-        </h2>
-        <p className="cuerpo-s text-texto-suave">{P.detalle}</p>
-      </div>
+    <section aria-labelledby={encabezado ? 'progreso-unidades' : undefined} className="space-y-3" data-progreso-unidades="">
+      {encabezado && (
+        <div>
+          <h2 id="progreso-unidades" className="titulo-m text-texto">
+            {P.titulo}
+          </h2>
+          <p className="cuerpo-s text-texto-suave">{P.detalle}</p>
+        </div>
+      )}
       {grupos.length === 0 && <p className="cuerpo-s text-texto-suave">{P.sinUnidades}</p>}
       {grupos.map((u) => (
         <details key={u.id} className="group rounded-lg border border-borde bg-superficie-tarjeta p-3" data-unidad={u.id}>
@@ -129,7 +134,7 @@ export function TemasAReforzar({
     if (restoAbierto && otrosRef.current) otrosRef.current.open = true
   }, [restoAbierto])
   const fila = (tema: string) => (
-    <li key={tema} className="flex flex-col items-start gap-1 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-3">
+    <li key={tema} className="flex flex-col items-start gap-1">
       <p className="min-w-0 flex-1 break-words">{tema}</p>
       <Boton variante="secundario" className="shrink-0 px-3 py-1.5" disabled={ocupado || !puedePracticar} aria-label={P.practicarTemaDe(tema)} onClick={() => onPracticar(tema)}>
         {P.practicarTema}

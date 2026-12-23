@@ -3,8 +3,16 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
 import * as textos from '@/lib/textos'
+import { leerFuente, veredictos } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
+/**
+ * CM5 · Filtro previo: el analizador solo mira etiquetas `EstadoVacio`; sin esa palabra en el texto no puede decir nada, así que no se
+ * arma el AST. Un test comprueba que todo lo que el analizador encuentra tiene su pista. Los veredictos: un archivo que ya pasó (mismo
+ * tamaño y fecha, y la misma regla: este archivo entra en el nombre del caché) no se vuelve a abrir.
+ */
+const PISTA = /EstadoVacio/
+const yaBien = veredictos('estados-vacios', __filename)
 
 function archivos(dir: string, salida: string[] = []): string[] {
   for (const nombre of readdirSync(dir)) {
@@ -62,7 +70,7 @@ const PANTALLAS: { pantalla: string; componente: string; textos: string[]; test:
   { pantalla: 'Alumno · Mis tareas', componente: 'components/alumno/mis-aulas.tsx', textos: ['MIS_TAREAS_ALUMNO.sinGrupo.titulo', 'MIS_TAREAS_ALUMNO.sinGrupo.accion'], test: 'components/alumno/mis-aulas-codigo.test.tsx' },
   { pantalla: 'Alumno · Historial', componente: 'app/(app)/history/historial-cliente.tsx', textos: ['MI_PROGRESO.sinIntentos', 'MI_PROGRESO.empezar'], test: 'app/(app)/history/historial-cliente.test.tsx' },
   { pantalla: 'Alumno · Errores que se repiten', componente: 'app/(app)/history/historial-cliente.tsx', textos: ['MI_PROGRESO.sinPendientes.titulo', 'MI_PROGRESO.sinPendientes.detalle'], test: 'app/(app)/history/historial-cliente.test.tsx' },
-  { pantalla: 'Alumno · Mis materias (autodidacta)', componente: 'app/(app)/autodidacta/page.tsx', textos: ['AUTODIDACTA.vacio.ir'], test: 'app/(app)/autodidacta/page.test.tsx' },
+  { pantalla: 'Alumno · Mis materias (autodidacta)', componente: 'app/(app)/autodidacta/autodidacta-cliente.tsx', textos: ['AUTODIDACTA.vacio.detalle', 'AUTODIDACTA.ninguna'], test: 'app/(app)/autodidacta/page.test.tsx' },
   { pantalla: 'Alumno · Avisos', componente: 'components/sistema/campanita.tsx', textos: [], test: 'components/sistema/campanita.test.tsx' },
 ]
 
@@ -73,12 +81,23 @@ describe('estados vacíos · LS425', () => {
     expect(vaciosSinDetalleNiAccion('const a = <EstadoVacio titulo="x" accion={b} />')).toEqual([])
   })
 
+  it('el filtro previo no esconde nada: todo lo que detecta el analizador tiene una pista en el texto', () => {
+    for (const malo of ['const a = <EstadoVacio titulo="x" />', 'const a = <EstadoVacio />', 'const a = <EstadoVacio titulo="x"></EstadoVacio>']) {
+      expect(vaciosSinDetalleNiAccion(malo), malo).not.toEqual([])
+      expect(PISTA.test(malo), malo).toBe(true)
+    }
+  })
+
   it('todo <EstadoVacio> de la app tiene título y, además, un detalle o una acción: nada de «No hay datos» a secas', () => {
     const mal: string[] = []
     for (const ruta of [...archivos(join(RAIZ, 'app')), ...archivos(join(RAIZ, 'components'))]) {
       const rel = relative(RAIZ, ruta).replace(/\\/g, '/')
-      const faltan = vaciosSinDetalleNiAccion(readFileSync(ruta, 'utf8'), rel)
+      const firma = yaBien.medir(rel) // antes de leer
+      if (yaBien.pasoYa(rel, firma)) continue
+      const fuente = leerFuente(ruta, 'utf8')
+      const faltan = PISTA.test(fuente) ? vaciosSinDetalleNiAccion(fuente, rel) : []
       if (faltan.length > 0) mal.push(`${rel} ${faltan.join(', ')}`)
+      else yaBien.anotar(rel, firma)
     }
     expect(mal).toEqual([])
   })

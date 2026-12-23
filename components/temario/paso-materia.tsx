@@ -57,12 +57,14 @@ export function PasoMateria({
                   key={materia}
                   activa={normalizeTopicKey(subjectName) === normalizeTopicKey(materia)}
                   title={materia}
+                  className="justify-start text-left"
                   onClick={() => onElegirMateria(materia)}
                 >
                   {/* Nombres como «Espacio Institucional de Tutoría y Espacios de Definición
-                      Institucional» son más largos que la tarjeta: min-w-0 + line-clamp-2 para
-                      que el chip crezca en alto (dos renglones) en vez de salirse del borde. */}
-                  <span title={materia} className="min-w-0 line-clamp-2 break-words">{materia}</span>
+                      Institucional» son más largos que el botón: se leen enteros, en los renglones que
+                      hagan falta (CU5, P2-1: revierte el line-clamp-2 de C154, que cortaba «… II» y
+                      dejaba «… I» y «… II» iguales; esto es una columna de botones, no la grilla de LS398). */}
+                  <span title={materia} className="min-w-0 text-left break-words [overflow-wrap:anywhere]">{materia}</span>
                 </Opcion>
               ))}
             </div>

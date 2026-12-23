@@ -71,7 +71,7 @@ export function GapsInput({
           const sufijo = estado === 'bien' ? ` ${ETIQUETAS_ACCESIBLES.correccion.bien}` : estado === 'mal' ? ` ${ETIQUETAS_ACCESIBLES.correccion.mal}` : ''
           const clases = cn(
             'mx-1 inline-flex min-h-11 min-w-24 items-center justify-center rounded-md border-2 px-2 align-middle cuerpo-l font-semibold',
-            !estado && 'border-borde-fuerte bg-superficie-tarjeta',
+            !estado && 'border-borde-control bg-superficie-tarjeta',
             estado === 'bien' && 'border-logrado bg-logrado-fondo',
             estado === 'mal' && 'border-flojo bg-flojo/10',
           )
@@ -140,7 +140,7 @@ export function GapsInput({
                   }}
                   className={cn(
                     'min-h-11 rounded-full border-2 px-4 cuerpo-l font-semibold',
-                    enMano === c ? 'border-accion bg-accion text-texto-sobre-accion' : 'border-borde-fuerte bg-superficie-tarjeta text-texto',
+                    enMano === c ? 'border-accion bg-accion text-texto-sobre-accion' : 'border-borde-control bg-superficie-tarjeta text-texto',
                     usada && 'opacity-40',
                   )}
                 >

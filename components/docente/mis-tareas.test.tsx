@@ -90,7 +90,16 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
     for (const t of temas) expect(completo).toContain(t)
   })
 
-  it('LS38 · las pestañas Guardadas y Hechas miden al menos 44 px', () => {
+  it('CH8c · la pestaña interna no repite «Guardadas» y a 390 la tarjeta externa va sin borde ni padding', () => {
+    const { container } = render(<MisTareas panel={panel()} />)
+    const nombres = screen.getAllByRole('tab').map((t) => t.textContent ?? '')
+    expect(nombres.some((n) => n.startsWith('Listas para mandar'))).toBe(true)
+    expect(nombres.some((n) => n.includes('Guardadas'))).toBe(false)
+    const tarjeta = container.querySelector('section')!
+    for (const c of ['border-0', 'p-0', 'sm:border', 'sm:p-4']) expect(tarjeta.className).toContain(c)
+  })
+
+  it('LS38 · las pestañas «Listas para mandar» y Hechas miden al menos 44 px', () => {
     render(<MisTareas panel={panel()} />)
     const pestanas = screen.getAllByRole('tab')
     expect(pestanas).toHaveLength(2)
@@ -188,5 +197,44 @@ describe('«Mis tareas» · LS425 · vacíos', () => {
     expect(screen.getByText(T.sinDelTipo)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: T.verTodas }))
     expect(screen.queryByText(T.sinDelTipo)).toBeNull()
+  })
+})
+
+describe('CG6 · «Mandada a…» en Guardadas', () => {
+  const con = (mandadas: TeacherQuiz['mandadas']) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
+  const grupo = (id: number, nombre: string, alumnos: number | null = null) => ({ classroomId: id, grupo: nombre, hasta: null, desde: null as string | null, alumnos })
+
+  it('a todo un grupo, a varios grupos y a tres alumnos: las tres líneas exactas', () => {
+    con([grupo(1, '3.º B')])
+    expect(screen.getByText('Mandada a 3.º B')).toBeTruthy()
+    cleanup()
+    con([grupo(1, '3.º B'), grupo(2, '2.º A')])
+    expect(screen.getByText('Mandada a 2 grupos: 3.º B, 2.º A')).toBeTruthy()
+    cleanup()
+    con([grupo(1, '3.º B', 3)])
+    expect(screen.getByText('Mandada a 3 alumnos')).toBeTruthy()
+  })
+
+  it('tres grupos nombra los dos primeros y «+1»; el texto va en el color de lectura', () => {
+    con([grupo(1, '3.º B'), grupo(2, '2.º A'), grupo(3, '1.º C')])
+    const linea = screen.getByText('Mandada a 3 grupos: 3.º B, 2.º A y +1')
+    expect(linea.className).toContain('cuerpo-s')
+    expect(linea.className).toContain('text-texto')
+    expect(linea.className).not.toContain('text-texto-suave')
+  })
+
+  it('una tarea que todavía no abre dice «Programada para…»', () => {
+    const futuro = new Date(Date.now() + 3 * 86_400_000).toISOString()
+    con([{ ...grupo(1, '3.º B'), desde: futuro }])
+    expect(screen.getByText(/^Programada para el .*, en 3\.º B$/)).toBeTruthy()
+    expect(screen.queryByText(/^Mandada a/)).toBeNull()
+  })
+
+  it('nunca mandada, o sin el dato: ninguna línea', () => {
+    con([])
+    expect(screen.queryByText(/^Mandada a/)).toBeNull()
+    cleanup()
+    con(undefined)
+    expect(screen.queryByText(/^Mandada a/)).toBeNull()
   })
 })

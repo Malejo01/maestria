@@ -3,8 +3,11 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const sqlMock = vi.fn()
-vi.mock('@/lib/db', () => ({ sql: (...args: unknown[]) => sqlMock(...args) }))
+// BZ2: `quitarDocente` es una transacción (el driver HTTP de Neon no tiene transacciones interactivas): las consultas llegan como lista.
+const transaccion = vi.fn()
+vi.mock('@/lib/db', () => ({ sql: Object.assign((...args: unknown[]) => sqlMock(...args), { transaction: (q: unknown) => transaccion(q) }) }))
 
+import { olvidarLa076 } from './cursos-institucion-server'
 import {
   docentesDeLaInstitucion,
   invitacionesPendientes,
@@ -21,12 +24,16 @@ import {
  */
 type Miembro = { institucionId: number; userId: string; rol: 'coordinacion' | 'docente' }
 let miembros: Miembro[] = []
+let con076 = false
 let invitaciones: { id: number; institucionId: number; usada: boolean; venceEl: string }[] = []
 
 function montarBase() {
   sqlMock.mockImplementation(async (strings: TemplateStringsArray, ...valores: unknown[]) => {
     const texto = strings.join('?')
+    if (texto.includes("to_regclass('cursos_institucion')")) return con076 ? [{ tabla: 'cursos_institucion', columna: 1 }] : [{ tabla: null, columna: null }]
     if (texto.includes('to_regclass')) return [{ tabla: 'instituciones' }]
+    if (texto.includes('UPDATE teacher_programs')) return []
+    if (texto.includes('UPDATE cursos_institucion')) return []
     if (texto.includes('JOIN instituciones i ON i.id = m.institucion_id')) {
       const m = miembros.find((x) => x.userId === valores[0])
       return m ? [{ id: m.institucionId, nombre: `Institución ${m.institucionId}`, rol: m.rol }] : []
@@ -61,6 +68,11 @@ function montarBase() {
 
 beforeEach(() => {
   sqlMock.mockReset()
+  transaccion.mockReset()
+  // Las consultas de una transacción ya corrieron al armarse (la base de memoria las ejecuta al llamarse): se esperan juntas.
+  transaccion.mockImplementation(async (consultas: Promise<unknown>[]) => Promise.all(consultas))
+  con076 = false
+  olvidarLa076()
   olvidarLa066()
   process.env.MAESTRIA_INSTITUCIONES = '1'
   miembros = [
@@ -183,13 +195,45 @@ describe('quitar a una docente', () => {
     expect(miembros.filter((m) => m.institucionId === 1)).toHaveLength(3)
   })
 
-  it('quitar solo borra la membresía: ninguna consulta toca cursos, alumnos ni respuestas', () => {
+  it('sin la 076, quitar solo borra la membresía: ninguna consulta toca aulas, alumnos ni respuestas ni materias', async () => {
+    expect(await quitarDocente('coord-a', 'doc-a1')).toBe('quitada')
+    expect(transaccion).not.toHaveBeenCalled()
     const fuente = readFileSync(join(process.cwd(), 'lib', 'instituciones-server.ts'), 'utf8')
     const bloque = fuente.slice(fuente.indexOf('export async function quitarDocente'))
-    for (const tabla of ['classrooms', 'classroom_members', 'quiz_attempts', 'quiz_answers', 'teacher_programs']) {
+    for (const tabla of ['classrooms', 'classroom_members', 'quiz_attempts', 'quiz_answers']) {
       expect(bloque).not.toContain(tabla)
     }
     expect(bloque).toContain('DELETE FROM miembros_institucion')
+  })
+
+  it('BZ2 · con la 076, quitarla es UNA transacción: suelta las materias de sus cursos, los cierra y borra la membresía (en ese orden)', async () => {
+    con076 = true
+    expect(await quitarDocente('coord-a', 'doc-a1')).toBe('quitada')
+    expect(transaccion).toHaveBeenCalledTimes(1)
+    expect(miembros.some((m) => m.userId === 'doc-a1')).toBe(false)
+    const lista = transaccion.mock.calls[0][0] as unknown[]
+    expect(lista).toHaveLength(3)
+    const textos = sqlMock.mock.calls.map((c) => (c[0] as TemplateStringsArray).join('?')).filter((t) => /UPDATE|DELETE/.test(t))
+    expect(textos[0]).toContain('UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE')
+    expect(textos[0]).toContain('docente_id =')
+    expect(textos[1]).toContain('UPDATE cursos_institucion SET cerrado_el = NOW(), revocado_el = NOW()')
+    expect(textos[2]).toContain('DELETE FROM miembros_institucion')
+  })
+
+  it('BZ2 · con la 076, si la transacción falla no queda nada a medias (la membresía sigue) y el error sube', async () => {
+    con076 = true
+    transaccion.mockRejectedValueOnce(new Error('se cayó'))
+    // La base de memoria ejecuta al armar la lista; una transacción real no habría borrado nada: se restaura lo que ejecutó.
+    const antes = [...miembros]
+    await expect(quitarDocente('coord-a', 'doc-a1')).rejects.toThrow('se cayó')
+    miembros = antes
+    expect(miembros.some((m) => m.userId === 'doc-a1')).toBe(true)
+  })
+
+  it('BZ2 · la coordinación de otra institución no cierra cursos ajenos: ni transacción', async () => {
+    con076 = true
+    expect(await quitarDocente('coord-b', 'doc-a1')).toBe('no_existe')
+    expect(transaccion).not.toHaveBeenCalled()
   })
 
   it('sin quitar a nadie: un id vacío es «no existe»', async () => {

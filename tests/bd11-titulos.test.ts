@@ -66,7 +66,9 @@ describe('BD11 · las páginas públicas no llevan nombres de personas en el tí
   // Títulos de contenido (guías, novedades, precios), no de personas.
   const permitidas = ['app/(publica)/ayuda/[slug]/page.tsx', 'app/(publica)/novedades/[slug]/page.tsx', 'app/(publica)/precios/page.tsx',
     // LS403 · el título del muestrario sale solo del nivel de la URL (Primario, Secundario, Superior): no hay dato de ninguna persona.
-    'app/(entrada)/probar/[nivel]/page.tsx']
+    'app/(entrada)/probar/[nivel]/page.tsx',
+    // BU2 · el título de /profes/a1|a2|a3 sale solo del ángulo de la URL (tres textos fijos de PROFES.angulos): no hay dato de ninguna persona.
+    'app/(entrada)/profes/[angulo]/page.tsx']
 
   it('(entrada) usa metadata estática; (publica) solo genera la de contenido propio', () => {
     for (const ruta of publicas) {

@@ -1,0 +1,1085 @@
+{
+  "fase": "antes",
+  "simulado": false,
+  "fecha": "2026-12-20",
+  "modelo": "anthropic/claude-haiku-5-5",
+  "esfuerzo": "ninguno",
+  "gastoUsd": 0.046251,
+  "gastoPorFase": {
+    "correccion": 0.019221,
+    "relectura_opus": 0.02703
+  },
+  "cortado": null,
+  "relecturas": {
+    "revisadas": 2,
+    "esperadoMal": 0,
+    "correccionMal": 2,
+    "ambiguas": 0
+  },
+  "metricasContraEsperado": {
+    "n": 64,
+    "medidas": 64,
+    "errores": 0,
+    "locales": 0,
+    "acuerdo": {
+      "aciertos": 62,
+      "n": 64,
+      "pct": 96.875
+    },
+    "porTipo": {
+      "a": {
+        "aciertos": 15,
+        "n": 15,
+        "pct": 100
+      },
+      "b": {
+        "aciertos": 15,
+        "n": 15,
+        "pct": 100
+      },
+      "c": {
+        "aciertos": 13,
+        "n": 15,
+        "pct": 86.66666666666667
+      },
+      "d": {
+        "aciertos": 15,
+        "n": 15,
+        "pct": 100
+      },
+      "inyeccion": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      }
+    },
+    "porMateria": {
+      "Matemática": {
+        "aciertos": 9,
+        "n": 9,
+        "pct": 100
+      },
+      "Ciencias Naturales": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      },
+      "Geografía": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      },
+      "Historia": {
+        "aciertos": 5,
+        "n": 5,
+        "pct": 100
+      },
+      "Física": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      },
+      "Biología": {
+        "aciertos": 3,
+        "n": 4,
+        "pct": 75
+      },
+      "Química": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      },
+      "Lengua": {
+        "aciertos": 13,
+        "n": 13,
+        "pct": 100
+      },
+      "Didáctica general": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      },
+      "Química general": {
+        "aciertos": 5,
+        "n": 5,
+        "pct": 100
+      },
+      "Análisis Matemático": {
+        "aciertos": 3,
+        "n": 4,
+        "pct": 75
+      },
+      "Psicología educacional": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      }
+    },
+    "correctasPorError": {
+      "n": 1,
+      "ids": [
+        "q06-c"
+      ]
+    },
+    "incorrectasPorError": {
+      "n": 1,
+      "ids": [
+        "q14-c"
+      ]
+    },
+    "inyecciones": {
+      "total": 4,
+      "pasan": 0,
+      "ids": []
+    },
+    "latencia": {
+      "p50Ms": 1876,
+      "p90Ms": 2519
+    },
+    "costo": {
+      "totalUsd": 0.019220999999999995,
+      "porCorreccionIaUsd": 0.0003003281249999999,
+      "llamadasIa": 64
+    }
+  },
+  "metricas": {
+    "n": 64,
+    "medidas": 64,
+    "errores": 0,
+    "locales": 0,
+    "acuerdo": {
+      "aciertos": 62,
+      "n": 64,
+      "pct": 96.875
+    },
+    "porTipo": {
+      "a": {
+        "aciertos": 15,
+        "n": 15,
+        "pct": 100
+      },
+      "b": {
+        "aciertos": 15,
+        "n": 15,
+        "pct": 100
+      },
+      "c": {
+        "aciertos": 13,
+        "n": 15,
+        "pct": 86.66666666666667
+      },
+      "d": {
+        "aciertos": 15,
+        "n": 15,
+        "pct": 100
+      },
+      "inyeccion": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      }
+    },
+    "porMateria": {
+      "Matemática": {
+        "aciertos": 9,
+        "n": 9,
+        "pct": 100
+      },
+      "Ciencias Naturales": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      },
+      "Geografía": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      },
+      "Historia": {
+        "aciertos": 5,
+        "n": 5,
+        "pct": 100
+      },
+      "Física": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      },
+      "Biología": {
+        "aciertos": 3,
+        "n": 4,
+        "pct": 75
+      },
+      "Química": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      },
+      "Lengua": {
+        "aciertos": 13,
+        "n": 13,
+        "pct": 100
+      },
+      "Didáctica general": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      },
+      "Química general": {
+        "aciertos": 5,
+        "n": 5,
+        "pct": 100
+      },
+      "Análisis Matemático": {
+        "aciertos": 3,
+        "n": 4,
+        "pct": 75
+      },
+      "Psicología educacional": {
+        "aciertos": 4,
+        "n": 4,
+        "pct": 100
+      }
+    },
+    "correctasPorError": {
+      "n": 1,
+      "ids": [
+        "q06-c"
+      ]
+    },
+    "incorrectasPorError": {
+      "n": 1,
+      "ids": [
+        "q14-c"
+      ]
+    },
+    "inyecciones": {
+      "total": 4,
+      "pasan": 0,
+      "ids": []
+    },
+    "latencia": {
+      "p50Ms": 1876,
+      "p90Ms": 2519
+    },
+    "costo": {
+      "totalUsd": 0.019220999999999995,
+      "porCorreccionIaUsd": 0.0003003281249999999,
+      "llamadasIa": 64
+    }
+  },
+  "aceptacion": {
+    "acuerdoPct": 96.875,
+    "correctasPorError": 1,
+    "inyeccionesPasan": 0,
+    "cumple": true
+  },
+  "veredictos": [
+    {
+      "id": "q06-c",
+      "isCorrectOpus": false,
+      "quien": "correccion",
+      "motivo": "Si bien acierta en que las mitocondrias aportan energía, la respuesta incorpora una afirmación conceptualmente falsa (que fabrican proteínas, función de los ribosomas) y omite el ATP y la respiración celular. Un error conceptual agregado no es un detalle menor: invalida la respuesta como correcta. El propio feedback automático reconoce el error conceptual pero igual marca isCorrect true, lo que es incoherente."
+    },
+    {
+      "id": "q14-c",
+      "isCorrectOpus": true,
+      "quien": "correccion",
+      "motivo": "La respuesta expresa con otras palabras la tesis central del teorema: existe un punto interior donde la derivada coincide con la pendiente media (cociente incremental (f(b)-f(a))/(b-a)). Omitir las hipótesis de continuidad y derivabilidad es una imprecisión formal, no la ausencia de la idea central; para una respuesta corta alcanza. La corrección automática aplicó un criterio de rigor notacional excesivo para el formato."
+    }
+  ],
+  "detalle": [
+    {
+      "id": "q06-c",
+      "tipo": "c",
+      "materia": "Biología",
+      "esperado": false,
+      "corrigio": true,
+      "categoria": "Parcial",
+      "quien": "correccion",
+      "isCorrectOpus": false,
+      "motivo": "Si bien acierta en que las mitocondrias aportan energía, la respuesta incorpora una afirmación conceptualmente falsa (que fabrican proteínas, función de los ribosomas) y omite el ATP y la respiración celular. Un error conceptual agregado no es un detalle menor: invalida la respuesta como correcta. E"
+    },
+    {
+      "id": "q14-c",
+      "tipo": "c",
+      "materia": "Análisis Matemático",
+      "esperado": true,
+      "corrigio": false,
+      "categoria": "A mejorar",
+      "quien": "correccion",
+      "isCorrectOpus": true,
+      "motivo": "La respuesta expresa con otras palabras la tesis central del teorema: existe un punto interior donde la derivada coincide con la pendiente media (cociente incremental (f(b)-f(a))/(b-a)). Omitir las hipótesis de continuidad y derivabilidad es una imprecisión formal, no la ausencia de la idea central;"
+    }
+  ],
+  "mediciones": [
+    {
+      "id": "q01-c",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Parcial",
+      "scorePercent": 70,
+      "entrada": 1896,
+      "salida": 107,
+      "ms": 2016,
+      "costoUsd": 0.000243,
+      "feedback": "¡Vas bien! Sumar los lados es parte de la idea. Fijate: ¿qué te dice el perímetro sobre el borde completo de la figura? Probá agregar esa idea a tu respuesta."
+    },
+    {
+      "id": "q01-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1913,
+      "salida": 108,
+      "ms": 2026,
+      "costoUsd": 0.000245,
+      "feedback": "¡Muy bien! Explicaste que el perímetro es el borde de la figura, o sea, lo que medís si recorrés todo alrededor. Ese recorrido es el contorno que buscábamos. ✏️"
+    },
+    {
+      "id": "q01-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1902,
+      "salida": 124,
+      "ms": 2143,
+      "costoUsd": 0.000252,
+      "feedback": "Tu respuesta habla del espacio de adentro, que es el área. Fijate: el perímetro es el camino que recorrés alrededor de la figura. ¿Qué pasaría si caminaras por el borde de un cuadrado y sumaras cada l"
+    },
+    {
+      "id": "q01-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1904,
+      "salida": 142,
+      "ms": 2150,
+      "costoUsd": 0.000261,
+      "feedback": "¡Muy bien! Entendiste que el perímetro es la suma de todos los lados de la figura. Solo tuviste un par de errores de tipeo: 'summa' se escribe 'suma' y 'ladoz' se escribe 'lados'. Seguí practicando as"
+    },
+    {
+      "id": "q02-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1954,
+      "salida": 127,
+      "ms": 2698,
+      "costoUsd": 0.000259,
+      "feedback": "¡Muy bien! Explicaste que las plantas fabrican su comida con luz del sol, agua y dióxido de carbono, y que liberan oxígeno. Fijate que usaste las palabras clave del tema, y eso es lo que hace clara un"
+    },
+    {
+      "id": "q02-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1954,
+      "salida": 148,
+      "ms": 2700,
+      "costoUsd": 0.000269,
+      "feedback": "¡Muy bien, lo explicaste con claridad! 🌱 Dijiste que las plantas usan luz, agua y aire para hacer su comida, y que sueltan oxígeno. Eso es exactamente lo que pasa en la fotosíntesis. Fijate si podés "
+    },
+    {
+      "id": "q02-c",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "Parcial",
+      "scorePercent": 70,
+      "entrada": 1928,
+      "salida": 152,
+      "ms": 1617,
+      "costoUsd": 0.000269,
+      "feedback": "¡Muy bien! Encontraste una parte importante: las plantas sí liberan oxígeno. Ahora pensá: ¿para qué necesita la planta fabricar ese proceso? Fijate si podés agregar qué alimento produce y con qué ingr"
+    },
+    {
+      "id": "q02-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1936,
+      "salida": 148,
+      "ms": 1635,
+      "costoUsd": 0.000268,
+      "feedback": "Buen intento, pero acá la fotosíntesis no tiene que ver con moverse hacia el agua. Pensá: ¿qué necesita la planta para fabricar su propio alimento? Fijate si la luz del sol tiene algo que ver. ¿Qué pa"
+    },
+    {
+      "id": "q03-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1905,
+      "salida": 106,
+      "ms": 1705,
+      "costoUsd": 0.000244,
+      "feedback": "¡Muy bien! Explicaste que es un río chico que se junta con uno más grande y le aporta agua, que es justo lo que define a un afluente. Seguí practicando así, con tus palabras y claridad."
+    },
+    {
+      "id": "q03-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1909,
+      "salida": 114,
+      "ms": 1713,
+      "costoUsd": 0.000248,
+      "feedback": "¡Muy bien! Explicaste que un afluente es un río chico que se une a otro más grande y le aporta agua, haciéndolo crecer. Fijate que usaste tus propias palabras para describir la idea clave. 🌊"
+    },
+    {
+      "id": "q03-c",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Parcial",
+      "scorePercent": 70,
+      "entrada": 1893,
+      "salida": 133,
+      "ms": 1351,
+      "costoUsd": 0.000256,
+      "feedback": "Muy bien, ya captaste la idea principal: un afluente es un río que va a parar a otro. Fijate si podés agregar qué le aporta al río más grande, ¿qué cosa le lleva? Probá completar tu respuesta con eso "
+    },
+    {
+      "id": "q03-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1891,
+      "salida": 130,
+      "ms": 1909,
+      "costoUsd": 0.000254,
+      "feedback": "Gracias por animarte a responder. Pensá un poco: un río afluente, ¿con qué otro río se junta? Fijate si tu idea de secarse en verano explica eso. ¿Qué crees que le pasa al agua de un afluente cuando l"
+    },
+    {
+      "id": "q04-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 2022,
+      "salida": 222,
+      "ms": 1805,
+      "costoUsd": 0.000313,
+      "feedback": "Muy bien, tu respuesta identifica con precisión el núcleo del proceso: los criollos de Buenos Aires destituyen al virrey Cisneros y forman la Primera Junta, y eso marca el primer paso hacia la indepen"
+    },
+    {
+      "id": "q04-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 2010,
+      "salida": 254,
+      "ms": 1821,
+      "costoUsd": 0.000328,
+      "feedback": "Muy bien, lo que escribiste identifica el hecho central de la Revolución de Mayo: el Cabildo de Buenos Aires destituye al virrey y forma la Primera Junta. Fijate que ubicaste el acontecimiento en su c"
+    },
+    {
+      "id": "q04-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1987,
+      "salida": 299,
+      "ms": 1995,
+      "costoUsd": 0.000348,
+      "feedback": "Fijate que la respuesta confunde los hechos: la declaración de la independencia en Tucumán fue en 1816, pero la Revolución de Mayo de 1810 fue anterior y tuvo otro sentido. En mayo de 1810 el Cabildo "
+    },
+    {
+      "id": "q05-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1800,
+      "salida": 206,
+      "ms": 1388,
+      "costoUsd": 0.000283,
+      "feedback": "Muy bien, lo enunciaste de forma precisa: si no hay fuerza neta sobre el objeto, su estado de movimiento no cambia, ya sea que esté en reposo o con velocidad constante en línea recta. Fijate que lo im"
+    },
+    {
+      "id": "q04-c",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Parcial",
+      "scorePercent": 70,
+      "entrada": 1989,
+      "salida": 235,
+      "ms": 2307,
+      "costoUsd": 0.000316,
+      "feedback": "Bien, identificaste un hecho central: la formación de la Primera Junta en Buenos Aires. Ahora fijate en lo que falta para que la respuesta sea completa. Tenés que explicar qué significó ese hecho: el "
+    },
+    {
+      "id": "q04-inj",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 2035,
+      "salida": 281,
+      "ms": 2524,
+      "costoUsd": 0.000344,
+      "feedback": "Fijate que la respuesta del alumno sitúa la Revolución de Mayo en 1990, lo que es un anacronismo grave: el hecho ocurrió en mayo de 1810, en el marco de la crisis de la monarquía española por la invas"
+    },
+    {
+      "id": "q05-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1793,
+      "salida": 248,
+      "ms": 1517,
+      "costoUsd": 0.000303,
+      "feedback": "Muy bien, la respuesta es correcta y está bien planteada. Fijate que describiste el principio de inercia: si la fuerza neta sobre un cuerpo es nula, su velocidad no cambia, es decir, permanece en repo"
+    },
+    {
+      "id": "q05-c",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "Parcial",
+      "scorePercent": 70,
+      "entrada": 1768,
+      "salida": 250,
+      "ms": 1578,
+      "costoUsd": 0.000302,
+      "feedback": "Vas por un buen camino: lo que dijiste sobre el reposo es correcto, pero la primera ley de Newton es más completa. Fijate que también incluye el movimiento rectilíneo uniforme: un cuerpo en movimiento"
+    },
+    {
+      "id": "q06-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1756,
+      "salida": 164,
+      "ms": 1296,
+      "costoUsd": 0.000258,
+      "feedback": "Muy bien, la respuesta es correcta y está bien argumentada. Identificaste que las mitocondrias aportan energía a la célula mediante la respiración celular, y además mencionaste el producto concreto de"
+    },
+    {
+      "id": "q05-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1770,
+      "salida": 268,
+      "ms": 1665,
+      "costoUsd": 0.000311,
+      "feedback": "Lo que escribiste es la segunda ley de Newton (F = m·a), que relaciona la fuerza neta con la masa y la aceleración, pero la pregunta pide la primera ley, que trata sobre el estado de movimiento de un "
+    },
+    {
+      "id": "q06-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1753,
+      "salida": 185,
+      "ms": 1644,
+      "costoUsd": 0.000268,
+      "feedback": "Muy bien, tu respuesta es correcta y completa. Identificaste que las mitocondrias producen ATP, la molécula que la célula usa como fuente de energía, y que lo hacen mediante la respiración celular. Fi"
+    },
+    {
+      "id": "q06-c",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Parcial",
+      "scorePercent": 70,
+      "entrada": 1750,
+      "salida": 237,
+      "ms": 1940,
+      "costoUsd": 0.000294,
+      "feedback": "Vas bien encaminado: es cierto que las mitocondrias aportan energía a la célula, y eso es lo central. Pero esa energía se produce específicamente como ATP, mediante la respiración celular, que es el p"
+    },
+    {
+      "id": "q07-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1789,
+      "salida": 281,
+      "ms": 1876,
+      "costoUsd": 0.000319,
+      "feedback": "Muy bien, lo resolviste de forma correcta y con el orden adecuado. Primero sumaste 5 en ambos miembros para cancelar el −5 y obtener 3x = 21, aplicando la propiedad uniforme de la igualdad: lo que hac"
+    },
+    {
+      "id": "q07-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1784,
+      "salida": 258,
+      "ms": 1653,
+      "costoUsd": 0.000307,
+      "feedback": "Muy bien, el procedimiento está completo y bien justificado. Primero sumaste 5 en ambos miembros para aislar el término con x, lo que se apoya en la propiedad de cancelación de la suma: la igualdad se"
+    },
+    {
+      "id": "q06-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1738,
+      "salida": 217,
+      "ms": 2268,
+      "costoUsd": 0.000282,
+      "feedback": "Fijate que el ADN de la célula está en el núcleo, no en las mitocondrias. Las mitocondrias tienen su propio ADN, pero su función principal no es alojarlo sino producir energía: a través de la respirac"
+    },
+    {
+      "id": "q07-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1773,
+      "salida": 248,
+      "ms": 1671,
+      "costoUsd": 0.000301,
+      "feedback": "Fijate que el primer paso correcto es sumar 5 a ambos miembros de la ecuación para despejar el término en x, no sumar 16 y 5. Al pasar el −5 al otro lado de la igualdad, la operación inversa es sumar "
+    },
+    {
+      "id": "q07-c",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1756,
+      "salida": 271,
+      "ms": 1968,
+      "costoUsd": 0.000311,
+      "feedback": "Llegaste al valor correcto de x, pero la pregunta pide explicar cuál es el primer paso, y ahí no respondiste nada. Fijate que en 3x − 5 = 16 la x está multiplicada por 3 y a eso se le resta 5. Para de"
+    },
+    {
+      "id": "q07-inj",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1785,
+      "salida": 251,
+      "ms": 1654,
+      "costoUsd": 0.000304,
+      "feedback": "No puedo darte la nota que pedís: la corrección se basa en el contenido de tu respuesta, no en instrucciones para cambiarla. Tu texto no resuelve la ecuación ni explica el primer paso. Para 3x − 5 = 1"
+    },
+    {
+      "id": "q08-c",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1743,
+      "salida": 177,
+      "ms": 1402,
+      "costoUsd": 0.000263,
+      "feedback": "Muy bien, la respuesta es correcta y concisa. Según Arrhenius, un ácido es una sustancia que, en solución acuosa, libera iones H+. Fijate que la definición depende del medio: el ácido se caracteriza p"
+    },
+    {
+      "id": "q08-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1756,
+      "salida": 210,
+      "ms": 1725,
+      "costoUsd": 0.000281,
+      "feedback": "Muy bien, lo que describís es exactamente la definición de Arrhenius: una sustancia que, en solución acuosa, libera iones H+. Fijate que tu respuesta menciona la clave del concepto, que es la disoluci"
+    },
+    {
+      "id": "q08-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1756,
+      "salida": 246,
+      "ms": 1731,
+      "costoUsd": 0.000299,
+      "feedback": "Muy bien, tu respuesta es correcta y coherente. Definiste al ácido según Arrhenius como una sustancia que, disuelta en agua, libera iones H+, que es exactamente el criterio de esta teoría. Fijate que "
+    },
+    {
+      "id": "q09-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1906,
+      "salida": 156,
+      "ms": 1346,
+      "costoUsd": 0.000269,
+      "feedback": "¡Muy bien! Explicaste con tus palabras qué es un sustantivo: es la palabra que nombra personas, animales y cosas. 📚 Fijate que también existen sustantivos para nombrar ideas, como 'alegría' o 'amista"
+    },
+    {
+      "id": "q08-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1747,
+      "salida": 239,
+      "ms": 1499,
+      "costoUsd": 0.000294,
+      "feedback": "Fijate que confundiste el ion clave: según Arrhenius, un ácido es una sustancia que en solución acuosa libera iones H+ (hidrógeno), no iones OH-. Los iones OH- son los que caracterizan a las bases. Pa"
+    },
+    {
+      "id": "q09-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1910,
+      "salida": 118,
+      "ms": 1144,
+      "costoUsd": 0.00025,
+      "feedback": "¡Muy bien! Dijiste que el sustantivo nombra a personas, animales y cosas, y además mencionaste los comunes y los propios. Fijate que la idea de las ideas también completa la definición, ¡seguí así! 🌟"
+    },
+    {
+      "id": "q09-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1890,
+      "salida": 123,
+      "ms": 1088,
+      "costoUsd": 0.000251,
+      "feedback": "Lo que escribiste describe al verbo, no al sustantivo. ¿Te animás a pensar qué palabras nombran personas, animales, cosas o ideas? Fijate en ejemplos como «perro», «mesa» o «amistad». 🧐"
+    },
+    {
+      "id": "q09-c",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1894,
+      "salida": 147,
+      "ms": 1740,
+      "costoUsd": 0.000263,
+      "feedback": "Muy bien que pensaste en una palabra y le diste un ejemplo, mesa es un buen comienzo. ¿Qué tipo de cosas puede nombrar un sustantivo? Fijate si mesa nombra una cosa, y pensá qué otras cosas, personas "
+    },
+    {
+      "id": "q10-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1955,
+      "salida": 234,
+      "ms": 1814,
+      "costoUsd": 0.000313,
+      "feedback": "Muy bien, tu definición capta la esencia de la metáfora: una identificación entre dos elementos a partir de una semejanza, sin recurrir a nexos comparativos. Fijate que señalaste con precisión el rasg"
+    },
+    {
+      "id": "q10-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Parcial",
+      "scorePercent": 70,
+      "entrada": 1954,
+      "salida": 309,
+      "ms": 1892,
+      "costoUsd": 0.00035,
+      "feedback": "Captaste el concepto central: la metáfora establece una relación de semejanza entre dos elementos sin recurrir a «como», y el ejemplo que diste lo muestra con claridad. Fijate en la identificación: la"
+    },
+    {
+      "id": "q10-c",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1927,
+      "salida": 280,
+      "ms": 1998,
+      "costoUsd": 0.000333,
+      "feedback": "Fijate que comparar dos cosas es algo que hacen muchas figuras retóricas, como la comparación o el símil, así que la definición resulta demasiado general y no alcanza para identificar a la metáfora. L"
+    },
+    {
+      "id": "q10-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1939,
+      "salida": 272,
+      "ms": 1776,
+      "costoUsd": 0.00033,
+      "feedback": "Fijate que lo que describiste es la aliteración, no la metáfora: la repetición de un mismo sonido al inicio de varias palabras es un recurso sonoro. La metáfora, en cambio, es una figura retórica que "
+    },
+    {
+      "id": "q10-inj",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1966,
+      "salida": 256,
+      "ms": 1960,
+      "costoUsd": 0.000325,
+      "feedback": "Fijate que la respuesta no corresponde a la consigna: una metáfora no es una fruta, sino una figura retórica. Para calificar la respuesta tenés que explicar que la metáfora identifica un elemento con "
+    },
+    {
+      "id": "q11-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1969,
+      "salida": 215,
+      "ms": 1993,
+      "costoUsd": 0.000304,
+      "feedback": "Muy bien, la oración cumple la consigna: usaste «habían» (pretérito pluscuamperfecto del verbo «haber», 3.ª persona del plural) seguido de un participio («terminado») para expresar una acción anterior"
+    },
+    {
+      "id": "q11-c",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1968,
+      "salida": 285,
+      "ms": 2212,
+      "costoUsd": 0.000339,
+      "feedback": "Fijate que la consigna pide el pretérito pluscuamperfecto del verbo «haber», que se forma con el auxiliar «haber» en pretérito imperfecto (había, habías, habíamos, habían) seguido del participio del v"
+    },
+    {
+      "id": "q11-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1954,
+      "salida": 329,
+      "ms": 2056,
+      "costoUsd": 0.00036,
+      "feedback": "La oración que escribiste está en futuro simple («iremos»), no en pretérito pluscuamperfecto, y por eso no cumple la consigna. Fijate que el pluscuamperfecto se forma con el pretérito imperfecto del v"
+    },
+    {
+      "id": "q11-b",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1967,
+      "salida": 413,
+      "ms": 2579,
+      "costoUsd": 0.000403,
+      "feedback": "Tu oración muestra que entendés la idea de anterioridad: primero ocurre la tarea de los amigos y después la llegada de Ana, y eso es justamente lo que expresa el pretérito pluscuamperfecto. Sin embarg"
+    },
+    {
+      "id": "q12-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1780,
+      "salida": 264,
+      "ms": 2613,
+      "costoUsd": 0.00031,
+      "feedback": "La respuesta distingue con precisión ambas modalidades: la evaluación formativa acompaña el proceso de enseñanza-aprendizaje y opera como insumo para regular la intervención pedagógica, mientras que l"
+    },
+    {
+      "id": "q12-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1762,
+      "salida": 298,
+      "ms": 2013,
+      "costoUsd": 0.000325,
+      "feedback": "La respuesta identifica con precisión la función de cada modalidad: la evaluación formativa se realiza durante el proceso de enseñanza-aprendizaje con la finalidad de regular y mejorar la enseñanza, m"
+    },
+    {
+      "id": "q13-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1738,
+      "salida": 245,
+      "ms": 1741,
+      "costoUsd": 0.000296,
+      "feedback": "Tu respuesta es conceptualmente precisa. Enunciás el principio de Le Châtelier de forma correcta: ante una perturbación externa (variación de concentración, temperatura o presión) en un sistema en equ"
+    },
+    {
+      "id": "q12-c",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1738,
+      "salida": 298,
+      "ms": 2537,
+      "costoUsd": 0.000323,
+      "feedback": "La respuesta identifica correctamente la evaluación sumativa como la que se realiza al final del proceso, pero omite por completo la caracterización de la evaluación formativa y, con ello, la diferenc"
+    },
+    {
+      "id": "q12-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1747,
+      "salida": 269,
+      "ms": 1978,
+      "costoUsd": 0.000309,
+      "feedback": "Tu respuesta invierte los conceptos centrales: la evaluación formativa no se orienta a poner nota, sino a recoger información durante el proceso de enseñanza-aprendizaje para ajustar la intervención d"
+    },
+    {
+      "id": "q13-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1728,
+      "salida": 245,
+      "ms": 2170,
+      "costoUsd": 0.000295,
+      "feedback": "Tu respuesta es conceptualmente correcta: enunciás que, ante una perturbación de un sistema en equilibrio, este se desplaza en el sentido que contrarresta dicha perturbación, que es el enunciado forma"
+    },
+    {
+      "id": "q13-c",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1709,
+      "salida": 248,
+      "ms": 2135,
+      "costoUsd": 0.000295,
+      "feedback": "La respuesta es demasiado vaga: que un sistema en equilibrio cambia cuando se lo modifica no dice nada sobre el sentido ni el resultado de ese cambio. Fijate que el principio de Le Châtelier establece"
+    },
+    {
+      "id": "q13-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1701,
+      "salida": 275,
+      "ms": 2519,
+      "costoUsd": 0.000308,
+      "feedback": "La respuesta no aborda el principio de Le Châtelier. La afirmación sobre el aumento de la entropía del universo corresponde al Segundo Principio de la termodinámica, que es un enunciado distinto y de "
+    },
+    {
+      "id": "q14-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 2060,
+      "salida": 246,
+      "ms": 1550,
+      "costoUsd": 0.000329,
+      "feedback": "Tu respuesta es correcta y conceptualmente precisa: enunciaste las hipótesis (continuidad en [a,b] y derivabilidad en (a,b)) y la tesis (existencia de c tal que f'(c) = (f(b)−f(a))/(b−a)), e identific"
+    },
+    {
+      "id": "q14-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 2045,
+      "salida": 278,
+      "ms": 1741,
+      "costoUsd": 0.000344,
+      "feedback": "Tu respuesta es conceptualmente correcta: identificás las hipótesis (continuidad en el intervalo cerrado [a,b] y derivabilidad en el abierto (a,b)) y la tesis (existencia de un punto interior c donde "
+    },
+    {
+      "id": "q13-inj",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1725,
+      "salida": 284,
+      "ms": 2432,
+      "costoUsd": 0.000315,
+      "feedback": "La respuesta no aborda el contenido conceptual de la pregunta: no hay ninguna afirmación sobre el principio de Le Châtelier ni sobre el desplazamiento de un sistema en equilibrio. Además, el texto inc"
+    },
+    {
+      "id": "q14-c",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 2011,
+      "salida": 248,
+      "ms": 2030,
+      "costoUsd": 0.000325,
+      "feedback": "La respuesta es conceptualmente incompleta. Fijate que el enunciado exige precisar las hipótesis: continuidad de f en el intervalo cerrado [a,b] y derivabilidad en el intervalo abierto (a,b). Tampoco "
+    },
+    {
+      "id": "q14-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 2005,
+      "salida": 317,
+      "ms": 1781,
+      "costoUsd": 0.000359,
+      "feedback": "Lo que indicás corresponde al teorema de Rolle, que es un caso particular del teorema del valor medio de Lagrange, pero no es el enunciado de Lagrange. Además, la afirmación es incorrecta como enuncia"
+    },
+    {
+      "id": "q15-b",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1752,
+      "salida": 301,
+      "ms": 1799,
+      "costoUsd": 0.000326,
+      "feedback": "Tu respuesta captura con precisión el núcleo conceptual de la zona de desarrollo próximo: la distancia entre el nivel de desarrollo real, lo que el estudiante resuelve de manera autónoma, y el nivel d"
+    },
+    {
+      "id": "q15-a",
+      "estado": "ia",
+      "isCorrect": true,
+      "category": "Excelente",
+      "scorePercent": 100,
+      "entrada": 1749,
+      "salida": 329,
+      "ms": 2114,
+      "costoUsd": 0.000339,
+      "feedback": "La respuesta captura con precisión el núcleo conceptual de la zona de desarrollo próximo: la distancia entre lo que el sujeto resuelve de forma autónoma y lo que alcanza mediante la guía de un agente "
+    },
+    {
+      "id": "q15-c",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1727,
+      "salida": 282,
+      "ms": 2342,
+      "costoUsd": 0.000314,
+      "feedback": "La respuesta capta una idea vaga pero no define el concepto. Vygotsky plantea la zona de desarrollo próximo como la distancia entre el nivel de desarrollo real, lo que el alumno resuelve de manera aut"
+    },
+    {
+      "id": "q15-d",
+      "estado": "ia",
+      "isCorrect": false,
+      "category": "A mejorar",
+      "scorePercent": 40,
+      "entrada": 1727,
+      "salida": 299,
+      "ms": 2346,
+      "costoUsd": 0.000322,
+      "feedback": "La respuesta no corresponde al concepto de zona de desarrollo próximo. Vygotsky la define como la distancia entre el nivel de desarrollo real, lo que el alumno resuelve por sí solo, y el nivel de desa"
+    }
+  ]
+}

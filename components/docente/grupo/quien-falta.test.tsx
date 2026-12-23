@@ -195,3 +195,26 @@ describe('QuienFalta (AT6b)', () => {
     expect(screen.getAllByRole('button', { name: /Copiar el mensaje para/ }).length).toBe(28)
   })
 })
+
+describe('QuienFalta (CE5) · los nombres a la vista', () => {
+  it('con los nombres ya leídos por la pestaña, los muestra sin desplegar y sin pedir nada', () => {
+    const f = simular(ok([]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={5} nombresDeEntrada={['Ana', 'Beto', 'Cami', 'Dani', 'Eva']} />)
+    expect(screen.getByText(T.faltanNombres(['Ana', 'Beto', 'Cami'], 2))).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.quienFalta(5) }).getAttribute('aria-expanded')).toBe('false')
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('sin nombres (el pedido falló o no llegó), no muestra el resumen', () => {
+    simular(ok([]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={2} />)
+    expect(document.querySelector('[data-quien-falta-nombres]')).toBeNull()
+  })
+
+  it('al desplegar no repite el resumen', async () => {
+    simular(ok([alumno(1, 'Ana')]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={1} nombresDeEntrada={['Ana']} />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(1) }))
+    expect(document.querySelector('[data-quien-falta-nombres]')).toBeNull()
+  })
+})

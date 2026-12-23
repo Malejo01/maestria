@@ -79,6 +79,8 @@ interface AnswerInputProps {
   editedCorrectAnswer?: number
   onEditOption?: (index: number, value: string) => void
   onEditCorrectAnswer?: (index: number) => void
+  /** BX4: la materia del cuestionario, para saber si ofrece los símbolos matemáticos. */
+  materia?: string
 }
 
 export function AnswerInput({
@@ -93,6 +95,7 @@ export function AnswerInput({
   editedCorrectAnswer,
   onEditOption,
   onEditCorrectAnswer,
+  materia,
 }: AnswerInputProps) {
   if (question.type === 'multiple_choice' && selection.type === 'multiple_choice') {
     return (
@@ -213,6 +216,7 @@ export function AnswerInput({
   if (question.type === 'short_answer' && selection.type === 'short_answer') {
     return (
       <ShortAnswerInput
+        materia={materia}
         question={question}
         value={selection.value}
         submitted={submitted}

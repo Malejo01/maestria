@@ -49,6 +49,7 @@ export const TABLAS_CRITICAS = [
   'diagnostico_resultados_impresos',
   'autodidacta_resultados',
   'autodidacta_usos',
+  'trabajos_entregados',
   'codigos_descuento_usos',
   'pagos',
   'referidos',

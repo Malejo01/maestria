@@ -8,7 +8,7 @@ import { NIVELES, cupoDeNivel, type NivelPlan } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const CAMPO = 'h-10 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto'
+const CAMPO = 'h-10 rounded-md border border-borde-control bg-superficie-tarjeta px-2 cuerpo-s text-texto'
 const nombreNivel = (nivel: number) =>
   nivel === 0 ? 'Prueba' : nivel === 5 ? 'Tope' : nivel === 1 ? '1 bloque' : `${nivel} bloques`
 

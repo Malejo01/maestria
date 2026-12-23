@@ -16,7 +16,7 @@ const T = PWA.instalar
  * una sola vez, al terminar el primer cuestionario, sólo en el celular y sólo
  * si el navegador permite instalar (en el iPhone, con los pasos).
  */
-export function OfrecerInstalar({ intento }: { intento: string }) {
+export function OfrecerInstalar({ intento, invitadoDelPortal = false }: { intento: string; invitadoDelPortal?: boolean }) {
   const sinMovimiento = useReducedMotion()
   // Se decide al montar (esta pantalla sólo existe en el navegador). Contar es
   // idempotente por intento; marcarlo como ofrecido va en el efecto, para que
@@ -24,14 +24,17 @@ export function OfrecerInstalar({ intento }: { intento: string }) {
   const [visible, setVisible] = useState(
     () =>
       typeof window !== 'undefined' &&
-      debeOfrecerInstalar({ terminados: contarTerminado(intento), yaOfrecido: yaSeOfrecio(), instalable: sePuedeInstalar(), instalada: estaInstalada(), celular: esCelularActual() }),
+      debeOfrecerInstalar({ terminados: contarTerminado(intento), yaOfrecido: yaSeOfrecio(), instalable: sePuedeInstalar(), instalada: estaInstalada(), celular: esCelularActual(), perderiaLaSesion: invitadoDelPortal && esIOS() }),
   )
 
-  useEffect(() => {
-    if (visible) marcarOfrecido()
-  }, [visible])
+  // DB3 · La sesión puede llegar después de montar (`loading` → `unauthenticated`): se deriva en cada render, no se decide una sola vez.
+  const perderiaLaSesion = invitadoDelPortal && esIOS()
 
-  if (!visible) return null
+  useEffect(() => {
+    if (visible && !perderiaLaSesion) marcarOfrecido()
+  }, [visible, perderiaLaSesion])
+
+  if (!visible || perderiaLaSesion) return null
   const ios = esIOS()
   return (
     <motion.section
@@ -44,7 +47,7 @@ export function OfrecerInstalar({ intento }: { intento: string }) {
       data-instalar
     >
       <div className="space-y-1">
-        <h2 id="instalar-maestria" className="titulo-s text-texto">
+        <h2 id="instalar-maestria" className="cuerpo-l text-texto">
           {T.titulo}
         </h2>
         <p className="cuerpo-s text-texto">{ios ? T.ios : T.detalle}</p>

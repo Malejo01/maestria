@@ -11,7 +11,7 @@ import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { notaDeMejoresIntentos } from '@/lib/dos-poblaciones'
 import { notaConEscala } from '@/lib/nota'
 import { fechaParaMensaje } from '@/lib/compartir-tarea'
-import { MENSAJES_WHATSAPP as M } from '@/lib/textos'
+import { GUARDAR_PROGRESO, MENSAJES_WHATSAPP as M } from '@/lib/textos'
 
 /** Hasta cuántos nombres entran en el mensaje del grupo antes de decir «y N más». */
 export const MAX_NOMBRES = 12
@@ -36,9 +36,23 @@ export function listaDeNombres(nombres: string[]): string {
 const fecha = (hasta: Date | null) => (hasta ? fechaParaMensaje(hasta) : null)
 
 /** «Hola Lu, te recuerdo la tarea de Fracciones para el jueves 12/12:» + el link. */
-export function mensajeRecordatorio({ nombre, tarea, hasta, link }: { nombre: string | null; tarea: string; hasta: Date | null; link: string }): string {
+export function mensajeRecordatorio({
+  nombre,
+  tarea,
+  hasta,
+  link,
+  sugerirCuenta = false,
+}: {
+  nombre: string | null
+  tarea: string
+  hasta: Date | null
+  link: string
+  /** BS0b3 · Para un alumno sin cuenta: una línea corta al final que le sugiere guardar su progreso con Google. */
+  sugerirCuenta?: boolean
+}): string {
   const saludo = M.saludo(nombre ? primerNombre(nombre) : null)
-  return `${saludo}, ${M.recordatorio(tarea.trim(), fecha(hasta))}\n${link}`
+  const mensaje = `${saludo}, ${M.recordatorio(tarea.trim(), fecha(hasta))}\n${link}`
+  return sugerirCuenta ? `${mensaje}\n${GUARDAR_PROGRESO.lineaDeWhatsApp}` : mensaje
 }
 
 /** Un solo mensaje para el chat del grupo, con los nombres de los que faltan. */

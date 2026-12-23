@@ -7,10 +7,11 @@ import { CambiarDeVista } from '@/components/cuenta/cambiar-de-vista'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { getTeacherViewer } from '@/lib/auth-session'
+import { cursosDisponibles } from '@/lib/cursos-institucion-server'
 import { puedeVerLaCoordinacion } from '@/lib/instituciones'
 import { miInstitucion } from '@/lib/instituciones-server'
 import { RUTA_COMO_DAS_CLASES } from '@/lib/navegacion'
-import { INSTITUCION, MI_CUENTA as T } from '@/lib/textos'
+import { CURSOS_INSTITUTO, INSTITUCION, MI_CUENTA as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: T.titulo }
@@ -33,6 +34,14 @@ export default async function MiCuentaPage() {
     return null
   })
 
+  // BZ2: la docente de un instituto, con los cursos disponibles (las dos variables y la 076), ve «Cursos del instituto». Opcional como el de arriba.
+  const conCursos =
+    institucion?.rol === 'docente' &&
+    (await cursosDisponibles().catch((error) => {
+      captureRouteFailure(error, { endpoint: '/cuenta', operation: 'cursos-disponibles' })
+      return false
+    }))
+
   const renglones = [
     { href: RUTA_COMO_DAS_CLASES, icono: GraduationCap, texto: T.comoDasClases, dato: 'data-cuenta-como-das-clases', recorrido: 'cuenta-como-das-clases' },
     { href: '/cuenta/avisos', icono: Mail, texto: T.mails, dato: 'data-cuenta-avisos', recorrido: 'cuenta-avisos' },
@@ -40,6 +49,7 @@ export default async function MiCuentaPage() {
     ...(puedeVerLaCoordinacion(institucion?.rol)
       ? [{ href: '/teacher/institucion', icono: Building2, texto: INSTITUCION.enCuenta, dato: 'data-cuenta-institucion', recorrido: 'cuenta-institucion' }]
       : []),
+    ...(conCursos ? [{ href: '/teacher/institucion/cursos', icono: Building2, texto: CURSOS_INSTITUTO.docente.enCuenta, dato: 'data-cuenta-cursos', recorrido: 'cuenta-cursos' }] : []),
     ...(esAdmin ? [{ href: '/admin', icono: ShieldCheck, texto: T.admin, dato: 'data-cuenta-admin', recorrido: 'cuenta-admin' }] : []),
   ]
 
@@ -75,7 +85,7 @@ export default async function MiCuentaPage() {
       </ul>
 
       <section aria-labelledby="mi-cuenta-vista" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-        <h2 id="mi-cuenta-vista" className="titulo-s text-texto">
+        <h2 id="mi-cuenta-vista" className="cuerpo-l text-texto">
           {T.vista.titulo}
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.vista.detalle}</p>

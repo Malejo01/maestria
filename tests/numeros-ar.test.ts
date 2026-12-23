@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { leerFuente, veredictos } from './lib/fuente'
 
 /**
  * LS362 · Lo que ve la gente lleva coma decimal y punto de miles (es-AR), igual en el servidor y en el navegador:
@@ -9,6 +10,8 @@ import { describe, expect, it } from 'vitest'
  * `Intl.NumberFormat` sin 'es-AR'. Lo que va a Moodle (GIFT/XML pide punto) o se guarda como número queda afuera.
  */
 const RAIZ = path.resolve(__dirname, '..')
+/** CK4 · Un archivo que ya pasó (mismo tamaño y fecha, misma regla) no se vuelve a abrir. */
+const yaBien = veredictos('numeros-ar', __filename)
 
 /** Revisados a mano: son números que se guardan o van a Moodle, o enteros (`toFixed(0)`), no texto con decimales. */
 const TOFIXED_REVISADOS = [
@@ -48,7 +51,11 @@ describe('números en formato argentino (LS362)', () => {
     for (const dir of ['app', 'components', 'lib', 'hooks']) {
       for (const f of archivos(path.join(RAIZ, dir))) {
         const rel = path.relative(RAIZ, f).replace(/\\/g, '/')
-        for (const l of malFormateados(readFileSync(f, 'utf8'), rel)) culpables.push(`${rel}: ${l.slice(0, 110)}`)
+        const firma = yaBien.medir(rel) // antes de leer
+        if (yaBien.pasoYa(rel, firma)) continue
+        const malos = malFormateados(leerFuente(f), rel)
+        for (const l of malos) culpables.push(`${rel}: ${l.slice(0, 110)}`)
+        if (malos.length === 0) yaBien.anotar(rel, firma)
       }
     }
     expect(culpables).toEqual([])

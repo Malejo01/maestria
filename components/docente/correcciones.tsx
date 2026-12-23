@@ -1,14 +1,13 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
-import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { pedirJson } from '@/lib/pedir-json'
+import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
@@ -16,7 +15,7 @@ import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
 import { ENSAYO, SESION_VENCIDA } from '@/lib/textos'
 
 const T = ENSAYO.correcciones
-const CAMPO = 'w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
+const CAMPO = 'w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
 
 /** El borrador en pantalla: un nivel y una devolución por criterio, la nota y la devolución general. */
 interface Borrador {
@@ -90,13 +89,14 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
     setEstado('quieto')
     // LS479 · Con la sesión vencida la nota y las devoluciones siguen en pantalla (el borrador es estado de esta tarjeta): se dice y no se borra.
     if ('error' in r) return setError(r.codigo === CODIGO_SESION_VENCIDA ? SESION_VENCIDA.sinGuardar : T.noSePudoConfirmar)
+    avisarQueCambioLoPendiente()
     onConfirmada()
   }
 
   return (
     <article className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-ensayo={ensayo.respuestaId}>
       <header className="space-y-0.5">
-        <h2 className="titulo-s text-texto">{ensayo.alumno}</h2>
+        <h2 className="cuerpo-l text-texto">{ensayo.alumno}</h2>
         <p className="nota text-texto-suave">
           {ensayo.grupo} · {T.tarea(ensayo.tarea)}
         </p>
@@ -133,7 +133,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
               <legend className="cuerpo-s font-semibold text-texto">{c.criterio}</legend>
               <div className="flex flex-wrap gap-2">
                 {NIVELES.map((n) => (
-                  <label key={n} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-fuerte px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
+                  <label key={n} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-control px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
                     <input type="radio" name={`nivel-${ensayo.respuestaId}-${i}`} value={n} checked={b.niveles[i] === n} onChange={() => cambiarNivel(i, n)} />
                     {T.niveles[n]}
                   </label>
@@ -212,15 +212,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
     return (
       <div className="space-y-2">
         {estadoDelAviso}
-        <EstadoVacio
-          titulo={T.vacio.titulo}
-          detalle={T.vacio.detalle}
-          accion={
-            <Boton asChild variante="secundario">
-              <Link href="/teacher?seccion=tareas">{T.vacio.irATareas}</Link>
-            </Boton>
-          }
-        />
+        <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       </div>
     )
   }

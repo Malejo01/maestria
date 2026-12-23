@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   materias: vi.fn(),
   cookie: vi.fn(),
   invitado: vi.fn(),
+  destino: vi.fn(),
   mostrada: vi.fn(),
   redirect: vi.fn((destino: string) => {
     throw new Error(`NEXT_REDIRECT:${destino}`)
@@ -20,6 +21,7 @@ vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/components/alumno/primera-vez', () => ({ PrimeraVez: () => null }))
 vi.mock('@/components/alumno/mis-aulas', () => ({ MisAulas: (props: unknown) => { h.mostrada(props); return null } }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: h.cookie }) }))
+vi.mock('@/lib/portal-materia-server', () => ({ destinoDelInvitado: h.destino }))
 vi.mock('@/lib/guest-session', () => ({ GUEST_COOKIE_NAME: 'invitado', verifyGuestToken: h.invitado }))
 
 import Pagina from './page'
@@ -33,6 +35,7 @@ beforeEach(() => {
   h.materias.mockResolvedValue(true)
   h.cookie.mockReturnValue(undefined)
   h.invitado.mockResolvedValue(null)
+  h.destino.mockResolvedValue('/aulas')
 })
 
 describe('BK7 · /aulas para el alumno sin grupo y con materias', () => {
@@ -106,5 +109,42 @@ describe('LS69 · /aulas con un traspaso pendiente', () => {
   it('si leer la cookie falla, se sigue como siempre', async () => {
     h.invitado.mockRejectedValue(new Error('x'))
     await expect(Pagina({})).rejects.toThrow('NEXT_REDIRECT:/autodidacta')
+  })
+})
+
+describe('BY1 · el invitado del portal vuelve a su instituto', () => {
+  beforeEach(() => {
+    h.viewer.mockResolvedValue({ id: 'g1', isGuest: true })
+    h.destino.mockResolvedValue('/i/instituto-demo')
+  })
+  it('invitado sin grupos con materia del portal: va a /i/<slug>', async () => {
+    await expect(Pagina({})).rejects.toThrow('NEXT_REDIRECT:/i/instituto-demo')
+    expect(h.destino).toHaveBeenCalledWith('g1')
+  })
+  it('con ?codigo no redirige', async () => {
+    await expect(Pagina({ searchParams: Promise.resolve({ codigo: '1' }) })).resolves.toBeTruthy()
+    expect(h.redirect).not.toHaveBeenCalled()
+  })
+  it('con grupos no redirige', async () => {
+    h.aulas.mockResolvedValue({ classrooms: [{ id: 1 }] })
+    await expect(Pagina({})).resolves.toBeTruthy()
+    expect(h.redirect).not.toHaveBeenCalled()
+  })
+  it('con el portal apagado (el destino es /aulas) no redirige', async () => {
+    h.destino.mockResolvedValue('/aulas')
+    await expect(Pagina({})).resolves.toBeTruthy()
+    expect(h.redirect).not.toHaveBeenCalled()
+  })
+  it('una cuenta no cambia: ni se consulta el destino', async () => {
+    h.viewer.mockResolvedValue({ id: 'u1', isGuest: false })
+    h.materias.mockResolvedValue(false)
+    await expect(Pagina({})).resolves.toBeTruthy()
+    expect(h.destino).not.toHaveBeenCalled()
+    expect(h.redirect).not.toHaveBeenCalled()
+  })
+  it('si leer el destino falla, se queda en /aulas', async () => {
+    h.destino.mockRejectedValue(new Error('x'))
+    await expect(Pagina({})).resolves.toBeTruthy()
+    expect(h.redirect).not.toHaveBeenCalled()
   })
 })

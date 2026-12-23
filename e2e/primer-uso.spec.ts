@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { contestarPreguntaDelArchivo, entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * O13 → P5 · El primer uso de un docente nuevo, de "¿Cómo entrás?" a la
@@ -16,7 +17,7 @@ import { esperarHidratacion } from './az-ayudas'
  * Sin la variable, se salta. Deja capturas en docs/capturas/p5-primer-uso/.
  */
 const ID = process.env.PRIMER_USO_ID ?? ''
-const DIR = 'docs/capturas/p5-primer-uso'
+const DIR = carpetaDeCapturas('p5-primer-uso')
 const sello = marca()
 const MATERIA = `P5 · Geografía ${sello}`
 

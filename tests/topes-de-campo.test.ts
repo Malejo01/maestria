@@ -29,6 +29,14 @@ const propiedad = (archivo: string, objeto: string, clave: string): Valor => ({
 const ADMIN = 'Pantalla de admin: sus rutas (/api/admin/**) tienen su propia validación y quedan fuera de LS404.'
 
 const TABLA: Record<string, Fila> = {
+  // ─── Cursos del instituto (BZ2) ────────────────────────────────────────────────
+  'components/institucion/cursos-docente.tsx|LARGO_MAXIMO_NOMBRE_DE_CURSO': {
+    cliente: constante('lib/cursos-institucion.ts', 'LARGO_MAXIMO_NOMBRE_DE_CURSO'),
+    servidores: [{ campo: 'nombre del curso', valor: constante('lib/cursos-institucion.ts', 'LARGO_MAXIMO_NOMBRE_DE_CURSO'), aplicadoEn: { archivo: 'app/api/teacher/institucion/cursos/route.ts', contiene: '.max(LARGO_MAXIMO_NOMBRE_DE_CURSO)' } }],
+  },
+  // CN2 · «Buscar por nombre» del seguimiento del curso: filtra en el cliente las filas que ya se ven.
+  'components/institucion/cursos-de-la-coordinacion.tsx|80': { fuera: 'CP2 · Filtro de búsqueda de la coordinación: se aplica en el navegador sobre filas ya cargadas; no se manda ni se guarda.' },
+  'components/institucion/seguimiento/seguimiento-del-curso.tsx|80': { fuera: 'Filtro de búsqueda del seguimiento del curso: se aplica en el navegador sobre filas ya cargadas; no se manda ni se guarda.' },
   // ─── Docente ───────────────────────────────────────────────────────────────
   'components/docente/agregar-alumno.tsx|80': {
     cuenta: 2,
@@ -171,7 +179,10 @@ const TABLA: Record<string, Fila> = {
     cliente: 120,
     servidores: [{ campo: 'nombre de la materia personal', valor: { archivo: 'lib/autodidacta-server.ts', patron: /limpio\.length <= (\d+) \? limpio/ }, aplicadoEn: { archivo: 'lib/autodidacta-server.ts', contiene: 'nombreDeMateriaValido' } }],
   },
-  'app/(app)/autodidacta/page.tsx|120': { fuera: 'Nombre de la materia personal al crearla desde el programa: lo valida `nombreDeMateriaValido` (la misma que cambiar-nombre).' },
+  'app/(app)/autodidacta/autodidacta-cliente.tsx|120': { fuera: 'Nombre de la materia personal al crearla desde el programa: lo valida `nombreDeMateriaValido` (la misma que cambiar-nombre).' },
+  'app/(app)/autodidacta/autodidacta-cliente.tsx|LARGO_MAXIMO_DE_TEMAS_ESCRITOS': { fuera: 'CN1: los temas escritos se leen en el navegador (sin IA ni red) y se topan ahí a 30 unidades, 200 temas y 120 caracteres; la ruta de materias los vuelve a topar (más holgado, 500 temas y 300 caracteres, porque también recibe lo que lee un archivo).' },
+  'components/autodidacta/sumar-temas.tsx|LARGO_MAXIMO_DE_TEMAS_ESCRITOS': { fuera: 'CO1: los temas escritos se leen en el navegador (la lectura de CN1) y llegan al servidor ya partidos: la ruta los topa a 500 temas en total, 30 unidades y 300 caracteres por nombre, los de la creación.' },
+  'components/autodidacta/sumar-temas.tsx|TOPES_PARA_SUMAR.nombre': { fuera: 'CO1: nombre de la unidad nueva; la ruta (pedidoParaSumar) y `sumarTemas` lo topan con el mismo TOPES_PARA_SUMAR.nombre (300), el de la creación.' },
   'components/entrada/ingreso-con-email.tsx|7': { fuera: 'Código de ingreso por mail: se valida a otra medida en la entrada, no es un texto que se guarde.' },
   'components/pagos/resumen-de-pago.tsx|40': { fuera: 'Código promocional: se busca en la tabla de códigos, no se guarda lo escrito.' },
   // ─── Admin ─────────────────────────────────────────────────────────────────

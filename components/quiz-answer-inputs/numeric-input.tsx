@@ -131,7 +131,7 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
         aria-describedby={noSeEntiende ? idError : !hasText && !submitted ? idAyuda : undefined}
         className={cn(
           'w-full p-4 rounded-lg border-2 bg-superficie-tarjeta/80 cuerpo-l font-bold text-center transition-all',
-          !submitted && !noSeEntiende && 'border-borde focus:border-accion',
+          !submitted && !noSeEntiende && 'border-borde-control focus:border-accion',
           !submitted && noSeEntiende && 'border-flojo focus:border-flojo',
           submitted && isCorrect && 'border-logrado bg-logrado-fondo border-4',
           submitted && isCorrect === false && 'border-flojo bg-flojo/10 border-4'

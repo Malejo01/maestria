@@ -53,7 +53,7 @@ export function ArchivoDelPrograma({
       />
       <label
         htmlFor={id}
-        className="cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 font-bold text-texto hover:border-texto peer-focus-visible:ring-2 peer-focus-visible:ring-foco peer-disabled:pointer-events-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        className="cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borde-control bg-superficie-tarjeta px-3 font-bold text-texto hover:border-texto peer-focus-visible:ring-2 peer-focus-visible:ring-foco peer-disabled:pointer-events-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
       >
         {T.elegirPrograma}
       </label>

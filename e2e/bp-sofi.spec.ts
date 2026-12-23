@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { ALUMNA, entrarComo, IA_REAL, marca, sqlDeStaging } from './ayudas'
 import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, segundos, vigilar } from './bp-ayudas'
 import { AUTODIDACTA, TRABAJO_PRACTICO } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BP2 · Sofi (17), de punta a punta y con IA REAL (Haiku genera, Sonnet verifica). Cuesta unos USD 0,35.
@@ -32,7 +33,7 @@ test('BP · Sofi (17): sin declarar, diagnóstico sin nota, práctica, TP y la d
   const t0 = Date.now()
   const { consola, cincoXX } = vigilar(page)
   const medidas: Record<string, unknown> = { persona: 'Sofi (17)', ancho: VIEWPORT.width, iaReal: true }
-  const foto = (nombre: string) => page.screenshot({ path: `docs/capturas/bp/sofi/${nombre}-390.png` })
+  const foto = (nombre: string) => page.screenshot({ path: carpetaDeCapturas(`bp/sofi/${nombre}-390.png`) })
 
   await entrarComo(page, ALUMNA)
   const sql = await sqlDeStaging()
@@ -82,7 +83,7 @@ test('BP · Sofi (17): sin declarar, diagnóstico sin nota, práctica, TP y la d
   await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
   t = Date.now()
   await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
-  await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 2 })).toBeVisible({ timeout: 180_000 })
+  await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 1 })).toBeVisible({ timeout: 180_000 })
   medidas.segundosHastaLasConsignas = segundos(t)
   const consignas = page.getByRole('textbox', { name: /^Consigna \d+ de \d+/ })
   const cuantas = await consignas.count()

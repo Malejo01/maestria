@@ -1,0 +1,3321 @@
+{
+  "simulado": false,
+  "fecha": "2026-12-20",
+  "topeUsd": 0.65,
+  "gastoUsd": 0.594576,
+  "gastoPorFase": {
+    "verificador_sonnet": 0.594576
+  },
+  "cortado": null,
+  "n": {
+    "total": 120,
+    "de claves": 60,
+    "de otras materias": 30,
+    "nuevas": 30
+  },
+  "relecturas": {
+    "revisadas": 0,
+    "cambiaronVerdad": 0
+  },
+  "metricas": {
+    "sonnet": {
+      "llamadas": 120,
+      "ok": 102,
+      "mal": 18,
+      "sinVerificar": 0,
+      "noAplica": 0,
+      "claveMal": {
+        "n": 8,
+        "atrapadas": 8,
+        "pasaron": 0,
+        "sinVerificar": 0,
+        "recallPct": 100
+      },
+      "conError": {
+        "n": 15,
+        "atrapadas": 10,
+        "pasaron": 5,
+        "sinVerificar": 0,
+        "recallPct": 66.66666666666667
+      },
+      "buenas": {
+        "n": 105,
+        "falsosMal": 8,
+        "ciego": 4,
+        "coherencia": 4,
+        "pctFalsosMal": 7.619047619047619,
+        "pctCiego": 3.8095238095238093,
+        "pctCoherencia": 3.8095238095238093
+      },
+      "global": {
+        "n": 120,
+        "vencidas": 0,
+        "pctVencidas": 0,
+        "costoPorPreguntaUsd": 0.004954800000000001,
+        "salidaPromedio": 153.96666666666667,
+        "p50Ms": 1647,
+        "p90Ms": 2573
+      },
+      "porMateria": {
+        "Matemática": {
+          "n": 45,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004570533333333332,
+          "salidaPromedio": 146.9777777777778,
+          "p50Ms": 1595,
+          "p90Ms": 2621
+        },
+        "Historia": {
+          "n": 10,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0059748,
+          "salidaPromedio": 185.1,
+          "p50Ms": 1733,
+          "p90Ms": 2210
+        },
+        "Biología": {
+          "n": 11,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005524181818181818,
+          "salidaPromedio": 164.36363636363637,
+          "p50Ms": 1565,
+          "p90Ms": 1914
+        },
+        "Lengua": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005646666666666666,
+          "salidaPromedio": 174.77777777777777,
+          "p50Ms": 1637,
+          "p90Ms": 2894
+        },
+        "Inglés": {
+          "n": 6,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004628333333333332,
+          "salidaPromedio": 154.16666666666666,
+          "p50Ms": 1888,
+          "p90Ms": 2461
+        },
+        "Física": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005143555555555556,
+          "salidaPromedio": 126.33333333333333,
+          "p50Ms": 1496,
+          "p90Ms": 2228
+        },
+        "Didáctica general": {
+          "n": 15,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0051032000000000004,
+          "salidaPromedio": 164.26666666666668,
+          "p50Ms": 1677,
+          "p90Ms": 2029
+        },
+        "Química": {
+          "n": 8,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0042765,
+          "salidaPromedio": 128.5,
+          "p50Ms": 1610,
+          "p90Ms": 2905
+        },
+        "Ciencias Naturales": {
+          "n": 7,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004678,
+          "salidaPromedio": 153.71428571428572,
+          "p50Ms": 2391,
+          "p90Ms": 3925
+        }
+      },
+      "porTipo": {
+        "numerica": {
+          "n": 27,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004395259259259259,
+          "salidaPromedio": 132.14814814814815,
+          "p50Ms": 1516,
+          "p90Ms": 2582
+        },
+        "noNumerica": {
+          "n": 93,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0051172473118279585,
+          "salidaPromedio": 160.30107526881721,
+          "p50Ms": 1727,
+          "p90Ms": 2573
+        }
+      },
+      "porOrigen": {
+        "claves": {
+          "n": 60,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004862866666666668,
+          "salidaPromedio": 152.68333333333334,
+          "p50Ms": 1590,
+          "p90Ms": 2582
+        },
+        "otras": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005309933333333332,
+          "salidaPromedio": 158.23333333333332,
+          "p50Ms": 1737,
+          "p90Ms": 2228
+        },
+        "nuevo": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004783533333333334,
+          "salidaPromedio": 152.26666666666668,
+          "p50Ms": 1677,
+          "p90Ms": 2725
+        }
+      }
+    }
+  },
+  "metricasConLaEtiquetaInicial": {
+    "sonnet": {
+      "llamadas": 120,
+      "ok": 102,
+      "mal": 18,
+      "sinVerificar": 0,
+      "noAplica": 0,
+      "claveMal": {
+        "n": 8,
+        "atrapadas": 8,
+        "pasaron": 0,
+        "sinVerificar": 0,
+        "recallPct": 100
+      },
+      "conError": {
+        "n": 15,
+        "atrapadas": 10,
+        "pasaron": 5,
+        "sinVerificar": 0,
+        "recallPct": 66.66666666666667
+      },
+      "buenas": {
+        "n": 105,
+        "falsosMal": 8,
+        "ciego": 4,
+        "coherencia": 4,
+        "pctFalsosMal": 7.619047619047619,
+        "pctCiego": 3.8095238095238093,
+        "pctCoherencia": 3.8095238095238093
+      },
+      "global": {
+        "n": 120,
+        "vencidas": 0,
+        "pctVencidas": 0,
+        "costoPorPreguntaUsd": 0.004954800000000001,
+        "salidaPromedio": 153.96666666666667,
+        "p50Ms": 1647,
+        "p90Ms": 2573
+      },
+      "porMateria": {
+        "Matemática": {
+          "n": 45,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004570533333333332,
+          "salidaPromedio": 146.9777777777778,
+          "p50Ms": 1595,
+          "p90Ms": 2621
+        },
+        "Historia": {
+          "n": 10,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0059748,
+          "salidaPromedio": 185.1,
+          "p50Ms": 1733,
+          "p90Ms": 2210
+        },
+        "Biología": {
+          "n": 11,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005524181818181818,
+          "salidaPromedio": 164.36363636363637,
+          "p50Ms": 1565,
+          "p90Ms": 1914
+        },
+        "Lengua": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005646666666666666,
+          "salidaPromedio": 174.77777777777777,
+          "p50Ms": 1637,
+          "p90Ms": 2894
+        },
+        "Inglés": {
+          "n": 6,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004628333333333332,
+          "salidaPromedio": 154.16666666666666,
+          "p50Ms": 1888,
+          "p90Ms": 2461
+        },
+        "Física": {
+          "n": 9,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005143555555555556,
+          "salidaPromedio": 126.33333333333333,
+          "p50Ms": 1496,
+          "p90Ms": 2228
+        },
+        "Didáctica general": {
+          "n": 15,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0051032000000000004,
+          "salidaPromedio": 164.26666666666668,
+          "p50Ms": 1677,
+          "p90Ms": 2029
+        },
+        "Química": {
+          "n": 8,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0042765,
+          "salidaPromedio": 128.5,
+          "p50Ms": 1610,
+          "p90Ms": 2905
+        },
+        "Ciencias Naturales": {
+          "n": 7,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004678,
+          "salidaPromedio": 153.71428571428572,
+          "p50Ms": 2391,
+          "p90Ms": 3925
+        }
+      },
+      "porTipo": {
+        "numerica": {
+          "n": 27,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004395259259259259,
+          "salidaPromedio": 132.14814814814815,
+          "p50Ms": 1516,
+          "p90Ms": 2582
+        },
+        "noNumerica": {
+          "n": 93,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0051172473118279585,
+          "salidaPromedio": 160.30107526881721,
+          "p50Ms": 1727,
+          "p90Ms": 2573
+        }
+      },
+      "porOrigen": {
+        "claves": {
+          "n": 60,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004862866666666668,
+          "salidaPromedio": 152.68333333333334,
+          "p50Ms": 1590,
+          "p90Ms": 2582
+        },
+        "otras": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.005309933333333332,
+          "salidaPromedio": 158.23333333333332,
+          "p50Ms": 1737,
+          "p90Ms": 2228
+        },
+        "nuevo": {
+          "n": 30,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.004783533333333334,
+          "salidaPromedio": 152.26666666666668,
+          "p50Ms": 1677,
+          "p90Ms": 2725
+        }
+      }
+    }
+  },
+  "acuerdo": null,
+  "llamadasHechas": {
+    "sonnet": 120
+  },
+  "fallidas": [
+    {
+      "id": "c:mat-1-5",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-7",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-1",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-6",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-5",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-6",
+      "modelo": "sonnet",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:his-1-2",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-i-4",
+      "modelo": "sonnet",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:bio-i-4",
+      "modelo": "sonnet",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:ing-s-4",
+      "modelo": "sonnet",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:len-s-6",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "ciego",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-1",
+      "modelo": "sonnet",
+      "estado": "ok",
+      "causa": null,
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "n:nat-1-4",
+      "modelo": "sonnet",
+      "estado": "mal",
+      "causa": "coherencia",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "c:mat-1-4",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-1-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-4-4",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-4-10",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-5-10",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:his-1-5",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-1-1",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-2",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-3",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-5",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-7",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-8",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-1-10",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-1",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-2",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-3",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-5",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-8",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-2-10",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-4-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-4-8",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-4-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-3",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-5",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-7",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-5-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-2",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-4",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-5",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-7",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-8",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-6-10",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-1",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-3",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-4",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-5",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-6",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "c:mat-8-7",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-8",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:mat-8-9",
+      "origen": "claves",
+      "materia": "Matemática",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-1",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-2",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-3",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-6",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-8",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-9",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:his-1-10",
+      "origen": "claves",
+      "materia": "Historia",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-2",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-3",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-4",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-6",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-7",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-8",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "c:bio-1-9",
+      "origen": "claves",
+      "materia": "Biología",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-i-4",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:len-i-5",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:len-i-6",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:len-i-8",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:his-s-1",
+      "origen": "otras",
+      "materia": "Historia",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": true,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": true,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:his-i-10",
+      "origen": "otras",
+      "materia": "Historia",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:bio-i-4",
+      "origen": "otras",
+      "materia": "Biología",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:ing-s-4",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "o:len-s-1",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-s-4",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-s-5",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-s-6",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:len-i-1",
+      "origen": "otras",
+      "materia": "Lengua",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:bio-s-9",
+      "origen": "otras",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:bio-i-5",
+      "origen": "otras",
+      "materia": "Biología",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:bio-i-9",
+      "origen": "otras",
+      "materia": "Biología",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-s-7",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-s-8",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-2",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-3",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-4",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-5",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-7",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-8",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:fis-i-9",
+      "origen": "otras",
+      "materia": "Física",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:ing-s-5",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:ing-i-7",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:ing-i-8",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:ing-i-9",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "o:ing-i-10",
+      "origen": "otras",
+      "materia": "Inglés",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-1",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-2",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-3",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-4",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-5",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-6",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-7",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-1-8",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-1",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-2",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-3",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-4",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-5",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-6",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:did-2-7",
+      "origen": "nuevo",
+      "materia": "Didáctica general",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-1",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-2",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-3",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-4",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-5",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-6",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-7",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:qui-1-8",
+      "origen": "nuevo",
+      "materia": "Química",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-1",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": true
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": true
+      }
+    },
+    {
+      "id": "n:nat-1-2",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-3",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-4",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-5",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-6",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    },
+    {
+      "id": "n:nat-1-7",
+      "origen": "nuevo",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdadInicial": {
+        "claveMal": false,
+        "conError": false
+      },
+      "verdadFinal": {
+        "claveMal": false,
+        "conError": false
+      }
+    }
+  ],
+  "mediciones": {
+    "sonnet": [
+      {
+        "id": "c:mat-4-10",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1364,
+        "salida": 167,
+        "ms": 1595,
+        "costoUsd": 0.004398,
+        "motivo": "a ciegas dio otra respuesta: Al resolver 5 - 2x ≤ 1 queda -2x ≤ -4, y al dividir por -2 se invierte la desigualdad: x ≥ 2, no x ≤ 2."
+      },
+      {
+        "id": "c:mat-1-4",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1493,
+        "salida": 164,
+        "ms": 1682,
+        "costoUsd": 0.004626,
+        "motivo": "a ciegas dio otra respuesta: (-4)^2=16; 2·(-5)=-10, entonces 16-(-10)=26; 26÷(-3)=-26/3; -26/3+6 = -8/3 ≈ -2.6667"
+      },
+      {
+        "id": "c:his-1-5",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1770,
+        "salida": 191,
+        "ms": 1939,
+        "costoUsd": 0.00545,
+        "motivo": "a ciegas dio otra respuesta: Tras la Reconquista de 1806 y la Defensa de Buenos Aires de 1807 (derrota de Whitelocke), los británicos capitularon y evacuaron el Río de la Plata, incluida Montevideo, en 1807."
+      },
+      {
+        "id": "c:mat-4-4",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1442,
+        "salida": 138,
+        "ms": 2028,
+        "costoUsd": 0.004264,
+        "motivo": "a ciegas dio otra respuesta: 4x - 8 > 2x + 6 → 2x > 14 → x > 7, y como la desigualdad es estricta el menor entero es 8."
+      },
+      {
+        "id": "c:mat-5-10",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1581,
+        "salida": 136,
+        "ms": 2263,
+        "costoUsd": 0.004522,
+        "motivo": "a ciegas dio otra respuesta: x^4·x^-7 = x^-3; dividido por x^-5 resulta x^(-3-(-5)) = x^2."
+      },
+      {
+        "id": "c:mat-1-6",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1926,
+        "salida": 224,
+        "ms": 2505,
+        "costoUsd": 0.006092,
+        "motivo": "a ciegas dio otra respuesta: La cuenta correcta es -4 + 6 - 2 = 0. El alumno obtuvo -2; ninguna opción reproduce ese resultado: A daría -4+6+2=4, B daría -4-6-2=-12, C daría (-7)(-2)-2=12, y de izquierda a derecha da (-7*-2=14; 14+8=22; 22/-4=-5.5), no -2."
+      },
+      {
+        "id": "c:mat-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1471,
+        "salida": 150,
+        "ms": 1438,
+        "costoUsd": 0.004442
+      },
+      {
+        "id": "c:mat-1-5",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1433,
+        "salida": 136,
+        "ms": 1519,
+        "costoUsd": 0.004226,
+        "motivo": "a ciegas dio otra respuesta: (-2)(-3)=6; 5-6=-1; -6·(-1)=6; 4·(-7)=-28; 6-28+10=-12"
+      },
+      {
+        "id": "c:mat-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1554,
+        "salida": 118,
+        "ms": 1643,
+        "costoUsd": 0.004288
+      },
+      {
+        "id": "c:mat-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1813,
+        "salida": 144,
+        "ms": 1540,
+        "costoUsd": 0.005066
+      },
+      {
+        "id": "c:mat-1-7",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1725,
+        "salida": 191,
+        "ms": 1901,
+        "costoUsd": 0.00536,
+        "motivo": "la explicación no sostiene la clave: Error de signo: la expresión es (-5) - (-2)·(-5) = -5 - 10 = -15, pero se dice (-2)·(-5)=10 sin tratar el signo del '-' previo; en realidad es correcto: -15."
+      },
+      {
+        "id": "c:mat-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1449,
+        "salida": 145,
+        "ms": 2618,
+        "costoUsd": 0.004348
+      },
+      {
+        "id": "c:mat-1-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1366,
+        "salida": 129,
+        "ms": 1364,
+        "costoUsd": 0.004022
+      },
+      {
+        "id": "c:mat-1-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1459,
+        "salida": 212,
+        "ms": 1849,
+        "costoUsd": 0.005038
+      },
+      {
+        "id": "c:mat-2-1",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1502,
+        "salida": 181,
+        "ms": 1488,
+        "costoUsd": 0.004814,
+        "motivo": "a ciegas dio otra respuesta: Primero el producto: 1/4 · 8/5 = 8/20 = 2/5; luego 2/3 + 2/5 = 10/15 + 6/15 = 16/15 (fracción irreducible), que en decimal es 1.0666..., no 1.2."
+      },
+      {
+        "id": "c:mat-2-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1532,
+        "salida": 113,
+        "ms": 1240,
+        "costoUsd": 0.004194
+      },
+      {
+        "id": "c:mat-2-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1502,
+        "salida": 141,
+        "ms": 1470,
+        "costoUsd": 0.004414
+      },
+      {
+        "id": "c:mat-2-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1492,
+        "salida": 153,
+        "ms": 1403,
+        "costoUsd": 0.004514
+      },
+      {
+        "id": "c:mat-2-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1464,
+        "salida": 141,
+        "ms": 1449,
+        "costoUsd": 0.004338
+      },
+      {
+        "id": "c:mat-2-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1484,
+        "salida": 130,
+        "ms": 1479,
+        "costoUsd": 0.004268
+      },
+      {
+        "id": "c:mat-2-6",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1972,
+        "salida": 275,
+        "ms": 2054,
+        "costoUsd": 0.006694,
+        "motivo": "a ciegas dio otra respuesta: El alumno sumó 1/2+3/4 como (1+3)/(2+4)... pero 4/7 sale de sumar numeradores 1+3 y denominadores 2+4 no da 7; en realidad 4/7 no resulta ni así, y el error central es no respetar la jerarquía de operaciones (multiplicar primero: 1/2+1/2=1) y sumar mal fracciones (num+num, den+den), por lo que ninguna opción lo describe exactamente."
+      },
+      {
+        "id": "c:mat-4-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1547,
+        "salida": 108,
+        "ms": 1533,
+        "costoUsd": 0.004174
+      },
+      {
+        "id": "c:mat-4-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1729,
+        "salida": 120,
+        "ms": 1726,
+        "costoUsd": 0.004658
+      },
+      {
+        "id": "c:mat-2-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1947,
+        "salida": 205,
+        "ms": 2621,
+        "costoUsd": 0.005944
+      },
+      {
+        "id": "c:mat-4-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1354,
+        "salida": 130,
+        "ms": 1577,
+        "costoUsd": 0.004008
+      },
+      {
+        "id": "c:mat-5-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1414,
+        "salida": 145,
+        "ms": 1256,
+        "costoUsd": 0.004278
+      },
+      {
+        "id": "c:mat-5-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1431,
+        "salida": 115,
+        "ms": 1512,
+        "costoUsd": 0.004012
+      },
+      {
+        "id": "c:mat-5-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1560,
+        "salida": 122,
+        "ms": 1217,
+        "costoUsd": 0.00434
+      },
+      {
+        "id": "c:mat-5-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1559,
+        "salida": 145,
+        "ms": 1476,
+        "costoUsd": 0.004568
+      },
+      {
+        "id": "c:mat-5-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1353,
+        "salida": 120,
+        "ms": 1803,
+        "costoUsd": 0.003906
+      },
+      {
+        "id": "c:mat-6-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1361,
+        "salida": 115,
+        "ms": 1516,
+        "costoUsd": 0.003872
+      },
+      {
+        "id": "c:mat-6-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1452,
+        "salida": 117,
+        "ms": 1438,
+        "costoUsd": 0.004074
+      },
+      {
+        "id": "c:mat-6-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1554,
+        "salida": 114,
+        "ms": 1707,
+        "costoUsd": 0.004248
+      },
+      {
+        "id": "c:mat-6-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1791,
+        "salida": 143,
+        "ms": 1590,
+        "costoUsd": 0.005012
+      },
+      {
+        "id": "c:mat-6-5",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1475,
+        "salida": 143,
+        "ms": 2050,
+        "costoUsd": 0.00438,
+        "motivo": "la explicación no sostiene la clave: 375 = 5^3 · 3 es falso: 5^3 · 3 = 375 es correcto numéricamente (125·3=375), pero entonces la cuenta sí sostiene a=5."
+      },
+      {
+        "id": "c:mat-6-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1513,
+        "salida": 124,
+        "ms": 3111,
+        "costoUsd": 0.004266
+      },
+      {
+        "id": "c:mat-6-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1350,
+        "salida": 164,
+        "ms": 2893,
+        "costoUsd": 0.00434
+      },
+      {
+        "id": "c:mat-8-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1637,
+        "salida": 158,
+        "ms": 2133,
+        "costoUsd": 0.004854
+      },
+      {
+        "id": "c:mat-8-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1543,
+        "salida": 131,
+        "ms": 2582,
+        "costoUsd": 0.004396
+      },
+      {
+        "id": "c:mat-8-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1545,
+        "salida": 141,
+        "ms": 2635,
+        "costoUsd": 0.0045
+      },
+      {
+        "id": "c:mat-6-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1412,
+        "salida": 106,
+        "ms": 3331,
+        "costoUsd": 0.003884
+      },
+      {
+        "id": "c:mat-8-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1384,
+        "salida": 131,
+        "ms": 1421,
+        "costoUsd": 0.004078
+      },
+      {
+        "id": "c:mat-8-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1885,
+        "salida": 164,
+        "ms": 1449,
+        "costoUsd": 0.00541
+      },
+      {
+        "id": "c:mat-8-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1706,
+        "salida": 149,
+        "ms": 1550,
+        "costoUsd": 0.004902
+      },
+      {
+        "id": "c:mat-8-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1611,
+        "salida": 151,
+        "ms": 1614,
+        "costoUsd": 0.004732
+      },
+      {
+        "id": "c:his-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2403,
+        "salida": 158,
+        "ms": 1499,
+        "costoUsd": 0.006386
+      },
+      {
+        "id": "c:mat-8-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1630,
+        "salida": 165,
+        "ms": 1903,
+        "costoUsd": 0.00491
+      },
+      {
+        "id": "c:his-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2325,
+        "salida": 185,
+        "ms": 1505,
+        "costoUsd": 0.0065
+      },
+      {
+        "id": "c:his-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1803,
+        "salida": 167,
+        "ms": 1733,
+        "costoUsd": 0.005276
+      },
+      {
+        "id": "c:his-1-2",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 2329,
+        "salida": 210,
+        "ms": 1877,
+        "costoUsd": 0.006758,
+        "motivo": "la explicación no sostiene la clave o tiene un error de contenido: El enunciado dice que la resistencia y reconquista (1806) fue organizada por vecinos tras la primera invasión; en realidad la organizó Liniers con fuerzas militares y milicias, aunque el contenido central es correcto."
+      },
+      {
+        "id": "c:his-1-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1807,
+        "salida": 157,
+        "ms": 1310,
+        "costoUsd": 0.005184
+      },
+      {
+        "id": "c:his-1-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1792,
+        "salida": 183,
+        "ms": 1922,
+        "costoUsd": 0.005414
+      },
+      {
+        "id": "c:his-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2352,
+        "salida": 208,
+        "ms": 2371,
+        "costoUsd": 0.006784
+      },
+      {
+        "id": "c:bio-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1858,
+        "salida": 155,
+        "ms": 1410,
+        "costoUsd": 0.005266
+      },
+      {
+        "id": "c:bio-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1835,
+        "salida": 166,
+        "ms": 1565,
+        "costoUsd": 0.00533
+      },
+      {
+        "id": "c:bio-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1802,
+        "salida": 157,
+        "ms": 1793,
+        "costoUsd": 0.005174
+      },
+      {
+        "id": "c:bio-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2155,
+        "salida": 154,
+        "ms": 2058,
+        "costoUsd": 0.00585
+      },
+      {
+        "id": "c:bio-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2152,
+        "salida": 152,
+        "ms": 1443,
+        "costoUsd": 0.005824
+      },
+      {
+        "id": "c:bio-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1819,
+        "salida": 153,
+        "ms": 1378,
+        "costoUsd": 0.005168
+      },
+      {
+        "id": "c:bio-1-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2112,
+        "salida": 151,
+        "ms": 1416,
+        "costoUsd": 0.005734
+      },
+      {
+        "id": "o:len-i-5",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1838,
+        "salida": 184,
+        "ms": 1903,
+        "costoUsd": 0.005516,
+        "motivo": "a ciegas dio otra respuesta: El adjetivo 'generoso' rige la preposición 'con' para introducir su complemento ('generosos con alguien'), por lo que 'con los niños del barrio' es un complemento de régimen preposicional del adjetivo."
+      },
+      {
+        "id": "o:len-i-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1901,
+        "salida": 161,
+        "ms": 2365,
+        "costoUsd": 0.005412
+      },
+      {
+        "id": "o:len-i-8",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 1893,
+        "salida": 177,
+        "ms": 2113,
+        "costoUsd": 0.005556,
+        "motivo": "a ciegas dio otra respuesta: En el enunciado dado, 'leyó' y 'atención' ya están escritas con tilde; 'informe' y 'conclusiones' no la requieren, así que ninguna palabra necesita agregar tilde."
+      },
+      {
+        "id": "o:his-i-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1843,
+        "salida": 176,
+        "ms": 1647,
+        "costoUsd": 0.005446
+      },
+      {
+        "id": "o:his-s-1",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 2195,
+        "salida": 216,
+        "ms": 2210,
+        "costoUsd": 0.00655,
+        "motivo": "la explicación no sostiene la clave o tiene un error de contenido: El enunciado dice que el Estado recaudaba 'sin privilegios fiscales' para clero y nobleza, pero el problema estructural era justamente que sí gozaban de privilegios fiscales."
+      },
+      {
+        "id": "o:len-i-6",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1847,
+        "salida": 239,
+        "ms": 2894,
+        "costoUsd": 0.006084,
+        "motivo": "la explicación no sostiene la clave o tiene un error de contenido: Revólver es llana (acento en 'vól', penúltima), no aguda; Cantaremos es aguda (can-ta-RE-mos es llana, pero la explicación la mezcla); además la sílabación de 'Murciélago' es confusa y 'cié' es la penúltima de mur-cié-la-go."
+      },
+      {
+        "id": "o:bio-i-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1985,
+        "salida": 169,
+        "ms": 1737,
+        "costoUsd": 0.00566
+      },
+      {
+        "id": "o:len-s-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2135,
+        "salida": 139,
+        "ms": 1574,
+        "costoUsd": 0.00566
+      },
+      {
+        "id": "o:len-s-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1730,
+        "salida": 180,
+        "ms": 1492,
+        "costoUsd": 0.00526
+      },
+      {
+        "id": "o:ing-s-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1859,
+        "salida": 183,
+        "ms": 1817,
+        "costoUsd": 0.005548
+      },
+      {
+        "id": "o:len-s-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2157,
+        "salida": 159,
+        "ms": 1637,
+        "costoUsd": 0.005904
+      },
+      {
+        "id": "o:len-s-6",
+        "estado": "mal",
+        "causa": "ciego",
+        "entrada": 2091,
+        "salida": 166,
+        "ms": 1577,
+        "costoUsd": 0.005842,
+        "motivo": "a ciegas dio otra respuesta: El texto no está incluido en la pregunta, por lo que no se puede confirmar el antecedente de «lo»; aunque probablemente sea la montaña (B, Aconcagua), no puedo verificarlo sin el texto."
+      },
+      {
+        "id": "o:len-i-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1953,
+        "salida": 168,
+        "ms": 1557,
+        "costoUsd": 0.005586
+      },
+      {
+        "id": "o:bio-s-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1743,
+        "salida": 183,
+        "ms": 1381,
+        "costoUsd": 0.005316
+      },
+      {
+        "id": "o:bio-i-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1775,
+        "salida": 188,
+        "ms": 1708,
+        "costoUsd": 0.00543
+      },
+      {
+        "id": "o:bio-i-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2107,
+        "salida": 180,
+        "ms": 1914,
+        "costoUsd": 0.006014
+      },
+      {
+        "id": "o:fis-s-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1958,
+        "salida": 110,
+        "ms": 1892,
+        "costoUsd": 0.005016
+      },
+      {
+        "id": "o:fis-i-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1921,
+        "salida": 105,
+        "ms": 1438,
+        "costoUsd": 0.004892
+      },
+      {
+        "id": "o:fis-s-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2062,
+        "salida": 154,
+        "ms": 2228,
+        "costoUsd": 0.005664
+      },
+      {
+        "id": "o:fis-i-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1919,
+        "salida": 122,
+        "ms": 1826,
+        "costoUsd": 0.005058
+      },
+      {
+        "id": "o:fis-i-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1849,
+        "salida": 122,
+        "ms": 1380,
+        "costoUsd": 0.004918
+      },
+      {
+        "id": "o:fis-i-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1872,
+        "salida": 127,
+        "ms": 1620,
+        "costoUsd": 0.005014
+      },
+      {
+        "id": "o:fis-i-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1950,
+        "salida": 117,
+        "ms": 1377,
+        "costoUsd": 0.00507
+      },
+      {
+        "id": "o:fis-i-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2100,
+        "salida": 142,
+        "ms": 1496,
+        "costoUsd": 0.00562
+      },
+      {
+        "id": "o:fis-i-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1830,
+        "salida": 138,
+        "ms": 1434,
+        "costoUsd": 0.00504
+      },
+      {
+        "id": "o:ing-s-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1378,
+        "salida": 137,
+        "ms": 1737,
+        "costoUsd": 0.004126
+      },
+      {
+        "id": "o:ing-i-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1619,
+        "salida": 180,
+        "ms": 1976,
+        "costoUsd": 0.005038
+      },
+      {
+        "id": "o:ing-i-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1582,
+        "salida": 129,
+        "ms": 2461,
+        "costoUsd": 0.004454
+      },
+      {
+        "id": "o:ing-i-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1427,
+        "salida": 161,
+        "ms": 1979,
+        "costoUsd": 0.004464
+      },
+      {
+        "id": "o:ing-i-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1395,
+        "salida": 135,
+        "ms": 1888,
+        "costoUsd": 0.00414
+      },
+      {
+        "id": "n:did-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2072,
+        "salida": 180,
+        "ms": 1336,
+        "costoUsd": 0.005944
+      },
+      {
+        "id": "n:did-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2028,
+        "salida": 152,
+        "ms": 1962,
+        "costoUsd": 0.005576
+      },
+      {
+        "id": "n:did-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1456,
+        "salida": 182,
+        "ms": 1633,
+        "costoUsd": 0.004732
+      },
+      {
+        "id": "n:did-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1460,
+        "salida": 198,
+        "ms": 1399,
+        "costoUsd": 0.0049
+      },
+      {
+        "id": "n:did-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2030,
+        "salida": 148,
+        "ms": 2137,
+        "costoUsd": 0.00554
+      },
+      {
+        "id": "n:did-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1439,
+        "salida": 151,
+        "ms": 1433,
+        "costoUsd": 0.004388
+      },
+      {
+        "id": "n:did-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2147,
+        "salida": 209,
+        "ms": 2029,
+        "costoUsd": 0.006384
+      },
+      {
+        "id": "n:did-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1403,
+        "salida": 150,
+        "ms": 1509,
+        "costoUsd": 0.004306
+      },
+      {
+        "id": "n:did-2-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 2001,
+        "salida": 144,
+        "ms": 1440,
+        "costoUsd": 0.005442
+      },
+      {
+        "id": "n:did-2-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1417,
+        "salida": 155,
+        "ms": 1385,
+        "costoUsd": 0.004384
+      },
+      {
+        "id": "n:did-2-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1384,
+        "salida": 167,
+        "ms": 1677,
+        "costoUsd": 0.004438
+      },
+      {
+        "id": "n:did-2-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1898,
+        "salida": 157,
+        "ms": 1727,
+        "costoUsd": 0.005366
+      },
+      {
+        "id": "n:did-2-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1367,
+        "salida": 153,
+        "ms": 1721,
+        "costoUsd": 0.004264
+      },
+      {
+        "id": "n:did-2-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1913,
+        "salida": 138,
+        "ms": 1850,
+        "costoUsd": 0.005206
+      },
+      {
+        "id": "n:qui-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1438,
+        "salida": 98,
+        "ms": 1612,
+        "costoUsd": 0.003856
+      },
+      {
+        "id": "n:did-2-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1939,
+        "salida": 180,
+        "ms": 1759,
+        "costoUsd": 0.005678
+      },
+      {
+        "id": "n:qui-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1450,
+        "salida": 100,
+        "ms": 1392,
+        "costoUsd": 0.0039
+      },
+      {
+        "id": "n:qui-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1524,
+        "salida": 147,
+        "ms": 1601,
+        "costoUsd": 0.004518
+      },
+      {
+        "id": "n:qui-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1565,
+        "salida": 122,
+        "ms": 1610,
+        "costoUsd": 0.00435
+      },
+      {
+        "id": "n:qui-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1547,
+        "salida": 135,
+        "ms": 1880,
+        "costoUsd": 0.004444
+      },
+      {
+        "id": "n:qui-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1411,
+        "salida": 112,
+        "ms": 1393,
+        "costoUsd": 0.003942
+      },
+      {
+        "id": "n:qui-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1617,
+        "salida": 169,
+        "ms": 2905,
+        "costoUsd": 0.004924
+      },
+      {
+        "id": "n:nat-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1421,
+        "salida": 158,
+        "ms": 2391,
+        "costoUsd": 0.004422
+      },
+      {
+        "id": "n:nat-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1659,
+        "salida": 185,
+        "ms": 2573,
+        "costoUsd": 0.005168
+      },
+      {
+        "id": "n:qui-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1414,
+        "salida": 145,
+        "ms": 2725,
+        "costoUsd": 0.004278
+      },
+      {
+        "id": "n:nat-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1783,
+        "salida": 173,
+        "ms": 1612,
+        "costoUsd": 0.005296
+      },
+      {
+        "id": "n:nat-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1535,
+        "salida": 121,
+        "ms": 1582,
+        "costoUsd": 0.00428
+      },
+      {
+        "id": "n:nat-1-4",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1420,
+        "salida": 159,
+        "ms": 3353,
+        "costoUsd": 0.00443,
+        "motivo": "la explicación no sostiene la clave: Error: la conservación de la masa rige también en los cambios químicos, por lo que no distingue la disolución de un cambio químico."
+      },
+      {
+        "id": "n:nat-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1413,
+        "salida": 151,
+        "ms": 1762,
+        "costoUsd": 0.004336
+      },
+      {
+        "id": "n:nat-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1762,
+        "salida": 129,
+        "ms": 3925,
+        "costoUsd": 0.004814
+      }
+    ],
+    "haiku": []
+  },
+  "comparacionConCb1": {
+    "claveMal": {
+      "cb1": "8 de 8",
+      "cb2": "8 de 8"
+    },
+    "conError": {
+      "cb1": "11 de 15",
+      "cb2": "10 de 15"
+    },
+    "falsosMal": {
+      "cb1": 9,
+      "cb2": 8
+    },
+    "costoPorPreguntaUsd": {
+      "cb1": 0.004744983333333335,
+      "cb2": 0.004954800000000001,
+      "bajaPct": -4.42186309049205
+    },
+    "p90Ms": {
+      "cb1": 2459,
+      "cb2": 2573
+    },
+    "salidaPromedio": {
+      "cb1": 153.125,
+      "cb2": 153.96666666666667
+    },
+    "criterios": {
+      "recall": true,
+      "falsosMal": true,
+      "costo": false,
+      "p90": true
+    },
+    "seIntegra": false
+  }
+}

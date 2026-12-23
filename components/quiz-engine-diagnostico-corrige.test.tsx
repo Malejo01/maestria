@@ -41,6 +41,8 @@ function elegir(texto: string, boton: string) {
 
 beforeEach(() => {
   vi.stubGlobal('confirm', () => true)
+  // CD5 (loop6): al mostrar la explicación el motor la acerca a la vista; jsdom no trae `scrollIntoView`.
+  Element.prototype.scrollIntoView = vi.fn()
 })
 afterEach(() => {
   cleanup()

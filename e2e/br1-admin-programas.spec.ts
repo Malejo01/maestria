@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { DOCENTE, entrarComo, entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { PROGRAMAS_ADMIN as T } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda BR · BR1 (BR5 de la tanda) — /admin/programas de punta a punta, con la lectura SIMULADA (USD 0):
@@ -25,7 +26,7 @@ import { PROGRAMAS_ADMIN as T } from '../lib/textos'
 const SUFIJO = Date.now().toString(36)
 const CREADOR = `stg-br1-${SUFIJO}`
 const ADMIN_ID = process.env.BR1_ADMIN_ID ?? ''
-const DIR = 'docs/capturas/br1'
+const DIR = carpetaDeCapturas('br1')
 const FIXTURES = 'qa-fixtures/programas-terciario'
 const ARCHIVOS = ['didactica-de-la-matematica', 'psicologia-educacional', 'alfabetizacion-inicial']
 /** De cada programa ficticio hay un PDF, salvo psicología, que solo existe en Word (de paso se prueban los dos tipos). */
@@ -106,7 +107,7 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   await capturaCompleta(page, `${DIR}/01-programas-vacio-1280.png`)
 
   // Los tres a la vez, con el selector de archivos.
-  await page.getByLabel(T.subir.etiqueta).setInputFiles(ARCHIVOS.map((a) => `${FIXTURES}/${archivoDe(a)}`))
+  await page.getByLabel(T.subir.etiqueta, { exact: true }).setInputFiles(ARCHIVOS.map((a) => `${FIXTURES}/${archivoDe(a)}`))
   await page.getByRole('button', { name: T.subir.boton }).click()
   await expect(page.getByRole('status').filter({ hasText: T.subir.resumen(3, 0) })).toBeVisible({ timeout: 60_000 })
   expect(pedidos).toBe(3)
@@ -116,7 +117,7 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   // Abre el primero y corrige una unidad «mal leída».
   await page.locator(`[data-programa="${ids[0]}"] a`).click()
   await expect(page.getByRole('heading', { name: T.editor.temario })).toBeVisible()
-  await page.getByLabel('Carrera o profesorado').fill('Profesorado ficticio')
+  await page.getByLabel(/^Carrera o profesorado/).fill('Profesorado ficticio')
   await page.getByLabel(T.editor.nombreDeUnidad(1), { exact: true }).fill('Unidad 1 corregida')
   // Reordena: la unidad 2 sube y queda primera; la corregida queda segunda.
   await page.getByRole('button', { name: T.editor.subirUnidad(2) }).click()
@@ -143,7 +144,7 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   // El link, con y sin código.
   const link = page.locator('[data-link-del-programa]')
   await expect(link).toHaveText(new RegExp(`/preparar\\?programa=${publicado.slug}$`))
-  await page.getByLabel(T.compartir.codigo).fill('fundadora-br1')
+  await page.getByLabel(T.compartir.codigo, { exact: true }).fill('fundadora-br1')
   await expect(link).toHaveText(new RegExp(`/preparar\\?programa=${publicado.slug}&codigo=FUNDADORA-BR1$`))
   const esperado = (await link.innerText()).trim()
 
@@ -158,9 +159,9 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   await capturaCompleta(page, `${DIR}/04-publicado-link-1280.png`)
 
   // Un código que no es válido no se suma al link.
-  await page.getByLabel(T.compartir.codigo).fill('a b!')
+  await page.getByLabel(T.compartir.codigo, { exact: true }).fill('a b!')
   await expect(link).toHaveText(new RegExp(`programa=${publicado.slug}$`))
-  await page.getByLabel(T.compartir.codigo).fill('fundadora-br1')
+  await page.getByLabel(T.compartir.codigo, { exact: true }).fill('fundadora-br1')
 
   // La URL del link es la de esta misma página (en staging no manda a producción).
   expect.soft(esperado.startsWith(new URL(page.url()).origin), 'BR1c: el link usa el origen de la página (si falla, :3000 todavía no tiene BR1c): ' + esperado).toBe(true)

@@ -130,7 +130,7 @@ test('BB4 · un examen viejo (PDF) → editar → aceptar → al banco, con la m
 
   // Sube el PDF de verdad (el archivo ficticio del repo) y elige la materia.
   await page.getByRole('combobox', { name: EV.materia, exact: true }).selectOption(String(materiaId))
-  await page.getByLabel(EV.archivo).setInputFiles('qa-fixtures/bb1/examen-matematica.pdf')
+  await page.getByLabel(EV.archivo, { exact: true }).setInputFiles('qa-fixtures/bb1/examen-matematica.pdf')
   await page.getByRole('button', { name: EV.leer }).click()
   await expect(page.locator('[data-candidata]')).toHaveCount(3, { timeout: 30_000 })
   expect(pedidoDeLectura!.cuerpo).toContain('examen-matematica.pdf')
@@ -140,7 +140,7 @@ test('BB4 · un examen viejo (PDF) → editar → aceptar → al banco, con la m
 
   // Edita el enunciado de la primera y acepta las tres.
   const editado = enunciado(1, 'Resolvé 2x + 6 = 14 y decí cuánto vale x.')
-  await page.locator('[data-candidata="1"]').getByLabel(EV.campos.enunciado).fill(editado)
+  await page.locator('[data-candidata="1"]').getByLabel(/^Enunciado/).fill(editado)
   await page.getByRole('button', { name: EV.aceptar(3) }).click()
   await expect(page.locator('[data-listo]')).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('[data-listo]')).toContainText(EV.resultado.guardadas(3))
@@ -190,7 +190,7 @@ test('BB4 · Moodle XML al banco: vista previa con el Cloze y su motivo, confirm
   const archivo = { name: 'moodle-e2e-bb4.xml', mimeType: 'application/xml', buffer: Buffer.from(xml) }
 
   await page.goto('/teacher/importar')
-  const campo = page.getByLabel(IM.archivo)
+  const campo = page.getByLabel(IM.archivo, { exact: true })
   await expect(page.getByRole('combobox', { name: IM.materia, exact: true }).locator('option', { hasText: MATERIA })).toHaveCount(1, { timeout: 30_000 })
   await page.getByRole('combobox', { name: IM.materia, exact: true }).selectOption(String(materiaId))
   await expect(page.getByRole('radio', { name: new RegExp(IM.destino.banco) })).toBeChecked({ timeout: 30_000 })
@@ -217,7 +217,7 @@ test('BB4 · Moodle XML al banco: vista previa con el Cloze y su motivo, confirm
   // Repetir el mismo archivo: ya las tiene, no se duplican.
   await page.goto('/teacher/importar')
   await page.getByRole('combobox', { name: IM.materia, exact: true }).selectOption(String(materiaId))
-  await page.getByLabel(IM.archivo).setInputFiles(archivo)
+  await page.getByLabel(IM.archivo, { exact: true }).setInputFiles(archivo)
   await expect(page.locator('[data-vista-banco]')).toContainText(IM.banco.resumen(0, 2, 0), { timeout: 30_000 })
   await expect(page.locator('[data-vista-banco]')).toContainText(IM.banco.nadaNuevo)
   await expect(page.locator('[data-repetida]')).toHaveCount(2)

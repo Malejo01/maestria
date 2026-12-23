@@ -1,33 +1,52 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
 import { ListaDeCarreras, type PasoDelPortal } from '@/components/portal/lista-de-carreras'
 import type { MateriaDelPortal, PortalDeInstituto } from '@/lib/portal-institucion'
-import { PORTAL } from '@/lib/textos'
+import { PEDIDO_LISTO, PORTAL, REPASO } from '@/lib/textos'
+import { borrarBorradoresDelNavegador } from '@/lib/borrador-tp'
 
 /**
  * BV3 y BV4 · La portada de un instituto, en una columna (una pantalla de celular y una de 1280).
  *
- * BW1: debajo, paso a paso (carrera si hay varias, año, materias). Arriba: nombre (el `h1`), descripción y «No hace falta cuenta». Si ya entró alguien, «Hola, {nombre}» y «No soy {nombre}» (borra
+ * BW1: debajo, paso a paso (carrera si hay varias, año, materias). Arriba: nombre (el `h1`), descripción y «No hace falta cuenta». Si ya entró alguien, «Hola, {nombre}» y «¿No sos vos? Empezar de nuevo» (borra
  * la cookie del invitado: clave en una compu compartida o en el proyector). Tocar una materia: con la cookie va directo; sin ella
  * pide el nombre. En los dos casos termina en `POST /api/i/<slug>/materias` y en `/autodidacta/<id>`.
  */
 export function Portada({
   portal,
   quien: quienInicial,
+  empezadas = [],
+  repasar = {},
+  pedidas = [],
+  recuperado = null,
+  traspaso = null,
   paso: pasoInicial = { carrera: null, anio: null },
 }: {
   portal: PortalDeInstituto
   quien: { nombre: string; esInvitado: boolean } | null
-  /** El paso que vino en la URL (`?carrera=…&anio=…`). */
+  /** BY5 · Materias que esta persona ya empezó en este instituto (hasta 3). */
+  empezadas?: { id: number; nombre: string; unidades?: number; temas?: number }[]
+  /** CW4 · Cuántas preguntas toca repasar hoy en cada materia empezada, por nombre. */
+  repasar?: Record<string, number>
+  /** DB1 · Los slugs de las materias que esta persona pidió y ya están publicadas (hasta 3). Sin ellos, la portada no cambia. */
+  pedidas?: string[]
+  /** CX6 · La línea «Progreso recuperado» (de una cuenta): va entre el encabezado y «Seguí con…», para no mover el título. */
+  recuperado?: ReactNode
+  /** DC2 · El traspaso de un invitado a la cuenta y su pregunta «¿Es tuya?»: va después del encabezado, donde va `recuperado`, para no empujar el título ni la descripción. */
+  traspaso?: ReactNode
+  /** BW1 · El paso que vino en la URL (`?carrera=…&anio=…`). */
   paso?: PasoDelPortal
 }) {
   const router = useRouter()
   const [quien, setQuien] = useState(quienInicial)
   const [elegida, setElegida] = useState<MateriaDelPortal | null>(null)
   const [errorDirecto, setErrorDirecto] = useState<string | null>(null)
+  const idSeguiCon = useId()
+  const idPedidas = useId()
   const [paso, setPaso] = useState<PasoDelPortal>(pasoInicial)
   const armando = useRef(false)
   const saliendo = useRef(false)
@@ -91,6 +110,7 @@ export function Portada({
         setErrorDirecto(PORTAL.errores.noPudimosSalir)
         return
       }
+      borrarBorradoresDelNavegador() // DA2: lo que escribió esta persona no queda para la siguiente
       setErrorDirecto(null)
       setQuien(null)
       router.refresh()
@@ -101,30 +121,89 @@ export function Portada({
     }
   }
 
+  // DB1 · Solo se muestran las que están en la portada (si no, no hay a dónde ir).
+  const todas = portal.carreras.flatMap((c) => c.anios.flatMap((a) => a.materias))
+  const listas = pedidas.slice(0, 3).flatMap((slug) => todas.find((m) => m.slug === slug) ?? [])
+
   const primerNombre = quien?.nombre.trim().split(/\s+/)[0] ?? ''
 
   return (
     <div className="flex w-full max-w-xl flex-col gap-6 self-start md:max-w-3xl md:self-center">
       <header className="flex flex-col gap-2">
-        <h1 className="titulo-l text-texto">{portal.nombre}</h1>
-        {portal.descripcion && <p className="cuerpo-s line-clamp-3 text-texto-suave">{portal.descripcion}</p>}
+        <h1 className="titulo-l break-words text-texto">{portal.nombre}</h1>
+        {portal.descripcion && <p className="cuerpo-s break-words text-texto-suave">{portal.descripcion}</p>}
         <p className="cuerpo-s text-texto">{PORTAL.portada.sinCuenta}</p>
         {quien && primerNombre && (
           <p className="flex flex-wrap items-center gap-x-3 cuerpo-s text-texto">
             <span>{PORTAL.portada.hola(primerNombre)}</span>
             {quien.esInvitado && (
-              <button type="button" onClick={() => void noSoy()} className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">
-                {PORTAL.portada.noSoy(primerNombre)}
+              <button type="button" onClick={() => void noSoy()} className="inline-flex min-h-11 items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
+                {PORTAL.portada.noSoy}
               </button>
             )}
           </p>
         )}
       </header>
 
+      {traspaso}
+
+      {recuperado}
+
       {errorDirecto && (
         <p role="alert" className="cuerpo-s text-flojo">
           {errorDirecto}
         </p>
+      )}
+
+      {listas.length > 0 && (
+        <section aria-labelledby={idPedidas} className="flex flex-col gap-2">
+          <h2 id={idPedidas} className="titulo-m text-texto">
+            {PEDIDO_LISTO.titulo}
+          </h2>
+          <ul role="list" className="flex flex-col gap-2">
+            {listas.map((m) => (
+              <li key={m.slug} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-l-4 border-accion-tenue-borde border-l-accion bg-accion-tenue p-3">
+                <span className="flex min-w-0 flex-col">
+                  <span className="cuerpo-s break-words font-semibold text-texto">{m.nombre}</span>
+                  {m.unidades > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>}
+                </span>
+                <button
+                  type="button"
+                  aria-label={PEDIDO_LISTO.practicarMateria(m.nombre)}
+                  onClick={() => void elegir(m)}
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover"
+                >
+                  {PEDIDO_LISTO.practicar}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {quien && empezadas.length > 0 && (
+        <section aria-labelledby={idSeguiCon} className="flex flex-col gap-2">
+          <h2 id={idSeguiCon} className="titulo-m text-texto">
+            {PORTAL.portada.seguiCon}
+          </h2>
+          <ul role="list" className="flex flex-col gap-2">
+            {empezadas.slice(0, 3).map((m) => (
+              <li key={m.id}>
+                <Link
+                  href={`/autodidacta/${m.id}`}
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3 hover:border-texto"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="cuerpo-s break-words font-semibold text-texto">{m.nombre}</span>
+                    {(m.unidades ?? 0) > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades ?? 0, m.temas ?? 0)}</span>}
+                    {(repasar[m.nombre] ?? 0) > 0 && <span className="nota text-texto">{REPASO.aviso(repasar[m.nombre])}</span>}
+                  </span>
+                  <span className="cuerpo-s font-semibold text-accion">{PORTAL.portada.seguir}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <ListaDeCarreras slug={portal.slug} carreras={portal.carreras} paso={paso} alCambiar={cambiarPaso} alElegir={(m) => void elegir(m)} />

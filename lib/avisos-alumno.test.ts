@@ -157,3 +157,106 @@ describe('LS45 · el detalle no repite el nombre del grupo', () => {
     expect(detalleDeTarea('Análisis 1', 'Práctica de límites')).toBe('Análisis 1 · Práctica de límites')
   })
 })
+
+describe('BY4 · la cuenta regresiva del examen', () => {
+  // AHORA = 22/11/2026 15:00 en Buenos Aires.
+  const fila = (fechaExamen: string, extra: Partial<Extract<FilaDeAvisoAlumno, { tipo: 'examenCerca' }>> = {}): FilaDeAvisoAlumno => ({ tipo: 'examenCerca', materiaId: 5, materia: 'Análisis', fechaExamen, ...extra })
+  const dia = (n: number) => new Date(Date.UTC(2026, 10, 22 + n)).toISOString().slice(0, 10)
+  const avisar = (n: number, extra = {}, opts = {}) => armarAvisosDelAlumno([fila(dia(n), extra)], LEER, AHORA, opts)
+
+  it('avisa a 7, 3 y 1 días, el día y el día después; a 8, 2 y dos días después no', () => {
+    expect([8, 7, 6, 3, 2, 1, 0, -1, -2].map((n) => avisar(n).length)).toEqual([0, 1, 0, 1, 0, 1, 1, 1, 0])
+  })
+
+  it('títulos, detalle, destino y rol', () => {
+    expect(avisar(7)[0]).toMatchObject({ tipo: 'examenCerca', titulo: 'Análisis: faltan 7 días', href: '/autodidacta/5', rol: 'atencion' })
+    expect(avisar(3)[0].titulo).toBe('Análisis: faltan 3 días')
+    expect(avisar(1)[0].titulo).toBe('Análisis: el examen es mañana')
+    expect(avisar(0)[0].titulo).toBe('Análisis: hoy es el examen')
+    expect(avisar(-1)[0].titulo).toBe('¿Cómo te fue en Análisis?')
+    expect(avisar(0)[0].detalle).toBe('Un último repaso y listo')
+    expect(avisar(-1)[0].href).toBe('/autodidacta/5')
+  })
+
+  it('una materia archivada no avisa', () => {
+    expect(avisar(3, { archivada: true })).toEqual([])
+  })
+
+  it('un invitado no recibe', () => {
+    expect(avisar(3, {}, { esInvitado: true })).toEqual([])
+  })
+
+  it('la clave lleva la fecha y el hito: cambiar la fecha rearma el aviso', () => {
+    const a = avisar(7)[0].clave
+    expect(a).toBe(`examenCerca|5|${dia(7)}|7`)
+    // La fecha se corrió: ahora faltan 3 días.
+    expect(avisar(3)[0].clave).toBe(`examenCerca|5|${dia(3)}|3`)
+    expect(avisar(3)[0].clave).not.toBe(a)
+  })
+
+  it('cada hito vale solo ese día y desde las 9 h de Argentina', () => {
+    // 8:59 en Buenos Aires (11:59 UTC): todavía no.
+    expect(armarAvisosDelAlumno([fila('2026-11-29')], LEER, new Date('2026-11-22T11:59:00.000Z'))).toEqual([])
+    const [a] = armarAvisosDelAlumno([fila('2026-11-29')], LEER, new Date('2026-11-22T12:00:00.000Z'))
+    expect(a.fecha).toBe('2026-11-22T12:00:00.000Z')
+    // Entra el día 5 antes (24/11): no ve el de 7.
+    expect(armarAvisosDelAlumno([fila('2026-11-29')], LEER, new Date('2026-11-24T15:00:00.000Z'))).toEqual([])
+    // 23:30 en Buenos Aires del 22 (02:30 UTC del 23) sigue siendo el día 22.
+    expect(armarAvisosDelAlumno([fila('2026-11-29')], LEER, new Date('2026-11-23T02:30:00.000Z'))).toHaveLength(1)
+  })
+
+  it('una fecha inválida no tumba nada', () => {
+    expect(armarAvisosDelAlumno([fila('mañana')], LEER, AHORA)).toEqual([])
+  })
+})
+
+describe('DB2 · sugerenciaDelCurso', () => {
+  const unidades = [{ topics: [{ name: 'Límites' }, { name: 'Derivadas' }] }]
+  const sug = (sugeridaEl: string | null, temas = ['Límites', 'Series'], extra: Partial<Extract<FilaDeAvisoAlumno, { tipo: 'sugerenciaDelCurso' }>> = {}): FilaDeAvisoAlumno => ({
+    tipo: 'sugerenciaDelCurso',
+    cursoId: 3,
+    materiaId: 8,
+    materia: 'Análisis I',
+    docente: 'Docente Prueba',
+    sugerencia: { temas: temas.map((nombre, i) => ({ id: `t${i}`, nombre })) },
+    sugeridaEl,
+    unidades,
+    ...extra,
+  })
+
+  it('la vigente arma el aviso con su clave, título, destino y fecha', () => {
+    const el = horas(-24)
+    const [a] = armarAvisosDelAlumno([sug(el)], LEER, AHORA)
+    expect([a.tipo, a.rol, a.icono, a.clave, a.titulo, a.detalle, a.href, a.fecha]).toEqual([
+      'sugerenciaDelCurso',
+      'informacion',
+      'sugerencia',
+      `sugerenciaDelCurso|3|${el}`,
+      'Docente Prueba sugiere practicar: Límites.',
+      'Análisis I',
+      '/autodidacta/8',
+      el,
+    ])
+  })
+
+  it('la vencida no arma nada', () => {
+    expect(armarAvisosDelAlumno([sug(horas(-24 * 7 - 1))], LEER, AHORA)).toEqual([])
+  })
+
+  it('con temas que ya no están en la materia no arma nada', () => {
+    expect(armarAvisosDelAlumno([sug(horas(-2), ['Series', 'Integrales'])], LEER, AHORA)).toEqual([])
+  })
+
+  it('el invitado no recibe nada', () => {
+    expect(armarAvisosDelAlumno([sug(horas(-2))], LEER, AHORA, { esInvitado: true })).toEqual([])
+  })
+
+  it('dos cursos dan dos avisos', () => {
+    const avisos = armarAvisosDelAlumno([sug(horas(-2)), sug(horas(-3), ['Derivadas'], { cursoId: 4, materiaId: 9 })], LEER, AHORA)
+    expect(avisos.map((a) => a.href).sort()).toEqual(['/autodidacta/8', '/autodidacta/9'])
+  })
+
+  it('sin fecha de sugerencia no arma nada', () => {
+    expect(armarAvisosDelAlumno([sug(null)], LEER, AHORA)).toEqual([])
+  })
+})

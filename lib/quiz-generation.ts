@@ -1472,7 +1472,7 @@ export interface VerificadorDeClaves {
   /** Una vez por llamada del verificador: la ruta la anota en `ai_usage_log` con el uso `verificar_pregunta`. */
   alUso?: (info: { ok: boolean; usage?: AiSdkUsage }) => void
   /** Para medir: el veredicto de cada verificación (la primera y la de la rehecha). */
-  alVeredicto?: (info: { pregunta: Record<string, unknown>; estado: string; rehecha: boolean }) => void
+  alVeredicto?: (info: { pregunta: Record<string, unknown>; estado: string; rehecha: boolean; /** CB0: qué llamada marcó «mal», o `vencido`. */ causa?: 'ciego' | 'coherencia' | 'vencido' | null }) => void
 }
 
 /**
@@ -1999,7 +1999,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         alUso: verif?.alUso,
         signal: opciones?.signal,
       }).then((r) => {
-        verif?.alVeredicto?.({ pregunta: q as Record<string, unknown>, estado: r.estado, rehecha })
+        verif?.alVeredicto?.({ pregunta: q as Record<string, unknown>, estado: r.estado, rehecha, causa: r.causa ?? null })
         return r
       })
 

@@ -11,6 +11,7 @@
 import { contenidoParaComparar, normalizeQuestionText } from '@/lib/question-dedup'
 import type { QuestionType } from '@/lib/types'
 import { sinTildesEnMinuscula } from '@/lib/texto-comparable'
+import { avisosDeClave } from '@/lib/avisos-de-clave'
 
 export type Valoracion = 'arriba' | 'abajo' | 'sin'
 
@@ -45,6 +46,89 @@ export interface PreguntaDelBanco {
   pregunta: Record<string, unknown>
   /** AP3: si es una guardada, su id; editarla o borrarla sólo toca esa copia. */
   guardadaId?: number
+  /** CO4: si tiene aviso de clave; se calcula una sola vez, al armar el banco. */
+  conAviso?: boolean
+  /** CR4 · Si un alumno la reportó y el reporte sigue abierto: cuántos y cuándo fue el último. Sin quién ni el texto. */
+  reportada?: { veces: number; ultimoEl: string }
+}
+
+/** CR4 · Reportes abiertos agrupados por pregunta de un cuestionario (lo único que sale de `feedback_reports`). */
+export interface ReporteDeLaPregunta {
+  quizId: number
+  /** Base 0, como `indice` del Banco. */
+  indice: number | null
+  /** `question_id` del reporte, si lo trae. */
+  preguntaId: string | null
+  veces: number
+  ultimoEl: string
+}
+
+/**
+ * CR4 · Marca las preguntas que un alumno reportó. Primero cruza por id de la pregunta; si el reporte no trae id (o la
+ * pregunta no lo tiene), por cuestionario e índice. Las guardadas no se marcan: son una copia. No muta la entrada.
+ *
+ * Límite conocido: el cruce por índice mira la posición ACTUAL. Si la docente editó o reordenó el cuestionario después del reporte,
+ * un reporte sin id puede quedar sobre otra pregunta. Con id no pasa. Se acepta porque las preguntas viejas no tienen id y la marca
+ * es solo una pista (no cambia notas ni borra nada). Caso fijado en test: pregunta con id y reporte sin id cruzan por índice, aunque
+ * hoy en esa posición esté otra pregunta. Si ambos traen id y no coinciden, no se marca.
+ */
+export function marcarReportadas(preguntas: readonly PreguntaDelBanco[], reportes: readonly ReporteDeLaPregunta[]): PreguntaDelBanco[] {
+  if (reportes.length === 0) return [...preguntas]
+  return preguntas.map((p) => {
+    if (p.guardadaId !== undefined) return p
+    const id = typeof p.pregunta?.id === 'string' ? p.pregunta.id : null
+    const propios = reportes.filter((r) =>
+      r.quizId === p.quizId && (r.preguntaId && id ? r.preguntaId === id : r.indice === p.indice),
+    )
+    // Por id: el id solo es único dentro de su cuestionario, así que se pide también el mismo cuestionario.
+    if (propios.length === 0) return p
+    const veces = propios.reduce((n, r) => n + r.veces, 0)
+    const ultimoEl = propios.reduce((m, r) => (r.ultimoEl > m ? r.ultimoEl : m), propios[0].ultimoEl)
+    return { ...p, reportada: { veces, ultimoEl } }
+  })
+}
+
+/** CU2 · La huella con la que el Banco decide que dos preguntas son la misma. */
+export const huellaDelBanco = (p: Record<string, unknown>): string => normalizeQuestionText(contenidoParaComparar(p as never))
+
+/**
+ * CU2 · La clave de las marcas de reportada: la huella más fina. Suma tipo, opciones normalizadas y respuesta correcta,
+ * así una copia a la que la docente le corrigió la clave u las opciones (mismo enunciado) no hereda la marca.
+ * La deduplicación sigue por `huellaDelBanco`.
+ */
+export const claveDeMarca = (p: Record<string, unknown>): string => {
+  const huella = huellaDelBanco(p)
+  if (!huella) return ''
+  const opciones = Array.isArray(p.options) ? p.options.map((o) => normalizeQuestionText(String(o))) : []
+  return JSON.stringify([huella, String(p.type ?? ''), opciones, p.correctAnswer ?? null, p.correctAnswers ?? null, p.pairs ?? null])
+}
+
+export type MarcasPorHuella = ReadonlyMap<string, { veces: number; ultimoEl: string }>
+
+/**
+ * CU2 · Las marcas de reportada agrupadas por huella. Cada reporte se cruza con SU fila de tarea como en `marcarReportadas`
+ * (por id dentro del mismo cuestionario; sin id, por índice) y se suma a la huella de esa pregunta. Así la marca sobrevive
+ * a la deduplicación: la guardada sin editar y la tarea más nueva heredan los reportes de la copia que se descarta.
+ * Las guardadas no entran en `filasDeTareas`: un reporte es de una pregunta de una tarea. Cada reporte cuenta una sola vez.
+ */
+export function marcasPorHuella(filasDeTareas: readonly FilaDelBanco[], reportes: readonly ReporteDeLaPregunta[]): Map<string, { veces: number; ultimoEl: string }> {
+  const marcas = new Map<string, { veces: number; ultimoEl: string }>()
+  if (reportes.length === 0) return marcas
+  const usados = new Set<ReporteDeLaPregunta>()
+  for (const f of filasDeTareas) {
+    if (f.guardadaId !== undefined || typeof f.pregunta?.question !== 'string') continue
+    const huella = claveDeMarca(f.pregunta)
+    if (!huella) continue
+    const id = typeof f.pregunta.id === 'string' ? f.pregunta.id : null
+    for (const r of reportes) {
+      if (usados.has(r)) continue
+      if (r.quizId !== f.quizId || !(r.preguntaId && id ? r.preguntaId === id : r.indice === f.indice)) continue
+      usados.add(r)
+      const m = marcas.get(huella)
+      marcas.set(huella, m ? { veces: m.veces + r.veces, ultimoEl: r.ultimoEl > m.ultimoEl ? r.ultimoEl : m.ultimoEl } : { veces: r.veces, ultimoEl: r.ultimoEl })
+    }
+  }
+  return marcas
 }
 
 export interface FiltrosDelBanco {
@@ -56,6 +140,8 @@ export interface FiltrosDelBanco {
   valoracion?: Valoracion | null
   /** AP3: sólo las que se guardaron en el banco. */
   soloGuardadas?: boolean
+  /** CO4: sólo las que tienen algún aviso de clave (CF1, CL4). */
+  conAviso?: boolean
   /** BO5: sólo estas (las que el Banco manda a Armar). Una lista vacía no deja pasar ninguna. */
   claves?: readonly string[]
 }
@@ -83,7 +169,7 @@ const sinTildes = sinTildesEnMinuscula
 const claveDeTema = (s: string) => sinTildes(s).replace(/\s+/g, ' ').trim().toLowerCase()
 
 /** El banco: sin repetidas (la más nueva gana), filtrado y de lo más nuevo a lo más viejo. */
-export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPorMateria, filtros: FiltrosDelBanco = {}): PreguntaDelBanco[] {
+export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPorMateria, filtros: FiltrosDelBanco = {}, marcas?: MarcasPorHuella): PreguntaDelBanco[] {
   const vistas = new Set<string>()
   const salida: PreguntaDelBanco[] = []
   // Las guardadas van primero: si la misma pregunta está en una tarea y en el banco, gana la copia guardada (la editada).
@@ -94,7 +180,7 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
     return a.creadoEl < b.creadoEl ? 1 : a.creadoEl > b.creadoEl ? -1 : a.indice - b.indice
   })
   const buscado = filtros.texto ? sinTildes(filtros.texto.trim()) : ''
-  const huellaDe = (p: Record<string, unknown>) => normalizeQuestionText(contenidoParaComparar(p as never))
+  const huellaDe = huellaDelBanco
   // Lo que la guardada no tiene (materia, valoración) lo toma de la derivada con la misma huella (la más nueva).
   const herencia = new Map<string, { materia?: FilaDelBanco; valor?: FilaDelBanco }>()
   for (const f of ordenadas) {
@@ -139,7 +225,9 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
       valoracion,
       creadoEl: f.creadoEl,
       pregunta: p,
+      conAviso: avisosDeClave(p).length > 0,
       ...(f.guardadaId !== undefined ? { guardadaId: f.guardadaId } : {}),
+      ...(marcas?.get(claveDeMarca(p)) ? { reportada: marcas.get(claveDeMarca(p)) } : {}),
     }
     if (filtros.claves && !filtros.claves.includes(item.clave)) continue
     if (filtros.materiaId && item.materiaId !== filtros.materiaId) continue
@@ -147,6 +235,7 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
     if (filtros.tema && claveDeTema(item.tema) !== claveDeTema(filtros.tema)) continue
     if (filtros.tipo && item.tipo !== filtros.tipo) continue
     if (filtros.soloGuardadas && item.guardadaId === undefined) continue
+    if (filtros.conAviso && !item.conAviso) continue
     if (filtros.valoracion && item.valoracion !== filtros.valoracion) continue
     if (buscado && !sinTildes(contenidoParaComparar(p as never)).includes(buscado)) continue
     vistas.add(huella)
@@ -172,6 +261,10 @@ export function facetasDelBanco(banco: readonly PreguntaDelBanco[], acotar: { ma
     unidades: unicos(deLaMateria.map((b) => b.unidad)).sort((a, b) => a.localeCompare(b, 'es')),
     temas: [...temas.values()].sort((a, b) => a.localeCompare(b, 'es')),
     tipos: unicos(banco.map((b) => b.tipo)),
+    /** CO4: cuántas del banco sin filtrar tienen aviso de clave. */
+    /** CO6b · Cuántas guardadas hay en el banco sin filtrar. */
+    guardadas: banco.filter((b) => b.guardadaId !== undefined).length,
+    conAviso: banco.reduce((n, b) => ((b.conAviso ?? avisosDeClave(b.pregunta).length > 0) ? n + 1 : n), 0),
   }
 }
 

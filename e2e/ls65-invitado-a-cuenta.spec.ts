@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, invitadoEnElGrupo, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, type Grupo } from './az-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS65 · Un invitado que se hizo una cuenta: el grupo que tenía aparece en `/aulas` y nunca se ve el cartel
@@ -25,7 +26,7 @@ test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.use({ baseURL: BASE, trace: 'off' })
 
 const SUFIJO = `${Date.now().toString(36)}ls65`
-const CAPTURAS = process.env.E2E_CAPTURAS ?? 'docs/capturas/ls65'
+const CAPTURAS = process.env.E2E_CAPTURAS ?? carpetaDeCapturas('ls65')
 // Escrito a mano (no leído de lib/textos.ts) para que el caso falle si alguien cambia el texto sin cambiar este e2e.
 const CARTEL = 'Todavía no estás en ningún grupo'
 
@@ -83,12 +84,12 @@ for (const ancho of [390, 1280]) {
     await page.setViewportSize({ width: ancho, height: alto })
     await hacerLaTarea(page, g1.materia)
 
-    // 2. Se hace una cuenta: una cuenta de staging entra en el mismo contexto (la cookie de invitado queda).
+    // 2. Se hace una cuenta: una cuenta de staging entra en el mismo contexto (la cookie de invitado queda). CZ1: con el mismo primer nombre que el invitado («Invi»), si no el traspaso preguntaría.
     const cuentaId = `stg-ls65-cuenta-${ancho}-${SUFIJO}`
     ids.push(cuentaId)
     await sql`
       INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
-      VALUES (${cuentaId}, ${`${cuentaId}@staging.invalid`}, ${`Cuenta LS65 ${ancho}`}, 'ALUMNO', true, NOW(), NOW())
+      VALUES (${cuentaId}, ${`${cuentaId}@staging.invalid`}, ${`Invi LS65 ${ancho}`}, 'ALUMNO', true, NOW(), NOW())
     `
     await page.goto('/')
     await entrarConId(page, cuentaId)

@@ -96,11 +96,11 @@ async function run() {
       // Control de coherencia: de las que la IA dio por buenas, ¿cuántas habría
       // resuelto el determinista? Alto es señal de que el módulo está alineado
       // con el criterio humano, no de que sea laxo.
-      if (grade.resolved) resueltasQueYaEstabanBien += 1
+      if (grade.resolved && grade.isCorrect) resueltasQueYaEstabanBien += 1
       continue
     }
 
-    if (grade.resolved) recuperables.push({ ...row, via: grade.via })
+    if (grade.resolved && grade.isCorrect) recuperables.push({ ...row, via: grade.via })
     else sinResolver.push(row)
   }
 

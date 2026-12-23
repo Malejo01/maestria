@@ -1,7 +1,10 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { PORTAL } from '../lib/textos'
 import { entrarConId, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
+import { carpetaDeCapturas } from './capturas'
+import { llegarA, recorrerPasos as recorrerPasosComun, tarjeta } from './portal-ayudas'
 
 /**
  * Tanda BV · e2e del portal del instituto (`/i/instituto-demo`), con la IA SIMULADA (USD 0).
@@ -12,7 +15,7 @@ import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-
  *      simulacro ni pedido de pago o de cuenta.
  *   3. Practicar (IA interceptada): todo el programa y una unidad, cuestionarios de 5 preguntas, hasta el resultado.
  *      Mide (y logea) el tiempo desde tocar la materia hasta la primera pregunta.
- *   4. Volver a la portada: «Hola, {nombre}» y «No soy {nombre}»; otra materia no pide el nombre otra vez.
+ *   4. Volver a la portada: «Hola, {nombre}» y «¿No sos vos? Empezar de nuevo»; otra materia no pide el nombre otra vez.
  *   5. Invitado en `/autodidacta` exacto -> `/i/instituto-demo`.
  *   6. IDOR: `POST /api/i/instituto-demo/materias` con el borrador y con un slug inexistente: dos 404 iguales.
  *   7. Escritorio 1280 × 800: la portada sin desborde horizontal.
@@ -32,7 +35,7 @@ test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.describe.configure({ mode: 'serial' })
 
 const SLUG = 'instituto-demo'
-const DIR = 'docs/capturas/bv-e2e'
+const DIR = carpetaDeCapturas('bv-e2e')
 const SUFIJO = Date.now().toString(36)
 const NOMBRE = `Rectora Prueba BV ${SUFIJO}`
 const PRIMER_NOMBRE = 'Rectora'
@@ -49,7 +52,7 @@ const T = {
   practicar: 'Elegí qué practicar',
   diagnostico: '¿Querés saber por dónde empezar?',
   hola: `Hola, ${PRIMER_NOMBRE}`,
-  noSoy: `No soy ${PRIMER_NOMBRE}`,
+  noSoy: PORTAL.portada.noSoy,
   todo: 'Todo el programa',
   unidad: 'Una unidad',
   cinco: '5 preguntas',
@@ -103,40 +106,15 @@ async function captura(p: Page, nombre: string, completa = false) {
   await p.screenshot({ path: `${DIR}/${nombre}.png`, fullPage: completa })
 }
 
-const ANIO = /^(\d\.(er|º) año|Otras materias)$/
-const botonDeCarrera = (p: Page, c: string) => p.getByRole('button', { name: new RegExp(c.replace(/[()]/g, '\\$&')) })
-const volverA = (p: Page, destino: 'carrera' | 'anio') => p.getByRole('button', { name: destino === 'carrera' ? 'Volver a elegir la carrera' : 'Volver a elegir el año' })
-
-/**
- * BW1: la portada va por pasos (carrera → año → materias). Recorre todos los pasos desde el de la carrera y devuelve las materias
- * que se ven. Si `hasta` está, se queda en el año donde aparece esa materia y devuelve apenas la encuentra.
- */
-async function recorrerPasos(p: Page, hasta?: string): Promise<string[]> {
-  const vistas: string[] = []
-  for (const c of T.carreras) {
-    await botonDeCarrera(p, c).click()
-    const cuantos = await p.getByRole('button', { name: ANIO }).count()
-    for (let i = 0; i < cuantos; i++) {
-      await p.getByRole('button', { name: ANIO }).nth(i).click()
-      await expect(volverA(p, 'anio')).toBeVisible()
-      if (hasta && (await tarjeta(p, hasta).count())) return [hasta]
-      for (const m of PUBLICADAS) if (await tarjeta(p, m).count()) vistas.push(m)
-      await expect(p.getByText(/borrador/i), 'el borrador NO debe verse').toHaveCount(0)
-      await expect(p.locator(`[href*="${BORRADOR}"], [data-slug="${BORRADOR}"]`)).toHaveCount(0)
-      await volverA(p, 'anio').click()
-    }
-    await volverA(p, 'carrera').click()
-  }
-  return vistas
-}
-
-/** Desde el paso de la carrera, llega al año de la materia (para tocar su tarjeta). */
-async function llegarA(p: Page, materia: string) {
-  const [encontrada] = await recorrerPasos(p, materia)
-  expect(encontrada, `la materia «${materia}» no aparece en ningún año`).toBe(materia)
-}
-
-const tarjeta = (p: Page, nombre: string) => p.getByRole('button', { name: new RegExp(`^${nombre}`) })
+/** BW1: recorre carrera -> año -> materias (ayuda compartida) y revisa en cada año que el borrador no se ve. */
+const recorrerPasos = (p: Page) =>
+  recorrerPasosComun(p, {
+    materias: PUBLICADAS,
+    alVer: async (pg) => {
+      await expect(pg.getByText(/borrador/i), 'el borrador NO debe verse').toHaveCount(0)
+      await expect(pg.locator(`[href*="${BORRADOR}"], [data-slug="${BORRADOR}"]`)).toHaveCount(0)
+    },
+  })
 
 test.beforeAll(async ({ browser }) => {
   mkdirSync(DIR, { recursive: true })
@@ -195,14 +173,14 @@ test('2 · entrar sin cuenta: nombre -> materia en modo portal, sin pase ni plan
 
   const dialogo = page.getByRole('dialog')
   await expect(dialogo.getByText(T.dialogo)).toBeVisible()
-  await expect(dialogo.getByLabel(T.campo)).toBeFocused()
+  await expect(dialogo.getByLabel(T.campo, { exact: true })).toBeFocused()
   await captura(page, '04-nombre-390')
 
   // Vacío: avisa y no entra.
   await dialogo.getByRole('button', { name: /^Entrar a / }).click()
   await expect(dialogo.getByText('Escribí tu nombre para seguir.')).toBeVisible()
 
-  await dialogo.getByLabel(T.campo).fill(NOMBRE)
+  await dialogo.getByLabel(T.campo, { exact: true }).fill(NOMBRE)
   await dialogo.getByRole('button', { name: 'Entrar a Didáctica de la Matemática' }).click()
   await page.waitForURL(/\/autodidacta\/\d+$/, { timeout: 60_000 })
   materiaId = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
@@ -277,7 +255,7 @@ test('3 · practicar con IA interceptada: todo el programa y una unidad, 5 pregu
   await expect(page.getByText('Guardá tu progreso con Google').first()).toBeVisible()
 })
 
-test('4 · volver a la portada: «Hola», «No soy» y otra materia sin pedir el nombre', async () => {
+test('4 · volver a la portada: «Hola», «Empezar de nuevo» y otra materia sin pedir el nombre', async () => {
   await page.goto(`/autodidacta/${materiaId}`)
   await page.getByRole('link', { name: T.volver }).click()
   await page.waitForURL(new RegExp(`/i/${SLUG}$`))

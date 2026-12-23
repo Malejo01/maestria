@@ -17,10 +17,14 @@ import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/plan
 import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
+import { AccionesDeFila } from './acciones-de-fila'
 import { EnVivo } from './en-vivo'
+import { PreguntasDeLaTarea } from './preguntas-de-la-tarea'
 import { descargarCsv, notaCsv } from './planilla-del-grupo'
 import type { DatosDelRecordatorio } from './quien-falta'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
+import Link from 'next/link'
+import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
 
 const T = PAGINA_DEL_GRUPO.tareas.planilla
 const TP = PAGINA_DEL_GRUPO.planilla
@@ -69,7 +73,10 @@ export function PlanillaDeTarea({
   titulo,
   mensaje,
   cerrada = false,
+  materiaId = null,
 }: {
+  /** CI4 · La materia del grupo: «Armarle una tarea» desde el menú de la fila la lleva. */
+  materiaId?: number | null
   grupoId: number
   tareaId: number
   titulo: string
@@ -177,10 +184,18 @@ export function PlanillaDeTarea({
                 )}
                 {visibles.map(({ alumno }) => (
                   <tr key={alumno.memberId}>
-                    <th scope="row" className={cn(C.celda, C.primeraCelda, 'text-left font-medium text-texto')}>
+                    <th scope="row" className={cn(C.celda, C.primeraCelda, 'pr-14 text-left font-medium text-texto sm:pr-3')}>
                       <span className="flex items-center gap-1.5">
-                        {alumno.nombre}
+                        {alumno.intentos > 0 ? (
+                          // CE5 · Quien entregó: su nombre abre sus respuestas en esta tarea.
+                          <Link href={urlDeRevisionDelAlumno(alumno.userId, tareaId)} aria-label={T.verRespuestasDe(alumno.nombre)} data-ver-respuestas className="text-accion hover:text-accion-hover hover:underline">
+                            {alumno.nombre}
+                          </Link>
+                        ) : (
+                          alumno.nombre
+                        )}
                         {alumno.verificado && <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={TP.verificada} />}
+                        <AccionesDeFila nombre={alumno.nombre} userId={alumno.userId} tareaId={tareaId} materiaId={materiaId} entrego={alumno.intentos > 0} />
                       </span>
                       {mensaje && (
                         <span className="mt-1 block font-normal">
@@ -206,6 +221,8 @@ export function PlanillaDeTarea({
               </tbody>
             </table>
           </TablaConScroll>
+          {/* CL3: bajo la tabla, para que lo ya dibujado no salte. */}
+          <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} />
         </>
       )}
     </div>

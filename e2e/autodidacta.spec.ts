@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ALUMNA, entrarComo, marca, responderAlFinalUna, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { alumnaNueva, borrarAlumnaNueva, marca, responderAlFinalUna, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 
@@ -9,7 +9,7 @@ import { AUTODIDACTA } from '../lib/textos'
  * la fecha del examen, hace el diagnóstico, ve el plan, hace la práctica de
  * hoy y un simulacro cronometrado, y vuelve a ver su plan. IA simulada.
  *
- * Deja en staging una materia personal "E2E · Antropología …" de Sofía.
+ * Usa una alumna nueva por corrida (CP5): ya no deja materia en staging.
  */
 const UNIDADES = [
   { name: 'Unidad 1: La perspectiva antropológica', topics: [{ name: 'El concepto de cultura' }, { name: 'Etnocentrismo y relativismo' }] },
@@ -19,26 +19,33 @@ const UNIDADES = [
 /** Sin devolución hasta el final (diagnóstico y simulacro): elegir y pasar. */
 const responderAlFinal = responderAlFinalUna
 
+// CP5 · CQ2: una alumna nueva por corrida (Sofía ya está en el tope de materias); se borra al final.
+let alumna = ''
+test.afterAll(async () => borrarAlumnaNueva(alumna))
+
 test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async ({ page }) => {
   test.setTimeout(180_000)
-  await entrarComo(page, ALUMNA)
-  await simularGeneracion(page)
+  alumna = await alumnaNueva(page, 'auto')
+  await simularGeneracion(page, { diagnostico: { userId: alumna } }) // CS2: el diagnóstico trae el cobro firmado, como la generación real
   await page.route('**/api/curriculum/parse-program', (ruta) => ruta.fulfill({ json: { units: UNIDADES, area: 'sociales', areaConfianza: 0.9, extractionMethod: 'ai' } }))
 
   await page.goto('/practicar')
-  // LS219: la entrada es la tarjeta de `/practicar` (practicar-cliente.tsx), con el texto de AUTODIDACTA.entrada.
-  await page.getByRole('link', { name: new RegExp(AUTODIDACTA.entrada) }).click()
+  // LS219: la entrada es la tarjeta de `/practicar` (practicar-cliente.tsx), con el texto de AUTODIDACTA.entradaPracticar.titulo (CD2).
+  await page.getByRole('link', { name: new RegExp(AUTODIDACTA.entradaPracticar.titulo) }).click()
   await expect(page.getByRole('heading', { name: AUTODIDACTA.titulo, level: 1 })).toBeVisible()
 
   // BO2: ya no hay declaración al entrar; se pide al pagar el pase.
   await expect(page.getByRole('checkbox')).toHaveCount(0)
 
   const nombre = `E2E · Antropología ${marca()}`
+  // Con materias de corridas anteriores, el formulario está detrás de «Agregar otra materia».
+  const agregarOtra = page.getByRole('button', { name: AUTODIDACTA.lista.agregarOtra })
+  if (await agregarOtra.isVisible()) await agregarOtra.click()
   await page.locator('input[type="file"]').setInputFiles({ name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 programa de prueba') })
   await expect(page.getByText('Leímos 2 unidades y 4 temas.')).toBeVisible()
-  await page.getByLabel('Nombre de la materia').fill(nombre)
+  await page.getByLabel('Nombre de la materia', { exact: true }).fill(nombre)
   const examen = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10)
-  await page.getByLabel('Fecha del examen').fill(examen)
+  await page.getByLabel('Fecha del examen', { exact: true }).fill(examen)
   await page.getByRole('button', { name: 'Crear mi materia' }).click()
 
   // La materia: primero el diagnóstico.
@@ -57,13 +64,22 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   await page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' }).click()
   for (let i = 0; i < 10; i++) await responderUna(page)
   await page.getByRole('link', { name: 'Volver a mi plan' }).click()
+  // Que termine de llegar al plan antes de leer la URL y recargar: si no, el reload pisa la navegación (ERR_ABORTED con trace).
+  await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 30_000 })
+  await page.waitForLoadState('load')
 
   // El simulacro viene con el pase (E2; el pago está en autodidacta-pase.spec.ts):
   // acá la materia de prueba recibe el pase directo en staging.
   const materia = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
   const sql = await sqlDeStaging()
-  await sql`UPDATE teacher_programs SET pase_hasta = CURRENT_DATE + 30 WHERE id = ${materia} AND user_id = 'stg-demo-sofia' AND personal = TRUE`
-  await page.reload()
+  await sql`UPDATE teacher_programs SET pase_hasta = CURRENT_DATE + 30 WHERE id = ${materia} AND user_id = ${alumna} AND personal = TRUE`
+  // Una navegación nueva y no `reload()`: el plan a veces hace una navegación del cliente después de `load` y el reload sale ERR_ABORTED.
+  // Aun así, el `goto` puede cruzarse con esa navegación del cliente (ERR_ABORTED): se espera a que termine y se vuelve a pedir una vez.
+  await page.goto(`/autodidacta/${materia}`).catch(async (e: unknown) => {
+    if (!String(e).includes('ERR_ABORTED')) throw e
+    await page.waitForLoadState('load')
+    await page.goto(`/autodidacta/${materia}`)
+  })
 
   // El simulacro: cronometrado y con el aviso de que nunca usa exámenes reales.
   await expect(page.getByText('Nunca usamos preguntas de exámenes reales.')).toBeVisible({ timeout: 30_000 })

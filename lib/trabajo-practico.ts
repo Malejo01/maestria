@@ -245,8 +245,11 @@ export function porTemaDelTP(correcciones: readonly Pick<CorreccionDeConsigna, '
   return [...suma.values()]
 }
 
-/** Cuánto vale una consigna firmada para corregir. */
-export const VIGENCIA_DE_LA_FIRMA_MS = 24 * 60 * 60 * 1000
+/** CQ3 (D5) · Cuánto vale una consigna firmada para corregir: 7 días, porque se revoca al entregar (migración 078). */
+export const VIGENCIA_DE_LA_FIRMA_MS = 7 * 24 * 60 * 60 * 1000
+
+/** CQ3 · La válvula: sin la 078 no se recuerda qué se entregó, así que la firma no se puede alargar y vale lo de antes (24 h). */
+export const VIGENCIA_SIN_REVOCAR_MS = 24 * 60 * 60 * 1000
 
 /** Lo que se firma: JSON canónico (claves en orden fijo) de quién, qué materia, las consignas y cuándo. */
 export function contenidoFirmado(userId: string, programId: number, consignas: readonly Consigna[], emitidoEn: number): string {
@@ -258,8 +261,8 @@ export function contenidoFirmado(userId: string, programId: number, consignas: r
   })
 }
 
-export const vigente = (emitidoEn: unknown, ahora = Date.now()): boolean =>
-  typeof emitidoEn === 'number' && Number.isFinite(emitidoEn) && emitidoEn <= ahora + 60_000 && ahora - emitidoEn < VIGENCIA_DE_LA_FIRMA_MS
+export const vigente = (emitidoEn: unknown, ahora = Date.now(), vigenciaMs = VIGENCIA_DE_LA_FIRMA_MS): boolean =>
+  typeof emitidoEn === 'number' && Number.isFinite(emitidoEn) && emitidoEn <= ahora + 60_000 && ahora - emitidoEn < vigenciaMs
 
 /** Los triples de comillas del alumno o de la consigna no pueden cerrar el bloque del prompt. */
 export const sinTripleComilla = (t: string): string => t.replace(/"{3,}/g, '“”')

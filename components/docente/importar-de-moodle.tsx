@@ -12,7 +12,7 @@ import { MAXIMO_POR_PEDIDO, paraElBanco, type ItemDeVistaPrevia, type PreguntaPa
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { IMPORTAR_MOODLE as T } from '@/lib/textos'
 
-const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
+const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 const MAXIMO_BYTES = 5 * 1024 * 1024
 
 /** El servidor manda su mensaje (de textos.ts) cuando falta la materia, es ajena o el banco no está; ante otra cosa, el genérico. */

@@ -54,13 +54,13 @@ export default async function AvisosDeLaCuentaPage() {
       </header>
       {aviso === 'no-disponible' && (
         <section role="status" className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-avisos-no-disponible>
-          <h2 className="titulo-s text-texto">{T.noDisponible}</h2>
+          <h2 className="cuerpo-l text-texto">{T.noDisponible}</h2>
           <p className="cuerpo-s text-texto-suave">{T.noDisponibleDetalle}</p>
         </section>
       )}
       {(aviso === 'apagados' || aviso === 'apagados-y-sin-verificar') && (
         <section role="status" className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-avisos-apagados>
-          <h2 className="titulo-s text-texto">{T.apagados}</h2>
+          <h2 className="cuerpo-l text-texto">{T.apagados}</h2>
           <p className="cuerpo-s text-texto-suave">{aviso === 'apagados' ? T.apagadosDetalle : T.sinEmailVerificado}</p>
         </section>
       )}

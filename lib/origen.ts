@@ -94,7 +94,9 @@ export function separarRef(valor: unknown): { ref: string | null; campana?: stri
  * armó un link a mano); sin `origen` pero con `ref`, el canal no se sabe.
  */
 export function origenDeLaUrl(params: URLSearchParams): Origen | null {
-  const crudo = params.get('origen')?.trim().toLowerCase() ?? ''
+  const pedido = params.get('origen')?.trim().toLowerCase() ?? ''
+  // BU1: `origen=profes` solo le avisa al píxel que viene del embudo de docentes (lib/pixel-guardia.ts); no es un canal.
+  const crudo = pedido === 'profes' ? '' : pedido
   const { ref, campana } = separarRef(params.get('ref'))
   const utmSource = normalizarUtm(params.get('utm_source'))
   const utmMedium = normalizarUtm(params.get('utm_medium'))

@@ -12,7 +12,8 @@ const pedido = (cantidad: number): PedidoDePago => ({ plan: 'particular', forma:
 
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
+  // CK5 · `clearAllMocks` borra las llamadas pero no la cola de `mockResolvedValueOnce` ni `mockResolvedValue`: `mockReset` sí, y ningún test hereda una respuesta ajena.
+  pedirMock.mockReset()
 })
 
 describe('ResumenDePago: el efecto del resumen', () => {
@@ -121,19 +122,20 @@ describe('ResumenDePago · LS412 · el código que no sirve', () => {
   it('queda unido al campo (aria-invalid + aria-describedby al motivo), con foco, y desaparece con un código que sí sirve', async () => {
     pedirMock.mockResolvedValueOnce({ error: 'x' } as never)
     const { container } = render(<ResumenDePago pedido={pedido(2)} />)
-    await waitFor(() => expect(pedirMock).toHaveBeenCalledTimes(1), { timeout: 5000 })
+    await waitFor(() => expect(pedirMock).toHaveBeenCalledTimes(1))
     const campo = container.querySelector('#codigo') as HTMLInputElement
     expect(campo.getAttribute('aria-invalid')).toBe('false')
     pedirMock.mockResolvedValueOnce({ data: { cobro: null, codigo: { ok: false, motivo: 'Ese código no existe.' } } } as never)
     fireEvent.change(campo, { target: { value: 'NOEXISTE' } })
     fireEvent.submit(container.querySelector('form') as HTMLFormElement)
-    await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('true'), { timeout: 5000 })
+    await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('true'))
     expect(document.getElementById(campo.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Ese código no existe.')
-    expect(document.activeElement).toBe(campo)
+    // CK5 · El foco lo pone otro `useEffect` (después del que pinta `aria-invalid`): se espera lo que se afirma, no se lo lee en el mismo tick.
+    await waitFor(() => expect(document.activeElement).toBe(campo))
     pedirMock.mockResolvedValueOnce({ data: { cobro: null, codigo: { ok: true, texto: 'BUENO', porcentaje: 10 } } } as never)
     fireEvent.change(campo, { target: { value: 'BUENO' } })
     fireEvent.submit(container.querySelector('form') as HTMLFormElement)
-    await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('false'), { timeout: 5000 })
+    await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('false'))
   })
 })
 

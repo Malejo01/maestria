@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getTeacherViewer = vi.fn()
 const getAdminViewer = vi.fn()
-vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: () => getTeacherViewer(), getAdminViewer: () => getAdminViewer() }))
+const getViewer = vi.fn()
+const puedeSumarseComoDocente = vi.fn()
+vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: () => getTeacherViewer(), getAdminViewer: () => getAdminViewer(), getViewer: () => getViewer() }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: async () => false }))
 const crearInvitacion = vi.fn()
 const unirseConInvitacion = vi.fn()
 const vistaDeCoordinacion = vi.fn()
@@ -13,6 +16,7 @@ vi.mock('@/lib/instituciones-server', () => ({
   vistaDeCoordinacion: (...a: unknown[]) => vistaDeCoordinacion(...a),
   crearInstitucion: (...a: unknown[]) => crearInstitucion(...a),
   institucionDeLaInvitacion: vi.fn(),
+  puedeSumarseComoDocente: (...a: unknown[]) => puedeSumarseComoDocente(...a),
 }))
 const sqlMock = vi.fn()
 vi.mock('@/lib/db', () => ({ sql: (...a: unknown[]) => sqlMock(...a) }))
@@ -33,6 +37,8 @@ const pedido = (cuerpo: unknown) => new Request('http://x/api', { method: 'POST'
 beforeEach(() => {
   delete process.env.MAESTRIA_INSTITUCIONES
   getTeacherViewer.mockResolvedValue(docente)
+  getViewer.mockResolvedValue(docente)
+  puedeSumarseComoDocente.mockResolvedValue(true)
   getAdminViewer.mockResolvedValue({ ...docente, email: 'admin@x.com' })
 })
 afterEach(() => {
@@ -71,6 +77,7 @@ describe('con la válvula prendida', () => {
 
   it('sin sesión de docente: 401 en las rutas y 404 en la página', async () => {
     getTeacherViewer.mockResolvedValue(null)
+    getViewer.mockResolvedValue(null)
     expect((await invitar()).status).toBe(401)
     expect((await unirse(pedido({ token: 'x' }))).status).toBe(401)
     await expect(InstitucionPage()).rejects.toThrow('NEXT_NOT_FOUND')
@@ -88,7 +95,7 @@ describe('con la válvula prendida', () => {
     unirseConInvitacion.mockResolvedValueOnce({ ok: true, institucion: 'Instituto Ejemplo' })
     const ok = await unirse(pedido({ token: 'a' }))
     expect(ok.status).toBe(200)
-    expect(await ok.json()).toEqual({ institucion: 'Instituto Ejemplo' })
+    expect(await ok.json()).toEqual({ institucion: 'Instituto Ejemplo', cursos: false })
     unirseConInvitacion.mockResolvedValueOnce({ ok: false, motivo: 'invalido' })
     expect((await unirse(pedido({ token: 'b' }))).status).toBe(410)
     unirseConInvitacion.mockResolvedValueOnce({ ok: false, motivo: 'ya_integra' })

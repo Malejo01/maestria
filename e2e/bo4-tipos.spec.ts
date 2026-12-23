@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ALUMNA, DOCENTE, entrarComo } from './ayudas'
 import { saltearPrimeraVez } from './az-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /** BO4 · En Armar, el primer toque sobre otro tipo reemplaza al de defecto; después suma y quita. Sin generar nada. */
 for (const ancho of [390, 1280]) {
@@ -10,26 +11,26 @@ for (const ancho of [390, 1280]) {
     await saltearPrimeraVez(page)
     await page.goto('/teacher?seccion=tareas')
     await page.getByRole('navigation', { name: 'Tareas' }).getByRole('button', { name: 'Armar' }).click()
-    await page.screenshot({ path: `docs/capturas/bo4/00-armar-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`bo4/00-armar-${ancho}.png`) })
     await page.getByRole('button', { name: /^Elegir E2E · Geografía/ }).first().click()
     await page.getByText(/^Unidad 1/).first().click()
-    await page.screenshot({ path: `docs/capturas/bo4/00b-materia-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`bo4/00b-materia-${ancho}.png`) })
     await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Cambiar', exact: true }).click()
-    await page.screenshot({ path: `docs/capturas/bo4/00c-generar-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`bo4/00c-generar-${ancho}.png`) })
     const tipos = page.locator('[data-tipo-de-pregunta]').first()
     await tipos.scrollIntoViewIfNeeded()
     const pulsado = (t: string) => page.locator(`[data-tipo-de-pregunta="${t}"]`).getAttribute('aria-pressed')
     expect(await pulsado('multiple_choice')).toBe('true')
     await page.waitForTimeout(500) // deja terminar la transición de color antes de la captura
-    await page.screenshot({ path: `docs/capturas/bo4/01-defecto-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`bo4/01-defecto-${ancho}.png`) })
 
     await page.locator('[data-tipo-de-pregunta="true_false"]').click()
     expect(await pulsado('multiple_choice')).toBe('false')
     expect(await pulsado('true_false')).toBe('true')
     await expect(page.locator('[data-aviso-de-reemplazo]')).toContainText('Elegiste Verdadero o falso')
     await page.waitForTimeout(500) // deja terminar la transición de color antes de la captura
-    await page.screenshot({ path: `docs/capturas/bo4/02-primer-toque-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`bo4/02-primer-toque-${ancho}.png`) })
 
     await page.locator('[data-tipo-de-pregunta="short_answer"]').click()
     expect(await pulsado('true_false')).toBe('true')
@@ -40,7 +41,7 @@ for (const ancho of [390, 1280]) {
     const caja = await page.locator('[data-tipo-de-pregunta="short_answer"]').boundingBox()
     expect(caja!.height).toBeGreaterThanOrEqual(44)
     await page.waitForTimeout(500) // deja terminar la transición de color antes de la captura
-    await page.screenshot({ path: `docs/capturas/bo4/03-suma-y-quita-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`bo4/03-suma-y-quita-${ancho}.png`) })
   })
 }
 
@@ -86,14 +87,14 @@ for (const ancho of [390, 1280]) {
     await expect(viva).toHaveText('')
     expect(await pulsado('multiple_choice')).toBe('true')
     await page.waitForTimeout(500)
-    await page.screenshot({ path: `docs/capturas/bo4/ls172-docente-defecto-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`bo4/ls172-docente-defecto-${ancho}.png`) })
 
     await page.locator('[data-tipo-de-pregunta="true_false"]').click()
     expect(await pulsado('multiple_choice')).toBe('false')
     expect(await pulsado('true_false')).toBe('true')
     await expect(viva).toContainText('Elegiste Verdadero o falso')
     await page.waitForTimeout(500)
-    await page.screenshot({ path: `docs/capturas/bo4/ls172-docente-primer-toque-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`bo4/ls172-docente-primer-toque-${ancho}.png`) })
 
     await page.locator('[data-tipo-de-pregunta="short_answer"]').click()
     expect(await pulsado('true_false')).toBe('true')
@@ -102,7 +103,7 @@ for (const ancho of [390, 1280]) {
       const caja = await page.locator(`[data-tipo-de-pregunta="${tipo}"]`).boundingBox()
       expect(caja!.height, `${tipo} mide al menos 44 px`).toBeGreaterThanOrEqual(44)
     }
-    await page.screenshot({ path: `docs/capturas/bo4/ls172-docente-suma-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`bo4/ls172-docente-suma-${ancho}.png`) })
   })
 
   test(`LS172 · tipos de pregunta de /practicar, alumna, a ${ancho} px`, async ({ page }) => {
@@ -116,13 +117,13 @@ for (const ancho of [390, 1280]) {
     // La alumna no usa `min-h-11` (el alto lo da el contenido) y no tiene el «más tipos» del docente.
     for (const clase of await page.locator('[data-tipo-de-pregunta]').evaluateAll((els) => els.map((e) => e.classList.contains('min-h-11')))) expect(clase).toBe(false)
     await page.waitForTimeout(500)
-    await page.screenshot({ path: `docs/capturas/bo4/ls172-alumna-defecto-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`bo4/ls172-alumna-defecto-${ancho}.png`) })
     // Sin «primer toque reemplaza»: el primer toque SUMA y no hay anuncio.
     await page.locator('[data-tipo-de-pregunta="true_false"]').click()
     expect(await pulsado('multiple_choice')).toBe('true')
     expect(await pulsado('true_false')).toBe('true')
     await expect(page.locator('[data-aviso-de-reemplazo]')).toHaveText('')
     await page.waitForTimeout(500)
-    await page.screenshot({ path: `docs/capturas/bo4/ls172-alumna-primer-toque-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`bo4/ls172-alumna-primer-toque-${ancho}.png`) })
   })
 }

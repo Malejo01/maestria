@@ -8,6 +8,7 @@ import {
   ClipboardPlus,
   Flag,
   Flame,
+  Lightbulb,
   RotateCcw,
   Megaphone,
   ListChecks,
@@ -18,7 +19,7 @@ import {
 } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { horaRelativa } from '@/lib/avisos/armar'
-import type { Aviso, IconoDeAviso, RolDeAviso } from '@/lib/avisos/tipos'
+import { ESTILO_EXTRA_DEL_AVISO, type Aviso, type IconoDeAviso, type RolDeAviso, type TonoDeAviso } from '@/lib/avisos/tipos'
 import { AVISOS, AVISO_SEMANAL } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
@@ -35,6 +36,7 @@ const ICONO: Record<IconoDeAviso, LucideIcon> = {
   llama: Flame,
   repaso: RotateCcw,
   novedad: Megaphone,
+  sugerencia: Lightbulb,
 }
 
 /** El tinte del círculo por rol semántico. Sólo tokens de app/tokens.css. */
@@ -42,6 +44,11 @@ const TINTE: Record<RolDeAviso, string> = {
   exito: 'bg-logrado-fondo text-logrado',
   informacion: 'bg-accion-tenue text-accion',
   atencion: 'bg-flojo-fondo text-flojo',
+}
+
+/** DC3.2 · Tintes propios (sólo tokens): el círculo lleno de acento, distinto del tenue de Novedades. */
+const TINTE_PROPIO: Record<TonoDeAviso, string> = {
+  sugerencia: 'bg-accion text-texto-sobre-accion',
 }
 
 /**
@@ -63,6 +70,8 @@ export function AvisoItem({
 }) {
   const sinMovimiento = useReducedMotion()
   const Icono = ICONO[aviso.icono]
+  const extra = ESTILO_EXTRA_DEL_AVISO[aviso.tipo]
+  const tinte = extra?.tono ? TINTE_PROPIO[extra.tono] : TINTE[aviso.rol]
 
   return (
     <motion.li
@@ -79,7 +88,7 @@ export function AvisoItem({
         // comía el círculo de los avisos de información, que es del mismo tinte.
         className={cn('flex items-start gap-3 px-4 pt-3', aviso.accion ? 'pb-1' : 'pb-3')}
       >
-        <span className={cn('mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full', TINTE[aviso.rol])} aria-hidden="true">
+        <span className={cn('mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full', tinte)} aria-hidden="true">
           <Icono className="size-[18px]" strokeWidth={TRAZO_ICONO} />
         </span>
         <span className="min-w-0 flex-1">
@@ -95,7 +104,7 @@ export function AvisoItem({
               </span>
             </>
           ) : (
-            <span title={aviso.detalle} className="nota line-clamp-2 break-words text-texto-suave">{aviso.detalle}</span>
+            <span title={aviso.detalle} className={cn('nota line-clamp-2 break-words', extra?.detalleDestacado ? 'font-semibold text-texto' : 'text-texto-suave')}>{aviso.detalle}</span>
           )}
           <span className="nota block text-texto-suave">{horaRelativa(aviso.fecha, ahora)}</span>
         </span>

@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import type { sqlDeStaging } from './ayudas'
 import { repartirEnLlamadas } from '../lib/reparto-en-llamadas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BP2 · Ayudas de los recorridos con IA real (`BP_IA_REAL=1`). Mide lo que pide la tanda BP: errores de consola, 5xx
@@ -26,7 +27,7 @@ export function vigilar(page: Page) {
 
 /** Los tiempos y hallazgos de la corrida, a `docs/capturas/bp/<persona>/medidas.json`. */
 export function guardarMedidas(persona: string, medidas: Record<string, unknown>) {
-  const dir = `docs/capturas/bp/${persona}`
+  const dir = carpetaDeCapturas(`bp/${persona}`)
   mkdirSync(dir, { recursive: true })
   writeFileSync(`${dir}/medidas.json`, JSON.stringify(medidas, null, 2))
 }
@@ -55,7 +56,7 @@ export async function guardarGasto(sql: Sql, persona: string, prefijoDeUsuarios:
       e.usd = redondear(e.usd + (f.usd ?? 0))
     }
     const totalUsd = redondear(filas.reduce((a, f) => a + (f.usd ?? 0), 0))
-    const dir = `docs/capturas/bp/${persona}`
+    const dir = carpetaDeCapturas(`bp/${persona}`)
     mkdirSync(dir, { recursive: true })
     const gasto = {
       persona,

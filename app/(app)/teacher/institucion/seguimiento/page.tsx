@@ -1,4 +1,11 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
+import { SeguimientoDelCurso } from '@/components/institucion/seguimiento/seguimiento-del-curso'
+import { cursosDeLaDocente, cursosDisponibles, leerParaSugerir, leerVistaDelCurso } from '@/lib/cursos-institucion-server'
+import { SugerirAlCurso } from '@/components/institucion/seguimiento/sugerir-al-curso'
+import { idsDeLosNombres } from '@/lib/cursos-institucion'
+import type { VistaDelCurso } from '@/lib/vista-del-curso'
 import { SeguimientoEjemplo } from '@/components/institucion/seguimiento/seguimiento-ejemplo'
 import { getAdminViewer, getTeacherViewer } from '@/lib/auth-session'
 import { miInstitucion } from '@/lib/instituciones-server'
@@ -6,7 +13,7 @@ import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { materiasDelInstitutoParaEjemplo } from '@/lib/portal-institucion-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { generarSeguimiento, MATERIAS_FICTICIAS, type MateriaDeEntrada } from '@/lib/seguimiento-ejemplo'
-import { SEGUIMIENTO_EJEMPLO as T, TITULOS } from '@/lib/textos'
+import { SEGUIMIENTO_CURSO as C, SEGUIMIENTO_EJEMPLO as T, TITULOS } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: TITULOS.seguimientoEjemplo }
@@ -24,15 +31,125 @@ async function puedeVerla(): Promise<{ admin: boolean; institucionId: number | n
 }
 
 /**
+ * BZ3 · Los cursos reales de la docente. Solo con las llaves y la 076 (`cursosDisponibles`), solo si NO es la admin (ella sigue viendo el
+ * ejemplo) y solo si tiene cursos. Sin `?curso=` abre el primero que todavía cumple; con `?curso=` de otra persona, cerrado o que dejó
+ * de cumplir, es 404 (igual que uno que no existe). Con cursos pero ninguno visible: `vista` null (estado vacío, no el ejemplo). Devuelve null si no corresponde la vista real: sigue el ejemplo de BV6.
+ */
+async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: { id: number; nombre: string }[]; vista: VistaDelCurso | null; sugerir: Awaited<ReturnType<typeof leerParaSugerir>> } | null> {
+  if (!(await cursosDisponibles())) return null
+  if (await getAdminViewer()) return null
+  const viewer = await getTeacherViewer()
+  if (!viewer) return null
+  const cursos = await cursosDeLaDocente(viewer.id)
+  if (cursos.length === 0) {
+    // BZ5 (P2-5): una docente del instituto sin cursos abiertos ve un estado vacío (no un 404). El ejemplo de BV6 es de la admin y de la
+    // coordinación: una docente nunca llegó a verlo, así que haya tenido cursos o no, no hay ejemplo que mostrarle. La coordinación sigue con el ejemplo.
+    const mia = await miInstitucion(viewer.id)
+    return mia?.rol === 'docente' ? { cursos: [], vista: null, sugerir: null } : null
+  }
+  const pedido = typeof curso === 'string' && curso ? Number(curso) : null
+  if (pedido !== null) {
+    const vista = await leerVistaDelCurso(viewer.id, pedido)
+    if (!vista) notFound()
+    return { cursos, vista, sugerir: await paraSugerir(viewer.id, vista.cursoId) }
+  }
+  for (const c of cursos) {
+    const vista = await leerVistaDelCurso(viewer.id, c.id)
+    if (vista) return { cursos, vista, sugerir: await paraSugerir(viewer.id, vista.cursoId) }
+  }
+  return { cursos, vista: null, sugerir: null }
+}
+
+/** CI3 · Lo que hace falta para «Sugerir temas» (`leerParaSugerir` da null sin la 077). Un fallo acá no tira el seguimiento: el bloque no se dibuja. */
+async function paraSugerir(docenteId: string, cursoId: number) {
+  try {
+    return await leerParaSugerir(docenteId, cursoId)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher/institucion/seguimiento', operation: 'para-sugerir' })
+    return null
+  }
+}
+
+/**
  * BV6 · /teacher/institucion/seguimiento?i=<slug> — cómo se vería el seguimiento de los alumnos del instituto, con datos
  * inventados (cartel «Ejemplo» siempre a la vista). De la base solo salen los nombres de las materias y sus temas; ningún alumno.
  * 404 sin MAESTRIA_PORTAL_INSTITUCION y para quien no es admin ni coordinación.
  */
-export default async function SeguimientoEjemploPage({ searchParams }: { searchParams: Promise<{ i?: string | string[] }> }) {
+export default async function SeguimientoEjemploPage({ searchParams }: { searchParams: Promise<{ i?: string | string[]; curso?: string | string[] }> }) {
+  const { i, curso } = await searchParams
+  const reales = await cursosReales(curso)
+  if (reales) {
+    const activo = reales.vista?.cursoId ?? null
+    return (
+      <div className="mx-auto w-full max-w-5xl space-y-4 px-1 pb-24 pt-2" data-seguimiento-real>
+        <header className="space-y-1">
+          <h1 className="titulo-l text-texto">{C.titulo}</h1>
+          <p className="cuerpo-s text-texto-suave">{C.detalle}</p>
+        </header>
+        {reales.cursos.length > 1 && (
+          <nav aria-label={C.selectorEtiqueta}>
+            <ul role="list" className="flex flex-wrap gap-2">
+              {reales.cursos.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/teacher/institucion/seguimiento?curso=${c.id}`}
+                    aria-current={c.id === activo ? 'page' : undefined}
+                    className={`cuerpo-s inline-flex min-h-11 items-center rounded-md border px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco ${c.id === activo ? 'border-accion bg-accion-tenue text-texto' : 'border-borde text-texto-suave hover:text-texto'}`}
+                  >
+                    {c.nombre}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        {reales.cursos.length === 0 ? (
+          <EstadoVacio
+            titulo={C.sinCursosAbiertos.titulo}
+            detalle={C.sinCursosAbiertos.detalle}
+            nivel="h2"
+            accion={
+              <Link href="/teacher/institucion/cursos" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+                {C.sinCursosAbiertos.enlace}
+              </Link>
+            }
+          />
+        ) : reales.vista ? (
+          <SeguimientoDelCurso
+            key={activo}
+            vista={reales.vista}
+            sugerir={
+              reales.sugerir && (
+                <SugerirAlCurso
+                  cursoId={reales.vista.cursoId}
+                  unidades={reales.sugerir.unidades}
+                  sugerencia={reales.sugerir.sugerencia}
+                  idsActuales={reales.sugerir.idsActuales}
+                  vencida={reales.sugerir.vencida}
+                  vencidaSinTemas={reales.sugerir.vencidaSinTemas}
+                  precargados={idsDeLosNombres(reales.sugerir.temario, (reales.vista.temasParaReforzar ?? []).map((t) => t.tema))}
+                />
+              )
+            }
+          />
+        ) : (
+          <EstadoVacio
+            titulo={C.sinCursosVisibles.titulo}
+            detalle={C.sinCursosVisibles.detalle}
+            nivel="h2"
+            accion={
+              <Link href="/teacher/institucion/cursos" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+                {C.sinCursosVisibles.enlace}
+              </Link>
+            }
+          />
+        )}
+      </div>
+    )
+  }
   if (!portalGlobalActivo()) notFound()
   const quien = await puedeVerla()
   if (!quien) notFound()
-  const { i } = await searchParams
   const slugPedido = quien.admin && typeof i === 'string' && i ? i : undefined
 
   let leidas: Awaited<ReturnType<typeof materiasDelInstitutoParaEjemplo>> = null

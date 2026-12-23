@@ -3,6 +3,7 @@ import { IA_REAL, marca, responderUna, sqlDeStaging } from './ayudas'
 import { BASE, crearGrupoConTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, sinViolacionesGraves } from './az-ayudas'
 import { guardarMedidas, segundos, vigilar } from './bp-ayudas'
 import { INVITADO, PISTA } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BP2 · Valen (13, invitado), en el celular (390 × 844), con la PISTA REAL (BO1: el modelo la piensa y Sonnet la chequea; si regala
@@ -27,11 +28,11 @@ test('BP · Valen (13, invitado): entra con el link, pide una pista real y llega
   test.setTimeout(600_000)
   const sql = await sqlDeStaging()
   const grupo = await crearGrupoConTarea(browser, sql, SUFIJO)
-  const contexto = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', recordVideo: { dir: 'docs/capturas/bp/valen/video' } })
+  const contexto = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', recordVideo: { dir: carpetaDeCapturas('bp/valen/video') } })
   const page = await contexto.newPage()
   const { consola, cincoXX } = vigilar(page)
   const medidas: Record<string, unknown> = { persona: 'Valen (13, invitado)', ancho: 390, iaReal: true }
-  const foto = (nombre: string) => page.screenshot({ path: `docs/capturas/bp/valen/${nombre}-390.png` })
+  const foto = (nombre: string) => page.screenshot({ path: carpetaDeCapturas(`bp/valen/${nombre}-390.png`) })
   let valenId = ''
   const t0 = Date.now()
 

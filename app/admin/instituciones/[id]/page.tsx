@@ -4,7 +4,14 @@ import { ArrowLeft } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { EditorDeInstitucion } from '@/components/admin/instituciones/editor-de-institucion'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { DocentesDelInstituto } from '@/components/admin/instituciones/docentes-del-instituto'
+import { ComoVaElInstituto } from '@/components/admin/instituciones/como-va-el-instituto'
 import { getAdminViewer } from '@/lib/auth-session'
+import { captureRouteFailure } from '@/lib/observability'
+import { comoVaElInstituto, type FilaDelInstituto } from '@/lib/como-va-el-instituto-server'
+import { fechaLargaAR } from '@/lib/fecha-ar'
+import { institucionesActivas } from '@/lib/instituciones'
+import { cursosDeLasDocentes, docentesDelInstituto, invitacionesDelInstituto, type CursosDeUnaDocente } from '@/lib/instituciones-admin-server'
 import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { institutoDeLosProgramas, obtenerInstitucion } from '@/lib/portal-institucion-server'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
@@ -26,8 +33,53 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
 
   // El link se arma con el origen de esta misma página (en staging abre en staging, no en producción).
   const base = urlDelPedido(new Request('http://localhost/', { headers: await headers() }))
-  const programas = inst === 'sin_migracion' ? 'sin_migracion' : await listarProgramas()
-  const duenos = inst === 'sin_migracion' || programas === 'sin_migracion' ? {} : await institutoDeLosProgramas()
+  const falla = (error: unknown) => captureRouteFailure(error, { endpoint: '/admin/instituciones/[id]', operation: 'GET' })
+  const conSlug = inst !== 'sin_migracion' && !!inst.slug
+  const conDocentes = conSlug && institucionesActivas()
+  const id_ = inst === 'sin_migracion' ? 0 : inst.id
+
+  // DB5 · Las seis lecturas salen juntas, cada una con su degradación de siempre. El admin ya se pidió arriba.
+  type Fallo = { fallo: unknown }
+  const esFallo = (v: unknown): v is Fallo => typeof v === 'object' && v !== null && !Array.isArray(v) && 'fallo' in v
+  const [programasR, duenosR, invitacionesR, docentesR, cursosR, comoVaR] = await Promise.all([
+    inst === 'sin_migracion' ? Promise.resolve('sin_migracion' as const) : listarProgramas(),
+    // Si `programas` resulta 'sin_migracion', esta lectura se descarta (y su error también).
+    inst === 'sin_migracion' ? Promise.resolve({} as Awaited<ReturnType<typeof institutoDeLosProgramas>>) : institutoDeLosProgramas().catch((fallo): Fallo => ({ fallo })),
+    conDocentes ? invitacionesDelInstituto(id_).catch((fallo): Fallo => ({ fallo })) : Promise.resolve(null),
+    conDocentes ? docentesDelInstituto(id_).catch((fallo): Fallo => ({ fallo })) : Promise.resolve(null),
+    // Se descarta si no hay docentes.
+    conDocentes ? cursosDeLasDocentes(id_).catch((fallo): Fallo => ({ fallo })) : Promise.resolve(null),
+    conSlug ? comoVaElInstituto(id_).catch((fallo): Fallo => ({ fallo })) : Promise.resolve(null),
+  ])
+  const programas = programasR
+  let duenos: Awaited<ReturnType<typeof institutoDeLosProgramas>> = {}
+  if (programas !== 'sin_migracion' && duenosR) {
+    if (esFallo(duenosR)) throw duenosR.fallo
+    duenos = duenosR as typeof duenos
+  }
+
+  // CW1 · Las docentes del instituto: solo con la variable de instituciones y un instituto del portal (con slug).
+  // Si la lectura falla, la sección no se dibuja (null) y el resto de la página sigue andando.
+  let cursosPorDocente: CursosDeUnaDocente[] | null = null
+  let docentesDelInst: { invitaciones: Awaited<ReturnType<typeof invitacionesDelInstituto>>; docentes: Awaited<ReturnType<typeof docentesDelInstituto>> } | null = null
+  if (conDocentes) {
+    const fallo = [invitacionesR, docentesR].find(esFallo)
+    if (fallo) falla(fallo.fallo)
+    else if (invitacionesR && docentesR) docentesDelInst = { invitaciones: invitacionesR as never, docentes: docentesR as never }
+    // CY2 · Los cursos de cada docente (solo conteos). Si falla (o las llaves están apagadas), las docentes se dibujan sin la línea de cursos.
+    // El `userId` se usa acá para unir y no viaja al cliente.
+    if (docentesDelInst?.docentes) {
+      if (esFallo(cursosR)) falla(cursosR.fallo)
+      else if (cursosR !== null && cursosR !== 'sin_migracion') cursosPorDocente = cursosR as CursosDeUnaDocente[]
+    }
+  }
+
+  // CX3 · Cómo les va a los alumnos. Mismo criterio: si falla, la sección no se dibuja.
+  let comoVa: FilaDelInstituto[] | null = null
+  if (conSlug) {
+    if (esFallo(comoVaR)) falla(comoVaR.fallo)
+    else if (comoVaR && comoVaR !== 'sin_migracion' && comoVaR.length > 0) comoVa = comoVaR as FilaDelInstituto[]
+  }
 
   const faltaLa074 = inst === 'sin_migracion' || programas === 'sin_migracion'
 
@@ -57,8 +109,27 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
           <EditorDeInstitucion
             institucion={inst}
             base={base}
-            programas={programas.map((p) => ({ id: p.id, nombre: p.nombre, carrera: p.carrera, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
+            antesDeProgramas={comoVa ? <ComoVaElInstituto filas={comoVa} /> : null}
+            programas={programas.map((p) => ({ id: p.id, nombre: p.nombre, carrera: p.carrera, nivel: p.nivel, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
           />
+          {docentesDelInst && docentesDelInst.invitaciones && docentesDelInst.docentes && !faltaLa074 && (
+            <DocentesDelInstituto
+              institucionId={inst.id}
+              invitaciones={docentesDelInst.invitaciones.map((i) => ({ id: i.id, creada: fechaLargaAR(i.creadaEl), vence: fechaLargaAR(i.venceEl), vencida: i.estado === 'vencida' }))}
+              docentes={docentesDelInst.docentes.map((d) => {
+                const esCoordinacion = d.rol === 'coordinacion'
+                const c = cursosPorDocente?.find((x) => x.userId === d.userId)
+                return {
+                  nombre: d.nombre,
+                  esCoordinacion,
+                  // La coordinación no arma cursos: sin línea. Sin lectura de cursos, tampoco.
+                  ...(cursosPorDocente && !esCoordinacion
+                    ? { cursos: { abiertos: c?.abiertos ?? 0, conLinkVigente: c?.conLinkVigente ?? 0, seSumaron: c?.seSumaron ?? 0, comparten: c?.comparten ?? 0 } }
+                    : {}),
+                }
+              })}
+            />
+          )}
         </>
       )}
     </div>

@@ -1,370 +1,55 @@
-'use client'
+import { AutodidactaCliente, type AutodidactaInicial } from './autodidacta-cliente'
+import { getViewer } from '@/lib/auth-session'
+import { leerAutodidacta } from '@/lib/autodidacta-server'
+import { paraRepasarHoy } from '@/lib/repaso-server'
+import { leerResumenDeMaterias } from '@/lib/resumen-de-materias-server'
+import { captureRouteFailure } from '@/lib/observability'
+import { materiasQueCuentan } from '@/lib/tope-de-materias-server'
+import { puedeCrearOtraMateria } from '@/lib/tope-de-materias'
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import Link from 'next/link'
-import { useSession } from 'next-auth/react'
-import { Boton } from '@/components/sistema/boton'
-import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { Cargando } from '@/components/sistema/cargando'
-import { LoLeido } from '@/components/autodidacta/lo-leido'
-import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-programa'
-import { pedirJson } from '@/lib/pedir-json'
-import { diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
-import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
-import { AUTODIDACTA as T } from '@/lib/textos'
-import { textoDelError } from '@/lib/mensaje-de-error'
-import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
-import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
-import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { idDelError, propsDeError } from '@/lib/campo-con-error'
-import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
-import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
-import { useEnvioUnico } from '@/hooks/use-envio-unico'
-
-const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
+export const dynamic = 'force-dynamic'
 
 /**
- * Ronda T · E1 — "Me preparo solo para un examen". BO2: se entra sin declarar la edad
- * (la declaración de mayor de 18 se pide al pagar el pase). Muestra sus
- * materias personales y una nueva: sube el programa (se lee con la misma lectura del alumno, y el área
- * se detecta igual, A2), pone la fecha del examen, y se crea la materia.
+ * Me preparo solo. CH7b (patrón de AQ1): para quien tiene cuenta, la lista de materias y su
+ * avance se leen acá, en el servidor, con las mismas funciones que `/api/autodidacta` y
+ * `/api/student/materias-progreso`, y la pantalla llega dibujada. Antes mostraba «Armando tu
+ * espacio» hasta que el navegador bajaba el JavaScript y hacía los dos pedidos. El invitado no
+ * pasa por acá; si una lectura falla, la pantalla cae al camino de siempre (pedirla desde el navegador).
  */
-export default function AutodidactaPage() {
-  const { data: session } = useSession()
-  const [estado, setEstado] = useState<EstadoAutodidacta | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [vuelta, setVuelta] = useState(0)
-  const [aprobada, setAprobada] = useState(false)
-
-  // BK3: tras «Aprobé» se llega con ?aprobada=1; se muestra la felicitación y se limpia la URL.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('aprobada') === '1') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- la URL solo se lee en el cliente, después de hidratar
-      setAprobada(true)
-      params.delete('aprobada')
-      const resto = params.toString()
-      window.history.replaceState(null, '', window.location.pathname + (resto ? `?${resto}` : ''))
+export default async function AutodidactaPage() {
+  let inicial: AutodidactaInicial | undefined
+  try {
+    const viewer = await getViewer()
+    if (viewer && !viewer.isGuest) {
+      const [estado, resumen, repaso, cuentan] = await Promise.all([
+        leerAutodidacta(viewer.id),
+        // El resumen es opcional: si falla, solo él se pide desde el navegador.
+        leerResumenDeMaterias(viewer.id, { detalle: false }).catch((error) => {
+          captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial-resumen' })
+          return null
+        }),
+        // CI5: el repaso también es opcional; el docente en vista previa no lo ve, así que no se lee. Si falla, la tarjeta lo pide sola.
+        viewer.role === 'DOCENTE'
+          ? null
+          : paraRepasarHoy(viewer.id).catch((error) => {
+              captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial-repaso' })
+              return null
+            }),
+        // CQ2: cuántas cuentan para el tope de 5. Si falla, se deja agregar: el servidor lo vuelve a validar al crear.
+        materiasQueCuentan(viewer.id).catch((error) => {
+          captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial-tope' })
+          return null
+        }),
+      ])
+      inicial = {
+        estado,
+        resumen: Array.isArray(resumen?.materias) ? resumen.materias : undefined,
+        ...(repaso ? { repaso } : {}),
+        ...(cuentan !== null ? { puedeAgregar: puedeCrearOtraMateria(cuentan) } : {}),
+      }
     }
-  }, [])
-
-  // BI4: el código del link de /preparar queda en esta pestaña hasta que se vea el pase de la materia.
-  useEffect(() => {
-    recordarCodigo(almacenSesion(), almacenLocal(), new URLSearchParams(window.location.search).get('codigo'))
-  }, [])
-
-  useEffect(() => {
-    let vigente = true
-    void pedirJson<EstadoAutodidacta>('/api/autodidacta').then((res) => {
-      if (!vigente) return
-      if ('error' in res) setError(res.error)
-      else setEstado(res.data)
-    })
-    return () => {
-      vigente = false
-    }
-  }, [vuelta])
-
-  if (error) return <p className="cuerpo-s text-flojo">{error}</p>
-  if (!estado)
-    return (
-      <p role="status" className="cuerpo-s flex items-center gap-2 text-texto-suave">
-        <Cargando /> {T.armandoTuEspacio}
-      </p>
-    )
-
-  return (
-    // BK5c: padding de abajo para que «Crear mi materia» no quede tapado por la barra de navegación.
-    <div className="mx-auto max-w-xl space-y-6 pb-28 pt-6 sm:pb-6">
-      <header className="space-y-1">
-        <h1 className="titulo-l text-texto">{T.titulo}</h1>
-        <p className="cuerpo-s text-texto-suave">{T.entradaDetalle}</p>
-      </header>
-      {aprobada && (
-        <p role="status" className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-3 text-texto">
-          {T.comoTeFue.felicitacion}
-        </p>
-      )}
-      {!estado.disponible ? (
-        <p className="cuerpo-s text-texto-suave">{T.noSePudo}</p>
-      ) : (
-        <>
-          <section className="space-y-3" aria-labelledby="mis-materias">
-            <h2 id="mis-materias" className="titulo-m text-texto">
-              {T.misMaterias}
-            </h2>
-            {estado.materias.length === 0 && estado.archivadas?.length > 0 ? (
-              // BK5c: ya aprobó todas: no se dice «todavía no subiste ninguna».
-              <p className="cuerpo-s text-texto-suave">{T.aprobadasMasAbajo}</p>
-            ) : estado.materias.length === 0 ? (
-              <EstadoVacio
-                nivel="h3"
-                titulo={T.ninguna}
-                detalle={T.vacio.detalle}
-                accion={
-                  <Boton asChild>
-                    <a
-                      href="#nueva-materia"
-                      // BK5c: un solo camino: el botón lleva al formulario de abajo y le da el foco.
-                      onClick={(e) => {
-                        e.preventDefault()
-                        const titulo = document.getElementById('nueva-materia')
-                        titulo?.scrollIntoView({ block: 'start' })
-                        titulo?.closest('form')?.querySelector('input')?.focus()
-                      }}
-                    >
-                      {T.vacio.ir}
-                    </a>
-                  </Boton>
-                }
-              />
-            ) : (
-              <ul role="list" className="space-y-2">
-                {estado.materias.map((m) => (
-                  <li key={m.id}>
-                    <Link
-                      href={`/autodidacta/${m.id}`}
-                      className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 hover:border-accion"
-                    >
-                      <span className="min-w-0">
-                        <span className="cuerpo block font-semibold text-texto">{m.nombre}</span>
-                        <span className="nota text-texto-suave">
-                          {T.temas(m.temas)}
-                          {m.fechaExamen
-                            ? diasHastaElExamen(new Date(), m.fechaExamen) < 0
-                              ? ` · ${T.examenFue(fechaCompletaDeDiaAR(m.fechaExamen))}`
-                              : ` · ${T.faltan(diasHastaElExamen(new Date(), m.fechaExamen))}`
-                            : ''}
-                        </span>
-                      </span>
-                      <span className="cuerpo-s font-semibold text-accion">{T.abrir}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {/* BK7: el alumno sin grupo ya no pasa por «Mis tareas»; el camino al código de su profe queda acá, chico, al pie. Un docente en vista previa no lo ve. */}
-            {session?.user?.role !== 'DOCENTE' && (
-            <p className="nota">
-              <Link href={ENLACE_PARA_ESCRIBIR_EL_CODIGO} className="inline-flex min-h-11 items-center text-accion underline underline-offset-2 hover:text-accion-hover">
-                {T.tengoCodigo}
-              </Link>
-            </p>
-            )}
-          </section>
-          <NuevaMateria />
-          {estado.archivadas?.length > 0 && <Archivadas materias={estado.archivadas} alCambiar={() => setVuelta((n) => n + 1)} />}
-        </>
-      )}
-    </div>
-  )
-}
-
-/** BK3 · Las materias aprobadas: fuera de la lista principal, con el camino de vuelta. */
-function Archivadas({ materias, alCambiar }: { materias: { id: number; nombre: string }[]; alCambiar: () => void }) {
-  const [error, setError] = useState<string | null>(null)
-  const { enviar, ocupado } = useEnvioUnico()
-  function volver(id: number) {
-    // LS454: un solo PATCH a la vez, aunque el segundo clic llegue antes de que el botón se apague.
-    return enviar(async () => {
-      setError(null)
-      const res = await pedirJson(`/api/autodidacta/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ archivar: false }),
-      })
-      if ('error' in res) setError(T.archivadas.noSePudo)
-      else alCambiar()
-    })
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial' })
   }
-  return (
-    <section className="space-y-2" aria-labelledby="archivadas" data-archivadas>
-      <h2 id="archivadas" className="titulo-m text-texto">
-        {T.archivadas.titulo}
-      </h2>
-      <p className="cuerpo-s text-texto-suave">{T.archivadas.detalle}</p>
-      <ul role="list" className="space-y-2">
-        {materias.map((m) => (
-          <li key={m.id} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3">
-            <span className="cuerpo-s min-w-0 break-words text-texto">{m.nombre}</span>
-            <Boton variante="secundario" onClick={() => void volver(m.id)} disabled={ocupado} aria-busy={ocupado}>
-              {T.archivadas.volverALaLista}
-            </Boton>
-          </li>
-        ))}
-      </ul>
-      {error && (
-        <p role="alert" className="cuerpo-s text-flojo">
-          {error}
-        </p>
-      )}
-    </section>
-  )
-}
-
-interface Leido {
-  units: { name: string; topics: { name: string }[] }[]
-  area?: string
-  areaConfianza?: number
-  /** Si la lectura trae un título o nombre de materia (hoy la ruta no lo manda). */
-  titulo?: string
-  materia?: string
-}
-
-function NuevaMateria() {
-  const [nombre, setNombre] = useState('')
-  const [fecha, setFecha] = useState('')
-  const [leido, setLeido] = useState<Leido | null>(null)
-  const [leyendo, setLeyendo] = useState(false)
-  const [creando, setCreando] = useState(false)
-  // LS412 · Crear con el nombre vacío ya no es un clic que no hace nada: lo dice junto al campo y le da el foco.
-  const [errorDeNombre, setErrorDeNombre] = useState('')
-  const campoNombre = useRef<HTMLInputElement>(null)
-  const idNombre = useId()
-  const yaCreo = useRef(false)
-  // LS377 · Con «atrás» desde la materia recién creada el navegador puede devolver este formulario tal como quedó (lleno y con «creando»):
-  // se recarga para que muestre la lista al día y un formulario vacío, no uno listo para crear la misma materia otra vez.
-  useAlVolverDelCache(() => {
-    if (yaCreo.current) window.location.reload()
-  })
-  const [error, setError] = useState<string | null>(null)
-  // LS270b: el error de la fecha va junto al campo, con foco (patrón de LS154), no perdido abajo del formulario.
-  const [errorDeFecha, setErrorDeFecha] = useState('')
-  const campoFecha = useRef<HTMLInputElement>(null)
-  const idFecha = useId()
-  const idErrorFecha = `${idFecha}-error`
-  const [limites] = useState(() => limitesDeLaFechaDeExamen())
-
-  function avisarFecha(texto: string) {
-    setErrorDeFecha(texto)
-    campoFecha.current?.focus()
-  }
-
-  async function leer(archivo: File) {
-    setLeyendo(true)
-    setError(null)
-    const datos = new FormData()
-    datos.append('file', archivo)
-    try {
-      const res = await fetch('/api/curriculum/parse-program', { method: 'POST', body: datos })
-      const cuerpo = (await res.json().catch(() => null)) as (Leido & { error?: string }) | null
-      if (!res.ok || !cuerpo?.units?.length) throw new Error(cuerpo?.error || T.noSePudoLeer)
-      setLeido(cuerpo)
-      setNombre((previo) => previo || nombrePropuestoDeMateria(archivo.name, cuerpo.titulo ?? cuerpo.materia))
-    } catch (e) {
-      setError(textoDelError(e, T.noSePudoLeer))
-    } finally {
-      setLeyendo(false)
-    }
-  }
-
-  async function crear(e: FormEvent) {
-    e.preventDefault()
-    if (!leido || !fecha) return
-    if (!nombre.trim()) {
-      setErrorDeNombre(T.faltaNombre)
-      campoNombre.current?.focus()
-      return
-    }
-    // La misma regla que el servidor: un valor escrito a mano fuera del rango no viaja.
-    if (!fechaDeExamenValida(fecha, new Date())) return avisarFecha(T.fechaInvalida)
-    setCreando(true)
-    setError(null)
-    setErrorDeFecha('')
-    const res = await pedirJson<{ id: number }>('/api/autodidacta/materias', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre: nombre.trim(), fechaExamen: fecha, unidades: leido.units, area: leido.area, areaConfianza: leido.areaConfianza }),
-    })
-    if ('error' in res) {
-      setCreando(false)
-      // El servidor rechazó la fecha (por ejemplo, el reloj del aparato estaba mal): se dice junto al campo.
-      if (res.error === T.fechaInvalida) return avisarFecha(T.fechaInvalida)
-      setError(errorParaMostrar(res))
-      return
-    }
-    yaCreo.current = true
-    // Recarga completa a propósito: la pantalla de la materia recién creada tiene que leerla fresca del servidor.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- recarga completa a propósito: la pantalla siguiente se arma en el servidor y tiene que leerse fresca
-    window.location.assign(`/autodidacta/${res.data.id}`)
-  }
-
-  const temas = leido?.units.reduce((s, u) => s + u.topics.length, 0) ?? 0
-  return (
-    <form onSubmit={crear} noValidate className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="nueva-materia">
-      <h2 id="nueva-materia" className="titulo-m text-texto">
-        {T.nueva}
-      </h2>
-      <div className="space-y-1">
-        <span id="programa-titulo" className="cuerpo-s block font-semibold text-texto">
-          {T.programa}
-        </span>
-        <ArchivoDelPrograma onElegido={leer} onAviso={setError} describedBy="programa-titulo" deshabilitado={leyendo || creando} />
-      </div>
-      {leyendo && (
-        <p className="cuerpo-s flex items-center gap-2 text-texto-suave">
-          <Cargando /> {T.leyendo}
-        </p>
-      )}
-      {leido && <p className="nota text-logrado">{T.temasLeidos(leido.units.length, temas)}</p>}
-      {leido && <LoLeido unidades={leido.units} />}
-      <label className="block space-y-1">
-        <span className="cuerpo-s font-semibold text-texto">{T.nombre}</span>
-        <input autoComplete="off"
-          ref={campoNombre}
-          id={idNombre}
-          className={CAMPO}
-          value={nombre}
-          maxLength={120}
-          onChange={(e) => {
-            setNombre(e.target.value)
-            setErrorDeNombre('')
-          }}
-          required
-          aria-required="true"
-          {...propsDeError(idNombre, errorDeNombre)}
-        />
-      </label>
-      {errorDeNombre && (
-        <p id={idDelError(idNombre)} role="alert" className="nota text-flojo">
-          {errorDeNombre}
-        </p>
-      )}
-      <div className="space-y-1">
-        <label htmlFor={idFecha} className="cuerpo-s block font-semibold text-texto">
-          {T.fechaExamen}
-        </label>
-        <input
-          ref={campoFecha}
-          id={idFecha}
-          type="date"
-          className={CAMPO}
-          value={fecha}
-          min={limites.min}
-          max={limites.max}
-          onChange={(e) => {
-            setFecha(e.target.value)
-            setErrorDeFecha('')
-          }}
-          required
-          aria-invalid={errorDeFecha ? true : undefined}
-          aria-describedby={errorDeFecha ? idErrorFecha : undefined}
-        />
-        {/* Como los errores de campo de LS154: aparece con el foco ya puesto en el campo, que lo lee por aria-describedby. */}
-        {errorDeFecha && (
-          <p id={idErrorFecha} role="alert" className="nota text-flojo">
-            {errorDeFecha}
-          </p>
-        )}
-      </div>
-      <Boton type="submit" disabled={!leido || !fecha || creando}>
-        {creando ? T.creando : T.crear}
-      </Boton>
-      {error && (
-        <p role="alert" className="cuerpo-s text-flojo">
-          {error}
-        </p>
-      )}
-    </form>
-  )
+  return <AutodidactaCliente inicial={inicial} />
 }

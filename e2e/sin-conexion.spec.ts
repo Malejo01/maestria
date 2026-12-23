@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ALUMNA, entrarComo, responderUna } from './ayudas'
+import { ALUMNA, aparece, entrarComo, responderUna } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 
 /**
@@ -23,7 +23,7 @@ test('cortar la conexión a mitad, recargar y seguir', async ({ page, context })
 
   // Un contexto nuevo no tiene borrador; si lo hubiera, se empieza de nuevo.
   const empezado = page.getByText('Tenés un cuestionario empezado')
-  if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
+  if (await aparece(empezado, 3000)) {
     await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
     await page.getByRole('button', { name: 'Sí, empezar de nuevo' }).click()
   }

@@ -65,3 +65,45 @@ describe('Campanita · LS481 · el contador para lectores de pantalla no hace ru
     expect(cambios).toEqual([AVISOS.contador(2)])
   })
 })
+
+describe('Campanita · DC3 · el aviso de la sugerencia del curso', () => {
+  const base = { href: '/materia', fecha: '2026-12-01T10:00:00.000Z', noLeido: true }
+  const sugerencia = { ...base, tipo: 'sugerenciaDelCurso', rol: 'informacion', icono: 'sugerencia', clave: 's1', titulo: 'Ana sugiere practicar: Fracciones', detalle: 'Matemática 1' }
+  const novedad = { ...base, tipo: 'novedad', rol: 'informacion', icono: 'novedad', clave: 'n1', titulo: 'Novedad', detalle: 'Algo nuevo' }
+  const montar = async (avisos: unknown[], puedeMarcar = true) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ avisos, vistoEl: null, puedeMarcar }))))
+    render(<Campanita endpoint="/api/x" vacio="Nada" vacioDetalle="Detalle" vacioAccion={{ texto: 'Ir', href: '/' }} />)
+    await act(async () => {})
+    await userEvent.click(screen.getAllByRole('button')[0])
+    await screen.findByRole('dialog', { name: AVISOS.titulo })
+  }
+  const fila = (tipo: string) => document.querySelector(`[data-aviso="${tipo}"]`) as HTMLElement
+
+  it('DC3.2 · el detalle (la materia) pesa más y el ícono tiene un tono propio, distinto del de Novedades', async () => {
+    await montar([sugerencia, novedad])
+    const detalleS = fila('sugerenciaDelCurso').querySelector('[title="Matemática 1"]') as HTMLElement
+    const detalleN = fila('novedad').querySelector('[title="Algo nuevo"]') as HTMLElement
+    expect(detalleS.className).toContain('font-semibold')
+    expect(detalleS.className).toContain('text-texto')
+    expect(detalleN.className).not.toContain('font-semibold')
+    const circuloS = fila('sugerenciaDelCurso').querySelector('span[aria-hidden="true"]') as HTMLElement
+    const circuloN = fila('novedad').querySelector('span[aria-hidden="true"]') as HTMLElement
+    expect(circuloS.className).not.toBe(circuloN.className)
+    expect(circuloS.className).toContain('bg-accion ')
+    expect(circuloS.className).not.toMatch(/#|\[/)
+  })
+
+  it('DC3.3 · tocarla se comporta como a los demás avisos (cierra el panel, sin marcar aparte) y «Marcar todo» la deja leída', async () => {
+    await montar([sugerencia, novedad])
+    expect(fila('sugerenciaDelCurso').querySelector(`[class*="bg-accion"] .sr-only`)?.textContent).toBe(AVISOS.sinLeer)
+    await userEvent.click(fila('sugerenciaDelCurso').querySelector('a') as HTMLElement)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.click(screen.getAllByRole('button')[0])
+    await screen.findByRole('dialog', { name: AVISOS.titulo })
+    // Igual que Novedades: tocar un aviso no lo marca por su cuenta; lo marca la lectura de la campanita.
+    expect(fila('sugerenciaDelCurso').textContent).toContain(AVISOS.sinLeer)
+    expect(fila('novedad').textContent).toContain(AVISOS.sinLeer)
+    await userEvent.click(screen.getByRole('button', { name: AVISOS.marcarTodo }))
+    expect(fila('sugerenciaDelCurso').textContent).not.toContain(AVISOS.sinLeer)
+  })
+})

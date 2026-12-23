@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
 import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda AF · AF7 — recorrido visual de un docente nuevo, con la mirada puesta en
@@ -16,7 +17,7 @@ import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
  *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging --sin-rol   (dos veces)
  *   $env:AF7_PARTICULAR_ID="aa4-docente-…"; $env:AF7_CURSO_ID="aa4-docente-…"
  *   npx playwright test e2e/af7-recorrido.spec.ts
- * Contra `npm run dev:staging` en http://localhost:3000. Sin el id de una
+ * Contra `npm run dev:staging` en la dirección de E2E_BASE. Sin el id de una
  * pasada, esa pasada se salta. No gasta IA: la generación está simulada y el
  * wizard no sube ni lee ningún archivo.
  *
@@ -24,7 +25,7 @@ import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
  * y `notas.json` con, por pantalla, las señales de «se ve viejo» (ver `señales`).
  * Las señales automáticas ayudan; la revisión de las capturas a ojo manda.
  */
-const DIR = process.env.AF7_DIR ?? 'docs/capturas/af7-recorrido'
+const DIR = process.env.AF7_DIR ?? carpetaDeCapturas('af7-recorrido')
 const sello = marca()
 
 const PASADAS = [

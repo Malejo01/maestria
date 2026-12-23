@@ -45,6 +45,39 @@ describe('EsqueletoPanel', () => {
     expect(screen.getAllByRole('status')[0].textContent).toContain('Cargando tus materias…')
   })
 
+  it('CV · alumnos: la fila copia a la real (avatar y texto juntos, barra solo desde sm, «Quitar» al final)', () => {
+    const { container } = render(<EsqueletoPanel seccion="alumnos" />)
+    const identidades = container.querySelectorAll('[data-esqueleto-identidad]')
+    expect(identidades).toHaveLength(3)
+    for (const id of identidades) {
+      expect(id.className).toContain('sm:flex-1')
+      expect(id.querySelector('.size-\\[42px\\]')).not.toBeNull()
+      expect(id.querySelector('.space-y-2')).not.toBeNull()
+      const fila = id.parentElement!
+      const barra = fila.querySelector('.w-\\[72px\\]')!
+      expect(barra.className).toContain('hidden')
+      expect(barra.className).toContain('sm:block')
+      const ultimo = fila.lastElementChild!
+      expect(ultimo.className).toContain('h-11')
+      expect(ultimo.className).toContain('w-24')
+    }
+  })
+
+  it('CW5 · alumnos: la barra, el buscador y tres líneas por fila, como la pantalla real', () => {
+    const { container } = render(<EsqueletoPanel seccion="alumnos" />)
+    const barra = container.querySelector('[data-esqueleto-barra]')!
+    expect(barra.querySelector('h1')?.textContent).toBe('Mis alumnos')
+    expect(barra.querySelectorAll('.h-11').length).toBeGreaterThanOrEqual(3)
+    const buscador = container.querySelector('[data-esqueleto-buscador]')!
+    expect(buscador.querySelector('.h-11.w-full')).not.toBeNull()
+    // La barra y el buscador van antes de las filas.
+    const filas = container.querySelectorAll('[data-esqueleto-identidad]')
+    expect(buscador.compareDocumentPosition(filas[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (const id of filas) expect(id.querySelectorAll('.space-y-2 > [aria-hidden], .space-y-2 > [data-esqueleto-tercera]')).toHaveLength(3)
+    // Sin `order-` (CV3): el orden del DOM es el de lectura.
+    expect(container.innerHTML).not.toMatch(/\border-(first|last|\d)/)
+  })
+
   it('los bloques grises son decorativos: no le llegan al lector de pantalla', () => {
     const { container } = render(<EsqueletoPanel seccion="alumnos" />)
     const bloques = container.querySelectorAll('[role="status"] span:not(.sr-only)')

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import { conUsoAunqueFalle, type AiSdkUsage } from '@/lib/ai-usage'
 import { rolEspecialista, esAreaId } from '@/lib/areas'
-import { REGLA_VOSEO } from '@/lib/education-context'
+import { REGLA_VOSEO, esContenidoDeDidactica } from '@/lib/education-context'
 import { REGLA_SIN_FORMATO, problemaDeFormato } from '@/lib/consigna-sin-formato'
 import { NIVELES } from '@/lib/ensayo'
 import {
@@ -30,7 +30,13 @@ import {
  */
 const OPCIONES = { google: { thinkingConfig: { thinkingBudget: 0 } } }
 
-const COMUN = 'Escribís en castellano rioplatense, sin signos de exclamación de apertura y sin emojis. Los alumnos son adultos que se preparan para un examen de un profesorado: nada de tono infantil ni de jerga de la aplicación.'
+const COMUN = 'Escribís en castellano rioplatense, sin signos de exclamación de apertura y sin emojis. Los alumnos son adultos que se preparan para un examen de nivel superior: nada de tono infantil ni de jerga de la aplicación.'
+
+/** DA3 · «de nivel superior», y «de formación docente» sólo si el área o la materia es de didáctica. */
+export function estudianteDeNivelSuperior(f: { area: string | null; materia: string; temas?: readonly string[] }): string {
+  const docente = f.area === 'educacion' || esContenidoDeDidactica({ materia: f.materia, temas: f.temas })
+  return docente ? 'nivel superior (formación docente)' : 'nivel superior'
+}
 
 const esquemaDeConsignas = z.object({
   consignas: z.array(
@@ -81,7 +87,7 @@ export async function generarConsignas(p: PedidoDeConsignas): Promise<Consigna[]
     temperature: 0.5,
     maxOutputTokens: 4000,
     providerOptions: OPCIONES,
-    system: `${rol} Armás trabajos prácticos de desarrollo para estudiantes de nivel Superior (formación docente). ${COMUN}\n${REGLA_VOSEO}\n${REGLA_SIN_FORMATO}`,
+    system: `${rol} Armás trabajos prácticos de desarrollo para estudiantes de ${estudianteDeNivelSuperior(p)}. ${COMUN}\n${REGLA_VOSEO}\n${REGLA_SIN_FORMATO}`,
     prompt: `Armá ${paraCadaConsigna.length} consignas de desarrollo para el examen de ${p.materia}, una por cada tema de esta lista, en este orden (un tema puede repetirse):
 ${paraCadaConsigna.map((t, i) => `${i + 1}. ${t}`).join('\n')}
 
@@ -124,7 +130,7 @@ export async function corregirRespuestas(p: PedidoDeCorreccion): Promise<Correcc
     temperature: 0.2,
     maxOutputTokens: 4000,
     providerOptions: OPCIONES,
-    system: `${rol} Corregís con una rúbrica las respuestas de desarrollo de un estudiante de profesorado. Sos justo y concreto, y le hablás a la persona en voseo. ${COMUN}\n${REGLA_VOSEO}`,
+    system: `${rol} Corregís con una rúbrica las respuestas de desarrollo de un estudiante de ${estudianteDeNivelSuperior(p)}. Sos justo y concreto, y le hablás a la persona en voseo. ${COMUN}\n${REGLA_VOSEO}`,
     prompt: `Corregí estas ${p.consignas.length} respuestas, en el mismo orden. Para cada una devolvé:
 - nivel: "logrado" (cumple lo central de todos los criterios, aunque le falten detalles menores), "parcial" (cumple algunos criterios o todos a medias) o "no_logrado" (no responde a la consigna, está vacía o casi nada de lo pedido).
 - bien: una o dos oraciones con lo que estuvo bien (si no hay nada, decilo con tacto).

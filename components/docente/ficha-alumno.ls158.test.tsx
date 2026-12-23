@@ -63,7 +63,7 @@ describe('LS159 · los temas van plegados con su resumen', () => {
   const doce = [
     ...Array.from({ length: 3 }, (_, i) => tema(`Flojo ${i}`, 1, 6, 'flojo')),
     ...Array.from({ length: 5 }, (_, i) => tema(`Dominado ${i}`, 10, 10, 'dominado')),
-    ...Array.from({ length: 4 }, (_, i) => tema(`Sin ${i}`, 0, 1, 'sin_datos')),
+    ...Array.from({ length: 4 }, (_, i) => tema(`Sin ${i}`, 1, 1, 'sin_datos')),
   ]
 
   it('el resumen se ve sin abrir y el botón controla la lista con aria-expanded', () => {

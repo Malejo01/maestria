@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { ALUMNA, capturarSinRecargar, entrarComo, marca, sqlDeStaging } from './ayudas'
+import { ALUMNA, aparece, capturarSinRecargar, entrarComo, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda X · X2 — "Repasar hoy":
@@ -35,7 +36,7 @@ test('X2 · repasar hoy: vuelve lo que costó y, al acertarlo, se aleja', async 
     await page.goto('/aulas')
     const tarjeta = page.locator('[data-repasar-hoy]')
     await expect(tarjeta).toBeVisible({ timeout: 30_000 })
-    await capturarSinRecargar(page, 'docs/capturas/ronda-x/x2', 'mis-aulas', tarjeta)
+    await capturarSinRecargar(page, carpetaDeCapturas('ronda-x/x2'), 'mis-aulas', tarjeta)
     await tarjeta.getByRole('button', { name: 'Empezar el repaso' }).click()
     await expect(page.getByRole('heading', { name: pregunta })).toBeVisible({ timeout: 30_000 })
     await page.getByRole('radio', { name: /Argumentativo/ }).click()
@@ -43,18 +44,25 @@ test('X2 · repasar hoy: vuelve lo que costó y, al acertarlo, se aleja', async 
     // Sale del cuestionario: el intento se guarda al ver los resultados.
     for (let i = 0; i < 10; i++) {
       const terminar = page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ })
-      if (!(await terminar.isVisible({ timeout: 3000 }).catch(() => false))) break
+      if (!(await aparece(terminar, 3000))) break
       const texto = await terminar.textContent()
       await terminar.click()
       if (texto?.includes('Ver resultados')) break
       // Las demás del repaso: la primera opción, sin importar.
       // (El repaso trae preguntas de la historia de Sofía: también de varias correctas, con casillas.)
       const opcion = page.getByRole('radio').or(page.getByRole('checkbox')).first()
-      if (await opcion.isVisible({ timeout: 3000 }).catch(() => false)) await opcion.click()
-      else if (await page.locator('select').first().isVisible({ timeout: 1000 }).catch(() => false)) {
+      if (await aparece(opcion, 3000)) await opcion.click()
+      else if (await aparece(page.locator('select').first(), 1000)) {
         // «Uní cada…» (emparejar): una pareja cualquiera en cada lista.
         const listas = page.locator('select')
         for (let k = 0; k < (await listas.count()); k++) await listas.nth(k).selectOption({ index: 1 })
+      } else if (await aparece(page.locator('[data-texto-con-huecos] button[data-hueco]').first(), 1000)) {
+        // «Poné cada palabra en su hueco» (huecos con banco de palabras): una palabra cualquiera en cada hueco.
+        const huecos = page.locator('[data-texto-con-huecos] button[data-hueco]')
+        for (let k = 0; k < (await huecos.count()); k++) {
+          await page.locator('[data-palabra]:not([disabled])').first().click()
+          await huecos.nth(k).click()
+        }
       } else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
       await page.getByRole('button', { name: /^Verificar/ }).click()
     }

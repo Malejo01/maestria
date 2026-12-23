@@ -90,6 +90,27 @@ export function diasHastaElExamen(hoy: Date, fechaExamen: string): number {
   return Math.round((b - a) / MS_POR_DIA)
 }
 
+/**
+ * CK1 · El orden de «Me preparo solo»: primero el examen de hoy o el que viene (el más cercano antes),
+ * después las que no tienen fecha (la más nueva primero) y al final las de examen pasado (la más reciente primero).
+ * Cuenta con el día de Argentina. A igual fecha, gana el id más alto. No muta la lista que recibe.
+ */
+export function ordenarMateriasPersonales<T extends { id: number; fechaExamen: string | null }>(materias: readonly T[], hoy: Date): T[] {
+  const dia = diaArgentino(hoy)
+  const grupo = (m: T) => (m.fechaExamen === null ? 1 : m.fechaExamen.slice(0, 10) >= dia ? 0 : 2)
+  return [...materias].sort((a, b) => {
+    const ga = grupo(a)
+    const gb = grupo(b)
+    if (ga !== gb) return ga - gb
+    if (ga !== 1 && a.fechaExamen !== b.fechaExamen) {
+      const fa = a.fechaExamen!.slice(0, 10)
+      const fb = b.fechaExamen!.slice(0, 10)
+      if (fa !== fb) return ga === 0 ? (fa < fb ? -1 : 1) : fa < fb ? 1 : -1
+    }
+    return b.id - a.id
+  })
+}
+
 export interface DiaDelPlan {
   fecha: string
   temas: string[]
@@ -173,14 +194,103 @@ export function planHastaElExamen(params: {
   return Array.from({ length: dias }, (_, i) => {
     const fecha = new Date(inicio + i * MS_POR_DIA).toISOString().slice(0, 10)
     const simulacro = i >= dias - diasDeSimulacro
-    const temas = simulacro ? flojos.slice(0, 5) : lista.slice((i % diasDeEstudio) * porDia, (i % diasDeEstudio) * porDia + porDia)
+    // CI1 · Los días de estudio recorren la lista en rueda (índice módulo el largo): nunca vacío ni el
+    // primer tema otra vez. Mientras entra sin dar la vuelta, es el mismo corte de siempre (`plan[0]` igual).
+    const temas = simulacro
+      ? flojos.slice(0, 5)
+      : lista.length === 0
+        ? []
+        : Array.from({ length: Math.min(porDia, lista.length) }, (_, k) => lista[((i % diasDeEstudio) * porDia + k) % lista.length])
     return { fecha, temas: temas.length > 0 ? temas : lista.slice(0, porDia), simulacro }
   })
+}
+
+/**
+ * CI2 · ¿Practicó hoy? Una práctica o un simulacro con `creado_el` del día argentino de `ahora`; el diagnóstico no cuenta.
+ * No se guarda nada: se lee de los resultados que la materia ya trae.
+ */
+export function practicoHoy(resultados: readonly { tipo?: string | null; creado_el?: Date | string | null }[], ahora: Date): boolean {
+  const hoy = diaArgentino(ahora)
+  return resultados.some((r) => {
+    if (r.tipo !== 'practica' && r.tipo !== 'simulacro') return false
+    if (!r.creado_el) return false
+    const fecha = new Date(r.creado_el)
+    return !Number.isNaN(fecha.getTime()) && diaArgentino(fecha) === hoy
+  })
+}
+
+/** CI2 · Qué toca mañana: los temas de `plan[1]`, un simulacro, o el examen (el plan de un solo día). Sin plan, null. */
+export type MananaDelPlan = { tipo: 'temas'; temas: string[] } | { tipo: 'simulacro' } | { tipo: 'examen' }
+
+export function mananaDelPlan(plan: readonly DiaDelPlan[]): MananaDelPlan | null {
+  if (plan.length === 0) return null
+  const manana = plan[1]
+  if (!manana) return { tipo: 'examen' }
+  if (manana.simulacro) return { tipo: 'simulacro' }
+  const temas = manana.temas.filter(Boolean)
+  return temas.length > 0 ? { tipo: 'temas', temas } : null
 }
 
 /** Cuántas preguntas tiene el diagnóstico: una por tema, entre 5 y 20. */
 export function preguntasDelDiagnostico(temas: number): number {
   return Math.min(PREGUNTAS_DIAGNOSTICO.max, Math.max(PREGUNTAS_DIAGNOSTICO.min, temas))
+}
+
+/**
+ * CD4 · Lo que de verdad pide el diagnóstico de una materia: cuántas preguntas y cuántos minutos
+ * lleva (1,5 min por pregunta, la misma cuenta de los simulacros: 10 → 15, 20 → 30). Es la única fuente: el pedido y lo
+ * que se le dice al alumno salen de acá.
+ */
+export function diagnosticoDeLaMateria(totalDeTemas: number): { preguntas: number; minutos: number } {
+  // Sin temas no hay nada que evaluar: no se promete ninguna pregunta.
+  if (totalDeTemas <= 0) return { preguntas: 0, minutos: 0 }
+  const preguntas = preguntasDelDiagnostico(totalDeTemas)
+  return { preguntas, minutos: Math.ceil(preguntas * 1.5) }
+}
+
+/** Posiciones repartidas parejo: `cuantas` índices de `0..largo-1`, crecientes y sin repetir. */
+function posicionesRepartidas(largo: number, cuantas: number): number[] {
+  return Array.from({ length: cuantas }, (_, i) => Math.floor(((i + 0.5) * largo) / cuantas))
+}
+
+/**
+ * CD7 · Los temas que evalúa el diagnóstico: hasta `TEMAS_DEL_DIAGNOSTICO`, repartidos entre las unidades en proporción a
+ * su tamaño, al menos uno por unidad si entran, en el orden del programa. Con ese total o menos, todos. Es la única fuente:
+ * el pedido, `temasSinEvaluar` y `temasConPocasRespuestas` usan esta misma lista. Puro y determinista.
+ */
+export function temasDelDiagnostico<T>(unidades: readonly { topics: readonly T[] }[]): T[] {
+  const con = unidades.filter((u) => u.topics.length > 0)
+  const total = con.reduce((s, u) => s + u.topics.length, 0)
+  const tope = TEMAS_DEL_DIAGNOSTICO
+  if (total <= tope) return con.flatMap((u) => [...u.topics])
+
+  // Más unidades que el tope: una por unidad en unidades repartidas por el programa.
+  if (con.length >= tope) {
+    return posicionesRepartidas(con.length, tope).flatMap((i) => {
+      const t = con[i].topics
+      return posicionesRepartidas(t.length, 1).map((j) => t[j])
+    })
+  }
+
+  // Cuota de cada unidad: proporcional, con piso de 1 y techo de su tamaño; se ajusta a `tope` exacto.
+  const ideal = con.map((u) => (u.topics.length * tope) / total)
+  const cuota = ideal.map((x, i) => Math.min(con[i].topics.length, Math.max(1, Math.floor(x))))
+  let suma = cuota.reduce((s, c) => s + c, 0)
+  while (suma > tope) {
+    // Saca de la unidad con más cuota (la primera si empatan) que tenga más de una.
+    let k = -1
+    cuota.forEach((c, i) => { if (c > 1 && (k < 0 || c - ideal[i] > cuota[k] - ideal[k])) k = i })
+    cuota[k]--
+    suma--
+  }
+  while (suma < tope) {
+    // Suma a la unidad con más resto (ideal - cuota) que todavía tenga lugar.
+    let k = -1
+    cuota.forEach((c, i) => { if (c < con[i].topics.length && (k < 0 || ideal[i] - c > ideal[k] - cuota[k])) k = i })
+    cuota[k]++
+    suma++
+  }
+  return con.flatMap((u, i) => posicionesRepartidas(u.topics.length, cuota[i]).map((j) => u.topics[j]))
 }
 
 /** Los simulacros que se ofrecen: cantidad de preguntas y minutos. */
@@ -275,6 +385,47 @@ export function puedeGenerar(acceso: Acceso, tipo: TipoDeResultado): boolean {
 /** Ronda BI · BI1 — Cuántas preguntas se pueden pedir en una práctica a medida. */
 export const CANTIDADES_DE_PRACTICA = [5, 10, 20] as const
 
+/**
+ * CC2 · Techos de lo que un envío puede traer. El máximo real de un cuestionario es el simulacro más largo (SIMULACROS),
+ * y el diagnóstico y la práctica no lo pasan. El doble es solo margen (el TP, con 2 por consigna, llega a 8).
+ * Por tema: en el peor caso, todo el cuestionario es de un solo tema.
+ */
+const PREGUNTAS_MAXIMAS_DE_UN_CUESTIONARIO = Math.max(
+  ...SIMULACROS.map((s) => s.preguntas),
+  PREGUNTAS_DIAGNOSTICO.max,
+  ...CANTIDADES_DE_PRACTICA,
+)
+export const TOTAL_MAXIMO_POR_TEMA = PREGUNTAS_MAXIMAS_DE_UN_CUESTIONARIO * 2
+export const TOTAL_MAXIMO_POR_ENVIO = PREGUNTAS_MAXIMAS_DE_UN_CUESTIONARIO * 2
+
+export type DepuracionDeResultados =
+  | { ok: true; validos: ResultadoDeTema[]; descartados: number }
+  /** `sin-temas`: ningún tema coincide con el temario; `techo`: un total pasa el máximo real. */
+  | { ok: false; motivo: 'sin-temas' | 'techo'; descartados: number }
+
+/**
+ * CC2 · Deja solo los temas del temario de la materia (misma comparación que `estadoPorTema`: sin tildes ni mayúsculas)
+ * y revisa los techos. Con un total por encima del techo, o sin ningún tema válido, no se guarda nada.
+ * Una materia sin temario no tiene temas válidos: da `sin-temas` (con ese resultado no se podría calcular ningún estado).
+ */
+export function depurarResultados(porTema: readonly ResultadoDeTema[], temasDelTemario: readonly string[]): DepuracionDeResultados {
+  const permitidos = new Set(temasDelTemario.map((t) => normal(t)))
+  const validos = porTema.filter((t) => permitidos.has(normal(t.tema)))
+  const descartados = porTema.length - validos.length
+  const porClave = new Map<string, number>()
+  let totalDelEnvio = 0
+  for (const t of porTema) {
+    const clave = normal(t.tema)
+    const suma = (porClave.get(clave) ?? 0) + t.total
+    porClave.set(clave, suma)
+    totalDelEnvio += t.total
+    if (suma > TOTAL_MAXIMO_POR_TEMA) return { ok: false, motivo: 'techo', descartados }
+  }
+  if (totalDelEnvio > TOTAL_MAXIMO_POR_ENVIO) return { ok: false, motivo: 'techo', descartados }
+  if (validos.length === 0) return { ok: false, motivo: 'sin-temas', descartados }
+  return { ok: true, validos, descartados }
+}
+
 /** BW2 · Lo más que se puede pedir en una práctica a medida (el servidor acepta hasta ahí). */
 export const MAXIMO_A_MEDIDA = 30
 
@@ -340,7 +491,7 @@ export function temasParaPracticar<T extends { id: string; name: string }>(param
   return [...elegidos.values()].sort((a, b) => nivelDe(a) - nivelDe(b) || (orden.get(a.id) ?? 0) - (orden.get(b.id) ?? 0))
 }
 
-/** BI7d · Los temas que evalúa el diagnóstico: los primeros 20 del programa (el resto se practica desde su unidad). */
+/** BI7d · Cuántos temas evalúa el diagnóstico como máximo; CD7: se reparten en todas las unidades (`temasDelDiagnostico`). */
 export const TEMAS_DEL_DIAGNOSTICO = 20
 
 /** BI7d · Cuántos días próximos muestra el plan antes de «Ver el plan completo». */
@@ -399,11 +550,25 @@ export function indiceDelSeparadorDelPlan(visibles: readonly { simulacro: boolea
   return i < visibles.length && i > 0 ? i : -1
 }
 
+/** CY6 · «Algo abajo» para repasar: diagnóstico hecho o prácticas hechas; el diagnóstico mismo nunca. Vale igual en el portal. */
+export function hayAlgoAbajoDe(tipo: string, materia: { hizoDiagnostico: boolean; practicas: number }): boolean {
+  return tipo !== 'diagnostico' && (materia.hizoDiagnostico || materia.practicas > 0)
+}
+
 /** LS22 · Qué le decimos a quien apretó un botón y la generación falló. */
-export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLimited?: boolean; retryAfterSeconds?: number }): { tipo: 'tope' | 'otro'; texto: string } {
+export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLimited?: boolean; retryAfterSeconds?: number; hayAlgoAbajo?: boolean; guestBudgetExhausted?: boolean }): { tipo: 'tope' | 'otro'; texto: string; sinSalida?: true; segundos?: number } {
   if (r.status === 429 && r.rateLimited) {
     const seg = r.retryAfterSeconds
-    return { tipo: 'tope', texto: typeof seg === 'number' && seg > 0 ? AUTODIDACTA.topeDeIA.conEspera(humanizeRetryAfter(seg)) : AUTODIDACTA.topeDeIA.sinEspera }
+    const conTiempo = typeof seg === 'number' && seg > 0 ? seg : null
+    // CY6: el pozo diario de invitados (`lib/ai-guard.ts`, `guestBudgetExhausted: true`) trae su propio texto («No hiciste nada mal: ingresá con
+    // tu cuenta…»): se muestra tal cual, en vez de decirle «Por hoy ya armaste todas…» a quien no hizo nada.
+    if (r.guestBudgetExhausted) return { tipo: 'otro', texto: r.mensaje }
+    // BX1: sin nada para repasar abajo (diagnóstico, materia vacía) no se manda a «repasar»; se devuelve la espera para deshabilitar el botón.
+    if (r.hayAlgoAbajo === false) {
+      const textos = AUTODIDACTA.topeDeIA.sinSalida
+      return { tipo: 'tope', texto: conTiempo !== null ? textos.conEspera(humanizeRetryAfter(conTiempo)) : textos.sinEspera, sinSalida: true, ...(conTiempo !== null ? { segundos: conTiempo } : {}) }
+    }
+    return { tipo: 'tope', texto: conTiempo !== null ? AUTODIDACTA.topeDeIA.conEspera(humanizeRetryAfter(conTiempo)) : AUTODIDACTA.topeDeIA.sinEspera }
   }
   return { tipo: 'otro', texto: r.mensaje }
 }

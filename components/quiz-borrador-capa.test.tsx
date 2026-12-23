@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { BorradorDePractica } from './quiz-borrador'
 import { armarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
+import { armarBorradorDelTP, guardarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
 import { CUESTIONARIO_EMPEZADO } from '@/lib/textos'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
 
@@ -47,12 +48,13 @@ describe('BorradorDePractica · LS400 · capa modal', () => {
 
   it('deja inerte lo que está detrás (barra y resto de la página) y lo devuelve al seguir', () => {
     render(<Pagina />)
-    expect(screen.getByTestId('barra').hasAttribute('inert')).toBe(true)
-    expect(screen.getByRole('button', { name: 'Generar otra práctica' }).hasAttribute('inert')).toBe(true)
+    // CM6b: la capa está en `document.body`; lo inerte es el contenedor de la página (su hermano).
+    expect(screen.getByTestId('barra').closest('[inert]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Generar otra práctica' }).closest('[inert]')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByTestId('barra').hasAttribute('inert')).toBe(false)
-    expect(screen.getByRole('button', { name: 'Generar otra práctica' }).hasAttribute('inert')).toBe(false)
+    expect(screen.getByTestId('barra').closest('[inert]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Generar otra práctica' }).closest('[inert]')).toBeNull()
   })
 })
 
@@ -80,6 +82,47 @@ describe('BorradorDePractica · LS407 · el botón «Reportar»', () => {
   })
 })
 
+describe('BorradorDePractica · CM6b · foco y capa', () => {
+  it('la confirmación de «Empezar de nuevo» no queda dentro de un [inert]', () => {
+    render(<Pagina />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.empezarDeNuevo }))
+    const dialogo = screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.confirmar.titulo })
+    expect(dialogo.closest('[inert]')).toBeNull()
+  })
+
+  it('al cerrar, el foco vuelve a lo que lo tenía; sin eso, al h1 de la página; y la capa va en z-40', () => {
+    const { unmount } = render(<Pagina />)
+    expect(screen.getByRole('dialog').className).toContain('z-40')
+    unmount()
+    const h1 = document.createElement('h1')
+    h1.textContent = 'Practicar'
+    document.body.appendChild(h1)
+    const previo = document.createElement('button')
+    previo.textContent = 'Antes'
+    document.body.appendChild(previo)
+    previo.focus()
+    render(<BorradorDePractica />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
+    expect(document.activeElement).toBe(previo)
+    previo.remove()
+    h1.remove()
+  })
+
+  it('si lo que tenía el foco ya no existe, el foco va al h1', () => {
+    const h1 = document.createElement('h1')
+    h1.textContent = 'Practicar'
+    document.body.appendChild(h1)
+    const previo = document.createElement('button')
+    document.body.appendChild(previo)
+    previo.focus()
+    render(<BorradorDePractica />)
+    previo.remove()
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
+    expect(document.activeElement).toBe(h1)
+    h1.remove()
+  })
+})
+
 describe('BorradorDePractica · LS477 · Escape', () => {
   it('Escape no descarta el borrador ni elige por la persona: la capa sigue y el borrador queda guardado', () => {
     render(<Pagina />)
@@ -88,5 +131,92 @@ describe('BorradorDePractica · LS477 · Escape', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })).toBeTruthy()
     expect(Object.keys(window.localStorage).some((k) => k.startsWith('maestria:borrador:'))).toBe(true)
+  })
+})
+
+describe('BorradorDePractica · CL1 · un borrador por materia', () => {
+  const deMateria = (n: number, tipo: 'practica' | 'diagnostico' = 'practica') => ({ ...config, autodidacta: { programId: n, tipo } }) as unknown as QuizConfig
+  const guardarDe = (cfg: QuizConfig) => {
+    const b = armarBorrador({ config: cfg, questions: preguntas, answers: [respuesta], currentIndex: 1, startedAt: new Date().toISOString() }, { ahora: new Date() })!
+    guardarBorrador(window.localStorage, 'alumno-1', b)
+    return b
+  }
+  const claves = () => Object.keys(window.localStorage)
+
+  it('la capa aparece en la materia 12 y no en la 13, con el título de la práctica o del diagnóstico', () => {
+    window.localStorage.clear()
+    guardarDe(deMateria(12))
+    const a = render(<BorradorDePractica id="materia-13" />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    a.unmount()
+    render(<BorradorDePractica id="materia-12" />)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByText(CUESTIONARIO_EMPEZADO.practica('Matemática'))).toBeTruthy()
+    cleanup()
+    window.localStorage.clear()
+    guardarDe(deMateria(12, 'diagnostico'))
+    render(<BorradorDePractica id="materia-12" />)
+    expect(screen.getByText(CUESTIONARIO_EMPEZADO.diagnostico('Matemática'))).toBeTruthy()
+  })
+
+  it('«Empezar de nuevo» pide confirmación y borra solo materia-12', () => {
+    window.localStorage.clear()
+    guardarDe(deMateria(12))
+    guardarDe(deMateria(13))
+    render(<BorradorDePractica id="materia-12" />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.empezarDeNuevo }))
+    expect(claves().some((k) => k.endsWith(':materia-12'))).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.confirmar.si }))
+    expect(claves().some((k) => k.endsWith(':materia-12'))).toBe(false)
+    expect(claves().some((k) => k.endsWith(':materia-13'))).toBe(true)
+  })
+
+  it('/practicar no ofrece uno viejo de «Me preparo solo» en la ranura practica', () => {
+    window.localStorage.clear()
+    const b = guardarDe(deMateria(12))
+    guardarBorrador(window.localStorage, 'alumno-1', { ...b, id: 'practica' })
+    render(<BorradorDePractica />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('BorradorDePractica · CM6b · portal y aviso del trabajo práctico', () => {
+  it('la capa cuelga de document.body, no del bloque de la página', () => {
+    render(<Pagina />)
+    const capa = screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })
+    expect(capa.parentElement).toBe(document.body)
+    expect(screen.getByTestId('pagina').contains(capa)).toBe(false)
+    expect(screen.getByTestId('pagina').closest('[inert]')).not.toBeNull()
+  })
+
+  it('en «Me preparo solo», avisa del trabajo práctico guardado de la misma materia, y sólo de esa', () => {
+    window.localStorage.clear()
+    const cfg = { ...config, autodidacta: { programId: 12, tipo: 'practica' } } as unknown as QuizConfig
+    guardarBorrador(window.localStorage, 'alumno-1', armarBorrador({ config: cfg, questions: preguntas, answers: [respuesta], currentIndex: 1, startedAt: new Date().toISOString() }, { ahora: new Date() })!)
+    const consigna = { id: 'c1', tema: 'T', tipo: 'explicar' as const, enunciado: 'Explicá.', guia: 'g', criterios: ['a', 'b'] }
+    guardarBorradorDelTP(window.localStorage, 'alumno-1', armarBorradorDelTP({ programId: 12, temas: ['T'], consignas: [consigna, { ...consigna, id: 'c2' }], firma: 'f', emitidoEn: Date.now() - 60_000, textos: {} }, { ahora: new Date() }))
+    render(<BorradorDePractica id="materia-12" />)
+    expect(screen.getByText(CUESTIONARIO_EMPEZADO.ademasTP)).toBeTruthy()
+    cleanup()
+    window.localStorage.removeItem(Object.keys(window.localStorage).find((k) => k.includes('trabajo'))!)
+    render(<BorradorDePractica id="materia-12" />)
+    expect(screen.queryByText(CUESTIONARIO_EMPEZADO.ademasTP)).toBeNull()
+  })
+})
+
+describe('BorradorDePractica · CS3 · el foco da la vuelta', () => {
+  it('Tab en el último control de la capa va al primero, y Mayús+Tab en el primero al último', () => {
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+    render(<Pagina />)
+    const capa = screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })
+    const botones = within(capa).getAllByRole('button')
+    const primero = botones[0]
+    const ultimo = botones[botones.length - 1]
+    ultimo.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(primero)
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(ultimo)
+    vi.restoreAllMocks()
   })
 })

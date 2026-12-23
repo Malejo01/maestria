@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { ALUMNA, capturarSinRecargar, entrarComo, sqlDeStaging } from './ayudas'
+import { ALUMNA, capturarSinRecargar, entrarComo, sqlDeStaging, reabrirLaPracticaDeHoy } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda X · X3 — Una pregunta con gráfico de funciones, en la práctica del día
@@ -16,6 +17,7 @@ test('X3 · la pregunta con gráfico se dibuja y se lee', async ({ page }) => {
     ORDER BY id DESC LIMIT 1
   `) as { id: number }[]
   expect(materia).toBeTruthy()
+  await reabrirLaPracticaDeHoy(materia.id) // CP5: otra corrida del mismo día pudo dejarla en «Listo por hoy»
   const base = { topic: 't1', topicName: 'Función cuadrática', explanation: 'Corta al eje x en -2 y en 2.' }
   const preguntas = [
     {
@@ -37,7 +39,7 @@ test('X3 · la pregunta con gráfico se dibuja y se lee', async ({ page }) => {
   await expect(grafico).toBeVisible({ timeout: 30_000 })
   await expect(grafico.locator('path')).toHaveCount(2)
   await expect(page.locator('[data-grafico] figcaption')).toContainText('y = 2x - 1')
-  await capturarSinRecargar(page, 'docs/capturas/ronda-x/x3', 'pregunta-con-grafico', grafico)
+  await capturarSinRecargar(page, carpetaDeCapturas('ronda-x/x3'), 'pregunta-con-grafico', grafico)
 
   await page.locator('input[inputmode="decimal"]').first().fill('2')
   await page.getByRole('button', { name: /^Verificar/ }).click()

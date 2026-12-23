@@ -126,7 +126,7 @@ const { db, sqlMock, leerMiembros, leerInvitaciones } = vi.hoisted(() => {
 })
 
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
-vi.mock('@/lib/alumnos-docente-server', () => ({ leerMiembros, leerInvitaciones }))
+vi.mock('@/lib/miembros-docente-server', () => ({ leerMiembros, leerInvitaciones }))
 
 import { guardarFicha, leerFicha, leerResumenDeFichas } from './fichas-server'
 import type { DatosFicha } from './fichas'

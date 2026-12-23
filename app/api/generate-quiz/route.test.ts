@@ -77,6 +77,7 @@ vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar, registrarUso }))
 vi.mock('@/lib/portal-materia-server', () => ({ viewerParaMateriaDe, grupoDeLaMateriaDelPortal }))
 
 import { PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { cobroEsValido } from '@/lib/cobro-del-diagnostico-server'
 import { POST } from './route'
 
 /** Cuestionario válido de N preguntas multiple_choice, todas distintas entre sí. */
@@ -205,6 +206,68 @@ describe('POST — Ronda T · E2: la materia personal del modo autodidacta', () 
     expect(res.status).toBe(200)
     expect(guardAiCall).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'autodidacta' }))
     expect(registrarUso).toHaveBeenCalledWith('sofia', 57, 'practica')
+  })
+
+  // CQ1 (D2): el diagnóstico no se anota al generar: viaja un cobro firmado y se descuenta al responder la primera pregunta.
+  describe('CQ1 · el diagnóstico se cobra al responder, no al generar', () => {
+    const pedido = { teacherProgramId: 57, autodidactaTipo: 'diagnostico' }
+    beforeEach(() => {
+      getViewer.mockResolvedValue(SOFIA)
+      accesoParaGenerar.mockResolvedValue({ personal: true, ajena: false, acceso: LIBRE })
+    })
+
+    it('una generación que sale bien NO anota el uso y trae un cobro firmado para ese usuario y esa materia', async () => {
+      generateObject.mockResolvedValue({ object: { questions: questions(3) }, usage: {} })
+      const res = await POST(request(pedido))
+      expect(res.status).toBe(200)
+      const cuerpo = await res.json()
+      expect(registrarUso).not.toHaveBeenCalled()
+      expect(cuerpo.cobro).toEqual({ emitidoEn: expect.any(Number), firma: expect.any(String) })
+      expect(await cobroEsValido('sofia', 57, cuerpo.cobro)).toBe(true)
+      expect(await cobroEsValido('otra', 57, cuerpo.cobro)).toBe(false)
+      expect(await cobroEsValido('sofia', 58, cuerpo.cobro)).toBe(false)
+    })
+
+    it('el cobro no lleva nada más que la hora y la firma', async () => {
+      generateObject.mockResolvedValue({ object: { questions: questions(3) }, usage: {} })
+      const cuerpo = await (await POST(request(pedido))).json()
+      expect(Object.keys(cuerpo.cobro).sort()).toEqual(['emitidoEn', 'firma'])
+      expect(JSON.stringify(cuerpo.cobro)).not.toContain('sofia')
+    })
+
+    it('si la generación falla (409 sin variedad o 502 que tira): no anota, no trae cobro', async () => {
+      generateObject.mockResolvedValue({ object: { questions: questions(1, 3) }, usage: {} })
+      const sinVariedad = await POST(request(pedido))
+      expect(sinVariedad.status).toBe(409)
+      expect(await sinVariedad.json()).not.toHaveProperty('cobro')
+
+      generateObject.mockReset()
+      generateObject.mockRejectedValue(new Error('la IA se cayó'))
+      generateText.mockRejectedValue(new Error('la IA se cayó'))
+      const cae = await POST(request(pedido))
+      expect(cae.status).toBeGreaterThanOrEqual(500)
+      expect(await cae.json()).not.toHaveProperty('cobro')
+      expect(registrarUso).not.toHaveBeenCalled()
+    })
+
+    it('la práctica y el simulacro siguen anotando al generar y no traen cobro', async () => {
+      generateObject.mockResolvedValue({ object: { questions: questions(3) }, usage: {} })
+      const practica = await (await POST(request({ ...pedido, autodidactaTipo: 'practica' }))).json()
+      expect(practica).not.toHaveProperty('cobro')
+      expect(registrarUso).toHaveBeenCalledWith('sofia', 57, 'practica')
+    })
+
+    it('BV5 · el invitado del portal que hace el diagnóstico tampoco anota al generar', async () => {
+      const INVITADO_P = { id: 'guest-1', role: null, isGuest: true, displayName: 'I', email: null }
+      getViewer.mockResolvedValue(INVITADO_P)
+      viewerParaMateriaDe.mockResolvedValue({ viewer: INVITADO_P, portal: { slug: 'demo', nombre: 'Instituto Demo' } })
+      grupoDeLaMateriaDelPortal.mockResolvedValue({ teacherProgramId: 57, abierto: true, practicaInvitados: true, temasAbiertos: null, subjectName: 'Materia de ejemplo', nivel: 'Superior', grado: null, units: [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Tema 1' }] }] })
+      accesoParaGenerar.mockResolvedValue({ personal: true, ajena: false, acceso: { pase: null, quedan: { diagnostico: 0, practica: 0, simulacro: 0 } } })
+      generateObject.mockResolvedValue({ object: { questions: questions(3) }, usage: {} })
+      const cuerpo = await (await POST(request({ ...pedido, topics: [{ id: 't1', name: 'Tema 1' }] }))).json()
+      expect(registrarUso).not.toHaveBeenCalled()
+      expect(await cobroEsValido('guest-1', 57, cuerpo.cobro)).toBe(true)
+    })
   })
 
   it('sin pase, el simulacro (o la tercera práctica) da 402 sin gastar IA', async () => {

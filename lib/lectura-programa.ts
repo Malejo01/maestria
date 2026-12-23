@@ -184,6 +184,9 @@ export const PESO_MAXIMO_BYTES = 5 * 1024 * 1024
 /** Sin un evento nuevo del servidor en este tiempo, el cliente no espera más. */
 export const ESPERA_SIN_NOVEDADES_MS = 45_000
 
+/** CA1 · Pasado este tiempo leyendo, el aviso dice «Ya casi». */
+export const ESPERA_PARA_YA_CASI_MS = 5_000
+
 /** "Tu archivo pesa 7,2 MB y el máximo es 5 MB…": con el peso de verdad, y qué hacer. */
 export function mensajeDePesoExcedido(bytes: number): string {
   const mb = (bytes / (1024 * 1024)).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })

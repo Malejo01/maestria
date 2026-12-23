@@ -8,9 +8,15 @@ import {
   type PortalDeInstituto,
   type ProgramaDelPortal,
 } from '@/lib/portal-institucion'
+import { cerrarCursosDeLosProgramas } from '@/lib/cursos-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
 import { obtenerPublicadoPorSlug, type ProgramaCompartido } from '@/lib/programas-compartidos-server'
 import { slugValido } from '@/lib/programas-compartidos'
-import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { tieneLa074 } from '@/lib/valvulas-institucion'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { CLAVE_DEL_PEDIDO } from '@/lib/pedido-de-materia'
+
+export { olvidarLa074, tieneLa074 } from '@/lib/valvulas-institucion'
 
 /**
  * BV1 · El portal del instituto, la parte que toca la base (migración 074). Decisión: docs/decisiones/bv0-portal-institucion.md.
@@ -22,41 +28,6 @@ import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migra
  *
  * LA PRIVACIDAD: nada de acá lee alumnos. La portada solo ve nombres de programas publicados y asignados.
  */
-
-let confirmada = false
-let sinColumnaDesde = 0
-let fallo = 0
-const RECORDAR_EL_NO_MS = 5 * 60 * 1000
-const RECORDAR_EL_FALLO_MS = 10 * 1000
-
-/** Si la 074 corrió (la columna `instituciones.portal_activo`). Recuerda el sí para siempre y el no unos 5 minutos. */
-export async function tieneLa074(ahora: number = Date.now()): Promise<boolean> {
-  if (confirmada) return true
-  if (sinColumnaDesde && ahora - sinColumnaDesde < RECORDAR_EL_NO_MS) return false
-  if (fallo && ahora - fallo < RECORDAR_EL_FALLO_MS) return false
-  try {
-    const filas = (await sql`
-      SELECT 1 AS hay FROM information_schema.columns
-      WHERE table_name = 'programas_compartidos' AND column_name = 'institucion_id'
-      LIMIT 1
-    `) as { hay: number }[]
-    confirmada = filas.length > 0
-    sinColumnaDesde = confirmada ? 0 : ahora
-    fallo = 0
-    return confirmada
-  } catch (error) {
-    avisarFalloDeValvula('tieneLa074', error)
-    fallo = ahora
-    return false
-  }
-}
-
-/** Para los tests: olvidar lo confirmado. */
-export function olvidarLa074(): void {
-  confirmada = false
-  sinColumnaDesde = 0
-  fallo = 0
-}
 
 /** La llave global y la migración. Sin la variable, ni siquiera consulta. */
 export async function portalDisponible(env: Record<string, string | undefined> = process.env): Promise<boolean> {
@@ -158,6 +129,73 @@ export async function portalDeLaMateria(programId: number): Promise<{ slug: stri
     return f ? { slug: String(f.slug), nombre: String(f.nombre) } : null
   } catch (error) {
     if (esFaltaDeMigracion(error)) return null
+    throw error
+  }
+}
+
+/** BY5 · Una materia personal que alguien ya empezó desde la portada de un instituto. */
+export interface MateriaEmpezadaEnElPortal {
+  id: number
+  nombre: string
+  /** Cuántas unidades y temas tiene la materia (de su propia columna `units`, sin otra consulta). */
+  unidades: number
+  temas: number
+}
+
+const TOPE_DE_MATERIAS_EMPEZADAS = 3
+
+/**
+ * BY5 · «Seguí con…»: hasta 3 materias personales activas de ESTE usuario cuyo programa compartido es de ESTE instituto, la más
+ * reciente primero. Filtra siempre por `user_id` e `institucion_id` (nunca devuelve materias ajenas ni de otro instituto). No mira
+ * las llaves del portal: quien llama ya leyó la portada. Sin la 074 (o la 073) devuelve [].
+ */
+export async function materiasDelViewerEnElPortal(userId: string, institucionId: number): Promise<MateriaEmpezadaEnElPortal[]> {
+  if (!userId || !Number.isSafeInteger(institucionId) || institucionId <= 0) return []
+  try {
+    const filas = (await sql`
+      SELECT t.id, t.subject_name,
+             CASE WHEN jsonb_typeof(t.units) = 'array' THEN jsonb_array_length(t.units) ELSE 0 END AS unidades,
+             CASE WHEN jsonb_typeof(t.units) = 'array'
+                  THEN COALESCE((SELECT SUM(CASE WHEN jsonb_typeof(u -> 'topics') = 'array' THEN jsonb_array_length(u -> 'topics') ELSE 0 END) FROM jsonb_array_elements(t.units) u), 0)
+                  ELSE 0 END::int AS temas
+      FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      WHERE t.user_id = ${userId} AND p.institucion_id = ${institucionId} AND t.personal = TRUE AND t.status = 'active'
+      ORDER BY t.updated_at DESC NULLS LAST, t.id DESC
+      LIMIT ${TOPE_DE_MATERIAS_EMPEZADAS}
+    `) as { id: number; subject_name: string; unidades?: number; temas?: number }[]
+    return filas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name), unidades: Number(f.unidades ?? 0), temas: Number(f.temas ?? 0) }))
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return []
+    throw error
+  }
+}
+
+const TOPE_DE_PEDIDAS_YA_PUBLICADAS = 3
+
+/**
+ * DB1 (C227) · «Ya está la materia que pediste»: los slugs de hasta 3 programas PUBLICADOS de ESTE instituto cuya marca de pedido
+ * es de este viewer (`md5(viewer) = invitadoHash`, o `invitadoId = viewer` si la marca todavía no se redujo), del pedido más nuevo
+ * al más viejo. Deja afuera los que ya tiene como materia suya (activa o archivada) y los que no están en la portada (sin slug).
+ * Lee solo el slug, la fecha y las dos claves de identidad de la marca: nunca los datos de contacto ni el nombre que escribió la
+ * persona. Sin la 074 (o la 073) devuelve [].
+ */
+export async function pedidasYaPublicadas(userId: string, institucionId: number): Promise<string[]> {
+  if (!userId || !Number.isSafeInteger(institucionId) || institucionId <= 0) return []
+  try {
+    const filas = (await sql`
+      SELECT p.slug
+      FROM programas_compartidos p
+      WHERE p.institucion_id = ${institucionId} AND p.estado = 'publicado' AND p.slug IS NOT NULL
+        AND (p.perfil -> ${CLAVE_DEL_PEDIDO} ->> 'invitadoHash' = md5(${userId})
+             OR p.perfil -> ${CLAVE_DEL_PEDIDO} ->> 'invitadoId' = ${userId})
+        AND NOT EXISTS (SELECT 1 FROM teacher_programs t WHERE t.user_id = ${userId} AND t.programa_compartido_id = p.id)
+      ORDER BY p.perfil -> ${CLAVE_DEL_PEDIDO} ->> 'fecha' DESC NULLS LAST, p.id DESC
+      LIMIT ${TOPE_DE_PEDIDAS_YA_PUBLICADAS}
+    `) as { slug: string }[]
+    return filas.map((f) => String(f.slug))
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return []
     throw error
   }
 }
@@ -308,6 +346,15 @@ export async function asignarProgramas(id: number, programaIds: readonly number[
     WHERE id = ANY(${ids}::int[]) OR institucion_id = ${id}
     RETURNING id, institucion_id
   `) as { id: number; institucion_id: number | null }[]
+  // BZ2 · Los que se desasignaron o pasaron a otro instituto ya no cumplen para sus cursos: se cierran (y sueltan a los alumnos). Los que
+  // siguen asignados a este no se tocan. Con la válvula de la 076 adentro; si falla, la asignación ya está hecha y solo se avisa.
+  if (filas.length > 0) {
+    try {
+      await cerrarCursosDeLosProgramas(filas.map((f) => Number(f.id)))
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: 'lib/portal-institucion-server', operation: 'cerrar-cursos-al-asignar' })
+    }
+  }
   return filas.filter((f) => Number(f.institucion_id) === id).length
 }
 

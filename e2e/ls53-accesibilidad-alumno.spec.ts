@@ -23,7 +23,7 @@ import { alumnaConCuenta, BASE, crearGrupoConTarea, HAY_STAGING, limpiar, MOTIVO
  *
  *   npx playwright test e2e/ls53-accesibilidad-alumno.spec.ts
  *
- * Necesita `npm run dev:staging` en http://localhost:3000 (o E2E_BASE) y `.env.staging.local`.
+ * Necesita `npm run dev:staging` en la dirección de E2E_BASE y `.env.staging.local`.
  */
 const ANCHOS = [390, 1280] as const
 const GRAVES = new Set(['critical', 'serious'])
@@ -150,7 +150,8 @@ test('LS53 · las pantallas del alumno que cambiaron, a 390 y a 1280 px', async 
     // Sin la declaración de mayor de 18 la pantalla muestra solo esa casilla: se deja hecha para llegar al formulario.
     await sql`UPDATE users SET mayor_de_18_el = NOW() WHERE id = ${alumna.id}`
     await enAmbosAnchos(page, '/autodidacta', 'Autodidacta · Nueva materia con «Elegir el programa»', async (p) => {
-      await expect(p.getByText('Nueva materia', { exact: true }).first(), 'no aparece «Nueva materia»').toBeVisible({ timeout: 20_000 })
+      // CP5 · CD3: la alumna sin materias ve el formulario con el título «Todavía no subiste ninguna materia.»; «Nueva materia» es el título con materias ya cargadas. Se espera el formulario.
+      await expect(p.locator('form[aria-labelledby="nueva-materia"]'), 'no aparece el formulario de materia nueva').toBeVisible({ timeout: 20_000 })
       const elegir = p.getByRole('button', { name: /Elegir el programa/ }).first()
       await elegir.scrollIntoViewIfNeeded()
       await expect(elegir, 'no aparece el botón «Elegir el programa»').toBeVisible()

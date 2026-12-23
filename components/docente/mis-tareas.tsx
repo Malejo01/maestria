@@ -7,7 +7,7 @@ import { caminoAlMandar, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { REVISA_Y_APROBA } from '@/lib/textos'
 import { notaConEscala } from '@/lib/nota'
 import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
-import { tareaDesdeFila } from '@/lib/tarea-docente'
+import { lineaMandada, tareaDesdeFila } from '@/lib/tarea-docente'
 import { pedirJson } from '@/lib/pedir-json'
 import { DUPLICAR_TAREA } from '@/lib/textos'
 import { EXAMEN_IMPRESO, EXPORTAR_MOODLE, TAREA_IMPRESA } from '@/lib/textos'
@@ -179,7 +179,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
       )}
 
         {teacherSection === 'cuestionarios' && (
-          <section className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+          <section className="space-y-4 rounded-lg border-0 bg-superficie-tarjeta p-0 sm:border sm:border-borde sm:p-4">
             <div className="space-y-3">
               <div className="flex items-center gap-1">
                 <h1 className="titulo-l text-texto">{T.titulo}</h1>
@@ -315,6 +315,11 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                           {materiaDeTarea(quiz)} · {T.preguntas(quiz.questionCount)} · {T.modo[quiz.mode]}
                         </p>
                         <TemasDeTarea temas={quiz.selectedTopics.map((topic) => topic?.name)} />
+                        {lineaMandada(quiz.mandadas) && (
+                          <p className="cuerpo-s mt-1 text-texto" data-mandada-a>
+                            {lineaMandada(quiz.mandadas)}
+                          </p>
+                        )}
                       </div>
 
                       {/* N2: lo marcado se corrige de una vez, con antes → después. */}

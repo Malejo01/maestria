@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { sqlDeStaging } from './ayudas'
+import { contenido, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BO5 · Del Banco a una tarea, de punta a punta con la IA simulada (USD 0):
@@ -39,7 +40,7 @@ for (const persona of PERSONAS) {
     const docenteId = `stg-bo5-${persona.nombre}-${SUFIJO}`
     const materia = `${PREFIJO} BO5 Matemática ${persona.nombre} ${SUFIJO}`
     await page.setViewportSize(persona.viewport)
-    const captura = (nombre: string) => page.screenshot({ path: `docs/capturas/bo5/${persona.nombre}-${nombre}.png` })
+    const captura = (nombre: string) => page.screenshot({ path: carpetaDeCapturas(`bo5/${persona.nombre}-${nombre}.png`) })
     try {
       await crearDocente(sql, { id: docenteId, nombre: `Docente Prueba BO5 ${persona.nombre}`, modalidad: persona.modalidad, planPago: true, nivelPlan: 3 })
       await entrarDocente(page, docenteId)
@@ -65,7 +66,7 @@ for (const persona of PERSONAS) {
 
       // El Banco: casillas, contador y botón.
       await page.goto('/teacher/banco')
-      await expect(page.locator('[data-pregunta-del-banco]')).toHaveCount(6, { timeout: 60_000 })
+      await expect(contenido(page).locator('[data-pregunta-del-banco]')).toHaveCount(6, { timeout: 60_000 })
       await expect(page.getByRole('button', { name: /^Armar tarea con estas/ })).toHaveCount(0)
       await page.getByRole('checkbox', { name: /^Elegir: Pregunta 1 del banco/ }).check()
       await page.getByRole('checkbox', { name: /^Elegir: Pregunta 2 del banco/ }).check()
@@ -80,15 +81,15 @@ for (const persona of PERSONAS) {
       await armar.click()
       const dialogo = page.getByRole('dialog')
       await expect(dialogo.getByText('¿Para qué materia es la tarea?')).toBeVisible()
-      await expect(dialogo.getByLabel('Materia de la tarea')).toHaveValue(String(programaId))
+      await expect(dialogo.getByLabel(/^Materia de la tarea/)).toHaveValue(String(programaId))
       await captura('2-pregunta-la-materia')
       await dialogo.getByRole('button', { name: 'Armar la tarea' }).click()
 
       // Armar: las preguntas ya están cargadas y los temas tildados.
       await page.waitForURL(/\/teacher\?.*armar=1/, { timeout: 60_000 })
       expect(new URL(page.url()).searchParams.getAll('preguntas')).toHaveLength(2)
-      await expect(page.locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas', { timeout: 60_000 })
-      await expect(page.locator('[data-aviso-del-banco]')).toHaveText(/Cargamos 2 preguntas de tu banco/)
+      await expect(contenido(page).locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas', { timeout: 60_000 })
+      await expect(contenido(page).locator('[data-aviso-del-banco]')).toHaveText(/Cargamos 2 preguntas de tu banco/)
       await captura('3-armar-con-las-preguntas')
 
       // Generar más: la IA (simulada) sólo completa las que faltan y no repite las del banco.
@@ -142,13 +143,13 @@ test('BO5 · con la materia filtrada en el Banco, va directo a Armar', async ({ 
       data: { teacherProgramId: programaId, title: `${PREFIJO} BO5 Tarea ${SUFIJO}`, subjectName: materia, mode: 'practico', status: 'saved', selectedTopics: TEMAS, questionCount: 3, questions: preguntas },
     })
     await page.goto('/teacher/banco')
-    await expect(page.locator('[data-pregunta-del-banco]')).toHaveCount(3, { timeout: 60_000 })
+    await expect(contenido(page).locator('[data-pregunta-del-banco]')).toHaveCount(3, { timeout: 60_000 })
     await page.getByRole('combobox', { name: /^Materia/ }).selectOption(String(programaId))
     await page.getByRole('checkbox', { name: /^Elegir: Pregunta 3 del banco/ }).check()
     await page.getByRole('button', { name: 'Armar tarea con estas (1)' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.waitForURL(/\/teacher\?.*materia=\d+.*armar=1|\/teacher\?.*armar=1.*materia=\d+/, { timeout: 60_000 })
-    await expect(page.locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 1 pregunta', { timeout: 60_000 })
+    await expect(contenido(page).locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 1 pregunta', { timeout: 60_000 })
   } finally {
     await borrarTodo(sql, docenteId)
   }

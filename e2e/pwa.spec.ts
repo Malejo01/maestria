@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda X · X4 — MaestrIA instalable. Corre contra un build de PRODUCCIÓN
@@ -54,7 +55,7 @@ test('X4 · manifiesto, íconos y service worker que guarda sólo la cáscara', 
     for (const ancho of [360, 390, 1280]) {
       await page.setViewportSize({ width: ancho, height: 800 })
       await page.waitForTimeout(200) // pausa de captura: el reacomodo al ancho
-      await page.screenshot({ path: `docs/capturas/ronda-x/x4/sin-conexion-${ancho}-${modo}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ronda-x/x4/sin-conexion-${ancho}-${modo}.png`) })
     }
   }
   await context.setOffline(false)

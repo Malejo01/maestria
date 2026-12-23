@@ -15,7 +15,24 @@ import { REPASO as T } from '@/lib/textos'
  * tocan hoy (lib/repaso.ts). El repaso es práctica: sin nota de tarea, con
  * pista y revancha, y sus respuestas vuelven a alimentar el espaciado.
  */
-export function RepasarHoy({ materia, nivel, alResolver, nivelTitulo = 2 }: { materia?: string; nivel?: string; alResolver?: () => void; /** Nivel del título (h2 por defecto; h3 dentro de una sección que ya tiene su h2). */ nivelTitulo?: 2 | 3 }) {
+export function RepasarHoy({
+  materia,
+  nivel,
+  alResolver,
+  nivelTitulo = 2,
+  inicial,
+  version = 0,
+}: {
+  materia?: string
+  nivel?: string
+  alResolver?: () => void
+  /** Nivel del título (h2 por defecto; h3 dentro de una sección que ya tiene su h2). */
+  nivelTitulo?: 2 | 3
+  /** CI5 · Lo que el servidor ya leyó para esta materia (o para todo): la tarjeta nace dibujada y no empuja lo de abajo. Sin esto, la pide al montar como siempre. */
+  inicial?: Question[]
+  /** CI5 · Cambia después de cada acción (una práctica, un repaso): vuelve a pedir lo que toca, aunque haya `inicial`. */
+  version?: number
+}) {
   const Titulo = nivelTitulo === 3 ? 'h3' : 'h2'
   const { startQuiz, setActiveView } = useAppStore()
   const sinMovimiento = useReducedMotion()
@@ -23,9 +40,17 @@ export function RepasarHoy({ materia, nivel, alResolver, nivelTitulo = 2 }: { ma
   useEffect(() => {
     resolver.current = alResolver
   })
-  const [preguntas, setPreguntas] = useState<Question[]>([])
+  const [preguntas, setPreguntas] = useState<Question[]>(inicial ?? [])
+  // CI5 · La combinación (materia, versión) que `inicial` ya cubre: mientras no cambie, no se pide nada. Al pedir de nuevo, deja de valer.
+  const clave = `${materia ?? ''}|${version}`
+  const cubierta = useRef<string | null>(inicial ? clave : null)
 
   useEffect(() => {
+    if (cubierta.current === clave) {
+      resolver.current?.()
+      return
+    }
+    cubierta.current = null
     let vigente = true
     const url = materia ? `/api/student/repaso?materia=${encodeURIComponent(materia)}` : '/api/student/repaso'
     void pedirJson<{ preguntas: Question[] }>(url).then((r) => {
@@ -36,7 +61,7 @@ export function RepasarHoy({ materia, nivel, alResolver, nivelTitulo = 2 }: { ma
     return () => {
       vigente = false
     }
-  }, [materia])
+  }, [materia, clave])
 
   if (preguntas.length === 0) return null
 
@@ -58,7 +83,7 @@ export function RepasarHoy({ materia, nivel, alResolver, nivelTitulo = 2 }: { ma
 
   return (
     <motion.section
-      initial={sinMovimiento ? false : { opacity: 0, y: 6 }}
+      initial={sinMovimiento || inicial ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: sinMovimiento ? 0 : 0.2 }}
       className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-suave p-4 sm:flex-row sm:items-center"
@@ -66,7 +91,7 @@ export function RepasarHoy({ materia, nivel, alResolver, nivelTitulo = 2 }: { ma
       aria-labelledby="repasar-hoy"
     >
       <div className="min-w-0 flex-1">
-        <Titulo id="repasar-hoy" className="titulo-s text-texto">
+        <Titulo id="repasar-hoy" className="cuerpo-l text-texto">
           {T.titulo}
         </Titulo>
         <p className="cuerpo-s text-texto">{T.detalle(preguntas.length)}</p>

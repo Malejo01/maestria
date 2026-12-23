@@ -193,3 +193,54 @@ describe('LS184 · tokens del sistema', () => {
     expect(dialogo.getAttribute('aria-describedby')).toBeTruthy()
   })
 })
+
+describe('CQ7b · el repaso de las erradas con lo que ya llegó', () => {
+  function Repaso({ llegaron, alElegir, inicial }: { llegaron: number; alElegir: (m: string, c?: number) => void; inicial: string }) {
+    const [valor, setValor] = useState(inicial)
+    return (
+      <QuizModeDialog
+        open
+        onOpenChange={() => {}}
+        rol="docente"
+        onSelectMode={alElegir}
+        description="Elegí cuántas preguntas querés y sobre qué."
+        questionCountValue={valor}
+        onQuestionCountValueChange={setValor}
+        isQuestionCountValid={Number(valor) >= 1 && Number(valor) <= 50}
+        minQuestionCount={1}
+        repasoLlegaron={llegaron}
+      />
+    )
+  }
+
+  it('con la cantidad igual a lo cargado: no se usa IA, sin enfoque y el botón dice «Revisar las 2 preguntas»', () => {
+    const alElegir = vi.fn()
+    render(<Repaso llegaron={2} inicial="2" alElegir={alElegir} />)
+    expect(screen.getByText('Son las preguntas que ya cargamos: no se usa IA.')).toBeTruthy()
+    expect(screen.queryByRole('radiogroup')).toBeNull()
+    expect(screen.queryByText('Enfoque del cuestionario')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Generar/ })).toBeNull()
+    const revisar = screen.getByRole('button', { name: 'Revisar las 2 preguntas' })
+    expect(revisar.getAttribute('aria-disabled')).toBeNull()
+    fireEvent.click(revisar)
+    expect(alElegir).toHaveBeenCalledTimes(1)
+    expect(alElegir.mock.calls[0][1]).toBe(2)
+  })
+
+  it('con más cantidad: dice cuántas arma MaestrIA, vuelve el enfoque y hay que elegirlo', () => {
+    const alElegir = vi.fn()
+    render(<Repaso llegaron={2} inicial="4" alElegir={alElegir} />)
+    expect(screen.getByText('MaestrIA arma 2 más y se mantienen las 2 cargadas.')).toBeTruthy()
+    expect(screen.getAllByRole('radio')).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: /^Generar/ }))
+    expect(alElegir).not.toHaveBeenCalled()
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    fireEvent.click(screen.getByRole('button', { name: /^Generar 4/ }))
+    expect(alElegir).toHaveBeenCalledTimes(1)
+  })
+
+  it('con una sola cargada, el botón va en singular', () => {
+    render(<Repaso llegaron={1} inicial="1" alElegir={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Revisar la pregunta' })).toBeTruthy()
+  })
+})

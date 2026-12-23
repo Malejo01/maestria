@@ -69,6 +69,7 @@ export function EntrarAlPortal({
       <DialogContent className="rounded-lg border-borde sm:max-w-[420px]">
         <DialogTitle className="text-texto">{PORTAL.entrar.titulo}</DialogTitle>
         <DialogDescription className="text-texto-suave">{PORTAL.entrar.ayuda}</DialogDescription>
+        <p className="cuerpo-s text-texto-suave" data-otro-celular="">{PORTAL.entrar.otroCelular}</p>
         <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
           <Campo
             id={`${id}-nombre`}

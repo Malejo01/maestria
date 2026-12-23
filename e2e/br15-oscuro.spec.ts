@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { capturaCompleta, entrarConId, sqlDeStaging } from './ayudas'
+import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BR15 · Las capturas «después» de la tanda BR con el código nuevo (BR8 a BR12 y BR9 a BR11), en OSCURO y CLARO, a 390 y 1280,
@@ -22,9 +24,8 @@ import { capturaCompleta, entrarConId, sqlDeStaging } from './ayudas'
  */
 const SUFIJO = Date.now().toString(36)
 const PREF = `stg-br15-${SUFIJO}`
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const ADMIN_ID = process.env.BR1_ADMIN_ID ?? ''
-const DIR = 'docs/capturas/br15'
+const DIR = carpetaDeCapturas('br15')
 const MODOS = ['oscuro', 'claro'] as const
 const ANCHOS = [1280, 390] as const
 const SLUG = { publicado: `stgbr15p${SUFIJO}`.slice(0, 15), archivado: `stgbr15a${SUFIJO}`.slice(0, 15), inexistente: 'zzzzzzz' }
@@ -236,7 +237,7 @@ test('BR15 · el link con sesión y sin materia: «¿Cuándo rendís?», con la 
     await page.goto(`/preparar?programa=${SLUG.publicado}&codigo=NOVALE-27`)
     await expect(page.getByText('¿Cuándo rendís?')).toBeVisible({ timeout: 60_000 })
     await ver(page, 'preparar-con-sesion')
-    await page.getByLabel('Fecha del examen').fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10))
+    await page.getByLabel('Fecha del examen', { exact: true }).fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10))
     await page.getByRole('checkbox', { name: /Compartir mi progreso con el profe que me pasó este link/ }).check()
     await ver(page, 'preparar-con-sesion-fecha-y-casilla')
   } finally {

@@ -1,0 +1,140 @@
+import { sql } from '@/lib/db'
+import { estadoPorTema, planHastaElExamen, practicoHoy, mananaDelPlan, paseVigente, type DiaDelPlan, type MananaDelPlan, type ResultadoDeTema } from '@/lib/autodidacta'
+import { nivelDelTema, progresoPorUnidad, type EstadoConConteo } from '@/lib/autodidacta-progreso'
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
+import { normalizeUnits } from '@/lib/teacher-programs'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import type { ProgramUnit } from '@/lib/types'
+
+/** BX5 · Cuántas materias activas se resumen de una vez (las más cercanas al examen primero). Un alumno real tiene 3-6. */
+export const MAX_MATERIAS_EN_EL_RESUMEN = 30
+/** Cuántos temas «para reforzar primero» trae cada materia. */
+export const TEMAS_FLOJOS_POR_MATERIA = 2
+
+export interface ResumenDeMateria {
+  id: number
+  nombre: string
+  fechaExamen: string | null
+  temasTotal: number
+  bien: number
+  /** Temas con datos y todavía sin firmeza (Regular o Flojo): los que conviene reforzar. */
+  reforzar: number
+  sinDatos: number
+  /** Los más flojos (primero los de menor proporción de aciertos), para «Practicar». */
+  flojos: string[]
+  /** Si hubo algún resultado (diagnóstico, práctica o simulacro). */
+  hayResultados: boolean
+  /** CD3 · Temas con al menos una respuesta («Practicaste X de Y temas»). */
+  practicados: number
+  /** CD3 · El día de hoy del plan (el mismo cálculo que «Para hoy» de la materia); null sin fecha o con el examen pasado. */
+  hoy: Pick<DiaDelPlan, 'temas' | 'simulacro' | 'corto'> | null
+  /** CD3 · Cuándo fue el último resultado (ISO); null sin resultados. */
+  ultimaPractica: string | null
+  /** CI2 · Hizo una práctica o un simulacro hoy (día argentino). */
+  practicoHoy: boolean
+  /** CI2 · Qué toca mañana (`plan[1]`). */
+  manana: MananaDelPlan | null
+  /** CJ7b · La materia no tiene pase vigente (la tarjeta no promete un simulacro para mañana). */
+  sinPase: boolean
+  unidades: ProgramUnit[]
+  estados: EstadoConConteo[]
+}
+
+export interface ResumenDeMaterias {
+  materias: ResumenDeMateria[]
+  /** true si había más activas que `MAX_MATERIAS_EN_EL_RESUMEN`. */
+  hayMas: boolean
+}
+
+/** Puro: arma el resumen de una materia con sus unidades y resultados. */
+export function resumirMateria(
+  base: { id: number; nombre: string; fechaExamen: string | null; unidades: ProgramUnit[]; paseHasta?: string | null },
+  resultados: readonly { tipo?: string | null; por_tema: readonly ResultadoDeTema[]; creado_el?: Date | string | null }[],
+  ahora: Date = new Date(),
+): ResumenDeMateria {
+  const temas = base.unidades.flatMap((u) => u.topics.map((t) => t.name))
+  const estados = estadoPorTema(temas, resultados)
+  const grupos = progresoPorUnidad(base.unidades, estados)
+  const bien = grupos.reduce((s, g) => s + g.resumen.bien, 0)
+  const sinDatos = grupos.reduce((s, g) => s + g.resumen.sinDatos, 0)
+  const reforzar = grupos.reduce((s, g) => s + g.resumen.regular + g.resumen.flojo, 0)
+  const flojos = estados
+    .filter((e) => nivelDelTema(e) === 'flojo')
+    .sort((a, b) => a.correctas / Math.max(1, a.total) - b.correctas / Math.max(1, b.total))
+    .slice(0, TEMAS_FLOJOS_POR_MATERIA)
+    .map((e) => e.tema)
+  const ultimo = resultados.at(-1)?.creado_el
+  const plan = base.fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen: base.fechaExamen }) : []
+  const dia = plan[0]
+  return {
+    id: base.id,
+    nombre: base.nombre,
+    fechaExamen: base.fechaExamen,
+    practicados: estados.filter((e) => e.total > 0).length,
+    hoy: dia ? { temas: dia.temas, simulacro: dia.simulacro, ...(dia.corto ? { corto: true } : {}) } : null,
+    practicoHoy: practicoHoy(resultados, ahora),
+    manana: mananaDelPlan(plan),
+    sinPase: !paseVigente(base.paseHasta, ahora),
+    ultimaPractica: ultimo && !Number.isNaN(new Date(ultimo).getTime()) ? new Date(ultimo).toISOString() : null,
+    temasTotal: temas.length,
+    bien,
+    reforzar,
+    sinDatos,
+    flojos,
+    hayResultados: resultados.length > 0,
+    unidades: base.unidades,
+    estados,
+  }
+}
+
+/** Sin `detalle`, solo los conteos: las unidades y los estados completos no viajan. */
+function sinDetalle(m: ResumenDeMateria, conDetalle: boolean): ResumenDeMateria {
+  return conDetalle ? m : { ...m, unidades: [], estados: [] }
+}
+
+/**
+ * BX5 · El estado por tema de TODAS las materias personales activas del alumno en dos consultas (materias y resultados con
+ * `ANY(ids)`), sin N+1. Sin la migración 040, vacío (la app funciona como antes).
+ */
+export async function leerResumenDeMaterias(userId: string, opciones: { detalle?: boolean } = {}, ahora: Date = new Date()): Promise<ResumenDeMaterias> {
+  const conDetalle = opciones.detalle !== false
+  try {
+    const filas = (await sql`
+      SELECT id, subject_name, fecha_examen, units, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
+      FROM teacher_programs
+      WHERE user_id = ${userId} AND personal = TRUE AND status = 'active'
+      ORDER BY fecha_examen ASC NULLS LAST, id DESC
+      LIMIT ${MAX_MATERIAS_EN_EL_RESUMEN + 1}
+    `) as Record<string, unknown>[]
+    const hayMas = filas.length > MAX_MATERIAS_EN_EL_RESUMEN
+    const elegidas = filas.slice(0, MAX_MATERIAS_EN_EL_RESUMEN)
+    if (elegidas.length === 0) return { materias: [], hayMas: false }
+    const ids = elegidas.map((f) => Number(f.id))
+    const resultados = (await sql`
+      SELECT program_id, tipo, por_tema, creado_el FROM autodidacta_resultados
+      WHERE user_id = ${userId} AND program_id = ANY(${ids}) ORDER BY creado_el
+    `) as { program_id: number; tipo?: string | null; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
+    const porMateria = new Map<number, { tipo?: string | null; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]>()
+    for (const r of resultados) {
+      const lista = porMateria.get(Number(r.program_id)) ?? []
+      lista.push({ tipo: r.tipo, por_tema: Array.isArray(r.por_tema) ? r.por_tema : [], creado_el: r.creado_el })
+      porMateria.set(Number(r.program_id), lista)
+    }
+    return {
+      hayMas,
+      materias: elegidas.map((f) =>
+        sinDetalle(
+          resumirMateria(
+            { id: Number(f.id), nombre: String(f.subject_name), fechaExamen: fechaDeColumna(f.fecha_examen), unidades: normalizeUnits(f.units), paseHasta: (f.pase_hasta as string | null) ?? null },
+            porMateria.get(Number(f.id)) ?? [],
+            ahora,
+          ),
+          conDetalle,
+        ),
+      ),
+    }
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return { materias: [], hayMas: false }
+    throw error
+  }
+}

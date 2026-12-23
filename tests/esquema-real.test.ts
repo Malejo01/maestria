@@ -38,6 +38,7 @@ export const COLUMNAS_QUE_USA_EL_CODIGO: Record<string, string[]> = {
   avisos_lectura: ['user_id', 'visto_el'],
   practicas_extra: ['id', 'assignment_id', 'user_id', 'creada_el'],
   pregunta_valoraciones: ['docente_id', 'teacher_quiz_id', 'teacher_program_id', 'indice', 'valor', 'motivo', 'enunciado', 'creado_el'],
+  cursos_institucion: ['id', 'docente_id', 'programa_compartido_id', 'cerrado_el', 'sugerencia', 'sugerida_el'],
   curriculum: ['id', 'nivel', 'materia', 'grado', 'eje', 'temas', 'carrera', 'contexto_profesional', 'tipos_pregunta_sugeridos'],
 }
 

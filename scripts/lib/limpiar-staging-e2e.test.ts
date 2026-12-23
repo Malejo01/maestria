@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   esDocenteAa4ParaBorrar,
   esIdProtegido,
+  HORAS_MINIMAS_DE_MATERIA,
   esIntentoE2EParaBorrar,
   esMasViejoQue,
   esMateriaE2E,
@@ -57,8 +58,8 @@ describe('limpiar-staging-e2e · lo que jamás entra', () => {
 
 describe('limpiar-staging-e2e · el SQL', () => {
   const pasos = pasosDeLimpieza()
-  it('cinco pasos, los usuarios al final, y todos con WHERE', () => {
-    expect(pasos.map((p) => p.clave)).toEqual(['intentos', 'errores_frecuentes', 'materias', 'docentes_aa4', 'invitados_portal'])
+  it('seis pasos (CS1 sumó las tareas «E2E · »), los usuarios al final, y todos con WHERE', () => {
+    expect(pasos.map((p) => p.clave)).toEqual(['intentos', 'errores_frecuentes', 'tareas_e2e', 'materias', 'docentes_aa4', 'invitados_portal'])
     for (const p of pasos) {
       expect(p.borrar).toMatch(/^DELETE FROM \w+ WHERE .+/)
       expect(p.contar).toMatch(/WHERE/)
@@ -66,7 +67,7 @@ describe('limpiar-staging-e2e · el SQL', () => {
   })
   it('sólo se borra de las tablas de prueba, nunca de las que no son de prueba', () => {
     const tablas = pasos.map((p) => p.borrar.match(/^DELETE FROM (\w+)/)![1])
-    expect(tablas).toEqual(['quiz_attempts', 'student_misconceptions', 'teacher_programs', 'users', 'users'])
+    expect(tablas).toEqual(['quiz_attempts', 'student_misconceptions', 'classroom_assignments', 'teacher_programs', 'users', 'users'])
   })
   it('materias e intentos: sólo el prefijo «E2E · » y sólo con más de 24 h', () => {
     for (const clave of ['intentos', 'errores_frecuentes', 'materias'] as const) {
@@ -93,6 +94,22 @@ describe('limpiar-staging-e2e · el SQL', () => {
   })
   it('el conteo usa la misma condición que el borrado', () => {
     for (const p of pasos) expect(p.contar.split('WHERE')[1].trim()).toBe(p.borrar.split('WHERE')[1].trim())
+  })
+})
+
+describe('limpiar-staging-e2e · CS1 · tareas «E2E · » en grupos del seed', () => {
+  const p = pasosDeLimpieza().find((x) => x.clave === 'tareas_e2e')!
+  it('entra la tarea de un cuestionario «E2E · » en un grupo de un docente del seed y con más de 24 h', () => {
+    expect(p.parametros).toEqual(['E2E · %', ['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa']])
+    expect(p.borrar).toMatch(/title LIKE \$1/)
+    expect(p.borrar).toMatch(/teacher_id LIKE ANY\(\$2\)/)
+    expect(p.borrar).toMatch(/created_at < now\(\) - make_interval\(hours => 24\)/)
+  })
+  it('no entra «Prueba M1 · sin conexión» ni nada sin el prefijo, ni una tarea de 2 h', () => {
+    expect(esMateriaE2E('Prueba M1 · sin conexión')).toBe(false)
+    expect(p.parametros[0]).toBe('E2E · %')
+    expect(esMasViejoQue(hace(24.5), ahora, HORAS_MINIMAS_DE_MATERIA)).toBe(true)
+    expect(esMasViejoQue(hace(2), ahora, HORAS_MINIMAS_DE_MATERIA)).toBe(false)
   })
 })
 
@@ -159,14 +176,14 @@ describe('limpiar-staging-e2e · correrLimpieza con un destino falso', () => {
     await expect(correrLimpieza(d, true, sinLog)).rejects.toThrow(/e2e puede estar corriendo/)
     expect(d.transaction).not.toHaveBeenCalled()
   })
-  it('al aplicar, la guardia es la primera sentencia de la transacción y siguen los cinco DELETE', async () => {
+  it('al aplicar, la guardia es la primera sentencia de la transacción y siguen los seis DELETE', async () => {
     const d = destino()
     await correrLimpieza(d, true, sinLog)
     const sentencias = d.query.mock.calls.map(([t]) => t).filter((t) => /^DELETE|^DO/.test(t))
     expect(sentencias[0]).toBe(SQL_GUARDIA_E2E_EN_CURSO)
     expect(sentencias[0]).toMatch(/RAISE EXCEPTION/)
     expect(sentencias.slice(1).every((t) => t.startsWith('DELETE FROM'))).toBe(true)
-    expect(sentencias).toHaveLength(6)
+    expect(sentencias).toHaveLength(7)
     expect(d.transaction).toHaveBeenCalledTimes(1)
   })
 })

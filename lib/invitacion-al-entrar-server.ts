@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { normalizarNombre } from '@/lib/alumnos-docente'
-import { faltaLa027 } from '@/lib/fichas-server'
+import { faltaLa027 } from '@/lib/falta-la-027'
+import { pendientesDelGrupo, type InvitacionPendiente } from '@/lib/invitaciones-pendientes-server'
 import { consultasDeTraspaso, destinatarioDisponible } from '@/lib/destinatario-server'
 import { consultaDeTraspasoDeLista, olvidarLa052, tieneLa052 } from '@/lib/destinatarios-server'
 import { consultaDeTraspasoDePreparacion, olvidarLa051 } from '@/lib/preparacion-server'
@@ -24,30 +25,10 @@ import { consultaDeTraspasoDePreparacion, olvidarLa051 } from '@/lib/preparacion
  * al alumno en esa misma transacción (sin la 028, no hay qué pasar).
  */
 
-export interface InvitacionPendiente {
-  id: number
-  nombre: string
-}
-
 type Fila = Record<string, unknown>
 
-/**
- * Las invitaciones del grupo que todavía no tienen alumno: las que no se
- * funden con un miembro activo del mismo nombre.
- */
-export async function pendientesDelGrupo(classroomId: number): Promise<InvitacionPendiente[]> {
-  const [invitaciones, miembros] = await Promise.all([
-    sql`SELECT id, nombre FROM classroom_invitations WHERE classroom_id = ${classroomId} ORDER BY nombre ASC, id ASC` as Promise<Fila[]>,
-    sql`
-      SELECT display_name FROM classroom_members
-      WHERE classroom_id = ${classroomId} AND status = 'active'
-    ` as Promise<Fila[]>,
-  ])
-  const ocupados = new Set(miembros.map((m) => normalizarNombre(String(m.display_name ?? ''))))
-  return invitaciones
-    .map((i) => ({ id: Number(i.id), nombre: String(i.nombre) }))
-    .filter((i) => !ocupados.has(normalizarNombre(i.nombre)))
-}
+export { pendientesDelGrupo }
+export type { InvitacionPendiente }
 
 /** La invitación pendiente que corresponde a un nombre escrito, si hay exactamente una. */
 export function invitacionPorNombre(pendientes: InvitacionPendiente[], nombre: string): InvitacionPendiente | null {

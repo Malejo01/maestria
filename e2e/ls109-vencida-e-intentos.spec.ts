@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { sqlDeStaging } from './ayudas'
 import { alumnaConCuenta, crearGrupoConTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez } from './az-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS109 · La tarea vencida del alumno, a 390 y a 1280 px, con datos que el spec crea y borra.
@@ -53,7 +54,7 @@ test('LS109 · la tarea vencida dice «Se cerró el…» y no deja empezar, a 39
       expect(caja.x).toBeGreaterThanOrEqual(0)
       expect(caja.x + caja.width).toBeLessThanOrEqual(ancho)
       await tarjeta.scrollIntoViewIfNeeded()
-      await page.screenshot({ path: `docs/capturas/ls109/vencida-${ancho}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ls109/vencida-${ancho}.png`) })
     }
 
     // El servidor tampoco la abre.

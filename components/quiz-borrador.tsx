@@ -1,11 +1,14 @@
 'use client'
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { useFondoInerte } from '@/hooks/use-fondo-inerte'
+import { useFocoDentro } from '@/hooks/use-foco-dentro'
+import { cargarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
 import { CUESTIONARIO_EMPEZADO } from '@/lib/textos'
 import {
   almacenDelNavegador,
@@ -16,6 +19,7 @@ import {
   evaluarBorrador,
   guardarBorrador,
   idDeBorrador,
+  moverBorradorViejoDeMateria,
   reconciliarBorrador,
   resumenDeBorrador,
   type Borrador,
@@ -38,9 +42,9 @@ export function useGuardarBorrador() {
 
   useEffect(() => {
     if (!viewerId || activeView !== 'quiz') return
-    const { config, questions, answers, currentIndex, startedAt } = currentQuiz
+    const { config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas } = currentQuiz
     if (!config) return
-    const borrador = armarBorrador({ config, questions, answers, currentIndex, startedAt }, { ahora: new Date() })
+    const borrador = armarBorrador({ config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas }, { ahora: new Date() })
     if (borrador) guardarBorrador(almacenDelNavegador(), viewerId, borrador)
   }, [viewerId, activeView, currentQuiz])
 }
@@ -84,7 +88,7 @@ export function useRetomar() {
   const { retomarQuiz, finishQuiz, setActiveView } = useAppStore()
   return (borrador: Borrador, preguntasActuales?: Question[]) => {
     const { questions, answers, currentIndex, completo } = reconciliarBorrador(borrador, preguntasActuales)
-    retomarQuiz({ config: borrador.config, questions, answers, currentIndex, startedAt: borrador.startedAt })
+    retomarQuiz({ config: borrador.config, questions, answers, currentIndex, startedAt: borrador.startedAt, ...(borrador.totalEsperado ? { retomadoDe: borrador.totalEsperado } : {}), ...(borrador.pedidas ? { pedidas: borrador.pedidas } : {}) })
     if (completo) {
       finishQuiz()
       setActiveView('results')
@@ -108,6 +112,7 @@ export function RetomarCuestionario({
   borrador,
   titulo,
   idDelDetalle,
+  ademasTP = false,
   onSeguir,
   onEmpezarDeNuevo,
 }: {
@@ -116,6 +121,8 @@ export function RetomarCuestionario({
   titulo?: string
   /** LS451: el id del texto que describe la capa que lo contiene (`aria-describedby`). */
   idDelDetalle?: string
+  /** CM6b: además hay un trabajo práctico guardado de la misma materia. */
+  ademasTP?: boolean
   onSeguir: () => void
   onEmpezarDeNuevo: () => void
 }) {
@@ -126,9 +133,10 @@ export function RetomarCuestionario({
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-4 px-4" data-testid="retomar-cuestionario">
       <h1 className="titulo-l text-texto">{T.titulo}</h1>
-      {titulo && <p className="cuerpo-s text-texto-suave">{titulo}</p>}
+      {titulo && <p className="cuerpo font-semibold text-texto">{titulo}</p>}
       <p className="titulo-m text-texto">{T.progreso(respondidas, total)}</p>
       <p id={idDelDetalle} className="cuerpo text-texto-suave">{T.detalle}</p>
+      {ademasTP && <p className="cuerpo text-texto-suave" data-testid="retomar-ademas-tp">{T.ademasTP}</p>}
       <div className="flex flex-col gap-2">
         <Boton onClick={onSeguir} className="min-h-14 h-auto whitespace-normal text-base">
           {T.seguir}
@@ -167,25 +175,44 @@ export function RetomarCuestionario({
  * (sus preguntas las generó la IA para este alumno y sólo existen en el
  * borrador). Devuelve `null` si no hay ninguna que sirva.
  */
-export function BorradorDePractica({ onDescartado }: { onDescartado?: () => void }) {
+export function BorradorDePractica({
+  id = 'practica',
+  titulo,
+  onDescartado,
+}: {
+  /** CL1: el borrador que se lee: `practica` (/practicar) o `materia-<id>` («Me preparo solo»). */
+  id?: string
+  /** CL1: el título de la capa; por defecto, «Práctica de {materia}» (o el diagnóstico, si lo era). */
+  titulo?: string
+  onDescartado?: () => void
+}) {
   const viewerId = useViewerId()
   const [cerrado, setCerrado] = useState(false)
   const retomar = useRetomar()
 
   const revision = useMemo(() => {
     if (!viewerId) return null
-    const guardado = cargarBorrador(almacenDelNavegador(), viewerId, 'practica')
+    moverBorradorViejoDeMateria(almacenDelNavegador(), viewerId, id)
+    const guardado = cargarBorrador(almacenDelNavegador(), viewerId, id)
     if (!guardado) return null
+    // CL1: en /practicar no se ofrece uno de «Me preparo solo» (ranura vieja anterior a CL1): esa práctica se retoma en su materia.
+    if (id === 'practica' && guardado.config.autodidacta) return null
     return evaluarBorrador(guardado, { ahora: new Date() }).valido
       ? { borrador: guardado, descartar: false }
       : { borrador: null, descartar: true }
-  }, [viewerId])
+  }, [viewerId, id])
 
   useEffect(() => {
-    if (revision?.descartar && viewerId) descartarBorrador(almacenDelNavegador(), viewerId, 'practica')
-  }, [revision, viewerId])
+    if (revision?.descartar && viewerId) descartarBorrador(almacenDelNavegador(), viewerId, id)
+  }, [revision, viewerId, id])
 
   const borrador = revision?.borrador
+  // CM6b · «Me preparo solo»: si además quedó un trabajo práctico vigente de la materia, la capa lo avisa (se ofrece después; no cambia cuál va primero).
+  const ademasTP = useMemo(() => {
+    const materiaId = /^materia-(\d+)$/.exec(id)?.[1]
+    if (!borrador || !viewerId || !materiaId) return false
+    return cargarBorradorDelTP(almacenDelNavegador(), viewerId, Number(materiaId)) !== null
+  }, [borrador, viewerId, id])
   const visible = Boolean(borrador && viewerId && !cerrado)
 
   // LS400 · Es una capa a pantalla completa: modal de verdad. El foco entra en ella, el fondo queda inerte (Tab no llega
@@ -193,28 +220,47 @@ export function BorradorDePractica({ onDescartado }: { onDescartado?: () => void
   const capa = useRef<HTMLDivElement>(null)
   const idDelDetalle = useId()
   useFondoInerte(capa, visible)
+  useFocoDentro(capa, visible)
+  const previo = useRef<HTMLElement | null>(null)
   useEffect(() => {
-    if (visible) capa.current?.focus({ preventScroll: true })
+    if (!visible) return
+    previo.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
+    capa.current?.focus({ preventScroll: true })
+    // Al cerrarse el foco vuelve adonde estaba (o, si ya no existe, al h1 de la página), igual que el borrador del trabajo práctico.
+    return () => {
+      const destino = previo.current?.isConnected ? previo.current : document.querySelector<HTMLElement>('h1')
+      if (!destino) return
+      if (!destino.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(destino.tagName)) destino.setAttribute('tabindex', '-1')
+      destino.focus({ preventScroll: true })
+    }
   }, [visible])
 
   if (!borrador || !viewerId || cerrado) return null
 
-  return (
-    <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_EMPEZADO.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-30 overflow-y-auto bg-superficie-base outline-none">
+  // CM6b · En `document.body`: ningún ancestro de la página la ata a su bloque (sólo se dibuja con `viewerId`, o sea, en el cliente).
+  return createPortal(
+    <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_EMPEZADO.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-40 overflow-y-auto bg-superficie-base outline-none">
       <RetomarCuestionario
         borrador={borrador}
         idDelDetalle={idDelDetalle}
-        titulo={CUESTIONARIO_EMPEZADO.practica(borrador.config.subjectName || borrador.config.subject)}
+        ademasTP={ademasTP}
+        titulo={titulo ?? tituloDelBorrador(borrador)}
         onSeguir={() => {
           setCerrado(true)
           retomar(borrador)
         }}
         onEmpezarDeNuevo={() => {
-          descartarBorrador(almacenDelNavegador(), viewerId, 'practica')
+          descartarBorrador(almacenDelNavegador(), viewerId, id)
           setCerrado(true)
           onDescartado?.()
         }}
       />
-    </div>
+    </div>,
+    document.body,
   )
+}
+
+function tituloDelBorrador(borrador: Borrador): string {
+  const materia = borrador.config.subjectName || borrador.config.subject
+  return borrador.config.autodidacta?.tipo === 'diagnostico' ? CUESTIONARIO_EMPEZADO.diagnostico(materia) : CUESTIONARIO_EMPEZADO.practica(materia)
 }

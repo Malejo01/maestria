@@ -22,8 +22,9 @@ const BASE = [
   fila(3, 'teorico', 'Matemática II', '2026-12-09T10:00:00Z'),
   fila(4, 'mixto', 'Química', null),
 ]
+// CG6: después de la lista hay una consulta más (el resumen «Mandada a…»): acá se mira la de la lista, la de `teacher_quizzes q`.
 const ultimaConsulta = () => {
-  const [partes, ...params] = sqlMock.mock.calls.at(-1)!
+  const [partes, ...params] = sqlMock.mock.calls.filter(([p]) => (p as TemplateStringsArray).join('?').includes('FROM teacher_quizzes q')).at(-1)!
   return { texto: (partes as TemplateStringsArray).join('?'), params }
 }
 const pedir = (query = '') => GET(new Request(`http://x/api/teacher/quizzes${query}`))

@@ -5,7 +5,8 @@
  *  2. los `<nav>` de una misma pantalla se distinguen por su `aria-label` (y todos lo tienen);
  *  3. `/admin` y `(focus)` tienen UN `<main>` en el layout y sus páginas son `<div>`.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { leerFuente } from './lib/fuente'
 import { dirname, join, relative, sep } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
@@ -27,7 +28,7 @@ function memo<A, R>(f: (a: A) => R): (a: A) => R {
 
 const rel = (r: string) => relative(RAIZ, r).split(sep).join('/')
 
-const analizar = (ruta: string) => ts.createSourceFile(ruta, readFileSync(ruta, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+const analizar = (ruta: string) => ts.createSourceFile(ruta, leerFuente(ruta, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 
 /** Cuántos <main> o role="main" dibuja el archivo (JSX real: los comentarios y los strings no cuentan). */
 function calcularMains(fuente: string): number {
@@ -144,7 +145,7 @@ function layoutsDe(pagina: string): string[] {
   return salida
 }
 
-const textoDe = memo((a: string) => readFileSync(a, 'utf8'))
+const textoDe = memo((a: string) => leerFuente(a, 'utf8'))
 const mainsDe = (archivos: string[]) => archivos.filter((a) => !(rel(a) in MAIN_ALTERNATIVO)).map((a) => ({ a: rel(a), n: contarMains(textoDe(a)) })).filter((x) => x.n > 0)
 
 describe('LS411 · los contadores (autotest)', () => {
@@ -178,14 +179,14 @@ describe('LS411 · un solo <main> por pantalla', () => {
     for (const clave of Object.keys(RAMA_ALTERNATIVA)) {
       const [de, a] = clave.split(' -> ')
       expect(importados(join(RAIZ, de)).map(rel), `${de} ya no importa ${a}: sacalo de la lista`).toContain(a)
-      expect(contarMains(readFileSync(join(RAIZ, a), 'utf8')) + mainsDe(cierre([join(RAIZ, a)])).reduce((s, x) => s + x.n, 0), `${a} no dibuja un <main>`).toBeGreaterThan(0)
+      expect(contarMains(leerFuente(join(RAIZ, a), 'utf8')) + mainsDe(cierre([join(RAIZ, a)])).reduce((s, x) => s + x.n, 0), `${a} no dibuja un <main>`).toBeGreaterThan(0)
     }
   })
 
   it('los alternativos de la lista existen y siguen dibujando un <main> (sin sobrantes)', () => {
     for (const ruta of Object.keys(MAIN_ALTERNATIVO)) {
       expect(existsSync(join(RAIZ, ruta)), `${ruta} ya no existe`).toBe(true)
-      expect(contarMains(readFileSync(join(RAIZ, ruta), 'utf8')) + (ruta.includes('pagina-no-encontrada') ? 1 : 0), `${ruta} ya no dibuja un <main>: sacalo de la lista`).toBeGreaterThan(0)
+      expect(contarMains(leerFuente(join(RAIZ, ruta), 'utf8')) + (ruta.includes('pagina-no-encontrada') ? 1 : 0), `${ruta} ya no dibuja un <main>: sacalo de la lista`).toBeGreaterThan(0)
     }
   })
 })
@@ -193,7 +194,7 @@ describe('LS411 · un solo <main> por pantalla', () => {
 describe('LS411 · /admin y (focus): el <main> es del layout', () => {
   for (const layout of ['app/admin/layout.tsx', 'app/(focus)/layout.tsx']) {
     it(`${layout} tiene el <main id="contenido" tabIndex={-1}> y las páginas de su sección no tienen ninguno`, () => {
-      const fuente = readFileSync(join(RAIZ, layout), 'utf8')
+      const fuente = leerFuente(join(RAIZ, layout), 'utf8')
       expect(contarMains(fuente)).toBe(1)
       expect(fuente).toMatch(/<main id="contenido" tabIndex=\{-1\}/)
       const seccion = dirname(join(RAIZ, layout))
@@ -209,7 +210,7 @@ describe('LS411 · los <nav> se distinguen', () => {
     const sin: string[] = []
     for (const archivo of [...recorrer(APP, /\.tsx$/), ...recorrer(join(RAIZ, 'components'), /\.tsx$/)]) {
       if (/\.test\.tsx$/.test(archivo)) continue
-      const etiquetas = etiquetasDeNav(readFileSync(archivo, 'utf8'))
+      const etiquetas = etiquetasDeNav(leerFuente(archivo, 'utf8'))
       etiquetas.forEach((e) => e === null && sin.push(rel(archivo)))
     }
     expect(sin).toEqual([])
@@ -221,7 +222,7 @@ describe('LS411 · los <nav> se distinguen', () => {
       const repetidas: string[] = []
       for (const archivo of cierre([...layoutsDe(pagina), pagina])) {
         if (rel(archivo) in NAV_EXCLUYENTES) continue
-        for (const e of etiquetasDeNav(readFileSync(archivo, 'utf8'))) {
+        for (const e of etiquetasDeNav(leerFuente(archivo, 'utf8'))) {
           if (!e) continue
           // La misma constante en dos archivos es la misma etiqueta; en el mismo archivo dos veces, también.
           if (vistas.has(e)) repetidas.push(`${e} (${vistas.get(e)} y ${rel(archivo)})`)
@@ -234,7 +235,7 @@ describe('LS411 · los <nav> se distinguen', () => {
 
   it('las excepciones de <nav> existen y siguen repitiendo etiqueta (sin sobrantes)', () => {
     for (const ruta of Object.keys(NAV_EXCLUYENTES)) {
-      const e = etiquetasDeNav(readFileSync(join(RAIZ, ruta), 'utf8'))
+      const e = etiquetasDeNav(leerFuente(join(RAIZ, ruta), 'utf8'))
       expect(new Set(e).size, `${ruta} ya no repite etiqueta: sacalo de la lista`).toBeLessThan(e.length)
     }
   })

@@ -44,11 +44,11 @@ describe('BI7d · temasAReforzar y temasSinEvaluar', () => {
     expect(temasAReforzar(estados)).toEqual(['A'])
     expect(progresoPorUnidad([{ id: 'u', name: 'U', topics: [{ name: 'A' }, { name: 'B' }] }], estados)[0].temas.map((t) => t.nivel)).toEqual(['flojo', 'regular'])
   })
-  it('cuenta los temas fuera del diagnóstico que siguen sin datos', () => {
+  it('cuenta los temas sin ninguna respuesta', () => {
     const temas = Array.from({ length: 24 }, (_, i) => `T${i}`)
     const est = temas.map((t, i) => e(t, i === 22 ? 'sabido' : 'sin_datos', i === 22 ? 3 : 0, i === 22 ? 3 : 0))
     expect(TEMAS_DEL_DIAGNOSTICO).toBe(20)
-    expect(temasSinEvaluar(temas, est, TEMAS_DEL_DIAGNOSTICO)).toBe(3)
-    expect(temasSinEvaluar(temas.slice(0, 20), est, TEMAS_DEL_DIAGNOSTICO)).toBe(0)
+    expect(temasSinEvaluar(temas, est)).toBe(23)
+    expect(temasSinEvaluar([], est)).toBe(0)
   })
 })

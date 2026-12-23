@@ -1,9 +1,11 @@
 import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
+import { aparece, entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { BASE, esperarHidratacion, hacerLaTarea, invitadoEnElGrupo, TEMAS } from './az-ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
+import { INGRESO } from '../lib/textos'
 
 /**
  * LS156 · Mirar en pantalla lo que ninguna tanda recorrió: informe a la familia, «Esta semana» y la ficha, /sign-in
@@ -15,7 +17,7 @@ import { borrarTodo, crearDocente } from './ar1-ayudas'
  *
  * Datos ficticios con ids `stg-ls156-…`, borrados al final. Necesita `npm run dev:staging` en :3000.
  */
-const CARPETA = 'docs/capturas/ls156'
+const CARPETA = carpetaDeCapturas('ls156')
 const SUFIJO = Date.now().toString(36)
 const DOCENTE = `stg-ls156-curso-${SUFIJO}`
 const PARTICULAR = `stg-ls156-part-${SUFIJO}`
@@ -171,7 +173,7 @@ test('LS156 · docente de curso: informe, Esta semana, ficha, avisos', async ({ 
     await page.goto(`/teacher/alumnos/${encodeURIComponent(ana.id)}`)
     await esperarHidratacion(page)
     const compartir = page.getByRole('button', { name: /informe/i }).first()
-    if (await compartir.isVisible({ timeout: 5_000 }).catch(() => false)) {
+    if (await aparece(compartir, 5_000)) {
       await compartir.click()
       await page.waitForTimeout(1000)
       await ver(page, 'ficha-compartir-informe')
@@ -250,7 +252,12 @@ test('LS156 · /sign-in: legales, 429, error de red, paso del código', async ({
     notas.push(`/sign-in: enlaces legales visibles = ${JSON.stringify(legales)} (se espera uno de /terminos y uno de /privacidad).`)
     await ver(page, 'sign-in-inicial')
 
-    await page.getByRole('button', { name: 'Entrar con mi email' }).click()
+    // La opción de email solo se ofrece con AUTH_RESEND_KEY y AUTH_EMAIL_FROM en el servidor (la válvula). Antes de decidir,
+    // una positiva (el botón de Google ya está), para que el salteo dependa de la válvula y no del reloj.
+    await expect(page.getByRole('button', { name: INGRESO.conGoogle })).toBeVisible()
+    const abrirEmail = page.getByRole('button', { name: 'Entrar con mi email' })
+    test.skip(!(await abrirEmail.isVisible()), 'sin AUTH_RESEND_KEY / AUTH_EMAIL_FROM (la válvula)')
+    await abrirEmail.click()
     await page.getByRole('textbox', { name: /Tu email/ }).fill('prueba@staging.invalid')
     await ver(page, 'sign-in-email-escrito')
 

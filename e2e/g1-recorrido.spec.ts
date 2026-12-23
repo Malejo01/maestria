@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, marca, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
 import { validarMoodleXml } from '../lib/moodle-xml-validar'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda T · G1 — El recorrido completo de la ronda, en staging, con dos
@@ -25,7 +26,7 @@ import { validarMoodleXml } from '../lib/moodle-xml-validar'
 test.skip(!process.env.G1_IA_REAL, 'Llama a la IA de verdad: sólo con G1_IA_REAL=1')
 test.describe.configure({ mode: 'serial' })
 
-const CARPETA = 'docs/capturas/ronda-t/g1'
+const CARPETA = carpetaDeCapturas('ronda-t/g1')
 const foto = (page: Page, nombre: string) => page.screenshot({ path: `${CARPETA}/${nombre}.png`, fullPage: false })
 
 const DOCENTES = [

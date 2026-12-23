@@ -60,13 +60,35 @@ export function esInformeDeFamilia(metodo: string, pathname: string): boolean {
   return metodo.toUpperCase() === 'GET' && /^\/informe\/[^/]+/.test(pathname)
 }
 
+/**
+ * BS0b1 · El link personal de un alumno invitado (`/aula/p/<token>`): una lectura que FIRMA una cookie. 60 por hora por IP (un wifi
+ * de escuela comparte IP y cada alumno lo abre una o dos veces), con su propio contador. Con 256 bits de token no hay nada que
+ * adivinar; el tope es contra el martilleo de la base.
+ */
+export function esLinkPersonal(metodo: string, pathname: string): boolean {
+  return metodo.toUpperCase() === 'GET' && /^\/aula\/p\/[^/]+/.test(pathname)
+}
+
+/**
+ * BZ2 · El link de un curso del instituto (`/i/<slug>/c/<token>`): una lectura que consulta la base por el hash del token. 60 por
+ * hora por IP (un instituto comparte wifi y cada alumno lo abre una o dos veces), contador propio. Con 256 bits no hay nada que
+ * adivinar; el tope es contra el martilleo.
+ */
+export function esLinkDeCurso(metodo: string, pathname: string): boolean {
+  return metodo.toUpperCase() === 'GET' && /^\/i\/[^/]+\/c\/[^/]+/.test(pathname)
+}
+
 const REGLA_UNIRSE: ReglaDeTope = { grupo: 'unirse', max: 300, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.codigos }
 /** Misma regla, otro contador (el `grupo` separa las cuentas). */
 const REGLA_VISTA_PREVIA: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'vista-previa' }
+const REGLA_LINK_PERSONAL: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'link-personal', max: 60, mensaje: TOPES.vasMuyRapido }
+const REGLA_LINK_DE_CURSO: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'link-de-curso', max: 60, mensaje: TOPES.vasMuyRapido }
 const REGLA_INFORME: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'informe', mensaje: TOPES.vasMuyRapido }
 
 /** Qué regla le toca a un pedido, o null si es una lectura (salvo la vista previa del grupo) o una ruta exenta. */
 export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean): ReglaDeTope | null {
+  if (esLinkPersonal(metodo, pathname)) return REGLA_LINK_PERSONAL
+  if (esLinkDeCurso(metodo, pathname)) return REGLA_LINK_DE_CURSO
   if (esVistaPreviaDeGrupo(metodo, pathname)) return REGLA_VISTA_PREVIA
   if (esInformeDeFamilia(metodo, pathname)) return REGLA_INFORME
   if (!(METODOS_DE_ESCRITURA as readonly string[]).includes(metodo.toUpperCase())) return null
@@ -82,6 +104,15 @@ export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean
   if (esDe(pathname, '/api/pagos')) return { grupo: 'pagos', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
   // Crear materias personales: 20 por hora, muy por encima de lo que se hace.
   if (pathname === '/api/autodidacta/materias' || pathname === '/api/autodidacta') return { grupo: 'materias', max: 20, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
+  // BY6: cada resultado alimenta el progreso, el repaso y la encuesta: 30 por hora por cuenta alcanza de sobra. Solo con
+  // cuenta: el invitado del portal no tiene sesión de NextAuth y contaría por IP (un curso entero tras un wifi compartiría 30);
+  // ése cae en `escrituras-sin-cuenta`.
+  if (conCuenta && /^\/api\/autodidacta\/[^/]+\/resultados$/.test(pathname)) return { grupo: 'autodidacta-resultados', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
+  // BZ2: sumarse a un curso (una fila por pedido): 30 por hora por cuenta; crear cursos y renovar links: 60 por hora por docente.
+  if (/^\/api\/i\/[^/]+\/cursos$/.test(pathname)) return { grupo: 'curso-sumarse', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
+  if (esDe(pathname, '/api/teacher/institucion/cursos')) return { grupo: 'cursos-docente', max: 60, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
+  // BS0b1: cada «Copiar link para…» crea una fila: 60 por hora por docente alcanza de sobra.
+  if (pathname === '/api/teacher/links-personales') return { grupo: 'links-personales', max: 60, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
   if (ALTAS_DEL_DOCENTE.some((r) => r.test(pathname))) return { grupo: 'altas-docente', max: 600, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
 
   return conCuenta

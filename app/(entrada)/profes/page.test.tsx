@@ -97,7 +97,7 @@ describe('/profes (AA3 + AB2)', () => {
     expect(container.querySelector('video')).toBeNull()
     expect(container.querySelector('img[src*="reel-poster"][alt=""]')).not.toBeNull()
     expect(screen.getByText(/30 segundos: generar, revisar, mandar y ver en vivo/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Ver precios' }).getAttribute('href')).toBe('/precios')
+    expect(screen.getByRole('link', { name: 'Ver precios' }).getAttribute('href')).toBe('/precios?para=profes')
   })
 
   it('AU1 · con public/profes/reel.mp4, el video (sin cargar hasta verse)', () => {

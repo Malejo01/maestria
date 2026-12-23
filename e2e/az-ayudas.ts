@@ -1,8 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { existsSync } from 'node:fs'
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { aparece, entrarConId, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
+import { BASE } from './base'
 
 /**
  * AZ5 · Ayudas de los e2e de la experiencia del alumno (primera vez y progreso por tema).
@@ -11,10 +12,10 @@ import { borrarTodo, crearDocente } from './ar1-ayudas'
  * otro y «a reforzar» en el tercero (umbrales de lib/alumnos-docente.ts: 8 respuestas para «bien»,
  * 5 para opinar, 70 % de aciertos). Todo se borra al final. La IA va simulada: USD 0.
  *
- * Necesita `npm run dev:staging` (http://localhost:3000, o E2E_BASE) y `.env.staging.local`.
+ * Necesita `npm run dev:staging` (en la dirección de E2E_BASE) y `.env.staging.local`.
  */
 export const PREFIJO = 'E2E AZ'
-export const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
+export { BASE }
 // Igual que `sqlDeStaging` (e2e/ayudas.ts): en un worktree el archivo está en la carpeta principal.
 export const HAY_STAGING = ['.env.staging.local', '../../../.env.staging.local'].some((a) => existsSync(a))
 export const MOTIVO_SIN_STAGING = 'Hace falta `npm run dev:staging` y `.env.staging.local` (base de staging)'
@@ -138,7 +139,7 @@ export async function hacerLaTarea(pagina: Page, materia: string) {
     await pagina.getByRole('radio').filter({ hasText: delFlojo ? /errada uno/ : /acertada/ }).first().click()
     // LS117: se espera la respuesta del servidor, no un plazo. Con el dev server ocupado el pedido tarda lo que tarde y el texto aparece recién después.
     const verificar = pagina.getByRole('button', { name: /^Verificar/ })
-    if (await verificar.isVisible({ timeout: 1_500 }).catch(() => false)) {
+    if (await aparece(verificar, 1_500)) {
       // «Verificar» corrige en el servidor (POST …/corregir); con la respuesta, «Siguiente» ya se pinta enseguida.
       const corregida = pagina.waitForResponse((r) => r.request().method() === 'POST' && /\/api\/student\/assignments\/[^/]+\/corregir/.test(r.url()), { timeout: 90_000 })
       await verificar.click()
@@ -163,7 +164,7 @@ export async function saltearPrimeraVez(pagina: Page) {
   await pagina.waitForLoadState('networkidle').catch(() => {})
   const dialogo = pagina.getByRole('dialog')
   const saltear = dialogo.getByRole('button', { name: 'Saltear' })
-  if (await saltear.isVisible({ timeout: 8_000 }).catch(() => false)) {
+  if (await aparece(saltear, 8_000)) {
     await saltear.click()
     await expect(dialogo).toHaveCount(0)
   }
@@ -195,4 +196,21 @@ export async function limpiar(sql: Sql, docenteId: string, ids: string[], contex
  */
 export async function esperarHidratacion(pagina: Page) {
   await pagina.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+}
+
+/**
+ * CD3 · Deja a la vista el formulario de «Nueva materia» en /autodidacta. Quien ya tiene materias ve antes el botón
+ * «Agregar otra materia» (`data-agregar-otra`) y el formulario se abre al tocarlo; quien no tiene ninguna lo ve directo.
+ * No es un reintento: se espera a que aparezca una de las dos cosas y, solo si es el botón, se abre una vez.
+ */
+export async function abrirNuevaMateria(pagina: Page) {
+  const formulario = pagina.locator('form[aria-labelledby="nueva-materia"]')
+  const agregarOtra = pagina.locator('[data-agregar-otra]')
+  await expect(formulario.or(agregarOtra)).toBeVisible({ timeout: 30_000 })
+  if (await agregarOtra.isVisible()) {
+    await esperarHidratacion(pagina)
+    await agregarOtra.click()
+  }
+  await expect(formulario).toBeVisible()
+  return formulario
 }

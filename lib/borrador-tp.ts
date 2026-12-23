@@ -1,11 +1,11 @@
-import type { Consigna } from './trabajo-practico'
+import { VIGENCIA_DE_LA_FIRMA_MS, type Consigna } from './trabajo-practico'
 
 /**
  * BW5 · El borrador del trabajo práctico, en el navegador (no hay tabla de borradores).
  * Guarda las consignas armadas junto con lo escrito: así recargar no gasta otra práctica ni cambia las consignas.
- * Las consignas vencen a las 24 horas (lo dice el servidor al corregir), y el borrador con ellas.
+ * Las consignas vencen cuando vence su firma (7 días, CQ3: lo dice el servidor al corregir), y el borrador con ellas.
  */
-export const VIGENCIA_MS = 24 * 60 * 60 * 1000
+export const VIGENCIA_MS = VIGENCIA_DE_LA_FIRMA_MS
 const PREFIJO = 'maestria:tp-borrador:'
 
 export interface BorradorTp {
@@ -60,5 +60,24 @@ export function leerBorrador(almacen: Pick<Storage, 'getItem'> | null, clave: st
     return { version: 1, consignas: b.consignas, textos: b.textos, firma: String(b.firma ?? ''), emitidoEn: Number(b.emitidoEn ?? 0), guardadoEn: b.guardadoEn }
   } catch {
     return null
+  }
+}
+
+/**
+ * DA2 · Borra todos los borradores del TP de este navegador (y solo ellos). El borrador no lleva id de persona: en una compu
+ * compartida, «No soy…» y cerrar sesión no pueden dejar lo que escribió la persona anterior.
+ */
+export function borrarBorradoresDelNavegador(almacen?: Pick<Storage, 'length' | 'key' | 'removeItem'> | null): void {
+  try {
+    const a = almacen === undefined ? (typeof window === 'undefined' ? null : window.localStorage) : almacen
+    if (!a) return
+    const claves: string[] = []
+    for (let i = 0; i < a.length; i++) {
+      const k = a.key(i)
+      if (k && k.startsWith(PREFIJO)) claves.push(k)
+    }
+    for (const k of claves) a.removeItem(k)
+  } catch {
+    // Sin almacén no hay nada que borrar.
   }
 }

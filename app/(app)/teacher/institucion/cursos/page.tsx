@@ -1,0 +1,47 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { CursosDocente } from '@/components/institucion/cursos-docente'
+import { getTeacherViewer } from '@/lib/auth-session'
+import { cursosDeLaDocente, cursosDisponibles, programasParaCurso, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
+import { miInstitucion } from '@/lib/instituciones-server'
+import { CURSOS_INSTITUTO as T, MI_CUENTA } from '@/lib/textos'
+
+export const dynamic = 'force-dynamic'
+export const metadata: Metadata = { title: T.docente.titulo }
+
+/**
+ * BZ2 · /teacher/institucion/cursos — la docente de un instituto arma sus cursos y su link. Un 404 (como si no existiera) sin las dos
+ * variables o sin la 076, para quien no es docente y para quien no es DOCENTE del instituto (la coordinación no arma cursos).
+ */
+export default async function CursosDelInstitutoPage() {
+  if (!(await cursosDisponibles())) notFound()
+  const viewer = await getTeacherViewer()
+  if (!viewer) notFound()
+  const mia = await miInstitucion(viewer.id)
+  if (!mia || mia.rol !== 'docente') notFound()
+  // CR2: la sugerencia de temas de cada curso; si la lectura falla, la lista sale sin esa línea.
+  const [cursos, programas, sugerencias] = await Promise.all([
+    cursosDeLaDocente(viewer.id),
+    programasParaCurso(viewer.id),
+    sugerenciasDeMisCursos(viewer.id).catch((error) => {
+      captureRouteFailure(error, { endpoint: '/teacher/institucion/cursos', operation: 'sugerencias' })
+      return new Map()
+    }),
+  ])
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-6 py-6" data-cursos-del-instituto>
+      <Link href="/cuenta" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+        {MI_CUENTA.titulo}
+      </Link>
+      <header className="space-y-1">
+        <h1 className="titulo-l text-texto">{T.docente.titulo}</h1>
+        <p className="cuerpo-s text-texto-suave">{T.docente.instituto(mia.nombre)}</p>
+        <p className="cuerpo-s text-texto-suave">{T.docente.detalle}</p>
+        <p className="nota text-texto-suave">{T.docente.nota}</p>
+      </header>
+      <CursosDocente cursosIniciales={cursos} programas={programas} sugerencias={Object.fromEntries(sugerencias)} />
+    </div>
+  )
+}

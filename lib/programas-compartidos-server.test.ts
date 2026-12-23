@@ -72,6 +72,35 @@ describe('programas compartidos (BR1)', () => {
     expect(await cambiarEstado(3, 'publicado')).toMatchObject({ slug: 'otroslg' })
   })
 
+  it('DA1 · publicar reduce la marca dentro del UPDATE, sobre el perfil vigente (sin pisar el perfil con una lectura vieja)', async () => {
+    sqlMock.mockResolvedValueOnce([fila({ perfil: { pedidoDeAlumno: { email: 'a@b.co', invitadoId: 'guest_1' } } })]).mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })])
+    await cambiarEstado(3, 'publicado')
+    const q = consulta(1)
+    expect(q).toMatch(/- 'email' - 'nombre' - 'invitadoId'/)
+    expect(q).toMatch(/'invitadoHash', md5\(/)
+    expect(q).not.toMatch(/perfil = COALESCE/)
+    // el perfil no viaja como parámetro: lo calcula la base sobre el que hay
+    expect(sqlMock.mock.calls[1].slice(1).some((p) => typeof p === 'string' && p.includes('pedidoDeAlumno'))).toBe(false)
+    expect(sqlMock.mock.calls[1].slice(1)).toContain('publicado')
+  })
+
+  it('DA1 · el perfil solo se reduce al publicar: la condición del UPDATE depende de hasta, y un borrador sin marca no cambia', async () => {
+    sqlMock.mockResolvedValueOnce([fila({ perfil: { area: 'lengua' } })]).mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })])
+    await cambiarEstado(3, 'publicado')
+    expect(consulta(1)).toMatch(/WHEN \? = 'publicado' AND jsonb_typeof\(perfil -> 'pedidoDeAlumno'\) = 'object'/)
+    expect(consulta(1)).toMatch(/\?\| array\['email', 'nombre', 'invitadoId'\]/) // sin esas claves: ELSE perfil
+    expect(consulta(1)).toMatch(/ELSE perfil END/)
+    sqlMock.mockReset()
+    sqlMock.mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })]).mockResolvedValueOnce([fila({ estado: 'archivado' })])
+    await cambiarEstado(3, 'archivado')
+    expect(sqlMock.mock.calls[1].slice(1)).toContain('archivado') // hasta = archivado: el CASE cae en ELSE perfil
+  })
+
+  it('DA1 · archivar y volver a publicar no rompe', async () => {
+    sqlMock.mockResolvedValueOnce([fila({ estado: 'archivado', slug: 'abcdefg' })]).mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })])
+    expect(await cambiarEstado(3, 'publicado')).toMatchObject({ estado: 'publicado', slug: 'abcdefg' })
+  })
+
   it('una transición que no se puede hacer no escribe', async () => {
     sqlMock.mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })])
     expect(await cambiarEstado(3, 'borrador')).toBe('transicion')

@@ -8,6 +8,9 @@ import { leerLectura, marcarTodoLeido } from '@/lib/avisos/lectura-server'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
+import { cursosActivos } from '@/lib/cursos-institucion'
+import { tieneLa077 } from '@/lib/valvulas-institucion'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
@@ -164,6 +167,62 @@ async function repaso(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
   }
 }
 
+/**
+ * BY4 · Las materias personales activas (no archivadas) con fecha de examen, SOLO las de este viewer. Sin la 040
+ * (columnas `personal` y `fecha_examen`) la válvula devuelve [] y la campanita sigue sin este tipo. Se piden las que
+ * rinden entre ayer y dentro de 7 días: lo demás no tiene hito.
+ */
+export async function examenesCercanos(userId: string): Promise<FilaDeAvisoAlumno[]> {
+  const filas = (await sql`
+    SELECT id, subject_name, fecha_examen
+    FROM teacher_programs
+    WHERE user_id = ${userId}
+      AND personal = TRUE
+      AND status = 'active'
+      AND fecha_examen IS NOT NULL
+      AND fecha_examen BETWEEN (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date - 1 AND (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date + 7
+  `) as { id: number; subject_name: string; fecha_examen: string | Date | null }[]
+  return filas.flatMap((f) => {
+    const fechaExamen = fechaDeColumna(f.fecha_examen)
+    return fechaExamen ? [{ tipo: 'examenCerca' as const, materiaId: Number(f.id), materia: String(f.subject_name), fechaExamen }] : []
+  })
+}
+
+/**
+ * DB2 · Las sugerencias de la docente de los cursos de ESTA alumna (solo sus materias personales activas, en un curso abierto con
+ * docente). No lee nada de otras alumnas ni de `compartir_con_profe`: la alumna ve la sugerencia compartiendo o no. Sin la variable de
+ * cursos o sin la 077, no consulta. Si falla, la campanita sigue sin este tipo.
+ */
+export async function sugerenciasParaLaAlumna(userId: string): Promise<FilaDeAvisoAlumno[]> {
+  if (!cursosActivos() || !(await tieneLa077())) return []
+  try {
+    const filas = (await sql`
+      SELECT c.id AS curso_id, t.id AS materia_id, t.subject_name, t.units, c.sugerencia, c.sugerida_el,
+        COALESCE(NULLIF(TRIM(d.name), ''), 'Docente') AS docente
+      FROM teacher_programs t
+      JOIN cursos_institucion c ON c.id = t.curso_id
+      LEFT JOIN users d ON d.id = c.docente_id
+      WHERE t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'active'
+        AND c.cerrado_el IS NULL AND c.docente_id IS NOT NULL AND c.sugerencia IS NOT NULL AND c.sugerida_el IS NOT NULL
+      ORDER BY c.sugerida_el DESC
+      LIMIT 10
+    `) as { curso_id: number; materia_id: number; subject_name: string; units: unknown; sugerencia: unknown; sugerida_el: string | Date | null; docente: string }[]
+    return filas.map((f) => ({
+      tipo: 'sugerenciaDelCurso' as const,
+      cursoId: Number(f.curso_id),
+      materiaId: Number(f.materia_id),
+      materia: String(f.subject_name ?? ''),
+      docente: String(f.docente),
+      sugerencia: f.sugerencia,
+      sugeridaEl: iso(f.sugerida_el),
+      unidades: f.units,
+    }))
+  } catch (error) {
+    if (!faltaAlgo(error)) console.error('[avisos] sugerencias del curso:', errorParaLog(error))
+    return []
+  }
+}
+
 /** LS45 · Cuándo se creó la cuenta (o la sesión de invitado). Si no se puede leer, no se descuenta nada. */
 async function creacionDeLaCuenta(userId: string): Promise<string | null> {
   try {
@@ -184,6 +243,10 @@ export async function avisosDelAlumno(userId: string, { esInvitado }: { esInvita
     conValvula(() => temasSuperados(userId)),
     // X2: el repaso del día (el invitado no tiene).
     esInvitado ? Promise.resolve([]) : conValvula(() => repaso(userId, ahora)),
+    // BY4: la cuenta regresiva del examen (el invitado no tiene materias personales; sin la 040, ninguna).
+    esInvitado ? Promise.resolve([]) : conValvula(() => examenesCercanos(userId)),
+    // DB2: la sugerencia de la docente del curso (solo cuentas; sin la 077, ninguna; si falla, la campanita sigue).
+    esInvitado ? Promise.resolve([]) : sugerenciasParaLaAlumna(userId),
     // Y3: las novedades de MaestrIA (de content/novedades; si no se pueden leer, ninguna).
     novedadesDelAlumno(ahora),
   ])

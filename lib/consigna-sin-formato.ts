@@ -40,8 +40,8 @@ const NORMA = /(?:se\s+(?:escrib|usa|utiliz|emplea|pon|coloca|marca|resalta)\w*|
 
 const RESALTADO = [pal(String.raw`resaltad(?:a|as|o|os)`), pal(String.raw`resalt(?:á|a|e)\s+(?:la|el|las|los|cada)`), pal(String.raw`destacad(?:a|as|o|os)\s+en\s+(?:negrita|color|rojo|azul|verde|amarillo)`)]
 
-const COLORES = String.raw`(?:rojo|azul|verde|amarillo|naranja|violeta|celeste|color)`
-const REFERENCIA = String.raw`(?:palabras?|frases?|expresi(?:ón|ones)|oraci(?:ón|ones)|textos?|fragmentos?|t[eé]rminos?|verbos?|sustantivos?|adjetivos?|partes?|letras?|n[uú]meros?|datos?|lo|los|las|marcad[oa]s?|escrit[oa]s?)`
+const COLORES = String.raw`(?:rojo|roja|azul|verde|amarillo|amarilla|naranja|violeta|celeste|gris|marr[oó]n|color)`
+const REFERENCIA = String.raw`(?:palabras?|frases?|expresi(?:ón|ones)|oraci(?:ón|ones)|textos?|fragmentos?|t[eé]rminos?|verbos?|sustantivos?|adjetivos?|partes?|letras?|n[uú]meros?|datos?|lo|los|las|marcad[oa]s?|escrit[oa]s?|resaltad[oa]s?|cuadrad[oa]s?|recuadros?|casillas?|celdas?|columnas?|filas?|renglon(?:es)?|rengl[oó]n|l[ií]neas?|t[ií]tulos?|c[ií]rculos?|flechas?)`
 
 /** Mira lo que está antes del match: «los títulos se escriben en cursiva» es una norma, no una consigna. */
 function esNorma(texto: string, indice: number): boolean {

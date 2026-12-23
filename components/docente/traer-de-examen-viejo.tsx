@@ -10,7 +10,7 @@ import { ACCEPT_DEL_EXAMEN, borradorDe, preguntaDeBorrador, problemaDelArchivo, 
 import { EXAMEN_VIEJO as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const CAMPO = 'min-h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
+const CAMPO = 'min-h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
 const LETRAS = 'ABCDEFGHIJ'
 
 interface Item {

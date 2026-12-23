@@ -51,6 +51,11 @@ describe('redactDeep', () => {
 })
 
 describe('redactUrl', () => {
+  it('BS0b1 · borra el token del link personal de un alumno', () => {
+    expect(redactUrl('https://app.test/aula/p/' + 'aB3_-'.repeat(8) + '123?x=1')).toBe('https://app.test/aula/p/[token]?x=1')
+    expect(redactUrl('/aula/ABC234')).toBe('/aula/[codigo]')
+  })
+
   it('borra el código de aula, que funciona como credencial', () => {
     expect(redactUrl('https://app.test/aula/ABC234')).toBe('https://app.test/aula/[codigo]')
     expect(redactUrl('/aula/ABC234/resultados')).toBe('/aula/[codigo]/resultados')
@@ -275,5 +280,40 @@ describe('LS290 · el detalle de un error de Postgres no lleva el dato', () => {
       expect(salida, t).not.toMatch(/Ana Pérez|María Gómez|mi respuesta/)
     }
     expect(redactTexto('invalid input syntax for type integer: "abc"')).toContain('invalid input syntax for type integer')
+  })
+})
+
+describe('BZ2 · el token del link de un curso del instituto no llega a Sentry', () => {
+  const TOKEN = 'aB3_-'.repeat(8) + '123'
+
+  it('redactUrl borra el token de /i/<slug>/c/<token> y deja el slug y lo que sigue', () => {
+    expect(redactUrl(`https://app.test/i/instituto-demo/c/${TOKEN}`)).toBe('https://app.test/i/instituto-demo/c/[token]')
+    expect(redactUrl(`/i/instituto-demo/c/${TOKEN}?x=1`)).toBe('/i/instituto-demo/c/[token]?x=1')
+    // la portada y las otras rutas de /i no se tocan
+    expect(redactUrl('/i/instituto-demo')).toBe('/i/instituto-demo')
+    expect(redactUrl('/i/instituto-demo/materias')).toBe('/i/instituto-demo/materias')
+  })
+
+  it('también dentro de un callbackUrl codificado (el ingreso con Google lo lleva así)', () => {
+    const url = `https://app.test/sign-in?callbackUrl=%2Fi%2Finstituto-demo%2Fc%2F${TOKEN}`
+    expect(redactUrl(url)).not.toContain(TOKEN)
+  })
+
+  it('scrubEvent: ni la URL del pedido, ni la transacción, ni las migas, ni los spans, ni el mensaje lo llevan', () => {
+    const evento = scrubEvent({
+      message: `fallo en /i/instituto-demo/c/${TOKEN}`,
+      transaction: `/i/instituto-demo/c/${TOKEN}`,
+      request: { url: `https://app.test/i/instituto-demo/c/${TOKEN}`, data: { token: TOKEN } },
+      breadcrumbs: [{ message: `navegación a /i/instituto-demo/c/${TOKEN}`, data: { to: `/i/instituto-demo/c/${TOKEN}`, token: TOKEN } }],
+      spans: [{ description: `GET /i/instituto-demo/c/${TOKEN}`, data: { url: `/i/instituto-demo/c/${TOKEN}` } }],
+    })
+    expect(JSON.stringify(evento)).not.toContain(TOKEN)
+  })
+
+  it('el cuerpo del POST para sumarse ({ token }) sale entero', () => {
+    const evento = scrubEvent({ request: { url: 'https://app.test/api/i/instituto-demo/cursos', data: { token: TOKEN } } })
+    expect(JSON.stringify(evento)).not.toContain(TOKEN)
+    const crudo = scrubEvent({ request: { url: 'https://app.test/api/i/instituto-demo/cursos', data: `{"token":"${TOKEN}"}` } })
+    expect(JSON.stringify(crudo)).not.toContain(TOKEN)
   })
 })

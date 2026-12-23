@@ -6,7 +6,18 @@ import { Boton } from '@/components/sistema/boton'
 import { INSTITUCION as T } from '@/lib/textos'
 
 /** BC2 · La coordinación genera un link de invitación. El token se muestra una vez. */
-export function InvitarDocente() {
+export function InvitarDocente({
+  endpoint = '/api/teacher/institucion/invitaciones',
+  idDelTitulo,
+  alGenerar,
+}: {
+  /** CW1 · El admin genera el link por su propia ruta. Por defecto, la de la coordinación. */
+  endpoint?: string
+  /** El id del título para `aria-labelledby`: distinto si hubiera dos en la página. */
+  idDelTitulo?: string
+  /** CW7 · Se llama después de un POST que salió bien (el admin recarga su lista de invitaciones sin usar). */
+  alGenerar?: () => void
+} = {}) {
   const [estado, setEstado] = useState<'quieto' | 'generando' | 'error' | 'tope'>('quieto')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
   const [copiado, setCopiado] = useState(false)
@@ -15,7 +26,7 @@ export function InvitarDocente() {
     setEstado('generando')
     setCopiado(false)
     try {
-      const res = await fetch('/api/teacher/institucion/invitaciones', { method: 'POST' })
+      const res = await fetch(endpoint, { method: 'POST' })
       if (res.status === 409) {
         setLink(null)
         setEstado('tope')
@@ -28,6 +39,7 @@ export function InvitarDocente() {
         vence: fechaLargaAR(datos.venceEl),
       })
       setEstado('quieto')
+      alGenerar?.()
     } catch {
       setLink(null)
       setEstado('error')
@@ -45,8 +57,8 @@ export function InvitarDocente() {
   }
 
   return (
-    <section aria-labelledby="invitar-docente" className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-invitar-docente>
-      <h2 id="invitar-docente" className="titulo-s text-texto">{T.invitar.titulo}</h2>
+    <section aria-labelledby={idDelTitulo ?? 'invitar-docente'} className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-invitar-docente>
+      <h2 id={idDelTitulo ?? 'invitar-docente'} className="cuerpo-l text-texto">{T.invitar.titulo}</h2>
       <p className="cuerpo-s text-texto-suave">{T.invitar.detalle}</p>
       <Boton variante="secundario" className="self-start" onClick={generar} disabled={estado === 'generando'}>
         {estado === 'generando' ? T.invitar.generando : T.invitar.boton}
@@ -63,7 +75,7 @@ export function InvitarDocente() {
             value={link.url}
             aria-label={T.invitar.copiar}
             onFocus={(e) => e.currentTarget.select()}
-            className="cuerpo-s min-h-11 w-full rounded-md border border-borde-fuerte bg-superficie-base px-3 text-texto"
+            className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto"
           />
           <p className="nota text-texto-suave">{T.invitar.vence(link.vence)}</p>
           <Boton variante="principal" onClick={copiar}>{copiado ? T.invitar.copiado : T.invitar.copiar}</Boton>

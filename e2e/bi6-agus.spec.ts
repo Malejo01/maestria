@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { cobroDelPedido, entrarConId, marca, reabrirLaPracticaDeHoy, sqlDeStaging } from './ayudas'
 import AxeBuilder from '@axe-core/playwright'
 import { AUTODIDACTA, AUTODIDACTA_PROGRESO, MENSAJE_DE_PROGRESO, PREPARAR, TRABAJO_PRACTICO } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * BI6 · El recorrido de Agus, de punta a punta, en el celular (390 × 844), con TODA la IA simulada (USD 0).
@@ -145,11 +146,12 @@ async function simularTodo(page: Page, unidades: Unidad[]): Promise<Simulaciones
   )
 
   await page.route('**/api/generate-quiz', async (ruta) => {
-    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number; autodidactaTipo?: string }
+    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number; autodidactaTipo?: string; teacherProgramId?: number }
     const topics = pedido.topics ?? []
     const cantidad = Number(pedido.questionCount) || 5
     sim.generaciones.push({ topics, questionCount: cantidad, autodidactaTipo: pedido.autodidactaTipo })
-    await ruta.fulfill({ json: { questions: preguntasDeLosTemas(topics.length ? topics : [{ id: 'x', name: 'Tema' }], cantidad) } })
+    const cobro = await cobroDelPedido(pedido, { userId: AGUS_ID }) // CS2: el diagnóstico trae el cobro firmado (CQ1)
+    await ruta.fulfill({ json: { questions: preguntasDeLosTemas(topics.length ? topics : [{ id: 'x', name: 'Tema' }], cantidad), ...(cobro ? { cobro } : {}) } })
   })
 
   await page.route('**/api/autodidacta/*/trabajo-practico', async (ruta) => {
@@ -265,7 +267,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
     VALUES (${AGUS_ID}, ${`${AGUS_ID}@staging.invalid`}, 'Agus Prueba BI6', 'ALUMNO', true, NOW(), NOW())
   `
-  const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
+  const contexto = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
   const page = await contexto.newPage()
   const medidas: Record<string, number | string> = {}
   const t0 = Date.now()
@@ -301,8 +303,8 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(page.getByText(AUTODIDACTA.programa)).toBeVisible({ timeout: 30_000 })
     await page.locator('input[type="file"]').setInputFiles(PDF)
     await expect(page.getByText(AUTODIDACTA.temasLeidos(unidades.length, todosLosTemas.length))).toBeVisible({ timeout: 30_000 })
-    await page.getByLabel(AUTODIDACTA.nombre).fill(MATERIA)
-    await page.getByLabel(AUTODIDACTA.fechaExamen).fill(new Date(Date.now() + 25 * 86_400_000).toISOString().slice(0, 10))
+    await page.getByLabel(AUTODIDACTA.nombre, { exact: true }).fill(MATERIA)
+    await page.getByLabel(AUTODIDACTA.fechaExamen, { exact: true }).fill(new Date(Date.now() + 25 * 86_400_000).toISOString().slice(0, 10))
     await page.getByRole('button', { name: AUTODIDACTA.crear }).click()
 
     // ── 4 · La materia, con su pase ─────────────────────────────────────────
@@ -321,7 +323,9 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     expect(sim.checkout[0]).toMatchObject({ plan: 'pase_alumno', materia: materiaId, codigo: CODIGO })
     // El webhook / el canje real dejarían el pase vigente; el spec lo anota como lo haría el servidor.
     await sql`UPDATE teacher_programs SET pase_hasta = ${HOY_AR}::date + 40 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
-    await page.reload()
+    // Una navegación nueva y no `reload()`, como en autodidacta.spec.ts:77: la app todavía navega después de `pase=bi6` y el reload sale ERR_ABORTED.
+    // Lo que se afirma sale del servidor (`acceso.pase`), no del `?pase=` de la URL.
+    await page.goto(`/autodidacta/${materiaId}`)
     await expect(page.getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
 
     // BK7: sin grupo y con una materia, «Mis tareas» (/aulas) la lleva a «Mis materias».
@@ -384,7 +388,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(bloque.getByText(TRABAJO_PRACTICO.tipos.comentario.detalle)).toBeVisible()
     await expect(bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP })).toBeVisible()
     await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
-    await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 2 })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
     expect(sim.tp.generar, 'las consignas se arman una sola vez').toBe(1)
     expect(sim.tp.tipos, 'el pedido lleva el tipo elegido').toEqual(['comentario'])
     await expect(page.getByText(TRABAJO_PRACTICO.intro(3))).toBeVisible()
@@ -448,6 +452,8 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(page.locator(`[data-tema="${flojoU1}"]`)).toHaveAttribute('data-nivel', 'regular')
 
     // ── 8 · BK3: la semana del final ───────────────────────────────────────
+    // CP5 · CJ2: con una práctica hecha hoy el aviso dice «listo por hoy» y ofrece «otro simulacro»; este paso prueba el día en que todavía no practicó, así que se reabre la práctica de hoy.
+    await reabrirLaPracticaDeHoy(materiaId)
     // El examen pasa a estar a 4 días (la fecha se mueve en la base; el cálculo de días es del servidor, así que se tolera ±1 por huso).
     await sql`UPDATE teacher_programs SET fecha_examen = ${HOY_AR}::date + 4 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
     await page.goto(`/autodidacta/${materiaId}`)
@@ -478,6 +484,8 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     const comoTeFue = page.locator('[data-como-te-fue]')
     await expect(comoTeFue.getByRole('heading', { name: AUTODIDACTA.comoTeFue.titulo })).toBeVisible({ timeout: 30_000 })
     await expect(page.locator('[data-semana-del-final]'), 'pasado el examen ya no hay semana del final').toHaveCount(0)
+    // BS2: con el examen vencido no hay cartel del pase que ofrezca nada («gratis» / «Sacar el pase») hasta contestar «¿Cómo te fue?».
+    await expect(page.locator('[data-pase="gratis"]'), 'sin cartel de venta con el examen vencido').toHaveCount(0)
     for (const boton of [AUTODIDACTA.comoTeFue.aprobe, AUTODIDACTA.comoTeFue.noAprobe, AUTODIDACTA.comoTeFue.todaviaNoRendi]) {
       await expect(comoTeFue.getByRole('button', { name: boton, exact: true })).toBeVisible()
     }

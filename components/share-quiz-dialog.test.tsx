@@ -343,3 +343,129 @@ describe('ShareQuizDialog · LS412: intentos inválidos', () => {
     expect(campo.getAttribute('aria-invalid')).toBeNull()
   })
 })
+
+/** CE4 · Los atajos de fecha y el orden de «Hasta». */
+describe('ShareQuizDialog · CE4: fechas', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-14T15:00:00Z') }) // lunes
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('«Hasta» va antes que «Desde» y los 4 atajos llenan la fecha límite a las 23:59', async () => {
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Poner fechas o límite de intentos' }))
+    const hasta = (await screen.findByLabelText('Hasta')) as HTMLInputElement
+    const desde = screen.getByLabelText('Desde')
+    expect(hasta.compareDocumentPosition(desde) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // CE7b · Cada atajo dice su fecha, y los atajos van antes del campo en el DOM.
+    const esperado: Record<string, [string, string]> = {
+      'Hoy 14/12': ['Hoy', '2026-12-14T23:59'],
+      'En 3 días 17/12': ['En 3 días', '2026-12-17T23:59'],
+      'El viernes 18/12': ['El viernes', '2026-12-18T23:59'],
+      'En una semana 21/12': ['En una semana', '2026-12-21T23:59'],
+    }
+    const primerAtajo = screen.getByRole('button', { name: 'Hoy 14/12' })
+    expect(primerAtajo.compareDocumentPosition(hasta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (const [nombre, [, valor]] of Object.entries(esperado)) {
+      fireEvent.click(screen.getByRole('button', { name: nombre }))
+      expect(hasta.value).toBe(valor)
+      expect(screen.getByRole('button', { name: nombre }).getAttribute('aria-pressed')).toBe('true')
+    }
+  })
+})
+
+/** CE2 · Al mandar, el alumno de la ficha deja de arrastrarse. */
+describe('ShareQuizDialog · CE2: el alumno pedido no queda pegado', () => {
+  it('después de mandar, tareaParaAlumno vuelve a null y se avisa para limpiar la URL', async () => {
+    const { useAppStore } = await import('@/lib/store')
+    const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+    useAppStore.getState().setTareaParaAlumno({ userId: 'u1', nombre: 'Bruno', materiaId: 3 })
+    const avisos = vi.fn()
+    window.addEventListener('maestria:tarea-mandada', avisos)
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    const boton = await screen.findByRole('button', { name: 'Mandar la tarea' })
+    await waitFor(() => expect((boton as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(boton)
+    await waitFor(() => expect(useAppStore.getState().tareaParaAlumno).toBeNull())
+    expect(avisos).toHaveBeenCalled()
+    window.removeEventListener('maestria:tarea-mandada', avisos)
+  })
+})
+
+/** CG6 · Avisar antes de volver a mandar la tarea a un grupo que ya la tiene (el servidor no cambia). */
+describe('ShareQuizDialog · CG6: ya está en el grupo', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const OTRO = { id: 5, name: '3.º B', join_code: 'DEF', status: 'open', teacher_program_id: 3, member_count: 2 }
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO, OTRO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+  })
+  // 26/12/2026 02:59Z = 25/12/2026 23:59 en Argentina.
+  const conMandadas = { ...tarea('saved'), mandadas: [{ classroomId: 4, grupo: '3.º A', hasta: '2026-12-26T02:59:00.000Z', desde: null, alumnos: null }] } as TeacherQuiz
+
+  it('con el grupo que ya la tiene: dice el grupo y la fecha real en hora argentina de 24 h', async () => {
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={conMandadas} grupoInicial={4} />)
+    })
+    const aviso = await screen.findByText(/^Ya está en 3\.º A/)
+    expect(aviso.textContent).toBe('Ya está en 3.º A (hasta el 25/12/26, 23:59). Si la mandás de nuevo no se duplica: cambian sus fechas y su máximo de intentos.')
+  })
+
+  it('con aviso: borde y ícono de aviso, el botón dice «Volver a mandar la tarea» y las fechas se abren solas', async () => {
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={conMandadas} grupoInicial={4} />)
+    })
+    const aviso = await screen.findByText(/^Ya está en 3\.º A/)
+    const caja = aviso.closest('[data-ya-esta-en-el-grupo]')!
+    expect(caja.className).toContain('border-flojo')
+    expect(caja.querySelector('svg')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Volver a mandar la tarea' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Sin fechas ni límite' }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('con otro grupo, o una tarea nunca mandada: sin aviso', async () => {
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={conMandadas} grupoInicial={5} />)
+    })
+    await screen.findByRole('button', { name: 'Mandar la tarea' })
+    expect(screen.queryByText(/^Ya está en/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Volver a mandar la tarea' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Poner fechas o límite de intentos' }).getAttribute('aria-expanded')).toBe('false')
+    cleanup()
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={{ ...tarea('saved'), mandadas: [] } as TeacherQuiz} grupoInicial={4} />)
+    })
+    await screen.findByRole('button', { name: 'Mandar la tarea' })
+    expect(screen.queryByText(/^Ya está en/)).toBeNull()
+  })
+})

@@ -11,7 +11,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { useAperturas } from '@/lib/use-aperturas'
-import { Check, Copy, MessageCircle } from 'lucide-react'
+import { Check, Copy, MessageCircle, TriangleAlert } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
@@ -28,6 +28,10 @@ import { tamanoDeTarea } from '@/lib/diagnostico'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
+import { useAppStore } from '@/lib/store'
+import { yaMandadaAlGrupo, type MandadaA } from '@/lib/tarea-docente'
+import { fechaYHoraNumAR } from '@/lib/fecha-ar'
+import { atajosDeFecha, CLAVES_DE_ATAJO, fechaDeAtajo, type ClaveDeAtajo } from '@/lib/fechas-de-tarea'
 
 interface Grupo {
   id: number
@@ -50,7 +54,7 @@ interface ShareQuizDialogProps {
 }
 
 const CAMPO =
-  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
+  'h-12 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 
 /**
@@ -92,10 +96,21 @@ function ShareQuizDialogConEstado({
   const [grupos, setGrupos] = useState<Grupo[] | null>(null)
   const [grupoId, setGrupoId] = useState<number | null>(null)
   const [alumnos, setAlumnos] = useState<{ nombre: string }[]>([])
-  const [conOpciones, setConOpciones] = useState(false)
+  // CG7c · null: no tocó el desplegable (se abre solo si hay aviso de «Ya está en…»); true/false: lo que eligió.
+  const [eleccionDeOpciones, setConOpciones] = useState<boolean | null>(null)
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [intentos, setIntentos] = useState('')
+  // CE4 · «Hoy», «En 3 días»…: se calculan al hacer clic (sobre el día argentino de ese momento), no al abrir el diálogo.
+  const [atajoElegido, setAtajoElegido] = useState<ClaveDeAtajo | null>(null)
+  // CE4 · Al desplegar las fechas, `Hasta` queda a la vista (el pie fijo no lo tapa).
+  // CE7b · Cada atajo dice su fecha (calculada al abrir el diálogo, la misma que se pone al hacer clic).
+  const [ahoraDelDialogo] = useState(() => new Date())
+  const atajosDelDia = useMemo(() => atajosDeFecha(ahoraDelDialogo), [ahoraDelDialogo])
+  const atajoDeClave = (clave: ClaveDeAtajo) => atajosDelDia.find((a) => a.clave === clave)?.valor ?? ''
+  const bloqueDeFechas = useRef<HTMLDivElement>(null)
+  // CE2 · Se está armando la tarea para un alumno (llegó desde su ficha): «Elegir alumnos» abre con él marcado.
+  const tareaParaAlumno = useAppStore((estado) => estado.tareaParaAlumno)
   // LS412 · El error de «intentos» es del campo: se dice junto a él, y el foco va a él (abriendo las opciones si estaban cerradas).
   const [errorDeIntentos, setErrorDeIntentos] = useState<string | null>(null)
   const [enfocarIntentos, setEnfocarIntentos] = useState(0)
@@ -130,6 +145,10 @@ function ShareQuizDialogConEstado({
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
 
   const materiaId = quiz?.teacherProgramId ?? null
+  const temasDeLaTarea = useMemo(
+    () => (quiz?.selectedTopics ?? []).map((tema) => tema?.name).filter((nombre): nombre is string => typeof nombre === 'string' && nombre.trim() !== ''),
+    [quiz],
+  )
   // AU6c · Profe particular con un solo alumno en la materia: «La tarea ya está para Sofía», no «en el grupo».
   // BM2j: en curso se dice «curso», no «grupo», en todo el diálogo.
   const v = vocabularioDe(modalidadDelDialogo)
@@ -174,6 +193,13 @@ function ShareQuizDialogConEstado({
 
   const grupo = useMemo(() => grupos?.find((g) => g.id === grupoId) ?? null, [grupos, grupoId])
   const link = grupo ? `${window.location.origin}/aula/${grupo.join_code}` : ''
+  // CG6 · El grupo elegido ya tiene esta tarea: se avisa antes de mandarla de nuevo (el servidor no cambia: pisa fechas e intentos).
+  const yaEnElGrupo = yaMandadaAlGrupo(quiz?.mandadas, grupo?.id ?? null)
+  // CG7c · Con aviso, las fechas y los intentos se ven abiertos: es justo lo que cambia al volver a mandarla.
+  const conOpciones = eleccionDeOpciones ?? yaEnElGrupo !== null
+  useEffect(() => {
+    if (conOpciones) bloqueDeFechas.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [conOpciones])
 
   async function mandar() {
     if (!quiz || !grupo) return
@@ -226,8 +252,20 @@ function ShareQuizDialogConEstado({
       setMensaje(texto)
       setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
       setMandada(true)
+      // CG6 · «Mandada a…» de Guardadas al día sin releer (si la lista traía el dato).
+      if (quiz.mandadas) {
+        const nueva: MandadaA = { classroomId: grupo.id, grupo: grupo.name, hasta: aFecha(hasta)?.toISOString() ?? null, desde: aFecha(desde)?.toISOString() ?? null, alumnos: quien.todoElGrupo ? null : quien.elegidos }
+        const estado = useAppStore.getState()
+        estado.setTeacherQuizzes(
+          estado.teacherQuizzes.map((t) =>
+            t.id === quiz.id ? { ...t, mandadas: [...(t.mandadas ?? []).filter((m) => m.classroomId !== grupo.id), nueva] } : t,
+          ),
+        )
+      }
       // K4: los primeros pasos del panel ("mandá tu primera tarea") se ponen al
       // día aunque el diálogo se haya abierto desde la materia, fuera del panel.
+      // CE2: la tarea ya salió: el alumno de la ficha no se arrastra a la próxima que arme la docente (el panel limpia además la URL).
+      useAppStore.getState().setTareaParaAlumno(null)
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
       setError(textoDelError(causa, T.mandar.fallo))
@@ -258,7 +296,7 @@ function ShareQuizDialogConEstado({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-lg border-borde sm:max-w-[520px]">
+      <DialogContent className="max-h-[92dvh] scroll-pb-32 overflow-y-auto rounded-lg border-borde sm:max-w-[520px]">
         {mandada ? (
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div>
@@ -301,7 +339,7 @@ function ShareQuizDialogConEstado({
                 onChange={(evento) => setMensaje(evento.target.value)}
                 rows={5}
                 aria-describedby={`${id}-mensaje-ayuda`}
-                className="cuerpo-s w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto"
+                className="cuerpo-s w-full rounded-md border border-borde-control bg-superficie-tarjeta p-3 text-texto"
               />
               <p id={`${id}-mensaje-ayuda`} className="nota mt-1 text-texto-suave">
                 {T.lista.mensajeAyuda}
@@ -386,13 +424,29 @@ function ShareQuizDialogConEstado({
             {grupo && (
               <>
                 {/* AS2: a todo el grupo (por defecto) o sólo a algunos alumnos. */}
-                <ElegirAlumnos key={grupo.id} grupoId={grupo.id} onCambio={setQuien} modalidad={modalidadDelDialogo} />
+
+                <ElegirAlumnos
+                  key={grupo.id}
+                  grupoId={grupo.id}
+                  onCambio={setQuien}
+                  modalidad={modalidadDelDialogo}
+                  preElegido={tareaParaAlumno && Number(tareaParaAlumno.materiaId) === Number(materiaId) ? tareaParaAlumno.userId : null}
+                  temasDeLaTarea={temasDeLaTarea}
+                  tareaId={quiz?.id ?? null}
+                />
+
+                {yaEnElGrupo && (
+                  <p data-ya-esta-en-el-grupo className="cuerpo-s flex items-start gap-2 rounded-md border border-flojo bg-flojo-fondo px-3 py-2 text-texto">
+                    <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+                    <span>{T.mandar.yaEsta(yaEnElGrupo.grupo || grupo.name, yaEnElGrupo.hasta ? fechaYHoraNumAR(yaEnElGrupo.hasta) : null)}</span>
+                  </p>
+                )}
 
                 <div>
                   <button
                     type="button"
                     aria-expanded={conOpciones}
-                    onClick={() => setConOpciones((abierto) => !abierto)}
+                    onClick={() => setConOpciones(!conOpciones)}
                     className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
                   >
                     {conOpciones ? T.mandar.opciones.ocultar : T.mandar.opciones.mostrar}
@@ -400,7 +454,42 @@ function ShareQuizDialogConEstado({
 
                   {conOpciones && (
                     <Aparecer className="mt-2 grid gap-3 sm:grid-cols-2">
-                      <div>
+                      <div ref={bloqueDeFechas} className="scroll-mb-32 sm:col-span-2">
+                        {/* CE4 · «Hasta» antes que «Desde»: es el que casi siempre se pone. */}
+                        <label htmlFor={`${id}-hasta`} className={ETIQUETA}>
+                          {T.mandar.hasta}
+                        </label>
+                        <div role="group" aria-label={T.mandar.atajos.grupo} className="mb-2 flex flex-wrap gap-2" data-atajos-de-fecha>
+                          {CLAVES_DE_ATAJO.map((clave) => (
+                            <Boton
+                              key={clave}
+                              variante="secundario"
+                              aria-pressed={atajoElegido === clave}
+                              className="aria-pressed:border-texto"
+                              onClick={() => {
+                                const valor = atajoDeClave(clave)
+                                if (!valor) return
+                                setHasta(valor)
+                                setAtajoElegido(clave)
+                              }}
+                            >
+                              {T.mandar.atajos.conFecha(T.mandar.atajos[clave], fechaDeAtajo(atajoDeClave(clave)))}
+                            </Boton>
+                          ))}
+                        </div>
+                        <input
+                          id={`${id}-hasta`}
+                          type="datetime-local"
+                          value={hasta}
+                          onChange={(evento) => {
+                            setHasta(evento.target.value)
+                            setAtajoElegido(null)
+                          }}
+                          className={CAMPO}
+                        />
+                        <p className="nota mt-1 text-texto-suave">{T.mandar.atajos.ayuda}</p>
+                      </div>
+                      <div className="sm:col-span-2">
                         <label htmlFor={`${id}-desde`} className={ETIQUETA}>
                           {T.mandar.desde}
                         </label>
@@ -409,18 +498,6 @@ function ShareQuizDialogConEstado({
                           type="datetime-local"
                           value={desde}
                           onChange={(evento) => setDesde(evento.target.value)}
-                          className={CAMPO}
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor={`${id}-hasta`} className={ETIQUETA}>
-                          {T.mandar.hasta}
-                        </label>
-                        <input
-                          id={`${id}-hasta`}
-                          type="datetime-local"
-                          value={hasta}
-                          onChange={(evento) => setHasta(evento.target.value)}
                           className={CAMPO}
                         />
                       </div>
@@ -473,7 +550,9 @@ function ShareQuizDialogConEstado({
                         {mandando
                           ? T.mandar.mandando
                           : quien.todoElGrupo
-                            ? T.mandar.boton
+                            ? yaEnElGrupo
+                              ? T.mandar.volverAMandar
+                              : T.mandar.boton
                             : MA.boton.mandarA(quien.elegidos)}
                       </Boton>
                       {ayuda && (

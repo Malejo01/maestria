@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 import { Desplazable } from './desplazable'
 
 afterEach(cleanup)
@@ -34,5 +34,22 @@ describe('LS160 · Desplazable avisa que hay más a la derecha sólo si hay desb
     const { container } = render(<Desplazable><table /></Desplazable>)
     expect(container.querySelector('[data-hay-mas]')).toBeNull()
     restaurar()
+  })
+})
+
+describe('CW5 · al enfocar algo dentro, la tira lo muestra entero', () => {
+  function montar(reducido: boolean) {
+    const scroll = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scroll })
+    window.matchMedia = ((q: string) => ({ matches: reducido && q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    const { getByText } = render(<Desplazable><a href="#a">Uno</a><a href="#b">Dos</a></Desplazable>)
+    fireEvent.focus(getByText('Dos'))
+    return scroll
+  }
+  it('pide scrollIntoView nearest, suave', () => {
+    expect(montar(false)).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  })
+  it('con movimiento reducido, sin suavizado', () => {
+    expect(montar(true)).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
   })
 })

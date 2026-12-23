@@ -10,7 +10,7 @@ export function EntrarComo({ usuarios }: { usuarios: { id: string; etiqueta: str
         <li key={usuario.id}>
           <button
             type="button"
-            className="block w-full rounded-lg border border-borde-fuerte bg-superficie-tarjeta p-3 text-left hover:border-texto"
+            className="block w-full rounded-lg border border-borde-control bg-superficie-tarjeta p-3 text-left hover:border-texto"
             onClick={() => signIn(DEV_LOGIN_PROVIDER_ID, { userId: usuario.id, callbackUrl: '/' })}
           >
             <span className="cuerpo-s block font-bold text-texto">{usuario.etiqueta}</span>
