@@ -23,6 +23,8 @@ vi.mock('@/lib/destinatario-server', () => ({
 vi.mock('@/lib/destinatarios-server', () => ({ tieneLa052: async () => true }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ tieneLa076: async () => true }))
 vi.mock('@/lib/valvulas-institucion', () => ({ tieneLa079: async () => true }))
+vi.mock('@/lib/programas-compartidos-banco-server', () => ({ tieneLa080: async () => true }))
+vi.mock('@/lib/resultados-de-examen-server', () => ({ tieneLa082: async () => true }))
 vi.mock('@/lib/racha-server', () => ({ pasarRachaDeInvitado: m.racha }))
 vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: m.contexto }))
 
@@ -62,7 +64,7 @@ describe('reclamarInvitado (CX1, DC1)', () => {
     expect(m.sueltas).toEqual([])
     expect(m.traspasar).not.toHaveBeenCalled()
     expect(m.racha).not.toHaveBeenCalled()
-    expect(m.armar).toHaveBeenCalledWith('stg-cx1-inv', 'stg-cx1-cta', { la052: true, la076: true, la079: true, la028: true })
+    expect(m.armar).toHaveBeenCalledWith('stg-cx1-inv', 'stg-cx1-cta', { la052: true, la076: true, la079: true, la028: true, la080: true, la082: true })
     expect(m.contexto).toHaveBeenCalledWith('stg-cx1-cta')
   })
 

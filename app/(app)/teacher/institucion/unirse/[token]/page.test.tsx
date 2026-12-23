@@ -90,4 +90,13 @@ describe('/teacher/institucion/unirse/[token] (CW2)', () => {
     // Sin callejón: una cuenta sin rol tiene un camino a «/».
     expect(html).toMatch(/<a[^>]*href="\/"[^>]*>Ir al inicio<\/a>/)
   })
+
+  it('DE4: con la base caída al leer la invitación: «ya no sirve», registrado una vez, sin lanzar', async () => {
+    const error = new Error('base caída')
+    m.invitacion.mockRejectedValue(error)
+    const html = renderToStaticMarkup(await Pagina({ params }))
+    expect(html).toContain(T.unirse.invalida.titulo)
+    expect(m.captura).toHaveBeenCalledTimes(1)
+    expect(m.captura).toHaveBeenCalledWith(error, expect.objectContaining({ operation: 'invitacion' }))
+  })
 })

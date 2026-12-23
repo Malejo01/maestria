@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const pedirJson = vi.fn()
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
 
 import { CursosDocente } from './cursos-docente'
+import { CURSOS_INSTITUTO as T } from '@/lib/textos'
 
 const TOKEN = 'T'.repeat(43)
 const programas = [{ id: 5, nombre: 'Análisis Matemático I', carrera: 'Profesorado' }]
@@ -128,6 +129,160 @@ describe('CursosDocente (BZ2)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sí, cerrar el curso' }))
     expect((await screen.findByText(/No pudimos cerrar el curso/)).textContent).toBeTruthy()
     expect(document.querySelector('[data-curso="4"]')).toBeTruthy()
+  })
+})
+
+describe('CursosDocente · DE1 «Nuevo link» y «Copiar link»', () => {
+  const otro = { ...curso, id: 7, nombre: 'Álgebra, comisión A' }
+  const respuesta = (token: string) => ({ data: { token, slug: 'demo', venceEl: '2027-01-25T12:00:00.000Z' } })
+  function diferido() {
+    let resolver!: (v: unknown) => void
+    const promesa = new Promise((r) => { resolver = r })
+    return { promesa, resolver }
+  }
+
+  it('la carrera: resolver A no rehabilita el botón de B', async () => {
+    const a = diferido()
+    const b = diferido()
+    pedirJson.mockReturnValueOnce(a.promesa).mockReturnValueOnce(b.promesa)
+    render(<CursosDocente cursosIniciales={[curso, otro]} programas={programas} />)
+    const botonDe = (id: number) => within(document.querySelector(`[data-curso="${id}"]`) as HTMLElement).getByRole('button', { name: new RegExp(`Nuevo link|${T.docente.link.generando}`) }) as HTMLButtonElement
+    await userEvent.click(botonDe(4))
+    await userEvent.click(botonDe(7))
+    a.resolver(respuesta('A'.repeat(43)))
+    await waitFor(() => expect(within(document.querySelector('[data-curso="4"]') as HTMLElement).getByLabelText('Link del curso')).toBeTruthy())
+    expect(botonDe(7).disabled).toBe(true)
+    b.resolver(respuesta('B'.repeat(43)))
+    await waitFor(() => expect(botonDe(7).disabled).toBe(false))
+  })
+
+  it('dos renovaciones del mismo curso que vuelven en desorden: gana la última pedida', async () => {
+    const primera = diferido()
+    const segunda = diferido()
+    pedirJson.mockReturnValueOnce(primera.promesa).mockReturnValueOnce(segunda.promesa)
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    const tarjeta = document.querySelector('[data-curso="4"]') as HTMLElement
+    const boton = within(tarjeta).getByRole('button', { name: new RegExp(`Nuevo link|${T.docente.link.generando}`) }) as HTMLButtonElement
+    // doble toque antes del primer render: los dos clics caen dentro del mismo lote
+    act(() => {
+      boton.click()
+      boton.click()
+    })
+    await waitFor(() => expect(pedirJson).toHaveBeenCalledTimes(2))
+    segunda.resolver(respuesta('S'.repeat(43)))
+    await waitFor(() => expect((within(tarjeta).getByLabelText('Link del curso') as HTMLInputElement).value).toContain('S'.repeat(43)))
+    primera.resolver(respuesta('P'.repeat(43)))
+    await new Promise((r) => setTimeout(r, 20))
+    expect((within(tarjeta).getByLabelText('Link del curso') as HTMLInputElement).value).toContain('S'.repeat(43))
+  })
+
+  it('el anuncio: tras renovar, el status dice «listo» y el foco está en el campo; una segunda renovación lo vuelve a anunciar', async () => {
+    pedirJson.mockResolvedValueOnce(respuesta('A'.repeat(43))).mockResolvedValueOnce(respuesta('B'.repeat(43)))
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    const tarjeta = document.querySelector('[data-curso="4"]') as HTMLElement
+    const textos: string[] = []
+    const obs = new MutationObserver(() => textos.push(screen.getByRole('status').textContent ?? ''))
+    obs.observe(screen.getByRole('status'), { childList: true, characterData: true, subtree: true })
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Nuevo link' }))
+    const campo = (await within(tarjeta).findByLabelText('Link del curso')) as HTMLInputElement
+    await waitFor(() => expect(document.activeElement).toBe(campo))
+    expect(screen.getByRole('status').textContent).toBe(T.docente.link.listo)
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Nuevo link' }))
+    await waitFor(() => expect(campo.value).toContain('B'.repeat(43)))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(T.docente.link.listo))
+    obs.disconnect()
+    expect(textos.filter((t) => t === T.docente.link.listo).length).toBe(2)
+    expect(textos).toContain('')
+  })
+
+  it('el foco no salta: si la docente ya está en otro control cuando llega la respuesta, no se lo roba', async () => {
+    const a = diferido()
+    pedirJson.mockReturnValueOnce(a.promesa)
+    render(<CursosDocente cursosIniciales={[curso, otro]} programas={programas} />)
+    const tarjeta = document.querySelector('[data-curso="4"]') as HTMLElement
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Nuevo link' }))
+    const otroBoton = within(document.querySelector('[data-curso="7"]') as HTMLElement).getByRole('button', { name: 'Cerrar curso' })
+    otroBoton.focus()
+    a.resolver(respuesta('A'.repeat(43)))
+    await within(tarjeta).findByLabelText('Link del curso')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(document.activeElement).toBe(otroBoton)
+  })
+
+  it('si renovar falla, el foco vuelve al botón «Nuevo link» de ese curso; si estaba en otro control, no se toca', async () => {
+    const a = diferido()
+    const b = diferido()
+    pedirJson.mockReturnValueOnce(a.promesa).mockReturnValueOnce(b.promesa)
+    render(<CursosDocente cursosIniciales={[curso, otro]} programas={programas} />)
+    const tarjeta = document.querySelector('[data-curso="4"]') as HTMLElement
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Nuevo link' }))
+    // el navegador suelta el foco del botón deshabilitado; jsdom no, así que se lo lleva a `body`
+    document.body.tabIndex = -1
+    document.body.focus()
+    expect(document.activeElement).toBe(document.body)
+    a.resolver({ error: 'x' })
+    await waitFor(() => expect(document.activeElement).toBe(within(tarjeta).getByRole('button', { name: 'Nuevo link' })))
+    // con el foco en otro control, queda ahí
+    const tarjeta7 = document.querySelector('[data-curso="7"]') as HTMLElement
+    await userEvent.click(within(tarjeta7).getByRole('button', { name: 'Nuevo link' }))
+    const cerrar = within(tarjeta).getByRole('button', { name: 'Cerrar curso' })
+    cerrar.focus()
+    b.resolver({ error: 'x' })
+    await within(tarjeta7).findByRole('alert')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(document.activeElement).toBe(cerrar)
+  })
+
+  it('copiar con éxito y después con falla: el status queda vacío (ya no dice «copiado»)', async () => {
+    pedirJson.mockResolvedValue(respuesta('A'.repeat(43)))
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    const tarjeta = document.querySelector('[data-curso="4"]') as HTMLElement
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Nuevo link' }))
+    await within(tarjeta).findByLabelText('Link del curso')
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Copiar link' }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(T.docente.link.copiado))
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } })
+    await userEvent.click(within(tarjeta).getByRole('button', { name: /Copiar link|Link copiado/ }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(''))
+  })
+
+  it('el status es solo para lectores de pantalla: lleva sr-only', () => {
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    expect(screen.getByRole('status').classList.contains('sr-only')).toBe(true)
+  })
+
+  it('copiar: con éxito la región dice «copiado»; si falla, el foco va al campo con el texto seleccionado', async () => {
+    pedirJson.mockResolvedValue(respuesta('A'.repeat(43)))
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    const tarjeta = document.querySelector('[data-curso="4"]') as HTMLElement
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Nuevo link' }))
+    const campo = (await within(tarjeta).findByLabelText('Link del curso')) as HTMLInputElement
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Copiar link' }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(T.docente.link.copiado))
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } })
+    campo.blur()
+    await userEvent.click(within(tarjeta).getByRole('button', { name: /Copiar link|Link copiado/ }))
+    await waitFor(() => expect(document.activeElement).toBe(campo))
+    expect(campo.selectionStart).toBe(0)
+    expect(campo.selectionEnd).toBe(campo.value.length)
+  })
+
+  it('los nombres: cada botón repetido apunta con aria-describedby al h2 de su tarjeta y el nombre accesible no cambia', async () => {
+    pedirJson.mockResolvedValue(respuesta('A'.repeat(43)))
+    render(<CursosDocente cursosIniciales={[curso, otro]} programas={programas} />)
+    for (const c of [curso, otro]) {
+      const tarjeta = document.querySelector(`[data-curso="${c.id}"]`) as HTMLElement
+      if (c.id === 4) await userEvent.click(within(tarjeta).getByRole('button', { name: 'Nuevo link' }))
+      await within(tarjeta).findByRole('button', { name: c.id === 4 ? 'Copiar link' : 'Nuevo link' })
+      const nombres = c.id === 4 ? ['Copiar link', 'Nuevo link', 'Cerrar curso'] : ['Nuevo link', 'Cerrar curso']
+      const h2 = tarjeta.querySelector('h2') as HTMLElement
+      for (const n of nombres) {
+        const b = within(tarjeta).getByRole('button', { name: n })
+        expect(b.getAttribute('aria-describedby')).toBe(h2.id)
+      }
+      expect(h2.id).toBeTruthy()
+      expect(h2.textContent).toBe(c.nombre)
+    }
   })
 })
 

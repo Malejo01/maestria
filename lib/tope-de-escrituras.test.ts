@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { claveDelTope, consumirTope, esLinkDeCurso, olvidarTopes, reglaDeTope, responderSiSePaso } from './tope-de-escrituras'
-import { TOPES } from './textos'
+import { PORTAL, TOPES } from './textos'
 
 beforeEach(olvidarTopes)
 
@@ -218,20 +218,22 @@ describe('LS349 · el informe para la familia lleva el mismo tope por IP que la 
   })
 })
 
-describe('BV4 · entrar al portal de un instituto: 60 por hora por IP', () => {
+describe('BV4 · entrar al portal de un instituto: 150 por hora por IP (COM1a)', () => {
   it('la regla propia solo cubre «entrar», por IP aunque haya cuenta', () => {
     const regla = reglaDeTope('POST', '/api/i/instituto-demo/entrar', false)
-    expect(regla).toMatchObject({ grupo: 'portal-entrar', max: 60, ventanaMs: 60 * 60_000, soloPorIp: true })
+    expect(regla).toMatchObject({ grupo: 'portal-entrar', max: 150, ventanaMs: 60 * 60_000, soloPorIp: true })
     expect(reglaDeTope('POST', '/api/i/instituto-demo/entrar', true)?.grupo).toBe('portal-entrar')
     expect(reglaDeTope('POST', '/api/i/instituto-demo/materias', false)?.grupo).toBe('escrituras-sin-cuenta')
     expect(reglaDeTope('POST', '/api/i/instituto-demo/salir', false)?.grupo).toBe('escrituras-sin-cuenta')
   })
 
-  it('el pedido 61 de la misma IP en la hora recibe 429 con el texto del portal', () => {
+  it('el pedido 151 de la misma IP en la hora recibe 429 con el texto del portal', async () => {
     olvidarTopes()
     const pedido = { metodo: 'POST', pathname: '/api/i/instituto-demo/entrar', quien: null, forwardedFor: '203.0.113.9' }
-    for (let i = 0; i < 60; i++) expect(responderSiSePaso(pedido, 1000 + i)).toBeNull()
-    expect(responderSiSePaso(pedido, 2000)?.status).toBe(429)
+    for (let i = 0; i < 150; i++) expect(responderSiSePaso(pedido, 1000 + i)).toBeNull()
+    const r = responderSiSePaso(pedido, 2000)
+    expect(r?.status).toBe(429)
+    expect((await r!.json()).error).toBe(PORTAL.errores.tope)
     expect(responderSiSePaso({ ...pedido, forwardedFor: '203.0.113.10' }, 2000)).toBeNull()
   })
 })
@@ -270,11 +272,11 @@ describe('BY6 · los resultados de «Me preparo solo»: 30 por hora por cuenta',
 })
 
 describe('BZ2 · los cursos del instituto', () => {
-  it('el link de un curso (GET) tiene su propio contador por IP, 60 por hora', () => {
+  it('el link de un curso (GET) tiene su propio contador por IP, 200 por hora (COM1b)', () => {
     expect(esLinkDeCurso('GET', '/i/instituto-demo/c/abc')).toBe(true)
     expect(esLinkDeCurso('GET', '/i/instituto-demo')).toBe(false)
     expect(esLinkDeCurso('POST', '/i/instituto-demo/c/abc')).toBe(false)
-    expect(reglaDeTope('GET', '/i/instituto-demo/c/abc', false)).toMatchObject({ grupo: 'link-de-curso', max: 60, soloPorIp: true })
+    expect(reglaDeTope('GET', '/i/instituto-demo/c/abc', false)).toMatchObject({ grupo: 'link-de-curso', max: 200, soloPorIp: true })
   })
   it('sumarse: 30 por hora por cuenta; crear y renovar cursos: 60 por hora por docente', () => {
     expect(reglaDeTope('POST', '/api/i/instituto-demo/cursos', true)).toMatchObject({ grupo: 'curso-sumarse', max: 30 })

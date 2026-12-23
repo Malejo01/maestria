@@ -3,6 +3,9 @@ import { DIAS_MENSUAL, DIAS_PASE, normalizarNivel, precioMensual, precioPase, su
 import { esIdDeLaBase } from './id-valido'
 import { precioAula } from './precios'
 import { precioConDescuento, type QueSePaga, type ResultadoDelCodigo } from './codigos-descuento'
+import { fechaCompletaDeDiaAR } from './fecha-ar'
+import { alcanceDelPase, precioDelPase, type AlcanceDelPase } from './pases-del-instituto'
+import { PASES_DEL_INSTITUTO } from './textos'
 
 /**
  * Ronda T · C2 — El cobro desde la app (puro).
@@ -23,6 +26,8 @@ export interface PedidoDePago {
   cantidad: number
   /** E2 · Pase de alumno: la materia personal a la que se le acredita. */
   materia?: number
+  /** COM4c · Cuál de los tres pases del instituto. Sin él, el pase de siempre. */
+  alcance?: AlcanceDelPase
 }
 
 export interface Cobro {
@@ -33,6 +38,12 @@ export interface Cobro {
   dias: number
   /** Lo que se lee en Mercado Pago y en el resumen: "Plan Particular · 1 bloque · mes". */
   descripcion: string
+  /** COM3 · El porcentaje del beneficio del instituto, solo si fue el descuento que ganó; si no, null. */
+  descuentoInstituto: number | null
+  /** COM4c · El pase del instituto: cuál, de qué turno y hasta qué día (AAAA-MM-DD). `hasta` falta si no hay turno (una materia por mesa sin calendario). */
+  alcance?: AlcanceDelPase
+  turno?: string
+  hasta?: string
 }
 
 const nombreDelPedido = (p: PedidoDePago) => {
@@ -43,7 +54,11 @@ const nombreDelPedido = (p: PedidoDePago) => {
 
 /** Valida y normaliza lo que se pide pagar (del cuerpo). null si no tiene sentido. */
 export function leerPedido(cuerpo: unknown): PedidoDePago | null {
-  const c = (cuerpo ?? {}) as { plan?: unknown; forma?: unknown; cantidad?: unknown; materia?: unknown }
+  const c = (cuerpo ?? {}) as { plan?: unknown; forma?: unknown; cantidad?: unknown; materia?: unknown; alcance?: unknown }
+  // COM4c: un alcance que no es uno de los tres (o que viene donde no va) invalida el pedido; ausente es el pase de siempre.
+  const hayAlcance = c.alcance !== undefined && c.alcance !== null
+  const alcance = alcanceDelPase(c.alcance)
+  if (hayAlcance && (!alcance || c.plan !== 'pase_alumno')) return null
   const plan = c.plan === 'particular' || c.plan === 'aula' || c.plan === 'pase_alumno' ? c.plan : null
   const forma = c.forma === 'mensual' || c.forma === 'pase' ? c.forma : null
   const cantidad = Number(c.cantidad ?? 1)
@@ -55,7 +70,7 @@ export function leerPedido(cuerpo: unknown): PedidoDePago | null {
     const materia = Number(c.materia)
     // LS360: un id fuera de int4 (`?materia=99999999999`) no puede ser de ninguna materia.
     if (cantidad !== 1 || forma !== 'pase' || !esIdDeLaBase(materia)) return null
-    return { plan, forma, cantidad, materia }
+    return { plan, forma, cantidad, materia, ...(alcance ? { alcance } : {}) }
   }
   return { plan, forma, cantidad }
 }
@@ -67,6 +82,8 @@ export function precioDeLista(p: PedidoDePago, env: Entorno = process.env): numb
     return p.forma === 'mensual' ? precioMensual(nivel, env) : precioPase(nivel, env)
   }
   if (p.plan === 'aula') return precioAula(p.cantidad, env)
+  // COM4c: cada pase del instituto tiene su variable; sin ella no hay precio (y no se ofrece).
+  if (p.alcance) return precioDelPase(p.alcance, env)
   const crudo = env.MAESTRIA_PRECIO_PASE_ALUMNO?.trim()
   const monto = crudo ? Number(crudo) : NaN
   return Number.isFinite(monto) && monto > 0 ? monto : null
@@ -78,17 +95,59 @@ export function queSePaga(p: PedidoDePago): QueSePaga {
 }
 
 /**
+ * COM3 · El descuento automático del instituto: un entero de 1 a 99 en `MAESTRIA_DESCUENTO_INSTITUTO_PCT`. Vacía, 0, 100 o más,
+ * con decimales o con letras: sin descuento (el 100 % abriría el canje sin un código que lo limite).
+ */
+export function descuentoDelInstituto(env: Entorno = process.env): number | null {
+  const crudo = env.MAESTRIA_DESCUENTO_INSTITUTO_PCT?.trim()
+  if (!crudo || !/^\d{1,2}$/.test(crudo)) return null
+  const pct = Number(crudo)
+  return pct >= 1 && pct <= 99 ? pct : null
+}
+
+/** COM3 · El descuento del instituto y el del código no se suman: queda el mayor. Con el mismo porcentaje, el instituto (el código no se gasta). */
+export function mejorDescuento(d: { instituto: number | null; codigo: number | null }): { fuente: 'instituto' | 'codigo' | null; porcentaje: number } {
+  const instituto = d.instituto !== null && d.instituto > 0 ? d.instituto : null
+  const codigo = d.codigo !== null && d.codigo > 0 ? d.codigo : null
+  if (instituto !== null && (codigo === null || instituto >= codigo)) return { fuente: 'instituto', porcentaje: instituto }
+  if (codigo !== null) return { fuente: 'codigo', porcentaje: codigo }
+  return { fuente: null, porcentaje: 0 }
+}
+
+/**
  * El cobro: lista, descuento y días. null si no hay precio cargado. Con un
  * código rechazado, quien llama decide (el resumen lo muestra y no lo aplica).
+ * COM3: `descuentoInstituto` lo decide el servidor a partir de la materia (nunca del cuerpo) y solo cuenta en el pase de una materia.
  */
-export function armarCobro(p: PedidoDePago, codigo: ResultadoDelCodigo | null, env: Entorno = process.env): Cobro | null {
+export function armarCobro(
+  p: PedidoDePago,
+  codigo: ResultadoDelCodigo | null,
+  env: Entorno = process.env,
+  opciones: { descuentoInstituto?: number | null; turno?: { nombre: string; hasta: string } | null } = {},
+): Cobro | null {
   const lista = precioDeLista(p, env)
   if (lista === null) return null
-  const monto = codigo?.ok ? precioConDescuento(lista, codigo.porcentaje) : lista
+  const mejor = mejorDescuento({
+    instituto: p.plan === 'pase_alumno' ? (opciones.descuentoInstituto ?? null) : null,
+    codigo: codigo?.ok ? codigo.porcentaje : null,
+  })
+  const monto = mejor.fuente ? precioConDescuento(lista, mejor.porcentaje) : lista
   // El pase de alumno dura hasta el examen + 7 (E2, lib/autodidacta.ts): no son días fijos.
   const dias = p.plan === 'pase_alumno' ? 0 : p.forma === 'mensual' ? DIAS_MENSUAL : DIAS_PASE
   const duracion = p.plan === 'pase_alumno' ? 'hasta el examen + 7 días' : p.forma === 'mensual' ? 'mes' : 'pase de 90 días'
-  return { pedido: p, montoLista: lista, monto, dias, descripcion: `${nombreDelPedido(p)} · ${duracion}` }
+  const turno = p.alcance ? (opciones.turno ?? null) : null
+  return {
+    pedido: p,
+    montoLista: lista,
+    monto,
+    dias,
+    descripcion: p.alcance
+      ? PASES_DEL_INSTITUTO.descripcionDelCobro(PASES_DEL_INSTITUTO.nombres[p.alcance], turno ? fechaCompletaDeDiaAR(turno.hasta) : PASES_DEL_INSTITUTO.hastaElExamen)
+      : `${nombreDelPedido(p)} · ${duracion}`,
+    descuentoInstituto: mejor.fuente === 'instituto' ? mejor.porcentaje : null,
+    ...(p.alcance ? { alcance: p.alcance } : {}),
+    ...(turno ? { turno: turno.nombre, hasta: turno.hasta } : {}),
+  }
 }
 
 /**

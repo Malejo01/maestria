@@ -7,6 +7,9 @@ const m = vi.hoisted(() => ({
   leer: vi.fn(),
   crear: vi.fn(),
   avisar: vi.fn(),
+  tiene083: vi.fn(),
+  guardarAviso: vi.fn(),
+  puedeSalir: vi.fn(),
 }))
 vi.mock('@/lib/portal-institucion-server', () => ({ leerPortal: m.leerPortal }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
@@ -19,6 +22,9 @@ vi.mock('@/lib/pedido-de-materia-server', async () => {
     leerProgramaDelPedido: m.leer,
     crearBorradorDelPedido: m.crear,
     avisarDelPedido: m.avisar,
+    tieneLa083: m.tiene083,
+    elAvisoPuedeSalir: m.puedeSalir,
+    guardarAvisoDelPedido: m.guardarAviso,
     real,
   }
 })
@@ -41,6 +47,9 @@ beforeEach(() => {
   m.leer.mockResolvedValue({ ok: true, respuesta: { units: [{ name: 'Unidad 1', topics: [{ name: 'Tema 1' }] }], area: 'lengua', areaConfianza: 1, areaOrigen: 'ia', extractionMethod: 'ai' } })
   m.crear.mockResolvedValue({ id: 7 })
   m.avisar.mockResolvedValue({ estado: 'enviado', enviados: 1, sinRegistro: 0 })
+  m.tiene083.mockResolvedValue(false)
+  m.guardarAviso.mockResolvedValue('guardado')
+  m.puedeSalir.mockResolvedValue(false)
 })
 
 describe('POST /api/i/[slug]/pedir-materia', () => {
@@ -64,7 +73,9 @@ describe('POST /api/i/[slug]/pedir-materia', () => {
     expect(m.leer).toHaveBeenCalledTimes(1)
     const borrador = m.crear.mock.calls[0][0]
     expect(borrador.institucionId).toBe(1)
+    // Sin la 083 el pedido es el de hoy: el email va en la marca (se borra al publicar, DA1).
     expect(borrador.marca).toMatchObject({ nombre: 'Lengua', anio: 2, carrera: 'Profesorado A (ficticio)', email: 'ana@ejemplo.com', invitadoId: 'guest_1' })
+    expect(m.guardarAviso).not.toHaveBeenCalled()
     expect(m.avisar).toHaveBeenCalledWith(expect.objectContaining({ programaId: 7, instituto: 'Instituto Demo' }))
   })
   it('un fallo del mail no tira el pedido', async () => {
@@ -125,3 +136,66 @@ describe('POST /api/i/[slug]/pedir-materia', () => {
     expect(m.avisar).not.toHaveBeenCalled()
   })
 })
+
+describe('COM8a · el aviso por mail, con consentimiento (C294, C295)', () => {
+  beforeEach(() => {
+    m.tiene083.mockResolvedValue(true)
+    m.puedeSalir.mockResolvedValue(true)
+  })
+  it('COM8c · si el aviso no puede salir, el pedido se guarda igual pero sin email ni fila, aunque llegue avisame', async () => {
+    m.puedeSalir.mockResolvedValue(false)
+    const r = await llamar({ email: 'stg-com8-1@example.com', avisame: 'true' })
+    expect(r.status).toBe(200)
+    expect(m.crear).toHaveBeenCalledTimes(1)
+    expect(m.guardarAviso).not.toHaveBeenCalled()
+    expect('email' in m.crear.mock.calls[0][0].marca).toBe(false)
+    expect(JSON.stringify(m.crear.mock.calls[0][0])).not.toContain('stg-com8-1@example.com')
+  })
+  it('2 · con email y SIN casilla no guarda el email en ningún lado: ni en la marca ni en la tabla', async () => {
+    const r = await llamar({ email: 'stg-com8-1@example.com' })
+    expect(r.status).toBe(200)
+    expect(m.guardarAviso).not.toHaveBeenCalled()
+    const borrador = m.crear.mock.calls[0][0]
+    expect('email' in borrador.marca).toBe(false)
+    expect(JSON.stringify(borrador)).not.toContain('stg-com8-1@example.com')
+    expect(JSON.stringify(m.avisar.mock.calls)).not.toContain('stg-com8-1@example.com')
+  })
+  it('3 · con email y casilla guarda una fila con el texto que vio, y la marca del borrador no tiene email', async () => {
+    const r = await llamar({ email: 'Stg-Com8-1@Example.com', avisame: 'true' })
+    expect(r.status).toBe(200)
+    expect(m.guardarAviso).toHaveBeenCalledTimes(1)
+    expect(m.guardarAviso).toHaveBeenCalledWith({ programaId: 7, userId: 'guest_1', email: 'stg-com8-1@example.com', textoVersion: expect.stringMatching(/\S/) })
+    const borrador = m.crear.mock.calls[0][0]
+    expect('email' in borrador.marca).toBe(false)
+    expect(JSON.stringify(borrador)).not.toMatch(/stg-com8-1@example\.com/i)
+  })
+  it('4 · avisame sin email da el error del email, y no gasta IA ni guarda nada', async () => {
+    const r = await llamar({ email: '', avisame: 'true' })
+    expect(r.status).toBe(400)
+    expect((await r.json()).error).toMatch(/email/i)
+    expect(m.leer).not.toHaveBeenCalled()
+    expect(m.crear).not.toHaveBeenCalled()
+    expect(m.guardarAviso).not.toHaveBeenCalled()
+  })
+  it('5 · sin la 083 y sin casilla el pedido es el de hoy: el email va en la marca y no se guarda ninguna fila', async () => {
+    m.tiene083.mockResolvedValue(false)
+    const r = await llamar({ email: 'ana@ejemplo.com' })
+    expect(r.status).toBe(200)
+    expect(m.guardarAviso).not.toHaveBeenCalled()
+    expect(m.crear.mock.calls[0][0].marca.email).toBe('ana@ejemplo.com')
+  })
+  it('desfase de la 083 · si llega avisame y la 083 no está, el email no se guarda en ningún lado (ni en la marca)', async () => {
+    m.tiene083.mockResolvedValue(false)
+    m.puedeSalir.mockResolvedValue(false)
+    const r = await llamar({ email: 'ana@ejemplo.com', avisame: 'true' })
+    expect(r.status).toBe(200)
+    expect(m.guardarAviso).not.toHaveBeenCalled()
+    expect('email' in m.crear.mock.calls[0][0].marca).toBe(false)
+    expect(JSON.stringify(m.crear.mock.calls[0][0])).not.toContain('ana@ejemplo.com')
+  })
+  it('si la fila no se pudo guardar el pedido sigue en pie', async () => {
+    m.guardarAviso.mockRejectedValue(new Error('caída'))
+    expect((await llamar({ email: 'ana@ejemplo.com', avisame: 'true' })).status).toBe(200)
+  })
+})
+

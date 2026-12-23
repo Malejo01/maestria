@@ -32,8 +32,9 @@ export const sql = Object.assign(
     // L0: varias consultas que tienen que pasar juntas o no pasar (el "Soy yo"
     // que traspasa la ficha y las asignaciones antes de borrar la invitación).
     // Recibe las consultas SIN await: el driver las manda en un solo pedido.
-    transaction: (queries: Parameters<NeonQueryFunction<false, false>['transaction']>[0]) =>
-      connect().transaction(queries),
+    // COM7: reenvía también las opciones (`{ readOnly: true }`); antes se perdían.
+    transaction: (...args: Parameters<NeonQueryFunction<false, false>['transaction']>) =>
+      connect().transaction(...args),
   },
 ) as NeonQueryFunction<false, false>
 

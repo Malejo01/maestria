@@ -9,6 +9,7 @@ import {
   type EstadoParaAtajos,
 } from '@/lib/atajos-cuestionario'
 import { ATAJOS as T } from '@/lib/textos'
+import { ATRIBUTO_DE_LA_CAPA } from '@/lib/reserva-del-reporte'
 
 /** El atributo que marca cada opción del cuestionario, para mover el foco con ↑/↓. */
 export const ATRIBUTO_DE_OPCION = 'data-opcion-cuestionario'
@@ -33,9 +34,13 @@ function enCampoDeTexto(): boolean {
   return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable
 }
 
-/** Cualquier diálogo abierto en la página (salir, explicación, cambios sin guardar…). */
+/**
+ * Cualquier diálogo abierto en la página (salir, explicación, cambios sin guardar…).
+ * COM9h: la capa del cuestionario a pantalla completa (COM9b) también es `role="dialog"`, pero es el cuestionario
+ * mismo, no algo encima: no cuenta. Si contara, con el cuestionario abierto no andaría ningún atajo (Esc, números, Enter).
+ */
 function hayDialogoAbierto(): boolean {
-  return Boolean(document.querySelector('[role="dialog"], [role="alertdialog"]'))
+  return Boolean(document.querySelector(`[role="dialog"]:not([${ATRIBUTO_DE_LA_CAPA}]), [role="alertdialog"]`))
 }
 
 /** ↑/↓ con el foco fuera de las opciones: entra a la elegida, o a la primera (última). */

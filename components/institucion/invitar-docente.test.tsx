@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { InvitarDocente } from './invitar-docente'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { InvitarDocente, origenDelLink } from './invitar-docente'
 import { INSTITUCION } from '@/lib/textos'
 
 const T = INSTITUCION.invitar
@@ -62,5 +62,49 @@ describe('InvitarDocente · CW7 · alGenerar', () => {
     fireEvent.click(screen.getByRole('button', { name: T.boton }))
     await screen.findByText(T.tope)
     expect(alGenerar).not.toHaveBeenCalled()
+  })
+})
+
+describe('InvitarDocente · DE3 · el origen del link', () => {
+  const respuesta = () => vi.fn(async () => new Response(JSON.stringify({ token: 'abc', venceEl: '2026-12-20T12:00:00.000Z' }), { status: 200 }))
+  it('con `origen` arma el link con ese origen', async () => {
+    vi.stubGlobal('fetch', respuesta())
+    render(<InvitarDocente origen="https://ejemplo.test" />)
+    fireEvent.click(screen.getByRole('button', { name: T.boton }))
+    await screen.findByText(T.listo)
+    expect(screen.getByDisplayValue('https://ejemplo.test/teacher/institucion/unirse/abc')).toBeTruthy()
+  })
+  it('sin `origen` usa el de la ventana', async () => {
+    vi.stubGlobal('fetch', respuesta())
+    render(<InvitarDocente />)
+    fireEvent.click(screen.getByRole('button', { name: T.boton }))
+    await screen.findByText(T.listo)
+    expect(screen.getByDisplayValue(`${window.location.origin}/teacher/institucion/unirse/abc`)).toBeTruthy()
+  })
+})
+
+describe('origenDelLink · DE3', () => {
+  it('localhost con la página en otro host: el de la ventana', () => {
+    expect(origenDelLink('http://localhost', 'https://preview.vercel.app')).toBe('https://preview.vercel.app')
+  })
+  it('https: el que llega', () => {
+    expect(origenDelLink('https://ejemplo.test', 'https://preview.vercel.app')).toBe('https://ejemplo.test')
+  })
+  it('localhost con la página en localhost: localhost', () => {
+    expect(origenDelLink('http://localhost:3000', 'http://localhost:3000')).toBe('http://localhost:3000')
+  })
+  it('sin origen: el de la ventana', () => {
+    expect(origenDelLink(undefined, 'http://localhost:3000')).toBe('http://localhost:3000')
+  })
+})
+
+describe('InvitarDocente · DE3 · el foco', () => {
+  it('cuando el link llega, el foco va al campo, con el texto seleccionado', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ token: 'abc', venceEl: '2026-12-20T12:00:00.000Z' }), { status: 200 })))
+    render(<InvitarDocente origen="https://ejemplo.test" />)
+    fireEvent.click(screen.getByRole('button', { name: T.boton }))
+    const campo = (await screen.findByDisplayValue(/unirse\/abc$/)) as HTMLInputElement
+    await waitFor(() => expect(document.activeElement).toBe(campo))
+    expect(campo.selectionEnd! - campo.selectionStart!).toBe(campo.value.length)
   })
 })

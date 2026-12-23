@@ -2,8 +2,8 @@
  * BV4 · Entrar al portal de un instituto sin cuenta: el alta de un invitado SIN grupo.
  *
  * Mismo molde que `/api/classrooms/join` (`crearInvitadoEnGrupo`): una fila de `users` con `is_guest = true` y la cookie firmada
- * (`lib/guest-session.ts`); acá no hay membresía de grupo. El tope de altas es por IP (`reglaDeTope`, grupo `portal-entrar`, 60 por
- * hora) y, como techo de costo, el presupuesto diario de invitados que ya rige la IA.
+ * (`lib/guest-session.ts`); acá no hay membresía de grupo. El tope de altas es por IP (`reglaDeTope`, grupo `portal-entrar`, 150
+ * por hora, COM1a) y, como techo de costo, el presupuesto diario de invitados que ya rige la IA.
  */
 import { sql } from '@/lib/db'
 

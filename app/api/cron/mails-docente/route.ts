@@ -4,6 +4,7 @@ import { ahoraDelPedido } from '@/lib/mails-bienvenida'
 import { correrMailsDelDocente } from '@/lib/mails-bienvenida-server'
 import { correrLaAlertaDeGasto } from '@/lib/gasto-ia-alerta-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { barrerEmailsViejosDelAviso } from '@/lib/pedido-de-materia-server'
 import { pedidoAutorizado } from '@/lib/respaldo'
 import { ERRORES_API } from '@/lib/textos'
 
@@ -22,6 +23,7 @@ export const maxDuration = 300
  * mail tiene su clave en mails_enviados, así que correrlo dos veces no repite.
  * `?ahora=<ISO>` mueve el reloj para el e2e, pero SÓLO fuera de producción real.
  * Con MAESTRIA_MAILS_ACTIVOS distinto de 1 no manda nada.
+ * COM8b: también barre los emails de `avisos_de_pedido` de más de 90 días (con o sin mails activos).
  */
 export async function GET(req: Request) {
   const secreto = process.env.CRON_SECRET?.trim()
@@ -36,6 +38,14 @@ export async function GET(req: Request) {
       captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'alerta_gasto' })
       return { estado: 'error' as const, enviados: 0 }
     })
+    // COM8b (C294): ningún email de un aviso vive más de 90 días. Aparte: no depende de los mails ni de que la 083 esté (sin ella, 0).
+    const avisos = barrerEmailsViejosDelAviso().then(
+      (emailsBorrados) => ({ emailsBorrados }),
+      (error) => {
+        captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'barrerEmailsDelAviso' })
+        return { emailsBorrados: 0, error: true as const }
+      },
+    )
     let resumen: Awaited<ReturnType<typeof correrMailsDelDocente>> | null = null
     try {
       resumen = await correrMailsDelDocente(ahora)
@@ -43,11 +53,12 @@ export async function GET(req: Request) {
       captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'correrMailsDelDocente' })
     }
     const alerta_gasto = await alerta
-    if (!resumen) return NextResponse.json({ ok: false, error: ERRORES_API.noSePudieronMandarLosMails, alerta_gasto }, { status: 500 })
+    const avisos_de_pedido = await avisos
+    if (!resumen) return NextResponse.json({ ok: false, error: ERRORES_API.noSePudieronMandarLosMails, alerta_gasto, avisos_de_pedido }, { status: 500 })
     if (resumen.cortadoPorTiempo) {
       captureRouteFailure(new Error(`La corrida de mails se cortó por tiempo: se revisaron ${resumen.revisados} docentes`), { endpoint: '/api/cron/mails-docente', operation: 'cortadoPorTiempo' })
     }
-    return NextResponse.json({ ok: true, ...resumen, alerta_gasto })
+    return NextResponse.json({ ok: true, ...resumen, alerta_gasto, avisos_de_pedido })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'GET' })
     return NextResponse.json({ ok: false, error: ERRORES_API.noSePudieronMandarLosMails }, { status: 500 })

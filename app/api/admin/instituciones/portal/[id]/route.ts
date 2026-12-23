@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getAdminViewer } from '@/lib/auth-session'
 import { leerCuerpoJson } from '@/lib/cuerpo-json'
+import { calendarioValido } from '@/lib/instituciones-calendario'
+import { guardarCalendario } from '@/lib/instituciones-calendario-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { datosDeInstitucionValidos, editarInstitucion, obtenerInstitucion } from '@/lib/portal-institucion-server'
 import { ADMIN_INSTITUCIONES as T, ERRORES_API } from '@/lib/textos'
@@ -32,6 +34,8 @@ export async function PATCH(req: Request, { params }: Contexto) {
   if (id === null) return noExiste()
   const cuerpo = await leerCuerpoJson(req)
   if (!cuerpo) return pedidoInvalido()
+  // COM4b · `{ calendario }` guarda solo el calendario del instituto (la 081); lo demás sigue como antes.
+  if ('calendario' in cuerpo) return patchDelCalendario(id, cuerpo.calendario)
   const datos = datosDeInstitucionValidos(cuerpo)
   if (!datos) return NextResponse.json({ error: T.errores.datos, campo: 'datos' }, { status: 400 })
   try {
@@ -43,6 +47,22 @@ export async function PATCH(req: Request, { params }: Contexto) {
     return NextResponse.json({ error: T.errores.datos, campo: 'datos' }, { status: 400 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/admin/instituciones/portal/[id]', operation: 'PATCH' })
+    return noSePudo()
+  }
+}
+
+async function patchDelCalendario(id: number, entrada: unknown) {
+  const valido = calendarioValido(entrada)
+  if (!valido.ok) {
+    return NextResponse.json({ error: T.calendario.errores[valido.motivo], campo: 'calendario', motivo: valido.motivo, ...(valido.indice === undefined ? {} : { indice: valido.indice }) }, { status: 400 })
+  }
+  try {
+    const r = await guardarCalendario(id, valido.calendario)
+    if (r.ok) return NextResponse.json({ id })
+    if (r.motivo === 'sin_migracion') return NextResponse.json({ error: T.calendario.faltaMigracion }, { status: 409 })
+    return noExiste()
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/admin/instituciones/portal/[id]', operation: 'PATCH-calendario' })
     return noSePudo()
   }
 }

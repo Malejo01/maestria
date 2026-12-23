@@ -63,6 +63,9 @@ const NO_SE_MUEVE: Record<string, string> = {
   referidos: 'solo cuentas: lo escribe registrarReferido al registrarse con Google (auth.ts → lib/referidos-server.ts) y el referente es siempre un DOCENTE; un invitado nunca entra',
   topic_mastery: 'en desuso (AM12): el dominio sale de quiz_attempts',
   ai_generation_log: 'sin lectores: ninguna ruta escribe hoy en ella',
+  banco_programa_lotes: 'solo el admin que arma el banco del programa (COM2a)',
+  pases_del_instituto: 'solo cuentas con Google: lo acredita el webhook de un pago (COM4b)',
+  avisos_de_pedido: 'COM8a: el aviso es de quien pidió la materia y lleva su email solo hasta mandarlo (o a los 90 días): no viaja a otra persona, y si el invitado se une a una cuenta la fila queda con el id del invitado (que no se borra) y el mail sale igual',
 }
 
 describe('BS0b2 · «Unir» cubre cada tabla de una persona', () => {

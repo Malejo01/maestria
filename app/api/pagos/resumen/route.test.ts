@@ -62,3 +62,29 @@ describe('LS499 · POST /api/pagos/resumen', () => {
     expect(captureRouteFailure).toHaveBeenCalledOnce()
   })
 })
+
+describe('COM4c · el resumen de un pase del instituto', () => {
+  const conAlcance = { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 77, alcance: 'mesa_todas' }
+  it('un alcance que no existe: 400 sin mirar quién paga', async () => {
+    expect((await POST(pedido({ ...conAlcance, alcance: 'anual' }))).status).toBe(400)
+    expect(pagadorDelPedido).not.toHaveBeenCalled()
+  })
+  it('el alcance llega al cálculo', async () => {
+    pagadorDelPedido.mockResolvedValue({ ok: true, id: 'alu-1', email: null, materia: 'Probabilidad' })
+    await POST(pedido(conAlcance))
+    expect(resumenDelPago.mock.calls[0][1]).toMatchObject({ alcance: 'mesa_todas', materia: 77 })
+  })
+  it('si el servidor dice que el pedido no vale (sin la 081, sin turno), es un 400 y no un resumen vacío', async () => {
+    pagadorDelPedido.mockResolvedValue({ ok: true, id: 'alu-1', email: null, materia: 'Probabilidad' })
+    resumenDelPago.mockResolvedValue({ cobro: null, pedidoInvalido: true })
+    const res = await POST(pedido(conAlcance))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBeTruthy()
+  })
+  it('si el servidor explica por qué (ya es gratis, ya tiene el pase), el 400 lleva ese texto', async () => {
+    pagadorDelPedido.mockResolvedValue({ ok: true, id: 'alu-1', email: null, materia: 'Probabilidad' })
+    resumenDelPago.mockResolvedValue({ cobro: null, pedidoInvalido: true, error: 'Esta materia es gratis durante el piloto.' })
+    const res = await POST(pedido(conAlcance))
+    expect((await res.json()).error).toBe('Esta materia es gratis durante el piloto.')
+  })
+})

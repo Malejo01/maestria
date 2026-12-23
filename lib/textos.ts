@@ -3088,8 +3088,8 @@ function T_SIN_DIAGNOSTICO_PARTES(practicados: number, total: number) {
 export const AUTODIDACTA = {
   /** CQ2 · El error del servidor al crear la materia 6 (409). */
   topeDeMaterias: `Llegaste a ${TOPE_DE_MATERIAS} materias, el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.`,
-  /** CQ7c · «Mis materias»: cuántas lleva contra el tope, desde la 4.ª. */
-  contadorDeMaterias: (n: number) => `${n} de ${TOPE_DE_MATERIAS} materias`,
+  /** CQ7c · «Mis materias»: cuántas lleva contra el tope, desde la 4.ª. COM9c · Borrador: si ya pasó el tope (datos viejos), «7 materias» a secas, sin «de 5». */
+  contadorDeMaterias: (n: number) => (n > TOPE_DE_MATERIAS ? `${n} materias` : `${n} de ${TOPE_DE_MATERIAS} materias`),
   /** LS458 · «No pudimos cargar la materia.» (`CargaFallida`). */
   queCargamos: 'la materia',
   entrada: 'Me preparo solo para un examen',
@@ -3291,6 +3291,33 @@ export const AUTODIDACTA = {
   /** E2: el pase por materia. */
   materiaAjena: 'Esa materia no es tuya.',
   paseNecesario: 'Ya usaste lo gratis de esta materia. Con el pase seguís hasta el examen.',
+  /**
+   * Borrador (COM5) · El tope mensual del básico gratis de la materia del instituto (apagado por defecto). `cupo` es el número del mes
+   * (por defecto 1 y 4, los de Mauro del 21/12); `renueva` es el día ya escrito, «1 de febrero». Los aprueba Mauro.
+   */
+  topeDelBasico: {
+    // Criterio de los textos del tope: siempre con cifra («1 práctica», «4 prácticas»), nunca «una» ni «la».
+    // Borde del diagnóstico: `creado_el` es cuando se GENERA, no cuando se termina; uno generado el 31 y terminado el 1 cuenta en el mes anterior.
+    // Hueco conocido, junto al de la cookie: dos pedidos en paralelo pueden leer el mismo conteo y pasar el cupo por uno o dos (el uso se anota al generar).
+    practica: (cupo: number, renueva: string) =>
+      `Ya hiciste ${cupo === 1 ? '1 práctica gratis' : `${cupo} prácticas gratis`} de este mes en esta materia. Tenés ${cupo} más el ${renueva}, o seguí ahora con un pase.`,
+    diagnostico: (cupo: number, renueva: string) =>
+      `Ya hiciste ${cupo === 1 ? '1 diagnóstico gratis' : `${cupo} diagnósticos gratis`} de este mes en esta materia. Podés hacer ${cupo} más el ${renueva}, o seguí ahora con un pase.`,
+    /** El TP no es parte del básico para el invitado del portal; para la cuenta sigue como hoy. Para revisar con Mauro. */
+    trabajoPractico: 'El trabajo práctico viene con el pase. Con el pase lo hacés ahora, junto con todo lo demás.',
+    /** En la pantalla de la materia, con cupo todavía: cuánto queda este mes (sin nombrar lo que está en 0). */
+    quedan: (practicas: number, diagnosticos: number, renueva: string) => {
+      const partes = [
+        ...(practicas > 0 ? [practicas === 1 ? '1 práctica gratis' : `${practicas} prácticas gratis`] : []),
+        ...(diagnosticos > 0 ? [diagnosticos === 1 ? '1 diagnóstico' : `${diagnosticos} diagnósticos`] : []),
+      ]
+      return partes.length > 0 ? `Este mes te quedan ${partes.join(' y ')}. El ${renueva} se renuevan.` : `El ${renueva} se renuevan tus prácticas gratis.`
+    },
+    /** Solo para quien practica sin cuenta: el pase se saca con la cuenta. */
+    paraElPase: 'Para sacar un pase tenés que entrar con Google. Tu avance de acá pasa a tu cuenta.',
+    entrar: 'Entrar con Google',
+    regionDelTope: 'Tope del mes',
+  },
   /** BX3 · Con `conDiagnostico: false` (ya se usó) el cartel no promete el diagnóstico. */
   gratis: (practicas: number, conDiagnostico = true) =>
     practicas === 0
@@ -3354,6 +3381,17 @@ export const AUTODIDACTA = {
     /** CJ2 · En la tarjeta de la lista, con el examen pasado. */
     contar: 'Contar cómo me fue',
     contarDe: (materia: string) => `Contar cómo me fue: ${materia}`,
+    /**
+     * COM6b · La misma pregunta en la materia del portal (el invitado). Los tres botones son de Mauro; `gracias` y `noSePudo` son
+     * Borrador (COM6b), para que Mauro los apruebe. Sin fecha nueva ni archivo: el portal no los tiene.
+     */
+    portal: {
+      aprobe: 'Aprobé',
+      noAprobe: 'No aprobé',
+      noRendi: 'No rendí',
+      gracias: 'Gracias por contarnos.',
+      noSePudo: 'No pudimos guardar tu respuesta. Probá de nuevo.',
+    },
   },
   /** BK3 · Las materias archivadas, en la lista de «Me preparo solo». */
   archivadas: {
@@ -3466,6 +3504,14 @@ export const AUTODIDACTA = {
     ocultarLosTemas: 'Ocultar los temas',
     cuestionarioDetalle: 'Preguntas para responder rápido (opción múltiple, verdadero o falso, respuesta corta…). Después de cada una te dice si acertaste y te explica por qué.',
     trabajoPracticoDetalle: 'De 2 a 4 consignas para desarrollar con tus palabras. Al entregar, la IA corrige cada una con criterios y te dice qué estuvo bien, qué faltó y cómo mejorarla. No lleva nota.',
+    /**
+     * Borrador (P3-16, C298), para revisar con Mauro: la ayuda cuando todavía no hay resultados (no promete «lo que más te cuesta»).
+     * En la cuenta, que arranca sin nada tildado, y en el portal, donde viene todo el programa tildado.
+     */
+    detalleSinDatos: 'Tildá las unidades o los temas, cuántas preguntas y de qué tipo. Repartimos las preguntas entre lo que elijas.',
+    detalleSinDatosPortal: 'Viene todo el programa. Si querés practicar una parte, tocá esa unidad. Después elegí cuántas preguntas y de qué tipo.',
+    /** Borrador (P3-16b), para revisar con Mauro: el portal con resultados, mientras «Todo el programa» está tildado. */
+    detallePortal: 'Viene todo el programa y empezamos por lo que más te cuesta. Si querés practicar una parte, tocá esa unidad.',
   },
 } as const
 
@@ -3495,6 +3541,8 @@ export const PORTAL = {
     seguir: 'Seguir',
     yaTengoCuenta: 'Ya tengo cuenta',
     seguiCon: 'Seguí con…',
+    /** Borrador COM9b · Para quien entró con cuenta: la portada no dice «no hace falta cuenta» y ofrece volver a sus materias. */
+    irAMisMaterias: 'Ir a mis materias',
   },
   // Borrador (BW1): el consejo revisa el texto
   pasos: {
@@ -3559,6 +3607,14 @@ export const PEDIR_MATERIA = {
   programaAyuda: 'PDF o Word, hasta 4 MB.',
   email: 'Tu email (opcional)',
   emailAyuda: 'Solo para avisarte cuando esté lista. No lo usamos para otra cosa.',
+  /** Borrador (COM8a): con la 083 el email solo se guarda si tildás la casilla; la ayuda del campo lo dice. */
+  emailAyudaConCasilla: 'Solo lo guardamos si tildás la casilla de abajo.',
+  /** Borrador (COM8a): la casilla, sin tildar. Va deshabilitada hasta que escribís un email. */
+  avisame: 'Avisame por mail cuando esté lista',
+  /** Borrador (COM8a): qué pasa con el email. Coincide con lo que hace el servidor (se borra al mandar, al archivar o a los 90 días). */
+  avisameAyuda: 'Te escribimos una sola vez, cuando la materia esté lista. Después borramos tu email. Si no la publicamos, lo borramos a los 90 días.',
+  /** Borrador (COM8a): la versión del texto de la casilla que se guarda con el consentimiento. Cambia si cambia `avisame` o `avisameAyuda`. */
+  avisameVersion: 'com8-borrador-1',
   /** Solo si todavía no entró nadie: el pedido se hace como invitado. */
   tuNombre: 'Tu nombre',
   tuNombreAyuda: 'Solo para identificar tu pedido. No hace falta cuenta.',
@@ -3575,6 +3631,8 @@ export const PEDIR_MATERIA = {
     muyGrande: 'El archivo pesa más de 4 MB. Probá con uno más liviano o con otra versión del programa.',
     tipoInvalido: 'Tiene que ser un PDF o un Word (.doc o .docx).',
     emailInvalido: 'Revisá el email, o dejalo vacío.',
+    /** Borrador (COM8a) */
+    avisameSinEmail: 'Escribí tu email para que te avisemos, o destildá la casilla.',
     noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
     topeInvitado: 'Ya pediste 3 materias hoy. Mañana podés pedir más.',
     topeInstituto: 'Hoy ya llegaron muchos pedidos de este instituto. Probá de nuevo mañana.',
@@ -3591,6 +3649,13 @@ export const PEDIR_MATERIA = {
       `Un alumno de ${instituto} pidió esta materia el ${fecha}. El programa ya está leído y quedó como borrador.${conEmail ? ' Dejó su email para que le avisen.' : ''}`,
     boton: 'Revisar el borrador',
     sinAnio: 'sin año',
+  },
+  /** Borrador (COM8b): el mail a quien pidió la materia, cuando se publica (MAESTRIA_AVISO_MATERIA_PUBLICADA). Sin nombre, sin link personal, sin seguimiento. */
+  mailPublicada: {
+    asunto: (materia: string) => `Ya está ${materia} para practicar`,
+    cuerpo: (materia: string, instituto: string) => `Pediste ${materia} en ${instituto} y ya la podés practicar.`,
+    boton: 'Practicar',
+    pie: 'Te escribimos porque lo pediste. No te vamos a volver a escribir por esto.',
   },
 } as const
 
@@ -3878,6 +3943,12 @@ export const PAGAR = {
   plan: 'Plan',
   precioDeLista: 'Precio',
   descuento: (porcentaje: number) => `Descuento (${porcentaje} %)`,
+  /** COM3 · Texto de Mauro (21/12): el beneficio automático, con el número de MAESTRIA_DESCUENTO_INSTITUTO_PCT. */
+  beneficioDelInstituto: (porcentaje: number) => `Beneficio para estudiantes de tu instituto: ${porcentaje} % off`,
+  /** Borrador (COM3): el código que no se aplica porque el beneficio del instituto es mayor (no se suman). */
+  codigoNoHaceFalta: 'No hace falta: tu beneficio es mayor.',
+  /** Borrador (COM3): el monto cambió entre el resumen y el pago; se muestra el nuevo antes de cobrar. */
+  montoCambio: 'El monto cambió. Revisá el total nuevo y volvé a tocar Pagar.',
   total: 'Total',
   tenesUnCodigo: '¿Tenés un código?',
   aplicar: 'Aplicar',
@@ -3890,6 +3961,10 @@ export const PAGAR = {
   sinPrecio: 'Ese plan todavía no tiene precio cargado.',
   montoCero: 'Con ese código no hay nada que pagar: escribile a Mauro y te lo acredita.',
   pedidoInvalido: 'Ese plan no existe.',
+  /** Borrador (COM4c): el pase del instituto durante el piloto. */
+  yaEsGratis: 'Esta materia es gratis durante el piloto. No hace falta pagar.',
+  /** Borrador (COM4c): ya tiene un pase que llega hasta el final de ese turno. */
+  yaTenesElPase: 'Ya tenés un pase que cubre este período. No hace falta pagar de nuevo.',
   /** BO2 · El pase se paga con esta declaración, en el momento de pagar (no al entrar a «Me preparo solo»). Texto para que Mauro apruebe. */
   declaracionAdulto: 'Soy mayor de 18 o un adulto responsable paga.',
   declaracionFalta: 'Tildá la declaración para poder pagar.',
@@ -4018,6 +4093,36 @@ export const ADMIN_INSTITUCIONES = {
     sinSlug: 'Para prenderlo hace falta el link del instituto.',
     noSePudoGuardar: 'No se pudo guardar. Probá de nuevo en un momento.',
     pedido: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.',
+  },
+  /** Borrador (COM4b) · El calendario del instituto: las mesas y los cuatrimestres, con sus fechas. De acá salen los pases (COM4c). */
+  calendario: {
+    titulo: 'Calendario',
+    detalle: 'Cada pase vence en la fecha “Hasta” del turno que cubre.',
+    faltaMigracion: 'Falta correr la migración 081 en esta base.',
+    vacio: 'Sin calendario, los pases del instituto no se ofrecen. Agregá un turno para ofrecerlos.',
+    tipos: { mesa: 'Mesa de examen', cuatrimestre: 'Cuatrimestre' },
+    turno: (n: number) => `Turno ${n}`,
+    tipo: 'Tipo',
+    nombre: 'Nombre',
+    nombreAyuda: 'Por ejemplo: Mesa de febrero. De 2 a 60 letras.',
+    desde: 'Desde',
+    hasta: 'Hasta',
+    fechaAyuda: '“Hasta” incluye ese día.',
+    agregar: 'Agregar turno',
+    quitar: (n: string) => `Quitar ${n}`,
+    sinNombre: 'Sin nombre',
+    tope: (maximo: number) => `Llegaste al máximo de turnos (${maximo}).`,
+    guardar: 'Guardar calendario',
+    guardando: 'Guardando…',
+    guardado: 'Calendario guardado.',
+    errores: {
+      forma: 'Revisá este turno: falta el tipo o algún dato.',
+      nombre: 'El nombre lleva de 2 a 60 letras.',
+      fecha: 'Elegí una fecha válida.',
+      orden: 'La fecha «Desde» no puede ser después de «Hasta».',
+      pisa: 'Este turno se pisa con otro del mismo tipo.',
+      tope: 'Hay demasiados turnos: el máximo es 12.',
+    },
   },
 } as const
 
@@ -7318,6 +7423,7 @@ export const TITULOS = {
   /** Páginas de /admin que no son una sección de la barra. */
   adminPrograma: 'Programa',
   adminInstitucion: 'Instituto',
+  adminInformeDelPiloto: 'Informe del piloto',
   adminAlumnosDelPrograma: 'Alumnos del programa',
   adminDocente: 'Docente',
 } as const
@@ -7388,6 +7494,18 @@ export const AUTODIDACTA_PROGRESO = {
   cambioBaja: (tema: string, de: string, a: string) => `${tema} bajó de ${de} a ${a}. Con otra práctica lo recuperás.`,
   cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
   sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
+  /**
+   * Borrador (P3-17, C299), para revisar con Mauro: la tarjeta «Tu avance». La cifra reutiliza `resumen(bien, total)` y la de
+   * «sin datos», `resumenSinDatos(n)`: es la misma definición que el aviso «Todavía sin datos» de la página (nivel «Sin datos»).
+   * No dice que el progreso «queda guardado». La promesa de la última frase de `todoEnBien` la mira Mauro.
+   */
+  avance: {
+    titulo: 'Tu avance',
+    aReforzar: (n: number) => `${n} para reforzar`,
+    enRegular: (n: number) => `${n} en Regular`,
+    todoEnBien: 'Todos los temas están en Bien. Con repasos cortos se mantienen.',
+    verPorUnidad: 'Ver cómo vas en cada unidad',
+  },
 } as const
 
 /** BK1 · Leer el programa que sube un alumno (PDF, Word, escaneo o foto). */
@@ -7520,7 +7638,7 @@ export const ALUMNOS_DEL_PROGRAMA = {
   columnas: { examen: 'Examen', practicas: 'Prácticas y trabajos prácticos', progreso: 'Progreso', ultimoUso: 'Último uso', resultado: 'Resultado del examen' },
   sinFecha: 'Sin fecha',
   nivel: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
-  resultadoValor: { aprobo: 'Aprobó', sin_respuesta: 'Sin respuesta', todaviaNoRindio: 'Todavía no rindió' },
+  resultadoValor: { aprobo: 'Aprobó', no_aprobo: 'No aprobó', no_rindio: 'No rindió', sin_respuesta: 'Sin respuesta', todaviaNoRindio: 'Todavía no rindió' },
   /** BR10 · punto 20: «Rindieron» cuenta a todos, el detalle solo a quienes aceptaron. */
   rindieronAclaracion: '«Rindieron» cuenta a todos; el detalle de abajo solo muestra a quienes aceptaron compartir.',
   sinDato: '—',
@@ -8144,4 +8262,182 @@ export const ADMIN_EL_PILOTO = {
     sinLinkVigente: 'Ningún curso tiene el link vigente: venció o lo revocó.',
     sinCursos: 'Todavía no armó ningún curso.',
   },
+} as const
+
+/**
+ * Borrador (COM2g): para que Mauro lo apruebe. La sección «Banco de preguntas» de `/admin/programas/[clave]`: solo la ve el admin,
+ * y solo con un programa de un instituto, la migración 080 y `MAESTRIA_BANCO_DEL_PROGRAMA=1`. Voseo.
+ * El botón «Armar banco» existe solo con `MAESTRIA_BANCO_TOPE_USD_POR_LOTE`. Ningún precio vive acá: los montos llegan ya calculados.
+ */
+export const BANCO_DEL_PROGRAMA = {
+  titulo: 'Banco de preguntas',
+  detalle: 'Preguntas ya verificadas que se muestran a las alumnas sin usar IA.',
+  sinTope: 'El armado desde acá está apagado: falta la variable del tope de gasto por lote. Podés ver el stock y retirar preguntas.',
+  unidad: (numero: number, nombre: string) => `Unidad ${numero} · ${nombre}`,
+  stock: (activas: number, retiradas: number) => `${contar(activas, 'activa', 'activas')} · ${contar(retiradas, 'retirada', 'retiradas')}`,
+  /** La meta a la vista: «Tiene 24 de 30 preguntas. Faltan 6.» */
+  faltan: (tiene: number, meta: number, faltan: number) => `Tiene ${tiene} de ${contar(meta, 'pregunta', 'preguntas')}. ${faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`}.`,
+  completa: 'La unidad está completa.',
+  sinTemas: 'Esta unidad no tiene temas.',
+  sinTemaTitulo: 'Sin tema en el temario',
+  sinTemaDetalle: 'Preguntas de un tema que se renombró o se quitó del temario. No se sirven, pero siguen guardadas.',
+  armar: 'Armar banco',
+  armarUnidad: (numero: number) => `Armar banco de la unidad ${numero}`,
+  dialogo: {
+    titulo: (numero: number, nombre: string) => `¿Armar el banco de la unidad ${numero} · ${nombre}?`,
+    detalle: (pedidas: number) => `${pedidas === 1 ? 'Se pide 1 pregunta nueva' : `Se piden ${pedidas} preguntas nuevas`} para completar la unidad. Esto llama a la IA y gasta. No se gasta nada hasta que confirmes.`,
+    estimadoMediana: (monto: string) => `Estimado, caso típico: ${monto}`,
+    estimadoP90: (monto: string) => `Estimado, caso caro: ${monto}`,
+    sinMedir: 'Todavía no hay uso medido: el estimado sale de la tarifa con tokens supuestos.',
+    tope: (monto: string) => `Tope de este lote: ${monto}. Cuando se llegue a ese monto, se frena: las preguntas que ya se generaron quedan guardadas.`,
+    gastadoHoy: (monto: string) => `Gastado hoy en todo el proyecto: ${monto}.`,
+    confirmar: 'Confirmar y armar',
+    cancelar: 'Cancelar',
+    armando: 'Armando…',
+  },
+  resultado: {
+    terminado: (nuevas: number, gastado: string) => `Lote terminado: ${contar(nuevas, 'pregunta nueva', 'preguntas nuevas')}. Gastado: ${gastado}.`,
+    cortado: (nuevas: number, gastado: string, faltan: number) =>
+      `El lote se cortó: ${contar(nuevas, 'pregunta nueva', 'preguntas nuevas')}. Gastado: ${gastado}. ${faltan === 1 ? 'Falta 1 pregunta' : `Faltan ${faltan} preguntas`}: podés volver a armar la unidad.`,
+    fallido: 'El lote falló. Lo que ya entró quedó guardado; revisá el stock antes de volver a armar.',
+  },
+  errores: {
+    generico: 'No se pudo armar el banco. No se confirmó ningún gasto.',
+    yaCorriendo: 'Ya hay un lote corriendo para este programa. Esperá a que termine.',
+    estimadoCambio: (monto: string) => `El estimado cambió: ahora es ${monto} en el caso caro. Volvé a abrir el armado para verlo antes de confirmar.`,
+    sinPermiso: 'Solo el admin puede armar el banco.',
+    apagado: 'El armado del banco está apagado en este entorno.',
+    proveedor: 'El banco no se arma con el modelo configurado. Revisá los modelos de IA.',
+    retirar: 'No se pudo retirar la pregunta.',
+    /** Borrador (COM9d). */
+    reactivar: 'No se pudo reactivar la pregunta.',
+    pedidoInvalido: 'El pedido no es válido.',
+  },
+  retirar: {
+    boton: 'Retirar',
+    botonDe: (clave: string) => `Retirar la pregunta ${clave}`,
+    /** Borrador (COM9a): el nombre de lo que se pierde es el enunciado, recortado (sin el id técnico). */
+    titulo: (enunciado: string) => `¿Retirar «${enunciado.length > 60 ? `${enunciado.slice(0, 57).trimEnd()}…` : enunciado}»?`,
+    detalle: 'Deja de servirse a las alumnas. No se borra: queda guardada como retirada.',
+    confirmar: 'Sí, retirar',
+    cancelar: 'Cancelar',
+    retirando: 'Retirando…',
+    retirada: 'Pregunta retirada.',
+  },
+  preguntas: {
+    resumen: (n: number) => `Ver ${contar(n, 'pregunta', 'preguntas')}`,
+    clave: (id: number, huella: string) => `#${id} · ${huella.slice(0, 8)}`,
+    vacia: 'Este tema no tiene preguntas activas.',
+    tipos: { multiple_choice: 'Opción múltiple', true_false: 'Verdadero o falso', numeric: 'Numérica', short_answer: 'Respuesta corta' } as Record<string, string>,
+    primeras: (n: number) => `Se ven las primeras ${n}.`,
+    /** Borrador (COM9d): lo que el admin ve debajo del enunciado. */
+    respuesta: (texto: string) => `Respuesta correcta: ${texto}`,
+    sinRespuesta: 'Respuesta correcta: no se puede mostrar para este tipo.',
+    verdadero: 'Verdadero',
+    falso: 'Falso',
+  },
+  /** Borrador (COM9d): las retiradas de un tema, plegadas, con vuelta. */
+  retiradas: {
+    resumen: (n: number) => `Ver ${contar(n, 'retirada', 'retiradas')}`,
+    reactivar: 'Reactivar',
+    reactivarDe: (clave: string) => `Reactivar la pregunta ${clave}`,
+    reactivando: 'Reactivando…',
+    reactivada: 'Pregunta reactivada: se sirve otra vez a las alumnas.',
+    primeras: (n: number) => `Se ven las primeras ${n}.`,
+  },
+} as const
+
+/**
+ * COM4c · Los tres pases del instituto. Los nombres son de Mauro (21/12, `docs/tandas/tanda-com-2026-12-21.md`): «Una materia por mesa»,
+ * «Todas mis materias de esta mesa» y «Cuatrimestral (todas, todo el cuatrimestre)». El paréntesis del tercero va aparte, como
+ * descripción. Las descripciones y el resto son Borrador (COM4c), para que Mauro los apruebe.
+ */
+export const PASES_DEL_INSTITUTO = {
+  /** Texto de Mauro (21/12): el nombre de cada pase. «para revisar»: si quiere otro nombre, se cambia solo acá. */
+  nombres: {
+    mesa_materia: 'Una materia por mesa',
+    mesa_todas: 'Todas mis materias de esta mesa',
+    cuatrimestral: 'Cuatrimestral',
+  },
+  /** Borrador (COM4c): qué cubre cada uno. */
+  descripciones: {
+    mesa_materia: 'Esta materia, hasta que termine la mesa.',
+    mesa_todas: 'Todas tus materias del instituto, hasta que termine la mesa.',
+    cuatrimestral: 'Todas tus materias del instituto, durante todo el cuatrimestre.',
+  },
+  /** Borrador (COM4c): lo que se lee en Mercado Pago y en el resumen. «Pase · Todas mis materias de esta mesa · hasta el 12/3/2027». */
+  descripcionDelCobro: (nombre: string, hasta: string) => `Pase · ${nombre} · hasta el ${hasta}`,
+  /** Borrador (COM4c): cuando la materia no tiene mesa en el calendario, vale como el pase de siempre. */
+  hastaElExamen: 'examen + 7 días',
+  /** Borrador (COM4d): la caja de los pases en la materia del instituto. */
+  caja: {
+    titulo: 'Pases de tu instituto',
+    /** La fecha límite de cada pase, con `fechaCompletaDeDiaAR`. */
+    vale: (fecha: string) => `Vale hasta el ${fecha}`,
+    sacar: 'Sacar este pase',
+    sacarAria: (nombre: string) => `Sacar este pase: ${nombre}`,
+    /** Solo para lectores de pantalla: qué es cada precio cuando hay uno tachado. */
+    precioDeLista: 'Precio de lista',
+    precioConBeneficio: 'Precio con el beneficio',
+    /** El invitado ve las ofertas, pero para pagar tiene que entrar con su cuenta. */
+    invitado: 'Para sacar el pase, entrá con tu cuenta de Google. Lo que practicaste viene con vos.',
+    entrar: 'Entrar con Google',
+    /** Debajo del botón de pagar: el efectivo se acredita cuando se acredita el pago (C283). */
+    efectivo: 'Si pagás en efectivo, el pase se activa cuando se acredita el pago, en uno o dos días hábiles.',
+    /** Con el pase del instituto ya vigente. */
+    vigente: {
+      mesa_todas: (fecha: string) => `Tenés el pase de todas tus materias de esta mesa hasta el ${fecha}.`,
+      cuatrimestral: (fecha: string) => `Tenés el pase de todas tus materias del cuatrimestre hasta el ${fecha}.`,
+    },
+  },
+} as const
+
+/** Borrador (COM7) · El informe del piloto para el instituto: solo números, sin nombres, para imprimir o guardar en PDF. */
+export const INFORME_DEL_PILOTO = {
+  enlace: 'Informe del piloto',
+  de: (instituto: string) => `Informe del piloto de ${instituto}`,
+  nota: 'Datos agregados, sin nombres. Un número de 1 a 4 se muestra como <5.',
+  volver: 'Volver al instituto',
+  imprimir: 'Imprimir o guardar en PDF',
+  ayudaImprimir: 'Se abre la ventana de impresión del navegador: elegí «Guardar como PDF».',
+  generado: (fecha: string) => `Generado el ${fecha}`,
+  periodo: {
+    piloto: (desde: string, hasta: string) => `Todo el piloto, del ${desde} al ${hasta}`,
+    turno: (nombre: string, desde: string, hasta: string) => `${nombre}, del ${desde} al ${hasta}`,
+    ultimosDias: (desde: string, hasta: string) => `Los últimos 90 días, del ${desde} al ${hasta}. El instituto no tiene calendario todavía.`,
+    elegir: 'Ver un turno',
+    todo: 'Todo el piloto',
+  },
+  faltaMigracion: 'Falta correr la migración 071 para armar el informe.',
+  vacio: 'Ninguna materia de este instituto empezó en este período.',
+  materias: 'Materias',
+  columnas: {
+    entraron: 'Entraron',
+    practicaron: 'Practicaron',
+    dosOMas: 'Practicaron 2 o más veces',
+    practicasPorAlumno: 'Prácticas por alumno',
+    tp: 'Entregaron el trabajo práctico',
+  },
+  practicasAyuda: 'Mediana entre quienes practicaron; se muestra con 5 o más.',
+  sinPracticas: 'Nadie practicó todavía',
+  temasFlojos: 'Los temas más flojos',
+  temasAyuda: 'Solo temas que contestaron 5 o más personas distintas.',
+  sinTemas: 'Ningún tema llegó todavía a 5 personas.',
+  tema: (tema: string, aciertos: number, respuestas: number) => `${tema}: ${aciertos}% de aciertos en ${contar(respuestas, 'respuesta', 'respuestas')}`,
+  opinion: 'La opinión',
+  opinionAyuda: 'Promedio de 1 a 5, con 3 respuestas o más. Sin comentarios.',
+  segundaPractica: 'Después de la segunda práctica',
+  postExamen: 'Después del examen',
+  respuestas: (n: number | string) => (typeof n === 'number' ? contar(n, 'respuesta', 'respuestas') : `${n} respuestas`),
+  promedio: (p: string) => `promedio ${p}`,
+  pocasRespuestas: 'pocas respuestas para promediar',
+  aprobados: 'Resultado del examen',
+  aprobe: 'Aprobaron',
+  noAprobe: 'No aprobaron',
+  noRendi: 'No rindieron',
+} as const
+
+/** Borrador COM9b · El cuestionario a pantalla completa se anuncia como diálogo (lo lee el lector de pantalla). */
+export const CUESTIONARIO_A_PANTALLA = {
+  etiqueta: 'Cuestionario',
 } as const

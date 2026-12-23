@@ -1,15 +1,25 @@
 'use client'
 
 import { fechaLargaAR } from '@/lib/fecha-ar'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { INSTITUCION as T } from '@/lib/textos'
+
+/**
+ * DE3 · El origen con el que se arma el link: el que llega solo si es `https://` o coincide con el de la ventana; si no
+ * (por ejemplo un `http://localhost` que cayó de `urlDelPedido`), el de la ventana.
+ */
+export function origenDelLink(origen: string | undefined, ventana: string): string {
+  if (origen && (/^https:\/\//.test(origen) || origen === ventana)) return origen
+  return ventana
+}
 
 /** BC2 · La coordinación genera un link de invitación. El token se muestra una vez. */
 export function InvitarDocente({
   endpoint = '/api/teacher/institucion/invitaciones',
   idDelTitulo,
   alGenerar,
+  origen,
 }: {
   /** CW1 · El admin genera el link por su propia ruta. Por defecto, la de la coordinación. */
   endpoint?: string
@@ -17,10 +27,19 @@ export function InvitarDocente({
   idDelTitulo?: string
   /** CW7 · Se llama después de un POST que salió bien (el admin recarga su lista de invitaciones sin usar). */
   alGenerar?: () => void
+  /** DE3 · El origen con el que se arma el link. Sin él, el de esta ventana. */
+  origen?: string
 } = {}) {
   const [estado, setEstado] = useState<'quieto' | 'generando' | 'error' | 'tope'>('quieto')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const campo = useRef<HTMLInputElement>(null)
+  // DE3 · «Generando…» deja el botón deshabilitado y el foco caía al body: cuando el link llega, el foco va al campo.
+  useEffect(() => {
+    if (!link) return
+    campo.current?.focus()
+    campo.current?.select()
+  }, [link])
 
   async function generar() {
     setEstado('generando')
@@ -35,7 +54,7 @@ export function InvitarDocente({
       if (!res.ok) throw new Error(String(res.status))
       const datos = (await res.json()) as { token: string; venceEl: string }
       setLink({
-        url: `${window.location.origin}/teacher/institucion/unirse/${datos.token}`,
+        url: `${origenDelLink(origen, window.location.origin)}/teacher/institucion/unirse/${datos.token}`,
         vence: fechaLargaAR(datos.venceEl),
       })
       setEstado('quieto')
@@ -71,6 +90,7 @@ export function InvitarDocente({
         <div className="space-y-2">
           <p className="cuerpo-s text-texto">{T.invitar.listo}</p>
           <input
+            ref={campo}
             readOnly
             value={link.url}
             aria-label={T.invitar.copiar}

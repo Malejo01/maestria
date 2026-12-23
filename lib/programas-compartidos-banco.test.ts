@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { CostosPorUso } from '@/lib/capacidad-del-piloto'
+import {
+  aptaParaElBanco, claveDeTema, costosPorTarifa, estimarCostoDelBanco, fuenteDeLaPractica, motivoDeNoAptaParaElBanco, PREGUNTAS_POR_TEMA_DEL_BANCO, temasDelPrograma,
+} from './programas-compartidos-banco'
+
+const buena = {
+  type: 'multiple_choice',
+  question: '¿Cuál es el resultado de 3 + 4?',
+  options: ['5', '6', '7', '8'],
+  correctAnswer: 2,
+  explanation: 'Se suma.',
+}
+
+describe('claveDeTema (C263)', () => {
+  it('es la misma con tildes, mayúsculas y espacios de más', () => {
+    expect(claveDeTema('Límite de una función ')).toBe(claveDeTema('limite de una funcion'))
+    expect(claveDeTema('Límite de una función ')).toBe('limite de una funcion')
+  })
+  it('no depende del id: renombrar el id no cambia la clave', () => {
+    expect(claveDeTema('Derivadas')).toBe('derivadas')
+  })
+})
+
+describe('temasDelPrograma', () => {
+  it('aplana el temario con las claves por nombre, sin ids', () => {
+    const temas = temasDelPrograma([
+      { id: 'u-1', name: 'Límites', topics: [{ id: 'u-1-t-1', name: 'Límite de una función' }, { id: 'u-1-t-2', name: 'Continuidad' }] },
+      { id: 'u-2', name: 'Derivadas', topics: [{ id: 'u-2-t-1', name: 'Regla de la cadena' }] },
+    ])
+    expect(temas).toEqual([
+      { unidadClave: 'limites', unidadNombre: 'Límites', temaClave: 'limite de una funcion', temaNombre: 'Límite de una función' },
+      { unidadClave: 'limites', unidadNombre: 'Límites', temaClave: 'continuidad', temaNombre: 'Continuidad' },
+      { unidadClave: 'derivadas', unidadNombre: 'Derivadas', temaClave: 'regla de la cadena', temaNombre: 'Regla de la cadena' },
+    ])
+  })
+  it('descarta el tema repetido en la misma unidad y tolera un temario roto', () => {
+    const temas = temasDelPrograma([{ id: 'u-1', name: 'A', topics: [{ id: 'x', name: 'Tema' }, { id: 'y', name: 'tema ' }] }])
+    expect(temas).toHaveLength(1)
+    expect(temasDelPrograma(null)).toEqual([])
+    expect(temasDelPrograma([{ name: 'Sin temas' }, null, 3])).toEqual([])
+  })
+})
+
+describe('aptaParaElBanco (C270)', () => {
+  it('acepta una pregunta normal', () => {
+    expect(aptaParaElBanco(buena)).toBe(true)
+    expect(motivoDeNoAptaParaElBanco(buena)).toBeNull()
+  })
+  it('rechaza una consigna que pide mirar algo subrayado (BW0)', () => {
+    const q = { ...buena, question: '¿Cuál es la palabra subrayada en el texto?' }
+    expect(aptaParaElBanco(q)).toBe(false)
+    expect(motivoDeNoAptaParaElBanco(q)).toBe('formato')
+  })
+  it('rechaza lo que no es una pregunta', () => {
+    expect(aptaParaElBanco(null)).toBe(false)
+    expect(aptaParaElBanco({ type: 'multiple_choice', question: '  ' })).toBe(false)
+    expect(aptaParaElBanco({ question: 'sin tipo' })).toBe(false)
+  })
+  it('rechaza una con aviso de clave (CO4): la correcta no está entre las opciones', () => {
+    const q = { ...buena, correctAnswer: 99 }
+    expect(aptaParaElBanco(q)).toBe(false)
+    expect(motivoDeNoAptaParaElBanco(q)).toBe('clave')
+  })
+  it('rechaza opciones equivalentes', () => {
+    const q = { ...buena, question: '¿Cuánto es 3 + 4?', options: ['7', '7,0', '8', '9'], correctAnswer: 0 }
+    expect(aptaParaElBanco(q)).toBe(false)
+  })
+})
+
+describe('aptaParaElBanco usa las mismas reglas que la generación (no las copia)', () => {
+  const fuente = readFileSync(join(process.cwd(), 'lib', 'programas-compartidos-banco.ts'), 'utf8')
+  it('importa problemaDeFormato de consigna-sin-formato', () => {
+    expect(fuente).toMatch(/import\s*\{[^}]*\bproblemaDeFormato\b[^}]*\}\s*from\s*'@\/lib\/consigna-sin-formato'/)
+    expect(fuente).toMatch(/problemaDeFormato\(/)
+  })
+  it('importa avisosDeClave y los validadores de tipo, y no repite el patrón de subrayado', () => {
+    expect(fuente).toMatch(/from '@\/lib\/avisos-de-clave'/)
+    expect(fuente).toMatch(/from '@\/lib\/tipos-moodle'/)
+    expect(fuente).not.toMatch(/subrayad/i)
+  })
+})
+
+// Los costos de CX4 (staging): una práctica con su verificación = USD 0,026727 de mediana y 0,044657 de p90.
+const CX4: CostosPorUso = {
+  generacion: { mediana: 0.02, p90: 0.035 },
+  verificador: { mediana: 0.006727, p90: 0.009657 },
+  verificacionesPorGeneracion: 1,
+}
+
+describe('estimarCostoDelBanco (C266)', () => {
+  it('16 temas de 15 preguntas: 36 generaciones, USD 0,96 de mediana y 1,61 de p90', () => {
+    const e = estimarCostoDelBanco({ temas: 16, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, costos: CX4 })
+    expect(PREGUNTAS_POR_TEMA_DEL_BANCO).toBe(15)
+    expect(e.generaciones).toBe(36)
+    expect(e.medianaUsd).toBeCloseTo(0.96, 2)
+    expect(e.p90Usd).toBeCloseTo(1.61, 2)
+    expect(e.sinMedir).toBe(false)
+  })
+  it('redondea para arriba dos veces: las tandas de 10 y el 1,5 del descarte', () => {
+    // 1 tema x 15 = 15 preguntas -> 2 generaciones de 10 -> x1,5 = 3
+    expect(estimarCostoDelBanco({ temas: 1, porTema: 15, costos: CX4 }).generaciones).toBe(3)
+    // 9 temas x 15 = 135 -> 14 -> 21
+    expect(estimarCostoDelBanco({ temas: 9, porTema: 15, costos: CX4 }).generaciones).toBe(21)
+  })
+  it('sin temas o sin preguntas no cuesta nada', () => {
+    expect(estimarCostoDelBanco({ temas: 0, porTema: 15, costos: CX4 })).toMatchObject({ generaciones: 0, medianaUsd: 0, p90Usd: 0 })
+    expect(estimarCostoDelBanco({ temas: 3, porTema: 0, costos: CX4 }).generaciones).toBe(0)
+  })
+  it('suma las verificaciones por generación al costo de cada generación', () => {
+    const e = estimarCostoDelBanco({ temas: 1, porTema: 10, costos: { ...CX4, verificacionesPorGeneracion: 3 } })
+    // 10 preguntas -> 1 generación -> x1,5 = 2 ; 2 x (0,02 + 3 x 0,006727)
+    expect(e.generaciones).toBe(2)
+    expect(e.medianaUsd).toBeCloseTo(2 * (0.02 + 3 * 0.006727), 6)
+  })
+  it('marca «sin medir» cuando los costos salen de la tarifa y no de filas', () => {
+    const c = costosPorTarifa((_modelo, entrada, salida) => (entrada + salida) / 1_000_000, 'gen', 'ver')
+    expect(c.sinMedir).toBe(true)
+    expect(estimarCostoDelBanco({ temas: 2, porTema: 15, costos: c }).sinMedir).toBe(true)
+    expect(c.generacion.p90).toBeGreaterThanOrEqual(c.generacion.mediana)
+  })
+  it('no lleva ningún precio escrito: los costos entran por parámetro', () => {
+    const fuente = readFileSync(join(process.cwd(), 'lib', 'programas-compartidos-banco.ts'), 'utf8')
+    expect(fuente).not.toMatch(/0[.,]0\d{2,}/)
+  })
+})
+
+describe('COM2d · fuenteDeLaPractica (C265)', () => {
+  const base = { variablePrendida: true, tiene080: true, programaId: 7, programaConInstituto: true, tipo: 'practica' as const, esInvitadoDelPortal: true, paseVigente: false }
+
+  it("da 'banco' para el invitado del portal, en práctica y en diagnóstico", () => {
+    expect(fuenteDeLaPractica(base)).toBe('banco')
+    expect(fuenteDeLaPractica({ ...base, tipo: 'diagnostico' })).toBe('banco')
+  })
+  it("da 'banco' para una cuenta sin pase, en práctica y en diagnóstico", () => {
+    expect(fuenteDeLaPractica({ ...base, esInvitadoDelPortal: false })).toBe('banco')
+    expect(fuenteDeLaPractica({ ...base, esInvitadoDelPortal: false, tipo: 'diagnostico' })).toBe('banco')
+  })
+  it("da 'generar' sin la variable, sin la 080, sin programa o con un programa sin instituto", () => {
+    expect(fuenteDeLaPractica({ ...base, variablePrendida: false })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, tiene080: false })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, programaId: null })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, programaConInstituto: false })).toBe('generar')
+  })
+  it("da 'generar' con el simulacro, y con el pase vigente de una cuenta", () => {
+    expect(fuenteDeLaPractica({ ...base, tipo: 'simulacro' })).toBe('generar')
+    expect(fuenteDeLaPractica({ ...base, esInvitadoDelPortal: false, paseVigente: true })).toBe('generar')
+  })
+})

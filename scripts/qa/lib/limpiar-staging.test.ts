@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { IDS_PROTEGIDOS, PREFIJOS_DE_ID, PREFIJOS_DE_NOMBRE, esProgramaDePrueba, exigirStaging, limpiar, opcionesDe, pasosDeLimpieza } from './limpiar-staging'
+import { HORAS_MINIMAS_DE_PRUEBA, IDS_PROTEGIDOS, PREFIJOS_DE_ID, PREFIJOS_DE_NOMBRE, esProgramaDePrueba, exigirStaging, limpiar, opcionesDe, pasosDeLimpieza } from './limpiar-staging'
 
 function baseSimulada(n = 2) {
   const llamadas: { texto: string; parametros: unknown[] }[] = []
@@ -203,6 +203,30 @@ describe('limpiar-staging (AQ6)', () => {
   it('en seco muestra hasta 5 ejemplos por paso', async () => {
     const r = await limpiar(async (texto) => (texto.includes('count(*)') ? [{ n: 9 }] : [{ m: 'a' }, { m: 'b' }]), false)
     expect(texto5(r)).toBe(true)
+  })
+
+  it('COM4b · el prefijo de la tanda COM toma stg-com<dígito> y nada más', () => {
+    const matchea = (id: string) => PREFIJOS_DE_ID.some((p) => id.startsWith(p))
+    for (const id of ['stg-com4b-x', 'stg-com1-1', 'stg-com3-alumna']) expect(matchea(id), id).toBe(true)
+    for (const id of ['eqb-1', 'stg-user-0008', 'stg-demo-sofia', 'stg-comunidad-x']) expect(matchea(id), id).toBe(false)
+  })
+
+  it('equipo B · nada que empiece con eqb- entra por id, por nombre ni por el creador de un programa', () => {
+    expect(IDS_PROTEGIDOS).toContain('eqb-%')
+    for (const ejemplo of ['eqb-alumno-1a2b', 'eqb-monica-1', 'eqb-docente-x']) {
+      expect(PREFIJOS_DE_ID.some((p) => ejemplo.startsWith(p))).toBe(false)
+      expect(PREFIJOS_DE_NOMBRE.some((p) => ejemplo.startsWith(p))).toBe(false)
+      expect(esProgramaDePrueba({ creadoPor: ejemplo, creadoEl: '2020-01-01T00:00:00Z' }, new Date())).toBe(false)
+    }
+    const usuarios = pasosDeLimpieza().find((p) => p.tabla === 'users')!
+    expect(usuarios.parametros[2]).toContain('eqb-%')
+  })
+
+  it('antigüedad · usuarios, grupos, materias e invitaciones solo caen con más de 1 h (una corrida en curso no se toca)', () => {
+    expect(HORAS_MINIMAS_DE_PRUEBA).toBe(1)
+    const conEdad = pasosDeLimpieza().filter((p) => p.tabla !== 'programas_compartidos')
+    expect(conEdad.map((p) => p.tabla).sort()).toEqual(['classroom_invitations', 'classrooms', 'teacher_programs', 'users'])
+    for (const p of conEdad) expect(p.condicion).toContain("created_at < now() - interval '1 hours'")
   })
 })
 

@@ -79,6 +79,38 @@ describe('SugerirAlCurso (CI3)', () => {
     expect(screen.getByText(/Sugeriste:/)).toBeTruthy()
   })
 
+  it('DE2 · las casillas de tema miden al menos 24 px (axe target-size) y su fila 44 px', () => {
+    montar()
+    for (const c of screen.getAllByRole('checkbox')) {
+      expect(c.className).toContain('size-6')
+      expect(c.className).not.toContain('size-5')
+      expect(c.closest('label')?.className).toContain('min-h-11')
+    }
+  })
+
+  describe('DE2 · el foco lo pone el componente (sin el rescate global de lib/foco-al-navegar, que acá no está montado)', () => {
+    it('después de guardar, el foco está en «Cambiar»', async () => {
+      pedirJson.mockResolvedValue({ data: { sugerencia: VIGENTE } })
+      montar()
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Límites' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Sugerir al curso' }))
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cambiar' })))
+    })
+
+    it('después de «Cambiar», el foco está en la primera casilla', async () => {
+      montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'] })
+      await userEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+      await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole('checkbox')[0]))
+    })
+
+    it('después de «Cancelar», el foco está en «Cambiar»', async () => {
+      montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'] })
+      await userEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cambiar' })))
+    })
+  })
+
   it('«Quitar» la saca en el momento y vuelve a las casillas', async () => {
     pedirJson.mockResolvedValue({ data: { ok: true } })
     montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'] })
@@ -99,7 +131,7 @@ describe('SugerirAlCurso (CI3)', () => {
 
     it('tras quitar aparece «Deshacer» (44 px, con el foco) y el PUT lleva los ids exactos con la fecha nueva', async () => {
       const deshacer = await quitarPrimero()
-      expect(document.activeElement).toBe(deshacer)
+      await waitFor(() => expect(document.activeElement).toBe(deshacer))
       expect(deshacer.className).toContain('min-h-11')
       pedirJson.mockResolvedValueOnce({ data: { sugerencia: { temas: ['Límites', 'Derivadas'], hasta: '2027-01-05T15:00:00.000Z' } } })
       await userEvent.click(deshacer)

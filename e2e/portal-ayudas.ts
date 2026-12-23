@@ -22,6 +22,9 @@ export async function recorrerPasos(
 ): Promise<string[]> {
   const { hasta, materias = [], carreras = CARRERAS_DEMO, alVer, tocar = (l: Locator) => l.click() } = opciones
   const vistas: string[] = []
+  // Con una sola carrera y un solo año, la portada muestra las materias directo (sin pasos): no hay nada que tocar.
+  await p.getByRole('heading', { level: 1 }).first().waitFor()
+  if (hasta && (await tarjeta(p, hasta).count()) && !(await botonDeCarrera(p, carreras[0]).count())) return [hasta]
   for (const c of carreras) {
     await tocar(botonDeCarrera(p, c))
     const cuantos = await p.getByRole('button', { name: ANIO }).count()

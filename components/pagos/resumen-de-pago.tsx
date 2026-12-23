@@ -34,7 +34,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
   useAlVolverDelCache(() => setPagando(false))
 
   // El pedido es un objeto nuevo en cada render del padre: la clave lo fija.
-  const clave = `${pedido.plan}|${pedido.forma}|${pedido.cantidad}`
+  const clave = `${pedido.plan}|${pedido.forma}|${pedido.cantidad}|${pedido.alcance ?? ''}`
   const pedidoRef = useUltimo(pedido)
   useEffect(() => {
     let vigente = true
@@ -74,11 +74,23 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
     const res = await pedirJson<{ url: string }>('/api/pagos/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...pedido, codigo: resumen?.codigo?.ok ? aplicado : '', ...(pideDeclaracion ? { declaracionAdulto: declaro } : {}) }),
+      body: JSON.stringify({ ...pedido, codigo: resumen?.codigo?.ok ? aplicado : '', ...(resumen?.cobro ? { montoEsperado: resumen.cobro.monto } : {}), ...(pideDeclaracion ? { declaracionAdulto: declaro } : {}) }),
     })
     if ('error' in res) {
-      setError(errorParaMostrar(res))
       setPagando(false)
+      if (res.codigo === 'monto_cambio') {
+        // COM3: el monto cambió: se vuelve a pedir el resumen (con el total nuevo) y se avisa; no se cobra nada.
+        setError(T.montoCambio)
+        void pedirJson<ResumenDelPago>('/api/pagos/resumen', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...pedidoRef.current, codigo: aplicado }),
+        }).then((nuevo) => {
+          if (!('error' in nuevo)) setResumen(nuevo.data)
+        })
+        return
+      }
+      setError(errorParaMostrar(res))
       return
     }
     window.location.assign(res.data.url)
@@ -115,6 +127,12 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
               <dd className="cuerpo-s text-logrado">−{formatearPesos(cobro.montoLista - cobro.monto)}</dd>
             </div>
           )}
+          {resumen?.descuentoInstituto ? (
+            <div className="flex justify-between gap-3" data-beneficio-instituto="">
+              <dt className="cuerpo-s text-logrado">{T.beneficioDelInstituto(resumen.descuentoInstituto)}</dt>
+              <dd className="cuerpo-s text-logrado">−{formatearPesos(cobro.montoLista - cobro.monto)}</dd>
+            </div>
+          ) : null}
           <div className="flex justify-between gap-3 border-t border-borde pt-2">
             <dt className="cuerpo font-bold text-texto">{T.total}</dt>
             <dd className="titulo-m text-texto" data-total={cobro.monto}>

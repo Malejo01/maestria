@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { headers } from 'next/headers'
 import { ArrowLeft } from 'lucide-react'
 import { notFound } from 'next/navigation'
+import { CalendarioDelInstituto } from '@/components/admin/instituciones/calendario-del-instituto'
 import { EditorDeInstitucion } from '@/components/admin/instituciones/editor-de-institucion'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { DocentesDelInstituto } from '@/components/admin/instituciones/docentes-del-instituto'
@@ -16,7 +17,7 @@ import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { institutoDeLosProgramas, obtenerInstitucion } from '@/lib/portal-institucion-server'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
 import { urlDelPedido } from '@/lib/sitio'
-import { ADMIN_INSTITUCIONES as T, TITULOS } from '@/lib/textos'
+import { ADMIN_INSTITUCIONES as T, INFORME_DEL_PILOTO, TITULOS } from '@/lib/textos'
 import { tituloDeAdmin } from '@/lib/titulos'
 
 export const metadata = { title: tituloDeAdmin(TITULOS.adminInstitucion) }
@@ -96,6 +97,12 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
             {T.vistaDocente}
           </Link>
         )}
+        {/* COM7 · El informe del piloto, imprimible, solo números. */}
+        {!faltaLa074 && (
+          <Link href={`/admin/instituciones/${inst.id}/informe`} className="cuerpo-s flex min-h-11 w-fit items-center font-semibold text-accion hover:underline" data-enlace-informe>
+            {INFORME_DEL_PILOTO.enlace}
+          </Link>
+        )}
       </header>
       {faltaLa074 ? (
         <p className="cuerpo-s text-flojo">{T.faltaMigracion}</p>
@@ -112,9 +119,12 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
             antesDeProgramas={comoVa ? <ComoVaElInstituto filas={comoVa} /> : null}
             programas={programas.map((p) => ({ id: p.id, nombre: p.nombre, carrera: p.carrera, nivel: p.nivel, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
           />
+          {/* COM4b · Las mesas y los cuatrimestres. Sin la 081 la sección avisa que falta; el calendario ficticio de un test llega por `inst`. */}
+          <CalendarioDelInstituto institucionId={inst.id} calendario={inst.calendario ?? []} conCalendario={inst.conCalendario !== false} />
           {docentesDelInst && docentesDelInst.invitaciones && docentesDelInst.docentes && !faltaLa074 && (
             <DocentesDelInstituto
               institucionId={inst.id}
+              origen={base}
               invitaciones={docentesDelInst.invitaciones.map((i) => ({ id: i.id, creada: fechaLargaAR(i.creadaEl), vence: fechaLargaAR(i.venceEl), vencida: i.estado === 'vencida' }))}
               docentes={docentesDelInst.docentes.map((d) => {
                 const esCoordinacion = d.rol === 'coordinacion'

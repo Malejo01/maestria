@@ -9,6 +9,8 @@ import {
   type ProgramaDelPortal,
 } from '@/lib/portal-institucion'
 import { cerrarCursosDeLosProgramas } from '@/lib/cursos-institucion-server'
+import { leerCalendario } from '@/lib/instituciones-calendario-server'
+import type { TurnoDelCalendario } from '@/lib/instituciones-calendario'
 import { captureRouteFailure } from '@/lib/observability'
 import { obtenerPublicadoPorSlug, type ProgramaCompartido } from '@/lib/programas-compartidos-server'
 import { slugValido } from '@/lib/programas-compartidos'
@@ -133,6 +135,53 @@ export async function portalDeLaMateria(programId: number): Promise<{ slug: stri
   }
 }
 
+/**
+ * COM4a · «Materia del instituto» (la condición de COM3): una materia personal cuyo programa compartido está asignado a un
+ * instituto con `portal_activo = TRUE`. Lo decide el servidor con el id, nunca el navegador. Sin la 074, null. No mira de quién
+ * es la materia ni la llave global del portal (vale igual para el invitado y para la cuenta).
+ */
+export async function institutoDeLaMateria(programId: number): Promise<{ id: number; slug: string; nombre: string } | null> {
+  if (!Number.isSafeInteger(programId) || programId <= 0) return null
+  if (!(await tieneLa074())) return null
+  try {
+    const [f] = (await sql`
+      SELECT i.id, i.slug, i.nombre
+      FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      JOIN instituciones i ON i.id = p.institucion_id
+      WHERE t.id = ${programId} AND t.personal = TRUE AND i.portal_activo = TRUE
+      LIMIT 1
+    `) as { id: number; slug: string | null; nombre: string }[]
+    return f ? { id: Number(f.id), slug: String(f.slug ?? ''), nombre: String(f.nombre) } : null
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return null
+    throw error
+  }
+}
+
+/**
+ * COM3 · ¿Esta materia personal es DE ESTE usuario y salió de un programa asignado a un instituto con el portal activo? Lo decide el
+ * servidor con el id de la materia (nunca el cuerpo del pedido). No mira la variable global del portal: el beneficio no depende de ella.
+ * false sin la 074 (tabla o columna que falta); otro error de la base se relanza.
+ */
+export async function materiaDelUsuarioEsDeUnInstitutoActivo(userId: string, materiaId: number): Promise<boolean> {
+  if (!userId || !Number.isSafeInteger(materiaId) || materiaId <= 0) return false
+  try {
+    const filas = (await sql`
+      SELECT t.id
+      FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      JOIN instituciones i ON i.id = p.institucion_id
+      WHERE t.id = ${materiaId} AND t.user_id = ${userId} AND t.personal = TRUE AND i.portal_activo = TRUE
+      LIMIT 1
+    `) as { id: number }[]
+    return filas.length > 0
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return false
+    throw error
+  }
+}
+
 /** BY5 · Una materia personal que alguien ya empezó desde la portada de un instituto. */
 export interface MateriaEmpezadaEnElPortal {
   id: number
@@ -246,8 +295,8 @@ export async function listarInstituciones(): Promise<InstitucionParaAdmin[] | 's
   }
 }
 
-/** Una institución por id, con los ids de sus programas asignados. null si no existe; 'sin_migracion' sin la 074. */
-export async function obtenerInstitucion(id: number): Promise<(InstitucionParaAdmin & { programaIds: number[] }) | null | 'sin_migracion'> {
+/** Una institución por id, con los ids de sus programas asignados y su calendario (COM4b: `[]` y `conCalendario: false` sin la 081). null si no existe; 'sin_migracion' sin la 074. */
+export async function obtenerInstitucion(id: number): Promise<(InstitucionParaAdmin & { programaIds: number[]; calendario: TurnoDelCalendario[]; conCalendario: boolean }) | null | 'sin_migracion'> {
   if (!Number.isSafeInteger(id) || id <= 0 || id > 2_147_483_647) return null
   try {
     const [f] = (await sql`
@@ -258,7 +307,8 @@ export async function obtenerInstitucion(id: number): Promise<(InstitucionParaAd
     `) as Record<string, unknown>[]
     if (!f) return null
     const ids = (await sql`SELECT id FROM programas_compartidos WHERE institucion_id = ${id} ORDER BY id LIMIT 500`) as { id: number }[]
-    return { ...institucionDesdeFila(f), programaIds: ids.map((r) => Number(r.id)) }
+    const { calendario, conCalendario } = await leerCalendario(id)
+    return { ...institucionDesdeFila(f), programaIds: ids.map((r) => Number(r.id)), calendario, conCalendario }
   } catch (error) {
     if (esFaltaDeMigracion(error)) return 'sin_migracion'
     throw error

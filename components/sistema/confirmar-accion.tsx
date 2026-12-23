@@ -54,7 +54,7 @@ export function ConfirmarAccion({
   /** A dónde vuelve el foco al cerrar (por defecto, al botón que abrió el diálogo). */
   alCerrarFoco?: (evento: Event) => void
   /** BZ5 · Un diálogo con dos caminos (quitar solo, o quitar y armar un link nuevo): el que confirma deja de ser el rojo y se ofrece como secundario neutro. */
-  confirmarComo?: 'destructivo' | 'secundario'
+  confirmarComo?: 'destructivo' | 'secundario' | 'principal'
   /** BZ5 · «Cancelar» sin peso (terciario) cuando hay una acción principal. */
   cancelarComo?: 'secundario' | 'terciario'
   /** BZ5 · La acción principal del diálogo, al final del pie (arriba en el celular). */

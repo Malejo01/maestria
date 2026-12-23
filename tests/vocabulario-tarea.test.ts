@@ -18,6 +18,7 @@ const RAIZ = process.cwd()
 
 /** Rutas de `lib/textos.ts` (o el principio de una ruta) que siguen diciendo «cuestionario», con el motivo. */
 export const EXCEPCIONES_DE_TEXTOS: Record<string, string> = {
+  'CUESTIONARIO_A_PANTALLA.etiqueta': 'Nombre accesible (aria-label) de la capa a pantalla completa donde el alumno resuelve; la docente solo la ve en vista previa.',
   'PORTAL_MATERIA.rehacerCuestionario': 'Botón de results-screen del invitado del portal (alumno): rehace el cuestionario que acaba de resolver.',
   // Generar
   'TEXTOS_SUELTOS.preparandoTuCuestionario': 'Pantalla de carga mientras se genera (loading-screen), también del lado del alumno.',

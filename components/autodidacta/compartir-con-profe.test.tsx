@@ -112,7 +112,7 @@ describe('CompartirConProfe (BR3)', () => {
       render(<CompartirConProfe materiaId={7} />)
       await userEvent.click(await screen.findByRole('button', { name: 'Cambiar' }))
       const titulo = screen.getByRole('heading', { name: 'Compartir con tu profe' })
-      expect(document.activeElement).toBe(titulo)
+      await waitFor(() => expect(document.activeElement).toBe(titulo))
       expect(screen.getByText(/No ve tus respuestas/)).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Sí' }).getAttribute('aria-pressed')).toBe('true')
     })
@@ -125,7 +125,7 @@ describe('CompartirConProfe (BR3)', () => {
       expect(screen.queryByRole('heading', { name: 'Compartir con tu profe' })).toBeNull()
       const aviso = screen.getByRole('status')
       expect(aviso.textContent).toMatch(/dejaste de compartir/)
-      expect(document.activeElement).toBe(aviso)
+      await waitFor(() => expect(document.activeElement).toBe(aviso))
     })
     it('«Dejarlo así» cierra sin guardar nada y devuelve el foco a «Cambiar»', async () => {
       yaContesto(true)

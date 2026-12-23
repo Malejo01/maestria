@@ -1,5 +1,6 @@
 import { UMBRAL_SABIDO } from '@/lib/autodidacta'
 import type { DecideNombre } from '@/lib/opiniones'
+import type { ResultadoDeExamen } from '@/lib/resultados-de-examen'
 
 /**
  * BR3 · Compartir el progreso con el profe: la parte pura (sin base).
@@ -67,6 +68,8 @@ export interface AlumnoCrudo {
   nombre: string | null
   fechaExamen: string | null
   archivada: boolean
+  /** COM6a (082): lo que contestó en «¿Cómo te fue?». Ausente o null: no contestó (o no hay 082). */
+  respuestaDeExamen?: ResultadoDeExamen | null
   consentimiento: Consentimiento
   /** Cuántos diagnósticos y prácticas hizo: un conteo, que se lee de todos. */
   diagnosticos: number
@@ -100,7 +103,7 @@ export function progresoPorUnidad(unidades: readonly UnidadBase[], resultados: r
   })
 }
 
-export type ComoTeFue = 'aprobo' | 'sin_respuesta' | null
+export type ComoTeFue = 'aprobo' | 'no_aprobo' | 'no_rindio' | 'sin_respuesta' | null
 
 export interface AlumnoQueComparte {
   nombre: string
@@ -133,6 +136,14 @@ export interface VistaDelPrograma {
   alumnos: AlumnoQueComparte[]
 }
 
+/** COM6a: la respuesta guardada manda; sin respuesta (o sin la 082), lo de siempre: archivada o examen pasado. */
+function comoTeFueDe(a: AlumnoCrudo, hoy: string): ComoTeFue {
+  if (a.respuestaDeExamen === 'aprobe') return 'aprobo'
+  if (a.respuestaDeExamen === 'no_aprobe') return 'no_aprobo'
+  if (a.respuestaDeExamen === 'no_rendi') return 'no_rindio'
+  return a.archivada ? 'aprobo' : a.fechaExamen && a.fechaExamen.slice(0, 10) < hoy ? 'sin_respuesta' : null
+}
+
 /** `hoy` en formato YYYY-MM-DD (Argentina). */
 export function armarVistaDelPrograma(unidades: readonly UnidadBase[], alumnos: readonly AlumnoCrudo[], hoy: string): VistaDelPrograma {
   const rindio = (a: AlumnoCrudo) => a.archivada || (a.fechaExamen !== null && a.fechaExamen.slice(0, 10) < hoy)
@@ -157,7 +168,7 @@ export function armarVistaDelPrograma(unidades: readonly UnidadBase[], alumnos: 
         practicas: a.practicas,
         progreso: progresoPorUnidad(unidades, a.resultados),
         ultimoUso: a.resultados.length ? a.resultados.map((r) => r.creadoEl).sort().at(-1) ?? null : null,
-        comoTeFue: a.archivada ? 'aprobo' : a.fechaExamen && a.fechaExamen.slice(0, 10) < hoy ? 'sin_respuesta' : null,
+        comoTeFue: comoTeFueDe(a, hoy),
       }))
       .sort((x, y) => x.nombre.localeCompare(y.nombre, 'es')),
   }

@@ -32,6 +32,7 @@ export const AI_BUCKETS = [
   'ayuda',
   'extraccion_examen',
   'importar_banco',
+  'banco_programa',
 ] as const
 export type AiBucket = (typeof AI_BUCKETS)[number]
 
@@ -135,6 +136,16 @@ export const AI_LIMITS: Record<AiBucket, Record<Exclude<AiActor, 'admin'>, Bucke
     guest: { perDay: 0, perHour: 0 },
     alumno: { perDay: 0, perHour: 0 },
     docente: { perDay: 10, perHour: 5 },
+  },
+  /**
+   * COM2c: armar el banco de preguntas de un programa compartido (scripts/armar-banco-del-programa.ts y el botón del admin).
+   * Solo lo arma el admin, que saltea el límite: el tope real es el del lote (`--max-usd` o `MAESTRIA_BANCO_TOPE_USD_POR_LOTE`).
+   * Cuenta en el pozo global y no en el de invitados, porque no es un invitado. Los demás roles, en 0.
+   */
+  banco_programa: {
+    guest: { perDay: 0, perHour: 0 },
+    alumno: { perDay: 0, perHour: 0 },
+    docente: { perDay: 0, perHour: 0 },
   },
 }
 

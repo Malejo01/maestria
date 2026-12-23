@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * AG · Un contenedor que se desplaza en horizontal y avisa cuando todavía hay
- * más a la derecha (una flecha, sin degradé: el sistema no los usa). La flecha
+ * más a la derecha (una flecha con un borde que corta lo que queda debajo, sin degradé ni máscara: el sistema no los usa; COM9d). La flecha
  * es sólo un indicio visual; el contenido sigue siendo alcanzable con teclado
  * y con el dedo.
  */
@@ -64,7 +64,7 @@ export function Desplazable({
         }}
         className={cn(
           // `relative`: lo posicionado adentro (el texto `sr-only` de una tabla) se contiene en el área que se desplaza y no ensancha la página.
-          'relative max-w-full overflow-x-auto',
+          'relative max-w-full overflow-x-auto scroll-pr-8',
           etiqueta && 'rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
           className,
         )}
@@ -78,7 +78,7 @@ export function Desplazable({
           aria-hidden="true"
           title={indicio}
           data-hay-mas
-          className="pointer-events-none absolute inset-y-0 right-0 flex w-7 items-center justify-center rounded-r-md bg-superficie-tarjeta text-texto-suave"
+          className="pointer-events-none absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-r-md border-l border-borde bg-superficie-tarjeta text-texto"
         >
           <ChevronRight className="size-4" strokeWidth={TRAZO_ICONO} />
         </span>

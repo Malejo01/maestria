@@ -25,6 +25,7 @@ export function PedirMateria({
   anioInicial,
   carreraInicial,
   yaEntro,
+  conAviso = false,
 }: {
   slug: string
   instituto: string
@@ -32,6 +33,8 @@ export function PedirMateria({
   anioInicial: number | null
   carreraInicial: string
   yaEntro: boolean
+  /** COM8a: con la migración 083 el formulario muestra la casilla «Avisame» (sin tildar). Sin ella, es el de siempre. */
+  conAviso?: boolean
 }) {
   const id = useId()
   const [nombre, setNombre] = useState('')
@@ -39,6 +42,7 @@ export function PedirMateria({
   const [carrera, setCarrera] = useState(carreras.includes(carreraInicial) ? carreraInicial : carreras.length === 1 ? carreras[0] : '')
   const [archivo, setArchivo] = useState<File | null>(null)
   const [email, setEmail] = useState('')
+  const [avisame, setAvisame] = useState(false)
   const [tuNombre, setTuNombre] = useState('')
   const [errores, setErrores] = useState<Errores>({})
   const [enviando, setEnviando] = useState(false)
@@ -88,6 +92,7 @@ export function PedirMateria({
       cuerpo.append('anio', anio)
       cuerpo.append('carrera', carrera)
       cuerpo.append('email', email.trim())
+      if (conAviso && avisame && email.trim()) cuerpo.append('avisame', 'true')
       cuerpo.append('file', archivo)
       const r = await fetch(`/api/i/${encodeURIComponent(slug)}/pedir-materia`, { method: 'POST', body: cuerpo })
       if (!r.ok) {
@@ -108,6 +113,7 @@ export function PedirMateria({
     setNombre('')
     setArchivo(null)
     setEmail('')
+    setAvisame(false)
     setErrores({})
     setListo(false)
   }
@@ -220,16 +226,38 @@ export function PedirMateria({
       <Campo
         id={`${id}-email`}
         etiqueta={T.email}
-        ayuda={T.emailAyuda}
+        ayuda={conAviso ? T.emailAyudaConCasilla : T.emailAyuda}
         name="email"
         type="email"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => {
+          setEmail(e.target.value)
+          // Sin un email escrito no hay a quién avisar: la casilla se destilda sola.
+          if (!e.target.value.trim()) setAvisame(false)
+        }}
         autoComplete="email"
         inputMode="email"
         maxLength={254}
         error={errores.email}
       />
+      {conAviso && (
+        <div className="flex flex-col gap-1">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0 accent-[var(--accion)]"
+              checked={avisame}
+              disabled={!email.trim() || enviando}
+              aria-describedby={`${id}-avisame-ayuda`}
+              onChange={(e) => setAvisame(e.target.checked)}
+            />
+            <span className="cuerpo-s font-semibold text-texto">{T.avisame}</span>
+          </label>
+          <p id={`${id}-avisame-ayuda`} className="nota text-texto-suave">
+            {T.avisameAyuda}
+          </p>
+        </div>
+      )}
       {errores.general && (
         <p role="alert" className="cuerpo-s text-flojo">
           {errores.general}

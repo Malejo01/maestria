@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CONSENTIMIENTO_CURSO_VERSION } from './cursos-institucion'
 
-const { sqlMock, la076 } = vi.hoisted(() => ({ sqlMock: vi.fn(), la076: { hay: false, error: false } }))
+const { sqlMock, la076, respuestasDeExamen } = vi.hoisted(() => ({ sqlMock: vi.fn(), la076: { hay: false, error: false }, respuestasDeExamen: vi.fn() }))
+vi.mock('@/lib/resultados-de-examen-server', () => ({ leerRespuestasDeExamen: respuestasDeExamen }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/cursos-institucion-server', () => ({
   tieneLa076: async () => {
@@ -20,6 +21,8 @@ beforeEach(() => {
   sqlMock.mockReset()
   la076.hay = false
   la076.error = false
+  respuestasDeExamen.mockReset()
+  respuestasDeExamen.mockResolvedValue(new Map())
 })
 
 describe('BR3 · consentimiento en la base', () => {
@@ -266,5 +269,42 @@ describe('BZ2 · leerConsentimiento con los cursos del instituto', () => {
     sqlMock.mockResolvedValueOnce([base])
     expect(await leerConsentimiento('u1', 7)).toMatchObject({ curso: null, ocultaLaCasillaDeBR3: false })
     expect(sqlMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('COM6a · la respuesta de «¿Cómo te fue?» en la vista del programa', () => {
+  const COMPARTE = { id: 1, user_id: 'a', fecha_examen: '2026-12-01', status: 'active', compartir_con_profe: true, compartido_en: '2026-12-01T00:00:00Z', retirado_en: null, name: 'Alumna Ficticia', n_diagnosticos: 1, n_practicas: 2 }
+  const NO_COMPARTE = { ...COMPARTE, id: 2, user_id: 'b', compartir_con_profe: false, compartido_en: null, name: null }
+  it('con la 082, «no aprobé» sin archivar no sale como «aprobó»; y solo se pide de quienes comparten', async () => {
+    respuestasDeExamen.mockResolvedValue(new Map([[1, [{ turno: '2026-12-01', resultado: 'no_aprobe' }]]]))
+    sqlMock.mockResolvedValueOnce([COMPARTE, NO_COMPARTE]).mockResolvedValueOnce([])
+    const v = await leerVistaDelPrograma(3, [], new Date('2026-12-11T15:00:00Z'))
+    if (v === 'sin_migracion') throw new Error('no debía')
+    expect(v.alumnos[0].comoTeFue).toBe('no_aprobo')
+    expect(respuestasDeExamen).toHaveBeenCalledWith([1])
+  })
+  it('sin respuesta (o sin la 082) sigue saliendo de archivada y del examen pasado', async () => {
+    sqlMock.mockResolvedValueOnce([{ ...COMPARTE, status: 'archived' }]).mockResolvedValueOnce([])
+    const v = await leerVistaDelPrograma(3, [], new Date('2026-12-11T15:00:00Z'))
+    if (v === 'sin_migracion') throw new Error('no debía')
+    expect(v.alumnos[0].comoTeFue).toBe('aprobo')
+  })
+})
+
+describe('COM6a · una respuesta de un turno viejo no pisa la fecha nueva', () => {
+  const FILA = { id: 1, user_id: 'a', fecha_examen: '2027-02-10', status: 'active', compartir_con_profe: true, compartido_en: '2026-12-01T00:00:00Z', retirado_en: null, name: 'Alumna Ficticia', n_diagnosticos: 1, n_practicas: 2 }
+  it('«no aprobé» del 1/12 no cuenta cuando la fecha del examen ya es el 10/2', async () => {
+    respuestasDeExamen.mockResolvedValue(new Map([[1, [{ turno: '2026-12-01', resultado: 'no_aprobe' }]]]))
+    sqlMock.mockResolvedValueOnce([FILA]).mockResolvedValueOnce([])
+    const v = await leerVistaDelPrograma(3, [], new Date('2026-12-11T15:00:00Z'))
+    if (v === 'sin_migracion') throw new Error('no debía')
+    expect(v.alumnos[0].comoTeFue).toBeNull()
+  })
+  it('la respuesta del turno actual sí cuenta, aunque haya otra más vieja', async () => {
+    respuestasDeExamen.mockResolvedValue(new Map([[1, [{ turno: '2026-12-01', resultado: 'no_aprobe' }, { turno: '2027-02-10', resultado: 'aprobe' }]]]))
+    sqlMock.mockResolvedValueOnce([FILA]).mockResolvedValueOnce([])
+    const v = await leerVistaDelPrograma(3, [], new Date('2026-12-11T15:00:00Z'))
+    if (v === 'sin_migracion') throw new Error('no debía')
+    expect(v.alumnos[0].comoTeFue).toBe('aprobo')
   })
 })

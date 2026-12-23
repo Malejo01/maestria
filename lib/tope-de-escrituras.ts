@@ -70,8 +70,8 @@ export function esLinkPersonal(metodo: string, pathname: string): boolean {
 }
 
 /**
- * BZ2 · El link de un curso del instituto (`/i/<slug>/c/<token>`): una lectura que consulta la base por el hash del token. 60 por
- * hora por IP (un instituto comparte wifi y cada alumno lo abre una o dos veces), contador propio. Con 256 bits no hay nada que
+ * BZ2 · El link de un curso del instituto (`/i/<slug>/c/<token>`): una lectura que consulta la base por el hash del token. COM1b: 200 por
+ * hora por IP (un curso de 90 son 90 × 2 + 1 = 181 vistas; un instituto comparte wifi y cada alumno lo abre una o dos veces), contador propio. Con 256 bits no hay nada que
  * adivinar; el tope es contra el martilleo.
  */
 export function esLinkDeCurso(metodo: string, pathname: string): boolean {
@@ -82,7 +82,7 @@ const REGLA_UNIRSE: ReglaDeTope = { grupo: 'unirse', max: 300, ventanaMs: HORA, 
 /** Misma regla, otro contador (el `grupo` separa las cuentas). */
 const REGLA_VISTA_PREVIA: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'vista-previa' }
 const REGLA_LINK_PERSONAL: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'link-personal', max: 60, mensaje: TOPES.vasMuyRapido }
-const REGLA_LINK_DE_CURSO: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'link-de-curso', max: 60, mensaje: TOPES.vasMuyRapido }
+const REGLA_LINK_DE_CURSO: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'link-de-curso', max: 200, mensaje: TOPES.vasMuyRapido }
 const REGLA_INFORME: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'informe', mensaje: TOPES.vasMuyRapido }
 
 /** Qué regla le toca a un pedido, o null si es una lectura (salvo la vista previa del grupo) o una ruta exenta. */
@@ -97,8 +97,8 @@ export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean
 
   // Probar códigos de grupo a ciegas lo frena `classroom-guest-cap`; acá el tope es ancho para una escuela con varios cursos tras un mismo wifi.
   if (pathname === '/api/classrooms/join') return REGLA_UNIRSE
-  // BV4: entrar con el nombre crea una fila en `users` por pedido: 60 por hora por IP (un wifi de instituto comparte IP).
-  if (/^\/api\/i\/[^/]+\/entrar$/.test(pathname)) return { grupo: 'portal-entrar', max: 60, ventanaMs: HORA, soloPorIp: true, mensaje: PORTAL.errores.tope }
+  // BV4: entrar con el nombre crea una fila en `users` por pedido: 150 por hora por IP (COM1a: un curso de 90 + los que vuelven + otro curso de 30 = 129, redondeado a 150; un wifi de instituto comparte IP). Sin el portal prendido la ruta da 404 y no escribe.
+  if (/^\/api\/i\/[^/]+\/entrar$/.test(pathname)) return { grupo: 'portal-entrar', max: 150, ventanaMs: HORA, soloPorIp: true, mensaje: PORTAL.errores.tope }
   if (esDe(pathname, '/api/avisos-mail/baja')) return { grupo: 'baja', max: 30, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.vasMuyRapido }
   // Crear checkouts de pago: un puñado por hora alcanza.
   if (esDe(pathname, '/api/pagos')) return { grupo: 'pagos', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }

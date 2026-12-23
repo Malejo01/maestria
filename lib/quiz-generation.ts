@@ -366,9 +366,9 @@ Un cuestionario de puro verdadero o falso se aprueba adivinando la mitad; las de
 y las de opción múltiple con casos obligan a usar el concepto. Si un tema te resulta difícil de
 plantear como respuesta corta, planteá un caso breve y pedí el concepto que lo explica.`
 
-function shuffleInPlace<T>(arr: T[]): T[] {
+function shuffleInPlace<T>(arr: T[], azar: () => number = Math.random): T[] {
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = Math.floor(azar() * (i + 1))
     ;[arr[i], arr[j]] = [arr[j], arr[i]]
   }
   return arr
@@ -377,7 +377,7 @@ function shuffleInPlace<T>(arr: T[]): T[] {
 /** Shuffles options + remaps correctAnswer for multiple_choice (and
  *  correctAnswers for multiple_response, F2) — every other type has no
  *  options array to shuffle, so it passes through as-is. */
-function shuffleAndRenumber(question: GeneratedQuestion, newId: string): GeneratedQuestion {
+export function shuffleAndRenumber(question: GeneratedQuestion, newId: string, azar: () => number = Math.random): GeneratedQuestion {
   // F7: la calculada sortea sus valores acá (ya pasó por la validación) y
   // queda con la plantilla, los valores y la correcta.
   if (question.type === 'calculated') {
@@ -386,7 +386,7 @@ function shuffleAndRenumber(question: GeneratedQuestion, newId: string): Generat
   }
   if (question.type === 'multiple_response') {
     const conIndice = question.options.map((text: string, index: number) => ({ text, index }))
-    shuffleInPlace(conIndice)
+    shuffleInPlace(conIndice, azar)
     const correctas = new Set<number>(question.correctAnswers)
     return {
       ...question,
@@ -400,7 +400,7 @@ function shuffleAndRenumber(question: GeneratedQuestion, newId: string): Generat
   }
 
   const optionsWithIndex = question.options.map((text: string, index: number) => ({ text, index }))
-  shuffleInPlace(optionsWithIndex)
+  shuffleInPlace(optionsWithIndex, azar)
 
   const newOptions = optionsWithIndex.map((o: { text: string }) => o.text)
   const newCorrectAnswer = optionsWithIndex.findIndex((o: { index: number }) => o.index === question.correctAnswer)

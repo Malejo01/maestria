@@ -31,7 +31,11 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
   const [programaId, setProgramaId] = useState('')
   const [errorDeCrear, setErrorDeCrear] = useState<string | null>(null)
   const [creando, setCreando] = useState(false)
-  const [ocupadoLink, setOcupadoLink] = useState<number | null>(null)
+  const [ocupados, setOcupados] = useState<ReadonlySet<number>>(new Set())
+  /** La última renovación pedida por curso: la respuesta que vuelve y no es esa se descarta. */
+  const ultimoPedido = useRef<Record<number, number>>({})
+  /** El curso cuyo link recién renovado recibe el foco (un objeto nuevo en cada renovación). */
+  const [enfocar, setEnfocar] = useState<{ id: number; destino: 'campo' | 'boton' } | null>(null)
   const [errorDeLink, setErrorDeLink] = useState<{ id: number; texto: string } | null>(null)
   const [aCerrar, setACerrar] = useState<CursoDeLaDocente | null>(null)
   const [cerrando, setCerrando] = useState(false)
@@ -44,6 +48,8 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
   const idNombre = useId()
   const idPrograma = useId()
   const idCrear = useId()
+  const idTitulo = useId()
+  const tituloDe = (id: number) => `${idTitulo}-${id}`
   const urlDe = (slug: string, token: string) => `${window.location.origin}/i/${slug}/c/${token}`
 
   // P0-1: al crear, el foco va al link nuevo (su onFocus lo selecciona) y se lo lleva a la vista.
@@ -54,6 +60,23 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
     campo.focus()
     campo.scrollIntoView?.({ block: 'center' })
   }, [nuevoId])
+
+  const campoDe = (id: number) => document.querySelector<HTMLInputElement>(`[data-curso="${id}"] input[readonly]`)
+
+  const botonNuevoDe = (id: number) => document.querySelector<HTMLButtonElement>(`[data-curso="${id}"] [data-nuevo-link]`)
+
+  useEffect(() => {
+    if (enfocar === null) return
+    const boton = botonNuevoDe(enfocar.id)
+    // El foco solo se mueve si está en el botón de ese curso o en `body` (el botón deshabilitado lo pierde): si ya está en otro control, no se toca.
+    const activo = document.activeElement
+    if (activo && activo !== document.body && activo !== boton) return
+    if (enfocar.destino === 'boton') return boton?.focus()
+    const campo = campoDe(enfocar.id)
+    if (!campo) return
+    campo.focus()
+    campo.scrollIntoView?.({ block: 'center' })
+  }, [enfocar])
 
   function enfocarElCampoInvalido(idDelCampo: string) {
     document.getElementById(idDelCampo)?.focus()
@@ -88,8 +111,11 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
   }
 
   async function renovar(curso: CursoDeLaDocente) {
-    setOcupadoLink(curso.id)
-    setErrorDeLink(null)
+    const pedido = (ultimoPedido.current[curso.id] ?? 0) + 1
+    ultimoPedido.current[curso.id] = pedido
+    setOcupados((previos) => new Set(previos).add(curso.id))
+    setErrorDeLink((previo) => (previo?.id === curso.id ? null : previo))
+    setAviso('')
     setCopiado(null)
     setNuevoId(null)
     const res = await pedirJson<{ token: string; slug: string; venceEl: string }>(`/api/teacher/institucion/cursos/${curso.id}`, {
@@ -97,18 +123,31 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ accion: 'renovar_link' }),
     })
-    setOcupadoLink(null)
-    if ('error' in res) return setErrorDeLink({ id: curso.id, texto: T.docente.link.error })
+    if (ultimoPedido.current[curso.id] !== pedido) return
+    setOcupados((previos) => {
+      const sig = new Set(previos)
+      sig.delete(curso.id)
+      return sig
+    })
+    if ('error' in res) {
+      setErrorDeLink({ id: curso.id, texto: T.docente.link.error })
+      return setEnfocar({ id: curso.id, destino: 'boton' })
+    }
     setLinks((previos) => ({ ...previos, [curso.id]: { url: urlDe(res.data.slug, res.data.token), vence: fechaLargaAR(res.data.venceEl) } }))
     setCursos((previos) => previos.map((c) => (c.id === curso.id ? { ...c, linkVigente: true, venceEl: res.data.venceEl } : c)))
+    setAviso(T.docente.link.listo)
+    setEnfocar({ id: curso.id, destino: 'campo' })
   }
 
   async function copiar(id: number, url: string) {
     try {
       await navigator.clipboard.writeText(url)
       setCopiado(id)
+      setAviso(T.docente.link.copiado)
     } catch {
       setCopiado(null)
+      setAviso('')
+      campoDe(id)?.focus()
     }
   }
 
@@ -153,7 +192,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
         )}
       </section>
 
-      <div role="status" className="cuerpo-s text-texto empty:sr-only">{aviso}</div>
+      <div role="status" className="sr-only">{aviso}</div>
 
       {cursos.length === 0 ? (
         <EstadoVacio titulo={T.docente.vacio.titulo} detalle={T.docente.vacio.detalle} nivel="h2" />
@@ -167,7 +206,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
             return (
               <li key={curso.id} className={cn('space-y-3 rounded-lg border p-4', reciente ? 'border-accion-tenue-borde bg-accion-tenue' : 'border-borde bg-superficie-tarjeta')} data-curso={curso.id} data-curso-nuevo={reciente ? '' : undefined}>
                 <div className="min-w-0">
-                  <h2 className="cuerpo-l break-words wrap-anywhere text-texto">{curso.nombre}</h2>
+                  <h2 id={tituloDe(curso.id)} className="cuerpo-l break-words wrap-anywhere text-texto">{curso.nombre}</h2>
                   <p className="nota break-words text-texto-suave">{curso.programa}</p>
                 </div>
                 {link ? (
@@ -175,7 +214,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
                     <p className="cuerpo-s text-texto">{T.docente.link.listo}</p>
                     <input ref={reciente ? campoDelLink : undefined} readOnly value={link.url} aria-label={T.docente.link.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full min-w-0 rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
                     <p className="nota text-texto-suave">{T.docente.link.vigente(link.vence)}</p>
-                    <Boton variante="principal" onClick={() => void copiar(curso.id, link.url)}>
+                    <Boton variante="principal" aria-describedby={tituloDe(curso.id)} onClick={() => void copiar(curso.id, link.url)}>
                       {copiado === curso.id ? T.docente.link.copiado : T.docente.link.copiar}
                     </Boton>
                   </div>
@@ -203,10 +242,10 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
                       <Link href={`/teacher/institucion/seguimiento?curso=${curso.id}#sugerir`} aria-label={T.docente.sugerencia.deNuevoDe(curso.nombre)}>{T.docente.sugerencia.deNuevo}</Link>
                     </Boton>
                   )}
-                  <Boton variante="secundario" disabled={ocupadoLink === curso.id} onClick={() => void renovar(curso)}>
-                    {ocupadoLink === curso.id ? T.docente.link.generando : T.docente.link.nuevo}
+                  <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} data-nuevo-link disabled={ocupados.has(curso.id)} onClick={() => void renovar(curso)}>
+                    {ocupados.has(curso.id) ? T.docente.link.generando : T.docente.link.nuevo}
                   </Boton>
-                  <Boton variante="secundario" onClick={() => setACerrar(curso)}>{T.docente.cerrar.boton}</Boton>
+                  <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} onClick={() => setACerrar(curso)}>{T.docente.cerrar.boton}</Boton>
                 </div>
               </li>
             )
