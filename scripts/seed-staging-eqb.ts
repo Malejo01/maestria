@@ -67,6 +67,11 @@ function corta(id: string, tema: { id: string; name: string }, texto: string, ac
 
 type Tema = { id: string; name: string }
 
+/** La selección que se fija en `respuestas_reveladas` (057), con la forma de la app (`{ type, value }`). */
+export function seleccionDelSeed(p: { type?: unknown }, value: number | string) {
+  return { type: String(p.type), value }
+}
+
 const RUBRICA = [{ criterio: 'Explica el procedimiento paso a paso' }, { criterio: 'Usa el vocabulario del tema' }, { criterio: 'Llega a una conclusión justificada' }]
 function ensayo(id: string, tema: Tema, texto: string, guia: string): Pregunta {
   return { id, type: 'essay', topic: tema.id, topicName: tema.name, question: texto, rubrica: RUBRICA, explanation: guia }
@@ -332,7 +337,7 @@ async function main() {
                VALUES ($1, $2, $3, 1, $4::jsonb, $5, $6) ON CONFLICT DO NOTHING`
             : `INSERT INTO respuestas_reveladas (user_id, assignment_id, question_id, intento_clave, seleccion, is_correct)
                VALUES ($1, $2, $3, 1, $4::jsonb, $5) ON CONFLICT DO NOTHING`,
-          [r.userId, r.asignacionId, String(f.p.id), JSON.stringify({ selectedText: payload.selectedText }), f.ok, ...(hay070 ? [payload.correccionIa?.feedback ?? null] : [])],
+          [r.userId, r.asignacionId, String(f.p.id), JSON.stringify(seleccionDelSeed(f.p, payload.selectedText)), f.ok, ...(hay070 ? [payload.correccionIa?.feedback ?? null] : [])],
         )
       }
     }
@@ -466,7 +471,7 @@ async function main() {
       const preg = pL.tarea2[0]
       await q(
         `INSERT INTO respuestas_reveladas (user_id, assignment_id, question_id, intento_clave, seleccion, is_correct) VALUES ($1, $2, $3, 1, $4::jsonb, $5) ON CONFLICT DO NOTHING`,
-        [alumnosL[i].id, asg2, String(preg.id), JSON.stringify({ selectedIndex: 1 }), Number(preg.correctAnswer) === 1],
+        [alumnosL[i].id, asg2, String(preg.id), JSON.stringify(seleccionDelSeed(preg, 1)), Number(preg.correctAnswer) === 1],
       )
     }
   }
@@ -577,7 +582,10 @@ async function main() {
   console.log(JSON.stringify(salida, null, 2))
 }
 
-main().catch((error) => {
-  console.error('✖', error instanceof Error ? error.message : error)
-  process.exit(1)
-})
+// Sólo al ejecutarlo: el test importa los helpers sin sembrar nada.
+if (/seed-staging-eqb\.ts$/.test((process.argv[1] ?? '').replace(/\\/g, '/')) && !process.env.VITEST) {
+  main().catch((error) => {
+    console.error('✖', error instanceof Error ? error.message : error)
+    process.exit(1)
+  })
+}
