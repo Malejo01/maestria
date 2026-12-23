@@ -5,6 +5,7 @@ import {
   validarAlta,
   type FormularioDeAlta,
   type MateriaDelDocente,
+  revisarCurso,
 } from '@/lib/agregar-alumno'
 import { PREPARACION_VACIA } from '@/lib/preparacion'
 
@@ -183,5 +184,19 @@ describe('validarAlta (AE2)', () => {
   it('devuelve todos los errores juntos, no solo el primero', () => {
     const e = errores({ ...base, nombre: '', materia: null })
     expect(e).toMatchObject({ nombre: expect.any(String), materia: expect.any(String) })
+  })
+})
+
+describe('revisarCurso (EQB28.1)', () => {
+  const dos = [{ id: 1 }, { id: 2 }]
+  it('con dos o más hay que elegir; con uno o ninguno, no', () => {
+    expect(revisarCurso(dos, null).ok).toBe(false)
+    expect(revisarCurso([{ id: 1 }], null)).toEqual({ ok: true, id: null })
+    expect(revisarCurso([], null)).toEqual({ ok: true, id: null })
+  })
+  it('sólo vale un curso de la lista', () => {
+    expect(revisarCurso(dos, 2)).toEqual({ ok: true, id: 2 })
+    expect(revisarCurso(dos, 9).ok).toBe(false)
+    expect(revisarCurso([], 9).ok).toBe(false)
   })
 })

@@ -44,6 +44,8 @@ interface Grupo {
   status: 'open' | 'closed'
   teacher_program_id: number
   member_count: number
+  /** Miembros más invitados que todavía no entraron: el mismo número que «Alumnos (n)» en la página del curso. */
+  student_count?: number
 }
 
 interface ShareQuizDialogProps {
@@ -110,6 +112,8 @@ function ShareQuizDialogConEstado({
   const modalidadDelDialogo = planCargado ? (planDelDocente?.plan?.modalidad === 'particular' ? 'particular' : 'curso') : null
   const [grupos, setGrupos] = useState<Grupo[] | null>(null)
   const [grupoId, setGrupoId] = useState<number | null>(null)
+  // EQB28.1 · El curso desde el que se abrió, fijo por apertura: que la URL cambie con el diálogo abierto no borra lo elegido.
+  const [grupoDeLaApertura] = useState(grupoInicial)
   // EQB23.2 · null: todavía no se sabe (o no se pudo leer); [] es «no hay ningún alumno ni invitación en la materia».
   const [alumnos, setAlumnos] = useState<{ nombre: string }[] | null>(null)
   // CG7c · null: no tocó el desplegable (se abre solo si hay aviso de «Ya está en…»); true/false: lo que eligió.
@@ -205,7 +209,8 @@ function ShareQuizDialogConEstado({
 
         if (!vigente()) return
         setGrupos(deLaMateria)
-        const elegido = deLaMateria.find((g) => g.id === grupoInicial) ?? deLaMateria[0]
+        // EQB28.1 · Con dos o más abiertos y sin venir de uno, no se elige por la docente.
+        const elegido = deLaMateria.find((g) => g.id === grupoDeLaApertura) ?? (deLaMateria.length === 1 ? deLaMateria[0] : null)
         setGrupoId(elegido?.id ?? null)
         setAlumnos(listado ? deEstaMateria.map((alumno) => ({ nombre: alumno.nombre })) : null)
       } catch {
@@ -215,11 +220,13 @@ function ShareQuizDialogConEstado({
         }
       }
     },
-    [materiaId, grupoInicial],
+    [materiaId, grupoDeLaApertura],
   )
   useCargaInicial(preparar, { activo: open && Boolean(materiaId) })
 
   const grupo = useMemo(() => grupos?.find((g) => g.id === grupoId) ?? null, [grupos, grupoId])
+  // EQB28.1 · Hay varios cursos abiertos y todavía no eligió ninguno.
+  const faltaElegirGrupo = grupos !== null && grupos.length > 1 && !grupo
   const link = grupo ? `${window.location.origin}/aula/${grupo.join_code}` : ''
   // CG6 · El grupo elegido ya tiene esta tarea: se avisa antes de mandarla de nuevo (el servidor no cambia: pisa fechas e intentos).
   const enLaLista = yaMandadaAlGrupo(quiz?.mandadas, grupo?.id ?? null)
@@ -526,7 +533,7 @@ function ShareQuizDialogConEstado({
 
             {/* Con un solo grupo no hay nada que elegir: no se pregunta. */}
             {grupos && grupos.length > 1 && (
-              <fieldset>
+              <fieldset aria-describedby={faltaElegirGrupo ? `${id}-sin-grupo` : undefined}>
                 <legend className={ETIQUETA}>{v(T.mandar.grupo)}</legend>
                 <div className="flex flex-wrap gap-2">
                   {grupos.map((opcion) => (
@@ -538,11 +545,28 @@ function ShareQuizDialogConEstado({
                       onClick={() => setGrupoId(opcion.id)}
                     >
                       {opcion.name}
-                      <span className="nota font-normal text-texto-suave">{T.mandar.alumnos(opcion.member_count)}</span>
+                      <span className="nota font-normal text-texto-suave">{T.mandar.alumnos(opcion.student_count ?? opcion.member_count)}</span>
                     </Boton>
                   ))}
                 </div>
               </fieldset>
+            )}
+
+            {/* EQB28.1b · La región viva queda montada desde que carga y recibe el texto después: así se anuncia. */}
+            {!grupo && (
+              <div
+                className={faltaElegirGrupo ? 'sticky -bottom-6 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3' : 'sr-only'}
+                data-pie-de-mandar={faltaElegirGrupo ? '' : undefined}
+              >
+                {faltaElegirGrupo && (
+                  <Boton ancho disabled aria-describedby={`${id}-sin-grupo`}>
+                    {T.mandar.boton}
+                  </Boton>
+                )}
+                <p id={`${id}-sin-grupo`} role="status" className="nota text-texto-suave">
+                  {faltaElegirGrupo ? v(T.mandar.elegirGrupo) : null}
+                </p>
+              </div>
             )}
 
             {grupo && (

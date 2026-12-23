@@ -9,6 +9,8 @@ const m = vi.hoisted(() => ({
   insertarInvitacion: vi.fn(),
   tieneLa051: vi.fn(),
   asegurarGrupoDe: vi.fn(),
+  gruposAbiertosDe: vi.fn(),
+  leerModalidad: vi.fn(),
   bloqueoParaSumarAlumno: vi.fn(),
   orden: [] as string[],
 }))
@@ -20,7 +22,8 @@ vi.mock('@/lib/alumnos-docente-server', () => ({
 }))
 vi.mock('@/lib/materia-pendiente-server', () => ({ crearMateriaPendiente: m.crearMateriaPendiente }))
 vi.mock('@/lib/preparacion-server', () => ({ insertarInvitacion: m.insertarInvitacion, tieneLa051: m.tieneLa051 }))
-vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.asegurarGrupoDe }))
+vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.asegurarGrupoDe, gruposAbiertosDe: m.gruposAbiertosDe }))
+vi.mock('@/lib/modalidad-server', () => ({ leerModalidad: m.leerModalidad }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaSumarAlumno: m.bloqueoParaSumarAlumno }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
@@ -44,6 +47,8 @@ beforeEach(() => {
   m.getTeacherViewer.mockResolvedValue({ id: 'docente', email: 'docente@example.com' })
   m.tieneLa051.mockResolvedValue(true)
   m.leerMateriasDelDocente.mockResolvedValue(MATERIAS)
+  m.gruposAbiertosDe.mockResolvedValue([])
+  m.leerModalidad.mockResolvedValue('curso')
   m.bloqueoParaSumarAlumno.mockImplementation(async () => {
     m.orden.push('cupo')
     return null
@@ -178,5 +183,50 @@ describe('POST /api/teacher/alumnos (AE2)', () => {
     expect(res.status).toBe(403)
     expect(m.tieneLa051).not.toHaveBeenCalled()
     expect(m.insertarInvitacion).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/teacher/alumnos (EQB28.1: el curso lo elige la docente)', () => {
+  const A = { id: 40, nombre: '3.º A', codigo: 'AAA111' }
+  const B = { id: 41, nombre: '3.º B', codigo: 'BBB222' }
+
+  it('con 2 cursos abiertos y sin curso: 400, sin crear nada', async () => {
+    m.gruposAbiertosDe.mockResolvedValue([A, B])
+    const res = await pedir(existente)
+    expect(res.status).toBe(400)
+    expect((await res.json()).errores).toHaveProperty('curso')
+    expect(m.asegurarGrupoDe).not.toHaveBeenCalled()
+    expect(m.insertarInvitacion).not.toHaveBeenCalled()
+    expect(m.gruposAbiertosDe).toHaveBeenCalledWith('docente', 10)
+  })
+
+  it('con el curso elegido va a ése', async () => {
+    m.gruposAbiertosDe.mockResolvedValue([A, B])
+    const res = await pedir({ ...existente, grupoId: 41 })
+    expect(res.status).toBe(200)
+    expect(m.insertarInvitacion).toHaveBeenCalledWith(41, 'Juan Prueba', '', expect.anything())
+    expect((await res.json()).grupo).toEqual(B)
+  })
+
+  it('un curso ajeno o cerrado (no está entre los abiertos de la docente): 400', async () => {
+    m.gruposAbiertosDe.mockResolvedValue([A])
+    const res = await pedir({ ...existente, grupoId: 999 })
+    expect(res.status).toBe(400)
+    expect(m.asegurarGrupoDe).not.toHaveBeenCalled()
+    expect(m.insertarInvitacion).not.toHaveBeenCalled()
+  })
+
+  it('un curso con una materia nueva no tiene sentido: 400', async () => {
+    const res = await pedir({ ...nueva, grupoId: 40 })
+    expect(res.status).toBe(400)
+    expect(m.crearMateriaPendiente).not.toHaveBeenCalled()
+  })
+
+  it('particular con 2 grupos: como antes, sin pedir curso', async () => {
+    m.gruposAbiertosDe.mockResolvedValue([A, B])
+    m.leerModalidad.mockResolvedValue('particular')
+    const res = await pedir(existente)
+    expect(res.status).toBe(200)
+    expect(m.asegurarGrupoDe).toHaveBeenCalledWith('docente', 10)
   })
 })
