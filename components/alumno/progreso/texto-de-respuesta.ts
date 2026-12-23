@@ -8,10 +8,12 @@ export function formatAttemptAnswerText(answer: AttemptAnswer, which: 'selected'
   const payload = answer.answer_payload ?? {}
   // Ronda T · F2 a F7: los tipos como en Moodle (también guardados como respuesta corta, sin la 042).
   const moodle = respuestaGuardadaEnTexto(answer.question_type, payload)
-  if (moodle) return which === 'selected' ? moodle.elegido : moodle.correcto
+  // AL0: con intentos por delante la clave no viene: la «correcta» es '' (quien dibuja no muestra la línea).
+  if (moodle) return which === 'selected' ? moodle.elegido : Array.isArray(payload.acceptedAnswers) ? moodle.correcto : ''
   switch (answer.question_type) {
     case 'true_false': {
       const value = which === 'selected' ? payload.selectedAnswer : payload.correctAnswer
+      if (which === 'correct' && value === undefined) return ''
       return value ? 'Verdadero' : 'Falso'
     }
     case 'numeric': {

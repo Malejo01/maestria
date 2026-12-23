@@ -59,72 +59,78 @@ export function DetalleDelIntento({
 
   return (
     <ol role="list" className="flex flex-col gap-3">
-      {respuestas.map((respuesta, i) => (
-        <li key={respuesta.id}>
-          {esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? (
-            // W5: el ensayo, en corrección o con la devolución del docente.
-            <EnsayoEnHistorial numero={i + 1} consigna={respuesta.question_text} payload={respuesta.answer_payload ?? {}} />
-          ) : (
-            <div
-              className={cn(
-                'rounded-md border p-3',
-                respuesta.is_correct ? 'border-logrado bg-logrado-fondo' : 'border-flojo bg-flojo-fondo',
-              )}
-            >
-              <div className="flex items-start gap-2">
-                {respuesta.is_correct ? (
-                  <CheckCircle role="img" aria-label={MI_PROGRESO.bien} className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />
-                ) : (
-                  <XCircle role="img" aria-label={MI_PROGRESO.mal} className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+      {respuestas.map((respuesta, i) => {
+        // AL0: vacía cuando la clave no viene: ni «Correcta:» ni explicación (la IA la diría).
+        const correcta = esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? '' : formatAttemptAnswerText(respuesta, 'correct')
+        return (
+          <li key={respuesta.id}>
+            {esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? (
+              // W5: el ensayo, en corrección o con la devolución del docente.
+              <EnsayoEnHistorial numero={i + 1} consigna={respuesta.question_text} payload={respuesta.answer_payload ?? {}} />
+            ) : (
+              <div
+                className={cn(
+                  'rounded-md border p-3',
+                  respuesta.is_correct ? 'border-logrado bg-logrado-fondo' : 'border-flojo bg-flojo-fondo',
                 )}
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <p className="cuerpo-s font-semibold text-texto">
-                    {i + 1}. <LaTeXRenderer content={respuesta.question_text} />
-                  </p>
-                  <RevisadaPorTuProfe payload={respuesta.answer_payload} />
-                  {!respuesta.is_correct && (
-                    <>
-                      <div className="nota flex flex-col gap-1 text-texto">
-                        <p>
-                          {MI_PROGRESO.tuRespuesta} <LaTeXRenderer content={formatAttemptAnswerText(respuesta, 'selected')} />
-                        </p>
-                        <p>
-                          {MI_PROGRESO.correcta} <LaTeXRenderer content={formatAttemptAnswerText(respuesta, 'correct')} />
-                        </p>
-                      </div>
-                      {explicaciones[respuesta.id] ? (
-                        <div className="flex items-start gap-2 rounded-md border border-accion-tenue-borde bg-accion-tenue p-3">
-                          <Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accion" strokeWidth={TRAZO_ICONO} />
-                          <ExplicacionMarkdown content={explicaciones[respuesta.id]} tamano="compacto" className="flex-1" />
-                        </div>
-                      ) : respuesta.question_type === 'short_answer' ? null : (
-                        <Boton
-                          variante="secundario"
-                          className="self-start"
-                          onClick={() => alExplicar(respuesta)}
-                          disabled={explicando === String(respuesta.id)}
-                        >
-                          {explicando === String(respuesta.id) ? (
-                            <>
-                              <Cargando className="size-4" />
-                              {RESULTADOS.cargando}
-                            </>
-                          ) : (
-                            <>
-                              <AlertCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                              {RESULTADOS.explicarError}
-                            </>
-                          )}
-                        </Boton>
-                      )}
-                    </>
+              >
+                <div className="flex items-start gap-2">
+                  {respuesta.is_correct ? (
+                    <CheckCircle role="img" aria-label={MI_PROGRESO.bien} className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />
+                  ) : (
+                    <XCircle role="img" aria-label={MI_PROGRESO.mal} className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
                   )}
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <p className="cuerpo-s font-semibold text-texto">
+                      {i + 1}. <LaTeXRenderer content={respuesta.question_text} />
+                    </p>
+                    <RevisadaPorTuProfe payload={respuesta.answer_payload} />
+                    {!respuesta.is_correct && (
+                      <>
+                        <div className="nota flex flex-col gap-1 text-texto">
+                          <p>
+                            {MI_PROGRESO.tuRespuesta} <LaTeXRenderer content={formatAttemptAnswerText(respuesta, 'selected')} />
+                          </p>
+                          {correcta && (
+                            <p>
+                              {MI_PROGRESO.correcta} <LaTeXRenderer content={correcta} />
+                            </p>
+                          )}
+                        </div>
+                        {explicaciones[respuesta.id] ? (
+                          <div className="flex items-start gap-2 rounded-md border border-accion-tenue-borde bg-accion-tenue p-3">
+                            <Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accion" strokeWidth={TRAZO_ICONO} />
+                            <ExplicacionMarkdown content={explicaciones[respuesta.id]} tamano="compacto" className="flex-1" />
+                          </div>
+                        ) : respuesta.question_type === 'short_answer' || !correcta ? null : (
+                          <Boton
+                            variante="secundario"
+                            className="self-start"
+                            onClick={() => alExplicar(respuesta)}
+                            disabled={explicando === String(respuesta.id)}
+                          >
+                            {explicando === String(respuesta.id) ? (
+                              <>
+                                <Cargando className="size-4" />
+                                {RESULTADOS.cargando}
+                              </>
+                            ) : (
+                              <>
+                                <AlertCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                                {RESULTADOS.explicarError}
+                              </>
+                            )}
+                          </Boton>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </li>
-      ))}
+            )}
+          </li>
+        )
+      })}
     </ol>
   )
 }
