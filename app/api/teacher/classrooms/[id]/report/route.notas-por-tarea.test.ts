@@ -27,7 +27,7 @@ vi.mock('@/lib/db', () => ({
     if (texto.includes('GROUP BY x.user_id, x.assignment_id')) {
       return Promise.resolve([
         { user_id: 'ana', assignment_id: 10, mejor: '8.5' },
-        { user_id: 'ana', assignment_id: 11, mejor: 6 },
+        { user_id: 'ana', assignment_id: 11, mejor: 6, sin_calificar: 2 },
         { user_id: 'beto', assignment_id: 10, mejor: null, aprobados: 0, intentos: 1 },
       ])
     }
@@ -57,5 +57,15 @@ describe('report · lo sin calificar no promedia (EQB36.1b)', () => {
     expect(sql).toContain('MAX(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0) AND')
     expect(sql).toContain('AND inner_att.total_questions > COALESCE(inner_att.ungraded_answers, 0)')
     expect(sql).toContain('MAX(x.score) FILTER (WHERE x.total_questions > COALESCE(x.ungraded_answers, 0)) AS mejor')
+  })
+})
+
+describe('report · lo que falta corregir por tarea (EQB39.2)', () => {
+  it('viene solo en quien tiene algo pendiente, de la misma consulta', async () => {
+    consultas.length = 0
+    const { students } = await (await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })).json()
+    expect(students[0].porCorregirPorTarea).toEqual({ '11': 2 })
+    expect(students[1]).not.toHaveProperty('porCorregirPorTarea')
+    expect(consultas.filter((c) => c.includes('AS sin_calificar'))).toHaveLength(1)
   })
 })

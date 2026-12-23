@@ -32,3 +32,11 @@ describe('EQB36.1b · «Quién hizo» y lo sin calificar', () => {
     expect(consulta).toContain('ORDER BY (b.total_questions > COALESCE(b.ungraded_answers, 0)) DESC, b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1')
   })
 })
+
+describe('EQB39.2 · lo que falta corregir de cada alumno en la tarea', () => {
+  it('sale en la misma consulta de los intentos', async () => {
+    await GET(new Request('http://x'), { params: Promise.resolve({ id: '4', assignmentId: '10' }) })
+    const consulta = consultas.find((c) => c.includes('AS intentos'))!
+    expect(consulta).toContain('COALESCE(SUM(a.ungraded_answers), 0)::int AS por_corregir')
+  })
+})

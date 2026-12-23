@@ -10,7 +10,7 @@ import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
 import { ERRORES_API } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
-import { notasPorTareaDeAlumno, type FilaDeNotaPorTarea } from '@/lib/notas-por-tarea'
+import { notasPorTareaDeAlumno, porCorregirPorTareaDeAlumno, type FilaDeNotaPorTarea } from '@/lib/notas-por-tarea'
 
 export const dynamic = 'force-dynamic'
 
@@ -272,7 +272,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       sql`
         SELECT x.user_id, x.assignment_id, MAX(x.score) FILTER (WHERE x.total_questions > COALESCE(x.ungraded_answers, 0)) AS mejor,
                COUNT(*) FILTER (WHERE x.passed)::int AS aprobados,
-               COUNT(*)::int AS intentos, MAX(x.completed_at) AS ultimo
+               COUNT(*)::int AS intentos, MAX(x.completed_at) AS ultimo,
+               COALESCE(SUM(x.ungraded_answers), 0)::int AS sin_calificar
         FROM quiz_attempts x
         WHERE x.classroom_id = ${classroomId}
           AND x.assignment_id IS NOT NULL
@@ -284,6 +285,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       }),
     ])
     const notasPorAlumno = notasPorTareaDeAlumno(notasRows as FilaDeNotaPorTarea[])
+    const porCorregir = porCorregirPorTareaDeAlumno(notasRows as FilaDeNotaPorTarea[])
 
     const students = (studentRows as FilaDeAlumno[]).map((row) => String(row.user_id))
 
@@ -413,6 +415,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         practicasExtra: extras.get(String(row.user_id)) ?? null,
         notasPorTarea: notasPorAlumno.get(String(row.user_id)) ?? {},
         conSueltas: conSueltas.get(String(row.user_id)),
+        ...(porCorregir.has(String(row.user_id)) ? { porCorregirPorTarea: porCorregir.get(String(row.user_id)) } : {}),
       })),
       topics,
       topicsConSueltas,

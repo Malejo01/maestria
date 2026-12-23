@@ -6,7 +6,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { notaConEscala } from '@/lib/nota'
 import { aprueba, NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { resumenDeAciertos } from '@/lib/resultado-practica'
-import { MI_PROGRESO } from '@/lib/textos'
+import { MI_PROGRESO, NOTA_PARCIAL } from '@/lib/textos'
 import type { QuizAttempt } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -57,6 +57,8 @@ export function IntentoDelHistorial({
   const calificadas = intento.incorrect_answers === undefined ? intento.total_questions : aciertos + Number(intento.incorrect_answers)
   // EQB36.1 · Una tarea sin nada calificado no tiene nota todavía, como en el resultado y en la tarjeta.
   const sinCorregir = !sinNota && calificadas === 0 && intento.total_questions > 0
+  // EQB39.2 · Con algo calificado y algo pendiente la nota es por ahora: ni «Aprobado» ni «Para repasar».
+  const pendientes = sinNota || sinCorregir ? 0 : Math.max(0, intento.total_questions - calificadas)
   const modo = MI_PROGRESO.modos[intento.mode as 'teorico' | 'practico' | 'mixto'] ?? intento.mode
 
   return (
@@ -77,7 +79,8 @@ export function IntentoDelHistorial({
             <span className="flex flex-wrap items-center gap-2">
               <span className="nota rounded-sm bg-superficie-suave px-2 py-0.5 text-texto">{modo}</span>
               {sinCorregir && <span className="nota font-semibold text-texto">{MI_PROGRESO.esperaATuDocente}</span>}
-              {!sinNota && !sinCorregir && (
+              {pendientes > 0 && <span className="nota font-semibold text-texto">{NOTA_PARCIAL.tuDocente(pendientes)}</span>}
+              {!sinNota && !sinCorregir && pendientes === 0 && (
                 <span
                   className={cn(
                     'nota rounded-sm px-2 py-0.5 font-semibold',
@@ -87,7 +90,7 @@ export function IntentoDelHistorial({
                   {aprobado ? MI_PROGRESO.aprobado : MI_PROGRESO.desaprobado}
                 </span>
               )}
-              {!sinNota && !sinCorregir && !aprobado && <span className="nota text-texto-suave">{MI_PROGRESO.notaMinima(NOTA_DE_APROBACION)}</span>}
+              {!sinNota && !sinCorregir && pendientes === 0 && !aprobado && <span className="nota text-texto-suave">{MI_PROGRESO.notaMinima(NOTA_DE_APROBACION)}</span>}
             </span>
             <span className="nota flex items-center gap-1 whitespace-nowrap text-texto-suave">
               <Calendar aria-hidden="true" className="size-3" strokeWidth={TRAZO_ICONO} />
@@ -101,7 +104,8 @@ export function IntentoDelHistorial({
               <span className="nota whitespace-nowrap text-texto">{resumenDeAciertos(aciertos, calificadas) || MI_PROGRESO.quedoSinCalificar}</span>
             ) : (
               <>
-                <span className={cn('titulo-m block leading-none', aprobado ? 'text-logrado' : 'text-flojo')}>
+                {pendientes > 0 && <span className="nota block whitespace-nowrap text-texto-suave">{NOTA_PARCIAL.porAhora}</span>}
+                <span className={cn('titulo-m block leading-none', pendientes > 0 ? 'text-texto' : aprobado ? 'text-logrado' : 'text-flojo')}>
                   {notaConEscala(intento.score)}
                 </span>
                 {/* EQB35.2 · Con cortas pendientes, el «2/3» dice de qué es. */}

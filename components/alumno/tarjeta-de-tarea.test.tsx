@@ -137,3 +137,18 @@ describe('EQB36.1 · la tarjeta de una tarea sin nada calificado', () => {
     expect(container.textContent).not.toMatch(/nota|de 10/)
   })
 })
+
+describe('EQB39.2 · la tarjeta con la nota a medias', () => {
+  it('dice «Nota por ahora» y lo que falta, no «tu mejor nota»', () => {
+    const { container } = render(
+      <ul>
+        <TarjetaDeTarea
+          assignment={{ title: 'T', questionCount: 5, state: 'disponible', dueAt: null, opensAt: null, attemptsUsed: 1, maxAttempts: null, bestScore: 10, tipo: 'tarea', ultimoIntentoId: null, porCorregir: 2 }}
+          materia="Lengua" docente="Irina" principal={false} abriendo={false} alEmpezar={() => {}}
+        />
+      </ul>,
+    )
+    expect(container.textContent).toContain('Nota por ahora: 10 de 10 · faltan 2 que corrige tu docente')
+    expect(container.textContent).not.toMatch(/mejor nota/i)
+  })
+})

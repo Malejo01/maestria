@@ -74,3 +74,21 @@ describe('EQB36.1 · una tarea sin nada calificado', () => {
     expect(container.textContent).not.toContain('Espera que tu docente')
   })
 })
+
+describe('EQB39.2 · una tarea corregida a medias', () => {
+  const parcial = { ...base, assignment_id: 12, total_questions: 5, correct_answers: 3, incorrect_answers: 0, score: 10 }
+
+  it('la nota es por ahora y no dice si aprobó', () => {
+    const { container } = dibujar(parcial)
+    expect(container.textContent).toContain('Nota por ahora')
+    expect(container.textContent).toContain('faltan 2 que corrige tu docente')
+    expect(container.textContent).toContain('3/3 calificadas')
+    expect(container.textContent).not.toMatch(/Aprobado|Desaprobado|Para repasar|Se aprueba con/)
+  })
+
+  it('completa, como siempre', () => {
+    const { container } = dibujar({ ...parcial, incorrect_answers: 2 })
+    expect(container.textContent).toContain('Aprobado')
+    expect(container.textContent).not.toContain('por ahora')
+  })
+})

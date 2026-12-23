@@ -3,6 +3,8 @@ export interface FilaDeNotaPorTarea {
   user_id: string
   assignment_id: number | string
   mejor: number | string | null
+  /** EQB39.2: respuestas todavía sin corregir en los intentos de esa tarea. */
+  sin_calificar?: number | string | null
 }
 
 /**
@@ -19,6 +21,18 @@ export function notasPorTareaDeAlumno(filas: readonly FilaDeNotaPorTarea[]): Map
     const notas = porAlumno.get(alumno) ?? {}
     notas[String(fila.assignment_id)] = nota
     porAlumno.set(alumno, notas)
+  }
+  return porAlumno
+}
+
+/** EQB39.2 · Por alumno, `{ idDeLaTarea: cuántas faltan corregir }`, solo de las que tienen algo pendiente. */
+export function porCorregirPorTareaDeAlumno(filas: readonly FilaDeNotaPorTarea[]): Map<string, Record<string, number>> {
+  const porAlumno = new Map<string, Record<string, number>>()
+  for (const fila of filas) {
+    const faltan = Number(fila.sin_calificar ?? 0)
+    if (!(faltan > 0)) continue
+    const alumno = String(fila.user_id)
+    porAlumno.set(alumno, { ...porAlumno.get(alumno), [String(fila.assignment_id)]: faltan })
   }
   return porAlumno
 }

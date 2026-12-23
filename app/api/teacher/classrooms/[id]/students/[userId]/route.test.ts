@@ -173,3 +173,13 @@ describe('EQB36.1b · un intento sin nada calificado en la ficha', () => {
     expect(attempts[1].sinCalificar).toBeUndefined()
   })
 })
+
+describe('EQB39.2 · un intento corregido a medias en la ficha del grupo', () => {
+  it('dice cuántas faltan', async () => {
+    const fila = { id: 1, subject: 'M', mode: 'practico', score: '10.00', passed: true, total_questions: 5, correct_answers: 3, ungraded_answers: 2, completed_at: '2026-12-01', assignment_id: 5 }
+    base.intentos = [fila, { ...fila, id: 2, ungraded_answers: 0 }]
+    const { attempts } = await (await GET(get(), params('4', 'alumno-1'))).json()
+    expect(attempts[0]).toMatchObject({ score: 10, porCorregir: 2 })
+    expect(attempts[1].porCorregir).toBeUndefined()
+  })
+})

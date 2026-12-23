@@ -256,9 +256,9 @@ describe('PlanillaDeTarea · EQB3.2 · empezó / sin empezar', () => {
     vi.doUnmock('next/navigation')
   })
 
-  it('con los invitados que no entraron, suman a «no la abrieron»', async () => {
+  it('EQB39.2 · los invitados que no entraron cuentan en el total y se dicen aparte', async () => {
     dibujar({ alumnos, invitados: [{ id: 1, nombre: 'Lucía' }] })
-    expect(await screen.findByText('Quién falta (4): 1 empezó y 3 no la abrieron')).toBeTruthy()
+    expect(await screen.findByText('Quién falta (4): 1 empezó, 2 no la abrieron y 1 todavía no entró')).toBeTruthy()
   })
 
   it('sin «En vivo» (estadoDisponible: false): sin chips nuevos, resumen de siempre y «Hecha» o «—»', async () => {

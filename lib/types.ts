@@ -777,6 +777,8 @@ export interface StudentAssignment extends ClassroomAssignment {
   bestScore: number | null
   /** EQB36.1 · Hizo intentos y ninguno tiene respuestas calificadas todavía: no hay nota que mostrar. */
   sinCalificar?: boolean
+  /** EQB39.2 · Hay nota y todavía faltan corregir respuestas: cuántas. */
+  porCorregir?: number
   /** AU6c · El último intento del propio alumno (para «Ver cómo me fue»); null sin intentos y siempre en un diagnóstico. */
   ultimoIntentoId?: string | null
 }

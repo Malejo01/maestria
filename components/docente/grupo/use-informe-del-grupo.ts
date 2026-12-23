@@ -39,6 +39,8 @@ export interface AlumnoDelInforme {
   /** EQB4.2 · La mejor nota del alumno en cada tarea, por id de la tarea del grupo. */
   notasPorTarea?: Record<string, number | null>
   /** EQB33.3b · Los mismos datos contando las tareas mandadas a alumnos sueltos o elegidos. */
+  /** EQB39.2 · Por id de tarea, cuántas respuestas suyas faltan corregir (solo las que tienen). */
+  porCorregirPorTarea?: Record<string, number>
   conSueltas?: Pick<AlumnoDelInforme, 'tareasHechas' | 'averageScore' | 'bestScore' | 'passedCount' | 'attemptCount' | 'lastAttemptAt'>
 }
 

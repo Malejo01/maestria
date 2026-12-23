@@ -15,7 +15,7 @@ import { mensajeComoLeFue, mensajeRecordatorio } from '@/lib/mensajes-whatsapp'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { cuantasPorFiltro, filasVisibles, type Columna, type Direccion, type EstadoDePlanilla, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import { AccionesDeFila } from './acciones-de-fila'
@@ -86,6 +86,8 @@ export interface AlumnoEnTarea {
   ultimo: string | null
   /** EQB8.1 · Los temas en los que anda flojo en esta tarea (ruta vieja o sin datos de tema: vacío). */
   temasFlojos?: string[]
+  /** EQB39.2 · Respuestas sin corregir en sus intentos: la nota es parcial. */
+  porCorregir?: number
   /** EQB3.2 · Hecha, empezó (adentro sin entregar) o sin empezar; sin el dato (ruta vieja), se deduce de los intentos. */
   estado?: 'hecha' | 'empezo' | 'sin_empezar'
   respondidas?: number | null
@@ -239,8 +241,10 @@ export function PlanillaDeTarea({
 
   function descargar() {
     const seguro = titulo.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()
+    // EQB39.2 · La columna va al final y solo si alguna nota es parcial.
+    const conPendientes = visibles.some(({ alumno }) => (alumno.porCorregir ?? 0) > 0)
     descargarCsv(`tarea-${seguro}.csv`, [
-      [...T.columnas],
+      [...T.columnas, ...(conPendientes ? [NOTA_PARCIAL.columnaCsv] : [])],
       ...visibles.map(({ alumno }) => [
         alumno.nombre,
         String(alumno.intentos),
@@ -248,6 +252,7 @@ export function PlanillaDeTarea({
         notaCsv(alumno.promedio),
         alumno.ultimo ? formatDateTime(alumno.ultimo) : '',
         textoDeEstado(alumno, estadoDisponible),
+        ...(conPendientes ? [alumno.porCorregir ? String(alumno.porCorregir) : ''] : []),
       ]),
     ])
   }
@@ -297,7 +302,9 @@ export function PlanillaDeTarea({
           )}
           {!abreEl && faltan > 0 && (
             <p className="cuerpo-s font-semibold text-texto" data-faltan-resumen="">
-              {estadoDisponible ? T.faltanResumen(faltan, cuantas.empezaron, cuantas.sinEmpezar + invitados.length) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
+              {estadoDisponible
+                ? T.faltanResumen(faltan, cuantas.empezaron, cuantas.sinEmpezar, invitados.length)
+                : invitados.length > 0 ? T.faltanResumen(faltan, 0, 0, invitados.length) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
             </p>
           )}
           {invitados.length > 0 && <p className="nota text-texto-suave">{T.invitadosFueraDeLaTabla(invitados.length)}</p>}
@@ -367,6 +374,11 @@ export function PlanillaDeTarea({
                       ) : (
                         formatScore(alumno.mejor, false)
                       )}
+                      {!faltaCorregir(alumno) && (alumno.porCorregir ?? 0) > 0 && (
+                        <Link href={urlDeRevisionDelAlumno(alumno.userId, tareaId)} aria-label={NOTA_PARCIAL.irA(alumno.porCorregir!, alumno.nombre)} className="nota flex min-h-11 items-center font-semibold text-accion underline hover:text-accion-hover">
+                          {NOTA_PARCIAL.porCorregir(alumno.porCorregir!)}
+                        </Link>
+                      )}
                     </td>
                     <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-texto-suave', CELDA_DE_TARJETA)}><Rotulo>{T.ultima}</Rotulo> {formatDateTime(alumno.ultimo)}</td>
                     {/* EQB9.2 · Desde `sm` las acciones son la última columna, a la derecha y en una línea; por debajo de `sm` el menú «…» queda arriba a la derecha de la tarjeta y «Contarle cómo le fue» al pie de ella. */}
@@ -387,7 +399,7 @@ export function PlanillaDeTarea({
                                 <ContarComoLeFue
                                   etiqueta={W.contarComoLeFue}
                                   para={alumno.nombre}
-                                  mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: alumno.temasFlojos ?? [] })}
+                                  mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.porCorregir ? null : alumno.mejor, reforzar: alumno.temasFlojos ?? [] })}
                                 />
                               )}
                             </span>
