@@ -21,7 +21,9 @@ import { llevarALaVista } from '@/lib/llevar-a-la-vista'
 import type { TeacherProgram } from '@/lib/types'
 import { ASSESSMENT_STYLE_LABELS, type PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoTarjetasDeMateria } from '@/components/docente/esqueletos'
-import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES, MIS_MATERIAS_ARMAR as MMA, MATERIA_CREADA_EN_ARMAR } from '@/lib/textos'
+import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES, MIS_MATERIAS_ARMAR as MMA, MATERIA_CREADA_EN_ARMAR, TAREA_SIN_TERMINAR } from '@/lib/textos'
+import Link from 'next/link'
+import { rutaDeRevisarYAprobar } from '@/lib/revisa-y-aproba'
 import { AreaDeLaMateria, ChipDeCaracter } from '@/components/docente/area-de-la-materia'
 import { SepararTema } from '@/components/docente/separar-tema'
 import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
@@ -79,6 +81,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     reintentarMaterias,
     teacherProgramFilters,
     teacherSection,
+    teacherQuizzes,
+    seccionDeLaBarra,
     addTeacherProgram,
     updateTeacherProgram,
     setTeacherProgramFilters,
@@ -154,6 +158,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     titulo.focus({ preventScroll: true })
   }
   const conAvisoDeMateria = avisoDeMateria !== null && teacherSection === 'crear' && selectedSubject?.programId === avisoDeMateria
+  // EQB29.3 (H11) · Lo que quedó sin terminar se avisa en Armar (con la tarea en revisión a la vista, no).
+  const sinTerminar = teacherQuizzes?.find((q) => q.borrador)
   useEffect(() => {
     if (!materiaNuevaId) return
     let intentos = 0
@@ -454,6 +460,28 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           }
         >
           <p className="cuerpo-s font-semibold text-texto">{MATERIA_CREADA_EN_ARMAR.texto}</p>
+        </Aviso>
+
+        <Aviso
+          visible={teacherSection === 'crear' && !enRevision && Boolean(sinTerminar)}
+          etiqueta={TAREA_SIN_TERMINAR.etiqueta}
+          accion={
+            sinTerminar && (
+              <Boton asChild variante="secundario">
+                <Link
+                  href={rutaDeRevisarYAprobar(sinTerminar.id)}
+                  // Con la URL ya en Tareas (la pestaña «Armar» no la cambia), la sección hay que cambiarla acá.
+                  onClick={() => {
+                    if (seccionDeLaBarra === 'tareas') setTeacherSection('cuestionarios')
+                  }}
+                >
+                  {TAREA_SIN_TERMINAR.seguir}
+                </Link>
+              </Boton>
+            )
+          }
+        >
+          <p className="cuerpo-s font-semibold text-texto">{TAREA_SIN_TERMINAR.texto}</p>
         </Aviso>
 
         {teacherSection === 'crear' && (

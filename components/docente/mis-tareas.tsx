@@ -123,44 +123,6 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
   }
 
   const { toast } = useToast()
-  // AC2: `?revisar=<id>` (desde el diálogo de mandar o desde «Compartir») abre su revisión.
-  const parametros = useSearchParams()
-  const revisarCrudo = parametros?.get('revisar') ?? ''
-  const revisarId = Number(revisarCrudo)
-  // Sólo corre cuando llega un `?revisar=` nuevo: la lista y el setter se leen en ese momento.
-  const tareasRef = useUltimo(teacherQuizzes)
-  const revisarRef = useUltimo(setRevisandoQuiz)
-  const toastRef = useUltimo(toast)
-  useEffect(() => {
-    if (!revisarCrudo) return
-    // EQB15.2 · No existe o no es de la docente: se avisa y se saca de la URL, para que no vuelva a avisar al navegar.
-    const avisarQueNoEsta = () => {
-      toastRef.current({ title: T.noEncontrada })
-      const url = new URL(window.location.href)
-      url.searchParams.delete('revisar')
-      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
-    }
-    if (!Number.isInteger(revisarId) || revisarId <= 0) {
-      avisarQueNoEsta()
-      return
-    }
-    const tarea = tareasRef.current.find((q) => q.id === revisarId)
-    if (tarea) {
-      revisarRef.current(tarea)
-      return
-    }
-    // Recién guardada (todavía no está en la lista del panel): se pide.
-    let vigente = true
-    void pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${revisarId}`).then((res) => {
-      if (!vigente) return
-      if (!('error' in res)) revisarRef.current(tareaDesdeFila(res.data.quiz))
-      else if (res.noEncontrado) avisarQueNoEsta()
-    })
-    return () => {
-      vigente = false
-    }
-  }, [revisarCrudo, revisarId, tareasRef, revisarRef, toastRef])
-
   /** AM5: el borrador que se retoma con «Seguir revisando». */
   const [retomando, setRetomando] = useState<TeacherQuiz | null>(null)
   const [abriendoBorrador, setAbriendoBorrador] = useState<number | null>(null)
@@ -179,6 +141,60 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     useAppStore.getState().updateTeacherQuiz(fresco.id, { ...fresco, borrador: Boolean(fresco.borrador) })
     setRetomando({ ...fresco, borrador: Boolean(fresco.borrador) })
   }
+
+  // AC2: `?revisar=<id>` (desde el diálogo de mandar o desde «Compartir») abre su revisión.
+  const parametros = useSearchParams()
+  const revisarCrudo = parametros?.get('revisar') ?? ''
+  const revisarId = Number(revisarCrudo)
+  // Sólo corre cuando llega un `?revisar=` nuevo: la lista y el setter se leen en ese momento.
+  const tareasRef = useUltimo(teacherQuizzes)
+  const revisarRef = useUltimo(setRevisandoQuiz)
+  const toastRef = useUltimo(toast)
+  const seguirRef = useUltimo(seguirRevisando)
+  useEffect(() => {
+    if (!revisarCrudo) return
+    // EQB15.2 · No existe o no es de la docente: se avisa y se saca de la URL, para que no vuelva a avisar al navegar.
+    const avisarQueNoEsta = () => {
+      toastRef.current({ title: T.noEncontrada })
+      const url = new URL(window.location.href)
+      url.searchParams.delete('revisar')
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+    }
+    if (!Number.isInteger(revisarId) || revisarId <= 0) {
+      avisarQueNoEsta()
+      return
+    }
+    // EQB29.3 (H11) · Un borrador se abre como con «Seguir revisando», y se saca `revisar` para que volver a pedirlo lo reabra.
+    const sacarRevisar = () => {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('revisar')
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+    }
+    const tarea = tareasRef.current.find((q) => q.id === revisarId)
+    if (tarea) {
+      if (tarea.borrador) {
+        sacarRevisar()
+        void seguirRef.current(tarea)
+      } else revisarRef.current(tarea)
+      return
+    }
+    // Recién guardada (todavía no está en la lista del panel): se pide.
+    let vigente = true
+    void pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${revisarId}`).then((res) => {
+      if (!vigente) return
+      if (!('error' in res)) {
+        const pedida = tareaDesdeFila(res.data.quiz)
+        if (pedida.borrador) {
+          sacarRevisar()
+          void seguirRef.current(pedida)
+        } else revisarRef.current(pedida)
+      }
+      else if (res.noEncontrado) avisarQueNoEsta()
+    })
+    return () => {
+      vigente = false
+    }
+  }, [revisarCrudo, revisarId, tareasRef, revisarRef, toastRef, seguirRef])
 
   // N2: corregir en lote las preguntas cuyo tipo no encaja con la consigna.
   const [corrigiendo, setCorrigiendo] = useState<(typeof teacherQuizzes)[number] | null>(null)
@@ -337,7 +353,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
               {/* LS38: el base del trigger mide 36 px; para el dedo, 44. */}
               <TabsList>
                 <TabsTrigger ref={pestanaListasRef} value="guardados" className="min-h-11">
-                  {tareasLeidas ? T.guardadas(teacherQuizzes.length) : T.guardadasSinContar}
+                  {tareasLeidas ? T.guardadas(separarBorradores(teacherQuizzes).listas.length) : T.guardadasSinContar}
                 </TabsTrigger>
                 <TabsTrigger value="realizados" className="min-h-11">
                   {tareasLeidas && historialLeido ? T.hechas(performedQuizzes.length) : T.hechasSinContar}

@@ -6,8 +6,9 @@ vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'do
 vi.mock('@/components/program-file-import', () => ({ ProgramFileImport: () => null }))
 
 import { TeacherSubjectWizard } from './teacher-subject-wizard'
-import { BORRADOR_LOCAL as B, WIZARD_TEMARIO } from '@/lib/textos'
+import { BORRADOR_AL_ABRIR as A, BORRADOR_LOCAL as B, CAMINOS_TEMARIO, WIZARD_TEMARIO } from '@/lib/textos'
 import { olvidarLecturas } from '@/lib/pedir-json'
+import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { guardar, leer } from '@/lib/borrador-local'
 import type { TeacherProgram } from '@/lib/types'
 
@@ -109,5 +110,67 @@ describe('EQB7.5 · Asistente de materia con borrador local', () => {
     expect(screen.queryByRole('button', { name: B.recuperar })).toBeNull()
     await waitFor(() => expect(leer<{ subjectName: string }>(localStorage, 'docente-1', 'materia-1')?.valor.subjectName).toBe('Otra'), { timeout: 2000 })
     expect(leer(localStorage, 'otra', 'materia-1')).toBeNull()
+  })
+})
+
+describe('EQB29.3 · materia nueva con un borrador por decidir', () => {
+  const nueva = { ...base, programToEdit: null, initialPath: 'manual' as const }
+  const viejo = { subjectName: 'Lo de antes', units: [], pedagogy: {}, nivel: 'Secundario', grado: '3er Año', paso: 2 }
+  const CLAVE_NUEVA = 'materia-nueva'
+  const pasoCorto = () => document.querySelector('[data-paso-corto]')
+
+  /** La firma real de una materia nueva: se escribe en el asistente y se le cambia el valor guardado. */
+  async function dejarElViejo() {
+    const { unmount } = render(<TeacherSubjectWizard {...nueva} />)
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'x' } })
+    await waitFor(() => expect(leer(localStorage, 'docente-1', CLAVE_NUEVA)).not.toBeNull(), { timeout: 2000 })
+    unmount()
+    const clave = `maestria:borrador-local:docente-1:${CLAVE_NUEVA}`
+    const guardado = JSON.parse(localStorage.getItem(clave)!)
+    guardado.valor = viejo
+    localStorage.setItem(clave, JSON.stringify(guardado))
+  }
+
+  it('pregunta antes de mostrar ningún paso: no se puede escribir algo que no se vaya a guardar', async () => {
+    await dejarElViejo()
+    render(<TeacherSubjectWizard {...nueva} />)
+    expect(await screen.findByRole('button', { name: A.seguir })).toBeTruthy()
+    expect(screen.getByRole('button', { name: A.empezar })).toBeTruthy()
+    expect(pasoCorto()).toBeNull()
+    expect(screen.queryByLabelText('Nombre de la materia')).toBeNull()
+    expect(screen.queryByRole('button', { name: WIZARD_TEMARIO.continuar })).toBeNull()
+  })
+
+  it('«Seguir donde quedé» restaura lo que había y el foco va al paso', async () => {
+    await dejarElViejo()
+    render(<TeacherSubjectWizard {...nueva} />)
+    fireEvent.click(await screen.findByRole('button', { name: A.seguir }))
+    await waitFor(() => expect(document.activeElement).toBe(pasoCorto()))
+    expect(screen.queryByRole('button', { name: A.seguir })).toBeNull()
+    expect(await screen.findByDisplayValue('Lo de antes')).toBeTruthy()
+  })
+
+  it('«Empezar de nuevo» borra el viejo y lo nuevo se guarda', async () => {
+    await dejarElViejo()
+    render(<TeacherSubjectWizard {...nueva} />)
+    fireEvent.click(await screen.findByRole('button', { name: A.empezar }))
+    expect(leer(localStorage, 'docente-1', CLAVE_NUEVA)).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(pasoCorto()))
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Lo nuevo' } })
+    await waitFor(() => expect(leer<{ subjectName: string }>(localStorage, 'docente-1', CLAVE_NUEVA)?.valor.subjectName).toBe('Lo nuevo'), { timeout: 2000 })
+  })
+
+  it('cerrar sin decidir no pierde el borrador', async () => {
+    await dejarElViejo()
+    const { unmount } = render(<TeacherSubjectWizard {...nueva} />)
+    await screen.findByRole('button', { name: A.seguir })
+    unmount()
+    expect(leer<{ subjectName: string }>(localStorage, 'docente-1', CLAVE_NUEVA)?.valor.subjectName).toBe('Lo de antes')
+  })
+})
+
+describe('EQB29.3 (H10) · el plan oficial se nombra por la provincia cargada', () => {
+  it('dice la provincia de los datos', () => {
+    expect(CAMINOS_TEMARIO.curriculum.titulo).toBe(`Usar el plan oficial de ${DEFAULT_JURISDICTION}`)
   })
 })

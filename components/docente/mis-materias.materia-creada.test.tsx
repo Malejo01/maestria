@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MisMaterias } from './mis-materias'
-import { MATERIA_CREADA_EN_ARMAR as T, ARMAR_TAREA, MIS_MATERIAS } from '@/lib/textos'
+import { TAREA_SIN_TERMINAR, MATERIA_CREADA_EN_ARMAR as T, ARMAR_TAREA, MIS_MATERIAS } from '@/lib/textos'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherProgram } from '@/lib/types'
 
@@ -62,7 +62,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function Arnes({ inicial = 'crear' }: { inicial?: string }) {
+function Arnes({ inicial = 'crear', tareas = [], alCambiarSeccion }: { inicial?: string; tareas?: unknown[]; alCambiarSeccion?: (s: string) => void }) {
   const [programas, setProgramas] = useState<TeacherProgram[]>([])
   const [abierto, setAbierto] = useState(false)
   const [seccion, setSeccion] = useState(inicial)
@@ -95,10 +95,15 @@ function Arnes({ inicial = 'crear' }: { inicial?: string }) {
     materiasConError: false,
     teacherProgramFilters: { name: '', level: '', degree: '', mode: '', createdAfter: '' },
     teacherSection: seccion,
+    teacherQuizzes: tareas,
+    seccionDeLaBarra: 'tareas',
     addTeacherProgram: (p: TeacherProgram) => setProgramas([p]),
     updateTeacherProgram: vi.fn(),
     setTeacherProgramFilters: vi.fn(),
-    setTeacherSection: setSeccion,
+    setTeacherSection: (s: string) => {
+      alCambiarSeccion?.(s)
+      setSeccion(s)
+    },
   }
   return (
     <>
@@ -161,5 +166,28 @@ describe('EQB23.3 · Armar después de crear la materia', () => {
     await waitFor(() => expect(screen.queryByText(T.texto)).toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'otra pestaña' }))
     expect(screen.queryByText(T.texto)).toBeNull()
+  })
+})
+
+describe('EQB29.3 (H11) · Armar con una tarea sin terminar', () => {
+  const tareas = [{ id: 3, borrador: false }, { id: 9, borrador: true }]
+
+  it('avisa y «Seguir revisando» lleva a revisarla', () => {
+    const alCambiar = vi.fn()
+    render(<Arnes tareas={tareas} alCambiarSeccion={alCambiar} />)
+    expect(screen.getByRole('status', { name: TAREA_SIN_TERMINAR.etiqueta }).textContent).toContain(TAREA_SIN_TERMINAR.texto)
+    const enlace = screen.getByRole('link', { name: TAREA_SIN_TERMINAR.seguir })
+    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&revisar=9')
+    enlace.addEventListener('click', (e) => e.preventDefault())
+    fireEvent.click(enlace)
+    expect(alCambiar).toHaveBeenCalledWith('cuestionarios')
+  })
+
+  it('sin borradores, o fuera de Armar, no avisa', () => {
+    render(<Arnes tareas={[tareas[0]]} />)
+    expect(screen.queryByText(TAREA_SIN_TERMINAR.texto)).toBeNull()
+    cleanup()
+    render(<Arnes inicial="materias" tareas={tareas} />)
+    expect(screen.queryByText(TAREA_SIN_TERMINAR.texto)).toBeNull()
   })
 })

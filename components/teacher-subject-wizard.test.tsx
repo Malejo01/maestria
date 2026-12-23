@@ -19,6 +19,8 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 // LS136 · Las listas del plan oficial se piden con fetch: sin un servidor, contestaban con un error después de la última aserción
 // y movían el estado fuera de act (22 avisos). Por defecto la lectura queda colgada; el test que necesita una respuesta pone la suya.
 beforeEach(() => {
+  // EQB29.3: el borrador que deja un test no puede preguntarle al siguiente si sigue donde quedó.
+  localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
 })
 afterEach(async () => {

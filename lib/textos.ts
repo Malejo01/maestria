@@ -1,4 +1,5 @@
 import { TOPE_DE_MATERIAS } from '@/lib/tope-de-materias'
+import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 
 /**
  * Los textos de la interfaz, en un solo lugar.
@@ -365,7 +366,7 @@ export const CAMINOS_TEMARIO = {
     boton: 'Subir un archivo',
   },
   curriculum: {
-    titulo: 'Usar el plan oficial de la provincia',
+    titulo: `Usar el plan oficial de ${DEFAULT_JURISDICTION}`,
     para: 'Preferís partir de los contenidos oficiales.',
     despues: 'Cargamos los ejes y temas de tu nivel y año.',
     boton: 'Ver el plan oficial',
@@ -8091,6 +8092,21 @@ export const BORRADOR_LOCAL = {
   detalle: 'Quedaron guardados solo en este dispositivo, por si se cortó la sesión o cerraste la pantalla.',
   recuperar: 'Recuperarlos',
   descartar: 'Descartar',
+} as const
+
+/** EQB29.3 (H7) · Materia nueva con un borrador sin decidir: se pregunta antes de mostrar los pasos. */
+export const BORRADOR_AL_ABRIR = {
+  titulo: (fecha: string) => `Dejaste una materia sin terminar el ${fecha}`,
+  detalle: 'Quedó guardada solo en este dispositivo. Si empezás de nuevo, se borra.',
+  seguir: 'Seguir donde quedé',
+  empezar: 'Empezar de nuevo',
+} as const
+
+/** EQB29.3 (H11) · En Armar, cuando quedó una tarea en «Sin terminar». */
+export const TAREA_SIN_TERMINAR = {
+  etiqueta: 'Tarea sin terminar',
+  texto: 'Tenés una tarea sin terminar.',
+  seguir: 'Seguir revisando',
 } as const
 
 /** LS404: lo que dice el servidor cuando un texto de un campo no se puede guardar (lib/texto-de-campo.ts). */
