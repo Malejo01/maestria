@@ -242,7 +242,7 @@ describe('BO3 · armarInicio: respuestas cortas para revisar', () => {
     const r = armarInicio({ ...base, paraCorregir: 1, cortasParaRevisar: 4, rindiendoAhora: { alumnos: 2, href: '/x' } })
     expect(r.urgentes.map((u) => u.tipo)).toEqual(['corregir', 'revisarCortas', 'rindiendo'])
     expect(r.urgentes[1]).toMatchObject({ texto: '4 respuestas cortas para revisar.', boton: 'Revisar cortas', href: '/teacher/correcciones#cortas' })
-    expect(r.urgentes[1].etiqueta).toBe('Revisar cortas: 4 respuestas que corrigió la IA')
+    expect(r.urgentes[1].etiqueta).toBe('Revisar cortas: 4 respuestas para revisar')
   })
   it('una sola, en singular; con 0 o sin dato, no hay fila', () => {
     expect(armarInicio({ ...base, cortasParaRevisar: 1 }).urgentes[0].texto).toBe('1 respuesta corta para revisar.')

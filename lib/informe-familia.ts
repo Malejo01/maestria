@@ -34,7 +34,9 @@ export interface InformeParaLaFamilia {
   /** El nombre como lo cargó el docente, sin el apellido completo: "Camila R." */
   nombre: string
   materias: string[]
-  cuestionarios: number
+  /** EQB39.3 · Tareas distintas que entregó y veces que practicó por su cuenta: nunca sumadas. */
+  tareas: number
+  practicas: number
   ultimaVez: string | null
   /** AK3 · La nota de las tareas de los últimos 30 días, sobre 10, o null si no entregó. */
   notaDeTareas: number | null
@@ -89,8 +91,9 @@ export function armarInforme(datos: DatosParaElInforme, proximosPasos: string, a
   return {
     nombre: nombreCorto(datos.nombre),
     materias: datos.materias,
-    // Un diagnóstico no es un cuestionario que haya hecho de práctica ni de tarea: no se cuenta.
-    cuestionarios: datos.intentos.filter((i) => i.diagnostico !== true).length,
+    // Un diagnóstico no es tarea ni práctica: no se cuenta. Dos intentos de la misma tarea son una.
+    tareas: new Set(datos.intentos.filter((i) => i.deTarea === true && i.diagnostico !== true).map((i) => i.asignacionId ?? i)).size,
+    practicas: datos.intentos.filter((i) => i.deTarea !== true && i.diagnostico !== true).length,
     ultimaVez: ultima?.completadoEl ?? null,
     notaDeTareas: poblaciones.tareas.nota,
     porCorregir,

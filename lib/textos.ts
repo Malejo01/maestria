@@ -4785,7 +4785,7 @@ export const INICIO_DOCENTE = {
   revisarCortas: {
     texto: (n: number) => (n === 1 ? '1 respuesta corta para revisar.' : `${n} respuestas cortas para revisar.`),
     boton: 'Revisar cortas',
-    etiqueta: (n: number) => (n === 1 ? 'Revisar cortas: 1 respuesta que corrigió la IA' : `Revisar cortas: ${n} respuestas que corrigió la IA`),
+    etiqueta: (n: number) => (n === 1 ? 'Revisar cortas: 1 respuesta para revisar' : `Revisar cortas: ${n} respuestas para revisar`),
   },
   /** LS5 · Alguien está rindiendo ahora: la línea de arriba de «Para hoy». */
   rindiendo: {
@@ -4868,7 +4868,7 @@ export const REFERIDOS = {
 export const INFORME_FAMILIA = {
   compartir: 'Compartir informe',
   titulo: 'Compartir el informe',
-  detalle: 'Armamos un link de solo lectura, sin cuenta, con lo que practicó, lo que domina y lo que tiene que reforzar. No muestra notas de otros alumnos ni datos de contacto. Vence en 30 días y lo podés revocar cuando quieras.',
+  detalle: 'Armamos un link de solo lectura, sin cuenta, con lo que hizo, lo que domina y lo que tiene que reforzar. No muestra notas de otros alumnos ni datos de contacto. Vence en 30 días y lo podés revocar cuando quieras.',
   proximosPasos: 'Próximos pasos (los lee la familia)',
   proximosPasosAyuda: 'Por ejemplo: "Repasar ecuaciones antes del parcial del viernes".',
   armar: 'Armar el link',
@@ -4877,7 +4877,7 @@ export const INFORME_FAMILIA = {
   copiar: 'Copiar el link',
   copiado: 'Copiado',
   whatsapp: 'Mandarlo por WhatsApp',
-  mensaje: (nombre: string, link: string) => `Hola, te comparto cómo viene ${nombre} con la práctica. Lo podés abrir y también imprimir o guardar en PDF:
+  mensaje: (nombre: string, link: string) => `Hola, te comparto cómo viene ${nombre}. Lo podés abrir y también imprimir o guardar en PDF:
 ${link}`,
   activos: 'Links activos',
   sinActivos: 'No hay links activos.',
@@ -4903,6 +4903,8 @@ ${link}`,
   pagina: {
     titulo: (nombre: string) => `Cómo viene ${nombre}`,
     materias: (materias: string) => `En ${materias}`,
+    /** EQB39.3 · Las tareas se cuentan aparte de la práctica. */
+    hizoTareas: (n: number) => (n === 1 ? 'Hizo 1 tarea.' : `Hizo ${n} tareas.`),
     practico: (n: number) => (n === 0 ? 'Todavía no practicó.' : n === 1 ? 'Practicó 1 vez.' : `Practicó ${n} veces.`),
     verLosOtros: (n: number) => (n === 1 ? 'Ver el otro' : `Ver los otros ${n}`),
     ultimaVez: (fecha: string) => `La última vez fue el ${fecha}.`,
@@ -4915,7 +4917,7 @@ ${link}`,
       `Practicó por su cuenta ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}${mejora !== null && mejora > 0 ? ' y fue acertando más' : ''}.`,
     dominados: 'Lo que ya domina',
     aReforzar: 'Lo que tiene que reforzar',
-    enCamino: 'Lo que está practicando',
+    enCamino: 'Lo que está trabajando',
     nada: 'Todavía sin datos.',
     proximosPasos: 'Próximos pasos',
     pie: (fecha: string) => `Informe de solo lectura armado con MaestrIA. Este link vale hasta el ${fecha}.`,
@@ -8836,4 +8838,15 @@ export const SIN_DESTINATARIOS = {
   losAlumnosNoEstan: (v: Vocabulario) => v('Los alumnos ya no están en el grupo.'),
   elAlumnoNoEstaParticular: 'El alumno ya no está.',
   losAlumnosNoEstanParticular: 'Los alumnos ya no están.',
+} as const
+
+/** EQB39.3 · «Cómo hago» · quitar un alumno. En curso, `vocabularioDe` pasa «grupos» a «cursos». */
+export const COMO_HAGO_QUITAR_ALUMNO = {
+  titulo: 'Quitar un alumno',
+  boton: `«${MIS_ALUMNOS.quitarAlumno.boton}» (dentro de la ficha del alumno)`,
+  texto: `Tocá el nombre del alumno para abrir su ficha. Al final está «${MIS_ALUMNOS.quitarAlumno.boton}». No se borra nada de lo que respondió.`,
+  particular: {
+    boton: `«${MIS_ALUMNOS.quitarAlumno.botonParticular}» (dentro de la ficha del alumno)`,
+    texto: `Tocá el nombre del alumno para abrir su ficha. Al final está «${MIS_ALUMNOS.quitarAlumno.botonParticular}». No se borra nada de lo que respondió.`,
+  },
 } as const
