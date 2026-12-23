@@ -138,7 +138,13 @@ export function PlanillaDeTarea({
   vocabulario: v = vocabularioDe(null),
   idTitulo,
   codigo,
+  recordatorioDelLink,
+  tituloH2 = false,
 }: {
+  /** EQB25.1 · La tarea para «Mandarle el link» cuando no hay `mensaje` (tarea para un solo alumno: sin botones por fila). */
+  recordatorioDelLink?: DatosDelRecordatorio
+  /** EQB25.1 · «Quién hizo» va apenas después del h1: su título es h2 (se ve igual). */
+  tituloH2?: boolean
   /** EQB24.1 · El código del grupo, para «Mandarle el link»; sin él (grupo cerrado) no se ofrece. */
   codigo?: string
   /** EQB6.3b · El id del título: la región que monta la planilla se nombra con él (`aria-labelledby`). */
@@ -211,6 +217,9 @@ export function PlanillaDeTarea({
   // Si ya empezó queda la tabla: dice por dónde va.
   const unico = alumnos.length + invitados.length === 1 && faltan === 1 && !sinRecordar && alumnos[0]?.estado !== 'empezo' ? (alumnos[0] ?? invitados[0]).nombre : null
 
+  const datosDelLink = mensaje ?? recordatorioDelLink
+  const Titulo = tituloH2 ? 'h2' : 'h3'
+
   function descargar() {
     const seguro = titulo.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()
     descargarCsv(`tarea-${seguro}.csv`, [
@@ -229,7 +238,7 @@ export function PlanillaDeTarea({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={idTitulo} className="cuerpo-s font-bold text-texto">{T.titulo(titulo)}</h3>
+        <Titulo id={idTitulo} className="cuerpo-s font-bold text-texto">{T.titulo(titulo)}</Titulo>
         {!unico && (
           <Boton variante="secundario" disabled={visibles.length === 0} onClick={descargar}>
             <Download aria-hidden="true" strokeWidth={TRAZO_ICONO} />
@@ -240,7 +249,7 @@ export function PlanillaDeTarea({
       {unico && (
         <div className="flex flex-col gap-2" data-uno-sin-entregar>
           <p className="cuerpo-s text-texto">{T.unoNoLaHizo(primerNombreDe(unico).trim() || unico)}</p>
-          {codigo && <AccionesDelLink nombre={unico} codigo={codigo} />}
+          {codigo && <AccionesDelLink nombre={unico} codigo={codigo} mensaje={datosDelLink && mensajeRecordatorio({ nombre: unico, ...datosDelLink })} />}
         </div>
       )}
       {/* AO1: lo que rinde cada alumno ahora mismo. */}
@@ -369,7 +378,7 @@ export function PlanillaDeTarea({
           </TablaConScroll>
           {/* CL3: bajo la tabla, para que lo ya dibujado no salte. */}
           <div id={idFinDeLista} tabIndex={-1} role="group" aria-labelledby={`mas-erradas-${tareaId}`} className="outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco">
-            <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} particular={particular} vocabulario={v} />
+            <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} particular={particular} vocabulario={v} tituloH3={tituloH2} />
           </div>
         </>
       )}

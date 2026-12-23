@@ -26,6 +26,7 @@ import { useOrigen } from '@/hooks/use-origen'
 import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, type Vocabulario } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
+import { cn } from '@/lib/utils'
 import { QuienFalta } from './quien-falta'
 import { useQuienFaltaDelGrupo } from './use-quien-falta'
 import { RindiendoAhora } from './rindiendo-ahora'
@@ -438,7 +439,11 @@ export function TareasDelGrupo({
           onKeyDown={escapeOculta}
           tabIndex={-1}
           data-planilla-abierta=""
-          className="flex min-w-0 scroll-mt-24 flex-col gap-2 rounded-md border border-borde p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco sm:p-4"
+          className={cn(
+            'flex min-w-0 scroll-mt-24 flex-col gap-2 rounded-md border border-borde p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco sm:p-4',
+            // EQB25.1 · Dentro de la tarjeta de cabecera, en celular no suma su borde ni su padding.
+            huecoDeQuienHizo !== undefined && 'max-sm:border-0 max-sm:p-0',
+          )}
         >
           <PlanillaDeTarea
             key={tareaAbierta.id}
@@ -453,6 +458,7 @@ export function TareasDelGrupo({
             cerrada={estaCerrada(tareaAbierta, ahora)}
             abreEl={abreEl(tareaAbierta, ahora)}
             codigo={codigoParaElLink}
+            tituloH2={huecoDeQuienHizo !== undefined}
           />
         </div>
       )}
@@ -511,7 +517,7 @@ export function TareasDelGrupo({
                 </span>
                 {/* EQB1.2 · «Ver quién la hizo» de Mis tareas también llega a una tarea armada para un solo alumno. */}
                 {individualAbierta?.id === tarea.id && enElHueco(
-                  <div ref={planillaRef} role="region" tabIndex={-1} aria-label={T0.planilla.titulo(tarea.title)} aria-labelledby={idTituloPlanilla} onKeyDown={escapeOculta} className={huecoDeQuienHizo ? 'flex w-full scroll-mt-24 flex-col gap-3 rounded-md border border-borde p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco sm:p-4' : 'flex w-full flex-col gap-3 border-t border-borde pt-4'}>
+                  <div ref={planillaRef} role="region" tabIndex={-1} aria-label={T0.planilla.titulo(tarea.title)} aria-labelledby={idTituloPlanilla} onKeyDown={escapeOculta} className={huecoDeQuienHizo ? 'flex w-full scroll-mt-24 flex-col gap-3 rounded-md border border-borde p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco sm:p-4 max-sm:border-0 max-sm:p-0' : 'flex w-full flex-col gap-3 border-t border-borde pt-4'}>
                     <Boton
                       ref={botonOcultarRef}
                       variante="principal"
@@ -535,6 +541,8 @@ export function TareasDelGrupo({
                       cerrada={estaCerrada(tarea, ahora)}
                       abreEl={abreEl(tarea, ahora)}
                       codigo={codigoParaElLink}
+                      recordatorioDelLink={recordatorioDe(tarea)}
+                      tituloH2={huecoDeQuienHizo !== undefined}
                     />
                   </div>
                 )}
