@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { guiaEnModalidad, GUIAS, GUIAS_PARA_BUSCAR, ordenarGuias, parsearGuia } from './ayuda'
+import { MIS_GRUPOS } from './textos'
 
 const guia = `---
 titulo: Probar
@@ -125,8 +126,8 @@ describe('EQB29.2 · la ayuda en modalidad curso', () => {
     expect(g).toMatchObject({ titulo: 'Cursos y alumnos', resumen: 'Se suman al curso.', accionTexto: 'Ir a Cursos', accion: '/teacher?vista=grupos' })
     expect(g.partes).toEqual([{ tipo: 'texto', markdown: 'Abrí tu curso. Ver /ayuda/grupos-y-alumnos.' }, { tipo: 'imagen', alt: 'El curso', src: '/ayuda/grupo.png' }])
   })
-  it.each(['particular', null] as const)('%s: como está escrita', (m) => {
-    expect(guiaEnModalidad(leida, m)).toEqual(leida)
+  it('sin modalidad: como está escrita', () => {
+    expect(guiaEnModalidad(leida, null)).toEqual(leida)
   })
 })
 
@@ -150,5 +151,32 @@ describe('EQB30.2 · en curso las guías no mandan a «Alumnos»', () => {
     const g = leer('mandar-a-un-alumno')
     expect(guiaEnModalidad(g, 'particular')).toEqual(g)
     expect(g.accionTexto).toBe('Ir a Alumnos')
+  })
+})
+
+describe('EQB31.2 · en particular las guías no mandan a «Grupos»', () => {
+  const leer = (slug: (typeof GUIAS)[number]) => parsearGuia(readFileSync(join(process.cwd(), 'content', 'ayuda', `${slug}.md`), 'utf8'), slug)!
+  const todo = (g: ReturnType<typeof leer>) => [g.titulo, g.resumen, g.accionTexto ?? '', ...g.partes.map((p) => (p.tipo === 'texto' ? p.markdown : ''))].join('\n')
+
+  it('ninguna guía manda al menú «Grupos» ni dice «Abrí tu grupo»', () => {
+    for (const slug of GUIAS) {
+      const t = todo(guiaEnModalidad(leer(slug), 'particular'))
+      expect(t).not.toContain('Ir a Grupos')
+      expect(t).not.toContain('Abrí tu grupo')
+      expect(t).not.toContain('**Alumnos** o **Grupos**')
+    }
+  })
+
+  it('importar una lista: el camino de su menú', () => {
+    const g = guiaEnModalidad(leer('importar-alumnos'), 'particular')
+    expect(g).toMatchObject({ resumen: 'Pegá los nombres o subí un CSV y se suman como invitaciones.', accionTexto: 'Ir a Alumnos', accion: '/teacher?seccion=alumnos&vista=alumnos' })
+    expect(todo(g)).toContain(`En **Alumnos**, tocá **${MIS_GRUPOS.verLink}** y abrí tu materia.`)
+    expect(todo(g)).not.toContain('grupo')
+  })
+
+  it('curso: importar sigue yendo a «Cursos»', () => {
+    const g = guiaEnModalidad(leer('importar-alumnos'), 'curso')
+    expect(g).toMatchObject({ accionTexto: 'Ir a Cursos', accion: '/teacher?seccion=alumnos&vista=grupos' })
+    expect(todo(g)).toContain('Abrí tu curso desde **Cursos**.')
   })
 })

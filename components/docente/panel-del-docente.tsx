@@ -358,6 +358,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
                 alCambiar={() => panel.setVersion((v) => v + 1)}
                 modalidad={modalidad}
                 abrirCrear={crearGrupoDesdeLaUrl}
+                materiaPedida={crearGrupoDesdeLaUrl ? panel.materiaDesdeLaUrl : null}
               />
             </>
           )}

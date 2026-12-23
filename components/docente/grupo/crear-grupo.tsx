@@ -29,6 +29,7 @@ function quitarPedidoDeLaUrl() {
   const url = new URL(window.location.href)
   if (url.searchParams.get('crear') !== 'grupo') return
   url.searchParams.delete('crear')
+  url.searchParams.delete('materia')
   window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
 }
 
@@ -45,6 +46,7 @@ export function CrearGrupo({
   materiasLeidas = true,
   materiasConError = false,
   onReintentarMaterias,
+  materiaPedida = null,
 }: {
   materias: TeacherProgram[]
   /** EQB30.2 · Hasta que se lean, una lista vacía no quiere decir «sin materias». */
@@ -55,6 +57,8 @@ export function CrearGrupo({
   modalidad?: Modalidad | null
   /** AG2 · Viene de «+ Grupo» de la barra: abre el diálogo, al montar o con la pantalla ya abierta (EQB27.2). */
   abrirAlMontar?: boolean
+  /** EQB31.2 · `&materia=` de la URL (el muro del 3.er alumno): viene elegida si existe. */
+  materiaPedida?: number | null
 }) {
   const router = useRouter()
   const idNombre = useId()
@@ -72,13 +76,15 @@ export function CrearGrupo({
       setError(null)
       setCampoConError(null)
       setAbierto(true)
+      if (materiaPedida !== null) setMateriaId(null)
     }
   }
   const listaDeMaterias = useRef<HTMLDivElement>(null)
   const campoNombre = useRef<HTMLInputElement>(null)
   const idMateriaError = `${idNombre}-materia-error`
-  // Con una sola materia viene elegida, aunque la lista haya llegado después de abrir la pantalla.
-  const elegida = materiaId ?? (materias.length === 1 ? materias[0].id : null)
+  // La tocada; si no, la que pide la URL; si no, la única. Aunque la lista haya llegado después de abrir la pantalla.
+  const pedida = materias.find((m) => m.id === materiaPedida)?.id
+  const elegida = materiaId ?? pedida ?? (materias.length === 1 ? materias[0].id : null)
   const todas = materias.map(materiaDePrograma)
   // EQB27.2 · Quien eligió «curso» lee «curso», no «grupo».
   const v = vocabularioDe(modalidad)

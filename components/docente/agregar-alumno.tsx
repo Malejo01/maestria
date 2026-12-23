@@ -337,6 +337,7 @@ export function AgregarAlumno({
             bloqueo={bloqueo}
             // EQB29.1 · El curso elegido o, sin campo, el único abierto de la materia.
             destino={curso ?? (cursosDeLaMateria.length === 1 ? cursosDeLaMateria[0].id : null)}
+            materiaDelAlta={existente?.id}
             alIr={() => cerrar(false)}
             onVolver={() => setBloqueo(null)}
           />

@@ -297,6 +297,7 @@ export function PlanillaDeTarea({
               {estadoDisponible ? T.faltanResumen(faltan, cuantas.empezaron, cuantas.sinEmpezar + invitados.length) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
             </p>
           )}
+          {invitados.length > 0 && <p className="nota text-texto-suave">{T.invitadosFueraDeLaTabla(invitados.length)}</p>}
           <p className="nota text-texto-suave" aria-live="polite">
             {TP.mostrando(visibles.length, todas.length)}
           </p>

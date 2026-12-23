@@ -55,6 +55,7 @@ export function MisGrupos({
   alCambiar,
   modalidad = null,
   abrirCrear = false,
+  materiaPedida,
   materiasLeidas = true,
   materiasConError = false,
   onReintentarMaterias,
@@ -69,6 +70,8 @@ export function MisGrupos({
   modalidad?: Modalidad | null
   /** AG2 · `?crear=grupo`: abre el diálogo de «+ Grupo» (la acción de la barra del docente de curso). */
   abrirCrear?: boolean
+  /** EQB31.2 · La materia que «Crear curso» trae elegida. */
+  materiaPedida?: number | null
 }) {
   // LS5: «curso» en lugar de «grupo» para quien tiene modalidad curso.
   const v = vocabularioDe(modalidad)
@@ -155,7 +158,7 @@ export function MisGrupos({
   const cerrados = grupos.filter((g) => g.status === 'closed')
   // EQB29.2b · Curso sin cursos abiertos: «Crear curso» es la acción del vacío y no se repite arriba.
   const crearEnElVacio = modalidad === 'curso' && todosLosAbiertos.length === 0
-  const crearGrupo = <CrearGrupo materias={materias} materiasLeidas={materiasLeidas} materiasConError={materiasConError} onReintentarMaterias={onReintentarMaterias} modalidad={modalidad} abrirAlMontar={abrirCrear} />
+  const crearGrupo = <CrearGrupo materias={materias} materiasLeidas={materiasLeidas} materiasConError={materiasConError} onReintentarMaterias={onReintentarMaterias} modalidad={modalidad} abrirAlMontar={abrirCrear} materiaPedida={materiaPedida} />
 
   return (
     <div className="flex flex-col gap-4">

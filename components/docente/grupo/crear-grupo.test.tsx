@@ -194,3 +194,33 @@ describe('EQB30.2b · si no se pudieron leer las materias, o se están leyendo',
     expect(screen.getByText(PANEL_DOCENTE.cargando.materias).closest('[role="status"]')).toBeTruthy()
   })
 })
+
+describe('EQB31.2 · `&materia=` del muro', () => {
+  const dos = [...materias, { id: 2, subjectName: 'Biología' }] as unknown as TeacherProgram[]
+  const elegida = (nombre: RegExp) => screen.getByRole('button', { name: nombre }).getAttribute('aria-pressed')
+
+  it('viene elegida, también si la lista llega después; al cerrar salen `crear` y `materia`', () => {
+    window.history.replaceState(null, '', '/teacher?seccion=alumnos&vista=grupos&crear=grupo&materia=2')
+    const { rerender } = render(<CrearGrupo materias={[]} materiasLeidas={false} modalidad="curso" abrirAlMontar materiaPedida={2} />)
+    rerender(<CrearGrupo materias={dos} modalidad="curso" abrirAlMontar materiaPedida={2} />)
+    expect(elegida(/Biología/)).toBe('true')
+    expect(elegida(/Matemática/)).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: CREAR_GRUPO.cancelar }))
+    expect(window.location.search).toBe('?seccion=alumnos&vista=grupos')
+  })
+
+  it('una que no existe no elige nada', () => {
+    render(<CrearGrupo materias={dos} modalidad="curso" abrirAlMontar materiaPedida={99} />)
+    expect(elegida(/Biología/)).toBe('false')
+    expect(elegida(/Matemática/)).toBe('false')
+  })
+
+  it('un pedido nuevo pisa la que se había tocado antes', () => {
+    const { rerender } = render(<CrearGrupo materias={dos} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear curso/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Matemática/ }))
+    fireEvent.click(screen.getByRole('button', { name: CREAR_GRUPO.cancelar }))
+    rerender(<CrearGrupo materias={dos} modalidad="curso" abrirAlMontar materiaPedida={2} />)
+    expect(elegida(/Biología/)).toBe('true')
+  })
+})
