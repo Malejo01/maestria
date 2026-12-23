@@ -277,7 +277,7 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
     for (const n of nombres) expect(screen.getByRole('option', { name: n })).toBeTruthy()
     await usuario.click(screen.getByRole('option', { name: 'Ver quién no la hizo' }))
     expect(push).toHaveBeenCalledWith('/teacher?seccion=alumnos&vista=grupos')
-    expect(leerRecorrido(almacenDeSesion())?.pasos[0]).toMatchObject({ objetivo: 'crear-grupo' })
+    expect(leerRecorrido(almacenDeSesion())?.pasos[0]).toMatchObject({ objetivo: 'lista-de-grupos' })
   })
 
   describe('EQB6.4 · las sugerencias son opciones del listbox', () => {
