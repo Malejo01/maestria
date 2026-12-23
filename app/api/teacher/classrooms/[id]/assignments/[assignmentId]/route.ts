@@ -109,7 +109,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         WHERE att.assignment_id = ${context.assignmentId}
           AND att.classroom_id = ${context.classroomId}
           -- Solo el mejor intento de cada alumno, el mismo que da la nota.
-          AND att.id = (SELECT b.id FROM quiz_attempts b WHERE b.user_id = att.user_id AND b.assignment_id = att.assignment_id ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1)
+          AND att.id = (SELECT b.id FROM quiz_attempts b WHERE b.user_id = att.user_id AND b.assignment_id = att.assignment_id ORDER BY (b.total_questions > COALESCE(b.ungraded_answers, 0)) DESC, b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1)
       ` as unknown as Promise<Record<string, unknown>[]>,
     ])
     // Sin esa lectura (falla): sin temas, y el mensaje queda como antes.

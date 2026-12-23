@@ -421,8 +421,13 @@ export function PlanillaDelGrupo({
                         (alumno.tareasHechas ?? 0)
                       )}
                     </td>
-                    <td className={cn(C.celda, 'font-semibold tabular-nums')} title={alumno.averageScore !== null ? undefined : (alumno.tareasHechas ?? 0) > 0 ? FALTA_CORREGIR : T.sinTareas}>
-                      {formatScore(alumno.averageScore, false)}
+                    <td className={cn(C.celda, 'font-semibold tabular-nums')} title={alumno.averageScore === null && (alumno.tareasHechas ?? 0) === 0 ? T.sinTareas : undefined}>
+                      {/* EQB36.1c: quien entregó y espera corrección lo dice a la vista; un «—» con title no se lee. */}
+                      {alumno.averageScore === null && (alumno.tareasHechas ?? 0) > 0 ? (
+                        <span className="nota whitespace-nowrap font-normal text-texto">{FALTA_CORREGIR}</span>
+                      ) : (
+                        formatScore(alumno.averageScore, false)
+                      )}
                     </td>
                     <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>{formatScore(alumno.bestScore, false)}</td>
                     <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>

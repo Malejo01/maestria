@@ -25,4 +25,10 @@ describe('EQB36.1b · «Quién hizo» y lo sin calificar', () => {
     expect(consulta).toContain('MAX(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0)) AS mejor')
     expect(consulta).toContain('AVG(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0)) AS promedio')
   })
+
+  it('EQB36.1c · para los temas, entre intentos empatados en 0 gana el que tiene algo calificado', async () => {
+    await GET(new Request('http://x'), { params: Promise.resolve({ id: '4', assignmentId: '10' }) })
+    const consulta = consultas.find((c) => c.includes('json_agg'))!
+    expect(consulta).toContain('ORDER BY (b.total_questions > COALESCE(b.ungraded_answers, 0)) DESC, b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1')
+  })
 })

@@ -472,7 +472,8 @@ export function ResultsScreen() {
   const sinNota = esPracticaSinNota(config)
 
   // EQB36.1 · Una tarea sin nada calificado no tiene nota todavía: ni «0/10» ni aprobado.
-  const sinCorregir = !sinNota && results.graded === 0 && results.ungradedAnswers.length > 0
+  // «Sin nada calificado» = todas pendientes, como en el servidor: lo no respondido cuenta como error y da nota.
+  const sinCorregir = !sinNota && results.total > 0 && results.ungradedAnswers.length >= results.total
 
   // Header emotional feedback helper
   const getEmotionalHeader = () => {
