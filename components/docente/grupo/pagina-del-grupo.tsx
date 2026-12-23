@@ -469,6 +469,7 @@ export function PaginaDelGrupo({
           alCambiar={releerTodo}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
           cerrado={grupo.estado === 'closed'}
+          mandarSecundario={sinAlumnos}
           huecoDeQuienHizo={quienHizoPrimero ? hueco : undefined}
         />
       ) : mostrada === 'practica' ? (

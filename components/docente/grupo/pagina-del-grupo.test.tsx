@@ -22,7 +22,14 @@ vi.mock('./reportes-del-grupo', () => ({ ReportesDelGrupo: () => null }))
 vi.mock('./aviso-de-invitados', () => ({ AvisoDeInvitados: () => null }))
 vi.mock('./mandar-tarea-al-grupo', () => ({ MandarTareaAlGrupo: () => null }))
 vi.mock('./planilla-del-grupo', () => ({ PlanillaDelGrupo: () => null }))
-vi.mock('./tareas-del-grupo', () => ({ TareasDelGrupo: () => null }))
+// EQB27.2b · Se anota lo que la cabecera le pide al vacío de Tareas.
+const tareasPedidas = vi.hoisted(() => ({ mandarSecundario: undefined as boolean | undefined }))
+vi.mock('./tareas-del-grupo', () => ({
+  TareasDelGrupo: (p: { mandarSecundario?: boolean }) => {
+    tareasPedidas.mandarSecundario = p.mandarSecundario
+    return <p>panel-tareas</p>
+  },
+}))
 vi.mock('./temas-del-grupo', () => ({ TemasDelGrupo: () => null }))
 // AS6: los diagnósticos del grupo se cambian por test.
 const diagnosticosSimulados: { datos: unknown } = { datos: null }
@@ -319,4 +326,23 @@ describe('PaginaDelGrupo — EQB17.3, decisión 20: el rótulo de la nota de tar
       olvidarLecturas()
     })
   }
+})
+
+describe('PaginaDelGrupo — el vacío de Tareas sin alumnos (EQB27.2b)', () => {
+  it.each([
+    [0, true],
+    [1, false],
+  ])('con %i invitados, «Mandar tarea» del vacío va secundario: %s', async (invitedCount, secundario) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: { studentCount: 0, invitedCount } }))
+      }),
+    )
+    render(<PaginaDelGrupo grupo={grupo} pestana="tareas" nuevo={false} />)
+    await screen.findByText('panel-tareas')
+    await waitFor(() => expect(tareasPedidas.mandarSecundario).toBe(secundario))
+  })
 })

@@ -75,6 +75,7 @@ export function TareasDelGrupo({
   alMandarTarea,
   materiaId,
   cerrado = false,
+  mandarSecundario = false,
   particular = false,
   vocabulario: v = sinCambios,
   huecoDeQuienHizo,
@@ -94,6 +95,8 @@ export function TareasDelGrupo({
   alCambiar: () => void
   /** AG4 · El primer paso del vacío: abre «Mandar tarea» de la página del grupo. */
   alMandarTarea?: () => void
+  /** EQB27.2b · Sin alumnos el primario es «Copiar link» (cabecera): el «Mandar tarea» del vacío acompaña. */
+  mandarSecundario?: boolean
   /** AG4 · Con el grupo cerrado el vacío dice por qué no hay botón. */
   cerrado?: boolean
 }) {
@@ -304,7 +307,13 @@ export function TareasDelGrupo({
         <EstadoVacio
           titulo={T.vacio.titulo}
           detalle={cerrado ? T.vacio.cerrado : T.vacio.detalle}
-          accion={alMandarTarea && <Boton onClick={alMandarTarea}>{T.vacio.mandar}</Boton>}
+          accion={
+            alMandarTarea && (
+              <Boton variante={mandarSecundario ? 'secundario' : 'principal'} onClick={alMandarTarea}>
+                {T.vacio.mandar}
+              </Boton>
+            )
+          }
         />
       )}
 

@@ -85,3 +85,13 @@ describe('botón visible y paso previo (AN5b)', () => {
     expect(indiceEnTexto(ACCIONES, [])).toContain('botón: «Mandar a mi grupo»')
   })
 })
+
+describe('EQB27.2b · «crear grupo» sirve para las dos modalidades', () => {
+  it('nombra los dos botones y el paso no le habla solo de «grupo» a la de curso', () => {
+    const a = accionPorId('crear-grupo')!
+    expect(a.boton).toContain('«Crear grupo»')
+    expect(a.boton).toContain('«Crear curso»')
+    expect(a.texto).not.toMatch(/grupo/i)
+    expect(a.previa?.aviso).toMatch(/grupo o curso/i)
+  })
+})

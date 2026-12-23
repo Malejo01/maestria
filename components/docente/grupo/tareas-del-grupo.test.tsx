@@ -751,3 +751,13 @@ describe('TareasDelGrupo — EQB24.1', () => {
     hueco.remove()
   })
 })
+
+describe('TareasDelGrupo · EQB27.2b · vacío sin alumnos', () => {
+  it.each([
+    [true, false],
+    [false, true],
+  ])('mandarSecundario=%s: «Mandar tarea» es principal: %s', (mandarSecundario, principal) => {
+    render(<TareasDelGrupo grupoId={4} tareas={[]} alCambiar={vi.fn()} alMandarTarea={vi.fn()} mandarSecundario={mandarSecundario} />)
+    expect(screen.getByRole('button', { name: T.vacio.mandar }).className.split(' ').includes('bg-accion')).toBe(principal)
+  })
+})
