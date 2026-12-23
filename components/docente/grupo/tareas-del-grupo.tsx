@@ -275,9 +275,15 @@ export function TareasDelGrupo({
     router.replace(`${ruta}${texto ? `?${texto}` : ''}`, { scroll: false })
   }
   const individuales = individualesDe(tareas)
+  const textoYaNoEsta = (tarea: TareaDelInforme) =>
+    tarea.deVarios
+      ? particular ? SIN_DESTINATARIOS.losAlumnosNoEstanParticular : SIN_DESTINATARIOS.losAlumnosNoEstan(v)
+      : particular ? SIN_DESTINATARIOS.elAlumnoNoEstaParticular : SIN_DESTINATARIOS.elAlumnoNoEsta(v)
   /** EQB29.1 · Qué decir de una tarea que no recibe nadie; con alumnos en el grupo, es que los elegidos se fueron. */
   const textoSinDestinatarios = (tarea: TareaDelInforme) =>
-    (tarea.deVarios || tarea.individual) && hayAlumnos
+    tarea.sinDestinatariosActivos
+      ? textoYaNoEsta(tarea)
+      : (tarea.deVarios || tarea.individual) && hayAlumnos
       ? particular ? SIN_DESTINATARIOS.seFueronParticular : SIN_DESTINATARIOS.seFueron(v)
       : particular ? SIN_DESTINATARIOS.particular : SIN_DESTINATARIOS.grupo(v)
   /** EQB24.1 · El panel abierto va al hueco de arriba cuando la página lo pide. */
@@ -540,7 +546,9 @@ export function TareasDelGrupo({
                   </span>
                 </span>
                 <span className="nota text-texto-suave">
-                  {tarea.submittedCount > 0 ? ASIGNACIONES_INDIVIDUALES.entregado : ASIGNACIONES_INDIVIDUALES.pendiente}
+                  {tarea.sinDestinatariosActivos
+                    ? textoYaNoEsta(tarea)
+                    : tarea.submittedCount > 0 ? ASIGNACIONES_INDIVIDUALES.entregado : ASIGNACIONES_INDIVIDUALES.pendiente}
                 </span>
                 {/* EQB1.2 · «Ver quién la hizo» de Mis tareas también llega a una tarea armada para un solo alumno. */}
                 {individualAbierta?.id === tarea.id && enElHueco(

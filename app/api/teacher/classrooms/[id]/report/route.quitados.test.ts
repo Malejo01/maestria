@@ -41,13 +41,15 @@ vi.mock('@/lib/db', () => ({
           average_score: conNota.length ? conNota.reduce((n, i) => n + i.score, 0) / conNota.length : null,
         }
       }
-      return Promise.resolve([tarea(10, null), tarea(11, 'beto')])
+      const varios = (id: number, ...quienes: string[]) => ({ ...tarea(id, null), para_varios: true, destinatarios: quienes.map((u) => ({ user_id: u, invitation_id: null })) })
+      return Promise.resolve([tarea(10, null), tarea(11, 'beto'), tarea(12, 'ana'), varios(13, 'ana', 'beto'), varios(14, 'beto')])
     }
     return Promise.resolve([])
   },
 }))
 
 import { GET } from './route'
+import { tareasParaImprimir } from '@/lib/informe-para-imprimir'
 
 describe('report · entregas de quien ya no está en el grupo (EQB36.3)', () => {
   const leer = async () => (await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })).json()
@@ -57,8 +59,17 @@ describe('report · entregas de quien ya no está en el grupo (EQB36.3)', () => 
     expect(assignments[0]).toMatchObject({ submittedCount: 1, pendingCount: 0, attemptCount: 1, averageScore: 9 })
   })
 
-  it('en una suelta para un alumno quitado tampoco cuenta', async () => {
+  it('EQB36.3c · sin destinatarios activos (suelta o de varios) viene igual, marcada y sin pendientes; la hoja no la lleva', async () => {
     const { assignments } = await leer()
-    expect(assignments[1]).toMatchObject({ individual: true, submittedCount: 0, attemptCount: 0, averageScore: null })
+    expect(assignments.map((a: { id: number }) => a.id)).toEqual([10, 11, 12, 13, 14])
+    expect(assignments.filter((a: { sinDestinatariosActivos?: boolean }) => a.sinDestinatariosActivos).map((a: { id: number }) => a.id)).toEqual([11, 14])
+    expect(assignments[1]).toMatchObject({ individual: true, submittedCount: 0, pendingCount: 0 })
+    expect(assignments[4]).toMatchObject({ deVarios: true, destinatariosTotal: 0, pendingCount: 0 })
+    expect(tareasParaImprimir(assignments, 1, new Date(), true).map((f) => f[0])).toEqual(['T10', 'T12', 'T13'])
+  })
+
+  it('EQB36.3b · a la de varios que le quedan algunos dice «N de M» sobre los activos', async () => {
+    const { assignments } = await leer()
+    expect(assignments[3]).toMatchObject({ deVarios: true, destinatariosTotal: 1, submittedCount: 0, pendingCount: 1 })
   })
 })

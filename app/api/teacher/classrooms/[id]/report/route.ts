@@ -419,6 +419,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         const submitted = Number(row.submitted_count)
         const destinatario = destinatarioDeFila(row)
         const individual = !esDelGrupo(destinatario) && !esDeVarios(destinatario)
+        // EQB36.3c: una suelta o de varios que ya no tiene a nadie activo. Sigue en la lista (hay que poder cerrarla o quitarla), marcada.
+        const sinDestinatariosActivos =
+          destinatario.soloUserId !== null
+            ? !students.includes(destinatario.soloUserId)
+            : !esDelGrupo(destinatario) && cantidadDeDestinatarios(destinatario, students) === 0
         return {
           id: Number(row.id),
           // W2: el cuestionario, para duplicarlo y mandarlo a otro grupo.
@@ -431,7 +436,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           maxAttempts: row.max_attempts === null ? null : Number(row.max_attempts),
           submittedCount: submitted,
           // N son sus destinatarios: el grupo, uno, o los de la lista que siguen en el grupo.
-          pendingCount: Math.max(0, cantidadDeDestinatarios(destinatario, students) + (esDelGrupo(destinatario) ? invitados.length : 0) - submitted),
+          pendingCount: sinDestinatariosActivos
+            ? 0
+            : Math.max(0, cantidadDeDestinatarios(destinatario, students) + (esDelGrupo(destinatario) ? invitados.length : 0) - submitted),
+          sinDestinatariosActivos,
           individual,
           // AD3a: para varios alumnos elegidos (no es «individual»: no tiene un solo destinatario).
           deVarios: esDeVarios(destinatario),

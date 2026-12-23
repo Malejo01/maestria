@@ -68,6 +68,8 @@ export interface TareaDelInforme {
   /** AD3a: para varios alumnos elegidos. */
   deVarios?: boolean
   destinatario?: string | null
+  /** EQB36.3c: suelta o de varios cuyos destinatarios ya no están en el grupo. */
+  sinDestinatariosActivos?: boolean
 }
 
 export interface ResumenDelGrupo {
