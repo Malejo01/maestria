@@ -169,12 +169,19 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
   // el de la pantalla que viene, no uno genérico.
   // AQ1: «Hoy» no depende de la sección del store (sólo de la URL), así que se dibuja ya en el HTML del servidor;
   // las otras pestañas sí esperan a que el store coincida con la URL.
+  // EQB24.2 · H9: Guardadas y Armar van en la misma columna que el Banco, así las pestañas no saltan de lugar.
+  const anchoDeLaSeccion = seccionDeLaBarra === 'tareas' && 'mx-auto w-full max-w-4xl'
+
   if (sesionCargando || (!seccionLista && seccionDeLaBarra !== 'hoy')) {
-    return <EsqueletoPanel seccion={seccionDeLaBarra} />
+    return (
+      <div className={cn(anchoDeLaSeccion)}>
+        <EsqueletoPanel seccion={seccionDeLaBarra} />
+      </div>
+    )
   }
 
   return (
-    <div className="space-y-4">
+    <div className={cn('space-y-4', anchoDeLaSeccion)}>
       <AvisoDePrueba plan={planDatos?.plan} onArranco={recargarPlan} />
       <ContadorDelPlan datos={planDatos} />
       <EstadoDelPlan datos={planDatos} />

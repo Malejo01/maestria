@@ -1,11 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** O10/P2. Los avisos del docente: título y detalle, orden, no leídos, y el servidor con su válvula. */
 const { consultas } = vi.hoisted(() => ({ consultas: [] as { texto: string; valores: unknown[] }[] }))
 let responder: (texto: string) => unknown = () => []
 
 // Y3: las novedades salen de archivos y de la fecha de hoy; acá, ninguna.
-vi.mock('@/lib/novedades-server', () => ({ leerNovedades: async () => [] }))
+const { novedades } = vi.hoisted(() => ({ novedades: [] as unknown[] }))
+vi.mock('@/lib/novedades-server', () => ({ leerNovedades: async () => novedades }))
 vi.mock('@/lib/db', () => ({
   sql: (strings: TemplateStringsArray, ...valores: unknown[]) => {
     const texto = strings.join('?').replace(/\s+/g, ' ')
@@ -125,5 +126,60 @@ describe('avisosDelDocente', () => {
     expect(r.avisos).toHaveLength(1)
     expect(r.avisos[0].noLeido).toBe(false)
     await expect(marcarAvisosVistos('irina')).resolves.toBeUndefined()
+  })
+})
+
+describe('EQB24.2 · H11: una novedad anterior al alta de la cuenta no está «sin leer»', () => {
+  const novedad = (slug: string, fecha: string) => ({ slug, titulo: slug, fecha, para: 'todos', resumen: 'x', markdown: '' })
+  const AHORA = new Date('2026-12-10T15:00:00.000Z')
+
+  beforeEach(() => {
+    consultas.length = 0
+    vi.useFakeTimers()
+    vi.setSystemTime(AHORA)
+    novedades.push(novedad('nueva', '2026-12-09'), novedad('vieja', '2026-11-23'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    novedades.length = 0
+  })
+
+  const estado = async () => Object.fromEntries((await avisosDelDocente('irina')).avisos.map((a) => [a.clave, a.noLeido]))
+  const conFila = (fila: Record<string, unknown>) => {
+    responder = (t) => (t.includes('avisos_lectura') ? [fila] : [])
+  }
+
+  it('cuenta recién creada: la vieja se ve ya leída y la posterior al alta, sin leer', async () => {
+    conFila({ visto_el: null, created_at: new Date('2026-12-01T12:00:00.000Z') })
+    expect(await estado()).toEqual({ 'novedad|nueva': true, 'novedad|vieja': false })
+  })
+
+  it('el alta se lee en la consulta de lo leído, sin una nueva', async () => {
+    conFila({ visto_el: null, created_at: '2026-12-01T12:00:00.000Z' })
+    await avisosDelDocente('irina')
+    const conAlta = consultas.filter((c) => c.texto.includes('created_at') && c.texto.includes('users'))
+    expect(conAlta).toHaveLength(1)
+    expect(conAlta[0].texto).toContain('avisos_lectura')
+  })
+
+  it('cuenta vieja o sin el dato: todo como antes', async () => {
+    conFila({ visto_el: null, created_at: '2026-09-01T12:00:00.000Z' })
+    expect(await estado()).toEqual({ 'novedad|nueva': true, 'novedad|vieja': true })
+    conFila({ visto_el: null, created_at: null })
+    expect(await estado()).toEqual({ 'novedad|nueva': true, 'novedad|vieja': true })
+  })
+
+  it('quien marcó leído después del alta sigue con su marca', async () => {
+    conFila({ visto_el: '2026-12-09T20:00:00.000Z', created_at: '2026-12-01T12:00:00.000Z' })
+    expect(await estado()).toEqual({ 'novedad|nueva': false, 'novedad|vieja': false })
+  })
+
+  it('sin la 035, el alta sale de la consulta de la 034', async () => {
+    responder = (t) => {
+      if (t.includes('avisos_lectura')) throw Object.assign(new Error('x'), { code: '42P01' })
+      if (t.includes('avisos_docente_visto_el')) return [{ v: null, created_at: '2026-12-01T12:00:00.000Z' }]
+      return []
+    }
+    expect(await estado()).toEqual({ 'novedad|nueva': true, 'novedad|vieja': false })
   })
 })
