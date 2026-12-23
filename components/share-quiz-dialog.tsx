@@ -17,7 +17,7 @@ import { Check, Copy, MessageCircle, TriangleAlert, X } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
-import { COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, vocabularioDe } from '@/lib/textos'
+import { COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe } from '@/lib/textos'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
@@ -507,7 +507,7 @@ function ShareQuizDialogConEstado({
           <div className="flex flex-col gap-4">
             <div className="-mt-3">
               <DialogDescription className="text-texto-suave">
-                {quien.vacio ? T.mandar.detalleSinAlumnos : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno, (alumnos?.length ?? 0) > 1))}
+                {quien.vacio ? detalleSinAlumnosAlMandar(modalidadDelDialogo) : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno, (alumnos?.length ?? 0) > 1))}
               </DialogDescription>
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}
               {quiz && quiz.questionCount > 0 && (

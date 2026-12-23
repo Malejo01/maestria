@@ -254,7 +254,7 @@ describe('ShareQuizDialog · AS8', () => {
 
   it('sin miembros ni invitaciones: no hay «A quién» y el subtítulo explica el link', async () => {
     montar([], 'curso')
-    expect(await screen.findByText('Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.')).toBeTruthy()
+    expect(await screen.findByText('Este curso todavía no tiene alumnos. Te damos un link para que entren con su nombre.')).toBeTruthy()
     expect(screen.queryByText('A quién')).toBeNull()
     expect(screen.queryByLabelText('Elegir alumnos')).toBeNull()
     expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false)
@@ -321,7 +321,7 @@ describe('ShareQuizDialog · AS8', () => {
 
   it('LS22 · sin alumnos no hay radios: el foco inicial va a «Mandar la tarea»', async () => {
     montar([], 'curso')
-    await screen.findByText(/Todavía no tenés alumnos/)
+    await screen.findByText(/Este curso todavía no tiene alumnos/)
     const mandar = screen.getByRole('button', { name: 'Mandar la tarea' })
     await waitFor(() => expect(document.activeElement).toBe(mandar))
   })

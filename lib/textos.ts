@@ -7230,7 +7230,7 @@ export function vocabularioDe(modalidad: 'particular' | 'curso' | null | undefin
 
 /** EQB27.3 · Mandar la tarea cuando no hay a quién: en curso habla del curso; la particular, como siempre. */
 export function detalleSinAlumnosAlMandar(modalidad: 'particular' | 'curso' | null | undefined): string {
-  return modalidad === 'curso' ? vocabularioDe(modalidad)('Este grupo todavía no tiene alumnos.') : COMPARTIR_TAREA.mandar.detalleSinAlumnos
+  return modalidad === 'curso' ? vocabularioDe(modalidad)('Este grupo todavía no tiene alumnos. Te damos un link para que entren con su nombre.') : COMPARTIR_TAREA.mandar.detalleSinAlumnos
 }
 
 /** BA3 · Cuando la IA no responde (fallaron el proveedor principal y el de respaldo). */
