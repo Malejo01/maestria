@@ -3,6 +3,7 @@ import { aprueba } from '@/lib/answer-grading'
 import { recalcularIntentoEnTransaccion } from '@/lib/recalcular-intento-server'
 import { limpiarRubrica, rubricaValida, type CriterioDeRubrica, type Correccion } from '@/lib/ensayo'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import type { FiltroDeRevision } from '@/lib/revision-del-alumno'
 
 /**
  * Ronda W · W5 — La corrección de los ensayos: la cola del docente, la
@@ -33,8 +34,10 @@ export interface EnsayoParaCorregir {
 
 type Fila = Record<string, unknown>
 
-/** Las filas de ensayo del docente (todas, o una), sin confirmar. */
-async function filasDeEnsayos(teacherId: string, respuestaId?: number): Promise<Fila[]> {
+/** Las filas de ensayo del docente (todas, una, o las de un alumno en una tarea), sin confirmar. */
+async function filasDeEnsayos(teacherId: string, respuestaId?: number, filtro?: FiltroDeRevision | null): Promise<Fila[]> {
+  const alumnoId = filtro?.alumnoId ?? null
+  const asignacionId = filtro?.asignacionId ?? null
   return (await sql`
     SELECT a.id AS respuesta_id, a.question_index, a.question_text, a.answer_payload, a.created_at,
            att.id AS intento_id, att.user_id,
@@ -53,6 +56,9 @@ async function filasDeEnsayos(teacherId: string, respuestaId?: number): Promise<
       AND a.is_correct IS NULL
       AND ce.confirmada_el IS NULL
       AND (${respuestaId ?? null}::int IS NULL OR a.id = ${respuestaId ?? null}::int)
+      -- EQB37.2: dentro de la consulta, para que el tope se aplique después del filtro.
+      AND (${alumnoId}::text IS NULL OR att.user_id = ${alumnoId})
+      AND (${asignacionId}::int IS NULL OR asg.id = ${asignacionId})
     ORDER BY a.created_at ASC
     LIMIT 200
   `) as Fila[]
@@ -81,9 +87,9 @@ function armar(f: Fila): EnsayoParaCorregir {
   }
 }
 
-export async function ensayosParaCorregir(teacherId: string): Promise<{ disponible: boolean; ensayos: EnsayoParaCorregir[] }> {
+export async function ensayosParaCorregir(teacherId: string, filtro?: FiltroDeRevision | null): Promise<{ disponible: boolean; ensayos: EnsayoParaCorregir[] }> {
   try {
-    return { disponible: true, ensayos: (await filasDeEnsayos(teacherId)).map(armar) }
+    return { disponible: true, ensayos: (await filasDeEnsayos(teacherId, undefined, filtro)).map(armar) }
   } catch (error) {
     if (faltaLaMigracion(error)) return { disponible: false, ensayos: [] }
     throw error
