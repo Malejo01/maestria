@@ -1173,6 +1173,19 @@ describe('ShareQuizDialog · EQB28.1: elegir el curso', () => {
     expect(screen.queryByText('Elegí el curso')).toBeNull()
   })
 
+  it('EQB28.1b: la región viva está antes que el texto, y «Elegí el curso» queda asociado al selector', async () => {
+    montar([B, A])
+    const region = screen.getByRole('dialog').querySelector('[id$="-sin-grupo"]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    await boton()
+    expect(screen.getByText('Elegí el curso')).toBe(region)
+    const selector = screen.getByRole('dialog').querySelector('fieldset') as HTMLElement
+    expect(selector.getAttribute('aria-describedby')).toBe(region.id)
+    fireEvent.click(curso(/3\.º A/))
+    expect(selector.hasAttribute('aria-describedby')).toBe(false)
+  })
+
   it('desde un curso, ese curso viene elegido', async () => {
     montar([B, A], 4)
     await waitFor(async () => expect((await boton()).disabled).toBe(false))
@@ -1183,5 +1196,34 @@ describe('ShareQuizDialog · EQB28.1: elegir el curso', () => {
     montar([A, { ...B, status: 'closed' }, { ...B, id: 6, teacher_program_id: 99 }])
     await waitFor(async () => expect((await boton()).disabled).toBe(false))
     expect(screen.queryByText('Elegí el curso')).toBeNull()
+  })
+})
+
+/** EQB28.1b (verif. EQB27, N2) · El selector cuenta lo mismo que la página del curso: miembros más invitados. */
+describe('ShareQuizDialog · EQB28.1b: cuántos alumnos dice cada curso', () => {
+  it('suma los invitados; un curso con sólo invitados no figura vacío y sigue sin preselección', async () => {
+    const base = { status: 'open', teacher_program_id: 3 }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url === '/api/teacher/classrooms')
+          return json({
+            classrooms: [
+              { ...base, id: 4, name: '3.º A', join_code: 'ABC', member_count: 1, student_count: 3 },
+              { ...base, id: 5, name: '3.º B', join_code: 'DEF', member_count: 0, student_count: 2 },
+            ],
+          })
+        return json({ alumnos: [] })
+      }),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    const a = await screen.findByRole('button', { name: /3\.º A/ })
+    const b = screen.getByRole('button', { name: /3\.º B/ })
+    expect(a.textContent).toContain('3 alumnos')
+    expect(b.textContent).toContain('2 alumnos')
+    expect(a.getAttribute('aria-pressed')).toBe('false')
+    expect(b.getAttribute('aria-pressed')).toBe('false')
+    expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

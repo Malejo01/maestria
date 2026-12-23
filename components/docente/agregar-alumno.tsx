@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { Check, ChevronDown, Copy } from 'lucide-react'
 import { Cargando } from '@/components/sistema/cargando'
@@ -131,6 +131,18 @@ export function AgregarAlumno({
   const pideCurso = cursosDeLaMateria.length >= 2
   // Uno de otra materia (cambió después de elegirlo) no cuenta.
   const curso = pideCurso && cursosDeLaMateria.some((c) => c.id === cursoElegido) ? cursoElegido : null
+  // EQB28.1b · El 400 del curso llega después de un `await`: el foco va en un efecto, y si el campo todavía no está (se está
+  // releyendo la lista de cursos) va cuando aparece. El ref hace que se lleve una sola vez.
+  const focoAlCurso = useRef(false)
+  const [pedidoDeFoco, setPedidoDeFoco] = useState(0)
+  useEffect(() => {
+    if (!focoAlCurso.current) return
+    const campo = document.getElementById(`${id}-curso`)
+    if (!campo) return
+    focoAlCurso.current = false
+    campo.focus()
+    campo.scrollIntoView({ block: 'center', behavior: reducirMovimiento ? 'auto' : 'smooth' })
+  }, [pedidoDeFoco, pideCurso, id, reducirMovimiento])
 
   function cerrar(siguiente: boolean) {
     // Con el pedido en vuelo no se cierra: al reabrir quedaría el «listo» de otro alumno.
@@ -143,6 +155,7 @@ export function AgregarAlumno({
       setEleccion(undefined)
       setNombreNueva('')
       setCursoElegido(null)
+      focoAlCurso.current = false
       setMasDatos(false)
       setPreparacion(PREPARACION_VACIA)
       setErrores({})
@@ -179,6 +192,7 @@ export function AgregarAlumno({
   function elegirMateria(valor: string) {
     limpiarError('materia')
     limpiarError('curso')
+    focoAlCurso.current = false
     if (valor === '') return setEleccion(null)
     if (valor === 'nueva') {
       // Nivel y año arrancan vacíos: no se heredan de la materia anterior.
@@ -270,7 +284,11 @@ export function AgregarAlumno({
       // EQB28.1: los cursos cambiaron desde que se leyó la lista (otra pestaña): se releen y el campo se pone al día.
       if (res.status === 400 && data?.errores?.curso) {
         setCursoElegido(null)
+        setErrores({ curso: String(data.errores.curso) })
+        focoAlCurso.current = true
+        setPedidoDeFoco((n) => n + 1)
         alAgregar()
+        return
       }
       if (!res.ok) throw new Error(data?.error || T.fallo)
 
@@ -616,9 +634,10 @@ export function AgregarAlumno({
                 </div>
               )}
 
-              {error && (
+              {/* Sin el campo a la vista (la lista de cursos cambió), el error del curso se dice acá. */}
+              {(error || (!pideCurso && errores.curso)) && (
                 <p className="nota text-flojo" role="alert">
-                  {error}
+                  {error ?? errores.curso}
                 </p>
               )}
 

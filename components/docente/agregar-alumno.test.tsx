@@ -236,3 +236,21 @@ describe('Agregar alumno · EQB28.1: campo «Curso»', () => {
     expect(screen.queryByLabelText('Curso')).toBeNull()
   })
 })
+
+describe('Agregar alumno · EQB28.1b: el 400 del curso', () => {
+  it('marca el campo, lo asocia a su mensaje y le da el foco', async () => {
+    const error = 'Ese curso no está disponible. Elegí otro.'
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ error, errores: { curso: error } }) }))
+    const alAgregar = vi.fn()
+    pinta({ alAgregar, cursos: [{ id: 40, nombre: '3.º A', materiaId: 7 }, { id: 41, nombre: '3.º B', materiaId: 7 }] })
+    const select = screen.getByLabelText('Curso') as HTMLSelectElement
+    escribirNombre()
+    fireEvent.change(select, { target: { value: '41' } })
+    enviar()
+    await waitFor(() => expect(document.activeElement).toBe(select))
+    expect(select.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(select.getAttribute('aria-describedby') as string)?.textContent).toContain(error)
+    expect(screen.getAllByText(error)).toHaveLength(1)
+    expect(alAgregar).toHaveBeenCalled()
+  })
+})
