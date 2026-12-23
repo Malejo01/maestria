@@ -12,22 +12,31 @@
    ```
    Todas son aditivas. Cada runner pide el id del proyecto Neon antes de escribir (o `CONFIRM_PRODUCTION=<id>`).
    - **Antes de la 081, decidí** si `pases_del_instituto` entra en el respaldo. Hoy queda afuera porque, si no, el respaldo falla en una base sin la 081.
-3. **Variables en Vercel → Production, antes del merge.** Los precios van solo en variables y sus valores los decidís vos:
-   - `MAESTRIA_PILOTO_GRATIS_HASTA`: la fecha hasta la que el portal es gratis también para quien entra con Google (COM4a). Sin la variable, el piloto sigue gratis; con una fecha pasada, vuelve el 402. **Recomendación del consejo:** el último día de las mesas de marzo.
-   - `MAESTRIA_BANCO_DEL_PROGRAMA=1`: la práctica gratis sale del banco del programa (COM2). Sin ella genera como hoy. Antes de prenderla, armá el banco de los programas reales con `scripts/armar-banco-del-programa.ts` (ver más abajo).
-   - `MAESTRIA_DESCUENTO_INSTITUTO_PCT`: el descuento automático del instituto (COM3).
-   - `MAESTRIA_PRECIO_PASE_MESA_MATERIA`, `MAESTRIA_PRECIO_PASE_MESA_TODAS` y `MAESTRIA_PRECIO_PASE_CUATRIMESTRAL`: los tres pases del instituto (COM4c). Si falta el precio o el calendario, se ofrece el pase de siempre (COM4d).
-   - `MAESTRIA_BASICO_TOPE` (COM5) y `MAESTRIA_AVISO_MATERIA_PUBLICADA` (COM8): quedan **apagadas por defecto**. No hace falta ponerlas.
-     - Si prendés `MAESTRIA_BASICO_TOPE`, los cupos por mes son 1 diagnóstico y 4 prácticas. Los cambian `MAESTRIA_BASICO_DIAGNOSTICOS_POR_MES` y `MAESTRIA_BASICO_PRACTICAS_POR_MES`, que son opcionales.
-   - `MAESTRIA_BANCO_TOPE_USD_POR_LOTE` (COM2, opcional): el tope de gasto, en USD, de cada lote que arma el botón «Armar banco» de `/admin/programas`. Sin la variable el botón no aparece, y el banco solo se arma con el script y su `--max-usd`.
+3. **Variables en Vercel → Production, antes del merge.** Los valores son tus decisiones del 22/12 (E1, E2, E3, E6); el código no trae ningún precio escrito.
+   | Variable | Valor | Para qué |
+   |---|---|---|
+   | `MAESTRIA_PILOTO_GRATIS_HASTA` | `2027-03-15` | E2 · el portal es gratis también para quien entra con Google hasta ese día inclusive (día argentino). Con una fecha pasada vuelve el 402 (COM4a). |
+   | `MAESTRIA_PRECIO_PASE_MESA_MATERIA` | `10000` | E1 · una materia por mesa (con el 40 %: $6.000) |
+   | `MAESTRIA_PRECIO_PASE_MESA_TODAS` | `18000` | E1 · todas mis materias de esta mesa (con el 40 %: $10.800) |
+   | `MAESTRIA_PRECIO_PASE_CUATRIMESTRAL` | `25000` | E1 · cuatrimestral (con el 40 %: $15.000) |
+   | `MAESTRIA_DESCUENTO_INSTITUTO_PCT` | `40` | E1 · el beneficio automático del instituto (COM3). Si ya está, dejalo. |
+   | `AI_GUEST_DAILY_BUDGET_USD` | `10` | E3 · el pozo diario de IA de los invitados (hoy está en 6). |
+   | `MAESTRIA_AVISO_MATERIA_PUBLICADA` | `1` | E6 · el mail cuando se publica la materia pedida (COM8). Necesita la 083. |
+   | `MAESTRIA_MAILS_ACTIVOS` | `1` | E6 · solo si no está. Los mails salen además con `AUTH_RESEND_KEY` y `AUTH_EMAIL_FROM`, que ya usa el ingreso por email. |
+   | `MAESTRIA_BANCO_DEL_PROGRAMA` | `1` | COM2 · la práctica gratis sale del banco del programa. **Prendela después del paso 5**, cuando el banco de los programas reales esté armado; sin ella genera como hoy. |
+
+   Opcionales:
+   - `MAESTRIA_BANCO_TOPE_USD_POR_LOTE` (COM2): el tope de gasto, en USD, de cada lote del botón «Armar banco» de `/admin/programas`. Sin la variable el botón no aparece, y el banco solo se arma con el script y su `--max-usd`.
+   - `MAESTRIA_BASICO_TOPE` (COM5) queda **apagada por defecto**. Si la prendés, los cupos por mes son 1 diagnóstico y 4 prácticas; los cambian `MAESTRIA_BASICO_DIAGNOSTICOS_POR_MES` y `MAESTRIA_BASICO_PRACTICAS_POR_MES`.
+   - Si falta el precio de un pase o el calendario del instituto, se ofrece el pase de siempre (COM4d).
 4. **Mergeá esta PR.**
-5. **Después, para el banco:** por cada programa publicado del instituto, primero estimá y después armá el banco de a una unidad, con un tope:
+5. **Después, para el banco** (y recién entonces `MAESTRIA_BANCO_DEL_PROGRAMA=1` y *Redeploy*): por cada programa publicado del instituto, primero estimá y después armá el banco de a una unidad, con un tope:
    ```bash
    npx tsx scripts/armar-banco-del-programa.ts --programa=<slug> --estimar
    npx tsx scripts/armar-banco-del-programa.ts --programa=<slug> --unidad=1 --real --max-usd=0.5
    ```
    En staging, 6 unidades de dos programas costaron USD 1,21 en total.
-6. **Textos.** Hay 172 textos en Borrador para aprobar, en [docs/calidad/textos-para-aprobar-2026-12-22.md](docs/calidad/textos-para-aprobar-2026-12-22.md). Los 34 marcados con ⚠ rozan decisiones tuyas: precios, el piloto gratis, privacidad y promesas pedagógicas.
+6. **Textos:** no queda ninguno pendiente. Los 172 de [docs/calidad/textos-para-aprobar-2026-12-22.md](docs/calidad/textos-para-aprobar-2026-12-22.md) están aprobados (E12, E13) y aplicados.
 
 **Para volver atrás:** sacá la variable de la función que falle y hacé *Redeploy*. Las tablas nuevas quedan, sin borrar datos.
 
@@ -50,6 +59,7 @@
 - **COM6:** «¿Cómo te fue en la mesa?» (082).
 - **COM7:** el informe del piloto en `/admin/instituciones/[id]/informe`, en solo lectura.
 - **COM8:** el aviso de la materia pedida cuando se publica (083), apagado por defecto.
+- **COM8c:** «Avisame por mail» en «Pedí tu materia» aparece solo si el mail puede salir (variable prendida, mails activos y la 083 corrida). Si no, el email no se guarda.
 
 **La ux de la alumna y del admin (COM9, P3-16, P3-17)**
 - **COM9a–COM9g:** el cuestionario a pantalla completa es un diálogo modal, con el fondo inerte y el foco adentro. «Reportar un problema» está dentro de esa capa y, abierto sobre el cuestionario, es el diálogo de arriba.
@@ -65,12 +75,23 @@
 - «Ir al inicio» vuelve a ser un botón en el link de curso que no sirve (DD6).
 - axe recorre el lado docente (DE6).
 
+**Tus decisiones del 22/12 (tanda E22)**
+- **E5:** la frase sobre el nivel por tema en la política de privacidad (2.3) y P3-18: «Qué cambió» se dibuja en el servidor con una cookie de un día (un dígito por tema, sin nombres) y deja de mover la materia al volver de una práctica.
+- **E8:** la invitación a la docente dice «Quien administra el instituto en MaestrIA va a ver el conjunto de tus cursos…».
+- **E9:** un solo vocabulario de niveles: Bien / Regular / Flojo / Sin datos. «Tu avance» y «Mis materias» dicen «2 temas en Flojo».
+- **E11:** la coordinación que da clases arma sus propios cursos del instituto, como cualquier docente. Sigue sin ver los cursos ni los alumnos de las otras docentes.
+- **E12 y E13:** los 172 textos aprobados, con tus seis detalles. El cobro del pase en Mercado Pago muestra la fecha calculada («hasta el 22/2/2027»), el tope del básico dice «El 1 de febrero tenés 4 más», el informe dice «48 % de aciertos» y «Prácticas por estudiante», y el invitado lee una sola frase para el pase.
+- **E4, E7 y E10** quedan como estaban: el tope del portal ya era de 150 por hora.
+
 **Mediciones, sin cambios de conducta**
 - **CZ5:** el pensamiento apagado en corregir, el TP, la pista y la generación ([informe](docs/calidad/esfuerzo-otros-usos-cz5-2026-12-22.md)).
 
 ## Verificación
 - Suite completa, `tests/` y build: <!-- completar con los números de loop7/integracion -->.
 - Regresión e2e sin IA de `loop7/pre` (173 specs, 22/12): todo en verde salvo `ar2-accesibilidad`, del lado docente y anotado para el equipo B.
+- Después de COM8c, los e2e sin IA del portal, el banco, el cuestionario y el pedido: 48 en verde y 2 salteados.
+- Con IA real sobre `loop7/pre` (staging): el recorrido de la demo (BV7) 3 de 3 y el del portal (BW6) 5 de 5.
+- Revisión de las válvulas 080–083: ninguna ruta da 500 si falta una migración, ni con su variable prendida sin ella.
 
 ## Para Mauro
 - Los textos en Borrador: la lista está en [docs/calidad/textos-para-aprobar-2026-12-22.md](docs/calidad/textos-para-aprobar-2026-12-22.md).
