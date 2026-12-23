@@ -2426,6 +2426,8 @@ export const PAGINA_DEL_GRUPO = {
     seCerroEl: (fecha: string) => `Se cerró el ${fecha}. Reabrila si querés que la hagan.`,
     planilla: {
       titulo: (tarea: string) => `Quién hizo «${tarea}»`,
+      /** EQB24.1 · Con un solo destinatario sin entregas se lo nombra (nombre de pila). */
+      unoNoLaHizo: (nombre: string) => `${nombre} todavía no la hizo.`,
       /** EQB17.4 · El nombre de la tabla que se desplaza: distinto del de la región de la planilla (axe: landmark-unique). */
       tabla: (tarea: string) => `Tabla de «${tarea}»`,
       /** EQB14.1 · La tarea programada: en lugar de «Quién falta» y «Recordarle». */

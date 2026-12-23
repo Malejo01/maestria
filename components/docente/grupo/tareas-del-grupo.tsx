@@ -7,7 +7,8 @@ import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { tareaDeLaUrl } from '@/lib/quien-hizo'
 import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useReducedMotion } from 'framer-motion'
 import { Trash2, Users } from 'lucide-react'
@@ -75,7 +76,10 @@ export function TareasDelGrupo({
   cerrado = false,
   particular = false,
   vocabulario: v = sinCambios,
+  huecoDeQuienHizo,
 }: {
+  /** EQB24.1 · Dónde se dibuja el panel «Quién hizo» (arriba de la página). Sin pasarlo, va donde siempre; `null`, todavía no está. */
+  huecoDeQuienHizo?: HTMLElement | null
   grupoId: number
   /** EQB1.2 · Docente particular (o el grupo oculto de su materia): el texto habla de alumnos, no de «grupo». */
   particular?: boolean
@@ -236,11 +240,14 @@ export function TareasDelGrupo({
   // AO7: al abrir el panel de una tarea, la página va hasta él (en vivo no puede quedar enterrado).
   useEffect(() => {
     if (idAbierta !== null) {
-      planillaRef.current?.scrollIntoView?.({ block: 'start', behavior: sinMovimiento ? 'auto' : 'smooth' })
+      // EQB24.1 · Arriba de la página se muestra el título junto con el panel, y sólo se mueve si el panel no está a la vista.
+      const arriba = planillaRef.current?.getBoundingClientRect().top ?? 0
+      const destino = huecoDeQuienHizo ? (arriba < 0 || arriba > window.innerHeight / 2 ? huecoDeQuienHizo.closest('header') : null) : planillaRef.current
+      destino?.scrollIntoView?.({ block: 'start', behavior: sinMovimiento ? 'auto' : 'smooth' })
       // EQB2.2b · El foco va a la planilla (su región lleva el nombre de la tarea): quien usa teclado no queda en un botón que quedó arriba.
       planillaRef.current?.focus?.({ preventScroll: true })
     }
-  }, [idAbierta, sinMovimiento])
+  }, [idAbierta, sinMovimiento, huecoDeQuienHizo])
 
   // Las tarjetas que miran «rindiendo ahora»: abiertas de verdad (ya empezaron y no se cerraron), con tope.
   const conEnVivo = new Set(
@@ -261,6 +268,9 @@ export function TareasDelGrupo({
     router.replace(`${ruta}${texto ? `?${texto}` : ''}`, { scroll: false })
   }
   const individuales = individualesDe(tareas)
+  /** EQB24.1 · El panel abierto va al hueco de arriba cuando la página lo pide. */
+  const enElHueco = (panel: ReactNode) => (huecoDeQuienHizo === undefined ? panel : huecoDeQuienHizo && createPortal(panel, huecoDeQuienHizo))
+  const codigoParaElLink = cerrado ? undefined : codigo
 
   async function quitar(tarea: TareaDelInforme) {
     setOcupada(tarea.id)
@@ -347,9 +357,10 @@ export function TareasDelGrupo({
             </div>
             )}
             <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
-              <li>{T.promedio(formatScore(tarea.averageScore))}</li>
-              <li>{T.desde(formatDateTime(tarea.opensAt))}</li>
-              <li>{T.hasta(formatDateTime(tarea.dueAt))}</li>
+              {/* EQB24.1 · Sin dato no hay fila. */}
+              {tarea.averageScore !== null && <li>{T.promedio(formatScore(tarea.averageScore))}</li>}
+              {tarea.opensAt && <li>{T.desde(formatDateTime(tarea.opensAt))}</li>}
+              {tarea.dueAt && <li>{T.hasta(formatDateTime(tarea.dueAt))}</li>}
               <li>{T.intentos(tarea.maxAttempts, tarea.attemptCount)}</li>
             </ul>
             <Anuncio texto={aviso && aviso.tareaId === tarea.id ? aviso.texto : null} />
@@ -417,7 +428,7 @@ export function TareasDelGrupo({
       </ul>
 
       {/* EQB2.2 · La planilla abierta ocupa todo el ancho de la sección, debajo de las tarjetas: dentro de una tarjeta de la grilla quedaba en 360 px. */}
-      {tareaAbierta && (
+      {tareaAbierta && enElHueco(
         <div
           ref={planillaRef}
           id={ID_PLANILLA}
@@ -441,6 +452,7 @@ export function TareasDelGrupo({
             vocabulario={v}
             cerrada={estaCerrada(tareaAbierta, ahora)}
             abreEl={abreEl(tareaAbierta, ahora)}
+            codigo={codigoParaElLink}
           />
         </div>
       )}
@@ -498,8 +510,8 @@ export function TareasDelGrupo({
                   {tarea.submittedCount > 0 ? ASIGNACIONES_INDIVIDUALES.entregado : ASIGNACIONES_INDIVIDUALES.pendiente}
                 </span>
                 {/* EQB1.2 · «Ver quién la hizo» de Mis tareas también llega a una tarea armada para un solo alumno. */}
-                {individualAbierta?.id === tarea.id && (
-                  <div ref={planillaRef} role="region" aria-label={T0.planilla.titulo(tarea.title)} aria-labelledby={idTituloPlanilla} onKeyDown={escapeOculta} className="flex w-full flex-col gap-3 border-t border-borde pt-4">
+                {individualAbierta?.id === tarea.id && enElHueco(
+                  <div ref={planillaRef} role="region" tabIndex={-1} aria-label={T0.planilla.titulo(tarea.title)} aria-labelledby={idTituloPlanilla} onKeyDown={escapeOculta} className={huecoDeQuienHizo ? 'flex w-full scroll-mt-24 flex-col gap-3 rounded-md border border-borde p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco sm:p-4' : 'flex w-full flex-col gap-3 border-t border-borde pt-4'}>
                     <Boton
                       ref={botonOcultarRef}
                       variante="principal"
@@ -522,6 +534,7 @@ export function TareasDelGrupo({
                       vocabulario={v}
                       cerrada={estaCerrada(tarea, ahora)}
                       abreEl={abreEl(tarea, ahora)}
+                      codigo={codigoParaElLink}
                     />
                   </div>
                 )}

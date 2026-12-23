@@ -733,3 +733,21 @@ describe('TareasDelGrupo · EQB18.3b, en curso', () => {
     expect(await screen.findByText(/quitala del curso\./)).toBeTruthy()
   })
 })
+
+describe('TareasDelGrupo — EQB24.1', () => {
+  it('sin promedio ni fechas no hay filas con «—»', () => {
+    dibujar([tarea(1, { averageScore: null, opensAt: null, dueAt: null })])
+    expect(document.body.textContent).not.toContain('—')
+    expect(screen.getByText(T.intentos(null, 5))).toBeTruthy()
+  })
+
+  it('con hueco, el panel abierto se dibuja ahí y recibe el foco', () => {
+    consultaActual = 'tarea=1'
+    const hueco = document.body.appendChild(document.createElement('div'))
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(1)]} alCambiar={vi.fn()} huecoDeQuienHizo={hueco} />)
+    const panel = hueco.querySelector<HTMLElement>('[role="region"]')
+    expect(panel).toBeTruthy()
+    expect(document.activeElement).toBe(panel)
+    hueco.remove()
+  })
+})

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { BadgeCheck, Download } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
+import { AccionesDelLink } from '@/components/docente/acciones-del-link'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { Boton } from '@/components/sistema/boton'
@@ -26,6 +27,7 @@ import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import Link from 'next/link'
 import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
 import { vacioDeQuienHizo } from '@/lib/quien-hizo'
+import { primerNombreDe } from '@/lib/nombres-cortos'
 
 const T = PAGINA_DEL_GRUPO.tareas.planilla
 const TP = PAGINA_DEL_GRUPO.planilla
@@ -135,7 +137,10 @@ export function PlanillaDeTarea({
   particular = false,
   vocabulario: v = vocabularioDe(null),
   idTitulo,
+  codigo,
 }: {
+  /** EQB24.1 · El código del grupo, para «Mandarle el link»; sin él (grupo cerrado) no se ofrece. */
+  codigo?: string
   /** EQB6.3b · El id del título: la región que monta la planilla se nombra con él (`aria-labelledby`). */
   idTitulo?: string
   /** EQB1.2 · Docente particular: el vacío no habla de «grupo». */
@@ -157,7 +162,7 @@ export function PlanillaDeTarea({
   const sinRecordar = cerrada || Boolean(abreEl)
   const [alumnos, setAlumnos] = useState<AlumnoEnTarea[] | null>(null)
   // EQB1.2 · Los invitados que todavía no entraron: faltan, aunque no haya ningún alumno adentro.
-  const [invitados, setInvitados] = useState(0)
+  const [invitados, setInvitados] = useState<{ nombre: string }[]>([])
   // Sin «En vivo» (la ruta lo avisa con `false`) no se sabe quién empezó: sin chips ni resumen nuevos.
   const [estadoDisponible, setEstadoDisponible] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -171,13 +176,13 @@ export function PlanillaDeTarea({
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ alumnos: AlumnoEnTarea[]; estadoDisponible?: boolean; invitados?: unknown[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
+    void pedirJson<{ alumnos: AlumnoEnTarea[]; estadoDisponible?: boolean; invitados?: { nombre: string }[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) setError(errorParaMostrar(respuesta))
       else {
         setError(null)
         setAlumnos(respuesta.data.alumnos ?? [])
-        setInvitados(Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados.length : 0)
+        setInvitados(Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados : [])
         setEstadoDisponible(respuesta.data.estadoDisponible !== false)
       }
     })
@@ -200,8 +205,11 @@ export function PlanillaDeTarea({
   }
 
   // Quién falta: quien no entregó y los invitados que no entraron.
-  const faltan = alumnos.filter((a) => a.intentos === 0).length + invitados
-  const vacio = vacioDeQuienHizo({ alumnos: alumnos.length, invitados })
+  const faltan = alumnos.filter((a) => a.intentos === 0).length + invitados.length
+  const vacio = vacioDeQuienHizo({ alumnos: alumnos.length, invitados: invitados.length })
+  // EQB24.1 · Un solo destinatario sin entregas: se lo nombra y se le manda el link, sin tabla ni filtros.
+  // Si ya empezó queda la tabla: dice por dónde va.
+  const unico = alumnos.length + invitados.length === 1 && faltan === 1 && !sinRecordar && alumnos[0]?.estado !== 'empezo' ? (alumnos[0] ?? invitados[0]).nombre : null
 
   function descargar() {
     const seguro = titulo.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()
@@ -222,17 +230,25 @@ export function PlanillaDeTarea({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={idTitulo} className="cuerpo-s font-bold text-texto">{T.titulo(titulo)}</h3>
-        <Boton variante="secundario" disabled={visibles.length === 0} onClick={descargar}>
-          <Download aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {T.descargar}
-        </Boton>
+        {!unico && (
+          <Boton variante="secundario" disabled={visibles.length === 0} onClick={descargar}>
+            <Download aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+            {T.descargar}
+          </Boton>
+        )}
       </div>
+      {unico && (
+        <div className="flex flex-col gap-2" data-uno-sin-entregar>
+          <p className="cuerpo-s text-texto">{T.unoNoLaHizo(primerNombreDe(unico).trim() || unico)}</p>
+          {codigo && <AccionesDelLink nombre={unico} codigo={codigo} />}
+        </div>
+      )}
       {/* AO1: lo que rinde cada alumno ahora mismo. */}
       {/* EQB1.2 · Sin ningún alumno adentro nadie puede estar rindiendo: no se dice que se busca a uno. */}
       {/* EQB17.4 · Programada: nadie puede estar rindiendo. */}
       {!abreEl && <EnVivo key={tareaId} grupoId={grupoId} tareaId={tareaId} buscandoAlumno={alumnos.length > 0} />}
       {abreEl && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4">{T.programadaSinAbrir(abreEl)}</p>}
-      {alumnos.length === 0 ? (
+      {unico ? null : alumnos.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{vacio === 'sinEntrar' ? T.vacioSinEntrar : particular ? T.vacioParticular : v(T.vacio)}</p>
       ) : (
         <>
@@ -255,7 +271,7 @@ export function PlanillaDeTarea({
           )}
           {!abreEl && faltan > 0 && (
             <p className="cuerpo-s font-semibold text-texto" data-faltan-resumen="">
-              {estadoDisponible ? T.faltanResumen(faltan, cuantas.empezaron, cuantas.sinEmpezar + invitados) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
+              {estadoDisponible ? T.faltanResumen(faltan, cuantas.empezaron, cuantas.sinEmpezar + invitados.length) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
             </p>
           )}
           <p className="nota text-texto-suave" aria-live="polite">

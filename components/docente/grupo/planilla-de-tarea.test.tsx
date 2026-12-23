@@ -119,7 +119,7 @@ describe('PlanillaDeTarea · CI4 · menú «…» por fila', () => {
       'fetch',
       vi.fn(async () =>
         new Response(
-          JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }] }),
+          JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }, { memberId: 2, userId: 'u2', nombre: 'Bruno', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }] }),
           { status: 200 },
         ),
       ),
@@ -140,7 +140,7 @@ describe('PlanillaDeTarea · EQB1.2 · el vacío no contradice a «quién falta�
   const dibujar = (particular = false) => render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" particular={particular} />)
 
   it('con invitados que no entraron no dice «no hay alumnos»', async () => {
-    responder({ invitados: [{ id: 1, nombre: 'Lucía' }] })
+    responder({ invitados: [{ id: 1, nombre: 'Lucía' }, { id: 2, nombre: 'Tomás' }] })
     dibujar(true)
     expect(await screen.findByText(T.vacioSinEntrar)).toBeTruthy()
     expect(screen.queryByText(T.vacio)).toBeNull()
@@ -159,7 +159,7 @@ describe('PlanillaDeTarea · EQB1.2 · el vacío no contradice a «quién falta�
   })
 
   it('sin alumnos adentro no se dice «buscando al alumno que está rindiendo»', async () => {
-    responder({ invitados: [{ id: 1, nombre: 'Lucía' }] })
+    responder({ invitados: [{ id: 1, nombre: 'Lucía' }, { id: 2, nombre: 'Tomás' }] })
     dibujar()
     await screen.findByText(T.vacioSinEntrar)
     expect(buscandoPedido).toBe(false)
@@ -272,8 +272,8 @@ describe('PlanillaDeTarea · EQB3.2 · empezó / sin empezar', () => {
   })
 
   it('sin el dato de la ruta (ruta vieja) se deduce de los intentos', async () => {
-    dibujar({ alumnos: [{ ...base, memberId: 1, userId: 'u1', nombre: 'Ana' }] })
-    expect(await screen.findByText(T.filtros.sinEmpezar(1))).toBeTruthy()
+    dibujar({ alumnos: [{ ...base, memberId: 1, userId: 'u1', nombre: 'Ana' }, { ...base, memberId: 2, userId: 'u2', nombre: 'Bruno' }] })
+    expect(await screen.findByText(T.filtros.sinEmpezar(2))).toBeTruthy()
   })
 })
 
@@ -314,7 +314,7 @@ describe('PlanillaDeTarea · EQB6.3b · H06 · título, «Saltar la lista»', ()
 
 describe('PlanillaDeTarea · EQB14.1', () => {
   const base = { verificado: false, mejor: null, promedio: null, ultimo: null, intentos: 0 }
-  const alumnos = [{ ...base, memberId: 1, userId: 'u1', nombre: 'Ana' }]
+  const alumnos = [{ ...base, memberId: 1, userId: 'u1', nombre: 'Ana' }, { ...base, memberId: 2, userId: 'u2', nombre: 'Bruno' }]
   const dibujar = async (abreEl?: string) => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos }), { status: 200 })))
     render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" abreEl={abreEl} mensaje={{ tarea: 'T', hasta: null, link: 'https://x/aula/ABC' }} />)
@@ -394,11 +394,12 @@ describe('PlanillaDeTarea · EQB18.3b', () => {
 
   it('el lugar del «…» se reserva solo cuando la tarea ya abrió', async () => {
     const ana = { memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }
-    responder([ana])
+    const bruno = { ...ana, memberId: 2, userId: 'u2', nombre: 'Bruno' }
+    responder([ana, bruno])
     const { unmount } = render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" abreEl="25/12" />)
     expect((await screen.findByRole('rowheader', { name: /Ana/ })).className).not.toContain('pr-14')
     unmount()
-    responder([ana])
+    responder([ana, bruno])
     render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
     expect((await screen.findByRole('rowheader', { name: /Ana/ })).className).toContain('pr-14')
   })
