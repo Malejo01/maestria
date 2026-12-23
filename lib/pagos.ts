@@ -45,6 +45,8 @@ export interface Cobro {
   alcance?: AlcanceDelPase
   turno?: string
   hasta?: string
+  /** El último día del pase del alumno (AAAA-MM-DD): el que se lee antes de pagar y el que se acredita. */
+  paseHasta?: string
 }
 
 const nombreDelPedido = (p: PedidoDePago) => {
@@ -136,20 +138,22 @@ export function armarCobro(
   // El pase de alumno dura hasta el examen + 7 (E2, lib/autodidacta.ts): no son días fijos.
   const dias = p.plan === 'pase_alumno' ? 0 : p.forma === 'mensual' ? DIAS_MENSUAL : DIAS_PASE
   // E13: lo que se lee es la fecha calculada: la del turno o, sin turno, examen + 7 (sin fecha de examen, hoy + 7).
-  const hastaCalculado = () => fechaCompletaDeDiaAR(paseHastaPara(opciones.fechaExamen ?? null, opciones.hoy ?? new Date()))
-  const duracion = p.plan === 'pase_alumno' ? `hasta el ${hastaCalculado()}` : p.forma === 'mensual' ? 'mes' : 'pase de 90 días'
   const turno = p.alcance ? (opciones.turno ?? null) : null
+  // La misma fecha que se lee se guarda en el pago y es la que se acredita.
+  const paseHasta = p.plan === 'pase_alumno' ? (turno?.hasta ?? paseHastaPara(opciones.fechaExamen ?? null, opciones.hoy ?? new Date())) : null
+  const duracion = paseHasta ? `hasta el ${fechaCompletaDeDiaAR(paseHasta)}` : p.forma === 'mensual' ? 'mes' : 'pase de 90 días'
   return {
     pedido: p,
     montoLista: lista,
     monto,
     dias,
     descripcion: p.alcance
-      ? PASES_DEL_INSTITUTO.descripcionDelCobro(PASES_DEL_INSTITUTO.nombres[p.alcance], turno ? fechaCompletaDeDiaAR(turno.hasta) : hastaCalculado())
+      ? PASES_DEL_INSTITUTO.descripcionDelCobro(PASES_DEL_INSTITUTO.nombres[p.alcance], fechaCompletaDeDiaAR(paseHasta!))
       : `${nombreDelPedido(p)} · ${duracion}`,
     descuentoInstituto: mejor.fuente === 'instituto' ? mejor.porcentaje : null,
     ...(p.alcance ? { alcance: p.alcance } : {}),
     ...(turno ? { turno: turno.nombre, hasta: turno.hasta } : {}),
+    ...(paseHasta ? { paseHasta } : {}),
   }
 }
 
