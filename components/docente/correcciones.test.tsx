@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 // EQB7.5: el borrador local toma el id de la sesión.
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { Correcciones } from './correcciones'
+import { ENSAYO } from '@/lib/textos'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 
 afterEach(() => {
@@ -153,5 +154,23 @@ describe('BM2a · «Corregir respuestas»', () => {
     const { container } = render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar y mostrar al alumno' }))
     await waitFor(() => expect(document.activeElement).toBe(container.querySelector('[data-aviso-de-correccion]')))
+  })
+})
+
+describe('EQB33.2 · el error de «Sugerir nota» va junto al botón', () => {
+  it('es un alert dentro del mismo contenedor que el botón, y se va al reintentar con éxito', async () => {
+    const fetchMock = vi.fn(async () => res({ error: 'x' }, 500))
+    vi.stubGlobal('fetch', fetchMock)
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    const boton = screen.getByRole('button', { name: 'Sugerir nota' })
+    fireEvent.click(boton)
+    const aviso = await screen.findByRole('alert')
+    expect(aviso.textContent).toBe(ENSAYO.correcciones.noSePudoSugerir)
+    expect(boton.parentElement?.contains(aviso)).toBe(true)
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    fetchMock.mockImplementation(async () => res({ sugerencia: sug }))
+    fireEvent.click(boton)
+    expect(await screen.findByText(AVISO)).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

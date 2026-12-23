@@ -3,6 +3,9 @@
  * a partir del informe que ya tiene la página del grupo, con el orden y el
  * filtro de la planilla aplicados (los de la URL, M4).
  */
+import { assignmentState } from '@/lib/classrooms'
+import { fechaCortaAR } from '@/lib/fecha-ar'
+import { UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 import { ESTADO_INICIAL, type EstadoDePlanilla } from '@/lib/planilla-grupo'
 import { INFORME_IMPRESO as T } from '@/lib/textos'
 
@@ -16,6 +19,7 @@ export interface TareaParaImprimir {
   title: string
   submittedCount: number
   individual?: boolean
+  opensAt?: string | null
 }
 
 /** Qué orden y filtro se aplicaron, en palabras (va arriba de la planilla impresa). */
@@ -29,14 +33,23 @@ export function descripcionDelEstado(estado: EstadoDePlanilla): string | null {
   return partes.length ? partes.join(' · ') : null
 }
 
-/** Los temas flojos del grupo: el porcentaje redondeado y cuántos alumnos. Del más flojo al menos. */
+/** Los temas flojos del grupo (debajo del umbral del reporte): porcentaje redondeado y cuántos alumnos. Del más flojo al menos. */
 export function temasParaImprimir(temas: readonly TemaParaImprimir[]): string[][] {
-  return [...temas]
+  return temas
+    .filter((t) => t.accuracy < UMBRAL_TEMA_FLOJO_DEL_GRUPO)
     .sort((a, b) => a.accuracy - b.accuracy || a.topicName.localeCompare(b.topicName))
     .map((t) => [t.topicName, `${Math.round(t.accuracy * 100)} %`, String(t.studentCount)])
 }
 
-/** Las tareas del grupo (no las individuales), con cuántos las hicieron sobre cuántos alumnos. */
-export function tareasParaImprimir(tareas: readonly TareaParaImprimir[], alumnos: number): string[][] {
-  return tareas.filter((t) => !t.individual).map((t) => [t.title, T.hicieron(t.submittedCount, alumnos)])
+/** Las tareas del grupo (no las individuales), con cuántos las hicieron sobre cuántos alumnos; la que no abrió, cuándo abre. */
+export function tareasParaImprimir(tareas: readonly TareaParaImprimir[], alumnos: number, ahora: Date = new Date()): string[][] {
+  return tareas
+    .filter((t) => !t.individual)
+    .map((t) => {
+      const opensAt = t.opensAt ?? null
+      if (opensAt && assignmentState({ opensAt, dueAt: null, maxAttempts: null }, 0, ahora) === 'programada') {
+        return [t.title, T.abreEl(fechaCortaAR(opensAt))]
+      }
+      return [t.title, T.hicieron(t.submittedCount, alumnos)]
+    })
 }
