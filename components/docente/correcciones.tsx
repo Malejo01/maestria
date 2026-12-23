@@ -80,6 +80,9 @@ function TarjetaDeEnsayo({
   const [error, setError] = useState<string | null>(null)
   // EQB33.2 · El error de «Sugerir nota» va junto a su botón: el de confirmar queda lejos, fuera de la pantalla.
   const [errorSugerir, setErrorSugerir] = useState<string | null>(null)
+  // EQB34.2 · El botón se deshabilita mientras sugiere y el foco del teclado se perdía: se devuelve cuando ya está habilitado.
+  const botonSugerir = useRef<HTMLButtonElement>(null)
+  const focoTrasSugerir = useRef<'nota' | 'boton' | null>(null)
   // LS446 · Lo que se tocó (o lo que sugirió la IA) y todavía no se confirmó se pierde al irse: se avisa.
   const [inicial] = useState(() => JSON.stringify(b))
   // Sucio hasta que la confirmación salga bien (entonces la corrección se va de la lista): si falla, sigue el aviso.
@@ -109,13 +112,28 @@ function TarjetaDeEnsayo({
       return { ...prev, niveles, nota: completos && (prev.nota === '' || sugerida) ? String(notaDeLosCriterios(niveles.map((nivel) => ({ nivel: nivel as Nivel })))) : prev.nota }
     })
 
-  async function sugerir() {
+  useEffect(() => {
+    const destino = focoTrasSugerir.current
+    if (estado !== 'quieto' || !destino) return
+    focoTrasSugerir.current = null
+    const activo = document.activeElement
+    // Si mientras tanto se fue a otro control, no se le saca.
+    if (activo && activo !== document.body && activo !== botonSugerir.current) return
+    if (destino === 'nota') document.getElementById(idNota)?.focus()
+    else botonSugerir.current?.focus()
+  }, [estado, idNota])
+
+  async function sugerir(conTeclado: boolean) {
     setEstado('sugiriendo')
     setError(null)
     setErrorSugerir(null)
     const r = await pedirJson<{ sugerencia: Correccion }>(`/api/teacher/correcciones/${ensayo.respuestaId}/sugerir`, { method: 'POST' })
     setEstado('quieto')
-    if ('error' in r || !haySugerencia(r.data.sugerencia)) return setErrorSugerir(T.noSePudoSugerir)
+    if ('error' in r || !haySugerencia(r.data.sugerencia)) {
+      if (conTeclado) focoTrasSugerir.current = 'boton'
+      return setErrorSugerir(T.noSePudoSugerir)
+    }
+    if (conTeclado) focoTrasSugerir.current = 'nota'
     setB(borradorDe(ensayo, r.data.sugerencia))
     setSugerida(true)
   }
@@ -167,7 +185,8 @@ function TarjetaDeEnsayo({
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Boton variante="secundario" onClick={sugerir} disabled={estado !== 'quieto'}>
+        {/* `detail === 0`: el clic vino de Enter o Espacio. */}
+        <Boton ref={botonSugerir} variante="secundario" onClick={(e) => sugerir(e.detail === 0)} disabled={estado !== 'quieto'}>
           <Sparkles className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {estado === 'sugiriendo' ? T.sugiriendo : sugerida ? T.sugerirDeNuevo : T.sugerir}
         </Boton>

@@ -12,7 +12,7 @@
  */
 import { ayudaEnModalidad, esGuia, type GuiaLeida } from '@/lib/ayuda'
 import type { Modalidad } from '@/lib/modalidad'
-import { COMO_HAGO_POR_MODALIDAD as PM, MENSAJES_WHATSAPP, vocabularioDe } from '@/lib/textos'
+import { COMO_HAGO_POR_MODALIDAD as PM, MENSAJES_WHATSAPP, SIN_GRUPOS_PARA_ABRIR, vocabularioDe } from '@/lib/textos'
 import type { PasoDelRecorrido } from '@/lib/recorrido'
 
 export interface AccionDeAyuda {
@@ -149,7 +149,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     id: 'descargar-notas',
     boton: '«Descargar notas» (en la pestaña Alumnos de tu grupo)',
     ruta: '/teacher?seccion=alumnos&vista=grupos',
-    objetivo: 'crear-grupo',
+    objetivo: 'lista-de-grupos',
+    previa: { id: 'crear-grupo', aviso: SIN_GRUPOS_PARA_ABRIR },
     titulo: 'Descargar las notas del grupo',
     texto: 'Abrí tu grupo tocando su nombre. En la pestaña «Alumnos» está «Descargar notas»: baja un archivo CSV que se abre en Excel o Google Sheets.',
     sinonimos: ['descargar notas', 'bajar las notas', 'planilla de notas', 'exportar notas', 'notas en excel', 'csv', 'excel', 'planilla'],
@@ -158,7 +159,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     id: 'imprimir-informe',
     boton: '«Imprimir informe» (en el botón de los tres puntos de tu grupo)',
     ruta: '/teacher?seccion=alumnos&vista=grupos',
-    objetivo: 'crear-grupo',
+    objetivo: 'lista-de-grupos',
+    previa: { id: 'crear-grupo', aviso: SIN_GRUPOS_PARA_ABRIR },
     titulo: 'Imprimir el informe del grupo',
     texto: 'Abrí tu grupo tocando su nombre. En el botón de los tres puntos está «Imprimir informe»: podés imprimirlo o guardarlo como PDF. Viene con un plan pago.',
     sinonimos: ['imprimir informe', 'informe del grupo', 'informe del curso', 'informe en pdf', 'informe para dirección', 'informe para la escuela', 'imprimir las notas'],
@@ -292,7 +294,8 @@ function deParticular(accion: AccionDeAyuda): AccionDeAyuda {
     ...textos,
     ruta: '/teacher?seccion=alumnos&vista=alumnos',
     objetivo: 'link-materia',
-    ...(accion.previa && aviso ? { previa: { ...accion.previa, aviso } } : {}),
+    // EQB34.2 · Sin aviso propio no hereda la `previa`: en particular el link de la materia no depende de un grupo.
+    previa: accion.previa && aviso ? { ...accion.previa, aviso } : undefined,
   }
 }
 

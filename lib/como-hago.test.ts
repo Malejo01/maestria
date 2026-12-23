@@ -241,8 +241,12 @@ describe('EQB33.3 · descargar las notas e imprimir el informe', () => {
     ['imprimir-informe', '«Imprimir informe»', INFORME_IMPRESO.boton],
   ])('%s nombra el botón que existe, en curso y en particular', (id, nombre, enPantalla) => {
     expect(nombre).toBe(`«${enPantalla}»`)
-    expect(accionPorId(id, 'curso')).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=grupos', objetivo: 'crear-grupo' })
+    // EQB34.2 · Señala la lista de cursos, no «+ Crear curso»; sin lista, ofrece crear uno.
+    expect(accionPorId(id, 'curso')).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=grupos', objetivo: 'lista-de-grupos' })
+    expect(CODIGO).toContain('data-recorrido="lista-de-grupos"')
+    expect(pasoDeLaAccion(accionPorId(id, 'curso')!).sinObjetivo).toMatchObject({ texto: 'Todavía no tenés cursos abiertos: primero creá uno.' })
     expect(accionPorId(id, 'particular')).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=alumnos', objetivo: 'link-materia' })
+    expect(accionPorId(id, 'particular')!.previa).toBeUndefined()
     for (const m of ['curso', 'particular', null] as const) {
       expect(accionPorId(id, m)!.boton).toContain(nombre)
       expect(accionPorId(id, m)!.texto).toContain(nombre)

@@ -174,3 +174,51 @@ describe('EQB33.2 · el error de «Sugerir nota» va junto al botón', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })
+
+describe('EQB34.2 · «Sugerir nota» con el teclado no pierde el foco', () => {
+  const apretar = () => {
+    const boton = screen.getByRole('button', { name: 'Sugerir nota' })
+    boton.focus()
+    // Sin `detail`: así llega el clic de Enter o Espacio.
+    fireEvent.click(boton)
+    return boton
+  }
+
+  it('con la sugerencia, el foco queda en la nota', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => res({ sugerencia: sug })))
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    apretar()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(ENSAYO.correcciones.nota)))
+  })
+
+  it('si falla, vuelve al botón aunque el navegador lo haya soltado al deshabilitarlo', async () => {
+    let responder: (r: Response) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => (responder = r))))
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    const boton = apretar()
+    boton.blur()
+    responder(res({ error: 'x' }, 500))
+    await screen.findByRole('alert')
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+
+  it('si mientras tanto se fue a escribir a otro lado, no se le saca el foco', async () => {
+    let responder: (r: Response) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => (responder = r))))
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    apretar()
+    const otro = screen.getByLabelText(ENSAYO.correcciones.devolucionGeneral, { exact: false })
+    otro.focus()
+    responder(res({ sugerencia: sug }))
+    await screen.findByText(AVISO)
+    await waitFor(() => expect(document.activeElement).toBe(otro))
+  })
+
+  it('con el mouse no salta a la nota', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => res({ sugerencia: sug })))
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir nota' }), { detail: 1 })
+    await screen.findByText(AVISO)
+    await waitFor(() => expect(document.activeElement).not.toBe(screen.getByLabelText(ENSAYO.correcciones.nota)))
+  })
+})

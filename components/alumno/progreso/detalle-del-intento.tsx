@@ -1,13 +1,13 @@
 'use client'
 
-import { AlertCircle, CheckCircle, Lightbulb, XCircle } from 'lucide-react'
+import { AlertCircle, CheckCircle, Clock, Lightbulb, XCircle } from 'lucide-react'
 import { EnsayoEnHistorial, esEnsayoGuardado } from '@/components/alumno/ensayo-en-historial'
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { leerMarcaDelDocente } from '@/lib/cortas-revisadas'
+import { estadoDeLaCorta, leerMarcaDelDocente } from '@/lib/cortas-revisadas'
 import { GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import type { AttemptAnswer } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -26,7 +26,10 @@ export function DetalleDelIntento({
   explicaciones,
   explicando,
   alExplicar,
+  esPractica,
 }: {
+  /** EQB34.2 · Sin tarea no hay docente que corrija: cambia lo que dice una corta sin calificar. */
+  esPractica?: boolean
   respuestas: AttemptAnswer[] | undefined
   cargando: boolean
   /** LS336b: el pedido falló: aviso con «Reintentar ahora». */
@@ -61,7 +64,10 @@ export function DetalleDelIntento({
     <ol role="list" className="flex flex-col gap-3">
       {respuestas.map((respuesta, i) => {
         // AL0: vacía cuando la clave no viene: ni «Correcta:» ni explicación (la IA la diría).
-        const correcta = esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? '' : formatAttemptAnswerText(respuesta, 'correct')
+        // EQB34.2 · Mismo criterio que el resultado (EQB33.1): la corta que nadie calificó no está bien ni mal.
+        const pendiente = respuesta.question_type === 'short_answer' && estadoDeLaCorta(respuesta.answer_payload, respuesta.is_correct) === 'sin-calificar'
+        const textoPendiente = esPractica ? MI_PROGRESO.quedoSinCalificar : MI_PROGRESO.esperaATuDocente
+        const correcta = pendiente || esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? '' : formatAttemptAnswerText(respuesta, 'correct')
         return (
           <li key={respuesta.id}>
             {esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? (
@@ -71,11 +77,13 @@ export function DetalleDelIntento({
               <div
                 className={cn(
                   'rounded-md border p-3',
-                  respuesta.is_correct ? 'border-logrado bg-logrado-fondo' : 'border-flojo bg-flojo-fondo',
+                  pendiente ? 'border-borde bg-superficie-tarjeta' : respuesta.is_correct ? 'border-logrado bg-logrado-fondo' : 'border-flojo bg-flojo-fondo',
                 )}
               >
                 <div className="flex items-start gap-2">
-                  {respuesta.is_correct ? (
+                  {pendiente ? (
+                    <Clock role="img" aria-label={textoPendiente} className="mt-0.5 size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+                  ) : respuesta.is_correct ? (
                     <CheckCircle role="img" aria-label={MI_PROGRESO.bien} className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />
                   ) : (
                     <XCircle role="img" aria-label={MI_PROGRESO.mal} className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
@@ -85,6 +93,7 @@ export function DetalleDelIntento({
                       {i + 1}. <LaTeXRenderer content={respuesta.question_text} />
                     </p>
                     <RevisadaPorTuProfe payload={respuesta.answer_payload} />
+                    {pendiente && <p className="nota font-semibold text-texto">{textoPendiente}</p>}
                     {!respuesta.is_correct && (
                       <>
                         <div className="nota flex flex-col gap-1 text-texto">

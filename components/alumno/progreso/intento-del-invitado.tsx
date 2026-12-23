@@ -44,7 +44,7 @@ export function IntentoDelInvitado({ attempt, answers }: { attempt: QuizAttempt;
   return (
     <ul role="list">
       <IntentoDelHistorial intento={attempt} Icono={BookOpen} fecha={fechaHoraCortaAR(attempt.completed_at)} abierto={abierto} alAlternar={() => setAbierto((a) => !a)}>
-        <DetalleDelIntento respuestas={answers} cargando={false} explicaciones={explicaciones} explicando={explicando} alExplicar={explicar} />
+        <DetalleDelIntento respuestas={answers} esPractica={attempt.assignment_id === null} cargando={false} explicaciones={explicaciones} explicando={explicando} alExplicar={explicar} />
       </IntentoDelHistorial>
     </ul>
   )

@@ -652,6 +652,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                         alAlternar={() => handleExpandAttempt(attempt.id)}
                       >
                         <DetalleDelIntento
+                          esPractica={attempt.assignment_id === null}
                           respuestas={attemptDetails[attempt.id]}
                           cargando={loadingDetails === attempt.id}
                           fallo={fallaDelDetalle === attempt.id}

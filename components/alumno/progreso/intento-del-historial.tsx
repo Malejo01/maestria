@@ -5,6 +5,7 @@ import { Calendar, ChevronDown } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { notaConEscala } from '@/lib/nota'
 import { aprueba, NOTA_DE_APROBACION } from '@/lib/answer-grading'
+import { resumenDeAciertos } from '@/lib/resultado-practica'
 import { MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import type { QuizAttempt } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -51,6 +52,9 @@ export function IntentoDelHistorial({
   // BX5: solo una tarea de grupo lleva nota. Una práctica libre (`assignment_id: null`) cuenta aciertos, como «Me preparo solo».
   const sinNota = intento.autodidacta === true || intento.assignment_id === null
   const aprobado = !sinNota && aprueba(Number(intento.score))
+  // EQB34.2 · Como en el resultado: los aciertos son sobre las calificadas.
+  const aciertos = intento.correct_answers ?? 0
+  const calificadas = intento.incorrect_answers === undefined ? intento.total_questions : aciertos + Number(intento.incorrect_answers)
   const modo = MI_PROGRESO.modos[intento.mode as 'teorico' | 'practico' | 'mixto'] ?? intento.mode
 
   return (
@@ -91,14 +95,14 @@ export function IntentoDelHistorial({
         <span className="flex shrink-0 items-center gap-2">
           <span className="text-right">
             {sinNota ? (
-              <span className="nota whitespace-nowrap text-texto">{RESULTADOS.practica.bien(intento.correct_answers ?? 0, intento.total_questions)}</span>
+              <span className="nota whitespace-nowrap text-texto">{resumenDeAciertos(aciertos, calificadas) || RESULTADOS.practica.enRevision}</span>
             ) : (
               <>
                 <span className={cn('titulo-m block leading-none', aprobado ? 'text-logrado' : 'text-flojo')}>
                   {notaConEscala(intento.score)}
                 </span>
                 <span className="nota text-texto-suave">
-                  {intento.correct_answers}/{intento.total_questions}
+                  {intento.correct_answers}/{calificadas || intento.total_questions}
                 </span>
               </>
             )}

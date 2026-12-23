@@ -2873,6 +2873,9 @@ export const RESULTADOS = {
 } as const
 
 export const MI_PROGRESO = {
+  /** EQB34.2 · Las mismas palabras que el resultado (`PANTALLA_DE_RESULTADOS`), para una sola respuesta. */
+  esperaATuDocente: 'Espera que tu docente la corrija',
+  quedoSinCalificar: 'Quedó sin calificar',
   titulo: 'Mi progreso',
   /** BO3 · La docente revisó esta respuesta corta y cambió (o confirmó) lo que dijo la IA. */
   revisadaPorTuProfe: 'Revisada por tu profe',
@@ -8772,6 +8775,9 @@ export const COMO_HAGO_POR_MODALIDAD = {
     },
   },
 } as const
+
+/** EQB34.2 · «Mostrame dónde» sobre la lista de grupos, cuando todavía no hay ninguno (en curso, `vocabularioDe` dice «cursos»). */
+export const SIN_GRUPOS_PARA_ABRIR = 'Todavía no tenés grupos abiertos: primero creá uno.'
 
 /** EQB29.1 · El muro del alta cuando ya se eligió el curso. */
 export const CURSO_DEL_ALTA = {

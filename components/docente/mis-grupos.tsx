@@ -244,7 +244,7 @@ export function MisGrupos({
           }
         />
       ) : (
-        <ul role="list" className="flex flex-col gap-4">
+        <ul role="list" className="flex flex-col gap-4" data-recorrido="lista-de-grupos">
           {abiertos.map((g) => (
             <TarjetaDeGrupo
               key={g.id}
