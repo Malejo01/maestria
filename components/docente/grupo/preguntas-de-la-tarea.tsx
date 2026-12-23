@@ -97,6 +97,11 @@ export function PreguntasDeLaTarea({
                   <span>{T.correcta(p.correcta)}</span>
                 </p>
               )}
+              {p.criterio && (
+                <p className="nota break-words text-texto" data-criterio>
+                  {p.criterio.tipo === 'rubrica' ? T.seCorrigeCon(p.criterio.textos.join(' · ')) : T.seAcepta(p.criterio.textos.join(' / '))}
+                </p>
+              )}
               <LineaYAcciones grupoId={grupoId} tareaId={tareaId} p={p} tituloDeOpciones={particular ? T.comoRespondieronTituloParticular : v(T.comoRespondieronTitulo)} />
             </li>
           ))}

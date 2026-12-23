@@ -78,6 +78,8 @@ function TarjetaDeEnsayo({
   const [sugerida, setSugerida] = useState(haySugerencia(ensayo.sugerencia))
   const [estado, setEstado] = useState<'quieto' | 'sugiriendo' | 'confirmando'>('quieto')
   const [error, setError] = useState<string | null>(null)
+  // EQB33.2 · El error de «Sugerir nota» va junto a su botón: el de confirmar queda lejos, fuera de la pantalla.
+  const [errorSugerir, setErrorSugerir] = useState<string | null>(null)
   // LS446 · Lo que se tocó (o lo que sugirió la IA) y todavía no se confirmó se pierde al irse: se avisa.
   const [inicial] = useState(() => JSON.stringify(b))
   // Sucio hasta que la confirmación salga bien (entonces la corrección se va de la lista): si falla, sigue el aviso.
@@ -110,9 +112,10 @@ function TarjetaDeEnsayo({
   async function sugerir() {
     setEstado('sugiriendo')
     setError(null)
+    setErrorSugerir(null)
     const r = await pedirJson<{ sugerencia: Correccion }>(`/api/teacher/correcciones/${ensayo.respuestaId}/sugerir`, { method: 'POST' })
     setEstado('quieto')
-    if ('error' in r || !haySugerencia(r.data.sugerencia)) return setError(T.noSePudoSugerir)
+    if ('error' in r || !haySugerencia(r.data.sugerencia)) return setErrorSugerir(T.noSePudoSugerir)
     setB(borradorDe(ensayo, r.data.sugerencia))
     setSugerida(true)
   }
@@ -120,6 +123,7 @@ function TarjetaDeEnsayo({
   async function confirmar() {
     setEstado('confirmando')
     setError(null)
+    setErrorSugerir(null)
     const r = await pedirJson<{ nota?: number | null }>(`/api/teacher/correcciones/${ensayo.respuestaId}/confirmar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -169,6 +173,11 @@ function TarjetaDeEnsayo({
         </Boton>
         {/* BM2a: el aviso sale sólo cuando hay una sugerencia, y no mientras se pide otra. */}
         {sugerida && estado === 'quieto' && <p className="nota text-texto-suave">{T.sugerida}</p>}
+        {errorSugerir && (
+          <p role="alert" className="nota w-full text-texto">
+            {errorSugerir}
+          </p>
+        )}
       </div>
 
       <ol role="list" className="space-y-3">

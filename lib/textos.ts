@@ -2040,11 +2040,13 @@ export const INFORME_IMPRESO = {
   temas: 'Temas flojos del grupo',
   temasParticular: 'Temas flojos de la materia',
   temasColumnas: ['Tema', 'Aciertos', 'Alumnos'],
-  sinTemas: 'No hay temas flojos.',
+  sinTemas: 'Ningún tema flojo.',
   tareas: 'Tareas',
   tareasColumnas: ['Tarea', 'La hicieron'],
   sinTareas: 'Todavía no hay tareas mandadas.',
   hicieron: (n: number, de: number) => `${n} de ${de}`,
+  /** EQB33.2 · La tarea que todavía no abrió: en lugar de «0 de N». */
+  abreEl: (fecha: string) => `Abre el ${fecha}`,
   sinAlumnos: 'Nadie coincide con el filtro.',
   cargando: 'Armando el informe…',
   queCargamos: 'el informe',
@@ -2459,6 +2461,9 @@ export const PAGINA_DEL_GRUPO = {
       /** CR6a · Aclara el total de las barras: los alumnos que respondieron. */
       comoRespondieronNota: (de: number) => `Qué marcó cada alumno, de los ${de} que respondieron`,
       correctaOpcion: 'Correcta',
+      /** EQB33.2 · Sin respuesta única (larga, corta) no se dice «Correcta»: va el criterio. */
+      seCorrigeCon: (criterios: string) => `Se corrige con: ${criterios}`,
+      seAcepta: (respuestas: string) => `Se acepta: ${respuestas}`,
       sinLeer: (n: number) => `Sin dato de lo que marcó: ${n}`,
     },
     // M4: la planilla de una tarea puntual.

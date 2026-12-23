@@ -53,6 +53,7 @@ export function InformeParaImprimir({
   const invitados = informe?.invitados?.length ?? 0
   const alumnos = (informe?.summary?.studentCount ?? informe?.students.length ?? 0) + invitados
   const filtro = descripcionDelEstado(estado)
+  const flojos = temasParaImprimir(informe?.topics ?? [])
 
   return (
     <div className="mx-auto max-w-[900px] px-4 py-6 print:max-w-none print:p-0">
@@ -97,10 +98,10 @@ export function InformeParaImprimir({
 
           <section className="flex flex-col gap-2 break-inside-avoid">
             <h2 className="titulo-m break-after-avoid">{temas}</h2>
-            {informe.topics.length === 0 ? (
+            {flojos.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
             ) : (
-              <Tabla etiqueta={temas} filas={[[...T.temasColumnas], ...temasParaImprimir(informe.topics)]} />
+              <Tabla etiqueta={temas} filas={[[...T.temasColumnas], ...flojos]} />
             )}
           </section>
 
