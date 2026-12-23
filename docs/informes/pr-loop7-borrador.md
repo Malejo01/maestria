@@ -92,7 +92,9 @@
 - **CZ5:** el pensamiento apagado en corregir, el TP, la pista y la generación ([informe](docs/calidad/esfuerzo-otros-usos-cz5-2026-12-22.md)).
 
 ## Verificación
-- Suite completa, `tests/` y build: <!-- completar con los números de loop7/integracion -->.
+- **Sobre `loop7/integracion` (23/12):** la suite completa dio 15773 en verde y ninguno en rojo. El build y `tsc` también pasan.
+- **e2e sin IA de la tanda E22** (contra staging): `e22-coordinacion-arma-cursos`, `bz-seguimiento`, `cx1`, `cw1`, `cw2`, `cw3`, `bw1b`, `com8b`, `p316`, `bv-portal`, `az-progreso` y `ar1-martin` en verde. `com5` dio 10/10 con `MAESTRIA_BASICO_TOPE=1` y el piloto vencido.
+- **Revisiones de E22:** cuatro bloqueantes, todos arreglados. Eran dos guardias, un test con un texto viejo y el consentimiento cuando la docente es la coordinación. La acreditación del pase y el consentimiento volvieron a revisarse sin bloqueantes.
 - Regresión e2e sin IA de `loop7/pre` (173 specs, 22/12): todo en verde salvo `ar2-accesibilidad`, del lado docente y anotado para el equipo B.
 - Después de COM8c, los e2e sin IA del portal, el banco, el cuestionario y el pedido: 48 en verde y 2 salteados.
 - Con IA real sobre `loop7/pre` (staging): el recorrido de la demo (BV7) 3 de 3 y el del portal (BW6) 5 de 5.
