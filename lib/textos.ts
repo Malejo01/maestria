@@ -8717,6 +8717,27 @@ export const COMO_HAGO_POR_MODALIDAD = {
       texto: 'Tocá este botón para mandarles la tarea a tus alumnos.',
     },
   },
+  /** EQB32.2 · Las que en curso se hacen desde «Cursos»: la particular entra a su materia desde «Alumnos». */
+  particular: {
+    'crear-grupo': {
+      titulo: 'Pasarles el link a mis alumnos',
+      boton: `«${MIS_GRUPOS.verLink}»`,
+      texto: 'Tocá este botón: cada materia tiene su link, para pasarles a tus alumnos. Si todavía no aparece, sumá un alumno.',
+      aviso: 'El link es de la materia: primero creá una.',
+    },
+    'importar-alumnos': {
+      boton: '«Importar una lista» (dentro de la materia)',
+      texto: `Tocá «${MIS_GRUPOS.verLink}» y abrí tu materia. Adentro, en la lista de alumnos, está «Importar una lista»: pegás los nombres o subís un CSV.`,
+    },
+    'en-vivo': {
+      boton: '«rindiendo ahora» (en la tarea abierta de tu materia, pestaña Tareas)',
+      texto: `Tocá «${MIS_GRUPOS.verLink}», abrí tu materia y entrá a la pestaña «Tareas»: en la tarea abierta, «rindiendo ahora» te muestra a cada alumno pregunta por pregunta.`,
+    },
+    'quien-falta': {
+      boton: '«Quién falta» (en la tarea de tu materia, pestaña Tareas)',
+      texto: `Tocá «${MIS_GRUPOS.verLink}», abrí tu materia y entrá a la pestaña «Tareas»: en la tarea, «Quién falta» lista a los que no la hicieron y «${MENSAJES_WHATSAPP.botones.recordarATodos}» arma el mensaje para mandarlo por WhatsApp.`,
+    },
+  },
 } as const
 
 /** EQB29.1 · El muro del alta cuando ya se eligió el curso. */

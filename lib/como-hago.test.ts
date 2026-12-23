@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ACCIONES, accionPorId, accionesPara, articulosDeAyuda, indiceEnTexto, pasoDeLaAccion, respuestaEnModalidad } from '@/lib/como-hago'
 import { GUIAS, type GuiaLeida } from '@/lib/ayuda'
-import { CREAR_GRUPO, MIS_TAREAS, vocabularioDe } from '@/lib/textos'
+import { CREAR_GRUPO, MENSAJES_WHATSAPP, MIS_GRUPOS, MIS_TAREAS, vocabularioDe } from '@/lib/textos'
 
 function fuentes(dir: string, salida: string[] = []): string[] {
   for (const n of readdirSync(dir)) {
@@ -98,8 +98,7 @@ describe('EQB28.3 · el índice habla como la pantalla de cada modalidad', () =>
     expect(accionPorId('mandar-tarea', 'curso')!.titulo).toBe('Mandar una tarea a un curso')
   })
 
-  it('particular: «grupo» donde corresponde, y «Mandar» nombra el botón de sus alumnos', () => {
-    expect(accionPorId('crear-grupo', 'particular')!.boton).toBe(`«${CREAR_GRUPO.boton}»`)
+  it('particular: «Mandar» nombra el botón de sus alumnos', () => {
     const mandar = accionPorId('mandar-tarea', 'particular')!
     expect(mandar.boton).toContain(`«${MIS_TAREAS.mandarSegun('particular', 2)}»`)
     expect(mandar.boton).toContain(`«${MIS_TAREAS.mandarSegun('particular', 1)}»`)
@@ -117,9 +116,53 @@ describe('EQB28.3 · el índice habla como la pantalla de cada modalidad', () =>
     expect(accionPorId('crear-grupo', null)!.titulo).toBe('Crear un grupo')
   })
 
-  it('no cambia ids, rutas, objetivos ni sinónimos', () => {
+  it('no cambia ids ni sinónimos; curso y sin dato, tampoco rutas ni objetivos', () => {
     const firma = (l: typeof ACCIONES) => l.map((a) => [a.id, a.ruta, a.objetivo, a.sinonimos])
-    for (const m of ['curso', 'particular', null] as const) expect(firma(accionesPara(m))).toEqual(firma(ACCIONES))
+    const nombres = (l: typeof ACCIONES) => l.map((a) => [a.id, a.sinonimos])
+    for (const m of ['curso', null] as const) expect(firma(accionesPara(m))).toEqual(firma(ACCIONES))
+    expect(nombres(accionesPara('particular'))).toEqual(nombres(ACCIONES))
+  })
+})
+
+describe('EQB32.2 · la particular lee lo que ve: Alumnos y la materia', () => {
+  const de = (id: string, m: 'particular' | 'curso') => accionPorId(id, m)!
+  const VER_LINK = `«${MIS_GRUPOS.verLink}»`
+  const A_ALUMNOS = { ruta: '/teacher?seccion=alumnos&vista=alumnos', objetivo: 'link-materia' }
+
+  it('ninguna acción, ni su paso del recorrido, dice «grupo» ni «curso»', () => {
+    for (const a of accionesPara('particular')) {
+      const paso = pasoDeLaAccion(a)
+      const visto = [a.titulo, a.texto, a.boton, a.previa?.aviso, paso.texto, paso.sinObjetivo?.texto, paso.sinObjetivo?.accion?.texto, paso.sinObjetivo?.accion?.paso.texto].join(' ')
+      expect(visto, a.id).not.toMatch(/\b(grupos?|cursos?)\b/i)
+    }
+  })
+
+  it('cada objetivo existe en el código', () => {
+    for (const a of accionesPara('particular')) {
+      const hay = CODIGO.includes(`data-recorrido="${a.objetivo}"`) || CODIGO.includes(`recorrido: '${a.objetivo}'`) || a.objetivo.startsWith('tareas-')
+      expect(hay, `${a.id} → ${a.objetivo}`).toBe(true)
+    }
+  })
+
+  it('crear-grupo: en particular es pasar el link de la materia', () => {
+    expect(de('crear-grupo', 'particular')).toMatchObject({ ...A_ALUMNOS, titulo: 'Pasarles el link a mis alumnos', boton: VER_LINK })
+    expect(de('crear-grupo', 'curso')).toMatchObject({ objetivo: 'crear-grupo', titulo: 'Crear un curso', boton: '«Crear curso»' })
+  })
+
+  it.each([
+    ['importar-alumnos', '«Importar una lista» (dentro de la materia)', '«Importar una lista» (dentro del curso)'],
+    ['en-vivo', '«rindiendo ahora» (en la tarea abierta de tu materia, pestaña Tareas)', '«rindiendo ahora» (en la tarea abierta de tu curso, pestaña Tareas)'],
+    ['quien-falta', '«Quién falta» (en la tarea de tu materia, pestaña Tareas)', '«Quién falta» (en la tarea de tu curso, pestaña Tareas)'],
+  ])('%s: entra por Alumnos a la materia; el curso, por su curso', (id, particular, curso) => {
+    const a = de(id, 'particular')
+    expect(a).toMatchObject({ ...A_ALUMNOS, boton: particular })
+    expect(a.texto).toContain(VER_LINK)
+    expect(a.texto).toContain('tu materia')
+    expect(de(id, 'curso')).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=grupos', objetivo: 'crear-grupo', boton: curso })
+  })
+
+  it.each(['particular', 'curso', null] as const)('quien-falta nombra el botón de recordar como se ve (%s)', (m) => {
+    expect(accionPorId('quien-falta', m)!.texto).toContain(`«${MENSAJES_WHATSAPP.botones.recordarATodos}»`)
   })
 })
 
