@@ -15,9 +15,10 @@ import { formatDateTime, formatPercent, formatScore } from '@/components/classro
 import { pedirJson } from '@/lib/pedir-json'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { CONFIRMAR, IMPORTAR_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EXTRA, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { CONFIRMAR, IMPORTAR_ALUMNOS, MIS_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EXTRA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { TraerAlumnos } from '@/components/docente/grupo/traer-alumnos'
 import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
+import { AccionesDelLink } from '@/components/docente/acciones-del-link'
 import { cn } from '@/lib/utils'
 
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
@@ -102,12 +103,32 @@ export interface OtroGrupo {
 }
 
 /** Una fila de la planilla: lo que ordena y filtra lib/planilla-grupo.ts, más el alumno. */
-type FilaDelGrupo = FilaDePlanilla & { alumno: AlumnoDelInforme }
+type FilaDelGrupo = FilaDePlanilla & { alumno: AlumnoDelInforme; invitacionId?: number }
 
 const aNumero = (valor: number | string | null) => (valor === null || valor === undefined ? null : Number(valor))
 
-export function filasDelGrupo(alumnos: AlumnoDelInforme[]): FilaDelGrupo[] {
-  return alumnos.map((alumno) => ({
+/** EQB27.3 · Quien todavía no entró con su link: ocupa su fila, sin ningún dato. */
+export interface InvitadoDelGrupo {
+  id: number
+  nombre: string
+}
+
+const sinEntrar = ({ id, nombre }: InvitadoDelGrupo): AlumnoDelInforme => ({
+  memberId: -id,
+  userId: '',
+  displayName: nombre,
+  isVerified: false,
+  joinedAt: '',
+  attemptCount: 0,
+  averageScore: null,
+  bestScore: null,
+  passedCount: 0,
+  lastAttemptAt: null,
+  weakTopics: [],
+})
+
+export function filasDelGrupo(alumnos: AlumnoDelInforme[], invitados: InvitadoDelGrupo[] = []): FilaDelGrupo[] {
+  const filaDe = (alumno: AlumnoDelInforme): FilaDelGrupo => ({
     nombre: alumno.displayName,
     resueltos: Number(alumno.tareasHechas ?? 0),
     practica: Number(alumno.ejerciciosPractica ?? 0),
@@ -116,8 +137,11 @@ export function filasDelGrupo(alumnos: AlumnoDelInforme[]): FilaDelGrupo[] {
     ultimaActividad: alumno.lastAttemptAt,
     temasFlojos: alumno.weakTopics.length,
     alumno,
-  }))
+  })
+  return [...alumnos.map(filaDe), ...invitados.map((i) => ({ ...filaDe(sinEntrar(i)), invitacionId: i.id }))]
 }
+
+const SIN_INVITADOS: InvitadoDelGrupo[] = []
 
 /**
  * M3: la pestaña Alumnos de la página del grupo. Tocar el nombre abre todo lo
@@ -134,6 +158,7 @@ export function PlanillaDelGrupo({
   nombreDelGrupo,
   codigo,
   alumnos,
+  invitados = SIN_INVITADOS,
   otrosGrupos,
   alCambiar,
   cerrado = false,
@@ -152,6 +177,8 @@ export function PlanillaDelGrupo({
   nombreDelGrupo: string
   codigo: string
   alumnos: AlumnoDelInforme[]
+  /** EQB27.3 · Los que todavía no entraron: se listan y cuentan como en el título. */
+  invitados?: InvitadoDelGrupo[]
   otrosGrupos: OtroGrupo[]
   alCambiar: () => void
   /** AG4 · Con el grupo cerrado no se ofrece copiar el link. */
@@ -173,7 +200,7 @@ export function PlanillaDelGrupo({
   }
   const [ocupado, setOcupado] = useState(false)
   const { estado, cambiar } = useEstadoDePlanilla()
-  const todas = useMemo(() => filasDelGrupo(alumnos), [alumnos])
+  const todas = useMemo(() => filasDelGrupo(alumnos, invitados), [alumnos, invitados])
   const visibles = useMemo(() => filasVisibles(todas, estado), [todas, estado])
   const cuantas = useMemo(() => cuantasPorFiltro(todas), [todas])
   const yaEstan = useMemo(() => new Set(alumnos.map((a) => a.userId)), [alumnos])
@@ -242,7 +269,7 @@ export function PlanillaDelGrupo({
         <div className="flex flex-wrap items-center gap-2" data-solo-con-link>
           <p className="cuerpo-s text-texto-suave">{IMPORTAR_ALUMNOS.soloConLink}</p>
           {/* Sin alumnos, el botón de copiar ya está en el estado vacío. */}
-          {alumnos.length > 0 && (
+          {todas.length > 0 && (
             <Boton variante="secundario" onClick={() => void copiarLink()}>
               <span aria-live="polite">{linkCopiado ? T.vacio.copiado : T.vacio.copiar}</span>
             </Boton>
@@ -258,7 +285,7 @@ export function PlanillaDelGrupo({
         </p>
       )}
 
-      {alumnos.length === 0 ? (
+      {todas.length === 0 ? (
         <EstadoVacio
           titulo={T.vacio.titulo}
           detalle={cerrado ? (particular ? T.vacio.cerradoParticular : v(T.vacio.cerrado)) : T.vacio.detalle(codigo)}
@@ -310,7 +337,24 @@ export function PlanillaDelGrupo({
                     </td>
                   </tr>
                 )}
-                {visibles.map(({ alumno }, posicion) => (
+                {visibles.map(({ alumno, invitacionId }, posicion) => invitacionId !== undefined ? (
+                  <tr key={`invitacion-${invitacionId}`} data-fila-pendiente data-recorrido={posicion === 0 ? 'grupo-lista-alumnos' : undefined}>
+                    <th scope="row" className={cn(C.celda, C.primeraCelda, 'max-w-[180px] text-left font-normal sm:max-w-none')}>
+                      <span className="flex min-h-11 flex-col justify-center">
+                        <span className="break-words font-medium text-texto">{alumno.displayName}</span>
+                        <span className="nota text-texto-suave">{MIS_ALUMNOS.todaviaNoEntro}</span>
+                      </span>
+                    </th>
+                    <td colSpan={7} className={C.celda}>
+                      {/* En el celular los dos botones se apilan para entrar al lado del nombre. */}
+                      {!cerrado && (
+                        <div className="max-w-[170px] sm:max-w-none">
+                          <AccionesDelLink nombre={alumno.displayName} codigo={codigo} />
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ) : (
                   // AN2b: el primer renglón es el objetivo de la demo guiada («estos son los alumnos»).
                   <tr key={alumno.memberId} data-recorrido={posicion === 0 ? 'grupo-lista-alumnos' : undefined}>
                     <th scope="row" className={cn(C.celda, C.primeraCelda, 'max-w-[180px] text-left font-normal sm:max-w-none')}>

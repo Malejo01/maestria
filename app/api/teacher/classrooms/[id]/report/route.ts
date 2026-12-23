@@ -327,6 +327,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         notasPorTarea: notasPorAlumno.get(String(row.user_id)) ?? {},
       })),
       topics,
+      // EQB27.3: la planilla los lista junto a los que ya entraron.
+      invitados: invitados.map(({ id, nombre }) => ({ id, nombre })),
       assignments: asignaciones.map((row) => {
         const submitted = Number(row.submitted_count)
         const destinatario = destinatarioDeFila(row)

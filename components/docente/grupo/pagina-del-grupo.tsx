@@ -447,6 +447,7 @@ export function PaginaDelGrupo({
           nombreDelGrupo={grupo.nombre}
           codigo={grupo.codigo}
           alumnos={alumnos}
+          invitados={informe.invitados}
           tareas={informe.assignments}
           cerrado={grupo.estado === 'closed'}
           otrosGrupos={otros}

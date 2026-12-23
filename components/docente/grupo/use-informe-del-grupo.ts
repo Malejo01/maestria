@@ -86,6 +86,8 @@ export interface InformeDelGrupo {
   topics: TemaDelGrupo[]
   assignments: TareaDelInforme[]
   summary: ResumenDelGrupo | null
+  /** EQB27.3 · Los que todavía no entraron con su link. */
+  invitados?: { id: number; nombre: string }[]
 }
 
 export function useInformeDelGrupo(grupoId: number) {
@@ -105,6 +107,7 @@ export function useInformeDelGrupo(grupoId: number) {
       topics: Array.isArray(respuesta.data.topics) ? respuesta.data.topics : [],
       assignments: Array.isArray(respuesta.data.assignments) ? respuesta.data.assignments : [],
       summary: respuesta.data.summary ?? null,
+      invitados: Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados : [],
     })
   }, [grupoId])
 

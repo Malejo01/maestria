@@ -45,7 +45,8 @@ beforeEach(() => {
 describe('report · pendingCount con invitados (AT3)', () => {
   it('la tarea del grupo suma a los invitados que no entraron; la de destinatarios, no', async () => {
     invitadosSinEntrarDelGrupo.mockResolvedValue([{ id: 1, nombre: 'Camila' }, { id: 2, nombre: 'Dani' }])
-    const { assignments, summary } = await leer()
+    const { assignments, summary, invitados } = await leer()
+    expect(invitados).toEqual([{ id: 1, nombre: 'Camila' }, { id: 2, nombre: 'Dani' }])
     const porId = new Map(assignments.map((a: { id: number }) => [a.id, a]))
     // Del grupo: 2 miembros + 2 invitados - 1 entregó = 3.
     expect((porId.get(10) as { pendingCount: number }).pendingCount).toBe(3)

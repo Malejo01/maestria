@@ -208,7 +208,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         temaMasFlojo: fila.temaMasFlojo,
         todaviaNoEntro: Boolean(fila.pendiente),
         invitacionId: fila.pendiente?.invitacionId ?? null,
-        soloParticular: esSoloParticular(fila, modalidad),
+        // EQB27.3: en curso, a quien sumó con su nombre está en un curso, no es «particular».
+        soloParticular: modalidad !== 'curso' && esSoloParticular(fila, modalidad),
         tareasAsignadas: fila.userId ? tareasPorAlumno.get(fila.userId)?.asignadas ?? 0 : 0,
         tareasEntregadas: fila.userId ? tareasPorAlumno.get(fila.userId)?.entregadas ?? 0 : 0,
       }
@@ -313,7 +314,7 @@ function temasDe(valor: unknown): string[] {
 
 /**
  * AT2 · Los cursos: grupos con alumnos que entraron con el código (no los que sumó el docente con su
- * invitación). De cada uno, la última tarea del grupo entero que está a la vista esta semana (ya abierta,
+ * invitación). EQB27.3: con modalidad curso, todos sus grupos con alumnos, hayan entrado o no. De cada uno, la última tarea del grupo entero que está a la vista esta semana (ya abierta,
  * y sin plazo o vencida hace menos de 7 días; sin diagnósticos ni tareas para algunos alumnos) y quién la
  * entregó. Los invitados que no entraron cuentan como «no» (AT3). Sólo lee; si algo falla, sin cursos.
  */
@@ -326,7 +327,7 @@ async function leerCursos(
   try {
     const grupos = new Map<number, { nombre: string; materia: string }>()
     for (const alumno of alumnos) {
-      for (const p of alumno.pertenencias ?? []) if (!esPertenenciaParticular(p, modalidad) && !grupos.has(p.grupoId)) grupos.set(p.grupoId, { nombre: p.grupo, materia: p.materia })
+      for (const p of alumno.pertenencias ?? []) if ((modalidad === 'curso' || !esPertenenciaParticular(p, modalidad)) && !grupos.has(p.grupoId)) grupos.set(p.grupoId, { nombre: p.grupo, materia: p.materia })
     }
     if (grupos.size === 0) return []
     const ids = [...grupos.keys()]
