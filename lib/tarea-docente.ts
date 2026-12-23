@@ -152,7 +152,8 @@ export function mandadasDesdeFilas(filas: Record<string, unknown>[], docentePart
       grupo: String(f.name ?? ''),
       hasta: hasta && !Number.isNaN(hasta.getTime()) ? hasta.toISOString() : null,
       desde: desde && !Number.isNaN(desde.getTime()) ? desde.toISOString() : null,
-      alumnos: individual ? 1 : paraVarios ? destinatarios : null,
+      // EQB38.2: de varios, los que siguen; si no queda nadie, cuántos eran (`ausentes`).
+      alumnos: individual ? 1 : paraVarios ? (f.sin_nadie === true ? destinatarios : Math.max(0, Number(f.destinatarios_activos ?? destinatarios) || 0)) : null,
       ...(f.sin_nadie === true && (individual || paraVarios) ? { ausentes: true } : {}),
       ...(oculto
         ? {

@@ -63,10 +63,11 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
         <h1 className="titulo-l text-texto">{ENSAYO.correcciones.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>
       </header>
-      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={cortas.length + ensayos.length + erradas.length > 0} erradas={erradas.length} />}
+      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={!cortasDisponibles || !disponible || cortas.length + ensayos.length + erradas.length > 0} erradas={erradas.length} />}
       {/* EQB38.1: con filtro y sin largas no se arma la sección: lo primero son las cortas. EQB38.1b: si las largas no están disponibles, el aviso sigue. */}
-      {sinNada || (filtro && disponible && ensayos.length === 0) ? null : disponible ? <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
-      {!sinNada && <CortasParaRevisar key={`cortas-${claveDelFiltro}`} inicial={cortas} disponible={cortasDisponibles} />}
+      {disponible && (sinNada || (filtro && ensayos.length === 0)) ? null : disponible ? <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
+      {/* EQB38.2: si la lectura de las cortas falló, su aviso no es un vacío: se muestra igual. */}
+      {(!sinNada || !cortasDisponibles) && <CortasParaRevisar key={`cortas-${claveDelFiltro}`} inicial={cortas} disponible={cortasDisponibles} />}
       {filtro && <PreguntasErradas preguntas={erradas} repaso={filtro && repaso ? { materiaId: repaso.materiaId, alumnoId: filtro.alumnoId, alumno: delAlumno?.alumno ?? null } : undefined} />}
     </div>
   )
