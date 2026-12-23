@@ -108,3 +108,10 @@ describe('CO3 · claves de repaso', () => {
     expect(p[0].clave).toBe('9:1')
   })
 })
+
+describe('EQB36.1 · las de desarrollo y las cortas no son «lo que erró»', () => {
+  it('ni una larga, ni una corta pendiente, ni una larga guardada como corta', () => {
+    const fila = (id: number, question_type: string, answer_payload: Record<string, unknown> | null = null) => ({ id, question_text: `q${id}`, question_type, answer_payload })
+    expect(armarPreguntasErradas([fila(1, 'essay', { rubrica: [] }), fila(2, 'short_answer', { gradingStatus: 'ungraded' }), fila(3, 'short_answer', { tipo: 'essay' })])).toEqual([])
+  })
+})

@@ -4,7 +4,7 @@ import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import Link from 'next/link'
-import { AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS } from '@/lib/textos'
+import { MI_PROGRESO, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, esResultadoBajo, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
@@ -471,6 +471,9 @@ export function ResultsScreen() {
   // BE2: la práctica sin nota no muestra porcentaje ni «x/10» ni rojo; sólo «7 de 10 bien».
   const sinNota = esPracticaSinNota(config)
 
+  // EQB36.1 · Una tarea sin nada calificado no tiene nota todavía: ni «0/10» ni aprobado.
+  const sinCorregir = !sinNota && results.graded === 0 && results.ungradedAnswers.length > 0
+
   // Header emotional feedback helper
   const getEmotionalHeader = () => {
     // BK5a: el diagnóstico y el simulacro de «Me preparo solo» dicen qué fueron, no «Práctica terminada».
@@ -494,6 +497,9 @@ export function ResultsScreen() {
         subtitle: RESULTADOS.practica.subtitulo(isPrimario, results.passed),
         badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte',
       }
+    }
+    if (sinCorregir) {
+      return { badgeText: PR.sinCorregir.insignia, title: PR.sinCorregir.titulo, subtitle: PR.sinCorregir.subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
     }
     if (!aprueba(results.score)) {
       return {
@@ -574,7 +580,7 @@ export function ResultsScreen() {
           // BK7: la práctica sin nota es una línea («3 de 5 bien»): tarjeta más baja, sin el hueco del porcentaje.
           sinNota ? 'p-4' : 'p-6',
           'text-center border-2 overflow-hidden relative rounded-[var(--radio-xl)]',
-          sinNota
+          sinNota || sinCorregir
             ? 'border-borde bg-superficie-tarjeta'
             : results.passed 
               ? 'border-logrado/30 bg-logrado-fondo' 
@@ -589,7 +595,9 @@ export function ResultsScreen() {
           
           {/* `w-fit`: la insignia de tendencia se ancla a la esquina del
               recuadro, no a un cuarto del ancho de la tarjeta. */}
-          {sinNota ? (
+          {sinCorregir ? (
+            <p className="titulo-l text-texto" data-espera-correccion>{MI_PROGRESO.esperaATuDocente}</p>
+          ) : sinNota ? (
             <p className="titulo-l text-texto" data-resultado-practica>
               {resumenDeAciertos(results.correct, results.graded) || RESULTADOS.practica.enRevision}
             </p>
@@ -630,9 +638,9 @@ export function ResultsScreen() {
           </div>
           )}
 
-          {(!sinNota || avisoDeCortas || results.ungradedAnswers.some((a) => a.type === 'essay')) && (
+          {((!sinNota && !sinCorregir) || (sinNota && avisoDeCortas) || results.ungradedAnswers.some((a) => a.type === 'essay')) && (
           <div className="mt-5 space-y-1">
-            {!sinNota && (
+            {!sinNota && !sinCorregir && (
               <>
                 <p className="text-xl font-bold text-texto">
                   {[PR.correctasDeTotal(results.correct, results.total), avisoDeCortas].filter(Boolean).join(' · ')}

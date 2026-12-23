@@ -151,3 +151,12 @@ describe('LS499 · PATCH /api/teacher/classrooms/[id]/students/[userId]', () => 
     expect(captureRouteFailure).toHaveBeenCalledOnce()
   })
 })
+
+describe('EQB36.1 · la precisión por tema de la ficha', () => {
+  it('las respuestas sin calificar no cuentan como error', async () => {
+    await GET(get(), params('4', 'alumno-1'))
+    const temas = consultas.find((c) => c.texto.includes('GROUP BY ans.topic_name'))!.texto
+    expect(temas).toContain('COUNT(ans.is_correct)::int AS total')
+    expect(temas).toContain('HAVING COUNT(ans.is_correct) > 0')
+  })
+})

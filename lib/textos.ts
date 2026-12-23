@@ -8275,6 +8275,8 @@ export const PANTALLA_DE_RESULTADOS = {
   /** EQB33.1 · Cortas que la IA no pudo corregir: en una tarea las revisa la docente. */
   esperanATuDocente: (n: number) => (n === 1 ? '1 espera que tu docente la corrija' : `${n} esperan que tu docente las corrija`),
   quedaronSinCalificar: (n: number) => (n === 1 ? '1 quedó sin calificar' : `${n} quedaron sin calificar`),
+  /** EQB36.1 · La tarea sin nada calificado: el encabezado, sin nota. Abajo va `MI_PROGRESO.esperaATuDocente`. */
+  sinCorregir: { insignia: 'Entregada', titulo: 'Tarea entregada', subtitulo: 'Vas a ver tu nota cuando esté corregida.' },
   correctas: 'Correctas',
   incorrectas: 'Incorrectas',
   ver: 'Ver',

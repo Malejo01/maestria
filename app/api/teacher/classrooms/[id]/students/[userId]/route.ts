@@ -97,12 +97,14 @@ export async function GET(
       `,
       sql`
         SELECT ans.topic_name,
-               COUNT(*)::int                              AS total,
+               -- EQB36.1: lo que espera corrección (is_correct nulo) no cuenta como error.
+               COUNT(ans.is_correct)::int                  AS total,
                COUNT(*) FILTER (WHERE ans.is_correct)::int AS correct
         FROM quiz_answers ans
         JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
         WHERE att.classroom_id = ${classroomId} AND att.user_id = ${studentId} AND ans.topic_name <> ''
         GROUP BY ans.topic_name
+        HAVING COUNT(ans.is_correct) > 0
       `,
       // Tips the AI wrote for this student, limited to the aula's subject so
       // the teacher sees the reasoning behind the errors in *their* materia.

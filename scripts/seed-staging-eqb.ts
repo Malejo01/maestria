@@ -582,8 +582,22 @@ async function main() {
   console.log(JSON.stringify(salida, null, 2))
 }
 
+/**
+ * EQB36.1 · ¿Se siembra? Con `aviso`, lo invocaron a él y no va a hacer nada: se dice. Importado desde otro archivo
+ * (el test), ni siembra ni avisa.
+ */
+export function arranqueDelSeed(argv1: string | undefined, vitest: string | undefined): { sembrar: boolean; aviso?: string } {
+  const ruta = (argv1 ?? '').replace(/\\/g, '/')
+  if (!/(^|\/)seed-staging-eqb(\.[cm]?[jt]s)?$/.test(ruta)) return { sembrar: false }
+  if (!ruta.endsWith('seed-staging-eqb.ts')) return { sembrar: false, aviso: 'No se sembró nada: invocalo con el nombre completo, scripts/seed-staging-eqb.ts.' }
+  if (vitest) return { sembrar: false, aviso: 'No se sembró nada: la variable VITEST está definida en el entorno. Quitala y volvé a correrlo.' }
+  return { sembrar: true }
+}
+
 // Sólo al ejecutarlo: el test importa los helpers sin sembrar nada.
-if (/seed-staging-eqb\.ts$/.test((process.argv[1] ?? '').replace(/\\/g, '/')) && !process.env.VITEST) {
+const arranque = arranqueDelSeed(process.argv[1], process.env.VITEST)
+if (arranque.aviso) console.error('✖', arranque.aviso)
+if (arranque.sembrar) {
   main().catch((error) => {
     console.error('✖', error instanceof Error ? error.message : error)
     process.exit(1)
