@@ -1,6 +1,8 @@
 import { cache, type ReactNode } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { cookies } from 'next/headers'
+import { cambiosDeLaPractica, fotoDeCookie, fotoDeNiveles, nombreDeCookieDeFoto, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { getViewer } from '@/lib/auth-session'
 import { viewerParaMateriaDe } from '@/lib/portal-materia-server'
 import { idPositivoDeRuta } from '@/lib/id-valido'
@@ -91,6 +93,19 @@ async function repasoDeHoy(materia: Awaited<ReturnType<typeof leerMateriaPersona
   }
 }
 
+/** P3-18 · «Qué cambió» en el primer HTML, con la foto de antes que el navegador dejó en una cookie; sin ella, lo resuelve la pantalla. */
+async function cambiosDesdeLaCookie(materia: Awaited<ReturnType<typeof leerMateriaPersonal>>): Promise<CambioDeTema[] | undefined> {
+  if (!materia) return undefined
+  try {
+    const valor = (await cookies()).get(nombreDeCookieDeFoto(materia.id))?.value
+    if (!valor) return undefined
+    const despues = fotoDeNiveles(materia.estados)
+    return cambiosDeLaPractica(fotoDeCookie(valor, despues), despues, materia.resultados) ?? undefined
+  } catch (error) {
+    return falla('lectura-inicial-cambios')(error)
+  }
+}
+
 /** LS364 · El nombre de la materia en la pestaña, solo para su dueño (la lectura ya verifica de quién es); si no, «Mi materia». */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { materia } = await materiaDeQuienMira((await params).id)
@@ -108,13 +123,13 @@ export default async function MateriaLayout({ children, params }: { children: Re
   const [{ materia, noExiste }, encuestaLeida, cursoLeido] = await Promise.all([materiaDeQuienMira(idDeLaRuta), encuestaPendienteDe(idDeLaRuta), cursoDeLaMateria(idDeLaRuta)])
   // LS458 · Una materia que no existe o es de otra persona es la 404 de siempre (la misma para las dos), con la barra.
   if (noExiste) notFound()
-  const repaso = await repasoDeHoy(materia)
+  const [repaso, cambios] = await Promise.all([repasoDeHoy(materia), cambiosDesdeLaCookie(materia)])
   // La encuesta solo se dibuja con 2 prácticas o más (y sin portal): con menos, la pantalla ni la monta.
   const encuesta = materia && !materia.portal && materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA ? encuestaLeida : undefined
   // La tarjeta del curso no se dibuja en una materia del portal.
   const curso = materia && !materia.portal ? cursoLeido : undefined
   return (
-    <MateriaInicialProvider materia={materia} repaso={repaso} encuesta={encuesta} curso={curso}>
+    <MateriaInicialProvider materia={materia} repaso={repaso} encuesta={encuesta} curso={curso} cambios={cambios}>
       {children}
     </MateriaInicialProvider>
   )

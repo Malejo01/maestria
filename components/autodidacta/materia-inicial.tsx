@@ -4,6 +4,7 @@ import { createContext, useContext, type ReactNode } from 'react'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question } from '@/lib/types'
 import type { CursoDeLaMateria } from '@/lib/curso-de-la-materia-server'
+import type { CambioDeTema } from '@/lib/autodidacta-progreso'
 
 /**
  * BL4: la materia leída en el servidor (layout de /autodidacta/[id]) llega a la
@@ -21,11 +22,13 @@ interface LeidoDeLaMateria {
   encuesta?: boolean
   /** CI8: el curso de la materia (lo que responde `GET /api/autodidacta/[id]/curso`), leído en el servidor. */
   curso?: CursoDeLaMateria
+  /** P3-18: «Qué cambió», calculado en el servidor. */
+  cambios?: CambioDeTema[]
 }
 const ContextoLeido = createContext<LeidoDeLaMateria | null>(null)
 
-export function MateriaInicialProvider({ materia, repaso, encuesta, curso, children }: { materia: MateriaConPlan | null; repaso?: Question[]; encuesta?: boolean; curso?: CursoDeLaMateria; children: ReactNode }) {
-  const leido = materia && (repaso || encuesta !== undefined || curso) ? { materiaId: materia.id, practicas: materia.practicas, preguntas: repaso, encuesta, curso } : null
+export function MateriaInicialProvider({ materia, repaso, encuesta, curso, cambios, children }: { materia: MateriaConPlan | null; repaso?: Question[]; encuesta?: boolean; curso?: CursoDeLaMateria; cambios?: CambioDeTema[]; children: ReactNode }) {
+  const leido = materia && (repaso || encuesta !== undefined || curso || cambios) ? { materiaId: materia.id, practicas: materia.practicas, preguntas: repaso, encuesta, curso, cambios } : null
   return (
     <Contexto.Provider value={materia}>
       <ContextoLeido.Provider value={leido}>{children}</ContextoLeido.Provider>
@@ -55,4 +58,17 @@ export function useEncuestaInicial(id: string | number, practicas: number): bool
 export function useCursoInicial(id: string | number): CursoDeLaMateria | undefined {
   const r = useContext(ContextoLeido)
   return r && String(r.materiaId) === String(id) ? r.curso : undefined
+}
+
+/** P3-18: las lecturas del servidor que ya se mostraron (en el servidor queda siempre vacío: no corren efectos). */
+const cambiosUsados = new WeakSet<CambioDeTema[]>()
+
+/** P3-18: «Qué cambió» leído en el servidor. Una sola vez: volver atrás en el navegador reusa la lectura y no lo repite. */
+export function useCambiosIniciales(id: string | number): CambioDeTema[] | null {
+  const r = useContext(ContextoLeido)
+  return r && String(r.materiaId) === String(id) && r.cambios && !cambiosUsados.has(r.cambios) ? r.cambios : null
+}
+
+export function marcarCambiosUsados(cambios: CambioDeTema[] | null): void {
+  if (cambios) cambiosUsados.add(cambios)
 }
