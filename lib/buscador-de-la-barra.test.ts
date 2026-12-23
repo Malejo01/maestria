@@ -15,7 +15,7 @@ import {
   resultadosDeAyuda,
   type DatosDelBuscador,
 } from '@/lib/buscador-de-la-barra'
-import { ACCIONES } from '@/lib/como-hago'
+import { ACCIONES, accionesPara } from '@/lib/como-hago'
 import type { AlumnoBuscable } from '@/lib/buscar-alumno'
 
 const alumno = (clave: string, nombre: string, extra: Partial<AlumnoBuscable> = {}): AlumnoBuscable => ({
@@ -305,5 +305,21 @@ describe('EQB33.3 · notas e informe', () => {
   it('«imprimir» e «informe» sueltos siguen ofreciendo primero lo de antes', () => {
     expect(primeraAccion('imprimir')).toBe('imprimir-tarea')
     expect(primeraAccion('informe')).toBe('informe-familia')
+  })
+})
+
+describe('EQB39.3 · como pregunta quien recién llega', () => {
+  it.each([
+    ['cómo creo una materia', 'cargar-temario'],
+    ['como armo mi curso', 'crear-grupo'],
+    ['pasar el link', 'crear-grupo'],
+    ['cómo paso el link', 'crear-grupo'],
+    ['quitar un alumno', 'quitar-alumno'],
+    ['cómo quito a un alumno', 'quitar-alumno'],
+    ['sacar un alumno del curso', 'quitar-alumno'],
+  ])('«%s» encuentra %s en las dos modalidades', (frase, id) => {
+    for (const m of ['curso', 'particular'] as const) {
+      expect(resultadosDeAyuda(accionesPara(m), [], frase)[0]?.accionId, `${m}: ${frase}`).toBe(id)
+    }
   })
 })

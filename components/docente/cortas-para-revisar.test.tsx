@@ -250,3 +250,16 @@ describe('CE3 · agrupadas por pregunta', () => {
     expect(screen.queryByText(/esperan? tu revisión$/)).toBeNull()
   })
 })
+
+describe('EQB39.3 · la confirmación queda a la vista', () => {
+  it('el aviso «Listo» acompaña el desplazamiento, bajo la barra, sin dejar de ser la misma región', async () => {
+    servidor(() => json({ ok: true, nota: 7.5 }))
+    render(<CortasParaRevisar inicial={[base, { ...base, respuestaId: 6, alumno: 'Beto Ejemplo' }]} />)
+    const region = document.querySelector('[data-aviso-de-revision]')!
+    expect(region.className).toContain('sticky')
+    expect(region.className).toContain('var(--alto-barra,60px)')
+    fireEvent.click(screen.getAllByRole('button', { name: /Guardar revisión/ })[0])
+    await waitFor(() => expect(region.textContent).toContain('Ana Ejemplo'))
+    expect(document.querySelector('[data-aviso-de-revision]')).toBe(region)
+  })
+})

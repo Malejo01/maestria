@@ -364,8 +364,9 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
         {disponible && pendientes.length > 0 && <p className="nota font-semibold text-texto">{T.cuenta(pendientes.length)}</p>}
       </header>
-      {/* Siempre montada: el aviso de «Listo» sobrevive a la tarjeta que se va a «Ya revisadas». */}
-      <p ref={avisoRef} tabIndex={-1} role="status" className="cuerpo-s font-semibold text-texto empty:sr-only" data-aviso-de-revision="">
+      {/* Siempre montada: el aviso de «Listo» sobrevive a la tarjeta que se va a «Ya revisadas».
+          EQB39.3 · Pegada bajo la barra: se ve aunque se haya guardado mucho más abajo. Sin animación. */}
+      <p ref={avisoRef} tabIndex={-1} role="status" className="cuerpo-s sticky top-[var(--alto-barra,60px)] z-20 rounded-md border border-accion-tenue-borde bg-accion-tenue px-3 py-2 font-semibold text-texto empty:sr-only" data-aviso-de-revision="">
         {disponible ? aviso : ''}
       </p>
       {!disponible ? (

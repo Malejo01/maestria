@@ -8,7 +8,7 @@ vi.mock('@/lib/informe-familia-server', () => ({ leerInformePublico }))
 import InformePage from './page'
 
 const informe = (extra: Record<string, unknown>) => ({
-  nombre: 'Nadia', materias: [], cuestionarios: 1, ultimaVez: null, notaDeTareas: null, porCorregir: 0,
+  nombre: 'Nadia', materias: [], tareas: 0, practicas: 0, ultimaVez: null, notaDeTareas: null, porCorregir: 0,
   practica: { ejercicios: 0, mejora: null }, dominados: [], aReforzar: [], enCamino: [], proximosPasos: '',
   venceEl: '2026-12-30T00:00:00.000Z', examen: null, ...extra,
 })
@@ -30,5 +30,32 @@ describe('EQB37.1b · informe a la familia', () => {
 
   it('sin entregas, como siempre', async () => {
     expect(await dibujar({})).toContain('Todavía sin tareas hechas.')
+  })
+})
+
+describe('EQB39.3 · «practicó» es solo para las prácticas', () => {
+  const texto = async (extra: Record<string, unknown>) => (await dibujar(extra)).replaceAll('<!-- -->', '')
+
+  it('hizo la tarea y no practicó', async () => {
+    const html = await texto({ tareas: 1, notaDeTareas: 10 })
+    expect(html).toContain('Hizo 1 tarea.')
+    expect(html).toContain('Todavía no practicó.')
+    expect(html).not.toContain('Practicó 1 vez')
+  })
+
+  it('las dos cosas, cada una con su cuenta', async () => {
+    const html = await texto({ tareas: 2, practicas: 3, notaDeTareas: 8 })
+    expect(html).toContain('Hizo 2 tareas.')
+    expect(html).toContain('Practicó 3 veces.')
+  })
+
+  it('con tareas de otro período no dice «sin tareas hechas»', async () => {
+    expect(await texto({ tareas: 1 })).not.toContain('Todavía sin tareas hechas')
+  })
+
+  it('con todo por corregir lo dice una sola vez', async () => {
+    const html = await texto({ tareas: 1, porCorregir: 1 })
+    expect(html).toContain('Entregó 1 tarea')
+    expect(html).not.toContain('Hizo 1 tarea.')
   })
 })

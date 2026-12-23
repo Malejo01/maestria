@@ -281,3 +281,17 @@ describe('EQB36.2 · «crear curso» sin materias', () => {
     expect(texto).toContain('Si todavía no tenés materias, primero creás una')
   })
 })
+
+describe('EQB39.3 · quitar un alumno', () => {
+  it.each([
+    ['curso', '«Quitar de mis cursos»'],
+    ['particular', '«Quitar de mis alumnos»'],
+    [null, '«Quitar de mis grupos»'],
+  ] as const)('nombra el botón de la ficha como se ve (%s)', (m, boton) => {
+    const a = accionPorId('quitar-alumno', m)!
+    expect(a).toMatchObject({ titulo: 'Quitar un alumno', ruta: '/teacher?seccion=alumnos&vista=alumnos', objetivo: 'ficha' })
+    expect(a.boton).toContain(boton)
+    expect(a.texto).toContain(boton)
+    expect(a.previa?.id).toBe('agregar-alumno')
+  })
+})

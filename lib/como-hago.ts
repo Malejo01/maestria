@@ -12,7 +12,7 @@
  */
 import { ayudaEnModalidad, esGuia, type GuiaLeida } from '@/lib/ayuda'
 import type { Modalidad } from '@/lib/modalidad'
-import { COMO_HAGO_CREAR_GRUPO, COMO_HAGO_POR_MODALIDAD as PM, MENSAJES_WHATSAPP, SIN_GRUPOS_PARA_ABRIR, vocabularioDe } from '@/lib/textos'
+import { COMO_HAGO_CREAR_GRUPO, COMO_HAGO_POR_MODALIDAD as PM, COMO_HAGO_QUITAR_ALUMNO as QUITAR, MENSAJES_WHATSAPP, SIN_GRUPOS_PARA_ABRIR, vocabularioDe } from '@/lib/textos'
 import type { PasoDelRecorrido } from '@/lib/recorrido'
 
 export interface AccionDeAyuda {
@@ -87,6 +87,16 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     sinonimos: ['informe a la familia', 'informe para los padres', 'compartir informe', 'mandar informe', 'boletín', 'link para la familia', 'padres'],
   },
   {
+    id: 'quitar-alumno',
+    boton: QUITAR.boton,
+    previa: { id: 'agregar-alumno', aviso: 'Todavía no tenés alumnos: primero agregá uno.' },
+    ruta: '/teacher?seccion=alumnos&vista=alumnos',
+    objetivo: 'ficha',
+    titulo: QUITAR.titulo,
+    texto: QUITAR.texto,
+    sinonimos: ['quitar alumno', 'sacar un alumno', 'sacar un alumno del curso', 'sacar un alumno del grupo', 'eliminar alumno', 'borrar alumno', 'dar de baja'],
+  },
+  {
     id: 'crear-grupo',
     // EQB28.3b · Se escribe solo con «grupo»: al mostrar, `vocabularioDe` lo pasa a «curso» (si nombrara los dos, se duplicaría).
     boton: '«Crear grupo»',
@@ -95,7 +105,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     objetivo: 'crear-grupo',
     titulo: 'Crear un grupo',
     texto: COMO_HAGO_CREAR_GRUPO,
-    sinonimos: ['crear curso', 'nuevo grupo', 'nuevo curso', 'armar grupo', 'agregar curso', 'link del grupo', 'compartir link con alumnos', 'aula'],
+    sinonimos: ['crear curso', 'nuevo grupo', 'nuevo curso', 'armar grupo', 'armar curso', 'agregar curso', 'link del grupo', 'pasar el link', 'compartir link con alumnos', 'aula'],
   },
   {
     id: 'mis-tareas',
@@ -311,6 +321,7 @@ function enModalidad(accion: AccionDeAyuda, modalidad: Modalidad | null): Accion
     const { titulo, boton, texto } = modalidad === 'particular' ? PM.mandarTarea.particular : PM.mandarTarea
     propia = { ...accion, titulo, boton, texto }
   }
+  if (accion.id === 'quitar-alumno' && modalidad === 'particular') propia = { ...accion, ...QUITAR.particular }
   return {
     ...propia,
     modalidad,
