@@ -73,13 +73,13 @@ describe('PaginaDelGrupo — encabezados con `?tarea=` (EQB25.1)', () => {
     await waitFor(() => expect(saltos(niveles(container))).toEqual([]))
   })
 
-  it('el panel no suma su padding ni su borde en celular', async () => {
+  it('el panel no suma su borde en celular, y su padding se compensa con el margen (EQB26.1)', async () => {
     consulta = 'pestaña=tareas&tarea=9'
     simularRed('particular', [alumno(1, 'Julia Prueba')])
     const { container } = dibujar()
     await enlaceDelLink()
     const panel = container.querySelector('[data-hueco-de-quien-hizo] [role="region"]')!
-    expect(panel.className).toContain('max-sm:p-0')
+    expect(panel.className).toContain('max-sm:-mx-2 max-sm:border-0 max-sm:p-2')
     expect(panel.className).toContain('max-sm:border-0')
   })
 

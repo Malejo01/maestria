@@ -379,7 +379,8 @@ export function TareasDelGrupo({
               <Boton
                 data-recorrido="grupo-quienes"
                 ref={tareaAbierta?.id === tarea.id ? botonOcultarRef : undefined}
-                variante={tareaAbierta?.id === tarea.id ? 'principal' : 'secundario'}
+                // EQB26.1 · Con «Quién hizo» arriba, «Ocultar» no compite en azul con «Mandarle el link».
+                variante={tareaAbierta?.id === tarea.id && huecoDeQuienHizo === undefined ? 'principal' : 'secundario'}
                 aria-expanded={tareaAbierta?.id === tarea.id}
                 aria-controls={tareaAbierta?.id === tarea.id ? ID_PLANILLA : undefined}
                 aria-label={ETIQUETAS_ACCESIBLES.conContexto(tareaAbierta?.id === tarea.id ? T0.ocultarQuienes : T0.verQuienes, tarea.title)}
@@ -442,7 +443,8 @@ export function TareasDelGrupo({
           className={cn(
             'flex min-w-0 scroll-mt-24 flex-col gap-2 rounded-md border border-borde p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco sm:p-4',
             // EQB25.1 · Dentro de la tarjeta de cabecera, en celular no suma su borde ni su padding.
-            huecoDeQuienHizo !== undefined && 'max-sm:border-0 max-sm:p-0',
+            // EQB26.1 · El margen negativo compensa el padding: mismo lugar, con aire para el contorno de foco.
+            huecoDeQuienHizo !== undefined && 'max-sm:-mx-2 max-sm:border-0 max-sm:p-2',
           )}
         >
           <PlanillaDeTarea
@@ -517,10 +519,10 @@ export function TareasDelGrupo({
                 </span>
                 {/* EQB1.2 · «Ver quién la hizo» de Mis tareas también llega a una tarea armada para un solo alumno. */}
                 {individualAbierta?.id === tarea.id && enElHueco(
-                  <div ref={planillaRef} role="region" tabIndex={-1} aria-label={T0.planilla.titulo(tarea.title)} aria-labelledby={idTituloPlanilla} onKeyDown={escapeOculta} className={huecoDeQuienHizo ? 'flex w-full scroll-mt-24 flex-col gap-3 rounded-md border border-borde p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco sm:p-4 max-sm:border-0 max-sm:p-0' : 'flex w-full flex-col gap-3 border-t border-borde pt-4'}>
+                  <div ref={planillaRef} role="region" tabIndex={-1} aria-label={T0.planilla.titulo(tarea.title)} aria-labelledby={idTituloPlanilla} onKeyDown={escapeOculta} className={huecoDeQuienHizo ? 'flex w-full scroll-mt-24 flex-col gap-3 rounded-md border border-borde p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco sm:p-4 max-sm:-mx-2 max-sm:w-auto max-sm:border-0 max-sm:p-2' : 'flex w-full flex-col gap-3 border-t border-borde pt-4'}>
                     <Boton
                       ref={botonOcultarRef}
-                      variante="principal"
+                      variante={huecoDeQuienHizo === undefined ? 'principal' : 'secundario'}
                       className="self-start"
                       aria-expanded
                       aria-label={ETIQUETAS_ACCESIBLES.conContexto(T0.ocultarQuienes, tarea.title)}

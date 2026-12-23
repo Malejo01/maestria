@@ -270,7 +270,8 @@ export function PaginaDelGrupo({
         cantidadDeDiagnosticos: listaDeDiagnosticos.length,
       }).map(({ accion, principal }) =>
         accion === 'armar' ? (
-          <Boton key="armar" variante={principal ? 'principal' : 'secundario'} onClick={() => setArmando(true)}>
+          // EQB26.1 · Con «Quién hizo» primero, armar un diagnóstico no es la acción del momento.
+          <Boton key="armar" variante={principal && !quienHizoPrimero ? 'principal' : 'secundario'} onClick={() => setArmando(true)}>
             <ClipboardCheck aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {MIS_GRUPOS.armar}
           </Boton>
