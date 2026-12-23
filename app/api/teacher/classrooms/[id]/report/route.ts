@@ -239,13 +239,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                    SELECT MAX(inner_att.score) AS best
                    FROM quiz_attempts inner_att
                    WHERE inner_att.assignment_id = a.id
+                     AND EXISTS (SELECT 1 FROM classroom_members im
+                                 WHERE im.classroom_id = a.classroom_id AND im.user_id = inner_att.user_id AND im.status = 'active')
                      AND inner_att.total_questions > COALESCE(inner_att.ungraded_answers, 0)
                    GROUP BY inner_att.user_id
                  ) per_student
                ) AS average_score
         FROM classroom_assignments a
         JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+        -- EQB36.3: sólo de miembros activos (como el encabezado): quien ya no está en el grupo no cuenta.
         LEFT JOIN quiz_attempts att ON att.assignment_id = a.id
+          AND EXISTS (SELECT 1 FROM classroom_members am
+                      WHERE am.classroom_id = a.classroom_id AND am.user_id = att.user_id AND am.status = 'active')
         LEFT JOIN classroom_members dm
           ON dm.classroom_id = a.classroom_id AND dm.user_id = to_jsonb(a) ->> 'solo_user_id'
         LEFT JOIN classroom_invitations di

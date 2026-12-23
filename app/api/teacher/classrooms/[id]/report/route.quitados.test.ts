@@ -1,0 +1,64 @@
+import { describe, expect, it, vi } from 'vitest'
+
+/** EQB36.3 · «Entregaron» no cuenta a quien ya no está en el grupo, como el encabezado. */
+vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: vi.fn(async () => ({ id: 'monica', email: 'm@x' })) }))
+vi.mock('@/lib/classrooms-server', () => ({
+  getOwnedClassroom: vi.fn(async () => ({ id: 4, name: 'Lengua', subject_name: 'Lengua', nivel: 'Secundario', grado: '1' })),
+}))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/alumnos-docente-server', () => ({ invitadosSinEntrarDelGrupo: vi.fn(async () => []) }))
+vi.mock('@/lib/practica-extra-server', () => ({ practicasExtraDelGrupo: vi.fn(async () => new Map()) }))
+vi.mock('@/lib/destinatarios-server', () => ({
+  tareasConLista: vi.fn(async () => []),
+  conDestinatarios: vi.fn(async (filas: Record<string, unknown>[]) => filas),
+}))
+
+// Ana sigue en el grupo; a Beto lo quitaron. Los dos entregaron las dos tareas (una del grupo y una suelta para Beto).
+const activos = ['ana']
+const intentos = [
+  { assignment_id: 10, user_id: 'ana', score: 9 },
+  { assignment_id: 10, user_id: 'beto', score: 3 },
+  { assignment_id: 11, user_id: 'beto', score: 5 },
+]
+/** ¿La consulta pide que quien hizo el intento (`alias`) sea miembro activo del grupo? */
+const soloActivos = (texto: string, alias: string) =>
+  new RegExp(`${alias}\\.assignment_id = a\\.id\\s+AND EXISTS \\(\\s*SELECT 1 FROM classroom_members (\\w+)\\s+WHERE \\1\\.classroom_id = a\\.classroom_id AND \\1\\.user_id = ${alias}\\.user_id AND \\1\\.status = 'active'`).test(texto)
+
+vi.mock('@/lib/db', () => ({
+  sql: (strings: TemplateStringsArray) => {
+    const texto = strings.join('?')
+    if (texto.includes('FROM classroom_members m')) return Promise.resolve([{ member_id: 1, user_id: 'ana', display_name: 'Ana', attempt_count: 1, tareas_hechas: 1, average_score: 9, best_score: 9, passed_count: 0, last_attempt_at: null }])
+    if (texto.includes('FROM classroom_assignments a')) {
+      const tarea = (id: number, solo: string | null) => {
+        const de = intentos.filter((i) => i.assignment_id === id)
+        const contados = de.filter((i) => !soloActivos(texto, 'att') || activos.includes(i.user_id))
+        const conNota = de.filter((i) => !soloActivos(texto, 'inner_att') || activos.includes(i.user_id))
+        return {
+          id, teacher_quiz_id: id, title: `T${id}`, question_count: 3, tipo: 'tarea', max_attempts: null,
+          solo_user_id: solo, solo_invitacion_id: null, destinatario: solo,
+          submitted_count: new Set(contados.map((i) => i.user_id)).size,
+          attempt_count: contados.length,
+          average_score: conNota.length ? conNota.reduce((n, i) => n + i.score, 0) / conNota.length : null,
+        }
+      }
+      return Promise.resolve([tarea(10, null), tarea(11, 'beto')])
+    }
+    return Promise.resolve([])
+  },
+}))
+
+import { GET } from './route'
+
+describe('report · entregas de quien ya no está en el grupo (EQB36.3)', () => {
+  const leer = async () => (await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })).json()
+
+  it('una tarea del grupo con 2 entregas, una de un alumno quitado, cuenta 1', async () => {
+    const { assignments } = await leer()
+    expect(assignments[0]).toMatchObject({ submittedCount: 1, pendingCount: 0, attemptCount: 1, averageScore: 9 })
+  })
+
+  it('en una suelta para un alumno quitado tampoco cuenta', async () => {
+    const { assignments } = await leer()
+    expect(assignments[1]).toMatchObject({ individual: true, submittedCount: 0, attemptCount: 0, averageScore: null })
+  })
+})
