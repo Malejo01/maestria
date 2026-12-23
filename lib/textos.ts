@@ -1362,13 +1362,16 @@ export const COMPARTIR_TAREA = {
   mandar: {
     titulo: 'Mandar la tarea',
     /** `modalidad` null: todavía no se sabe cuál es y no se nombra ni «grupo» ni «materia». */
-    detalle: (materia: string, modalidad: 'particular' | 'curso' | null | undefined = 'curso', soloAlumno: string | null = null) =>
+    /** EQB26.2 · La particular habla en singular salvo que se sepa que hay varios (`varios`). */
+    detalle: (materia: string, modalidad: 'particular' | 'curso' | null | undefined = 'curso', soloAlumno: string | null = null, varios = false) =>
       modalidad === 'particular' && soloAlumno
         ? `Va para ${soloAlumno}. Después te damos el link y un mensaje para pasarle.`
-        : `Va para ${modalidad === null ? '' : modalidad === 'particular' ? 'tu materia ' : 'tu grupo de '}${materia}. Después te damos el link y un mensaje para pasarles.`,
+        : `Va para ${modalidad === null ? '' : modalidad === 'particular' ? 'tu materia ' : 'tu grupo de '}${materia}. Después te damos el link y un mensaje para ${modalidad === 'particular' && !varios ? 'pasarle' : 'pasarles'}.`,
     /** AS8: la materia todavía no tiene a nadie: se entra por el link. */
     detalleSinAlumnos: 'Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.',
     preparando: 'Preparando el grupo…',
+    /** EQB26.2 · Todavía no llegó el plan: no se sabe si es un grupo o una materia. */
+    preparandoSinModalidad: 'Preparando el envío…',
     /** EQB16.2 · Decisión 20: lo mismo para la docente particular. */
     preparandoParticular: 'Preparando la materia…',
     /** CG6 · Mandarla de nuevo a un grupo que ya la tiene no la duplica: cambian sus fechas y su máximo de intentos. `hasta` es la fecha real (hora de Argentina, 24 h) o null si no tiene. */
@@ -1472,6 +1475,8 @@ export const MIS_TAREAS = {
   cerradaEn: (grupos: string[]) => `Cerrada en ${grupos.length === 1 ? grupos[0] : listaDeGrupos(grupos)}`,
   /** EQB17.3 · Cerrada y mandada a algunos alumnos: «en» no va con personas, se conserva a quiénes. */
   cerradaMandada: (mandada: string) => `Cerrada · ${mandada.charAt(0).toLowerCase()}${mandada.slice(1)}`,
+  /** EQB26.2 · Particular: la tarea está en la materia y todavía no hay ningún alumno ni invitación que la reciba. */
+  listaSinAlumnos: (materia: string) => `Lista en ${materia} · todavía sin alumnos`,
   /** CG6 · A quién se mandó la tarea, en una línea (sin contar entregas ni intentos). Nada si nunca se mandó. */
   mandadaA: (grupos: string[], alumnos: number, programadaPara: string | null = null, deLaMateria: { total: number; nombres: string[] } | null = null): string | null => {
     const partes: string[] = []

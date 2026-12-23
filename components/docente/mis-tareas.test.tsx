@@ -279,6 +279,33 @@ describe('CG6 · «Mandada a…» en Guardadas', () => {
   })
 })
 
+describe('EQB26.2 · particular: tarea en la materia sin ningún alumno', () => {
+  const con = (mandadas: TeacherQuiz['mandadas']) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
+  const oculto = (total: number, nombres: string[] = []) => ({ classroomId: 1, grupo: 'Matemática', hasta: null as string | null, desde: null as string | null, alumnos: null, oculto: true, total, nombres })
+
+  it('sin alumnos ni invitaciones: «Lista en {materia} · todavía sin alumnos»', () => {
+    con([oculto(0)])
+    expect(screen.getByText('Lista en Matemática · todavía sin alumnos')).toBeTruthy()
+    expect(screen.queryByText(/^Mandada a/)).toBeNull()
+  })
+
+  it('con alumnos, o un grupo de curso, como siempre', () => {
+    con([oculto(1, ['Lucía'])])
+    expect(screen.getByText('Mandada a Lucía')).toBeTruthy()
+    cleanup()
+    con([{ classroomId: 1, grupo: '3.º B', hasta: null, desde: null, alumnos: null }])
+    expect(screen.getByText('Mandada a 3.º B')).toBeTruthy()
+  })
+
+  it('programada o cerrada conservan su línea', () => {
+    con([{ ...oculto(0), desde: new Date(Date.now() + 3 * 86_400_000).toISOString() }])
+    expect(screen.getByText(/^Programada para el .*, en Matemática$/)).toBeTruthy()
+    cleanup()
+    con([{ ...oculto(0), hasta: new Date(Date.now() - 86_400_000).toISOString() }])
+    expect(screen.getByText('Cerrada en Matemática')).toBeTruthy()
+  })
+})
+
 describe('EQB1.2 · «Ver quién la hizo» en la tarjeta', () => {
   const con = (mandadas: TeacherQuiz['mandadas'], extra: Partial<TeacherQuiz> = {}) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, ...extra, mandadas }] })} />)
   const grupo = (id: number) => ({ classroomId: id, grupo: 'Historia', hasta: null, desde: null as string | null, alumnos: 1 as number | null })

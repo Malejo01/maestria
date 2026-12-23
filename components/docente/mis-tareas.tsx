@@ -593,7 +593,13 @@ function OlvidarAprobadasAlMandar({ quiz }: { quiz: TeacherQuiz }) {
 /** EQB17.3 · «Mandada a…», o «Cerrada…» cuando ya cerró en TODOS los envíos (con uno abierto o sin límite, sigue «Mandada a…»). */
 function lineaDeEnvio(mandadas: MandadaA[] | undefined, ahora: Date): string | null {
   const linea = lineaMandada(mandadas, ahora)
-  if (!linea || !mandadas?.every((m) => estaCerrada({ dueAt: m.hasta }, ahora.getTime()))) return linea
+  if (!linea || !mandadas?.every((m) => estaCerrada({ dueAt: m.hasta }, ahora.getTime()))) {
+    // EQB26.2 · La materia de la particular sin nadie (ni alumnos ni invitaciones): no está «mandada» a ninguna persona.
+    // Solo si la línea es la de «Mandada a {materia}»: la programada conserva la suya.
+    const [unica] = mandadas ?? []
+    const sinNadie = mandadas?.length === 1 && unica.oculto && unica.total === 0 && unica.alumnos === null
+    return sinNadie && linea === T.mandadaA([unica.grupo], 0) ? T.listaSinAlumnos(unica.grupo) : linea
+  }
   // Solo a grupos enteros se dice «en»; con alumnos sueltos (o la materia de la particular) se conserva a quiénes.
   const aGruposEnteros = mandadas.every((m) => m.alumnos === null && !(m.oculto && (m.total ?? 0) > 0))
   return aGruposEnteros ? T.cerradaEn(mandadas.map((m) => m.grupo)) : T.cerradaMandada(linea)
