@@ -10,7 +10,7 @@
  * Todo es puro. Los artículos (content/ayuda) llegan por parámetro: los lee
  * lib/ayuda-server.ts.
  */
-import { esGuia, type GuiaLeida } from '@/lib/ayuda'
+import { esGuia, GUIAS_PARA_BUSCAR, type GuiaLeida } from '@/lib/ayuda'
 import type { Modalidad } from '@/lib/modalidad'
 import { COMO_HAGO_POR_MODALIDAD as PM, vocabularioDe } from '@/lib/textos'
 import type { PasoDelRecorrido } from '@/lib/recorrido'
@@ -86,12 +86,12 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'crear-grupo',
-    // EQB27.2b · Sin modalidad (el índice que lee la IA) se nombran los dos botones; en pantalla, `accionesPara`.
-    boton: '«Crear grupo» (o «Crear curso», si das cursos)',
-    previa: { id: 'cargar-temario', aviso: 'Cada grupo o curso trabaja con una materia: primero creá una.' },
+    // EQB28.3b · Se escribe solo con «grupo»: al mostrar, `vocabularioDe` lo pasa a «curso» (si nombrara los dos, se duplicaría).
+    boton: '«Crear grupo»',
+    previa: { id: 'cargar-temario', aviso: 'Cada grupo trabaja con una materia: primero creá una.' },
     ruta: '/teacher?seccion=alumnos&vista=grupos',
     objetivo: 'crear-grupo',
-    titulo: 'Crear un grupo o curso',
+    titulo: 'Crear un grupo',
     texto: 'Tocá este botón, elegí la materia y ponele un nombre: te damos el link para pasarles.',
     sinonimos: ['crear curso', 'nuevo grupo', 'nuevo curso', 'armar grupo', 'agregar curso', 'link del grupo', 'compartir link con alumnos', 'aula'],
   },
@@ -129,7 +129,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     previa: { id: 'armar-tarea', aviso: 'Todavía no tenés tareas guardadas: primero armá una.' },
     ruta: '/teacher?seccion=tareas',
     objetivo: 'asignar',
-    titulo: 'Mandar una tarea a un grupo o curso',
+    titulo: 'Mandar una tarea a un grupo',
     texto: 'Tocá este botón para mandarle la tarea a tus alumnos.',
     sinonimos: ['asignar tarea', 'enviar tarea', 'mandar cuestionario', 'pasar la tarea a los alumnos', 'dar tarea', 'compartir tarea', 'mandar ejercicios'],
   },
@@ -264,9 +264,6 @@ export const ID_DE_ACCIONES: readonly string[] = ACCIONES.map((a) => a.id)
 function enModalidad(accion: AccionDeAyuda, modalidad: Modalidad | null): AccionDeAyuda {
   const v = vocabularioDe(modalidad)
   let propia = accion
-  if (accion.id === 'crear-grupo' && accion.previa) {
-    propia = { ...accion, titulo: PM.crearGrupo.titulo, boton: PM.crearGrupo.boton, previa: { ...accion.previa, aviso: PM.crearGrupo.aviso } }
-  }
   if (accion.id === 'mandar-tarea') {
     const { titulo, boton, texto } = modalidad === 'particular' ? PM.mandarTarea.particular : PM.mandarTarea
     propia = { ...accion, titulo, boton, texto }
@@ -278,6 +275,25 @@ function enModalidad(accion: AccionDeAyuda, modalidad: Modalidad | null): Accion
     boton: v(propia.boton),
     ...(propia.previa ? { previa: { ...propia.previa, aviso: v(propia.previa.aviso) } } : {}),
   }
+}
+
+/** Lo que no se traduce: los títulos de las guías (tienen que coincidir con la guía) y sus links. */
+const SIN_TRADUCIR = new RegExp(`(${[...GUIAS_PARA_BUSCAR.map((g) => g.titulo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '/ayuda/[\\w-]+'].join('|')})`)
+
+/** EQB28.3b · La respuesta de la IA como la lee quien pregunta. */
+export function respuestaEnModalidad(respuesta: string, modalidad: Modalidad | null): string {
+  if (modalidad !== 'curso') return respuesta
+  const v = vocabularioDe(modalidad)
+  return (
+    respuesta
+      // Con un grupo de captura, `split` deja lo protegido en las posiciones impares.
+      .split(SIN_TRADUCIR)
+      .map((parte, i) => (i % 2 ? parte : v(parte)))
+      .join('')
+      // La IA puede nombrar las dos formas por su cuenta: al traducir quedan repetidas.
+      .replace(/(«[^»]+»)(?: \(o \1[^)]*\)| o \1)/g, '$1')
+      .replace(/(?<![\p{L}])([Cc]ursos?) o \1(?![\p{L}])/giu, '$1')
+  )
 }
 
 /** El índice para mostrar en pantalla (`null`: sin dato, habla de «grupo» como el resto de la app). */

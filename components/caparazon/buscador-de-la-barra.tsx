@@ -24,10 +24,10 @@ import {
   type Resultado,
 } from '@/lib/buscador-de-la-barra'
 import { GUIAS_PARA_BUSCAR } from '@/lib/ayuda'
-import { accionesPara, accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib/como-hago'
+import { accionesPara, accionPorId, pasoDeLaAccion, respuestaEnModalidad, type AccionDeAyuda } from '@/lib/como-hago'
 import type { Modalidad } from '@/lib/modalidad'
 import { iniciarRecorrido } from '@/lib/recorrido'
-import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO, vocabularioDe } from '@/lib/textos'
+import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { fetchCompartido } from '@/lib/pedir-json'
 
@@ -217,7 +217,7 @@ function CajaDeBusqueda({
       if (!res.ok) return setAyuda({ tipo: 'sinRespuesta', texto: res.status === 429 && cuerpo?.error ? cuerpo.error : COMO_HAGO.error })
       const accion = accionPorId(cuerpo?.accion, modalidad)
       if (!cuerpo?.sabe || (!accion && !cuerpo.articulo)) return setAyuda({ tipo: 'sinRespuesta', texto: COMO_HAGO.noSe })
-      setAyuda({ tipo: 'respuesta', respuesta: vocabularioDe(modalidad)(cuerpo.respuesta ?? ''), accion, articulo: cuerpo.articulo ?? null })
+      setAyuda({ tipo: 'respuesta', respuesta: respuestaEnModalidad(cuerpo.respuesta ?? '', modalidad), accion, articulo: cuerpo.articulo ?? null })
     } catch {
       setAyuda({ tipo: 'sinRespuesta', texto: COMO_HAGO.error })
     }

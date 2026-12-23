@@ -8653,11 +8653,6 @@ export const CONTADOR_DE_CURSO = {
  * «grupo» y `vocabularioDe` lo pasa a «curso».
  */
 export const COMO_HAGO_POR_MODALIDAD = {
-  crearGrupo: {
-    titulo: 'Crear un grupo',
-    boton: '«Crear grupo»',
-    aviso: 'Cada grupo trabaja con una materia: primero creá una.',
-  },
   mandarTarea: {
     titulo: 'Mandar una tarea a un grupo',
     boton: '«Mandar a mi curso»',

@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ACCIONES, accionPorId, accionesPara, articulosDeAyuda, indiceEnTexto, pasoDeLaAccion } from '@/lib/como-hago'
+import { ACCIONES, accionPorId, accionesPara, articulosDeAyuda, indiceEnTexto, pasoDeLaAccion, respuestaEnModalidad } from '@/lib/como-hago'
 import { GUIAS, type GuiaLeida } from '@/lib/ayuda'
 import { CREAR_GRUPO, MIS_TAREAS, vocabularioDe } from '@/lib/textos'
 
@@ -106,8 +106,9 @@ describe('EQB28.3 · el índice habla como la pantalla de cada modalidad', () =>
     expect(textoDe(mandar)).not.toMatch(/grupo|curso/i)
   })
 
-  it('el índice de la IA (sin modalidad) nombra los botones de las dos', () => {
-    expect(accionPorId('crear-grupo')!.boton).toContain('«Crear curso»')
+  it('el índice de la IA (sin modalidad) no repite nombres que al pasar a «curso» se dupliquen', () => {
+    // EQB28.3b · «crear grupo» nombra uno solo: el de curso sale de `vocabularioDe` al mostrar.
+    expect(accionPorId('crear-grupo')!.boton).toBe('«Crear grupo»')
     expect(accionPorId('mandar-tarea')!.boton).toContain('«Mandar a mis alumnos»')
   })
 
@@ -119,5 +120,28 @@ describe('EQB28.3 · el índice habla como la pantalla de cada modalidad', () =>
   it('no cambia ids, rutas, objetivos ni sinónimos', () => {
     const firma = (l: typeof ACCIONES) => l.map((a) => [a.id, a.ruta, a.objetivo, a.sinonimos])
     for (const m of ['curso', 'particular', null] as const) expect(firma(accionesPara(m))).toEqual(firma(ACCIONES))
+  })
+})
+
+describe('EQB28.3b · la respuesta de la IA en la modalidad de quien la lee', () => {
+  it('curso: lo que la IA copia del índice no queda duplicado', () => {
+    const copiado = `Tocá ${accionPorId('crear-grupo')!.boton}. ${accionPorId('crear-grupo')!.titulo}.`
+    expect(respuestaEnModalidad(copiado, 'curso')).toBe('Tocá «Crear curso». Crear un curso.')
+  })
+
+  it('curso: si igual nombra las dos, queda una', () => {
+    expect(respuestaEnModalidad('Tocá «Crear grupo» (o «Crear curso», si das cursos).', 'curso')).toBe('Tocá «Crear curso».')
+    expect(respuestaEnModalidad('Tocá «Crear grupo» o «Crear curso».', 'curso')).toBe('Tocá «Crear curso».')
+    expect(respuestaEnModalidad('Elegí tu grupo o curso.', 'curso')).toBe('Elegí tu curso.')
+  })
+
+  it('curso: los títulos de las guías y sus links quedan como son', () => {
+    const texto = 'En tu grupo: leé «Grupos y alumnos» (/ayuda/grupos-y-alumnos). Grupos y alumnos lo explica.'
+    expect(respuestaEnModalidad(texto, 'curso')).toBe('En tu curso: leé «Grupos y alumnos» (/ayuda/grupos-y-alumnos). Grupos y alumnos lo explica.')
+  })
+
+  it.each([['particular' as const], [null]])('%s: el texto queda igual', (modalidad) => {
+    const texto = 'Tocá «Crear grupo» (o «Crear curso», si das cursos). Leé «Grupos y alumnos».'
+    expect(respuestaEnModalidad(texto, modalidad)).toBe(texto)
   })
 })

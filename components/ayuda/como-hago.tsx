@@ -7,10 +7,10 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { EVENTO_ABRIR_REPORTE } from '@/lib/algo-no-anduvo'
-import { accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib/como-hago'
+import { accionPorId, pasoDeLaAccion, respuestaEnModalidad, type AccionDeAyuda } from '@/lib/como-hago'
 import { iniciarRecorrido } from '@/lib/recorrido'
 import type { Modalidad } from '@/lib/modalidad'
-import { COMO_HAGO as T, vocabularioDe } from '@/lib/textos'
+import { COMO_HAGO as T } from '@/lib/textos'
 
 const MAX = 300
 
@@ -66,7 +66,7 @@ export function ComoHago({ alIrAlLugar, alReportar, modalidad = null }: { alIrAl
       if (!res.ok) return setEstado({ tipo: 'sinRespuesta', texto: res.status === 429 && cuerpo?.error ? cuerpo.error : T.error })
       const accion = accionPorId(cuerpo?.accion, modalidad)
       if (!cuerpo?.sabe || (!accion && !cuerpo.articulo)) return setEstado({ tipo: 'sinRespuesta', texto: T.noSe })
-      setEstado({ tipo: 'respuesta', respuesta: vocabularioDe(modalidad)(cuerpo.respuesta ?? ''), accion, articulo: cuerpo.articulo ?? null })
+      setEstado({ tipo: 'respuesta', respuesta: respuestaEnModalidad(cuerpo.respuesta ?? '', modalidad), accion, articulo: cuerpo.articulo ?? null })
     } catch {
       setEstado({ tipo: 'sinRespuesta', texto: T.error })
     }
