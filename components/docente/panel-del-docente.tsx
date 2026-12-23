@@ -174,7 +174,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
 
   if (sesionCargando || (!seccionLista && seccionDeLaBarra !== 'hoy')) {
     return (
-      <div className={cn(anchoDeLaSeccion)}>
+      <div className={cn(anchoDeLaSeccion, seccionDeLaBarra === 'tareas' && 'pt-6')}>
         <EsqueletoPanel seccion={seccionDeLaBarra} />
       </div>
     )
@@ -183,7 +183,14 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
   return (
     <div className={cn('space-y-4', anchoDeLaSeccion)}>
       <AvisoDePrueba plan={planDatos?.plan} onArranco={recargarPlan} />
-      <ContadorDelPlan datos={planDatos} />
+      {/* EQB26.1 · N5: en Tareas el contador ocupa los 24 px de arriba que las otras pestañas tienen de padding, esté o no. */}
+      {seccionDeLaBarra === 'tareas' ? (
+        <div className="mb-0 min-h-6">
+          <ContadorDelPlan datos={planDatos} />
+        </div>
+      ) : (
+        <ContadorDelPlan datos={planDatos} />
+      )}
       <EstadoDelPlan datos={planDatos} />
       {/* AR2: en «Hoy» el aviso del ejemplo va debajo de los accesos (llega del cliente y arriba empujaba la página). */}
       {seccionDeLaBarra !== 'hoy' && <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />}
