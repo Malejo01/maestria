@@ -16,8 +16,8 @@ const faltaColumna = (e: unknown) => esFaltaDeMigracion(e)
 
 async function lecturaDeLa034(userId: string): Promise<Lectura> {
   try {
-    const filas = (await sql`SELECT avisos_docente_visto_el AS v FROM users WHERE id = ${userId}`) as { v: string | Date | null }[]
-    return { vistoEl: iso(filas[0]?.v), puedeMarcar: true }
+    const filas = (await sql`SELECT avisos_docente_visto_el AS v, created_at FROM users WHERE id = ${userId}`) as { v: string | Date | null; created_at?: string | Date | null }[]
+    return { vistoEl: iso(filas[0]?.v), puedeMarcar: true, cuentaDesde: iso(filas[0]?.created_at) }
   } catch (error) {
     if (faltaColumna(error)) return { vistoEl: null, puedeMarcar: false }
     throw error
@@ -26,8 +26,14 @@ async function lecturaDeLa034(userId: string): Promise<Lectura> {
 
 export async function leerLectura(userId: string, { esDocente }: { esDocente: boolean }): Promise<Lectura> {
   try {
-    const filas = (await sql`SELECT visto_el FROM avisos_lectura WHERE user_id = ${userId}`) as { visto_el: string | Date }[]
-    return { vistoEl: iso(filas[0]?.visto_el), puedeMarcar: true }
+    // EQB24.2 · Desde `users`: quien nunca marcó nada no tiene fila en `avisos_lectura`, y el alta hace falta igual.
+    const filas = (await sql`
+      SELECT l.visto_el, u.created_at
+      FROM users u
+      LEFT JOIN avisos_lectura l ON l.user_id = u.id
+      WHERE u.id = ${userId}
+    `) as { visto_el: string | Date | null; created_at?: string | Date | null }[]
+    return { vistoEl: iso(filas[0]?.visto_el), puedeMarcar: true, cuentaDesde: iso(filas[0]?.created_at) }
   } catch (error) {
     if (!faltaLaTabla(error)) throw error
     return esDocente ? lecturaDeLa034(userId) : { vistoEl: null, puedeMarcar: false }
