@@ -20,19 +20,20 @@ export const dynamic = 'force-dynamic'
 export default async function CorreccionesPage({ searchParams }: { searchParams?: Promise<{ alumno?: string | string[]; tarea?: string | string[] }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) redirect('/teacher')
-  const lectura = await ensayosParaCorregir(teacher.id)
+  // CE5 · Con ?alumno=&tarea= (desde la ficha o la planilla de la tarea): solo lo de ese alumno en esa tarea, y solo si la tarea es de esta docente.
+  // EQB37.2 · El filtro va también a las consultas: con más de 200 pendientes, lo buscado no queda afuera del tope.
+  const filtro = filtroDeRevision((await searchParams) ?? {})
+  const lectura = await ensayosParaCorregir(teacher.id, filtro)
   const disponible = lectura.disponible
   let ensayos = lectura.ensayos
   // BO3: las cortas que corrigió la IA. Si la lectura falla, esa sección lo dice y las largas siguen andando.
   let cortas: CortaParaRevisar[] = []
   let cortasDisponibles = true
   try {
-    cortas = await cortasParaRevisar(teacher.id)
+    cortas = await cortasParaRevisar(teacher.id, filtro)
   } catch {
     cortasDisponibles = false
   }
-  // CE5 · Con ?alumno=&tarea= (desde la ficha o la planilla de la tarea): solo lo de ese alumno en esa tarea, y solo si la tarea es de esta docente.
-  const filtro = filtroDeRevision((await searchParams) ?? {})
   const claveDelFiltro = filtro ? `${filtro.alumnoId}|${filtro.asignacionId}` : 'todas'
   let delAlumno: Awaited<ReturnType<typeof intentosDelAlumnoEnLaTarea>> | null = null
   let erradas: PreguntaErrada[] = []

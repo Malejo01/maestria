@@ -11,6 +11,7 @@ import {
   type MarcaDelDocente,
   type Valoracion,
 } from '@/lib/cortas-revisadas'
+import type { FiltroDeRevision } from '@/lib/revision-del-alumno'
 
 /**
  * BO3 · Las respuestas cortas de las tareas de la docente que corrigió la IA (o que quedaron sin corregir): verlas,
@@ -111,11 +112,14 @@ function armar(f: Fila): CortaParaRevisar | null {
 /**
  * Las cortas por mirar: primero las que esperan (hasta `TOPE`, las más nuevas) y después las ya revisadas o que la IA dio
  * por buenas (hasta `TOPE`). Son dos lecturas para que las que esperan nunca se pierdan detrás de las otras.
+ * EQB37.2 · Con `filtro` (un alumno en una tarea), el tope se aplica después de filtrar.
  */
-export async function cortasParaRevisar(teacherId: string): Promise<CortaParaRevisar[]> {
+export async function cortasParaRevisar(teacherId: string, filtro?: FiltroDeRevision | null): Promise<CortaParaRevisar[]> {
+  // Van escritas en las dos consultas, con NULL sin filtro: en `.query(` no se interpola nada nuevo (LS301).
+  const valores = [teacherId, filtro?.alumnoId ?? null, filtro?.asignacionId ?? null]
   const [esperan, otras] = (await Promise.all([
-    sql.query(`${COLUMNAS} ${DE_LA_DOCENTE} AND ${CONDICION_ESPERA} ORDER BY a.created_at DESC LIMIT ${TOPE}`, [teacherId]),
-    sql.query(`${COLUMNAS} ${DE_LA_DOCENTE} AND NOT (${CONDICION_ESPERA}) AND ${CONDICION_VISIBLE_SIN_ESPERAR} ORDER BY a.created_at DESC LIMIT ${TOPE}`, [teacherId]),
+    sql.query(`${COLUMNAS} ${DE_LA_DOCENTE} AND ($2::text IS NULL OR att.user_id = $2) AND ($3::int IS NULL OR asg.id = $3) AND ${CONDICION_ESPERA} ORDER BY a.created_at DESC LIMIT ${TOPE}`, valores),
+    sql.query(`${COLUMNAS} ${DE_LA_DOCENTE} AND ($2::text IS NULL OR att.user_id = $2) AND ($3::int IS NULL OR asg.id = $3) AND NOT (${CONDICION_ESPERA}) AND ${CONDICION_VISIBLE_SIN_ESPERAR} ORDER BY a.created_at DESC LIMIT ${TOPE}`, valores),
   ])) as Fila[][]
   return [...esperan, ...otras].map(armar).filter((c): c is CortaParaRevisar => c !== null)
 }
