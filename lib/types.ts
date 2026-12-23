@@ -542,6 +542,8 @@ export interface SubjectModeTotals {
   attempts: number
   correct: number
   graded: number
+  /** EQB40.1b · Respuestas sin corregir que pueden cambiar la nota de esa tarea; solo si hay. */
+  porCorregir?: number
   /**
    * AK3 · `true`: son intentos de tareas (`assignment_id` no nulo, sin diagnósticos),
    * que llevan nota. Ausente o `false`: práctica. Nunca se promedian juntos.
@@ -555,6 +557,8 @@ export interface MejorDeTarea {
   mode: 'teorico' | 'practico' | 'mixto'
   correct: number
   graded: number
+  /** EQB40.1b · Respuestas sin corregir que pueden cambiar la nota de esa tarea; solo si hay. */
+  porCorregir?: number
 }
 
 /**

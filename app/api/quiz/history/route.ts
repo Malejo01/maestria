@@ -1,5 +1,6 @@
 import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
+import { pendientesQueCambian } from '@/lib/nota-parcial'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
@@ -218,7 +219,7 @@ export async function GET(req: Request) {
     // AK3: la nota de tareas sale del mejor intento de cada tarea (sin diagnósticos).
     const mejoresDeTareas = (await sql`
       SELECT DISTINCT ON (att.assignment_id)
-             att.subject, att.mode, att.correct_answers AS correct,
+             att.assignment_id, att.subject, att.mode, att.correct_answers AS correct,
              (att.correct_answers + att.incorrect_answers)::int AS graded
       FROM quiz_attempts att
       JOIN classroom_assignments asg ON asg.id = att.assignment_id
@@ -228,7 +229,20 @@ export async function GET(req: Request) {
         AND att.correct_answers + att.incorrect_answers > 0
       ORDER BY att.assignment_id,
                att.correct_answers::float / (att.correct_answers + att.incorrect_answers) DESC
-    `) as MejorDeTarea[]
+    `) as (MejorDeTarea & { assignment_id: number | string })[]
+
+    // EQB40.1b: lo pendiente que puede cambiar la nota de cada tarea, de los intentos ya leídos para los temas.
+    const porTarea = new Map<number, { correctas: number; calificadas: number; sinCalificar: number }[]>()
+    for (const f of intentosDeTemas) {
+      if (f.assignment_id === null || f.assignment_id === undefined) continue
+      const sinCalificar = Number(f.ungraded_answers ?? 0)
+      const clave = Number(f.assignment_id)
+      porTarea.set(clave, [...(porTarea.get(clave) ?? []), { correctas: Number(f.correct_answers), calificadas: Number(f.total_questions) - sinCalificar, sinCalificar }])
+    }
+    const mejoresConPendientes = mejoresDeTareas.map((m) => {
+      const faltan = pendientesQueCambian(porTarea.get(Number(m.assignment_id)) ?? [])
+      return faltan > 0 ? { ...m, porCorregir: faltan } : m
+    })
 
     const reinforce = (await sql`
       SELECT DISTINCT subject, topic_id AS "topicId"
@@ -251,7 +265,7 @@ export async function GET(req: Request) {
       mastery,
       totals,
       practicasPersonales,
-      mejoresDeTareas,
+      mejoresDeTareas: mejoresConPendientes,
       reinforce,
       aReforzar,
       dominados: dominados.map(({ materia, tema, superadoEl }) => ({ materia, tema, superadoEl })),

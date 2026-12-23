@@ -8876,5 +8876,9 @@ export const NOTA_PARCIAL_EN_DETALLE = {
       sinHacer > 0 ? `${sinHacer} no la ${sinHacer === 1 ? 'hizo' : 'hicieron'}` : null,
       `${sinEntrar} ${sinEntrar === 1 ? 'todavía no entró' : 'todavía no entraron'}`,
     ].filter(Boolean).join(' y ')}`,
-  minimoDeTemaFlojo: 'Un tema aparece como flojo con 3 respuestas o más.',
+  minimoDeTemaFlojo: (minimo: number) => `Un tema aparece como flojo con ${contar(minimo, 'respuesta', 'respuestas')} o más.`,
+  /** EQB40.1b · CSV de «Quién hizo». */
+  columnaDelPromedio: 'Por corregir en el promedio',
+  /** EQB40.1b · Informe a la familia. */
+  paraLaFamilia: (n: number) => `La nota puede cambiar: falta que su docente corrija ${n === 1 ? '1 respuesta' : `${n} respuestas`}.`,
 } as const

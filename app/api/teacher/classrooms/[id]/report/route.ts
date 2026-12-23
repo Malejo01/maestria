@@ -5,7 +5,7 @@ import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { cantidadDeDestinatarios, destinatarioDeFila, esDelGrupo, esDeVarios } from '@/lib/destinatario'
 import { conDestinatarios, tareasConLista } from '@/lib/destinatarios-server'
-import { armarOrigen, UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
+import { armarOrigen, UMBRAL_TEMA_FLOJO_DEL_GRUPO, MIN_ANSWERS_FOR_TOPIC_SIGNAL } from '@/lib/origen-del-tema'
 import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
 import { ERRORES_API } from '@/lib/textos'
@@ -49,8 +49,6 @@ type FilaDeTarea = {
   solo_user_id: string | null
   solo_invitacion_id: string | null
 }
-
-const MIN_ANSWERS_FOR_TOPIC_SIGNAL = 3
 
 /** Below this accuracy a topic is reported as "flojo". */
 const WEAK_TOPIC_THRESHOLD = UMBRAL_TEMA_FLOJO_DEL_GRUPO

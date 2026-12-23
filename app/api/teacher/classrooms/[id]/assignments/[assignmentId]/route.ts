@@ -11,7 +11,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { leerEnVivo } from '@/lib/en-vivo-server'
-import { pendientesDeFila } from '@/lib/nota-parcial'
+import { pendientesDeFila, pendientesDelPromedio } from '@/lib/nota-parcial'
 import { resumenDeCasillas } from '@/lib/en-vivo'
 import { armarTemas, intentoDesdeFila, temasDeIntentos, temasFlojosDeUnaTarea } from '@/lib/alumnos-docente'
 
@@ -177,6 +177,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           promedio: numero(f.promedio),
           ultimo: f.ultimo,
           ...(pendientesDeFila({ ...f, sin_calificar: f.por_corregir }) > 0 ? { porCorregir: Number(f.por_corregir) } : {}),
+          // EQB40.1b: el promedio junta todos los intentos.
+          ...(f.promedio !== null && pendientesDelPromedio({ sin_calificar: f.por_corregir }) > 0 ? { porCorregirDelPromedio: Number(f.por_corregir) } : {}),
           // EQB8.1: los temas flojos de este alumno en la tarea (vacío si no hay datos de tema).
           temasFlojos: flojosPorAlumno.get(f.user_id) ?? [],
         })),

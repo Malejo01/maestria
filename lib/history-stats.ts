@@ -25,6 +25,8 @@ export interface HistoryStats {
   temasAReforzar: number
   /** AK3 · 0-10 de las TAREAS, aparte: un promedio que juntara las dos poblaciones no es la nota ni es la práctica. */
   notaDeTareas: number | null
+  /** EQB40.1b · Respuestas sin corregir que pueden cambiar esa nota; solo si hay. */
+  porCorregir?: number
 }
 
 export function computeHistoryStats(
@@ -48,6 +50,8 @@ export function computeHistoryStats(
     (t) => (subjectFilter === 'all' || t.subject === subjectFilter) && (modeFilter === 'all' || t.mode === modeFilter) && t.graded > 0,
   )
 
+  const porCorregir = mejores.reduce((n, t) => n + (t.porCorregir ?? 0), 0)
+
   // Los temas a reforzar no tienen eje de modo —una confusión conceptual no es
   // "teórica" o "práctica"—, así que sólo siguen al filtro de materia.
   //
@@ -61,6 +65,7 @@ export function computeHistoryStats(
   ).size
 
   return {
+    ...(porCorregir > 0 ? { porCorregir } : {}),
     total: sum((t) => t.attempts, deTareas),
     practicas: sum((t) => t.attempts, dePractica),
     temasAReforzar,

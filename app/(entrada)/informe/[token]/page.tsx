@@ -4,6 +4,7 @@ import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
 import { partirTemas } from '@/lib/informe-familia'
 import { leerInformePublico } from '@/lib/informe-familia-server'
 import { INFORME_FAMILIA } from '@/lib/textos'
+import { NOTA_PARCIAL_EN_DETALLE } from '@/lib/textos'
 import { ImprimirInforme } from './imprimir-informe'
 import { fechaLargaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 
@@ -103,7 +104,10 @@ export default async function InformePage({ params }: { params: Promise<{ token:
         <p className="cuerpo text-texto">{T.practico(informe.practicas)}</p>
         {informe.ultimaVez && <p className="cuerpo-s text-texto-suave">{T.ultimaVez(fecha(informe.ultimaVez))}</p>}
         {informe.notaDeTareas !== null ? (
-          <p className="cuerpo-s text-texto-suave">{T.tareas(formatearNotaDeTareas(informe.notaDeTareas))}</p>
+          <>
+            <p className="cuerpo-s text-texto-suave">{T.tareas(formatearNotaDeTareas(informe.notaDeTareas))}</p>
+            {informe.respuestasPorCorregir ? <p className="cuerpo-s text-texto-suave">{NOTA_PARCIAL_EN_DETALLE.paraLaFamilia(informe.respuestasPorCorregir)}</p> : null}
+          </>
         ) : informe.porCorregir > 0 ? (
           <p className="cuerpo-s text-texto-suave">{T.porCorregir(informe.porCorregir)}</p>
         ) : (

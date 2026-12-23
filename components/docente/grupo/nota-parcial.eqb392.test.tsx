@@ -122,3 +122,20 @@ describe('EQB40.1 · bajo la planilla se dice el mínimo para un tema flojo', ()
     expect(screen.getByText('Un tema aparece como flojo con 3 respuestas o más.')).toBeTruthy()
   })
 })
+
+describe('EQB40.1b · el CSV de «Quién hizo» marca el promedio parcial', () => {
+  const descargar = async (alumnos: unknown[]) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos, invitados: [] }))))
+    render(<PlanillaDeTarea grupoId={4} tareaId={9} titulo="Tarea" />)
+    await screen.findByRole('table')
+    fireEvent.click(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.tareas.planilla.descargar }))
+    return csv.filas
+  }
+
+  it('con la mejor ya firme, la columna del promedio dice lo que falta', async () => {
+    const filas = await descargar([fila(1, 'Ana Prueba', { porCorregirDelPromedio: 2 }), fila(2, 'Beto Prueba', {})])
+    expect(filas[0].at(-1)).toBe('Por corregir en el promedio')
+    expect(filas[0]).not.toContain('Por corregir')
+    expect(filas.slice(1).map((f) => f.at(-1))).toEqual(['2', ''])
+  })
+})

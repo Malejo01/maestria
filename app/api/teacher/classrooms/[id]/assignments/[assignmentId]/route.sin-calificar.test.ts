@@ -16,6 +16,7 @@ vi.mock('@/lib/db', () => ({
 }))
 
 import { GET } from './route'
+import { pendientesDelPromedio } from '@/lib/nota-parcial'
 
 describe('EQB36.1b · «Quién hizo» y lo sin calificar', () => {
   it('la mejor nota y el promedio lo dejan afuera; los intentos lo cuentan', async () => {
@@ -47,5 +48,12 @@ describe('EQB40.1 · con qué decide si la nota todavía puede cambiar', () => {
     const consulta = consultas.find((c) => c.includes('AS intentos'))!
     expect(consulta).toContain('AS mejor_completo')
     expect(consulta).toContain('AS tope_pendiente')
+  })
+})
+
+describe('EQB40.1b · el promedio puede cambiar aunque la mejor nota no', () => {
+  it('cuenta todo lo pendiente, sin mirar el mejor intento', () => {
+    expect(pendientesDelPromedio({ sin_calificar: '2', mejor_completo: 10, tope_pendiente: 6 })).toBe(2)
+    expect(pendientesDelPromedio({ sin_calificar: 0 })).toBe(0)
   })
 })

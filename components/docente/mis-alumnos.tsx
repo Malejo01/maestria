@@ -37,7 +37,7 @@ import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Modalidad } from '@/lib/modalidad'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T, CHIP_TEMA, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T, NOTA_PARCIAL, CHIP_TEMA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -726,6 +726,7 @@ function Planilla({
               <td className={cn(celda, 'tabular-nums text-texto')}>{alumno.tareasEntregadas}</td>
               <td className={cn(celda, 'tabular-nums text-texto')}>
                 {alumno.notaDeTareas != null ? formatearNotaDeTareas(alumno.notaDeTareas) : P.sinDato}
+                {alumno.notaDeTareas != null && alumno.porCorregir ? <span className="nota block">{NOTA_PARCIAL.porCorregir(alumno.porCorregir)}</span> : null}
               </td>
               <td className={cn(celda, 'tabular-nums text-texto')}>
                 {alumno.calificadas > 0

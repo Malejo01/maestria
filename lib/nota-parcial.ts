@@ -59,3 +59,11 @@ export function pendientesDelInforme(
   const contadas = tareas.filter((t) => t.tipo !== 'diagnostico' && (particular || (!t.individual && !t.deVarios)))
   return alumnos.reduce((total, a) => total + contadas.reduce((n, t) => n + (a.porCorregirPorTarea?.[String(t.id)] ?? 0), 0), 0)
 }
+
+/**
+ * EQB40.1b · El promedio junta todos los intentos: con cualquier respuesta pendiente puede cambiar, aunque la mejor
+ * nota ya no.
+ */
+export function pendientesDelPromedio(fila: FilaDePendientes): number {
+  return Math.max(0, Number(fila.sin_calificar ?? 0) || 0)
+}
