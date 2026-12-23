@@ -71,6 +71,8 @@ export interface AlumnoDelCurso {
 }
 
 export interface VistaDelCurso {
+  /** E11 · Quien mira es la coordinación y docente de este curso: la nota de privacidad es otra. */
+  coordina?: true
   cursoId: number
   curso: string
   programa: string
@@ -240,8 +242,8 @@ export function filtrarAlumnosDelCurso<T extends Pick<AlumnoDelCurso, 'nombre'>>
 }
 
 /** Arma la vista. Descarta a quien no tenga el consentimiento vigente sobre la versión actual del texto (defensa además del SQL). */
-export function armarVistaDelCurso(curso: { id: number; nombre: string; programa: string }, unidades: readonly UnidadDelCurso[], crudos: readonly AlumnoDelCursoCrudo[]): VistaDelCurso {
-  const quienes = crudos.filter((a) => consentimientoDelCursoVigente({ compartir: a.compartir, compartidoEn: a.compartidoEn, retiradoEn: a.retiradoEn, version: a.version }))
+export function armarVistaDelCurso(curso: { id: number; nombre: string; programa: string }, unidades: readonly UnidadDelCurso[], crudos: readonly AlumnoDelCursoCrudo[], docenteCoordina = false): VistaDelCurso {
+  const quienes = crudos.filter((a) => consentimientoDelCursoVigente({ compartir: a.compartir, compartidoEn: a.compartidoEn, retiradoEn: a.retiradoEn, version: a.version }, docenteCoordina))
   const alumnos = quienes
     .map((a) => armarAlumnoDelCurso(unidades, a))
     .sort(porNombre)
@@ -255,5 +257,6 @@ export function armarVistaDelCurso(curso: { id: number; nombre: string; programa
     unidades: unidades.map((u, i) => ({ orden: i + 1, titulo: tituloDeUnidad(i + 1, u.nombre) })),
   }
   if (reforzar) vista.temasParaReforzar = reforzar
+  if (docenteCoordina) vista.coordina = true
   return vista
 }

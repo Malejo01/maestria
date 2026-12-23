@@ -10,7 +10,7 @@ const { sqlMock, docente, alumno, buscarCodigo, materiaParaElPase } = vi.hoisted
 }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => docente.actual, getViewer: async () => alumno.actual }))
-vi.mock('@/lib/autodidacta-server', () => ({ materiaParaElPase, acreditarPase: vi.fn() }))
+vi.mock('@/lib/autodidacta-server', () => ({ acreditarPaseHasta: vi.fn(async () => true), materiaParaElPase, acreditarPase: vi.fn() }))
 vi.mock('@/lib/codigos-descuento-server', () => ({ buscarCodigo, registrarUso: vi.fn() }))
 vi.mock('@/lib/planes-server', () => ({ acreditarPlan: vi.fn(), marcarFundadora: vi.fn() }))
 const { captureRouteFailure } = vi.hoisted(() => ({ captureRouteFailure: vi.fn() }))

@@ -18,7 +18,7 @@ vi.mock('@/lib/planes-server', () => ({ acreditarPlan, marcarFundadora }))
 vi.mock('@/lib/codigos-descuento-server', () => ({ registrarUso, buscarCodigo: vi.fn() }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: vi.fn(), getTeacherViewer: vi.fn() }))
-vi.mock('@/lib/autodidacta-server', () => ({ acreditarPase, materiaParaElPase: vi.fn() }))
+vi.mock('@/lib/autodidacta-server', () => ({ acreditarPaseHasta: vi.fn(async () => true), acreditarPase, materiaParaElPase: vi.fn() }))
 
 import { POST } from './route'
 
