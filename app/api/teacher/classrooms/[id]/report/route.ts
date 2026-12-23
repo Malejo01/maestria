@@ -31,7 +31,7 @@ type FilaDeAlumno = {
   last_attempt_at: unknown
   passed_count: number
 }
-type FilaDeTema = { topic_name: string; total: number; correct: number; student_count: number; tareas: number; practicas: number; fechas: unknown }
+type FilaDeTema = { con_sueltas?: boolean; topic_name: string; total: number; correct: number; student_count: number; tareas: number; practicas: number; fechas: unknown }
 type FilaDeTemaDeAlumno = { user_id: string; topic_name: string; total: number; correct: number }
 type FilaDeTarea = {
   id: number
@@ -66,6 +66,25 @@ function masReciente(a: unknown, b: unknown): unknown {
   return new Date(b as string).getTime() > new Date(a as string).getTime() ? b : a
 }
 
+/** De peor a mejor, sólo los que tienen respuestas calificadas suficientes. */
+function armarTemasDelGrupo(filas: FilaDeTema[]) {
+  return filas
+    .map((row) => {
+      const total = Number(row.total)
+      const correct = Number(row.correct)
+      return {
+        topicName: String(row.topic_name),
+        total,
+        correct,
+        accuracy: accuracy(correct, total),
+        studentCount: Number(row.student_count),
+        origen: armarOrigen(row),
+      }
+    })
+    .filter((topic) => topic.total >= MIN_ANSWERS_FOR_TOPIC_SIGNAL)
+    .sort((a, b) => a.accuracy - b.accuracy)
+}
+
 /**
  * GET /api/teacher/classrooms/[id]/report
  *
@@ -77,6 +96,8 @@ function masReciente(a: unknown, b: unknown): unknown {
  * because a score only says "6 out of 10", while the answers say *which*
  * topics went wrong — which is what actually changes what the teacher does
  * next class.
+ *
+ * EQB34.3: las respuestas sin calificar (`is_correct` nulo) no entran en el acierto por tema, como tampoco en la nota.
  *
  * L0: las asignaciones individuales (un diagnóstico armado para un alumno) no
  * cuentan para el promedio del grupo, ni para "quién no respondió", ni para la
@@ -138,7 +159,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                             WHERE da.id = a.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico'))::int AS tareas_hechas,
                COALESCE(SUM(a.total_questions) FILTER (WHERE a.assignment_id IS NULL), 0)::int AS ejercicios_practica,
                MAX(a.completed_at)                         AS last_attempt_at,
-               COUNT(*) FILTER (WHERE a.passed AND a.assignment_id IS NOT NULL AND NOT EXISTS (
+               COUNT(DISTINCT a.assignment_id) FILTER (WHERE a.passed AND a.assignment_id IS NOT NULL AND NOT EXISTS (
                             SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
                             WHERE da.id = a.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico'))::int AS passed_count
         FROM classroom_members m
@@ -156,8 +177,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         GROUP BY m.id, m.user_id, m.display_name, m.is_verified, m.joined_at
         ORDER BY m.display_name
       `,
+      // EQB34.3: cada tema dos veces en una consulta: el del grupo y, para la particular, con las tareas sueltas.
       sql`
-        SELECT ans.topic_name,
+        SELECT v.con_sueltas,
+               ans.topic_name,
                COUNT(*)::int                                 AS total,
                COUNT(*) FILTER (WHERE ans.is_correct)::int    AS correct,
                COUNT(DISTINCT att.user_id)::int               AS student_count,
@@ -167,13 +190,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                ARRAY_AGG(DISTINCT to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD')) AS fechas
         FROM quiz_answers ans
         JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
-        WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> ''
+        CROSS JOIN (VALUES (false), (true)) AS v(con_sueltas)
+        WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> '' AND ans.is_correct IS NOT NULL
           AND (att.assignment_id IS NULL OR att.assignment_id NOT IN (
                 SELECT ia.id FROM classroom_assignments ia
                 WHERE ia.classroom_id = ${classroomId}
                   AND (COALESCE(to_jsonb(ia) ->> 'solo_user_id', to_jsonb(ia) ->> 'solo_invitacion_id') IS NOT NULL
-                       OR ia.id = ANY(${deLista}::int[]))))
-        GROUP BY ans.topic_name
+                       OR ia.id = ANY(${deLista}::int[])))
+               -- Con sueltas: lo que la línea de arriba excluye, menos sus diagnósticos.
+               OR (v.con_sueltas AND NOT EXISTS (
+                     SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
+                     WHERE da.id = att.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico')))
+        GROUP BY v.con_sueltas, ans.topic_name
       `,
       sql`
         SELECT att.user_id,
@@ -182,7 +210,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                COUNT(*) FILTER (WHERE ans.is_correct)::int AS correct
         FROM quiz_answers ans
         JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
-        WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> ''
+        WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> '' AND ans.is_correct IS NOT NULL
         GROUP BY att.user_id, ans.topic_name
       `,
       sql`
@@ -291,7 +319,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       if (diagnosticos.has(Number(n.assignment_id))) continue
       const suyas = entregasPorAlumno.get(String(n.user_id)) ?? { notas: [], hechas: 0, aprobados: 0 }
       suyas.hechas += 1
-      suyas.aprobados += Number(n.aprobados ?? 0)
+      // EQB34.3: «Tareas aprobadas» cuenta tareas, no intentos.
+      suyas.aprobados += Number(n.aprobados ?? 0) > 0 ? 1 : 0
       if (n.mejor !== null) suyas.notas.push(Number(n.mejor))
       entregasPorAlumno.set(String(n.user_id), suyas)
     }
@@ -325,21 +354,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         ? scored.reduce((sum, row) => sum + Number(row.average_score), 0) / scored.length
         : null
 
-    const topics = (topicRows as FilaDeTema[])
-      .map((row) => {
-        const total = Number(row.total)
-        const correct = Number(row.correct)
-        return {
-          topicName: String(row.topic_name),
-          total,
-          correct,
-          accuracy: accuracy(correct, total),
-          studentCount: Number(row.student_count),
-          origen: armarOrigen(row),
-        }
-      })
-      .filter((topic) => topic.total >= MIN_ANSWERS_FOR_TOPIC_SIGNAL)
-      .sort((a, b) => a.accuracy - b.accuracy)
+    const topics = armarTemasDelGrupo((topicRows as FilaDeTema[]).filter((t) => !t.con_sueltas))
+    const topicsConSueltas = armarTemasDelGrupo((topicRows as FilaDeTema[]).filter((t) => t.con_sueltas))
+    const flojos = (temas: typeof topics) => temas.filter((topic) => topic.accuracy < WEAK_TOPIC_THRESHOLD).length
 
     return NextResponse.json({
       classroom: {
@@ -364,7 +381,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         inactiveCountConSueltas: totalesConSueltas.filter((a) => a.attemptCount === 0).length + invitados.length,
         groupAverageConSueltas: promediar(totalesConSueltas.flatMap((a) => (a.averageScore === null ? [] : [a.averageScore]))),
         ejerciciosPractica: (studentRows as FilaDeAlumno[]).reduce((n, row) => n + Number(row.ejercicios_practica ?? 0), 0),
-        weakTopicCount: topics.filter((topic) => topic.accuracy < WEAK_TOPIC_THRESHOLD).length,
+        weakTopicCount: flojos(topics),
+        weakTopicCountConSueltas: flojos(topicsConSueltas),
       },
       students: (studentRows as FilaDeAlumno[]).map((row) => ({
         memberId: Number(row.member_id),
@@ -385,6 +403,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         conSueltas: conSueltas.get(String(row.user_id)),
       })),
       topics,
+      topicsConSueltas,
       // EQB27.3: la planilla los lista junto a los que ya entraron.
       invitados: invitados.map(({ id, nombre }) => ({ id, nombre })),
       assignments: asignaciones.map((row) => {
