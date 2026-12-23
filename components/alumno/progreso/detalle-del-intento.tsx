@@ -82,7 +82,7 @@ export function DetalleDelIntento({
               >
                 <div className="flex items-start gap-2">
                   {pendiente ? (
-                    <Clock role="img" aria-label={textoPendiente} className="mt-0.5 size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+                    <Clock aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
                   ) : respuesta.is_correct ? (
                     <CheckCircle role="img" aria-label={MI_PROGRESO.bien} className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />
                   ) : (

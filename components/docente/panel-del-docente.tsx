@@ -154,7 +154,8 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
       /* sin storage: vale en esta visita */
     }
   }
-  const vistaPendiente = !vistaDeLaUrl && !agregarDesdeLaUrl && (!planCargado || !perfilLeido)
+  // EQB35.2 · La lista de grupos habla de «grupo», «curso» o «materia»: aun pedida en la URL, espera el plan.
+  const vistaPendiente = (vistaDeLaUrl === 'grupos' && !planCargado) || (!vistaDeLaUrl && !agregarDesdeLaUrl && (!planCargado || !perfilLeido))
   // Si el arranque no informa en 3 s, se trata como que no corresponde y «Para hoy» aparece igual.
   useEffect(() => {
     if (arranqueMostrado !== undefined) return
@@ -291,7 +292,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
         <div className="space-y-4">
           {vistaPendiente ? (
             <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-              <Cargando /> {MIS_GRUPOS.cargando}
+              <Cargando /> {MIS_GRUPOS.cargandoSinModalidad}
             </p>
           ) : vista === 'alumnos' ? (
             <>
