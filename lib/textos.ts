@@ -2349,8 +2349,7 @@ export const PAGINA_DEL_GRUPO = {
     copiados: (n: number) => (n === 1 ? '1 alumno ahora también está en este grupo.' : `${n} alumnos ahora también están en este grupo.`),
     copiadosParticular: (n: number) => (n === 1 ? '1 alumno ahora también está en esta materia.' : `${n} alumnos ahora también están en esta materia.`),
     pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. «Entró con su nombre» quiere decir que entró sin cuenta.',
-    /** EQB34.1 · Particular: las sueltas no tienen columna en pantalla ni en la hoja. */
-    /** EQB35.2 · Va en la hoja impresa, que puede llegar a la familia: no le habla a la docente. */
+    /** EQB34.1 y EQB35.2 · Particular: las sueltas no tienen columna en pantalla ni en la hoja. Va en la hoja impresa, que puede llegar a la familia: no le habla a la docente. */
     sueltas: 'Las tareas enviadas a un solo alumno se cuentan en «Tareas hechas».',
     sueltasEnPantalla: 'Las tareas que mandaste a alumnos sueltos se cuentan en Tareas hechas y se ven en la ficha de cada alumno: tocá ese número. «Descargar notas» trae una columna por cada una.',
     verCuales: (n: number, nombre: string) => `${n}: ver en la ficha cuáles hizo ${nombre}`,
