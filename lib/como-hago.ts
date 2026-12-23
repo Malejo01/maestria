@@ -84,12 +84,13 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'crear-grupo',
-    boton: '«Crear grupo»',
-    previa: { id: 'cargar-temario', aviso: 'Un grupo trabaja con una materia: primero creá una.' },
+    // EQB27.2b · La guía no sabe la modalidad: se nombran los dos botones.
+    boton: '«Crear grupo» (o «Crear curso», si das cursos)',
+    previa: { id: 'cargar-temario', aviso: 'Cada grupo o curso trabaja con una materia: primero creá una.' },
     ruta: '/teacher?seccion=alumnos&vista=grupos',
     objetivo: 'crear-grupo',
     titulo: 'Crear un grupo o curso',
-    texto: 'Tocá este botón, elegí la materia y ponele nombre al grupo: te damos el link para pasarles.',
+    texto: 'Tocá este botón, elegí la materia y ponele un nombre: te damos el link para pasarles.',
     sinonimos: ['crear curso', 'nuevo grupo', 'nuevo curso', 'armar grupo', 'agregar curso', 'link del grupo', 'compartir link con alumnos', 'aula'],
   },
   {

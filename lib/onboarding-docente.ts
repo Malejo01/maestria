@@ -66,7 +66,9 @@ export function textosDelPaso(paso: Paso, modalidad: 'particular' | 'curso' | nu
     const { titulo, detalle, globo } = T.pasos.asignar.particular
     return { titulo, detalle, globo }
   }
-  return { titulo: base.titulo, detalle: base.detalle, globo: base.globo }
+  // EQB27.2 · Con modalidad curso, «curso» donde los textos dicen «grupo».
+  const v = vocabularioDe(modalidad)
+  return { titulo: v(base.titulo), detalle: v(base.detalle), globo: v(base.globo) }
 }
 
 /**

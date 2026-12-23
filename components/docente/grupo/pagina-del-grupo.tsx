@@ -228,13 +228,16 @@ export function PaginaDelGrupo({
   // EQB19.1b · El aviso de «recién creado» se guarda como clave y se dice según la modalidad.
   const avisoVisible = aviso === T.nuevo ? (particular ? T.nuevoParticular : v(aviso)) : aviso
 
+  // EQB27.2 · Sin nadie todavía, lo primero es pasar el link: es el primario y lo demás acompaña.
+  const sinAlumnos = grupo.estado === 'open' && Boolean(informe) && alumnos.length + invitados === 0
+
   // El link y los botones de copiar y regenerar: abajo del título para un curso, arriba de todo para el particular.
   // EQB22.2 · Sin el dominio todavía, ocupa su lugar pero no se ve ni se toca.
   const filaDelLink = (
     <div className={cn('flex flex-wrap items-center gap-2', !origen && 'invisible')}>
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
-        variante="secundario"
+        variante={sinAlumnos ? 'principal' : 'secundario'}
         aria-label={copiado ? undefined : particular ? MIS_GRUPOS.particular.copiarLink(grupo.nombre) : plan?.plan.modalidad === 'curso' ? MIS_GRUPOS.copiarLinkCurso(grupo.nombre) : MIS_GRUPOS.copiarLink(grupo.nombre)}
         onClick={async () => {
           try {
@@ -271,12 +274,12 @@ export function PaginaDelGrupo({
       }).map(({ accion, principal }) =>
         accion === 'armar' ? (
           // EQB26.1 · Con «Quién hizo» primero, armar un diagnóstico no es la acción del momento.
-          <Boton key="armar" variante={principal && !quienHizoPrimero ? 'principal' : 'secundario'} onClick={() => setArmando(true)}>
+          <Boton key="armar" variante={principal && !quienHizoPrimero && !sinAlumnos ? 'principal' : 'secundario'} onClick={() => setArmando(true)}>
             <ClipboardCheck aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {MIS_GRUPOS.armar}
           </Boton>
         ) : (
-          <Boton key="mandar" variante={principal ? 'principal' : 'secundario'} onClick={() => setMandando(true)}>
+          <Boton key="mandar" variante={principal && !sinAlumnos ? 'principal' : 'secundario'} onClick={() => setMandando(true)}>
             <Send aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {T.mandarTarea}
           </Boton>
@@ -466,6 +469,7 @@ export function PaginaDelGrupo({
           alCambiar={releerTodo}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
           cerrado={grupo.estado === 'closed'}
+          mandarSecundario={sinAlumnos}
           huecoDeQuienHizo={quienHizoPrimero ? hueco : undefined}
         />
       ) : mostrada === 'practica' ? (
