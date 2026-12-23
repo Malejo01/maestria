@@ -36,7 +36,10 @@
    npx tsx scripts/armar-banco-del-programa.ts --programa=<slug> --unidad=1 --real --max-usd=0.5
    ```
    En staging, 6 unidades de dos programas costaron USD 1,21 en total.
-6. **Textos:** no queda ninguno pendiente. Los 172 de [docs/calidad/textos-para-aprobar-2026-12-22.md](docs/calidad/textos-para-aprobar-2026-12-22.md) están aprobados (E12, E13) y aplicados.
+6. **Textos:** los 172 de [docs/calidad/textos-para-aprobar-2026-12-22.md](docs/calidad/textos-para-aprobar-2026-12-22.md) están aprobados (E12, E13) y aplicados. Quedan **dos textos nuevos de privacidad** que salieron de E11 y no estaban en tu lista. Están en Borrador y ya se muestran, porque el texto de antes era falso en ese caso:
+   - el consentimiento de la alumna cuando la docente de su curso es la coordinación: «… Tu docente además coordina el instituto: fuera de tu docente, nadie del instituto ve esto.» (`CURSOS_INSTITUTO.consentimiento.textoSiCoordina`, versión propia `curso-2026-12-v1-coord`);
+   - el seguimiento de la coordinación: «Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos como su docente. Fuera de vos, nadie del instituto ve esto.» (`SEGUIMIENTO_CURSO.noEsAnonimoSiCoordina`).
+   Si querés otra redacción, se cambia solo en `lib/textos.ts`. `PORTAL_MATERIA.detallePortal` (P3-16b) también sigue en Borrador: no estaba entre los 172.
 
 **Para volver atrás:** sacá la variable de la función que falle y hacé *Redeploy*. Las tablas nuevas quedan, sin borrar datos.
 
@@ -81,6 +84,8 @@
 - **E9:** un solo vocabulario de niveles: Bien / Regular / Flojo / Sin datos. «Tu avance» y «Mis materias» dicen «2 temas en Flojo».
 - **E11:** la coordinación que da clases arma sus propios cursos del instituto, como cualquier docente. Sigue sin ver los cursos ni los alumnos de las otras docentes.
 - **E12 y E13:** los 172 textos aprobados, con tus seis detalles. El cobro del pase en Mercado Pago muestra la fecha calculada («hasta el 22/2/2027»), el tope del básico dice «El 1 de febrero tenés 4 más», el informe dice «48 % de aciertos» y «Prácticas por estudiante», y el invitado lee una sola frase para el pase.
+- **Pases (revisión de E13):** la fecha que ve la alumna en Mercado Pago se guarda en el pago, y el pase se acredita con la mayor entre esa y la de siempre (examen + 7 o hoy + 7). Nunca recibe menos de lo que leyó, ni menos que antes. El monto no cambia y los pagos viejos se acreditan como antes.
+- **Las fechas del pase** («Vale hasta…», «hasta el…») salen del fin del turno del calendario del instituto, no de `MAESTRIA_PILOTO_GRATIS_HASTA`: son el vencimiento real del pase. Para que digan 15/3/2027, el turno del calendario tiene que terminar ese día.
 - **E4, E7 y E10** quedan como estaban: el tope del portal ya era de 150 por hora.
 
 **Mediciones, sin cambios de conducta**
