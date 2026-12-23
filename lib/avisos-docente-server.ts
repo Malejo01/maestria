@@ -69,6 +69,9 @@ export async function avisosDelDocente(docenteId: string, { esAdmin = false }: {
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
       WHERE att.completed_at > NOW() - make_interval(days => ${DIAS})
         AND att.user_id <> ${docenteId}
+        -- EQB36.3b: sólo de miembros activos, como el informe del grupo.
+        AND EXISTS (SELECT 1 FROM classroom_members m
+                    WHERE m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active')
       GROUP BY c.id, c.name, q.title, dia
     ` as unknown as Promise<{ grupo_id: number; grupo: string; tarea: string; dia: string; alumnos: number; ultimo: string | Date }[]>,
     sql`

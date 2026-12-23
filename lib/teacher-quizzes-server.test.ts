@@ -58,6 +58,16 @@ describe('getQuizImpact', () => {
     expect(impact.totalStudents).toBe(1)
   })
 
+  it('EQB36.3b · cuenta también a quien ya no está en el grupo: lo que rindió se pisa igual', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([])
+
+    await getQuizImpact(1)
+
+    const consulta = (vi.mocked(sql).mock.calls[0][0] as unknown as string[]).join('?')
+    expect(consulta).toContain('quiz_attempts')
+    expect(consulta).not.toContain('classroom_members')
+  })
+
   it('suma a través de varias aulas', async () => {
     // El mismo cuestionario asignado a dos cursos: el diálogo tiene que decir
     // el total y también de dónde sale.

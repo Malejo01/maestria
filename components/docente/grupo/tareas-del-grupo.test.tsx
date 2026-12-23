@@ -814,3 +814,36 @@ describe('TareasDelGrupo · EQB30.2: la planilla sabe qué decir sin destinatari
     expect(texto()).toBe(esperado)
   })
 })
+
+describe('TareasDelGrupo · EQB36.3c: el alumno ya no está, pero la tarea se puede manejar', () => {
+  const marcada = (id: number, extra: Partial<TareaDelInforme>) =>
+    tarea(id, { submittedCount: 0, pendingCount: 0, attemptCount: 0, averageScore: null, sinDestinatariosActivos: true, ...extra })
+  const curso = vocabularioDe('curso')
+
+  it('la de varios lo dice y conserva cerrar, quitar y ver quién, también con el curso vacío', () => {
+    render(<TareasDelGrupo grupoId={4} tareas={[marcada(10, { deVarios: true })]} alCambiar={vi.fn()} vocabulario={curso} />)
+    expect(screen.getByText('Los alumnos ya no están en el curso.')).toBeTruthy()
+    expect(screen.queryByText(T.entregaronDe(0, 0))).toBeNull()
+    for (const boton of ['Cerrar', 'Quitar', T.verQuienes]) expect(screen.getByRole('button', { name: empieza(boton) })).toBeTruthy()
+  })
+
+  it('la suelta no dice «Pendiente» y «Ver quién la hizo» abre, con el mismo texto', () => {
+    consultaActual = 'tarea=11'
+    const { container } = render(<TareasDelGrupo grupoId={4} tareas={[marcada(11, { individual: true, destinatario: 'Beto' })]} alCambiar={vi.fn()} vocabulario={curso} hayAlumnos />)
+    expect(screen.getByText('El alumno ya no está en el curso.')).toBeTruthy()
+    expect(screen.queryByText(ASIGNACIONES_INDIVIDUALES.pendiente)).toBeNull()
+    expect(container.querySelector('[data-planilla="11"]')?.getAttribute('data-sin-nadie')).toBe('El alumno ya no está en el curso.')
+  })
+
+  it('EQB36.3d · programada y sin nadie: dice que no están, no «Programada, abre…»', () => {
+    const opensAt = new Date(Date.now() + 7 * 86_400_000).toISOString()
+    render(<TareasDelGrupo grupoId={4} tareas={[marcada(10, { deVarios: true, opensAt })]} alCambiar={vi.fn()} vocabulario={curso} hayAlumnos />)
+    expect(screen.getByText('Los alumnos ya no están en el curso.')).toBeTruthy()
+  })
+
+  it('la particular no habla de curso ni de grupo', () => {
+    render(<TareasDelGrupo grupoId={4} tareas={[marcada(11, { individual: true }), marcada(10, { deVarios: true })]} alCambiar={vi.fn()} particular />)
+    expect(screen.getByText('El alumno ya no está.')).toBeTruthy()
+    expect(screen.getByText('Los alumnos ya no están.')).toBeTruthy()
+  })
+})

@@ -194,6 +194,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
         CROSS JOIN (VALUES (false), (true)) AS v(con_sueltas)
         WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> '' AND ans.is_correct IS NOT NULL
+          -- EQB36.3d: sólo de miembros activos, como las tarjetas.
+          AND EXISTS (SELECT 1 FROM classroom_members tm
+                      WHERE tm.classroom_id = att.classroom_id AND tm.user_id = att.user_id AND tm.status = 'active')
           AND (att.assignment_id IS NULL OR att.assignment_id NOT IN (
                 SELECT ia.id FROM classroom_assignments ia
                 WHERE ia.classroom_id = ${classroomId}
@@ -239,13 +242,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                    SELECT MAX(inner_att.score) AS best
                    FROM quiz_attempts inner_att
                    WHERE inner_att.assignment_id = a.id
+                     AND EXISTS (SELECT 1 FROM classroom_members im
+                                 WHERE im.classroom_id = a.classroom_id AND im.user_id = inner_att.user_id AND im.status = 'active')
                      AND inner_att.total_questions > COALESCE(inner_att.ungraded_answers, 0)
                    GROUP BY inner_att.user_id
                  ) per_student
                ) AS average_score
         FROM classroom_assignments a
         JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+        -- EQB36.3: sólo de miembros activos (como el encabezado): quien ya no está en el grupo no cuenta.
         LEFT JOIN quiz_attempts att ON att.assignment_id = a.id
+          AND EXISTS (SELECT 1 FROM classroom_members am
+                      WHERE am.classroom_id = a.classroom_id AND am.user_id = att.user_id AND am.status = 'active')
         LEFT JOIN classroom_members dm
           ON dm.classroom_id = a.classroom_id AND dm.user_id = to_jsonb(a) ->> 'solo_user_id'
         LEFT JOIN classroom_invitations di
@@ -414,6 +422,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         const submitted = Number(row.submitted_count)
         const destinatario = destinatarioDeFila(row)
         const individual = !esDelGrupo(destinatario) && !esDeVarios(destinatario)
+        // EQB36.3c: una suelta o de varios que ya no tiene a nadie activo. Sigue en la lista (hay que poder cerrarla o quitarla), marcada.
+        const sinDestinatariosActivos =
+          destinatario.soloUserId !== null
+            ? !students.includes(destinatario.soloUserId)
+            : !esDelGrupo(destinatario) && cantidadDeDestinatarios(destinatario, students) === 0
         return {
           id: Number(row.id),
           // W2: el cuestionario, para duplicarlo y mandarlo a otro grupo.
@@ -426,7 +439,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           maxAttempts: row.max_attempts === null ? null : Number(row.max_attempts),
           submittedCount: submitted,
           // N son sus destinatarios: el grupo, uno, o los de la lista que siguen en el grupo.
-          pendingCount: Math.max(0, cantidadDeDestinatarios(destinatario, students) + (esDelGrupo(destinatario) ? invitados.length : 0) - submitted),
+          pendingCount: sinDestinatariosActivos
+            ? 0
+            : Math.max(0, cantidadDeDestinatarios(destinatario, students) + (esDelGrupo(destinatario) ? invitados.length : 0) - submitted),
+          sinDestinatariosActivos,
           individual,
           // AD3a: para varios alumnos elegidos (no es «individual»: no tiene un solo destinatario).
           deVarios: esDeVarios(destinatario),

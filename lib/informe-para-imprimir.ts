@@ -21,6 +21,7 @@ export interface TareaParaImprimir {
   individual?: boolean
   deVarios?: boolean
   destinatariosTotal?: number | null
+  sinDestinatariosActivos?: boolean
   tipo?: string
   opensAt?: string | null
 }
@@ -48,10 +49,11 @@ export function temasParaImprimir(temas: readonly TemaParaImprimir[]): string[][
  * Las tareas del grupo (no las individuales), con cuántos las hicieron sobre cuántos alumnos; la que no abrió, cuándo abre.
  * EQB36.2 · Particular: el encabezado cuenta también las sueltas (EQB33.3b), así que van en la tabla, cada una sobre sus
  * destinatarios, y sin diagnósticos, que el encabezado no cuenta.
+ * EQB36.3c · Las que ya no tienen a ningún destinatario en el grupo no van: el papel no tiene acciones.
  */
 export function tareasParaImprimir(tareas: readonly TareaParaImprimir[], alumnos: number, ahora: Date = new Date(), particular = false): string[][] {
   return tareas
-    .filter((t) => (particular ? t.tipo !== 'diagnostico' : !t.individual))
+    .filter((t) => !t.sinDestinatariosActivos && (particular ? t.tipo !== 'diagnostico' : !t.individual))
     .map((t) => {
       const opensAt = t.opensAt ?? null
       if (opensAt && assignmentState({ opensAt, dueAt: null, maxAttempts: null }, 0, ahora) === 'programada') {

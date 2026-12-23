@@ -8824,4 +8824,9 @@ export const SIN_DESTINATARIOS = {
   /** EQB29.1b · Mandada a alumnos elegidos que ya no están, en un grupo que sí tiene otros. */
   seFueron: (v: Vocabulario) => v('Los alumnos a los que la mandaste ya no están en este grupo.'),
   seFueronParticular: 'Los alumnos a los que la mandaste ya no están.',
+  /** EQB36.3c · En la tarjeta y en «Quién hizo», cuando ya no queda ningún destinatario en el grupo. */
+  elAlumnoNoEsta: (v: Vocabulario) => v('El alumno ya no está en el grupo.'),
+  losAlumnosNoEstan: (v: Vocabulario) => v('Los alumnos ya no están en el grupo.'),
+  elAlumnoNoEstaParticular: 'El alumno ya no está.',
+  losAlumnosNoEstanParticular: 'Los alumnos ya no están.',
 } as const
