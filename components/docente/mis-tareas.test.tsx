@@ -522,3 +522,26 @@ describe('EQB19.2 · mandar desde la tarjeta borra las aprobaciones locales', ()
     expect(guardadas()).toBe(1)
   })
 })
+
+describe('EQB29.3 · borradores', () => {
+  const borrador = { ...quiz, id: 9, title: 'A medias', borrador: true } as unknown as TeacherQuiz
+
+  it('H6 · «Listas para mandar» no cuenta lo que está sin terminar', () => {
+    render(<MisTareas panel={panel({ teacherQuizzes: [quiz, borrador] })} />)
+    expect(screen.getByRole('tab', { name: T.guardadas(1) })).toBeTruthy()
+  })
+
+  it('H11 · «?revisar=» de un borrador sigue la revisión (no abre la de una tarea lista) y se saca de la URL', async () => {
+    url.query = 'revisar=9'
+    window.history.replaceState(null, '', '/teacher?seccion=tareas&revisar=9')
+    const fetchMock = vi.fn((pedido: string) => (pedido.includes('/api/teacher/quizzes/9') ? new Promise<Response>(() => {}) : new Promise<Response>(() => {})))
+    vi.stubGlobal('fetch', fetchMock)
+    const setRevisandoQuiz = vi.fn()
+    render(<MisTareas panel={panel({ teacherQuizzes: [borrador], setRevisandoQuiz })} />)
+    await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/api/teacher/quizzes/9'))).toBe(true))
+    expect(setRevisandoQuiz).not.toHaveBeenCalled()
+    expect(window.location.search).toBe('?seccion=tareas')
+    url.query = ''
+    vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+  })
+})

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { useBorradorLocal } from '@/hooks/use-borrador-local'
 import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
+import { fechaHoraCortaAR } from '@/lib/fecha-ar'
 import { useAperturas } from '@/lib/use-aperturas'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
@@ -40,7 +41,7 @@ import {
   type PasoId,
   type RespuestaArchivo,
 } from '@/lib/wizard-temario'
-import { CABECERA_DE_CREAR_MATERIA, SUBIR_PROGRAMA, WIZARD_TEMARIO, contar, ERRORES } from '@/lib/textos'
+import { BORRADOR_AL_ABRIR, BORRADOR_LOCAL, CABECERA_DE_CREAR_MATERIA, SUBIR_PROGRAMA, WIZARD_TEMARIO, contar, ERRORES } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import type {
   Nivel,
@@ -422,6 +423,13 @@ function TeacherSubjectWizardConEstado({
       },
     },
   )
+  // EQB29.3 (H7) · Mientras hay un borrador por decidir el hook no guarda. En una materia nueva no se muestran los pasos hasta
+  // decidir: así no se escribe nada que se pierda, ni «seguir» pisa algo recién escrito. Cerrar sin decidir lo conserva.
+  const porDecidir = isEditing ? null : borrador.borradorEncontrado
+  const [decisiones, setDecisiones] = useState(0)
+  useEffect(() => {
+    if (decisiones) pasoCortoRef.current?.focus()
+  }, [decisiones])
   // Lo que falta se dice en tono neutro hasta que la persona intenta pasar de paso sin completarlo.
   const [intentoFallido, setIntentoFallido] = useState(false)
   // Two collapsible ways to grow "Tu temario": start open on curriculum since
@@ -859,7 +867,43 @@ function TeacherSubjectWizardConEstado({
         </div>
         <DialogDescription className="text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
 
-        <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado?.guardadoEl ?? null} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
+        {isEditing ? (
+          <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado?.guardadoEl ?? null} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
+        ) : (
+          // La región vive siempre: una que nace con su texto no se anuncia.
+          <div role="status" aria-label={BORRADOR_LOCAL.etiqueta} className="empty:sr-only">
+            {porDecidir && (
+              <div data-borrador-al-abrir className="flex flex-col gap-3 rounded-md border border-accion-tenue-borde bg-accion-tenue p-4">
+                <div>
+                  <p className="cuerpo-s m-0 font-semibold text-texto">{BORRADOR_AL_ABRIR.titulo(fechaHoraCortaAR(porDecidir.guardadoEl))}</p>
+                  <p className="nota m-0 text-texto-suave">{BORRADOR_AL_ABRIR.detalle}</p>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Boton
+                    onClick={() => {
+                      borrador.recuperar()
+                      setDecisiones((n) => n + 1)
+                    }}
+                  >
+                    {BORRADOR_AL_ABRIR.seguir}
+                  </Boton>
+                  <Boton
+                    variante="secundario"
+                    onClick={() => {
+                      borrador.descartar()
+                      setDecisiones((n) => n + 1)
+                    }}
+                  >
+                    {BORRADOR_AL_ABRIR.empezar}
+                  </Boton>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {!porDecidir && (
+          <>
 
         {/* BM2f: en el celular, una línea («Paso 3 de 4 · Temario») en vez de la barra de pasos en dos filas.
             LS127: en pantallas anchas la línea sigue montada pero `sm:sr-only` (no `sm:hidden`: display:none no se anuncia), así el cambio de paso lo lee el lector de pantalla. */}
@@ -1094,6 +1138,8 @@ function TeacherSubjectWizardConEstado({
             )}
           </div>
         </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   )
