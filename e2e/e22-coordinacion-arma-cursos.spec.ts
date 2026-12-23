@@ -70,11 +70,11 @@ test('«Mi cuenta» le ofrece la coordinación y sus cursos', async () => {
 test('crea un curso, lo ve en la lista y en su seguimiento', async () => {
   await page.goto('/teacher/institucion/cursos')
   const pantalla = contenido(page).locator('[data-cursos-del-instituto]')
-  await pantalla.getByLabel('Nombre del curso').fill(CURSO)
-  await pantalla.getByLabel('Programa').selectOption({ label: PROGRAMA })
+  await pantalla.getByLabel('Nombre del curso', { exact: true }).fill(CURSO)
+  await pantalla.getByLabel('Programa', { exact: true }).selectOption({ label: PROGRAMA })
   await pantalla.getByRole('button', { name: 'Crear curso' }).click()
   await expect(pantalla.getByRole('heading', { name: CURSO })).toBeVisible({ timeout: 60_000 })
-  await expect(pantalla.getByLabel('Link del curso')).toBeVisible()
+  await expect(pantalla.getByLabel('Link del curso', { exact: true })).toBeVisible()
 
   const sql = await sqlPromesa
   const filas = (await sql`SELECT id, institucion_id FROM cursos_institucion WHERE docente_id = ${COORD}`) as { id: number; institucion_id: number }[]

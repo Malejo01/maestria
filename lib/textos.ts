@@ -7970,6 +7970,10 @@ export const ELEGIR_NIVEL_Y_MATERIA = {
   volver: 'Volver',
 } as const
 
+/** Lo que ve la docente del curso: el comienzo del consentimiento, igual en sus dos versiones. */
+const loQueVeTuDocente = (docente: string, curso: string) =>
+  `Tu docente ${docente} (${curso}) va a ver tu nombre, cuántas prácticas hiciste, si practicaste esta semana, hace una o dos semanas o hace más, y en qué temas vas bien, regular o flojo. No ve tus respuestas, tus preguntas ni tus notas.`
+
 /**
  * BZ2 · Los cursos del instituto (docs/decisiones/bz0-institucional-2.md). Vocabulario: «curso» (de un instituto), «link», «docente».
  * El texto del consentimiento dice EXACTAMENTE lo que ve la docente; si cambia, sube `CONSENTIMIENTO_CURSO_VERSION` (lib/cursos-institucion.ts).
@@ -7978,7 +7982,7 @@ export const CURSOS_INSTITUTO = {
   /** La pantalla de la docente: /teacher/institucion/cursos. */
   docente: {
     titulo: 'Cursos del instituto',
-    /** BZ5: «Docente en {instituto}» bajo el título (la coordinación dice otra cosa). */
+    /** BZ5: «Docente en {instituto}» bajo el título. */
     instituto: (nombre: string) => `Docente en ${nombre}`,
     /** El renglón de «Mi cuenta» que lleva a la pantalla. */
     enCuenta: { titulo: 'Cursos del instituto', detalle: 'Armá un curso con link para tus alumnos y mirá a quienes comparten su avance.' },
@@ -8071,8 +8075,9 @@ export const CURSOS_INSTITUTO = {
   /** La casilla del curso en la materia: lo que ve la docente, palabra por palabra. */
   consentimiento: {
     titulo: (curso: string) => `Compartir con tu docente: ${curso}`,
-    texto: (docente: string, curso: string) =>
-      `Tu docente ${docente} (${curso}) va a ver tu nombre, cuántas prácticas hiciste, si practicaste esta semana, hace una o dos semanas o hace más, y en qué temas vas bien, regular o flojo. No ve tus respuestas, tus preguntas ni tus notas. La coordinación del instituto no ve nada.`,
+    texto: (docente: string, curso: string) => `${loQueVeTuDocente(docente, curso)} La coordinación del instituto no ve nada.`,
+    /** Borrador (E11): texto de privacidad, lo aprueba Mauro. Cuando la docente del curso además coordina el instituto. */
+    textoSiCoordina: (docente: string, curso: string) => `${loQueVeTuDocente(docente, curso)} Tu docente además coordina el instituto: fuera de tu docente, nadie del instituto ve esto.`,
     casilla: 'Compartir mi avance con mi docente',
     estaCompartiendo: 'Estás compartiendo tu avance con tu docente.',
     noEstaCompartiendo: 'No estás compartiendo nada: tu docente no ve que estás en el curso.',
@@ -8137,6 +8142,8 @@ export const SEGUIMIENTO_CURSO = {
   sinPracticas: 'Todavía no practicó',
   sinCursosVisibles: { titulo: 'Ninguno de tus cursos se puede ver ahora', detalle: 'Puede ser que el programa ya no esté asignado a tu instituto o que se haya despublicado. Revisá tus cursos o armá uno nuevo.', enlace: 'Ir a tus cursos' },
   noEsAnonimo: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos. La coordinación del instituto no ve nada de esto.',
+  /** Borrador (E11): texto de privacidad, lo aprueba Mauro. Cuando quien mira es la coordinación, que además es la docente del curso. */
+  noEsAnonimoSiCoordina: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos como su docente. Fuera de vos, nadie del instituto ve esto.',
   tablaEtiqueta: (curso: string) => `Alumnos de ${curso} que comparten su avance`,
   columnas: { alumno: 'Alumno', practicas: 'Prácticas', actividad: 'Actividad', temas: 'Temas', acciones: 'Acciones' },
   sinNombre: 'Alumno sin nombre',

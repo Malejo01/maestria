@@ -31,6 +31,9 @@ export const MAX_TEMAS_PARA_REFORZAR = 5
  */
 export const CONSENTIMIENTO_CURSO_VERSION = 'curso-2026-12-v1'
 
+/** E11 · La del texto que ve la alumna cuando su docente además coordina el instituto (cambia la última frase). */
+export const CONSENTIMIENTO_CURSO_VERSION_COORDINACION = 'curso-2026-12-v1-coord'
+
 /** Las dos llaves juntas: sin cualquiera de las dos, los cursos no existen (404). Solo el valor exacto `1` prende. */
 /**
  * BZ5 (P2-8) · El texto del consentimiento, partido en dos párrafos en «No ve tus respuestas…» para que se lea mejor. NO cambia una palabra:
@@ -87,10 +90,11 @@ export function temaConSuficientesAlumnos(alumnosEnElTema: number): boolean {
 /**
  * BZ2 · ¿El consentimiento hacia la docente del curso vale HOY? Marcado, no retirado después y dado sobre la versión ACTUAL del texto:
  * si el texto cambió (`CONSENTIMIENTO_CURSO_VERSION`), un «sí» viejo no vale y se vuelve a pedir (la casilla aparece sin marcar).
- * Lo usan la materia del alumno y la vista de la docente (BZ3).
+ * Lo usan la materia del alumno y la vista de la docente (BZ3). E11: con una docente que coordina vale solo la versión de ese texto.
  */
-export function consentimientoDelCursoVigente(fila: { compartir: boolean; compartidoEn: string | null; retiradoEn: string | null; version: string | null }): boolean {
-  return fila.version === CONSENTIMIENTO_CURSO_VERSION && consentimientoVigente({ compartir: fila.compartir, compartidoEn: fila.compartidoEn, retiradoEn: fila.retiradoEn })
+export function consentimientoDelCursoVigente(fila: { compartir: boolean; compartidoEn: string | null; retiradoEn: string | null; version: string | null }, docenteCoordina = false): boolean {
+  const vigente = docenteCoordina ? CONSENTIMIENTO_CURSO_VERSION_COORDINACION : CONSENTIMIENTO_CURSO_VERSION
+  return fila.version === vigente && consentimientoVigente({ compartir: fila.compartir, compartidoEn: fila.compartidoEn, retiradoEn: fila.retiradoEn })
 }
 
 // ── CI3 · La docente sugiere temas al curso (migración 077) ────────────────────────────────────────────────────────────────
