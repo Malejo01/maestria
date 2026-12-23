@@ -30,7 +30,7 @@ import type { FichaLeida } from '@/lib/fichas-server'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
-import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP } from '@/lib/textos'
+import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL } from '@/lib/textos'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
@@ -795,6 +795,7 @@ function DosTarjetas({ poblaciones, temaQueMejoro }: { poblaciones: DosPoblacion
           <>
             <p className="cuerpo mt-2 text-texto">
               {REPORTE_DOS.tareas.nota}: <span className="font-bold tabular-nums">{formatearNotaDeTareas(tareas.nota)}</span>
+              {tareas.porCorregir ? <span className="nota block">{NOTA_PARCIAL.porCorregir(tareas.porCorregir)}</span> : null}
             </p>
             <p className="nota mt-1 text-texto">{REPORTE_DOS.tareas.detalle}</p>
           </>

@@ -3,6 +3,7 @@ import type { Viewer } from '@/lib/auth-session'
 import { assignmentState } from '@/lib/classrooms'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { pendientesDeFila } from '@/lib/nota-parcial'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { abiertosDeLaColumna, abiertosVivos, filtrarUnidades } from '@/lib/practica-temas'
 
@@ -69,6 +70,8 @@ export async function aulasDelAlumno(viewer: Viewer) {
            MAX(att.score) FILTER (WHERE att.total_questions > COALESCE(att.ungraded_answers, 0)) AS best_score,
            BOOL_AND(att.total_questions <= COALESCE(att.ungraded_answers, 0)) FILTER (WHERE att.id IS NOT NULL) AS sin_nada_calificado,
            COALESCE(SUM(att.ungraded_answers), 0)::int AS por_corregir,
+           MAX(att.score) FILTER (WHERE COALESCE(att.ungraded_answers, 0) = 0) AS mejor_completo,
+           MAX((att.correct_answers + att.ungraded_answers) * 10.0 / NULLIF(att.total_questions, 0)) FILTER (WHERE att.ungraded_answers > 0) AS tope_pendiente,
            -- AU6c: el último intento DE ESTE alumno (el join ya filtra por viewer): «Ver cómo me fue».
            (ARRAY_AGG(att.id ORDER BY att.completed_at DESC NULLS LAST, att.id DESC) FILTER (WHERE att.id IS NOT NULL))[1] AS ultimo_intento_id
     FROM classroom_assignments a
@@ -110,7 +113,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
           bestScore: assignment.tipo === 'diagnostico' || assignment.best_score === null ? null : Number(assignment.best_score),
           ...(assignment.tipo !== 'diagnostico' && assignment.sin_nada_calificado ? { sinCalificar: true } : {}),
           // EQB39.2: con una nota a la vista y algo sin corregir, es «por ahora».
-          ...(assignment.tipo !== 'diagnostico' && assignment.best_score !== null && Number(assignment.por_corregir) > 0 ? { porCorregir: Number(assignment.por_corregir) } : {}),
+          ...(assignment.tipo !== 'diagnostico' && assignment.best_score !== null && pendientesDeFila({ ...assignment, sin_calificar: assignment.por_corregir }) > 0 ? { porCorregir: Number(assignment.por_corregir) } : {}),
           // AU6c: un diagnóstico no devuelve cómo le fue al alumno (AO2): sin intento para abrir.
           ultimoIntentoId: assignment.tipo === 'diagnostico' || assignment.ultimo_intento_id == null ? null : String(assignment.ultimo_intento_id),
           state: assignmentState(window, Number(assignment.attempts_used ?? 0), now, row.status),

@@ -13,11 +13,15 @@ import { descripcionDelEstado, tareasParaImprimir, temasParaImprimir } from '@/l
 import { filasVisibles } from '@/lib/planilla-grupo'
 import type { Modalidad } from '@/lib/modalidad'
 import { UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
-import { INFORME_IMPRESO as T, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
+import { pendientesDelInforme } from '@/lib/nota-parcial'
+import { INFORME_IMPRESO as T, NOTA_PARCIAL_EN_DETALLE, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
 import { useEstadoDePlanilla } from './controles-de-planilla'
 import { filasDelCsv, filasDelGrupo, sueltasHechas } from './planilla-del-grupo'
 import { informeConSueltas } from './informe-con-sueltas'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
+
+/** Las columnas «Promedio de tareas» y «Mejor tarea» de `filasDelCsv`. */
+const COLUMNAS_DE_NOTA = [3, 4]
 
 /**
  * O9: el informe del grupo para imprimir (FASE 4). La planilla con el orden y
@@ -48,14 +52,24 @@ export function InformeParaImprimir({
   const planilla = useMemo(() => {
     if (!informe) return null
     const visibles = filasVisibles(filasDelGrupo(informe.students, informe.invitados), estado).map((f) => f.alumno)
-    return filasDelCsv(visibles)
-  }, [informe, estado])
+    const [encabezado, ...filas] = filasDelCsv(visibles)
+    // EQB40.1 · En el papel, la nota parcial lo dice al lado (promedio y mejor).
+    const marcadas = filas.map((fila, i) => {
+      const faltan = pendientesDelInforme([visibles[i]], informe.assignments, particular)
+      if (faltan === 0) return fila
+      return fila.map((celda, j) => (COLUMNAS_DE_NOTA.includes(j) && /\d/.test(celda) ? NOTA_PARCIAL_EN_DETALLE.enLaHoja(celda, faltan) : celda))
+    })
+    return [encabezado, ...marcadas]
+  }, [informe, estado, particular])
 
   const hoy = fechaLargaConAnioAR(new Date())
   // EQB27.3b · Como en la pantalla: quien todavía no entró también es alumno del grupo.
   const invitados = informe?.invitados?.length ?? 0
   const alumnos = (informe?.summary?.studentCount ?? informe?.students.length ?? 0) + invitados
   const filtro = descripcionDelEstado(estado)
+  const pendientesDelGrupo = informe ? pendientesDelInforme(informe.students, informe.assignments ?? [], particular) : 0
+  const promedioDelGrupo = formatScore(informe?.summary?.groupAverage ?? null)
+  const notaDelGrupo = pendientesDelGrupo > 0 && informe?.summary?.groupAverage != null ? NOTA_PARCIAL_EN_DETALLE.enLaHoja(promedioDelGrupo, pendientesDelGrupo) : promedioDelGrupo
   const flojos = temasParaImprimir(informe?.topics ?? [])
   const tareas = tareasParaImprimir(informe?.assignments ?? [], alumnos, undefined, particular)
 
@@ -86,7 +100,7 @@ export function InformeParaImprimir({
             <p className="nota mt-1 text-texto-suave">
               {T.fecha(hoy)}
               {informe.summary &&
-                ` · ${T.resumen(alumnos, formatScore(informe.summary.groupAverage), informe.summary.tareasEntregadas ?? 0)}`}
+                ` · ${T.resumen(alumnos, notaDelGrupo, informe.summary.tareasEntregadas ?? 0)}`}
             </p>
           </header>
 

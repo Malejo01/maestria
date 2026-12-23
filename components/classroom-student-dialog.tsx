@@ -217,7 +217,8 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                             // EQB36.1b: una práctica no la corrige nadie; solo la tarea «falta corregir».
                             <td className="py-2 pr-3 text-texto">{attempt.assignmentTitle ? FALTA_CORREGIR : MI_PROGRESO.quedoSinCalificar}</td>
                           ) : (
-                            <td className={`py-2 pr-3 font-semibold ${attempt.passed ? 'text-logrado' : 'text-flojo'}`}>
+                            // EQB40.1: parcial, sin color: todavía no está aprobado ni desaprobado.
+                            <td className={`py-2 pr-3 font-semibold ${attempt.porCorregir ? 'text-texto' : attempt.passed ? 'text-logrado' : 'text-flojo'}`}>
                               {formatScore(attempt.score)}
                               {attempt.porCorregir ? <span className="nota block font-normal text-texto">{NOTA_PARCIAL.porCorregir(attempt.porCorregir)}</span> : null}
                             </td>

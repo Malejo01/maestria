@@ -9,6 +9,7 @@
  */
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { notaDeMejoresIntentos } from '@/lib/dos-poblaciones'
+import { pendientesQueCambian } from '@/lib/nota-parcial'
 import { notaConEscala } from '@/lib/nota'
 import { fechaParaMensaje } from '@/lib/compartir-tarea'
 import { GUARDAR_PROGRESO, MENSAJES_WHATSAPP as M } from '@/lib/textos'
@@ -108,6 +109,7 @@ interface IntentoMinimo {
   temas: string[]
   correctas: number
   calificadas: number
+  sinCalificar?: number
   completadoEl: string
   deTarea: boolean
   diagnostico: boolean
@@ -131,7 +133,8 @@ export function ultimaTareaParaContar(
   const reforzar = [...new Set(mismos.flatMap((i) => i.temas))].filter((t) => flojos.has(t.toLowerCase()))
   return {
     tarea: ultimo.tarea as string,
-    mejor: notaDeMejoresIntentos(mismos),
+    // EQB40.1: con la nota todavía parcial no se manda el número.
+    mejor: pendientesQueCambian(mismos) > 0 ? null : notaDeMejoresIntentos(mismos),
     reforzar,
   }
 }

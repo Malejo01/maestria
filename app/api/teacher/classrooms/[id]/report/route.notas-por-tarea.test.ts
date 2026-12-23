@@ -69,3 +69,13 @@ describe('report · lo que falta corregir por tarea (EQB39.2)', () => {
     expect(consultas.filter((c) => c.includes('AS sin_calificar'))).toHaveLength(1)
   })
 })
+
+describe('report · EQB40.1', () => {
+  it('cada tarea dice cuántas respuestas le faltan corregir, sumando a sus alumnos', async () => {
+    const { assignments } = await (await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })).json()
+    expect(assignments).toEqual([])
+    const sqlEnviado = consultas.join(' ')
+    expect(sqlEnviado).toContain('AS mejor_completo')
+    expect(sqlEnviado).toContain('AS tope_pendiente')
+  })
+})

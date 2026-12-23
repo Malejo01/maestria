@@ -11,6 +11,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { leerEnVivo } from '@/lib/en-vivo-server'
+import { pendientesDeFila } from '@/lib/nota-parcial'
 import { resumenDeCasillas } from '@/lib/en-vivo'
 import { armarTemas, intentoDesdeFila, temasDeIntentos, temasFlojosDeUnaTarea } from '@/lib/alumnos-docente'
 
@@ -42,6 +43,8 @@ interface FilaDeAlumnoEnTarea {
   promedio: string | number | null
   ultimo: string | null
   por_corregir?: number
+  mejor_completo?: string | number | null
+  tope_pendiente?: string | number | null
 }
 
 /** EQB3.2 · Un alumno con 0 intentos y estado `termino` en «En vivo» (no debería pasar: `termino` es tener intentos guardados) cae en «empezó»: no se lo manda a «sin empezar». */
@@ -90,7 +93,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                AVG(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0)) AS promedio,
                MAX(a.completed_at) AS ultimo,
                -- EQB39.2: con algo sin corregir, la nota es parcial.
-               COALESCE(SUM(a.ungraded_answers), 0)::int AS por_corregir
+               COALESCE(SUM(a.ungraded_answers), 0)::int AS por_corregir,
+               MAX(a.score) FILTER (WHERE COALESCE(a.ungraded_answers, 0) = 0) AS mejor_completo,
+               MAX((a.correct_answers + a.ungraded_answers) * 10.0 / NULLIF(a.total_questions, 0)) FILTER (WHERE a.ungraded_answers > 0) AS tope_pendiente
         FROM classroom_members m
         LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}
         WHERE m.classroom_id = ${context.classroomId} AND m.status = 'active'
@@ -171,7 +176,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           mejor: numero(f.mejor),
           promedio: numero(f.promedio),
           ultimo: f.ultimo,
-          ...(Number(f.por_corregir) > 0 ? { porCorregir: Number(f.por_corregir) } : {}),
+          ...(pendientesDeFila({ ...f, sin_calificar: f.por_corregir }) > 0 ? { porCorregir: Number(f.por_corregir) } : {}),
           // EQB8.1: los temas flojos de este alumno en la tarea (vacío si no hay datos de tema).
           temasFlojos: flojosPorAlumno.get(f.user_id) ?? [],
         })),

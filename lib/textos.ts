@@ -8866,3 +8866,15 @@ export const NOTA_PARCIAL = {
   resumen: (bien: number, calificadas: number, n: number) => `Por ahora: ${bien} de ${calificadas} bien en lo corregido; ${faltan(n)} que corrige tu docente`,
   encabezado: { insignia: 'Entregada', titulo: 'Tarea entregada', subtitulo: 'La nota puede cambiar cuando tu docente corrija lo que falta.' },
 } as const
+
+/** EQB40.1 · Lo que acompaña a la nota parcial en la hoja, el desglose de «Quién falta» y los temas flojos. */
+export const NOTA_PARCIAL_EN_DETALLE = {
+  enLaHoja: (nota: string, n: number) => `${nota} (${NOTA_PARCIAL.porCorregir(n)})`,
+  /** Sin saber quién empezó: los dos grupos suman el total. */
+  faltanSinEstado: (total: number, sinHacer: number, sinEntrar: number) =>
+    `Quién falta (${total}): ${[
+      sinHacer > 0 ? `${sinHacer} no la ${sinHacer === 1 ? 'hizo' : 'hicieron'}` : null,
+      `${sinEntrar} ${sinEntrar === 1 ? 'todavía no entró' : 'todavía no entraron'}`,
+    ].filter(Boolean).join(' y ')}`,
+  minimoDeTemaFlojo: 'Un tema aparece como flojo con 3 respuestas o más.',
+} as const

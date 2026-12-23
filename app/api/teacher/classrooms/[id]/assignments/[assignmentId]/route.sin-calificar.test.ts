@@ -40,3 +40,12 @@ describe('EQB39.2 · lo que falta corregir de cada alumno en la tarea', () => {
     expect(consulta).toContain('COALESCE(SUM(a.ungraded_answers), 0)::int AS por_corregir')
   })
 })
+
+describe('EQB40.1 · con qué decide si la nota todavía puede cambiar', () => {
+  it('pide el mejor intento completo y el tope de los que tienen pendientes', async () => {
+    await GET(new Request('http://x'), { params: Promise.resolve({ id: '4', assignmentId: '10' }) })
+    const consulta = consultas.find((c) => c.includes('AS intentos'))!
+    expect(consulta).toContain('AS mejor_completo')
+    expect(consulta).toContain('AS tope_pendiente')
+  })
+})
