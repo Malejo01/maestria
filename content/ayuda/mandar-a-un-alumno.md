@@ -10,7 +10,7 @@ No siempre la tarea es para todo el grupo.
 ## Desde la ficha del alumno
 
 1. En **Alumnos**, tocá el nombre de la persona.
-2. Tocá **Mandarle una tarea**.
+2. Tocá **Mandarle una tarea que ya tengo**.
 3. Elegí el grupo y la tarea.
 
 La recibe sólo esa persona. Nadie más del grupo la ve.
