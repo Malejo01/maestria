@@ -38,6 +38,8 @@ export interface AlumnoDelInforme {
   practicasExtra?: { cantidad: number; promedio: number | null } | null
   /** EQB4.2 · La mejor nota del alumno en cada tarea, por id de la tarea del grupo. */
   notasPorTarea?: Record<string, number>
+  /** EQB33.3b · Los mismos datos contando las tareas mandadas a alumnos sueltos o elegidos. */
+  conSueltas?: Pick<AlumnoDelInforme, 'tareasHechas' | 'averageScore' | 'bestScore' | 'passedCount'>
 }
 
 export interface TemaDelGrupo extends TemaFlojo {
@@ -79,6 +81,7 @@ export interface ResumenDelGrupo {
   tareasEntregadas?: number
   /** EQB33.3 · Con las mandadas a alumnos sueltos: lo que muestra la particular. */
   tareasEntregadasConSueltas?: number
+  groupAverageConSueltas?: number | null
   ejerciciosPractica?: number
   weakTopicCount: number
 }

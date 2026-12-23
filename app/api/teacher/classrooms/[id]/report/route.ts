@@ -224,7 +224,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       }),
       // EQB4.2: la mejor nota de cada alumno en cada tarea, para el CSV de notas del grupo (una sola consulta, sin las prácticas extra).
       sql`
-        SELECT x.user_id, x.assignment_id, MAX(x.score) AS mejor
+        SELECT x.user_id, x.assignment_id, MAX(x.score) AS mejor, COUNT(*) FILTER (WHERE x.passed)::int AS aprobados
         FROM quiz_attempts x
         WHERE x.classroom_id = ${classroomId}
           AND x.assignment_id IS NOT NULL
@@ -262,13 +262,36 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     const studentCount = students.length
     const tareasEntregadas = (studentRows as FilaDeAlumno[]).reduce((n, row) => n + Number(row.tareas_hechas ?? 0), 0)
-    // EQB33.3 · Con las mandadas a alumnos sueltos o elegidos (una por alumno y tarea, sin diagnósticos): a la
-    // particular casi todo se le manda así. Si las notas no se pudieron leer, queda el número de las del grupo.
-    const miembros = new Set(students)
+    // EQB33.3b · Con las mandadas a alumnos sueltos o elegidos (sin diagnósticos): a la particular casi todo se le
+    // manda así. Por alumno, para que columna, recuadro y promedio salgan de las mismas entregas. Sin notas leídas,
+    // queda lo del grupo.
     const diagnosticos = new Set((assignmentRows as FilaDeTarea[]).filter((t) => t.tipo === 'diagnostico').map((t) => Number(t.id)))
-    const entregadasConSueltas = (notasRows as FilaDeNotaPorTarea[]).filter(
-      (n) => miembros.has(String(n.user_id)) && !diagnosticos.has(Number(n.assignment_id)),
-    ).length
+    const entregasPorAlumno = new Map<string, { notas: number[]; hechas: number; aprobados: number }>()
+    for (const n of notasRows as (FilaDeNotaPorTarea & { aprobados?: number })[]) {
+      if (diagnosticos.has(Number(n.assignment_id))) continue
+      const suyas = entregasPorAlumno.get(String(n.user_id)) ?? { notas: [], hechas: 0, aprobados: 0 }
+      suyas.hechas += 1
+      suyas.aprobados += Number(n.aprobados ?? 0)
+      if (n.mejor !== null) suyas.notas.push(Number(n.mejor))
+      entregasPorAlumno.set(String(n.user_id), suyas)
+    }
+    const promediar = (notas: number[]) => (notas.length > 0 ? notas.reduce((a, b) => a + b, 0) / notas.length : null)
+    const conSueltas = new Map(
+      (studentRows as FilaDeAlumno[]).map((row) => {
+        const suyas = entregasPorAlumno.get(String(row.user_id))
+        const notas = suyas?.notas ?? []
+        return [
+          String(row.user_id),
+          {
+            tareasHechas: Math.max(Number(row.tareas_hechas ?? 0), suyas?.hechas ?? 0),
+            averageScore: promediar(notas) ?? (row.average_score === null ? null : Number(row.average_score)),
+            bestScore: notas.length > 0 ? Math.max(...notas) : row.best_score === null ? null : Number(row.best_score),
+            passedCount: Math.max(Number(row.passed_count ?? 0), suyas?.aprobados ?? 0),
+          },
+        ]
+      }),
+    )
+    const totalesConSueltas = [...conSueltas.values()]
     const asignaciones = await conDestinatarios(assignmentRows as FilaDeTarea[])
     const totalAttempts = (studentRows as FilaDeAlumno[]).reduce(
       (sum, row) => sum + Number(row.attempt_count ?? 0),
@@ -315,7 +338,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         groupAverage,
         // AK3: la nota del grupo es sólo de tareas; lo practicado va aparte, en ejercicios.
         tareasEntregadas,
-        tareasEntregadasConSueltas: Math.max(tareasEntregadas, entregadasConSueltas),
+        tareasEntregadasConSueltas: totalesConSueltas.reduce((n, a) => n + a.tareasHechas, 0),
+        groupAverageConSueltas: promediar(totalesConSueltas.flatMap((a) => (a.averageScore === null ? [] : [a.averageScore]))),
         ejerciciosPractica: (studentRows as FilaDeAlumno[]).reduce((n, row) => n + Number(row.ejercicios_practica ?? 0), 0),
         weakTopicCount: topics.filter((topic) => topic.accuracy < WEAK_TOPIC_THRESHOLD).length,
       },
@@ -335,6 +359,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         weakTopics: (weakByStudent.get(String(row.user_id)) ?? []).slice(0, 3),
         practicasExtra: extras.get(String(row.user_id)) ?? null,
         notasPorTarea: notasPorAlumno.get(String(row.user_id)) ?? {},
+        conSueltas: conSueltas.get(String(row.user_id)),
       })),
       topics,
       // EQB27.3: la planilla los lista junto a los que ya entraron.

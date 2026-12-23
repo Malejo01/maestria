@@ -20,11 +20,11 @@ vi.mock('@/lib/db', () => ({
   sql: (strings: TemplateStringsArray) => {
     const texto = strings.join('?')
     // La consulta de alumnos ya excluye las individuales: por eso da 0.
-    if (texto.includes('FROM classroom_members m')) return Promise.resolve([{ member_id: 1, user_id: 'ana', display_name: 'Ana', attempt_count: 0, tareas_hechas: 0 }])
+    if (texto.includes('FROM classroom_members m')) return Promise.resolve([{ member_id: 1, user_id: 'ana', display_name: 'Ana', attempt_count: 0, tareas_hechas: 0, average_score: null, best_score: null, passed_count: 0 }])
     if (texto.includes('GROUP BY x.user_id, x.assignment_id')) {
       return Promise.resolve([
-        { user_id: 'ana', assignment_id: 10, mejor: 8 },
-        { user_id: 'ana', assignment_id: 11, mejor: 6 },
+        { user_id: 'ana', assignment_id: 10, mejor: 8, aprobados: 1 },
+        { user_id: 'ana', assignment_id: 11, mejor: '6', aprobados: 1 },
         { user_id: 'ana', assignment_id: 12, mejor: 6 }, // diagnóstico
         { user_id: 'se-fue', assignment_id: 10, mejor: 6 },
       ])
@@ -35,11 +35,24 @@ vi.mock('@/lib/db', () => ({
 }))
 
 import { GET } from './route'
+import { filasDelGrupo } from '@/components/docente/grupo/planilla-del-grupo'
+import { informeConSueltas } from '@/components/docente/grupo/informe-con-sueltas'
 
 describe('report · entregas con las mandadas a alumnos sueltos (EQB33.3)', () => {
   it('cuenta las de sus alumnos, sin diagnósticos ni quitados; el número del grupo no cambia', async () => {
     const { summary } = await (await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })).json()
     expect(summary.tareasEntregadas).toBe(0)
     expect(summary.tareasEntregadasConSueltas).toBe(2)
+  })
+
+  it('la columna suma lo mismo que el recuadro, y el promedio sale de las mismas entregas', async () => {
+    const leido = await (await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })).json()
+    const { students, summary } = informeConSueltas(leido)
+    expect(filasDelGrupo(students).reduce((n, f) => n + f.resueltos, 0)).toBe(summary!.tareasEntregadas)
+    expect(students[0]).toMatchObject({ tareasHechas: 2, averageScore: 7, bestScore: 8, passedCount: 2 })
+    expect(summary).toMatchObject({ tareasEntregadas: 2, groupAverage: 7 })
+    // Sin transformar (curso), como estaba.
+    expect(leido.students[0]).toMatchObject({ tareasHechas: 0, averageScore: null })
+    expect(leido.summary).toMatchObject({ tareasEntregadas: 0, groupAverage: null })
   })
 })
