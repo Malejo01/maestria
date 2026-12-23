@@ -263,3 +263,18 @@ describe('EQB39.3 · la confirmación queda a la vista', () => {
     expect(document.querySelector('[data-aviso-de-revision]')).toBe(region)
   })
 })
+
+describe('EQB40.3 · el aviso pegado no tapa el control que recibe el foco', () => {
+  it('tras guardar, la siguiente queda en el medio de la pantalla', async () => {
+    const llevados: { el: Element; opciones: unknown }[] = []
+    Element.prototype.scrollIntoView = function (this: Element, opciones?: unknown) {
+      llevados.push({ el: this, opciones })
+    }
+    servidor(() => json({ ok: true, nota: 7.5 }))
+    render(<CortasParaRevisar inicial={[base, { ...base, respuestaId: 6, alumno: 'Beto Ejemplo' }]} />)
+    fireEvent.click(screen.getAllByRole('button', { name: /Guardar revisión/ })[0])
+    await waitFor(() => expect(llevados.map((l) => l.el)).toEqual([document.activeElement]))
+    expect(llevados[0].opciones).toEqual({ block: 'center' })
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+})

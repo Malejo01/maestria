@@ -8866,3 +8866,23 @@ export const NOTA_PARCIAL = {
   resumen: (bien: number, calificadas: number, n: number) => `Por ahora: ${bien} de ${calificadas} bien en lo corregido; ${faltan(n)} que corrige tu docente`,
   encabezado: { insignia: 'Entregada', titulo: 'Tarea entregada', subtitulo: 'La nota puede cambiar cuando tu docente corrija lo que falta.' },
 } as const
+
+/** EQB40.3 · «Esta semana»: el link del curso cuando entregaron todos. */
+export const ESTA_SEMANA_SIN_FALTANTES = { verQuien: 'Ver quién la hizo' } as const
+
+/** EQB40.3 · «Mis tareas» del alumno, según cómo da clases su docente. */
+export const MIS_TAREAS_SEGUN_DOCENTE = {
+  practicarElTemario: {
+    curso: 'Cuando te mande una, aparece acá con la fecha. Mientras tanto podés practicar el temario de tu curso.',
+    particular: 'Cuando te mande una, aparece acá con la fecha. Mientras tanto podés practicar el temario de tu materia.',
+  },
+  /** Ya no está en ninguno porque su docente la quitó. */
+  sacada: {
+    curso: 'Tu docente te sacó del curso',
+    particular: 'Tu docente te sacó de la materia',
+    grupo: 'Tu docente te sacó del grupo',
+    detalle: 'Lo que hiciste quedó guardado. Si fue un error, avisale: con el código podés volver a entrar.',
+  },
+  /** Sin ningún grupo no hay «otro»: el cuadro del código dice solo eso. */
+  sumarmeSinNada: { etiqueta: 'Sumarme con un código', boton: 'Entrar' },
+} as const

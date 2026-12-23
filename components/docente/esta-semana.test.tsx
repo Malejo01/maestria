@@ -193,6 +193,14 @@ describe('AT2 · Particulares y Cursos', () => {
     expect(screen.queryByRole('link', { name: ETIQUETAS_ACCESIBLES.conContexto(ESTA_SEMANA.cursos.verQuien, '3.º B') })).toBeNull()
   })
 
+  it('EQB40.3 · si todos entregaron, el link dice «Ver quién la hizo», no «Ver quién falta»', async () => {
+    leer([deCurso], [{ ...curso, entregaron: 3, noEntregaron: 0, faltan: [] }])
+    render(<EstaSemana />)
+    const link = await screen.findByRole('link', { name: ETIQUETAS_ACCESIBLES.conContexto('Ver quién la hizo', '3.º B') })
+    expect(link.textContent).toBe('Ver quién la hizo')
+    expect(screen.queryByText(ESTA_SEMANA.cursos.verQuien)).toBeNull()
+  })
+
   it('si todos entregaron, no ofrece «Recordarles»', async () => {
     leer([deCurso], [{ ...curso, entregaron: 5, noEntregaron: 0, faltan: [] }])
     render(<EstaSemana />)

@@ -789,8 +789,8 @@ export interface StudentClassroom {
   name: string
   status: ClassroomStatus
   teacherName: string
-  /** EQB33.3 · Solo si quien da la materia da un curso: la pantalla dice «curso» donde el resto dice «grupo». */
-  modalidadDocente?: 'curso'
+  /** EQB33.3 · Cómo da clases quien da la materia, si lo dijo: la pantalla dice «curso» o «materia» donde el resto dice «grupo». */
+  modalidadDocente?: 'curso' | 'particular'
   subjectName: string
   nivel: Nivel | null
   grado: string | null

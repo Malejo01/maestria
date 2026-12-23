@@ -12,7 +12,7 @@ import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
-import { AVISOS_DE_EXITO, ENTRADA, ERRORES, ETIQUETAS_ACCESIBLES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ENTRADA, ERRORES, ETIQUETAS_ACCESIBLES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, MIS_TAREAS_SEGUN_DOCENTE as SEGUN, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
@@ -66,6 +66,8 @@ export interface AulasIniciales {
   viewer?: { isGuest: boolean; displayName: string } | null
   /** LS25 · Sin ningún grupo, si tiene materias personales (modo examen). Solo lo lee la página en ese caso. */
   tieneMaterias?: boolean
+  /** EQB40.3 · Sin ningún grupo porque su docente la quitó. */
+  sacada?: { modalidad: 'curso' | 'particular' | null }
   /** LS69 · Una cuenta real que todavía tiene la cookie de un invitado: el traspaso (`/guest/claim`) sale recién en el navegador, así que la lista del servidor puede no tener aún sus grupos. */
   traspasoPendiente?: boolean
 }
@@ -78,6 +80,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   // AM8: con la lista que leyó el servidor la pantalla llega con las tareas dibujadas.
   const [classrooms, setClassrooms] = useState<StudentClassroom[]>(inicial?.classrooms ?? [])
   const [viewer, setViewer] = useState<{ isGuest: boolean; displayName: string } | null>(inicial?.viewer ?? null)
+  const [sacada, setSacada] = useState(inicial?.sacada)
   // AG8: lo que le queda hoy al invitado y en qué grupos el docente apagó la práctica.
   const [practicaInvitado, setPracticaInvitado] = useState<{ quedan: number; apagados: number[] } | null>(null)
   // AK2: mientras un «Practicar <tema>» arma su cuestionario, los demás esperan (dos clics = dos cuestionarios).
@@ -153,6 +156,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     const res = await pedirJson<{
       classrooms?: StudentClassroom[]
       viewer?: { isGuest: boolean; displayName: string } | null
+      sacada?: AulasIniciales['sacada']
     }>('/api/student/classrooms')
     if (!sigueVigente(v) || !esLaUltima()) return
     if ('error' in res) {
@@ -165,6 +169,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       setClassrooms(list)
       yaTieneDatos.current = true
       setViewer(res.data.viewer ?? null)
+      setSacada(res.data.sacada)
       if (res.data.viewer?.isGuest) {
         // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
         const practica = await pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica')
@@ -429,18 +434,23 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     classroom.status !== 'closed' &&
     vistaDelAulaParaAlumno(classroom) === 'material' &&
     (!esInvitado || !practicaInvitado?.apagados.includes(classroom.id))
+  // EQB40.3 · «grupo» solo si no todos sus docentes dan de la misma forma.
+  const modalidadComun = classrooms.every((c) => c.modalidadDocente === classrooms[0]?.modalidadDocente) ? classrooms[0]?.modalidadDocente : undefined
+  const sinTareas = modalidadComun ? { ...T.sinTareas, detalle: SEGUN.practicarElTemario[modalidadComun] } : T.sinTareas
   // AG4: el primer paso del vacío con grupo es practicar el temario, si algún grupo lo permite.
   const grupoParaPracticar = classrooms.find(puedePracticar) ?? null
   // CD1: el plan propio es de quien tiene cuenta; mientras no se sabe quién mira (viewer sin cargar) no se ofrece, para que no parpadee.
   const conPlanPropio = Boolean(viewer) && !esInvitado
   const vacio =
     classrooms.length === 0
-      ? { ...T.sinGrupo, detalle: conPlanPropio ? T.sinGrupo.detalle : T.sinGrupo.detalleInvitado }
+      ? sacada
+        ? { titulo: SEGUN.sacada[sacada.modalidad ?? 'grupo'], detalle: SEGUN.sacada.detalle }
+        : { ...T.sinGrupo, detalle: conPlanPropio ? T.sinGrupo.detalle : T.sinGrupo.detalleInvitado }
       : {
           esperando: PROGRAMA_PENDIENTE.sinTareas.esperando,
           // AG4: si el invitado puede practicar, el detalle lo dice (el botón está en la tarjeta de su grupo).
-          invitado: grupoParaPracticar ? T.sinTareas : PROGRAMA_PENDIENTE.sinTareas.invitado,
-          conPractica: T.sinTareas,
+          invitado: grupoParaPracticar ? sinTareas : PROGRAMA_PENDIENTE.sinTareas.invitado,
+          conPractica: sinTareas,
         }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
 
   // LS481 · Una tarea que llega mientras la pantalla está abierta se anuncia una vez (polite); releer con lo mismo no dice nada.
@@ -687,7 +697,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       {!cargando && (
       <section className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <label htmlFor="join-code" className="nota mb-2 block font-semibold text-texto-suave">
-          {vSumarme(T.sumarme.etiqueta)}
+          {vSumarme(classrooms.length === 0 ? SEGUN.sumarmeSinNada.etiqueta : T.sumarme.etiqueta)}
         </label>
         {/* LS452 · Un formulario: Enter en el código se une, igual que el botón (y no durante una composición de teclado). */}
         <form
@@ -717,7 +727,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           />
           <Boton type="submit" variante="secundario" disabled={isJoining}>
             {isJoining && <Cargando />}
-            {vSumarme(T.sumarme.boton)}
+            {vSumarme(classrooms.length === 0 ? SEGUN.sumarmeSinNada.boton : T.sumarme.boton)}
           </Boton>
         </form>
         {/* LS412 · Región viva siempre montada (vacía no ocupa lugar): el error entra adentro y se anuncia. */}
