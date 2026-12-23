@@ -6,13 +6,15 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Check, ShieldCheck } from 'lucide-react'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { AccionesDelLink, useCursosAbiertos } from '@/components/docente/acciones-del-link'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { ResumenDePago } from '@/components/pagos/resumen-de-pago'
 import { fraseDeEvidencia, hayEvidencia, type Evidencia } from '@/lib/evidencia-del-muro'
 import { pedirJson } from '@/lib/pedir-json'
-import { ALUMNOS_POR_BLOQUE } from '@/lib/planes'
-import { MURO as T, PLAN } from '@/lib/textos'
+import type { Modalidad } from '@/lib/modalidad'
+import { ALUMNOS_POR_BLOQUE, CURSOS_GRATIS, alumnosMaximosPorCurso } from '@/lib/planes'
+import { CURSO_POR_LINK, MURO as T, PLAN } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 interface VistaProps {
@@ -74,10 +76,54 @@ export function VistaDelMuro({ cupoGratis, precioBloque, evidencia, ahora = new 
 }
 
 /**
+ * EQB27.1 · El muro de quien da cursos: el curso entra completo por su link, así que no se ofrece plan ni pago.
+ */
+function MuroDelCurso({ cupoGratis, alumnosPorCurso, onVolver }: { cupoGratis: number; alumnosPorCurso: number; onVolver: () => void }) {
+  const cursos = useCursosAbiertos(true)
+  // En el gratis, si un curso ya recibe por link, es el único que recibe. Si ninguno, se muestran todos con su nombre.
+  const conAlumnos = cursos?.filter((c) => c.member_count > 0) ?? []
+  const candidatos = conAlumnos.length > 0 ? conAlumnos : (cursos ?? [])
+  return (
+    <div className="flex flex-col gap-4" data-muro>
+      <DialogTitle className="text-texto">{CURSO_POR_LINK.titulo}</DialogTitle>
+      <DialogDescription className="text-texto">{CURSO_POR_LINK.texto(cupoGratis, alumnosPorCurso)}</DialogDescription>
+      {cursos && cursos.length > CURSOS_GRATIS && <p className="cuerpo-s text-texto">{CURSO_POR_LINK.unSoloCurso}</p>}
+      {candidatos.map((c) => (
+        <AccionesDelLink
+          key={c.id}
+          nombre={c.name}
+          codigo={c.join_code}
+          soloCopiar={{ etiqueta: candidatos.length > 1 ? CURSO_POR_LINK.copiarDe(c.name) : CURSO_POR_LINK.copiar }}
+        />
+      ))}
+      {cursos === null && <p className="cuerpo-s text-texto" role="alert">{CURSO_POR_LINK.noSeLeyo}</p>}
+      {cursos?.length === 0 && <p className="cuerpo-s text-texto">{CURSO_POR_LINK.sinCurso}</p>}
+      <Boton variante="secundario" onClick={onVolver}>
+        {PLAN.limite.volver}
+      </Boton>
+    </div>
+  )
+}
+
+interface MuroProps {
+  cupoGratis: number
+  precioBloque: number | null
+  /** EQB27.1 · Con 'curso', el muro manda el link del curso en lugar de ofrecer el plan Particular. */
+  modalidad?: Modalidad | null
+  alumnosPorCurso?: number
+  onVolver: () => void
+}
+
+export function MuroDelTercerAlumno({ modalidad, alumnosPorCurso = alumnosMaximosPorCurso(), ...props }: MuroProps) {
+  if (modalidad === 'curso') return <MuroDelCurso cupoGratis={props.cupoGratis} alumnosPorCurso={alumnosPorCurso} onVolver={props.onVolver} />
+  return <MuroConOferta {...props} />
+}
+
+/**
  * El muro con sus datos: lee la evidencia (GET /api/teacher/evidencia) y pone
  * el resumen de pago de siempre (el plan Particular de 1 bloque, por mes).
  */
-export function MuroDelTercerAlumno({
+function MuroConOferta({
   cupoGratis,
   precioBloque,
   onVolver,
@@ -111,7 +157,7 @@ export function MuroDelTercerAlumno({
  * AC1 · El muro abierto desde el aviso de la campanita («Un alumno nuevo quiso
  * entrar…», `href: /teacher?muro=1`). El mismo de AB6, en su diálogo.
  */
-export function MuroDesdeElAviso({ cupoGratis, precioBloque }: { cupoGratis: number; precioBloque: number | null }) {
+export function MuroDesdeElAviso(props: Omit<MuroProps, 'onVolver'>) {
   const router = useRouter()
   const params = useSearchParams()
   const abierto = params?.get('muro') === '1'
@@ -119,7 +165,7 @@ export function MuroDesdeElAviso({ cupoGratis, precioBloque }: { cupoGratis: num
   return (
     <Dialog open={abierto} onOpenChange={(a) => !a && cerrar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[560px]">
-        {abierto && <MuroDelTercerAlumno cupoGratis={cupoGratis} precioBloque={precioBloque} onVolver={cerrar} />}
+        {abierto && <MuroDelTercerAlumno {...props} onVolver={cerrar} />}
       </DialogContent>
     </Dialog>
   )

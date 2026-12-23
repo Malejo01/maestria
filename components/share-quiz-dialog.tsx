@@ -496,7 +496,7 @@ function ShareQuizDialogConEstado({
             )}
 
             <p className="cuerpo-s rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3 text-texto">
-              {T.lista.recordatorio}
+              {modalidadDelDialogo === 'curso' ? T.lista.recordatorioEnCurso : T.lista.recordatorio}
             </p>
 
             <Boton variante="secundario" onClick={() => onOpenChange(false)}>

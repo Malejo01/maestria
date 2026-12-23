@@ -203,10 +203,16 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
           router.refresh()
         }}
       />
-      <MuroDesdeElAviso
-        cupoGratis={planDatos?.plan.cupoGratis ?? cupoGratisPorDefecto()}
-        precioBloque={planDatos?.renovar?.nivel === 1 ? (planDatos.renovar.mensual?.monto ?? null) : null}
-      />
+      {/* EQB27.1 · Con el plan ya leído: el muro depende de la modalidad. */}
+      {planCargado && (
+        <MuroDesdeElAviso
+          cupoGratis={planDatos?.plan.cupoGratis ?? cupoGratisPorDefecto()}
+          precioBloque={planDatos?.renovar?.nivel === 1 ? (planDatos.renovar.mensual?.monto ?? null) : null}
+          // EQB27.1b · «Pasales el link» habla del plan gratis: con otro plan, el muro de siempre.
+          modalidad={planDatos?.plan.estado === 'gratis' ? modalidad : null}
+          alumnosPorCurso={planDatos?.plan.alumnosPorCurso}
+        />
+      )}
 
       {/* AG2 · Hoy: lo urgente, la semana, el arranque y Recomendar. */}
       {seccionDeLaBarra === 'hoy' && (

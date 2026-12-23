@@ -2,9 +2,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { VistaDelMuro } from './muro-del-tercer-alumno'
+import { MuroDelTercerAlumno, VistaDelMuro } from './muro-del-tercer-alumno'
 import { esMuroDelTercerAlumno } from './pantalla-de-limite'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
+import { CURSO_POR_LINK } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
+
+vi.mock('@/components/pagos/resumen-de-pago', () => ({ ResumenDePago: () => <div data-testid="resumen-de-pago" /> }))
 
 afterEach(async () => {
   cleanup()
@@ -65,3 +69,69 @@ describe('esMuroDelTercerAlumno', () => {
     expect(esMuroDelTercerAlumno(bloqueo({ tipo: 'aula' }))).toBe(false)
   })
 })
+
+/** EQB27.1 · En curso el muro no vende el plan Particular: manda el link. */
+describe('MuroDelTercerAlumno según la modalidad', () => {
+  const curso = (id: number, name: string, member_count = 0, status = 'open') => ({ id, name, join_code: `COD${id}`, status, member_count })
+  const montar = (modalidad: 'curso' | 'particular', cursos: unknown[] = [curso(1, '3.º A')]) => {
+    olvidarLecturas()
+    const pedidos: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      pedidos.push(url)
+      return new Response(JSON.stringify(url === '/api/teacher/classrooms' ? { classrooms: cursos } : { evidencia: null }), { status: 200 })
+    })
+    render(
+      <Dialog open>
+        <DialogContent>
+          <MuroDelTercerAlumno cupoGratis={2} precioBloque={15000} modalidad={modalidad} alumnosPorCurso={35} onVolver={vi.fn()} />
+        </DialogContent>
+      </Dialog>,
+    )
+    return pedidos
+  }
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('curso: el mensaje y el link del curso, sin plan Particular ni pago', async () => {
+    montar('curso')
+    expect(screen.getByRole('heading', { name: CURSO_POR_LINK.titulo })).toBeTruthy()
+    expect(screen.getByText(CURSO_POR_LINK.texto(2, 35))).toBeTruthy()
+    expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/Particular|\$/)
+    expect(screen.queryByTestId('resumen-de-pago')).toBeNull()
+  })
+
+  it('curso con un curso que ya recibe por link: ese link; si ninguno, uno por curso con su nombre', async () => {
+    montar('curso', [curso(1, '3.º A', 3), curso(2, '3.º B'), curso(3, 'Viejo', 9, 'closed')])
+    expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })).toBeTruthy()
+    cleanup()
+    montar('curso', [curso(1, '3.º A'), curso(2, '3.º B')])
+    expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiarDe('3.º A') })).toBeTruthy()
+    expect(screen.getByRole('button', { name: CURSO_POR_LINK.copiarDe('3.º B') })).toBeTruthy()
+  })
+
+  it('EQB27.1b · con más de un curso abierto avisa que el gratis recibe en uno solo; con uno, no', async () => {
+    montar('curso', [curso(1, '3.º A'), curso(2, '3.º B')])
+    expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso)).toBeTruthy()
+    cleanup()
+    montar('curso', [curso(1, '3.º A', 3), curso(2, '3.º B')])
+    expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso)).toBeTruthy()
+    cleanup()
+    montar('curso', [curso(1, '3.º A'), curso(3, 'Viejo', 9, 'closed')])
+    await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })
+    expect(screen.queryByText(CURSO_POR_LINK.unSoloCurso)).toBeNull()
+  })
+
+  it('curso sin ningún curso abierto: lo dice', async () => {
+    montar('curso', [])
+    expect(await screen.findByText(CURSO_POR_LINK.sinCurso)).toBeTruthy()
+  })
+
+  it('particular: como siempre, con la oferta y el pago', () => {
+    const pedidos = montar('particular')
+    expect(document.querySelector('[data-oferta]')).toBeTruthy()
+    expect(screen.getByTestId('resumen-de-pago')).toBeTruthy()
+    expect(screen.queryByText(CURSO_POR_LINK.titulo)).toBeNull()
+    expect(pedidos).not.toContain('/api/teacher/classrooms')
+  })
+})
+
