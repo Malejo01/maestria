@@ -90,6 +90,9 @@ beforeEach(() => {
   getTeacherViewer.mockResolvedValue({ id: 'doc-1', email: 'doc@example.com', role: 'DOCENTE' })
 })
 
+/** Cada caso importa una ruta entera: bajo carga (la suite junto a otros vitest) la primera importación pasó los 15 s. */
+const IMPORTAR_UNA_RUTA_MS = 60_000
+
 describe('LS298 · ids que no entran en un int4', () => {
   for (const caso of casos) {
     it(`${caso.nombre}: se corta antes de la base`, async () => {
@@ -97,6 +100,6 @@ describe('LS298 · ids que no entran en un int4', () => {
       const respuesta = await modulo[caso.metodo](caso.pedido(), ctx(caso.params ?? {}))
       expect(caso.estados, `estado ${respuesta.status}`).toContain(respuesta.status)
       expect(parametros.filter((p) => typeof p === 'number' && p > 2_147_483_647)).toEqual([])
-    })
+    }, IMPORTAR_UNA_RUTA_MS)
   }
 })
