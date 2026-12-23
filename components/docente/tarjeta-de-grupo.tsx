@@ -58,6 +58,8 @@ export function TarjetaDeGrupo({
   cursoQueRecibe?: string
 }) {
   const sinLink = !particular && grupo.recibePorLink === false
+  // EQB28.2 · Sin nadie y sin recibir, ni el link ni el código sirven para entrar: no se ofrecen.
+  const ofrecerElLink = !(sinLink && (grupo.student_count ?? grupo.member_count) === 0)
   const router = useRouter()
   const [copiado, setCopiado] = useState(false)
   const ruta = rutaDelGrupo(grupo.id)
@@ -155,7 +157,7 @@ export function TarjetaDeGrupo({
               <ChevronRight aria-hidden="true" className="size-5 text-texto-suave" strokeWidth={TRAZO_ICONO} />
             </a>
           </h2>
-          <p className="nota mt-1 text-texto-suave">{T.resumen(grupo.join_code, grupo.student_count ?? grupo.member_count, grupo.assignment_count, grupo.invited_count ?? 0)}</p>
+          <p className="nota mt-1 text-texto-suave">{T.resumen(ofrecerElLink ? grupo.join_code : null, grupo.student_count ?? grupo.member_count, grupo.assignment_count, grupo.invited_count ?? 0)}</p>
         </div>
         <div className="relative z-10 flex shrink-0 flex-wrap gap-2">
           <Boton
@@ -171,8 +173,8 @@ export function TarjetaDeGrupo({
         </div>
       </div>
 
-      {/* EQB28.2 · Sin nadie y sin recibir, el link no se ofrece; con invitados por nombre, a ellos sí los deja entrar. */}
-      {!(sinLink && (grupo.student_count ?? grupo.member_count) === 0) && <div className="mt-3">{filaDelLink}</div>}
+      {/* Con invitados por nombre el link queda: a ellos sí los deja entrar. */}
+      {ofrecerElLink && <div className="mt-3">{filaDelLink}</div>}
       {sinLink && <AvisoSinLink cursoQueRecibe={cursoQueRecibe} vocabulario={vocabulario} conInvitados={(grupo.student_count ?? grupo.member_count) > 0} className="relative z-10 mt-3" />}
       </>
       )}

@@ -207,10 +207,14 @@ describe('tarjeta de un curso que no recibe por link (EQB28.2)', () => {
     expect(screen.getByText('Con el plan gratis, el link recibe alumnos en un solo grupo: 3.º A. Para sumar este grupo, mirá los planes.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ver los planes' }).getAttribute('href')).toBe('/precios')
     expect(screen.queryByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.name) })).toBeNull()
+    // EQB28.2c · Ni el código: dictado, también rechaza.
+    expect(screen.getByTestId('tarjeta-grupo-4').textContent).not.toMatch(/XYZ789|Código/)
+    expect(screen.getByText(MIS_GRUPOS.resumen(null, 0, 3))).toBeTruthy()
   })
 
   it('con alumnos por nombre, el link queda y el aviso lo aclara', () => {
     pintar(2)
+    expect(screen.getByText(MIS_GRUPOS.resumen(grupo.join_code, 2, 3))).toBeTruthy()
     expect(screen.getByText(/Los que cargaste por nombre sí entran\./)).toBeTruthy()
     expect(screen.getByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.name) })).toBeTruthy()
   })

@@ -348,7 +348,7 @@ export function ImportarAlumnos({
                       <p className="cuerpo-s font-semibold text-texto" data-resumen-titular>{T.resumen.crean(vista.entran.length)}</p>
                       {sinLink && (
                         <div role="alert" data-cupo>
-                          <AvisoSinLink cursoQueRecibe={cursoQueRecibe(cursos ?? [])} vocabulario={v} conInvitados={lectura.existentes.length > 0} alIr={() => abrirOCerrar(false)} />
+                          <AvisoSinLink cursoQueRecibe={cursoQueRecibe(cursos ?? [])} vocabulario={v} conInvitados={(cursoDestino?.student_count ?? cursoDestino?.member_count ?? 0) > 0} alIr={() => abrirOCerrar(false)} />
                         </div>
                       )}
                       {porLink && !sinLink && (

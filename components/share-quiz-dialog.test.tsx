@@ -1290,3 +1290,36 @@ describe('ShareQuizDialog · el curso que no recibe por link', () => {
     expect(screen.queryByText(AVISO)).toBeNull()
   })
 })
+
+/** EQB28.2c · Con dos cursos, el aviso llega al elegir: después del selector y en una región que ya estaba. */
+describe('ShareQuizDialog · elegir el curso que no recibe', () => {
+  it('lo anuncia la región status montada antes de elegir, sin mover el foco', async () => {
+    const base = { status: 'open', teacher_program_id: 3, member_count: 0 }
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms')
+          return json({
+            classrooms: [
+              { ...base, id: 4, name: '3.º A', join_code: 'ABC234', student_count: 3, recibePorLink: true },
+              { ...base, id: 5, name: '3.º B', join_code: 'DEF456', student_count: 0, recibePorLink: false },
+            ],
+          })
+        return json({ alumnos: [] })
+      }),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    const elegir = await screen.findByRole('button', { name: /3\.º B/ })
+    const region = document.querySelector('[data-aviso-del-link]')!
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    elegir.focus()
+    fireEvent.click(elegir)
+    await waitFor(() => expect(region.textContent).toContain('en un solo curso: 3.º A.'))
+    expect(elegir.closest('fieldset')!.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(elegir))
+  })
+})

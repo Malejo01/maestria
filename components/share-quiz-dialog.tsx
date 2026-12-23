@@ -542,8 +542,6 @@ function ShareQuizDialogConEstado({
               )}
             </div>
 
-            {avisoSinLink}
-
             {grupos === null && (
               <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
                 <Cargando />
@@ -571,6 +569,11 @@ function ShareQuizDialogConEstado({
                 </div>
               </fieldset>
             )}
+
+            {/* EQB28.2c · Después del selector y en una región ya montada: al elegir un curso que no recibe, se anuncia. */}
+            <div role="status" className="empty:sr-only" data-aviso-del-link>
+              {avisoSinLink}
+            </div>
 
             {/* EQB28.1b · La región viva queda montada desde que carga y recibe el texto después: así se anuncia. */}
             {!grupo && (

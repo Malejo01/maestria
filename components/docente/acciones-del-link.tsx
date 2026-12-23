@@ -74,6 +74,8 @@ export interface CursoConLink {
   join_code: string
   status: string
   member_count: number
+  /** AT3 · Los que entraron más los invitados por nombre. */
+  student_count?: number
   /** EQB28.2 · false: el plan gratis no deja entrar alumnos nuevos por este link. */
   recibePorLink?: boolean
 }

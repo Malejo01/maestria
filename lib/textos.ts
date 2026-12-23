@@ -1844,8 +1844,9 @@ export const MIS_GRUPOS = {
     agregar: 'Agregar alumno',
   },
   /** AT3: `alumnos` ya incluye a los invitados que no entraron; `invitados` los aclara. */
-  resumen: (codigo: string, alumnos: number, tareas: number, invitados = 0) =>
-    `Código ${codigo} · ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`}${invitados > 0 ? ` (${CONTADORES.invitadosSinEntrar(invitados)})` : ''} · ${tareas === 1 ? '1 tarea mandada' : `${tareas} tareas mandadas`}`,
+  /** EQB28.2c · `codigo` null: el curso no recibe y no tiene a nadie, así que no se le da un código que dictar. */
+  resumen: (codigo: string | null, alumnos: number, tareas: number, invitados = 0) =>
+    `${codigo === null ? '' : `Código ${codigo} · `}${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`}${invitados > 0 ? ` (${CONTADORES.invitadosSinEntrar(invitados)})` : ''} · ${tareas === 1 ? '1 tarea mandada' : `${tareas} tareas mandadas`}`,
   armar: 'Armar diagnóstico',
   cerrar: 'Cerrar grupo',
   copiar: 'Copiar link',
