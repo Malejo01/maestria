@@ -8866,3 +8866,9 @@ export const NOTA_PARCIAL = {
   resumen: (bien: number, calificadas: number, n: number) => `Por ahora: ${bien} de ${calificadas} bien en lo corregido; ${faltan(n)} que corrige tu docente`,
   encabezado: { insignia: 'Entregada', titulo: 'Tarea entregada', subtitulo: 'La nota puede cambiar cuando tu docente corrija lo que falta.' },
 } as const
+
+/** EQB40.2 · Se quiso revisar la corta de alguien que la docente sacó del grupo. */
+export const CORTA_DE_QUIEN_SE_FUE = {
+  grupo: (v: Vocabulario) => v('Este alumno ya no está en el grupo.'),
+  particular: 'Este alumno ya no está.',
+} as const

@@ -263,3 +263,44 @@ describe('EQB39.3 · la confirmación queda a la vista', () => {
     expect(document.querySelector('[data-aviso-de-revision]')).toBe(region)
   })
 })
+
+describe('EQB40.2 · revisar la corta de alguien que ya no está en el grupo', () => {
+  const ido = () => json({ error: 'Este alumno ya no está en el curso.', codigo: 'alumno_quitado' }, 404)
+  const beto = { ...base, respuestaId: 6, alumno: 'Beto Ejemplo' }
+
+  it('lo dice, saca la tarjeta y avisa para volver a contar', async () => {
+    servidor(ido)
+    const contar = vi.fn()
+    window.addEventListener(EVENTO_PARA_CORREGIR, contar)
+    render(<CortasParaRevisar inicial={[base, beto]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar revisión de Ana Ejemplo' }))
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1))
+    expect(screen.getByText('Este alumno ya no está en el curso.')).toBeTruthy()
+    expect(screen.queryByText('Ana Ejemplo')).toBeNull()
+    expect(screen.queryByText('No se pudo guardar la revisión. Probá de nuevo.')).toBeNull()
+    expect(contar).toHaveBeenCalled()
+    window.removeEventListener(EVENTO_PARA_CORREGIR, contar)
+  })
+
+  it('confirmando varias a la vez, saca la suya y sigue con las demás', async () => {
+    let n = 0
+    const pedidos = servidor(() => (n++ === 0 ? ido() : json({ ok: true, nota: 8 })))
+    render(<CortasParaRevisar inicial={[base, beto]} />)
+    fireEvent.click(screen.getByRole('button', { name: /en las 2 de esta pregunta/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, confirmar las 2' }))
+    await waitFor(() => expect(pedidos).toHaveLength(2))
+    await waitFor(() => expect(screen.queryByText('Ana Ejemplo')).toBeNull())
+    await waitFor(() => expect(document.querySelector('[data-aviso-de-revision]')?.textContent).toContain('Confirmamos 1 respuesta.'))
+    expect(document.querySelector('[data-aviso-de-revision]')?.textContent).toContain('Este alumno ya no está en el curso.')
+  })
+
+  it('si la quitada es la última del lote, el aviso igual lo dice', async () => {
+    let n = 0
+    servidor(() => (n++ === 0 ? json({ ok: true, nota: 8 }) : ido()))
+    render(<CortasParaRevisar inicial={[base, beto]} />)
+    fireEvent.click(screen.getByRole('button', { name: /en las 2 de esta pregunta/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, confirmar las 2' }))
+    await waitFor(() => expect(document.querySelector('[data-aviso-de-revision]')?.textContent).toContain('Este alumno ya no está en el curso.'))
+    await waitFor(() => expect(screen.queryByText('Beto Ejemplo')).toBeNull())
+  })
+})

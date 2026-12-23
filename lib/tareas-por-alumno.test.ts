@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { DestinatarioDeAsignacion } from '@/lib/destinatario'
+import { cantidadDeDestinatarios, type DestinatarioDeAsignacion } from '@/lib/destinatario'
 import { contarTareasPorAlumno, entregasPorTarea } from '@/lib/tareas-por-alumno'
 
 const miembros = [
@@ -97,5 +97,15 @@ describe('entregasPorTarea · EQB39.1: las invitaciones sin usar son destinatari
   it('de varios: sólo las invitaciones de su lista', () => {
     expect(de({ soloUserId: null, soloInvitacionId: null, lista: { userIds: ['ana'], invitacionIds: [9] } }, 2)).toBe(2)
     expect(de({ soloUserId: null, soloInvitacionId: null, lista: { userIds: ['ana'], invitacionIds: [] } }, 2)).toBe(1)
+  })
+})
+
+describe('entregasPorTarea · EQB40.2: en una tarea para elegidos, N es el del informe del grupo', () => {
+  it('cuenta todas las invitaciones de la lista, también la que tiene el nombre de un miembro (no figura «sin usar»)', () => {
+    const miembros = [{ classroomId: 1, userId: 'ana' }]
+    const destinatario = { soloUserId: null, soloInvitacionId: null, paraVarios: true, lista: { userIds: ['ana', 'se-fue'], invitacionIds: [9, 11] } }
+    const [t] = entregasPorTarea({ tareas: [{ id: 1, classroomId: 1, titulo: 'T', destinatario }], miembros, entregas: [{ assignmentId: 1, userId: 'ana' }], invitados: [{ classroomId: 1, id: 9 }] })
+    expect(t.de).toBe(cantidadDeDestinatarios(destinatario, ['ana']))
+    expect(t.de).toBe(3)
   })
 })

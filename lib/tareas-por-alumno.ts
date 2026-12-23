@@ -4,7 +4,7 @@
  * destinatarios): la misma regla que la pestaña del grupo (`visibleParaAlumno`).
  */
 
-import { esDelGrupo, visibleParaAlumno, type DestinatarioDeAsignacion } from '@/lib/destinatario'
+import { cantidadDeDestinatarios, esDelGrupo, visibleParaAlumno, type DestinatarioDeAsignacion } from '@/lib/destinatario'
 
 export interface TareaConDestinatario {
   id: number
@@ -45,18 +45,19 @@ export function entregasPorTarea(datos: {
     .map((tarea) => {
       const destinatarios = datos.miembros.filter((m) => m.classroomId === tarea.classroomId && visibleParaAlumno(tarea.destinatario, m.userId))
       const { destinatario } = tarea
-      const sinEntrar = (datos.invitados ?? []).filter(
-        (i) =>
-          i.classroomId === tarea.classroomId &&
-          (esDelGrupo(destinatario) || destinatario.soloInvitacionId === i.id || Boolean(destinatario.lista?.invitacionIds.includes(i.id))),
-      )
+      // EQB40.2 · N es el del informe del grupo: del grupo, los miembros y las invitaciones sin usar; para elegidos,
+      // `cantidadDeDestinatarios` (toda invitación de la lista cuenta, también la que no figura «sin usar»).
+      const delCurso = datos.miembros.filter((m) => m.classroomId === tarea.classroomId).map((m) => m.userId)
+      const de = esDelGrupo(destinatario)
+        ? destinatarios.length + (datos.invitados ?? []).filter((i) => i.classroomId === tarea.classroomId).length
+        : cantidadDeDestinatarios(destinatario, delCurso)
       return {
         id: tarea.id,
         titulo: tarea.titulo,
         grupoId: tarea.classroomId,
         ...(tarea.cerrada === undefined ? {} : { cerrada: tarea.cerrada }),
         entregaron: destinatarios.filter((m) => entregadas.has(`${tarea.id}|${m.userId}`)).length,
-        de: destinatarios.length + sinEntrar.length,
+        de,
       }
     })
     .filter((t) => t.entregaron > 0)
