@@ -1,7 +1,7 @@
 import { sql } from '@/lib/db'
 import { estadoDeInvitacion, hashDelToken, nuevoTokenDeInvitacion, venceElDe, type RolEnInstitucion } from '@/lib/instituciones'
 import { institucionesDisponibles, MAXIMO_DE_INVITACIONES_VIGENTES } from '@/lib/instituciones-server'
-import { CONSENTIMIENTO_CURSO_VERSION } from '@/lib/cursos-institucion'
+import { CONSENTIMIENTO_CURSO_VERSION, CONSENTIMIENTO_CURSO_VERSION_COORDINACION } from '@/lib/cursos-institucion'
 import { cursosDisponibles } from '@/lib/cursos-institucion-server'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
@@ -154,8 +154,9 @@ export async function cursosDeLasDocentes(institucionId: number): Promise<Cursos
                COUNT(*) FILTER (
                  WHERE u.is_guest = FALSE
                    AND t.compartir_con_profe = TRUE AND (t.retirado_en IS NULL OR t.compartido_en > t.retirado_en)
-                   AND t.consentimiento_version = ${CONSENTIMIENTO_CURSO_VERSION}
-                   AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion'))
+                   AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
+                     AND CASE WHEN m.rol = 'coordinacion' THEN t.consentimiento_version = ${CONSENTIMIENTO_CURSO_VERSION_COORDINACION}
+                              ELSE t.consentimiento_version = ${CONSENTIMIENTO_CURSO_VERSION} END)
                    AND EXISTS (SELECT 1 FROM programas_compartidos p WHERE p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado')
                )::int AS comparten
         FROM teacher_programs t

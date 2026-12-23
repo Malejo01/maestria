@@ -274,12 +274,12 @@ export function armarVistaDeCoordinacion(
   }
 }
 
-/** ¿Quién puede qué? Función pura para que la regla tenga un solo lugar y tests. */
-/** E11 · Arman cursos del instituto las docentes y también la coordinación que da clases. Las consultas de lib/cursos-institucion-server.ts repiten la condición en el SQL. */
+/** E11 · Arman cursos del instituto las docentes y también la coordinación que da clases. Las consultas de los cursos repiten la condición en el SQL. */
 export function puedeDarCursos(rol: RolEnInstitucion | null | undefined): boolean {
   return rol === 'docente' || rol === 'coordinacion'
 }
 
+/** ¿Quién puede qué? Función pura para que la regla tenga un solo lugar y tests. */
 export function puedeVerLaCoordinacion(rol: RolEnInstitucion | null | undefined): boolean {
   return rol === 'coordinacion'
 }
