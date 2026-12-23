@@ -761,6 +761,8 @@ export const MIGAS = {
   grupo: 'Grupo',
   /** La miga del grupo del docente particular (su grupo es su link). */
   link: 'Tu link',
+  /** EQB35.2 · Mientras no se conoce la modalidad. */
+  sinModalidad: 'Volver al listado',
   /** Mientras la ficha todavía no trajo el nombre. */
   ficha: 'Ficha',
 } as const
@@ -1820,6 +1822,8 @@ export const CONTADORES = {
 /** L4: la pestaña Mis grupos, al lado de Mis alumnos. */
 export const MIS_GRUPOS = {
   cargando: 'Buscando tus grupos…',
+  /** EQB35.2 · Mientras no se conoce la modalidad. */
+  cargandoSinModalidad: 'Buscando tu listado…',
   queCargamos: 'tus grupos',
   /** AG2 · La acción de la barra del docente de curso. */
   agregarCorto: '+ Grupo',
@@ -2226,6 +2230,13 @@ export const PAGINA_DEL_GRUPO = {
   mas: 'Más acciones del grupo',
   /** EQB19.1b · La cabecera de la particular, que no tiene grupos. */
   masParticular: 'Más acciones de la materia',
+  /** EQB35.2 · Mientras no se conoce la modalidad: ni «grupo», ni «curso», ni «materia». */
+  sinModalidad: {
+    mas: 'Más acciones',
+    cargando: 'Buscando el seguimiento…',
+    queCargamos: 'el seguimiento',
+    pestanas: 'Secciones',
+  },
   cargandoParticular: 'Buscando el seguimiento de tus alumnos…',
   queCargamosParticular: 'el seguimiento de tus alumnos',
   cerradoParticular: 'Materia cerrada: tus alumnos ya no ven las tareas.',
@@ -2338,8 +2349,8 @@ export const PAGINA_DEL_GRUPO = {
     copiados: (n: number) => (n === 1 ? '1 alumno ahora también está en este grupo.' : `${n} alumnos ahora también están en este grupo.`),
     copiadosParticular: (n: number) => (n === 1 ? '1 alumno ahora también está en esta materia.' : `${n} alumnos ahora también están en esta materia.`),
     pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. «Entró con su nombre» quiere decir que entró sin cuenta.',
-    /** EQB34.1 · Particular: las sueltas no tienen columna en pantalla ni en la hoja. */
-    sueltas: 'Las tareas que mandaste a alumnos sueltos se cuentan en Tareas hechas y se ven en la ficha de cada alumno.',
+    /** EQB34.1 y EQB35.2 · Particular: las sueltas no tienen columna en pantalla ni en la hoja. Va en la hoja impresa, que puede llegar a la familia: no le habla a la docente. */
+    sueltas: 'Las tareas enviadas a un solo alumno se cuentan en «Tareas hechas».',
     sueltasEnPantalla: 'Las tareas que mandaste a alumnos sueltos se cuentan en Tareas hechas y se ven en la ficha de cada alumno: tocá ese número. «Descargar notas» trae una columna por cada una.',
     verCuales: (n: number, nombre: string) => `${n}: ver en la ficha cuáles hizo ${nombre}`,
     columnas: ['Alumno', 'Entró con cuenta', 'Tareas hechas', 'Promedio de tareas', 'Mejor tarea', 'Tareas aprobadas', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
@@ -2879,6 +2890,8 @@ export const MI_PROGRESO = {
   /** EQB34.2 · Las mismas palabras que el resultado (`PANTALLA_DE_RESULTADOS`), para una sola respuesta. */
   esperaATuDocente: 'Espera que tu docente la corrija',
   quedoSinCalificar: 'Quedó sin calificar',
+  /** EQB35.2 · La fila de una tarea con cortas pendientes: los aciertos son solo sobre las calificadas. */
+  sobreCalificadas: (aciertos: number, calificadas: number) => `${aciertos}/${calificadas} ${calificadas === 1 ? 'calificada' : 'calificadas'}`,
   titulo: 'Mi progreso',
   /** BO3 · La docente revisó esta respuesta corta y cambió (o confirmó) lo que dijo la IA. */
   revisadaPorTuProfe: 'Revisada por tu profe',
@@ -6717,6 +6730,8 @@ export const CARGANDO = {
   panelDelDocente: 'Cargando tu espacio de docente…',
   grupo: 'Cargando el grupo…',
   grupoParticular: 'Cargando la materia…',
+  /** EQB35.2 · La espera del servidor, antes de saber la modalidad. */
+  seguimiento: 'Cargando el seguimiento…',
   ficha: 'Cargando la ficha del alumno…',
   historial: 'Cargando tu progreso…',
   intentos: 'Cargando tus intentos…',

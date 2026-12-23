@@ -111,3 +111,18 @@ describe('EQB34.1 · las tareas sueltas en la hoja de la particular', () => {
     expect(screen.queryByText(PAGINA_DEL_GRUPO.planilla.sueltas) !== null).toBe(dice)
   })
 })
+
+describe('EQB35.2 · la hoja no le habla a la docente: puede ir a la familia', () => {
+  afterEach(() => {
+    cleanup()
+    informe.students = []
+    informe.assignments = []
+  })
+
+  it.each(['particular', 'curso'] as const)('%s', (modalidad) => {
+    informe.students = [{ memberId: 1, userId: 'u1', displayName: 'Ana Prueba', isVerified: true, weakTopics: [], notasPorTarea: { '7': 9 } }]
+    informe.assignments = [{ id: 7, title: 'Suelta', individual: true, submittedCount: 1 }]
+    const { container } = render(<InformeParaImprimir grupoId={4} nombre="Álgebra" materia="Matemática" modalidad={modalidad} />)
+    expect(container.querySelector('article')!.textContent).not.toMatch(/mandaste|tenés|tocá|tus? alumnos?/i)
+  })
+})

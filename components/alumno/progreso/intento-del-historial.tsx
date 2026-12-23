@@ -101,8 +101,11 @@ export function IntentoDelHistorial({
                 <span className={cn('titulo-m block leading-none', aprobado ? 'text-logrado' : 'text-flojo')}>
                   {notaConEscala(intento.score)}
                 </span>
-                <span className="nota text-texto-suave">
-                  {intento.correct_answers}/{calificadas || intento.total_questions}
+                {/* EQB35.2 · Con cortas pendientes, el «2/3» dice de qué es. */}
+                <span className="nota whitespace-nowrap text-texto-suave">
+                  {calificadas > 0 && calificadas < intento.total_questions
+                    ? MI_PROGRESO.sobreCalificadas(aciertos, calificadas)
+                    : `${intento.correct_answers}/${calificadas || intento.total_questions}`}
                 </span>
               </>
             )}

@@ -12,7 +12,7 @@ const RAIZ = join(__dirname, '..')
 /** Rutas pesadas: ellas o una carpeta de arriba (hasta `app/(app)` o `app/admin`) tienen su `loading.tsx` con etiqueta propia. */
 const RUTAS_PESADAS: Record<string, string> = {
   'app/(app)/teacher': 'panelDelDocente',
-  'app/(app)/teacher/grupos/[id]': 'grupo',
+  'app/(app)/teacher/grupos/[id]': 'seguimiento',
   'app/(app)/teacher/alumnos/[userId]': 'ficha',
   'app/(app)/history': 'historial',
   'app/(app)/autodidacta': 'materiaPropia',

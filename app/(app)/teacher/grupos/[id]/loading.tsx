@@ -3,5 +3,5 @@ import { CARGANDO } from '@/lib/textos'
 
 /** LS368 · Lo que se ve al instante mientras el servidor arma esta pantalla (el esqueleto del sistema, con su propia etiqueta). */
 export default function CargandoGrupo() {
-  return <EsqueletoDePantalla etiqueta={CARGANDO.grupo} />
+  return <EsqueletoDePantalla etiqueta={CARGANDO.seguimiento} />
 }

@@ -37,8 +37,10 @@ describe.each(QUIENES)('%s', (_quien, dibujar) => {
   ])('%s: ni «Mal», ni «Correcta:», ni explicar', (_n, respuesta) => {
     dibujar(respuesta, tarea)
     expect(screen.queryByRole('img', { name: MI_PROGRESO.mal })).toBeNull()
-    expect(screen.getByRole('img', { name: MI_PROGRESO.esperaATuDocente })).toBeTruthy()
+    // EQB35.2 · Se lee una sola vez: la línea visible; el reloj es decorativo.
     expect(screen.getByText(MI_PROGRESO.esperaATuDocente)).toBeTruthy()
+    expect(screen.queryByRole('img', { name: MI_PROGRESO.esperaATuDocente })).toBeNull()
+    expect(document.querySelector(`[aria-label="${MI_PROGRESO.esperaATuDocente}"]`)).toBeNull()
     expect(screen.getByText(/^Tu respuesta/).textContent).toContain('luna')
     expect(screen.queryByText(/Correcta:/)).toBeNull()
     expect(screen.queryByRole('button', { name: /Explic/i })).toBeNull()
@@ -61,7 +63,12 @@ describe('la fila del intento cuenta los aciertos sobre las calificadas', () => 
   const fila = (i: QuizAttempt) => render(<ul><IntentoDelHistorial intento={i} Icono={() => null} fecha="hoy" abierto={false} alAlternar={() => {}}>{null}</IntentoDelHistorial></ul>)
   it('tarea con dos en espera', () => {
     fila(tarea)
-    expect(screen.getByText('2/3')).toBeTruthy()
+    expect(screen.getByText('2/3 calificadas')).toBeTruthy()
+  })
+  it('EQB35.2 · sin pendientes, la fila queda como siempre', () => {
+    fila({ ...tarea, incorrect_answers: 3 })
+    expect(screen.getByText('2/5')).toBeTruthy()
+    expect(screen.queryByText(/calificadas/)).toBeNull()
   })
   it('práctica con dos en espera', () => {
     fila(practica)

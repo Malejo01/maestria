@@ -412,3 +412,30 @@ describe('EQB34.1 · el informe llega antes que el plan', () => {
     expect(etiqueta.parentElement!.querySelector('dd')!.textContent).toBe('3')
   })
 })
+
+describe('EQB35.2 · sin el plan todavía, no se supone curso ni grupo', () => {
+  it('no dice «Cursos», «grupo», «curso» ni «invitados»; cuando llega, sí', async () => {
+    let soltar = () => {}
+    const plan = new Promise<Response>((resolver) => {
+      soltar = () => resolver(new Response(JSON.stringify({ plan: { modalidad: 'particular' }, renovar: null })))
+    })
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return plan
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        if (url.endsWith('/practica-invitados')) return new Response(JSON.stringify({ disponible: true, activa: false }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: null }))
+      }),
+    )
+    const { container } = render(<PaginaDelGrupo grupo={{ ...grupo, nombre: 'Física', estado: 'closed' }} pestana="alumnos" nuevo />)
+    await act(async () => new Promise<void>((r) => setTimeout(r, 20)))
+    const leido = () => [container.textContent, ...[...container.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))].join(' | ')
+    expect(leido()).not.toMatch(/grupo|curso|invitado/i)
+    expect(screen.getByText(PAGINA_DEL_GRUPO.sinModalidad.cargando)).toBeTruthy()
+    await act(async () => soltar())
+    expect(await screen.findByText(PAGINA_DEL_GRUPO.cerradoParticular)).toBeTruthy()
+    expect(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.reabrirParticular })).toBeTruthy()
+  })
+})
