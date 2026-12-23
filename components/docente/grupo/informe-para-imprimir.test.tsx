@@ -85,4 +85,10 @@ describe('EQB33.2 · temas y tareas programadas en el papel', () => {
     expect(screen.queryByText('Fracciones')).toBeNull()
     expect(screen.getByRole('cell', { name: 'Abre el 25/12' })).toBeTruthy()
   })
+
+  it('EQB33.2b · sin respuestas todavía no afirma que no hay temas flojos', () => {
+    render(<InformeParaImprimir grupoId={4} nombre="3.º A" materia="Matemática" modalidad="curso" />)
+    expect(screen.getByText('Todavía no hay respuestas para ver los temas.')).toBeTruthy()
+    expect(screen.queryByText('Ningún tema flojo.')).toBeNull()
+  })
 })

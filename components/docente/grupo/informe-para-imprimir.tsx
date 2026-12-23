@@ -99,7 +99,7 @@ export function InformeParaImprimir({
           <section className="flex flex-col gap-2 break-inside-avoid">
             <h2 className="titulo-m break-after-avoid">{temas}</h2>
             {flojos.length === 0 ? (
-              <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
+              <p className="cuerpo-s text-texto-suave">{(informe?.topics ?? []).length === 0 ? T.sinDatosDeTemas : T.sinTemas}</p>
             ) : (
               <Tabla etiqueta={temas} filas={[[...T.temasColumnas], ...flojos]} />
             )}

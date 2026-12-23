@@ -2041,6 +2041,8 @@ export const INFORME_IMPRESO = {
   temasParticular: 'Temas flojos de la materia',
   temasColumnas: ['Tema', 'Aciertos', 'Alumnos'],
   sinTemas: 'Ningún tema flojo.',
+  /** EQB33.2b · Sin respuestas todavía no se puede decir que no hay temas flojos. */
+  sinDatosDeTemas: 'Todavía no hay respuestas para ver los temas.',
   tareas: 'Tareas',
   tareasColumnas: ['Tarea', 'La hicieron'],
   sinTareas: 'Todavía no hay tareas mandadas.',
