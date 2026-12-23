@@ -36,6 +36,8 @@ export function TareaImpresa({ titulo, materia, preguntas }: { titulo: string; m
           <div className="cuerpo-s mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
             <span className="font-semibold">{T.alumno}</span>
             <span className="border-b border-borde-fuerte">&nbsp;</span>
+            <span className="font-semibold">{T.curso}</span>
+            <span className="border-b border-borde-fuerte">&nbsp;</span>
             <span className="font-semibold">{T.fecha}</span>
             <span className="border-b border-borde-fuerte">&nbsp;</span>
           </div>

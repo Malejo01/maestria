@@ -5346,6 +5346,7 @@ export const TAREA_IMPRESA = {
   imprimir: 'Imprimir o guardar en PDF',
   ayuda: 'Se imprime la hoja para el alumno y, en otra hoja, la clave con las respuestas. En el celular, elegí "Compartir" o "Guardar como PDF" en el menú de imprimir.',
   alumno: 'Nombre y apellido',
+  curso: 'Curso',
   fecha: 'Fecha',
   hojaDocente: 'Clave de respuestas · para el docente',
   noEntregar: 'No se entrega a los alumnos.',
@@ -8107,12 +8108,17 @@ export const BORRADOR_LOCAL = {
   descartar: 'Descartar',
 } as const
 
-/** EQB29.3 (H7) · Materia nueva con un borrador sin decidir: se pregunta antes de mostrar los pasos. */
+/** EQB29.3 (H7) · Con un borrador sin decidir (materia nueva, o al editar desde EQB30.1) se pregunta antes de mostrar los pasos. */
 export const BORRADOR_AL_ABRIR = {
   titulo: (fecha: string) => `Dejaste una materia sin terminar el ${fecha}`,
   detalle: 'Quedó guardada solo en este dispositivo. Si empezás de nuevo, se borra.',
   seguir: 'Seguir donde quedé',
   empezar: 'Empezar de nuevo',
+  /** EQB30.1 · Al editar, «Empezar de nuevo» vuelve a lo que la materia ya tiene guardado. */
+  editar: {
+    titulo: (fecha: string) => `Dejaste cambios sin guardar en esta materia el ${fecha}`,
+    detalle: 'Quedaron guardados solo en este dispositivo. Si empezás de nuevo, se borran y la materia queda como estaba guardada.',
+  },
 } as const
 
 /** EQB29.3 (H11) · En Armar, cuando quedó una tarea en «Sin terminar». */

@@ -219,3 +219,38 @@ describe('Bienvenida · LS122 · «el código está incompleto» se anuncia en u
     expect(document.querySelector('[role="status"]')).toBe(region)
   })
 })
+
+describe('Bienvenida · EQB30.1 (H14), recargar en «¿Cómo das clases?»', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('elegir «Soy docente» deja el paso en la URL y al recargar sigue ahí', async () => {
+    window.history.replaceState(null, '', '/?ref=prueba')
+    const { unmount } = render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: /Soy docente/ }))
+    await screen.findByText('¿Cómo das clases?')
+    expect(window.location.search).toBe('?ref=prueba&paso=modalidad')
+    expect(localStorage.length).toBe(0)
+    unmount()
+
+    render(<Bienvenida />)
+    expect(await screen.findByText('¿Cómo das clases?')).toBeTruthy()
+    expect(cuerpos).toEqual([])
+  })
+
+  it('al guardar se saca el paso de la URL', async () => {
+    window.history.replaceState(null, '', '/?paso=modalidad')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('radio', { name: /Doy clases en un curso/ }))
+    await waitFor(() => expect(window.location.search).toBe(''))
+    expect(cuerpos).toContainEqual({ role: 'DOCENTE', modalidad: 'curso' })
+  })
+
+  it('si el guardado falla vuelve a «¿Cómo entrás?» sin el paso en la URL', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
+    window.history.replaceState(null, '', '/?paso=modalidad')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('radio', { name: /Doy clases en un curso/ }))
+    expect(await screen.findByText('¿Cómo entrás?')).toBeTruthy()
+    expect(window.location.search).toBe('')
+  })
+})

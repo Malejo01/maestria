@@ -52,6 +52,7 @@ const NO_ES_PANTALLA: Record<string, string> = {
   'entró con su nombre': 'se arma con el nombre de quien entró',
   'práctica parcial': 'ejemplo de título que escribe la persona',
   'apellido, nombre': 'ejemplo de formato de lo que se pega',
+  'usar el plan oficial de salta': 'se arma con la provincia cargada (CAMINOS_TEMARIO.curriculum.titulo)',
   'es una materia de': 'se arma con el área (ES.esUnaMateriaDe)',
   'nos parece que es una materia de': 'se arma con el área (ES.nosParece)',
   'armar las 3 prácticas': 'ejemplo con número («Armar las ${n} prácticas»)',

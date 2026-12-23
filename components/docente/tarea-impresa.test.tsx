@@ -22,6 +22,8 @@ describe('TareaImpresa (AP2)', () => {
     expect(hojas).toHaveLength(2)
     const [alumno, clave] = hojas
     expect(alumno.textContent).toContain(T.alumno)
+    // EQB30.1 (H13): como en la de temas A y B.
+    expect(alumno.textContent).toContain(`${T.alumno}\u00a0${T.curso}\u00a0${T.fecha}`)
     expect(alumno.textContent).toContain(T.fecha)
     expect(alumno.textContent).toContain('1.')
     expect(alumno.textContent).toContain('2.')
