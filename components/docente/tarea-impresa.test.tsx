@@ -35,6 +35,20 @@ describe('TareaImpresa (AP2)', () => {
     expect(clave.textContent).toContain('B. 8')
   })
 
+  it('EQB30.1b · con clases particulares no hay renglón «Curso»; en un curso o sin dato, sí', () => {
+    const hoja = (modalidad?: 'particular' | 'curso' | null) => {
+      const { container, unmount } = render(<TareaImpresa titulo="x" materia="y" preguntas={preguntas} modalidad={modalidad} />)
+      const texto = container.querySelector('[data-hoja-del-alumno] header')!.textContent!
+      unmount()
+      return texto
+    }
+    expect(hoja('particular')).not.toContain(T.curso)
+    expect(hoja('particular')).toContain(T.fecha)
+    expect(hoja('curso')).toContain(T.curso)
+    expect(hoja(null)).toContain(T.curso)
+    expect(hoja()).toContain(T.curso)
+  })
+
   it('la interfaz no sale en el papel', () => {
     render(<TareaImpresa titulo="x" materia="y" preguntas={preguntas} />)
     expect(screen.getByRole('button', { name: T.imprimir }).parentElement!.className).toContain('print:hidden')

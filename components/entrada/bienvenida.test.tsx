@@ -245,6 +245,15 @@ describe('Bienvenida · EQB30.1 (H14), recargar en «¿Cómo das clases?»', () 
     expect(cuerpos).toContainEqual({ role: 'DOCENTE', modalidad: 'curso' })
   })
 
+  it('«Volver» deja en «¿Cómo entrás?», sin el paso en la URL y sin guardar nada', async () => {
+    window.history.replaceState(null, '', '/?paso=modalidad')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.volver }))
+    expect(await screen.findByText('¿Cómo entrás?')).toBeTruthy()
+    expect(window.location.search).toBe('')
+    expect(cuerpos).toEqual([])
+  })
+
   it('si el guardado falla vuelve a «¿Cómo entrás?» sin el paso en la URL', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
     window.history.replaceState(null, '', '/?paso=modalidad')

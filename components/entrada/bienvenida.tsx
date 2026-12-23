@@ -281,6 +281,8 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
               {error}
             </p>
           )}
+          {/* EQB30.1b: la salida de quien tocó «Soy docente» por error (al recargar se queda acá). */}
+          <div className="mt-1">{volver('rol')}</div>
         </Aparecer>
       )}
 

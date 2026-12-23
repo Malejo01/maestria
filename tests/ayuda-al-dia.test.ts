@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import ts from 'typescript'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { CAMINOS_TEMARIO } from '@/lib/textos'
 
 /**
  * LS461 · La ayuda (`content/ayuda/*.md`) no puede citar un botón, un título o un aviso que ya no existe en la app.
@@ -75,6 +76,10 @@ const existe = (c: string) => {
 }
 
 describe('LS461 · la ayuda cita textos que existen', () => {
+  it('EQB30.1b · «Cargar el programa» nombra el plan oficial igual que el botón (la provincia sale de los datos)', () => {
+    expect(readFileSync(join(RAIZ, 'content/ayuda/cargar-el-programa.md'), 'utf8')).toContain(CAMINOS_TEMARIO.curriculum.titulo)
+  })
+
   it('cada negrita y cada «cita» sale de lib/textos.ts o está en la lista de lo que no es pantalla', () => {
     const faltan = guias.flatMap((g) => g.citas.filter((c) => !existe(c) && !NO_ES_PANTALLA[norm(c)]).map((c) => `${g.archivo}: ${c}`))
     expect(faltan).toEqual([])
