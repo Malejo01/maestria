@@ -333,7 +333,13 @@ export function AgregarAlumno({
         className={`max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto rounded-lg border-borde ${bloqueo ? 'sm:max-w-[560px]' : 'sm:max-w-[480px]'}`}
       >
         {bloqueo ? (
-          <PantallaDeLimite bloqueo={bloqueo} onVolver={() => setBloqueo(null)} />
+          <PantallaDeLimite
+            bloqueo={bloqueo}
+            // EQB29.1 · El curso elegido o, sin campo, el único abierto de la materia.
+            destino={curso ?? (cursosDeLaMateria.length === 1 ? cursosDeLaMateria[0].id : null)}
+            alIr={() => cerrar(false)}
+            onVolver={() => setBloqueo(null)}
+          />
         ) : listo ? (
           <>
             <DialogTitle className="text-texto">{T.listo.titulo(listo.nombre.split(' ')[0])}</DialogTitle>

@@ -5,7 +5,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { MuroDelTercerAlumno, VistaDelMuro } from './muro-del-tercer-alumno'
 import { esMuroDelTercerAlumno } from './pantalla-de-limite'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
-import { CURSO_POR_LINK } from '@/lib/textos'
+import { CURSO_DEL_ALTA, CURSO_POR_LINK, PLANES_GRATIS, vocabularioDe } from '@/lib/textos'
 import { olvidarLecturas } from '@/lib/pedir-json'
 
 vi.mock('@/components/pagos/resumen-de-pago', () => ({ ResumenDePago: () => <div data-testid="resumen-de-pago" /> }))
@@ -73,7 +73,7 @@ describe('esMuroDelTercerAlumno', () => {
 /** EQB27.1 · En curso el muro no vende el plan Particular: manda el link. */
 describe('MuroDelTercerAlumno según la modalidad', () => {
   const curso = (id: number, name: string, member_count = 0, status = 'open') => ({ id, name, join_code: `COD${id}`, status, member_count })
-  const montar = (modalidad: 'curso' | 'particular', cursos: unknown[] = [curso(1, '3.º A')]) => {
+  const montar = (modalidad: 'curso' | 'particular', cursos: unknown[] = [curso(1, '3.º A')], destino?: number) => {
     olvidarLecturas()
     const pedidos: string[] = []
     vi.stubGlobal('fetch', async (url: string) => {
@@ -83,7 +83,7 @@ describe('MuroDelTercerAlumno según la modalidad', () => {
     render(
       <Dialog open>
         <DialogContent>
-          <MuroDelTercerAlumno cupoGratis={2} precioBloque={15000} modalidad={modalidad} alumnosPorCurso={35} onVolver={vi.fn()} />
+          <MuroDelTercerAlumno cupoGratis={2} precioBloque={15000} modalidad={modalidad} alumnosPorCurso={35} destino={destino} onVolver={vi.fn()} />
         </DialogContent>
       </Dialog>,
     )
@@ -95,14 +95,14 @@ describe('MuroDelTercerAlumno según la modalidad', () => {
     montar('curso')
     expect(screen.getByRole('heading', { name: CURSO_POR_LINK.titulo })).toBeTruthy()
     expect(screen.getByText(CURSO_POR_LINK.texto(2, 35))).toBeTruthy()
-    expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiarDe('3.º A') })).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/Particular|\$/)
     expect(screen.queryByTestId('resumen-de-pago')).toBeNull()
   })
 
   it('curso con un curso que ya recibe por link: ese link; si ninguno, uno por curso con su nombre', async () => {
     montar('curso', [curso(1, '3.º A', 3), { ...curso(2, '3.º B'), recibePorLink: false }, curso(3, 'Viejo', 9, 'closed')])
-    expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiarDe('3.º A') })).toBeTruthy()
     cleanup()
     montar('curso', [curso(1, '3.º A'), curso(2, '3.º B')])
     expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiarDe('3.º A') })).toBeTruthy()
@@ -117,8 +117,31 @@ describe('MuroDelTercerAlumno según la modalidad', () => {
     expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso('3.º A'))).toBeTruthy()
     cleanup()
     montar('curso', [curso(1, '3.º A'), curso(3, 'Viejo', 9, 'closed')])
-    await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })
+    await screen.findByRole('button', { name: CURSO_POR_LINK.copiarDe('3.º A') })
     expect(screen.queryByText(/recibe por link en un solo curso/)).toBeNull()
+  })
+
+  it('EQB29.1 · el curso elegido no recibe: el aviso con el que sí y ningún botón que copie el de otro', async () => {
+    montar('curso', [{ ...curso(1, '3.º A', 3), recibePorLink: true }, { ...curso(2, '3.º B'), recibePorLink: false }], 2)
+    expect(await screen.findByRole('heading', { name: CURSO_DEL_ALTA.sinLinkTitulo('3.º B') })).toBeTruthy()
+    expect(screen.getByText(CURSO_POR_LINK.noRecibe('3.º A', vocabularioDe('curso')))).toBeTruthy()
+    expect(screen.getByRole('link', { name: PLANES_GRATIS.irAPrecios }).getAttribute('href')).toBe('/precios')
+    expect(screen.queryByRole('button', { name: /Copiar el link/ })).toBeNull()
+    expect(screen.queryByText(CURSO_POR_LINK.texto(2, 35))).toBeNull()
+    expect(screen.queryByText(CURSO_POR_LINK.titulo)).toBeNull()
+  })
+
+  it('EQB29.1 · el curso elegido recibe: un solo botón, el de ese curso, con su nombre', async () => {
+    montar('curso', [curso(1, '3.º A'), curso(2, '3.º B')], 2)
+    expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiarDe('3.º B') })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /Copiar el link/ })).toHaveLength(1)
+    expect(screen.getByRole('heading', { name: CURSO_POR_LINK.titulo })).toBeTruthy()
+  })
+
+  it('EQB29.1 · mientras se lee el curso elegido no se promete ningún link', () => {
+    montar('curso', [curso(2, '3.º B')], 2)
+    expect(screen.queryByText(CURSO_POR_LINK.titulo)).toBeNull()
+    expect(screen.getByText(CURSO_DEL_ALTA.buscando)).toBeTruthy()
   })
 
   it('curso sin ningún curso abierto: lo dice', async () => {

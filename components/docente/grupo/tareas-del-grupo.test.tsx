@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 const rapido = () => userEvent.setup({ delay: null })
 import { TareasDelGrupo } from './tareas-del-grupo'
 import type { TareaDelInforme } from './use-informe-del-grupo'
-import { PAGINA_DEL_GRUPO, ASIGNACIONES_INDIVIDUALES, vocabularioDe } from '@/lib/textos'
+import { PAGINA_DEL_GRUPO, ASIGNACIONES_INDIVIDUALES, vocabularioDe, SIN_DESTINATARIOS } from '@/lib/textos'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /**
@@ -759,5 +759,28 @@ describe('TareasDelGrupo · EQB27.2b · vacío sin alumnos', () => {
   ])('mandarSecundario=%s: «Mandar tarea» es principal: %s', (mandarSecundario, principal) => {
     render(<TareasDelGrupo grupoId={4} tareas={[]} alCambiar={vi.fn()} alMandarTarea={vi.fn()} mandarSecundario={mandarSecundario} />)
     expect(screen.getByRole('button', { name: T.vacio.mandar }).className.split(' ').includes('bg-accion')).toBe(principal)
+  })
+})
+
+describe('TareasDelGrupo · EQB29.1: una tarea en un curso sin alumnos', () => {
+  const sinAlumnos = tarea(10, { submittedCount: 0, pendingCount: 0, attemptCount: 0, averageScore: null })
+
+  it('en curso lo dice, sin «0 de 0» ni «Todos la entregaron»', () => {
+    render(<TareasDelGrupo grupoId={4} tareas={[sinAlumnos]} alCambiar={vi.fn()} vocabulario={vocabularioDe('curso')} />)
+    expect(screen.getByText('Todavía no hay alumnos en este curso.')).toBeTruthy()
+    expect(screen.queryByText(T.entregaronDe(0, 0))).toBeNull()
+    expect(screen.queryByText(T.nadieFalta)).toBeNull()
+  })
+
+  it('la particular no habla de curso ni de grupo', () => {
+    render(<TareasDelGrupo grupoId={4} tareas={[sinAlumnos]} alCambiar={vi.fn()} particular />)
+    expect(screen.getByText(SIN_DESTINATARIOS.particular)).toBeTruthy()
+    expect(screen.queryByText(T.nadieFalta)).toBeNull()
+  })
+
+  it('con alumnos que ya entregaron todos, sigue igual', () => {
+    dibujar([tarea(10, { submittedCount: 3, pendingCount: 0 })])
+    expect(screen.getByText(T.entregaronDe(3, 3))).toBeTruthy()
+    expect(screen.getByText(T.nadieFalta)).toBeTruthy()
   })
 })

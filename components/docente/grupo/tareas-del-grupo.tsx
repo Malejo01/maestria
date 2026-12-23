@@ -23,7 +23,7 @@ import { formatDateTime, formatScore } from '@/components/classroom-report-parts
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { pedirJson } from '@/lib/pedir-json'
 import { useOrigen } from '@/hooks/use-origen'
-import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, type Vocabulario } from '@/lib/textos'
+import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, SIN_DESTINATARIOS, type Vocabulario } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { cn } from '@/lib/utils'
@@ -337,7 +337,13 @@ export function TareasDelGrupo({
               <p className="nota text-texto-suave">{tamanoDeTarea(tarea.questionCount)}</p>
             </div>
             <p className="flex flex-wrap gap-2">
-              {/* «Entregaron X de N» ya dice cuántos faltan: con alguien pendiente y la tarea abierta, va con el aviso del token. */}
+              {/* EQB29.1 · Sin destinatarios no hay «0 de 0» que contar ni nadie que la haya entregado. */}
+              {destinatarios === 0 && !sinAbrir ? (
+                <span className="nota text-texto-suave" data-sin-destinatarios>
+                  {particular ? SIN_DESTINATARIOS.particular : SIN_DESTINATARIOS.grupo(v)}
+                </span>
+              ) : (
+              /* «Entregaron X de N» ya dice cuántos faltan: con alguien pendiente y la tarea abierta, va con el aviso del token. */
               <span
                 className={
                   tarea.pendingCount > 0 && !cerrada && !sinAbrir
@@ -347,12 +353,13 @@ export function TareasDelGrupo({
               >
                 {sinAbrir && tarea.opensAt ? T.programadaAbre(diaYMes(tarea.opensAt)) : T.entregaronDe(tarea.submittedCount, destinatarios)}
               </span>
+              )}
               {cerrada && <span className="nota rounded-sm border border-borde px-2 py-0.5 text-texto">{T.cerrada}</span>}
             </p>
             {esDiagnostico && !cerrada && <p className="nota text-texto-suave">{T.seCierraDesdeDiagnosticos}</p>}
             {/* AO7: con la tarea ya cerrada o vencida no se recuerda lo que ya no se puede hacer. */}
             {/* EQB9.3 · Una tarea que todavía no abrió no tiene a nadie «faltando». */}
-            {!sinAbrir && (
+            {!sinAbrir && destinatarios > 0 && (
             <div ref={faltanDeEntrada === tarea.id ? quienFaltaRef : undefined} className="scroll-mt-24" data-quien-falta-de={tarea.id}>
               <QuienFalta
                 key={`${tarea.id}-${tarea.submittedCount}-${cerrada}`}
