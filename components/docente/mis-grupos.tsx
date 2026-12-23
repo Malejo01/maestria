@@ -146,15 +146,14 @@ export function MisGrupos({
     setProgramaId(null)
   }
   const cerrados = grupos.filter((g) => g.status === 'closed')
+  // EQB29.2b · Curso sin cursos abiertos: «Crear curso» es la acción del vacío y no se repite arriba.
+  const crearEnElVacio = modalidad === 'curso' && todosLosAbiertos.length === 0
+  const crearGrupo = <CrearGrupo materias={materias} modalidad={modalidad} abrirAlMontar={abrirCrear} />
 
   return (
     <div className="flex flex-col gap-4">
       {/* EQB23.1 · La particular no crea cursos: ni botón ni hueco. */}
-      {modalidad !== 'particular' && (
-        <div className="flex justify-end">
-          <CrearGrupo materias={materias} modalidad={modalidad} abrirAlMontar={abrirCrear} />
-        </div>
-      )}
+      {modalidad !== 'particular' && !crearEnElVacio && <div className="flex justify-end">{crearGrupo}</div>}
 
       {error && (
         <p className="nota text-flojo" role="alert">
@@ -225,9 +224,13 @@ export function MisGrupos({
           titulo={modalidad === 'particular' ? T.particular.vacio.titulo : v(T.vacio.titulo)}
           detalle={modalidad === 'particular' ? T.particular.vacio.detalle : modalidad === 'curso' ? EMPEZAR_CON_UN_CURSO.vacioDeCursos : T.vacio.detalle}
           accion={
-            <Boton asChild>
-              <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" data-recorrido="alumno">{T.vacio.agregar}</Link>
-            </Boton>
+            crearEnElVacio ? (
+              crearGrupo
+            ) : (
+              <Boton asChild>
+                <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" data-recorrido="alumno">{T.vacio.agregar}</Link>
+              </Boton>
+            )
           }
         />
       ) : (

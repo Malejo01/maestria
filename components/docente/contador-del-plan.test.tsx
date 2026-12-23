@@ -153,9 +153,9 @@ describe('EQB29.2 · el contador de un curso no parece un error', () => {
   it.each([
     ['curso lleno', { alumnos: 37, lugares: { particulares: 2, curso: 35 } }],
     ['pasado por nombre', { alumnos: 4, lugares: { particulares: 3, curso: 1 } }],
-  ])('curso, %s: mantiene el aviso y no suma el link', (_n, p) => {
+  ])('curso, %s: mantiene el aviso y suma «Ver qué incluye»', (_n, p) => {
     expect(dibujar({ modalidad: 'curso', ...p }).className).toContain('text-flojo')
-    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Ver qué incluye' }).getAttribute('href')).toBe('/precios')
   })
 
   it('particular: como estaba', () => {

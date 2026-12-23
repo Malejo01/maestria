@@ -11,7 +11,7 @@ import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/
  * Mientras lee, dice «Buscando tus grupos…». Fetch simulado, datos ficticios.
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
-vi.mock('./grupo/crear-grupo', () => ({ CrearGrupo: () => null }))
+vi.mock('./grupo/crear-grupo', () => ({ CrearGrupo: () => <button type="button">Crear curso</button> }))
 
 afterEach(async () => {
   cleanup()
@@ -138,14 +138,24 @@ describe('MisGrupos · LS95b · sesión vencida', () => {
 })
 
 describe('EQB29.2 · el vacío de «Mis cursos»', () => {
-  it('curso: invita a crear el primero', async () => {
+  it('curso: invita a crear el primero, con «Crear curso» como único botón', async () => {
     simular([])
     render(<MisGrupos materias={[]} modalidad="curso" />)
     expect(await screen.findByText('Creá tu primer curso y pasales el link.')).toBeTruthy()
+    const botones = screen.getAllByRole('button', { name: 'Crear curso' })
+    expect(botones).toHaveLength(1)
+    expect(botones[0].closest('[data-estado-vacio]')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: MIS_GRUPOS.vacio.agregar })).toBeNull()
   })
   it('sin modalidad: como estaba', async () => {
     simular([])
     render(<MisGrupos materias={[]} />)
     expect(await screen.findByText(MIS_GRUPOS.vacio.detalle)).toBeTruthy()
+    expect(screen.getByRole('link', { name: MIS_GRUPOS.vacio.agregar })).toBeTruthy()
+  })
+  it('particular: su vacío, sin cambios de botón', async () => {
+    simular([])
+    render(<MisGrupos materias={[]} modalidad="particular" />)
+    expect(await screen.findByRole('link', { name: MIS_GRUPOS.vacio.agregar })).toBeTruthy()
   })
 })

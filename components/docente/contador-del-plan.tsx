@@ -82,7 +82,8 @@ export function ContadorDelPlan({ datos }: { datos: PlanDelPanel | null }) {
   const contador = contadorDelPlan(datos)
   if (!contador) return null
   // AC3: naranja sólo en el tope.
-  const verPlanes = !contador.lleno && datos?.plan.estado === 'gratis' && datos.plan.modalidad === 'curso'
+  // EQB29.2b · También en el tope: es cuando más sirve.
+  const verPlanes = datos?.plan.estado === 'gratis' && datos.plan.modalidad === 'curso'
   return (
     <p className={`nota ${contador.lleno ? 'font-semibold text-flojo' : 'text-texto-suave'}`} aria-live="polite" data-lleno={contador.lleno ? 'si' : 'no'}>
       {contador.texto}
