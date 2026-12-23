@@ -562,7 +562,7 @@ describe('COM5 · el tope mensual del básico', () => {
       pase: true,
       motivo: 'tope_basico',
       renuevaEl: '2027-02-01',
-      error: 'Ya hiciste 4 prácticas gratis de este mes en esta materia. Tenés 4 más el 1 de febrero, o seguí ahora con un pase.',
+      error: 'Ya hiciste 4 prácticas gratis de este mes en esta materia. El 1 de febrero tenés 4 más, o seguí ahora con un pase.',
     })
     expect(h.guardAiCall).not.toHaveBeenCalled()
     expect(h.generateQuiz).not.toHaveBeenCalled()
