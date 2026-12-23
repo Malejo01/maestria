@@ -22,7 +22,7 @@ import Link from 'next/link'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
-import { MIS_TAREAS as T } from '@/lib/textos'
+import { MIS_TAREAS as T, vocabularioDe, type Vocabulario } from '@/lib/textos'
 
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
@@ -400,9 +400,9 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                             {materiaDeTarea(quiz)} · {T.preguntas(quiz.questionCount)} · {T.modo[quiz.mode]}
                           </p>
                           <TemasDeTarea temas={quiz.selectedTopics.map((topic) => topic?.name)} />
-                          {lineaDeEnvio(quiz.mandadas, ahora) && (
+                          {lineaDeEnvio(quiz.mandadas, ahora, vocabularioDe(planDelDocente?.plan?.modalidad)) && (
                             <p className="cuerpo-s mt-1 text-texto" data-mandada-a>
-                              {lineaDeEnvio(quiz.mandadas, ahora)}
+                              {lineaDeEnvio(quiz.mandadas, ahora, vocabularioDe(planDelDocente?.plan?.modalidad))}
                             </p>
                           )}
                           {/* EQB1.2 · Una tarea mandada se sigue desde su tarjeta: lleva a «Quién hizo» de esa tarea. */}
@@ -607,8 +607,8 @@ function OlvidarAprobadasAlMandar({ quiz }: { quiz: TeacherQuiz }) {
 }
 
 /** EQB17.3 · «Mandada a…», o «Cerrada…» cuando ya cerró en TODOS los envíos (con uno abierto o sin límite, sigue «Mandada a…»). */
-function lineaDeEnvio(mandadas: MandadaA[] | undefined, ahora: Date): string | null {
-  const linea = lineaMandada(mandadas, ahora)
+function lineaDeEnvio(mandadas: MandadaA[] | undefined, ahora: Date, v: Vocabulario): string | null {
+  const linea = lineaMandada(mandadas, ahora, v)
   if (!linea || !mandadas?.every((m) => estaCerrada({ dueAt: m.hasta }, ahora.getTime()))) {
     // EQB26.2 · La materia de la particular sin nadie (ni alumnos ni invitaciones): no está «mandada» a ninguna persona.
     // Solo si la línea es la de «Mandada a {materia}»: la programada conserva la suya.
@@ -618,7 +618,7 @@ function lineaDeEnvio(mandadas: MandadaA[] | undefined, ahora: Date): string | n
   }
   // Solo a grupos enteros se dice «en»; con alumnos sueltos (o la materia de la particular) se conserva a quiénes.
   const aGruposEnteros = mandadas.every((m) => m.alumnos === null && !(m.oculto && (m.total ?? 0) > 0))
-  return aGruposEnteros ? T.cerradaEn(mandadas.map((m) => m.grupo)) : T.cerradaMandada(linea)
+  return aGruposEnteros ? T.cerradaEn(mandadas.map((m) => m.grupo), v) : T.cerradaMandada(linea)
 }
 
 /**

@@ -255,6 +255,20 @@ describe('CG6 · «Mandada a…» en Guardadas', () => {
     expect(screen.getByText('Mandada a 3 alumnos')).toBeTruthy()
   })
 
+  it('EQB29.2 · con el plan de curso leído, «Mandada a 2 cursos»; los nombres no cambian', async () => {
+    olvidarLecturas()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ plan: { modalidad: 'curso', alumnos: 12 } }), { status: 200 })))
+    try {
+      await act(async () => {
+        con([grupo(1, '3.º B'), grupo(2, '2.º A')])
+      })
+      expect(await screen.findByText('Mandada a 2 cursos: 3.º B, 2.º A')).toBeTruthy()
+    } finally {
+      vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+      olvidarLecturas()
+    }
+  })
+
   it('tres grupos nombra los dos primeros y «+1»; el texto va en el color de lectura', () => {
     con([grupo(1, '3.º B'), grupo(2, '2.º A'), grupo(3, '1.º C')])
     const linea = screen.getByText('Mandada a 3 grupos: 3.º B, 2.º A y +1')
