@@ -161,14 +161,26 @@ describe('O6 · vinculoConPrograma', () => {
     expect(v.rationale).toBe('2 de los 3 temas de esta unidad están en Unidad 5 — Funciones.')
   })
 
+  it('EQB22.3 · con un solo tema no dice «1 de los 1 temas»', () => {
+    const v = vinculoConPrograma('Álgebra y Funciones', ['Función lineal'], programa)
+    expect(v.rationale).toBe('El único tema de esta unidad está en Unidad 5 — Funciones.')
+  })
+
   it('sin temas en común, no está en el programa', () => {
     const v = vinculoConPrograma('Geometría y Medida', ['Cónicas'], programa)
     expect(v.programUnit).toBeNull()
-    expect(v.rationale).toContain('no aparecen en el programa de Matemática')
+    expect(v.rationale).toContain('no aparecen en el temario de Matemática')
   })
 
   it('una unidad que se llama igual cuenta aunque los temas difieran', () => {
     const v = vinculoConPrograma('Teoría de Conjuntos', ['Conjuntos numéricos'], { materia: 'M', unidades: [{ nombre: 'Teoría de conjuntos', temas: [] }] })
     expect(v.programUnit).toBe('Teoría de conjuntos')
+    expect(v.rationale).toBe('El temario de M tiene una unidad con el mismo nombre.')
+  })
+
+  it('EQB22.3 · los motivos dicen «temario», no «programa»', () => {
+    const motivos = [...Object.values(DIAGNOSTIC_UNIT_PROGRAM_MAP), programLinkFor('Otra')].map((l) => l.rationale)
+    for (const motivo of motivos) expect(motivo).not.toMatch(/programa/i)
+    expect(programLinkFor('Otra').rationale).toBe('Esta unidad no está mapeada contra el temario de la materia.')
   })
 })

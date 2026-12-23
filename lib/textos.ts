@@ -1065,6 +1065,45 @@ export const DIAGNOSTICO = {
     prepara: (unidad: string) => `Prepara: ${unidad}`,
     escritasSinContar: (n: number) => `+ ${n} de respuesta escrita, sin contar por el problema técnico.`,
   },
+  /** EQB22.3 · Las etiquetas y los motivos que arma `lib/diagnostic-report.ts` y muestran los dos informes. */
+  lectura: {
+    tipoDePregunta: {
+      multiple_choice: 'Múltiple choice',
+      true_false: 'Verdadero / Falso',
+      numeric: 'Numérica',
+    },
+    veredicto: {
+      sin_datos: 'Sin datos',
+      sin_piso: 'Sin piso de azar',
+      azar: 'Indistinguible del azar',
+      sobre_azar: 'Por encima del azar',
+      bajo_azar: 'Por debajo del azar',
+    },
+    estrategia: {
+      pares: 'Trabajo entre pares — hay alumnos que pueden explicar',
+      frontal: 'Re-enseñanza frontal — casi nadie llega al 60%',
+      repaso_puntual: 'Repaso puntual — el curso lo tiene',
+      sin_datos: 'Sin datos suficientes',
+    },
+    /** Por qué cada unidad del 10/08 entra o no en el temario (el mapa escrito a mano). */
+    motivo: {
+      numerosYOperaciones: 'Números reales y sus propiedades son la base sobre la que se apoya el álgebra de la Unidad 3.',
+      algebraYFunciones: 'Función, dominio, imagen y tipos de función se retoman y extienden en la Unidad 5.',
+      geometriaYMedida: 'Cónicas y geometría analítica no forman parte del temario de la materia. No se va a dictar.',
+      probabilidadYEstadistica: 'Combinatoria y probabilidad no forman parte del temario de la materia. No se va a dictar.',
+      sinMapear: 'Esta unidad no está mapeada contra el temario de la materia.',
+      /** O6: contra un temario cualquiera. */
+      sinTemasEnComun: (materia: string) =>
+        `Los temas de esta unidad no aparecen en el temario de ${materia}. No hace falta nivelarlos para la materia.`,
+      mismoNombre: (materia: string) => `El temario de ${materia} tiene una unidad con el mismo nombre.`,
+      temasEnComun: (comunes: number, total: number, unidad: string) => {
+        if (total === 1) return `El único tema de esta unidad está en ${unidad}.`
+        return comunes === 1
+          ? `1 de los ${total} temas de esta unidad está en ${unidad}.`
+          : `${comunes} de los ${total} temas de esta unidad están en ${unidad}.`
+      },
+    },
+  },
 } as const
 
 export const WIZARD_TEMARIO = {
