@@ -192,6 +192,12 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   // EQB28.3 · Solo el botón: la frase legal de abajo no cambia.
   const boton = preview?.modalidad === 'curso' ? GRUPO_DE_CURSO : GRUPO
 
+  const rechazo = error && (
+    <p className="nota my-3 text-flojo" role="alert">
+      {error}
+    </p>
+  )
+
   return (
     <TarjetaEntrada>
       {/* LS90c · La región viva está SIEMPRE montada y vacía mientras se busca el grupo o se muestra la vista previa: el h1 de «grupo no encontrado»
@@ -237,7 +243,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
           </BajadaEntrada>
 
           {pendientes.length > 0 && !esOtraPersona ? (
-            <section aria-labelledby={`${idNombre}-sos`}>
+            <><section aria-labelledby={`${idNombre}-sos`}>
               <h2 id={`${idNombre}-sos`} className="titulo-m text-texto">
                 {GRUPO.sosAlguno}
               </h2>
@@ -259,9 +265,9 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
               >
                 {GRUPO.soyOtraPersona}
               </button>
-            </section>
+            </section>{rechazo}</>
           ) : nombreRepetido && !yaTieneIdentidad ? (
-            <section aria-labelledby={`${idNombre}-repetido`} data-nombre-repetido="">
+            <><section aria-labelledby={`${idNombre}-repetido`} data-nombre-repetido="">
               <h2 id={`${idNombre}-repetido`} className="titulo-m text-texto">
                 {NOMBRE_REPETIDO.alumno.titulo}
               </h2>
@@ -285,12 +291,15 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                   </Boton>
                 </div>
               )}
-            </section>
+            </section>{rechazo}</>
           ) : yaTieneIdentidad ? (
-            <Boton ancho disabled={isJoining} onClick={() => join()}>
-              {isJoining && <Cargando />}
-              {isJoining ? GRUPO.entrando : nombreConocido ? boton.entrarComo(nombreConocido) : boton.entrar}
-            </Boton>
+            <>
+              <Boton ancho disabled={isJoining} onClick={() => join()}>
+                {isJoining && <Cargando />}
+                {isJoining ? GRUPO.entrando : nombreConocido ? boton.entrarComo(nombreConocido) : boton.entrar}
+              </Boton>
+              {rechazo}
+            </>
           ) : (
             <>
               <form method="post" onSubmit={entrarComoInvitado} noValidate>
@@ -322,6 +331,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                     {GRUPO.nombre.vacio}
                   </p>
                 )}
+                {/* EQB29.1 · El rechazo del servidor, al lado del botón que se tocó. */}
+                {rechazo}
                 {/* Antes de hidratar va apagado (por dentro), pero se dibuja igual que habilitado: el apagado del primitivo (opacity-50) bajaba el contraste del texto de AA. */}
                 <Boton type="submit" ancho disabled={isJoining || !listo} pareceHabilitado={!listo && !isJoining}>
                   {isJoining && <Cargando />}
@@ -336,12 +347,6 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                 {GRUPO.yaTengoCuenta}
               </button>
             </>
-          )}
-
-          {error && (
-            <p className="nota mt-3 text-flojo" role="alert">
-              {error}
-            </p>
           )}
 
           <LegalNotice action="entrar al grupo" className="mt-4" />

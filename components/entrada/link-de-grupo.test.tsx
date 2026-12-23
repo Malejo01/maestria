@@ -297,3 +297,19 @@ describe('EQB28.3 · el alumno de un curso lee «curso» en el botón', () => {
     expect(screen.getByRole('button', { name: GRUPO.entrar })).toBeTruthy()
   })
 })
+
+describe('LinkDeGrupo · EQB29.1 · el rechazo va junto al botón de entrar', () => {
+  it('queda entre el campo y el botón, como alerta, antes de «Ya tengo cuenta» y del aviso legal', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Este curso todavía no recibe alumnos por link.' }), { status: 402 })))
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    const campo = screen.getByLabelText(GRUPO.nombre.etiqueta)
+    await userEvent.type(campo, 'Valen')
+    const boton = screen.getByRole('button', { name: GRUPO.entrar })
+    await userEvent.click(boton)
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.textContent).toBe('Este curso todavía no recibe alumnos por link.')
+    expect(campo.compareDocumentPosition(alerta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(alerta.compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+})

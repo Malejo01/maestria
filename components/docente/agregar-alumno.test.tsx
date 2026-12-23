@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AgregarAlumno } from './agregar-alumno'
-import { FICHA_PREPARACION } from '@/lib/textos'
+import { CURSO_DEL_ALTA, FICHA_PREPARACION } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
 
 Element.prototype.scrollIntoView = vi.fn()
 
@@ -252,5 +253,25 @@ describe('Agregar alumno · EQB28.1b: el 400 del curso', () => {
     expect(document.getElementById(select.getAttribute('aria-describedby') as string)?.textContent).toContain(error)
     expect(screen.getAllByText(error)).toHaveLength(1)
     expect(alAgregar).toHaveBeenCalled()
+  })
+})
+
+describe('Agregar alumno · EQB29.1: el muro sabe qué curso se eligió', () => {
+  const fila = (id: number, name: string, recibePorLink: boolean) => ({ id, name, join_code: `COD${id}`, status: 'open', member_count: 0, recibePorLink })
+  const plan = { motivo: 'sin_cupo', estado: 'gratis', tipo: 'particular', modalidad: 'curso', cupoGratis: 2, alumnosPorCurso: 35, siguiente: null }
+
+  it('elegir el que no recibe no ofrece copiar el link del otro', async () => {
+    olvidarLecturas()
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      url === '/api/teacher/classrooms'
+        ? new Response(JSON.stringify({ classrooms: [fila(40, '3.º A', true), fila(41, '3.º B', false)] }), { status: 200 })
+        : new Response(JSON.stringify({ error: 'Sin cupo', plan }), { status: 402 }),
+    ))
+    pinta({ cursos: [{ id: 40, nombre: '3.º A', materiaId: 7 }, { id: 41, nombre: '3.º B', materiaId: 7 }] })
+    fireEvent.change(screen.getByLabelText('Curso'), { target: { value: '41' } })
+    escribirNombre()
+    enviar()
+    expect(await screen.findByRole('heading', { name: CURSO_DEL_ALTA.sinLinkTitulo('3.º B') })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Copiar el link/ })).toBeNull()
   })
 })

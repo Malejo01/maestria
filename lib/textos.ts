@@ -8706,3 +8706,22 @@ export const COMO_HAGO_POR_MODALIDAD = {
     },
   },
 } as const
+
+/** EQB29.1 · El muro del alta cuando ya se eligió el curso. */
+export const CURSO_DEL_ALTA = {
+  buscando: 'Buscando el curso…',
+  sinLinkTitulo: (curso: string) => `${curso} todavía no recibe alumnos por link`,
+  porNombre: (n: number) => `Con el plan gratis podés cargar ${contar(n, 'alumno', 'alumnos')} por nombre.`,
+  /** EQB29.1b · El alta de una materia sin curso: no hay link propio y el de otra materia no sirve. */
+  sinCursoTitulo: 'Esta materia todavía no tiene curso',
+  sinCurso: 'Primero creá el curso de esta materia: ahí te mostramos cómo sumar a tus alumnos.',
+} as const
+
+/** EQB29.1 · Una tarea sin destinatarios: en curso se escribe con «grupo» y `vocabularioDe` lo pasa a «curso». */
+export const SIN_DESTINATARIOS = {
+  grupo: (v: Vocabulario) => v('Todavía no hay alumnos en este grupo.'),
+  particular: 'Todavía no hay alumnos.',
+  /** EQB29.1b · Mandada a alumnos elegidos que ya no están, en un grupo que sí tiene otros. */
+  seFueron: (v: Vocabulario) => v('Los alumnos a los que la mandaste ya no están en este grupo.'),
+  seFueronParticular: 'Los alumnos a los que la mandaste ya no están.',
+} as const
