@@ -60,3 +60,28 @@ describe('EQB36.1b · un intento sin nada calificado en la planilla de la ficha'
     expect(html).not.toContain('0 de 0')
   })
 })
+
+describe('EQB37.1 · quien entregó y espera corrección', () => {
+  const pendiente = () => {
+    const inicial = ficha([])
+    Object.assign(inicial.ficha.intentos[0], { correctas: 0, calificadas: 0, sinCalificar: 3 })
+    Object.assign(inicial.ficha.poblaciones!.tareas, { intentos: 1, nota: null })
+    return renderToString(<FichaAlumno userId="alu-1" inicial={inicial} />)
+  }
+
+  it('la tarjeta «Tareas» dice «Falta corregir», no «Todavía sin tareas hechas»', () => {
+    const tarjeta = pendiente().split('id="ficha-tareas"')[1].split('</section>')[0]
+    expect(tarjeta).toContain('Falta corregir')
+    expect(tarjeta).not.toContain('Todavía sin tareas hechas')
+  })
+
+  it('sin intentos sigue diciendo «Todavía sin tareas hechas»', () => {
+    const inicial = ficha([])
+    Object.assign(inicial.ficha.poblaciones!.tareas, { intentos: 0, nota: null })
+    expect(renderToString(<FichaAlumno userId="alu-1" inicial={inicial} />)).toContain('Todavía sin tareas hechas')
+  })
+
+  it('en la planilla, «Falta corregir» lleva a las respuestas de esa tarea', () => {
+    expect(pendiente()).toMatch(/<a [^>]*aria-label="Falta corregir: ir a las respuestas de Tarea 1"[^>]*href="\/teacher\/correcciones\?alumno=alu-1&amp;tarea=1"/)
+  })
+})

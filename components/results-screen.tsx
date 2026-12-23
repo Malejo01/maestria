@@ -684,6 +684,8 @@ export function ResultsScreen() {
         {resultadosOfrecenInstalar(config) && <OfrecerInstalar intento={clientAttemptId} invitadoDelPortal={esInvitadoAutodidacta} />}
 
         {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}
+        {/* EQB37.1: sin nada corregido no hay «0 correctas · 0 incorrectas». */}
+        {!sinCorregir && (
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
@@ -731,6 +733,7 @@ export function ResultsScreen() {
             </span>
           </button>
         </div>
+        )}
 
         {/* Correct Answers List */}
         {showCorrect && results.correctAnswers.length > 0 && (

@@ -4906,6 +4906,8 @@ ${link}`,
     // AK3: la nota es de las tareas; lo practicado por su cuenta va aparte y sin nota.
     tareas: (nota: string) => `En las tareas de este período: nota ${nota}.`,
     sinTareas: 'Todavía sin tareas hechas.',
+    /** EQB37.1b · Entregó y no hay nota todavía. */
+    porCorregir: (n: number) => (n === 1 ? 'Entregó 1 tarea; falta que su docente la corrija.' : `Entregó ${n} tareas; falta que su docente las corrija.`),
     practicaPropia: (n: number, mejora: number | null) =>
       `Practicó por su cuenta ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}${mejora !== null && mejora > 0 ? ' y fue acertando más' : ''}.`,
     dominados: 'Lo que ya domina',
@@ -8292,6 +8294,8 @@ export const PANTALLA_DE_RESULTADOS = {
 
 /** EQB36.1b · Lo lee la docente donde iría la nota de un intento sin nada calificado. */
 export const FALTA_CORREGIR = 'Falta corregir'
+/** EQB37.1 · Nombre accesible del link de «Falta corregir»: a quién o a qué tarea lleva. */
+export const faltaCorregirDe = (de: string) => `${FALTA_CORREGIR}: ir a las respuestas de ${de}`
 
 /** LS496 · La ficha de un alumno dentro de un grupo (ventana). */
 export const FICHA_DEL_ALUMNO_EN_EL_GRUPO = {

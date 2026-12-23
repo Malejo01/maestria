@@ -110,3 +110,14 @@ describe('EQB36.1b · el CSV con una tarea que espera corrección', () => {
     expect(fila[encabezado.indexOf('T11')]).toBe('')
   })
 })
+
+describe('EQB37.1 · promedio y mejor de quien espera corrección (CSV y hoja impresa)', () => {
+  const base = { memberId: 1, userId: 'u', displayName: 'Ana', isVerified: true, joinedAt: '', attemptCount: 0, tareasHechas: 0, averageScore: null, bestScore: null, passedCount: 0, lastAttemptAt: null, weakTopics: [] }
+
+  it('con entregas sin nota dice «Falta corregir»; quien no hizo nada queda vacío', () => {
+    const [encabezado, ana, beto] = filasDelCsv([{ ...base, tareasHechas: 1, attemptCount: 1 }, { ...base, memberId: 2, displayName: 'Beto' }])
+    expect(encabezado.length).toBe(ana.length)
+    expect(ana.slice(3, 5)).toEqual(['Falta corregir', 'Falta corregir'])
+    expect(beto.slice(3, 5)).toEqual(['', ''])
+  })
+})

@@ -455,6 +455,8 @@ describe('PlanillaDeTarea · EQB36.1b · entregada sin nada calificado', () => {
   it('donde va la nota dice «Falta corregir»', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'M' }, alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: true, intentos: 1, mejor: null, promedio: null, ultimo: '2026-12-10T12:00:00.000Z' }] }), { status: 200 })))
     render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
-    expect(await screen.findByText(/Falta corregir/)).toBeTruthy()
+    const enlace = await screen.findByRole('link', { name: 'Falta corregir: ir a las respuestas de Lucía Pérez' })
+    expect(enlace.textContent).toBe('Falta corregir')
+    expect(enlace.getAttribute('href')).toBe('/teacher/correcciones?alumno=u1&tarea=5')
   })
 })

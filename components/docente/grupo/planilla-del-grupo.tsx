@@ -83,6 +83,10 @@ export function encabezadosDeTareas(columnas: TareaDelInforme[]): string[] {
   return con.map((h, i) => ((repetidos.get(h) ?? 0) > 1 ? h.replace(/\)$/, ` #${columnas[i].id})`) : h))
 }
 
+/** EQB37.1 · Con entregas y sin nota todavía no queda vacío, como quien no hizo nada (CSV y hoja impresa). */
+const notaDeResumen = (alumno: AlumnoDelInforme, nota: number | null) =>
+  nota === null && (alumno.tareasHechas ?? 0) > 0 ? FALTA_CORREGIR : notaCsv(nota)
+
 /**
  * Las filas del CSV, en el orden en que se ven. EQB4.2: después de las columnas de siempre, una por tarea con la mejor
  * nota del alumno (vacía si no la hizo), para no correr las que ya estaban. EQB34.1: a la particular, al final van
@@ -104,8 +108,8 @@ export function filasDelCsv(alumnos: (AlumnoDelInforme & { sinEntrar?: boolean }
       alumno.displayName,
       alumno.isVerified ? T.si : T.no,
       String(alumno.tareasHechas ?? 0),
-      notaCsv(alumno.averageScore),
-      notaCsv(alumno.bestScore),
+      notaDeResumen(alumno, alumno.averageScore),
+      notaDeResumen(alumno, alumno.bestScore),
       String(alumno.passedCount),
       String(alumno.ejerciciosPractica ?? 0),
       alumno.lastAttemptAt ? formatDateTime(alumno.lastAttemptAt) : '',

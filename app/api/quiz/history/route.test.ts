@@ -169,3 +169,11 @@ describe('GET /api/quiz/history · paginado (LS58)', () => {
     expect(cuerpo.hayMas).toBe(true)
   })
 })
+
+describe('EQB37.1 · «Tareas con nota» y lo que espera corrección', () => {
+  it('los totales no cuentan la tarea sin nada calificado; la práctica sí se cuenta', async () => {
+    await GET(new Request('http://x/api/quiz/history'))
+    const totales = consultas.find((c) => c.texto.includes('"deTarea"'))!.texto.replace(/\s+/g, ' ')
+    expect(totales).toContain('COUNT(*) FILTER (WHERE att.assignment_id IS NULL OR att.total_questions > COALESCE(att.ungraded_answers, 0))::int AS attempts')
+  })
+})
