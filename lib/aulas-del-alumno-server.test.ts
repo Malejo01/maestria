@@ -71,3 +71,18 @@ describe('AM8 · las aulas del alumno, leídas en el servidor', () => {
     expect(r).toMatchObject({ viewer: { isGuest: false, displayName: 'Ana' } })
   })
 })
+
+describe('EQB36.1 · intentos sin nada calificado', () => {
+  it('no cuentan para la mejor nota y la tarea queda marcada', async () => {
+    vi.mocked(sql)
+      .mockResolvedValueOnce([aula] as never)
+      .mockResolvedValueOnce([tarea({ id: 10, best_score: null, sin_nada_calificado: true }), tarea({ id: 11 }), tarea({ id: 12, tipo: 'diagnostico', sin_nada_calificado: true })] as never)
+    const r = await aulasDelAlumno(alumno)
+    const [pendiente, comun, diag] = (r.classrooms[0] as { assignments: { sinCalificar?: boolean }[] }).assignments
+    expect(pendiente.sinCalificar).toBe(true)
+    expect(comun.sinCalificar).toBeUndefined()
+    expect(diag.sinCalificar).toBeUndefined()
+    const consulta = vi.mocked(sql).mock.calls[1][0] as unknown as TemplateStringsArray
+    expect(consulta.join('?')).toContain('MAX(att.score) FILTER (WHERE att.total_questions > COALESCE(att.ungraded_answers, 0))')
+  })
+})

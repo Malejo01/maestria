@@ -125,3 +125,15 @@ describe('LS47 · una tarea vencida', () => {
     expect(screen.getByRole('button', { name: 'Empezar tarea' })).toBeTruthy()
   })
 })
+
+describe('EQB36.1 · la tarjeta de una tarea sin nada calificado', () => {
+  it('dice que espera a la docente, sin «mejor nota»', () => {
+    const { container } = render(
+      <ul>
+        <TarjetaDeTarea assignment={{ ...tarea(3), attemptsUsed: 1, sinCalificar: true }} materia="Matemática" docente="Irina" principal abriendo={false} alEmpezar={() => {}} />
+      </ul>,
+    )
+    expect(container.textContent).toContain('Espera que tu docente la corrija')
+    expect(container.textContent).not.toMatch(/nota|de 10/)
+  })
+})

@@ -55,3 +55,35 @@ describe('ResultsScreen · EQB33.1', () => {
     expect(screen.getByText('50% de aciertos')).toBeTruthy()
   })
 })
+
+describe('EQB36.1 · en una tarea sin nada calificado', () => {
+  const todas = [resp('a', false, true), resp('b', false, true)]
+
+  it('no hay nota ni aprobado: dice que espera a la docente, como el historial', () => {
+    dibujar(todas)
+    expect(screen.getByText('Espera que tu docente la corrija')).toBeTruthy()
+    expect(screen.getByText('Tarea entregada')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/\/10|de 2 correctas|% de aciertos|A seguir practicando|Seguí practicando/)
+  })
+
+  it('una práctica libre sin nada calificado no promete una corrección', () => {
+    dibujar(todas, {})
+    expect(document.body.textContent).not.toContain('Espera que tu docente la corrija')
+  })
+})
+
+describe('EQB36.1c · una corta pendiente y el resto sin responder', () => {
+  it('muestra la nota, como el historial y la docente: lo no respondido es error', () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+    const config = { subject: 's', subjectName: 'Mate', topics: [{ id: 't1', name: 'T' }], mode: 'practico', questionCount: 3, assignmentId: 3 } as unknown as QuizConfig
+    act(() => {
+      useAppStore.getState().startQuiz(config, ['a', 'b', 'c'].map(q))
+      useAppStore.getState().answerQuestion(resp('a', false, true))
+    })
+    render(<ResultsScreen />)
+    expect(screen.queryByText('Tarea entregada')).toBeNull()
+    expect(screen.queryByText('Espera que tu docente la corrija')).toBeNull()
+    expect(screen.getByText('/10')).toBeTruthy()
+    expect(screen.getByText('0 de 3 correctas · 1 espera que tu docente la corrija')).toBeTruthy()
+  })
+})

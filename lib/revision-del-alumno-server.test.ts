@@ -43,3 +43,13 @@ describe('CO3 · preguntasErradasDelAlumno', () => {
     expect(p.clave).toBe('3:2')
   })
 })
+
+describe('EQB36.1 · «lo que erró» no lee lo pendiente ni lo de desarrollo', () => {
+  it('pide solo lo calificado como mal, sin cortas ni largas', async () => {
+    await preguntasErradasDelAlumno('doc-1', { alumnoId: 'u', asignacionId: 5 })
+    const { texto } = m.consultas[0]
+    expect(texto).toContain('a.is_correct = false')
+    expect(texto).toContain("NOT IN ('short_answer', 'essay')")
+    expect(texto).toContain("a.answer_payload ->> 'tipo' IS NULL")
+  })
+})

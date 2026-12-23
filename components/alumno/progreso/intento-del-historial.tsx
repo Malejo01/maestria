@@ -55,6 +55,8 @@ export function IntentoDelHistorial({
   // EQB34.2 · Como en el resultado: los aciertos son sobre las calificadas.
   const aciertos = intento.correct_answers ?? 0
   const calificadas = intento.incorrect_answers === undefined ? intento.total_questions : aciertos + Number(intento.incorrect_answers)
+  // EQB36.1 · Una tarea sin nada calificado no tiene nota todavía, como en el resultado y en la tarjeta.
+  const sinCorregir = !sinNota && calificadas === 0 && intento.total_questions > 0
   const modo = MI_PROGRESO.modos[intento.mode as 'teorico' | 'practico' | 'mixto'] ?? intento.mode
 
   return (
@@ -74,7 +76,8 @@ export function IntentoDelHistorial({
             <span title={intento.subject} className="cuerpo-s break-words font-bold text-texto">{intento.subject}</span>
             <span className="flex flex-wrap items-center gap-2">
               <span className="nota rounded-sm bg-superficie-suave px-2 py-0.5 text-texto">{modo}</span>
-              {!sinNota && (
+              {sinCorregir && <span className="nota font-semibold text-texto">{MI_PROGRESO.esperaATuDocente}</span>}
+              {!sinNota && !sinCorregir && (
                 <span
                   className={cn(
                     'nota rounded-sm px-2 py-0.5 font-semibold',
@@ -84,7 +87,7 @@ export function IntentoDelHistorial({
                   {aprobado ? MI_PROGRESO.aprobado : MI_PROGRESO.desaprobado}
                 </span>
               )}
-              {!sinNota && !aprobado && <span className="nota text-texto-suave">{MI_PROGRESO.notaMinima(NOTA_DE_APROBACION)}</span>}
+              {!sinNota && !sinCorregir && !aprobado && <span className="nota text-texto-suave">{MI_PROGRESO.notaMinima(NOTA_DE_APROBACION)}</span>}
             </span>
             <span className="nota flex items-center gap-1 whitespace-nowrap text-texto-suave">
               <Calendar aria-hidden="true" className="size-3" strokeWidth={TRAZO_ICONO} />
@@ -94,7 +97,7 @@ export function IntentoDelHistorial({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <span className="text-right">
-            {sinNota ? (
+            {sinCorregir ? null : sinNota ? (
               <span className="nota whitespace-nowrap text-texto">{resumenDeAciertos(aciertos, calificadas) || MI_PROGRESO.quedoSinCalificar}</span>
             ) : (
               <>
@@ -105,7 +108,7 @@ export function IntentoDelHistorial({
                 <span className="nota whitespace-nowrap text-texto-suave">
                   {calificadas > 0 && calificadas < intento.total_questions
                     ? MI_PROGRESO.sobreCalificadas(aciertos, calificadas)
-                    : `${intento.correct_answers}/${calificadas || intento.total_questions}`}
+                    : `${intento.correct_answers}/${calificadas}`}
                 </span>
               </>
             )}

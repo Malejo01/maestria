@@ -84,8 +84,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       sql`
         SELECT m.id AS member_id, m.user_id, m.display_name, m.is_verified,
                COUNT(a.id)::int    AS intentos,
-               MAX(a.score)        AS mejor,
-               AVG(a.score)        AS promedio,
+               -- EQB36.1b: sin nada calificado, el 0 guardado no es una nota (el intento sí cuenta).
+               MAX(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0)) AS mejor,
+               AVG(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0)) AS promedio,
                MAX(a.completed_at) AS ultimo
         FROM classroom_members m
         LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}
@@ -108,7 +109,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         WHERE att.assignment_id = ${context.assignmentId}
           AND att.classroom_id = ${context.classroomId}
           -- Solo el mejor intento de cada alumno, el mismo que da la nota.
-          AND att.id = (SELECT b.id FROM quiz_attempts b WHERE b.user_id = att.user_id AND b.assignment_id = att.assignment_id ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1)
+          AND att.id = (SELECT b.id FROM quiz_attempts b WHERE b.user_id = att.user_id AND b.assignment_id = att.assignment_id ORDER BY (b.total_questions > COALESCE(b.ungraded_answers, 0)) DESC, b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1)
       ` as unknown as Promise<Record<string, unknown>[]>,
     ])
     // Sin esa lectura (falla): sin temas, y el mensaje queda como antes.

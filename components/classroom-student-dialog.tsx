@@ -8,7 +8,7 @@ import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
-import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO, FICHA_DEL_ALUMNO_EN_EL_GRUPO as FAG } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO, FICHA_DEL_ALUMNO_EN_EL_GRUPO as FAG, FALTA_CORREGIR, MI_PROGRESO } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -23,6 +23,8 @@ interface StudentAttempt {
   id: number
   mode: string
   score: number | null
+  /** EQB36.1b · Sin ninguna respuesta calificada: no hay nota ni aciertos. */
+  sinCalificar?: boolean
   passed: boolean
   totalQuestions: number
   correctAnswers: number
@@ -210,11 +212,16 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                               <span className="nota text-texto-suave">{FAG.intento(attempt.attemptNumber)}</span>
                             ) : null}
                           </th>
-                          <td className={`py-2 pr-3 font-semibold ${attempt.passed ? 'text-logrado' : 'text-flojo'}`}>
-                            {formatScore(attempt.score)}
-                          </td>
+                          {attempt.sinCalificar ? (
+                            // EQB36.1b: una práctica no la corrige nadie; solo la tarea «falta corregir».
+                            <td className="py-2 pr-3 text-texto">{attempt.assignmentTitle ? FALTA_CORREGIR : MI_PROGRESO.quedoSinCalificar}</td>
+                          ) : (
+                            <td className={`py-2 pr-3 font-semibold ${attempt.passed ? 'text-logrado' : 'text-flojo'}`}>
+                              {formatScore(attempt.score)}
+                            </td>
+                          )}
                           <td className="py-2 pr-3 text-texto-suave">
-                            {attempt.correctAnswers}/{attempt.totalQuestions}
+                            {attempt.sinCalificar ? '—' : `${attempt.correctAnswers}/${attempt.totalQuestions}`}
                           </td>
                           <td className="py-2 text-texto-suave">{formatDateTime(attempt.completedAt)}</td>
                         </tr>

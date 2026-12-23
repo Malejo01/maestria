@@ -30,7 +30,7 @@ import type { FichaLeida } from '@/lib/fichas-server'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
-import { MENSAJES_WHATSAPP } from '@/lib/textos'
+import { FALTA_CORREGIR, MENSAJES_WHATSAPP } from '@/lib/textos'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
@@ -536,7 +536,8 @@ function PlanillaDeIntentos({ intentos, userId }: { intentos: Ficha['intentos'];
                   <TemasDeIntento temas={temas} />
                 </td>
                 <td className="whitespace-nowrap py-3 align-top tabular-nums text-texto">
-                  {T.temas.aciertos(intento.correctas, intento.calificadas)}
+                  {/* EQB36.1b: sin nada calificado no se dice «0 de 0»; en una tarea, falta que la corrija. */}
+                  {intento.calificadas <= 0 && intento.sinCalificar > 0 ? (intento.deTarea ? FALTA_CORREGIR : null) : T.temas.aciertos(intento.correctas, intento.calificadas)}
                   {intento.sinCalificar > 0 && (
                     <span className="nota block text-texto-suave">{T.planilla.sinCalificar(intento.sinCalificar)}</span>
                   )}

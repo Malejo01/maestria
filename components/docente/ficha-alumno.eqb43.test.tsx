@@ -50,3 +50,13 @@ describe('EQB4.3 · «Contarle cómo le fue» en la ficha', () => {
     expect(mensaje(renderToString(<FichaAlumno userId="alu-1" inicial={ficha([])} />))).toContain('seguí así')
   })
 })
+
+describe('EQB36.1b · un intento sin nada calificado en la planilla de la ficha', () => {
+  it('dice «Falta corregir», no «0 de 0»', () => {
+    const inicial = ficha([])
+    Object.assign(inicial.ficha.intentos[0], { correctas: 0, calificadas: 0, sinCalificar: 3 })
+    const html = renderToString(<FichaAlumno userId="alu-1" inicial={inicial} />)
+    expect(html).toContain('Falta corregir')
+    expect(html).not.toContain('0 de 0')
+  })
+})

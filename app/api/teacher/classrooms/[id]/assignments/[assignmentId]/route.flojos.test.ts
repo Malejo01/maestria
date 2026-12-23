@@ -75,7 +75,7 @@ describe('GET assignments/[assignmentId] · temas flojos (EQB8.1)', () => {
   it('solo cuenta el mejor intento (el mismo orden que «mejor») y se acota al grupo', async () => {
     await leer()
     const consulta = m.consultas.find((c) => c.includes('FROM quiz_attempts att')) ?? ''
-    expect(consulta).toContain('ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1')
+    expect(consulta).toContain('ORDER BY (b.total_questions > COALESCE(b.ungraded_answers, 0)) DESC, b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1')
     expect(consulta).toContain('att.classroom_id =')
     expect(m.valores[m.consultas.indexOf(consulta)]).toEqual([10, 4])
   })

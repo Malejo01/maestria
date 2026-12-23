@@ -194,3 +194,14 @@ describe('EQB34.1 · la particular y las tareas sueltas', () => {
     expect(screen.queryByRole('link', { name: PAGINA_DEL_GRUPO.planilla.verCuales(1, 'Bruno Quiroga') })).toBeNull()
   })
 })
+
+describe('EQB36.1c · promedio de quien entregó y espera corrección', () => {
+  it('la celda dice «Falta corregir» a la vista, no solo en el title', () => {
+    render(
+      <PlanillaDelGrupo grupoId={4} nombreDelGrupo="Grupo 4" codigo="XYZ789" alumnos={[alumno(1, 'Ana Pérez', { averageScore: null, bestScore: null }), alumno(2, 'Bruno Quiroga', { tareasHechas: 0, averageScore: null, bestScore: null })]} otrosGrupos={[]} alCambiar={() => {}} />,
+    )
+    const [, ana, bruno] = within(screen.getByRole('table')).getAllByRole('row')
+    expect(within(ana).getByText('Falta corregir')).toBeTruthy()
+    expect(within(bruno).queryByText('Falta corregir')).toBeNull()
+  })
+})
