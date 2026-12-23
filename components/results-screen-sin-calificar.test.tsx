@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, render, screen } from '@testing-library/react'
+
+/** EQB33.1 · Cortas sin calificar: se dicen, y el porcentaje aclara sobre cuántas es. La nota, como en la tarjeta. */
+const confeti = vi.hoisted(() => Object.assign(vi.fn(), { create: (): unknown => confeti }))
+vi.mock('canvas-confetti', () => ({ default: confeti }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
+vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => ({ cola: null, viewerId: null }) }))
+vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null }))
+
+import { ResultsScreen } from './results-screen'
+import { useAppStore } from '@/lib/store'
+import type { Answer, Question, QuizConfig } from '@/lib/types'
+
+const q = (id: string): Question => ({ id, type: 'multiple_choice', topic: 't1', topicName: 'T', question: id, explanation: 'x', options: ['a', 'b'], correctAnswer: 0 }) as Question
+const resp = (id: string, ok: boolean, sinCalificar = false) =>
+  ({ questionId: id, type: sinCalificar ? 'short_answer' : 'multiple_choice', selectedAnswer: 0, correctAnswer: 0, isCorrect: ok, ...(sinCalificar ? { gradingStatus: 'ungraded', selectedText: 'x', acceptedAnswers: ['y'] } : {}), questionText: id, topic: 't1', topicName: 'T' }) as unknown as Answer
+
+function dibujar(respuestas: Answer[], extra: Partial<QuizConfig> = { assignmentId: 3 } as Partial<QuizConfig>) {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+  const config = { subject: 's', subjectName: 'Mate', topics: [{ id: 't1', name: 'T' }], mode: 'practico', questionCount: respuestas.length, ...extra } as unknown as QuizConfig
+  act(() => {
+    useAppStore.getState().startQuiz(config, respuestas.map((r) => q(r.questionId)))
+    for (const r of respuestas) useAppStore.getState().answerQuestion(r)
+  })
+  render(<ResultsScreen />)
+}
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  act(() => useAppStore.getState().resetQuiz())
+})
+
+const tresYDosSinCalificar = [resp('a', true), resp('b', true), resp('c', false), resp('d', false, true), resp('e', false, true)]
+
+describe('ResultsScreen · EQB33.1', () => {
+  it('en una tarea dice cuántas esperan al docente y sobre cuántas es el porcentaje', () => {
+    dibujar(tresYDosSinCalificar)
+    expect(screen.getByText('2 de 5 correctas · 2 esperan que tu docente las corrija')).toBeTruthy()
+    expect(screen.getByText('67% de aciertos sobre las 3 calificadas')).toBeTruthy()
+  })
+
+  it('la nota se escribe como en la tarjeta de la tarea (un decimal)', () => {
+    dibujar(tresYDosSinCalificar)
+    expect(screen.getByText('6,7')).toBeTruthy()
+    expect(screen.queryByText('6,67')).toBeNull()
+  })
+
+  it('con todo calificado, como siempre', () => {
+    dibujar([resp('a', true), resp('b', false)])
+    expect(screen.getByText('1 de 2 correctas')).toBeTruthy()
+    expect(screen.getByText('50% de aciertos')).toBeTruthy()
+  })
+})

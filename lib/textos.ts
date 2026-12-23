@@ -2940,6 +2940,8 @@ export const MI_PROGRESO = {
   correcta: 'Correcta:',
   sinDetalles: 'No se pudieron cargar los detalles.',
   cargandoDetalles: 'Buscando tus respuestas…',
+  /** EQB33.1 · El invitado llega con un `?intento=` que no se pudo abrir. */
+  noSePudoAbrirElIntento: 'No pudimos abrir ese intento. Volvé a tus tareas y probá de nuevo.',
   noSePudoExplicar: 'No se pudo cargar la explicación.',
   dominio: 'Dominio por tema',
   verMas: 'Ver más',
@@ -8231,6 +8233,12 @@ export const ELEGIR_TEMAS_DE_LA_MATERIA = {
 export const PANTALLA_DE_RESULTADOS = {
   correctasDeTotal: (correctas: number, total: number) => `${correctas} de ${total} correctas`,
   porcentajeDeAciertos: (porcentaje: number) => `${porcentaje}% de aciertos`,
+  /** EQB33.1 · Con respuestas sin calificar, sobre cuántas se calcula. */
+  porcentajeSobreCalificadas: (porcentaje: number, calificadas: number) =>
+    `${porcentaje}% de aciertos sobre ${calificadas === 1 ? 'la única calificada' : `las ${calificadas} calificadas`}`,
+  /** EQB33.1 · Cortas que la IA no pudo corregir: en una tarea las revisa la docente. */
+  esperanATuDocente: (n: number) => (n === 1 ? '1 espera que tu docente la corrija' : `${n} esperan que tu docente las corrija`),
+  quedaronSinCalificar: (n: number) => (n === 1 ? '1 quedó sin calificar' : `${n} quedaron sin calificar`),
   correctas: 'Correctas',
   incorrectas: 'Incorrectas',
   ver: 'Ver',

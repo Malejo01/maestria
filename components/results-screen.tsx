@@ -9,7 +9,7 @@ import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progre
 import { esPracticaSinNota, esResultadoBajo, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { revanchaPermitida } from '@/lib/revancha'
-import { formatearNumero } from '@/lib/numeros'
+import { notaSola } from '@/lib/nota'
 import { DiagnosticoTerminado } from '@/components/alumno/diagnostico-terminado'
 import { Cargando } from '@/components/sistema/cargando'
 import { Aviso } from '@/components/sistema/aviso'
@@ -463,6 +463,10 @@ export function ResultsScreen() {
     router.push('/history')
   }
 
+  // EQB33.1: las cortas que nadie pudo corregir (las largas tienen su propio aviso). Solo en una tarea las revisa la docente.
+  const cortasSinCalificar = results.ungradedAnswers.filter((a) => a.type === 'short_answer').length
+  const avisoDeCortas = cortasSinCalificar === 0 ? null : config?.assignmentId ? PR.esperanATuDocente(cortasSinCalificar) : PR.quedaronSinCalificar(cortasSinCalificar)
+
   const isPrimario = config?.nivel === 'Primario'
   // BE2: la práctica sin nota no muestra porcentaje ni «x/10» ni rojo; sólo «7 de 10 bien».
   const sinNota = esPracticaSinNota(config)
@@ -605,7 +609,7 @@ export function ResultsScreen() {
                   'text-5xl font-black',
                   results.passed ? 'text-logrado' : 'text-flojo'
                 )}>
-                  {formatearNumero(results.score)}
+                  {notaSola(results.score)}
                 </span>
                 <span className="text-lg text-texto-suave font-bold">/10</span>
               </div>
@@ -626,19 +630,24 @@ export function ResultsScreen() {
           </div>
           )}
 
-          {(!sinNota || results.ungradedAnswers.some((a) => a.type === 'essay')) && (
+          {(!sinNota || avisoDeCortas || results.ungradedAnswers.some((a) => a.type === 'essay')) && (
           <div className="mt-5 space-y-1">
             {!sinNota && (
               <>
                 <p className="text-xl font-bold text-texto">
-                  {PR.correctasDeTotal(results.correct, results.total)}
+                  {[PR.correctasDeTotal(results.correct, results.total), avisoDeCortas].filter(Boolean).join(' · ')}
                 </p>
                 {/* O17: sobre el fondo de "flojo" el gris apagado no llegaba al contraste AA. */}
-                <p className="cuerpo-s text-texto font-medium">
-                  {PR.porcentajeDeAciertos(Math.round(results.percentage))}
-                </p>
+                {results.graded > 0 && (
+                  <p className="cuerpo-s text-texto font-medium">
+                    {results.graded < results.total
+                      ? PR.porcentajeSobreCalificadas(Math.round(results.percentage), results.graded)
+                      : PR.porcentajeDeAciertos(Math.round(results.percentage))}
+                  </p>
+                )}
               </>
             )}
+            {sinNota && avisoDeCortas && <p className="cuerpo-s text-texto">{avisoDeCortas}</p>}
             {/* W5: las respuestas largas las corrige el docente; no cuentan hasta entonces. */}
             {results.ungradedAnswers.some((a) => a.type === 'essay') && (
               <p className="cuerpo-s text-texto" data-en-correccion-resultados>
