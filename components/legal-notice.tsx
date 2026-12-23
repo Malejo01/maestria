@@ -14,7 +14,7 @@ export function LegalNotice({
   action = 'continuar',
   className,
 }: {
-  /** Cómo se nombra el acto de consentimiento: "ingresar", "entrar", … */
+  /** Cómo se nombra el acto de consentimiento: "ingresar", "entrar al grupo", … */
   action?: string
   className?: string
 }) {

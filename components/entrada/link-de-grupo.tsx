@@ -341,7 +341,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
             </p>
           )}
 
-          <LegalNotice action="entrar" className="mt-4" />
+          <LegalNotice action="entrar al grupo" className="mt-4" />
         </>
       )}
     </TarjetaEntrada>

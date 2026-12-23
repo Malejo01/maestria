@@ -232,7 +232,7 @@ export const CUENTA = {
 export const LEGALES = {
   terminos: 'Términos y condiciones',
   privacidad: 'Política de privacidad',
-  /** `accion` completa "Al ___ aceptás…": "ingresar", "entrar". */
+  /** `accion` completa "Al ___ aceptás…": "ingresar", "entrar al grupo". */
   aviso: (accion: string) => ({ antes: `Al ${accion} aceptás los `, medio: ' y la ', despues: '.' }),
 } as const
 
