@@ -254,6 +254,18 @@ describe('Bienvenida · EQB30.1 (H14), recargar en «¿Cómo das clases?»', () 
     expect(cuerpos).toEqual([])
   })
 
+  it('EQB30.2b · «Volver» olvida el rol que venía de la entrada: al recargar sigue en «¿Cómo entrás?»', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'docente')
+    const { unmount } = render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.volver }))
+    expect(localStorage.getItem('maestria-rol-elegido')).toBeNull()
+    unmount()
+
+    render(<Bienvenida />)
+    expect(await screen.findByText('¿Cómo entrás?')).toBeTruthy()
+    expect(screen.queryByText('¿Cómo das clases?')).toBeNull()
+  })
+
   it('si el guardado falla vuelve a «¿Cómo entrás?» sin el paso en la URL', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
     window.history.replaceState(null, '', '/?paso=modalidad')

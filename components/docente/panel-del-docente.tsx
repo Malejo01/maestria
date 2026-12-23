@@ -98,6 +98,8 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
     teacherPrograms,
     tareasLeidas,
     materiasLeidas,
+    materiasConError,
+    reintentarMaterias,
     teacherQuizzes,
     teacherSection,
     version,
@@ -350,6 +352,9 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
               </div>
               <MisGrupos
                 materias={teacherPrograms}
+                materiasLeidas={materiasLeidas}
+                materiasConError={materiasConError}
+                onReintentarMaterias={reintentarMaterias}
                 alCambiar={() => panel.setVersion((v) => v + 1)}
                 modalidad={modalidad}
                 abrirCrear={crearGrupoDesdeLaUrl}

@@ -129,3 +129,26 @@ describe('EQB29.2 · la ayuda en modalidad curso', () => {
     expect(guiaEnModalidad(leida, m)).toEqual(leida)
   })
 })
+
+describe('EQB30.2 · en curso las guías no mandan a «Alumnos»', () => {
+  const leer = (slug: (typeof GUIAS)[number]) => parsearGuia(readFileSync(join(process.cwd(), 'content', 'ayuda', `${slug}.md`), 'utf8'), slug)!
+  const cuerpo = (g: ReturnType<typeof leer>) => g.partes.map((p) => (p.tipo === 'texto' ? p.markdown : '')).join('\n')
+
+  it('curso: ninguna guía nombra el menú «Alumnos»; a la lista se llega por «Cursos»', () => {
+    for (const slug of GUIAS) {
+      const g = guiaEnModalidad(leer(slug), 'curso')
+      expect(cuerpo(g)).not.toContain('**Alumnos**')
+      expect(g.accionTexto).not.toBe('Ir a Alumnos')
+      expect(cuerpo(g)).not.toContain('**Cursos** o **Cursos**')
+    }
+    expect(cuerpo(guiaEnModalidad(leer('grupos-y-alumnos'), 'curso'))).toContain('En **Cursos** › **Ver todos tus alumnos**, tocá **Agregar alumno**.')
+    expect(cuerpo(guiaEnModalidad(leer('importar-alumnos'), 'curso'))).toContain('Abrí tu curso desde **Cursos**.')
+    expect(guiaEnModalidad(leer('mandar-a-un-alumno'), 'curso')).toMatchObject({ accionTexto: 'Ir a Cursos', accion: '/teacher?seccion=alumnos&vista=grupos' })
+  })
+
+  it('particular: como está escrita', () => {
+    const g = leer('mandar-a-un-alumno')
+    expect(guiaEnModalidad(g, 'particular')).toEqual(g)
+    expect(g.accionTexto).toBe('Ir a Alumnos')
+  })
+})

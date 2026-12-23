@@ -29,8 +29,8 @@ vi.mock('@/components/share-quiz-dialog', () => ({
     p.open ? <button type="button" onClick={() => p.onOpenChange(false)}>cerrar-copia</button> : null,
 }))
 vi.mock('./planilla-de-tarea', () => ({
-  PlanillaDeTarea: (p: { tareaId: number; particular?: boolean; idTitulo?: string; abreEl?: string; vocabulario?: (t: string) => string }) => (
-    <div data-abre={p.abreEl} data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))} data-vocabulario={p.vocabulario?.('grupo')}>
+  PlanillaDeTarea: (p: { sinDestinatarios?: string; tareaId: number; particular?: boolean; idTitulo?: string; abreEl?: string; vocabulario?: (t: string) => string }) => (
+    <div data-sin-nadie={p.sinDestinatarios} data-abre={p.abreEl} data-planilla={p.tareaId} data-particular={String(Boolean(p.particular))} data-vocabulario={p.vocabulario?.('grupo')}>
       <h3 id={p.idTitulo}>Titulo {p.tareaId}</h3>
       <button type="button">dentro</button>
     </div>
@@ -798,5 +798,19 @@ describe('TareasDelGrupo · EQB29.1b: la mandaste a alumnos elegidos que ya se f
   it('con el curso vacío queda como estaba', () => {
     render(<TareasDelGrupo grupoId={4} tareas={[paraVarios]} alCambiar={vi.fn()} vocabulario={curso} hayAlumnos={false} />)
     expect(screen.getByText(SIN_DESTINATARIOS.grupo(curso))).toBeTruthy()
+  })
+})
+
+describe('TareasDelGrupo · EQB30.2: la planilla sabe qué decir sin destinatarios', () => {
+  const vacia = tarea(10, { submittedCount: 0, pendingCount: 0, attemptCount: 0, averageScore: null })
+  const texto = () => document.querySelector('[data-planilla="10"]')?.getAttribute('data-sin-nadie')
+
+  it.each([
+    [false, 'Todavía no hay alumnos en este curso.'],
+    [true, SIN_DESTINATARIOS.particular],
+  ])('particular=%s', (particular, esperado) => {
+    consultaActual = 'tarea=10'
+    render(<TareasDelGrupo grupoId={4} tareas={[vacia]} alCambiar={vi.fn()} particular={particular} vocabulario={vocabularioDe('curso')} />)
+    expect(texto()).toBe(esperado)
   })
 })

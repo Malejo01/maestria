@@ -1147,7 +1147,7 @@ export const DIAGNOSTICO = {
 export const WIZARD_TEMARIO = {
   tituloCrear: 'Crear materia',
   tituloEditar: 'Editar materia',
-  detalle: 'Armá el temario de tu materia: subí el archivo que ya tenés, partí del plan oficial o escribilo.',
+  detalle: `Armá el temario de tu materia: subí el archivo que ya tenés, partí del plan oficial de ${DEFAULT_JURISDICTION} o escribilo.`,
   pasos: { 1: 'Nivel y año', 2: 'Materia', 3: 'Temario', 4: 'Cómo das la materia' },
   /** BM2f · En el celular, una sola línea en vez de la barra de pasos: «Paso 3 de 4 · Temario». */
   pasoDe: (actual: number, total: number, nombre: string) => `Paso ${actual} de ${total} · ${nombre}`,
@@ -1182,13 +1182,13 @@ export const WIZARD_TEMARIO = {
   /** AS4 · Lo primero del temario al crear una materia: ¿hay un archivo? */
   pregunta: {
     titulo: '¿Tenés tu programa en un archivo?',
-    detalle: 'Si lo tenés, MaestrIA lo lee y arma las unidades. Si no, partís del plan oficial.',
+    detalle: `Si lo tenés, MaestrIA lo lee y arma las unidades. Si no, partís del plan oficial de ${DEFAULT_JURISDICTION}.`,
     si: 'Sí, subirlo (PDF, Word o foto)',
-    no: 'No, elegir del plan oficial',
+    no: `No, elegir del plan oficial de ${DEFAULT_JURISDICTION}`,
     noSinPlan: 'No hay plan oficial cargado para tu nivel y año: armá tu temario con temas propios.',
     volver: '← Volver a la pregunta',
     cambiarAArchivo: '← Cambiar: subir un archivo',
-    cambiarAPlan: '← Cambiar: elegir del plan oficial',
+    cambiarAPlan: `← Cambiar: elegir del plan oficial de ${DEFAULT_JURISDICTION}`,
     /** AS8b · Sin plan oficial para el nivel y el año, la segunda opción es escribir. */
     noSinPlanBoton: 'No, escribir los temas a mano',
     escribirAMano: 'O escribir los temas a mano',
@@ -1504,11 +1504,11 @@ export const MIS_TAREAS = {
   titulo: 'Mis tareas',
   filtro: 'Filtrar por materia',
   todas: 'Todas las materias',
-  /** CH8c · «Guardadas» ya es la pestaña de Tareas; la interna se llama por lo que se hace con ellas. */
-  guardadas: (n: number) => `Listas para mandar (${n})`,
+  /** EQB30.2b · Incluye las ya mandadas y no repite «Guardadas», la pestaña de Tareas. */
+  guardadas: (n: number) => `Las que armé (${n})`,
   hechas: (n: number) => `Las que probé yo (${n})`,
   /** Mientras se lee: sin número. "(0)" sería afirmar algo que todavía no se sabe. */
-  guardadasSinContar: 'Listas para mandar',
+  guardadasSinContar: 'Las que armé',
   /** EQB17.3 · La tarea cerró en todos los grupos a los que fue entera: los nombra igual que «Mandada a…». */
   cerradaEn: (grupos: string[], v: Vocabulario = vocabularioDe(null)) => `Cerrada en ${grupos.length === 1 ? grupos[0] : listaDeGrupos(grupos, v)}`,
   /** EQB17.3 · Cerrada y mandada a algunos alumnos: «en» no va con personas, se conserva a quiénes. */
@@ -2681,7 +2681,9 @@ export const CREAR_GRUPO = {
   titulo: 'Crear un grupo',
   detalle: 'Cada grupo trabaja con una materia. Al crearlo te damos el link para tus alumnos.',
   materia: 'Materia',
-  sinMaterias: 'Primero creá una materia en Materias.',
+  /** EQB30.2 · Se escribe con «grupo» y `vocabularioDe` lo pasa a «curso». */
+  sinMaterias: 'Primero creá la materia de este grupo.',
+  crearMateria: 'Crear materia',
   nombre: 'Nombre del grupo',
   ejemplo: 'Por ejemplo: 3° A turno mañana',
   crear: 'Crear grupo',
@@ -8721,6 +8723,7 @@ export const CURSO_DEL_ALTA = {
   /** EQB29.1b · El alta de una materia sin curso: no hay link propio y el de otra materia no sirve. */
   sinCursoTitulo: 'Esta materia todavía no tiene curso',
   sinCurso: 'Primero creá el curso de esta materia: ahí te mostramos cómo sumar a tus alumnos.',
+  crearCurso: 'Crear el curso',
 } as const
 
 /** EQB29.1 · Una tarea sin destinatarios: en curso se escribe con «grupo» y `vocabularioDe` lo pasa a «curso». */

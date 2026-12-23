@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { CREAR_GRUPO } from '@/lib/textos'
+import { CARGA_FALLIDA, CREAR_GRUPO, MIS_MATERIAS, PANEL_DOCENTE } from '@/lib/textos'
 import { CrearGrupo } from './crear-grupo'
 import type { TeacherProgram } from '@/lib/types'
 import { CREAR_GRUPO as T } from '@/lib/textos'
@@ -144,7 +144,7 @@ describe('EQB27.2 · con modalidad curso dice «curso» (H5)', () => {
     ['curso', 'curso', 'grupo'],
     [null, 'grupo', 'curso'],
   ] as const)('modalidad %s', (modalidad, dice, noDice) => {
-    render(<CrearGrupo materias={[]} modalidad={modalidad} abrirAlMontar />)
+    render(<CrearGrupo materias={materias} modalidad={modalidad} abrirAlMontar />)
     const dialogo = screen.getByRole('dialog', { name: `Crear un ${dice}` })
     expect(dialogo.textContent).toContain(`Cada ${dice} trabaja con una materia`)
     expect(dialogo.textContent).toContain(`Nombre del ${dice}`)
@@ -156,5 +156,41 @@ describe('EQB27.2 · con modalidad curso dice «curso» (H5)', () => {
     render(<CrearGrupo materias={[{ id: 1, subjectName: 'Física' } as never]} modalidad="curso" abrirAlMontar />)
     fireEvent.click(screen.getByRole('button', { name: 'Crear curso' }))
     expect(screen.getByRole('alert').textContent).toBe('Ponele un nombre al curso.')
+  })
+})
+
+describe('EQB30.2 · sin materias hay salida', () => {
+  it.each([
+    ['curso', 'Primero creá la materia de este curso.'],
+    [null, 'Primero creá la materia de este grupo.'],
+  ] as const)('modalidad %s: el aviso y «Crear materia», sin nombre ni botón apagado', (modalidad, aviso) => {
+    render(<CrearGrupo materias={[]} modalidad={modalidad} abrirAlMontar />)
+    expect(screen.getByText(aviso)).toBeTruthy()
+    expect(screen.getByRole('link', { name: T.crearMateria }).getAttribute('href')).toBe('/teacher?seccion=materias&crear=materia')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Crear (curso|grupo)$/ })).toBeNull()
+  })
+
+  it('mientras no se leyeron las materias no dice que faltan', () => {
+    render(<CrearGrupo materias={[]} materiasLeidas={false} modalidad="curso" abrirAlMontar />)
+    expect(screen.queryByRole('link', { name: T.crearMateria })).toBeNull()
+    expect(screen.queryByText('Primero creá la materia de este curso.')).toBeNull()
+  })
+})
+
+describe('EQB30.2b · si no se pudieron leer las materias, o se están leyendo', () => {
+  it('error: lo dice y ofrece «Reintentar», sin «Crear materia» ni girador', () => {
+    const reintentar = vi.fn()
+    render(<CrearGrupo materias={[]} materiasConError onReintentarMaterias={reintentar} modalidad="curso" abrirAlMontar />)
+    expect(screen.getByRole('alert').textContent).toContain(CARGA_FALLIDA.titulo(MIS_MATERIAS.queCargamos))
+    expect(screen.queryByRole('link', { name: T.crearMateria })).toBeNull()
+    expect(screen.queryByText(PANEL_DOCENTE.cargando.materias)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: CARGA_FALLIDA.reintentar }))
+    expect(reintentar).toHaveBeenCalledTimes(1)
+  })
+
+  it('mientras lee, el lector de pantalla lo escucha', () => {
+    render(<CrearGrupo materias={[]} materiasLeidas={false} modalidad="curso" abrirAlMontar />)
+    expect(screen.getByText(PANEL_DOCENTE.cargando.materias).closest('[role="status"]')).toBeTruthy()
   })
 })

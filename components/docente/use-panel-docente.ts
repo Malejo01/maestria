@@ -597,7 +597,11 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
     ahora,
     materiasLeidas,
     materiasConError,
-    reintentarMaterias: () => setRelecturaDeMaterias((n) => n + 1),
+    // EQB30.2b · Mientras relee vuelve a «sin leer»: una lista vacía no se toma por «sin materias».
+    reintentarMaterias: () => {
+      setMateriasLeidas(false)
+      setRelecturaDeMaterias((n) => n + 1)
+    },
     parametros,
     seccionDeLaUrl,
     armarDesdeLaUrl,

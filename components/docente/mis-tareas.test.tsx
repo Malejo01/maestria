@@ -104,16 +104,16 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
     for (const t of temas) expect(completo).toContain(t)
   })
 
-  it('CH8c · la pestaña interna no repite «Guardadas» y a 390 la tarjeta externa va sin borde ni padding', () => {
+  it('EQB30.2 · la pestaña interna dice «Las que armé» (incluye las ya mandadas) y a 390 la tarjeta externa va sin borde ni padding', () => {
     const { container } = render(<MisTareas panel={panel()} />)
     const nombres = screen.getAllByRole('tab').map((t) => t.textContent ?? '')
-    expect(nombres.some((n) => n.startsWith('Listas para mandar'))).toBe(true)
+    expect(nombres.some((n) => n.startsWith('Las que armé ('))).toBe(true)
     expect(nombres.some((n) => n.includes('Guardadas'))).toBe(false)
     const tarjeta = container.querySelector('section')!
     for (const c of ['border-0', 'p-0', 'sm:border', 'sm:p-4']) expect(tarjeta.className).toContain(c)
   })
 
-  it('LS38 · las pestañas «Listas para mandar» y Hechas miden al menos 44 px', () => {
+  it('LS38 · las pestañas «Las que armé» y Hechas miden al menos 44 px', () => {
     render(<MisTareas panel={panel()} />)
     const pestanas = screen.getAllByRole('tab')
     expect(pestanas).toHaveLength(2)
@@ -403,7 +403,7 @@ describe('«Borrar los borradores» · foco y cuerpo (EQB1.3b)', () => {
   const borrador = (id: number, title: string) => ({ ...quiz, id, title, borrador: true, selectedTopics: [] }) as unknown as TeacherQuiz
   const lista = { ...quiz, id: 1, title: 'Lista uno', selectedTopics: [] } as unknown as TeacherQuiz
 
-  it('manda los ids de los borradores visibles y el foco queda en «Listas para mandar», no en body', async () => {
+  it('manda los ids de los borradores visibles y el foco queda en «Las que armé», no en body', async () => {
     const respuesta = vi.fn((_u: string, _i?: RequestInit) => Promise.resolve(new Response(JSON.stringify({ success: true, ids: [2, 3] }), { status: 200 })))
     vi.stubGlobal('fetch', respuesta)
     const setTeacherQuizzes = vi.fn()
@@ -540,7 +540,7 @@ describe('EQB19.2 · mandar desde la tarjeta borra las aprobaciones locales', ()
 describe('EQB29.3 · borradores', () => {
   const borrador = { ...quiz, id: 9, title: 'A medias', borrador: true } as unknown as TeacherQuiz
 
-  it('H6 · «Listas para mandar» no cuenta lo que está sin terminar', () => {
+  it('H6 · «Las que armé» no cuenta lo que está sin terminar', () => {
     render(<MisTareas panel={panel({ teacherQuizzes: [quiz, borrador] })} />)
     expect(screen.getByRole('tab', { name: T.guardadas(1) })).toBeTruthy()
   })

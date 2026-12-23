@@ -3,6 +3,7 @@ import ts from 'typescript'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { CAMINOS_TEMARIO } from '@/lib/textos'
+import { CUPO_GRATIS_POR_DEFECTO } from '@/lib/planes'
 
 /**
  * LS461 · La ayuda (`content/ayuda/*.md`) no puede citar un botón, un título o un aviso que ya no existe en la app.
@@ -78,6 +79,12 @@ const existe = (c: string) => {
 describe('LS461 · la ayuda cita textos que existen', () => {
   it('EQB30.1b · «Cargar el programa» nombra el plan oficial igual que el botón (la provincia sale de los datos)', () => {
     expect(readFileSync(join(RAIZ, 'content/ayuda/cargar-el-programa.md'), 'utf8')).toContain(CAMINOS_TEMARIO.curriculum.titulo)
+  })
+
+  it('EQB30.2b · «Grupos y alumnos» dice el cupo gratis del plan', () => {
+    const guia = readFileSync(join(RAIZ, 'content/ayuda/grupos-y-alumnos.md'), 'utf8')
+    const numeros = [...guia.matchAll(/(?:podés cargar|llega hasta|con los) (\d+)/g)].map((m) => Number(m[1]))
+    expect(numeros).toEqual([CUPO_GRATIS_POR_DEFECTO, CUPO_GRATIS_POR_DEFECTO, CUPO_GRATIS_POR_DEFECTO])
   })
 
   it('cada negrita y cada «cita» sale de lib/textos.ts o está en la lista de lo que no es pantalla', () => {

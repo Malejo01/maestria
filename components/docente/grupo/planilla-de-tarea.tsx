@@ -140,7 +140,10 @@ export function PlanillaDeTarea({
   codigo,
   recordatorioDelLink,
   tituloH2 = false,
+  sinDestinatarios,
 }: {
+  /** EQB30.2 · Qué decir cuando no la recibe nadie (ni alumnos ni invitados). */
+  sinDestinatarios?: string
   /** EQB25.1 · La tarea para «Mandarle el link» cuando no hay `mensaje` (tarea para un solo alumno: sin botones por fila). */
   recordatorioDelLink?: DatosDelRecordatorio
   /** EQB25.1 · «Quién hizo» va apenas después del h1: su título es h2 (se ve igual). */
@@ -219,6 +222,17 @@ export function PlanillaDeTarea({
 
   const datosDelLink = mensaje ?? recordatorioDelLink
   const Titulo = tituloH2 ? 'h2' : 'h3'
+
+  // EQB30.2 · Sin nadie no hay qué descargar ni quién rinda.
+  if (sinDestinatarios && alumnos.length + invitados.length === 0) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Titulo id={idTitulo} className="cuerpo-s font-bold text-texto">{T.titulo(titulo)}</Titulo>
+        {abreEl && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4">{T.programadaSinAbrir(abreEl)}</p>}
+        <p className="cuerpo-s text-texto-suave">{sinDestinatarios}</p>
+      </div>
+    )
+  }
 
   function descargar() {
     const seguro = titulo.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()

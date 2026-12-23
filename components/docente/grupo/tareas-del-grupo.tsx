@@ -275,6 +275,11 @@ export function TareasDelGrupo({
     router.replace(`${ruta}${texto ? `?${texto}` : ''}`, { scroll: false })
   }
   const individuales = individualesDe(tareas)
+  /** EQB29.1 · Qué decir de una tarea que no recibe nadie; con alumnos en el grupo, es que los elegidos se fueron. */
+  const textoSinDestinatarios = (tarea: TareaDelInforme) =>
+    (tarea.deVarios || tarea.individual) && hayAlumnos
+      ? particular ? SIN_DESTINATARIOS.seFueronParticular : SIN_DESTINATARIOS.seFueron(v)
+      : particular ? SIN_DESTINATARIOS.particular : SIN_DESTINATARIOS.grupo(v)
   /** EQB24.1 · El panel abierto va al hueco de arriba cuando la página lo pide. */
   const enElHueco = (panel: ReactNode) => (huecoDeQuienHizo === undefined ? panel : huecoDeQuienHizo && createPortal(panel, huecoDeQuienHizo))
   const codigoParaElLink = cerrado ? undefined : codigo
@@ -343,9 +348,7 @@ export function TareasDelGrupo({
               {/* EQB29.1 · Sin destinatarios no hay «0 de 0» que contar ni nadie que la haya entregado. */}
               {destinatarios === 0 && !sinAbrir ? (
                 <span className="nota text-texto-suave" data-sin-destinatarios>
-                  {tarea.deVarios && hayAlumnos
-                    ? particular ? SIN_DESTINATARIOS.seFueronParticular : SIN_DESTINATARIOS.seFueron(v)
-                    : particular ? SIN_DESTINATARIOS.particular : SIN_DESTINATARIOS.grupo(v)}
+                  {textoSinDestinatarios(tarea)}
                 </span>
               ) : (
               /* «Entregaron X de N» ya dice cuántos faltan: con alguien pendiente y la tarea abierta, va con el aviso del token. */
@@ -482,6 +485,7 @@ export function TareasDelGrupo({
             abreEl={abreEl(tareaAbierta, ahora)}
             codigo={codigoParaElLink}
             tituloH2={huecoDeQuienHizo !== undefined}
+            sinDestinatarios={textoSinDestinatarios(tareaAbierta)}
           />
         </div>
       )}
@@ -566,6 +570,7 @@ export function TareasDelGrupo({
                       codigo={codigoParaElLink}
                       recordatorioDelLink={recordatorioDe(tarea)}
                       tituloH2={huecoDeQuienHizo !== undefined}
+                      sinDestinatarios={textoSinDestinatarios(tarea)}
                     />
                   </div>
                 )}

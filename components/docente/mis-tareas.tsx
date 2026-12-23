@@ -243,7 +243,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     const ids = new Set(res.data.ids)
     setTeacherQuizzes(teacherQuizzes.filter((q) => !ids.has(q.id)))
     setSinTerminarAbierto(false)
-    // Lo que se tocó ya no existe: el foco va a «Listas para mandar» (ver `alCerrarFoco` del diálogo).
+    // Lo que se tocó ya no existe: el foco va a «Las que armé» (ver `alCerrarFoco` del diálogo).
     focoALasListas.current = true
     toast({ title: T.sinTerminar.borrados(ids.size) })
   }

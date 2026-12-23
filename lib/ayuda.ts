@@ -111,15 +111,27 @@ export function ayudaEnModalidad(texto: string, modalidad: Modalidad | null): st
     .join('')
 }
 
+/**
+ * EQB30.2 · El menú de curso no tiene «Alumnos»: a la lista se llega por «Cursos» › «Ver todos tus alumnos».
+ * Se aplica en este orden y antes de pasar «grupo» a «curso».
+ */
+const MENU_DE_CURSO: readonly (readonly [string, string])[] = [
+  [', en la lista de **Alumnos**', ''],
+  ['**Alumnos** o **Grupos**', '**Grupos**'],
+  ['**Alumnos**', '**Grupos** › **Ver todos tus alumnos**'],
+]
+
 /** EQB29.2 · La guía que se muestra: con modalidad curso, «curso» donde el archivo dice «grupo». */
 export function guiaEnModalidad(guia: GuiaLeida, modalidad: Modalidad | null): GuiaLeida {
   if (modalidad !== 'curso') return guia
-  const t = (texto: string) => ayudaEnModalidad(texto, modalidad)
+  const t = (texto: string) => ayudaEnModalidad(MENU_DE_CURSO.reduce((s, [de, a]) => s.replaceAll(de, a), texto), modalidad)
+  const vaAAlumnos = guia.accionTexto === 'Ir a Alumnos'
   return {
     ...guia,
     titulo: t(guia.titulo),
     resumen: t(guia.resumen),
-    accionTexto: guia.accionTexto && t(guia.accionTexto),
+    accion: vaAAlumnos ? '/teacher?seccion=alumnos&vista=grupos' : guia.accion,
+    accionTexto: vaAAlumnos ? t('Ir a Grupos') : guia.accionTexto && t(guia.accionTexto),
     partes: guia.partes.map((p) => (p.tipo === 'texto' ? { ...p, markdown: t(p.markdown) } : { ...p, alt: t(p.alt) })),
   }
 }

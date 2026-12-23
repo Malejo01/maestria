@@ -234,6 +234,8 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   const volver = (a: Paso) => (
     <button type="button" className={CLASE_ENLACE_SUAVE} onClick={() => {
         destinoPendiente.current = undefined
+        // EQB30.2b · Volver al selector olvida el rol que venía de la entrada: al recargar no cae donde estaba.
+        if (a === 'rol') olvidarRolElegido()
         setPaso(a)
       }}
     >
