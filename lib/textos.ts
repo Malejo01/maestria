@@ -549,6 +549,9 @@ export const MIS_ALUMNOS = {
   /** EQB23.1 · En la ficha de quien todavía no entregó nada. */
   tareasQueEsperan: (n: number) =>
     n === 1 ? 'Ya le mandaste 1 tarea. La va a ver cuando entre.' : `Ya le mandaste ${n} tareas. Las va a ver cuando entre.`,
+  /** EQB23.1b · Para quien ya tiene cuenta y entró: lo que falta es que la entregue. */
+  tareasSinEntregar: (n: number) =>
+    n === 1 ? 'Ya le mandaste 1 tarea. Todavía no la entregó.' : `Ya le mandaste ${n} tareas. Todavía no entregó ninguna.`,
   quitar: (nombre: string) => `Quitar a ${nombre} del listado`,
   /** O17: va como texto oculto delante del nombre, para que lo que se lee esté en el nombre accesible. */
   verFichaDe: 'Ver la ficha de',

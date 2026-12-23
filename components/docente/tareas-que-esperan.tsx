@@ -35,7 +35,7 @@ export function TareasQueEsperan({ classroomId, userId, invitacionId }: { classr
   if (cantidad === 0) return null
   return (
     <p className="cuerpo-s mt-2 text-texto" data-tareas-que-esperan>
-      {MIS_ALUMNOS.tareasQueEsperan(cantidad)}
+      {userId !== undefined ? MIS_ALUMNOS.tareasSinEntregar(cantidad) : MIS_ALUMNOS.tareasQueEsperan(cantidad)}
     </p>
   )
 }

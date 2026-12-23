@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -21,6 +21,12 @@ export function AccionesDelLink({ nombre, codigo }: { nombre: string; codigo: st
   const origen = useOrigen()
   const link = `${origen}/aula/${codigo}`
   const primero = primerNombreDe(nombre).trim() || nombre
+  // Como «Mandarle el link»: a los 3 s el botón vuelve a decir «Copiar el link».
+  useEffect(() => {
+    if (estado !== 'copiado') return
+    const t = window.setTimeout(() => setEstado('nada'), 3000)
+    return () => window.clearTimeout(t)
+  }, [estado])
 
   async function copiar() {
     try {
