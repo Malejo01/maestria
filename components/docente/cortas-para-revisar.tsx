@@ -168,7 +168,7 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
 }
 
 /** Una sección por pregunta: la pregunta una vez, y debajo la respuesta de cada alumno. */
-function GrupoDePregunta({ grupo, alGuardar, alQuitar, alTerminarConQuitadas, alCambiar, referenciar, alConfirmarVarias, enBloque = false, enLote = false, alEmpezarLote, alTerminarLote }: { grupo: ReturnType<typeof agruparPorPregunta<CortaParaRevisar>>[number]; alGuardar: AlGuardar; alQuitar: AlQuitar; alTerminarConQuitadas?: () => void; alCambiar: () => void; referenciar: (id: number) => (el: HTMLElement | null) => void; alConfirmarVarias?: AlConfirmarVarias; enBloque?: boolean; enLote?: boolean; alEmpezarLote?: () => void; alTerminarLote?: () => void }) {
+function GrupoDePregunta({ grupo, alGuardar, alQuitar, alTerminarConQuitadas, alCambiar, referenciar, alConfirmarVarias, enBloque = false, enLote = false, alEmpezarLote, alTerminarLote }: { grupo: ReturnType<typeof agruparPorPregunta<CortaParaRevisar>>[number]; alGuardar: AlGuardar; alQuitar: AlQuitar; alTerminarConQuitadas?: (confirmadas: number) => void; alCambiar: () => void; referenciar: (id: number) => (el: HTMLElement | null) => void; alConfirmarVarias?: AlConfirmarVarias; enBloque?: boolean; enLote?: boolean; alEmpezarLote?: () => void; alTerminarLote?: () => void }) {
   const idDelTitulo = useId()
   const [tocadas, setTocadas] = useState<ReadonlySet<number>>(new Set())
   const [dialogo, setDialogo] = useState(false)
@@ -239,7 +239,7 @@ function GrupoDePregunta({ grupo, alGuardar, alQuitar, alTerminarConQuitadas, al
     setProgreso(null)
     loteEnCurso.current = false
     alTerminarLote?.()
-    if (quitadas > 0) alTerminarConQuitadas?.()
+    if (quitadas > 0) alTerminarConQuitadas?.(hechas)
     // La pestaña «Corregir respuestas (N)» se vuelve a contar una sola vez.
     if (hechas + quitadas > 0) avisarQueCambioLoPendiente()
   }
@@ -362,7 +362,15 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
     setAviso(mensaje)
     setCortas((prev) => prev.filter((c) => c.respuestaId !== corta.respuestaId))
   }
-  const alTerminarConQuitadas = () => {
+  /** EQB40.2b · Cada lote empieza limpio: si el anterior se cortó, lo suyo no se arrastra. */
+  const alEmpezarLote = () => {
+    mensajeDeQuitada.current = ''
+    delLote.current.clear()
+    setEnLote(true)
+  }
+  // EQB40.2b · Si la quitada fue la última, no hubo `ultima`: cuántas se confirmaron se dice acá, junto con eso.
+  const alTerminarConQuitadas = (confirmadas: number) => {
+    if (confirmadas > 0) setAviso(`${T.confirmadasTodas(confirmadas)} ${mensajeDeQuitada.current}`)
     mensajeDeQuitada.current = ''
     delLote.current.clear()
     avisoRef.current?.focus()
@@ -410,7 +418,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
         <>
           {pendientes.length === 0 && <p className="cuerpo-s text-texto-suave">{T.sinPendientes}</p>}
           {gruposPendientes.map((g) => (
-            <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alQuitar={alQuitar} alTerminarConQuitadas={alTerminarConQuitadas} alCambiar={alCambiar} referenciar={referenciar} alConfirmarVarias={alConfirmarVarias} enBloque enLote={enLote} alEmpezarLote={() => setEnLote(true)} alTerminarLote={() => setEnLote(false)} />
+            <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alQuitar={alQuitar} alTerminarConQuitadas={alTerminarConQuitadas} alCambiar={alCambiar} referenciar={referenciar} alConfirmarVarias={alConfirmarVarias} enBloque enLote={enLote} alEmpezarLote={alEmpezarLote} alTerminarLote={() => setEnLote(false)} />
           ))}
           {revisadas.length > 0 && (
             <details className="group rounded-md border border-borde bg-superficie-tarjeta p-3" data-ya-revisadas="">

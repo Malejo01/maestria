@@ -304,3 +304,35 @@ describe('EQB40.2 · revisar la corta de alguien que ya no está en el grupo', (
     await waitFor(() => expect(screen.queryByText('Beto Ejemplo')).toBeNull())
   })
 })
+
+describe('EQB40.2b · el aviso al confirmar varias con una quitada', () => {
+  const ido = () => json({ error: 'Este alumno ya no está en el curso.', codigo: 'alumno_quitado' }, 404)
+  const cuatro = ['Ana', 'Beto', 'Cami', 'Dani'].map((alumno, i) => ({ ...base, respuestaId: 5 + i, alumno }))
+  const aviso = () => document.querySelector('[data-aviso-de-revision]')?.textContent ?? ''
+  const confirmar = (n: number) => {
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`en las ${n} de esta pregunta`) }))
+    fireEvent.click(screen.getByRole('button', { name: `Sí, confirmar las ${n}` }))
+  }
+
+  it('un error corta el lote: en el siguiente, que sale bien, no reaparece «ya no está»', async () => {
+    const respuestas = [ido, () => json({ error: 'Se cortó.' }, 500)]
+    let n = 0
+    servidor(() => (respuestas[n++] ?? (() => json({ ok: true, nota: 8 })))())
+    render(<CortasParaRevisar inicial={cuatro.slice(0, 3)} />)
+    confirmar(3)
+    await waitFor(() => expect(screen.getByText('Se cortó.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('button', { name: /en las 2 de esta pregunta/ }).hasAttribute('disabled')).toBe(false))
+    confirmar(2)
+    await waitFor(() => expect(aviso()).toContain('Confirmamos 2 respuestas.'))
+    expect(aviso()).not.toContain('ya no está')
+  })
+
+  it('si la quitada es la última, dice también cuántas se confirmaron', async () => {
+    let n = 0
+    servidor(() => (n++ < 2 ? json({ ok: true, nota: 8 }) : ido()))
+    render(<CortasParaRevisar inicial={cuatro.slice(0, 3)} />)
+    confirmar(3)
+    await waitFor(() => expect(aviso()).toContain('Este alumno ya no está en el curso.'))
+    await waitFor(() => expect(aviso()).toContain('Confirmamos 2 respuestas.'))
+  })
+})
