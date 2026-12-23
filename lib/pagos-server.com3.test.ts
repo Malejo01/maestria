@@ -12,7 +12,7 @@ const { sqlMock, buscarCodigo, reservarUso, liberarUso, registrarUso, materiaDel
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/codigos-descuento-server', () => ({ buscarCodigo, reservarUso, liberarUso, registrarUso }))
 vi.mock('@/lib/portal-institucion-server', () => ({ materiaDelUsuarioEsDeUnInstitutoActivo }))
-vi.mock('@/lib/autodidacta-server', () => ({ acreditarPase: vi.fn(async () => true), materiaParaElPase: vi.fn(async () => null) }))
+vi.mock('@/lib/autodidacta-server', () => ({ acreditarPase: vi.fn(async () => true), acreditarPaseHasta: vi.fn(async () => true), materiaParaElPase: vi.fn(async () => null) }))
 vi.mock('@/lib/planes-server', () => ({ acreditarPlan: vi.fn(), marcarFundadora: vi.fn() }))
 vi.mock('@/lib/referidos-server', () => ({ premiarReferidos: vi.fn(), validarCodigoDeReferido: vi.fn(async () => null) }))
 vi.mock('@/lib/meta-capi-hitos', () => ({ enviarEventoDeHito: vi.fn() }))

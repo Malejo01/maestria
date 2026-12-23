@@ -138,3 +138,14 @@ describe('CZ3a · el script', () => {
     expect(script).not.toMatch(/console\.(log|error)\([^)]*(target\.host|origin_host|target\.url)/)
   })
 })
+
+describe('E11 · la coordinación que tiene cursos cuenta como docente', () => {
+  const linea = (con076: boolean) => consultaDeInstitutos(con076).split('\n').find((l) => l.includes('AS docentes'))!
+  it('con la 076: no baja de cuántas personas tienen un curso abierto en ese instituto', () => {
+    expect(linea(true)).toMatch(/^\s*GREATEST\(.*m\.rol = 'docente'\), \(SELECT COUNT\(DISTINCT c\.docente_id\) FROM cursos_institucion c WHERE c\.institucion_id = i\.id AND c\.cerrado_el IS NULL\)\)::int AS docentes,/)
+  })
+  it('sin la 076 no se nombra la tabla', () => {
+    expect(linea(false)).toContain("m.rol = 'docente'")
+    expect(linea(false)).not.toContain('cursos_institucion')
+  })
+})

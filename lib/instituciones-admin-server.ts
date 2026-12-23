@@ -1,7 +1,7 @@
 import { sql } from '@/lib/db'
 import { estadoDeInvitacion, hashDelToken, nuevoTokenDeInvitacion, venceElDe, type RolEnInstitucion } from '@/lib/instituciones'
 import { institucionesDisponibles, MAXIMO_DE_INVITACIONES_VIGENTES } from '@/lib/instituciones-server'
-import { CONSENTIMIENTO_CURSO_VERSION } from '@/lib/cursos-institucion'
+import { CONSENTIMIENTO_CURSO_VERSION, CONSENTIMIENTO_CURSO_VERSION_COORDINACION } from '@/lib/cursos-institucion'
 import { cursosDisponibles } from '@/lib/cursos-institucion-server'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
@@ -132,7 +132,7 @@ export interface CursosDeUnaDocente {
  * `seSumaron` cuenta las materias personales y activas del curso abierto (`curso_id`, `personal`, `status = 'active'`), sin más condiciones: incluye invitadas y a quien no
  * comparte. `comparten` es un subconjunto: cumple las MISMAS condiciones que `leerVistaDelCurso` (lib/cursos-institucion-server.ts): materia personal y activa del
  * curso abierto, de una alumna no invitada (`is_guest = FALSE`), con `compartir_con_profe = TRUE`, `(retirado_en IS NULL OR
- * compartido_en > retirado_en)` y `consentimiento_version = CONSENTIMIENTO_CURSO_VERSION`; y el curso tiene que ser uno que ella ve
+ * compartido_en > retirado_en)` y `consentimiento_version` igual a la versión del texto que corresponde al rol de quien da el curso (`CONSENTIMIENTO_CURSO_VERSION`, o la de la coordinación, E11); y el curso tiene que ser uno que ella ve
  * (docente miembro del instituto y programa del instituto, Superior, publicado). El link vigente es el de `listarCursosDeLaDocente`:
  * `token_hash IS NOT NULL AND revocado_el IS NULL AND vence_el > NOW()`.
  *
@@ -154,8 +154,9 @@ export async function cursosDeLasDocentes(institucionId: number): Promise<Cursos
                COUNT(*) FILTER (
                  WHERE u.is_guest = FALSE
                    AND t.compartir_con_profe = TRUE AND (t.retirado_en IS NULL OR t.compartido_en > t.retirado_en)
-                   AND t.consentimiento_version = ${CONSENTIMIENTO_CURSO_VERSION}
-                   AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion'))
+                   AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
+                     AND CASE WHEN m.rol = 'coordinacion' THEN t.consentimiento_version = ${CONSENTIMIENTO_CURSO_VERSION_COORDINACION}
+                              ELSE t.consentimiento_version = ${CONSENTIMIENTO_CURSO_VERSION} END)
                    AND EXISTS (SELECT 1 FROM programas_compartidos p WHERE p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado')
                )::int AS comparten
         FROM teacher_programs t

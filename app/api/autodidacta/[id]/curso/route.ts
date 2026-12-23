@@ -23,7 +23,7 @@ async function quien(params: Promise<{ id: string }>) {
 
 /**
  * BZ2 · El curso de una materia y lo que se comparte con la docente. Solo la dueña, y solo cuentas (un invitado nunca tiene curso: 401).
- * GET → { curso: null } | { curso: { nombre, docente, activo }, compartir, respondio }   (CI3: + sugerencia = { temas, hasta } de la docente, compartan o no, si hay una vigente con temas de esta materia; CG5: + comoTeVe = la fila que ve la docente, si el curso está abierto y con docente; compartir = lo que se comparte HOY, con la versión actual del texto;
+ * GET → { curso: null } | { curso: { nombre, docente, activo, coordina }, compartir, respondio }   (E11: coordina = la docente del curso es la coordinación del instituto, y la alumna lee la variante del consentimiento)   (CI3: + sugerencia = { temas, hasta } de la docente, compartan o no, si hay una vigente con temas de esta materia; CG5: + comoTeVe = la fila que ve la docente, si el curso está abierto y con docente; compartir = lo que se comparte HOY, con la versión actual del texto;
  *   activo = el curso sigue abierto y con docente: si no, solo se puede salir)
  * PUT { compartir } → el consentimiento hacia la docente del curso (su texto lo nombra). DELETE → «Salir del curso».
  */

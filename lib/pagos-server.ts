@@ -8,7 +8,7 @@ import { acreditarPlan, marcarFundadora } from '@/lib/planes-server'
 import { acreditarPase, acreditarPaseDelInstituto, acreditarPaseHasta, esDelPilotoGratis, materiaParaElPase, pasesVigentes } from '@/lib/autodidacta-server'
 import { materiaDelUsuarioEsDeUnInstitutoActivo } from '@/lib/portal-institucion-server'
 import { leerCalendarioDeLaMateria } from '@/lib/instituciones-calendario-server'
-import { turnoVigenteOProximo } from '@/lib/instituciones-calendario'
+import { fechaDeCalendarioValida, turnoVigenteOProximo } from '@/lib/instituciones-calendario'
 import { alcanceDelPase, esAlcanceDeTodas, tipoDeTurnoDelAlcance, VARIABLE_DEL_PRECIO } from '@/lib/pases-del-instituto'
 import { diaIsoAR } from '@/lib/fecha-ar'
 import { linkDePago, type NivelPlan } from '@/lib/planes'
@@ -272,14 +272,16 @@ export async function iniciarCheckout(params: {
 
 /**
  * COM4c (C280) · Lo que se fija AL COBRAR: el alcance, el turno y el día límite (y el instituto, para los de todas las materias). El
- * webhook acredita con esto, no con el calendario de después: si Mauro lo cambia, el pase pagado no se acorta.
+ * webhook acredita con esto, no con el calendario de después: si Mauro lo cambia, el pase pagado no se acorta. E13: el día límite
+ * (`hasta`) se guarda en todo pase del alumno, también sin turno y en el de siempre: es el que se le prometió, aunque después cambie
+ * o pase la fecha del examen.
  */
 function detalleDelAlcance(cobro: Cobro, institucionId: number | null): Record<string, unknown> {
-  if (!cobro.alcance) return {}
   return {
-    alcance: cobro.alcance,
-    ...(cobro.turno && cobro.hasta ? { turno: cobro.turno, hasta: cobro.hasta } : {}),
-    ...(institucionId !== null && esAlcanceDeTodas(cobro.alcance) ? { institucionId } : {}),
+    ...(cobro.alcance ? { alcance: cobro.alcance } : {}),
+    ...(cobro.turno ? { turno: cobro.turno } : {}),
+    ...(cobro.paseHasta ? { hasta: cobro.paseHasta } : {}),
+    ...(institucionId !== null && cobro.alcance && esAlcanceDeTodas(cobro.alcance) ? { institucionId } : {}),
   }
 }
 
@@ -515,7 +517,7 @@ async function acreditarDesdePago(fila: Record<string, unknown>): Promise<void> 
     if (plan === 'pase_alumno') {
       const alcance = alcanceDelPase(detalle.alcance)
       // Si el aviso llega después del día límite se acredita igual (la persona pagó), pero queda a la vista. Sin datos de la persona.
-      if (alcance && detalle.hasta && detalle.hasta < diaIsoAR(new Date())) {
+      if (detalle.hasta && detalle.hasta < diaIsoAR(new Date())) {
         captureRouteFailure(new Error(`Pago ${fila.id}: el pago se acreditó después del día límite del pase (${detalle.hasta})`), { endpoint: '/api/pagos/mercadopago', operation: 'paseVencidoAlAcreditar' })
       }
       if (alcance && esAlcanceDeTodas(alcance)) {
@@ -524,11 +526,18 @@ async function acreditarDesdePago(fila: Record<string, unknown>): Promise<void> 
         const escrito = await acreditarPaseDelInstituto({ userId, institucionId: Number(detalle.institucionId), alcance, turno: String(detalle.turno ?? ''), hasta: String(detalle.hasta ?? ''), pagoId: Number(fila.id) })
         if (!escrito) throw new Error(`Pago ${fila.id}: no se pudo acreditar el pase del instituto (${alcance})`)
       } else {
-        // Una materia por mesa: hasta el día del turno que se pagó; sin turno (el calendario no lo tenía), como el pase de siempre.
-        const conFecha = alcance === 'mesa_materia' && Boolean(detalle.hasta)
-        const ok = !detalle.materia ? false : conFecha ? await acreditarPaseHasta(userId, Number(detalle.materia), String(detalle.hasta)) : await acreditarPase(userId, Number(detalle.materia))
+        // Una materia. Con turno: el día del turno que se pagó. Sin turno: la mayor entre la fecha prometida al cobrar (`hasta`, si es un
+        // día real) y la de acreditarPase al llegar el aviso (examen + 7 u hoy + 7). Las dos se escriben y queda la mayor (`GREATEST`):
+        // nunca menos de lo prometido ni menos que antes, aunque el aviso se demore o el examen se mueva.
+        const materia = detalle.materia ? Number(detalle.materia) : null
+        const conFecha = detalle.turno ? Boolean(detalle.hasta) : fechaDeCalendarioValida(detalle.hasta)
+        let ok = false
+        if (materia !== null) {
+          ok = conFecha ? await acreditarPaseHasta(userId, materia, String(detalle.hasta)) : await acreditarPase(userId, materia)
+          if (conFecha && !detalle.turno) ok = (await acreditarPase(userId, materia)) || ok
+        }
         // Como los de todas: un pase con fecha que no se pudo escribir deja el pago para reintentar y a la vista.
-        if (!ok && conFecha) throw new Error(`Pago ${fila.id}: no se pudo acreditar el pase de una materia por mesa`)
+        if (!ok && conFecha && alcance === 'mesa_materia') throw new Error(`Pago ${fila.id}: no se pudo acreditar el pase de una materia por mesa`)
         if (!ok) {
           captureRouteFailure(new Error(`Pago ${fila.id}: pase sin materia personal de esa persona`), { endpoint: '/api/pagos/mercadopago', operation: 'paseSinMateria' })
         }

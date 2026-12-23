@@ -300,3 +300,19 @@ describe('CompartirConElDocente (BZ2)', () => {
     })
   })
 })
+
+describe('E11 · la frase sobre la coordinación', () => {
+  const leida = (coordina?: true) => ({ data: { curso: { nombre: 'Análisis I', docente: 'Ana Docente', ...(coordina ? { coordina } : {}) }, compartir: false } })
+  it('docente: el texto de siempre', async () => {
+    pedirJson.mockResolvedValue(leida())
+    const { container } = render(<CompartirConElDocente materiaId={91} />)
+    await waitFor(() => expect(container.textContent).toContain('La coordinación del instituto no ve nada.'))
+    expect(container.textContent).not.toContain('además coordina')
+  })
+  it('la docente coordina: la variante, y no dice que la coordinación no ve nada', async () => {
+    pedirJson.mockResolvedValue(leida(true))
+    const { container } = render(<CompartirConElDocente materiaId={92} />)
+    await waitFor(() => expect(container.textContent).toContain('Tu docente además coordina el instituto: fuera de tu docente, nadie del instituto ve esto.'))
+    expect(container.textContent).not.toContain('La coordinación del instituto no ve nada')
+  })
+})

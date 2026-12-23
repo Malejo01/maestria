@@ -15,7 +15,7 @@ import type { AlumnoDelCurso } from '@/lib/vista-del-curso'
 export type CursoDeLaMateria =
   | { curso: null }
   | {
-      curso: { nombre: string; docente: string; activo: boolean }
+      curso: { nombre: string; docente: string; activo: boolean; coordina?: true }
       compartir: boolean
       respondio: boolean
       comoTeVe?: AlumnoDelCurso
@@ -45,7 +45,7 @@ export async function leerCursoDeLaMateria(userId: string, materiaId: number): P
   // CI3 · La sugerencia de la docente: del curso a la alumna, sin mirar si comparte.
   const sugerencia = c.curso.activo ? await sugerenciaSinRomper(userId, materiaId) : null
   return {
-    curso: { nombre: c.curso.nombre, docente: c.curso.docente, activo: c.curso.activo },
+    curso: { nombre: c.curso.nombre, docente: c.curso.docente, activo: c.curso.activo, ...(c.curso.coordina ? { coordina: true as const } : {}) },
     compartir: c.vigente,
     respondio: yaRespondio(c),
     ...(comoTeVe ? { comoTeVe } : {}),
