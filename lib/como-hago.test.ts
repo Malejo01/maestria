@@ -202,6 +202,25 @@ describe('EQB28.3b · la respuesta de la IA en la modalidad de quien la lee', ()
     )
   })
 
+  it.each([
+    ['Pueden trabajar en grupo.', 'Pueden trabajar en grupo.'],
+    ['Armá un grupo de preguntas.', 'Armá un grupo de preguntas.'],
+    ['Es un grupo oculto.', 'Es un grupo oculto.'],
+    ['Si el grupo está cerrado, reabrilo.', 'Si el grupo está cerrado, reabrilo.'],
+    ['Abrí el grupo cerrado.', 'Abrí el grupo cerrado.'],
+    ['Entrá al grupo de la materia.', 'Entrá al grupo de la materia.'],
+    ['Tenés que crear un grupo.', `Tenés que «${MIS_GRUPOS.verLink}».`],
+    ['Creá un grupo y pasá el link.', `«${MIS_GRUPOS.verLink}» y pasá el link.`],
+    ['Entrá en Grupos.', 'Entrá en Alumnos.'],
+    ['Abrí la pestaña Grupos.', 'Abrí la pestaña Alumnos.'],
+    ['Tocá «Grupos».', 'Tocá «Alumnos».'],
+    ['Grupos chicos rinden mejor.', 'Grupos chicos rinden mejor.'],
+    ['Mirá tus grupos y cada grupo.', 'Mirá tus materias y cada materia.'],
+    ['Está en su grupo.', 'Está en su materia.'],
+  ])('EQB34.1b · particular: «%s»', (texto, esperado) => {
+    expect(respuestaEnModalidad(texto, 'particular')).toBe(esperado)
+  })
+
   it('EQB34.1 · particular: el link de la guía no se toca', () => {
     expect(respuestaEnModalidad('Leé «Grupos y alumnos» (/ayuda/grupos-y-alumnos).', 'particular')).toBe('Leé «Tus alumnos» (/ayuda/grupos-y-alumnos).')
   })

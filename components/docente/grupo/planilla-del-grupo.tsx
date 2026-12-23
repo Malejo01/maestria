@@ -89,9 +89,12 @@ export function encabezadosDeTareas(columnas: TareaDelInforme[]): string[] {
  * también las sueltas que alguien hizo.
  */
 export function filasDelCsv(alumnos: (AlumnoDelInforme & { sinEntrar?: boolean })[], tareas: TareaDelInforme[] = [], particular = false): string[][] {
-  const columnas = [...tareasConColumna(tareas), ...(particular ? sueltasHechas(alumnos, tareas) : [])]
+  const delGrupo = tareasConColumna(tareas)
+  const columnas = [...delGrupo, ...(particular ? sueltasHechas(alumnos, tareas) : [])]
+  // EQB34.1b · Las del grupo se llaman como antes; si una suelta repite un título, la fecha la lleva la suelta.
+  const encabezados = [...encabezadosDeTareas(delGrupo), ...encabezadosDeTareas(columnas).slice(delGrupo.length)]
   return [
-    [...T.columnas, ...encabezadosDeTareas(columnas)],
+    [...T.columnas, ...encabezados],
     ...alumnos.map((alumno) => alumno.sinEntrar ? [
       // EQB27.3b · Sin columna de estado, va en la de la cuenta; el resto vacío: un cero parecería una nota.
       alumno.displayName,

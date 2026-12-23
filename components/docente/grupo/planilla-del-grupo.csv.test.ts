@@ -82,6 +82,14 @@ describe('CSV de notas del grupo · EQB4.2', () => {
     expect(filasDelCsv(alumnos, tareas)[0].slice(T.columnas.length)).toEqual(['Del grupo'])
   })
 
+  it('EQB34.1b · una suelta con el título de una del grupo lleva la fecha; la del grupo queda como estaba', () => {
+    const tareas = [
+      tarea(2, 'Tarea 1', { individual: true, opensAt: '2026-12-15T15:00:00.000Z' }),
+      tarea(1, 'Tarea 1', { opensAt: '2026-12-12T15:00:00.000Z' }),
+    ]
+    expect(filasDelCsv([alumno('Ana', { '2': 9 })], tareas, true)[0].slice(T.columnas.length)).toEqual(['Tarea 1', 'Tarea 1 (15/12)'])
+  })
+
   it('el CSV sigue neutralizando fórmulas, también en el título de la tarea', () => {
     const csv = armarCsv(filasDelCsv([alumno('=HYPERLINK("x")', { '1': 7 })], [tarea(1, '=SUMA(A1)')]))
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`)

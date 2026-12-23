@@ -317,22 +317,36 @@ function enModalidad(accion: AccionDeAyuda, modalidad: Modalidad | null): Accion
 const EN_FEMENINO: Record<string, string> = {
   el: 'la', los: 'las', un: 'una', unos: 'unas', al: 'a la', del: 'de la', este: 'esta', ese: 'esa', estos: 'estas',
   esos: 'esas', todos: 'todas', nuevo: 'nueva', nuevos: 'nuevas', otro: 'otra', otros: 'otras', mismo: 'misma',
-  ningún: 'ninguna', algún: 'alguna', primer: 'primera',
+  ningún: 'ninguna', algún: 'alguna', primer: 'primera', tu: 'tu', tus: 'tus', su: 'su', sus: 'sus', cada: 'cada',
 }
-const GRUPO_CON_LO_DE_ADELANTE = new RegExp(`(?<![\\p{L}])((?:(?:${Object.keys(EN_FEMENINO).join('|')}) )*)(grupos?)(?![\\p{L}])`, 'giu')
+/**
+ * EQB34.1b · Solo con un determinante delante, y no si lo que sigue dice que se habla de otra cosa o de algo en
+ * masculino («de preguntas», «oculto», «está cerrado»). Ante la duda queda «grupo».
+ */
+const GRUPO_CON_LO_DE_ADELANTE = new RegExp(
+  `(?<![\\p{L}])((?:(?:${Object.keys(EN_FEMENINO).join('|')}) )+)(grupos?)(?![\\p{L}])` +
+    `(?! (?:(?:está|están|quedó|queda|sigue) )?(?:del?|(?:oculto|cerrado|abierto|creado)s?)(?![\\p{L}]))`,
+  'giu',
+)
+/** «crear un grupo» es, en lo que ella ve, pasar el link: «materia» la mandaría a crear otra. */
+const CREAR_UN_GRUPO = /(?<![\p{L}])(?:crear|creá) (?:un|el|tu) (?:nuevo )?grupo(?: nuevo)?(?![\p{L}])(?! (?:de|oculto)(?![\p{L}]))/giu
+/** «Grupos» es el menú solo cuando se lo nombra como tal. */
+const MENU_GRUPOS = /(?<=(?<![\p{L}])[Ee]n |[Pp]estaña )Grupos(?![\p{L}])|(?<=«)Grupos(?=»)/gu
 
 const conMayusculaDe = (original: string, nueva: string) => (original[0] === original[0].toUpperCase() ? nueva[0].toUpperCase() + nueva.slice(1) : nueva)
 
 /**
  * EQB34.1 · El texto libre de la IA para la particular: los botones que tiene en pantalla (los de EQB32.2), las frases
- * de la ayuda y, lo que quede, «materia» por «grupo» («Grupos», el menú, es «Alumnos»).
+ * de la ayuda y, donde es seguro, «materia» por «grupo» y «Alumnos» por el menú «Grupos».
  */
 function textoDeParticular(texto: string): string {
+  const boton = PM.particular['crear-grupo'].boton
   const conBotones = texto
-    .replace(/«(?:Crear (?:grupo|curso)|\+ (?:Grupo|Curso))»|(?<![\p{L}])Crear (?:grupo|curso)(?![\p{L}])/gu, () => PM.particular['crear-grupo'].boton)
+    .replace(CREAR_UN_GRUPO, () => boton)
+    .replace(/«(?:Crear (?:grupo|curso)|\+ (?:Grupo|Curso))»|(?<![\p{L}])Crear (?:grupo|curso)(?![\p{L}])/gu, () => boton)
     .replace(/«?Mandar a mi (?:curso|grupo)»?/g, '«Mandar a mis alumnos»')
-  return ayudaEnModalidad(conBotones, 'particular').replace(GRUPO_CON_LO_DE_ADELANTE, (_, antes: string, grupo: string) => {
-    if (!antes && grupo === 'Grupos') return 'Alumnos'
+  const conMenu = ayudaEnModalidad(conBotones, 'particular').replace(MENU_GRUPOS, 'Alumnos')
+  return conMenu.replace(GRUPO_CON_LO_DE_ADELANTE, (_, antes: string, grupo: string) => {
     const delante = antes.replace(/\p{L}+/gu, (p) => conMayusculaDe(p, EN_FEMENINO[p.toLowerCase()]))
     return delante + conMayusculaDe(grupo, grupo.toLowerCase() === 'grupos' ? 'materias' : 'materia')
   })
