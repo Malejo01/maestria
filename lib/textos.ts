@@ -154,7 +154,7 @@ export const GRUPO = {
   volverAlInicio: 'Volver al inicio',
   /** K5: el docente ya sumó alumnos por nombre y todavía no entraron. */
   sosAlguno: '¿Sos alguno de estos?',
-  sosAlgunoDetalle: 'Tu docente ya te sumó al grupo con tu nombre. Tocá el tuyo para entrar.',
+  sosAlgunoDetalle: 'Tu docente ya te anotó con tu nombre. Tocá el tuyo para entrar.',
   soyYo: (nombre: string) => `Soy ${nombre}`,
   soyOtraPersona: 'No, soy otra persona',
 } as const
@@ -289,7 +289,7 @@ export const PRIMEROS_PASOS = {
       sinObjetivo: 'Primero cargá tu temario (paso 1). Cuando lo tengas, acá aparece el botón para agregar a tu alumno.',
     },
     cuestionario: {
-      titulo: 'Armá y revisá un cuestionario',
+      titulo: 'Armá y revisá una tarea',
       detalle: 'Elegís los temas, MaestrIA arma las preguntas y vos las mirás antes de aprobarlas. Nada le llega a tu alumno sin tu OK.',
       globo: 'Marcá los temas y tocá este botón: MaestrIA arma las preguntas para que las mires.',
       sinObjetivo: 'Primero elegí tu materia y marcá algunos temas. Cuando los marques, acá aparece «Generar la tarea». Si todavía no cargaste tu temario, empezá por el paso 1.',
@@ -303,6 +303,8 @@ export const PRIMEROS_PASOS = {
         titulo: 'Mandáselo a tu alumno',
         detalle: 'Elegí la tarea que aprobaste y mandásela. Tu alumno la recibe y la resuelve desde su celular.',
         globo: 'Tocá este botón para mandarle la tarea a tu alumno.',
+        /** EQB23.2 · Sin grupo ni «Mandar a mi grupo»: el botón dice otra cosa según cuántos alumnos haya. */
+        sinObjetivo: 'Primero tenés que armar y guardar una tarea (paso 3). Cuando la tengas, acá aparece el botón para mandársela a tu alumno.',
       },
       sinObjetivo: 'Primero tenés que armar y guardar una tarea (paso 3). Cuando la tengas, acá aparece «Mandar a mi grupo».',
     },
@@ -1199,7 +1201,7 @@ export const WIZARD_TEMARIO = {
     propio: 'Propio',
   },
   comoDas: {
-    aviso: 'Estos datos no los ve el alumno: orientan a MaestrIA cuando arma los cuestionarios de la materia.',
+    aviso: 'Estos datos no los ve el alumno: orientan a MaestrIA cuando arma las tareas de la materia.',
     carrera: 'Carrera',
     ejemploCarrera: 'Ej: Profesorado en Matemática',
     complejidad: 'Complejidad',
@@ -1214,7 +1216,7 @@ export const WIZARD_TEMARIO = {
       'Clases cortas y mucha práctica con corrección.',
     ],
     metodologiaAyuda:
-      'Si nos contás cómo te gusta enseñar esta materia, los cuestionarios se parecen a tus clases. Podés dejarlo vacío y completarlo después.',
+      'Si nos contás cómo te gusta enseñar esta materia, las tareas se parecen a tus clases. Podés dejarlo vacío y completarlo después.',
     ejemploMetodologia:
       'Ej: Arranco con un problema de la vida real, resolvemos juntos un ejemplo en el pizarrón y recién después practican solos con dificultad creciente.',
     resumen: 'Resumen',
@@ -1435,6 +1437,11 @@ export const COMPARTIR_TAREA = {
     },
     copiarLink: 'Copiar el link',
     linkCopiado: 'Link copiado',
+    /** EQB23.2 (H2) · La particular mandó una tarea sin ningún alumno ni invitación en la materia. */
+    sinAlumnos: {
+      detalle: 'La tarea ya está lista. Pasale este link a tu alumno: entra con su nombre y la ve.',
+      agregar: 'Agregar alumno',
+    },
     mensaje: 'Mensaje para WhatsApp',
     mensajeAyuda: 'Lo podés editar antes de mandarlo.',
     copiarMensaje: 'Copiar el mensaje',
@@ -1804,6 +1811,8 @@ export const MIS_GRUPOS = {
   copiado: 'Copiado',
   /** AF1: al docente particular el grupo no se le presenta como un curso, sino como su link. */
   particular: {
+    /** EQB23.2 (H5) · La particular no tiene grupos: lo que se busca es su link. */
+    cargando: 'Buscando tu link…',
     titulo: 'Tu link para alumnos',
     /** EQB19.1b · La cabecera de la página del grupo. */
     cerrar: 'Cerrar materia',
@@ -5888,6 +5897,9 @@ export const PRACTICA_SIN_CUENTA = {
     detalle:
       'Los alumnos que entraron con su nombre, sin cuenta, pueden practicar el temario hasta 3 veces por día. Si preferís que solo hagan las tareas que mandás, desactivala.',
     etiqueta: 'Dejar que los invitados practiquen el temario',
+    /** EQB23.2 (H5) · A la particular se le habla de sus alumnos, no de «invitados». */
+    tituloParticular: 'Práctica sin cuenta',
+    etiquetaParticular: 'Dejar que tus alumnos practiquen el temario',
     /** EQB20.3b · Apagada tiene su propio detalle: no dice que «pueden» ni pide desactivarla. */
     desactivada:
       'Los invitados de este grupo solo hacen las tareas que mandás. Si la activás, los que entraron con su nombre, sin cuenta, pueden practicar el temario hasta 3 veces por día.',

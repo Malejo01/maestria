@@ -129,7 +129,7 @@ export function MisGrupos({
   if (!grupos) {
     return (
       <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-        <Cargando /> {v(T.cargando)}
+        <Cargando /> {modalidad === 'particular' ? T.particular.cargando : v(T.cargando)}
       </p>
     )
   }

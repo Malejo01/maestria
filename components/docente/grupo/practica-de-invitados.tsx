@@ -30,6 +30,8 @@ export function PracticaDeInvitados({
   // LS336b: la lectura falló (distinto de «no está disponible»): se avisa y se puede reintentar.
   const [falloLaLectura, setFalloLaLectura] = useState(false)
 
+  const titulo = particular ? T.tituloParticular : T.titulo
+
   const leer = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<{ disponible: boolean; activa: boolean }>(`/api/teacher/classrooms/${grupoId}/practica-invitados`)
     if (!sigueVigente(v)) return
@@ -57,7 +59,7 @@ export function PracticaDeInvitados({
     return (
       <section aria-labelledby="practica-invitados" className="flex flex-col gap-2 border-t border-borde pt-4">
         <h2 id="practica-invitados" className="cuerpo-s font-bold text-texto-suave">
-          {T.titulo}
+          {titulo}
         </h2>
         <div role="alert" className="nota flex flex-wrap items-center gap-2 text-texto">
           <span>{particular ? T.noSePudoLeerParticular : v(T.noSePudoLeer)}</span>
@@ -73,7 +75,7 @@ export function PracticaDeInvitados({
   return (
     <section aria-labelledby="practica-invitados" className="flex flex-col gap-2 border-t border-borde pt-4">
       <h2 id="practica-invitados" className="cuerpo-s font-bold text-texto-suave">
-        {T.titulo}
+        {titulo}
       </h2>
       <label htmlFor="practica-invitados-casilla" className="flex min-h-11 cursor-pointer items-start gap-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-foco">
         <input
@@ -87,7 +89,7 @@ export function PracticaDeInvitados({
           className="mt-1 size-5 shrink-0 accent-accion"
         />
         <span className="flex flex-col gap-1">
-          <span className="cuerpo-s text-texto">{T.etiqueta}</span>
+          <span className="cuerpo-s text-texto">{particular ? T.etiquetaParticular : T.etiqueta}</span>
           <span id="practica-invitados-detalle" className="nota text-texto-suave">
             {estado.activa ? T.detalle : particular ? T.desactivadaParticular : v(T.desactivada)}
           </span>

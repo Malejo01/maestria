@@ -95,6 +95,15 @@ describe('PracticaDeInvitados · EQB18.3, por modalidad', () => {
     })
   }
 
+  it('EQB23.2 · particular: el título y el interruptor no hablan de «invitados»', async () => {
+    simular({ disponible: true, activa: true })
+    render(<PracticaDeInvitados grupoId={4} particular />)
+    await screen.findByRole('switch', { name: new RegExp(T.etiquetaParticular) })
+    expect(screen.getByRole('heading', { name: T.tituloParticular })).toBeTruthy()
+    expect(T.tituloParticular).toBe('Práctica sin cuenta')
+    expect(T.etiquetaParticular).toBe('Dejar que tus alumnos practiquen el temario')
+  })
+
   it('curso o sin plan leído: el texto de siempre', async () => {
     simular({ disponible: true, activa: true })
     const { container } = render(<PracticaDeInvitados grupoId={4} />)

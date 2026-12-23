@@ -174,7 +174,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
 
   // ── 6 · Un cuestionario de 5, revisado en vivo y guardado (AM5) ─────────────────
   if (!IA_REAL) await simularGeneracion(page)
-  await clic(page.locator('[data-arranque="lista"]').getByRole('button', { name: /^Mostrame dónde: Armá y revisá un cuestionario/ }))
+  await clic(page.locator('[data-arranque="lista"]').getByRole('button', { name: /^Mostrame dónde: Armá y revisá una tarea/ }))
   await page.waitForURL(/seccion=tareas/)
   // El botón «Generar» recién aparece al elegir temas: la guía avisa y se cierra con Escape.
   await page.keyboard.press('Escape')

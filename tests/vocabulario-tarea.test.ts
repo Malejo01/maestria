@@ -27,8 +27,6 @@ export const EXCEPCIONES_DE_TEXTOS: Record<string, string> = {
   'REVISAR_CUESTIONARIO.sinTemas': 'Lo ve el alumno en la práctica libre; la docente ve sinTemasDocente.',
   'TEXTOS_SUELTOS.preparandoTuCuestionario': 'Pantalla de carga mientras se genera (loading-screen), también del lado del alumno.',
   'TEXTOS_SUELTOS.reintentarCuestionario': 'Botón de results-screen: es la pantalla del alumno al terminar de resolver.',
-  'PRIMEROS_PASOS.pasos.cuestionario': 'El paso «Armá y revisá un cuestionario» es el de generar, y su título sigue diciendo «cuestionario» (EQB9.4 cambió el botón a «Generar la tarea»).',
-  'WIZARD_TEMARIO.comoDas': 'Cuenta cómo MaestrIA arma («genera») los cuestionarios de la materia.',
   'PLAN.limite.tituloCuestionarios': 'Es la cuota de generación: «Generaste 3 de 10 cuestionarios».',
   'PLAN.limite.detalleCuestionarios': 'Es la cuota de generación.',
   'PLAN.vencimiento.noPuede': '«Generar cuestionarios»: la acción que se corta con el plan vencido.',

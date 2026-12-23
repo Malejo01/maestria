@@ -10,6 +10,7 @@ import { Cargando } from '@/components/sistema/cargando'
 
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { useAperturas } from '@/lib/use-aperturas'
 import { Check, Copy, MessageCircle, TriangleAlert, X } from 'lucide-react'
@@ -109,7 +110,8 @@ function ShareQuizDialogConEstado({
   const modalidadDelDialogo = planCargado ? (planDelDocente?.plan?.modalidad === 'particular' ? 'particular' : 'curso') : null
   const [grupos, setGrupos] = useState<Grupo[] | null>(null)
   const [grupoId, setGrupoId] = useState<number | null>(null)
-  const [alumnos, setAlumnos] = useState<{ nombre: string }[]>([])
+  // EQB23.2 · null: todavía no se sabe (o no se pudo leer); [] es «no hay ningún alumno ni invitación en la materia».
+  const [alumnos, setAlumnos] = useState<{ nombre: string }[] | null>(null)
   // CG7c · null: no tocó el desplegable (se abre solo si hay aviso de «Ya está en…»); true/false: lo que eligió.
   const [eleccionDeOpciones, setConOpciones] = useState<boolean | null>(null)
   // EQB15.2 · null: no tocó el campo (vale lo vigente si la tarea ya está en el grupo, o vacío).
@@ -166,7 +168,7 @@ function ShareQuizDialogConEstado({
   // AU6c · Profe particular con un solo alumno en la materia: «La tarea ya está para Sofía», no «en el grupo».
   // BM2j: en curso se dice «curso», no «grupo», en todo el diálogo.
   const v = vocabularioDe(modalidadDelDialogo)
-  const soloAlumno = modalidadDelDialogo === 'particular' && alumnos.length === 1 ? alumnos[0].nombre.trim().split(/\s+/)[0] || null : null
+  const soloAlumno = modalidadDelDialogo === 'particular' && alumnos?.length === 1 ? alumnos[0].nombre.trim().split(/\s+/)[0] || null : null
 
   // LS9: el estado arranca limpio en cada apertura (ver `ShareQuizDialog`); acá sólo se prepara el grupo, UNA vez por apertura.
   const preparar = useCallback(
@@ -205,7 +207,7 @@ function ShareQuizDialogConEstado({
         setGrupos(deLaMateria)
         const elegido = deLaMateria.find((g) => g.id === grupoInicial) ?? deLaMateria[0]
         setGrupoId(elegido?.id ?? null)
-        setAlumnos(deEstaMateria.map((alumno) => ({ nombre: alumno.nombre })))
+        setAlumnos(listado ? deEstaMateria.map((alumno) => ({ nombre: alumno.nombre })) : null)
       } catch {
         if (vigente()) {
           setGrupos([])
@@ -329,7 +331,7 @@ function ShareQuizDialogConEstado({
       // A una sola persona elegida se la saluda por su nombre de pila, igual que a un grupo de uno.
       const unica = !quien.todoElGrupo && quien.nombres?.length === 1 ? quien.nombres[0] : null
       const texto = armarMensaje({
-        nombre: quien.todoElGrupo ? aQuienSaludar(alumnos) : unica,
+        nombre: quien.todoElGrupo ? aQuienSaludar(alumnos ?? []) : unica,
         temas: quiz.selectedTopics.filter((tema) => typeof tema?.name === 'string' && tema.name.trim() !== '').map((tema) => tema.name),
         materia: quiz.subjectName,
         link,
@@ -375,7 +377,9 @@ function ShareQuizDialogConEstado({
   // EQB20.2 · Programada: ni «ya está» a una persona ni «la ve en Mis tareas»; se dice desde cuándo.
   const paraTodos = mandadaA === null || mandadaA.length === 0
   const unaSola = paraTodos ? soloAlumno : mandadaA.length === 1 ? mandadaA[0] : null
-  const todaviaNo = abreDespues ? T.lista.programada[unaSola ? 'uno' : 'varios'](fechaCortaAR(abreDespues), horaAR(abreDespues)) : null
+  // EQB23.2 (H2) · La particular sin nadie en la materia (la invitación cuenta: viene en la lista).
+  const sinNadie = modalidadDelDialogo === 'particular' && paraTodos && alumnos?.length === 0
+  const todaviaNo = abreDespues ? T.lista.programada[unaSola || sinNadie ? 'uno' : 'varios'](fechaCortaAR(abreDespues), horaAR(abreDespues)) : null
 
   const textoDeError = error && (modalidadDelDialogo === 'particular' ? errorParaLaParticular(error.texto, error.codigo) : error.texto)
 
@@ -415,9 +419,9 @@ function ShareQuizDialogConEstado({
               <DialogDescription className="text-texto-suave">
                 {todaviaNo
                   ? paraTodos
-                    ? `${soloAlumno ? T.lista.programada.pasarElLinkAUno : T.lista.programada.pasarElLink} ${todaviaNo}`
+                    ? `${soloAlumno || sinNadie ? T.lista.programada.pasarElLinkAUno : T.lista.programada.pasarElLink} ${todaviaNo}`
                     : todaviaNo
-                  : paraTodos ? (soloAlumno ? T.lista.paraUno.detalle : modalidadDelDialogo === 'particular' ? T.lista.detalleParticular : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
+                  : sinNadie ? T.lista.sinAlumnos.detalle : paraTodos ? (soloAlumno ? T.lista.paraUno.detalle : modalidadDelDialogo === 'particular' ? T.lista.detalleParticular : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
 
@@ -440,6 +444,14 @@ function ShareQuizDialogConEstado({
                 )}
                 <span aria-live="polite">{copiado === 'link' ? T.lista.linkCopiado : T.lista.copiarLink}</span>
               </Boton>
+              {sinNadie && (
+                <Boton variante="secundario" ancho className="mt-2" asChild>
+                  {/* El alta de siempre: `agregar=1` abre el diálogo en Mis alumnos. */}
+                  <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" onClick={() => onOpenChange(false)}>
+                    {T.lista.sinAlumnos.agregar}
+                  </Link>
+                </Boton>
+              )}
             </div>
 
             <div>

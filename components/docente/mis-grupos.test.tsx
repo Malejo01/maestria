@@ -43,6 +43,12 @@ describe('MisGrupos — según la modalidad (AF1)', () => {
     expect(screen.getByText(MIS_GRUPOS.cargando)).toBeTruthy()
   })
 
+  it('EQB23.2 · particular: mientras lee dice «Buscando tu link…»', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    render(<MisGrupos materias={[]} modalidad="particular" />)
+    expect(screen.getByText('Buscando tu link…')).toBeTruthy()
+  })
+
   it('particular con un grupo: «Tu link para alumnos» en la tarjeta', async () => {
     simular([fila(1, 'Física de Prueba')])
     render(<MisGrupos materias={[]} modalidad="particular" />)
