@@ -87,3 +87,17 @@ describe('EQB36.1c · una corta pendiente y el resto sin responder', () => {
     expect(screen.getByText('0 de 3 correctas · 1 espera que tu docente la corrija')).toBeTruthy()
   })
 })
+
+describe('EQB37.1 · sin nada corregido no hay recuadros en cero', () => {
+  it('no muestra «Correctas» ni «Incorrectas»', () => {
+    dibujar([resp('a', false, true), resp('b', false, true)])
+    expect(screen.queryByText('Correctas')).toBeNull()
+    expect(screen.queryByText('Incorrectas')).toBeNull()
+  })
+
+  it('con algo corregido siguen', () => {
+    dibujar(tresYDosSinCalificar)
+    expect(screen.getByText('Correctas')).toBeTruthy()
+    expect(screen.getByText('Incorrectas')).toBeTruthy()
+  })
+})

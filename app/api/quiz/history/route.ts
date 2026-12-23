@@ -189,7 +189,8 @@ export async function GET(req: Request) {
         att.mode,
         -- AK3: las tareas (con nota) y la práctica (sin tarea) son filas distintas: nunca se promedian juntas.
         (att.assignment_id IS NOT NULL) AS "deTarea",
-        COUNT(*)::int                                          AS attempts,
+        -- EQB37.1: «Tareas con nota» no cuenta la que todavía no tiene nada calificado.
+        COUNT(*) FILTER (WHERE att.assignment_id IS NULL OR att.total_questions > COALESCE(att.ungraded_answers, 0))::int AS attempts,
         COALESCE(SUM(att.correct_answers), 0)::int             AS correct,
         COALESCE(SUM(att.correct_answers + att.incorrect_answers), 0)::int AS graded
       FROM quiz_attempts att

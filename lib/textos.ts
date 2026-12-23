@@ -8292,6 +8292,8 @@ export const PANTALLA_DE_RESULTADOS = {
 
 /** EQB36.1b · Lo lee la docente donde iría la nota de un intento sin nada calificado. */
 export const FALTA_CORREGIR = 'Falta corregir'
+/** EQB37.1 · Nombre accesible del link de «Falta corregir»: a quién o a qué tarea lleva. */
+export const faltaCorregirDe = (de: string) => `${FALTA_CORREGIR}: ir a las respuestas de ${de}`
 
 /** LS496 · La ficha de un alumno dentro de un grupo (ventana). */
 export const FICHA_DEL_ALUMNO_EN_EL_GRUPO = {
