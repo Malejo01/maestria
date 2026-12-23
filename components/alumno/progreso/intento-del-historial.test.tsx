@@ -50,3 +50,11 @@ describe('BJ7 · el historial y la nota de «Me preparo solo»', () => {
     expect(screen.getByText('Didáctica')).toBeTruthy()
   })
 })
+
+describe('EQB34.2c · sin nada calificado en una práctica', () => {
+  it('la fila dice «Quedó sin calificar», como el detalle, y no promete una revisión', () => {
+    const { container } = dibujar({ ...base, score: undefined, autodidacta: true, correct_answers: 0, incorrect_answers: 0 })
+    expect(container.textContent).toContain('Quedó sin calificar')
+    expect(container.textContent).not.toContain('revisión')
+  })
+})

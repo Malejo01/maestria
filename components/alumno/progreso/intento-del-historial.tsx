@@ -6,7 +6,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { notaConEscala } from '@/lib/nota'
 import { aprueba, NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { resumenDeAciertos } from '@/lib/resultado-practica'
-import { MI_PROGRESO, RESULTADOS } from '@/lib/textos'
+import { MI_PROGRESO } from '@/lib/textos'
 import type { QuizAttempt } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -95,7 +95,7 @@ export function IntentoDelHistorial({
         <span className="flex shrink-0 items-center gap-2">
           <span className="text-right">
             {sinNota ? (
-              <span className="nota whitespace-nowrap text-texto">{resumenDeAciertos(aciertos, calificadas) || RESULTADOS.practica.enRevision}</span>
+              <span className="nota whitespace-nowrap text-texto">{resumenDeAciertos(aciertos, calificadas) || MI_PROGRESO.quedoSinCalificar}</span>
             ) : (
               <>
                 <span className={cn('titulo-m block leading-none', aprobado ? 'text-logrado' : 'text-flojo')}>
