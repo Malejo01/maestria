@@ -480,7 +480,8 @@ export async function leerMisAlumnos(
              MAX(att.completed_at) AS ultima_vez,
              COUNT(*)::int AS intentos,
              COUNT(*) FILTER (WHERE att.assignment_id IS NULL)::int AS practicas,
-             COUNT(*) FILTER (WHERE att.assignment_id IS NOT NULL AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico')::int AS tareas_entregadas,
+             -- EQB39.1: tareas distintas (como la planilla), no intentos.
+             COUNT(DISTINCT att.assignment_id) FILTER (WHERE att.assignment_id IS NOT NULL AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico')::int AS tareas_entregadas,
              -- AK3: la práctica (sin tarea) y las tareas (sin diagnósticos), cada una por su lado.
              COALESCE(SUM(att.correct_answers) FILTER (WHERE att.assignment_id IS NULL), 0)::int AS correctas,
              COALESCE(SUM(att.total_questions - COALESCE(att.ungraded_answers, 0)) FILTER (WHERE att.assignment_id IS NULL), 0)::int AS calificadas
@@ -503,13 +504,18 @@ export async function leerMisAlumnos(
         AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
       GROUP BY att.user_id, att.assignment_id
     ` as unknown as Promise<Fila[]>,
+    // EQB39.1: como el informe: tareas (no intentos), sin diagnósticos y sólo de miembros activos.
     sql`
-      SELECT COUNT(*)::int AS total
+      SELECT COUNT(DISTINCT (att.user_id, att.assignment_id))::int AS total
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
+      JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId}
         AND c.status = 'open'
-        AND att.assignment_id IS NOT NULL
+        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND EXISTS (SELECT 1 FROM classroom_members m
+                    WHERE m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active')
         AND att.user_id <> ${teacherId}
         AND att.completed_at >= NOW() - INTERVAL '7 days'
     ` as unknown as Promise<Fila[]>,

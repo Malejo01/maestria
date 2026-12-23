@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { DestinatarioDeAsignacion } from '@/lib/destinatario'
 import { contarTareasPorAlumno, entregasPorTarea } from '@/lib/tareas-por-alumno'
 
 const miembros = [
@@ -80,5 +81,21 @@ describe('CE1 · contarTareasPorAlumno', () => {
   it('no cuenta tareas de otro grupo', () => {
     const tareas = [{ id: 30, classroomId: 2, destinatario: { soloUserId: null, soloInvitacionId: null } }]
     expect(contarTareasPorAlumno({ tareas, miembros, entregas: [] }).size).toBe(0)
+  })
+})
+
+describe('entregasPorTarea · EQB39.1: las invitaciones sin usar son destinatarias, como en la hoja del grupo', () => {
+  const miembros = [{ classroomId: 1, userId: 'ana' }, { classroomId: 1, userId: 'beto' }]
+  const invitados = [{ classroomId: 1, id: 9 }, { classroomId: 2, id: 10 }]
+  const entregas = [{ assignmentId: 1, userId: 'ana' }, { assignmentId: 2, userId: 'ana' }]
+  const de = (destinatario: DestinatarioDeAsignacion, id = 1) => entregasPorTarea({ tareas: [{ id, classroomId: 1, titulo: 'T', destinatario }], miembros, entregas, invitados })[0].de
+
+  it('del grupo: los miembros más las invitaciones de ese grupo', () => {
+    expect(de({ soloUserId: null, soloInvitacionId: null })).toBe(3)
+  })
+
+  it('de varios: sólo las invitaciones de su lista', () => {
+    expect(de({ soloUserId: null, soloInvitacionId: null, lista: { userIds: ['ana'], invitacionIds: [9] } }, 2)).toBe(2)
+    expect(de({ soloUserId: null, soloInvitacionId: null, lista: { userIds: ['ana'], invitacionIds: [] } }, 2)).toBe(1)
   })
 })

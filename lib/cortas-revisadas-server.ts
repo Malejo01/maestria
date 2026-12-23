@@ -52,6 +52,7 @@ const TOPE = 200
  * De dónde salen las cortas de la docente: de sus grupos (`c.teacher_id`), de TAREAS (`asg`: la práctica extra de un
  * grupo la escribe el cliente y no se le cree) y sin los ensayos ni los tipos de Moodle guardados como corta
  * (`answer_payload ->> 'tipo'`), que van por la cola de W5. `$1` es siempre el id de la docente.
+ * EQB39.1 · Sólo de miembros activos: lo de quien ya no está no se cuenta ni se muestra (no se borra: si vuelve, reaparece).
  */
 const DE_LA_DOCENTE = `
   FROM quiz_answers a
@@ -59,7 +60,7 @@ const DE_LA_DOCENTE = `
   JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = $1
   JOIN classroom_assignments asg ON asg.id = att.assignment_id
   JOIN teacher_quizzes q ON q.id = asg.teacher_quiz_id
-  LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
+  JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
   LEFT JOIN users u ON u.id = att.user_id
   WHERE a.question_type = 'short_answer'
     AND a.answer_payload ->> 'tipo' IS NULL`

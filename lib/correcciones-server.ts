@@ -49,7 +49,8 @@ async function filasDeEnsayos(teacherId: string, respuestaId?: number, filtro?: 
     JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
     JOIN classroom_assignments asg ON asg.id = att.assignment_id
     JOIN teacher_quizzes q ON q.id = asg.teacher_quiz_id
-    LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
+    -- EQB39.1: sólo de miembros activos.
+    JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
     LEFT JOIN users u ON u.id = att.user_id
     LEFT JOIN correcciones_ensayo ce ON ce.quiz_answer_id = a.id
     WHERE (a.question_type = 'essay' OR a.answer_payload ->> 'tipo' = 'essay')
@@ -111,6 +112,8 @@ export async function contarParaCorregir(teacherId: string): Promise<number> {
       JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
       JOIN classroom_assignments asg ON asg.id = att.assignment_id
       JOIN teacher_quizzes q ON q.id = asg.teacher_quiz_id
+      -- EQB39.1: sólo de miembros activos.
+      JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
       LEFT JOIN correcciones_ensayo ce ON ce.quiz_answer_id = a.id
       WHERE (a.question_type = 'essay' OR a.answer_payload ->> 'tipo' = 'essay')
         AND a.is_correct IS NULL
