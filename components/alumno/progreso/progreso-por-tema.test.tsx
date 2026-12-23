@@ -25,7 +25,7 @@ describe('AZ2 · progreso por tema, para el invitado', () => {
     simular({ classrooms: [grupo] })
     render(<ProgresoPorTema invitado />)
     expect(await screen.findByText('Fracciones')).toBeTruthy()
-    expect(screen.getAllByText('A reforzar').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Flojo').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: /Practicar/ })).toBeTruthy()
   })
 
@@ -77,7 +77,7 @@ describe('AZ2 · progreso por tema, para el invitado', () => {
     expect(screen.getByText('Viene de 3 tareas y tu práctica')).toBeTruthy()
     expect(container.textContent).not.toMatch(/\d+[.,]\d|%/)
     // El estado es un rótulo: ningún botón lleva su nombre.
-    expect(screen.queryByRole('button', { name: /A reforzar/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Flojo/ })).toBeNull()
   })
 })
 

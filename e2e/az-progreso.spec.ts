@@ -5,7 +5,7 @@ import { alumnaConCuenta, BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, i
 /**
  * AZ5 · Mi progreso por tema (AZ2), de punta a punta, a 390 px y con axe:
  *   - un invitado hace una tarea simulada (8 bien en un tema, 6 bien en otro, 6 mal en el tercero) y en
- *     `/history` ve «Bien», «Regular» y «A reforzar» sin nota ni porcentaje, de dónde sale
+ *     `/history` ve «Bien», «Regular» y «Flojo» sin nota ni porcentaje, de dónde sale
  *     (tareas o práctica) y «Practicar …», que arranca una práctica con la IA simulada;
  *   - una alumna con cuenta ve lo mismo en «Mi progreso» → «Por tema» (`/history?tab=temas`);
  *   - una alumna que todavía no hizo nada ve el estado vacío.
@@ -55,7 +55,7 @@ async function verLosTres(page: Page) {
   const fila = (tema: string) => page.getByRole('listitem').filter({ hasText: tema })
   await expect(fila(TEMAS.bien)).toContainText('Bien', { timeout: 30_000 })
   await expect(fila(TEMAS.regular)).toContainText('Regular')
-  await expect(fila(TEMAS.flojo)).toContainText('A reforzar')
+  await expect(fila(TEMAS.flojo)).toContainText('Flojo')
   // Sin nota ni porcentaje: ni «80 %», ni «6/10», ni «nota».
   const texto = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
   expect(texto).not.toMatch(/\d\s?%/)

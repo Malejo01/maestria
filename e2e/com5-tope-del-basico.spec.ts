@@ -5,7 +5,7 @@ import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-
 import { llegarA } from './portal-ayudas'
 import { crearLectorDeEventos, type EventoDeGeneracion } from '../lib/stream-generacion'
 import { fechaLargaDeDiaAR, diaIsoAR } from '../lib/fecha-ar'
-import { AUTODIDACTA } from '../lib/textos'
+import { PASES_DEL_INSTITUTO, AUTODIDACTA } from '../lib/textos'
 
 /**
  * COM5 · El tope mensual del básico gratis, con un invitado del portal y SIN IA (USD 0). A 390 px. (Escrito, sin correr todavía.)
@@ -228,7 +228,7 @@ test('3 · la quinta práctica: la pantalla muestra el texto del tope y «Entrar
   const texto = AUTODIDACTA.topeDelBasico.practica(PRACTICAS_DEL_MES, fechaLargaDeDiaAR(renuevaEl))
   const tope = page.getByRole('region', { name: AUTODIDACTA.topeDelBasico.regionDelTope })
   await expect(tope.getByText(texto, { exact: true })).toBeVisible({ timeout: 30_000 })
-  await expect(tope.getByText(AUTODIDACTA.topeDelBasico.paraElPase, { exact: true })).toBeVisible()
+  await expect(tope.getByText(PASES_DEL_INSTITUTO.caja.invitado, { exact: true })).toBeVisible()
   await expect(tope.getByRole('button', { name: AUTODIDACTA.topeDelBasico.entrar, exact: true })).toBeVisible()
   // El servidor lo confirma con el mismo pedido de la última práctica (la cookie del invitado viaja con `page.request`).
   // No se afirma que «Generar» esté deshabilitado: lo que importa es el aviso y el 402.
