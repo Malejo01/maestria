@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const captureRouteFailure = vi.hoisted(() => vi.fn())
+const leerModalidad = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null))
 const { sqlMock, leerMisAlumnos, leerMiembros, invitadosSinEntrarPorGrupo } = vi.hoisted(() => ({
   invitadosSinEntrarPorGrupo: vi.fn(),
   sqlMock: vi.fn(async () => [] as unknown[]),
@@ -10,6 +11,7 @@ const { sqlMock, leerMisAlumnos, leerMiembros, invitadosSinEntrarPorGrupo } = vi
 
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
+vi.mock('@/lib/modalidad-server', () => ({ leerModalidad }))
 vi.mock('@/lib/alumnos-docente-server', () => ({ leerMisAlumnos, leerMiembros, invitadosSinEntrarPorGrupo }))
 
 import { leerEstaSemana } from './esta-semana-server'
@@ -523,5 +525,36 @@ describe('leerEstaSemana (EQB21.1b) · el recordatorio nombra sólo a quienes re
 
   it('del grupo: todos', async () => {
     expect(nombres(await ultima({}, []))).toEqual(['Ana', 'Beto', 'Cami'])
+  })
+})
+
+describe('leerEstaSemana (EQB27.3) · en curso, las invitaciones cuentan en su curso', () => {
+  const invitada = (i: number, nombre: string) => ({
+    ...alumno(null, nombre, [MATE]),
+    clave: `invitacion-${i}`,
+    pendiente: { invitacionId: i, codigo: 'ABC234' },
+    pertenencias: [{ grupoId: 7, grupo: '3.º A', materia: 'Matemática', particular: true }],
+  })
+
+  beforeEach(() => {
+    leerMisAlumnos.mockResolvedValue(listado([invitada(1, 'Ana'), invitada(2, 'Bruno')], []))
+    invitadosSinEntrarPorGrupo.mockResolvedValue(new Map([[7, [{ id: 1, nombre: 'Ana' }, { id: 2, nombre: 'Bruno' }]]]))
+  })
+
+  const conModalidad = async (modalidad: string) => {
+    leerModalidad.mockResolvedValue(modalidad)
+    return leerEstaSemana('docente')
+  }
+
+  it('curso: ninguna es particular y el curso aparece', async () => {
+    const r = await conModalidad('curso')
+    expect(r.resumen.filas.map((f) => f.soloParticular)).toEqual([false, false])
+    expect(r.cursos?.map((c) => c.grupoId)).toEqual([7])
+  })
+
+  it('particular: como antes', async () => {
+    const r = await conModalidad('particular')
+    expect(r.resumen.filas.map((f) => f.soloParticular)).toEqual([true, true])
+    expect(r.cursos).toEqual([])
   })
 })

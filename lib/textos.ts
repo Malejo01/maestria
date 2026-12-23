@@ -7228,6 +7228,11 @@ export function vocabularioDe(modalidad: 'particular' | 'curso' | null | undefin
   return (texto) => texto.replace(/(?<![\p{L}])([Gg])rupo(s?)(?![\p{L}])/gu, (_, g: string, s: string) => `${g === 'G' ? 'C' : 'c'}urso${s}`)
 }
 
+/** EQB27.3 · Mandar la tarea cuando no hay a quién: en curso habla del curso; la particular, como siempre. */
+export function detalleSinAlumnosAlMandar(modalidad: 'particular' | 'curso' | null | undefined): string {
+  return modalidad === 'curso' ? vocabularioDe(modalidad)('Este grupo todavía no tiene alumnos.') : COMPARTIR_TAREA.mandar.detalleSinAlumnos
+}
+
 /** BA3 · Cuando la IA no responde (fallaron el proveedor principal y el de respaldo). */
 export const IA_NO_DISPONIBLE = {
   docente: 'La IA no responde ahora; probá en unos minutos.',

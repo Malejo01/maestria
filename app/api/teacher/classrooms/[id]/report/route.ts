@@ -301,7 +301,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         // AT3: invitados que no entraron todavía (cuentan como alumnos del grupo en la cabecera).
         invitedCount: invitados.length,
         // Students who never opened anything — the number a teacher chases.
-        inactiveCount: (studentRows as FilaDeAlumno[]).filter((row) => Number(row.attempt_count) === 0).length,
+        // EQB27.3b: los invitados tampoco respondieron nada (mismo número que el filtro de la planilla).
+        inactiveCount: (studentRows as FilaDeAlumno[]).filter((row) => Number(row.attempt_count) === 0).length + invitados.length,
         totalAttempts,
         groupAverage,
         // AK3: la nota del grupo es sólo de tareas; lo practicado va aparte, en ejercicios.
@@ -327,6 +328,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         notasPorTarea: notasPorAlumno.get(String(row.user_id)) ?? {},
       })),
       topics,
+      // EQB27.3: la planilla los lista junto a los que ya entraron.
+      invitados: invitados.map(({ id, nombre }) => ({ id, nombre })),
       assignments: asignaciones.map((row) => {
         const submitted = Number(row.submitted_count)
         const destinatario = destinatarioDeFila(row)

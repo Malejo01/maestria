@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { INFORME_IMPRESO } from '@/lib/textos'
+import { INFORME_IMPRESO, MIS_ALUMNOS } from '@/lib/textos'
 import { InformeParaImprimir } from './informe-para-imprimir'
 
 vi.mock('next/navigation', () => ({
@@ -11,9 +11,10 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/teacher/grupos/4/imprimir',
   useSearchParams: () => new URLSearchParams(),
 }))
+const informe = vi.hoisted(() => ({ invitados: [] as { id: number; nombre: string }[], assignments: [] as unknown[] }))
 vi.mock('./use-informe-del-grupo', () => ({
   useInformeDelGrupo: () => ({
-    informe: { students: [], topics: [], assignments: [], summary: { studentCount: 0, groupAverage: null, tareasEntregadas: 0 } },
+    informe: { students: [], topics: [], ...informe, summary: { studentCount: 0, groupAverage: null, tareasEntregadas: 0 } },
     error: null,
     leer: vi.fn(),
   }),
@@ -47,5 +48,24 @@ describe('EQB6.1 · tablas del informe para imprimir', () => {
   })
   it('el nombre sale de lib/textos.ts', () => {
     expect(INFORME_IMPRESO.tablaDesplazable('Notas')).toBe('Notas (se desplaza a los costados)')
+  })
+})
+
+describe('EQB27.3b · invitados en el informe para imprimir', () => {
+  afterEach(() => {
+    cleanup()
+    informe.invitados = []
+    informe.assignments = []
+  })
+
+  it('los lista con «Todavía no entró» y los cuenta en el encabezado y en las tareas', () => {
+    informe.invitados = [{ id: 1, nombre: 'Ana Prueba' }, { id: 2, nombre: 'Bruno Prueba' }]
+    informe.assignments = [{ id: 10, title: 'Tarea 1', submittedCount: 0 }]
+    render(<InformeParaImprimir grupoId={4} nombre="3.º A" materia="Matemática" modalidad="curso" />)
+    const fila = screen.getByRole('rowheader', { name: 'Ana Prueba' }).closest('tr')!
+    expect(fila.textContent).toBe(`Ana Prueba${MIS_ALUMNOS.todaviaNoEntro}`)
+    expect(screen.queryByText(INFORME_IMPRESO.sinAlumnos)).toBeNull()
+    expect(screen.getByText(/2 alumnos · nota de tareas/)).toBeTruthy()
+    expect(screen.getByRole('cell', { name: INFORME_IMPRESO.hicieron(0, 2) })).toBeTruthy()
   })
 })
