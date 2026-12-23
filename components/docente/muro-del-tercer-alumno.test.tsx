@@ -109,6 +109,18 @@ describe('MuroDelTercerAlumno según la modalidad', () => {
     expect(screen.getByRole('button', { name: CURSO_POR_LINK.copiarDe('3.º B') })).toBeTruthy()
   })
 
+  it('EQB27.1b · con más de un curso abierto avisa que el gratis recibe en uno solo; con uno, no', async () => {
+    montar('curso', [curso(1, '3.º A'), curso(2, '3.º B')])
+    expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso)).toBeTruthy()
+    cleanup()
+    montar('curso', [curso(1, '3.º A', 3), curso(2, '3.º B')])
+    expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso)).toBeTruthy()
+    cleanup()
+    montar('curso', [curso(1, '3.º A'), curso(3, 'Viejo', 9, 'closed')])
+    await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })
+    expect(screen.queryByText(CURSO_POR_LINK.unSoloCurso)).toBeNull()
+  })
+
   it('curso sin ningún curso abierto: lo dice', async () => {
     montar('curso', [])
     expect(await screen.findByText(CURSO_POR_LINK.sinCurso)).toBeTruthy()

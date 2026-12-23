@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AccionesDelLink, useCursosAbiertos } from '@/components/docente/acciones-del-link'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { armarVista, esArchivoDeExcel, leerLista, TOPE_POR_PEDIDO, type EstadoDeFila } from '@/lib/importar-alumnos'
-import { MENSAJE_SOLO_PARTICULAR, type CuerpoDeBloqueo } from '@/lib/planes'
+import { CURSOS_GRATIS, MENSAJE_SOLO_PARTICULAR, type CuerpoDeBloqueo } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
 import { CURSO_POR_LINK, IMPORTAR_ALUMNOS as T, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -344,6 +344,7 @@ export function ImportarAlumnos({
                         <div className="rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" role="alert" data-cupo data-por-link>
                           <p className="cuerpo font-bold text-texto">{CURSO_POR_LINK.titulo}</p>
                           <p className="cuerpo-s mt-1 text-texto">{CURSO_POR_LINK.texto(porLink.cupoGratis, porLink.alumnosPorCurso)}</p>
+                          {cursos && cursos.length > CURSOS_GRATIS && <p className="cuerpo-s mt-1 text-texto">{CURSO_POR_LINK.unSoloCurso}</p>}
                           {(cursos === null || (cursos && !codigoDelCurso)) && <p className="cuerpo-s mt-1 text-texto">{CURSO_POR_LINK.noSeLeyo}</p>}
                         </div>
                       )}

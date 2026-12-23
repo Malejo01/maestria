@@ -273,10 +273,10 @@ describe('ImportarAlumnos · curso en el plan gratis con la lista que no entra',
   const limite = (modalidad: 'curso' | 'particular') => ({ error: 'x', plan: { motivo: 'sin_cupo', estado: 'gratis', tipo: 'particular', modalidad, cupoGratis: 2, alumnosPorCurso: 35, siguiente: null } })
   const curso = { id: 4, name: '3.º A', join_code: 'ABC234', status: 'open', member_count: 0 }
 
-  const pegar = async (modalidad: 'curso' | 'particular', libres = 2) => {
+  const pegar = async (modalidad: 'curso' | 'particular', libres = 2, cursos = [curso]) => {
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       pedidos.push({ url, init })
-      const cuerpo = url === '/api/teacher/classrooms' ? { classrooms: [curso] } : init?.method === 'POST' ? { creados: 2, saltados: [] } : { existentes: [], libres, limite: limite(modalidad), frena: 'plan' }
+      const cuerpo = url === '/api/teacher/classrooms' ? { classrooms: cursos } : init?.method === 'POST' ? { creados: 2, saltados: [] } : { existentes: [], libres, limite: limite(modalidad), frena: 'plan' }
       return new Response(JSON.stringify(cuerpo), { status: 200 })
     })
     await abrir({ vocabulario: vocabularioDe(modalidad), particular: modalidad === 'particular' })
@@ -306,6 +306,18 @@ describe('ImportarAlumnos · curso en el plan gratis con la lista que no entra',
     await pegar('curso', 0)
     expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Cargar solo|No hay nadie/ })).toBeNull()
+  })
+
+  it('EQB27.1b · con más de un curso abierto avisa que el gratis recibe en uno solo, y copia el del destino', async () => {
+    await pegar('curso', 2, [curso, { ...curso, id: 5, name: '3.º B', join_code: 'DEF567', member_count: 3 }])
+    expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso)).toBeTruthy()
+    expect(screen.getByRole('button', { name: CURSO_POR_LINK.copiar })).toBeTruthy()
+  })
+
+  it('EQB27.1b · con un solo curso abierto no lo aclara', async () => {
+    await pegar('curso', 2, [curso, { ...curso, id: 5, status: 'closed' }])
+    await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })
+    expect(screen.queryByText(CURSO_POR_LINK.unSoloCurso)).toBeNull()
   })
 
   it('particular: como siempre', async () => {

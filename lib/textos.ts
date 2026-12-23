@@ -652,6 +652,8 @@ export const CURSO_POR_LINK = {
   /** Con más de un curso abierto se dice de cuál es cada link: no se elige por ella. */
   copiarDe: (curso: string) => `Copiar el link de ${curso}`,
   soloPorNombre: (n: number) => `Cargar solo ${n} por nombre`,
+  /** EQB27.1b · Con más de un curso abierto: el link de otro puede no recibir. */
+  unSoloCurso: 'El plan gratis recibe por link en un solo curso.',
   noSeLeyo: 'No pudimos traer el link del curso. Lo encontrás en Cursos.',
   sinCurso: 'Primero creá tu curso: ahí te damos el link.',
 } as const

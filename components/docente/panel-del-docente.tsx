@@ -208,7 +208,8 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
         <MuroDesdeElAviso
           cupoGratis={planDatos?.plan.cupoGratis ?? cupoGratisPorDefecto()}
           precioBloque={planDatos?.renovar?.nivel === 1 ? (planDatos.renovar.mensual?.monto ?? null) : null}
-          modalidad={modalidad}
+          // EQB27.1b · «Pasales el link» habla del plan gratis: con otro plan, el muro de siempre.
+          modalidad={planDatos?.plan.estado === 'gratis' ? modalidad : null}
           alumnosPorCurso={planDatos?.plan.alumnosPorCurso}
         />
       )}

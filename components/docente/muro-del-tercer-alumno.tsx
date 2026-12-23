@@ -13,7 +13,7 @@ import { ResumenDePago } from '@/components/pagos/resumen-de-pago'
 import { fraseDeEvidencia, hayEvidencia, type Evidencia } from '@/lib/evidencia-del-muro'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Modalidad } from '@/lib/modalidad'
-import { ALUMNOS_POR_BLOQUE, alumnosMaximosPorCurso } from '@/lib/planes'
+import { ALUMNOS_POR_BLOQUE, CURSOS_GRATIS, alumnosMaximosPorCurso } from '@/lib/planes'
 import { CURSO_POR_LINK, MURO as T, PLAN } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -87,6 +87,7 @@ function MuroDelCurso({ cupoGratis, alumnosPorCurso, onVolver }: { cupoGratis: n
     <div className="flex flex-col gap-4" data-muro>
       <DialogTitle className="text-texto">{CURSO_POR_LINK.titulo}</DialogTitle>
       <DialogDescription className="text-texto">{CURSO_POR_LINK.texto(cupoGratis, alumnosPorCurso)}</DialogDescription>
+      {cursos && cursos.length > CURSOS_GRATIS && <p className="cuerpo-s text-texto">{CURSO_POR_LINK.unSoloCurso}</p>}
       {candidatos.map((c) => (
         <AccionesDelLink
           key={c.id}
