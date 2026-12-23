@@ -78,6 +78,7 @@ export function TareasDelGrupo({
   mandarSecundario = false,
   particular = false,
   vocabulario: v = sinCambios,
+  hayAlumnos = false,
   huecoDeQuienHizo,
 }: {
   /** EQB24.1 · Dónde se dibuja el panel «Quién hizo» (arriba de la página). Sin pasarlo, va donde siempre; `null`, todavía no está. */
@@ -87,6 +88,8 @@ export function TareasDelGrupo({
   particular?: boolean
   /** EQB18.3 · En curso, «curso» donde el resto dice «grupo» (`vocabularioDe`). */
   vocabulario?: Vocabulario
+  /** EQB29.1b · El grupo tiene alumnos (o invitados), aunque una tarea no tenga destinatarios. */
+  hayAlumnos?: boolean
   /** AO5 · El código del grupo: arma el link que va en los mensajes de WhatsApp. */
   codigo?: string
   /** CI4 · La materia del grupo, para «Armarle una tarea» del menú de cada fila. */
@@ -340,7 +343,9 @@ export function TareasDelGrupo({
               {/* EQB29.1 · Sin destinatarios no hay «0 de 0» que contar ni nadie que la haya entregado. */}
               {destinatarios === 0 && !sinAbrir ? (
                 <span className="nota text-texto-suave" data-sin-destinatarios>
-                  {particular ? SIN_DESTINATARIOS.particular : SIN_DESTINATARIOS.grupo(v)}
+                  {tarea.deVarios && hayAlumnos
+                    ? particular ? SIN_DESTINATARIOS.seFueronParticular : SIN_DESTINATARIOS.seFueron(v)
+                    : particular ? SIN_DESTINATARIOS.particular : SIN_DESTINATARIOS.grupo(v)}
                 </span>
               ) : (
               /* «Entregaron X de N» ya dice cuántos faltan: con alguien pendiente y la tarea abierta, va con el aviso del token. */

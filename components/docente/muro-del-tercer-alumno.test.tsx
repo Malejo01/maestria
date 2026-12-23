@@ -73,7 +73,7 @@ describe('esMuroDelTercerAlumno', () => {
 /** EQB27.1 · En curso el muro no vende el plan Particular: manda el link. */
 describe('MuroDelTercerAlumno según la modalidad', () => {
   const curso = (id: number, name: string, member_count = 0, status = 'open') => ({ id, name, join_code: `COD${id}`, status, member_count })
-  const montar = (modalidad: 'curso' | 'particular', cursos: unknown[] = [curso(1, '3.º A')], destino?: number) => {
+  const montar = (modalidad: 'curso' | 'particular', cursos: unknown[] = [curso(1, '3.º A')], destino?: number | null) => {
     olvidarLecturas()
     const pedidos: string[] = []
     vi.stubGlobal('fetch', async (url: string) => {
@@ -142,6 +142,15 @@ describe('MuroDelTercerAlumno según la modalidad', () => {
     montar('curso', [curso(2, '3.º B')], 2)
     expect(screen.queryByText(CURSO_POR_LINK.titulo)).toBeNull()
     expect(screen.getByText(CURSO_DEL_ALTA.buscando)).toBeTruthy()
+  })
+
+  it('EQB29.1b · alta sin curso destino: no ofrece copiar el link de otra materia', () => {
+    const pedidos = montar('curso', [curso(1, '3.º A', 3)], null)
+    expect(screen.getByRole('heading', { name: CURSO_DEL_ALTA.sinCursoTitulo })).toBeTruthy()
+    expect(screen.getByText(CURSO_DEL_ALTA.sinCurso)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Copiar el link/ })).toBeNull()
+    expect(screen.queryByText(CURSO_POR_LINK.titulo)).toBeNull()
+    expect(pedidos).not.toContain('/api/teacher/classrooms')
   })
 
   it('curso sin ningún curso abierto: lo dice', async () => {

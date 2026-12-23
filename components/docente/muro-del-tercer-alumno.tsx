@@ -90,19 +90,30 @@ function MuroDelCurso({
 }: {
   cupoGratis: number
   alumnosPorCurso: number
-  destino: number | null
+  destino: number | null | undefined
   alIr?: () => void
   onVolver: () => void
 }) {
-  const cursos = useCursosAbiertos(true)
+  const cursos = useCursosAbiertos(destino !== null)
   const elegido = cursos?.find((c) => c.id === destino)
   const volver = (
     <Boton variante="secundario" onClick={onVolver}>
       {PLAN.limite.volver}
     </Boton>
   )
+  // EQB29.1b · Alta sin curso donde quedar: los links de otras materias llevarían a los alumnos al curso equivocado.
+  if (destino === null) {
+    return (
+      <div className="flex flex-col gap-4" data-muro>
+        <DialogTitle className="text-texto">{CURSO_DEL_ALTA.sinCursoTitulo}</DialogTitle>
+        <DialogDescription className="text-texto">{CURSO_DEL_ALTA.porNombre(cupoGratis)}</DialogDescription>
+        <p className="cuerpo-s text-texto">{CURSO_DEL_ALTA.sinCurso}</p>
+        {volver}
+      </div>
+    )
+  }
   // EQB29.1 · Con un curso elegido, hasta saber si recibe no se promete ningún link.
-  if (destino !== null && cursos === undefined) {
+  if (destino !== undefined && cursos === undefined) {
     return (
       <div className="flex flex-col gap-4" data-muro>
         <DialogTitle className="text-texto">{AGREGAR_ALUMNO.titulo}</DialogTitle>
@@ -162,14 +173,14 @@ interface MuroProps {
   /** EQB27.1 · Con 'curso', el muro manda el link del curso en lugar de ofrecer el plan Particular. */
   modalidad?: Modalidad | null
   alumnosPorCurso?: number
-  /** EQB29.1 · El curso donde iba a quedar el alumno del alta. Sin alta (la campanita) no hay. */
+  /** EQB29.1 · El curso donde iba a quedar el alumno del alta; null: su materia no tiene ninguno. Sin alta (la campanita), ausente. */
   destino?: number | null
   /** EQB29.1 · Antes de ir a los planes (se cierra el diálogo del alta). */
   alIr?: () => void
   onVolver: () => void
 }
 
-export function MuroDelTercerAlumno({ modalidad, alumnosPorCurso = alumnosMaximosPorCurso(), destino = null, alIr, ...props }: MuroProps) {
+export function MuroDelTercerAlumno({ modalidad, alumnosPorCurso = alumnosMaximosPorCurso(), destino, alIr, ...props }: MuroProps) {
   if (modalidad === 'curso') return <MuroDelCurso cupoGratis={props.cupoGratis} alumnosPorCurso={alumnosPorCurso} destino={destino} alIr={alIr} onVolver={props.onVolver} />
   return <MuroConOferta {...props} />
 }

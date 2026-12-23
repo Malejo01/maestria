@@ -479,6 +479,7 @@ export function PaginaDelGrupo({
           materiaId={grupo.materiaId}
           particular={particular}
           vocabulario={v}
+          hayAlumnos={alumnos.length + invitados > 0}
           tareas={informe.assignments}
           alCambiar={releerTodo}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}

@@ -784,3 +784,19 @@ describe('TareasDelGrupo · EQB29.1: una tarea en un curso sin alumnos', () => {
     expect(screen.getByText(T.nadieFalta)).toBeTruthy()
   })
 })
+
+describe('TareasDelGrupo · EQB29.1b: la mandaste a alumnos elegidos que ya se fueron', () => {
+  const paraVarios = tarea(10, { deVarios: true, submittedCount: 0, pendingCount: 0, attemptCount: 0, averageScore: null })
+  const curso = vocabularioDe('curso')
+
+  it('con otros alumnos en el curso no dice que no hay alumnos', () => {
+    render(<TareasDelGrupo grupoId={4} tareas={[paraVarios]} alCambiar={vi.fn()} vocabulario={curso} hayAlumnos />)
+    expect(screen.getByText('Los alumnos a los que la mandaste ya no están en este curso.')).toBeTruthy()
+    expect(screen.queryByText(SIN_DESTINATARIOS.grupo(curso))).toBeNull()
+  })
+
+  it('con el curso vacío queda como estaba', () => {
+    render(<TareasDelGrupo grupoId={4} tareas={[paraVarios]} alCambiar={vi.fn()} vocabulario={curso} hayAlumnos={false} />)
+    expect(screen.getByText(SIN_DESTINATARIOS.grupo(curso))).toBeTruthy()
+  })
+})
