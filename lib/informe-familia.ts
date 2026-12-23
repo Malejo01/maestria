@@ -38,6 +38,8 @@ export interface InformeParaLaFamilia {
   ultimaVez: string | null
   /** AK3 · La nota de las tareas de los últimos 30 días, sobre 10, o null si no entregó. */
   notaDeTareas: number | null
+  /** EQB37.1b · Tareas de los últimos 30 días entregadas y sin nada calificado todavía: no entran en la nota. */
+  porCorregir: number
   /** AK3 · Ejercicios de práctica (sin tarea) de los últimos 30 días y cuánto mejoró (puntos; sólo si se pudo medir). */
   practica: { ejercicios: number; mejora: number | null }
   dominados: string[]
@@ -77,6 +79,11 @@ export function armarInforme(datos: DatosParaElInforme, proximosPasos: string, a
       completadoEl: i.completadoEl,
     })),
   )
+  // EQB37.1b · Por tarea: si algún intento de esa tarea tiene algo calificado, ya no espera.
+  const tareas = delMes.filter((i) => i.deTarea === true && i.diagnostico !== true)
+  const clave = (i: (typeof tareas)[number]) => i.asignacionId ?? i
+  const conNota = new Set(tareas.filter((i) => i.calificadas > 0).map(clave))
+  const porCorregir = new Set(tareas.map(clave).filter((c) => !conNota.has(c))).size
   const porEstado = (e: TemaDeAlumno['estado']) => datos.temas.filter((t) => t.estado === e).map((t) => t.tema)
   const ultima = [...datos.intentos].sort((a, b) => (a.completadoEl < b.completadoEl ? 1 : -1))[0]
   return {
@@ -86,6 +93,7 @@ export function armarInforme(datos: DatosParaElInforme, proximosPasos: string, a
     cuestionarios: datos.intentos.filter((i) => i.diagnostico !== true).length,
     ultimaVez: ultima?.completadoEl ?? null,
     notaDeTareas: poblaciones.tareas.nota,
+    porCorregir,
     practica: { ejercicios: poblaciones.practica.ejercicios, mejora: poblaciones.practica.mejora },
     dominados: porEstado('dominado'),
     aReforzar: porEstado('flojo'),

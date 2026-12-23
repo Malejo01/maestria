@@ -4906,6 +4906,8 @@ ${link}`,
     // AK3: la nota es de las tareas; lo practicado por su cuenta va aparte y sin nota.
     tareas: (nota: string) => `En las tareas de este período: nota ${nota}.`,
     sinTareas: 'Todavía sin tareas hechas.',
+    /** EQB37.1b · Entregó y no hay nota todavía. */
+    porCorregir: (n: number) => (n === 1 ? 'Entregó 1 tarea; falta que su docente la corrija.' : `Entregó ${n} tareas; falta que su docente las corrija.`),
     practicaPropia: (n: number, mejora: number | null) =>
       `Practicó por su cuenta ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}${mejora !== null && mejora > 0 ? ' y fue acertando más' : ''}.`,
     dominados: 'Lo que ya domina',

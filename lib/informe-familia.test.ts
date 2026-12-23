@@ -30,6 +30,7 @@ describe('el informe para la familia (V4)', () => {
       cuestionarios: 3,
       ultimaVez: '2026-11-22T10:00:00Z',
       notaDeTareas: null,
+      porCorregir: 0,
       practica: { ejercicios: 16, mejora: 13 },
       dominados: ['Fracciones'],
       aReforzar: ['Ecuaciones'],
@@ -143,7 +144,7 @@ describe('AO6 · examen y privacidad del informe', () => {
   it('el informe no lleva datos de otros alumnos ni del docente, y el nombre va acortado', () => {
     const informe = armarInforme({ nombre: 'Camila Ríos Pérez', materias: ['Matemática'], temas: [], intentos: [] }, 'Repasar', ahora)
     expect(Object.keys(informe).sort()).toEqual(
-      ['aReforzar', 'cuestionarios', 'dominados', 'enCamino', 'materias', 'nombre', 'notaDeTareas', 'practica', 'proximosPasos', 'ultimaVez'].sort(),
+      ['aReforzar', 'cuestionarios', 'dominados', 'enCamino', 'materias', 'nombre', 'notaDeTareas', 'porCorregir', 'practica', 'proximosPasos', 'ultimaVez'].sort(),
     )
     expect(informe.nombre).toBe('Camila P.')
   })
@@ -179,5 +180,23 @@ describe('LS404 · limpiarProximosPasos sin caracteres de control', () => {
   })
   it('lo que queda vacío después de sacarlos queda vacío', () => {
     expect(limpiarProximosPasos('\u0000\u0007  \u007F')).toBe('')
+  })
+})
+
+describe('EQB37.1b · tareas entregadas que esperan corrección', () => {
+  const armar = (intentos: Parameters<typeof armarInforme>[0]['intentos']) => armarInforme({ nombre: 'Nadia', materias: [], temas: [], intentos }, '', ahora)
+  const tarea = (asignacionId: number, correctas: number, calificadas: number) => ({ completadoEl: '2026-11-20T10:00:00Z', correctas, calificadas, deTarea: true, asignacionId, ejercicios: 3 })
+
+  it('las cuenta por tarea, no por intento, y no dan nota', () => {
+    expect(armar([tarea(1, 0, 0), tarea(1, 0, 0), tarea(2, 0, 0)])).toMatchObject({ porCorregir: 2, notaDeTareas: null })
+  })
+
+  it('lo sin calificar no baja la nota, y un 0 corregido sí cuenta', () => {
+    expect(armar([tarea(1, 3, 3), tarea(2, 0, 0)])).toMatchObject({ porCorregir: 1, notaDeTareas: 10 })
+    expect(armar([tarea(1, 3, 3), tarea(2, 0, 3)])).toMatchObject({ porCorregir: 0, notaDeTareas: 5 })
+  })
+
+  it('con un intento corregido de esa tarea ya no espera; práctica y diagnóstico no son tareas', () => {
+    expect(armar([tarea(1, 0, 0), tarea(1, 2, 3), { ...tarea(2, 0, 0), deTarea: false }, { ...tarea(3, 0, 0), diagnostico: true }]).porCorregir).toBe(0)
   })
 })

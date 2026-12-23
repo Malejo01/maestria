@@ -100,7 +100,7 @@ export default async function InformePage({ params }: { params: Promise<{ token:
       <section className="space-y-1">
         <p className="cuerpo text-texto">{T.practico(informe.cuestionarios)}</p>
         {informe.ultimaVez && <p className="cuerpo-s text-texto-suave">{T.ultimaVez(fecha(informe.ultimaVez))}</p>}
-        <p className="cuerpo-s text-texto-suave">{informe.notaDeTareas === null ? T.sinTareas : T.tareas(formatearNotaDeTareas(informe.notaDeTareas))}</p>
+        <p className="cuerpo-s text-texto-suave">{informe.notaDeTareas !== null ? T.tareas(formatearNotaDeTareas(informe.notaDeTareas)) : informe.porCorregir > 0 ? T.porCorregir(informe.porCorregir) : T.sinTareas}</p>
         {informe.practica.ejercicios > 0 && <p className="cuerpo-s text-texto-suave">{T.practicaPropia(informe.practica.ejercicios, informe.practica.mejora)}</p>}
       </section>
 
