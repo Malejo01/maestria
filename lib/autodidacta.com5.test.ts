@@ -84,4 +84,8 @@ describe('COM5 · textos del tope', () => {
     expect(AUTODIDACTA.topeDelBasico.quedan(2, 0, '1 de febrero')).not.toMatch(/0 /)
     expect(AUTODIDACTA.topeDelBasico.practica(1, '1 de febrero')).toContain('1 práctica gratis')
   })
+  it('E13 · la renovación se dice «El {día} tenés N más»', () => {
+    expect(AUTODIDACTA.topeDelBasico.practica(4, '1 de febrero')).toContain('El 1 de febrero tenés 4 más, o seguí ahora con un pase.')
+    expect(AUTODIDACTA.topeDelBasico.diagnostico(1, '1 de marzo')).toContain('El 1 de marzo tenés 1 más, o seguí ahora con un pase.')
+  })
 })

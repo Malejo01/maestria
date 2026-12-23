@@ -44,7 +44,7 @@ describe('COM5 · la pantalla con el tope del mes', () => {
     pedirJson.mockResolvedValue({ data: materia })
     render(<MateriaAutodidactaPage />)
     expect(await screen.findByText(TEXTO_DEL_TOPE)).toBeTruthy()
-    expect(TEXTO_DEL_TOPE).toBe('Ya hiciste 4 prácticas gratis de este mes en esta materia. Tenés 4 más el 1 de febrero, o seguí ahora con un pase.')
+    expect(TEXTO_DEL_TOPE).toBe('Ya hiciste 4 prácticas gratis de este mes en esta materia. El 1 de febrero tenés 4 más, o seguí ahora con un pase.')
     // Una sola caja de pases (la del tope reemplaza a la de «gratis»).
     expect(screen.getAllByText('Caja de los pases')).toHaveLength(1)
     expect(screen.queryByRole('button', { name: T.topeDelBasico.entrar })).toBeNull()
@@ -54,7 +54,7 @@ describe('COM5 · la pantalla con el tope del mes', () => {
     pedirJson.mockResolvedValue({ data: { ...materia, portal: { slug: 'isft', nombre: 'ISFT' } } })
     render(<MateriaAutodidactaPage />)
     expect(await screen.findByText(TEXTO_DEL_TOPE)).toBeTruthy()
-    expect(screen.getByText(T.topeDelBasico.paraElPase)).toBeTruthy()
+    expect(screen.getByText('Para sacar el pase, entrá con tu cuenta de Google. Lo que practicaste viene con vos.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: T.topeDelBasico.entrar }))
     expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/isft' })
     // El pase se saca con la cuenta: sin la caja de los pases para quien no la tiene.

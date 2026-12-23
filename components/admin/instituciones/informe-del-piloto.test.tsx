@@ -22,7 +22,7 @@ describe('COM7 · InformeDelPiloto', () => {
     expect(html).toContain('Álgebra I')
     expect(html).toContain('&lt;5')
     expect(html).toContain('3,5')
-    expect(html).toContain('Límites: 20% de aciertos en 10 respuestas')
+    expect(html).toContain('Límites: 20 % de aciertos en 10 respuestas')
     expect(html).toContain('6 respuestas, promedio 4,25')
     expect(html).toContain('sin dato (falta la 078)')
     expect(html).not.toMatch(/>1<|>2<|>3<|>4<\//)
@@ -34,6 +34,10 @@ describe('COM7 · InformeDelPiloto', () => {
     const h = dibujar([materia({ temasFlojos: [], practicasPorAlumno: null })])
     expect(h).toContain('Ningún tema llegó todavía a 5 personas.')
     expect(h).toContain('Nadie practicó todavía')
+  })
+  it('E13 · dice «por estudiante», no «por alumno»', () => {
+    expect(html).toContain('Prácticas por estudiante')
+    expect(html).not.toContain('por alumno')
   })
   it('sin materias, el aviso de vacío', () => {
     expect(dibujar([])).toContain('data-informe-vacio')
