@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { guiaEnModalidad, GUIAS, GUIAS_PARA_BUSCAR, ordenarGuias, parsearGuia } from './ayuda'
+import { ayudaEnModalidad, guiaEnModalidad, GUIAS, GUIAS_PARA_BUSCAR, ordenarGuias, parsearGuia } from './ayuda'
 import { MIS_GRUPOS } from './textos'
 
 const guia = `---
@@ -146,12 +146,6 @@ describe('EQB30.2 · en curso las guías no mandan a «Alumnos»', () => {
     expect(cuerpo(guiaEnModalidad(leer('importar-alumnos'), 'curso'))).toContain('Abrí tu curso desde **Cursos**.')
     expect(guiaEnModalidad(leer('mandar-a-un-alumno'), 'curso')).toMatchObject({ accionTexto: 'Ir a Cursos', accion: '/teacher?seccion=alumnos&vista=grupos' })
   })
-
-  it('particular: como está escrita', () => {
-    const g = leer('mandar-a-un-alumno')
-    expect(guiaEnModalidad(g, 'particular')).toEqual(g)
-    expect(g.accionTexto).toBe('Ir a Alumnos')
-  })
 })
 
 describe('EQB31.2 · en particular las guías no mandan a «Grupos»', () => {
@@ -178,5 +172,47 @@ describe('EQB31.2 · en particular las guías no mandan a «Grupos»', () => {
     const g = guiaEnModalidad(leer('importar-alumnos'), 'curso')
     expect(g).toMatchObject({ accionTexto: 'Ir a Cursos', accion: '/teacher?seccion=alumnos&vista=grupos' })
     expect(todo(g)).toContain('Abrí tu curso desde **Cursos**.')
+  })
+})
+
+describe('EQB32.1 · en particular las guías nombran lo que ella ve', () => {
+  const leer = (slug: (typeof GUIAS)[number]) => parsearGuia(readFileSync(join(process.cwd(), 'content', 'ayuda', `${slug}.md`), 'utf8'), slug)!
+  const todo = (g: ReturnType<typeof leer>) =>
+    [g.titulo, g.resumen, g.accionTexto ?? '', ...g.partes.map((p) => (p.tipo === 'texto' ? p.markdown : p.alt))].join('\n')
+  const particular = (slug: (typeof GUIAS)[number]) => todo(guiaEnModalidad(leer(slug), 'particular'))
+  const curso = (slug: (typeof GUIAS)[number]) => todo(guiaEnModalidad(leer(slug), 'curso'))
+  const entrar = `En **Alumnos**, tocá **${MIS_GRUPOS.verLink}**, abrí tu materia`
+
+  it.each(GUIAS)('%s: no dice «grupo» (los links a guías no cuentan)', (slug) => {
+    expect(particular(slug).replace(/\/ayuda\/[\w-]+(\.png)?/g, '')).not.toMatch(/grupo/i)
+  })
+
+  it.each([
+    ['armar-una-tarea', ['La reciben tus alumnos de la materia.', 'Te damos el link de la materia'], 'Se manda al curso de la materia.'],
+    ['cargar-el-programa', ['4. **Mandáselo a tu alumno**.'], '**Mandáselo a un curso**'],
+    ['como-das-clases', ['En un curso, ves **Cursos**'], 'En un curso, ves **Cursos**'],
+    ['diagnostico', [`${entrar} y tocá **Armar diagnóstico**.`, '**Diagnósticos** de la materia', 'El diagnóstico de una materia'], 'En la página del curso, tocá'],
+    ['grupos-y-alumnos', ['Tus alumnos', 'Cada materia tiene su código y su link.', 'el código de la materia', 'La materia, con la planilla'], 'Cursos y alumnos'],
+    ['mandar-a-un-alumno', ['tus otros alumnos no la ven', 'Elegí la materia y la tarea.', 'Nadie más la ve.'], 'Elegí el curso y la tarea.'],
+    ['planes-y-pagos', ['tus materias y cómo le va'], 'tus materias, tus cursos'],
+    ['practicar-y-mi-progreso', ['el temario de tu materia'], 'el temario de tu curso'],
+    ['repartir-la-practica', ['Cuando tus alumnos rindieron un diagnóstico', `${entrar} y entrá a la pestaña **Diagnósticos**.`], 'En la página del curso, abrí'],
+    ['reportar-un-problema', ['lo ves en la página de la materia'], 'lo ves en la página del curso'],
+    ['seguimiento-en-vivo', [`${entrar} y entrá a la pestaña **Tareas**.`], 'Abrí tu curso y entrá'],
+  ] as const)('%s: particular y curso', (slug, deParticular, deCurso) => {
+    for (const frase of deParticular) expect(particular(slug)).toContain(frase)
+    expect(curso(slug)).toContain(deCurso)
+  })
+
+  it('el buscador y «Cómo hago» ofrecen el mismo título y resumen que la guía', () => {
+    for (const g of GUIAS_PARA_BUSCAR) {
+      const vista = guiaEnModalidad(leer(g.slug), 'particular')
+      expect(ayudaEnModalidad(g.titulo, 'particular')).toBe(vista.titulo)
+      expect(ayudaEnModalidad(g.resumen, 'particular')).toBe(vista.resumen)
+    }
+  })
+
+  it('sin modalidad: identidad', () => {
+    for (const slug of GUIAS) expect(guiaEnModalidad(leer(slug), null)).toEqual(leer(slug))
   })
 })

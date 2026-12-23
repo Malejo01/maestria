@@ -40,7 +40,7 @@ describe('/ayuda/[slug] · EQB29.2', () => {
   it.each([
     ['curso', 'Cursos y alumnos', 'Ir a Cursos', '/teacher?vista=grupos'],
     // EQB31.2 · La particular no tiene «Grupos»: el botón va a su «Alumnos».
-    ['particular', 'Grupos y alumnos', 'Ir a Alumnos', '/teacher?seccion=alumnos&vista=alumnos'],
+    ['particular', 'Tus alumnos', 'Ir a Alumnos', '/teacher?seccion=alumnos&vista=alumnos'],
   ])('modalidad %s: título, botón y link', async (modalidad, titulo, boton, href) => {
     m.guia.mockResolvedValue(conGrupo)
     m.guias.mockResolvedValue([])

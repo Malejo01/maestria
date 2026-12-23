@@ -103,6 +103,7 @@ export function parsearGuia(fuente: string, slug: Guia): GuiaLeida | null {
 
 /** EQB29.2 · Un texto de la ayuda como lo lee quien pregunta. Los links a otras guías no se traducen. */
 export function ayudaEnModalidad(texto: string, modalidad: Modalidad | null): string {
+  if (modalidad === 'particular') return cambiar(texto, TEXTOS_DE_PARTICULAR)
   const v = vocabularioDe(modalidad)
   // Con un grupo de captura, `split` deja lo protegido en las posiciones impares.
   return texto
@@ -121,30 +122,64 @@ const MENU_DE_CURSO: readonly (readonly [string, string])[] = [
   ['**Alumnos**', '**Grupos** › **Ver todos tus alumnos**'],
 ]
 
-/** EQB31.2 · La particular no tiene «Grupos» en su menú: a cada materia se llega desde «Alumnos», por su link. */
-const MENU_DE_PARTICULAR: readonly (readonly [string, string])[] = [
+/** La página de su materia (el grupo oculto): desde «Alumnos», por el link. */
+const ABRIR_MATERIA = `En **Alumnos**, tocá **${MIS_GRUPOS.verLink}**, abrí tu materia`
+
+/**
+ * EQB31.2 y EQB32.1 · La particular no tiene «Grupos» en su menú ni ve «grupos»: ve alumnos y materias.
+ * Son frases exactas de `content/ayuda`: un test falla si alguna guía le sigue diciendo «grupo».
+ */
+const TEXTOS_DE_PARTICULAR: readonly (readonly [string, string])[] = [
   ['Abrí tu grupo desde **Grupos**, en la lista de **Alumnos**.', `En **Alumnos**, tocá **${MIS_GRUPOS.verLink}** y abrí tu materia.`],
-  ['Abrí tu grupo y entrá', `En **Alumnos**, tocá **${MIS_GRUPOS.verLink}**, abrí tu materia y entrá`],
+  ['Abrí tu grupo y entrá', `${ABRIR_MATERIA} y entrá`],
   ['**Alumnos** o **Grupos**', '**Alumnos**'],
   [' al grupo como invitaciones', ' como invitaciones'],
   ['quién ya está en el grupo', 'quién ya está'],
+  // armar-una-tarea y cargar-el-programa
+  ['Se manda al grupo de la materia.', 'La reciben tus alumnos de la materia.'],
+  ['el link del grupo', 'el link de la materia'],
+  ['**Mandáselo a un grupo** (o **Mandáselo a tu alumno**, si das clases particulares).', '**Mandáselo a tu alumno**.'],
+  // como-das-clases: lo que se ve en un curso se llama como en ese menú
+  ['ves **Grupos**, con', 'ves **Cursos**, con'],
+  // diagnostico, repartir-la-practica y reportar-un-problema
+  ['En la página del grupo, tocá', `${ABRIR_MATERIA} y tocá`],
+  ['En la página del grupo, abrí', `${ABRIR_MATERIA} y entrá a`],
+  ['en la página del grupo', 'en la página de la materia'],
+  ['**Diagnósticos** del grupo', '**Diagnósticos** de la materia'],
+  ['El diagnóstico de un grupo', 'El diagnóstico de una materia'],
+  ['Cuando un grupo rindió', 'Cuando tus alumnos rindieron'],
+  // grupos-y-alumnos
+  ['Grupos y alumnos', 'Tus alumnos'],
+  ['Un **grupo** reúne a los alumnos de una materia, con su código y su link.', 'Cada materia tiene su código y su link.'],
+  ['los últimos 7 días en tus grupos.', 'los últimos 7 días.'],
+  ['el código del grupo', 'el código de la materia'],
+  ['El grupo, con la planilla', 'La materia, con la planilla'],
+  // mandar-a-un-alumno
+  ['el resto del grupo no la ve', 'tus otros alumnos no la ven'],
+  ['para todo el grupo', 'para todos'],
+  ['Elegí el grupo y la tarea.', 'Elegí la materia y la tarea.'],
+  ['Nadie más del grupo la ve.', 'Nadie más la ve.'],
+  // planes-y-pagos y practicar-y-mi-progreso
+  ['tus materias, tus grupos y cómo', 'tus materias y cómo'],
+  ['el temario de tu grupo', 'el temario de tu materia'],
 ]
 
 const cambiar = (texto: string, cambios: readonly (readonly [string, string])[]) => cambios.reduce((s, [de, a]) => s.replaceAll(de, a), texto)
 
 function guiaDeParticular(guia: GuiaLeida): GuiaLeida {
-  const t = (texto: string) => cambiar(texto, MENU_DE_PARTICULAR)
+  const t = (texto: string) => ayudaEnModalidad(texto, 'particular')
   const vaAGrupos = guia.accionTexto === 'Ir a Grupos'
   return {
     ...guia,
+    titulo: t(guia.titulo),
     resumen: t(guia.resumen),
     accion: vaAGrupos ? '/teacher?seccion=alumnos&vista=alumnos' : guia.accion,
     accionTexto: vaAGrupos ? 'Ir a Alumnos' : guia.accionTexto,
-    partes: guia.partes.map((p) => (p.tipo === 'texto' ? { ...p, markdown: t(p.markdown) } : p)),
+    partes: guia.partes.map((p) => (p.tipo === 'texto' ? { ...p, markdown: t(p.markdown) } : { ...p, alt: t(p.alt) })),
   }
 }
 
-/** EQB29.2 · La guía que se muestra: con modalidad curso, «curso» donde el archivo dice «grupo». */
+/** EQB29.2 · La guía que se muestra: en curso, «curso» donde el archivo dice «grupo»; en particular, sus alumnos y materias. */
 export function guiaEnModalidad(guia: GuiaLeida, modalidad: Modalidad | null): GuiaLeida {
   if (modalidad === 'particular') return guiaDeParticular(guia)
   if (modalidad !== 'curso') return guia
