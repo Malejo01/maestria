@@ -1,7 +1,7 @@
 'use client'
 
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
-import { PLAN } from '@/lib/textos'
+import { CONTADOR_DE_CURSO, PLAN } from '@/lib/textos'
 import { fechaConCeroYAnioAR, fechaCortaConCeroAR } from '@/lib/fecha-ar'
 
 const T = PLAN.contador
@@ -12,8 +12,9 @@ const fechaCorta = (iso: string) => fechaCortaConCeroAR(iso)
  * El texto del contador, o null si no corresponde mostrar nada.
  *
  *   gratis, particular        "2 de 2 alumnos · plan gratis"
- *   gratis, curso o sin dato  "Particulares 1 de 2 · Curso 18 de 35" (sin
- *                             alumnos de curso: "1 de 2 alumnos · plan gratis")
+ *   gratis, curso             "1 de 2 por nombre · 18 de 35 por link"
+ *   gratis, sin dato          "Particulares 1 de 2 · Curso 18 de 35"
+ *                             (sin alumnos de curso: "1 de 2 alumnos · plan gratis")
  *   prueba   "6 de 10 alumnos · prueba, quedan 18 días"
  *   activo   "12 de 15 alumnos · tu plan vence el 15/12/2026"
  *   vencido  "12 de 15 alumnos · tu plan venció el 15/12"
@@ -39,8 +40,9 @@ function contadorDelGratis(plan: NonNullable<PlanDelPanel['plan']>): { texto: st
   const lugares = plan.lugares
   // B1 (curso o sin dato) con alumnos de curso: por separado.
   if (plan.modalidad !== 'particular' && lugares && lugares.curso > 0) {
+    const porTipo = plan.modalidad === 'curso' ? CONTADOR_DE_CURSO.porTipo : T.porTipo
     return {
-      texto: T.porTipo(lugares.particulares, cupo, lugares.curso, plan.alumnosPorCurso),
+      texto: porTipo(lugares.particulares, cupo, lugares.curso, plan.alumnosPorCurso),
       lleno: lugares.particulares >= cupo || lugares.curso >= plan.alumnosPorCurso,
     }
   }

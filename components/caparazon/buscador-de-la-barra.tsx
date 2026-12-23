@@ -24,9 +24,10 @@ import {
   type Resultado,
 } from '@/lib/buscador-de-la-barra'
 import { GUIAS_PARA_BUSCAR } from '@/lib/ayuda'
-import { ACCIONES, accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib/como-hago'
+import { accionesPara, accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib/como-hago'
+import type { Modalidad } from '@/lib/modalidad'
 import { iniciarRecorrido } from '@/lib/recorrido'
-import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO } from '@/lib/textos'
+import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { fetchCompartido } from '@/lib/pedir-json'
 
@@ -150,7 +151,9 @@ function CajaDeBusqueda({
   modo,
   inputRef,
   alTerminar,
+  modalidad,
 }: {
+  modalidad: Modalidad | null
   modo: 'barra' | 'pantalla'
   inputRef: RefObject<HTMLInputElement | null>
   alTerminar?: () => void
@@ -166,8 +169,8 @@ function CajaDeBusqueda({
   const [enfocado, setEnfocado] = useState(false)
 
   const lista = useMemo(
-    () => armarLista({ ...datos, acciones: ACCIONES, articulos: ARTICULOS_DEL_BUSCADOR }, texto),
-    [datos, texto],
+    () => armarLista({ ...datos, acciones: accionesPara(modalidad), articulos: ARTICULOS_DEL_BUSCADOR }, texto),
+    [datos, texto, modalidad],
   )
   const hayTexto = hayQueBuscar(texto)
   const conAyuda = ayuda.tipo !== 'quieta'
@@ -212,9 +215,9 @@ function CajaDeBusqueda({
         error?: string
       } | null
       if (!res.ok) return setAyuda({ tipo: 'sinRespuesta', texto: res.status === 429 && cuerpo?.error ? cuerpo.error : COMO_HAGO.error })
-      const accion = accionPorId(cuerpo?.accion)
+      const accion = accionPorId(cuerpo?.accion, modalidad)
       if (!cuerpo?.sabe || (!accion && !cuerpo.articulo)) return setAyuda({ tipo: 'sinRespuesta', texto: COMO_HAGO.noSe })
-      setAyuda({ tipo: 'respuesta', respuesta: cuerpo.respuesta ?? '', accion, articulo: cuerpo.articulo ?? null })
+      setAyuda({ tipo: 'respuesta', respuesta: vocabularioDe(modalidad)(cuerpo.respuesta ?? ''), accion, articulo: cuerpo.articulo ?? null })
     } catch {
       setAyuda({ tipo: 'sinRespuesta', texto: COMO_HAGO.error })
     }
@@ -229,7 +232,7 @@ function CajaDeBusqueda({
   function elegir(fila: Resultado) {
     if (fila.tipo === 'preguntar') return void preguntar(fila.pregunta ?? '')
     if (fila.tipo === 'accion') {
-      const accion = accionPorId(fila.accionId)
+      const accion = accionPorId(fila.accionId, modalidad)
       if (accion) return mostrarDonde(accion)
     }
     if (fila.href) router.push(fila.href)
@@ -238,7 +241,7 @@ function CajaDeBusqueda({
 
   function elegirAtajo(i: number) {
     const atajo = ATAJOS_DEL_BUSCADOR[i]
-    const accion = atajo ? accionPorId(atajo.accionId) : null
+    const accion = atajo ? accionPorId(atajo.accionId, modalidad) : null
     if (accion) mostrarDonde(accion)
   }
 
@@ -537,7 +540,7 @@ function Fila({
 const ARTICULOS_DEL_BUSCADOR: DatosDelBuscador['articulos'] = GUIAS_PARA_BUSCAR
 
 /** El campo de la barra (lg y más). Aloja el atajo «/». */
-export function BuscadorEnLaBarra() {
+export function BuscadorEnLaBarra({ modalidad = null }: { modalidad?: Modalidad | null }) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -557,13 +560,13 @@ export function BuscadorEnLaBarra() {
 
   return (
     <div className="hidden min-w-0 flex-1 lg:block lg:max-w-xs xl:max-w-sm" data-buscador-barra="">
-      <CajaDeBusqueda modo="barra" inputRef={inputRef} />
+      <CajaDeBusqueda modo="barra" inputRef={inputRef} modalidad={modalidad} />
     </div>
   )
 }
 
 /** La lupa de la barra (menos de 1024 px) y el buscador a pantalla completa que abre. */
-export function LupaDelBuscador() {
+export function LupaDelBuscador({ modalidad = null }: { modalidad?: Modalidad | null }) {
   const [abierto, setAbierto] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const lupaRef = useRef<HTMLButtonElement>(null)
@@ -595,7 +598,7 @@ export function LupaDelBuscador() {
         >
           <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
           <DialogDescription className="text-texto-suave">{T.detalleDelDialogo}</DialogDescription>
-          {abierto && <CajaDeBusqueda modo="pantalla" inputRef={inputRef} alTerminar={() => setAbierto(false)} />}
+          {abierto && <CajaDeBusqueda modo="pantalla" inputRef={inputRef} alTerminar={() => setAbierto(false)} modalidad={modalidad} />}
         </DialogContent>
       </Dialog>
     </>

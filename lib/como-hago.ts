@@ -11,6 +11,8 @@
  * lib/ayuda-server.ts.
  */
 import { esGuia, type GuiaLeida } from '@/lib/ayuda'
+import type { Modalidad } from '@/lib/modalidad'
+import { COMO_HAGO_POR_MODALIDAD as PM, vocabularioDe } from '@/lib/textos'
 import type { PasoDelRecorrido } from '@/lib/recorrido'
 
 export interface AccionDeAyuda {
@@ -84,7 +86,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'crear-grupo',
-    // EQB27.2b · La guía no sabe la modalidad: se nombran los dos botones.
+    // EQB27.2b · Sin modalidad (el índice que lee la IA) se nombran los dos botones; en pantalla, `accionesPara`.
     boton: '«Crear grupo» (o «Crear curso», si das cursos)',
     previa: { id: 'cargar-temario', aviso: 'Cada grupo o curso trabaja con una materia: primero creá una.' },
     ruta: '/teacher?seccion=alumnos&vista=grupos',
@@ -123,12 +125,12 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'mandar-tarea',
-    boton: '«Mandar a mi grupo»',
+    boton: '«Mandar a mi curso» (o «Mandar a mis alumnos», si das clases particulares)',
     previa: { id: 'armar-tarea', aviso: 'Todavía no tenés tareas guardadas: primero armá una.' },
     ruta: '/teacher?seccion=tareas',
     objetivo: 'asignar',
-    titulo: 'Mandar una tarea a un grupo',
-    texto: 'Tocá este botón para mandarle la tarea a tu grupo.',
+    titulo: 'Mandar una tarea a un grupo o curso',
+    texto: 'Tocá este botón para mandarle la tarea a tus alumnos.',
     sinonimos: ['asignar tarea', 'enviar tarea', 'mandar cuestionario', 'pasar la tarea a los alumnos', 'dar tarea', 'compartir tarea', 'mandar ejercicios'],
   },
   // AT1 · Lo de AO, AP y AS. Donde el botón vive adentro de otra pantalla (la ficha, el grupo), el recorrido
@@ -258,8 +260,36 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
 
 export const ID_DE_ACCIONES: readonly string[] = ACCIONES.map((a) => a.id)
 
-export function accionPorId(id: string | null | undefined): AccionDeAyuda | null {
-  return ACCIONES.find((a) => a.id === id) ?? null
+/** EQB28.3 · La acción como la ve quien da clases así: los botones que tiene en pantalla y «curso» donde corresponde. */
+function enModalidad(accion: AccionDeAyuda, modalidad: Modalidad | null): AccionDeAyuda {
+  const v = vocabularioDe(modalidad)
+  let propia = accion
+  if (accion.id === 'crear-grupo' && accion.previa) {
+    propia = { ...accion, titulo: PM.crearGrupo.titulo, boton: PM.crearGrupo.boton, previa: { ...accion.previa, aviso: PM.crearGrupo.aviso } }
+  }
+  if (accion.id === 'mandar-tarea') {
+    const { titulo, boton, texto } = modalidad === 'particular' ? PM.mandarTarea.particular : PM.mandarTarea
+    propia = { ...accion, titulo, boton, texto }
+  }
+  return {
+    ...propia,
+    titulo: v(propia.titulo),
+    texto: v(propia.texto),
+    boton: v(propia.boton),
+    ...(propia.previa ? { previa: { ...propia.previa, aviso: v(propia.previa.aviso) } } : {}),
+  }
+}
+
+/** El índice para mostrar en pantalla (`null`: sin dato, habla de «grupo» como el resto de la app). */
+export function accionesPara(modalidad: Modalidad | null): readonly AccionDeAyuda[] {
+  return ACCIONES.map((a) => enModalidad(a, modalidad))
+}
+
+/** Sin `modalidad`, la del índice (la que lee la IA). */
+export function accionPorId(id: string | null | undefined, modalidad?: Modalidad | null): AccionDeAyuda | null {
+  const accion = ACCIONES.find((a) => a.id === id)
+  if (!accion) return null
+  return modalidad === undefined ? accion : enModalidad(accion, modalidad)
 }
 
 /**

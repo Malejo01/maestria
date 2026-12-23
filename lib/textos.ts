@@ -8629,3 +8629,37 @@ export const MATERIA_CREADA_EN_ARMAR = {
   texto: 'Materia creada. Ahora elegí los temas de tu primera tarea.',
   entendido: 'Entendido',
 }
+
+/** EQB28.3 · El alumno de una docente de curso entra «al curso». La frase legal (`LegalNotice`) no cambia. */
+export const GRUPO_DE_CURSO = {
+  entrar: 'Entrar al curso',
+  entrarComo: (nombre: string) => `Entrar al curso como ${nombre}`,
+} as const
+
+/** EQB28.3 · El contador del gratis con curso: cada cupo por cómo entró el alumno. */
+export const CONTADOR_DE_CURSO = {
+  porTipo: (porNombre: number, cupo: number, porLink: number, porCurso: number) =>
+    `${porNombre} de ${cupo} por nombre · ${porLink} de ${porCurso} por link`,
+} as const
+
+/**
+ * EQB28.3 · «Cómo hago» con la modalidad de quien mira (lib/como-hago.ts, `accionesPara`). Se escribe con
+ * «grupo» y `vocabularioDe` lo pasa a «curso».
+ */
+export const COMO_HAGO_POR_MODALIDAD = {
+  crearGrupo: {
+    titulo: 'Crear un grupo',
+    boton: '«Crear grupo»',
+    aviso: 'Cada grupo trabaja con una materia: primero creá una.',
+  },
+  mandarTarea: {
+    titulo: 'Mandar una tarea a un grupo',
+    boton: '«Mandar a mi curso»',
+    texto: 'Tocá este botón para mandarle la tarea a tu grupo.',
+    particular: {
+      titulo: 'Mandar una tarea a mis alumnos',
+      boton: '«Mandar a mis alumnos» (o «Mandar a mi alumno», si es uno)',
+      texto: 'Tocá este botón para mandarles la tarea a tus alumnos.',
+    },
+  },
+} as const

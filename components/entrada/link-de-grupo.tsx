@@ -21,7 +21,7 @@ import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ENTRADA, GRUPO, NOMBRE_REPETIDO } from '@/lib/textos'
+import { ENTRADA, GRUPO, GRUPO_DE_CURSO, NOMBRE_REPETIDO } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
 
 interface ClassroomPreview {
@@ -31,6 +31,7 @@ interface ClassroomPreview {
   nivel: string | null
   grado: string | null
   teacher_name: string
+  modalidad?: string | null
 }
 
 interface QuienEntra {
@@ -188,6 +189,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const nombreConocido =
     status === 'authenticated' ? (session?.user?.name?.split(' ')[0] ?? null) : (quienEntra?.displayName ?? null)
   const yaTieneIdentidad = status === 'authenticated' || Boolean(quienEntra)
+  // EQB28.3 · Solo el botón: la frase legal de abajo no cambia.
+  const boton = preview?.modalidad === 'curso' ? GRUPO_DE_CURSO : GRUPO
 
   return (
     <TarjetaEntrada>
@@ -286,7 +289,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
           ) : yaTieneIdentidad ? (
             <Boton ancho disabled={isJoining} onClick={() => join()}>
               {isJoining && <Cargando />}
-              {isJoining ? GRUPO.entrando : nombreConocido ? GRUPO.entrarComo(nombreConocido) : GRUPO.entrar}
+              {isJoining ? GRUPO.entrando : nombreConocido ? boton.entrarComo(nombreConocido) : boton.entrar}
             </Boton>
           ) : (
             <>
@@ -322,7 +325,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                 {/* Antes de hidratar va apagado (por dentro), pero se dibuja igual que habilitado: el apagado del primitivo (opacity-50) bajaba el contraste del texto de AA. */}
                 <Boton type="submit" ancho disabled={isJoining || !listo} pareceHabilitado={!listo && !isJoining}>
                   {isJoining && <Cargando />}
-                  {isJoining ? GRUPO.entrando : GRUPO.entrar}
+                  {isJoining ? GRUPO.entrando : boton.entrar}
                 </Boton>
                 <p className="nota mt-2 text-texto-suave">{GRUPO.bajadaInvitado}</p>
               </form>

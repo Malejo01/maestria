@@ -278,3 +278,22 @@ describe('LinkDeGrupo · LS377 · volver atrás después de entrar', () => {
     expect(push).not.toHaveBeenCalledWith('/aulas')
   })
 })
+
+describe('EQB28.3 · el alumno de un curso lee «curso» en el botón', () => {
+  const de = (modalidad: 'curso' | 'particular' | null, viewer: unknown = null) =>
+    ({ ok: true, vista: { classroom: { id: 1, name: '4.º A', subject_name: 'Matemática', nivel: null, grado: null, teacher_name: 'Profe', modalidad }, viewer, pendientes: [] } }) as unknown as ResultadoVistaDelGrupo
+
+  it('curso: «Entrar al curso», con y sin identidad; la frase legal no cambia', () => {
+    const { container, unmount } = render(<LinkDeGrupo codigo="ABC234" inicial={de('curso')} />)
+    expect(screen.getByRole('button', { name: 'Entrar al curso' })).toBeTruthy()
+    expect(container.querySelector('[data-aviso-legal]')?.textContent).toContain('entrar al grupo')
+    unmount()
+    render(<LinkDeGrupo codigo="ABC234" inicial={de('curso', { displayName: 'Ana', isGuest: true })} />)
+    expect(screen.getByRole('button', { name: 'Entrar al curso como Ana' })).toBeTruthy()
+  })
+
+  it.each([['particular' as const], [null]])('%s: «Entrar al grupo», como siempre', (modalidad) => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={de(modalidad)} />)
+    expect(screen.getByRole('button', { name: GRUPO.entrar })).toBeTruthy()
+  })
+})
