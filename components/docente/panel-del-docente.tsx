@@ -307,6 +307,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
                     {modalidad === 'particular' && <CopiarTuLink refrescarCon={version} />}
                     <Link
                       href="/teacher?seccion=alumnos&vista=grupos"
+                      data-recorrido="link-materia"
                       className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
                     >
                       {modalidad === 'particular' ? MIS_GRUPOS.verLink : vocabularioDe(modalidad)(MIS_GRUPOS.verGrupos)}

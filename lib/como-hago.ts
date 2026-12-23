@@ -12,7 +12,7 @@
  */
 import { ayudaEnModalidad, esGuia, type GuiaLeida } from '@/lib/ayuda'
 import type { Modalidad } from '@/lib/modalidad'
-import { COMO_HAGO_POR_MODALIDAD as PM, vocabularioDe } from '@/lib/textos'
+import { COMO_HAGO_POR_MODALIDAD as PM, MENSAJES_WHATSAPP, vocabularioDe } from '@/lib/textos'
 import type { PasoDelRecorrido } from '@/lib/recorrido'
 
 export interface AccionDeAyuda {
@@ -208,7 +208,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     ruta: '/teacher?seccion=alumnos&vista=grupos',
     objetivo: 'crear-grupo',
     titulo: 'Ver quién no hizo la tarea y recordárselo',
-    texto: 'Abrí tu grupo tocando su nombre y entrá a la pestaña «Tareas»: en la tarea, «Quién falta» lista a los que no la hicieron y «Recordarles» arma el mensaje para mandarlo por WhatsApp.',
+    texto: `Abrí tu grupo tocando su nombre y entrá a la pestaña «Tareas»: en la tarea, «Quién falta» lista a los que no la hicieron y «${MENSAJES_WHATSAPP.botones.recordarATodos}» arma el mensaje para mandarlo por WhatsApp.`,
     sinonimos: ['quién falta', 'quién no entregó', 'no entregaron', 'no la hizo', 'quién no la hizo', 'recordar', 'recordarles', 'recordatorio', 'avisarles', 'avisar a los que no la hicieron', 'whatsapp al curso', 'entregas pendientes'],
   },
   {
@@ -260,10 +260,27 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
 
 export const ID_DE_ACCIONES: readonly string[] = ACCIONES.map((a) => a.id)
 
+/**
+ * EQB32.2 · La particular no tiene «Grupos»: estas acciones arrancan en «Alumnos», en el link que abre la página de
+ * su materia. Los id no cambian: la IA, los atajos y los sinónimos siguen valiendo.
+ */
+function deParticular(accion: AccionDeAyuda): AccionDeAyuda {
+  if (!(accion.id in PM.particular)) return accion
+  const propia: { titulo?: string; boton: string; texto: string; aviso?: string } = PM.particular[accion.id as keyof typeof PM.particular]
+  const { aviso, ...textos } = propia
+  return {
+    ...accion,
+    ...textos,
+    ruta: '/teacher?seccion=alumnos&vista=alumnos',
+    objetivo: 'link-materia',
+    ...(accion.previa && aviso ? { previa: { ...accion.previa, aviso } } : {}),
+  }
+}
+
 /** EQB28.3 · La acción como la ve quien da clases así: los botones que tiene en pantalla y «curso» donde corresponde. */
 function enModalidad(accion: AccionDeAyuda, modalidad: Modalidad | null): AccionDeAyuda {
   const v = vocabularioDe(modalidad)
-  let propia = accion
+  let propia = modalidad === 'particular' ? deParticular(accion) : accion
   if (accion.id === 'mandar-tarea') {
     const { titulo, boton, texto } = modalidad === 'particular' ? PM.mandarTarea.particular : PM.mandarTarea
     propia = { ...accion, titulo, boton, texto }
