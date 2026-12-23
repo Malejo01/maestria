@@ -8,7 +8,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { ASSIGNMENT_STATE_LABEL } from '@/lib/classrooms'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { notaConEscala } from '@/lib/nota'
-import { MI_PROGRESO, MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
+import { MI_PROGRESO, NOTA_PARCIAL, MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
 import type { StudentAssignment } from '@/lib/types'
 
 /** LS47 · «29/11»: sólo el día, para «Se cerró el 29/11». LS47b: con el año («29/11/2025») si es de otro año que el actual. */
@@ -40,7 +40,7 @@ export function TarjetaDeTarea({
 }: {
   assignment: Pick<
     StudentAssignment,
-    'title' | 'questionCount' | 'state' | 'dueAt' | 'opensAt' | 'attemptsUsed' | 'maxAttempts' | 'bestScore' | 'tipo' | 'ultimoIntentoId' | 'sinCalificar'
+    'title' | 'questionCount' | 'state' | 'dueAt' | 'opensAt' | 'attemptsUsed' | 'maxAttempts' | 'bestScore' | 'tipo' | 'ultimoIntentoId' | 'sinCalificar' | 'porCorregir'
   >
   materia: string
   docente: string
@@ -75,7 +75,11 @@ export function TarjetaDeTarea({
             vencida ? T.seCerro(formatDay(assignment.dueAt!)) : disponible ? null : ASSIGNMENT_STATE_LABEL[assignment.state],
             assignment.opensAt && assignment.state === 'programada' ? T.desde(formatDate(assignment.opensAt)) : null,
             vencida ? (assignment.attemptsUsed > 0 ? T.hechaAntesDeCerrar(assignment.attemptsUsed) : null) : T.intentos(assignment.attemptsUsed, assignment.maxAttempts),
-            assignment.bestScore !== null && !esDiagnostico ? T.mejorNota(notaConEscala(assignment.bestScore)) : null,
+            assignment.bestScore !== null && !esDiagnostico
+              ? assignment.porCorregir
+                ? `${NOTA_PARCIAL.porAhora}: ${notaConEscala(assignment.bestScore)} · ${NOTA_PARCIAL.tuDocente(assignment.porCorregir)}`
+                : T.mejorNota(notaConEscala(assignment.bestScore))
+              : null,
             // EQB36.1 · Con intentos y nada calificado, las mismas palabras que el historial y el resultado.
             assignment.sinCalificar && !esDiagnostico ? MI_PROGRESO.esperaATuDocente : null,
           ]

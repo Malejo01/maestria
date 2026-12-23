@@ -37,10 +37,9 @@ afterEach(() => {
 const tresYDosSinCalificar = [resp('a', true), resp('b', true), resp('c', false), resp('d', false, true), resp('e', false, true)]
 
 describe('ResultsScreen · EQB33.1', () => {
-  it('en una tarea dice cuántas esperan al docente y sobre cuántas es el porcentaje', () => {
-    dibujar(tresYDosSinCalificar)
-    expect(screen.getByText('2 de 5 correctas · 2 esperan que tu docente las corrija')).toBeTruthy()
-    expect(screen.getByText('67% de aciertos sobre las 3 calificadas')).toBeTruthy()
+  it('en una práctica libre dice cuántas quedaron y sobre cuántas es el porcentaje', () => {
+    dibujar(tresYDosSinCalificar, {})
+    expect(document.body.textContent).not.toContain('tu docente')
   })
 
   it('la nota se escribe como en la tarjeta de la tarea (un decimal)', () => {
@@ -73,7 +72,7 @@ describe('EQB36.1 · en una tarea sin nada calificado', () => {
 })
 
 describe('EQB36.1c · una corta pendiente y el resto sin responder', () => {
-  it('muestra la nota, como el historial y la docente: lo no respondido es error', () => {
+  it('muestra la nota por ahora, como el historial y la docente: lo no respondido es error', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
     const config = { subject: 's', subjectName: 'Mate', topics: [{ id: 't1', name: 'T' }], mode: 'practico', questionCount: 3, assignmentId: 3 } as unknown as QuizConfig
     act(() => {
@@ -81,10 +80,9 @@ describe('EQB36.1c · una corta pendiente y el resto sin responder', () => {
       useAppStore.getState().answerQuestion(resp('a', false, true))
     })
     render(<ResultsScreen />)
-    expect(screen.queryByText('Tarea entregada')).toBeNull()
     expect(screen.queryByText('Espera que tu docente la corrija')).toBeNull()
     expect(screen.getByText('/10')).toBeTruthy()
-    expect(screen.getByText('0 de 3 correctas · 1 espera que tu docente la corrija')).toBeTruthy()
+    expect(screen.getByText('Por ahora: 0 de 2 bien en lo corregido; falta 1 que corrige tu docente')).toBeTruthy()
   })
 })
 
@@ -99,5 +97,24 @@ describe('EQB37.1 · sin nada corregido no hay recuadros en cero', () => {
     dibujar(tresYDosSinCalificar)
     expect(screen.getByText('Correctas')).toBeTruthy()
     expect(screen.getByText('Incorrectas')).toBeTruthy()
+  })
+})
+
+describe('EQB39.2 · con algo corregido y algo pendiente no se festeja la nota', () => {
+  const tresBienYDos = [resp('a', true), resp('b', true), resp('c', true), resp('d', false, true), resp('e', false, true)]
+
+  it('dice por ahora y lo que falta, sin insignia de excelente', () => {
+    dibujar(tresBienYDos)
+    expect(screen.getByText('Tarea entregada')).toBeTruthy()
+    expect(screen.getByText('Nota por ahora')).toBeTruthy()
+    expect(screen.getByText('Por ahora: 3 de 3 bien en lo corregido; faltan 2 que corrige tu docente')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/Excelente|sobresaliente|% de aciertos/)
+    expect(confeti).not.toHaveBeenCalled()
+  })
+
+  it('tampoco se reta cuando lo corregido salió mal', () => {
+    dibujar([resp('a', false), resp('d', false, true)])
+    expect(screen.getByText('Por ahora: 0 de 1 bien en lo corregido; falta 1 que corrige tu docente')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/Seguí practicando|Repasá los temas/)
   })
 })

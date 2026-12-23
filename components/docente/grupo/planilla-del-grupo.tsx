@@ -15,7 +15,7 @@ import { formatDateTime, formatPercent, formatScore } from '@/components/classro
 import { pedirJson } from '@/lib/pedir-json'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { FALTA_CORREGIR, CONFIRMAR, IMPORTAR_ALUMNOS, MIS_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EXTRA, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { FALTA_CORREGIR, CONFIRMAR, IMPORTAR_ALUMNOS, MIS_ALUMNOS, NOTA_PARCIAL, PAGINA_DEL_GRUPO, PRACTICA_EXTRA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { TraerAlumnos } from '@/components/docente/grupo/traer-alumnos'
 import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import { AccionesDelLink } from '@/components/docente/acciones-del-link'
@@ -87,6 +87,10 @@ export function encabezadosDeTareas(columnas: TareaDelInforme[]): string[] {
 const notaDeResumen = (alumno: AlumnoDelInforme, nota: number | null) =>
   nota === null && (alumno.tareasHechas ?? 0) > 0 ? FALTA_CORREGIR : notaCsv(nota)
 
+/** EQB39.2 · Cuántas respuestas faltan corregir entre las tareas que se le cuentan: con alguna, sus notas son parciales. */
+const pendientesDe = (alumno: AlumnoDelInforme, columnas: TareaDelInforme[]) =>
+  columnas.reduce((n, t) => n + (alumno.porCorregirPorTarea?.[String(t.id)] ?? 0), 0)
+
 /**
  * Las filas del CSV, en el orden en que se ven. EQB4.2: después de las columnas de siempre, una por tarea con la mejor
  * nota del alumno (vacía si no la hizo), para no correr las que ya estaban. EQB34.1: a la particular, al final van
@@ -97,13 +101,20 @@ export function filasDelCsv(alumnos: (AlumnoDelInforme & { sinEntrar?: boolean }
   const columnas = [...delGrupo, ...(particular ? sueltasHechas(alumnos, tareas) : [])]
   // EQB34.1b · Las del grupo se llaman como antes; si una suelta repite un título, la fecha la lleva la suelta.
   const encabezados = [...encabezadosDeTareas(delGrupo), ...encabezadosDeTareas(columnas).slice(delGrupo.length)]
+  // EQB39.2 · Al final y solo si hay algo: en qué tarea la nota es parcial.
+  const conPendientes = alumnos.some((a) => pendientesDe(a, columnas) > 0)
+  const detalle = (alumno: AlumnoDelInforme) =>
+    columnas.flatMap((t, i) => {
+      const n = alumno.porCorregirPorTarea?.[String(t.id)]
+      return n ? [`${encabezados[i]}: ${n}`] : []
+    }).join(' | ')
   return [
-    [...T.columnas, ...encabezados],
+    [...T.columnas, ...encabezados, ...(conPendientes ? [NOTA_PARCIAL.columnaCsv] : [])],
     ...alumnos.map((alumno) => alumno.sinEntrar ? [
       // EQB27.3b · Sin columna de estado, va en la de la cuenta; el resto vacío: un cero parecería una nota.
       alumno.displayName,
       MIS_ALUMNOS.todaviaNoEntro,
-      ...Array<string>(T.columnas.length - 2 + columnas.length).fill(''),
+      ...Array<string>(T.columnas.length - 2 + columnas.length + (conPendientes ? 1 : 0)).fill(''),
     ] : [
       alumno.displayName,
       alumno.isVerified ? T.si : T.no,
@@ -119,9 +130,13 @@ export function filasDelCsv(alumnos: (AlumnoDelInforme & { sinEntrar?: boolean }
         const nota = alumno.notasPorTarea?.[String(t.id)]
         return nota === null ? FALTA_CORREGIR : notaCsv(nota ?? null)
       }),
+      ...(conPendientes ? [detalle(alumno)] : []),
     ]),
   ]
 }
+
+const MarcaDeParcial = ({ n }: { n: number }) =>
+  n > 0 ? <span className="nota block whitespace-nowrap font-normal text-texto">{NOTA_PARCIAL.porCorregir(n)}</span> : null
 
 export interface OtroGrupo {
   id: number
@@ -238,6 +253,7 @@ export function PlanillaDelGrupo({
   const yaEstan = useMemo(() => new Set(alumnos.map((a) => a.userId)), [alumnos])
 
   const sueltas = useMemo(() => (particular ? sueltasHechas(alumnos, tareas) : []), [particular, alumnos, tareas])
+  const contadas = useMemo(() => [...tareasConColumna(tareas), ...sueltas], [tareas, sueltas])
   const fichaDe = (alumno: AlumnoDelInforme) =>
     `/teacher/alumnos/${encodeURIComponent(alumno.userId)}?volver=${encodeURIComponent(`/teacher/grupos/${grupoId}`)}&grupo=${encodeURIComponent(nombreDelGrupo)}`
 
@@ -432,8 +448,12 @@ export function PlanillaDelGrupo({
                       ) : (
                         formatScore(alumno.averageScore, false)
                       )}
+                      {alumno.averageScore !== null && <MarcaDeParcial n={pendientesDe(alumno, contadas)} />}
                     </td>
-                    <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>{formatScore(alumno.bestScore, false)}</td>
+                    <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>
+                      {formatScore(alumno.bestScore, false)}
+                      {alumno.bestScore !== null && <MarcaDeParcial n={pendientesDe(alumno, contadas)} />}
+                    </td>
                     <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>
                       {(alumno.ejerciciosPractica ?? 0) > 0 ? T.ejercicios(alumno.ejerciciosPractica ?? 0) : '—'}
                     </td>

@@ -141,8 +141,10 @@ export async function GET(
       attempts: (attemptRows as FilaDeIntento[]).map((row) => {
         // EQB36.1b: sin nada calificado, el 0 guardado no es una nota.
         const sinCalificar = Number(row.total_questions) > 0 && Number(row.ungraded_answers ?? 0) >= Number(row.total_questions)
+        const porCorregir = sinCalificar || row.assignment_id === null ? 0 : Number(row.ungraded_answers ?? 0)
         return {
         ...(sinCalificar ? { sinCalificar } : {}),
+        ...(porCorregir > 0 ? { porCorregir } : {}),
         id: Number(row.id),
         subject: String(row.subject),
         mode: String(row.mode),

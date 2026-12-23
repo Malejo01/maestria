@@ -2559,12 +2559,15 @@ export const PAGINA_DEL_GRUPO = {
       invitadosFueraDeLaTabla: (n: number) =>
         n === 1 ? 'La tabla no lista a 1 invitado que todavía no entró.' : `La tabla no lista a los ${n} invitados que todavía no entraron.`,
       /** EQB3.2 · Sobre la tabla: «Quién falta (14): 5 empezaron y 9 no la abrieron». */
-      faltanResumen: (total: number, empezaron: number, sinAbrir: number) => {
+      faltanResumen: (total: number, empezaron: number, sinAbrir: number, sinEntrar = 0) => {
         const partes = [
           empezaron > 0 ? `${empezaron} ${empezaron === 1 ? 'empezó' : 'empezaron'}` : null,
           sinAbrir > 0 ? `${sinAbrir} ${sinAbrir === 1 ? 'no la abrió' : 'no la abrieron'}` : null,
-        ].filter(Boolean)
-        return `Quién falta (${total}): ${partes.join(' y ')}`
+          // EQB39.2 · Aparte: no tienen fila en la tabla, y por eso «No la hicieron» cuenta menos que «Quién falta».
+          sinEntrar > 0 ? `${sinEntrar} ${sinEntrar === 1 ? 'todavía no entró' : 'todavía no entraron'}` : null,
+        ].filter((p): p is string => p !== null)
+        const ultima = partes.pop() ?? ''
+        return `Quién falta (${total}): ${partes.length > 0 ? `${partes.join(', ')} y ${ultima}` : ultima}`
       },
       columnas: ['Alumno', 'Intentos', 'Mejor nota', 'Promedio', 'Última vez', 'Estado'],
     },
@@ -8836,4 +8839,17 @@ export const SIN_DESTINATARIOS = {
   losAlumnosNoEstan: (v: Vocabulario) => v('Los alumnos ya no están en el grupo.'),
   elAlumnoNoEstaParticular: 'El alumno ya no está.',
   losAlumnosNoEstanParticular: 'Los alumnos ya no están.',
+} as const
+
+/** EQB39.2 · Una nota con respuestas todavía sin corregir es parcial: se dice, al docente y al alumno. */
+const faltan = (n: number) => (n === 1 ? 'falta 1' : `faltan ${n}`)
+export const NOTA_PARCIAL = {
+  porCorregir: (n: number) => `${faltan(n)} por corregir`,
+  /** El nombre del link empieza por lo que se ve. */
+  irA: (n: number, de: string) => `${faltan(n)} por corregir: ir a las respuestas de ${de}`,
+  columnaCsv: 'Por corregir',
+  porAhora: 'Nota por ahora',
+  tuDocente: (n: number) => `${faltan(n)} que corrige tu docente`,
+  resumen: (bien: number, calificadas: number, n: number) => `Por ahora: ${bien} de ${calificadas} bien en lo corregido; ${faltan(n)} que corrige tu docente`,
+  encabezado: { insignia: 'Entregada', titulo: 'Tarea entregada', subtitulo: 'La nota puede cambiar cuando tu docente corrija lo que falta.' },
 } as const

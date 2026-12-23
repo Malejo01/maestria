@@ -4,7 +4,7 @@ import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import Link from 'next/link'
-import { MI_PROGRESO, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS } from '@/lib/textos'
+import { MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, esResultadoBajo, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
@@ -112,6 +112,8 @@ export function ResultsScreen() {
       graded: tally.graded,
     }
   }, [answers, questions])
+  // EQB39.2: en una tarea, con algo sin corregir la nota todavía puede cambiar.
+  const notaParcialPendiente = Boolean(config?.assignmentId) && results.ungradedAnswers.length > 0
 
   // M1 · Guardar el resultado sin perderlo. Antes se marcaba como guardado
   // ANTES de mandar, y un fetch fallido terminaba en console.error: el alumno
@@ -216,7 +218,7 @@ export function ResultsScreen() {
   useEffect(() => {
     // Con movimiento reducido no se crea nada: ni el lienzo de la librería ni el global.
     if (reducirMovimiento) return
-    if (results.passed && !esDiagnostico) {
+    if (results.passed && !esDiagnostico && !notaParcialPendiente) {
       const duration = 3000
       let vigente = true
       let cuadro = 0
@@ -262,7 +264,7 @@ export function ResultsScreen() {
         limpiar?.()
       }
     }
-  }, [results.passed, esDiagnostico, reducirMovimiento])
+  }, [results.passed, esDiagnostico, notaParcialPendiente, reducirMovimiento])
 
   const [selectedModalAnswer, setSelectedModalAnswer] = useState<Answer | null>(null)
   const [selectedModalExplanation, setSelectedModalExplanation] = useState<string>('')
@@ -475,6 +477,11 @@ export function ResultsScreen() {
   // «Sin nada calificado» = todas pendientes, como en el servidor: lo no respondido cuenta como error y da nota.
   const sinCorregir = !sinNota && results.total > 0 && results.ungradedAnswers.length >= results.total
 
+  // EQB39.2 · Algo corregido y algo pendiente: la nota es por ahora, sin festejo ni reto.
+  const parcial = notaParcialPendiente && !sinNota && !sinCorregir
+  const pendientes = results.ungradedAnswers.length
+  const notaConColor = !parcial && results.passed
+
   // Header emotional feedback helper
   const getEmotionalHeader = () => {
     // BK5a: el diagnóstico y el simulacro de «Me preparo solo» dicen qué fueron, no «Práctica terminada».
@@ -501,6 +508,10 @@ export function ResultsScreen() {
     }
     if (sinCorregir) {
       return { badgeText: PR.sinCorregir.insignia, title: PR.sinCorregir.titulo, subtitle: PR.sinCorregir.subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
+    }
+    if (parcial) {
+      const { insignia, titulo: t, subtitulo } = NOTA_PARCIAL.encabezado
+      return { badgeText: insignia, title: t, subtitle: subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
     }
     if (!aprueba(results.score)) {
       return {
@@ -581,13 +592,13 @@ export function ResultsScreen() {
           // BK7: la práctica sin nota es una línea («3 de 5 bien»): tarjeta más baja, sin el hueco del porcentaje.
           sinNota ? 'p-4' : 'p-6',
           'text-center border-2 overflow-hidden relative rounded-[var(--radio-xl)]',
-          sinNota || sinCorregir
+          sinNota || sinCorregir || parcial
             ? 'border-borde bg-superficie-tarjeta'
             : results.passed 
               ? 'border-logrado/30 bg-logrado-fondo' 
               : 'border-flojo bg-flojo-fondo '
         )}>
-          {results.passed && (
+          {notaConColor && (
             <>
               <Sparkles className="absolute top-4 left-4 w-6 h-6 text-logrado/40" />
               <Sparkles className="absolute top-8 right-6 w-4 h-4 text-logrado/30" />
@@ -604,19 +615,22 @@ export function ResultsScreen() {
             </p>
           ) : (
           <div className="relative mx-auto w-fit">
+            {parcial && <p className="cuerpo-s mb-2 font-bold text-texto">{NOTA_PARCIAL.porAhora}</p>}
             {/* Ancho mínimo y no fijo: "10.00/10" a 48 px no entra en 144 px y
                 pisaba el "/10". El recuadro crece con la nota. */}
             <div className={cn(
               'mx-auto flex h-36 w-fit min-w-36 items-center justify-center whitespace-nowrap rounded-[var(--radio-xl)] px-5',
               'border-4',
-              results.passed 
-                ? 'border-logrado bg-superficie-tarjeta' 
-                : 'border-flojo bg-superficie-tarjeta '
+              parcial
+                ? 'border-borde-fuerte bg-superficie-tarjeta'
+                : results.passed 
+                  ? 'border-logrado bg-superficie-tarjeta' 
+                  : 'border-flojo bg-superficie-tarjeta '
             )}>
               <div>
                 <span className={cn(
                   'text-5xl font-black',
-                  results.passed ? 'text-logrado' : 'text-flojo'
+                  parcial ? 'text-texto' : results.passed ? 'text-logrado' : 'text-flojo'
                 )}>
                   {notaSola(results.score)}
                 </span>
@@ -624,24 +638,27 @@ export function ResultsScreen() {
               </div>
             </div>
 
-            <div className={cn(
-              'absolute -right-4 -top-3 w-12 h-12 rounded-lg flex items-center justify-center',
-              results.passed 
-                ?' bg-logrado' 
-                :' bg-flojo '
-            )}>
-              {results.passed ? (
-                <TrendingUp className="w-6 h-6 text-texto-sobre-accion" />
-              ) : (
-                <TrendingDown className="w-6 h-6 text-texto-sobre-accion" />
-              )}
-            </div>
+            {!parcial && (
+              <div className={cn(
+                'absolute -right-4 -top-3 w-12 h-12 rounded-lg flex items-center justify-center',
+                results.passed 
+                  ?' bg-logrado' 
+                  :' bg-flojo '
+              )}>
+                {results.passed ? (
+                  <TrendingUp className="w-6 h-6 text-texto-sobre-accion" />
+                ) : (
+                  <TrendingDown className="w-6 h-6 text-texto-sobre-accion" />
+                )}
+              </div>
+            )}
           </div>
           )}
 
           {((!sinNota && !sinCorregir) || (sinNota && avisoDeCortas) || results.ungradedAnswers.some((a) => a.type === 'essay')) && (
           <div className="mt-5 space-y-1">
-            {!sinNota && !sinCorregir && (
+            {parcial && <p className="text-xl font-bold text-texto">{NOTA_PARCIAL.resumen(results.correct, results.total - pendientes, pendientes)}</p>}
+            {!sinNota && !sinCorregir && !parcial && (
               <>
                 <p className="text-xl font-bold text-texto">
                   {[PR.correctasDeTotal(results.correct, results.total), avisoDeCortas].filter(Boolean).join(' · ')}

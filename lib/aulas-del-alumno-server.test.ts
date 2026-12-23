@@ -86,3 +86,19 @@ describe('EQB36.1 · intentos sin nada calificado', () => {
     expect(consulta.join('?')).toContain('MAX(att.score) FILTER (WHERE att.total_questions > COALESCE(att.ungraded_answers, 0))')
   })
 })
+
+describe('EQB39.2 · la tarea con algo pendiente', () => {
+  it('manda cuántas faltan solo si hay nota a la vista', async () => {
+    vi.mocked(sql)
+      .mockResolvedValueOnce([aula] as never)
+      .mockResolvedValueOnce([
+        tarea({ id: 10, por_corregir: 2 }),
+        tarea({ id: 11, por_corregir: 0 }),
+        tarea({ id: 12, por_corregir: 2, best_score: null, sin_nada_calificado: true }),
+        tarea({ id: 13, por_corregir: 2, tipo: 'diagnostico' }),
+      ] as never)
+    const r = await aulasDelAlumno(alumno)
+    const tareas = (r.classrooms[0] as { assignments: { porCorregir?: number }[] }).assignments
+    expect(tareas.map((a) => a.porCorregir)).toEqual([2, undefined, undefined, undefined])
+  })
+})

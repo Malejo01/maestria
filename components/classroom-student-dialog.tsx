@@ -8,7 +8,7 @@ import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
-import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO, FICHA_DEL_ALUMNO_EN_EL_GRUPO as FAG, FALTA_CORREGIR, MI_PROGRESO } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO, FICHA_DEL_ALUMNO_EN_EL_GRUPO as FAG, FALTA_CORREGIR, MI_PROGRESO, NOTA_PARCIAL } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -25,6 +25,7 @@ interface StudentAttempt {
   score: number | null
   /** EQB36.1b · Sin ninguna respuesta calificada: no hay nota ni aciertos. */
   sinCalificar?: boolean
+  porCorregir?: number
   passed: boolean
   totalQuestions: number
   correctAnswers: number
@@ -218,6 +219,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                           ) : (
                             <td className={`py-2 pr-3 font-semibold ${attempt.passed ? 'text-logrado' : 'text-flojo'}`}>
                               {formatScore(attempt.score)}
+                              {attempt.porCorregir ? <span className="nota block font-normal text-texto">{NOTA_PARCIAL.porCorregir(attempt.porCorregir)}</span> : null}
                             </td>
                           )}
                           <td className="py-2 pr-3 text-texto-suave">
