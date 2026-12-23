@@ -320,16 +320,20 @@ const EN_FEMENINO: Record<string, string> = {
   ningún: 'ninguna', algún: 'alguna', primer: 'primera', tu: 'tu', tus: 'tus', su: 'su', sus: 'sus', cada: 'cada',
 }
 /**
- * EQB34.1b · Solo con un determinante delante, y no si lo que sigue dice que se habla de otra cosa o de algo en
- * masculino («de preguntas», «oculto», «está cerrado»). Ante la duda queda «grupo».
+ * EQB34.1c · Lo que, detrás de «grupo», dice que se habla de otra cosa o de algo en masculino («de preguntas»,
+ * «con 3 alumnos», «nuevo», «ya está cerrado»). Ante la duda queda «grupo».
  */
+const NO_ES_LA_MATERIA = `(?! (?:(?:ya|no|fue|fueron|está|están|quedó|queda|sigue) )*(?:del?|con|(?:oculto|cerrado|abierto|creado|archivado|nuevo)s?)(?![\\p{L}]))`
+/** EQB34.1b · Solo con un determinante delante. */
 const GRUPO_CON_LO_DE_ADELANTE = new RegExp(
   `(?<![\\p{L}])((?:(?:${Object.keys(EN_FEMENINO).join('|')}) )+)(grupos?)(?![\\p{L}])` +
-    `(?! (?:(?:está|están|quedó|queda|sigue) )?(?:del?|(?:oculto|cerrado|abierto|creado)s?)(?![\\p{L}]))`,
+    NO_ES_LA_MATERIA,
   'giu',
 )
 /** «crear un grupo» es, en lo que ella ve, pasar el link: «materia» la mandaría a crear otra. */
-const CREAR_UN_GRUPO = /(?<![\p{L}])(?:crear|creá) (?:un|el|tu) (?:nuevo )?grupo(?: nuevo)?(?![\p{L}])(?! (?:de|oculto)(?![\p{L}]))/giu
+const CREAR_UN_GRUPO = new RegExp(`(?<![\\p{L}])(crear|creá) (?:un|el|tu) (?:nuevo )?grupo(?: nuevo)?(?![\\p{L}])${NO_ES_LA_MATERIA}`, 'giu')
+/** «No hace falta crear un grupo»: la negación en el mismo tramo de la frase. */
+const VIENE_NEGADA = /(?<![\p{L}])(?:no|nunca|sin|tampoco)(?![\p{L}])[^.,;:!?]*$/iu
 /** «Grupos» es el menú solo cuando se lo nombra como tal. */
 const MENU_GRUPOS = /(?<=(?<![\p{L}])[Ee]n |[Pp]estaña )Grupos(?![\p{L}])|(?<=«)Grupos(?=»)/gu
 
@@ -341,15 +345,21 @@ const conMayusculaDe = (original: string, nueva: string) => (original[0] === ori
  */
 function textoDeParticular(texto: string): string {
   const boton = PM.particular['crear-grupo'].boton
+  // Las negadas se apartan para que ninguna traducción las toque, y vuelven al final.
+  const negadas: string[] = []
   const conBotones = texto
-    .replace(CREAR_UN_GRUPO, () => boton)
+    .replace(CREAR_UN_GRUPO, (frase: string, verbo: string, donde: number, todo: string) => {
+      if (VIENE_NEGADA.test(todo.slice(0, donde))) return `\u0001${negadas.push(frase) - 1}\u0001`
+      return `${conMayusculaDe(verbo, verbo.toLowerCase() === 'creá' ? 'usá' : 'usar')} ${boton}`
+    })
     .replace(/«(?:Crear (?:grupo|curso)|\+ (?:Grupo|Curso))»|(?<![\p{L}])Crear (?:grupo|curso)(?![\p{L}])/gu, () => boton)
     .replace(/«?Mandar a mi (?:curso|grupo)»?/g, '«Mandar a mis alumnos»')
   const conMenu = ayudaEnModalidad(conBotones, 'particular').replace(MENU_GRUPOS, 'Alumnos')
-  return conMenu.replace(GRUPO_CON_LO_DE_ADELANTE, (_, antes: string, grupo: string) => {
+  const traducido = conMenu.replace(GRUPO_CON_LO_DE_ADELANTE, (_, antes: string, grupo: string) => {
     const delante = antes.replace(/\p{L}+/gu, (p) => conMayusculaDe(p, EN_FEMENINO[p.toLowerCase()]))
     return delante + conMayusculaDe(grupo, grupo.toLowerCase() === 'grupos' ? 'materias' : 'materia')
   })
+  return traducido.replace(/\u0001(\d+)\u0001/g, (_, i: string) => negadas[Number(i)])
 }
 
 /** EQB28.3b · La respuesta de la IA como la lee quien pregunta. Los títulos de guía se traducen como se ven en `/ayuda` (EQB29.2). */
