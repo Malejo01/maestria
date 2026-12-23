@@ -139,6 +139,15 @@ describe('EQB23.3 · Armar después de crear la materia', () => {
     expect(sinAvisoAlCrear).toHaveBeenCalledWith(false)
   })
 
+  it('EQB26.2b · una región de estado siempre montada anuncia «Materia creada» y se vacía al cerrar', async () => {
+    const anuncio = () => document.querySelector('[data-anuncio-materia-creada]') as HTMLElement
+    await crearDesdeArmar()
+    expect(anuncio().getAttribute('role')).toBe('status')
+    await waitFor(() => expect(anuncio().textContent).toBe(T.texto))
+    fireEvent.click(screen.getByRole('button', { name: T.entendido }))
+    await waitFor(() => expect(anuncio().textContent).toBe(''))
+  })
+
   it('el aviso se va con «Entendido» y el foco vuelve al título', async () => {
     const { titulo } = await crearDesdeArmar()
     fireEvent.click(screen.getByRole('button', { name: T.entendido }))

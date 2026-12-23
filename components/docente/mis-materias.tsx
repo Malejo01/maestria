@@ -434,6 +434,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           </Card>
         )}
 
+        {/* EQB26.2b · Sin el toast, esta región (siempre montada) es la que anuncia «Materia creada» al lector de pantalla. */}
+        <p role="status" className="sr-only" data-anuncio-materia-creada>
+          {conAvisoDeMateria ? MATERIA_CREADA_EN_ARMAR.texto : ''}
+        </p>
         <Aviso
           visible={conAvisoDeMateria}
           etiqueta={MATERIA_CREADA_EN_ARMAR.etiqueta}
