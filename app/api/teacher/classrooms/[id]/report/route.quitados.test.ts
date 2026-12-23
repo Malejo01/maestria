@@ -44,6 +44,12 @@ vi.mock('@/lib/db', () => ({
       const varios = (id: number, ...quienes: string[]) => ({ ...tarea(id, null), para_varios: true, destinatarios: quienes.map((u) => ({ user_id: u, invitation_id: null })) })
       return Promise.resolve([tarea(10, null), tarea(11, 'beto'), tarea(12, 'ana'), varios(13, 'ana', 'beto'), varios(14, 'beto')])
     }
+    if (texto.includes('CROSS JOIN (VALUES (false), (true))')) {
+      // Ana acertó 3 de 3; Beto, el quitado, 0 de 3 en el mismo tema.
+      const filtra = /AND EXISTS \(\s*SELECT 1 FROM classroom_members (\w+)\s+WHERE \1\.classroom_id = att\.classroom_id AND \1\.user_id = att\.user_id AND \1\.status = 'active'\)\s+AND \(att\.assignment_id IS NULL/.test(texto)
+      const fila = { topic_name: 'Fracciones', total: filtra ? 3 : 6, correct: 3, student_count: filtra ? 1 : 2, tareas: 1, practicas: 0, fechas: ['2026-12-20'] }
+      return Promise.resolve([{ ...fila, con_sueltas: false }, { ...fila, con_sueltas: true }])
+    }
     return Promise.resolve([])
   },
 }))
@@ -66,6 +72,12 @@ describe('report · entregas de quien ya no está en el grupo (EQB36.3)', () => 
     expect(assignments[1]).toMatchObject({ individual: true, submittedCount: 0, pendingCount: 0 })
     expect(assignments[4]).toMatchObject({ deVarios: true, destinatariosTotal: 0, pendingCount: 0 })
     expect(tareasParaImprimir(assignments, 1, new Date(), true).map((f) => f[0])).toEqual(['T10', 'T12', 'T13'])
+  })
+
+  it('EQB36.3d · los temas, del grupo y con las sueltas, tampoco cuentan a quien ya no está', async () => {
+    const { topics, topicsConSueltas, summary } = await leer()
+    for (const temas of [topics, topicsConSueltas]) expect(temas[0]).toMatchObject({ total: 3, correct: 3, accuracy: 1, studentCount: 1 })
+    expect(summary).toMatchObject({ weakTopicCount: 0, weakTopicCountConSueltas: 0 })
   })
 
   it('EQB36.3b · a la de varios que le quedan algunos dice «N de M» sobre los activos', async () => {

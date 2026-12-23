@@ -835,6 +835,12 @@ describe('TareasDelGrupo · EQB36.3c: el alumno ya no está, pero la tarea se pu
     expect(container.querySelector('[data-planilla="11"]')?.getAttribute('data-sin-nadie')).toBe('El alumno ya no está en el curso.')
   })
 
+  it('EQB36.3d · programada y sin nadie: dice que no están, no «Programada, abre…»', () => {
+    const opensAt = new Date(Date.now() + 7 * 86_400_000).toISOString()
+    render(<TareasDelGrupo grupoId={4} tareas={[marcada(10, { deVarios: true, opensAt })]} alCambiar={vi.fn()} vocabulario={curso} hayAlumnos />)
+    expect(screen.getByText('Los alumnos ya no están en el curso.')).toBeTruthy()
+  })
+
   it('la particular no habla de curso ni de grupo', () => {
     render(<TareasDelGrupo grupoId={4} tareas={[marcada(11, { individual: true }), marcada(10, { deVarios: true })]} alCambiar={vi.fn()} particular />)
     expect(screen.getByText('El alumno ya no está.')).toBeTruthy()

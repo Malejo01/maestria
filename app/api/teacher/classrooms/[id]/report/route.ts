@@ -194,6 +194,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
         CROSS JOIN (VALUES (false), (true)) AS v(con_sueltas)
         WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> '' AND ans.is_correct IS NOT NULL
+          -- EQB36.3d: sólo de miembros activos, como las tarjetas.
+          AND EXISTS (SELECT 1 FROM classroom_members tm
+                      WHERE tm.classroom_id = att.classroom_id AND tm.user_id = att.user_id AND tm.status = 'active')
           AND (att.assignment_id IS NULL OR att.assignment_id NOT IN (
                 SELECT ia.id FROM classroom_assignments ia
                 WHERE ia.classroom_id = ${classroomId}

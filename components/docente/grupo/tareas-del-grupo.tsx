@@ -352,7 +352,8 @@ export function TareasDelGrupo({
             </div>
             <p className="flex flex-wrap gap-2">
               {/* EQB29.1 · Sin destinatarios no hay «0 de 0» que contar ni nadie que la haya entregado. */}
-              {destinatarios === 0 && !sinAbrir ? (
+              {/* EQB36.3d · Sin destinatarios activos se dice también antes de abrir: no la va a recibir nadie. */}
+              {tarea.sinDestinatariosActivos || (destinatarios === 0 && !sinAbrir) ? (
                 <span className="nota text-texto-suave" data-sin-destinatarios>
                   {textoSinDestinatarios(tarea)}
                 </span>
