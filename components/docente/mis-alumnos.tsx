@@ -36,14 +36,13 @@ import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Modalidad } from '@/lib/modalidad'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, ETIQUETAS_ACCESIBLES, FICHA_ALUMNO, MIS_ALUMNOS as T, CHIP_TEMA, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T, CHIP_TEMA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
-import { EnlaceExterno } from '@/components/sistema/enlace-externo'
-import { primerNombreDe } from '@/lib/nombres-cortos'
+import { AccionesDelLink } from '@/components/docente/acciones-del-link'
 
 type Vista = 'lista' | 'planilla'
 type Orden = 'reciente' | 'examen'
@@ -512,12 +511,8 @@ function Fila({
         </div>
         <span className="nota text-texto-suave">{T.todaviaNoEntro}</span>
         {alumno.pendiente && (
-          <span className="relative z-10 flex items-center gap-2">
-            <Boton variante="secundario" asChild>
-              <EnlaceExterno href={`/aula/${alumno.pendiente.codigo}`} aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink(primerNombreDe(alumno.nombre).trim() || null), alumno.nombre)}>
-                {T.verLink(primerNombreDe(alumno.nombre).trim() || null)}
-              </EnlaceExterno>
-            </Boton>
+          <span className="relative z-10 flex flex-wrap items-center gap-2">
+            <AccionesDelLink nombre={alumno.nombre} codigo={alumno.pendiente.codigo} />
             <Boton
               variante="icono"
               aria-label={T.quitar(alumno.nombre)}

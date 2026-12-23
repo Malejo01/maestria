@@ -546,8 +546,9 @@ export const MIS_ALUMNOS = {
   },
   vista: { etiqueta: 'Cómo ver el listado', lista: 'Lista', planilla: 'Planilla' },
   todaviaNoEntro: 'Todavía no entró',
-  /** EQB1.4 · El link personal dice de quién es y que es solo suyo (el de la materia es para todos). */
-  verLink: (nombre?: string | null) => (nombre?.trim() ? `Link de ${nombre.trim()} (solo suyo)` : 'Su link (solo suyo)'),
+  /** EQB23.1 · En la ficha de quien todavía no entregó nada. */
+  tareasQueEsperan: (n: number) =>
+    n === 1 ? 'Ya le mandaste 1 tarea. La va a ver cuando entre.' : `Ya le mandaste ${n} tareas. Las va a ver cuando entre.`,
   quitar: (nombre: string) => `Quitar a ${nombre} del listado`,
   /** O17: va como texto oculto delante del nombre, para que lo que se lee esté en el nombre accesible. */
   verFichaDe: 'Ver la ficha de',
@@ -875,7 +876,6 @@ export const FICHA_PEDAGOGICA = {
   },
   /** EQB1.4 · Lo que todavía no está en la ficha de quien no entró. */
   aparecenCuando: () => `Cuando haga una tarea, acá van a aparecer «${MENSAJES_WHATSAPP.botones.contarComoLeFue}» y «${INFORME_FAMILIA.compartir}».`,
-  verLink: (nombre?: string | null) => (nombre?.trim() ? `Link de ${nombre.trim()} (solo suyo)` : 'Su link (solo suyo)'),
   rinde: { hoy: 'Rinde hoy', manana: 'Rinde mañana', en: (dias: number) => `Rinde en ${contar(dias, 'día', 'días')}` },
 } as const
 
@@ -1812,9 +1812,12 @@ export const MIS_GRUPOS = {
       detalle: 'Se arma solo cuando sumás un alumno o mandás una tarea desde una materia.',
     },
     /** El particular no «cierra un grupo»: ve cuántos alumnos entraron con su link. */
-    entraron: (n: number, invitados = 0) => {
+    entraron: (n: number, invitados = 0, unico: string | null = null) => {
       const entraron = n === 0 ? 'Todavía no entró nadie.' : n === 1 ? 'Entró 1 alumno.' : `Entraron ${n} alumnos.`
-      return invitados > 0 ? `${entraron} ${CONTADORES.invitadosSinEntrarFrase(invitados)}` : entraron
+      if (invitados === 0) return entraron
+      // EQB23.1 · Con invitados, «no entró nadie» y «hay 1 que no entró» decían lo mismo dos veces.
+      const faltan = invitados === 1 && unico ? `${unico} todavía no entró.` : CONTADORES.invitadosSinEntrarFrase(invitados)
+      return n === 0 ? faltan : `${entraron} ${faltan}`
     },
     explicacion: (codigo: string) => `Quien entre con este link queda como alumno tuyo en esta materia. También sirve el código ${codigo}.`,
   },
@@ -2611,8 +2614,6 @@ export const MODALIDAD = {
     cancelar: 'Cancelar',
     noSeGuardo: 'No se pudo guardar. Probá de nuevo.',
   },
-  crearCursoDeshabilitado: 'Los cursos son para clases en una escuela o instituto. ¿Das clases en un curso? Cambialo en',
-  enlaceComoDasClases: 'Cómo das clases',
 } as const
 
 export const CREAR_GRUPO = {

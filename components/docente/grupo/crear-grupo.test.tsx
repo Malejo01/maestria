@@ -13,19 +13,10 @@ afterEach(cleanup)
 const materias = [{ id: 1, subjectName: 'Matemática' }] as unknown as TeacherProgram[]
 
 describe('CrearGrupo · AC1', () => {
-  it('al docente particular: no hay botón «Crear grupo», sólo la nota con el link a «Cómo das clases»', () => {
-    render(<CrearGrupo materias={materias} modalidad="particular" />)
+  it('EQB23.1 · al docente particular no se le habla de cursos: ni botón ni nota', () => {
+    const { container } = render(<CrearGrupo materias={materias} modalidad="particular" />)
+    expect(container.textContent).toBe('')
     expect(screen.queryByRole('button', { name: /Crear grupo/ })).toBeNull()
-    const ayuda = document.querySelector('[data-crear-grupo-deshabilitado]')?.textContent ?? ''
-    expect(ayuda).toContain('Los cursos son para clases en una escuela o instituto.')
-    expect(screen.getByRole('link', { name: 'Cómo das clases' }).getAttribute('href')).toBe('/teacher?comoDasClases=1')
-  })
-  it('EQB1.2 · la nota del particular se alinea a la izquierda, no a la derecha', () => {
-    render(<CrearGrupo materias={materias} modalidad="particular" />)
-    const caja = document.querySelector('[data-crear-grupo-deshabilitado]') as HTMLElement
-    expect(caja.className).toContain('items-start')
-    expect(caja.className).not.toContain('items-end')
-    expect(caja.querySelector('p')?.className).not.toContain('text-right')
   })
 
   it('al de curso y al que no eligió (null): habilitado, como siempre', () => {

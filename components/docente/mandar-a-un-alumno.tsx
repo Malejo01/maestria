@@ -12,7 +12,8 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { fechaCortaAR, horaAR } from '@/lib/fecha-ar'
 import { tareasMandables } from '@/lib/elegir-alumnos'
-import { destinatarioDeFila, esDelGrupo, visibleParaAlumno, type DestinatarioDeAsignacion } from '@/lib/destinatario'
+import { destinatarioDeFila, esDelGrupo, type DestinatarioDeAsignacion } from '@/lib/destinatario'
+import { leLlega, type DestinoDeLaTarea } from '@/components/docente/le-llega'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { errorParaLaParticular } from '@/lib/destinatarios-pedido'
@@ -39,8 +40,7 @@ interface TareaGuardada {
   borrador?: string | null
 }
 
-/** A quién: una persona con cuenta (`userId`) o una invitación que todavía no entró. */
-export type DestinoDeLaTarea = { userId: string } | { invitacionId: number }
+export type { DestinoDeLaTarea }
 
 /**
  * AS2 · «Mandarle una tarea» desde la ficha: elegir una tarea guardada (o armar
@@ -407,13 +407,6 @@ export function MandarAUnAlumno({
       </Dialog>
     </>
   )
-}
-
-/** EQB15.3 · ¿Esta asignación ya le llega a esta persona (con cuenta o por su invitación)? */
-function leLlega(asignacion: DestinatarioDeAsignacion, destino: DestinoDeLaTarea): boolean {
-  if ('userId' in destino) return visibleParaAlumno(asignacion, destino.userId)
-  if (esDelGrupo(asignacion)) return true
-  return asignacion.soloInvitacionId === destino.invitacionId || (asignacion.lista?.invitacionIds.includes(destino.invitacionId) ?? false)
 }
 
 /** CE2 · El destino de «Armarle una tarea nueva» con la materia del grupo, sin perder el alumno ni los temas que pidió la ficha. */

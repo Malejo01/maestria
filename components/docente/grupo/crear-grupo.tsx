@@ -11,9 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
 import { LARGO_MAXIMO_NOMBRE_DE_GRUPO } from '@/lib/classrooms'
 import { pedirJson } from '@/lib/pedir-json'
-import { CREAR_GRUPO as T, MODALIDAD } from '@/lib/textos'
-import Link from 'next/link'
-import { RUTA_COMO_DAS_CLASES } from '@/components/docente/como-das-clases'
+import { CREAR_GRUPO as T } from '@/lib/textos'
 import type { Modalidad } from '@/lib/modalidad'
 import type { TeacherProgram } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -90,20 +88,8 @@ export function CrearGrupo({
     setCreando(false)
   }
 
-  // AC1: el docente particular no abre cursos. Se ve sólo la nota que lo explica, sin un botón que no se puede usar.
-  if (modalidad === 'particular') {
-    return (
-      <div className="flex max-w-sm flex-col items-start gap-2" data-crear-grupo-deshabilitado>
-        <p id={`${idNombre}-ayuda`} className="nota text-left text-texto-suave">
-          {MODALIDAD.crearCursoDeshabilitado}{' '}
-          <Link href={RUTA_COMO_DAS_CLASES} className="font-semibold text-accion underline-offset-4 hover:underline">
-            {MODALIDAD.enlaceComoDasClases}
-          </Link>
-          .
-        </p>
-      </div>
-    )
-  }
+  // AC1 + EQB23.1: el docente particular no abre cursos, y no se le habla de ellos.
+  if (modalidad === 'particular') return null
 
   return (
     <>

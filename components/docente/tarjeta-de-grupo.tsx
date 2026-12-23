@@ -1,12 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, ChevronRight, Copy } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useOrigen } from '@/hooks/use-origen'
 import { MIS_GRUPOS as T, type Vocabulario } from '@/lib/textos'
+import { pedirJson } from '@/lib/pedir-json'
+import { primerNombreDe } from '@/lib/nombres-cortos'
 import { cn } from '@/lib/utils'
 
 export const rutaDelGrupo = (id: number) => `/teacher/grupos/${id}`
@@ -54,6 +56,22 @@ export function TarjetaDeGrupo({
   const ruta = rutaDelGrupo(grupo.id)
   const origen = useOrigen()
   const link = `${origen}/aula/${grupo.join_code}`
+  // EQB23.1 · Con un solo invitado sin entrar, se dice quién es. El nombre no viene con el grupo: sale del listado.
+  const [invitado, setInvitado] = useState<string | null>(null)
+  const unSoloInvitado = particular && grupo.invited_count === 1
+  useEffect(() => {
+    if (!unSoloInvitado) return
+    let vigente = true
+    void pedirJson<{ alumnos?: { nombre: string; pendiente?: { codigo: string } | null }[] }>('/api/teacher/alumnos').then((res) => {
+      // Sin el listado queda la frase con la cantidad.
+      if (!vigente || 'error' in res) return
+      const quien = res.data.alumnos?.find((a) => a.pendiente?.codigo === grupo.join_code)
+      setInvitado(quien ? primerNombreDe(quien.nombre).trim() || null : null)
+    })
+    return () => {
+      vigente = false
+    }
+  }, [unSoloInvitado, grupo.join_code])
 
   const filaDelLink = (
     // EQB22.2 · Sin el dominio todavía, la fila ocupa su lugar pero no se ve ni se toca.
@@ -105,7 +123,7 @@ export function TarjetaDeGrupo({
           </h2>
           {filaDelLink}
           <p className="nota max-w-prose text-texto-suave">{T.particular.explicacion(grupo.join_code)}</p>
-          <p className="nota font-semibold text-texto">{T.particular.entraron(grupo.member_count, grupo.invited_count ?? 0)}</p>
+          <p className="nota font-semibold text-texto">{T.particular.entraron(grupo.member_count, grupo.invited_count ?? 0, invitado)}</p>
         </div>
       ) : (
       <>

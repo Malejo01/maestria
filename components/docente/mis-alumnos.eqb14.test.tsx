@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MisAlumnos } from './mis-alumnos'
-import { MIS_ALUMNOS, MIS_GRUPOS } from '@/lib/textos'
+import { MIS_ALUMNOS, MIS_GRUPOS, ONBOARDING_DOCENTE } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 
@@ -58,12 +58,20 @@ describe('MisAlumnos · tarjeta de quien no entró (EQB1.4)', () => {
     expect(fila.compareDocumentPosition(estado) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('el link personal dice de quién es y que es solo suyo', async () => {
+  it('EQB23.1 · se le reenvía el link: nada abre la pantalla del alumno', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
-    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
-    const enlace = await screen.findByRole('link', { name: /Link de Lucía \(solo suyo\)/ })
-    expect(enlace.textContent).toContain('Link de Lucía (solo suyo)')
-    expect(MIS_ALUMNOS.verLink('Lucía')).toBe('Link de Lucía (solo suyo)')
+    const escribir = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: escribir } })
+    const { container } = render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    await screen.findByText('Lucía Prueba')
+    expect(container.querySelector('a[href*="/aula/ABC123"]:not([href*="wa.me"])')).toBeNull()
+    const link = `${window.location.origin}/aula/ABC123`
+    const whatsapp = screen.getByRole('link', { name: /Mandarle el link.*Lucía Prueba/ })
+    expect(decodeURIComponent(whatsapp.getAttribute('href') ?? '')).toContain(ONBOARDING_DOCENTE.link.mensajeWhatsApp('Lucía', link))
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar el link: Lucía Prueba' }))
+    await screen.findByText(ONBOARDING_DOCENTE.link.copiado)
+    expect(escribir).toHaveBeenCalledWith(link)
+    expect(screen.queryByRole('button', { name: /Copiar el mensaje/ })).toBeNull()
   })
 })
 

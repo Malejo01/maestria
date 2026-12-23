@@ -57,7 +57,7 @@ export function MisGrupos({
 }: {
   materias: TeacherProgram[]
   alCambiar?: () => void
-  /** AC1: el particular ve «Crear grupo» deshabilitado. */
+  /** AC1: el particular no ve «Crear grupo». */
   modalidad?: Modalidad | null
   /** AG2 · `?crear=grupo`: abre el diálogo de «+ Grupo» (la acción de la barra del docente de curso). */
   abrirCrear?: boolean
@@ -148,9 +148,12 @@ export function MisGrupos({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <CrearGrupo materias={materias} modalidad={modalidad} abrirAlMontar={abrirCrear} />
-      </div>
+      {/* EQB23.1 · La particular no crea cursos: ni botón ni hueco. */}
+      {modalidad !== 'particular' && (
+        <div className="flex justify-end">
+          <CrearGrupo materias={materias} modalidad={modalidad} abrirAlMontar={abrirCrear} />
+        </div>
+      )}
 
       {error && (
         <p className="nota text-flojo" role="alert">
