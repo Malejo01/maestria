@@ -143,7 +143,7 @@ export function DocentesDelInstituto({
                   {d.nombre}
                   {d.esCoordinacion && <span className="nota ml-2 font-normal text-texto-suave">{g.docentes.coordinacion}</span>}
                 </span>
-                {d.cursos && !d.esCoordinacion && <LineaDeCursos cursos={d.cursos} />}
+                {d.cursos && (!d.esCoordinacion || d.cursos.abiertos > 0) && <LineaDeCursos cursos={d.cursos} />}
               </li>
             ))}
           </ul>

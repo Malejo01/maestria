@@ -19,7 +19,10 @@ describe('C2 · el pedido', () => {
     // E2: el pase de alumno va con su materia personal, siempre.
     expect(leerPedido({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 })).toBeNull()
     expect(leerPedido({ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: '57' })).toEqual({ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57 })
-    expect(armarCobro({ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57 }, null, ENV)?.descripcion).toBe('Pase por materia · hasta el examen + 7 días')
+    // E13: el pase sin alcance también dice la fecha calculada (examen + 7), y sin fecha de examen, hoy + 7.
+    const pase = { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57 } as const
+    expect(armarCobro(pase, null, ENV, { fechaExamen: '2027-02-15', hoy: new Date('2027-01-10T15:00:00Z') })?.descripcion).toBe('Pase por materia · hasta el 22/2/2027')
+    expect(armarCobro(pase, null, ENV, { hoy: new Date('2027-01-10T15:00:00Z') })?.descripcion).toBe('Pase por materia · hasta el 17/1/2027')
     expect(leerPedido({ plan: 'otro', forma: 'mensual' })).toBeNull()
     expect(leerPedido(null)).toBeNull()
   })
@@ -184,9 +187,16 @@ describe('COM4c · el pedido con alcance y su cobro (montos inventados)', () => 
   })
 
   it('una materia por mesa sin turno en el calendario cae a la fecha de siempre (examen + 7)', () => {
-    const cobro = armarCobro({ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 7, alcance: 'mesa_materia' }, null, ENV_PASES)
+    const cobro = armarCobro({ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 7, alcance: 'mesa_materia' }, null, ENV_PASES, { fechaExamen: '2027-02-15', hoy: new Date('2027-01-10T15:00:00Z') })
     expect(cobro).toMatchObject({ montoLista: 1000, monto: 1000 })
     expect(cobro?.hasta).toBeUndefined()
-    expect(cobro?.descripcion).toBe('Pase · Una materia por mesa · hasta el examen + 7 días')
+    // E13: la fecha calculada (examen + 7), no «hasta el examen + 7 días».
+    expect(cobro?.descripcion).toBe('Pase · Una materia por mesa · hasta el 22/2/2027')
+  })
+
+  it('sin turno y sin fecha de examen, la fecha es hoy + 7 en Argentina', () => {
+    // 01:00 UTC del 11/1 todavía es el 10/1 en Argentina.
+    const cobro = armarCobro({ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 7, alcance: 'mesa_materia' }, null, ENV_PASES, { hoy: new Date('2027-01-11T01:00:00Z') })
+    expect(cobro?.descripcion).toBe('Pase · Una materia por mesa · hasta el 17/1/2027')
   })
 })

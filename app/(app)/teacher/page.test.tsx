@@ -24,12 +24,14 @@ describe('/teacher · acceso a «Cursos del instituto» (BZ5)', () => {
   it('la docente de un instituto, con los cursos disponibles: el panel recibe el acceso', async () => {
     expect((await Pagina()).props.cursosDelInstituto).toBe(true)
   })
-  it('sin las llaves, siendo coordinación, sin instituto o si la lectura falla: sin acceso', async () => {
+  it('E11: la coordinación también recibe el acceso', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect((await Pagina()).props.cursosDelInstituto).toBe(true)
+  })
+  it('sin las llaves, sin instituto o si la lectura falla: sin acceso', async () => {
     m.disponibles.mockResolvedValue(false)
     expect((await Pagina()).props.cursosDelInstituto).toBe(false)
     m.disponibles.mockResolvedValue(true)
-    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
-    expect((await Pagina()).props.cursosDelInstituto).toBe(false)
     m.mia.mockResolvedValue(null)
     expect((await Pagina()).props.cursosDelInstituto).toBe(false)
     m.mia.mockRejectedValue(new Error('x'))
@@ -54,7 +56,7 @@ describe('/teacher · sugerencias vencidas en «Hoy» (CR2)', () => {
     expect((await Pagina()).props.sugerenciasVencidas).toHaveLength(2)
   })
   it('sin cursosDelInstituto no se lee nada', async () => {
-    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    m.mia.mockResolvedValue(null)
     const el = await Pagina()
     expect(el.props.sugerenciasVencidas).toEqual([])
     expect(m.estados).not.toHaveBeenCalled()

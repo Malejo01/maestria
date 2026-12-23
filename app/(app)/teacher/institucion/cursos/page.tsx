@@ -5,6 +5,7 @@ import { CursosDocente } from '@/components/institucion/cursos-docente'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { cursosDeLaDocente, cursosDisponibles, programasParaCurso, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { puedeDarCursos } from '@/lib/instituciones'
 import { miInstitucion } from '@/lib/instituciones-server'
 import { CURSOS_INSTITUTO as T, MI_CUENTA } from '@/lib/textos'
 
@@ -13,14 +14,14 @@ export const metadata: Metadata = { title: T.docente.titulo }
 
 /**
  * BZ2 · /teacher/institucion/cursos — la docente de un instituto arma sus cursos y su link. Un 404 (como si no existiera) sin las dos
- * variables o sin la 076, para quien no es docente y para quien no es DOCENTE del instituto (la coordinación no arma cursos).
+ * variables o sin la 076, para quien no es docente y para quien no integra un instituto. E11: la coordinación que da clases también arma cursos.
  */
 export default async function CursosDelInstitutoPage() {
   if (!(await cursosDisponibles())) notFound()
   const viewer = await getTeacherViewer()
   if (!viewer) notFound()
   const mia = await miInstitucion(viewer.id)
-  if (!mia || mia.rol !== 'docente') notFound()
+  if (!mia || !puedeDarCursos(mia.rol)) notFound()
   // CR2: la sugerencia de temas de cada curso; si la lectura falla, la lista sale sin esa línea.
   const [cursos, programas, sugerencias] = await Promise.all([
     cursosDeLaDocente(viewer.id),

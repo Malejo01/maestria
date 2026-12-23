@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { signIn } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { guardarRolElegido } from '@/lib/rol-elegido'
-import { AUTODIDACTA as T } from '@/lib/textos'
+import { AUTODIDACTA as T, PASES_DEL_INSTITUTO } from '@/lib/textos'
 import { rutaDeVuelta } from '@/components/autodidacta/guardar-progreso'
 
 /**
@@ -20,7 +20,7 @@ export function TopeDelBasico({ texto, invitado, volverA, cajaDePases }: { texto
       {!invitado && cajaDePases}
       {invitado && (
         <>
-          <p className="cuerpo-s text-texto">{T.topeDelBasico.paraElPase}</p>
+          <p className="cuerpo-s text-texto">{PASES_DEL_INSTITUTO.caja.invitado}</p>
           <Boton
             onClick={() => {
               guardarRolElegido('alumno')

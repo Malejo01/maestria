@@ -38,15 +38,18 @@ describe('/teacher/institucion/cursos (BZ2)', () => {
     await expect(Pagina()).rejects.toThrow('NEXT_NOT_FOUND')
     expect(m.getTeacherViewer).not.toHaveBeenCalled()
   })
-  it('quien no es docente, no integra un instituto o es coordinación: 404', async () => {
+  it('quien no es docente o no integra un instituto: 404', async () => {
     m.getTeacherViewer.mockResolvedValue(null)
     await expect(Pagina()).rejects.toThrow('NEXT_NOT_FOUND')
     m.getTeacherViewer.mockResolvedValue({ id: 'x' })
     m.miInstitucion.mockResolvedValue(null)
     await expect(Pagina()).rejects.toThrow('NEXT_NOT_FOUND')
-    m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
-    await expect(Pagina()).rejects.toThrow('NEXT_NOT_FOUND')
     expect(m.cursos).not.toHaveBeenCalled()
+  })
+  it('E11: la coordinación entra a la misma pantalla y lee SUS cursos', async () => {
+    m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    await expect(Pagina()).resolves.toBeTruthy()
+    expect(m.cursos).toHaveBeenCalledWith('doc-1')
   })
   it('BZ5: el título es «Cursos del instituto» y el subtítulo dice «Docente en {instituto}», no «Coordinación de…»', async () => {
     const html = renderToStaticMarkup((await Pagina()) as never)

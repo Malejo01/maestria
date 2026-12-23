@@ -30,6 +30,8 @@ export const EXCEPCIONES: Record<string, string> = {
   'INICIO_DOCENTE.entregaron.muchos': 'Va junto a `uno`/`algunos`: solo se usa con muchos alumnos.',
   'INICIO_DOCENTE.sinPracticar.muchos': 'Va junto a `uno`/`algunos`: solo se usa con muchos alumnos.',
   'AVISO_DE_REPORTE.varios': 'Va junto a `uno`: solo se usa con 2 o más reportes.',
+  'AUTODIDACTA.topeDelBasico.practica': 'El segundo argumento es una fecha («1 de febrero»), no una cantidad: «El 1 de febrero tenés 4 más» (E13).',
+  'AUTODIDACTA.topeDelBasico.diagnostico': 'El segundo argumento es una fecha («1 de febrero»), no una cantidad: «El 1 de febrero tenés 4 más» (E13).',
   'PANTALLA_DE_RESULTADOS.correctasDeTotal': 'LS496: movido sin cambiar la redacción. «1 de 1 correctas» ya se leía así en la pantalla de resultados (un cuestionario de una pregunta); queda anotado para Mauro.',
 }
 

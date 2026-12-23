@@ -305,3 +305,52 @@ export function destinoDelPaso(materiaId: number, paso: PasoSiguiente): string {
   if (paso.tipo === 'simulacro') return `${base}#simulacro`
   return base
 }
+
+/**
+ * P3-18 · Copia compacta de la foto en una cookie: a la materia se vuelve con una carga completa y el servidor no ve
+ * sessionStorage, así que «Qué cambió» aparecía después de pintar y empujaba todo. Va `resultados.firma.niveles` (un
+ * dígito por tema, sin nombres). `Path=/` para poder borrarlas al cerrar sesión desde cualquier pantalla; duran un día.
+ * sessionStorage, cuando tiene la foto, manda en el navegador.
+ */
+const PREFIJO_DE_COOKIE = 'maestria_foto_'
+export const nombreDeCookieDeFoto = (materiaId: number) => `${PREFIJO_DE_COOKIE}${materiaId}`
+const NIVEL_POR_DIGITO: readonly NivelDeTema[] = ['sin_datos', 'flojo', 'regular', 'bien']
+/** Los dígitos van en el orden de los temas: la firma dice si siguen siendo los mismos. */
+function firmaDeTemas(temas: readonly string[]): string {
+  let h = 2166136261
+  for (const c of JSON.stringify(temas)) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  return (h >>> 0).toString(36)
+}
+/** Lo que se usa de `document`. */
+type DocumentoConCookies = { cookie: string; location?: { protocol: string } | null }
+const atributosDeFoto = (documento: DocumentoConCookies, segundos: number) =>
+  `Path=/; Max-Age=${segundos}; SameSite=Lax${documento.location?.protocol === 'https:' ? '; Secure' : ''}`
+
+export function escribirFotoEnCookie(documento: DocumentoConCookies | null, materiaId: number, foto: FotoGuardada): void {
+  if (!documento) return
+  const temas = Object.keys(foto.niveles)
+  const digitos = temas.map((t) => NIVEL_POR_DIGITO.indexOf(foto.niveles[t])).join('')
+  documento.cookie = `${nombreDeCookieDeFoto(materiaId)}=${foto.resultados}.${firmaDeTemas(temas)}.${digitos}; ${atributosDeFoto(documento, 86400)}`
+}
+
+export function borrarFotoDeCookie(documento: DocumentoConCookies | null, materiaId: number): void {
+  if (documento) documento.cookie = `${nombreDeCookieDeFoto(materiaId)}=; ${atributosDeFoto(documento, 0)}`
+}
+
+/** Las de todas las materias (cerrar sesión, «No soy…»): no queda el progreso de una persona para la siguiente. */
+export function borrarFotosDeCookie(documento: DocumentoConCookies | null): void {
+  for (const par of documento?.cookie.split('; ') ?? []) {
+    const nombre = par.split('=')[0]
+    if (documento && nombre.startsWith(PREFIJO_DE_COOKIE)) documento.cookie = `${nombre}=; ${atributosDeFoto(documento, 0)}`
+  }
+}
+
+/** La foto guardada en la cookie, leída contra los temas de ahora; null si no sirve. */
+export function fotoDeCookie(valor: string | undefined, ahora: FotoDeNiveles): FotoGuardada | null {
+  const partes = /^(\d+)\.([0-9a-z]+)\.([0-3]*)$/.exec(valor ?? '')
+  if (!partes) return null
+  const [, resultados, firma, digitos] = partes
+  const temas = Object.keys(ahora)
+  if (digitos.length !== temas.length || firma !== firmaDeTemas(temas)) return null
+  return { resultados: Number(resultados), niveles: Object.fromEntries(temas.map((t, i) => [t, NIVEL_POR_DIGITO[Number(digitos[i])]])) }
+}

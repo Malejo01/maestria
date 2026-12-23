@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MI_PROGRESO, PROGRESO_POR_TEMA } from '@/lib/textos'
 
 /**
- * LS15 · «A reforzar» es el estado de un tema en «Por tema» (acierto bajo, lib/alumnos-docente.ts). La pestaña de
+ * LS15 · «Flojo» (antes «A reforzar», E9) es el estado de un tema en «Por tema» (acierto bajo, lib/alumnos-docente.ts). La pestaña de
  * /history lista otra cosa (los errores que la IA detectó y siguen sin superarse, tabla student_misconceptions):
  * con el mismo nombre, la pestaña decía «(1)» y «Por tema» mostraba 3.
  */

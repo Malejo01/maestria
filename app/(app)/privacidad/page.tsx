@@ -75,6 +75,7 @@ export default function PrivacidadPage() {
           <li><strong>Datos recolectados:</strong> Nombre de pila o seudónimo proporcionado por el alumno, respuestas a los cuestionarios, interacciones con nuestra Inteligencia Artificial (dudas, consultas pedagógicas) y métricas de desempeño.</li>
           <li><strong>Datos excluidos:</strong> No solicitamos correo electrónico, teléfono ni información personal sensible.</li>
           <li><strong>Mecanismo técnico:</strong> La sesión del invitado se sostiene mediante una cookie en el navegador del usuario que contiene un identificador interno <em>firmado criptográficamente</em> (HMAC-SHA256). La firma impide que el identificador sea alterado o falsificado por terceros; no es un mecanismo de cifrado, y la cookie no contiene el nombre del alumno ni ningún otro dato personal. La actividad queda asociada únicamente a ese identificador, al alias elegido y al código del aula.</li>
+          <li><strong>Nivel por tema:</strong> Al practicar guardamos en tu navegador, durante un día como máximo, tu nivel por tema para mostrarte qué cambió.</li>
         </ul>
         <p>
           <strong>Finalidad:</strong> Brindar feedback pedagógico automatizado, generar reportes de progreso para el docente y adaptar los cuestionarios según el desempeño.

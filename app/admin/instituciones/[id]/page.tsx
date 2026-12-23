@@ -132,8 +132,8 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
                 return {
                   nombre: d.nombre,
                   esCoordinacion,
-                  // La coordinación no arma cursos: sin línea. Sin lectura de cursos, tampoco.
-                  ...(cursosPorDocente && !esCoordinacion
+                  // E11: la coordinación lleva la línea solo si da clases (tiene cursos). Sin lectura de cursos, sin línea.
+                  ...(cursosPorDocente && (!esCoordinacion || c)
                     ? { cursos: { abiertos: c?.abiertos ?? 0, conLinkVigente: c?.conLinkVigente ?? 0, seSumaron: c?.seSumaron ?? 0, comparten: c?.comparten ?? 0 } }
                     : {}),
                 }

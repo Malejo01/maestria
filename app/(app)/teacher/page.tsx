@@ -6,6 +6,7 @@ import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { planDelPanel } from '@/lib/plan-del-panel-server'
 import { cursosDisponibles, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
+import { puedeDarCursos } from '@/lib/instituciones'
 import { miInstitucion } from '@/lib/instituciones-server'
 
 export const dynamic = 'force-dynamic'
@@ -42,11 +43,11 @@ export default async function TeacherPage() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/teacher', operation: 'lectura-inicial' })
   }
-  // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin ser docente de un instituto o si la lectura falla, no aparece.
+  // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin integrar un instituto (docente o coordinación, E11) o si la lectura falla, no aparece.
   try {
     const viewer = await getViewer()
     if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE' && (await cursosDisponibles())) {
-      cursosDelInstituto = (await miInstitucion(viewer.id))?.rol === 'docente'
+      cursosDelInstituto = puedeDarCursos((await miInstitucion(viewer.id))?.rol)
       // CR2: las sugerencias que vencieron en los últimos 7 días (con el nombre del curso). Si falla, queda el acceso de siempre.
       if (cursosDelInstituto) {
         try {

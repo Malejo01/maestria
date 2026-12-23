@@ -68,7 +68,7 @@ describe('LS159 · los temas van plegados con su resumen', () => {
 
   it('el resumen se ve sin abrir y el botón controla la lista con aria-expanded', () => {
     render(<FichaAlumno userId="alu-1" inicial={armar(doce)} />)
-    expect(screen.getByText('12 temas · 3 flojos · 5 dominados')).toBeTruthy()
+    expect(screen.getByText('12 temas · 3 flojos · 5 bien')).toBeTruthy()
     const lista = document.querySelector('[data-temas-de-la-ficha]') as HTMLElement
     expect(lista.className).toContain('max-sm:hidden')
     const boton = screen.getByRole('button', { name: 'Ver cómo le va en cada tema' })

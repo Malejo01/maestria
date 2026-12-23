@@ -40,12 +40,12 @@ import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
 import { TopeDelBasico } from '@/components/autodidacta/tope-del-basico'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
-import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
+import { borrarFotoDeCookie, cambiosDeLaPractica, escribirFotoEnCookie, fotoDeNiveles, guardarFoto, leerFoto, type FotoGuardada, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { textoDeManana } from '@/lib/autodidacta-lista'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { ResumenDeAvance } from '@/components/autodidacta/resumen-de-avance'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
-import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial } from '@/components/autodidacta/materia-inicial'
+import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial, marcarCambiosUsados, useCambiosIniciales } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import { fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 import { BorradorDePractica } from '@/components/quiz-borrador'
@@ -60,6 +60,17 @@ import type { BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
  */
 /** BX1: sin tiempo de espera en la respuesta, el botón queda deshabilitado este rato (segundos). */
 const ESPERA_SIN_DATO_S = 60
+
+/** P3-18: la foto de antes va a sessionStorage y, compacta, a una cookie para que el servidor dibuje «Qué cambió» al volver. */
+function dejarFoto(materiaId: number, foto: FotoGuardada) {
+  guardarFoto(window.sessionStorage, materiaId, foto)
+  escribirFotoEnCookie(document, materiaId, foto)
+}
+
+function tomarFoto(materiaId: number) {
+  borrarFotoDeCookie(document, materiaId)
+  return leerFoto(window.sessionStorage, materiaId)
+}
 
 export default function MateriaAutodidactaPage() {
   const { id } = useParams<{ id: string }>()
@@ -110,8 +121,10 @@ export default function MateriaAutodidactaPage() {
   const [fechaCambiada, setFechaCambiada] = useState(false)
   // CK7a: la fecha nueva vino de «¿Cómo te fue?» (el texto no dice «de nuevo»).
   const [fechaNueva, setFechaNueva] = useState(false)
-  // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una).
-  const [cambios, setCambios] = useState<CambioDeTema[] | null>(null)
+  // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una). P3-18: llega ya calculado del servidor,
+  // así está en el primer HTML; al montar, sessionStorage lo confirma.
+  const cambiosIniciales = useCambiosIniciales(id)
+  const [cambios, setCambios] = useState<CambioDeTema[] | null>(cambiosIniciales)
   const fotoDelArranque = useRef<{ foto: ReturnType<typeof leerFoto> } | null>(null)
   // BI3: los temas del trabajo práctico en curso (null si no hay uno abierto).
   const [trabajo, setTrabajo] = useState<string[] | null>(null)
@@ -155,8 +168,11 @@ export default function MateriaAutodidactaPage() {
       setUsoElInicial(false)
       // `leerFoto` BORRA la foto al leerla. En desarrollo React corre este efecto dos veces seguidas con el mismo render: la
       // segunda lectura vería la foto ya borrada y pisaría «Qué cambió» con nada. La primera lectura se guarda y se reusa.
-      if (!fotoDelArranque.current) fotoDelArranque.current = { foto: leerFoto(window.sessionStorage, inicial.id) }
-      setCambios(cambiosDeLaPractica(fotoDelArranque.current.foto, fotoDeNiveles(inicial.estados), inicial.resultados))
+      if (!fotoDelArranque.current) fotoDelArranque.current = { foto: tomarFoto(inicial.id) }
+      marcarCambiosUsados(cambiosIniciales)
+      // Sin foto en esta pestaña (otra pestaña, PWA, navegador reabierto) vale lo que dibujó el servidor: sacarlo sería un salto.
+      const { foto } = fotoDelArranque.current
+      if (foto) setCambios(cambiosDeLaPractica(foto, fotoDeNiveles(inicial.estados), inicial.resultados))
       return
     }
     let vigente = true
@@ -169,7 +185,7 @@ export default function MateriaAutodidactaPage() {
         setErrorDeCarga(null)
         setNoEncontrada(false)
         setMateria(res.data)
-        const antes = leerFoto(window.sessionStorage, res.data.id)
+        const antes = tomarFoto(res.data.id)
         // Sólo hay mensaje si hay un resultado nuevo; si no, la foto ya se borró al leerla.
         setCambios(cambiosDeLaPractica(antes, fotoDeNiveles(res.data.estados), res.data.resultados))
       }
@@ -306,7 +322,7 @@ export default function MateriaAutodidactaPage() {
       return
     }
     // BI2: la foto del estado de antes, recién ahora que hay preguntas, para decir qué cambió al volver.
-    if (tipo !== 'diagnostico') guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo })
+    if (tipo !== 'diagnostico') dejarFoto(materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo })
     if ('stream' in res) {
       // CC1: se abre con la primera pregunta verificada; las demás se suman a medida que llegan.
       const { total, primera, seguir, cobro } = res.stream
@@ -421,7 +437,7 @@ export default function MateriaAutodidactaPage() {
       tipoSugerido={tipoDeTrabajoSugerido(materia.area)}
       alTrabajoPractico={(temas, tipo) => {
         // BI2: también el TP deja una foto, así al volver se ve «Qué cambió» (sólo si se guardó un resultado nuevo).
-        guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo: 'trabajo' })
+        dejarFoto(materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo: 'trabajo' })
         setTipoDeTrabajo(tipo)
         setTrabajo(temas.map((t) => t.name))
         window.scrollTo({ top: 0 })
