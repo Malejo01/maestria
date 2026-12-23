@@ -38,6 +38,16 @@ afterEach(() => {
 })
 
 describe('Recorrido (AM7)', () => {
+  it('EQB35.1 · si la pantalla avisa que no hay nada que señalar, lo dice sin esperar', async () => {
+    const vacio = document.createElement('span')
+    vacio.setAttribute('data-recorrido-vacio', 'alumno')
+    document.body.appendChild(vacio)
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([{ ...PASO, sinObjetivo: { texto: 'Primero creá uno.' } }]))
+    // Sin la marca tardaría SEGUNDOS_DE_ESPERA (6 s) y `findByText` espera 1 s.
+    expect(await screen.findByText('Primero creá uno.')).toBeTruthy()
+  })
+
   it('encuentra el objetivo por data-recorrido, lo marca y lleva el foco al globo', async () => {
     const objetivo = boton('alumno')
     render(<Recorrido />)

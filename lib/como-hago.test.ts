@@ -78,6 +78,15 @@ describe('botón visible y paso previo (AN5b)', () => {
     expect(paso.sinObjetivo?.accion?.paso.sinObjetivo).toBeUndefined()
   })
 
+  it.each([
+    ['curso', 'Ir a: Crear un curso'],
+    [null, 'Ir a: Crear un grupo'],
+  ] as const)('EQB35.1 · el paso que falta se llama como en la modalidad de quien pregunta (%s)', (m, texto) => {
+    const paso = pasoDeLaAccion(accionPorId('descargar-notas', m)!)
+    expect(paso.sinObjetivo?.accion?.texto).toBe(texto)
+    expect(paso.sinObjetivo?.accion?.paso.texto).toBe(accionPorId('crear-grupo', m)!.texto)
+  })
+
   it('una acción sin previa no trae aviso', () => {
     expect(pasoDeLaAccion(accionPorId('armar-tarea')!).sinObjetivo).toBeUndefined()
   })
@@ -134,6 +143,14 @@ describe('EQB32.2 · la particular lee lo que ve: Alumnos y la materia', () => {
       const paso = pasoDeLaAccion(a)
       const visto = [a.titulo, a.texto, a.boton, a.previa?.aviso, paso.texto, paso.sinObjetivo?.texto, paso.sinObjetivo?.accion?.texto, paso.sinObjetivo?.accion?.paso.texto].join(' ')
       expect(visto, a.id).not.toMatch(/\b(grupos?|cursos?)\b/i)
+    }
+  })
+
+  it('EQB35.1 · curso: ningún paso del recorrido dice «grupo»', () => {
+    for (const a of accionesPara('curso')) {
+      const paso = pasoDeLaAccion(a)
+      const visto = [paso.texto, paso.sinObjetivo?.texto, paso.sinObjetivo?.accion?.texto, paso.sinObjetivo?.accion?.paso.texto].join(' ')
+      expect(visto, a.id).not.toMatch(/\bgrupos?\b/i)
     }
   })
 
@@ -201,46 +218,37 @@ describe('EQB28.3b · la respuesta de la IA en la modalidad de quien la lee', ()
     expect(respuestaEnModalidad(texto, null)).toBe(texto)
   })
 
-  it('EQB34.1 · particular: lo que la IA escribe con «grupo» o «Crear grupo» habla de lo que ve', () => {
+  it('EQB35.1 · particular: traduce los botones, menús, pestañas y frases de la ayuda', () => {
     const boton = `«${MIS_GRUPOS.verLink}»`
-    expect(respuestaEnModalidad('Abrí tu grupo y tocá Crear grupo.', 'particular')).toBe(`Abrí tu materia y tocá ${boton}.`)
+    for (const nombre of ['«Crear grupo»', '«Crear curso»', '«+ Grupo»', '«+ Curso»', 'Crear grupo', 'Crear curso']) {
+      expect(respuestaEnModalidad(`Tocá ${nombre}.`, 'particular'), nombre).toBe(`Tocá ${boton}.`)
+    }
     expect(respuestaEnModalidad('Tocá «Crear grupo» (o «Crear curso», si das cursos).', 'particular')).toBe(`Tocá ${boton}.`)
     expect(respuestaEnModalidad(`Tocá ${accionPorId('mandar-tarea')!.boton}.`, 'particular')).toBe('Tocá «Mandar a mis alumnos».')
     expect(respuestaEnModalidad('Tocá «Mandar a mi grupo».', 'particular')).toBe('Tocá «Mandar a mis alumnos».')
-    expect(respuestaEnModalidad('Elegí un grupo, entrá al grupo y mirá los alumnos del grupo en Grupos.', 'particular')).toBe(
-      'Elegí una materia, entrá a la materia y mirá los alumnos de la materia en Alumnos.',
-    )
-    expect(respuestaEnModalidad('El grupo y todos los grupos. Grupal y agrupar no cambian.', 'particular')).toBe(
-      'La materia y todas las materias. Grupal y agrupar no cambian.',
-    )
+    expect(respuestaEnModalidad('Pasales el link del grupo.', 'particular')).toBe('Pasales el link de la materia.')
   })
 
   it.each([
-    ['Pueden trabajar en grupo.', 'Pueden trabajar en grupo.'],
-    ['Armá un grupo de preguntas.', 'Armá un grupo de preguntas.'],
-    ['Es un grupo oculto.', 'Es un grupo oculto.'],
-    ['Si el grupo está cerrado, reabrilo.', 'Si el grupo está cerrado, reabrilo.'],
-    ['Abrí el grupo cerrado.', 'Abrí el grupo cerrado.'],
-    ['Entrá al grupo de la materia.', 'Entrá al grupo de la materia.'],
-    ['Tenés que crear un grupo.', `Tenés que usar «${MIS_GRUPOS.verLink}».`],
-    ['Creá un grupo y pasá el link.', `Usá «${MIS_GRUPOS.verLink}» y pasá el link.`],
-    ['No hace falta crear un grupo.', 'No hace falta crear un grupo.'],
-    ['No crear un nuevo grupo todavía.', 'No crear un nuevo grupo todavía.'],
-    ['Si no ves tu materia, creá un grupo.', `Si no ves tu materia, usá «${MIS_GRUPOS.verLink}».`],
-    ['Mirá cada grupo con 3 alumnos.', 'Mirá cada grupo con 3 alumnos.'],
-    ['Es tu grupo archivado.', 'Es tu grupo archivado.'],
-    ['Si el grupo ya está cerrado, avisá.', 'Si el grupo ya está cerrado, avisá.'],
-    ['Si el grupo no está abierto, avisá.', 'Si el grupo no está abierto, avisá.'],
-    ['Ayer el grupo fue cerrado.', 'Ayer el grupo fue cerrado.'],
-    ['Entrá a tu grupo nuevo.', 'Entrá a tu grupo nuevo.'],
     ['Entrá en Grupos.', 'Entrá en Alumnos.'],
     ['Abrí la pestaña Grupos.', 'Abrí la pestaña Alumnos.'],
     ['Tocá «Grupos».', 'Tocá «Alumnos».'],
-    ['Grupos chicos rinden mejor.', 'Grupos chicos rinden mejor.'],
-    ['Mirá tus grupos y cada grupo.', 'Mirá tus materias y cada materia.'],
-    ['Está en su grupo.', 'Está en su materia.'],
-  ])('EQB34.1b · particular: «%s»', (texto, esperado) => {
+    ['Mandá la tarea a tu grupo con «Mandar a mis alumnos».', 'Mandá la tarea a tu grupo con «Mandar a mis alumnos».'],
+  ])('EQB35.1 · particular: «%s»', (texto, esperado) => {
     expect(respuestaEnModalidad(texto, 'particular')).toBe(esperado)
+  })
+
+  // Decisión 24 del consejo: el texto libre queda como lo escribió la IA.
+  it.each([
+    'Cada grupo trabaja con una materia.',
+    'Tu grupo aparece ordenado.',
+    'Abrí tu grupo y mirá los alumnos del grupo.',
+    'Mirá tus grupos y cada grupo.',
+    'Tenés que crear un grupo.',
+    'No hace falta crear un grupo.',
+    'Grupos chicos rinden mejor. Armá un grupo de preguntas.',
+  ])('EQB35.1 · particular: no toca «%s»', (texto) => {
+    expect(respuestaEnModalidad(texto, 'particular')).toBe(texto)
   })
 
   it('EQB34.1 · particular: el link de la guía no se toca', () => {

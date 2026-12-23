@@ -56,6 +56,20 @@ describe('MisGrupos — según la modalidad (AF1)', () => {
     expect(screen.getByText(MIS_GRUPOS.particular.explicacion('COD1'))).toBeTruthy()
   })
 
+  it('EQB35.1 · sin grupos abiertos avisa al recorrido que no hay lista; leyendo o con grupos, no', async () => {
+    const marca = () => document.querySelector('[data-recorrido-vacio="lista-de-grupos"]')
+    simular([fila(1, 'Física de Prueba', { status: 'closed' })])
+    const { unmount } = render(<MisGrupos materias={[]} modalidad="curso" />)
+    expect(marca()).toBeNull()
+    await screen.findByRole('button', { name: 'Crear curso' })
+    expect(marca()).toBeTruthy()
+    unmount()
+    simular([fila(1, 'Física de Prueba')])
+    render(<MisGrupos materias={[]} modalidad="curso" />)
+    await screen.findByRole('link', { name: 'Física de Prueba: abrir el curso' })
+    expect(marca()).toBeNull()
+  })
+
   it('curso con un grupo: sin «Tu link para alumnos»', async () => {
     simular([fila(1, 'Física de Prueba')])
     render(<MisGrupos materias={[]} modalidad="curso" />)
