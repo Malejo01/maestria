@@ -156,7 +156,8 @@ describe('COM4c · iniciarCheckout', () => {
     vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '6000')
     await pagar()
     expect(detalleInsertado().alcance).toBeUndefined()
-    expect(detalleInsertado().hasta).toBeUndefined()
+    // La fecha prometida (examen + 7) sí se guarda: es la que se acredita.
+    expect(detalleInsertado().hasta).toBe('2027-03-22')
     expect(m.leerCalendarioDeLaMateria).not.toHaveBeenCalled()
   })
 
@@ -176,7 +177,9 @@ describe('COM4c · iniciarCheckout', () => {
     expect(inserciones).toHaveLength(0)
     expect(await pagar('mesa_materia')).toMatchObject({ ok: true })
     expect(detalleInsertado().alcance).toBe('mesa_materia')
-    expect(detalleInsertado().hasta).toBeUndefined()
+    // Sin turno no hay turno que anotar, pero sí la fecha que se prometió (examen + 7).
+    expect(detalleInsertado().turno).toBeUndefined()
+    expect(detalleInsertado().hasta).toBe('2027-03-22')
   })
 
   it('con la 081 pero sin turno que venga, los de todas no se cobran', async () => {
@@ -216,6 +219,66 @@ describe('COM4c · el webhook acredita según el alcance', () => {
     filaAprobada = fila({ alcance: 'mesa_materia', turno: 'Mesa de marzo', hasta: '2027-03-12', materia: 57 })
     expect(await procesarNotificacion('mp-1', aprobado())).toBe('acreditado')
     expect(m.acreditarPaseHasta).toHaveBeenCalledWith('agus', 57, '2027-03-12')
+    expect(m.acreditarPase).not.toHaveBeenCalled()
+  })
+
+  // La fecha prometida al cobrar es la acreditada, aunque el examen cambie (o pase) antes del aviso.
+  it.each([
+    ['el pase de siempre', undefined],
+    ['una materia por mesa sin turno', 'mesa_materia' as const],
+  ])('%s: cambiar la fecha del examen entre el checkout y el aviso acredita la fecha prometida', async (_, alcance) => {
+    vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '1000')
+    vi.stubEnv('MAESTRIA_DESCUENTO_INSTITUTO_PCT', '')
+    m.leerCalendarioDeLaMateria.mockResolvedValue({ institucionId: 3, conCalendario: true, calendario: [] })
+    expect(await pagar(alcance)).toMatchObject({ ok: true })
+    const detalle = detalleInsertado()
+    expect(detalle.hasta).toBe('2027-03-22')
+    expect(detalle.descripcion).toContain('hasta el 22/3/2027')
+    // La alumna adelanta el examen antes de que llegue el aviso.
+    m.materiaParaElPase.mockResolvedValue({ id: 57, nombre: 'Probabilidad', fechaExamen: '2027-03-06' })
+    filaAprobada = { ...fila(detalle), monto: 1000 }
+    expect(await procesarNotificacion('mp-1', aprobado('mp-1', 1000))).toBe('acreditado')
+    expect(m.acreditarPaseHasta).toHaveBeenCalledWith('agus', 57, '2027-03-22')
+    expect(m.acreditarPase).not.toHaveBeenCalled()
+  })
+
+  it('un pago viejo de una materia por mesa sin `hasta` acredita como antes', async () => {
+    filaAprobada = fila({ alcance: 'mesa_materia', materia: 57 })
+    expect(await procesarNotificacion('mp-1', aprobado())).toBe('acreditado')
+    expect(m.acreditarPase).toHaveBeenCalledWith('agus', 57)
+    expect(m.acreditarPaseHasta).not.toHaveBeenCalled()
+  })
+
+  it('el pase de siempre con fecha y sin materia de esa persona: se avisa y el pago no queda para reintentar (como antes)', async () => {
+    m.acreditarPaseHasta.mockResolvedValue(false)
+    filaAprobada = fila({ materia: 57, hasta: '2027-03-22' })
+    expect(await procesarNotificacion('mp-1', aprobado())).toBe('acreditado')
+    expect(m.captureRouteFailure).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'paseSinMateria' }))
+  })
+
+  // Reloj de la suite: 5/3/2027. Un aviso que llega con la fecha prometida ya vencida no puede dejar sin pase a quien pagó.
+  it.each([
+    ['el pase de siempre', {}],
+    ['una materia por mesa sin turno', { alcance: 'mesa_materia' }],
+  ])('%s: sin turno y con la fecha ya vencida, acredita con acreditarPase (hoy + 7) y lo avisa', async (_, extra) => {
+    filaAprobada = fila({ ...extra, materia: 57, hasta: '2027-03-04' })
+    expect(await procesarNotificacion('mp-1', aprobado())).toBe('acreditado')
+    expect(m.acreditarPase).toHaveBeenCalledWith('agus', 57)
+    expect(m.acreditarPaseHasta).not.toHaveBeenCalled()
+    expect(m.captureRouteFailure).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'paseVencidoAlAcreditar' }))
+  })
+
+  it('el último día todavía no está vencido: acredita la fecha prometida', async () => {
+    filaAprobada = fila({ materia: 57, hasta: '2027-03-05' })
+    expect(await procesarNotificacion('mp-1', aprobado())).toBe('acreditado')
+    expect(m.acreditarPaseHasta).toHaveBeenCalledWith('agus', 57, '2027-03-05')
+    expect(m.acreditarPase).not.toHaveBeenCalled()
+  })
+
+  it('con turno y la fecha vencida, sigue la del turno', async () => {
+    filaAprobada = fila({ alcance: 'mesa_materia', turno: 'Mesa de febrero', materia: 57, hasta: '2027-03-04' })
+    expect(await procesarNotificacion('mp-1', aprobado())).toBe('acreditado')
+    expect(m.acreditarPaseHasta).toHaveBeenCalledWith('agus', 57, '2027-03-04')
     expect(m.acreditarPase).not.toHaveBeenCalled()
   })
 
