@@ -77,6 +77,8 @@ export interface ResumenDelGrupo {
   /** AK3 · Nota de tareas del grupo (sin práctica ni diagnósticos). */
   groupAverage: number | null
   tareasEntregadas?: number
+  /** EQB33.3 · Con las mandadas a alumnos sueltos: lo que muestra la particular. */
+  tareasEntregadasConSueltas?: number
   ejerciciosPractica?: number
   weakTopicCount: number
 }

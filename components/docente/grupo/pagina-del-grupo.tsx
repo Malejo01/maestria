@@ -361,7 +361,8 @@ export function PaginaDelGrupo({
             <p className="nota mt-1 text-texto-suave">
               {/* EQB28.2b · Sin recibir y sin nadie, el código tampoco sirve para entrar. */}
               {ofrecerElLink && `${T.codigo(grupo.codigo)} · `}
-              {T.alumnos(alumnos.length + invitados)}
+              {/* EQB33.3 · Sin el informe todavía no se sabe cuántos son: no se dice «0». */}
+              {informe ? T.alumnos(alumnos.length + invitados) : T.alumnosSinDato}
               {/* AU6c · Si ninguno entró, la planilla ya dice «Todavía no entró ningún alumno»: no se repite al lado del total. */}
               {invitados > 0 && alumnos.length > 0 && ` (${CONTADORES.invitadosSinEntrar(invitados)})`}
             </p>
@@ -403,7 +404,7 @@ export function PaginaDelGrupo({
             [String(informe.summary.studentCount + invitados), T.resumen.alumnos],
             // EQB24.1 · Sin nota todavía no hay tarjeta.
             ...(informe.summary.groupAverage === null ? [] : [[<NotaConEscala key="nota" nota={informe.summary.groupAverage} />, particular ? T.resumen.promedioParticular : v(T.resumen.promedio)]]),
-            [String(informe.summary.tareasEntregadas ?? 0), T.resumen.resueltos],
+            [String((particular ? informe.summary.tareasEntregadasConSueltas : null) ?? informe.summary.tareasEntregadas ?? 0), T.resumen.resueltos],
             [String(informe.summary.ejerciciosPractica ?? 0), T.resumen.practica],
             [String(informe.summary.inactiveCount), T.resumen.sinActividad],
           ] as [ReactNode, string][]).map(([valor, etiqueta]) => (
@@ -440,7 +441,7 @@ export function PaginaDelGrupo({
                 mostrada === p ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
               )}
             >
-              {T.pestanas[p](cantidades[p])}
+              {(p === 'diagnosticos' ? diagnosticos : informe) ? T.pestanas[p](cantidades[p]) : T.pestanasSinDato[p]}
             </Link>
           ))}
         </nav>

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ACCIONES, accionPorId, accionesPara, articulosDeAyuda, indiceEnTexto, pasoDeLaAccion, respuestaEnModalidad } from '@/lib/como-hago'
 import { GUIAS, type GuiaLeida } from '@/lib/ayuda'
-import { CREAR_GRUPO, MENSAJES_WHATSAPP, MIS_GRUPOS, MIS_TAREAS, vocabularioDe } from '@/lib/textos'
+import { CREAR_GRUPO, INFORME_IMPRESO, MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO, MIS_GRUPOS, MIS_TAREAS, vocabularioDe } from '@/lib/textos'
 
 function fuentes(dir: string, salida: string[] = []): string[] {
   for (const n of readdirSync(dir)) {
@@ -186,5 +186,20 @@ describe('EQB28.3b · la respuesta de la IA en la modalidad de quien la lee', ()
   it.each([['particular' as const], [null]])('%s: el texto queda igual', (modalidad) => {
     const texto = 'Tocá «Crear grupo» (o «Crear curso», si das cursos). Leé «Grupos y alumnos».'
     expect(respuestaEnModalidad(texto, modalidad)).toBe(texto)
+  })
+})
+
+describe('EQB33.3 · descargar las notas e imprimir el informe', () => {
+  it.each([
+    ['descargar-notas', '«Descargar notas»', PAGINA_DEL_GRUPO.planilla.descargar],
+    ['imprimir-informe', '«Imprimir informe»', INFORME_IMPRESO.boton],
+  ])('%s nombra el botón que existe, en curso y en particular', (id, nombre, enPantalla) => {
+    expect(nombre).toBe(`«${enPantalla}»`)
+    expect(accionPorId(id, 'curso')).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=grupos', objetivo: 'crear-grupo' })
+    expect(accionPorId(id, 'particular')).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=alumnos', objetivo: 'link-materia' })
+    for (const m of ['curso', 'particular', null] as const) {
+      expect(accionPorId(id, m)!.boton).toContain(nombre)
+      expect(accionPorId(id, m)!.texto).toContain(nombre)
+    }
   })
 })

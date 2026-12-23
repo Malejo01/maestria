@@ -7,6 +7,8 @@ accionTexto: Ir a Alumnos
 ---
 No siempre la tarea es para todo el grupo.
 
+Con el plan Aula no vas a ver estos botones: mandar a un solo alumno viene con el plan Particular.
+
 ## Desde la ficha del alumno
 
 1. En **Alumnos**, tocá el nombre de la persona.

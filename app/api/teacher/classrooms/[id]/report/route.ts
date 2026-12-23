@@ -261,6 +261,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     }
 
     const studentCount = students.length
+    const tareasEntregadas = (studentRows as FilaDeAlumno[]).reduce((n, row) => n + Number(row.tareas_hechas ?? 0), 0)
+    // EQB33.3 · Con las mandadas a alumnos sueltos o elegidos (una por alumno y tarea, sin diagnósticos): a la
+    // particular casi todo se le manda así. Si las notas no se pudieron leer, queda el número de las del grupo.
+    const miembros = new Set(students)
+    const diagnosticos = new Set((assignmentRows as FilaDeTarea[]).filter((t) => t.tipo === 'diagnostico').map((t) => Number(t.id)))
+    const entregadasConSueltas = (notasRows as FilaDeNotaPorTarea[]).filter(
+      (n) => miembros.has(String(n.user_id)) && !diagnosticos.has(Number(n.assignment_id)),
+    ).length
     const asignaciones = await conDestinatarios(assignmentRows as FilaDeTarea[])
     const totalAttempts = (studentRows as FilaDeAlumno[]).reduce(
       (sum, row) => sum + Number(row.attempt_count ?? 0),
@@ -306,7 +314,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         totalAttempts,
         groupAverage,
         // AK3: la nota del grupo es sólo de tareas; lo practicado va aparte, en ejercicios.
-        tareasEntregadas: (studentRows as FilaDeAlumno[]).reduce((n, row) => n + Number(row.tareas_hechas ?? 0), 0),
+        tareasEntregadas,
+        tareasEntregadasConSueltas: Math.max(tareasEntregadas, entregadasConSueltas),
         ejerciciosPractica: (studentRows as FilaDeAlumno[]).reduce((n, row) => n + Number(row.ejercicios_practica ?? 0), 0),
         weakTopicCount: topics.filter((topic) => topic.accuracy < WEAK_TOPIC_THRESHOLD).length,
       },

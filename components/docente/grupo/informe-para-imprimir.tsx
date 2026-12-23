@@ -81,7 +81,7 @@ export function InformeParaImprimir({
             <p className="nota mt-1 text-texto-suave">
               {T.fecha(hoy)}
               {informe.summary &&
-                ` · ${T.resumen(alumnos, formatScore(informe.summary.groupAverage), informe.summary.tareasEntregadas ?? 0)}`}
+                ` · ${T.resumen(alumnos, formatScore(informe.summary.groupAverage), (particular ? informe.summary.tareasEntregadasConSueltas : null) ?? informe.summary.tareasEntregadas ?? 0)}`}
             </p>
           </header>
 

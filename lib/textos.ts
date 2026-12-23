@@ -1937,6 +1937,7 @@ export const MIS_GRUPOS = {
   },
   /** M3: abrir la página del grupo tocando la tarjeta. */
   abrir: (grupo: string) => `${grupo}: abrir el grupo`,
+  abrirCurso: (curso: string) => `${curso}: abrir el curso`,
   diagnosticoAgosto: {
     titulo: 'Diagnóstico del 10 de agosto',
     detalle: 'Qué nivelar antes de avanzar, por unidad y con los pisos de azar a la vista',
@@ -2227,6 +2228,9 @@ export const PAGINA_DEL_GRUPO = {
   queCargamos: 'el seguimiento del grupo',
   cerrado: 'Grupo cerrado: sus alumnos ya no ven las tareas.',
   alumnos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
+  alumnosSinDato: '… alumnos',
+  /** EQB33.3 · Las pestañas mientras carga, sin la cantidad. */
+  pestanasSinDato: { alumnos: 'Alumnos', tareas: 'Tareas', temas: 'Temas', diagnosticos: 'Diagnósticos', practica: 'Práctica' },
   codigo: (codigo: string) => `Código ${codigo}`,
   mandarTarea: 'Mandar tarea',
   reabrir: 'Reabrir grupo',
@@ -5796,7 +5800,7 @@ export const MAILS_DOCENTE = {
     sinEmailVerificado: 'Para recibir avisos necesitamos un email verificado. Tus elecciones se guardan igual.',
     ningunMail: 'No te llega ningún mail.',
     interruptores: {
-      bienvenida: { titulo: 'Bienvenida', detalle: 'Tres mails en tu primera semana para armar tu primer grupo.' },
+      bienvenida: { titulo: 'Bienvenida', detalle: 'Tres mails en tu primera semana para ayudarte a empezar.' },
       semanal: { titulo: 'Resumen de los lunes', detalle: 'Cada lunes, cómo practicaron tus alumnos.' },
       practico: { titulo: 'Tu alumno practicó', detalle: 'Cuando un alumno termina su primera práctica con vos. Como máximo uno por día.' },
     },
@@ -8732,6 +8736,16 @@ export const COMO_HAGO_POR_MODALIDAD = {
     'en-vivo': {
       boton: '«rindiendo ahora» (en la tarea abierta de tu materia, pestaña Tareas)',
       texto: `Tocá «${MIS_GRUPOS.verLink}», abrí tu materia y entrá a la pestaña «Tareas»: en la tarea abierta, «rindiendo ahora» te muestra a cada alumno pregunta por pregunta.`,
+    },
+    'descargar-notas': {
+      titulo: 'Descargar las notas de mis alumnos',
+      boton: '«Descargar notas» (en la pestaña Alumnos de tu materia)',
+      texto: `Tocá «${MIS_GRUPOS.verLink}» y abrí tu materia. En la pestaña «Alumnos» está «Descargar notas»: baja un archivo CSV que se abre en Excel o Google Sheets.`,
+    },
+    'imprimir-informe': {
+      titulo: 'Imprimir el informe de la materia',
+      boton: '«Imprimir informe» (en el botón de los tres puntos de tu materia)',
+      texto: `Tocá «${MIS_GRUPOS.verLink}» y abrí tu materia. En el botón de los tres puntos está «Imprimir informe»: podés imprimirlo o guardarlo como PDF. Viene con un plan pago.`,
     },
     'quien-falta': {
       boton: '«Quién falta» (en la tarea de tu materia, pestaña Tareas)',

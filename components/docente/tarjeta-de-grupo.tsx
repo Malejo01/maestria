@@ -57,6 +57,8 @@ export function TarjetaDeGrupo({
   /** EQB28.2 · El nombre del curso que sí recibe, para decirlo cuando éste no. */
   cursoQueRecibe?: string
 }) {
+  // EQB33.3 · Los nombres accesibles dicen «curso» a quien da un curso, sin tocar el nombre que puso.
+  const esCurso = vocabulario('grupo') === 'curso'
   const sinLink = !particular && grupo.recibePorLink === false
   // EQB28.2 · Sin nadie y sin recibir, ni el link ni el código sirven para entrar: no se ofrecen.
   const ofrecerElLink = !(sinLink && (grupo.student_count ?? grupo.member_count) === 0)
@@ -88,7 +90,7 @@ export function TarjetaDeGrupo({
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
-        aria-label={copiado ? undefined : T.copiarLink(grupo.name)}
+        aria-label={copiado ? undefined : esCurso ? T.copiarLinkCurso(grupo.name) : T.copiarLink(grupo.name)}
         onClick={async (evento) => {
           evento.stopPropagation()
           try {
@@ -142,7 +144,7 @@ export function TarjetaDeGrupo({
           <h2 className="titulo-m text-texto">
             <a
               href={ruta}
-              aria-label={T.abrir(grupo.name)}
+              aria-label={esCurso ? T.abrirCurso(grupo.name) : T.abrir(grupo.name)}
               className="enlace-del-grupo inline-flex items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:underline"
               onClick={(evento) => {
                 // Un clic común navega por el router (sin recargar); con Ctrl,
