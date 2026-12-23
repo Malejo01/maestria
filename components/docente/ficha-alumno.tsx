@@ -17,6 +17,7 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { hrefDeArmarParaAlumno } from '@/lib/tarea-para-alumno'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
+import { TareasQueEsperan } from '@/components/docente/tareas-que-esperan'
 import { ConfirmarQuitar } from '@/components/docente/quitar-alumnos'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
@@ -254,6 +255,10 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
               {frase}
             </p>
           ))}
+          {/* EQB23.1 · Sin ninguna entrega, que ya tiene tareas esperando. */}
+          {ficha.grupoParaMarcar && !ficha.intentos.some((i) => i.deTarea) && (
+            <TareasQueEsperan classroomId={ficha.grupoParaMarcar} userId={ficha.userId} />
+          )}
           {/* AO7: las acciones, justo bajo el nombre: a 390 px no quedan a un kilómetro de scroll. */}
           <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={T.acciones} data-acciones-de-la-ficha>
             {/* AS2 + AS7b: «Mandarle una tarea» (si hay tareas guardadas) y «Armarle una tarea nueva»; una sola es la principal. */}

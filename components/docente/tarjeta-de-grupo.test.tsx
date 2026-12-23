@@ -158,6 +158,29 @@ describe('tarjeta de grupo (AT3) · cuenta a los invitados', () => {
   })
 })
 
+describe('EQB23.1 · particular con invitados sin entrar', () => {
+  const conUno = (join_code: string) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos: [{ nombre: 'eqb-Julia Recorrido', pendiente: { codigo: join_code } }] }), { status: 200 })))
+    render(
+      <ul>
+        <TarjetaDeGrupo grupo={{ ...grupo, member_count: 0, invited_count: 1, student_count: 1 }} materia="Matemática" ocupado={false} alCerrar={vi.fn()} particular />
+      </ul>,
+    )
+  }
+
+  it('con un solo invitado, lo nombra', async () => {
+    conUno('XYZ789')
+    expect(await screen.findByText('eqb-Julia todavía no entró.')).toBeTruthy()
+    vi.unstubAllGlobals()
+  })
+
+  it('con varios, la cantidad, sin repetir «no entró nadie»', () => {
+    expect(MIS_GRUPOS.particular.entraron(0, 3)).toBe('Hay 3 invitados que todavía no entraron.')
+    expect(MIS_GRUPOS.particular.entraron(0)).toBe('Todavía no entró nadie.')
+    expect(MIS_GRUPOS.particular.entraron(2, 1, 'Julia')).toBe('Entraron 2 alumnos. Julia todavía no entró.')
+  })
+})
+
 describe('LS5 · vocabulario de cursos', () => {
   it('con modalidad curso el botón dice «Cerrar curso»', async () => {
     const { vocabularioDe } = await import('@/lib/textos')
