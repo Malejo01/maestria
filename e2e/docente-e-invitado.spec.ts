@@ -45,11 +45,11 @@ async function crearMateria(page: Page) {
 
 async function crearGrupo(page: Page) {
   await page.goto('/teacher?vista=grupos')
-  await page.getByRole('button', { name: 'Crear grupo' }).first().click()
-  const d = page.getByRole('dialog', { name: 'Crear un grupo' })
+  await page.getByRole('button', { name: /Crear (grupo|curso)/ }).first().click()
+  const d = page.getByRole('dialog', { name: /Crear un (grupo|curso)/ })
   await d.getByRole('button', { name: MATERIA }).click()
-  await d.getByRole('textbox', { name: 'Nombre del grupo' }).fill(GRUPO)
-  await d.getByRole('button', { name: 'Crear grupo' }).click()
+  await d.getByRole('textbox', { name: /Nombre del (grupo|curso)/ }).fill(GRUPO)
+  await d.getByRole('button', { name: /Crear (grupo|curso)/ }).click()
   // Al crearlo, lleva a la página del grupo (M3).
   await expect(page.getByRole('heading', { name: GRUPO, level: 1 })).toBeVisible()
   await expect(page.getByText(/^(Grupo|Curso) creado\. Copiá el link y mandáselo a tus alumnos\.$/).last()).toBeVisible()

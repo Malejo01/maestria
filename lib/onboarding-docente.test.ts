@@ -181,10 +181,12 @@ describe('marcas en el navegador', () => {
 })
 
 describe('AT6b · «Mandáselo a tu alumno» con modalidad particular', () => {
-  it('particular: no habla de grupo; curso o sin dato: «Mandáselo a un grupo»', () => {
+  it('particular: no habla de grupo; curso: «un curso»; sin dato: «un grupo»', () => {
     expect(textosDelPaso('asignar', 'particular').titulo).toBe('Mandáselo a tu alumno')
     expect(textosDelPaso('asignar', 'particular').globo).not.toMatch(/grupo/i)
-    expect(textosDelPaso('asignar', 'curso').titulo).toBe('Mandáselo a un grupo')
+    expect(textosDelPaso('asignar', 'curso').titulo).toBe('Mandáselo a un curso')
+    expect(textosDelPaso('asignar', 'curso').globo).toBe('Tocá este botón para mandarle la tarea a tu curso.')
+    expect(pasoDelRecorrido('asignar', true, 'curso').texto).not.toMatch(/grupo/i)
     expect(textosDelPaso('asignar', null).titulo).toBe('Mandáselo a un grupo')
     expect(textosDelPaso('ficha', 'particular').titulo).toBe(textosDelPaso('ficha', null).titulo)
   })

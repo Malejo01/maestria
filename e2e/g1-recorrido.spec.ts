@@ -128,11 +128,11 @@ for (const [i, d] of DOCENTES.entries()) {
 
     // Un grupo para mandar la tarea.
     await page.goto('/teacher?vista=grupos')
-    await page.getByRole('button', { name: 'Crear grupo' }).first().click()
-    const nuevoGrupo = page.getByRole('dialog', { name: 'Crear un grupo' })
+    await page.getByRole('button', { name: /Crear (grupo|curso)/ }).first().click()
+    const nuevoGrupo = page.getByRole('dialog', { name: /Crear un (grupo|curso)/ })
     await nuevoGrupo.getByRole('button', { name: d.materia }).click()
-    await nuevoGrupo.getByRole('textbox', { name: 'Nombre del grupo' }).fill(`G1 · ${d.materia}`)
-    await nuevoGrupo.getByRole('button', { name: 'Crear grupo' }).click()
+    await nuevoGrupo.getByRole('textbox', { name: /Nombre del (grupo|curso)/ }).fill(`G1 · ${d.materia}`)
+    await nuevoGrupo.getByRole('button', { name: /Crear (grupo|curso)/ }).click()
     await expect(page.getByRole('heading', { name: `G1 · ${d.materia}`, level: 1 })).toBeVisible({ timeout: 30_000 })
 
     // 2. La tarea práctica con los tipos de Moodle, con la IA de verdad.

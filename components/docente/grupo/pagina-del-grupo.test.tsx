@@ -213,6 +213,41 @@ describe('PaginaDelGrupo — el botón principal según el momento (AS6)', () =>
   })
 })
 
+describe('PaginaDelGrupo — el primario sin alumnos (EQB27.2)', () => {
+  function red(invitedCount: number) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: { studentCount: 0, invitedCount } }))
+      }),
+    )
+  }
+  const principal = (nombre: string) => screen.getByRole('button', { name: nombre }).className.includes('bg-accion')
+  const copiar = MIS_GRUPOS.copiarLinkCurso(grupo.nombre)
+
+  it('con 0 alumnos: «Copiar link» es el principal y «Armar diagnóstico» no', async () => {
+    diagnosticosSimulados.datos = { disponible: true, grupo: { id: 4 }, diagnosticos: [] }
+    red(0)
+    dibujar()
+    await screen.findByRole('button', { name: copiar })
+    await waitFor(() => expect(principal(copiar)).toBe(true))
+    expect(principal(MIS_GRUPOS.armar)).toBe(false)
+    expect(principal(T.mandarTarea)).toBe(false)
+  })
+
+  it('con alumnos (o invitados): como siempre', async () => {
+    diagnosticosSimulados.datos = { disponible: true, grupo: { id: 4 }, diagnosticos: [] }
+    red(2)
+    dibujar()
+    await screen.findByText(/2 alumnos/)
+    await screen.findByRole('button', { name: copiar })
+    expect(principal(copiar)).toBe(false)
+    expect(principal(MIS_GRUPOS.armar)).toBe(true)
+  })
+})
+
 describe('PaginaDelGrupo — el contador de alumnos cuenta a los invitados (AT3)', () => {
   it('AU6c · si ninguno entró, el total no repite «todavía no entraron» (lo dice la planilla)', async () => {
     vi.stubGlobal(

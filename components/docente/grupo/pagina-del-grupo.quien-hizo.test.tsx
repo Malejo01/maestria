@@ -46,7 +46,9 @@ function simularRed(modalidad: string, tareas: object[] = [tarea]) {
       if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad }, renovar: null }))
       if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
       if (url.includes('/quien-falta')) return new Response(JSON.stringify({ tareas: [] }))
-      return new Response(JSON.stringify({ students: [], topics: [], assignments: tareas, summary: { studentCount: 1, groupAverage: null, inactiveCount: 0 } }))
+      // EQB27.2 · Con un alumno: sin nadie, el primario es «Copiar link».
+      const students = [{ memberId: 1, userId: 'u1', displayName: 'Alumno 1', isVerified: true, attemptCount: 0, weakTopics: [] }]
+      return new Response(JSON.stringify({ students, topics: [], assignments: tareas, summary: { studentCount: 1, groupAverage: null, inactiveCount: 0 } }))
     }),
   )
 }
