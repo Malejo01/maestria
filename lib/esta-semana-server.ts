@@ -117,6 +117,15 @@ async function leerUltimaEntrega(teacherId: string): Promise<{ grupoId: number; 
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   // LS314 (P6): los miembros se leen una vez y también los usa leerMisAlumnos.
   const miembrosLeidos = leerMiembros(teacherId)
+  // EQB39.1 · Las invitaciones sin usar, leídas una sola vez (y sólo si alguien las pide): las usan los cursos y «N de M».
+  let invitadosPedidos: Promise<InvitadosPorGrupo> | null = null
+  const leerInvitados = () =>
+    (invitadosPedidos ??= miembrosLeidos
+      .then((todos) => invitadosSinEntrarPorGrupo(teacherId, { miembros: todos.filter((m) => !m.ejemplo) }))
+      .catch((error) => {
+        captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos-invitados' })
+        return new Map() as InvitadosPorGrupo
+      }))
   const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno, rindiendoAhora, ultimaEntrega] = await Promise.all([
     leerMisAlumnos(teacherId, new Date(), { miembros: miembrosLeidos }),
     miembrosLeidos,
@@ -171,7 +180,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     ` as unknown as Promise<Fila[]>,
     // AQ2 · CE1: de las tareas a la vista esta semana (ya abiertas, y sin plazo o vencidas hace menos de 7 días), cuántas le tocaban a cada alumno
     // (del grupo, o a él entre los destinatarios) y cuántas entregó. Si la lectura falla, la línea vuelve a ser la de antes (sólo la nota).
-    leerTareasPorAlumno(teacherId).catch((error) => {
+    leerTareasPorAlumno(teacherId, leerInvitados).catch((error) => {
       if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'asignadas_por_alumno' }) // LS318
       return null
     }),
@@ -284,7 +293,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     contarParaCorregir(teacherId).catch((error) => avisarYDar0(error, 'contarParaCorregir')),
     // BO3: lo mismo para las cortas que revisa la docente.
     contarCortasParaRevisar(teacherId).catch((error) => avisarYDar0(error, 'contarCortasParaRevisar')),
-    leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad),
+    leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), leerInvitados, modalidad),
   ])
 
   return {
@@ -301,6 +310,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     cursos,
   }
 }
+
+type InvitadosPorGrupo = Map<number, { id: number; nombre: string }[]>
 
 /** `teacher_quizzes.selected_topics`: nombres sueltos u objetos con `name`, según la versión. */
 function temasDe(valor: unknown): string[] {
@@ -322,6 +333,7 @@ async function leerCursos(
   teacherId: string,
   alumnos: Awaited<ReturnType<typeof leerMisAlumnos>>['alumnos'],
   miembros: Awaited<ReturnType<typeof leerMiembros>>,
+  leerInvitados: () => Promise<InvitadosPorGrupo>,
   modalidad: Modalidad | null = null,
 ): Promise<CursoDeLaSemana[]> {
   try {
@@ -333,10 +345,7 @@ async function leerCursos(
     const ids = [...grupos.keys()]
 
     // EQB7.1 · Los invitados que no entraron no dependen de las tareas ni de las entregas: se piden en paralelo con ellas.
-    const invitadosPedidos = invitadosSinEntrarPorGrupo(teacherId, { miembros }).catch((error) => {
-      captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos-invitados' })
-      return new Map<number, { id: number; nombre: string }[]>()
-    })
+    const invitadosPedidos = leerInvitados()
 
     const tareas = (await sql`
       SELECT a.id, a.classroom_id AS grupo_id, q.title, q.subject_name, q.selected_topics, c.join_code, a.due_at,
@@ -404,7 +413,7 @@ async function leerCursos(
  * CE1 · Tareas asignadas y entregadas por alumno, de las que están a la vista esta semana. Tres lecturas sin bucle,
  * todas filtradas por la docente; el denominador sale de `contarTareasPorAlumno` (la regla de destinatarios).
  */
-async function leerTareasPorAlumno(teacherId: string): Promise<{ porAlumno: Map<string, TareasDeUnAlumno>; porTarea: EntregasDeUnaTarea[] }> {
+async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promise<InvitadosPorGrupo>): Promise<{ porAlumno: Map<string, TareasDeUnAlumno>; porTarea: EntregasDeUnaTarea[] }> {
   const tareasCrudas = (await sql`
     SELECT a.id, a.classroom_id, tq.title,
            (a.due_at IS NOT NULL AND a.due_at <= NOW()) AS cerrada,
@@ -422,7 +431,7 @@ async function leerTareasPorAlumno(teacherId: string): Promise<{ porAlumno: Map<
   if (tareasCrudas.length === 0) return { porAlumno: new Map(), porTarea: [] }
   const conLista = await conDestinatarios(tareasCrudas)
   const ids = tareasCrudas.map((t) => Number(t.id))
-  const [miembros, entregas] = await Promise.all([
+  const [miembros, entregas, invitados] = await Promise.all([
     sql`
       SELECT m.classroom_id, m.user_id
       FROM classroom_members m
@@ -434,6 +443,7 @@ async function leerTareasPorAlumno(teacherId: string): Promise<{ porAlumno: Map<
       FROM quiz_attempts att
       WHERE att.assignment_id = ANY(${ids})
     ` as unknown as Promise<Fila[]>,
+    leerInvitados(),
   ])
   const datos = {
     miembros: miembros.map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id) })),
@@ -443,6 +453,10 @@ async function leerTareasPorAlumno(teacherId: string): Promise<{ porAlumno: Map<
   return {
     porAlumno: contarTareasPorAlumno({ tareas, ...datos }),
     // EQB4.1 · Mismos datos ya leídos: de cada tarea, cuántos de cuántos entregaron.
-    porTarea: entregasPorTarea({ tareas: conLista.map((t, i) => ({ ...tareas[i], titulo: String(t.title ?? ''), cerrada: Boolean(t.cerrada) })), ...datos }),
+    porTarea: entregasPorTarea({
+      tareas: conLista.map((t, i) => ({ ...tareas[i], titulo: String(t.title ?? ''), cerrada: Boolean(t.cerrada) })),
+      ...datos,
+      invitados: [...invitados].flatMap(([classroomId, suyos]) => suyos.map((x) => ({ classroomId, id: x.id }))),
+    }),
   }
 }

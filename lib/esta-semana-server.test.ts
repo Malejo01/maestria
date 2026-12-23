@@ -558,3 +558,22 @@ describe('leerEstaSemana (EQB27.3) · en curso, las invitaciones cuentan en su c
     expect(r.cursos).toEqual([])
   })
 })
+
+describe('leerEstaSemana (EQB39.1) · «N de M entregaron» cuenta activos más invitaciones sin usar', () => {
+  it('la particular con 2 alumnos y 1 invitada: 1 de 3, leyendo las invitaciones una sola vez', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE]), alumno('beto', 'Beto', [MATE])], []))
+    invitadosSinEntrarPorGrupo.mockResolvedValue(new Map([[4, [{ id: 9, nombre: 'Lucía' }]]]))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('tq.title')) return [{ id: 7, classroom_id: 4, title: 'del grupo', cerrada: false }]
+      if (texto.includes('SELECT m.classroom_id, m.user_id')) return [{ classroom_id: 4, user_id: 'ana' }, { classroom_id: 4, user_id: 'beto' }]
+      if (texto.includes('DISTINCT att.assignment_id')) return [{ assignment_id: 7, user_id: 'ana' }]
+      return []
+    }) as never)
+
+    const { entregasPorTarea } = await leerEstaSemana('monica')
+
+    expect(entregasPorTarea).toMatchObject([{ id: 7, entregaron: 1, de: 3 }])
+    expect(invitadosSinEntrarPorGrupo).toHaveBeenCalledTimes(1)
+  })
+})
