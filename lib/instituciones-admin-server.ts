@@ -155,7 +155,7 @@ export async function cursosDeLasDocentes(institucionId: number): Promise<Cursos
                  WHERE u.is_guest = FALSE
                    AND t.compartir_con_profe = TRUE AND (t.retirado_en IS NULL OR t.compartido_en > t.retirado_en)
                    AND t.consentimiento_version = ${CONSENTIMIENTO_CURSO_VERSION}
-                   AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente')
+                   AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion'))
                    AND EXISTS (SELECT 1 FROM programas_compartidos p WHERE p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado')
                )::int AS comparten
         FROM teacher_programs t

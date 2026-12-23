@@ -159,7 +159,7 @@ describe('CR2 · sugerenciasDeMisCursos', () => {
     expect(consultas).toHaveLength(1)
     expect(consultas[0].t).toContain('c.docente_id = ?')
     expect(consultas[0].t).toContain('c.cerrado_el IS NULL')
-    expect(consultas[0].t).toContain("m.rol = 'docente'")
+    expect(consultas[0].t).toContain("m.rol IN ('docente', 'coordinacion')")
     expect(consultas[0].v).toContain('doc-1')
     for (const prohibida of ['teacher_programs', 'autodidacta_', 'consentimiento', 'resultados']) expect(consultas[0].t).not.toContain(prohibida)
   })
