@@ -16,7 +16,16 @@ const L = ONBOARDING_DOCENTE.link
  * EQB23.1 · «Mandarle el link» y «Copiar el link» de quien todavía no entró: se le reenvía, sin abrir su pantalla.
  * Es el link de la materia, el mismo que da «Agregar alumno».
  */
-export function AccionesDelLink({ nombre, codigo }: { nombre: string; codigo: string }) {
+export function AccionesDelLink({
+  nombre,
+  codigo,
+  mensaje,
+}: {
+  nombre: string
+  codigo: string
+  /** EQB25.1 · El mensaje de «Mandarle el link», si no es el genérico (ya trae el link). «Copiar el link» no cambia. */
+  mensaje?: string
+}) {
   const [estado, setEstado] = useState<'nada' | 'copiado' | 'fallo'>('nada')
   const origen = useOrigen()
   const link = `${origen}/aula/${codigo}`
@@ -40,7 +49,7 @@ export function AccionesDelLink({ nombre, codigo }: { nombre: string; codigo: st
   return (
     // EQB21.2 · Sin el dominio todavía (servidor e hidratación) ocupa su lugar pero no se ve ni se toca.
     <span className={cn('flex flex-wrap items-center gap-2', !origen && 'invisible')} data-acciones-del-link>
-      <BotonWhatsApp sinCopiar etiqueta={L.whatsApp} para={nombre} mensaje={L.mensajeWhatsApp(primero, link)} />
+      <BotonWhatsApp sinCopiar etiqueta={L.whatsApp} para={nombre} mensaje={mensaje ?? L.mensajeWhatsApp(primero, link)} />
       <Boton variante="secundario" onClick={() => void copiar()}>
         {estado === 'copiado' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
         <span aria-live="polite">{estado === 'copiado' ? L.copiado : L.copiar}</span>

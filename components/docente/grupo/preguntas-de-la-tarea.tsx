@@ -21,7 +21,10 @@ export function PreguntasDeLaTarea({
   tareaId,
   particular = false,
   vocabulario: v = vocabularioDe(null),
+  tituloH3 = false,
 }: {
+  /** EQB25.1 · Bajo un panel titulado con h2, este título es h3 (se ve igual). */
+  tituloH3?: boolean
   grupoId: number
   tareaId: number
   /** EQB19.1 · Docente particular: «la materia» o «tus alumnos» en lugar de «grupo». */
@@ -53,6 +56,7 @@ export function PreguntasDeLaTarea({
     }
   }, [grupoId, tareaId, intento])
 
+  const Titulo = tituloH3 ? 'h3' : 'h4'
   const mostrarSeccion = Boolean(preguntas) || error
 
   // CM3: solo las que tienen clave (el servidor la da si la consigna sigue siendo la misma).
@@ -66,7 +70,7 @@ export function PreguntasDeLaTarea({
       </div>
       {mostrarSeccion && (
     <section aria-labelledby={`mas-erradas-${tareaId}`} className="mt-4 flex flex-col gap-2 border-t border-borde pt-4">
-      <h4 id={`mas-erradas-${tareaId}`} className="cuerpo-s font-bold text-texto">{T.titulo}</h4>
+      <Titulo id={`mas-erradas-${tareaId}`} className="cuerpo-s font-bold text-texto">{T.titulo}</Titulo>
       {error && (
         <div>
           <Boton variante="secundario" className="min-h-11" onClick={() => {
