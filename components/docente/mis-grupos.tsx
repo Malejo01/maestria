@@ -162,6 +162,8 @@ export function MisGrupos({
 
   return (
     <div className="flex flex-col gap-4">
+      {/* EQB35.1 · Ya leídos y sin ninguno abierto: «Mostrame dónde» avisa sin esperar la lista. */}
+      {todosLosAbiertos.length === 0 && <span hidden data-recorrido-vacio="lista-de-grupos" />}
       {/* EQB23.1 · La particular no crea cursos: ni botón ni hueco. */}
       {modalidad !== 'particular' && !crearEnElVacio && <div className="flex justify-end">{crearGrupo}</div>}
 

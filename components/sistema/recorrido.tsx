@@ -20,6 +20,7 @@ import {
   debeSeguirEsperando,
   SEGUNDOS_DE_ESPERA,
   selectorDelObjetivo,
+  selectorDelVacio,
   type EstadoDelRecorrido,
   type PasoDelRecorrido,
 } from '@/lib/recorrido'
@@ -167,6 +168,7 @@ function Globo({
       setElemento((anterior) => (anterior === encontrado ? anterior : encontrado))
       if (!encontrado) {
         setCaja(null)
+        if (document.querySelector(selectorDelVacio(paso.objetivo))) setEsperaTerminada(true)
         return
       }
       const r = encontrado.getBoundingClientRect()
