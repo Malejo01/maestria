@@ -83,7 +83,7 @@ describe('BZ2 · crearCurso', () => {
     ])
     await crearCurso('doc-1', 1, 5, 'X')
     const t = textos().find((x) => x.includes('INSERT INTO cursos_institucion'))!
-    expect(t).toContain("m.rol = 'docente'")
+    expect(t).toContain("m.rol IN ('docente', 'coordinacion')")
     expect(t).toContain('p.institucion_id = m.institucion_id')
     expect(t).toContain("p.nivel = 'Superior'")
     expect(t).toContain("p.estado = 'publicado'")
@@ -202,7 +202,7 @@ describe('BZ2 · cursoDelLink', () => {
     base([['FROM cursos_institucion c', [{ id: 4, nombre: 'Análisis I', docente_id: 'doc-1', programa_compartido_id: 5, institucion: 'Instituto Demo', docente: 'Ana Docente' }]]])
     expect(await cursoDelLink('demo', token)).toEqual({ id: 4, nombre: 'Análisis I', docenteId: 'doc-1', docente: 'Ana Docente', institucion: 'Instituto Demo', programaId: 5 })
     const t = textos()[0]
-    for (const c of ['c.cerrado_el IS NULL', 'c.revocado_el IS NULL', 'c.vence_el > NOW()', "m.rol = 'docente'", 'p.institucion_id = c.institucion_id', "p.nivel = 'Superior'", "p.estado = 'publicado'"]) expect(t).toContain(c)
+    for (const c of ['c.cerrado_el IS NULL', 'c.revocado_el IS NULL', 'c.vence_el > NOW()', "m.rol IN ('docente', 'coordinacion')", 'p.institucion_id = c.institucion_id', "p.nivel = 'Superior'", "p.estado = 'publicado'"]) expect(t).toContain(c)
     expect(t).not.toContain('portal_activo')
     expect(valores(0)).toContain(hashDelToken(token))
     expect(valores(0)).not.toContain(token)

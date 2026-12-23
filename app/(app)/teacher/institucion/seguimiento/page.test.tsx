@@ -126,6 +126,15 @@ describe('/teacher/institucion/seguimiento (BZ3)', () => {
     expect(esReal(await Pagina(props()))).toBe(false)
   })
 
+  it('E11: la coordinación que da clases ve SU curso con ?curso=, y sin él sigue el ejemplo', async () => {
+    m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect(esReal(await Pagina(props({ curso: '4' })))).toBe(true)
+    expect(m.leer).toHaveBeenCalledWith('doc-1', 4)
+    m.leer.mockClear()
+    expect(esReal(await Pagina(props()))).toBe(false)
+    expect(m.leer).not.toHaveBeenCalled()
+  })
+
   it('sin las llaves: como hoy (ni mira los cursos); una docente sin rol de coordinación, 404', async () => {
     m.disponibles.mockResolvedValue(false)
     await expect(Pagina(props())).rejects.toThrow('NEXT_NOT_FOUND')

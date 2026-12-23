@@ -8,7 +8,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { cursosDisponibles } from '@/lib/cursos-institucion-server'
-import { puedeVerLaCoordinacion } from '@/lib/instituciones'
+import { puedeDarCursos, puedeVerLaCoordinacion } from '@/lib/instituciones'
 import { miInstitucion } from '@/lib/instituciones-server'
 import { RUTA_COMO_DAS_CLASES } from '@/lib/navegacion'
 import { CURSOS_INSTITUTO, INSTITUCION, MI_CUENTA as T } from '@/lib/textos'
@@ -34,9 +34,9 @@ export default async function MiCuentaPage() {
     return null
   })
 
-  // BZ2: la docente de un instituto, con los cursos disponibles (las dos variables y la 076), ve «Cursos del instituto». Opcional como el de arriba.
+  // BZ2 y E11: la docente o la coordinación de un instituto, con los cursos disponibles (las dos variables y la 076), ve «Cursos del instituto». Opcional como el de arriba.
   const conCursos =
-    institucion?.rol === 'docente' &&
+    puedeDarCursos(institucion?.rol) &&
     (await cursosDisponibles().catch((error) => {
       captureRouteFailure(error, { endpoint: '/cuenta', operation: 'cursos-disponibles' })
       return false

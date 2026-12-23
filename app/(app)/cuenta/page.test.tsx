@@ -68,14 +68,23 @@ describe('/cuenta · BZ5 · «Cursos del instituto»', () => {
     expect(fila.textContent).toContain('Armá un curso con link para tus alumnos y mirá a quienes comparten su avance.')
   })
 
-  it('sin los cursos disponibles, o siendo coordinación, no hay fila', async () => {
+  it('E11: la coordinación ve las dos filas, la de la coordinación y la de sus cursos', async () => {
+    getTeacherViewer.mockResolvedValue(docente)
+    miInstitucion.mockResolvedValue({ id: 1, nombre: 'Instituto Demo', rol: 'coordinacion' })
+    cursosDisponibles.mockResolvedValue(true)
+    render(await MiCuentaPage())
+    expect(document.querySelector('a[href="/teacher/institucion"]')).not.toBeNull()
+    expect(document.querySelector('a[href="/teacher/institucion/cursos"]')).not.toBeNull()
+  })
+
+  it('sin los cursos disponibles, o sin instituto, no hay fila', async () => {
     getTeacherViewer.mockResolvedValue(docente)
     miInstitucion.mockResolvedValue({ id: 1, nombre: 'Instituto Demo', rol: 'docente' })
     render(await MiCuentaPage())
     expect(document.querySelector('a[href="/teacher/institucion/cursos"]')).toBeNull()
     cleanup()
     cursosDisponibles.mockResolvedValue(true)
-    miInstitucion.mockResolvedValue({ id: 1, nombre: 'Instituto Demo', rol: 'coordinacion' })
+    miInstitucion.mockResolvedValue(null)
     render(await MiCuentaPage())
     expect(document.querySelector('a[href="/teacher/institucion/cursos"]')).toBeNull()
   })
