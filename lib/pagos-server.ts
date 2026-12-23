@@ -8,7 +8,7 @@ import { acreditarPlan, marcarFundadora } from '@/lib/planes-server'
 import { acreditarPase, acreditarPaseDelInstituto, acreditarPaseHasta, esDelPilotoGratis, materiaParaElPase, pasesVigentes } from '@/lib/autodidacta-server'
 import { materiaDelUsuarioEsDeUnInstitutoActivo } from '@/lib/portal-institucion-server'
 import { leerCalendarioDeLaMateria } from '@/lib/instituciones-calendario-server'
-import { turnoVigenteOProximo } from '@/lib/instituciones-calendario'
+import { fechaDeCalendarioValida, turnoVigenteOProximo } from '@/lib/instituciones-calendario'
 import { alcanceDelPase, esAlcanceDeTodas, tipoDeTurnoDelAlcance, VARIABLE_DEL_PRECIO } from '@/lib/pases-del-instituto'
 import { diaIsoAR } from '@/lib/fecha-ar'
 import { linkDePago, type NivelPlan } from '@/lib/planes'
@@ -526,11 +526,16 @@ async function acreditarDesdePago(fila: Record<string, unknown>): Promise<void> 
         const escrito = await acreditarPaseDelInstituto({ userId, institucionId: Number(detalle.institucionId), alcance, turno: String(detalle.turno ?? ''), hasta: String(detalle.hasta ?? ''), pagoId: Number(fila.id) })
         if (!escrito) throw new Error(`Pago ${fila.id}: no se pudo acreditar el pase del instituto (${alcance})`)
       } else {
-        // Una materia: hasta el día que se le prometió al cobrar. Los pagos viejos sin `hasta`: examen + 7, calculado ahora. Sin turno y
-        // con esa fecha ya vencida al llegar el aviso, también: acreditarPase nunca deja vencido a quien pagó (hoy + 7 como mínimo).
-        const vencidoSinTurno = !detalle.turno && Boolean(detalle.hasta) && String(detalle.hasta) < diaIsoAR(new Date())
-        const conFecha = Boolean(detalle.hasta) && !vencidoSinTurno
-        const ok = !detalle.materia ? false : conFecha ? await acreditarPaseHasta(userId, Number(detalle.materia), String(detalle.hasta)) : await acreditarPase(userId, Number(detalle.materia))
+        // Una materia. Con turno: el día del turno que se pagó. Sin turno: la mayor entre la fecha prometida al cobrar (`hasta`, si es un
+        // día real) y la de acreditarPase al llegar el aviso (examen + 7 u hoy + 7). Las dos se escriben y queda la mayor (`GREATEST`):
+        // nunca menos de lo prometido ni menos que antes, aunque el aviso se demore o el examen se mueva.
+        const materia = detalle.materia ? Number(detalle.materia) : null
+        const conFecha = detalle.turno ? Boolean(detalle.hasta) : fechaDeCalendarioValida(detalle.hasta)
+        let ok = false
+        if (materia !== null) {
+          ok = conFecha ? await acreditarPaseHasta(userId, materia, String(detalle.hasta)) : await acreditarPase(userId, materia)
+          if (conFecha && !detalle.turno) ok = (await acreditarPase(userId, materia)) || ok
+        }
         // Como los de todas: un pase con fecha que no se pudo escribir deja el pago para reintentar y a la vista.
         if (!ok && conFecha && alcance === 'mesa_materia') throw new Error(`Pago ${fila.id}: no se pudo acreditar el pase de una materia por mesa`)
         if (!ok) {
