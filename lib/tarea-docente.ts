@@ -1,6 +1,6 @@
 import { esBorrador } from '@/lib/borrador-docente'
 import { fechaYHoraNumAR } from '@/lib/fecha-ar'
-import { MIS_TAREAS } from '@/lib/textos'
+import { MIS_TAREAS, type Vocabulario } from '@/lib/textos'
 import type { QuizConfig, TeacherQuiz } from '@/lib/types'
 
 /**
@@ -199,7 +199,7 @@ export function yaMandadaAlGrupo(mandadas: MandadaA[] | undefined, grupoId: numb
  * CG6 · «Mandada a 3.º B», «Mandada a 3 grupos: 3.º B, 2.º A y +1», «Mandada a 3 alumnos»; null si nunca se mandó (o no se sabe).
  * CG7c · Si TODAS las asignaciones todavía no abren, «Programada para el 21/12/26, 08:00, en …» (la más próxima).
  */
-export function lineaMandada(mandadas: MandadaA[] | undefined, ahora: Date = new Date()): string | null {
+export function lineaMandada(mandadas: MandadaA[] | undefined, ahora: Date = new Date(), v?: Vocabulario): string | null {
   if (!mandadas || mandadas.length === 0) return null
   // EQB1.3 · Del grupo oculto de una materia particular se dice a quiénes: el total es exacto (de la base) y los nombres, uno por destinatario.
   const ocultos = mandadas.filter((m) => m.oculto && (m.total ?? 0) > 0)
@@ -210,7 +210,7 @@ export function lineaMandada(mandadas: MandadaA[] | undefined, ahora: Date = new
   const aperturas = mandadas.map((m) => (m.desde ? new Date(m.desde) : null))
   const todasFuturas = aperturas.every((d) => d !== null && !Number.isNaN(d.getTime()) && d.getTime() > ahora.getTime())
   const proxima = todasFuturas ? aperturas.reduce((a, d) => (a && a.getTime() <= d!.getTime() ? a : d), null as Date | null) : null
-  return MIS_TAREAS.mandadaA(grupos, alumnos, proxima ? fechaYHoraNumAR(proxima) : null, deLaMateria)
+  return MIS_TAREAS.mandadaA(grupos, alumnos, proxima ? fechaYHoraNumAR(proxima) : null, deLaMateria, v)
 }
 
 /** EQB1.3 · Las tareas listas primero y los borradores (sin terminar) juntos al final; cada grupo conserva su orden. */

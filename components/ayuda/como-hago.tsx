@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { EVENTO_ABRIR_REPORTE } from '@/lib/algo-no-anduvo'
+import { ayudaEnModalidad } from '@/lib/ayuda'
 import { accionPorId, pasoDeLaAccion, respuestaEnModalidad, type AccionDeAyuda } from '@/lib/como-hago'
 import { iniciarRecorrido } from '@/lib/recorrido'
 import type { Modalidad } from '@/lib/modalidad'
@@ -143,7 +144,7 @@ export function ComoHago({ alIrAlLugar, alReportar, modalidad = null }: { alIrAl
               {estado.articulo && (
                 <Boton variante="secundario" asChild>
                   <Link href={`/ayuda/${estado.articulo.slug}`} onClick={alIrAlLugar}>
-                    {T.verGuia}: {estado.articulo.titulo}
+                    {T.verGuia}: {ayudaEnModalidad(estado.articulo.titulo, modalidad)}
                   </Link>
                 </Boton>
               )}

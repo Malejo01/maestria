@@ -1494,9 +1494,10 @@ export const COMPARTIR_TAREA = {
 } as const
 
 /** CG7c · «3 grupos» nombra los dos primeros y cuenta el resto: «3 grupos: 3.º B, 2.º A y +1». */
-function listaDeGrupos(grupos: string[]): string {
+function listaDeGrupos(grupos: string[], v: Vocabulario): string {
   const resto = grupos.length - 2
-  return `${contar(grupos.length, 'grupo', 'grupos')}: ${grupos.slice(0, 2).join(', ')}${resto > 0 ? ` y +${resto}` : ''}`
+  // EQB29.2 · El vocabulario va solo sobre el conteo, nunca sobre los nombres.
+  return `${v(contar(grupos.length, 'grupo', 'grupos'))}: ${grupos.slice(0, 2).join(', ')}${resto > 0 ? ` y +${resto}` : ''}`
 }
 
 export const MIS_TAREAS = {
@@ -1509,16 +1510,16 @@ export const MIS_TAREAS = {
   /** Mientras se lee: sin número. "(0)" sería afirmar algo que todavía no se sabe. */
   guardadasSinContar: 'Listas para mandar',
   /** EQB17.3 · La tarea cerró en todos los grupos a los que fue entera: los nombra igual que «Mandada a…». */
-  cerradaEn: (grupos: string[]) => `Cerrada en ${grupos.length === 1 ? grupos[0] : listaDeGrupos(grupos)}`,
+  cerradaEn: (grupos: string[], v: Vocabulario = vocabularioDe(null)) => `Cerrada en ${grupos.length === 1 ? grupos[0] : listaDeGrupos(grupos, v)}`,
   /** EQB17.3 · Cerrada y mandada a algunos alumnos: «en» no va con personas, se conserva a quiénes. */
   cerradaMandada: (mandada: string) => `Cerrada · ${mandada.charAt(0).toLowerCase()}${mandada.slice(1)}`,
   /** EQB26.2 · Particular: la tarea está en la materia y todavía no hay ningún alumno ni invitación que la reciba. */
   listaSinAlumnos: (materia: string) => `Lista en ${materia} · todavía sin alumnos`,
   /** CG6 · A quién se mandó la tarea, en una línea (sin contar entregas ni intentos). Nada si nunca se mandó. */
-  mandadaA: (grupos: string[], alumnos: number, programadaPara: string | null = null, deLaMateria: { total: number; nombres: string[] } | null = null): string | null => {
+  mandadaA: (grupos: string[], alumnos: number, programadaPara: string | null = null, deLaMateria: { total: number; nombres: string[] } | null = null, v: Vocabulario = vocabularioDe(null)): string | null => {
     const partes: string[] = []
     if (grupos.length === 1) partes.push(grupos[0])
-    else if (grupos.length > 1) partes.push(listaDeGrupos(grupos))
+    else if (grupos.length > 1) partes.push(listaDeGrupos(grupos, v))
     if (alumnos > 0) partes.push(contar(alumnos, 'alumno', 'alumnos'))
     // EQB1.3 · En la materia de una docente particular el grupo es oculto (se llama como la materia): con 1 o 2 destinatarios
     // se los nombra; con 3 o más se dice el total exacto (los nombres que llegan son pocos, no alcanzan para contar).
@@ -7247,6 +7248,18 @@ export function vocabularioDe(modalidad: 'particular' | 'curso' | null | undefin
   // Solo la palabra entera («grupo», «grupos»): «agrupar» y «grupal» no se tocan.
   return (texto) => texto.replace(/(?<![\p{L}])([Gg])rupo(s?)(?![\p{L}])/gu, (_, g: string, s: string) => `${g === 'G' ? 'C' : 'c'}urso${s}`)
 }
+
+/** EQB29.2 · Lo que lee quien da clases en un curso: el paso 2, el vacío de «Cursos» y el link del contador. */
+export const EMPEZAR_CON_UN_CURSO = {
+  paso: {
+    titulo: 'Creá tu curso',
+    detalle: 'Ponele nombre y pasales el link a tus alumnos.',
+    globo: 'Tocá este botón, ponele nombre a tu curso y pasales el link.',
+    sinObjetivo: 'Primero cargá tu temario (paso 1). Cuando lo tengas, acá aparece el botón para crear tu curso.',
+  },
+  vacioDeCursos: 'Creá tu primer curso y pasales el link.',
+  verQueIncluye: 'Ver qué incluye',
+} as const
 
 /** EQB27.3 · Mandar la tarea cuando no hay a quién: en curso habla del curso; la particular, como siempre. */
 export function detalleSinAlumnosAlMandar(modalidad: 'particular' | 'curso' | null | undefined): string {

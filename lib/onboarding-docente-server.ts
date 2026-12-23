@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
 import type { CursoAbierto } from '@/lib/agregar-alumno'
+import { leerModalidad } from '@/lib/modalidad-server'
 import { calcularOnboarding, contarTemas, type EstadoOnboarding } from '@/lib/onboarding-docente'
 
 export type OnboardingDocente = EstadoOnboarding
@@ -11,7 +12,7 @@ export type OnboardingDocente = EstadoOnboarding
  * grupo); no escribe nada. Lo de ejemplo (V2) y la materia personal (E1) no cuentan.
  */
 export async function leerOnboardingDocente(teacherId: string): Promise<OnboardingDocente> {
-  const [programas, grupos, aprobadas] = await Promise.all([
+  const [programas, grupos, aprobadas, modalidad] = await Promise.all([
     sql`
       SELECT id, units
       FROM teacher_programs
@@ -41,6 +42,7 @@ export async function leerOnboardingDocente(teacherId: string): Promise<Onboardi
         AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
         AND NOT EXISTS (SELECT 1 FROM teacher_programs p WHERE p.id = q.teacher_program_id AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false))
     ` as unknown as Promise<{ total: number }[]>,
+    leerModalidad(teacherId),
   ])
 
   const suma = (campo: 'alumnos' | 'invitados' | 'tareas_mandadas' | 'intentos') =>
@@ -50,6 +52,7 @@ export async function leerOnboardingDocente(teacherId: string): Promise<Onboardi
     materias: programas.length,
     temas: programas.reduce((total, programa) => total + contarTemas(programa.units), 0),
     alumnos: suma('alumnos') + suma('invitados'),
+    cursoCreado: modalidad === 'curso' && grupos.length > 0,
     tareasAprobadas: Number(aprobadas[0]?.total ?? 0),
     tareasMandadas: suma('tareas_mandadas'),
     intentos: suma('intentos'),

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { GUIAS, GUIAS_PARA_BUSCAR, ordenarGuias, parsearGuia } from './ayuda'
+import { guiaEnModalidad, GUIAS, GUIAS_PARA_BUSCAR, ordenarGuias, parsearGuia } from './ayuda'
 
 const guia = `---
 titulo: Probar
@@ -115,5 +115,17 @@ describe('GUIAS_PARA_BUSCAR (AT1)', () => {
       expect(g.titulo).toBe(leida.titulo)
       expect(g.resumen).toBe(leida.resumen)
     }
+  })
+})
+
+describe('EQB29.2 · la ayuda en modalidad curso', () => {
+  const leida = parsearGuia('---\ntitulo: Grupos y alumnos\nresumen: Se suman al grupo.\naccion: /teacher?vista=grupos\naccionTexto: Ir a Grupos\n---\nAbrí tu grupo. Ver /ayuda/grupos-y-alumnos.\n\n![El grupo](/ayuda/grupo.png)', 'grupos-y-alumnos')!
+  it('curso: títulos, resumen, botón, cuerpo y leyenda; los links no cambian', () => {
+    const g = guiaEnModalidad(leida, 'curso')
+    expect(g).toMatchObject({ titulo: 'Cursos y alumnos', resumen: 'Se suman al curso.', accionTexto: 'Ir a Cursos', accion: '/teacher?vista=grupos' })
+    expect(g.partes).toEqual([{ tipo: 'texto', markdown: 'Abrí tu curso. Ver /ayuda/grupos-y-alumnos.' }, { tipo: 'imagen', alt: 'El curso', src: '/ayuda/grupo.png' }])
+  })
+  it.each(['particular', null] as const)('%s: como está escrita', (m) => {
+    expect(guiaEnModalidad(leida, m)).toEqual(leida)
   })
 })

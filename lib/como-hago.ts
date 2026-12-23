@@ -10,7 +10,7 @@
  * Todo es puro. Los artículos (content/ayuda) llegan por parámetro: los lee
  * lib/ayuda-server.ts.
  */
-import { esGuia, GUIAS_PARA_BUSCAR, type GuiaLeida } from '@/lib/ayuda'
+import { ayudaEnModalidad, esGuia, type GuiaLeida } from '@/lib/ayuda'
 import type { Modalidad } from '@/lib/modalidad'
 import { COMO_HAGO_POR_MODALIDAD as PM, vocabularioDe } from '@/lib/textos'
 import type { PasoDelRecorrido } from '@/lib/recorrido'
@@ -277,19 +277,11 @@ function enModalidad(accion: AccionDeAyuda, modalidad: Modalidad | null): Accion
   }
 }
 
-/** Lo que no se traduce: los títulos de las guías (tienen que coincidir con la guía) y sus links. */
-const SIN_TRADUCIR = new RegExp(`(${[...GUIAS_PARA_BUSCAR.map((g) => g.titulo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '/ayuda/[\\w-]+'].join('|')})`)
-
-/** EQB28.3b · La respuesta de la IA como la lee quien pregunta. */
+/** EQB28.3b · La respuesta de la IA como la lee quien pregunta. Los títulos de guía se traducen como se ven en `/ayuda` (EQB29.2). */
 export function respuestaEnModalidad(respuesta: string, modalidad: Modalidad | null): string {
   if (modalidad !== 'curso') return respuesta
-  const v = vocabularioDe(modalidad)
   return (
-    respuesta
-      // Con un grupo de captura, `split` deja lo protegido en las posiciones impares.
-      .split(SIN_TRADUCIR)
-      .map((parte, i) => (i % 2 ? parte : v(parte)))
-      .join('')
+    ayudaEnModalidad(respuesta, modalidad)
       // La IA puede nombrar las dos formas por su cuenta: al traducir quedan repetidas.
       .replace(/(«[^»]+»)(?: \(o \1[^)]*\)| o \1)/g, '$1')
       .replace(/(?<![\p{L}])([Cc]ursos?) o \1(?![\p{L}])/giu, '$1')
