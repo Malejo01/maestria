@@ -32,7 +32,7 @@ export type FormularioDeAlta = {
   preparacion: Preparacion
 }
 
-export type CampoDelAlta = 'nombre' | 'nivel' | 'grado' | 'materia' | 'preparacion' | 'fecha'
+export type CampoDelAlta = 'nombre' | 'nivel' | 'grado' | 'materia' | 'curso' | 'preparacion' | 'fecha'
 
 export type DatosDeAlta = {
   nombre: string
@@ -69,6 +69,18 @@ export function ordenarMaterias(
 /** El id si hay exactamente una materia; con más o ninguna, null (nada preseleccionado). */
 export function materiaInicial(materias: readonly MateriaDelDocente[]): number | null {
   return materias.length === 1 ? materias[0].id : null
+}
+
+/** EQB28.1 · Un curso abierto de la docente, para elegir a cuál se suma el alumno. */
+export type CursoAbierto = { id: number; nombre: string; materiaId: number }
+
+/**
+ * EQB28.1 · El curso al que va el alumno, entre los abiertos de la materia elegida. Con dos o más hay que elegirlo; uno que no
+ * está entre ellos (ajeno o cerrado) no vale. `id` null: no hay nada que elegir.
+ */
+export function revisarCurso(deLaMateria: readonly { id: number }[], elegido: number | null): { ok: true; id: number | null } | { ok: false; error: string } {
+  if (elegido !== null) return deLaMateria.some((c) => c.id === elegido) ? { ok: true, id: elegido } : { ok: false, error: E.cursoNoDisponible }
+  return deLaMateria.length >= 2 ? { ok: false, error: E.curso } : { ok: true, id: null }
 }
 
 export function validarAlta(

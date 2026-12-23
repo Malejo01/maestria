@@ -669,6 +669,8 @@ export const AGREGAR_ALUMNO = {
     otraNombre: { etiqueta: 'Nombre de la materia', ejemplo: 'Física' },
     otraAyuda: 'La dejamos creada sin programa. Después lo subís.',
   },
+  /** EQB28.1 · Sólo cuando la materia tiene dos o más cursos abiertos. */
+  curso: { etiqueta: 'Curso', elegir: 'Elegí el curso' },
   nivel: { etiqueta: 'Nivel' },
   grado: { etiqueta: 'Año', elegir: 'Elegí el año' },
   /** AE2 · Los errores del formulario, cada uno en su campo. */
@@ -677,6 +679,8 @@ export const AGREGAR_ALUMNO = {
     nivel: 'Elegí el nivel.',
     grado: 'Elegí el año.',
     materia: 'Elegí la materia.',
+    curso: 'Elegí el curso.',
+    cursoNoDisponible: 'Ese curso no está disponible. Elegí otro.',
     materiaNombre: 'Escribí el nombre de la materia.',
     materiaNombreLargo: (max: number) => `El nombre de la materia puede tener hasta ${contar(max, 'carácter', 'caracteres')}.`,
     preparacionOtro: 'Contanos qué prepara.',
@@ -1388,6 +1392,8 @@ export const COMPARTIR_TAREA = {
     /** AS8: la materia todavía no tiene a nadie: se entra por el link. */
     detalleSinAlumnos: 'Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.',
     preparando: 'Preparando el grupo…',
+    /** EQB28.1 · Con dos o más abiertos no se elige solo: el botón espera. */
+    elegirGrupo: 'Elegí el grupo',
     /** EQB26.2 · Todavía no llegó el plan: no se sabe si es un grupo o una materia. */
     preparandoSinModalidad: 'Preparando el envío…',
     /** EQB16.2 · Decisión 20: lo mismo para la docente particular. */

@@ -1140,3 +1140,48 @@ describe('ShareQuizDialog · EQB26.2', () => {
     expect(screen.getByText(`Va para tu materia M. Después te damos el link y un mensaje para ${final}`)).toBeTruthy()
   })
 })
+
+/** EQB28.1 · Con dos cursos o más abiertos, la app no elige por la docente. */
+describe('ShareQuizDialog · EQB28.1: elegir el curso', () => {
+  const A = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const B = { id: 5, name: '3.º B', join_code: 'DEF', status: 'open', teacher_program_id: 3, member_count: 0 }
+  const montar = (grupos: unknown[], grupoInicial?: number) => {
+    const f = vi.fn(async (url: string) => {
+      const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+      if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+      if (url === '/api/teacher/classrooms') return json({ classrooms: grupos })
+      if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+      return json({ ok: true })
+    })
+    vi.stubGlobal('fetch', f)
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} grupoInicial={grupoInicial} />)
+    return f
+  }
+  const boton = async () => (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+  const curso = (nombre: RegExp) => screen.getByRole('button', { name: nombre })
+
+  it('2 cursos: ninguno elegido, «Mandar la tarea» deshabilitado con «Elegí el curso»; al elegir se habilita', async () => {
+    montar([B, A])
+    const mandar = await boton()
+    expect(mandar.disabled).toBe(true)
+    expect(screen.getByText('Elegí el curso')).toBeTruthy()
+    expect(curso(/3\.º A/).getAttribute('aria-pressed')).toBe('false')
+    expect(curso(/3\.º B/).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(curso(/3\.º A/))
+    await waitFor(async () => expect((await boton()).disabled).toBe(false))
+    expect(curso(/3\.º A/).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByText('Elegí el curso')).toBeNull()
+  })
+
+  it('desde un curso, ese curso viene elegido', async () => {
+    montar([B, A], 4)
+    await waitFor(async () => expect((await boton()).disabled).toBe(false))
+    expect(curso(/3\.º A/).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('un curso de otra materia o cerrado no cuenta: con uno solo abierto, como antes', async () => {
+    montar([A, { ...B, status: 'closed' }, { ...B, id: 6, teacher_program_id: 99 }])
+    await waitFor(async () => expect((await boton()).disabled).toBe(false))
+    expect(screen.queryByText('Elegí el curso')).toBeNull()
+  })
+})

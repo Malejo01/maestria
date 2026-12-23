@@ -110,6 +110,8 @@ function ShareQuizDialogConEstado({
   const modalidadDelDialogo = planCargado ? (planDelDocente?.plan?.modalidad === 'particular' ? 'particular' : 'curso') : null
   const [grupos, setGrupos] = useState<Grupo[] | null>(null)
   const [grupoId, setGrupoId] = useState<number | null>(null)
+  // EQB28.1 · El curso desde el que se abrió, fijo por apertura: que la URL cambie con el diálogo abierto no borra lo elegido.
+  const [grupoDeLaApertura] = useState(grupoInicial)
   // EQB23.2 · null: todavía no se sabe (o no se pudo leer); [] es «no hay ningún alumno ni invitación en la materia».
   const [alumnos, setAlumnos] = useState<{ nombre: string }[] | null>(null)
   // CG7c · null: no tocó el desplegable (se abre solo si hay aviso de «Ya está en…»); true/false: lo que eligió.
@@ -205,7 +207,8 @@ function ShareQuizDialogConEstado({
 
         if (!vigente()) return
         setGrupos(deLaMateria)
-        const elegido = deLaMateria.find((g) => g.id === grupoInicial) ?? deLaMateria[0]
+        // EQB28.1 · Con dos o más abiertos y sin venir de uno, no se elige por la docente.
+        const elegido = deLaMateria.find((g) => g.id === grupoDeLaApertura) ?? (deLaMateria.length === 1 ? deLaMateria[0] : null)
         setGrupoId(elegido?.id ?? null)
         setAlumnos(listado ? deEstaMateria.map((alumno) => ({ nombre: alumno.nombre })) : null)
       } catch {
@@ -215,7 +218,7 @@ function ShareQuizDialogConEstado({
         }
       }
     },
-    [materiaId, grupoInicial],
+    [materiaId, grupoDeLaApertura],
   )
   useCargaInicial(preparar, { activo: open && Boolean(materiaId) })
 
@@ -543,6 +546,17 @@ function ShareQuizDialogConEstado({
                   ))}
                 </div>
               </fieldset>
+            )}
+
+            {grupos && grupos.length > 1 && !grupo && (
+              <div className="sticky -bottom-6 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3" data-pie-de-mandar>
+                <Boton ancho disabled aria-describedby={`${id}-sin-grupo`}>
+                  {T.mandar.boton}
+                </Boton>
+                <p id={`${id}-sin-grupo`} role="status" className="nota text-texto-suave">
+                  {v(T.mandar.elegirGrupo)}
+                </p>
+              </div>
             )}
 
             {grupo && (

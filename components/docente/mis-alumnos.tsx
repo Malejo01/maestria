@@ -30,7 +30,8 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { haceCuanto, nuncaRespondieron, temaCorto, type FilaAlumno } from '@/lib/alumnos-docente'
-import type { MisAlumnos as Datos } from '@/lib/alumnos-docente-server'
+import type { MisAlumnos as ListaDeAlumnos } from '@/lib/alumnos-docente-server'
+import type { CursoAbierto } from '@/lib/agregar-alumno'
 import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
@@ -43,6 +44,8 @@ import { cn } from '@/lib/utils'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { AccionesDelLink } from '@/components/docente/acciones-del-link'
+
+type Datos = ListaDeAlumnos & { cursos?: CursoAbierto[] }
 
 type Vista = 'lista' | 'planilla'
 type Orden = 'reciente' | 'examen'
@@ -434,6 +437,7 @@ export function MisAlumnos({
           onCambiar={onAgregarCambia}
           materias={materias}
           hayLa051={hayLa051}
+          cursos={particular ? undefined : datos?.cursos}
           alAgregar={releerTrasCambio}
         />
       )}

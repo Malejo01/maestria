@@ -7,6 +7,7 @@ import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { listaEnFrase } from '@/lib/elegir-alumnos'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { useSearchParams } from 'next/navigation'
+import { idPositivoDeConsulta } from '@/lib/id-valido'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
 import { tituloDeUnidad } from '@/lib/nombre-de-unidad'
@@ -607,6 +608,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         onExportMoodle={handleExportPendingShare}
         isExporting={isExportingMoodle}
         quiz={pendingSharedQuiz}
+        // EQB28.1: `&grupo=` llega del curso desde el que se pidió armar; el diálogo ignora el que no sea de la materia o esté cerrado.
+        grupoInicial={idPositivoDeConsulta(parametrosDeLaUrl?.get('grupo'))}
         // EQB16.2b: la tarea recién armada no trae «mandadas»; volver a mandarla a ciegas borraría fechas e intentos.
         leerSiYaEsta
       />

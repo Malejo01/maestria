@@ -397,13 +397,15 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
     setTareaParaAlumno(alumnoValidado && materiaDesdeLaUrl ? { userId: alumnoValidado.userId, nombre: alumnoValidado.nombre, materiaId: materiaDesdeLaUrl } : null)
   }, [alumnoValidado, materiaDesdeLaUrl, setTareaParaAlumno])
   // CE2: al mandarse la tarea, la URL deja de pedir ese alumno y esos temas: la próxima que se arme no sale marcada ni con el cartel.
-  const hayPedidoEnLaUrl = Boolean(alumnoDeLaUrl) || temasDesdeLaUrl.length > 0
+  // EQB28.1: el curso (`&grupo=`) también es de este pedido; la próxima tarea no lo hereda.
+  const hayPedidoEnLaUrl = Boolean(alumnoDeLaUrl) || temasDesdeLaUrl.length > 0 || (armarDesdeLaUrl && parametros.has('grupo'))
   useEffect(() => {
     if (!hayPedidoEnLaUrl) return
     const alMandar = () => {
       const resto = new URLSearchParams(window.location.search)
       resto.delete('alumno')
       resto.delete('temas')
+      resto.delete('grupo')
       router.replace(`/teacher?${resto.toString()}`)
     }
     window.addEventListener(EVENTO_TAREA_MANDADA, alMandar)
