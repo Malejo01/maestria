@@ -1519,7 +1519,7 @@ export const MIS_TAREAS = {
   /** EQB26.2 · Particular: la tarea está en la materia y todavía no hay ningún alumno ni invitación que la reciba. */
   listaSinAlumnos: (materia: string) => `Lista en ${materia} · todavía sin alumnos`,
   /** CG6 · A quién se mandó la tarea, en una línea (sin contar entregas ni intentos). Nada si nunca se mandó. */
-  mandadaA: (grupos: string[], alumnos: number, programadaPara: string | null = null, deLaMateria: { total: number; nombres: string[] } | null = null, v: Vocabulario = vocabularioDe(null)): string | null => {
+  mandadaA: (grupos: string[], alumnos: number, programadaPara: string | null = null, deLaMateria: { total: number; nombres: string[] } | null = null, v: Vocabulario = vocabularioDe(null), ausentes = 0): string | null => {
     const partes: string[] = []
     if (grupos.length === 1) partes.push(grupos[0])
     else if (grupos.length > 1) partes.push(listaDeGrupos(grupos, v))
@@ -1532,10 +1532,13 @@ export const MIS_TAREAS = {
       else if (total === 2 && quienes.length === 2) partes.push(`${quienes[0]} y ${quienes[1]}`)
       else partes.push(contar(total, 'alumno', 'alumnos'))
     }
+    // EQB38.1 · Los que ya no están en el grupo no se cuentan como si la fueran a ver.
+    const soloAusentes = partes.length === 0 && ausentes > 0
+    if (ausentes > 0) partes.push(ausentes === 1 ? 'un alumno que ya no está' : `${ausentes} alumnos que ya no están`)
     if (partes.length === 0) return null
     const destino = partes.join(' y a ')
     // CG7c · Una tarea que todavía no abre no está «mandada» a nadie que la pueda ver: se dice cuándo abre.
-    return programadaPara ? `Programada para el ${programadaPara}, en ${destino}` : `Mandada a ${destino}`
+    return programadaPara ? `Programada para el ${programadaPara}, ${soloAusentes ? 'para' : 'en'} ${destino}` : `Mandada a ${destino}`
   },
   hechasSinContar: 'Las que probé yo',
   /** EQB1.2 · En la tarjeta de una tarea mandada: lleva a la planilla «Quién hizo». */

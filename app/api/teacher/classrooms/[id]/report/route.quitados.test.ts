@@ -74,6 +74,11 @@ describe('report · entregas de quien ya no está en el grupo (EQB36.3)', () => 
     expect(tareasParaImprimir(assignments, 1, new Date(), true).map((f) => f[0])).toEqual(['T10', 'T12', 'T13'])
   })
 
+  it('EQB38.1 · dice cuántos destinatarios se eligieron, estén o no', async () => {
+    const { assignments } = await leer()
+    expect(assignments.map((a: { destinatariosElegidos: number | null }) => a.destinatariosElegidos)).toEqual([null, 1, 1, 2, 1])
+  })
+
   it('EQB36.3d · los temas, del grupo y con las sueltas, tampoco cuentan a quien ya no está', async () => {
     const { topics, topicsConSueltas, summary } = await leer()
     for (const temas of [topics, topicsConSueltas]) expect(temas[0]).toMatchObject({ total: 3, correct: 3, accuracy: 1, studentCount: 1 })

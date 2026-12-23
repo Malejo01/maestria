@@ -26,6 +26,8 @@ const LAURA = 'eqb-laura-1'
 const MONICA = 'eqb-monica-2'
 const PREFIJO_ALUMNOS = 'eqb-alumno-'
 const NOTA_APRUEBA = 6
+/** EQB38.1 · Solo letras y números que acepta el alta (lib/classrooms.ts): sin I, O, 0 ni 1. */
+export const CODIGOS_DEL_SEED = { laura: 'EQBLA2', monica: 'EQBMN2' } as const
 
 type Fila = Record<string, unknown>
 type Pregunta = Record<string, unknown>
@@ -388,7 +390,7 @@ async function main() {
     { id: 'eqb-u3', name: 'Unidad 3: Proporcionalidad y porcentajes', topics: temasL.slice(4, 6) },
     { id: 'eqb-u4', name: 'Unidad 4: Geometría', topics: temasL.slice(6, 8) },
   ])
-  const CODIGO_L = 'EQBLA2'
+  const CODIGO_L = CODIGOS_DEL_SEED.laura
   const grupoL = await crearGrupo(LAURA, materiaL, 'EQB 2.º A', CODIGO_L)
 
   const alumnosL = Array.from({ length: 24 }, (_, i) => ({ id: idDelAlumno(i), nombre: nombreDelAlumno(i), conCuenta: i % 2 === 0 }))
@@ -498,7 +500,7 @@ async function main() {
   const temasM: Tema[] = [{ id: 'eqb-m-t1', name: 'Gramática básica' }, { id: 'eqb-m-t2', name: 'El cuento' }]
   const MATERIA_M = 'EQB Lengua 1.º año'
   const materiaM = await crearMateria(MONICA, MATERIA_M, '1er Año', [{ id: 'eqb-m-u1', name: 'Unidad 1: Lengua y literatura', topics: temasM }])
-  const CODIGO_M = 'EQBMO2'
+  const CODIGO_M = CODIGOS_DEL_SEED.monica
   const grupoM = await crearGrupo(MONICA, materiaM, MATERIA_M, CODIGO_M)
   const pM = preguntasDeMonica(temasM)
 

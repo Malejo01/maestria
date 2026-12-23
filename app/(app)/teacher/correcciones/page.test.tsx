@@ -5,13 +5,20 @@ const m = vi.hoisted(() => ({ ensayos: vi.fn(async () => ({ disponible: true, en
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'doc' }) }))
 vi.mock('@/lib/correcciones-server', () => ({ ensayosParaCorregir: m.ensayos }))
 vi.mock('@/lib/cortas-revisadas-server', () => ({ cortasParaRevisar: m.cortas }))
+vi.mock('@/components/docente/correcciones', () => ({ Correcciones: () => <div>lista-de-largas</div> }))
+vi.mock('@/components/docente/cortas-para-revisar', () => ({ CortasParaRevisar: () => <div>lista-de-cortas</div> }))
+vi.mock('@/components/docente/filtro-de-revision', () => ({ FiltroDeRevision: () => null }))
+vi.mock('@/components/docente/preguntas-erradas', () => ({ PreguntasErradas: () => null }))
+vi.mock('@/components/docente/pestanas-de-tareas', () => ({ PestanasDeTareas: () => null }))
 vi.mock('@/lib/revision-del-alumno-server', () => ({
-  intentosDelAlumnoEnLaTarea: async () => ({ intentos: new Set(), alumno: null, tarea: null }),
+  intentosDelAlumnoEnLaTarea: async () => ({ intentos: new Set([1]), alumno: null, tarea: null }),
   preguntasErradasDelAlumno: async () => [],
   repasoDeLaTarea: async () => null,
 }))
 
 import CorreccionesPage from './page'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { ENSAYO } from '@/lib/textos'
 
 describe('EQB37.2 · /teacher/correcciones', () => {
   it('con ?alumno=&tarea= filtra en la consulta', async () => {
@@ -25,5 +32,29 @@ describe('EQB37.2 · /teacher/correcciones', () => {
     await CorreccionesPage({ searchParams: Promise.resolve({}) })
     expect(m.ensayos).toHaveBeenLastCalledWith('doc', null)
     expect(m.cortas).toHaveBeenLastCalledWith('doc', null)
+  })
+})
+
+describe('EQB38.1 · con filtro y sin largas, lo primero son las cortas', () => {
+  const pintar = async (searchParams: Record<string, string>) => renderToStaticMarkup(await CorreccionesPage({ searchParams: Promise.resolve(searchParams) }))
+
+  it('no muestra la sección vacía de largas', async () => {
+    m.cortas.mockResolvedValueOnce([{ intentoId: 1 }] as never)
+    const html = await pintar({ alumno: 'nadia', tarea: '77' })
+    expect(html).toContain('lista-de-cortas')
+    expect(html).not.toContain(ENSAYO.correcciones.vacio)
+    expect(html).not.toContain('lista-de-largas')
+  })
+
+  it('tampoco el «todavía no disponible»', async () => {
+    m.ensayos.mockResolvedValueOnce({ disponible: false, ensayos: [] })
+    m.cortas.mockResolvedValueOnce([{ intentoId: 1 }] as never)
+    expect(await pintar({ alumno: 'nadia', tarea: '77' })).not.toContain(ENSAYO.correcciones.noDisponible)
+  })
+
+  it('con largas las muestra, y sin filtro queda como antes', async () => {
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [{ intentoId: 1 }] as never })
+    expect(await pintar({ alumno: 'nadia', tarea: '77' })).toContain('lista-de-largas')
+    expect(await pintar({})).toContain('lista-de-largas')
   })
 })

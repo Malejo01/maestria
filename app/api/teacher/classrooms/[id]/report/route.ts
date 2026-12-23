@@ -447,6 +447,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           // AD3a: para varios alumnos elegidos (no es «individual»: no tiene un solo destinatario).
           deVarios: esDeVarios(destinatario),
           destinatariosTotal: esDeVarios(destinatario) ? cantidadDeDestinatarios(destinatario, students) : null,
+          // EQB38.1: cuántos se eligieron, sigan o no. Una para uno solo se guarda como lista: esto da el singular.
+          destinatariosElegidos: individual ? 1 : esDeVarios(destinatario) ? (destinatario.lista ? destinatario.lista.userIds.length + destinatario.lista.invitacionIds.length : 0) : null,
           destinatario: individual ? (row.destinatario ? String(row.destinatario) : null) : null,
           attemptCount: Number(row.attempt_count),
           averageScore: row.average_score === null ? null : Number(row.average_score),

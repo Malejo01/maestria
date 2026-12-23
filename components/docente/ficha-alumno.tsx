@@ -535,7 +535,8 @@ function PlanillaDeIntentos({ intentos, userId }: { intentos: Ficha['intentos'];
                 <td className="hidden py-3 pr-3 align-top text-texto-suave sm:table-cell">
                   <TemasDeIntento temas={temas} />
                 </td>
-                <td className="whitespace-nowrap py-3 align-top tabular-nums text-texto">
+                {/* EQB38.1: a 390 el borde de foco del link (4 px) quedaba cortado contra el borde de la tabla; y la celda puede partir líneas. */}
+                <td className="py-3 pr-1 align-top tabular-nums text-texto sm:whitespace-nowrap">
                   {/* EQB36.1b: sin nada calificado no se dice «0 de 0»; en una tarea, falta que la corrija. */}
                   {intento.calificadas > 0 || intento.sinCalificar === 0 ? (
                     T.temas.aciertos(intento.correctas, intento.calificadas)

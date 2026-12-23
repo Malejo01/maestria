@@ -847,3 +847,17 @@ describe('TareasDelGrupo · EQB36.3c: el alumno ya no está, pero la tarea se pu
     expect(screen.getByText('Los alumnos ya no están.')).toBeTruthy()
   })
 })
+
+describe('TareasDelGrupo · EQB38.1: mandada a una sola persona que ya no está, en singular', () => {
+  const unaSola = (elegidos: number) => tarea(10, { deVarios: true, destinatariosElegidos: elegidos, submittedCount: 0, pendingCount: 0, attemptCount: 0, averageScore: null, sinDestinatariosActivos: true })
+
+  it.each([
+    [1, false, 'El alumno ya no está en el curso.'],
+    [1, true, 'El alumno ya no está.'],
+    [2, false, 'Los alumnos ya no están en el curso.'],
+    [2, true, 'Los alumnos ya no están.'],
+  ])('con %i elegido(s), particular=%s', (elegidos, particular, texto) => {
+    render(<TareasDelGrupo grupoId={4} tareas={[unaSola(elegidos)]} alCambiar={vi.fn()} vocabulario={vocabularioDe('curso')} particular={particular} />)
+    expect(screen.getByText(texto)).toBeTruthy()
+  })
+})
