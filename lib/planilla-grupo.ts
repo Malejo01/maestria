@@ -16,6 +16,8 @@ export interface FilaDePlanilla {
   nombre: string
   /** AK3 · Tareas hechas (sin diagnósticos ni práctica). */
   resueltos: number
+  /** EQB27.3b · Intentos de cualquier tipo (un diagnóstico también es responder). Sin el dato, deciden tareas y práctica. */
+  intentos?: number
   /** AK3 · Ejercicios de práctica (sin tarea): no tienen nota. */
   practica?: number
   /** AK3 · Nota de tareas (mejor intento de cada una). */
@@ -115,7 +117,7 @@ export function pasaElFiltro(fila: FilaDePlanilla, filtro: Filtro): boolean {
     case 'todos':
       return true
     case 'nada':
-      return fila.resueltos === 0 && (fila.practica ?? 0) === 0
+      return fila.resueltos === 0 && (fila.practica ?? 0) === 0 && (fila.intentos ?? 0) === 0
     case 'debajo':
       return fila.promedio !== null && fila.promedio < NOTA_DE_APROBACION
     case 'flojos':

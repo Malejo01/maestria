@@ -44,11 +44,14 @@ export function InformeParaImprimir({
 
   const planilla = useMemo(() => {
     if (!informe) return null
-    const visibles = filasVisibles(filasDelGrupo(informe.students), estado).map((f) => f.alumno)
+    const visibles = filasVisibles(filasDelGrupo(informe.students, informe.invitados), estado).map((f) => f.alumno)
     return filasDelCsv(visibles)
   }, [informe, estado])
 
   const hoy = fechaLargaConAnioAR(new Date())
+  // EQB27.3b · Como en la pantalla: quien todavía no entró también es alumno del grupo.
+  const invitados = informe?.invitados?.length ?? 0
+  const alumnos = (informe?.summary?.studentCount ?? informe?.students.length ?? 0) + invitados
   const filtro = descripcionDelEstado(estado)
 
   return (
@@ -78,7 +81,7 @@ export function InformeParaImprimir({
             <p className="nota mt-1 text-texto-suave">
               {T.fecha(hoy)}
               {informe.summary &&
-                ` · ${T.resumen(informe.summary.studentCount, formatScore(informe.summary.groupAverage), informe.summary.tareasEntregadas ?? 0)}`}
+                ` · ${T.resumen(alumnos, formatScore(informe.summary.groupAverage), informe.summary.tareasEntregadas ?? 0)}`}
             </p>
           </header>
 
@@ -103,12 +106,12 @@ export function InformeParaImprimir({
 
           <section className="flex flex-col gap-2 break-inside-avoid">
             <h2 className="titulo-m break-after-avoid">{T.tareas}</h2>
-            {tareasParaImprimir(informe.assignments, informe.summary?.studentCount ?? informe.students.length).length === 0 ? (
+            {tareasParaImprimir(informe.assignments, alumnos).length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinTareas}</p>
             ) : (
               <Tabla
                 etiqueta={T.tareas}
-                filas={[[...T.tareasColumnas], ...tareasParaImprimir(informe.assignments, informe.summary?.studentCount ?? informe.students.length)]}
+                filas={[[...T.tareasColumnas], ...tareasParaImprimir(informe.assignments, alumnos)]}
               />
             )}
           </section>

@@ -68,11 +68,16 @@ describe('planilla del grupo · invitados', () => {
     expect(screen.queryByRole('button', { name: new RegExp(ONBOARDING_DOCENTE.link.copiar) })).toBeNull()
   })
 
-  it('el CSV baja también a los invitados, sin nota', () => {
+  it('«No respondieron nada» no cuenta a quien sí respondió (un diagnóstico), igual que «Sin actividad»', () => {
+    dibujar([{ ...entro, attemptCount: 1 }])
+    expect(screen.getByRole('button', { name: T.filtros.nada(2) })).toBeTruthy()
+  })
+
+  it('el CSV dice «Todavía no entró» y deja vacías las columnas de números', () => {
     const filas = filasDelGrupo([entro], invitados)
     expect(filas).toHaveLength(3)
     const csv = filasDelCsv(filas.map((f) => f.alumno))
     expect(csv.map((f) => f[0])).toEqual([T.columnas[0], 'Carla Prueba', 'Ana Prueba', 'Bruno Prueba'])
-    expect(csv[2][3]).toBe('')
+    expect(csv[2]).toEqual(['Ana Prueba', MIS_ALUMNOS.todaviaNoEntro, ...Array(T.columnas.length - 2).fill('')])
   })
 })

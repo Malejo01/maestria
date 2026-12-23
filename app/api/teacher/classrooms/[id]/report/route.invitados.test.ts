@@ -53,6 +53,8 @@ describe('report · pendingCount con invitados (AT3)', () => {
     // Para varios (sólo Ana, que entregó): nadie falta, los invitados no cuentan.
     expect((porId.get(11) as { pendingCount: number }).pendingCount).toBe(0)
     expect(summary.invitedCount).toBe(2)
+    // EQB27.3b: Beto, que no hizo nada, y los dos invitados: lo mismo que el filtro «No respondieron nada».
+    expect(summary.inactiveCount).toBe(3)
   })
 
   it('si la lectura de invitados falla, vuelve al conteo de antes', async () => {

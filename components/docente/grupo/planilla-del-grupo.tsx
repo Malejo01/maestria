@@ -77,11 +77,16 @@ export function encabezadosDeTareas(columnas: TareaDelInforme[]): string[] {
  * Las filas del CSV, en el orden en que se ven. EQB4.2: después de las columnas de siempre, una por tarea con la mejor
  * nota del alumno (vacía si no la hizo), para no correr las que ya estaban.
  */
-export function filasDelCsv(alumnos: AlumnoDelInforme[], tareas: TareaDelInforme[] = []): string[][] {
+export function filasDelCsv(alumnos: (AlumnoDelInforme & { sinEntrar?: boolean })[], tareas: TareaDelInforme[] = []): string[][] {
   const columnas = tareasConColumna(tareas)
   return [
     [...T.columnas, ...encabezadosDeTareas(columnas)],
-    ...alumnos.map((alumno) => [
+    ...alumnos.map((alumno) => alumno.sinEntrar ? [
+      // EQB27.3b · Sin columna de estado, va en la de la cuenta; el resto vacío: un cero parecería una nota.
+      alumno.displayName,
+      MIS_ALUMNOS.todaviaNoEntro,
+      ...Array<string>(T.columnas.length - 2 + columnas.length).fill(''),
+    ] : [
       alumno.displayName,
       alumno.isVerified ? T.si : T.no,
       String(alumno.tareasHechas ?? 0),
@@ -113,7 +118,8 @@ export interface InvitadoDelGrupo {
   nombre: string
 }
 
-const sinEntrar = ({ id, nombre }: InvitadoDelGrupo): AlumnoDelInforme => ({
+const sinEntrar = ({ id, nombre }: InvitadoDelGrupo): AlumnoDelInforme & { sinEntrar: true } => ({
+  sinEntrar: true,
   memberId: -id,
   userId: '',
   displayName: nombre,
@@ -131,6 +137,7 @@ export function filasDelGrupo(alumnos: AlumnoDelInforme[], invitados: InvitadoDe
   const filaDe = (alumno: AlumnoDelInforme): FilaDelGrupo => ({
     nombre: alumno.displayName,
     resueltos: Number(alumno.tareasHechas ?? 0),
+    intentos: Number(alumno.attemptCount ?? 0),
     practica: Number(alumno.ejerciciosPractica ?? 0),
     promedio: aNumero(alumno.averageScore),
     mejor: aNumero(alumno.bestScore),
