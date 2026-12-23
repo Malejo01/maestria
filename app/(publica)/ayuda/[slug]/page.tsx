@@ -7,8 +7,10 @@ import { ArrowLeft } from 'lucide-react'
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { esGuia, GUIAS } from '@/lib/ayuda'
+import { getTeacherViewer } from '@/lib/auth-session'
+import { esGuia, guiaEnModalidad, GUIAS } from '@/lib/ayuda'
 import { leerGuia, leerGuias } from '@/lib/ayuda-server'
+import { leerModalidad } from '@/lib/modalidad-server'
 import { AYUDA } from '@/lib/textos'
 
 /** Ronda V · V6 — Una guía del centro de ayuda (content/ayuda/<slug>.md). */
@@ -16,24 +18,35 @@ export function generateStaticParams() {
   return GUIAS.map((slug) => ({ slug }))
 }
 
+/** EQB29.2 · La modalidad de quien mira, para decir «curso»; visitante o alumno, null. */
+async function modalidadDeQuienMira() {
+  const docente = await getTeacherViewer()
+  return docente ? leerModalidad(docente.id) : null
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const guia = esGuia(slug) ? await leerGuia(slug) : null
-  return guia ? { title: `${guia.titulo} · Ayuda`, description: guia.resumen } : { title: 'Ayuda' }
+  if (!guia) return { title: 'Ayuda' }
+  const { titulo, resumen } = guiaEnModalidad(guia, await modalidadDeQuienMira())
+  return { title: `${titulo} · Ayuda`, description: resumen }
 }
 
 export default async function GuiaPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   if (!esGuia(slug)) notFound()
-  const guia = await leerGuia(slug)
-  if (!guia) notFound()
+  const [leida, modalidad] = await Promise.all([leerGuia(slug), modalidadDeQuienMira()])
+  if (!leida) notFound()
+  const guia = guiaEnModalidad(leida, modalidad)
   // LS497: «otras guías» es un extra al pie: si la lectura del listado falla, la guía se lee igual, sin ese bloque.
   const otras = (
     await leerGuias().catch((error) => {
       captureRouteFailure(error, { endpoint: '/ayuda/[slug]', operation: 'otras-guias' })
       return []
     })
-  ).filter((g) => g.slug !== slug)
+  )
+    .filter((g) => g.slug !== slug)
+    .map((g) => guiaEnModalidad(g, modalidad))
 
   return (
     <div className="w-full max-w-2xl space-y-6">

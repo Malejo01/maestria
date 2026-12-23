@@ -209,3 +209,20 @@ describe('BF5 · «Tus primeros pasos» arranca desplegada', () => {
     expect(primerosPasosAbiertosPorDefecto({ hechos: 5, total: 5, tareasMandadas: 3 }, true)).toBe(true)
   })
 })
+
+describe('EQB29.2 · el paso 2 en curso es crear el curso', () => {
+  it('curso: título, detalle, botón y pantalla', () => {
+    expect(textosDelPaso('alumno', 'curso')).toMatchObject({ titulo: 'Creá tu curso', detalle: 'Ponele nombre y pasales el link a tus alumnos.' })
+    const r = pasoDelRecorrido('alumno', true, 'curso')
+    expect(r).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=grupos', objetivo: 'crear-grupo' })
+    expect(r.sinObjetivo?.texto).toContain('crear tu curso')
+  })
+  it.each(['particular', null] as const)('%s: como estaba', (m) => {
+    expect(textosDelPaso('alumno', m).titulo).toBe('Agregá un alumno')
+    expect(pasoDelRecorrido('alumno', true, m)).toMatchObject({ ruta: RUTA_DEL_PASO.alumno, objetivo: 'alumno' })
+  })
+  it('un curso creado, sin alumnos, tilda el paso 2', () => {
+    expect(con({ cursoCreado: true }).hechos.alumno).toBe(true)
+    expect(con({ cursoCreado: false }).hechos.alumno).toBe(false)
+  })
+})

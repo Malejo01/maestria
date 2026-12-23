@@ -136,3 +136,16 @@ describe('MisGrupos · LS95b · sesión vencida', () => {
     expect(screen.queryByText(/Todavía no tenés/)).toBeNull()
   })
 })
+
+describe('EQB29.2 · el vacío de «Mis cursos»', () => {
+  it('curso: invita a crear el primero', async () => {
+    simular([])
+    render(<MisGrupos materias={[]} modalidad="curso" />)
+    expect(await screen.findByText('Creá tu primer curso y pasales el link.')).toBeTruthy()
+  })
+  it('sin modalidad: como estaba', async () => {
+    simular([])
+    render(<MisGrupos materias={[]} />)
+    expect(await screen.findByText(MIS_GRUPOS.vacio.detalle)).toBeTruthy()
+  })
+})

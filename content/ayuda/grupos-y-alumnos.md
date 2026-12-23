@@ -5,7 +5,7 @@ orden: 4
 accion: /teacher?seccion=alumnos
 accionTexto: Ir a Alumnos
 ---
-En **Alumnos** ves a cada alumno en una fila: los temas donde se equivoca y cuándo practicó por última vez. Un **grupo** es un curso o un conjunto de alumnos de una materia, con su código y su link. Si das cursos, la app le dice **curso**.
+En **Alumnos** ves a cada alumno en una fila: los temas donde se equivoca y cuándo practicó por última vez. Un **grupo** reúne a los alumnos de una materia, con su código y su link.
 
 ## Agregar un alumno
 

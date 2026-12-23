@@ -23,7 +23,7 @@ import {
   type DatosDelBuscador,
   type Resultado,
 } from '@/lib/buscador-de-la-barra'
-import { GUIAS_PARA_BUSCAR } from '@/lib/ayuda'
+import { ayudaEnModalidad, GUIAS_PARA_BUSCAR } from '@/lib/ayuda'
 import { accionesPara, accionPorId, pasoDeLaAccion, respuestaEnModalidad, type AccionDeAyuda } from '@/lib/como-hago'
 import type { Modalidad } from '@/lib/modalidad'
 import { iniciarRecorrido } from '@/lib/recorrido'
@@ -169,7 +169,7 @@ function CajaDeBusqueda({
   const [enfocado, setEnfocado] = useState(false)
 
   const lista = useMemo(
-    () => armarLista({ ...datos, acciones: accionesPara(modalidad), articulos: ARTICULOS_DEL_BUSCADOR }, texto),
+    () => armarLista({ ...datos, acciones: accionesPara(modalidad), articulos: ARTICULOS_DEL_BUSCADOR.map((a) => ({ ...a, titulo: ayudaEnModalidad(a.titulo, modalidad), resumen: ayudaEnModalidad(a.resumen, modalidad) })) }, texto),
     [datos, texto, modalidad],
   )
   const hayTexto = hayQueBuscar(texto)
@@ -478,7 +478,7 @@ function CajaDeBusqueda({
                     {ayuda.articulo && (
                       <Boton variante="secundario" asChild className={CLASES_DE_BOTON_DE_RESPUESTA}>
                         <Link href={`/ayuda/${ayuda.articulo.slug}`} onClick={terminar}>
-                          {COMO_HAGO.verGuia}: {ayuda.articulo.titulo}
+                          {COMO_HAGO.verGuia}: {ayudaEnModalidad(ayuda.articulo.titulo, modalidad)}
                         </Link>
                       </Boton>
                     )}

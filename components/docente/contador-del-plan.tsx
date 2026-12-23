@@ -1,7 +1,8 @@
 'use client'
 
+import Link from 'next/link'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
-import { CONTADOR_DE_CURSO, PLAN } from '@/lib/textos'
+import { CONTADOR_DE_CURSO, EMPEZAR_CON_UN_CURSO, PLAN } from '@/lib/textos'
 import { fechaConCeroYAnioAR, fechaCortaConCeroAR } from '@/lib/fecha-ar'
 
 const T = PLAN.contador
@@ -26,7 +27,11 @@ export function textoDelContador(datos: PlanDelPanel | null): string | null {
   return contadorDelPlan(datos)?.texto ?? null
 }
 
-/** El texto y si está en el tope (el único caso en naranja). */
+/**
+ * El texto y si está en el tope (el único caso en naranja).
+ * EQB29.2: en el gratis de un curso el tope que avisa es el del link; con los 2 por nombre usados el curso
+ * sigue entrando. Por nombre solo avisa si se pasó.
+ */
 export function contadorDelPlan(datos: PlanDelPanel | null): { texto: string; lleno: boolean } | null {
   const plan = datos?.plan
   if (!plan || plan.estado === 'exento' || plan.cupo === null) return null
@@ -43,13 +48,13 @@ function contadorDelGratis(plan: NonNullable<PlanDelPanel['plan']>): { texto: st
     const porTipo = plan.modalidad === 'curso' ? CONTADOR_DE_CURSO.porTipo : T.porTipo
     return {
       texto: porTipo(lugares.particulares, cupo, lugares.curso, plan.alumnosPorCurso),
-      lleno: lugares.particulares >= cupo || lugares.curso >= plan.alumnosPorCurso,
+      lleno: (plan.modalidad === 'curso' ? lugares.particulares > cupo : lugares.particulares >= cupo) || lugares.curso >= plan.alumnosPorCurso,
     }
   }
   const alumnos = plan.modalidad === 'particular' || !lugares ? plan.alumnos : lugares.particulares
   // Un particular que ya tenía más de los que entran los conserva: sin «3 de 2».
   if (alumnos > cupo) return { texto: `${T.soloAlumnos(alumnos)} · ${T.gratis}`, lleno: true }
-  return { texto: `${T.alumnos(alumnos, cupo)} · ${T.gratis}`, lleno: alumnos >= cupo }
+  return { texto: `${T.alumnos(alumnos, cupo)} · ${T.gratis}`, lleno: plan.modalidad !== 'curso' && alumnos >= cupo }
 }
 
 function textoFueraDelGratis(plan: NonNullable<PlanDelPanel['plan']>): string | null {
@@ -77,9 +82,19 @@ export function ContadorDelPlan({ datos }: { datos: PlanDelPanel | null }) {
   const contador = contadorDelPlan(datos)
   if (!contador) return null
   // AC3: naranja sólo en el tope.
+  const verPlanes = !contador.lleno && datos?.plan.estado === 'gratis' && datos.plan.modalidad === 'curso'
   return (
     <p className={`nota ${contador.lleno ? 'font-semibold text-flojo' : 'text-texto-suave'}`} aria-live="polite" data-lleno={contador.lleno ? 'si' : 'no'}>
       {contador.texto}
+      {verPlanes && (
+        <>
+          {' · '}
+          {/* `py-3` agranda el toque sin mover la línea (es un link en el texto). */}
+          <Link href="/precios" className="py-3 font-semibold text-accion underline underline-offset-4">
+            {EMPEZAR_CON_UN_CURSO.verQueIncluye}
+          </Link>
+        </>
+      )}
     </p>
   )
 }

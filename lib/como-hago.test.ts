@@ -137,7 +137,7 @@ describe('EQB28.3b · la respuesta de la IA en la modalidad de quien la lee', ()
 
   it('curso: los títulos de las guías y sus links quedan como son', () => {
     const texto = 'En tu grupo: leé «Grupos y alumnos» (/ayuda/grupos-y-alumnos). Grupos y alumnos lo explica.'
-    expect(respuestaEnModalidad(texto, 'curso')).toBe('En tu curso: leé «Grupos y alumnos» (/ayuda/grupos-y-alumnos). Grupos y alumnos lo explica.')
+    expect(respuestaEnModalidad(texto, 'curso')).toBe('En tu curso: leé «Cursos y alumnos» (/ayuda/grupos-y-alumnos). Cursos y alumnos lo explica.')
   })
 
   it.each([['particular' as const], [null]])('%s: el texto queda igual', (modalidad) => {

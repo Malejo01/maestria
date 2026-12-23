@@ -17,6 +17,8 @@
  *
  * Todo esto es puro.
  */
+import { vocabularioDe } from '@/lib/textos'
+import type { Modalidad } from '@/lib/modalidad'
 
 export const GUIAS = [
   'cargar-el-programa',
@@ -96,6 +98,29 @@ export function parsearGuia(fuente: string, slug: Guia): GuiaLeida | null {
     accion,
     accionTexto: accion ? datos.accionTexto || null : null,
     partes,
+  }
+}
+
+/** EQB29.2 · Un texto de la ayuda como lo lee quien pregunta. Los links a otras guías no se traducen. */
+export function ayudaEnModalidad(texto: string, modalidad: Modalidad | null): string {
+  const v = vocabularioDe(modalidad)
+  // Con un grupo de captura, `split` deja lo protegido en las posiciones impares.
+  return texto
+    .split(/(\/ayuda\/[\w-]+)/)
+    .map((parte, i) => (i % 2 ? parte : v(parte)))
+    .join('')
+}
+
+/** EQB29.2 · La guía que se muestra: con modalidad curso, «curso» donde el archivo dice «grupo». */
+export function guiaEnModalidad(guia: GuiaLeida, modalidad: Modalidad | null): GuiaLeida {
+  if (modalidad !== 'curso') return guia
+  const t = (texto: string) => ayudaEnModalidad(texto, modalidad)
+  return {
+    ...guia,
+    titulo: t(guia.titulo),
+    resumen: t(guia.resumen),
+    accionTexto: guia.accionTexto && t(guia.accionTexto),
+    partes: guia.partes.map((p) => (p.tipo === 'texto' ? { ...p, markdown: t(p.markdown) } : { ...p, alt: t(p.alt) })),
   }
 }
 
