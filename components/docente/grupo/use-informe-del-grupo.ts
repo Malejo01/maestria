@@ -85,11 +85,14 @@ export interface ResumenDelGrupo {
   inactiveCountConSueltas?: number
   ejerciciosPractica?: number
   weakTopicCount: number
+  weakTopicCountConSueltas?: number
 }
 
 export interface InformeDelGrupo {
   students: AlumnoDelInforme[]
   topics: TemaDelGrupo[]
+  /** EQB34.3 · Los temas con las tareas sueltas: lo que muestra la particular. */
+  topicsConSueltas?: TemaDelGrupo[]
   assignments: TareaDelInforme[]
   summary: ResumenDelGrupo | null
   /** EQB27.3 · Los que todavía no entraron con su link. */
@@ -111,6 +114,7 @@ export function useInformeDelGrupo(grupoId: number) {
     setInforme({
       students: Array.isArray(respuesta.data.students) ? respuesta.data.students : [],
       topics: Array.isArray(respuesta.data.topics) ? respuesta.data.topics : [],
+      topicsConSueltas: Array.isArray(respuesta.data.topicsConSueltas) ? respuesta.data.topicsConSueltas : undefined,
       assignments: Array.isArray(respuesta.data.assignments) ? respuesta.data.assignments : [],
       summary: respuesta.data.summary ?? null,
       invitados: Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados : [],

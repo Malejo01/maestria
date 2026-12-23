@@ -82,6 +82,7 @@ describe('EQB33.2 · temas y tareas programadas en el papel', () => {
     informe.assignments = [{ id: 1, title: 'Tarea futura', submittedCount: 0, opensAt: '2099-12-25T12:00:00-03:00' }]
     render(<InformeParaImprimir grupoId={4} nombre="3.º A" materia="Matemática" modalidad="curso" />)
     expect(screen.getByText('Ningún tema flojo.')).toBeTruthy()
+    expect(screen.getByText('Temas con menos de 60 % de aciertos.')).toBeTruthy()
     expect(screen.queryByText('Fracciones')).toBeNull()
     expect(screen.getByRole('cell', { name: 'Abre el 25/12' })).toBeTruthy()
   })

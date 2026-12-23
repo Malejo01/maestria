@@ -12,6 +12,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { descripcionDelEstado, tareasParaImprimir, temasParaImprimir } from '@/lib/informe-para-imprimir'
 import { filasVisibles } from '@/lib/planilla-grupo'
 import type { Modalidad } from '@/lib/modalidad'
+import { UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 import { INFORME_IMPRESO as T, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
 import { useEstadoDePlanilla } from './controles-de-planilla'
 import { filasDelCsv, filasDelGrupo, sueltasHechas } from './planilla-del-grupo'
@@ -103,6 +104,7 @@ export function InformeParaImprimir({
 
           <section className="flex flex-col gap-2 break-inside-avoid">
             <h2 className="titulo-m break-after-avoid">{temas}</h2>
+            <p className="nota text-texto-suave">{T.umbral(Math.round(UMBRAL_TEMA_FLOJO_DEL_GRUPO * 100))}</p>
             {flojos.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{(informe?.topics ?? []).length === 0 ? T.sinDatosDeTemas : T.sinTemas}</p>
             ) : (

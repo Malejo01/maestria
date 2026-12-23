@@ -1,5 +1,6 @@
 import { TOPE_DE_MATERIAS } from '@/lib/tope-de-materias'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
+import { UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 
 /**
  * Los textos de la interfaz, en un solo lugar.
@@ -2041,6 +2042,8 @@ export const INFORME_IMPRESO = {
   temas: 'Temas flojos del grupo',
   temasParticular: 'Temas flojos de la materia',
   temasColumnas: ['Tema', 'Aciertos', 'Alumnos'],
+  /** EQB34.3 · Con qué vara un tema es «flojo». */
+  umbral: (porciento: number) => `Temas con menos de ${porciento} % de aciertos.`,
   sinTemas: 'Ningún tema flojo.',
   /** EQB33.2b · Sin respuestas todavía no se puede decir que no hay temas flojos. */
   sinDatosDeTemas: 'Todavía no hay respuestas para ver los temas.',
@@ -2339,7 +2342,7 @@ export const PAGINA_DEL_GRUPO = {
     sueltas: 'Las tareas que mandaste a alumnos sueltos se cuentan en Tareas hechas y se ven en la ficha de cada alumno.',
     sueltasEnPantalla: 'Las tareas que mandaste a alumnos sueltos se cuentan en Tareas hechas y se ven en la ficha de cada alumno: tocá ese número. «Descargar notas» trae una columna por cada una.',
     verCuales: (n: number, nombre: string) => `${n}: ver en la ficha cuáles hizo ${nombre}`,
-    columnas: ['Alumno', 'Entró con cuenta', 'Tareas hechas', 'Promedio de tareas', 'Mejor tarea', 'Aprobados', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
+    columnas: ['Alumno', 'Entró con cuenta', 'Tareas hechas', 'Promedio de tareas', 'Mejor tarea', 'Tareas aprobadas', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
     // M4: ordenar, buscar y filtrar.
     buscar: 'Buscar por nombre',
     filtros: {
@@ -2625,7 +2628,7 @@ export const PAGINA_DEL_GRUPO = {
     },
     detalle: (bien: number, total: number, alumnos: number) =>
       `${bien} de ${total} · ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`}`,
-    pie: 'De peor a mejor. Por debajo del 60 % conviene volver sobre el tema en clase.',
+    pie: `De peor a mejor. Por debajo del ${Math.round(UMBRAL_TEMA_FLOJO_DEL_GRUPO * 100)} % conviene volver sobre el tema en clase.`,
   },
   diagnosticos: {
     vacio: {
