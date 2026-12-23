@@ -23,10 +23,9 @@ vi.mock('./aviso-de-invitados', () => ({ AvisoDeInvitados: () => null }))
 vi.mock('./mandar-tarea-al-grupo', () => ({ MandarTareaAlGrupo: () => null }))
 vi.mock('./planilla-del-grupo', () => ({ PlanillaDelGrupo: () => null }))
 // EQB27.2b · Se anota lo que la cabecera le pide al vacío de Tareas.
-const tareasPedidas = vi.hoisted(() => ({ mandarSecundario: undefined as boolean | undefined, cursoQueRecibe: undefined as string | null | undefined }))
+const tareasPedidas = vi.hoisted(() => ({ mandarSecundario: undefined as boolean | undefined }))
 vi.mock('./tareas-del-grupo', () => ({
-  TareasDelGrupo: (p: { mandarSecundario?: boolean; cursoQueRecibe?: string | null }) => {
-    tareasPedidas.cursoQueRecibe = p.cursoQueRecibe
+  TareasDelGrupo: (p: { mandarSecundario?: boolean }) => {
     tareasPedidas.mandarSecundario = p.mandarSecundario
     return <p>panel-tareas</p>
   },
@@ -364,25 +363,22 @@ describe('PaginaDelGrupo · el curso que no recibe por link (EQB28.2)', () => {
   }
   const copiar = () => screen.queryByRole('button', { name: MIS_GRUPOS.copiarLinkCurso(grupo.nombre) })
 
-  it('sin nadie: no ofrece copiar el link, dice cuál curso recibe y lleva a los planes', async () => {
+  it('sin nadie: no ofrece copiar el link ni muestra el código, dice cuál curso recibe y lleva a los planes', async () => {
     simular(false)
     dibujar()
     expect(await screen.findByText(aviso)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ver los planes' }).getAttribute('href')).toBe('/precios')
     expect(copiar()).toBeNull()
+    expect(document.body.textContent).not.toContain('ABC123')
+    expect(screen.queryByText(/Los que cargaste por nombre/)).toBeNull()
   })
 
   it('con invitados por nombre: el link queda, como secundario', async () => {
     simular(false, 2)
     dibujar()
-    expect(await screen.findByText(aviso)).toBeTruthy()
+    expect(await screen.findByText(`${aviso} Los que cargaste por nombre sí entran.`)).toBeTruthy()
+    expect(document.body.textContent).toContain('Código ABC123')
     expect(copiar()?.className).not.toContain('bg-accion ')
-  })
-
-  it('en Tareas, el vacío recibe el nombre del curso que sí', async () => {
-    simular(false)
-    render(<PaginaDelGrupo grupo={grupo} pestana="tareas" nuevo={false} />)
-    await waitFor(() => expect(tareasPedidas.cursoQueRecibe).toBe('3.º A'))
   })
 
   it('el que recibe queda como antes: «Copiar link» y sin aviso', async () => {

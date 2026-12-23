@@ -1227,3 +1227,66 @@ describe('ShareQuizDialog · EQB28.1b: cuántos alumnos dice cada curso', () => 
     expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
+
+/** EQB28.2b · Mandar a un curso vacío que no recibe por link (plan gratis). */
+describe('ShareQuizDialog · el curso que no recibe por link', () => {
+  const base = { status: 'open', teacher_program_id: 3, member_count: 0 }
+  const AVISO = 'Con el plan gratis, el link recibe alumnos en un solo curso: 3.º A. Para sumar este curso, mirá los planes.'
+  const simular = (student_count: number) => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        // El que recibe es de otra materia: igual se nombra.
+        if (url === '/api/teacher/classrooms')
+          return json({
+            classrooms: [
+              { ...base, id: 5, name: '3.º B', join_code: 'DEF456', student_count, recibePorLink: false },
+              { ...base, id: 4, name: '3.º A', join_code: 'ABC234', teacher_program_id: 8, student_count: 3, recibePorLink: true },
+            ],
+          })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+  }
+  const abrir = async () => {
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    return boton
+  }
+
+  it('vacío: antes de mandar no promete el link; muestra el aviso y «Ver los planes»', async () => {
+    simular(0)
+    const boton = await abrir()
+    expect(screen.getByText(AVISO)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver los planes' }).getAttribute('href')).toBe('/precios')
+    expect(screen.getByText('Este curso todavía no tiene alumnos.')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/te damos (el|un) link/i)
+    // LS22 · El foco sigue yendo a «Mandar la tarea».
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+
+  it('vacío: después de mandar no hay link, ni «Copiar el link», ni mensaje con el link', async () => {
+    simular(0)
+    fireEvent.click(await abrir())
+    expect(await screen.findByRole('dialog', { name: 'La tarea ya está en el curso.' })).toBeTruthy()
+    expect(screen.getByText(AVISO)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Copiar el link' })).toBeNull()
+    expect(screen.queryByLabelText('Mensaje para WhatsApp')).toBeNull()
+    expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull()
+    expect(screen.queryByDisplayValue(/\/aula\//)).toBeNull()
+    expect(document.body.textContent).not.toMatch(/Pasales el link|DEF456/)
+  })
+
+  it('con cargados por nombre, el link y el mensaje quedan', async () => {
+    simular(2)
+    fireEvent.click(await abrir())
+    expect(await screen.findByRole('button', { name: 'Copiar el link' })).toBeTruthy()
+    expect((screen.getByLabelText('Mensaje para WhatsApp') as HTMLTextAreaElement).value).toContain('/aula/DEF456')
+    expect(screen.queryByText(AVISO)).toBeNull()
+  })
+})

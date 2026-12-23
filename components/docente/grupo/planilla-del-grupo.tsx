@@ -19,7 +19,6 @@ import { CONFIRMAR, IMPORTAR_ALUMNOS, MIS_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EX
 import { TraerAlumnos } from '@/components/docente/grupo/traer-alumnos'
 import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import { AccionesDelLink } from '@/components/docente/acciones-del-link'
-import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
 import { cn } from '@/lib/utils'
 
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
@@ -174,7 +173,7 @@ export function PlanillaDelGrupo({
   particular = false,
   vocabulario: v = vocabularioDe(null),
   permiteSueltos = true,
-  cursoQueRecibe = null,
+  sinLink = false,
 }: {
   /** EQB19.1 · Docente particular: «la materia» o «tus alumnos» en lugar de «grupo». */
   particular?: boolean
@@ -192,8 +191,8 @@ export function PlanillaDelGrupo({
   alCambiar: () => void
   /** AG4 · Con el grupo cerrado no se ofrece copiar el link. */
   cerrado?: boolean
-  /** EQB28.2 · El link de este curso no recibe: el nombre del que sí. */
-  cursoQueRecibe?: string | null
+  /** EQB28.2 · El link de este curso no recibe (lo dice la cabecera). */
+  sinLink?: boolean
   /** EQB4.2 · Las tareas del grupo: cada una es una columna de nota en el CSV. */
   tareas?: TareaDelInforme[]
 }) {
@@ -299,16 +298,14 @@ export function PlanillaDelGrupo({
       {todas.length === 0 ? (
         <EstadoVacio
           titulo={T.vacio.titulo}
-          detalle={cerrado ? (particular ? T.vacio.cerradoParticular : v(T.vacio.cerrado)) : cursoQueRecibe ? T.vacio.detalleSinLink : T.vacio.detalle(codigo)}
+          detalle={cerrado ? (particular ? T.vacio.cerradoParticular : v(T.vacio.cerrado)) : sinLink ? T.vacio.detalleSinLink : T.vacio.detalle(codigo)}
           accion={
             !cerrado &&
-            (cursoQueRecibe ? (
-              <AvisoSinLink cursoQueRecibe={cursoQueRecibe} vocabulario={v} />
-            ) : (
+            !sinLink && (
               <Boton variante="secundario" onClick={() => void copiarLink()}>
                 <span aria-live="polite">{linkCopiado ? T.vacio.copiado : T.vacio.copiar}</span>
               </Boton>
-            ))
+            )
           }
         />
       ) : (

@@ -23,7 +23,6 @@ import { formatDateTime, formatScore } from '@/components/classroom-report-parts
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { pedirJson } from '@/lib/pedir-json'
 import { useOrigen } from '@/hooks/use-origen'
-import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
 import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, type Vocabulario } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
@@ -77,7 +76,6 @@ export function TareasDelGrupo({
   materiaId,
   cerrado = false,
   mandarSecundario = false,
-  cursoQueRecibe = null,
   particular = false,
   vocabulario: v = sinCambios,
   huecoDeQuienHizo,
@@ -99,8 +97,6 @@ export function TareasDelGrupo({
   alMandarTarea?: () => void
   /** EQB27.2b · Sin alumnos el primario es «Copiar link» (cabecera): el «Mandar tarea» del vacío acompaña. */
   mandarSecundario?: boolean
-  /** EQB28.2 · El curso no tiene alumnos y su link no recibe: el nombre del que sí. */
-  cursoQueRecibe?: string | null
   /** AG4 · Con el grupo cerrado el vacío dice por qué no hay botón. */
   cerrado?: boolean
 }) {
@@ -313,12 +309,9 @@ export function TareasDelGrupo({
           detalle={cerrado ? T.vacio.cerrado : T.vacio.detalle}
           accion={
             alMandarTarea && (
-              <>
-                <Boton variante={mandarSecundario ? 'secundario' : 'principal'} onClick={alMandarTarea}>
-                  {T.vacio.mandar}
-                </Boton>
-                {cursoQueRecibe && <AvisoSinLink cursoQueRecibe={cursoQueRecibe} vocabulario={v} />}
-              </>
+              <Boton variante={mandarSecundario ? 'secundario' : 'principal'} onClick={alMandarTarea}>
+                {T.vacio.mandar}
+              </Boton>
             )
           }
         />

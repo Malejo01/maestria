@@ -658,6 +658,10 @@ export const CURSO_POR_LINK = {
   /** EQB28.2 · El curso que no recibe. El nombre entra después del vocabulario: un curso «Grupo A» no se toca. */
   noRecibe: (curso: string, v: Vocabulario) =>
     v('Con el plan gratis, el link recibe alumnos en un solo grupo: \u0000. Para sumar este grupo, mirá los planes.').replace('\u0000', () => curso),
+  /** EQB28.2b · Se suma cuando el curso que no recibe ya tiene alumnos cargados por nombre. */
+  porNombreSiEntran: 'Los que cargaste por nombre sí entran.',
+  /** EQB28.2b · Al mandar la tarea a un curso vacío que no recibe: sin prometer un link. */
+  sinAlumnosAlMandar: (v: Vocabulario) => v('Este grupo todavía no tiene alumnos.'),
   /** EQB28.2 · Lo que lee el alumno en /aula cuando el curso no está lleno sino que no recibe. */
   alumnoSinLink: 'Este curso todavía no recibe alumnos por link. Avisale a tu docente.',
   noSeLeyo: 'No pudimos traer el link del curso. Lo encontrás en Cursos.',

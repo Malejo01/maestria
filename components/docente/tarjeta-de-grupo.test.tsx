@@ -209,8 +209,9 @@ describe('tarjeta de un curso que no recibe por link (EQB28.2)', () => {
     expect(screen.queryByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.name) })).toBeNull()
   })
 
-  it('con alumnos por nombre, el link queda', () => {
+  it('con alumnos por nombre, el link queda y el aviso lo aclara', () => {
     pintar(2)
+    expect(screen.getByText(/Los que cargaste por nombre sí entran\./)).toBeTruthy()
     expect(screen.getByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.name) })).toBeTruthy()
   })
 })

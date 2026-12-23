@@ -359,7 +359,9 @@ export function PaginaDelGrupo({
               <ComoFunciona guia="grupos-y-alumnos" soloIcono />
             </div>
             <p className="nota mt-1 text-texto-suave">
-              {T.codigo(grupo.codigo)} · {T.alumnos(alumnos.length + invitados)}
+              {/* EQB28.2b · Sin recibir y sin nadie, el código tampoco sirve para entrar. */}
+              {ofrecerElLink && `${T.codigo(grupo.codigo)} · `}
+              {T.alumnos(alumnos.length + invitados)}
               {/* AU6c · Si ninguno entró, la planilla ya dice «Todavía no entró ningún alumno»: no se repite al lado del total. */}
               {invitados > 0 && alumnos.length > 0 && ` (${CONTADORES.invitadosSinEntrar(invitados)})`}
             </p>
@@ -377,7 +379,7 @@ export function PaginaDelGrupo({
         )}
 
         {planCargado && !particular && ofrecerElLink && filaDelLink}
-        {planCargado && !particular && sinLink && <AvisoSinLink cursoQueRecibe={sinLink} vocabulario={v} />}
+        {planCargado && !particular && sinLink && <AvisoSinLink cursoQueRecibe={sinLink} vocabulario={v} conInvitados={alumnos.length + invitados > 0} />}
 
         {/* LS118: el aviso (incluidos los errores, que siguen por `status`) entra en una región ya montada. */}
         <Anuncio texto={avisoVisible} />
@@ -468,7 +470,7 @@ export function PaginaDelGrupo({
           particular={particular}
           vocabulario={v}
           permiteSueltos={planCargado ? plan?.plan.permiteIndividual !== false : null}
-          cursoQueRecibe={particular ? null : sinLink}
+          sinLink={!particular && Boolean(sinLink)}
         />
       ) : mostrada === 'tareas' ? (
         <TareasDelGrupo
@@ -482,7 +484,6 @@ export function PaginaDelGrupo({
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
           cerrado={grupo.estado === 'closed'}
           mandarSecundario={sinAlumnos}
-          cursoQueRecibe={particular || !sinAlumnos ? null : sinLink}
           huecoDeQuienHizo={quienHizoPrimero ? hueco : undefined}
         />
       ) : mostrada === 'practica' ? (

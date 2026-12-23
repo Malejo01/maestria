@@ -173,7 +173,7 @@ export function TarjetaDeGrupo({
 
       {/* EQB28.2 · Sin nadie y sin recibir, el link no se ofrece; con invitados por nombre, a ellos sí los deja entrar. */}
       {!(sinLink && (grupo.student_count ?? grupo.member_count) === 0) && <div className="mt-3">{filaDelLink}</div>}
-      {sinLink && <AvisoSinLink cursoQueRecibe={cursoQueRecibe} vocabulario={vocabulario} className="relative z-10 mt-3" />}
+      {sinLink && <AvisoSinLink cursoQueRecibe={cursoQueRecibe} vocabulario={vocabulario} conInvitados={(grupo.student_count ?? grupo.member_count) > 0} className="relative z-10 mt-3" />}
       </>
       )}
     </li>

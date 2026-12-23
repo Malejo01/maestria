@@ -84,18 +84,19 @@ describe('planilla del grupo · invitados', () => {
 
 /** EQB28.2 · Vacío de un curso cuyo link no recibe. */
 describe('PlanillaDelGrupo · sin alumnos y sin recibir por link', () => {
-  const vacia = (cursoQueRecibe: string | null) =>
-    render(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="3.º B" codigo="XYZ789" alumnos={[]} otrosGrupos={[]} alCambiar={() => {}} cursoQueRecibe={cursoQueRecibe} />)
+  const vacia = (sinLink: boolean) =>
+    render(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="3.º B" codigo="XYZ789" alumnos={[]} otrosGrupos={[]} alCambiar={() => {}} sinLink={sinLink} />)
 
-  it('no pide compartir el link: dice cuál curso recibe y lleva a los planes', () => {
-    vacia('3.º A')
-    expect(screen.getByRole('link', { name: 'Ver los planes' }).getAttribute('href')).toBe('/precios')
+  it('no pide compartir el link, y el aviso queda solo en la cabecera', () => {
+    vacia(true)
+    expect(screen.getByText(PAGINA_DEL_GRUPO.planilla.vacio.detalleSinLink)).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Ver los planes' })).toBeNull()
     expect(screen.queryByRole('button', { name: PAGINA_DEL_GRUPO.planilla.vacio.copiar })).toBeNull()
     expect(screen.queryByText(PAGINA_DEL_GRUPO.planilla.vacio.detalle('XYZ789'))).toBeNull()
   })
 
   it('el que recibe, como antes', () => {
-    vacia(null)
+    vacia(false)
     expect(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.planilla.vacio.copiar })).toBeTruthy()
   })
 })
