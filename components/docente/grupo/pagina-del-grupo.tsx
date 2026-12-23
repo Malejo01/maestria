@@ -1,7 +1,7 @@
 'use client'
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -34,6 +34,7 @@ import type { OtroGrupo } from './planilla-del-grupo'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { useOrigen } from '@/hooks/use-origen'
+import { informeConSueltas } from './informe-con-sueltas'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
 import { botonesDelGrupo } from '@/lib/botones-del-grupo'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
@@ -138,10 +139,11 @@ export function PaginaDelGrupo({
   // LS5: los textos del catálogo pasan por el vocabulario al guardarse; los errores del servidor se muestran tal cual.
   const [aviso, setAviso] = useState<string | null>(nuevo ? T.nuevo : null)
 
-  const { informe, error, leer: leerInforme } = useInformeDelGrupo(grupo.id)
+  const { informe: leido, error, leer: leerInforme } = useInformeDelGrupo(grupo.id)
   // AF1 (AC1): para el docente particular el grupo es «tu link para alumnos», no un curso.
   const { datos: plan, cargado: planCargado } = usePlanDocente()
   const particular = plan?.plan.modalidad === 'particular'
+  const informe = useMemo(() => (particular && leido ? informeConSueltas(leido) : leido), [particular, leido])
   // LS5: quien tiene modalidad «curso» ve «curso» donde el resto ve «grupo».
   const v = vocabularioDe(plan?.plan.modalidad)
   const { datos: diagnosticos, leer: leerDiagnosticos } = useDiagnosticosDelGrupo(grupo.id)
@@ -360,8 +362,9 @@ export function PaginaDelGrupo({
             </div>
             <p className="nota mt-1 text-texto-suave">
               {/* EQB28.2b · Sin recibir y sin nadie, el código tampoco sirve para entrar. */}
-              {ofrecerElLink && `${T.codigo(grupo.codigo)} · `}
-              {T.alumnos(alumnos.length + invitados)}
+              {ofrecerElLink && `${T.codigo(grupo.codigo)}${error && !informe ? '' : ' · '}`}
+              {/* EQB33.3 · Sin el informe todavía no se sabe cuántos son: no se dice «0». Si falló, no se dice nada. */}
+              {informe ? T.alumnos(alumnos.length + invitados) : error ? null : T.alumnosSinDato}
               {/* AU6c · Si ninguno entró, la planilla ya dice «Todavía no entró ningún alumno»: no se repite al lado del total. */}
               {invitados > 0 && alumnos.length > 0 && ` (${CONTADORES.invitadosSinEntrar(invitados)})`}
             </p>
@@ -440,7 +443,7 @@ export function PaginaDelGrupo({
                 mostrada === p ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
               )}
             >
-              {T.pestanas[p](cantidades[p])}
+              {(p === 'diagnosticos' ? diagnosticos : informe) ? T.pestanas[p](cantidades[p]) : T.pestanasSinDato[p]}
             </Link>
           ))}
         </nav>

@@ -28,7 +28,9 @@ export async function aulasDelAlumno(viewer: Viewer) {
            -- AK1: los temas abiertos a la práctica (to_jsonb: sin la 056 la columna no está y da NULL = todo el temario).
            to_jsonb(c) -> 'practica_temas' AS practica_temas,
            p.pedagogy_profile,
-           COALESCE(t.name, 'Docente') AS teacher_name
+           COALESCE(t.name, 'Docente') AS teacher_name,
+           -- EQB33.3: sin la 050 la columna no está y da NULL («grupo», como siempre).
+           to_jsonb(t) ->> 'modalidad' AS teacher_modalidad
     FROM classroom_members m
     JOIN classrooms c ON c.id = m.classroom_id
     JOIN teacher_programs p ON p.id = c.teacher_program_id
@@ -114,6 +116,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
       name: row.name,
       status: row.status,
       teacherName: row.teacher_name,
+      ...(row.teacher_modalidad === 'curso' ? { modalidadDocente: 'curso' as const } : {}),
       subjectName: row.subject_name,
       nivel: row.nivel,
       grado: row.grado,

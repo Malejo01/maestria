@@ -144,6 +144,25 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     texto: 'Abrí «Guardadas»: en cada tarea está «Imprimir para los alumnos». Sale la hoja del alumno y, aparte, la clave de respuestas. Si todavía no armaste ninguna, tocá «Armar».',
     sinonimos: ['imprimir', 'imprimir tarea', 'pasar a papel', 'sacar copias', 'hoja para los alumnos', 'en papel', 'guardar en pdf', 'examen impreso', 'examen con dos temas', 'tema a y b', 'fotocopias'],
   },
+  // EQB33.3 · Las dos salidas en papel o planilla viven en la página del grupo: se entra por la misma puerta.
+  {
+    id: 'descargar-notas',
+    boton: '«Descargar notas» (en la pestaña Alumnos de tu grupo)',
+    ruta: '/teacher?seccion=alumnos&vista=grupos',
+    objetivo: 'crear-grupo',
+    titulo: 'Descargar las notas del grupo',
+    texto: 'Abrí tu grupo tocando su nombre. En la pestaña «Alumnos» está «Descargar notas»: baja un archivo CSV que se abre en Excel o Google Sheets.',
+    sinonimos: ['descargar notas', 'bajar las notas', 'planilla de notas', 'exportar notas', 'notas en excel', 'csv', 'excel', 'planilla'],
+  },
+  {
+    id: 'imprimir-informe',
+    boton: '«Imprimir informe» (en el botón de los tres puntos de tu grupo)',
+    ruta: '/teacher?seccion=alumnos&vista=grupos',
+    objetivo: 'crear-grupo',
+    titulo: 'Imprimir el informe del grupo',
+    texto: 'Abrí tu grupo tocando su nombre. En el botón de los tres puntos está «Imprimir informe»: podés imprimirlo o guardarlo como PDF. Viene con un plan pago.',
+    sinonimos: ['imprimir informe', 'informe del grupo', 'informe del curso', 'informe en pdf', 'informe para dirección', 'informe para la escuela', 'imprimir las notas'],
+  },
   {
     id: 'banco-de-preguntas',
     boton: '«Banco»',

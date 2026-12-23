@@ -15,6 +15,7 @@ import type { Modalidad } from '@/lib/modalidad'
 import { INFORME_IMPRESO as T, vocabularioDe } from '@/lib/textos'
 import { useEstadoDePlanilla } from './controles-de-planilla'
 import { filasDelCsv, filasDelGrupo } from './planilla-del-grupo'
+import { informeConSueltas } from './informe-con-sueltas'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
 
 /**
@@ -39,7 +40,8 @@ export function InformeParaImprimir({
   const particular = modalidad === 'particular'
   const v = vocabularioDe(modalidad)
   const temas = particular ? T.temasParticular : v(T.temas)
-  const { informe, error, leer } = useInformeDelGrupo(grupoId)
+  const { informe: leido, error, leer } = useInformeDelGrupo(grupoId)
+  const informe = useMemo(() => (particular && leido ? informeConSueltas(leido) : leido), [particular, leido])
   const { estado } = useEstadoDePlanilla()
 
   const planilla = useMemo(() => {

@@ -293,3 +293,17 @@ describe('AT6a · el buscador vacío', () => {
     for (const a of ATAJOS_DEL_BUSCADOR) expect(ACCIONES.some((x) => x.id === a.accionId), a.accionId).toBe(true)
   })
 })
+
+describe('EQB33.3 · notas e informe', () => {
+  it.each([
+    ['descargar-notas', ['descargar notas', 'planilla de notas', 'excel', 'csv', 'bajar las notas']],
+    ['imprimir-informe', ['imprimir informe', 'informe del curso', 'informe para dirección']],
+  ])('%s', (id, frases) => {
+    for (const frase of frases) expect(primeraAccion(frase), frase).toBe(id)
+  })
+
+  it('«imprimir» e «informe» sueltos siguen ofreciendo primero lo de antes', () => {
+    expect(primeraAccion('imprimir')).toBe('imprimir-tarea')
+    expect(primeraAccion('informe')).toBe('informe-familia')
+  })
+})

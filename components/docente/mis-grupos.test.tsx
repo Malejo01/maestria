@@ -59,7 +59,7 @@ describe('MisGrupos — según la modalidad (AF1)', () => {
   it('curso con un grupo: sin «Tu link para alumnos»', async () => {
     simular([fila(1, 'Física de Prueba')])
     render(<MisGrupos materias={[]} modalidad="curso" />)
-    expect(await screen.findByRole('link', { name: 'Física de Prueba: abrir el grupo' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Física de Prueba: abrir el curso' })).toBeTruthy()
     expect(screen.queryByText(MIS_GRUPOS.particular.rotuloTarjeta)).toBeNull()
   })
 
@@ -76,7 +76,7 @@ describe('MisGrupos — según la modalidad (AF1)', () => {
   it('con varios grupos hay una tarjeta por cada uno', async () => {
     simular([fila(1, 'Grupo Uno'), fila(2, 'Grupo Dos'), fila(3, 'Grupo Tres')])
     render(<MisGrupos materias={[]} modalidad="curso" />)
-    expect(await screen.findAllByRole('link', { name: /: abrir el grupo$/ })).toHaveLength(3)
+    expect(await screen.findAllByRole('link', { name: /: abrir el curso$/ })).toHaveLength(3)
   })
 
   it('un error del servidor no se pinta como «no tenés grupos»', async () => {
