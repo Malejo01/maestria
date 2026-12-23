@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { BookOpen, Plus, Filter, Pencil, X, AlertTriangle, FilePlus, Sparkles } from 'lucide-react'
 import { TeacherSubjectWizard } from '@/components/teacher-subject-wizard'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Aviso } from '@/components/sistema/aviso'
 import { TeacherOnboardingModal } from '@/components/teacher-onboarding-modal'
 import { SUBJECT_ICON_COMPONENTS } from '@/lib/subject-icons'
@@ -160,6 +161,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
   const conAvisoDeMateria = avisoDeMateria !== null && teacherSection === 'crear' && selectedSubject?.programId === avisoDeMateria
   // EQB29.3 (H11) · Lo que quedó sin terminar se avisa en Armar (con la tarea en revisión a la vista, no).
   const sinTerminar = teacherQuizzes?.find((q) => q.borrador)
+  const conAvisoDeTarea = teacherSection === 'crear' && !enRevision && Boolean(sinTerminar)
   useEffect(() => {
     if (!materiaNuevaId) return
     let intentos = 0
@@ -462,8 +464,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           <p className="cuerpo-s font-semibold text-texto">{MATERIA_CREADA_EN_ARMAR.texto}</p>
         </Aviso>
 
+        {/* EQB31.1 · El aviso se monta con su texto: lo anuncia esta región, que ya estaba. */}
+        <Anuncio texto={conAvisoDeTarea && TAREA_SIN_TERMINAR.texto} data-anuncio-tarea-sin-terminar="" />
         <Aviso
-          visible={teacherSection === 'crear' && !enRevision && Boolean(sinTerminar)}
+          visible={conAvisoDeTarea}
           etiqueta={TAREA_SIN_TERMINAR.etiqueta}
           accion={
             sinTerminar && (
@@ -481,7 +485,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             )
           }
         >
-          <p className="cuerpo-s font-semibold text-texto">{TAREA_SIN_TERMINAR.texto}</p>
+          <p aria-hidden="true" className="cuerpo-s font-semibold text-texto">{TAREA_SIN_TERMINAR.texto}</p>
         </Aviso>
 
         {teacherSection === 'crear' && (

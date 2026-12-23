@@ -96,7 +96,7 @@ export function pasoDelRecorrido(paso: Paso, conAviso = true, modalidad: 'partic
     sinObjetivo: {
       texto: avisoSinBoton(paso, modalidad),
       ...(faltante
-        ? { accion: { texto: T.irAlPaso(PASOS.indexOf(faltante) + 1), paso: pasoDelRecorrido(faltante, false) } }
+        ? { accion: { texto: T.irAlPaso(PASOS.indexOf(faltante) + 1), paso: pasoDelRecorrido(faltante, false, modalidad === 'curso' ? modalidad : null) } }
         : {}),
     },
   }

@@ -226,3 +226,14 @@ describe('EQB29.2 · el paso 2 en curso es crear el curso', () => {
     expect(con({ cursoCreado: false }).hechos.alumno).toBe(false)
   })
 })
+
+describe('EQB31.1 · el paso que falta también habla de «curso»', () => {
+  it('«Mandar a mi curso», y el globo de «Ir al paso 4» no dice «grupo»', () => {
+    expect(pasoDelRecorrido('asignar', true, 'curso').sinObjetivo?.texto).toContain('«Mandar a mi curso»')
+    expect(pasoDelRecorrido('ficha', true, 'curso').sinObjetivo?.accion?.paso.texto).toBe(textosDelPaso('asignar', 'curso').globo)
+  })
+
+  it.each([['particular' as const], [null]])('%s: igual que antes', (modalidad) => {
+    expect(pasoDelRecorrido('ficha', true, modalidad).sinObjetivo?.accion?.paso.texto).toBe(textosDelPaso('asignar', null).globo)
+  })
+})

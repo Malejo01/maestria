@@ -54,3 +54,14 @@ describe('AM8 · la vista del grupo que lee el servidor', () => {
     expect(await vistaDelGrupo('ABC234')).toMatchObject({ ok: false, status: 500 })
   })
 })
+
+describe('EQB31.1 · el curso cerrado se nombra como curso', () => {
+  it.each([
+    ['curso', 'Ese curso está cerrado por el docente.'],
+    ['particular', 'Ese grupo está cerrado por el docente.'],
+    [null, 'Ese grupo está cerrado por el docente.'],
+  ])('%s', async (modalidad, error) => {
+    vi.mocked(sql).mockResolvedValueOnce([{ ...grupo, status: 'closed', modalidad }] as never)
+    expect(await vistaDelGrupo('ABC234')).toEqual({ ok: false, status: 403, error })
+  })
+})

@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { vocabularioDe } from '@/lib/textos'
 import { getViewer } from '@/lib/auth-session'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { captureRouteFailure } from '@/lib/observability'
@@ -72,7 +73,8 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
     }
 
     if (rows[0].status === 'closed') {
-      return { ok: false, status: 403, error: 'Ese grupo está cerrado por el docente.' }
+      // EQB31.1 · En un curso se lee «curso».
+      return { ok: false, status: 403, error: vocabularioDe(rows[0].modalidad as 'curso' | null)('Ese grupo está cerrado por el docente.') }
     }
 
     const viewer = await getViewer()

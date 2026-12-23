@@ -191,3 +191,15 @@ describe('EQB29.3 (H11) · Armar con una tarea sin terminar', () => {
     expect(screen.queryByText(TAREA_SIN_TERMINAR.texto)).toBeNull()
   })
 })
+
+describe('EQB31.1 · el aviso de tarea sin terminar se anuncia', () => {
+  it('la región está montada antes de que lleguen las tareas y recibe el texto', () => {
+    const { container, rerender } = render(<Arnes tareas={[]} />)
+    const region = container.querySelector('[data-anuncio-tarea-sin-terminar]')!
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    rerender(<Arnes tareas={[{ id: 9, borrador: true }]} />)
+    expect(container.querySelector('[data-anuncio-tarea-sin-terminar]')).toBe(region)
+    expect(region.textContent).toBe(TAREA_SIN_TERMINAR.texto)
+  })
+})
