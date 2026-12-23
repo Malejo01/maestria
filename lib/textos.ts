@@ -1,5 +1,6 @@
 import { TOPE_DE_MATERIAS } from '@/lib/tope-de-materias'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
+import { UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 
 /**
  * Los textos de la interfaz, en un solo lugar.
@@ -2627,7 +2628,7 @@ export const PAGINA_DEL_GRUPO = {
     },
     detalle: (bien: number, total: number, alumnos: number) =>
       `${bien} de ${total} · ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`}`,
-    pie: 'De peor a mejor. Por debajo del 60 % conviene volver sobre el tema en clase.',
+    pie: `De peor a mejor. Por debajo del ${Math.round(UMBRAL_TEMA_FLOJO_DEL_GRUPO * 100)} % conviene volver sobre el tema en clase.`,
   },
   diagnosticos: {
     vacio: {
