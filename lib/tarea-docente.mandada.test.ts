@@ -130,3 +130,16 @@ describe('EQB38.1 · a alumnos que ya no están no se les cuenta como «1 alumno
     expect(linea([fila({ para_varios: false, destinatarios: 0, sin_nadie: true })])).toBe('Mandada a A')
   })
 })
+
+describe('EQB38.2 · «Mandada a N alumnos» no cuenta a los que ya no están', () => {
+  const fila = (extra: Record<string, unknown>) => ({ teacher_quiz_id: 1, classroom_id: 10, name: 'A', due_at: null, individual: false, para_varios: true, destinatarios: 3, ...extra })
+  const linea = (f: Record<string, unknown>) => lineaMandada(mandadasDesdeFilas([f]).get(1))
+
+  it('con algunos quitados, los activos y las invitaciones', () => {
+    expect(linea(fila({ destinatarios_activos: 2, sin_nadie: false }))).toBe('Mandada a 2 alumnos')
+    expect(linea(fila({ destinatarios_activos: 1, sin_nadie: false }))).toBe('Mandada a 1 alumno')
+  })
+  it('con todos quitados, cuántos eran', () => {
+    expect(linea(fila({ destinatarios_activos: 0, sin_nadie: true }))).toBe('Mandada a 3 alumnos que ya no están')
+  })
+})

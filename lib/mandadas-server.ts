@@ -12,6 +12,7 @@ import { mandadasDesdeFilas, TOPE_DE_MANDADAS } from '@/lib/tarea-docente'
  * entero = miembros activos sin la docente + invitaciones que todavía no entraron; «para varios» / individual = los suyos.
  * Una invitación cuyo nombre ya es el de un miembro activo del grupo es la misma persona (se funden al leer): no cuenta dos veces.
  * EQB38.1 · `sin_nadie`: quienes la recibían ya no están (mismo criterio que el informe del grupo: una invitación pendiente cuenta).
+ * EQB38.2 · `destinatarios_activos`: de la lista, los que siguen en el grupo más las invitaciones (el «N de M» del informe).
  * Sin GROUP BY: los destinatarios se agregan dentro de un LATERAL, así no hay columnas sin agrupar (42803).
  */
 export async function leerMandadas(userId: string) {
@@ -22,6 +23,9 @@ export async function leerMandadas(userId: string) {
                (to_jsonb(a) ->> 'solo_user_id' IS NOT NULL OR to_jsonb(a) ->> 'solo_invitacion_id' IS NOT NULL) AS individual,
                COALESCE((to_jsonb(a) ->> 'para_varios')::boolean, false) AS para_varios,
                (SELECT COUNT(*)::int FROM classroom_assignment_alumnos d WHERE d.assignment_id = a.id) AS destinatarios,
+               (SELECT COUNT(*)::int FROM classroom_assignment_alumnos d WHERE d.assignment_id = a.id
+                  AND (d.invitation_id IS NOT NULL OR EXISTS (SELECT 1 FROM classroom_members dm
+                       WHERE dm.classroom_id = a.classroom_id AND dm.user_id = d.user_id AND dm.status = 'active'))) AS destinatarios_activos,
                p.subject_name, r.total, r.nombres,
                (r.total = 0 AND to_jsonb(a) ->> 'solo_invitacion_id' IS NULL
                 AND NOT EXISTS (SELECT 1 FROM classroom_assignment_alumnos y WHERE y.assignment_id = a.id AND y.invitation_id IS NOT NULL)) AS sin_nadie,
