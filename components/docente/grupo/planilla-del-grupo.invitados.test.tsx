@@ -81,3 +81,22 @@ describe('planilla del grupo · invitados', () => {
     expect(csv[2]).toEqual(['Ana Prueba', MIS_ALUMNOS.todaviaNoEntro, ...Array(T.columnas.length - 2).fill('')])
   })
 })
+
+/** EQB28.2 · Vacío de un curso cuyo link no recibe. */
+describe('PlanillaDelGrupo · sin alumnos y sin recibir por link', () => {
+  const vacia = (sinLink: boolean) =>
+    render(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="3.º B" codigo="XYZ789" alumnos={[]} otrosGrupos={[]} alCambiar={() => {}} sinLink={sinLink} />)
+
+  it('no pide compartir el link, y el aviso queda solo en la cabecera', () => {
+    vacia(true)
+    expect(screen.getByText(PAGINA_DEL_GRUPO.planilla.vacio.detalleSinLink)).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Ver los planes' })).toBeNull()
+    expect(screen.queryByRole('button', { name: PAGINA_DEL_GRUPO.planilla.vacio.copiar })).toBeNull()
+    expect(screen.queryByText(PAGINA_DEL_GRUPO.planilla.vacio.detalle('XYZ789'))).toBeNull()
+  })
+
+  it('el que recibe, como antes', () => {
+    vacia(false)
+    expect(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.planilla.vacio.copiar })).toBeTruthy()
+  })
+})

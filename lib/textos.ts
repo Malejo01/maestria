@@ -652,8 +652,18 @@ export const CURSO_POR_LINK = {
   /** Con más de un curso abierto se dice de cuál es cada link: no se elige por ella. */
   copiarDe: (curso: string) => `Copiar el link de ${curso}`,
   soloPorNombre: (n: number) => `Cargar solo ${n} por nombre`,
-  /** EQB27.1b · Con más de un curso abierto: el link de otro puede no recibir. */
-  unSoloCurso: 'El plan gratis recibe por link en un solo curso.',
+  /** EQB28.2 · Con más de un curso abierto, cuál recibe (o cuál va a recibir). */
+  unSoloCurso: (curso: string) => `El plan gratis recibe por link en un solo curso: ${curso}.`,
+  unSoloCursoElPrimero: 'El plan gratis recibe por link en un solo curso: el primero donde entre un alumno.',
+  /** EQB28.2 · El curso que no recibe. El nombre entra después del vocabulario: un curso «Grupo A» no se toca. */
+  noRecibe: (curso: string, v: Vocabulario) =>
+    v('Con el plan gratis, el link recibe alumnos en un solo grupo: \u0000. Para sumar este grupo, mirá los planes.').replace('\u0000', () => curso),
+  /** EQB28.2b · Se suma cuando el curso que no recibe ya tiene alumnos cargados por nombre. */
+  porNombreSiEntran: 'Los que cargaste por nombre sí entran.',
+  /** EQB28.2b · Al mandar la tarea a un curso vacío que no recibe: sin prometer un link. */
+  sinAlumnosAlMandar: (v: Vocabulario) => v('Este grupo todavía no tiene alumnos.'),
+  /** EQB28.2 · Lo que lee el alumno en /aula cuando el curso no está lleno sino que no recibe. */
+  alumnoSinLink: 'Este curso todavía no recibe alumnos por link. Avisale a tu docente.',
   noSeLeyo: 'No pudimos traer el link del curso. Lo encontrás en Cursos.',
   sinCurso: 'Primero creá tu curso: ahí te damos el link.',
 } as const
@@ -1834,8 +1844,9 @@ export const MIS_GRUPOS = {
     agregar: 'Agregar alumno',
   },
   /** AT3: `alumnos` ya incluye a los invitados que no entraron; `invitados` los aclara. */
-  resumen: (codigo: string, alumnos: number, tareas: number, invitados = 0) =>
-    `Código ${codigo} · ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`}${invitados > 0 ? ` (${CONTADORES.invitadosSinEntrar(invitados)})` : ''} · ${tareas === 1 ? '1 tarea mandada' : `${tareas} tareas mandadas`}`,
+  /** EQB28.2c · `codigo` null: el curso no recibe y no tiene a nadie, así que no se le da un código que dictar. */
+  resumen: (codigo: string | null, alumnos: number, tareas: number, invitados = 0) =>
+    `${codigo === null ? '' : `Código ${codigo} · `}${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`}${invitados > 0 ? ` (${CONTADORES.invitadosSinEntrar(invitados)})` : ''} · ${tareas === 1 ? '1 tarea mandada' : `${tareas} tareas mandadas`}`,
   armar: 'Armar diagnóstico',
   cerrar: 'Cerrar grupo',
   copiar: 'Copiar link',
@@ -2261,6 +2272,8 @@ export const PAGINA_DEL_GRUPO = {
       titulo: 'Todavía no entró ningún alumno',
       detalle: (codigo: string) =>
         `Acá vas a ver cómo le va a cada uno: cuántas tareas resolvió y qué nota sacó. Para que entren, compartí el link o el código ${codigo}.`,
+      /** EQB28.2 · Sin pedirle que comparta un link que no recibe. */
+      detalleSinLink: 'Acá vas a ver cómo le va a cada uno: cuántas tareas resolvió y qué nota sacó.',
       copiar: 'Copiar el link',
       copiado: 'Link copiado',
       /** AG4 · Con el grupo cerrado no se ofrece copiar el link: nadie puede entrar. */

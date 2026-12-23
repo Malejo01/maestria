@@ -346,3 +346,45 @@ describe('PaginaDelGrupo — el vacío de Tareas sin alumnos (EQB27.2b)', () => 
     await waitFor(() => expect(tareasPedidas.mandarSecundario).toBe(secundario))
   })
 })
+
+describe('PaginaDelGrupo · el curso que no recibe por link (EQB28.2)', () => {
+  const aviso = 'Con el plan gratis, el link recibe alumnos en un solo curso: 3.º A. Para sumar este curso, mirá los planes.'
+  const fila = (id: number, name: string, recibePorLink: boolean) => ({ id, name, join_code: 'ABC123', status: 'open', new_guests_today: 0, guest_join_limit: 10, recibePorLink })
+  const simular = (recibe: boolean, invitados = 0) => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [fila(4, grupo.nombre, recibe), fila(5, '3.º A', true)] }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: invitados ? { invitedCount: invitados, studentCount: 0, inactiveCount: 0, groupAverage: null } : null }))
+      }),
+    )
+  }
+  const copiar = () => screen.queryByRole('button', { name: MIS_GRUPOS.copiarLinkCurso(grupo.nombre) })
+
+  it('sin nadie: no ofrece copiar el link ni muestra el código, dice cuál curso recibe y lleva a los planes', async () => {
+    simular(false)
+    dibujar()
+    expect(await screen.findByText(aviso)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver los planes' }).getAttribute('href')).toBe('/precios')
+    expect(copiar()).toBeNull()
+    expect(document.body.textContent).not.toContain('ABC123')
+    expect(screen.queryByText(/Los que cargaste por nombre/)).toBeNull()
+  })
+
+  it('con invitados por nombre: el link queda, como secundario', async () => {
+    simular(false, 2)
+    dibujar()
+    expect(await screen.findByText(`${aviso} Los que cargaste por nombre sí entran.`)).toBeTruthy()
+    expect(document.body.textContent).toContain('Código ABC123')
+    expect(copiar()?.className).not.toContain('bg-accion ')
+  })
+
+  it('el que recibe queda como antes: «Copiar link» y sin aviso', async () => {
+    simular(true)
+    dibujar()
+    await waitFor(() => expect(copiar()).toBeTruthy())
+    expect(screen.queryByText(/el link recibe alumnos en un solo curso/)).toBeNull()
+  })
+})

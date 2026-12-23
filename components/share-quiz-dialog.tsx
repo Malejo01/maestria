@@ -12,12 +12,14 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { cursoQueRecibe } from '@/lib/recibe-por-link'
+import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
 import { useAperturas } from '@/lib/use-aperturas'
 import { Check, Copy, MessageCircle, TriangleAlert, X } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
-import { COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe } from '@/lib/textos'
+import { COMPARTIR_TAREA as T, CURSO_POR_LINK, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe } from '@/lib/textos'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
@@ -46,6 +48,8 @@ interface Grupo {
   member_count: number
   /** Miembros más invitados que todavía no entraron: el mismo número que «Alumnos (n)» en la página del curso. */
   student_count?: number
+  /** EQB28.2 · false: el plan gratis no deja entrar alumnos nuevos por este link. */
+  recibePorLink?: boolean
 }
 
 interface ShareQuizDialogProps {
@@ -112,6 +116,8 @@ function ShareQuizDialogConEstado({
   const modalidadDelDialogo = planCargado ? (planDelDocente?.plan?.modalidad === 'particular' ? 'particular' : 'curso') : null
   const [grupos, setGrupos] = useState<Grupo[] | null>(null)
   const [grupoId, setGrupoId] = useState<number | null>(null)
+  // EQB28.2b · El curso que sí recibe puede ser de otra materia: se lee de la lista entera.
+  const [queRecibe, setQueRecibe] = useState('')
   // EQB28.1 · El curso desde el que se abrió, fijo por apertura: que la URL cambie con el diálogo abierto no borra lo elegido.
   const [grupoDeLaApertura] = useState(grupoInicial)
   // EQB23.2 · null: todavía no se sabe (o no se pudo leer); [] es «no hay ningún alumno ni invitación en la materia».
@@ -209,6 +215,7 @@ function ShareQuizDialogConEstado({
 
         if (!vigente()) return
         setGrupos(deLaMateria)
+        setQueRecibe(cursoQueRecibe(todos))
         // EQB28.1 · Con dos o más abiertos y sin venir de uno, no se elige por la docente.
         const elegido = deLaMateria.find((g) => g.id === grupoDeLaApertura) ?? (deLaMateria.length === 1 ? deLaMateria[0] : null)
         setGrupoId(elegido?.id ?? null)
@@ -227,7 +234,10 @@ function ShareQuizDialogConEstado({
   const grupo = useMemo(() => grupos?.find((g) => g.id === grupoId) ?? null, [grupos, grupoId])
   // EQB28.1 · Hay varios cursos abiertos y todavía no eligió ninguno.
   const faltaElegirGrupo = grupos !== null && grupos.length > 1 && !grupo
-  const link = grupo ? `${window.location.origin}/aula/${grupo.join_code}` : ''
+  // EQB28.2b · Vacío y sin recibir: no se promete ni se muestra un link que rechaza. Con cargados por nombre, a ellos sí los deja entrar.
+  const sinLink = grupo?.recibePorLink === false && (grupo.student_count ?? grupo.member_count) === 0
+  const link = grupo && !sinLink ? `${window.location.origin}/aula/${grupo.join_code}` : ''
+  const avisoSinLink = sinLink && <AvisoSinLink cursoQueRecibe={queRecibe} vocabulario={v} alIr={() => onOpenChange(false)} />
   // CG6 · El grupo elegido ya tiene esta tarea: se avisa antes de mandarla de nuevo (el servidor no cambia: pisa fechas e intentos).
   const enLaLista = yaMandadaAlGrupo(quiz?.mandadas, grupo?.id ?? null)
   // EQB16.2 · Sin el dato en la lista, se averigua en el grupo elegido.
@@ -346,7 +356,7 @@ function ShareQuizDialogConEstado({
         desde: abreEl ? new Date(abreEl) : null,
       })
       setAbreDespues(abreEl && new Date(abreEl) > new Date() ? abreEl : null)
-      setMensaje(texto)
+      setMensaje(sinLink ? '' : texto)
       setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
       setMandada(true)
       // CG6 · «Mandada a…» de Guardadas al día sin releer. EQB16.2b: vale lo que tenga la lista, aunque `quiz` haya llegado sin el dato
@@ -424,7 +434,9 @@ function ShareQuizDialogConEstado({
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div className="-mt-3">
               <DialogDescription className="text-texto-suave">
-                {todaviaNo
+                {sinLink
+                  ? [CURSO_POR_LINK.sinAlumnosAlMandar(v), todaviaNo].filter(Boolean).join(' ')
+                  : todaviaNo
                   ? paraTodos
                     ? `${soloAlumno || sinNadie ? T.lista.programada.pasarElLinkAUno : T.lista.programada.pasarElLink} ${todaviaNo}`
                     : todaviaNo
@@ -432,79 +444,85 @@ function ShareQuizDialogConEstado({
               </DialogDescription>
             </div>
 
-            <div>
-              <label htmlFor={`${id}-link`} className={ETIQUETA}>
-                {soloAlumno ? T.lista.paraUno.link(soloAlumno) : modalidadDelDialogo === 'particular' ? T.lista.linkDeMateria : v(T.lista.link)}
-              </label>
-              <input
-                id={`${id}-link`}
-                readOnly
-                value={link}
-                onFocus={(evento) => evento.currentTarget.select()}
-                className={`${CAMPO} h-14 bg-superficie-base text-[1.0625rem] font-semibold`}
-              />
-              <Boton ancho className="mt-2" onClick={() => copiar(link, 'link')}>
-                {copiado === 'link' ? (
-                  <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                ) : (
-                  <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                )}
-                <span aria-live="polite">{copiado === 'link' ? T.lista.linkCopiado : T.lista.copiarLink}</span>
-              </Boton>
-              {sinNadie && (
-                <Boton variante="secundario" ancho className="mt-2" asChild>
-                  {/* El alta de siempre: `agregar=1` abre el diálogo en Mis alumnos. */}
-                  <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" onClick={() => onOpenChange(false)}>
-                    {T.lista.sinAlumnos.agregar}
-                  </Link>
-                </Boton>
-              )}
-            </div>
-
-            <div>
-              <label htmlFor={`${id}-mensaje`} className={ETIQUETA}>
-                {T.lista.mensaje}
-              </label>
-              <textarea autoComplete="off"
-                id={`${id}-mensaje`}
-                value={mensaje}
-                onChange={(evento) => setMensaje(evento.target.value)}
-                rows={5}
-                aria-describedby={`${id}-mensaje-ayuda`}
-                className="cuerpo-s w-full rounded-md border border-borde-control bg-superficie-tarjeta p-3 text-texto"
-              />
-              <p id={`${id}-mensaje-ayuda`} className="nota mt-1 text-texto-suave">
-                {T.lista.mensajeAyuda}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Boton variante="secundario" onClick={() => copiar(mensaje, 'mensaje')}>
-                  {copiado === 'mensaje' ? (
+            {sinLink ? (
+              avisoSinLink
+            ) : (
+              <>
+              <div>
+                <label htmlFor={`${id}-link`} className={ETIQUETA}>
+                  {soloAlumno ? T.lista.paraUno.link(soloAlumno) : modalidadDelDialogo === 'particular' ? T.lista.linkDeMateria : v(T.lista.link)}
+                </label>
+                <input
+                  id={`${id}-link`}
+                  readOnly
+                  value={link}
+                  onFocus={(evento) => evento.currentTarget.select()}
+                  className={`${CAMPO} h-14 bg-superficie-base text-[1.0625rem] font-semibold`}
+                />
+                <Boton ancho className="mt-2" onClick={() => copiar(link, 'link')}>
+                  {copiado === 'link' ? (
                     <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                   ) : (
                     <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                   )}
-                  <span aria-live="polite">
-                    {copiado === 'mensaje' ? T.lista.mensajeCopiado : T.lista.copiarMensaje}
-                  </span>
+                  <span aria-live="polite">{copiado === 'link' ? T.lista.linkCopiado : T.lista.copiarLink}</span>
                 </Boton>
-                <Boton variante="secundario" asChild>
-                  <EnlaceExterno href={linkDeWhatsApp(mensaje)} conIcono={false}>
-                    <MessageCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                    {T.lista.abrirWhatsApp}
-                  </EnlaceExterno>
-                </Boton>
+                {sinNadie && (
+                  <Boton variante="secundario" ancho className="mt-2" asChild>
+                    {/* El alta de siempre: `agregar=1` abre el diálogo en Mis alumnos. */}
+                    <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" onClick={() => onOpenChange(false)}>
+                      {T.lista.sinAlumnos.agregar}
+                    </Link>
+                  </Boton>
+                )}
               </div>
-            </div>
 
-            {copiado === 'fallo' && (
-              <p className="nota text-flojo" role="alert">
-                {T.lista.noSeCopio}
+              <div>
+                <label htmlFor={`${id}-mensaje`} className={ETIQUETA}>
+                  {T.lista.mensaje}
+                </label>
+                <textarea autoComplete="off"
+                  id={`${id}-mensaje`}
+                  value={mensaje}
+                  onChange={(evento) => setMensaje(evento.target.value)}
+                  rows={5}
+                  aria-describedby={`${id}-mensaje-ayuda`}
+                  className="cuerpo-s w-full rounded-md border border-borde-control bg-superficie-tarjeta p-3 text-texto"
+                />
+                <p id={`${id}-mensaje-ayuda`} className="nota mt-1 text-texto-suave">
+                  {T.lista.mensajeAyuda}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Boton variante="secundario" onClick={() => copiar(mensaje, 'mensaje')}>
+                    {copiado === 'mensaje' ? (
+                      <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                    ) : (
+                      <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                    )}
+                    <span aria-live="polite">
+                      {copiado === 'mensaje' ? T.lista.mensajeCopiado : T.lista.copiarMensaje}
+                    </span>
+                  </Boton>
+                  <Boton variante="secundario" asChild>
+                    <EnlaceExterno href={linkDeWhatsApp(mensaje)} conIcono={false}>
+                      <MessageCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                      {T.lista.abrirWhatsApp}
+                    </EnlaceExterno>
+                  </Boton>
+                </div>
+              </div>
+
+              {copiado === 'fallo' && (
+                <p className="nota text-flojo" role="alert">
+                  {T.lista.noSeCopio}
+                </p>
+              )}
+
+              <p className="cuerpo-s rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3 text-texto">
+                {modalidadDelDialogo === 'curso' ? T.lista.recordatorioEnCurso : T.lista.recordatorio}
               </p>
+              </>
             )}
-
-            <p className="cuerpo-s rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3 text-texto">
-              {modalidadDelDialogo === 'curso' ? T.lista.recordatorioEnCurso : T.lista.recordatorio}
-            </p>
 
             <Boton variante="secundario" onClick={() => onOpenChange(false)}>
               {T.lista.cerrar}
@@ -514,7 +532,7 @@ function ShareQuizDialogConEstado({
           <div className="flex flex-col gap-4">
             <div className="-mt-3">
               <DialogDescription className="text-texto-suave">
-                {quien.vacio ? detalleSinAlumnosAlMandar(modalidadDelDialogo) : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno, (alumnos?.length ?? 0) > 1))}
+                {sinLink ? CURSO_POR_LINK.sinAlumnosAlMandar(v) : quien.vacio ? detalleSinAlumnosAlMandar(modalidadDelDialogo) : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno, (alumnos?.length ?? 0) > 1))}
               </DialogDescription>
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}
               {quiz && quiz.questionCount > 0 && (
@@ -551,6 +569,11 @@ function ShareQuizDialogConEstado({
                 </div>
               </fieldset>
             )}
+
+            {/* EQB28.2c · Después del selector y en una región ya montada: al elegir un curso que no recibe, se anuncia. */}
+            <div role="status" className="empty:sr-only" data-aviso-del-link>
+              {avisoSinLink}
+            </div>
 
             {/* EQB28.1b · La región viva queda montada desde que carga y recibe el texto después: así se anuncia. */}
             {!grupo && (

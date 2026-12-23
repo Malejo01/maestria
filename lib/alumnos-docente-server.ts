@@ -175,6 +175,19 @@ export async function lugaresDelDocente(
   return { total: contarLugares(sinEjemplo(miembros), invitaciones, quitados), porTipo: { particulares, cursos }, porGrupo }
 }
 
+/** EQB28.2 · De una sola lectura: los lugares de cada grupo y los que entraron por código (lo que mira la entrada). */
+export async function lugaresDeLosCursos(
+  teacherId: string,
+): Promise<{ porGrupo: Map<number, LugaresDeUnGrupo>; porCodigo: Map<number, number> }> {
+  const [miembros, invitaciones, quitados] = await Promise.all([
+    leerMiembros(teacherId),
+    leerInvitaciones(teacherId),
+    leerQuitadosCrudos(teacherId),
+  ])
+  const propios = sinEjemplo(miembros)
+  return { porGrupo: lugaresPorGrupo(propios, invitaciones, quitados), porCodigo: lugaresPorTipo(propios, invitaciones, quitados).porGrupo }
+}
+
 /** AT3 · Los lugares de cada grupo del docente (los que entraron y los invitados sin entrar), con la regla del cupo. */
 export async function lugaresPorGrupoDelDocente(teacherId: string): Promise<Map<number, LugaresDeUnGrupo>> {
   const [miembros, invitaciones, quitados] = await Promise.all([

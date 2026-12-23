@@ -23,6 +23,8 @@ import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GR
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
 import { tareaDeLaUrl } from '@/lib/quien-hizo'
+import { cursoQueRecibe } from '@/lib/recibe-por-link'
+import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
 import { EntroDeNuevo } from '@/components/docente/entro-de-nuevo'
 import { useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
 import { TextoSinAlumnosDelReparto, textoSinAlumnosDelReparto } from '@/components/docente/reparto/texto-sin-alumnos'
@@ -78,6 +80,7 @@ interface FilaDeGrupo extends OtroGrupo {
   status: 'open' | 'closed'
   new_guests_today: number
   guest_join_limit: number
+  recibePorLink?: boolean
 }
 
 /**
@@ -111,6 +114,8 @@ export function PaginaDelGrupo({
   const [grupo, setGrupo] = useState(inicial)
   const [fila, setFila] = useState<FilaDeGrupo | null>(null)
   const [otros, setOtros] = useState<OtroGrupo[]>([])
+  // EQB28.2 · null: el link de este grupo recibe (o no se sabe). Un texto: no recibe, y ése es el que sí.
+  const [queRecibe, setQueRecibe] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
   const [armando, setArmando] = useState(false)
   const [mandando, setMandando] = useState(false)
@@ -152,6 +157,7 @@ export function PaginaDelGrupo({
     const todos = respuesta.data.classrooms ?? []
     const este = todos.find((g) => Number(g.id) === grupo.id) ?? null
     setFila(este)
+    setQueRecibe(este?.recibePorLink === false ? cursoQueRecibe(todos) : null)
     if (este) setGrupo((g) => ({ ...g, codigo: este.join_code, estado: este.status, nombre: este.name }))
     setOtros(todos.filter((g) => Number(g.id) !== grupo.id))
   }, [grupo.id])
@@ -230,6 +236,9 @@ export function PaginaDelGrupo({
 
   // EQB27.2 · Sin nadie todavía, lo primero es pasar el link: es el primario y lo demás acompaña.
   const sinAlumnos = grupo.estado === 'open' && Boolean(informe) && alumnos.length + invitados === 0
+  // EQB28.2 · Con un link que no recibe no se ofrece copiarlo. A los invitados por nombre sí los deja entrar.
+  const sinLink = grupo.estado === 'open' ? queRecibe : null
+  const ofrecerElLink = !(sinLink && alumnos.length + invitados === 0)
 
   // El link y los botones de copiar y regenerar: abajo del título para un curso, arriba de todo para el particular.
   // EQB22.2 · Sin el dominio todavía, ocupa su lugar pero no se ve ni se toca.
@@ -237,7 +246,7 @@ export function PaginaDelGrupo({
     <div className={cn('flex flex-wrap items-center gap-2', !origen && 'invisible')}>
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
-        variante={sinAlumnos ? 'principal' : 'secundario'}
+        variante={sinAlumnos && !sinLink ? 'principal' : 'secundario'}
         aria-label={copiado ? undefined : particular ? MIS_GRUPOS.particular.copiarLink(grupo.nombre) : plan?.plan.modalidad === 'curso' ? MIS_GRUPOS.copiarLinkCurso(grupo.nombre) : MIS_GRUPOS.copiarLink(grupo.nombre)}
         onClick={async () => {
           try {
@@ -350,7 +359,9 @@ export function PaginaDelGrupo({
               <ComoFunciona guia="grupos-y-alumnos" soloIcono />
             </div>
             <p className="nota mt-1 text-texto-suave">
-              {T.codigo(grupo.codigo)} · {T.alumnos(alumnos.length + invitados)}
+              {/* EQB28.2b · Sin recibir y sin nadie, el código tampoco sirve para entrar. */}
+              {ofrecerElLink && `${T.codigo(grupo.codigo)} · `}
+              {T.alumnos(alumnos.length + invitados)}
               {/* AU6c · Si ninguno entró, la planilla ya dice «Todavía no entró ningún alumno»: no se repite al lado del total. */}
               {invitados > 0 && alumnos.length > 0 && ` (${CONTADORES.invitadosSinEntrar(invitados)})`}
             </p>
@@ -367,7 +378,8 @@ export function PaginaDelGrupo({
           </>
         )}
 
-        {planCargado && !particular && filaDelLink}
+        {planCargado && !particular && ofrecerElLink && filaDelLink}
+        {planCargado && !particular && sinLink && <AvisoSinLink cursoQueRecibe={sinLink} vocabulario={v} conInvitados={alumnos.length + invitados > 0} />}
 
         {/* LS118: el aviso (incluidos los errores, que siguen por `status`) entra en una región ya montada. */}
         <Anuncio texto={avisoVisible} />
@@ -458,6 +470,7 @@ export function PaginaDelGrupo({
           particular={particular}
           vocabulario={v}
           permiteSueltos={planCargado ? plan?.plan.permiteIndividual !== false : null}
+          sinLink={!particular && Boolean(sinLink)}
         />
       ) : mostrada === 'tareas' ? (
         <TareasDelGrupo

@@ -6,6 +6,7 @@ import { Check, ChevronRight, Copy } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useOrigen } from '@/hooks/use-origen'
+import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
 import { MIS_GRUPOS as T, type Vocabulario } from '@/lib/textos'
 import { pedirJson } from '@/lib/pedir-json'
 import { primerNombreDe } from '@/lib/nombres-cortos'
@@ -22,6 +23,8 @@ export interface DatosDeLaTarjeta {
   invited_count?: number
   student_count?: number
   assignment_count: number
+  /** EQB28.2 · false: el plan gratis no deja entrar alumnos nuevos por este link. */
+  recibePorLink?: boolean
 }
 
 /**
@@ -41,6 +44,7 @@ export function TarjetaDeGrupo({
   alCerrar,
   particular = false,
   vocabulario = (texto) => texto,
+  cursoQueRecibe = '',
 }: {
   grupo: DatosDeLaTarjeta
   materia: string
@@ -50,7 +54,12 @@ export function TarjetaDeGrupo({
   particular?: boolean
   /** LS5 · «curso» en lugar de «grupo» para quien tiene modalidad curso. */
   vocabulario?: Vocabulario
+  /** EQB28.2 · El nombre del curso que sí recibe, para decirlo cuando éste no. */
+  cursoQueRecibe?: string
 }) {
+  const sinLink = !particular && grupo.recibePorLink === false
+  // EQB28.2 · Sin nadie y sin recibir, ni el link ni el código sirven para entrar: no se ofrecen.
+  const ofrecerElLink = !(sinLink && (grupo.student_count ?? grupo.member_count) === 0)
   const router = useRouter()
   const [copiado, setCopiado] = useState(false)
   const ruta = rutaDelGrupo(grupo.id)
@@ -148,7 +157,7 @@ export function TarjetaDeGrupo({
               <ChevronRight aria-hidden="true" className="size-5 text-texto-suave" strokeWidth={TRAZO_ICONO} />
             </a>
           </h2>
-          <p className="nota mt-1 text-texto-suave">{T.resumen(grupo.join_code, grupo.student_count ?? grupo.member_count, grupo.assignment_count, grupo.invited_count ?? 0)}</p>
+          <p className="nota mt-1 text-texto-suave">{T.resumen(ofrecerElLink ? grupo.join_code : null, grupo.student_count ?? grupo.member_count, grupo.assignment_count, grupo.invited_count ?? 0)}</p>
         </div>
         <div className="relative z-10 flex shrink-0 flex-wrap gap-2">
           <Boton
@@ -164,7 +173,9 @@ export function TarjetaDeGrupo({
         </div>
       </div>
 
-      <div className="mt-3">{filaDelLink}</div>
+      {/* Con invitados por nombre el link queda: a ellos sí los deja entrar. */}
+      {ofrecerElLink && <div className="mt-3">{filaDelLink}</div>}
+      {sinLink && <AvisoSinLink cursoQueRecibe={cursoQueRecibe} vocabulario={vocabulario} conInvitados={(grupo.student_count ?? grupo.member_count) > 0} className="relative z-10 mt-3" />}
       </>
       )}
     </li>

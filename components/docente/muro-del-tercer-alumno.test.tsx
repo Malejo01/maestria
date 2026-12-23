@@ -101,7 +101,7 @@ describe('MuroDelTercerAlumno según la modalidad', () => {
   })
 
   it('curso con un curso que ya recibe por link: ese link; si ninguno, uno por curso con su nombre', async () => {
-    montar('curso', [curso(1, '3.º A', 3), curso(2, '3.º B'), curso(3, 'Viejo', 9, 'closed')])
+    montar('curso', [curso(1, '3.º A', 3), { ...curso(2, '3.º B'), recibePorLink: false }, curso(3, 'Viejo', 9, 'closed')])
     expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })).toBeTruthy()
     cleanup()
     montar('curso', [curso(1, '3.º A'), curso(2, '3.º B')])
@@ -111,14 +111,14 @@ describe('MuroDelTercerAlumno según la modalidad', () => {
 
   it('EQB27.1b · con más de un curso abierto avisa que el gratis recibe en uno solo; con uno, no', async () => {
     montar('curso', [curso(1, '3.º A'), curso(2, '3.º B')])
-    expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso)).toBeTruthy()
+    expect(await screen.findByText(CURSO_POR_LINK.unSoloCursoElPrimero)).toBeTruthy()
     cleanup()
-    montar('curso', [curso(1, '3.º A', 3), curso(2, '3.º B')])
-    expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso)).toBeTruthy()
+    montar('curso', [curso(1, '3.º A', 3), { ...curso(2, '3.º B'), recibePorLink: false }])
+    expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso('3.º A'))).toBeTruthy()
     cleanup()
     montar('curso', [curso(1, '3.º A'), curso(3, 'Viejo', 9, 'closed')])
     await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })
-    expect(screen.queryByText(CURSO_POR_LINK.unSoloCurso)).toBeNull()
+    expect(screen.queryByText(/recibe por link en un solo curso/)).toBeNull()
   })
 
   it('curso sin ningún curso abierto: lo dice', async () => {
