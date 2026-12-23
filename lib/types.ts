@@ -500,6 +500,8 @@ export interface QuizAttempt {
   total_questions: number
   /** AK: ausentes en un diagnóstico (`diagnostico: true`): el servidor no le manda al alumno cómo le fue. */
   correct_answers?: number
+  /** EQB34.2 · Con `correct_answers` da las calificadas (las que esperan corrección no están en ninguna de las dos). */
+  incorrect_answers?: number
   score?: number
   diagnostico?: boolean
   /** BJ7: intento de una materia de «Me preparo solo»: viene sin `score` ni `passed`, sólo la cuenta de aciertos. */
@@ -583,7 +585,8 @@ export interface AttemptAnswer {
   selected_answer?: number
   correct_answer?: number
   answer_payload?: Record<string, unknown> | null
-  is_correct: boolean
+  /** `null`: nadie la calificó todavía (migración 021). */
+  is_correct: boolean | null
   explanation: string
   topic_name: string
 }

@@ -158,7 +158,20 @@ describe('EQB32.2 · la particular lee lo que ve: Alumnos y la materia', () => {
     expect(a).toMatchObject({ ...A_ALUMNOS, boton: particular })
     expect(a.texto).toContain(VER_LINK)
     expect(a.texto).toContain('tu materia')
-    expect(de(id, 'curso')).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=grupos', objetivo: 'crear-grupo', boton: curso })
+    // EQB34.2b · «Abrí tu curso» señala la lista; importar también se puede empezar creando uno.
+    const objetivo = id === 'importar-alumnos' ? 'crear-grupo' : 'lista-de-grupos'
+    expect(de(id, 'curso')).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=grupos', objetivo, boton: curso })
+    expect(a.previa).toBeUndefined()
+  })
+
+  it.each(['curso', null] as const)('EQB34.2b · lo que manda a abrir un grupo no señala «Crear grupo» (%s)', (m) => {
+    // La excepción dice «o creá uno con este botón»: ahí el botón iluminado es el que corresponde.
+    const abren = accionesPara(m).filter((a) => /abrí tu (curso|grupo)/i.test(a.texto) && !a.texto.includes('creá uno con este botón'))
+    expect(abren.map((a) => a.id)).toEqual(['descargar-notas', 'imprimir-informe', 'en-vivo', 'quien-falta'])
+    for (const a of abren) {
+      expect(a.objetivo, a.id).toBe('lista-de-grupos')
+      expect(a.previa?.id, a.id).toBe('crear-grupo')
+    }
   })
 
   it.each(['particular', 'curso', null] as const)('quien-falta nombra el botón de recordar como se ve (%s)', (m) => {
@@ -241,8 +254,12 @@ describe('EQB33.3 · descargar las notas e imprimir el informe', () => {
     ['imprimir-informe', '«Imprimir informe»', INFORME_IMPRESO.boton],
   ])('%s nombra el botón que existe, en curso y en particular', (id, nombre, enPantalla) => {
     expect(nombre).toBe(`«${enPantalla}»`)
-    expect(accionPorId(id, 'curso')).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=grupos', objetivo: 'crear-grupo' })
+    // EQB34.2 · Señala la lista de cursos, no «+ Crear curso»; sin lista, ofrece crear uno.
+    expect(accionPorId(id, 'curso')).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=grupos', objetivo: 'lista-de-grupos' })
+    expect(CODIGO).toContain('data-recorrido="lista-de-grupos"')
+    expect(pasoDeLaAccion(accionPorId(id, 'curso')!).sinObjetivo).toMatchObject({ texto: 'Todavía no tenés cursos abiertos: primero creá uno.' })
     expect(accionPorId(id, 'particular')).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=alumnos', objetivo: 'link-materia' })
+    expect(accionPorId(id, 'particular')!.previa).toBeUndefined()
     for (const m of ['curso', 'particular', null] as const) {
       expect(accionPorId(id, m)!.boton).toContain(nombre)
       expect(accionPorId(id, m)!.texto).toContain(nombre)

@@ -12,7 +12,7 @@
  */
 import { ayudaEnModalidad, esGuia, type GuiaLeida } from '@/lib/ayuda'
 import type { Modalidad } from '@/lib/modalidad'
-import { COMO_HAGO_POR_MODALIDAD as PM, MENSAJES_WHATSAPP, vocabularioDe } from '@/lib/textos'
+import { COMO_HAGO_POR_MODALIDAD as PM, MENSAJES_WHATSAPP, SIN_GRUPOS_PARA_ABRIR, vocabularioDe } from '@/lib/textos'
 import type { PasoDelRecorrido } from '@/lib/recorrido'
 
 export interface AccionDeAyuda {
@@ -149,7 +149,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     id: 'descargar-notas',
     boton: '«Descargar notas» (en la pestaña Alumnos de tu grupo)',
     ruta: '/teacher?seccion=alumnos&vista=grupos',
-    objetivo: 'crear-grupo',
+    objetivo: 'lista-de-grupos',
+    previa: { id: 'crear-grupo', aviso: SIN_GRUPOS_PARA_ABRIR },
     titulo: 'Descargar las notas del grupo',
     texto: 'Abrí tu grupo tocando su nombre. En la pestaña «Alumnos» está «Descargar notas»: baja un archivo CSV que se abre en Excel o Google Sheets.',
     sinonimos: ['descargar notas', 'bajar las notas', 'planilla de notas', 'exportar notas', 'notas en excel', 'csv', 'excel', 'planilla'],
@@ -158,7 +159,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     id: 'imprimir-informe',
     boton: '«Imprimir informe» (en el botón de los tres puntos de tu grupo)',
     ruta: '/teacher?seccion=alumnos&vista=grupos',
-    objetivo: 'crear-grupo',
+    objetivo: 'lista-de-grupos',
+    previa: { id: 'crear-grupo', aviso: SIN_GRUPOS_PARA_ABRIR },
     titulo: 'Imprimir el informe del grupo',
     texto: 'Abrí tu grupo tocando su nombre. En el botón de los tres puntos está «Imprimir informe»: podés imprimirlo o guardarlo como PDF. Viene con un plan pago.',
     sinonimos: ['imprimir informe', 'informe del grupo', 'informe del curso', 'informe en pdf', 'informe para dirección', 'informe para la escuela', 'imprimir las notas'],
@@ -195,7 +197,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     id: 'en-vivo',
     boton: '«rindiendo ahora» (en la tarea abierta de tu grupo, pestaña Tareas)',
     ruta: '/teacher?seccion=alumnos&vista=grupos',
-    objetivo: 'crear-grupo',
+    objetivo: 'lista-de-grupos',
+    previa: { id: 'crear-grupo', aviso: SIN_GRUPOS_PARA_ABRIR },
     titulo: 'Ver en vivo quién está rindiendo una tarea',
     texto: 'Abrí tu grupo tocando su nombre y entrá a la pestaña «Tareas»: en la tarea abierta, «rindiendo ahora» te muestra a cada alumno pregunta por pregunta.',
     sinonimos: ['en vivo', 'seguimiento en vivo', 'quién está rindiendo', 'quién está haciendo la tarea', 'tiempo real', 'ahora mismo', 'mientras rinden', 'rindiendo ahora', 'ver cómo van mientras hacen la tarea'],
@@ -225,7 +228,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     id: 'quien-falta',
     boton: '«Quién falta» (en la tarea de tu grupo, pestaña Tareas)',
     ruta: '/teacher?seccion=alumnos&vista=grupos',
-    objetivo: 'crear-grupo',
+    objetivo: 'lista-de-grupos',
+    previa: { id: 'crear-grupo', aviso: SIN_GRUPOS_PARA_ABRIR },
     titulo: 'Ver quién no hizo la tarea y recordárselo',
     texto: `Abrí tu grupo tocando su nombre y entrá a la pestaña «Tareas»: en la tarea, «Quién falta» lista a los que no la hicieron y «${MENSAJES_WHATSAPP.botones.recordarATodos}» arma el mensaje para mandarlo por WhatsApp.`,
     sinonimos: ['quién falta', 'quién no entregó', 'no entregaron', 'no la hizo', 'quién no la hizo', 'recordar', 'recordarles', 'recordatorio', 'avisarles', 'avisar a los que no la hicieron', 'whatsapp al curso', 'entregas pendientes'],
@@ -292,7 +296,8 @@ function deParticular(accion: AccionDeAyuda): AccionDeAyuda {
     ...textos,
     ruta: '/teacher?seccion=alumnos&vista=alumnos',
     objetivo: 'link-materia',
-    ...(accion.previa && aviso ? { previa: { ...accion.previa, aviso } } : {}),
+    // EQB34.2 · Sin aviso propio no hereda la `previa`: en particular el link de la materia no depende de un grupo.
+    previa: accion.previa && aviso ? { ...accion.previa, aviso } : undefined,
   }
 }
 
