@@ -15,7 +15,7 @@ import { mensajeComoLeFue, mensajeRecordatorio } from '@/lib/mensajes-whatsapp'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { cuantasPorFiltro, filasVisibles, type Columna, type Direccion, type EstadoDePlanilla, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { FALTA_CORREGIR, MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import { AccionesDeFila } from './acciones-de-fila'
@@ -101,6 +101,9 @@ export function textoDeEstado(a: AlumnoEnTarea, disponible = true): string {
   if (!disponible) return e === 'hecha' ? T.estado.hecha : T.estado.noSeSabe
   return e === 'hecha' ? T.estado.hecha : e === 'empezo' ? T.estado.empezo(a.respondidas ?? null, a.total ?? null) : T.estado.sinEmpezar
 }
+
+/** EQB36.1b · Entregó y no hay nada calificado: no hay nota todavía. */
+const faltaCorregir = (a: Pick<AlumnoEnTarea, 'intentos' | 'mejor'>) => a.intentos > 0 && a.mejor === null
 
 type FilaDeTarea = FilaDePlanilla & { alumno: AlumnoEnTarea }
 
@@ -241,7 +244,7 @@ export function PlanillaDeTarea({
       ...visibles.map(({ alumno }) => [
         alumno.nombre,
         String(alumno.intentos),
-        notaCsv(alumno.mejor),
+        faltaCorregir(alumno) ? FALTA_CORREGIR : notaCsv(alumno.mejor),
         notaCsv(alumno.promedio),
         alumno.ultimo ? formatDateTime(alumno.ultimo) : '',
         textoDeEstado(alumno, estadoDisponible),
@@ -355,7 +358,7 @@ export function PlanillaDeTarea({
                     </th>
                     <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo> {textoDeEstado(alumno, estadoDisponible)}</td>
                     <td role="cell" className={cn(C.celda, 'tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.intentos}</Rotulo> {alumno.intentos}</td>
-                    <td role="cell" className={cn(C.celda, 'font-semibold tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.nota}</Rotulo> {formatScore(alumno.mejor, false)}</td>
+                    <td role="cell" className={cn(C.celda, 'font-semibold tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.nota}</Rotulo> {faltaCorregir(alumno) ? FALTA_CORREGIR : formatScore(alumno.mejor, false)}</td>
                     <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-texto-suave', CELDA_DE_TARJETA)}><Rotulo>{T.ultima}</Rotulo> {formatDateTime(alumno.ultimo)}</td>
                     {/* EQB9.2 · Desde `sm` las acciones son la última columna, a la derecha y en una línea; por debajo de `sm` el menú «…» queda arriba a la derecha de la tarjeta y «Contarle cómo le fue» al pie de ella. */}
                     {!abreEl && (

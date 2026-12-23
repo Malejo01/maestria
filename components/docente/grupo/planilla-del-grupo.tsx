@@ -15,7 +15,7 @@ import { formatDateTime, formatPercent, formatScore } from '@/components/classro
 import { pedirJson } from '@/lib/pedir-json'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { CONFIRMAR, IMPORTAR_ALUMNOS, MIS_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EXTRA, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { FALTA_CORREGIR, CONFIRMAR, IMPORTAR_ALUMNOS, MIS_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EXTRA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { TraerAlumnos } from '@/components/docente/grupo/traer-alumnos'
 import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import { AccionesDelLink } from '@/components/docente/acciones-del-link'
@@ -110,7 +110,11 @@ export function filasDelCsv(alumnos: (AlumnoDelInforme & { sinEntrar?: boolean }
       String(alumno.ejerciciosPractica ?? 0),
       alumno.lastAttemptAt ? formatDateTime(alumno.lastAttemptAt) : '',
       alumno.weakTopics.map((tema) => `${tema.topicName} (${formatPercent(tema.accuracy)})`).join(' | '),
-      ...columnas.map((t) => notaCsv(alumno.notasPorTarea?.[String(t.id)] ?? null)),
+      // EQB36.1b: la que hizo y espera corrección no queda vacía como la que no hizo.
+      ...columnas.map((t) => {
+        const nota = alumno.notasPorTarea?.[String(t.id)]
+        return nota === null ? FALTA_CORREGIR : notaCsv(nota ?? null)
+      }),
     ]),
   ]
 }
@@ -417,7 +421,7 @@ export function PlanillaDelGrupo({
                         (alumno.tareasHechas ?? 0)
                       )}
                     </td>
-                    <td className={cn(C.celda, 'font-semibold tabular-nums')} title={alumno.averageScore === null ? T.sinTareas : undefined}>
+                    <td className={cn(C.celda, 'font-semibold tabular-nums')} title={alumno.averageScore !== null ? undefined : (alumno.tareasHechas ?? 0) > 0 ? FALTA_CORREGIR : T.sinTareas}>
                       {formatScore(alumno.averageScore, false)}
                     </td>
                     <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>{formatScore(alumno.bestScore, false)}</td>

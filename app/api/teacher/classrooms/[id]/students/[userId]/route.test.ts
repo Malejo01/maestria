@@ -14,7 +14,7 @@ const { getTeacherViewer, getOwnedClassroom, marcarTemaDelAlumno, practicasExtra
     temasAReforzar: vi.fn(),
     captureRouteFailure: vi.fn(),
     consultas: [] as { texto: string; valores: unknown[] }[],
-    base: { miembro: true, falla: false },
+    base: { miembro: true, falla: false, intentos: [] as Record<string, unknown>[] },
   }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer }))
@@ -30,6 +30,7 @@ vi.mock('@/lib/db', () => ({
     consultas.push({ texto, valores })
     if (base.falla) throw new Error('base caída')
     if (texto.includes('FROM classroom_members')) return base.miembro ? [{ id: 9, user_id: 'alumno-1', display_name: 'Beto', is_verified: true, joined_at: '2026-01-01' }] : []
+    if (texto.includes('q.title AS assignment_title')) return base.intentos
     return []
   },
 }))
@@ -45,6 +46,7 @@ beforeEach(() => {
   consultas.length = 0
   base.miembro = true
   base.falla = false
+  base.intentos = []
   getTeacherViewer.mockResolvedValue({ id: 'doc-1' })
   getOwnedClassroom.mockResolvedValue({ id: 4, subject_name: 'Matemática' })
   practicasExtraDelGrupo.mockResolvedValue(new Map())
@@ -158,5 +160,16 @@ describe('EQB36.1 · la precisión por tema de la ficha', () => {
     const temas = consultas.find((c) => c.texto.includes('GROUP BY ans.topic_name'))!.texto
     expect(temas).toContain('COUNT(ans.is_correct)::int AS total')
     expect(temas).toContain('HAVING COUNT(ans.is_correct) > 0')
+  })
+})
+
+describe('EQB36.1b · un intento sin nada calificado en la ficha', () => {
+  it('va sin nota y marcado; el calificado, como siempre', async () => {
+    const fila = { id: 1, subject: 'M', mode: 'practico', score: '0.00', passed: false, total_questions: 3, correct_answers: 0, ungraded_answers: 3, completed_at: '2026-12-01', assignment_id: 5 }
+    base.intentos = [fila, { ...fila, id: 2, score: '5.00', correct_answers: 1, ungraded_answers: 1 }]
+    const { attempts } = await (await GET(get(), params('4', 'alumno-1'))).json()
+    expect(attempts[0]).toMatchObject({ score: null, sinCalificar: true })
+    expect(attempts[1]).toMatchObject({ score: 5 })
+    expect(attempts[1].sinCalificar).toBeUndefined()
   })
 })

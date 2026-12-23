@@ -37,7 +37,7 @@ export interface AlumnoDelInforme {
   /** P4: las prácticas extra de las tareas del grupo, aparte del promedio. */
   practicasExtra?: { cantidad: number; promedio: number | null } | null
   /** EQB4.2 · La mejor nota del alumno en cada tarea, por id de la tarea del grupo. */
-  notasPorTarea?: Record<string, number>
+  notasPorTarea?: Record<string, number | null>
   /** EQB33.3b · Los mismos datos contando las tareas mandadas a alumnos sueltos o elegidos. */
   conSueltas?: Pick<AlumnoDelInforme, 'tareasHechas' | 'averageScore' | 'bestScore' | 'passedCount' | 'attemptCount' | 'lastAttemptAt'>
 }

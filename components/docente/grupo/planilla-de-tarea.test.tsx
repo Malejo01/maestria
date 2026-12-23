@@ -450,3 +450,11 @@ describe('PlanillaDeTarea · EQB31.2 · la tabla dice a quiénes no lista', () =
     expect(screen.queryByText(/La tabla no lista/)).toBeNull()
   })
 })
+
+describe('PlanillaDeTarea · EQB36.1b · entregada sin nada calificado', () => {
+  it('donde va la nota dice «Falta corregir»', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'M' }, alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: true, intentos: 1, mejor: null, promedio: null, ultimo: '2026-12-10T12:00:00.000Z' }] }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
+    expect(await screen.findByText(/Falta corregir/)).toBeTruthy()
+  })
+})

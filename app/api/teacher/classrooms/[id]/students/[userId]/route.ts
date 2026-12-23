@@ -27,6 +27,7 @@ type FilaDeIntento = {
   subject: string
   mode: string
   score: number | string | null
+  ungraded_answers?: number | null
   passed: boolean
   total_questions: number
   correct_answers: number
@@ -83,6 +84,7 @@ export async function GET(
                att.passed,
                att.total_questions,
                att.correct_answers,
+               att.ungraded_answers,
                att.attempt_number,
                att.completed_at,
                att.assignment_id,
@@ -136,11 +138,15 @@ export async function GET(
         isVerified: Boolean(memberRows[0].is_verified),
         joinedAt: memberRows[0].joined_at,
       },
-      attempts: (attemptRows as FilaDeIntento[]).map((row) => ({
+      attempts: (attemptRows as FilaDeIntento[]).map((row) => {
+        // EQB36.1b: sin nada calificado, el 0 guardado no es una nota.
+        const sinCalificar = Number(row.total_questions) > 0 && Number(row.ungraded_answers ?? 0) >= Number(row.total_questions)
+        return {
+        ...(sinCalificar ? { sinCalificar } : {}),
         id: Number(row.id),
         subject: String(row.subject),
         mode: String(row.mode),
-        score: row.score === null ? null : Number(row.score),
+        score: sinCalificar || row.score === null ? null : Number(row.score),
         passed: Boolean(row.passed),
         totalQuestions: Number(row.total_questions),
         correctAnswers: Number(row.correct_answers),
@@ -150,7 +156,8 @@ export async function GET(
         practicaExtra: Boolean(row.es_practica_extra),
         // Null title = free practice on the aula's temario, not an assignment.
         assignmentTitle: row.assignment_title ?? null,
-      })),
+        }
+      }),
       topics,
       tips: (tipRows as FilaDeConsejo[]).map((row) => ({
         id: Number(row.id),

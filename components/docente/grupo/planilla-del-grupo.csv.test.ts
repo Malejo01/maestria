@@ -100,3 +100,13 @@ describe('CSV de notas del grupo · EQB4.2', () => {
     expect(`notas-${nombreDeArchivo('EQB 2º A', 'grupo')}.csv`).toBe('notas-eqb-2-a.csv')
   })
 })
+
+describe('EQB36.1b · el CSV con una tarea que espera corrección', () => {
+  it('dice «Falta corregir», y la que no hizo queda vacía', () => {
+    const alumno = { memberId: 1, userId: 'u', displayName: 'Ana', isVerified: true, joinedAt: '', attemptCount: 1, tareasHechas: 1, averageScore: null, bestScore: null, passedCount: 0, lastAttemptAt: null, weakTopics: [], notasPorTarea: { '10': null } }
+    const tarea = (id: number) => ({ id, title: `T${id}`, tipo: 'tarea', individual: false, deVarios: false, opensAt: null, dueAt: null })
+    const [encabezado, fila] = filasDelCsv([alumno], [tarea(10), tarea(11)] as never)
+    expect(fila[encabezado.indexOf('T10')]).toBe('Falta corregir')
+    expect(fila[encabezado.indexOf('T11')]).toBe('')
+  })
+})

@@ -28,6 +28,7 @@ vi.mock('@/lib/db', () => ({
       return Promise.resolve([
         { user_id: 'ana', assignment_id: 10, mejor: '8.5' },
         { user_id: 'ana', assignment_id: 11, mejor: 6 },
+        { user_id: 'beto', assignment_id: 10, mejor: null, aprobados: 0, intentos: 1 },
       ])
     }
     return Promise.resolve([])
@@ -37,10 +38,24 @@ vi.mock('@/lib/db', () => ({
 import { GET } from './route'
 
 describe('report · notasPorTarea (EQB4.2)', () => {
-  it('cada alumno trae su mejor nota por tarea, y quien no entregó, vacío', async () => {
+  it('cada alumno trae su mejor nota por tarea, y la que espera corrección figura sin nota (EQB36.1b)', async () => {
     const { students } = await (await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })).json()
     expect(students[0].notasPorTarea).toEqual({ '10': 8.5, '11': 6 })
-    expect(students[1].notasPorTarea).toEqual({})
+    expect(students[1].notasPorTarea).toEqual({ '10': null })
+    // EQB36.1b: cuenta como hecha y no promedia.
+    expect(students[1].conSueltas).toMatchObject({ tareasHechas: 1, averageScore: null, bestScore: null })
     expect(consultas.filter((c) => c.includes('GROUP BY x.user_id, x.assignment_id'))).toHaveLength(1)
+  })
+})
+
+describe('report · lo sin calificar no promedia (EQB36.1b)', () => {
+  it('el promedio, la mejor nota, el promedio de la tarea y las notas por tarea lo dejan afuera', async () => {
+    consultas.length = 0
+    await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })
+    const sql = consultas.join(' ').replace(/\s+/g, ' ')
+    expect(sql).toContain('AND x.total_questions > COALESCE(x.ungraded_answers, 0)')
+    expect(sql).toContain('MAX(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0) AND')
+    expect(sql).toContain('AND inner_att.total_questions > COALESCE(inner_att.ungraded_answers, 0)')
+    expect(sql).toContain('MAX(x.score) FILTER (WHERE x.total_questions > COALESCE(x.ungraded_answers, 0)) AS mejor')
   })
 })

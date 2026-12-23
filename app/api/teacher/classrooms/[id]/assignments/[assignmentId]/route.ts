@@ -84,8 +84,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       sql`
         SELECT m.id AS member_id, m.user_id, m.display_name, m.is_verified,
                COUNT(a.id)::int    AS intentos,
-               MAX(a.score)        AS mejor,
-               AVG(a.score)        AS promedio,
+               -- EQB36.1b: sin nada calificado, el 0 guardado no es una nota (el intento sí cuenta).
+               MAX(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0)) AS mejor,
+               AVG(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0)) AS promedio,
                MAX(a.completed_at) AS ultimo
         FROM classroom_members m
         LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}

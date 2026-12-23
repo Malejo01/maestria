@@ -5,13 +5,16 @@ export interface FilaDeNotaPorTarea {
   mejor: number | string | null
 }
 
-/** De las filas, para cada alumno un `{ idDeLaTarea: mejorNota }`. Las notas vacías o no numéricas se omiten. */
-export function notasPorTareaDeAlumno(filas: readonly FilaDeNotaPorTarea[]): Map<string, Record<string, number>> {
-  const porAlumno = new Map<string, Record<string, number>>()
+/**
+ * De las filas, para cada alumno un `{ idDeLaTarea: mejorNota }`. `null`: la hizo y no tiene nada calificado (EQB36.1b).
+ * Lo que no es número se omite.
+ */
+export function notasPorTareaDeAlumno(filas: readonly FilaDeNotaPorTarea[]): Map<string, Record<string, number | null>> {
+  const porAlumno = new Map<string, Record<string, number | null>>()
   for (const fila of filas) {
-    if (fila.mejor === null || fila.mejor === undefined) continue
-    const nota = Number(fila.mejor)
-    if (!Number.isFinite(nota)) continue
+    if (fila.mejor === undefined) continue
+    const nota = fila.mejor === null ? null : Number(fila.mejor)
+    if (nota !== null && !Number.isFinite(nota)) continue
     const alumno = String(fila.user_id)
     const notas = porAlumno.get(alumno) ?? {}
     notas[String(fila.assignment_id)] = nota

@@ -140,6 +140,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                (SELECT AVG(mejor) FROM (
                   SELECT MAX(x.score) AS mejor FROM quiz_attempts x
                   WHERE x.user_id = m.user_id AND x.classroom_id = ${classroomId}
+                    -- EQB36.1b: sin nada calificado, el 0 guardado no es una nota.
+                    AND x.total_questions > COALESCE(x.ungraded_answers, 0)
                     AND (to_jsonb(x) ->> 'practica_extra_id') IS NULL
                     AND x.assignment_id IS NOT NULL
                     AND NOT EXISTS (
@@ -151,7 +153,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                               AND (COALESCE(to_jsonb(ia) ->> 'solo_user_id', to_jsonb(ia) ->> 'solo_invitacion_id') IS NOT NULL
                                    OR ia.id = ANY(${deLista}::int[])))
                   GROUP BY x.assignment_id) por_tarea)    AS average_score,
-               MAX(a.score) FILTER (WHERE a.assignment_id IS NOT NULL AND NOT EXISTS (
+               MAX(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0) AND a.assignment_id IS NOT NULL AND NOT EXISTS (
                             SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
                             WHERE da.id = a.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico'))  AS best_score,
                COUNT(DISTINCT a.assignment_id) FILTER (WHERE a.assignment_id IS NOT NULL AND NOT EXISTS (
@@ -237,6 +239,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                    SELECT MAX(inner_att.score) AS best
                    FROM quiz_attempts inner_att
                    WHERE inner_att.assignment_id = a.id
+                     AND inner_att.total_questions > COALESCE(inner_att.ungraded_answers, 0)
                    GROUP BY inner_att.user_id
                  ) per_student
                ) AS average_score
@@ -259,7 +262,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       }),
       // EQB4.2: la mejor nota de cada alumno en cada tarea, para el CSV de notas del grupo (una sola consulta, sin las prácticas extra).
       sql`
-        SELECT x.user_id, x.assignment_id, MAX(x.score) AS mejor, COUNT(*) FILTER (WHERE x.passed)::int AS aprobados,
+        SELECT x.user_id, x.assignment_id, MAX(x.score) FILTER (WHERE x.total_questions > COALESCE(x.ungraded_answers, 0)) AS mejor,
+               COUNT(*) FILTER (WHERE x.passed)::int AS aprobados,
                COUNT(*)::int AS intentos, MAX(x.completed_at) AS ultimo
         FROM quiz_attempts x
         WHERE x.classroom_id = ${classroomId}

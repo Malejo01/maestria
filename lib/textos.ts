@@ -8290,6 +8290,9 @@ export const PANTALLA_DE_RESULTADOS = {
   continuar: 'Continuar',
 } as const
 
+/** EQB36.1b · Lo lee la docente donde iría la nota de un intento sin nada calificado. */
+export const FALTA_CORREGIR = 'Falta corregir'
+
 /** LS496 · La ficha de un alumno dentro de un grupo (ventana). */
 export const FICHA_DEL_ALUMNO_EN_EL_GRUPO = {
   entroConSuNombre: 'Entró con su nombre',
