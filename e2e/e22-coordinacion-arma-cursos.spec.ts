@@ -31,10 +31,11 @@ let institutoId = 0
 
 test.beforeAll(async ({ browser }) => {
   const sql = await sqlPromesa
-  const [inst] = (await sql`INSERT INTO instituciones (nombre, slug, creada_por) VALUES (${`Instituto Prueba E22 ${SUFIJO}`}, ${PREF}, ${PREF}) RETURNING id`) as { id: number }[]
-  institutoId = Number(inst.id)
+  // creada_por es FK a users(id) (hotfix #584): primero la coordinación, después el instituto con su id.
   await sql`INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at)
             VALUES (${COORD}, ${`${COORD}@staging.invalid`}, ${`Coordinación Ficticia E22 ${SUFIJO}`}, 'DOCENTE', true, 'curso', NOW(), NOW())`
+  const [inst] = (await sql`INSERT INTO instituciones (nombre, slug, creada_por) VALUES (${`Instituto Prueba E22 ${SUFIJO}`}, ${PREF}, ${COORD}) RETURNING id`) as { id: number }[]
+  institutoId = Number(inst.id)
   await sql`INSERT INTO miembros_institucion (institucion_id, user_id, rol) VALUES (${institutoId}, ${COORD}, 'coordinacion')`
   await sql`
     INSERT INTO programas_compartidos (slug, nombre, carrera, anio, nivel, temario, estado, creado_por, publicado_el, institucion_id)
