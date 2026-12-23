@@ -46,10 +46,10 @@ describe('EQB38.1 · con filtro y sin largas, lo primero son las cortas', () => 
     expect(html).not.toContain('lista-de-largas')
   })
 
-  it('tampoco el «todavía no disponible»', async () => {
+  it('EQB38.1b · si las largas no están disponibles, con filtro el aviso sigue', async () => {
     m.ensayos.mockResolvedValueOnce({ disponible: false, ensayos: [] })
     m.cortas.mockResolvedValueOnce([{ intentoId: 1 }] as never)
-    expect(await pintar({ alumno: 'nadia', tarea: '77' })).not.toContain(ENSAYO.correcciones.noDisponible)
+    expect(await pintar({ alumno: 'nadia', tarea: '77' })).toContain(ENSAYO.correcciones.noDisponible)
   })
 
   it('con largas las muestra, y sin filtro queda como antes', async () => {
