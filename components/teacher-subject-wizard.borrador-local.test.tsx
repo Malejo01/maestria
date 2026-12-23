@@ -50,21 +50,20 @@ async function dejarUnBorrador(nombre: string) {
 const esperarUnPoco = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))))
 
 describe('EQB7.5 · Asistente de materia con borrador local', () => {
-  it('aparece el aviso y «Recuperarlos» repone el nombre y lleva el foco a un campo', async () => {
+  it('pregunta y «Seguir donde quedé» repone el nombre y lleva el foco a un campo', async () => {
     await dejarUnBorrador('Física recuperada')
     render(<TeacherSubjectWizard {...base} />)
-    fireEvent.click(await screen.findByRole('button', { name: B.recuperar }))
+    fireEvent.click(await screen.findByRole('button', { name: A.seguir }))
     await waitFor(() => expect(document.activeElement).not.toBe(document.body))
     paso2()
     expect(await screen.findByDisplayValue('Física recuperada')).toBeTruthy()
   })
 
-  it('EQB9.8 · «Recuperarlos» abre en el paso donde había quedado; un borrador sin paso abre en el 1', async () => {
+  it('EQB9.8 · «Seguir donde quedé» abre en el paso donde había quedado; un borrador sin paso abre en el 1', async () => {
     await dejarUnBorrador('Física recuperada')
     expect(leer<{ paso?: number }>(localStorage, 'docente-1', 'materia-1')?.valor.paso).toBe(2)
     const { unmount } = render(<TeacherSubjectWizard {...base} />)
-    expect(document.querySelector('[data-paso-corto]')?.textContent).toContain(WIZARD_TEMARIO.pasoDe(3, 4, WIZARD_TEMARIO.pasos[3]))
-    fireEvent.click(await screen.findByRole('button', { name: B.recuperar }))
+    fireEvent.click(await screen.findByRole('button', { name: A.seguir }))
     await waitFor(() => expect(document.querySelector('[data-paso-corto]')?.textContent).toContain(WIZARD_TEMARIO.pasoDe(2, 4, WIZARD_TEMARIO.pasos[2])))
     unmount()
 
@@ -72,7 +71,7 @@ describe('EQB7.5 · Asistente de materia con borrador local', () => {
     delete guardado.valor.paso
     localStorage.setItem(CLAVE, JSON.stringify(guardado))
     render(<TeacherSubjectWizard {...base} />)
-    fireEvent.click(await screen.findByRole('button', { name: B.recuperar }))
+    fireEvent.click(await screen.findByRole('button', { name: A.seguir }))
     await waitFor(() => expect(document.querySelector('[data-paso-corto]')?.textContent).toContain(WIZARD_TEMARIO.pasoDe(1, 4, WIZARD_TEMARIO.pasos[1])))
   })
 
@@ -80,7 +79,7 @@ describe('EQB7.5 · Asistente de materia con borrador local', () => {
     guardar(localStorage, 'docente-1', 'materia-1', { subjectName: 'X', units: [], pedagogy: {}, nivel: null, grado: null }, new Date(), 'otra-firma')
     render(<TeacherSubjectWizard {...base} />)
     await esperarUnPoco()
-    expect(screen.queryByRole('button', { name: B.recuperar })).toBeNull()
+    expect(screen.queryByRole('button', { name: A.seguir })).toBeNull()
     expect(leer(localStorage, 'docente-1', 'materia-1')).toBeNull()
   })
 
@@ -91,15 +90,15 @@ describe('EQB7.5 · Asistente de materia con borrador local', () => {
     localStorage.setItem(CLAVE, JSON.stringify(guardado))
     render(<TeacherSubjectWizard {...base} />)
     await esperarUnPoco()
-    expect(screen.queryByRole('button', { name: B.recuperar })).toBeNull()
+    expect(screen.queryByRole('button', { name: A.seguir })).toBeNull()
     expect(screen.getByRole('status', { name: B.etiqueta })).toBeTruthy()
     expect(localStorage.getItem(CLAVE)).toBeNull()
   })
 
-  it('tras «Descartar» el foco no queda en el body', async () => {
+  it('tras «Empezar de nuevo» el foco no queda en el body', async () => {
     await dejarUnBorrador('Otra')
     render(<TeacherSubjectWizard {...base} />)
-    fireEvent.click(await screen.findByRole('button', { name: B.descartar }))
+    fireEvent.click(await screen.findByRole('button', { name: A.empezar }))
     await waitFor(() => expect(document.activeElement).not.toBe(document.body))
   })
 
@@ -107,9 +106,48 @@ describe('EQB7.5 · Asistente de materia con borrador local', () => {
     render(<TeacherSubjectWizard {...base} />)
     paso2()
     fireEvent.change(await screen.findByDisplayValue('Física de Prueba'), { target: { value: 'Otra' } })
-    expect(screen.queryByRole('button', { name: B.recuperar })).toBeNull()
+    expect(screen.queryByRole('button', { name: A.seguir })).toBeNull()
     await waitFor(() => expect(leer<{ subjectName: string }>(localStorage, 'docente-1', 'materia-1')?.valor.subjectName).toBe('Otra'), { timeout: 2000 })
     expect(leer(localStorage, 'otra', 'materia-1')).toBeNull()
+  })
+})
+
+describe('EQB30.1 (H7) · al editar también se pregunta antes, sin perder nada', () => {
+  const clavePaso = () => document.querySelector('[data-paso-corto]')
+  const borradorGuardado = () => leer<{ subjectName: string }>(localStorage, 'docente-1', 'materia-1')?.valor.subjectName
+
+  it('pregunta antes de mostrar ningún paso, con el texto de una materia que ya existe', async () => {
+    await dejarUnBorrador('Lo de antes')
+    render(<TeacherSubjectWizard {...base} />)
+    expect(await screen.findByRole('button', { name: A.seguir })).toBeTruthy()
+    expect(screen.getByRole('button', { name: A.empezar })).toBeTruthy()
+    expect(screen.getByText(A.editar.detalle)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: B.recuperar })).toBeNull()
+    expect(clavePaso()).toBeNull()
+    expect(screen.queryByRole('button', { name: WIZARD_TEMARIO.continuar })).toBeNull()
+  })
+
+  it('«Empezar de nuevo» vuelve a lo guardado en la materia (no a vacío) y lo nuevo se guarda', async () => {
+    await dejarUnBorrador('Lo de antes')
+    render(<TeacherSubjectWizard {...base} />)
+    fireEvent.click(await screen.findByRole('button', { name: A.empezar }))
+    expect(borradorGuardado()).toBeUndefined()
+    await waitFor(() => expect(document.activeElement).toBe(clavePaso()))
+    expect(screen.getByDisplayValue('Unidad uno')).toBeTruthy()
+    paso2()
+    fireEvent.change(await screen.findByDisplayValue('Física de Prueba'), { target: { value: 'Lo nuevo' } })
+    await waitFor(() => expect(borradorGuardado()).toBe('Lo nuevo'), { timeout: 2000 })
+  })
+
+  it('cerrar sin decidir conserva el borrador y no toca la materia', async () => {
+    await dejarUnBorrador('Lo de antes')
+    const onProgramUpdated = vi.fn()
+    const { unmount } = render(<TeacherSubjectWizard {...base} onProgramUpdated={onProgramUpdated} />)
+    await screen.findByRole('button', { name: A.seguir })
+    unmount()
+    expect(borradorGuardado()).toBe('Lo de antes')
+    expect(onProgramUpdated).not.toHaveBeenCalled()
+    expect(vi.mocked(fetch).mock.calls.some((c) => (c[1] as RequestInit | undefined)?.method === 'PATCH')).toBe(false)
   })
 })
 

@@ -39,6 +39,24 @@ type Paso = 'leyendo' | 'rol' | 'modalidad' | 'alumno-1' | 'alumno-2' | 'alumno-
 
 const PASOS_ALUMNO = 3
 
+/**
+ * EQB30.1 (H14) · «¿Cómo das clases?» queda en la URL (`?paso=modalidad`): el rol todavía no está guardado en el servidor y al
+ * recargar se volvía a «¿Cómo entrás?». Usa el historial del navegador, sin navegar.
+ */
+const PASO_EN_LA_URL = 'modalidad'
+
+function pasoDeLaUrl(): string | null {
+  return new URLSearchParams(window.location.search).get('paso')
+}
+
+function anotarPasoEnLaUrl(paso: string | null): void {
+  const url = new URL(window.location.href)
+  if (url.searchParams.get('paso') === paso) return
+  if (paso) url.searchParams.set('paso', paso)
+  else url.searchParams.delete('paso')
+  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+}
+
 /** CD1 · Marca la «primera vez» del alumno como vista (lo único que hace falta es su id; sin él, no pasa nada). */
 async function marcarPrimerosPasosVistos(): Promise<void> {
   try {
@@ -113,6 +131,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         olvidarModalidadElegida()
         olvidarVieneDePreparar(almacenLocal())
         olvidarPrograma(almacenLocal())
+        anotarPasoEnLaUrl(null)
         // Refresca el JWT: rol e isOnboarded viajan cacheados ahí.
         await actualizarSesion()
         if (despues) {
@@ -154,8 +173,15 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- el rol elegido vive en localStorage, que el servidor no ve; se lee una vez al montar
     if (elegido) elegirRol(elegido)
     else if (vieneDePrepararAhora()) setPaso('alumno-preparar')
+    else if (pasoDeLaUrl() === PASO_EN_LA_URL) setPaso('modalidad')
     else setPaso('rol')
   }, [elegirRol])
+
+  // EQB30.1 (H14): solo «¿Cómo das clases?» queda en la URL; al salir de esa pantalla se saca.
+  useEffect(() => {
+    if (paso === 'leyendo' || paso === 'guardando') return
+    anotarPasoEnLaUrl(paso === 'modalidad' ? PASO_EN_LA_URL : null)
+  }, [paso])
 
   // Quien llegó por el link de su profe ya está adentro de un grupo: la
   // segunda pantalla no le pide un código que no necesita.
@@ -255,6 +281,8 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
               {error}
             </p>
           )}
+          {/* EQB30.1b: la salida de quien tocó «Soy docente» por error (al recargar se queda acá). */}
+          <div className="mt-1">{volver('rol')}</div>
         </Aparecer>
       )}
 

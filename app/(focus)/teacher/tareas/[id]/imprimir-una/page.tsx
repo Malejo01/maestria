@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
 import { idPositivoDeRuta } from '@/lib/id-valido'
+import { leerModalidad } from '@/lib/modalidad-server'
 import { armarTareaImpresa } from '@/lib/tarea-impresa'
 import { TareaImpresa } from '@/components/docente/tarea-impresa'
 import { TITULOS as TIT } from '@/lib/textos'
@@ -26,5 +27,6 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
   if (!q || !Array.isArray(q.questions) || q.questions.length === 0) notFound()
   const preguntas = q.questions as Record<string, unknown>[]
   const semilla = `tarea-${q.id}`
-  return <TareaImpresa titulo={q.title} materia={q.subject_name} preguntas={armarTareaImpresa(preguntas, semilla)} />
+  const modalidad = await leerModalidad(teacher.id)
+  return <TareaImpresa titulo={q.title} materia={q.subject_name} preguntas={armarTareaImpresa(preguntas, semilla)} modalidad={modalidad} />
 }

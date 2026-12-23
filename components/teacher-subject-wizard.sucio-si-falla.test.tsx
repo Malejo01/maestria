@@ -31,6 +31,8 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 beforeEach(() => {
+  // EQB30.1: un borrador que dejó el caso anterior haría preguntar antes de mostrar los pasos.
+  localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
 })
 

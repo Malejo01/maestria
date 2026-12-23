@@ -5,7 +5,6 @@ import { pedirJson } from '@/lib/pedir-json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { useBorradorLocal } from '@/hooks/use-borrador-local'
-import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
 import { fechaHoraCortaAR } from '@/lib/fecha-ar'
 import { useAperturas } from '@/lib/use-aperturas'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -423,9 +422,11 @@ function TeacherSubjectWizardConEstado({
       },
     },
   )
-  // EQB29.3 (H7) · Mientras hay un borrador por decidir el hook no guarda. En una materia nueva no se muestran los pasos hasta
-  // decidir: así no se escribe nada que se pierda, ni «seguir» pisa algo recién escrito. Cerrar sin decidir lo conserva.
-  const porDecidir = isEditing ? null : borrador.borradorEncontrado
+  // EQB29.3 (H7) · Mientras hay un borrador por decidir el hook no guarda. No se muestran los pasos hasta decidir: así no se
+  // escribe nada que se pierda, ni «seguir» pisa algo recién escrito. Cerrar sin decidir lo conserva. EQB30.1: también al editar,
+  // donde «Empezar de nuevo» deja el asistente como se abrió, con lo guardado en la materia.
+  const porDecidir = borrador.borradorEncontrado
+  const preguntaDelBorrador = isEditing ? BORRADOR_AL_ABRIR.editar : BORRADOR_AL_ABRIR
   const [decisiones, setDecisiones] = useState(0)
   useEffect(() => {
     if (decisiones) pasoCortoRef.current?.focus()
@@ -867,40 +868,36 @@ function TeacherSubjectWizardConEstado({
         </div>
         <DialogDescription className="text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
 
-        {isEditing ? (
-          <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado?.guardadoEl ?? null} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
-        ) : (
-          // La región vive siempre: una que nace con su texto no se anuncia.
-          <div role="status" aria-label={BORRADOR_LOCAL.etiqueta} className="empty:sr-only">
-            {porDecidir && (
-              <div data-borrador-al-abrir className="flex flex-col gap-3 rounded-md border border-accion-tenue-borde bg-accion-tenue p-4">
-                <div>
-                  <p className="cuerpo-s m-0 font-semibold text-texto">{BORRADOR_AL_ABRIR.titulo(fechaHoraCortaAR(porDecidir.guardadoEl))}</p>
-                  <p className="nota m-0 text-texto-suave">{BORRADOR_AL_ABRIR.detalle}</p>
-                </div>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Boton
-                    onClick={() => {
-                      borrador.recuperar()
-                      setDecisiones((n) => n + 1)
-                    }}
-                  >
-                    {BORRADOR_AL_ABRIR.seguir}
-                  </Boton>
-                  <Boton
-                    variante="secundario"
-                    onClick={() => {
-                      borrador.descartar()
-                      setDecisiones((n) => n + 1)
-                    }}
-                  >
-                    {BORRADOR_AL_ABRIR.empezar}
-                  </Boton>
-                </div>
+        {/* La región vive siempre: una que nace con su texto no se anuncia. */}
+        <div role="status" aria-label={BORRADOR_LOCAL.etiqueta} className="empty:sr-only">
+          {porDecidir && (
+            <div data-borrador-al-abrir className="flex flex-col gap-3 rounded-md border border-accion-tenue-borde bg-accion-tenue p-4">
+              <div>
+                <p className="cuerpo-s m-0 font-semibold text-texto">{preguntaDelBorrador.titulo(fechaHoraCortaAR(porDecidir.guardadoEl))}</p>
+                <p className="nota m-0 text-texto-suave">{preguntaDelBorrador.detalle}</p>
               </div>
-            )}
-          </div>
-        )}
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Boton
+                  onClick={() => {
+                    borrador.recuperar()
+                    setDecisiones((n) => n + 1)
+                  }}
+                >
+                  {BORRADOR_AL_ABRIR.seguir}
+                </Boton>
+                <Boton
+                  variante="secundario"
+                  onClick={() => {
+                    borrador.descartar()
+                    setDecisiones((n) => n + 1)
+                  }}
+                >
+                  {BORRADOR_AL_ABRIR.empezar}
+                </Boton>
+              </div>
+            </div>
+          )}
+        </div>
 
         {!porDecidir && (
           <>
