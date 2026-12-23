@@ -132,7 +132,7 @@ export interface CursosDeUnaDocente {
  * `seSumaron` cuenta las materias personales y activas del curso abierto (`curso_id`, `personal`, `status = 'active'`), sin más condiciones: incluye invitadas y a quien no
  * comparte. `comparten` es un subconjunto: cumple las MISMAS condiciones que `leerVistaDelCurso` (lib/cursos-institucion-server.ts): materia personal y activa del
  * curso abierto, de una alumna no invitada (`is_guest = FALSE`), con `compartir_con_profe = TRUE`, `(retirado_en IS NULL OR
- * compartido_en > retirado_en)` y `consentimiento_version = CONSENTIMIENTO_CURSO_VERSION`; y el curso tiene que ser uno que ella ve
+ * compartido_en > retirado_en)` y `consentimiento_version` igual a la versión del texto que corresponde al rol de quien da el curso (`CONSENTIMIENTO_CURSO_VERSION`, o la de la coordinación, E11); y el curso tiene que ser uno que ella ve
  * (docente miembro del instituto y programa del instituto, Superior, publicado). El link vigente es el de `listarCursosDeLaDocente`:
  * `token_hash IS NOT NULL AND revocado_el IS NULL AND vence_el > NOW()`.
  *
