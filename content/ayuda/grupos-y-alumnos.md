@@ -21,7 +21,7 @@ El alumno entra con su nombre, sin crear una cuenta. Hasta que entre, lo ves en 
 
 ## Si el plan gratis se completa
 
-Si das cursos, con el plan gratis tu curso entra por su link, hasta el tope de tu plan por curso. Por nombre podés cargar pocos, y el link recibe en un solo curso.
+Si das cursos, con el plan gratis tu curso entra por su link, hasta el tope de tu plan por curso. Por nombre podés cargar 2, y el link recibe en un solo curso.
 
 Si das clases particulares, el plan gratis llega hasta 2 alumnos. Al querer sumar el tercero, te mostramos lo que ya pasó con tus alumnos si practicaron (si todavía no, te sugerimos probar primero con los 2 que tenés) y cómo seguir: el plan Particular suma hasta 5 alumnos, con devolución del pago si en 14 días ninguno practicó y sin débito automático. Los precios están en **Precios**.
 

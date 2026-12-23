@@ -144,7 +144,7 @@ describe('EQB27.2 · con modalidad curso dice «curso» (H5)', () => {
     ['curso', 'curso', 'grupo'],
     [null, 'grupo', 'curso'],
   ] as const)('modalidad %s', (modalidad, dice, noDice) => {
-    render(<CrearGrupo materias={[]} modalidad={modalidad} abrirAlMontar />)
+    render(<CrearGrupo materias={materias} modalidad={modalidad} abrirAlMontar />)
     const dialogo = screen.getByRole('dialog', { name: `Crear un ${dice}` })
     expect(dialogo.textContent).toContain(`Cada ${dice} trabaja con una materia`)
     expect(dialogo.textContent).toContain(`Nombre del ${dice}`)
@@ -156,5 +156,24 @@ describe('EQB27.2 · con modalidad curso dice «curso» (H5)', () => {
     render(<CrearGrupo materias={[{ id: 1, subjectName: 'Física' } as never]} modalidad="curso" abrirAlMontar />)
     fireEvent.click(screen.getByRole('button', { name: 'Crear curso' }))
     expect(screen.getByRole('alert').textContent).toBe('Ponele un nombre al curso.')
+  })
+})
+
+describe('EQB30.2 · sin materias hay salida', () => {
+  it.each([
+    ['curso', 'Primero creá la materia de este curso.'],
+    [null, 'Primero creá la materia de este grupo.'],
+  ] as const)('modalidad %s: el aviso y «Crear materia», sin nombre ni botón apagado', (modalidad, aviso) => {
+    render(<CrearGrupo materias={[]} modalidad={modalidad} abrirAlMontar />)
+    expect(screen.getByText(aviso)).toBeTruthy()
+    expect(screen.getByRole('link', { name: T.crearMateria }).getAttribute('href')).toBe('/teacher?seccion=materias&crear=materia')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Crear (curso|grupo)$/ })).toBeNull()
+  })
+
+  it('mientras no se leyeron las materias no dice que faltan', () => {
+    render(<CrearGrupo materias={[]} materiasLeidas={false} modalidad="curso" abrirAlMontar />)
+    expect(screen.queryByRole('link', { name: T.crearMateria })).toBeNull()
+    expect(screen.queryByText('Primero creá la materia de este curso.')).toBeNull()
   })
 })

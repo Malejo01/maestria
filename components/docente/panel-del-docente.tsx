@@ -350,6 +350,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
               </div>
               <MisGrupos
                 materias={teacherPrograms}
+                materiasLeidas={materiasLeidas}
                 alCambiar={() => panel.setVersion((v) => v + 1)}
                 modalidad={modalidad}
                 abrirCrear={crearGrupoDesdeLaUrl}

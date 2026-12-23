@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { MuroDelTercerAlumno, VistaDelMuro } from './muro-del-tercer-alumno'
 import { esMuroDelTercerAlumno } from './pantalla-de-limite'
@@ -148,6 +148,8 @@ describe('MuroDelTercerAlumno según la modalidad', () => {
     const pedidos = montar('curso', [curso(1, '3.º A', 3)], null)
     expect(screen.getByRole('heading', { name: CURSO_DEL_ALTA.sinCursoTitulo })).toBeTruthy()
     expect(screen.getByText(CURSO_DEL_ALTA.sinCurso)).toBeTruthy()
+    // EQB30.2 · Además de «Volver», el camino para crearlo.
+    expect(screen.getByRole('link', { name: CURSO_DEL_ALTA.crearCurso }).getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=grupos&crear=grupo')
     expect(screen.queryByRole('button', { name: /Copiar el link/ })).toBeNull()
     expect(screen.queryByText(CURSO_POR_LINK.titulo)).toBeNull()
     expect(pedidos).not.toContain('/api/teacher/classrooms')
@@ -167,3 +169,20 @@ describe('MuroDelTercerAlumno según la modalidad', () => {
   })
 })
 
+
+describe('EQB30.2 · «Crear el curso» cierra el diálogo del alta', () => {
+  it('avisa antes de navegar', () => {
+    const alIr = vi.fn()
+    render(
+      <Dialog open>
+        <DialogContent>
+          <MuroDelTercerAlumno cupoGratis={2} precioBloque={null} modalidad="curso" alumnosPorCurso={35} destino={null} alIr={alIr} onVolver={vi.fn()} />
+        </DialogContent>
+      </Dialog>,
+    )
+    const enlace = screen.getByRole('link', { name: CURSO_DEL_ALTA.crearCurso })
+    enlace.addEventListener('click', (e) => e.preventDefault())
+    fireEvent.click(enlace)
+    expect(alIr).toHaveBeenCalledTimes(1)
+  })
+})

@@ -55,8 +55,11 @@ export function MisGrupos({
   alCambiar,
   modalidad = null,
   abrirCrear = false,
+  materiasLeidas = true,
 }: {
   materias: TeacherProgram[]
+  /** EQB30.2 · Para que «Crear curso» no diga «creá la materia» antes de leerlas. */
+  materiasLeidas?: boolean
   alCambiar?: () => void
   /** AC1: el particular no ve «Crear grupo». */
   modalidad?: Modalidad | null
@@ -148,7 +151,7 @@ export function MisGrupos({
   const cerrados = grupos.filter((g) => g.status === 'closed')
   // EQB29.2b · Curso sin cursos abiertos: «Crear curso» es la acción del vacío y no se repite arriba.
   const crearEnElVacio = modalidad === 'curso' && todosLosAbiertos.length === 0
-  const crearGrupo = <CrearGrupo materias={materias} modalidad={modalidad} abrirAlMontar={abrirCrear} />
+  const crearGrupo = <CrearGrupo materias={materias} materiasLeidas={materiasLeidas} modalidad={modalidad} abrirAlMontar={abrirCrear} />
 
   return (
     <div className="flex flex-col gap-4">

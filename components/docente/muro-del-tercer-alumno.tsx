@@ -2,6 +2,7 @@
 
 import { formatearPesos } from '@/lib/numeros'
 import { useEffect, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Check, ShieldCheck } from 'lucide-react'
@@ -108,6 +109,11 @@ function MuroDelCurso({
         <DialogTitle className="text-texto">{CURSO_DEL_ALTA.sinCursoTitulo}</DialogTitle>
         <DialogDescription className="text-texto">{CURSO_DEL_ALTA.porNombre(cupoGratis)}</DialogDescription>
         <p className="cuerpo-s text-texto">{CURSO_DEL_ALTA.sinCurso}</p>
+        <Boton asChild>
+          <Link href="/teacher?seccion=alumnos&vista=grupos&crear=grupo" onClick={alIr}>
+            {CURSO_DEL_ALTA.crearCurso}
+          </Link>
+        </Boton>
         {volver}
       </div>
     )

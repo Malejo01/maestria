@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -39,8 +40,11 @@ export function CrearGrupo({
   materias,
   modalidad = null,
   abrirAlMontar = false,
+  materiasLeidas = true,
 }: {
   materias: TeacherProgram[]
+  /** EQB30.2 · Hasta que se lean, una lista vacía no quiere decir «sin materias». */
+  materiasLeidas?: boolean
   modalidad?: Modalidad | null
   /** AG2 · Viene de «+ Grupo» de la barra: abre el diálogo, al montar o con la pantalla ya abierta (EQB27.2). */
   abrirAlMontar?: boolean
@@ -71,6 +75,8 @@ export function CrearGrupo({
   const todas = materias.map(materiaDePrograma)
   // EQB27.2 · Quien eligió «curso» lee «curso», no «grupo».
   const v = vocabularioDe(modalidad)
+  // EQB30.2 · Sin materia no hay nada que completar: queda el camino para crearla.
+  const sinMaterias = materiasLeidas && materias.length === 0
 
   function cerrar() {
     setAbierto(false)
@@ -133,87 +139,105 @@ export function CrearGrupo({
       <Dialog open={abierto} onOpenChange={(abrir) => (abrir ? setAbierto(true) : cerrar())}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[480px]">
           <DialogTitle className="text-texto">{v(T.titulo)}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{v(T.detalle)}</DialogDescription>
-
-          <fieldset className="flex flex-col gap-2" aria-describedby={campoConError === 'materia' ? idMateriaError : undefined}>
-            <legend className="nota mb-2 font-semibold text-texto-suave">{T.materia}</legend>
-            {materias.length === 0 ? (
-              <p className="cuerpo-s text-texto-suave">{v(T.sinMaterias)}</p>
-            ) : (
-              <div ref={listaDeMaterias} className="flex flex-wrap gap-2">
-                {materias.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    aria-pressed={elegida === m.id}
-                    onClick={() => {
-                      setMateriaId(m.id)
-                      if (campoConError === 'materia') {
-                        setCampoConError(null)
-                        setError(null)
-                      }
-                    }}
-                    className={cn(
-                      'cuerpo-s min-h-11 rounded-md border px-3 text-left',
-                      elegida === m.id
-                        ? 'border-accion bg-accion text-texto-sobre-accion'
-                        : 'border-borde-control bg-superficie-tarjeta text-texto hover:border-accion',
-                    )}
-                  >
-                    {etiquetaDeMateria(materiaDePrograma(m), todas)}
-                  </button>
-                ))}
+          {sinMaterias ? (
+            <>
+              <DialogDescription className="text-texto">{v(T.sinMaterias)}</DialogDescription>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Boton variante="secundario" onClick={cerrar}>
+                  {T.cancelar}
+                </Boton>
+                <Boton asChild>
+                  <Link href="/teacher?seccion=materias&crear=materia" onClick={cerrar}>
+                    {T.crearMateria}
+                  </Link>
+                </Boton>
               </div>
+            </>
+          ) : (
+            <>
+            <DialogDescription className="text-texto-suave">{v(T.detalle)}</DialogDescription>
+
+            <fieldset className="flex flex-col gap-2" aria-describedby={campoConError === 'materia' ? idMateriaError : undefined}>
+              <legend className="nota mb-2 font-semibold text-texto-suave">{T.materia}</legend>
+              {materias.length === 0 ? (
+                <Cargando />
+              ) : (
+                <div ref={listaDeMaterias} className="flex flex-wrap gap-2">
+                  {materias.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      aria-pressed={elegida === m.id}
+                      onClick={() => {
+                        setMateriaId(m.id)
+                        if (campoConError === 'materia') {
+                          setCampoConError(null)
+                          setError(null)
+                        }
+                      }}
+                      className={cn(
+                        'cuerpo-s min-h-11 rounded-md border px-3 text-left',
+                        elegida === m.id
+                          ? 'border-accion bg-accion text-texto-sobre-accion'
+                          : 'border-borde-control bg-superficie-tarjeta text-texto hover:border-accion',
+                      )}
+                    >
+                      {etiquetaDeMateria(materiaDePrograma(m), todas)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+
+            <div className="flex flex-col gap-2">
+              <label htmlFor={idNombre} className="nota font-semibold text-texto-suave">
+                {v(T.nombre)}
+              </label>
+              <input autoComplete="off"
+                ref={campoNombre}
+                id={idNombre}
+                enterKeyHint="go"
+                value={nombre}
+                maxLength={LARGO_MAXIMO_NOMBRE_DE_GRUPO}
+                aria-required="true"
+                {...propsDeError(idNombre, campoConError === 'nombre' ? error : null)}
+                onChange={(evento) => {
+                  setNombre(evento.target.value)
+                  if (campoConError === 'nombre') {
+                    setCampoConError(null)
+                    setError(null)
+                  }
+                }}
+                onKeyDown={(evento) => {
+                  if (evento.key === 'Enter' && !evento.nativeEvent.isComposing) void crear()
+                }}
+                placeholder={T.ejemplo}
+                className="h-12 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
+              />
+              <ContadorDeCaracteres largo={nombre.length} max={LARGO_MAXIMO_NOMBRE_DE_GRUPO} />
+            </div>
+
+            {error && (
+              <p
+                id={campoConError === 'materia' ? idMateriaError : campoConError === 'nombre' ? idDelError(idNombre) : undefined}
+                className="nota text-flojo"
+                role="alert"
+              >
+                {error}
+              </p>
             )}
-          </fieldset>
 
-          <div className="flex flex-col gap-2">
-            <label htmlFor={idNombre} className="nota font-semibold text-texto-suave">
-              {v(T.nombre)}
-            </label>
-            <input autoComplete="off"
-              ref={campoNombre}
-              id={idNombre}
-              enterKeyHint="go"
-              value={nombre}
-              maxLength={LARGO_MAXIMO_NOMBRE_DE_GRUPO}
-              aria-required="true"
-              {...propsDeError(idNombre, campoConError === 'nombre' ? error : null)}
-              onChange={(evento) => {
-                setNombre(evento.target.value)
-                if (campoConError === 'nombre') {
-                  setCampoConError(null)
-                  setError(null)
-                }
-              }}
-              onKeyDown={(evento) => {
-                if (evento.key === 'Enter' && !evento.nativeEvent.isComposing) void crear()
-              }}
-              placeholder={T.ejemplo}
-              className="h-12 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
-            />
-            <ContadorDeCaracteres largo={nombre.length} max={LARGO_MAXIMO_NOMBRE_DE_GRUPO} />
-          </div>
-
-          {error && (
-            <p
-              id={campoConError === 'materia' ? idMateriaError : campoConError === 'nombre' ? idDelError(idNombre) : undefined}
-              className="nota text-flojo"
-              role="alert"
-            >
-              {error}
-            </p>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Boton variante="secundario" onClick={cerrar}>
+                {T.cancelar}
+              </Boton>
+              <Boton disabled={creando || materias.length === 0} onClick={() => void crear()}>
+                {creando ? <Cargando /> : null}
+                {v(T.crear)}
+              </Boton>
+            </div>
+            </>
           )}
-
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Boton variante="secundario" onClick={cerrar}>
-              {T.cancelar}
-            </Boton>
-            <Boton disabled={creando || materias.length === 0} onClick={() => void crear()}>
-              {creando ? <Cargando /> : null}
-              {v(T.crear)}
-            </Boton>
-          </div>
         </DialogContent>
       </Dialog>
     </>

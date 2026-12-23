@@ -404,3 +404,27 @@ describe('PlanillaDeTarea · EQB18.3b', () => {
     expect((await screen.findByRole('rowheader', { name: /Ana/ })).className).toContain('pr-14')
   })
 })
+
+describe('PlanillaDeTarea · EQB30.2 · sin destinatarios', () => {
+  const responder = (cuerpo: object) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos: [], invitados: [], ...cuerpo }), { status: 200 })))
+
+  it.each([
+    ['en curso', 'Todavía no hay alumnos en este curso.'],
+    ['particular', 'Todavía no hay alumnos.'],
+  ])('%s: solo el texto, sin «Descargar» ni «En vivo»', async (_, texto) => {
+    responder({})
+    const { container } = render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" sinDestinatarios={texto} />)
+    expect(await screen.findByText(texto)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: PAGINA_DEL_GRUPO.tareas.planilla.descargar })).toBeNull()
+    expect(container.querySelector('[data-en-vivo-doble]')).toBeNull()
+  })
+
+  it('con invitados sin entrar hay destinatarios: queda «Descargar» y «En vivo»', async () => {
+    responder({ invitados: [{ id: 1, nombre: 'Lucía' }, { id: 2, nombre: 'Tomás' }] })
+    const { container } = render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" sinDestinatarios="nadie" />)
+    expect(await screen.findByText(PAGINA_DEL_GRUPO.tareas.planilla.vacioSinEntrar)).toBeTruthy()
+    expect(screen.queryByText('nadie')).toBeNull()
+    expect(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.tareas.planilla.descargar })).toBeTruthy()
+    expect(container.querySelector('[data-en-vivo-doble]')).toBeTruthy()
+  })
+})
