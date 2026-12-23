@@ -100,7 +100,9 @@ describe('tarjeta de grupo — modalidad (AF1, AC1)', () => {
     expect(titulo.compareDocumentPosition(materia) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText(MIS_GRUPOS.particular.explicacion('XYZ789'))).toBeTruthy()
     expect(screen.getByText(MIS_GRUPOS.particular.entraron(25))).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Copiar link del grupo Matemática 1 Virtual' })).toHaveLength(1)
+    // EQB36.2 · La particular no tiene grupos: el nombre accesible habla de la materia.
+    expect(screen.getAllByRole('button', { name: MIS_GRUPOS.particular.copiarLink('Matemática') })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /grupo/i })).toBeNull()
   })
 
   it('particular: no hay «Cerrar grupo» ni el nombre del grupo repetido', () => {
@@ -148,13 +150,16 @@ describe('tarjeta de grupo (AT3) · cuenta a los invitados', () => {
     expect(screen.getByText(/25 alumnos · 3 tareas mandadas/)).toBeTruthy()
   })
 
-  it('particular: dice cuántos entraron y cuántos invitados faltan', () => {
+  it('particular: dice cuántos entraron y cuántos invitados faltan', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
     render(
       <ul>
         <TarjetaDeGrupo grupo={{ ...grupo, member_count: 1, invited_count: 1, student_count: 2 }} materia="Matemática" ocupado={false} alCerrar={vi.fn()} particular />
       </ul>,
     )
-    expect(screen.getByText('Entró 1 alumno. Hay 1 invitado que todavía no entró.')).toBeTruthy()
+    // EQB36.2 · La cantidad queda para cuando no se pudo leer el nombre.
+    expect(await screen.findByText('Entró 1 alumno. Hay 1 invitado que todavía no entró.')).toBeTruthy()
+    vi.unstubAllGlobals()
   })
 })
 
@@ -217,5 +222,22 @@ describe('tarjeta de un curso que no recibe por link (EQB28.2)', () => {
     expect(screen.getByText(MIS_GRUPOS.resumen(grupo.join_code, 2, 3))).toBeTruthy()
     expect(screen.getByText(/Los que cargaste por nombre sí entran\./)).toBeTruthy()
     expect(screen.getByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.name) })).toBeTruthy()
+  })
+})
+
+describe('EQB36.2 · particular con la lectura lenta', () => {
+  it('mientras busca el nombre no dice «Hay 1 invitado»; cuando llega, lo nombra', async () => {
+    let responder!: (r: Response) => void
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => (responder = r))))
+    render(
+      <ul>
+        <TarjetaDeGrupo grupo={{ ...grupo, member_count: 3, invited_count: 1, student_count: 4 }} materia="Matemática" ocupado={false} alCerrar={vi.fn()} particular />
+      </ul>,
+    )
+    expect(screen.getByText('Entraron 3 alumnos.')).toBeTruthy()
+    expect(screen.queryByText(/invitado/)).toBeNull()
+    responder(new Response(JSON.stringify({ alumnos: [{ nombre: 'eqb-Dante Recorrido', pendiente: { codigo: 'XYZ789' } }] }), { status: 200 }))
+    expect(await screen.findByText('Entraron 3 alumnos. eqb-Dante todavía no entró.')).toBeTruthy()
+    vi.unstubAllGlobals()
   })
 })

@@ -68,14 +68,17 @@ export function TarjetaDeGrupo({
   const origen = useOrigen()
   const link = `${origen}/aula/${grupo.join_code}`
   // EQB23.1 · Con un solo invitado sin entrar, se dice quién es. El nombre no viene con el grupo: sale del listado.
-  const [invitado, setInvitado] = useState<string | null>(null)
+  // EQB36.2 · `undefined`: todavía se busca el nombre; `null`: no se pudo saber.
+  const [invitado, setInvitado] = useState<string | null | undefined>(undefined)
   const unSoloInvitado = particular && grupo.invited_count === 1
+  const buscandoElNombre = unSoloInvitado && invitado === undefined
   useEffect(() => {
     if (!unSoloInvitado) return
     let vigente = true
     void pedirJson<{ alumnos?: { nombre: string; pendiente?: { codigo: string } | null }[] }>('/api/teacher/alumnos').then((res) => {
+      if (!vigente) return
       // Sin el listado queda la frase con la cantidad.
-      if (!vigente || 'error' in res) return
+      if ('error' in res) return setInvitado(null)
       const quien = res.data.alumnos?.find((a) => a.pendiente?.codigo === grupo.join_code)
       setInvitado(quien ? primerNombreDe(quien.nombre).trim() || null : null)
     })
@@ -90,7 +93,7 @@ export function TarjetaDeGrupo({
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
-        aria-label={copiado ? undefined : esCurso ? T.copiarLinkCurso(grupo.name) : T.copiarLink(grupo.name)}
+        aria-label={copiado ? undefined : particular ? T.particular.copiarLink(materia) : esCurso ? T.copiarLinkCurso(grupo.name) : T.copiarLink(grupo.name)}
         onClick={async (evento) => {
           evento.stopPropagation()
           try {
@@ -134,7 +137,7 @@ export function TarjetaDeGrupo({
           </h2>
           {filaDelLink}
           <p className="nota max-w-prose text-texto-suave">{T.particular.explicacion(grupo.join_code)}</p>
-          <p className="nota font-semibold text-texto">{T.particular.entraron(grupo.member_count, grupo.invited_count ?? 0, invitado)}</p>
+          <p className="nota font-semibold text-texto">{T.particular.entraron(grupo.member_count, buscandoElNombre ? 0 : (grupo.invited_count ?? 0), invitado)}</p>
         </div>
       ) : (
       <>

@@ -274,3 +274,10 @@ describe('EQB33.3 · descargar las notas e imprimir el informe', () => {
     }
   })
 })
+
+describe('EQB36.2 · «crear curso» sin materias', () => {
+  it.each(['curso', null] as const)('modalidad %s: el globo avisa que sin materias primero se crea una', (m) => {
+    const { texto } = pasoDeLaAccion(accionPorId('crear-grupo', m)!)
+    expect(texto).toContain('Si todavía no tenés materias, primero creás una')
+  })
+})

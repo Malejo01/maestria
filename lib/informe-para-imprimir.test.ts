@@ -62,3 +62,29 @@ describe('EQB33.2 · el informe no exagera', () => {
     ])
   })
 })
+
+describe('EQB36.2 · la tabla «Tareas» de la particular cuenta lo mismo que el encabezado', () => {
+  const tareas = [
+    { title: 'Del grupo', submittedCount: 0 },
+    { title: 'A uno', submittedCount: 1, individual: true },
+    { title: 'A dos', submittedCount: 1, deVarios: true, destinatariosTotal: 2 },
+    { title: 'Diagnóstico de Ana', submittedCount: 1, individual: true, tipo: 'diagnostico' },
+    { title: 'Diagnóstico', submittedCount: 3, tipo: 'diagnostico' },
+  ]
+
+  it('particular: suma las sueltas, cada una sobre sus destinatarios, y deja afuera los diagnósticos', () => {
+    expect(tareasParaImprimir(tareas, 4, new Date(), true)).toEqual([
+      ['Del grupo', '0 de 4'],
+      ['A uno', '1 de 1'],
+      ['A dos', '1 de 2'],
+    ])
+  })
+
+  it('curso: no cambia', () => {
+    expect(tareasParaImprimir(tareas, 4)).toEqual([
+      ['Del grupo', '0 de 4'],
+      ['A dos', '1 de 4'],
+      ['Diagnóstico', '3 de 4'],
+    ])
+  })
+})

@@ -8799,6 +8799,10 @@ export const COMO_HAGO_POR_MODALIDAD = {
   },
 } as const
 
+/** EQB36.2 · El globo de «Crear grupo»: sin materias, el botón pide crear una antes que nada. */
+export const COMO_HAGO_CREAR_GRUPO =
+  'Tocá este botón. Si todavía no tenés materias, primero creás una; después elegís la materia, le ponés un nombre y te damos el link para pasarles.'
+
 /** EQB34.2 · «Mostrame dónde» sobre la lista de grupos, cuando todavía no hay ninguno (en curso, `vocabularioDe` dice «cursos»). */
 export const SIN_GRUPOS_PARA_ABRIR = 'Todavía no tenés grupos abiertos: primero creá uno.'
 

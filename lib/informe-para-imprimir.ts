@@ -19,6 +19,9 @@ export interface TareaParaImprimir {
   title: string
   submittedCount: number
   individual?: boolean
+  deVarios?: boolean
+  destinatariosTotal?: number | null
+  tipo?: string
   opensAt?: string | null
 }
 
@@ -41,15 +44,20 @@ export function temasParaImprimir(temas: readonly TemaParaImprimir[]): string[][
     .map((t) => [t.topicName, `${Math.round(t.accuracy * 100)} %`, String(t.studentCount)])
 }
 
-/** Las tareas del grupo (no las individuales), con cuántos las hicieron sobre cuántos alumnos; la que no abrió, cuándo abre. */
-export function tareasParaImprimir(tareas: readonly TareaParaImprimir[], alumnos: number, ahora: Date = new Date()): string[][] {
+/**
+ * Las tareas del grupo (no las individuales), con cuántos las hicieron sobre cuántos alumnos; la que no abrió, cuándo abre.
+ * EQB36.2 · Particular: el encabezado cuenta también las sueltas (EQB33.3b), así que van en la tabla, cada una sobre sus
+ * destinatarios, y sin diagnósticos, que el encabezado no cuenta.
+ */
+export function tareasParaImprimir(tareas: readonly TareaParaImprimir[], alumnos: number, ahora: Date = new Date(), particular = false): string[][] {
   return tareas
-    .filter((t) => !t.individual)
+    .filter((t) => (particular ? t.tipo !== 'diagnostico' : !t.individual))
     .map((t) => {
       const opensAt = t.opensAt ?? null
       if (opensAt && assignmentState({ opensAt, dueAt: null, maxAttempts: null }, 0, ahora) === 'programada') {
         return [t.title, T.abreEl(fechaCortaAR(opensAt))]
       }
-      return [t.title, T.hicieron(t.submittedCount, alumnos)]
+      const de = !particular ? alumnos : t.individual ? 1 : t.deVarios ? (t.destinatariosTotal ?? alumnos) : alumnos
+      return [t.title, T.hicieron(t.submittedCount, de)]
     })
 }

@@ -126,3 +126,16 @@ describe('EQB35.2 · la hoja no le habla a la docente: puede ir a la familia', (
     expect(container.querySelector('article')!.textContent).not.toMatch(/mandaste|tenés|tocá|tus? alumnos?/i)
   })
 })
+
+describe('EQB36.2 · la tabla «Tareas» de la hoja suma las sueltas solo en la particular', () => {
+  afterEach(() => {
+    cleanup()
+    informe.assignments = []
+  })
+
+  it.each(['particular', 'curso'] as const)('%s', (modalidad) => {
+    informe.assignments = [{ id: 7, title: 'Tarea a Ana', submittedCount: 1, individual: true }]
+    render(<InformeParaImprimir grupoId={4} nombre="3.º A" materia="Lengua" modalidad={modalidad} />)
+    expect(screen.queryByRole('cell', { name: INFORME_IMPRESO.hicieron(1, 1) }) !== null).toBe(modalidad === 'particular')
+  })
+})

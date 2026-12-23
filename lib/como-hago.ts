@@ -12,7 +12,7 @@
  */
 import { ayudaEnModalidad, esGuia, type GuiaLeida } from '@/lib/ayuda'
 import type { Modalidad } from '@/lib/modalidad'
-import { COMO_HAGO_POR_MODALIDAD as PM, MENSAJES_WHATSAPP, SIN_GRUPOS_PARA_ABRIR, vocabularioDe } from '@/lib/textos'
+import { COMO_HAGO_CREAR_GRUPO, COMO_HAGO_POR_MODALIDAD as PM, MENSAJES_WHATSAPP, SIN_GRUPOS_PARA_ABRIR, vocabularioDe } from '@/lib/textos'
 import type { PasoDelRecorrido } from '@/lib/recorrido'
 
 export interface AccionDeAyuda {
@@ -94,7 +94,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     ruta: '/teacher?seccion=alumnos&vista=grupos',
     objetivo: 'crear-grupo',
     titulo: 'Crear un grupo',
-    texto: 'Tocá este botón, elegí la materia y ponele un nombre: te damos el link para pasarles.',
+    texto: COMO_HAGO_CREAR_GRUPO,
     sinonimos: ['crear curso', 'nuevo grupo', 'nuevo curso', 'armar grupo', 'agregar curso', 'link del grupo', 'compartir link con alumnos', 'aula'],
   },
   {
