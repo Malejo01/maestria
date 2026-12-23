@@ -1095,3 +1095,48 @@ describe('ShareQuizDialog · EQB18.2b: hoy la tiene un solo alumno', () => {
     expect(screen.queryByText(/Hoy la tiene un solo alumno/)).toBeNull()
   })
 })
+
+/** EQB26.2 (N2, N3) · Sin saber la modalidad no se nombra «grupo»; la particular con 0 o 1 alumno habla en singular. */
+describe('ShareQuizDialog · EQB26.2', () => {
+  const GRUPO = { id: 4, name: 'Matemática', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 0 }
+  const C = COMPARTIR_TAREA.mandar
+
+  it('mientras no llega el plan: «Preparando el envío…», sin «grupo» ni «materia»', async () => {
+    olvidarLecturas()
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    })
+    expect(screen.getByText('Preparando el envío…')).toBeTruthy()
+    expect(screen.queryByText(/Preparando (el grupo|la materia|el curso)/)).toBeNull()
+  })
+
+  it('el pedido de mandar: singular para la particular, plural con varios o con cursos', () => {
+    expect(C.detalle('M', 'particular')).toBe('Va para tu materia M. Después te damos el link y un mensaje para pasarle.')
+    expect(C.detalle('M', 'particular', null, true)).toBe('Va para tu materia M. Después te damos el link y un mensaje para pasarles.')
+    expect(C.detalle('M', 'curso')).toBe('Va para tu grupo de M. Después te damos el link y un mensaje para pasarles.')
+    expect(C.detalle('M', null)).toBe('Va para M. Después te damos el link y un mensaje para pasarles.')
+  })
+
+  it.each([
+    ['ninguno', [], 'pasarle.'],
+    ['dos', ['Ana Pérez', 'Beto Gómez'], 'pasarles.'],
+  ])('particular con %s: el número del subtítulo', async (_, nombres, final) => {
+    olvidarLecturas()
+    // Con alumnos en la materia pero sin poder elegir (la lista de destinatarios no llega): se ve el subtítulo de siempre.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url === '/api/teacher/plan') return json({ plan: { modalidad: 'particular' }, renovar: null })
+        if (url.includes('/destinatarios')) return new Promise<Response>(() => {})
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: nombres.map((nombre) => ({ nombre, materias: [{ id: 3 }] })) })
+        return json({ ok: true })
+      }),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    await waitFor(() => expect(screen.queryByText(/Preparando/)).toBeNull())
+    expect(screen.getByText(`Va para tu materia M. Después te damos el link y un mensaje para ${final}`)).toBeTruthy()
+  })
+})

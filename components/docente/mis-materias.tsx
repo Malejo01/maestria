@@ -134,9 +134,11 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
   const creadaEnArmar = useRef(false)
   const tituloDeArmar = useRef<HTMLHeadingElement | null>(null)
   if (avisoDeMateria !== null && teacherSection !== 'crear') setAvisoDeMateria(null)
+  // EQB26.2 · Ahí el aviso fijo ya lo dice: el asistente no suma el flotante, que a 390 tapa las unidades.
+  const esLaPrimeraDesdeArmar = teacherSection === 'crear' && teacherPrograms.length === 0
   function alCrearMateria(program: TeacherProgram) {
     addTeacherProgram(program)
-    if (teacherSection === 'crear' && teacherPrograms.length === 0) {
+    if (esLaPrimeraDesdeArmar) {
       creadaEnArmar.current = true
       setAvisoDeMateria(program.id)
     } else setMateriaNuevaId(program.id)
@@ -432,6 +434,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           </Card>
         )}
 
+        {/* EQB26.2b · Sin el toast, esta región (siempre montada) es la que anuncia «Materia creada» al lector de pantalla. */}
+        <p role="status" className="sr-only" data-anuncio-materia-creada>
+          {conAvisoDeMateria ? MATERIA_CREADA_EN_ARMAR.texto : ''}
+        </p>
         <Aviso
           visible={conAvisoDeMateria}
           etiqueta={MATERIA_CREADA_EN_ARMAR.etiqueta}
@@ -540,6 +546,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         }}
         onProgramCreated={alCrearMateria}
         onCloseAutoFocus={alCerrarElAsistente}
+        sinAvisoAlCrear={esLaPrimeraDesdeArmar}
         initialPath={initialWizardPath}
       />
 

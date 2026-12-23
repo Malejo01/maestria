@@ -61,6 +61,8 @@ interface TeacherSubjectWizardProps {
   initialPath?: 'import' | 'curriculum' | 'manual' | null
   /** Al cerrarse, quien lo abrió puede decidir adónde va el foco (por ejemplo, de vuelta al botón que lo abrió). */
   onCloseAutoFocus?: (event: Event) => void
+  /** EQB26.2 · Quien lo abrió ya avisa por su cuenta que la materia se creó: no se dispara el aviso flotante. */
+  sinAvisoAlCrear?: boolean
 }
 
 interface CurriculumAxis {
@@ -302,6 +304,7 @@ function TeacherSubjectWizardConEstado({
   programToEdit = null,
   initialPath = null,
   onCloseAutoFocus,
+  sinAvisoAlCrear = false,
 }: TeacherSubjectWizardProps) {
   const { toast } = useToast()
   const isEditing = Boolean(programToEdit)
@@ -752,12 +755,14 @@ function TeacherSubjectWizardConEstado({
         onProgramCreated(normalizedProgram)
       }
 
-      toast({
-        title: isEditing ? A.actualizada : A.creada,
-        description: isEditing
-          ? A.actualizadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades'))
-          : A.creadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades')),
-      })
+      if (isEditing || !sinAvisoAlCrear) {
+        toast({
+          title: isEditing ? A.actualizada : A.creada,
+          description: isEditing
+            ? A.actualizadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades'))
+            : A.creadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades')),
+        })
+      }
       borrador.borrar()
       onOpenChange(false)
     } catch (error) {

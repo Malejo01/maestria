@@ -507,7 +507,7 @@ function ShareQuizDialogConEstado({
           <div className="flex flex-col gap-4">
             <div className="-mt-3">
               <DialogDescription className="text-texto-suave">
-                {quien.vacio ? T.mandar.detalleSinAlumnos : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno))}
+                {quien.vacio ? T.mandar.detalleSinAlumnos : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno, (alumnos?.length ?? 0) > 1))}
               </DialogDescription>
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}
               {quiz && quiz.questionCount > 0 && (
@@ -520,7 +520,7 @@ function ShareQuizDialogConEstado({
             {grupos === null && (
               <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
                 <Cargando />
-                {modalidadDelDialogo === 'particular' ? T.mandar.preparandoParticular : v(T.mandar.preparando)}
+                {modalidadDelDialogo === null ? T.mandar.preparandoSinModalidad : modalidadDelDialogo === 'particular' ? T.mandar.preparandoParticular : v(T.mandar.preparando)}
               </p>
             )}
 

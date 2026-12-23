@@ -27,8 +27,10 @@ const programa = {
   createdFrom: 'manual',
 } as unknown as TeacherProgram
 
+const sinAvisoAlCrear = vi.hoisted(() => vi.fn())
 vi.mock('@/components/teacher-subject-wizard', () => ({
-  TeacherSubjectWizard: ({ open, onProgramCreated, onOpenChange, onCloseAutoFocus }: {
+  TeacherSubjectWizard: ({ open, onProgramCreated, onOpenChange, onCloseAutoFocus, sinAvisoAlCrear: sinAviso }: {
+    sinAvisoAlCrear?: boolean
     open: boolean
     onProgramCreated: (p: TeacherProgram) => void
     onOpenChange: (o: boolean) => void
@@ -38,6 +40,7 @@ vi.mock('@/components/teacher-subject-wizard', () => ({
       <button
         type="button"
         onClick={() => {
+          sinAvisoAlCrear(Boolean(sinAviso))
           onProgramCreated(programa)
           onOpenChange(false)
           setTimeout(() => onCloseAutoFocus?.(new Event('cierre', { cancelable: true })), 0)
@@ -54,14 +57,15 @@ vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
 afterEach(() => {
+  sinAvisoAlCrear.mockClear()
   cleanup()
   vi.unstubAllGlobals()
 })
 
-function Arnes() {
+function Arnes({ inicial = 'crear' }: { inicial?: string }) {
   const [programas, setProgramas] = useState<TeacherProgram[]>([])
   const [abierto, setAbierto] = useState(false)
-  const [seccion, setSeccion] = useState('crear')
+  const [seccion, setSeccion] = useState(inicial)
   const materia = programas[0] ? { id: 'teacher-7', programId: 7, name: programas[0].subjectName, units: programas[0].units } : undefined
   const panel = {
     dismissOnboarding: vi.fn(),
@@ -121,6 +125,27 @@ describe('EQB23.3 · Armar después de crear la materia', () => {
     const { scrollTo } = await crearDesdeArmar()
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }))
     expect(screen.getByRole('status', { name: T.etiqueta }).textContent).toContain(T.texto)
+  })
+
+  it('EQB26.2 · desde Armar el asistente no dispara su aviso flotante', async () => {
+    await crearDesdeArmar()
+    expect(sinAvisoAlCrear).toHaveBeenCalledWith(true)
+  })
+
+  it('EQB26.2 · desde Materias el aviso flotante sigue', () => {
+    render(<Arnes inicial="materias" />)
+    fireEvent.click(screen.getAllByRole('button', { name: MIS_MATERIAS.vacio.crear })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'terminar' }))
+    expect(sinAvisoAlCrear).toHaveBeenCalledWith(false)
+  })
+
+  it('EQB26.2b · una región de estado siempre montada anuncia «Materia creada» y se vacía al cerrar', async () => {
+    const anuncio = () => document.querySelector('[data-anuncio-materia-creada]') as HTMLElement
+    await crearDesdeArmar()
+    expect(anuncio().getAttribute('role')).toBe('status')
+    await waitFor(() => expect(anuncio().textContent).toBe(T.texto))
+    fireEvent.click(screen.getByRole('button', { name: T.entendido }))
+    await waitFor(() => expect(anuncio().textContent).toBe(''))
   })
 
   it('el aviso se va con «Entendido» y el foco vuelve al título', async () => {

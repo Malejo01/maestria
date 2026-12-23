@@ -200,11 +200,14 @@ const FILA = {
 const irAlUltimoPaso = () => fireEvent.click(screen.getByRole('button', { name: new RegExp(WIZARD_TEMARIO.pasos[4]) }))
 
 describe('TeacherSubjectWizard — el guardado, hoy (AF2)', () => {
-  it('alta a mano: POST a /api/teacher/programs con nivel, grado, materia, unidades y perfil', async () => {
+  it.each([
+    ['desde Materias', false],
+    ['desde Armar (EQB26.2)', true],
+  ])('alta a mano %s: POST a /api/teacher/programs con nivel, grado, materia, unidades y perfil', async (_, sinAvisoAlCrear) => {
     const red = simularRed({ ok: true, cuerpo: { program: FILA } })
     const creada = vi.fn()
     const cerrar = vi.fn()
-    montar({ initialPath: 'manual', onProgramCreated: creada, onOpenChange: cerrar })
+    montar({ initialPath: 'manual', onProgramCreated: creada, onOpenChange: cerrar, sinAvisoAlCrear })
 
     // Orden de «manual»: materia, temario, nivel, ajustes.
     fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: '  Física de Prueba  ' } })
@@ -238,6 +241,9 @@ describe('TeacherSubjectWizard — el guardado, hoy (AF2)', () => {
     })
     await waitFor(() => expect(creada).toHaveBeenCalledTimes(1))
     expect(cerrar).toHaveBeenCalledWith(false)
+    const avisoDeCreada = expect.objectContaining({ title: WIZARD_TEMARIO.avisos.creada })
+    if (sinAvisoAlCrear) expect(toast).not.toHaveBeenCalledWith(avisoDeCreada)
+    else expect(toast).toHaveBeenCalledWith(avisoDeCreada)
   })
 
   it('edición: PATCH a /api/teacher/programs/[id] con las unidades editadas, y avisa por onProgramUpdated', async () => {
