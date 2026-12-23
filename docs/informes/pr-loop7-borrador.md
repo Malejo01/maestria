@@ -1,4 +1,4 @@
-`loop7`: el piloto institucional sigue con las decisiones de Mauro del 21/12 (COM). El banco de preguntas por programa baja el costo por alumno gratis, el instituto tiene calendario y pases, «¿Cómo te fue en la mesa?», el informe del piloto, el aviso de la materia pedida y el lado docente y admin del piloto más firme (DE). **No mergear sin correr antes los pasos de abajo.**
+`loop7`: el piloto institucional sigue con las decisiones de Mauro del 21/12 (COM) y del 22/12 (E1–E13). El banco de preguntas por programa baja el costo por alumno gratis, el instituto tiene calendario y pases, «¿Cómo te fue en la mesa?», el informe del piloto, el aviso de la materia pedida y el lado docente y admin del piloto más firme (DE). **No mergear sin correr antes los pasos de abajo.**
 
 ## Pasos para publicar, en orden
 
@@ -94,6 +94,8 @@
 ## Verificación
 - **Sobre `loop7/integracion` (23/12):** la suite completa dio 15773 en verde y ninguno en rojo. El build y `tsc` también pasan.
 - **e2e sin IA de la tanda E22** (contra staging): `e22-coordinacion-arma-cursos`, `bz-seguimiento`, `cx1`, `cw1`, `cw2`, `cw3`, `bw1b`, `com8b`, `p316`, `bv-portal`, `az-progreso` y `ar1-martin` en verde. `com5` dio 10/10 con `MAESTRIA_BASICO_TOPE=1` y el piloto vencido.
+- **El CLS de P3-18** (en build de producción contra staging, al volver de una práctica): sin P3-18 daba 0,11 a 390 y 0,02 a 1280; con P3-18 da 0 en los dos anchos. Se midió sin gastar IA.
+- **e2e de E11 con una alumna:** acepta en un curso de la coordinación, lee la variante y queda con su versión; la coordinación la ve con su texto (4/4).
 - **Revisiones de E22:** cuatro bloqueantes, todos arreglados. Eran dos guardias, un test con un texto viejo y el consentimiento cuando la docente es la coordinación. La acreditación del pase y el consentimiento volvieron a revisarse sin bloqueantes.
 - Regresión e2e sin IA de `loop7/pre` (173 specs, 22/12): todo en verde salvo `ar2-accesibilidad`, del lado docente y anotado para el equipo B.
 - Después de COM8c, los e2e sin IA del portal, el banco, el cuestionario y el pedido: 48 en verde y 2 salteados.
