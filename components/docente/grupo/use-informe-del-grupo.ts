@@ -70,6 +70,8 @@ export interface TareaDelInforme {
   destinatario?: string | null
   /** EQB36.3c: suelta o de varios cuyos destinatarios ya no están en el grupo. */
   sinDestinatariosActivos?: boolean
+  /** EQB38.1: cuántos se eligieron al mandarla (null si es del grupo). */
+  destinatariosElegidos?: number | null
 }
 
 export interface ResumenDelGrupo {

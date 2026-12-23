@@ -276,7 +276,7 @@ export function TareasDelGrupo({
   }
   const individuales = individualesDe(tareas)
   const textoYaNoEsta = (tarea: TareaDelInforme) =>
-    tarea.deVarios
+    tarea.deVarios && tarea.destinatariosElegidos !== 1
       ? particular ? SIN_DESTINATARIOS.losAlumnosNoEstanParticular : SIN_DESTINATARIOS.losAlumnosNoEstan(v)
       : particular ? SIN_DESTINATARIOS.elAlumnoNoEstaParticular : SIN_DESTINATARIOS.elAlumnoNoEsta(v)
   /** EQB29.1 · Qué decir de una tarea que no recibe nadie; con alumnos en el grupo, es que los elegidos se fueron. */

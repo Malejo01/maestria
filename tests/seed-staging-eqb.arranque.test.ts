@@ -1,6 +1,8 @@
 /** EQB36.1 · El seed no se queda callado cuando lo invocan y no siembra. */
 import { describe, expect, it, vi } from 'vitest'
-import { arranqueDelSeed } from '../scripts/seed-staging-eqb'
+import { readFileSync } from 'node:fs'
+import { arranqueDelSeed, CODIGOS_DEL_SEED } from '../scripts/seed-staging-eqb'
+import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 
 const RUTA = 'C:\\repo\\scripts\\seed-staging-eqb'
 
@@ -27,5 +29,20 @@ describe('EQB36.1 · arranqueDelSeed', () => {
     await import('../scripts/seed-staging-eqb')
     expect(error).not.toHaveBeenCalled()
     error.mockRestore()
+  })
+})
+
+describe('EQB38.1 · los códigos de grupo del seed', () => {
+  it('todos los acepta el alta tal cual', () => {
+    const codigos = Object.values(CODIGOS_DEL_SEED)
+    expect(codigos).toHaveLength(2)
+    for (const codigo of codigos) {
+      expect(isValidJoinCode(codigo), codigo).toBe(true)
+      expect(normalizeJoinCode(codigo)).toBe(codigo)
+    }
+  })
+  it('y ninguno queda escrito suelto en el seed', () => {
+    const fuente = readFileSync('scripts/seed-staging-eqb.ts', 'utf8')
+    expect(fuente.match(/['"]EQB[A-Z0-9]{3}['"]/g)).toEqual(Object.values(CODIGOS_DEL_SEED).map((c) => `'${c}'`))
   })
 })

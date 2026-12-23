@@ -117,6 +117,8 @@ export interface MandadaA {
   desde: string | null
   /** EQB1.3 · El grupo oculto de la materia de una docente particular: se dice a quiénes llegó, no el nombre del grupo. */
   oculto?: boolean
+  /** EQB38.1 · Fue a alumnos elegidos y ninguno sigue en el grupo. */
+  ausentes?: boolean
   /** Solo con `oculto`: cuántos la reciben (exacto) y los nombres de los primeros (uno por destinatario, sin juntar iguales). */
   total?: number
   nombres?: string[]
@@ -151,6 +153,7 @@ export function mandadasDesdeFilas(filas: Record<string, unknown>[], docentePart
       hasta: hasta && !Number.isNaN(hasta.getTime()) ? hasta.toISOString() : null,
       desde: desde && !Number.isNaN(desde.getTime()) ? desde.toISOString() : null,
       alumnos: individual ? 1 : paraVarios ? destinatarios : null,
+      ...(f.sin_nadie === true && (individual || paraVarios) ? { ausentes: true } : {}),
       ...(oculto
         ? {
             oculto: true,
@@ -170,7 +173,7 @@ export function mandadasDeFila(crudo: unknown): MandadaA[] | undefined {
   const salida: MandadaA[] = []
   for (const m of crudo) {
     if (typeof m !== 'object' || m === null) continue
-    const { classroomId, grupo, hasta, alumnos, desde, oculto, total, nombres } = m as Record<string, unknown>
+    const { classroomId, grupo, hasta, alumnos, desde, oculto, total, nombres, ausentes } = m as Record<string, unknown>
     if (!Number.isInteger(Number(classroomId))) continue
     salida.push({
       classroomId: Number(classroomId),
@@ -178,6 +181,7 @@ export function mandadasDeFila(crudo: unknown): MandadaA[] | undefined {
       hasta: typeof hasta === 'string' ? hasta : null,
       desde: typeof desde === 'string' ? desde : null,
       alumnos: alumnos === null || alumnos === undefined ? null : Number(alumnos),
+      ...(ausentes === true ? { ausentes: true } : {}),
       ...(oculto === true
         ? { oculto: true, total: Math.max(0, Number(total) || 0), nombres: Array.isArray(nombres) ? nombres.filter((n): n is string => typeof n === 'string') : [] }
         : {}),
@@ -206,11 +210,11 @@ export function lineaMandada(mandadas: MandadaA[] | undefined, ahora: Date = new
   const deLaMateria = ocultos.length > 0 ? { total: ocultos.reduce((suma, m) => suma + (m.total ?? 0), 0), nombres: ocultos.flatMap((m) => m.nombres ?? []) } : null
   const resto = mandadas.filter((m) => !(m.oculto && (m.total ?? 0) > 0))
   const grupos = resto.filter((m) => m.alumnos === null).map((m) => m.grupo)
-  const alumnos = resto.reduce((suma, m) => suma + (m.alumnos ?? 0), 0)
+  const sumar = (ausentes: boolean) => resto.filter((m) => Boolean(m.ausentes) === ausentes).reduce((suma, m) => suma + (m.alumnos ?? 0), 0)
   const aperturas = mandadas.map((m) => (m.desde ? new Date(m.desde) : null))
   const todasFuturas = aperturas.every((d) => d !== null && !Number.isNaN(d.getTime()) && d.getTime() > ahora.getTime())
   const proxima = todasFuturas ? aperturas.reduce((a, d) => (a && a.getTime() <= d!.getTime() ? a : d), null as Date | null) : null
-  return MIS_TAREAS.mandadaA(grupos, alumnos, proxima ? fechaYHoraNumAR(proxima) : null, deLaMateria, v)
+  return MIS_TAREAS.mandadaA(grupos, sumar(false), proxima ? fechaYHoraNumAR(proxima) : null, deLaMateria, v, sumar(true))
 }
 
 /** EQB1.3 · Las tareas listas primero y los borradores (sin terminar) juntos al final; cada grupo conserva su orden. */

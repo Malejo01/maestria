@@ -85,3 +85,15 @@ describe('EQB37.1 · quien entregó y espera corrección', () => {
     expect(pendiente()).toMatch(/<a [^>]*aria-label="Falta corregir: ir a las respuestas de Tarea 1"[^>]*href="\/teacher\/correcciones\?alumno=alu-1&amp;tarea=1"/)
   })
 })
+
+describe('EQB38.1 · «Falta corregir» de «Lo que hizo» entra a 390', () => {
+  it('la celda del resultado solo deja de partir líneas desde sm', () => {
+    const inicial = ficha([])
+    Object.assign(inicial.ficha.intentos[0], { calificadas: 0, correctas: 0, sinCalificar: 1 })
+    const html = renderToString(<FichaAlumno userId="alu-1" inicial={inicial} />)
+    const celda = html.split('<td').find((t) => t.includes('Falta corregir'))!
+    const clases = celda.match(/class="([^"]*)"/)![1].split(' ')
+    expect(clases).toEqual(expect.arrayContaining(['pr-1', 'sm:whitespace-nowrap']))
+    expect(clases).not.toContain('whitespace-nowrap')
+  })
+})
