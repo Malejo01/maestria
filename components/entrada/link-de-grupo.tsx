@@ -21,7 +21,7 @@ import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ENTRADA, GRUPO, GRUPO_DE_CURSO, NOMBRE_REPETIDO } from '@/lib/textos'
+import { ENTRADA, GRUPO, GRUPO_DE_CURSO, NOMBRE_REPETIDO, vocabularioDe } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
 
 interface ClassroomPreview {
@@ -189,12 +189,15 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const nombreConocido =
     status === 'authenticated' ? (session?.user?.name?.split(' ')[0] ?? null) : (quienEntra?.displayName ?? null)
   const yaTieneIdentidad = status === 'authenticated' || Boolean(quienEntra)
-  // EQB28.3 · Solo el botón: la frase legal de abajo no cambia.
-  const boton = preview?.modalidad === 'curso' ? GRUPO_DE_CURSO : GRUPO
+  // EQB28.3 · El botón tiene su texto de curso; la frase legal de abajo no cambia.
+  const modalidad = preview?.modalidad === 'curso' ? 'curso' : null
+  const boton = modalidad ? GRUPO_DE_CURSO : GRUPO
+  // EQB31.1 · El resto de la pantalla (y los rechazos del servidor) pasa por el vocabulario.
+  const v = vocabularioDe(modalidad)
 
   const rechazo = error && (
     <p className="nota my-3 text-flojo" role="alert">
-      {error}
+      {v(error)}
     </p>
   )
 
@@ -247,7 +250,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
               <h2 id={`${idNombre}-sos`} className="titulo-m text-texto">
                 {GRUPO.sosAlguno}
               </h2>
-              <p className="nota mb-3 mt-1 text-texto-suave">{GRUPO.sosAlgunoDetalle}</p>
+              <p className="nota mb-3 mt-1 text-texto-suave">{v(GRUPO.sosAlgunoDetalle)}</p>
               <ul role="list" className="flex flex-col gap-2">
                 {pendientes.map((p) => (
                   <li key={p.id}>
@@ -269,9 +272,9 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
           ) : nombreRepetido && !yaTieneIdentidad ? (
             <><section aria-labelledby={`${idNombre}-repetido`} data-nombre-repetido="">
               <h2 id={`${idNombre}-repetido`} className="titulo-m text-texto">
-                {NOMBRE_REPETIDO.alumno.titulo}
+                {v(NOMBRE_REPETIDO.alumno.titulo)}
               </h2>
-              <p className="nota mb-3 mt-1 text-texto-suave">{NOMBRE_REPETIDO.alumno.detalle(nombreRepetido)}</p>
+              <p className="nota mb-3 mt-1 text-texto-suave">{NOMBRE_REPETIDO.alumno.detalle(nombreRepetido, v)}</p>
               {pideElLink ? (
                 <>
                   <p className="cuerpo-s text-texto" role="status">

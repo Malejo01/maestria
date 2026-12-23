@@ -313,3 +313,29 @@ describe('LinkDeGrupo · EQB29.1 · el rechazo va junto al botón de entrar', ()
     expect(screen.getAllByRole('alert')).toHaveLength(1)
   })
 })
+
+describe('EQB31.1 · en un curso, el resto de la pantalla también dice «curso»', () => {
+  const deCurso = (modalidad: 'curso' | null) =>
+    ({ ok: true, vista: { classroom: { id: 1, name: '4.º A', subject_name: 'Matemática', nivel: null, grado: null, teacher_name: 'Profe', modalidad }, viewer: null, pendientes: [] } }) as unknown as ResultadoVistaDelGrupo
+  const entrar = (respuesta: () => Promise<Response>, boton: string) => {
+    vi.stubGlobal('fetch', vi.fn(respuesta))
+    fireEvent.change(screen.getByLabelText(GRUPO.nombre.etiqueta), { target: { value: 'Grupo Prueba' } })
+    fireEvent.click(screen.getByRole('button', { name: boton }))
+  }
+
+  it.each([
+    ['curso' as const, 'Entrar al curso', 'No pudimos sumarte al curso. Probá de nuevo.'],
+    [null, GRUPO.entrar, GRUPO.noPudimosSumarte],
+  ])('%s: el error al entrar', async (modalidad, boton, texto) => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={deCurso(modalidad)} />)
+    entrar(async () => new Response('{}', { status: 500 }), boton)
+    expect((await screen.findByRole('alert')).textContent).toBe(texto)
+  })
+
+  it('el nombre repetido: título y detalle dicen «curso», y el nombre no se toca', async () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={deCurso('curso')} />)
+    entrar(async () => new Response(JSON.stringify({ nombreRepetido: true }), { status: 409 }), 'Entrar al curso')
+    expect(await screen.findByRole('heading', { name: '¿Ya entraste antes a este curso?' })).toBeTruthy()
+    expect(screen.getByText('Ya hay alguien que se llama Grupo Prueba en este curso.')).toBeTruthy()
+  })
+})

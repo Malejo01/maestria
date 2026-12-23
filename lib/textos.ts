@@ -6103,7 +6103,8 @@ export const LINK_PERSONAL = {
 export const NOMBRE_REPETIDO = {
   alumno: {
     titulo: '¿Ya entraste antes a este grupo?',
-    detalle: (nombre: string) => `Ya hay alguien que se llama ${nombre} en este grupo.`,
+    /** EQB31.1 · El nombre entra después del vocabulario: no se toca. */
+    detalle: (nombre: string, v: Vocabulario = vocabularioDe(null)) => `Ya hay alguien que se llama ${nombre} ${v('en este grupo')}.`,
     soyYo: 'Soy yo',
     soyOtra: 'Soy otra persona',
     pediElLink: 'Pedile a tu profe tu link personal. Con ese link entrás a tu cuenta de siempre, con tus tareas y tu progreso.',
