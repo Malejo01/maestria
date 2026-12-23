@@ -6,7 +6,7 @@ import { ImportarAlumnos } from './importar-alumnos'
 import { PlanillaDelGrupo } from '@/components/docente/grupo/planilla-del-grupo'
 import { MENSAJE_SOLO_PARTICULAR } from '@/lib/planes'
 import { olvidarLecturas } from '@/lib/pedir-json'
-import { CURSO_POR_LINK, IMPORTAR_ALUMNOS, vocabularioDe } from '@/lib/textos'
+import { CURSO_POR_LINK, PLANES_GRATIS, IMPORTAR_ALUMNOS, vocabularioDe } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: () => {}, push: () => {} }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }))
 
@@ -271,7 +271,7 @@ describe('ImportarAlumnos · errores del servidor según la modalidad', () => {
 /** EQB27.1 · Curso en el plan gratis: la carga por nombre tiene tope, el curso entra por el link. */
 describe('ImportarAlumnos · curso en el plan gratis con la lista que no entra', () => {
   const limite = (modalidad: 'curso' | 'particular') => ({ error: 'x', plan: { motivo: 'sin_cupo', estado: 'gratis', tipo: 'particular', modalidad, cupoGratis: 2, alumnosPorCurso: 35, siguiente: null } })
-  const curso = { id: 4, name: '3.º A', join_code: 'ABC234', status: 'open', member_count: 0 }
+  const curso = { id: 4, name: '3.º A', join_code: 'ABC234', status: 'open', member_count: 0, recibePorLink: true }
 
   const pegar = async (modalidad: 'curso' | 'particular', libres = 2, cursos = [curso]) => {
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -309,15 +309,24 @@ describe('ImportarAlumnos · curso en el plan gratis con la lista que no entra',
   })
 
   it('EQB27.1b · con más de un curso abierto avisa que el gratis recibe en uno solo, y copia el del destino', async () => {
-    await pegar('curso', 2, [curso, { ...curso, id: 5, name: '3.º B', join_code: 'DEF567', member_count: 3 }])
-    expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso)).toBeTruthy()
+    await pegar('curso', 2, [{ ...curso, member_count: 3 }, { ...curso, id: 5, name: '3.º B', join_code: 'DEF567', recibePorLink: false }])
+    expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso('3.º A'))).toBeTruthy()
     expect(screen.getByRole('button', { name: CURSO_POR_LINK.copiar })).toBeTruthy()
   })
 
   it('EQB27.1b · con un solo curso abierto no lo aclara', async () => {
     await pegar('curso', 2, [curso, { ...curso, id: 5, status: 'closed' }])
     await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })
-    expect(screen.queryByText(CURSO_POR_LINK.unSoloCurso)).toBeNull()
+    expect(screen.queryByText(/recibe por link en un solo curso/)).toBeNull()
+  })
+
+  it('EQB28.2 · si el destino no recibe, no copia su link: dice cuál sí y lleva a los planes', async () => {
+    await pegar('curso', 2, [{ ...curso, recibePorLink: false }, { ...curso, id: 5, name: '3.º B', join_code: 'DEF567', member_count: 3 }])
+    expect(await screen.findByText('Con el plan gratis, el link recibe alumnos en un solo curso: 3.º B. Para sumar este curso, mirá los planes.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: PLANES_GRATIS.irAPrecios }).getAttribute('href')).toBe('/precios')
+    expect(screen.queryByRole('button', { name: /Copiar el link/ })).toBeNull()
+    expect(screen.queryByText(CURSO_POR_LINK.titulo)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cargar solo 2 por nombre' })).toBeTruthy()
   })
 
   it('particular: como siempre', async () => {

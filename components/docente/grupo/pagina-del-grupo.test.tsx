@@ -23,9 +23,10 @@ vi.mock('./aviso-de-invitados', () => ({ AvisoDeInvitados: () => null }))
 vi.mock('./mandar-tarea-al-grupo', () => ({ MandarTareaAlGrupo: () => null }))
 vi.mock('./planilla-del-grupo', () => ({ PlanillaDelGrupo: () => null }))
 // EQB27.2b · Se anota lo que la cabecera le pide al vacío de Tareas.
-const tareasPedidas = vi.hoisted(() => ({ mandarSecundario: undefined as boolean | undefined }))
+const tareasPedidas = vi.hoisted(() => ({ mandarSecundario: undefined as boolean | undefined, cursoQueRecibe: undefined as string | null | undefined }))
 vi.mock('./tareas-del-grupo', () => ({
-  TareasDelGrupo: (p: { mandarSecundario?: boolean }) => {
+  TareasDelGrupo: (p: { mandarSecundario?: boolean; cursoQueRecibe?: string | null }) => {
+    tareasPedidas.cursoQueRecibe = p.cursoQueRecibe
     tareasPedidas.mandarSecundario = p.mandarSecundario
     return <p>panel-tareas</p>
   },
@@ -344,5 +345,50 @@ describe('PaginaDelGrupo — el vacío de Tareas sin alumnos (EQB27.2b)', () => 
     render(<PaginaDelGrupo grupo={grupo} pestana="tareas" nuevo={false} />)
     await screen.findByText('panel-tareas')
     await waitFor(() => expect(tareasPedidas.mandarSecundario).toBe(secundario))
+  })
+})
+
+describe('PaginaDelGrupo · el curso que no recibe por link (EQB28.2)', () => {
+  const aviso = 'Con el plan gratis, el link recibe alumnos en un solo curso: 3.º A. Para sumar este curso, mirá los planes.'
+  const fila = (id: number, name: string, recibePorLink: boolean) => ({ id, name, join_code: 'ABC123', status: 'open', new_guests_today: 0, guest_join_limit: 10, recibePorLink })
+  const simular = (recibe: boolean, invitados = 0) => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [fila(4, grupo.nombre, recibe), fila(5, '3.º A', true)] }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: invitados ? { invitedCount: invitados, studentCount: 0, inactiveCount: 0, groupAverage: null } : null }))
+      }),
+    )
+  }
+  const copiar = () => screen.queryByRole('button', { name: MIS_GRUPOS.copiarLinkCurso(grupo.nombre) })
+
+  it('sin nadie: no ofrece copiar el link, dice cuál curso recibe y lleva a los planes', async () => {
+    simular(false)
+    dibujar()
+    expect(await screen.findByText(aviso)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver los planes' }).getAttribute('href')).toBe('/precios')
+    expect(copiar()).toBeNull()
+  })
+
+  it('con invitados por nombre: el link queda, como secundario', async () => {
+    simular(false, 2)
+    dibujar()
+    expect(await screen.findByText(aviso)).toBeTruthy()
+    expect(copiar()?.className).not.toContain('bg-accion ')
+  })
+
+  it('en Tareas, el vacío recibe el nombre del curso que sí', async () => {
+    simular(false)
+    render(<PaginaDelGrupo grupo={grupo} pestana="tareas" nuevo={false} />)
+    await waitFor(() => expect(tareasPedidas.cursoQueRecibe).toBe('3.º A'))
+  })
+
+  it('el que recibe queda como antes: «Copiar link» y sin aviso', async () => {
+    simular(true)
+    dibujar()
+    await waitFor(() => expect(copiar()).toBeTruthy())
+    expect(screen.queryByText(/el link recibe alumnos en un solo curso/)).toBeNull()
   })
 })

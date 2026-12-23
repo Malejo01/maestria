@@ -13,6 +13,7 @@ import { ResumenDePago } from '@/components/pagos/resumen-de-pago'
 import { fraseDeEvidencia, hayEvidencia, type Evidencia } from '@/lib/evidencia-del-muro'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Modalidad } from '@/lib/modalidad'
+import { cursoQueRecibe } from '@/lib/recibe-por-link'
 import { ALUMNOS_POR_BLOQUE, CURSOS_GRATIS, alumnosMaximosPorCurso } from '@/lib/planes'
 import { CURSO_POR_LINK, MURO as T, PLAN } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -80,14 +81,17 @@ export function VistaDelMuro({ cupoGratis, precioBloque, evidencia, ahora = new 
  */
 function MuroDelCurso({ cupoGratis, alumnosPorCurso, onVolver }: { cupoGratis: number; alumnosPorCurso: number; onVolver: () => void }) {
   const cursos = useCursosAbiertos(true)
-  // En el gratis, si un curso ya recibe por link, es el único que recibe. Si ninguno, se muestran todos con su nombre.
-  const conAlumnos = cursos?.filter((c) => c.member_count > 0) ?? []
-  const candidatos = conAlumnos.length > 0 ? conAlumnos : (cursos ?? [])
+  // EQB28.2 · Solo el link de un curso que recibe. Si todavía reciben todos, va uno por curso con su nombre.
+  const candidatos = cursos?.filter((c) => c.recibePorLink !== false) ?? []
   return (
     <div className="flex flex-col gap-4" data-muro>
       <DialogTitle className="text-texto">{CURSO_POR_LINK.titulo}</DialogTitle>
       <DialogDescription className="text-texto">{CURSO_POR_LINK.texto(cupoGratis, alumnosPorCurso)}</DialogDescription>
-      {cursos && cursos.length > CURSOS_GRATIS && <p className="cuerpo-s text-texto">{CURSO_POR_LINK.unSoloCurso}</p>}
+      {cursos && cursos.length > CURSOS_GRATIS && (
+        <p className="cuerpo-s text-texto">
+          {candidatos.length < cursos.length ? CURSO_POR_LINK.unSoloCurso(cursoQueRecibe(cursos)) : CURSO_POR_LINK.unSoloCursoElPrimero}
+        </p>
+      )}
       {candidatos.map((c) => (
         <AccionesDelLink
           key={c.id}

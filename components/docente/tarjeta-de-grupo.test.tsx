@@ -193,3 +193,24 @@ describe('LS5 · vocabulario de cursos', () => {
     expect(screen.queryByRole('button', { name: 'Cerrar grupo' })).toBeNull()
   })
 })
+
+describe('tarjeta de un curso que no recibe por link (EQB28.2)', () => {
+  const pintar = (member_count: number) =>
+    render(
+      <ul>
+        <TarjetaDeGrupo grupo={{ ...grupo, member_count, recibePorLink: false }} materia="Matemática" ocupado={false} alCerrar={vi.fn()} cursoQueRecibe="3.º A" />
+      </ul>,
+    )
+
+  it('sin nadie: no ofrece copiar, dice cuál recibe y lleva a los planes', () => {
+    pintar(0)
+    expect(screen.getByText('Con el plan gratis, el link recibe alumnos en un solo grupo: 3.º A. Para sumar este grupo, mirá los planes.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver los planes' }).getAttribute('href')).toBe('/precios')
+    expect(screen.queryByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.name) })).toBeNull()
+  })
+
+  it('con alumnos por nombre, el link queda', () => {
+    pintar(2)
+    expect(screen.getByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.name) })).toBeTruthy()
+  })
+})

@@ -7,6 +7,8 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AccionesDelLink, useCursosAbiertos } from '@/components/docente/acciones-del-link'
+import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
+import { cursoQueRecibe } from '@/lib/recibe-por-link'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { armarVista, esArchivoDeExcel, leerLista, TOPE_POR_PEDIDO, type EstadoDeFila } from '@/lib/importar-alumnos'
 import { CURSOS_GRATIS, MENSAJE_SOLO_PARTICULAR, type CuerpoDeBloqueo } from '@/lib/planes'
@@ -133,7 +135,11 @@ export function ImportarAlumnos({
       ? planDelLimite
       : null
   const cursos = useCursosAbiertos(porLink !== null)
-  const codigoDelCurso = cursos?.find((c) => c.id === destino)?.join_code
+  const cursoDestino = cursos?.find((c) => c.id === destino)
+  // EQB28.2 · Si el destino no recibe, no se copia su link: se dice cuál sí.
+  const sinLink = porLink !== null && cursoDestino?.recibePorLink === false
+  const codigoDelCurso = sinLink ? undefined : cursoDestino?.join_code
+  const algunoSinLink = Boolean(cursos?.some((c) => c.recibePorLink === false))
 
   function reiniciar() {
     setTexto('')
@@ -340,11 +346,20 @@ export function ImportarAlumnos({
                   ) : (
                     <>
                       <p className="cuerpo-s font-semibold text-texto" data-resumen-titular>{T.resumen.crean(vista.entran.length)}</p>
-                      {porLink && (
+                      {sinLink && (
+                        <div role="alert" data-cupo>
+                          <AvisoSinLink cursoQueRecibe={cursoQueRecibe(cursos ?? [])} vocabulario={v} />
+                        </div>
+                      )}
+                      {porLink && !sinLink && (
                         <div className="rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" role="alert" data-cupo data-por-link>
                           <p className="cuerpo font-bold text-texto">{CURSO_POR_LINK.titulo}</p>
                           <p className="cuerpo-s mt-1 text-texto">{CURSO_POR_LINK.texto(porLink.cupoGratis, porLink.alumnosPorCurso)}</p>
-                          {cursos && cursos.length > CURSOS_GRATIS && <p className="cuerpo-s mt-1 text-texto">{CURSO_POR_LINK.unSoloCurso}</p>}
+                          {cursos && cursos.length > CURSOS_GRATIS && (
+                            <p className="cuerpo-s mt-1 text-texto">
+                              {algunoSinLink ? CURSO_POR_LINK.unSoloCurso(cursoQueRecibe(cursos)) : CURSO_POR_LINK.unSoloCursoElPrimero}
+                            </p>
+                          )}
                           {(cursos === null || (cursos && !codigoDelCurso)) && <p className="cuerpo-s mt-1 text-texto">{CURSO_POR_LINK.noSeLeyo}</p>}
                         </div>
                       )}

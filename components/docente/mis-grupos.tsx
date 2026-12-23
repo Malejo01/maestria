@@ -17,6 +17,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { CLASES_DE_CAMPO } from '@/components/sistema/campo'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
+import { cursoQueRecibe } from '@/lib/recibe-por-link'
 import { filtrarGrupos, UMBRAL_BUSQUEDA_DE_GRUPOS } from '@/lib/filtrar-grupos'
 import { pedirJson } from '@/lib/pedir-json'
 import { ETIQUETAS_ACCESIBLES, MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
@@ -240,6 +241,7 @@ export function MisGrupos({
               alCerrar={() => setPorCerrar(g)}
               particular={modalidad === 'particular'}
               vocabulario={v}
+              cursoQueRecibe={cursoQueRecibe(todosLosAbiertos)}
             />
           ))}
         </ul>

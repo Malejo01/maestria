@@ -74,6 +74,8 @@ export interface CursoConLink {
   join_code: string
   status: string
   member_count: number
+  /** EQB28.2 · false: el plan gratis no deja entrar alumnos nuevos por este link. */
+  recibePorLink?: boolean
 }
 
 /** EQB27.1 · Los cursos abiertos, para copiar su link. undefined mientras se leen (o sin pedirlos); null si no se pudo. */
