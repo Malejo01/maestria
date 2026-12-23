@@ -94,3 +94,37 @@ describe('SubjectContent · EQB16.2b: volver a «Mandar la tarea» desde Armar',
     expect(enviados[1]).toEqual(enviados[0])
   })
 })
+
+describe('SubjectContent · EQB28.1b: el `&grupo=` no queda para la tarea siguiente', () => {
+  const armar = async () => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [] })
+        return json({ alumnos: [] })
+      }),
+    )
+    window.history.replaceState(null, '', '/teacher?seccion=tareas&armar=1&materia=5&grupo=4')
+    render(<SubjectContent subject={materia} />)
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await screen.findByText('revisión abierta')
+    return revision.mock.calls.at(-1)![0] as { alMandar: (q: TeacherQuiz) => void; alCerrar: () => void }
+  }
+
+  it('al cerrar el diálogo sin mandar, sale de la URL', async () => {
+    const vista = await armar()
+    await act(async () => vista.alMandar(tarea))
+    expect(window.location.search).toContain('grupo=4')
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar' }))
+    expect(window.location.search).toBe('?seccion=tareas&armar=1&materia=5')
+  })
+
+  it('al dejar la revisión sin mandar, también', async () => {
+    const vista = await armar()
+    await act(async () => vista.alCerrar())
+    expect(window.location.search).toBe('?seccion=tareas&armar=1&materia=5')
+  })
+})

@@ -195,3 +195,62 @@ describe('Agregar alumno (LS2)', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Nombre y apellido')))
   })
 })
+
+describe('Agregar alumno · EQB28.1: campo «Curso»', () => {
+  const CURSOS = [
+    { id: 40, nombre: '3.º A', materiaId: 7 },
+    { id: 41, nombre: '3.º B', materiaId: 7 },
+  ]
+
+  it('con 2 cursos abiertos no hay valor por defecto y hay que elegir; se envía su id', async () => {
+    const f = falso()
+    pinta({ cursos: CURSOS })
+    const select = screen.getByLabelText('Curso') as HTMLSelectElement
+    expect(select.value).toBe('')
+    escribirNombre()
+    enviar()
+    expect(await screen.findByText('Elegí el curso.')).toBeTruthy()
+    expect(f).not.toHaveBeenCalled()
+    fireEvent.change(select, { target: { value: '41' } })
+    enviar()
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1))
+    expect(cuerpoDe(f).grupoId).toBe(41)
+  })
+
+  it('con un solo curso no hay campo ni se envía', async () => {
+    const f = falso()
+    pinta({ cursos: CURSOS.slice(0, 1) })
+    expect(screen.queryByLabelText('Curso')).toBeNull()
+    escribirNombre()
+    enviar()
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1))
+    expect(cuerpoDe(f).grupoId).toBeUndefined()
+  })
+
+  it('cambiar de materia suelta el curso: solo valen los de la materia elegida', () => {
+    pinta({ materias: DOS, cursos: CURSOS })
+    expect(screen.queryByLabelText('Curso')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Materia'), { target: { value: '7' } })
+    expect(screen.getByLabelText('Curso')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Materia'), { target: { value: '9' } })
+    expect(screen.queryByLabelText('Curso')).toBeNull()
+  })
+})
+
+describe('Agregar alumno · EQB28.1b: el 400 del curso', () => {
+  it('marca el campo, lo asocia a su mensaje y le da el foco', async () => {
+    const error = 'Ese curso no está disponible. Elegí otro.'
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ error, errores: { curso: error } }) }))
+    const alAgregar = vi.fn()
+    pinta({ alAgregar, cursos: [{ id: 40, nombre: '3.º A', materiaId: 7 }, { id: 41, nombre: '3.º B', materiaId: 7 }] })
+    const select = screen.getByLabelText('Curso') as HTMLSelectElement
+    escribirNombre()
+    fireEvent.change(select, { target: { value: '41' } })
+    enviar()
+    await waitFor(() => expect(document.activeElement).toBe(select))
+    expect(select.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(select.getAttribute('aria-describedby') as string)?.textContent).toContain(error)
+    expect(screen.getAllByText(error)).toHaveLength(1)
+    expect(alAgregar).toHaveBeenCalled()
+  })
+})

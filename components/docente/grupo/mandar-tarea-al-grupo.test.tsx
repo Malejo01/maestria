@@ -189,3 +189,12 @@ describe('MandarTareaAlGrupo · EQB16.4, decisión 20', () => {
     })
   }
 })
+
+describe('MandarTareaAlGrupo — EQB28.1: armar no pierde el curso', () => {
+  it('«Armar una tarea» lleva la materia y el grupo', async () => {
+    servidor([])
+    dibujar()
+    const enlace = await screen.findByRole('link', { name: T.armar })
+    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=1&grupo=4')
+  })
+})
