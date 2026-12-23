@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { INFORME_IMPRESO, MIS_ALUMNOS } from '@/lib/textos'
+import { INFORME_IMPRESO, MIS_ALUMNOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { InformeParaImprimir } from './informe-para-imprimir'
 
 vi.mock('next/navigation', () => ({
@@ -11,10 +11,10 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/teacher/grupos/4/imprimir',
   useSearchParams: () => new URLSearchParams(),
 }))
-const informe = vi.hoisted(() => ({ invitados: [] as { id: number; nombre: string }[], assignments: [] as unknown[], topics: [] as unknown[] }))
+const informe = vi.hoisted(() => ({ students: [] as unknown[], invitados: [] as { id: number; nombre: string }[], assignments: [] as unknown[], topics: [] as unknown[] }))
 vi.mock('./use-informe-del-grupo', () => ({
   useInformeDelGrupo: () => ({
-    informe: { students: [], ...informe, summary: { studentCount: 0, groupAverage: null, tareasEntregadas: 0 } },
+    informe: { ...informe, summary: { studentCount: 0, groupAverage: null, tareasEntregadas: 0 } },
     error: null,
     leer: vi.fn(),
   }),
@@ -90,5 +90,23 @@ describe('EQB33.2 · temas y tareas programadas en el papel', () => {
     render(<InformeParaImprimir grupoId={4} nombre="3.º A" materia="Matemática" modalidad="curso" />)
     expect(screen.getByText('Todavía no hay respuestas para ver los temas.')).toBeTruthy()
     expect(screen.queryByText('Ningún tema flojo.')).toBeNull()
+  })
+})
+
+describe('EQB34.1 · las tareas sueltas en la hoja de la particular', () => {
+  afterEach(() => {
+    cleanup()
+    informe.students = []
+    informe.assignments = []
+  })
+
+  it.each([
+    ['particular', true],
+    ['curso', false],
+  ] as const)('%s', (modalidad, dice) => {
+    informe.students = [{ memberId: 1, userId: 'u1', displayName: 'Ana Prueba', isVerified: true, weakTopics: [], notasPorTarea: { '7': 9 } }]
+    informe.assignments = [{ id: 7, title: 'Suelta', individual: true, submittedCount: 1 }]
+    render(<InformeParaImprimir grupoId={4} nombre="Álgebra" materia="Matemática" modalidad={modalidad} />)
+    expect(screen.queryByText(PAGINA_DEL_GRUPO.planilla.sueltas) !== null).toBe(dice)
   })
 })

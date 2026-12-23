@@ -66,6 +66,30 @@ describe('CSV de notas del grupo · EQB4.2', () => {
     expect(ids).toEqual([4])
   })
 
+  it('EQB34.1 · particular: las tareas sueltas que alguien hizo van en columnas al final; en curso, no', () => {
+    const tareas = [
+      tarea(4, 'Para varios', { deVarios: true }),
+      tarea(3, 'Nadie la hizo', { individual: true }),
+      tarea(2, 'Solo de Ana', { individual: true }),
+      tarea(5, 'Diagnóstico suelto', { individual: true, tipo: 'diagnostico' }),
+      tarea(1, 'Del grupo'),
+    ]
+    const alumnos = [alumno('Ana', { '1': 7, '2': 9, '5': 4 }), alumno('Beto', { '4': 6 })]
+    const filas = filasDelCsv(alumnos, tareas, true)
+    expect(filas[0].slice(T.columnas.length)).toEqual(['Del grupo', 'Solo de Ana', 'Para varios'])
+    expect(filas[1].slice(T.columnas.length)).toEqual(['7,0', '9,0', ''])
+    expect(filas[2].slice(T.columnas.length)).toEqual(['', '', '6,0'])
+    expect(filasDelCsv(alumnos, tareas)[0].slice(T.columnas.length)).toEqual(['Del grupo'])
+  })
+
+  it('EQB34.1b · una suelta con el título de una del grupo lleva la fecha; la del grupo queda como estaba', () => {
+    const tareas = [
+      tarea(2, 'Tarea 1', { individual: true, opensAt: '2026-12-15T15:00:00.000Z' }),
+      tarea(1, 'Tarea 1', { opensAt: '2026-12-12T15:00:00.000Z' }),
+    ]
+    expect(filasDelCsv([alumno('Ana', { '2': 9 })], tareas, true)[0].slice(T.columnas.length)).toEqual(['Tarea 1', 'Tarea 1 (15/12)'])
+  })
+
   it('el CSV sigue neutralizando fórmulas, también en el título de la tarea', () => {
     const csv = armarCsv(filasDelCsv([alumno('=HYPERLINK("x")', { '1': 7 })], [tarea(1, '=SUMA(A1)')]))
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`)

@@ -12,9 +12,9 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { descripcionDelEstado, tareasParaImprimir, temasParaImprimir } from '@/lib/informe-para-imprimir'
 import { filasVisibles } from '@/lib/planilla-grupo'
 import type { Modalidad } from '@/lib/modalidad'
-import { INFORME_IMPRESO as T, vocabularioDe } from '@/lib/textos'
+import { INFORME_IMPRESO as T, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
 import { useEstadoDePlanilla } from './controles-de-planilla'
-import { filasDelCsv, filasDelGrupo } from './planilla-del-grupo'
+import { filasDelCsv, filasDelGrupo, sueltasHechas } from './planilla-del-grupo'
 import { informeConSueltas } from './informe-con-sueltas'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
 
@@ -95,6 +95,9 @@ export function InformeParaImprimir({
               <p className="cuerpo-s text-texto-suave">{T.sinAlumnos}</p>
             ) : (
               <Tabla etiqueta={T.planilla} filas={planilla} />
+            )}
+            {particular && sueltasHechas(informe.students, informe.assignments).length > 0 && (
+              <p className="nota text-texto-suave">{PAGINA_DEL_GRUPO.planilla.sueltas}</p>
             )}
           </section>
 

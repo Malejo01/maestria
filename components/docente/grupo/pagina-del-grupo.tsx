@@ -143,7 +143,8 @@ export function PaginaDelGrupo({
   // AF1 (AC1): para el docente particular el grupo es «tu link para alumnos», no un curso.
   const { datos: plan, cargado: planCargado } = usePlanDocente()
   const particular = plan?.plan.modalidad === 'particular'
-  const informe = useMemo(() => (particular && leido ? informeConSueltas(leido) : leido), [particular, leido])
+  // EQB34.1 · Sin la modalidad todavía no se sabe qué números mostrar: el informe espera, no cambia a la vista.
+  const informe = useMemo(() => (!planCargado ? null : particular && leido ? informeConSueltas(leido) : leido), [planCargado, particular, leido])
   // LS5: quien tiene modalidad «curso» ve «curso» donde el resto ve «grupo».
   const v = vocabularioDe(plan?.plan.modalidad)
   const { datos: diagnosticos, leer: leerDiagnosticos } = useDiagnosticosDelGrupo(grupo.id)
