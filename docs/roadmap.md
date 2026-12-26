@@ -69,6 +69,11 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - **Tanda E22** ([tanda](tandas/tanda-e22-2026-12-22.md)): las decisiones de Mauro del 22/12. Un vocabulario de niveles (Bien / Regular / Flojo / Sin datos, E9), la invitación sin la coordinación (E8), la coordinación que da clases arma sus cursos (E11), los 172 textos aprobados con sus seis detalles (E12, E13). Los precios, el fin del piloto, el pozo y el aviso por mail van como variables en los pasos de la PR (E1, E2, E3, E6);
      - **`limpiar-staging`**: protege los datos `eqb-` del equipo B y no borra nada de menos de 1 h;
      - **CZ5:** el pensamiento apagado, medido en corregir, TP, pista y generación ([informe](calidad/esfuerzo-otros-usos-cz5-2026-12-22.md), USD 0,88);
+   - **EQC** (`loopB2/integracion`, equipo B, 26 y 27/12; sin migraciones, variables ni IA) · el recorrido del alumno. El detalle está en el [informe](informes/equipo-b-2026-12-26.md):
+     - **EQC1** ([tanda](tandas/tanda-eqc1-2026-12-26.md)): la bienvenida con un código real, el link del grupo que reconoce a quien ya está y le guarda el rol de alumno, «Seguir la tarea», Mi progreso con el nombre de cada tarea, y el reporte dentro del cuestionario en todos sus estados;
+     - **los datos que salían mal:** la práctica de «Me preparo solo» se guardaba dos veces (EQC1.2) y «A reforzar» contaba doble (EQC1.3);
+     - **EQC2.1**: `scripts/qa/prod-contra-staging.mjs --sin-ia` levanta el build de producción contra staging para medir al alumno en un celular lento;
+     - **EQC4**: la limpieza de staging también respeta los datos `eqc-`, y los `.snap` ya no quedan modificados en Windows;
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
    - **COM:**

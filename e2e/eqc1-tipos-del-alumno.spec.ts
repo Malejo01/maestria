@@ -1,7 +1,7 @@
 /**
  * EQC1.0-C · Una tarea con todos los tipos de pregunta, respondida por el alumno.
  *
- * Dos recorridos completos sobre la misma clase de tarea (cada uno con los suyos, se pueden correr por separado):
+ * Dos recorridos, partidos en tres grupos de tipos (seis casos; cada uno arma su tarea y se puede correr solo):
  *   - una alumna con cuenta, a 390x844, CON EL DEDO, responde todo bien;
  *   - un invitado, a 1280x800, CON SOLO TECLADO, responde todo mal.
  * Cada estado (antes / verificada) se mide y se captura a los dos anchos.
@@ -14,9 +14,10 @@
  */
 import AxeBuilder from '@axe-core/playwright'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
-import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
+import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { crearDocente, sinPrimeraVez } from './ar1-ayudas'
+import { VENTANA_DE_EXPLICACION } from '../lib/textos'
 import { BASE } from './base'
 import { carpetaDeCapturas } from './capturas'
 
@@ -113,8 +114,24 @@ interface Corrida {
   codigo: string
   materia: string
   asignacionId: number | null
+  /** Los números (de `preguntas`) que lleva la tarea de este caso. */
+  grupo: number[]
   contextos: BrowserContext[]
 }
+
+const GRUPOS = [
+  { nombre: 'opciones y respuestas escritas', numeros: [1, 2, 3, 4, 5] },
+  { nombre: 'emparejar, ordenar y huecos', numeros: [6, 7, 8, 9] },
+  { nombre: 'palabra que falta, calculada, ensayo y sin IA', numeros: [10, 11, 12, 13] },
+]
+
+/** Las preguntas de la tarea del caso, con su número de siempre. */
+function delCaso(c: Corrida) {
+  return (preguntas(c.suf) as Record<string, unknown>[]).map((q, i) => ({ q, n: i + 1 })).filter(({ n }) => c.grupo.includes(n))
+}
+
+/** Sin calificar: el ensayo siempre; la corta que necesitaría IA (13), solo si se responde mal. */
+const sinCalificar = (n: number, modo: Modo) => n === 12 || (modo === 'mal' && n === 13)
 
 const anotaciones: string[] = []
 function anotar(tipo: string, ancho: number | string, texto: string) {
@@ -150,7 +167,7 @@ async function armarTarea(context: BrowserContext, sql: Sql, c: Corrida) {
   const { id, join_code } = ((await aula.json()) as { classroom: { id: number; join_code: string } }).classroom
   c.grupoId = id
   c.codigo = join_code
-  const lista = preguntas(c.suf)
+  const lista = delCaso(c).map(({ q }) => q)
   const quiz = await page.request.post('/api/teacher/quizzes', {
     data: { teacherProgramId: c.programaId, title: `eqc-c Tarea de todos los tipos ${c.suf}`, subjectName: c.materia, mode: 'practico', status: 'saved', selectedTopics: temas, questionCount: lista.length, questions: lista },
     timeout: 90_000,
@@ -223,17 +240,25 @@ async function desbordes(page: Page): Promise<string[]> {
   })
 }
 
-/** La opción elegida de cada lista que no entra en el ancho de la lista (se lee cortada). */
+/** La opción elegida que no entra en la lista tiene que leerse entera debajo, en `[data-elegida]` (EQC1.8). */
 async function listasCortadas(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const salida: string[] = []
     const lienzo = document.createElement('canvas').getContext('2d')!
     for (const s of document.querySelectorAll<HTMLSelectElement>('[role="dialog"] main select')) {
-      const texto = s.selectedOptions[0]?.textContent ?? ''
+      if (!s.value) continue
+      const texto = (s.selectedOptions[0]?.textContent ?? '').trim()
       const estilo = getComputedStyle(s)
       lienzo.font = `${estilo.fontWeight} ${estilo.fontSize} ${estilo.fontFamily}`
       const libre = s.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight) - 16
-      if (lienzo.measureText(texto).width > libre) salida.push(`«${texto}»: ${Math.round(lienzo.measureText(texto).width)} px de texto en ${Math.round(libre)} px`)
+      if (lienzo.measureText(texto).width <= libre) continue
+      const entero = s.closest('li')?.querySelector<HTMLElement>('[data-elegida]')
+      if (!entero) salida.push(`«${texto}» no entra en la lista y no se muestra entera debajo`)
+      else {
+        const r = entero.getBoundingClientRect()
+        if (entero.innerText.trim() !== texto) salida.push(`debajo de la lista dice «${entero.innerText.trim()}» y la elegida es «${texto}»`)
+        else if (r.height <= 1 || r.left < 0 || r.right > document.documentElement.clientWidth + 1 || entero.scrollWidth > entero.clientWidth + 1) salida.push(`«${texto}» debajo de la lista no se lee completa`)
+      }
     }
     return salida
   })
@@ -263,7 +288,7 @@ async function capturarYMedir(page: Page, tipo: string, nombre: string, propio: 
     await page.setViewportSize(ANCHOS[ancho])
     await page.waitForTimeout(350) // el reacomodo al ancho
     for (const d of await desbordes(page)) anotar(tipo, ancho, `${nombre}: desborde: ${d}`)
-    for (const d of await listasCortadas(page)) anotar(tipo, ancho, `${nombre}: opción elegida cortada en la lista: ${d}`)
+    for (const d of await listasCortadas(page)) anotar(tipo, ancho, `${nombre}: ${d}`)
     for (const v of await axeGraves(page)) anotar(tipo, ancho, `${nombre}: ${v}`)
     const alto = await page.evaluate(() => {
       // En el cuestionario, lo que mide la pregunta; en resultados y Mi progreso, el <main> entero.
@@ -353,7 +378,7 @@ async function responder(page: Page, n: number, q: Record<string, unknown>, modo
   const tipo = `q${String(n).padStart(2, '0')} ${q.type}`
   const ancho = entrada === 'dedo' ? 390 : 1280
   const main = page.locator(`${CUESTIONARIO} main`)
-  const verificar = page.locator('[data-quiz-action-bar]').getByRole('button', { name: /^Verificar/ })
+  const verificar = page.getByRole('dialog').locator('[data-quiz-action-bar]').getByRole('button', { name: /^Verificar/ })
   const deshabilitado = async (cuando: string) => {
     if (await verificar.isEnabled()) anotar(tipo, ancho, `«Verificar» está habilitado ${cuando}`)
   }
@@ -425,21 +450,23 @@ async function responder(page: Page, n: number, q: Record<string, unknown>, modo
 
 /** Recorre las 13 preguntas de la tarea ya abierta. */
 async function hacerLaTarea(page: Page, c: Corrida, modo: Modo, entrada: Entrada) {
-  const lista = preguntas(c.suf) as Record<string, unknown>[]
+  const lista = delCaso(c)
   const propio = entrada === 'dedo' ? 390 : 1280
   const actor = modo === 'bien' ? 'bien' : 'mal'
   for (let i = 0; i < lista.length; i++) {
-    const n = i + 1
-    const q = lista[i]
+    const { n, q } = lista[i]
+    const enPantalla = i + 1
     const tipo = `q${String(n).padStart(2, '0')} ${q.type}`
     await test.step(tipo, async () => {
-      const bar = page.locator('[data-quiz-action-bar]')
-      await expect(page.locator(CUESTIONARIO).getByText(`${n}/${lista.length}`, { exact: true })).toBeVisible({ timeout: 60_000 })
+      const bar = page.getByRole('dialog').locator('[data-quiz-action-bar]')
+      await expect(page.locator(CUESTIONARIO).getByText(`${enPantalla}/${lista.length}`, { exact: true })).toBeVisible({ timeout: 60_000 })
       await page.waitForTimeout(500) // la entrada de la pantalla
       const alAbrir = await foco(page)
       registrar(`${actor} ${tipo} foco al abrir`, alAbrir)
-      if (n > 1 && alAbrir.enBody) anotar(tipo, propio, 'al pasar a esta pregunta el foco queda en <body>')
+      if (i > 0 && alAbrir.enBody) anotar(tipo, propio, 'al pasar a esta pregunta el foco queda en <body>')
       for (const o of await objetivosChicos(page)) anotar(tipo, propio, `antes: objetivo menor de 44 px: ${o}`)
+      // EQC1.6: en el cuestionario no hay botón flotante de reportar.
+      if (await page.locator('[data-recorrido="reportar"]').count()) anotar(tipo, propio, 'hay un botón flotante de reportar en el cuestionario') // fuera de #contenido: el flotante cuelga de app-guards
       registrar(`${actor} ${tipo} texto antes`, (await page.locator(`${CUESTIONARIO} main`).innerText()).slice(0, 900))
       await capturarYMedir(page, tipo, `${String(n).padStart(2, '0')}-${q.type}-antes`, propio)
       // El foco vuelve a la pregunta para que el recorrido con teclado empiece donde empieza el alumno.
@@ -488,7 +515,7 @@ async function hacerLaTarea(page: Page, c: Corrida, modo: Modo, entrada: Entrada
         await page.keyboard.press('Enter')
       }
       // Un solo avance por toque: ni salta una pregunta ni se queda.
-      if (n < lista.length) await expect(page.locator(CUESTIONARIO).getByText(`${n + 1}/${lista.length}`, { exact: true })).toBeVisible({ timeout: 30_000 })
+      if (enPantalla < lista.length) await expect(page.locator(CUESTIONARIO).getByText(`${enPantalla + 1}/${lista.length}`, { exact: true })).toBeVisible({ timeout: 30_000 })
     })
   }
 }
@@ -550,7 +577,7 @@ async function enLaBase(sql: Sql, userId: string) {
 
 /** Resultados: las dos listas, con lo que respondió y lo correcto por tipo, y la explicación simulada. */
 async function revisarResultados(page: Page, c: Corrida, modo: Modo, propio: 390 | 1280, explicaciones: Record<string, unknown>[]) {
-  const actor = modo
+  const actor = `${modo}-${c.grupo[0]}`
   await expect(page.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 60_000 })
   await page.waitForTimeout(800)
   const cabecera = await page.locator('main').last().innerText()
@@ -559,9 +586,13 @@ async function revisarResultados(page: Page, c: Corrida, modo: Modo, propio: 390
   registrar(`${actor} foco en resultados`, f)
   if (f.enBody) anotar('resultados', propio, 'al llegar a los resultados el foco queda en <body>')
   if (await page.getByRole('button', { name: /revancha/i }).count()) anotar('resultados', propio, 'ofrece «Revancha» en una tarea con nota')
+  // EQC1.6: sin botón flotante, y con nota sin insignia arriba del título.
+  if (await page.locator('[data-recorrido="reportar"]').count()) anotar('resultados', propio, 'hay un botón flotante de reportar en los resultados') // fuera de #contenido: el flotante cuelga de app-guards
+  const arribaDelTitulo = await page.getByRole('dialog').locator('header h1').first().evaluate((h) => h.previousElementSibling?.textContent?.trim() ?? '')
+  if (arribaDelTitulo) anotar('resultados', propio, `hay una insignia arriba del título: «${arribaDelTitulo}»`)
   await capturarYMedir(page, `resultados ${actor}`, `resultados-${actor}`, propio)
 
-  const boton = page.getByRole('button', { name: modo === 'bien' ? /Correctas.*Ver/s : /Incorrectas.*Ver/s }).filter({ hasText: modo === 'bien' ? /^(?!.*Incorrectas)/s : /Incorrectas/ })
+  const boton = page.getByRole('button', { name: modo === 'bien' ? /Correctas[\s\S]*Ver/ : /Incorrectas[\s\S]*Ver/ }).filter({ hasText: modo === 'bien' ? /^(?![\s\S]*Incorrectas)/ : /Incorrectas/ })
   if (propio === 390) await boton.tap()
   else {
     await tabHasta(page, boton, 'resultados', 'la tarjeta de la lista')
@@ -574,12 +605,10 @@ async function revisarResultados(page: Page, c: Corrida, modo: Modo, propio: 390
   await capturarYMedir(page, `resultados ${actor}`, `resultados-${actor}-lista`, propio)
 
   // Cada tipo está en la lista que le toca, con lo correcto en texto.
-  const todas = preguntas(c.suf) as Record<string, unknown>[]
-  for (let i = 0; i < todas.length; i++) {
-    const n = i + 1
-    if (n === 12 || (modo === 'mal' && n === 13)) continue
-    const enunciado = String(todas[i].question).split('$')[0].slice(0, 30)
-    const tipo = `q${String(n).padStart(2, '0')} ${todas[i].type}`
+  for (const { q, n } of delCaso(c)) {
+    if (sinCalificar(n, modo)) continue
+    const enunciado = String(q.question).split('$')[0].slice(0, 30)
+    const tipo = `q${String(n).padStart(2, '0')} ${q.type}`
     if (!lista.includes(enunciado)) anotar(tipo, propio, `resultados: no está en la lista de ${modo === 'bien' ? 'correctas' : 'incorrectas'}`)
   }
 
@@ -592,11 +621,13 @@ async function revisarResultados(page: Page, c: Corrida, modo: Modo, propio: 390
       const b = botones.first()
       await b.focus()
       await page.keyboard.press('Enter')
-      const modal = page.getByRole('dialog')
+      // La capa del cuestionario también es un diálogo: la ventana se busca por su nombre.
+      const modal = page.getByRole('dialog', { name: VENTANA_DE_EXPLICACION.titulo })
       await expect(modal.getByText(/Explicación simulada/).first()).toBeVisible({ timeout: 30_000 })
       if (i === 0) {
+        await page.waitForTimeout(800) // la entrada de la ventana: a medio aparecer, axe mide mal el contraste
         for (const v of await axeGraves(page)) anotar('explicación', propio, v)
-        await page.screenshot({ path: `${RAW}/explicacion-${propio}.png` })
+        await page.screenshot({ path: `${RAW}/explicacion-${actor}-${propio}.png` })
       }
       await page.keyboard.press('Escape')
       await expect(modal).toHaveCount(0)
@@ -618,13 +649,11 @@ async function revisarDetalle(page: Page, c: Corrida, modo: Modo, propio: 390 | 
     return copia.textContent ?? ''
   }))
   registrar(`${modo} mi progreso detalle`, textos)
-  registrar(`${modo} mi progreso fila`, await page.locator('[data-intento]').first().innerText())
-  await capturarYMedir(page, `mi progreso ${modo}`, `progreso-${modo}`, propio)
-  const todas = preguntas(c.suf) as Record<string, unknown>[]
-  for (let i = 0; i < todas.length; i++) {
-    const n = i + 1
-    const tipo = `q${String(n).padStart(2, '0')} ${todas[i].type}`
-    const enunciado = String(todas[i].question).split('$')[0].slice(0, 30)
+  registrar(`${modo} mi progreso fila`, await contenido(page).locator('[data-intento]').first().innerText())
+  await capturarYMedir(page, `mi progreso ${modo}`, `progreso-${modo}-${c.grupo[0]}`, propio)
+  for (const { q, n } of delCaso(c)) {
+    const tipo = `q${String(n).padStart(2, '0')} ${q.type}`
+    const enunciado = String(q.question).split('$')[0].slice(0, 30)
     const item = textos.find((t) => t.includes(enunciado))
     if (!item) {
       anotar(tipo, propio, 'Mi progreso: la pregunta no está en el detalle')
@@ -641,105 +670,112 @@ test.describe('EQC1.0-C · todos los tipos, respondidos por el alumno', () => {
   let c: Corrida
   let sql: Sql
 
-  test.beforeEach(async ({ browser }) => {
+  test.beforeEach(async () => {
     anotaciones.length = 0
     mkdirSync(RAW, { recursive: true })
     sql = await sqlDeStaging()
     const suf = Date.now().toString(36)
-    c = { suf, docenteId: `eqc-c-docente-${suf}`, alumnoId: null, programaId: null, quizId: null, grupoId: null, codigo: '', materia: `eqc-c Huerta ${suf}`, asignacionId: null, contextos: [] }
+    c = { suf, docenteId: `eqc-c-docente-${suf}`, alumnoId: null, programaId: null, quizId: null, grupoId: null, codigo: '', materia: `eqc-c Huerta ${suf}`, asignacionId: null, grupo: [], contextos: [] }
+  })
+
+  async function armar(browser: Browser, numeros: number[]) {
+    c.grupo = numeros
     const docente = await browser.newContext({ baseURL: BASE })
     c.contextos.push(docente)
-    test.setTimeout(900_000)
     await armarTarea(docente, sql, c)
     await docente.close() // un contexto a la vez
-  })
+  }
 
   test.afterEach(async () => {
     writeFileSync(`${RAW}/anotaciones-${c.suf}.txt`, anotaciones.join('\n'))
     await borrar(sql, c)
   })
 
-  test('alumna con cuenta · 390 · con el dedo · todo bien', async ({ browser }) => {
-    test.setTimeout(900_000)
-    const id = `eqc-c-alumna-${c.suf}`
-    c.alumnoId = id
-    await sql`INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at) VALUES (${id}, ${`${id}@staging.invalid`}, 'eqc-c Alumna Prueba', 'ALUMNO', true, NOW(), NOW())`
-    const contexto = await browser.newContext({ baseURL: BASE, viewport: ANCHOS[390], hasTouch: true, isMobile: true, locale: 'es-AR' })
-    c.contextos.push(contexto)
-    await sinPrimeraVez(contexto)
-    const page = await contexto.newPage()
-    const explicaciones: Record<string, unknown>[] = []
-    await simularIA(page, c, explicaciones)
-    vigilarConsola(page, 'alumna')
-    await page.goto('/')
-    await entrarConId(page, id)
-    const unida = await page.request.post('/api/classrooms/join', { data: { code: c.codigo } })
-    expect(unida.ok(), await unida.text()).toBe(true)
+  for (const { nombre, numeros } of GRUPOS) {
+    test(`alumna con cuenta · 390 · con el dedo · todo bien · ${nombre}`, async ({ browser }) => {
+      test.setTimeout(900_000)
+      await armar(browser, numeros)
+      const id = `eqc-c-alumna-${c.suf}`
+      c.alumnoId = id
+      await sql`INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at) VALUES (${id}, ${`${id}@staging.invalid`}, 'eqc-c Alumna Prueba', 'ALUMNO', true, NOW(), NOW())`
+      const contexto = await browser.newContext({ baseURL: BASE, viewport: ANCHOS[390], hasTouch: true, isMobile: true, locale: 'es-AR' })
+      c.contextos.push(contexto)
+      await sinPrimeraVez(contexto)
+      const page = await contexto.newPage()
+      const explicaciones: Record<string, unknown>[] = []
+      await simularIA(page, c, explicaciones)
+      vigilarConsola(page, 'alumna')
+      await page.goto('/')
+      await entrarConId(page, id)
+      const unida = await page.request.post('/api/classrooms/join', { data: { code: c.codigo } })
+      expect(unida.ok(), await unida.text()).toBe(true)
 
-    await empezar(page, c, 'dedo')
-    await hacerLaTarea(page, c, 'bien', 'dedo')
-    await revisarResultados(page, c, 'bien', 390, explicaciones)
+      await empezar(page, c, 'dedo')
+      await hacerLaTarea(page, c, 'bien', 'dedo')
+      await revisarResultados(page, c, 'bien', 390, explicaciones)
 
-    const base = await enLaBase(sql, id)
-    registrar('bien base', base)
-    expect.soft(base.intento).toMatchObject({ total_questions: 13, correct_answers: 12, incorrect_answers: 0, ungraded_answers: 1 })
-    expect.soft(Number(base.intento.score)).toBe(10)
-    const lista = preguntas(c.suf) as Record<string, unknown>[]
-    expect.soft(base.filas.map((f) => [f.question_id, f.question_type, f.is_correct])).toEqual(lista.map((q) => [q.id, q.type, q.type === 'essay' ? null : true]))
-    const pantalla = await page.locator('main').last().innerText()
-    expect.soft(pantalla, 'resultados: aciertos como en la base').toContain('12 de 12')
+      const base = await enLaBase(sql, id)
+      registrar('bien base', base)
+      const calificadas = numeros.filter((n) => !sinCalificar(n, 'bien')).length
+      expect.soft(base.intento).toMatchObject({ total_questions: numeros.length, correct_answers: calificadas, incorrect_answers: 0, ungraded_answers: numeros.length - calificadas })
+      expect.soft(Number(base.intento.score)).toBe(10)
+      expect.soft(base.filas.map((f) => [f.question_id, f.question_type, f.is_correct])).toEqual(delCaso(c).map(({ q, n }) => [q.id, q.type, sinCalificar(n, 'bien') ? null : true]))
+      const pantalla = await page.locator('main').last().innerText()
+      expect.soft(pantalla, 'resultados: aciertos como en la base').toContain(`${calificadas} de ${calificadas}`)
 
-    await page.goto('/history', { timeout: 120_000 })
-    const fila = page.locator('[data-intento]').first()
-    await expect(fila).toBeVisible({ timeout: 60_000 })
-    await page.waitForLoadState('networkidle').catch(() => {})
-    await fila.tap()
-    await revisarDetalle(page, c, 'bien', 390)
-    // Respondió todo bien (el ensayo espera a la docente): no puede quedar ningún «error que se repite».
-    await page.waitForLoadState('networkidle').catch(() => {})
-    const errores = await sql`SELECT topic_name, misconception_type FROM student_misconceptions WHERE user_id = ${id}`
-    registrar('bien errores que se repiten', errores)
-    expect.soft(errores, 'sin errores que se repiten para quien respondió todo bien').toEqual([])
-    // Y en pantalla: la pestaña, releída de la base, va sin número.
-    await page.reload()
-    await expect(page.locator('[data-intento]').first()).toBeVisible({ timeout: 60_000 })
-    await page.waitForLoadState('networkidle').catch(() => {})
-    await expect.soft(page.getByRole('tab', { name: /Errores que se repiten/ }), 'la pestaña no cuenta lo que está sin calificar').toHaveText('Errores que se repiten')
-    expect.soft(await fila.innerText(), 'Mi progreso: nota y aciertos como en la base').toMatch(/10 de 10[\s\S]*12\/12 calificadas/)
+      await page.goto('/history', { timeout: 120_000 })
+      const fila = contenido(page).locator('[data-intento]').first()
+      await expect(fila).toBeVisible({ timeout: 60_000 })
+      await page.waitForLoadState('networkidle').catch(() => {})
+      await fila.tap()
+      await revisarDetalle(page, c, 'bien', 390)
+      // Respondió todo bien (el ensayo espera a la docente): no puede quedar ningún «error que se repite».
+      await page.waitForLoadState('networkidle').catch(() => {})
+      const errores = await sql`SELECT topic_name, misconception_type FROM student_misconceptions WHERE user_id = ${id}`
+      registrar('bien errores que se repiten', errores)
+      expect.soft(errores, 'sin errores que se repiten para quien respondió todo bien').toEqual([])
+      // Y en pantalla: la pestaña, releída de la base, va sin número.
+      await page.reload()
+      await expect(contenido(page).locator('[data-intento]').first()).toBeVisible({ timeout: 60_000 })
+      await page.waitForLoadState('networkidle').catch(() => {})
+      await expect.soft(page.getByRole('tab', { name: /Errores que se repiten/ }), 'la pestaña no cuenta lo que está sin calificar').toHaveText('Errores que se repiten')
+      expect.soft(await fila.innerText(), 'Mi progreso: nota y aciertos como en la base').toMatch(new RegExp(`10 de 10[\\s\\S]*${calificadas}\\/${calificadas}${calificadas < numeros.length ? ' calificadas' : ''}`))
 
-    expect(anotaciones, 'problemas encontrados').toEqual([])
-  })
+      expect(anotaciones, 'problemas encontrados').toEqual([])
+    })
 
-  test('invitado · 1280 · solo teclado · todo mal', async ({ browser }) => {
-    test.setTimeout(900_000)
-    const contexto = await browser.newContext({ baseURL: BASE, viewport: ANCHOS[1280], locale: 'es-AR' })
-    c.contextos.push(contexto)
-    await sinPrimeraVez(contexto)
-    const unido = await contexto.request.post('/api/classrooms/join', { data: { code: c.codigo, displayName: 'eqc-c Invitado Prueba' }, timeout: 90_000 })
-    expect(unido.ok(), await unido.text()).toBe(true)
-    c.alumnoId = ((await (await contexto.request.get('/api/student/viewer', { timeout: 90_000 })).json()) as { id: string }).id
-    const page = await contexto.newPage()
-    const explicaciones: Record<string, unknown>[] = []
-    await simularIA(page, c, explicaciones)
-    vigilarConsola(page, 'invitado')
+    test(`invitado · 1280 · solo teclado · todo mal · ${nombre}`, async ({ browser }) => {
+      test.setTimeout(900_000)
+      await armar(browser, numeros)
+      const contexto = await browser.newContext({ baseURL: BASE, viewport: ANCHOS[1280], locale: 'es-AR' })
+      c.contextos.push(contexto)
+      await sinPrimeraVez(contexto)
+      const unido = await contexto.request.post('/api/classrooms/join', { data: { code: c.codigo, displayName: 'eqc-c Invitado Prueba' }, timeout: 90_000 })
+      expect(unido.ok(), await unido.text()).toBe(true)
+      c.alumnoId = ((await (await contexto.request.get('/api/student/viewer', { timeout: 90_000 })).json()) as { id: string }).id
+      const page = await contexto.newPage()
+      const explicaciones: Record<string, unknown>[] = []
+      await simularIA(page, c, explicaciones)
+      vigilarConsola(page, 'invitado')
 
-    await empezar(page, c, 'teclado')
-    await hacerLaTarea(page, c, 'mal', 'teclado')
-    await revisarResultados(page, c, 'mal', 1280, explicaciones)
+      await empezar(page, c, 'teclado')
+      await hacerLaTarea(page, c, 'mal', 'teclado')
+      await revisarResultados(page, c, 'mal', 1280, explicaciones)
 
-    const base = await enLaBase(sql, c.alumnoId)
-    registrar('mal base', base)
-    expect.soft(base.intento).toMatchObject({ total_questions: 13, correct_answers: 0, incorrect_answers: 11, ungraded_answers: 2 })
-    expect.soft(Number(base.intento.score)).toBe(0)
-    const lista = preguntas(c.suf) as Record<string, unknown>[]
-    expect.soft(base.filas.map((f) => [f.question_id, f.question_type, f.is_correct])).toEqual(lista.map((q, i) => [q.id, q.type, q.type === 'essay' || i === 12 ? null : false]))
-    const pantalla = await page.locator('main').last().innerText()
-    expect.soft(pantalla, 'resultados: 0 correctas y 11 incorrectas').toMatch(/0\s*\n\s*CORRECTAS[\s\S]*11\s*\n\s*INCORRECTAS/i)
+      const base = await enLaBase(sql, c.alumnoId)
+      registrar('mal base', base)
+      const calificadas = numeros.filter((n) => !sinCalificar(n, 'mal')).length
+      expect.soft(base.intento).toMatchObject({ total_questions: numeros.length, correct_answers: 0, incorrect_answers: calificadas, ungraded_answers: numeros.length - calificadas })
+      expect.soft(Number(base.intento.score)).toBe(0)
+      expect.soft(base.filas.map((f) => [f.question_id, f.question_type, f.is_correct])).toEqual(delCaso(c).map(({ q, n }) => [q.id, q.type, sinCalificar(n, 'mal') ? null : false]))
+      const pantalla = await page.locator('main').last().innerText()
+      expect.soft(pantalla, `resultados: 0 correctas y ${calificadas} incorrectas`).toMatch(new RegExp(`0\\s*\\n\\s*CORRECTAS[\\s\\S]*${calificadas}\\s*\\n\\s*INCORRECTAS`, 'i'))
 
-    await page.goto(`/history?intento=${base.intento.id as number}`, { timeout: 120_000 })
-    await revisarDetalle(page, c, 'mal', 1280)
-    registrar('mal mi progreso pantalla', (await page.locator('#contenido').innerText()).slice(0, 600))
+      await page.goto(`/history?intento=${base.intento.id as number}`, { timeout: 120_000 })
+      await revisarDetalle(page, c, 'mal', 1280)
+      registrar('mal mi progreso pantalla', (await page.locator('#contenido').innerText()).slice(0, 600))
 
-    expect(anotaciones, 'problemas encontrados').toEqual([])
-  })
+      expect(anotaciones, 'problemas encontrados').toEqual([])
+    })
+  }
 })

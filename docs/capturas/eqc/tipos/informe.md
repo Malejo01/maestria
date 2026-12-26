@@ -114,3 +114,18 @@ Consulta final por prefijo `eqc-c`: 0 usuarios, materias, cuestionarios, intento
 | 1 | `eqc-c-docente-my4p9a1t` y su invitado | no anotados |
 | 2 | `eqc-c-docente-my4pm6mz`, `eqc-c-alumna-my4pm6mz` | 4436 / 1958 / 1306 / 1558 |
 | 2 | `eqc-c-docente-my4pqtnv`, `guest_ac15067b5af10ba1c53bba0ada054dd8` | 4441 / 1960 / 1308 / 1560 |
+
+## Segunda pasada (26/12, con EQC1.3 y EQC1.8 integrados en :3400)
+
+El spec quedó en 6 casos (alumna e invitado, por tres grupos de tipos).
+
+| Grupo | Alumna, 390, todo bien | Invitado, 1280, todo mal |
+|---|---|---|
+| 1-5 opciones y escritas | verde | se cortó en la explicación de resultados (error del spec, corregido después; sin volver a correr) |
+| 6-9 emparejar, ordenar, huecos | verde | ídem |
+| 10-13 palabra, calculada, ensayo, sin IA | roja solo por la insignia «Entregada» | última corrida: roja solo por el foco en `<body>` al cerrar las explicaciones 1 y 2 de resultados |
+
+- Verificado arreglado: lo sin calificar no entra en «Errores que se repiten»; la opción larga elegida se lee entera a 390; sin avisos de contraste, «Ocultar» ni «561/2» en lo que llegó a correr.
+- De la app, según el lead ya corregido en lo que está integrando (sin verificar acá): el foco al cerrar la explicación y la insignia «Entregada». El spec los vuelve a exigir a los dos.
+- El color-contrast de la ventana de explicación era de medir a mitad de la transición: con la espera no volvió a salir.
+- Sin correr: los 6 casos con lo último, y com9f-reportar-desde-el-cuestionario, reportar-sin-tapar, docente-e-invitado y ls39-invitado.
