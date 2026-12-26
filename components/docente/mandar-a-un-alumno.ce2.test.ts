@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { conMateriaDelGrupo } from './mandar-a-un-alumno'
 
 describe('CE2 · «Armarle una tarea nueva» con el grupo sabido', () => {
-  it('conserva el alumno y los temas de la ficha y pone la materia del grupo', () => {
-    const href = conMateriaDelGrupo('/teacher?seccion=tareas&armar=1&materia=3&alumno=u%201&temas=Ecuaciones&temas=Proporcionalidad', 7)
+  it('con la materia que pidió la ficha conserva el alumno y los temas', () => {
+    const href = conMateriaDelGrupo('/teacher?seccion=tareas&armar=1&materia=3&alumno=u%201&temas=Ecuaciones&temas=Proporcionalidad', 3)
     const q = new URLSearchParams(href.split('?')[1])
-    expect(q.get('materia')).toBe('7')
+    expect(q.get('materia')).toBe('3')
     expect(q.get('alumno')).toBe('u 1')
     expect(q.getAll('temas')).toEqual(['Ecuaciones', 'Proporcionalidad'])
   })

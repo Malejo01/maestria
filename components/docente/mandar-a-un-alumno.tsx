@@ -417,12 +417,16 @@ export function MandarAUnAlumno({
   )
 }
 
-/** CE2 · El destino de «Armarle una tarea nueva» con la materia del grupo, sin perder el alumno ni los temas que pidió la ficha. */
+/**
+ * CE2 · El destino de «Armarle una tarea nueva» con la materia del grupo, sin perder el alumno ni los temas que pidió la ficha.
+ * EQC9.5 · Con otra materia que la pedida, los temas no van: son de la otra.
+ */
 export function conMateriaDelGrupo(armarHref: string | undefined, materiaId: number): string {
   const base = `/teacher?seccion=tareas&armar=1&materia=${materiaId}`
   if (!armarHref) return base
   const consulta = new URLSearchParams(armarHref.split('?')[1] ?? '')
   if (!consulta.get('alumno')) return base
+  if (consulta.has('materia') && consulta.get('materia') !== String(materiaId)) consulta.delete('temas')
   consulta.set('materia', String(materiaId))
   return `/teacher?${consulta.toString()}`
 }
