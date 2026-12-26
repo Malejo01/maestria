@@ -193,8 +193,15 @@ describe('L10-1 · la práctica que no se pudo armar libera su reserva', () => {
     expect(liberarPracticaExtra).toHaveBeenCalledWith('guest_ana', 31)
   })
 
-  it('la generación no da preguntas (!ok)', async () => {
+  it('la generación no da preguntas (!ok) después de gastar IA: la reserva cuenta (C324)', async () => {
     soloRepetidas()
+    const res = await pedir()
+    expect(res.status).toBe(409)
+    expect(liberarPracticaExtra).not.toHaveBeenCalled()
+  })
+
+  it('la generación no da preguntas (!ok) sin haber gastado IA: libera', async () => {
+    generateObject.mockResolvedValue({ object: { questions: [pregunta(DE_LA_TAREA, 1)] }, usage: undefined })
     const res = await pedir()
     expect(res.status).toBe(409)
     expect(liberarPracticaExtra).toHaveBeenCalledWith('guest_ana', 31)
@@ -228,7 +235,7 @@ describe('L10-1 · la práctica que no se pudo armar libera su reserva', () => {
     liberarPracticaExtra.mockRejectedValue(new Error('no se pudo borrar'))
     guardAiCall.mockResolvedValueOnce(rechazo())
     expect((await pedir()).status).toBe(429)
-    soloRepetidas()
+    generateObject.mockResolvedValue({ object: { questions: [pregunta(DE_LA_TAREA, 1)] }, usage: undefined })
     expect((await pedir()).status).toBe(409)
     generateObject.mockRejectedValue(new Error('boom'))
     expect((await pedir()).status).toBe(502)

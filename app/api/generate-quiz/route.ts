@@ -565,6 +565,9 @@ async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSigna
   // BE1: la práctica extra también sale con las claves verificadas. La IA se le cobra al docente, pero la
   // llamada del verificador se anota a quien practica (el alumno), como en el resto de la práctica.
   const anotacionesDelVerificador: Promise<void>[] = []
+  // L10-1 (C324): después del guard, la reserva se libera solo si no se gastó IA y el pedido no se cortó.
+  // Si ya se gastó, cuenta: un fallo que se repite (un tema agotado) no deja reintentar sin tope con la IA del docente.
+  const sinGasto = () => !signal?.aborted && usageParts.every((u) => !u)
   try {
     const result = await generateQuiz(params, (usage) => usageParts.push(usage), {
       tanda: (ps) => {
@@ -577,13 +580,12 @@ async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSigna
     await guard.anotarGeneracion?.(cuentas)
     await guard.finish(sumUsage(...usageParts))
     if (!result.ok) {
-      await liberar()
+      if (sinGasto()) await liberar()
       return Response.json({ questions: [], error: result.message }, { status: 409 })
     }
     return Response.json({ questions: result.questions })
   } catch (error) {
-    // Si el alumno cortó el pedido, la IA ya se gastó: la reserva se queda, para que cortar no sea una forma de saltear el tope.
-    if (!signal?.aborted) await liberar()
+    if (sinGasto()) await liberar()
     await guard.fail(sumUsage(...usageParts))
     captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'practicaExtra', uso: 'generar_cuestionario' })
     if (esIaNoDisponible(error)) return Response.json({ questions: [], error: IA_NO_DISPONIBLE.alumno, codigo: CODIGO_IA_NO_DISPONIBLE }, { status: 503, headers: { 'Retry-After': '120' } })
