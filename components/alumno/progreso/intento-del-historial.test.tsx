@@ -185,3 +185,22 @@ describe('EQC1.9 · una tarea borrada no muestra nota', () => {
     expect(container.textContent).not.toMatch(/Aprobado|Desaprobado|Para repasar|Se aprueba con|\/10/i)
   })
 })
+
+describe('EQC7.2 · la práctica dice de qué tema fue', () => {
+  const practica = { ...base, assignment_id: null, title: null }
+  it.each([
+    [['Suma de fracciones'], 'Práctica: Suma de fracciones'],
+    [['Fracciones', 'Decimales', 'Fracciones', ' '], 'Práctica: Fracciones y 1 más'],
+    [[], 'Práctica'],
+  ])('con los temas %o', (topics, titulo) => {
+    dibujar({ ...practica, topics })
+    expect(screen.getByText(titulo)).toBeTruthy()
+  })
+  it('una tarea, o una que ya no está, no cambian', () => {
+    dibujar({ ...base, assignment_id: 3, title: 'Parcial', topics: ['Suma'] })
+    expect(screen.getByText('Parcial')).toBeTruthy()
+    cleanup()
+    dibujar({ ...base, assignment_id: null, title: null, tarea_quitada: true, topics: ['Suma'] })
+    expect(screen.getByText('Tarea que ya no está')).toBeTruthy()
+  })
+})

@@ -372,7 +372,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
           {yaEsta ? (
             <>
-              <p className="cuerpo-s mb-3 text-texto">{v(GRUPO.yaEstas.aviso(nombreConocido))}</p>
+              <p className="cuerpo-s mb-3 text-texto [overflow-wrap:anywhere]">{v(GRUPO.yaEstas.aviso(nombreConocido))}</p>
               {/* Quien entró antes de EQC1.7 y sigue sin rol pasa por el servidor, que se lo guarda: si no, la bienvenida se lo pregunta. */}
               {sinRol ? (
                 <Boton ancho disabled={isJoining} onClick={() => join()}>

@@ -242,3 +242,17 @@ describe('EQC1.13 · la cola ante una tarea cambiada', () => {
     expect(pedir).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('EQC7.2 · los adornos no pisan el aviso de la nota corregida', () => {
+  const adornos = () => document.querySelectorAll('.lucide-sparkles.absolute').length
+  it('con aviso no se dibujan; sin aviso, sí', () => {
+    m.estado = { tipo: 'guardado', correccion: { nota: 10, correctas: 3, total: 3, sinCalificar: 0, preguntas: { b: 'bien', c: 'bien' } } }
+    dibujar(respuestas, '2026-12-26T16:00:00Z')
+    expect(aviso()).not.toBe('')
+    expect(adornos()).toBe(0)
+    cleanup()
+    m.estado = { tipo: 'guardado' }
+    dibujar([respuesta('a', false)], '2026-12-26T17:00:00Z')
+    expect(adornos()).toBe(2)
+  })
+})
