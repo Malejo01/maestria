@@ -30,6 +30,9 @@ export interface PropsDelBanco {
 
 type Pedido = { tipo: 'armar'; unidad: UnidadDeLaVista } | { tipo: 'retirar'; pregunta: PreguntaParaAdmin }
 
+/** El foco que falta poner: en qué tema, y la reactivada que todavía tiene que salir de la lista. */
+type FocoPendiente = { tema: string; preguntaId: number }
+
 /** Lo que la unidad tiene que llegar a juntar: la meta por tema por la cantidad de temas. */
 const metaDe = (u: UnidadDeLaVista) => PREGUNTAS_POR_TEMA_DEL_BANCO * u.temas.length
 
@@ -57,7 +60,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
   const [error, setError] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
   /** COM9d · El tema al que vuelve el foco después de reactivar (las filas cambian al refrescar: el foco no se pierde). */
-  const [focoEn, setFocoEn] = useState<string | null>(null)
+  const [focoEn, setFocoEn] = useState<FocoPendiente | null>(null)
   const [reactivando, setReactivando] = useState<number | null>(null)
   const url = `/api/admin/programas/${encodeURIComponent(programaClave)}/banco`
   // L9-2 · La misma cuenta que hace el servidor: si el tope del lote no entra en lo que queda, no se ofrece confirmar.
@@ -144,7 +147,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
         return
       }
       setMensaje(T.retiradas.reactivada)
-      setFocoEn(pregunta.temaClave)
+      setFocoEn({ tema: pregunta.temaClave, preguntaId: pregunta.id })
       router.refresh()
     } catch {
       setMensaje(T.errores.reactivar)
@@ -302,7 +305,7 @@ function Tema({
   alRetirar: (p: PreguntaParaAdmin) => void
   alReactivar: (p: PreguntaParaAdmin) => void
   reactivando: number | null
-  focoEn: string | null
+  focoEn: FocoPendiente | null
   alEnfocar: () => void
 }) {
   const resumenRetiradas = useRef<HTMLElement>(null)
@@ -310,10 +313,11 @@ function Tema({
   const nRetiradas = tema.listaRetiradas.length
   // COM9d · Después de reactivar el foco vuelve a «Ver N retiradas»; si ya no quedan retiradas (el resumen desaparece), al tema.
   useEffect(() => {
-    if (focoEn !== tema.clave) return
+    // Se espera al refresco: con la lista vieja, el resumen que se enfocaría puede desaparecer y el foco caer en <body>.
+    if (focoEn?.tema !== tema.clave || tema.listaRetiradas.some((p) => p.id === focoEn.preguntaId)) return
     ;(resumenRetiradas.current ?? fila.current)?.focus()
     alEnfocar()
-  }, [focoEn, tema.clave, nRetiradas, alEnfocar])
+  }, [focoEn, tema.clave, tema.listaRetiradas, alEnfocar])
   return (
     <li ref={fila} tabIndex={-1} data-tema={tema.clave} className="space-y-2 border-t border-borde pt-3 first:border-t-0 first:pt-0 focus:outline-none">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
