@@ -64,8 +64,13 @@ for (const a of [{ nombre: '1280', ancho: 1280, alto: 900 }, { nombre: '390', an
         const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unidad: 2, estimadoVisto: 1000 }) })
         return { status: res.status, cuerpo: (await res.json().catch(() => null)) as { codigo?: string } | null }
       }, `/api/admin/programas/${SLUG}/banco`)
-      expect(r.status).toBe(409)
-      expect(r.cuerpo?.codigo).toBe('sin_margen')
+      // Sin clave de Claude (el server de e2e no tiene ninguna), la ruta se niega antes por el proveedor: 503 «proveedor».
+      // El 409 «sin_margen» está en app/api/admin/programas/[clave]/banco/route.test.ts; acá vale que no se abra nada.
+      if (r.status === 503) expect(r.cuerpo?.codigo).toBe('proveedor')
+      else {
+        expect(r.status).toBe(409)
+        expect(r.cuerpo?.codigo).toBe('sin_margen')
+      }
       expect(await cuentas(), 'ni un lote ni una fila de uso de IA').toEqual(antes)
     } finally {
       await ctx.close()
