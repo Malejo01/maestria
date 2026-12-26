@@ -156,11 +156,33 @@ describe('EQC9.3 · «Recordarle» con dos materias', () => {
   const base = { nombre: 'Ana Paz', tarea: 'Fracciones', hasta: null, link: 'https://x/aula/p/T' }
 
   it('nombra las dos, con un solo link', () => {
-    expect(mensajeRecordatorio({ ...base, otras: [{ tarea: 'Cinemática', hasta: null }] })).toBe('Hola Ana, te recuerdo las tareas de Fracciones y de Cinemática:\nhttps://x/aula/p/T')
+    expect(mensajeRecordatorio({ ...base, otras: [{ tarea: 'Cinemática', hasta: null }] })).toBe('Hola Ana, te recuerdo las tareas «Fracciones» y «Cinemática»:\nhttps://x/aula/p/T')
   })
 
   it('tres, con coma; y sin otras, el singular de siempre', () => {
-    expect(mensajeRecordatorio({ ...base, otras: [{ tarea: 'B', hasta: null }, { tarea: 'C', hasta: null }] })).toContain('las tareas de Fracciones, de B y de C:')
+    expect(mensajeRecordatorio({ ...base, otras: [{ tarea: 'B', hasta: null }, { tarea: 'C', hasta: null }] })).toContain('las tareas «Fracciones», «B» y «C»:')
     expect(mensajeRecordatorio({ ...base, otras: [] })).toContain('te recuerdo la tarea de Fracciones:')
+  })
+})
+
+describe('EQC10.4 · varias tareas: comillas y la fecha una sola vez', () => {
+  const MIERCOLES = new Date('2026-12-30T12:00:00-03:00')
+  const JUE = new Date('2026-12-31T12:00:00-03:00')
+  const SABADO = new Date('2027-01-02T12:00:00-03:00')
+  const frase = (hasta: Date | null, ...otras: { tarea: string; hasta: Date | null }[]) =>
+    mensajeRecordatorio({ nombre: null, tarea: 'A', hasta, link: 'L', otras }).split('\n')[0]
+
+  it('misma fecha: al final, «las dos» o «todas»', () => {
+    expect(frase(MIERCOLES, { tarea: 'B', hasta: MIERCOLES })).toBe('Hola, te recuerdo las tareas «A» y «B», las dos para el miércoles 30/12:')
+    expect(frase(MIERCOLES, { tarea: 'B', hasta: MIERCOLES }, { tarea: 'C', hasta: MIERCOLES })).toBe('Hola, te recuerdo las tareas «A», «B» y «C», todas para el miércoles 30/12:')
+  })
+
+  it('fechas distintas, o alguna sin fecha: cada una con la suya', () => {
+    expect(frase(JUE, { tarea: 'B', hasta: SABADO })).toBe('Hola, te recuerdo las tareas «A» (para el jueves 31/12) y «B» (para el sábado 2/1):')
+    expect(frase(JUE, { tarea: 'B', hasta: null }, { tarea: 'C', hasta: JUE })).toBe('Hola, te recuerdo las tareas «A» (para el jueves 31/12), «B» y «C» (para el jueves 31/12):')
+  })
+
+  it('la de una sola no cambia', () => {
+    expect(frase(MIERCOLES)).toBe('Hola, te recuerdo la tarea de A para el miércoles 30/12:')
   })
 })

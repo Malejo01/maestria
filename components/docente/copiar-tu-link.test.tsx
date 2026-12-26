@@ -31,6 +31,8 @@ describe('CopiarTuLink', () => {
     expect(copiado).toHaveBeenCalledWith(`${window.location.origin}/aula/MATE`)
     expect(screen.queryByRole('menu')).toBeNull()
     expect(boton.textContent).toBe(MIS_GRUPOS.copiado)
+    // EQC10.4 · A 390 el contenedor ocupa su línea: al acortarse el texto, el botón no salta.
+    expect(boton.closest('[data-copiar-tu-link]')!.className).toContain('max-sm:basis-full max-sm:justify-start')
   })
 
   it('con dos, pregunta de cuál y copia el elegido, con teclado, y devuelve el foco al botón', async () => {
@@ -38,7 +40,7 @@ describe('CopiarTuLink', () => {
     boton.focus()
     await user.keyboard('{Enter}')
     expect(screen.getByRole('menu')).toBeTruthy()
-    expect(screen.getByText('¿De qué grupo es el link?')).toBeTruthy()
+    expect(screen.getByText('¿De cuál es el link?')).toBeTruthy()
     expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Matemática', 'Física · 4.º B'])
     expect(copiado).not.toHaveBeenCalled()
     await user.keyboard('{ArrowDown}{Enter}')

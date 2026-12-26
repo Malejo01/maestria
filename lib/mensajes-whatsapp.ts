@@ -55,7 +55,7 @@ export function mensajeRecordatorio({
 }): string {
   const saludo = M.saludo(nombre ? primerNombre(nombre) : null)
   const frase = otras.length
-    ? M.recordatorioDeVarias([{ tarea, hasta }, ...otras].map((t) => M.tareaDe(t.tarea.trim(), fecha(t.hasta))))
+    ? M.recordatorioDeVarias([{ tarea, hasta }, ...otras].map((t) => ({ tarea: t.tarea.trim(), fecha: fecha(t.hasta) })))
     : M.recordatorio(tarea.trim(), fecha(hasta))
   const mensaje = `${saludo}, ${frase}\n${link}`
   return sugerirCuenta ? `${mensaje}\n${GUARDAR_PROGRESO.lineaDeWhatsApp}` : mensaje

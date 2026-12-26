@@ -1406,9 +1406,13 @@ export const MENSAJES_WHATSAPP = {
   },
   saludo: (nombre: string | null) => (nombre ? `Hola ${nombre}` : 'Hola'),
   recordatorio: (tarea: string, fecha: string | null) => `te recuerdo la tarea de ${tarea}${fecha ? ` para ${fecha}` : ''}:`,
-  /** EQC9.3 · Con pendientes en dos materias o más: «te recuerdo las tareas de A para el jueves y de B:». */
-  tareaDe: (tarea: string, fecha: string | null) => `de ${tarea}${fecha ? ` para ${fecha}` : ''}`,
-  recordatorioDeVarias: (partes: string[]) => `te recuerdo las tareas ${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}:`,
+  /** EQC9.3 y EQC10.4 · Con pendientes en dos materias o más: títulos entre comillas y, si vencen el mismo día, la fecha una sola vez. */
+  recordatorioDeVarias: (tareas: readonly { tarea: string; fecha: string | null }[]) => {
+    const comun = tareas.every((t) => t.fecha === tareas[0].fecha) ? tareas[0].fecha : null
+    const partes = tareas.map((t) => `«${t.tarea}»${!comun && t.fecha ? ` (para ${t.fecha})` : ''}`)
+    const lista = `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`
+    return `te recuerdo las tareas ${lista}${comun ? `, ${tareas.length === 2 ? 'las dos' : 'todas'} para ${comun}` : ''}:`
+  },
   recordatorioGrupo: (tarea: string, fecha: string | null) => `les recuerdo la tarea de ${tarea}${fecha ? ` para ${fecha}` : ''}.`,
   faltan: (nombres: string) => `Todavía no la hicieron: ${nombres}.`,
   faltaUno: (nombres: string) => `Todavía no la hizo: ${nombres}.`,
@@ -1878,7 +1882,7 @@ export const MIS_GRUPOS = {
   /** AG2 · «Copiar tu link» en la cabecera de Alumnos (particular) y los pasos entre las dos listas. */
   copiarTuLink: 'Copiar link de la materia (para todos)',
   /** EQC9.3 · Con dos grupos o más: el título del menú de ese botón, y después, cuál se copió. */
-  linkDeCual: '¿De qué grupo es el link?',
+  linkDeCual: '¿De cuál es el link?',
   copiadoDe: (grupo: string) => `Copiado: ${grupo}`,
   noSeCopio: 'No se pudo copiar. Probá de nuevo.',
   titulo: 'Mis cursos',
@@ -2106,6 +2110,8 @@ export const INFORME_IMPRESO = {
   tareasColumnas: ['Tarea', 'La hicieron'],
   sinTareas: 'Todavía no hay tareas mandadas.',
   hicieron: (n: number, de: number) => `${n} de ${de}`,
+  /** EQC10.4 · La cuenta y, al lado, quiénes llegaron después del vencimiento (la frase de la tarjeta, sin su punto). */
+  conTardios: (cuenta: string, tardios: string) => `${cuenta} · ${tardios.replace(/\.$/, '')}`,
   /** EQB33.2 · La tarea que todavía no abrió: en lugar de «0 de N». */
   abreEl: (fecha: string) => `Abre el ${fecha}`,
   sinAlumnos: 'Nadie coincide con el filtro.',
@@ -2623,7 +2629,8 @@ export const PAGINA_DEL_GRUPO = {
           sinEntrar > 0 ? `${sinEntrar} ${sinEntrar === 1 ? 'todavía no entró' : 'todavía no entraron'}` : null,
         ].filter((p): p is string => p !== null)
         const ultima = partes.pop() ?? ''
-        return `Quién falta (${total}): ${partes.length > 0 ? `${partes.join(', ')} y ${ultima}` : ultima}`
+        const detalle = partes.length > 0 ? `${partes.join(', ')} y ${ultima}` : ultima
+        return `Quién falta (${total})${detalle ? `: ${detalle}` : ''}.`
       },
       columnas: ['Alumno', 'Intentos', 'Mejor nota', 'Promedio', 'Última vez', 'Estado'],
     },
