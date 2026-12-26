@@ -226,7 +226,7 @@ function GrupoDePregunta({ grupo, alGuardar, alQuitar, alTerminarConQuitadas, al
         // Se corta en el primer error: las otras siguen para revisar.
         setProgreso(null)
         loteEnCurso.current = false
-        if (hechas > 0) avisarQueCambioLoPendiente()
+        if (hechas + quitadas > 0) avisarQueCambioLoPendiente()
         const motivo = r.error || T.noSePudoConfirmar
         setAviso(hechas === 0 ? motivo : `${T.confirmadasEnParte(hechas, lote.length)}${r.error ? ` ${r.error}` : ''}`)
         alTerminarLote?.()
