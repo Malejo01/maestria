@@ -11,6 +11,7 @@ import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { pedirJson } from '@/lib/pedir-json'
 import { muestraLaPracticaExtra, type ConfigDePracticaExtra, type EstadoDePracticaExtra } from '@/lib/practica-extra'
 import { useAppStore } from '@/lib/store'
+import { empezarAEsperar } from '@/lib/espera-del-cuestionario'
 import { PRACTICA_EXTRA as T } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 
@@ -65,8 +66,10 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
       else toast({ title: T.fallo, description: T.falloDetalle })
       return
     }
-    const { id, classroomId, config } = reserva.data
-    setActiveView('loading')
+    const { id, classroomId, config, restantes } = reserva.data
+    // EQC1.11: la reserva ya gastó una del día, se abra o no. Se toma la cuenta del servidor (no se resta acá: no baja dos veces).
+    setEstado((e) => (e ? { ...e, restantes } : e))
+    const sigue = empezarAEsperar()
     try {
       const respuesta = await fetch('/api/generate-quiz', {
         method: 'POST',
@@ -76,6 +79,7 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
       const corte = await aiCutoffMessage(respuesta)
       const datos = (await respuesta.json().catch(() => null)) as { questions?: Question[] } | null
       const preguntas = Array.isArray(datos?.questions) ? datos.questions : []
+      if (!sigue()) return
       if (!respuesta.ok || preguntas.length === 0) {
         setActiveView('results')
         toast({ title: T.fallo, description: corte ?? T.falloDetalle })
@@ -99,10 +103,13 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
         preguntas,
       )
     } catch {
+      if (!sigue()) return
       setActiveView('results')
       toast({ title: T.fallo, description: T.falloDetalle })
     } finally {
       setArmando(false)
+      // EQC1.11: si era la última y la tarjeta sigue a la vista, el aviso del tope (no un botón que ya no puede).
+      if (restantes === 0) setEstado((e) => (e ? { ...e, disponible: false, motivo: 'tope' } : e))
     }
   }
 

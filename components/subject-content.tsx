@@ -21,6 +21,7 @@ import { Check, ChevronDown, ChevronUp, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Subject, Topic } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
+import { empezarAEsperar } from '@/lib/espera-del-cuestionario'
 import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
 import type { FormatoMoodle } from '@/lib/moodle-xml'
@@ -527,10 +528,11 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     setIsLoading(true)
     bloqueoRef.current = null
     avisosDeTiposRef.current = []
-    setActiveView('loading')
+    const sigue = empezarAEsperar()
 
     try {
       const generatedQuestions = mode === 'mixto' ? await generateMixedQuestions(questionCount) : await generateQuestionsByMode(mode, questionCount)
+      if (!sigue()) return
       if (!generatedQuestions || generatedQuestions.length === 0) {
         if (!bloqueoRef.current) {
           toast({ title: 'No se pudo generar el cuestionario', description: 'Intentá de nuevo.' })
@@ -557,6 +559,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         generatedQuestions
       )
     } catch (error) {
+      if (!sigue()) return
       toast({
         title: ERRORES.armarCuestionario.titulo,
         description: textoDelError(error, ERRORES.armarCuestionario.detalle),

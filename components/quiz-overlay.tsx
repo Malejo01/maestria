@@ -42,7 +42,8 @@ export function QuizOverlay() {
   // El foco inicial va al primer control de la capa (o a la capa misma si todavía no hay ninguno); si la pantalla ya lo llevó adentro, no se toca.
   useEffect(() => {
     const elemento = capa.current
-    if (!abierto || !elemento || elemento.contains(document.activeElement)) return
+    // EQC1.6: a quien está escribiendo un reporte (empezado mientras bajaba la capa) no se le saca el foco.
+    if (!abierto || !elemento || elemento.contains(document.activeElement) || document.activeElement?.closest(REPORTE_FUERA_DEL_FONDO)) return
     const primero = Array.from(elemento.querySelectorAll<HTMLElement>(CONTROLES)).find((c) => !c.matches(':disabled'))
     ;(primero ?? elemento).focus({ preventScroll: true })
   }, [abierto])

@@ -12,7 +12,8 @@ const { tienda, revision, vivo } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/store', () => ({
-  useAppStore: () => ({
+  // EQC1.6: la espera del cuestionario también lee el store por fuera del hook.
+  useAppStore: Object.assign(() => ({
     selectedTopics: [{ id: 't1', name: 'Tema 1' }],
     toggleTopic: vi.fn(),
     setActiveView: tienda.setActiveView,
@@ -23,7 +24,7 @@ vi.mock('@/lib/store', () => ({
     userProfile: { role: tienda.rol },
     currentQuiz: null,
     tareaParaAlumno: tienda.para,
-  }),
+  }), { getState: () => ({ setActiveView: tienda.setActiveView }), subscribe: () => () => {} }),
 }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => vivo }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))

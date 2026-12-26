@@ -57,6 +57,27 @@ const estados: [string, () => void][] = [
   ['resultados', () => act(() => useAppStore.setState({ activeView: 'results', currentQuiz: { config, questions: [pregunta], currentIndex: 0, answers: [respuesta], startedAt: null } }))],
 ]
 
+describe('EQC1.6 · un reporte empezado mientras baja la capa', () => {
+  it.each(estados.filter(([n]) => n === 'preguntas' || n === 'resultados' || n === 'aviso de diagnóstico'))(
+    'al montarse la capa (%s) no le saca el foco al texto, y el panel pasa a ser el diálogo de arriba',
+    async (_, llegar) => {
+      const { rerender } = render(<FeedbackButton />)
+      fireEvent.click(flotante()!)
+      const texto = (await screen.findByRole('dialog')).querySelector('textarea')!
+      fireEvent.change(texto, { target: { value: 'la pregunta 2 está mal' } })
+      act(() => texto.focus())
+      llegar()
+      await act(async () => rerender(<><FeedbackButton /><QuizOverlay /></>))
+      const panel = screen.getAllByRole('dialog').find((d) => d.querySelector('textarea') === texto)!
+      expect(document.activeElement).toBe(texto)
+      expect(texto.value).toBe('la pregunta 2 está mal')
+      expect(panel.getAttribute('aria-modal')).toBe('true')
+      expect(document.querySelector('[data-capa-del-cuestionario]')!.hasAttribute('inert')).toBe(true)
+      expect(texto.closest('[inert]')).toBeNull()
+    },
+  )
+})
+
 describe('EQC1.6 · un solo control de reporte en cada estado de la capa', () => {
   it.each(estados)('%s', (_nombre, preparar) => {
     preparar()

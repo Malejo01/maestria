@@ -225,12 +225,9 @@ export function BorradorDePractica({
   const viewerId = useViewerId()
   const [cerrado, setCerrado] = useState(false)
   const retomar = useRetomar()
-  // EQC1.4: la página sigue montada debajo del cuestionario. Al salir de él se vuelve a mirar (y la oferta vale de nuevo).
-  const enElCuestionario = useAppStore((s) => s.activeView === 'loading' || s.activeView === 'quiz' || s.activeView === 'results')
-  if (enElCuestionario && cerrado) setCerrado(false)
 
   const revision = useMemo(() => {
-    if (!viewerId || enElCuestionario) return null
+    if (!viewerId) return null
     moverBorradorViejoDeMateria(almacenDelNavegador(), viewerId, id)
     const guardado = cargarBorrador(almacenDelNavegador(), viewerId, id)
     if (!guardado) return null
@@ -239,7 +236,7 @@ export function BorradorDePractica({
     return evaluarBorrador(guardado, { ahora: new Date() }).valido
       ? { borrador: guardado, descartar: false }
       : { borrador: null, descartar: true }
-  }, [viewerId, id, enElCuestionario])
+  }, [viewerId, id])
 
   useEffect(() => {
     if (revision?.descartar && viewerId) descartarBorrador(almacenDelNavegador(), viewerId, id)
