@@ -40,3 +40,9 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 
 - Los datos de B de esta vuelta empiezan con `eqc-`. Hasta ahora la limpieza solo protegía `eqb-%`; B sumó `eqc-%` en `scripts/qa/lib/limpiar-staging.ts` (EQC4.3), pero en la carpeta de A no está hasta que se mergee.
 - Ningún prefijo de la limpieza empieza con `eqc-`, así que por id no caen. Podrían caer por nombre si un dato de B se llamara como los de prueba de A.
+
+## 8. Los enlaces `#ancla` de la materia dejan al navegador sin el estado de Next
+
+- **Dónde:** `components/autodidacta/resumen-de-avance.tsx:56` («ver por unidad»), `app/(app)/autodidacta/[id]/page.tsx:705` y `compartir-con-el-docente.tsx:274` y `278`.
+- **Qué pasa:** un `<a href="#…">` común agrega una entrada al historial con `history.state = null`. Con EQC5.1, «atrás» en el cuestionario se atiende solo si esa entrada es de Next; después de tocar una de estas anclas, «atrás» hace lo de hoy (cambia la pantalla de abajo).
+- **Qué convendría:** que bajen hasta la sección sin tocar el historial, como `temas-de-tu-profe.tsx`. No es urgente. Se vio leyendo el código del router, no en pantalla.
