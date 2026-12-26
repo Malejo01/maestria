@@ -504,6 +504,8 @@ async function hacerLaTarea(page: Page, c: Corrida, modo: Modo, entrada: Entrada
         await expect.soft(modal, `${tipo}: la explicación simulada se abre`).toBeVisible({ timeout: 30_000 })
         await page.keyboard.press('Escape')
         await expect.soft(modal).toHaveCount(0)
+        // El diálogo devuelve el foco un instante después de salir del DOM: se espera hasta 2 s; si se pierde de verdad, se anota igual.
+        await page.waitForFunction(() => document.activeElement !== null && document.activeElement !== document.body, undefined, { timeout: 2_000 }).catch(() => undefined)
         const f = await foco(page)
         registrar('mal foco al cerrar la explicación del cuestionario', f)
         if (f.enBody) anotar(tipo, propio, 'al cerrar «Explicar con IA» el foco queda en <body>')
