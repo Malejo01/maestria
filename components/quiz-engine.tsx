@@ -140,6 +140,7 @@ export function QuizEngine() {
     return (
       <RetomarCuestionario
         borrador={borrador}
+        conReporte
         onSeguir={() => retomar(borrador, questions)}
         onEmpezarDeNuevo={() => {
           descartar(borrador)
@@ -212,6 +213,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const [isLoadingExplanation, setIsLoadingExplanation] = useState(false)
   // EQC1.4: el fallo (o el corte de cupo) va aparte: guardado como explicación, no se volvía a pedir.
   const [falloDeExplicacion, setFalloDeExplicacion] = useState<{ mensaje: string; reintentable: boolean } | null>(null)
+  // EQC1.4: si el alumno cerró la ventana mientras se escribía, un fallo posterior no la vuelve a abrir.
+  const cerroLaExplicacion = useRef(false)
   /** AM2: la devolución llega a medida que se escribe (ver app/api/explain-error). */
   const [explanationStreaming, setExplanationStreaming] = useState<'escribiendo' | 'terminado' | null>(null)
   const [isEditingQuestion, setIsEditingQuestion] = useState(false)
@@ -853,6 +856,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     }
 
     setFalloDeExplicacion(null)
+    cerroLaExplicacion.current = false
     setIsLoadingExplanation(true)
     lecturaDeExplicacion.current?.abort()
     const lectura = new AbortController()
@@ -936,7 +940,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       // Lo que haya llegado a medias no queda como explicación: el próximo pedido la trae entera.
       setDetailedExplanation(null)
       setFalloDeExplicacion({ mensaje: VE.noSeCargo, reintentable: true })
-      setShowExplanationModal(true)
+      if (!cerroLaExplicacion.current) setShowExplanationModal(true)
     } finally {
       if (!lectura.signal.aborted) setIsLoadingExplanation(false)
     }
@@ -958,8 +962,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
   // EQC1.4: el diálogo de salida dice lo que de verdad pasa con lo respondido.
   const quedaGuardado = useQuedaGuardado(confirmandoSalida)
-  const detalleDeLaSalida =
-    currentQuiz.answers.length === 0
+  // Con la corrección en camino, la respuesta todavía no está en `answers`, y en una tarea el servidor ya la está fijando.
+  const detalleDeLaSalida = isGradingShortAnswer
+    ? [ATAJOS.salir.corrigiendo, ...(enServidor && !alFinal ? [ATAJOS.salir.valeLaPrimera] : [])].join(' ')
+    : currentQuiz.answers.length === 0
       ? ATAJOS.salir.sinRespuestas
       : [quedaGuardado ? ATAJOS.salir.quedaGuardado : ATAJOS.salir.detalle, ...(valeLaPrimeraRespuesta(config, currentQuiz.answers) ? [ATAJOS.salir.valeLaPrimera] : [])].join(' ')
 
@@ -1073,12 +1079,11 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       </header>
 
       {/* Question Content */}
-      {/* QuizOverlay se monta como hermano del caparazón (que queda inert): este <main> es el landmark del cuestionario. El padding inferior reserva (mínimo 11rem) la barra de acción (su alto medido) más el botón
-          de reporte que ahora se apoya encima (h-12 + separación), más el
-          safe-area: si no, la última opción de la pregunta termina abajo de
-          uno de los dos cuando el contenido llega al final del scroll. */}
+      {/* QuizOverlay se monta como hermano del caparazón (que queda inert): este <main> es el landmark del cuestionario. El padding inferior reserva la barra de acción (su alto medido, o
+          7rem mientras no se midió) con 1rem de aire y el safe-area: si no, la última opción de la pregunta termina abajo de la barra
+          cuando el contenido llega al final del scroll. */}
       {/* LS72: `focus:outline-none` es seguro porque el foco es programático (al seguir respondiendo) y el contenedor no es interactivo: nadie "está" en él con el teclado. */}
-      <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
+      <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 pb-[max(7rem,calc(var(--alto-barra-de-accion,0px)_+_1rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
         {/* COM9b: con ancho máximo y centrado: a 1280 px el contenido medía la ventana entera. */}
         <div className="mx-auto w-full max-w-2xl space-y-5">
           {/* DD1: el h1 del cuestionario, solo para lector de pantalla (la capa fija deja inert la página con el h1 de la materia). Es el primer hijo y sale del flujo: no cambia nada de lo que se ve. */}
@@ -1409,6 +1414,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   onClick={() => {
                     setModalInitialMode('revancha')
                     setFalloDeExplicacion(null)
+                    cerroLaExplicacion.current = false
                     setShowExplanationModal(true)
                   }}
                   className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-flojo/40 bg-flojo/10 text-texto font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
@@ -1580,6 +1586,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         <ExplanationModal
           open={showExplanationModal}
           onClose={() => {
+            cerroLaExplicacion.current = true
             setShowExplanationModal(false)
             setFalloDeExplicacion(null)
             // Cerrada mientras se reintenta: se corta el pedido, para que al llegar no la vuelva a abrir.
@@ -1622,6 +1629,7 @@ function AvisoDeDiagnostico({
       <Button onClick={onEmpezar} className="min-h-14 h-auto whitespace-normal rounded-lg text-base font-bold">
         {DIAGNOSTICO.alumno.empezar}
       </Button>
+      <ReportarDesdeElCuestionario className="fixed right-3 top-3 z-30" />
     </div>
   )
 }

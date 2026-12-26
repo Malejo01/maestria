@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
+const sesion = vi.hoisted(() => ({ status: 'authenticated' }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: sesion.status }) }))
 vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'alumno-1' }))
 
 import { QuizEngine } from './quiz-engine'
@@ -20,6 +21,7 @@ const tarea: QuizConfig = { ...practica, assignmentId: 12, classroomId: 4, corre
 const respuesta = { type: 'multiple_choice', questionId: 'q1', questionText: pregunta.question, isCorrect: true, topic: 't1', topicName: 'Fracciones', explanation: '', options: ['cero', 'uno', 'dos', 'tres'], selectedAnswer: 1, correctAnswer: 1 } as unknown as Answer
 
 beforeEach(() => {
+  sesion.status = 'authenticated'
   Element.prototype.scrollIntoView = vi.fn()
   window.localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')))
@@ -104,6 +106,43 @@ describe('EQC1.4 · salir del cuestionario dice lo que pasa', () => {
   it('sin respuestas no dice que algo quedó guardado', async () => {
     abrir(tarea)
     expect(await detalleAlSalir()).toBe('Todavía no respondiste ninguna pregunta.')
+  })
+})
+
+describe('EQC1.4 · quien entró sin cuenta', () => {
+  beforeEach(() => {
+    sesion.status = 'unauthenticated'
+  })
+
+  it('en una práctica no puede volver a ella (/practicar le pide cuenta): se pierde', async () => {
+    abrir({ ...practica, practicaDeTarea: 12 } as QuizConfig)
+    await responder('uno')
+    expect(await detalleAlSalir()).toBe(ATAJOS.salir.detalle)
+  })
+
+  it('en una tarea o en su materia sí tiene dónde seguir', async () => {
+    abrir({ ...practica, autodidacta: { programId: 7, tipo: 'practica' } })
+    await responder('uno')
+    expect(await detalleAlSalir()).toBe(ATAJOS.salir.quedaGuardado)
+  })
+})
+
+describe('EQC1.4 · salir mientras se corrige', () => {
+  const colgado = () => vi.stubGlobal('fetch', vi.fn((url: string) => (String(url).includes('/corregir') ? new Promise<Response>(() => {}) : Promise.resolve(new Response('{}')))))
+
+  it('en una tarea: se está corrigiendo y vale la primera', async () => {
+    colgado()
+    abrir(tarea)
+    await responder('uno')
+    expect(await detalleAlSalir()).toBe('Estamos corrigiendo tu respuesta. En las tareas vale tu primera respuesta.')
+  })
+
+  it('una respuesta corta en la práctica: solo que se está corrigiendo', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    abrir(practica, [{ id: 'c1', type: 'short_answer', topic: 't1', topicName: 'Fracciones', question: '¿Qué es un denominador?', explanation: 'x', acceptedAnswers: ['el número de abajo'] } as unknown as Question])
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'las partes en que se divide el entero' } })
+    await act(async () => screen.getByRole('button', { name: 'Verificar' }).click())
+    expect(await detalleAlSalir()).toBe(ATAJOS.salir.corrigiendo)
   })
 })
 
@@ -263,5 +302,28 @@ describe('EQC1.4 · el foco al cerrar la explicación', () => {
     await act(async () => boton.click())
     await screen.findByRole('dialog')
     await cerrarConEsc(boton)
+  })
+})
+
+describe('EQC1.4 · la explicación cerrada no se vuelve a abrir sola', () => {
+  it('cerrada con el texto a medias, si después se corta la conexión queda cerrada', async () => {
+    let cortar: () => void = () => {}
+    const cuerpo = new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(new TextEncoder().encode('Empezaba a explicar'))
+        cortar = () => c.error(new Error('cortado'))
+      },
+    })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).includes('/api/explain-error') ? new Response(cuerpo, { headers: { 'content-type': 'text/plain' } }) : new Response('{}'))))
+    abrir(practica)
+    await responder('dos')
+    await act(async () => screen.getByRole('button', { name: /Explicar con IA/ }).click())
+    await screen.findByRole('dialog')
+    fireEvent.click(screen.getByRole('button', { name: 'Entendido, seguir' }))
+    await act(async () => {
+      cortar()
+      await new Promise((r) => setTimeout(r, 10))
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

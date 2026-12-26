@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FeedbackButton } from './feedback-button'
 import { REPORTAR } from '@/lib/textos'
-import { useAppStore } from '@/lib/store'
+import { anunciarCapa } from '@/lib/reserva-del-reporte'
 import { CLAVE_ALGO_NO_ANDUVO, EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA } from '@/lib/algo-no-anduvo'
 
 let reducido = false
@@ -349,21 +349,21 @@ describe('COM9f · el reporte pedido desde el control del cuestionario', () => {
 })
 
 describe('EQC1.6 · en el cuestionario no hay botón flotante: el reporte se pide desde la capa', () => {
-  afterEach(() => act(() => useAppStore.setState({ activeView: 'dashboard' })))
+  afterEach(() => act(() => anunciarCapa(false)))
   const flotante = () => document.querySelector('[data-recorrido="reportar"]')
 
-  it.each(['loading', 'quiz', 'results'] as const)('en «%s» no se dibuja, y al salir vuelve', (vista) => {
+  it('con la capa montada no se dibuja, y al desmontarse vuelve', () => {
     window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
-    act(() => useAppStore.setState({ activeView: vista }))
     render(<FeedbackButton />)
+    act(() => anunciarCapa(true))
     expect(flotante()).toBeNull()
-    act(() => useAppStore.setState({ activeView: 'dashboard' }))
+    act(() => anunciarCapa(false))
     expect(flotante()).not.toBeNull()
   })
 
   it('el pedido desde la capa abre el mismo formulario, y al cerrar el foco vuelve a quien lo pidió', () => {
     window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
-    act(() => useAppStore.setState({ activeView: 'results' }))
+    act(() => anunciarCapa(true))
     render(<><button type="button">control</button><FeedbackButton /></>)
     const control = screen.getByText('control')
     act(() => void window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_REPORTE, { detail: { volverA: control } })))

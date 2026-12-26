@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { useAppStore } from '@/lib/store'
 import { BorradorDePractica } from './quiz-borrador'
 import { armarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
 import { armarBorradorDelTP, guardarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
@@ -20,7 +21,12 @@ beforeEach(() => {
   const b = armarBorrador({ config, questions: preguntas, answers: [respuesta], currentIndex: 1, startedAt: new Date().toISOString() }, { ahora: new Date() })!
   guardarBorrador(window.localStorage, 'alumno-1', b)
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  // «Seguir donde estaba» deja el store en el cuestionario, y ahí la oferta no se muestra.
+  act(() => useAppStore.getState().resetQuiz())
+  act(() => useAppStore.setState({ activeView: 'dashboard' }))
+})
 
 function Pagina() {
   return (
@@ -218,5 +224,29 @@ describe('BorradorDePractica · CS3 · el foco da la vuelta', () => {
     fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
     expect(document.activeElement).toBe(ultimo)
     vi.restoreAllMocks()
+  })
+})
+
+describe('BorradorDePractica · EQC1.4 · al salir de la práctica sin recargar la página', () => {
+  afterEach(() => act(() => useAppStore.setState({ activeView: 'dashboard' })))
+
+  it('ofrece seguir lo que se acaba de dejar', () => {
+    const guardado = window.localStorage.getItem('maestria:borrador:alumno-1:practica')!
+    window.localStorage.clear()
+    render(<Pagina />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    act(() => useAppStore.setState({ activeView: 'quiz' }))
+    window.localStorage.setItem('maestria:borrador:alumno-1:practica', guardado)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    act(() => useAppStore.setState({ activeView: 'dashboard' }))
+    expect(screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })).toBeTruthy()
+  })
+
+  it('también después de haber tocado «Seguir donde estaba»', () => {
+    render(<Pagina />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    act(() => useAppStore.setState({ activeView: 'dashboard' }))
+    expect(screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })).toBeTruthy()
   })
 })

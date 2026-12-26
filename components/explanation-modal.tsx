@@ -314,7 +314,7 @@ export function ExplanationModal({
                 )}
               </div>
             ) : isLoadingExplanation ? (
-              <div className="p-6 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde flex flex-col items-center justify-center text-center space-y-3">
+              <div role="status" className="p-6 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde flex flex-col items-center justify-center text-center space-y-3">
                 <div className="w-12 h-12 rounded-lg bg-accion-tenue flex items-center justify-center text-accion">
                   <Cargando className="w-6 h-6" />
                 </div>

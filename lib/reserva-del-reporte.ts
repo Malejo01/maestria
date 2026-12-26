@@ -50,8 +50,26 @@ export const ATRIBUTO_DE_LA_CAPA = 'data-capa-del-cuestionario'
 export const REPORTE_FUERA_DEL_FONDO = `[${ATRIBUTO_DEL_REPORTE}]`
 
 /**
+ * EQC1.6 · La capa del cuestionario trae su propio control de reporte: el flotante se oculta mientras ELLA está montada, no según la
+ * vista (mientras su código baja, o si no llega, el flotante es el único). La capa lo anuncia y el botón lo escucha.
+ */
+let capaMontada = false
+const oyentesDeLaCapa = new Set<() => void>()
+export function anunciarCapa(montada: boolean): void {
+  capaMontada = montada
+  oyentesDeLaCapa.forEach((avisar) => avisar())
+}
+export function suscribirCapa(avisar: () => void): () => void {
+  oyentesDeLaCapa.add(avisar)
+  return () => {
+    oyentesDeLaCapa.delete(avisar)
+  }
+}
+export const hayCapaMontada = (): boolean => capaMontada
+
+/**
  * COM9b: a 390 px el botón flotante (44 px, a `right-4`) pasaba por encima de las últimas letras de un párrafo largo (la
- * descripción del «Trabajo práctico», el subtítulo del resultado). El párrafo deja libre ese borde, solo en pantallas chicas:
+ * descripción del «Trabajo práctico»). El párrafo deja libre ese borde, solo en pantallas chicas:
  *   derecha 1rem + botón 2.75rem + aire 0.5rem − margen del contenido (px-4) 1rem = 3.25rem → `pr-[3.25rem]`.
  */
 export const MARGEN_LATERAL_EN_CELULAR = 'pr-[3.25rem] sm:pr-0'

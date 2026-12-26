@@ -1811,6 +1811,7 @@ export const ATAJOS = {
     quedaGuardado: 'Lo que respondiste queda guardado en este dispositivo y podés seguir después.',
     valeLaPrimera: 'En las tareas vale tu primera respuesta.',
     sinRespuestas: 'Todavía no respondiste ninguna pregunta.',
+    corrigiendo: 'Estamos corrigiendo tu respuesta.',
     confirmar: 'Salir',
     quedarme: 'Seguir respondiendo',
   },
@@ -8280,6 +8281,13 @@ export const CONTADOR_DE_CARACTERES = {
   alTope: (max: number) => `Llegaste al máximo de ${contar(max, 'carácter', 'caracteres')}.`,
 } as const
 
+/** EQC1.6 · No bajó el código de la capa del cuestionario (components/app-guards.tsx). */
+export const CAPA_QUE_NO_ABRIO = {
+  mensaje: 'No pudimos abrirlo. Revisá tu conexión.',
+  reintentar: 'Probar de nuevo',
+  salir: 'Salir',
+} as const
+
 /** LS446: el aviso al salir de la app con cambios sin guardar (components/sistema/aviso-de-cambios-sin-guardar.tsx). */
 export const CAMBIOS_SIN_GUARDAR = {
   titulo: 'Tenés cambios sin guardar',
@@ -8421,7 +8429,7 @@ export const PANTALLA_DE_RESULTADOS = {
   esperanATuDocente: (n: number) => (n === 1 ? '1 espera que tu docente la corrija' : `${n} esperan que tu docente las corrija`),
   quedaronSinCalificar: (n: number) => (n === 1 ? '1 quedó sin calificar' : `${n} quedaron sin calificar`),
   /** EQB36.1 · La tarea sin nada calificado: el encabezado, sin nota. Abajo va `MI_PROGRESO.esperaATuDocente`. */
-  sinCorregir: { insignia: 'Entregada', titulo: 'Tarea entregada', subtitulo: 'Vas a ver tu nota cuando esté corregida.' },
+  sinCorregir: { titulo: 'Tarea entregada', subtitulo: 'Vas a ver tu nota cuando esté corregida.' },
   correctas: 'Correctas',
   incorrectas: 'Incorrectas',
   ver: 'Ver',
@@ -9202,7 +9210,7 @@ export const NOTA_PARCIAL = {
   porAhora: 'Nota por ahora',
   tuDocente: (n: number) => `${faltan(n)} que corrige tu docente`,
   resumen: (bien: number, calificadas: number, n: number) => `Por ahora: ${bien} de ${calificadas} bien en lo corregido; ${faltan(n)} que corrige tu docente`,
-  encabezado: { insignia: 'Entregada', titulo: 'Tarea entregada', subtitulo: 'La nota puede cambiar cuando tu docente corrija lo que falta.' },
+  encabezado: { titulo: 'Tarea entregada', subtitulo: 'La nota puede cambiar cuando tu docente corrija lo que falta.' },
 } as const
 
 /** EQC1.2 · La explicación de un error y la revancha: en los resultados, en el cuestionario y en la ventana. */

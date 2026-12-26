@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { CUESTIONARIO_A_PANTALLA } from '@/lib/textos'
 import { CONTROLES, useFocoDentro } from '@/hooks/use-foco-dentro'
 import { useFondoInerte } from '@/hooks/use-fondo-inerte'
@@ -11,7 +11,7 @@ import { QuizEngine } from './quiz-engine'
 import { ResultsScreen } from './results-screen'
 import { countsAsCorrect } from '@/lib/answer-grading'
 import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
-import { ATRIBUTO_DE_LA_CAPA, REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-reporte'
+import { anunciarCapa, ATRIBUTO_DE_LA_CAPA, REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-reporte'
 
 /**
  * Global full-screen overlay for the quiz-taking flow (loading/quiz/results).
@@ -28,6 +28,12 @@ export function QuizOverlay() {
   // LS400 · Al cerrar el cuestionario (la app de atrás vuelve a ser accesible) el foco vuelve al botón que lo abrió.
   const abierto = activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
   useDevolverElFoco(abierto)
+  // EQC1.6: con la capa montada el botón flotante se oculta (ella trae el suyo en cada estado).
+  useLayoutEffect(() => {
+    if (!abierto) return
+    anunciarCapa(true)
+    return () => anunciarCapa(false)
+  }, [abierto])
   // COM9b · La capa es un diálogo modal de verdad: el resto de la app queda inerte (menos el botón «Algo no anduvo», que sigue
   // usable: es justo acá, con una pregunta rota, que se lo necesita) y Tab da la vuelta dentro de la capa y de ese botón.
   const capa = useRef<HTMLDivElement>(null)
@@ -95,7 +101,7 @@ export function QuizOverlay() {
       {activeView === 'loading' && <LoadingScreen />}
       {activeView === 'quiz' && <QuizEngine />}
       {activeView === 'results' && <ResultsScreen />}
-      {/* COM9f: en el cuestionario el control va en su encabezado; en la espera y en los resultados, arriba a la derecha de la capa. */}
+      {/* COM9f: en la espera y en los resultados, arriba a la derecha de la capa; en el cuestionario lo pone `QuizEngine` en cada uno de sus estados. */}
       {activeView !== 'quiz' && <ReportarDesdeElCuestionario className="fixed right-3 top-3 z-30" />}
     </div>
   )
