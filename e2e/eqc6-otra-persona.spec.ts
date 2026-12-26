@@ -73,13 +73,13 @@ test('dos invitados en el mismo celular', async ({ browser }) => {
 
     const entrar = async (nombre: string) => {
       await contenido(page).getByLabel('¿Cómo te llamás?', { exact: true }).fill(nombre)
-      await contenido(page).getByRole('button', { name: 'Entrar al grupo' }).click()
+      await contenido(page).getByRole('button', { name: 'Entrar al curso' }).click()
       await page.waitForURL(/\/aulas/, { timeout: 60_000 })
     }
     const rendir = async () => {
       await contenido(page).getByRole('button', { name: 'Empezar tarea' }).click()
       for (let i = 0; i < PREGUNTAS.length; i++) await responderUna(page)
-      await expect(contenido(page).getByText('Guardado', { exact: true })).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 60_000 })
     }
 
     await page.goto(`/aula/${codigo}`, { timeout: 90_000 })
@@ -142,7 +142,7 @@ test('la pestaña vieja de quien ya no está no escribe a nombre de quien entró
     const vieja = await contexto.newPage()
     const entrar = async (page: typeof vieja, nombre: string) => {
       await contenido(page).getByLabel('¿Cómo te llamás?', { exact: true }).fill(nombre)
-      await contenido(page).getByRole('button', { name: 'Entrar al grupo' }).click()
+      await contenido(page).getByRole('button', { name: 'Entrar al curso' }).click()
       await page.waitForURL(/\/aulas/, { timeout: 60_000 })
     }
     await vieja.goto(`/aula/${codigo}`, { timeout: 90_000 })
