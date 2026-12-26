@@ -252,6 +252,31 @@ export async function guardarFicha(teacherId: string, destino: Destino, nombre: 
 }
 
 /**
+ * EQC8.1 · La docente borró la fecha en «Qué prepara»: se borra también la de su ficha de ESE alumno (027), que si no
+ * volvía como respaldo. Sin ficha propia, la que se lee es la de su invitación. Sin la tabla o la columna no hay nada que borrar.
+ */
+export async function borrarFechaDeLaFicha(teacherId: string, destino: Destino): Promise<void> {
+  try {
+    if ('userId' in destino) {
+      const propias = (await sql`
+        UPDATE fichas_alumno SET fecha_examen = NULL, updated_at = NOW()
+        WHERE teacher_id = ${teacherId} AND user_id = ${destino.userId}
+        RETURNING id
+      `) as Fila[]
+      if (propias.length > 0) return
+    }
+    const invitacionId = 'invitacionId' in destino ? destino.invitacionId : (await resolver(teacherId, destino))?.invitacionId
+    if (invitacionId == null) return
+    await sql`
+      UPDATE fichas_alumno SET fecha_examen = NULL, updated_at = NOW()
+      WHERE teacher_id = ${teacherId} AND invitation_id = ${invitacionId}
+    `
+  } catch (error) {
+    if (!faltaLa027(error)) throw error
+  }
+}
+
+/**
  * Para la lista de Mis alumnos: lo mínimo de cada ficha del docente (fecha del
  * examen y observaciones), por alumno y por invitación. Vacío si la 027 no
  * corrió.

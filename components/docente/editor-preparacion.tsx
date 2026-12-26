@@ -36,6 +36,7 @@ export function EditorPreparacion({
   classroomId,
   titulo,
   enfocarAlAbrir = false,
+  alBorrarFecha,
 }: {
   url: string
   inicial: Preparacion | null
@@ -47,6 +48,8 @@ export function EditorPreparacion({
   enfocarAlAbrir?: boolean
   /** Con más de un grupo, el nombre de la materia. */
   titulo?: string
+  /** EQC8.1: se guardó sin la fecha que había; la ficha pedagógica (027) tampoco la tiene ya. */
+  alBorrarFecha?: () => void
 }) {
   const id = useId()
   const base = inicial ?? PREPARACION_VACIA
@@ -54,6 +57,8 @@ export function EditorPreparacion({
   const [valor, setValor] = useState<Preparacion>(desdeRespaldo ? { ...base, fecha: fechaDeRespaldo } : base)
   // Con la fecha de respaldo, lo guardado es lo que NO la tiene: «Guardar» queda habilitado para pasarla a la columna nueva.
   const [guardadoComo, setGuardadoComo] = useState<Preparacion>(base)
+  // EQC8.1: si hay una fecha a la vista o guardada; borrarla se dice en el pedido (sin fecha no alcanza: puede no haberla habido).
+  const [habiaFecha, setHabiaFecha] = useState(Boolean(base.fecha) || desdeRespaldo)
   const [estado, setEstado] = useState<'quieto' | 'guardando' | 'guardado' | 'fallo'>('quieto')
   const [errores, setErrores] = useState<Errores>({})
   const [mensaje, setMensaje] = useState<string | null>(null)
@@ -67,7 +72,9 @@ export function EditorPreparacion({
     tipoRef.current?.scrollIntoView?.({ block: 'center' })
   }, [enfocarAlAbrir])
 
+  const fechaBorrada = habiaFecha && !valor.fecha
   const cambio =
+    fechaBorrada ||
     valor.tipo !== guardadoComo.tipo ||
     valor.fecha !== guardadoComo.fecha ||
     (valor.tipo === 'otro' && valor.otro.trim() !== guardadoComo.otro)
@@ -103,7 +110,7 @@ export function EditorPreparacion({
       const res = await fetch(url, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...(classroomId ? { classroomId } : {}), preparacion: { tipo: valor.tipo, otro: valor.tipo === 'otro' ? valor.otro.trim() : '', fecha: valor.fecha } }),
+        body: JSON.stringify({ ...(classroomId ? { classroomId } : {}), preparacion: { tipo: valor.tipo, otro: valor.tipo === 'otro' ? valor.otro.trim() : '', fecha: valor.fecha }, ...(fechaBorrada ? { borrarFecha: true } : {}) }),
       })
       const datos = await res.json().catch(() => null)
       if (res.status === 400 && datos?.errores) {
@@ -118,6 +125,8 @@ export function EditorPreparacion({
       }
       setErrores({})
       setGuardadoComo({ ...valor, otro: valor.tipo === 'otro' ? valor.otro.trim() : '' })
+      setHabiaFecha(Boolean(valor.fecha))
+      if (fechaBorrada) alBorrarFecha?.()
       setEstado('guardado')
     } catch {
       setEstado('fallo')

@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   leerPreparacionDe: vi.fn(),
   guardarPreparacion: vi.fn(),
   tieneLa051: vi.fn(),
+  borrarFechaDeLaFicha: vi.fn(),
   captureRouteFailure: vi.fn(),
 }))
 
@@ -22,6 +23,7 @@ vi.mock('@/lib/alumnos-docente-server', () => ({
 vi.mock('@/lib/fichas-server', async (importar) => ({
   ...(await importar<typeof import('@/lib/fichas-server')>()),
   leerPreparacionDe: m.leerPreparacionDe,
+  borrarFechaDeLaFicha: m.borrarFechaDeLaFicha,
 }))
 vi.mock('@/lib/preparacion-server', () => ({ guardarPreparacion: m.guardarPreparacion, tieneLa051: m.tieneLa051 }))
 
@@ -168,5 +170,25 @@ describe('GET /api/teacher/alumnos/[userId] (AE4)', () => {
   it('si falla la ficha misma: 500', async () => {
     m.leerFichaAlumno.mockRejectedValue(new Error('caída'))
     expect((await GET(new Request('http://x'), ctx)).status).toBe(500)
+  })
+})
+
+describe('EQC8.1 · la fecha de examen borrada', () => {
+  const sinFecha = { tipo: 'mesa', otro: '', fecha: null }
+
+  it('con borrarFecha y sin fecha, limpia también la ficha de esta docente y este alumno', async () => {
+    expect((await patch({ classroomId: 9, preparacion: sinFecha, borrarFecha: true })).status).toBe(200)
+    expect(m.borrarFechaDeLaFicha).toHaveBeenCalledWith('docente', { userId: 'beto' })
+  })
+
+  it('un pedido sin fecha que no dice que la borró no toca la ficha', async () => {
+    await patch({ classroomId: 9, preparacion: { tipo: 'mesa', otro: '' } })
+    await patch({ classroomId: 9, preparacion: sinFecha })
+    expect(m.borrarFechaDeLaFicha).not.toHaveBeenCalled()
+  })
+
+  it('con una fecha puesta, borrarFecha no vale', async () => {
+    await patch({ classroomId: 9, preparacion: { ...sinFecha, fecha: '2027-02-01' }, borrarFecha: true })
+    expect(m.borrarFechaDeLaFicha).not.toHaveBeenCalled()
   })
 })

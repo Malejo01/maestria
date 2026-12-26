@@ -97,6 +97,8 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(
     inicial ? { hayLa051: inicial.hayLa051, grupos: inicial.grupos as PreparacionDeGrupo[] } : null,
   )
+  // EQC8.1: la fecha de examen se borró en «Qué prepara»; el formulario de la ficha no la vuelve a mandar.
+  const [fechaBorrada, setFechaBorrada] = useState(false)
   const router = useRouter()
 
   const leer = useCallback(async () => {
@@ -342,6 +344,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
                   titulo={preparacion.grupos.length > 1 ? grupo.materia : undefined}
                   inicial={grupo.preparacion}
                   fechaDeRespaldo={pedagogica?.disponible ? pedagogica.ficha.fechaExamen : null}
+                  alBorrarFecha={() => setFechaBorrada(true)}
                 />
               )
               // AO7: sin nada cargado el bloque va plegado (no le gana lugar a lo que ya hay).
@@ -444,7 +447,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             sinFechaDeExamen={Boolean(preparacion?.hayLa051)}
             url={`/api/teacher/fichas?alumno=${encodeURIComponent(ficha.userId)}`}
             nombreInicial={pedagogica.nombre}
-            inicial={pedagogica.ficha}
+            inicial={fechaBorrada ? { ...pedagogica.ficha, fechaExamen: null } : pedagogica.ficha}
             materias={pedagogica.materias}
             alGuardar={(nombre) => setFicha((actual) => (actual ? { ...actual, nombre } : actual))}
           />

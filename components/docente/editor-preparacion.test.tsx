@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { EditorPreparacion } from './editor-preparacion'
 import { PREPARACION_VACIA } from '@/lib/preparacion'
 import { FICHA_PREPARACION } from '@/lib/textos'
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   window.history.replaceState(null, '', '/')
 })
 
@@ -44,5 +45,47 @@ describe('AQ4 · EditorPreparacion', () => {
     fireEvent.change(container.querySelector('input[type="date"]') as HTMLInputElement, { target: { value: '2020-01-10' } })
     expect(region.textContent).toBe(FICHA_PREPARACION.avisos.fechaPasada)
     expect(container.querySelector('[data-aviso-fecha-pasada]')).toBe(region)
+  })
+})
+
+describe('EQC8.1 · la fecha borrada', () => {
+  const guardarYLeer = async (fetch: ReturnType<typeof vi.fn>) => {
+    fireEvent.click(screen.getByRole('button', { name: FICHA_PREPARACION.guardarEste }))
+    await waitFor(() => expect(screen.getByText(FICHA_PREPARACION.guardado)).toBeTruthy())
+    return JSON.parse(fetch.mock.calls.at(-1)![1].body as string)
+  }
+  const conFetch = () => {
+    const fetch = vi.fn(async () => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetch)
+    return fetch
+  }
+  const fecha = (c: HTMLElement) => c.querySelector('input[type="date"]') as HTMLInputElement
+
+  it('borrar la fecha que venía de la ficha deja guardar, lo dice en el pedido y avisa', async () => {
+    const fetch = conFetch()
+    const alBorrarFecha = vi.fn()
+    const { container } = render(<EditorPreparacion url="/api/x" inicial={null} fechaDeRespaldo="2999-01-10" alBorrarFecha={alBorrarFecha} />)
+    fireEvent.change(fecha(container), { target: { value: '' } })
+    const cuerpo = await guardarYLeer(fetch)
+    expect(cuerpo).toMatchObject({ borrarFecha: true, preparacion: { fecha: null } })
+    expect(alBorrarFecha).toHaveBeenCalledTimes(1)
+  })
+
+  it('guardar otra cosa sin haber tenido fecha no dice que la borró', async () => {
+    const fetch = conFetch()
+    const alBorrarFecha = vi.fn()
+    render(<EditorPreparacion url="/api/x" inicial={null} alBorrarFecha={alBorrarFecha} />)
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'mesa' } })
+    expect(await guardarYLeer(fetch)).not.toHaveProperty('borrarFecha')
+    expect(alBorrarFecha).not.toHaveBeenCalled()
+  })
+
+  it('una fecha puesta y guardada, y después borrada, también lo dice', async () => {
+    const fetch = conFetch()
+    const { container } = render(<EditorPreparacion url="/api/x" inicial={null} />)
+    fireEvent.change(fecha(container), { target: { value: '2999-01-10' } })
+    expect(await guardarYLeer(fetch)).not.toHaveProperty('borrarFecha')
+    fireEvent.change(fecha(container), { target: { value: '' } })
+    expect(await guardarYLeer(fetch)).toMatchObject({ borrarFecha: true })
   })
 })
