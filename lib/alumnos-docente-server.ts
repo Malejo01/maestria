@@ -205,15 +205,15 @@ export async function lugaresPorGrupoDelDocente(teacherId: string): Promise<Map<
 export async function invitadosSinEntrarPorGrupo(
   teacherId: string,
   yaLeidos?: { miembros?: MiembroCrudo[] },
-): Promise<Map<number, { id: number; nombre: string }[]>> {
+): Promise<Map<number, { id: number; nombre: string; creadaEl: string }[]>> {
   const [miembros, invitaciones, quitados] = await Promise.all([
     yaLeidos?.miembros ?? leerMiembros(teacherId),
     leerInvitaciones(teacherId),
     leerQuitadosCrudos(teacherId),
   ])
-  const porGrupo = new Map<number, { id: number; nombre: string }[]>()
+  const porGrupo = new Map<number, { id: number; nombre: string; creadaEl: string }[]>()
   for (const i of invitacionesSinUsar(miembros, invitaciones, quitados)) {
-    porGrupo.set(i.grupoId, [...(porGrupo.get(i.grupoId) ?? []), { id: i.id, nombre: i.nombre }])
+    porGrupo.set(i.grupoId, [...(porGrupo.get(i.grupoId) ?? []), { id: i.id, nombre: i.nombre, creadaEl: i.creadaEl }])
   }
   return porGrupo
 }

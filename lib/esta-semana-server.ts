@@ -5,7 +5,7 @@ import { notaDeProporciones } from '@/lib/dos-poblaciones'
 import { cantidadDeDestinatarios, destinatarioDeFila, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { destinoDeVerQuien } from '@/lib/revision-del-alumno'
-import { contarTareasPorAlumno, entregasPorTarea, type EntregasDeUnaTarea, type TareasDeUnAlumno } from '@/lib/tareas-por-alumno'
+import { contarTareasPorAlumno, entregasPorTarea, vencidasSinEntregar, type EntregasDeUnaTarea, type TareaVencida, type TareasDeUnAlumno } from '@/lib/tareas-por-alumno'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { sinFrasesRepetidas } from '@/lib/esta-semana'
 import { etiquetarNombres } from '@/lib/nombres-cortos'
@@ -56,6 +56,8 @@ export interface EstaSemana {
   ultimaEntrega?: { grupoId: number; tareaId: number | null } | null
   /** EQB4.1 · De cada tarea a la vista esta semana con entregas: «23 de 24 entregaron». Ausente: un servidor viejo (Hoy cuenta alumnos, como antes). */
   entregasPorTarea?: EntregasDeUnaTarea[]
+  /** EQC8.2 · Las que vencieron en los últimos 7 días sin que las entregaran todos. Ausente: ninguna. */
+  vencidas?: TareaVencida[]
   /** BM2a: respuestas largas que esperan la corrección del docente (el alumno no ve su nota hasta entonces). Ausente o 0: nada. */
   paraCorregir?: number
   /** BO3 · Respuestas cortas que esperan la revisión de la docente. */
@@ -302,6 +304,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     rindiendoAhora,
     ultimaEntrega,
     entregasPorTarea: asignadasPorAlumno?.porTarea,
+    ...(asignadasPorAlumno?.vencidas.length ? { vencidas: asignadasPorAlumno.vencidas } : {}),
     paraCorregir,
     cortasParaRevisar,
     programaPendiente,
@@ -311,7 +314,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   }
 }
 
-type InvitadosPorGrupo = Map<number, { id: number; nombre: string }[]>
+type InvitadosPorGrupo = Map<number, { id: number; nombre: string; creadaEl?: string }[]>
 
 /** `teacher_quizzes.selected_topics`: nombres sueltos u objetos con `name`, según la versión. */
 function temasDe(valor: unknown): string[] {
@@ -413,9 +416,9 @@ async function leerCursos(
  * CE1 · Tareas asignadas y entregadas por alumno, de las que están a la vista esta semana. Tres lecturas sin bucle,
  * todas filtradas por la docente; el denominador sale de `contarTareasPorAlumno` (la regla de destinatarios).
  */
-async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promise<InvitadosPorGrupo>): Promise<{ porAlumno: Map<string, TareasDeUnAlumno>; porTarea: EntregasDeUnaTarea[] }> {
+async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promise<InvitadosPorGrupo>): Promise<{ porAlumno: Map<string, TareasDeUnAlumno>; porTarea: EntregasDeUnaTarea[]; vencidas: TareaVencida[] }> {
   const tareasCrudas = (await sql`
-    SELECT a.id, a.classroom_id, tq.title,
+    SELECT a.id, a.classroom_id, tq.title, a.due_at,
            (a.due_at IS NOT NULL AND a.due_at <= NOW()) AS cerrada,
            to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
@@ -428,12 +431,12 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
       AND (a.opens_at IS NULL OR a.opens_at <= NOW())
       AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
   `) as Fila[]
-  if (tareasCrudas.length === 0) return { porAlumno: new Map(), porTarea: [] }
+  if (tareasCrudas.length === 0) return { porAlumno: new Map(), porTarea: [], vencidas: [] }
   const conLista = await conDestinatarios(tareasCrudas)
   const ids = tareasCrudas.map((t) => Number(t.id))
   const [miembros, entregas, invitados] = await Promise.all([
     sql`
-      SELECT m.classroom_id, m.user_id
+      SELECT m.classroom_id, m.user_id, m.joined_at
       FROM classroom_members m
       JOIN classrooms c ON c.id = m.classroom_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active'
@@ -450,13 +453,23 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
     entregas: entregas.map((e) => ({ assignmentId: Number(e.assignment_id), userId: String(e.user_id) })),
   }
   const tareas = conLista.map((t) => ({ id: Number(t.id), classroomId: Number(t.classroom_id), destinatario: destinatarioDeFila(t) }))
+  const sinEntrar = [...invitados].flatMap(([classroomId, suyos]) => suyos.map((x) => ({ classroomId, id: x.id, creadaEl: x.creadaEl })))
   return {
     porAlumno: contarTareasPorAlumno({ tareas, ...datos }),
+    // EQC8.2 · Las mismas lecturas. La docente probando su grupo no es una alumna que falte.
+    vencidas: vencidasSinEntregar({
+      tareas: conLista.flatMap((t, i) => (t.cerrada && t.due_at ? [{ ...tareas[i], titulo: String(t.title ?? ''), venceEl: new Date(t.due_at as string).toISOString() }] : [])),
+      miembros: miembros
+        .filter((m) => String(m.user_id) !== teacherId)
+        .map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id), entro: m.joined_at ? new Date(m.joined_at as string).toISOString() : null })),
+      entregas: datos.entregas,
+      invitados: sinEntrar,
+    }),
     // EQB4.1 · Mismos datos ya leídos: de cada tarea, cuántos de cuántos entregaron.
     porTarea: entregasPorTarea({
       tareas: conLista.map((t, i) => ({ ...tareas[i], titulo: String(t.title ?? ''), cerrada: Boolean(t.cerrada) })),
       ...datos,
-      invitados: [...invitados].flatMap(([classroomId, suyos]) => suyos.map((x) => ({ classroomId, id: x.id }))),
+      invitados: sinEntrar,
     }),
   }
 }

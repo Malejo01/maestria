@@ -577,3 +577,20 @@ describe('leerEstaSemana (EQB39.1) · «N de M entregaron» cuenta activos más 
     expect(invitadosSinEntrarPorGrupo).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('leerEstaSemana (EQC8.2) · vencidas sin entregar', () => {
+  it('sale de las mismas tres lecturas; sin la docente probando su grupo', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    const venceEl = new Date(Date.now() - 2 * 86_400_000).toISOString()
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('AS cerrada')) return [{ id: 7, classroom_id: 4, title: 'Fracciones', cerrada: true, due_at: venceEl }]
+      if (texto.includes('m.joined_at')) return ['ana', 'beto', 'docente'].map((user_id) => ({ classroom_id: 4, user_id, joined_at: '2026-01-01T00:00:00Z' }))
+      if (texto.includes('DISTINCT att.assignment_id')) return [{ assignment_id: 7, user_id: 'ana' }]
+      return []
+    }) as never)
+    expect((await leerEstaSemana('docente')).vencidas).toEqual([{ id: 7, grupoId: 4, titulo: 'Fracciones', venceEl, faltan: 1 }])
+    const consultas = (sqlMock.mock.calls as unknown as [TemplateStringsArray][]).map((c) => c[0].join('?'))
+    expect(consultas.filter((q) => q.includes('AS cerrada') || q.includes('m.joined_at'))).toHaveLength(2)
+  })
+})

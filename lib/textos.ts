@@ -4953,6 +4953,17 @@ export const INICIO_DOCENTE = {
     /** EQB9.5 · La tarea que más falta, y el resto contado: «1 de 1 entregó «Lengua 2 · El cuento» y 1 tarea más». */
     yMasTareas: (frase: string, n: number) => `${frase} y ${n === 1 ? '1 tarea más' : `${n} tareas más`}`,
   },
+  /** EQC8.2 · La tarea que venció y no entregaron todos. `dia`: «hoy», «ayer», «el lunes» o «el lunes pasado». */
+  vencida: {
+    texto: (n: number, titulo: string, dia: string) => `${n} no ${n === 1 ? 'entregó' : 'entregaron'} «${titulo}», que venció ${dia}.`,
+    yMas: (n: number) => (n === 1 ? 'Hay 1 tarea vencida más con entregas pendientes.' : `Hay ${n} tareas vencidas más con entregas pendientes.`),
+    hoy: 'hoy',
+    ayer: 'ayer',
+    el: (diaDeSemana: string) => `el ${diaDeSemana}`,
+    elPasado: (diaDeSemana: string) => `el ${diaDeSemana} pasado`,
+    boton: 'Ver quién',
+    etiqueta: (titulo: string) => `Ver quién no entregó «${titulo}»`,
+  },
   /** BM2a · Respuestas largas esperando corrección: hasta que el docente confirma, el alumno no ve su nota. */
   corregir: {
     texto: (n: number) => (n === 1 ? '1 respuesta larga para corregir.' : `${n} respuestas largas para corregir.`),
