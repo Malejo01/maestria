@@ -63,6 +63,8 @@ export interface TareaDelInforme {
   maxAttempts: number | null
   submittedCount: number
   pendingCount: number
+  /** EQC8.2 · Entraron después del vencimiento y no la entregaron: no van en `pendingCount`. */
+  lateCount?: number
   attemptCount: number
   averageScore: number | null
   /** L0: sólo para un alumno (un diagnóstico individual). No cuenta para el grupo. */

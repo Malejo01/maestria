@@ -460,3 +460,16 @@ describe('PlanillaDeTarea · EQB36.1b · entregada sin nada calificado', () => {
     expect(enlace.getAttribute('href')).toBe('/teacher/correcciones?alumno=u1&tarea=5')
   })
 })
+
+describe('PlanillaDeTarea · EQC8.2 · la cuenta de la fila', () => {
+  it('«faltan» no cuenta a quien entró después del vencimiento, y lo dice en su fila', async () => {
+    const fila = (memberId: number, nombre: string, extra = {}) => ({ memberId, userId: `u${memberId}`, nombre, verificado: true, intentos: 0, mejor: null, promedio: null, ultimo: null, estado: 'sin_empezar', ...extra })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos: [fila(1, 'Ana'), fila(2, 'Beto'), fila(3, 'Caro', { entroDespues: true })] }))))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Fracciones" cerrada />)
+    await screen.findByText('Caro')
+    const resumen = document.querySelector('[data-faltan-resumen]')!.textContent
+    expect(resumen).toContain(PAGINA_DEL_GRUPO.tareas.planilla.faltanResumen(2, 0, 2))
+    expect(resumen).toContain(PAGINA_DEL_GRUPO.tareas.cuantosEntraronDespues(1))
+    expect(screen.getByRole('rowheader', { name: /Caro/ }).textContent).toContain(PAGINA_DEL_GRUPO.tareas.entroDespues)
+  })
+})

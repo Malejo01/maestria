@@ -417,20 +417,44 @@ async function leerCursos(
  * todas filtradas por la docente; el denominador sale de `contarTareasPorAlumno` (la regla de destinatarios).
  */
 async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promise<InvitadosPorGrupo>): Promise<{ porAlumno: Map<string, TareasDeUnAlumno>; porTarea: EntregasDeUnaTarea[]; vencidas: TareaVencida[] }> {
-  const tareasCrudas = (await sql`
-    SELECT a.id, a.classroom_id, tq.title, a.due_at,
-           (a.due_at IS NOT NULL AND a.due_at <= NOW()) AS cerrada,
-           to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
-           to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
-    FROM classroom_assignments a
-    JOIN classrooms c ON c.id = a.classroom_id
-    JOIN teacher_quizzes tq ON tq.id = a.teacher_quiz_id
-    WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
-      AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
-      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
-      AND (a.opens_at IS NULL OR a.opens_at <= NOW())
-      AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
-  `) as Fila[]
+  // Sin la 053 (sin las tablas del reparto) no hay nada retirado: se lee como antes.
+  const leer = async (conReparto: boolean) =>
+    (conReparto
+      ? await sql`
+        SELECT a.id, a.classroom_id, tq.title, a.due_at,
+               (a.due_at IS NOT NULL AND a.due_at <= NOW()) AS cerrada,
+               to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
+               to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
+               -- EQC8.2: la práctica que la docente retiró con «Deshacer» queda cerrada, pero no venció.
+               EXISTS (SELECT 1 FROM reparto_practicas p JOIN repartos_de_practica r ON r.id = p.reparto_id
+                        WHERE p.assignment_id = a.id AND r.deshecho_el IS NOT NULL) AS retirada
+        FROM classroom_assignments a
+        JOIN classrooms c ON c.id = a.classroom_id
+        JOIN teacher_quizzes tq ON tq.id = a.teacher_quiz_id
+        WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
+          AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+          AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+          AND (a.opens_at IS NULL OR a.opens_at <= NOW())
+          AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
+        `
+      : await sql`
+        SELECT a.id, a.classroom_id, tq.title, a.due_at,
+               (a.due_at IS NOT NULL AND a.due_at <= NOW()) AS cerrada,
+               to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
+               to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+        FROM classroom_assignments a
+        JOIN classrooms c ON c.id = a.classroom_id
+        JOIN teacher_quizzes tq ON tq.id = a.teacher_quiz_id
+        WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
+          AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+          AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+          AND (a.opens_at IS NULL OR a.opens_at <= NOW())
+          AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
+        `) as Fila[]
+  const tareasCrudas = await leer(true).catch((error) => {
+    if (!esFaltaDeMigracion(error)) throw error
+    return leer(false)
+  })
   if (tareasCrudas.length === 0) return { porAlumno: new Map(), porTarea: [], vencidas: [] }
   const conLista = await conDestinatarios(tareasCrudas)
   const ids = tareasCrudas.map((t) => Number(t.id))
@@ -448,19 +472,20 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
     ` as unknown as Promise<Fila[]>,
     leerInvitados(),
   ])
+  // EQC8.2 · La docente probando su grupo no es una alumna: ni falta ni cuenta en «X de N».
+  const suyos = miembros.filter((m) => String(m.user_id) !== teacherId)
   const datos = {
-    miembros: miembros.map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id) })),
+    miembros: suyos.map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id) })),
     entregas: entregas.map((e) => ({ assignmentId: Number(e.assignment_id), userId: String(e.user_id) })),
   }
   const tareas = conLista.map((t) => ({ id: Number(t.id), classroomId: Number(t.classroom_id), destinatario: destinatarioDeFila(t) }))
   const sinEntrar = [...invitados].flatMap(([classroomId, suyos]) => suyos.map((x) => ({ classroomId, id: x.id, creadaEl: x.creadaEl })))
   return {
     porAlumno: contarTareasPorAlumno({ tareas, ...datos }),
-    // EQC8.2 · Las mismas lecturas. La docente probando su grupo no es una alumna que falte.
+    // EQC8.2 · Las mismas lecturas.
     vencidas: vencidasSinEntregar({
-      tareas: conLista.flatMap((t, i) => (t.cerrada && t.due_at ? [{ ...tareas[i], titulo: String(t.title ?? ''), venceEl: new Date(t.due_at as string).toISOString() }] : [])),
-      miembros: miembros
-        .filter((m) => String(m.user_id) !== teacherId)
+      tareas: conLista.flatMap((t, i) => (t.cerrada && t.due_at && !t.retirada ? [{ ...tareas[i], titulo: String(t.title ?? ''), venceEl: new Date(t.due_at as string).toISOString() }] : [])),
+      miembros: suyos
         .map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id), entro: m.joined_at ? new Date(m.joined_at as string).toISOString() : null })),
       entregas: datos.entregas,
       invitados: sinEntrar,

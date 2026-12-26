@@ -88,6 +88,8 @@ export interface AlumnoEnTarea {
   temasFlojos?: string[]
   /** EQB39.2 · Respuestas sin corregir en sus intentos: la nota es parcial. */
   porCorregir?: number
+  /** EQC8.2 · No la entregó y llegó al grupo cuando ya había vencido. */
+  entroDespues?: boolean
   /** EQB3.2 · Hecha, empezó (adentro sin entregar) o sin empezar; sin el dato (ruta vieja), se deduce de los intentos. */
   estado?: 'hecha' | 'empezo' | 'sin_empezar'
   respondidas?: number | null
@@ -176,7 +178,7 @@ export function PlanillaDeTarea({
   const sinRecordar = cerrada || Boolean(abreEl)
   const [alumnos, setAlumnos] = useState<AlumnoEnTarea[] | null>(null)
   // EQB1.2 · Los invitados que todavía no entraron: faltan, aunque no haya ningún alumno adentro.
-  const [invitados, setInvitados] = useState<{ nombre: string }[]>([])
+  const [invitados, setInvitados] = useState<{ nombre: string; entroDespues?: boolean }[]>([])
   // Sin «En vivo» (la ruta lo avisa con `false`) no se sabe quién empezó: sin chips ni resumen nuevos.
   const [estadoDisponible, setEstadoDisponible] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -190,7 +192,7 @@ export function PlanillaDeTarea({
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ alumnos: AlumnoEnTarea[]; estadoDisponible?: boolean; invitados?: { nombre: string }[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
+    void pedirJson<{ alumnos: AlumnoEnTarea[]; estadoDisponible?: boolean; invitados?: { nombre: string; entroDespues?: boolean }[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) setError(errorParaMostrar(respuesta))
       else {
@@ -219,7 +221,11 @@ export function PlanillaDeTarea({
   }
 
   // Quién falta: quien no entregó y los invitados que no entraron.
-  const faltan = alumnos.filter((a) => a.intentos === 0).length + invitados.length
+  // EQC8.2 · Quien llegó después del vencimiento no «falta»: es la misma cuenta que la fila de «Para hoy» y la tarjeta.
+  const sinEntrar = invitados.filter((i) => !i.entroDespues).length
+  const faltan = alumnos.filter((a) => a.intentos === 0 && !a.entroDespues).length + sinEntrar
+  const llegaronTarde = alumnos.filter((a) => a.entroDespues).length + invitados.length - sinEntrar
+  const porEstado = llegaronTarde > 0 ? cuantasPorFiltro(todas.filter((f) => !f.alumno.entroDespues)) : cuantas
   const vacio = vacioDeQuienHizo({ alumnos: alumnos.length, invitados: invitados.length })
   // EQB24.1 · Un solo destinatario sin entregas: se lo nombra y se le manda el link, sin tabla ni filtros.
   // Si ya empezó queda la tabla: dice por dónde va.
@@ -300,11 +306,14 @@ export function PlanillaDeTarea({
               ]}
             />
           )}
-          {!abreEl && faltan > 0 && (
+          {!abreEl && (faltan > 0 || llegaronTarde > 0) && (
             <p className="cuerpo-s font-semibold text-texto" data-faltan-resumen="">
-              {estadoDisponible
-                ? T.faltanResumen(faltan, cuantas.empezaron, cuantas.sinEmpezar, invitados.length)
-                : invitados.length > 0 ? T.faltanResumen(faltan, 0, 0, invitados.length) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
+              {faltan === 0
+                ? null
+                : estadoDisponible
+                  ? T.faltanResumen(faltan, porEstado.empezaron, porEstado.sinEmpezar, sinEntrar)
+                  : sinEntrar > 0 ? T.faltanResumen(faltan, 0, 0, sinEntrar) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
+              {llegaronTarde > 0 && ` ${PAGINA_DEL_GRUPO.tareas.cuantosEntraronDespues(llegaronTarde)}`}
             </p>
           )}
           {invitados.length > 0 && <p className="nota text-texto-suave">{T.invitadosFueraDeLaTabla(invitados.length)}</p>}
@@ -362,6 +371,7 @@ export function PlanillaDeTarea({
                         )}
                         {alumno.verificado && <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={TP.verificada} />}
                       </span>
+                      {alumno.entroDespues && <span className="nota block font-normal text-texto-suave">{PAGINA_DEL_GRUPO.tareas.entroDespues}</span>}
                     </th>
                     <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo> {textoDeEstado(alumno, estadoDisponible)}</td>
                     <td role="cell" className={cn(C.celda, 'tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.intentos}</Rotulo> {alumno.intentos}</td>

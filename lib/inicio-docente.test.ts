@@ -1,3 +1,4 @@
+import { urlDeVerQuien } from '@/lib/revision-del-alumno'
 import { rutaDePestana } from '@/lib/grupo-del-docente'
 import { describe, expect, it } from 'vitest'
 import { armarInicio, arranqueSabidoPorLaSemana, type EntradaDelInicio } from './inicio-docente'
@@ -330,5 +331,21 @@ describe('armarInicio · EQC8.2 · la tarea que venció sin todas las entregas',
     const tipos = (entregasPorTarea: typeof entregas) => armarInicio({ ...base, entregaron: ['Ana'], entregasPorTarea, vencidas: [vencida()] }).urgentes.map((u) => u.tipo)
     expect(tipos(entregas)).toEqual(['vencida'])
     expect(tipos([...entregas, { id: 9, grupoId: 4, titulo: 'Otra', entregaron: 2, de: 3, cerrada: false }])).toEqual(['vencida', 'entregaron'])
+  })
+})
+
+describe('armarInicio · EQC8.2 · «entregaron» no nombra la tarea de la fila vencida', () => {
+  const base = { examenes: [], tareasSinAprobar: 0, alumnosTotal: 3, sinPracticar: [], avisosSinLeer: 0, arranque: null, entregaron: ['Ana'], ahora: new Date('2026-12-09T15:00:00Z') }
+  const vencidas = [{ id: 7, grupoId: 4, titulo: 'Fracciones', venceEl: '2026-12-07T23:00:00.000Z', faltan: 2 }]
+
+  it('con otra además, nombra esa', () => {
+    const entregasPorTarea = [
+      { id: 7, grupoId: 4, titulo: 'Fracciones', entregaron: 1, de: 9, cerrada: true },
+      { id: 9, grupoId: 4, titulo: 'Potencias', entregaron: 2, de: 3, cerrada: true },
+    ]
+    const fila = armarInicio({ ...base, vencidas, entregasPorTarea }).urgentes.find((u) => u.tipo === 'entregaron')
+    expect(fila?.texto).toContain('«Potencias»')
+    expect(fila?.texto).not.toContain('Fracciones')
+    expect(fila?.href).toBe(urlDeVerQuien(4, 9))
   })
 })

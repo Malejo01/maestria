@@ -2444,6 +2444,10 @@ export const PAGINA_DEL_GRUPO = {
       return mas > 0 ? `Faltan: ${nombres.join(', ')} y ${mas} más` : `Faltan: ${lista}`
     },
     nadieFalta: 'Todos la entregaron.',
+    /** EQC8.2 · Quien llegó al grupo con la tarea ya vencida: se lo muestra aparte y no cuenta como que falta. */
+    entroDespues: 'Entró después del vencimiento',
+    entraronDespues: (n: number) => (n === 1 ? `Entró después del vencimiento (${n})` : `Entraron después del vencimiento (${n})`),
+    cuantosEntraronDespues: (n: number) => (n === 1 ? '1 entró después del vencimiento.' : `${n} entraron después del vencimiento.`),
     buscandoQuienFalta: 'Buscando quién falta…',
     /** AO7 · Una línea para toda la lista: el botón de cada alumno se explica solo. */
     avisoWhatsApp: (n: number) => `Quién falta (${n}). Tocá «Recordarle a todos» o a uno solo. Se abre WhatsApp con el mensaje armado.`,

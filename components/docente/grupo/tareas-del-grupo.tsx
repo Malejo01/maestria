@@ -341,6 +341,8 @@ export function TareasDelGrupo({
           // EQB9.3 · El estado sale de `assignmentState` (el mismo que ve el alumno), no de fechas sueltas.
           const sinAbrir = assignmentState(tarea, 0, new Date(ahora)) === 'programada'
           const destinatarios = tarea.submittedCount + tarea.pendingCount
+          // EQC8.2 · Quienes entraron después del vencimiento no van en «X de N», pero la tarea sí tiene a quién mostrar.
+          const llegaronTarde = tarea.lateCount ?? 0
           return (
           <li
             key={tarea.id}
@@ -353,11 +355,11 @@ export function TareasDelGrupo({
             <p className="flex flex-wrap gap-2">
               {/* EQB29.1 · Sin destinatarios no hay «0 de 0» que contar ni nadie que la haya entregado. */}
               {/* EQB36.3d · Sin destinatarios activos se dice también antes de abrir: no la va a recibir nadie. */}
-              {tarea.sinDestinatariosActivos || (destinatarios === 0 && !sinAbrir) ? (
+              {tarea.sinDestinatariosActivos || (destinatarios + llegaronTarde === 0 && !sinAbrir) ? (
                 <span className="nota text-texto-suave" data-sin-destinatarios>
                   {textoSinDestinatarios(tarea)}
                 </span>
-              ) : (
+              ) : destinatarios === 0 && !sinAbrir ? null : (
               /* «Entregaron X de N» ya dice cuántos faltan: con alguien pendiente y la tarea abierta, va con el aviso del token. */
               <span
                 className={
@@ -374,10 +376,11 @@ export function TareasDelGrupo({
             {esDiagnostico && !cerrada && <p className="nota text-texto-suave">{T.seCierraDesdeDiagnosticos}</p>}
             {/* AO7: con la tarea ya cerrada o vencida no se recuerda lo que ya no se puede hacer. */}
             {/* EQB9.3 · Una tarea que todavía no abrió no tiene a nadie «faltando». */}
-            {!sinAbrir && destinatarios > 0 && (
+            {!sinAbrir && destinatarios + llegaronTarde > 0 && (
             <div ref={faltanDeEntrada === tarea.id ? quienFaltaRef : undefined} className="scroll-mt-24" data-quien-falta-de={tarea.id}>
               <QuienFalta
                 key={`${tarea.id}-${tarea.submittedCount}-${cerrada}`}
+                entraronDespues={llegaronTarde}
                 grupoId={grupoId}
                 tareaId={tarea.id}
                 cantidad={tarea.pendingCount}

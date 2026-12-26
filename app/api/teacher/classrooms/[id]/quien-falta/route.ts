@@ -44,12 +44,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
     const [tareasCrudas, miembros, entregas, invitados] = await Promise.all([
       sql`
-        SELECT a.id, to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+        SELECT a.id, a.due_at, to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
         FROM classroom_assignments a
         WHERE a.classroom_id = ${classroomId} AND a.id = ANY(${ids}::int[])
       ` as unknown as Promise<Fila[]>,
       sql`
-        SELECT m.user_id, m.display_name
+        SELECT m.user_id, m.display_name, m.joined_at
         FROM classroom_members m
         WHERE m.classroom_id = ${classroomId} AND m.status = 'active'
         ORDER BY m.display_name
@@ -61,11 +61,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       ` as unknown as Promise<Fila[]>,
       invitadosSinEntrarDelGrupo(teacher.id, classroomId),
     ])
-    const tareas = (await conDestinatarios(tareasCrudas)).map((t) => ({ id: Number(t.id), destinatario: destinatarioDeFila(t) }))
+    const tareas = (await conDestinatarios(tareasCrudas)).map((t) => ({ id: Number(t.id), destinatario: destinatarioDeFila(t), venceEl: t.due_at }))
     return NextResponse.json({
       tareas: faltanPorTarea({
         tareas,
-        miembros: miembros.map((m) => ({ userId: String(m.user_id), nombre: String(m.display_name ?? '') })),
+        // EQC8.2 · La docente probando su grupo no falta.
+        miembros: miembros
+          .filter((m) => String(m.user_id) !== teacher.id)
+          .map((m) => ({ userId: String(m.user_id), nombre: String(m.display_name ?? ''), entro: m.joined_at })),
         entregas: entregas.map((e) => ({ assignmentId: Number(e.assignment_id), userId: String(e.user_id) })),
         invitados,
       }),

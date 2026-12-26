@@ -331,13 +331,13 @@ export async function leerExamenesCercanos(
 }
 
 /** AT3 · Los invitados de un grupo que todavía no entraron; lee sólo ese grupo. */
-export async function invitadosSinEntrarDelGrupo(teacherId: string, grupoId: number): Promise<{ id: number; nombre: string }[]> {
+export async function invitadosSinEntrarDelGrupo(teacherId: string, grupoId: number): Promise<{ id: number; nombre: string; creadaEl?: string }[]> {
   const [miembros, invitaciones, quitados] = await Promise.all([
     leerMiembros(teacherId, grupoId),
     leerInvitaciones(teacherId, grupoId),
     leerQuitadosCrudos(teacherId, grupoId),
   ])
-  return invitacionesSinUsar(miembros, invitaciones, quitados).map((i) => ({ id: i.id, nombre: i.nombre }))
+  return invitacionesSinUsar(miembros, invitaciones, quitados).map((i) => ({ id: i.id, nombre: i.nombre, creadaEl: i.creadaEl }))
 }
 
 /** AE4 · Un examen de un alumno: qué prepara y para cuándo, y de qué materia (la del grupo). */

@@ -207,10 +207,11 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   }
   const sinActividad = (e.sinPracticar ?? []).filter((n) => !(e.sinPracticarQueEntregaron ?? []).includes(n))
   const entregaron = e.entregaron ?? []
-  // EQC8.2 · Si «entregaron» hablaría solo de la tarea de la fila de arriba, es lo mismo dicho dos veces.
-  const yaDicha = vencida !== undefined && e.entregasPorTarea?.length === 1 && e.entregasPorTarea[0].id === vencida.id
+  // EQC8.2 · La tarea de la fila de arriba no se vuelve a nombrar en «entregaron»: se habla de las otras, y si no hay, no hay línea.
+  const otras = vencida ? e.entregasPorTarea?.filter((t) => t.id !== vencida.id) : e.entregasPorTarea
+  const yaDicha = (e.entregasPorTarea?.length ?? 0) > 0 && otras?.length === 0
   if (!conArranque && e.alumnosTotal > 0 && entregaron.length > 0 && !yaDicha) {
-    urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: e.entregasPorTarea && e.entregasPorTarea.length > 0 ? fraseDeEntregasPorTarea(e.entregasPorTarea) : fraseDeLosQueEntregaron(entregaron), boton: T.entregaron.boton, etiqueta: T.entregaron.etiqueta, href: hrefDeVerQuien(e) })
+    urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: otras && otras.length > 0 ? fraseDeEntregasPorTarea(otras) : fraseDeLosQueEntregaron(entregaron), boton: T.entregaron.boton, etiqueta: T.entregaron.etiqueta, href: hrefDeVerQuien({ ...e, entregasPorTarea: otras }) })
   }
   if (!conArranque && e.alumnosTotal > 0 && e.sinPracticar.length > 0 && (sinActividad.length > 0 || entregaron.length === 0)) {
     urgentes.push({ clave: 'sin-practicar', tipo: 'sinPracticar', texto: fraseDeLosQueNoPracticaron(e.sinPracticar, e.sinPracticarQueEntregaron), boton: T.sinPracticar.boton, etiqueta: T.sinPracticar.etiqueta, href: '#esta-semana-titulo' })

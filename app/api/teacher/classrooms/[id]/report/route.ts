@@ -3,7 +3,8 @@ import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { cantidadDeDestinatarios, destinatarioDeFila, esDelGrupo, esDeVarios } from '@/lib/destinatario'
+import { cantidadDeDestinatarios, destinatarioDeFila, esDelGrupo, esDeVarios, visibleParaAlumno } from '@/lib/destinatario'
+import { entroDespuesDelVencimiento } from '@/lib/tareas-por-alumno'
 import { conDestinatarios, tareasConLista } from '@/lib/destinatarios-server'
 import { armarOrigen, UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
@@ -40,6 +41,7 @@ type FilaDeTarea = {
   question_count: number
   tipo: string | null
   opens_at: unknown
+  entregaron?: (string | null)[] | null
   due_at: unknown
   max_attempts: number | null
   destinatario: string | null
@@ -233,6 +235,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                COALESCE(dm.display_name, di.nombre) AS destinatario,
                COUNT(DISTINCT att.user_id)::int AS submitted_count,
                COUNT(att.id)::int               AS attempt_count,
+               -- EQC8.2: quiénes entregaron, para no dar por «llegó tarde» a quien la hizo ni contar a la docente.
+               array_agg(DISTINCT att.user_id)  AS entregaron,
                -- Each student counts once, with their best try: averaging raw
                -- attempts would let whoever retried the most drag the class
                -- mark around, which is not what "promedio" means to a teacher.
@@ -287,7 +291,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const notasPorAlumno = notasPorTareaDeAlumno(notasRows as FilaDeNotaPorTarea[])
     const porCorregir = porCorregirPorTareaDeAlumno(notasRows as FilaDeNotaPorTarea[])
 
-    const students = (studentRows as FilaDeAlumno[]).map((row) => String(row.user_id))
+    // EQC8.2 · Las cuentas de cada tarea dejan afuera a la docente probando su grupo.
+    const paraTareas = (studentRows as FilaDeAlumno[]).filter((row) => String(row.user_id) !== teacher.id)
+    const students = paraTareas.map((row) => String(row.user_id))
 
     // Per-student topic accuracy, grouped so each student carries only their
     // own weak spots instead of the whole matrix.
@@ -422,7 +428,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       // EQB27.3: la planilla los lista junto a los que ya entraron.
       invitados: invitados.map(({ id, nombre }) => ({ id, nombre })),
       assignments: asignaciones.map((row) => {
-        const submitted = Number(row.submitted_count)
+        const entregaron = new Set((row.entregaron ?? []) as (string | null)[])
+        const submitted = Number(row.submitted_count) - (entregaron.has(teacher.id) ? 1 : 0)
         const destinatario = destinatarioDeFila(row)
         const individual = !esDelGrupo(destinatario) && !esDeVarios(destinatario)
         // EQB36.3c: una suelta o de varios que ya no tiene a nadie activo. Sigue en la lista (hay que poder cerrarla o quitarla), marcada.
@@ -430,6 +437,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           destinatario.soloUserId !== null
             ? !students.includes(destinatario.soloUserId)
             : !esDelGrupo(destinatario) && cantidadDeDestinatarios(destinatario, students) === 0
+        // EQC8.2 · Quien llegó al grupo después del vencimiento y no la entregó va aparte: no «falta» (misma regla que «Para hoy»).
+        const llegaronTarde = sinDestinatariosActivos
+          ? 0
+          : paraTareas.filter(
+              (s) => visibleParaAlumno(destinatario, String(s.user_id)) && !entregaron.has(String(s.user_id)) && entroDespuesDelVencimiento(s.joined_at, row.due_at),
+            ).length +
+            invitados.filter(
+              (i) =>
+                (esDelGrupo(destinatario) || destinatario.soloInvitacionId === i.id || Boolean(destinatario.lista?.invitacionIds.includes(i.id))) &&
+                entroDespuesDelVencimiento(i.creadaEl, row.due_at),
+            ).length
         return {
           id: Number(row.id),
           // W2: el cuestionario, para duplicarlo y mandarlo a otro grupo.
@@ -444,7 +462,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           // N son sus destinatarios: el grupo, uno, o los de la lista que siguen en el grupo.
           pendingCount: sinDestinatariosActivos
             ? 0
-            : Math.max(0, cantidadDeDestinatarios(destinatario, students) + (esDelGrupo(destinatario) ? invitados.length : 0) - submitted),
+            : Math.max(0, cantidadDeDestinatarios(destinatario, students) + (esDelGrupo(destinatario) ? invitados.length : 0) - submitted - llegaronTarde),
+          ...(llegaronTarde > 0 ? { lateCount: llegaronTarde } : {}),
           sinDestinatariosActivos,
           individual,
           // AD3a: para varios alumnos elegidos (no es «individual»: no tiene un solo destinatario).

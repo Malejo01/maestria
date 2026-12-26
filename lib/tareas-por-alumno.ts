@@ -96,6 +96,15 @@ export interface TareaVencida {
 }
 
 /**
+ * EQC8.2 · ¿Entró al grupo (o fue sumado por nombre) cuando la tarea ya había vencido? La usan «Para hoy», la tarjeta y
+ * «Quién falta»: así las tres cuentas coinciden. Sin alguno de los dos datos, no.
+ */
+export function entroDespuesDelVencimiento(entro: unknown, venceEl: unknown): boolean {
+  if (!entro || !venceEl) return false
+  return new Date(entro as string | Date).getTime() > new Date(venceEl as string | Date).getTime()
+}
+
+/**
  * EQC8.2 · De las tareas ya vencidas, cuántos no las entregaron. No cuenta a quien entró al grupo (o fue sumado) después del
  * vencimiento. Los invitados que no entraron cuentan, como en `entregasPorTarea`. Sin lecturas propias.
  */
@@ -108,8 +117,7 @@ export function vencidasSinEntregar(datos: {
   const entregadas = new Set(datos.entregas.map((e) => `${e.assignmentId}|${e.userId}`))
   return datos.tareas
     .map((tarea) => {
-      const vence = Date.parse(tarea.venceEl)
-      const aTiempo = (fecha: string | null | undefined) => !fecha || !(Date.parse(fecha) > vence)
+      const aTiempo = (fecha: string | null | undefined) => !entroDespuesDelVencimiento(fecha, tarea.venceEl)
       const { destinatario } = tarea
       const miembros = datos.miembros.filter(
         (m) => m.classroomId === tarea.classroomId && visibleParaAlumno(destinatario, m.userId) && aTiempo(m.entro) && !entregadas.has(`${tarea.id}|${m.userId}`),
