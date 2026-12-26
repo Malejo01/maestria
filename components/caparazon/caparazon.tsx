@@ -7,7 +7,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { FocoAlNavegar } from './foco-al-navegar'
 import { SaltarAlContenido } from '@/components/sistema/saltar-al-contenido'
 import { AvisoDeCambiosSinGuardar } from '@/components/sistema/aviso-de-cambios-sin-guardar'
-import { signIn } from 'next-auth/react'
+import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { motion, useReducedMotion } from 'framer-motion'
 import { EnlacesLegales } from '@/components/legal-notice'
 import { PageContainer } from '@/components/layout/page-container'
@@ -25,7 +25,7 @@ import { Logo } from '@/components/sistema/logo'
 import { entradaActiva, esPantallaDeInstitucion, muestraAvisoDeInvitado, resolverCaparazon, type EntradaNav } from '@/lib/navegacion'
 import { perfilEfectivo } from '@/lib/perfil-de-inicio'
 import { guardarRolElegido } from '@/lib/rol-elegido'
-import { ETIQUETAS_ACCESIBLES, CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, CUENTA, INVITADO, INGRESO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import type { QuienEntro } from '@/lib/quien-entro'
 import { cn } from '@/lib/utils'
 import { RESERVA_DEL_REPORTE } from '@/lib/reserva-del-reporte'
@@ -284,22 +284,26 @@ function Franja({ children, etiqueta }: { children: ReactNode; etiqueta: string 
 }
 
 function AvisoInvitado() {
+  // Ya es alumno: la bienvenida no le pregunta el rol. Lo que hizo como
+  // invitado se le suma a la cuenta al volver (/api/student/guest/claim).
+  const google = useEntrarConGoogle('/aulas', () => guardarRolElegido('alumno'))
   return (
     <Franja etiqueta={INVITADO.regionAria}>
       <p className="cuerpo-s flex-1 text-texto">
         {INVITADO.aviso}
         {/* Lo demás queda para lectores de pantalla: el cartel en el celular es de dos líneas. */}
         <span className="sr-only"> {INVITADO.conCuenta}</span>
+        {google.sinRed && (
+          <span role="alert" className="block text-flojo">
+            {INGRESO.email.sinConexion}
+          </span>
+        )}
       </p>
       <Boton
         variante="secundario"
         className="shrink-0"
-        onClick={() => {
-          // Ya es alumno: la bienvenida no le pregunta el rol. Lo que hizo como
-          // invitado se le suma a la cuenta al volver (/api/student/guest/claim).
-          guardarRolElegido('alumno')
-          void signIn('google', { callbackUrl: '/aulas' })
-        }}
+        onClick={google.entrar}
+        disabled={google.abriendo}
       >
         {INVITADO.crearCuenta}
       </Boton>

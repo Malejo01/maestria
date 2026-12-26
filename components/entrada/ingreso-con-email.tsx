@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { getProviders, signIn } from 'next-auth/react'
+import { signIn } from 'next-auth/react'
+import { hayConexionParaEntrar } from '@/lib/hay-conexion-para-entrar'
 import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { Cargando } from '@/components/sistema/cargando'
@@ -98,8 +99,8 @@ export function IngresoConEmail({
     setError(undefined)
     setOcupado(true)
     try {
-      // EQC8.5: sin poder leer los proveedores, `signIn` navega a /api/auth/error (aun con `redirect: false`) y sin red saca de la app.
-      if (!(await getProviders())) {
+      // EQC8.5: sin red, `signIn` saca de la app.
+      if (!(await hayConexionParaEntrar())) {
         setError(T.sinConexion)
         setOcupado(false)
         return

@@ -288,11 +288,13 @@ export async function leerExamenesCercanos(
                     WHERE m.user_id = f.user_id AND c.teacher_id = f.teacher_id AND c.status = 'open' AND m.status = 'active' ORDER BY m.joined_at DESC LIMIT 1),
                    (SELECT i.nombre FROM classroom_invitations i WHERE i.id = f.invitation_id)
                  ) AS nombre,
-                 -- EQC8.5: la materia de la fecha; sin ella en la ficha, la única que cursa (si es una).
-                 COALESCE(f.materia_id,
-                   (SELECT MIN(c.teacher_program_id) FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
-                    WHERE m.user_id = f.user_id AND c.teacher_id = f.teacher_id AND c.status = 'open' AND m.status = 'active'
-                    HAVING COUNT(DISTINCT c.teacher_program_id) = 1)) AS materia_id
+                 -- EQC8.5: la materia de la ficha si la cursa; si no, la única que cursa (igual que el calendario).
+                 (SELECT CASE
+                           WHEN bool_or(c.teacher_program_id = f.materia_id) THEN f.materia_id
+                           WHEN COUNT(DISTINCT c.teacher_program_id) = 1 THEN MIN(c.teacher_program_id)
+                         END
+                    FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
+                   WHERE m.user_id = f.user_id AND c.teacher_id = f.teacher_id AND c.status = 'open' AND m.status = 'active') AS materia_id
           FROM fichas_alumno f
           WHERE f.teacher_id = ${teacherId} AND f.fecha_examen >= ${hoy}::date AND f.fecha_examen <= ${hasta}::date
         `) as Fila[],

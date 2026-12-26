@@ -4,12 +4,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({
   miembros: [] as Record<string, unknown>[],
   fichas: [] as Record<string, unknown>[],
+  consultaDeFichas: '',
   intentos: [] as Record<string, unknown>[],
 }))
 vi.mock('@/lib/db', () => ({
   sql: vi.fn(async (partes: TemplateStringsArray) => {
     const t = partes.join('?').replace(/\s+/g, ' ')
-    if (t.includes('FROM fichas_alumno f')) return m.fichas
+    if (t.includes('FROM fichas_alumno f')) {
+      m.consultaDeFichas = t
+      return m.fichas
+    }
     if (t.includes('m.display_name, m.fecha_examen')) return m.miembros
     if (t.includes('AS respuestas')) return m.intentos
     return []
@@ -49,6 +53,13 @@ describe('leerExamenesCercanos: el tema es de la materia del examen', () => {
     m.intentos.push(intento(2, LENGUA, 'Sujeto', 0, 6))
     m.miembros = [miembro('2026-12-14', MATE), miembro('2026-12-11', LENGUA)]
     expect(await temaDe()).toBe('Sujeto')
+  })
+  // La regla corre en Postgres: acá se fija la forma de la consulta.
+  it('la materia de la ficha vale solo si la cursa en un grupo abierto de esta docente; si no, la única que cursa', async () => {
+    await temaDe().catch(() => {})
+    expect(m.consultaDeFichas).toContain('WHEN bool_or(c.teacher_program_id = f.materia_id) THEN f.materia_id')
+    expect(m.consultaDeFichas).toContain('WHEN COUNT(DISTINCT c.teacher_program_id) = 1 THEN MIN(c.teacher_program_id)')
+    expect(m.consultaDeFichas).not.toContain('COALESCE(f.materia_id')
   })
   it('una fecha sin materia conocida no dice ningún tema', async () => {
     m.fichas = [{ user_id: 'u1', invitation_id: null, fecha: '2026-12-11', nombre: 'Juan', materia_id: null }]
