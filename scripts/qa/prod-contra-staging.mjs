@@ -11,7 +11,10 @@
  * producción. Nunca imprime el contenido de los .env.
  *
  * Sólo se usa `.env.staging.local`. De `.env.local` (producción) se toman las
- * claves de IA y nada más; los mails quedan apagados. Además de comparar los
+ * claves de IA y nada más; los mails quedan apagados.
+ *
+ * `--sin-ia` (EQC2.1): no lee `.env.local` ni presta ninguna clave, y vacía las que haya en el entorno: para medir sin gastar y en una
+ * carpeta que no tiene ese archivo. Sin él no hay host de producción con qué comparar, así que manda `deployment_env`, que se exige igual. Además de comparar los
  * hosts, lee la fila `deployment_env` de la base y exige `staging`.
  */
 import { spawn } from 'node:child_process'
@@ -41,7 +44,8 @@ const hostDe = (url) => {
 }
 
 const staging = leer('.env.staging.local')
-const local = leer('.env.local')
+const sinIa = process.argv.includes('--sin-ia')
+const local = sinIa ? {} : leer('.env.local')
 
 if (!staging.DATABASE_URL || !staging.AUTH_SECRET) {
   console.error('.env.staging.local tiene que definir DATABASE_URL y AUTH_SECRET (carpeta de MAESTRIA_RAIZ_ENV o cwd). Ver docs/staging.md §2.')
@@ -50,7 +54,7 @@ if (!staging.DATABASE_URL || !staging.AUTH_SECRET) {
 
 const hostStaging = hostDe(staging.DATABASE_URL)
 const hostProduccion = hostDe(local.DATABASE_URL)
-if (!hostStaging || !hostProduccion || hostStaging === hostProduccion) {
+if (!hostStaging || (!sinIa && (!hostProduccion || hostStaging === hostProduccion))) {
   console.error('No puedo comprobar que staging y producción sean bases distintas (falta DATABASE_URL en alguno de los dos archivos, o es la misma). No arranco.')
   process.exit(1)
 }
@@ -80,6 +84,6 @@ const prestadas = Object.fromEntries(DE_PRODUCCION.filter((k) => local[k]).map((
 const hijo = spawn('npx', ['next', 'start', '-p', puerto], {
   stdio: 'inherit',
   shell: true,
-  env: { ...process.env, ...prestadas, ...staging, DEV_LOGIN: '', MAESTRIA_MAILS_ACTIVOS: '' },
+  env: { ...process.env, ...prestadas, ...staging, ...(sinIa ? Object.fromEntries(DE_PRODUCCION.map((k) => [k, ''])) : {}), DEV_LOGIN: '', MAESTRIA_MAILS_ACTIVOS: '' },
 })
 hijo.on('exit', (codigo) => process.exit(codigo ?? 0))

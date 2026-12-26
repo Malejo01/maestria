@@ -29,6 +29,10 @@ interface AttemptRow {
   topics: string[]
   /** BX5: la tarea de grupo del intento; null en una práctica libre (sin nota). */
   assignment_id: number | null
+  /** EQC1.9 · El nombre de la tarea; null en una práctica (o si la tarea ya no está). */
+  title: string | null
+  /** EQC1.9 · Fue de una tarea que ya no está: la base le borra `assignment_id`, no `attempt_number`. */
+  tarea_quitada: boolean
   total_questions: number
   correct_answers: number
   incorrect_answers: number
@@ -119,6 +123,9 @@ export async function GET(req: Request) {
         att.score,
         att.passed,
         att.completed_at,
+        tq.title,
+        -- EQC1.9: attempt_number sólo lo llevan los intentos de una tarea; sin assignment_id, la tarea se borró.
+        (att.assignment_id IS NULL AND att.attempt_number IS NOT NULL) AS tarea_quitada,
         COALESCE(to_char(att.completed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), 'infinity') AS cursor_cuando,
         (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
         -- BJ7: con la 068 el intento trae materia_personal_id (sólo lo escribe save-result si la materia es personal y del alumno).

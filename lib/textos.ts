@@ -156,6 +156,14 @@ export const GRUPO = {
   volverAlInicio: 'Volver al inicio',
   /** K5: el docente ya sumó alumnos por nombre y todavía no entraron. */
   sosAlguno: '¿Sos alguno de estos?',
+  /** EQC1.7 · Con un solo nombre anotado. */
+  sosVos: '¿Sos vos?',
+  sosVosDetalle: 'Tu docente ya te anotó con tu nombre.',
+  /** EQC1.7 · Quien ya entró y vuelve a abrir el link. */
+  yaEstas: {
+    aviso: (nombre: string | null) => (nombre ? `Ya estás en el grupo, como ${nombre}.` : 'Ya estás en el grupo.'),
+    boton: 'Ir a mis tareas',
+  },
   sosAlgunoDetalle: 'Tu docente ya te anotó con tu nombre. Tocá el tuyo para entrar.',
   soyYo: (nombre: string) => `Soy ${nombre}`,
   soyOtraPersona: 'No, soy otra persona',
@@ -2772,7 +2780,8 @@ export const MIS_TAREAS_ALUMNO = {
     /** CD1 · Sin profe no es un callejón: el código o el plan propio. */
     detalle: 'Si tu profe te pasó un código, escribilo. Si estudiás por tu cuenta, armá tu plan.',
     /** El invitado no puede armar un plan propio (pide cuenta): para él queda solo el código. */
-    detalleInvitado: 'Si tu profe te pasó un código, escribilo acá abajo. Cuando te mande una tarea, la vas a ver en esta pantalla.',
+    detalleInvitado:
+      '¿Ya habías entrado desde otro celular o navegador? Abrí el link de tu profe ahí, o pedile tu link personal. Si es la primera vez, escribí el código.',
     accion: 'Escribir el código',
     prepararme: 'Prepararme para un examen',
   },
@@ -2788,6 +2797,7 @@ export const MIS_TAREAS_ALUMNO = {
     accion: 'Practicar el temario',
   },
   empezar: 'Empezar tarea',
+  noSeAbrio: 'No se pudo abrir la tarea',
   volverAHacer: 'Hacer otro intento',
   /** EQC1.5 · Con un borrador de esta tarea en el dispositivo. */
   seguir: 'Seguir la tarea',
@@ -2985,6 +2995,12 @@ export const MI_PROGRESO = {
   notaMinima: (n: number) => `Se aprueba con ${n}`,
   /** AK: un diagnóstico no lleva nota para el alumno. */
   diagnosticoHecho: (fecha: string) => `Diagnóstico hecho el ${fecha}`,
+  /** EQC1.9 · Cuando el título de la tarjeta ya dice «Diagnóstico». */
+  hechoEl: (fecha: string) => `Hecho el ${fecha}`,
+  /** EQC1.9 · El título de la tarjeta cuando no hay nombre de tarea. */
+  practica: 'Práctica',
+  tarea: 'Tarea',
+  tareaQuitada: 'Tarea que ya no está',
   diagnosticoSinNota: 'No lleva nota: tu docente lo usa para saber por dónde empezar.',
   bien: 'Bien',
   mal: 'Mal',
@@ -2995,7 +3011,9 @@ export const MI_PROGRESO = {
   /** EQB33.1 · El invitado llega con un `?intento=` que no se pudo abrir. */
   noSePudoAbrirElIntento: 'No pudimos abrir ese intento. Volvé a tus tareas y probá de nuevo.',
   noSePudoExplicar: 'No se pudo cargar la explicación.',
-  dominio: 'Dominio por tema',
+  dominio: 'Tu mejor nota por tema',
+  /** EQC1.9 · La nota de cada tema es la mejor, y se dice. */
+  tuMejorVez: (nota: string) => `Tu mejor vez: ${nota}`,
   verMas: 'Ver más',
   /** LS58 · Al final de la lista, cuando ya se ven todos los que se trajeron y el servidor tiene más viejos. */
   verAnteriores: 'Ver intentos anteriores',
@@ -6428,6 +6446,7 @@ export const ERRORES_API = {
   eseGrupoEstaCerradoPorEl: 'Ese grupo está cerrado por el docente.',
   eseNombreYaNoEstaEsperando: 'Ese nombre ya no está esperando en el grupo. Entrá con el tuyo.',
   escribiTuNombreYApellidoPara: 'Escribí tu nombre y apellido para entrar al grupo.',
+  noPudimosBuscarElGrupo: 'No pudimos buscar el grupo. Probá de nuevo en un momento.',
   noPudimosEntrarAlGrupoProba: 'No pudimos entrar al grupo. Probá de nuevo en un momento.',
   noAutorizado: 'No autorizado',
   noSePudoArmarElAviso: 'No se pudo armar el aviso',
@@ -8421,6 +8440,10 @@ export const ELEGIR_TEMAS_DE_LA_MATERIA = {
 
 /** LS496 · La pantalla de resultados de un cuestionario. */
 export const PANTALLA_DE_RESULTADOS = {
+  /** EQC1.10 · Al guardar, el resultado cambió por otra cosa: se dice, sin inventar el motivo. */
+  cambioAlGuardar: (nota: string, porAhora: boolean) => `Actualizamos tu resultado con lo que quedó guardado: tu nota${porAhora ? ' por ahora' : ''} es ${nota} de 10.`,
+  /** EQC1.10 · Al guardar, el servidor corrigió lo que había quedado sin calificar. */
+  actualizado: (nota: string, porAhora: boolean) => `Al guardar corregimos lo que faltaba: tu nota${porAhora ? ' por ahora' : ''} es ${nota} de 10.`,
   correctasDeTotal: (correctas: number, total: number) => `${correctas} de ${total} correctas`,
   porcentajeDeAciertos: (porcentaje: number) => `${porcentaje}% de aciertos`,
   /** EQB33.1 · Con respuestas sin calificar, sobre cuántas se calcula. */
@@ -9242,5 +9265,5 @@ export const DIALOGO_DE_ENFOQUE = {
 export const BOTONES_DEL_CUESTIONARIO = {
   verificar: 'Verificar',
   verResultados: 'Ver resultados',
-  previsualizacion: (tema: string) => `Previsualizacion - ${tema}`,
+  previsualizacion: (tema: string) => `Previsualización - ${tema}`,
 } as const

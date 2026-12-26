@@ -1,5 +1,6 @@
 'use client'
 
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 
 
@@ -314,15 +315,13 @@ export function ExplanationModal({
                 )}
               </div>
             ) : isLoadingExplanation ? (
-              <div role="status" className="p-6 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde flex flex-col items-center justify-center text-center space-y-3">
+              <div className="p-6 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde flex flex-col items-center justify-center text-center space-y-3">
                 <div className="w-12 h-12 rounded-lg bg-accion-tenue flex items-center justify-center text-accion">
                   <Cargando className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
-                  <p className="cuerpo-s font-bold text-texto transition-all duration-300">
-                    {LOADING_MESSAGES[loadingMsgIndex]}
-                  </p>
-                  <p className="nota text-texto-suave">
+                  <p className="cuerpo-s font-bold text-texto transition-all duration-300">{LOADING_MESSAGES[loadingMsgIndex]}</p>
+                  <p aria-hidden="true" className="nota text-texto-suave">
                     {ESPERANDO.tutoria}
                   </p>
                 </div>
@@ -337,6 +336,9 @@ export function ExplanationModal({
                 {streaming === 'escribiendo' && <CursorDeEscritura />}
               </div>
             )}
+
+            {/* Siempre montada: la espera se anuncia también cuando es un reintento. */}
+            <Anuncio texto={isLoadingExplanation && !falla && ESPERANDO.tutoria} />
 
             {/* Action buttons */}
             <div className="pt-2 space-y-2.5">

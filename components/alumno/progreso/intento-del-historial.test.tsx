@@ -92,3 +92,96 @@ describe('EQB39.2 · una tarea corregida a medias', () => {
     expect(container.textContent).not.toContain('por ahora')
   })
 })
+
+describe('EQC1.9 · qué tarea es cada tarjeta', () => {
+  const tarea = { ...base, assignment_id: 12, title: 'Tarea 2 · Fracciones' }
+
+  it('una tarea se llama como la tarea y la materia va en la línea chica', () => {
+    dibujar(tarea)
+    expect(screen.getByText('Tarea 2 · Fracciones')).toBeTruthy()
+    expect(screen.getByText('Didáctica').className).toContain('nota')
+    // El nombre accesible del botón es su texto visible (sin aria-label), con la tarea y la materia.
+    const boton = screen.getByRole('button', { name: /Tarea 2 · Fracciones.*Didáctica/ })
+    expect(boton.getAttribute('aria-label')).toBeNull()
+  })
+
+  it('una práctica se llama «Práctica»', () => {
+    dibujar({ ...base, assignment_id: null, title: null })
+    expect(screen.getByText('Práctica')).toBeTruthy()
+    expect(screen.getByText('Didáctica')).toBeTruthy()
+  })
+
+  it('una materia de «Me preparo solo» también es «Práctica», con su materia', () => {
+    const { container } = dibujar({ ...base, score: undefined, assignment_id: null, title: null, autodidacta: true })
+    expect(screen.getByText('Práctica')).toBeTruthy()
+    expect(screen.getByText('Didáctica')).toBeTruthy()
+    expect(container.textContent).toContain('7 de 10 bien')
+  })
+
+  it('un intento de una tarea borrada no dice «Práctica» ni queda sin título', () => {
+    const { container } = dibujar({ ...base, assignment_id: null, title: null, tarea_quitada: true })
+    expect(screen.getByText('Tarea que ya no está')).toBeTruthy()
+    expect(screen.getByText('Didáctica')).toBeTruthy()
+    expect(container.textContent).not.toContain('Práctica')
+  })
+
+  it.each([null, '', '   '])('una tarea con nota y título %o dice «Tarea»', (title) => {
+    const { container } = dibujar({ ...base, assignment_id: 12, title })
+    expect(screen.getByText('Tarea')).toBeTruthy()
+    expect(screen.getByText('Didáctica')).toBeTruthy()
+    expect(container.textContent).not.toContain('Práctica')
+  })
+
+  it('sin el dato del título (repaso de un intento suelto) se llama como la materia, una sola vez', () => {
+    const { container } = dibujar({ ...base, assignment_id: 12 })
+    expect(screen.getAllByText('Didáctica')).toHaveLength(1)
+    expect(container.textContent).not.toContain('Práctica')
+  })
+
+  it.each(['Didáctica · tarea del 10/12', 'Repaso de DIDACTICA'])('si el título «%s» ya nombra la materia, no se repite', (title) => {
+    const { container } = dibujar({ ...tarea, title })
+    expect(screen.getByText(title)).toBeTruthy()
+    expect(screen.queryByText('Didáctica')).toBeNull()
+    expect(container.textContent!.match(/did[aá]ctica/gi)).toHaveLength(1)
+  })
+
+  it('una materia contenida en otra palabra no cuenta como nombrada', () => {
+    dibujar({ ...tarea, subject: 'Arte', title: 'Reparto de tareas' })
+    expect(screen.getByText('Arte')).toBeTruthy()
+  })
+
+  it('un diagnóstico lleva su título, y «Diagnóstico» y la materia se leen una sola vez', () => {
+    const { container } = dibujar({ ...base, score: undefined, correct_answers: undefined, assignment_id: 3, diagnostico: true, title: 'Diagnóstico integral · Didáctica' })
+    expect(screen.getByText('Diagnóstico integral · Didáctica')).toBeTruthy()
+    expect(container.textContent).toContain('Hecho el 1/12')
+    expect(container.textContent!.match(/Diagnóstico/g)).toHaveLength(1)
+    expect(container.textContent!.match(/Didáctica/g)).toHaveLength(1)
+    expect(container.textContent).toContain('No lleva nota')
+  })
+
+  it('un diagnóstico cuyo título no lo dice conserva «Diagnóstico hecho el…» y muestra la materia', () => {
+    const { container } = dibujar({ ...base, score: undefined, assignment_id: 3, diagnostico: true, title: 'Para empezar el año' })
+    expect(screen.getByText('Para empezar el año')).toBeTruthy()
+    expect(screen.getByText('Didáctica')).toBeTruthy()
+    expect(container.textContent).toContain('Diagnóstico hecho el 1/12')
+  })
+
+  it('un título largo parte en renglones', () => {
+    const title = 'Trabajo de repaso integrador sobre fracciones, decimales y porcentajes para el examen'
+    dibujar({ ...tarea, title })
+    const clases = screen.getByText(title).className
+    expect(clases).toContain('break-words')
+    expect(clases).not.toMatch(/truncate|whitespace-nowrap/)
+  })
+})
+
+describe('EQC1.9 · una tarea borrada no muestra nota', () => {
+  // Al borrar la tarea se pierde el vínculo con el cuestionario, y con él si era un diagnóstico, que no lleva nota para el
+  // alumno (AK). El intento no guarda el tipo: ante la duda, la tarjeta cuenta aciertos y no muestra nota ni estado.
+  it.each([7, 5])('con %i de 10 dice cuántas salieron bien, sin nota, «Aprobado» ni «Para repasar»', (bien) => {
+    const { container } = dibujar({ ...base, score: bien, correct_answers: bien, assignment_id: null, title: null, tarea_quitada: true })
+    expect(screen.getByText('Tarea que ya no está')).toBeTruthy()
+    expect(container.textContent).toContain(`${bien} de 10 bien`)
+    expect(container.textContent).not.toMatch(/Aprobado|Desaprobado|Para repasar|Se aprueba con|\/10/i)
+  })
+})

@@ -66,7 +66,9 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
       else toast({ title: T.fallo, description: T.falloDetalle })
       return
     }
-    const { id, classroomId, config } = reserva.data
+    const { id, classroomId, config, restantes } = reserva.data
+    // EQC1.11: la reserva ya gastó una del día, se abra o no. Se toma la cuenta del servidor (no se resta acá: no baja dos veces).
+    setEstado((e) => (e ? { ...e, restantes } : e))
     const sigue = empezarAEsperar()
     try {
       const respuesta = await fetch('/api/generate-quiz', {
@@ -106,6 +108,8 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
       toast({ title: T.fallo, description: T.falloDetalle })
     } finally {
       setArmando(false)
+      // EQC1.11: si era la última y la tarjeta sigue a la vista, el aviso del tope (no un botón que ya no puede).
+      if (restantes === 0) setEstado((e) => (e ? { ...e, disponible: false, motivo: 'tope' } : e))
     }
   }
 

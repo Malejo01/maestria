@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { esLinkDeInvitacionDeInstituto } from '@/lib/ruta-de-invitacion'
+import { olvidarModalidadElegida } from '@/lib/modalidad'
+import { olvidarRolElegido } from '@/lib/rol-elegido'
 import { useAppStore } from '@/lib/store'
 import dynamic from 'next/dynamic'
 import { CARGANDO } from '@/lib/textos'
@@ -32,6 +34,15 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     resetQuiz()
   }, [resetQuiz])
+
+  // EQC4.4: el rol y la modalidad de la entrada son para una cuenta sin rol. Quien ya lo tiene no pasa por la bienvenida, que es la que
+  // los olvida: si quedaran guardados, la próxima cuenta nueva de este aparato los heredaría sin que se le pregunte.
+  const yaTieneRol = status === 'authenticated' && Boolean(session?.user?.isOnboarded)
+  useEffect(() => {
+    if (!yaTieneRol) return
+    olvidarRolElegido()
+    olvidarModalidadElegida()
+  }, [yaTieneRol])
 
   // AM8: mientras la sesión carga (ya no pasa en (app) ni (focus): la sesión inicial baja del
   // servidor) se dibuja el contenido igual; un caparazón en blanco es peor que un parpadeo.

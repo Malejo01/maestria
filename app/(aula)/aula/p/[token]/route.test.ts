@@ -27,7 +27,10 @@ describe('BS0b1 · /aula/p/<token>', () => {
     const res = await abrir('T'.repeat(43))
     expect(res.status).toBe(404)
     expect(res.headers.get('set-cookie')).toBeNull()
-    expect(await res.text()).toContain('Este link ya no sirve')
+    const html = await res.text()
+    expect(html).toContain('Este link ya no sirve')
+    // EQC1.7: no es un callejón.
+    expect(html).toContain('<a href="/">Volver al inicio</a>')
   })
 
   it('si la base falla, también es el 404 (no se filtra nada)', async () => {
