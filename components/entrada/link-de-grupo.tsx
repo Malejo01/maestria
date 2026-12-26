@@ -275,7 +275,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
               {sinRol ? (
                 <Boton ancho disabled={isJoining} onClick={() => join()}>
                   {isJoining && <Cargando />}
-                  {GRUPO.yaEstas.boton}
+                  <span>{isJoining ? GRUPO.entrando : GRUPO.yaEstas.boton}</span>
                 </Boton>
               ) : (
                 <Boton ancho asChild>
