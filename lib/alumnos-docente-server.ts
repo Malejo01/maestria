@@ -688,7 +688,7 @@ export interface FichaAlumno {
   /** EQC8.4 · Todos los grupos de este docente donde está. */
   grupos: number[]
   /** LS6 · La tarea más reciente que tiene sin hacer (para «Recordarle»); null si no tiene pendientes. */
-  tareaPendiente?: { tarea: string; hasta: string | null; codigo: string; classroomId: number } | null
+  tareaPendiente?: { tarea: string; hasta: string | null; codigo: string; classroomId: number; otras?: { tarea: string; hasta: string | null }[] } | null
 }
 
 /**
@@ -699,7 +699,7 @@ export interface FichaAlumno {
  */
 export async function leerTareaPendiente(teacherId: string, userId: string): Promise<FichaAlumno['tareaPendiente']> {
   const candidatas = (await sql`
-    SELECT a.id, q.title, a.due_at, c.join_code, c.id AS classroom_id,
+    SELECT a.id, q.title, a.due_at, c.join_code, c.id AS classroom_id, c.teacher_program_id AS materia_id,
            to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
     FROM classroom_members m
@@ -716,7 +716,16 @@ export async function leerTareaPendiente(teacherId: string, userId: string): Pro
   const visibles = (await conDestinatarios(candidatas)).filter((fila) => visibleParaAlumno(destinatarioDeFila(fila), userId))
   const fila = visibles[0]
   if (!fila) return null
-  return { tarea: String(fila.title), hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null, codigo: String(fila.join_code), classroomId: Number(fila.classroom_id) }
+  const hasta = (f: (typeof visibles)[number]) => (f.due_at ? new Date(f.due_at as string).toISOString() : null)
+  // EQC9.3 · De cada otra materia, su pendiente más reciente: el mensaje las nombra juntas.
+  const materias = new Set([Number(fila.materia_id)])
+  const otras: { tarea: string; hasta: string | null }[] = []
+  for (const f of visibles) {
+    if (materias.has(Number(f.materia_id))) continue
+    materias.add(Number(f.materia_id))
+    otras.push({ tarea: String(f.title), hasta: hasta(f) })
+  }
+  return { tarea: String(fila.title), hasta: hasta(fila), codigo: String(fila.join_code), classroomId: Number(fila.classroom_id), ...(otras.length ? { otras } : {}) }
 }
 
 /** La ficha de un alumno, o null si no es alumno de ese docente. */

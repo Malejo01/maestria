@@ -293,6 +293,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
                     tarea: ficha.tareaPendiente.tarea,
                     hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
                     link: linkPersonalCopiado ?? `${origen}/aula/${ficha.tareaPendiente.codigo}`,
+                    otras: ficha.tareaPendiente.otras?.map((t) => ({ tarea: t.tarea, hasta: t.hasta ? new Date(t.hasta) : null })),
                     sugerirCuenta: ficha.sinCuenta,
                   })}
                 />
