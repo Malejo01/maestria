@@ -22,7 +22,7 @@ vi.mock('@/lib/db', () => {
       if (m.romper) throw new Error('se cayó')
       return m.previo ? [{ score: '6.67', correct_answers: 2, total_questions: 3, ungraded_answers: 0 }] : []
     }
-    if (t.startsWith('SELECT COALESCE(to_jsonb(q)')) return m.tipo === null ? [] : [{ tipo: m.tipo }]
+    if (t.startsWith('SELECT COALESCE(to_jsonb(q)')) return m.tipo === null ? [] : [{ tipo: m.tipo, questions: m.preguntas }]
     if (t.startsWith('SELECT question_id, is_correct FROM quiz_answers')) return m.filas
     if (t.includes('SELECT q.questions')) return [{ questions: m.preguntas }]
     if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) {
@@ -141,6 +141,24 @@ describe('save-result · lo que difiere de lo que mandó el navegador', () => {
       { questionId: 'd', seleccionServidor: { type: 'multiple_choice', value: null }, isCorrect: true },
     ])
     expect(r.correccion.preguntas).toEqual({ a: 'mal', d: 'mal' })
+  })
+})
+
+describe('save-result · el docente saca una pregunta mientras se rinde', () => {
+  const enviadas = [elige('a', 2, { isCorrect: true }), elige('b', 2, { isCorrect: true }), elige('d', 2, sinRed)]
+
+  it('la sacada no cuenta como error ni como corregida', async () => {
+    m.preguntas = [mc('a'), mc('b')]
+    const r = await guardar(enviadas)
+    expect(r.correccion).toEqual({ nota: 10, correctas: 2, total: 2, sinCalificar: 0, preguntas: { d: 'quitada' } })
+  })
+
+  it('en el reintento, tampoco', async () => {
+    m.preguntas = [mc('a'), mc('b')]
+    m.previo = { id: 501, classroom_id: 4, assignment_id: 12, attempt_number: 1 }
+    m.filas = [{ question_id: 'a', is_correct: true }, { question_id: 'b', is_correct: true }]
+    const r = await guardar(enviadas, { assignmentId: 12, clientAttemptId: '3f2b8c1e-7a4d-4b1e-9c2a-5d6e7f8a9b0c' })
+    expect(r.correccion.preguntas).toEqual({ d: 'quitada' })
   })
 })
 

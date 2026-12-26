@@ -16,7 +16,7 @@ import { buscarIntentoPrevio, esDuplicado, limpiarClientAttemptId, type IntentoP
 import { aprueba } from '@/lib/answer-grading'
 import { grupoDeLaPracticaExtra } from '@/lib/practica-extra-server'
 import { avisarQuePractico } from '@/lib/mail-practico-server'
-import { preguntasDeLaTarea } from '@/lib/tarea-alumno-server'
+import { preguntasDeLaTarea, preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { recalcularIntento } from '@/lib/corregir-servidor'
 import { leerVeredicto } from '@/lib/veredicto-corta'
 import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
@@ -30,11 +30,13 @@ type Quedo = CorreccionDelServidor['preguntas'][string]
 
 /**
  * EQC1.10 · Las cifras guardadas y cada respuesta que quedó distinta de como la mandó el navegador (las que llegaron sin
- * calificar, siempre). La que no se guardó cuenta como error en la nota. Sin la clave (AL0).
+ * calificar, siempre). La que no se guardó cuenta como error en la nota, salvo que el docente la haya sacado de la tarea
+ * mientras se rendía. Sin la clave (AL0).
  */
 function correccionPara(
   delCliente: unknown,
   guardadas: ReadonlyMap<string, Quedo>,
+  idsDeLaTarea: ReadonlySet<string>,
   cifras: Omit<CorreccionDelServidor, 'preguntas'>,
 ): CorreccionDelServidor {
   const enviadas = new Map<string, Quedo>()
@@ -44,7 +46,7 @@ function correccionPara(
   }
   const preguntas: CorreccionDelServidor['preguntas'] = {}
   for (const [id, enviada] of enviadas) {
-    const quedo = guardadas.get(id) ?? 'mal'
+    const quedo = guardadas.get(id) ?? (idsDeLaTarea.has(id) ? 'mal' : 'quitada')
     if (enviada === 'sin-calificar' || quedo !== enviada) preguntas[id] = quedo
   }
   return { ...cifras, preguntas }
@@ -64,17 +66,17 @@ async function correccionGuardada(userId: string, intento: IntentoPrevio, delCli
   `) as { score: string; correct_answers: number; total_questions: number; ungraded_answers: number | null }[]
   if (!fila) return null
   const [asignacion] = (await sql`
-    SELECT COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') AS tipo
+    SELECT COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') AS tipo, q.questions
     FROM classroom_assignments a
     JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
     WHERE a.id = ${intento.assignmentId}
-  `) as { tipo: string }[]
+  `) as { tipo: string; questions: unknown }[]
   if (asignacion?.tipo !== 'tarea') return null
   const respuestas = (await sql`
     SELECT question_id, is_correct FROM quiz_answers WHERE quiz_attempt_id = ${intento.quizAttemptId}
   `) as { question_id: string; is_correct: boolean | null }[]
   const guardadas = new Map<string, Quedo>(respuestas.map((r) => [r.question_id, r.is_correct === null ? 'sin-calificar' : r.is_correct ? 'bien' : 'mal']))
-  return correccionPara(delCliente, guardadas, {
+  return correccionPara(delCliente, guardadas, new Set(preguntasGuardadas(asignacion.questions).map((p) => p.id)), {
     nota: Number(fila.score),
     correctas: Number(fila.correct_answers),
     total: Number(fila.total_questions),
@@ -285,6 +287,7 @@ export async function POST(req: Request) {
     // AL0: una tarea se corrige acá, con las preguntas guardadas. Del cliente
     // sólo se toma qué eligió en cada una (y el veredicto firmado de la IA en
     // las cortas): ni `isCorrect`, ni el puntaje, ni la respuesta correcta.
+    let idsDeLaTarea: ReadonlySet<string> = new Set()
     if (assignmentId !== null) {
       // LS314 (P3a): las tres lecturas no dependen una de otra: van juntas, no una detrás de otra.
       const tarea = assignmentId
@@ -312,6 +315,7 @@ export async function POST(req: Request) {
       if (recalculado.answers.length === 0 && (!Array.isArray(respuestasDelCliente) || recalculado.ilegibles > 0)) {
         return NextResponse.json({ error: ERRORES_API.noPudimosLeerTusRespuestasVolve }, { status: 400 })
       }
+      idsDeLaTarea = new Set(preguntas.map((p) => p.id))
       answers = recalculado.answers
       totalQuestions = recalculado.total
       correctAnswers = recalculado.correctas
@@ -599,7 +603,7 @@ export async function POST(req: Request) {
       assignmentId,
       attemptNumber,
       ...(devolverCorreccion
-        ? { correccion: correccionPara(respuestasDelCliente, new Map((answers as { questionId: string; isCorrect?: boolean; gradingStatus?: string }[]).map((a) => [a.questionId, a.gradingStatus === 'ungraded' ? 'sin-calificar' : a.isCorrect ? 'bien' : 'mal'])), { nota: score, correctas: correctAnswers, total: totalQuestions, sinCalificar: ungradedAnswers }) }
+        ? { correccion: correccionPara(respuestasDelCliente, new Map((answers as { questionId: string; isCorrect?: boolean; gradingStatus?: string }[]).map((a) => [a.questionId, a.gradingStatus === 'ungraded' ? 'sin-calificar' : a.isCorrect ? 'bien' : 'mal'])), idsDeLaTarea, { nota: score, correctas: correctAnswers, total: totalQuestions, sinCalificar: ungradedAnswers }) }
         : {}),
       message: 'Resultado guardado exitosamente'
     })

@@ -56,6 +56,15 @@ describe('ResultsScreen · EQC1.10', () => {
     expect(aviso()).toBe('')
   })
 
+  it('la pregunta que el docente sacó mientras se rendía no se lista como error ni entra en «A reforzar»', () => {
+    m.estado = { tipo: 'guardado', quizAttemptId: 1, correccion: { nota: 10, correctas: 2, total: 2, sinCalificar: 0, preguntas: { b: 'bien', c: 'quitada' } } }
+    dibujar(respuestas, 'sacada')
+    expect(screen.getByText('2 de 2 correctas')).toBeTruthy()
+    expect(screen.queryByText('Pregunta c')).toBeNull()
+    expect(screen.queryByRole('button', { name: /1\s*incorrectas/i })).toBeNull()
+    expect(useAppStore.getState().userProgress.weakPoints).toEqual([])
+  })
+
   it('con la corrección: nota, encabezado y contadores del servidor, y se avisa una vez', () => {
     m.estado = { tipo: 'guardado', quizAttemptId: 1, correccion: CORRECCION }
     dibujar()

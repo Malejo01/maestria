@@ -140,9 +140,11 @@ export function ResultsScreen() {
   const correccion = config?.assignmentId && estadoDeGuardado?.tipo === 'guardado' ? estadoDeGuardado.correccion : undefined
   const results = useMemo(() => {
     if (!correccion) return locales
-    const corregidas = answers.map((a): Answer => {
+    const corregidas = answers.flatMap((a): Answer[] => {
       const quedo = correccion.preguntas[a.questionId]
-      return quedo ? { ...a, isCorrect: quedo === 'bien', gradingStatus: quedo === 'sin-calificar' ? 'ungraded' : 'graded' } : a
+      // La que el docente sacó mientras se rendía no contó: no se lista ni como bien ni como mal.
+      if (quedo === 'quitada') return []
+      return [quedo ? { ...a, isCorrect: quedo === 'bien', gradingStatus: quedo === 'sin-calificar' ? 'ungraded' : 'graded' } : a]
     })
     const graded = correccion.total - correccion.sinCalificar
     return {
