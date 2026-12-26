@@ -107,6 +107,14 @@ export interface TemaDeAlumno {
   origen?: OrigenDelTema | null
   /** EQC8.3: las mismas respuestas de `correctas` y `calificadas`, separadas por de dónde vinieron. Sólo para mostrar. */
   fuentes?: FuentesDelTema
+  /** EQC8.5: las mismas respuestas, por materia (el nombre del tema junta materias). No interviene en `estado`. */
+  porMateria?: CuentaDeMateria[]
+}
+
+export interface CuentaDeMateria {
+  materiaId: number
+  correctas: number
+  calificadas: number
 }
 
 export interface FuentesDelTema {
@@ -116,7 +124,7 @@ export interface FuentesDelTema {
   practica: { correctas: number; calificadas: number }
 }
 
-export function armarTemas(filas: { tema: string; correctas: number; calificadas: number; origen?: OrigenDelTema | null; fuentes?: FuentesDelTema }[]): TemaDeAlumno[] {
+export function armarTemas(filas: { tema: string; correctas: number; calificadas: number; origen?: OrigenDelTema | null; fuentes?: FuentesDelTema; porMateria?: CuentaDeMateria[] }[]): TemaDeAlumno[] {
   return filas
     .map((fila) => ({ ...fila, estado: estadoDeTema(fila.correctas, fila.calificadas) }))
     .sort((a, b) => a.tema.localeCompare(b.tema, 'es'))
@@ -128,6 +136,8 @@ export interface IntentoParaTemas {
   assignmentId: number | null
   /** EQC8.3: la asignación es de un diagnóstico (sólo para mostrar de dónde sale). */
   diagnostico?: boolean
+  /** EQC8.5: la materia del grupo donde se respondió. */
+  materiaId?: number
   /** AAAA-MM-DD (hora de Buenos Aires) en que se terminó. */
   dia: string
   /** `quiz_attempts.topics`. */
@@ -155,6 +165,7 @@ export function intentoDesdeFila(fila: Record<string, unknown>): IntentoParaTema
     userId: String(fila.user_id),
     assignmentId: fila.assignment_id === null || fila.assignment_id === undefined ? null : Number(fila.assignment_id),
     diagnostico: fila.es_diagnostico === true,
+    materiaId: fila.materia_id == null ? undefined : Number(fila.materia_id),
     dia: String(fila.dia ?? '').slice(0, 10),
     temas: Array.isArray(fila.topics) ? fila.topics.map(String) : [],
     correctas: Number(fila.correct_answers ?? 0),
@@ -263,8 +274,8 @@ export function dominioPorTema(
 export function temasDeIntentos(
   intentos: readonly IntentoParaTemas[],
   { sinRespaldo = false, conFuentes = false }: { sinRespaldo?: boolean; conFuentes?: boolean } = {},
-): Map<string, { tema: string; correctas: number; calificadas: number; origen: OrigenDelTema | null; fuentes?: FuentesDelTema }[]> {
-  type Acum = { tema: string; correctas: number; calificadas: number; fuentes: FuentesDelTema; tareas: Set<number>; practicas: number; fechas: Set<string> }
+): Map<string, { tema: string; correctas: number; calificadas: number; origen: OrigenDelTema | null; fuentes?: FuentesDelTema; porMateria?: CuentaDeMateria[] }[]> {
+  type Acum = { tema: string; correctas: number; calificadas: number; fuentes: FuentesDelTema; materias: Map<number, CuentaDeMateria>; tareas: Set<number>; practicas: number; fechas: Set<string> }
   const porAlumno = new Map<string, Map<string, Acum>>()
 
   for (const intento of intentos) {
@@ -282,6 +293,7 @@ export function temasDeIntentos(
         correctas: 0,
         calificadas: 0,
         fuentes: { diagnostico: { correctas: 0, calificadas: 0 }, tareas: { correctas: 0, calificadas: 0 }, practica: { correctas: 0, calificadas: 0 } },
+        materias: new Map<number, CuentaDeMateria>(),
         tareas: new Set<number>(),
         practicas: 0,
         fechas: new Set<string>(),
@@ -292,6 +304,12 @@ export function temasDeIntentos(
       const fuente = intento.assignmentId === null ? acum.fuentes.practica : intento.diagnostico ? acum.fuentes.diagnostico : acum.fuentes.tareas
       fuente.correctas += aporte.correctas
       fuente.calificadas += aporte.calificadas
+      if (intento.materiaId !== undefined) {
+        const deLaMateria = acum.materias.get(intento.materiaId) ?? { materiaId: intento.materiaId, correctas: 0, calificadas: 0 }
+        deLaMateria.correctas += aporte.correctas
+        deLaMateria.calificadas += aporte.calificadas
+        acum.materias.set(intento.materiaId, deLaMateria)
+      }
       if (intento.assignmentId === null) acum.practicas += 1
       else acum.tareas.add(intento.assignmentId)
       if (intento.dia) acum.fechas.add(intento.dia)
@@ -308,6 +326,7 @@ export function temasDeIntentos(
         calificadas: a.calificadas,
         origen: armarOrigen({ tareas: a.tareas.size, practicas: a.practicas, fechas: [...a.fechas] }),
         ...(conFuentes ? { fuentes: a.fuentes } : {}),
+        ...(a.materias.size > 0 ? { porMateria: [...a.materias.values()] } : {}),
       })),
     ]),
   )
@@ -334,6 +353,27 @@ export function chipsDeFila(temas: TemaDeAlumno[]): TemaDeAlumno[] {
 /** El tema en el que peor le va, o null si no tiene ninguno flojo. */
 export function temaMasFlojoDe(temas: TemaDeAlumno[]): TemaDeAlumno | null {
   return temas.filter((tema) => tema.estado === 'flojo').sort((a, b) => proporcion(a) - proporcion(b))[0] ?? null
+}
+
+/** EQC8.5 · Los temas contando sólo lo respondido en una materia, con la misma regla de nivel. */
+export function temasDeMateria(temas: readonly TemaDeAlumno[], materiaId: number): TemaDeAlumno[] {
+  return temas.flatMap((tema) => {
+    const suya = tema.porMateria?.find((m) => m.materiaId === materiaId)
+    return suya ? [{ tema: tema.tema, correctas: suya.correctas, calificadas: suya.calificadas, estado: estadoDeTema(suya.correctas, suya.calificadas) }] : []
+  })
+}
+
+/** EQC8.5 · Los temas «Flojo» de cada materia, el peor arriba. */
+export function flojosPorMateria(temas: readonly TemaDeAlumno[], materias: readonly number[]): Record<number, string[]> {
+  return Object.fromEntries(
+    materias.map((id) => [
+      id,
+      temasDeMateria(temas, id)
+        .filter((t) => t.estado === 'flojo')
+        .sort((a, b) => proporcion(a) - proporcion(b) || a.tema.localeCompare(b.tema, 'es'))
+        .map((t) => t.tema),
+    ]),
+  )
 }
 
 /** Largo a partir del cual un nombre de tema se acorta para una fila o una frase. */
@@ -483,6 +523,8 @@ export interface FilaAlumno {
   materias: { id: number; nombre: string }[]
   chips: TemaDeAlumno[]
   temaMasFlojo: string | null
+  /** EQC8.5: los temas flojos de cada materia suya (para el calendario de exámenes). */
+  flojosPorMateria?: Record<number, string[]>
   ultimaVez: string | null
   intentos: number
   tareasEntregadas: number
@@ -710,6 +752,7 @@ export function armarFilas(
       materias,
       chips: chipsDeFila(temas),
       temaMasFlojo: temaMasFlojoDe(temas)?.tema ?? null,
+      flojosPorMateria: flojosPorMateria(temas, materias.map((m) => m.id)),
       ultimaVez: suActividad?.ultimaVez ?? null,
       intentos: suActividad?.intentos ?? 0,
       tareasEntregadas: suActividad?.tareasEntregadas ?? 0,

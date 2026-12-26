@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FeedbackButton } from './feedback-button'
 import { REPORTAR } from '@/lib/textos'
-import { anunciarCapa } from '@/lib/reserva-del-reporte'
+import { anunciarCapa, anunciarControlEnPantalla } from '@/lib/reserva-del-reporte'
 import { CLAVE_ALGO_NO_ANDUVO, EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA } from '@/lib/algo-no-anduvo'
 
 let reducido = false
@@ -459,5 +459,19 @@ describe('COM9g · el panel del reporte con la capa del cuestionario abierta', (
     })
     expect(panel().hasAttribute('aria-modal')).toBe(false)
     expect(document.querySelector('[inert]')).toBeNull()
+  })
+})
+
+describe('EQC8.5 · una pantalla con su propio control de reporte', () => {
+  it('mientras está montada no hay flotante; el pedido abre el panel sin volverlo modal', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    let soltar = () => {}
+    act(() => { soltar = anunciarControlEnPantalla() })
+    expect(document.querySelector('[data-recorrido="reportar"]')).toBeNull()
+    act(() => void window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_REPORTE, { detail: {} })))
+    expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBeNull()
+    act(() => soltar())
+    expect(document.querySelector('[data-recorrido="reportar"]')).not.toBeNull()
   })
 })

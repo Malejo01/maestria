@@ -98,3 +98,9 @@ describe('EQC8.2 · el papel dice lo mismo que la tarjeta', () => {
     expect(tareasParaImprimir([{ title: 'T', submittedCount: 0, pendingCount: 0, lateCount: 2 }], 2)).toEqual([['T', '2 entraron después del vencimiento.']])
   })
 })
+
+describe('EQC8.5 · el papel usa la cuenta de la tarjeta también sin nadie tarde', () => {
+  it('con la docente dentro de su grupo, «1 de 2» y no «1 de 3»', () => {
+    expect(tareasParaImprimir([{ title: 'T', submittedCount: 1, pendingCount: 1 }], 3)).toEqual([['T', '1 de 2']])
+  })
+})
