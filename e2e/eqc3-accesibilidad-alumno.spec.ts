@@ -135,8 +135,9 @@ test('la explicación y la revancha en una tarea: axe, y con Esc el foco vuelve 
   const explicar = capa.getByRole('button', { name: /^Explicar con IA/ }).first()
   await tabHasta(page, explicar, '«Explicar con IA»')
   await page.keyboard.press('Enter')
-  const ventana = page.getByRole('dialog').filter({ hasText: 'Explicación simulada' })
-  await expect(ventana).toBeVisible({ timeout: 30_000 })
+  // Por su nombre: la capa del cuestionario también es un diálogo, y puede mostrar el mismo texto.
+  const ventana = page.getByRole('dialog', { name: 'Tutoría Pedagógica IA' })
+  await expect(ventana.getByText(/Explicación simulada/)).toBeVisible({ timeout: 30_000 })
   await auditar(page, 'La explicación abierta')
   await page.keyboard.press('Escape')
   await expect(ventana).toHaveCount(0)
