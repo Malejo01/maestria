@@ -109,7 +109,7 @@ for (const ancho of [1280, 390]) {
         await page.goto(`/teacher/grupos/${grupoId}?pestaña=tareas&tarea=${asignacionId}`)
 
         const seccion = page.locator('section[aria-labelledby^="mas-erradas-"]')
-        await expect(seccion.getByRole('heading', { level: 4, name: T.titulo })).toBeVisible({ timeout: 60_000 })
+        await expect(seccion.getByRole('heading', { level: 3, name: T.titulo })).toBeVisible({ timeout: 60_000 })
         const item = seccion.getByRole('listitem').first()
         await expect(item).toContainText(PREGUNTAS[1].texto)
         await expect(item).toContainText(T.cuantos(2, 4))
