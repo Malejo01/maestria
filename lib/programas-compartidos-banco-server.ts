@@ -677,6 +677,7 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
         previousQuestions: previas.map((question) => ({ question })),
         questionCount: Math.min(50, Math.max(1, cantidad)),
         nivel: programa.nivel,
+        // L9-5: la invitada del portal genera sin grado y sin carrera. Ver lib/programas-compartidos-banco-paridad.test.ts.
         grado: programa.anio ? String(programa.anio) : undefined,
         carrera: programa.carrera,
         difficulty: 'intermedio',
