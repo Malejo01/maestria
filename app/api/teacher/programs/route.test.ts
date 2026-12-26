@@ -13,6 +13,7 @@ vi.mock('@/lib/subjects', () => ({ upsertTeacherSubject: vi.fn() }))
 vi.mock('@/lib/grado-server', () => ({ resolveGradoForNivel: async (_n: unknown, g: unknown) => g }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: vi.fn() }))
 
+import { olvidarLa051 } from '@/lib/preparacion-server'
 import { GET } from './route'
 
 const fila = (id: number, nombre: string, personal: boolean) => ({
@@ -47,5 +48,25 @@ describe('GET /api/teacher/programs', () => {
     const { programs } = (await res.json()) as { programs: { id: number }[] }
     expect(programs.map((p) => p.id)).toEqual([1])
     expect(consultas.filter((q) => q.includes('FROM teacher_programs')).every((q) => q.includes("->> 'personal'"))).toBe(true)
+  })
+})
+
+describe('EQC8.1 · GET /api/teacher/programs sin materias dice si se puede cargar un alumno igual', () => {
+  const conBase = (columna: unknown[]) =>
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('FROM users')) return [{ role: 'DOCENTE' }]
+      if (q.includes('information_schema')) return columna
+      return []
+    })
+  const pedir = async () => (await GET(new Request('http://localhost:3000/api/teacher/programs'))).json()
+
+  it('con la 051, hayLa051 true; sin ella, false', async () => {
+    olvidarLa051()
+    conBase([])
+    expect(await pedir()).toEqual({ programs: [], hayLa051: false })
+    conBase([{ 1: 1 }])
+    expect(await pedir()).toEqual({ programs: [], hayLa051: true })
+    olvidarLa051()
   })
 })

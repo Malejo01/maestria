@@ -183,8 +183,8 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
         migracionDeDebiles.current ??= (async () => {
           try {
             const viendo = await obtenerViewerId()
-            // Lo de quien está va primero: lo ajeno que espera a su dueño no le ocupa el tope de 100.
-            const delNavegador = [...conDuenio].sort((a, b) => Number(b.duenio === viendo) - Number(a.duenio === viendo)).slice(0, 100)
+            // Lo de quien está va primero: lo ajeno que espera a su dueño no le ocupa el tope de 100. Después, lo más nuevo.
+            const delNavegador = [...conDuenio].reverse().sort((a, b) => Number(b.duenio === viendo) - Number(a.duenio === viendo)).slice(0, 100)
             const migrado = await pedirJson<{ migrados: number; aceptados?: string[] }>('/api/student/a-reforzar', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },

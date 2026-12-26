@@ -19,6 +19,9 @@ import type {
   UserRole,
 } from './types'
 
+/** EQC6.6 · En un aparato del aula los temas de quien no vuelve se juntan: quedan los más nuevos. */
+export const MAX_DEBILES_GUARDADOS = 200
+
 /** EQC6.5 · Cómo se nombra un tema de «A reforzar» guardado en el aparato. */
 type ClaveDeDebil = { topic: string; duenio?: string }
 
@@ -104,10 +107,9 @@ interface AppState {
   setUserProfile: (profile: UserProfile | null) => void
   setUserRole: (role: UserRole) => void
   setTeacherPrograms: (programs: TeacherProgram[]) => void
-  /** P7: ya están en la base; el navegador deja de guardarlos. */
-  /** EQC6.5 · Lo que ya entró a la base sale del aparato. */
   /** EQC6.6 · Lo que no tiene dueño no va a salir nunca del aparato. */
   descartarSinDuenio: () => void
+  /** EQC6.5 · Lo que ya entró a la base sale del aparato. */
   quitarDebiles: (enviados: ClaveDeDebil[]) => void
   /** EQC6.6 · Entra otra persona en el aparato: queda solo lo que sin subir tiene dueño. */
   olvidarAQuienEstaba: () => void
@@ -424,7 +426,7 @@ export const useAppStore = create<AppState>()(
         return {
           userProgress: {
             ...state.userProgress,
-            weakPoints: [...state.userProgress.weakPoints, { topic, topicName, subject, count: 1, nivel, grado, misconceptionType, ...(duenio ? { duenio } : {}) }]
+            weakPoints: [...state.userProgress.weakPoints, { topic, topicName, subject, count: 1, nivel, grado, misconceptionType, ...(duenio ? { duenio } : {}) }].slice(-MAX_DEBILES_GUARDADOS)
           }
         }
       }),

@@ -843,6 +843,11 @@ export const FICHA_ALUMNO = {
     empiezaFlojo: (correctas: number, calificadas: number) => `Empieza flojo · ${correctas} de ${calificadas} bien`,
     porcentaje: (p: number) => `${p} %`,
     grafico: 'Aciertos por tema',
+    /** EQC8.3 · Bajo cada tema, de qué respuestas sale el nivel. */
+    fuente: { diagnostico: 'Diagnóstico', tareas: 'Tareas', practica: 'Práctica' },
+    deUnTotal: (nombre: string, correctas: number, calificadas: number) => `${nombre} ${correctas} de ${calificadas}`,
+    deDondeSale: (partes: { nombre: string; correctas: number; calificadas: number }[]) =>
+      `De dónde sale: ${partes.map((p) => `en ${p.nombre.toLowerCase()}, ${p.correctas} de ${p.calificadas} bien`).join('; ')}.`,
     /** LS159 · A 390 los temas van plegados detrás de un resumen que se lee sin abrirlos. */
     resumen: (total: number, flojos: number, dominados: number) => {
       const partes = [`${total} ${total === 1 ? 'tema' : 'temas'}`]

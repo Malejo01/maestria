@@ -318,6 +318,8 @@ function AvisoVistaPrevia() {
   )
 }
 
+const ESPERA_DE_MATERIAS_MS = 4000
+
 /**
  * La acción del panel docente, siempre a mano: "+ Alumno". P5 (O13, propuesta
  * 2): mientras no tenga una materia, "+ Alumno" llevaba a "Primero armá tu
@@ -329,27 +331,40 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
   // Sin saber cuántas materias tiene, la etiqueta cambiaba sola («+ Grupo» → «+ Materia»):
   // se pide la cuenta una vez y, mientras llega, el botón ocupa su lugar sin mostrarse.
   const [sinRespuesta, setSinRespuesta] = useState(false)
+  // EQC8.1: sin materias, además hay que saber si la 051 corrió («+ Alumno» sigue); antes sólo se sabía pasando por Alumnos.
+  const [preguntado, setPreguntado] = useState(false)
+  const faltaSaber = materias === null || (materias === 0 && !hayLa051)
   useEffect(() => {
-    if (useAppStore.getState().materiasDelDocente !== null) return
+    if (!faltaSaber) return
     let vigente = true
+    // EQC8.1: si no contesta, el botón se muestra con lo que se sepa (una respuesta tardía igual se toma).
+    const reloj = setTimeout(() => setSinRespuesta(true), ESPERA_DE_MATERIAS_MS)
     void (async () => {
       try {
         // Lectura compartida: la misma URL que arma el panel sin filtros (urlDeMateriasDelDocente), así `fetchCompartido` los junta en un solo pedido.
-        const res = await pedirJson<{ programs?: unknown }>(urlDeMateriasDelDocente())
+        const res = await pedirJson<{ programs?: unknown; hayLa051?: unknown }>(urlDeMateriasDelDocente())
         if (!vigente) return
         if ('error' in res || !Array.isArray(res.data.programs)) setSinRespuesta(true)
-        else if (useAppStore.getState().materiasDelDocente === null) useAppStore.getState().setMateriasDelDocente(res.data.programs.length)
+        else {
+          if (res.data.hayLa051 === true) useAppStore.getState().setHayLa051DelDocente(true)
+          if (useAppStore.getState().materiasDelDocente === null) useAppStore.getState().setMateriasDelDocente(res.data.programs.length)
+          // Sólo vale como respuesta sobre «sin materias»: con materias no viene `hayLa051`.
+          setPreguntado(useAppStore.getState().materiasDelDocente === 0)
+        }
       } catch {
         if (vigente) setSinRespuesta(true)
+      } finally {
+        clearTimeout(reloj)
       }
     })()
     return () => {
+      clearTimeout(reloj)
       vigente = false
     }
-  }, [])
-  const esperando = materias === null && !sinRespuesta
+  }, [faltaSaber])
+  const esperando = faltaSaber && !sinRespuesta && (materias === null || !preguntado)
   const oculto = esperando ? 'invisible' : ''
-  if (accionDeLaBarraDocente(materias, hayLa051) === 'crearMateria') {
+  if (!esperando && accionDeLaBarraDocente(materias, hayLa051) === 'crearMateria') {
     return (
       <Boton asChild className="px-3 sm:px-4">
         <Link href="/teacher?seccion=materias&crear=materia">

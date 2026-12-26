@@ -46,7 +46,6 @@ type QuienEntra = NonNullable<VistaDelGrupo['viewer']>
 
 /** Lo que se espera a que salga lo pendiente antes de decir que no se pudo. */
 const ESPERA_DEL_ENVIO_MS = 10_000
-/** El progreso que el navegador guarda sin decir de quién es (lib/store.ts, `name` de `persist`). */
 /** EQC7.3 · Se cambió de persona: tras recargar, el foco va al nombre. */
 const ENFOCAR_EL_NOMBRE = 'maestria:enfocar-nombre'
 

@@ -105,9 +105,18 @@ export interface TemaDeAlumno {
   estado: EstadoTema
   /** AO3: de dónde salieron los datos (tareas y práctica). No interviene en el estado. */
   origen?: OrigenDelTema | null
+  /** EQC8.3: las mismas respuestas de `correctas` y `calificadas`, separadas por de dónde vinieron. Sólo para mostrar. */
+  fuentes?: FuentesDelTema
 }
 
-export function armarTemas(filas: { tema: string; correctas: number; calificadas: number; origen?: OrigenDelTema | null }[]): TemaDeAlumno[] {
+export interface FuentesDelTema {
+  diagnostico: { correctas: number; calificadas: number }
+  /** Lo que tenía asignación y no es diagnóstico. */
+  tareas: { correctas: number; calificadas: number }
+  practica: { correctas: number; calificadas: number }
+}
+
+export function armarTemas(filas: { tema: string; correctas: number; calificadas: number; origen?: OrigenDelTema | null; fuentes?: FuentesDelTema }[]): TemaDeAlumno[] {
   return filas
     .map((fila) => ({ ...fila, estado: estadoDeTema(fila.correctas, fila.calificadas) }))
     .sort((a, b) => a.tema.localeCompare(b.tema, 'es'))
@@ -117,6 +126,8 @@ export function armarTemas(filas: { tema: string; correctas: number; calificadas
 export interface IntentoParaTemas {
   userId: string
   assignmentId: number | null
+  /** EQC8.3: la asignación es de un diagnóstico (sólo para mostrar de dónde sale). */
+  diagnostico?: boolean
   /** AAAA-MM-DD (hora de Buenos Aires) en que se terminó. */
   dia: string
   /** `quiz_attempts.topics`. */
@@ -143,6 +154,7 @@ export function intentoDesdeFila(fila: Record<string, unknown>): IntentoParaTema
   return {
     userId: String(fila.user_id),
     assignmentId: fila.assignment_id === null || fila.assignment_id === undefined ? null : Number(fila.assignment_id),
+    diagnostico: fila.es_diagnostico === true,
     dia: String(fila.dia ?? '').slice(0, 10),
     temas: Array.isArray(fila.topics) ? fila.topics.map(String) : [],
     correctas: Number(fila.correct_answers ?? 0),
@@ -248,8 +260,11 @@ export function dominioPorTema(
  * tema estuvo elegido, como antes. Devuelve las filas por alumno, para `armarTemas`.
  * EQB8.1b · `sinRespaldo`: descarta los intentos viejos que no se pueden repartir por tema (cada tema recibiría el total del intento: no dice nada de ese tema).
  */
-export function temasDeIntentos(intentos: readonly IntentoParaTemas[], { sinRespaldo = false }: { sinRespaldo?: boolean } = {}): Map<string, { tema: string; correctas: number; calificadas: number; origen: OrigenDelTema | null }[]> {
-  type Acum = { tema: string; correctas: number; calificadas: number; tareas: Set<number>; practicas: number; fechas: Set<string> }
+export function temasDeIntentos(
+  intentos: readonly IntentoParaTemas[],
+  { sinRespaldo = false, conFuentes = false }: { sinRespaldo?: boolean; conFuentes?: boolean } = {},
+): Map<string, { tema: string; correctas: number; calificadas: number; origen: OrigenDelTema | null; fuentes?: FuentesDelTema }[]> {
+  type Acum = { tema: string; correctas: number; calificadas: number; fuentes: FuentesDelTema; tareas: Set<number>; practicas: number; fechas: Set<string> }
   const porAlumno = new Map<string, Map<string, Acum>>()
 
   for (const intento of intentos) {
@@ -262,10 +277,21 @@ export function temasDeIntentos(intentos: readonly IntentoParaTemas[], { sinResp
     const delAlumno = porAlumno.get(intento.userId) ?? new Map<string, Acum>()
     porAlumno.set(intento.userId, delAlumno)
     for (const [clave, nombre] of unicos) {
-      const acum = delAlumno.get(clave) ?? { tema: nombre, correctas: 0, calificadas: 0, tareas: new Set<number>(), practicas: 0, fechas: new Set<string>() }
+      const acum = delAlumno.get(clave) ?? {
+        tema: nombre,
+        correctas: 0,
+        calificadas: 0,
+        fuentes: { diagnostico: { correctas: 0, calificadas: 0 }, tareas: { correctas: 0, calificadas: 0 }, practica: { correctas: 0, calificadas: 0 } },
+        tareas: new Set<number>(),
+        practicas: 0,
+        fechas: new Set<string>(),
+      }
       const aporte = reparto.get(clave) ?? { correctas: 0, calificadas: 0 }
       acum.correctas += aporte.correctas
       acum.calificadas += aporte.calificadas
+      const fuente = intento.assignmentId === null ? acum.fuentes.practica : intento.diagnostico ? acum.fuentes.diagnostico : acum.fuentes.tareas
+      fuente.correctas += aporte.correctas
+      fuente.calificadas += aporte.calificadas
       if (intento.assignmentId === null) acum.practicas += 1
       else acum.tareas.add(intento.assignmentId)
       if (intento.dia) acum.fechas.add(intento.dia)
@@ -281,6 +307,7 @@ export function temasDeIntentos(intentos: readonly IntentoParaTemas[], { sinResp
         correctas: a.correctas,
         calificadas: a.calificadas,
         origen: armarOrigen({ tareas: a.tareas.size, practicas: a.practicas, fechas: [...a.fechas] }),
+        ...(conFuentes ? { fuentes: a.fuentes } : {}),
       })),
     ]),
   )
