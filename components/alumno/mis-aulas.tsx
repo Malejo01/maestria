@@ -12,7 +12,7 @@ import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
-import { AVISOS_DE_EXITO, ENTRADA, ERRORES, ETIQUETAS_ACCESIBLES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ENTRADA, ERRORES, ERRORES_API, ETIQUETAS_ACCESIBLES, GRUPO, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
@@ -325,7 +325,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             window.location.href = `/aula/${code}`
             return
           }
-          throw new Error(data?.error || 'No pudimos sumarte al aula')
+          throw new Error(data?.error || GRUPO.noPudimosSumarte)
         }
 
         toast({ title: AVISOS_DE_EXITO.unirseAlGrupo(data.classroomName) })
@@ -348,7 +348,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data?.error || 'No se pudo abrir el cuestionario')
+        throw new Error(data?.error || ERRORES_API.noPudimosAbrirLaTareaProba)
       }
 
       const assignment = data.assignment
@@ -381,7 +381,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       )
       setActiveView('quiz')
     } catch (error) {
-      toast({ title: 'No se pudo abrir', description: textoDelError(error, ERRORES.generico) })
+      toast({ title: T.noSeAbrio, description: textoDelError(error, ERRORES.generico) })
       // The state may have changed since the page loaded (deadline passed,
       // attempts spent) — refresh so the badge tells the truth.
       load()

@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { vocabularioDe } from '@/lib/textos'
+import { ERRORES_API, vocabularioDe } from '@/lib/textos'
 import { getViewer } from '@/lib/auth-session'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { captureRouteFailure } from '@/lib/observability'
@@ -55,7 +55,7 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
   const code = normalizeJoinCode(codigoCrudo)
 
   if (!isValidJoinCode(code)) {
-    return { ok: false, status: 400, error: 'El código tiene 6 caracteres.' }
+    return { ok: false, status: 400, error: ERRORES_API.elCodigoTiene6Caracteres }
   }
 
   try {
@@ -71,12 +71,12 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
     `
 
     if (rows.length === 0) {
-      return { ok: false, status: 404, error: 'No encontramos ningún grupo con ese código.' }
+      return { ok: false, status: 404, error: ERRORES_API.noEncontramosNingunGrupoConEse }
     }
 
     if (rows[0].status === 'closed') {
       // EQB31.1 · En un curso se lee «curso».
-      return { ok: false, status: 403, error: vocabularioDe(rows[0].modalidad as 'curso' | null)('Ese grupo está cerrado por el docente.') }
+      return { ok: false, status: 403, error: vocabularioDe(rows[0].modalidad as 'curso' | null)(ERRORES_API.eseGrupoEstaCerradoPorEl) }
     }
 
     const viewer = await getViewer()
@@ -109,7 +109,7 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
     return {
       ok: false,
       status: 500,
-      error: 'No se pudo buscar el aula',
+      error: ERRORES_API.noPudimosBuscarElGrupo,
     }
   }
 }
