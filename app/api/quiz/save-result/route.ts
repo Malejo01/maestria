@@ -23,6 +23,7 @@ import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
 import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { resultadoDelClienteValido, CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
+import type { CorreccionDelServidor } from '@/lib/types'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -35,6 +36,22 @@ function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
     duplicado: true,
     message: 'Resultado ya guardado',
   })
+}
+
+/** EQC1.10 · Las cifras guardadas y, de cada respuesta que llegó sin calificar, cómo quedó. Sin la clave (AL0). */
+function correccionPara(
+  delCliente: unknown,
+  guardadas: { questionId?: string; isCorrect?: boolean; gradingStatus?: string }[],
+  cifras: Omit<CorreccionDelServidor, 'preguntas'>,
+): CorreccionDelServidor {
+  const porId = new Map(guardadas.map((a) => [a.questionId, a]))
+  const preguntas: CorreccionDelServidor['preguntas'] = {}
+  for (const r of Array.isArray(delCliente) ? (delCliente as { questionId?: unknown; gradingStatus?: unknown }[]) : []) {
+    if (r?.gradingStatus !== 'ungraded' || typeof r.questionId !== 'string') continue
+    const guardada = porId.get(r.questionId)
+    if (guardada) preguntas[r.questionId] = guardada.gradingStatus === 'ungraded' ? 'sin-calificar' : guardada.isCorrect ? 'bien' : 'mal'
+  }
+  return { ...cifras, preguntas }
 }
 
 /**
@@ -53,12 +70,15 @@ interface AssignmentContextRow {
   /** L0 (028): leídas con to_jsonb, NULL sin la migración. */
   solo_user_id: string | null
   solo_invitacion_id: string | null
+  /** EQC1.10: 'diagnostico' o 'tarea' (también sin la 027). */
+  tipo: string
 }
 
 async function resolveAssignmentContext(userId: string, assignmentId: number) {
   const rows = (await sql`
     SELECT a.id, a.classroom_id, a.opens_at, a.due_at, a.max_attempts, c.status AS classroom_status,
-           to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+           to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
+           (SELECT COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') FROM teacher_quizzes q WHERE q.id = a.teacher_quiz_id) AS tipo
     FROM classroom_assignments a
     JOIN classrooms c ON c.id = a.classroom_id
     JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = ${userId} AND m.status = 'active'
@@ -108,7 +128,7 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
     return { error: ASSIGNMENT_STATE_LABEL[state], status: 403 as const }
   }
 
-  return { classroomId: Number(row.classroom_id), assignmentId, attemptNumber: attemptsUsed + 1 }
+  return { classroomId: Number(row.classroom_id), assignmentId, attemptNumber: attemptsUsed + 1, esTarea: row.tipo === 'tarea' }
 }
 
 export async function POST(req: Request) {
@@ -181,6 +201,8 @@ export async function POST(req: Request) {
     const rawPracticaExtraId = Number(body?.practicaExtraId)
     let practicaExtraId: number | null = esIdDeLaBase(rawPracticaExtraId) ? rawPracticaExtraId : null
     let attemptNumber: number | null = null
+    /** EQC1.10: una tarea que no es diagnóstico (AK) le devuelve al navegador lo que se guardó. */
+    let devolverCorreccion = false
 
     if (hasAssignment) {
       const context = await resolveAssignmentContext(userId, rawAssignmentId)
@@ -190,6 +212,8 @@ export async function POST(req: Request) {
       classroomId = context.classroomId
       assignmentId = context.assignmentId
       attemptNumber = context.attemptNumber
+      // Ante la duda, nada (AK): sólo si la base dice que es una tarea. La entrega de un diagnóstico recién cerrado vuelve sin `esTarea`.
+      devolverCorreccion = context.esTarea === true
     } else if (practicaExtraId) {
       // P4: una práctica extra de una tarea. No es un intento de la tarea
       // (assignment_id queda NULL): es práctica del grupo de esa tarea. Si la
@@ -527,6 +551,9 @@ export async function POST(req: Request) {
       classroomId,
       assignmentId,
       attemptNumber,
+      ...(devolverCorreccion
+        ? { correccion: correccionPara(respuestasDelCliente, answers, { nota: score, correctas: correctAnswers, total: totalQuestions, sinCalificar: ungradedAnswers }) }
+        : {}),
       message: 'Resultado guardado exitosamente'
     })
 

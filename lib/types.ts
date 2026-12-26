@@ -437,6 +437,18 @@ export type Answer =
   | CalculatedAnswer
   | EssayAnswer
 
+/**
+ * EQC1.10 · Lo que save-result guardó de una tarea (nunca de un diagnóstico), para que los resultados no digan otra cosa.
+ * `preguntas`: cómo quedó cada una que el navegador mandó sin calificar. Nunca lleva la respuesta correcta.
+ */
+export interface CorreccionDelServidor {
+  nota: number
+  correctas: number
+  total: number
+  sinCalificar: number
+  preguntas: Record<string, 'bien' | 'mal' | 'sin-calificar'>
+}
+
 export interface QuizResult {
   /**
    * Nota de 0 a 10 sobre las respuestas **corregidas**. Las que quedaron sin

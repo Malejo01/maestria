@@ -1,6 +1,7 @@
 import type { Almacen } from './borrador-cuestionario'
 import { CODIGO_SESION_VENCIDA } from './sesion-vencida'
 import { CODIGO_DE_OTRA_CUENTA } from './resultado-del-cliente'
+import type { CorreccionDelServidor } from './types'
 
 /**
  * M1 · El resultado terminado que todavía no llegó al servidor.
@@ -45,7 +46,7 @@ export interface Pendiente {
 
 export type EstadoDeGuardado =
   | { tipo: 'guardando' }
-  | { tipo: 'guardado'; quizAttemptId?: number }
+  | { tipo: 'guardado'; quizAttemptId?: number; correccion?: CorreccionDelServidor }
   | { tipo: 'sin-conexion' }
   /** LS479 · El servidor ya no conoce la sesión: el resultado sigue en el almacén y sale al volver a entrar. */
   | { tipo: 'sesion-vencida' }
@@ -93,12 +94,19 @@ export function nuevoClientAttemptId(): string {
  * sesión que ya no existe) no se arregla reintentando: se muestra el error.
  */
 export type Desenlace =
-  | { tipo: 'guardado'; quizAttemptId?: number }
+  | { tipo: 'guardado'; quizAttemptId?: number; correccion?: CorreccionDelServidor }
   | { tipo: 'reintentar' }
   | { tipo: 'sesion-vencida' }
   /** LS479b · 409: el pendiente es de otra cuenta; se conserva para su dueño. */
   | { tipo: 'de-otra-cuenta' }
   | { tipo: 'error'; mensaje: string }
+
+/** EQC1.10 · La corrección de una tarea, si vino entera. Sin ella, la pantalla queda con lo del navegador. */
+function leerCorreccion(dato: unknown): CorreccionDelServidor | null {
+  const c = dato as Partial<CorreccionDelServidor> | null | undefined
+  if (!c || typeof c.preguntas !== 'object' || !c.preguntas) return null
+  return [c.nota, c.correctas, c.total, c.sinCalificar].every((n) => Number.isFinite(n)) ? (c as CorreccionDelServidor) : null
+}
 
 export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendiente): Promise<Desenlace> {
   let respuesta: Response
@@ -112,9 +120,10 @@ export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendie
     return { tipo: 'reintentar' }
   }
   if (respuesta.ok) {
-    const datos = (await respuesta.json().catch(() => null)) as { quizAttemptId?: unknown } | null
+    const datos = (await respuesta.json().catch(() => null)) as { quizAttemptId?: unknown; correccion?: unknown } | null
     const id = Number(datos?.quizAttemptId)
-    return { tipo: 'guardado', ...(Number.isFinite(id) && id > 0 ? { quizAttemptId: id } : {}) }
+    const correccion = leerCorreccion(datos?.correccion)
+    return { tipo: 'guardado', ...(Number.isFinite(id) && id > 0 ? { quizAttemptId: id } : {}), ...(correccion ? { correccion } : {}) }
   }
   if (respuesta.status >= 500 || respuesta.status === 408 || respuesta.status === 429) return { tipo: 'reintentar' }
   const datos = (await respuesta.json().catch(() => null)) as { error?: unknown; codigo?: unknown } | null
@@ -313,7 +322,7 @@ export class ColaDeGuardado {
     this.cambiar(
       id,
       desenlace.tipo === 'guardado'
-        ? { tipo: 'guardado', ...(desenlace.quizAttemptId ? { quizAttemptId: desenlace.quizAttemptId } : {}) }
+        ? { tipo: 'guardado', ...(desenlace.quizAttemptId ? { quizAttemptId: desenlace.quizAttemptId } : {}), ...(desenlace.correccion ? { correccion: desenlace.correccion } : {}) }
         : { tipo: 'error', mensaje: desenlace.mensaje },
     )
   }

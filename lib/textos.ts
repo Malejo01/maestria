@@ -8406,6 +8406,8 @@ export const ELEGIR_TEMAS_DE_LA_MATERIA = {
 
 /** LS496 · La pantalla de resultados de un cuestionario. */
 export const PANTALLA_DE_RESULTADOS = {
+  /** EQC1.10 · Al guardar, el servidor corrigió lo que había quedado sin calificar. */
+  actualizado: (nota: string, porAhora: boolean) => `Al guardar corregimos lo que faltaba: tu nota${porAhora ? ' por ahora' : ''} es ${nota} de 10.`,
   correctasDeTotal: (correctas: number, total: number) => `${correctas} de ${total} correctas`,
   porcentajeDeAciertos: (porcentaje: number) => `${porcentaje}% de aciertos`,
   /** EQB33.1 · Con respuestas sin calificar, sobre cuántas se calcula. */
