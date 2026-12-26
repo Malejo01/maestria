@@ -6,6 +6,7 @@ const { refrescar } = vi.hoisted(() => ({ refrescar: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: refrescar }) }))
 
 import { BancoDelPrograma, type PropsDelBanco } from './banco-del-programa'
+import { formatearUsd } from '@/lib/gasto-ia'
 import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
 
 // Datos ficticios.
@@ -268,6 +269,91 @@ describe('BancoDelPrograma: reactivar una retirada (COM9d)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Reactivar la pregunta/ }))
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain(T.errores.reactivar))
     expect(refrescar).not.toHaveBeenCalled()
+  })
+})
+
+describe('BancoDelPrograma: el último lote y el que corre (L9-1)', () => {
+  const lote = { estado: 'fallido' as const, gastadoUsd: 0.12, preguntasNuevas: 0, empezadoEl: '2026-12-27T02:05:00.000Z' }
+
+  it('la unidad muestra estado, gastado y fecha en hora argentina; la que no tiene lote, nada', () => {
+    const { container } = render(<BancoDelPrograma {...base} lotes={{ 1: lote }} />)
+    const linea = container.querySelector('[data-unidad="1"] [data-ultimo-lote]') as HTMLElement
+    expect(linea.textContent).toBe(T.ultimoLote.linea('falló', 0, formatearUsd(0.12, 4), '26 dic · 23:05'))
+    expect(container.querySelector('[data-unidad="2"] [data-ultimo-lote]')).toBeNull()
+  })
+
+  it('con un lote corriendo dice desde cuándo, esconde «Armar banco» y ofrece volver a leer', () => {
+    render(<BancoDelPrograma {...base} corriendoDesde="2026-12-26T17:18:00.000Z" />)
+    expect(screen.queryByRole('button', { name: /Armar banco/ })).toBeNull()
+    expect(screen.getAllByText(T.ultimoLote.corriendo('14:18'))).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: T.ultimoLote.volverALeerDe(1) }))
+    expect(refrescar).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('BancoDelPrograma: un error que no mienta (L9-1)', () => {
+  const confirmar = () => {
+    fireEvent.click(screen.getByRole('button', { name: T.armarUnidad(1) }))
+    fireEvent.click(screen.getByRole('button', { name: T.dialogo.confirmar }))
+  }
+
+  it.each([
+    ['la red se cae', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['500', async () => new Response(JSON.stringify({ error: T.errores.sinSaber, codigo: 'sin_saber' }), { status: 500 })],
+    ['504 con HTML', async () => new Response('<html>timeout</html>', { status: 504 })],
+    ['200 que no es JSON', async () => new Response('<html></html>', { status: 200 })],
+  ])('%s: avisa que puede haber gastado, cierra el diálogo y vuelve a leer', async (_nombre, responder) => {
+    fetchEspiado.mockImplementationOnce(responder)
+    render(<BancoDelPrograma {...base} />)
+    confirmar()
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(T.errores.sinSaber))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(refrescar).toHaveBeenCalledTimes(1)
+  })
+
+  it('un 400 sigue diciendo lo de hoy, sin refrescar', async () => {
+    fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ error: T.errores.generico }), { status: 400 }))
+    render(<BancoDelPrograma {...base} />)
+    confirmar()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(T.errores.generico))
+    expect(refrescar).not.toHaveBeenCalled()
+  })
+})
+
+describe('BancoDelPrograma: el margen del día (L9-2)', () => {
+  const abrir = () => fireEvent.click(screen.getByRole('button', { name: T.armarUnidad(1) }))
+
+  it('con margen: el tope diario, lo que quedaría en el peor caso y el botón de confirmar', () => {
+    render(<BancoDelPrograma {...base} topeDiarioUsd={15} />)
+    abrir()
+    const dialogo = screen.getByRole('alertdialog')
+    expect(within(dialogo).getByText(T.dialogo.topeDiario(formatearUsd(15, 4)))).toBeTruthy()
+    expect(within(dialogo).getByText(T.dialogo.quedaria(formatearUsd(13.25, 4)))).toBeTruthy()
+    expect(within(dialogo).getByRole('button', { name: T.dialogo.confirmar })).toBeTruthy()
+  })
+
+  it('sin margen: lo explica y no ofrece confirmar', () => {
+    render(<BancoDelPrograma {...base} topeDiarioUsd={1.5} />)
+    abrir()
+    const dialogo = screen.getByRole('alertdialog')
+    expect(within(dialogo).getByText(T.errores.sinMargen(formatearUsd(1.25, 4), formatearUsd(1.5, 4), formatearUsd(0.5, 4)))).toBeTruthy()
+    expect(within(dialogo).queryByRole('button', { name: T.dialogo.confirmar })).toBeNull()
+    expect(refrescar).not.toHaveBeenCalled()
+    fireEvent.click(within(dialogo).getByRole('button', { name: T.dialogo.cancelar }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(fetchEspiado).not.toHaveBeenCalled()
+    // Al cerrarlo vuelve a leer: el gasto de 24 h pudo haber bajado.
+    expect(refrescar).toHaveBeenCalledTimes(1)
+  })
+
+  it('si el servidor responde «sin_margen», cierra, avisa y vuelve a leer', async () => {
+    const texto = T.errores.sinMargen('USD 14,9000', 'USD 15,0000', 'USD 0,5000')
+    fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ error: texto, codigo: 'sin_margen' }), { status: 409 }))
+    render(<BancoDelPrograma {...base} />)
+    abrir()
+    fireEvent.click(screen.getByRole('button', { name: T.dialogo.confirmar }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(texto))
+    expect(refrescar).toHaveBeenCalledTimes(1)
   })
 })
 

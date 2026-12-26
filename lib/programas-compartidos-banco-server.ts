@@ -410,13 +410,73 @@ export function rescatarLotesColgados(programaId: number): Promise<number> {
   })
 }
 
-/** Los costos medidos (CX4, una lectura de solo lectura) o, sin filas, los de la tarifa marcados «sin medir». */
+export interface UltimoLote {
+  /** `claveDeTema` del nombre de la unidad; `null` si el lote fue del programa entero. */
+  unidadClave: string | null
+  /** `corriendo` solo si todavía puede estar andando; un `corriendo` viejo se lee como `fallido` (lo que haría el rescate). */
+  estado: 'corriendo' | EstadoDelLote
+  gastadoUsd: number
+  preguntasNuevas: number
+  empezadoEl: string
+  terminadoEl: string | null
+}
+
+/**
+ * L9-1 · El último lote de cada unidad. Un lote que se rescató (o sigue abierto) tiene `gastado_usd = 0` aunque haya gastado: en
+ * ese caso se suma `ai_usage_log` de quien lo pidió, desde que empezó hasta que se cerró, con dos límites: los minutos del rescate
+ * (el rescate puede llegar horas después) y el siguiente lote de la misma persona que haya empezado con éste ya muerto (la ruta
+ * corta a los 300 s). `pedido_por` se usa solo para ese cruce: no sale de la consulta.
+ */
+export function ultimosLotesDelPrograma(programaId: number): Promise<UltimoLote[]> {
+  return conValvula('ultimosLotesDelPrograma', [], async () => {
+    const filas = (await sql`
+      SELECT u.unidad_clave, u.estado, u.preguntas_nuevas, u.empezado_el, u.terminado_el,
+             (u.estado = 'corriendo' AND u.empezado_el >= NOW() - make_interval(mins => ${MINUTOS_PARA_RESCATAR_UN_LOTE})) AS vigente,
+             (CASE WHEN u.estado IN ('corriendo', 'fallido') AND u.gastado_usd = 0 THEN (
+                SELECT COALESCE(SUM(a.estimated_cost_usd), 0)
+                FROM ai_usage_log a
+                WHERE a.endpoint = 'banco_programa' AND a.user_id = u.pedido_por
+                  AND a.created_at >= u.empezado_el
+                  AND a.created_at <= LEAST(
+                    u.terminado_el,
+                    u.empezado_el + make_interval(mins => ${MINUTOS_PARA_RESCATAR_UN_LOTE}),
+                    (SELECT MIN(n.empezado_el) FROM banco_programa_lotes n WHERE n.pedido_por = u.pedido_por AND n.empezado_el >= u.empezado_el + make_interval(secs => 300))
+                  )
+              ) ELSE u.gastado_usd END)::float8 AS gastado
+      FROM (
+        SELECT DISTINCT ON (unidad_clave) unidad_clave, estado, pedido_por, gastado_usd, preguntas_nuevas, empezado_el, terminado_el
+        FROM banco_programa_lotes
+        WHERE programa_id = ${programaId}
+        ORDER BY unidad_clave, empezado_el DESC, id DESC
+      ) AS u
+    `) as { unidad_clave: string | null; estado: UltimoLote['estado']; preguntas_nuevas: number; empezado_el: string | Date; terminado_el: string | Date | null; vigente: boolean; gastado: number }[]
+    return filas.map((f) => ({
+      unidadClave: f.unidad_clave,
+      estado: f.estado === 'corriendo' && !f.vigente ? 'fallido' : f.estado,
+      gastadoUsd: Number(f.gastado),
+      preguntasNuevas: Number(f.preguntas_nuevas),
+      empezadoEl: new Date(f.empezado_el).toISOString(),
+      terminadoEl: f.terminado_el ? new Date(f.terminado_el).toISOString() : null,
+    }))
+  })
+}
+
+/**
+ * Los costos medidos (CX4, una lectura de solo lectura) o, sin filas, los de la tarifa marcados «sin medir».
+ * L9-2: el costo por llamada sale solo de las filas de los modelos DEL LOTE; si a la generación o al verificador les falta, va la tarifa.
+ */
 export async function costosDelBanco(modelos: { generacion: string; verificador: string }): Promise<CostosDelBanco> {
-  const { CONSULTA_DE_COSTOS, costosDeFilas } = await import('@/lib/capacidad-del-piloto')
+  const { CONSULTA_DE_COSTOS, costosDeFilas, ENDPOINT_DE_CUESTIONARIOS, ENDPOINT_DE_GENERACION, ENDPOINT_DEL_VERIFICADOR } = await import('@/lib/capacidad-del-piloto')
   try {
     const filas = (await sql.query(CONSULTA_DE_COSTOS, [90])) as Parameters<typeof costosDeFilas>[0]
-    const medidos = costosDeFilas(filas)
-    if (medidos) return medidos
+    const delLote = filas.filter((f) => f.model === (f.endpoint === ENDPOINT_DEL_VERIFICADOR ? modelos.verificador : modelos.generacion))
+    const medidos = delLote.some((f) => f.endpoint === ENDPOINT_DEL_VERIFICADOR) ? costosDeFilas(delLote) : null
+    if (medidos) {
+      // El precio por llamada es el del modelo del lote; cuántas verificaciones van por generación no depende del modelo y sale de
+      // todas las filas (con las filtradas, tras cambiar un solo modelo se dividirían períodos distintos). Hay generaciones: si no, `medidos` es null.
+      const llamadas = (...endpoints: string[]) => filas.filter((f) => endpoints.includes(f.endpoint)).reduce((s, f) => s + f.llamadas, 0)
+      return { ...medidos, verificacionesPorGeneracion: llamadas(ENDPOINT_DEL_VERIFICADOR) / llamadas(ENDPOINT_DE_GENERACION, ENDPOINT_DE_CUESTIONARIOS) }
+    }
   } catch {
     // Sin lectura se cae a la tarifa: el estimado queda «sin medir».
   }

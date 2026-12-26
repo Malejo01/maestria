@@ -8889,6 +8889,10 @@ export const BANCO_DEL_PROGRAMA = {
     sinMedir: 'Todavía no hay uso medido: el estimado sale de la tarifa con tokens supuestos.',
     tope: (monto: string) => `Tope de este lote: ${monto}. Cuando se llegue a ese monto, se frena: las preguntas que ya se generaron quedan guardadas.`,
     gastadoHoy: (monto: string) => `Gastado hoy en todo el proyecto: ${monto}.`,
+    // Borrador (L9): para que Mauro lo apruebe.
+    topeDiario: (monto: string) => `Tope de IA de todo el proyecto en 24 horas: ${monto}.`,
+    // Borrador (L9): para que Mauro lo apruebe.
+    quedaria: (monto: string) => `Si este lote llega a su tope, quedan ${monto} para el resto de las 24 horas.`,
     confirmar: 'Confirmar y armar',
     cancelar: 'Cancelar',
     armando: 'Armando…',
@@ -8899,8 +8903,21 @@ export const BANCO_DEL_PROGRAMA = {
       `El lote se cortó: ${contar(nuevas, 'pregunta nueva', 'preguntas nuevas')}. Gastado: ${gastado}. ${faltan === 1 ? 'Falta 1 pregunta' : `Faltan ${faltan} preguntas`}: podés volver a armar la unidad.`,
     fallido: 'El lote falló. Lo que ya entró quedó guardado; revisá el stock antes de volver a armar.',
   },
+  // Borrador (L9): para que Mauro lo apruebe.
+  ultimoLote: {
+    linea: (estado: string, nuevas: number, gastado: string, cuando: string) => `Último lote: ${estado} · ${contar(nuevas, 'pregunta nueva', 'preguntas nuevas')} · gastado ${gastado} · ${cuando}`,
+    estados: { corriendo: 'corriendo', terminado: 'terminado', cortado: 'cortado', fallido: 'falló' },
+    corriendo: (hora: string) => `Hay un lote corriendo desde las ${hora}. Hasta que termine no se puede armar otro.`,
+    volverALeer: 'Volver a leer',
+    volverALeerDe: (numero: number) => `Volver a leer el estado del lote (unidad ${numero})`,
+  },
   errores: {
     generico: 'No se pudo armar el banco. No se confirmó ningún gasto.',
+    // Borrador (L9): para que Mauro lo apruebe.
+    sinSaber: 'No sabemos cómo terminó el lote: puede haber gastado. Mirá el último lote antes de volver a armar.',
+    // Borrador (L9): para que Mauro lo apruebe.
+    sinMargen: (gastado: string, diario: string, lote: string) =>
+      `No hay margen: en las últimas 24 horas ya se gastaron ${gastado} de ${diario} y este lote puede gastar hasta ${lote}. Armalo más tarde o subí AI_DAILY_BUDGET_USD por un rato.`,
     yaCorriendo: 'Ya hay un lote corriendo para este programa. Esperá a que termine.',
     estimadoCambio: (monto: string) => `El estimado cambió: ahora es ${monto} en el caso caro. Volvé a abrir el armado para verlo antes de confirmar.`,
     sinPermiso: 'Solo el admin puede armar el banco.',
