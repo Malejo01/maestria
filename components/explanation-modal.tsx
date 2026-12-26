@@ -20,7 +20,7 @@ import { Sparkles, XCircle, CheckCircle2, Zap, Award } from 'lucide-react'
 import type { MultipleChoiceQuestion } from '@/lib/types'
 import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
-import { ESPERANDO, EXPLICACION_Y_REVANCHA as ER, TEXTOS_SUELTOS } from '@/lib/textos'
+import { ESPERANDO, EXPLICACION_Y_REVANCHA as ER, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
 
 interface ExplanationModalProps {
   open: boolean
@@ -188,8 +188,8 @@ export function ExplanationModal({
       // andaba. Si fue un corte del guard, su mensaje dice cómo seguir.
       const isCutoff = err instanceof Error && err.cause === 'cutoff'
       toast({
-        title: 'No pudimos armar la revancha',
-        description: isCutoff ? err.message : 'Probá de nuevo en un rato.',
+        title: VE.noSeArmoLaRevancha,
+        description: isCutoff ? err.message : VE.probaEnUnRato,
       })
     } finally {
       pidiendoRevancha.current = false
@@ -252,15 +252,15 @@ export function ExplanationModal({
               )}
             </div>
             {revanchaState === 'active' || revanchaState === 'success'
-              ? 'Modo revancha inmediata'
-              : 'Tutoría Pedagógica IA'}
+              ? VE.tituloRevancha
+              : VE.titulo}
           </DialogTitle>
           <DialogDescription className="text-xs text-texto-suave">
             {revanchaState === 'active'
-              ? 'Demostrá que superaste esta duda con una pregunta nueva'
+              ? VE.detalleRevancha
               : revanchaState === 'success'
-                ? 'Revancha superada'
-                : 'Análisis paso a paso del ejercicio según tu nivel'}
+                ? VE.revanchaSuperada
+                : VE.detalle}
           </DialogDescription>
         </DialogHeader>
 

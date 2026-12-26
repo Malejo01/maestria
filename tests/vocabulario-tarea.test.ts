@@ -20,6 +20,9 @@ const RAIZ = process.cwd()
 export const EXCEPCIONES_DE_TEXTOS: Record<string, string> = {
   'CUESTIONARIO_A_PANTALLA.etiqueta': 'Nombre accesible (aria-label) de la capa a pantalla completa donde el alumno resuelve; la docente solo la ve en vista previa.',
   'PORTAL_MATERIA.rehacerCuestionario': 'Botón de results-screen del invitado del portal (alumno): rehace el cuestionario que acaba de resolver.',
+  'PANTALLA_DE_RESULTADOS.excelente.subtitulo': 'Lo ve el alumno al terminar.',
+  'PANTALLA_DE_RESULTADOS.noSeArmoElNuevo': 'Lo ve el alumno al pedir otro desde los resultados.',
+  'DIALOGO_DE_ENFOQUE.titulo': 'El título por defecto del diálogo de enfoque: la docente abre el suyo con su título.',
   // Generar
   // EQB9.4b: lo que se comparte con el alumno vuelve a «cuestionario»; la docente tiene su clave `…Docente` / `generarLaTarea`.
   'TEXTOS_SUELTOS.generarCuestionario': 'Lo ve el alumno en la práctica libre (subject-content); la docente ve generarLaTarea.',

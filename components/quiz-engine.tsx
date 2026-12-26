@@ -4,7 +4,7 @@ import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cues
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS, VENTANA_DE_EXPLICACION as VE, BOTONES_DEL_CUESTIONARIO as BC } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
@@ -917,7 +917,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             subject: config.subjectName,
             topicId: currentQuestion.topic,
             topicName: currentQuestion.topicName,
-            misconceptionType: data.misconceptionType || 'Confusión conceptual',
+            misconceptionType: data.misconceptionType || VE.errorSinTipo,
             tip: data.tipText,
           }),
         }).catch((err) => console.warn('Could not auto-save tip:', err))
@@ -926,7 +926,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       // Cortada a propósito (cambió la pregunta): no es un error ni hay nada que mostrar.
       if (lectura.signal.aborted) return
       setExplanationStreaming(null)
-      setDetailedExplanation('No se pudo cargar la explicación. Por favor intentá de nuevo.')
+      setDetailedExplanation(VE.noSeCargo)
       setShowExplanationModal(true)
     } finally {
       if (!lectura.signal.aborted) setIsLoadingExplanation(false)
@@ -1048,7 +1048,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         <div className="px-4 pb-3">
           <span title={currentQuestion.topicName} className="nota font-semibold text-texto-suave tracking-wider">
             {isPreviewMode
-              ? `Previsualizacion - ${temaCortoParaAlumno(currentQuestion.topicName)}`
+              ? BC.previsualizacion(temaCortoParaAlumno(currentQuestion.topicName))
               : alFinal
                 ? `${config?.limiteMinutos ? SIMULACRO.etiqueta : DIAGNOSTICO.alumno.etiqueta} - ${temaCortoParaAlumno(currentQuestion.topicName)}`
                 : temaCortoParaAlumno(currentQuestion.topicName)}
@@ -1327,7 +1327,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   {isGradingShortAnswer ? (
                     <span className="flex items-center gap-2"><Cargando className="w-4 h-4" /> {ESPERANDO.corrigiendo}</span>
                   ) : (
-                    'Verificar'
+                    BC.verificar
                   )}
                 </Button>
               )}
@@ -1452,7 +1452,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               ) : alFinal ? (
                 isLastQuestion ? DIAGNOSTICO.alumno.terminar : DIAGNOSTICO.alumno.siguiente
               ) : (
-                'Verificar'
+                BC.verificar
               )}
             </Button>
           ) : (
@@ -1471,7 +1471,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   : ' bg-[var(--algebra)] hover:bg-[var(--algebra)]'
               )}
             >
-              <span className="break-words">{isLastQuestion ? 'Ver resultados' : 'Siguiente'}</span>
+              <span className="break-words">{isLastQuestion ? BC.verResultados : ME.siguiente}</span>
               <ChevronRight className="w-4 h-4 shrink-0" />
             </Button>
           )}
