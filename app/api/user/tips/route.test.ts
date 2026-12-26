@@ -92,3 +92,25 @@ describe('LS499 · POST /api/user/tips', () => {
     expect((await POST(post(apunte))).status).toBe(500)
   })
 })
+
+describe('EQC6.6 · POST /api/user/tips desde la pantalla de otra persona', () => {
+  it('409 antes de escribir', async () => {
+    const res = await POST(post({ ...apunte, duenio: 'guest_ana' }))
+    expect(res.status).toBe(409)
+    expect((await res.json()).codigo).toBe('resultado_de_otra_cuenta')
+    expect(consultas.filter((q) => /^INSERT/i.test(q.texto))).toEqual([])
+  })
+
+  it('el apunte propio entra, sin consultar de más', async () => {
+    base.filas = [{ id: 7 }]
+    expect((await POST(post({ ...apunte, duenio: 'alumna-1' }))).status).toBe(200)
+    expect(consultas).toHaveLength(1)
+    expect(consultas[0].texto).toMatch(/^INSERT/)
+  })
+
+  it('de un invitado que pasó a ser esta cuenta, también entra', async () => {
+    base.filas = [{ id: 7 }]
+    expect((await POST(post({ ...apunte, duenio: 'guest_viejo' }))).status).toBe(200)
+    expect(consultas.filter((q) => /^INSERT/i.test(q.texto))).toHaveLength(1)
+  })
+})

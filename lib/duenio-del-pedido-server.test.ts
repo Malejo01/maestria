@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({ sql: vi.fn(), capturar: vi.fn() }))
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.capturar }))
 
-import { esPantallaDeQuienPide, saberSiEsDeQuienPide } from './duenio-del-pedido-server'
+import { esPantallaDeQuienPide } from './duenio-del-pedido-server'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -42,13 +42,5 @@ describe('esPantallaDeQuienPide', () => {
     m.sql.mockRejectedValue(new Error('caída'))
     expect(await esPantallaDeQuienPide('viejo', 'yo')).toBe(false)
     expect(m.capturar).toHaveBeenCalledOnce()
-  })
-})
-
-describe('saberSiEsDeQuienPide (EQC6.5)', () => {
-  it('distingue «no es» de «no se pudo saber»', async () => {
-    expect(await saberSiEsDeQuienPide('otro', 'yo')).toBe(false)
-    m.sql.mockRejectedValue(new Error('x'))
-    expect(await saberSiEsDeQuienPide('otro', 'yo')).toBeNull()
   })
 })

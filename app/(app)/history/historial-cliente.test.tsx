@@ -892,28 +892,25 @@ describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode',
     useAppStore.setState({ userProgress: antes })
   })
 
-  it('EQC6.5: no sube lo sin dueño; lo ajeno queda en el aparato y no se le vuelve a mandar a la misma persona', async () => {
+  it('EQC6.5: borra lo sin dueño, y lo ajeno queda en el aparato sin marcas', async () => {
     const antes = useAppStore.getState().userProgress
     const tema = (topic: string, duenio?: string) => ({ topic, topicName: topic, subject: 'Álgebra', count: 1, ...(duenio ? { duenio } : {}) })
-    useAppStore.setState({ userProgress: { ...antes, weakPoints: [tema('viejo'), tema('deAna', 'ana'), tema('deBeto', 'beto')] } })
+    // Cien temas ajenos delante: lo propio entra igual en el primer envío.
+    const ajenos = Array.from({ length: 100 }, (_, i) => tema(`deAna${i}`, 'ana'))
+    useAppStore.setState({ userProgress: { ...antes, weakPoints: [tema('viejo'), ...ajenos, tema('deBeto', 'beto')] } })
     const enviados: string[][] = []
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       if (url.startsWith('/api/student/a-reforzar')) {
         enviados.push((JSON.parse(String(init?.body)).debiles as { topic: string }[]).map((d) => d.topic))
-        return new Response(JSON.stringify({ migrados: 1, aceptados: ['beto'], ajenos: ['ana'] }))
+        return new Response(JSON.stringify({ migrados: 1, aceptados: ['beto'] }))
       }
       return new Response(JSON.stringify({ attempts: [], mastery: [], totals: [] }))
     }))
-    const quedan = () => useAppStore.getState().userProgress.weakPoints.map((w) => w.topic)
     mira.id = 'beto'
     render(<HistoryPage />)
-    await waitFor(() => expect(quedan()).toEqual(['viejo', 'deAna']))
-    cleanup()
-    render(<HistoryPage />)
-    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
-    await act(vaciarPromesas)
-    expect(enviados).toEqual([['deAna', 'deBeto']])
-    expect(quedan()).toEqual(['viejo', 'deAna'])
+    await waitFor(() => expect(useAppStore.getState().userProgress.weakPoints).toEqual(ajenos))
+    expect(enviados[0]).toHaveLength(100)
+    expect(enviados[0][0]).toBe('deBeto')
     mira.id = null
     useAppStore.setState({ userProgress: antes })
   })

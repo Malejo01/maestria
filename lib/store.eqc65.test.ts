@@ -12,7 +12,7 @@ const sumar = (topic: string, duenio?: string) => useAppStore.getState().addWeak
 
 beforeEach(() => {
   m.viendo = 'ana'
-  useAppStore.getState().vaciarWeakPoints()
+  useAppStore.setState((s) => ({ userProgress: { ...s.userProgress, weakPoints: [] } }))
 })
 
 describe('EQC6.5 · el dueño de cada tema', () => {
@@ -46,14 +46,14 @@ describe('EQC6.5 · el dueño de cada tema', () => {
     expect(temas()).toEqual([])
   })
 
-  it('quita solo lo enviado y recuerda a quién no hay que volver a mandarle', () => {
+  it('quita solo lo enviado, y descarta lo que no tiene dueño (nunca va a salir del aparato)', () => {
     sumar('t1', 'ana')
     sumar('t1', 'beto')
     sumar('t2', 'ana')
-    useAppStore.getState().marcarDebilesAjenos([{ topic: 't1', duenio: 'ana' }], 'beto')
-    useAppStore.getState().marcarDebilesAjenos([{ topic: 't1', duenio: 'ana' }], 'beto')
+    m.viendo = null
+    sumar('t3')
     useAppStore.getState().quitarDebiles([{ topic: 't1', duenio: 'beto' }])
+    useAppStore.getState().descartarSinDuenio()
     expect(temas()).toEqual([['ana', 't1', 1], ['ana', 't2', 1]])
-    expect(useAppStore.getState().userProgress.weakPoints.map((w) => w.noEsDe)).toEqual([['beto'], undefined])
   })
 })

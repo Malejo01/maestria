@@ -946,6 +946,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, alSerOtraPersona }: {
             topicName: currentQuestion.topicName,
             misconceptionType: data.misconceptionType || VE.errorSinTipo,
             tip: data.tipText,
+            // EQC6.6: si ahora está otra persona, el servidor no lo anota (409) y acá no cambia nada.
+            duenio: config.duenio ?? viewerIdConocido() ?? undefined,
           }),
         }).catch((err) => console.warn('Could not auto-save tip:', err))
       }

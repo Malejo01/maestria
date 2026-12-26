@@ -21,7 +21,7 @@ import { cargarBorrador } from '@/lib/borrador-cuestionario'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
 
 const TITULO = 'Esta pantalla quedó de antes'
-const TEXTO = 'En este dispositivo ahora entró otra persona. Lo último que hiciste acá no se guardó.'
+const TEXTO = 'En este dispositivo ahora entró otra persona. Lo último que hiciste acá no se envió.'
 const pregunta = { id: 'q1', type: 'multiple_choice', topic: 't1', topicName: 'Fracciones', question: '¿Cuánto es 1/2 + 1/2?', explanation: '', options: ['cero', 'uno'] } as unknown as Question
 const tarea = { subject: 'mat', subjectName: 'Matemática', topics: [{ id: 't1', name: 'Fracciones' }], mode: 'practico', questionCount: 2, assignmentId: 12, classroomId: 4, correccionEnServidor: true, tipo: 'tarea', pistasEnTareas: true, duenio: 'guest_ana' } as unknown as QuizConfig
 const deOtra = () => new Response(JSON.stringify({ error: 'Ahora entró otra persona', codigo: 'resultado_de_otra_cuenta' }), { status: 409 })

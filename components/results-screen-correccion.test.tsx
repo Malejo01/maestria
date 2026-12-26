@@ -45,7 +45,7 @@ afterEach(() => {
   m.lanzar.mockClear()
   m.crear.mockClear()
   act(() => useAppStore.getState().resetQuiz())
-  act(() => useAppStore.getState().vaciarWeakPoints())
+  act(() => useAppStore.setState((s) => ({ userProgress: { ...s.userProgress, weakPoints: [] } })))
 })
 
 describe('ResultsScreen · EQC1.10', () => {

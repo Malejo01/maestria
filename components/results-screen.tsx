@@ -39,6 +39,7 @@ import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 import { useViewerId } from '@/hooks/use-viewer-id'
+import { viewerIdConocido } from '@/lib/viewer-cliente'
 import { CODIGO_TAREA_CAMBIADA, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
 import { EstadoDelGuardado } from './estado-del-guardado'
@@ -390,6 +391,8 @@ export function ResultsScreen() {
             topicName: answer.topicName,
             misconceptionType: data.misconceptionType || VE.errorSinTipo,
             tip: data.tipText,
+            // EQC6.6: si ahora está otra persona, el servidor no lo anota (409) y acá no cambia nada.
+            duenio: config.duenio ?? viewerIdConocido() ?? undefined,
           }),
         }).catch((err) => console.warn('Could not auto-save tip:', err))
       }

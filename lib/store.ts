@@ -105,10 +105,12 @@ interface AppState {
   setUserRole: (role: UserRole) => void
   setTeacherPrograms: (programs: TeacherProgram[]) => void
   /** P7: ya están en la base; el navegador deja de guardarlos. */
-  vaciarWeakPoints: () => void
   /** EQC6.5 · Lo que ya entró a la base sale del aparato. */
+  /** EQC6.6 · Lo que no tiene dueño no va a salir nunca del aparato. */
+  descartarSinDuenio: () => void
   quitarDebiles: (enviados: ClaveDeDebil[]) => void
-  marcarDebilesAjenos: (ajenos: ClaveDeDebil[], viendo: string) => void
+  /** EQC6.6 · Entra otra persona en el aparato: queda solo lo que sin subir tiene dueño. */
+  olvidarAQuienEstaba: () => void
   addTeacherProgram: (program: TeacherProgram) => void
   updateTeacherProgram: (programId: number, updates: Partial<TeacherProgram>) => void
   removeTeacherProgram: (programId: number) => void
@@ -442,6 +444,10 @@ export const useAppStore = create<AppState>()(
         }
       })),
       
+      descartarSinDuenio: () => set((state) => ({
+        userProgress: { ...state.userProgress, weakPoints: state.userProgress.weakPoints.filter(wp => wp.duenio) }
+      })),
+
       quitarDebiles: (enviados) => set((state) => ({
         userProgress: {
           ...state.userProgress,
@@ -449,15 +455,8 @@ export const useAppStore = create<AppState>()(
         }
       })),
 
-      marcarDebilesAjenos: (ajenos, viendo) => set((state) => ({
-        userProgress: {
-          ...state.userProgress,
-          weakPoints: state.userProgress.weakPoints.map(wp =>
-            !wp.noEsDe?.includes(viendo) && ajenos.some(a => a.topic === wp.topic && a.duenio === wp.duenio)
-              ? { ...wp, noEsDe: [...(wp.noEsDe ?? []), viendo] }
-              : wp
-          )
-        }
+      olvidarAQuienEstaba: () => set((state) => ({
+        userProgress: { ...initialProgress, weakPoints: state.userProgress.weakPoints.filter(wp => wp.duenio) }
       })),
 
       addUsedQuestionIds: (ids) => set((state) => ({
@@ -507,7 +506,6 @@ export const useAppStore = create<AppState>()(
 
       setTeacherPrograms: (programs) => set({ teacherPrograms: programs }),
 
-      vaciarWeakPoints: () => set((state) => ({ userProgress: { ...state.userProgress, weakPoints: [] } })),
 
       addTeacherProgram: (program) => set((state) => ({
         teacherPrograms: [program, ...state.teacherPrograms],

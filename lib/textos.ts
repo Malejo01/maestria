@@ -187,7 +187,7 @@ export const OTRA_PERSONA = {
 /** EQC7.3 · La pantalla quedó abierta y en el aparato ahora está otra persona. */
 export const PANTALLA_DE_ANTES = {
   titulo: 'Esta pantalla quedó de antes',
-  texto: 'En este dispositivo ahora entró otra persona. Lo último que hiciste acá no se guardó.',
+  texto: 'En este dispositivo ahora entró otra persona. Lo último que hiciste acá no se envió.',
   irAMisTareas: 'Ir a mis tareas',
 } as const
 
