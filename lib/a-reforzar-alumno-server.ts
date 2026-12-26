@@ -38,9 +38,6 @@ export const TIPO_DEL_NAVEGADOR = 'Error en la práctica'
 
 const texto = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
 
-/** EQC1.3 · Ids internos que versiones anteriores guardaban como materia: no son una materia y no entran. */
-const ID_INTERNO = /^(classroom|teacher|autodidacta)-\d+$/
-
 /** Lo que manda el navegador, validado: sólo materia, tema y (si hay) tipo y tip. Hasta 100. */
 export function debilesValidos(crudo: unknown): { subject: string; topic: string; topicName: string; tipo: string; tip: string }[] {
   if (!Array.isArray(crudo)) return []
@@ -49,7 +46,7 @@ export function debilesValidos(crudo: unknown): { subject: string; topic: string
     const v = d as Record<string, unknown>
     const subject = texto(v?.subject, 200)
     const topicName = texto(v?.topicName, 300) ?? texto(v?.topic, 300)
-    if (!subject || !topicName || ID_INTERNO.test(subject)) continue
+    if (!subject || !topicName) continue
     salida.push({
       subject,
       topicName,
@@ -62,13 +59,38 @@ export function debilesValidos(crudo: unknown): { subject: string; topic: string
 }
 
 /**
+ * EQC1.3 · Versiones anteriores guardaban en el navegador el id interno (`classroom-2`) en vez de la materia. Se cambia por su nombre
+ * solo si el grupo o la materia son de este alumno; `null` = no se sabe de qué materia es, y no entra. Un nombre común pasa tal cual.
+ */
+async function nombreDeLaMateria(userId: string, subject: string): Promise<string | null> {
+  if (subject.startsWith('repaso-')) return subject.slice('repaso-'.length) || null
+  if (subject === 'repaso' || /^teacher-\d+/.test(subject)) return null
+  const [, tipo, numero] = /^(classroom|autodidacta)-(\d{1,9})$/.exec(subject) ?? []
+  if (!tipo) return subject
+  const filas = (tipo === 'classroom'
+    ? await sql`
+        SELECT p.subject_name FROM classrooms c
+        JOIN teacher_programs p ON p.id = c.teacher_program_id
+        JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = ${userId}
+        WHERE c.id = ${Number(numero)} LIMIT 1
+      `
+    : await sql`SELECT subject_name FROM teacher_programs WHERE id = ${Number(numero)} AND user_id = ${userId} AND personal = TRUE`) as { subject_name: string }[]
+  return filas[0]?.subject_name ?? null
+}
+
+/**
  * P7 · Lo que tenía el navegador pasa a la base, como la racha en O4. Un tema
  * que la base ya conoce para ese alumno y esa materia (pendiente O superado)
  * no se toca: manda la base. Devuelve cuántos entraron.
  */
 export async function migrarDebilesDelNavegador(userId: string, crudo: unknown): Promise<number> {
   let migrados = 0
-  for (const d of debilesValidos(crudo)) {
+  const nombres = new Map<string, string | null>()
+  for (const v of debilesValidos(crudo)) {
+    if (!nombres.has(v.subject)) nombres.set(v.subject, await nombreDeLaMateria(userId, v.subject))
+    const subject = nombres.get(v.subject)
+    if (!subject) continue
+    const d = { ...v, subject }
     const filas = (await sql`
       INSERT INTO student_misconceptions (user_id, subject, topic_id, topic_name, misconception_type, tip)
       SELECT ${userId}, ${d.subject}, ${d.topic}, ${d.topicName}, ${d.tipo}, ${d.tip}

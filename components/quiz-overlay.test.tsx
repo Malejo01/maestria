@@ -59,6 +59,12 @@ describe('QuizOverlay · «A reforzar» al terminar (LS24, EQC1.3)', () => {
     nadaMasSeMueve()
   })
 
+  it('dos temas con el mismo nombre: si uno tuvo algo mal, el nombre no se saca', () => {
+    estado.currentQuiz = { ...quiz(), answers: [{ isCorrect: false, topic: 't1', topicName: 'Fracciones' }, { isCorrect: true, topic: 't2', topicName: 'Fracciones' }] }
+    render(<QuizOverlay />)
+    expect(acciones.removeWeakPoint.mock.calls).toEqual([['t2']])
+  })
+
   it('un tema con algo sin corregir no se agrega ni se saca: todavía no se sabe', () => {
     estado.currentQuiz = {
       ...quiz(),

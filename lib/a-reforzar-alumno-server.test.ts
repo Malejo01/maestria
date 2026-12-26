@@ -47,9 +47,24 @@ describe('lo que manda el navegador', () => {
     expect(debilesValidos(Array.from({ length: 300 }, (_, i) => ({ subject: 'M', topicName: `t${i}` })))).toHaveLength(100)
   })
 
-  it('EQC1.3: un id interno guardado como materia no entra; un nombre parecido sí', () => {
-    const materias = ['classroom-2', 'teacher-7', 'autodidacta-3', 'Matemática', 'Taller-2'].map((subject) => ({ subject, topicName: 'Tema' }))
-    expect(debilesValidos(materias).map((d) => d.subject)).toEqual(['Matemática', 'Taller-2'])
+  it('EQC1.3: cambia el id interno por la materia, solo si es de ese alumno; lo que no se sabe no entra', async () => {
+    responder = (texto) =>
+      texto.includes('INSERT') ? [{ id: 1 }] : texto.includes('FROM classrooms') ? [{ subject_name: 'Matemática' }] : []
+    const n = await migrarDebilesDelNavegador('sofia', [
+      { subject: 'classroom-2', topicName: 'Fracciones' },
+      { subject: 'classroom-2', topicName: 'Decimales' },
+      { subject: 'autodidacta-9', topicName: 'De otra persona' },
+      { subject: 'repaso', topicName: 'Sin materia' },
+      { subject: 'teacher-4', topicName: 'Vista previa' },
+      { subject: 'repaso-Lengua', topicName: 'Acentos' },
+      { subject: 'Taller-2', topicName: 'Un nombre parecido' },
+    ])
+    expect(n).toBe(4)
+    const insertadas = consultas.filter((c) => c.texto.includes('INSERT')).map((c) => c.valores[1])
+    expect(insertadas).toEqual(['Matemática', 'Matemática', 'Lengua', 'Taller-2'])
+    const lecturas = consultas.filter((c) => !c.texto.includes('INSERT'))
+    expect(lecturas).toHaveLength(2)
+    expect(lecturas.every((c) => c.valores.includes('sofia'))).toBe(true)
   })
 
   it('migra sólo lo que la base no conoce (manda la base), con el id del alumno', async () => {

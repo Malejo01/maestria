@@ -34,6 +34,18 @@ describe('finishQuiz · A reforzar (EQC1.3)', () => {
     expect(useAppStore.getState().userProgress).toMatchObject({ streak: 0, weakPoints: [{ topic: 't1', count: 1 }] })
   })
 
+  it('un error guardado antes con el id interno pasa a tener la materia', () => {
+    useAppStore.getState().addWeakPoint('t1', 'Tema t1', 'classroom-12')
+    useAppStore.getState().finishQuiz()
+    expect(useAppStore.getState().userProgress.weakPoints).toEqual([expect.objectContaining({ topic: 't1', subject: 'Matemática', count: 2 })])
+  })
+
+  it('el repaso general no inventa una materia', () => {
+    useAppStore.setState((s) => ({ currentQuiz: { ...s.currentQuiz, config: { ...config, subject: 'repaso', subjectName: 'Repaso del día' } } }))
+    useAppStore.getState().finishQuiz()
+    expect(useAppStore.getState().userProgress.weakPoints).toEqual([])
+  })
+
   it('una respuesta sin corregir no es un error', () => {
     useAppStore.getState().finishQuiz()
     expect(useAppStore.getState().userProgress.weakPoints.map((w) => w.topic)).not.toContain('t2')
