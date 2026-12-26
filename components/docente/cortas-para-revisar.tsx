@@ -323,7 +323,10 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
     if (id === null) return avisoRef.current?.focus()
     const tarjeta = tarjetas.current.get(id)
     const destino = tarjeta?.querySelector<HTMLElement>('[data-de-acuerdo-con-la-ia]:not([disabled])') ?? tarjeta?.querySelector<HTMLElement>('[data-guardar-revision]')
-    ;(destino ?? avisoRef.current)?.focus()
+    if (!destino) return avisoRef.current?.focus()
+    destino.focus()
+    // EQB40.3 · Al medio de la pantalla: el aviso «Listo», pegado arriba, no lo tapa. Sin animación.
+    destino.scrollIntoView?.({ block: 'center' })
   }, [cortas])
 
   const referenciar = (id: number) => (el: HTMLElement | null) => {

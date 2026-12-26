@@ -9181,8 +9181,30 @@ export const NOTA_PARCIAL_EN_DETALLE = {
   columnaDelPromedio: 'Por corregir en el promedio',
   /** EQB40.1b · Informe a la familia. */
   paraLaFamilia: (n: number) => `La nota puede cambiar: falta que su docente corrija ${n === 1 ? '1 respuesta' : `${n} respuestas`}.`,
+} as const
+
 /** EQB40.2 · Se quiso revisar la corta de alguien que la docente sacó del grupo. */
 export const CORTA_DE_QUIEN_SE_FUE = {
   grupo: (v: Vocabulario) => v('Este alumno ya no está en el grupo.'),
   particular: 'Este alumno ya no está.',
+} as const
+
+/** EQB40.3 · «Esta semana»: el link del curso cuando entregaron todos. */
+export const ESTA_SEMANA_SIN_FALTANTES = { verQuien: 'Ver quién la hizo' } as const
+
+/** EQB40.3 · «Mis tareas» del alumno, según cómo da clases su docente. */
+export const MIS_TAREAS_SEGUN_DOCENTE = {
+  practicarElTemario: {
+    curso: 'Cuando te mande una, aparece acá con la fecha. Mientras tanto podés practicar el temario de tu curso.',
+    particular: 'Cuando te mande una, aparece acá con la fecha. Mientras tanto podés practicar el temario de tu materia.',
+  },
+  /** Ya no está en ninguno porque su docente la quitó. */
+  sacada: {
+    curso: 'Tu docente te sacó del curso',
+    particular: 'Tu docente te sacó de la materia',
+    grupo: 'Tu docente te sacó del grupo',
+    detalle: 'Lo que hiciste quedó guardado. Si creés que es un error, hablale a tu docente.',
+  },
+  /** Sin ningún grupo no hay «otro»: el cuadro del código dice solo eso. */
+  sumarmeSinNada: { etiqueta: 'Sumarme con un código', boton: 'Entrar' },
 } as const

@@ -7,6 +7,8 @@ import { pendientesDeFila } from '@/lib/nota-parcial'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { abiertosDeLaColumna, abiertosVivos, filtrarUnidades } from '@/lib/practica-temas'
 
+const modalidadDe = (valor: unknown): 'curso' | 'particular' | null => (valor === 'curso' || valor === 'particular' ? valor : null)
+
 /**
  * Las aulas de un alumno, con el temario y las tareas en el estado que le
  * corresponde a él. Las usan la ruta GET /api/student/classrooms y la página
@@ -14,7 +16,7 @@ import { abiertosDeLaColumna, abiertosVivos, filtrarUnidades } from '@/lib/pract
  * Lanza si la base falla: quien llama decide qué hacer.
  */
 export async function aulasDelAlumno(viewer: Viewer) {
-  const classroomRows = (await sql`
+  const filas = (await sql`
     SELECT c.id,
            c.name,
            c.status,
@@ -31,18 +33,27 @@ export async function aulasDelAlumno(viewer: Viewer) {
            p.pedagogy_profile,
            COALESCE(t.name, 'Docente') AS teacher_name,
            -- EQB33.3: sin la 050 la columna no está y da NULL («grupo», como siempre).
-           to_jsonb(t) ->> 'modalidad' AS teacher_modalidad
+           to_jsonb(t) ->> 'modalidad' AS teacher_modalidad,
+           -- EQB40.3: con las quitadas, para poder decirle que la sacaron sin otra consulta.
+           m.status AS member_status
     FROM classroom_members m
     JOIN classrooms c ON c.id = m.classroom_id
     JOIN teacher_programs p ON p.id = c.teacher_program_id
     JOIN users t ON t.id = c.teacher_id
-    WHERE m.user_id = ${viewer.id} AND m.status = 'active'
+    WHERE m.user_id = ${viewer.id} AND m.status IN ('active', 'removed')
     ORDER BY m.joined_at DESC
   `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
+  // De acá en adelante, solo los grupos en los que sigue: de los otros no se lee ni se muestra nada.
+  const classroomRows = filas.filter((row) => row.member_status !== 'removed')
 
   if (classroomRows.length === 0) {
     // CD1: sin grupos también se dice quién mira: el vacío de «Mis tareas» ofrece el plan propio solo a una cuenta.
-    return { classrooms: [], viewer: { isGuest: viewer.isGuest, displayName: viewer.displayName } }
+    const quitada = filas[0]
+    return {
+      classrooms: [],
+      viewer: { isGuest: viewer.isGuest, displayName: viewer.displayName },
+      ...(quitada ? { sacada: { modalidad: modalidadDe(quitada.teacher_modalidad) } } : {}),
+    }
   }
 
   const classroomIds = classroomRows.map((row) => Number(row.id))
@@ -125,7 +136,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
       name: row.name,
       status: row.status,
       teacherName: row.teacher_name,
-      ...(row.teacher_modalidad === 'curso' ? { modalidadDocente: 'curso' as const } : {}),
+      ...(modalidadDe(row.teacher_modalidad) ? { modalidadDocente: modalidadDe(row.teacher_modalidad)! } : {}),
       subjectName: row.subject_name,
       nivel: row.nivel,
       grado: row.grado,
