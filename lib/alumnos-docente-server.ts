@@ -148,7 +148,8 @@ export async function leerTemas(teacherId: string, soloDe: string | null = null,
       AND (${entre ? [...entre] : null}::text[] IS NULL OR att.user_id = ANY(${entre ? [...entre] : null}::text[]))
   `) as Fila[]
 
-  const porAlumno = temasDeIntentos(filas.map(intentoDesdeFila))
+  // EQC8.3: de dónde sale cada tema sólo lo muestra la ficha (un alumno).
+  const porAlumno = temasDeIntentos(filas.map(intentoDesdeFila), { conFuentes: soloDe !== null })
   return new Map([...porAlumno].map(([userId, temas]) => [userId, armarTemas(temas)]))
 }
 

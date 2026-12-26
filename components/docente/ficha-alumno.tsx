@@ -684,6 +684,9 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
   // BM2e · Con menos respuestas que el mínimo para opinar, sólo «Sin datos»: un «0 %» al lado se contradice.
   const empiezaFlojo = tema.estado === 'sin_datos' && esEmpiezaFlojo(tema.correctas, tema.calificadas)
   const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO && !empiezaFlojo
+  const fuentes = (['tareas', 'practica'] as const)
+    .map((id) => ({ nombre: T.temas.fuente[id], correctas: tema.fuentes?.[id].correctas ?? 0, calificadas: tema.fuentes?.[id].calificadas ?? 0 }))
+    .filter((f) => f.calificadas > 0)
   return (
     <li>
       {/* En celular el resultado baja a su propio renglón; desde `sm` va
@@ -709,6 +712,12 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
           </span>
         )}
       </div>
+      {fuentes.length > 0 && (
+        <p className="nota mt-1 tabular-nums text-texto-suave" data-de-donde-sale>
+          <span aria-hidden="true">{fuentes.map((f) => T.temas.deUnTotal(f.nombre, f.correctas, f.calificadas)).join(' · ')}</span>
+          <span className="sr-only">{T.temas.deDondeSale(fuentes)}</span>
+        </p>
+      )}
       {!soloSinDatos && (
         <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
           <motion.div

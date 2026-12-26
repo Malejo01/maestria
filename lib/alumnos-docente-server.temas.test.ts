@@ -72,3 +72,36 @@ describe('leerTemas', () => {
     expect(texto).toMatch(/COUNT\(\*\)/)
   })
 })
+
+describe('EQC8.3 · de dónde sale el nivel (tareas y práctica)', () => {
+  const si = (n: number) => ({ t: 'Fracciones', c: true, n })
+  const no = (n: number) => ({ t: 'Fracciones', c: false, n })
+  const tema = async (filas: Record<string, unknown>[]) => {
+    m.filas = filas
+    return (await leerTemas('docente-1', 'a')).get('a')![0]
+  }
+  const sin = { t: 'Fracciones', c: null, n: 3 }
+
+  it('las dos cuentas suman las respuestas que cuentan para el nivel, sin las sin corregir', async () => {
+    const t = await tema([
+      intento(1, 'a', ['Fracciones'], [si(1), no(5), sin], { assignment_id: 4 }),
+      intento(2, 'a', ['Fracciones'], [si(8), no(1)]),
+    ])
+    expect(t.fuentes).toEqual({ tareas: { correctas: 1, calificadas: 6 }, practica: { correctas: 8, calificadas: 9 } })
+    expect([t.correctas, t.calificadas]).toEqual([9, 15])
+    expect(m.consultas).toHaveLength(1)
+  })
+
+  it('con una sola fuente, la otra queda en cero; un intento sin tema por respuesta reparte igual que el nivel', async () => {
+    const t = await tema([
+      intento(1, 'a', ['Fracciones'], [], { assignment_id: 4, correct_answers: 2, total_questions: 5, ungraded_answers: 1 }),
+    ])
+    expect(t.fuentes).toEqual({ tareas: { correctas: 2, calificadas: 4 }, practica: { correctas: 0, calificadas: 0 } })
+    expect([t.correctas, t.calificadas]).toEqual([2, 4])
+  })
+
+  it('la lista de Mis alumnos (todos) no las lleva', async () => {
+    m.filas = [intento(1, 'a', ['Fracciones'], [si(1)])]
+    expect((await leerTemas('docente-1')).get('a')![0]).not.toHaveProperty('fuentes')
+  })
+})
