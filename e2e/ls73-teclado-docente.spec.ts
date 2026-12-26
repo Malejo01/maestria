@@ -97,7 +97,7 @@ test.describe('LS73 teclado docente', () => {
     await page.goto('/teacher')
     await saltearPrimeraVez(page).catch(() => {})
     await expect(page.getByText('Esta semana').first()).toBeVisible({ timeout: 60_000 })
-    await tabHasta(page, /^Ver quién falta: E2E AZ 1\.º A/, '«Hoy» hasta la tarjeta de la tarea')
+    await tabHasta(page, /^Ver quién (falta|la hizo): E2E AZ 1\.º A/, '«Hoy» hasta la tarjeta de la tarea')
     await expect(page.locator(':focus')).toBeVisible()
     await expect(page.locator(':focus')).toHaveAttribute('href', /\/teacher\/grupos\/\d+/)
     await page.keyboard.press('Enter')

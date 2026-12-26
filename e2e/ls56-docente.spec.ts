@@ -112,6 +112,8 @@ for (const ancho of [390, 1280]) {
       await abrir.click()
       d = page.getByRole('dialog', { name: 'Crear materia' })
       await expect(d).toBeVisible()
+      // EQB29.3: lo escrito queda guardado en el dispositivo y se ofrece seguirlo; en blanco arranca con «Empezar de nuevo».
+      await d.getByRole('button', { name: 'Empezar de nuevo' }).click()
       await expect(d.getByRole('button', { name: /Nivel Secundario/ })).toHaveAttribute('aria-pressed', 'false')
       await expect((d.getByRole('button', { name: 'Continuar' })).first()).toHaveAttribute('aria-disabled', 'true')
       await expect(d.getByRole('textbox', { name: 'Nombre de la materia' })).toHaveCount(0)
@@ -144,6 +146,8 @@ for (const ancho of [390, 1280]) {
       await editar.click()
       d = page.getByRole('dialog', { name: 'Editar materia' })
       await expect(d).toBeVisible()
+      // EQB29.3: los cambios sin guardar se ofrecen; con «Empezar de nuevo» vuelve lo guardado.
+      await d.getByRole('button', { name: 'Empezar de nuevo' }).click()
       await pasoActual(d, ancho, 3, 'Temario')
       await d.getByRole('button', { name: 'Atrás' }).click()
       await expect(d.getByRole('textbox', { name: 'Nombre de la materia' })).toHaveValue(MATERIA_A)
@@ -212,7 +216,7 @@ for (const ancho of [390, 1280]) {
       page.on('request', (r) => { if (new URL(r.url()).pathname === '/api/auth/session') lecturas.push(r.url()) })
       await page.goto(`/aula/${codigoDelGrupo}`)
       await expect(page.getByRole('heading', { name: MATERIA_A })).toBeVisible({ timeout: 60_000 })
-      await expect(page.getByRole('button', { name: 'Entrar al grupo' })).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Entrar al (grupo|curso)$/ })).toBeVisible()
       await expect(page.getByText('Buscando el grupo…')).toHaveCount(0)
       await page.waitForTimeout(3000)
       expect(lecturas.length, `lecturas de sesión: ${lecturas.length}`).toBeLessThanOrEqual(2)

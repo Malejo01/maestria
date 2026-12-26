@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { alumnaNueva, borrarAlumnaNueva, capturarSinRecargar, DOCENTE, entrarComo } from './ayudas'
 import { carpetaDeCapturas } from './capturas'
+import { DIAS_EN_LA_CAMPANITA } from '../lib/novedades'
 
 /**
  * Ronda Y · Y3 — /novedades (pública) y la novedad en la campanita del docente
@@ -31,7 +32,10 @@ for (const [quien, ruta] of [
       else alumna = await alumnaNueva(page, 'nov')
       const { avisos } = (await (await page.request.get(ruta)).json()) as { avisos: { tipo: string; clave: string; titulo: string; href: string }[] }
       const novedades = avisos.filter((a) => a.tipo === 'novedad')
-      expect(novedades.filter((a) => a.clave === 'novedad|lo-nuevo-de-noviembre')).toHaveLength(1)
+      // La campanita muestra las de los últimos 30 días: la de noviembre (23/11) sale el 23/12 y desde ahí no tiene que estar.
+      const vigente = Date.now() <= Date.parse('2026-11-23T03:00:00.000Z') + DIAS_EN_LA_CAMPANITA * 86_400_000
+      expect(novedades.filter((a) => a.clave === 'novedad|lo-nuevo-de-noviembre')).toHaveLength(vigente ? 1 : 0)
+      if (!vigente) return
       expect(novedades[0]).toMatchObject({ titulo: 'Novedades de MaestrIA: Lo nuevo de noviembre', href: '/novedades/lo-nuevo-de-noviembre' })
     } finally {
       await borrarAlumnaNueva(alumna)

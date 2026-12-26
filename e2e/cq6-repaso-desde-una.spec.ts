@@ -147,7 +147,7 @@ for (const ancho of [1280, 390]) {
       await expect(page.getByRole('heading', { name: 'Revisá y aprobá (2)' })).toBeVisible({ timeout: 120_000 })
       await guardarYSeguir(page, 'Mandar la tarea')
       await page.getByRole('dialog', { name: 'Mandar la tarea' }).getByRole('button', { name: 'Mandar la tarea' }).click()
-      await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByText(/^La tarea ya está en (el (grupo|curso)|la materia)\.$/)).toBeVisible({ timeout: 60_000 })
 
       expect(pedidosIA).toBe(0)
       const sql = await sqlPromesa
