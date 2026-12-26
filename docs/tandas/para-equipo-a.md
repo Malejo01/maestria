@@ -50,3 +50,9 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 ## 9. Un error de ESLint en un test de «Me preparo solo»
 
 - `app/(app)/autodidacta/[id]/page.com6b.test.tsx:40`: `pregunta` se asigna y no se usa (`no-unused-vars`). Es el único error de ESLint del proyecto; no rompe tests ni build.
+
+## 10. Sin red, «Entrar con Google» saca de la app
+
+- **Dónde:** `components/portal/entrar-al-portal.tsx:94`, `components/portal/sumarse-al-curso.tsx:90`, `components/alumno/pases-del-instituto.tsx:69`, `components/autodidacta/guardar-progreso.tsx:36` y `:65`, `components/autodidacta/tope-del-basico.tsx:27` y `app/(publica)/preparar/entrar-con-google.tsx:41`.
+- **Qué pasa:** `signIn('google')` navega a `/api/auth/error` si no puede leer los proveedores, y el navegador muestra su página de error.
+- **Cómo se arregla:** B hizo `hooks/use-entrar-con-google.ts` (EQC8.5) y lo usa en el ingreso, el link del grupo y la barra. Alcanza con usarlo ahí.
