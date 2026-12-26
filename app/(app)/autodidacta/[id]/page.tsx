@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
+import { AnclaASeccion } from '@/components/sistema/ancla-a-seccion'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -702,7 +703,7 @@ export default function MateriaAutodidactaPage() {
                   {sinEvaluar > 0 && portal && (
                     <>
                       {T.sinDatosSinDiagnosticoPartes(todos.length - sinEvaluar, todos.length).antes}
-                      <a href="#diagnostico-opcional" className="font-semibold text-accion underline hover:text-accion-hover">{SIN_DIAGNOSTICO_ENLACE}</a>
+                      <AnclaASeccion destino="diagnostico-opcional" className="font-semibold text-accion underline hover:text-accion-hover">{SIN_DIAGNOSTICO_ENLACE}</AnclaASeccion>
                       {SIN_DIAGNOSTICO_DESPUES}
                     </>
                   )}
