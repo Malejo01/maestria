@@ -118,3 +118,11 @@ describe('LinkDeGrupo · EQC1.7', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/aulas'))
   })
 })
+
+describe('EQC7.2 · un nombre larguísimo sin espacios', () => {
+  it('en «Ya estás en el grupo» parte en renglones', () => {
+    const nombre = 'M'.repeat(60)
+    render(<LinkDeGrupo codigo="ABC234" inicial={vista({ yaEsta: true, viewer: { displayName: nombre, isGuest: true } })} />)
+    expect(screen.getByText(GRUPO.yaEstas.aviso(nombre)).className).toContain('[overflow-wrap:anywhere]')
+  })
+})

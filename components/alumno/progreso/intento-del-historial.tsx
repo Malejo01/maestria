@@ -18,9 +18,12 @@ const palabras = (texto: string) =>
  * EQC1.9 · El título de la tarjeta (la tarea, o «Práctica») y la materia para la línea chica; `null` si el título ya la
  * nombra. Sin `title` (el repaso de un intento suelto no lo trae) no se sabe qué fue: se llama como la materia.
  */
-function encabezado({ title, subject, assignment_id, tarea_quitada }: QuizAttempt): { titulo: string; materia: string | null } {
+function encabezado({ title, subject, topics, assignment_id, tarea_quitada }: QuizAttempt): { titulo: string; materia: string | null } {
   if (title === undefined) return { titulo: subject, materia: null }
-  const sinNombre = tarea_quitada ? MI_PROGRESO.tareaQuitada : assignment_id === null ? MI_PROGRESO.practica : MI_PROGRESO.tarea
+  // EQC7.2 · Una práctica dice de qué tema fue, con lo que ya viene en el intento.
+  const [tema, ...otros] = [...new Set((topics ?? []).map((t) => t.trim()).filter(Boolean))]
+  const practica = tema ? MI_PROGRESO.practicaDe(tema, otros.length) : MI_PROGRESO.practica
+  const sinNombre = tarea_quitada ? MI_PROGRESO.tareaQuitada : assignment_id === null ? practica : MI_PROGRESO.tarea
   const titulo = title?.trim() || sinNombre
   return { titulo, materia: palabras(titulo).includes(palabras(subject)) ? null : subject }
 }

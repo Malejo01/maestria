@@ -49,6 +49,7 @@ export function DominioPorTema({
       <h2 id="dominio-por-tema" className="cuerpo font-bold text-texto">
         {MI_PROGRESO.dominio}
       </h2>
+      <p className="nota -mt-2 text-texto-suave">{MI_PROGRESO.dominioDetalle}</p>
       {grupos.length === 0 && <p className="cuerpo-s text-texto-suave">{MI_PROGRESO.sinTemasEnLaMateria(filtro)}</p>}
       <div className="flex flex-col gap-3">
         {grupos.map(({ materia, temas: lista }, i) => {

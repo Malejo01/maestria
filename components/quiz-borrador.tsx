@@ -143,6 +143,8 @@ export function RetomarCuestionario({
   idDelDetalle,
   ademasTP = false,
   conReporte = false,
+  textoSalir,
+  onSalir,
   onSeguir,
   onEmpezarDeNuevo,
 }: {
@@ -155,6 +157,9 @@ export function RetomarCuestionario({
   ademasTP?: boolean
   /** EQC1.6: dentro de la capa del cuestionario (no hay botón flotante), el control de reporte va acá. */
   conReporte?: boolean
+  /** EQC7.2 · Con `onSalir`, un botón para irse sin seguir ni empezar (dentro de la capa del cuestionario). */
+  textoSalir?: string
+  onSalir?: () => void
   onSeguir: () => void
   onEmpezarDeNuevo: () => void
 }) {
@@ -176,6 +181,11 @@ export function RetomarCuestionario({
         <Boton variante="secundario" onClick={() => setConfirmando(true)} className="min-h-12 h-auto whitespace-normal">
           {T.empezarDeNuevo}
         </Boton>
+        {onSalir && (
+          <Boton variante="secundario" onClick={onSalir} className="min-h-12 h-auto whitespace-normal">
+            {textoSalir ?? T.salir}
+          </Boton>
+        )}
       </div>
 
       <Dialog open={confirmando} onOpenChange={setConfirmando}>

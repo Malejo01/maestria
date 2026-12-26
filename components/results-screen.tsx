@@ -719,7 +719,8 @@ export function ResultsScreen() {
           <p role="status" data-resultado-actualizado className="cuerpo-s mb-3 font-medium text-texto empty:mb-0">
             {cambioAlGuardar && !sinCorregir ? (faltaba ? PR.actualizado : PR.cambioAlGuardar)(notaSola(results.score), parcial) : null}
           </p>
-          {notaConColor && (
+          {/* EQC7.2: con el aviso de arriba, los adornos lo pisaban. */}
+          {notaConColor && !cambioAlGuardar && (
             <>
               <Sparkles className="absolute top-4 left-4 w-6 h-6 text-logrado/40" />
               <Sparkles className="absolute top-8 right-6 w-4 h-4 text-logrado/30" />

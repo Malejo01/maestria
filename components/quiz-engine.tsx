@@ -4,7 +4,7 @@ import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cues
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS, VENTANA_DE_EXPLICACION as VE, BOTONES_DEL_CUESTIONARIO as BC } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CUESTIONARIO_EMPEZADO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS, VENTANA_DE_EXPLICACION as VE, BOTONES_DEL_CUESTIONARIO as BC } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
@@ -136,7 +136,10 @@ export function QuizEngine() {
   const alFinal = currentQuiz.config?.devolucion === 'al_final' && !currentQuiz.config?.previewOnly
   const conAviso = alFinal && !empezo && currentIndex === 0 && currentQuiz.answers.length === 0
   // EQC5.1: en «retomar» y en el aviso, «atrás» sale (lo guardado queda). En las preguntas lo atiende `QuizQuestionRunner`.
-  useAtras(() => useAppStore.getState().setActiveView('dashboard'), Boolean(currentQuestion) && (porRetomar !== null || conAviso))
+  // EQC7.2: los botones de salida de esas dos pantallas hacen exactamente lo mismo.
+  const salirDeLaCapa = () => useAppStore.getState().setActiveView('dashboard')
+  const textoSalir = currentQuiz.config?.assignmentId ? CUESTIONARIO_EMPEZADO.volverAMisTareas : CUESTIONARIO_EMPEZADO.salir
+  useAtras(salirDeLaCapa, Boolean(currentQuestion) && (porRetomar !== null || conAviso))
 
   if (!currentQuestion) {
     return null
@@ -147,6 +150,8 @@ export function QuizEngine() {
       <RetomarCuestionario
         borrador={porRetomar}
         conReporte
+        textoSalir={textoSalir}
+        onSalir={salirDeLaCapa}
         onSeguir={() => retomar(porRetomar, questions)}
         onEmpezarDeNuevo={() => {
           descartar(porRetomar)
@@ -160,7 +165,11 @@ export function QuizEngine() {
     const limite = currentQuiz.config?.limiteMinutos
     return (
       <AvisoDeDiagnostico
+        // EQC7.2: en el de un docente el resultado espera al cierre; el de «Me preparo solo» lo muestra al final.
+        {...(currentQuiz.config?.autodidacta ? {} : { aviso: DIAGNOSTICO.alumno.avisoAlCierre })}
         {...(limite ? { titulo: SIMULACRO.titulo, aviso: SIMULACRO.aviso(currentQuiz.totalEsperado ?? questions.length, limite) } : {})}
+        textoSalir={textoSalir}
+        onSalir={salirDeLaCapa}
         onEmpezar={() => {
           // E1: en el simulacro, el reloj arranca al tocar Empezar.
           if (limite) useAppStore.setState((s) => ({ currentQuiz: { ...s.currentQuiz, startedAt: new Date().toISOString() } }))
@@ -1599,10 +1608,14 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 /** J5: antes de la primera pregunta de un diagnóstico. */
 function AvisoDeDiagnostico({
   onEmpezar,
+  onSalir,
+  textoSalir,
   titulo = DIAGNOSTICO.alumno.titulo,
   aviso = DIAGNOSTICO.alumno.aviso,
 }: {
   onEmpezar: () => void
+  onSalir: () => void
+  textoSalir: string
   titulo?: string
   aviso?: string
 }) {
@@ -1613,6 +1626,9 @@ function AvisoDeDiagnostico({
       <Button onClick={onEmpezar} className="min-h-14 h-auto whitespace-normal rounded-lg text-base font-bold">
         {DIAGNOSTICO.alumno.empezar}
       </Button>
+      <Boton variante="secundario" onClick={onSalir} className="min-h-12 h-auto whitespace-normal">
+        {textoSalir}
+      </Boton>
       <ReportarDesdeElCuestionario className="fixed right-3 top-3 z-30" />
     </div>
   )

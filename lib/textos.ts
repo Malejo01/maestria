@@ -1061,6 +1061,8 @@ export const DIAGNOSTICO = {
   alumno: {
     titulo: 'Diagnóstico',
     aviso: 'Esto es un diagnóstico: respondé lo que sepas, sin ayuda. Al final ves cómo te fue.',
+    /** EQC7.2 · El de un docente: el resultado se ve recién cuando lo cierra. */
+    avisoAlCierre: 'Esto es un diagnóstico: respondé lo que sepas, sin ayuda. No lleva nota.',
     empezar: 'Empezar',
     siguiente: 'Siguiente',
     terminar: 'Terminar',
@@ -3013,6 +3015,7 @@ export const MI_PROGRESO = {
   hechoEl: (fecha: string) => `Hecho el ${fecha}`,
   /** EQC1.9 · El título de la tarjeta cuando no hay nombre de tarea. */
   practica: 'Práctica',
+  practicaDe: (tema: string, otros: number) => `Práctica: ${tema}${otros > 0 ? ` y ${otros} más` : ''}`,
   tarea: 'Tarea',
   tareaQuitada: 'Tarea que ya no está',
   diagnosticoSinNota: 'No lleva nota: tu docente lo usa para saber por dónde empezar.',
@@ -3026,6 +3029,7 @@ export const MI_PROGRESO = {
   noSePudoAbrirElIntento: 'No pudimos abrir ese intento. Volvé a tus tareas y probá de nuevo.',
   noSePudoExplicar: 'No se pudo cargar la explicación.',
   dominio: 'Tu mejor nota por tema',
+  dominioDetalle: 'La vez que mejor te salió cada tema. Arriba ves cómo venís en general.',
   /** EQC1.9 · La nota de cada tema es la mejor, y se dice. */
   tuMejorVez: (nota: string) => `Tu mejor vez: ${nota}`,
   verMas: 'Ver más',
@@ -3296,6 +3300,9 @@ export const CUESTIONARIO_EMPEZADO = {
   detalle: 'Quedó guardado en este dispositivo. Podés seguir desde la pregunta donde estabas.',
   seguir: 'Seguir donde estaba',
   empezarDeNuevo: 'Empezar de nuevo',
+  /** EQC7.2 · Salir sin empezar: lo guardado queda y no se gasta un intento. */
+  volverAMisTareas: 'Volver a mis tareas',
+  salir: 'Salir',
   confirmar: {
     titulo: '¿Empezás de nuevo?',
     detalle: 'Se borra lo que respondiste y arrancás desde la primera pregunta. No se puede deshacer.',
