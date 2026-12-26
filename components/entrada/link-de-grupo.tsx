@@ -27,7 +27,7 @@ import { useAppStore } from '@/lib/store'
 import { guardarRolElegido, leerRolElegido, olvidarRolElegido } from '@/lib/rol-elegido'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ENTRADA, GRUPO, GRUPO_DE_CURSO, NOMBRE_REPETIDO, OTRA_PERSONA, vocabularioDe } from '@/lib/textos'
+import { ENTRADA, GRUPO, INGRESO, GRUPO_DE_CURSO, NOMBRE_REPETIDO, OTRA_PERSONA, vocabularioDe } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo, VistaDelGrupo } from '@/lib/vista-del-grupo-server'
 
 interface ClassroomPreview {
@@ -519,7 +519,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
               <Separador>{ENTRADA.separador}</Separador>
 
               <button type="button" className={CLASE_ENLACE_ENTRADA} onClick={google.entrar} disabled={google.abriendo}>
-                {GRUPO.yaTengoCuenta}
+                {google.abriendo && <Cargando />}
+                <span aria-live="polite">{google.abriendo ? INGRESO.abriendoGoogle : GRUPO.yaTengoCuenta}</span>
               </button>
               {google.sinRed && (
                 <p className="nota mt-2 text-flojo" role="alert">

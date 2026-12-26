@@ -132,9 +132,12 @@ export function grupoParaPracticar<G extends GrupoParaPracticar>(
   if (invitado && invitado.quedan <= 0) return null
   const buscado = normalizarTema(tema)
   if (!buscado) return null
+  // EQC9.4: la materia del intento puede ser un nombre viejo o «Repaso del día». Solo filtra si algún grupo suyo (también cerrado) se llama así.
+  const deLaMateria = materia ? normalizarTema(materia) : ''
+  const filtraPorMateria = deLaMateria !== '' && grupos.some((g) => g.subjectName !== undefined && normalizarTema(g.subjectName) === deLaMateria)
   for (const grupo of grupos) {
     if (grupo.status === 'closed' || grupo.programaPendiente) continue
-    if (materia && grupo.subjectName !== undefined && normalizarTema(grupo.subjectName) !== normalizarTema(materia)) continue
+    if (filtraPorMateria && grupo.subjectName !== undefined && normalizarTema(grupo.subjectName) !== deLaMateria) continue
     if (invitado?.apagados.includes(grupo.id)) continue
     for (const unidad of grupo.unidadesDePractica ?? grupo.units ?? []) {
       const encontrado = unidad.topics.find((t) => normalizarTema(t.name) === buscado)

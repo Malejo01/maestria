@@ -498,3 +498,19 @@ describe('EQB19.2 · sumar a una tarea programada', () => {
     expect(screen.getByText(T.ficha.hechoDetalle)).toBeTruthy()
   })
 })
+
+describe('EQC9.4 · cambia el alumno sin que se vuelva a montar', () => {
+  it('el grupo elegido a mano que el nuevo no tiene no deja la lista vacía', async () => {
+    alumno = { disponible: true, permitido: true, grupos: [GRUPO_A, GRUPO_B] }
+    const { rerender } = render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" />)
+    fireEvent.click(await screen.findByRole('button', { name: T.ficha.boton }))
+    fireEvent.click(await screen.findByRole('button', { name: /Química/ }))
+    await screen.findByText('Tarea de Química')
+    alumno = { disponible: true, permitido: true, grupos: [GRUPO_A] }
+    await act(async () => {
+      rerender(<MandarAUnAlumno destino={{ userId: 'u2' }} nombre="Beto" />)
+      await vaciarPromesas()
+    })
+    expect(screen.getByText('Tarea de Física')).toBeTruthy()
+  })
+})

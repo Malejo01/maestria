@@ -8,6 +8,7 @@ import { FocoAlNavegar } from './foco-al-navegar'
 import { SaltarAlContenido } from '@/components/sistema/saltar-al-contenido'
 import { AvisoDeCambiosSinGuardar } from '@/components/sistema/aviso-de-cambios-sin-guardar'
 import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
+import { Cargando } from '@/components/sistema/cargando'
 import { motion, useReducedMotion } from 'framer-motion'
 import { EnlacesLegales } from '@/components/legal-notice'
 import { PageContainer } from '@/components/layout/page-container'
@@ -305,7 +306,8 @@ function AvisoInvitado() {
         onClick={google.entrar}
         disabled={google.abriendo}
       >
-        {INVITADO.crearCuenta}
+        {google.abriendo && <Cargando />}
+        <span aria-live="polite">{google.abriendo ? INGRESO.abriendoGoogle : INVITADO.crearCuenta}</span>
       </Boton>
     </Franja>
   )
