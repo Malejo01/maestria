@@ -15,6 +15,7 @@
 3. **Variables en Vercel → Production, antes del merge.** Los valores son tus decisiones del 22/12 (E1, E2, E3, E6); el código no trae ningún precio escrito.
    | Variable | Valor | Para qué |
    |---|---|---|
+   | `MAESTRIA_INSTITUCIONES` | `1` | **Falta en Production.** Prende el instituto: la ficha del admin, las docentes y las invitaciones. `MAESTRIA_INSTITUCIONES_CURSOS=1` solo funciona con esta variable (`lib/cursos-institucion.ts:49`), así que sin ella los cursos de `loop6` no andan. Confirmá que `MAESTRIA_INSTITUCIONES_CURSOS=1` también esté. |
    | `MAESTRIA_PILOTO_GRATIS_HASTA` | `2027-03-15` | E2 · el portal es gratis también para quien entra con Google hasta ese día inclusive (día argentino). Con una fecha pasada vuelve el 402 (COM4a). |
    | `MAESTRIA_PRECIO_PASE_MESA_MATERIA` | `10000` | E1 · una materia por mesa (con el 40 %: $6.000) |
    | `MAESTRIA_PRECIO_PASE_MESA_TODAS` | `18000` | E1 · todas mis materias de esta mesa (con el 40 %: $10.800) |
@@ -23,18 +24,17 @@
    | `AI_GUEST_DAILY_BUDGET_USD` | `10` | E3 · el pozo diario de IA de los invitados (hoy está en 6). |
    | `MAESTRIA_AVISO_MATERIA_PUBLICADA` | `1` | E6 · el mail cuando se publica la materia pedida (COM8). Necesita la 083. |
    | `MAESTRIA_MAILS_ACTIVOS` | `1` | E6 · solo si no está. Los mails salen además con `AUTH_RESEND_KEY` y `AUTH_EMAIL_FROM`, que ya usa el ingreso por email. |
+   | `MAESTRIA_BANCO_TOPE_USD_POR_LOTE` | `0.5` (recomendado) | COM2 · el tope de gasto, en USD, de cada lote del botón «Armar banco». **Sin esta variable el botón no aparece, y en producción el banco no se puede armar de otra forma.** En staging, una unidad costó unos USD 0,2. |
    | `MAESTRIA_BANCO_DEL_PROGRAMA` | `1` | COM2 · la práctica gratis sale del banco del programa. **Prendela después del paso 5**, cuando el banco de los programas reales esté armado; sin ella genera como hoy. |
 
    Opcionales:
-   - `MAESTRIA_BANCO_TOPE_USD_POR_LOTE` (COM2): el tope de gasto, en USD, de cada lote del botón «Armar banco» de `/admin/programas`. Sin la variable el botón no aparece, y el banco solo se arma con el script y su `--max-usd`.
    - `MAESTRIA_BASICO_TOPE` (COM5) queda **apagada por defecto**. Si la prendés, los cupos por mes son 1 diagnóstico y 4 prácticas; los cambian `MAESTRIA_BASICO_DIAGNOSTICOS_POR_MES` y `MAESTRIA_BASICO_PRACTICAS_POR_MES`.
    - Si falta el precio de un pase o el calendario del instituto, se ofrece el pase de siempre (COM4d).
 4. **Mergeá esta PR.**
-5. **Después, para el banco** (y recién entonces `MAESTRIA_BANCO_DEL_PROGRAMA=1` y *Redeploy*): por cada programa publicado del instituto, primero estimá y después armá el banco de a una unidad, con un tope:
-   ```bash
-   npx tsx scripts/armar-banco-del-programa.ts --programa=<slug> --estimar
-   npx tsx scripts/armar-banco-del-programa.ts --programa=<slug> --unidad=1 --real --max-usd=0.5
-   ```
+5. **Después, para el banco** (y recién entonces `MAESTRIA_BANCO_DEL_PROGRAMA=1` y *Redeploy*): en producción el banco se arma desde la app. El script `scripts/armar-banco-del-programa.ts` se niega a correr contra producción (línea 286) y es solo para staging. Por cada programa publicado del instituto:
+   - entrá a `/admin/programas/<programa>`, sección «Banco de preguntas»;
+   - tocá «Armar banco de la unidad N», de a una unidad. El diálogo muestra el estimado (caso típico y caso caro) y el tope del lote, y no se gasta nada hasta que confirmes;
+   - si un lote llega al tope, se frena. Lo generado queda guardado y podés volver a armar la unidad.
    En staging, 6 unidades de dos programas costaron USD 1,21 en total.
 6. **Textos:** los 172 de [docs/calidad/textos-para-aprobar-2026-12-22.md](docs/calidad/textos-para-aprobar-2026-12-22.md) están aprobados (E12, E13) y aplicados. Quedan **dos textos nuevos de privacidad** que salieron de E11 y no estaban en tu lista. Están en Borrador y ya se muestran, porque el texto de antes era falso en ese caso:
    - el consentimiento de la alumna cuando la docente de su curso es la coordinación: «… Tu docente además coordina el instituto: fuera de tu docente, nadie del instituto ve esto.» (`CURSOS_INSTITUTO.consentimiento.textoSiCoordina`, versión propia `curso-2026-12-v1-coord`);
