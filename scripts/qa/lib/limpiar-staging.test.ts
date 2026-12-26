@@ -222,6 +222,17 @@ describe('limpiar-staging (AQ6)', () => {
     expect(usuarios.parametros[2]).toContain('eqb-%')
   })
 
+  it('L9-0 · equipo B, segunda vuelta: nada que empiece con eqc- entra por id, por nombre ni por el creador de un programa', () => {
+    expect(IDS_PROTEGIDOS).toContain('eqc-%')
+    for (const ejemplo of ['eqc-alumna-1a2b', 'eqc-invitado-1', 'eqc-docente-x']) {
+      expect(PREFIJOS_DE_ID.some((p) => ejemplo.startsWith(p))).toBe(false)
+      expect(PREFIJOS_DE_NOMBRE.some((p) => ejemplo.startsWith(p))).toBe(false)
+      expect(esProgramaDePrueba({ creadoPor: ejemplo, creadoEl: '2020-01-01T00:00:00Z' }, new Date())).toBe(false)
+    }
+    const usuarios = pasosDeLimpieza().find((p) => p.tabla === 'users')!
+    expect(usuarios.parametros[2]).toContain('eqc-%')
+  })
+
   it('antigüedad · usuarios, grupos, materias e invitaciones solo caen con más de 1 h (una corrida en curso no se toca)', () => {
     expect(HORAS_MINIMAS_DE_PRUEBA).toBe(1)
     const conEdad = pasosDeLimpieza().filter((p) => p.tabla !== 'programas_compartidos')

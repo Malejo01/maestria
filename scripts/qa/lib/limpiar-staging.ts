@@ -44,8 +44,8 @@ export const PREFIJOS_DE_ID = [
 
 /** Ids del seed base: JAMÁS se borran, aunque algo los matchee. */
 /** `stg-admin-qa` es el admin ficticio de los recorridos (BP/BR5): se reusa, no se borra (LS173). */
-/** `eqb-%`: los datos del equipo B (docs/tandas/equipo-b-2026-12-22.md) comparten staging y solo los borra B. */
-export const IDS_PROTEGIDOS = ['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa', 'eqb-%'] as const
+/** `eqb-%` y `eqc-%`: los datos del equipo B (docs/tandas/equipo-b-2026-12-22.md y equipo-b-2026-12-26.md) comparten staging y solo los borra B. */
+export const IDS_PROTEGIDOS = ['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa', 'eqb-%', 'eqc-%'] as const
 
 /**
  * Antigüedad mínima para borrar usuarios, grupos, materias e invitaciones de prueba: lo creado hace menos es de una corrida
