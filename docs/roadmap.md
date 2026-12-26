@@ -77,7 +77,7 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - **EQC3**: axe y teclado en las pantallas del alumno que faltaban, y `ar2-accesibilidad` otra vez en verde;
      - **EQC4**: la limpieza de staging también respeta los datos `eqc-`, y los `.snap` ya no quedan modificados en Windows;
      - **EQC5**: «atrás» del teléfono en el cuestionario pregunta antes de salir. **Falta probarlo en un Android real**;
-     - **EQC6**: «¿No sos Ana?» en el link del grupo, para dos alumnos con un celular. El link personal que ofrece necesita la 075;
+     - **EQC6**: «¿No sos Ana?» en el link del grupo, para dos alumnos con un celular. Una pestaña vieja ya no escribe a nombre de otro, y «A reforzar» no pasa de una cuenta a otra. El link personal que ofrece necesita la 075;
      - **EQC7**: una respuesta que no se pudo corregir ya no se muestra como incorrecta.
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
@@ -406,7 +406,7 @@ Una sola lista, de lo más urgente a lo que puede esperar. Armada el 30/11/2026 
 22. **Equipo · Cola de UX de AH y AI:** los enlaces legales dos veces en `/sign-in`, Google arriba en el paso del código, el modo oscuro y los errores de `/sign-in` sin recorrer; los interruptores de `/cuenta/avisos` parecen casillas y «Avisos por mail» no tiene línea de detalle. [Cadena AH → AL](informes/cadena-ah-al-2026-11-30.md#cola-de-ux-no-bloqueante).
 23. **Equipo · UX de AE, AD y AF que ninguna tanda tomó:** la ficha al editar qué prepara (foco, aviso de fecha pasada, «Qué rinde > Materia» superpuesta con la 051), la sombra del pie del modal a 390, 4 paradas de Tab por tarjeta en Mis materias, un código de error estable al cerrar una tarea programada. [Cadena AE → AL](informes/cadena-ae-al-2026-11-29.md#pendientes-de-ux-no-bloqueantes) · [tanda AF](informes/tanda-af-2026-11-29.md#pendientes-y-hallazgos).
 24. **Equipo · Deuda técnica abierta:** el diagnóstico se distingue por el título (`tipoDeDiagnostico`) y tendría que ser una columna (AD1); `topic_mastery` conserva lo que escribieron diagnósticos viejos (AK); 3 `fetch` del lado docente sin `res.ok`; 50 `no-explicit-any` sobre filas de Neon; source maps de Sentry con Turbopack. [Deuda técnica](deuda-tecnica.md) · [cadena AE → AL](informes/cadena-ae-al-2026-11-29.md#decisiones-tomadas-por-el-lead--para-revisar).
-25. **Equipo · Pendientes del rediseño que siguen (AF0):** «Ya lo superó» en la ficha de `/teacher/alumnos`, el onboarding del alumno sin capturas ni prueba con un código real, el invitado sin onboarding, el lado del alumno mirado sólo en parte y la racha (decisión de producto). [Tanda AF](informes/tanda-af-2026-11-29.md#af0--los-pendientes-del-rediseño-uno-por-uno).
+25. **Equipo · Pendientes del rediseño (AF0):** queda solo la racha (decisión de producto). «Ya lo superó» en la ficha lo hizo AQ4; el onboarding con un código real, el del invitado y el lado del alumno, EQC1 (26/12). [Tanda AF](informes/tanda-af-2026-11-29.md#af0--los-pendientes-del-rediseño-uno-por-uno).
 26. **Mauro · Alerta de saldo bajo de Gemini:** la key es prepaga y, si se agota, se corta toda la IA de la app. Ver «Riesgo operativo: Gemini sin crédito prepago», más abajo.
 27. **Mauro · Validar el precio con 5 a 10 docentes reales** (de la vieja FASE 1, ya en «Histórico»).
 28. **Cuando toque:** `next@16.3.1` cierra `postcss` y `sharp` (decidido quedarse en 16.2.x); staging §2.3–§2.5 (OAuth client propio, key de Gemini aparte, proyecto de Vercel); borrar el proyecto Neon de `quiosco-next`. [Backlog técnico](#backlog-técnico) · [staging](#pendiente-de-staging-no-urgente).
@@ -562,7 +562,7 @@ Decisiones:
 Pendiente, a propósito:
 
 - [x] *(Resuelto en AF1, #193.)* **"Mis grupos" sigue siendo la gestión vieja**, plegada debajo del listado: códigos, tareas mandadas y seguimiento por grupo. Se va cuando el bloque 5 rehaga el envío de tareas.
-- [ ] *(En parte: O2, #77, migración 031 — se resuelven con 3 aciertos seguidos o con «Ya lo superó» en el diálogo del alumno que se abre desde la planilla del grupo. En la ficha de `/teacher/alumnos/[userId]` sigue sin botón: AF0.)* **Cerrar el ciclo de "errores que se le repiten"**: la ficha muestra los `student_misconceptions` sin resolver, y sigue sin haber quién los resuelva (ítem 🔺 del backlog). La ficha del docente es el lugar natural para ese botón.
+- [x] *(O2, #77, migración 031 — se resuelven con 3 aciertos seguidos o con «Ya lo superó» en el diálogo del alumno que se abre desde la planilla del grupo. La ficha de `/teacher/alumnos/[userId]` lo tiene desde AQ4.)* **Cerrar el ciclo de "errores que se le repiten"**: la ficha muestra los `student_misconceptions` sin resolver, y sigue sin haber quién los resuelva (ítem 🔺 del backlog). La ficha del docente es el lugar natural para ese botón.
 - [ ] La ficha no se probó con un alumno en dos materias del mismo docente; la regla está en los tests.
 
 ### Bloque 4 — Wizard de temario (rama `rediseno/4-wizard-temario`)
@@ -650,7 +650,7 @@ Lo que el pase rompió y cómo se atrapó (queda escrito porque el script se pue
 
 Pendiente, a propósito:
 
-- [ ] *(Parcial, AF0: AF7 recorre una tarea hecha por un alumno y `/history`.)* **Sólo se miró en pantalla una parte**: el cuestionario (una pregunta de opción múltiple, bien y mal), Mis tareas, Mi progreso y el primer paso de Practicar. No se recorrieron la pantalla de resultados, la explicación del error, la revancha, ni los inputs numérico, verdadero/falso y respuesta corta. Cambiaron sólo clases, pero no se vieron.
+- [x] *(Resuelto en EQC1, 26/12: alumna con cuenta e invitado, los 12 tipos, resultados, explicación, revancha y Mi progreso, a 390 y a 1280.)* **Sólo se miró en pantalla una parte**: el cuestionario (una pregunta de opción múltiple, bien y mal), Mis tareas, Mi progreso y el primer paso de Practicar. No se recorrieron la pantalla de resultados, la explicación del error, la revancha, ni los inputs numérico, verdadero/falso y respuesta corta. Cambiaron sólo clases, pero no se vieron.
 - [x] *(Resuelto en AF4, #196.)* El interior de `/history` conserva su estructura vieja (tarjetas grandes, filtros), ahora con los tokens. No se rediseñó la disposición.
 - [ ] La racha de la home vieja no volvió a ningún lado: vivía en localStorage y contaba otra cosa que lo que decía su etiqueta (ver "Tarjetas de resumen de /history").
 - [x] *(Se queda a propósito: decisión de AF4, lo usan 26 primitivos de `components/ui/`; AL5 revisa lo que quede sin uso.)* `tw-animate-css` sigue importado: lo usan los primitivos de `components/ui/`.
@@ -688,8 +688,8 @@ Es la cuarta vez del mismo patrón: algo que no funciona y se ve igual que si fu
 Pendiente, a propósito:
 
 - [ ] Las tres pantallas no tienen capturas: son un flujo con estado y el script de capturas sólo saca pantallas por URL. Hay captura de la primera (la elección de rol para una cuenta nueva).
-- [ ] No se probó la segunda pantalla con un código real (entrar al grupo desde ahí), ni el caso "ya estás en el grupo".
-- [ ] El invitado no tiene onboarding: llega por el link de su profe y cae directo en su tarea.
+- [x] *(Resuelto en EQC1.1 y EQC1.7, 26/12.)* No se probó la segunda pantalla con un código real (entrar al grupo desde ahí), ni el caso "ya estás en el grupo".
+- [x] *(Resuelto: la guía de primera vez le aparece también al invitado; visto en EQC, 26/12.)* El invitado no tiene onboarding: llega por el link de su profe y cae directo en su tarea.
 
 ---
 
