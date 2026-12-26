@@ -37,6 +37,8 @@ import { cn } from '@/lib/utils'
 import type { Answer, Question, ShortAnswerQuestion } from '@/lib/types'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { enviarLatido } from '@/lib/latido-en-vivo'
+import { viewerIdConocido } from '@/lib/viewer-cliente'
+import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { datosDeLaDevolucion, leerTextoEnVivo } from '@/app/api/explain-error/devolucion'
 import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useQuedaGuardado, useRetomar, valeLaPrimeraRespuesta } from './quiz-borrador'
 import { useAtras } from '@/hooks/use-atras-de-la-capa'
@@ -564,10 +566,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       const response = await fetch(`/api/student/assignments/${config?.assignmentId}/corregir`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ questionId: pregunta.id, seleccion: selection, nivel: config?.nivel, grado: config?.grado }),
+        // EQC6.1 · `duenio`: de quién es este cuestionario, para que no se fije en el intento de quien entró después.
+        body: JSON.stringify({ questionId: pregunta.id, seleccion: selection, nivel: config?.nivel, grado: config?.grado, duenio: viewerIdConocido() ?? undefined }),
       })
       if (!response.ok) {
-        sinCalificar((await aiCutoffMessage(response)) ?? ERRORES.corregir)
+        const otra = response.status === 409 ? await response.clone().json().catch(() => null) : null
+        sinCalificar(otra?.codigo === CODIGO_DE_OTRA_CUENTA ? otra.error : ((await aiCutoffMessage(response)) ?? ERRORES.corregir))
         return
       }
       const data = await response.json()
