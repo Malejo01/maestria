@@ -4,10 +4,13 @@ import { Cargando } from '@/components/sistema/cargando'
 import { pedirJson } from '@/lib/pedir-json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
+import { useBorradorLocal } from '@/hooks/use-borrador-local'
+import { fechaHoraCortaAR } from '@/lib/fecha-ar'
 import { useAperturas } from '@/lib/use-aperturas'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
-import { Check } from 'lucide-react'
+import { AlertCircle, Check, X } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useReducedMotion } from 'framer-motion'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { normalizeTopicKey } from '@/components/temario/clave-de-tema'
@@ -28,6 +31,7 @@ import {
   gradoAPrecargar,
   ordenDePasos,
   pasoVecino,
+  pasoARecuperar,
   pendienteDeAjustes,
   puedeLlegarA,
   vistaDelTemario,
@@ -36,7 +40,7 @@ import {
   type PasoId,
   type RespuestaArchivo,
 } from '@/lib/wizard-temario'
-import { SUBIR_PROGRAMA, WIZARD_TEMARIO, contar, ERRORES } from '@/lib/textos'
+import { BORRADOR_AL_ABRIR, BORRADOR_LOCAL, CABECERA_DE_CREAR_MATERIA, SUBIR_PROGRAMA, WIZARD_TEMARIO, contar, ERRORES } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import type {
   Nivel,
@@ -57,6 +61,8 @@ interface TeacherSubjectWizardProps {
   initialPath?: 'import' | 'curriculum' | 'manual' | null
   /** Al cerrarse, quien lo abrió puede decidir adónde va el foco (por ejemplo, de vuelta al botón que lo abrió). */
   onCloseAutoFocus?: (event: Event) => void
+  /** EQB26.2 · Quien lo abrió ya avisa por su cuenta que la materia se creó: no se dispara el aviso flotante. */
+  sinAvisoAlCrear?: boolean
 }
 
 interface CurriculumAxis {
@@ -242,6 +248,54 @@ function armarArranque(programToEdit: TeacherProgram | null, initialPath: Exclud
   }
 }
 
+/** EQB7.5: lo que se guarda en el dispositivo: solo lo que la docente escribió o eligió. */
+interface BorradorDelAsistente {
+  subjectName: string
+  units: ProgramUnit[]
+  pedagogy: PedagogyProfile
+  nivel: Nivel | null
+  grado: string | null
+  /** EQB9.8 · El paso donde había quedado. Un borrador anterior no lo trae: abre en el 1. */
+  paso?: number
+}
+
+/** Lo que le falta a cada paso (nada = completo). Puro: lo usa la validación del asistente y también el paso a recuperar (EQB9.8). */
+function bloqueosDelAsistente(nivel: Nivel | null, grado: string, subjectName: string, units: ProgramUnit[], pedagogy: PedagogyProfile): Record<StepId, string | null> {
+  const cleanUnits = units.filter((unit) => unit.name.trim() && unit.topics.length > 0)
+  return {
+    1: !nivel ? B.nivel : !grado.trim() ? B.grado : null,
+    2: !subjectName.trim() ? B.materia : null,
+    3:
+      cleanUnits.length === 0
+        ? B.sinUnidades
+        : units.some((unit) => !unit.name.trim())
+          ? B.unidadSinNombre
+          : units.some((unit) => unit.topics.length === 0)
+            ? B.unidadSinTemas
+            : null,
+    // AS4: la metodología es opcional, no figura entre lo que frena.
+    4: BLOQUEO_DE_AJUSTES[pendienteDeAjustes({ nivel, carrera: pedagogy.degree, complejidad: pedagogy.complexity }) ?? 'ninguno'],
+  }
+}
+
+/** EQB7.5: un borrador viejo o roto (otra forma) no se recupera ni rompe el asistente. */
+function esBorradorDelAsistente(v: unknown): boolean {
+  const b = v as Partial<BorradorDelAsistente> | null
+  if (!b || typeof b !== 'object') return false
+  if (typeof b.subjectName !== 'string' || !b.pedagogy || typeof b.pedagogy !== 'object') return false
+  if (b.nivel !== null && typeof b.nivel !== 'string') return false
+  if (b.grado !== null && typeof b.grado !== 'string') return false
+  if (!Array.isArray(b.units)) return false
+  return b.units.every(
+    (u) =>
+      !!u &&
+      typeof u.id === 'string' &&
+      typeof u.name === 'string' &&
+      Array.isArray(u.topics) &&
+      u.topics.every((t) => !!t && typeof t.id === 'string' && typeof t.name === 'string'),
+  )
+}
+
 function TeacherSubjectWizardConEstado({
   open,
   onOpenChange,
@@ -250,6 +304,7 @@ function TeacherSubjectWizardConEstado({
   programToEdit = null,
   initialPath = null,
   onCloseAutoFocus,
+  sinAvisoAlCrear = false,
 }: TeacherSubjectWizardProps) {
   const { toast } = useToast()
   const isEditing = Boolean(programToEdit)
@@ -281,13 +336,23 @@ function TeacherSubjectWizardConEstado({
   const [step, setStep] = useState<StepId>(arranque.step)
   // AU6c · Al avanzar, el título del asistente no queda cortado arriba: se vuelve a él (al instante con movimiento reducido).
   const reducirMovimiento = useReducedMotion()
-  const tituloRef = useRef<HTMLHeadingElement | null>(null)
+  const contenidoRef = useRef<HTMLDivElement | null>(null)
+  const pasoCortoRef = useRef<HTMLParagraphElement | null>(null)
   const pasoAnterior = useRef(step)
   useEffect(() => {
     if (pasoAnterior.current === step) return
     pasoAnterior.current = step
-    tituloRef.current?.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
+    // EQB23.3 · Se desplaza el diálogo (la cabecera es fija: llevarla a la vista no mueve nada) y el foco va a «Paso N de 4»,
+    // no queda en «Continuar» deshabilitado.
+    contenidoRef.current?.scrollTo?.({ top: 0, behavior: reducirMovimiento ? 'auto' : 'smooth' })
+    pasoCortoRef.current?.focus({ preventScroll: true })
   }, [step, reducirMovimiento])
+  // EQB23.3 · «Sumar toda la unidad» se deshabilita al tocarlo: el foco pasa a «Tu temario», cuando ya está dibujado.
+  const tituloDelTemarioRef = useRef<HTMLHeadingElement | null>(null)
+  const [focoAlTemario, setFocoAlTemario] = useState(0)
+  useEffect(() => {
+    if (focoAlTemario) tituloDelTemarioRef.current?.focus()
+  }, [focoAlTemario])
   /**
    * El camino elegido al abrir. Puede cambiar adentro del wizard: si el
    * archivo no se pudo leer, el docente pasa al plan oficial desde ahí (I4).
@@ -330,6 +395,42 @@ function TeacherSubjectWizardConEstado({
   const firmaDeAhora = useMemo(() => JSON.stringify([subjectName, units, pedagogy]), [subjectName, units, pedagogy])
   // Sucio mientras guarda: si el guardado falla, los cambios siguen sin guardar.
   useCambiosSinGuardar(open && firmaDeAhora !== firmaAlAbrir)
+  // EQB7.5 (LS479) · Lo que la docente escribió queda también en el dispositivo (7 días, atado a su cuenta) por si se corta la sesión.
+  const borrador = useBorradorLocal<BorradorDelAsistente>(
+    `materia-${programToEdit?.id ?? 'nueva'}`,
+    { subjectName, units, pedagogy, nivel, grado: gradoElegido, paso: step },
+    {
+      activo: open,
+      sucio: firmaDeAhora !== firmaAlAbrir,
+      // Si la materia cambió en el servidor desde que se escribió el borrador, ya no corresponde.
+      firma: firmaAlAbrir,
+      validar: esBorradorDelAsistente,
+      alRecuperar: (b) => {
+        // Los ids de lo recuperado quedan en uso: lo que se agregue después no puede repetirlos.
+        for (const unit of b.units) {
+          usedIds.current.add(unit.id)
+          for (const topic of unit.topics) usedIds.current.add(topic.id)
+        }
+        setSubjectName(b.subjectName)
+        setUnits(b.units)
+        setPedagogy({ ...DEFAULT_PEDAGOGY, ...b.pedagogy })
+        setNivel(b.nivel)
+        setGrado(b.grado)
+        // EQB9.8 · Vuelve al paso donde había quedado (sin paso guardado, al 1).
+        const paso = pasoARecuperar(b.paso, orden, bloqueosDelAsistente(b.nivel, b.grado ?? '', b.subjectName, b.units, { ...DEFAULT_PEDAGOGY, ...b.pedagogy }))
+        if (paso !== null) setStep(paso)
+      },
+    },
+  )
+  // EQB29.3 (H7) · Mientras hay un borrador por decidir el hook no guarda. No se muestran los pasos hasta decidir: así no se
+  // escribe nada que se pierda, ni «seguir» pisa algo recién escrito. Cerrar sin decidir lo conserva. EQB30.1: también al editar,
+  // donde «Empezar de nuevo» deja el asistente como se abrió, con lo guardado en la materia.
+  const porDecidir = borrador.borradorEncontrado
+  const preguntaDelBorrador = isEditing ? BORRADOR_AL_ABRIR.editar : BORRADOR_AL_ABRIR
+  const [decisiones, setDecisiones] = useState(0)
+  useEffect(() => {
+    if (decisiones) pasoCortoRef.current?.focus()
+  }, [decisiones])
   // Lo que falta se dice en tono neutro hasta que la persona intenta pasar de paso sin completarlo.
   const [intentoFallido, setIntentoFallido] = useState(false)
   // Two collapsible ways to grow "Tu temario": start open on curriculum since
@@ -454,6 +555,7 @@ function TeacherSubjectWizardConEstado({
 
     setUnits((prev) => [...prev, created])
     setActiveUnitId(created.id)
+    setFocoAlTemario((n) => n + 1)
   }
 
   const addEmptyUnit = () => {
@@ -561,24 +663,10 @@ function TeacherSubjectWizardConEstado({
   }
 
   // ─── Step validation ───────────────────────────────────────────────────────
-  const stepBlockers: Record<StepId, string | null> = useMemo(() => {
-    const cleanUnits = units.filter((unit) => unit.name.trim() && unit.topics.length > 0)
-
-    return {
-      1: !nivel ? B.nivel : !grado.trim() ? B.grado : null,
-      2: !subjectName.trim() ? B.materia : null,
-      3:
-        cleanUnits.length === 0
-          ? B.sinUnidades
-          : units.some((unit) => !unit.name.trim())
-            ? B.unidadSinNombre
-            : units.some((unit) => unit.topics.length === 0)
-              ? B.unidadSinTemas
-              : null,
-      // AS4: la metodología es opcional, no figura entre lo que frena.
-      4: BLOQUEO_DE_AJUSTES[pendienteDeAjustes({ nivel, carrera: pedagogy.degree, complejidad: pedagogy.complexity }) ?? 'ninguno'],
-    }
-  }, [nivel, grado, subjectName, units, pedagogy])
+  const stepBlockers: Record<StepId, string | null> = useMemo(
+    () => bloqueosDelAsistente(nivel, grado, subjectName, units, pedagogy),
+    [nivel, grado, subjectName, units, pedagogy],
+  )
 
   const canReachStep = (target: StepId): boolean => puedeLlegarA(orden, stepBlockers, target)
   const anterior = pasoVecino(orden, step, -1)
@@ -599,6 +687,7 @@ function TeacherSubjectWizardConEstado({
     const blocker = ([1, 2, 3, 4] as StepId[]).map((id) => stepBlockers[id]).find(Boolean)
     if (blocker) {
       toast({ title: A.noSeGuardaTitulo, description: blocker })
+      setIntentoFallido(true)
       return
     }
 
@@ -675,12 +764,15 @@ function TeacherSubjectWizardConEstado({
         onProgramCreated(normalizedProgram)
       }
 
-      toast({
-        title: isEditing ? A.actualizada : A.creada,
-        description: isEditing
-          ? A.actualizadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades'))
-          : A.creadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades')),
-      })
+      if (isEditing || !sinAvisoAlCrear) {
+        toast({
+          title: isEditing ? A.actualizada : A.creada,
+          description: isEditing
+            ? A.actualizadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades'))
+            : A.creadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades')),
+        })
+      }
+      borrador.borrar()
       onOpenChange(false)
     } catch (error) {
       toast({ title: ERRORES.guardarMateria.titulo, description: textoDelError(error, ERRORES.guardarMateria.detalle) })
@@ -752,20 +844,67 @@ function TeacherSubjectWizardConEstado({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* EQB23.3 · En columna y no en grilla: en una celda de grilla el `sticky` de la cabecera no sale de su fila. */}
       <DialogContent
-        className="max-w-[calc(100%-2rem)] sm:max-w-5xl max-h-[92vh] overflow-y-auto [&>*]:min-w-0"
+        ref={contenidoRef}
+        showCloseButton={false}
+        className="flex max-w-[calc(100%-2rem)] sm:max-w-5xl max-h-[92vh] flex-col overflow-y-auto scroll-pt-20 scroll-pb-40 [&>*]:min-w-0 [&>*]:shrink-0"
+        // Sin esto el foco inicial caería en la X, que ahora es lo primero del diálogo.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          contenidoRef.current?.focus()
+        }}
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <DialogHeader className="text-left">
-          <DialogTitle ref={tituloRef} className="text-texto">
+        {/* EQB23.3 · El título y la X quedan fijos. `-top-6` y `-mt-6` dependen del `p-6` de DialogContent. */}
+        <div data-cabecera-de-materia className="sticky -top-6 z-10 -mx-6 -mt-6 flex items-center justify-between gap-3 bg-background px-6 pb-2 pt-4">
+          <DialogTitle className="min-w-0 break-words text-texto">
             {isEditing ? WIZARD_TEMARIO.tituloEditar : WIZARD_TEMARIO.tituloCrear}
           </DialogTitle>
-          <DialogDescription className="text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
-        </DialogHeader>
+          <DialogClose className="-mr-3 inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-texto-suave hover:text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">
+            <X aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
+            <span className="sr-only">{CABECERA_DE_CREAR_MATERIA.cerrar}</span>
+          </DialogClose>
+        </div>
+        <DialogDescription className="text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
+
+        {/* La región vive siempre: una que nace con su texto no se anuncia. */}
+        <div role="status" aria-label={BORRADOR_LOCAL.etiqueta} className="empty:sr-only">
+          {porDecidir && (
+            <div data-borrador-al-abrir className="flex flex-col gap-3 rounded-md border border-accion-tenue-borde bg-accion-tenue p-4">
+              <div>
+                <p className="cuerpo-s m-0 font-semibold text-texto">{preguntaDelBorrador.titulo(fechaHoraCortaAR(porDecidir.guardadoEl))}</p>
+                <p className="nota m-0 text-texto-suave">{preguntaDelBorrador.detalle}</p>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Boton
+                  onClick={() => {
+                    borrador.recuperar()
+                    setDecisiones((n) => n + 1)
+                  }}
+                >
+                  {BORRADOR_AL_ABRIR.seguir}
+                </Boton>
+                <Boton
+                  variante="secundario"
+                  onClick={() => {
+                    borrador.descartar()
+                    setDecisiones((n) => n + 1)
+                  }}
+                >
+                  {BORRADOR_AL_ABRIR.empezar}
+                </Boton>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {!porDecidir && (
+          <>
 
         {/* BM2f: en el celular, una línea («Paso 3 de 4 · Temario») en vez de la barra de pasos en dos filas.
             LS127: en pantallas anchas la línea sigue montada pero `sm:sr-only` (no `sm:hidden`: display:none no se anuncia), así el cambio de paso lo lee el lector de pantalla. */}
-        <p aria-live="polite" className="cuerpo-s font-semibold text-texto sm:sr-only" data-paso-corto>
+        <p ref={pasoCortoRef} tabIndex={-1} aria-live="polite" className="cuerpo-s rounded-sm font-semibold text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco sm:sr-only sm:focus-visible:not-sr-only" data-paso-corto>
           {WIZARD_TEMARIO.pasoDe(Math.max(orden.indexOf(step), 0) + 1, orden.length, STEP_LABEL[step])}
         </p>
         <ol role="list" className="hidden flex-wrap items-center gap-2 pb-1 sm:flex">
@@ -919,6 +1058,7 @@ function TeacherSubjectWizardConEstado({
               }
               panel={
                 <PanelTemario
+                  tituloRef={tituloDelTemarioRef}
                   planOficialAbierto={Boolean(nivel && grado && showCurriculumSection)}
                   units={units}
                   topicCount={topicCount}
@@ -958,18 +1098,19 @@ function TeacherSubjectWizardConEstado({
             </p>
           )}
           {/* Lo que falta va en el pie, pegado a los botones: así se lee aunque el paso sea largo. */}
-          <p
-            aria-live="polite"
-            className={`cuerpo-s ${
-              !currentBlocker
-                ? 'sr-only'
-                : intentoFallido || currentBlocker === B.unidadSinNombre || currentBlocker === B.unidadSinTemas
-                ? 'text-flojo'
-                : 'text-texto-suave'
-            }`}
-          >
-            {currentBlocker}
-          </p>
+          {/* El contenedor vive siempre (una región viva que nace con su texto no se anuncia); adentro, el aviso gris o, tras un intento, el error con ícono. */}
+          <div aria-live="polite" className={currentBlocker ? undefined : 'sr-only'}>
+            {intentoFallido && currentBlocker ? (
+              <p role="alert" className="cuerpo-s flex items-start gap-1.5 font-semibold text-flojo" data-aviso-de-bloqueo="error">
+                <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span>{currentBlocker}</span>
+              </p>
+            ) : (
+              <p className="cuerpo-s text-texto-suave" data-aviso-de-bloqueo="pendiente">
+                {currentBlocker}
+              </p>
+            )}
+          </div>
           <div className="flex items-center justify-between gap-2">
             <Boton
               variante="secundario"
@@ -983,17 +1124,19 @@ function TeacherSubjectWizardConEstado({
             </Boton>
 
             {siguiente !== null ? (
-              <Boton onClick={() => goToStep(siguiente)} disabled={Boolean(currentBlocker)}>
+              <Boton onClick={() => goToStep(siguiente)} aria-disabled={Boolean(currentBlocker) || undefined} className={APAGADO}>
                 {WIZARD_TEMARIO.continuar}
               </Boton>
             ) : (
-              <Boton onClick={handleSave} disabled={isSaving || Boolean(currentBlocker)}>
+              <Boton onClick={handleSave} disabled={isSaving} aria-disabled={Boolean(currentBlocker) || undefined} className={APAGADO}>
                 {isSaving ? <Cargando /> : null}
                 {isEditing ? WIZARD_TEMARIO.guardar : WIZARD_TEMARIO.crear}
               </Boton>
             )}
           </div>
         </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -1008,6 +1151,10 @@ function TeacherSubjectWizardConEstado({
  * abierto (el padre suele limpiarlos al cerrar y eso no debe vaciar el diálogo que se está yendo), y una vez abierto
  * no se reabsorben: el borrador del docente no se pisa porque cambie la materia por detrás.
  */
+/** Un botón con un bloqueo sigue recibiendo el clic (para decir qué falta), pero se ve apagado como el deshabilitado del sistema. */
+const APAGADO =
+  'aria-disabled:cursor-not-allowed aria-disabled:border aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave aria-disabled:hover:bg-superficie-base aria-disabled:hover:text-texto-suave'
+
 export function TeacherSubjectWizard(props: TeacherSubjectWizardProps) {
   const aperturas = useAperturas(props.open)
   const [vigente, setVigente] = useState({ programToEdit: props.programToEdit ?? null, initialPath: props.initialPath ?? null })

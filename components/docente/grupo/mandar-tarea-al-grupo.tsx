@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react'
 import { Cargando } from '@/components/sistema/cargando'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
+import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { useToast } from '@/hooks/use-toast'
@@ -14,7 +15,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { AVISOS_DE_EXITO, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { AVISOS_DE_EXITO, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 
 const T = PAGINA_DEL_GRUPO.elegirTarea
@@ -42,8 +43,15 @@ export function MandarTareaAlGrupo({
   const etiquetas = etiquetasDeTareas((tareas ?? []).map((t) => ({ titulo: t.title, creada: t.createdAt, preguntas: t.questionCount })))
   const [error, setError] = useState<string | null>(null)
   const [elegida, setElegida] = useState<TeacherQuiz | null>(null)
+  // EQB17.2b · La tocada en la lista, hasta que la lista termina de cerrarse.
+  const [porMandar, setPorMandar] = useState<TeacherQuiz | null>(null)
   const [exportando, setExportando] = useState(false)
   const { toast } = useToast()
+  // EQB16.4: la docente particular no lee «grupo». El diálogo de mandar ya lee el plan: es el mismo pedido.
+  const modalidad = usePlanDocente().datos?.plan?.modalidad
+  const particular = modalidad === 'particular'
+  // EQB18.3: en curso se dice «curso», como en el resto del diálogo.
+  const v = vocabularioDe(modalidad)
 
   // LS385: la lista viene sin las preguntas (`?resumen=1`); la tarea completa se pide recién al exportar.
   async function exportar(formato: FormatoMoodle) {
@@ -85,8 +93,17 @@ export function MandarTareaAlGrupo({
   return (
     <>
       <Dialog open={abierto} onOpenChange={onCambiar}>
-        <DialogContent className="rounded-lg border-borde sm:max-w-[520px]">
-          <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+        <DialogContent
+          className="rounded-lg border-borde sm:max-w-[520px]"
+          // El diálogo de mandar se abre recién acá: la lista devuelve el foco a quien la abrió (después de esto, en
+          // components/ui/dialog.tsx) y el de mandar lo toma de ahí para devolverlo al cerrarse.
+          onCloseAutoFocus={() => {
+            if (!porMandar) return
+            setElegida(porMandar)
+            setPorMandar(null)
+          }}
+        >
+          <DialogTitle className="text-texto">{particular ? T.tituloParticular : v(T.titulo)}</DialogTitle>
           <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
 
           {tareas === null ? (
@@ -101,7 +118,7 @@ export function MandarTareaAlGrupo({
                 </p>
               )}
               <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
-              <Link href={`/teacher?seccion=tareas&armar=1&materia=${materiaId}`} className="cuerpo-s font-semibold text-accion underline">
+              <Link href={`/teacher?seccion=tareas&armar=1&materia=${materiaId}&grupo=${grupoId}`} className="cuerpo-s font-semibold text-accion underline">
                 {T.armar}
               </Link>
             </div>
@@ -112,7 +129,7 @@ export function MandarTareaAlGrupo({
                   <button
                     type="button"
                     onClick={() => {
-                      setElegida(tarea)
+                      setPorMandar(tarea)
                       onCambiar(false)
                     }}
                     className="flex min-h-11 w-full items-center justify-between gap-3 p-3 text-left hover:bg-superficie-suave"
@@ -140,6 +157,8 @@ export function MandarTareaAlGrupo({
         }}
         quiz={elegida}
         grupoInicial={grupoId}
+        // EQB16.2: la lista viene sin «mandadas»; reenviar a ciegas borraría fechas y límite de intentos.
+        leerSiYaEsta
         onExportMoodle={(formato) => void exportar(formato)}
         isExporting={exportando}
       />

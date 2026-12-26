@@ -11,9 +11,12 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { descripcionDelEstado, tareasParaImprimir, temasParaImprimir } from '@/lib/informe-para-imprimir'
 import { filasVisibles } from '@/lib/planilla-grupo'
-import { INFORME_IMPRESO as T } from '@/lib/textos'
+import type { Modalidad } from '@/lib/modalidad'
+import { UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
+import { INFORME_IMPRESO as T, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
 import { useEstadoDePlanilla } from './controles-de-planilla'
-import { filasDelCsv, filasDelGrupo } from './planilla-del-grupo'
+import { filasDelCsv, filasDelGrupo, sueltasHechas } from './planilla-del-grupo'
+import { informeConSueltas } from './informe-con-sueltas'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
 
 /**
@@ -23,24 +26,44 @@ import { useInformeDelGrupo } from './use-informe-del-grupo'
  * diagnóstico (J7): nada de PDF en el servidor; el navegador imprime a PDF
  * solo y `print:` saca lo que no va al papel.
  */
-export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: number; nombre: string; materia: string }) {
-  const { informe, error, leer } = useInformeDelGrupo(grupoId)
+export function InformeParaImprimir({
+  grupoId,
+  nombre,
+  materia,
+  modalidad = null,
+}: {
+  grupoId: number
+  nombre: string
+  materia: string
+  /** EQB20.1: «curso» para el curso, «la materia» para el particular; sin dato, «grupo». */
+  modalidad?: Modalidad | null
+}) {
+  const particular = modalidad === 'particular'
+  const v = vocabularioDe(modalidad)
+  const temas = particular ? T.temasParticular : v(T.temas)
+  const { informe: leido, error, leer } = useInformeDelGrupo(grupoId)
+  const informe = useMemo(() => (particular && leido ? informeConSueltas(leido) : leido), [particular, leido])
   const { estado } = useEstadoDePlanilla()
 
   const planilla = useMemo(() => {
     if (!informe) return null
-    const visibles = filasVisibles(filasDelGrupo(informe.students), estado).map((f) => f.alumno)
+    const visibles = filasVisibles(filasDelGrupo(informe.students, informe.invitados), estado).map((f) => f.alumno)
     return filasDelCsv(visibles)
   }, [informe, estado])
 
   const hoy = fechaLargaConAnioAR(new Date())
+  // EQB27.3b · Como en la pantalla: quien todavía no entró también es alumno del grupo.
+  const invitados = informe?.invitados?.length ?? 0
+  const alumnos = (informe?.summary?.studentCount ?? informe?.students.length ?? 0) + invitados
   const filtro = descripcionDelEstado(estado)
+  const flojos = temasParaImprimir(informe?.topics ?? [])
+  const tareas = tareasParaImprimir(informe?.assignments ?? [], alumnos, undefined, particular)
 
   return (
     <div className="mx-auto max-w-[900px] px-4 py-6 print:max-w-none print:p-0">
       <div className="mb-6 flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
         <Link href={`/teacher/grupos/${grupoId}`} className="nota inline-flex items-center gap-1 text-texto-suave hover:text-texto">
-          <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} /> {T.volver}
+          <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} /> {particular ? T.volverParticular : v(T.volver)}
         </Link>
         <Boton disabled={!informe} onClick={() => window.print()}>
           <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
@@ -59,11 +82,11 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
         <article className="hoja-impresa flex flex-col gap-6 text-texto">
           <header>
             <p className="nota text-texto-suave">{materia}</p>
-            <h1 className="titulo-l break-after-avoid">{T.titulo(nombre)}</h1>
+            <h1 className="titulo-l break-after-avoid">{particular ? T.tituloParticular(nombre) : T.titulo(nombre, v)}</h1>
             <p className="nota mt-1 text-texto-suave">
               {T.fecha(hoy)}
               {informe.summary &&
-                ` · ${T.resumen(informe.summary.studentCount, formatScore(informe.summary.groupAverage), informe.summary.tareasEntregadas ?? 0)}`}
+                ` · ${T.resumen(alumnos, formatScore(informe.summary.groupAverage), informe.summary.tareasEntregadas ?? 0)}`}
             </p>
           </header>
 
@@ -75,25 +98,29 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
             ) : (
               <Tabla etiqueta={T.planilla} filas={planilla} />
             )}
+            {particular && sueltasHechas(informe.students, informe.assignments).length > 0 && (
+              <p className="nota text-texto-suave">{PAGINA_DEL_GRUPO.planilla.sueltas}</p>
+            )}
           </section>
 
           <section className="flex flex-col gap-2 break-inside-avoid">
-            <h2 className="titulo-m break-after-avoid">{T.temas}</h2>
-            {informe.topics.length === 0 ? (
-              <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
+            <h2 className="titulo-m break-after-avoid">{temas}</h2>
+            <p className="nota text-texto-suave">{T.umbral(Math.round(UMBRAL_TEMA_FLOJO_DEL_GRUPO * 100))}</p>
+            {flojos.length === 0 ? (
+              <p className="cuerpo-s text-texto-suave">{(informe?.topics ?? []).length === 0 ? T.sinDatosDeTemas : T.sinTemas}</p>
             ) : (
-              <Tabla etiqueta={T.temas} filas={[[...T.temasColumnas], ...temasParaImprimir(informe.topics)]} />
+              <Tabla etiqueta={temas} filas={[[...T.temasColumnas], ...flojos]} />
             )}
           </section>
 
           <section className="flex flex-col gap-2 break-inside-avoid">
             <h2 className="titulo-m break-after-avoid">{T.tareas}</h2>
-            {tareasParaImprimir(informe.assignments, informe.summary?.studentCount ?? informe.students.length).length === 0 ? (
+            {tareas.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinTareas}</p>
             ) : (
               <Tabla
                 etiqueta={T.tareas}
-                filas={[[...T.tareasColumnas], ...tareasParaImprimir(informe.assignments, informe.summary?.studentCount ?? informe.students.length)]}
+                filas={[[...T.tareasColumnas], ...tareas]}
               />
             )}
           </section>
@@ -107,7 +134,12 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
 function Tabla({ etiqueta, filas }: { etiqueta: string; filas: string[][] }) {
   const [encabezado, ...cuerpo] = filas
   return (
-    <div className="overflow-x-auto print:overflow-visible">
+    <div
+      role="region"
+      tabIndex={0}
+      aria-label={T.tablaDesplazable(etiqueta)}
+      className="overflow-x-auto rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco print:overflow-visible"
+    >
       <table className="cuerpo-s w-full border-collapse text-left">
         <caption className="sr-only">{etiqueta}</caption>
         <thead className="table-header-group">

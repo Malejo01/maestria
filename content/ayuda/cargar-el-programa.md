@@ -13,7 +13,7 @@ Cuando entrás por primera vez, arriba del panel ves **Tus primeros pasos**: cin
 
 1. **Cargá tu temario.**
 2. **Agregá un alumno.**
-3. **Armá y revisá un cuestionario.** Nada le llega a un alumno sin tu OK.
+3. **Armá y revisá una tarea.** Nada le llega a un alumno sin tu OK.
 4. **Mandáselo a un grupo** (o **Mandáselo a tu alumno**, si das clases particulares).
 5. **Mirá cómo le fue a un alumno.**
 
@@ -26,7 +26,7 @@ Si todavía no querés subir nada, en el primer paso tocá **Probar con una mate
 ## Cómo se hace
 
 1. Entrá a **Materias** y tocá **Crear materia**.
-2. Elegí cómo armás el temario: subir el archivo que ya tenés (PDF, Word o una foto, hasta 5 MB), partir del plan oficial de la provincia o escribirlo vos.
+2. Elegí cómo armás el temario: subir el archivo que ya tenés (PDF, Word o una foto, hasta 5 MB), **Usar el plan oficial de Salta** o escribirlo vos.
 3. Si subís un archivo, tocá **Leer el archivo**. Te vamos contando qué pasa: subir, leer y separar las unidades con sus temas.
 4. Revisá lo que leímos: podés cambiar el nombre de una unidad, sacar un tema o agregar uno.
 5. Confirmá el nivel y el año. Si los leímos de tu archivo, te lo avisamos para que los confirmes o los cambies.

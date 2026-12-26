@@ -15,7 +15,7 @@ for (const ancho of [390, 1280]) {
     await page.getByRole('button', { name: /^Elegir E2E · Geografía/ }).first().click()
     await page.getByText(/^Unidad 1/).first().click()
     await page.screenshot({ path: carpetaDeCapturas(`bo4/00b-materia-${ancho}.png`) })
-    await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+    await page.getByRole('button', { name: /^Generar la tarea/ }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Cambiar', exact: true }).click()
     await page.screenshot({ path: carpetaDeCapturas(`bo4/00c-generar-${ancho}.png`) })
     const tipos = page.locator('[data-tipo-de-pregunta]').first()

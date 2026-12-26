@@ -1,11 +1,14 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { ChevronDown, Sparkles } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
+import { useBorradorLocal } from '@/hooks/use-borrador-local'
+import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
+import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
@@ -34,20 +37,65 @@ function borradorDe(ensayo: EnsayoParaCorregir, s: Correccion | null): Borrador 
   }
 }
 
+/** EQB7.5 · Un borrador guardado con otra forma (viejo o roto) no se recupera. */
+function esBorradorDeCorreccion(v: unknown): boolean {
+  const b = v as Partial<Borrador> | null
+  return (
+    !!b &&
+    typeof b === 'object' &&
+    Array.isArray(b.niveles) &&
+    b.niveles.every((n) => typeof n === 'string') &&
+    Array.isArray(b.devoluciones) &&
+    b.devoluciones.every((d) => typeof d === 'string') &&
+    typeof b.nota === 'string' &&
+    typeof b.devolucion === 'string'
+  )
+}
+
 /** BM2a · Una sugerencia que de verdad trae algo: criterios y nota. Una vacía o incompleta no cuenta como «sugerida». */
 function haySugerencia(s: Correccion | null | undefined): s is Correccion {
   return Boolean(s) && Array.isArray(s?.criterios) && (s?.criterios.length ?? 0) > 0 && typeof s?.nota === 'number'
 }
 
-function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir; onConfirmada: () => void }) {
+/** EQB3.3 · Los ensayos de una misma pregunta (grupo + tarea + consigna) van juntos. */
+const claveDeGrupo = (e: EnsayoParaCorregir) => JSON.stringify([e.grupoId, e.tareaId, e.grupo, e.tarea, e.consigna, e.guia, e.rubrica])
+
+function TarjetaDeEnsayo({
+  ensayo,
+  abierta,
+  onAlternar,
+  haySiguiente,
+  onConfirmada,
+}: {
+  ensayo: EnsayoParaCorregir
+  abierta: boolean
+  onAlternar: () => void
+  haySiguiente: boolean
+  onConfirmada: (nota: number | null) => void
+}) {
+  const idCuerpo = useId()
   const [b, setB] = useState<Borrador>(() => borradorDe(ensayo, haySugerencia(ensayo.sugerencia) ? ensayo.sugerencia : null))
   const [sugerida, setSugerida] = useState(haySugerencia(ensayo.sugerencia))
   const [estado, setEstado] = useState<'quieto' | 'sugiriendo' | 'confirmando'>('quieto')
   const [error, setError] = useState<string | null>(null)
+  // EQB33.2 · El error de «Sugerir nota» va junto a su botón: el de confirmar queda lejos, fuera de la pantalla.
+  const [errorSugerir, setErrorSugerir] = useState<string | null>(null)
+  // EQB34.2 · El botón se deshabilita mientras sugiere y el foco del teclado se perdía: se devuelve cuando ya está habilitado.
+  const botonSugerir = useRef<HTMLButtonElement>(null)
+  const focoTrasSugerir = useRef<'nota' | 'boton' | null>(null)
   // LS446 · Lo que se tocó (o lo que sugirió la IA) y todavía no se confirmó se pierde al irse: se avisa.
   const [inicial] = useState(() => JSON.stringify(b))
   // Sucio hasta que la confirmación salga bien (entonces la corrección se va de la lista): si falla, sigue el aviso.
   useCambiosSinGuardar(JSON.stringify(b) !== inicial)
+  // EQB7.5 (LS479) · Lo escrito queda también en el dispositivo, una clave por intento y pregunta (la respuesta del alumno es una sola).
+  const borrador = useBorradorLocal<Borrador>(`correccion-${ensayo.respuestaId}`, b, {
+    validar: esBorradorDeCorreccion,
+    sucio: JSON.stringify(b) !== inicial,
+    alRecuperar: (guardado) => {
+      setB(guardado)
+      setSugerida(false)
+    },
+  })
 
   const nivelCompleto = b.niveles.every((n) => n !== '')
   const notaNumero = Number(b.nota.replace(',', '.'))
@@ -64,12 +112,28 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
       return { ...prev, niveles, nota: completos && (prev.nota === '' || sugerida) ? String(notaDeLosCriterios(niveles.map((nivel) => ({ nivel: nivel as Nivel })))) : prev.nota }
     })
 
-  async function sugerir() {
+  useEffect(() => {
+    const destino = focoTrasSugerir.current
+    if (estado !== 'quieto' || !destino) return
+    focoTrasSugerir.current = null
+    const activo = document.activeElement
+    // Si mientras tanto se fue a otro control, no se le saca.
+    if (activo && activo !== document.body && activo !== botonSugerir.current) return
+    if (destino === 'nota') document.getElementById(idNota)?.focus()
+    else botonSugerir.current?.focus()
+  }, [estado, idNota])
+
+  async function sugerir(conTeclado: boolean) {
     setEstado('sugiriendo')
     setError(null)
+    setErrorSugerir(null)
     const r = await pedirJson<{ sugerencia: Correccion }>(`/api/teacher/correcciones/${ensayo.respuestaId}/sugerir`, { method: 'POST' })
     setEstado('quieto')
-    if ('error' in r || !haySugerencia(r.data.sugerencia)) return setError(T.noSePudoSugerir)
+    if ('error' in r || !haySugerencia(r.data.sugerencia)) {
+      if (conTeclado) focoTrasSugerir.current = 'boton'
+      return setErrorSugerir(T.noSePudoSugerir)
+    }
+    if (conTeclado) focoTrasSugerir.current = 'nota'
     setB(borradorDe(ensayo, r.data.sugerencia))
     setSugerida(true)
   }
@@ -77,7 +141,8 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
   async function confirmar() {
     setEstado('confirmando')
     setError(null)
-    const r = await pedirJson(`/api/teacher/correcciones/${ensayo.respuestaId}/confirmar`, {
+    setErrorSugerir(null)
+    const r = await pedirJson<{ nota?: number | null }>(`/api/teacher/correcciones/${ensayo.respuestaId}/confirmar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -89,41 +154,49 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
     setEstado('quieto')
     // LS479 · Con la sesión vencida la nota y las devoluciones siguen en pantalla (el borrador es estado de esta tarjeta): se dice y no se borra.
     if ('error' in r) return setError(r.codigo === CODIGO_SESION_VENCIDA ? SESION_VENCIDA.sinGuardar : T.noSePudoConfirmar)
+    borrador.borrar()
     avisarQueCambioLoPendiente()
-    onConfirmada()
+    onConfirmada(typeof r.data?.nota === 'number' ? r.data.nota : null)
   }
 
   return (
-    <article className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-ensayo={ensayo.respuestaId}>
-      <header className="space-y-0.5">
-        <h2 className="cuerpo-l text-texto">{ensayo.alumno}</h2>
-        <p className="nota text-texto-suave">
-          {ensayo.grupo} · {T.tarea(ensayo.tarea)}
-        </p>
-      </header>
-
+    <article className="rounded-lg border border-borde bg-superficie-tarjeta" data-ensayo={ensayo.respuestaId}>
+      <h3 className="m-0">
+        <button
+          type="button"
+          onClick={onAlternar}
+          aria-expanded={abierta}
+          aria-controls={idCuerpo}
+          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-4 py-2 text-left"
+        >
+          <span className="min-w-0 space-y-0.5">
+            <span className="cuerpo-l block text-texto">{ensayo.alumno}</span>
+            {!abierta && <span className="nota block truncate text-texto-suave" title={ensayo.respuesta}>{ensayo.respuesta}</span>}
+          </span>
+          <ChevronDown className={`size-4 shrink-0 ${abierta ? 'rotate-180' : ''}`} aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+        </button>
+      </h3>
+      {/* Cerrada sigue montada: lo que el docente escribió no se pierde al plegarla. */}
+      <div id={idCuerpo} hidden={!abierta} className="space-y-4 px-4 pb-4">
+      <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado?.guardadoEl ?? null} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
       <section className="space-y-1">
-        <h3 className="nota font-semibold text-texto">{T.consigna}</h3>
-        <p className="cuerpo-s whitespace-pre-line text-texto">{ensayo.consigna}</p>
-      </section>
-      {ensayo.guia && (
-        <section className="space-y-1">
-          <h3 className="nota font-semibold text-texto">{T.guia}</h3>
-          <p className="cuerpo-s whitespace-pre-line text-texto-suave">{ensayo.guia}</p>
-        </section>
-      )}
-      <section className="space-y-1">
-        <h3 className="nota font-semibold text-texto">{T.respuesta}</h3>
+        <h4 className="nota font-semibold text-texto">{T.respuesta}</h4>
         <p className="cuerpo-s whitespace-pre-line rounded-md border border-borde bg-superficie-suave p-3 text-texto">{ensayo.respuesta}</p>
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Boton variante="secundario" onClick={sugerir} disabled={estado !== 'quieto'}>
+        {/* `detail === 0`: el clic vino de Enter o Espacio. */}
+        <Boton ref={botonSugerir} variante="secundario" onClick={(e) => sugerir(e.detail === 0)} disabled={estado !== 'quieto'}>
           <Sparkles className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {estado === 'sugiriendo' ? T.sugiriendo : T.sugerir}
+          {estado === 'sugiriendo' ? T.sugiriendo : sugerida ? T.sugerirDeNuevo : T.sugerir}
         </Boton>
         {/* BM2a: el aviso sale sólo cuando hay una sugerencia, y no mientras se pide otra. */}
         {sugerida && estado === 'quieto' && <p className="nota text-texto-suave">{T.sugerida}</p>}
+        {errorSugerir && (
+          <p role="alert" className="nota w-full text-texto">
+            {errorSugerir}
+          </p>
+        )}
       </div>
 
       <ol role="list" className="space-y-3">
@@ -188,23 +261,69 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
         </p>
       )}
       <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida}>
-        {estado === 'confirmando' ? T.confirmando : T.confirmar}
+        {estado === 'confirmando' ? T.confirmando : haySiguiente ? T.confirmarYSeguir : T.confirmar}
       </Boton>
+      </div>
     </article>
   )
 }
 
-/** Ronda W · W5 — La cola de ensayos para corregir. */
+interface Grupo {
+  clave: string
+  ensayos: EnsayoParaCorregir[]
+  total: number
+}
+
+/** Ronda W · W5 — La cola de ensayos para corregir; EQB3.3 la junta por consigna. */
 export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
   const [ensayos, setEnsayos] = useState(inicial)
   const [aviso, setAviso] = useState<string | null>(null)
+  // Cuántos había de cada pregunta al abrir la pantalla: «Faltan 3 de 4».
+  const [totales] = useState(() => {
+    const m = new Map<string, number>()
+    for (const e of inicial) m.set(claveDeGrupo(e), (m.get(claveDeGrupo(e)) ?? 0) + 1)
+    return m
+  })
+  // Abierta, la primera sin corregir de cada pregunta.
+  const [abiertas, setAbiertas] = useState<Set<number>>(() => {
+    const vistas = new Set<string>()
+    const a = new Set<number>()
+    for (const e of inicial) {
+      const c = claveDeGrupo(e)
+      if (!vistas.has(c)) {
+        vistas.add(c)
+        a.add(e.respuestaId)
+      }
+    }
+    return a
+  })
+  // A dónde va el foco tras confirmar: el primer control de la próxima, el encabezado del grupo siguiente o la región del aviso.
+  const aEnfocar = useRef<{ ensayo: number } | { grupo: number } | 'aviso' | null>(null)
   const regionDelAviso = useRef<HTMLDivElement>(null)
   // BM2a · Al confirmar, la tarjeta desaparece: la confirmación (región siempre montada, así se anuncia) se lleva a la vista.
   useEffect(() => {
     if (aviso) regionDelAviso.current?.scrollIntoView?.({ block: 'nearest' })
   }, [aviso])
+  // «Pasar al siguiente»: el foco va al primer control de la que se abrió.
+  useEffect(() => {
+    const destino = aEnfocar.current
+    if (destino === null) return
+    aEnfocar.current = null
+    if (destino === 'aviso') regionDelAviso.current?.focus()
+    else if ('ensayo' in destino) document.querySelector<HTMLElement>(`[data-ensayo="${destino.ensayo}"] input, [data-ensayo="${destino.ensayo}"] textarea`)?.focus()
+    else document.querySelector<HTMLElement>(`[data-titulo-de-pregunta="${destino.grupo}"]`)?.focus()
+  }, [ensayos])
+
+  const grupos: Grupo[] = []
+  for (const e of ensayos) {
+    const clave = claveDeGrupo(e)
+    const g = grupos.find((x) => x.clave === clave)
+    if (g) g.ensayos.push(e)
+    else grupos.push({ clave, ensayos: [e], total: totales.get(clave) ?? 1 })
+  }
+
   const estadoDelAviso = (
-    <div ref={regionDelAviso} role="status" data-aviso-de-correccion="">
+    <div ref={regionDelAviso} role="status" tabIndex={-1} className="outline-none" data-aviso-de-correccion="">
       {aviso && <p className="cuerpo-s text-texto">{aviso}</p>}
     </div>
   )
@@ -216,19 +335,88 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
       </div>
     )
   }
+
+  function confirmada(e: EnsayoParaCorregir, nota: number | null) {
+    const delGrupo = ensayos.filter((x) => claveDeGrupo(x) === claveDeGrupo(e))
+    const pos = delGrupo.findIndex((x) => x.respuestaId === e.respuestaId)
+    const siguiente = delGrupo[pos + 1] ?? delGrupo[0]
+    const hay = siguiente && siguiente.respuestaId !== e.respuestaId
+    setEnsayos((prev) => prev.filter((x) => x.respuestaId !== e.respuestaId))
+    setAbiertas((prev) => {
+      const n = new Set(prev)
+      n.delete(e.respuestaId)
+      if (hay) n.add(siguiente.respuestaId)
+      return n
+    })
+    if (hay) aEnfocar.current = { ensayo: siguiente.respuestaId }
+    else {
+      // Era la última de su pregunta: el foco va al encabezado de la pregunta que sigue, o al aviso si no hay más.
+      const claves = [...new Set(ensayos.map(claveDeGrupo))]
+      const proxima = claves[claves.indexOf(claveDeGrupo(e)) + 1]
+      const primeroDeLaProxima = proxima === undefined ? undefined : ensayos.find((x) => claveDeGrupo(x) === proxima)
+      aEnfocar.current = primeroDeLaProxima ? { grupo: primeroDeLaProxima.respuestaId } : 'aviso'
+    }
+    // La nota que quedó en el intento, con el mismo formato que las cortas («8,6 sobre 10»); sin ella (respuesta vieja), el aviso de siempre.
+    setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, notaEnPantalla(nota)))
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {estadoDelAviso}
-      {ensayos.map((e) => (
-        <TarjetaDeEnsayo
-          key={e.respuestaId}
-          ensayo={e}
-          onConfirmada={() => {
-            setEnsayos((prev) => prev.filter((x) => x.respuestaId !== e.respuestaId))
-            setAviso(T.confirmada)
-          }}
-        />
-      ))}
+      {grupos.map((g) => {
+        const primero = g.ensayos[0]
+        return (
+          <section key={g.clave} className="space-y-3" data-pregunta="">
+            <header className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4">
+              <p className="nota text-texto">
+                {primero.grupo} · {T.tarea(primero.tarea)}
+              </p>
+              <h2 tabIndex={-1} data-titulo-de-pregunta={primero.respuestaId} className="cuerpo-l whitespace-pre-line text-texto outline-none">
+                <span className="nota block font-semibold text-texto">{T.consigna}</span>
+                {primero.consigna}
+              </h2>
+              {primero.guia && (
+                <div className="space-y-1">
+                  <h3 className="nota font-semibold text-texto">{T.guia}</h3>
+                  <p className="cuerpo-s whitespace-pre-line text-texto">{primero.guia}</p>
+                </div>
+              )}
+              {primero.rubrica.length > 0 && (
+                <div className="space-y-1">
+                  <h3 className="nota font-semibold text-texto">{T.criterios}</h3>
+                  <ul className="list-disc space-y-0.5 pl-5 cuerpo-s text-texto">
+                    {primero.rubrica.map((c, i) => (
+                      <li key={i}>{c.criterio}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <p className="nota font-semibold text-texto" data-faltan="">
+                {T.faltan(g.ensayos.length, g.total)}
+              </p>
+            </header>
+            <div className="space-y-3">
+              {g.ensayos.map((e) => (
+                <TarjetaDeEnsayo
+                  key={e.respuestaId}
+                  ensayo={e}
+                  abierta={abiertas.has(e.respuestaId)}
+                  onAlternar={() =>
+                    setAbiertas((prev) => {
+                      const n = new Set(prev)
+                      if (n.has(e.respuestaId)) n.delete(e.respuestaId)
+                      else n.add(e.respuestaId)
+                      return n
+                    })
+                  }
+                  haySiguiente={g.ensayos.length > 1}
+                  onConfirmada={(nota) => confirmada(e, nota)}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      })}
     </div>
   )
 }

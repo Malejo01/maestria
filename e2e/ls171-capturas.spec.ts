@@ -163,7 +163,7 @@ test('LS171 · aviso único, «Ver el tema sin datos» y el botón deshabilitado
     const dialogo = page.getByRole('dialog', { name: 'Crear materia' })
     await expect(dialogo).toBeVisible({ timeout: 30_000 })
     const apagado = dialogo.getByRole('button', { name: 'Continuar' }).first()
-    await expect(apagado).toBeDisabled()
+    await expect(apagado).toHaveAttribute('aria-disabled', 'true')
     const estiloApagado = await estilo(apagado)
     medidas.botonDeshabilitado = { texto: 'Continuar (sin nivel elegido)', ...estiloApagado }
     expect(estiloApagado.opacidad, 'no es un botón a media opacidad').toBe('1')

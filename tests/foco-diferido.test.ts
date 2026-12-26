@@ -16,6 +16,7 @@ const RAIZ = path.resolve(__dirname, '..')
 
 /** Foco diferido que ya se revisó: cuántos hay por archivo y por qué es seguro. */
 export const FOCO_DIFERIDO_REVISADO: Record<string, { cantidad: number; motivo: string }> = {
+  'components/sistema/aviso-de-borrador.tsx': { cantidad: 2, motivo: 'se pide desde el clic de «Recuperarlos» o «Descartar» (React ya renderizó antes del cuadro); el destino es un campo habilitado o la propia región con tabIndex -1' },
   'components/admin/editor-de-programa.tsx': { cantidad: 1, motivo: 'se pide desde manejadores de clic (mover o borrar): React ya renderizó antes del cuadro; los botones destino no están deshabilitados por una carga' },
   'components/docente/agregar-alumno.tsx': { cantidad: 1, motivo: 'tras validar en el envío, antes de `enviando`; los campos no se deshabilitan mientras se envía' },
   'components/docente/calendario-de-examenes.tsx': { cantidad: 1, motivo: 'tras una tecla en la grilla (manejador de evento); la celda destino siempre está habilitada' },

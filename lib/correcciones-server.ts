@@ -1,7 +1,9 @@
 import { sql } from '@/lib/db'
-import { aprueba, scoreOutOfTen } from '@/lib/answer-grading'
+import { aprueba } from '@/lib/answer-grading'
+import { recalcularIntentoEnTransaccion } from '@/lib/recalcular-intento-server'
 import { limpiarRubrica, rubricaValida, type CriterioDeRubrica, type Correccion } from '@/lib/ensayo'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import type { FiltroDeRevision } from '@/lib/revision-del-alumno'
 
 /**
  * Ronda W · W5 — La corrección de los ensayos: la cola del docente, la
@@ -17,6 +19,9 @@ export interface EnsayoParaCorregir {
   intentoId: number
   alumno: string
   grupo: string
+  /** EQB3.3b · Para juntar por pregunta sin mezclar homónimos. */
+  grupoId: number
+  tareaId: number
   tarea: string
   consigna: string
   guia: string
@@ -29,12 +34,14 @@ export interface EnsayoParaCorregir {
 
 type Fila = Record<string, unknown>
 
-/** Las filas de ensayo del docente (todas, o una), sin confirmar. */
-async function filasDeEnsayos(teacherId: string, respuestaId?: number): Promise<Fila[]> {
+/** Las filas de ensayo del docente (todas, una, o las de un alumno en una tarea), sin confirmar. */
+async function filasDeEnsayos(teacherId: string, respuestaId?: number, filtro?: FiltroDeRevision | null): Promise<Fila[]> {
+  const alumnoId = filtro?.alumnoId ?? null
+  const asignacionId = filtro?.asignacionId ?? null
   return (await sql`
     SELECT a.id AS respuesta_id, a.question_index, a.question_text, a.answer_payload, a.created_at,
            att.id AS intento_id, att.user_id,
-           COALESCE(m.display_name, u.name, 'Alumno') AS alumno, c.name AS grupo,
+           COALESCE(m.display_name, u.name, 'Alumno') AS alumno, c.name AS grupo, c.id AS grupo_id, asg.id AS tarea_id,
            q.title, q.questions, q.subject_name,
            ce.sugerencia
     FROM quiz_answers a
@@ -42,13 +49,17 @@ async function filasDeEnsayos(teacherId: string, respuestaId?: number): Promise<
     JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
     JOIN classroom_assignments asg ON asg.id = att.assignment_id
     JOIN teacher_quizzes q ON q.id = asg.teacher_quiz_id
-    LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
+    -- EQB39.1: sólo de miembros activos.
+    JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
     LEFT JOIN users u ON u.id = att.user_id
     LEFT JOIN correcciones_ensayo ce ON ce.quiz_answer_id = a.id
     WHERE (a.question_type = 'essay' OR a.answer_payload ->> 'tipo' = 'essay')
       AND a.is_correct IS NULL
       AND ce.confirmada_el IS NULL
       AND (${respuestaId ?? null}::int IS NULL OR a.id = ${respuestaId ?? null}::int)
+      -- EQB37.2: dentro de la consulta, para que el tope se aplique después del filtro.
+      AND (${alumnoId}::text IS NULL OR att.user_id = ${alumnoId})
+      AND (${asignacionId}::int IS NULL OR asg.id = ${asignacionId})
     ORDER BY a.created_at ASC
     LIMIT 200
   `) as Fila[]
@@ -64,6 +75,8 @@ function armar(f: Fila): EnsayoParaCorregir {
     intentoId: Number(f.intento_id),
     alumno: String(f.alumno),
     grupo: String(f.grupo),
+    grupoId: Number(f.grupo_id),
+    tareaId: Number(f.tarea_id),
     tarea: String(f.title),
     consigna: String(f.question_text ?? pregunta.question ?? ''),
     guia: String(pregunta.explanation ?? ''),
@@ -75,9 +88,9 @@ function armar(f: Fila): EnsayoParaCorregir {
   }
 }
 
-export async function ensayosParaCorregir(teacherId: string): Promise<{ disponible: boolean; ensayos: EnsayoParaCorregir[] }> {
+export async function ensayosParaCorregir(teacherId: string, filtro?: FiltroDeRevision | null): Promise<{ disponible: boolean; ensayos: EnsayoParaCorregir[] }> {
   try {
-    return { disponible: true, ensayos: (await filasDeEnsayos(teacherId)).map(armar) }
+    return { disponible: true, ensayos: (await filasDeEnsayos(teacherId, undefined, filtro)).map(armar) }
   } catch (error) {
     if (faltaLaMigracion(error)) return { disponible: false, ensayos: [] }
     throw error
@@ -99,6 +112,8 @@ export async function contarParaCorregir(teacherId: string): Promise<number> {
       JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
       JOIN classroom_assignments asg ON asg.id = att.assignment_id
       JOIN teacher_quizzes q ON q.id = asg.teacher_quiz_id
+      -- EQB39.1: sólo de miembros activos.
+      JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
       LEFT JOIN correcciones_ensayo ce ON ce.quiz_answer_id = a.id
       WHERE (a.question_type = 'essay' OR a.answer_payload ->> 'tipo' = 'essay')
         AND a.is_correct IS NULL
@@ -130,10 +145,10 @@ export async function guardarSugerencia(teacherId: string, respuestaId: number, 
  * aprueba, igual que un intento) con la corrección en el payload, y vuelve a
  * calcular el intento (las sin calificar no cuentan, como siempre).
  */
-export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaCorregir, correccion: Correccion): Promise<void> {
+export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaCorregir, correccion: Correccion): Promise<{ score: number; passed: boolean }> {
   const aprobada = aprueba(correccion.nota)
   const enPayload = { estadoDeCorreccion: 'corregida', correccion }
-  await sql.transaction([
+  return recalcularIntentoEnTransaccion(teacherId, ensayo.intentoId, () => [
     sql`
       INSERT INTO correcciones_ensayo (quiz_answer_id, teacher_id, correccion, nota, confirmada_el)
       VALUES (${ensayo.respuestaId}, ${teacherId}, ${JSON.stringify(correccion)}, ${correccion.nota}, NOW())
@@ -143,17 +158,8 @@ export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaC
       UPDATE quiz_answers
       SET is_correct = ${aprobada}, answer_payload = COALESCE(answer_payload, '{}'::jsonb) || ${JSON.stringify(enPayload)}::jsonb
       WHERE id = ${ensayo.respuestaId}
+        AND quiz_attempt_id = ${ensayo.intentoId}
+        AND EXISTS (SELECT 1 FROM quiz_attempts att JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId} WHERE att.id = quiz_answers.quiz_attempt_id)
     `,
   ])
-  // El intento, con lo que ya está corregido.
-  const [c] = (await sql`
-    SELECT COUNT(*) FILTER (WHERE is_correct)::int AS bien, COUNT(*) FILTER (WHERE is_correct = false)::int AS mal, COUNT(*) FILTER (WHERE is_correct IS NULL)::int AS sin
-    FROM quiz_answers WHERE quiz_attempt_id = ${ensayo.intentoId}
-  `) as { bien: number; mal: number; sin: number }[]
-  const nota = scoreOutOfTen({ correct: c.bien, incorrect: c.mal, ungraded: c.sin, graded: c.bien + c.mal }) ?? 0
-  await sql`
-    UPDATE quiz_attempts
-    SET correct_answers = ${c.bien}, incorrect_answers = ${c.mal}, ungraded_answers = ${c.sin}, score = ${nota}, passed = ${aprueba(nota)}
-    WHERE id = ${ensayo.intentoId}
-  `
 }

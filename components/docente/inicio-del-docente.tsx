@@ -6,7 +6,8 @@ import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { EVENTO_VER_DETALLE_SEMANA, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
 import { abrirAvisos, useAvisosSinLeer } from '@/lib/avisos/almacen'
-import { armarInicio } from '@/lib/inicio-docente'
+import { armarInicio, arranqueSabidoPorLaSemana } from '@/lib/inicio-docente'
+import { EsqueletoParaHoy } from '@/components/docente/esqueletos'
 import { TarjetaDelLunes } from '@/components/docente/tarjeta-del-lunes'
 import { armarResumenDelLunes, esLunesEnArgentina } from '@/lib/resumen-lunes'
 import { necesitaRevision } from '@/lib/revisa-y-aproba'
@@ -34,6 +35,8 @@ export function InicioDelDocente({
   const avisosSinLeer = useAvisosSinLeer() ?? 0
 
   const { datos } = lectura
+  // EQB8.5 · Con la semana ya leída (en el servidor), «Para hoy» no espera al arranque cuando éste no puede cambiar lo que se ve.
+  const arranqueEfectivo = arranque === undefined && datos ? arranqueSabidoPorLaSemana((datos.resumen.filas ?? []).filter(entregoTarea).length) : arranque
   const inicio = useMemo(
     () =>
       armarInicio({
@@ -45,20 +48,21 @@ export function InicioDelDocente({
         sinPracticarQueEntregaron: (datos?.resumen.filas ?? []).filter(entregoSinPracticar).map((f) => f.nombre),
         entregaron: (datos?.resumen.filas ?? []).filter(entregoTarea).map((f) => f.nombre),
         ultimaEntrega: datos?.ultimaEntrega ?? null,
+        entregasPorTarea: datos?.entregasPorTarea,
         rindiendoAhora: datos?.rindiendoAhora ?? null,
         paraCorregir: datos?.paraCorregir ?? 0,
         cortasParaRevisar: datos?.cortasParaRevisar ?? 0,
         avisosSinLeer,
-        arranque: arranque ?? null,
+        arranque: arranqueEfectivo ?? null,
       }),
-    [datos, tareas, avisosSinLeer, arranque],
+    [datos, tareas, avisosSinLeer, arranqueEfectivo],
   )
 
   // AY1 · Los lunes (en Argentina), el resumen de la semana, con lo mismo que el mail y un solo botón.
   const resumenLunes = useMemo(() => (datos && esLunesEnArgentina(new Date()) ? armarResumenDelLunes(datos) : null), [datos])
 
   // BD4 · Mientras no se sabe qué hay, se reserva el alto de «Para hoy»: lo que llega después no empuja lo de abajo.
-  if (arranque === undefined || (!datos && !lectura.fallo)) return <div aria-hidden="true" data-reserva="para-hoy" className="min-h-40" />
+  if (arranqueEfectivo === undefined || (!datos && !lectura.fallo)) return <EsqueletoParaHoy />
   if (inicio.urgentes.length === 0 && !resumenLunes) return null
 
   return (
@@ -73,7 +77,7 @@ export function InicioDelDocente({
                 </h2>
                 <ul role="list" className="divide-y divide-borde rounded-md border border-borde">
                   {inicio.urgentes.map((u) => (
-                    <li key={u.clave} className="flex items-center gap-3 px-3 py-2" data-urgente={u.tipo}>
+                    <li key={u.clave} className="flex flex-col items-stretch gap-2 px-3 py-2 sm:flex-row sm:items-center sm:gap-3" data-urgente={u.tipo}>
                       <p className="cuerpo-s min-w-0 flex-1 text-texto">
                         {u.texto}
                       </p>

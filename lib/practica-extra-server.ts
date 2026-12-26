@@ -256,21 +256,22 @@ export interface PracticasExtraDeAlumno {
  * de tareas de ese grupo. Vacío sin la 036.
  */
 export async function practicasExtraDelGrupo(grupoId: number, userId?: string): Promise<Map<string, PracticasExtraDeAlumno>> {
-  let filas: { user_id: string; score: number | string }[]
+  let filas: { user_id: string; score: number | string | null }[]
   try {
     filas = (await sql`
-      SELECT t.user_id, t.score
+      -- EQB36.1b: la que no tiene nada calificado cuenta como hecha, sin nota.
+      SELECT t.user_id, CASE WHEN t.total_questions > COALESCE(t.ungraded_answers, 0) THEN t.score END AS score
       FROM quiz_attempts t
       JOIN practicas_extra pe ON pe.id = t.practica_extra_id
       JOIN classroom_assignments a ON a.id = pe.assignment_id
       WHERE a.classroom_id = ${grupoId}
         AND (${userId ?? null}::text IS NULL OR t.user_id = ${userId ?? null})
-    `) as { user_id: string; score: number | string }[]
+    `) as { user_id: string; score: number | string | null }[]
   } catch (error) {
     if (faltaLaMigracion(error)) return new Map()
     throw error
   }
-  const porAlumno = new Map<string, number[]>()
-  for (const f of filas) porAlumno.set(f.user_id, [...(porAlumno.get(f.user_id) ?? []), Number(f.score)])
+  const porAlumno = new Map<string, (number | null)[]>()
+  for (const f of filas) porAlumno.set(f.user_id, [...(porAlumno.get(f.user_id) ?? []), f.score === null ? null : Number(f.score)])
   return new Map([...porAlumno].map(([id, notas]) => [id, resumenDePracticasExtra(notas)]))
 }

@@ -4,6 +4,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CADA_MS, EnVivo, segundosDesde, type DatosEnVivo } from './en-vivo'
 import { PAGINA_DEL_GRUPO, PISTA } from '@/lib/textos'
+import { avanzarRecorrido, cerrarRecorrido, iniciarRecorrido } from '@/lib/recorrido'
 
 /** Tanda AO · AO1. La fila «1 2 3 …» en vivo. Datos ficticios. */
 const T = PAGINA_DEL_GRUPO.tareas.enVivo
@@ -322,5 +323,82 @@ describe('EnVivo · LS481 · lo que se anuncia al refrescar', () => {
     const texto = (container.querySelector('[data-en-vivo-anuncio]') as HTMLElement).textContent
     expect(texto).toBe(T.anuncio.termino([T.anuncio.sinNombre]))
     expect(texto).not.toMatch(/^\s/)
+  })
+})
+
+describe('EnVivo · EQB2.2 y EQB14.2 · pliegue en todos los anchos', () => {
+  const pliegue = () => document.querySelector('[data-en-vivo-pliegue]') as HTMLElement
+  const cuerpoPlegable = () => document.querySelector('div[data-en-vivo-plegable]') as HTMLElement
+  const oculto = (el: Element) => el.classList.contains('hidden')
+
+  it('con alguien rindiendo: «En vivo (1 rindiendo)», abierto', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(datos)))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    expect(pliegue().textContent).toContain(T.plegado(1))
+    expect(T.plegado(1)).toBe('En vivo (1 rindiendo)')
+    expect(pliegue().getAttribute('aria-expanded')).toBe('true')
+    expect(pliegue().className).not.toContain('sm:hidden')
+    for (const clase of ['flex', 'min-h-11', 'w-full', 'items-center', 'justify-between']) expect(pliegue().classList.contains(clase)).toBe(true)
+    expect(pliegue().getAttribute('aria-controls')).toBe(cuerpoPlegable().id)
+    expect(oculto(cuerpoPlegable())).toBe(false)
+    // El título no se repite: con datos, el encabezado es solo el botón.
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(T.plegado(1))
+  })
+
+  it('con nadie rindiendo: plegado en cualquier ancho y se abre al tocarlo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk({ ...datos, alumnos: [datos.alumnos[1]] })))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.nadie)
+    expect(pliegue().textContent).toContain('En vivo (0 rindiendo)')
+    expect(pliegue().getAttribute('aria-expanded')).toBe('false')
+    for (const el of document.querySelectorAll('[data-en-vivo-plegable]')) {
+      expect(oculto(el)).toBe(true)
+      expect(el.className).not.toContain('max-sm:')
+    }
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(pliegue())
+    expect(pliegue().getAttribute('aria-expanded')).toBe('true')
+    expect(oculto(cuerpoPlegable())).toBe(false)
+  })
+
+  it('EQB14.2b · abierto solo porque alguien rendía, queda abierto cuando termina el último', async () => {
+    const terminado = { ...datos, alumnos: [{ ...datos.alumnos[0], estado: 'termino' as const, abierta: null }] }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(respuestaOk(datos, '"v1"')).mockResolvedValue(respuestaOk(terminado, '"v2"')))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    expect(pliegue().getAttribute('aria-expanded')).toBe('true')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CADA_MS + 50)
+    })
+    expect(screen.getByText(T.nadie)).toBeTruthy()
+    expect(pliegue().getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('EQB13.1 · con la demo señalando las casillas de preguntas, se despliega aunque nadie rinda', async () => {
+    iniciarRecorrido([
+      { ruta: '/teacher/grupos/4?pestaña=tareas', objetivo: 'grupo-quienes', texto: 'a', demo: true },
+      { ruta: '/teacher/grupos/4?pestaña=tareas', objetivo: 'grupo-preguntas', texto: 'b', demo: true },
+    ])
+    // Uno que ya terminó: tiene fila de casillas, pero nadie está rindiendo.
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk({ ...datos, alumnos: [{ ...datos.alumnos[0], estado: 'termino' as const, abierta: null }] })))
+    try {
+      render(<EnVivo grupoId={4} tareaId={9} />)
+      await screen.findByText(T.nadie)
+      // En el paso anterior sigue plegado.
+      expect(pliegue().getAttribute('aria-expanded')).toBe('false')
+      act(() => {
+        avanzarRecorrido()
+      })
+      expect(pliegue().getAttribute('aria-expanded')).toBe('true')
+      expect(oculto(cuerpoPlegable())).toBe(false)
+      expect(document.querySelector('[data-recorrido="grupo-preguntas"]')).not.toBeNull()
+      // Lo que toca el docente sigue mandando: plegado a mano, queda plegado aunque la demo señale.
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(pliegue())
+      expect(pliegue().getAttribute('aria-expanded')).toBe('false')
+    } finally {
+      act(() => {
+        cerrarRecorrido()
+      })
+    }
   })
 })

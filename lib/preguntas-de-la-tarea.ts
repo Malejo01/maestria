@@ -1,5 +1,6 @@
 import { formatAttemptAnswerText } from '@/components/alumno/progreso/texto-de-respuesta'
 import { normalizeQuestionText } from '@/lib/question-dedup'
+import { esTipoMoodle } from '@/lib/tipos-moodle'
 import type { AttemptAnswer, QuestionType } from '@/lib/types'
 
 /**
@@ -25,7 +26,10 @@ export interface PreguntaMasErrada {
   tema: string | null
   erraron: number
   de: number
+  /** Vacía en las que no tienen respuesta única (larga, corta): ver `criterio`. */
   correcta: string
+  /** EQB33.2 · En las largas y cortas: los criterios de la rúbrica o las respuestas que se aceptan, si la fila los trae. */
+  criterio?: { tipo: 'rubrica' | 'aceptadas'; textos: string[] }
   /** CM3 · `quizId:índice` (la clave del Banco), solo si la consigna sigue siendo la que respondió el grupo. */
   clave?: string
   /** CN3 · La incorrecta que más eligieron entre quienes la erraron (por texto), si hay al menos 2 iguales y sin empate. */
@@ -91,6 +95,22 @@ function correctaEnTexto(f: Fila): string {
   } catch {
     return ''
   }
+}
+
+/**
+ * EQB33.2 · La pregunta sin respuesta única (larga o corta, también una larga guardada como corta); `null` si no es de esas.
+ * Los textos pueden venir vacíos: entonces no se muestra nada.
+ */
+function sinRespuestaUnica(f: Fila): { tipo: 'rubrica' | 'aceptadas'; textos: string[] } | null {
+  const guardado = typeof f.question_type === 'string' && f.question_type ? f.question_type : 'multiple_choice'
+  const payload = f.answer_payload && typeof f.answer_payload === 'object' ? (f.answer_payload as Record<string, unknown>) : null
+  const tipo = guardado === 'short_answer' && esTipoMoodle(payload?.tipo) ? payload?.tipo : guardado
+  if (tipo !== 'essay' && tipo !== 'short_answer') return null
+  const lista = tipo === 'essay' ? payload?.rubrica : payload?.acceptedAnswers
+  const textos = (Array.isArray(lista) ? (lista as unknown[]) : [])
+    .map((x) => (tipo === 'essay' ? (x as { criterio?: unknown } | null)?.criterio : x))
+    .filter((x): x is string => typeof x === 'string' && x.trim() !== '')
+  return { tipo: tipo === 'essay' ? 'rubrica' : 'aceptadas', textos }
 }
 
 /** CN3 · Largo máximo del texto de la incorrecta más elegida. */
@@ -194,7 +214,8 @@ export function armarMasErradas(filas: readonly Fila[], cuestionario?: Cuestiona
     .map((p) => {
       const completa = typeof p.fila.question_text === 'string' ? p.fila.question_text : ''
       const clave = claveDeRepaso(cuestionario, p.indice, completa)
-      const correcta = correctaEnTexto(p.fila)
+      const criterio = sinRespuestaUnica(p.fila)
+      const correcta = criterio ? '' : correctaEnTexto(p.fila)
       let masElegida = masElegidaDe(p.elegidas)
       // Guarda: nunca mostrar la correcta como «lo que más eligieron» (datos viejos o raros).
       if (masElegida && masElegida.texto.replace(/\s+/g, ' ').trim() === correcta.replace(/\s+/g, ' ').trim()) masElegida = undefined
@@ -206,6 +227,7 @@ export function armarMasErradas(filas: readonly Fila[], cuestionario?: Cuestiona
         erraron: p.erraron,
         de: p.de,
         correcta,
+        ...(criterio && criterio.textos.length > 0 ? { criterio } : {}),
         ...(clave ? { clave } : {}),
         ...(masElegida ? { masElegida } : {}),
         ...(conteo ? { porOpcion: conteo.porOpcion, ...(conteo.sinLeer > 0 ? { sinLeer: conteo.sinLeer } : {}) } : {}),

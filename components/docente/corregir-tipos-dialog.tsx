@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
-import { ArrowDown } from 'lucide-react'
+import { ArrowDown, Sparkles } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Boton } from '@/components/sistema/boton'
@@ -27,19 +27,25 @@ export function CorregirTiposDialog({
   quizId,
   preguntas,
   abierto,
+  guarda,
   onOpenChange,
   alAplicar,
   alBloquear,
+  alCerrarFoco,
 }: {
   quizId: number
   /** Las preguntas como están (en Revisar y editar, con lo no guardado). */
   preguntas: Question[]
   abierto: boolean
+  /** Si «Aplicar» guarda (Mis tareas) o deja los cambios en pantalla (Revisar). */
+  guarda?: boolean
   onOpenChange: (abierto: boolean) => void
   /** Devuelve un error para mostrar, o nada si salió bien (y el diálogo se cierra). */
   alAplicar: (nuevas: Question[], cambios: number) => Promise<string | void> | string | void
   /** Un 402 del plan: lo muestra quien abrió el diálogo. */
   alBloquear?: (bloqueo: CuerpoDeBloqueo) => void
+  /** Se corre al cerrar, antes de que Radix devuelva el foco: con `preventDefault()` el foco lo maneja quien lo pasa. */
+  alCerrarFoco?: (e: Event) => void
 }) {
   const [propuestas, setPropuestas] = useState<PropuestaDeCorreccion[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -129,16 +135,20 @@ export function CorregirTiposDialog({
 
   const cuantas = elegidas.size
 
+  const sinNadaAplicable = propuestas !== null && aplicables(propuestas).length === 0
+
   return (
     <Dialog open={abierto} onOpenChange={cerrar}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+      <DialogContent etiquetaDeCierre={T.cerrarVentana} onCloseAutoFocus={alCerrarFoco} className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="p-6 pb-3 pr-12 text-left">
           <DialogTitle>{T.titulo}</DialogTitle>
-          <DialogDescription>{T.detalle}</DialogDescription>
+          <DialogDescription>{T.detalle(guarda ?? true)}</DialogDescription>
         </DialogHeader>
 
+        <div data-testid="corregir-lista" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 pb-3">
         {error && !propuestas ? (
-          <CargaFallida que={T.queCargamos} detalle={error} onReintentar={() => setVuelta((n) => n + 1)} />
+          // Sin `detalle`: CargaFallida muestra su mensaje propio y no el texto crudo del servidor.
+          <CargaFallida compacta que={T.queCargamos} onReintentar={() => setVuelta((n) => n + 1)} />
         ) : !propuestas ? (
           <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
             <Cargando /> {T.buscando}
@@ -153,7 +163,9 @@ export function CorregirTiposDialog({
                   {p.despues ? (
                     <Checkbox
                       id={`corregir-${p.indice}`}
-                      className="mt-0.5 size-5"
+                      aria-label={T.casilla(p.indice + 1, p.antes.question)}
+                      // Área táctil de 44 px sin cambiar el tamaño visible (20 px + 12 por lado).
+                      className="relative mt-0.5 size-5 after:absolute after:-inset-3 after:content-['']"
                       checked={elegidas.has(p.indice)}
                       onCheckedChange={(v) =>
                         setElegidas((prev) => {
@@ -168,8 +180,18 @@ export function CorregirTiposDialog({
                   <label htmlFor={`corregir-${p.indice}`} className="flex-1">
                     <span className="cuerpo-s font-semibold text-texto">{T.pregunta(p.indice + 1)}</span>
                     <span className="nota block text-texto-suave">
+                      {p.despues &&
+                        (p.via === 'regla' ? (
+                          <span data-via="regla" className="etiqueta mr-2 inline-block rounded-full border border-borde bg-superficie-base px-2 py-0.5 text-texto-suave">
+                            {T.pildoraRegla}
+                          </span>
+                        ) : (
+                          <span data-via="ia" className="etiqueta mr-2 inline-flex items-center gap-1 rounded-full border border-borde bg-superficie-base px-2 py-0.5 text-texto-suave">
+                            <Sparkles aria-hidden="true" className="size-3" strokeWidth={TRAZO_ICONO} />
+                            {T.pildoraIa}
+                          </span>
+                        ))}
                       {TIPO_INCOHERENTE.detalle[p.problema]}
-                      {p.despues ? ` · ${p.via === 'regla' ? T.porRegla : T.porIa}` : ''}
                     </span>
                   </label>
                 </div>
@@ -194,14 +216,28 @@ export function CorregirTiposDialog({
             {T.noSeGuardo}: {error}
           </p>
         )}
+        </div>
 
-        <DialogFooter className="gap-2">
+        <DialogFooter className="gap-2 border-t border-borde bg-superficie-base px-6 py-4">
           <Boton variante="secundario" disabled={aplicando} onClick={() => cerrar(false)}>
-            {T.cancelar}
+            {(error && !propuestas) || sinNadaAplicable ? T.cerrar : T.cancelar}
           </Boton>
           {propuestas && aplicables(propuestas).length > 0 && (
             <Boton disabled={aplicando || cuantas === 0} onClick={() => void aplicar()}>
-              {aplicando ? T.aplicando : T.aplicar(cuantas)}
+              {aplicando ? T.aplicando(guarda ?? true) : T.aplicar(cuantas)}
+            </Boton>
+          )}
+          {/* EQB13.4 · Ninguna se pudo corregir (casi siempre, la IA no respondió): sin esto el pie era un callejón con «Cancelar» solo. */}
+          {/* EQB13.4b · Solo si alguna dependía de la IA: las que no tienen corrección automática (`via: null`) volverían iguales. */}
+          {propuestas && sinNadaAplicable && propuestas.some((p) => p.via === 'ia') && (
+            <Boton
+              onClick={() => {
+                setPropuestas(null)
+                setError(null)
+                setVuelta((n) => n + 1)
+              }}
+            >
+              {T.reintentar}
             </Boton>
           )}
         </DialogFooter>

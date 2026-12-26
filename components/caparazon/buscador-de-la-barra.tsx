@@ -23,8 +23,9 @@ import {
   type DatosDelBuscador,
   type Resultado,
 } from '@/lib/buscador-de-la-barra'
-import { GUIAS_PARA_BUSCAR } from '@/lib/ayuda'
-import { ACCIONES, accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib/como-hago'
+import { ayudaEnModalidad, GUIAS_PARA_BUSCAR } from '@/lib/ayuda'
+import { accionesPara, accionPorId, pasoDeLaAccion, respuestaEnModalidad, type AccionDeAyuda } from '@/lib/como-hago'
+import type { Modalidad } from '@/lib/modalidad'
 import { iniciarRecorrido } from '@/lib/recorrido'
 import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -150,7 +151,9 @@ function CajaDeBusqueda({
   modo,
   inputRef,
   alTerminar,
+  modalidad,
 }: {
+  modalidad: Modalidad | null
   modo: 'barra' | 'pantalla'
   inputRef: RefObject<HTMLInputElement | null>
   alTerminar?: () => void
@@ -166,14 +169,16 @@ function CajaDeBusqueda({
   const [enfocado, setEnfocado] = useState(false)
 
   const lista = useMemo(
-    () => armarLista({ ...datos, acciones: ACCIONES, articulos: ARTICULOS_DEL_BUSCADOR }, texto),
-    [datos, texto],
+    () => armarLista({ ...datos, acciones: accionesPara(modalidad), articulos: ARTICULOS_DEL_BUSCADOR.map((a) => ({ ...a, titulo: ayudaEnModalidad(a.titulo, modalidad), resumen: ayudaEnModalidad(a.resumen, modalidad) })) }, texto),
+    [datos, texto, modalidad],
   )
   const hayTexto = hayQueBuscar(texto)
   const conAyuda = ayuda.tipo !== 'quieta'
   const listaVisible = hayTexto && abierto && !conAyuda
   const idLista = `${id}-lista`
   const idFila = (i: number) => `${id}-fila-${i}`
+  const idAtajos = `${id}-atajos`
+  const idAtajo = (i: number) => `${id}-atajo-${i}`
   const reales = cuantosResultados(lista)
   // AT6a · Sin nada escrito, el buscador no queda mudo: ofrece cuatro cosas para probar.
   const vacioVisible = !hayTexto && !conAyuda && (modo === 'pantalla' || (abierto && enfocado))
@@ -210,9 +215,9 @@ function CajaDeBusqueda({
         error?: string
       } | null
       if (!res.ok) return setAyuda({ tipo: 'sinRespuesta', texto: res.status === 429 && cuerpo?.error ? cuerpo.error : COMO_HAGO.error })
-      const accion = accionPorId(cuerpo?.accion)
+      const accion = accionPorId(cuerpo?.accion, modalidad)
       if (!cuerpo?.sabe || (!accion && !cuerpo.articulo)) return setAyuda({ tipo: 'sinRespuesta', texto: COMO_HAGO.noSe })
-      setAyuda({ tipo: 'respuesta', respuesta: cuerpo.respuesta ?? '', accion, articulo: cuerpo.articulo ?? null })
+      setAyuda({ tipo: 'respuesta', respuesta: respuestaEnModalidad(cuerpo.respuesta ?? '', modalidad), accion, articulo: cuerpo.articulo ?? null })
     } catch {
       setAyuda({ tipo: 'sinRespuesta', texto: COMO_HAGO.error })
     }
@@ -227,11 +232,17 @@ function CajaDeBusqueda({
   function elegir(fila: Resultado) {
     if (fila.tipo === 'preguntar') return void preguntar(fila.pregunta ?? '')
     if (fila.tipo === 'accion') {
-      const accion = accionPorId(fila.accionId)
+      const accion = accionPorId(fila.accionId, modalidad)
       if (accion) return mostrarDonde(accion)
     }
     if (fila.href) router.push(fila.href)
     terminar()
+  }
+
+  function elegirAtajo(i: number) {
+    const atajo = ATAJOS_DEL_BUSCADOR[i]
+    const accion = atajo ? accionPorId(atajo.accionId, modalidad) : null
+    if (accion) mostrarDonde(accion)
   }
 
   function reportar() {
@@ -242,12 +253,21 @@ function CajaDeBusqueda({
 
   function alTeclear(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (!hayTexto || conAyuda || lista.filas.length === 0) return
+      if (conAyuda) return
+      const total = hayTexto ? lista.filas.length : ATAJOS_DEL_BUSCADOR.length
+      if (total === 0) return
       e.preventDefault()
       setAbierto(true)
-      setActivo((actual) => moverActivo(actual, e.key === 'ArrowDown' ? 1 : -1, lista.filas.length))
+      setActivo((actual) => moverActivo(actual, e.key === 'ArrowDown' ? 1 : -1, total))
     } else if (e.key === 'Enter') {
-      if (!hayTexto || conAyuda) return
+      if (conAyuda) return
+      if (!hayTexto) {
+        if (vacioVisible && activo >= 0) {
+          e.preventDefault()
+          elegirAtajo(activo)
+        }
+        return
+      }
       const elegido = elegidoConEnter(lista, activo)
       if (elegido) {
         e.preventDefault()
@@ -265,6 +285,7 @@ function CajaDeBusqueda({
       } else if (texto) {
         e.preventDefault()
         setTexto('')
+        setActivo(-1)
       } else if (vacioVisible) {
         e.preventDefault()
         setAbierto(false)
@@ -298,6 +319,7 @@ function CajaDeBusqueda({
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
           setEnfocado(false)
+          setActivo(-1)
           if (flota) setAbierto(false)
         }
       }}
@@ -318,10 +340,16 @@ function CajaDeBusqueda({
           role="combobox"
           autoComplete="off"
           enterKeyHint="search"
-          aria-expanded={listaVisible}
-          aria-controls={idLista}
+          aria-expanded={listaVisible || vacioVisible}
+          aria-controls={vacioVisible ? idAtajos : idLista}
           aria-autocomplete="list"
-          aria-activedescendant={listaVisible && activo >= 0 && activo < lista.filas.length ? idFila(activo) : undefined}
+          aria-activedescendant={
+            listaVisible && activo >= 0 && activo < lista.filas.length
+              ? idFila(activo)
+              : vacioVisible && activo >= 0 && activo < ATAJOS_DEL_BUSCADOR.length
+                ? idAtajo(activo)
+                : undefined
+          }
           placeholder={T.placeholder}
           value={texto}
           maxLength={MAX_PREGUNTA}
@@ -397,20 +425,26 @@ function CajaDeBusqueda({
 
         {vacioVisible && (
           <div className="space-y-2 p-3" data-buscador-vacio="">
-            <p className="etiqueta uppercase text-texto-suave">{T.probaCon}</p>
-            <ul role="list" className="flex flex-col gap-2">
-              {ATAJOS_DEL_BUSCADOR.map((atajo) => (
-                <li key={atajo.accionId}>
-                  <Boton
-                    variante="secundario"
-                    className={CLASES_DE_BOTON_DE_RESPUESTA}
-                    onClick={() => {
-                      const accion = accionPorId(atajo.accionId)
-                      if (accion) mostrarDonde(accion)
-                    }}
-                  >
-                    {atajo.titulo}
-                  </Boton>
+            <p id={`${id}-proba-con`} className="etiqueta uppercase text-texto-suave">{T.probaCon}</p>
+            {/* EQB6.4 · Las sugerencias son opciones de un listbox (patrón combobox de la APG): el foco queda en el campo y
+                Tab sale en un solo paso. */}
+            <ul id={idAtajos} role="listbox" aria-labelledby={`${id}-proba-con`} className="flex flex-col gap-2">
+              {ATAJOS_DEL_BUSCADOR.map((atajo, i) => (
+                <li
+                  key={atajo.accionId}
+                  id={idAtajo(i)}
+                  role="option"
+                  aria-selected={i === activo}
+                  data-atajo=""
+                  onMouseMove={() => setActivo(i)}
+                  onClick={() => elegirAtajo(i)}
+                  className={cn(
+                    'flex min-h-11 cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 text-texto',
+                    CLASES_DEL_TEXTO_DE_RESPUESTA,
+                    i === activo && 'bg-accion-tenue outline outline-2 -outline-offset-2 outline-accion',
+                  )}
+                >
+                  {atajo.titulo}
                 </li>
               ))}
             </ul>
@@ -444,7 +478,7 @@ function CajaDeBusqueda({
                     {ayuda.articulo && (
                       <Boton variante="secundario" asChild className={CLASES_DE_BOTON_DE_RESPUESTA}>
                         <Link href={`/ayuda/${ayuda.articulo.slug}`} onClick={terminar}>
-                          {COMO_HAGO.verGuia}: {ayuda.articulo.titulo}
+                          {COMO_HAGO.verGuia}: {ayudaEnModalidad(ayuda.articulo.titulo, modalidad)}
                         </Link>
                       </Boton>
                     )}
@@ -506,7 +540,7 @@ function Fila({
 const ARTICULOS_DEL_BUSCADOR: DatosDelBuscador['articulos'] = GUIAS_PARA_BUSCAR
 
 /** El campo de la barra (lg y más). Aloja el atajo «/». */
-export function BuscadorEnLaBarra() {
+export function BuscadorEnLaBarra({ modalidad = null }: { modalidad?: Modalidad | null }) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -526,13 +560,13 @@ export function BuscadorEnLaBarra() {
 
   return (
     <div className="hidden min-w-0 flex-1 lg:block lg:max-w-xs xl:max-w-sm" data-buscador-barra="">
-      <CajaDeBusqueda modo="barra" inputRef={inputRef} />
+      <CajaDeBusqueda modo="barra" inputRef={inputRef} modalidad={modalidad} />
     </div>
   )
 }
 
 /** La lupa de la barra (menos de 1024 px) y el buscador a pantalla completa que abre. */
-export function LupaDelBuscador() {
+export function LupaDelBuscador({ modalidad = null }: { modalidad?: Modalidad | null }) {
   const [abierto, setAbierto] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const lupaRef = useRef<HTMLButtonElement>(null)
@@ -564,7 +598,7 @@ export function LupaDelBuscador() {
         >
           <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
           <DialogDescription className="text-texto-suave">{T.detalleDelDialogo}</DialogDescription>
-          {abierto && <CajaDeBusqueda modo="pantalla" inputRef={inputRef} alTerminar={() => setAbierto(false)} />}
+          {abierto && <CajaDeBusqueda modo="pantalla" inputRef={inputRef} alTerminar={() => setAbierto(false)} modalidad={modalidad} />}
         </DialogContent>
       </Dialog>
     </>

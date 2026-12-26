@@ -4,7 +4,7 @@
  * destinatarios): la misma regla que la pestaña del grupo (`visibleParaAlumno`).
  */
 
-import { visibleParaAlumno, type DestinatarioDeAsignacion } from '@/lib/destinatario'
+import { esDelGrupo, visibleParaAlumno, type DestinatarioDeAsignacion } from '@/lib/destinatario'
 
 export interface TareaConDestinatario {
   id: number
@@ -15,6 +15,52 @@ export interface TareaConDestinatario {
 export interface TareasDeUnAlumno {
   asignadas: number
   entregadas: number
+}
+
+/** EQB4.1 · Una tarea de la semana: cuántos de los que la tenían asignada la entregaron. */
+export interface EntregasDeUnaTarea {
+  id: number
+  titulo: string
+  entregaron: number
+  de: number
+  /** EQB9.5c · El grupo de la tarea (para que «Ver quién entregó» abra el grupo y la tarea que nombra la frase). */
+  grupoId?: number
+  /** EQB9.5b · La tarea ya cerró (su plazo pasó), según el reloj del servidor al leerla. Ausente: no se sabe (se trata como abierta). */
+  cerrada?: boolean
+}
+
+/**
+ * EQB4.1 · Por tarea, «entregaron de»: cada cifra dice de qué tarea es y sobre cuántos. Sin lecturas nuevas
+ * (son las mismas tareas, miembros y entregas de `contarTareasPorAlumno`). Las tareas sin ninguna entrega no aparecen.
+ */
+export function entregasPorTarea(datos: {
+  tareas: readonly (TareaConDestinatario & { titulo: string; cerrada?: boolean })[]
+  miembros: readonly { classroomId: number; userId: string }[]
+  entregas: readonly { assignmentId: number; userId: string }[]
+  /** EQB39.1 · Las invitaciones sin usar de cada grupo: también se les mandó (como en el informe del grupo). */
+  invitados?: readonly { classroomId: number; id: number }[]
+}): EntregasDeUnaTarea[] {
+  const entregadas = new Set(datos.entregas.map((e) => `${e.assignmentId}|${e.userId}`))
+  return datos.tareas
+    .map((tarea) => {
+      const destinatarios = datos.miembros.filter((m) => m.classroomId === tarea.classroomId && visibleParaAlumno(tarea.destinatario, m.userId))
+      const { destinatario } = tarea
+      const sinEntrar = (datos.invitados ?? []).filter(
+        (i) =>
+          i.classroomId === tarea.classroomId &&
+          (esDelGrupo(destinatario) || destinatario.soloInvitacionId === i.id || Boolean(destinatario.lista?.invitacionIds.includes(i.id))),
+      )
+      return {
+        id: tarea.id,
+        titulo: tarea.titulo,
+        grupoId: tarea.classroomId,
+        ...(tarea.cerrada === undefined ? {} : { cerrada: tarea.cerrada }),
+        entregaron: destinatarios.filter((m) => entregadas.has(`${tarea.id}|${m.userId}`)).length,
+        de: destinatarios.length + sinEntrar.length,
+      }
+    })
+    .filter((t) => t.entregaron > 0)
+    .sort((a, b) => a.id - b.id)
 }
 
 export function contarTareasPorAlumno(datos: {

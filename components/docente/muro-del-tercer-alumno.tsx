@@ -2,17 +2,23 @@
 
 import { formatearPesos } from '@/lib/numeros'
 import { useEffect, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Check, ShieldCheck } from 'lucide-react'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { AccionesDelLink, useCursosAbiertos } from '@/components/docente/acciones-del-link'
+import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
+import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { ResumenDePago } from '@/components/pagos/resumen-de-pago'
 import { fraseDeEvidencia, hayEvidencia, type Evidencia } from '@/lib/evidencia-del-muro'
 import { pedirJson } from '@/lib/pedir-json'
-import { ALUMNOS_POR_BLOQUE } from '@/lib/planes'
-import { MURO as T, PLAN } from '@/lib/textos'
+import type { Modalidad } from '@/lib/modalidad'
+import { cursoQueRecibe } from '@/lib/recibe-por-link'
+import { ALUMNOS_POR_BLOQUE, CURSOS_GRATIS, alumnosMaximosPorCurso } from '@/lib/planes'
+import { AGREGAR_ALUMNO, CURSO_DEL_ALTA, CURSO_POR_LINK, MURO as T, PLAN, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 interface VistaProps {
@@ -74,10 +80,126 @@ export function VistaDelMuro({ cupoGratis, precioBloque, evidencia, ahora = new 
 }
 
 /**
+ * EQB27.1 · El muro de quien da cursos: el curso entra completo por su link, así que no se ofrece plan ni pago.
+ */
+function MuroDelCurso({
+  cupoGratis,
+  alumnosPorCurso,
+  destino,
+  materiaDelAlta,
+  alIr,
+  onVolver,
+}: {
+  cupoGratis: number
+  alumnosPorCurso: number
+  destino: number | null | undefined
+  materiaDelAlta?: number
+  alIr?: () => void
+  onVolver: () => void
+}) {
+  const cursos = useCursosAbiertos(destino !== null)
+  const elegido = cursos?.find((c) => c.id === destino)
+  const volver = (
+    <Boton variante="secundario" onClick={onVolver}>
+      {PLAN.limite.volver}
+    </Boton>
+  )
+  // EQB29.1b · Alta sin curso donde quedar: los links de otras materias llevarían a los alumnos al curso equivocado.
+  if (destino === null) {
+    return (
+      <div className="flex flex-col gap-4" data-muro>
+        <DialogTitle className="text-texto">{CURSO_DEL_ALTA.sinCursoTitulo}</DialogTitle>
+        <DialogDescription className="text-texto">{CURSO_DEL_ALTA.porNombre(cupoGratis)}</DialogDescription>
+        <p className="cuerpo-s text-texto">{CURSO_DEL_ALTA.sinCurso}</p>
+        <Boton asChild>
+          <Link href={`/teacher?seccion=alumnos&vista=grupos&crear=grupo${materiaDelAlta ? `&materia=${materiaDelAlta}` : ''}`} onClick={alIr}>
+            {CURSO_DEL_ALTA.crearCurso}
+          </Link>
+        </Boton>
+        {volver}
+      </div>
+    )
+  }
+  // EQB29.1 · Con un curso elegido, hasta saber si recibe no se promete ningún link.
+  if (destino !== undefined && cursos === undefined) {
+    return (
+      <div className="flex flex-col gap-4" data-muro>
+        <DialogTitle className="text-texto">{AGREGAR_ALUMNO.titulo}</DialogTitle>
+        <DialogDescription className="flex items-center gap-2 text-texto-suave">
+          <Cargando />
+          {CURSO_DEL_ALTA.buscando}
+        </DialogDescription>
+        {volver}
+      </div>
+    )
+  }
+  // EQB29.1 · El elegido no recibe: copiar el link de otro mandaría a sus alumnos al curso equivocado.
+  if (cursos && elegido?.recibePorLink === false) {
+    return (
+      <div className="flex flex-col gap-4" data-muro>
+        <DialogTitle className="text-texto">{CURSO_DEL_ALTA.sinLinkTitulo(elegido.name)}</DialogTitle>
+        <DialogDescription className="text-texto">{CURSO_DEL_ALTA.porNombre(cupoGratis)}</DialogDescription>
+        <AvisoSinLink
+          cursoQueRecibe={cursoQueRecibe(cursos)}
+          vocabulario={vocabularioDe('curso')}
+          conInvitados={(elegido.student_count ?? elegido.member_count) > 0}
+          alIr={alIr}
+        />
+        {volver}
+      </div>
+    )
+  }
+  // EQB28.2 · Solo el link de un curso que recibe. EQB29.1 · Con un curso elegido, solo el suyo; el botón lo nombra.
+  const candidatos = elegido ? [elegido] : (cursos?.filter((c) => c.recibePorLink !== false) ?? [])
+  return (
+    <div className="flex flex-col gap-4" data-muro>
+      <DialogTitle className="text-texto">{CURSO_POR_LINK.titulo}</DialogTitle>
+      <DialogDescription className="text-texto">{CURSO_POR_LINK.texto(cupoGratis, alumnosPorCurso)}</DialogDescription>
+      {cursos && cursos.length > CURSOS_GRATIS && (
+        <p className="cuerpo-s text-texto">
+          {cursos.some((c) => c.recibePorLink === false) ? CURSO_POR_LINK.unSoloCurso(cursoQueRecibe(cursos)) : CURSO_POR_LINK.unSoloCursoElPrimero}
+        </p>
+      )}
+      {candidatos.map((c) => (
+        <AccionesDelLink
+          key={c.id}
+          nombre={c.name}
+          codigo={c.join_code}
+          soloCopiar={{ etiqueta: CURSO_POR_LINK.copiarDe(c.name) }}
+        />
+      ))}
+      {cursos === null && <p className="cuerpo-s text-texto" role="alert">{CURSO_POR_LINK.noSeLeyo}</p>}
+      {cursos?.length === 0 && <p className="cuerpo-s text-texto">{CURSO_POR_LINK.sinCurso}</p>}
+      {volver}
+    </div>
+  )
+}
+
+interface MuroProps {
+  cupoGratis: number
+  precioBloque: number | null
+  /** EQB27.1 · Con 'curso', el muro manda el link del curso en lugar de ofrecer el plan Particular. */
+  modalidad?: Modalidad | null
+  alumnosPorCurso?: number
+  /** EQB29.1 · El curso donde iba a quedar el alumno del alta; null: su materia no tiene ninguno. Sin alta (la campanita), ausente. */
+  destino?: number | null
+  /** EQB31.2 · La materia del alta, para que «Crear el curso» la traiga elegida. */
+  materiaDelAlta?: number
+  /** EQB29.1 · Antes de ir a los planes (se cierra el diálogo del alta). */
+  alIr?: () => void
+  onVolver: () => void
+}
+
+export function MuroDelTercerAlumno({ modalidad, alumnosPorCurso = alumnosMaximosPorCurso(), destino, materiaDelAlta, alIr, ...props }: MuroProps) {
+  if (modalidad === 'curso') return <MuroDelCurso cupoGratis={props.cupoGratis} alumnosPorCurso={alumnosPorCurso} destino={destino} materiaDelAlta={materiaDelAlta} alIr={alIr} onVolver={props.onVolver} />
+  return <MuroConOferta {...props} />
+}
+
+/**
  * El muro con sus datos: lee la evidencia (GET /api/teacher/evidencia) y pone
  * el resumen de pago de siempre (el plan Particular de 1 bloque, por mes).
  */
-export function MuroDelTercerAlumno({
+function MuroConOferta({
   cupoGratis,
   precioBloque,
   onVolver,
@@ -111,7 +233,7 @@ export function MuroDelTercerAlumno({
  * AC1 · El muro abierto desde el aviso de la campanita («Un alumno nuevo quiso
  * entrar…», `href: /teacher?muro=1`). El mismo de AB6, en su diálogo.
  */
-export function MuroDesdeElAviso({ cupoGratis, precioBloque }: { cupoGratis: number; precioBloque: number | null }) {
+export function MuroDesdeElAviso(props: Omit<MuroProps, 'onVolver'>) {
   const router = useRouter()
   const params = useSearchParams()
   const abierto = params?.get('muro') === '1'
@@ -119,7 +241,7 @@ export function MuroDesdeElAviso({ cupoGratis, precioBloque }: { cupoGratis: num
   return (
     <Dialog open={abierto} onOpenChange={(a) => !a && cerrar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[560px]">
-        {abierto && <MuroDelTercerAlumno cupoGratis={cupoGratis} precioBloque={precioBloque} onVolver={cerrar} />}
+        {abierto && <MuroDelTercerAlumno {...props} onVolver={cerrar} />}
       </DialogContent>
     </Dialog>
   )

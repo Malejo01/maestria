@@ -137,6 +137,7 @@ const H1_ALTERNATIVOS: Record<string, { n: number; motivo: string }> = {
   'app/(app)/teacher/tareas/[id]/revisar/page.tsx': { n: 2, motivo: 'El revisor (h1 del título) o, si la tarea no existe, la página de «no encontrado».' },
   'app/(aula)/aula/[codigo]/page.tsx': { n: 2, motivo: 'El link de grupo: la tarjeta de entrada (h1) o el error de «grupo no encontrado».' },
   'app/(entrada)/informe/[token]/page.tsx': { n: 2, motivo: 'El informe de la familia o el aviso de «ese link no existe».' },
+  'app/(focus)/teacher/grupos/[id]/imprimir/page.tsx': { n: 2, motivo: 'EQB39.3 · El informe para imprimir (h1) o, sin plan pago, el aviso con su «Volver» (h1). Nunca los dos a la vez.' },
   'app/(entrada)/page.tsx': { n: 2, motivo: 'La portada lleva el h1; `TarjetaEntrada` elige h1 o h2 según su prop `nivel` y acá usa h2.' },
   'app/(entrada)/probar/[nivel]/page.tsx': { n: 2, motivo: 'El muestrario: la pregunta o el cierre.' },
   'app/(focus)/teacher/tareas/[id]/imprimir-una/page.tsx': { n: 2, motivo: 'Una hoja u otra (tarea impresa o examen), nunca las dos.' },

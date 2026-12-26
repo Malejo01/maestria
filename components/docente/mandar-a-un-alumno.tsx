@@ -10,11 +10,16 @@ import { Cargando } from '@/components/sistema/cargando'
 import { Insignia } from '@/components/sistema/insignia'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
+import { fechaCortaAR, horaAR } from '@/lib/fecha-ar'
 import { tareasMandables } from '@/lib/elegir-alumnos'
+import { destinatarioDeFila, esDelGrupo, type DestinatarioDeAsignacion } from '@/lib/destinatario'
+import { leLlega, type DestinoDeLaTarea } from '@/components/docente/le-llega'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { errorParaLaParticular } from '@/lib/destinatarios-pedido'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
-import { fetchCompartido } from '@/lib/pedir-json'
+import { fetchCompartido, pedirJson } from '@/lib/pedir-json'
+import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
 
@@ -35,8 +40,7 @@ interface TareaGuardada {
   borrador?: string | null
 }
 
-/** A quién: una persona con cuenta (`userId`) o una invitación que todavía no entró. */
-export type DestinoDeLaTarea = { userId: string } | { invitacionId: number }
+export type { DestinoDeLaTarea }
 
 /**
  * AS2 · «Mandarle una tarea» desde la ficha: elegir una tarea guardada (o armar
@@ -79,8 +83,10 @@ export function MandarAUnAlumno({
   const delServidor = useRef(Boolean(inicial))
   const [tareaId, setTareaId] = useState<number | null>(null)
   const [mandando, setMandando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ texto: string; codigo: string | null } | null>(null)
   const [hecho, setHecho] = useState(false)
+  // EQB19.2: cuándo abre la tarea recién mandada, si todavía no abrió.
+  const [abreEl, setAbreEl] = useState<string | null>(null)
   // LS229d: el servidor dijo que la tarea elegida sigue sin aprobar (la lista estaba vieja): se ofrece «Revisá y aprobá».
   const [sinAprobar, setSinAprobar] = useState<number | null>(null)
 
@@ -106,6 +112,19 @@ export function MandarAUnAlumno({
       vigente = false
     }
   }, [consulta])
+
+  // EQB16.4 · Decisión 20: la modalidad se lee recién al abrir el diálogo. Sin leerla, los textos de siempre.
+  const [particular, setParticular] = useState(false)
+  useEffect(() => {
+    if (!abierto) return
+    let vigente = true
+    void pedirJson<PlanDelPanel>('/api/teacher/plan').then((respuesta) => {
+      if (vigente && 'data' in respuesta) setParticular(respuesta.data.plan?.modalidad === 'particular')
+    })
+    return () => {
+      vigente = false
+    }
+  }, [abierto])
 
   const puedeMandar = Boolean(disponible) && permitido && grupos.length > 0
 
@@ -135,9 +154,40 @@ export function MandarAUnAlumno({
   )
   useCargaInicial(leerTareas, { activo: puedeMandar })
 
+  // EQB14.3 / EQB15.3: las tareas que esta persona ya tiene, sea porque van a todo el grupo o porque está entre
+  // los destinatarios. Si no se pueden leer, el servidor igual frena al mandar.
+  const [asignadas, setAsignadas] = useState<{ classroomId: number; filas: { tareaId: number; destino: DestinatarioDeAsignacion }[] } | null>(null)
+  useEffect(() => {
+    if (!abierto || grupoId === null) return
+    let vigente = true
+    fetch(`/api/teacher/classrooms/${grupoId}/assignments`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((datos) => {
+        const filas = (datos?.assignments ?? []) as Record<string, unknown>[]
+        if (vigente) setAsignadas({ classroomId: grupoId, filas: filas.map((f) => ({ tareaId: Number(f.teacher_quiz_id), destino: destinatarioDeFila(f) })) })
+      })
+      // Sin la lista no se marca ninguna como «Ya la tiene»: se ofrecen todas y el servidor frena al mandar (con su mensaje).
+      .catch(() => {
+        if (vigente) setAsignadas({ classroomId: grupoId, filas: [] })
+      })
+    return () => {
+      vigente = false
+    }
+  }, [abierto, grupoId])
+
   const grupo = useMemo(() => grupos.find((g) => g.classroomId === grupoId) ?? null, [grupos, grupoId])
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
   const hechas = useMemo(() => new Set(tareasHechas.map(Number)), [tareasHechas])
+  /** Por qué no se puede elegir (el texto de la opción), o null si todavía no la tiene. */
+  const avisoDeQueLaTiene = (id: number) => {
+    if (asignadas?.classroomId !== grupoId) return null
+    const suyas = asignadas.filas.filter((f) => f.tareaId === id && leLlega(f.destino, destino))
+    if (suyas.length === 0) return null
+    if (!suyas.some((f) => esDelGrupo(f.destino))) return T.ficha.yaLaTieneElla
+    return particular ? T.ficha.yaLaTieneParticular : T.ficha.yaLaTiene
+  }
+  const yaLaTiene = (id: number) => avisoDeQueLaTiene(id) !== null
+  const hayParaElegir = mandables.some((t) => !yaLaTiene(t.id))
 
   // CE2: con el grupo ya sabido cambia solo la materia; el alumno y los temas que trae `armarHref` (desde la ficha) se conservan.
   const hrefDeArmar = grupo ? conMateriaDelGrupo(armarHref, grupo.materiaId) : armarHref
@@ -147,22 +197,30 @@ export function MandarAUnAlumno({
   const mostrarMandar = estado === 'listo' ? hayTareas : estado === 'error'
 
   if (!puedeMandar) {
-    return hrefDeArmar ? (
-      <Boton asChild>
-        <Link href={hrefDeArmar}>{T.ficha.armarNueva}</Link>
-      </Boton>
-    ) : null
+    // EQB17.3: solo cuando lo que oculta el botón es el plan (con la 052 y con grupo). Sin `order-*`: se ve donde está en el DOM (LS453).
+    const loOcultaElPlan = Boolean(disponible) && !permitido && grupos.length > 0
+    return (
+      <>
+        {hrefDeArmar && (
+          <Boton asChild>
+            <Link href={hrefDeArmar}>{T.ficha.armarNueva}</Link>
+          </Boton>
+        )}
+        {loOcultaElPlan && <p className="nota w-full text-texto-suave">{T.ficha.soloPlanParticular}</p>}
+      </>
+    )
   }
 
   async function mandar() {
-    if (!grupo || tareaId === null) return
+    if (!grupo || tareaId === null || yaLaTiene(tareaId)) return
     setMandando(true)
     setError(null)
+    let codigo: string | null = null
     try {
       const res = await fetch(`/api/teacher/classrooms/${grupo.classroomId}/assignments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teacherQuizId: tareaId, destinatarios: [destino] }),
+        body: JSON.stringify({ teacherQuizId: tareaId, destinatarios: [destino], sumar: true }),
       })
       const datos = await res.json().catch(() => null)
       if (!res.ok) {
@@ -170,12 +228,16 @@ export function MandarAUnAlumno({
           setSinAprobar(tareaId)
           return
         }
+        codigo = datos?.codigo ?? null
         throw new Error(datos?.error || T.errores.otro)
       }
+      const filas = (datos?.assignments ?? []) as { teacher_quiz_id?: unknown; opens_at?: string | null }[]
+      const abre = filas.find((f) => Number(f.teacher_quiz_id) === tareaId)?.opens_at
+      setAbreEl(abre && new Date(abre).getTime() > Date.now() ? abre : null)
       setHecho(true)
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
-      setError(textoDelError(causa, T.errores.otro))
+      setError({ texto: textoDelError(causa, T.errores.otro), codigo })
     } finally {
       setMandando(false)
     }
@@ -214,8 +276,10 @@ export function MandarAUnAlumno({
           ) : hecho ? (
             <div className="flex flex-col gap-4">
               <div>
-                <DialogTitle className="text-texto">{T.ficha.hecho(nombre)}</DialogTitle>
-                <DialogDescription className="mt-1 text-texto-suave">{T.ficha.hechoDetalle}</DialogDescription>
+                <DialogTitle className="text-texto">{abreEl ? T.ficha.hechoProgramada(nombre) : T.ficha.hecho(nombre)}</DialogTitle>
+                <DialogDescription className="mt-1 text-texto-suave">
+                  {abreEl ? T.ficha.hechoProgramadaDetalle(fechaCortaAR(abreEl), horaAR(abreEl)) : T.ficha.hechoDetalle}
+                </DialogDescription>
               </div>
               {linkPersonal && 'userId' in destino && (
                 <CopiarLinkPersonal classroomId={linkPersonal.classroomId} userId={destino.userId} nombre={nombre} alCrear={alCrearLink} />
@@ -228,13 +292,13 @@ export function MandarAUnAlumno({
             <div className="flex flex-col gap-4" ref={contenido}>
               <div>
                 <DialogTitle className="text-texto">{T.ficha.titulo(nombre)}</DialogTitle>
-                <DialogDescription className="mt-1 text-texto-suave">{T.ficha.detalle}</DialogDescription>
+                <DialogDescription className="mt-1 text-texto-suave">{particular ? T.ficha.detalleParticular : T.ficha.detalle}</DialogDescription>
               </div>
 
               {estado === 'cargando' && (
                 <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
                   <Cargando />
-                  {T.ficha.cargando}
+                  {particular ? T.ficha.cargandoParticular : T.ficha.cargando}
                 </p>
               )}
               {estado === 'error' && (
@@ -247,7 +311,7 @@ export function MandarAUnAlumno({
                 <>
                   {grupos.length > 1 && (
                     <fieldset>
-                      <legend className="nota mb-2 block font-semibold text-texto-suave">{T.ficha.grupo}</legend>
+                      <legend className="nota mb-2 block font-semibold text-texto-suave">{particular ? T.ficha.materia : T.ficha.grupo}</legend>
                       <div className="flex flex-wrap gap-2">
                         {grupos.map((g) => (
                           <Boton
@@ -276,17 +340,22 @@ export function MandarAUnAlumno({
                         <ul role="list" className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
                           {mandables.map((t) => (
                             <li key={t.id}>
-                              <label className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde bg-superficie-tarjeta px-3 py-2 text-texto has-[:checked]:border-texto has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
+                              <label className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde bg-superficie-tarjeta px-3 py-2 text-texto has-[[aria-disabled=true]]:cursor-default has-[[aria-disabled=true]]:bg-superficie-suave has-[:checked]:border-texto has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
                                 <input
                                   type="radio"
                                   name="tarea-para-el-alumno"
-                                  checked={tareaId === t.id}
-                                  onChange={() => setTareaId(t.id)}
+                                  checked={tareaId === t.id && !yaLaTiene(t.id)}
+                                  // `aria-disabled` y no `disabled`: el foco puede llegar y se escucha por qué no se elige.
+                                  aria-disabled={yaLaTiene(t.id) || undefined}
+                                  onChange={() => {
+                                    if (!yaLaTiene(t.id)) setTareaId(t.id)
+                                  }}
                                   className="size-5 shrink-0 accent-accion"
                                 />
                                 <span className="min-w-0">
                                   <span className="block break-words font-semibold">{t.title}</span>
                                   <span className="nota block text-texto-suave">{T.ficha.preguntas(t.question_count)}</span>
+                                  {yaLaTiene(t.id) && <span className="nota block text-texto-suave">{avisoDeQueLaTiene(t.id)}</span>}
                                 </span>
                                 {hechas.has(t.id) && (
                                   <Insignia className="ml-auto">
@@ -299,7 +368,7 @@ export function MandarAUnAlumno({
                         </ul>
                       )}
                       {/* AS8b: con tareas para elegir, «Armarle una tarea nueva» queda sólo en la ficha (no dos veces a la vista). */}
-                      {mandables.length === 0 && (
+                      {!hayParaElegir && (
                         <>
                           <Boton asChild className="mt-3">
                             <Link href={`/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}`} onClick={() => setAbierto(false)}>
@@ -312,9 +381,9 @@ export function MandarAUnAlumno({
                     </fieldset>
                   )}
 
-                  {mandables.length > 0 && (
+                  {hayParaElegir && (
                     <>
-                      <Boton ancho onClick={mandar} disabled={mandando || tareaId === null || !grupo} aria-describedby="mandar-a-uno-ayuda">
+                      <Boton ancho onClick={mandar} disabled={mandando || tareaId === null || yaLaTiene(tareaId) || !grupo} aria-describedby="mandar-a-uno-ayuda">
                         {mandando && <Cargando />}
                         {mandando ? T.ficha.mandando : T.ficha.mandar(nombre)}
                       </Boton>
@@ -327,7 +396,7 @@ export function MandarAUnAlumno({
                   )}
                   {error && (
                     <p className="cuerpo-s text-flojo" role="alert">
-                      {error}
+                      {particular ? errorParaLaParticular(error.texto, error.codigo) : error.texto}
                     </p>
                   )}
                 </>

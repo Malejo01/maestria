@@ -28,7 +28,9 @@ export async function aulasDelAlumno(viewer: Viewer) {
            -- AK1: los temas abiertos a la práctica (to_jsonb: sin la 056 la columna no está y da NULL = todo el temario).
            to_jsonb(c) -> 'practica_temas' AS practica_temas,
            p.pedagogy_profile,
-           COALESCE(t.name, 'Docente') AS teacher_name
+           COALESCE(t.name, 'Docente') AS teacher_name,
+           -- EQB33.3: sin la 050 la columna no está y da NULL («grupo», como siempre).
+           to_jsonb(t) ->> 'modalidad' AS teacher_modalidad
     FROM classroom_members m
     JOIN classrooms c ON c.id = m.classroom_id
     JOIN teacher_programs p ON p.id = c.teacher_program_id
@@ -63,7 +65,10 @@ export async function aulasDelAlumno(viewer: Viewer) {
            to_jsonb(a) ->> 'solo_user_id'       AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
            COUNT(att.id)::int AS attempts_used,
-           MAX(att.score)     AS best_score,
+           -- EQB36.1: el intento sin nada calificado guarda 0, que no es una nota.
+           MAX(att.score) FILTER (WHERE att.total_questions > COALESCE(att.ungraded_answers, 0)) AS best_score,
+           BOOL_AND(att.total_questions <= COALESCE(att.ungraded_answers, 0)) FILTER (WHERE att.id IS NOT NULL) AS sin_nada_calificado,
+           COALESCE(SUM(att.ungraded_answers), 0)::int AS por_corregir,
            -- AU6c: el último intento DE ESTE alumno (el join ya filtra por viewer): «Ver cómo me fue».
            (ARRAY_AGG(att.id ORDER BY att.completed_at DESC NULLS LAST, att.id DESC) FILTER (WHERE att.id IS NOT NULL))[1] AS ultimo_intento_id
     FROM classroom_assignments a
@@ -103,6 +108,9 @@ export async function aulasDelAlumno(viewer: Viewer) {
           attemptsUsed: Number(assignment.attempts_used ?? 0),
           // AK: un diagnóstico no es una nota: el servidor no la manda.
           bestScore: assignment.tipo === 'diagnostico' || assignment.best_score === null ? null : Number(assignment.best_score),
+          ...(assignment.tipo !== 'diagnostico' && assignment.sin_nada_calificado ? { sinCalificar: true } : {}),
+          // EQB39.2: con una nota a la vista y algo sin corregir, es «por ahora».
+          ...(assignment.tipo !== 'diagnostico' && assignment.best_score !== null && Number(assignment.por_corregir) > 0 ? { porCorregir: Number(assignment.por_corregir) } : {}),
           // AU6c: un diagnóstico no devuelve cómo le fue al alumno (AO2): sin intento para abrir.
           ultimoIntentoId: assignment.tipo === 'diagnostico' || assignment.ultimo_intento_id == null ? null : String(assignment.ultimo_intento_id),
           state: assignmentState(window, Number(assignment.attempts_used ?? 0), now, row.status),
@@ -114,6 +122,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
       name: row.name,
       status: row.status,
       teacherName: row.teacher_name,
+      ...(row.teacher_modalidad === 'curso' ? { modalidadDocente: 'curso' as const } : {}),
       subjectName: row.subject_name,
       nivel: row.nivel,
       grado: row.grado,

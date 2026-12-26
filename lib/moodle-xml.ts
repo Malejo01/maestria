@@ -2,9 +2,8 @@ import { descripcionDelGrafico, limpiarGrafico, svgDelGrafico } from '@/lib/graf
 import type { Question, TeacherQuiz } from '@/lib/types'
 import { valoresDelConjunto } from '@/lib/calculada'
 import { fraccionesVariasCorrectas } from '@/lib/tipos-moodle'
-import { slugifySubject as toSlug } from '@/lib/subject-slug'
 import { esFactorizacion, factorizar } from '@/lib/factorizacion'
-import { buildCategoryPath, exportQuizToMoodleGift, extractTopicNames, normalizeLogicalNotation, normalizeMathJaxDelimiters } from '@/lib/moodle-export'
+import { buildCategoryPath, buildMoodleBaseName, exportQuizToMoodleGift, normalizeLogicalNotation, normalizeMathJaxDelimiters } from '@/lib/moodle-export'
 import { validarMoodleXml } from '@/lib/moodle-xml-validar'
 
 /**
@@ -295,9 +294,8 @@ export function unirMoodleXml(quizzes: readonly TeacherQuiz[]): string {
 }
 
 export function buildMoodleXmlFileName(quiz: TeacherQuiz): string {
-  const subjectSlug = toSlug(quiz.subjectName || quiz.title)
-  const topicSlugs = extractTopicNames(quiz).map(toSlug).filter(Boolean)
-  return `${subjectSlug}_${topicSlugs.length > 0 ? topicSlugs.join('-') : 'general'}.xml`
+  // EQB4.2: el archivo se llama como la tarea.
+  return `${buildMoodleBaseName(quiz)}.xml`
 }
 
 export type FormatoMoodle = 'xml' | 'gift'

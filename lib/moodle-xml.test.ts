@@ -80,7 +80,7 @@ describe('F1 · convertQuizToMoodleXml', () => {
 
   it('la categoría es la misma que en GIFT', () => {
     expect(xml).toContain('<question type="category">')
-    expect(xml).toContain('<text>$course$/Analisis Matematico I/Limites</text>')
+    expect(xml).toContain('<text>$course$/Análisis Matemático I/Límites</text>')
   })
 
   it('cada tipo va con el suyo de Moodle', () => {
@@ -132,7 +132,7 @@ describe('F1 · convertQuizToMoodleXml', () => {
   })
 
   it('el nombre del archivo termina en .xml', () => {
-    expect(buildMoodleXmlFileName(quiz())).toBe('analisis-matematico-i_limites.xml')
+    expect(buildMoodleXmlFileName(quiz())).toBe('prueba.xml')
   })
 
   it('sin preguntas o sin correcta, no exporta', () => {

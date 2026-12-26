@@ -82,11 +82,14 @@ function todasLasFuentes(): string {
     .join('\n')
 }
 
+// EQB5.1b · Recorren el repo entero: con la máquina cargada el global de 15 s no alcanza.
+const TIEMPO = 120_000
+
 describe('CK6 · dependencias en uso', () => {
   it('cada dependencia de package.json se importa o está en la lista de excepciones', () => {
     const fuera = sinUso(paquetes(), todasLasFuentes())
     expect(fuera, `Sin uso (sacalas con npm uninstall --package-lock-only o sumalas a EXCEPCIONES con motivo): ${fuera.join(', ')}`).toEqual([])
-  })
+  }, TIEMPO)
 
   it('las excepciones siguen existiendo en package.json y tienen motivo', () => {
     const todos = new Set(paquetes())

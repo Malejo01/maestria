@@ -16,6 +16,13 @@ describe('CargaFallida', () => {
     expect(screen.getByText('500 · Internal')).toBeTruthy()
   })
 
+  it('EQB9.4 · sin detalle técnico, un solo mensaje: título, «Tus datos están a salvo…» y Reintentar', () => {
+    render(<CargaFallida que="tus materias" onReintentar={() => {}} />)
+    expect(screen.getByText('No pudimos cargar tus materias.')).toBeTruthy()
+    expect(screen.getByText('Tus datos están a salvo. Probá de nuevo en unos instantes.')).toBeTruthy()
+    expect(screen.queryByText(CARGA_FALLIDA.detalle)).toBeNull()
+  })
+
   it('el botón «Reintentar» es type="button", de 44 px, y vuelve a pedir', () => {
     const onReintentar = vi.fn()
     render(<CargaFallida que="x" detalle="d" onReintentar={onReintentar} />)
@@ -34,5 +41,13 @@ describe('CargaFallida', () => {
   it('los colores y tamaños salen de los tokens del sistema, no de los roles de shadcn ni de valores sueltos', () => {
     const fuente = readFileSync(join(__dirname, 'carga-fallida.tsx'), 'utf8')
     expect(fuente).not.toMatch(/text-(destructive|primary|foreground|muted-foreground)|text-\[\d|font-mono|\bw-\d|\bh-\d/)
+  })
+  it('EQB12.3 · compacta: sin el aire de pantalla entera (para diálogos y tarjetas)', () => {
+    const { container, rerender } = render(<CargaFallida que="x" onReintentar={() => {}} />)
+    expect((container.firstChild as HTMLElement).className).toContain('py-12')
+    rerender(<CargaFallida compacta que="x" onReintentar={() => {}} />)
+    const raiz = container.firstChild as HTMLElement
+    expect(raiz.className).toContain('py-4')
+    expect(raiz.className).not.toContain('py-12')
   })
 })

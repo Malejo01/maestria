@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { sumarDias } from '@/lib/fecha-ar'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { notaDeProporciones, separar, temaQueMasMejoro, type DosPoblaciones } from '@/lib/dos-poblaciones'
@@ -174,6 +175,19 @@ export async function lugaresDelDocente(
   return { total: contarLugares(sinEjemplo(miembros), invitaciones, quitados), porTipo: { particulares, cursos }, porGrupo }
 }
 
+/** EQB28.2 · De una sola lectura: los lugares de cada grupo y los que entraron por código (lo que mira la entrada). */
+export async function lugaresDeLosCursos(
+  teacherId: string,
+): Promise<{ porGrupo: Map<number, LugaresDeUnGrupo>; porCodigo: Map<number, number> }> {
+  const [miembros, invitaciones, quitados] = await Promise.all([
+    leerMiembros(teacherId),
+    leerInvitaciones(teacherId),
+    leerQuitadosCrudos(teacherId),
+  ])
+  const propios = sinEjemplo(miembros)
+  return { porGrupo: lugaresPorGrupo(propios, invitaciones, quitados), porCodigo: lugaresPorTipo(propios, invitaciones, quitados).porGrupo }
+}
+
 /** AT3 · Los lugares de cada grupo del docente (los que entraron y los invitados sin entrar), con la regla del cupo. */
 export async function lugaresPorGrupoDelDocente(teacherId: string): Promise<Map<number, LugaresDeUnGrupo>> {
   const [miembros, invitaciones, quitados] = await Promise.all([
@@ -228,7 +242,7 @@ export async function leerExamenesCercanos(
   yaLeidas?: InvitacionCruda[],
 ): Promise<AlumnoParaExamen[]> {
   const hoy = hoyArgentino(ahora)
-  const hasta = new Date(new Date(`${hoy}T12:00:00Z`).getTime() + dias * 86_400_000).toISOString().slice(0, 10)
+  const hasta = sumarDias(hoy, dias)
   const sinFuente = (error: unknown) => faltaLaColumna(error) || faltaLa027(error)
   const leer = async (consulta: () => Promise<Fila[]>): Promise<Fila[]> => {
     try {
@@ -466,7 +480,8 @@ export async function leerMisAlumnos(
              MAX(att.completed_at) AS ultima_vez,
              COUNT(*)::int AS intentos,
              COUNT(*) FILTER (WHERE att.assignment_id IS NULL)::int AS practicas,
-             COUNT(*) FILTER (WHERE att.assignment_id IS NOT NULL AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico')::int AS tareas_entregadas,
+             -- EQB39.1: tareas distintas (como la planilla), no intentos.
+             COUNT(DISTINCT att.assignment_id) FILTER (WHERE att.assignment_id IS NOT NULL AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico')::int AS tareas_entregadas,
              -- AK3: la práctica (sin tarea) y las tareas (sin diagnósticos), cada una por su lado.
              COALESCE(SUM(att.correct_answers) FILTER (WHERE att.assignment_id IS NULL), 0)::int AS correctas,
              COALESCE(SUM(att.total_questions - COALESCE(att.ungraded_answers, 0)) FILTER (WHERE att.assignment_id IS NULL), 0)::int AS calificadas
@@ -489,13 +504,18 @@ export async function leerMisAlumnos(
         AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
       GROUP BY att.user_id, att.assignment_id
     ` as unknown as Promise<Fila[]>,
+    // EQB39.1: como el informe: tareas (no intentos), sin diagnósticos y sólo de miembros activos.
     sql`
-      SELECT COUNT(*)::int AS total
+      SELECT COUNT(DISTINCT (att.user_id, att.assignment_id))::int AS total
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
+      JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId}
         AND c.status = 'open'
-        AND att.assignment_id IS NOT NULL
+        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND EXISTS (SELECT 1 FROM classroom_members m
+                    WHERE m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active')
         AND att.user_id <> ${teacherId}
         AND att.completed_at >= NOW() - INTERVAL '7 days'
     ` as unknown as Promise<Fila[]>,

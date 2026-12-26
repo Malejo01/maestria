@@ -26,7 +26,7 @@ describe('LS391 · loading.tsx del docente', () => {
     ['correcciones', CargandoCorrecciones, CARGANDO.correcciones],
     ['institución', CargandoInstitucion, CARGANDO.institucion],
     ['calendario', CargandoCalendario, CARGANDO.calendario],
-    ['grupo', CargandoGrupo, CARGANDO.grupo],
+    ['grupo', CargandoGrupo, CARGANDO.seguimiento],
     ['ficha del alumno', CargandoFicha, CARGANDO.ficha],
   ] as const
   for (const [nombre, Pantalla, texto] of casos) {

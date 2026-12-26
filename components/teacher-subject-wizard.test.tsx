@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+// EQB7.5: el borrador local toma el id de la sesión.
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { TeacherSubjectWizard } from './teacher-subject-wizard'
 import { SUBIR_PROGRAMA, WIZARD_TEMARIO } from '@/lib/textos'
@@ -17,6 +19,8 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 // LS136 · Las listas del plan oficial se piden con fetch: sin un servidor, contestaban con un error después de la última aserción
 // y movían el estado fuera de act (22 avisos). Por defecto la lectura queda colgada; el test que necesita una respuesta pone la suya.
 beforeEach(() => {
+  // EQB29.3: el borrador que deja un test no puede preguntarle al siguiente si sigue donde quedó.
+  localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
 })
 afterEach(async () => {
@@ -93,21 +97,46 @@ describe('TeacherSubjectWizard — el marco, hoy (AF2)', () => {
   it('sin nombre de materia, Continuar queda bloqueado en el paso de la materia', () => {
     montar({ initialPath: 'curriculum' })
     // Paso 1 sin nivel: no se avanza.
-    expect((screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }).getAttribute('aria-disabled')).toBe('true')
   })
 
-  it('AU6c · al cambiar de paso, vuelve al título del asistente (no queda cortado arriba)', () => {
+  it('EQB4.4b · el aviso de lo que falta es gris hasta intentar; el clic en «Continuar» bloqueado lo vuelve error anunciado y no avanza', async () => {
+    montar({ initialPath: 'manual' })
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Física de Prueba' } })
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    fireEvent.click(await screen.findByRole('button', { name: /Unidad nueva/ }))
+    // Con la unidad recién agregada falta su nombre: se dice, pero todavía sin alarma.
+    const aviso = await waitFor(() => {
+      const el = document.querySelector('[data-aviso-de-bloqueo]') as HTMLElement
+      expect(el.textContent).toBeTruthy()
+      return el
+    })
+    expect(aviso.getAttribute('data-aviso-de-bloqueo')).toBe('pendiente')
+    expect(document.querySelector('[role="alert"][data-aviso-de-bloqueo]')).toBeNull()
+    const continuar = screen.getByRole('button', { name: WIZARD_TEMARIO.continuar })
+    expect(continuar.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(continuar)
+    const alerta = document.querySelector('[role="alert"][data-aviso-de-bloqueo="error"]') as HTMLElement
+    expect(alerta).toBeTruthy()
+    expect(alerta.querySelector('svg[aria-hidden="true"]')).toBeTruthy()
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Falta completar un paso' }))
+    // No avanzó: sigue el paso del temario.
+    expect(screen.getByPlaceholderText('Nombre de la unidad')).toBeTruthy()
+  })
+
+  it('AU6c · al cambiar de paso, el diálogo vuelve arriba (no queda cortado)', () => {
     const scroll = vi.fn()
-    const original = Element.prototype.scrollIntoView
-    Element.prototype.scrollIntoView = scroll
+    const original = Element.prototype.scrollTo
+    Element.prototype.scrollTo = scroll as typeof Element.prototype.scrollTo
     try {
       montar({ programToEdit: programa() })
       scroll.mockClear() // abrir en el paso de la edición no cuenta
       fireEvent.click(screen.getAllByRole('listitem')[0].querySelector('button')!)
       expect(scroll).toHaveBeenCalled()
-      expect((scroll.mock.instances[0] as HTMLElement).textContent).toContain(WIZARD_TEMARIO.tituloEditar)
+      expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }))
+      expect((scroll.mock.instances[0] as HTMLElement).getAttribute('role')).toBe('dialog')
     } finally {
-      Element.prototype.scrollIntoView = original
+      Element.prototype.scrollTo = original
     }
   })
 
@@ -173,11 +202,14 @@ const FILA = {
 const irAlUltimoPaso = () => fireEvent.click(screen.getByRole('button', { name: new RegExp(WIZARD_TEMARIO.pasos[4]) }))
 
 describe('TeacherSubjectWizard — el guardado, hoy (AF2)', () => {
-  it('alta a mano: POST a /api/teacher/programs con nivel, grado, materia, unidades y perfil', async () => {
+  it.each([
+    ['desde Materias', false],
+    ['desde Armar (EQB26.2)', true],
+  ])('alta a mano %s: POST a /api/teacher/programs con nivel, grado, materia, unidades y perfil', async (_, sinAvisoAlCrear) => {
     const red = simularRed({ ok: true, cuerpo: { program: FILA } })
     const creada = vi.fn()
     const cerrar = vi.fn()
-    montar({ initialPath: 'manual', onProgramCreated: creada, onOpenChange: cerrar })
+    montar({ initialPath: 'manual', onProgramCreated: creada, onOpenChange: cerrar, sinAvisoAlCrear })
 
     // Orden de «manual»: materia, temario, nivel, ajustes.
     fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: '  Física de Prueba  ' } })
@@ -211,6 +243,9 @@ describe('TeacherSubjectWizard — el guardado, hoy (AF2)', () => {
     })
     await waitFor(() => expect(creada).toHaveBeenCalledTimes(1))
     expect(cerrar).toHaveBeenCalledWith(false)
+    const avisoDeCreada = expect.objectContaining({ title: WIZARD_TEMARIO.avisos.creada })
+    if (sinAvisoAlCrear) expect(toast).not.toHaveBeenCalledWith(avisoDeCreada)
+    else expect(toast).toHaveBeenCalledWith(avisoDeCreada)
   })
 
   it('edición: PATCH a /api/teacher/programs/[id] con las unidades editadas, y avisa por onProgramUpdated', async () => {
@@ -402,7 +437,7 @@ describe('TeacherSubjectWizard — los retoques de AF2', () => {
 
     // Intentar saltar al paso 2 desde el stepper con el paso 1 incompleto.
     fireEvent.click(pasoDelStepper(1))
-    await waitFor(() => expect(screen.getByText(WIZARD_TEMARIO.bloqueos.nivel).className).toContain('text-flojo'))
+    await waitFor(() => expect(screen.getByText(WIZARD_TEMARIO.bloqueos.nivel).closest('p')!.className).toContain('text-flojo'))
     expect(toast).toHaveBeenCalled()
   })
 
@@ -410,7 +445,7 @@ describe('TeacherSubjectWizard — los retoques de AF2', () => {
     simularPlanOficial()
     montar({ initialPath: 'curriculum' })
     fireEvent.click(pasoDelStepper(1))
-    await waitFor(() => expect(screen.getByText(WIZARD_TEMARIO.bloqueos.nivel).className).toContain('text-flojo'))
+    await waitFor(() => expect(screen.getByText(WIZARD_TEMARIO.bloqueos.nivel).closest('p')!.className).toContain('text-flojo'))
     fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
     const siguiente = await screen.findByText(WIZARD_TEMARIO.bloqueos.grado)
     expect(screen.queryByText(WIZARD_TEMARIO.bloqueos.nivel)).toBeNull()

@@ -24,7 +24,6 @@ const EXCEPCIONES: Record<string, string> = {
   'VOCABULARIO.comoDasLaMateria': 'Glosario del producto.',
   'PRIMEROS_PASOS.progreso': 'Solo lo lee un test; la pantalla ya no lo muestra. Revisar si el test sigue haciendo falta.',
   'PAGINA_DEL_GRUPO.planilla.verFicha': 'Solo lo lee un test.',
-  'PAGINA_DEL_GRUPO.tareas.pendientes': 'Solo lo lee un test.',
   'MI_PROGRESO.temasDeLaMateria': 'Solo lo lee un test.',
   'AUTODIDACTA.guardado': 'Solo lo lee un test.',
   'PREPARAR.programa.entrar': 'Solo lo lee un test.',

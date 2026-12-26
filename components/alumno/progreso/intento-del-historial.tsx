@@ -5,7 +5,8 @@ import { Calendar, ChevronDown } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { notaConEscala } from '@/lib/nota'
 import { aprueba, NOTA_DE_APROBACION } from '@/lib/answer-grading'
-import { MI_PROGRESO, RESULTADOS } from '@/lib/textos'
+import { resumenDeAciertos } from '@/lib/resultado-practica'
+import { MI_PROGRESO, NOTA_PARCIAL } from '@/lib/textos'
 import type { QuizAttempt } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -51,6 +52,13 @@ export function IntentoDelHistorial({
   // BX5: solo una tarea de grupo lleva nota. Una práctica libre (`assignment_id: null`) cuenta aciertos, como «Me preparo solo».
   const sinNota = intento.autodidacta === true || intento.assignment_id === null
   const aprobado = !sinNota && aprueba(Number(intento.score))
+  // EQB34.2 · Como en el resultado: los aciertos son sobre las calificadas.
+  const aciertos = intento.correct_answers ?? 0
+  const calificadas = intento.incorrect_answers === undefined ? intento.total_questions : aciertos + Number(intento.incorrect_answers)
+  // EQB36.1 · Una tarea sin nada calificado no tiene nota todavía, como en el resultado y en la tarjeta.
+  const sinCorregir = !sinNota && calificadas === 0 && intento.total_questions > 0
+  // EQB39.2 · Con algo calificado y algo pendiente la nota es por ahora: ni «Aprobado» ni «Para repasar».
+  const pendientes = sinNota || sinCorregir ? 0 : Math.max(0, intento.total_questions - calificadas)
   const modo = MI_PROGRESO.modos[intento.mode as 'teorico' | 'practico' | 'mixto'] ?? intento.mode
 
   return (
@@ -70,7 +78,9 @@ export function IntentoDelHistorial({
             <span title={intento.subject} className="cuerpo-s break-words font-bold text-texto">{intento.subject}</span>
             <span className="flex flex-wrap items-center gap-2">
               <span className="nota rounded-sm bg-superficie-suave px-2 py-0.5 text-texto">{modo}</span>
-              {!sinNota && (
+              {sinCorregir && <span className="nota font-semibold text-texto">{MI_PROGRESO.esperaATuDocente}</span>}
+              {pendientes > 0 && <span className="nota font-semibold text-texto">{NOTA_PARCIAL.tuDocente(pendientes)}</span>}
+              {!sinNota && !sinCorregir && pendientes === 0 && (
                 <span
                   className={cn(
                     'nota rounded-sm px-2 py-0.5 font-semibold',
@@ -80,7 +90,7 @@ export function IntentoDelHistorial({
                   {aprobado ? MI_PROGRESO.aprobado : MI_PROGRESO.desaprobado}
                 </span>
               )}
-              {!sinNota && !aprobado && <span className="nota text-texto-suave">{MI_PROGRESO.notaMinima(NOTA_DE_APROBACION)}</span>}
+              {!sinNota && !sinCorregir && pendientes === 0 && !aprobado && <span className="nota text-texto-suave">{MI_PROGRESO.notaMinima(NOTA_DE_APROBACION)}</span>}
             </span>
             <span className="nota flex items-center gap-1 whitespace-nowrap text-texto-suave">
               <Calendar aria-hidden="true" className="size-3" strokeWidth={TRAZO_ICONO} />
@@ -90,15 +100,19 @@ export function IntentoDelHistorial({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <span className="text-right">
-            {sinNota ? (
-              <span className="nota whitespace-nowrap text-texto">{RESULTADOS.practica.bien(intento.correct_answers ?? 0, intento.total_questions)}</span>
+            {sinCorregir ? null : sinNota ? (
+              <span className="nota whitespace-nowrap text-texto">{resumenDeAciertos(aciertos, calificadas) || MI_PROGRESO.quedoSinCalificar}</span>
             ) : (
               <>
-                <span className={cn('titulo-m block leading-none', aprobado ? 'text-logrado' : 'text-flojo')}>
+                {pendientes > 0 && <span className="nota block whitespace-nowrap text-texto-suave">{NOTA_PARCIAL.porAhora}</span>}
+                <span className={cn('titulo-m block leading-none', pendientes > 0 ? 'text-texto' : aprobado ? 'text-logrado' : 'text-flojo')}>
                   {notaConEscala(intento.score)}
                 </span>
-                <span className="nota text-texto-suave">
-                  {intento.correct_answers}/{intento.total_questions}
+                {/* EQB35.2 · Con cortas pendientes, el «2/3» dice de qué es. */}
+                <span className="nota whitespace-nowrap text-texto-suave">
+                  {calificadas > 0 && calificadas < intento.total_questions
+                    ? MI_PROGRESO.sobreCalificadas(aciertos, calificadas)
+                    : `${intento.correct_answers}/${calificadas}`}
                 </span>
               </>
             )}

@@ -104,8 +104,15 @@ describe('BM2k · nombreSugeridoDeLaTarea', () => {
 
   it('«{materia} · {tema principal} · {día/mes}»: el primer tema, corto', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
-    expect(nombreSugeridoDeLaTarea('Lengua', ['Figuras retóricas: metáfora y comparación', 'El narrador'], '10/12/2026')).toBe('Lengua · Figuras retóricas · 10/12')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['Figuras retóricas: metáfora y comparación', 'El narrador'], '10/12/2026')).toBe('Lengua · Figuras retóricas y 1 tema más · 10/12')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['Figuras retóricas'], '10/12/2026')).toBe('Lengua · Figuras retóricas · 10/12')
+    expect(nombreSugeridoDeLaTarea('Historia', ['Causas', 'El Cabildo', 'La Junta'], '22/12/2026')).toBe('Historia · Causas y 2 temas más · 22/12')
     expect(nombreSugeridoDeLaTarea('Lengua', ['T'.repeat(60)], '6/12')).toBe(`Lengua · ${'T'.repeat(40)} · 6/12`)
+  })
+  it('temas que se acortan igual cuentan una vez', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['Verbos: regulares', 'verbos: irregulares'], '10/12/2026')).toBe('Lengua · Verbos · 10/12')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['Verbos: a', 'Verbos: b', 'Sujeto'], '10/12/2026')).toBe('Lengua · Verbos y 1 tema más · 10/12')
   })
   it('sin temas, «preguntas»', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')

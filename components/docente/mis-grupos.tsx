@@ -17,9 +17,10 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { CLASES_DE_CAMPO } from '@/components/sistema/campo'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
+import { cursoQueRecibe } from '@/lib/recibe-por-link'
 import { filtrarGrupos, UMBRAL_BUSQUEDA_DE_GRUPOS } from '@/lib/filtrar-grupos'
 import { pedirJson } from '@/lib/pedir-json'
-import { ETIQUETAS_ACCESIBLES, MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
+import { EMPEZAR_CON_UN_CURSO, ETIQUETAS_ACCESIBLES, MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
 import type { TeacherProgram } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
@@ -54,13 +55,23 @@ export function MisGrupos({
   alCambiar,
   modalidad = null,
   abrirCrear = false,
+  materiaPedida,
+  materiasLeidas = true,
+  materiasConError = false,
+  onReintentarMaterias,
 }: {
   materias: TeacherProgram[]
+  /** EQB30.2 · Para que «Crear curso» no diga «creá la materia» antes de leerlas. */
+  materiasLeidas?: boolean
+  materiasConError?: boolean
+  onReintentarMaterias?: () => void
   alCambiar?: () => void
-  /** AC1: el particular ve «Crear grupo» deshabilitado. */
+  /** AC1: el particular no ve «Crear grupo». */
   modalidad?: Modalidad | null
   /** AG2 · `?crear=grupo`: abre el diálogo de «+ Grupo» (la acción de la barra del docente de curso). */
   abrirCrear?: boolean
+  /** EQB31.2 · La materia que «Crear curso» trae elegida. */
+  materiaPedida?: number | null
 }) {
   // LS5: «curso» en lugar de «grupo» para quien tiene modalidad curso.
   const v = vocabularioDe(modalidad)
@@ -129,7 +140,7 @@ export function MisGrupos({
   if (!grupos) {
     return (
       <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-        <Cargando /> {v(T.cargando)}
+        <Cargando /> {modalidad === 'particular' ? T.particular.cargando : v(T.cargando)}
       </p>
     )
   }
@@ -145,12 +156,16 @@ export function MisGrupos({
     setProgramaId(null)
   }
   const cerrados = grupos.filter((g) => g.status === 'closed')
+  // EQB29.2b · Curso sin cursos abiertos: «Crear curso» es la acción del vacío y no se repite arriba.
+  const crearEnElVacio = modalidad === 'curso' && todosLosAbiertos.length === 0
+  const crearGrupo = <CrearGrupo materias={materias} materiasLeidas={materiasLeidas} materiasConError={materiasConError} onReintentarMaterias={onReintentarMaterias} modalidad={modalidad} abrirAlMontar={abrirCrear} materiaPedida={materiaPedida} />
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <CrearGrupo materias={materias} modalidad={modalidad} abrirAlMontar={abrirCrear} />
-      </div>
+      {/* EQB35.1 · Ya leídos y sin ninguno abierto: «Mostrame dónde» avisa sin esperar la lista. */}
+      {todosLosAbiertos.length === 0 && <span hidden data-recorrido-vacio="lista-de-grupos" />}
+      {/* EQB23.1 · La particular no crea cursos: ni botón ni hueco. */}
+      {modalidad !== 'particular' && !crearEnElVacio && <div className="flex justify-end">{crearGrupo}</div>}
 
       {error && (
         <p className="nota text-flojo" role="alert">
@@ -219,15 +234,19 @@ export function MisGrupos({
       ) : abiertos.length === 0 ? (
         <EstadoVacio
           titulo={modalidad === 'particular' ? T.particular.vacio.titulo : v(T.vacio.titulo)}
-          detalle={modalidad === 'particular' ? T.particular.vacio.detalle : v(T.vacio.detalle)}
+          detalle={modalidad === 'particular' ? T.particular.vacio.detalle : modalidad === 'curso' ? EMPEZAR_CON_UN_CURSO.vacioDeCursos : T.vacio.detalle}
           accion={
-            <Boton asChild>
-              <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" data-recorrido="alumno">{T.vacio.agregar}</Link>
-            </Boton>
+            crearEnElVacio ? (
+              crearGrupo
+            ) : (
+              <Boton asChild>
+                <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" data-recorrido="alumno">{T.vacio.agregar}</Link>
+              </Boton>
+            )
           }
         />
       ) : (
-        <ul role="list" className="flex flex-col gap-4">
+        <ul role="list" className="flex flex-col gap-4" data-recorrido="lista-de-grupos">
           {abiertos.map((g) => (
             <TarjetaDeGrupo
               key={g.id}
@@ -237,6 +256,7 @@ export function MisGrupos({
               alCerrar={() => setPorCerrar(g)}
               particular={modalidad === 'particular'}
               vocabulario={v}
+              cursoQueRecibe={cursoQueRecibe(todosLosAbiertos)}
             />
           ))}
         </ul>

@@ -6,7 +6,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode, getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
-import { ERRORES_API } from '@/lib/textos'
+import { ERRORES_API, ERRORES_API_CON_DATO } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
@@ -60,7 +60,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: ERRORES_API.elNombreDelGrupoNoPuede }, { status: 400 })
     }
     if (!mismoNombre && name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
-      return NextResponse.json({ error: `El nombre del aula puede tener hasta ${LARGO_MAXIMO_NOMBRE_DE_GRUPO} caracteres.` }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API_CON_DATO.nombreDeGrupoMuyLargo(LARGO_MAXIMO_NOMBRE_DE_GRUPO) }, { status: 400 })
     }
 
     const status =

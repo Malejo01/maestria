@@ -7,8 +7,10 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { EVENTO_ABRIR_REPORTE } from '@/lib/algo-no-anduvo'
-import { accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib/como-hago'
+import { ayudaEnModalidad } from '@/lib/ayuda'
+import { accionPorId, pasoDeLaAccion, respuestaEnModalidad, type AccionDeAyuda } from '@/lib/como-hago'
 import { iniciarRecorrido } from '@/lib/recorrido'
+import type { Modalidad } from '@/lib/modalidad'
 import { COMO_HAGO as T } from '@/lib/textos'
 
 const MAX = 300
@@ -29,7 +31,7 @@ type Estado =
  * `alIrAlLugar` y `alReportar`: el diálogo del menú se cierra antes de navegar o de
  * abrir el formulario de reporte.
  */
-export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void; alReportar?: () => void }) {
+export function ComoHago({ alIrAlLugar, alReportar, modalidad = null }: { alIrAlLugar?: () => void; alReportar?: () => void; modalidad?: Modalidad | null }) {
   const router = useRouter()
   const reducido = useReducedMotion()
   const idPregunta = useId()
@@ -63,9 +65,9 @@ export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void
         error?: string
       } | null
       if (!res.ok) return setEstado({ tipo: 'sinRespuesta', texto: res.status === 429 && cuerpo?.error ? cuerpo.error : T.error })
-      const accion = accionPorId(cuerpo?.accion)
+      const accion = accionPorId(cuerpo?.accion, modalidad)
       if (!cuerpo?.sabe || (!accion && !cuerpo.articulo)) return setEstado({ tipo: 'sinRespuesta', texto: T.noSe })
-      setEstado({ tipo: 'respuesta', respuesta: cuerpo.respuesta ?? '', accion, articulo: cuerpo.articulo ?? null })
+      setEstado({ tipo: 'respuesta', respuesta: respuestaEnModalidad(cuerpo.respuesta ?? '', modalidad), accion, articulo: cuerpo.articulo ?? null })
     } catch {
       setEstado({ tipo: 'sinRespuesta', texto: T.error })
     }
@@ -142,7 +144,7 @@ export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void
               {estado.articulo && (
                 <Boton variante="secundario" asChild>
                   <Link href={`/ayuda/${estado.articulo.slug}`} onClick={alIrAlLugar}>
-                    {T.verGuia}: {estado.articulo.titulo}
+                    {T.verGuia}: {ayudaEnModalidad(estado.articulo.titulo, modalidad)}
                   </Link>
                 </Boton>
               )}

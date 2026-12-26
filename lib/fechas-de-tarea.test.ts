@@ -14,8 +14,8 @@ describe('CE4 · atajos de fecha sobre el día argentino', () => {
     })
   })
 
-  it('un viernes, «El viernes» es el de la semana que viene (hoy ya tiene su atajo)', () => {
-    expect(valores('2026-12-18T15:00:00Z').viernes).toBe('2026-12-25T23:59')
+  it('un viernes, «el viernes» es el de la semana que viene (hoy ya tiene su atajo): se dice «En una semana»', () => {
+    expect(valores('2026-12-18T15:00:00Z').enUnaSemana).toBe('2026-12-25T23:59')
     expect(valores('2026-12-18T15:00:00Z').hoy).toBe('2026-12-18T23:59')
     expect(diasHastaElViernes(5)).toBe(7)
   })
@@ -32,7 +32,27 @@ describe('CE4 · atajos de fecha sobre el día argentino', () => {
   it('usa el día de Argentina: a las 01:00 UTC del sábado todavía es viernes allá', () => {
     // 2026-12-19T01:00Z = viernes 18/12 22:00 en Buenos Aires
     expect(valores('2026-12-19T01:00:00Z').hoy).toBe('2026-12-18T23:59')
-    expect(valores('2026-12-19T01:00:00Z').viernes).toBe('2026-12-25T23:59')
+    expect(valores('2026-12-19T01:00:00Z').enUnaSemana).toBe('2026-12-25T23:59')
+  })
+})
+
+describe('EQB19.3 · dos atajos no dicen la misma fecha', () => {
+  const claves = (ahora: string) => atajosDeFecha(new Date(ahora)).map((a) => a.clave)
+
+  it('un martes queda «El viernes» y no «En 3 días»', () => {
+    expect(claves('2026-12-22T15:00:00Z')).toEqual(['hoy', 'viernes', 'enUnaSemana'])
+    expect(valores('2026-12-22T15:00:00Z').viernes).toBe('2026-12-25T23:59')
+  })
+
+  it('un viernes queda «En una semana» y no «El viernes»', () => {
+    expect(claves('2026-12-18T15:00:00Z')).toEqual(['hoy', 'en3dias', 'enUnaSemana'])
+  })
+
+  it('ningún día de la semana repite fecha', () => {
+    for (let dia = 14; dia <= 20; dia++) {
+      const fechas = atajosDeFecha(new Date(`2026-12-${dia}T15:00:00Z`)).map((a) => a.valor)
+      expect(new Set(fechas).size).toBe(fechas.length)
+    }
   })
 })
 

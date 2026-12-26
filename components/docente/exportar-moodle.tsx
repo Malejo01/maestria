@@ -19,10 +19,13 @@ export function ExportarMoodle({
   onExportar,
   exportando = false,
   como = 'boton',
+  cortas = 0,
 }: {
   onExportar: (formato: FormatoMoodle) => void
   exportando?: boolean
   como?: 'boton' | 'enlace'
+  /** EQB4.2 · Cuántas respuestas cortas tiene la tarea (en Moodle no las corrige la IA). */
+  cortas?: number
 }) {
   const contenido = (
     <>
@@ -56,6 +59,7 @@ export function ExportarMoodle({
           <span className="cuerpo-s font-semibold text-texto">{T.gift}</span>
           <span className="nota text-texto-suave">{T.giftDetalle}</span>
         </DropdownMenuItem>
+        {cortas > 0 && <p className="nota px-3 py-2 text-texto-suave">{T.cortas(cortas)}</p>}
       </DropdownMenuContent>
     </DropdownMenu>
   )

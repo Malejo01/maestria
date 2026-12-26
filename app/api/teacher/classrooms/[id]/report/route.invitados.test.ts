@@ -45,13 +45,16 @@ beforeEach(() => {
 describe('report · pendingCount con invitados (AT3)', () => {
   it('la tarea del grupo suma a los invitados que no entraron; la de destinatarios, no', async () => {
     invitadosSinEntrarDelGrupo.mockResolvedValue([{ id: 1, nombre: 'Camila' }, { id: 2, nombre: 'Dani' }])
-    const { assignments, summary } = await leer()
+    const { assignments, summary, invitados } = await leer()
+    expect(invitados).toEqual([{ id: 1, nombre: 'Camila' }, { id: 2, nombre: 'Dani' }])
     const porId = new Map(assignments.map((a: { id: number }) => [a.id, a]))
     // Del grupo: 2 miembros + 2 invitados - 1 entregó = 3.
     expect((porId.get(10) as { pendingCount: number }).pendingCount).toBe(3)
     // Para varios (sólo Ana, que entregó): nadie falta, los invitados no cuentan.
     expect((porId.get(11) as { pendingCount: number }).pendingCount).toBe(0)
     expect(summary.invitedCount).toBe(2)
+    // EQB27.3b: Beto, que no hizo nada, y los dos invitados: lo mismo que el filtro «No respondieron nada».
+    expect(summary.inactiveCount).toBe(3)
   })
 
   it('si la lectura de invitados falla, vuelve al conteo de antes', async () => {

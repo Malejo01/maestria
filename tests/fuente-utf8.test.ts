@@ -165,6 +165,9 @@ describe('el detector de UTF-8 inválido', () => {
   })
 })
 
+// EQB5.1b · Recorren el repo entero: con la máquina cargada el global de 15 s no alcanza.
+const TIEMPO = 120_000
+
 describe('el repo es UTF-8', () => {
   it('ningún .ts, .tsx, .js, .mjs, .css, .md, .json, .sql, .sh o .yml tiene bytes inválidos ni BOM', () => {
     const hallazgos: string[] = []
@@ -184,5 +187,5 @@ describe('el repo es UTF-8', () => {
     }
     for (const [archivo, firma] of buenos) yaBien.anotar(archivo, firma)
     expect(hallazgos).toEqual([])
-  }, 60_000)
+  }, TIEMPO)
 })

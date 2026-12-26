@@ -20,19 +20,20 @@ export const dynamic = 'force-dynamic'
 export default async function CorreccionesPage({ searchParams }: { searchParams?: Promise<{ alumno?: string | string[]; tarea?: string | string[] }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) redirect('/teacher')
-  const lectura = await ensayosParaCorregir(teacher.id)
+  // CE5 · Con ?alumno=&tarea= (desde la ficha o la planilla de la tarea): solo lo de ese alumno en esa tarea, y solo si la tarea es de esta docente.
+  // EQB37.2 · El filtro va también a las consultas: con más de 200 pendientes, lo buscado no queda afuera del tope.
+  const filtro = filtroDeRevision((await searchParams) ?? {})
+  const lectura = await ensayosParaCorregir(teacher.id, filtro)
   const disponible = lectura.disponible
   let ensayos = lectura.ensayos
   // BO3: las cortas que corrigió la IA. Si la lectura falla, esa sección lo dice y las largas siguen andando.
   let cortas: CortaParaRevisar[] = []
   let cortasDisponibles = true
   try {
-    cortas = await cortasParaRevisar(teacher.id)
+    cortas = await cortasParaRevisar(teacher.id, filtro)
   } catch {
     cortasDisponibles = false
   }
-  // CE5 · Con ?alumno=&tarea= (desde la ficha o la planilla de la tarea): solo lo de ese alumno en esa tarea, y solo si la tarea es de esta docente.
-  const filtro = filtroDeRevision((await searchParams) ?? {})
   const claveDelFiltro = filtro ? `${filtro.alumnoId}|${filtro.asignacionId}` : 'todas'
   let delAlumno: Awaited<ReturnType<typeof intentosDelAlumnoEnLaTarea>> | null = null
   let erradas: PreguntaErrada[] = []
@@ -56,15 +57,17 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   const sinNada = filtro !== null && cortas.length + ensayos.length === 0
   // CE5 · Las listas guardan su estado: con otra clave por filtro, «Ver las de todos» (navegación sin recarga) las vuelve a armar con lo nuevo.
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 py-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6 py-6">
       <PestanasDeTareas activa="corregir" />
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{ENSAYO.correcciones.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>
       </header>
-      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={cortas.length + ensayos.length + erradas.length > 0} erradas={erradas.length} />}
-      {sinNada ? null : disponible && filtro && ensayos.length === 0 ? <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.vacio}</p> : disponible ? <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
-      {!sinNada && <CortasParaRevisar key={`cortas-${claveDelFiltro}`} inicial={cortas} disponible={cortasDisponibles} />}
+      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={!cortasDisponibles || !disponible || cortas.length + ensayos.length + erradas.length > 0} erradas={erradas.length} />}
+      {/* EQB38.1: con filtro y sin largas no se arma la sección: lo primero son las cortas. EQB38.1b: si las largas no están disponibles, el aviso sigue. */}
+      {disponible && (sinNada || (filtro && ensayos.length === 0)) ? null : disponible ? <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
+      {/* EQB38.2: si la lectura de las cortas falló, su aviso no es un vacío: se muestra igual. */}
+      {(!sinNada || !cortasDisponibles) && <CortasParaRevisar key={`cortas-${claveDelFiltro}`} inicial={cortas} disponible={cortasDisponibles} />}
       {filtro && <PreguntasErradas preguntas={erradas} repaso={filtro && repaso ? { materiaId: repaso.materiaId, alumnoId: filtro.alumnoId, alumno: delAlumno?.alumno ?? null } : undefined} />}
     </div>
   )

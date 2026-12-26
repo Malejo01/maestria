@@ -212,7 +212,7 @@ export function ElegirAlumnos({
 
       {leida === 'error' && (
         <p className="nota text-flojo" role="alert">
-          {T.lista.noSeLeyo}
+          {modalidad === 'particular' ? T.lista.noSeLeyoParticular : T.lista.noSeLeyo}
         </p>
       )}
       {leida === 'ok' && !permitido && <p className="nota text-texto-suave">{T.quien.soloParticular}</p>}
@@ -296,7 +296,7 @@ export function ElegirAlumnos({
               {/* AS8: altura mínima según cuántos hay, para que el diálogo no salte de alto al buscar. */}
               <div className={alumnos.length <= 2 ? 'min-h-24' : alumnos.length <= 4 ? 'min-h-44' : 'min-h-64'}>
               {visibles.length === 0 ? (
-                <p className="cuerpo-s text-texto-suave">{T.lista.sinCoincidencias(texto.trim())}</p>
+                <p className="cuerpo-s text-texto-suave">{(modalidad === 'particular' ? T.lista.sinCoincidenciasParticular : T.lista.sinCoincidencias)(texto.trim())}</p>
               ) : (
                 <ul role="list" className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
                   {visibles.map((alumno) => (

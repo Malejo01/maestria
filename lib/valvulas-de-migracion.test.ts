@@ -37,6 +37,8 @@ const CASOS: Caso[] = [
 
 const pasajero = Object.assign(new Error('fetch failed'), { code: 'ECONNRESET' })
 const AHORA = 1_800_000_000_000
+// Cada caso importa su módulo en frío (resetModules): con la máquina cargada el primero pasa de 15 s (EQB7.2b, como EQB5.1).
+const TIEMPO = 60_000
 
 beforeEach(() => {
   vi.resetModules()
@@ -58,7 +60,7 @@ describe.each(CASOS)('$nombre', (caso) => {
     const segundo = await f(AHORA + 30_000)
     expect(sqlMock.mock.calls.length).toBeGreaterThan(llamadas)
     if (caso.nombre !== 'tieneLa062') expect(segundo).toBe(true)
-  })
+  }, TIEMPO)
 
   it('falta la tabla o la columna (42P01 / 42703): false y sin aviso', async () => {
     const m = await caso.modulo()
@@ -66,7 +68,7 @@ describe.each(CASOS)('$nombre', (caso) => {
     sqlMock.mockRejectedValueOnce(Object.assign(new Error('does not exist'), { code: '42703' }))
     expect(await f(AHORA)).toBe(false)
     expect(captureRouteFailure).not.toHaveBeenCalled()
-  })
+  }, TIEMPO)
 })
 
 describe('laBaseAceptaElTipo', () => {

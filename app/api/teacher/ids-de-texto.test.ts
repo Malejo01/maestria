@@ -66,6 +66,9 @@ beforeEach(() => {
   vi.stubEnv('MAESTRIA_INSTITUCIONES', '1')
 })
 
+/** Cada caso importa una ruta entera: bajo carga (la suite junto a otros vitest) la primera importación pasó los 15 s. */
+const IMPORTAR_UNA_RUTA_MS = 60_000
+
 describe('LS298b · ids de texto con NUL o de largo absurdo', () => {
   for (const [etiqueta, malo] of [['con NUL', CON_NUL], ['de 5000 caracteres', LARGO]] as const) {
     for (const caso of casos) {
@@ -74,7 +77,7 @@ describe('LS298b · ids de texto con NUL o de largo absurdo', () => {
         const respuesta = await modulo[caso.metodo](caso.pedido(malo), ctx(caso.params?.(malo) ?? {}))
         expect(caso.estados, `estado ${respuesta.status}`).toContain(respuesta.status)
         expect(textos.filter((t) => t.includes('\u0000') || t.length > 200 || t.includes(encodeURIComponent(malo)))).toEqual([])
-      })
+      }, IMPORTAR_UNA_RUTA_MS)
     }
   }
 })

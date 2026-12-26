@@ -24,7 +24,7 @@ import { ERRORES, SESION_VENCIDA } from '@/lib/textos'
  * No sirve para pedidos con AbortController: la señal es de quien pide y no se puede repartir (llevan `init`,
  * así que `pedirJson` los manda directo). Sólo en el navegador: en el servidor cada pedido es el suyo.
  */
-const enCurso = new Map<string, { pedido: Promise<Response>; con: typeof fetch; desde: number; resuelta: boolean; invalidada: boolean }>()
+const enCurso = new Map<string, { pedido: Promise<Response>; con: typeof fetch; desde: number; resuelta: boolean; invalidada: boolean; /** EQB12.2: cuánto vale una lectura sembrada por el servidor (si no, la de su URL). */ vigencia?: number }>()
 /** Un pedido que no vuelve no puede dejar mudas a las lecturas siguientes: pasado este tiempo, se pide de nuevo. */
 const VIGENCIA_MS = 10_000
 
@@ -38,7 +38,41 @@ const VIGENCIA_DESPUES_DE_RESOLVER_MS: Record<string, number> = {
   '/api/teacher/ejemplo': 15_000,
 }
 
+/**
+ * EQB12.2 · Lo que la página trajo del servidor vale más que una lectura del navegador: una carga lenta (3G) tarda más de 15 s en
+ * llegar a la parte que lo pide, y con 15 s el plan se volvía a pedir aunque el servidor ya lo había mandado. Una escritura o
+ * `olvidarLectura` lo vacían igual.
+ */
+export const VIGENCIA_SEMBRADA_MS = 90_000
+
 const claveDe = (url: string) => url.replace(/\?$/, '')
+
+/** EQB16.3 · Quienes esperan a que otra parte de la pantalla traiga una URL (sembrándola o pidiéndola). */
+const esperando = new Map<string, Set<() => void>>()
+
+function avisarALosQueEsperan(clave: string): void {
+  for (const listo of [...(esperando.get(clave) ?? [])]) listo()
+}
+
+/**
+ * EQB16.3 · Para quien monta ANTES que la parte que trae el dato (el avatar del menú hidrata antes que la página, que es la que siembra):
+ * resuelve apenas esta URL está sembrada o pedida, o al pasar `topeMs` si nadie la trae. Después se lee con `fetchCompartido`, como siempre.
+ */
+export function esperarLectura(url: string, topeMs: number): Promise<void> {
+  const clave = claveDe(url)
+  if (enCurso.has(clave)) return Promise.resolve()
+  return new Promise((resolver) => {
+    const cola = esperando.get(clave) ?? new Set<() => void>()
+    esperando.set(clave, cola)
+    const listo = () => {
+      clearTimeout(reloj)
+      cola.delete(listo)
+      resolver()
+    }
+    const reloj = setTimeout(listo, topeMs)
+    cola.add(listo)
+  })
+}
 
 /** Que la próxima lectura de esta URL vuelva al servidor (p. ej. cambió el plan). */
 export function olvidarLectura(url: string): void {
@@ -72,7 +106,9 @@ export function sembrarLectura(url: string, cuerpo: unknown): void {
     desde: Date.now(),
     resuelta: true,
     invalidada: false,
+    vigencia: VIGENCIA_SEMBRADA_MS,
   })
+  avisarALosQueEsperan(clave)
 }
 
 /** Para los tests: nada guardado de antes. */
@@ -94,13 +130,14 @@ function leerCompartida(url: string, puedeReintentar: boolean): Promise<Response
   const vigente =
     actual &&
     esElMismoFetch(actual.con, fetch) &&
-    Date.now() - actual.desde < (actual.resuelta ? guardar : VIGENCIA_MS)
+    Date.now() - actual.desde < (actual.resuelta ? (actual.vigencia ?? guardar) : VIGENCIA_MS)
   let entrada = vigente ? actual : undefined
   if (!entrada) {
     const pedido = fetch(url)
     const nueva = { pedido, con: fetch, desde: Date.now(), resuelta: false, invalidada: false }
     entrada = nueva
     enCurso.set(clave, nueva)
+    avisarALosQueEsperan(clave)
     const olvidar = () => {
       if (enCurso.get(clave) === nueva) enCurso.delete(clave)
     }

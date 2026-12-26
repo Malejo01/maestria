@@ -14,7 +14,7 @@ import type { Question, QuestionType } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { PROGRAMA_PENDIENTE, REHACER_PREGUNTA, ERRORES_API } from '@/lib/textos'
+import { PROGRAMA_PENDIENTE, REHACER_PREGUNTA, ERRORES_API, ERRORES_API_CON_DATO } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
@@ -110,7 +110,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const questions = Array.isArray(quiz.questions) ? quiz.questions : []
     if (!Number.isInteger(questionIndex) || questionIndex < 0 || questionIndex >= questions.length) {
       return NextResponse.json(
-        { error: `La pregunta ${questionIndex} no existe en este cuestionario` },
+        { error: ERRORES_API_CON_DATO.preguntaNoExiste(questionIndex) },
         { status: 400 },
       )
     }

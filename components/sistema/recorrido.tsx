@@ -20,6 +20,7 @@ import {
   debeSeguirEsperando,
   SEGUNDOS_DE_ESPERA,
   selectorDelObjetivo,
+  selectorDelVacio,
   type EstadoDelRecorrido,
   type PasoDelRecorrido,
 } from '@/lib/recorrido'
@@ -167,6 +168,7 @@ function Globo({
       setElemento((anterior) => (anterior === encontrado ? anterior : encontrado))
       if (!encontrado) {
         setCaja(null)
+        if (document.querySelector(selectorDelVacio(paso.objetivo))) setEsperaTerminada(true)
         return
       }
       const r = encontrado.getBoundingClientRect()
@@ -265,7 +267,7 @@ function Globo({
 
   function entendido() {
     const objetivo = elemento
-    // AT4: un paso que abre algo (p. ej. «Ver cómo van») lo abre al seguir, para que el próximo lo encuentre.
+    // AT4: un paso que abre algo (p. ej. «Ver quién la hizo») lo abre al seguir, para que el próximo lo encuentre.
     if (paso.tocarAlSeguir && objetivo && objetivo.getAttribute('aria-expanded') !== 'true') objetivo.click()
     avanzarRecorrido()
     // AN2b: si el paso siguiente está en otra pantalla, se va hacia ella; si no, el globo desaparecería.

@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { ClipboardList, Sparkles, UserPlus, Users, type LucideIcon } from 'lucide-react'
+import { ClipboardList, Plus, Sparkles, UserPlus, Users, type LucideIcon } from 'lucide-react'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { ACCESOS_GRANDES as T } from '@/lib/textos'
+import { ACCESOS_GRANDES as T, CREAR_GRUPO, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 /**
@@ -17,7 +17,14 @@ import { cn } from '@/lib/utils'
  * BD13: «Hoy» no tiene buscador propio. Buscar un alumno es «¿Qué querés hacer?»
  * de la barra (campo en escritorio, lupa en el celular): un solo buscador.
  */
-export function AccesosGrandes({ vista }: { vista: 'alumnos' | 'grupos' | null }) {
+export function AccesosGrandes({
+  vista,
+  crearCurso = false,
+}: {
+  vista: 'alumnos' | 'grupos' | null
+  /** EQB29.2 · Con modalidad curso el segundo acceso es «Crear curso»; null, todavía no se sabe. */
+  crearCurso?: boolean | null
+}) {
   const lista = vista === 'alumnos'
   return (
     <Aparecer>
@@ -26,15 +33,22 @@ export function AccesosGrandes({ vista }: { vista: 'alumnos' | 'grupos' | null }
           <Acceso href="/teacher?seccion=tareas&armar=1" icono={Sparkles} recorrido="acceso-generar" principal>
             {T.generar}
           </Acceso>
-          <Acceso href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" icono={UserPlus} recorrido="alumno">
-            {T.agregarAlumno}
-          </Acceso>
+          {crearCurso === null ? (
+            <Pendiente />
+          ) : crearCurso ? (
+            <Acceso href="/teacher?seccion=alumnos&vista=grupos&crear=grupo" icono={Plus} recorrido="acceso-crear-curso">
+              {vocabularioDe('curso')(CREAR_GRUPO.boton)}
+            </Acceso>
+          ) : (
+            <Acceso href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" icono={UserPlus} recorrido="alumno">
+              {T.agregarAlumno}
+            </Acceso>
+          )}
           <Acceso href="/teacher?seccion=tareas" icono={ClipboardList} recorrido="acceso-mis-tareas">
             {T.misTareas}
           </Acceso>
           {vista === null ? (
-            // Mientras no se sabe cuál es (perfil y modalidad sin leer): mismo alto, sin saltos ni cambios de texto.
-            <div aria-hidden="true" data-acceso-pendiente className="min-h-14 rounded-lg border border-borde bg-superficie-suave" />
+            <Pendiente />
           ) : (
             <Acceso
               href={`/teacher?seccion=alumnos&vista=${vista}`}
@@ -48,6 +62,11 @@ export function AccesosGrandes({ vista }: { vista: 'alumnos' | 'grupos' | null }
       </section>
     </Aparecer>
   )
+}
+
+/** Mientras no se sabe cuál es (perfil y modalidad sin leer): mismo alto, sin saltos ni cambios de texto. */
+function Pendiente() {
+  return <div aria-hidden="true" data-acceso-pendiente className="min-h-14 rounded-lg border border-borde bg-superficie-suave" />
 }
 
 function Acceso({

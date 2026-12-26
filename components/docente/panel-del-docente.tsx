@@ -11,6 +11,7 @@ import { EstaSemana } from '@/components/docente/esta-semana'
 import { EntroDeNuevo } from '@/components/docente/entro-de-nuevo'
 import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
 import { useEstaSemana } from '@/components/docente/use-esta-semana'
+import type { EstaSemana as EstaSemanaDatos } from '@/lib/esta-semana-server'
 import { Cargando } from '@/components/sistema/cargando'
 import { CopiarTuLink } from '@/components/docente/copiar-tu-link'
 import { Building2, ChevronRight, Flag } from 'lucide-react'
@@ -38,7 +39,8 @@ const CLAVE_PRIMEROS_PASOS_ABIERTOS = 'maestria:primeros-pasos-abiertos'
 const MisAlumnos = dynamic(() => import('@/components/docente/mis-alumnos').then((x) => x.MisAlumnos), { ssr: false })
 const MisGrupos = dynamic(() => import('@/components/docente/mis-grupos').then((x) => x.MisGrupos), { ssr: false })
 const MisMaterias = dynamic(() => import('@/components/docente/mis-materias').then((x) => x.MisMaterias), { ssr: false })
-const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((x) => x.MisTareas), { ssr: false })
+// EQB9.1: MisTareas se dibuja también en el servidor (sin `ssr: false`): con `?seccion=tareas` y las tareas leídas ahí, la lista sale en el HTML.
+const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((x) => x.MisTareas))
 
 /**
  * El panel del docente, como contenedor: tres pestañas (Mis alumnos, Mis
@@ -48,8 +50,8 @@ const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((
  * de la barra. El estado y los datos están en use-panel-docente.ts; cada
  * pestaña es un componente de components/docente/.
  */
-export function PanelDelDocente({ planInicial, cursosDelInstituto = false, sugerenciasVencidas = [] }: { planInicial?: PlanDelPanel | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[] }) {
-  const panel = usePanelDocente()
+export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciales, ahoraDelServidor, cursosDelInstituto = false, sugerenciasVencidas = [] }: { planInicial?: PlanDelPanel | null; /** EQB9.1: la primera página de Mis tareas leída en el servidor (`?seccion=tareas`); con ella el panel no la pide al montar. */ tareasIniciales?: readonly unknown[] | null; /** EQB9.1b: la hora del servidor (ISO) para «Programada para…», igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[] }) {
+  const panel = usePanelDocente({ tareasIniciales, ahoraDelServidor })
   const detalle =
     sugerenciasVencidas.length === 0
       ? CURSOS_INSTITUTO.docente.enHoy.detalle
@@ -95,6 +97,9 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
     userProfile,
     teacherPrograms,
     tareasLeidas,
+    materiasLeidas,
+    materiasConError,
+    reintentarMaterias,
     teacherQuizzes,
     teacherSection,
     version,
@@ -103,13 +108,14 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
   // alumnos tiene contra su cupo.
   const { datos: planDatos, recargar: recargarPlan, cargado: planCargado } = usePlanDocente(
     // LS7: hasta que no terminó de leerse la lista no hay «cambio» que releer (sería el propio arranque).
-    tareasLeidas ? `${teacherPrograms.length}-${teacherQuizzes.length}-${version}` : undefined,
+    // EQB16.3 · También las materias: con las tareas traídas del servidor, «0 materias → las que hay» se tomaba como un cambio y pedía el plan.
+    tareasLeidas && materiasLeidas ? `${teacherPrograms.length}-${teacherQuizzes.length}-${version}` : undefined,
     planInicial,
   )
 
   // AG3 · «Para hoy» y «Esta semana» comparten una sola lectura; el arranque dice qué se omite arriba.
   const [arranqueMostrado, setArranqueMostrado] = useState<'lista' | 'listo' | null | undefined>(undefined)
-  const lecturaDeLaSemana = useEstaSemana(version, seccionDeLaBarra === 'hoy')
+  const lecturaDeLaSemana = useEstaSemana(version, seccionDeLaBarra === 'hoy', estaSemanaInicial)
   // AG2 · Alumnos y Grupos son un solo destino: el docente de curso abre en sus grupos y el resto en sus alumnos; `?vista=` lo fija.
   const modalidad = planDatos?.plan.modalidad ?? null
   // AN1: el perfil de inicio (preferencia de vista, guardada en este navegador) decide qué lista abre sin `?vista=`; sin preferencia, sale de la modalidad.
@@ -148,7 +154,8 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
       /* sin storage: vale en esta visita */
     }
   }
-  const vistaPendiente = !vistaDeLaUrl && !agregarDesdeLaUrl && (!planCargado || !perfilLeido)
+  // EQB35.2 · La lista de grupos habla de «grupo», «curso» o «materia»: aun pedida en la URL, espera el plan.
+  const vistaPendiente = (vistaDeLaUrl === 'grupos' && !planCargado) || (!vistaDeLaUrl && !agregarDesdeLaUrl && (!planCargado || !perfilLeido))
   // Si el arranque no informa en 3 s, se trata como que no corresponde y «Para hoy» aparece igual.
   useEffect(() => {
     if (arranqueMostrado !== undefined) return
@@ -165,14 +172,28 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
   // el de la pantalla que viene, no uno genérico.
   // AQ1: «Hoy» no depende de la sección del store (sólo de la URL), así que se dibuja ya en el HTML del servidor;
   // las otras pestañas sí esperan a que el store coincida con la URL.
+  // EQB24.2 · H9: Guardadas y Armar van en la misma columna que el Banco, así las pestañas no saltan de lugar.
+  const anchoDeLaSeccion = seccionDeLaBarra === 'tareas' && 'mx-auto w-full max-w-4xl'
+
   if (sesionCargando || (!seccionLista && seccionDeLaBarra !== 'hoy')) {
-    return <EsqueletoPanel seccion={seccionDeLaBarra} />
+    return (
+      <div className={cn(anchoDeLaSeccion, seccionDeLaBarra === 'tareas' && 'pt-6')}>
+        <EsqueletoPanel seccion={seccionDeLaBarra} />
+      </div>
+    )
   }
 
   return (
-    <div className="space-y-4">
+    <div className={cn('space-y-4', anchoDeLaSeccion)}>
       <AvisoDePrueba plan={planDatos?.plan} onArranco={recargarPlan} />
-      <ContadorDelPlan datos={planDatos} />
+      {/* EQB26.1 · N5: en Tareas el contador ocupa los 24 px de arriba que las otras pestañas tienen de padding, esté o no. */}
+      {seccionDeLaBarra === 'tareas' ? (
+        <div className="mb-0 min-h-6">
+          <ContadorDelPlan datos={planDatos} />
+        </div>
+      ) : (
+        <ContadorDelPlan datos={planDatos} />
+      )}
       <EstadoDelPlan datos={planDatos} />
       {/* AR2: en «Hoy» el aviso del ejemplo va debajo de los accesos (llega del cliente y arriba empujaba la página). */}
       {seccionDeLaBarra !== 'hoy' && <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />}
@@ -185,17 +206,23 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
           router.refresh()
         }}
       />
-      <MuroDesdeElAviso
-        cupoGratis={planDatos?.plan.cupoGratis ?? cupoGratisPorDefecto()}
-        precioBloque={planDatos?.renovar?.nivel === 1 ? (planDatos.renovar.mensual?.monto ?? null) : null}
-      />
+      {/* EQB27.1 · Con el plan ya leído: el muro depende de la modalidad. */}
+      {planCargado && (
+        <MuroDesdeElAviso
+          cupoGratis={planDatos?.plan.cupoGratis ?? cupoGratisPorDefecto()}
+          precioBloque={planDatos?.renovar?.nivel === 1 ? (planDatos.renovar.mensual?.monto ?? null) : null}
+          // EQB27.1b · «Pasales el link» habla del plan gratis: con otro plan, el muro de siempre.
+          modalidad={planDatos?.plan.estado === 'gratis' ? modalidad : null}
+          alumnosPorCurso={planDatos?.plan.alumnosPorCurso}
+        />
+      )}
 
       {/* AG2 · Hoy: lo urgente, la semana, el arranque y Recomendar. */}
       {seccionDeLaBarra === 'hoy' && (
         <div className="space-y-4">
           <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
           {/* AN3 · La primera pantalla: los accesos grandes. BD4: van primero y no dependen de nada que llegue tarde; lo que llega después (el arranque, «Para hoy», la semana) va debajo y con su lugar reservado, así no corren nada. */}
-          <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
+          <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} crearCurso={planCargado ? modalidad === 'curso' : null} />
           {/* CW7 · Para quien integra un instituto, «Cursos del instituto» va antes de «Tus primeros pasos» (en el DOM, sin `order-`): a 390 quedaba a ~1750 px de scroll. */}
           {cursosDelInstituto && accesoACursos}
           {/* AN3 · «Tus primeros pasos», plegada. */}
@@ -235,7 +262,7 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
             />
           </div>
           {/* AN2: la demo guiada (se ofrece la primera vez), debajo de los accesos. */}
-          <DemoGuiada pasosHechos={conteoDePasos?.hechos} />
+          <DemoGuiada pasosHechos={conteoDePasos?.hechos} esperandoPasos={arranqueMostrado === undefined} />
           <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
           {/* Lo urgente, la semana y Recomendar quedan debajo del pliegue. */}
           <InicioDelDocente
@@ -265,26 +292,29 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
         <div className="space-y-4">
           {vistaPendiente ? (
             <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-              <Cargando /> {MIS_GRUPOS.cargando}
+              <Cargando /> {MIS_GRUPOS.cargandoSinModalidad}
             </p>
           ) : vista === 'alumnos' ? (
             <>
-              <div className="flex flex-wrap items-center justify-end gap-3">
-                <Link
-                  href="/teacher/calendario"
-                  className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
-                >
-                  {CALENDARIO_DE_EXAMENES.enlace}
-                </Link>
-                {modalidad === 'particular' && <CopiarTuLink refrescarCon={version} />}
-                <Link
-                  href="/teacher?seccion=alumnos&vista=grupos"
-                  className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
-                >
-                  {modalidad === 'particular' ? MIS_GRUPOS.verLink : vocabularioDe(modalidad)(MIS_GRUPOS.verGrupos)}
-                </Link>
-              </div>
               <MisAlumnos
+                accesos={
+                  <>
+                    <Link
+                      href="/teacher/calendario"
+                      className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+                    >
+                      {CALENDARIO_DE_EXAMENES.enlace}
+                    </Link>
+                    {modalidad === 'particular' && <CopiarTuLink refrescarCon={version} />}
+                    <Link
+                      href="/teacher?seccion=alumnos&vista=grupos"
+                      data-recorrido="link-materia"
+                      className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+                    >
+                      {modalidad === 'particular' ? MIS_GRUPOS.verLink : vocabularioDe(modalidad)(MIS_GRUPOS.verGrupos)}
+                    </Link>
+                  </>
+                }
                 agregarAbierto={agregarAlumno}
                 onAgregarCambia={(abierto) => {
                   setAgregarAlumno(abierto)
@@ -295,6 +325,7 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
                   router.push(`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`)
                 }
                 refrescarCon={teacherPrograms.length}
+                modalidad={modalidad}
                 // K4: el contador del plan y los hitos se releen con `version`.
                 alCambiarAlumnos={() => panel.setVersion((v) => v + 1)}
               />
@@ -323,9 +354,13 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
               </div>
               <MisGrupos
                 materias={teacherPrograms}
+                materiasLeidas={materiasLeidas}
+                materiasConError={materiasConError}
+                onReintentarMaterias={reintentarMaterias}
                 alCambiar={() => panel.setVersion((v) => v + 1)}
                 modalidad={modalidad}
                 abrirCrear={crearGrupoDesdeLaUrl}
+                materiaPedida={crearGrupoDesdeLaUrl ? panel.materiaDesdeLaUrl : null}
               />
             </>
           )}

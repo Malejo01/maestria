@@ -66,30 +66,23 @@ export function mensajeRecordatorioAlGrupo({ nombres, tarea, hasta, link }: { no
 /** «5,5 de 10»: la nota con coma, un decimal y su escala (BD3). */
 export const notaParaMensaje = (nota: number) => notaConEscala(nota)
 
-/** «Hola Lu, hiciste la tarea de X. Tu mejor nota fue 8,5. Para reforzar: a y b.» */
+/** EQB9.6 · Una sola base, con o sin temas flojos: «Hola Lu, hiciste la tarea «X»: tu mejor nota fue 8,5 de 10. Para reforzar: a y b.» (o «Muy bien, seguí así.»). */
 export function mensajeComoLeFue({
   nombre,
   tarea,
   mejor,
   reforzar,
-  materia,
-  aciertos,
+  flojos = [],
 }: {
   nombre: string | null
   tarea: string
   mejor: number | null
   reforzar: string[]
-  /** BM2b: la materia (va en lugar del título de la tarea, que suele ser «Matemática · tarea del 10/12»). */
-  materia?: string | null
-  /** BM2b: cuántas acertó en esa tarea. */
-  aciertos?: { correctas: number; total: number } | null
+  /** EQB4.3 · Los temas en los que el alumno está «Flojo» hoy: si la tarea no tocó ninguno, igual se nombran (nunca «seguí así» a quien está flojo). */
+  flojos?: string[]
 }): string {
-  const temas = [...new Set(reforzar.map(temaCorto).filter(Boolean))].slice(0, MAX_TEMAS)
-  // BM2b: sin temas flojos y con los aciertos a mano, se cuenta cuántas acertó (no «hay temas para repasar», que no es cierto).
-  if (temas.length === 0 && aciertos && aciertos.total > 0) {
-    const cierreSinTemas = mejor !== null && mejor >= NOTA_DE_APROBACION ? M.seguiAsi : M.seguimos
-    return `${M.saludo(nombre ? primerNombre(nombre) : null)}, ${M.acertaste((materia?.trim() || tarea.trim()), aciertos.correctas, aciertos.total)} ${cierreSinTemas}`
-  }
+  const deLaTarea = [...new Set(reforzar.map(temaCorto).filter(Boolean))]
+  const temas = (deLaTarea.length > 0 ? deLaTarea : [...new Set(flojos.map(temaCorto).filter(Boolean))]).slice(0, MAX_TEMAS)
   // Una nota que no aprueba no va a secas a la familia: se dice que hay temas para repasar.
   const sinNumero = mejor !== null && mejor < NOTA_DE_APROBACION
   const cierre = temas.length > 0 ? M.reforzar(listaConY(temas)) : (mejor !== null && mejor >= NOTA_DE_APROBACION ? M.seguiAsi : M.seguimos)
@@ -112,7 +105,6 @@ export function linkDeWhatsAppA(mensaje: string, telefono?: string | null): stri
 
 interface IntentoMinimo {
   tarea: string | null
-  materia?: string
   temas: string[]
   correctas: number
   calificadas: number
@@ -130,7 +122,7 @@ interface IntentoMinimo {
 export function ultimaTareaParaContar(
   intentos: IntentoMinimo[],
   temasFlojos: string[],
-): { tarea: string; mejor: number | null; reforzar: string[]; materia: string | null; aciertos: { correctas: number; total: number } | null } | null {
+): { tarea: string; mejor: number | null; reforzar: string[] } | null {
   const deTarea = intentos.filter((i) => i.deTarea && !i.diagnostico && i.tarea)
   if (deTarea.length === 0) return null
   const ultimo = [...deTarea].sort((a, b) => b.completadoEl.localeCompare(a.completadoEl))[0]
@@ -141,7 +133,5 @@ export function ultimaTareaParaContar(
     tarea: ultimo.tarea as string,
     mejor: notaDeMejoresIntentos(mismos),
     reforzar,
-    materia: ultimo.materia?.trim() || null,
-    aciertos: ultimo.calificadas > 0 ? { correctas: ultimo.correctas, total: ultimo.calificadas } : null,
   }
 }

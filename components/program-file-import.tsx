@@ -135,12 +135,12 @@ export function ProgramFileImport({
   const idDeLectura = useId()
   const [esperaLarga, setEsperaLarga] = useState(false)
   useEffect(() => {
-    if (!isExtracting) {
-      setEsperaLarga(false)
-      return
-    }
+    if (!isExtracting) return
     const t = setTimeout(() => setEsperaLarga(true), ESPERA_PARA_YA_CASI_MS)
-    return () => clearTimeout(t)
+    return () => {
+      clearTimeout(t)
+      setEsperaLarga(false)
+    }
   }, [isExtracting])
   const [extractSummary, setExtractSummary] = useState<{
     extractionMethod: 'ai' | 'heuristic'

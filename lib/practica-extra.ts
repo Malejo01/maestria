@@ -144,8 +144,10 @@ export function consignasDe(questions: unknown): { question: string }[] {
 }
 
 /** "Prácticas extra" en el informe y la ficha: cuántas y el promedio (sobre 10). */
-export function resumenDePracticasExtra(notas: readonly number[]): { cantidad: number; promedio: number | null } {
-  if (notas.length === 0) return { cantidad: 0, promedio: null }
-  const suma = notas.reduce((a, b) => a + b, 0)
-  return { cantidad: notas.length, promedio: Math.round((suma / notas.length) * 10) / 10 }
+export function resumenDePracticasExtra(notas: readonly (number | null)[]): { cantidad: number; promedio: number | null } {
+  // EQB36.1b: `null` es una práctica sin nada calificado: se cuenta y no promedia.
+  const conNota = notas.filter((n): n is number => n !== null)
+  if (conNota.length === 0) return { cantidad: notas.length, promedio: null }
+  const suma = conNota.reduce((a, b) => a + b, 0)
+  return { cantidad: notas.length, promedio: Math.round((suma / conNota.length) * 10) / 10 }
 }

@@ -22,6 +22,7 @@ export function BotonWhatsApp({
   para,
   compacto = false,
   copiarAria,
+  sinCopiar = false,
 }: {
   mensaje: string
   telefono?: string | null
@@ -33,6 +34,8 @@ export function BotonWhatsApp({
   compacto?: boolean
   /** AO7 · El nombre accesible del ícono (por defecto, «Copiar lo que le cuento»). */
   copiarAria?: string
+  /** EQB23.1 · Solo el envío, cuando quien lo usa ya ofrece copiar otra cosa (el link). */
+  sinCopiar?: boolean
 }) {
   const [estado, setEstado] = useState<'nada' | 'copiado' | 'fallo'>('nada')
   // El «copiado» vuelve solo a los 3 s, o enseguida si el mensaje cambia.
@@ -65,7 +68,7 @@ export function BotonWhatsApp({
           {etiqueta}
         </EnlaceExterno>
       </Boton>
-      {compacto ? (
+      {sinCopiar ? null : compacto ? (
         <Boton variante="icono" onClick={() => void copiar()} aria-label={copiarAria ?? T.copiarAria} title={copiarAria ?? T.copiarAria}>
           {estado === 'copiado' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
         </Boton>

@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PreguntaArchivo, PlanConCambio } from './pregunta-archivo'
 import { SeccionPlanOficial } from './seccion-plan-oficial'
+import { WIZARD_TEMARIO } from '@/lib/textos'
+import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 
 afterEach(cleanup)
 
@@ -11,7 +13,7 @@ describe('PreguntaArchivo (AS8b · I4 e I6)', () => {
     const onEscribir = vi.fn()
     render(<PreguntaArchivo hayPlanOficial onSi={vi.fn()} onNo={vi.fn()} onEscribir={onEscribir} />)
     expect(screen.getByRole('button', { name: /^Sí, subirlo/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'No, elegir del plan oficial' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.no })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'O escribir los temas a mano' }))
     expect(onEscribir).toHaveBeenCalledTimes(1)
     expect(screen.queryByText(/Agregar temas personalizados/)).toBeNull()
@@ -78,5 +80,12 @@ describe('Plan oficial (AS8b · I5)', () => {
     fireEvent.click(salida)
     expect(onCambiar).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('button', { name: 'Volver a la pregunta' })).toBeNull()
+  })
+})
+
+describe('EQB30.2 · el asistente nombra la provincia', () => {
+  it('el detalle, la pregunta y los dos caminos al plan dicen de qué provincia es', () => {
+    const { pregunta, detalle } = WIZARD_TEMARIO
+    for (const texto of [detalle, pregunta.detalle, pregunta.no, pregunta.cambiarAPlan]) expect(texto).toContain(`plan oficial de ${DEFAULT_JURISDICTION}`)
   })
 })

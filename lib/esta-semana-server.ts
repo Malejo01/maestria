@@ -2,10 +2,10 @@ import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { notaDeProporciones } from '@/lib/dos-poblaciones'
-import { destinatarioDeFila, esDeVarios, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
+import { cantidadDeDestinatarios, destinatarioDeFila, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { destinoDeVerQuien } from '@/lib/revision-del-alumno'
-import { contarTareasPorAlumno, type TareasDeUnAlumno } from '@/lib/tareas-por-alumno'
+import { contarTareasPorAlumno, entregasPorTarea, type EntregasDeUnaTarea, type TareasDeUnAlumno } from '@/lib/tareas-por-alumno'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { sinFrasesRepetidas } from '@/lib/esta-semana'
 import { etiquetarNombres } from '@/lib/nombres-cortos'
@@ -35,6 +35,8 @@ export interface TareaParaReenviar {
   temas: string[]
   codigo: string
   hasta: string | null
+  /** EQB20.4 · Desde cuándo la ven (ISO); el mensaje sólo lo dice si todavía no llegó. */
+  desde?: string | null
   alumnos: { nombre: string }[]
 }
 
@@ -52,6 +54,8 @@ export interface EstaSemana {
   rindiendoAhora?: RindiendoAhora | null
   /** CE5 · Adónde lleva «Ver quién entregó»: la tarea (si fue una sola) o solo el grupo (tareas distintas). Ausente o null: sin dato. */
   ultimaEntrega?: { grupoId: number; tareaId: number | null } | null
+  /** EQB4.1 · De cada tarea a la vista esta semana con entregas: «23 de 24 entregaron». Ausente: un servidor viejo (Hoy cuenta alumnos, como antes). */
+  entregasPorTarea?: EntregasDeUnaTarea[]
   /** BM2a: respuestas largas que esperan la corrección del docente (el alumno no ve su nota hasta entonces). Ausente o 0: nada. */
   paraCorregir?: number
   /** BO3 · Respuestas cortas que esperan la revisión de la docente. */
@@ -113,6 +117,15 @@ async function leerUltimaEntrega(teacherId: string): Promise<{ grupoId: number; 
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   // LS314 (P6): los miembros se leen una vez y también los usa leerMisAlumnos.
   const miembrosLeidos = leerMiembros(teacherId)
+  // EQB39.1 · Las invitaciones sin usar, leídas una sola vez (y sólo si alguien las pide): las usan los cursos y «N de M».
+  let invitadosPedidos: Promise<InvitadosPorGrupo> | null = null
+  const leerInvitados = () =>
+    (invitadosPedidos ??= miembrosLeidos
+      .then((todos) => invitadosSinEntrarPorGrupo(teacherId, { miembros: todos.filter((m) => !m.ejemplo) }))
+      .catch((error) => {
+        captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos-invitados' })
+        return new Map() as InvitadosPorGrupo
+      }))
   const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno, rindiendoAhora, ultimaEntrega] = await Promise.all([
     leerMisAlumnos(teacherId, new Date(), { miembros: miembrosLeidos }),
     miembrosLeidos,
@@ -151,18 +164,23 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       GROUP BY att.user_id, att.assignment_id
     ` as unknown as Promise<Fila[]>,
     sql`
-      SELECT a.id AS tarea_id, q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at
+      SELECT a.id AS tarea_id, q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at, a.opens_at,
+             to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
       FROM classroom_assignments a
       JOIN classrooms c ON c.id = a.classroom_id
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+        -- EQB20.4: una tarea cerrada (la regla de estaCerrada, lib/classrooms.ts) no se recuerda; una programada sí.
+        AND (a.due_at IS NULL OR a.due_at > NOW())
+        -- EQB21.1: un diagnóstico no es «una tarea de…» (sin la migración no hay tipo: cuenta como tarea).
+        AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT 1
     ` as unknown as Promise<Fila[]>,
     // AQ2 · CE1: de las tareas a la vista esta semana (ya abiertas, y sin plazo o vencidas hace menos de 7 días), cuántas le tocaban a cada alumno
     // (del grupo, o a él entre los destinatarios) y cuántas entregó. Si la lectura falla, la línea vuelve a ser la de antes (sólo la nota).
-    leerTareasPorAlumno(teacherId).catch((error) => {
+    leerTareasPorAlumno(teacherId, leerInvitados).catch((error) => {
       if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'asignadas_por_alumno' }) // LS318
       return null
     }),
@@ -183,7 +201,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   }
   const notaDeTareas = new Map([...mejoresPorAlumno].map(([userId, mejores]) => [userId, notaDeProporciones(mejores)]))
   const porAlumno = new Map(semana.map((f) => [String(f.user_id), f]))
-  const tareasPorAlumno = asignadasPorAlumno ?? new Map<string, TareasDeUnAlumno>()
+  const tareasPorAlumno = asignadasPorAlumno?.porAlumno ?? new Map<string, TareasDeUnAlumno>()
   const alumnos: AlumnoDeLaSemana[] = listado.alumnos
     .filter((fila) => !fila.userId || !deEjemplo.has(fila.userId))
     .map((fila) => {
@@ -199,7 +217,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         temaMasFlojo: fila.temaMasFlojo,
         todaviaNoEntro: Boolean(fila.pendiente),
         invitacionId: fila.pendiente?.invitacionId ?? null,
-        soloParticular: esSoloParticular(fila, modalidad),
+        // EQB27.3: en curso, a quien sumó con su nombre está en un curso, no es «particular».
+        soloParticular: modalidad !== 'curso' && esSoloParticular(fila, modalidad),
         tareasAsignadas: fila.userId ? tareasPorAlumno.get(fila.userId)?.asignadas ?? 0 : 0,
         tareasEntregadas: fila.userId ? tareasPorAlumno.get(fila.userId)?.entregadas ?? 0 : 0,
       }
@@ -215,15 +234,20 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       SELECT m.user_id, m.display_name FROM classroom_members m
       WHERE m.classroom_id = ${fila.grupo_id as number} AND m.status = 'active' AND m.user_id <> ${teacherId}
     `) as Fila[]
-    // AD3a: si la tarea es para varios alumnos, se la vuelve a mandar sólo a ellos.
-    const [tarea] = await conDestinatarios([{ id: fila.tarea_id }])
+    // AD3a · EQB21.1b: si la tarea es para uno o varios alumnos, se la vuelve a mandar sólo a ellos.
+    const [tarea] = await conDestinatarios([{ id: fila.tarea_id, solo_user_id: fila.solo_user_id, solo_invitacion_id: fila.solo_invitacion_id }])
     const destinatario = destinatarioDeFila(tarea)
+    const visibles = nombres.filter((n) => visibleParaAlumno(destinatario, String(n.user_id)))
+    // EQB21.1c: si alguno de los destinatarios no está entre ellos (invitación sin usar), no se nombra a nadie.
+    const todos = visibles.length === cantidadDeDestinatarios(destinatario, nombres.map((n) => String(n.user_id)))
     return {
       materia: String(fila.subject_name),
       temas: temasDe(fila.selected_topics),
       codigo: String(fila.join_code),
       hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null,
-      alumnos: nombres.filter((n) => !esDeVarios(destinatario) || visibleParaAlumno(destinatario, String(n.user_id))).map((n) => ({ nombre: String(n.display_name ?? '') })),
+      // EQB20.4 · Una programada se sigue ofreciendo (su link ya sirve para entrar): el mensaje dice desde cuándo la ven.
+      desde: fila.opens_at ? new Date(fila.opens_at as string).toISOString() : null,
+      alumnos: todos ? visibles.map((n) => ({ nombre: String(n.display_name ?? '') })) : [],
     }
   }
 
@@ -269,7 +293,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     contarParaCorregir(teacherId).catch((error) => avisarYDar0(error, 'contarParaCorregir')),
     // BO3: lo mismo para las cortas que revisa la docente.
     contarCortasParaRevisar(teacherId).catch((error) => avisarYDar0(error, 'contarCortasParaRevisar')),
-    leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad),
+    leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), leerInvitados, modalidad),
   ])
 
   return {
@@ -277,6 +301,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     ultimaTarea,
     rindiendoAhora,
     ultimaEntrega,
+    entregasPorTarea: asignadasPorAlumno?.porTarea,
     paraCorregir,
     cortasParaRevisar,
     programaPendiente,
@@ -285,6 +310,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     cursos,
   }
 }
+
+type InvitadosPorGrupo = Map<number, { id: number; nombre: string }[]>
 
 /** `teacher_quizzes.selected_topics`: nombres sueltos u objetos con `name`, según la versión. */
 function temasDe(valor: unknown): string[] {
@@ -298,7 +325,7 @@ function temasDe(valor: unknown): string[] {
 
 /**
  * AT2 · Los cursos: grupos con alumnos que entraron con el código (no los que sumó el docente con su
- * invitación). De cada uno, la última tarea del grupo entero que está a la vista esta semana (ya abierta,
+ * invitación). EQB27.3: con modalidad curso, todos sus grupos con alumnos, hayan entrado o no. De cada uno, la última tarea del grupo entero que está a la vista esta semana (ya abierta,
  * y sin plazo o vencida hace menos de 7 días; sin diagnósticos ni tareas para algunos alumnos) y quién la
  * entregó. Los invitados que no entraron cuentan como «no» (AT3). Sólo lee; si algo falla, sin cursos.
  */
@@ -306,15 +333,19 @@ async function leerCursos(
   teacherId: string,
   alumnos: Awaited<ReturnType<typeof leerMisAlumnos>>['alumnos'],
   miembros: Awaited<ReturnType<typeof leerMiembros>>,
+  leerInvitados: () => Promise<InvitadosPorGrupo>,
   modalidad: Modalidad | null = null,
 ): Promise<CursoDeLaSemana[]> {
   try {
     const grupos = new Map<number, { nombre: string; materia: string }>()
     for (const alumno of alumnos) {
-      for (const p of alumno.pertenencias ?? []) if (!esPertenenciaParticular(p, modalidad) && !grupos.has(p.grupoId)) grupos.set(p.grupoId, { nombre: p.grupo, materia: p.materia })
+      for (const p of alumno.pertenencias ?? []) if ((modalidad === 'curso' || !esPertenenciaParticular(p, modalidad)) && !grupos.has(p.grupoId)) grupos.set(p.grupoId, { nombre: p.grupo, materia: p.materia })
     }
     if (grupos.size === 0) return []
     const ids = [...grupos.keys()]
+
+    // EQB7.1 · Los invitados que no entraron no dependen de las tareas ni de las entregas: se piden en paralelo con ellas.
+    const invitadosPedidos = leerInvitados()
 
     const tareas = (await sql`
       SELECT a.id, a.classroom_id AS grupo_id, q.title, q.subject_name, q.selected_topics, c.join_code, a.due_at,
@@ -346,10 +377,7 @@ async function leerCursos(
       const id = Number(e.assignment_id)
       entregaronPorTarea.set(id, (entregaronPorTarea.get(id) ?? new Set()).add(String(e.user_id)))
     }
-    const invitados = await invitadosSinEntrarPorGrupo(teacherId, { miembros }).catch((error) => {
-      captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos-invitados' })
-      return new Map<number, { id: number; nombre: string }[]>()
-    })
+    const invitados = await invitadosPedidos
 
     return ids
       .map((grupoId) => {
@@ -385,9 +413,10 @@ async function leerCursos(
  * CE1 · Tareas asignadas y entregadas por alumno, de las que están a la vista esta semana. Tres lecturas sin bucle,
  * todas filtradas por la docente; el denominador sale de `contarTareasPorAlumno` (la regla de destinatarios).
  */
-async function leerTareasPorAlumno(teacherId: string): Promise<Map<string, TareasDeUnAlumno>> {
+async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promise<InvitadosPorGrupo>): Promise<{ porAlumno: Map<string, TareasDeUnAlumno>; porTarea: EntregasDeUnaTarea[] }> {
   const tareasCrudas = (await sql`
-    SELECT a.id, a.classroom_id,
+    SELECT a.id, a.classroom_id, tq.title,
+           (a.due_at IS NOT NULL AND a.due_at <= NOW()) AS cerrada,
            to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
     FROM classroom_assignments a
@@ -399,10 +428,10 @@ async function leerTareasPorAlumno(teacherId: string): Promise<Map<string, Tarea
       AND (a.opens_at IS NULL OR a.opens_at <= NOW())
       AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
   `) as Fila[]
-  if (tareasCrudas.length === 0) return new Map()
+  if (tareasCrudas.length === 0) return { porAlumno: new Map(), porTarea: [] }
   const conLista = await conDestinatarios(tareasCrudas)
   const ids = tareasCrudas.map((t) => Number(t.id))
-  const [miembros, entregas] = await Promise.all([
+  const [miembros, entregas, invitados] = await Promise.all([
     sql`
       SELECT m.classroom_id, m.user_id
       FROM classroom_members m
@@ -414,10 +443,20 @@ async function leerTareasPorAlumno(teacherId: string): Promise<Map<string, Tarea
       FROM quiz_attempts att
       WHERE att.assignment_id = ANY(${ids})
     ` as unknown as Promise<Fila[]>,
+    leerInvitados(),
   ])
-  return contarTareasPorAlumno({
-    tareas: conLista.map((t) => ({ id: Number(t.id), classroomId: Number(t.classroom_id), destinatario: destinatarioDeFila(t) })),
+  const datos = {
     miembros: miembros.map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id) })),
     entregas: entregas.map((e) => ({ assignmentId: Number(e.assignment_id), userId: String(e.user_id) })),
-  })
+  }
+  const tareas = conLista.map((t) => ({ id: Number(t.id), classroomId: Number(t.classroom_id), destinatario: destinatarioDeFila(t) }))
+  return {
+    porAlumno: contarTareasPorAlumno({ tareas, ...datos }),
+    // EQB4.1 · Mismos datos ya leídos: de cada tarea, cuántos de cuántos entregaron.
+    porTarea: entregasPorTarea({
+      tareas: conLista.map((t, i) => ({ ...tareas[i], titulo: String(t.title ?? ''), cerrada: Boolean(t.cerrada) })),
+      ...datos,
+      invitados: [...invitados].flatMap(([classroomId, suyos]) => suyos.map((x) => ({ classroomId, id: x.id }))),
+    }),
+  }
 }

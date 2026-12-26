@@ -118,6 +118,21 @@ export function pasoVecino(orden: PasoId[], paso: PasoId, direccion: -1 | 1): Pa
   return orden[orden.indexOf(paso) + direccion] ?? null
 }
 
+/**
+ * EQB9.8 · El paso en el que se abre el asistente al «Recuperarlos».
+ * - Sin paso guardado (un borrador anterior): el primero de este orden.
+ * - Un paso inválido o que no está en este camino: `null`, que quien llama lee como «no tocar el paso con el que abrió».
+ * - Con paso válido: ese, si se puede llegar con lo recuperado; si no, el primer paso que tiene algo pendiente
+ *   (el borrador no depende del camino, el orden sí: el temario sin nivel no puede quedar a la vista).
+ */
+export function pasoARecuperar(guardado: unknown, orden: PasoId[], pendientes: Record<PasoId, string | null>): PasoId | null {
+  if (guardado === undefined || guardado === null) return orden[0] ?? null
+  if (typeof guardado !== 'number' || !(orden as number[]).includes(guardado)) return null
+  const destino = guardado as PasoId
+  if (puedeLlegarA(orden, pendientes, destino)) return destino
+  return orden.find((paso) => pendientes[paso]) ?? destino
+}
+
 // ─── Lo que la IA leyó del archivo ────────────────────────────────────────────
 
 export interface NivelSugerido {

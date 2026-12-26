@@ -115,7 +115,7 @@ describe('filtros combinados con orden', () => {
   })
 
   it('cuántos hay en cada chip', () => {
-    expect(cuantasPorFiltro(grupo)).toEqual({ todos: 5, nada: 1, debajo: 2, flojos: 3 })
+    expect(cuantasPorFiltro(grupo)).toEqual({ todos: 5, nada: 1, debajo: 2, flojos: 3, empezaron: 5, sinEmpezar: 5 })
   })
 })
 
@@ -147,5 +147,27 @@ describe('encabezados y URL', () => {
     const params = estadoALaUrl({ ...ESTADO_INICIAL, orden: 'mejor', dir: 'desc' }, new URLSearchParams('orden=promedio'), 't-')
     expect(params.get('orden')).toBe('promedio')
     expect(estadoDesdeLaUrl(params, 't-').orden).toBe('mejor')
+  })
+})
+
+describe('EQB3.2 · filtros «Empezaron» y «Sin empezar»', () => {
+  const fila = (nombre: string, estado: 'hecha' | 'empezo' | 'sin_empezar') => ({ nombre, resueltos: estado === 'hecha' ? 1 : 0, promedio: null, mejor: null, ultimaActividad: null, temasFlojos: 0, estado })
+  const tarea = [fila('Ana', 'hecha'), fila('Beto', 'empezo'), fila('Cora', 'sin_empezar'), fila('Dani', 'empezo')]
+  const con = (filtro: 'empezaron' | 'sinEmpezar') => filasVisibles(tarea, { ...ESTADO_INICIAL, filtro }).map((f) => f.nombre)
+
+  it('cada filtro deja sólo a los suyos', () => {
+    expect(con('empezaron')).toEqual(['Beto', 'Dani'])
+    expect(con('sinEmpezar')).toEqual(['Cora'])
+  })
+
+  it('sin `estado` en la fila no filtran: pasa todo, como «todos»', () => {
+    const sinDato = [fila('Ana', 'hecha'), fila('Beto', 'empezo')].map(({ estado: _e, ...resto }) => resto)
+    expect(filasVisibles(sinDato, { ...ESTADO_INICIAL, filtro: 'empezaron' })).toHaveLength(2)
+    expect(filasVisibles(sinDato, { ...ESTADO_INICIAL, filtro: 'sinEmpezar' })).toHaveLength(2)
+  })
+
+  it('se cuentan y se guardan en la URL', () => {
+    expect(cuantasPorFiltro(tarea)).toMatchObject({ todos: 4, empezaron: 2, sinEmpezar: 1 })
+    expect(estadoDesdeLaUrl(new URLSearchParams('t-filtro=sinEmpezar'), 't-').filtro).toBe('sinEmpezar')
   })
 })

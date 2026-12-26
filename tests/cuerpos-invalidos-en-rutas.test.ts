@@ -45,18 +45,21 @@ describe('el detector de texto técnico', () => {
 
 const estas = conEscritura.filter((r) => !esDelDocente(r))
 
+// EQB5.1 · Con la máquina cargada el global de 15 s no alcanza (imports dinámicos pesados): 60 s explícitos.
+const TIEMPO = 60_000
+
 describe('LS480 · rutas que escriben, frente a un pedido inválido', () => {
   it('hay rutas que recorrer', () => expect(conEscritura.length).toBeGreaterThan(80))
 
   it('lo común que importan las rutas', async () => {
     await precargarLoComun()
-  })
+  }, TIEMPO)
 
   it('las que no son de teacher/ siguen siendo más de 30 (el resto lo recorre el archivo del docente)', () => expect(estas.length).toBeGreaterThan(30))
 
   it.each(estas)('%s', async (ruta) => {
     await probarRuta(ruta)
-  })
+  }, TIEMPO)
 })
 
 describe('LS480 · el recorrido de verdad llegó a las rutas', () => {

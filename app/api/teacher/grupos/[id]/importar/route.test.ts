@@ -301,3 +301,21 @@ describe('LS13 · dos importaciones a la vez no pasan el tope por curso', () => 
     expect((await r.json()).frena).toBe('plan')
   })
 })
+
+describe('EQB21.1 · los errores que dicen «grupo» viajan con un código', () => {
+  const get = (id?: string) => GET(new Request('http://localhost/x'), ctx(id))
+
+  it('id inválido: 400 con `grupo_invalido`, en GET y en POST', async () => {
+    for (const r of [await get('abc'), await post({ nombres: ['Ana'] }, 'abc')]) {
+      expect(r.status).toBe(400)
+      expect((await r.json()).codigo).toBe('grupo_invalido')
+    }
+  })
+
+  it('falla la lectura del grupo: 500 con `no_se_pudo_leer`', async () => {
+    m.leerGrupoParaImportar.mockRejectedValue(new Error('caída'))
+    const r = await get()
+    expect(r.status).toBe(500)
+    expect((await r.json()).codigo).toBe('no_se_pudo_leer')
+  })
+})

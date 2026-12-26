@@ -6,13 +6,41 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { classroomDailyNewGuestLimit, countNewGuestsInClassroom } from '@/lib/classroom-guest-cap'
-import { lugaresPorGrupoDelDocente } from '@/lib/alumnos-docente-server'
-import { bloqueoParaCrearGrupo, bloqueoParaGenerar } from '@/lib/planes-server'
+import { lugaresDeLosCursos } from '@/lib/alumnos-docente-server'
+import { otrosCursosConAlumnos, recibePorLink } from '@/lib/recibe-por-link'
+import { bloqueoParaCrearGrupo, bloqueoParaGenerar, resumenDelPlan } from '@/lib/planes-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
-import { ERRORES_API } from '@/lib/textos'
+import { ERRORES_API, ERRORES_API_CON_DATO } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
+
+/**
+ * EQB28.2 · Los cursos abiertos cuyo link hoy no recibe. El plan se lee solo si alguno puede estar en ese caso
+ * (sin alumnos por código y con otro que sí los tiene). Si la lectura falla, ninguno: la pantalla queda como antes.
+ */
+async function cursosSinLink(teacher: { id: string; email?: string | null }, abiertos: number[], porCodigo: Map<number, number>): Promise<Set<number>> {
+  const enDuda = abiertos.filter((id) => !porCodigo.get(id) && otrosCursosConAlumnos(porCodigo, id) > 0)
+  if (enDuda.length === 0) return new Set()
+  try {
+    const plan = await resumenDelPlan(teacher.id, teacher.email ?? null)
+    return new Set(
+      enDuda.filter(
+        (id) =>
+          !recibePorLink({
+            estado: plan.estado,
+            tipo: plan.tipo,
+            modalidad: plan.modalidad ?? null,
+            enEsteCurso: 0,
+            otrosCursosConAlumnos: otrosCursosConAlumnos(porCodigo, id),
+          }),
+      ),
+    )
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'recibePorLink' })
+    return new Set()
+  }
+}
 
 // GET /api/teacher/classrooms — every aula of the signed-in teacher, with the
 // two counts the dashboard cards show, plus how close each aula is to today's
@@ -56,16 +84,19 @@ export async function GET() {
 
     // AT3: los alumnos de cada grupo se cuentan como el cupo del plan (con los invitados que no entraron).
     // Si la lectura falla, la tarjeta vuelve a mostrar sólo a los que entraron (`member_count`).
-    const lugares = await lugaresPorGrupoDelDocente(teacher.id).catch((error) => {
+    const lugares = await lugaresDeLosCursos(teacher.id).catch((error) => {
       captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'lugares' })
       return null
     })
+    const abiertos = rows.filter((row) => row.status === 'open').map((row) => Number(row.id))
+    const sinLink = lugares ? await cursosSinLink(teacher, abiertos, lugares.porCodigo) : new Set<number>()
 
     return NextResponse.json({
       classrooms: rows.map((row, index) => ({
         ...row,
-        invited_count: lugares?.get(Number(row.id))?.invitados ?? 0,
-        student_count: lugares?.get(Number(row.id))?.total ?? Number(row.member_count ?? 0),
+        invited_count: lugares?.porGrupo.get(Number(row.id))?.invitados ?? 0,
+        student_count: lugares?.porGrupo.get(Number(row.id))?.total ?? Number(row.member_count ?? 0),
+        recibePorLink: !sinLink.has(Number(row.id)),
         new_guests_today: newGuestCounts[index],
         guest_join_limit: guestJoinLimit,
       })),
@@ -114,7 +145,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: ERRORES_API.poneUnNombreAlGrupoPor }, { status: 400 })
     }
     if (name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
-      return NextResponse.json({ error: `El nombre del aula puede tener hasta ${LARGO_MAXIMO_NOMBRE_DE_GRUPO} caracteres.` }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API_CON_DATO.nombreDeGrupoMuyLargo(LARGO_MAXIMO_NOMBRE_DE_GRUPO) }, { status: 400 })
     }
 
     const programRows = await sql`

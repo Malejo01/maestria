@@ -2,11 +2,14 @@ import type { Metadata } from 'next'
 import { tituloDelPanel } from '@/lib/titulos'
 import { PanelDelDocente } from '@/components/docente/panel-del-docente'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
-import { getViewer } from '@/lib/auth-session'
+import { getTeacherViewer, getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { planDelPanel } from '@/lib/plan-del-panel-server'
 import { cursosDisponibles, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
+import { leerEstaSemana, type EstaSemana } from '@/lib/esta-semana-server'
+import { seccionDocenteDeLaUrl } from '@/lib/navegacion'
 import { miInstitucion } from '@/lib/instituciones-server'
+import { leerTareasDelDocente } from '@/lib/tareas-del-docente-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +18,29 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const q = await searchParams
   const uno = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
   return { title: tituloDelPanel(uno(q.seccion), uno(q.vista)) }
+}
+
+/** EQB7.1b · Lo más que se espera a una lectura del servidor (`Esta semana`, las tareas): pasado el tope el panel la pide desde el navegador, como antes. */
+const TOPE_DE_LECTURA_MS = 4000
+
+/**
+ * Lee con tope y la deja como JSON plano (es lo que viaja a un componente del navegador). Pasarse del tope devuelve
+ * `undefined` sin avisar a Sentry; un error sí se avisa (con su `operation`) y también devuelve `undefined`.
+ */
+async function conTope<T>(leer: () => Promise<T>, operation: string): Promise<T | undefined> {
+  let reloj: ReturnType<typeof setTimeout> | undefined
+  const tope = new Promise<undefined>((resolver) => {
+    reloj = setTimeout(() => resolver(undefined), TOPE_DE_LECTURA_MS)
+  })
+  try {
+    const datos = await Promise.race([leer(), tope])
+    return datos === undefined ? undefined : (JSON.parse(JSON.stringify(datos)) as T)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher', operation })
+    return undefined
+  } finally {
+    clearTimeout(reloj)
+  }
 }
 
 /**
@@ -26,43 +52,79 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
  * panel pide el plan desde el navegador; si la lectura del plan falla, se usa
  * el mismo respaldo «exento» que ya tenía `GET /api/teacher/plan`.
  *
- * Los demás datos (materias, tareas, la semana, los primeros pasos) siguen
- * llegando por consulta del navegador; la presentación y el estado están en
+ * EQB7.1: en «Hoy», «Esta semana» se lee acá también (a la par del plan y de lo del instituto, con un tope de 4 s) y el panel
+ * no la pide al montar; la sigue refrescando `/api/teacher/esta-semana`. Los demás datos
+ * (materias, los primeros pasos) siguen llegando por consulta del navegador; la presentación y el estado están en
  * components/docente/panel-del-docente.tsx y use-panel-docente.ts.
+ *
+ * EQB9.1: con `?seccion=tareas` (sin `armar=1`) la primera página de «Mis tareas» (los filtros por defecto, la misma forma que
+ * `GET /api/teacher/quizzes`) se lee acá también, con el mismo tope, y llega como `tareasIniciales`: la primera tarea sale en el HTML y el
+ * panel no la pide al montar. El store no se toca en el servidor (es un singleton del proceso: lo compartirían todas las docentes).
  */
-export default async function TeacherPage() {
+export default async function TeacherPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const q = await searchParams
+  const uno = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+  const seccion = seccionDocenteDeLaUrl(uno(q.seccion), uno(q.vista), uno(q.agregar))
+  const hoy = seccion === 'hoy'
+  // Armar una tarea (`armar=1`) no muestra la lista de la misma consulta: no se adelanta.
+  const tareas = seccion === 'tareas' && uno(q.armar) !== '1'
   let planInicial: PlanDelPanel | undefined
+  let estaSemanaInicial: EstaSemana | undefined
+  let tareasIniciales: unknown[] | undefined
+  // EQB9.1b · La hora con la que se dibuja «Programada para…»: una sola, la del servidor, así el HTML y la hidratación dicen lo mismo.
+  const ahoraDelServidor = new Date().toISOString()
   let cursosDelInstituto = false
   let sugerenciasVencidas: { cursoId: number; curso: string }[] = []
+  let viewer: Awaited<ReturnType<typeof getViewer>> = null
   try {
-    const viewer = await getViewer()
-    if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE') {
-      planInicial = (await planDelPanel(viewer.id, viewer.email)) as PlanDelPanel
-    }
+    viewer = await getViewer()
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/teacher', operation: 'lectura-inicial' })
   }
-  // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin ser docente de un instituto o si la lectura falla, no aparece.
-  try {
-    const viewer = await getViewer()
-    if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE' && (await cursosDisponibles())) {
-      cursosDelInstituto = (await miInstitucion(viewer.id))?.rol === 'docente'
-      // CR2: las sugerencias que vencieron en los últimos 7 días (con el nombre del curso). Si falla, queda el acceso de siempre.
-      if (cursosDelInstituto) {
-        try {
-          const ahora = new Date()
-          const desde = ahora.getTime() - 7 * 24 * 60 * 60 * 1000
-          const estados = await sugerenciasDeMisCursos(viewer.id, ahora)
-          sugerenciasVencidas = [...estados.entries()]
-            .filter(([, e]) => e.estado === 'vencida' && new Date(e.vencioEl).getTime() >= desde)
-            .map(([cursoId, e]) => ({ cursoId, curso: e.curso }))
-        } catch (error) {
-          captureRouteFailure(error, { endpoint: '/teacher', operation: 'sugerencias-vencidas' })
-        }
+  // EQB9.1b · El rol del viewer sale del JWT y puede estar viejo: antes de leer las tareas se confirma contra la base (`getTeacherViewer`, un SELECT, en el mismo Promise.all).
+  const docente = viewer && !viewer.isGuest && viewer.role === 'DOCENTE' ? viewer : null
+  if (docente) {
+    // EQB7.1b · El plan, «Esta semana» y lo del instituto no dependen entre sí: corren juntos (cada uno con su propio manejo de fallas).
+    const leerPlanYSemana = async (): Promise<{ plan?: PlanDelPanel; semana?: EstaSemana; tareas?: unknown[] }> => {
+      try {
+        const [plan, semana, tareasLeidas] = await Promise.all([planDelPanel(docente.id, docente.email).then((p) => p as PlanDelPanel), hoy ? conTope(() => leerEstaSemana(docente.id), 'esta-semana-inicial') : Promise.resolve(undefined), tareas ? conTope(async () => ((await getTeacherViewer()) ? leerTareasDelDocente(docente.id) : undefined), 'tareas-iniciales') : Promise.resolve(undefined)])
+        return { plan, semana, tareas: tareasLeidas }
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: '/teacher', operation: 'lectura-inicial' })
+        return {}
       }
     }
-  } catch (error) {
-    captureRouteFailure(error, { endpoint: '/teacher', operation: 'cursos-del-instituto' })
+    // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin ser docente de un instituto o si la lectura falla, no aparece.
+    const leerInstituto = async (): Promise<{ cursos: boolean; vencidas: { cursoId: number; curso: string }[] }> => {
+      let cursos = false
+      let vencidas: { cursoId: number; curso: string }[] = []
+      try {
+        if (!(await cursosDisponibles())) return { cursos, vencidas }
+        cursos = (await miInstitucion(docente.id))?.rol === 'docente'
+        // CR2: las sugerencias que vencieron en los últimos 7 días (con el nombre del curso). Si falla, queda el acceso de siempre.
+        if (cursos) {
+          try {
+            const ahora = new Date()
+            const desde = ahora.getTime() - 7 * 24 * 60 * 60 * 1000
+            const estados = await sugerenciasDeMisCursos(docente.id, ahora)
+            vencidas = [...estados.entries()]
+              .filter(([, e]) => e.estado === 'vencida' && new Date(e.vencioEl).getTime() >= desde)
+              .map(([cursoId, e]) => ({ cursoId, curso: e.curso }))
+          } catch (error) {
+            captureRouteFailure(error, { endpoint: '/teacher', operation: 'sugerencias-vencidas' })
+          }
+        }
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: '/teacher', operation: 'cursos-del-instituto' })
+      }
+      return { cursos, vencidas }
+    }
+    const [leidoPlan, leidoInstituto] = await Promise.all([leerPlanYSemana(), leerInstituto()])
+    planInicial = leidoPlan.plan
+    estaSemanaInicial = leidoPlan.semana
+    tareasIniciales = leidoPlan.tareas
+    cursosDelInstituto = leidoInstituto.cursos
+    sugerenciasVencidas = leidoInstituto.vencidas
   }
-  return <PanelDelDocente planInicial={planInicial} cursosDelInstituto={cursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} />
+  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} />
 }

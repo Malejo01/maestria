@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { ContadorDelPlan, textoDelContador } from './contador-del-plan'
 import type { ResumenDelPlan } from '@/lib/planes'
 import { estadoEnElAvatar } from '@/lib/distintivo-del-plan'
 
-/** G6: "12 de 15 alumnos · tu plan vence el 15/12", y nada para la exenta. */
+/** G6: "12 de 15 alumnos · tu plan vence el 15/12/2026", y nada para la exenta. */
 const plan: ResumenDelPlan = {
   estado: 'activo',
   nivel: 3,
@@ -30,7 +30,7 @@ afterEach(cleanup)
 
 describe('textoDelContador', () => {
   it('alumnos contra el cupo y el vencimiento', () => {
-    expect(textoDelContador({ plan, renovar: null })).toBe('12 de 15 alumnos · tu plan vence el 15/12')
+    expect(textoDelContador({ plan, renovar: null })).toBe('12 de 15 alumnos · tu plan vence el 15/12/2026')
   })
   it('en prueba dice cuántos días quedan', () => {
     expect(
@@ -74,7 +74,7 @@ describe('ContadorDelPlan', () => {
   })
   it('se dibuja con el texto', () => {
     const { container } = render(<ContadorDelPlan datos={{ plan, renovar: null }} />)
-    expect(container.textContent).toBe('12 de 15 alumnos · tu plan vence el 15/12')
+    expect(container.textContent).toBe('12 de 15 alumnos · tu plan vence el 15/12/2026')
   })
 })
 
@@ -87,8 +87,8 @@ describe('AC3 · el contador del gratis según la modalidad', () => {
     expect(texto({ modalidad: 'particular', alumnos: 1, lugares: { particulares: 1, curso: 0 } })).toBe('1 de 2 alumnos · plan gratis')
   })
 
-  it('curso: «Particulares 1 de 2 · Curso 18 de 35»', () => {
-    expect(texto({ modalidad: 'curso', alumnos: 19, lugares: { particulares: 1, curso: 18 } })).toBe('Particulares 1 de 2 · Curso 18 de 35')
+  it('curso: los dos cupos se llaman por cómo entraron, no «Particulares» (EQB28.3)', () => {
+    expect(texto({ modalidad: 'curso', alumnos: 19, lugares: { particulares: 1, curso: 18 } })).toBe('1 de 2 por nombre · 18 de 35 por link')
   })
 
   it('sin dato (null), la regla B1: igual que curso; sin alumnos de curso, como antes', () => {
@@ -133,5 +133,35 @@ describe('AT3 · la barra y el menú cuentan lo mismo', () => {
     const menu = estadoEnElAvatar(resumen).cupo?.texto ?? ''
     expect(menu).toBe(`${resumen.alumnos} de ${resumen.cupo} alumnos`)
     expect(barra.startsWith(menu)).toBe(true)
+  })
+})
+
+describe('EQB29.2 · el contador de un curso no parece un error', () => {
+  const gratis = { ...plan, estado: 'gratis' as const, nivel: 0 as const, cupo: 2, venceEl: null, diasRestantes: null }
+  const dibujar = (p: Partial<ResumenDelPlan>) => render(<ContadorDelPlan datos={{ plan: { ...gratis, ...p }, renovar: null }} />).container.querySelector('p')!
+
+  it.each([
+    ['2 de 2 por nombre y lugar por link', { alumnos: 3, lugares: { particulares: 2, curso: 1 } }],
+    ['2 por nombre y nadie por link', { alumnos: 2, lugares: { particulares: 2, curso: 0 } }],
+  ])('curso, %s: suave y con «Ver qué incluye»', (_n, p) => {
+    const linea = dibujar({ modalidad: 'curso', ...p })
+    expect(linea.className).toContain('text-texto-suave')
+    expect(linea.className).not.toContain('text-flojo')
+    expect(screen.getByRole('link', { name: 'Ver qué incluye' }).getAttribute('href')).toBe('/precios')
+  })
+
+  it.each([
+    ['curso lleno', { alumnos: 37, lugares: { particulares: 2, curso: 35 } }],
+    ['pasado por nombre', { alumnos: 4, lugares: { particulares: 3, curso: 1 } }],
+  ])('curso, %s: mantiene el aviso y suma «Ver qué incluye»', (_n, p) => {
+    expect(dibujar({ modalidad: 'curso', ...p }).className).toContain('text-flojo')
+    expect(screen.getByRole('link', { name: 'Ver qué incluye' }).getAttribute('href')).toBe('/precios')
+  })
+
+  it('particular: como estaba', () => {
+    const linea = dibujar({ modalidad: 'particular', alumnos: 2, lugares: { particulares: 2, curso: 0 } })
+    expect(linea.className).toContain('text-flojo')
+    expect(linea.textContent).toBe('2 de 2 alumnos · plan gratis')
+    expect(screen.queryByRole('link')).toBeNull()
   })
 })

@@ -192,7 +192,8 @@ export async function correrMailsDelDocente(
                       materia: t.materia,
                       link: `${sitio}/aula/${t.codigo}`,
                       hasta: t.hasta ? new Date(t.hasta) : null,
-                    })
+                      desde: t.desde ? new Date(t.desde) : null,
+                    }, ahora)
                   : ''
                 return armarMail(
                   {

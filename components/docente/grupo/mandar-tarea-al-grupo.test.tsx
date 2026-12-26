@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MandarTareaAlGrupo } from './mandar-tarea-al-grupo'
+import { olvidarLecturas } from '@/lib/pedir-json'
+import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 const { toast, exportar } = vi.hoisted(() => ({ toast: vi.fn(), exportar: vi.fn() }))
@@ -9,9 +12,9 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 vi.mock('@/lib/exportar-moodle-perezoso', () => ({ exportarParaMoodleAlPedirlo: exportar }))
 // El diálogo de mandar, reducido a lo que importa acá: el botón de exportar y su estado.
 vi.mock('@/components/share-quiz-dialog', () => ({
-  ShareQuizDialog: ({ quiz, onExportMoodle, isExporting }: { quiz: { id: number } | null; onExportMoodle: (f: 'xml' | 'gift') => void; isExporting?: boolean }) =>
+  ShareQuizDialog: ({ quiz, onExportMoodle, isExporting, grupoInicial, leerSiYaEsta }: { grupoInicial?: number | null; leerSiYaEsta?: boolean; quiz: { id: number } | null; onExportMoodle: (f: 'xml' | 'gift') => void; isExporting?: boolean }) =>
     quiz ? (
-      <button type="button" data-exportar disabled={isExporting} onClick={() => onExportMoodle('xml')}>
+      <button type="button" data-exportar data-grupo={grupoInicial} data-leer={String(leerSiYaEsta)} disabled={isExporting} onClick={() => onExportMoodle('xml')}>
         {isExporting ? 'exportando' : 'exportar'}
       </button>
     ) : null,
@@ -23,13 +26,19 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+const T = PAGINA_DEL_GRUPO.elegirTarea
 const fila = (id: number, title: string, created_at: string, question_count: number) => ({ id, title, created_at, question_count, user_id: 'd', teacher_program_id: 1 })
 
 function servidor(quizzes: unknown[]) {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ quizzes }), { status: 200 })))
 }
 
-const dibujar = () => render(<MandarTareaAlGrupo abierto onCambiar={() => {}} grupoId={4} materiaId={1} alMandar={() => {}} />)
+// Como en la página: la lista se cierra al elegir (el diálogo de mandar espera a que se cierre).
+function EnLaPagina() {
+  const [abierto, setAbierto] = useState(true)
+  return <MandarTareaAlGrupo abierto={abierto} onCambiar={setAbierto} grupoId={4} materiaId={1} alMandar={() => {}} />
+}
+const dibujar = () => render(<EnLaPagina />)
 
 describe('MandarTareaAlGrupo — tareas con el mismo nombre (AG7)', () => {
   it('dos tareas con el mismo título se distinguen por la fecha y las preguntas', async () => {
@@ -70,6 +79,17 @@ describe('MandarTareaAlGrupo — tareas con el mismo nombre (AG7)', () => {
   })
 })
 
+describe('MandarTareaAlGrupo · EQB16.2', () => {
+  it('abre el diálogo con este grupo y le pide que averigüe si ya tiene la tarea (la lista no lo trae)', async () => {
+    servidor([fila(1, 'Tarea A', '2026-11-19T15:00:00Z', 7)])
+    dibujar()
+    fireEvent.click(await screen.findByText('Tarea A'))
+    const boton = await screen.findByText('exportar')
+    expect(boton.getAttribute('data-grupo')).toBe('4')
+    expect(boton.getAttribute('data-leer')).toBe('true')
+  })
+})
+
 describe('MandarTareaAlGrupo · LS385 exportar a Moodle', () => {
   const COMPLETA = {
     id: 1, title: 'Tarea A', user_id: 'd', teacher_program_id: 1, subject_name: 'Matemática', mode: 'teorico', question_count: 2, created_at: '2026-11-19T15:00:00Z',
@@ -83,7 +103,8 @@ describe('MandarTareaAlGrupo · LS385 exportar a Moodle', () => {
   function servidorConDetalle(detalle: () => Response) {
     pedidos.length = 0
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      pedidos.push(url)
+      // El plan (EQB16.4) no es parte de lo que se mira acá.
+      if (url !== '/api/teacher/plan') pedidos.push(url)
       if (url.startsWith('/api/teacher/quizzes/')) return detalle()
       return new Response(JSON.stringify({ quizzes: [fila(1, 'Tarea A', '2026-11-19T15:00:00Z', 2)] }), { status: 200 })
     }))
@@ -146,5 +167,34 @@ describe('MandarTareaAlGrupo · LS385 exportar a Moodle', () => {
     await elegirYExportar()
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'No pudimos exportar', description: 'Moodle no lo importaría: x' }))
     expect(await screen.findByText('exportar')).toBeTruthy()
+  })
+})
+
+describe('MandarTareaAlGrupo · EQB16.4, decisión 20', () => {
+  for (const modalidad of ['particular', 'curso', null] as const) {
+    it(`${modalidad ?? 'sin leer'}: el título del diálogo`, async () => {
+      olvidarLecturas()
+      const fetchDoble = vi.fn(async (url: string) =>
+        url === '/api/teacher/plan'
+          ? new Response(JSON.stringify(modalidad ? { plan: { modalidad } } : {}), { status: modalidad ? 200 : 500 })
+          : new Response(JSON.stringify({ quizzes: [] }), { status: 200 }),
+      )
+      vi.stubGlobal('fetch', fetchDoble)
+      dibujar()
+      await screen.findByText(T.vacio)
+      const titulo = modalidad === 'particular' ? T.tituloParticular : modalidad === 'curso' ? 'Mandar una tarea al curso' : T.titulo
+      await waitFor(() => expect(screen.getByRole('heading').textContent).toBe(titulo))
+      expect(fetchDoble.mock.calls.filter(([url]) => url === '/api/teacher/plan')).toHaveLength(1)
+      olvidarLecturas()
+    })
+  }
+})
+
+describe('MandarTareaAlGrupo — EQB28.1: armar no pierde el curso', () => {
+  it('«Armar una tarea» lleva la materia y el grupo', async () => {
+    servidor([])
+    dibujar()
+    const enlace = await screen.findByRole('link', { name: T.armar })
+    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=1&grupo=4')
   })
 })

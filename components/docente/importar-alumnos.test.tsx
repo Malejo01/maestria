@@ -3,6 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ImportarAlumnos } from './importar-alumnos'
+import { PlanillaDelGrupo } from '@/components/docente/grupo/planilla-del-grupo'
+import { MENSAJE_SOLO_PARTICULAR } from '@/lib/planes'
+import { olvidarLecturas } from '@/lib/pedir-json'
+import { CURSO_POR_LINK, PLANES_GRATIS, IMPORTAR_ALUMNOS, vocabularioDe } from '@/lib/textos'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: () => {}, push: () => {} }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }))
 
 const pedidos: { url: string; init?: RequestInit }[] = []
 let lectura: Record<string, unknown>
@@ -162,3 +168,181 @@ describe('ImportarAlumnos · LS118b · la región viva existe antes del resultad
     expect(region.textContent).toContain('Se crearon 2 alumnos.')
   })
 })
+
+describe('EQB20.1 · el 404 de la ruta se dice según la modalidad', () => {
+  it.each([
+    ['sin', {}, 'Ese grupo no es tuyo o ya está cerrado.'],
+    ['curso', { vocabulario: vocabularioDe('curso') }, 'Ese curso no es tuyo o ya está cerrado.'],
+    ['particular', { particular: true }, 'Esa materia no es tuya o ya está cerrada.'],
+  ])('%s', async (_modo, props, esperado) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: IMPORTAR_ALUMNOS.errores.noEsTuyo }), { status: 404 })))
+    await abrir(props)
+    expect((await screen.findByRole('alert')).textContent).toBe(esperado)
+  })
+})
+
+/** EQB20.2 (H1, decisión 23) · El plan Aula no suma alumnos sueltos: entran con el link del curso. */
+describe('ImportarAlumnos · el plan no permite alumnos sueltos', () => {
+  const bloqueo = { error: MENSAJE_SOLO_PARTICULAR, plan: { motivo: 'solo_particular', estado: 'activo', permiteIndividual: false } }
+
+  const comprobar = () => {
+    expect(screen.getByText(IMPORTAR_ALUMNOS.soloConLink)).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByText(/te faltan/)).toBeNull()
+    expect(screen.queryByRole('button', { name: IMPORTAR_ALUMNOS.cupo.ver })).toBeNull()
+  }
+
+  it('la lectura con solo_particular lo explica, sin ofrecer sumar lugares', async () => {
+    lectura = { existentes: [], libres: 0, limite: bloqueo, frena: 'plan' }
+    render(<ImportarAlumnos grupoId={4} nombreDelGrupo="3.º A" alImportar={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Importar una lista' }))
+    await screen.findByText(IMPORTAR_ALUMNOS.soloConLink)
+    comprobar()
+  })
+
+  it('el 402 con solo_particular al importar lo explica igual', async () => {
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) =>
+      new Response(JSON.stringify(init?.method === 'POST' ? bloqueo : lectura), { status: init?.method === 'POST' ? 402 : 200 }),
+    )
+    const alImportar = await abrir()
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana' } })
+    await userEvent.click(await screen.findByRole('button', { name: 'Importar 1 alumno' }))
+    await screen.findByText(IMPORTAR_ALUMNOS.soloConLink)
+    comprobar()
+    expect(alImportar).not.toHaveBeenCalled()
+  })
+})
+
+describe('PlanillaDelGrupo · «Importar una lista» según el plan', () => {
+  const planilla = (permiteSueltos?: boolean | null) =>
+    render(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="3.º A" codigo="ABC234" alumnos={[]} otrosGrupos={[]} alCambiar={() => {}} permiteSueltos={permiteSueltos} />)
+
+  it('sin alumnos sueltos no se ofrece y dice cómo entran', () => {
+    planilla(false)
+    expect(screen.queryByRole('button', { name: 'Importar una lista' })).toBeNull()
+    expect(screen.getByText(IMPORTAR_ALUMNOS.soloConLink)).toBeTruthy()
+    // Sin alumnos, el botón de copiar es el del estado vacío: uno solo.
+    expect(screen.getAllByRole('button', { name: /Copiar/ })).toHaveLength(1)
+  })
+
+  it('con alumnos sueltos se ofrece como siempre', () => {
+    planilla(true)
+    expect(screen.getByRole('button', { name: 'Importar una lista' })).toBeTruthy()
+    expect(screen.queryByText(IMPORTAR_ALUMNOS.soloConLink)).toBeNull()
+  })
+
+  it('sin saber todavía el plan, no se muestra ni uno ni otro', () => {
+    planilla(null)
+    expect(screen.queryByRole('button', { name: 'Importar una lista' })).toBeNull()
+    expect(screen.queryByText(IMPORTAR_ALUMNOS.soloConLink)).toBeNull()
+  })
+})
+
+/** EQB21.1 · El 400 y el 500 de la ruta dicen «grupo»: el cliente elige el texto por el `codigo` y la modalidad. */
+describe('ImportarAlumnos · errores del servidor según la modalidad', () => {
+  const responder = (status: number, codigo: string) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'texto del servidor con grupo', codigo }), { status })))
+
+  it.each([
+    ['grupo', {}, 'Ese grupo no es válido.', 'No pudimos leer el grupo. Probá de nuevo.'],
+    ['curso', { vocabulario: vocabularioDe('curso') }, 'Ese curso no es válido.', 'No pudimos leer el curso. Probá de nuevo.'],
+    ['particular', { particular: true }, 'Esa materia no es válida.', 'No pudimos leer la materia. Probá de nuevo.'],
+  ])('al leer, %s', async (_modo, props, invalido, ilegible) => {
+    responder(400, 'grupo_invalido')
+    await abrir(props)
+    expect((await screen.findByRole('alert')).textContent).toBe(invalido)
+    cleanup()
+    olvidarLecturas()
+    responder(500, 'no_se_pudo_leer')
+    await abrir(props)
+    expect((await screen.findByRole('alert')).textContent).toBe(ilegible)
+  })
+
+  it('al importar, un grupo inválido se dice según la modalidad', async () => {
+    await abrir({ particular: true })
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana' } })
+    await screen.findByRole('table')
+    responder(400, 'grupo_invalido')
+    await userEvent.click(screen.getByRole('button', { name: 'Importar 1 alumno' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Esa materia no es válida.')
+  })
+})
+
+/** EQB27.1 · Curso en el plan gratis: la carga por nombre tiene tope, el curso entra por el link. */
+describe('ImportarAlumnos · curso en el plan gratis con la lista que no entra', () => {
+  const limite = (modalidad: 'curso' | 'particular') => ({ error: 'x', plan: { motivo: 'sin_cupo', estado: 'gratis', tipo: 'particular', modalidad, cupoGratis: 2, alumnosPorCurso: 35, siguiente: null } })
+  const curso = { id: 4, name: '3.º A', join_code: 'ABC234', status: 'open', member_count: 0, recibePorLink: true, student_count: 0 }
+
+  const pegar = async (modalidad: 'curso' | 'particular', libres = 2, cursos = [curso]) => {
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      pedidos.push({ url, init })
+      const cuerpo = url === '/api/teacher/classrooms' ? { classrooms: cursos } : init?.method === 'POST' ? { creados: 2, saltados: [] } : { existentes: [], libres, limite: limite(modalidad), frena: 'plan' }
+      return new Response(JSON.stringify(cuerpo), { status: 200 })
+    })
+    await abrir({ vocabulario: vocabularioDe(modalidad), particular: modalidad === 'particular' })
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana\nBeto\nCami\nDani' } })
+    await screen.findByRole('table')
+  }
+
+  it('dice que les pase el link, copia el del curso y deja cargar solo los que entran', async () => {
+    const writeText = vi.fn(async () => {})
+    await pegar('curso')
+    expect(screen.getByText(CURSO_POR_LINK.titulo)).toBeTruthy()
+    expect(screen.getByText('Con el plan gratis podés cargar 2 alumnos por nombre. Tu curso entra completo, hasta 35, si les pasás el link: cada uno escribe su nombre.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: IMPORTAR_ALUMNOS.cupo.ver })).toBeNull()
+    expect(screen.queryByText(/te faltan|plan Particular/)).toBeNull()
+
+    const copiar = await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    fireEvent.click(copiar)
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/aula/ABC234`))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar solo 2 por nombre' }))
+    await screen.findByText('Se crearon 2 alumnos.')
+    expect(JSON.parse(String(pedidos.find((p) => p.init?.method === 'POST')!.init!.body))).toEqual({ nombres: ['Ana', 'Beto'] })
+  })
+
+  it('sin lugar por nombre: queda solo copiar el link', async () => {
+    await pegar('curso', 0)
+    expect(await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Cargar solo|No hay nadie/ })).toBeNull()
+  })
+
+  it('EQB27.1b · con más de un curso abierto avisa que el gratis recibe en uno solo, y copia el del destino', async () => {
+    await pegar('curso', 2, [{ ...curso, member_count: 3 }, { ...curso, id: 5, name: '3.º B', join_code: 'DEF567', recibePorLink: false }])
+    expect(await screen.findByText(CURSO_POR_LINK.unSoloCurso('3.º A'))).toBeTruthy()
+    expect(screen.getByRole('button', { name: CURSO_POR_LINK.copiar })).toBeTruthy()
+  })
+
+  it.each([
+    [0, false],
+    [2, true],
+  ])('EQB28.2c · destino que no recibe con %i cargados en el curso: el «sí entran» sale de student_count', async (student_count, lodice) => {
+    await pegar('curso', 2, [{ ...curso, recibePorLink: false, student_count }, { ...curso, id: 5, name: '3.º B', member_count: 3 }])
+    await screen.findByText(/el link recibe alumnos en un solo curso: 3\.º B\./)
+    expect(Boolean(screen.queryByText(/Los que cargaste por nombre sí entran/))).toBe(lodice)
+  })
+
+  it('EQB27.1b · con un solo curso abierto no lo aclara', async () => {
+    await pegar('curso', 2, [curso, { ...curso, id: 5, status: 'closed' }])
+    await screen.findByRole('button', { name: CURSO_POR_LINK.copiar })
+    expect(screen.queryByText(/recibe por link en un solo curso/)).toBeNull()
+  })
+
+  it('EQB28.2 · si el destino no recibe, no copia su link: dice cuál sí y lleva a los planes', async () => {
+    await pegar('curso', 2, [{ ...curso, recibePorLink: false }, { ...curso, id: 5, name: '3.º B', join_code: 'DEF567', member_count: 3 }])
+    expect(await screen.findByText('Con el plan gratis, el link recibe alumnos en un solo curso: 3.º B. Para sumar este curso, mirá los planes.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: PLANES_GRATIS.irAPrecios }).getAttribute('href')).toBe('/precios')
+    expect(screen.queryByRole('button', { name: /Copiar el link/ })).toBeNull()
+    expect(screen.queryByText(CURSO_POR_LINK.titulo)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cargar solo 2 por nombre' })).toBeTruthy()
+  })
+
+  it('particular: como siempre', async () => {
+    await pegar('particular')
+    expect(screen.getByRole('button', { name: IMPORTAR_ALUMNOS.cupo.ver })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Importar 2 alumnos' })).toBeTruthy()
+    expect(screen.queryByText(CURSO_POR_LINK.titulo)).toBeNull()
+  })
+})
+

@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+// EQB7.5: el borrador local toma el id de la sesión.
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({
@@ -50,7 +52,7 @@ function montar() {
 const cambiarNotaYConfirmar = async () => {
   fireEvent.change(screen.getAllByLabelText(T.nota)[0], { target: { value: '7' } })
   await act(async () => {
-    fireEvent.click(screen.getAllByRole('button', { name: T.confirmar })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: T.confirmarYSeguir })[0])
   })
 }
 

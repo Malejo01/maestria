@@ -19,4 +19,4 @@ MaestrIA te pregunta **cómo das clases** para mostrarte el plan que te sirve y 
 
 ## Qué ves distinto
 
-En clases particulares, tu grupo se muestra como **tu link para alumnos**: lo copiás y se lo pasás a cada uno. En un curso, ves **Grupos**, con una tarjeta por curso.
+En clases particulares ves **tu link para alumnos**: lo copiás y se lo pasás a cada uno. En un curso, ves **Grupos**, con una tarjeta por curso.

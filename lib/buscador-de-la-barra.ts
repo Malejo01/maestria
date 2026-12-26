@@ -79,6 +79,17 @@ export function palabrasDe(texto: string): string[] {
     .filter((p) => p !== '' && !RELLENO.has(p))
 }
 
+/** EQB39.3 · Quien recién llega pregunta en primera persona («cómo creo…»); el índice de la ayuda está en infinitivo. */
+const EN_INFINITIVO: Record<string, string> = {
+  agrego: 'agregar', armo: 'armar', borro: 'borrar', cargo: 'cargar', corrijo: 'corregir', creo: 'crear', descargo: 'descargar',
+  imprimo: 'imprimir', mando: 'mandar', paso: 'pasar', quito: 'quitar', saco: 'sacar', subo: 'subir', sumo: 'sumar', veo: 'ver',
+}
+
+/** Las palabras para buscar en la ayuda y las páginas (no en alumnos ni tareas, que son nombres). */
+function palabrasDeAyuda(texto: string): string[] {
+  return palabrasDe(texto).map((p) => EN_INFINITIVO[p] ?? p)
+}
+
 /** ¿Hay algo para buscar? */
 export function hayQueBuscar(texto: string): boolean {
   return normalizar(texto).length >= MINIMO_DE_LETRAS
@@ -180,7 +191,7 @@ export function resultadosDeMaterias(materias: readonly MateriaBuscable[], texto
 
 /** Acciones del índice (por título, sinónimos y botón) y artículos (por título y resumen). */
 export function resultadosDeAyuda(acciones: readonly AccionDeAyuda[], articulos: readonly ArticuloDeAyuda[], texto: string): Resultado[] {
-  const palabras = palabrasDe(texto)
+  const palabras = palabrasDeAyuda(texto)
   // BD12 · Una guía con el mismo título que una acción (normalizado) no es otro resultado suelto: va justo debajo de la acción
   // como «<título> · Leer la guía» (una opción más del listbox, sin controles anidados) y no se repite entre las guías.
   const guiaPorTitulo = new Map(articulos.map((g) => [normalizar(g.titulo), g]))
@@ -222,7 +233,7 @@ export const PAGINAS: readonly { clave: string; titulo: string; href: string; si
 ]
 
 export function resultadosDePaginas(texto: string): Resultado[] {
-  const palabras = palabrasDe(texto)
+  const palabras = palabrasDeAyuda(texto)
   return filtrarPorTier(PAGINAS, palabras, (p) => p.titulo, (p) => p.sinonimos, () => '').map((p) => ({
     clave: `pagina-${p.clave}`,
     tipo: 'pagina' as const,

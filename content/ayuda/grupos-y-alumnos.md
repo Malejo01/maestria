@@ -5,7 +5,7 @@ orden: 4
 accion: /teacher?seccion=alumnos
 accionTexto: Ir a Alumnos
 ---
-En **Alumnos** ves a cada alumno en una fila: los temas donde se equivoca y cuándo practicó por última vez. Un **grupo** es un curso o un conjunto de alumnos de una materia, con su código y su link.
+En **Alumnos** ves a cada alumno en una fila: los temas donde se equivoca y cuándo practicó por última vez. Un **grupo** reúne a los alumnos de una materia, con su código y su link.
 
 ## Agregar un alumno
 
@@ -21,7 +21,9 @@ El alumno entra con su nombre, sin crear una cuenta. Hasta que entre, lo ves en 
 
 ## Si el plan gratis se completa
 
-El plan gratis llega hasta 2 alumnos particulares. Al querer sumar el tercero, te mostramos lo que ya pasó con tus alumnos si practicaron (si todavía no, te sugerimos probar primero con los 2 que tenés) y cómo seguir: el plan Particular suma hasta 5 alumnos, con devolución del pago si en 14 días ninguno practicó y sin débito automático. Los precios están en **Precios**.
+Si das cursos, con el plan gratis tu curso entra por su link, hasta el tope de tu plan por curso. Por nombre podés cargar 2, y el link recibe en un solo curso.
+
+Si das clases particulares, el plan gratis llega hasta 2 alumnos. Al querer sumar el tercero, te mostramos lo que ya pasó con tus alumnos si practicaron (si todavía no, te sugerimos probar primero con los 2 que tenés) y cómo seguir: el plan Particular suma hasta 5 alumnos, con devolución del pago si en 14 días ninguno practicó y sin débito automático. Los precios están en **Precios**.
 
 ![El aviso al llegar al límite del plan gratis: hasta 2 alumnos y cómo seguir](/ayuda/tercer-alumno.png)
 

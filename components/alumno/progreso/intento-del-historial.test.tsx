@@ -50,3 +50,45 @@ describe('BJ7 · el historial y la nota de «Me preparo solo»', () => {
     expect(screen.getByText('Didáctica')).toBeTruthy()
   })
 })
+
+describe('EQB34.2c · sin nada calificado en una práctica', () => {
+  it('la fila dice «Quedó sin calificar», como el detalle, y no promete una revisión', () => {
+    const { container } = dibujar({ ...base, score: undefined, autodidacta: true, correct_answers: 0, incorrect_answers: 0 })
+    expect(container.textContent).toContain('Quedó sin calificar')
+    expect(container.textContent).not.toContain('revisión')
+  })
+})
+
+describe('EQB36.1 · una tarea sin nada calificado', () => {
+  const pendiente = { ...base, assignment_id: 12, total_questions: 3, correct_answers: 0, incorrect_answers: 0, score: 0 }
+
+  it('no muestra nota, «0/3» ni aprobado: dice que espera a la docente', () => {
+    const { container } = dibujar(pendiente)
+    expect(container.textContent).toContain('Espera que tu docente la corrija')
+    expect(container.textContent).not.toMatch(/0\/3|de 10|Aprobado|Desaprobado|Para repasar|Se aprueba con/)
+  })
+
+  it('con algo calificado sigue la nota', () => {
+    const { container } = dibujar({ ...pendiente, incorrect_answers: 1 })
+    expect(container.textContent).toContain('0/1 calificada')
+    expect(container.textContent).not.toContain('Espera que tu docente')
+  })
+})
+
+describe('EQB39.2 · una tarea corregida a medias', () => {
+  const parcial = { ...base, assignment_id: 12, total_questions: 5, correct_answers: 3, incorrect_answers: 0, score: 10 }
+
+  it('la nota es por ahora y no dice si aprobó', () => {
+    const { container } = dibujar(parcial)
+    expect(container.textContent).toContain('Nota por ahora')
+    expect(container.textContent).toContain('faltan 2 que corrige tu docente')
+    expect(container.textContent).toContain('3/3 calificadas')
+    expect(container.textContent).not.toMatch(/Aprobado|Desaprobado|Para repasar|Se aprueba con/)
+  })
+
+  it('completa, como siempre', () => {
+    const { container } = dibujar({ ...parcial, incorrect_answers: 2 })
+    expect(container.textContent).toContain('Aprobado')
+    expect(container.textContent).not.toContain('por ahora')
+  })
+})

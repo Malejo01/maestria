@@ -21,7 +21,7 @@ export function DistintivoPlan({ distintivo, punto, caer = false }: { distintivo
         <motion.span
           aria-hidden="true"
           data-distintivo={distintivo}
-          className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 text-accion"
+          className="pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 text-accion"
           initial={animar ? { y: -18, opacity: 0, rotate: -12 } : false}
           animate={{ y: 0, opacity: 1, rotate: 0 }}
           transition={animar ? { type: 'spring', stiffness: 380, damping: 16, delay: 0.15 } : { duration: 0 }}

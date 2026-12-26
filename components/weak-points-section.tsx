@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { contar, ERRORES_QUE_SE_REPITEN as E, MI_PROGRESO } from '@/lib/textos'
+import { ERRORES_QUE_SE_REPITEN as E, MI_PROGRESO } from '@/lib/textos'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -133,7 +133,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
         </div>
         {variant === 'preview' && (
           <Link href="/history?tab=reforzar" className="flex items-center gap-1 nota font-bold text-flojo dark:text-flojo hover:translate-x-0.5 transition-transform shrink-0">
-            Ver todos
+            {E.verTodos}
             <ChevronRight className="w-4 h-4" />
           </Link>
         )}
@@ -179,7 +179,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                 onClick={() => setActiveSubjectModal(subjectId)}
                 className="min-h-11 px-3 text-xs font-bold text-flojo dark:text-flojo gap-1 group-hover:translate-x-0.5 transition-transform after:absolute after:inset-0 after:rounded-lg after:content-['']"
               >
-                <span>Ver</span>
+                <span>{E.ver}</span>
                 <ChevronRight className="w-4 h-4" />
               </Button>
             </Card>
@@ -213,7 +213,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                   )}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-texto-suave">
-                  Seleccioná un tema para tomar un micro-entrenamiento o practicá todos los contenidos a la vez.
+                  {E.dialogoDetalle}
                 </DialogDescription>
               </DialogHeader>
 
@@ -225,7 +225,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                 )}
                 <div className="flex items-center justify-between p-3.5 bg-flojo-fondo rounded-lg border border-flojo/60">
                   <span className="nota font-semibold text-flojo dark:text-flojo">
-                    Practicar todos los temas de esta materia ({points.length})
+                    {E.practicarLosTemas(points.length)}
                   </span>
                   <Button
                     size="sm"
@@ -235,7 +235,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                     }}
                     className="min-h-11 px-3 rounded-lg bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold text-xs gap-1"
                   >
-                    Practicar todo
+                    {E.practicarTodo}
                     <ChevronRight className="w-3.5 h-3.5" />
                   </Button>
                 </div>
@@ -259,12 +259,12 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                             )}
                           </div>
                           <p className="nota text-flojo dark:text-flojo font-medium mt-0.5">
-                            {wp.misconceptionType || 'Necesita refuerzo conceptual'}
+                            {wp.misconceptionType || E.sinMotivo}
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span className="nota bg-flojo text-texto-sobre-accion px-2 py-0.5 rounded-full font-bold">
-                            {contar(wp.count, 'falla', 'fallas')}
+                            {E.fallas(wp.count)}
                           </span>
                           <button
                             onClick={() => removeWeakPoint(wp.topic)}
@@ -284,7 +284,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                         className="w-full min-h-11 rounded-lg bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold text-xs gap-1.5 active:scale-95"
                       >
                         <Zap className="w-3.5 h-3.5 fill-texto-sobre-accion" />
-                        Entrenar (3 preguntas)
+                        {E.entrenar}
                       </Button>
                     </div>
                   ))}
@@ -313,7 +313,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
           }}
           isLoading={Boolean(loadingSubjectId)}
           title={E.practicar}
-          description="Elegí sobre qué querés que sean las preguntas."
+          description={E.practicarDetalle}
         />
       )}
     </section>

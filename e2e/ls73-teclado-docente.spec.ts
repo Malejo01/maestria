@@ -5,7 +5,7 @@ import { alumnaConCuenta, BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, l
 /**
  * LS73 · Recorrido con teclado del lado del docente (solo Tab, Shift+Tab, Enter, Esc y flechas, sin mouse ni axe), a 1280 px y sin IA:
  *
- *   1. «Hoy»: Tab hasta la tarjeta de la semana y Enter en «Ver quién entregó en <grupo>» abre la página del grupo.
+ *   1. «Hoy»: Tab hasta la tarjeta de la semana y Enter en «Ver quién falta: <grupo>» abre la página del grupo.
  *   2. Página del grupo: el menú «Más acciones del curso» se abre con Enter, se mueve con las flechas, Esc lo cierra y el foco vuelve al botón.
  *   3. «Mandar tarea»: el foco arranca dentro del diálogo (LS22), Tab y Shift+Tab no se escapan y Esc devuelve el foco a «Mandar tarea» (LS17).
  *   4. El buscador de alumnos (arriba, en todas las pantallas): se escribe, las flechas recorren los resultados, Enter abre la ficha y se vuelve.
@@ -97,7 +97,7 @@ test.describe('LS73 teclado docente', () => {
     await page.goto('/teacher')
     await saltearPrimeraVez(page).catch(() => {})
     await expect(page.getByText('Esta semana').first()).toBeVisible({ timeout: 60_000 })
-    await tabHasta(page, /^Ver quién entregó en E2E AZ 1\.º A/, '«Hoy» hasta la tarjeta de la tarea')
+    await tabHasta(page, /^Ver quién falta: E2E AZ 1\.º A/, '«Hoy» hasta la tarjeta de la tarea')
     await expect(page.locator(':focus')).toBeVisible()
     await expect(page.locator(':focus')).toHaveAttribute('href', /\/teacher\/grupos\/\d+/)
     await page.keyboard.press('Enter')

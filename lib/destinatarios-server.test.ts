@@ -20,7 +20,7 @@ const MARCAS: [string, string][] = [
   ['FROM classrooms c JOIN teacher_programs', 'grupo'],
   ['FROM teacher_quizzes WHERE id', 'cuestionario'],
   ['FROM classroom_members', 'miembros'],
-  ['SELECT 1 FROM classroom_assignments', 'previa'],
+  ['SELECT a.id, a.para_varios', 'previa'],
   ['INSERT INTO classroom_assignments', 'insertar'],
   ['UPDATE teacher_quizzes', 'actualizar'],
   ['FROM classroom_assignment_alumnos', 'destinos'],
@@ -31,6 +31,7 @@ function marcaDe(texto: string): string {
   // «FROM classroom_assignment_alumnos» aparece también en el INSERT final: gana lo más específico.
   if (texto.includes('INSERT INTO classroom_assignment_alumnos') || texto.includes('INSERT INTO classroom_assignments')) return 'insertar'
   if (texto.includes('LEFT JOIN classroom_assignment_alumnos')) return 'destinos'
+  if (texto.includes('SELECT a.id, a.para_varios')) return 'previa'
   if (texto.includes('SELECT a.id') && texto.includes('FROM classroom_assignments a')) return 'conLista'
   return MARCAS.find(([fragmento]) => texto.replace(/\s+/g, ' ').includes(fragmento))?.[1] ?? 'otra'
 }
@@ -245,8 +246,20 @@ describe('crearTareaParaAlumnos · motivos', () => {
   })
 
   it('yaAsignada: ese cuestionario ya está en el grupo, no se pisa', async () => {
-    m.respuestas.previa = [{ '?column?': 1 }]
+    m.respuestas.previa = [{ id: 50, para_varios: true }]
     expect(await crear()).toEqual({ ok: false, motivo: 'yaAsignada' })
+    expect(m.consultas).not.toContain('insertar')
+  })
+
+  it('con sumarSiYaEsta y la tarea para algunos: inserta en la lista que ya está', async () => {
+    m.respuestas.previa = [{ id: 50, para_varios: true }]
+    expect(await crear(undefined, { sumarSiYaEsta: true })).toEqual({ ok: true, assignmentId: 50 })
+    expect(m.consultas.filter((c) => c === 'insertar')).toHaveLength(1)
+  })
+
+  it('con sumarSiYaEsta y la tarea del grupo (o de uno solo): yaAsignada', async () => {
+    m.respuestas.previa = [{ id: 50, para_varios: false }]
+    expect(await crear(undefined, { sumarSiYaEsta: true })).toEqual({ ok: false, motivo: 'yaAsignada' })
     expect(m.consultas).not.toContain('insertar')
   })
 
@@ -278,5 +291,31 @@ describe('crearTareaParaAlumnos · motivos', () => {
     await crear()
     const llamada = m.sql.mock.calls.find((c) => String(c[0].join('?')).includes('FROM classrooms c JOIN'))!
     expect(llamada.slice(1)).toEqual([3, 'docente-a'])
+  })
+})
+
+describe('EQB17.4 · sumar a una tarea individual vieja', () => {
+  const individual = { id: 50, para_varios: false, due_at: null, solo_user_id: null, solo_invitacion_id: '9' }
+  beforeEach(() => {
+    m.respuestas.miembros = [{ user_id: 'ana' }]
+  })
+
+  it('también la de una invitación sin usar se convierte, en una sola sentencia', async () => {
+    m.respuestas.previa = [individual]
+    expect(await crear([{ userId: 'ana' }], { sumarSiYaEsta: true })).toEqual({ ok: true, assignmentId: 50 })
+    expect(m.consultas.filter((c) => c === 'insertar')).toHaveLength(1)
+  })
+
+  it('a la misma invitación: no escribe nada', async () => {
+    m.respuestas.previa = [individual]
+    expect(await crear([{ invitacionId: 9 }], { sumarSiYaEsta: true })).toEqual({ ok: true, assignmentId: 50 })
+    expect(m.consultas).not.toContain('insertar')
+  })
+
+  it('un diagnóstico individual no se convierte', async () => {
+    m.respuestas.previa = [individual]
+    m.respuestas.cuestionario = [{ id: 5, teacher_program_id: 31, tipo: 'diagnostico' }]
+    expect(await crear([{ userId: 'ana' }], { sumarSiYaEsta: true })).toEqual({ ok: false, motivo: 'yaAsignada' })
+    expect(m.consultas).not.toContain('insertar')
   })
 })

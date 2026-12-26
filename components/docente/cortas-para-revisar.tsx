@@ -8,15 +8,16 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { LARGO_NOTA, agruparPorPregunta, confirmablesDelGrupo, esperaRevision, valoracionDeLaIa, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
+import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { CORTAS_REVISADAS as T } from '@/lib/textos'
+import { cn } from '@/lib/utils'
+import { MARGEN_LATERAL_DEL_REPORTE_CELULAR } from '@/lib/reserva-del-reporte'
 
 const CAMPO = 'w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
 const OPCIONES: Valoracion[] = ['bien', 'parcial', 'mal']
 
-/** «7,5 sobre 10»: la nota que quedó en el intento, con coma. */
-const notaEnPantalla = (n: number) => `${String(n).replace('.', ',')} sobre 10`
 
 /**
  * Lo que dijo la IA, y solo eso: el veredicto sale de lo que la IA dejó guardado (`ia`), nunca de la nota de hoy, que puede
@@ -113,11 +114,10 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef, bloqueada = f
           {OPCIONES.map((v) => (
             <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-control px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
               <input type="radio" name={nombreDelGrupo} value={v} checked={valoracion === v} disabled={bloqueada} onChange={() => cambiarValoracion(v)} />
-              {T.valoraciones[v]}
+              {T.opciones[v]}
             </label>
           ))}
         </div>
-        <p className="nota text-texto-suave">{T.parcialAclara}</p>
       </fieldset>
 
       <label className="flex flex-col gap-1">
@@ -249,7 +249,7 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
         <div className="flex flex-col items-start gap-2">
           {/* Solo con 2 o más: con una, su propio «Estoy de acuerdo con la IA» ya es un toque. */}
           {n >= 2 && (
-            <Boton ref={botonRef} variante="secundario" disabled={progreso !== null || enLote} onClick={() => setDialogo(true)} data-de-acuerdo-en-la-pregunta="">
+            <Boton ref={botonRef} variante="secundario" className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-left" disabled={progreso !== null || enLote} onClick={() => setDialogo(true)} data-de-acuerdo-en-la-pregunta="">
               {T.deAcuerdoEnLaPregunta(n)}
             </Boton>
           )}
@@ -356,7 +356,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   }
 
   return (
-    <section id="cortas" aria-labelledby="cortas-titulo" aria-busy={enLote} className="flex scroll-mt-20 flex-col gap-4">
+    <section id="cortas" aria-labelledby="cortas-titulo" aria-busy={enLote} className={cn('flex scroll-mt-20 flex-col gap-4', MARGEN_LATERAL_DEL_REPORTE_CELULAR)}>
       <header className="flex flex-col gap-1">
         <h2 id="cortas-titulo" className="titulo-l text-texto">
           {T.titulo}
@@ -364,8 +364,9 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
         {disponible && pendientes.length > 0 && <p className="nota font-semibold text-texto">{T.cuenta(pendientes.length)}</p>}
       </header>
-      {/* Siempre montada: el aviso de «Listo» sobrevive a la tarjeta que se va a «Ya revisadas». */}
-      <p ref={avisoRef} tabIndex={-1} role="status" className="cuerpo-s font-semibold text-texto empty:sr-only" data-aviso-de-revision="">
+      {/* Siempre montada: el aviso de «Listo» sobrevive a la tarjeta que se va a «Ya revisadas».
+          EQB39.3 · Pegada bajo la barra: se ve aunque se haya guardado mucho más abajo. Sin animación. */}
+      <p ref={avisoRef} tabIndex={-1} role="status" className="cuerpo-s sticky top-[var(--alto-barra,60px)] z-20 rounded-md border border-accion-tenue-borde bg-accion-tenue px-3 py-2 font-semibold text-texto empty:sr-only" data-aviso-de-revision="">
         {disponible ? aviso : ''}
       </p>
       {!disponible ? (

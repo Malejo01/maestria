@@ -42,10 +42,10 @@ async function opcional<T>(operacion: string, leer: () => Promise<T>): Promise<T
  * no comprueba el rol. Que el alumno sea suyo sí lo comprueba `leerFichaAlumno`, que devuelve null si no.
  */
 export async function leerFichaInicial(teacher: { id: string; email: string | null }, userId: string): Promise<FichaInicial | null> {
-  const ficha = await leerFichaAlumno(teacher.id, userId)
-  if (!ficha) return null
-
-  const [preparacion, pedagogica, diagnostico, mandar, linkPersonal] = await Promise.all([
+  // EQB7.2: las lecturas de abajo no dependen de la ficha (solo del docente y del alumno), así que salen junto con ella.
+  // Si el alumno no es de este docente, la ficha da null y lo leído se descarta (cada lectura ya filtra por docente).
+  const [ficha, preparacion, pedagogica, diagnostico, mandar] = await Promise.all([
+    leerFichaAlumno(teacher.id, userId),
     opcional('preparacion', () => leerPreparacionDe(teacher.id, { userId })),
     opcional('pedagogica', () => leerFicha(teacher.id, { userId })),
     opcional('diagnostico', () => leerEstadoDelDiagnostico(teacher.id, { userId })),
@@ -53,8 +53,10 @@ export async function leerFichaInicial(teacher: { id: string; email: string | nu
       const [grupos, tareas] = await Promise.all([leerGruposParaMandar(teacher, { userId }), leerTareasParaMandar(teacher.id)])
       return { ...grupos, tareas }
     }),
-    opcional('link-personal', async () => (ficha.sinCuenta && ficha.grupoParaMarcar !== null && (await tieneLa075()) ? { classroomId: ficha.grupoParaMarcar } : null)),
   ])
+  if (!ficha) return null
+  // Esta sí depende de la ficha (si es invitado y de qué grupo).
+  const linkPersonal = await opcional('link-personal', async () => (ficha.sinCuenta && ficha.grupoParaMarcar !== null && (await tieneLa075()) ? { classroomId: ficha.grupoParaMarcar } : null))
 
   return {
     ficha,

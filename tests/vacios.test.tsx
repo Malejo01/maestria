@@ -25,7 +25,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { name: 'Prueba' } }, status: 'authenticated' }) }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
-vi.mock('@/components/docente/grupo/crear-grupo', () => ({ CrearGrupo: () => null }))
+vi.mock('@/components/docente/grupo/crear-grupo', () => ({ CrearGrupo: () => <button type="button">Crear curso</button> }))
 vi.mock('@/components/docente/seccion-diagnostico', () => ({ SeccionDiagnostico: () => null }))
 vi.mock('@/components/docente/ficha-pedagogica', () => ({ FichaPedagogica: () => null }))
 vi.mock('@/components/docente/subir-programa', () => ({ SubirPrograma: () => null }))
@@ -80,15 +80,20 @@ describe('AN4 · docente', () => {
     expect(within(vacio).getByRole('button').textContent).toBe('Agregar alumno')
   })
 
-  it('Mis grupos sin grupos (curso y particular): un solo botón hacia agregar alumno', async () => {
-    for (const modalidad of ['curso', 'particular'] as const) {
-      simular({ classrooms: [] })
-      render(<MisGrupos materias={[]} modalidad={modalidad} />)
-      await waitFor(() => expect(document.querySelector('[data-estado-vacio]')).toBeTruthy())
-      const vacio = verificarVacio()
-      expect(within(vacio).getByRole('link').getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=alumnos&agregar=1')
-      cleanup()
-    }
+  it('Mis grupos sin grupos, particular: un solo botón hacia agregar alumno', async () => {
+    simular({ classrooms: [] })
+    render(<MisGrupos materias={[]} modalidad="particular" />)
+    await waitFor(() => expect(document.querySelector('[data-estado-vacio]')).toBeTruthy())
+    const vacio = verificarVacio()
+    expect(within(vacio).getByRole('link').getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=alumnos&agregar=1')
+  })
+
+  it('EQB29.2b · Mis cursos sin cursos: un solo botón, «Crear curso»', async () => {
+    simular({ classrooms: [] })
+    render(<MisGrupos materias={[]} modalidad="curso" />)
+    await waitFor(() => expect(document.querySelector('[data-estado-vacio]')).toBeTruthy())
+    expect(within(verificarVacio()).getByRole('button').textContent).toBe('Crear curso')
+    expect(screen.getAllByRole('button', { name: 'Crear curso' })).toHaveLength(1)
   })
 
   it('Esta semana sin alumnos: explica y lleva a agregar al primero', async () => {
@@ -102,7 +107,7 @@ describe('AN4 · docente', () => {
   it('CE3 · Correcciones sin respuestas largas: una línea, no una tarjeta de estado vacío', () => {
     const { container } = render(<Correcciones inicial={[]} />)
     expect(container.querySelector('[data-estado-vacio]')).toBeNull()
-    expect(screen.getByText('No hay respuestas largas para corregir por ahora.')).toBeTruthy()
+    expect(screen.getByText('Sin respuestas largas por corregir.')).toBeTruthy()
   })
 
   it('la ficha de un alumno sin actividad: una explicación y un solo paso, no tres secciones vacías', async () => {

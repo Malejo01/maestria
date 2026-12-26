@@ -1,7 +1,7 @@
 'use client'
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -22,25 +22,39 @@ import { pedirJson } from '@/lib/pedir-json'
 import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
+import { tareaDeLaUrl } from '@/lib/quien-hizo'
+import { cursoQueRecibe } from '@/lib/recibe-por-link'
+import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
 import { EntroDeNuevo } from '@/components/docente/entro-de-nuevo'
 import { useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
+import { TextoSinAlumnosDelReparto, textoSinAlumnosDelReparto } from '@/components/docente/reparto/texto-sin-alumnos'
 import { PracticaDeInvitados } from './practica-de-invitados'
 import { TemasDePractica, hayTemasParaElegir, useTemasDePractica } from './temas-de-practica'
 import type { OtroGrupo } from './planilla-del-grupo'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
+import { useOrigen } from '@/hooks/use-origen'
+import { informeConSueltas } from './informe-con-sueltas'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
 import { botonesDelGrupo } from '@/lib/botones-del-grupo'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const cargandoLaPestana = () => (
-  <div className="min-h-[24rem]">
-    <p role="status" className="cuerpo-s text-texto-suave">
-      {CARGANDO.grupo}
-    </p>
-  </div>
-)
+// EQB19.1c · El texto de la espera según la modalidad: `loading` de `dynamic` no recibe props, así que llega por contexto.
+const TextoDeEspera = createContext<string>(CARGANDO.grupo)
+
+function EsperandoLaPestana() {
+  const texto = useContext(TextoDeEspera)
+  return (
+    <div className="min-h-[24rem]">
+      <p role="status" className="cuerpo-s text-texto-suave">
+        {texto}
+      </p>
+    </div>
+  )
+}
+
+const cargandoLaPestana = () => <EsperandoLaPestana />
 
 // AL3: sólo se baja la pestaña que se mira (y los diálogos cuando se abren), no todas.
 const PlanillaDelGrupo = dynamic(() => import('./planilla-del-grupo').then((m) => m.PlanillaDelGrupo), { ssr: false, loading: cargandoLaPestana })
@@ -67,6 +81,7 @@ interface FilaDeGrupo extends OtroGrupo {
   status: 'open' | 'closed'
   new_guests_today: number
   guest_join_limit: number
+  recibePorLink?: boolean
 }
 
 /**
@@ -100,10 +115,17 @@ export function PaginaDelGrupo({
   const [grupo, setGrupo] = useState(inicial)
   const [fila, setFila] = useState<FilaDeGrupo | null>(null)
   const [otros, setOtros] = useState<OtroGrupo[]>([])
+  // EQB28.2 · null: el link de este grupo recibe (o no se sabe). Un texto: no recibe, y ése es el que sí.
+  const [queRecibe, setQueRecibe] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
   const [armando, setArmando] = useState(false)
   const [mandando, setMandando] = useState(false)
+  // EQB17.1 (P0) · «Mandar tarea» cierra la lista y abre el diálogo de mandar, que vive DENTRO de MandarTareaAlGrupo:
+  // si se desmonta al cerrar la lista, el diálogo no llega a abrirse. Se monta al primer uso y queda montado.
+  const [mandarMontado, setMandarMontado] = useState(false)
+  if (mandando && !mandarMontado) setMandarMontado(true)
   const [regenerando, setRegenerando] = useState(false)
+  const origen = useOrigen()
   const [ocupado, setOcupado] = useState(false)
   // AG5 · Cerrar un grupo pregunta antes.
   const [cerrando, setCerrando] = useState(false)
@@ -117,10 +139,12 @@ export function PaginaDelGrupo({
   // LS5: los textos del catálogo pasan por el vocabulario al guardarse; los errores del servidor se muestran tal cual.
   const [aviso, setAviso] = useState<string | null>(nuevo ? T.nuevo : null)
 
-  const { informe, error, leer: leerInforme } = useInformeDelGrupo(grupo.id)
+  const { informe: leido, error, leer: leerInforme } = useInformeDelGrupo(grupo.id)
   // AF1 (AC1): para el docente particular el grupo es «tu link para alumnos», no un curso.
   const { datos: plan, cargado: planCargado } = usePlanDocente()
   const particular = plan?.plan.modalidad === 'particular'
+  // EQB34.1 · Sin la modalidad todavía no se sabe qué números mostrar: el informe espera, no cambia a la vista.
+  const informe = useMemo(() => (!planCargado ? null : particular && leido ? informeConSueltas(leido) : leido), [planCargado, particular, leido])
   // LS5: quien tiene modalidad «curso» ve «curso» donde el resto ve «grupo».
   const v = vocabularioDe(plan?.plan.modalidad)
   const { datos: diagnosticos, leer: leerDiagnosticos } = useDiagnosticosDelGrupo(grupo.id)
@@ -136,6 +160,7 @@ export function PaginaDelGrupo({
     const todos = respuesta.data.classrooms ?? []
     const este = todos.find((g) => Number(g.id) === grupo.id) ?? null
     setFila(este)
+    setQueRecibe(este?.recibePorLink === false ? cursoQueRecibe(todos) : null)
     if (este) setGrupo((g) => ({ ...g, codigo: este.join_code, estado: este.status, nombre: este.name }))
     setOtros(todos.filter((g) => Number(g.id) !== grupo.id))
   }, [grupo.id])
@@ -160,7 +185,7 @@ export function PaginaDelGrupo({
     void leerDiagnosticos()
   }, [leerInforme, leerGrupo, leerDiagnosticos])
 
-  const link = typeof window === 'undefined' ? `/aula/${grupo.codigo}` : `${window.location.origin}/aula/${grupo.codigo}`
+  const link = `${origen}/aula/${grupo.codigo}`
   const alumnos = informe?.students ?? []
   // AT3: los invitados que no entraron cuentan en el contador de la cabecera, como en el cupo.
   const invitados = informe?.summary?.invitedCount ?? 0
@@ -203,13 +228,29 @@ export function PaginaDelGrupo({
     practica: 0,
   }
 
+  // EQB24.1 · Con una tarea pedida en la URL, «Quién hizo» va apenas después del título y lo demás, abajo.
+  // Antes de tener el informe alcanza con el parámetro; después, la tarea tiene que existir.
+  const quienHizoPrimero =
+    mostrada === 'tareas' && (informe ? tareaDeLaUrl(informe.assignments, consulta) !== null : Boolean(consulta?.get('tarea') || consulta?.get('tareaDe')))
+  const [hueco, setHueco] = useState<HTMLDivElement | null>(null)
+
+  // EQB19.1b · El aviso de «recién creado» se guarda como clave y se dice según la modalidad.
+  const avisoVisible = aviso === T.nuevo ? (!planCargado ? null : particular ? T.nuevoParticular : v(aviso)) : aviso
+
+  // EQB27.2 · Sin nadie todavía, lo primero es pasar el link: es el primario y lo demás acompaña.
+  const sinAlumnos = grupo.estado === 'open' && Boolean(informe) && alumnos.length + invitados === 0
+  // EQB28.2 · Con un link que no recibe no se ofrece copiarlo. A los invitados por nombre sí los deja entrar.
+  const sinLink = grupo.estado === 'open' ? queRecibe : null
+  const ofrecerElLink = !(sinLink && alumnos.length + invitados === 0)
+
   // El link y los botones de copiar y regenerar: abajo del título para un curso, arriba de todo para el particular.
+  // EQB22.2 · Sin el dominio todavía, ocupa su lugar pero no se ve ni se toca.
   const filaDelLink = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={cn('flex flex-wrap items-center gap-2', !origen && 'invisible')}>
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
-        variante="secundario"
-        aria-label={copiado ? undefined : MIS_GRUPOS.copiarLink(grupo.nombre)}
+        variante={sinAlumnos && !sinLink ? 'principal' : 'secundario'}
+        aria-label={copiado ? undefined : particular ? MIS_GRUPOS.particular.copiarLink(grupo.nombre) : plan?.plan.modalidad === 'curso' ? MIS_GRUPOS.copiarLinkCurso(grupo.nombre) : MIS_GRUPOS.copiarLink(grupo.nombre)}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(link)
@@ -225,138 +266,161 @@ export function PaginaDelGrupo({
     </div>
   )
 
+  const linkDelParticular = planCargado && particular && (
+    <div className="flex flex-col gap-2">
+      <h2 className="titulo-m text-texto">{MIS_GRUPOS.particular.titulo}</h2>
+      {filaDelLink}
+      <p className="cuerpo-s max-w-prose text-texto-suave">{MIS_GRUPOS.particular.explicacion(grupo.codigo)}</p>
+    </div>
+  )
+
+  const botonesDeLaCabecera = (
+    <div className="flex shrink-0 flex-wrap gap-2">
+      {/* AS6: el botón principal según el momento. Sin diagnósticos, «Armar diagnóstico»; con alguno, «Mandar tarea». */}
+      {grupo.estado === 'open' && !diagnosticos && <div aria-hidden="true" className="min-h-11 w-40" />}
+      {botonesDelGrupo({
+        abierto: grupo.estado === 'open',
+        cargado: Boolean(diagnosticos),
+        puedeArmarDiagnostico: Boolean(diagnosticos?.disponible && diagnosticos.grupo),
+        cantidadDeDiagnosticos: listaDeDiagnosticos.length,
+      }).map(({ accion, principal }) =>
+        accion === 'armar' ? (
+          // EQB26.1 · Con «Quién hizo» primero, armar un diagnóstico no es la acción del momento.
+          <Boton key="armar" variante={principal && !quienHizoPrimero && !sinAlumnos ? 'principal' : 'secundario'} onClick={() => setArmando(true)}>
+            <ClipboardCheck aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+            {MIS_GRUPOS.armar}
+          </Boton>
+        ) : (
+          <Boton key="mandar" variante={principal && !sinAlumnos ? 'principal' : 'secundario'} onClick={() => setMandando(true)}>
+            <Send aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+            {T.mandarTarea}
+          </Boton>
+        ),
+      )}
+      {planCargado && grupo.estado === 'closed' && (
+        <Boton variante="secundario" disabled={ocupado} onClick={() => void cambiarEstado('open')}>
+          {particular ? T.reabrirParticular : v(T.reabrir)}
+        </Boton>
+      )}
+      {/* AG: lo de uso poco frecuente va en «Más» para que Armar, Mandar tarea y Copiar link entren en 390 px. */}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Boton ref={masRef} variante="icono" aria-label={!planCargado ? T.sinModalidad.mas : particular ? T.masParticular : v(T.mas)} aria-disabled={ocupado || undefined} className="aria-disabled:opacity-60">
+            <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+          </Boton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64 rounded-lg border-borde-fuerte p-2">
+          {/* O9: el informe para imprimir lleva el orden y el filtro de la planilla. */}
+          <DropdownMenuItem asChild className={ITEM_DEL_MENU}>
+            <Link href={`/teacher/grupos/${grupo.id}/imprimir${consultaDePlanilla ? `?${consultaDePlanilla}` : ''}`}>
+              <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+              {INFORME_IMPRESO.boton}
+            </Link>
+          </DropdownMenuItem>
+          {planCargado && grupo.estado === 'open' && (
+            <>
+              <DropdownMenuItem className={ITEM_DEL_MENU} disabled={ocupado} onSelect={() => setRegenerando(true)}>
+                <RefreshCw aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                {T.regenerarCodigo}
+              </DropdownMenuItem>
+              <DropdownMenuItem className={ITEM_DEL_MENU} disabled={ocupado} onSelect={() => setCerrando(true)}>
+                <Lock aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                {particular ? MIS_GRUPOS.particular.cerrar : v(MIS_GRUPOS.cerrar)}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+
   return (
+    <TextoDeEspera.Provider value={particular ? CARGANDO.grupoParticular : v(CARGANDO.grupo)}>
+    <TextoSinAlumnosDelReparto.Provider value={textoSinAlumnosDelReparto(particular, v)}>
     <div className="flex min-w-0 max-w-full flex-col gap-4 overflow-x-clip">
       {/* AG2: miga «Grupos > [Grupo]» (en particular, «Tu link para alumnos > [Grupo]»). */}
       <Migas
         migas={[
           {
-            etiqueta: particular ? MIGAS.link : MIGAS.grupos,
+            etiqueta: !planCargado ? MIGAS.sinModalidad : particular ? MIGAS.link : MIGAS.grupos,
             href: '/teacher?seccion=alumnos&vista=grupos',
           },
           { etiqueta: grupo.nombre, href: null },
         ]}
       />
 
-      <header className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6">
+      <header className="flex scroll-mt-24 flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6">
         {/* Hasta saber la modalidad no se pinta ni el link de curso ni el del particular: sin parpadeo. */}
         {!planCargado && <div aria-hidden="true" className="min-h-11" />}
-        {planCargado && particular && (
-          <div className="flex flex-col gap-2">
-            <h2 className="titulo-m text-texto">{MIS_GRUPOS.particular.titulo}</h2>
-            {filaDelLink}
-            <p className="cuerpo-s max-w-prose text-texto-suave">{MIS_GRUPOS.particular.explicacion(grupo.codigo)}</p>
-          </div>
-        )}
+        {!quienHizoPrimero && linkDelParticular}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <p className="nota text-texto-suave">{grupo.materia}</p>
+            {/* EQB24.1 · Con el panel primero, no se repite la materia si es el nombre del grupo. */}
+            {!(quienHizoPrimero && grupo.materia === grupo.nombre) && <p className="nota text-texto-suave">{grupo.materia}</p>}
             <div className="flex items-center gap-1">
               <h1 className="titulo-l break-words text-texto">{grupo.nombre}</h1>
               <ComoFunciona guia="grupos-y-alumnos" soloIcono />
             </div>
             <p className="nota mt-1 text-texto-suave">
-              {T.codigo(grupo.codigo)} · {T.alumnos(alumnos.length + invitados)}
+              {/* EQB28.2b · Sin recibir y sin nadie, el código tampoco sirve para entrar. */}
+              {ofrecerElLink && `${T.codigo(grupo.codigo)}${error && !informe ? '' : ' · '}`}
+              {/* EQB33.3 · Sin el informe todavía no se sabe cuántos son: no se dice «0». Si falló, no se dice nada. */}
+              {informe ? T.alumnos(alumnos.length + invitados) : error ? null : T.alumnosSinDato}
               {/* AU6c · Si ninguno entró, la planilla ya dice «Todavía no entró ningún alumno»: no se repite al lado del total. */}
               {invitados > 0 && alumnos.length > 0 && ` (${CONTADORES.invitadosSinEntrar(invitados)})`}
             </p>
-            {grupo.estado === 'closed' && <p className="nota mt-1 font-semibold text-flojo">{v(T.cerrado)}</p>}
+            {planCargado && grupo.estado === 'closed' && <p className="nota mt-1 font-semibold text-flojo">{particular ? T.cerradoParticular : v(T.cerrado)}</p>}
           </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {/* AS6: el botón principal según el momento. Sin diagnósticos, «Armar diagnóstico»; con alguno, «Mandar tarea». */}
-            {grupo.estado === 'open' && !diagnosticos && <div aria-hidden="true" className="min-h-11 w-40" />}
-            {botonesDelGrupo({
-              abierto: grupo.estado === 'open',
-              cargado: Boolean(diagnosticos),
-              puedeArmarDiagnostico: Boolean(diagnosticos?.disponible && diagnosticos.grupo),
-              cantidadDeDiagnosticos: listaDeDiagnosticos.length,
-            }).map(({ accion, principal }) =>
-              accion === 'armar' ? (
-                <Boton key="armar" variante={principal ? 'principal' : 'secundario'} onClick={() => setArmando(true)}>
-                  <ClipboardCheck aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                  {MIS_GRUPOS.armar}
-                </Boton>
-              ) : (
-                <Boton key="mandar" variante={principal ? 'principal' : 'secundario'} onClick={() => setMandando(true)}>
-                  <Send aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                  {T.mandarTarea}
-                </Boton>
-              ),
-            )}
-            {grupo.estado === 'closed' && (
-              <Boton variante="secundario" disabled={ocupado} onClick={() => void cambiarEstado('open')}>
-                {v(T.reabrir)}
-              </Boton>
-            )}
-            {/* AG: lo de uso poco frecuente va en «Más» para que Armar, Mandar tarea y Copiar link entren en 390 px. */}
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Boton ref={masRef} variante="icono" aria-label={v(T.mas)} aria-disabled={ocupado || undefined} className="aria-disabled:opacity-60">
-                  <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                </Boton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64 rounded-lg border-borde-fuerte p-2">
-                {/* O9: el informe para imprimir lleva el orden y el filtro de la planilla. */}
-                <DropdownMenuItem asChild className={ITEM_DEL_MENU}>
-                  <Link href={`/teacher/grupos/${grupo.id}/imprimir${consultaDePlanilla ? `?${consultaDePlanilla}` : ''}`}>
-                    <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                    {INFORME_IMPRESO.boton}
-                  </Link>
-                </DropdownMenuItem>
-                {grupo.estado === 'open' && (
-                  <>
-                    <DropdownMenuItem className={ITEM_DEL_MENU} disabled={ocupado} onSelect={() => setRegenerando(true)}>
-                      <RefreshCw aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                      {T.regenerarCodigo}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className={ITEM_DEL_MENU} disabled={ocupado} onSelect={() => setCerrando(true)}>
-                      <Lock aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                      {v(MIS_GRUPOS.cerrar)}
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          {!quienHizoPrimero && botonesDeLaCabecera}
         </div>
 
-        {planCargado && !particular && filaDelLink}
+        {quienHizoPrimero && (
+          <>
+            <div ref={setHueco} className="min-w-0" data-hueco-de-quien-hizo="" />
+            {linkDelParticular}
+            {botonesDeLaCabecera}
+          </>
+        )}
+
+        {planCargado && !particular && ofrecerElLink && filaDelLink}
+        {planCargado && !particular && sinLink && <AvisoSinLink cursoQueRecibe={sinLink} vocabulario={v} conInvitados={alumnos.length + invitados > 0} />}
 
         {/* LS118: el aviso (incluidos los errores, que siguen por `status`) entra en una región ya montada. */}
-        <Anuncio texto={aviso && (aviso === T.nuevo ? v(aviso) : aviso)} />
-        {aviso && (
+        <Anuncio texto={avisoVisible} />
+        {avisoVisible && (
           <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" aria-hidden="true">
-            {aviso === T.nuevo ? v(aviso) : aviso}
+            {avisoVisible}
           </p>
         )}
-        {fila && <AvisoDeInvitados nuevos={fila.new_guests_today} tope={fila.guest_join_limit} />}
+        {planCargado && fila && <AvisoDeInvitados nuevos={fila.new_guests_today} tope={fila.guest_join_limit} particular={particular} vocabulario={v} />}
         {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» (nada si no hay pares o falta la 075). */}
         <EntroDeNuevo classroomId={grupo.id} />
       </header>
 
       {/* M6: lo que reportaron los alumnos en las tareas de este grupo. */}
-      <ReportesDelGrupo grupoId={grupo.id} />
+      {planCargado && <ReportesDelGrupo grupoId={grupo.id} particular={particular} vocabulario={v} />}
 
       {informe?.summary && (
-        <Desplazable className="-mx-4 px-4 sm:mx-0 sm:px-0" etiqueta={T.resumen.regionAria}>
-        <dl className="flex gap-3 sm:grid sm:grid-cols-5">
+        <Desplazable className="-mx-4 px-4 sm:mx-0 sm:px-0" etiqueta={particular ? T.resumen.regionAriaParticular : v(T.resumen.regionAria)}>
+        <dl className={cn('flex gap-3 sm:grid', informe.summary.groupAverage === null ? 'sm:grid-cols-4' : 'sm:grid-cols-5')}>
           {([
             [String(informe.summary.studentCount + invitados), T.resumen.alumnos],
-            [informe.summary.groupAverage === null ? '—' : <NotaConEscala nota={informe.summary.groupAverage} />, T.resumen.promedio],
+            // EQB24.1 · Sin nota todavía no hay tarjeta.
+            ...(informe.summary.groupAverage === null ? [] : [[<NotaConEscala key="nota" nota={informe.summary.groupAverage} />, particular ? T.resumen.promedioParticular : v(T.resumen.promedio)]]),
             [String(informe.summary.tareasEntregadas ?? 0), T.resumen.resueltos],
             [String(informe.summary.ejerciciosPractica ?? 0), T.resumen.practica],
             [String(informe.summary.inactiveCount), T.resumen.sinActividad],
-          ] as [ReactNode, string][]).map(([valor, etiqueta], i) => (
+          ] as [ReactNode, string][]).map(([valor, etiqueta]) => (
             <div
               key={etiqueta}
               className={cn(
                 'min-w-28 shrink-0 rounded-lg border border-borde bg-superficie-tarjeta p-3 sm:min-w-0',
-                i === 4 && informe.summary!.inactiveCount > 0 && 'border-flojo bg-flojo-fondo',
+                etiqueta === T.resumen.sinActividad && informe.summary!.inactiveCount > 0 && 'border-flojo bg-flojo-fondo',
               )}
             >
               <dd className="titulo-m tabular-nums text-texto">{valor}</dd>
               {/* O17: sobre el fondo de "flojo" el gris suave no llega al contraste AA. */}
-              <dt className={cn('nota', i === 4 && informe.summary!.inactiveCount > 0 ? 'text-texto' : 'text-texto-suave')}>
+              <dt className={cn('nota', etiqueta === T.resumen.sinActividad && informe.summary!.inactiveCount > 0 ? 'text-texto' : 'text-texto-suave')}>
                 {etiqueta}
               </dt>
             </div>
@@ -366,7 +430,7 @@ export function PaginaDelGrupo({
       )}
 
       <Desplazable className="-mx-4 border-b border-borde px-4 sm:mx-0 sm:px-0">
-        <nav ref={pestanasRef} aria-label={T.pestanas.etiqueta} className="flex gap-1">
+        <nav ref={pestanasRef} aria-label={!planCargado ? T.sinModalidad.pestanas : particular ? T.pestanas.etiquetaParticular : v(T.pestanas.etiqueta)} className="flex gap-1">
           {PESTANAS_DEL_GRUPO.filter((p) => p !== 'practica' || hayPractica).map((p) => (
             <Link
               key={p}
@@ -380,7 +444,7 @@ export function PaginaDelGrupo({
                 mostrada === p ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
               )}
             >
-              {T.pestanas[p](cantidades[p])}
+              {(p === 'diagnosticos' ? diagnosticos : informe) ? T.pestanas[p](cantidades[p]) : T.pestanasSinDato[p]}
             </Link>
           ))}
         </nav>
@@ -388,12 +452,12 @@ export function PaginaDelGrupo({
 
       {error && !informe ? (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta">
-          <CargaFallida que={v(T.queCargamos)} detalle={error} onReintentar={leerInforme} />
+          <CargaFallida que={!planCargado ? T.sinModalidad.queCargamos : particular ? T.queCargamosParticular : v(T.queCargamos)} detalle={error} onReintentar={leerInforme} />
         </div>
       ) : !informe ? (
         <div className="min-h-[24rem]" aria-busy="true">
           <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-            <Cargando /> {v(T.cargando)}
+            <Cargando /> {!planCargado ? T.sinModalidad.cargando : particular ? T.cargandoParticular : v(T.cargando)}
           </p>
         </div>
       ) : mostrada === 'alumnos' ? (
@@ -402,31 +466,46 @@ export function PaginaDelGrupo({
           nombreDelGrupo={grupo.nombre}
           codigo={grupo.codigo}
           alumnos={alumnos}
+          invitados={informe.invitados}
+          tareas={informe.assignments}
           cerrado={grupo.estado === 'closed'}
           otrosGrupos={otros}
           alCambiar={releerTodo}
+          particular={particular}
+          vocabulario={v}
+          permiteSueltos={planCargado ? plan?.plan.permiteIndividual !== false : null}
+          sinLink={!particular && Boolean(sinLink)}
         />
       ) : mostrada === 'tareas' ? (
         <TareasDelGrupo
           grupoId={grupo.id}
           codigo={grupo.codigo}
           materiaId={grupo.materiaId}
+          particular={particular}
+          vocabulario={v}
+          hayAlumnos={alumnos.length + invitados > 0}
           tareas={informe.assignments}
           alCambiar={releerTodo}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
           cerrado={grupo.estado === 'closed'}
+          mandarSecundario={sinAlumnos}
+          huecoDeQuienHizo={quienHizoPrimero ? hueco : undefined}
         />
       ) : mostrada === 'practica' ? (
         temasDePractica.estado ? <TemasDePractica grupoId={grupo.id} lectura={temasDePractica} /> : cargandoLaPestana()
       ) : mostrada === 'temas' ? (
         <TemasDelGrupo
           temas={informe.topics}
+          particular={particular}
+          vocabulario={v}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
           cerrado={grupo.estado === 'closed'}
         />
       ) : (
         <DiagnosticosDelGrupo
           grupoId={grupo.id}
+          particular={particular}
+          vocabulario={v}
           diagnosticos={listaDeDiagnosticos}
           cargando={diagnosticos === null}
           alCambiar={() => void leerDiagnosticos()}
@@ -442,6 +521,7 @@ export function PaginaDelGrupo({
       <ConfirmarCerrarGrupo
         nombre={cerrando ? grupo.nombre : null}
         vocabulario={v}
+        particular={particular}
         ocupado={ocupado}
         alCerrarFoco={devolverFoco}
         alCancelar={() => setCerrando(false)}
@@ -452,7 +532,7 @@ export function PaginaDelGrupo({
       />
 
       {/* AG8: opción secundaria, al pie. Sin la migración 055 no se dibuja. */}
-      <PracticaDeInvitados grupoId={grupo.id} />
+      {planCargado && <PracticaDeInvitados grupoId={grupo.id} particular={particular} vocabulario={v} />}
 
       {diagnosticos?.grupo && armando && (
         <ArmarDiagnostico
@@ -466,10 +546,12 @@ export function PaginaDelGrupo({
           unidades={diagnosticos.grupo.unidades}
           temasDificiles={[]}
           alTerminar={leerDiagnosticos}
+          particular={particular}
+          vocabulario={v}
         />
       )}
 
-      {mandando && (
+      {mandarMontado && (
         <MandarTareaAlGrupo
           abierto={mandando}
           onCambiar={setMandando}
@@ -481,8 +563,8 @@ export function PaginaDelGrupo({
 
       <Dialog open={regenerando} onOpenChange={setRegenerando}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]" onCloseAutoFocus={devolverFoco}>
-          <DialogTitle className="text-texto">{v(T.regenerarDialogo.titulo)}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{v(T.regenerarDialogo.detalle)}</DialogDescription>
+          <DialogTitle className="text-texto">{particular ? T.regenerarDialogo.tituloParticular : v(T.regenerarDialogo.titulo)}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{particular ? T.regenerarDialogo.detalleParticular : v(T.regenerarDialogo.detalle)}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" onClick={() => setRegenerando(false)}>
               {T.regenerarDialogo.cancelar}
@@ -495,5 +577,7 @@ export function PaginaDelGrupo({
         </DialogContent>
       </Dialog>
     </div>
+    </TextoSinAlumnosDelReparto.Provider>
+    </TextoDeEspera.Provider>
   )
 }

@@ -102,7 +102,7 @@ describe('corregir respuestas · confirmar una corrección (sale de la lista)', 
         <Correcciones inicial={[ensayo(1), ensayo(2)]} />
       </main>,
     )
-    const [primera] = screen.getAllByRole('button', { name: 'Confirmar y mostrar al alumno' })
+    const [primera] = screen.getAllByRole('button', { name: 'Confirmar y pasar al siguiente' })
     primera.focus()
     await act(async () => {
       fireEvent.click(primera)

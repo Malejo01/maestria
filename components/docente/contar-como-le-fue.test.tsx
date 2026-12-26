@@ -7,7 +7,7 @@ import { MENSAJES_WHATSAPP } from '@/lib/textos'
 
 afterEach(cleanup)
 const D = MENSAJES_WHATSAPP.dialogo
-const MENSAJE = 'Hola Lu, hiciste la tarea de Matemática: acertaste 5 de 10. Seguimos practicando.'
+const MENSAJE = 'Hola Lu, hiciste la tarea «Matemática»: tu mejor nota fue 8,0 de 10. Muy bien, seguí así.'
 
 describe('ContarComoLeFue (BM2b)', () => {
   it('el botón abre un diálogo con el mensaje editable; no abre WhatsApp todavía', async () => {

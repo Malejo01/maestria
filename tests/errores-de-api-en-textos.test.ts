@@ -55,9 +55,6 @@ export function textosEscritosEnLaRuta(texto: string, nombre = 'x.ts'): { linea:
 const PLANTILLA = 'Plantilla con un dato adentro (un largo máximo o un número de pregunta): pasarla a una función de textos cambia la forma de ERRORES_API, que los otros chequeos recorren como cadenas. Va en otro ítem'
 const EXCEPCIONES: Record<string, { cuantas: number; motivo: string }> = {
   'app/api/teacher/alumnos/[userId]/route.ts': { cuantas: 1, motivo: PLANTILLA },
-  'app/api/teacher/classrooms/route.ts': { cuantas: 1, motivo: `${PLANTILLA}. Además dice «aula» (vocabulario: grupo): redacción para Mauro` },
-  'app/api/teacher/classrooms/[id]/route.ts': { cuantas: 1, motivo: `${PLANTILLA}. Además dice «aula» (vocabulario: grupo): redacción para Mauro` },
-  'app/api/teacher/quizzes/[id]/regenerate-question/route.ts': { cuantas: 1, motivo: `${PLANTILLA}. Además dice «cuestionario» (vocabulario: tarea)` },
 }
 
 describe('el detector', () => {

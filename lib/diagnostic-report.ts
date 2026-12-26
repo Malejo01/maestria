@@ -24,6 +24,9 @@
  */
 
 import { temaDelPrograma } from '@/lib/a-reforzar'
+import { DIAGNOSTICO } from '@/lib/textos'
+
+const T = DIAGNOSTICO.lectura
 
 /** Día del diagnóstico. Los intentos de esa fecha tienen `classroom_id` NULL. */
 export const DIAGNOSTIC_DATE = '2026-08-10'
@@ -47,11 +50,7 @@ export const CHANCE_FLOOR: Record<ReliableQuestionType, number> = {
   numeric: 0,
 }
 
-export const QUESTION_TYPE_LABEL: Record<ReliableQuestionType, string> = {
-  multiple_choice: 'Múltiple choice',
-  true_false: 'Verdadero / Falso',
-  numeric: 'Numérica',
-}
+export const QUESTION_TYPE_LABEL: Record<ReliableQuestionType, string> = T.tipoDePregunta
 
 /**
  * Cómo se relaciona cada unidad del diagnóstico con el programa de la materia.
@@ -70,22 +69,19 @@ export interface ProgramLink {
 export const DIAGNOSTIC_UNIT_PROGRAM_MAP: Record<string, ProgramLink> = {
   'Números y Operaciones': {
     programUnit: 'Unidad 3 — Álgebra y Ecuaciones para Sistemas de Información',
-    rationale:
-      'Números reales y sus propiedades son la base sobre la que se apoya el álgebra de la Unidad 3.',
+    rationale: T.motivo.numerosYOperaciones,
   },
   'Álgebra y Funciones': {
     programUnit: 'Unidad 5 — Funciones y Modelización Matemática',
-    rationale: 'Función, dominio, imagen y tipos de función se retoman y extienden en la Unidad 5.',
+    rationale: T.motivo.algebraYFunciones,
   },
   'Geometría y Medida': {
     programUnit: null,
-    rationale:
-      'Cónicas y geometría analítica no forman parte del programa de la carrera. No se va a dictar.',
+    rationale: T.motivo.geometriaYMedida,
   },
   'Probabilidad y Estadística': {
     programUnit: null,
-    rationale:
-      'Combinatoria y probabilidad no forman parte del programa de la carrera. No se va a dictar.',
+    rationale: T.motivo.probabilidadYEstadistica,
   },
 }
 
@@ -99,7 +95,7 @@ export function programLinkFor(unit: string): ProgramLink {
   return (
     DIAGNOSTIC_UNIT_PROGRAM_MAP[unit] ?? {
       programUnit: null,
-      rationale: 'Esta unidad no está mapeada contra el programa de la carrera.',
+      rationale: T.motivo.sinMapear,
     }
   )
 }
@@ -151,13 +147,7 @@ export function chanceVerdict(type: ReliableQuestionType, tally: TypeTally): Cha
   return 'azar'
 }
 
-export const CHANCE_VERDICT_LABEL: Record<ChanceVerdict, string> = {
-  sin_datos: 'Sin datos',
-  sin_piso: 'Sin piso de azar',
-  azar: 'Indistinguible del azar',
-  sobre_azar: 'Por encima del azar',
-  bajo_azar: 'Por debajo del azar',
-}
+export const CHANCE_VERDICT_LABEL: Record<ChanceVerdict, string> = T.veredicto
 
 /**
  * Reparto del curso en una unidad. Sirve para decidir estrategia: un tema donde
@@ -218,12 +208,7 @@ export function suggestStrategy(dispersion: Dispersion | null): TeachingStrategy
   return 'frontal'
 }
 
-export const STRATEGY_LABEL: Record<TeachingStrategy, string> = {
-  pares: 'Trabajo entre pares — hay alumnos que pueden explicar',
-  frontal: 'Re-enseñanza frontal — casi nadie llega al 60%',
-  repaso_puntual: 'Repaso puntual — el curso lo tiene',
-  sin_datos: 'Sin datos suficientes',
-}
+export const STRATEGY_LABEL: Record<TeachingStrategy, string> = T.estrategia
 
 /** O6: un programa para leer el diagnóstico (de `teacher_programs` o `curriculum`). */
 export interface ProgramaParaVincular {
@@ -250,18 +235,14 @@ export function vinculoConPrograma(unidad: string, temasDeLaUnidad: readonly str
   if (!mejor) {
     return {
       programUnit: null,
-      rationale: `Los temas de esta unidad no aparecen en el programa de ${programa.materia}. No hace falta nivelarlos para la materia.`,
+      rationale: T.motivo.sinTemasEnComun(programa.materia),
     }
   }
   if (mejor.mismoNombre && mejor.comunes === 0) {
-    return { programUnit: mejor.nombre, rationale: `El programa de ${programa.materia} tiene una unidad con el mismo nombre.` }
+    return { programUnit: mejor.nombre, rationale: T.motivo.mismoNombre(programa.materia) }
   }
-  const total = temasDeLaUnidad.length
   return {
     programUnit: mejor.nombre,
-    rationale:
-      mejor.comunes === 1
-        ? `1 de los ${total} temas de esta unidad está en ${mejor.nombre}.`
-        : `${mejor.comunes} de los ${total} temas de esta unidad están en ${mejor.nombre}.`,
+    rationale: T.motivo.temasEnComun(mejor.comunes, temasDeLaUnidad.length, mejor.nombre),
   }
 }

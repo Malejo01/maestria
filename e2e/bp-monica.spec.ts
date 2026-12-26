@@ -96,11 +96,11 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
     const tarjeta = page
       .locator('div')
       .filter({ has: page.getByText(MATERIA, { exact: true }) })
-      .filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) })
+      .filter({ has: page.getByRole('button', { name: 'Crear tarea' }) })
       .last()
-    await tarjeta.getByRole('button', { name: 'Crear cuestionario' }).click()
+    await tarjeta.getByRole('button', { name: 'Crear tarea' }).click()
     await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
-    await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+    await page.getByRole('button', { name: /^Generar la tarea/ }).click()
     await page.getByRole('radio', { name: MODO_PRACTICO }).click()
     // BO4 · El primer toque sobre otro tipo reemplaza al de defecto (Opción múltiple); el segundo suma; el tercero quita. Termina como empezó.
     await page.getByRole('button', { name: 'Cambiar', exact: true }).click()
@@ -119,7 +119,7 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
     await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill(String(CANTIDAD))
     t = Date.now()
     await page.getByRole('button', { name: new RegExp(`^Generar ${CANTIDAD} preguntas`) }).click()
-    await expect(page.getByRole('heading', { name: /^Revisá tu cuestionario/ })).toBeVisible({ timeout: 300_000 })
+    await expect(page.getByRole('heading', { name: /^Revisá y aprobá/ })).toBeVisible({ timeout: 300_000 })
     const guardar = page.getByRole('button', { name: 'Listo: guardar' })
     await expect(guardar).toBeEnabled({ timeout: 300_000 })
     medidas.segundosDeLaGeneracion = segundos(t)
@@ -282,7 +282,7 @@ test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async (
     await page.goto('/teacher')
     await expect(page.getByText('1 respuesta corta para revisar.')).toBeVisible({ timeout: 60_000 })
     await foto('07-hoy-avisa-cortas')
-    await page.getByRole('link', { name: 'Revisar la respuesta corta que corrigió la IA' }).or(page.getByRole('button', { name: 'Revisar la respuesta corta que corrigió la IA' })).first().click()
+    await page.getByRole('link', { name: 'Revisar cortas: 1 respuesta que corrigió la IA' }).or(page.getByRole('button', { name: 'Revisar cortas: 1 respuesta que corrigió la IA' })).first().click()
     await page.waitForURL(/\/teacher\/correcciones/, { timeout: 60_000 })
 
     // ── 2 · La tarjeta: lo que escribió, lo que dijo la IA y su motivo ──────
@@ -299,7 +299,7 @@ test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async (
     await expect(tarjeta).toContainText('la Revolución de Mayo fue en 1810')
     await page.screenshot({ path: carpetaDeCapturas('bp/monica/08-corregir-cortas-1280.png') })
     await page.setViewportSize({ width: VIEWPORT.width, height: VIEWPORT.height })
-    await tarjeta.getByRole('radio', { name: 'Parcial' }).check()
+    await tarjeta.getByRole('radio', { name: /^Parcial/ }).check()
     await tarjeta.getByRole('textbox', { name: /Nota para el alumno/ }).fill(NOTA_BO3)
     await tarjeta.getByRole('button', { name: 'Guardar revisión' }).click()
     // CE3 · El aviso cuelga de la sección (la tarjeta pasa a «Ya revisadas», plegada).

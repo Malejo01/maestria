@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { renderToString } from 'react-dom/server'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EstaSemana } from './esta-semana'
+import { fechaParaMensaje } from '@/lib/compartir-tarea'
+import { horaAR } from '@/lib/fecha-ar'
 import { EVENTO_VER_DETALLE_SEMANA } from './use-esta-semana'
-import { ESTA_SEMANA } from '@/lib/textos'
+import { COMPARTIR_TAREA, ESTA_SEMANA, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
+import type { LecturaDeLaSemana } from './use-esta-semana'
 
 /** AG4 · «Esta semana» nunca queda en blanco: sin alumnos y con la lectura caída dice qué es y qué hacer. */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -68,7 +72,7 @@ describe('EstaSemana — estados vacíos (AG4)', () => {
     expect(screen.getAllByText(ESTA_SEMANA.noPractico)).toHaveLength(1)
   })
 
-  it('«Ver quién» (del inicio) abre el detalle plegado', async () => {
+  it('«Ver quién no practicó» (del inicio) abre el detalle plegado', async () => {
     const datos = {
       resumen: { total: 1, practicaron: 0, nadie: false, frase: 'Frase', filas: [{ nombre: 'Ana', intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, porcentajePractica: null, notaDeTareas: null }] },
       ultimaTarea: null,
@@ -141,12 +145,12 @@ describe('AT2 · Particulares y Cursos', () => {
     expect(screen.queryByText('Beto de Curso')).toBeNull()
   })
 
-  it('Cursos: una fila «3.º B · 12 entregaron · 18 no» con «Ver quién» (a la tarea del grupo) y «Recordarles» por WhatsApp', async () => {
+  it('Cursos: una fila «3.º B · 12 de 30 entregaron» con «Ver quién» (a la tarea del grupo) y «Recordarles» por WhatsApp', async () => {
     leer([particular, deCurso])
     render(<EstaSemana />)
     await userEvent.click(await screen.findByRole('tab', { name: /^Cursos/ }))
-    expect(screen.getByText('3.º B · 12 entregaron · 18 no')).toBeTruthy()
-    expect(screen.getByRole('link', { name: ESTA_SEMANA.cursos.verQuienDe('3.º B') }).getAttribute('href')).toBe('/teacher/grupos/4?faltan=7&pesta%C3%B1a=tareas')
+    expect(screen.getByText('3.º B · 12 de 30 entregaron')).toBeTruthy()
+    expect(screen.getByRole('link', { name: ETIQUETAS_ACCESIBLES.conContexto(ESTA_SEMANA.cursos.verQuien, '3.º B') }).getAttribute('href')).toBe('/teacher/grupos/4?faltan=7&pesta%C3%B1a=tareas')
     const whatsapp = screen.getByRole('link', { name: new RegExp(ESTA_SEMANA.cursos.recordarles) })
     const href = decodeURIComponent(whatsapp.getAttribute('href') ?? '')
     expect(href).toContain('https://wa.me/')
@@ -170,7 +174,7 @@ describe('AT2 · Particulares y Cursos', () => {
   it('sólo cursos: sin pestañas, la fila de cada curso', async () => {
     leer([deCurso])
     render(<EstaSemana />)
-    expect(await screen.findByText('3.º B · 12 entregaron · 18 no')).toBeTruthy()
+    expect(await screen.findByText('3.º B · 12 de 30 entregaron')).toBeTruthy()
     expect(screen.queryByRole('tablist')).toBeNull()
   })
 
@@ -179,20 +183,20 @@ describe('AT2 · Particulares y Cursos', () => {
     render(<EstaSemana />)
     await screen.findByText('Lucía Particular')
     expect(screen.queryByRole('tablist')).toBeNull()
-    expect(screen.queryByText('3.º B · 12 entregaron · 18 no')).toBeNull()
+    expect(screen.queryByText('3.º B · 12 de 30 entregaron')).toBeNull()
   })
 
   it('un curso sin tarea a la vista lo dice, sin números ni botones', async () => {
     leer([deCurso], [{ ...curso, tarea: null, entregaron: 0, noEntregaron: 0, faltan: [] }])
     render(<EstaSemana />)
     expect(await screen.findByText(ESTA_SEMANA.cursos.sinTarea('3.º B'))).toBeTruthy()
-    expect(screen.queryByRole('link', { name: ESTA_SEMANA.cursos.verQuienDe('3.º B') })).toBeNull()
+    expect(screen.queryByRole('link', { name: ETIQUETAS_ACCESIBLES.conContexto(ESTA_SEMANA.cursos.verQuien, '3.º B') })).toBeNull()
   })
 
   it('si todos entregaron, no ofrece «Recordarles»', async () => {
     leer([deCurso], [{ ...curso, entregaron: 5, noEntregaron: 0, faltan: [] }])
     render(<EstaSemana />)
-    await screen.findByText('3.º B · 5 entregaron · 0 no')
+    await screen.findByText('3.º B · 5 de 5 entregaron')
     expect(screen.queryByRole('link', { name: new RegExp(ESTA_SEMANA.cursos.recordarles) })).toBeNull()
   })
 })
@@ -230,5 +234,96 @@ describe('LS153 · «nadie practicó»: la acción cambia según hayan entrado o
     expect(await screen.findByText('Nadie practicó todavía: 1 de tus 2 alumnos todavía no entró.')).toBeTruthy()
     expect(screen.getByRole('link', { name: ESTA_SEMANA.verSuLink }).getAttribute('href')).toBe('/teacher/alumnos/invitacion/4')
     expect(screen.queryByRole('button', { name: ESTA_SEMANA.recordar })).toBeNull()
+  })
+})
+
+describe('EQB20.4 · el recordatorio de una tarea programada dice desde cuándo la ven', () => {
+  const fila = { intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null, nombre: 'Ana' }
+  const textoDelRecordatorio = async (desde: string | null) => {
+    const datos = {
+      resumen: { total: 1, practicaron: 0, nadie: true, frase: 'Frase', filas: [fila] },
+      ultimaTarea: { materia: 'Matemática', temas: ['Fracciones'], codigo: 'ABC234', hasta: null, desde, alumnos: [{ nombre: 'Ana' }] },
+      programaPendiente: null,
+      examenes: [],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+    render(<EstaSemana />)
+    const enlace = await screen.findByRole('link', { name: new RegExp(ESTA_SEMANA.abrirWhatsApp) })
+    return decodeURIComponent(enlace.getAttribute('href') ?? '')
+  }
+  const enDias = (n: number) => new Date(Date.now() + n * 86_400_000)
+
+  it('con apertura futura', async () => {
+    const desde = enDias(7)
+    expect(await textoDelRecordatorio(desde.toISOString())).toContain(COMPARTIR_TAREA.seAbre(fechaParaMensaje(desde), horaAR(desde)))
+  })
+
+  it('con apertura pasada no dice nada', async () => {
+    expect(await textoDelRecordatorio(enDias(-1).toISOString())).not.toContain('Se abre')
+  })
+
+  it('sin apertura no dice nada', async () => {
+    expect(await textoDelRecordatorio(null)).not.toContain('Se abre')
+  })
+})
+
+describe('EQB21.2 · «Esta semana» según la modalidad', () => {
+  const fila = { nombre: 'Ana', intentos: 1, ejercicios: 1, correctas: 1, calificadas: 1, temaMasFlojo: null, practico: true, activo: true, porcentajePractica: null, notaDeTareas: null }
+  const lectura = { datos: { resumen: { total: 1, practicaron: 1, nadie: false, frase: 'Frase', filas: [fila] }, ultimaTarea: null, programaPendiente: null, examenes: [] }, fallo: false, leer: async () => {} } as unknown as LecturaDeLaSemana
+
+  it('con curso dice «cursos», sin «grupos»', () => {
+    render(<EstaSemana lectura={lectura} modalidad="curso" />)
+    expect(screen.getByText('Los últimos 7 días en tus cursos.')).toBeTruthy()
+    expect(screen.queryByText(/grupos/)).toBeNull()
+  })
+
+  it('con particular habla de los alumnos', () => {
+    render(<EstaSemana lectura={lectura} modalidad="particular" />)
+    expect(screen.getByText(ESTA_SEMANA.detalleSinGrupos)).toBeTruthy()
+  })
+
+  it('sin modalidad queda como antes', () => {
+    render(<EstaSemana lectura={lectura} />)
+    expect(screen.getByText(ESTA_SEMANA.detalle)).toBeTruthy()
+  })
+})
+
+describe('EQB21.2 · el primer render no depende de window (hidratación)', () => {
+  const tarea = { id: 7, titulo: 'Fracciones', codigo: 'ABC234', hasta: null }
+  const curso = { grupoId: 4, nombre: '3.º B', entregaron: 1, noEntregaron: 2, faltan: ['Cami'], tarea }
+  const fila = { nombre: 'Beto', intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null }
+  const comun = { programaPendiente: null, examenes: [] }
+  const deCurso = { ...comun, resumen: { total: 1, practicaron: 0, nadie: false, frase: 'Frase', filas: [{ ...fila, soloParticular: false }] }, ultimaTarea: null, cursos: [curso] }
+  const nadie = {
+    ...comun,
+    resumen: { total: 1, practicaron: 0, nadie: true, frase: 'Frase', filas: [fila] },
+    ultimaTarea: { materia: 'Matemática', temas: ['Fracciones'], codigo: 'ABC234', hasta: null, desde: null, alumnos: [{ nombre: 'Beto' }] },
+  }
+  const elemento = (datos: unknown) => <EstaSemana lectura={{ datos, fallo: false, leer: async () => {} } as unknown as LecturaDeLaSemana} />
+
+  it.each([
+    ['«Recordarles» del curso', deCurso],
+    ['el recordatorio de «nadie practicó»', nadie],
+  ])('%s: mismo HTML con y sin window, y no se puede tocar sin el dominio', (_, datos) => {
+    const conWindow = renderToString(elemento(datos))
+    vi.stubGlobal('window', undefined)
+    const sinWindow = renderToString(elemento(datos))
+    vi.unstubAllGlobals()
+    expect(conWindow).toBe(sinWindow)
+    expect(conWindow).not.toContain(encodeURIComponent(window.location.origin))
+    const caja = document.createElement('div')
+    caja.innerHTML = conWindow
+    for (const enlace of caja.querySelectorAll('a[href^="https://wa.me/"]')) expect(enlace.closest('.invisible')).toBeTruthy()
+    expect(caja.querySelector('a[href^="https://wa.me/"]')).toBeTruthy()
+  })
+
+  it.each([
+    ['«Recordarles» del curso', deCurso],
+    ['el recordatorio de «nadie practicó»', nadie],
+  ])('%s: ya montado, el link lleva el dominio y se ve', (_, datos) => {
+    const { container } = render(elemento(datos))
+    const enlace = container.querySelector('a[href^="https://wa.me/"]')!
+    expect(decodeURIComponent(enlace.getAttribute('href')!)).toContain(`${window.location.origin}/aula/ABC234`)
+    expect(enlace.closest('.invisible')).toBeNull()
   })
 })

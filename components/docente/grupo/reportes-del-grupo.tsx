@@ -9,7 +9,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { numeroDePregunta } from '@/lib/reportes'
 import type { ReporteParaLeer } from '@/lib/reportes-server'
 import { rutaDeRevision } from '@/lib/tarea-docente'
-import { REPORTES_DEL_GRUPO as T } from '@/lib/textos'
+import { REPORTES_DEL_GRUPO as T, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 /**
@@ -17,7 +17,17 @@ import { cn } from '@/lib/utils'
  * este docente (sin resolver): el texto del reporte y la pregunta, con el link
  * para revisarla. No dice quién reportó. Sin reportes (o sin la 029), nada.
  */
-export function ReportesDelGrupo({ grupoId }: { grupoId: number }) {
+export function ReportesDelGrupo({
+  grupoId,
+  particular = false,
+  vocabulario = vocabularioDe(null),
+}: {
+  grupoId: number
+  /** EQB19.1 · Docente particular: «la materia» o «tus alumnos» en lugar de «grupo». */
+  particular?: boolean
+  /** EQB19.1 · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
+}) {
   const [reportes, setReportes] = useState<ReporteParaLeer[]>([])
   // AG · Plegado a una línea: el aviso avisa, el detalle se abre si hace falta.
   const [abierto, setAbierto] = useState(false)
@@ -34,9 +44,11 @@ export function ReportesDelGrupo({ grupoId }: { grupoId: number }) {
 
   if (reportes.length === 0) return null
 
+  const titulo = particular ? T.tituloParticular(reportes.length) : vocabulario(T.titulo(reportes.length))
+
   return (
     <section
-      aria-label={T.titulo(reportes.length)}
+      aria-label={titulo}
       className="flex flex-col gap-3 rounded-lg border border-flojo bg-flojo-fondo px-4 py-1"
     >
       <h2 className="cuerpo-s font-bold text-texto">
@@ -48,7 +60,7 @@ export function ReportesDelGrupo({ grupoId }: { grupoId: number }) {
           className="flex min-h-11 w-full items-center gap-2 text-left"
         >
           <MessageSquareWarning aria-hidden="true" className="size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
-          <span className="flex-1">{T.titulo(reportes.length)}</span>
+          <span className="flex-1">{titulo}</span>
           <ChevronDown aria-hidden="true" className={cn('size-5 shrink-0 text-texto transition-transform', abierto && 'rotate-180')} strokeWidth={TRAZO_ICONO} />
         </button>
       </h2>

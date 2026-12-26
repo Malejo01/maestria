@@ -74,7 +74,7 @@ export function PestanasDeTareas({
     )
 
   return (
-    <Desplazable className="-mx-4 border-b border-borde px-4 sm:mx-0 sm:px-0">
+    <Desplazable className="border-b border-borde">
       <nav aria-label={T.etiqueta} className="flex gap-1" data-pestanas-de-tareas>
         {ORDEN.map((p) =>
           alElegir && (p === 'guardadas' || p === 'armar') ? (

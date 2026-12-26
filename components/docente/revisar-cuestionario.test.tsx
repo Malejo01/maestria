@@ -27,19 +27,19 @@ function props(extra: Partial<RevisarCuestionarioProps> = {}): RevisarCuestionar
 }
 
 describe('RevisarCuestionario', () => {
-  it('dice «Revisá tu cuestionario (10)» y cada pregunta trae Editar, Rehacer y Borrar', () => {
+  it('dice «Revisá y aprobá (10)» y cada pregunta trae Aprobar, Editar, Rehacer y Quitar', () => {
     render(<RevisarCuestionario {...props()} />)
-    expect(screen.getByRole('heading', { name: 'Revisá tu cuestionario (10)' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Revisá y aprobá (10)' })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /^Editar la pregunta/ })).toHaveLength(3)
     expect(screen.getAllByRole('button', { name: /^Rehacer la pregunta/ })).toHaveLength(3)
-    expect(screen.getAllByRole('button', { name: /^Borrar la pregunta/ })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: /^Quitar la pregunta/ })).toHaveLength(3)
   })
 
   it('las acciones llaman con el id estable de la pregunta', () => {
     const p = props()
     render(<RevisarCuestionario {...p} />)
     fireEvent.click(screen.getByRole('button', { name: 'Rehacer la pregunta 2' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 3' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar la pregunta 3' }))
     expect(p.onRehacer).toHaveBeenCalledWith('q2')
     expect(p.onBorrar).toHaveBeenCalledWith('q3')
   })
@@ -78,7 +78,7 @@ describe('RevisarCuestionario', () => {
     expect(cortado.onCompletarFaltantes).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Guardar las 3 que llegaron' }))
     expect(cortado.onGuardar).toHaveBeenCalled()
-    expect(screen.getByRole('heading', { name: 'Revisá tu cuestionario (3 de 10)' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Revisá y aprobá (3 de 10)' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
     unmount()
 
@@ -97,9 +97,9 @@ describe('RevisarCuestionario', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(onReintentar).toHaveBeenCalled()
     expect(screen.getByRole('alert').textContent).not.toMatch(/borrador/)
-    // AS8: sin ninguna pregunta, nada de «Revisá tu cuestionario (10)», «0 preguntas» ni «Agregar otra».
+    // AS8: sin ninguna pregunta, nada de «Revisá y aprobá (10)», «0 preguntas» ni «Agregar otra».
     expect(screen.getByRole('alert').textContent).toBe('No pudimos armar las preguntas' + 'Se cortó la conexión con la IA. Tocá Reintentar y lo pedimos de nuevo.')
-    expect(screen.queryByRole('heading', { name: /Revisá tu cuestionario/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Revisá y aprobá/ })).toBeNull()
     expect(screen.queryByText('0 preguntas')).toBeNull()
     expect(screen.queryByRole('button', { name: '+ Agregar otra pregunta' })).toBeNull()
     unmount()
@@ -145,6 +145,20 @@ describe('RevisarCuestionario', () => {
     expect(document.documentElement.style.getPropertyValue('--alto-barra-de-accion')).not.toBe('')
   })
 
+  it('EQB19.3 · el pie fijo tiene solo el contador y la acción principal', () => {
+    render(<RevisarCuestionario {...props()} />)
+    const pie = document.querySelector('[data-pie-de-revision]')!
+    expect(pie.querySelector('[data-contador-revisadas]')).toBeTruthy()
+    expect(Array.from(pie.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Listo: guardar'])
+  })
+
+  it('EQB19.3b · guardada, en el pie fijo quedan «Mandar la tarea» y «Probarlo yo»; la pregunta va en el flujo', () => {
+    render(<RevisarCuestionario {...props({ despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
+    const pie = document.querySelector('[data-pie-de-revision]')!
+    expect(Array.from(pie.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Mandar la tarea', 'Probarlo yo'])
+    expect(pie.textContent).not.toContain('¿Qué querés hacer ahora?')
+  })
+
   it('rehaciendo: la pregunta ocupada no se puede volver a rehacer', () => {
     render(<RevisarCuestionario {...props({ rehaciendo: ['q2'] })} />)
     // Mientras rehace, su nombre es el texto visible («Rehaciendo…», WCAG 2.5.3), no el aria-label de siempre.
@@ -155,7 +169,7 @@ describe('RevisarCuestionario', () => {
 
   it('el título recibe el foco al abrir', () => {
     render(<RevisarCuestionario {...props()} />)
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá tu cuestionario (10)' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá y aprobá (10)' }))
   })
 
   it('anuncia «Llegaron N de M» agrupado, no pregunta por pregunta', () => {
@@ -214,7 +228,7 @@ describe('RevisarCuestionario', () => {
     rerender(<RevisarCuestionario {...props({ foco: { id: 'q2', clave: 1 } })} />)
     expect(document.activeElement?.getAttribute('data-titulo-de')).toBe('q2')
     rerender(<RevisarCuestionario {...props({ foco: { id: null, clave: 2 } })} />)
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá tu cuestionario (10)' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá y aprobá (10)' }))
   })
 
   it('después de guardar el título dice «Tu tarea está guardada»', () => {
@@ -224,7 +238,7 @@ describe('RevisarCuestionario', () => {
 
   it('«Borrar» lleva el token de acción destructiva (flojo) y el cuerpo de la pregunta un ancho de lectura', () => {
     const { container } = render(<RevisarCuestionario {...props()} />)
-    expect(screen.getByRole('button', { name: 'Borrar la pregunta 1' }).className).toContain('text-flojo')
+    expect(screen.getByRole('button', { name: 'Quitar la pregunta 1' }).className).toContain('text-flojo')
     expect(container.querySelector('.max-w-prose')).toBeTruthy()
   })
 })

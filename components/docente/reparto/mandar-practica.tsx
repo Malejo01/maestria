@@ -134,7 +134,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
     if (!reparto || deshaciendo) return
     setDeshaciendo(true)
     setError(null)
-    const r = await pedirJson<{ retiradas: number; cerradas: number; descartadas: number; fueraDePlazo: number }>(
+    const r = await pedirJson<{ retiradas: number; cerradas: number; descartadas: number; fueraDePlazo: number; compartidas?: number }>(
       `/api/teacher/grupos/${grupoId}/reparto/${reparto.id}/deshacer`,
       { method: 'POST' },
     )
@@ -144,7 +144,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
       setError(T.deshacer.fallo)
       return
     }
-    setMensaje(T.deshacer.hecho(r.data.retiradas, r.data.cerradas, r.data.descartadas, r.data.fueraDePlazo))
+    setMensaje(T.deshacer.hecho(r.data.retiradas, r.data.cerradas, r.data.descartadas, r.data.fueraDePlazo, r.data.compartidas))
     setExcluidos(new Set())
     // Ya no hay reparto en pie: se saca de la pantalla ahora, y se vuelve a leer para confirmarlo.
     setVista((actual) => (actual ? { ...actual, reparto: null } : actual))

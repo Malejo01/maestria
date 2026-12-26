@@ -53,14 +53,15 @@ describe('GET /api/teacher/quizzes · CG6 mandadas', () => {
     expect(quizzes[2].mandadas).toEqual([])
   })
 
-  it('la consulta es solo de la docente dueña (sus grupos y sus tareas), agrupada y con tope', async () => {
+  it('la consulta es solo de la docente dueña (sus grupos y sus tareas), con tope y sin GROUP BY (los destinatarios se agregan en un LATERAL)', async () => {
     await GET(new Request('http://x/api/teacher/quizzes'))
     const i = textos().findIndex((q) => q.includes('FROM classroom_assignments'))
     const [, ...valores] = sqlMock.mock.calls[i]
     const q = textos()[i]
     expect(q).toMatch(/c\.teacher_id = \?/)
     expect(q).toMatch(/user_id = \?\)/)
-    expect(q).toMatch(/GROUP BY/)
+    expect(q).not.toMatch(/GROUP BY/)
+    expect(q).toMatch(/CROSS JOIN LATERAL/)
     expect(q).toMatch(/LIMIT \?/)
     expect(valores).toEqual(['doc', 'doc', TOPE_DE_MANDADAS])
   })
@@ -103,5 +104,24 @@ describe('GET /api/teacher/quizzes · CG6 mandadas', () => {
     const res = await GET(new Request('http://x/api/teacher/quizzes'))
     expect((await res.json()).quizzes).toEqual([])
     for (const [, ...valores] of sqlMock.mock.calls) expect(valores).not.toContain('doc')
+  })
+
+  const filaOculta = (modalidad: string | null) => ({ teacher_quiz_id: 1, classroom_id: 10, name: 'Física', subject_name: 'Física', due_at: null, opens_at: null, individual: false, para_varios: false, destinatarios: 0, total: 24, nombres: ['Ana', 'Ana'], modalidad })
+  const mandadasCon = async (fila: Record<string, unknown>) => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => (partes.join('?').includes('FROM classroom_assignments') ? [fila] : [tarea(1)]))
+    return (await (await GET(new Request('http://x/api/teacher/quizzes'))).json()).quizzes[0].mandadas
+  }
+  it('EQB1.3 · docente particular y grupo llamado como la materia: va el total exacto y los nombres, uno por destinatario', async () => {
+    expect(await mandadasCon(filaOculta('particular'))).toEqual([{ classroomId: 10, grupo: 'Física', hasta: null, desde: null, alumnos: null, oculto: true, total: 24, nombres: ['Ana', 'Ana'] }])
+  })
+  it.each([['curso'], ['ambas'], [null]])('EQB1.3 · con modalidad %s queda con el nombre del grupo, como hoy', async (modalidad) => {
+    const [m] = await mandadasCon(filaOculta(modalidad as string | null))
+    expect(m).not.toHaveProperty('oculto')
+    expect(m.grupo).toBe('Física')
+  })
+  it('EQB1.3 · la modalidad no suma una consulta: viene en la misma', async () => {
+    await GET(new Request('http://x/api/teacher/quizzes'))
+    expect(textos().filter((q) => q.includes("'modalidad'")).length).toBe(1)
+    expect(textos().some((q) => q.includes('FROM users WHERE id'))).toBe(false)
   })
 })

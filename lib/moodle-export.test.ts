@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { buildMoodleFileName, convertQuizToGift, exportQuizToMoodleGift } from './moodle-export'
+import { validarGift } from './gift-validar'
 import type { TeacherQuiz } from '@/lib/types'
 
 function makeQuiz(overrides: Partial<TeacherQuiz> = {}): TeacherQuiz {
@@ -119,7 +120,7 @@ describe('moodle export GIFT', () => {
   it('escapes reserved GIFT characters and preserves mixed LaTeX formats', () => {
     const gift = convertQuizToGift(makeQuiz())
 
-    expect(gift).toContain('$CATEGORY: $course$/Analisis Matematico I/Limites-Derivadas-Integrales-Series-Sucesiones')
+    expect(gift).toContain('$CATEGORY: $course$/Análisis Matemático I/Límites-Derivadas-Integrales-Series-Sucesiones')
     expect(gift).toContain('::Q1::¿Qué vale 2\\:1? Usa \\{a,b\\} \\~ \\= \\# y \\(x^2\\) y \\[\\frac\\{1\\}\\{2\\}\\]. {')
     expect(gift).toContain('=Correcta con \\= y \\{texto\\}')
     expect(gift).toContain('~Incorrecta con \\~ y \\#')
@@ -129,8 +130,17 @@ describe('moodle export GIFT', () => {
   it('limits the exported category to five selected topics and builds a safe file name', () => {
     const quiz = makeQuiz()
 
-    expect(convertQuizToGift(quiz)).toContain('$CATEGORY: $course$/Analisis Matematico I/Limites-Derivadas-Integrales-Series-Sucesiones')
-    expect(buildMoodleFileName(quiz)).toBe('analisis-matematico-i_limites-derivadas-integrales-series-sucesiones.txt')
+    expect(convertQuizToGift(quiz)).toContain('$CATEGORY: $course$/Análisis Matemático I/Límites-Derivadas-Integrales-Series-Sucesiones')
+    // EQB4.2: el archivo se llama como la tarea.
+    expect(buildMoodleFileName(quiz)).toBe('cuestionario-de-prueba.txt')
+  })
+
+  it('EQB4.2: el archivo se llama como la tarea y la categoría conserva tildes y ñ, sin errores del validador', () => {
+    const quiz = makeQuiz({ title: 'Tarea 1: Año nuevo', subjectName: 'EQB Matemática 2º año', selectedTopics: [{ id: '1', name: 'Ecuaciones de 1.º grado' }, { id: '2', name: 'Números enteros' }] })
+    expect(buildMoodleFileName(quiz)).toBe('tarea-1-ano-nuevo.txt')
+    const gift = convertQuizToGift(quiz)
+    expect(gift).toContain('$CATEGORY: $course$/EQB Matemática 2º año/Ecuaciones de 1.º grado-Números enteros')
+    expect(validarGift(gift)).toEqual([])
   })
 
   it('falls back to the course category and general file name when topics are missing', () => {
@@ -153,8 +163,8 @@ describe('moodle export GIFT', () => {
       })
     )
 
-    expect(gift).toContain('$CATEGORY: $course$/Probabilidad y Estadistica')
-    expect(buildMoodleFileName(makeQuiz({ subjectName: 'Probabilidad y Estadística', selectedTopics: [], questions: [] }))).toBe('probabilidad-y-estadistica_general.txt')
+    expect(gift).toContain('$CATEGORY: $course$/Probabilidad y Estadística')
+    expect(buildMoodleFileName(makeQuiz({ title: '', subjectName: 'Probabilidad y Estadística', selectedTopics: [], questions: [] }))).toBe('probabilidad-y-estadistica_general.txt')
   })
 
   it('exports true_false, numeric and short_answer questions in native GIFT syntax', () => {
@@ -276,7 +286,7 @@ describe('moodle export GIFT', () => {
 
     const fileName = exportQuizToMoodleGift(makeQuiz())
 
-    expect(fileName).toBe('analisis-matematico-i_limites-derivadas-integrales-series-sucesiones.txt')
+    expect(fileName).toBe('cuestionario-de-prueba.txt')
     expect(createObjectURL).toHaveBeenCalledTimes(1)
     expect(click).toHaveBeenCalledTimes(1)
     expect(removeChild).toHaveBeenCalledTimes(1)
@@ -286,7 +296,7 @@ describe('moodle export GIFT', () => {
   it('exports a realistic teacher quiz fixture into a Moodle-friendly GIFT document', () => {
     const gift = convertQuizToGift(makeRealTeacherQuizFixture())
 
-    expect(gift.startsWith('$CATEGORY: $course$/Calculo I/Limite y continuidad-Derivada como tasa de cambio-Integrales definidas')).toBe(true)
+    expect(gift.startsWith('$CATEGORY: $course$/Cálculo I/Límite y continuidad-Derivada como tasa de cambio-Integrales definidas')).toBe(true)
     expect((gift.match(/::Q\d+::/g) ?? []).length).toBe(4)
     expect(gift).toContain('}\n\n::Q2::')
     expect(gift).toContain('}\n\n::Q3::')

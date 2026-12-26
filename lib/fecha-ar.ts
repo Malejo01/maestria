@@ -106,6 +106,13 @@ export function horaAR(fecha: Date | string, zona: string = ZONA_AR): string {
   return new Date(fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zona })
 }
 
+/** AAAA-MM-DD + n días (n puede ser negativo). Calendario puro: sin horas ni zonas (se hace al mediodía UTC). */
+export function sumarDias(ymd: string, dias: number): string {
+  const f = new Date(`${ymd}T12:00:00Z`)
+  f.setUTCDate(f.getUTCDate() + dias)
+  return f.toISOString().slice(0, 10)
+}
+
 /** «2026-12-07»: el día calendario de Argentina como texto. */
 export function diaIsoAR(fecha: Date): string {
   return PARTES.format(fecha)

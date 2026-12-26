@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { borrarBorradoresDelNavegador } from '@/lib/borrador-tp'
+import { borrarTodosDe } from '@/lib/borrador-local'
 import { descartarPendientesDe } from '@/lib/guardado-pendiente'
 import { obtenerViewerId, viewerIdConocido } from '@/lib/viewer-cliente'
 
@@ -21,7 +22,11 @@ async function cerrarSesion() {
     id = await Promise.race([obtenerViewerId(), new Promise<null>((resolver) => setTimeout(() => resolver(null), ESPERA_DEL_ID_MS))]).catch(() => null)
   }
   try {
-    if (id) descartarPendientesDe(window.localStorage, id)
+    if (id) {
+      descartarPendientesDe(window.localStorage, id)
+      // EQB7.5: los borradores de formularios del docente también se van con quien cierra sesión (con la sesión vencida, no).
+      borrarTodosDe(window.localStorage, id)
+    }
   } catch {
     // Sin almacén no hay nada que descartar.
   }
@@ -52,7 +57,7 @@ import { DistintivoPlan } from '@/components/sistema/distintivo-plan'
 import { estadoEnElAvatar, etiquetaDelAvatar, huellaDelPlan, seAcreditoUnPlan } from '@/lib/distintivo-del-plan'
 import type { ResumenDelPlan } from '@/lib/planes'
 import type { UserRole } from '@/lib/types'
-import { fetchCompartido } from '@/lib/pedir-json'
+import { esperarLectura, fetchCompartido } from '@/lib/pedir-json'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
@@ -324,6 +329,8 @@ function PlanEnElMenu({ estado }: { estado: ReturnType<typeof estadoEnElAvatar> 
  * queda en el navegador). Si la lectura falla, sin distintivo: nada se rompe.
  */
 const HUELLA = 'maestria:plan-visto'
+/** EQB16.3 · Cuánto espera el avatar, en el panel, a que la página traiga el plan antes de pedirlo él (una hidratación lenta tarda varios segundos). */
+const ESPERA_DEL_PANEL_MS = 30_000
 
 function usePlanEnElAvatar(activo: boolean): { plan: ResumenDelPlan | null; caer: boolean } {
   const [plan, setPlan] = useState<ResumenDelPlan | null>(null)
@@ -331,8 +338,10 @@ function usePlanEnElAvatar(activo: boolean): { plan: ResumenDelPlan | null; caer
   useEffect(() => {
     if (!activo) return
     let vigente = true
-    Promise.resolve()
-      .then(() => fetchCompartido('/api/teacher/plan'))
+    // EQB16.3 · En /teacher el panel hidrata después que el menú y siembra (o pide) el plan: se espera eso en vez de pedirlo por adelantado.
+    const antes = window.location.pathname === '/teacher' ? esperarLectura('/api/teacher/plan', ESPERA_DEL_PANEL_MS) : Promise.resolve()
+    antes
+      .then(() => (vigente ? fetchCompartido('/api/teacher/plan') : null))
       .then((r) => (r?.ok ? r.json() : null))
       .then((datos: { plan?: ResumenDelPlan } | null) => {
         if (!vigente || !datos?.plan) return

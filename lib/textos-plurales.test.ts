@@ -92,10 +92,9 @@ describe('plurales de los textos (LS448)', () => {
     expect(PAGINA_DEL_GRUPO.invitados.cerca(1, 1)).toBe('Tu grupo lleva 1 de 1 ingreso sin cuenta permitido en 24 h.')
   })
   it('las preguntas del banco', () => {
-    expect([0, 1, 2].map((n) => BANCO.llegaron(n))).toEqual([
-      'Cargamos 0 preguntas de tu banco. Podés generar más o mandarlas así.',
-      'Cargamos 1 pregunta de tu banco. Podés generar más o mandarlas así.',
-      'Cargamos 2 preguntas de tu banco. Podés generar más o mandarlas así.',
+    expect([1, 2].map((n) => BANCO.cargamosEnteras(n))).toEqual([
+      'Cargamos la pregunta de tu banco. La tarea se arma con ella, sin IA. Si querés más, sumá del Banco.',
+      'Cargamos las 2 preguntas de tu banco. La tarea se arma con ellas, sin IA. Si querés más, sumá del Banco.',
     ])
     expect(BANCO.llegaronDeMas(1, 4)).toBe('Elegiste 4 preguntas y una tarea lleva hasta 1: cargamos la primera.')
   })

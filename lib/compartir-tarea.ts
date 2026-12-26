@@ -7,7 +7,8 @@
  * docente no puso fecha, ni nombra a un alumno si la tarea va para varios.
  */
 import { temaCorto } from '@/lib/alumnos-docente'
-import { diaDeLaSemanaEnAR, fechaCortaAR } from '@/lib/fecha-ar'
+import { diaDeLaSemanaEnAR, fechaCortaAR, horaAR } from '@/lib/fecha-ar'
+import { COMPARTIR_TAREA } from '@/lib/textos'
 
 export interface DatosDelMensaje {
   /** Nombre del alumno, sólo si la tarea va para una sola persona. */
@@ -18,6 +19,8 @@ export interface DatosDelMensaje {
   link: string
   /** Hasta cuándo se puede hacer, si el docente puso fecha. */
   hasta: Date | null
+  /** Desde cuándo la ve el alumno; sólo se dice si todavía no llegó. */
+  desde?: Date | null
 }
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -28,22 +31,24 @@ export function fechaParaMensaje(fecha: Date): string {
   return `el ${DIAS[diaDeLaSemanaEnAR(fecha)]} ${fechaCortaAR(fecha)}`
 }
 
-/** De qué es la tarea, en minúscula y sin vueltas: "límites", "límites y derivadas", o la materia. */
+/** De qué es la tarea: el tema como está escrito, entre comillas («El cuento», «Límites» y «Derivadas»), o la materia. */
 export function deQueEs(temas: string[], materia: string): string {
-  const cortos = [...new Set(temas.map((tema) => temaCorto(tema).toLowerCase()).filter(Boolean))]
-  if (cortos.length === 1) return cortos[0]
-  if (cortos.length === 2) return `${cortos[0]} y ${cortos[1]}`
+  const cortos = [...new Set(temas.map((tema) => temaCorto(tema)).filter(Boolean))]
+  if (cortos.length === 1) return `«${cortos[0]}»`
+  if (cortos.length === 2) return `«${cortos[0]}» y «${cortos[1]}»`
   // Con tres temas o más la lista no entra en una frase: se nombra la materia.
   return materia
 }
 
-export function armarMensaje({ nombre, temas, materia, link, hasta }: DatosDelMensaje): string {
+export function armarMensaje({ nombre, temas, materia, link, hasta, desde }: DatosDelMensaje, ahora: Date = new Date()): string {
   const primerNombre = nombre?.trim().split(/\s+/)[0]
   const saludo = primerNombre ? `Hola ${primerNombre}` : 'Hola'
   const plazo = hasta ? ` Tenés tiempo hasta ${fechaParaMensaje(hasta)}.` : ''
 
+  const apertura = desde && desde > ahora ? ` ${COMPARTIR_TAREA.seAbre(fechaParaMensaje(desde), horaAR(desde))}` : ''
+
   return [
-    `${saludo}, te dejo la tarea de ${deQueEs(temas, materia)}.${plazo}`,
+    `${saludo}, te dejo una tarea de ${deQueEs(temas, materia)}.${apertura}${plazo}`,
     link,
     'Entrás con tu nombre, no necesitás cuenta.',
   ].join('\n')

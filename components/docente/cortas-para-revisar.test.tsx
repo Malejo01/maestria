@@ -76,7 +76,7 @@ describe('BO3b · Respuestas cortas para revisar', () => {
   it('BO3d · el «Listo: …» desaparece si se vuelve a cambiar la valoración o la nota', async () => {
     servidor(() => json({ ok: true, nota: 7.5 }))
     render(<CortasParaRevisar inicial={[base]} />)
-    fireEvent.click(screen.getByRole('radio', { name: 'Parcial' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Parcial (cuenta como bien)' }))
     fireEvent.click(screen.getByRole('button', { name: /Guardar revisión/ }))
     expect(await screen.findByText(/quedó en 7,5 sobre 10/)).toBeTruthy()
     fireEvent.click(screen.getByRole('radio', { name: 'Bien' }))
@@ -99,7 +99,7 @@ describe('BO3b · Respuestas cortas para revisar', () => {
   it('Parcial con una nota: manda la valoración y la nota, y se ve el resultado en el momento', async () => {
     const pedidos = servidor(() => json({ ok: true, valoracion: 'parcial', nota: 7.5 }))
     render(<CortasParaRevisar inicial={[base]} />)
-    fireEvent.click(screen.getByRole('radio', { name: 'Parcial' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Parcial (cuenta como bien)' }))
     fireEvent.change(screen.getByRole('textbox', { name: /Nota para el alumno/ }), { target: { value: 'Casi: faltó la luz.' } })
     fireEvent.click(screen.getByRole('button', { name: /Guardar revisión/ }))
     expect(await screen.findByText('Listo: el intento de Ana Ejemplo quedó en 7,5 sobre 10.')).toBeTruthy()
@@ -135,7 +135,7 @@ describe('BO3b · Respuestas cortas para revisar', () => {
   it('una ya revisada se puede cambiar: viene con la valoración de la docente y su nota', () => {
     render(<CortasParaRevisar inicial={[{ ...base, estado: 'revisada', correcta: true, marca: { valoracion: 'parcial', nota: 'Casi.', el: 'x' } }]} />)
     expect(screen.getByText('Revisada por vos: Parcial')).toBeTruthy()
-    expect((screen.getByRole('radio', { name: 'Parcial' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('radio', { name: 'Parcial (cuenta como bien)' }) as HTMLInputElement).checked).toBe(true)
     expect((screen.getByRole('textbox', { name: /Nota para el alumno/ }) as HTMLTextAreaElement).value).toBe('Casi.')
   })
 
@@ -208,7 +208,7 @@ describe('CE3 · agrupadas por pregunta', () => {
     servidor(() => json({ ok: true, nota: 5 }))
     render(<CortasParaRevisar inicial={[ana, bruno]} />)
     fireEvent.click(screen.getByRole('button', { name: /Estoy de acuerdo con la IA en la respuesta de Ana/ }))
-    expect(await screen.findByText('Listo: el intento de Ana Gómez quedó en 5 sobre 10.')).toBeTruthy()
+    expect(await screen.findByText('Listo: el intento de Ana Gómez quedó en 5,0 sobre 10.')).toBeTruthy()
     expect(screen.getByText('1 espera tu revisión')).toBeTruthy()
     expect(screen.getByText('Ya revisadas (1)')).toBeTruthy()
     // CE7a · El foco va a algo visible y operable de la siguiente: su «Estoy de acuerdo con la IA», no al contenedor.
@@ -248,5 +248,18 @@ describe('CE3 · agrupadas por pregunta', () => {
     expect(document.activeElement?.textContent).toMatch(/^Listo: /)
     expect(screen.getByText('No hay respuestas cortas esperando tu revisión.')).toBeTruthy()
     expect(screen.queryByText(/esperan? tu revisión$/)).toBeNull()
+  })
+})
+
+describe('EQB39.3 · la confirmación queda a la vista', () => {
+  it('el aviso «Listo» acompaña el desplazamiento, bajo la barra, sin dejar de ser la misma región', async () => {
+    servidor(() => json({ ok: true, nota: 7.5 }))
+    render(<CortasParaRevisar inicial={[base, { ...base, respuestaId: 6, alumno: 'Beto Ejemplo' }]} />)
+    const region = document.querySelector('[data-aviso-de-revision]')!
+    expect(region.className).toContain('sticky')
+    expect(region.className).toContain('var(--alto-barra,60px)')
+    fireEvent.click(screen.getAllByRole('button', { name: /Guardar revisión/ })[0])
+    await waitFor(() => expect(region.textContent).toContain('Ana Ejemplo'))
+    expect(document.querySelector('[data-aviso-de-revision]')).toBe(region)
   })
 })

@@ -4,6 +4,7 @@ import { alertasActuales } from '@/lib/salud-server'
 import { premiosRecientes } from '@/lib/referidos-server'
 import { sql } from '@/lib/db'
 import { armarAvisos, type FilaDeAviso } from '@/lib/avisos-docente'
+import { lecturaDesde } from '@/lib/avisos-alumno'
 import { leerLectura, marcarTodoLeido } from '@/lib/avisos/lectura-server'
 import { crearAviso, type RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { pagosAcreditadosDe } from '@/lib/pagos-server'
@@ -68,6 +69,9 @@ export async function avisosDelDocente(docenteId: string, { esAdmin = false }: {
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
       WHERE att.completed_at > NOW() - make_interval(days => ${DIAS})
         AND att.user_id <> ${docenteId}
+        -- EQB36.3b: sólo de miembros activos, como el informe del grupo.
+        AND EXISTS (SELECT 1 FROM classroom_members m
+                    WHERE m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active')
       GROUP BY c.id, c.name, q.title, dia
     ` as unknown as Promise<{ grupo_id: number; grupo: string; tarea: string; dia: string; alumnos: number; ultimo: string | Date }[]>,
     sql`
@@ -118,8 +122,10 @@ export async function avisosDelDocente(docenteId: string, { esAdmin = false }: {
       leida,
     ),
   )
+  // EQB24.2 · Una novedad anterior al alta se ve en la lista, pero ya leída (como al alumno, LS45).
+  const lecturaDeNovedades = lecturaDesde(leida, leida.cuentaDesde)
   const deLasNovedades = novedadesParaAvisar(novedades, 'docente', new Date()).map((n) =>
-    crearAviso('novedad', { clave: `novedad|${n.slug}`, titulo: NOVEDADES.aviso(n.titulo), detalle: n.resumen, href: `/novedades/${n.slug}`, fecha: fechaDeAviso(n) }, leida),
+    crearAviso('novedad', { clave: `novedad|${n.slug}`, titulo: NOVEDADES.aviso(n.titulo), detalle: n.resumen, href: `/novedades/${n.slug}`, fecha: fechaDeAviso(n) }, lecturaDeNovedades),
   )
   // AC1/AC5: los guardados (el muro, el resumen de los lunes). Sin la 050, ninguno.
   const guardados = await avisosGuardadosDe(docenteId, leida)

@@ -2,7 +2,7 @@
 
 import { AlertTriangle } from 'lucide-react'
 import { guestCapStatus } from '@/lib/classrooms'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 const T = PAGINA_DEL_GRUPO.invitados
@@ -14,7 +14,19 @@ const T = PAGINA_DEL_GRUPO.invitados
  * "no anda". Aparece al 75% para dar tiempo a que el resto entre con Google
  * antes de que alguien quede afuera.
  */
-export function AvisoDeInvitados({ nuevos, tope }: { nuevos: number; tope: number }) {
+export function AvisoDeInvitados({
+  nuevos,
+  tope,
+  particular = false,
+  vocabulario: v = vocabularioDe(null),
+}: {
+  nuevos: number
+  tope: number
+  /** EQB19.1 · Docente particular: «la materia» o «tus alumnos» en lugar de «grupo». */
+  particular?: boolean
+  /** EQB19.1 · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
+}) {
   const estado = guestCapStatus(nuevos, tope)
   if (estado === 'ok') return null
   const lleno = estado === 'reached'
@@ -29,7 +41,7 @@ export function AvisoDeInvitados({ nuevos, tope }: { nuevos: number; tope: numbe
     >
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-flojo" aria-hidden="true" />
       <div className="flex flex-col gap-1">
-        <p className="font-semibold">{lleno ? T.lleno(tope) : T.cerca(nuevos, tope)}</p>
+        <p className="font-semibold">{lleno ? (particular ? T.llenoParticular(tope) : v(T.lleno(tope))) : particular ? T.cercaParticular(nuevos, tope) : v(T.cerca(nuevos, tope))}</p>
         <p>
           {lleno ? T.llenoDetalle : T.cercaDetalle}
           {T.queHacer}

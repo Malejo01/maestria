@@ -12,9 +12,12 @@ vi.mock('@/lib/db', () => ({
 import { contarParaCorregir, ensayosParaCorregir } from './correcciones-server'
 
 /** De «FROM» a «ORDER BY»/«LIMIT»: lo que decide QUÉ filas cuentan, sin el SELECT ni el orden. */
-const filtro = (texto: string) => texto.slice(texto.indexOf('FROM quiz_answers')).split(/ORDER BY|LIMIT/)[0].replace(/\s+/g, ' ').trim()
-/** Los JOIN que sólo traen datos para dibujar (nombre del alumno) no cambian el conteo. */
-const sinDecorados = (f: string) => f.replace(/LEFT JOIN classroom_members m ON [^L]*?AND m\.user_id = att\.user_id /, '').replace(/LEFT JOIN users u ON u\.id = att\.user_id /, '').replace(/\s+$/, '')
+const filtro = (texto: string) => texto.slice(texto.indexOf('FROM quiz_answers')).split(/ORDER BY|LIMIT/)[0].replace(/-- EQB39\.1: [^\n]*/g, '').replace(/\s+/g, ' ').trim()
+/** El comentario de SQL no decide nada; los JOIN que sólo traen datos para dibujar (nombre del alumno) no cambian el conteo. */
+const sinDecorados = (f: string) => f.replace(/LEFT JOIN users u ON u\.id = att\.user_id /, '').replace(/\s+$/, '')
+
+/** Lo opcional de la lista (una sola respuesta; un alumno en una tarea, EQB37.2): con NULL no filtra, y el conteo no lo lleva. */
+const SOLO_DE_LA_LISTA = / AND \(\?::int IS NULL OR a\.id = \?::int\) -- EQB37\.2: [^.]*\. AND \(\?::text IS NULL OR att\.user_id = \?\) AND \(\?::int IS NULL OR asg\.id = \?\)/
 
 beforeEach(() => {
   consultas.length = 0
@@ -40,7 +43,7 @@ describe('contarParaCorregir (BM2a)', () => {
     await ensayosParaCorregir('doc-1')
     respuesta = [{ n: 0 }]
     await contarParaCorregir('doc-1')
-    expect(sinDecorados(filtro(consultas[1].texto))).toBe(sinDecorados(filtro(consultas[0].texto)).replace(/ AND \(\?::int IS NULL OR a\.id = \?::int\)/, ''))
+    expect(sinDecorados(filtro(consultas[1].texto))).toBe(sinDecorados(filtro(consultas[0].texto)).replace(SOLO_DE_LA_LISTA, ''))
   })
 
   it('sin la migración (tabla ausente) da 0; otro error se propaga para que Hoy lo atrape', async () => {

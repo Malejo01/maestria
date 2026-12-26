@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PASO, bloqueoParaLaVista, mostrarInsigniaPropio, elegirGrado, gradoAPrecargar, leerNivelSugerido, ordenDePasos, pasoVecino, pendienteDeAjustes, puedeLlegarA, vistaDelTemario, type PasoId } from './wizard-temario'
+import { PASO, bloqueoParaLaVista, mostrarInsigniaPropio, elegirGrado, gradoAPrecargar, leerNivelSugerido, ordenDePasos, pasoARecuperar, pasoVecino, pendienteDeAjustes, puedeLlegarA, vistaDelTemario, type PasoId } from './wizard-temario'
 
 const sinPendientes: Record<PasoId, string | null> = { 1: null, 2: null, 3: null, 4: null }
 
@@ -51,6 +51,33 @@ describe('puedeLlegarA', () => {
 
   it('con el plan oficial, sin nivel no se llega a la materia', () => {
     expect(puedeLlegarA(ordenDePasos('curriculum', false), { ...sinPendientes, 1: 'Elegí un nivel.' }, PASO.materia)).toBe(false)
+  })
+})
+
+describe('pasoARecuperar · EQB9.8', () => {
+  const libres = { 1: null, 2: null, 3: null, 4: null }
+  const sinNivel = { ...libres, 1: 'Falta el nivel' }
+  const ordenes = { plan: ordenDePasos('curriculum', false), importar: ordenDePasos('import', false), manual: ordenDePasos('manual', false) }
+
+  it('sin paso guardado, el primero de cada orden', () => {
+    expect(pasoARecuperar(undefined, ordenes.plan, libres)).toBe(PASO.nivel)
+    expect(pasoARecuperar(undefined, ordenes.importar, libres)).toBe(PASO.materia)
+    expect(pasoARecuperar(undefined, ordenes.manual, libres)).toBe(PASO.materia)
+  })
+  it('un paso inválido no se toca (null)', () => {
+    for (const o of Object.values(ordenes)) {
+      expect(pasoARecuperar(9, o, libres)).toBeNull()
+      expect(pasoARecuperar('3', o, libres)).toBeNull()
+    }
+  })
+  it('vuelve al paso guardado si se puede llegar', () => {
+    for (const o of Object.values(ordenes)) expect(pasoARecuperar(PASO.temario, o, libres)).toBe(PASO.temario)
+  })
+  it('temario guardado por «subir archivo» sin nivel, reabierto por el plan oficial: queda en el nivel', () => {
+    expect(pasoARecuperar(PASO.temario, ordenes.plan, sinNivel)).toBe(PASO.nivel)
+  })
+  it('en el orden de importar, el nivel viene después del temario: se llega', () => {
+    expect(pasoARecuperar(PASO.temario, ordenes.importar, sinNivel)).toBe(PASO.temario)
   })
 })
 

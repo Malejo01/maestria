@@ -144,3 +144,30 @@ describe('L4 · la lectura por tema, sumada por grupo', () => {
     ])
   })
 })
+
+describe('EQB16.4 · tres preguntas guardadas con el mismo id', () => {
+  const tres = preguntasDelCuestionario([{ id: 'q1' }, { id: 'q1' }, { id: 'q1' }], [])
+  const fila = (questionIndex: number, isCorrect: boolean | null, questionId = 'q1') => ({ questionId, questionIndex, isCorrect })
+
+  it('la del medio sin responder (con su fila sin calificar): cada copia toma la suya', () => {
+    expect(marcasDeLaApp(tres, [fila(0, true), fila(1, null), fila(2, false)])).toEqual(['bien', 'sin_responder', 'mal'])
+  })
+
+  it('la del medio sin fila y los índices por posición: la del medio no toma la de la siguiente', () => {
+    expect(marcasDeLaApp(tres, [fila(2, false), fila(0, true)])).toEqual(['bien', 'sin_responder', 'mal'])
+  })
+
+  it('la primera sin fila y los índices por posición: no toma la de la segunda', () => {
+    expect(marcasDeLaApp(tres, [fila(1, true), fila(2, false)])).toEqual(['sin_responder', 'bien', 'mal'])
+  })
+
+  it('índices corridos porque otra quedó sin responder: se emparejan por orden', () => {
+    const preguntas = preguntasDelCuestionario([{ id: 'x' }, { id: 'q1' }, { id: 'q1' }, { id: 'q1' }], [])
+    expect(marcasDeLaApp(preguntas, [fila(2, false), fila(0, true), fila(1, null)])).toEqual(['sin_responder', 'bien', 'sin_responder', 'mal'])
+  })
+
+  it('las filas nuevas (q1-2, q1-3) van por id', () => {
+    expect(marcasDeLaApp(tres, [fila(0, true), fila(1, false, 'q1-3')])).toEqual(['bien', 'sin_responder', 'mal'])
+    expect(marcasDeLaApp(tres, [fila(0, false, 'q1-2')])).toEqual(['sin_responder', 'mal', 'sin_responder'])
+  })
+})

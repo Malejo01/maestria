@@ -94,16 +94,16 @@ test('AC8 · el docente de curso: su 3.er alumno entra por el link; y «Comparti
   await simularGeneracion(page)
   await page.goto('/teacher?seccion=tareas&armar=1')
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await elegirYGenerar(page, 5)
   // AM5: la revisión es en vivo, antes de guardar; «Compartir» ya abre «Mandar la tarea» sin otra revisión.
-  await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('heading', { name: 'Revisá y aprobá (5)' })).toBeVisible({ timeout: 60_000 })
   await page.screenshot({ path: `${DIR}/02-revisa-tu-cuestionario.png` })
   await guardarYSeguir(page, 'Mandar la tarea')
   await expect(page.getByRole('dialog', { name: 'Mandar la tarea' })).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('[data-revision-al-compartir]')).toHaveCount(0)
   await page.screenshot({ path: `${DIR}/03-guardada-recien-ahi-mandar.png` })
-  notas.compartir = 'Generar → «Revisá tu cuestionario» (5) → «Listo: guardar» → «Compartir» → «Mandar la tarea»'
+  notas.compartir = 'Generar → «Revisá y aprobá» (5) → «Listo: guardar» → «Compartir» → «Mandar la tarea»'
 
   writeFileSync(`${DIR}/notas.json`, JSON.stringify(notas, null, 1))
   console.log(JSON.stringify(notas, null, 1))

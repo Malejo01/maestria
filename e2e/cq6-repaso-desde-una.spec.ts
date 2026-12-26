@@ -99,12 +99,12 @@ async function abrirElRepaso(page: import('@playwright/test').Page) {
   await expect(boton).toBeVisible({ timeout: 60_000 })
   await boton.click()
   await page.waitForURL(/\/teacher\?.*armar=1/, { timeout: 60_000 })
-  await expect(page.locator('[data-aviso-del-banco]')).toHaveText(`${T.cargadasPocas(2)} ${T.puedenSumarMasPocas}`, { timeout: 60_000 })
+  await expect(page.locator('[data-aviso-del-banco]')).toHaveText(`${T.cargadasPocasParticular(2)} ${T.puedenSumarMasPocas}`, { timeout: 60_000 })
   await expect(page.locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas', { timeout: 60_000 })
 }
 
 async function armarYGenerar(page: import('@playwright/test').Page, cantidad: number | null) {
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   const campo = page.getByRole('spinbutton', { name: 'Cantidad de preguntas' })
   // La cantidad arranca en lo que llegó (2), no en 5.
   await expect(campo).toHaveValue('2')
@@ -144,7 +144,7 @@ for (const ancho of [1280, 390]) {
       expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
 
       await armarYGenerar(page, null)
-      await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (2)' })).toBeVisible({ timeout: 120_000 })
+      await expect(page.getByRole('heading', { name: 'Revisá y aprobá (2)' })).toBeVisible({ timeout: 120_000 })
       await guardarYSeguir(page, 'Mandar la tarea')
       await page.getByRole('dialog', { name: 'Mandar la tarea' }).getByRole('button', { name: 'Mandar la tarea' }).click()
       await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
@@ -179,7 +179,7 @@ test('subiendo la cantidad a 4, la IA arma solo las 2 que faltan', async ({ brow
     await entrarConId(page, DOCENTE_ID)
     await abrirElRepaso(page)
     await armarYGenerar(page, 4)
-    await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (4)' })).toBeVisible({ timeout: 120_000 })
+    await expect(page.getByRole('heading', { name: 'Revisá y aprobá (4)' })).toBeVisible({ timeout: 120_000 })
     expect(pedidos).toHaveLength(1)
     expect(pedidos[0].questionCount).toBe(2)
   } finally {

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+// EQB7.5: el borrador local toma el id de la sesión.
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({
@@ -29,6 +31,8 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 beforeEach(() => {
+  // EQB30.1: un borrador que dejó el caso anterior haría preguntar antes de mostrar los pasos.
+  localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
 })
 

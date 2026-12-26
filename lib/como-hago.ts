@@ -10,7 +10,9 @@
  * Todo es puro. Los artículos (content/ayuda) llegan por parámetro: los lee
  * lib/ayuda-server.ts.
  */
-import { esGuia, type GuiaLeida } from '@/lib/ayuda'
+import { ayudaEnModalidad, esGuia, type GuiaLeida } from '@/lib/ayuda'
+import type { Modalidad } from '@/lib/modalidad'
+import { COMO_HAGO_CREAR_GRUPO, COMO_HAGO_POR_MODALIDAD as PM, COMO_HAGO_QUITAR_ALUMNO as QUITAR, MENSAJES_WHATSAPP, SIN_GRUPOS_PARA_ABRIR, vocabularioDe } from '@/lib/textos'
 import type { PasoDelRecorrido } from '@/lib/recorrido'
 
 export interface AccionDeAyuda {
@@ -31,6 +33,8 @@ export interface AccionDeAyuda {
   previa?: { id: string; aviso: string }
   /** Maneras de decirlo (la docente escribe como habla). */
   sinonimos: readonly string[]
+  /** EQB35.1 · Con qué modalidad se tradujo (sin dato: es la del índice). La usa el paso que lleva a la `previa`. */
+  modalidad?: Modalidad | null
 }
 
 export const ACCIONES: readonly AccionDeAyuda[] = [
@@ -83,14 +87,25 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     sinonimos: ['informe a la familia', 'informe para los padres', 'compartir informe', 'mandar informe', 'boletín', 'link para la familia', 'padres'],
   },
   {
+    id: 'quitar-alumno',
+    boton: QUITAR.boton,
+    previa: { id: 'agregar-alumno', aviso: 'Todavía no tenés alumnos: primero agregá uno.' },
+    ruta: '/teacher?seccion=alumnos&vista=alumnos',
+    objetivo: 'ficha',
+    titulo: QUITAR.titulo,
+    texto: QUITAR.texto,
+    sinonimos: ['quitar alumno', 'sacar un alumno', 'sacar un alumno del curso', 'sacar un alumno del grupo', 'eliminar alumno', 'borrar alumno', 'dar de baja'],
+  },
+  {
     id: 'crear-grupo',
+    // EQB28.3b · Se escribe solo con «grupo»: al mostrar, `vocabularioDe` lo pasa a «curso» (si nombrara los dos, se duplicaría).
     boton: '«Crear grupo»',
-    previa: { id: 'cargar-temario', aviso: 'Un grupo trabaja con una materia: primero creá una.' },
+    previa: { id: 'cargar-temario', aviso: 'Cada grupo trabaja con una materia: primero creá una.' },
     ruta: '/teacher?seccion=alumnos&vista=grupos',
     objetivo: 'crear-grupo',
-    titulo: 'Crear un grupo o curso',
-    texto: 'Tocá este botón, elegí la materia y ponele nombre al grupo: te damos el link para pasarles.',
-    sinonimos: ['crear curso', 'nuevo grupo', 'nuevo curso', 'armar grupo', 'agregar curso', 'link del grupo', 'compartir link con alumnos', 'aula'],
+    titulo: 'Crear un grupo',
+    texto: COMO_HAGO_CREAR_GRUPO,
+    sinonimos: ['crear curso', 'nuevo grupo', 'nuevo curso', 'armar grupo', 'armar curso', 'agregar curso', 'link del grupo', 'pasar el link', 'compartir link con alumnos', 'aula'],
   },
   {
     id: 'mis-tareas',
@@ -112,7 +127,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'generar-cuestionario',
-    boton: '«Generar cuestionario»',
+    boton: '«Generar la tarea»',
     previa: { id: 'cargar-temario', aviso: 'Primero cargá tu temario y marcá algunos temas: recién ahí aparece el botón.' },
     ruta: '/teacher?seccion=tareas&armar=1',
     objetivo: 'cuestionario',
@@ -122,12 +137,12 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'mandar-tarea',
-    boton: '«Mandar a mi grupo»',
+    boton: '«Mandar a mi curso» (o «Mandar a mis alumnos», si das clases particulares)',
     previa: { id: 'armar-tarea', aviso: 'Todavía no tenés tareas guardadas: primero armá una.' },
     ruta: '/teacher?seccion=tareas',
     objetivo: 'asignar',
     titulo: 'Mandar una tarea a un grupo',
-    texto: 'Tocá este botón para mandarle la tarea a tu grupo.',
+    texto: 'Tocá este botón para mandarle la tarea a tus alumnos.',
     sinonimos: ['asignar tarea', 'enviar tarea', 'mandar cuestionario', 'pasar la tarea a los alumnos', 'dar tarea', 'compartir tarea', 'mandar ejercicios'],
   },
   // AT1 · Lo de AO, AP y AS. Donde el botón vive adentro de otra pantalla (la ficha, el grupo), el recorrido
@@ -140,6 +155,27 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     titulo: 'Imprimir una tarea en papel',
     texto: 'Abrí «Guardadas»: en cada tarea está «Imprimir para los alumnos». Sale la hoja del alumno y, aparte, la clave de respuestas. Si todavía no armaste ninguna, tocá «Armar».',
     sinonimos: ['imprimir', 'imprimir tarea', 'pasar a papel', 'sacar copias', 'hoja para los alumnos', 'en papel', 'guardar en pdf', 'examen impreso', 'examen con dos temas', 'tema a y b', 'fotocopias'],
+  },
+  // EQB33.3 · Las dos salidas en papel o planilla viven en la página del grupo: se entra por la misma puerta.
+  {
+    id: 'descargar-notas',
+    boton: '«Descargar notas» (en la pestaña Alumnos de tu grupo)',
+    ruta: '/teacher?seccion=alumnos&vista=grupos',
+    objetivo: 'lista-de-grupos',
+    previa: { id: 'crear-grupo', aviso: SIN_GRUPOS_PARA_ABRIR },
+    titulo: 'Descargar las notas del grupo',
+    texto: 'Abrí tu grupo tocando su nombre. En la pestaña «Alumnos» está «Descargar notas»: baja un archivo CSV que se abre en Excel o Google Sheets.',
+    sinonimos: ['descargar notas', 'bajar las notas', 'planilla de notas', 'exportar notas', 'notas en excel', 'csv', 'excel', 'planilla'],
+  },
+  {
+    id: 'imprimir-informe',
+    boton: '«Imprimir informe» (en el botón de los tres puntos de tu grupo)',
+    ruta: '/teacher?seccion=alumnos&vista=grupos',
+    objetivo: 'lista-de-grupos',
+    previa: { id: 'crear-grupo', aviso: SIN_GRUPOS_PARA_ABRIR },
+    titulo: 'Imprimir el informe del grupo',
+    texto: 'Abrí tu grupo tocando su nombre. En el botón de los tres puntos está «Imprimir informe»: podés imprimirlo o guardarlo como PDF. Viene con un plan pago.',
+    sinonimos: ['imprimir informe', 'informe del grupo', 'informe del curso', 'informe en pdf', 'informe para dirección', 'informe para la escuela', 'imprimir las notas'],
   },
   {
     id: 'banco-de-preguntas',
@@ -173,7 +209,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     id: 'en-vivo',
     boton: '«rindiendo ahora» (en la tarea abierta de tu grupo, pestaña Tareas)',
     ruta: '/teacher?seccion=alumnos&vista=grupos',
-    objetivo: 'crear-grupo',
+    objetivo: 'lista-de-grupos',
+    previa: { id: 'crear-grupo', aviso: SIN_GRUPOS_PARA_ABRIR },
     titulo: 'Ver en vivo quién está rindiendo una tarea',
     texto: 'Abrí tu grupo tocando su nombre y entrá a la pestaña «Tareas»: en la tarea abierta, «rindiendo ahora» te muestra a cada alumno pregunta por pregunta.',
     sinonimos: ['en vivo', 'seguimiento en vivo', 'quién está rindiendo', 'quién está haciendo la tarea', 'tiempo real', 'ahora mismo', 'mientras rinden', 'rindiendo ahora', 'ver cómo van mientras hacen la tarea'],
@@ -203,9 +240,10 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     id: 'quien-falta',
     boton: '«Quién falta» (en la tarea de tu grupo, pestaña Tareas)',
     ruta: '/teacher?seccion=alumnos&vista=grupos',
-    objetivo: 'crear-grupo',
+    objetivo: 'lista-de-grupos',
+    previa: { id: 'crear-grupo', aviso: SIN_GRUPOS_PARA_ABRIR },
     titulo: 'Ver quién no hizo la tarea y recordárselo',
-    texto: 'Abrí tu grupo tocando su nombre y entrá a la pestaña «Tareas»: en la tarea, «Quién falta» lista a los que no la hicieron y «Recordarles» arma el mensaje para mandarlo por WhatsApp.',
+    texto: `Abrí tu grupo tocando su nombre y entrá a la pestaña «Tareas»: en la tarea, «Quién falta» lista a los que no la hicieron y «${MENSAJES_WHATSAPP.botones.recordarATodos}» arma el mensaje para mandarlo por WhatsApp.`,
     sinonimos: ['quién falta', 'quién no entregó', 'no entregaron', 'no la hizo', 'quién no la hizo', 'recordar', 'recordarles', 'recordatorio', 'avisarles', 'avisar a los que no la hicieron', 'whatsapp al curso', 'entregas pendientes'],
   },
   {
@@ -257,8 +295,87 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
 
 export const ID_DE_ACCIONES: readonly string[] = ACCIONES.map((a) => a.id)
 
-export function accionPorId(id: string | null | undefined): AccionDeAyuda | null {
-  return ACCIONES.find((a) => a.id === id) ?? null
+/**
+ * EQB32.2 · La particular no tiene «Grupos»: estas acciones arrancan en «Alumnos», en el link que abre la página de
+ * su materia. Los id no cambian: la IA, los atajos y los sinónimos siguen valiendo.
+ */
+function deParticular(accion: AccionDeAyuda): AccionDeAyuda {
+  if (!(accion.id in PM.particular)) return accion
+  const propia: { titulo?: string; boton: string; texto: string; aviso?: string } = PM.particular[accion.id as keyof typeof PM.particular]
+  const { aviso, ...textos } = propia
+  return {
+    ...accion,
+    ...textos,
+    ruta: '/teacher?seccion=alumnos&vista=alumnos',
+    objetivo: 'link-materia',
+    // EQB34.2 · Sin aviso propio no hereda la `previa`: en particular el link de la materia no depende de un grupo.
+    previa: accion.previa && aviso ? { ...accion.previa, aviso } : undefined,
+  }
+}
+
+/** EQB28.3 · La acción como la ve quien da clases así: los botones que tiene en pantalla y «curso» donde corresponde. */
+function enModalidad(accion: AccionDeAyuda, modalidad: Modalidad | null): AccionDeAyuda {
+  const v = vocabularioDe(modalidad)
+  let propia = modalidad === 'particular' ? deParticular(accion) : accion
+  if (accion.id === 'mandar-tarea') {
+    const { titulo, boton, texto } = modalidad === 'particular' ? PM.mandarTarea.particular : PM.mandarTarea
+    propia = { ...accion, titulo, boton, texto }
+  }
+  if (accion.id === 'quitar-alumno' && modalidad === 'particular') propia = { ...accion, ...QUITAR.particular }
+  return {
+    ...propia,
+    modalidad,
+    titulo: v(propia.titulo),
+    texto: v(propia.texto),
+    boton: v(propia.boton),
+    ...(propia.previa ? { previa: { ...propia.previa, aviso: v(propia.previa.aviso) } } : {}),
+  }
+}
+
+/** «Grupos» es el menú solo cuando se lo nombra como tal. */
+const MENU_GRUPOS = /(?<=(?<![\p{L}])[Ee]n |[Pp]estaña )Grupos(?![\p{L}])|(?<=«)Grupos(?=»)/gu
+
+/**
+ * EQB35.1 · El texto libre de la IA para la particular: solo se traducen frases exactas de la interfaz (los botones de
+ * EQB32.2, el menú «Grupos» y las frases de la ayuda). El resto queda como lo escribió la IA (decisión 24 del consejo).
+ */
+function textoDeParticular(texto: string): string {
+  const boton = PM.particular['crear-grupo'].boton
+  const conBotones = texto
+    .replace(/«(?:Crear (?:grupo|curso)|\+ (?:Grupo|Curso))»|(?<![\p{L}])Crear (?:grupo|curso)(?![\p{L}])/gu, () => boton)
+    .replace(/«?Mandar a mi (?:curso|grupo)»?/g, '«Mandar a mis alumnos»')
+  return ayudaEnModalidad(conBotones, 'particular').replace(MENU_GRUPOS, 'Alumnos')
+}
+
+/** EQB28.3b · La respuesta de la IA como la lee quien pregunta. Los títulos de guía se traducen como se ven en `/ayuda` (EQB29.2). */
+export function respuestaEnModalidad(respuesta: string, modalidad: Modalidad | null): string {
+  if (!modalidad) return respuesta
+  const traducida =
+    modalidad === 'curso'
+      ? ayudaEnModalidad(respuesta, modalidad)
+      : // EQB29.2: los links a las guías quedan como son.
+        respuesta
+          .split(/(\/ayuda\/[\w-]+)/)
+          .map((parte, i) => (i % 2 ? parte : textoDeParticular(parte)))
+          .join('')
+  return (
+    traducida
+      // La IA puede nombrar las dos formas por su cuenta: al traducir quedan repetidas.
+      .replace(/(«[^»]+»)(?: \(o \1[^)]*\)| o \1)/g, '$1')
+      .replace(/(?<![\p{L}])([Cc]ursos?) o \1(?![\p{L}])/giu, '$1')
+  )
+}
+
+/** El índice para mostrar en pantalla (`null`: sin dato, habla de «grupo» como el resto de la app). */
+export function accionesPara(modalidad: Modalidad | null): readonly AccionDeAyuda[] {
+  return ACCIONES.map((a) => enModalidad(a, modalidad))
+}
+
+/** Sin `modalidad`, la del índice (la que lee la IA). */
+export function accionPorId(id: string | null | undefined, modalidad?: Modalidad | null): AccionDeAyuda | null {
+  const accion = ACCIONES.find((a) => a.id === id)
+  if (!accion) return null
+  return modalidad === undefined ? accion : enModalidad(accion, modalidad)
 }
 
 /**
@@ -267,7 +384,7 @@ export function accionPorId(id: string | null | undefined): AccionDeAyuda | null
  */
 export function pasoDeLaAccion(accion: AccionDeAyuda, conPrevia = true): PasoDelRecorrido {
   const base: PasoDelRecorrido = { ruta: accion.ruta, objetivo: accion.objetivo, texto: accion.texto }
-  const previa = conPrevia && accion.previa ? accionPorId(accion.previa.id) : null
+  const previa = conPrevia && accion.previa ? accionPorId(accion.previa.id, accion.modalidad) : null
   if (!accion.previa || !previa) return base
   return {
     ...base,

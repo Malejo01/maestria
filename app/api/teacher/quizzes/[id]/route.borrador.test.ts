@@ -129,3 +129,12 @@ describe('POST /api/teacher/quizzes/[id] (duplicar) · AM5', () => {
     expect((await res.json()).error).toBe(BORRADOR.noSePuede)
   })
 })
+
+describe('PATCH /api/teacher/quizzes/[id] · EQB16.1 ids repetidos', () => {
+  it('las preguntas que llegan con ids repetidos se guardan separadas', async () => {
+    const res = await patch({ questions: [{ id: 'q1', question: 'a' }, { id: 'q1', question: 'b' }] })
+    expect(res.status).toBe(200)
+    const upd = sqlMock.mock.calls.find(([p]) => (p as TemplateStringsArray).join('?').includes('UPDATE teacher_quizzes'))!
+    expect(upd.slice(1)).toContain(JSON.stringify([{ id: 'q1', question: 'a' }, { id: 'q1-2', question: 'b' }]))
+  })
+})

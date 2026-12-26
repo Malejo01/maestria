@@ -110,7 +110,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     const titulo = screen.getByText(quiz.title)
     expect(titulo.className).toContain('line-clamp-2')
     expect(titulo.className).not.toContain('truncate')
-    for (const rotulo of ['Editar', 'Regenerar', 'Quitar']) {
+    for (const rotulo of ['Editar', 'Rehacer', 'Quitar']) {
       expect(screen.getByText(rotulo).className).not.toContain('hidden')
       const boton = screen.getByText(rotulo).closest('button')!
       expect(boton.className).toContain('h-11')
@@ -125,7 +125,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     expect(screen.getByText('Todo guardado')).toBeTruthy()
     expect(screen.getByRole('button', { name: /^Guardar/ }).hasAttribute('disabled')).toBe(true)
 
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     const enunciado = screen.getAllByRole('textbox')[0]
     await user.type(enunciado, '!')
 
@@ -151,7 +151,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
 
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     await user.type(screen.getAllByRole('textbox')[0], '!')
     expect(screen.getByText('Cambios sin guardar')).toBeTruthy()
 
@@ -179,7 +179,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
 
     render(<TeacherQuizReview quiz={quiz} onClose={onClose} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     await user.type(screen.getAllByRole('textbox')[0], '!')
     await user.click(screen.getByRole('button', { name: /^Guardar/ }))
     await waitFor(() => expect(screen.getByText('Todo guardado')).toBeTruthy())
@@ -191,13 +191,64 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('EQB3.5 · guardar una edición marca la pregunta como revisada', async () => {
+    const user = userEvent.setup({ delay: null })
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ quiz: { id: 42, question_count: 1, questions: [comoLoDevuelvePostgres('El grado de p(x) es:!')] } }),
+    } as Response)
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('0 de 1 revisada')
+
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    await user.type(screen.getAllByRole('textbox')[0], '!')
+    await user.click(screen.getByRole('button', { name: /^Guardar/ }))
+    await waitFor(() => expect(screen.getByText('Todo guardado')).toBeTruthy())
+
+    expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('1 de 1 revisada')
+  })
+
+  it('EQB3.5 · en una tarea ya mandada no se ofrece «mandar»: el botón dice «Guardar cambios»', () => {
+    const mandada: TeacherQuiz = { ...quiz, mandadas: [{ classroomId: 1, grupo: '3.° A', hasta: null, alumnos: 20, desde: null }] }
+    render(<TeacherQuizReview quiz={mandada} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} />)
+    expect(screen.queryByRole('button', { name: /mandar/i })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeTruthy()
+  })
+
+  it('EQB3.5 · en una tarea sin mandar sigue «Aprobar y mandar»', () => {
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Aprobar y mandar' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Guardar$/ })).toBeTruthy()
+  })
+
+  it('EQB3.5b · una «editada» que no cambió entre guardados no se marca como revisada', async () => {
+    const user = userEvent.setup({ delay: null })
+    const q = pregunta({ origin: 'editada' })
+    const conEditada: TeacherQuiz = { ...quiz, questions: [q] }
+    vi.mocked(fetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({ quiz: { id: 42, question_count: 2, questions: [q, pregunta({ id: 'q2', origin: 'editada' })] } }) } as Response)
+    render(<TeacherQuizReview quiz={conEditada} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    await user.type(screen.getAllByRole('textbox')[0], '!')
+    await user.click(screen.getByRole('button', { name: /^Guardar/ }))
+    await waitFor(() => expect(screen.getByText('Todo guardado')).toBeTruthy())
+    // Se editó q1 (marcada); la q2 que vino del servidor no se tocó.
+    expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('1 de 2 revisadas')
+  })
+
+  it('EQB3.5b · sin onAprobarYMandar, una tarea ya mandada también dice «Guardar cambios»', () => {
+    const mandada: TeacherQuiz = { ...quiz, mandadas: [{ classroomId: 1, grupo: '3.° A', hasta: null, alumnos: 20, desde: null }] }
+    render(<TeacherQuizReview quiz={mandada} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeTruthy()
+  })
+
   it('con cambios pendientes, salir SÍ pide confirmación', async () => {
     const user = userEvent.setup({ delay: null })
     const onClose = vi.fn()
 
     render(<TeacherQuizReview quiz={quiz} onClose={onClose} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     await user.type(screen.getAllByRole('textbox')[0], '!')
     await user.click(screen.getByRole('button', { name: 'Volver' }))
 
@@ -250,9 +301,9 @@ describe('TeacherQuizReview · regenerar una pregunta', () => {
 
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Regenerar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Rehacer la pregunta 1' }))
     await user.type(screen.getByRole('textbox'), 'Muy parecida a la anterior')
-    await user.click(screen.getByRole('button', { name: 'Regenerar' }))
+    await user.click(screen.getByRole('button', { name: 'Rehacer' }))
 
     // La comparación lado a lado, sin aplicar todavía.
     await waitFor(() => expect(screen.getByText('Pregunta nueva')).toBeTruthy())
@@ -284,8 +335,8 @@ describe('TeacherQuizReview · regenerar una pregunta', () => {
 
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
 
-    await user.click(screen.getByRole('button', { name: 'Regenerar pregunta' }))
-    await user.click(screen.getByRole('button', { name: 'Regenerar' }))
+    await user.click(screen.getByRole('button', { name: 'Rehacer la pregunta 1' }))
+    await user.click(screen.getByRole('button', { name: 'Rehacer' }))
 
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.filter(([u]) => !String(u).endsWith('/valoraciones'))).toHaveLength(1))
     expect(screen.queryByText('Pregunta nueva')).toBeNull()
@@ -333,7 +384,7 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
   it('muestra el aviso y "Pasar a opción múltiple" pide la misma consigna con opciones', async () => {
     render(<TeacherQuizReview quiz={{ ...quiz, questions: [clarita] }} onClose={() => {}} onSaved={() => {}} />)
 
-    expect(screen.getByText('Esta consigna no encaja con su tipo')).toBeTruthy()
+    expect(screen.getByText('Conviene reescribir esta pregunta')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Pasar a opción múltiple' }))
 
     const [url, init] = vi.mocked(fetch).mock.calls.find(([u]) => !String(u).endsWith('/valoraciones'))!
@@ -346,8 +397,12 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
   it('"Editar" abre el editor de esa pregunta', async () => {
     render(<TeacherQuizReview quiz={{ ...quiz, questions: [clarita] }} onClose={() => {}} onSaved={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Editar: pregunta 1' }))
-    expect(screen.queryByText('Esta consigna no encaja con su tipo')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Listo: terminar edición' })).toBeTruthy()
+    expect(screen.queryByText('Conviene reescribir esta pregunta')).toBeNull()
+    const listo = screen.getByRole('button', { name: 'Listo: terminar de editar la pregunta 1' })
+    expect(listo).toBeTruthy()
+    // EQB21.2 · H4: al pasar el mouse, el token de hover (el primario al 90 % daba 4,39:1 en claro).
+    expect(listo.className).toContain('hover:bg-accion-hover')
+    expect(listo.className).not.toContain('hover:bg-primary/90')
   })
 
   it('una afirmación bien escrita no muestra nada', () => {
@@ -358,7 +413,7 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
         onSaved={() => {}}
       />,
     )
-    expect(screen.queryByText('Esta consigna no encaja con su tipo')).toBeNull()
+    expect(screen.queryByText('Conviene reescribir esta pregunta')).toBeNull()
   })
 })
 
@@ -384,6 +439,75 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(screen.getByRole('button', { name: 'Aprobada: pregunta 1' }).getAttribute('aria-pressed')).toBe('true')
   })
 
+  it('EQB9.7 · la barra pegada es opaca y con borde', () => {
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+    const barra = document.querySelector('[data-contador-revisadas]')?.closest('.sticky') as HTMLElement
+    expect(barra.className).toContain('bg-superficie-base')
+    expect(barra.className).not.toMatch(/bg-superficie-base\//)
+    expect(barra.className).toContain('border-borde')
+  })
+
+  describe('EQB9.7b · foco al entrar (opt-in)', () => {
+    const rotulo = () => document.querySelector('[data-titulo-de-la-pantalla]') as HTMLElement
+
+    it('sin `enfocarTitulo` el foco no se mueve', () => {
+      render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it('embebido (Mis tareas): el foco va al título «Revisá y aprobá», un h2 sin aria-label', () => {
+      render(<TeacherQuizReview enfocarTitulo quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+      expect(document.activeElement).toBe(rotulo())
+      expect(screen.getByRole('heading', { level: 2, name: 'Revisá y aprobá' })).toBe(rotulo())
+      expect(rotulo().getAttribute('aria-label')).toBeNull()
+    })
+
+    it('modo página: el foco va al h1 del título, con tabIndex -1', () => {
+      render(<TeacherQuizReview enfocarTitulo tituloComoPagina quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+      const h1 = screen.getByRole('heading', { level: 1, name: dos.title })
+      expect(document.activeElement).toBe(h1)
+      expect(h1.getAttribute('tabindex')).toBe('-1')
+      // Un encabezado antes del h1 rompería el orden: en modo página el rótulo queda como texto.
+      expect(rotulo().tagName).toBe('P')
+    })
+
+    it('si el foco ya está en un control de la pantalla, no se mueve', () => {
+      // Se simula que la docente ya tiene el foco en un botón de la pantalla cuando corre el efecto de montaje.
+      const real = Object.getOwnPropertyDescriptor(Document.prototype, 'activeElement')!
+      Object.defineProperty(document, 'activeElement', { configurable: true, get: () => document.querySelector('button') ?? document.body })
+      try {
+        render(<TeacherQuizReview enfocarTitulo quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+        expect(rotulo().ownerDocument.activeElement).toBe(document.querySelector('button'))
+      } finally {
+        delete (document as unknown as Record<string, unknown>).activeElement
+        Object.defineProperty(Document.prototype, 'activeElement', real)
+      }
+      expect(document.activeElement).not.toBe(rotulo())
+    })
+
+    it('si el foco quedó fuera de la pantalla (el botón que la abrió), sí cede al rótulo', () => {
+      const abrio = document.createElement('button')
+      document.body.appendChild(abrio)
+      abrio.focus()
+      render(<TeacherQuizReview enfocarTitulo quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+      expect(document.activeElement).toBe(rotulo())
+      abrio.remove()
+    })
+
+    it('dentro de un Dialog el foco es del diálogo, aunque se pida', async () => {
+      const { Dialog, DialogContent, DialogTitle } = await import('@/components/ui/dialog')
+      render(
+        <Dialog open>
+          <DialogContent>
+            <DialogTitle>Revisá</DialogTitle>
+            <TeacherQuizReview enfocarTitulo quiz={dos} onClose={() => {}} onSaved={() => {}} />
+          </DialogContent>
+        </Dialog>,
+      )
+      expect(document.activeElement).not.toBe(rotulo())
+    })
+  })
+
   it('LS195 · el nombre accesible de cada botón de la pregunta empieza con su texto visible', async () => {
     const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
@@ -398,11 +522,61 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     revisar()
     await user.click(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }))
     revisar()
-    await user.click(screen.getAllByRole('button', { name: 'Editar pregunta' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Editar la pregunta 1' })[0])
     revisar()
   })
 
-  it('LS230 · la cabecera a 390: «Volver» solo (con salto), título en su línea y el progreso con el estado de guardado; desde sm, como antes', () => {
+  it('EQB19.3 · en la barra fija quedan solo el contador y «Aprobar y mandar»; lo demás va en el flujo', () => {
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
+    const barra = document.querySelector('[data-barra-fija]') as HTMLElement
+    expect(document.querySelectorAll('.sticky')).toHaveLength(1)
+    expect(barra.querySelector('[data-contador-revisadas]')).toBeTruthy()
+    expect(Array.from(barra.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Aprobar y mandar'])
+    expect(barra.querySelector('[data-titulo-de-la-pantalla]')).toBeNull()
+    expect(barra.contains(screen.getByRole('button', { name: 'Volver' }))).toBe(false)
+    expect(barra.contains(screen.getByText('Todo guardado'))).toBe(false)
+  })
+
+  it('EQB19.3b · con cambios sin guardar, el aviso y «Guardar» vuelven a la barra fija, al lado de «Aprobar y mandar»', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
+    const barra = () => document.querySelector('[data-barra-fija]') as HTMLElement
+    const botones = () => Array.from(barra().querySelectorAll('button'), (b) => b.textContent)
+    expect(botones()).toEqual(['Aprobar y mandar'])
+    expect(barra().textContent).not.toContain('Cambios sin guardar')
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
+    expect(botones()).toEqual(['Guardar', 'Aprobar y mandar'])
+    expect(barra().textContent).toContain('Cambios sin guardar')
+    // Uno solo de cada: no quedan repetidos en la cabecera.
+    expect(screen.getAllByRole('button', { name: 'Guardar' })).toHaveLength(1)
+    expect(screen.getAllByText('Cambios sin guardar')).toHaveLength(1)
+    expect(screen.queryByText('Todo guardado')).toBeNull()
+  })
+
+  it('EQB20.3 · a 390 y con cambios, contador y aviso arriba; «Guardar» y «Aprobar y mandar» mitad y mitad, sin desbordar a 320', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
+    const acciones = () => document.querySelector('[data-barra-fija] [data-acciones-de-la-barra]') as HTMLElement
+    expect(acciones().className).toBe('contents')
+    const mandar = screen.getByRole('button', { name: 'Aprobar y mandar' })
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
+    for (const clase of ['flex', 'w-full', 'flex-wrap', 'gap-2', 'max-sm:[&>*]:flex-1', 'sm:contents']) expect(acciones().classList.contains(clase)).toBe(true)
+    expect(Array.from(acciones().children, (b) => b.textContent)).toEqual(['Guardar', 'Aprobar y mandar'])
+    expect(acciones().textContent).not.toContain('Cambios sin guardar')
+    expect(acciones().querySelector('[data-contador-revisadas]')).toBeNull()
+    // El botón no se vuelve a montar al aparecer el segundo.
+    expect(screen.getByRole('button', { name: 'Aprobar y mandar' })).toBe(mandar)
+  })
+
+  it('EQB19.3 · sin «Aprobar y mandar», al lado del contador queda «Guardar»', () => {
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+    const botones = document.querySelectorAll('[data-barra-fija] button')
+    expect(Array.from(botones, (b) => b.textContent)).toEqual(['Guardar'])
+  })
+
+  it('LS230 · la cabecera a 390: «Volver» solo (con salto) y el título en su línea; el contador va después, en la barra fija', () => {
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} tituloComoPagina />)
     const volver = screen.getByRole('button', { name: 'Volver' })
     const salto = volver.nextElementSibling as HTMLElement
@@ -416,23 +590,23 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(bloque.className).toContain('sm:block')
     const titulo = screen.getByRole('heading', { level: 1 })
     expect(titulo.className).toContain('basis-full')
-    // El orden del DOM no cambia: título, progreso, estado de guardado.
+    // El orden del DOM: título, estado de guardado, contador.
     const progreso = document.querySelector('[data-contador-revisadas]')!.parentElement as HTMLElement
     expect(titulo.compareDocumentPosition(progreso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(progreso.className).toContain('flex-1')
-    expect(progreso.compareDocumentPosition(screen.getByText('Todo guardado')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('Todo guardado').compareDocumentPosition(progreso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('sin onAprobarYMandar no aparece el botón de mandar', () => {
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
-    expect(screen.queryByRole('button', { name: /Aprobar todas y mandar/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Aprobar y mandar/ })).toBeNull()
   })
 
-  it('«Aprobar todas y mandar» sin cambios: aprueba todas y manda sin guardar', async () => {
+  it('«Aprobar y mandar» sin cambios: aprueba todas y manda sin guardar', async () => {
     const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     // AG: con 0 revisadas pide confirmación antes de aprobar.
     expect(onAprobarYMandar).not.toHaveBeenCalled()
     expect(screen.getByRole('alert').textContent).toContain('No revisaste ninguna. ¿Aprobar las 2 igual?')
@@ -443,7 +617,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(onAprobarYMandar).toHaveBeenCalledWith(expect.objectContaining({ id: 42, questions: dos.questions }))
   })
 
-  it('«Aprobar todas y mandar» con cambios: primero guarda y manda lo guardado', async () => {
+  it('«Aprobar y mandar» con cambios: primero guarda y manda lo guardado', async () => {
     const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     // Una respuesta nueva por llamada (el cuerpo se lee una sola vez); el PATCH devuelve lo guardado.
@@ -453,29 +627,39 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
         : new Response(JSON.stringify({}), { status: 200 }),
     )
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     const enunciado = screen.getByDisplayValue('El grado de p(x) es:')
     await user.clear(enunciado)
     await user.type(enunciado, 'Editada')
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     await user.click(screen.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await waitFor(() => expect(onAprobarYMandar).toHaveBeenCalled())
     expect(fetch).toHaveBeenCalledWith('/api/teacher/quizzes/42', expect.objectContaining({ method: 'PATCH' }))
     expect(onAprobarYMandar.mock.calls[0][0].questions[0].question).toBe('Editada')
   })
 
-  it('AG: con alguna revisada, «Aprobar todas y mandar» no pide confirmación; con 0, «Volver a revisar» no manda', async () => {
+  it('AG: con alguna revisada, «Aprobar y mandar» no pide confirmación; con 0, «Volver a revisar» no manda', async () => {
     const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     await user.click(screen.getByRole('button', { name: 'Volver a revisar' }))
     expect(onAprobarYMandar).not.toHaveBeenCalled()
     expect(document.querySelector('[data-confirmar-sin-revisar]')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }))
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
-    expect(document.querySelector('[data-confirmar-sin-revisar]')).toBeNull()
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
+    // EQB2.3 · Con 1 de 2 revisada, se avisa de la que falta (mismo diálogo) y recién ahí manda.
+    expect(document.querySelector('[data-confirmar-sin-revisar]')?.textContent).toContain('Revisaste 1 de 2. ¿Aprobar igual la que falta?')
+    expect(onAprobarYMandar).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Aprobar y mandar igual' }))
     await waitFor(() => expect(onAprobarYMandar).toHaveBeenCalled())
+  })
+
+  it('EQB2.3 · la barra fija queda debajo del menú del Caparazón (--alto-barra), no detrás', () => {
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
+    const barra = screen.getByRole('button', { name: /Aprobar y mandar/ }).closest('[data-barra-fija]') as HTMLElement
+    expect(barra.className).toContain('sticky')
+    expect(barra.className).toContain('top-[var(--alto-barra,0px)]')
   })
 
   it('si el servidor pide decidir (ya hay intentos), no manda', async () => {
@@ -487,22 +671,22 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
         : new Response(JSON.stringify({}), { status: 200 }),
     )
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
-    await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
     await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     await user.click(screen.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')).toBe(true))
     expect(onAprobarYMandar).not.toHaveBeenCalled()
   })
 })
 
-describe('TeacherQuizReview · LS371b, «Aprobar todas y mandar» en curso', () => {
+describe('TeacherQuizReview · LS371b, «Aprobar y mandar» en curso', () => {
   afterEach(() => cleanup())
   const uno: TeacherQuiz = { ...quiz, questions: [pregunta()], questionCount: 1 }
 
   it('con `mandando` el botón queda apagado y ocupado; sin eso, habilitado', () => {
     const { rerender } = render(<TeacherQuizReview quiz={uno} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} />)
-    const boton = () => screen.getByRole('button', { name: /Aprobar todas y mandar/ }) as HTMLButtonElement
+    const boton = () => screen.getByRole('button', { name: /Aprobar y mandar/ }) as HTMLButtonElement
     expect(boton().disabled).toBe(false)
     expect(boton().getAttribute('aria-busy')).toBe('false')
     rerender(<TeacherQuizReview quiz={uno} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} mandando />)
@@ -521,7 +705,7 @@ describe('TeacherQuizReview · AC2, la tarea que salió de «Compartir»', () =>
     vi.restoreAllMocks()
   })
 
-  it('«Aprobar todas y mandar» la deja aprobada (status saved) aunque no haya cambios, y manda la aprobada', async () => {
+  it('«Aprobar y mandar» la deja aprobada (status saved) aunque no haya cambios, y manda la aprobada', async () => {
     const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     vi.mocked(fetch).mockImplementation(async (_url, init) =>
@@ -530,7 +714,7 @@ describe('TeacherQuizReview · AC2, la tarea que salió de «Compartir»', () =>
         : new Response(JSON.stringify({}), { status: 200 }),
     )
     render(<TeacherQuizReview quiz={{ ...quiz, status: 'pending_share' }} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
-    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /Aprobar y mandar/ }))
     await user.click(screen.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await waitFor(() => expect(onAprobarYMandar).toHaveBeenCalled())
     const patch = vi.mocked(fetch).mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')
@@ -570,3 +754,103 @@ describe('AG5: quitar una pregunta pregunta antes', () => {
     expect(screen.getByText('Cambios sin guardar')).toBeTruthy()
   })
 })
+
+describe('TeacherQuizReview · corregir tipos (diálogo bajo demanda)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('el diálogo no está hasta tocar «Corregir», aparece al tocarlo y al cerrarlo el foco vuelve al botón', async () => {
+    const user = userEvent.setup({ delay: null })
+    const marcada = { id: 'q1', type: 'true_false', topic: 't1', topicName: 'Divisibilidad', question: 'Aplicando el criterio, ¿es el número 1.242 divisible por 9?', correctAnswer: true, explanation: '' }
+    const conMarcada = { ...quiz, questions: [marcada] } as unknown as TeacherQuiz
+    render(<TeacherQuizReview quiz={conMarcada} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const boton = screen.getByRole('button', { name: /^Corregir \d+ pregunta/ })
+    await user.click(boton)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+
+  const vf = (id: string, question: string) => ({ id, type: 'true_false', topic: 't1', topicName: 'Divisibilidad', question, correctAnswer: true, explanation: '' })
+
+  it('el aviso nombra cuáles son («la 2 y la 3») y no habla de «tipo»', () => {
+    const preguntas = [vf('q0', 'El 12 es múltiplo de 3.'), vf('q1', 'Aplicando el criterio, ¿es el número 1.242 divisible por 9?'), vf('q2', 'Aplicando el criterio, ¿es el número 2.511 divisible por 9?')]
+    render(<TeacherQuizReview quiz={{ ...quiz, questions: preguntas } as unknown as TeacherQuiz} onClose={() => {}} onSaved={() => {}} />)
+    const aviso = screen.getByText(/Hay 2 preguntas que conviene reescribir/)
+    expect(aviso.textContent).toBe('Hay 2 preguntas que conviene reescribir: la 2 y la 3.')
+    expect(aviso.textContent).not.toMatch(/tipo/i)
+  })
+
+  it('al aplicar, el diálogo dice que no guarda y el foco va a «Guardar», que queda activo', async () => {
+    const user = userEvent.setup({ delay: null })
+    const antes = vf('q1', 'Aplicando el criterio, ¿es el número 1.242 divisible por 9?')
+    const despues = vf('q1', 'El número 1.242 es divisible por 9.')
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ propuestas: [{ indice: 0, problema: 'vf-pregunta-si-no', antes, despues, via: 'regla' }] }), { status: 200 }))))
+    render(<TeacherQuizReview quiz={{ ...quiz, questions: [antes] } as unknown as TeacherQuiz} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getByRole('button', { name: /^Corregir \d+ pregunta/ }))
+    expect(await screen.findByText(/los cambios quedan en pantalla; guardás vos después/)).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: /^Aplicar 1 cambio/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const guardar = screen.getByRole('button', { name: /^Guardar/ }) as HTMLButtonElement
+    await waitFor(() => expect(document.activeElement).toBe(guardar))
+    expect(guardar.disabled).toBe(false)
+  })
+
+  it('EQB11b: si aplica sólo una parte (destilda una), el foco también termina en «Guardar» y no en «Corregir»', async () => {
+    const user = userEvent.setup({ delay: null })
+    const a1 = vf('q1', 'Aplicando el criterio, ¿es el número 1.242 divisible por 9?')
+    const a2 = vf('q2', 'Aplicando el criterio, ¿es el número 2.511 divisible por 9?')
+    const d1 = vf('q1', 'El número 1.242 es divisible por 9.')
+    const d2 = vf('q2', 'El número 2.511 es divisible por 9.')
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ propuestas: [
+      { indice: 0, problema: 'vf-pregunta-si-no', antes: a1, despues: d1, via: 'regla' },
+      { indice: 1, problema: 'vf-pregunta-si-no', antes: a2, despues: d2, via: 'regla' },
+    ] }), { status: 200 }))))
+    render(<TeacherQuizReview quiz={{ ...quiz, questions: [a1, a2] } as unknown as TeacherQuiz} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getByRole('button', { name: /^Corregir \d+ pregunta/ }))
+    await user.click(await screen.findByRole('checkbox', { name: /pregunta 2/ }))
+    await user.click(await screen.findByRole('button', { name: /^Aplicar 1 cambio/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const guardar = screen.getByRole('button', { name: /^Guardar/ })
+    await waitFor(() => expect(document.activeElement).toBe(guardar))
+    // Sigue marcada la pregunta 2: el botón «Corregir» está en el DOM, y no se queda con el foco.
+    expect(screen.getByRole('button', { name: /^Corregir 1 pregunta/ })).toBeTruthy()
+    expect(document.activeElement).toBe(guardar)
+  })
+})
+
+describe('TeacherQuizReview · EQB17.2b', () => {
+  const dosVf = {
+    id: 1,
+    title: 'Unidad 5',
+    status: 'saved',
+    questions: [1, 2].map((n) => ({ id: `p${n}`, type: 'true_false', question: `Enunciado ${n}`, correctAnswer: true, explanation: 'x', topic: 't', topicName: 'Tema' })),
+  } as unknown as TeacherQuiz
+  const contador = () => document.querySelector('[data-contador-revisadas]')?.textContent
+
+  it('dentro de un diálogo (`enDialogo`) el rótulo no es un encabezado: ya está el DialogTitle', () => {
+    render(<TeacherQuizReview enDialogo quiz={dosVf} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-titulo-de-la-pantalla]')?.tagName).toBe('P')
+    expect(screen.queryByRole('heading', { name: 'Revisá y aprobá' })).toBeNull()
+  })
+
+  it('pasar a «Editar» otra sin tocar «Listo» también da por revisada la que se editó', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<TeacherQuizReview quiz={dosVf} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    await user.type(screen.getByDisplayValue('Enunciado 1'), ' cambiado')
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 2' }))
+    expect(contador()).toBe('1 de 2 revisadas')
+    // La 2 no se tocó: salir de ella no la cuenta.
+    await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    expect(contador()).toBe('1 de 2 revisadas')
+  })
+})
+

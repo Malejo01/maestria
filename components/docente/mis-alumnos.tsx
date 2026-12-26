@@ -30,18 +30,22 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { haceCuanto, nuncaRespondieron, temaCorto, type FilaAlumno } from '@/lib/alumnos-docente'
-import type { MisAlumnos as Datos } from '@/lib/alumnos-docente-server'
+import type { MisAlumnos as ListaDeAlumnos } from '@/lib/alumnos-docente-server'
+import type { CursoAbierto } from '@/lib/agregar-alumno'
 import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
+import type { Modalidad } from '@/lib/modalidad'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, ETIQUETAS_ACCESIBLES, FICHA_ALUMNO, MIS_ALUMNOS as T } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T, CHIP_TEMA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
-import { EnlaceExterno } from '@/components/sistema/enlace-externo'
+import { AccionesDelLink } from '@/components/docente/acciones-del-link'
+
+type Datos = ListaDeAlumnos & { cursos?: CursoAbierto[] }
 
 type Vista = 'lista' | 'planilla'
 type Orden = 'reciente' | 'examen'
@@ -62,7 +66,11 @@ export function MisAlumnos({
   onArmarTarea,
   refrescarCon,
   alCambiarAlumnos,
+  modalidad = null,
+  accesos,
 }: {
+  /** EQB19.3 · Los links de la sección (calendario, link, grupos): van después del título, en el DOM y a la vista. */
+  accesos?: React.ReactNode
   agregarAbierto: boolean
   onAgregarCambia: (abierto: boolean) => void
   /** Lleva a armar una tarea, con la materia ya elegida si se sabe cuál. */
@@ -80,7 +88,11 @@ export function MisAlumnos({
    * panel, y sin este aviso seguían con el número de antes hasta recargar.
    */
   alCambiarAlumnos?: () => void
+  /** EQB18.3 · Al quitar a un alumno, la particular no lee «grupos» y en curso se lee «cursos». La modalidad la lee el panel. */
+  modalidad?: Modalidad | null
 }) {
+  const particular = modalidad === 'particular'
+  const vocabulario = vocabularioDe(modalidad)
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vista, setVista] = useState<Vista>('lista')
@@ -164,10 +176,21 @@ export function MisAlumnos({
     }
   }
 
-  if (error && !datos) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+  const filaDeAccesos = accesos ? <div data-accesos-de-alumnos className="flex flex-wrap items-center gap-3">{accesos}</div> : null
+
+  if (error && !datos) {
+    return (
+      <div className="flex flex-col gap-3">
+        <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+        {filaDeAccesos}
+      </div>
+    )
+  }
   // Antes devolvía null: la pantalla de inicio del docente quedaba en blanco
   // mientras respondía el servidor.
-  if (!datos || !ahora) return <EsqueletoMisAlumnos />
+  // EQB19.3b · Los links están desde el primer momento. Se llama como función, sin ser un componente aparte, para que el árbol
+  // sea el mismo div que el de la lista (los links en el segundo lugar) y no se vuelvan a montar al llegar los datos.
+  if (!datos || !ahora) return EsqueletoMisAlumnos({ accesos: filaDeAccesos, reservarCopiarLink: particular })
 
   const { alumnos, sugerencia, resumen, materias } = datos
   const hayLa051 = datos.hayLa051 === true
@@ -227,6 +250,8 @@ export function MisAlumnos({
           </div>
         )}
       </div>
+
+      {filaDeAccesos}
 
       {alumnos.length > 0 && <BuscadorDeAlumnos alumnos={alumnos} />}
 
@@ -290,6 +315,8 @@ export function MisAlumnos({
                     <Fila
                       alumno={alumno}
                       ahora={ahora}
+                      particular={particular}
+                      vocabulario={vocabulario}
                       onQuitar={(id, nombre) => { setFallaAlQuitar(false); setInvitacionAQuitar({ id, nombre }) }}
                       onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
                       programa={programaDe(alumno)}
@@ -393,6 +420,8 @@ export function MisAlumnos({
       <ConfirmarQuitar
         quienes={aQuitar?.quienes ?? null}
         lote={aQuitar?.lote ?? false}
+        particular={particular}
+        vocabulario={vocabulario}
         onCerrar={() => setAQuitar(null)}
         alQuitar={releerTrasCambio}
       />
@@ -408,6 +437,7 @@ export function MisAlumnos({
           onCambiar={onAgregarCambia}
           materias={materias}
           hayLa051={hayLa051}
+          cursos={particular ? undefined : datos?.cursos}
           alAgregar={releerTrasCambio}
         />
       )}
@@ -439,7 +469,11 @@ function Fila({
   programa,
   onSubirPrograma,
   invitarACargar,
+  particular,
+  vocabulario: v,
 }: {
+  particular: boolean
+  vocabulario: Vocabulario
   alumno: FilaAlumno
   ahora: Date
   onQuitar: (invitacionId: number, nombre: string) => void
@@ -452,7 +486,7 @@ function Fila({
   const rinde = avisoDeExamen(alumno.fechaExamen ?? null, ahora)
   const aviso = rinde && <span className="nota block font-semibold text-texto">{rinde}</span>
   const quien = (
-    <span className="min-w-0 flex-1 basis-40">
+    <span className="min-w-0 flex-1">
       <span title={alumno.nombre} className="cuerpo block break-words text-texto">{alumno.nombre}</span>
       <span title={alumno.contexto} className="nota block break-words text-texto-suave">{alumno.contexto}</span>
       {aviso}
@@ -462,28 +496,27 @@ function Fila({
   // J2: quien todavía no entró también tiene ficha (la de su invitación).
   if (alumno.pendiente || !alumno.userId) {
     return (
-      <div className={cn(CLASE_FILA, 'relative')}>
-        <Inicial nombre={alumno.nombre} />
-        {alumno.pendiente ? (
-          <Link
-            href={`/teacher/alumnos/invitacion/${alumno.pendiente.invitacionId}`}
-            className="flex min-h-11 min-w-0 flex-1 basis-40 flex-col justify-center rounded-sm after:absolute after:inset-0 after:rounded-lg after:content-['']"
-          >
-            {/* O17: el nombre accesible empieza por lo que se lee en pantalla (WCAG 2.5.3). */}
-            <span className="sr-only">{T.verFichaDe} </span>
-            {quien}
-          </Link>
-        ) : (
-          quien
-        )}
+      <div className={cn(CLASE_FILA, 'relative')} data-fila-pendiente>
+        {/* EQB1.4: el avatar y el nombre van en una fila; el estado y las acciones, debajo (sin el hueco de 390). */}
+        <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:min-w-40 sm:flex-1 sm:basis-40" data-quien>
+          <Inicial nombre={alumno.nombre} />
+          {alumno.pendiente ? (
+            <Link
+              href={`/teacher/alumnos/invitacion/${alumno.pendiente.invitacionId}`}
+              className="flex min-h-11 min-w-0 flex-1 basis-0 flex-col justify-center rounded-sm after:absolute after:inset-0 after:rounded-lg after:content-['']"
+            >
+              {/* O17: el nombre accesible empieza por lo que se lee en pantalla (WCAG 2.5.3). */}
+              <span className="sr-only">{T.verFichaDe} </span>
+              {quien}
+            </Link>
+          ) : (
+            quien
+          )}
+        </div>
         <span className="nota text-texto-suave">{T.todaviaNoEntro}</span>
         {alumno.pendiente && (
-          <span className="relative z-10 flex items-center gap-2">
-            <Boton variante="secundario" asChild>
-              <EnlaceExterno href={`/aula/${alumno.pendiente.codigo}`} aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink, alumno.nombre)}>
-                {T.verLink}
-              </EnlaceExterno>
-            </Boton>
+          <span className="relative z-10 flex flex-wrap items-center gap-2">
+            <AccionesDelLink nombre={alumno.nombre} codigo={alumno.pendiente.codigo} />
             <Boton
               variante="icono"
               aria-label={T.quitar(alumno.nombre)}
@@ -527,7 +560,7 @@ function Fila({
       {alumno.chips.length > 0 && (
         <span className="flex w-full min-w-0 flex-wrap gap-2 pl-[58px] sm:w-auto sm:pl-0">
           {alumno.chips.map((chip) => (
-            <ChipTema key={chip.tema} tema={temaCorto(chip.tema)} titulo={chip.tema} estado={chip.estado} />
+            <ChipTema key={chip.tema} tema={CHIP_TEMA.conNivel(CHIP_TEMA[chip.estado], temaCorto(chip.tema))} titulo={chip.tema} estado={chip.estado} anuncio={null} />
           ))}
         </span>
       )}
@@ -546,8 +579,8 @@ function Fila({
       <Boton
         variante="secundario"
         className="relative z-10 shrink-0"
-        aria-label={T.quitarAlumno.aria(alumno.nombre)}
-        title={T.quitarAlumno.boton}
+        aria-label={particular ? T.quitarAlumno.ariaParticular(alumno.nombre) : T.quitarAlumno.aria(alumno.nombre, v)}
+        title={particular ? T.quitarAlumno.botonParticular : v(T.quitarAlumno.boton)}
         onClick={() => onQuitarAlumno({ userId, nombre: alumno.nombre, ultimaVez: alumno.ultimaVez })}
       >
         <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />

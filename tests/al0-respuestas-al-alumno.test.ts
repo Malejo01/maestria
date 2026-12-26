@@ -295,13 +295,16 @@ describe('POST /api/quiz/save-result recalcula la tarea en el servidor', () => {
     // [id, user, subject, mode, topics, total, correctas, incorrectas, sin calificar, nota, aprobó, ...]
     expect(intento.valores.slice(5, 11)).toEqual([2, 1, 1, 0, 5, false])
     const filas = insertsDeRespuestas()
-    expect(filas).toHaveLength(2)
-    const mc = filas.find((f) => f.valores.includes('mc'))!
+    // LS484: un solo INSERT con las columnas en arreglos paralelos (posición = pregunta).
+    expect(filas).toHaveLength(1)
+    const col = (n: number) => filas[0].valores[n] as unknown[]
+    const k = col(2).indexOf('mc')
+    expect(k).toBeGreaterThanOrEqual(0)
     // isCorrect, la correcta y la explicación son los de la base.
-    expect(mc.valores).toContain(2)
-    expect(mc.valores).toContain('LA EXPLICACION SECRETA')
-    expect(mc.valores).not.toContain('inventada')
-    expect(mc.valores).toContain(false)
+    expect(col(7)[k]).toBe(2)
+    expect(col(10)[k]).toBe('LA EXPLICACION SECRETA')
+    expect(JSON.stringify(filas[0].valores)).not.toContain('inventada')
+    expect(col(9)[k]).toBe(false)
   })
 
   it('respuestas tramposas en todo: una selección que no existe no suma', async () => {

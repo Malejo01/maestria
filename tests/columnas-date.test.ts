@@ -27,6 +27,9 @@ function lecturasPorLaZona(codigo: string): string[] {
     .map((l) => l.trim())
 }
 
+// EQB5.1b · Recorren el repo entero: con la máquina cargada el global de 15 s no alcanza.
+const TIEMPO = 120_000
+
 describe('columnas DATE (LS361)', () => {
   it('ninguna columna DATE se lee con new Date(...) ni toISOString()', () => {
     const culpables: string[] = []
@@ -36,7 +39,7 @@ describe('columnas DATE (LS361)', () => {
       }
     }
     expect(culpables).toEqual([])
-  })
+  }, TIEMPO)
 
   it('el chequeo detecta la lectura por la zona y deja pasar la del helper', () => {
     expect(lecturasPorLaZona('const d = new Date(String(f.fecha_examen)).toISOString().slice(0, 10)')).toHaveLength(1)

@@ -51,9 +51,9 @@ test('W1 · el banco: buscar y sumar del banco al armar una tarea', async ({ pag
   const tarjeta = page
     .locator('div')
     .filter({ has: page.getByText('Lengua', { exact: true }) })
-    .filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) })
+    .filter({ has: page.getByRole('button', { name: 'Crear tarea' }) })
     .last()
-  await tarjeta.getByRole('button', { name: 'Crear cuestionario' }).click()
+  await tarjeta.getByRole('button', { name: 'Crear tarea' }).click()
   await page.getByRole('button', { name: /Unidad 1/ }).first().click()
   await contenido(page).locator('[data-sumar-del-banco]').click()
   const dialogo = page.getByRole('dialog')
@@ -67,7 +67,7 @@ test('W1 · el banco: buscar y sumar del banco al armar una tarea', async ({ pag
   await dialogo.getByRole('button', { name: 'Listo' }).click()
   await expect(contenido(page).locator('[data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas')
 
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await elegirYGenerar(page, 10)
   await guardarYSeguir(page, 'Probarlo yo')
   // La IA recibe sólo las que faltan (10 − 2) y la lista de las del banco para no repetirlas.

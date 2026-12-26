@@ -13,9 +13,17 @@ export function claveDePregunta(pregunta: { id?: string | number | null }, indic
   return pregunta.id === undefined || pregunta.id === null || pregunta.id === '' ? `#${indice}` : String(pregunta.id)
 }
 
+/** Una clave por pregunta, sin repetidas: los borradores viejos pueden traer dos con el mismo id, y ahí desempata el lugar. */
+export function clavesDePreguntas(preguntas: readonly { id?: string | number | null }[]): string[] {
+  const claves = preguntas.map((p, i) => claveDePregunta(p, i))
+  const veces = new Map<string, number>()
+  for (const c of claves) veces.set(c, (veces.get(c) ?? 0) + 1)
+  return claves.map((c, i) => ((veces.get(c) ?? 0) > 1 ? `${c}#${i}` : c))
+}
+
 /** Cuántas de las preguntas actuales están aprobadas (las aprobadas que ya no están no cuentan). */
 export function contarRevisadas(preguntas: readonly { id?: string | number | null }[], aprobadas: ReadonlySet<string>): number {
-  return preguntas.filter((p, i) => aprobadas.has(claveDePregunta(p, i))).length
+  return clavesDePreguntas(preguntas).filter((c) => aprobadas.has(c)).length
 }
 
 /** «7 de 10 revisadas», «1 de 1 revisada». */
@@ -25,7 +33,7 @@ export function textoDelContador(revisadas: number, total: number): string {
 
 /** Todas las preguntas actuales, aprobadas. */
 export function aprobarTodas(preguntas: readonly { id?: string | number | null }[]): Set<string> {
-  return new Set(preguntas.map((p, i) => claveDePregunta(p, i)))
+  return new Set(clavesDePreguntas(preguntas))
 }
 
 /** Aprueba o desaprueba una. */
