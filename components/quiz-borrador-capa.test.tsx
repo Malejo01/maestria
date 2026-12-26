@@ -227,26 +227,19 @@ describe('BorradorDePractica · CS3 · el foco da la vuelta', () => {
   })
 })
 
-describe('BorradorDePractica · EQC1.4 · al salir de la práctica sin recargar la página', () => {
-  afterEach(() => act(() => useAppStore.setState({ activeView: 'dashboard' })))
-
-  it('ofrece seguir lo que se acaba de dejar', () => {
+describe('BorradorDePractica · EQC1.4 · al salir de la práctica no aparece nada encima', () => {
+  it('ni si no había borrador ni después de «Seguir donde estaba»: la oferta queda para la próxima vez que se entra', () => {
+    render(<Pagina />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
+    act(() => useAppStore.setState({ activeView: 'dashboard' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    cleanup()
     const guardado = window.localStorage.getItem('maestria:borrador:alumno-1:practica')!
     window.localStorage.clear()
     render(<Pagina />)
-    expect(screen.queryByRole('dialog')).toBeNull()
     act(() => useAppStore.setState({ activeView: 'quiz' }))
     window.localStorage.setItem('maestria:borrador:alumno-1:practica', guardado)
-    expect(screen.queryByRole('dialog')).toBeNull()
     act(() => useAppStore.setState({ activeView: 'dashboard' }))
-    expect(screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })).toBeTruthy()
-  })
-
-  it('también después de haber tocado «Seguir donde estaba»', () => {
-    render(<Pagina />)
-    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    act(() => useAppStore.setState({ activeView: 'dashboard' }))
-    expect(screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })).toBeTruthy()
   })
 })

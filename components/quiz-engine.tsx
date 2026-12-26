@@ -288,31 +288,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
   // E1: el simulacro cronometrado. Cuenta desde que empieza y, en 0, termina
   // el cuestionario con lo respondido hasta ahí.
-  const isAnswerReady = (() => {
-    const selection = answerState.selection
-    switch (selection.type) {
-      case 'multiple_choice':
-      case 'true_false':
-      case 'numeric':
-        return selection.value !== null
-      case 'short_answer':
-      case 'essay':
-        return selection.value.trim().length > 0
-      case 'multiple_response':
-        return selection.value.length > 0
-      case 'matching':
-        return selection.value.every((v) => v !== null)
-      // F4: el orden en que esté es una respuesta.
-      case 'ordering':
-        return true
-      case 'gapselect':
-      case 'ddwtos':
-        return selection.value.every((v) => v !== null)
-      case 'missing_word':
-      case 'calculated':
-        return selection.value !== null
-    }
-  })()
+  const isAnswerReady = respuestaLista(answerState.selection)
   // CC1: el aviso sólo se ve cuando el alumno ya está para pasar y la IA todavía no entregó la siguiente.
   const mostrarLaEspera = esperandoLaSiguiente && (answerState.submitted || (alFinal && isAnswerReady))
   const segundosRestantes = useCuentaRegresiva(config?.limiteMinutos, currentQuiz.startedAt, () => {

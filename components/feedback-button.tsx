@@ -163,6 +163,8 @@ export function FeedbackButton() {
   // EQC1.6: la capa del cuestionario trae su propio control (COM9f), que abre este mismo formulario. El flotante era un segundo botón y
   // a 390 px tapaba opciones y tarjetas: con la capa montada no se dibuja.
   const conControlPropio = useSyncExternalStore(suscribirCapa, hayCapaMontada, () => false)
+  // La capa puede llegar con el formulario ya abierto (se empezó mientras bajaba su código): pasa a ser el diálogo de arriba.
+  if (conControlPropio && open && !sobreCapa) setSobreCapa(true)
   // El botón que desaparece no recibe `pointerleave` ni `blur`: el rótulo se suelta acá.
   if (conControlPropio && sobre) setSobre(false)
 

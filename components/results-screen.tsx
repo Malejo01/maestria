@@ -22,6 +22,7 @@ import { useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
+import { empezarAEsperar } from '@/lib/espera-del-cuestionario'
 import { LaTeXRenderer } from './latex-renderer'
 import { ExplicacionMarkdown } from './explicacion-markdown'
 import { Home, RotateCcw, TrendingUp, TrendingDown, Sparkles, XCircle, CheckCircle, ChevronDown, ChevronUp, AlertCircle, Lightbulb, History } from 'lucide-react'
@@ -409,7 +410,7 @@ export function ResultsScreen() {
     
     setIsRetrying(true)
     setShowRetryModal(false)
-    setActiveView('loading')
+    const sigue = empezarAEsperar()
     
     try {
       const response = await fetch('/api/generate-quiz', {
@@ -435,6 +436,8 @@ export function ResultsScreen() {
       const cutoff = await aiCutoffMessage(response)
       // LS144: un 4xx/5xx (con o sin JSON) es un cuestionario que no se armó, no datos: cae al aviso de abajo.
       const data = response.ok ? await response.json().catch(() => null) : null
+      // EQC1.6: se salió mientras se armaba: la respuesta tardía no reabre nada.
+      if (!sigue()) return
       
       if (data?.questions && data.questions.length === config.questionCount) {
         startQuiz({ ...config, mode }, data.questions)
@@ -447,6 +450,7 @@ export function ResultsScreen() {
         })
       }
     } catch {
+      if (!sigue()) return
       setActiveView('results')
       toast({ title: PR.noSeArmoElNuevo, description: PR.revisaTuConexion })
     } finally {

@@ -8283,8 +8283,9 @@ export const CONTADOR_DE_CARACTERES = {
 
 /** EQC1.6 · No bajó el código de la capa del cuestionario (components/app-guards.tsx). */
 export const CAPA_QUE_NO_ABRIO = {
-  mensaje: 'No pudimos abrirlo. Revisá tu conexión.',
+  mensaje: 'No pudimos abrirlo. Revisá tu conexión o recargá la página.',
   reintentar: 'Probar de nuevo',
+  recargar: 'Recargar la página',
   salir: 'Salir',
 } as const
 
