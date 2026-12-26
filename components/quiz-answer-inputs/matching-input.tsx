@@ -27,12 +27,15 @@ export function MatchingInput({
   submitted,
   disabled = false,
   onChange,
+  sinCorregir = false,
 }: {
   question: MatchingQuestion
   selected: (string | null)[]
   submitted: boolean
   disabled?: boolean
   onChange: (value: (string | null)[]) => void
+  /** EQC7.1: enviada y sin corregir: se ve elegida y nada más. */
+  sinCorregir?: boolean
 }) {
   const respuestas = useMemo(() => barajarFijo(respuestasDelEmparejamiento(question), question.id), [question])
 
@@ -42,14 +45,15 @@ export function MatchingInput({
       <ol role="list" className="space-y-3">
         {question.pairs.map((par, i) => {
           const elegida = selected[i] ?? null
-          const bien = submitted && normal(elegida) === normal(par.right)
-          const mal = submitted && !bien
+          const bien = submitted && !sinCorregir && normal(elegida) === normal(par.right)
+          const mal = submitted && !sinCorregir && !bien
           return (
             <li
               key={i}
               className={cn(
                 'space-y-2 rounded-lg border-2 bg-superficie-tarjeta/80 p-4',
                 !submitted && 'border-borde',
+                sinCorregir && 'border-4 border-accion bg-superficie-suave',
                 bien && 'border-4 border-logrado bg-logrado-fondo',
                 mal && 'border-4 border-flojo bg-flojo/10',
               )}
@@ -61,7 +65,7 @@ export function MatchingInput({
               </div>
               <select
                 className="cuerpo-s h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-texto disabled:opacity-90"
-                aria-label={`${T.emparejamiento.pareja(par.left)}${bien ? ` ${ETIQUETAS_ACCESIBLES.correccion.bien}` : mal ? ` ${ETIQUETAS_ACCESIBLES.correccion.mal}` : ''}`}
+                aria-label={`${T.emparejamiento.pareja(par.left)}${bien ? ` ${ETIQUETAS_ACCESIBLES.correccion.bien}` : mal ? ` ${ETIQUETAS_ACCESIBLES.correccion.mal}` : sinCorregir ? ` ${ETIQUETAS_ACCESIBLES.correccion.sinCorregir}` : ''}`}
                 value={elegida ?? ''}
                 disabled={submitted || disabled}
                 data-pareja={i}
