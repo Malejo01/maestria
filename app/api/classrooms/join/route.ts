@@ -166,6 +166,7 @@ export async function POST(req: Request) {
       if (invitacion) await usarInvitacionSinRomper(Number(classroom.id), invitacion.id, viewer.id)
       // BJ3: ya tiene grupo: la barra del alumno vuelve a «Mis tareas».
       if (!viewer.isGuest) await escribirContextoDelAlumno(viewer.id)
+      if (!viewer.isGuest) await quedaComoAlumnoSinRomper(viewer.id)
 
       return NextResponse.json({
         classroomId: classroom.id,
@@ -253,6 +254,21 @@ async function hayNombreRepetidoSinRomper(classroomId: number, nombre: string): 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'nombre-repetido' })
     return false
+  }
+}
+
+/**
+ * EQC1.7 · Quien llegó por el link de su profe es alumno: si la cuenta todavía no eligió, queda así y la bienvenida no se lo pregunta.
+ * La condición va en el UPDATE: a quien ya tiene un rol (un docente que abre el link) no se le toca.
+ */
+async function quedaComoAlumnoSinRomper(userId: string): Promise<void> {
+  try {
+    await sql`
+      UPDATE users SET role = 'ALUMNO', is_onboarded = TRUE, updated_at = NOW()
+      WHERE id = ${userId} AND is_onboarded IS NOT TRUE AND (role IS NULL OR role = 'ALUMNO')
+    `
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'rol-de-alumno' })
   }
 }
 

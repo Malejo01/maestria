@@ -34,6 +34,9 @@ interface ClassroomPreview {
   modalidad?: string | null
 }
 
+/** EQC1.7 · El primitivo no parte el texto: un nombre largo se cortaba de los dos lados a 390 px. */
+const PARTE_EN_RENGLONES = 'whitespace-normal [overflow-wrap:anywhere]'
+
 interface QuienEntra {
   displayName: string
   isGuest: boolean
@@ -52,7 +55,7 @@ interface QuienEntra {
  */
 export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: ResultadoVistaDelGrupo }) {
   const router = useRouter()
-  const { data: session, status } = useSession()
+  const { data: session, status, update: refrescarSesion } = useSession()
   const idNombre = useId()
 
   const code = normalizeJoinCode(codigo)
@@ -62,6 +65,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const vistaDelServidor = inicial?.ok ? inicial.vista : null
   const [preview, setPreview] = useState<ClassroomPreview | null>(vistaDelServidor?.classroom ?? null)
   const [quienEntra, setQuienEntra] = useState<QuienEntra | null>(vistaDelServidor?.viewer ?? null)
+  const [yaEsta, setYaEsta] = useState(vistaDelServidor?.yaEsta ?? false)
   const [error, setError] = useState<string | null>(
     !codigoValido ? GRUPO.codigoInvalido : inicial && !inicial.ok ? inicial.error : null,
   )
@@ -104,6 +108,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
         }
         setPreview(data.classroom)
         setQuienEntra(data.viewer ?? null)
+        setYaEsta(data.yaEsta === true)
         setPendientes(Array.isArray(data.pendientes) ? data.pendientes : [])
       })
       .catch(() => {
@@ -144,6 +149,12 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
           setEsOtraPersona(true)
         }
         return
+      }
+
+      // EQC1.7 · El servidor recién guardó que es alumno; sin refrescar, la sesión diría «sin rol» y se le volvería a preguntar.
+      // Si no se puede (o tarda), entra igual.
+      if (status === 'authenticated' && !session?.user?.isOnboarded) {
+        await Promise.race([refrescarSesion().catch(() => null), new Promise((ok) => setTimeout(ok, 3000))])
       }
 
       // LS377 · `replace`: con «atrás» no se vuelve al botón de entrar de un grupo al que ya entró.
@@ -239,22 +250,29 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
       {preview && (
         <>
-          <p className="nota text-texto-suave">{GRUPO.teInvito(preview.teacher_name)}</p>
+          {!yaEsta && <p className="nota text-texto-suave">{GRUPO.teInvito(preview.teacher_name)}</p>}
           <TituloEntrada className="mt-1">{preview.subject_name}</TituloEntrada>
           <BajadaEntrada>
             {[preview.name, preview.nivel, preview.grado].filter(Boolean).join(' · ')}
           </BajadaEntrada>
 
-          {pendientes.length > 0 && !esOtraPersona ? (
+          {yaEsta ? (
+            <>
+              <p className="cuerpo-s mb-3 text-texto">{v(GRUPO.yaEstas.aviso(nombreConocido))}</p>
+              <Boton ancho asChild>
+                <Link href="/aulas">{GRUPO.yaEstas.boton}</Link>
+              </Boton>
+            </>
+          ) : pendientes.length > 0 && !esOtraPersona ? (
             <><section aria-labelledby={`${idNombre}-sos`}>
               <h2 id={`${idNombre}-sos`} className="titulo-m text-texto">
-                {GRUPO.sosAlguno}
+                {pendientes.length === 1 ? GRUPO.sosVos : GRUPO.sosAlguno}
               </h2>
-              <p className="nota mb-3 mt-1 text-texto-suave">{v(GRUPO.sosAlgunoDetalle)}</p>
+              <p className="nota mb-3 mt-1 text-texto-suave">{v(pendientes.length === 1 ? GRUPO.sosVosDetalle : GRUPO.sosAlgunoDetalle)}</p>
               <ul role="list" className="flex flex-col gap-2">
                 {pendientes.map((p) => (
                   <li key={p.id}>
-                    <Boton ancho variante="secundario" disabled={isJoining} onClick={() => join(undefined, p.id)}>
+                    <Boton ancho variante="secundario" className={PARTE_EN_RENGLONES} disabled={isJoining} onClick={() => join(undefined, p.id)}>
                       {GRUPO.soyYo(p.nombre)}
                     </Boton>
                   </li>
@@ -297,7 +315,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
             </section>{rechazo}</>
           ) : yaTieneIdentidad ? (
             <>
-              <Boton ancho disabled={isJoining} onClick={() => join()}>
+              <Boton ancho className={PARTE_EN_RENGLONES} disabled={isJoining} onClick={() => join()}>
                 {isJoining && <Cargando />}
                 {isJoining ? GRUPO.entrando : nombreConocido ? boton.entrarComo(nombreConocido) : boton.entrar}
               </Boton>

@@ -156,6 +156,14 @@ export const GRUPO = {
   volverAlInicio: 'Volver al inicio',
   /** K5: el docente ya sumó alumnos por nombre y todavía no entraron. */
   sosAlguno: '¿Sos alguno de estos?',
+  /** EQC1.7 · Con un solo nombre anotado. */
+  sosVos: '¿Sos vos?',
+  sosVosDetalle: 'Tu docente ya te anotó con tu nombre.',
+  /** EQC1.7 · Quien ya entró y vuelve a abrir el link. */
+  yaEstas: {
+    aviso: (nombre: string | null) => (nombre ? `Ya estás en el grupo, como ${nombre}.` : 'Ya estás en el grupo.'),
+    boton: 'Ir a mis tareas',
+  },
   sosAlgunoDetalle: 'Tu docente ya te anotó con tu nombre. Tocá el tuyo para entrar.',
   soyYo: (nombre: string) => `Soy ${nombre}`,
   soyOtraPersona: 'No, soy otra persona',
@@ -2767,7 +2775,8 @@ export const MIS_TAREAS_ALUMNO = {
     /** CD1 · Sin profe no es un callejón: el código o el plan propio. */
     detalle: 'Si tu profe te pasó un código, escribilo. Si estudiás por tu cuenta, armá tu plan.',
     /** El invitado no puede armar un plan propio (pide cuenta): para él queda solo el código. */
-    detalleInvitado: 'Si tu profe te pasó un código, escribilo acá abajo. Cuando te mande una tarea, la vas a ver en esta pantalla.',
+    detalleInvitado:
+      '¿Ya habías entrado desde otro celular o navegador? Abrí el link de tu profe ahí, o pedile tu link personal. Si es la primera vez, escribí el código.',
     accion: 'Escribir el código',
     prepararme: 'Prepararme para un examen',
   },
