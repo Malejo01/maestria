@@ -320,7 +320,8 @@ export const useAppStore = create<AppState>()(
         const passed = aprueba(score)
         // AL0: una tarea sin devolución (diagnóstico) no le dice al navegador
         // cómo le fue: todo queda sin calificar y no hay nada que sumar ni cortar.
-        const sinNadaCorregido = Boolean(config?.correccionEnServidor) && tally.graded === 0
+        // La vista previa del docente tampoco mueve nada.
+        const sinNadaCorregido = Boolean(config?.previewOnly) || (Boolean(config?.correccionEnServidor) && tally.graded === 0)
         if (!sinNadaCorregido) get().updateStreak(passed)
 
         // Add weak points for incorrect answers
@@ -329,9 +330,13 @@ export const useAppStore = create<AppState>()(
 
           // Sólo los errores confirmados alimentan los puntos débiles: un tema
           // que no se pudo corregir no es evidencia de que el alumno falle ahí.
-          incorrectAnswers.forEach(a => {
-            get().addWeakPoint(a.topic, a.topicName, config.subject)
-          })
+          // EQC1.3: va el nombre de la materia («Matemática»), no el id interno (`classroom-12`): esto pasa a la base y se lee en «Mi progreso».
+          // El repaso general mezcla materias y no dice de cuál es cada pregunta: sus errores ya están en su materia.
+          if (!config.previewOnly && config.subject !== 'repaso') {
+            incorrectAnswers.forEach(a => {
+              get().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado)
+            })
+          }
         }
 
         // Store used question IDs
@@ -393,6 +398,8 @@ export const useAppStore = create<AppState>()(
               weakPoints: state.userProgress.weakPoints.map(wp =>
                 wp.topic === topic ? {
                   ...wp,
+                  // El nombre de ahora manda: el guardado puede ser un id interno de una versión anterior (EQC1.3).
+                  subject,
                   count: wp.count + 1,
                   nivel: nivel || wp.nivel,
                   grado: grado || wp.grado,

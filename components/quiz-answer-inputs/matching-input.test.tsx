@@ -40,3 +40,21 @@ describe('F3 · MatchingInput', () => {
     expect((screen.getByRole('combobox', { name: 'Pareja de: Geertz (bien)' }) as HTMLSelectElement).disabled).toBe(true)
   })
 })
+
+describe('EQC1.8 · a 390 px', () => {
+  const larga = 'Absorbe el agua y las sales minerales del suelo'
+  const q: MatchingQuestion = { ...Q, pairs: [{ left: 'Raíz', right: larga }, { left: 'Hoja', right: 'Fotosíntesis' }] }
+
+  it('una respuesta larga elegida se lee entera debajo de la lista; una corta no se repite', () => {
+    const { container } = render(<MatchingInput question={q} selected={[larga, 'Fotosíntesis']} submitted={false} onChange={vi.fn()} />)
+    const enteras = [...container.querySelectorAll('[data-elegida]')]
+    expect(enteras.map((e) => e.textContent)).toEqual([larga])
+    // El lector de pantalla ya la dice con la lista: no se repite.
+    expect(enteras[0].getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('«Correcta: …» usa el color del texto, que contrasta sobre el fondo del error', () => {
+    render(<MatchingInput question={q} selected={['Fotosíntesis', 'Fotosíntesis']} submitted onChange={vi.fn()} />)
+    expect(screen.getByText(`Correcta: ${larga}`).className).toMatch(/(^| )text-texto( |$)/)
+  })
+})

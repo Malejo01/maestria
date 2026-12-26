@@ -119,7 +119,7 @@ export function OrderingInput({
                   </span>
                 )}
               </div>
-              {mal && <p className="nota mt-2 font-semibold text-logrado">{T.ordenamiento.iba(lugar + 1, question.items[lugar] ?? '')}</p>}
+              {mal && <p className="nota mt-2 font-semibold text-texto">{T.ordenamiento.iba(lugar + 1, question.items[lugar] ?? '')}</p>}
             </motion.li>
           )
         })}

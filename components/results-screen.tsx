@@ -487,7 +487,7 @@ export function ResultsScreen() {
   const notaConColor = !parcial && results.passed
 
   // Header emotional feedback helper
-  const getEmotionalHeader = () => {
+  const getEmotionalHeader = (): { badgeText?: string; title: string; subtitle: string; badgeClass?: string } => {
     // BK5a: el diagnóstico y el simulacro de «Me preparo solo» dicen qué fueron, no «Práctica terminada».
     if (config?.autodidacta && (esDiagnosticoAutodidacta || esSimulacroAutodidacta)) {
       const t = esDiagnosticoAutodidacta ? RESULTADOS.autodidacta.diagnostico : RESULTADOS.autodidacta.simulacro
@@ -519,26 +519,19 @@ export function ResultsScreen() {
     }
     if (!aprueba(results.score)) {
       return {
-        badgeText: PR.aSeguirPracticando.insignia,
         title: PR.aSeguirPracticando.titulo(isPrimario),
         subtitle: PR.aSeguirPracticando.subtitulo(isPrimario),
-        // O17: el rojizo sobre su propio tinte no llegaba al contraste AA: el texto va en el color de texto.
-        badgeClass: 'bg-flojo-fondo text-texto border border-flojo',
       }
     }
     if (results.score < 9) {
       return {
-        badgeText: PR.buenTrabajo.insignia,
         title: PR.buenTrabajo.titulo(isPrimario),
         subtitle: PR.buenTrabajo.subtitulo(isPrimario),
-        badgeClass: 'bg-logrado/10 text-texto border border-logrado/30',
       }
     }
     return {
-      badgeText: PR.excelente.insignia,
       title: PR.excelente.titulo(isPrimario),
       subtitle: PR.excelente.subtitulo(isPrimario),
-      badgeClass: 'bg-accion/10 text-texto border border-accion/30',
     }
   }
 
@@ -554,12 +547,12 @@ export function ResultsScreen() {
       <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
       {/* Header */}
       <header className="px-4 py-8 text-center relative z-10 space-y-2">
-        <div className={cn(
-          'inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold nota',
-          emotionalInfo.badgeClass
-        )}>
-          <span>{emotionalInfo.badgeText}</span>
-        </div>
+        {/* EQC1.6: con nota no hay insignia: decía lo mismo que el título («Buen trabajo» · «Buen trabajo»). */}
+        {emotionalInfo.badgeText && (
+          <div className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold nota', emotionalInfo.badgeClass)}>
+            <span>{emotionalInfo.badgeText}</span>
+          </div>
+        )}
         <h1 ref={titulo} tabIndex={-1} className="text-2xl sm:text-3xl font-black text-texto outline-none">
           {emotionalInfo.title}
         </h1>

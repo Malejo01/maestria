@@ -405,6 +405,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const nombresDeTareas = etiquetasDeTareas(tareas.map(({ assignment }) => ({ titulo: assignment.title, creada: assignment.createdAt, preguntas: assignment.questionCount })), { sinPreguntas: true })
   const primeraDisponible = tareas.find(({ assignment }) => assignment.state === 'disponible')?.assignment.id ?? null
   const esInvitado = Boolean(viewer?.isGuest)
+  // EQC1.5 · 'Invitado' es el relleno de lib/auth-session cuando no hay nombre.
+  const nombreDelInvitado = viewer?.displayName.trim()
   // BE2: dos grupos con la misma materia se distinguen («Matemática · 3.º Sec.»).
   const nombresDeGrupos = new Map(opcionesDeMaterias(classrooms.map((g) => ({ id: g.id, subjectName: g.subjectName, nivel: g.nivel, grado: g.grado }))).map((o) => [o.id, o.nombre]))
   const nombreDe = (g: StudentClassroom) => nombresDeGrupos.get(Number(g.id)) ?? g.subjectName
@@ -462,7 +464,12 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="titulo-l text-texto">{T.titulo}</h1>
+      <div>
+        <h1 className="titulo-l text-texto">{T.titulo}</h1>
+        {esInvitado && (
+          <p className="nota text-texto-suave">{T.invitado(nombreDelInvitado && nombreDelInvitado !== 'Invitado' ? nombreDelInvitado : null)}</p>
+        )}
+      </div>
       <Anuncio texto={anuncioDeTareaNueva} />
 
       {pregunta && (
@@ -562,6 +569,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               {tareas.map(({ assignment, classroom }, i) => (
                 <TarjetaDeTarea
                   key={assignment.id}
+                  asignacionId={assignment.id}
                   assignment={{ ...assignment, title: nombresDeTareas[i] }}
                   materia={nombreDe(classroom)}
                   docente={classroom.teacherName}
@@ -688,7 +696,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       {!cargando && (
       <section className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <label htmlFor="join-code" className="nota mb-2 block font-semibold text-texto-suave">
-          {vSumarme(T.sumarme.etiqueta)}
+          {vSumarme(classrooms.length === 0 ? T.sumarme.etiquetaSinGrupo : T.sumarme.etiqueta)}
         </label>
         {/* LS452 · Un formulario: Enter en el código se une, igual que el botón (y no durante una composición de teclado). */}
         <form

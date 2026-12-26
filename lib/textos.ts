@@ -2788,6 +2788,12 @@ export const MIS_TAREAS_ALUMNO = {
   },
   empezar: 'Empezar tarea',
   volverAHacer: 'Hacer otro intento',
+  /** EQC1.5 · Con un borrador de esta tarea en el dispositivo. */
+  seguir: 'Seguir la tarea',
+  respondidas: (hechas: number, total: number) => `${hechas} de ${total} ${total === 1 ? 'respondida' : 'respondidas'}`,
+  /** EQC1.5 · El invitado no tiene su nombre a la vista en ningún otro lado. Sin nombre, queda solo cómo volver. */
+  invitado: (nombre: string | null) =>
+    `${nombre ? `Entraste como ${nombre}. ` : ''}Para volver, abrí el link de tu profe en este mismo dispositivo.`,
   /** AK2: con los intentos usados, lo que queda es practicar los mismos temas (sin nota). */
   practicarLosMismos: 'Practicar los mismos temas',
   /** AD1: el diagnóstico se ve distinto: sin nota y sin asustar. */
@@ -2796,6 +2802,7 @@ export const MIS_TAREAS_ALUMNO = {
     aviso: 'No es una nota: sirve para que tu profe sepa por dónde empezar.',
     empezar: 'Empezar el diagnóstico',
     hecho: 'Ya lo rendiste',
+    seguir: 'Seguir el diagnóstico',
   },
   desde: (fecha: string) => `desde el ${fecha}`,
   hasta: (fecha: string) => `Hasta el ${fecha}`,
@@ -2850,7 +2857,7 @@ export const MIS_TAREAS_ALUMNO = {
     queVe: (docente: string) =>
       `${docente} ve tu nombre, cómo te fue en lo que hacés en este grupo y los temas que te cuestan. Lo que practicás por tu cuenta es solo tuyo.`,
   },
-  sumarme: { etiqueta: 'Sumarme a otro grupo con un código', ejemplo: '7K4P2M', boton: 'Entrar al grupo' },
+  sumarme: { etiqueta: 'Sumarme a otro grupo con un código', etiquetaSinGrupo: 'Sumarme a un grupo con un código', ejemplo: '7K4P2M', boton: 'Entrar al grupo' },
 } as const
 
 /** O4: la racha. AO4: ya no se muestra; solo lo usa lib/racha.ts, que queda (docs/deuda-tecnica.md). */
@@ -3033,7 +3040,12 @@ export const ONBOARDING_ALUMNO = {
     etiqueta: 'Código del grupo',
     ejemplo: '7K4P2M',
     incompleto: (largo: number) => `El código tiene ${contar(largo, 'carácter', 'caracteres')}. Fijate si te falta alguno.`,
-    entrar: 'Entrar al grupo',
+    /** EQC1.1 · No suma todavía: la confirmación (con los términos) está en /aula/<código>. */
+    entrar: 'Buscar mi grupo',
+    buscando: 'Buscando tu grupo…',
+    /** EQC1.1 · Si el servidor rechaza el código sin decir por qué. */
+    noSirve: 'No pudimos usar ese código. Revisalo con tu profe.',
+    codigoDespues: 'Tengo profe, pero todavía no el código',
     /** CD1 · Quien no tiene profe sigue por «Me preparo solo», no por un «Mis tareas» vacío. */
     sinCodigo: 'No tengo profe: me preparo solo',
     yaEstas: {
@@ -3466,7 +3478,8 @@ export const REGIONES = {
 export const PRACTICA_EXTRA = {
   boton: 'Practicar otra vez con preguntas nuevas',
   detalle: 'Mismos temas que la tarea. No cambia tu nota.',
-  quedan: (n: number) => (n === 1 ? 'Te queda 1 por hoy' : `Te quedan ${n} por hoy`),
+  /** EQC1.5 · «De esta tarea»: no es el tope general de prácticas del invitado, que se ve en la misma pantalla. */
+  quedan: (n: number) => (n === 1 ? 'Te queda 1 de esta tarea por hoy' : `Te quedan ${n} de esta tarea por hoy`),
   armando: 'Armando preguntas nuevas…',
   tope: 'Por hoy ya hiciste 3 prácticas de esta tarea. Mañana podés seguir.',
   // B1 (ronda T): el plan Aula tiene 10 prácticas extra por alumno por mes.
@@ -8422,19 +8435,16 @@ export const PANTALLA_DE_RESULTADOS = {
   continuar: 'Continuar',
   /** EQC1.2 · El encabezado de una tarea con nota, según cómo salió. */
   aSeguirPracticando: {
-    insignia: 'A seguir practicando',
     titulo: (esPrimario: boolean) => (esPrimario ? 'A no desanimarse' : 'Seguí practicando'),
     subtitulo: (esPrimario: boolean) =>
       esPrimario ? 'Cada error es una oportunidad para aprender. Mirá tus recomendaciones abajo.' : 'Repasá los temas fallados para mejorar tu rendimiento.',
   },
   buenTrabajo: {
-    insignia: 'Buen trabajo',
     titulo: (esPrimario: boolean) => (esPrimario ? 'Muy bien hecho' : 'Buen trabajo'),
     subtitulo: (esPrimario: boolean) =>
       esPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para perfeccionarlo.' : 'Gran avance en la materia.',
   },
   excelente: {
-    insignia: 'Excelente',
     titulo: (esPrimario: boolean) => (esPrimario ? 'Espectacular' : 'Excelente trabajo'),
     subtitulo: (esPrimario: boolean) => (esPrimario ? 'Dominaste este cuestionario por completo.' : 'Rendimiento sobresaliente.'),
   },

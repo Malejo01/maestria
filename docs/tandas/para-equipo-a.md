@@ -18,3 +18,14 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - EQB20.1 cambió la página `app/(focus)/teacher/grupos/[id]/imprimir/page.tsx` para que use `resumenDelPlan`. Así lee el permiso y la modalidad en una sola llamada; el permiso es el mismo, porque las dos hacen `permiteImprimirYMoodle(estadoDelPlan(...))`.
 - `puedeImprimirYMoodle` (`lib/planes-server.ts:319`) ya no tiene ningún llamador. B no lo borró porque el archivo es de A; si no lo usan en otro lado, lo pueden sacar.
 - Preexistente: un docente exento, o con la lectura del plan caída, no trae `modalidad` y lee «grupo».
+
+## 4. La práctica que no se pudo armar igual gasta una de las del día
+
+- **Dónde:** `lib/practica-extra-server.ts:162` anota la práctica antes de generarla, y las ramas de error de `app/api/generate-quiz/route.ts` (537 a 582) no la borran.
+- **Qué pasa:** si la generación falla, al alumno le queda una menos, y también cuenta para el tope de 30 días del plan Aula.
+- **Cómo se vio:** en el recorrido del invitado del 26/12, con el fallo simulado en el navegador. Con un error real del servidor no se probó: es lo que dice el código.
+- **Por qué B no lo arregla:** es la ruta de generación y el cupo. Si A prefiere, B puede hacer la función que libera la reserva.
+
+## 5. «Al entrar al grupo aceptás…» en un curso (texto legal)
+
+- En `components/entrada/link-de-grupo.tsx`, la frase legal dice «grupo» aunque el resto de la pantalla diga «curso». B no la toca por ser texto legal.
