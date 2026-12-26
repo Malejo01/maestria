@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { Boton } from '@/components/sistema/boton'
-import { CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
+import { CUENTA, CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
 
 /**
  * BC2 · El botón «Sumarme» de la invitación.
@@ -11,7 +11,7 @@ import { CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
  * el h1 pasa a ser el aviso «Ya integrás …».
  */
 export function AceptarInvitacion({ token, nombre }: { token: string; /** El instituto al que invitan: si falta, no se dibuja el encabezado. */ nombre?: string }) {
-  const [estado, setEstado] = useState<'quieto' | 'sumando' | 'error' | 'ya_integra' | 'invalida'>('quieto')
+  const [estado, setEstado] = useState<'quieto' | 'sumando' | 'error' | 'ya_integra' | 'invalida' | 'cuenta_de_alumno'>('quieto')
   const [institucion, setInstitucion] = useState<string | null>(null)
   const [conCursos, setConCursos] = useState(false)
   const refrescarSesion = useRefrescarSesion()
@@ -43,7 +43,8 @@ export function AceptarInvitacion({ token, nombre }: { token: string; /** El ins
         setEstado('quieto')
         return
       }
-      setEstado(res.status === 409 ? 'ya_integra' : res.status === 410 ? 'invalida' : 'error')
+      // L10-2 · 403 es «tu cuenta está como alumno»: lo responde la ruta o, si la sesión ya lo dice, el proxy antes que ella.
+      setEstado(res.status === 409 ? 'ya_integra' : res.status === 410 ? 'invalida' : res.status === 403 ? 'cuenta_de_alumno' : 'error')
     } catch {
       setEstado('error')
     }
@@ -90,6 +91,7 @@ export function AceptarInvitacion({ token, nombre }: { token: string; /** El ins
           {estado === 'error' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.error}</p>}
           {estado === 'ya_integra' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.yaIntegra}</p>}
           {estado === 'invalida' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.invalida.detalle}</p>}
+          {estado === 'cuenta_de_alumno' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.comoAlumno(CUENTA.cambiar.aDocente.item)}</p>}
         </div>
       )}
     </>
