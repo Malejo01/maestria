@@ -7,7 +7,7 @@ import { alumnaConCuenta, BASE, crearGrupoConTarea, esperarHidratacion, HAY_STAG
  *
  *   1. La bienvenida de una cuenta sin rol: las tres pantallas, y el camino con teclado hasta el grupo.
  *   2. La explicación de un error y la revancha abiertas en una tarea; al cerrar con Esc el foco vuelve al botón.
- *   3. «Practicar» con un tema a la vista y `/cuenta`.
+ *   3. «Practicar» con un tema a la vista; `/cuenta`, que es del docente, la devuelve a sus tareas.
  *
  * Los tipos de pregunta ya pasan por axe y por teclado en `eqc1-tipos-del-alumno.spec.ts`; las pestañas de Mi progreso, la campana y el
  * diálogo de salir, en `ls53`. La IA va simulada: cero llamadas. Datos «E2E AZ» (los de `az-ayudas.ts`) y `eqc-e-`, creados y borrados acá.
@@ -43,6 +43,7 @@ test.afterAll(async () => {
 /** La misma pantalla, sin recargar, a los dos anchos. */
 async function auditar(page: Page, etiqueta: string) {
   const antes = page.viewportSize()!
+  await page.waitForTimeout(800) // la entrada de la pantalla: a medio aparecer, axe mide mal el contraste
   for (const ancho of ANCHOS) {
     await page.setViewportSize({ width: ancho, height: 844 })
     await sinViolacionesGraves(page, `${etiqueta} · ${ancho}`)
@@ -159,7 +160,7 @@ test('la explicación y la revancha en una tarea: axe, y con Esc el foco vuelve 
   }
 })
 
-test('Practicar con un tema a la vista y la cuenta: axe', async ({ browser }) => {
+test('Practicar con un tema a la vista: axe, y la cuenta no es de la alumna', async ({ browser }) => {
   const alumna = await alumnaConCuenta(browser, sql, SUFIJO, 'Vera', grupo.codigo)
   ids.push(alumna.id)
   contextos.push(alumna.contexto)
@@ -171,7 +172,7 @@ test('Practicar con un tema a la vista y la cuenta: axe', async ({ browser }) =>
   await auditar(page, 'Practicar')
   await contenido(page).getByText(TEMAS.bien).first().click()
   await auditar(page, 'Practicar con un tema elegido')
+  // `/cuenta` es solo del docente (app/(app)/cuenta/page.tsx): a la alumna la devuelve a sus tareas, así que no hay nada que auditar ahí.
   await page.goto('/cuenta')
-  await expect(contenido(page).getByRole('heading', { level: 1 })).toBeVisible({ timeout: 60_000 })
-  await auditar(page, 'La cuenta')
+  await expect(page).toHaveURL(/\/aulas$/, { timeout: 60_000 })
 })
