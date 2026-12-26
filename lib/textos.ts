@@ -3500,9 +3500,10 @@ export const PRACTICA_EXTRA = {
   /** EQC1.5 · «De esta tarea»: no es el tope general de prácticas del invitado, que se ve en la misma pantalla. */
   quedan: (n: number) => (n === 1 ? 'Te queda 1 de esta tarea por hoy' : `Te quedan ${n} de esta tarea por hoy`),
   armando: 'Armando preguntas nuevas…',
-  tope: 'Por hoy ya hiciste 3 prácticas de esta tarea. Mañana podés seguir.',
+  // EQC1.12 · «Pediste» y no «hiciste»: cuenta también la que no se pudo armar.
+  tope: 'Por hoy ya pediste 3 prácticas de esta tarea. Mañana podés seguir.',
   // B1 (ronda T): el plan Aula tiene 10 prácticas extra por alumno por mes.
-  topeMes: 'Este mes ya hiciste las 10 prácticas extra de tu curso. Seguí con las tareas.',
+  topeMes: 'Este mes ya pediste las 10 prácticas extra de tu curso. Seguí con las tareas.',
   noDisponible: 'Esta práctica no está disponible.',
   fallo: 'No pudimos armar la práctica',
   falloDetalle: 'Probá de nuevo en un rato.',

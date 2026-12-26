@@ -13,11 +13,20 @@ const startQuizReal = useAppStore.getState().startQuiz
 const iniciar = vi.fn()
 let responder: (r: Response | Error) => Promise<void>
 let quedan = 3
+/** Lo que contesta la lectura del estado (cambia después de reservar, como en el servidor). */
+let lectura: { disponible: boolean; restantes: number; motivo: string | null }
+/** Con un texto, la reserva se rechaza con 403. */
+let rechazo: string | null = null
+/** Lo que la reserva cambia además de la cuenta del día (el tope del mes). */
+let alReservar: Partial<typeof lectura> = {}
 
 beforeEach(() => {
   toast.mockClear()
   iniciar.mockClear()
   quedan = 3
+  rechazo = null
+  alReservar = {}
+  lectura = { disponible: true, restantes: 3, motivo: null }
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -32,10 +41,17 @@ beforeEach(() => {
           }
         })
       }
+      if (init?.method === 'POST' && rechazo) {
+        return Promise.resolve(new Response(JSON.stringify({ error: rechazo }), { status: 403 }))
+      }
+      if (init?.method === 'POST') {
+        const restantes = quedan - 1
+        lectura = { disponible: restantes > 0, restantes, motivo: restantes > 0 ? null : 'tope', ...alReservar }
+      }
       const cuerpo =
         init?.method === 'POST'
           ? { ok: true, id: 9, classroomId: 4, config: { subject: 'Mate', subjectName: 'Mate', topics: [], mode: 'practico', questionTypes: [] }, restantes: quedan - 1 }
-          : { disponible: true, restantes: quedan, motivo: null }
+          : lectura
       return Promise.resolve(new Response(JSON.stringify(cuerpo), { status: 200 }))
     }),
   )
@@ -100,10 +116,46 @@ describe('PracticaExtra · EQC1.11 · «quedan N» después de reservar', () => 
 
   it('si era la última y se descartó, queda el aviso del tope y no un botón con «Te quedan 0»', async () => {
     quedan = 1
+    lectura.restantes = 1
     await pedir()
     salir()
     await responder(conPreguntas())
     expect(document.querySelector('[data-anuncio]')!.textContent).toBe(T.tope)
     expect(screen.queryByRole('button')).toBeNull()
+  })
+})
+
+describe('PracticaExtra · EQC1.12 · cuando no se puede armar', () => {
+  it.each(['dashboard', 'results'] as const)('si falla, vuelve a la pantalla de donde salió (%s)', async (desde) => {
+    act(() => useAppStore.getState().setActiveView(desde))
+    await pedir()
+    await responder(new Response('{}', { status: 502 }))
+    expect(useAppStore.getState().activeView).toBe(desde)
+    expect(toast).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['dashboard', 'results'] as const)('sin conexión, también (%s)', async (desde) => {
+    act(() => useAppStore.getState().setActiveView(desde))
+    await pedir()
+    await responder(new TypeError('Failed to fetch'))
+    expect(useAppStore.getState().activeView).toBe(desde)
+  })
+
+  it('si la reserva gastó la última del mes, lo dice en lugar de «Te quedan 2 por hoy»', async () => {
+    alReservar = { disponible: false, motivo: 'topeMes' }
+    await pedir()
+    await responder(new Response('{}', { status: 502 }))
+    await waitFor(() => expect(document.querySelector('[data-anuncio]')!.textContent).toBe(T.topeMes))
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('si el servidor no la deja (tope del mes gastado en otro lado), dice por qué y no «Probá de nuevo»', async () => {
+    rechazo = T.noDisponible
+    render(<PracticaExtra asignacionId={5} />)
+    const boton = await screen.findByRole('button', { name: T.boton })
+    lectura = { disponible: false, restantes: 2, motivo: 'topeMes' }
+    fireEvent.click(boton)
+    await waitFor(() => expect(document.querySelector('[data-anuncio]')!.textContent).toBe(T.topeMes))
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ description: T.falloDetalle }))
   })
 })
