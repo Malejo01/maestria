@@ -647,6 +647,9 @@ export interface ErrorRecurrente {
   /** `student_misconceptions.id`: lo que el docente usa para marcarlo «Ya lo superó». */
   id: number
   tema: string
+  /** EQC8.4 · La materia del error y el grupo de ESA materia (para «Ya lo superó»); null si no está en un grupo de ella. */
+  materia: string
+  grupoId: number | null
   /** BD1 · La lectura para la docente (`lecturaDelError`): habla del razonamiento, en tercera persona. */
   diagnostico: string
   detectadoEl: string
@@ -669,8 +672,10 @@ export interface FichaAlumno {
   errores: ErrorRecurrente[]
   /** AQ4: un grupo del docente donde está el alumno; la ruta de «Ya lo superó» pide uno. */
   grupoParaMarcar: number | null
+  /** EQC8.4 · Todos los grupos de este docente donde está. */
+  grupos: number[]
   /** LS6 · La tarea más reciente que tiene sin hacer (para «Recordarle»); null si no tiene pendientes. */
-  tareaPendiente?: { tarea: string; hasta: string | null; codigo: string } | null
+  tareaPendiente?: { tarea: string; hasta: string | null; codigo: string; classroomId: number } | null
 }
 
 /**
@@ -681,7 +686,7 @@ export interface FichaAlumno {
  */
 export async function leerTareaPendiente(teacherId: string, userId: string): Promise<FichaAlumno['tareaPendiente']> {
   const candidatas = (await sql`
-    SELECT a.id, q.title, a.due_at, c.join_code,
+    SELECT a.id, q.title, a.due_at, c.join_code, c.id AS classroom_id,
            to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
     FROM classroom_members m
@@ -698,7 +703,7 @@ export async function leerTareaPendiente(teacherId: string, userId: string): Pro
   const visibles = (await conDestinatarios(candidatas)).filter((fila) => visibleParaAlumno(destinatarioDeFila(fila), userId))
   const fila = visibles[0]
   if (!fila) return null
-  return { tarea: String(fila.title), hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null, codigo: String(fila.join_code) }
+  return { tarea: String(fila.title), hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null, codigo: String(fila.join_code), classroomId: Number(fila.classroom_id) }
 }
 
 /** La ficha de un alumno, o null si no es alumno de ese docente. */
@@ -822,10 +827,14 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
         respuestasDePractica.map((f) => ({ tema: String(f.topic_name), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
       )?.tema ?? null,
     grupoParaMarcar: membresias[0]?.grupoId ?? null,
+    grupos: membresias.map((m) => m.grupoId),
     tareaPendiente,
     errores: errorFilas.map((error) => ({
       id: Number(error.id),
       tema: String(error.topic_name),
+      materia: String(error.subject ?? ''),
+      // La misma comparación que hace la ruta que marca (sin mayúsculas ni espacios de más).
+      grupoId: membresias.find((m) => m.materia.trim().toLowerCase() === String(error.subject ?? '').trim().toLowerCase())?.grupoId ?? null,
       // BD1: la pista del alumno (`tip`) no es para la docente; se lee la etiqueta de la confusión, en tercera persona.
       diagnostico: lecturaDelError({ tema: String(error.topic_name), tipo: String(error.misconception_type ?? '') }),
       detectadoEl: new Date(error.created_at as string).toISOString(),

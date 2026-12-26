@@ -941,6 +941,8 @@ export interface ErrorAgrupable {
   id: number
   tema: string
   detectadoEl: string
+  /** EQC8.4: errores de grupos distintos (otra materia) no se juntan: se marcan por separado. */
+  grupoId?: number | null
 }
 
 export interface GrupoDeErrores<T extends ErrorAgrupable> {
@@ -958,7 +960,7 @@ export interface GrupoDeErrores<T extends ErrorAgrupable> {
 export function agruparErrores<T extends ErrorAgrupable>(items: T[], textoDe: (item: T) => string): GrupoDeErrores<T>[] {
   const grupos = new Map<string, GrupoDeErrores<T>>()
   for (const item of items) {
-    const clave = `${item.tema}\u0000${textoDe(item)}`
+    const clave = `${item.grupoId ?? ''}\u0000${item.tema}\u0000${textoDe(item)}`
     const actual = grupos.get(clave)
     if (!actual) {
       grupos.set(clave, { item, ids: [item.id], veces: 1 })

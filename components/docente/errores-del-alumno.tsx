@@ -31,18 +31,16 @@ export function enunciadoCorto(item: Pick<ErrorRecurrente, 'tema' | 'diagnostico
  * planilla del grupo. Marcar un error no lo saca de la lista: queda como
  * «superado» con la opción de deshacerlo, hasta que se vuelve a leer la ficha.
  *
- * La ruta pide un grupo del docente donde esté el alumno (`grupoId`); sin él
- * (no pasa con un alumno real) no se dibuja el botón.
+ * La ruta pide el grupo de la materia del error (`grupoId` de cada uno); sin él
+ * no se dibuja el botón.
  */
 export function ErroresDelAlumno({
   errores,
   userId,
-  grupoId,
   ahora,
 }: {
-  errores: ErrorRecurrente[]
+  errores: (Omit<ErrorRecurrente, 'materia'> & { materia?: string })[]
   userId: string
-  grupoId: number | null
   ahora: Date | null
 }) {
   const [superados, setSuperados] = useState<Set<number>>(() => new Set())
@@ -50,8 +48,11 @@ export function ErroresDelAlumno({
   const [error, setError] = useState<string | null>(null)
 
   const grupos = agruparErrores(errores, enunciadoCorto)
+  // Con errores de más de una materia, cada fila dice de cuál es (el mismo tema puede estar en dos).
+  const variasMaterias = new Set(errores.map((e) => e.materia)).size > 1
 
-  async function marcar(grupo: GrupoDeErrores<ErrorRecurrente>, superado: boolean) {
+  async function marcar(grupo: GrupoDeErrores<(typeof errores)[number]>, superado: boolean) {
+    const { grupoId } = grupo.item
     if (grupoId === null) return
     const clave = grupo.item.id
     setMarcando(clave)
@@ -82,25 +83,26 @@ export function ErroresDelAlumno({
 
   return (
     <>
-      {grupoId !== null && <p className="nota mt-1 text-texto-suave">{T.ayudaSuperar}</p>}
+      {errores.some((e) => e.grupoId !== null) && <p className="nota mt-1 text-texto-suave">{T.ayudaSuperar}</p>}
       <ul role="list" className="mt-4 flex flex-col gap-3">
         {grupos.map((grupo) => {
           const item = grupo.item
           const superado = superados.has(item.id)
+          const deQue = variasMaterias && item.materia ? `${item.tema}, ${item.materia}` : item.tema
           return (
             <li key={item.id} className="border-l-2 border-flojo pl-3" data-error-del-alumno data-superado={superado || undefined}>
               <p className="cuerpo-s text-texto">{enunciadoCorto(item)}</p>
               <p className="nota text-texto-suave">
-                {item.tema} · {ahora ? haceCuanto(new Date(item.detectadoEl), ahora) : ''}
+                {deQue} · {ahora ? haceCuanto(new Date(item.detectadoEl), ahora) : ''}
                 {grupo.veces > 1 && ` · ${T.veces(grupo.veces)}`}
                 {superado && <span className="font-semibold text-logrado"> · {A_REFORZAR.superado}</span>}
               </p>
-              {grupoId !== null && (
+              {item.grupoId !== null && (
                 <Boton
                   variante="secundario"
                   className="mt-1 min-h-11 px-3"
                   disabled={marcando === item.id}
-                  aria-label={superado ? T.volverEtiqueta(item.tema) : T.marcarEtiqueta(item.tema)}
+                  aria-label={superado ? T.volverEtiqueta(deQue) : T.marcarEtiqueta(deQue)}
                   onClick={() => void marcar(grupo, !superado)}
                 >
                   {superado ? A_REFORZAR.volverAReforzar : A_REFORZAR.marcarSuperado}
