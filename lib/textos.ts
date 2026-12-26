@@ -1406,6 +1406,9 @@ export const MENSAJES_WHATSAPP = {
   },
   saludo: (nombre: string | null) => (nombre ? `Hola ${nombre}` : 'Hola'),
   recordatorio: (tarea: string, fecha: string | null) => `te recuerdo la tarea de ${tarea}${fecha ? ` para ${fecha}` : ''}:`,
+  /** EQC9.3 · Con pendientes en dos materias o más: «te recuerdo las tareas de A para el jueves y de B:». */
+  tareaDe: (tarea: string, fecha: string | null) => `de ${tarea}${fecha ? ` para ${fecha}` : ''}`,
+  recordatorioDeVarias: (partes: string[]) => `te recuerdo las tareas ${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}:`,
   recordatorioGrupo: (tarea: string, fecha: string | null) => `les recuerdo la tarea de ${tarea}${fecha ? ` para ${fecha}` : ''}.`,
   faltan: (nombres: string) => `Todavía no la hicieron: ${nombres}.`,
   faltaUno: (nombres: string) => `Todavía no la hizo: ${nombres}.`,
@@ -1874,6 +1877,9 @@ export const MIS_GRUPOS = {
   agregarCorto: '+ Grupo',
   /** AG2 · «Copiar tu link» en la cabecera de Alumnos (particular) y los pasos entre las dos listas. */
   copiarTuLink: 'Copiar link de la materia (para todos)',
+  /** EQC9.3 · Con dos grupos o más: el título del menú de ese botón, y después, cuál se copió. */
+  linkDeCual: '¿De qué grupo es el link?',
+  copiadoDe: (grupo: string) => `Copiado: ${grupo}`,
   noSeCopio: 'No se pudo copiar. Probá de nuevo.',
   titulo: 'Mis cursos',
   tituloParticular: 'Tu link para alumnos',
