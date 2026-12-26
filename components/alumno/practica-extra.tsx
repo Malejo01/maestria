@@ -53,6 +53,14 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
   const muestra = muestraLaPracticaExtra(estado)
   const textoDelTope = muestra && (estado?.motivo === 'tope' || estado?.motivo === 'topeMes') ? (estado.motivo === 'topeMes' ? T.topeMes : T.tope) : null
 
+  /** EQC1.12: el tope del mes solo lo sabe el servidor. Si esta lectura falla, queda lo que se veía. */
+  async function releer() {
+    const r = await pedirJson<EstadoDePracticaExtra>(`/api/student/practica-extra?asignacion=${asignacionId}`)
+    if ('error' in r) return null
+    setEstado(r.data)
+    return r.data
+  }
+
   async function practicar() {
     setArmando(true)
     const reserva = await pedirJson<Reserva>('/api/student/practica-extra', {
@@ -61,14 +69,20 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
       body: JSON.stringify({ asignacion: asignacionId }),
     })
     if ('error' in reserva) {
-      setArmando(false)
       if (reserva.error === T.tope) setEstado((e) => (e ? { ...e, disponible: false, motivo: 'tope', restantes: 0 } : e))
-      else toast({ title: T.fallo, description: T.falloDetalle })
+      else {
+        // El tope del mes se explica en la tarjeta; lo demás, con un aviso.
+        const ahora = reserva.error === T.noDisponible ? await releer() : null
+        if (ahora?.motivo !== 'topeMes') toast({ title: T.fallo, description: reserva.error === T.noDisponible ? T.noDisponible : T.falloDetalle })
+      }
+      setArmando(false)
       return
     }
     const { id, classroomId, config, restantes } = reserva.data
     // EQC1.11: la reserva ya gastó una del día, se abra o no. Se toma la cuenta del servidor (no se resta acá: no baja dos veces).
     setEstado((e) => (e ? { ...e, restantes } : e))
+    // EQC1.12: la tarjeta también está en «Mis tareas»; si falla se vuelve ahí, no a unos resultados vacíos.
+    const desde = useAppStore.getState().activeView
     const sigue = empezarAEsperar()
     try {
       const respuesta = await fetch('/api/generate-quiz', {
@@ -81,7 +95,7 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
       const preguntas = Array.isArray(datos?.questions) ? datos.questions : []
       if (!sigue()) return
       if (!respuesta.ok || preguntas.length === 0) {
-        setActiveView('results')
+        setActiveView(desde)
         toast({ title: T.fallo, description: corte ?? T.falloDetalle })
         return
       }
@@ -104,12 +118,13 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
       )
     } catch {
       if (!sigue()) return
-      setActiveView('results')
+      setActiveView(desde)
       toast({ title: T.fallo, description: T.falloDetalle })
     } finally {
       setArmando(false)
       // EQC1.11: si era la última y la tarjeta sigue a la vista, el aviso del tope (no un botón que ya no puede).
       if (restantes === 0) setEstado((e) => (e ? { ...e, disponible: false, motivo: 'tope' } : e))
+      else void releer()
     }
   }
 
