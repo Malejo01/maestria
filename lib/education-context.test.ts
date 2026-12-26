@@ -604,3 +604,22 @@ describe('BF5 · voseo en lo que lee el alumno', () => {
     expect(t).not.toContain('TODOS LOS NIVELES')
   })
 })
+
+// L9-5 · El costo de generar está casi todo en la entrada: si el prompt del sistema crece, tiene que ser a propósito.
+// Si esto falla, revisá que el cambio de largo valga lo que cuesta y actualizá el número medido.
+describe('L9-5 · guardia del largo del prompt del sistema', () => {
+  const MARGEN = 0.1
+  // Caracteres medidos el 26/12: Superior, año «1», dificultad intermedia, sin contexto profesional ni perfil.
+  const MEDIDOS: [materia: string, largo: number][] = [
+    ['Matemática', 7392],
+    ['Ciencias Sociales', 6776],
+    ['Didáctica de la Matemática', 7427],
+    ['Lengua', 7991],
+  ]
+  it.each(MEDIDOS)('Superior · %s', (materia, medido) => {
+    const largo = buildEducationSystemPrompt({ nivel: 'Superior', grado: '1', materia }).length
+    const mensaje = `El prompt de Superior · ${materia} mide ${largo} caracteres y el medido era ${medido}`
+    expect(largo, mensaje).toBeLessThanOrEqual(Math.round(medido * (1 + MARGEN)))
+    expect(largo, mensaje).toBeGreaterThanOrEqual(Math.round(medido * (1 - MARGEN)))
+  })
+})
