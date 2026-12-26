@@ -47,6 +47,8 @@ type QuienEntra = NonNullable<VistaDelGrupo['viewer']>
 const ESPERA_DEL_ENVIO_MS = 10_000
 /** El progreso que el navegador guarda sin decir de quién es (lib/store.ts, `name` de `persist`). */
 const CLAVE_DEL_PROGRESO = 'maestria-storage'
+/** EQC7.3 · Se cambió de persona: tras recargar, el foco va al nombre. */
+const ENFOCAR_EL_NOMBRE = 'maestria:enfocar-nombre'
 
 type Envio = 'listo' | 'sin-enviar' | 'de-otra-cuenta'
 
@@ -118,6 +120,7 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
       almacenLocal()?.removeItem(CLAVE_DEL_PROGRESO)
       // Quién mira, avisos, recorrido: todo lo de esta pestaña era de la persona anterior.
       window.sessionStorage.clear()
+      window.sessionStorage.setItem(ENFOCAR_EL_NOMBRE, '1')
       recargar()
     } catch {
       quedarse(OTRA_PERSONA.noSePudo)
@@ -141,7 +144,7 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
         titulo={OTRA_PERSONA.titulo(nombre)}
         detalle={v(sinGrupo ? OTRA_PERSONA.detalleSinGrupo(nombre) : OTRA_PERSONA.detalle(nombre))}
         textoConfirmar={OTRA_PERSONA.seguir}
-        textoCancelar={OTRA_PERSONA.volver}
+        textoCancelar={OTRA_PERSONA.volver(nombre)}
         textoOcupado={OTRA_PERSONA.cambiando}
         ocupado={ocupado}
         error={error}
@@ -194,6 +197,12 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const enviando = useRef(false)
   // eslint-disable-next-line react-hooks/set-state-in-effect -- el botón se habilita recién al hidratar, a propósito
   useEffect(() => setListo(true), [])
+  // EQC7.3 · Sin la marca no se mueve el foco: a esta pantalla se llega navegando. El campo puede tardar en aparecer.
+  useEffect(() => {
+    if (!campoNombre.current || !window.sessionStorage.getItem(ENFOCAR_EL_NOMBRE)) return
+    window.sessionStorage.removeItem(ENFOCAR_EL_NOMBRE)
+    campoNombre.current.focus()
+  })
   const [isJoining, setIsJoining] = useState(false)
   // K5: los que el docente sumó por nombre y no entraron todavía.
   const [pendientes, setPendientes] = useState<{ id: number; nombre: string }[]>(vistaDelServidor?.pendientes ?? [])

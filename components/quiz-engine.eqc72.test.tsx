@@ -93,3 +93,19 @@ describe('EQC7.2 · lo que promete el aviso', () => {
     expect(DIAGNOSTICO.alumno.aviso).toContain('Al final ves cómo te fue')
   })
 })
+
+describe('EQC7.3 · numérica mal: «Respuesta correcta» sale una sola vez', () => {
+  it('queda el de abajo del campo, con su margen', async () => {
+    const numerica = { id: 'n1', type: 'numeric', topic: 't1', topicName: 'T', question: '¿Cuánto mide?', explanation: 'Porque sí.', correctAnswer: 3.5, tolerance: 0.1 } as unknown as Question
+    act(() => {
+      useAppStore.getState().setActiveView('quiz')
+      useAppStore.getState().startQuiz({ ...tarea, assignmentId: undefined, classroomId: undefined }, [numerica, otra])
+    })
+    render(<QuizEngine />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '2,5' } })
+    await act(async () => screen.getByRole('button', { name: 'Verificar' }).click())
+    const texto = document.body.textContent ?? ''
+    expect(texto.match(/Respuesta correcta/gi)).toHaveLength(1)
+    expect(texto).toContain('0,1')
+  })
+})

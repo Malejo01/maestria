@@ -188,3 +188,23 @@ describe('EQC2.2 · un toque antes de que la página responda', () => {
     expect(renderToString(tarjeta(() => {}, 'programada'))).not.toContain('popovertarget')
   })
 })
+
+describe('EQC7.3 · un diagnóstico ya rendido se dice una vez', () => {
+  it('solo «Ya lo rendiste»', () => {
+    render(
+      <ul>
+        <TarjetaDeTarea assignment={{ ...tarea(3), state: 'sin_intentos', tipo: 'diagnostico', attemptsUsed: 1, maxAttempts: 1 } as never} materia="Mate" docente="Profe" principal={false} abriendo={false} alEmpezar={() => {}} />
+      </ul>,
+    )
+    expect(screen.getByText('Ya lo rendiste')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/Sin intentos|Usaste/)
+  })
+  it('una tarea sin intentos sigue diciéndolo', () => {
+    render(
+      <ul>
+        <TarjetaDeTarea assignment={{ ...tarea(3), state: 'sin_intentos', attemptsUsed: 1, maxAttempts: 1 } as never} materia="Mate" docente="Profe" principal={false} abriendo={false} alEmpezar={() => {}} />
+      </ul>,
+    )
+    expect(document.body.textContent).toContain('Sin intentos disponibles · Usaste tu único intento')
+  })
+})

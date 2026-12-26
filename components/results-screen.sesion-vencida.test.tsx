@@ -22,7 +22,7 @@ vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null
 
 import { ResultsScreen } from './results-screen'
 import { useAppStore } from '@/lib/store'
-import { GUARDADO_DEL_RESULTADO as T } from '@/lib/textos'
+import { GUARDADO_DEL_RESULTADO as T, PANTALLA_DE_ANTES } from '@/lib/textos'
 import type { QuizConfig, Question } from '@/lib/types'
 
 const pregunta = { id: 'q1', type: 'multiple_choice', topic: 't1', topicName: 'Fracciones', question: '¿Cuánto es 1/2 + 1/2?', explanation: 'Un entero.', options: ['1/2', '1'], correctAnswer: 1 } as unknown as Question
@@ -59,10 +59,10 @@ describe('ResultsScreen · LS479b · el estado de «sesión vencida» se ve en l
     void region
   })
 
-  it('un resultado de otra cuenta se dice como tal', () => {
+  it('un resultado de otra cuenta muestra solo la pantalla de otra persona (EQC7.3)', () => {
     sesion.status = 'authenticated'
     estadoDeLaCola.valor = { tipo: 'de-otra-cuenta' }
     const { container } = render(<ResultsScreen />)
-    expect(container.textContent).toContain(T.deOtraCuenta)
+    expect(container.textContent).toContain(PANTALLA_DE_ANTES.titulo)
   })
 })

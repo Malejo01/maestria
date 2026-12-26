@@ -63,3 +63,16 @@ describe('LS444 · ConfirmarAccion', () => {
     expect(clase).toContain('border-flojo')
   })
 })
+
+describe('EQC7.3 · un nombre largo sin espacios no rompe el diálogo', () => {
+  it('título, detalle y botones parten en renglones, y el contenido se puede desplazar', () => {
+    const nombre = 'M'.repeat(80)
+    render(<ConfirmarAccion abierto titulo={`¿No sos ${nombre}?`} detalle={`Lo de ${nombre}`} textoConfirmar="Entrar" textoCancelar={`Soy ${nombre}`} alConfirmar={() => {}} alCancelar={() => {}} />)
+    for (const el of [screen.getByText(`¿No sos ${nombre}?`), screen.getByText(`Lo de ${nombre}`), screen.getByRole('button', { name: `Soy ${nombre}` })]) {
+      expect(el.className).toContain('[overflow-wrap:anywhere]')
+    }
+    expect(screen.getByText(`¿No sos ${nombre}?`).className).toContain('min-w-0')
+    expect(screen.getByRole('button', { name: `Soy ${nombre}` }).className).toContain('whitespace-normal')
+    expect(screen.getByRole('alertdialog').className).toContain('overflow-y-auto')
+  })
+})

@@ -7,7 +7,7 @@ vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'guest_ana' }))
 
 import { QuizEngine } from './quiz-engine'
 import { useAppStore } from '@/lib/store'
-import { ERRORES, ERRORES_API } from '@/lib/textos'
+import { ERRORES, ERRORES_API, PANTALLA_DE_ANTES } from '@/lib/textos'
 import type { Question, QuizConfig } from '@/lib/types'
 
 /** EQC6.1 · La tarea a medias de Ana en una pestaña vieja: el pedido dice de quién es, y el rechazo se lee. */
@@ -36,13 +36,13 @@ afterEach(() => {
 })
 
 describe('EQC6.1 · verificar en la pantalla de otra persona', () => {
-  it('manda de quién es el cuestionario y muestra lo que dijo el servidor, no «sin conexión»', async () => {
+  it('manda de quién es el cuestionario y muestra la pantalla de otra persona (EQC7.3), no «sin conexión»', async () => {
     act(() => useAppStore.getState().startQuiz(tarea, [pregunta, { ...pregunta, id: 'q2' }]))
     render(<QuizEngine />)
     act(() => screen.getAllByRole('radio')[0].click())
     await act(async () => screen.getByRole('button', { name: 'Verificar' }).click())
     expect(cuerpo.duenio).toBe('guest_ana')
-    expect(screen.getByText(ERRORES_API.entroOtraPersona)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: PANTALLA_DE_ANTES.titulo })).toBeTruthy()
     expect(screen.queryByText(ERRORES.corregirSinConexion)).toBeNull()
   })
 })
