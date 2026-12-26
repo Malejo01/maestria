@@ -20,6 +20,8 @@ type Grupo = { join_code: string; status: string; name: string; subject_name: st
 export function CopiarTuLink({ refrescarCon }: { refrescarCon?: unknown }) {
   const [grupos, setGrupos] = useState<Grupo[]>([])
   const [estado, setEstado] = useState<'nada' | 'copiado' | 'fallo'>('nada')
+  // EQC9.3 · Cuál se copió, cuando había para elegir.
+  const [cual, setCual] = useState<string | null>(null)
 
   useEffect(() => {
     let vigente = true
@@ -34,7 +36,8 @@ export function CopiarTuLink({ refrescarCon }: { refrescarCon?: unknown }) {
 
   if (grupos.length === 0) return null
 
-  async function copiar(codigo: string) {
+  async function copiar(codigo: string, nombre: string | null = null) {
+    setCual(nombre)
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/aula/${codigo}`)
       setEstado('copiado')
@@ -46,7 +49,9 @@ export function CopiarTuLink({ refrescarCon }: { refrescarCon?: unknown }) {
   const contenido = (
     <>
       {estado === 'copiado' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
-      <span aria-live="polite">{estado === 'copiado' ? MIS_GRUPOS.copiado : MIS_GRUPOS.copiarTuLink}</span>
+      <span aria-live="polite" className={grupos.length > 1 ? 'min-w-0 whitespace-normal break-words text-left' : undefined}>
+        {estado !== 'copiado' ? MIS_GRUPOS.copiarTuLink : cual ? MIS_GRUPOS.copiadoDe(cual) : MIS_GRUPOS.copiado}
+      </span>
     </>
   )
 
@@ -59,7 +64,7 @@ export function CopiarTuLink({ refrescarCon }: { refrescarCon?: unknown }) {
       ) : (
         <DropdownMenu modal={false} onOpenChange={(abre) => abre && setEstado('nada')}>
           <DropdownMenuTrigger asChild>
-            <Boton variante="secundario">
+            <Boton variante="secundario" className="max-w-full whitespace-normal">
               {contenido}
               <ChevronDown aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             </Boton>
@@ -67,7 +72,7 @@ export function CopiarTuLink({ refrescarCon }: { refrescarCon?: unknown }) {
           <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)] rounded-lg border-borde-fuerte p-2">
             <DropdownMenuLabel className="px-3 text-xs text-texto-suave">{MIS_GRUPOS.linkDeCual}</DropdownMenuLabel>
             {grupos.map((g) => (
-              <DropdownMenuItem key={g.join_code} className="min-h-11 cursor-pointer break-words rounded-sm px-3 text-sm text-texto focus:bg-superficie-suave focus:text-texto" onSelect={() => void copiar(g.join_code)}>
+              <DropdownMenuItem key={g.join_code} className="min-h-11 cursor-pointer break-words rounded-sm px-3 text-sm text-texto focus:bg-superficie-suave focus:text-texto" onSelect={() => void copiar(g.join_code, tituloDe({ materia: g.subject_name, grupo: g.name }))}>
                 {tituloDe({ materia: g.subject_name, grupo: g.name })}
               </DropdownMenuItem>
             ))}

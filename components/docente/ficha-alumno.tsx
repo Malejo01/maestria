@@ -42,7 +42,6 @@ import {
   haceCuanto,
   resumirTemas,
   temasFlojosDe,
-  temasParaArmarle,
   type EstadoTema,
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
@@ -197,8 +196,9 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   }
   if (!ficha || !ahora) return null
 
-  // EQC9.1 · De dos materias, la que tiene lo que le cuesta (si no se sabe, la primera).
-  const materiaId = materiaParaArmarle(ficha.materias.map((m) => m.id), pedagogica?.materias ?? [], temasParaArmarle(ficha.temas))
+  // EQC9.1 · De dos materias, la que peor lleva y con sus temas (lib/tarea-para-alumno).
+  const paraArmar = materiaParaArmarle(ficha.materias.map((m) => m.id), ficha.temas)
+  const materiaId = paraArmar.materiaId
   // AE3: una materia sin unidades todavía no tiene programa (sólo se sabe con la ficha pedagógica leída).
   const sinPrograma = avisoDeProgramaPendiente(
     ficha.materias.map((materia) => ({
@@ -272,7 +272,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
               nombre={ficha.nombre}
               inicial={inicial?.mandar}
               tareasHechas={ficha.intentos.filter((i) => i.deTarea && !i.diagnostico && i.tareaId !== null).map((i) => i.tareaId as number)}
-              armarHref={hrefDeArmarParaAlumno({ materiaId, alumnoId: ficha.userId, temas: temasParaArmarle(ficha.temas) })}
+              armarHref={hrefDeArmarParaAlumno({ materiaId, alumnoId: ficha.userId, temas: paraArmar.temas })}
               linkPersonal={inicial?.linkPersonal ?? null}
               alCrearLink={setLinkPersonalCopiado}
               alApagarLink={olvidarLinkPersonal}

@@ -104,18 +104,29 @@ describe('CE2 · «Empieza flojo» no cambia lo que no le toca', () => {
 })
 
 describe('EQC9.1 · con qué materia se arma la tarea de un alumno en dos', () => {
-  const programas = [
-    { id: 1, unidades: [{ topics: [{ id: 'a', name: 'Fracciones' }] }] },
-    { id: 2, unidades: [{ topics: [{ id: 'b', name: 'Cinemática' }] }] },
-  ]
-
-  it('la que tiene en su programa lo que le cuesta', () => {
-    expect(materiaParaArmarle([1, 2], programas, ['cinematica'])).toBe(2)
+  /** `porMateria`: [materiaId, correctas, calificadas]. El estado de arriba es el de todo junto: no decide. */
+  const tema = (nombre: string, ...porMateria: [number, number, number][]) => ({
+    tema: nombre,
+    correctas: porMateria.reduce((n, m) => n + m[1], 0),
+    calificadas: porMateria.reduce((n, m) => n + m[2], 0),
+    estado: 'flojo' as const,
+    porMateria: porMateria.map(([materiaId, correctas, calificadas]) => ({ materiaId, correctas, calificadas })),
   })
 
-  it('sin temas o sin coincidencia, la primera; sin materias, ninguna', () => {
-    expect(materiaParaArmarle([1, 2], programas, [])).toBe(1)
-    expect(materiaParaArmarle([1, 2], [], ['Cinemática'])).toBe(1)
-    expect(materiaParaArmarle([], programas, ['Cinemática'])).toBeNull()
+  it('el caso de QA y su espejo: la materia donde le fue mal, no la que tiene un tema con ese nombre', () => {
+    expect(materiaParaArmarle([1, 2], [tema('Funciones', [1, 6, 6], [2, 1, 6])])).toEqual({ materiaId: 2, temas: ['Funciones'] })
+    expect(materiaParaArmarle([1, 2], [tema('Funciones', [1, 1, 6], [2, 6, 6])])).toEqual({ materiaId: 1, temas: ['Funciones'] })
+  })
+
+  it('con flojos en las dos, la que más tiene, y solo los suyos', () => {
+    const temas = [tema('Vectores', [1, 0, 6]), tema('Fuerza', [2, 1, 6]), tema('Calor', [2, 0, 6])]
+    expect(materiaParaArmarle([1, 2], temas)).toEqual({ materiaId: 2, temas: ['Calor', 'Fuerza'] })
+  })
+
+  it('sin datos, la primera y sin temas; con una sola materia, los de siempre; sin materias, ninguna', () => {
+    expect(materiaParaArmarle([1, 2], [])).toEqual({ materiaId: 1, temas: [] })
+    expect(materiaParaArmarle([1, 2], [tema('Fuerza', [2, 6, 6])])).toEqual({ materiaId: 1, temas: [] })
+    expect(materiaParaArmarle([7], [{ tema: 'Fuerza', correctas: 1, calificadas: 6, estado: 'flojo' }])).toEqual({ materiaId: 7, temas: ['Fuerza'] })
+    expect(materiaParaArmarle([], [])).toEqual({ materiaId: null, temas: [] })
   })
 })

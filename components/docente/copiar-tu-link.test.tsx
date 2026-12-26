@@ -30,6 +30,7 @@ describe('CopiarTuLink', () => {
     await user.click(boton)
     expect(copiado).toHaveBeenCalledWith(`${window.location.origin}/aula/MATE`)
     expect(screen.queryByRole('menu')).toBeNull()
+    expect(boton.textContent).toBe(MIS_GRUPOS.copiado)
   })
 
   it('con dos, pregunta de cuál y copia el elegido, con teclado, y devuelve el foco al botón', async () => {
@@ -37,12 +38,16 @@ describe('CopiarTuLink', () => {
     boton.focus()
     await user.keyboard('{Enter}')
     expect(screen.getByRole('menu')).toBeTruthy()
-    expect(screen.getByText(MIS_GRUPOS.linkDeCual)).toBeTruthy()
+    expect(screen.getByText('¿De qué grupo es el link?')).toBeTruthy()
     expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Matemática', 'Física · 4.º B'])
     expect(copiado).not.toHaveBeenCalled()
     await user.keyboard('{ArrowDown}{Enter}')
     expect(copiado).toHaveBeenCalledWith(`${window.location.origin}/aula/FIS`)
     await waitFor(() => expect(document.activeElement).toBe(boton))
-    expect(boton.textContent).toContain(MIS_GRUPOS.copiado)
+    // Dice cuál, en la región que se anuncia, y parte en renglones en vez de desbordar.
+    const aviso = boton.querySelector('[aria-live="polite"]') as HTMLElement
+    expect(aviso.textContent).toBe('Copiado: Física · 4.º B')
+    expect(aviso.className).toContain('whitespace-normal')
+    expect(boton.className).toContain('max-w-full')
   })
 })

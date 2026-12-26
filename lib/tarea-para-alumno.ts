@@ -1,4 +1,4 @@
-import { temasParaTildar } from '@/lib/calendario-examenes'
+import { temasDeMateria, temasParaArmarle, type TemaDeAlumno } from '@/lib/alumnos-docente'
 import { normalizarTema } from '@/lib/a-reforzar'
 
 /**
@@ -68,17 +68,16 @@ export function andaFlojoEn(flojos: readonly string[] | undefined, temasDeLaTare
 }
 
 /**
- * EQC9.1 · Con qué materia se le arma la tarea a un alumno de varias: la primera de las suyas cuyo programa tiene alguno de los
- * temas que le cuestan. Sin temas o sin coincidencia, la primera, como antes.
+ * EQC9.1 · Con qué materia y qué temas se le arma la tarea a un alumno de varias: la materia donde más temas le cuestan según
+ * lo que respondió en ELLA (dos materias pueden tener un tema con el mismo nombre), y solo esos temas. Sin datos, la primera.
+ * Con una sola materia, los temas de siempre.
  */
-export function materiaParaArmarle(
-  materiasDelAlumno: readonly number[],
-  programas: readonly { id: number; unidades: { topics: { id: string; name: string }[] }[] }[],
-  temas: readonly string[],
-): number | null {
-  const conElTema = materiasDelAlumno.find((id) => {
-    const programa = programas.find((p) => p.id === id)
-    return programa ? temasParaTildar([...temas], programa.unidades).length > 0 : false
-  })
-  return conElTema ?? materiasDelAlumno[0] ?? null
+export function materiaParaArmarle(materias: readonly number[], temas: readonly TemaDeAlumno[]): { materiaId: number | null; temas: string[] } {
+  if (materias.length <= 1) return { materiaId: materias[0] ?? null, temas: temasParaArmarle(temas) }
+  let elegida = { materiaId: materias[0], temas: [] as string[] }
+  for (const materiaId of materias) {
+    const suyos = temasParaArmarle(temasDeMateria(temas, materiaId))
+    if (suyos.length > elegida.temas.length) elegida = { materiaId, temas: suyos }
+  }
+  return elegida
 }

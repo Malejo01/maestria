@@ -1877,8 +1877,9 @@ export const MIS_GRUPOS = {
   agregarCorto: '+ Grupo',
   /** AG2 · «Copiar tu link» en la cabecera de Alumnos (particular) y los pasos entre las dos listas. */
   copiarTuLink: 'Copiar link de la materia (para todos)',
-  /** EQC9.3 · Con dos grupos o más: el título del menú de ese botón. */
-  linkDeCual: '¿De qué materia es el link?',
+  /** EQC9.3 · Con dos grupos o más: el título del menú de ese botón, y después, cuál se copió. */
+  linkDeCual: '¿De qué grupo es el link?',
+  copiadoDe: (grupo: string) => `Copiado: ${grupo}`,
   noSeCopio: 'No se pudo copiar. Probá de nuevo.',
   titulo: 'Mis cursos',
   tituloParticular: 'Tu link para alumnos',
