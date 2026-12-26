@@ -54,7 +54,8 @@ test('lo que practicó Ana no entra en la cuenta de Beto, y la espera', async ({
     await sinPrimeraVez(contexto)
     const page = await contexto.newPage()
     await entrarConId(page, BETO)
-    await page.goto('/privacidad', { timeout: 90_000 })
+    // Se siembra donde la app no corre: una página abierta escribe su propio estado al terminar de cargar y pisaría lo sembrado.
+    await page.goto('/robots.txt', { timeout: 90_000 })
     const tema = (topicName: string, duenio?: string) => ({ topic: topicName, topicName, subject: 'Matemática', count: 1, ...(duenio ? { duenio } : {}) })
     await page.evaluate((weakPoints) => {
       const userProgress = { streak: 0, lastAttemptDate: null, weakPoints, subjectProgress: {}, subjectAverages: {}, subjectAttemptCounts: {}, usedQuestionIds: [] }
