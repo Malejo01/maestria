@@ -56,3 +56,9 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **Dónde:** `components/portal/entrar-al-portal.tsx:94`, `components/portal/sumarse-al-curso.tsx:90`, `components/alumno/pases-del-instituto.tsx:69`, `components/autodidacta/guardar-progreso.tsx:36` y `:65`, `components/autodidacta/tope-del-basico.tsx:27` y `app/(publica)/preparar/entrar-con-google.tsx:41`.
 - **Qué pasa:** `signIn('google')` navega a `/api/auth/error` si no puede leer los proveedores, y el navegador muestra su página de error.
 - **Cómo se arregla:** B hizo `hooks/use-entrar-con-google.ts` (EQC8.5) y lo usa en el ingreso, el link del grupo y la barra. Alcanza con usarlo ahí.
+
+## 11. `zod` 3 → 4
+
+- **Qué pasa:** `npm audit` marca `zod` < 4.6.6 como alto ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)): una lista enorme de elementos inválidos puede llenar la memoria.
+- **Por qué lo hablamos:** es un cambio mayor y toca la generación, el portal y autodidacta, que son de A, además de las rutas de B. Conviene hacerlo en un ítem solo, sin otras ramas abiertas.
+- **Aparte:** B subió `mammoth` a 1.13.1 (EQC10.1). Al traer `main`, corran `npm install`.
