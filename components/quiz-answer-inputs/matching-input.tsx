@@ -80,7 +80,7 @@ export function MatchingInput({
               </select>
               {/* EQC1.8: la lista es de una línea y a 390 px corta una respuesta larga: se la muestra entera (el lector ya la dice con la lista). */}
               {elegida && elegida.length > LARGO_QUE_ENTRA && (
-                <p data-elegida="" aria-hidden="true" className="nota break-words text-texto">{elegida}</p>
+                <p data-elegida="" aria-hidden="true" className="nota break-words text-texto"><LaTeXRenderer content={elegida} /></p>
               )}
               {mal && <p className="nota font-semibold text-texto">{T.emparejamiento.correcta(par.right)}</p>}
             </li>
