@@ -1,3 +1,4 @@
+import { materiaParaArmarle } from '@/lib/tarea-para-alumno'
 import { describe, expect, it } from 'vitest'
 import { andaFlojoEn, hrefDeArmarParaAlumno, pedidoDeArmado, TEMAS_EN_LA_URL, validarAlumnoParaArmar } from '@/lib/tarea-para-alumno'
 import { esEmpiezaFlojo, temasParaArmarle, estadoDeTema, RESPUESTAS_PARA_FLOJO } from '@/lib/alumnos-docente'
@@ -99,5 +100,22 @@ describe('CE2 · «Empieza flojo» no cambia lo que no le toca', () => {
     ])
     expect(temaMasFlojoDe(conFlojo)?.tema).toBe('Fracciones')
     expect(resumir(new Map([['a', conFlojo]]), 0).temaMasFlojo).toMatchObject({ tema: 'Fracciones', alumnos: 1 })
+  })
+})
+
+describe('EQC9.1 · con qué materia se arma la tarea de un alumno en dos', () => {
+  const programas = [
+    { id: 1, unidades: [{ topics: [{ id: 'a', name: 'Fracciones' }] }] },
+    { id: 2, unidades: [{ topics: [{ id: 'b', name: 'Cinemática' }] }] },
+  ]
+
+  it('la que tiene en su programa lo que le cuesta', () => {
+    expect(materiaParaArmarle([1, 2], programas, ['cinematica'])).toBe(2)
+  })
+
+  it('sin temas o sin coincidencia, la primera; sin materias, ninguna', () => {
+    expect(materiaParaArmarle([1, 2], programas, [])).toBe(1)
+    expect(materiaParaArmarle([1, 2], [], ['Cinemática'])).toBe(1)
+    expect(materiaParaArmarle([], programas, ['Cinemática'])).toBeNull()
   })
 })

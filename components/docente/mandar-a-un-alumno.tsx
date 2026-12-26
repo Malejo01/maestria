@@ -81,7 +81,10 @@ export function MandarAUnAlumno({
   const [permitido, setPermitido] = useState(inicial ? inicial.permitido : true)
   const [grupos, setGrupos] = useState<GrupoDelAlumno[]>(inicial?.grupos ?? [])
   const [tareas, setTareas] = useState<TareaGuardada[]>(inicial?.tareas ?? [])
-  const [grupoId, setGrupoId] = useState<number | null>(inicial?.grupos[0]?.classroomId ?? null)
+  // EQC9.1 · Lo elegido a mano; sin eso, el grupo de la materia que pidió la ficha (`armarHref`) y, sin eso, el primero.
+  const [elegidoId, setGrupoId] = useState<number | null>(null)
+  const materiaPedida = Number(new URLSearchParams(armarHref?.split('?')[1] ?? '').get('materia')) || null
+  const grupoId = elegidoId ?? (grupos.find((g) => g.materiaId === materiaPedida) ?? grupos[0])?.classroomId ?? null
   const delServidor = useRef(Boolean(inicial))
   const [tareaId, setTareaId] = useState<number | null>(null)
   const [mandando, setMandando] = useState(false)
@@ -105,7 +108,6 @@ export function MandarAUnAlumno({
         setDisponible(Boolean(datos?.disponible))
         setPermitido(datos?.permitido !== false)
         setGrupos(datos?.grupos ?? [])
-        setGrupoId((datos?.grupos ?? [])[0]?.classroomId ?? null)
       })
       .catch(() => {
         if (vigente) setDisponible(false)

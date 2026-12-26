@@ -14,7 +14,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { hrefDeArmarParaAlumno } from '@/lib/tarea-para-alumno'
+import { hrefDeArmarParaAlumno, materiaParaArmarle } from '@/lib/tarea-para-alumno'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { TareasQueEsperan } from '@/components/docente/tareas-que-esperan'
@@ -197,7 +197,8 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   }
   if (!ficha || !ahora) return null
 
-  const materiaId = ficha.materias[0]?.id ?? null
+  // EQC9.1 · De dos materias, la que tiene lo que le cuesta (si no se sabe, la primera).
+  const materiaId = materiaParaArmarle(ficha.materias.map((m) => m.id), pedagogica?.materias ?? [], temasParaArmarle(ficha.temas))
   // AE3: una materia sin unidades todavía no tiene programa (sólo se sabe con la ficha pedagógica leída).
   const sinPrograma = avisoDeProgramaPendiente(
     ficha.materias.map((materia) => ({

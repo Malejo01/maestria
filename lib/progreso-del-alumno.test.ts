@@ -158,3 +158,17 @@ describe('grupoParaPracticar', () => {
     expect(grupoParaPracticar('Fracciones', [grupo], { quedan: 2, apagados: [1] })).toBeNull()
   })
 })
+
+describe('EQC9.1 · un alumno en dos materias con el mismo tema', () => {
+  const units = [{ topics: [{ id: 't1', name: 'Energía' }] }]
+  const grupos = [{ id: 1, subjectName: 'Biología', units }, { id: 2, subjectName: 'Física', units }]
+
+  it('practica en el grupo de la materia del tema, no en el primero que lo tiene', () => {
+    expect(grupoParaPracticar('Energía', grupos, null, 'Física')?.grupo.id).toBe(2)
+    expect(grupoParaPracticar('Energía', grupos, null, 'fisica')?.grupo.id).toBe(2)
+  })
+
+  it('sin grupo de esa materia no toma el de otra', () => {
+    expect(grupoParaPracticar('Energía', grupos, null, 'Química')).toBeNull()
+  })
+})

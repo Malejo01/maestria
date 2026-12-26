@@ -1,3 +1,4 @@
+import { temasParaTildar } from '@/lib/calendario-examenes'
 import { normalizarTema } from '@/lib/a-reforzar'
 
 /**
@@ -64,4 +65,20 @@ export function andaFlojoEn(flojos: readonly string[] | undefined, temasDeLaTare
   if (!flojos?.length || temasDeLaTarea.length === 0) return false
   const pedidos = new Set(temasDeLaTarea.map(normalizarTema).filter(Boolean))
   return flojos.some((t) => pedidos.has(normalizarTema(t)))
+}
+
+/**
+ * EQC9.1 · Con qué materia se le arma la tarea a un alumno de varias: la primera de las suyas cuyo programa tiene alguno de los
+ * temas que le cuestan. Sin temas o sin coincidencia, la primera, como antes.
+ */
+export function materiaParaArmarle(
+  materiasDelAlumno: readonly number[],
+  programas: readonly { id: number; unidades: { topics: { id: string; name: string }[] }[] }[],
+  temas: readonly string[],
+): number | null {
+  const conElTema = materiasDelAlumno.find((id) => {
+    const programa = programas.find((p) => p.id === id)
+    return programa ? temasParaTildar([...temas], programa.unidades).length > 0 : false
+  })
+  return conElTema ?? materiasDelAlumno[0] ?? null
 }
