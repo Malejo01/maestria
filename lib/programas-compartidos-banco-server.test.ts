@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const { sqlMock, capturar } = vi.hoisted(() => ({ sqlMock: vi.fn(), capturar: vi.fn() }))
-vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+const { sqlMock, consultaDeCostos, capturar } = vi.hoisted(() => ({ sqlMock: vi.fn(), consultaDeCostos: vi.fn(), capturar: vi.fn() }))
+vi.mock('@/lib/db', () => ({ sql: Object.assign(sqlMock, { query: consultaDeCostos }) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: capturar }))
 
 import {
+  costosDelBanco,
+  ultimosLotesDelPrograma,
   marcarServidas,
   olvidarLa080,
   preguntasDelTema,
@@ -244,6 +246,65 @@ describe('lecturas', () => {
     expect(await retirar(5, 'clave dudosa')).toBe(true)
     const q = sqlMock.mock.calls.map(texto).find((t) => t.includes('UPDATE banco_programa_preguntas')) as string
     expect(q).toMatch(/estado = 'retirada'/)
+  })
+})
+
+describe('ultimosLotesDelPrograma (L9-1)', () => {
+  const fila = (extra: Record<string, unknown>) => ({ unidad_clave: 'limites', estado: 'terminado', preguntas_nuevas: 4, empezado_el: new Date('2026-12-26T17:00:00Z'), terminado_el: null, vigente: false, gastado: 0.31, ...extra })
+  const conFilas = (filas: unknown[]) =>
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => (partes.join('?').includes('to_regclass') ? [{ preguntas: 'a', servidas: 'b', lotes: 'c' }] : filas))
+
+  it('un «corriendo» vigente sigue así; uno viejo se lee como «fallido», con su gasto cruzado', async () => {
+    conFilas([fila({ estado: 'corriendo', vigente: true }), fila({ unidad_clave: 'derivadas', estado: 'corriendo', gastado: 0.07 })])
+    const lotes = await ultimosLotesDelPrograma(7)
+    expect(lotes.map((l) => l.estado)).toEqual(['corriendo', 'fallido'])
+    expect(lotes[1]).toMatchObject({ unidadClave: 'derivadas', gastadoUsd: 0.07, preguntasNuevas: 4, empezadoEl: '2026-12-26T17:00:00.000Z', terminadoEl: null })
+  })
+
+  it('es un SELECT que cruza ai_usage_log por pedido_por, sin nombres ni mails, y pedido_por no sale', async () => {
+    conFilas([fila({})])
+    const [lote] = await ultimosLotesDelPrograma(7)
+    const q = texto(sqlMock.mock.calls[1])
+    expect(q.trim()).toMatch(/^SELECT/)
+    expect(q).toMatch(/ai_usage_log/)
+    expect(q).toMatch(/a\.user_id = u\.pedido_por/)
+    expect(q).toMatch(/'banco_programa'/)
+    expect(q).not.toMatch(/email|\bname\b|JOIN users|UPDATE|INSERT/i)
+    expect(Object.keys(lote)).not.toContain('pedidoPor')
+  })
+
+  it('sin la 080 devuelve vacío', async () => {
+    baseSimulada({ con080: false })
+    expect(await ultimosLotesDelPrograma(7)).toEqual([])
+  })
+})
+
+describe('costosDelBanco: solo las filas de los modelos del lote (L9-2)', () => {
+  const modelos = { generacion: 'claude-haiku-5-5', verificador: 'claude-haiku-5-5' }
+  const f = (endpoint: string, model: string, llamadas: number, mediana: number) => ({ endpoint, model, llamadas, mediana, p90: mediana * 2, total: 0 })
+
+  it('con filas de dos modelos usa las del lote, aunque el otro tenga muchas más', async () => {
+    consultaDeCostos.mockResolvedValue([
+      f('autodidacta', 'modelo-viejo', 500, 0.9),
+      f('verificar_pregunta', 'modelo-viejo', 900, 0.8),
+      f('autodidacta', 'claude-haiku-5-5', 2, 0.01),
+      f('verificar_pregunta', 'claude-haiku-5-5', 16, 0.002),
+    ])
+    const c = await costosDelBanco(modelos)
+    expect(c.generacion.mediana).toBe(0.01)
+    expect(c.verificador.mediana).toBe(0.002)
+    expect(c.verificacionesPorGeneracion).toBe(8)
+    expect(c.sinMedir).toBeFalsy()
+  })
+
+  it('sin filas del modelo de generación o del verificador, va la tarifa «sin medir»', async () => {
+    for (const filas of [
+      [f('autodidacta', 'modelo-viejo', 500, 0.9), f('verificar_pregunta', 'claude-haiku-5-5', 10, 0.002)],
+      [f('autodidacta', 'claude-haiku-5-5', 5, 0.01), f('verificar_pregunta', 'modelo-viejo', 900, 0.8)],
+    ]) {
+      consultaDeCostos.mockResolvedValue(filas)
+      expect((await costosDelBanco(modelos)).sinMedir).toBe(true)
+    }
   })
 })
 

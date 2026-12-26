@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
+import { dailyBudgetUsd, readDailySpend } from '@/lib/ai-usage'
 import { getViewer } from '@/lib/auth-session'
 import { idModeloPara, modeloPara } from '@/lib/modelos-ia'
 import { captureRouteFailure } from '@/lib/observability'
@@ -34,6 +35,7 @@ import { formatearUsd } from '@/lib/gasto-ia'
  *
  * Solo el admin, DOS veces: el proxy no deja pasar a quien no tiene sesión (`/api/admin/*` no es público) y acá `isAdminEmail`
  * (los invitados no entran). Todo apagado sin MAESTRIA_BANCO_DEL_PROGRAMA=1, sin la 080 y —para armar— sin el tope.
+ * Armar responde 409 `sin_margen` si lo gastado en 24 h más el tope del lote pasa `AI_DAILY_BUDGET_USD` (L9-2).
  * El lote corre con el mismo código que el script (`armarLote`), con un plazo interno de 240 s dentro del `maxDuration`.
  */
 export const maxDuration = 300
@@ -106,6 +108,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ clave: 
       return NextResponse.json({ error: T.errores.estimadoCambio(formatearUsd(estimacion.p90Usd, 4)), codigo: 'estimado_cambio', p90Usd: estimacion.p90Usd }, { status: 409 })
     }
 
+    // L9-2 · El lote suma al pozo de 24 h de todo el proyecto y no pasa por `guardAiCall`: si su tope no entra, no se abre.
+    const { totalUsd } = await readDailySpend()
+    const diario = dailyBudgetUsd()
+    if (totalUsd + tope > diario + 1e-9) {
+      return NextResponse.json({ error: T.errores.sinMargen(formatearUsd(totalUsd, 4), formatearUsd(diario, 4), formatearUsd(tope, 4)), codigo: 'sin_margen' }, { status: 409 })
+    }
+
     const delLote: ProgramaDelLote = {
       id: programa.id,
       slug: programa.slug,
@@ -131,7 +140,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ clave: 
   } catch (error) {
     if (error instanceof LoteCorriendoError) return NextResponse.json({ error: T.errores.yaCorriendo, codigo: 'lote_corriendo' }, { status: 409 })
     captureRouteFailure(error, { endpoint: '/api/admin/programas/[clave]/banco', operation: 'POST' })
-    return NextResponse.json({ error: T.errores.generico }, { status: 500 })
+    // L9-1 · El lote puede haber gastado antes de romperse: no se afirma que no.
+    return NextResponse.json({ error: T.errores.sinSaber, codigo: 'sin_saber' }, { status: 500 })
   }
 }
 

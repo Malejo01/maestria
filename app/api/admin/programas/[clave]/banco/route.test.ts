@@ -41,6 +41,7 @@ const PROGRAMA = {
 }
 
 let lotesCorriendo = false
+let gastadoEn24h = 0
 let escrituras: { sql: string; valores: unknown[] }[] = []
 
 function baseSimulada() {
@@ -48,6 +49,7 @@ function baseSimulada() {
     const q = partes.join('?')
     escrituras.push({ sql: q, valores })
     if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+    if (q.includes('AS guest_spent')) return [{ spent: gastadoEn24h, guest_spent: 0 }]
     if (q.includes('FROM programas_compartidos')) return [{ institucion_id: 3 }]
     if (q.includes('INSERT INTO banco_programa_lotes')) {
       if (lotesCorriendo) throw Object.assign(new Error('duplicate key'), { code: '23505' })
@@ -74,6 +76,8 @@ beforeEach(() => {
   viewer.actual = { id: 'admin-ficticio', email: 'admin@ejemplo.test', isGuest: false }
   modelo.proveedor = 'anthropic'
   lotesCorriendo = false
+  gastadoEn24h = 0
+  vi.stubEnv('AI_DAILY_BUDGET_USD', '')
   escrituras = []
   obtenerPrograma.mockResolvedValue(PROGRAMA)
   baseSimulada()
@@ -196,6 +200,39 @@ describe('POST /api/admin/programas/[clave]/banco (COM2g)', () => {
     const cuerpo = await res.json()
     expect(cuerpo).toMatchObject({ estado: 'terminado', preguntasNuevas: 1 })
     expect(typeof cuerpo.faltan).toBe('number')
+  })
+})
+
+describe('POST: un error que no mienta y el margen del día (L9)', () => {
+  const abrioLote = () => escrituras.some((e) => e.sql.includes('INSERT INTO banco_programa_lotes'))
+
+  it('si armarLote tira después de cobrar: 500 «sin_saber», y el lote queda «fallido» con lo gastado', async () => {
+    generarTema.mockImplementation(async ({ ctx }: { ctx: { cobrar: (l: unknown) => number } }) => {
+      ctx.cobrar({ uso: 'generar_cuestionario', modelo: 'claude-haiku-5-5', entrada: 10_000, salida: 1_000, ok: true })
+      throw new Error('se rompió después de gastar')
+    })
+    const res = await post({ unidad: 1, estimadoVisto: 1000 })
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ error: T.errores.sinSaber, codigo: 'sin_saber' })
+    const cierre = escrituras.find((e) => e.sql.includes('UPDATE banco_programa_lotes') && e.valores.includes('fallido'))
+    expect(Number(cierre?.valores[1])).toBeGreaterThan(0)
+  })
+
+  it('409 «sin_margen» si lo gastado en 24 h más el tope del lote pasa el tope diario: ni lote ni IA', async () => {
+    gastadoEn24h = 14.6 // + 0,5 de tope > 15 (el de fábrica)
+    const res = await post({ unidad: 1, estimadoVisto: 1000 })
+    expect(res.status).toBe(409)
+    expect((await res.json()).codigo).toBe('sin_margen')
+    expect(abrioLote()).toBe(false)
+    expect(iaLlamada()).toBe(false)
+  })
+
+  it('justo en el tope diario entra; con AI_DAILY_BUDGET_USD más chico, no', async () => {
+    gastadoEn24h = 14.5
+    expect((await post({ unidad: 1, estimadoVisto: 1000 })).status).toBe(200)
+    vi.stubEnv('AI_DAILY_BUDGET_USD', '0.01')
+    gastadoEn24h = 0
+    expect((await post({ unidad: 1, estimadoVisto: 1000 })).status).toBe(409)
   })
 })
 
