@@ -2795,7 +2795,7 @@ export const RESULTADO_DEL_DIAGNOSTICO = {
 
 export const MIS_TAREAS_ALUMNO = {
   /** EQC6.4 · Después de recargar porque la lista en pantalla era de otra persona. */
-  otraPersona: 'En este dispositivo ahora entró otra persona. Estas son sus tareas.',
+  otraPersona: 'Cambió quién está usando este dispositivo. Estas son las tareas de ahora.',
   /** EQC2.2 · Se tocó antes de que la página respondiera (celular lento). */
   toqueRecibido: 'Ya lo tenemos. Se abre apenas termine de cargar la página.',
   titulo: 'Mis tareas',
