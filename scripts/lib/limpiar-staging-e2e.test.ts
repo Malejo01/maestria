@@ -80,7 +80,7 @@ describe('limpiar-staging-e2e · el SQL', () => {
   it('los pasos de usuarios excluyen a los protegidos en el SQL', () => {
     const p = pasos.find((x) => x.clave === 'docentes_aa4')!
     expect(p.borrar).toMatch(/NOT \(id LIKE ANY\(\$2\)\)/)
-    expect(p.parametros[1]).toEqual(['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa', 'eqb-%'])
+    expect(p.parametros[1]).toEqual(['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa', 'eqb-%', 'eqc-%'])
     expect(p.parametros[0]).toBe('aa4-docente-%')
   })
   it('BV5 · invitados del portal: solo invitados sin reclamar, con más de 7 días, con materia del portal, y nunca un protegido', () => {
@@ -90,7 +90,7 @@ describe('limpiar-staging-e2e · el SQL', () => {
     expect(p.borrar).toMatch(/make_interval\(days => 7\)/)
     expect(p.borrar).toMatch(/programa_compartido_id IS NOT NULL/)
     expect(p.borrar).toMatch(/NOT \(id LIKE ANY\(\$1\)\)/)
-    expect(p.parametros).toEqual([['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa', 'eqb-%']])
+    expect(p.parametros).toEqual([['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa', 'eqb-%', 'eqc-%']])
   })
   it('el conteo usa la misma condición que el borrado', () => {
     for (const p of pasos) expect(p.contar.split('WHERE')[1].trim()).toBe(p.borrar.split('WHERE')[1].trim())
@@ -100,7 +100,7 @@ describe('limpiar-staging-e2e · el SQL', () => {
 describe('limpiar-staging-e2e · CS1 · tareas «E2E · » en grupos del seed', () => {
   const p = pasosDeLimpieza().find((x) => x.clave === 'tareas_e2e')!
   it('entra la tarea de un cuestionario «E2E · » en un grupo de un docente del seed y con más de 24 h', () => {
-    expect(p.parametros).toEqual(['E2E · %', ['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa', 'eqb-%']])
+    expect(p.parametros).toEqual(['E2E · %', ['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa', 'eqb-%', 'eqc-%']])
     expect(p.borrar).toMatch(/title LIKE \$1/)
     expect(p.borrar).toMatch(/teacher_id LIKE ANY\(\$2\)/)
     expect(p.borrar).toMatch(/created_at < now\(\) - make_interval\(hours => 24\)/)
