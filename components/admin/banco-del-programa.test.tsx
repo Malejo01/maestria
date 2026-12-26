@@ -247,7 +247,7 @@ describe('BancoDelPrograma: reactivar una retirada (COM9d)', () => {
     expect(screen.getByRole('button', { name: T.retiradas.reactivarDe(T.preguntas.clave(9, 'ffff000011112222')) })).toBeTruthy()
   })
 
-  it('«Reactivar» manda el id con la acción, anuncia el resultado, refresca y deja el foco en «Ver retiradas»', async () => {
+  it('«Reactivar» manda el id con la acción, anuncia el resultado y refresca', async () => {
     fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
     render(<BancoDelPrograma {...base} />)
     abrirRetiradas()
@@ -259,7 +259,43 @@ describe('BancoDelPrograma: reactivar una retirada (COM9d)', () => {
     expect(JSON.parse(String(init.body))).toEqual({ preguntaId: 9, accion: 'reactivar' })
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain(T.retiradas.reactivada))
     expect(refrescar).toHaveBeenCalled()
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByText(T.retiradas.resumen(1))))
+  })
+
+  /** Las props que llegan del `router.refresh()`: el tema A con estas retiradas. */
+  const conRetiradas = (lista: PropsDelBanco['sinTema'][number]['listaRetiradas']): PropsDelBanco => ({
+    ...base,
+    unidades: [{ ...base.unidades[0], temas: [{ ...base.unidades[0].temas[0], retiradas: lista.length, listaRetiradas: lista }] }, base.unidades[1]],
+  })
+  const nueve = base.unidades[0].temas[0].listaRetiradas[0]
+  const diez = { ...nueve, id: 10, texto: '¿El uno es primo?', huella: 'eeee000011112222' }
+  const reactivarLaNueve = async () => {
+    fireEvent.click(screen.getByRole('button', { name: T.retiradas.reactivarDe(T.preguntas.clave(9, 'ffff000011112222')) }))
+    await waitFor(() => expect(refrescar).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByText(T.retiradas.reactivando)).toBeNull())
+  }
+
+  it('si era la última retirada, al llegar el refresco el foco va al tema', async () => {
+    const { container, rerender } = render(<BancoDelPrograma {...base} />)
+    abrirRetiradas()
+    await reactivarLaNueve()
+    rerender(<BancoDelPrograma {...conRetiradas([])} />)
+    expect(document.activeElement).toBe(container.querySelector('[data-tema="tema a"]'))
+  })
+
+  it('si quedan otras, al llegar el refresco el foco va a «Ver N retiradas»', async () => {
+    const { rerender } = render(<BancoDelPrograma {...conRetiradas([nueve, diez])} />)
+    fireEvent.click(screen.getByText(T.retiradas.resumen(2)))
+    await reactivarLaNueve()
+    rerender(<BancoDelPrograma {...conRetiradas([diez])} />)
+    expect(document.activeElement).toBe(screen.getByText(T.retiradas.resumen(1)))
+  })
+
+  it('con la lista recortada (entra otra en el lugar de la reactivada) el foco igual vuelve a «Ver N retiradas»', async () => {
+    const { rerender } = render(<BancoDelPrograma {...base} />)
+    abrirRetiradas()
+    await reactivarLaNueve()
+    rerender(<BancoDelPrograma {...conRetiradas([diez])} />)
+    expect(document.activeElement).toBe(screen.getByText(T.retiradas.resumen(1)))
   })
 
   it('si falla, lo dice en el aviso y no refresca', async () => {
