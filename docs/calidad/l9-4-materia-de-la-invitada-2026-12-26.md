@@ -81,3 +81,32 @@ CY4_MEDIR=1 E2E_BASE=http://localhost:3100 E2E_SESION_BASE=http://localhost:3100
 - Ese script presta las claves de IA de producción al server. Para medir sin ellas se cargó un `--require` por `NODE_OPTIONS` (en el scratchpad) que las deja vacías. No se leyó ningún `.env` a mano.
 - `ai_usage_log` de staging: 1872 antes y 1872 después en las 4 corridas. Pedidos a rutas de IA: 0.
 - Filas `stg-cy4-` después de cada corrida: 0 usuarios, 0 cursos, 0 programas.
+
+## L9-4a · A/B
+
+**No pasa la regla: B no baja el TBT de la materia.** Mediana de 552 ms en A y 602 ms en B (+9 %; la regla pedía más de −15 %).
+
+- **A (base):** `loop8/pre-sig`. **B:** `tanda-l9/4a-carga` (`2ff8c361`), que difiere `TrabajoPractico` y `CompartirConProfe` y saca `lib/areas` del cliente.
+- **Regla, escrita antes de medir:** B entra si el TBT de la pantalla 4 (mediana de todas las cargas) baja más de un 15 % contra A, el CLS no sube y el LCP no empeora más allá del ruido.
+- **Método:** el de L9-4. Un build por rama, un solo server en :3100, intercalado A 3 cargas, B 3, A 3… en 5 rondas: 15 cargas por rama y por pantalla. El mismo spec (el de `l8sig`) para las dos.
+
+| Pantalla | Rama | n | TBT ms, mediana (rango) | LCP ms, mediana (rango) | CLS | JS KB |
+|---|---|---|---|---|---|---|
+| 4 · materia | A | 15 | 552 (325–843) | 2776 (1992–2864) | 0 | 556 |
+| 4 · materia | B | 15 | 602 (342–801) | 2784 (2000–2904) | 0 | 543 |
+| 0 · portada (control) | A | 15 | 319 (199–473) | 2056 (1920–2288) | 0 | 352 |
+| 0 · portada (control) | B | 15 | 259 (211–588) | 2024 (1960–2124) | 0 | 352 |
+
+| Ronda | TBT materia, A | TBT materia, B |
+|---|---|---|
+| 1 | 630 | 602 |
+| 2 | 531 | 398 |
+| 3 | 333 | 693 |
+| 4 | 467 | 794 |
+| 5 | 832 | 535 |
+
+- **TBT:** no hay mejora que se distinga del ruido. B gana tres rondas y pierde dos, y el control, que no cambia entre ramas, se movió −19 %. La máquina es compartida (el server de B estaba en :3400). Esta medición no permite afirmar que B empeore; sí que no llega a la regla.
+- **LCP:** sin cambio (2776 contra 2784). **CLS:** 0 en las dos.
+- **JS:** −13 KB en la materia (556 a 543). La portada no cambia.
+- A también varió respecto de L9-4 (812 ms entonces, 552 ahora, con el mismo código): los valores sueltos de TBT no sirven para comparar entre sesiones.
+- `ai_usage_log`: 1872 antes y después en las 10 corridas; 0 pedidos de IA; 0 filas `stg-cy4-` al terminar cada una.
