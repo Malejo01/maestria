@@ -32,11 +32,12 @@ function formatDate(value: string | null): string {
  * `'preguntas'` (lo último que mira `evaluarBorrador`) solo puede compararse por cantidad; si el docente editó una,
  * el cuestionario lo descarta al abrir.
  */
-function useRespondidasDelBorrador(asignacionId: number | undefined, preguntas: number): number | null {
-  // Se espera la respuesta: lo recordado en la pestaña puede ser de quien entró antes en este aparato.
-  const [viewerId, setViewerId] = useState<string | null>(null)
+function useRespondidasDelBorrador(asignacionId: number | undefined, preguntas: number, duenioDeLaLista?: string): number | null {
+  // EQC6.4: con el dueño de la lista alcanza; lo que la pestaña recuerda puede ser de quien entró antes en este aparato.
+  const [idPedido, setViewerId] = useState<string | null>(null)
+  const viewerId = duenioDeLaLista ?? idPedido
   useEffect(() => {
-    if (asignacionId === undefined) return
+    if (asignacionId === undefined || duenioDeLaLista) return
     let vigente = true
     void obtenerViewerId().then((id) => {
       if (vigente) setViewerId(id)
@@ -44,7 +45,7 @@ function useRespondidasDelBorrador(asignacionId: number | undefined, preguntas: 
     return () => {
       vigente = false
     }
-  }, [asignacionId])
+  }, [asignacionId, duenioDeLaLista])
 
   // Al salir del cuestionario (o si se respondió en otra pestaña) se vuelve a leer.
   const suscribir = useCallback((avisar: () => void) => {
@@ -76,6 +77,7 @@ function useRespondidasDelBorrador(asignacionId: number | undefined, preguntas: 
 export function TarjetaDeTarea({
   assignment,
   asignacionId,
+  duenioDeLaLista,
   materia,
   docente,
   principal,
@@ -91,6 +93,8 @@ export function TarjetaDeTarea({
   >
   /** EQC1.5 · Para buscar lo que quedó empezado en este dispositivo. */
   asignacionId?: number
+  /** EQC6.4: de quién es la lista en pantalla. */
+  duenioDeLaLista?: string
   materia: string
   docente: string
   /** Un solo azul: la primera tarea para hacer es la principal. */
@@ -109,7 +113,7 @@ export function TarjetaDeTarea({
   const vencida = assignment.state === 'vencida' && assignment.dueAt !== null
   // AD1: un diagnóstico no es una tarea con nota: lleva su etiqueta y su aviso, y nunca muestra «tu mejor nota».
   const esDiagnostico = assignment.tipo === 'diagnostico'
-  const respondidas = useRespondidasDelBorrador(disponible ? asignacionId : undefined, assignment.questionCount)
+  const respondidas = useRespondidasDelBorrador(disponible ? asignacionId : undefined, assignment.questionCount, duenioDeLaLista)
   const empezada = disponible && respondidas !== null
   // EQC1.5 · Lo que todavía no abrió no tiene intentos que contar; con lo empezado, «sin empezar» sería falso.
   const sinIntentosQueContar = assignment.state === 'programada' || (empezada && assignment.maxAttempts === null && assignment.attemptsUsed === 0)

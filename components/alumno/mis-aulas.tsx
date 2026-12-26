@@ -31,6 +31,7 @@ import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { ResultadoDelDiagnostico } from '@/components/alumno/resultado-del-diagnostico'
+import { leerRecargaPorOtraPersona, recargarPorOtraPersona } from '@/lib/lista-de-otra-persona'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
@@ -99,6 +100,12 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [startingAssignmentId, setStartingAssignmentId] = useState<number | null>(null)
   // EQC2.2: una sola tarea abriéndose a la vez (dos toques, antes y durante la hidratación, abrían las dos).
   const arrancandoTarea = useRef(false)
+  // EQC6.4 · La pantalla se recargó porque la lista era de otra persona: se dice, una vez.
+  const [eraDeOtraPersona, setEraDeOtraPersona] = useState(false)
+  useEffect(() => {
+    // `sessionStorage` solo existe en el navegador: se lee después de hidratar. En una microtarea, como `useCargaInicial`.
+    if (leerRecargaPorOtraPersona()) queueMicrotask(() => setEraDeOtraPersona(true))
+  }, [])
   const hasClaimedRef = useRef(false)
   // CZ1 (C203): la cookie es de otra persona (el nombre no coincide con el de la cuenta): se pregunta antes de mover nada.
   const [pregunta, setPregunta] = useState<{ nombre: string | null; par: string | null } | null>(null)
@@ -367,7 +374,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       // lo que responda quien está mirando. Se recarga, y la lista pasa a ser la de la sesión. La traba no se suelta.
       if (viewer?.id && assignment.duenio && assignment.duenio !== viewer.id) {
         recargando = true
-        window.location.reload()
+        recargarPorOtraPersona()
         return
       }
       startQuiz(
@@ -494,6 +501,12 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         )}
       </div>
       <Anuncio texto={anuncioDeTareaNueva} />
+      <Anuncio texto={eraDeOtraPersona ? T.otraPersona : null} />
+      {eraDeOtraPersona && (
+        <p aria-hidden="true" className="nota rounded-lg border border-borde bg-superficie-suave px-3 py-2 text-texto">
+          {T.otraPersona}
+        </p>
+      )}
 
       {pregunta && (
         <PreguntaDelTraspaso
@@ -593,6 +606,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                 <TarjetaDeTarea
                   key={assignment.id}
                   asignacionId={assignment.id}
+                  // EQC6.4: el borrador se busca con el dueño de la lista, no con lo que recuerda la pestaña.
+                  duenioDeLaLista={viewer?.id}
                   assignment={{ ...assignment, title: nombresDeTareas[i] }}
                   materia={nombreDe(classroom)}
                   docente={classroom.teacherName}
@@ -603,7 +618,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                   ancla={`tarea-${assignment.id}`}
                   extra={
                     assignment.tipo === 'diagnostico' ? (
-                      esInvitado && (practicaInvitado?.quedan === 0 || practicaInvitado?.apagados.includes(classroom.id)) ? undefined : (
+                      // EQC6.4: sin intentos hechos no hay resultado que pedir.
+                      assignment.attemptsUsed === 0 || (esInvitado && (practicaInvitado?.quedan === 0 || practicaInvitado?.apagados.includes(classroom.id))) ? undefined : (
                         <ResultadoDelDiagnostico
                           asignacionId={assignment.id}
                           classroom={classroom}

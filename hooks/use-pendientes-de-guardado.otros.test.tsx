@@ -59,3 +59,21 @@ describe('pendientes de otros dueños', () => {
     expect(queda('guest_x', 'mio-2')).not.toBeNull()
   })
 })
+
+describe('EQC6.4 · vencidos de otros dueños', () => {
+  it('el que esperaba una sesión hace más de 14 días se descarta sin mandarlo, como en la cola propia; el reciente no', async () => {
+    m.viewer = 'tercera-cuenta'
+    const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString()
+    const poner = (id: string, creadoEl: string, sinSesion: boolean) =>
+      localStorage.setItem(claveDePendiente('guest_v', id), JSON.stringify({ clientAttemptId: id, cuerpo: { clientAttemptId: id, duenio: 'guest_v' }, creadoEl, sinSesion }))
+    poner('mio-viejo', hace(15), true)
+    poner('ajeno-nuevo', hace(13), true)
+    poner('ajeno-sin-marca', hace(40), false)
+    renderHook(() => usePendientesDeGuardado())
+    await waitFor(() => expect(enviados).toHaveLength(2))
+    expect(enviados.sort()).toEqual(['ajeno-nuevo', 'ajeno-sin-marca'])
+    expect(queda('guest_v', 'mio-viejo')).toBeNull()
+    expect(queda('guest_v', 'ajeno-nuevo')).not.toBeNull()
+    expect(queda('guest_v', 'ajeno-sin-marca')).not.toBeNull()
+  })
+})

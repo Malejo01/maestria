@@ -183,10 +183,15 @@ const probadosDeOtros = new Set<string>()
 /**
  * EQC6.3 · Lo que quedó bajo un id anterior (una invitada que la docente juntó con otra, o que entró con Google) no lo
  * reenvía nadie: la cola de cada persona solo mira su clave. Se prueba una vez por carga, y solo lo que dice de quién es
- * (el servidor lo acepta si ese id es de quien pide). Guardado: se borra. Cualquier otra respuesta: queda como estaba, sin
- * reintentos ni avisos (puede ser de la otra persona del aparato, que quizás vuelve).
+ * (el servidor lo acepta si ese id es de quien pide). Guardado: se borra (y los vencidos, como en la cola). Cualquier otra respuesta: queda como estaba,
+ * sin reintentos ni avisos (puede ser de la otra persona del aparato, que quizás vuelve).
  */
-export async function probarPendientesDeOtros(almacen: (Almacen & Pick<Storage, 'length' | 'key'>) | null, fetchImpl: typeof fetch, viewerId: string): Promise<void> {
+export async function probarPendientesDeOtros(
+  almacen: (Almacen & Pick<Storage, 'length' | 'key'>) | null,
+  fetchImpl: typeof fetch,
+  viewerId: string,
+  ahora: Date = new Date(),
+): Promise<void> {
   if (!almacen) return
   const duenios = new Set<string>()
   try {
@@ -200,6 +205,15 @@ export async function probarPendientesDeOtros(almacen: (Almacen & Pick<Storage, 
   duenios.delete(viewerId)
   for (const duenio of duenios) {
     for (const pendiente of listarPendientes(almacen, duenio)) {
+      // EQC6.4 · El mismo plazo que en la cola propia (`reintentarTodos`): el que esperó una sesión más de 14 días se descarta.
+      if (pendiente.sinSesion && vencio(pendiente, ahora)) {
+        try {
+          almacen.removeItem(claveDePendiente(duenio, pendiente.clientAttemptId))
+        } catch {
+          // Queda para la próxima carga.
+        }
+        continue
+      }
       // Sin `duenio` en el cuerpo, el servidor lo guardaría a nombre de quien está ahora.
       if (pendiente.cuerpo.duenio !== duenio || probadosDeOtros.has(pendiente.clientAttemptId)) continue
       probadosDeOtros.add(pendiente.clientAttemptId)

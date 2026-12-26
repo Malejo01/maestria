@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({ viewer: 'guest_beto' as string | null }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
 vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => m.viewer }))
 
-import { useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useQuedaGuardado } from './quiz-borrador'
+import { useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useQuedaGuardado, useRetomar } from './quiz-borrador'
 import { armarBorrador, cargarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
 import { useAppStore } from '@/lib/store'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
@@ -66,5 +66,25 @@ describe('EQC6.3 · la clave del borrador es la del dueño de la tarea', () => {
     sembrar('guest_beto', tarea)
     poner(config, [])
     expect(renderHook(() => useBorradorParaRetomar()).result.current).not.toBeNull()
+  })
+})
+
+describe('EQC6.4 · retomar un borrador anterior', () => {
+  const retomar = (abierta: QuizConfig) => {
+    sembrar('guest_beto', tarea)
+    poner(abierta, [])
+    const { result } = renderHook(() => useRetomar())
+    act(() => result.current(leer('guest_beto')!, preguntas))
+    return useAppStore.getState().currentQuiz
+  }
+
+  it('no pierde el `duenio` de la tarea recién abierta', () => {
+    const quedo = retomar({ ...tarea, duenio: 'guest_beto' })
+    expect(quedo.answers).toHaveLength(1)
+    expect(quedo.config?.duenio).toBe('guest_beto')
+  })
+
+  it('el de otra tarea que quedó abierta no se le pega', () => {
+    expect(retomar({ ...tarea, assignmentId: 99, duenio: 'guest_ana' }).config?.duenio).toBeUndefined()
   })
 })

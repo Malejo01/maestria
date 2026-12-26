@@ -123,10 +123,13 @@ export function useBorradorParaRetomar(): Borrador | null {
 
 /** Pone el cuestionario donde quedó. Si ya había respondido todo, va directo al resultado. */
 export function useRetomar() {
-  const { retomarQuiz, finishQuiz, setActiveView } = useAppStore()
+  const { retomarQuiz, finishQuiz, setActiveView, currentQuiz } = useAppStore()
   return (borrador: Borrador, preguntasActuales?: Question[]) => {
     const { questions, answers, currentIndex, completo } = reconciliarBorrador(borrador, preguntasActuales)
-    retomarQuiz({ config: borrador.config, questions, answers, currentIndex, startedAt: borrador.startedAt, ...(borrador.totalEsperado ? { retomadoDe: borrador.totalEsperado } : {}), ...(borrador.pedidas ? { pedidas: borrador.pedidas } : {}) })
+    // EQC6.4 · El `duenio` que dio el servidor al abrir esta misma tarea vale más que un borrador que no lo tiene.
+    const abierta = currentQuiz?.config
+    const duenio = abierta?.assignmentId && abierta.assignmentId === borrador.config.assignmentId ? abierta.duenio : undefined
+    retomarQuiz({ config: duenio ? { ...borrador.config, duenio } : borrador.config, questions, answers, currentIndex, startedAt: borrador.startedAt, ...(borrador.totalEsperado ? { retomadoDe: borrador.totalEsperado } : {}), ...(borrador.pedidas ? { pedidas: borrador.pedidas } : {}) })
     if (completo) {
       finishQuiz()
       setActiveView('results')
