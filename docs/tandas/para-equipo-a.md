@@ -29,3 +29,9 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 ## 5. «Al entrar al grupo aceptás…» en un curso (texto legal)
 
 - En `components/entrada/link-de-grupo.tsx`, la frase legal dice «grupo» aunque el resto de la pantalla diga «curso». B no la toca por ser texto legal.
+
+## 6. Una cuenta invitada a un instituto que antes entra a un grupo como alumna
+
+- **Dónde:** aceptar la invitación exige `role = 'DOCENTE' OR role IS NULL` (`lib/instituciones-server.ts:176`).
+- **Qué pasa:** desde EQC1.7, una cuenta sin rol que entra por el link de un grupo queda como alumna. Si después acepta una invitación de instituto, no puede hasta cambiar de vista en su cuenta. Lo dice el código; no se probó.
+- **Por qué B no lo arregla:** el cambio va en la aceptación de la invitación, que es de A. Alcanzaría con un mensaje que diga cómo seguir.

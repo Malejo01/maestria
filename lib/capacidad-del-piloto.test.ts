@@ -296,6 +296,10 @@ describe('CY3 · los topes de los links', () => {
       expect(pedidoEstaEn('fetch(`/api/autodidacta/${ad.programId}/resultados`, {})', '/api/autodidacta/1/resultados')).toBe(true)
       expect(pedidoEstaEn('fetch(\n  `/api/autodidacta/${id}/resultados`)', '/api/autodidacta/1/resultados')).toBe(true)
     })
+    it('EQC1.2: `enviarResultado` cuenta como el pedido, con la ruta de segundo argumento', () => {
+      expect(pedidoEstaEn('enviarResultado(clave(ad, q.inicio), `/api/autodidacta/${ad.programId}/resultados`, {})', '/api/autodidacta/1/resultados')).toBe(true)
+      expect(pedidoEstaEn('enviarResultado(clave, otra)\nconst u = `/api/autodidacta/${id}/uso`', '/api/autodidacta/1/resultados')).toBe(false)
+    })
     it('da false sin el fetch, o con otra ruta que comparte el prefijo', () => {
       expect(pedidoEstaEn('const x = 1', '/api/generate-quiz')).toBe(false)
       expect(pedidoEstaEn('fetch(`/api/i/${s}/salir`, {})', '/api/i/x/materias')).toBe(false)
