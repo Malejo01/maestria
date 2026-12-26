@@ -252,6 +252,49 @@ export async function guardarFicha(teacherId: string, destino: Destino, nombre: 
 }
 
 /**
+ * EQC8.1 · La docente borró la fecha en «Qué prepara»: se borra también la de su ficha de ESE alumno (027), que si no
+ * volvía como respaldo. Sin ficha propia, la que se lee es la de su invitación. La fecha de la ficha vale para la materia
+ * de la ficha: con varios grupos, borrar la de otra materia no la toca (devuelve false). Sin la tabla o la columna no hay
+ * nada que borrar.
+ */
+export async function borrarFechaDeLaFicha(teacherId: string, destino: Destino, classroomId?: number): Promise<boolean> {
+  try {
+    let ficha: Fila | undefined
+    if ('userId' in destino) {
+      ;[ficha] = (await sql`
+        SELECT id, materia_id FROM fichas_alumno WHERE teacher_id = ${teacherId} AND user_id = ${destino.userId} LIMIT 1
+      `) as Fila[]
+    }
+    if (!ficha) {
+      const invitacionId = 'invitacionId' in destino ? destino.invitacionId : (await resolver(teacherId, destino))?.invitacionId
+      if (invitacionId == null) return true
+      ;[ficha] = (await sql`
+        SELECT id, materia_id FROM fichas_alumno WHERE teacher_id = ${teacherId} AND invitation_id = ${invitacionId} LIMIT 1
+      `) as Fila[]
+      if (!ficha) return true
+    }
+    if ('userId' in destino && ficha.materia_id != null) {
+      const grupos = (await sql`
+        SELECT c.id, c.teacher_program_id AS materia_id
+        FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
+        WHERE c.teacher_id = ${teacherId} AND m.user_id = ${destino.userId} AND m.status = 'active'
+      `) as Fila[]
+      const deEsteGrupo = grupos.find((g) => Number(g.id) === classroomId)
+      // Si la materia de la ficha no es la de ningún grupo, se borra desde cualquiera: si no, no habría forma.
+      const esDeAlguno = grupos.some((g) => Number(g.materia_id) === Number(ficha.materia_id))
+      if (grupos.length > 1 && esDeAlguno && Number(deEsteGrupo?.materia_id) !== Number(ficha.materia_id)) return false
+    }
+    await sql`
+      UPDATE fichas_alumno SET fecha_examen = NULL, updated_at = NOW()
+      WHERE id = ${ficha.id} AND teacher_id = ${teacherId}
+    `
+  } catch (error) {
+    if (!faltaLa027(error)) throw error
+  }
+  return true
+}
+
+/**
  * Para la lista de Mis alumnos: lo mínimo de cada ficha del docente (fecha del
  * examen y observaciones), por alumno y por invitación. Vacío si la 027 no
  * corrió.
@@ -327,6 +370,8 @@ export async function perfilSinRomper(teacherId: string, teacherProgramId: numbe
 
 export interface PreparacionDeGrupo {
   classroomId: number
+  /** EQC8.1: la materia del grupo; la fecha de la ficha se ofrece sólo en la suya. */
+  materiaId: number
   materia: string
   preparacion: Preparacion | null
 }
@@ -347,7 +392,7 @@ export async function leerPreparacionDe(
   const filas = (
     'userId' in destino
       ? await sql`
-          SELECT c.id AS classroom_id, p.subject_name,
+          SELECT c.id AS classroom_id, p.id AS materia_id, p.subject_name,
                  to_jsonb(m) ->> 'preparacion' AS preparacion, to_jsonb(m) ->> 'preparacion_otro' AS preparacion_otro,
                  to_jsonb(m) ->> 'fecha_examen' AS fecha_examen
           FROM classroom_members m
@@ -357,7 +402,7 @@ export async function leerPreparacionDe(
           ORDER BY m.id
         `
       : await sql`
-          SELECT c.id AS classroom_id, p.subject_name,
+          SELECT c.id AS classroom_id, p.id AS materia_id, p.subject_name,
                  to_jsonb(i) ->> 'preparacion' AS preparacion, to_jsonb(i) ->> 'preparacion_otro' AS preparacion_otro,
                  to_jsonb(i) ->> 'fecha_examen' AS fecha_examen
           FROM classroom_invitations i
@@ -371,6 +416,7 @@ export async function leerPreparacionDe(
     hayLa051: true,
     grupos: filas.map((fila) => ({
       classroomId: Number(fila.classroom_id),
+      materiaId: Number(fila.materia_id),
       materia: String(fila.subject_name ?? ''),
       preparacion: preparacionDeFila(fila),
     })),

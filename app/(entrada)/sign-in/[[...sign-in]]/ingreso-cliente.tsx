@@ -15,7 +15,7 @@ import {
   TituloEntrada,
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
-import { IngresoConEmail } from '@/components/entrada/ingreso-con-email'
+import { IngresoConEmail, type PasoDeIngresoConEmail } from '@/components/entrada/ingreso-con-email'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { esRolElegido, guardarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { guardarModalidadElegida, normalizarModalidad } from '@/lib/modalidad'
@@ -82,7 +82,10 @@ function Ingreso({
     if (errorDeAuth) avisoDeError.current?.focus({ preventScroll: true })
   }, [errorDeAuth])
   // Con el camino del email abierto, el formulario es lo principal y Google queda arriba como alternativa.
-  const [conEmailAbierto, setConEmailAbierto] = useState(false)
+  // EQC8.1: con el código pedido, Google no está: queda sólo escribirlo.
+  const [pasoDelEmail, setPasoDelEmail] = useState<PasoDeIngresoConEmail>('cerrado')
+  const conEmailAbierto = pasoDelEmail !== 'cerrado'
+  const pidiendoCodigo = pasoDelEmail === 'codigo'
 
   // Con sesión abierta no hay nada que hacer acá.
   useEffect(() => {
@@ -113,17 +116,19 @@ function Ingreso({
         </p>
       )}
 
-      <Boton ancho variante={conEmailAbierto ? 'secundario' : 'principal'} onClick={entrarConGoogle} disabled={abriendo}>
-        {abriendo && <Cargando />}
-        {abriendo ? INGRESO.abriendoGoogle : INGRESO.conGoogle}
-      </Boton>
+      {!pidiendoCodigo && (
+        <Boton ancho variante={conEmailAbierto ? 'secundario' : 'principal'} onClick={entrarConGoogle} disabled={abriendo}>
+          {abriendo && <Cargando />}
+          {abriendo ? INGRESO.abriendoGoogle : INGRESO.conGoogle}
+        </Boton>
+      )}
 
       {conEmail && (
         <>
-          <Separador>{INGRESO.email.separador}</Separador>
+          {!pidiendoCodigo && <Separador>{INGRESO.email.separador}</Separador>}
           <IngresoConEmail
             callbackUrl={callbackUrl}
-            alCambiarDePaso={(paso) => setConEmailAbierto(paso !== 'cerrado')}
+            alCambiarDePaso={setPasoDelEmail}
             alEntrar={() => {
               if (rol) guardarRolElegido(rol)
             }}

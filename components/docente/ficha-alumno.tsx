@@ -97,6 +97,8 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(
     inicial ? { hayLa051: inicial.hayLa051, grupos: inicial.grupos as PreparacionDeGrupo[] } : null,
   )
+  // EQC8.1: la fecha de examen se borró en «Qué prepara»; el formulario de la ficha no la vuelve a mandar.
+  const [fechaBorrada, setFechaBorrada] = useState(false)
   const router = useRouter()
 
   const leer = useCallback(async () => {
@@ -341,7 +343,17 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
                   enfocarAlAbrir={i === 0}
                   titulo={preparacion.grupos.length > 1 ? grupo.materia : undefined}
                   inicial={grupo.preparacion}
-                  fechaDeRespaldo={pedagogica?.disponible ? pedagogica.ficha.fechaExamen : null}
+                  fechaDeRespaldo={
+                    // EQC8.1: la fecha de la ficha es de la materia de la ficha (sin materia, con un solo grupo o si no es de ninguno, de cualquiera).
+                    fechaBorrada ||
+                    !pedagogica?.disponible ||
+                    (preparacion.grupos.length > 1 &&
+                      preparacion.grupos.some((g) => g.materiaId === pedagogica.ficha.materiaId) &&
+                      pedagogica.ficha.materiaId !== grupo.materiaId)
+                      ? null
+                      : pedagogica.ficha.fechaExamen
+                  }
+                  alBorrarFecha={() => setFechaBorrada(true)}
                 />
               )
               // AO7: sin nada cargado el bloque va plegado (no le gana lugar a lo que ya hay).
@@ -444,7 +456,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             sinFechaDeExamen={Boolean(preparacion?.hayLa051)}
             url={`/api/teacher/fichas?alumno=${encodeURIComponent(ficha.userId)}`}
             nombreInicial={pedagogica.nombre}
-            inicial={pedagogica.ficha}
+            inicial={fechaBorrada ? { ...pedagogica.ficha, fechaExamen: null } : pedagogica.ficha}
             materias={pedagogica.materias}
             alGuardar={(nombre) => setFicha((actual) => (actual ? { ...actual, nombre } : actual))}
           />
@@ -681,6 +693,9 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
   // BM2e · Con menos respuestas que el mínimo para opinar, sólo «Sin datos»: un «0 %» al lado se contradice.
   const empiezaFlojo = tema.estado === 'sin_datos' && esEmpiezaFlojo(tema.correctas, tema.calificadas)
   const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO && !empiezaFlojo
+  const fuentes = (['diagnostico', 'tareas', 'practica'] as const)
+    .map((id) => ({ nombre: T.temas.fuente[id], correctas: tema.fuentes?.[id].correctas ?? 0, calificadas: tema.fuentes?.[id].calificadas ?? 0 }))
+    .filter((f) => f.calificadas > 0)
   return (
     <li>
       {/* En celular el resultado baja a su propio renglón; desde `sm` va
@@ -706,6 +721,12 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
           </span>
         )}
       </div>
+      {fuentes.length > 0 && (
+        <p className="nota mt-1 tabular-nums text-texto-suave" data-de-donde-sale>
+          <span aria-hidden="true">{fuentes.map((f) => T.temas.deUnTotal(f.nombre, f.correctas, f.calificadas)).join(' · ')}</span>
+          <span className="sr-only">{T.temas.deDondeSale(fuentes)}</span>
+        </p>
+      )}
       {!soloSinDatos && (
         <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
           <motion.div

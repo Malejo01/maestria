@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   leerPreparacionDe: vi.fn(),
   guardarPreparacionDeInvitacion: vi.fn(),
   tieneLa051: vi.fn(),
+  borrarFechaDeLaFicha: vi.fn(),
 }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer }))
@@ -14,6 +15,7 @@ vi.mock('@/lib/alumnos-docente-server', () => ({ borrarInvitacion: m.borrarInvit
 vi.mock('@/lib/fichas-server', async (importar) => ({
   ...(await importar<typeof import('@/lib/fichas-server')>()),
   leerPreparacionDe: m.leerPreparacionDe,
+  borrarFechaDeLaFicha: m.borrarFechaDeLaFicha,
 }))
 vi.mock('@/lib/preparacion-server', () => ({
   guardarPreparacionDeInvitacion: m.guardarPreparacionDeInvitacion,
@@ -109,5 +111,25 @@ describe('DELETE /api/teacher/alumnos/invitaciones/[id] (sin cambios)', () => {
     expect((await DELETE(new Request('http://x'), ctx())).status).toBe(200)
     m.borrarInvitacion.mockResolvedValue(false)
     expect((await DELETE(new Request('http://x'), ctx())).status).toBe(404)
+  })
+})
+
+describe('EQC8.1 · la fecha de examen borrada', () => {
+  const sinFecha = { tipo: 'mesa', otro: '', fecha: null }
+
+  it('con borrarFecha y sin fecha, limpia también la ficha de esta docente y este alumno', async () => {
+    expect((await patch({ preparacion: sinFecha, borrarFecha: true })).status).toBe(200)
+    expect(m.borrarFechaDeLaFicha).toHaveBeenCalledWith('docente', { invitacionId: 7 })
+  })
+
+  it('un pedido sin fecha que no dice que la borró no toca la ficha', async () => {
+    await patch({ preparacion: { tipo: 'mesa', otro: '' } })
+    await patch({ preparacion: sinFecha })
+    expect(m.borrarFechaDeLaFicha).not.toHaveBeenCalled()
+  })
+
+  it('con una fecha puesta, borrarFecha no vale', async () => {
+    await patch({ preparacion: { ...sinFecha, fecha: '2027-02-01' }, borrarFecha: true })
+    expect(m.borrarFechaDeLaFicha).not.toHaveBeenCalled()
   })
 })

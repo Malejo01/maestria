@@ -72,7 +72,8 @@ export function FichaPedagogica({
       const res = await fetch(url, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre, ...ficha }),
+        // EQC8.1: con la fecha en «Qué prepara», acá no se edita: va la que dice la base ahora (pudo borrarse ahí).
+        body: JSON.stringify({ nombre, ...ficha, ...(sinFechaDeExamen ? { fechaExamen: inicial.fechaExamen } : {}) }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       setGuardada(JSON.stringify([nombre, ficha]))
