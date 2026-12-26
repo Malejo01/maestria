@@ -34,6 +34,7 @@ export function QuizPista({
   nivel,
   grado,
   materia,
+  alSerOtraPersona,
 }: {
   question: Question
   contexto: ContextoDePista | null | undefined
@@ -41,6 +42,8 @@ export function QuizPista({
   nivel?: string
   grado?: string
   materia?: string
+  /** EQC7.3 · El servidor dijo que en este aparato ahora está otra persona. */
+  alSerOtraPersona?: () => void
 }) {
   const { status } = useSession()
   const sinMovimiento = useReducedMotion()
@@ -94,6 +97,7 @@ export function QuizPista({
         // Sin botón sólo cuando insistir no sirve (401, 403, 409, 422, 429); lo demás se puede reintentar (el servidor devuelve el cupo).
         if (res.status === 429) return poner({ tipo: 'aviso', texto: body.error || PISTA.tope, reintentable: false })
         if (res.status === 422) return poner({ tipo: 'aviso', texto: PISTA.sinPista, reintentable: false })
+        if (res.status === 409 && body.codigo === CODIGO_DE_OTRA_CUENTA && alSerOtraPersona) return alSerOtraPersona()
         if (res.status === 409 && body.codigo === CODIGO_DE_OTRA_CUENTA) return poner({ tipo: 'aviso', texto: body.error || PISTA.error, reintentable: false })
         if (res.status === 409) return poner({ tipo: 'aviso', texto: PISTA.yaPedida, reintentable: false })
         // 401 y 403: «no te toca», insistir no cambia nada.

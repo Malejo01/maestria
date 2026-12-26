@@ -176,12 +176,19 @@ export const OTRA_PERSONA = {
   detalle: (nombre: string) => `Lo de ${nombre} no se borra. Para volver a entrar como ${nombre} hace falta su link personal, que le da su docente.`,
   detalleSinGrupo: (nombre: string) => `Lo de ${nombre} no se borra, pero no vas a poder volver a entrar como ${nombre}.`,
   rechazado: (nombre: string, motivo: string) =>
-    `No se pudo guardar un resultado de ${nombre}: ${motivo.replace(/\.$/, '')}. Si igual querés entrar con otro nombre, tocá «Seguir» de nuevo.`,
-  seguir: 'Seguir',
-  volver: 'Volver',
+    `No se pudo guardar un resultado de ${nombre}: ${motivo.replace(/\.$/, '')}. Si igual querés cambiar, tocá «Entrar con otro nombre» de nuevo.`,
+  seguir: 'Entrar con otro nombre',
+  volver: (nombre: string) => `Soy ${nombre}`,
   cambiando: 'Un momento…',
   sinEnviar: (nombre: string) => `Hay un resultado de ${nombre} que todavía no se pudo enviar. Revisá la conexión y probá de nuevo: hasta entonces no cambiamos de persona.`,
   noSePudo: 'No pudimos cambiar de persona. Revisá la conexión y probá de nuevo.',
+} as const
+
+/** EQC7.3 · La pantalla quedó abierta y en el aparato ahora está otra persona. */
+export const PANTALLA_DE_ANTES = {
+  titulo: 'Esta pantalla quedó de antes',
+  texto: 'En este dispositivo ahora entró otra persona. Esta tarea no se entregó.',
+  irAMisTareas: 'Ir a mis tareas',
 } as const
 
 /** L0: en el seguimiento de un grupo, lo armado para un solo alumno. */

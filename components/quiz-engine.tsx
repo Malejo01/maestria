@@ -4,6 +4,7 @@ import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cues
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
+import { PantallaDeAntes } from '@/components/pantalla-de-antes'
 import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CUESTIONARIO_EMPEZADO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS, VENTANA_DE_EXPLICACION as VE, BOTONES_DEL_CUESTIONARIO as BC } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
@@ -134,6 +135,8 @@ export function QuizEngine() {
   const retomar = useRetomar()
   const descartar = useDescartarBorrador()
   const [borradorDescartado, setBorradorDescartado] = useState<string | null>(null)
+  // EQC7.3 · De qué corrida se supo que en el aparato ahora está otra persona.
+  const [corridaDeAntes, setCorridaDeAntes] = useState<string | null>(null)
   const porRetomar = borrador && borradorDescartado !== borrador.actualizadoEl ? borrador : null
   const alFinal = currentQuiz.config?.devolucion === 'al_final' && !currentQuiz.config?.previewOnly
   const conAviso = alFinal && !empezo && currentIndex === 0 && currentQuiz.answers.length === 0
@@ -146,6 +149,9 @@ export function QuizEngine() {
   if (!currentQuestion) {
     return null
   }
+
+  const corrida = currentQuiz.startedAt ?? ''
+  if (corridaDeAntes === corrida) return <PantallaDeAntes />
 
   if (porRetomar) {
     return (
@@ -199,10 +205,10 @@ export function QuizEngine() {
    * teacher preview's `previousQuestion` went through it; the remount covers
    * the two by construction. See components/quiz-engine.test.tsx.
    */
-  return <QuizQuestionRunner key={`${currentIndex}:${currentQuestion.id}`} question={currentQuestion} />
+  return <QuizQuestionRunner key={`${currentIndex}:${currentQuestion.id}`} question={currentQuestion} alSerOtraPersona={() => setCorridaDeAntes(corrida)} />
 }
 
-function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Question }) {
+function QuizQuestionRunner({ question: preguntaDelAlumno, alSerOtraPersona }: { question: Question; alSerOtraPersona: () => void }) {
   // P6: la barra de abajo publica su alto para que "Reportar" se apoye encima.
   // Este componente se monta de nuevo con cada pregunta: el ref sigue a la barra.
   const refDeLaBarra = useBarraDeAccion()
@@ -583,7 +589,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       })
       if (!response.ok) {
         const otra = response.status === 409 ? await response.clone().json().catch(() => null) : null
-        sinCalificar(otra?.codigo === CODIGO_DE_OTRA_CUENTA ? otra.error : ((await aiCutoffMessage(response)) ?? ERRORES.corregir))
+        // EQC7.3: no hay nada que reintentar ni que entregar desde esta pantalla.
+        if (otra?.codigo === CODIGO_DE_OTRA_CUENTA) return alSerOtraPersona()
+        sinCalificar((await aiCutoffMessage(response)) ?? ERRORES.corregir)
         return
       }
       const data = await response.json()
@@ -607,7 +615,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     } finally {
       setIsGradingShortAnswer(false)
     }
-  }, [alFinal, answerQuestion, avanzarSinDevolucion, buildAnswer, config, preguntaDelAlumno])
+  }, [alFinal, alSerOtraPersona, answerQuestion, avanzarSinDevolucion, buildAnswer, config, preguntaDelAlumno])
 
   /** Reintento manual de la corrección, desde el aviso de "sin calificar". */
   const retryShortAnswerGrading = useCallback(async () => {
@@ -1166,6 +1174,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               nivel={config?.nivel}
               grado={config?.grado}
               materia={config?.subjectName}
+              alSerOtraPersona={alSerOtraPersona}
             />
           )}
 
@@ -1286,7 +1295,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
                   <h3 className="font-bold text-flojo text-lg">{ME.respuestaIncorrecta}</h3>
 
-                  {currentAnswer && <AnswerRecap answer={currentAnswer} />}
+                  {/* EQC7.3: en una numérica la respuesta correcta ya está bajo el campo, con su margen y su motivo. */}
+                  {currentAnswer && currentQuestion.type !== 'numeric' && currentQuestion.type !== 'calculated' && <AnswerRecap answer={currentAnswer} />}
 
                   {currentQuestion.type === 'short_answer' && shortAnswerFeedback && (
                     <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">

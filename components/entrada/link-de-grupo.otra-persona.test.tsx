@@ -5,7 +5,7 @@ import { LinkDeGrupo } from './link-de-grupo'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
 import { claveDeBorrador } from '@/lib/borrador-cuestionario'
 import { claveDePendiente } from '@/lib/guardado-pendiente'
-import { OTRA_PERSONA } from '@/lib/textos'
+import { GRUPO, OTRA_PERSONA } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
 import { colaDeGuardadoPara } from '@/hooks/use-pendientes-de-guardado'
 
@@ -71,7 +71,7 @@ describe('EQC6.1 · cambiar de persona', () => {
   it('avisa antes de hacerlo y con «Volver» no pasa nada', () => {
     abrir()
     expect(screen.getByRole('alertdialog').textContent).toContain(OTRA_PERSONA.detalle('Ana'))
-    fireEvent.click(screen.getByRole('button', { name: OTRA_PERSONA.volver }))
+    fireEvent.click(screen.getByRole('button', { name: OTRA_PERSONA.volver('Ana') }))
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(pedidos).toEqual([])
   })
@@ -88,7 +88,8 @@ describe('EQC6.1 · cambiar de persona', () => {
     fireEvent.click(boton)
     await waitFor(() => expect(reemplazar).toHaveBeenCalledWith('/aula/ABC234'))
     expect(pedidos).toEqual(['/api/student/guest/salir'])
-    expect(sessionStorage.length).toBe(0)
+    // Solo queda la marca para enfocar el nombre.
+    expect(Object.keys(sessionStorage)).toEqual(['maestria:enfocar-nombre'])
     expect(localStorage.getItem('maestria-rol-elegido')).toBeNull()
     expect(localStorage.getItem(useAppStore.persist.getOptions().name!)).toBeNull()
     expect(localStorage.getItem(claveDeBorrador(m.viewer, 'tarea-1'))).toBe('de Ana')
@@ -219,5 +220,26 @@ describe('EQC6.2 · el rechazado se avisa antes de cambiar', () => {
     expect(reemplazar).not.toHaveBeenCalled()
     seguir()
     await waitFor(() => expect(reemplazar).toHaveBeenCalled())
+  })
+})
+
+describe('EQC7.3 · los botones dicen qué hacen, y el foco queda listo para el nombre', () => {
+  it('«Entrar con otro nombre» y «Soy Ana»', () => {
+    abrir()
+    expect(screen.getByRole('button', { name: 'Entrar con otro nombre' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Soy Ana' })).toBeTruthy()
+    expect(OTRA_PERSONA.rechazado('Ana', 'x')).toContain('«Entrar con otro nombre»')
+  })
+
+  it('después de cambiar, al recargar el foco va a «¿Cómo te llamás?», una sola vez', async () => {
+    abrir()
+    seguir()
+    await waitFor(() => expect(reemplazar).toHaveBeenCalled())
+    cleanup()
+    render(<LinkDeGrupo codigo="ABC234" inicial={vista({ viewer: null })} />)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(GRUPO.nombre.etiqueta)))
+    cleanup()
+    render(<LinkDeGrupo codigo="ABC234" inicial={vista({ viewer: null })} />)
+    expect(document.activeElement).not.toBe(screen.getByLabelText(GRUPO.nombre.etiqueta))
   })
 })
