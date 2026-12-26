@@ -221,7 +221,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     if (arranco.current) return
     arranco.current = true
     let seguido = false
-    const seguir = () => {
+    const seguir = (sinRespuesta = false) => {
       if (seguido || !montada.current) return
       seguido = true
       // El rol elegido en la entrada vive en localStorage, que el servidor no ve: se lee una vez.
@@ -229,12 +229,14 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
       const enUrl = pasoDeLaUrl()
       const delAlumno = elegido !== 'docente' && !vieneDePrepararAhora() ? pasoDelAlumno(enUrl) : undefined
       if (delAlumno) setPaso(delAlumno)
+      // Sin saber si ya tiene rol no se guarda solo: con la modalidad recordada, se pregunta y se espera el toque.
+      else if (elegido === 'docente' && sinRespuesta) setPaso('modalidad')
       else if (elegido) elegirRol(elegido)
       else if (vieneDePrepararAhora()) setPaso('alumno-preparar')
       else if (enUrl === 'modalidad') setPaso('modalidad')
       else setPaso('rol')
     }
-    const tope = setTimeout(seguir, TOPE_DE_SESION_MS)
+    const tope = setTimeout(() => seguir(true), TOPE_DE_SESION_MS)
     void getSession()
       .catch(() => null)
       .then((sesion) => {

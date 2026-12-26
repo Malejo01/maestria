@@ -509,6 +509,17 @@ describe('Bienvenida · EQC1.1, la sesión que no contesta', () => {
     expect(screen.getByText('¿Cómo entrás?')).toBeTruthy()
   })
 
+  it('sin saber si ya tiene rol, la modalidad recordada no se guarda sola: se pregunta', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'docente')
+    localStorage.setItem('maestria-modalidad-elegida', 'curso')
+    const { responder } = await colgada()
+    expect(cuerpos).toEqual([])
+    expect(screen.getByRole('heading')).toBeTruthy()
+    await responder({ user: { role: 'DOCENTE', isOnboarded: true } })
+    expect(cuerpos).toEqual([])
+    expect(replace).toHaveBeenCalledWith('/teacher')
+  })
+
   it('si después dice que ya tiene rol, se sale sin guardar nada', async () => {
     window.history.replaceState(null, '', '/?paso=alumno-3')
     const { responder } = await colgada()
