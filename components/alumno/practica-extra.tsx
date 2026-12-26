@@ -33,7 +33,7 @@ interface Reserva {
  * No aparece si el plan del docente venció, si es un diagnóstico o sin la 036.
  * Con el tope del día (3) alcanzado, en su lugar va el texto del tope.
  */
-export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number; etiqueta?: string }) {
+export function PracticaExtra({ asignacionId, etiqueta, duenioDeLaLista }: { asignacionId: number; etiqueta?: string; duenioDeLaLista?: string }) {
   const [estado, setEstado] = useState<EstadoDePracticaExtra | null>(null)
   const [armando, setArmando] = useState(false)
   const startQuiz = useAppStore((s) => s.startQuiz)
@@ -74,9 +74,11 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // EQC6.2: de quién es la pantalla, para no gastarle una práctica a quien entró después.
-      body: JSON.stringify({ asignacion: asignacionId, duenio: duenioDeLaTarea ?? viewerIdConocido() ?? undefined }),
+      body: JSON.stringify({ asignacion: asignacionId, duenio: duenioDeLaLista ?? duenioDeLaTarea ?? viewerIdConocido() ?? undefined }),
     })
     if ('error' in reserva) {
+      // EQC6.3 · La lista en pantalla es de otra persona: recargada, es la de la sesión.
+      if (duenioDeLaLista && reserva.codigo === CODIGO_DE_OTRA_CUENTA) return window.location.reload()
       if (reserva.error === T.tope) setEstado((e) => (e ? { ...e, disponible: false, motivo: 'tope', restantes: 0 } : e))
       else {
         // El tope del mes se explica en la tarjeta; lo demás, con un aviso.

@@ -61,9 +61,12 @@ function classroomToSubject(classroom: StudentClassroom): Subject {
 /** LS110 · Cuánto se espera al traspaso del invitado antes de rendirse y mostrar lo que haya. */
 const TOPE_DEL_TRASPASO_MS = 20_000
 
+/** EQC6.3 · `id`: de quién es la lista en pantalla; llega con ella. */
+type QuienMira = { id?: string; isGuest: boolean; displayName: string }
+
 export interface AulasIniciales {
   classrooms: StudentClassroom[]
-  viewer?: { isGuest: boolean; displayName: string } | null
+  viewer?: QuienMira | null
   /** LS25 · Sin ningún grupo, si tiene materias personales (modo examen). Solo lo lee la página en ese caso. */
   tieneMaterias?: boolean
   /** LS69 · Una cuenta real que todavía tiene la cookie de un invitado: el traspaso (`/guest/claim`) sale recién en el navegador, así que la lista del servidor puede no tener aún sus grupos. */
@@ -77,7 +80,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
   // AM8: con la lista que leyó el servidor la pantalla llega con las tareas dibujadas.
   const [classrooms, setClassrooms] = useState<StudentClassroom[]>(inicial?.classrooms ?? [])
-  const [viewer, setViewer] = useState<{ isGuest: boolean; displayName: string } | null>(inicial?.viewer ?? null)
+  const [viewer, setViewer] = useState<QuienMira | null>(inicial?.viewer ?? null)
   // AG8: lo que le queda hoy al invitado y en qué grupos el docente apagó la práctica.
   const [practicaInvitado, setPracticaInvitado] = useState<{ quedan: number; apagados: number[] } | null>(null)
   // AK2: mientras un «Practicar <tema>» arma su cuestionario, los demás esperan (dos clics = dos cuestionarios).
@@ -154,7 +157,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     // distintos: el catch viejo pintaba el 500 como lista vacía (§6a).
     const res = await pedirJson<{
       classrooms?: StudentClassroom[]
-      viewer?: { isGuest: boolean; displayName: string } | null
+      viewer?: QuienMira | null
     }>('/api/student/classrooms')
     if (!sigueVigente(v) || !esLaUltima()) return
     if ('error' in res) {
@@ -346,6 +349,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     if (arrancandoTarea.current) return
     arrancandoTarea.current = true
     setStartingAssignmentId(assignmentId)
+    let recargando = false
 
     try {
       const response = await fetch(`/api/student/assignments/${assignmentId}`)
@@ -359,6 +363,13 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       if (!montado.current) return
 
       const assignment = data.assignment
+      // EQC6.3 · La lista es de una persona y la sesión ya es de otra (entró en otra pestaña): abrirla guardaría a su nombre
+      // lo que responda quien está mirando. Se recarga, y la lista pasa a ser la de la sesión. La traba no se suelta.
+      if (viewer?.id && assignment.duenio && assignment.duenio !== viewer.id) {
+        recargando = true
+        window.location.reload()
+        return
+      }
       startQuiz(
         {
           subject: `classroom-${classroom.id}`,
@@ -395,8 +406,10 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       // attempts spent) — refresh so the badge tells the truth.
       load()
     } finally {
-      arrancandoTarea.current = false
-      setStartingAssignmentId(null)
+      if (!recargando) {
+        arrancandoTarea.current = false
+        setStartingAssignmentId(null)
+      }
     }
   }
 
@@ -598,7 +611,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                         />
                       )
                     ) : assignment.state === 'sin_intentos' && !(esInvitado && practicaInvitado?.quedan === 0) ? (
-                      <PracticaExtra asignacionId={assignment.id} etiqueta={T.practicarLosMismos} />
+                      <PracticaExtra asignacionId={assignment.id} etiqueta={T.practicarLosMismos} duenioDeLaLista={viewer?.id} />
                     ) : undefined
                   }
                 />

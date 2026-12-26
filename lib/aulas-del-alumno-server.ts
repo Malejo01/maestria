@@ -41,7 +41,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
 
   if (classroomRows.length === 0) {
     // CD1: sin grupos también se dice quién mira: el vacío de «Mis tareas» ofrece el plan propio solo a una cuenta.
-    return { classrooms: [], viewer: { isGuest: viewer.isGuest, displayName: viewer.displayName } }
+    return { classrooms: [], viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName } }
   }
 
   const classroomIds = classroomRows.map((row) => Number(row.id))
@@ -141,5 +141,5 @@ export async function aulasDelAlumno(viewer: Viewer) {
   })
 
 
-  return { classrooms, viewer: { isGuest: viewer.isGuest, displayName: viewer.displayName } }
+  return { classrooms, viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName } }
 }

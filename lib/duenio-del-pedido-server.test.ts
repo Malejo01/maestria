@@ -26,8 +26,16 @@ describe('esPantallaDeQuienPide', () => {
     m.sql.mockResolvedValue([{ uno: 1 }])
     expect(await esPantallaDeQuienPide('viejo', 'yo')).toBe(true)
     const [partes, ...valores] = m.sql.mock.calls[0] as [TemplateStringsArray, ...unknown[]]
-    expect(partes.join('?').replace(/\s+/g, ' ')).toContain('WHERE id = ? AND claimed_by_user_id = ?')
-    expect(valores).toEqual(['viejo', 'yo'])
+    expect(partes.join('?').replace(/\s+/g, ' ')).toContain('u.claimed_by_user_id = ?')
+    expect(valores).toEqual(['viejo', 'yo', 'yo'])
+  })
+
+  it('dos cambios seguidos (se juntó con otro y ese entró con Google): un segundo salto, solo por un invitado, en la misma consulta', async () => {
+    await esPantallaDeQuienPide('a', 'c')
+    expect(m.sql).toHaveBeenCalledOnce()
+    const texto = (m.sql.mock.calls[0][0] as string[]).join('?').replace(/\s+/g, ' ')
+    expect(texto).toContain('LEFT JOIN users medio ON medio.id = u.claimed_by_user_id AND medio.is_guest = TRUE')
+    expect(texto).toContain('medio.claimed_by_user_id = ?')
   })
 
   it('si la consulta falla, se rechaza y queda avisado', async () => {
