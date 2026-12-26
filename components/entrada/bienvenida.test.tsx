@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Bienvenida } from './bienvenida'
 import { JOIN_CODE_LENGTH } from '@/lib/classrooms'
@@ -451,5 +451,102 @@ describe('Bienvenida · EQC1.1, con el rol ya guardado no se vuelve a mostrar', 
     getSession.mockRejectedValue(new TypeError('Failed to fetch'))
     render(<Bienvenida />)
     expect(await screen.findByText('¿Cómo entrás?')).toBeTruthy()
+  })
+})
+
+describe('Bienvenida · EQC1.1, con rol guardado ninguna puerta lo pisa', () => {
+  const docente = { user: { role: 'DOCENTE', isOnboarded: true } }
+
+  it.each([
+    ['con ?paso=alumno-3', '/?paso=alumno-3', {}],
+    ['con ?paso=modalidad', '/?paso=modalidad', {}],
+    ['con el rol recordado de la entrada', '/', { 'maestria-rol-elegido': 'alumno' }],
+    ['con la modalidad del link', '/', { 'maestria-rol-elegido': 'docente', 'maestria-modalidad-elegida': 'curso' }],
+    ['viniendo de /preparar', '/preparar', {}],
+  ])('%s no muestra la pantalla ni guarda nada', async (_caso, url, recordado) => {
+    getSession.mockResolvedValue(docente)
+    for (const [clave, valor] of Object.entries(recordado)) localStorage.setItem(clave, valor as string)
+    window.history.replaceState(null, '', url)
+    render(<Bienvenida />)
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/teacher'))
+    await vaciarPromesas()
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(cuerpos).toEqual([])
+  })
+})
+
+describe('Bienvenida · EQC1.1, «1 de 3» tiene salida', () => {
+  it('«Volver» va a «¿Cómo entrás?», sin paso ni rol recordado, y al recargar sigue ahí', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    const { unmount } = render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.volver }))
+    expect(await screen.findByText('¿Cómo entrás?')).toBeTruthy()
+    expect(window.location.search).toBe('')
+    expect(localStorage.getItem('maestria-rol-elegido')).toBeNull()
+    unmount()
+
+    render(<Bienvenida />)
+    expect(await screen.findByText('¿Cómo entrás?')).toBeTruthy()
+    expect(cuerpos).toEqual([])
+  })
+})
+
+describe('Bienvenida · EQC1.1, la sesión que no contesta', () => {
+  afterEach(() => vi.useRealTimers())
+
+  async function colgada() {
+    let responder: (s: unknown) => void = () => {}
+    getSession.mockReturnValue(new Promise((ok) => { responder = ok }))
+    vi.useFakeTimers()
+    const vista = render(<Bienvenida />)
+    expect(screen.queryByText('¿Cómo entrás?')).toBeNull()
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    return { ...vista, responder: (s: unknown) => act(async () => responder(s)) }
+  }
+
+  it('pasado el tope se sigue al paso que corresponde', async () => {
+    await colgada()
+    expect(screen.getByText('¿Cómo entrás?')).toBeTruthy()
+  })
+
+  it('si después dice que ya tiene rol, se sale sin guardar nada', async () => {
+    window.history.replaceState(null, '', '/?paso=alumno-3')
+    const { responder } = await colgada()
+    expect(screen.getByText(ONBOARDING_ALUMNO.tareas.titulo)).toBeTruthy()
+    await responder({ user: { role: 'DOCENTE', isOnboarded: true } })
+    expect(replace).toHaveBeenCalledWith('/teacher')
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(window.location.search).toBe('')
+    expect(cuerpos).toEqual([])
+  })
+
+  it('si la respuesta tardía llega cuando ya se está guardando, no interrumpe', async () => {
+    window.history.replaceState(null, '', '/?paso=alumno-3')
+    const { responder } = await colgada()
+    vi.useRealTimers()
+    await userEvent.click(screen.getByRole('button', { name: ONBOARDING_ALUMNO.tareas.boton }))
+    await waitFor(() => expect(cuerpos).toContainEqual({ role: 'ALUMNO' }))
+    await responder({ user: { role: 'ALUMNO', isOnboarded: true } })
+    expect(replace).not.toHaveBeenCalled()
+  })
+})
+
+describe('Bienvenida · EQC1.1, la búsqueda del código', () => {
+  it('«Buscando tu grupo…» entra en la región viva que ya estaba, y al salir se corta el pedido', async () => {
+    let senal: AbortSignal | null | undefined
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+      if (!url.startsWith('/api/classrooms/join')) return Promise.resolve(new Response('{}', { status: 200 }))
+      senal = init?.signal
+      return new Promise<Response>(() => {})
+    }))
+    const campo = await llegarAlCodigo()
+    const region = document.querySelector('[role="status"]') as HTMLElement
+    await userEvent.type(campo, 'ABC234')
+    await userEvent.click(buscar())
+    expect(region.textContent).toBe(ONBOARDING_ALUMNO.grupo.buscando)
+    expect(campo.getAttribute('aria-invalid')).toBe('false')
+    expect(senal?.aborted).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: ONBOARDING_ALUMNO.volver }))
+    expect(senal?.aborted).toBe(true)
   })
 })
