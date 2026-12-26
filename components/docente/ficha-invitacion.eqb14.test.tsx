@@ -69,6 +69,8 @@ describe('FichaInvitacion (EQB23.1)', () => {
   ])('dice cuántas tareas le esperan', async (assignments, texto) => {
     ficha('Lucía', assignments)
     render(<FichaInvitacion invitacionId={7} />)
-    expect(await screen.findByText(texto, {}, { timeout: 5000 })).toBeTruthy()
-  })
+    // EQB40.2c · Con la suite completa en paralelo, el render y sus tres lecturas pasaban los 5 s por falta de CPU (acá no hay
+    // nada que reintente ni demore: sin carga tarda menos de 2 s). La espera es más larga sólo en este test.
+    expect(await screen.findByText(texto, {}, { timeout: 20_000 })).toBeTruthy()
+  }, 30_000)
 })

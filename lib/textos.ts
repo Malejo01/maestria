@@ -9181,4 +9181,8 @@ export const NOTA_PARCIAL_EN_DETALLE = {
   columnaDelPromedio: 'Por corregir en el promedio',
   /** EQB40.1b · Informe a la familia. */
   paraLaFamilia: (n: number) => `La nota puede cambiar: falta que su docente corrija ${n === 1 ? '1 respuesta' : `${n} respuestas`}.`,
+/** EQB40.2 · Se quiso revisar la corta de alguien que la docente sacó del grupo. */
+export const CORTA_DE_QUIEN_SE_FUE = {
+  grupo: (v: Vocabulario) => v('Este alumno ya no está en el grupo.'),
+  particular: 'Este alumno ya no está.',
 } as const

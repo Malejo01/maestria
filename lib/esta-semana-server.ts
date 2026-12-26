@@ -417,6 +417,8 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
   const tareasCrudas = (await sql`
     SELECT a.id, a.classroom_id, tq.title,
            (a.due_at IS NOT NULL AND a.due_at <= NOW()) AS cerrada,
+           -- EQB40.2: la marca de «para varios»: sin filas no la recibe nadie, no es del grupo.
+           to_jsonb(a) ->> 'para_varios' AS para_varios,
            to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
     FROM classroom_assignments a
