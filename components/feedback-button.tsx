@@ -164,6 +164,9 @@ export function FeedbackButton() {
   // fija abajo. En resultados no se medía, y el botón quedaba encima de
   // "Tomar revancha".
   const tieneBarraDeAcciones = activeView === 'quiz' || activeView === 'results'
+  // EQC1.6: la capa del cuestionario trae su propio control (COM9f), que abre este mismo formulario. El flotante era un segundo botón y
+  // a 390 px tapaba opciones y tarjetas: ahí no se dibuja.
+  const conControlPropio = tieneBarraDeAcciones || activeView === 'loading'
 
   // Alto real de la barra de acción del quiz, para poder apoyarnos encima.
   //
@@ -469,59 +472,61 @@ export function FeedbackButton() {
         )}
       </AnimatePresence>
 
-      <motion.button
-        ref={triggerRef}
-        type="button"
-        layout={!reduceMotion}
-        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
-        whileTap={reduceMotion ? undefined : { scale: 0.94 }}
-        onClick={() => {
-          volverARef.current = null
-          if (open) close()
-          else openWithContext()
-        }}
-        // Solo puntero que no sea táctil y foco de teclado: tras un toque en el
-        // celular o tras cerrar el formulario con el mouse no queda desplegado.
-        onPointerEnter={(e) => {
-          if (e.pointerType !== 'touch') setSobre(true)
-        }}
-        onPointerLeave={() => setSobre(false)}
-        onFocus={(e) => {
-          let porTeclado = false
-          try {
-            porTeclado = e.currentTarget.matches(':focus-visible')
-          } catch {
-            porTeclado = false
-          }
-          if (porTeclado) setSobre(true)
-        }}
-        onBlur={() => setSobre(false)}
-        style={{ borderRadius: 9999 }}
-        data-recorrido="reportar"
-        aria-expanded={open}
-        aria-controls={panelId}
-        // BM2h: en el celular el texto no se dibuja (tapaba el contenido), así que el nombre accesible lo lleva siempre.
-        aria-label={open ? REPORTAR.cerrar : verTexto ? (pildora ? REPORTAR.pildora : REPORTAR.etiqueta) : REPORTAR.abrir}
-        className={cn(
-          // Colapsado es un círculo exacto: h-11/w-11 en el celular (44 px, el
-          // mínimo táctil) y h-12/w-12 desde sm. Con texto, crece a lo ancho.
-          'flex h-11 min-w-11 items-center justify-center rounded-full border border-borde bg-superficie-tarjeta cuerpo-s font-semibold text-texto transition-colors hover:bg-superficie-suave sm:h-12 sm:min-w-12',
-          verTexto ? 'px-0 sm:px-3.5' : 'px-0',
-          open && 'bg-superficie-suave'
-        )}
-      >
-        <MessageSquareWarning className="h-5 w-5 shrink-0 text-accion" />
-        {/* El texto no se lee aparte: el nombre accesible sale del aria-label,
-            que dice lo mismo aunque el texto no esté desplegado. */}
-        {verTexto && (
-          <motion.span
-            layout={reduceMotion ? false : 'position'}
-            className="ml-2 hidden whitespace-nowrap sm:inline"
-          >
-            {pildora ? REPORTAR.pildora : REPORTAR.etiqueta}
-          </motion.span>
-        )}
-      </motion.button>
+      {!conControlPropio && (
+        <motion.button
+          ref={triggerRef}
+          type="button"
+          layout={!reduceMotion}
+          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
+          whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+          onClick={() => {
+            volverARef.current = null
+            if (open) close()
+            else openWithContext()
+          }}
+          // Solo puntero que no sea táctil y foco de teclado: tras un toque en el
+          // celular o tras cerrar el formulario con el mouse no queda desplegado.
+          onPointerEnter={(e) => {
+            if (e.pointerType !== 'touch') setSobre(true)
+          }}
+          onPointerLeave={() => setSobre(false)}
+          onFocus={(e) => {
+            let porTeclado = false
+            try {
+              porTeclado = e.currentTarget.matches(':focus-visible')
+            } catch {
+              porTeclado = false
+            }
+            if (porTeclado) setSobre(true)
+          }}
+          onBlur={() => setSobre(false)}
+          style={{ borderRadius: 9999 }}
+          data-recorrido="reportar"
+          aria-expanded={open}
+          aria-controls={panelId}
+          // BM2h: en el celular el texto no se dibuja (tapaba el contenido), así que el nombre accesible lo lleva siempre.
+          aria-label={open ? REPORTAR.cerrar : verTexto ? (pildora ? REPORTAR.pildora : REPORTAR.etiqueta) : REPORTAR.abrir}
+          className={cn(
+            // Colapsado es un círculo exacto: h-11/w-11 en el celular (44 px, el
+            // mínimo táctil) y h-12/w-12 desde sm. Con texto, crece a lo ancho.
+            'flex h-11 min-w-11 items-center justify-center rounded-full border border-borde bg-superficie-tarjeta cuerpo-s font-semibold text-texto transition-colors hover:bg-superficie-suave sm:h-12 sm:min-w-12',
+            verTexto ? 'px-0 sm:px-3.5' : 'px-0',
+            open && 'bg-superficie-suave'
+          )}
+        >
+          <MessageSquareWarning className="h-5 w-5 shrink-0 text-accion" />
+          {/* El texto no se lee aparte: el nombre accesible sale del aria-label,
+              que dice lo mismo aunque el texto no esté desplegado. */}
+          {verTexto && (
+            <motion.span
+              layout={reduceMotion ? false : 'position'}
+              className="ml-2 hidden whitespace-nowrap sm:inline"
+            >
+              {pildora ? REPORTAR.pildora : REPORTAR.etiqueta}
+            </motion.span>
+          )}
+        </motion.button>
+      )}
     </div>
   )
 }

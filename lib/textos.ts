@@ -8416,19 +8416,16 @@ export const PANTALLA_DE_RESULTADOS = {
   continuar: 'Continuar',
   /** EQC1.2 · El encabezado de una tarea con nota, según cómo salió. */
   aSeguirPracticando: {
-    insignia: 'A seguir practicando',
     titulo: (esPrimario: boolean) => (esPrimario ? 'A no desanimarse' : 'Seguí practicando'),
     subtitulo: (esPrimario: boolean) =>
       esPrimario ? 'Cada error es una oportunidad para aprender. Mirá tus recomendaciones abajo.' : 'Repasá los temas fallados para mejorar tu rendimiento.',
   },
   buenTrabajo: {
-    insignia: 'Buen trabajo',
     titulo: (esPrimario: boolean) => (esPrimario ? 'Muy bien hecho' : 'Buen trabajo'),
     subtitulo: (esPrimario: boolean) =>
       esPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para perfeccionarlo.' : 'Gran avance en la materia.',
   },
   excelente: {
-    insignia: 'Excelente',
     titulo: (esPrimario: boolean) => (esPrimario ? 'Espectacular' : 'Excelente trabajo'),
     subtitulo: (esPrimario: boolean) => (esPrimario ? 'Dominaste este cuestionario por completo.' : 'Rendimiento sobresaliente.'),
   },
