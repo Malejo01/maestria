@@ -71,12 +71,21 @@ export function andaFlojoEn(flojos: readonly string[] | undefined, temasDeLaTare
  * EQC9.1 · Con qué materia y qué temas se le arma la tarea a un alumno de varias: la materia donde más temas le cuestan según
  * lo que respondió en ELLA (dos materias pueden tener un tema con el mismo nombre), y solo esos temas. Sin datos, la primera.
  * Con una sola materia, los temas de siempre.
+ * EQC9.5 · Si un tema es flojo solo sumando las materias (ninguna llega sola), viajan esos, en la materia que más de ellos
+ * tenga respondidos.
  */
 export function materiaParaArmarle(materias: readonly number[], temas: readonly TemaDeAlumno[]): { materiaId: number | null; temas: string[] } {
   if (materias.length <= 1) return { materiaId: materias[0] ?? null, temas: temasParaArmarle(temas) }
   let elegida = { materiaId: materias[0], temas: [] as string[] }
   for (const materiaId of materias) {
     const suyos = temasParaArmarle(temasDeMateria(temas, materiaId))
+    if (suyos.length > elegida.temas.length) elegida = { materiaId, temas: suyos }
+  }
+  if (elegida.temas.length > 0) return elegida
+  const juntos = temasParaArmarle(temas)
+  for (const materiaId of materias) {
+    const respondidos = new Set(temasDeMateria(temas, materiaId).filter((t) => t.calificadas > 0).map((t) => t.tema))
+    const suyos = juntos.filter((t) => respondidos.has(t))
     if (suyos.length > elegida.temas.length) elegida = { materiaId, temas: suyos }
   }
   return elegida

@@ -123,9 +123,19 @@ describe('EQC9.1 · con qué materia se arma la tarea de un alumno en dos', () =
     expect(materiaParaArmarle([1, 2], temas)).toEqual({ materiaId: 2, temas: ['Calor', 'Fuerza'] })
   })
 
+  it('flojo solo sumando las dos: viajan esos temas, en la materia que más tiene respondidos', () => {
+    // 2 de 4 en cada una: «Flojo» por el total (4 de 8), pero ninguna llega sola.
+    const justo = (nombre: string, ...ids: number[]) => ({
+      ...tema(nombre, ...ids.map((id) => [id, 2, 4] as [number, number, number])),
+    })
+    expect(materiaParaArmarle([1, 2], [justo('Funciones', 1, 2)])).toEqual({ materiaId: 1, temas: ['Funciones'] })
+    const temas = [justo('Funciones', 1, 2), { ...justo('Vectores', 2), correctas: 1, calificadas: 6, porMateria: [{ materiaId: 2, correctas: 1, calificadas: 2 }, { materiaId: 9, correctas: 0, calificadas: 4 }] }]
+    expect(materiaParaArmarle([1, 2], temas)).toEqual({ materiaId: 2, temas: ['Vectores', 'Funciones'] })
+  })
+
   it('sin datos, la primera y sin temas; con una sola materia, los de siempre; sin materias, ninguna', () => {
     expect(materiaParaArmarle([1, 2], [])).toEqual({ materiaId: 1, temas: [] })
-    expect(materiaParaArmarle([1, 2], [tema('Fuerza', [2, 6, 6])])).toEqual({ materiaId: 1, temas: [] })
+    expect(materiaParaArmarle([1, 2], [{ ...tema('Fuerza', [2, 6, 6]), estado: 'dominado' as const }])).toEqual({ materiaId: 1, temas: [] })
     expect(materiaParaArmarle([7], [{ tema: 'Fuerza', correctas: 1, calificadas: 6, estado: 'flojo' }])).toEqual({ materiaId: 7, temas: ['Fuerza'] })
     expect(materiaParaArmarle([], [])).toEqual({ materiaId: null, temas: [] })
   })
