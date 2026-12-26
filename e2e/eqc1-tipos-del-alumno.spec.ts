@@ -641,6 +641,8 @@ async function revisarResultados(page: Page, c: Corrida, modo: Modo, propio: 390
 async function revisarDetalle(page: Page, c: Corrida, modo: Modo, propio: 390 | 1280) {
   const items = page.locator('ol[role="list"] > li').filter({ has: page.locator('p') })
   await expect(page.getByText(/^1\. /).first()).toBeVisible({ timeout: 60_000 })
+  // KaTeX se carga aparte: hasta que dibuja, la fórmula queda cruda e invisible (`aria-busy`).
+  await expect(items.locator('[aria-busy="true"]')).toHaveCount(0)
   const textos = await items.allInnerTexts()
   // LaTeX sin dibujar: se mira lo que queda fuera de las fórmulas de KaTeX.
   const fueraDeFormulas = await items.evaluateAll((els) => els.map((el) => {
