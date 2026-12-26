@@ -85,7 +85,7 @@ describe('AR0 · el enunciado del error', () => {
 
 describe('BD1 · lo que lee la docente', () => {
   it('no queda markdown crudo ni emoji, y no se le habla en segunda persona', () => {
-    const delAlumno = [{ id: 9, tema: 'Verbos', diagnostico: '**Confunde** el tiempo verbal cuando la oración tiene "mañana" 💡', detectadoEl: '2026-12-01T10:00:00Z' }]
+    const delAlumno = [{ id: 9, grupoId: 3, tema: 'Verbos', diagnostico: '**Confunde** el tiempo verbal cuando la oración tiene "mañana" 💡', detectadoEl: '2026-12-01T10:00:00Z' }]
     const { container } = render(<ErroresDelAlumno errores={delAlumno} userId="alu-1" ahora={ahora} />)
     const texto = container.textContent ?? ''
     expect(texto).not.toContain('**')
@@ -100,8 +100,8 @@ describe('BD15 · filas idénticas', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
     const iguales = [
-      { id: 1, tema: 'Textos', diagnostico: 'Se equivocó en Textos.', detectadoEl: '2026-11-20T10:00:00Z' },
-      { id: 2, tema: 'Textos', diagnostico: 'Se equivocó en Textos.', detectadoEl: '2026-11-21T10:00:00Z' },
+      { id: 1, grupoId: 3, tema: 'Textos', diagnostico: 'Se equivocó en Textos.', detectadoEl: '2026-11-20T10:00:00Z' },
+      { id: 2, grupoId: 3, tema: 'Textos', diagnostico: 'Se equivocó en Textos.', detectadoEl: '2026-11-21T10:00:00Z' },
     ]
     const { container } = render(<ErroresDelAlumno errores={iguales} userId="alu-1" ahora={ahora} />)
     expect(container.querySelectorAll('[data-error-del-alumno]')).toHaveLength(1)
