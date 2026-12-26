@@ -46,11 +46,13 @@ export function computeHistoryStats(
   const dePractica = rows.filter((t) => t.deTarea !== true)
   const deTareas = rows.filter((t) => t.deTarea === true)
   // La nota de tareas: el promedio del mejor intento de cada tarea, no la suma de todas las respuestas.
-  const mejores = mejoresDeTareas.filter(
-    (t) => (subjectFilter === 'all' || t.subject === subjectFilter) && (modeFilter === 'all' || t.mode === modeFilter) && t.graded > 0,
+  const deLosFiltros = mejoresDeTareas.filter(
+    (t) => (subjectFilter === 'all' || t.subject === subjectFilter) && (modeFilter === 'all' || t.mode === modeFilter),
   )
+  const mejores = deLosFiltros.filter((t) => t.graded > 0)
 
-  const porCorregir = mejores.reduce((n, t) => n + (t.porCorregir ?? 0), 0)
+  // L8-0a: lo pendiente cuenta también el de las tareas sin nada calificado todavía (`graded: 0`).
+  const porCorregir = deLosFiltros.reduce((n, t) => n + (t.porCorregir ?? 0), 0)
 
   // Los temas a reforzar no tienen eje de modo —una confusión conceptual no es
   // "teórica" o "práctica"—, así que sólo siguen al filtro de materia.

@@ -36,7 +36,7 @@ export function ResumenDelProgreso({
       : []),
     { valor: String(aReforzar), etiqueta: MI_PROGRESO.resumen.aReforzar },
   ]
-  return (
+  const resumen = (
     <dl aria-label={MI_PROGRESO.resumen.etiqueta} className={cn('grid gap-3', filas.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : filas.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
       {filas.map((fila) => (
         <div key={fila.etiqueta} className="rounded-lg border border-borde bg-superficie-tarjeta p-3">
@@ -47,5 +47,13 @@ export function ResumenDelProgreso({
         </div>
       ))}
     </dl>
+  )
+  // L8-0a: sin nota a la vista (todo sin corregir), lo pendiente no tiene tarjeta donde colgarse y va debajo.
+  if (notaDeTareas !== null || porCorregir <= 0) return resumen
+  return (
+    <div className="flex flex-col gap-2">
+      {resumen}
+      <p className="nota text-texto">{NOTA_PARCIAL.sinNota(porCorregir)}</p>
+    </div>
   )
 }

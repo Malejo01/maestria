@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ResumenDeAvance } from './resumen-de-avance'
 import { AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
 
@@ -50,6 +51,22 @@ describe('P3-17 · «Tu avance»', () => {
   it('el enlace lleva al detalle por unidad', () => {
     render(<ResumenDeAvance unidades={unidades} estados={[e('A', 'sabido', 4, 4)]} conResultados />)
     expect(screen.getByRole('link', { name: P.avance.verPorUnidad }).getAttribute('href')).toBe('#progreso-unidades')
+  })
+
+  it('L10-3 · «ver por unidad» baja a la sección con el foco, sin entrada en el historial', async () => {
+    render(<><ResumenDeAvance unidades={unidades} estados={[e('A', 'sabido', 4, 4)]} conResultados /><h2 id="progreso-unidades">Unidades</h2></>)
+    history.replaceState(null, '', location.pathname)
+    const push = vi.spyOn(history, 'pushState')
+    const destino = document.getElementById('progreso-unidades') as HTMLElement
+    destino.scrollIntoView = vi.fn()
+    await userEvent.click(screen.getByRole('link', { name: P.avance.verPorUnidad }))
+    await new Promise((r) => setTimeout(r, 0))
+    expect(push).not.toHaveBeenCalled()
+    expect(location.hash).toBe('')
+    expect(document.activeElement).toBe(destino)
+    expect(destino.scrollIntoView).toHaveBeenCalled()
+    expect(screen.getByRole('link', { name: P.avance.verPorUnidad }).getAttribute('href')).toBe('#progreso-unidades')
+    push.mockRestore()
   })
 
   it('no dice que el progreso «queda guardado»', () => {

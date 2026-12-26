@@ -192,3 +192,20 @@ describe('EQB40.1b · cada tarea del resumen dice si le falta algo', () => {
     expect(mejoresDeTareas.map((m: { porCorregir?: number }) => m.porCorregir)).toEqual([2, undefined])
   })
 })
+
+describe('L8-0a · la tarea con todo sin corregir', () => {
+  it('no entra en los mejores intentos, pero lo pendiente viaja con su materia y su modo, sin nada calificado', async () => {
+    const fila = (id: number, assignment_id: number | null, correct_answers: number, total_questions: number, ungraded_answers: number) => ({ id, assignment_id, subject: 'Lengua', mode: 'teorico', correct_answers, total_questions, ungraded_answers, completed_at: '2026-12-01', respuestas: [] })
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const texto = partes.join('?')
+      consultas.push({ texto, valores: [] })
+      // Dos intentos de la tarea 7, ninguno con algo calificado; y una práctica sin corregir, que no es una tarea.
+      if (texto.includes('json_agg')) return [fila(1, 7, 0, 3, 3), fila(2, 7, 0, 3, 3), fila(3, null, 0, 2, 2)]
+      if (texto.includes('SELECT id FROM users')) return [{ id: 'sofia' }]
+      return []
+    })
+    const { mejoresDeTareas } = await (await pedir()).json()
+    expect(mejoresDeTareas).toEqual([{ assignment_id: 7, subject: 'Lengua', mode: 'teorico', correct: 0, graded: 0, porCorregir: 6 }])
+    expect(consultas.find((c) => c.texto.includes('json_agg'))!.texto).toContain('att.mode')
+  })
+})

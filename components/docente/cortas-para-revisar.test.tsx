@@ -327,6 +327,18 @@ describe('EQB40.2b · el aviso al confirmar varias con una quitada', () => {
     expect(aviso()).not.toContain('ya no está')
   })
 
+  it('una quitada y después un error, sin ninguna confirmada: igual se vuelve a contar lo pendiente', async () => {
+    let n = 0
+    servidor(() => (n++ === 0 ? ido() : json({ error: 'Se cortó.' }, 500)))
+    const contar = vi.fn()
+    window.addEventListener(EVENTO_PARA_CORREGIR, contar)
+    render(<CortasParaRevisar inicial={cuatro.slice(0, 3)} />)
+    confirmar(3)
+    await waitFor(() => expect(screen.getByText('Se cortó.')).toBeTruthy())
+    window.removeEventListener(EVENTO_PARA_CORREGIR, contar)
+    expect(contar).toHaveBeenCalledTimes(1)
+  })
+
   it('si la quitada es la última, dice también cuántas se confirmaron', async () => {
     let n = 0
     servidor(() => (n++ < 2 ? json({ ok: true, nota: 8 }) : ido()))

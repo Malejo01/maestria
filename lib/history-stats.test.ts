@@ -100,3 +100,18 @@ describe('EQB40.1b · la nota de tareas del resumen puede ser parcial', () => {
     expect(computeHistoryStats([], [], 'Lengua', 'all', [mejor('Lengua')])).not.toHaveProperty('porCorregir')
   })
 })
+
+describe('L8-0a · la tarea con todo sin corregir', () => {
+  const mejores = [
+    { subject: 'Lengua', mode: 'practico' as const, correct: 4, graded: 5 },
+    { subject: 'Lengua', mode: 'teorico' as const, correct: 0, graded: 0, porCorregir: 3 },
+  ]
+
+  it('suma lo pendiente sin mover la nota', () => {
+    expect(computeHistoryStats([], [], 'Lengua', 'all', mejores)).toMatchObject({ porCorregir: 3, notaDeTareas: 8 })
+  })
+  it('sigue los filtros de materia y de modo', () => {
+    expect(computeHistoryStats([], [], 'Lengua', 'practico', mejores).porCorregir).toBeUndefined()
+    expect(computeHistoryStats([], [], 'Historia', 'all', mejores).porCorregir).toBeUndefined()
+  })
+})

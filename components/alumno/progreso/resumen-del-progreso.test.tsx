@@ -35,3 +35,22 @@ describe('EQB40.1b · el resumen con la nota parcial', () => {
     expect(screen.getByText('faltan 2 que corrige tu docente')).toBeTruthy()
   })
 })
+
+describe('L8-0a · todo sin corregir: no hay nota y lo pendiente se dice igual', () => {
+  it.each([
+    [0, 0],
+    [0, 3],
+    [1, 0],
+  ])('con %i tareas con nota y %i prácticas', (total, practicasHechas) => {
+    render(<ResumenDelProgreso {...base} total={total} practicasHechas={practicasHechas} porCorregir={2} />)
+    expect(screen.getByText('Tu docente todavía tiene que corregir 2 respuestas.')).toBeTruthy()
+  })
+  it('en singular', () => {
+    render(<ResumenDelProgreso {...base} total={0} porCorregir={1} />)
+    expect(screen.getByText('Tu docente todavía tiene que corregir 1 respuesta.')).toBeTruthy()
+  })
+  it('sin nada pendiente no dice nada', () => {
+    render(<ResumenDelProgreso {...base} total={0} />)
+    expect(screen.queryByText(/todavía tiene que corregir/)).toBeNull()
+  })
+})

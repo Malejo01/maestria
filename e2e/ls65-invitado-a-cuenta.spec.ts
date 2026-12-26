@@ -109,7 +109,7 @@ for (const ancho of [390, 1280]) {
     // 4. Se suma a un segundo grupo con el código: aparece sin recargar y el cartel sigue sin verse.
     await page.evaluate(() => ((window as unknown as { __sinRecargar: boolean }).__sinRecargar = true))
     await page.getByPlaceholder('7K4P2M').fill(g2.codigo)
-    await page.getByRole('button', { name: 'Entrar al grupo' }).click()
+    await page.getByRole('button', { name: /^Entrar al (grupo|curso)$/ }).click()
     await expect(page.getByText(g2.materia).first()).toBeVisible({ timeout: 30_000 })
     expect(await page.evaluate(() => (window as unknown as { __sinRecargar?: boolean }).__sinRecargar), 'no recargó la página').toBe(true)
     await expect(page.getByText(g1.materia).first()).toBeVisible()

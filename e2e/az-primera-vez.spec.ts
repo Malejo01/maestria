@@ -44,7 +44,7 @@ test('invitado desde el link del grupo: los 3 pasos, y no vuelven al recargar', 
   const page = await contexto.newPage()
   await page.goto(`/aula/${grupo.codigo}`)
   await page.getByLabel('¿Cómo te llamás?', { exact: true }).fill('Valen Prueba AZ')
-  await page.getByRole('button', { name: 'Entrar al grupo' }).click()
+  await page.getByRole('button', { name: /^Entrar al (grupo|curso)$/ }).click()
   await page.waitForURL(/\/aulas/)
   ids.push(((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id)
 

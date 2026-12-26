@@ -19,6 +19,8 @@ Un script de **solo lectura** que dice qué falta antes de mandar los links, y e
 | instituto N | **falta** | portal prendido (`instituciones.portal_activo`), 1 o más docentes (`miembros_institucion.rol = 'docente'`) y **0 programas publicados de nivel Superior** (`lib/cursos-institucion-server.ts:93`, `:129`: eso es lo que pide armar un curso) | Asignar al instituto un programa Superior y publicado desde `/admin/instituciones/<id>`. Ahí cada programa muestra su nivel |
 | instituto N | aviso | cursos abiertos (`cerrado_el IS NULL`) sobre un programa archivado, sin publicar, de otro nivel o de otro instituto (`lib/cursos-institucion-server.ts:71`, `:222`) | Esos links dejan de servir y el seguimiento queda vacío. Volver a publicar el programa o su nivel, o avisar a la docente que arme otro curso |
 | instituto N | aviso | invitaciones de docente vencidas sin usar y ninguna vigente (duran 7 días: `lib/instituciones.ts:26`) | Generar una invitación nueva desde la ficha antes de mandar el link |
+| migraciones 080 a 083 (L8-3, 26/12) | aviso | falta alguna de sus tablas o columnas: 080 el banco del programa, 081 el calendario y `pases_del_instituto`, 082 «¿Cómo te fue?», 083 `avisos_de_pedido`. Una migración a medias no cuenta | Correr la que falte. Cada una tiene su válvula: sin ella, esa función no aparece y el resto anda igual. El script no mira el `CHECK` de `mails_enviados` de la 083 |
+| banco del instituto N (L8-3) | aviso | algún programa publicado sin ninguna pregunta activa en el banco (sin la 080 no sale la línea) | Con `MAESTRIA_BANCO_DEL_PROGRAMA=1` y `MAESTRIA_BANCO_TOPE_USD_POR_LOTE`, tocar «Armar banco» en `/admin/programas/<programa>`, de a una unidad. Cada lote gasta del pozo de 24 h (`AI_DAILY_BUDGET_USD`). «Armado» quiere decir al menos una pregunta activa, no todas las unidades |
 | instituto N | listo | ninguna de las anteriores | El resumen trae los conteos: docentes, programas, cuántos publicados y cuántos Superior, cursos abiertos |
 
 Los links de curso duran 30 días (`lib/cursos-institucion.ts:8`); el script cuenta los que siguen vigentes pero no avisa por los vencidos: la docente puede renovarlos.
@@ -41,6 +43,17 @@ entorno: staging · instituto: todos los que tienen slug
 [LISTO] instituto 3: Portal prendido. 1 docente, 11 programas asignados (10 publicados, 10 publicados de nivel Superior), 2 cursos abiertos.
 
 Resultado: AVISO (0 falta, 1 aviso, 3 listo)
+```
+
+## Salida contra staging, 26/12/2026 (L8-3, `--env=staging`)
+
+```
+[LISTO] entorno: Entorno: staging.
+[LISTO] migraciones 074 a 078: Están la 074 a la 079.
+[LISTO] migraciones 080 a 083: Están la 080 a la 083.
+[LISTO] instituto 3: Portal prendido. 1 docente, 12 programas asignados (10 publicados, 10 publicados de nivel Superior), 2 cursos abiertos.
+[AVISO] banco del instituto 3: Banco armado (con alguna pregunta activa) en 4 de 10 programas publicados. …
+Resultado: AVISO (0 falta, 1 aviso, 4 listo)
 ```
 
 ## Pruebas

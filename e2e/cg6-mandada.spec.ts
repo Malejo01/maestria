@@ -5,12 +5,12 @@ import { entrarConId, sqlDeStaging } from './ayudas'
  * CG6 · «Mandada a…» en Guardadas y el aviso antes de volver a mandar a un grupo (docs/tandas/tanda-cg-2026-12-20.md). Sin IA.
  *
  * Una docente (`stg-cg6-docente-<sufijo>`, @staging.invalid) con una materia, dos grupos abiertos (B y A) y tres tareas:
- *   T1 · mandada al grupo B, con cierre el 25/12/2026 a las 23:59 (hora de Argentina);
+ *   T1 · mandada al grupo B, con cierre el 25/12/2027 a las 23:59 (hora de Argentina);
  *   T2 · mandada a los dos grupos;
  *   T3 · nunca mandada.
  *
  *   Guardadas: T1 «Mandada a <grupo B>», T2 «Mandada a 2 grupos», T3 sin línea.
- *   Mandar T1: al elegir el grupo B, el aviso con «hasta el 25/12/26, 23:59»; al elegir el grupo A, ninguno. No se manda nada.
+ *   Mandar T1: al elegir el grupo B, el aviso con «hasta el 25/12/27, 23:59»; al elegir el grupo A, ninguno. No se manda nada.
  *   Mandar T3: ningún aviso.
  *
  * Todo se siembra y se borra por SQL; la docente cae en cascada con su materia, sus grupos y sus tareas.
@@ -25,8 +25,8 @@ const GRUPO_A = `E2E CG6 A ${SUFIJO}`
 const T1 = `Tarea uno ${SUFIJO}`
 const T2 = `Tarea dos ${SUFIJO}`
 const T3 = `Tarea tres ${SUFIJO}`
-// 26/12/2026 02:59 UTC = 25/12/2026 23:59 en Argentina.
-const CIERRE = '2026-12-26T02:59:00Z'
+// 26/12/2027 02:59 UTC = 25/12/2027 23:59 en Argentina. Tiene que quedar en el futuro: vencida, dice «Cerrada en».
+const CIERRE = '2027-12-26T02:59:00Z'
 const UNIDADES = [{ name: 'Unidad 1', topics: [{ id: 't', name: 'Revolución de Mayo' }] }]
 
 test.describe.configure({ mode: 'serial' })
@@ -84,7 +84,7 @@ test('CG6 · Guardadas dice a quién se mandó cada tarea, y mandar de nuevo avi
   const tarjeta = (titulo: string) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: titulo }) })
   await expect(tarjeta(T1)).toBeVisible({ timeout: 60_000 })
   await expect(tarjeta(T1)).toContainText(`Mandada a ${GRUPO_B}`)
-  await expect(tarjeta(T2)).toContainText('Mandada a 2 grupos')
+  await expect(tarjeta(T2)).toContainText(/Mandada a 2 (grupos|cursos)/)
   await expect(tarjeta(T3)).not.toContainText('Mandada a')
 
   // T1 → el diálogo: con el grupo B (que ya la tiene) avisa, con la fecha real en hora de Argentina; con el A, no.
@@ -92,7 +92,7 @@ test('CG6 · Guardadas dice a quién se mandó cada tarea, y mandar de nuevo avi
   const dialogo = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await expect(dialogo).toBeVisible()
   await dialogo.getByRole('button', { name: new RegExp(GRUPO_B) }).click()
-  await expect(dialogo.getByText(`Ya está en ${GRUPO_B} (hasta el 25/12/26, 23:59). Si la mandás de nuevo no se duplica: cambian sus fechas y su máximo de intentos.`)).toBeVisible({ timeout: 30_000 })
+  await expect(dialogo.getByText(`Ya está en ${GRUPO_B} (hasta el 25/12/27, 23:59). Si la mandás de nuevo no se duplica: cambian sus fechas y su máximo de intentos.`)).toBeVisible({ timeout: 30_000 })
   await expect(dialogo.getByRole('button', { name: 'Volver a mandar la tarea' })).toBeVisible()
   await dialogo.getByRole('button', { name: new RegExp(GRUPO_A) }).click()
   await expect(dialogo.getByText(/^Ya está en/)).toHaveCount(0)

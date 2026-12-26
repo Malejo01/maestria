@@ -70,7 +70,7 @@ for (const ancho of ANCHOS) {
       }
       expect(conTareas, 'una materia «E2E · Geografía» con una tarea para mandar').toBe(true)
       await probar(page, 'mandar-sin-alumnos', ancho, mandar, 'Mandar la tarea', async () => {
-        await expect(page.getByText(/Todavía no tenés alumnos en esta materia/)).toBeVisible({ timeout: 30_000 })
+        await expect(page.getByText(/Todavía no tenés alumnos en esta materia|Este (curso|grupo) todavía no tiene alumnos/)).toBeVisible({ timeout: 30_000 })
         await expect(page.getByRole('radio')).toHaveCount(0)
         // Si la tarea ya se mandó en otra corrida, la acción principal se llama «Volver a mandar la tarea».
         await enfocadoEs(page, page.getByRole('button', { name: /^(Volver a m|M)andar la tarea$/ }))
