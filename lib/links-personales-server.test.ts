@@ -91,6 +91,17 @@ describe('BS0b1 · crear el link', () => {
     con075()
     expect(await revocarLinksPersonales('otra', 1, 'guest_a')).toBeNull()
   })
+
+  it('EQC8.4 · apaga los links de todos sus grupos con esta docente, y solo con esta', async () => {
+    con075()
+    lee(/^SELECT m.id FROM classroom_members m JOIN/, [{ id: 7 }])
+    lee(/^UPDATE links_personales/, [{ id: 1 }, { id: 2 }])
+    expect(await revocarLinksPersonales('doc', 1, 'guest_a')).toBe(2)
+    const revoca = registro.find((c) => /^UPDATE links_personales/.test(c.texto))!
+    expect(revoca.texto).not.toMatch(/member_id = \?/)
+    expect(revoca.texto).toContain('m.user_id = ? AND c.teacher_id = ?')
+    expect(revoca.valores).toEqual(['guest_a', 'doc'])
+  })
 })
 
 describe('BS0b1 · canjear el link', () => {

@@ -32,6 +32,7 @@ import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { ResultadoDelDiagnostico } from '@/components/alumno/resultado-del-diagnostico'
 import { leerRecargaPorOtraPersona, recargarPorOtraPersona } from '@/lib/lista-de-otra-persona'
+import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
@@ -325,9 +326,14 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         const response = await fetch('/api/classrooms/join', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code }),
+          // EQC6.7: de quién es la lista desde la que se suma.
+          body: JSON.stringify({ code, duenio: viewer?.id }),
         })
         const data = await response.json()
+        if (response.status === 409 && data?.codigo === CODIGO_DE_OTRA_CUENTA) {
+          recargarPorOtraPersona()
+          return
+        }
 
         if (!response.ok) {
           // A brand-new guest needs to give a name; that flow lives on the join page.

@@ -19,6 +19,8 @@ import {
   signGuestToken,
 } from '@/lib/guest-session'
 import { pendientesSinRomper, vistaDelGrupo } from '@/lib/vista-del-grupo-server'
+import { esPantallaDeQuienPide } from '@/lib/duenio-del-pedido-server'
+import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { motivoSinLugarEnElGrupo } from '@/lib/planes-server'
 import { MENSAJE_CURSO_COMPLETO, MENSAJE_GRUPO_SIN_LUGAR, alumnosMaximosPorCurso } from '@/lib/planes'
@@ -109,6 +111,12 @@ export async function POST(req: Request) {
     }
 
     const viewer = await getViewer()
+
+    // EQC6.7: «Sumarme a otro grupo» desde una lista que quedó de otra persona no suma ni renombra a quien está ahora.
+    // La primera entrada (link o código) no manda `duenio`.
+    if (viewer && !(await esPantallaDeQuienPide(body.duenio, viewer.id))) {
+      return NextResponse.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
+    }
 
     // K5: ¿entra como un alumno que el docente ya había sumado por nombre? Lo
     // eligió en "¿Sos alguno de estos?", o escribió exactamente ese nombre.

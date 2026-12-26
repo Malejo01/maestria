@@ -100,14 +100,20 @@ export async function crearLinkPersonal(
   return { ok: true, token, venceEl }
 }
 
-/** Revoca todos los links vigentes de un alumno. `null` si no es un alumno de un grupo propio (o sin la 075). */
+/**
+ * Revoca todos los links vigentes de un alumno, en todos sus grupos con esta docente: cualquiera abre la misma entrada (EQC8.4). `null` si no es un alumno de un grupo propio (o sin la 075).
+ */
 export async function revocarLinksPersonales(docenteId: string, classroomId: number, userId: string): Promise<number | null> {
   if (!(await tieneLa075())) return null
   const miembro = await miembroInvitadoDeMiGrupo(docenteId, classroomId, userId)
   if (!miembro) return null
   const filas = (await sql`
     UPDATE links_personales SET revocado_el = NOW()
-    WHERE member_id = ${miembro} AND revocado_el IS NULL AND vence_el > NOW()
+    WHERE member_id IN (
+        SELECT m.id FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
+        WHERE m.user_id = ${userId} AND c.teacher_id = ${docenteId}
+      )
+      AND revocado_el IS NULL AND vence_el > NOW()
     RETURNING id
   `) as Fila[]
   return filas.length

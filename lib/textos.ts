@@ -2449,6 +2449,14 @@ export const PAGINA_DEL_GRUPO = {
       return mas > 0 ? `Faltan: ${nombres.join(', ')} y ${mas} más` : `Faltan: ${lista}`
     },
     nadieFalta: 'Todos la entregaron.',
+    /** EQC8.2 · Quien llegó al grupo con la tarea ya vencida: se lo muestra aparte y no cuenta como que falta. */
+    entroDespues: 'Entró después del vencimiento',
+    /** A quien se sumó por nombre y todavía no entró; con alguno de ellos, el resumen habla de «sumarse». */
+    sumadoDespues: 'Sumado después del vencimiento',
+    entraronDespues: (n: number, conSumados = false) =>
+      `${conSumados ? (n === 1 ? 'Se sumó' : 'Se sumaron') : n === 1 ? 'Entró' : 'Entraron'} después del vencimiento (${n})`,
+    cuantosEntraronDespues: (n: number, conSumados = false) =>
+      `${n} ${conSumados ? (n === 1 ? 'se sumó' : 'se sumaron') : n === 1 ? 'entró' : 'entraron'} después del vencimiento.`,
     buscandoQuienFalta: 'Buscando quién falta…',
     /** AO7 · Una línea para toda la lista: el botón de cada alumno se explica solo. */
     avisoWhatsApp: (n: number) => `Quién falta (${n}). Tocá «Recordarle a todos» o a uno solo. Se abre WhatsApp con el mensaje armado.`,
@@ -4957,6 +4965,17 @@ export const INICIO_DOCENTE = {
     primeraTarea: (entregaron: number, de: number, titulo: string) => `${entregaron} de ${de} ${entregaron === 1 ? 'entregó' : 'entregaron'} «${titulo}»`,
     /** EQB9.5 · La tarea que más falta, y el resto contado: «1 de 1 entregó «Lengua 2 · El cuento» y 1 tarea más». */
     yMasTareas: (frase: string, n: number) => `${frase} y ${n === 1 ? '1 tarea más' : `${n} tareas más`}`,
+  },
+  /** EQC8.2 · La tarea que venció y no entregaron todos. `dia`: «hoy», «ayer», «el lunes» o «el lunes pasado». */
+  vencida: {
+    texto: (n: number, titulo: string, dia: string) => `${n} no ${n === 1 ? 'entregó' : 'entregaron'} «${titulo}», que venció ${dia}.`,
+    yMas: (n: number) => (n === 1 ? 'Hay 1 tarea vencida más con entregas pendientes.' : `Hay ${n} tareas vencidas más con entregas pendientes.`),
+    hoy: 'hoy',
+    ayer: 'ayer',
+    el: (diaDeSemana: string) => `el ${diaDeSemana}`,
+    elPasado: (diaDeSemana: string) => `el ${diaDeSemana} pasado`,
+    boton: 'Ver quién',
+    etiqueta: (titulo: string) => `Ver quién no entregó «${titulo}»`,
   },
   /** BM2a · Respuestas largas esperando corrección: hasta que el docente confirma, el alumno no ve su nota. */
   corregir: {
