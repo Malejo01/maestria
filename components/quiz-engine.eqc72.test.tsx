@@ -9,7 +9,7 @@ import { QuizEngine } from './quiz-engine'
 import { BorradorDePractica } from './quiz-borrador'
 import { useAppStore } from '@/lib/store'
 import { armarBorrador, cargarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
-import { CUESTIONARIO_EMPEZADO, DIAGNOSTICO } from '@/lib/textos'
+import { CUESTIONARIO_EMPEZADO, DIAGNOSTICO, SIMULACRO } from '@/lib/textos'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
 
 /** EQC7.2 · «Retomar» y el aviso del diagnóstico tienen salida, y el aviso no promete un resultado que no va a mostrar. */
@@ -65,6 +65,12 @@ describe('EQC7.2 · salir de «Retomar» y del aviso', () => {
     abrir(delPlan)
     tocar(CUESTIONARIO_EMPEZADO.salir)
     expect(useAppStore.getState().activeView).toBe('dashboard')
+  })
+
+  it('en el del simulacro no hay botón de salir: ya se contó y no queda guardado', () => {
+    abrir({ ...delPlan, limiteMinutos: 30 } as QuizConfig)
+    expect(screen.getByRole('heading', { name: SIMULACRO.titulo })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: CUESTIONARIO_EMPEZADO.salir })).toBeNull()
   })
 
   it('en «Retomar» de /practicar no hay botón de salir', () => {

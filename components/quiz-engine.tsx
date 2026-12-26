@@ -169,7 +169,8 @@ export function QuizEngine() {
         {...(currentQuiz.config?.autodidacta ? {} : { aviso: DIAGNOSTICO.alumno.avisoAlCierre })}
         {...(limite ? { titulo: SIMULACRO.titulo, aviso: SIMULACRO.aviso(currentQuiz.totalEsperado ?? questions.length, limite) } : {})}
         textoSalir={textoSalir}
-        onSalir={salirDeLaCapa}
+        // El simulacro ya se contó al armarlo y sin respuestas no hay borrador: un botón de salir invitaría a perderlo.
+        onSalir={limite ? undefined : salirDeLaCapa}
         onEmpezar={() => {
           // E1: en el simulacro, el reloj arranca al tocar Empezar.
           if (limite) useAppStore.setState((s) => ({ currentQuiz: { ...s.currentQuiz, startedAt: new Date().toISOString() } }))
@@ -1628,7 +1629,8 @@ function AvisoDeDiagnostico({
   aviso = DIAGNOSTICO.alumno.aviso,
 }: {
   onEmpezar: () => void
-  onSalir: () => void
+  /** Sin esto no hay botón de salir (el simulacro). */
+  onSalir?: () => void
   textoSalir: string
   titulo?: string
   aviso?: string
@@ -1640,9 +1642,11 @@ function AvisoDeDiagnostico({
       <Button onClick={onEmpezar} className="min-h-14 h-auto whitespace-normal rounded-lg text-base font-bold">
         {DIAGNOSTICO.alumno.empezar}
       </Button>
-      <Boton variante="secundario" onClick={onSalir} className="min-h-12 h-auto whitespace-normal">
-        {textoSalir}
-      </Boton>
+      {onSalir && (
+        <Boton variante="secundario" onClick={onSalir} className="min-h-12 h-auto whitespace-normal">
+          {textoSalir}
+        </Boton>
+      )}
       <ReportarDesdeElCuestionario className="fixed right-3 top-3 z-30" />
     </div>
   )
