@@ -27,14 +27,20 @@
 | L9-1 | El admin del banco muestra el último lote de cada unidad. Uno colgado más de 15 min se lee como fallido, con su gasto real tomado de `ai_usage_log` |
 | L9-2 | «Armar banco» no arranca sin margen en el pozo de 24 h. Si el pedido se corta, dice que *puede* haber gastado |
 | L9-3 / L9-3a | e2e sin IA del admin del banco y de P3-18. Al reactivar la última pregunta retirada de un tema, el foco ya no se pierde |
+| L10-1 / L10-2 / L10-3 | Las notas del equipo B: la práctica extra que no se pudo armar sin gastar IA libera su reserva; «Sumarme» con una cuenta que quedó como alumna dice cómo seguir; las anclas de «Me preparo solo» no tocan el historial |
 | L9-5 | Test de paridad entre el banco y la invitada (marca la diferencia de grado, para decidir) y una guardia del largo del prompt |
 
 ### Verificación local (las ramas de integración no tienen CI)
 
-- Suite completa, `tsc` y build: _(completar en el último merge)_
-- Regresión e2e sin IA A+B (L8-1): _(completar con docs/calidad/l8-1-regresion-a-mas-b-2026-12-26.md)_
+- **Suite completa** sobre `loop8/pre` (`7e0ad43f`, con L10): 17170 en verde y ninguno en rojo. `tsc` 0 y build en verde.
+- **Regresión e2e sin IA A+B** (L8-1, [informe](../calidad/l8-1-regresion-a-mas-b-2026-12-26.md)): 175 archivos y ninguna falla de app. 15 specs que habían quedado viejos con los cambios de B, al día. `com4d` y `com5`, con sus variables: 15 de 15.
+- **e2e de L9-3:** el banco del admin y P3-18 dan 16 de 16 dos veces. El caso sin margen da 2 de 2.
+- **L9-4 (medición, sin cambios en la app):** la materia de la invitada del portal a 390 sigue arriba del umbral de TBT. El intento L9-4a no bajó el TBT en el A/B y no entra ([informe](../calidad/l9-4-materia-de-la-invitada-2026-12-26.md)).
 
 ### Para Mauro
+
+- **C324, la reserva de la práctica extra:** se libera solo si no se gastó IA. Si ya se gastó, cuenta igual. Para revisar.
+- **El primer «Armar banco» en producción:** el camino nuevo (último lote, sin margen) no se probó con IA real. Conviene mirar la línea «Último lote» después del primer lote.
 
 - **Grado del banco contra el de la invitada (L9-5):** el banco genera con «Superior (2)» y la invitada practica con el grado vacío. Recomiendo la opción a del informe.
 - **Textos en Borrador, para aprobar:**
