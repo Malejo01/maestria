@@ -77,8 +77,8 @@ export function QuizOverlay() {
     const conAlgoMal = new Set([...temas].filter(([, t]) => !t.todoBien).flatMap(([clave, t]) => [clave, t.nombre]))
     temas.forEach(({ todoBien, nombre }, clave) => {
       if (!todoBien) return
-      if (!conAlgoMal.has(clave)) removeWeakPoint(clave)
-      if (nombre && !conAlgoMal.has(nombre)) removeWeakPoint(nombre)
+      if (!conAlgoMal.has(clave)) removeWeakPoint(clave, config.duenio)
+      if (nombre && !conAlgoMal.has(nombre)) removeWeakPoint(nombre, config.duenio)
     })
   }, [activeView, currentQuiz, removeWeakPoint])
 

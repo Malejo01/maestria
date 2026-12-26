@@ -9,7 +9,7 @@ const respuesta = (id: string, topic: string, extra: Partial<Answer>): Answer =>
 const config = { subject: 'classroom-12', subjectName: 'Matemática', nivel: 'Secundario', grado: '2do Año', topics: [], mode: 'mixto', questionCount: 3, assignmentId: 5, correccionEnServidor: true } as unknown as QuizConfig
 
 beforeEach(() => {
-  useAppStore.getState().vaciarWeakPoints()
+  useAppStore.setState((s) => ({ userProgress: { ...s.userProgress, weakPoints: [] } }))
   const answers = [
     respuesta('a', 't1', { isCorrect: false }),
     respuesta('b', 't2', { gradingStatus: 'ungraded' }),

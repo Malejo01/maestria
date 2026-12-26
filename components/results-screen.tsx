@@ -39,6 +39,7 @@ import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 import { useViewerId } from '@/hooks/use-viewer-id'
+import { viewerIdConocido } from '@/lib/viewer-cliente'
 import { CODIGO_TAREA_CAMBIADA, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
 import { EstadoDelGuardado } from './estado-del-guardado'
@@ -239,9 +240,9 @@ export function ResultsScreen() {
     for (const a of answers) {
       const quedo = tareaCambiada ? 'quitada' : correccion?.preguntas[a.questionId]
       if (countsAsIncorrect(a)) {
-        if (quedo === 'quitada') useAppStore.getState().restarWeakPoint(a.topic)
+        if (quedo === 'quitada') useAppStore.getState().restarWeakPoint(a.topic, config.duenio)
       } else if (quedo === 'mal') {
-        useAppStore.getState().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado)
+        useAppStore.getState().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado, undefined, config.duenio)
       }
     }
   }, [correccion, tareaCambiada, config, answers, clientAttemptId])
@@ -390,6 +391,8 @@ export function ResultsScreen() {
             topicName: answer.topicName,
             misconceptionType: data.misconceptionType || VE.errorSinTipo,
             tip: data.tipText,
+            // EQC6.6: si ahora está otra persona, el servidor no lo anota (409) y acá no cambia nada.
+            duenio: config.duenio ?? viewerIdConocido() ?? undefined,
           }),
         }).catch((err) => console.warn('Could not auto-save tip:', err))
       }
@@ -577,7 +580,8 @@ export function ResultsScreen() {
   }
 
   // EQC5.1: «atrás» cierra como «Continuar». Quien sale navegando suelta antes la entrada de la capa (`soltarLaEntrada`).
-  useAtras(() => void (config?.autodidacta ? volverAlPlanPorAtras(config.autodidacta.programId) : handleGoHome()))
+  // EQC6.5: si la pantalla ya es de otra persona, «atrás» lo decide ella (`PantallaDeAntes`), no esta.
+  useAtras(() => void (config?.autodidacta ? volverAlPlanPorAtras(config.autodidacta.programId) : handleGoHome()), !deOtraPersona)
 
   const handleGoToHistory = async () => {
     await esperarGuardado()

@@ -1,5 +1,6 @@
 import { VIGENCIA_DE_LA_FIRMA_MS, type Consigna } from './trabajo-practico'
 import { borrarFotosDeCookie } from './autodidacta-progreso'
+import { olvidarViewer } from './viewer-cliente'
 
 /**
  * BW5 · El borrador del trabajo práctico, en el navegador (no hay tabla de borradores).
@@ -70,6 +71,10 @@ export function leerBorrador(almacen: Pick<Storage, 'getItem'> | null, clave: st
  * P3-18: tampoco las cookies `maestria_foto_*`, la copia de cómo iba en cada tema que usa «Qué cambió».
  */
 export function borrarBorradoresDelNavegador(almacen?: Pick<Storage, 'length' | 'key' | 'removeItem'> | null): void {
+  // EQC6.6: se llama justo cuando alguien sale sin recargar: tampoco queda recordado quién era.
+  try {
+    olvidarViewer()
+  } catch {}
   try {
     if (typeof document !== 'undefined') borrarFotosDeCookie(document)
   } catch {

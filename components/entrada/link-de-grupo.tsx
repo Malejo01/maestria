@@ -22,6 +22,7 @@ import { listarPendientes, type ColaDeGuardado } from '@/lib/guardado-pendiente'
 import { CampoCodigo } from '@/components/entrada/campo-codigo'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
+import { useAppStore } from '@/lib/store'
 import { guardarRolElegido, leerRolElegido, olvidarRolElegido } from '@/lib/rol-elegido'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -46,7 +47,6 @@ type QuienEntra = NonNullable<VistaDelGrupo['viewer']>
 /** Lo que se espera a que salga lo pendiente antes de decir que no se pudo. */
 const ESPERA_DEL_ENVIO_MS = 10_000
 /** El progreso que el navegador guarda sin decir de quién es (lib/store.ts, `name` de `persist`). */
-const CLAVE_DEL_PROGRESO = 'maestria-storage'
 /** EQC7.3 · Se cambió de persona: tras recargar, el foco va al nombre. */
 const ENFOCAR_EL_NOMBRE = 'maestria:enfocar-nombre'
 
@@ -117,7 +117,13 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
       if (respuesta.status === 409) return recargar()
       if (!respuesta.ok) return quedarse(OTRA_PERSONA.noSePudo)
       olvidarRolElegido()
-      almacenLocal()?.removeItem(CLAVE_DEL_PROGRESO)
+      // EQC6.6: se relee antes (otra pestaña pudo sumar temas) y quedan los que tienen dueño: la persona anterior los sube cuando vuelva.
+      try {
+        void useAppStore.persist.rehydrate()
+        useAppStore.getState().olvidarAQuienEstaba()
+      } catch {
+        // Sin almacén no hay nada que limpiar.
+      }
       // Quién mira, avisos, recorrido: todo lo de esta pestaña era de la persona anterior.
       window.sessionStorage.clear()
       window.sessionStorage.setItem(ENFOCAR_EL_NOMBRE, '1')
@@ -199,8 +205,13 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   useEffect(() => setListo(true), [])
   // EQC7.3 · Sin la marca no se mueve el foco: a esta pantalla se llega navegando. El campo puede tardar en aparecer.
   useEffect(() => {
-    if (!campoNombre.current || !window.sessionStorage.getItem(ENFOCAR_EL_NOMBRE)) return
-    window.sessionStorage.removeItem(ENFOCAR_EL_NOMBRE)
+    if (!campoNombre.current) return
+    try {
+      if (!window.sessionStorage.getItem(ENFOCAR_EL_NOMBRE)) return
+      window.sessionStorage.removeItem(ENFOCAR_EL_NOMBRE)
+    } catch {
+      return
+    }
     campoNombre.current.focus()
   })
   const [isJoining, setIsJoining] = useState(false)

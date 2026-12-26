@@ -91,7 +91,7 @@ describe('EQC6.1 · cambiar de persona', () => {
     // Solo queda la marca para enfocar el nombre.
     expect(Object.keys(sessionStorage)).toEqual(['maestria:enfocar-nombre'])
     expect(localStorage.getItem('maestria-rol-elegido')).toBeNull()
-    expect(localStorage.getItem(useAppStore.persist.getOptions().name!)).toBeNull()
+    expect(JSON.parse(localStorage.getItem(useAppStore.persist.getOptions().name!)!).state.userProgress).toMatchObject({ streak: 0, weakPoints: [], usedQuestionIds: [] })
     expect(localStorage.getItem(claveDeBorrador(m.viewer, 'tarea-1'))).toBe('de Ana')
   })
 
@@ -241,5 +241,29 @@ describe('EQC7.3 · los botones dicen qué hacen, y el foco queda listo para el 
     cleanup()
     render(<LinkDeGrupo codigo="ABC234" inicial={vista({ viewer: null })} />)
     expect(document.activeElement).not.toBe(screen.getByLabelText(GRUPO.nombre.etiqueta))
+  })
+})
+
+describe('EQC6.6 · «No soy X» no tira lo que X no había subido', () => {
+  it('conserva los temas con dueño y limpia el resto', async () => {
+    const tema = (topic: string, duenio?: string) => ({ topic, topicName: topic, subject: 'Matemática', count: 1, ...(duenio ? { duenio } : {}) })
+    useAppStore.setState({
+      userProgress: { streak: 5, lastAttemptDate: '2026-12-01', weakPoints: [tema('deAna', 'guest_ana'), tema('viejo')], subjectProgress: {}, subjectAverages: { mat: 9 }, subjectAttemptCounts: { mat: 2 }, usedQuestionIds: ['q1'] },
+    })
+    abrir()
+    seguir()
+    await waitFor(() => expect(reemplazar).toHaveBeenCalled())
+    const guardado = JSON.parse(localStorage.getItem(useAppStore.persist.getOptions().name!)!).state.userProgress
+    expect(guardado).toEqual({ streak: 0, lastAttemptDate: null, weakPoints: [tema('deAna', 'guest_ana')], subjectProgress: {}, subjectAverages: {}, subjectAttemptCounts: {}, usedQuestionIds: [] })
+  })
+
+  it('lee lo que hay guardado, aunque otra pestaña lo haya cambiado', async () => {
+    const nombre = useAppStore.persist.getOptions().name!
+    useAppStore.setState((s) => ({ userProgress: { ...s.userProgress, weakPoints: [] } }))
+    localStorage.setItem(nombre, JSON.stringify({ state: { userProgress: { streak: 1, weakPoints: [{ topic: 'otra', topicName: 'otra', subject: 'x', count: 1, duenio: 'guest_ana' }], usedQuestionIds: [] } }, version: 0 }))
+    abrir()
+    seguir()
+    await waitFor(() => expect(reemplazar).toHaveBeenCalled())
+    expect(JSON.parse(localStorage.getItem(nombre)!).state.userProgress.weakPoints.map((w: { topic: string }) => w.topic)).toEqual(['otra'])
   })
 })

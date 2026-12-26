@@ -5,6 +5,8 @@ import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { LARGOS_DEL_PEDIDO, textoDentroDelLargo } from '@/lib/datos-del-pedido'
+import { esPantallaDeQuienPide } from '@/lib/duenio-del-pedido-server'
+import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 
 export async function GET() {
   try {
@@ -77,6 +79,11 @@ export async function POST(req: Request) {
           createdAt: new Date().toISOString(),
         }
       })
+    }
+
+    // EQC6.6: el apunte de una pantalla que quedó de otra persona no entra en la cuenta de quien está ahora.
+    if (!(await esPantallaDeQuienPide(body.duenio, userId))) {
+      return NextResponse.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
     }
 
     const safeTopicId = topicId || topicName.toLowerCase().replace(/\s+/g, '-')
