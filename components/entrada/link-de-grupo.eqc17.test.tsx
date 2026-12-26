@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LinkDeGrupo } from './link-de-grupo'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
-import { GRUPO } from '@/lib/textos'
+import { OTRA_PERSONA, GRUPO } from '@/lib/textos'
 
 const { replace, update, sesion } = vi.hoisted(() => ({
   replace: vi.fn(),
@@ -37,7 +37,8 @@ describe('LinkDeGrupo · EQC1.7', () => {
     render(<LinkDeGrupo codigo="ABC234" inicial={vista({ yaEsta: true, viewer: { displayName: 'Ana', isGuest: true } })} />)
     expect(screen.getByText(GRUPO.yaEstas.aviso('Ana'))).toBeTruthy()
     expect(screen.getByRole('link', { name: GRUPO.yaEstas.boton }).getAttribute('href')).toBe('/aulas')
-    expect(screen.queryByRole('button')).toBeNull()
+    // El único botón es «¿No sos Ana?» (EQC6.1).
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([OTRA_PERSONA.enlace('Ana')])
     expect(screen.queryByText(GRUPO.teInvito('Profe'))).toBeNull()
   })
 

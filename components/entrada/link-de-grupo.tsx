@@ -16,13 +16,17 @@ import {
   TituloEntrada,
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
+import { colaDeGuardadoPara } from '@/hooks/use-pendientes-de-guardado'
+import { listarPendientes, type ColaDeGuardado } from '@/lib/guardado-pendiente'
+import { obtenerViewerId } from '@/lib/viewer-cliente'
 import { CampoCodigo } from '@/components/entrada/campo-codigo'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { guardarRolElegido, leerRolElegido, olvidarRolElegido } from '@/lib/rol-elegido'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ENTRADA, GRUPO, GRUPO_DE_CURSO, NOMBRE_REPETIDO, vocabularioDe } from '@/lib/textos'
+import { ENTRADA, GRUPO, GRUPO_DE_CURSO, NOMBRE_REPETIDO, OTRA_PERSONA, vocabularioDe } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
 
 interface ClassroomPreview {
@@ -41,6 +45,101 @@ const PARTE_EN_RENGLONES = 'whitespace-normal [overflow-wrap:anywhere]'
 interface QuienEntra {
   displayName: string
   isGuest: boolean
+}
+
+/** Lo que se espera a que salga lo pendiente antes de decir que no se pudo. */
+const ESPERA_DEL_ENVIO_MS = 10_000
+/** El progreso que el navegador guarda sin decir de quién es (lib/store.ts, `name` de `persist`). */
+const CLAVE_DEL_PROGRESO = 'maestria-storage'
+
+/** EQC6.1 · Manda ya lo que quedó sin enviar de esta persona. `false` si algo sigue en el aparato. */
+function enviarLoPendiente(cola: ColaDeGuardado, viewerId: string): Promise<boolean> {
+  const quedan = () => listarPendientes(window.localStorage, viewerId)
+  if (quedan().length === 0) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    const terminar = () => {
+      clearTimeout(tope)
+      desuscribir()
+      resolve(quedan().length === 0)
+    }
+    const desuscribir = cola.suscribir(() => {
+      // Terminó la vuelta: no queda ninguno, o ninguno de los que quedan sigue en camino.
+      if (quedan().every((p) => (cola.estado(p.clientAttemptId)?.tipo ?? 'guardando') !== 'guardando')) terminar()
+    })
+    const tope = setTimeout(terminar, ESPERA_DEL_ENVIO_MS)
+    cola.reintentarTodos()
+  })
+}
+
+/**
+ * EQC6.1 · Un celular, dos alumnos: «¿No sos Ana? Entrar con otro nombre». Primero sale lo que Ana no llegó a enviar;
+ * después se borra su cookie (no sus datos) y lo que el aparato recuerda sin decir de quién es, y la página se carga de cero.
+ */
+function EntrarConOtroNombre({ nombre, codigo, v }: { nombre: string; codigo: string; v: (texto: string) => string }) {
+  const [abierto, setAbierto] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const enCurso = useRef(false)
+
+  async function cambiar() {
+    const viewerId = await obtenerViewerId()
+    // Sin saber quién es no se puede mirar qué quedó sin enviar.
+    if (!viewerId) return OTRA_PERSONA.noSePudo
+    if (!(await enviarLoPendiente(colaDeGuardadoPara(viewerId), viewerId))) return OTRA_PERSONA.sinEnviar(nombre)
+    const respuesta = await fetch('/api/student/guest/salir', { method: 'POST' })
+    if (!respuesta.ok) return OTRA_PERSONA.noSePudo
+    olvidarRolElegido()
+    almacenLocal()?.removeItem(CLAVE_DEL_PROGRESO)
+    // Quién mira, avisos, recorrido: todo lo de esta pestaña era de la persona anterior.
+    window.sessionStorage.clear()
+    // Carga completa: nada de la persona anterior queda en memoria.
+    window.location.replace(`/aula/${codigo}`)
+    return null
+  }
+
+  function seguir() {
+    if (enCurso.current) return
+    enCurso.current = true
+    setOcupado(true)
+    setError(null)
+    void cambiar()
+      .catch(() => OTRA_PERSONA.noSePudo)
+      .then((motivo) => {
+        // Si salió bien, queda ocupado hasta que la página se recarga.
+        if (motivo === null) return
+        enCurso.current = false
+        setOcupado(false)
+        setError(motivo)
+      })
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`${CLASE_ENLACE_ENTRADA} mt-3 text-left [overflow-wrap:anywhere]`}
+        onClick={() => {
+          setError(null)
+          setAbierto(true)
+        }}
+      >
+        {OTRA_PERSONA.enlace(nombre)}
+      </button>
+      <ConfirmarAccion
+        abierto={abierto}
+        titulo={OTRA_PERSONA.titulo(nombre)}
+        detalle={v(OTRA_PERSONA.detalle(nombre))}
+        textoConfirmar={OTRA_PERSONA.seguir}
+        textoCancelar={OTRA_PERSONA.volver}
+        textoOcupado={OTRA_PERSONA.cambiando}
+        ocupado={ocupado}
+        error={error}
+        confirmarComo="principal"
+        alConfirmar={seguir}
+        alCancelar={() => setAbierto(false)}
+      />
+    </>
+  )
 }
 
 /**
@@ -218,6 +317,9 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   // EQB31.1 · El resto de la pantalla (y los rechazos del servidor) pasa por el vocabulario.
   const v = vocabularioDe(modalidad)
 
+  // EQC6.1 · Solo para un invitado reconocido: una cuenta cierra su sesión por el camino de siempre.
+  const otraPersona = status === 'unauthenticated' && quienEntra?.isGuest ? <EntrarConOtroNombre nombre={quienEntra.displayName} codigo={code} v={v} /> : null
+
   const rechazo = error && (
     <p className="nota my-3 text-flojo" role="alert">
       {v(error)}
@@ -283,6 +385,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                 </Boton>
               )}
               {rechazo}
+              {otraPersona}
             </>
           ) : pendientes.length > 0 && !esOtraPersona ? (
             <><section aria-labelledby={`${idNombre}-sos`}>
@@ -341,6 +444,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                 {isJoining ? GRUPO.entrando : nombreConocido ? boton.entrarComo(nombreConocido) : boton.entrar}
               </Boton>
               {rechazo}
+              {otraPersona}
             </>
           ) : (
             <>
