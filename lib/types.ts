@@ -508,6 +508,10 @@ export interface QuizAttempt {
   autodidacta?: boolean
   /** BX5: la tarea de grupo de la que sale el intento. `null` = práctica libre (simulacro, revancha, /probar…): sin nota. Ausente = se trata como tarea. */
   assignment_id?: number | null
+  /** EQC1.9 · El nombre de la tarea (`null` si no es de una). Ausente = quien lo pidió no lo trae (el repaso de un intento suelto). */
+  title?: string | null
+  /** EQC1.9 · El intento fue de una tarea que ya no está. */
+  tarea_quitada?: boolean
   completed_at: string
 }
 

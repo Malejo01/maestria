@@ -10,6 +10,21 @@ import { MI_PROGRESO, NOTA_PARCIAL } from '@/lib/textos'
 import type { QuizAttempt } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
+/** Para comparar palabras: sin tildes, mayúsculas ni signos, y con un espacio en cada punta. */
+const palabras = (texto: string) =>
+  ` ${texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
+
+/**
+ * EQC1.9 · El título de la tarjeta (la tarea, o «Práctica») y la materia para la línea chica; `null` si el título ya la
+ * nombra. Sin `title` (el repaso de un intento suelto no lo trae) no se sabe qué fue: se llama como la materia.
+ */
+function encabezado({ title, subject, assignment_id, tarea_quitada }: QuizAttempt): { titulo: string; materia: string | null } {
+  if (title === undefined) return { titulo: subject, materia: null }
+  const sinNombre = tarea_quitada ? MI_PROGRESO.tareaQuitada : assignment_id === null ? MI_PROGRESO.practica : MI_PROGRESO.tarea
+  const titulo = title?.trim() || sinNombre
+  return { titulo, materia: palabras(titulo).includes(palabras(subject)) ? null : subject }
+}
+
 /**
  * AF4: un cuestionario hecho, como una fila de lista. El encabezado es un
  * botón de verdad (Tab y Enter lo alcanzan; `aria-expanded` dice si está
@@ -31,6 +46,14 @@ export function IntentoDelHistorial({
   /** El detalle de las respuestas; se muestra sólo abierto. */
   children: ReactNode
 }) {
+  const { titulo, materia } = encabezado(intento)
+  const nombre = (
+    <>
+      <span title={titulo} className="cuerpo-s break-words font-bold text-texto">{titulo}</span>
+      {materia && <span className="nota break-words text-texto-suave">{materia}</span>}
+    </>
+  )
+
   if (intento.diagnostico) {
     // AK: un diagnóstico no lleva nota ni respuestas para el alumno.
     return (
@@ -40,8 +63,10 @@ export function IntentoDelHistorial({
             <Icono aria-hidden="true" className="size-5" strokeWidth={TRAZO_ICONO} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span title={intento.subject} className="cuerpo-s break-words font-bold text-texto">{intento.subject}</span>
-            <span className="cuerpo-s text-texto">{MI_PROGRESO.diagnosticoHecho(fecha)}</span>
+            {nombre}
+            <span className="cuerpo-s text-texto">
+              {palabras(titulo).includes(' diagnostico ') ? MI_PROGRESO.hechoEl(fecha) : MI_PROGRESO.diagnosticoHecho(fecha)}
+            </span>
             <span className="nota text-texto-suave">{MI_PROGRESO.diagnosticoSinNota}</span>
           </span>
         </span>
@@ -50,6 +75,7 @@ export function IntentoDelHistorial({
   }
   // BJ7: una materia de «Me preparo solo» no lleva nota: ni «Aprobado» ni «x/10»; sólo cuántas salieron bien.
   // BX5: solo una tarea de grupo lleva nota. Una práctica libre (`assignment_id: null`) cuenta aciertos, como «Me preparo solo».
+  // EQC1.9: una tarea borrada también cae acá, a propósito: ya no se sabe si era un diagnóstico (AK: sin nota para el alumno).
   const sinNota = intento.autodidacta === true || intento.assignment_id === null
   const aprobado = !sinNota && aprueba(Number(intento.score))
   // EQB34.2 · Como en el resultado: los aciertos son sobre las calificadas.
@@ -75,7 +101,7 @@ export function IntentoDelHistorial({
             <Icono aria-hidden="true" className="size-5" strokeWidth={TRAZO_ICONO} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span title={intento.subject} className="cuerpo-s break-words font-bold text-texto">{intento.subject}</span>
+            {nombre}
             <span className="flex flex-wrap items-center gap-2">
               <span className="nota rounded-sm bg-superficie-suave px-2 py-0.5 text-texto">{modo}</span>
               {sinCorregir && <span className="nota font-semibold text-texto">{MI_PROGRESO.esperaATuDocente}</span>}
