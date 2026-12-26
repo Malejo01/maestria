@@ -99,6 +99,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
   const [busqueda, setBusqueda] = useState('')
   const idBusqueda = useId()
   const campoBusqueda = useRef<HTMLInputElement>(null)
+  const campoDelLink = useRef<HTMLInputElement>(null)
   const conBusqueda = alumnos.length > MIN_PARA_BUSCAR
   const textoBuscado = conBusqueda ? busqueda.trim() : ''
   const visibles = useMemo(() => (textoBuscado ? filtrarAlumnosDelCurso(ordenados, textoBuscado) : ordenados), [ordenados, textoBuscado])
@@ -136,6 +137,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
       setCopiado(true)
     } catch {
       setCopiado(false)
+      campoDelLink.current?.focus()
     }
   }
 
@@ -165,7 +167,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
         <h2 className="titulo-m break-words text-texto">{vista.curso}</h2>
         <p className="cuerpo-s break-words text-texto-suave">{vista.programa}</p>
         <p className="cuerpo-s font-semibold text-texto" data-comparten>{T.comparten(alumnos.length)}</p>
-        <p className="nota text-texto-suave">{T.noEsAnonimo}</p>
+        <p className="nota text-texto-suave">{vista.coordina ? T.noEsAnonimoSiCoordina : T.noEsAnonimo}</p>
       </header>
 
       {escondida && refrescando && habiaReforzar && (
@@ -212,7 +214,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
         <div className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-link-nuevo>
           <p className="cuerpo-l text-texto">{T.linkNuevo.titulo}</p>
           <p className="cuerpo-s text-texto-suave">{T.linkNuevo.detalle}</p>
-          <input readOnly value={link.url} aria-label={T.linkNuevo.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
+          <input ref={campoDelLink} readOnly value={link.url} aria-label={T.linkNuevo.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
           <p className="nota text-texto-suave">{T.linkNuevo.vence(link.vence)}</p>
           <Boton variante="principal" onClick={() => void copiar(link.url)}>
             {copiado ? T.linkNuevo.copiado : T.linkNuevo.copiar}

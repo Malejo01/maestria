@@ -71,6 +71,12 @@ WHERE table_schema = 'public' AND (
  * (sin la tabla de cursos) los conteos de cursos salen en 0.
  */
 export function consultaDeInstitutos(con076: boolean): string {
+  // E11 · La coordinación que tiene cursos también da clases: el número no baja de cuántas personas tienen un curso abierto.
+  // Va con GREATEST para no cruzar personas en esta consulta (es solo conteos).
+  const miembros = `(SELECT COUNT(*) FROM miembros_institucion m WHERE m.institucion_id = i.id AND m.rol = 'docente')`
+  const docentes = con076
+    ? `GREATEST(${miembros}, (SELECT COUNT(DISTINCT c.docente_id) FROM cursos_institucion c WHERE c.institucion_id = i.id AND c.cerrado_el IS NULL))`
+    : miembros
   const cursos = con076
     ? `(SELECT COUNT(*) FROM cursos_institucion c WHERE c.institucion_id = i.id AND c.cerrado_el IS NULL)::int AS cursos_abiertos,
   (SELECT COUNT(*) FROM cursos_institucion c WHERE c.institucion_id = i.id AND c.cerrado_el IS NULL
@@ -83,7 +89,7 @@ export function consultaDeInstitutos(con076: boolean): string {
   (SELECT COUNT(*) FROM programas_compartidos p WHERE p.institucion_id = i.id)::int AS programas,
   (SELECT COUNT(*) FROM programas_compartidos p WHERE p.institucion_id = i.id AND p.estado = 'publicado')::int AS publicados,
   (SELECT COUNT(*) FROM programas_compartidos p WHERE p.institucion_id = i.id AND p.estado = 'publicado' AND p.nivel = 'Superior')::int AS publicados_superior,
-  (SELECT COUNT(*) FROM miembros_institucion m WHERE m.institucion_id = i.id AND m.rol = 'docente')::int AS docentes,
+  ${docentes}::int AS docentes,
   (SELECT COUNT(*) FROM invitaciones_institucion v WHERE v.institucion_id = i.id AND v.usada_el IS NULL AND v.vence_el > NOW())::int AS invitaciones_vigentes,
   (SELECT COUNT(*) FROM invitaciones_institucion v WHERE v.institucion_id = i.id AND v.usada_el IS NULL AND v.vence_el <= NOW())::int AS invitaciones_vencidas,
   ${cursos}

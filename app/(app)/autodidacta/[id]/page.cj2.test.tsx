@@ -75,3 +75,41 @@ describe('/autodidacta/[id] · CJ2 · la semana del examen', () => {
     expect(screen.queryByText(T.cuentaComoGratis)).toBeNull()
   })
 })
+
+describe('/autodidacta/[id] · COM4a · el piloto ve lo mismo que quien tiene el pase', () => {
+  const piloto = { pilotoGratis: true, acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } } }
+
+  it('con la práctica de hoy no dice «cuenta como una de tus prácticas gratis»', async () => {
+    pedirJson.mockResolvedValueOnce({
+      data: { ...base, ...piloto, fechaExamen: enDias(20), plan: [{ fecha: enDias(0), temas: ['A'], simulacro: false }, { fecha: enDias(1), temas: ['B'], simulacro: false }], manana: { tipo: 'temas', temas: ['B'] } },
+    })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByRole('button', { name: T.paraHoyOtraVez })).toBeTruthy()
+    expect(screen.queryByText(T.cuentaComoGratis)).toBeNull()
+  })
+
+  it('el mismo caso sin la marca sí lo dice (control)', async () => {
+    pedirJson.mockResolvedValueOnce({
+      data: { ...base, fechaExamen: enDias(20), plan: [{ fecha: enDias(0), temas: ['A'], simulacro: false }, { fecha: enDias(1), temas: ['B'], simulacro: false }], manana: { tipo: 'temas', temas: ['B'] } },
+    })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByRole('button', { name: T.paraHoyOtraVez })).toBeTruthy()
+    expect(screen.getByText(T.cuentaComoGratis)).toBeTruthy()
+  })
+
+  it('en la semana del final toca el simulacro (no el repaso) y mañana se promete el simulacro', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base, ...piloto } })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText(T.paraHoyMananaSimulacro)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Hacer otro simulacro de 20 minutos' })).toBeTruthy()
+    expect(screen.queryByText(T.cuentaComoGratis)).toBeNull()
+  })
+
+  it('sin la marca (cuenta de verdad gratis) sigue el repaso y lo gratis', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base } })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByText(/Te faltan 5 días/)
+    expect(screen.queryByText(T.paraHoyMananaSimulacro)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Hacer otro simulacro de 20 minutos' })).toBeNull()
+  })
+})

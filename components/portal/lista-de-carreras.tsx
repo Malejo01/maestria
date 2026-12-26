@@ -101,7 +101,7 @@ export function ListaDeCarreras({
               <li key={claveDeCarrera(c)}>
                 <button type="button" onClick={() => alCambiar({ carrera: claveDeCarrera(c), anio: null })} className={boton}>
                   <span className="cuerpo min-w-0 break-words font-semibold text-texto">{nombre}</span>
-                  <span className="nota text-texto-suave">{PORTAL.portada.materias(c.anios.reduce((n, a) => n + a.materias.length, 0))}</span>
+                  <span className="nota shrink-0 whitespace-nowrap text-texto-suave">{PORTAL.portada.materias(c.anios.reduce((n, a) => n + a.materias.length, 0))}</span>
                 </button>
               </li>
             )

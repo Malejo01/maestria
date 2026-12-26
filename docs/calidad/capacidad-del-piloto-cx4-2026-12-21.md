@@ -210,3 +210,27 @@ Reglas leídas por `reglaDeTope`: `link-de-curso` max 60, ventana 3.600.000 ms; 
 | 30 × 0 cortas | 3 | 90 | 30 | 0 |
 | 30 × 8 cortas | 11 | 330 | 27 | 3 |
 | 90 × 0 cortas | 3 | 270 | 90 | 0 |
+
+# COM1 (22/12): los topes nuevos y los escenarios recalculados
+
+Lo de arriba queda como historia: se midió con los topes de entonces (60). COM1 subió dos topes por IP, que son constantes del código y no variables.
+
+| Tope | Antes | Ahora | Por qué |
+|---|---|---|---|
+| `portal-entrar` (`POST /api/i/<slug>/entrar`, por IP, por hora) | 60 | **150** | 90 del curso + 10 % que vuelve a entrar sin la cookie (99) + otro curso de 30 en la misma hora (129), redondeado (C258, C259) |
+| `link-de-curso` (`GET /i/<slug>/c/<token>`, por IP, por hora) | 60 | **200** | 90 alumnas × 2 vistas (antes de Google y a la vuelta) + 1 de la docente = 181, redondeado (C260) |
+
+No cambian: el tope por invitado (8 por día, 6 por hora), el pozo de invitados, `escrituras-sin-cuenta` (300 por minuto) y `link-personal` (60). Subir `portal-entrar` solo abre la puerta en un portal activo: la ruta da 404 y no escribe nada si `leerPortal(slug)` es null.
+
+## Escenario B recalculado (90 invitados, 2 prácticas cada uno)
+- Altas: 90 contra 150 por hora. **No corta la IP**: `cortaLaIp: false`, `invitadosQueQuedanAfuera: 0` (antes 30 afuera).
+- El gasto del día no cambia (USD 4,81 mediana, 8,04 p90 contra el pozo de 6): ahora el que corta es el pozo, no la IP.
+
+## Link del curso recalculado
+| Entrada | Vistas en la hora | Contra | Alumnas afuera (antes) | Alumnas afuera (ahora) |
+|---|---|---|---|---|
+| 30 alumnas × 2 + 1 docente | 61 | 200 | 1 | 0 |
+| 2 cursos de 30 | 122 | 200 | 60 | 0 |
+| **1 curso de 90** | 181 | 200 | (no estaba) 90 con el tope de 60 | 0 |
+
+Se corta recién con 200 vistas por hora por IP, que son más de dos cursos de 90. Mutación comprobada en `lib/capacidad-del-piloto.test.ts`: con el tope en 199 el curso de 90 no deja a nadie afuera; con 180, deja a 1.

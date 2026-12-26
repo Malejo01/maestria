@@ -250,7 +250,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     expect(cierre.url).toBe('/api/teacher/quizzes/77')
     expect(p.alGuardar).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mandar la tarea' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mandar la tarea' })))
 
     fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea' }))
     expect(p.alMandar).toHaveBeenCalled()

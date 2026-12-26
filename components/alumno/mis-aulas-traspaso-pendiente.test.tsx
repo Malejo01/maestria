@@ -219,6 +219,13 @@ describe('CZ1 · «mis aulas» en una compu compartida', () => {
     expect(h.toast).not.toHaveBeenCalled()
   })
 
+  it('DD6 · la pregunta va alineada con el título de la página (mx-0), no centrada', async () => {
+    render(<MisAulas inicial={pendiente} />)
+    await act(async () => responderElClaim(preguntar()))
+    const region = await screen.findByRole('region', { name: 'En este navegador hay práctica de Ana Cz. ¿Es tuya?' })
+    expect(region.className).toContain('mx-0')
+  })
+
   it("«Sí, es mía» vuelve a pedir el traspaso con confirmado y, si pasó, muestra el grupo", async () => {
     render(<MisAulas inicial={pendiente} />)
     await act(async () => responderElClaim(preguntar()))

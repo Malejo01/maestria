@@ -270,7 +270,7 @@ test('AR1 · Martín: temario, diagnóstico, seguimiento en vivo, cierre, result
       await expect(resultado.getByText('Lo que ya tenés bien')).toBeVisible()
       await expect(resultado.getByText('Lo que conviene reforzar')).toBeVisible()
       await expect(resultado.getByRole('listitem').filter({ hasText: TEMA_BIEN })).toContainText('Bien')
-      await expect(resultado.getByRole('listitem').filter({ hasText: TEMA_FLOJO })).toContainText('A reforzar')
+      await expect(resultado.getByRole('listitem').filter({ hasText: TEMA_FLOJO })).toContainText('Flojo')
       // Sin nota ni porcentaje: «No es una nota: es por dónde seguir».
       await expect(resultado.getByText('No es una nota: es por dónde seguir.')).toBeVisible()
       const textoDelResultado = await resultado.innerText()

@@ -6,6 +6,7 @@ import type { DecideNombre } from '@/lib/opiniones'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { cursosDisponibles, tieneLa076, tieneLa076ParaLeer } from '@/lib/cursos-institucion-server'
 import { consentimientoDelCursoVigente, cursosActivos } from '@/lib/cursos-institucion'
+import { leerRespuestasDeExamen } from '@/lib/resultados-de-examen-server'
 
 /**
  * BR3 · Lo que toca la base del consentimiento de compartir el progreso (columnas de la migración 071).
@@ -31,7 +32,7 @@ export interface EstadoDelConsentimiento extends Consentimiento {
    * BZ2 · El curso del instituto en el que está la materia (con los cursos disponibles), o null. Si lo hay, `compartir` y `vigente`
    * son el consentimiento hacia la DOCENTE del curso, no el de BR3.
    */
-  curso: { id: number; nombre: string; docente: string; activo: boolean } | null
+  curso: { id: number; nombre: string; docente: string; activo: boolean; /** E11 · La docente del curso además coordina el instituto. */ coordina?: true } | null
   /**
    * BZ2 · La casilla de BR3 («Compartir con tu profe», cuyo destinatario es el admin) no se muestra: la materia está en un curso o
    * viene de un programa asignado a un instituto y los cursos están disponibles (ahí «tu profe» sería el admin). No se oculta si
@@ -56,18 +57,20 @@ export async function leerConsentimiento(userId: string, materiaId: number): Pro
     if (cursosActivos() && (await cursosDisponibles())) {
       const [x] = (await sql`
         SELECT p.institucion_id, t.curso_id, t.consentimiento_version, c.nombre AS curso, COALESCE(NULLIF(TRIM(d.name), ''), 'tu docente') AS docente,
-               (c.id IS NOT NULL AND c.cerrado_el IS NULL AND c.docente_id IS NOT NULL) AS activo
+               (c.id IS NOT NULL AND c.cerrado_el IS NULL AND c.docente_id IS NOT NULL) AS activo,
+               m.rol AS rol_docente
         FROM teacher_programs t
         LEFT JOIN programas_compartidos p ON p.id = t.programa_compartido_id
         LEFT JOIN cursos_institucion c ON c.id = t.curso_id
         LEFT JOIN users d ON d.id = c.docente_id
+        LEFT JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id
         WHERE t.id = ${materiaId} AND t.user_id = ${userId} AND t.personal = TRUE
       `) as Record<string, unknown>[]
       // «En un curso» es `curso_id IS NOT NULL`, aunque la docente ya no exista (cuenta borrada): se puede salir y no hay casilla de BR3.
-      if (x?.curso_id != null) curso = { id: Number(x.curso_id), nombre: String(x.curso ?? ''), docente: String(x.docente), activo: x.activo === true }
+      if (x?.curso_id != null) curso = { id: Number(x.curso_id), nombre: String(x.curso ?? ''), docente: String(x.docente), activo: x.activo === true, ...(x.rol_docente === 'coordinacion' ? { coordina: true as const } : {}) }
       oculta = curso !== null || (x?.institucion_id != null && !vigente)
       // En un curso, el consentimiento es el de la docente y vale solo con la versión actual del texto.
-      if (curso) vigente = curso.activo && consentimientoDelCursoVigente({ ...c, version: typeof x.consentimiento_version === 'string' ? x.consentimiento_version : null })
+      if (curso) vigente = curso.activo && consentimientoDelCursoVigente({ ...c, version: typeof x.consentimiento_version === 'string' ? x.consentimiento_version : null }, curso.coordina)
     }
     return { ...c, deProgramaCompartido: f.programa_compartido_id != null, vigente, curso, ocultaLaCasillaDeBR3: oculta }
   } catch (error) {
@@ -149,6 +152,8 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
     const resultados = ids.length
       ? ((await sql`SELECT program_id, tipo, por_tema, creado_el FROM autodidacta_resultados WHERE program_id = ANY(${ids}) ORDER BY creado_el`) as Record<string, unknown>[])
       : []
+    // COM6a (082): lo que contestó en «¿Cómo te fue?», solo de quienes comparten (los mismos ids). Sin la 082, vacío: sale de `archivada`.
+    const respuestas = await leerRespuestasDeExamen(ids)
     const porMateria = new Map<number, ResultadoCrudo[]>()
     for (const r of resultados) {
       const lista = porMateria.get(Number(r.program_id)) ?? []
@@ -160,6 +165,8 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
       nombre: typeof m.name === 'string' ? m.name : null,
       fechaExamen: fechaDeColumna(m.fecha_examen),
       archivada: m.status === 'archived',
+      // Solo la del turno actual (la fecha del examen de hoy): «no aprobé» de un examen anterior no pisa la fecha nueva.
+      respuestaDeExamen: (respuestas.get(Number(m.id)) ?? []).filter((r) => r.turno === fechaDeColumna(m.fecha_examen)).at(-1)?.resultado ?? null,
       consentimiento: consentimientoDe(m),
       diagnosticos: Number(m.n_diagnosticos ?? 0),
       practicas: Number(m.n_practicas ?? 0),

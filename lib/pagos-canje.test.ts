@@ -1,18 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** BI4 · El canje: un código del 100 % para el pase del alumno no pasa por Mercado Pago. */
-const { sqlMock, buscarCodigo, reservarUso, liberarUso, registrarUso, acreditarPase, captureRouteFailure } = vi.hoisted(() => ({
+const { sqlMock, buscarCodigo, reservarUso, liberarUso, registrarUso, acreditarPase, acreditarPaseHasta, captureRouteFailure } = vi.hoisted(() => ({
   sqlMock: vi.fn(),
   buscarCodigo: vi.fn(),
   reservarUso: vi.fn(),
   liberarUso: vi.fn(),
   registrarUso: vi.fn(),
   acreditarPase: vi.fn(),
+  acreditarPaseHasta: vi.fn(),
   captureRouteFailure: vi.fn(),
 }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/codigos-descuento-server', () => ({ buscarCodigo, reservarUso, liberarUso, registrarUso }))
-vi.mock('@/lib/autodidacta-server', () => ({ acreditarPase }))
+vi.mock('@/lib/autodidacta-server', () => ({ acreditarPase, acreditarPaseHasta, materiaParaElPase: vi.fn(async () => null) }))
 vi.mock('@/lib/planes-server', () => ({ acreditarPlan: vi.fn(), marcarFundadora: vi.fn() }))
 vi.mock('@/lib/referidos-server', () => ({ premiarReferidos: vi.fn(), validarCodigoDeReferido: vi.fn(async () => null) }))
 vi.mock('@/lib/meta-capi-hitos', () => ({ enviarEventoDeHito: vi.fn() }))
@@ -39,11 +40,12 @@ beforeEach(() => {
   buscarCodigo.mockResolvedValue({ codigo: CODIGO, primerUsoDeLaPersona: null })
   reservarUso.mockResolvedValue('nuevo')
   acreditarPase.mockResolvedValue(true)
+  acreditarPaseHasta.mockResolvedValue(true)
   sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...v: unknown[]) => {
     const q = partes.join('?')
     if (q.includes('INSERT INTO pagos')) {
       inserciones.push({ q, v })
-      return [{ id: 77, user_id: 'agus', plan: 'pase_alumno', forma: 'pase', cantidad: 1, monto: 0, codigo_id: 9, detalle: { canje: true, materia: 57 } }]
+      return [{ id: 77, user_id: 'agus', plan: 'pase_alumno', forma: 'pase', cantidad: 1, monto: 0, codigo_id: 9, detalle: JSON.parse(String(v.find((x) => String(x).startsWith('{')))) }]
     }
     if (q.includes('UPDATE pagos')) actualizaciones.push(q)
     if (q.includes("detalle ->> 'canje'")) return previos
@@ -71,7 +73,7 @@ describe('iniciarCheckout · canje', () => {
     expect(inserciones[0].q).toMatch(/,\s*0,\s*\?,\s*\?,\s*'pendiente'/)
     expect(JSON.parse(String(inserciones[0].v[7]))).toMatchObject({ canje: true, materia: 57 })
     // La misma acreditación que el webhook: el pase de esa materia y el uso del código.
-    expect(acreditarPase).toHaveBeenCalledWith('agus', 57)
+    expect(acreditarPaseHasta).toHaveBeenCalledWith('agus', 57, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
     expect(registrarUso).toHaveBeenCalledWith(9, 'agus')
     expect(liberarUso).not.toHaveBeenCalled()
   })
@@ -86,7 +88,7 @@ describe('iniciarCheckout · canje', () => {
     const r = await pedir('INSTITUTO-27')
     expect(r).toEqual({ ok: false, error: 'Ese código ya se usó todas las veces que se podía.' })
     expect(inserciones).toHaveLength(0)
-    expect(acreditarPase).not.toHaveBeenCalled()
+    expect(acreditarPaseHasta).not.toHaveBeenCalled()
   })
 
   it('el tope se valida de nuevo al canjear: un código que ya llegó al tope ni se reserva', async () => {
@@ -99,7 +101,7 @@ describe('iniciarCheckout · canje', () => {
     buscarCodigo.mockResolvedValue({ codigo: { ...CODIGO, aplica: 'particular', forma: 'mensual' }, primerUsoDeLaPersona: null })
     expect(await pedir('SOLO-PARTICULAR')).toEqual({ ok: false, error: 'Ese código no vale para este plan.' })
     expect(reservarUso).not.toHaveBeenCalled()
-    expect(acreditarPase).not.toHaveBeenCalled()
+    expect(acreditarPaseHasta).not.toHaveBeenCalled()
   })
 
   it('con menos del 100 % sigue yendo a Mercado Pago por la diferencia', async () => {
@@ -120,13 +122,13 @@ describe('iniciarCheckout · canje', () => {
   })
 
   it('si algo falla después de reservar un uso nuevo, el uso se devuelve', async () => {
-    acreditarPase.mockRejectedValue(new Error('base caída'))
+    acreditarPaseHasta.mockRejectedValue(new Error('base caída'))
     await expect(pedir('INSTITUTO-27')).rejects.toThrow('base caída')
     expect(liberarUso).toHaveBeenCalledWith(9, 'agus')
   })
 
   it('si acreditar falla: la fila queda cancelada (no huérfana) y se libera el uso', async () => {
-    acreditarPase.mockRejectedValue(new Error('base caída'))
+    acreditarPaseHasta.mockRejectedValue(new Error('base caída'))
     await expect(pedir('INSTITUTO-27')).rejects.toThrow()
     expect(actualizaciones.some((q) => /estado = 'cancelado'/.test(q))).toBe(true)
     expect(actualizaciones.some((q) => /estado = 'aprobado'/.test(q))).toBe(false)
@@ -137,7 +139,7 @@ describe('iniciarCheckout · canje', () => {
     registrarUso.mockRejectedValueOnce(new Error('base caída'))
     const r = await pedir('INSTITUTO-27')
     expect(r).toEqual({ ok: true, url: '/autodidacta/57', pagoId: 77, canje: true })
-    expect(acreditarPase).toHaveBeenCalledWith('agus', 57)
+    expect(acreditarPaseHasta).toHaveBeenCalledWith('agus', 57, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
     expect(captureRouteFailure).toHaveBeenCalledTimes(1)
     expect(actualizaciones.some((q) => /estado = 'cancelado'/.test(q))).toBe(false)
     expect(actualizaciones.some((q) => /estado = 'aprobado'/.test(q))).toBe(true)
@@ -148,7 +150,7 @@ describe('iniciarCheckout · canje', () => {
     reservarUso.mockResolvedValue('ya_estaba')
     previos = [{ id: 70, materia: '57' }]
     expect(await pedir('INSTITUTO-27')).toEqual({ ok: true, url: '/autodidacta/57', pagoId: 70, canje: true })
-    expect(acreditarPase).not.toHaveBeenCalled()
+    expect(acreditarPaseHasta).not.toHaveBeenCalled()
     expect(inserciones).toHaveLength(0)
   })
 
@@ -156,13 +158,13 @@ describe('iniciarCheckout · canje', () => {
     reservarUso.mockResolvedValue('ya_estaba')
     previos = [{ id: 70, materia: '12' }]
     expect(await pedir('INSTITUTO-27')).toEqual({ ok: false, error: 'Ya usaste este código para otra materia. Con el pase seguís en esta.' })
-    expect(acreditarPase).not.toHaveBeenCalled()
+    expect(acreditarPaseHasta).not.toHaveBeenCalled()
     expect(inserciones).toHaveLength(0)
   })
 
   it('si la persona ya había usado el código, el fallo no le saca ese uso', async () => {
     reservarUso.mockResolvedValue('ya_estaba')
-    acreditarPase.mockRejectedValue(new Error('base caída'))
+    acreditarPaseHasta.mockRejectedValue(new Error('base caída'))
     await expect(pedir('INSTITUTO-27')).rejects.toThrow()
     expect(liberarUso).not.toHaveBeenCalled()
   })
@@ -184,7 +186,7 @@ describe('BI7b · sin precio cargado', () => {
     expect(reservarUso).toHaveBeenCalledWith(9, 'agus')
     expect(inserciones[0].v.slice(0, 5)).toEqual(['agus', 'pase_alumno', 'pase', 1, 0])
     expect(inserciones[0].q).toMatch(/,\s*0,\s*\?,\s*\?,\s*'pendiente'/)
-    expect(acreditarPase).toHaveBeenCalledWith('agus', 57)
+    expect(acreditarPaseHasta).toHaveBeenCalledWith('agus', 57, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
   })
   it('código del 50 %: sin canje, como hoy (sin cobro)', async () => {
     buscarCodigo.mockResolvedValue({ codigo: { ...CODIGO, porcentaje: 50 }, primerUsoDeLaPersona: null })
@@ -219,7 +221,7 @@ describe('BI7b · sin precio, lo que no canjea', () => {
       expect(r.codigo).toMatchObject({ ok: false })
       expect(await pedir('INSTITUTO-27')).toMatchObject({ ok: false })
       expect(reservarUso).not.toHaveBeenCalled()
-      expect(acreditarPase).not.toHaveBeenCalled()
+      expect(acreditarPaseHasta).not.toHaveBeenCalled()
     })
   }
   it('el 100 % sin canje deja el cobro en null (precio a confirmar)', async () => {

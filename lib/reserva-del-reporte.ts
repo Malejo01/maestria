@@ -39,6 +39,24 @@ export const RESERVA_DEL_REPORTE = {
 export const MARGEN_LATERAL_DEL_REPORTE = 'sm:pr-14'
 
 /**
+ * COM9b: el botón «Algo no anduvo» lleva este atributo en su raíz. Con el cuestionario a pantalla completa abierto (diálogo
+ * modal) es lo único de afuera que NO queda inerte: el cuestionario es donde más se lo necesita. Decisión conservadora: sigue
+ * usable con mouse, toque y teclado (Tab lo recorre al final de la vuelta de la capa) en vez de quedar oculto.
+ */
+/** Atributo (sin valor) de la raíz de components/feedback-button.tsx. */
+export const ATRIBUTO_DEL_REPORTE = 'data-reporte-de-problema'
+/** COM9g: atributo (sin valor) de la capa del cuestionario (components/quiz-overlay.tsx): con ella abierta, el panel del reporte pasa a ser el diálogo modal de arriba. */
+export const ATRIBUTO_DE_LA_CAPA = 'data-capa-del-cuestionario'
+export const REPORTE_FUERA_DEL_FONDO = `[${ATRIBUTO_DEL_REPORTE}]`
+
+/**
+ * COM9b: a 390 px el botón flotante (44 px, a `right-4`) pasaba por encima de las últimas letras de un párrafo largo (la
+ * descripción del «Trabajo práctico», el subtítulo del resultado). El párrafo deja libre ese borde, solo en pantallas chicas:
+ *   derecha 1rem + botón 2.75rem + aire 0.5rem − margen del contenido (px-4) 1rem = 3.25rem → `pr-[3.25rem]`.
+ */
+export const MARGEN_LATERAL_EN_CELULAR = 'pr-[3.25rem] sm:pr-0'
+
+/**
  * EQB9.9 · A 390 px el botón (separación 0.5rem + 2.75rem de ancho) tapaba el final de los renglones de una tarjeta con texto corrido.
  * Un bloque de texto en el celular deja ese lado libre: offset derecho 1rem (`right-4`, `DERECHA_DEL_REPORTE`) + 2.75 de ancho + 0.5 de aire − 1 del margen del contenido (`px-4`) = 3.25rem → `pr-13`.
  * Desde `sm` el botón ya no pisa el texto de esas tarjetas, así que vuelve a 0.

@@ -559,3 +559,28 @@ describe('BW2 · la numérica solo con unidades cuantitativas', () => {
     expect(numericaDisponible('matematica', [])).toBe(false)
   })
 })
+
+import { pilotoVigente, fechaDelPilotoIlegible } from '@/lib/autodidacta'
+
+describe('COM4a · pilotoVigente', () => {
+  const VAR = 'MAESTRIA_PILOTO_GRATIS_HASTA'
+  it('sin la variable el piloto sigue (C276)', () => {
+    expect(pilotoVigente({}, new Date('2030-01-01T12:00:00Z'))).toBe(true)
+    expect(pilotoVigente({ [VAR]: '' }, new Date('2030-01-01T12:00:00Z'))).toBe(true)
+  })
+  it('con la fecha: vale hasta las 23:59 argentinas de ese día y deja de valer a las 00:01 del siguiente', () => {
+    const env = { [VAR]: '2027-03-12' }
+    expect(pilotoVigente(env, new Date('2027-03-13T02:59:00Z'))).toBe(true) // 12/3 23:59 AR
+    expect(pilotoVigente(env, new Date('2027-03-13T03:01:00Z'))).toBe(false) // 13/3 00:01 AR
+    expect(pilotoVigente(env, new Date('2027-01-05T12:00:00Z'))).toBe(true)
+  })
+  it('una fecha que no existe o no se entiende deja el piloto vigente, y se la reconoce como ilegible', () => {
+    const hoy = new Date('2030-01-01T12:00:00Z')
+    expect(pilotoVigente({ [VAR]: '2027-02-30' }, hoy)).toBe(true)
+    expect(pilotoVigente({ [VAR]: 'mañana' }, hoy)).toBe(true)
+    expect(fechaDelPilotoIlegible({ [VAR]: '2027-02-30' })).toBe(true)
+    expect(fechaDelPilotoIlegible({ [VAR]: 'mañana' })).toBe(true)
+    expect(fechaDelPilotoIlegible({ [VAR]: '2027-03-12' })).toBe(false)
+    expect(fechaDelPilotoIlegible({})).toBe(false)
+  })
+})

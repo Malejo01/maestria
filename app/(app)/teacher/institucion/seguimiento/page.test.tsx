@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   miInstitucion: vi.fn(),
   portal: vi.fn(),
   materias: vi.fn(),
+  captura: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
@@ -18,12 +19,30 @@ vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer, get
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion }))
 vi.mock('@/lib/portal-institucion', () => ({ portalGlobalActivo: m.portal }))
 vi.mock('@/lib/portal-institucion-server', () => ({ materiasDelInstitutoParaEjemplo: m.materias }))
-vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('next/navigation', () => ({ notFound: m.notFound, useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }) }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
+vi.mock('next/navigation', () => ({ notFound: m.notFound, unstable_rethrow: (e: unknown) => { if (e instanceof Error && e.message === 'NEXT_NOT_FOUND') throw e }, useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }) }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children?: unknown }) => <a href={href} {...r}>{children as never}</a> }))
 
+// `cache` de React solo memoiza dentro de un pedido de servidor: acá se simula uno por prueba.
+const memorias = vi.hoisted(() => [] as Map<unknown, unknown>[])
+vi.mock('react', async (orig) => {
+  const real = await orig<typeof import('react')>()
+  return {
+    ...real,
+    cache: <F extends (...a: never[]) => unknown>(fn: F): F => {
+      const memo = new Map<unknown, unknown>()
+      memorias.push(memo)
+      return ((...a: never[]) => {
+        if (!memo.has(a[0])) memo.set(a[0], fn(...a))
+        return memo.get(a[0])
+      }) as F
+    },
+  }
+})
+
 import { renderToStaticMarkup } from 'react-dom/server'
-import Pagina from './page'
+import Pagina, { generateMetadata } from './page'
+import { SEGUIMIENTO_CURSO, TITULOS } from '@/lib/textos'
 
 const VISTA = { cursoId: 4, curso: 'A', programa: 'P', comparten: 0, alumnos: [] }
 const props = (q: Record<string, string> = {}) => ({ searchParams: Promise.resolve(q) })
@@ -32,6 +51,7 @@ const alumno = (id: number, nombre: string) => ({ materiaId: id, nombre, practic
 
 beforeEach(() => {
   vi.clearAllMocks()
+  memorias.forEach((x) => x.clear())
   m.disponibles.mockResolvedValue(true)
   m.getAdminViewer.mockResolvedValue(null)
   m.getTeacherViewer.mockResolvedValue({ id: 'doc-1' })
@@ -106,10 +126,54 @@ describe('/teacher/institucion/seguimiento (BZ3)', () => {
     expect(esReal(await Pagina(props()))).toBe(false)
   })
 
+  it('E11: la coordinación que da clases ve SU curso con ?curso=, y sin él sigue el ejemplo', async () => {
+    m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect(esReal(await Pagina(props({ curso: '4' })))).toBe(true)
+    expect(m.leer).toHaveBeenCalledWith('doc-1', 4)
+    m.leer.mockClear()
+    expect(esReal(await Pagina(props()))).toBe(false)
+    expect(m.leer).not.toHaveBeenCalled()
+  })
+
   it('sin las llaves: como hoy (ni mira los cursos); una docente sin rol de coordinación, 404', async () => {
     m.disponibles.mockResolvedValue(false)
     await expect(Pagina(props())).rejects.toThrow('NEXT_NOT_FOUND')
     expect(m.cursos).not.toHaveBeenCalled()
     expect(m.leer).not.toHaveBeenCalled()
+  })
+
+  it('DE4: el título sigue a la vista (docente: el del h1; admin y coordinación: el de ejemplo)', async () => {
+    expect((await generateMetadata(props())).title).toBe(SEGUIMIENTO_CURSO.titulo)
+    // Cada generateMetadata de abajo es un pedido nuevo.
+    memorias.forEach((x) => x.clear())
+    m.getAdminViewer.mockResolvedValue({ id: 'admin' })
+    expect((await generateMetadata(props())).title).toBe(TITULOS.seguimientoEjemplo)
+    memorias.forEach((x) => x.clear())
+    m.getAdminViewer.mockResolvedValue(null)
+    m.cursos.mockResolvedValue([])
+    m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect((await generateMetadata(props())).title).toBe(TITULOS.seguimientoEjemplo)
+  })
+
+  it('DE4: la página y generateMetadata leen los cursos una sola vez por pedido', async () => {
+    const q = props()
+    await generateMetadata(q)
+    await Pagina(q)
+    expect(m.cursos).toHaveBeenCalledTimes(1)
+    expect(m.leer).toHaveBeenCalledTimes(1)
+  })
+
+  it('DE4: si la base falla en la metadata: título de ejemplo y un registro', async () => {
+    const error = new Error('base caída')
+    m.cursos.mockRejectedValue(error)
+    expect((await generateMetadata(props())).title).toBe(TITULOS.seguimientoEjemplo)
+    expect(m.captura).toHaveBeenCalledTimes(1)
+    expect(m.captura).toHaveBeenCalledWith(error, expect.objectContaining({ operation: 'titulo' }))
+  })
+
+  it('DE4: si cursosReales da notFound en la metadata, sigue lanzando (404)', async () => {
+    m.leer.mockResolvedValue(null)
+    await expect(generateMetadata(props({ curso: '99' }))).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(m.captura).not.toHaveBeenCalled()
   })
 })

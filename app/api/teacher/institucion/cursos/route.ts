@@ -5,6 +5,7 @@ import { LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS } from '@/lib/cursos-
 import { crearCurso, cursosDeLaDocente, cursosDisponibles, programasParaCurso } from '@/lib/cursos-institucion-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { esIdDeLaBase } from '@/lib/id-valido'
+import { puedeDarCursos } from '@/lib/instituciones'
 import { miInstitucion } from '@/lib/instituciones-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { CURSOS_INSTITUTO as T, INSTITUCION } from '@/lib/textos'
@@ -19,7 +20,7 @@ const Cuerpo = z.object({ nombre: z.string().trim().min(1).max(LARGO_MAXIMO_NOMB
 /**
  * BZ2 · GET /api/teacher/institucion/cursos — los cursos abiertos de la docente y los programas sobre los que puede abrir uno.
  * Sin quién se sumó: eso lo ve solo quien comparte, en el seguimiento (BZ3).
- * Sin las dos variables o sin la 076: 404. Quien no es docente del instituto: 404.
+ * Sin las dos variables o sin la 076: 404. Quien no integra un instituto: 404 (la coordinación que da clases sí entra, E11).
  */
 export async function GET() {
   if (!(await cursosDisponibles())) return noEncontrado()
@@ -27,7 +28,7 @@ export async function GET() {
   if (!teacher) return NextResponse.json({ error: INSTITUCION.errores.noAutorizado }, { status: 401 })
   try {
     const mia = await miInstitucion(teacher.id)
-    if (!mia || mia.rol !== 'docente') return noEncontrado()
+    if (!mia || !puedeDarCursos(mia.rol)) return noEncontrado()
     const [cursos, programas] = await Promise.all([cursosDeLaDocente(teacher.id), programasParaCurso(teacher.id)])
     return NextResponse.json({ cursos, programas })
   } catch (error) {
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
   if (!leido.success) return NextResponse.json({ error: T.docente.crear.errorNombre }, { status: 400 })
   try {
     const mia = await miInstitucion(teacher.id)
-    if (!mia || mia.rol !== 'docente') return noEncontrado()
+    if (!mia || !puedeDarCursos(mia.rol)) return noEncontrado()
     const r = await crearCurso(teacher.id, mia.id, leido.data.programaId, leido.data.nombre)
     if (!r.ok) {
       if (r.motivo === 'tope') return NextResponse.json({ error: T.docente.crear.tope(MAX_CURSOS_ABIERTOS) }, { status: 409 })

@@ -5,6 +5,8 @@ const m = vi.hoisted(() => ({
   viewer: { actual: { id: 'agus', isGuest: false } as { id: string; isGuest: boolean } | null },
   materia: { actual: null as unknown },
   quedan: { actual: 2 as number | null },
+  // COM5: el básico mensual en el acceso de la materia (con el tope prendido).
+  basico: { actual: false },
   guardarResultado: vi.fn(async () => true),
   registrarUso: vi.fn(async () => undefined),
   guardAiCall: vi.fn(),
@@ -28,7 +30,7 @@ vi.mock('@/lib/portal-materia-server', () => ({
   viewerParaMateriaDe: async (v: { isGuest: boolean } | null) => (!v ? null : !v.isGuest ? { viewer: v, portal: null } : m.delPortal.actual ? { viewer: v, portal: m.delPortal.actual } : null),
 }))
 vi.mock('@/lib/autodidacta-server', () => ({
-  leerMateriaPersonal: async () => (m.materia.actual ? { ...(m.materia.actual as object), acceso: { pase: null, quedan: { diagnostico: null, practica: m.quedan.actual, simulacro: 0 } } } : null),
+  leerMateriaPersonal: async () => (m.materia.actual ? { ...(m.materia.actual as object), acceso: { pase: null, quedan: { diagnostico: null, practica: m.quedan.actual, simulacro: 0 }, ...(m.basico.actual ? { basico: { renuevaEl: '2027-02-01', cupo: { diagnostico: 1, practica: 4 } } } : {}) } } : null),
   guardarResultado: m.guardarResultado,
   registrarUso: m.registrarUso,
 }))
@@ -64,6 +66,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   m.viewer.actual = { id: 'agus', isGuest: false }
   m.quedan.actual = 2
+  m.basico.actual = false
   m.delPortal.actual = null
   m.entregadas.clear()
   m.sinTabla.actual = false
@@ -345,5 +348,30 @@ describe('corregir', () => {
   })
   it('un pedido sin acción, 400', async () => {
     expect((await POST(pedir({ accion: 'otra' }), conId('7'))).status).toBe(400)
+  })
+})
+
+describe('COM5 · el trabajo práctico y el tope del básico', () => {
+  it('3 · una cuenta con cupo hace el TP aunque el tope esté prendido (para revisar con Mauro)', async () => {
+    m.basico.actual = true
+    m.quedan.actual = 3
+    const res = await POST(pedir({ accion: 'generar', temas: ['Fracciones'] }), conId('7'))
+    expect(res.status).toBe(200)
+    expect(m.registrarUso).toHaveBeenCalledWith('agus', 7, 'practica')
+  })
+  it('3 · el invitado del portal no hace el TP con el tope prendido: 402 con motivo, sin IA ni uso', async () => {
+    m.basico.actual = true
+    m.viewer.actual = { id: 'inv-1', isGuest: true }
+    m.delPortal.actual = { slug: 'instituto-demo', nombre: 'Instituto Demo' }
+    const res = await POST(pedir({ accion: 'generar', temas: ['fracciones'] }), conId('7'))
+    expect(res.status).toBe(402)
+    expect(await res.json()).toMatchObject({ motivo: 'tope_basico', renuevaEl: '2027-02-01' })
+    expect(m.guardAiCall).not.toHaveBeenCalled()
+    expect(m.registrarUso).not.toHaveBeenCalled()
+  })
+  it('3 · sin el tope (sin básico en el acceso), el TP pasa como siempre', async () => {
+    const res = await POST(pedir({ accion: 'generar', temas: ['Fracciones'] }), conId('7'))
+    expect(res.status).toBe(200)
+    expect(m.registrarUso).toHaveBeenCalledWith('agus', 7, 'practica')
   })
 })

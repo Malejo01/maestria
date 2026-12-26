@@ -25,10 +25,10 @@ const fila = {
 const datos = { alumnos: [fila], quitados: [], sugerencia: null, resumen: { temaFlojo: null, tareasEntregadas: 0 }, materias: [{ id: 31, nombre: 'Lengua', nivel: 'Secundario', grado: '2do Año' }] }
 
 describe('MisAlumnos · nivel por tema (EQB15.3)', () => {
-  it('se lee «Dominado: …» y «Flojo: …», una sola vez cada uno', async () => {
+  it('se lee «Bien: …» y «Flojo: …», una sola vez cada uno', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
     const { container } = render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
-    const dominado = await screen.findByText('Dominado: Gramática básica')
+    const dominado = await screen.findByText('Bien: Gramática básica')
     const flojo = screen.getByText('Flojo: El cuento')
     for (const chip of [dominado, flojo]) expect(chip.closest('.sr-only')).toBeNull()
     // El estado no se repite en texto oculto.

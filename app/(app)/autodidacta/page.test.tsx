@@ -638,6 +638,10 @@ describe('/autodidacta · CQ2 · el tope de 5 materias', () => {
   it('CQ7c: el texto del tope dice que no se pueden borrar y que las archivadas cuentan', () => {
     expect(AUTODIDACTA.topeDeMaterias).toBe('Llegaste a 5 materias, el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.')
   })
+  it('COM9c: con más materias que el tope dice «7 materias», sin «de 5»', () => {
+    expect(AUTODIDACTA.contadorDeMaterias(7)).toBe('7 materias')
+    expect(AUTODIDACTA.contadorDeMaterias(5)).toBe('5 de 5 materias')
+  })
   it('CQ7c: «N de 5 materias» aparece desde la 4.ª y cuenta las archivadas; con 3 no aparece', async () => {
     const m = (id: number) => ({ id, nombre: `M${id}`, fechaExamen: null, temas: 3 })
     estadoDeLaLista = { disponible: true, materias: [m(1), m(2), m(3)], archivadas: [m(4)] }

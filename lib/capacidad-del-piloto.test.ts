@@ -102,6 +102,13 @@ describe('topes del código (importados, no copiados)', () => {
     expect(topesDelCodigo().pozoInvitadosUsd).toBe(DEFAULT_GUEST_DAILY_BUDGET_USD)
   })
 
+  it('COM1a · con los topes del código, el escenario B (90 × 2) no corta la IP y no deja a nadie afuera', () => {
+    const [, b] = escenariosDelPiloto(COSTOS, topesDelCodigo(6))
+    expect(b.invitados).toBe(90)
+    expect(b.cortaLaIp).toBe(false)
+    expect(b.invitadosQueQuedanAfuera).toBe(0)
+  })
+
   it('escenariosDelPiloto devuelve los tres escenarios del documento', () => {
     const r = escenariosDelPiloto(COSTOS, topesDelCodigo(6))
     expect(r.map((e) => e.nombre)).toHaveLength(3)
@@ -148,15 +155,21 @@ describe('CY3 · los topes de los links', () => {
   const original = real.getMockImplementation()! as typeof reglaDeTope
   afterEach(() => { real.mockImplementation(original) })
 
-  it('el tope del link se lee de la regla del código: 60 por hora, por IP', () => {
+  const conTopeDelLink = (max: number) => real.mockImplementation((metodo: string, ruta: string, conCuenta: boolean) => {
+    const regla = original(metodo, ruta, conCuenta)
+    return regla && regla.grupo === 'link-de-curso' ? { ...regla, max } : regla
+  })
+
+  it('el tope del link se lee de la regla del código: 200 por hora, por IP', () => {
     const [e] = escenariosDeLosLinks([{ alumnas: 1, cursos: 1, vistasPorAlumna: 1, vistasDeLaDocente: 0 }])
     expect(e.tope.grupo).toBe('link-de-curso')
-    expect(e.tope.max).toBe(60)
+    expect(e.tope.max).toBe(200)
     expect(e.tope.ventanaMs).toBe(60 * 60 * 1000)
   })
 
   it('un curso de 30, 2 vistas cada una y 1 de la docente: el corte llega en la vista 61 y queda afuera 1 alumna en su vuelta', () => {
-    // 30 × 2 + 1 = 61 vistas contra 60. Sobra 1 (la 61, la vuelta de Google de la última). La primera vez entran todas: 1 + 30 = 31 <= 60.
+    // 30 × 2 + 1 = 61 vistas contra 60 (el tope de antes de COM1b, fijado acá para conservar la cuenta). Sobra 1 (la 61, la vuelta de Google de la última). La primera vez entran todas: 1 + 30 = 31 <= 60.
+    conTopeDelLink(60)
     const [e] = escenariosDeLosLinks([{ alumnas: 30, cursos: 1, vistasPorAlumna: 2, vistasDeLaDocente: 1 }])
     expect(e.vistasEnLaHora).toBe(61)
     expect(e.vistasDeMas).toBe(1)
@@ -166,6 +179,7 @@ describe('CY3 · los topes de los links', () => {
   })
 
   it('dos cursos de 30 detrás de una IP: 60 alumnas afuera, 2 sin ver el link ni la primera vez', () => {
+    conTopeDelLink(60) // el tope de antes de COM1b, fijado acá para conservar la cuenta
     // 60 alumnas × 2 + 2 docentes × 1 = 122 vistas; sobran 62. Las últimas 62 son de 60 alumnas distintas (hay 60): afuera 60.
     // Primera vez: 2 + 60 = 62 contra 60: 2 alumnas no lo ven ni la primera vez.
     const [e] = escenariosDeLosLinks([{ alumnas: 30, cursos: 2, vistasPorAlumna: 2, vistasDeLaDocente: 1 }])
@@ -173,6 +187,21 @@ describe('CY3 · los topes de los links', () => {
     expect(e.vistasDeMas).toBe(62)
     expect(e.alumnasAfuera).toBe(60)
     expect(e.alumnasSinLaPrimeraVista).toBe(2)
+  })
+
+  it('COM1b · un curso de 90, 2 vistas cada una y 1 de la docente: 181 vistas contra 200, no queda nadie afuera', () => {
+    const [e] = escenariosDeLosLinks([{ alumnas: 90, cursos: 1, vistasPorAlumna: 2, vistasDeLaDocente: 1 }])
+    expect(e.vistasEnLaHora).toBe(181)
+    expect(e.vistaDelCorte).toBeNull()
+    expect(e.alumnasAfuera).toBe(0)
+  })
+
+  it('COM1b · mutación: con el tope en 199 el curso de 90 no deja a nadie afuera; con 180, deja a 1', () => {
+    const entrada = { alumnas: 90, cursos: 1, vistasPorAlumna: 2, vistasDeLaDocente: 1 }
+    conTopeDelLink(199)
+    expect(escenariosDeLosLinks([entrada])[0].alumnasAfuera).toBe(0)
+    conTopeDelLink(180)
+    expect(escenariosDeLosLinks([entrada])[0].alumnasAfuera).toBe(1)
   })
 
   it('sin pasarse del tope, no hay corte', () => {
@@ -284,7 +313,7 @@ describe('CY3 · los topes de los links', () => {
 
   it('los escenarios del documento salen de la función', () => {
     const { links, escrituras } = escenariosDeLosLinksDelPiloto()
-    expect(links.map((l) => l.alumnasAfuera)).toEqual([1, 60])
+    expect(links.map((l) => l.alumnasAfuera)).toEqual([0, 0, 0])
     expect(escrituras.map((e) => e.practicasQueNoEntran)).toEqual([0, 3, 0])
   })
 })

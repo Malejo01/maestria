@@ -405,7 +405,7 @@ describe('ShareQuizDialog · LS412: intentos inválidos', () => {
     const ids = (campo.getAttribute('aria-describedby') ?? '').split(' ')
     expect(ids.length).toBe(2)
     expect(document.getElementById(ids[1])?.textContent).toBe('Tiene que ser un número mayor que cero.')
-    expect(document.activeElement).toBe(campo)
+    await waitFor(() => expect(document.activeElement).toBe(campo))
     expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST' && String(init && (init as RequestInit).body).includes('maxAttempts'))).toBe(false)
     fireEvent.change(campo, { target: { value: '2' } })
     expect(campo.getAttribute('aria-invalid')).toBeNull()

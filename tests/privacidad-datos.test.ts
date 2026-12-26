@@ -50,6 +50,8 @@ const MUEVE_EL_CLAIM = [
   'diagnosticos',
   'classroom_assignment_alumnos', // LS290
   'trabajos_entregados', // CQ3: el invitado del portal entrega su TP; lo mueven destinatario-server y links-personales-server
+  'banco_programa_servidas', // COM2e: lo que le salió del banco del programa viaja con ella (destinatario-server y links-personales-server)
+  'resultados_de_examen', // COM6a: las respuestas de «¿Cómo te fue?» viajan con la materia (destinatario-server y links-personales-server)
 ]
 
 /** Un invitado no escribe ahí: hace falta una cuenta (docente, pago, mails, autodidacta, institución...). */
@@ -62,6 +64,8 @@ const SOLO_CON_CUENTA = [
   'topic_mastery', // AM12: ya no se usa
   'ai_generation_log', // ninguna ruta escribe hoy en ella
   'users', // claimed_by_user_id: es la marca del propio claim
+  'banco_programa_lotes', // COM2a: pedido_por es el admin que arma el banco
+  'pases_del_instituto', // COM4b: lo escribe el cobro (webhook) de una cuenta; un invitado no paga
 ]
 
 /**
@@ -71,6 +75,7 @@ const SOLO_CON_CUENTA = [
 const QUEDA_CON_EL_INVITADO = [
   'respuestas_reveladas', 'pistas_en_tareas', 'progreso_en_vivo', 'practicas_extra', 'avisos_lectura',
   'avisos_guardados', 'diagnostico_resultados_impresos',
+  'avisos_de_pedido', // COM8a: lo escribe el invitado del portal al pedir una materia; el email se borra al mandar el aviso, y la fila sigue la suerte del invitado
 ]
 
 describe('LS290 · cada tabla de una persona está clasificada frente al claim del invitado', () => {

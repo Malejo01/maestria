@@ -69,6 +69,8 @@ for (const ancho of [390, 1280]) {
 
       const volver = contenido(page).getByRole('link', { name: T.irAlInicio })
       await expect(volver).toHaveAttribute('href', `/i/${SLUG}`)
+      // DD6 · Es el botón principal (44 px de área táctil), no una línea de texto suelta.
+      expect((await volver.boundingBox())?.height ?? 0, 'el área táctil de «Ir al inicio»').toBeGreaterThanOrEqual(44)
       await volver.click()
       await page.waitForURL((u) => u.pathname === `/i/${SLUG}`)
       await expect(contenido(page).getByRole('heading', { level: 1, name: 'Instituto Demo' })).toBeVisible()

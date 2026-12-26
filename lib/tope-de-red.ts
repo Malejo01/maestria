@@ -11,12 +11,18 @@ import { ERRORES } from '@/lib/textos'
  *  - Lo común: 20 s. Alcanza de sobra para leer o guardar, aun con 3G.
  *  - Lo que usa IA o sube un archivo (generar, explicar, leer un programa, corregir): 130 s, un poco más que el `maxDuration` de
  *    120 s del servidor, para que, si el servidor corta, el mensaje sea el suyo y no el del navegador.
+ *  - COM2g · Armar un lote del banco de un programa (solo el admin): 310 s, un poco más que su `maxDuration` de 300 s. Con 130 s el
+ *    navegador cortaba un lote que el servidor seguía armando.
  *
  * El tope corre hasta que llegan los encabezados de la respuesta. Una respuesta que llega en pedazos (la generación en vivo)
  * sigue su camino: su cuerpo no se corta por tiempo.
  */
 export const TOPE_CORTO_MS = 20_000
 export const TOPE_LARGO_MS = 130_000
+export const TOPE_DEL_LOTE_MS = 310_000
+
+/** COM2g · `POST /api/admin/programas/[clave]/banco` corre hasta 300 s (`maxDuration`): su tope es más largo que el largo. */
+const RUTAS_DE_LOTE: RegExp[] = [/^\/api\/admin\/programas\/[^/]+\/banco(\/|$)/]
 
 /** Rutas propias que usan IA, o leen y suben archivos, y por eso tardan. Se compara con el `pathname`. */
 const RUTAS_LARGAS: RegExp[] = [
@@ -44,6 +50,7 @@ const RUTAS_LARGAS: RegExp[] = [
 ]
 
 export function topeDeTiempoParaRuta(ruta: string): number {
+  if (RUTAS_DE_LOTE.some((r) => r.test(ruta))) return TOPE_DEL_LOTE_MS
   return RUTAS_LARGAS.some((r) => r.test(ruta)) ? TOPE_LARGO_MS : TOPE_CORTO_MS
 }
 

@@ -25,10 +25,10 @@ const ID_DE_LA_CASILLA = 'compartir-con-docente-casilla'
 /** El `id` de «Para empezar» en la página de la materia. */
 const ID_PARA_EMPEZAR = 'para-empezar'
 
-type Curso = { nombre: string; docente: string; compartir: boolean; activo: boolean }
+type Curso = { nombre: string; docente: string; compartir: boolean; activo: boolean; coordina?: true }
 
 /** Lo que dice la lectura (la ruta o el servidor) pasado al estado de la tarjeta; sin curso (o sin la lectura), null. */
-function deLaLectura(r: { curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso }) {
+function deLaLectura(r: { curso: { nombre: string; docente: string; activo?: boolean; coordina?: true } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso }) {
   if (!r.curso) return null
   const activo = r.curso.activo !== false
   return {
@@ -173,7 +173,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
   }
 
   // BZ5 (P2-8): el MISMO texto del consentimiento, en dos párrafos; el segundo («No ve tus respuestas…») en `nota`.
-  const [parteUno, parteDos] = curso ? partirElConsentimiento(T.texto(curso.docente, curso.nombre)) : ['', '']
+  const [parteUno, parteDos] = curso ? partirElConsentimiento((curso.coordina ? T.textoSiCoordina : T.texto)(curso.docente, curso.nombre)) : ['', '']
 
   /** CH2 · La fila que vería la docente (la misma función que su seguimiento). Sin compartir va a la vista, antes de la casilla; compartiendo, plegada. */
   function vista(fila: AlumnoDelCurso, compartiendo: boolean, conTitulo: boolean): ReactNode {

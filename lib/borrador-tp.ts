@@ -1,4 +1,5 @@
 import { VIGENCIA_DE_LA_FIRMA_MS, type Consigna } from './trabajo-practico'
+import { borrarFotosDeCookie } from './autodidacta-progreso'
 
 /**
  * BW5 · El borrador del trabajo práctico, en el navegador (no hay tabla de borradores).
@@ -66,8 +67,14 @@ export function leerBorrador(almacen: Pick<Storage, 'getItem'> | null, clave: st
 /**
  * DA2 · Borra todos los borradores del TP de este navegador (y solo ellos). El borrador no lleva id de persona: en una compu
  * compartida, «No soy…» y cerrar sesión no pueden dejar lo que escribió la persona anterior.
+ * P3-18: tampoco las cookies `maestria_foto_*`, la copia de cómo iba en cada tema que usa «Qué cambió».
  */
 export function borrarBorradoresDelNavegador(almacen?: Pick<Storage, 'length' | 'key' | 'removeItem'> | null): void {
+  try {
+    if (typeof document !== 'undefined') borrarFotosDeCookie(document)
+  } catch {
+    // Sin cookies (marco aislado) no hay nada que borrar.
+  }
   try {
     const a = almacen === undefined ? (typeof window === 'undefined' ? null : window.localStorage) : almacen
     if (!a) return

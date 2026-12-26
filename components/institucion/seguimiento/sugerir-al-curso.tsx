@@ -110,6 +110,7 @@ export function SugerirAlCurso({
     setEditando(false)
     setVinoPrecargado(false)
     setAviso(T.guardada)
+    pedirFoco.current = 'cambiar'
     setDesplegado(true)
   }
 
@@ -178,6 +179,7 @@ export function SugerirAlCurso({
     setElegidos(new Set(guardados))
     setError(null)
     setAviso('')
+    pedirFoco.current = 'formulario'
     setEditando(true)
   }
 
@@ -240,7 +242,7 @@ export function SugerirAlCurso({
                       <label key={t.id} className="flex min-h-11 cursor-pointer items-center gap-3">
                         <input
                           type="checkbox"
-                          className="size-5 shrink-0 accent-[var(--accion)]"
+                          className="size-6 shrink-0 accent-[var(--accion)]"
                           checked={marcado}
                           disabled={ocupado || (lleno && !marcado)}
                           onChange={() => alternar(t.id)}
@@ -259,7 +261,10 @@ export function SugerirAlCurso({
               {ocupado ? T.guardando : T.sugerir}
             </Boton>
             {actual && (
-              <Boton variante="terciario" disabled={ocupado} onClick={() => setEditando(false)}>{T.cancelar}</Boton>
+              <Boton variante="terciario" disabled={ocupado} onClick={() => {
+              pedirFoco.current = 'cambiar'
+              setEditando(false)
+            }}>{T.cancelar}</Boton>
             )}
           </div>
         </div>

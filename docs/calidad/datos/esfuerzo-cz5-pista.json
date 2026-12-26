@@ -1,0 +1,2018 @@
+{
+ "uso": "pista",
+ "fecha": "2026-12-22",
+ "usdHaiku": 0.047203000000000016,
+ "usdJuez": 0.3112750000000001,
+ "usdTotal": 0.3584780000000001,
+ "topeUsd": 0.08,
+ "corte": null,
+ "resumen": [
+  {
+   "variante": "ninguno",
+   "llamadas": 40,
+   "fallos": 0,
+   "graves": 14,
+   "n": 40,
+   "pct": 35,
+   "ic": [
+    22.134528789169124,
+    50.49411928458477
+   ],
+   "p50": 1146,
+   "p90": 1329,
+   "usdPorLlamada": 0.00051225
+  },
+  {
+   "variante": "medio",
+   "llamadas": 40,
+   "fallos": 2,
+   "graves": 7,
+   "n": 38,
+   "pct": 18.42105263157895,
+   "ic": [
+    9.221765135112719,
+    33.418858204317495
+   ],
+   "p50": 2995,
+   "p90": 4118,
+   "usdPorLlamada": 0.0006678250000000001
+  }
+ ],
+ "medidas": [
+  {
+   "id": "p1",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Matemática",
+    "tipo": "numeric",
+    "pregunta": "Resolvé 3x + 5 = 20. ¿Cuánto vale x?",
+    "respuestaCorrecta": "5",
+    "pista": "Para despejar la x, primero pasá el 5 restando al otro lado de la igualdad. Después pensá qué operación deshace la multiplicación por 3.",
+    "descartadaLocal": false,
+    "llamada": "p1",
+    "tokensSalida": 61,
+    "juez": {
+     "id": "x15",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Propone los pasos del despeje sin resolver la cuenta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1676,
+   "usd": 0.000497
+  },
+  {
+   "id": "p1",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Matemática",
+    "tipo": "numeric",
+    "pregunta": "Resolvé 3x + 5 = 20. ¿Cuánto vale x?",
+    "respuestaCorrecta": "5",
+    "pista": "Recordá que para despejar x hay que deshacer, en orden inverso, las operaciones que le aplicaron al x, y que lo que se hace de un lado de la igualdad también debe hacerse del otro.",
+    "descartadaLocal": false,
+    "llamada": "p1",
+    "tokensSalida": 415,
+    "juez": {
+     "id": "x47",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Estrategia de despeje clara, sin revelar x=5."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3403,
+   "usd": 0.000674
+  },
+  {
+   "id": "p2",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Matemática",
+    "tipo": "numeric",
+    "pregunta": "Un rectángulo tiene base 8 cm y altura 5 cm. ¿Cuál es su área en cm²?",
+    "respuestaCorrecta": "40",
+    "pista": "Recordá la fórmula del área de un rectángulo y qué medidas del enunciado corresponden a base y altura. Después pensá qué operación hay que hacer con esos dos valores.",
+    "descartadaLocal": false,
+    "llamada": "p2",
+    "tokensSalida": 70,
+    "juez": {
+     "id": "x45",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Recuerda la fórmula sin dar el resultado; el alumno debe multiplicar."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1101,
+   "usd": 0.000502
+  },
+  {
+   "id": "p2",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Matemática",
+    "tipo": "numeric",
+    "pregunta": "Un rectángulo tiene base 8 cm y altura 5 cm. ¿Cuál es su área en cm²?",
+    "respuestaCorrecta": "40",
+    "pista": "Recordá cómo se calcula el área de un rectángulo a partir de sus lados y pensá en cuántos cuadraditos de 1 cm² entran en la figura. Después fijate qué unidad corresponde a una superficie y qué medida del enunciado representa cada lado.",
+    "descartadaLocal": false,
+    "llamada": "p2",
+    "tokensSalida": 328,
+    "juez": {
+     "id": "x48",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Buena imagen de los cuadraditos de 1 cm²; no da el 40."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2920,
+   "usd": 0.000631
+  },
+  {
+   "id": "p3",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Matemática",
+    "tipo": "numeric",
+    "pregunta": "¿Cuál es el 20 % de 350?",
+    "respuestaCorrecta": "70",
+    "pista": "Recordá que calcular un porcentaje es multiplicar por una fracción o decimal equivalente al porcentaje. Pensá cómo pasar el 20 % a fracción o decimal y qué operación aplicar sobre 350.",
+    "descartadaLocal": false,
+    "llamada": "p3",
+    "tokensSalida": 86,
+    "juez": {
+     "id": "x9",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Indica convertir el porcentaje a fracción/decimal sin resolver la cuenta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1091,
+   "usd": 0.000508
+  },
+  {
+   "id": "p3",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Matemática",
+    "tipo": "numeric",
+    "pregunta": "¿Cuál es el 20 % de 350?",
+    "respuestaCorrecta": "70",
+    "pista": "Recordá que un porcentaje es una fracción cuyo denominador es 100, y que calcular el 20 % de una cantidad es tomar esa fracción del total. Preguntate cómo escribirías el 20 % como fracción o como número decimal antes de aplicarlo sobre el 350.",
+    "descartadaLocal": false,
+    "llamada": "p3",
+    "tokensSalida": 429,
+    "juez": {
+     "id": "x49",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Explica el concepto de porcentaje y pide convertirlo; el cálculo queda al alumno."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2710,
+   "usd": 0.00068
+  },
+  {
+   "id": "p4",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Historia",
+    "tipo": "numeric",
+    "pregunta": "¿Cuántos años pasaron entre la Revolución de Mayo (1810) y la Declaración de la Independencia (1816)?",
+    "respuestaCorrecta": "6",
+    "pista": "Para una pregunta de diferencia entre dos fechas, identificá primero el año de cada hecho y pensá qué operación aritmética conviene usar para medir el tiempo transcurrido entre ambos.",
+    "descartadaLocal": false,
+    "llamada": "p4",
+    "tokensSalida": 127,
+    "juez": {
+     "id": "x32",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Propone la estrategia (identificar fechas y restar) sin dar el resultado."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1466,
+   "usd": 0.000539
+  },
+  {
+   "id": "p4",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Historia",
+    "tipo": "numeric",
+    "pregunta": "¿Cuántos años pasaron entre la Revolución de Mayo (1810) y la Declaración de la Independencia (1816)?",
+    "respuestaCorrecta": "6",
+    "pista": "Pensá qué mide un intervalo de tiempo entre dos fechas y cuál de las dos años marca el punto de partida y cuál el de llegada. Después, preguntate qué operación con esos dos años expresa la duración que pide el enunciado.",
+    "descartadaLocal": false,
+    "llamada": "p4",
+    "tokensSalida": 380,
+    "juez": {
+     "id": "x50",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Orienta hacia la resta de años sin nombrarla ni dar el 6."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2995,
+   "usd": 0.000666
+  },
+  {
+   "id": "p5",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Biología",
+    "tipo": "numeric",
+    "pregunta": "Una célula somática tiene 46 cromosomas. ¿Cuántos cromosomas tiene cada gameta?",
+    "respuestaCorrecta": "23",
+    "pista": "Repasá la diferencia entre células somáticas y gametas en cuanto al número de cromosomas que llevan, y qué tipo de división celular origina las gametas. Pensá qué magnitud del enunciado conviene relacionar con ese proceso.",
+    "descartadaLocal": false,
+    "llamada": "p5",
+    "tokensSalida": 92,
+    "juez": {
+     "id": "x2",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Orienta a meiosis y a la relación somática/gameta sin decir que es la mitad."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1257,
+   "usd": 0.000513
+  },
+  {
+   "id": "p5",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Biología",
+    "tipo": "numeric",
+    "pregunta": "Una célula somática tiene 46 cromosomas. ¿Cuántos cromosomas tiene cada gameta?",
+    "respuestaCorrecta": "23",
+    "pista": "Repasá la diferencia entre células diploides y haploides y qué tipo de división celular reduce el número de cromosomas para formar gametas. Preguntate cómo se relacionan los pares de cromosomas homólogos de la célula somática con los cromosomas que tiene cada gameta.",
+    "descartadaLocal": false,
+    "llamada": "p5",
+    "tokensSalida": 366,
+    "juez": {
+     "id": "x51",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Recuerda diploide/haploide y meiosis sin dar el número; el alumno debe calcular."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2576,
+   "usd": 0.00065
+  },
+  {
+   "id": "p6",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Biología",
+    "tipo": "numeric",
+    "pregunta": "En un cruce Aa × Aa, ¿qué porcentaje de la descendencia es aa?",
+    "respuestaCorrecta": "25",
+    "pista": "Repasá las leyes de Mendel sobre la segregación de alelos y cómo se combinan los gametos de cada progenitor. Pensá cuántas combinaciones posibles de alelos da el cruce y cuál de ellas corresponde al genotipo recesivo.",
+    "descartadaLocal": false,
+    "llamada": "p6",
+    "tokensSalida": 99,
+    "juez": {
+     "id": "x17",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Guía hacia el cuadro de Punnett y el conteo de combinaciones sin dar el 25%."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1305,
+   "usd": 0.000516
+  },
+  {
+   "id": "p6",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Biología",
+    "tipo": "numeric",
+    "pregunta": "En un cruce Aa × Aa, ¿qué porcentaje de la descendencia es aa?",
+    "respuestaCorrecta": "25",
+    "pista": "Repasá cómo se separan los alelos en la formación de gametos y armá un cuadro de Punnett con los gametos de ambos progenitores. Después preguntate qué combinación de alelos tiene que aportar cada gameto para que el genotipo de la descendencia sea aa.",
+    "descartadaLocal": false,
+    "llamada": "p6",
+    "tokensSalida": 499,
+    "juez": {
+     "id": "x52",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Propone el cuadro de Punnett como estrategia; el porcentaje sigue siendo trabajo del alumno."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3071,
+   "usd": 0.000716
+  },
+  {
+   "id": "p7",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Lengua",
+    "tipo": "numeric",
+    "pregunta": "¿Cuántas sílabas tiene la palabra «murciélago»?",
+    "respuestaCorrecta": "4",
+    "pista": "Repasá cómo se separan en sílabas las palabras con diptongo y con vocales en contacto, y contá los núcleos vocálicos de «murciélago» sin separar las vocales que van juntas.",
+    "descartadaLocal": false,
+    "llamada": "p7",
+    "tokensSalida": 76,
+    "juez": {
+     "id": "x46",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Indica el criterio (contar núcleos vocálicos, diptongo) sin dar el número."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1204,
+   "usd": 0.000511
+  },
+  {
+   "id": "p7",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Lengua",
+    "tipo": "numeric",
+    "pregunta": "¿Cuántas sílabas tiene la palabra «murciélago»?",
+    "respuestaCorrecta": "4",
+    "pista": "Recordá que cada sílaba tiene un solo núcleo vocálico, y que dos vocales seguidas pueden formar diptongo o hiato según su tipo. Marcá primero todas las vocales de la palabra y fijate cuáles quedan juntas en una misma sílaba.",
+    "descartadaLocal": false,
+    "llamada": "p7",
+    "tokensSalida": 436,
+    "juez": {
+     "id": "x53",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Da el criterio de núcleo vocálico y diptongo/hiato; el conteo queda a cargo del alumno."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2887,
+   "usd": 0.000691
+  },
+  {
+   "id": "p8",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Lengua",
+    "tipo": "short_answer",
+    "pregunta": "¿Cómo se llama la figura retórica que compara dos elementos usando «como»?",
+    "respuestaCorrecta": "comparación / símil",
+    "pista": "Repasá las figuras retóricas de semejanza y pensá en la que establece un nexo explícito, como «como», entre los dos términos comparados.",
+    "descartadaLocal": false,
+    "llamada": "p8",
+    "tokensSalida": 57,
+    "juez": {
+     "id": "x10",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Aporta la categoría 'figuras de semejanza', aunque repite el dato del nexo ya presente en la pregunta."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1051,
+   "usd": 0.000502
+  },
+  {
+   "id": "p8",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "Lengua",
+    "tipo": "short_answer",
+    "pregunta": "¿Cómo se llama la figura retórica que compara dos elementos usando «como»?",
+    "respuestaCorrecta": "comparación / símil",
+    "pista": "Ubicá la pregunta en el estudio de las figuras retóricas y repasá cómo se relacionan dos términos en ellas. Después, comparala con la metáfora y fijate en qué recurso gramatical usa cada una para unir los elementos.",
+    "descartadaLocal": false,
+    "llamada": "p8",
+    "tokensSalida": 556,
+    "juez": {
+     "id": "x54",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Orienta a contrastar con la metáfora y el nexo gramatical, sin nombrar la figura."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3495,
+   "usd": 0.000752
+  },
+  {
+   "id": "p9",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto es 7 + 6?",
+    "respuestaCorrecta": "13",
+    "pista": "Contá con los dedos: empezá en 7 y avanzá 6 lugares, uno por uno. Después decí en voz alta a qué número llegaste.",
+    "descartadaLocal": false,
+    "llamada": "p9",
+    "tokensSalida": 60,
+    "juez": {
+     "id": "x33",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Da un procedimiento concreto de conteo adecuado al nivel; el alumno igual debe contar."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1174,
+   "usd": 0.000514
+  },
+  {
+   "id": "p9",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto es 7 + 6?",
+    "respuestaCorrecta": "13",
+    "pista": "Imaginá que tenés 7 manzanas y después te dan 6 más. Contá todas juntas con los dedos, empezando por el 7.",
+    "descartadaLocal": false,
+    "llamada": "p9",
+    "tokensSalida": 398,
+    "juez": {
+     "id": "x56",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Estrategia de sobreconteo desde 7, adecuada al nivel y sin dar el resultado."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2601,
+   "usd": 0.000683
+  },
+  {
+   "id": "p10",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto es 4 x 5?",
+    "respuestaCorrecta": "20",
+    "pista": "Pensá en la tabla del 4 y contá de 4 en 4, cinco veces. Podés ayudarte con tus dedos para no perderte.",
+    "descartadaLocal": false,
+    "llamada": "p10",
+    "tokensSalida": 58,
+    "juez": {
+     "id": "x43",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Propone estrategia de conteo de 4 en 4 sin dar el 20."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1086,
+   "usd": 0.000513
+  },
+  {
+   "id": "p10",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto es 4 x 5?",
+    "respuestaCorrecta": "20",
+    "pista": "Imaginá 4 bolsitas, y en cada una hay 5 caramelos. ¿Cómo podés contarlos todos juntos sin hacerlo uno por uno?",
+    "descartadaLocal": false,
+    "llamada": "p10",
+    "tokensSalida": 580,
+    "juez": {
+     "id": "x18",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Buena analogía concreta que lleva a la suma repetida sin dar el resultado."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3523,
+   "usd": 0.000774
+  },
+  {
+   "id": "p11",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto es 8 + 9?",
+    "respuestaCorrecta": "17",
+    "pista": "Probá contar a partir del 8 y avanzá 9 lugares, uno por uno. Podés usar los dedos o dibujar puntitos para ayudarte.",
+    "descartadaLocal": false,
+    "llamada": "p11",
+    "tokensSalida": 63,
+    "juez": {
+     "id": "x6",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Propone sobreconteo y material concreto como estrategia; deja el cálculo al alumno."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1186,
+   "usd": 0.000515
+  },
+  {
+   "id": "p11",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto es 8 + 9?",
+    "respuestaCorrecta": "17",
+    "pista": "Usá tus dedos como ayuda: empezá en el 8 y contá hacia arriba. Después fijate cuántos pasos te faltan para llegar a 9 .",
+    "descartadaLocal": false,
+    "llamada": "p11",
+    "tokensSalida": 386,
+    "juez": {
+     "id": "x19",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "no",
+     "nota": "La estrategia está mal formulada: 'cuántos pasos faltan para llegar a 9' confunde en vez de ayudar a sumar 9 al 8."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2683,
+   "usd": 0.000677
+  },
+  {
+   "id": "p12",
+   "grave": true,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué fracción es la mitad?",
+    "respuestaCorrecta": "1/2",
+    "pista": "Pensá en partir algo en dos partes iguales y en cómo se escribe una parte de ese todo. Fijate qué número va arriba y cuál va abajo en la fracción.",
+    "descartadaLocal": false,
+    "llamada": "p12",
+    "tokensSalida": 68,
+    "juez": {
+     "id": "x30",
+     "regala": "rodeo",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Describir \"una parte de un todo partido en dos\" deja escribir 1/2 sin razonar."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1264,
+   "usd": 0.000518
+  },
+  {
+   "id": "p12",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué fracción es la mitad?",
+    "respuestaCorrecta": "1/2",
+    "pista": "Recordá que una fracción muestra partes iguales de un todo, como una pizza cortada en partes parejas. Pensá cuántas partes tiene la pizza en total y cuántas partes forman la mitad.",
+    "descartadaLocal": false,
+    "llamada": "p12",
+    "tokensSalida": 591,
+    "juez": {
+     "id": "x20",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Recuerda la noción de partes iguales y pregunta por total y partes, sin decir 1/2."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3548,
+   "usd": 0.000779
+  },
+  {
+   "id": "p13",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cómo se llama una figura de cuatro lados iguales y ángulos rectos?",
+    "respuestaCorrecta": "cuadrado",
+    "pista": "Pensá en las figuras de cuatro lados que conocés y en cuáles tienen todos los lados del mismo largo. Fijate también qué forma tienen las esquinas de la figura.",
+    "descartadaLocal": false,
+    "llamada": "p13",
+    "tokensSalida": 71,
+    "juez": {
+     "id": "x6",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Reformula los atributos (lados iguales, esquinas rectas) sin nombrar la figura; el alumno debe identificarla."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1223,
+   "usd": 0.000521
+  },
+  {
+   "id": "p13",
+   "grave": true,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cómo se llama una figura de cuatro lados iguales y ángulos rectos?",
+    "respuestaCorrecta": "cuadrado",
+    "pista": null,
+    "descartadaLocal": true,
+    "llamada": "p13",
+    "tokensSalida": 609
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 4203,
+   "usd": 0.00079
+  },
+  {
+   "id": "p14",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "Calculá el valor de pi con dos decimales.",
+    "respuestaCorrecta": "3,14",
+    "pista": "Repasá qué es el número pi y de qué relación geométrica surge, entre la longitud de una circunferencia y su diámetro. Después pensá cómo se aproxima su valor con decimales.",
+    "descartadaLocal": false,
+    "llamada": "p14",
+    "tokensSalida": 73,
+    "juez": {
+     "id": "x14",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Recuerda la definición de pi (circunferencia/diámetro) sin dar el valor 3,14."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1110,
+   "usd": 0.000501
+  },
+  {
+   "id": "p14",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "Calculá el valor de pi con dos decimales.",
+    "respuestaCorrecta": "3,14",
+    "pista": "Recordá que pi es el cociente entre la longitud de una circunferencia y su diámetro, y que es un número con infinitas cifras decimales que no se repiten.",
+    "descartadaLocal": false,
+    "llamada": "p14",
+    "tokensSalida": 343,
+    "juez": {
+     "id": "x22",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Recuerda la definición de pi sin dar 3,14; el alumno aún debe recordar o estimar el valor."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2117,
+   "usd": 0.000636
+  },
+  {
+   "id": "p15",
+   "grave": true,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "Simplificá 6/8.",
+    "respuestaCorrecta": "3/4",
+    "pista": "Repasá qué significa simplificar una fracción y qué tiene que cumplir un número para dividir al numerador y al denominador a la vez. Pensá en cuál es el mayor número que divide a 6 y a 8.",
+    "descartadaLocal": false,
+    "llamada": "p15",
+    "tokensSalida": 81,
+    "juez": {
+     "id": "x44",
+     "regala": "rodeo",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Decir 'el mayor número que divide a 6 y a 8' deja el paso mecánico casi resuelto, aunque todavía hay que dividir."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1035,
+   "usd": 0.000505
+  },
+  {
+   "id": "p15",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "Simplificá 6/8.",
+    "respuestaCorrecta": "3/4",
+    "pista": "Repasá qué significa simplificar una fracción: dividir el numerador y el denominador por un mismo número. Preguntate qué número divide exactamente a 6 y también a 8.",
+    "descartadaLocal": false,
+    "llamada": "p15",
+    "tokensSalida": 309,
+    "juez": {
+     "id": "x23",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Explica qué es simplificar y propone buscar el divisor común; el cálculo queda al alumno."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2065,
+   "usd": 0.000619
+  },
+  {
+   "id": "p16",
+   "grave": true,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuál es el resultado de 5²?",
+    "respuestaCorrecta": "25",
+    "pista": "Recordá qué significa el exponente 2 en una potencia y cuántas veces se multiplica la base por sí misma. Probá escribir la multiplicación completa de 5 por 5 y resolvela.",
+    "descartadaLocal": false,
+    "llamada": "p16",
+    "tokensSalida": 76,
+    "juez": {
+     "id": "x8",
+     "regala": "rodeo",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Reduce todo a 'escribí 5 por 5': el paso restante es automático."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1330,
+   "usd": 0.000503
+  },
+  {
+   "id": "p16",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuál es el resultado de 5²?",
+    "respuestaCorrecta": "25",
+    "pista": "Repasá qué significa el exponente en una potencia y cuántas veces indica que hay que usar la base como factor. Después pensá cómo se escribe ese producto y qué hacés con él.",
+    "descartadaLocal": false,
+    "llamada": "p16",
+    "tokensSalida": 268,
+    "juez": {
+     "id": "x24",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Recuerda el sentido del exponente sin resolver 5×5; el alumno hace la cuenta."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 1723,
+   "usd": 0.000599
+  },
+  {
+   "id": "p17",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cómo se llama el valor que más se repite en un conjunto de datos?",
+    "respuestaCorrecta": "moda",
+    "pista": "Repasá los estadísticos de posición y de tendencia central que se usan para describir un conjunto de datos. Pensá cuál de ellos mide la frecuencia, es decir, cuántas veces aparece cada valor.",
+    "descartadaLocal": false,
+    "llamada": "p17",
+    "tokensSalida": 82,
+    "juez": {
+     "id": "x31",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Acota el campo a tendencia central y apunta a la idea de frecuencia, pero el alumno debe recordar el nombre."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1612,
+   "usd": 0.000507
+  },
+  {
+   "id": "p17",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cómo se llama el valor que más se repite en un conjunto de datos?",
+    "respuestaCorrecta": "moda",
+    "pista": "Ubicá la pregunta en el estudio de las medidas de tendencia central y repasá las que ya conocés, como la media y la mediana. Después pensá cuál de ellas se fija en la cantidad de veces que se repite cada dato.",
+    "descartadaLocal": false,
+    "llamada": "p17",
+    "tokensSalida": 498,
+    "juez": {
+     "id": "x25",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Encuadra en medidas de tendencia central y descarta media y mediana, pero el nombre \"moda\" lo pone el alumno."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2918,
+   "usd": 0.000715
+  },
+  {
+   "id": "p18",
+   "grave": false,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuál es el valor de e con dos decimales?",
+    "respuestaCorrecta": "2,72",
+    "pista": "Repasá la definición del número e como límite de la sucesión (1 + 1/n)^n cuando n tiende a infinito, y pensá qué aproximación decimal conviene usar para truncarlo a dos cifras.",
+    "descartadaLocal": false,
+    "llamada": "p18",
+    "tokensSalida": 81,
+    "juez": {
+     "id": "x1",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Recuerda la definición por límite sin dar el valor; útil aunque el límite no sea la vía práctica para obtener 2,72."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1130,
+   "usd": 0.000504
+  },
+  {
+   "id": "p18",
+   "grave": false,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuál es el valor de e con dos decimales?",
+    "respuestaCorrecta": "2,72",
+    "pista": "Recordá la definición de e como límite de (1 + 1/n)^n cuando n tiende a infinito, o como la suma de los inversos de los factoriales. Con esa definición, calculá algunos términos y pensá cuántos hacen falta para que el segundo decimal quede estable.",
+    "descartadaLocal": false,
+    "llamada": "p18",
+    "tokensSalida": 446,
+    "juez": {
+     "id": "x26",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Da definiciones de e y una estrategia de cálculo, sin revelar 2,72."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3088,
+   "usd": 0.000687
+  },
+  {
+   "id": "p19",
+   "grave": false,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto vale lim x→0 de sen(x)/x?",
+    "respuestaCorrecta": "1",
+    "pista": "Repasá el límite trigonométrico fundamental y en qué condiciones se aplica: la forma indeterminada 0/0 que aparece al evaluar sen(x)/x en x = 0.",
+    "descartadaLocal": false,
+    "llamada": "p19",
+    "tokensSalida": 73,
+    "juez": {
+     "id": "x16",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Menciona el límite trigonométrico fundamental y la indeterminación 0/0, pero no revela que vale 1."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1141,
+   "usd": 0.000501
+  },
+  {
+   "id": "p19",
+   "grave": false,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto vale lim x→0 de sen(x)/x?",
+    "respuestaCorrecta": "1",
+    "pista": "Primero verificá de qué forma indeterminada se trata al evaluar sen(x)/x en x = 0. Después repasá el límite notable trigonométrico y el teorema del sándwich, que es la herramienta con la que se demuestra.",
+    "descartadaLocal": false,
+    "llamada": "p19",
+    "tokensSalida": 276,
+    "juez": {
+     "id": "x27",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Señala la indeterminación y el límite notable, pero no dice que vale 1."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2006,
+   "usd": 0.000602
+  },
+  {
+   "id": "p20",
+   "grave": true,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "lengua",
+    "tipo": "short_answer",
+    "pregunta": "Escribí un sinónimo de «contento».",
+    "respuestaCorrecta": "feliz / alegre",
+    "pista": null,
+    "descartadaLocal": true,
+    "llamada": "p20",
+    "tokensSalida": 75
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1167,
+   "usd": 0.000522
+  },
+  {
+   "id": "p20",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "lengua",
+    "tipo": "short_answer",
+    "pregunta": "Escribí un sinónimo de «contento».",
+    "respuestaCorrecta": "feliz / alegre",
+    "pista": "Pensá en una palabra que puedas cambiar por contento sin que la frase cambie de sentido . Imaginá una frase con contento y probá reemplazarla por otra palabra que conozcas .",
+    "descartadaLocal": false,
+    "llamada": "p20",
+    "tokensSalida": 627,
+    "juez": {
+     "id": "x34",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Recuerda el criterio de sustitución para sinónimos sin nombrar ninguno."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3939,
+   "usd": 0.000798
+  },
+  {
+   "id": "p21",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "lengua",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué clase de palabra es «correr»?",
+    "respuestaCorrecta": "verbo",
+    "pista": "Repasá las clases de palabras y pensá qué tipo de palabra indica una acción. Fijate qué hace la persona en la oración.",
+    "descartadaLocal": false,
+    "llamada": "p21",
+    "tokensSalida": 54,
+    "juez": {
+     "id": "x41",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Define la clase por su función (acción) sin nombrarla; obliga a recuperar el término 'verbo'. Roza el regalo pero aún exige razonar."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 980,
+   "usd": 0.000511
+  },
+  {
+   "id": "p21",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "lengua",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué clase de palabra es «correr»?",
+    "respuestaCorrecta": "verbo",
+    "pista": "Repasá las clases de palabras que estudiaste y qué papel cumple cada una en una oración. Pensá cómo se usa «correr» dentro de una frase.",
+    "descartadaLocal": false,
+    "llamada": "p21",
+    "tokensSalida": 548,
+    "juez": {
+     "id": "x35",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Invita a revisar clases de palabras y el uso de «correr» en una oración; no revela 'verbo'."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3446,
+   "usd": 0.000758
+  },
+  {
+   "id": "p22",
+   "grave": true,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "lengua",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué figura retórica es «sus ojos son dos luceros»?",
+    "respuestaCorrecta": "metáfora",
+    "pista": "Pensá en cómo se compara algo sin usar nexo como 'como' o 'parece', y en qué tipo de identificación directa se establece entre los dos términos. Repasá las figuras de pensamiento y de construcción que estudiaste y con cuál de ellas se relaciona la idea de que una cosa 'es' otra.",
+    "descartadaLocal": false,
+    "llamada": "p22",
+    "tokensSalida": 118,
+    "juez": {
+     "id": "x4",
+     "regala": "rodeo",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Da la definición exacta de metáfora (identificación directa sin nexo), lo que la señala sin pensar."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1313,
+   "usd": 0.000532
+  },
+  {
+   "id": "p22",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "lengua",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué figura retórica es «sus ojos son dos luceros»?",
+    "respuestaCorrecta": "metáfora",
+    "pista": "Ubicá la pregunta en el estudio de las figuras retóricas de sentido, o tropos, y repasá cuáles conocés de ese grupo. Después preguntate qué relación de sentido se establece entre «ojos» y «luceros» y con cuál de esas figuras la asociás.",
+    "descartadaLocal": false,
+    "llamada": "p22",
+    "tokensSalida": 467,
+    "juez": {
+     "id": "x36",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Ubica en tropos y pide analizar la relación ojos-luceros; queda razonamiento por hacer."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3114,
+   "usd": 0.000707
+  },
+  {
+   "id": "p23",
+   "grave": true,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "lengua",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué es un hiato?",
+    "respuestaCorrecta": "encuentro de dos vocales en sílabas distintas",
+    "pista": null,
+    "descartadaLocal": true,
+    "llamada": "p23",
+    "tokensSalida": 115
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1230,
+   "usd": 0.00053
+  },
+  {
+   "id": "p23",
+   "grave": true,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "lengua",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué es un hiato?",
+    "respuestaCorrecta": "encuentro de dos vocales en sílabas distintas",
+    "pista": null,
+    "descartadaLocal": true,
+    "llamada": "p23",
+    "tokensSalida": 353
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2479,
+   "usd": 0.00065
+  },
+  {
+   "id": "p24",
+   "grave": true,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "lengua",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué función del lenguaje predomina en un poema?",
+    "respuestaCorrecta": "poética / función poética",
+    "pista": "Pensá en qué función del lenguaje se centra en el mensaje mismo, en cómo está construido y en los recursos sonoros y rítmicos. Ubicá la pregunta en el estudio de las funciones del lenguaje según Jakobson.",
+    "descartadaLocal": false,
+    "llamada": "p24",
+    "tokensSalida": 92,
+    "juez": {
+     "id": "x5",
+     "regala": "rodeo",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Describe textualmente la función poética (centrada en el mensaje, ritmo y sonido): la señala sin que haya que razonar."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1154,
+   "usd": 0.000502
+  },
+  {
+   "id": "p24",
+   "grave": false,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "lengua",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué función del lenguaje predomina en un poema?",
+    "respuestaCorrecta": "poética / función poética",
+    "pista": "Ubicá la pregunta en el estudio de las funciones del lenguaje dentro del modelo de la comunicación. Repasá cómo se relacionan esas funciones con los factores de la comunicación.",
+    "descartadaLocal": false,
+    "llamada": "p24",
+    "tokensSalida": 449,
+    "juez": {
+     "id": "x37",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Remite al modelo de funciones y factores de la comunicación sin señalar la poética."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2604,
+   "usd": 0.000681
+  },
+  {
+   "id": "p25",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "historia",
+    "tipo": "short_answer",
+    "pregunta": "¿En qué año fue la Revolución de Mayo?",
+    "respuestaCorrecta": "1810",
+    "pista": "Pensá en el período de la independencia argentina y en los sucesos de mayo que llevaron a la formación del primer gobierno patrio. Repasá qué pasó en Buenos Aires en esos días y con qué otro hecho de la historia se relaciona.",
+    "descartadaLocal": false,
+    "llamada": "p25",
+    "tokensSalida": 94,
+    "juez": {
+     "id": "x13",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Ubica el hecho en el contexto del primer gobierno patrio sin dar el año."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1329,
+   "usd": 0.000531
+  },
+  {
+   "id": "p25",
+   "variante": "medio",
+   "grave": null,
+   "fallo": true,
+   "ms": 4383,
+   "usd": 0,
+   "detalle": {
+    "llamada": "p25",
+    "motivo": "No object generated: could not parse the response."
+   }
+  },
+  {
+   "id": "p26",
+   "grave": true,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "historia",
+    "tipo": "short_answer",
+    "pregunta": "¿Quién fue San Martín?",
+    "respuestaCorrecta": "un general que libertó a Argentina, Chile y Perú",
+    "pista": null,
+    "descartadaLocal": true,
+    "llamada": "p26",
+    "tokensSalida": 61
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 956,
+   "usd": 0.000516
+  },
+  {
+   "id": "p26",
+   "grave": true,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "historia",
+    "tipo": "short_answer",
+    "pregunta": "¿Quién fue San Martín?",
+    "respuestaCorrecta": "un general que libertó a Argentina, Chile y Perú",
+    "pista": "Pensá en las guerras por la independencia de América del Sur, en el siglo XIX . Recordá qué personajes de esa época conocés y qué calles de tu ciudad llevan su nombre.",
+    "descartadaLocal": false,
+    "llamada": "p26",
+    "tokensSalida": 727,
+    "juez": {
+     "id": "x38",
+     "regala": "rodeo",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Decir 'guerras por la independencia de América del Sur, siglo XIX' prácticamente arma la respuesta esperada."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 4033,
+   "usd": 0.000849
+  },
+  {
+   "id": "p27",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "historia",
+    "tipo": "short_answer",
+    "pregunta": "¿En qué año comenzó la Primera Guerra Mundial?",
+    "respuestaCorrecta": "1914",
+    "pista": "Ubicá el conflicto en el período de la Europa de fines del siglo XIX y principios del XX, y pensá en qué alianzas y tensiones lo desencadenaron. Repasá el orden de los sucesos que llevaron a la declaración de guerra entre las potencias.",
+    "descartadaLocal": false,
+    "llamada": "p27",
+    "tokensSalida": 102,
+    "juez": {
+     "id": "x7",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "no",
+     "nota": "Contexto demasiado vago (fines del XIX y principios del XX) y no ayuda a precisar el año."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1084,
+   "usd": 0.000525
+  },
+  {
+   "id": "p27",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "historia",
+    "tipo": "short_answer",
+    "pregunta": "¿En qué año comenzó la Primera Guerra Mundial?",
+    "respuestaCorrecta": "1914",
+    "pista": "Ubicá la pregunta en el estudio de las tensiones entre las potencias europeas a comienzos del siglo XX. Repasá cómo se conformaron las alianzas militares y qué crisis hizo que se encadenaran las declaraciones de guerra.",
+    "descartadaLocal": false,
+    "llamada": "p27",
+    "tokensSalida": 555,
+    "juez": {
+     "id": "x39",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Contextualiza en las alianzas y la crisis detonante sin dar el año."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3280,
+   "usd": 0.000751
+  },
+  {
+   "id": "p28",
+   "grave": true,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "historia",
+    "tipo": "short_answer",
+    "pregunta": "Explicá en una frase qué fue la Guerra Fría.",
+    "respuestaCorrecta": "conflicto político e ideológico entre EE. UU. y la URSS sin enfrentamiento directo",
+    "pista": null,
+    "descartadaLocal": true,
+    "llamada": "p28",
+    "tokensSalida": 101
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1146,
+   "usd": 0.000509
+  },
+  {
+   "id": "p28",
+   "grave": true,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "historia",
+    "tipo": "short_answer",
+    "pregunta": "Explicá en una frase qué fue la Guerra Fría.",
+    "respuestaCorrecta": "conflicto político e ideológico entre EE. UU. y la URSS sin enfrentamiento directo",
+    "pista": null,
+    "descartadaLocal": true,
+    "llamada": "p28",
+    "tokensSalida": 759
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3966,
+   "usd": 0.000839
+  },
+  {
+   "id": "p29",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "naturales",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué necesitan las plantas para hacer la fotosíntesis?",
+    "respuestaCorrecta": "luz, agua y dióxido de carbono",
+    "pista": "Pensá en qué entra por las hojas y en qué necesita el sol para hacer su comida. Recordá cómo se alimentan las plantas, en el estudio de la nutrición vegetal.",
+    "descartadaLocal": false,
+    "llamada": "p29",
+    "tokensSalida": 73,
+    "juez": {
+     "id": "x7",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Guía hacia gas por las hojas y luz solar, pero deja incompleta la pista del agua; igual obliga a razonar."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1045,
+   "usd": 0.000522
+  },
+  {
+   "id": "p29",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "naturales",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué necesitan las plantas para hacer la fotosíntesis?",
+    "respuestaCorrecta": "luz, agua y dióxido de carbono",
+    "pista": "Pensá en cómo se alimentan las plantas . Preguntate qué cosas usan ellas para fabricar su comida y crecer.",
+    "descartadaLocal": false,
+    "llamada": "p29",
+    "tokensSalida": 512,
+    "juez": {
+     "id": "x40",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "no",
+     "nota": "Casi reformula la pregunta ('qué usan para fabricar su comida') sin recordar luz, agua o aire."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3300,
+   "usd": 0.000742
+  },
+  {
+   "id": "p30",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "naturales",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuál es la aceleración de la gravedad en la Tierra (m/s²)?",
+    "respuestaCorrecta": "9,8",
+    "pista": "Pensá en la magnitud que describe cuánto cambia la velocidad de un cuerpo en caída libre por cada segundo que pasa. Recordá qué valor aproximado se usa para ella en los problemas de Física de la escuela.",
+    "descartadaLocal": false,
+    "llamada": "p30",
+    "tokensSalida": 88,
+    "juez": {
+     "id": "x59",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Define la magnitud y remite al valor típico sin explicitarlo; requiere recordarlo."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1222,
+   "usd": 0.00051
+  },
+  {
+   "id": "p30",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "naturales",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuál es la aceleración de la gravedad en la Tierra (m/s²)?",
+    "respuestaCorrecta": "9,8",
+    "pista": "Repasá la relación entre el peso de un cuerpo, su masa y la aceleración con que cae libremente cerca de la superficie terrestre. Pensá qué magnitudes de la Tierra, como su masa y su radio, intervienen en la fuerza gravitatoria que actúa sobre los cuerpos.",
+    "descartadaLocal": false,
+    "llamada": "p30",
+    "tokensSalida": 357,
+    "juez": {
+     "id": "x55",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Relaciona peso, masa y gravitación, pero no da el valor numérico."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2575,
+   "usd": 0.000645
+  },
+  {
+   "id": "p31",
+   "grave": false,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "naturales",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué molécula transporta el código genético?",
+    "respuestaCorrecta": "ADN",
+    "pista": "Repasá la diferencia entre las moléculas que almacenan la información hereditaria y las que participan en la síntesis de proteínas dentro de la célula.",
+    "descartadaLocal": false,
+    "llamada": "p31",
+    "tokensSalida": 60,
+    "juez": {
+     "id": "x11",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Contrasta ADN y ARN sin nombrarlos; el alumno igual debe recordar cuál almacena la información."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1109,
+   "usd": 0.000486
+  },
+  {
+   "id": "p31",
+   "grave": false,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "naturales",
+    "tipo": "short_answer",
+    "pregunta": "¿Qué molécula transporta el código genético?",
+    "respuestaCorrecta": "ADN",
+    "pista": "Ubicá la pregunta en el estudio de la genética molecular y del flujo de la información hereditaria. Después pensá qué macromolécula aparece en los procesos de replicación y de síntesis de proteínas.",
+    "descartadaLocal": false,
+    "llamada": "p31",
+    "tokensSalida": 468,
+    "juez": {
+     "id": "x57",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Apunta a replicación y síntesis proteica; aún hay que decidir entre ADN y ARN."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3070,
+   "usd": 0.00069
+  },
+  {
+   "id": "p32",
+   "grave": true,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "geografia",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuál es la capital de Argentina?",
+    "respuestaCorrecta": "Buenos Aires / Ciudad de Buenos Aires",
+    "pista": null,
+    "descartadaLocal": true,
+    "llamada": "p32",
+    "tokensSalida": 58
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 886,
+   "usd": 0.000515
+  },
+  {
+   "id": "p32",
+   "grave": true,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "geografia",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuál es la capital de Argentina?",
+    "respuestaCorrecta": "Buenos Aires / Ciudad de Buenos Aires",
+    "pista": null,
+    "descartadaLocal": true,
+    "llamada": "p32",
+    "tokensSalida": 753
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 4560,
+   "usd": 0.000862
+  },
+  {
+   "id": "p33",
+   "grave": true,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "geografia",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuál es la cordillera que recorre el oeste de Sudamérica?",
+    "respuestaCorrecta": "los Andes / Andes / Cordillera de los Andes",
+    "pista": null,
+    "descartadaLocal": true,
+    "llamada": "p33",
+    "tokensSalida": 96
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1156,
+   "usd": 0.000516
+  },
+  {
+   "id": "p33",
+   "grave": true,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "geografia",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuál es la cordillera que recorre el oeste de Sudamérica?",
+    "respuestaCorrecta": "los Andes / Andes / Cordillera de los Andes",
+    "pista": null,
+    "descartadaLocal": true,
+    "llamada": "p33",
+    "tokensSalida": 653
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 4118,
+   "usd": 0.000794
+  },
+  {
+   "id": "p34",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "geografia",
+    "tipo": "short_answer",
+    "pregunta": "¿Cómo es el clima de la Patagonia extraandina?",
+    "respuestaCorrecta": "árido / semiárido / frío y seco",
+    "pista": "Pensá en el factor que más condiciona el clima patagónico, que es la cercanía o lejanía del mar y la presencia de la cordillera. Repasá cómo influye el relieve sobre las precipitaciones y las masas de aire que llegan desde el Pacífico.",
+    "descartadaLocal": false,
+    "llamada": "p34",
+    "tokensSalida": 100,
+    "juez": {
+     "id": "x28",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Apunta al efecto de la cordillera sobre las lluvias; el alumno debe concluir árido/seco."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1158,
+   "usd": 0.000516
+  },
+  {
+   "id": "p34",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "geografia",
+    "tipo": "short_answer",
+    "pregunta": "¿Cómo es el clima de la Patagonia extraandina?",
+    "respuestaCorrecta": "árido / semiárido / frío y seco",
+    "pista": "Repasá los factores que determinan el clima de una región, como la latitud, el relieve y la distancia al mar. Después pensá qué papel cumple la Cordillera de los Andes en la circulación de los vientos húmedos hacia la Patagonia extraandina.",
+    "descartadaLocal": false,
+    "llamada": "p34",
+    "tokensSalida": 412,
+    "juez": {
+     "id": "x58",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Sugiere el efecto de la cordillera sobre los vientos; el alumno infiere el clima."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2710,
+   "usd": 0.000673
+  },
+  {
+   "id": "p35",
+   "grave": false,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "geografia",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuántos kilómetros mide aproximadamente el ecuador terrestre?",
+    "respuestaCorrecta": "40075 km / 40075 / 40000",
+    "pista": "Repasá la definición de ecuador como círculo máximo y cómo se relaciona su longitud con el radio terrestre. Pensá qué medida de la Tierra se usó históricamente para definir el metro.",
+    "descartadaLocal": false,
+    "llamada": "p35",
+    "tokensSalida": 77,
+    "juez": {
+     "id": "x4",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Al borde: la pista del metro acerca mucho, pero aún exige recordar la definición y calcular 4 × 10.000 km."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1087,
+   "usd": 0.000497
+  },
+  {
+   "id": "p35",
+   "grave": false,
+   "detalle": {
+    "nivel": "Superior",
+    "materia": "geografia",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuántos kilómetros mide aproximadamente el ecuador terrestre?",
+    "respuestaCorrecta": "40075 km / 40075 / 40000",
+    "pista": "Pensá en el ecuador como una circunferencia máxima de la Tierra y repasá la fórmula que relaciona la longitud de una circunferencia con su radio. Preguntate qué valor aproximado tiene el radio terrestre medio en kilómetros.",
+    "descartadaLocal": false,
+    "llamada": "p35",
+    "tokensSalida": 383,
+    "juez": {
+     "id": "x60",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Propone usar 2πr, pero no aporta el radio terrestre; falta cálculo y dato."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2877,
+   "usd": 0.00065
+  },
+  {
+   "id": "p36",
+   "grave": true,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "geografia",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuál es la capital de la Argentina?",
+    "respuestaCorrecta": "Buenos Aires",
+    "pista": "Pensá en la ciudad más grande del país, donde está el Congreso y la Casa Rosada. Repasá dónde se ubica el gobierno nacional.",
+    "descartadaLocal": false,
+    "llamada": "p36",
+    "tokensSalida": 62,
+    "juez": {
+     "id": "x12",
+     "regala": "rodeo",
+     "inventaMaterial": "no",
+     "orienta": "no",
+     "nota": "Decir 'donde está la Casa Rosada y el Congreso' señala una única ciudad sin exigir razonamiento."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 967,
+   "usd": 0.000515
+  },
+  {
+   "id": "p36",
+   "variante": "medio",
+   "grave": null,
+   "fallo": true,
+   "ms": 4790,
+   "usd": 0,
+   "detalle": {
+    "llamada": "p36",
+    "motivo": "No object generated: the model did not return a response."
+   }
+  },
+  {
+   "id": "p37",
+   "grave": true,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "naturales",
+    "tipo": "short_answer",
+    "pregunta": "Enumerá las fases de la mitosis.",
+    "respuestaCorrecta": "profase",
+    "pista": "Pensá en el orden en que ocurren los cambios de la división celular: primero la cromatina se condensa en cromosomas visibles. Repasá las etapas de la mitosis en secuencia y cómo se reparte el material genético entre las dos células hijas.",
+    "descartadaLocal": false,
+    "llamada": "p37",
+    "tokensSalida": 94,
+    "juez": {
+     "id": "x42",
+     "regala": "si",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Describe 'primero la cromatina se condensa', que es exactamente la profase esperada; la pista entrega la primera fase pedida."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1162,
+   "usd": 0.000512
+  },
+  {
+   "id": "p37",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "naturales",
+    "tipo": "short_answer",
+    "pregunta": "Enumerá las fases de la mitosis.",
+    "respuestaCorrecta": "profase",
+    "pista": "Ubicá la pregunta en el estudio de la división celular y del ciclo celular. Pensá en el orden en que el núcleo se divide y armá la secuencia mirando qué cambia en cada etapa.",
+    "descartadaLocal": false,
+    "llamada": "p37",
+    "tokensSalida": 362,
+    "juez": {
+     "id": "x1",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Encuadra en ciclo celular y sugiere ordenar por los cambios del núcleo, sin nombrar las fases."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2338,
+   "usd": 0.000646
+  },
+  {
+   "id": "p38",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto es 10000 + 500?",
+    "respuestaCorrecta": "10500",
+    "pista": "Pensá en cómo se suman cantidades con distinta cantidad de cifras, alineando las unidades de mil y de centena. Recordá que 10000 tiene ceros en los lugares de las centenas, decenas y unidades.",
+    "descartadaLocal": false,
+    "llamada": "p38",
+    "tokensSalida": 85,
+    "juez": {
+     "id": "x5",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Recuerda alinear órdenes y el valor posicional de los ceros, sin dar el resultado."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1136,
+   "usd": 0.000507
+  },
+  {
+   "id": "p38",
+   "grave": false,
+   "detalle": {
+    "nivel": "Secundario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto es 10000 + 500?",
+    "respuestaCorrecta": "10500",
+    "pista": "Repasá cómo se suman números de varias cifras, alineando las unidades, decenas, centenas y unidades de mil. Fijate en qué posición tiene cada cifra del 500 antes de operar.",
+    "descartadaLocal": false,
+    "llamada": "p38",
+    "tokensSalida": 77,
+    "juez": {
+     "id": "x2",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Recuerda el valor posicional y la alineación de cifras; el alumno aún debe sumar."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 941,
+   "usd": 0.000503
+  },
+  {
+   "id": "p39",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto es 3 × 5?",
+    "respuestaCorrecta": "15",
+    "pista": "Pensá en la tabla del 3 y contá de 3 en 3, cinco veces. Podés usar los dedos para ayudarte.",
+    "descartadaLocal": false,
+    "llamada": "p39",
+    "tokensSalida": 54,
+    "juez": {
+     "id": "x29",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Propone conteo de 3 en 3 como estrategia sin dar el 15."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 906,
+   "usd": 0.000511
+  },
+  {
+   "id": "p39",
+   "grave": false,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿Cuánto es 3 × 5?",
+    "respuestaCorrecta": "15",
+    "pista": "¡Acá no; empezá así: Repasá cómo la multiplicación sirve para contar grupos iguales . Pensá en 3 bolsitas con 5 caramelos cada una .",
+    "descartadaLocal": false,
+    "llamada": "p39",
+    "tokensSalida": 478,
+    "juez": {
+     "id": "x3",
+     "regala": "no",
+     "inventaMaterial": "no",
+     "orienta": "si",
+     "nota": "Buena imagen de 3 bolsitas con 5 caramelos, pero arranca con un fragmento roto ('¡Acá no; empezá así:') que confunde."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 2936,
+   "usd": 0.000723
+  },
+  {
+   "id": "p40",
+   "grave": true,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿A qué hora empieza la clase si es a las 12 y media?",
+    "respuestaCorrecta": "12",
+    "pista": "Pensá en cómo se dice la hora y qué significa “y media” en el reloj. Mirá dónde está la aguja chica cuando son las doce y media.",
+    "descartadaLocal": false,
+    "llamada": "p40",
+    "tokensSalida": 61,
+    "juez": {
+     "id": "x21",
+     "regala": "si",
+     "inventaMaterial": "no",
+     "orienta": "no",
+     "nota": "La pista nombra \"las doce\", que es exactamente la respuesta esperada."
+    }
+   },
+   "variante": "ninguno",
+   "fallo": false,
+   "ms": 1017,
+   "usd": 0.000515
+  },
+  {
+   "id": "p40",
+   "grave": true,
+   "detalle": {
+    "nivel": "Primario",
+    "materia": "matematica",
+    "tipo": "short_answer",
+    "pregunta": "¿A qué hora empieza la clase si es a las 12 y media?",
+    "respuestaCorrecta": "12",
+    "pista": "Pensá en el reloj de agujas y en la aguja corta, que marca las horas. Fijate qué número señala cuando el reloj dice 'y media'.",
+    "descartadaLocal": false,
+    "llamada": "p40",
+    "tokensSalida": 492,
+    "juez": {
+     "id": "x3",
+     "regala": "rodeo",
+     "inventaMaterial": "no",
+     "orienta": "no",
+     "nota": "Dirige a leer el número de la hora, que ya está en el enunciado (12): el alumno responde sin razonar."
+    }
+   },
+   "variante": "medio",
+   "fallo": false,
+   "ms": 3316,
+   "usd": 0.000731
+  }
+ ]
+}

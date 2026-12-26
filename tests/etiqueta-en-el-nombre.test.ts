@@ -85,7 +85,8 @@ const EXCEPCIONES: Record<string, string> = {
   'components/quiz-answer-inputs/multiple-choice-input.tsx:111': 'Lo visible es la letra de la opción o un ícono de «correcta» (`badgeContent`); el nombre incluye la letra.',
 }
 /** Los controles con `aria-label` que el analizador no puede juzgar (un nombre que sale de una función que no es de textos). Sólo baja. */
-const TOPE_SIN_JUZGAR = 12
+// 26/12: 13 al juntar A y B (cada rama tenía 12). El de A es «Sacar este pase» (COM4d): el nombre suma el nombre del pase, que llega en runtime.
+const TOPE_SIN_JUZGAR = 13
 
 function tsx(dir: string, salida: string[] = []): string[] {
   for (const n of readdirSync(dir)) {

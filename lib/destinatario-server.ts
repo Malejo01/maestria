@@ -3,6 +3,8 @@ import { tieneLa052 } from '@/lib/destinatarios-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
 import { tieneLa079 } from '@/lib/valvulas-institucion'
 import { esFaltaDeMigracion, recordarElSi } from '@/lib/valvula-de-migracion'
+import { tieneLa080 } from '@/lib/programas-compartidos-banco-server'
+import { tieneLa082 } from '@/lib/resultados-de-examen-server'
 
 /**
  * L0 en el servidor: si está la 028, y el traspaso del destinatario cuando una
@@ -45,12 +47,18 @@ export function consultasDeTraspaso(invitacionId: number, userId: string) {
   ]
 }
 
-/** Las válvulas que deciden qué sentencias lleva el traspaso de una invitada: 076 (cursos), 079 (resultados), 052 (listas) y 028 (individual). */
+/**
+ * Las válvulas que deciden qué sentencias lleva el traspaso de una invitada: 076 (cursos), 079 (resultados), 052 (listas), 028 (individual)
+ * y 080 (COM2e: lo que le salió del banco del programa). `la080` ausente es lo mismo que falso: sin la 080 no hay sentencia nueva.
+ */
 export interface ValvulasDelTraspaso {
   la076: boolean
   la079: boolean
   la052: boolean
   la028: boolean
+  la080?: boolean
+  /** COM6a (082): las respuestas de «¿Cómo te fue?». Ausente es lo mismo que falso. */
+  la082?: boolean
 }
 
 type Paso = () => ReturnType<typeof sql>
@@ -116,6 +124,36 @@ function pasosDeListas(guestId: string, userId: string): Paso[] {
   ]
 }
 
+/**
+ * COM2e (080) · Lo que le salió a la invitada del banco del programa pasa a la cuenta, para que no vuelva a ver las mismas preguntas.
+ * Si la cuenta ya tenía alguna, queda una sola fila (`ON CONFLICT DO NOTHING`); después se borra lo del invitado.
+ */
+function pasosDelBanco(guestId: string, userId: string): Paso[] {
+  return [
+    () => sql`
+        INSERT INTO banco_programa_servidas (user_id, pregunta_id, servida_el)
+        SELECT ${userId}, pregunta_id, servida_el FROM banco_programa_servidas WHERE user_id = ${guestId}
+        ON CONFLICT (user_id, pregunta_id) DO NOTHING
+      `,
+    () => sql`DELETE FROM banco_programa_servidas WHERE user_id = ${guestId}`,
+  ]
+}
+
+/**
+ * COM6a (082) · Las respuestas de «¿Cómo te fue?» siguen a la materia, que cambia de dueña. Si la cuenta ya tenía la misma (materia, turno),
+ * queda una sola fila (`ON CONFLICT DO NOTHING`); después se borra lo del invitado.
+ */
+function pasosDeRespuestasDeExamen(guestId: string, userId: string): Paso[] {
+  return [
+    () => sql`
+        INSERT INTO resultados_de_examen (user_id, materia_id, turno, resultado, creado_el)
+        SELECT ${userId}, materia_id, turno, resultado, creado_el FROM resultados_de_examen WHERE user_id = ${guestId}
+        ON CONFLICT (user_id, materia_id, turno) DO NOTHING
+      `,
+    () => sql`DELETE FROM resultados_de_examen WHERE user_id = ${guestId}`,
+  ]
+}
+
 /** Lo individual (028): tareas y diagnósticos de la invitada. */
 function pasosIndividuales(guestId: string, userId: string): Paso[] {
   return [
@@ -132,6 +170,8 @@ export function consultasDelTraspasoDeInvitado(guestId: string, userId: string, 
   return [
     ...pasosDeMaterias(guestId, userId, valvulas.la076, valvulas.la079),
     ...(valvulas.la052 ? pasosDeListas(guestId, userId) : []),
+    ...(valvulas.la080 ? pasosDelBanco(guestId, userId) : []),
+    ...(valvulas.la082 ? pasosDeRespuestasDeExamen(guestId, userId) : []),
     ...(valvulas.la028 ? pasosIndividuales(guestId, userId) : []),
   ].map((paso) => paso())
 }
@@ -144,6 +184,12 @@ export async function traspasarDeInvitadoACuenta(guestId: string, userId: string
   await traspasarMateriasPersonales(guestId, userId)
   if (await tieneLa052()) {
     await sql.transaction(pasosDeListas(guestId, userId).map((paso) => paso()) as never)
+  }
+  if (await tieneLa080()) {
+    await sql.transaction(pasosDelBanco(guestId, userId).map((paso) => paso()) as never)
+  }
+  if (await tieneLa082()) {
+    await sql.transaction(pasosDeRespuestasDeExamen(guestId, userId).map((paso) => paso()) as never)
   }
   if (!(await destinatarioDisponible())) return
   await sql.transaction(pasosIndividuales(guestId, userId).map((paso) => paso()) as never)

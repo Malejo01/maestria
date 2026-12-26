@@ -467,6 +467,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
       {pregunta && (
         <PreguntaDelTraspaso
+          className="mx-0"
           nombre={pregunta.nombre}
           par={pregunta.par}
           ocupado={confirmando}

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FeedbackButton } from './feedback-button'
 import { REPORTAR } from '@/lib/textos'
-import { CLAVE_ALGO_NO_ANDUVO, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA } from '@/lib/algo-no-anduvo'
+import { CLAVE_ALGO_NO_ANDUVO, EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA } from '@/lib/algo-no-anduvo'
 
 let reducido = false
 vi.mock('next/navigation', () => ({ usePathname: () => '/materias' }))
@@ -307,5 +307,130 @@ describe('LS477 · el panel de reportar y una capa modal encima', () => {
     modal.remove()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(disparador().getAttribute('aria-expanded')).toBe('false')
+  })
+})
+
+describe('COM9f · el reporte pedido desde el control del cuestionario', () => {
+  it('abre el formulario y, al cerrarlo, el foco vuelve al control que lo pidió (no al flotante)', async () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    const { ReportarDesdeElCuestionario } = await import('./reportar-desde-el-cuestionario')
+    render(
+      <>
+        <ReportarDesdeElCuestionario />
+        <FeedbackButton />
+      </>,
+    )
+    const control = document.querySelector('[data-reportar-en-el-cuestionario]') as HTMLButtonElement
+    expect(control.getAttribute('aria-label')).toBe(REPORTAR.abrir)
+    control.focus()
+    act(() => {
+      control.click()
+    })
+    expect(disparador().getAttribute('aria-expanded')).toBe('true')
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' })
+    })
+    expect(disparador().getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(control)
+  })
+
+  it('con el flotante, el foco sigue volviendo al flotante', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    act(() => {
+      disparador().click()
+    })
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' })
+    })
+    expect(document.activeElement).toBe(disparador())
+  })
+})
+
+describe('COM9g · el panel del reporte con la capa del cuestionario abierta', () => {
+  const conCapa = () => {
+    const capa = document.createElement('div')
+    capa.setAttribute('data-capa-del-cuestionario', '')
+    capa.setAttribute('role', 'dialog')
+    capa.setAttribute('aria-modal', 'true')
+    const control = document.createElement('button')
+    control.setAttribute('data-reportar-en-el-cuestionario', '')
+    capa.appendChild(control)
+    document.body.appendChild(capa)
+    return { capa, control }
+  }
+  const panel = () => document.querySelector('[role="dialog"][aria-labelledby]') as HTMLElement
+
+  it('el panel es modal, la capa queda inerte y Tab da la vuelta dentro del panel', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    const { capa } = conCapa()
+    render(<FeedbackButton />)
+    act(() => {
+      disparador().click()
+    })
+    expect(panel().getAttribute('aria-modal')).toBe('true')
+    expect(capa.hasAttribute('inert')).toBe(true)
+    const ultimo = panel().querySelector('button[type="submit"]') as HTMLButtonElement
+    ultimo.removeAttribute('disabled')
+    ultimo.focus()
+    // jsdom no dibuja: se da por visible lo que tenga cajas.
+    const primero = panel().querySelector('button') as HTMLButtonElement
+    const anterior = HTMLElement.prototype.getClientRects
+    HTMLElement.prototype.getClientRects = function () { return [{}] as unknown as DOMRectList }
+    try {
+      const e = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+      act(() => {
+        document.dispatchEvent(e)
+      })
+    } finally {
+      HTMLElement.prototype.getClientRects = anterior
+    }
+    expect(document.activeElement).toBe(primero)
+    capa.remove()
+  })
+
+  it('al cerrar la capa deja de ser inerte y el foco vuelve al control que lo pidió', async () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    const { capa, control } = conCapa()
+    render(<FeedbackButton />)
+    control.focus()
+    act(() => {
+      window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_REPORTE, { detail: { volverA: control } }))
+    })
+    expect(capa.hasAttribute('inert')).toBe(true)
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' })
+    })
+    expect(capa.hasAttribute('inert')).toBe(false)
+    expect(document.activeElement).toBe(control)
+    capa.remove()
+  })
+
+  it('con un diálogo de Radix encima, Escape no cierra el panel ni suelta la capa', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    const { capa } = conCapa()
+    render(<FeedbackButton />)
+    act(() => {
+      disparador().click()
+    })
+    const radix = document.createElement('div')
+    radix.setAttribute('role', 'dialog')
+    radix.setAttribute('data-state', 'open')
+    document.body.appendChild(radix)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(disparador().getAttribute('aria-expanded')).toBe('true')
+    expect(capa.hasAttribute('inert')).toBe(true)
+    radix.remove()
+    capa.remove()
+  })
+
+  it('sin la capa, el panel no es modal y no marca nada como inerte', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    act(() => {
+      disparador().click()
+    })
+    expect(panel().hasAttribute('aria-modal')).toBe(false)
+    expect(document.querySelector('[inert]')).toBeNull()
   })
 })

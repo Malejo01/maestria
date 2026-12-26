@@ -218,6 +218,11 @@ describe('CQ1-M1 · diagnóstico sin cobro (generado con la versión anterior)',
       new Request('http://localhost/x', { method: 'POST', body: JSON.stringify({ tipo: 'diagnostico', porTema: [{ tema: 'Fracciones', correctas: 1, total: 2 }] }) }),
       { params: Promise.resolve({ id: '7' }) },
     )
+  // L8-4: la excepción vence el 1/1/2027. Los casos corren con el reloj fijo antes de esa fecha; el que mira el vencimiento pone el suyo.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(ACEPTA_DIAGNOSTICOS_SIN_COBRO_HASTA - 24 * 60 * 60 * 1000)
+  })
   afterEach(() => vi.useRealTimers())
 
   it('con un cobro viejo sin consumir, guarda y no cobra de nuevo', async () => {

@@ -115,6 +115,6 @@ describe('LS118c · AceptarInvitacion', () => {
     await waitFor(() => expect(container.querySelector('h1')).not.toBeNull())
     const h1 = container.querySelector('h1') as HTMLElement
     expect(h1.getAttribute('tabindex')).toBe('-1')
-    expect(document.activeElement).toBe(h1)
+    await waitFor(() => expect(document.activeElement).toBe(h1))
   })
 })

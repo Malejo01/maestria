@@ -5,7 +5,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ sentencias: [] as string[], hay052: true, hay028: true, hay076: false, hay079: false, error076: false, faltan: [] as string[] }))
+const m = vi.hoisted(() => ({ sentencias: [] as string[], hay052: true, hay028: true, hay076: false, hay079: false, hay080: false, hay082: false, error076: false, faltan: [] as string[] }))
 vi.mock('@/lib/db', () => {
   const texto = (strings: TemplateStringsArray) => strings.join('?').replace(/\s+/g, ' ').trim()
   const sql = Object.assign(
@@ -14,6 +14,8 @@ vi.mock('@/lib/db', () => {
       m.sentencias.push(t)
       if (t.includes("table_name = 'autodidacta_resultados'")) return m.hay079 ? [{ hay: 1 }] : []
       if (t.includes("to_regclass('classroom_assignment_alumnos')")) return [{ tabla: m.hay052 ? 'classroom_assignment_alumnos' : null, marca: m.hay052 }]
+      if (t.includes("to_regclass('resultados_de_examen')")) return m.hay082 ? [{ tabla: 'resultados_de_examen' }] : []
+      if (t.includes("to_regclass('banco_programa_preguntas')")) return m.hay080 ? [{ preguntas: 'a', servidas: 'b', lotes: 'c' }] : []
       if (t.includes("to_regclass('cursos_institucion')") && m.error076) throw Object.assign(new Error('red'), { code: '08006' })
       if (t.includes("to_regclass('cursos_institucion')")) return [{ tabla: m.hay076 ? 'cursos_institucion' : null, columna: m.hay076 ? 1 : null }]
       if (m.faltan.includes('__romper__') && t.includes('UPDATE autodidacta_usos')) throw Object.assign(new Error('la base se cayó'), { code: '08006' })
@@ -40,6 +42,8 @@ beforeEach(() => {
   m.hay028 = true
   m.hay076 = false
   m.hay079 = false
+  m.hay080 = false
+  m.hay082 = false
   m.error076 = false
   m.faltan = []
 })
@@ -249,5 +253,80 @@ describe('DC1 · consultasDelTraspasoDeInvitado', () => {
     m.sentencias = []
     await Promise.all(consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', { la076: false, la079: false, la052: false, la028: false }))
     expect(m.sentencias.every((s) => /^UPDATE/.test(s))).toBe(true)
+  })
+})
+
+describe('COM2e · con la 080, lo que le salió del banco del programa pasa a la cuenta', () => {
+  const insert = () => m.sentencias.findIndex((s) => /^INSERT INTO banco_programa_servidas/.test(s))
+  const borra = () => m.sentencias.findIndex((s) => /^DELETE FROM banco_programa_servidas/.test(s))
+
+  it('1 · copia las servidas del invitado a la cuenta (ON CONFLICT DO NOTHING: una sola fila si las dos la tenían) y después borra las del invitado', async () => {
+    m.hay080 = true
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    expect(insert()).toBeGreaterThan(-1)
+    expect(m.sentencias[insert()]).toContain('SELECT ?, pregunta_id, servida_el FROM banco_programa_servidas WHERE user_id = ?')
+    expect(m.sentencias[insert()]).toContain('ON CONFLICT (user_id, pregunta_id) DO NOTHING')
+    expect(borra()).toBeGreaterThan(insert())
+    expect(m.sentencias[borra()]).toBe('DELETE FROM banco_programa_servidas WHERE user_id = ?')
+  })
+
+  it('1b · la versión en una sola transacción (consultasDelTraspasoDeInvitado) lleva las mismas dos sentencias, después de las listas y antes de lo individual', async () => {
+    vi.resetModules()
+    const { consultasDelTraspasoDeInvitado } = await import('@/lib/destinatario-server')
+    m.sentencias = []
+    const armadas = consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', { la076: false, la079: false, la052: true, la028: true, la080: true })
+    await Promise.all(armadas)
+    const orden = m.sentencias.filter((s) => /^(UPDATE|DELETE|INSERT)/.test(s))
+    const donde = (re: RegExp) => orden.findIndex((s) => re.test(s))
+    expect(donde(/^DELETE FROM classroom_assignment_alumnos/)).toBeLessThan(donde(/^INSERT INTO banco_programa_servidas/))
+    expect(donde(/^INSERT INTO banco_programa_servidas/)).toBeLessThan(donde(/^DELETE FROM banco_programa_servidas/))
+    expect(donde(/^DELETE FROM banco_programa_servidas/)).toBeLessThan(donde(/^UPDATE classroom_assignments SET solo_user_id/))
+  })
+
+  it('2 · sin la 080 el traspaso es el de hoy: no nombra el banco y no lanza', async () => {
+    await expect(traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')).resolves.toBeUndefined()
+    expect(m.sentencias.some((s) => /banco_programa_servidas/.test(s) && !s.includes('to_regclass'))).toBe(false)
+    vi.resetModules()
+    const { consultasDelTraspasoDeInvitado } = await import('@/lib/destinatario-server')
+    const armadas = consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', { la076: true, la079: true, la052: true, la028: true })
+    const conLaValvulaEnFalso = consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', { la076: true, la079: true, la052: true, la028: true, la080: false })
+    expect(conLaValvulaEnFalso.length).toBe(armadas.length)
+    await Promise.all([...armadas, ...conLaValvulaEnFalso])
+    expect(m.sentencias.some((s) => /banco_programa_servidas/.test(s) && !s.includes('to_regclass'))).toBe(false)
+  })
+})
+
+describe('COM6a · con la 082, las respuestas de «¿Cómo te fue?» pasan a la cuenta', () => {
+  const insert = () => m.sentencias.findIndex((s) => /^INSERT INTO resultados_de_examen/.test(s))
+  const borra = () => m.sentencias.findIndex((s) => /^DELETE FROM resultados_de_examen/.test(s))
+
+  it('6 · copia las respuestas del invitado a la cuenta (ON CONFLICT DO NOTHING) y después borra las del invitado', async () => {
+    m.hay082 = true
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    expect(insert()).toBeGreaterThan(-1)
+    expect(m.sentencias[insert()]).toContain('FROM resultados_de_examen WHERE user_id = ?')
+    expect(m.sentencias[insert()]).toContain('ON CONFLICT (user_id, materia_id, turno) DO NOTHING')
+    expect(borra()).toBeGreaterThan(insert())
+    expect(m.sentencias[borra()]).toBe('DELETE FROM resultados_de_examen WHERE user_id = ?')
+  })
+
+  it('6b · la versión en una sola transacción lleva las mismas dos sentencias, después de las materias', async () => {
+    vi.resetModules()
+    const { consultasDelTraspasoDeInvitado } = await import('@/lib/destinatario-server')
+    m.sentencias = []
+    await Promise.all(consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', { la076: false, la079: false, la052: true, la028: true, la082: true }))
+    const orden = m.sentencias.filter((s) => /^(UPDATE|DELETE|INSERT)/.test(s))
+    const donde = (re: RegExp) => orden.findIndex((s) => re.test(s))
+    expect(donde(/^UPDATE teacher_programs SET user_id/)).toBeLessThan(donde(/^INSERT INTO resultados_de_examen/))
+    expect(donde(/^INSERT INTO resultados_de_examen/)).toBeLessThan(donde(/^DELETE FROM resultados_de_examen/))
+  })
+
+  it('7 · sin la 082 el traspaso es el de hoy: no nombra la tabla y no lanza', async () => {
+    await expect(traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')).resolves.toBeUndefined()
+    expect(m.sentencias.some((s) => /resultados_de_examen/.test(s) && !s.includes('to_regclass'))).toBe(false)
+    vi.resetModules()
+    const { consultasDelTraspasoDeInvitado } = await import('@/lib/destinatario-server')
+    await Promise.all(consultasDelTraspasoDeInvitado('invitado-1', 'cuenta-1', { la076: true, la079: true, la052: true, la028: true, la082: false }))
+    expect(m.sentencias.some((s) => /resultados_de_examen/.test(s) && !s.includes('to_regclass'))).toBe(false)
   })
 })

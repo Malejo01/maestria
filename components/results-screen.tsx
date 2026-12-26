@@ -25,6 +25,7 @@ import { LaTeXRenderer } from './latex-renderer'
 import { ExplicacionMarkdown } from './explicacion-markdown'
 import { Home, RotateCcw, TrendingUp, TrendingDown, Sparkles, XCircle, CheckCircle, ChevronDown, ChevronUp, AlertCircle, Lightbulb, History } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { MARGEN_LATERAL_EN_CELULAR } from '@/lib/reserva-del-reporte'
 import type { Answer } from '@/lib/types'
 import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from '@/lib/answer-grading'
 import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
@@ -559,7 +560,7 @@ export function ResultsScreen() {
         <h1 ref={titulo} tabIndex={-1} className="text-2xl sm:text-3xl font-black text-texto outline-none">
           {emotionalInfo.title}
         </h1>
-        <p className="nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed">
+        <p className={cn('nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed', MARGEN_LATERAL_EN_CELULAR)}>
           {emotionalInfo.subtitle}
         </p>
       </header>

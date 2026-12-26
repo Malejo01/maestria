@@ -29,7 +29,7 @@ describe('OrigenDelTema (AO3)', () => {
     expect(screen.getByText('Del 2 nov al 28 nov')).toBeTruthy()
   })
   it('con teclado (Enter) y plurales en singular', async () => {
-    render(<OrigenDelTema origen={{ tareas: 1, practicas: 1, fechas: ['2026-11-02'] }} estado="Dominado"><span>X</span></OrigenDelTema>)
+    render(<OrigenDelTema origen={{ tareas: 1, practicas: 1, fechas: ['2026-11-02'] }} estado="Bien"><span>X</span></OrigenDelTema>)
     screen.getByRole('button').focus()
     await userEvent.keyboard('{Enter}')
     expect(screen.getByText('1 tarea, 1 práctica')).toBeTruthy()

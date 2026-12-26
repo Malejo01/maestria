@@ -1,8 +1,124 @@
 # MaestrIA — Roadmap
 
-Documento vivo. Última actualización: **14 de diciembre de 2026** (cierre del loop del 10, 11 y 12/12, con BO, BR7–BR15 y LS170–LS505, hasta el lote 86: arriba; el del 10/12, BJ → BN y «Lo que sigue», debajo; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
+Documento vivo. Última actualización: **22 de diciembre de 2026** (loop del 19/12, de BV a COM, con `loop5`, el hotfix #584, BW, `loop6` y `loop7/pre`: arriba; el cierre del loop del 10, 11 y 12/12, con BO, BR7–BR15 y LS170–LS505, debajo; el del 10/12, BJ → BN y «Lo que sigue», debajo; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
 
-## 👉 Lo que deja el loop del 10, 11 y 12/12 (BJ → BN, «Lo que sigue», BO, BR y LS170–LS505) — leer primero
+## 👉 Lo que deja el loop del 19 al 22/12 (BV → COM) — leer primero
+
+> **Estado al 22/12:** `loop5` (BV, la demo institucional), el hotfix #584 y la tanda BW ya están en `main`. `loop6` espera en la #586, abierta y sin mergear, con las migraciones **075 → 078** (y la 079 opcional). `loop7/pre` junta las tandas DE y COM (COM1 a COM9g, con COM2h ya medido con IA real); sus migraciones **080 → 083** corrieron solo en staging. Gasto del loop: Claude ≈ USD 6,3–6,5 de 20; Gemini 0.
+
+Las PR del loop:
+- **[#583](https://github.com/Malejo01/maestria/pull/583)** `loop5/integracion` → `main`: **mergeada el 21/12**. Mauro publicó BV, el portal del instituto, más BS6 (PDF sin IA).
+- **[#584](https://github.com/Malejo01/maestria/pull/584)** hotfix `creada_por`: **mergeada el 21/12**.
+- **[#585](https://github.com/Malejo01/maestria/pull/585)** `tanda-bw/integracion` → `main`: **mergeada el 21/12**, para la demo a directivos de esa noche. No trae migraciones ni variables.
+- **[#586](https://github.com/Malejo01/maestria/pull/586)** `loop6/integracion` → `main`: **abierta y sin mergear**. Trae todo de BS a DD. El CI (test-and-build) está en verde. GitGuardian marca «2 secrets», pero es un falso positivo: el texto de prueba de `tests/e2e-sin-compatibilidad.test.ts:18`. Mauro lo tiene que descartar en el dashboard.
+- **`loop7/pre`** (sale de `loop6/integracion`), **sin PR**. Trae DE + DD6 y COM. Desde el 22/12 a la madrugada, el informe general se actualiza ahí, para no volver a correr el CI de la #586.
+
+Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md). Ahí están «Retomar desde:», el estado por ítem, las decisiones del consejo, «Para Mauro», el gasto y las migraciones. Las tandas: [BV](tandas/tanda-bv-2026-12-19.md) · [DE](tandas/tanda-de-2026-12-22.md) · [plan de COM](tandas/tanda-com-2026-12-22-plan.md) y [COM3–COM8](tandas/tanda-com-2026-12-22-plan-com3-8.md). Las decisiones de Mauro del 20/12 están en [decisiones-mauro-2026-12-20.md](tandas/decisiones-mauro-2026-12-20.md).
+
+1. **Mauro, en orden, para publicar `loop6`** (según el cuerpo de la #586):
+   - **respaldo:** un punto de restauración de Neon antes de las migraciones, según [backups.md](backups.md);
+   - **migraciones en producción, antes del merge y en este orden:** **075** (links personales del invitado, BS0b), **076** (cursos del instituto, BZ1), **077** (la docente sugiere temas, CI3) y **078** (una entrega de TP por firma, CQ3). Se corren con `npx tsx scripts/run-migration-0NN.ts` y cada una pide el id del proyecto de Neon. Todas son aditivas. La **078** va antes o junto con el código: sin ella, la firma del TP dura 24 h y no se revoca. La **079 es opcional**: junta lo practicado en dos aparatos y permite deshacerlo; sin ella, lo del segundo aparato se archiva, como hoy;
+   - **variables en Vercel → Production, antes del merge:**
+     - `MAESTRIA_INSTITUCIONES_CURSOS=1`, nueva: prende los cursos de las docentes del instituto;
+     - confirmar `MAESTRIA_INSTITUCIONES=1`;
+     - `MAESTRIA_PORTAL_INSTITUCION=1` y `AI_GUEST_DAILY_BUDGET_USD=6` ya están y no cambian;
+     - **`MAESTRIA_CSP_BLOQUEO` todavía no**, hasta leer una semana de reportes en Sentry (BS5);
+   - **mergear la #586.** El deploy corre con `npm ci` y ya no trae las 31 dependencias sin uso (CK6). En la máquina local, correr `npm ci` después;
+   - **antes de mandar los links:** correr `npx tsx scripts/qa/listo-para-el-piloto.ts` contra producción. Es de solo lectura, pide el id del proyecto y dice qué falta ([qué quiere decir cada «falta»](calidad/listo-para-el-piloto-cz3-2026-12-21.md)). Lo más probable es que los programas del instituto no estén en nivel **Superior**, y sin eso ninguna docente puede armar un curso;
+   - **invitar a las docentes** desde `/admin/instituciones/<id>` → «Invitar docente», con el link generado desde la dirección real del sitio y no desde un preview. El arreglo del dominio (DE3) llega recién con `loop7`;
+   - **para volver atrás:** sacar `MAESTRIA_INSTITUCIONES_CURSOS` y hacer *Redeploy*. Los cursos se apagan sin borrar datos.
+2. **Mauro, cuando se publique `loop7`** (sin PR todavía; los valores, cuando llegue el momento):
+   - **migraciones 080 → 083 en producción**, en orden. Cada una tiene su válvula: sin la migración, esa función no aparece. **080** es el banco de preguntas por programa (COM2); **081**, el calendario del instituto y `pases_del_instituto` (COM4b); **082**, «¿Cómo te fue en la mesa?» (COM6); **083**, el aviso de la materia pedida publicada (COM8). **Antes de la 081 hay que decidir** si `pases_del_instituto` entra en el respaldo: hoy quedó afuera porque, si no, el respaldo se rompe en una base sin la 081;
+   - **variables nuevas de COM** (solo los nombres; los valores los decide Mauro):
+     - `MAESTRIA_BANCO_DEL_PROGRAMA`: prende el banco, para servir, reponer y sumar ([ADR](decisiones/com2-banco-por-programa.md));
+     - `MAESTRIA_PILOTO_GRATIS_HASTA`: la fecha hasta la que el portal es gratis para las cuentas (COM4a). Sin la variable, o con un valor ilegible, el piloto sigue; con una fecha pasada vuelve el 402;
+     - `MAESTRIA_DESCUENTO_INSTITUTO_PCT`: el descuento del instituto (COM3). Lo decide el servidor y queda el mayor entre el descuento y un código;
+     - `MAESTRIA_PRECIO_PASE_MESA_MATERIA`, `MAESTRIA_PRECIO_PASE_MESA_TODAS` y `MAESTRIA_PRECIO_PASE_CUATRIMESTRAL`: los tres pases del instituto (COM4c). El precio sale solo de la variable; sin precio o sin calendario, vuelve el pase de siempre (COM4d). Ver [COM3–COM5](decisiones/com3-com5-acceso-del-alumno-del-instituto.md);
+     - `MAESTRIA_BASICO_TOPE`: el tope mensual del básico (COM5), **apagado por defecto**;
+     - `MAESTRIA_AVISO_MATERIA_PUBLICADA`: el aviso de COM8, **apagado por defecto**;
+   - aprobar los textos en borrador de COM4d, COM5, COM6b, COM7, COM8 y COM9a, y el texto de privacidad del aviso (083).
+3. **Hecho, por tanda** (el detalle ítem por ítem está en «Estado por ítem» del [informe](informes/loop-2026-12-19.md)):
+   - **BV** (`loop5`, #583) · el portal del instituto `/i/<slug>` sin cuenta (074, `MAESTRIA_PORTAL_INSTITUCION`), `/admin/instituciones`, la vista docente de ejemplo para el proyector y el [guion de la demo](demo/demo-institucional.md). El recorrido BV7 con IA real dio 3 de 3 (USD 0,03);
+   - **hotfix #584** · «Crear instituto» guarda el id del admin y no su email (`creada_por` es FK a `users(id)`). La guardia `tests/fk-usuarios-con-id.test.ts` y el [inventario](calidad/fk-usuarios-2026-12-21.md) revisaron 49 columnas y 158 escrituras y no encontraron otro caso;
+   - **BW** (#585) · la portada por pasos (carrera → año → materias) y «¿Tu materia no está?», con pedido en PDF o Word de hasta 4 MB. Además: «Elegí qué practicar», el diagnóstico que corrige y explica, y el TP por consignas con borrador. BW6 con IA real: 5 de 5 (USD 0,129);
+   - **CI** · el plan recorre los temas en rueda y aparece «Listo por hoy». La docente del curso sugiere hasta 3 temas (077). CI5–CI8 leen en el servidor y bajan el CLS;
+   - **CJ** · ningún e2e ni script apunta a :3000 sin pedirlo (CJ1, con guardia). Llegan la semana del examen, «El curso por unidad» con umbral 5 y «Deshacer». En la materia de un curso, CJ5 deja el CLS en 0 y el LCP en 1,5 s;
+   - **CO** · sumar temas a una materia ya creada, la sugerencia vencida a la vista y «Armarle un repaso» desde lo que erró un alumno. El Banco filtra por aviso de clave. Con CO5, las capturas de los e2e salen de `docs/` salvo con `CAPTURAS_VERSIONADAS=1`;
+   - **CP** · «Seguir donde estaba» desde la lista, buscar un curso en la coordinación y «Estoy de acuerdo con la IA» en lote. Dos números sueltos ya no aprueban una corta. CP5 corrió la regresión e2e sin IA ([123 specs](calidad/ls504-regresion-e2e-2026-12-21.md)) y sus 2 bugs de la app se arreglaron en CP6;
+   - **CQ** · las decisiones D2–D8 del 20/12. El diagnóstico se cobra al responder la primera pregunta. Hay hasta 5 materias por cuenta. El TP a medias dura 7 días y se entrega una vez por firma (078). Se ve quiénes erraron cada pregunta, y el repaso arranca desde 1 pregunta;
+   - **CW** · las invitaciones de docente desde la ficha del instituto y el rol puesto al aceptar, en la misma sentencia. Además: «Repasar hoy» en el portal, y el foco hacia adentro en las pestañas y en la barra inferior (CW7);
+   - **CY** · el aviso del tope por hora, el pozo de invitados y los cursos por docente en el admin, los topes por IP de los links y la carga a 390 medida en build (CY4). CY6 arregla el aviso falso del tope. CY5a se midió y no entra (−6 % de TBT, dentro del ruido);
+   - **DA** · el email del pedido se borra al publicar (DA1). «No soy…» y cerrar sesión borran los borradores del TP. El prompt dice «nivel superior». Además se arregló la pregunta «¿Es tuya?», que aparecía un instante en `/aulas`;
+   - **DD** · un h1 en el TP, la espera y el cuestionario (DD1). La guardia de CY3 ya no cita números de línea. El link de curso que no sirve vuelve al portal (DD3). DD5 cierra el ux-ui de DC;
+   - **DE + DD6** (`loop7/pre`, C249–C257) · el lado docente y el admin del piloto: los links de los cursos, el foco (DE1), los anuncios, el título del seguimiento real (DE4) y el link de invitación sin `http://localhost` (DE3). También el test de foco inestable (DE5) y «Ir al inicio» en el link que no sirve (DD6). e2e: 93 en verde;
+   - **COM** (`loop7/pre`, C258–C272):
+     - COM1: suben los topes del portal (150 altas por hora por IP y 200 vistas del link de curso);
+     - COM2: el banco del programa (080), con la práctica desde el banco, el traspaso, el admin y el pase que también suma (COM2f);
+     - COM2h, medido con IA real: en Ciencias Sociales, con el banco, la práctica cuesta el 5,4 % de antes y la primera pregunta llega en 4,5 s en vez de 11 a 12. Análisis quedó «sin datos». Costó USD 1,96 ([informe](calidad/com2-costo-por-alumno-2026-12-22.md));
+     - COM3: el descuento del instituto;
+     - COM4a: el P0 del 402 en el piloto gratis, arreglado con `MAESTRIA_PILOTO_GRATIS_HASTA`;
+     - COM4b–d: el calendario del instituto y sus tres pases (081);
+     - COM5: el tope del básico;
+     - COM6: «¿Cómo te fue?» (082);
+     - COM7: el informe del piloto en `/admin/instituciones/[id]/informe`, en solo lectura;
+     - COM8: el aviso de la materia publicada (083);
+     - COM9a–COM9g: la ux del admin y de la alumna. El cuestionario a pantalla completa es un diálogo modal. Desde COM9f el reporte va dentro de esa capa y, en COM9g, abierto sobre el cuestionario, es el diálogo modal de arriba. **COM9h** arregla un bug de COM9b que encontró la regresión: como la capa es `role="dialog"`, con el cuestionario abierto no andaba ningún atajo de teclado (Esc, números, Enter);
+     - **P3-16/P3-17** (C298/C299): un toque a una unidad en «Elegí qué practicar» y la tarjeta «Tu avance» en la materia. Los textos están en Borrador;
+     - **COM8c** (C301): la casilla «Avisame por mail» y el email del aviso, solo si el mail puede salir (la 083 entera, la variable del aviso, los mails y Resend). Lo encontró la revisión de las válvulas 080–083, que no halló ningún 500 por falta de migración;
+     - **P3-18** (C300): «Qué cambió» se dibuja en el servidor con una cookie de un día; entró con la frase de privacidad de Mauro (E5);
+     - **Tanda E22** ([tanda](tandas/tanda-e22-2026-12-22.md)): las decisiones de Mauro del 22/12. Un vocabulario de niveles (Bien / Regular / Flojo / Sin datos, E9), la invitación sin la coordinación (E8), la coordinación que da clases arma sus cursos (E11), los 172 textos aprobados con sus seis detalles (E12, E13). Los precios, el fin del piloto, el pozo y el aviso por mail van como variables en los pasos de la PR (E1, E2, E3, E6);
+     - **`limpiar-staging`**: protege los datos `eqb-` del equipo B y no borra nada de menos de 1 h;
+     - **CZ5:** el pensamiento apagado, medido en corregir, TP, pista y generación ([informe](calidad/esfuerzo-otros-usos-cz5-2026-12-22.md), USD 0,88);
+   - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
+4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
+   - **COM:**
+     - si el TP entra en el básico de la cuenta;
+     - el cupo del básico se gasta al servir una práctica, aunque se abandone;
+     - si el error del aviso de COM8 se reintenta (hoy es definitivo y borra el email);
+     - el descuento de COM3 lo recibe cualquiera que empiece desde la portada del instituto, sin comprobar que sea alumna;
+     - «Respuesta corta» arranca destildada en el portal;
+     - los textos en Borrador de P3-16/P3-17, ya implementados en `loop7/pre`;
+   - **CZ4, el pensamiento apagado:** desde AM0, Claude corre en producción con el pensamiento apagado, salvo que esté `MAESTRIA_ESFUERZO_<USO>`. En «explicar mi error» eso dio 33 % de contenido falso, y en «medio», 0 %, por unos USD 0,0011 por llamada. Es una variable por uso y se decide con AH4. CZ5 midió los otros usos: la corrección corta, el TP y la generación quedan bien con `ninguno`. La pista mejora con `medio` (35 % → 18 %, no significativo), pero antes hay que dejar lugar al pensamiento en `maxOutputTokens` (CZ5b);
+   - **los topes del piloto:** el pozo de invitados, los topes por invitado y por IP ([CX4](calidad/capacidad-del-piloto-cx4-2026-12-21.md)) y el del link del curso, o una página `/aula/pausa`. COM1 ya subió los dos topes por IP, en `loop7`. Los links de curso vencen a los 30 días: ¿se alarga el plazo o las docentes arman uno nuevo?;
+   - **la alumna del piloto que entra con Google** para sumarse a un curso pasa al plan gratis común (C4): ¿vale para el piloto gratis hasta marzo?;
+   - **la privacidad y la docente:** que no vea a los invitados que se suman, que vea cuántas se sumaron sin nombres, que vea lo del otro aparato si la alumna ya comparte (C205), y los textos de la invitación que nombran a «la coordinación»;
+   - **los textos para aprobar:** «¿Es tuya?» (CZ1) y su regla por primera palabra (C203), la cuenta de alumno ante la invitación (CX2), `ADMIN_EL_PILOTO`, «Mis cursos» o «Mis grupos», y «Cómo les va» sin alumnos;
+   - **lo que dejó la #586 afuera:**
+     - la pregunta «¿Es tuya?» decidida en el servidor, para bajar el CLS (DC2);
+     - tocar un aviso no lo marca leído;
+     - el email de «Pedí tu materia» promete un aviso que nadie manda, y COM8 lo cubre en `loop7`;
+     - archivar un programa, o cambiarle el nivel, apaga sus cursos: ¿va una confirmación?;
+   - **el caparazón y el rendimiento:** partir `lib/textos.ts` ([CT1](calidad/textos-por-pantalla-2026-12-21.md)), leer en el servidor el perfil, los avisos y la sesión (CY5), y confirmar que Vercel corre cerca de Neon (us-east-1);
+   - **la medición:** el vocabulario de niveles ([CU3](calidad/vocabulario-cu3-2026-12-21.md)), los promedios de la encuesta con 5 respuestas como los conteos (CU1), y si los conteos de la ficha de admin son exactos o «<5»;
+   - **Sentry:** el conector pide volver a iniciar sesión. Sin eso no se puede leer la CSP (BS5);
+   - **C123:** la excepción de los diagnósticos viejos vence sola el 1/1/2027. Queda para revisar;
+   - **las preguntas de CL, CM y CN:** algunas ya las cerraron las decisiones del 20/12 (D5, D6 y D8, y CM3 con IA «no por ahora»). Para las que quedan: ver el [informe](informes/loop-2026-12-19.md).
+5. **Lecciones operativas nuevas** (el detalle está en «Retomar desde:» del informe):
+   - **el disco lleno:** el 22/12 a la 01:30 quedaban 352 MB libres y un e2e falló por ENOSPC. Se sacaron 240 worktrees viejos, ya mergeados y sin cambios, y quedaron 104 GB libres. Los que no estaban mergeados o tenían cambios no se tocaron. Antes de una corrida larga, mirar el espacio;
+   - **los worktrees:** nada de `git worktree remove` sin sacar antes el *junction* de `node_modules` (`cmd //c rmdir`). `com1` es un nombre de dispositivo reservado de Windows y git no puede crear la ref, así que el worktree de COM1 se llama `c1`. Nunca `git commit -a` en un worktree con la línea temporal `turbopack.root`, ni `git add docs` en la carpeta principal: siempre rutas explícitas;
+   - **el dev server:**
+     - Turbopack sirve módulos viejos después de merges grandes, así que hay que reiniciar antes de los e2e;
+     - el de un worktree no tiene claves de IA, así que lo que pide IA real corre contra :3000;
+     - el tope de 60 entradas de invitada por hora vive en su memoria, así que hay que reiniciarlo entre mediciones largas;
+   - **medir la IA antes de limpiar:** `ai_usage_log` tiene `ON DELETE CASCADE` a `users`. Medir después de la limpieza del e2e da 0 aunque se haya gastado;
+   - **el CI con la PR abierta:** cada push corre el CI aunque sea de docs, porque `paths-ignore` mira el diff de toda la PR. Por eso el informe pasó a `loop7/pre`;
+   - **los tests:**
+     - dos corridas de Playwright en el mismo worktree se pisan `test-results`;
+     - axe mide mal en medio de una transición;
+     - los locators van dentro de `#contenido`, por la copia oculta del streaming;
+     - un programador que no corre toda la carpeta `tests/` deja guardias en rojo;
+     - un arreglo puede pisar un archivo de tests entero, así que antes de mergear hay que buscar `it(`/`test(` borrados en el diff;
+     - con agentes corriendo vitest en paralelo salen timeouts falsos: se vuelven a correr solos.
+6. **Equipo · Lo que sigue:**
+   - volver a dejar :3000 con las variables por defecto, vigilar la #586 y `para-equipo-a.md`, y seguir con la cola del roadmap;
+   - el **equipo B** trabaja en otra carpeta, con los puertos 3400–3699 y los datos `eqb-`;
+   - pendiente del encargo: BS5 (CSP, espera a Sentry) y BT (con datos del piloto, con el script de solo lectura de CU1 y el OK de Mauro);
+   - **cerrado sin arreglo (22/12):** la fila de resultados de la invitada de COM9b. En staging, la invitada tiene sus 4 usos y no fue reclamada. Ningún camino de la app ni de las limpiezas borra solo resultados de una invitada así. No se pudo saber qué pasó: ver el [informe](informes/loop-2026-12-19.md);
+   - **para el equipo B:** `ar2-accesibilidad` sigue en rojo en la regresión del 22/12. El diagnóstico cerrado aparece para empezar, y puede ser del armado del spec.
+
+---
+
+## Lo que dejó el loop del 10, 11 y 12/12 (BJ → BN, «Lo que sigue», BO, BR y LS170–LS505)
 
 > **Estado al 14/12: cerrado y listo para publicar.** Entraron los lotes 85 y 86 (suite completa y build en local). Falta lo de Mauro: migraciones **067 → 073** en producción y mergear la #480. Quedaron afuera LS504 (regresión e2e sin IA) y los e2e de LS505. El próximo encargo, del 12/12 (BS → BT → BU, `loop5/integracion`), arranca después de publicar.
 

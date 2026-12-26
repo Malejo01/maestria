@@ -9,6 +9,7 @@ import { cursosDisponibles, sugerenciasDeMisCursos } from '@/lib/cursos-instituc
 import { leerEstaSemana, type EstaSemana } from '@/lib/esta-semana-server'
 import { seccionDocenteDeLaUrl } from '@/lib/navegacion'
 import { miInstitucion } from '@/lib/instituciones-server'
+import { puedeDarCursos } from '@/lib/instituciones'
 import { leerTareasDelDocente } from '@/lib/tareas-del-docente-server'
 
 export const dynamic = 'force-dynamic'
@@ -100,7 +101,7 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
       let vencidas: { cursoId: number; curso: string }[] = []
       try {
         if (!(await cursosDisponibles())) return { cursos, vencidas }
-        cursos = (await miInstitucion(docente.id))?.rol === 'docente'
+        cursos = puedeDarCursos((await miInstitucion(docente.id))?.rol) // E11: docente o coordinación que da clases
         // CR2: las sugerencias que vencieron en los últimos 7 días (con el nombre del curso). Si falla, queda el acceso de siempre.
         if (cursos) {
           try {

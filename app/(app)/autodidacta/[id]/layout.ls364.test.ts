@@ -22,8 +22,11 @@ const { notFound } = vi.hoisted(() => ({
 }))
 vi.mock('next/navigation', () => ({ notFound }))
 vi.mock('@/components/autodidacta/materia-inicial', () => ({ MateriaInicialProvider: () => null }))
+const jar = vi.hoisted(() => ({ get: vi.fn() }))
+vi.mock('next/headers', () => ({ cookies: async () => jar }))
 
 import MateriaLayout, { generateMetadata } from './layout'
+import { escribirFotoEnCookie } from '@/lib/autodidacta-progreso'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -217,5 +220,41 @@ describe('CI8 · el curso de la materia se lee en el servidor, a la vez que la m
     await vi.waitFor(() => expect(leerCursoDeLaMateria).toHaveBeenCalled())
     soltar(sinResultados)
     await montando
+  })
+})
+
+describe('P3-18 · «Qué cambió» se calcula en el servidor con la foto de la cookie', () => {
+  const niveles = { Fracciones: 'flojo' as const }
+  const conPractica = { id: 7, nombre: 'Biología II', hizoDiagnostico: true, resultados: 2, practicas: 2, portal: null, estados: [{ tema: 'Fracciones', estado: 'sabido', correctas: 8, total: 8 }] }
+  const cambios = async () => ((await MateriaLayout({ children: null, params: Promise.resolve({ id: '7' }) })) as { props: { cambios?: unknown } }).props.cambios
+  const conCookie = (resultados: number) => {
+    const doc = { cookie: '' }
+    escribirFotoEnCookie(doc, 7, { niveles, resultados })
+    const [nombre, value] = doc.cookie.split(';')[0].split('=')
+    jar.get.mockImplementation((n: string) => (n === nombre ? { value } : undefined))
+  }
+
+  beforeEach(() => {
+    getViewer.mockResolvedValue({ id: 'u1', isGuest: false })
+    leerMateriaPersonal.mockResolvedValue(conPractica)
+    paraRepasarHoy.mockResolvedValue([])
+    hayEncuestaPendiente.mockResolvedValue(false)
+    jar.get.mockReset()
+  })
+
+  it('con la cookie y un resultado nuevo: llega el cambio', async () => {
+    conCookie(1)
+    expect(await cambios()).toEqual([{ tema: 'Fracciones', de: 'flojo', a: 'bien', mejoro: true }])
+  })
+
+  it('sin un resultado nuevo, sin cookie o sin poder leerla: nada', async () => {
+    conCookie(2)
+    expect(await cambios()).toBeUndefined()
+    jar.get.mockReturnValue(undefined)
+    expect(await cambios()).toBeUndefined()
+    jar.get.mockImplementation(() => {
+      throw new Error('x')
+    })
+    expect(await cambios()).toBeUndefined()
   })
 })

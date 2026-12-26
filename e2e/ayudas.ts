@@ -354,13 +354,16 @@ export async function borrarAlumnaNueva(id: string | null) {
 /**
  * CP5 · «Práctica de hoy»: con una práctica o un simulacro ya hecho hoy, el plan dice «Listo por hoy» y no ofrece el botón
  * (`practicoHoy`, lib/autodidacta.ts). Los specs que eligen «la última materia de Sofía» heredan lo que hizo otra corrida el mismo día:
- * se borran de esa materia los resultados de práctica y simulacro de hoy (día argentino) para que el botón vuelva.
+ * se borran de esa materia los resultados de práctica y simulacro de hoy (día argentino) para que el botón vuelva. Solo si la
+ * materia es de un usuario `stg-` y solo los de su dueño: nunca alcanza a una invitada (su id lo genera la app) ni a otra persona.
  */
 export async function reabrirLaPracticaDeHoy(materiaId: number) {
   const sql = await sqlDeStaging()
   await sql`
-    DELETE FROM autodidacta_resultados
-    WHERE program_id = ${materiaId} AND tipo IN ('practica', 'simulacro')
-      AND (creado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date = (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
+    DELETE FROM autodidacta_resultados r
+    USING teacher_programs t
+    WHERE r.program_id = ${materiaId} AND t.id = r.program_id AND r.user_id = t.user_id AND t.user_id LIKE 'stg-%'
+      AND r.tipo IN ('practica', 'simulacro')
+      AND (r.creado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date = (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
   `
 }

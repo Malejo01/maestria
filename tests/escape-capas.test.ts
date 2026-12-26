@@ -15,6 +15,8 @@ const RAIZ = join(__dirname, '..')
 const ROLES = new Set(['dialog', 'alertdialog', 'listbox', 'menu', 'tooltip'])
 
 const SIN_ESCAPE: Record<string, string> = {
+  'components/quiz-overlay.tsx':
+    'COM9b · El cuestionario a pantalla completa es una pantalla de trabajo, no una ventana descartable: se sale con su botón «Salir» (que avisa si hay algo sin guardar), y Escape no tiene que tirar el intento. Es modal: el foco entra y da la vuelta, el fondo queda inerte y al cerrar el foco vuelve al botón que lo abrió. Lo prueba quiz-overlay.test.tsx.',
   'components/quiz-borrador.tsx':
     '«Tenés un cuestionario empezado» es una decisión obligatoria (seguir o empezar de nuevo): Escape no puede descartar el borrador ni elegir por la persona. Es modal: el foco entra y el fondo queda inerte. Lo prueba quiz-borrador-capa.test.tsx.',
   'components/autodidacta/borrador-del-trabajo-practico.tsx':

@@ -10,7 +10,7 @@ const { sqlMock, docente, alumno, buscarCodigo, materiaParaElPase } = vi.hoisted
 }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => docente.actual, getViewer: async () => alumno.actual }))
-vi.mock('@/lib/autodidacta-server', () => ({ materiaParaElPase, acreditarPase: vi.fn() }))
+vi.mock('@/lib/autodidacta-server', () => ({ acreditarPaseHasta: vi.fn(async () => true), materiaParaElPase, acreditarPase: vi.fn() }))
 vi.mock('@/lib/codigos-descuento-server', () => ({ buscarCodigo, registrarUso: vi.fn() }))
 vi.mock('@/lib/planes-server', () => ({ acreditarPlan: vi.fn(), marcarFundadora: vi.fn() }))
 const { captureRouteFailure } = vi.hoisted(() => ({ captureRouteFailure: vi.fn() }))
@@ -66,6 +66,20 @@ describe('POST /api/pagos/checkout', () => {
     expect(enviado.notification_url).toBe('http://localhost:3000/api/pagos/mercadopago')
   })
 
+  it('COM3 · montoEsperado: si el monto que se vio no es el que calcula el servidor, 409 monto_cambio, sin fila ni preferencia', async () => {
+    const res = await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1, codigo: 'fundadora-sil', montoEsperado: 20000 })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: T.montoCambio, codigo: 'monto_cambio' })
+    expect(insertado).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('COM3 · con el montoEsperado que coincide cobra normal', async () => {
+    const res = await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1, codigo: 'fundadora-sil', montoEsperado: 10000 })
+    expect(res.status).toBe(200)
+    expect(insertado?.[5]).toBe(10000)
+  })
+
   it('BQ2 · si Mercado Pago rechaza crear la preferencia: 502 con el texto de «no se pudo», sin link y queda en Sentry', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
     const res = await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1, codigo: 'fundadora-sil' })
@@ -119,11 +133,12 @@ describe('POST /api/pagos/checkout', () => {
   it('E2 · el pase de alumno lo paga el alumno dueño de la materia, y la fila lleva la materia', async () => {
     docente.actual = null
     buscarCodigo.mockResolvedValue(null)
+    materiaParaElPase.mockResolvedValue({ id: 57, nombre: 'Economía', fechaExamen: '2099-03-01' })
     const res = await pedir(POST, { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57, declaracionAdulto: true })
     expect(await res.json()).toEqual({ url: 'https://mp/sandbox', pago: 41 })
     // user, plan, forma, cantidad, lista, monto
     expect(insertado?.slice(0, 6)).toEqual(['sofia', 'pase_alumno', 'pase', 1, 6000, 6000])
-    expect(JSON.parse(String(insertado?.[8]))).toMatchObject({ materia: 57, descripcion: 'Pase por materia · hasta el examen + 7 días · Economía', declaracionAdulto: true })
+    expect(JSON.parse(String(insertado?.[8]))).toMatchObject({ materia: 57, descripcion: 'Pase por materia · hasta el 8/3/2099 · Economía', declaracionAdulto: true })
   })
 
   it('BO2 · el pase sin la declaración «soy mayor de 18 o un adulto responsable paga»: 409 y no se crea el pago', async () => {

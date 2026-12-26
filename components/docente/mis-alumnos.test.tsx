@@ -446,7 +446,7 @@ describe('MisAlumnos — CV3: los temas van antes de «Quitar» en el DOM', () =
     vi.stubGlobal('fetch', vi.fn(async () => respuesta({ ...conMateria, alumnos: [conChips], quitados: [] })))
     render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
     await screen.findByText('Cora Chips')
-    const chip = screen.getByText('Dominado: Fracciones')
+    const chip = screen.getByText('Bien: Fracciones')
     const quitar = screen.getByRole('button', { name: /Cora Chips/ })
     expect(chip.compareDocumentPosition(quitar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     for (let n: HTMLElement | null = chip; n; n = n.parentElement) {

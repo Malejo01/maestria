@@ -1,0 +1,302 @@
+import type { CostosPorUso } from '@/lib/capacidad-del-piloto'
+import { BANCO_DEL_PROGRAMA } from '@/lib/textos'
+import { avisosDeClave } from '@/lib/avisos-de-clave'
+import { problemaDeFormato } from '@/lib/consigna-sin-formato'
+import { pideMasDeUnValor } from '@/lib/consigna-multiple'
+import { opcionesEquivalentes } from '@/lib/opciones-equivalentes'
+import { normalizeQuestionText } from '@/lib/question-dedup'
+import { isConceptualNumericQuestion } from '@/lib/quiz-scope'
+import { problemaDeTipoMoodle } from '@/lib/tipos-moodle'
+import { problemaDeCalidad } from '@/lib/validar-tipos-moodle'
+
+/**
+ * COM2a · El banco de preguntas por programa compartido: la parte pura (sin base ni IA).
+ * Arquitectura en docs/decisiones/com2-banco-por-programa.md. La parte con base está en `programas-compartidos-banco-server.ts`.
+ */
+
+/**
+ * C263 · La clave de un tema es su NOMBRE normalizado, nunca su id: el temario renumera los ids (`u-1-t-1`) en cada edición
+ * (`validarTemario`). Es la misma normalización que la dedup de la generación.
+ */
+export function claveDeTema(nombre: string): string {
+  return normalizeQuestionText(String(nombre ?? ''))
+}
+
+export interface TemaDelBanco {
+  unidadClave: string
+  unidadNombre: string
+  temaClave: string
+  temaNombre: string
+}
+
+const texto = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
+
+/**
+ * Los temas de un temario (`programas_compartidos.temario`, o el de la copia de una alumna) como filas con clave por nombre.
+ * Tolera un temario roto (devuelve lo que se pueda) y descarta el tema repetido dentro de la misma unidad.
+ */
+export function temasDelPrograma(temario: unknown): TemaDelBanco[] {
+  if (!Array.isArray(temario)) return []
+  const salida: TemaDelBanco[] = []
+  for (const cruda of temario) {
+    const u = (cruda ?? {}) as { name?: unknown; topics?: unknown }
+    const unidadNombre = texto(u.name)
+    const unidadClave = claveDeTema(unidadNombre)
+    if (!unidadClave || !Array.isArray(u.topics)) continue
+    const vistos = new Set<string>()
+    for (const t of u.topics) {
+      const temaNombre = texto((t as { name?: unknown } | null)?.name)
+      const temaClave = claveDeTema(temaNombre)
+      if (!temaClave || vistos.has(temaClave)) continue
+      vistos.add(temaClave)
+      salida.push({ unidadClave, unidadNombre, temaClave, temaNombre })
+    }
+  }
+  return salida
+}
+
+export type MotivoDeNoApta = 'forma' | 'formato' | 'tipo' | 'calidad' | 'numerica-conceptual' | 'mas-de-un-valor' | 'opciones-equivalentes' | 'clave'
+
+/**
+ * C270 · ¿La pregunta puede entrar al banco, o seguir sirviéndose desde él? `null` si sí; si no, el primer motivo.
+ * Son las mismas funciones que usa la generación (`lib/quiz-generation.ts`), no una copia de sus reglas:
+ *  - BW0, `problemaDeFormato`: nada de formato invisible ni de lo que la pantalla no muestra;
+ *  - los validadores de tipo de hoy (`problemaDeTipoMoodle`, `problemaDeCalidad`, numérica conceptual, más de un valor, opciones equivalentes);
+ *  - CO4, `avisosDeClave`, vacío.
+ * La dedup del tema (huella, firma numérica) es de `sumarAlBanco`, porque necesita lo que ya hay en el banco.
+ */
+export function motivoDeNoAptaParaElBanco(pregunta: unknown): MotivoDeNoApta | null {
+  if (!pregunta || typeof pregunta !== 'object' || Array.isArray(pregunta)) return 'forma'
+  const q = pregunta as Record<string, unknown>
+  if (typeof q.type !== 'string' || !q.type) return 'forma'
+  if (typeof q.question !== 'string' || !q.question.trim()) return 'forma'
+
+  if (problemaDeFormato(q.question)) return 'formato'
+  if (problemaDeTipoMoodle(q)) return 'tipo'
+  if (problemaDeCalidad(q)) return 'calidad'
+  if (isConceptualNumericQuestion(q)) return 'numerica-conceptual'
+  if (pideMasDeUnValor(q)) return 'mas-de-un-valor'
+  if (q.type === 'multiple_choice' && opcionesEquivalentes(q.options, q.question)) return 'opciones-equivalentes'
+  if (avisosDeClave(q).length > 0) return 'clave'
+  return null
+}
+
+export function aptaParaElBanco(pregunta: unknown): boolean {
+  return motivoDeNoAptaParaElBanco(pregunta) === null
+}
+
+/** Cuántas preguntas por tema arma un lote (ADR, punto 2). */
+export const PREGUNTAS_POR_TEMA_DEL_BANCO = 15
+
+export type OrigenDeBanco = 'lote' | 'reposicion' | 'pase'
+export type VerificacionDeBanco = 'ok' | 'no_aplica'
+
+// ─── COM2c · Cuánto cuesta armar el banco ─────────────────────────────────────────────────────────────────────
+
+/** Cuántas preguntas pide una llamada de generación. */
+export const PREGUNTAS_POR_GENERACION = 10
+/** Cubre lo que se descarta: el verificador, la dedup del tema y BW0. */
+export const FACTOR_DE_DESCARTE_DEL_BANCO = 1.5
+
+/** Los costos por uso (los de CX4, medidos en `ai_usage_log`) y si salen de una medición o de la tarifa. */
+export type CostosDelBanco = CostosPorUso & { sinMedir?: boolean }
+
+export interface EstimacionDelBanco {
+  /** ⌈⌈temas × porTema ÷ 10⌉ × 1,5⌉. */
+  generaciones: number
+  /** USD de una generación con sus verificaciones. */
+  porGeneracion: { mediana: number; p90: number }
+  medianaUsd: number
+  p90Usd: number
+  /** Los costos no se midieron: salen de la tarifa con tokens estimados. */
+  sinMedir: boolean
+}
+
+/**
+ * C266 · Lo que va a costar un lote, ANTES de gastar nada. Pura: los costos entran por parámetro (de `costosDeFilas` sobre
+ * `CONSULTA_DE_COSTOS`, o de `costosPorTarifa`). Ningún precio vive acá.
+ */
+export function estimarCostoDelBanco(params: { temas: number; porTema: number; costos: CostosDelBanco }): EstimacionDelBanco {
+  const { costos } = params
+  const temas = Math.max(0, Math.floor(Number(params.temas) || 0))
+  const porTema = Math.max(0, Math.floor(Number(params.porTema) || 0))
+  const generaciones = Math.ceil(Math.ceil((temas * porTema) / PREGUNTAS_POR_GENERACION) * FACTOR_DE_DESCARTE_DEL_BANCO)
+  const porGeneracion = {
+    mediana: costos.generacion.mediana + costos.verificacionesPorGeneracion * costos.verificador.mediana,
+    p90: costos.generacion.p90 + costos.verificacionesPorGeneracion * costos.verificador.p90,
+  }
+  return {
+    generaciones,
+    porGeneracion,
+    medianaUsd: generaciones * porGeneracion.mediana,
+    p90Usd: generaciones * porGeneracion.p90,
+    sinMedir: Boolean(costos.sinMedir),
+  }
+}
+
+/** Tokens supuestos de UNA generación de 10 preguntas y de UNA verificación (no son precios). Solo para cuando no hay filas medidas. */
+export const TOKENS_SUPUESTOS = {
+  generacion: { entrada: 3000, salida: 4000 },
+  verificacion: { entrada: 800, salida: 600 },
+  verificacionesPorGeneracion: 8,
+  /** El p90 se supone este múltiplo de la mediana. */
+  factorP90: 1.5,
+}
+
+/**
+ * Sin filas en `ai_usage_log`: los costos salen de la tarifa (`precio`, que es `estimateCostUsd`) con los tokens supuestos.
+ * Quedan marcados `sinMedir`.
+ */
+export function costosPorTarifa(precio: (modelo: string, entrada: number, salida: number) => number, modeloGeneracion: string, modeloVerificador: string): CostosDelBanco {
+  const gen = precio(modeloGeneracion, TOKENS_SUPUESTOS.generacion.entrada, TOKENS_SUPUESTOS.generacion.salida)
+  const ver = precio(modeloVerificador, TOKENS_SUPUESTOS.verificacion.entrada, TOKENS_SUPUESTOS.verificacion.salida)
+  const f = TOKENS_SUPUESTOS.factorP90
+  return {
+    generacion: { mediana: gen, p90: gen * f },
+    verificador: { mediana: ver, p90: ver * f },
+    verificacionesPorGeneracion: TOKENS_SUPUESTOS.verificacionesPorGeneracion,
+    sinMedir: true,
+  }
+}
+
+// ─── COM2g · Lo que muestra «Banco de preguntas» en /admin/programas/[clave] ─────────────────────────────────────
+
+/** Las preguntas activas y retiradas de un tema (de `stockCompletoDelPrograma`). */
+export interface StockCompletoDeTema {
+  temaClave: string
+  temaNombre: string
+  unidadClave: string
+  activas: number
+  retiradas: number
+}
+
+/**
+ * Una pregunta del banco para la lista del admin (activa o retirada): el enunciado, la clave y, solo para el admin (COM9d),
+ * la respuesta correcta ya escrita en texto. Nunca viaja a la alumna.
+ */
+export interface PreguntaParaAdmin {
+  id: number
+  temaClave: string
+  tipo: string
+  texto: string
+  huella: string
+  /** COM9d · La respuesta correcta en texto; vacía si el tipo no la tiene a mano. */
+  respuesta?: string
+}
+
+/** COM9d · La respuesta correcta de una pregunta guardada, en texto, para que el admin decida con ella a la vista. */
+export function respuestaCorrectaLegible(pregunta: unknown): string {
+  if (!pregunta || typeof pregunta !== 'object') return ''
+  const q = pregunta as Record<string, unknown>
+  const opciones = Array.isArray(q.options) ? q.options.map(String) : []
+  if (typeof q.correctAnswer === 'boolean') return q.correctAnswer ? BANCO_DEL_PROGRAMA.preguntas.verdadero : BANCO_DEL_PROGRAMA.preguntas.falso
+  if (typeof q.correctAnswer === 'number') {
+    // Un tipo de opción (con `options`) devuelve la opción; sin `options` el número solo vale si la pregunta es numérica (no trae `options` ni `correctAnswers`).
+    if ('options' in q || q.type === 'multiple_choice') return opciones[q.correctAnswer] ?? ''
+    return String(q.correctAnswer)
+  }
+  if (Array.isArray(q.correctAnswers)) return q.correctAnswers.map((i) => opciones[Number(i)] ?? '').filter(Boolean).join(' · ')
+  // short_answer: el generador guarda las respuestas aceptadas como lista de textos.
+  if (Array.isArray(q.acceptedAnswers)) return q.acceptedAnswers.map(String).join(' · ')
+  return ''
+}
+
+export interface TemaDeLaVista {
+  clave: string
+  nombre: string
+  activas: number
+  retiradas: number
+  preguntas: PreguntaParaAdmin[]
+  /** COM9d · Las retiradas del tema, para poder reactivarlas. */
+  listaRetiradas: PreguntaParaAdmin[]
+}
+
+export interface UnidadDeLaVista {
+  /** Desde 1, en el orden del temario: es el `--unidad` del script y el `unidad` de la API. */
+  numero: number
+  nombre: string
+  /** Cuántas preguntas faltan para que cada tema llegue a `PREGUNTAS_POR_TEMA_DEL_BANCO`. */
+  faltan: number
+  /** Lo que costaría armarla entera (mediana y p90). `null` si no hay costos o no se arma desde acá. */
+  estimado: { medianaUsd: number; p90Usd: number; sinMedir: boolean } | null
+  temas: TemaDeLaVista[]
+}
+
+export interface VistaDelBanco {
+  unidades: UnidadDeLaVista[]
+  /** Lo que quedó guardado de un tema que ya no está en el temario (se renombró o se quitó). */
+  sinTema: TemaDeLaVista[]
+}
+
+/**
+ * Junta el temario del programa con el stock del banco. El stock se ancla por la clave del NOMBRE del tema (C263), así que un
+ * tema renombrado deja sus preguntas en `sinTema` y el tema nuevo arranca en 0. Pura: nada de base ni de IA.
+ */
+export function armarVistaDelBanco(params: {
+  temario: unknown
+  stock: readonly StockCompletoDeTema[]
+  preguntas: readonly PreguntaParaAdmin[]
+  /** COM9d · Las retiradas (opcional: sin ellas la lista de retiradas sale vacía). */
+  retiradas?: readonly PreguntaParaAdmin[]
+  costos: CostosDelBanco | null
+}): VistaDelBanco {
+  const temas = temasDelPrograma(params.temario)
+  const porClave = new Map(params.stock.map((s) => [s.temaClave, s]))
+  const preguntasDe = (clave: string) => params.preguntas.filter((p) => p.temaClave === clave)
+  const retiradasDe = (clave: string) => (params.retiradas ?? []).filter((p) => p.temaClave === clave)
+
+  const claves = [...new Set(temas.map((t) => t.unidadClave))]
+  const unidades: UnidadDeLaVista[] = claves.map((unidadClave, i) => {
+    const deLaUnidad = temas.filter((t) => t.unidadClave === unidadClave)
+    const vista: TemaDeLaVista[] = deLaUnidad.map((t) => {
+      const s = porClave.get(t.temaClave)
+      return { clave: t.temaClave, nombre: t.temaNombre, activas: s?.activas ?? 0, retiradas: s?.retiradas ?? 0, preguntas: preguntasDe(t.temaClave), listaRetiradas: retiradasDe(t.temaClave) }
+    })
+    const estimacion = params.costos ? estimarCostoDelBanco({ temas: deLaUnidad.length, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, costos: params.costos }) : null
+    return {
+      numero: i + 1,
+      nombre: deLaUnidad[0].unidadNombre,
+      faltan: vista.reduce((suma, t) => suma + Math.max(0, PREGUNTAS_POR_TEMA_DEL_BANCO - t.activas), 0),
+      estimado: estimacion ? { medianaUsd: estimacion.medianaUsd, p90Usd: estimacion.p90Usd, sinMedir: estimacion.sinMedir } : null,
+      temas: vista,
+    }
+  })
+
+  const delTemario = new Set(temas.map((t) => t.temaClave))
+  const sinTema = params.stock
+    .filter((s) => !delTemario.has(s.temaClave))
+    .map((s) => ({ clave: s.temaClave, nombre: s.temaNombre, activas: s.activas, retiradas: s.retiradas, preguntas: preguntasDe(s.temaClave), listaRetiradas: retiradasDe(s.temaClave) }))
+  return { unidades, sinTema }
+}
+
+/** La variable que prende el banco: servir, reponer y sumar (todo apagado sin ella). */
+export const VARIABLE_DEL_BANCO = 'MAESTRIA_BANCO_DEL_PROGRAMA'
+
+export function bancoDelProgramaPrendido(env: Record<string, string | undefined> = process.env): boolean {
+  return env[VARIABLE_DEL_BANCO] === '1'
+}
+
+export interface DatosDeLaFuente {
+  variablePrendida: boolean
+  tiene080: boolean
+  /** `programa_compartido_id` de la materia personal. */
+  programaId: number | null
+  /** El programa tiene `institucion_id`. */
+  programaConInstituto: boolean
+  tipo: 'diagnostico' | 'practica' | 'simulacro'
+  esInvitadoDelPortal: boolean
+  /** Una cuenta con pase vigente en esa materia. */
+  paseVigente: boolean
+}
+
+/**
+ * COM2d (C265) · De dónde sale la práctica gratis: del banco del programa o de la generación de siempre.
+ * Banco solo para práctica y diagnóstico, en una materia con programa de un instituto, para el invitado del portal o una cuenta sin pase.
+ */
+export function fuenteDeLaPractica(d: DatosDeLaFuente): 'banco' | 'generar' {
+  if (!d.variablePrendida || !d.tiene080) return 'generar'
+  if (d.programaId == null || !d.programaConInstituto) return 'generar'
+  if (d.tipo !== 'practica' && d.tipo !== 'diagnostico') return 'generar'
+  if (!d.esInvitadoDelPortal && d.paseVigente) return 'generar'
+  return 'banco'
+}

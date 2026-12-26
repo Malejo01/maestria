@@ -136,7 +136,7 @@ describe('ImportarAlumnos', () => {
     const aviso = document.querySelector('[data-aviso-archivo]') as HTMLElement
     expect(entrada.getAttribute('aria-describedby')?.split(' ')).toContain(aviso.id)
     expect(entrada.getAttribute('aria-describedby')?.split(' ').length).toBe(2)
-    expect(document.activeElement).toBe(entrada)
+    await waitFor(() => expect(document.activeElement).toBe(entrada))
   })
 
   it('un CSV subido llena la lista', async () => {

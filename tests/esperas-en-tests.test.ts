@@ -94,7 +94,9 @@ export function hallazgosDeFoco(texto: string): number[] {
         espera = true
         break
       }
-      if (!/^\s*expect\(/.test(sentencia)) break
+      // DE5 · una declaración sin `await` (`const h1 = container.querySelector('h1')`) no espera nada: se la salta, como a un `expect` ajeno.
+      const sinAwait = /^\s*(?:const|let)\s/.test(sentencia) && !/\bawait\b/.test(sentencia)
+      if (!sinAwait && !/^\s*expect\(/.test(sentencia)) break
       p = ini - 1
     }
     if (!espera) continue
@@ -125,6 +127,20 @@ describe('CJ6 · las pruebas no miran antes de tiempo', () => {
     expect(hallazgosDeFoco(malEnBloque)).toEqual([4])
     expect(hallazgosDeFoco(bien)).toEqual([])
     expect(hallazgosDeFoco(conPausa)).toEqual([])
+  })
+
+  it('DE5 · la guardia del foco no se deja tapar por un `const` entre la espera y la afirmación', () => {
+    // El caso de CW7: espera, `const`, `expect` ajeno, foco.
+    const cw7 = "await waitFor(() => expect(container.querySelector('h1')).toBeTruthy())\nconst h1 = container.querySelector('h1') as HTMLElement\nexpect(h1.textContent).toBe('x')\nexpect(document.activeElement).toBe(h1)"
+    const conLet = "await screen.findByRole('alert')\nlet el = null\nexpect(document.activeElement).toBe(el)"
+    // Un `const` después de un `waitFor` del mismo foco no es un hallazgo.
+    const bien = "await waitFor(() => expect(document.activeElement).toBe(el))\nconst otro = el.parentElement\nexpect(document.activeElement).toBe(otro)"
+    // Un `const x = await …` sigue siendo la espera.
+    const conAwait = "const el = await screen.findByRole('alert')\nexpect(document.activeElement).toBe(el)"
+    expect(hallazgosDeFoco(cw7)).toEqual([4])
+    expect(hallazgosDeFoco(conLet)).toEqual([3])
+    expect(hallazgosDeFoco(bien)).toEqual([])
+    expect(hallazgosDeFoco(conAwait)).toEqual([2])
   })
 
   it('ninguna prueba afirma el foco justo después de esperar otra cosa', () => {

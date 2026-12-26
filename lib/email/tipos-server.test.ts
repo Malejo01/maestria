@@ -11,7 +11,7 @@ vi.mock('@/lib/db', () => ({
   }),
 }))
 
-import { elCheckAceptaElTipo, olvidarElCheckDeMails, pideLa065, tiposDeLaDefinicion, TIPOS_QUE_PIDEN_LA_065 } from './tipos-server'
+import { elCheckAceptaElTipo, olvidarElCheckDeMails, pideLa065, pideLa083, tiposDeLaDefinicion, TIPOS_QUE_PIDEN_LA_065, TIPOS_QUE_PIDEN_LA_083 } from './tipos-server'
 
 const COMPLETA = "CHECK ((tipo = ANY (ARRAY['semanal'::text, 'resumen_lunes'::text, 'invitado_sin_entrar'::text, 'examen_cerca'::text, 'alerta_gasto'::text])))"
 
@@ -77,5 +77,47 @@ describe('la válvula y la 065 dicen lo mismo', () => {
     m.def = COMPLETA
     m.extra = "CHECK ((tipo = ANY (ARRAY['semanal'::text, 'practico'::text])))"
     expect(await elCheckAceptaElTipo('examen_cerca', 1000)).toBe(false)
+  })
+})
+
+describe('la válvula de la 083 (COM8a): materia_publicada', () => {
+  const CON_065 = "CHECK ((tipo = ANY (ARRAY['semanal'::text, 'resumen_lunes'::text, 'invitado_sin_entrar'::text, 'examen_cerca'::text, 'alerta_gasto'::text])))"
+  const CON_083 = "CHECK ((tipo = ANY (ARRAY['semanal'::text, 'resumen_lunes'::text, 'invitado_sin_entrar'::text, 'examen_cerca'::text, 'alerta_gasto'::text, 'materia_publicada'::text])))"
+  it('es el único tipo que pide la 083, y la 065 no lo incluye', () => {
+    expect([...TIPOS_QUE_PIDEN_LA_083]).toEqual(['materia_publicada'])
+    expect(pideLa083('materia_publicada')).toBe(true)
+    expect(pideLa083('examen_cerca')).toBe(false)
+    expect(pideLa065('materia_publicada')).toBe(false)
+  })
+  it('da false hasta que el CHECK lo nombra, aunque la 065 ya esté', async () => {
+    m.def = CON_065
+    expect(await elCheckAceptaElTipo('materia_publicada', 1000)).toBe(false)
+    // con la 065 completa, los tipos de la 065 se siguen recordando para siempre
+    expect(await elCheckAceptaElTipo('examen_cerca', 1000)).toBe(true)
+  })
+  it('después de la 083 pasa (se vuelve a mirar pasados unos minutos) y se recuerda para siempre', async () => {
+    m.def = CON_065
+    expect(await elCheckAceptaElTipo('materia_publicada', 1000)).toBe(false)
+    expect(m.consultas).toBe(1)
+    m.def = CON_083
+    expect(await elCheckAceptaElTipo('materia_publicada', 1000 + 6 * 60 * 1000)).toBe(true)
+    expect(await elCheckAceptaElTipo('materia_publicada', 9e12)).toBe(true)
+    expect(m.consultas).toBe(2)
+  })
+  it('con el viejo y el nuevo conviviendo, vale la intersección', async () => {
+    m.def = CON_083
+    m.extra = CON_065
+    expect(await elCheckAceptaElTipo('materia_publicada', 1000)).toBe(false)
+  })
+  it('si la consulta falla, no pasa', async () => {
+    m.falla = true
+    expect(await elCheckAceptaElTipo('materia_publicada', 1000)).toBe(false)
+  })
+  it('la 083 nombra exactamente los de la 065 más el de la 083', () => {
+    const sql = readFileSync(join(process.cwd(), 'scripts', '083-aviso-de-materia-publicada.sql'), 'utf8').replace(/--.*$/gm, '')
+    const dentro = sql.slice(sql.indexOf('tipo IN ('), sql.indexOf(') NOT VALID'))
+    const literales = [...dentro.matchAll(/'([a-z0-9_]+)'/g)].map((x) => x[1])
+    expect(literales).toContain('materia_publicada')
+    for (const t of TIPOS_QUE_PIDEN_LA_065) expect(literales).toContain(t)
   })
 })

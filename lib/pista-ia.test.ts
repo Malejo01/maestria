@@ -2,7 +2,7 @@
  * AM2: la pista con chequeo. `ai` está mockeado: la primera llamada de cada ronda es la pista
  * ({ pista }) y la que lleva `regala` en el esquema es el chequeo.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateObject } from 'ai'
 import { MARCA_REINTENTO, TOPE_ALUMNO_MS, TOPE_CHEQUEO_MS, pensarPista, usoDelChequeo, DEFINICION_DE_REGALAR, esCerrada } from './pista-ia'
 import { modeloPara } from '@/lib/modelos-ia'
@@ -270,5 +270,68 @@ describe('BO1 · segunda ronda del chequeo', () => {
     guion([{ object: { pista: 'Pensá en la figura de Urquiza y su época.' }, usage }], [chequeo(false)])
     expect(await pensarPista({ question: presidente, env: FUERTE })).toBe(pistaDeEstrategia(presidente))
     expect(generar).not.toHaveBeenCalled()
+  })
+})
+
+describe('CZ5b · el modelo no devuelve el objeto', () => {
+  const sinObjeto = async () => {
+    const { NoObjectGeneratedError } = await vi.importActual<typeof import('ai')>('ai')
+    return new NoObjectGeneratedError({
+      message: 'No object generated: could not parse the response.',
+      response: { id: 'r', timestamp: new Date(), modelId: 'simulado' },
+      usage: usage as never,
+      finishReason: 'length',
+    })
+  }
+
+  it('va la pista general, sin error ni chequeo, con el uso anotado y el aviso', async () => {
+    const error = await sinObjeto()
+    guion([() => Promise.reject(error)], [chequeo(false)])
+    const onMedida = vi.fn()
+    const onUsage = vi.fn()
+    const onFalloDeObjeto = vi.fn()
+    expect(await pensarPista({ question: abierta, env: FUERTE, onMedida, onUsage, onFalloDeObjeto })).toBe(pistaDeEstrategia(abierta))
+    expect(chequeos()).toHaveLength(0)
+    expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, vencio: false, regalo: false, chequeoFallo: false }))
+    expect(onUsage).toHaveBeenCalledWith(expect.objectContaining(usage))
+    expect(onFalloDeObjeto).toHaveBeenCalledWith(error, 'length')
+  })
+
+  it.each(['AI_TypeValidationError', 'AI_JSONParseError'])('%s también da la general', async (name) => {
+    guion([() => Promise.reject(Object.assign(new Error('mal'), { name }))], [])
+    expect(await pensarPista({ question: abierta, env: FUERTE })).toBe(pistaDeEstrategia(abierta))
+  })
+
+  it.each([
+    ['cuota', { name: 'AI_APICallError', statusCode: 429 }],
+    ['5xx', { name: 'AI_APICallError', statusCode: 503 }],
+    ['clave mal puesta', { name: 'AI_APICallError', statusCode: 401 }],
+    ['sin permiso', { name: 'AI_APICallError', statusCode: 403 }],
+    ['red', { name: 'TypeError', message: 'fetch failed' }],
+    ['abort', { name: 'AbortError' }],
+  ])('%s: lanza como antes, sin aviso de objeto', async (_caso, datos) => {
+    const error = Object.assign(new Error('falló'), datos)
+    guion([() => Promise.reject(error)], [])
+    const onFalloDeObjeto = vi.fn()
+    await expect(pensarPista({ question: abierta, env: FUERTE, onFalloDeObjeto })).rejects.toBe(error)
+    expect(onFalloDeObjeto).not.toHaveBeenCalled()
+  })
+})
+
+describe('CZ5b · el tope de salida según el esfuerzo de la pista', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it.each([
+    ['', 800],
+    ['ninguno', 800],
+    ['bajo', 2000],
+    ['medio', 2000],
+  ])('MAESTRIA_ESFUERZO_PISTA=«%s» pide %i', async (esfuerzo, tope) => {
+    vi.stubEnv('MAESTRIA_ESFUERZO_PISTA', esfuerzo)
+    guion([BUENA], [chequeo(false)])
+    await pensarPista({ question: abierta, env: FUERTE })
+    expect((pistas()[0] as unknown as { maxOutputTokens: number }).maxOutputTokens).toBe(tope)
+    // El chequeo va sin pensamiento: su tope no cambia.
+    expect((chequeos()[0] as unknown as { maxOutputTokens: number }).maxOutputTokens).toBe(200)
   })
 })

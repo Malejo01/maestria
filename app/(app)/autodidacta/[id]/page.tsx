@@ -15,7 +15,7 @@ import { TIPO_NDJSON } from '@/lib/stream-generacion'
 import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, hayAlgoAbajoDe, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuestionType, QuizConfig } from '@/lib/types'
-import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PORTAL_MATERIA as TP, SIN_DIAGNOSTICO_DESPUES, SIN_DIAGNOSTICO_ENLACE } from '@/lib/textos'
+import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PASES_DEL_INSTITUTO, PORTAL_MATERIA as TP, SIN_DIAGNOSTICO_DESPUES, SIN_DIAGNOSTICO_ENLACE } from '@/lib/textos'
 import { CargaFallida } from '@/components/carga-fallida'
 import { GuardarProgreso } from '@/components/autodidacta/guardar-progreso'
 import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
@@ -30,20 +30,24 @@ import { CompartirConElDocente, cursoCambiadoEnEstaPestana, LUGAR_DE_LA_TARJETA_
 import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
 import { SemanaDelFinal } from '@/components/autodidacta/semana-del-final'
 import { CambiarNombre } from '@/components/autodidacta/cambiar-nombre'
+import { ResumenDesplegable } from '@/components/autodidacta/resumen-desplegable'
 import { EditarTemas } from '@/components/autodidacta/editar-temas'
 import { SumarTemas } from '@/components/autodidacta/sumar-temas'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { PaseConCodigo } from '@/components/alumno/pase-con-codigo'
+import { PasesDelInstituto } from '@/components/alumno/pases-del-instituto'
 import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
+import { TopeDelBasico } from '@/components/autodidacta/tope-del-basico'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
-import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
+import { borrarFotoDeCookie, cambiosDeLaPractica, escribirFotoEnCookie, fotoDeNiveles, guardarFoto, leerFoto, type FotoGuardada, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { textoDeManana } from '@/lib/autodidacta-lista'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
+import { ResumenDeAvance } from '@/components/autodidacta/resumen-de-avance'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
-import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial } from '@/components/autodidacta/materia-inicial'
+import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial, marcarCambiosUsados, useCambiosIniciales } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
-import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
+import { fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 import { BorradorDePractica } from '@/components/quiz-borrador'
 import { BorradorDelTrabajoPractico } from '@/components/autodidacta/borrador-del-trabajo-practico'
 import type { BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
@@ -56,6 +60,17 @@ import type { BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
  */
 /** BX1: sin tiempo de espera en la respuesta, el botón queda deshabilitado este rato (segundos). */
 const ESPERA_SIN_DATO_S = 60
+
+/** P3-18: la foto de antes va a sessionStorage y, compacta, a una cookie para que el servidor dibuje «Qué cambió» al volver. */
+function dejarFoto(materiaId: number, foto: FotoGuardada) {
+  guardarFoto(window.sessionStorage, materiaId, foto)
+  escribirFotoEnCookie(document, materiaId, foto)
+}
+
+function tomarFoto(materiaId: number) {
+  borrarFotoDeCookie(document, materiaId)
+  return leerFoto(window.sessionStorage, materiaId)
+}
 
 export default function MateriaAutodidactaPage() {
   const { id } = useParams<{ id: string }>()
@@ -85,7 +100,7 @@ export default function MateriaAutodidactaPage() {
   const [errorDeCarga, setErrorDeCarga] = useState<string | null>(null)
   // LS458: la materia no existe o es de otra persona (para la API es lo mismo): la 404 de siempre, sin «Reintentar».
   const [noEncontrada, setNoEncontrada] = useState(false)
-  const [errorDeGen, setErrorDeGen] = useState<{ donde: string; texto: string } | null>(null)
+  const [errorDeGen, setErrorDeGen] = useState<{ donde: string; texto: string; topeBasico?: true } | null>(null)
   // BI7d: qué botón pidió las preguntas (la espera sale debajo de ése); null si no se está armando nada.
   const [espera, setEspera] = useState<string | null>(null)
   const generando = espera !== null
@@ -106,8 +121,10 @@ export default function MateriaAutodidactaPage() {
   const [fechaCambiada, setFechaCambiada] = useState(false)
   // CK7a: la fecha nueva vino de «¿Cómo te fue?» (el texto no dice «de nuevo»).
   const [fechaNueva, setFechaNueva] = useState(false)
-  // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una).
-  const [cambios, setCambios] = useState<CambioDeTema[] | null>(null)
+  // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una). P3-18: llega ya calculado del servidor,
+  // así está en el primer HTML; al montar, sessionStorage lo confirma.
+  const cambiosIniciales = useCambiosIniciales(id)
+  const [cambios, setCambios] = useState<CambioDeTema[] | null>(cambiosIniciales)
   const fotoDelArranque = useRef<{ foto: ReturnType<typeof leerFoto> } | null>(null)
   // BI3: los temas del trabajo práctico en curso (null si no hay uno abierto).
   const [trabajo, setTrabajo] = useState<string[] | null>(null)
@@ -151,8 +168,11 @@ export default function MateriaAutodidactaPage() {
       setUsoElInicial(false)
       // `leerFoto` BORRA la foto al leerla. En desarrollo React corre este efecto dos veces seguidas con el mismo render: la
       // segunda lectura vería la foto ya borrada y pisaría «Qué cambió» con nada. La primera lectura se guarda y se reusa.
-      if (!fotoDelArranque.current) fotoDelArranque.current = { foto: leerFoto(window.sessionStorage, inicial.id) }
-      setCambios(cambiosDeLaPractica(fotoDelArranque.current.foto, fotoDeNiveles(inicial.estados), inicial.resultados))
+      if (!fotoDelArranque.current) fotoDelArranque.current = { foto: tomarFoto(inicial.id) }
+      marcarCambiosUsados(cambiosIniciales)
+      // Sin foto en esta pestaña (otra pestaña, PWA, navegador reabierto) vale lo que dibujó el servidor: sacarlo sería un salto.
+      const { foto } = fotoDelArranque.current
+      if (foto) setCambios(cambiosDeLaPractica(foto, fotoDeNiveles(inicial.estados), inicial.resultados))
       return
     }
     let vigente = true
@@ -165,7 +185,7 @@ export default function MateriaAutodidactaPage() {
         setErrorDeCarga(null)
         setNoEncontrada(false)
         setMateria(res.data)
-        const antes = leerFoto(window.sessionStorage, res.data.id)
+        const antes = tomarFoto(res.data.id)
         // Sólo hay mensaje si hay un resultado nuevo; si no, la foto ya se borró al leerla.
         setCambios(cambiosDeLaPractica(antes, fotoDeNiveles(res.data.estados), res.data.resultados))
       }
@@ -296,12 +316,13 @@ export default function MateriaAutodidactaPage() {
     setEspera(null)
     if ('error' in res || ('data' in res && !res.data.questions?.length)) {
       const texto = 'error' in res ? res.error : T.noSePudo
-      setErrorDeGen({ donde, texto })
+      // COM5: el 402 del tope mensual del básico además muestra cómo seguir ahora (pase o, sin cuenta, entrar con Google).
+      setErrorDeGen({ donde, texto, ...('error' in res && res.topeBasico ? { topeBasico: true as const } : {}) })
       if ('error' in res && res.sinSalida) setTope({ donde, texto, hasta: Date.now() + (res.segundos ?? ESPERA_SIN_DATO_S) * 1000 })
       return
     }
     // BI2: la foto del estado de antes, recién ahora que hay preguntas, para decir qué cambió al volver.
-    if (tipo !== 'diagnostico') guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo })
+    if (tipo !== 'diagnostico') dejarFoto(materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo })
     if ('stream' in res) {
       // CC1: se abre con la primera pregunta verificada; las demás se suman a medida que llegan.
       const { total, primera, seguir, cobro } = res.stream
@@ -323,7 +344,11 @@ export default function MateriaAutodidactaPage() {
 
   const { acceso } = materia
   const topeDe = (donde: string) => (tope?.donde === donde ? tope : null)
+  // COM4a · Durante el piloto la cuenta del instituto ve lo mismo que quien tiene el pase (simulacro, sin «cuenta como gratis»).
+  const conTodo = Boolean(acceso.pase) || Boolean(materia.pilotoGratis)
   const diagnosticoUsado = !acceso.pase && acceso.quedan.diagnostico === 0
+  // COM5 · Con el tope del básico y el cupo de prácticas del mes agotado.
+  const topeAgotado = Boolean(acceso.basico) && !puedeGenerar(acceso, 'practica')
   // BV5 · Un invitado del portal: sin pase, fecha, compartir, encuesta, plan ni simulacros; «Practicá lo que quieras» va primero.
   const portal = materia.portal
   // BY2: lo practicado cuenta como lo hecho: con prácticas y sin diagnóstico también se ven «Para hoy», los temas, el plan y el progreso. CR1: el portal también ve la grilla y el progreso (sin «Para hoy», plan ni pase, que siguen con `!portal`).
@@ -347,25 +372,44 @@ export default function MateriaAutodidactaPage() {
 
   // BI1: practicar a medida, debajo de la práctica de hoy (BJ4). En modo portal va primero (BV5).
   // P2-1: con la caja del pase a la vista, «Practicá» sólo avisa (sin botón); si la caja no se muestra, queda el aviso con su botón.
-  const cajaDelPaseVisible = !portal && (acceso.pase || !examenYaPaso(dias))
+  // COM4d: en la materia del instituto los pases del instituto reemplazan al de siempre; sin ofertas (sin precios, sin calendario) no hay caja.
+  const ofertas = materia.ofertas ?? []
+  // Las ofertas son por turno del calendario, no por la fecha del examen: con ofertas la caja se ve aunque el examen haya pasado. Sin ofertas, el pase de siempre (falla hacia lo que ya funciona).
+  const sinPaseDeSiempre = ofertas.length > 0
+  const hayCajaDelPase = !materia.pilotoGratis && Boolean(acceso.pase || sinPaseDeSiempre || !examenYaPaso(dias))
+  const cajaDelPaseVisible = !portal && hayCajaDelPase
+  const delInstituto = materia.paseDelInstituto && acceso.pase && String(acceso.pase).slice(0, 10) === materia.paseDelInstituto.hasta ? materia.paseDelInstituto : null
   // CD8: el bloque del pase; sin resultados baja debajo de «Prefiero practicar sin diagnóstico» para que esa opción entre en el primer pantallazo.
-  const bloqueDelPase =
-    (!portal && (acceso.pase || !examenYaPaso(dias)) && (
+  // COM5 + COM4d: con el tope agotado (o su 402) la caja la muestra el bloque del tope: acá no se repite, ni en el portal.
+  const conElTope = topeAgotado || Boolean(errorDeGen?.topeBasico)
+  const bloqueDelPase = portal ? (
+    // COM4d: el invitado del portal ve las ofertas y el botón de entrar (nunca un enlace de pago).
+    !conElTope && ofertas.length > 0 && <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} invitado volverA={`/i/${portal.slug}`} />
+  ) : (
+    hayCajaDelPase && !conElTope && (
+          <div className="space-y-3">
           <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
             {acceso.pase ? (
-              <p className="cuerpo-s text-texto">{T.conPase(fechaCompletaDeDiaAR(acceso.pase))}</p>
+              <p className="cuerpo-s text-texto">
+                {delInstituto ? PASES_DEL_INSTITUTO.caja.vigente[delInstituto.alcance](fechaCompletaDeDiaAR(delInstituto.hasta)) : T.conPase(fechaCompletaDeDiaAR(acceso.pase))}
+              </p>
             ) : (
               <>
-                <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado)}</p>
-                <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
+                {/* COM5: con el tope del básico lo gratis es del mes; con el cupo agotado, todo esto lo dice el bloque del tope (más abajo del título). */}
+                <p className="cuerpo-s text-texto">{acceso.basico ? T.topeDelBasico.quedan(acceso.quedan.practica ?? 0, acceso.quedan.diagnostico ?? 0, fechaLargaDeDiaAR(acceso.basico.renuevaEl)) : T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado)}</p>
+                {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />}
               </>
             )}
           </section>
-          ))
+          {!acceso.pase && ofertas.length > 0 && <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} />}
+          </div>
+          )
+  )
 
   const practicar = (
     <PracticarAMedida
       conTema={Boolean(portal)}
+      conDatos={conResultados}
       idEstado="autodidacta-generando"
       esperando={espera === 'medida'}
       error={errorDeGen?.donde === 'medida' && !topeDe('medida') ? errorDeGen.texto : null}
@@ -376,13 +420,13 @@ export default function MateriaAutodidactaPage() {
         topeDe('medida') ? (
           <p role="alert" data-error-de-generacion="">{topeDe('medida')?.texto}</p>
         ) : (
-          !puedeGenerar(acceso, 'practica') && (
+          !puedeGenerar(acceso, 'practica') && !acceso.basico && (
             cajaDelPaseVisible ? (
               <p className="nota text-texto-suave" data-practicas-usadas="">{T.practicasYaUsadas}</p>
             ) : (
               <div className="space-y-2">
                 <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-                <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
+                {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />}
               </div>
             )
           )
@@ -393,7 +437,7 @@ export default function MateriaAutodidactaPage() {
       tipoSugerido={tipoDeTrabajoSugerido(materia.area)}
       alTrabajoPractico={(temas, tipo) => {
         // BI2: también el TP deja una foto, así al volver se ve «Qué cambió» (sólo si se guardó un resultado nuevo).
-        guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo: 'trabajo' })
+        dejarFoto(materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo: 'trabajo' })
         setTipoDeTrabajo(tipo)
         setTrabajo(temas.map((t) => t.name))
         window.scrollTo({ top: 0 })
@@ -403,7 +447,7 @@ export default function MateriaAutodidactaPage() {
 
   const alPracticarLosTemas: ((nombres: string[]) => void) | undefined = puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined
   const tarjetaDelCurso = (
-    <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar && sugerenciaDelServidor !== null} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={alPracticarLosTemas} />
+    <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar && sugerenciaDelServidor !== null} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} />
   )
   const pedidos = (
     <>
@@ -446,15 +490,23 @@ export default function MateriaAutodidactaPage() {
           <ArrowLeft className="size-4 shrink-0" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> <span className="truncate" title={TP.volver(portal.nombre)}>{TP.volver(portal.nombre)}</span>
         </Link>
       ) : (
-        <Link href="/autodidacta" className="nota inline-flex min-h-11 items-center gap-1 text-texto-suave hover:text-texto">
-          <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volver}
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-4">
+          <Link href="/autodidacta" className="nota inline-flex min-h-11 items-center gap-1 text-texto-suave hover:text-texto">
+            <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volver}
+          </Link>
+          {/* COM9b: la cuenta que vino del portal vuelve a la portada de su instituto (el dato lo lee el servidor). */}
+          {materia.volverAlInstituto && (
+            <Link href={`/i/${materia.volverAlInstituto.slug}`} aria-label={TP.volver(materia.volverAlInstituto.nombre)} className="nota inline-flex min-h-11 max-w-full items-center gap-1 text-texto-suave hover:text-texto">
+              <ArrowLeft className="size-4 shrink-0" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> <span className="truncate" title={TP.volver(materia.volverAlInstituto.nombre)}>{TP.volver(materia.volverAlInstituto.nombre)}</span>
+            </Link>
+          )}
+        </div>
       )}
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
         {/* BZ5: «Te sumaste a «{curso}»» y la tarjeta del curso, justo bajo el título, solo para quien todavía no decidió. */}
         {!portal && !enSuLugar && tarjetaDelCurso}
-        {!portal && sugerenciaDelServidor && <div className="pt-2"><SugerenciaDelDocente docente={sugerenciaDelServidor.docente} temas={sugerenciaDelServidor.temas} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={alPracticarLosTemas} /></div>}
+        {!portal && sugerenciaDelServidor && <div className="pt-2"><SugerenciaDelDocente docente={sugerenciaDelServidor.docente} temas={sugerenciaDelServidor.temas} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} /></div>}
         {!portal && materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
             {dias < 0
@@ -463,7 +515,7 @@ export default function MateriaAutodidactaPage() {
           </p>
         )}
         {!portal && (
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-2" data-cambiar-de-la-materia>
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-3 pt-3" data-cambiar-de-la-materia>
           <CambiarFechaDelExamen
             className="has-[form]:basis-full"
             materiaId={materia.id}
@@ -486,6 +538,24 @@ export default function MateriaAutodidactaPage() {
         {/* BK4: si el botón «Practicar <tema>» no pudo armar la práctica, se dice acá (región siempre montada). */}
         <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
+      {/* P3-17 (C299): «Tu avance» bajo el encabezado en la cuenta; en el portal va después de «Elegí qué practicar» (más abajo). Solo con resultados. */}
+      {!portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} />}
+      {/* COM5 · El tope mensual del básico: el texto (si el 402 no lo puso ya junto al botón), cómo seguir ahora y, sin cuenta, entrar con Google.
+          La caja de los pases es el punto de enganche: COM4d la reemplaza por la del instituto. */}
+      {(errorDeGen?.topeBasico || topeAgotado) && !generando && (
+        <TopeDelBasico
+          invitado={Boolean(portal)}
+          volverA={portal ? `/i/${portal.slug}` : undefined}
+          texto={errorDeGen?.topeBasico || !acceso.basico ? undefined : T.topeDelBasico.practica(acceso.basico.cupo.practica, fechaLargaDeDiaAR(acceso.basico.renuevaEl))}
+          cajaDePases={
+            ofertas.length > 0 ? (
+              <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} />
+            ) : (
+              <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
+            )
+          }
+        />
+      )}
 
       {/* CD4: sin resultados, lo primero es el diagnóstico (único botón primario); «Practicá lo que quieras» queda plegado más abajo. */}
       {!portal && !conResultados && (
@@ -530,7 +600,7 @@ export default function MateriaAutodidactaPage() {
         ocupado={generando}
         hayFlojos={flojos.length > 0}
         practicoHoy={Boolean(materia.practicoHoy)}
-        sinPase={!acceso.pase}
+        sinPase={!conTodo}
         manana={materia.manana}
         onSimulacro={() => empezar('final', 'simulacro', todos, SIMULACRO_CORTO.preguntas, SIMULACRO_CORTO.minutos)}
         onRepasarLoFlojo={() => empezar('final', 'practica', todos.filter((t) => flojos.includes(t.name)), PREGUNTAS_POR_DIA)}
@@ -556,14 +626,14 @@ export default function MateriaAutodidactaPage() {
                 <p className="cuerpo-s font-semibold text-texto" data-listo-por-hoy="">
                   {T.paraHoyListo}
                 </p>
-                {textoDeManana(materia.manana, undefined, !acceso.pase) && (
+                {textoDeManana(materia.manana, undefined, !conTodo) && (
                   <p className="cuerpo-s text-texto" data-manana="">
-                    {textoDeManana(materia.manana, undefined, !acceso.pase)}
+                    {textoDeManana(materia.manana, undefined, !conTodo)}
                   </p>
                 )}
               </>
             ) : (
-              <p className="cuerpo-s text-texto">{hoy.corto ? (acceso.pase ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(hoy.temas.join(' · ')) : hoy.simulacro ? (acceso.pase ? T.diaDeSimulacro : T.diaDeRepaso) : hoy.temas.join(' · ')}</p>
+              <p className="cuerpo-s text-texto">{hoy.corto ? (conTodo ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(hoy.temas.join(' · ')) : hoy.simulacro ? (conTodo ? T.diaDeSimulacro : T.diaDeRepaso) : hoy.temas.join(' · ')}</p>
             )}
             {!hoy.simulacro && (
               <Boton
@@ -575,7 +645,7 @@ export default function MateriaAutodidactaPage() {
               </Boton>
             )}
             {/* CJ2: sin pase, esta práctica es una de las gratis (un hecho de hoy; no cambia qué descuenta). */}
-            {!hoy.simulacro && materia.practicoHoy && !acceso.pase && !(avisoDiceListo && flojos.length > 0) && (
+            {!hoy.simulacro && materia.practicoHoy && !conTodo && !(avisoDiceListo && flojos.length > 0) && (
               <p className="nota text-texto-suave" data-cuenta-como-gratis="">
                 {T.cuentaComoGratis}
               </p>
@@ -596,9 +666,12 @@ export default function MateriaAutodidactaPage() {
 
       {/* BV5: en modo portal «Practicá lo que quieras» va primero, también sin diagnóstico; el diagnóstico es una tarjeta opcional al final. */}
       {portal && practicar}
+      {portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} />}
       {/* CW3: el repaso del portal va DESPUÉS de «Practicá lo que quieras» (C176); sin preguntas la tarjeta no se dibuja. */}
       {portal && conResultados && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
       {portal && materia.practicas >= 1 && <GuardarProgreso volverA={`/i/${portal.slug}`} />}
+      {/* COM6b: la mesa del calendario del instituto terminó y todavía no contestó: «¿Cómo te fue?» sin archivo ni fecha. */}
+      {portal && materia.comoTeFuePendiente && <ComoTeFue portal materiaId={materia.id} />}
 
       {/* BX2: con cuenta, «Practicá lo que quieras» también va sin diagnóstico; el diagnóstico queda como tarjeta opcional debajo. */}
       {!portal && !conResultados && (
@@ -606,14 +679,14 @@ export default function MateriaAutodidactaPage() {
           ref={abrirSiLoPidio}
           // CD4: abierto cuando no hay diagnóstico para hacer (usado, tope, sin acceso) o hay una práctica esperando o con error.
           open={!puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico')) || diagnosticoUsado || espera === 'medida' || (errorDeGen?.donde === 'medida') || undefined}
-          className="rounded-lg border border-borde bg-superficie-tarjeta"
+          className="group rounded-lg border border-borde bg-superficie-tarjeta"
           data-practicar-plegado=""
         >
-          <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center px-4 font-semibold text-texto">{T.practicarSinDiagnostico}</summary>
+          <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between px-4 font-semibold text-texto">{T.practicarSinDiagnostico}</ResumenDesplegable>
           <div className="p-4 pt-0">{practicar}</div>
         </details>
       )}
-      {!portal && !conResultados && bloqueDelPase}
+      {!conResultados && bloqueDelPase}
 
       <>
         {conResultados && (
@@ -723,7 +796,7 @@ export default function MateriaAutodidactaPage() {
                     {i === separador && <li className="nota pt-2 font-semibold text-texto">{T.separadorDelPlan}</li>}
                     <li className="nota grid grid-cols-[5.5rem_1fr] gap-x-3 text-texto-suave">
                       <span className="whitespace-nowrap tabular-nums">{fechaDeFilaDelPlan(d.fecha)}</span>
-                      <span className="min-w-0 break-words text-texto">{d.corto ? (acceso.pase ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(d.temas.join(' · ')) : d.simulacro ? (acceso.pase ? T.diaDeSimulacro : T.diaDeRepaso) : d.temas.join(' · ')}</span>
+                      <span className="min-w-0 break-words text-texto">{d.corto ? (conTodo ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(d.temas.join(' · ')) : d.simulacro ? (conTodo ? T.diaDeSimulacro : T.diaDeRepaso) : d.temas.join(' · ')}</span>
                     </li>
                   </Fragment>
                 ))}
@@ -768,7 +841,7 @@ async function pedirGeneracion(
   body: string,
   hayAlgoAbajo: boolean,
   signal?: AbortSignal,
-): Promise<{ data: { questions: Question[]; cobro?: { emitidoEn: number; firma: string } } } | { stream: Extract<AperturaDeStream, { tipo: 'abierto' }> } | { error: string; sinSalida?: boolean; segundos?: number }> {
+): Promise<{ data: { questions: Question[]; cobro?: { emitidoEn: number; firma: string } } } | { stream: Extract<AperturaDeStream, { tipo: 'abierto' }> } | { error: string; sinSalida?: boolean; segundos?: number; topeBasico?: true }> {
   try {
     const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: TIPO_NDJSON }, body, signal })
     if (esRespuestaDeStream(res)) {
@@ -788,8 +861,9 @@ async function pedirGeneracion(
       retryAfterSeconds: typeof cuerpo.retryAfterSeconds === 'number' ? cuerpo.retryAfterSeconds : undefined,
       hayAlgoAbajo,
       guestBudgetExhausted: cuerpo.guestBudgetExhausted === true,
+      motivo: typeof cuerpo.motivo === 'string' ? cuerpo.motivo : undefined,
     })
-    return { error: e.texto, ...(e.sinSalida ? { sinSalida: true, segundos: e.segundos } : {}) }
+    return { error: e.texto, ...(e.sinSalida ? { sinSalida: true, segundos: e.segundos } : {}), ...(e.tipo === 'tope_basico' ? { topeBasico: true as const } : {}) }
   } catch {
     return { error: T.noSePudo }
   }
