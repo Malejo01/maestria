@@ -145,12 +145,15 @@ export async function POST(req: Request) {
         return NextResponse.json({ error, grupoSinLugar: true }, { status: 402 })
       }
 
+      // EQC1.7: quien ya estaba y vuelve sin escribir un nombre conserva el que tiene (el que anotó o corrigió su docente).
+      const sinNombreNuevo = !nombreDeInvitacion && !requestedName
       await sql`
         INSERT INTO classroom_members (classroom_id, user_id, display_name, is_verified, status, joined_at, updated_at)
         VALUES (${classroom.id}, ${viewer.id}, ${displayName}, ${!viewer.isGuest}, 'active', NOW(), NOW())
         ON CONFLICT (classroom_id, user_id) DO UPDATE
           SET status = 'active',
-              display_name = EXCLUDED.display_name,
+              display_name = CASE WHEN ${sinNombreNuevo}::boolean AND classroom_members.status = 'active'
+                                  THEN classroom_members.display_name ELSE EXCLUDED.display_name END,
               is_verified = EXCLUDED.is_verified,
               updated_at = NOW()
       `

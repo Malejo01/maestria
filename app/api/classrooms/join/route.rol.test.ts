@@ -51,6 +51,15 @@ describe('POST /api/classrooms/join · EQC1.7, el rol', () => {
     expect(delRol()).toHaveLength(0)
   })
 
+  it('quien ya estaba y vuelve sin nombre conserva el que anotó su docente; con un nombre nuevo, cambia', async () => {
+    getViewer.mockResolvedValue({ id: 'u1', displayName: 'juani.p', isGuest: false })
+    await entrar()
+    await entrar({ displayName: 'Juana Pérez' })
+    const altas = consultas.filter((c) => c.texto.includes('INSERT INTO classroom_members'))
+    expect(altas[0].texto).toMatch(/CASE WHEN \?::boolean AND classroom_members\.status = 'active' THEN classroom_members\.display_name ELSE EXCLUDED\.display_name END/)
+    expect(altas.map((a) => a.valores.at(-1))).toEqual([true, false])
+  })
+
   it('un invitado no pasa por ahí', async () => {
     getViewer.mockResolvedValue({ id: 'guest_1', displayName: 'Ana', isGuest: true })
     expect((await entrar()).status).toBe(200)

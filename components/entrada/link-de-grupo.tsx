@@ -158,12 +158,16 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
       // EQC1.7 · El servidor recién guardó que es alumno; sin refrescar, la sesión diría «sin rol» y se le volvería a preguntar.
       // Si no se puede (o tarda), entra igual.
-      if (sinRol) {
-        await Promise.race([refrescarSesion().catch(() => null), new Promise((ok) => setTimeout(ok, 3000))])
-      }
+      const refrescada =
+        !sinRol ||
+        (await Promise.race([
+          refrescarSesion().then(() => true, () => false),
+          new Promise<boolean>((ok) => setTimeout(() => ok(false), 3000)),
+        ]))
 
       // El rol que dejó «Ya tengo cuenta» ya cumplió: si queda, la próxima cuenta nueva de este aparato entra como alumna sin elegir.
-      if (leerRolElegido() === 'alumno') olvidarRolElegido()
+      // Con la sesión todavía vieja se deja: la bienvenida lo lee y no vuelve a preguntar.
+      if (refrescada && leerRolElegido() === 'alumno') olvidarRolElegido()
 
       // LS377 · `replace`: con «atrás» no se vuelve al botón de entrar de un grupo al que ya entró.
       router.replace('/aulas')
