@@ -473,3 +473,16 @@ describe('PlanillaDeTarea · EQC8.2 · la cuenta de la fila', () => {
     expect(screen.getByRole('rowheader', { name: /Caro/ }).textContent).toContain(PAGINA_DEL_GRUPO.tareas.entroDespues)
   })
 })
+
+describe('PlanillaDeTarea · EQC8.2 · resumen con sumados tarde', () => {
+  it.each([
+    [[{ nombre: 'Camila', entroDespues: true }], true, '2 se sumaron después del vencimiento.'],
+    [[{ nombre: 'Camila', entroDespues: true }], false, '1 se sumó después del vencimiento.'],
+  ])('mixto o solo sumados: «se sumaron»', async (invitados, conMiembro, frase) => {
+    const fila = (memberId: number, nombre: string, extra = {}) => ({ memberId, userId: `u${memberId}`, nombre, verificado: true, intentos: 0, mejor: null, promedio: null, ultimo: null, estado: 'sin_empezar', ...extra })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos: [fila(1, 'Ana'), fila(3, 'Caro', conMiembro ? { entroDespues: true } : {})], invitados }))))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Fracciones" cerrada />)
+    await screen.findByText('Caro')
+    expect(document.querySelector('[data-faltan-resumen]')!.textContent).toContain(frase)
+  })
+})

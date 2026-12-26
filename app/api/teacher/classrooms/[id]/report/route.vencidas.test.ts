@@ -23,8 +23,10 @@ import { GET } from './route'
 
 describe('report (EQC8.2)', () => {
   it('pendingCount no cuenta a quien llegó tarde, y los da aparte', async () => {
-    const { assignments } = await (await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })).json()
+    const { assignments, summary } = await (await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })).json()
+    // El encabezado del informe sigue contando a todos los que entraron, como el resto del informe.
+    expect(summary.studentCount).toBe(5)
     // Faltan Ana y Camila; Beto y Dani llegaron después; Caro llegó después pero entregó.
-    expect(assignments[0]).toMatchObject({ submittedCount: 2, pendingCount: 2, lateCount: 2 })
+    expect(assignments[0]).toMatchObject({ submittedCount: 2, pendingCount: 2, lateCount: 2, lateGuests: true })
   })
 })

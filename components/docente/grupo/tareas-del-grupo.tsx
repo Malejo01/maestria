@@ -381,6 +381,7 @@ export function TareasDelGrupo({
               <QuienFalta
                 key={`${tarea.id}-${tarea.submittedCount}-${cerrada}`}
                 entraronDespues={llegaronTarde}
+                conSumados={tarea.lateGuests}
                 grupoId={grupoId}
                 tareaId={tarea.id}
                 cantidad={tarea.pendingCount}

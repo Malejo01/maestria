@@ -316,7 +316,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       list.sort((a, b) => a.accuracy - b.accuracy)
     }
 
-    const studentCount = students.length
+    const studentCount = studentRows.length
     const tareasEntregadas = (studentRows as FilaDeAlumno[]).reduce((n, row) => n + Number(row.tareas_hechas ?? 0), 0)
     // EQB33.3b · Con las mandadas a alumnos sueltos o elegidos (sin diagnósticos): a la particular casi todo se le
     // manda así. Por alumno, para que columna, recuadro y promedio salgan de las mismas entregas. Sin notas leídas,
@@ -438,16 +438,19 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             ? !students.includes(destinatario.soloUserId)
             : !esDelGrupo(destinatario) && cantidadDeDestinatarios(destinatario, students) === 0
         // EQC8.2 · Quien llegó al grupo después del vencimiento y no la entregó va aparte: no «falta» (misma regla que «Para hoy»).
-        const llegaronTarde = sinDestinatariosActivos
+        const miembrosTarde = sinDestinatariosActivos
           ? 0
           : paraTareas.filter(
               (s) => visibleParaAlumno(destinatario, String(s.user_id)) && !entregaron.has(String(s.user_id)) && entroDespuesDelVencimiento(s.joined_at, row.due_at),
-            ).length +
-            invitados.filter(
+            ).length
+        const sumadosTarde = sinDestinatariosActivos
+          ? 0
+          : invitados.filter(
               (i) =>
                 (esDelGrupo(destinatario) || destinatario.soloInvitacionId === i.id || Boolean(destinatario.lista?.invitacionIds.includes(i.id))) &&
                 entroDespuesDelVencimiento(i.creadaEl, row.due_at),
             ).length
+        const llegaronTarde = miembrosTarde + sumadosTarde
         return {
           id: Number(row.id),
           // W2: el cuestionario, para duplicarlo y mandarlo a otro grupo.
@@ -464,6 +467,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             ? 0
             : Math.max(0, cantidadDeDestinatarios(destinatario, students) + (esDelGrupo(destinatario) ? invitados.length : 0) - submitted - llegaronTarde),
           ...(llegaronTarde > 0 ? { lateCount: llegaronTarde } : {}),
+          ...(sumadosTarde > 0 ? { lateGuests: true } : {}),
           sinDestinatariosActivos,
           individual,
           // AD3a: para varios alumnos elegidos (no es «individual»: no tiene un solo destinatario).

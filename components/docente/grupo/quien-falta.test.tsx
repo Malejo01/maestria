@@ -239,3 +239,16 @@ describe('QuienFalta · EQC8.2 · quien entró después del vencimiento', () => 
     expect(screen.getByRole('button', { name: T.entraronDespues(2) })).toBeTruthy()
   })
 })
+
+describe('QuienFalta · EQC8.2 · a quien se sumó por nombre tarde', () => {
+  it('dice «Sumado después del vencimiento», y el botón «Se sumaron»', async () => {
+    simular(() => new Response(JSON.stringify({ alumnos: [alumno(1, 'Ana', { entroDespues: true })], invitados: [{ id: 9, nombre: 'Camila', entroDespues: true }] })))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={0} entraronDespues={2} conSumados abiertoDeEntrada />)
+    await waitFor(() => expect(screen.getByText('Camila')).toBeTruthy())
+    const filas = screen.getAllByRole('listitem').map((li) => li.textContent)
+    expect(filas[0]).toBe(`Ana${T.entroDespues}`)
+    expect(filas[1]).toContain(T.sumadoDespues)
+    expect(filas[1]).not.toContain(T.entroDespues)
+    expect(screen.getByRole('button', { name: 'Se sumaron después del vencimiento (2)' })).toBeTruthy()
+  })
+})

@@ -7,7 +7,7 @@ import { assignmentState } from '@/lib/classrooms'
 import { fechaCortaAR } from '@/lib/fecha-ar'
 import { UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 import { ESTADO_INICIAL, type EstadoDePlanilla } from '@/lib/planilla-grupo'
-import { INFORME_IMPRESO as T } from '@/lib/textos'
+import { INFORME_IMPRESO as T, PAGINA_DEL_GRUPO } from '@/lib/textos'
 
 export interface TemaParaImprimir {
   topicName: string
@@ -18,6 +18,10 @@ export interface TemaParaImprimir {
 export interface TareaParaImprimir {
   title: string
   submittedCount: number
+  /** EQC8.2 · Los de la tarjeta: con ellos, «N» es el mismo que en pantalla (sin los que llegaron después del vencimiento). */
+  pendingCount?: number
+  lateCount?: number
+  lateGuests?: boolean
   individual?: boolean
   deVarios?: boolean
   destinatariosTotal?: number | null
@@ -59,7 +63,10 @@ export function tareasParaImprimir(tareas: readonly TareaParaImprimir[], alumnos
       if (opensAt && assignmentState({ opensAt, dueAt: null, maxAttempts: null }, 0, ahora) === 'programada') {
         return [t.title, T.abreEl(fechaCortaAR(opensAt))]
       }
-      const de = !particular ? alumnos : t.individual ? 1 : t.deVarios ? (t.destinatariosTotal ?? alumnos) : alumnos
+      const todos = !particular ? alumnos : t.individual ? 1 : t.deVarios ? (t.destinatariosTotal ?? alumnos) : alumnos
+      const tarde = t.lateCount ?? 0
+      const de = tarde === 0 ? todos : t.pendingCount === undefined ? todos - tarde : t.submittedCount + t.pendingCount
+      if (tarde > 0 && de === 0) return [t.title, PAGINA_DEL_GRUPO.tareas.cuantosEntraronDespues(tarde, t.lateGuests)]
       return [t.title, T.hicieron(t.submittedCount, de)]
     })
 }

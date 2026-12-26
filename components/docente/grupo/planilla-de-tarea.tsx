@@ -313,7 +313,7 @@ export function PlanillaDeTarea({
                 : estadoDisponible
                   ? T.faltanResumen(faltan, porEstado.empezaron, porEstado.sinEmpezar, sinEntrar)
                   : sinEntrar > 0 ? T.faltanResumen(faltan, 0, 0, sinEntrar) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
-              {llegaronTarde > 0 && ` ${PAGINA_DEL_GRUPO.tareas.cuantosEntraronDespues(llegaronTarde)}`}
+              {llegaronTarde > 0 && ` ${PAGINA_DEL_GRUPO.tareas.cuantosEntraronDespues(llegaronTarde, invitados.length > sinEntrar)}`}
             </p>
           )}
           {invitados.length > 0 && <p className="nota text-texto-suave">{T.invitadosFueraDeLaTabla(invitados.length)}</p>}

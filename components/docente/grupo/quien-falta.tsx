@@ -38,6 +38,7 @@ export function QuienFalta({
   abiertoDeEntrada = false,
   nombresDeEntrada,
   entraronDespues = 0,
+  conSumados = false,
 }: {
   grupoId: number
   tareaId: number
@@ -51,6 +52,8 @@ export function QuienFalta({
   nombresDeEntrada?: string[]
   /** EQC8.2 · Cuántos entraron después del vencimiento: no van en `cantidad`, pero se ven al desplegar. */
   entraronDespues?: number
+  /** Entre ellos hay alguien sumado por nombre que no entró. */
+  conSumados?: boolean
 }) {
   const [abierto, setAbierto] = useState(abiertoDeEntrada)
   const [faltan, setFaltan] = useState<AlumnoEnTarea[] | null>(null)
@@ -103,7 +106,7 @@ export function QuienFalta({
           className={cn('size-4 shrink-0 text-texto-suave transition-transform', abierto && 'rotate-180')}
           strokeWidth={TRAZO_ICONO}
         />
-        {cantidad > 0 ? T.quienFalta(cantidad) : T.entraronDespues(entraronDespues)}
+        {cantidad > 0 ? T.quienFalta(cantidad) : T.entraronDespues(entraronDespues, conSumados)}
       </button>
       {!abierto && primeros.length > 0 && (
         <p className="nota text-texto-suave" data-quien-falta-nombres>
@@ -161,7 +164,7 @@ export function QuienFalta({
                   <span className="min-w-0 flex-1 break-words">
                     {i.nombre}
                     <span className="text-texto-suave"> · {CONTADORES.invitadoNoEntro}</span>
-                    {i.entroDespues && <span className="block text-texto-suave">{T.entroDespues}</span>}
+                    {i.entroDespues && <span className="block text-texto-suave">{T.sumadoDespues}</span>}
                   </span>
                   {recordatorio && !cerradaEl && (
                     <span className="shrink-0">

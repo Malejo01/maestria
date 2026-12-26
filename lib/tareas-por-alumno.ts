@@ -34,20 +34,27 @@ export interface EntregasDeUnaTarea {
  * (son las mismas tareas, miembros y entregas de `contarTareasPorAlumno`). Las tareas sin ninguna entrega no aparecen.
  */
 export function entregasPorTarea(datos: {
-  tareas: readonly (TareaConDestinatario & { titulo: string; cerrada?: boolean })[]
-  miembros: readonly { classroomId: number; userId: string }[]
+  tareas: readonly (TareaConDestinatario & { titulo: string; cerrada?: boolean; venceEl?: unknown })[]
+  miembros: readonly { classroomId: number; userId: string; entro?: string | null }[]
   entregas: readonly { assignmentId: number; userId: string }[]
   /** EQB39.1 · Las invitaciones sin usar de cada grupo: también se les mandó (como en el informe del grupo). */
-  invitados?: readonly { classroomId: number; id: number }[]
+  invitados?: readonly { classroomId: number; id: number; creadaEl?: string }[]
 }): EntregasDeUnaTarea[] {
   const entregadas = new Set(datos.entregas.map((e) => `${e.assignmentId}|${e.userId}`))
   return datos.tareas
     .map((tarea) => {
-      const destinatarios = datos.miembros.filter((m) => m.classroomId === tarea.classroomId && visibleParaAlumno(tarea.destinatario, m.userId))
+      // EQC8.2 · Quien llegó después del vencimiento y no la entregó no va en «de N», como en la tarjeta.
+      const destinatarios = datos.miembros.filter(
+        (m) =>
+          m.classroomId === tarea.classroomId &&
+          visibleParaAlumno(tarea.destinatario, m.userId) &&
+          (entregadas.has(`${tarea.id}|${m.userId}`) || !entroDespuesDelVencimiento(m.entro, tarea.venceEl)),
+      )
       const { destinatario } = tarea
       const sinEntrar = (datos.invitados ?? []).filter(
         (i) =>
           i.classroomId === tarea.classroomId &&
+          !entroDespuesDelVencimiento(i.creadaEl, tarea.venceEl) &&
           (esDelGrupo(destinatario) || destinatario.soloInvitacionId === i.id || Boolean(destinatario.lista?.invitacionIds.includes(i.id))),
       )
       return {

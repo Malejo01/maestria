@@ -427,7 +427,9 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
                to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
                -- EQC8.2: la práctica que la docente retiró con «Deshacer» queda cerrada, pero no venció.
                EXISTS (SELECT 1 FROM reparto_practicas p JOIN repartos_de_practica r ON r.id = p.reparto_id
-                        WHERE p.assignment_id = a.id AND r.deshecho_el IS NOT NULL) AS retirada
+                        WHERE p.assignment_id = a.id
+                          -- Solo el cierre que hizo el deshacer: las demás del reparto siguen siendo tareas.
+                          AND a.due_at >= r.deshecho_el AND a.due_at <= r.deshecho_el + INTERVAL '5 minutes') AS retirada
         FROM classroom_assignments a
         JOIN classrooms c ON c.id = a.classroom_id
         JOIN teacher_quizzes tq ON tq.id = a.teacher_quiz_id
@@ -475,7 +477,7 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
   // EQC8.2 · La docente probando su grupo no es una alumna: ni falta ni cuenta en «X de N».
   const suyos = miembros.filter((m) => String(m.user_id) !== teacherId)
   const datos = {
-    miembros: suyos.map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id) })),
+    miembros: suyos.map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id), entro: m.joined_at ? new Date(m.joined_at as string).toISOString() : null })),
     entregas: entregas.map((e) => ({ assignmentId: Number(e.assignment_id), userId: String(e.user_id) })),
   }
   const tareas = conLista.map((t) => ({ id: Number(t.id), classroomId: Number(t.classroom_id), destinatario: destinatarioDeFila(t) }))
@@ -485,14 +487,12 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
     // EQC8.2 · Las mismas lecturas.
     vencidas: vencidasSinEntregar({
       tareas: conLista.flatMap((t, i) => (t.cerrada && t.due_at && !t.retirada ? [{ ...tareas[i], titulo: String(t.title ?? ''), venceEl: new Date(t.due_at as string).toISOString() }] : [])),
-      miembros: suyos
-        .map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id), entro: m.joined_at ? new Date(m.joined_at as string).toISOString() : null })),
-      entregas: datos.entregas,
+      ...datos,
       invitados: sinEntrar,
     }),
     // EQB4.1 · Mismos datos ya leídos: de cada tarea, cuántos de cuántos entregaron.
     porTarea: entregasPorTarea({
-      tareas: conLista.map((t, i) => ({ ...tareas[i], titulo: String(t.title ?? ''), cerrada: Boolean(t.cerrada) })),
+      tareas: conLista.map((t, i) => ({ ...tareas[i], titulo: String(t.title ?? ''), cerrada: Boolean(t.cerrada), venceEl: t.due_at })),
       ...datos,
       invitados: sinEntrar,
     }),

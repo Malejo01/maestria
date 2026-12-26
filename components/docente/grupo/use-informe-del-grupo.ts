@@ -65,6 +65,8 @@ export interface TareaDelInforme {
   pendingCount: number
   /** EQC8.2 · Entraron después del vencimiento y no la entregaron: no van en `pendingCount`. */
   lateCount?: number
+  /** Entre los de `lateCount` hay alguien sumado por nombre que no entró. */
+  lateGuests?: boolean
   attemptCount: number
   averageScore: number | null
   /** L0: sólo para un alumno (un diagnóstico individual). No cuenta para el grupo. */
