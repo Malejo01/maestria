@@ -88,6 +88,8 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
   // BS0b1: el link personal que la docente acaba de copiar; el mensaje de «Recordarle» lo usa en vez del link del grupo.
   const [linkPersonalCopiado, setLinkPersonalCopiado] = useState<string | null>(null)
+  // EQC8.5: con los links apagados, el recordado ya no sirve: «Recordarle» vuelve al del grupo hasta que se copie otro.
+  const olvidarLinkPersonal = () => setLinkPersonalCopiado(null)
   // J2: la ficha por secciones. null mientras se lee; si la 027 no corrió
   // (`disponible: false`) o la lectura falla, queda el campo único de siempre.
   const [pedagogica, setPedagogica] = useState<FichaLeida | null>(inicial?.pedagogica ?? null)
@@ -273,10 +275,11 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
               armarHref={hrefDeArmarParaAlumno({ materiaId, alumnoId: ficha.userId, temas: temasParaArmarle(ficha.temas) })}
               linkPersonal={inicial?.linkPersonal ?? null}
               alCrearLink={setLinkPersonalCopiado}
+              alApagarLink={olvidarLinkPersonal}
             />
             {/* BS0b1: el link que reconoce a este alumno aunque abra desde otro navegador; solo para un invitado, con la 075. */}
             {inicial?.linkPersonal && (
-              <CopiarLinkPersonal classroomId={inicial.linkPersonal.classroomId} userId={ficha.userId} nombre={ficha.nombre} alCrear={setLinkPersonalCopiado} />
+              <CopiarLinkPersonal classroomId={inicial.linkPersonal.classroomId} userId={ficha.userId} nombre={ficha.nombre} alCrear={setLinkPersonalCopiado} alApagar={olvidarLinkPersonal} />
             )}
             {/* LS6: con una tarea sin hacer, «Recordarle» abre WhatsApp con el mensaje armado. */}
             {ficha.tareaPendiente && (

@@ -60,6 +60,7 @@ export function MandarAUnAlumno({
   inicial,
   linkPersonal = null,
   alCrearLink,
+  alApagarLink,
 }: {
   destino: DestinoDeLaTarea
   nombre: string
@@ -71,6 +72,7 @@ export function MandarAUnAlumno({
   /** BS0b1 · Con la 075 y un alumno invitado: al mandar la tarea se ofrece «Copiar link para {nombre}». */
   linkPersonal?: { classroomId: number } | null
   alCrearLink?: (link: string) => void
+  alApagarLink?: () => void
 }) {
   const contenido = useRef<HTMLDivElement>(null)
   const [abierto, setAbierto] = useState(false)
@@ -284,7 +286,7 @@ export function MandarAUnAlumno({
                 </DialogDescription>
               </div>
               {linkPersonal && 'userId' in destino && (
-                <CopiarLinkPersonal classroomId={linkPersonal.classroomId} userId={destino.userId} nombre={nombre} alCrear={alCrearLink} />
+                <CopiarLinkPersonal classroomId={linkPersonal.classroomId} userId={destino.userId} nombre={nombre} alCrear={alCrearLink} alApagar={alApagarLink} />
               )}
               <Boton variante="secundario" onClick={() => setAbierto(false)}>
                 {T.ficha.cerrar}

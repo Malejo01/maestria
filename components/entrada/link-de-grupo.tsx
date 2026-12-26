@@ -6,7 +6,8 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { signIn, useSession } from 'next-auth/react'
+import { useSession } from 'next-auth/react'
+import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { LegalNotice } from '@/components/legal-notice'
 import {
   BajadaEntrada,
@@ -214,6 +215,11 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     campoNombre.current.focus()
   })
   const [isJoining, setIsJoining] = useState(false)
+  const google = useEntrarConGoogle(`/aula/${code}`, () => {
+    // Llegó por una invitación: es alumno, y la bienvenida no se lo pregunta.
+    guardarRolElegido('alumno')
+    olvidarVieneDePreparar(almacenLocal())
+  })
   // K5: los que el docente sumó por nombre y no entraron todavía.
   const [pendientes, setPendientes] = useState<{ id: number; nombre: string }[]>(vistaDelServidor?.pendientes ?? [])
   const [esOtraPersona, setEsOtraPersona] = useState(false)
@@ -327,13 +333,6 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     void join(nombre).finally(() => {
       enviando.current = false
     })
-  }
-
-  function entrarConGoogle() {
-    // Llegó por una invitación: es alumno, y la bienvenida no se lo pregunta.
-    guardarRolElegido('alumno')
-    olvidarVieneDePreparar(almacenLocal())
-    void signIn('google', { callbackUrl: `/aula/${code}` })
   }
 
   // Quien ya tiene identidad (cuenta, o invitado que vuelve con su cookie) no
@@ -519,9 +518,14 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
               <Separador>{ENTRADA.separador}</Separador>
 
-              <button type="button" className={CLASE_ENLACE_ENTRADA} onClick={entrarConGoogle}>
+              <button type="button" className={CLASE_ENLACE_ENTRADA} onClick={google.entrar} disabled={google.abriendo}>
                 {GRUPO.yaTengoCuenta}
               </button>
+              {google.sinRed && (
+                <p className="nota mt-2 text-flojo" role="alert">
+                  {GRUPO.sinConexion}
+                </p>
+              )}
             </>
           )}
 

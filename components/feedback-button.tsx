@@ -14,7 +14,7 @@ import type { QuestionType } from '@/lib/types'
 import { ETIQUETAS_ACCESIBLES, REPORTAR, REPORTAR_PANEL, ERRORES, ESPERANDO } from '@/lib/textos'
 import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
 import { useFocoDentro } from '@/hooks/use-foco-dentro'
-import { ATRIBUTO_DE_LA_CAPA, DERECHA_DEL_REPORTE, hayCapaMontada, POSICION_DEL_REPORTE, suscribirCapa } from '@/lib/reserva-del-reporte'
+import { ATRIBUTO_DE_LA_CAPA, DERECHA_DEL_REPORTE, hayCapaMontada, hayControlDeReporte, POSICION_DEL_REPORTE, suscribirCapa } from '@/lib/reserva-del-reporte'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
@@ -162,9 +162,11 @@ export function FeedbackButton() {
   const tieneBarraDeAcciones = activeView === 'quiz' || activeView === 'results'
   // EQC1.6: la capa del cuestionario trae su propio control (COM9f), que abre este mismo formulario. El flotante era un segundo botón y
   // a 390 px tapaba opciones y tarjetas: con la capa montada no se dibuja.
-  const conControlPropio = useSyncExternalStore(suscribirCapa, hayCapaMontada, () => false)
+  const conCapa = useSyncExternalStore(suscribirCapa, hayCapaMontada, () => false)
+  // EQC8.5: también se esconde si la pantalla trae su control, sin que el panel pase a ser modal.
+  const conControlPropio = useSyncExternalStore(suscribirCapa, hayControlDeReporte, () => false)
   // La capa puede llegar con el formulario ya abierto (se empezó mientras bajaba su código): pasa a ser el diálogo de arriba.
-  if (conControlPropio && open && !sobreCapa) setSobreCapa(true)
+  if (conCapa && open && !sobreCapa) setSobreCapa(true)
   // El botón que desaparece no recibe `pointerleave` ni `blur`: el rótulo se suelta acá.
   if (conControlPropio && sobre) setSobre(false)
 

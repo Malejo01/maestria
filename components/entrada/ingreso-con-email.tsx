@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { signIn } from 'next-auth/react'
+import { hayConexionParaEntrar } from '@/lib/hay-conexion-para-entrar'
 import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { Cargando } from '@/components/sistema/cargando'
@@ -97,8 +98,14 @@ export function IngresoConEmail({
     }
     setError(undefined)
     setOcupado(true)
-    alEntrar()
     try {
+      // EQC8.5: sin red, `signIn` saca de la app.
+      if (!(await hayConexionParaEntrar())) {
+        setError(T.sinConexion)
+        setOcupado(false)
+        return
+      }
+      alEntrar()
       const res = await signIn(EMAIL_PROVIDER_ID, { email, codigo: limpio, redirect: false })
       if (res?.error) {
         setError(
