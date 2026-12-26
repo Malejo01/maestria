@@ -47,6 +47,11 @@ describe('lo que manda el navegador', () => {
     expect(debilesValidos(Array.from({ length: 300 }, (_, i) => ({ subject: 'M', topicName: `t${i}` })))).toHaveLength(100)
   })
 
+  it('EQC1.3: un id interno guardado como materia no entra; un nombre parecido sí', () => {
+    const materias = ['classroom-2', 'teacher-7', 'autodidacta-3', 'Matemática', 'Taller-2'].map((subject) => ({ subject, topicName: 'Tema' }))
+    expect(debilesValidos(materias).map((d) => d.subject)).toEqual(['Matemática', 'Taller-2'])
+  })
+
   it('migra sólo lo que la base no conoce (manda la base), con el id del alumno', async () => {
     let vez = 0
     responder = () => (vez++ === 0 ? [{ id: 1 }] : [])

@@ -36,37 +36,44 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-describe('QuizOverlay · estadísticas al terminar (LS24)', () => {
-  it('suma el intento una sola vez, aunque el componente se vuelva a dibujar', () => {
+describe('QuizOverlay · «A reforzar» al terminar (LS24, EQC1.3)', () => {
+  /** La racha, el promedio y los errores los cuenta `finishQuiz` (lib/store.ts), antes de llegar a los resultados. */
+  const nadaMasSeMueve = () => {
+    expect(acciones.updateStreak).not.toHaveBeenCalled()
+    expect(acciones.updateSubjectAverage).not.toHaveBeenCalled()
+    expect(acciones.addWeakPoint).not.toHaveBeenCalled()
+  }
+
+  it('no vuelve a contar la racha, el promedio ni los errores que ya contó finishQuiz', () => {
     const { rerender } = render(<QuizOverlay />)
     rerender(<QuizOverlay />)
-    rerender(<QuizOverlay />)
-    expect(acciones.updateStreak).toHaveBeenCalledTimes(1)
-    expect(acciones.updateSubjectAverage).toHaveBeenCalledWith('mat', 5)
-    expect(acciones.addWeakPoint).toHaveBeenCalledTimes(1)
+    nadaMasSeMueve()
+    expect(acciones.removeWeakPoint).not.toHaveBeenCalled()
   })
 
-  it('con StrictMode (los efectos corren dos veces) tampoco suma doble', () => {
-    render(
-      <StrictMode>
-        <QuizOverlay />
-      </StrictMode>,
-    )
-    expect(acciones.updateStreak).toHaveBeenCalledTimes(1)
+  it('saca de «A reforzar» el tema con todo bien, una sola vez, también con StrictMode', () => {
+    estado.currentQuiz = { ...quiz(), answers: [{ isCorrect: true, topic: 't1', topicName: 'Fracciones' }, { isCorrect: false, topic: 't2', topicName: 'Decimales' }] }
+    const { rerender } = render(<StrictMode><QuizOverlay /></StrictMode>)
+    rerender(<StrictMode><QuizOverlay /></StrictMode>)
+    expect(acciones.removeWeakPoint.mock.calls).toEqual([['t1'], ['Fracciones']])
+    nadaMasSeMueve()
   })
 
-  it('un intento nuevo (otro startedAt) sí suma', () => {
-    const { rerender } = render(<QuizOverlay />)
-    estado.currentQuiz = { ...quiz(), startedAt: 222 }
-    rerender(<QuizOverlay />)
-    expect(acciones.updateStreak).toHaveBeenCalledTimes(2)
+  it('un tema con algo sin corregir no se agrega ni se saca: todavía no se sabe', () => {
+    estado.currentQuiz = {
+      ...quiz(),
+      answers: [{ isCorrect: true, topic: 't1', topicName: 'Fracciones' }, { isCorrect: false, gradingStatus: 'ungraded', topic: 't1', topicName: 'Fracciones' }],
+    }
+    render(<QuizOverlay />)
+    nadaMasSeMueve()
+    expect(acciones.removeWeakPoint).not.toHaveBeenCalled()
   })
 
   it('la vista previa del docente no mueve nada', () => {
-    estado.currentQuiz = quiz({ previewOnly: true })
+    estado.currentQuiz = { ...quiz({ previewOnly: true }), answers: [{ isCorrect: true, topic: 't1', topicName: 'Fracciones' }] }
     render(<QuizOverlay />)
-    expect(acciones.updateStreak).not.toHaveBeenCalled()
-    expect(acciones.addWeakPoint).not.toHaveBeenCalled()
+    nadaMasSeMueve()
+    expect(acciones.removeWeakPoint).not.toHaveBeenCalled()
   })
 })
 

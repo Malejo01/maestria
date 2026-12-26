@@ -38,6 +38,9 @@ export const TIPO_DEL_NAVEGADOR = 'Error en la práctica'
 
 const texto = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
 
+/** EQC1.3 · Ids internos que versiones anteriores guardaban como materia: no son una materia y no entran. */
+const ID_INTERNO = /^(classroom|teacher|autodidacta)-\d+$/
+
 /** Lo que manda el navegador, validado: sólo materia, tema y (si hay) tipo y tip. Hasta 100. */
 export function debilesValidos(crudo: unknown): { subject: string; topic: string; topicName: string; tipo: string; tip: string }[] {
   if (!Array.isArray(crudo)) return []
@@ -46,7 +49,7 @@ export function debilesValidos(crudo: unknown): { subject: string; topic: string
     const v = d as Record<string, unknown>
     const subject = texto(v?.subject, 200)
     const topicName = texto(v?.topicName, 300) ?? texto(v?.topic, 300)
-    if (!subject || !topicName) continue
+    if (!subject || !topicName || ID_INTERNO.test(subject)) continue
     salida.push({
       subject,
       topicName,
