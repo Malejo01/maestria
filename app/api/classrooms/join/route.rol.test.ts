@@ -24,7 +24,7 @@ vi.mock('@/lib/invitacion-al-entrar-server', () => ({ pendientesDelGrupo: vi.fn(
 
 import { POST } from './route'
 
-const entrar = () => POST(new Request('http://x/api/classrooms/join', { method: 'POST', body: JSON.stringify({ code: 'ABC234' }) }))
+const entrar = (extra: object = {}) => POST(new Request('http://x/api/classrooms/join', { method: 'POST', body: JSON.stringify({ code: 'ABC234', ...extra }) }))
 const delRol = () => consultas.filter((c) => c.texto.includes('is_onboarded'))
 
 beforeEach(() => {
@@ -43,6 +43,12 @@ describe('POST /api/classrooms/join · EQC1.7, el rol', () => {
     // La condición va en la misma consulta: no hay lectura previa que pueda quedar vieja.
     expect(texto).toMatch(/SET role = 'ALUMNO', is_onboarded = TRUE/)
     expect(texto).toMatch(/WHERE id = \? AND is_onboarded IS NOT TRUE AND \(role IS NULL OR role = 'ALUMNO'\)/)
+  })
+
+  it('quien eligió «Soy docente» y no terminó la bienvenida entra, pero no queda como alumno', async () => {
+    getViewer.mockResolvedValue({ id: 'u1', displayName: 'Ana', isGuest: false })
+    expect((await entrar({ eligioDocente: true })).status).toBe(200)
+    expect(delRol()).toHaveLength(0)
   })
 
   it('un invitado no pasa por ahí', async () => {

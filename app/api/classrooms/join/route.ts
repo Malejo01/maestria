@@ -166,7 +166,7 @@ export async function POST(req: Request) {
       if (invitacion) await usarInvitacionSinRomper(Number(classroom.id), invitacion.id, viewer.id)
       // BJ3: ya tiene grupo: la barra del alumno vuelve a «Mis tareas».
       if (!viewer.isGuest) await escribirContextoDelAlumno(viewer.id)
-      if (!viewer.isGuest) await quedaComoAlumnoSinRomper(viewer.id)
+      if (!viewer.isGuest && body?.eligioDocente !== true) await quedaComoAlumnoSinRomper(viewer.id)
 
       return NextResponse.json({
         classroomId: classroom.id,

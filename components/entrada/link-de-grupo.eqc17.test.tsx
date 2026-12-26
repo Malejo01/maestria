@@ -71,13 +71,42 @@ describe('LinkDeGrupo · EQC1.7', () => {
     render(<LinkDeGrupo codigo="ABC234" inicial={vista({})} />)
     await userEvent.click(screen.getByRole('button', { name: GRUPO.entrarComo('Ana') }))
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/aulas'))
+    // Con argumento: `update()` a secas hace un GET y el JWT sigue diciendo «sin rol» (hooks/use-refrescar-sesion.ts).
     expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith({})
     cleanup()
     sesion.valor = cuenta(true)
     render(<LinkDeGrupo codigo="ABC234" inicial={vista({})} />)
     await userEvent.click(screen.getByRole('button', { name: GRUPO.entrarComo('Ana') }))
     await waitFor(() => expect(replace).toHaveBeenCalledTimes(2))
     expect(update).toHaveBeenCalledTimes(1)
+  })
+
+  it('quien ya estaba en el grupo sin rol pasa por el servidor para que se lo guarde', async () => {
+    sesion.valor = cuenta(false)
+    render(<LinkDeGrupo codigo="ABC234" inicial={vista({ yaEsta: true, viewer: { displayName: 'Ana', isGuest: false } })} />)
+    await userEvent.click(screen.getByRole('button', { name: GRUPO.yaEstas.boton }))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/aulas'))
+    expect(fetch).toHaveBeenCalledWith('/api/classrooms/join', expect.objectContaining({ method: 'POST' }))
+  })
+
+  it('al entrar olvida el rol «alumno» recordado; si eligió docente, lo dice y no lo borra', async () => {
+    sesion.valor = cuenta(false)
+    const entrar = async (rol: 'alumno' | 'docente') => {
+      localStorage.setItem('maestria-rol-elegido', rol)
+      render(<LinkDeGrupo codigo="ABC234" inicial={vista({})} />)
+      await userEvent.click(screen.getByRole('button', { name: GRUPO.entrarComo('Ana') }))
+      await waitFor(() => expect(replace).toHaveBeenCalled())
+      const cuerpo = JSON.parse(String(vi.mocked(fetch).mock.calls.at(-1)![1]!.body))
+      cleanup()
+      replace.mockClear()
+      return cuerpo
+    }
+    expect((await entrar('alumno')).eligioDocente).toBeUndefined()
+    expect(localStorage.getItem('maestria-rol-elegido')).toBeNull()
+    expect((await entrar('docente')).eligioDocente).toBe(true)
+    expect(localStorage.getItem('maestria-rol-elegido')).toBe('docente')
+    localStorage.clear()
   })
 
   it('si la sesión no se puede refrescar, entra igual', async () => {
