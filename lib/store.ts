@@ -91,6 +91,7 @@ interface AppState {
   setStreak: (racha: number) => void
   updateSubjectAverage: (subject: string, score: number) => void
   addWeakPoint: (topic: string, topicName: string, subject: string, nivel?: string, grado?: string, misconceptionType?: string) => void
+  restarWeakPoint: (topic: string) => void
   removeWeakPoint: (topic: string) => void
   addUsedQuestionIds: (ids: string[]) => void
   resetQuiz: () => void
@@ -416,6 +417,14 @@ export const useAppStore = create<AppState>()(
           }
         }
       }),
+      
+      // EQC1.13: deshace un `addWeakPoint` (el docente sacó esa pregunta antes de que se guardara el intento).
+      restarWeakPoint: (topic) => set((state) => ({
+        userProgress: {
+          ...state.userProgress,
+          weakPoints: state.userProgress.weakPoints.flatMap(wp => (wp.topic !== topic ? [wp] : wp.count > 1 ? [{ ...wp, count: wp.count - 1 }] : []))
+        }
+      })),
       
       removeWeakPoint: (topic) => set((state) => ({
         userProgress: {

@@ -6483,6 +6483,8 @@ export const ERRORES_API = {
   estaTareaEsParaOtroAlumno: 'Esta tarea es para otro alumno.',
   noPudimosCorregirEstaTareaVolve: 'No pudimos corregir esta tarea. Volvé a abrirla.',
   noPudimosLeerTusRespuestasVolve: 'No pudimos leer tus respuestas. Volvé a abrir la tarea.',
+  /** EQC1.13 · Sacaron de la tarea todo lo que contestó mientras la hacía. */
+  tuDocenteCambioEstaTarea: 'Tu docente cambió esta tarea y las preguntas que respondiste ya no están. Este intento no quedó registrado y no se te descuenta. Volvé a abrir la tarea.',
   eseResultadoYaSeGuardoDesde: 'Ese resultado ya se guardó desde otra cuenta.',
   noPudimosGuardarTuResultadoProba: 'No pudimos guardar tu resultado. Probá de nuevo en un momento.',
   noReconocemosEsaTareaDelGrupo: 'No reconocemos esa tarea del grupo. Elegí otra y probá de nuevo.',

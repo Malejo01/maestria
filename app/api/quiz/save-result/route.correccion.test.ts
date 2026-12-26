@@ -56,6 +56,8 @@ vi.mock('@/lib/auth-session', () => ({
 }))
 
 import { POST } from './route'
+import { CODIGO_TAREA_CAMBIADA } from '@/lib/guardado-pendiente'
+import { ERRORES_API } from '@/lib/textos'
 
 const base = { topic: 't1', topicName: 'Sumas', explanation: 'SECRETO-explicacion' }
 const mc = (id: string) => ({ ...base, id, type: 'multiple_choice', question: id, options: ['uno', 'dos', 'tres'], correctAnswer: 2 })
@@ -207,5 +209,30 @@ describe('save-result · el reintento de un intento ya guardado', () => {
     m.previo = null
     await guardar([elige('a', 2)])
     expect(m.ejecutadas.some((t) => t.startsWith('SELECT score, correct_answers') || t.includes('FROM quiz_answers'))).toBe(false)
+  })
+})
+
+describe('EQC1.13 · contestó solo preguntas que el docente sacó', () => {
+  const pedir = (answers: unknown[]) =>
+    POST(new Request('http://x/api/quiz/save-result', { method: 'POST', body: JSON.stringify({ subject: 'Física', mode: 'practico', topics: ['Sumas'], totalQuestions: answers.length, correctAnswers: 0, ungradedAnswers: 0, score: 0, assignmentId: 12, answers }) }))
+  const nadaGuardado = () => expect(m.ejecutadas.filter((t) => /INSERT|UPDATE|nextval/.test(t))).toEqual([])
+
+  it('409 con la verdad y sin guardar intento ni nota', async () => {
+    m.preguntas = [mc('z')]
+    const res = await pedir([elige('a', 2), elige('b', 0, sinRed)])
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: ERRORES_API.tuDocenteCambioEstaTarea, codigo: CODIGO_TAREA_CAMBIADA })
+    nadaGuardado()
+  })
+
+  it.each([
+    ['una pregunta que sigue, con una selección ilegible', [{ questionId: 'a', seleccionServidor: { type: 'multiple_choice', value: 99 } }]],
+    ['respuestas sin id', [{ seleccionServidor: { type: 'multiple_choice', value: 0 } }]],
+    ['mezcla de sacada e ilegible', [elige('z', 0), { questionId: 'a', seleccionServidor: 'x' }]],
+  ])('%s: sigue siendo el 400 de siempre', async (_nombre, answers) => {
+    const res = await pedir(answers)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe(ERRORES_API.noPudimosLeerTusRespuestasVolve)
+    nadaGuardado()
   })
 })

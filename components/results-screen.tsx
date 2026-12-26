@@ -38,7 +38,7 @@ import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 import { useViewerId } from '@/hooks/use-viewer-id'
-import { idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
+import { CODIGO_TAREA_CAMBIADA, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
 import { EstadoDelGuardado } from './estado-del-guardado'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
@@ -228,14 +228,20 @@ export function ResultsScreen() {
 
   // EQC1.10 · «A reforzar»: la que recién al guardar resulta mal se suma como las que `finishQuiz` ya sabía (lib/store.ts),
   // una sola vez por intento. Solo llega corrección de una tarea, nunca de un diagnóstico.
+  // EQC1.13: y al revés, la que `finishQuiz` sumó y el docente sacó (o el intento entero, si sacó todo lo contestado) se resta.
+  const tareaCambiada = estadoDeGuardado?.tipo === 'error' && estadoDeGuardado.codigo === CODIGO_TAREA_CAMBIADA
   useEffect(() => {
-    if (!correccion || !config || config.previewOnly || config.subject === 'repaso' || reforzados.has(clientAttemptId)) return
+    if ((!correccion && !tareaCambiada) || !config || config.previewOnly || config.subject === 'repaso' || reforzados.has(clientAttemptId)) return
     reforzados.add(clientAttemptId)
     for (const a of answers) {
-      if (countsAsIncorrect(a) || correccion.preguntas[a.questionId] !== 'mal') continue
-      useAppStore.getState().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado)
+      const quedo = tareaCambiada ? 'quitada' : correccion?.preguntas[a.questionId]
+      if (countsAsIncorrect(a)) {
+        if (quedo === 'quitada') useAppStore.getState().restarWeakPoint(a.topic)
+      } else if (quedo === 'mal') {
+        useAppStore.getState().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado)
+      }
     }
-  }, [correccion, config, answers, clientAttemptId])
+  }, [correccion, tareaCambiada, config, answers, clientAttemptId])
 
   // CP6 · Un cuestionario terminado descarta su borrador siempre. Sin sesión ni aula (el invitado del portal) nada se encola,
   // así que el descarte de arriba no corre: el borrador que dejó la última respuesta tapaba la materia con «Tenés un
