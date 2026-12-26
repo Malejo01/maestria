@@ -12,7 +12,7 @@ const sinCambios = () => () => {}
  * Mientras tanto el navegador abre `aviso` (con `autoFocus`, así un lector de pantalla lo lee) y el botón queda marcado.
  * `popover="auto"`: un solo aviso abierto a la vez, vale el último toque. Ya activo, es un `Boton` común.
  */
-export function BotonQueEspera({ aviso, onClick, className, ...props }: Omit<ComponentProps<typeof Boton>, 'onClick' | 'asChild'> & { aviso: string; onClick: () => void }) {
+export function BotonQueEspera({ aviso, onClick, className, children, ...props }: Omit<ComponentProps<typeof Boton>, 'onClick' | 'asChild'> & { aviso: string; onClick: () => void }) {
   const id = useId()
   // `false` en el servidor y mientras se hidrata (mismo dibujo); `true` en cuanto la página responde.
   const activo = useSyncExternalStore(sinCambios, () => true, () => false)
@@ -24,7 +24,10 @@ export function BotonQueEspera({ aviso, onClick, className, ...props }: Omit<Com
   // Corre antes de que se saque el aviso (los efectos del primer dibujo van antes del redibujo). En un botón que nace
   // en el navegador no hay aviso que mirar.
   useEffect(() => {
-    if (tomarToqueTemprano(caja.current, performance.now())) accion.current()
+    if (!tomarToqueTemprano(caja.current)) return
+    // Safari no enfoca un botón al tocarlo: sin esto, al salir de lo que se abre no habría a quién devolverle el foco.
+    ;(caja.current?.previousElementSibling as HTMLElement | null)?.focus({ preventScroll: true })
+    accion.current()
   }, [])
 
   return (
@@ -38,7 +41,9 @@ export function BotonQueEspera({ aviso, onClick, className, ...props }: Omit<Com
           e.preventDefault()
           onClick()
         }}
-      />
+      >
+        {children}
+      </Boton>
       {!activo && (
         <div
           ref={caja}

@@ -66,10 +66,15 @@ test.afterAll(async () => {
 })
 
 /** Abre Mis tareas sin JavaScript, hace el toque, suelta el JavaScript y devuelve cuántas veces se pidió la tarea. */
-async function tocarAntes(browser: Browser, tocar: (page: Page, boton: Locator) => Promise<void>) {
+async function tocarAntes(
+  browser: Browser,
+  tocar: (page: Page, boton: Locator) => Promise<void>,
+  { primeraVez = false, despues }: { primeraVez?: boolean; despues?: (page: Page) => Promise<void> } = {},
+) {
   const contexto = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, baseURL: BASE, locale: 'es-AR' })
   try {
-    await sinPrimeraVez(contexto)
+    // `primeraVez`: como quien entra por primera vez, con la guía de bienvenida.
+    if (!primeraVez) await sinPrimeraVez(contexto)
     const page = await contexto.newPage()
     const avisos: string[] = []
     page.on('console', (m) => {
@@ -78,7 +83,8 @@ async function tocarAntes(browser: Browser, tocar: (page: Page, boton: Locator) 
     await entrarConId(page, alumnaId)
     // Una primera visita para que el servidor de desarrollo ya la tenga compilada.
     await page.goto('/aulas', { timeout: 90_000 })
-    await expect(page.getByRole('button', { name: 'Empezar tarea' })).toBeVisible({ timeout: 60_000 })
+    // Con la guía abierta el fondo está oculto para el árbol de accesibilidad: se espera la guía.
+    await expect(primeraVez ? page.locator('[data-primera-vez]') : page.getByRole('button', { name: 'Empezar tarea' })).toBeVisible({ timeout: 60_000 })
 
     let soltar!: () => void
     const retenido = new Promise<void>((ya) => (soltar = ya))
@@ -105,6 +111,7 @@ async function tocarAntes(browser: Browser, tocar: (page: Page, boton: Locator) 
     await expect(page.getByText(RECIBIDO)).toHaveCount(0)
     await page.waitForTimeout(2000)
     expect(avisos).toEqual([])
+    await despues?.(page)
     return pedidos
   } finally {
     await contexto.close()
@@ -128,3 +135,21 @@ test('con teclado (Enter) vale igual', async ({ browser }) => {
   })
   expect(pedidos).toBe(1)
 })
+
+test('quien entra por primera vez y toca antes de tiempo responde la pregunta, y la guía aparece al salir', async ({ browser }) => {
+  test.setTimeout(180_000)
+  const pedidos = await tocarAntes(browser, async (_page, boton) => void (await boton.tap()), {
+    primeraVez: true,
+    despues: async (page) => {
+      await expect(page.locator('[data-primera-vez]')).toHaveCount(0)
+      // La guía tapada dejaba el <body> sin eventos: el toque en la opción no llegaba.
+      await page.getByRole('radio').first().tap()
+      await expect(page.getByRole('radio').first()).toHaveAttribute('aria-checked', 'true')
+      await page.getByRole('button', { name: 'Salir del cuestionario' }).tap()
+      await page.getByRole('dialog').getByRole('button', { name: 'Salir', exact: true }).tap()
+      await expect(page.locator('[data-primera-vez]')).toBeVisible()
+    },
+  })
+  expect(pedidos).toBe(1)
+})
+

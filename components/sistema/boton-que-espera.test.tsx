@@ -84,13 +84,24 @@ describe('BotonQueEspera', () => {
     expect(consola).not.toHaveBeenCalled()
   })
 
-  it('si tardó demasiado, el toque viejo no abre nada', async () => {
-    vi.spyOn(performance, 'now').mockReturnValue(60_000)
+  // El aviso prometió abrirla y sigue en pantalla (quien desiste lo cierra): una carga larga no lo vence.
+  it('aunque la carga sea muy larga, el toque se cumple', async () => {
+    vi.spyOn(performance, 'now').mockReturnValue(600_000)
     const alTocar = vi.fn()
     const caja = delServidor(alTocar)
     tocar(caja)
     await activar(caja, alTocar)
-    expect(alTocar).not.toHaveBeenCalled()
+    expect(alTocar).toHaveBeenCalledTimes(1)
+  })
+
+  // Safari no enfoca el botón al tocarlo: sin esto, al salir del cuestionario no habría adónde volver.
+  it('antes de cumplir el toque enfoca el botón', async () => {
+    let conFoco: Element | null = null
+    const alTocar = vi.fn(() => void (conFoco = document.activeElement))
+    const caja = delServidor(alTocar)
+    tocar(caja)
+    await activar(caja, alTocar)
+    expect(conFoco).toBe(caja.querySelector('button'))
   })
 
   it('ya activa, el toque va directo, cancela el aviso nativo y no anota nada', () => {

@@ -5,11 +5,11 @@
  * activarse la página, el componente lo lee, lo cierra y cumple el toque.
  */
 
-/** Pasado este tiempo desde que se pidió la página, lo anotado ya no se abre solo: la persona pudo haber desistido. */
-export const VENCE_EL_TOQUE_MS = 30_000
-
-/** ¿Hay un toque anotado en este aviso, y sigue valiendo? Lo cierra: se toma una sola vez. */
-export function tomarToqueTemprano(aviso: HTMLElement | null, desdeLaCargaMs: number): boolean {
+/**
+ * ¿Hay un toque anotado en este aviso? Lo cierra: se toma una sola vez. No vence por tiempo: el aviso prometió abrir y sigue en
+ * pantalla; quien desiste lo cierra (tocando afuera o con Escape) y ahí deja de estar anotado.
+ */
+export function tomarToqueTemprano(aviso: HTMLElement | null): boolean {
   if (!aviso) return false
   try {
     if (!aviso.matches(':popover-open')) return false
@@ -17,5 +17,5 @@ export function tomarToqueTemprano(aviso: HTMLElement | null, desdeLaCargaMs: nu
   } catch {
     return false // Un navegador sin popover: no anotó nada.
   }
-  return desdeLaCargaMs <= VENCE_EL_TOQUE_MS
+  return true
 }
