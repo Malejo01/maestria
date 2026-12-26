@@ -124,9 +124,9 @@ test('BP · Martín (1280): temario, diagnóstico, en vivo, cierre, resultado y 
     await expect(revisar).toBeVisible({ timeout: 30_000 })
     // LS427 · El revisor se carga aparte: la captura espera a que se vayan el cartel de carga y aparezcan las preguntas.
     await expect(revisar.getByText('Cargando la pantalla…')).toBeHidden({ timeout: 30_000 })
-    await expect(revisar.getByRole('button', { name: /Aprobar todas y mandar/ })).toBeVisible({ timeout: 30_000 })
+    await expect(revisar.getByRole('button', { name: /Aprobar y mandar/ })).toBeVisible({ timeout: 30_000 })
     await foto('02-revisar-el-diagnostico')
-    await revisar.getByRole('button', { name: /Aprobar todas y mandar/ }).click()
+    await revisar.getByRole('button', { name: /Aprobar y mandar/ }).click()
     await revisar.getByRole('button', { name: /^Aprobar las \d+ y mandar/ }).click()
     await expect(page.getByRole('button', { name: /^Cerrar diagnóstico/ }).first()).toBeVisible({ timeout: 60_000 })
 

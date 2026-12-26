@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlanillaDeTarea } from './planilla-de-tarea'
-import { MENSAJES_WHATSAPP } from '@/lib/textos'
+import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 vi.mock('next/navigation', () => ({
@@ -11,15 +11,17 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/teacher/grupos/1',
   useSearchParams: () => new URLSearchParams(),
 }))
-vi.mock('./en-vivo', () => ({ EnVivo: () => null }))
+let buscandoPedido = false
+vi.mock('./en-vivo', () => ({ EnVivo: (p: { buscandoAlumno?: boolean }) => { buscandoPedido = Boolean(p.buscandoAlumno); return <span data-en-vivo-doble="" /> } }))
 
 afterEach(() => {
+  buscandoPedido = false
   cleanup()
   vi.unstubAllGlobals()
 })
 
 describe('PlanillaDeTarea · «Contarle cómo le fue» (BM2b)', () => {
-  it('abre el diálogo editable con los aciertos y la materia de la tarea, sin abrir WhatsApp', async () => {
+  it('abre el diálogo editable con la nota y el nombre de la tarea, sin abrir WhatsApp', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
@@ -27,7 +29,7 @@ describe('PlanillaDeTarea · «Contarle cómo le fue» (BM2b)', () => {
           JSON.stringify({
             tarea: { id: 5, titulo: 'Matemática · tarea del 10/12', materia: 'Matemática' },
             alumnos: [
-              { memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: true, intentos: 1, mejor: 5, promedio: 5, ultimo: '2026-12-10T12:00:00.000Z', aciertos: { correctas: 5, total: 10 } },
+              { memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: true, intentos: 1, mejor: 5, promedio: 5, ultimo: '2026-12-10T12:00:00.000Z' },
             ],
           }),
           { status: 200 },
@@ -39,9 +41,34 @@ describe('PlanillaDeTarea · «Contarle cómo le fue» (BM2b)', () => {
     expect(document.querySelector('a[href*="wa.me"]')).toBeNull()
     await userEvent.setup().click(boton)
     const campo = screen.getByLabelText(MENSAJES_WHATSAPP.dialogo.mensaje) as HTMLTextAreaElement
-    expect(campo.value).toContain('acertaste 5 de 10')
-    expect(campo.value).toContain('Matemática')
+    expect(campo.value).toContain('hiciste la tarea «Matemática · tarea del 10/12»')
+    expect(campo.value).not.toContain('acertaste')
     expect(campo.value).toContain('Hola Lucía')
+  })
+})
+
+describe('PlanillaDeTarea · EQB8.1 · el mensaje nombra lo flojo', () => {
+  const planilla = (alumno: Record<string, unknown>) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'Matemática · tarea del 10/12', materia: 'Matemática' }, alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: true, intentos: 1, mejor: 5, promedio: 5, ultimo: '2026-12-10T12:00:00.000Z', ...alumno }] }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Matemática · tarea del 10/12" mensaje={{ tarea: 'Matemática · tarea del 10/12', hasta: null, link: 'https://x/aula/ABC' }} />)
+  }
+  const abrir = async () => {
+    await userEvent.setup().click(await screen.findByRole('button', { name: new RegExp(MENSAJES_WHATSAPP.botones.contarComoLeFue) }))
+    return (screen.getByLabelText(MENSAJES_WHATSAPP.dialogo.mensaje) as HTMLTextAreaElement).value
+  }
+
+  it('un alumno flojo recibe un mensaje que nombra el tema y no dice «seguí así»', async () => {
+    planilla({ mejor: 7, temasFlojos: ['Fracciones'] })
+    const texto = await abrir()
+    expect(texto).toContain('Fracciones')
+    expect(texto).not.toContain('seguí así')
+  })
+
+  it('sin temas (ruta vieja o preguntas sin tema), el mensaje queda como antes', async () => {
+    planilla({ mejor: 7 })
+    const texto = await abrir()
+    expect(texto).toContain('hiciste la tarea «Matemática · tarea del 10/12»: tu mejor nota fue 7,0 de 10.')
+    expect(texto).toContain('seguí así')
   })
 })
 
@@ -92,17 +119,344 @@ describe('PlanillaDeTarea · CI4 · menú «…» por fila', () => {
       'fetch',
       vi.fn(async () =>
         new Response(
-          JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }] }),
+          JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }, { memberId: 2, userId: 'u2', nombre: 'Bruno', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }] }),
           { status: 200 },
         ),
       ),
     )
     render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" materiaId={9} />)
     const boton = await screen.findByRole('button', { name: 'Más acciones para Ana' })
-    const celda = boton.closest('th')
+    const celda = boton.closest('tr')?.querySelector('th')
     expect(celda?.className).toContain('pr-14')
     expect(celda?.className).toContain('sm:pr-3')
-    expect(celda?.closest('table')?.className).toContain('min-w-[520px]')
+    expect(celda?.closest('table')?.className).toContain('sm:min-w-[520px]')
     expect(boton.className).toContain('size-11')
+  })
+})
+
+describe('PlanillaDeTarea · EQB1.2 · el vacío no contradice a «quién falta»', () => {
+  const T = PAGINA_DEL_GRUPO.tareas.planilla
+  const responder = (cuerpo: object) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos: [], ...cuerpo }), { status: 200 })))
+  const dibujar = (particular = false) => render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" particular={particular} />)
+
+  it('con invitados que no entraron no dice «no hay alumnos»', async () => {
+    responder({ invitados: [{ id: 1, nombre: 'Lucía' }, { id: 2, nombre: 'Tomás' }] })
+    dibujar(true)
+    expect(await screen.findByText(T.vacioSinEntrar)).toBeTruthy()
+    expect(screen.queryByText(T.vacio)).toBeNull()
+    expect(screen.queryByText(T.vacioParticular)).toBeNull()
+  })
+
+  it('sin nadie: curso dice «en el grupo»; el particular, no', async () => {
+    responder({ invitados: [] })
+    dibujar(false)
+    expect(await screen.findByText(T.vacio)).toBeTruthy()
+    cleanup()
+    responder({ invitados: [] })
+    dibujar(true)
+    expect(await screen.findByText(T.vacioParticular)).toBeTruthy()
+    expect(T.vacioParticular).not.toMatch(/grupo/i)
+  })
+
+  it('sin alumnos adentro no se dice «buscando al alumno que está rindiendo»', async () => {
+    responder({ invitados: [{ id: 1, nombre: 'Lucía' }, { id: 2, nombre: 'Tomás' }] })
+    dibujar()
+    await screen.findByText(T.vacioSinEntrar)
+    expect(buscandoPedido).toBe(false)
+  })
+})
+
+describe('PlanillaDeTarea · EQB2.2 · tarjetas por debajo de sm', () => {
+  it('cada alumno es una tarjeta en celular, con nombre, nota y etiquetas; «Recordarle» sale de la fila y va al menú', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            tarea: { id: 5, titulo: 'T', materia: 'Historia' },
+            alumnos: [
+              { memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null },
+              { memberId: 2, userId: 'u2', nombre: 'Bruno', verificado: false, intentos: 1, mejor: 8, promedio: 8, ultimo: '2026-12-10T12:00:00.000Z' },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" mensaje={{ tarea: 'T', hasta: null, link: 'https://x/aula/ABC' }} />)
+    await screen.findByRole('button', { name: 'Más acciones para Ana' })
+    const tabla = document.querySelector('[data-planilla-de-tarea-tabla]')!
+    expect(tabla.className).toContain('max-sm:block')
+    expect(tabla.className).not.toMatch(/(^|\s)min-w-\[520px\]/)
+    const fila = document.querySelector('[data-fila-de-alumno]')!
+    expect(fila.className).toContain('max-sm:rounded-md')
+    expect(fila.getAttribute('role')).toBe('row')
+    expect(fila.querySelector('td')!.textContent).toContain(PAGINA_DEL_GRUPO.tareas.planilla.estado.columna)
+    expect(fila.querySelectorAll('td')[1].textContent).toContain(PAGINA_DEL_GRUPO.tareas.planilla.intentos)
+    expect(document.querySelector('thead')!.className).toContain('max-sm:hidden')
+    expect(screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor }).parentElement!.className).toContain('sm:hidden')
+    expect(document.querySelector('[data-recordarle-en-fila]')!.className).toContain('max-sm:hidden')
+    // EQB9.2 · Las acciones son la última celda; la fila mide h-14 desde `sm` y la región no tiene tope de alto.
+    const celdas = fila.querySelectorAll('td')
+    const ultima = celdas[celdas.length - 1]
+    expect(ultima.hasAttribute('data-acciones-de-la-fila')).toBe(true)
+    expect(ultima.className).toContain('sm:whitespace-nowrap')
+    expect(ultima.className).toContain('sm:text-right')
+    expect(ultima.querySelector('[data-acciones-de-fila]')).toBeTruthy()
+    expect(ultima.querySelector('[data-recordarle-en-fila]')).toBeTruthy()
+    expect(fila.querySelector('th')!.querySelector('[data-acciones-de-fila]')).toBeNull()
+    expect(fila.className).toContain('sm:h-14')
+    expect(fila.querySelector('th')!.className).toContain('sm:min-w-[14rem]')
+    expect(document.querySelector('[data-desplazable]')!.className).not.toMatch(/max-h/)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Más acciones para Ana' }))
+    expect(screen.getByRole('menuitem', { name: /^Recordarle/ })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Copiar el mensaje' })).toBeTruthy()
+  })
+})
+
+describe('PlanillaDeTarea · EQB3.2 · empezó / sin empezar', () => {
+  const T = PAGINA_DEL_GRUPO.tareas.planilla
+  const base = { verificado: false, mejor: null, promedio: null, ultimo: null, intentos: 0 }
+  const alumnos = [
+    { ...base, memberId: 1, userId: 'u1', nombre: 'Ana', intentos: 1, mejor: 8, promedio: 8, ultimo: '2026-12-10T12:00:00.000Z', estado: 'hecha' },
+    { ...base, memberId: 2, userId: 'u2', nombre: 'Beto', estado: 'empezo', respondidas: 3, total: 5 },
+    { ...base, memberId: 3, userId: 'u3', nombre: 'Cora', estado: 'sin_empezar' },
+    { ...base, memberId: 4, userId: 'u4', nombre: 'Dani', estado: 'sin_empezar' },
+  ]
+  const dibujar = (cuerpo: object = { alumnos }) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, ...cuerpo }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
+  }
+
+  it('cada fila dice «Hecha», «Empezó (3 de 5)» o «Sin empezar»', async () => {
+    dibujar()
+    await screen.findByText('Beto')
+    const estados = Array.from(document.querySelectorAll('[data-estado-de-alumno]')).map((c) => c.textContent?.replace(T.estado.columna, '').trim())
+    expect(estados).toEqual([T.estado.hecha, 'Empezó (3 de 5)', T.estado.sinEmpezar, T.estado.sinEmpezar])
+  })
+
+  it('los chips traen su cuenta y el título dice cuántos empezaron y cuántos no la abrieron', async () => {
+    dibujar()
+    expect(await screen.findByRole('button', { name: T.filtros.empezaron(1) })).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.filtros.sinEmpezar(2) })).toBeTruthy()
+    expect(screen.getByText('Quién falta (3): 1 empezó y 2 no la abrieron')).toBeTruthy()
+  })
+
+  it('«Sin empezar» filtra la lista', async () => {
+    // El estado vive en la URL: acá se simula con un `useSearchParams` que ya trae el filtro.
+    vi.doMock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => '/x', useSearchParams: () => new URLSearchParams('t-filtro=sinEmpezar') }))
+    vi.resetModules()
+    const { PlanillaDeTarea: Otra } = await import('./planilla-de-tarea')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: null }, alumnos }), { status: 200 })))
+    render(<Otra grupoId={1} tareaId={5} titulo="T" />)
+    await screen.findByText('Cora')
+    expect(screen.queryByText('Beto')).toBeNull()
+    expect(screen.queryByText('Ana')).toBeNull()
+    expect(screen.getByText('Dani')).toBeTruthy()
+    vi.doUnmock('next/navigation')
+  })
+
+  it('EQB39.2 · los invitados que no entraron cuentan en el total y se dicen aparte', async () => {
+    dibujar({ alumnos, invitados: [{ id: 1, nombre: 'Lucía' }] })
+    expect(await screen.findByText('Quién falta (4): 1 empezó, 2 no la abrieron y 1 todavía no entró')).toBeTruthy()
+  })
+
+  it('sin «En vivo» (estadoDisponible: false): sin chips nuevos, resumen de siempre y «Hecha» o «—»', async () => {
+    dibujar({ alumnos: alumnos.map((a) => ({ ...a, estado: a.intentos > 0 ? 'hecha' : 'sin_empezar' })), estadoDisponible: false })
+    await screen.findByText('Beto')
+    expect(screen.queryByRole('button', { name: /^Empezaron/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Sin empezar/ })).toBeNull()
+    expect(screen.getByText(PAGINA_DEL_GRUPO.tareas.quienFalta(3))).toBeTruthy()
+    const estados = Array.from(document.querySelectorAll('[data-estado-de-alumno]')).map((c) => c.textContent?.replace(T.estado.columna, '').trim())
+    expect(estados).toEqual([T.estado.hecha, T.estado.noSeSabe, T.estado.noSeSabe, T.estado.noSeSabe])
+  })
+
+  it('sin el dato de la ruta (ruta vieja) se deduce de los intentos', async () => {
+    dibujar({ alumnos: [{ ...base, memberId: 1, userId: 'u1', nombre: 'Ana' }, { ...base, memberId: 2, userId: 'u2', nombre: 'Bruno' }] })
+    expect(await screen.findByText(T.filtros.sinEmpezar(2))).toBeTruthy()
+  })
+})
+
+describe('PlanillaDeTarea · EQB6.3b · H06 · título, «Saltar la lista»', () => {
+  const respuesta = () =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            tarea: { id: 5, titulo: 'Tarea', materia: 'Matemática' },
+            alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: false, intentos: 1, mejor: 7, promedio: 7, ultimo: '2026-12-10T12:00:00.000Z' }],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+
+  it('el h3 lleva el id que recibe', async () => {
+    respuesta()
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Tarea" idTitulo="titulo-x" />)
+    const titulo = await screen.findByRole('heading', { name: PAGINA_DEL_GRUPO.tareas.planilla.titulo('Tarea') })
+    expect(titulo.id).toBe('titulo-x')
+  })
+
+  it('«Saltar la lista» deja el foco en el contenedor de lo que sigue, que se anuncia por su título', async () => {
+    respuesta()
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Tarea" />)
+    const enlace = await screen.findByRole('link', { name: PAGINA_DEL_GRUPO.tareas.planilla.saltarLaLista })
+    await userEvent.setup().click(enlace)
+    const fin = document.getElementById(enlace.getAttribute('href')!.slice(1)) as HTMLElement
+    expect(document.activeElement).toBe(fin)
+    expect(fin.getAttribute('role')).toBe('group')
+    expect(fin.getAttribute('aria-labelledby')).toBe('mas-erradas-5')
+    expect(fin.compareDocumentPosition(document.querySelector('table')!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  })
+})
+
+describe('PlanillaDeTarea · EQB14.1', () => {
+  const base = { verificado: false, mejor: null, promedio: null, ultimo: null, intentos: 0 }
+  const alumnos = [{ ...base, memberId: 1, userId: 'u1', nombre: 'Ana' }, { ...base, memberId: 2, userId: 'u2', nombre: 'Bruno' }]
+  const dibujar = async (abreEl?: string) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'Historia' }, alumnos }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" abreEl={abreEl} mensaje={{ tarea: 'T', hasta: null, link: 'https://x/aula/ABC' }} />)
+    await screen.findByRole('rowheader', { name: /Ana/ })
+  }
+
+  it('N1 · por debajo de sm el nombre no se apila sobre el «…» de la fila', async () => {
+    await dibujar()
+    const celda = document.querySelector('[data-fila-de-alumno] th')!
+    expect(celda.className).toContain('max-sm:z-auto')
+    expect(celda.className).toContain('max-sm:bg-transparent')
+    expect(celda.className).toContain('max-sm:static')
+  })
+
+  it('N6 · desde sm «Recordarle» y «Copiar el mensaje» van en una línea, con «Copiar» como ícono de 44 px', async () => {
+    await dibujar()
+    const enFila = document.querySelector('[data-recordarle-en-fila]')!
+    expect(enFila.className).toContain('sm:[&>span]:flex-nowrap')
+    const copiar = screen.getByRole('button', { name: MENSAJES_WHATSAPP.botones.de(MENSAJES_WHATSAPP.botones.copiar, 'Ana') })
+    expect(copiar.className).toContain('size-11')
+    expect(copiar.textContent).toBe('')
+  })
+
+  it('N4 · programada: dice cuándo abre, sin «Quién falta» ni «Recordarle» (tampoco en el menú)', async () => {
+    await dibujar('25/12')
+    const aviso = screen.getByText(PAGINA_DEL_GRUPO.tareas.planilla.programadaSinAbrir('25/12'))
+    expect(aviso.className).toContain('bg-superficie-suave')
+    expect(document.querySelector('[data-faltan-resumen]')).toBeNull()
+    expect(document.querySelector('[data-recordarle-en-fila]')).toBeNull()
+  })
+
+  it('EQB18.3 · programada: la lista queda, sin «…» por fila ni «Ordenar por»', async () => {
+    await dibujar('25/12')
+    expect(screen.queryByRole('button', { name: 'Más acciones para Ana' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor })).toBeNull()
+    expect(document.querySelector('[data-acciones-de-la-fila]')).toBeNull()
+    expect(screen.queryByRole('columnheader', { name: PAGINA_DEL_GRUPO.tareas.planilla.accionesColumna })).toBeNull()
+  })
+
+  it('EQB18.3 · abierta: con «…» y «Ordenar por»', async () => {
+    await dibujar()
+    expect(screen.getByRole('button', { name: 'Más acciones para Ana' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor })).toBeTruthy()
+  })
+
+  it('EQB17.4 · programada: sin «En vivo» ni filtros', async () => {
+    await dibujar('25/12')
+    expect(document.querySelector('[data-en-vivo-doble]')).toBeNull()
+    expect(screen.queryByRole('group', { name: PAGINA_DEL_GRUPO.planilla.filtros.etiqueta })).toBeNull()
+  })
+
+  it('EQB17.4 · la tabla no se llama igual que la planilla (axe: landmark-unique)', async () => {
+    await dibujar()
+    expect(screen.getByRole('region', { name: PAGINA_DEL_GRUPO.tareas.planilla.tabla('T') })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: PAGINA_DEL_GRUPO.tareas.planilla.titulo('T') })).toBeNull()
+  })
+
+  it('N4 · abierta: sin el aviso, con «Quién falta» y «Recordarle»', async () => {
+    await dibujar()
+    expect(document.querySelector('[data-en-vivo-doble]')).toBeTruthy()
+    expect(screen.getByRole('group', { name: PAGINA_DEL_GRUPO.planilla.filtros.etiqueta })).toBeTruthy()
+    expect(screen.queryByText(/Desde ese día/)).toBeNull()
+    expect(document.querySelector('[data-faltan-resumen]')).toBeTruthy()
+    expect(document.querySelector('[data-recordarle-en-fila]')).toBeTruthy()
+  })
+})
+
+describe('PlanillaDeTarea · EQB18.3b', () => {
+  const responder = (alumnos: unknown[]) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'M' }, alumnos }), { status: 200 })))
+
+  it('curso, sin alumnos: «en el curso»', async () => {
+    responder([])
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" vocabulario={vocabularioDe('curso')} />)
+    expect(await screen.findByText('Todavía no hay alumnos en el curso.')).toBeTruthy()
+  })
+
+  it('el lugar del «…» se reserva solo cuando la tarea ya abrió', async () => {
+    const ana = { memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }
+    const bruno = { ...ana, memberId: 2, userId: 'u2', nombre: 'Bruno' }
+    responder([ana, bruno])
+    const { unmount } = render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" abreEl="25/12" />)
+    expect((await screen.findByRole('rowheader', { name: /Ana/ })).className).not.toContain('pr-14')
+    unmount()
+    responder([ana, bruno])
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
+    expect((await screen.findByRole('rowheader', { name: /Ana/ })).className).toContain('pr-14')
+  })
+})
+
+describe('PlanillaDeTarea · EQB30.2 · sin destinatarios', () => {
+  const responder = (cuerpo: object) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos: [], invitados: [], ...cuerpo }), { status: 200 })))
+
+  it.each([
+    ['en curso', 'Todavía no hay alumnos en este curso.'],
+    ['particular', 'Todavía no hay alumnos.'],
+  ])('%s: solo el texto, sin «Descargar» ni «En vivo»', async (_, texto) => {
+    responder({})
+    const { container } = render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" sinDestinatarios={texto} />)
+    expect(await screen.findByText(texto)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: PAGINA_DEL_GRUPO.tareas.planilla.descargar })).toBeNull()
+    expect(container.querySelector('[data-en-vivo-doble]')).toBeNull()
+  })
+
+  it('con invitados sin entrar hay destinatarios: queda «Descargar» y «En vivo»', async () => {
+    responder({ invitados: [{ id: 1, nombre: 'Lucía' }, { id: 2, nombre: 'Tomás' }] })
+    const { container } = render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" sinDestinatarios="nadie" />)
+    expect(await screen.findByText(PAGINA_DEL_GRUPO.tareas.planilla.vacioSinEntrar)).toBeTruthy()
+    expect(screen.queryByText('nadie')).toBeNull()
+    expect(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.tareas.planilla.descargar })).toBeTruthy()
+    expect(container.querySelector('[data-en-vivo-doble]')).toBeTruthy()
+  })
+})
+
+describe('PlanillaDeTarea · EQB31.2 · la tabla dice a quiénes no lista', () => {
+  const alumnos = [{ memberId: 1, userId: 'u1', nombre: 'Carla', verificado: true, intentos: 0, mejor: null, promedio: null, ultimo: null }]
+  const responder = (invitados: { id: number; nombre: string }[]) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos, invitados }), { status: 200 })))
+
+  it.each([
+    [2, 'La tabla no lista a los 2 invitados que todavía no entraron.'],
+    [1, 'La tabla no lista a 1 invitado que todavía no entró.'],
+  ])('con %i sin entrar lo dice', async (n, texto) => {
+    responder([{ id: 1, nombre: 'Ana' }, { id: 2, nombre: 'Bruno' }].slice(0, n))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Tarea" />)
+    expect(await screen.findByText(texto)).toBeTruthy()
+  })
+
+  it('sin invitados no agrega nada', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos: [...alumnos, { ...alumnos[0], memberId: 2, userId: 'u2', nombre: 'Dani' }], invitados: [] }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Tarea" />)
+    await screen.findByRole('table')
+    expect(screen.queryByText(/La tabla no lista/)).toBeNull()
+  })
+})
+
+describe('PlanillaDeTarea · EQB36.1b · entregada sin nada calificado', () => {
+  it('donde va la nota dice «Falta corregir»', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'M' }, alumnos: [{ memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: true, intentos: 1, mejor: null, promedio: null, ultimo: '2026-12-10T12:00:00.000Z' }] }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
+    const enlace = await screen.findByRole('link', { name: 'Falta corregir: ir a las respuestas de Lucía Pérez' })
+    expect(enlace.textContent).toBe('Falta corregir')
+    expect(enlace.getAttribute('href')).toBe('/teacher/correcciones?alumno=u1&tarea=5')
   })
 })

@@ -113,7 +113,7 @@ for (const ancho of [390, 1280]) {
       d = page.getByRole('dialog', { name: 'Crear materia' })
       await expect(d).toBeVisible()
       await expect(d.getByRole('button', { name: /Nivel Secundario/ })).toHaveAttribute('aria-pressed', 'false')
-      await expect((d.getByRole('button', { name: 'Continuar' })).first()).toBeDisabled()
+      await expect((d.getByRole('button', { name: 'Continuar' })).first()).toHaveAttribute('aria-disabled', 'true')
       await expect(d.getByRole('textbox', { name: 'Nombre de la materia' })).toHaveCount(0)
       await page.keyboard.press('Escape')
       await expect(d).toBeHidden({ timeout: 15_000 })
@@ -166,7 +166,7 @@ for (const ancho of [390, 1280]) {
 
     test('LS27 · `&materia=<id>` elige esa materia y, si el docente elige otra, sigue la suya aunque el panel relea', async ({ page }) => {
       await page.goto(`/teacher?seccion=tareas&armar=1&materia=${materiaA}`)
-      const armar = page.getByRole('heading', { name: 'Armar el cuestionario' }).or(page.getByText('Armar el cuestionario')).first()
+      const armar = page.getByRole('heading', { name: 'Armar la tarea' }).or(page.getByText('Armar la tarea')).first()
       await expect(armar).toBeVisible({ timeout: 60_000 })
       const materiaElegida = (nombre: string) => page.locator('main').getByText(nombre, { exact: true })
       await expect(materiaElegida(MATERIA_A)).toBeVisible()

@@ -7,6 +7,7 @@ import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Pregunta } from '@/components/docente/examen-impreso'
 import type { PreguntaDelExamen } from '@/lib/examen-ab'
+import type { Modalidad } from '@/lib/modalidad'
 import { TAREA_IMPRESA as T } from '@/lib/textos'
 
 /**
@@ -14,7 +15,7 @@ import { TAREA_IMPRESA as T } from '@/lib/textos'
  * preguntas con el número de la app) y, en otra página, la clave. Una sola
  * versión. `@media print` saca la interfaz; el navegador lo guarda en PDF.
  */
-export function TareaImpresa({ titulo, materia, preguntas }: { titulo: string; materia: string; preguntas: PreguntaDelExamen[] }) {
+export function TareaImpresa({ titulo, materia, preguntas, modalidad }: { titulo: string; materia: string; preguntas: PreguntaDelExamen[]; modalidad?: Modalidad | null }) {
   return (
     <div className="mx-auto max-w-[760px] px-4 py-6 print:max-w-none print:p-0" data-tarea-impresa>
       <div className="mb-6 flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
@@ -36,6 +37,13 @@ export function TareaImpresa({ titulo, materia, preguntas }: { titulo: string; m
           <div className="cuerpo-s mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
             <span className="font-semibold">{T.alumno}</span>
             <span className="border-b border-borde-fuerte">&nbsp;</span>
+            {/* EQB30.1b: con clases particulares no hay curso que anotar. Sin dato, el renglón va. */}
+            {modalidad !== 'particular' && (
+              <>
+                <span className="font-semibold">{T.curso}</span>
+                <span className="border-b border-borde-fuerte">&nbsp;</span>
+              </>
+            )}
             <span className="font-semibold">{T.fecha}</span>
             <span className="border-b border-borde-fuerte">&nbsp;</span>
           </div>

@@ -8,7 +8,7 @@ import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import type { PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 
 const T = PAGINA_DEL_GRUPO.tareas.masErradas
 
@@ -16,7 +16,22 @@ const T = PAGINA_DEL_GRUPO.tareas.masErradas
  * CL3 · «Las que más erraron»: hasta 5 preguntas de la tarea, con cuántos del grupo las erraron en el primer intento.
  * Llega bajo la tabla: mientras carga no ocupa lugar, así que lo ya dibujado no salta. Sin nombres.
  */
-export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tareaId: number }) {
+export function PreguntasDeLaTarea({
+  grupoId,
+  tareaId,
+  particular = false,
+  vocabulario: v = vocabularioDe(null),
+  tituloH3 = false,
+}: {
+  /** EQB25.1 · Bajo un panel titulado con h2, este título es h3 (se ve igual). */
+  tituloH3?: boolean
+  grupoId: number
+  tareaId: number
+  /** EQB19.1 · Docente particular: «la materia» o «tus alumnos» en lugar de «grupo». */
+  particular?: boolean
+  /** EQB19.1 · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
+}) {
   const [preguntas, setPreguntas] = useState<PreguntaMasErrada[] | null>(null)
   const [repaso, setRepaso] = useState<{ materiaId: number } | null>(null)
   const [error, setError] = useState(false)
@@ -41,6 +56,7 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
     }
   }, [grupoId, tareaId, intento])
 
+  const Titulo = tituloH3 ? 'h3' : 'h4'
   const mostrarSeccion = Boolean(preguntas) || error
 
   // CM3: solo las que tienen clave (el servidor la da si la consigna sigue siendo la misma).
@@ -54,7 +70,7 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
       </div>
       {mostrarSeccion && (
     <section aria-labelledby={`mas-erradas-${tareaId}`} className="mt-4 flex flex-col gap-2 border-t border-borde pt-4">
-      <h4 id={`mas-erradas-${tareaId}`} className="cuerpo-s font-bold text-texto">{T.titulo}</h4>
+      <Titulo id={`mas-erradas-${tareaId}`} className="cuerpo-s font-bold text-texto">{T.titulo}</Titulo>
       {error && (
         <div>
           <Boton variante="secundario" className="min-h-11" onClick={() => {
@@ -67,7 +83,7 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
         </div>
       )}
       {!preguntas ? null : preguntas.length === 0 ? (
-        <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
+        <p className="cuerpo-s text-texto-suave">{particular ? T.vacioParticular : v(T.vacio)}</p>
       ) : (
         <ol role="list" className="flex flex-col gap-2">
           {preguntas.map((p) => (
@@ -81,7 +97,12 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
                   <span>{T.correcta(p.correcta)}</span>
                 </p>
               )}
-              <LineaYAcciones grupoId={grupoId} tareaId={tareaId} p={p} />
+              {p.criterio && (
+                <p className="nota break-words text-texto" data-criterio>
+                  {p.criterio.tipo === 'rubrica' ? T.seCorrigeCon(p.criterio.textos.join(' · ')) : T.seAcepta(p.criterio.textos.join(' / '))}
+                </p>
+              )}
+              <LineaYAcciones grupoId={grupoId} tareaId={tareaId} p={p} tituloDeOpciones={particular ? T.comoRespondieronTituloParticular : v(T.comoRespondieronTitulo)} />
             </li>
           ))}
         </ol>
@@ -106,8 +127,8 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
  * La línea «Eligieron…» (CN3), los dos botones en una misma fila y, debajo de los dos, lo que abre cada uno.
  * Con la lista de barras abierta se oculta «Eligieron…»: repite el dato con otro denominador.
  */
-function LineaYAcciones({ grupoId, tareaId, p }: { grupoId: number; tareaId: number; p: PreguntaMasErrada }) {
-  const como = useComoRespondieron(p.indice + 1, p.de, p.porOpcion ?? [], p.sinLeer ?? 0)
+function LineaYAcciones({ grupoId, tareaId, p, tituloDeOpciones }: { grupoId: number; tareaId: number; p: PreguntaMasErrada; tituloDeOpciones: string }) {
+  const como = useComoRespondieron(p.indice + 1, p.de, p.porOpcion ?? [], p.sinLeer ?? 0, tituloDeOpciones)
   const quienes = useQuienesLaErraron(grupoId, tareaId, p.indice)
   return (
     <>
@@ -214,7 +235,7 @@ function useQuienesLaErraron(grupoId: number, tareaId: number, indice: number) {
  * el dato ya llegó con la lista, así que abrir y cerrar no pide nada. La correcta se marca con ícono y palabra, no solo con color.
  * Sin opciones no hay botón ni lista.
  */
-function useComoRespondieron(numero: number, de: number, porOpcion: NonNullable<PreguntaMasErrada['porOpcion']>, sinLeer: number) {
+function useComoRespondieron(numero: number, de: number, porOpcion: NonNullable<PreguntaMasErrada['porOpcion']>, sinLeer: number, titulo: string) {
   const id = useId()
   const [abierto, setAbierto] = useState(false)
   if (porOpcion.length === 0) return { abierto: false, boton: null, panel: null }
@@ -238,7 +259,7 @@ function useComoRespondieron(numero: number, de: number, porOpcion: NonNullable<
         {abierto && (
           <div className="flex flex-col gap-2">
             <p className="nota text-texto-suave">{T.comoRespondieronNota(de)}</p>
-            <ul role="list" aria-label={T.comoRespondieronTitulo} className="flex flex-col gap-2">
+            <ul role="list" aria-label={titulo} className="flex flex-col gap-2">
               {porOpcion.map((o, i) => (
                 <li key={`${i}-${o.texto}`} className="flex flex-col gap-1" data-opcion {...(o.correcta ? { 'data-opcion-correcta': '' } : {})}>
                   <div className="flex items-baseline justify-between gap-2">

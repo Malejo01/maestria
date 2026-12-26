@@ -21,7 +21,9 @@ import type { Modalidad } from '@/lib/modalidad'
 import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { useSearchParams } from 'next/navigation'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
-import { EnlaceExterno } from '@/components/sistema/enlace-externo'
+import { AccionesDelLink } from '@/components/docente/acciones-del-link'
+import { TareasQueEsperan } from '@/components/docente/tareas-que-esperan'
+import { primerNombreDe } from '@/lib/nombres-cortos'
 
 /**
  * J2: la ficha de alguien que todavía no entró. Así el docente arma la ficha
@@ -146,8 +148,16 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
           <ComoFunciona guia="grupos-y-alumnos" soloIcono />
         </div>
           <p className="nota mt-1 text-texto-suave">
-            {T.todaviaNoEntro} · {T.pasaleElLink}
+            {T.todaviaNoEntro} · {T.pasaleElLink(nombre ? primerNombreDe(nombre) : null)}
           </p>
+          {datos.grupo && (
+            <>
+              <TareasQueEsperan classroomId={datos.grupo.id} invitacionId={invitacionId} />
+              <div className="mt-3">
+                <AccionesDelLink nombre={nombre || datos.nombre} codigo={datos.grupo.codigo} />
+              </div>
+            </>
+          )}
           {/* AS2: mandarle una tarea sólo a él, aunque todavía no haya entrado. */}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <MandarAUnAlumno
@@ -179,14 +189,9 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
             />
           )}
         </div>
-        {datos.grupo && (
-          <Boton variante="secundario" className="shrink-0" asChild>
-            <EnlaceExterno href={`/aula/${datos.grupo.codigo}`}>
-              {T.verLink}
-            </EnlaceExterno>
-          </Boton>
-        )}
       </header>
+
+      {datos.disponible && <p className="nota text-texto-suave" data-aparecen-cuando>{T.aparecenCuando()}</p>}
 
       <SubirPrograma
         {...subirPrograma.dialogoProps}

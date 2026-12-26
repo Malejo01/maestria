@@ -17,9 +17,17 @@ import { MIS_ALUMNOS, MIS_TAREAS, NAVEGACION, PANEL_DOCENTE } from '@/lib/textos
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4'
 
 /** Mis alumnos: filas de persona, y debajo los dos números de la semana. */
-export function EsqueletoMisAlumnos() {
+export function EsqueletoMisAlumnos({ accesos, reservarCopiarLink = false }: { accesos?: React.ReactNode; reservarCopiarLink?: boolean } = {}) {
   return (
-    <div className="flex flex-col gap-3">
+    // EQB20.3 · La particular: mientras «Copiar link» no llegó, a 390 se le guarda su renglón (44 px del botón y 12 del hueco) después
+    // del primer acceso, para que «Ver link» no baje. Va como clase de la raíz: así los accesos no se vuelven a montar.
+    <div
+      className={
+        reservarCopiarLink
+          ? 'flex flex-col gap-3 max-sm:[&:not(:has([data-copiar-tu-link]))_[data-accesos-de-alumnos]>:first-child]:mb-14'
+          : 'flex flex-col gap-3'
+      }
+    >
       {/* CW5: el lugar de la barra de herramientas y del buscador de la pantalla real (mis-alumnos.tsx:202-233 y buscador-de-alumnos.tsx), para que al llegar los datos nada salte. */}
       <div data-esqueleto-barra className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
@@ -34,6 +42,7 @@ export function EsqueletoMisAlumnos() {
           </span>
         </div>
       </div>
+      {accesos}
       <div data-esqueleto-buscador>
         <Esqueleto className="h-11 w-full rounded-md" />
       </div>
@@ -151,6 +160,25 @@ export function EsqueletoHoy() {
       <ZonaDeCarga etiqueta={PANEL_DOCENTE.cargando.hoy} className="grid grid-cols-2 gap-3">
         {[0, 1, 2, 3].map((i) => (
           <Esqueleto key={i} className="min-h-14 rounded-lg" />
+        ))}
+      </ZonaDeCarga>
+    </div>
+  )
+}
+
+/**
+ * EQB4.1 · «Para hoy» mientras se lee: la tarjeta con su título y filas de alto fijo (h-40), no un hueco en blanco.
+ * Al llegar los datos, lo de abajo se corre lo mínimo.
+ */
+export function EsqueletoParaHoy() {
+  return (
+    <div data-reserva="para-hoy" className={`${TARJETA} h-40 overflow-hidden`}>
+      <ZonaDeCarga etiqueta={PANEL_DOCENTE.cargando.paraHoy} className="space-y-3">
+        {[0, 1, 2].map((fila) => (
+          <div key={fila} className="flex items-center justify-between gap-3 rounded-md border border-borde px-3 py-2">
+            <Esqueleto className="h-4 w-56 max-w-full" />
+            <Esqueleto className="h-11 w-24 shrink-0 rounded-md" />
+          </div>
         ))}
       </ZonaDeCarga>
     </div>

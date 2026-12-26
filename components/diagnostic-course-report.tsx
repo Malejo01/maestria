@@ -2,10 +2,9 @@
 
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { contar } from '@/lib/textos'
 import { AlertTriangle, Users } from 'lucide-react'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
-import { REGIONES } from '@/lib/textos'
+import { DIAGNOSTICO, REGIONES } from '@/lib/textos'
 import {
   CHANCE_FLOOR,
   CHANCE_VERDICT_LABEL,
@@ -44,6 +43,8 @@ export interface CourseDiagnostic {
   shortAnswerMarkedWrong: number
 }
 
+const T = DIAGNOSTICO.informeDelCurso
+
 const VERDICT_CLASS: Record<ChanceVerdict, string> = {
   sobre_azar: 'text-logrado dark:text-logrado',
   azar: 'text-flojo dark:text-flojo',
@@ -79,49 +80,31 @@ export function DiagnosticCourseReport({ report }: { report: CourseDiagnostic })
         <div className="flex gap-3">
           <AlertTriangle className="w-5 h-5 text-flojo dark:text-flojo shrink-0 mt-0.5" />
           <div className="space-y-2 nota leading-relaxed">
-            <p className="font-bold cuerpo-s text-texto">Qué no dice este reporte</p>
+            <p className="font-bold cuerpo-s text-texto">{T.noDice}</p>
             <p className="text-texto">
-              <strong className="text-texto">
-                {report.shortAnswerTotal === 1 ? 'La respuesta escrita quedó afuera.' : `Las ${report.shortAnswerTotal} respuestas escritas quedaron afuera.`}
-              </strong>{' '}
-              {report.shortAnswerMarkedWrong} se guardaron como incorrectas sin que el corrector
-              llegara a leerlas, y no hay forma de distinguirlas de un error real. Ningún número de
-              acá las usa.
+              <strong className="text-texto">{T.escritasAfuera(report.shortAnswerTotal)}</strong>{' '}
+              {T.escritasMalGuardadas(report.shortAnswerMarkedWrong)}
             </p>
             <p className="text-texto">
-              <strong className="text-texto">
-                Los porcentajes no son comparables entre sí.
-              </strong>{' '}
-              Cada tipo tiene su piso de azar: {pct(CHANCE_FLOOR.multiple_choice)} en múltiple
-              choice de 4 opciones, {pct(CHANCE_FLOOR.true_false)} en verdadero/falso, 0% en
-              numérica. La columna numérica es la única que retrata lo que el curso puede producir.
+              <strong className="text-texto">{T.noComparables}</strong>{' '}
+              {T.pisos(pct(CHANCE_FLOOR.multiple_choice), pct(CHANCE_FLOOR.true_false))}
             </p>
             {/* O6: este renglón es del programa de Sistemas; leído contra otra materia no aplica. */}
             {!report.programa && (
               <p className="text-texto">
-                <strong className="text-texto">Faltan 5 de las 7 unidades del programa.</strong>{' '}
-                El diagnóstico midió el currículum de Secundario 4to, así que no dice nada sobre
-                lógica, conjuntos, matrices, límites ni derivadas.
+                <strong className="text-texto">{T.faltanUnidades}</strong>{' '}
+                {T.faltanUnidadesDetalle}
               </p>
             )}
             {report.unattributedAttempts > 0 && (
-              <p className="text-texto">
-                {report.unattributedAttempts} de {contar(report.attempts, 'cuestionario', 'cuestionarios')}{' '}
-                {report.unattributedAttempts === 1
-                  ? 'mezclaba temas de varias unidades y no se puede asignar a una sola: quedó fuera del corte.'
-                  : 'mezclaban temas de varias unidades y no se pueden asignar a una sola: quedaron fuera del corte.'}
-              </p>
+              <p className="text-texto">{T.sinAsignar(report.unattributedAttempts, report.attempts)}</p>
             )}
           </div>
         </div>
       </Card>
 
-      <UnitSection
-        title="Entra en el programa — esto es lo que hay que nivelar"
-        units={inProgram}
-        highlight
-      />
-      <UnitSection title="No se dicta en la materia" units={outOfProgram} />
+      <UnitSection title={T.enElTemario} units={inProgram} highlight />
+      <UnitSection title={T.fueraDelTemario} units={outOfProgram} />
     </div>
   )
 }
@@ -161,7 +144,7 @@ function UnitSection({
               <h3 className="font-bold text-texto">{unit.unit}</h3>
               <p className="nota text-texto-suave mt-0.5 leading-relaxed">
                 {unit.programLink.programUnit
-                  ? `Prerrequisito de ${unit.programLink.programUnit}. ${unit.programLink.rationale}`
+                  ? T.prerrequisito(unit.programLink.programUnit, unit.programLink.rationale)
                   : unit.programLink.rationale}
               </p>
             </div>
@@ -180,10 +163,10 @@ function UnitSection({
             <caption className="sr-only">{REGIONES.aciertosPorTipo(unit.unit)}</caption>
             <thead>
               <tr className="nota uppercase tracking-wide text-texto-suave">
-                <th scope="col" className="text-left font-semibold pb-1">Tipo · piso de azar</th>
-                <th scope="col" className="text-right font-semibold pb-1 pr-2">Resp.</th>
-                <th scope="col" className="text-right font-semibold pb-1 pr-2">Acierto</th>
-                <th scope="col" className="text-right font-semibold pb-1">Lectura</th>
+                <th scope="col" className="text-left font-semibold pb-1">{T.columnas.tipo}</th>
+                <th scope="col" className="text-right font-semibold pb-1 pr-2">{T.columnas.respuestas}</th>
+                <th scope="col" className="text-right font-semibold pb-1 pr-2">{T.columnas.acierto}</th>
+                <th scope="col" className="text-right font-semibold pb-1">{T.columnas.lectura}</th>
               </tr>
             </thead>
             <tbody>
@@ -195,7 +178,7 @@ function UnitSection({
                     <th scope="row" className="py-1.5 pr-2 text-left font-normal">
                       <span className="text-texto-suave">{QUESTION_TYPE_LABEL[type]}</span>{' '}
                       <span className="nota text-texto-suave tabular-nums whitespace-nowrap">
-                        {CHANCE_FLOOR[type] > 0 ? `· ${pct(CHANCE_FLOOR[type])}` : '· sin piso'}
+                        {CHANCE_FLOOR[type] > 0 ? T.piso(pct(CHANCE_FLOOR[type])) : T.sinPiso}
                       </span>
                     </th>
                     <td className="py-1.5 text-right tabular-nums text-texto-suave pr-2">
@@ -222,9 +205,7 @@ function UnitSection({
           {unit.dispersion && (
             <div className="rounded-lg bg-superficie-base/40 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <p className="etiqueta uppercase text-texto-suave">
-                  Cómo está repartido el curso
-                </p>
+                <p className="etiqueta uppercase text-texto-suave">{T.reparto}</p>
                 <span
                   className={cn(
                     'nota font-bold px-2 py-0.5 rounded-full border',
@@ -236,25 +217,22 @@ function UnitSection({
               </div>
 
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
-                <Stat label="Alumnos" value={String(unit.dispersion.students)} />
-                <Stat label="Promedio" value={pct(unit.dispersion.mean)} />
-                <Stat label="Desvío" value={pct(unit.dispersion.stdDev)} />
-                <Stat label="Mediana" value={pct(unit.dispersion.median)} />
+                <Stat label={T.alumnos} value={String(unit.dispersion.students)} />
+                <Stat label={T.promedio} value={pct(unit.dispersion.mean)} />
+                <Stat label={T.desvio} value={pct(unit.dispersion.stdDev)} />
+                <Stat label={T.mediana} value={pct(unit.dispersion.median)} />
                 <Stat label="≥ 60%" value={String(unit.dispersion.atOrAbove60)} />
                 <Stat label="< 35%" value={String(unit.dispersion.below35)} />
               </div>
 
               <p className="nota text-texto-suave leading-relaxed">
-                Rango: {pct(unit.dispersion.min)} a {pct(unit.dispersion.max)}. Sobre los tres tipos
-                confiables juntos, contando a cada alumno una vez.
+                {T.rango(pct(unit.dispersion.min), pct(unit.dispersion.max))}
               </p>
             </div>
           )}
 
           {unit.excludedShortAnswers > 0 && (
-            <p className="nota text-texto-suave">
-              {contar(unit.excludedShortAnswers, 'respuesta escrita excluida', 'respuestas escritas excluidas')} en esta unidad.
-            </p>
+            <p className="nota text-texto-suave">{T.escritasExcluidas(unit.excludedShortAnswers)}</p>
           )}
         </Card>
       ))}

@@ -25,7 +25,7 @@ Ya acotado antes (no se toca):
 | Ruta o función | Consulta | Tamaño que puede alcanzar | Tope | Cambió |
 |---|---|---|---|---|
 | `GET /api/quiz/history` | intentos de la persona para el dominio por tema; totales por materia y modo; temas sin resolver | Un alumno activo: de cientos a pocos miles de intentos en el año | Ninguno: son los números de las tarjetas (promedios, dominio) y necesitan todas las filas. Ya lo dice el comentario del código | No |
-| `GET /api/teacher/quizzes` | tareas de la docente (con `?resumen=1`, sin las preguntas) | Decenas a pocos cientos de tareas por docente; con las preguntas cada fila pesa varios KB | Ninguno: el panel, el buscador y los selectores muestran todas | No |
+| `GET /api/teacher/quizzes` (y la página `/teacher?seccion=tareas`, vía `lib/tareas-del-docente-server.ts`) | tareas de la docente (con `?resumen=1`, sin las preguntas) | Decenas a pocos cientos de tareas por docente; con las preguntas cada fila pesa varios KB | Ninguno: el panel, el buscador y los selectores muestran todas | No |
 | `leerTareasParaMandar` | tareas de la docente, solo título y cantidad | Igual que arriba, sin las preguntas | Ninguno: el selector de «mandar una tarea» las lista todas | No |
 | `POST /api/teacher/quizzes/[id]/duplicar` | títulos de las tareas de una materia (para numerar la copia) | Decenas | Ninguno: necesita ver todos los títulos | No |
 | `GET /api/user/tips` | tips de una persona | Uno por cada «aclarame este error»: cientos con los años | Ninguno: la pestaña Tips los muestra todos (`TipsChest` acepta `limit`, pero `TipsDelAlumno` no lo pasa) | No |

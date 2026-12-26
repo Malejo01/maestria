@@ -253,7 +253,7 @@ test('F7 · calculada: el alumno ve números (no comodines), responde con coma y
   await expect(page.getByRole('heading', { name: /cuesta 250 pesos y sube un 12 %/ })).toBeVisible({ timeout: 30_000 })
   // 279,5 está dentro del 1 %.
   // COM9b: el cuestionario es una capa (role=dialog) encima de la página; «Otra cantidad» de atrás sigue en el árbol, inerte.
-  await page.getByRole('dialog', { name: CUESTIONARIO_A_PANTALLA.etiqueta }).getByRole('textbox').first().fill('279,5')
+  await page.getByRole('dialog', { name: CUESTIONARIO_A_PANTALLA.etiqueta }).getByRole('textbox', { name: /^Tu respuesta/ }).fill('279,5')
   await verificarYSeguir(page)
   await expect(page.getByText(RESULTADOS.practica.bien(1, 1))).toBeVisible({ timeout: 30_000 })
 
@@ -303,9 +303,9 @@ test('F8 · el docente elige un tipo de "Más tipos (como en Moodle)" y la gener
     })
   })
   await page.goto('/teacher?seccion=materias')
-  await page.getByRole('button', { name: 'Crear cuestionario' }).first().click()
+  await page.getByRole('button', { name: 'Crear tarea' }).first().click()
   await page.getByRole('button', { name: /Unidad 1/ }).first().click()
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await page.getByRole('button', { name: 'Cambiar', exact: true }).click() // AM4: el formato queda plegado
   const grupo = page.getByRole('button', { name: /Más tipos \(como en Moodle\)/ })
   await expect(grupo).toBeVisible()
@@ -359,15 +359,15 @@ test('U1 · si un tipo pedido no se puede, el docente ve por qué', async ({ pag
     })
   })
   await page.goto('/teacher?seccion=materias')
-  await page.getByRole('button', { name: 'Crear cuestionario' }).first().click()
+  await page.getByRole('button', { name: 'Crear tarea' }).first().click()
   await page.getByRole('button', { name: /Unidad 1/ }).first().click()
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await page.getByRole('button', { name: 'Cambiar', exact: true }).click() // AM4: el formato queda plegado
   await page.getByRole('button', { name: /Más tipos \(como en Moodle\)/ }).click()
   await page.getByRole('button', { name: /Emparejamiento/ }).click()
   await page.getByRole('button', { name: /Calculada/ }).click()
   await elegirYGenerar(page, 5)
-  // AM5: el aviso llega con la generación y se lee en «Revisá tu cuestionario», antes de guardar.
+  // AM5: el aviso llega con la generación y se lee en «Revisá y aprobá», antes de guardar.
   const aviso = page.getByText('No armamos preguntas de tipo calculada porque esta unidad no tiene cálculos.').first()
   await expect(aviso).toBeVisible({ timeout: 30_000 })
   await page.screenshot({ path: carpetaDeCapturas(`ronda-u/u1/aviso-${info.project.name}-1280.png`) })

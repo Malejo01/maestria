@@ -9,7 +9,7 @@ export const metadata = { title: TIT.banco }
 /** Ronda W · W1 — El banco de preguntas del docente (buscar, leer y llevar las elegidas a Armar). */
 export default function BancoPage() {
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 py-4 sm:py-6">
+    <div className="mx-auto w-full max-w-4xl space-y-4 py-6">
       <PestanasDeTareas activa="banco" />
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 space-y-1">

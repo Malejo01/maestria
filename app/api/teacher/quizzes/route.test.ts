@@ -80,3 +80,13 @@ describe('auth de /api/teacher/quizzes (los códigos de siempre)', () => {
     expect((await lista.json()).quizzes).toEqual([])
   })
 })
+
+describe('POST /api/teacher/quizzes · EQB16.1 ids repetidos', () => {
+  it('guarda cada pregunta con su id propio', async () => {
+    const p = { id: 'q1', type: 'true_false', question: 'x', correctAnswer: true }
+    expect((await guardar({ questions: [p, { ...p, question: 'y' }] })).status).toBe(200)
+    const llamada = sqlMock.mock.calls.find(([q]) => (q as TemplateStringsArray).join('?').includes('INSERT INTO teacher_quizzes'))!
+    const guardadas = llamada.slice(1).find((v) => typeof v === 'string' && v.includes('correctAnswer')) as string
+    expect(JSON.parse(guardadas).map((q: { id: string }) => q.id)).toEqual(['q1', 'q1-2'])
+  })
+})

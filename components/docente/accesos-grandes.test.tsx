@@ -58,3 +58,20 @@ describe('AccesosGrandes (AN3)', () => {
     expect(f).not.toHaveBeenCalled()
   })
 })
+
+describe('EQB29.2 · el segundo acceso según la modalidad', () => {
+  it('curso: «Crear curso», a la ruta que abre el diálogo', () => {
+    render(<AccesosGrandes vista="grupos" crearCurso />)
+    expect(screen.getByRole('link', { name: 'Crear curso' }).getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=grupos&crear=grupo')
+    expect(screen.queryByRole('link', { name: T.agregarAlumno })).toBeNull()
+  })
+  it('particular: «Agregar alumno», como estaba', () => {
+    render(<AccesosGrandes vista="alumnos" crearCurso={false} />)
+    expect(screen.getByRole('link', { name: T.agregarAlumno })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Crear curso' })).toBeNull()
+  })
+  it('sin saberlo todavía, un hueco del mismo alto', () => {
+    const { container } = render(<AccesosGrandes vista={null} crearCurso={null} />)
+    expect(container.querySelectorAll('[data-acceso-pendiente]')).toHaveLength(2)
+  })
+})

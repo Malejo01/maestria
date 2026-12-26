@@ -68,15 +68,15 @@ describe('planilla del grupo', () => {
     expect(screen.getByRole('columnheader', { name: /Alumno/ }).getAttribute('aria-sort')).toBe('ascending')
   })
 
-  it('tocar Nota de tareas ordena de mayor a menor (vacíos al final) y lo guarda en la URL; otro toque invierte', async () => {
+  it('tocar Promedio de tareas ordena de mayor a menor (vacíos al final) y lo guarda en la URL; otro toque invierte', async () => {
     const { rerender } = dibujar()
-    await userEvent.click(screen.getByRole('button', { name: 'Nota de tareas (de 10): ordenar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Promedio de tareas (de 10): ordenar' }))
     expect(replace).toHaveBeenLastCalledWith('/teacher/grupos/4?orden=promedio', { scroll: false })
     rerender(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="Grupo 4" codigo="XYZ789" alumnos={alumnos} otrosGrupos={[]} alCambiar={() => {}} />)
     expect(nombresEnOrden()).toEqual(['Bruno Quiroga', 'clarita Zolorza', 'Ana Pérez'])
-    expect(screen.getByRole('columnheader', { name: /Nota de tareas/ }).getAttribute('aria-sort')).toBe('descending')
+    expect(screen.getByRole('columnheader', { name: /Promedio de tareas/ }).getAttribute('aria-sort')).toBe('descending')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Nota de tareas (de 10): ordenar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Promedio de tareas (de 10): ordenar' }))
     expect(replace).toHaveBeenLastCalledWith('/teacher/grupos/4?orden=promedio&dir=asc', { scroll: false })
     rerender(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="Grupo 4" codigo="XYZ789" alumnos={alumnos} otrosGrupos={[]} alCambiar={() => {}} />)
     expect(nombresEnOrden()).toEqual(['clarita Zolorza', 'Bruno Quiroga', 'Ana Pérez'])
@@ -169,5 +169,39 @@ describe('PlanillaDelGrupo · LS118 · el aviso se anuncia en una región que ya
     await waitFor(() => expect(region.textContent).toBe(CONFIRMAR.quitarAlumno.fallo))
     expect(document.querySelector('[data-anuncio]')).toBe(region)
     vi.unstubAllGlobals()
+  })
+})
+
+describe('EQB34.1 · la particular y las tareas sueltas', () => {
+  const suelta = { id: 7, title: 'Solo de Bruno', questionCount: 5, opensAt: null, dueAt: null, maxAttempts: null, submittedCount: 1, pendingCount: 0, attemptCount: 1, averageScore: 9, individual: true }
+  const conSuelta = [alumno(1, 'Ana Pérez'), alumno(2, 'Bruno Quiroga', { notasPorTarea: { '7': 9 } })]
+  const conParticular = (particular: boolean) =>
+    render(
+      <PlanillaDelGrupo grupoId={4} nombreDelGrupo="Álgebra" codigo="XYZ789" alumnos={conSuelta} tareas={[suelta]} otrosGrupos={[]} alCambiar={() => {}} particular={particular} />,
+    )
+
+  it('dice dónde se ven y el número de quien hizo una lleva a su ficha', () => {
+    conParticular(true)
+    expect(screen.getByText(PAGINA_DEL_GRUPO.planilla.sueltasEnPantalla)).toBeTruthy()
+    const link = screen.getByRole('link', { name: PAGINA_DEL_GRUPO.planilla.verCuales(1, 'Bruno Quiroga') })
+    expect(link.getAttribute('href')).toContain('/teacher/alumnos/u2?')
+    expect(screen.queryByRole('link', { name: PAGINA_DEL_GRUPO.planilla.verCuales(1, 'Ana Pérez') })).toBeNull()
+  })
+
+  it('curso: ni nota ni link', () => {
+    conParticular(false)
+    expect(screen.queryByText(PAGINA_DEL_GRUPO.planilla.sueltasEnPantalla)).toBeNull()
+    expect(screen.queryByRole('link', { name: PAGINA_DEL_GRUPO.planilla.verCuales(1, 'Bruno Quiroga') })).toBeNull()
+  })
+})
+
+describe('EQB36.1c · promedio de quien entregó y espera corrección', () => {
+  it('la celda dice «Falta corregir» a la vista, no solo en el title', () => {
+    render(
+      <PlanillaDelGrupo grupoId={4} nombreDelGrupo="Grupo 4" codigo="XYZ789" alumnos={[alumno(1, 'Ana Pérez', { averageScore: null, bestScore: null }), alumno(2, 'Bruno Quiroga', { tareasHechas: 0, averageScore: null, bestScore: null })]} otrosGrupos={[]} alCambiar={() => {}} />,
+    )
+    const [, ana, bruno] = within(screen.getByRole('table')).getAllByRole('row')
+    expect(within(ana).getByText('Falta corregir')).toBeTruthy()
+    expect(within(bruno).queryByText('Falta corregir')).toBeNull()
   })
 })

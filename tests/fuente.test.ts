@@ -5,9 +5,9 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 
 /** Caché de disco propio de este test: así no compite con las demás guardias que escriben el de verdad (se fija antes de cargar `./lib/fuente`). */
 const cacheDir = vi.hoisted(() => {
-  const { mkdtempSync } = require('node:fs') as typeof import('node:fs')
-  const { tmpdir } = require('node:os') as typeof import('node:os')
-  const { join } = require('node:path') as typeof import('node:path')
+  const { mkdtempSync } = process.getBuiltinModule('node:fs')
+  const { tmpdir } = process.getBuiltinModule('node:os')
+  const { join } = process.getBuiltinModule('node:path')
   const dir = mkdtempSync(join(tmpdir(), 'ls242-cache-'))
   process.env.GUARDIAS_CACHE_DIR = dir
   return dir

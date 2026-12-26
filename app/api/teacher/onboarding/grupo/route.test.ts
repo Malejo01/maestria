@@ -6,12 +6,14 @@ const m = vi.hoisted(() => ({
   bloqueoGenerar: null as Response | null,
   bloqueoGrupo: null as Response | null,
   asegurar: vi.fn(),
+  abierto: vi.fn(),
+  bloqueoLlamado: vi.fn(),
 }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: vi.fn(async () => m.docente) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: vi.fn(async () => m.bloqueoGenerar), bloqueoParaCrearGrupo: vi.fn(async () => m.bloqueoGrupo) }))
-vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.asegurar }))
+vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: vi.fn(async () => m.bloqueoGenerar), bloqueoParaCrearGrupo: vi.fn(async () => { m.bloqueoLlamado(); return m.bloqueoGrupo }) }))
+vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.asegurar, grupoAbiertoDe: m.abierto }))
 
 import { POST } from './route'
 
@@ -21,6 +23,8 @@ beforeEach(() => {
   m.docente = { id: 'docente-1', email: 'd@x.invalid' }
   m.bloqueoGenerar = null
   m.bloqueoGrupo = null
+  m.bloqueoLlamado.mockReset()
+  m.abierto.mockReset().mockResolvedValue({ materia: { id: 3, subject_name: 'M' }, grupo: null })
   m.asegurar.mockReset().mockResolvedValue({ id: 5, codigo: 'ABC234' })
 })
 
@@ -38,8 +42,18 @@ describe('POST /api/teacher/onboarding/grupo', () => {
   })
 
   it('sin cupo de grupos: devuelve el bloqueo y no escribe', async () => {
-    m.bloqueoGrupo = new Response('{}', { status: 403 })
-    expect((await pedir({ teacherProgramId: 3 })).status).toBe(403)
+    m.bloqueoGrupo = new Response('{}', { status: 402 })
+    expect((await pedir({ teacherProgramId: 3 })).status).toBe(402)
+    expect(m.asegurar).not.toHaveBeenCalled()
+  })
+
+  it('grupo existente con el cupo lleno: 200 con el grupo y sin mirar el cupo', async () => {
+    m.bloqueoGrupo = new Response('{}', { status: 402 })
+    m.abierto.mockResolvedValue({ materia: { id: 3, subject_name: 'M' }, grupo: { id: 7, nombre: 'M', codigo: 'XYZ234' } })
+    const res = await pedir({ teacherProgramId: 3 })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ grupo: { id: 7, nombre: 'M', codigo: 'XYZ234' } })
+    expect(m.bloqueoLlamado).not.toHaveBeenCalled()
     expect(m.asegurar).not.toHaveBeenCalled()
   })
 
@@ -52,7 +66,7 @@ describe('POST /api/teacher/onboarding/grupo', () => {
   )
 
   it('materia ajena o inexistente: 404', async () => {
-    m.asegurar.mockResolvedValue(null)
+    m.abierto.mockResolvedValue({ materia: null, grupo: null })
     expect((await pedir({ teacherProgramId: 3 })).status).toBe(404)
   })
 
@@ -63,7 +77,7 @@ describe('POST /api/teacher/onboarding/grupo', () => {
   })
 
   it('falla la base: 500', async () => {
-    m.asegurar.mockRejectedValue(new Error('boom'))
+    m.abierto.mockRejectedValue(new Error('boom'))
     expect((await pedir({ teacherProgramId: 3 })).status).toBe(500)
   })
 })

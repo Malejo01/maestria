@@ -12,7 +12,7 @@ import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
-import { AVISOS_DE_EXITO, ENTRADA, ERRORES, ETIQUETAS_ACCESIBLES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ENTRADA, ERRORES, ETIQUETAS_ACCESIBLES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
@@ -416,6 +416,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [repasoListo, setRepasoListo] = useState(false)
   const esperaRepaso = tieneCuenta && !esInvitado && !repasoListo
   const cargando = isLoading || esperaRepaso
+  // EQB33.3 · Sumarse no es de un grupo en particular: dice «curso» solo si todo lo suyo son cursos.
+  const vSumarme = vocabularioDe(classrooms.length > 0 && classrooms.every((c) => c.modalidadDocente === 'curso') ? 'curso' : null)
   // Si el repaso se cuelga, a los 4 s se sigue sin él.
   useEffect(() => {
     if (!esperaRepaso) return
@@ -625,7 +627,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                 <li key={classroom.id} className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-practica-grupo={classroom.id}>
                   <h3 className="cuerpo text-texto">{nombreDe(classroom)}</h3>
                   {primerGrupoDeCadaDocente.has(classroom.id) && <p className="nota text-texto-suave">{T.grupos.teInvito(classroom.teacherName)}</p>}
-                  {classroom.status === 'closed' && <p className="nota mt-1 text-texto-suave">{T.grupos.cerrado}</p>}
+                  {classroom.status === 'closed' && <p className="nota mt-1 text-texto-suave">{vocabularioDe(classroom.modalidadDocente)(T.grupos.cerrado)}</p>}
 
                   {vistaDelAulaParaAlumno(classroom) === 'espera' ? (
                     <div className="mt-3 border-t border-borde pt-3" role="status">
@@ -633,7 +635,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                       <p className="nota text-texto-suave">{PROGRAMA_PENDIENTE.alumno.detalle}</p>
                     </div>
                   ) : esInvitado && practicaInvitado?.apagados.includes(classroom.id) ? (
-                    <p className="nota mt-3 text-texto-suave">{PRACTICA_SIN_CUENTA.invitado.apagada}</p>
+                    <p className="nota mt-3 text-texto-suave">{vocabularioDe(classroom.modalidadDocente)(PRACTICA_SIN_CUENTA.invitado.apagada)}</p>
                   ) : puedePracticar(classroom) ? (
                     temas.length === 0 ? (
                       <div className="mt-3 flex flex-col gap-3 border-t border-borde pt-3">
@@ -666,7 +668,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                         {abierto && !sinCupo && (
                           <div className="border-t border-borde pt-4">
                             <p className="cuerpo-s mb-3 text-texto-suave">{T.grupos.practicaDetalle}</p>
-                            <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} />
+                            <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} nivelDelTitulo={4} />
                           </div>
                         )}
                       </div>
@@ -674,7 +676,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                   ) : null}
 
                   {/* El panel del docente es nominal: se dice de frente. */}
-                  <p className="nota mt-3 text-texto-suave">{T.grupos.queVe(classroom.teacherName)}</p>
+                  <p className="nota mt-3 text-texto-suave">{vocabularioDe(classroom.modalidadDocente)(T.grupos.queVe('\u0000')).replace('\u0000', () => classroom.teacherName)}</p>
                 </li>
               )
             })}
@@ -686,7 +688,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       {!cargando && (
       <section className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <label htmlFor="join-code" className="nota mb-2 block font-semibold text-texto-suave">
-          {T.sumarme.etiqueta}
+          {vSumarme(T.sumarme.etiqueta)}
         </label>
         {/* LS452 · Un formulario: Enter en el código se une, igual que el botón (y no durante una composición de teclado). */}
         <form
@@ -716,7 +718,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           />
           <Boton type="submit" variante="secundario" disabled={isJoining}>
             {isJoining && <Cargando />}
-            {T.sumarme.boton}
+            {vSumarme(T.sumarme.boton)}
           </Boton>
         </form>
         {/* LS412 · Región viva siempre montada (vacía no ocupa lugar): el error entra adentro y se anuncia. */}

@@ -218,6 +218,14 @@ export function selectorDelObjetivo(objetivo: string): string {
   return `[data-recorrido="${objetivo.replace(/["\\]/g, '\\$&')}"]`
 }
 
+/**
+ * EQB35.1 · La pantalla ya leyó sus datos y sabe que no hay nada que señalar: marca el lugar con
+ * `data-recorrido-vacio="<objetivo>"` y el globo dice qué falta sin esperar {@link SEGUNDOS_DE_ESPERA}.
+ */
+export function selectorDelVacio(objetivo: string): string {
+  return selectorDelObjetivo(objetivo).replace('data-recorrido', 'data-recorrido-vacio')
+}
+
 /* ───────────────────────── AT4 · Dónde va el globo ───────────────────────── */
 
 export interface CajaDelObjetivo {

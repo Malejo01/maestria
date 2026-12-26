@@ -110,7 +110,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
 
   // 11–14 · Armar y mandar la tarea (IA simulada).
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await elegirYGenerar(page, 5)
   await guardarYSeguir(page, 'Mandar la tarea')
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })

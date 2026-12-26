@@ -155,6 +155,14 @@ describe('completar las que faltan', () => {
     expect(e.preguntas.map((p) => [p.id, p.indice])).toEqual([['a', 0], ['y', 1], ['c', 2], ['x', 3]])
     expect(e.estado).toBe('listo')
   })
+
+  it('EQB15.1c · las que completan los huecos llevan el id del evento, no el q1 que trae el servidor', () => {
+    let e = cortado()
+    e = reducir(e, { tipo: 'completar', huecos: huecosLibres(e, faltantes(e)) })
+    e = correr([ev({ tipo: 'inicio', total: 1 }), ev({ tipo: 'pregunta', id: 'z', indice: 0, pregunta: { ...q('nueva'), id: 'q1' } })], e)
+    const nueva = e.preguntas.find((p) => p.id === 'z')!
+    expect((nueva.pregunta as { id?: string }).id).toBe('z')
+  })
 })
 
 describe('leer el cuerpo de la respuesta', () => {

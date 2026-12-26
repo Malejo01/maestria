@@ -19,7 +19,7 @@ import { carpetaDeCapturas } from './capturas'
  *   4. la materia de ejemplo (y se borra)                      12. la ficha de la alumna
  *   5. agregar un alumno                                       13. la lista en «5 de 5»
  *   6. generar: enfoque, «+» y «Generar»                       14. «Algo no anduvo» visible y se abre
- *   7. «Revisá tu cuestionario»: llegan las preguntas
+ *   7. «Revisá y aprobá»: llegan las preguntas
  *   8. editar una y rehacer otra
  *
  * Sobre el paso 4: la materia de ejemplo NO cuenta para «Tus primeros pasos»
@@ -31,7 +31,7 @@ import { carpetaDeCapturas } from './capturas'
  * docs/capturas/am11/toques.json). Estimación por tramo:
  *   rol «Soy docente» y modalidad 2 · mostrame dónde + Entendido 2 · ejemplo (abrir, elegir,
  *   borrar ×2) 4 · materia propia 11 · «+ Alumno» (abrir, nombre, agregar,
- *   cerrar) 4 · ir a materias 1 · generar (Crear cuestionario, unidad, Generar
+ *   cerrar) 4 · ir a materias 1 · generar (Crear tarea, unidad, Generar
  *   cuestionario, enfoque, «5 preguntas», «+», Generar) 7 · editar (Editar,
  *   enunciado, Aplicar) 3 · rehacer 1 · guardar 1 · asignar 1 · mandar 1 · ir a la
  *   ficha 2 · reportar 1  41 toques (medidos en la corrida).
@@ -240,11 +240,11 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     const tarjeta = page
       .locator('div')
       .filter({ has: page.getByText(MATERIA, { exact: true }) })
-      .filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) })
+      .filter({ has: page.getByRole('button', { name: 'Crear tarea' }) })
       .last()
-    await toque(tarjeta.getByRole('button', { name: 'Crear cuestionario' }))
+    await toque(tarjeta.getByRole('button', { name: 'Crear tarea' }))
     await toque(page.getByRole('button', { name: /Unidad 1:/ }).first())
-    await toque(page.getByRole('button', { name: /^Generar cuestionario/ }))
+    await toque(page.getByRole('button', { name: /^Generar la tarea/ }))
     await toque(page.getByRole('radio', { name: MODO_PRACTICO }))
     await toque(page.getByRole('button', { name: '5 preguntas', exact: true }))
     await toque(page.getByRole('button', { name: 'Una pregunta más' }))
@@ -252,8 +252,8 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await foto(page, 7, 'generar-enfoque-y-cantidad')
     await toque(page.getByRole('button', { name: new RegExp(`^Generar ${CANTIDAD} preguntas`) }))
 
-    // ── 7 · Las preguntas llegan: «Revisá tu cuestionario» ──────────────────
-    await expect(page.getByRole('heading', { name: `Revisá tu cuestionario (${CANTIDAD})` })).toBeVisible({ timeout: 60_000 })
+    // ── 7 · Las preguntas llegan: «Revisá y aprobá» ──────────────────
+    await expect(page.getByRole('heading', { name: `Revisá y aprobá (${CANTIDAD})` })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText('Pregunta de prueba 1', { exact: false }).first()).toBeVisible()
     await expect(page.getByText(`Pregunta de prueba ${CANTIDAD}`, { exact: false }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Mandar la tarea', exact: true })).toHaveCount(0)

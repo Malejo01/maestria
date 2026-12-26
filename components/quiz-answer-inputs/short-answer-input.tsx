@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { CAMPO_DE_RESPUESTA, TECLADO_MATEMATICO } from '@/lib/textos'
 import { llevaBarra, ofreceBotonDeSimbolos } from '@/lib/notacion-matematica'
 import { cn } from '@/lib/utils'
@@ -16,6 +17,8 @@ interface ShortAnswerInputProps {
   disabled?: boolean
   /** BX4: el nombre de la materia; en una que no hace cuentas el botón de símbolos no se ofrece. */
   materia?: string
+  /** LS466: avisar al recargar o cerrar con texto sin enviar. Lo pide el cuestionario. */
+  avisarAlSalir?: boolean
 }
 
 /**
@@ -23,7 +26,9 @@ interface ShortAnswerInputProps {
  * LS17: si la pregunta no tiene cuentas (una de didáctica o de historia), la
  * barra queda detrás de un botón.
  */
-export function ShortAnswerInput({ question, value, submitted, onChange, isCorrect, disabled = false, materia }: ShortAnswerInputProps) {
+export function ShortAnswerInput({ question, value, submitted, onChange, isCorrect, disabled = false, materia, avisarAlSalir = false }: ShortAnswerInputProps) {
+  // LS466: texto escrito y sin enviar → el navegador avisa al recargar o cerrar la pestaña.
+  useCambiosSinGuardar(avisarAlSalir && !submitted && !disabled && value.trim() !== '')
   const campo = useRef<HTMLTextAreaElement>(null)
   const [abierta, setAbierta] = useState(false)
   const conBarra = abierta || llevaBarra(question)

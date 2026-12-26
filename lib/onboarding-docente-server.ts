@@ -1,5 +1,7 @@
 import { sql } from '@/lib/db'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
+import type { CursoAbierto } from '@/lib/agregar-alumno'
+import { leerModalidad } from '@/lib/modalidad-server'
 import { calcularOnboarding, contarTemas, type EstadoOnboarding } from '@/lib/onboarding-docente'
 
 export type OnboardingDocente = EstadoOnboarding
@@ -10,7 +12,7 @@ export type OnboardingDocente = EstadoOnboarding
  * grupo); no escribe nada. Lo de ejemplo (V2) y la materia personal (E1) no cuentan.
  */
 export async function leerOnboardingDocente(teacherId: string): Promise<OnboardingDocente> {
-  const [programas, grupos, aprobadas] = await Promise.all([
+  const [programas, grupos, aprobadas, modalidad] = await Promise.all([
     sql`
       SELECT id, units
       FROM teacher_programs
@@ -40,6 +42,7 @@ export async function leerOnboardingDocente(teacherId: string): Promise<Onboardi
         AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
         AND NOT EXISTS (SELECT 1 FROM teacher_programs p WHERE p.id = q.teacher_program_id AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false))
     ` as unknown as Promise<{ total: number }[]>,
+    leerModalidad(teacherId),
   ])
 
   const suma = (campo: 'alumnos' | 'invitados' | 'tareas_mandadas' | 'intentos') =>
@@ -49,6 +52,7 @@ export async function leerOnboardingDocente(teacherId: string): Promise<Onboardi
     materias: programas.length,
     temas: programas.reduce((total, programa) => total + contarTemas(programa.units), 0),
     alumnos: suma('alumnos') + suma('invitados'),
+    cursoCreado: modalidad === 'curso' && grupos.length > 0,
     tareasAprobadas: Number(aprobadas[0]?.total ?? 0),
     tareasMandadas: suma('tareas_mandadas'),
     intentos: suma('intentos'),
@@ -64,10 +68,16 @@ export async function leerOnboardingDocente(teacherId: string): Promise<Onboardi
  *
  * Devuelve null si la materia no es de ese docente.
  */
-export async function asegurarGrupoDe(
+export type GrupoDeLaMateria = { id: number; nombre: string; codigo: string }
+
+/**
+ * Busca sin escribir. `materiaEsDeLaDocente` distingue «la materia no es tuya»
+ * (404) de «todavía no tiene grupo» (hay que crearlo, y ahí se mira el cupo).
+ */
+export async function grupoAbiertoDe(
   teacherId: string,
   teacherProgramId: number,
-): Promise<{ id: number; nombre: string; codigo: string } | null> {
+): Promise<{ materia: { id: number; subject_name: string } | null; grupo: GrupoDeLaMateria | null }> {
   const programas = (await sql`
     SELECT id, subject_name
     FROM teacher_programs
@@ -76,7 +86,7 @@ export async function asegurarGrupoDe(
   `) as { id: number; subject_name: string }[]
 
   const programa = programas[0]
-  if (!programa) return null
+  if (!programa) return { materia: null, grupo: null }
 
   const existentes = (await sql`
     SELECT id, name, join_code
@@ -86,9 +96,41 @@ export async function asegurarGrupoDe(
     LIMIT 1
   `) as { id: number; name: string; join_code: string }[]
 
-  if (existentes[0]) {
-    return { id: Number(existentes[0].id), nombre: existentes[0].name, codigo: existentes[0].join_code }
-  }
+  const grupo = existentes[0]
+    ? { id: Number(existentes[0].id), nombre: existentes[0].name, codigo: existentes[0].join_code }
+    : null
+  return { materia: programa, grupo }
+}
+
+/** EQB28.1 · Todos los grupos abiertos de una materia de la docente: con dos o más, el alta pregunta a cuál. */
+export async function gruposAbiertosDe(teacherId: string, teacherProgramId: number): Promise<GrupoDeLaMateria[]> {
+  const filas = (await sql`
+    SELECT id, name, join_code
+    FROM classrooms
+    WHERE teacher_id = ${teacherId} AND teacher_program_id = ${teacherProgramId} AND status = 'open'
+    ORDER BY created_at ASC, id ASC
+  `) as { id: number; name: string; join_code: string }[]
+  return filas.map((f) => ({ id: Number(f.id), nombre: f.name, codigo: f.join_code }))
+}
+
+/** EQB28.1 · Los cursos abiertos de la docente, para el campo «Curso» de «Agregar alumno». */
+export async function cursosAbiertosDelDocente(teacherId: string): Promise<CursoAbierto[]> {
+  const filas = (await sql`
+    SELECT id, name, teacher_program_id
+    FROM classrooms
+    WHERE teacher_id = ${teacherId} AND status = 'open'
+    ORDER BY name ASC, id ASC
+  `) as { id: number; name: string; teacher_program_id: number }[]
+  return filas.map((f) => ({ id: Number(f.id), nombre: f.name, materiaId: Number(f.teacher_program_id) }))
+}
+
+export async function asegurarGrupoDe(
+  teacherId: string,
+  teacherProgramId: number,
+): Promise<GrupoDeLaMateria | null> {
+  const { materia: programa, grupo } = await grupoAbiertoDe(teacherId, teacherProgramId)
+  if (!programa) return null
+  if (grupo) return grupo
 
   const codigo = await createUniqueJoinCode()
   const creados = (await sql`

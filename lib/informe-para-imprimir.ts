@@ -3,6 +3,9 @@
  * a partir del informe que ya tiene la página del grupo, con el orden y el
  * filtro de la planilla aplicados (los de la URL, M4).
  */
+import { assignmentState } from '@/lib/classrooms'
+import { fechaCortaAR } from '@/lib/fecha-ar'
+import { UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 import { ESTADO_INICIAL, type EstadoDePlanilla } from '@/lib/planilla-grupo'
 import { INFORME_IMPRESO as T } from '@/lib/textos'
 
@@ -16,6 +19,11 @@ export interface TareaParaImprimir {
   title: string
   submittedCount: number
   individual?: boolean
+  deVarios?: boolean
+  destinatariosTotal?: number | null
+  sinDestinatariosActivos?: boolean
+  tipo?: string
+  opensAt?: string | null
 }
 
 /** Qué orden y filtro se aplicaron, en palabras (va arriba de la planilla impresa). */
@@ -29,14 +37,29 @@ export function descripcionDelEstado(estado: EstadoDePlanilla): string | null {
   return partes.length ? partes.join(' · ') : null
 }
 
-/** Los temas flojos del grupo: el porcentaje redondeado y cuántos alumnos. Del más flojo al menos. */
+/** Los temas flojos del grupo (debajo del umbral del reporte): porcentaje redondeado y cuántos alumnos. Del más flojo al menos. */
 export function temasParaImprimir(temas: readonly TemaParaImprimir[]): string[][] {
-  return [...temas]
+  return temas
+    .filter((t) => t.accuracy < UMBRAL_TEMA_FLOJO_DEL_GRUPO)
     .sort((a, b) => a.accuracy - b.accuracy || a.topicName.localeCompare(b.topicName))
     .map((t) => [t.topicName, `${Math.round(t.accuracy * 100)} %`, String(t.studentCount)])
 }
 
-/** Las tareas del grupo (no las individuales), con cuántos las hicieron sobre cuántos alumnos. */
-export function tareasParaImprimir(tareas: readonly TareaParaImprimir[], alumnos: number): string[][] {
-  return tareas.filter((t) => !t.individual).map((t) => [t.title, T.hicieron(t.submittedCount, alumnos)])
+/**
+ * Las tareas del grupo (no las individuales), con cuántos las hicieron sobre cuántos alumnos; la que no abrió, cuándo abre.
+ * EQB36.2 · Particular: el encabezado cuenta también las sueltas (EQB33.3b), así que van en la tabla, cada una sobre sus
+ * destinatarios, y sin diagnósticos, que el encabezado no cuenta.
+ * EQB36.3c · Las que ya no tienen a ningún destinatario en el grupo no van: el papel no tiene acciones.
+ */
+export function tareasParaImprimir(tareas: readonly TareaParaImprimir[], alumnos: number, ahora: Date = new Date(), particular = false): string[][] {
+  return tareas
+    .filter((t) => !t.sinDestinatariosActivos && (particular ? t.tipo !== 'diagnostico' : !t.individual))
+    .map((t) => {
+      const opensAt = t.opensAt ?? null
+      if (opensAt && assignmentState({ opensAt, dueAt: null, maxAttempts: null }, 0, ahora) === 'programada') {
+        return [t.title, T.abreEl(fechaCortaAR(opensAt))]
+      }
+      const de = !particular ? alumnos : t.individual ? 1 : t.deVarios ? (t.destinatariosTotal ?? alumnos) : alumnos
+      return [t.title, T.hicieron(t.submittedCount, de)]
+    })
 }

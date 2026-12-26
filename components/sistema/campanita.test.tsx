@@ -107,3 +107,17 @@ describe('Campanita · DC3 · el aviso de la sugerencia del curso', () => {
     expect(fila('sugerenciaDelCurso').textContent).not.toContain(AVISOS.sinLeer)
   })
 })
+
+describe('Campanita · EQB6.3 · H11 · aria-controls solo con el diálogo abierto', () => {
+  it('cerrada no lleva aria-controls; abierta apunta al diálogo que existe', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ avisos: [], vistoEl: null, puedeMarcar: false }))))
+    await act(async () => {
+      render(<Campanita endpoint="/api/x" vacio="Nada" vacioDetalle="Detalle" vacioAccion={{ texto: 'Ir', href: '/' }} />)
+    })
+    const boton = screen.getByRole('button')
+    expect(boton.hasAttribute('aria-controls')).toBe(false)
+    await userEvent.click(boton)
+    const panel = await screen.findByRole('dialog', { name: AVISOS.titulo })
+    expect(boton.getAttribute('aria-controls')).toBe(panel.id)
+  })
+})

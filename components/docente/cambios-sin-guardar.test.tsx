@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+// EQB7.5: el borrador local toma el id de la sesión.
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Correcciones } from './correcciones'
 import { FichaPedagogica } from './ficha-pedagogica'

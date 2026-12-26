@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { pedirJson } from '@/lib/pedir-json'
 import { cn } from '@/lib/utils'
+import { CALENDARIO_DE_EXAMENES, DIAGNOSTICO } from '@/lib/textos'
 import { AlertTriangle, ChevronDown, ChevronUp, ClipboardList } from 'lucide-react'
 import {
   CHANCE_FLOOR,
@@ -33,15 +34,13 @@ export interface StudentDiagnostic {
   shortAnswerTotal: number
 }
 
+const T = DIAGNOSTICO.informeDelAlumno
+
 function formatDate(iso: string): string {
   // Se parte a mano en vez de `new Date(iso)`: un 'YYYY-MM-DD' se interpreta
   // como UTC y en Argentina (UTC-3) se mostraría el día anterior.
   const [year, month, day] = iso.split('-').map(Number)
-  const meses = [
-    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
-  ]
-  return `${day} de ${meses[month - 1]} de ${year}`
+  return T.fecha(day, CALENDARIO_DE_EXAMENES.mes.nombres[month - 1], year)
 }
 
 /**
@@ -66,10 +65,10 @@ function TypeRow({ type, tally }: { type: ReliableQuestionType; tally: TypeTally
       <span className="text-texto-suave">{QUESTION_TYPE_LABEL[type]}</span>
       <span className="flex items-baseline gap-2 shrink-0">
         <span className="font-bold text-texto tabular-nums">
-          {tally.correct} de {tally.total}
+          {T.aciertos(tally.correct, tally.total)}
         </span>
         <span className="nota text-texto-suave tabular-nums">
-          {floor > 0 ? `azar ≈ ${byChance}` : 'sin azar posible'}
+          {floor > 0 ? T.porAzar(byChance) : T.sinAzar}
         </span>
       </span>
     </div>
@@ -117,8 +116,7 @@ export function DiagnosticReportCard({ defaultOpen = true }: { defaultOpen?: boo
   if (loadError) {
     return (
       <Card className="p-4 border-2 border-flojo/30 rounded-lg cuerpo-s text-texto-suave">
-        No pudimos cargar tu reporte del diagnóstico ({loadError}). Recargá la página para
-        reintentar.
+        {T.noSePudoCargar(loadError)}
       </Card>
     )
   }
@@ -159,12 +157,9 @@ export function DiagnosticReportView({
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="font-bold text-texto cuerpo-s">
-            Tu diagnóstico del {formatDate(report.date)}
+            {T.titulo(formatDate(report.date))}
           </h3>
-          <p className="nota text-texto-suave font-medium">
-            {report.units.length} tema{report.units.length === 1 ? '' : 's'} ·{' '}
-            {report.attempts} cuestionario{report.attempts === 1 ? '' : 's'}
-          </p>
+          <p className="nota text-texto-suave font-medium">{T.resumen(report.units.length, report.attempts)}</p>
         </div>
         {open ? (
           <ChevronUp className="w-5 h-5 text-texto-suave shrink-0" />
@@ -181,39 +176,32 @@ export function DiagnosticReportView({
             <div className="flex gap-3 p-3 rounded-lg bg-flojo/10 border border-flojo/30">
               <AlertTriangle className="w-4 h-4 text-flojo dark:text-flojo shrink-0 mt-0.5" />
               <div className="nota leading-relaxed">
-                <p className="font-bold text-texto">
-                  Hubo un problema técnico con las preguntas de respuesta escrita
-                </p>
+                <p className="font-bold text-texto">{T.problema}</p>
                 <p className="text-texto mt-1">
-                  Ese día, un error nuestro hizo que el corrector automático no llegara a
-                  revisar las respuestas escritas y quedaran marcadas como incorrectas sin
-                  haber sido leídas. Te tocaron {report.shortAnswerTotal} de esas preguntas y{' '}
-                  <strong>no están contadas acá</strong>: si respondiste bien, el sistema no lo
-                  registró, y no es tu error. Lo de abajo sólo usa las preguntas que sí se
-                  corrigieron bien.
+                  {T.problemaAntes(report.shortAnswerTotal)}{' '}
+                  <strong>{T.noContadas(report.shortAnswerTotal)}</strong>
+                  {T.problemaDespues}
                 </p>
               </div>
             </div>
           )}
 
           <UnitList
-            title="Entra en el programa de la materia"
-            subtitle="Esto es lo que conviene repasar."
+            title={T.enElTemario}
+            subtitle={T.enElTemarioDetalle}
             units={inProgram}
             highlight
           />
 
           <UnitList
-            title="No se va a dictar en la materia"
-            subtitle="Te lo mostramos para que sepas de dónde salió, pero no tenés que preocuparte por estos números."
+            title={T.fueraDelTemario}
+            subtitle={T.fueraDelTemarioDetalle}
             units={outOfProgram}
           />
 
           {report.unattributedAnswers > 0 && (
             <p className="nota text-texto-suave leading-relaxed">
-              {report.unattributedAnswers === 1 ? 'Otra respuesta tuya fue' : `Otras ${report.unattributedAnswers} respuestas tuyas fueron`} de cuestionarios que
-              mezclaban temas de varias unidades, así que no se pueden asignar a una sola y
-              quedaron fuera de este corte.
+              {T.sinAsignar(report.unattributedAnswers)}
             </p>
           )}
         </div>
@@ -260,7 +248,7 @@ function UnitList({
           <p className="font-bold cuerpo-s text-texto">{unit.unit}</p>
           <p className="nota text-texto-suave mt-0.5 leading-relaxed">
             {unit.programLink.programUnit
-              ? `Prepara: ${unit.programLink.programUnit}`
+              ? T.prepara(unit.programLink.programUnit)
               : unit.programLink.rationale}
           </p>
 
@@ -271,10 +259,7 @@ function UnitList({
           </div>
 
           {unit.excludedShortAnswers > 0 && (
-            <p className="nota text-texto-suave mt-2">
-              + {unit.excludedShortAnswers} de respuesta escrita, sin contar por el problema
-              técnico.
-            </p>
+            <p className="nota text-texto-suave mt-2">{T.escritasSinContar(unit.excludedShortAnswers)}</p>
           )}
         </div>
       ))}

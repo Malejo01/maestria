@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { vocabularioDe } from '@/lib/textos'
 import { getViewer } from '@/lib/auth-session'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { captureRouteFailure } from '@/lib/observability'
@@ -24,6 +25,8 @@ export interface VistaDelGrupo {
     icon_name: string | null
     color_name: string | null
     teacher_name: string
+    /** EQB28.3 · Cómo da clases quien invita (null: sin dato o sin la 050). */
+    modalidad?: string | null
   }
   viewer: { displayName: string; isGuest: boolean } | null
   pendientes: InvitacionPendiente[]
@@ -56,7 +59,8 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
   try {
     const rows = await sql`
       SELECT c.id, c.name, c.status, p.subject_name, p.nivel, p.grado, p.icon_name, p.color_name,
-             COALESCE(t.name, 'Docente') AS teacher_name
+             COALESCE(t.name, 'Docente') AS teacher_name,
+             to_jsonb(t) ->> 'modalidad' AS modalidad
       FROM classrooms c
       JOIN teacher_programs p ON p.id = c.teacher_program_id
       JOIN users t ON t.id = c.teacher_id
@@ -69,7 +73,8 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
     }
 
     if (rows[0].status === 'closed') {
-      return { ok: false, status: 403, error: 'Ese grupo está cerrado por el docente.' }
+      // EQB31.1 · En un curso se lee «curso».
+      return { ok: false, status: 403, error: vocabularioDe(rows[0].modalidad as 'curso' | null)('Ese grupo está cerrado por el docente.') }
     }
 
     const viewer = await getViewer()

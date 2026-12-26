@@ -7,12 +7,12 @@ const base = { nombre: null, temas: ['Límites'], materia: 'Análisis I', link: 
 describe('armarMensaje', () => {
   it('con un solo alumno lo saluda por su primer nombre', () => {
     expect(armarMensaje({ ...base, nombre: 'Sofía Ramírez' })).toBe(
-      ['Hola Sofía, te dejo la tarea de límites.', LINK, 'Entrás con tu nombre, no necesitás cuenta.'].join('\n'),
+      ['Hola Sofía, te dejo una tarea de «Límites».', LINK, 'Entrás con tu nombre, no necesitás cuenta.'].join('\n'),
     )
   })
 
   it('para varios, el saludo no lleva nombre', () => {
-    expect(armarMensaje(base).startsWith('Hola, te dejo la tarea de límites.')).toBe(true)
+    expect(armarMensaje(base).startsWith('Hola, te dejo una tarea de «Límites».')).toBe(true)
   })
 
   it('NO dice para cuándo si el docente no puso fecha', () => {
@@ -37,13 +37,27 @@ describe('armarMensaje', () => {
   })
 })
 
+describe('EQB20.2 · tarea programada', () => {
+  const ahora = new Date('2026-12-22T12:00:00-03:00')
+
+  it('con apertura futura dice desde cuándo la ve, en hora de Argentina', () => {
+    const mensaje = armarMensaje({ ...base, desde: new Date('2026-12-29T12:00:00.000Z') }, ahora)
+    expect(mensaje.split('\n')[0]).toBe('Hola, te dejo una tarea de «Límites». Se abre el martes 29/12 a las 09:00.')
+  })
+
+  it.each([null, new Date('2026-12-01T09:00:00-03:00')])('con apertura %s, el texto no cambia', (desde) => {
+    expect(armarMensaje({ ...base, desde }, ahora)).toBe(armarMensaje(base, ahora))
+  })
+})
+
 describe('deQueEs', () => {
-  it('un tema: su nombre corto, en minúscula', () => {
-    expect(deQueEs(['Clases de palabras: sustantivos propios y comunes.'], 'Lengua')).toBe('clases de palabras')
+  it('un tema: su nombre corto, entre comillas y como está escrito', () => {
+    expect(deQueEs(['Clases de palabras: sustantivos propios y comunes.'], 'Lengua')).toBe('«Clases de palabras»')
+    expect(deQueEs(['El cuento'], 'Lengua')).toBe('«El cuento»')
   })
 
   it('dos temas: los dos', () => {
-    expect(deQueEs(['Límites', 'Derivadas'], 'Análisis I')).toBe('límites y derivadas')
+    expect(deQueEs(['Límites', 'Derivadas'], 'Análisis I')).toBe('«Límites» y «Derivadas»')
   })
 
   it('tres o más: la materia, porque la lista no entra en una frase', () => {
@@ -55,7 +69,7 @@ describe('deQueEs', () => {
   })
 
   it('dos temas que se acortan a lo mismo cuentan como uno', () => {
-    expect(deQueEs(['El verbo. Tiempo pasado', 'El verbo. Tiempo futuro'], 'Lengua')).toBe('el verbo')
+    expect(deQueEs(['El verbo. Tiempo pasado', 'El verbo. Tiempo futuro'], 'Lengua')).toBe('«El verbo»')
   })
 })
 

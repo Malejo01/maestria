@@ -6,13 +6,13 @@ import { captureRouteFailure } from '@/lib/observability'
 import { leerMateriasDelDocente, leerMisAlumnos } from '@/lib/alumnos-docente-server'
 import { leerModalidad } from '@/lib/modalidad-server'
 import { conParticularSegunModalidad } from '@/lib/modalidad'
-import { validarAlta } from '@/lib/agregar-alumno'
+import { revisarCurso, validarAlta } from '@/lib/agregar-alumno'
 import { crearMateriaPendiente } from '@/lib/materia-pendiente-server'
 import { insertarInvitacion, tieneLa051 } from '@/lib/preparacion-server'
 import type { Preparacion } from '@/lib/preparacion'
 import type { Nivel } from '@/lib/types'
 import { AGREGAR_ALUMNO as T, ERRORES_API } from '@/lib/textos'
-import { asegurarGrupoDe } from '@/lib/onboarding-docente-server'
+import { asegurarGrupoDe, cursosAbiertosDelDocente, gruposAbiertosDe, type GrupoDeLaMateria } from '@/lib/onboarding-docente-server'
 import { bloqueoParaSumarAlumno } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
 
@@ -31,10 +31,12 @@ export async function GET() {
   if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   try {
-    const [datos, modalidad] = await Promise.all([leerMisAlumnos(teacher.id), leerModalidad(teacher.id)])
+    const [datos, modalidad, cursos] = await Promise.all([leerMisAlumnos(teacher.id), leerModalidad(teacher.id), cursosAbiertosDelDocente(teacher.id)])
     // LS4: «particular» se lee con la misma regla que «Esta semana» y el cupo (por modalidad).
     return NextResponse.json({
       ...datos,
+      // EQB28.1: la particular no elige curso.
+      cursos: modalidad === 'particular' ? [] : cursos,
       alumnos: datos.alumnos.map((a) => (a.pertenencias ? { ...a, pertenencias: conParticularSegunModalidad(a.pertenencias, modalidad) } : a)),
     })
   } catch (error) {
@@ -59,6 +61,8 @@ const altaSchema = z.object({
     .nullish(),
   /** Pedidos de antes de AE2: sólo la materia existente. */
   teacherProgramId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
+  /** EQB28.1 · El curso elegido (obligatorio si la materia tiene dos o más abiertos). */
+  grupoId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
   preparacion: z
     .object({ tipo: z.string().nullish(), otro: z.string().nullish(), fecha: z.string().nullish() })
     .nullish(),
@@ -67,7 +71,7 @@ const altaSchema = z.object({
 /**
  * POST /api/teacher/alumnos
  *   { nombre, nivel?, grado?, materia: { tipo: 'existente', id } | { tipo: 'nueva', nombre },
- *     preparacion?: { tipo, otro, fecha } }
+ *     preparacion?: { tipo, otro, fecha }, grupoId? }
  *
  * Agrega a un alumno por su nombre. El grupo de esa materia se crea detrás si
  * todavía no existe: el docente nunca ve un botón "crear aula". Con una materia
@@ -110,6 +114,19 @@ export async function POST(req: Request) {
     }
     const { datos } = validado
 
+    // EQB28.1: con dos o más cursos abiertos lo elige la docente; el id del cliente sólo vale si es un curso suyo, abierto y de esa materia.
+    let elegido: GrupoDeLaMateria | null = null
+    const pedido = c.grupoId ?? null
+    if (datos.materia.tipo === 'existente' || pedido !== null) {
+      const abiertos = datos.materia.tipo === 'existente' ? await gruposAbiertosDe(teacher.id, datos.materia.id) : []
+      const curso = revisarCurso(abiertos, pedido)
+      // La particular no elige: sigue yendo a su grupo de siempre.
+      if (!curso.ok && (pedido !== null || (await leerModalidad(teacher.id)) !== 'particular')) {
+        return NextResponse.json({ error: curso.error, errores: { curso: curso.error } }, { status: 400 })
+      }
+      elegido = curso.ok ? (abiertos.find((g) => g.id === curso.id) ?? null) : null
+    }
+
     // El alumno que supera el cupo no entra: se frena acá y la UI muestra la
     // pantalla de límite (lib/planes.ts). Antes de crear nada.
     const bloqueo = await bloqueoParaSumarAlumno(teacher.id, teacher.email)
@@ -125,7 +142,7 @@ export async function POST(req: Request) {
       materiaId = datos.materia.id
     }
 
-    const grupo = await asegurarGrupoDe(teacher.id, materiaId)
+    const grupo = elegido ?? (await asegurarGrupoDe(teacher.id, materiaId))
     if (!grupo) {
       return NextResponse.json({ error: ERRORES_API.esaMateriaNoEsTuyaO }, { status: 404 })
     }

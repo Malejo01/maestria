@@ -92,7 +92,8 @@ describe('vocabulario de niveles (CU3, C150)', () => {
       const mapa = ruta.split('.').reduce<unknown>((v, k) => (v as Record<string, unknown>)[k], t) as Record<string, unknown>
       // El resultado del diagnóstico tiene además títulos y botones: solo sus marcas son etiquetas de nivel.
       const claves = ruta === 'RESULTADO_DEL_DIAGNOSTICO' ? ['marcaBien', 'marcaReforzar'] : Object.keys(mapa)
-      return claves.filter((k) => !VOCABULARIO.includes(mapa[k] as string)).map((k) => `${ruta}.${k}: «${String(mapa[k])}»`)
+      // Solo los textos son etiquetas: una función del mapa (p. ej. `CHIP_TEMA.conNivel`, EQB, «nivel: tema») arma un texto con la etiqueta que recibe.
+      return claves.filter((k) => typeof mapa[k] === 'string' && !VOCABULARIO.includes(mapa[k] as string)).map((k) => `${ruta}.${k}: «${String(mapa[k])}»`)
     })
     expect(ajenas).toEqual([])
   })

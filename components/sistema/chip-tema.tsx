@@ -39,16 +39,18 @@ export function ChipTema({
   titulo?: string
   className?: string
 }) {
+  // EQB16.4: el mismo `title` afuera y en el texto cortado; si el de adentro difiere, tapa el completo.
+  const completo = titulo || tema
   return (
     <span
-      title={titulo && titulo !== tema ? titulo : undefined}
+      title={completo}
       className={cn(
         'inline-flex max-w-full items-center rounded-sm px-2 py-1 text-[0.6875rem] font-semibold leading-[1.2727]',
         CLASES[estado],
         className,
       )}
     >
-      <span title={tema} className="truncate">{tema}</span>
+      <span title={completo} className="truncate">{tema}</span>
       {anuncio !== null && <span className="sr-only">: {anuncio ?? CHIP_TEMA[estado]}</span>}
     </span>
   )

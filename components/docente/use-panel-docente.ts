@@ -7,10 +7,10 @@ import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { AVISOS_DE_EXITO, ERRORES, PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react'
 import { EVENTO_EJEMPLO } from '@/components/docente/materia-de-ejemplo'
 import { useAppStore } from '@/lib/store'
-import { SECCION_DOCENTE_POR_DEFECTO, esSeccionDocente, type SeccionDocente } from '@/lib/navegacion'
+import { seccionDocenteDeLaUrl, type SeccionDocente } from '@/lib/navegacion'
 import { teacherProgramToSubject } from '@/lib/teacher-programs'
 import { useSession } from 'next-auth/react'
 import { useToast } from '@/hooks/use-toast'
@@ -79,6 +79,14 @@ const PESTANAS_DE: Record<'materias' | 'crear' | 'cuestionarios' | 'aulas', Secc
   crear: ['tareas', 'materias'],
 }
 
+/** La sección del store que corresponde a la pestaña de la URL (la misma regla que aplica el efecto que la sincroniza). */
+function seccionDelStoreDeLaUrl(seccionDeLaBarra: SeccionDocente, armar: boolean): 'materias' | 'crear' | 'cuestionarios' | 'aulas' {
+  return seccionDeLaBarra === 'alumnos' || seccionDeLaBarra === 'hoy' ? 'aulas' : seccionDeLaBarra === 'materias' ? 'materias' : armar ? 'crear' : 'cuestionarios'
+}
+
+/** La consulta de tareas que la página ya leyó en el servidor (sin filtros): si la del panel es ésta, no se vuelve a pedir al montar. */
+const CONSULTA_DE_LAS_TAREAS_INICIALES = ''
+
 /**
  * El estado y los datos del panel del docente: materias, tareas guardadas,
  * la materia elegida, los filtros y los diálogos abiertos.
@@ -91,14 +99,19 @@ const PESTANAS_DE: Record<'materias' | 'crear' | 'cuestionarios' | 'aulas', Secc
  * Los tres comparten un solo estado a propósito: la materia elegida en
  * "Mis materias" es la que usa "Armar tarea", y decide qué tareas guardadas
  * se piden al servidor.
+ *
+ * EQB9.1 · `tareasIniciales`: la lista que la página leyó en el servidor (`?seccion=tareas`). En el primer render (servidor y
+ * navegador, igual) el panel dibuja ESA lista y la sección que dice la URL; el store de zustand no se escribe en el servidor (es un
+ * singleton del proceso). En el navegador, un `useLayoutEffect` vuelca la lista y la sección al store antes de pintar, y desde ahí
+ * manda el store. Si esa lista es la de la consulta por defecto, no se pide `/api/teacher/quizzes` al montar.
  */
-export function usePanelDocente() {
+export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasIniciales?: readonly unknown[] | null; ahoraDelServidor?: string } = {}) {
   const {
     userProfile,
     teacherPrograms,
-    teacherQuizzes,
+    teacherQuizzes: tareasDelStore,
     teacherProgramFilters,
-    teacherSection,
+    teacherSection: seccionDelStore,
     setSelectedSubject,
     setTeacherPrograms,
     addTeacherProgram,
@@ -151,28 +164,35 @@ export function usePanelDocente() {
   // P5: "Primero creá una materia" de la barra abre el asistente de materia.
   const crearMateriaDesdeLaUrl = parametros.get('crear') === 'materia'
   /** La pestaña que marca la barra. Se sabe desde el primer render: sale de la URL. */
-  const seccionDeLaBarra: SeccionDocente = esSeccionDocente(seccionDeLaUrl)
-    ? seccionDeLaUrl
-    : vistaDeLaUrl || agregarDesdeLaUrl
-      ? 'alumnos'
-      : SECCION_DOCENTE_POR_DEFECTO
+  const seccionDeLaBarra: SeccionDocente = seccionDocenteDeLaUrl(seccionDeLaUrl, vistaDeLaUrl, agregarDesdeLaUrl ? '1' : null)
   /**
    * Falso mientras la sección del store no corresponde a la pestaña de la URL.
    * El store arranca en 'materias': sin esto, entrar a Mis alumnos dibujaba un
    * instante Mis materias. Se deduce en vez de guardarse: no hay un "ya
    * sincronizó" que pueda quedar marcado de más.
    */
+  // EQB9.1 · La semilla se fija al montar (las props que lleguen después no pisan lo que la docente ya hizo).
+  // EQB9.1b · «Ahora» fijo al montar: el del servidor si vino (mismo en HTML e hidratación), si no el del navegador.
+  const [ahora] = useState(() => (ahoraDelServidor ? new Date(ahoraDelServidor) : new Date()))
+  const [semilla] = useState(() => (tareasIniciales ? tareasIniciales.map((fila) => tareaDesdeFila(fila as Record<string, unknown>)) : null))
+  /** Se vuelve verdadera, y ya no vuelve a falso, cuando el store tiene la semilla: desde ahí manda el store. */
+  const [semillaEnElStore, setSemillaEnElStore] = useState(false)
+  if (semilla && !semillaEnElStore && tareasDelStore === semilla) setSemillaEnElStore(true)
+  const porSembrar = semilla !== null && !semillaEnElStore
+  const teacherQuizzes = porSembrar ? semilla : tareasDelStore
+  const teacherSection = porSembrar ? seccionDelStoreDeLaUrl(seccionDeLaBarra, armarDesdeLaUrl) : seccionDelStore
+  // Antes de pintar (no corre en el servidor): la lista y la sección pasan al store; así el re-render que sigue ya dibuja lo mismo desde el store.
+  const yaSembrada = useRef(false)
+  useLayoutEffect(() => {
+    if (!semilla || yaSembrada.current) return
+    yaSembrada.current = true
+    const estado = useAppStore.getState()
+    estado.setTeacherQuizzes(semilla)
+    estado.setTeacherSection(seccionDelStoreDeLaUrl(seccionDeLaBarra, armarDesdeLaUrl))
+  }, [semilla, seccionDeLaBarra, armarDesdeLaUrl])
   const seccionLista = PESTANAS_DE[teacherSection].includes(seccionDeLaBarra)
   useEffect(() => {
-    setTeacherSection(
-      seccionDeLaBarra === 'alumnos' || seccionDeLaBarra === 'hoy'
-        ? 'aulas'
-        : seccionDeLaBarra === 'materias'
-          ? 'materias'
-          : armarDesdeLaUrl
-            ? 'crear'
-            : 'cuestionarios',
-    )
+    setTeacherSection(seccionDelStoreDeLaUrl(seccionDeLaBarra, armarDesdeLaUrl))
   }, [seccionDeLaBarra, armarDesdeLaUrl, setTeacherSection])
 
   const [activeSubject, setActiveSubject] = useState<string | null>(null)
@@ -218,7 +238,9 @@ export function usePanelDocente() {
    * vacía inicial se dibuja como "todavía no armaste ninguna tarea" durante el
    * instante de carga: un estado que todavía no se sabe, mostrado como un hecho.
    */
-  const [tareasLeidas, setTareasLeidas] = useState(false)
+  const [tareasLeidas, setTareasLeidas] = useState(semilla !== null)
+  /** EQB7.1b · Falso hasta que se leyó el historial (sólo se lee en Mis tareas): sin esto se vería «Hechas (0)» al pasar de Hoy. */
+  const [historialLeido, setHistorialLeido] = useState(false)
   /** Lo mismo para las materias: falso hasta que terminó la primera lectura, haya salido bien o mal. */
   const [materiasLeidas, setMateriasLeidas] = useState(false)
   /** CE6 · La lectura de materias falló: no es «todavía no cargaste ninguna», es «no pudimos leerlas» (con «Reintentar»). */
@@ -375,13 +397,15 @@ export function usePanelDocente() {
     setTareaParaAlumno(alumnoValidado && materiaDesdeLaUrl ? { userId: alumnoValidado.userId, nombre: alumnoValidado.nombre, materiaId: materiaDesdeLaUrl } : null)
   }, [alumnoValidado, materiaDesdeLaUrl, setTareaParaAlumno])
   // CE2: al mandarse la tarea, la URL deja de pedir ese alumno y esos temas: la próxima que se arme no sale marcada ni con el cartel.
-  const hayPedidoEnLaUrl = Boolean(alumnoDeLaUrl) || temasDesdeLaUrl.length > 0
+  // EQB28.1: el curso (`&grupo=`) también es de este pedido; la próxima tarea no lo hereda.
+  const hayPedidoEnLaUrl = Boolean(alumnoDeLaUrl) || temasDesdeLaUrl.length > 0 || (armarDesdeLaUrl && parametros.has('grupo'))
   useEffect(() => {
     if (!hayPedidoEnLaUrl) return
     const alMandar = () => {
       const resto = new URLSearchParams(window.location.search)
       resto.delete('alumno')
       resto.delete('temas')
+      resto.delete('grupo')
       router.replace(`/teacher?${resto.toString()}`)
     }
     window.addEventListener(EVENTO_TAREA_MANDADA, alMandar)
@@ -397,42 +421,29 @@ export function usePanelDocente() {
       ? (teacherPrograms.find((program) => program.id === Number(quizSubjectFilter.replace('teacher-', '')))?.subjectName ?? null)
       : null
 
+  // EQB7.1b · El efecto depende de la consulta ya armada, no de la sección: pasar de Hoy a Mis tareas (y volver) no repite el pedido si la consulta es la misma.
+  const quizzesQuery = new URLSearchParams()
+  if (teacherProgramFilters.mode) quizzesQuery.set('mode', teacherProgramFilters.mode)
+  if (teacherProgramFilters.createdAfter) quizzesQuery.set('createdAfter', teacherProgramFilters.createdAfter)
+  if (teacherSection !== 'cuestionarios' && selectedSubject?.programId) {
+    quizzesQuery.set('programId', String(selectedSubject.programId))
+  } else if (teacherSection === 'cuestionarios' && quizSubjectFilter.startsWith('teacher-')) {
+    quizzesQuery.set('programId', quizSubjectFilter.replace('teacher-', ''))
+  }
+  const consultaDeTareas = quizzesQuery.toString()
+  // EQB9.1 · La consulta que ya llegó del servidor; apenas la consulta es otra se olvida y se pide como siempre (también si vuelve a ésta).
+  const consultaYaLeida = useRef<string | null>(semilla ? CONSULTA_DE_LAS_TAREAS_INICIALES : null)
   useEffect(() => {
     if (!isSignedIn || !isTeacher) return
+    if (consultaYaLeida.current === consultaDeTareas) return
+    consultaYaLeida.current = null
 
     let isMounted = true
 
     const loadData = async () => {
       try {
-        const quizzesQuery = new URLSearchParams()
-        if (teacherProgramFilters.mode) quizzesQuery.set('mode', teacherProgramFilters.mode)
-        if (teacherProgramFilters.createdAfter) quizzesQuery.set('createdAfter', teacherProgramFilters.createdAfter)
-
-        if (teacherSection !== 'cuestionarios' && selectedSubject?.programId) {
-          quizzesQuery.set('programId', String(selectedSubject.programId))
-        } else if (teacherSection === 'cuestionarios' && quizSubjectFilter.startsWith('teacher-')) {
-          quizzesQuery.set('programId', quizSubjectFilter.replace('teacher-', ''))
-        }
-
-        const historyQuery = new URLSearchParams()
-        if (teacherProgramFilters.mode) historyQuery.set('mode', teacherProgramFilters.mode)
-        if (teacherProgramFilters.createdAfter) historyQuery.set('createdAfter', teacherProgramFilters.createdAfter)
-
-        if (teacherSection !== 'cuestionarios' && selectedSubject?.programId) {
-          historyQuery.set('subject', selectedSubject.name)
-        } else if (teacherSection === 'cuestionarios' && quizSubjectFilter !== 'all') {
-          if (quizSubjectFilter.startsWith('teacher-')) {
-            if (materiaDelFiltro) historyQuery.set('subject', materiaDelFiltro)
-          }
-        }
-
-        const [savedRes, historyRes] = await Promise.all([
-          fetchCompartido(`/api/teacher/quizzes?${quizzesQuery.toString()}`),
-          fetchCompartido(`/api/quiz/history?${historyQuery.toString()}`),
-        ])
-
+        const savedRes = await fetchCompartido(`/api/teacher/quizzes?${consultaDeTareas}`)
         const savedData = await savedRes.json().catch(() => ({}))
-        const historyData = await historyRes.json().catch(() => ({}))
 
         if (!isMounted) return
 
@@ -442,17 +453,8 @@ export function usePanelDocente() {
         } else {
           setTeacherQuizzes([])
         }
-
-        if (historyRes.ok) {
-          setPerformedQuizzes(Array.isArray(historyData.attempts) ? historyData.attempts : [])
-        } else {
-          setPerformedQuizzes([])
-        }
       } catch {
-        if (isMounted) {
-          setTeacherQuizzes([])
-          setPerformedQuizzes([])
-        }
+        if (isMounted) setTeacherQuizzes([])
       } finally {
         if (isMounted) setTareasLeidas(true)
       }
@@ -463,7 +465,41 @@ export function usePanelDocente() {
     return () => {
       isMounted = false
     }
-  }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, materiaDelFiltro, setTeacherQuizzes])
+  }, [isSignedIn, isTeacher, consultaDeTareas, setTeacherQuizzes])
+
+  // EQB7.1 · El historial (lo que la persona rindió) es sólo de la pestaña «Hechas» de Mis tareas: Hoy, Alumnos y Materias no lo piden.
+  // Va en su propio efecto: cambiar de sección no vuelve a pedir las tareas. `historialLeido` evita «Hechas (0)» mientras llega.
+  const necesitaElHistorial = seccionDeLaBarra === 'tareas'
+  useEffect(() => {
+    if (!isSignedIn || !isTeacher || !necesitaElHistorial) return
+    let isMounted = true
+    const historyQuery = new URLSearchParams()
+    if (teacherProgramFilters.mode) historyQuery.set('mode', teacherProgramFilters.mode)
+    if (teacherProgramFilters.createdAfter) historyQuery.set('createdAfter', teacherProgramFilters.createdAfter)
+    if (teacherSection !== 'cuestionarios' && selectedSubject?.programId) {
+      historyQuery.set('subject', selectedSubject.name)
+    } else if (teacherSection === 'cuestionarios' && quizSubjectFilter !== 'all') {
+      if (quizSubjectFilter.startsWith('teacher-')) {
+        if (materiaDelFiltro) historyQuery.set('subject', materiaDelFiltro)
+      }
+    }
+    const leerHistorial = async () => {
+      try {
+        const res = await fetchCompartido(`/api/quiz/history?${historyQuery.toString()}`)
+        const datos = await res.json().catch(() => ({}))
+        if (!isMounted) return
+        setPerformedQuizzes(res.ok && Array.isArray(datos.attempts) ? datos.attempts : [])
+      } catch {
+        if (isMounted) setPerformedQuizzes([])
+      } finally {
+        if (isMounted) setHistorialLeido(true)
+      }
+    }
+    void leerHistorial()
+    return () => {
+      isMounted = false
+    }
+  }, [isSignedIn, isTeacher, necesitaElHistorial, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, materiaDelFiltro])
 
   // Un filtro que apunta a una materia que ya no está vuelve a «todas»: se corrige en render, sin efecto.
   const filtroCorregido = filtroVigente(quizSubjectFilter, teacherPrograms.map((program) => program.id))
@@ -558,9 +594,14 @@ export function usePanelDocente() {
     sesionCargando: status === 'loading',
     seccionDeLaBarra,
     seccionLista,
+    ahora,
     materiasLeidas,
     materiasConError,
-    reintentarMaterias: () => setRelecturaDeMaterias((n) => n + 1),
+    // EQB30.2b · Mientras relee vuelve a «sin leer»: una lista vacía no se toma por «sin materias».
+    reintentarMaterias: () => {
+      setMateriasLeidas(false)
+      setRelecturaDeMaterias((n) => n + 1)
+    },
     parametros,
     seccionDeLaUrl,
     armarDesdeLaUrl,
@@ -613,6 +654,7 @@ export function usePanelDocente() {
     version,
     setVersion,
     tareasLeidas,
+    historialLeido,
     userProfile,
     teacherPrograms,
     teacherQuizzes,

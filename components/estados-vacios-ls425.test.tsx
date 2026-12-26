@@ -71,6 +71,11 @@ describe('Diagnósticos del grupo · LS425', () => {
     expect(screen.getByRole('button', { name: V.armar })).toBeTruthy()
   })
 
+  it('EQB6.3 · H08 · el título del vacío es un h2, sin saltar niveles', () => {
+    render(<DiagnosticosDelGrupo grupoId={4} diagnosticos={[]} alCambiar={() => {}} />)
+    expect(screen.getByRole('heading', { name: V.titulo, level: 2 })).toBeTruthy()
+  })
+
   it('con el grupo cerrado: explica por qué no hay botón', () => {
     render(<DiagnosticosDelGrupo grupoId={4} diagnosticos={[]} alCambiar={() => {}} cerrado />)
     expect(screen.getByText(V.cerrado)).toBeTruthy()

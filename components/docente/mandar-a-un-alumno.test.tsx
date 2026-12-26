@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MandarAUnAlumno } from './mandar-a-un-alumno'
 import { MANDAR_A_ALUMNOS as T, REVISA_Y_APROBA } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /** AS2 · «Mandarle una tarea» desde la ficha, sobre un servidor simulado. */
@@ -91,7 +92,7 @@ describe('MandarAUnAlumno (AS2)', () => {
     await screen.findByText(T.ficha.hecho('Ana'))
     const post = llamadas.find((l) => l.init?.method === 'POST')!
     expect(post.url).toBe('/api/teacher/classrooms/3/assignments')
-    expect(JSON.parse(String(post.init!.body))).toEqual({ teacherQuizId: 1, destinatarios: [{ userId: 'u1' }] })
+    expect(JSON.parse(String(post.init!.body))).toEqual({ teacherQuizId: 1, destinatarios: [{ userId: 'u1' }], sumar: true })
   })
 
   it('una invitación pendiente se manda como invitacionId', async () => {
@@ -259,5 +260,241 @@ describe('LS383 · la lista de tareas se pide sin las preguntas', () => {
     await waitFor(() => expect(llamadas.some((l) => l.url === '/api/teacher/quizzes?resumen=1')).toBe(true))
     expect(llamadas.some((l) => l.url === '/api/teacher/quizzes')).toBe(false)
     expect(await screen.findByRole('button', { name: T.ficha.boton })).toBeTruthy()
+  })
+})
+
+describe('EQB14.3 · tareas que ya están mandadas en el grupo', () => {
+  const conAsignadas = (assignments: unknown[]) => {
+    const original = fetch as unknown as (url: string, init?: RequestInit) => Promise<unknown>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (!init && url === '/api/teacher/classrooms/3/assignments') return { ok: true, status: 200, json: async () => ({ assignments }) }
+        return original(url, init)
+      }),
+    )
+  }
+
+  it('la mandada a todo el grupo lo dice antes de elegirla y no se puede mandar', async () => {
+    conAsignadas([{ id: 50, teacher_quiz_id: 1 }])
+    await abrir()
+    await screen.findByText(T.ficha.yaLaTiene)
+    const radio = screen.getByRole('radio') as HTMLInputElement
+    expect(radio.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(radio)
+    expect(radio.checked).toBe(false)
+    expect(screen.queryByRole('button', { name: T.ficha.mandar('Ana') })).toBeNull()
+    expect(screen.queryByText(T.ficha.elegirTarea)).toBeNull()
+    expect(within(screen.getByRole('dialog')).getByRole('link', { name: T.ficha.armarNueva })).toBeTruthy()
+  })
+
+  it('si la tarea ya cerró, el diálogo muestra lo que dice el servidor', async () => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    const original = fetch as unknown as (url: string, init?: RequestInit) => Promise<unknown>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) =>
+        init?.method === 'POST' ? { ok: false, status: 409, json: async () => ({ error: T.errores.yaCerro }) } : original(url, init),
+      ),
+    )
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    expect((await screen.findByRole('alert')).textContent).toContain(T.errores.yaCerro)
+  })
+
+  it('la mandada solo a algunos se puede elegir y mandar', async () => {
+    conAsignadas([{ id: 50, teacher_quiz_id: 1, para_varios: true, destinatarios: [{ user_id: 'otra', invitation_id: null }] }])
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    await screen.findByText(T.ficha.hecho('Ana'))
+    expect(screen.queryByText(T.ficha.yaLaTiene)).toBeNull()
+  })
+})
+
+describe('EQB15.3 · la tarea «para algunos» que ya incluye a esta persona', () => {
+  const conAsignadas = (assignments: unknown[]) => {
+    const original = fetch as unknown as (url: string, init?: RequestInit) => Promise<unknown>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (!init && url === '/api/teacher/classrooms/3/assignments') return { ok: true, status: 200, json: async () => ({ assignments }) }
+        return original(url, init)
+      }),
+    )
+  }
+  const paraVarios = (destinatarios: unknown[]) => ({ id: 50, teacher_quiz_id: 1, para_varios: true, destinatarios })
+
+  const casos: [string, { userId: string } | { invitacionId: number }, unknown][] = [
+    ['en la lista, con cuenta', { userId: 'u1' }, paraVarios([{ user_id: 'u1', invitation_id: null }])],
+    ['en la lista, por invitación', { invitacionId: 12 }, paraVarios([{ user_id: null, invitation_id: 12 }])],
+    ['asignada solo a ella', { userId: 'u1' }, { id: 51, teacher_quiz_id: 1, solo_user_id: 'u1' }],
+    ['asignada solo a su invitación', { invitacionId: 12 }, { id: 52, teacher_quiz_id: 1, solo_invitacion_id: 12 }],
+  ]
+  it.each(casos)('%s: dice «Ya la tiene» y no se puede elegir', async (_caso, destino, asignacion) => {
+    conAsignadas([asignacion])
+    await abrir(destino)
+    await screen.findByText(T.ficha.yaLaTieneElla)
+    const radio = screen.getByRole('radio') as HTMLInputElement
+    expect(radio.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(radio)
+    expect(radio.checked).toBe(false)
+    expect(screen.queryByRole('button', { name: T.ficha.mandar('Ana') })).toBeNull()
+    expect(screen.queryByText(T.ficha.yaLaTiene)).toBeNull()
+  })
+})
+
+describe('MandarAUnAlumno · EQB16.4, decisión 20', () => {
+  for (const modalidad of ['particular', 'curso', null] as const) {
+    it(`${modalidad ?? 'sin leer'}: cómo se nombra a quién le llega`, async () => {
+      olvidarLecturas()
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          const cuerpo = url.startsWith('/api/teacher/mandar-a-alumno')
+            ? { disponible: true, permitido: true, grupos: [GRUPO_A, GRUPO_B] }
+            : url.startsWith('/api/teacher/quizzes')
+              ? { quizzes: TAREAS }
+              : url === '/api/teacher/plan'
+                ? modalidad && { plan: { modalidad } }
+                : { assignments: [{ teacher_quiz_id: 1 }] }
+          return { ok: cuerpo !== null, status: cuerpo === null ? 500 : 200, json: async () => cuerpo }
+        }),
+      )
+      await abrir()
+      const particular = modalidad === 'particular'
+      expect(await screen.findByText(particular ? T.ficha.yaLaTieneParticular : T.ficha.yaLaTiene)).toBeTruthy()
+      await waitFor(() => expect(screen.getByText(particular ? T.ficha.materia : T.ficha.grupo)).toBeTruthy())
+      expect(screen.getByText(particular ? T.ficha.detalleParticular : T.ficha.detalle)).toBeTruthy()
+      if (particular) expect(screen.getByRole('dialog').textContent).not.toMatch(/todo el grupo|resto del grupo|En qué grupo/)
+      olvidarLecturas()
+    })
+  }
+})
+
+describe('MandarAUnAlumno · EQB17.3, decisión 20: carga y errores', () => {
+  const E = T.errores
+  const servidor = (modalidad: 'particular' | 'curso' | null, alMandar: string, codigo?: string) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') return { ok: false, status: 409, json: async () => ({ error: alMandar, codigo }) }
+        const cuerpo = url.startsWith('/api/teacher/mandar-a-alumno')
+          ? { disponible: true, permitido: true, grupos: [GRUPO_A] }
+          : url.startsWith('/api/teacher/quizzes')
+            ? { quizzes: TAREAS }
+            : url === '/api/teacher/plan'
+              ? modalidad && { plan: { modalidad } }
+              : { assignments: [] }
+        return { ok: cuerpo !== null, status: cuerpo === null ? 500 : 200, json: async () => cuerpo }
+      }),
+    )
+
+  for (const modalidad of ['particular', 'curso', null] as const) {
+    const particular = modalidad === 'particular'
+    const casos = [
+      ['yaAsignada', E.yaAsignada, particular ? E.yaAsignadaParticular : E.yaAsignada],
+      ['alumnoAjeno', E.alumnoAjeno, particular ? E.alumnoAjenoParticular : E.alumnoAjeno],
+      ['yaCerro', E.yaCerro, particular ? E.yaCerroParticular : E.yaCerro],
+    ] as const
+    it.each(casos)(`${modalidad ?? 'sin leer'}: error %s`, async (_caso, delServidor, esperado) => {
+      olvidarLecturas()
+      servidor(modalidad, delServidor)
+      await abrir()
+      fireEvent.click(await screen.findByLabelText(/Tarea de Física/))
+      fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+      await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(esperado))
+      if (particular) expect(screen.getByRole('alert').textContent).not.toMatch(/grupo/i)
+      olvidarLecturas()
+    })
+  }
+
+  // EQB18.1: con código, la variante sale del código aunque el texto del servidor cambie.
+  it.each([
+    ['yaAsignada', E.yaAsignadaParticular],
+    ['alumnoAjeno', E.alumnoAjenoParticular],
+    ['yaCerro', E.yaCerroParticular],
+  ])('particular con código %s y otro texto: la variante', async (codigo, esperado) => {
+    olvidarLecturas()
+    servidor('particular', 'Un texto nuevo del grupo.', codigo)
+    await abrir()
+    fireEvent.click(await screen.findByLabelText(/Tarea de Física/))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(esperado))
+    olvidarLecturas()
+  })
+
+  it('curso con código: queda el texto del servidor', async () => {
+    olvidarLecturas()
+    servidor('curso', E.yaAsignada, 'yaAsignada')
+    await abrir()
+    fireEvent.click(await screen.findByLabelText(/Tarea de Física/))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(E.yaAsignada))
+    olvidarLecturas()
+  })
+
+  it('el texto de carga de la particular no dice «grupo»', () => {
+    expect(T.ficha.cargandoParticular).not.toMatch(/grupo/i)
+  })
+})
+
+describe('MandarAUnAlumno · EQB17.3, la nota del plan Aula', () => {
+  const inicial = (disponible: boolean, permitido: boolean, grupos = [GRUPO_A]) => ({ disponible, permitido, grupos, tareas: TAREAS })
+  const montar = (datos: ReturnType<typeof inicial>, armarHref = '/teacher?seccion=tareas') =>
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref={armarHref} inicial={datos} />)
+
+  it('plan Aula: sin el botón de mandar, se explica; armar sigue estando', () => {
+    montar(inicial(true, false))
+    expect(screen.getByText(T.ficha.soloPlanParticular)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
+    expect(screen.getByRole('link', { name: T.ficha.armarNueva })).toBeTruthy()
+  })
+
+  it('plan Aula sin destino para armar: queda la nota sola', () => {
+    render(<MandarAUnAlumno destino={{ invitacionId: 12 }} nombre="Ana" inicial={inicial(true, false, [])} />)
+    expect(screen.queryByText(T.ficha.soloPlanParticular)).toBeNull()
+  })
+
+  it.each([
+    ['con permiso', inicial(true, true)],
+    ['sin la 052', inicial(false, false)],
+    ['sin grupos abiertos', inicial(true, false, [])],
+  ])('%s: sin nota', (_caso, datos) => {
+    montar(datos)
+    expect(screen.queryByText(T.ficha.soloPlanParticular)).toBeNull()
+  })
+})
+
+describe('EQB19.2 · sumar a una tarea programada', () => {
+  const mandarConApertura = async (opens_at: string | null) => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    const original = fetch as unknown as (url: string, init?: RequestInit) => Promise<unknown>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) =>
+        init?.method === 'POST'
+          ? { ok: true, status: 200, json: async () => ({ assignment: { id: 50 }, assignments: [{ id: 50, teacher_quiz_id: 1, opens_at }] }) }
+          : original(url, init),
+      ),
+    )
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+  }
+
+  it('dice cuándo la va a ver, en hora de Argentina', async () => {
+    await mandarConApertura('2099-12-24T11:00:00.000Z')
+    await screen.findByText(T.ficha.hechoProgramada('Ana'))
+    expect(screen.getByText(T.ficha.hechoProgramadaDetalle('24/12', '08:00'))).toBeTruthy()
+    expect(screen.queryByText(T.ficha.hechoDetalle)).toBeNull()
+  })
+
+  it.each([null, '2020-01-01T00:00:00.000Z'])('con apertura %s, la ve ya', async (opens) => {
+    await mandarConApertura(opens)
+    await screen.findByText(T.ficha.hecho('Ana'))
+    expect(screen.getByText(T.ficha.hechoDetalle)).toBeTruthy()
   })
 })

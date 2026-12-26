@@ -424,3 +424,20 @@ describe('CS6 · datos largos en «Ver cómo respondieron»', () => {
     expect(consigna.className).toContain('break-words')
   })
 })
+
+describe('EQB33.2 · criterio en lugar de «Correcta»', () => {
+  const base = { indice: 0, consigna: 'Explicá', tema: null, erraron: 2, de: 3, correcta: '' }
+
+  it('muestra los criterios o lo que se acepta, y nunca «Correcta:»', async () => {
+    olvidarLecturas()
+    responder({ preguntas: [
+      { ...base, criterio: { tipo: 'rubrica', textos: ['Claridad', 'Ejemplos'] } },
+      { ...base, indice: 1, criterio: { tipo: 'aceptadas', textos: ['París', 'paris'] } },
+      { ...base, indice: 2 },
+    ] })
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={77} />)
+    expect(await screen.findByText('Se corrige con: Claridad · Ejemplos')).toBeTruthy()
+    expect(screen.getByText('Se acepta: París / paris')).toBeTruthy()
+    expect(container.textContent).not.toContain('Correcta')
+  })
+})

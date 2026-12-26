@@ -98,7 +98,8 @@ export function SeccionDiagnostico({
         </div>
         <div className="flex shrink-0 flex-col gap-1 sm:items-end">
           <Boton
-            variante={diagnosticos.length > 0 ? 'secundario' : 'principal'}
+            // EQB23.1 · La principal de la ficha es mandarle o armarle una tarea.
+            variante="secundario"
             disabled={!puedeArmar}
             aria-describedby={puedeArmar ? undefined : 'diagnostico-falta-028'}
             onClick={() => setArmando(true)}

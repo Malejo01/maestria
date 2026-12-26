@@ -92,6 +92,9 @@ describe('el detector de caracteres de control', () => {
 // (se abre fuera del `it` para que el guardado quede enganchado al archivo de test)
 const yaLimpios = veredictos('sin-control', __filename)
 
+// EQB5.1b · Recorren el repo entero: con la máquina cargada el global de 15 s no alcanza.
+const TIEMPO = 120_000
+
 describe('el repo no tiene caracteres de control', () => {
   it('ningún .ts, .tsx, .sql, .md, .css o .json tiene un byte de control', async () => {
     const sospechosos: string[] = []
@@ -123,5 +126,5 @@ describe('el repo no tiene caracteres de control', () => {
     const hallazgos: string[] = []
     for (const archivo of sospechosos) hallazgos.push(...(await hallazgosConfirmados(archivo, leer)))
     expect(hallazgos).toEqual([])
-  }, 60_000)
+  }, TIEMPO)
 })

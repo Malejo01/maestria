@@ -36,6 +36,12 @@ export interface AlumnoDelInforme {
   weakTopics: TemaFlojo[]
   /** P4: las prácticas extra de las tareas del grupo, aparte del promedio. */
   practicasExtra?: { cantidad: number; promedio: number | null } | null
+  /** EQB4.2 · La mejor nota del alumno en cada tarea, por id de la tarea del grupo. */
+  notasPorTarea?: Record<string, number | null>
+  /** EQB33.3b · Los mismos datos contando las tareas mandadas a alumnos sueltos o elegidos. */
+  /** EQB39.2 · Por id de tarea, cuántas respuestas suyas faltan corregir (solo las que tienen). */
+  porCorregirPorTarea?: Record<string, number>
+  conSueltas?: Pick<AlumnoDelInforme, 'tareasHechas' | 'averageScore' | 'bestScore' | 'passedCount' | 'attemptCount' | 'lastAttemptAt'>
 }
 
 export interface TemaDelGrupo extends TemaFlojo {
@@ -61,7 +67,13 @@ export interface TareaDelInforme {
   averageScore: number | null
   /** L0: sólo para un alumno (un diagnóstico individual). No cuenta para el grupo. */
   individual?: boolean
+  /** AD3a: para varios alumnos elegidos. */
+  deVarios?: boolean
   destinatario?: string | null
+  /** EQB36.3c: suelta o de varios cuyos destinatarios ya no están en el grupo. */
+  sinDestinatariosActivos?: boolean
+  /** EQB38.1: cuántos se eligieron al mandarla (null si es del grupo). */
+  destinatariosElegidos?: number | null
 }
 
 export interface ResumenDelGrupo {
@@ -73,15 +85,24 @@ export interface ResumenDelGrupo {
   /** AK3 · Nota de tareas del grupo (sin práctica ni diagnósticos). */
   groupAverage: number | null
   tareasEntregadas?: number
+  /** EQB33.3 · Con las mandadas a alumnos sueltos: lo que muestra la particular. */
+  tareasEntregadasConSueltas?: number
+  groupAverageConSueltas?: number | null
+  inactiveCountConSueltas?: number
   ejerciciosPractica?: number
   weakTopicCount: number
+  weakTopicCountConSueltas?: number
 }
 
 export interface InformeDelGrupo {
   students: AlumnoDelInforme[]
   topics: TemaDelGrupo[]
+  /** EQB34.3 · Los temas con las tareas sueltas: lo que muestra la particular. */
+  topicsConSueltas?: TemaDelGrupo[]
   assignments: TareaDelInforme[]
   summary: ResumenDelGrupo | null
+  /** EQB27.3 · Los que todavía no entraron con su link. */
+  invitados?: { id: number; nombre: string }[]
 }
 
 export function useInformeDelGrupo(grupoId: number) {
@@ -99,8 +120,10 @@ export function useInformeDelGrupo(grupoId: number) {
     setInforme({
       students: Array.isArray(respuesta.data.students) ? respuesta.data.students : [],
       topics: Array.isArray(respuesta.data.topics) ? respuesta.data.topics : [],
+      topicsConSueltas: Array.isArray(respuesta.data.topicsConSueltas) ? respuesta.data.topicsConSueltas : undefined,
       assignments: Array.isArray(respuesta.data.assignments) ? respuesta.data.assignments : [],
       summary: respuesta.data.summary ?? null,
+      invitados: Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados : [],
     })
   }, [grupoId])
 

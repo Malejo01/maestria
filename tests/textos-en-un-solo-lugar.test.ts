@@ -59,7 +59,6 @@ const DEUDA = 'Pendiente de mover a lib/textos.ts (deuda LS488); no se tocó por
 
 const SUELTOS: Record<string, { textos: number; motivo: string }> = {
   'app/(app)/privacidad/page.tsx': { textos: 74, motivo: LEGAL }, // E5 (22/12): +1 ítem en 2.3, la frase de Mauro sobre el nivel por tema (P3-18)
-  'app/(app)/teacher/diagnostico/vista.tsx': { textos: 3, motivo: DEUDA },
   'app/(app)/terminos/page.tsx': { textos: 52, motivo: LEGAL },
   'app/(entrada)/sign-in/dev/page.tsx': { textos: 3, motivo: DEV },
   'app/admin/ai-usage/page.tsx': { textos: 17, motivo: ADMIN },
@@ -67,10 +66,7 @@ const SUELTOS: Record<string, { textos: number; motivo: string }> = {
   'app/global-error.tsx': { textos: 3, motivo: ULTIMO_RECURSO },
   'components/admin/acreditar-plan.tsx': { textos: 13, motivo: ADMIN },
   'components/admin/codigos.tsx': { textos: 1, motivo: ADMIN },
-  'components/diagnostic-course-report.tsx': { textos: 19, motivo: DEUDA },
-  'components/diagnostic-report-card.tsx': { textos: 15, motivo: DEUDA },
   'components/pagos/resumen-de-pago.tsx': { textos: 1, motivo: DEUDA },
-  'components/weak-points-section.tsx': { textos: 6, motivo: DEUDA },
 }
 
 const todos = [...archivos(join(RAIZ, 'app')), ...archivos(join(RAIZ, 'components'))]

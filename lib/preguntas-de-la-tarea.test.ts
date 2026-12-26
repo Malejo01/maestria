@@ -65,7 +65,7 @@ describe('CL3 · armarMasErradas', () => {
 
   it('una corta trae sus respuestas aceptadas y no llama a nadie', () => {
     const corta = (u: string) => fila(u, 1, false, { question_type: 'short_answer', options: [], selected_answer: null, correct_answer: null, answer_payload: { acceptedAnswers: ['París', 'paris'] } })
-    expect(armarMasErradas([corta('a'), corta('b')])[0].correcta).toBe('París / paris')
+    expect(armarMasErradas([corta('a'), corta('b')])[0].criterio).toEqual({ tipo: 'aceptadas', textos: ['París', 'paris'] })
   })
 
   it('la salida no lleva ids de alumnos', () => {
@@ -236,5 +236,26 @@ describe('CR3 · porOpcion', () => {
     const json = JSON.stringify(r)
     expect(json).not.toContain('alumno-secreto')
     expect(json).not.toContain('user_id')
+  })
+})
+
+describe('EQB33.2 · sin respuesta única no hay «Correcta»', () => {
+  const fila = (user: string, tipo: string, payload: Record<string, unknown>) => ({
+    user_id: user, question_id: 'q', question_index: 0, question_text: 'Explicá', question_type: tipo, answer_payload: payload, is_correct: false,
+  })
+  const de = (tipo: string, payload: Record<string, unknown>) => armarMasErradas([fila('a', tipo, payload), fila('b', tipo, payload)])[0]
+
+  it('respuesta larga (también la guardada como corta con su tipo): los criterios', () => {
+    const rubrica = [{ criterio: 'Claridad' }, { criterio: 'Ejemplos' }]
+    for (const r of [de('essay', { rubrica }), de('short_answer', { tipo: 'essay', rubrica })]) {
+      expect(r.correcta).toBe('')
+      expect(r.criterio).toEqual({ tipo: 'rubrica', textos: ['Claridad', 'Ejemplos'] })
+    }
+  })
+
+  it('respuesta larga sin rúbrica: nada', () => {
+    const r = de('essay', {})
+    expect(r.correcta).toBe('')
+    expect(r.criterio).toBeUndefined()
   })
 })

@@ -2,7 +2,7 @@ import { sql } from '@/lib/db'
 import { tieneLa052 } from '@/lib/destinatarios-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
 import { tieneLa079 } from '@/lib/valvulas-institucion'
-import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { esFaltaDeMigracion, recordarElSi } from '@/lib/valvula-de-migracion'
 import { tieneLa080 } from '@/lib/programas-compartidos-banco-server'
 import { tieneLa082 } from '@/lib/resultados-de-examen-server'
 
@@ -16,8 +16,8 @@ function faltaElEsquema(error: unknown): boolean {
   return esFaltaDeMigracion(error)
 }
 
-/** ¿Están las columnas de la 028? Sin ellas no hay dónde guardar un destinatario individual. */
-export async function destinatarioDisponible(): Promise<boolean> {
+/** ¿Están las columnas de la 028? Sin ellas no hay dónde guardar un destinatario individual. Solo se recuerda el sí (EQB7.2). */
+export const destinatarioDisponible = recordarElSi(async () => {
   try {
     await sql`SELECT solo_user_id, solo_invitacion_id FROM classroom_assignments LIMIT 0`
     await sql`SELECT user_id, invitation_id FROM diagnosticos LIMIT 0`
@@ -26,7 +26,7 @@ export async function destinatarioDisponible(): Promise<boolean> {
     if (faltaElEsquema(error)) return false
     throw error
   }
-}
+})
 
 /**
  * Las consultas que pasan lo individual de una invitación a su alumno: las

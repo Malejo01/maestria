@@ -11,7 +11,7 @@ import { pedagogyProfileToContext, normalizeUnits } from '@/lib/teacher-programs
 import type { CuestionarioPlaneado, ModoDiagnostico } from '@/lib/diagnostico'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import type { PedagogyProfile, ProgramUnit, QuestionType } from '@/lib/types'
-import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
+import { avisarFalloDeValvula, recordarElSi } from '@/lib/valvula-de-migracion'
 
 /**
  * El diagnóstico inicial en el servidor (J4): de qué grupo, crearlo, y armar
@@ -90,8 +90,8 @@ export async function temasDificilesDe(teacherId: string, destino: Destino): Pro
   }
 }
 
-/** ¿Están las tablas del diagnóstico? (la 027) */
-export async function diagnosticoDisponible(): Promise<boolean> {
+/** ¿Están las tablas del diagnóstico? (la 027) Solo se recuerda el sí (EQB7.2). */
+export const diagnosticoDisponible = recordarElSi(async () => {
   try {
     await sql`SELECT 1 FROM diagnosticos LIMIT 0`
     await sql`SELECT tipo, diagnostico_id, unidad_id FROM teacher_quizzes LIMIT 0`
@@ -100,7 +100,7 @@ export async function diagnosticoDisponible(): Promise<boolean> {
     if (faltaLa027(error)) return false
     throw error
   }
-}
+})
 
 /** A quién va un diagnóstico: un alumno, una invitación, o (null) el grupo entero. */
 export type DestinatarioDiagnostico = Destino | null

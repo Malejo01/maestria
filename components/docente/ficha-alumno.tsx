@@ -17,6 +17,7 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { hrefDeArmarParaAlumno } from '@/lib/tarea-para-alumno'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
+import { TareasQueEsperan } from '@/components/docente/tareas-que-esperan'
 import { ConfirmarQuitar } from '@/components/docente/quitar-alumnos'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
@@ -29,16 +30,18 @@ import type { FichaLeida } from '@/lib/fichas-server'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
-import { MENSAJES_WHATSAPP } from '@/lib/textos'
+import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP } from '@/lib/textos'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import {
+  RESPUESTAS_PARA_DOMINADO,
   RESPUESTAS_PARA_FLOJO,
   esEmpiezaFlojo,
   haceCuanto,
   resumirTemas,
+  temasFlojosDe,
   temasParaArmarle,
   type EstadoTema,
   type TemaDeAlumno,
@@ -47,7 +50,7 @@ import type { FichaAlumno as Ficha } from '@/lib/alumnos-docente-server'
 import type { FichaInicial } from '@/lib/ficha-inicial-server'
 import { formatearNotaDeTareas, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
-import { CHIP_TEMA, DOS_POBLACIONES, REPORTE_DOS, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES } from '@/lib/textos'
+import { CHIP_TEMA, DOS_POBLACIONES, REPORTE_DOS, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
@@ -60,6 +63,7 @@ import { agruparIntentos } from '@/lib/agrupar-intentos'
 import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useSearchParams } from 'next/navigation'
+import { useOrigen } from '@/hooks/use-origen'
 
 // LS99: «Subir programa» trae el asistente de materia entero y se abre con un clic: no viaja con la ficha.
 
@@ -80,9 +84,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   // LS458: un alumno que no existe o que no es de esta docente (para la API es lo mismo): la 404 de siempre, sin «Reintentar» ni «no es tu alumno».
   const [noEncontrado, setNoEncontrado] = useState(false)
   const [ahora, setAhora] = useState<Date | null>(inicial ? new Date(inicial.ahora) : null)
-  const [origen, setOrigen] = useState('')
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- window.location solo existe en el cliente, después de hidratar
-  useEffect(() => setOrigen(window.location.origin), [])
+  const origen = useOrigen()
   const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
   // BS0b1: el link personal que la docente acaba de copiar; el mensaje de «Recordarle» lo usa en vez del link del grupo.
   const [linkPersonalCopiado, setLinkPersonalCopiado] = useState<string | null>(null)
@@ -202,10 +204,9 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   )
 
   // AO5: «Contarle cómo le fue» con la última tarea que hizo.
-  const paraContar = ultimaTareaParaContar(
-    ficha.intentos,
-    ficha.temas.filter((t) => t.estado === 'flojo').map((t) => t.tema),
-  )
+  // EQB4.3b · «Flojo» y «Empieza flojo»: a quien anda mal en un tema no se le dice «seguí así».
+  const temasFlojos = temasFlojosDe(ficha.temas)
+  const paraContar = ultimaTareaParaContar(ficha.intentos, temasFlojos)
 
   // LS158: «Prepara: Mesa · 12/12». Con la 051, una frase por grupo con dato; sin ella, el texto libre de siempre.
   const frasesDePreparacion = preparacion?.hayLa051
@@ -254,6 +255,10 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
               {frase}
             </p>
           ))}
+          {/* EQB23.1 · Sin ninguna entrega, que ya tiene tareas esperando. */}
+          {ficha.grupoParaMarcar && !ficha.intentos.some((i) => i.deTarea) && (
+            <TareasQueEsperan classroomId={ficha.grupoParaMarcar} userId={ficha.userId} />
+          )}
           {/* AO7: las acciones, justo bajo el nombre: a 390 px no quedan a un kilómetro de scroll. */}
           <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={T.acciones} data-acciones-de-la-ficha>
             {/* AS2 + AS7b: «Mandarle una tarea» (si hay tareas guardadas) y «Armarle una tarea nueva»; una sola es la principal. */}
@@ -272,22 +277,25 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             )}
             {/* LS6: con una tarea sin hacer, «Recordarle» abre WhatsApp con el mensaje armado. */}
             {ficha.tareaPendiente && (
-              <BotonWhatsApp
-                compacto
-                etiqueta={MENSAJES_WHATSAPP.botones.recordarle}
-                mensaje={mensajeRecordatorio({
-                  nombre: ficha.nombre,
-                  tarea: ficha.tareaPendiente.tarea,
-                  hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
-                  link: linkPersonalCopiado ?? `${origen}/aula/${ficha.tareaPendiente.codigo}`,
-                  sugerirCuenta: ficha.sinCuenta,
-                })}
-              />
+              // EQB21.2 · Sin el dominio todavía (servidor e hidratación) no se ve ni se puede tocar.
+              <span className={origen ? 'contents' : 'invisible'}>
+                <BotonWhatsApp
+                  compacto
+                  etiqueta={MENSAJES_WHATSAPP.botones.recordarle}
+                  mensaje={mensajeRecordatorio({
+                    nombre: ficha.nombre,
+                    tarea: ficha.tareaPendiente.tarea,
+                    hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
+                    link: linkPersonalCopiado ?? `${origen}/aula/${ficha.tareaPendiente.codigo}`,
+                    sugerirCuenta: ficha.sinCuenta,
+                  })}
+                />
+              </span>
             )}
             {paraContar && (
               <ContarComoLeFue
-                etiqueta={MENSAJES_WHATSAPP.botones.escribirleUnMensaje}
-                mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
+                etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
+                mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar, flojos: temasFlojos })}
               />
             )}
             {/* V4: el informe para el alumno y la familia. */}
@@ -382,7 +390,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
         <h2 id="ficha-temas" className="titulo-m text-texto">
           {T.temas.titulo}
         </h2>
-        <p className="nota mt-1 text-texto-suave">{T.temas.detalle(RESPUESTAS_PARA_FLOJO)}</p>
+        <p className="nota mt-1 text-texto-suave">{T.temas.detalle(RESPUESTAS_PARA_FLOJO, RESPUESTAS_PARA_DOMINADO)}</p>
         {ficha.temas.length === 0 ? (
           <p className="cuerpo-s mt-4 text-texto-suave">{T.temas.vacio}</p>
         ) : (
@@ -444,15 +452,17 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
       )}
 
       {/* J1: quitar es reversible y va al final, lejos de la acción principal. */}
-      <div>
+      <div className="mt-6 border-t border-borde pt-6" data-quitar-del-grupo>
         <Boton variante="secundario" onClick={() => setConfirmandoQuitar(true)}>
           <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {MIS_ALUMNOS.quitarAlumno.boton}
+          {modalidad === 'particular' ? MIS_ALUMNOS.quitarAlumno.botonParticular : vocabularioDe(modalidad)(MIS_ALUMNOS.quitarAlumno.boton)}
         </Boton>
       </div>
       <ConfirmarQuitar
         quienes={confirmandoQuitar ? [{ userId: ficha.userId, nombre: ficha.nombre }] : null}
         lote={false}
+        particular={modalidad === 'particular'}
+        vocabulario={vocabularioDe(modalidad)}
         onCerrar={() => setConfirmandoQuitar(false)}
         alQuitar={() => router.push('/teacher?seccion=alumnos&vista=alumnos')}
       />
@@ -525,8 +535,18 @@ function PlanillaDeIntentos({ intentos, userId }: { intentos: Ficha['intentos'];
                 <td className="hidden py-3 pr-3 align-top text-texto-suave sm:table-cell">
                   <TemasDeIntento temas={temas} />
                 </td>
-                <td className="whitespace-nowrap py-3 align-top tabular-nums text-texto">
-                  {T.temas.aciertos(intento.correctas, intento.calificadas)}
+                {/* EQB38.1: a 390 el borde de foco del link (4 px) quedaba cortado contra el borde de la tabla; y la celda puede partir líneas. */}
+                <td className="py-3 pr-1 align-top tabular-nums text-texto sm:whitespace-nowrap">
+                  {/* EQB36.1b: sin nada calificado no se dice «0 de 0»; en una tarea, falta que la corrija. */}
+                  {intento.calificadas > 0 || intento.sinCalificar === 0 ? (
+                    T.temas.aciertos(intento.correctas, intento.calificadas)
+                  ) : !intento.deTarea ? null : intento.asignacionId !== null && !intento.diagnostico ? (
+                    <Link href={urlDeRevisionDelAlumno(userId, intento.asignacionId)} aria-label={faltaCorregirDe(intento.tarea ?? intento.materia)} className="inline-flex min-h-11 items-center font-semibold text-accion underline hover:text-accion-hover">
+                      {FALTA_CORREGIR}
+                    </Link>
+                  ) : (
+                    FALTA_CORREGIR
+                  )}
                   {intento.sinCalificar > 0 && (
                     <span className="nota block text-texto-suave">{T.planilla.sinCalificar(intento.sinCalificar)}</span>
                   )}
@@ -690,7 +710,8 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
         <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
           <motion.div
             className={cn('h-full rounded-full', BARRA[empiezaFlojo ? 'flojo' : tema.estado])}
-            initial={sinMovimiento ? false : { width: 0 }}
+            // EQB21.2 · El mismo `initial` siempre: el servidor no sabe si hay movimiento reducido.
+            initial={{ width: 0 }}
             animate={{ width: `${porcentaje}%` }}
             transition={sinMovimiento ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}
           />
@@ -768,7 +789,8 @@ function DosTarjetas({ poblaciones, temaQueMejoro }: { poblaciones: DosPoblacion
           {REPORTE_DOS.tareas.titulo}
         </h2>
         {tareas.nota === null ? (
-          <p className="cuerpo-s mt-2 text-texto">{REPORTE_DOS.tareas.vacio}</p>
+          // EQB37.1: entregó y todavía no hay nota: no es «sin tareas hechas».
+          <p className="cuerpo-s mt-2 text-texto">{tareas.intentos > 0 ? FALTA_CORREGIR : REPORTE_DOS.tareas.vacio}</p>
         ) : (
           <>
             <p className="cuerpo mt-2 text-texto">

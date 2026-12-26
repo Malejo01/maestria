@@ -79,13 +79,13 @@ export async function cobroDelPedido(
   return cobroFirmado(diagnostico.userId, programId)
 }
 
-/** Los modos de práctica del diálogo de generar (radio «Enfoque del cuestionario»). */
+/** Los modos de práctica del diálogo de generar (radio «Enfoque de la tarea»). */
 export const MODO_PRACTICO = /^(Ejercicios|Examen práctico|Práctico:)/
 
 /**
  * AM4: en el diálogo de generar se elige el modo (radio) y la cantidad, y recién
  * el botón «Generar N preguntas …» genera. Con el diálogo abierto (después de
- * «Generar cuestionario»), deja al docente en «Revisá tu cuestionario» (AM5).
+ * «Generar la tarea»), deja al docente en «Revisá y aprobá» (AM5).
  */
 export async function elegirYGenerar(page: Page, cantidad: number, modo: RegExp = MODO_PRACTICO) {
   await page.getByRole('radio', { name: modo }).first().click()
@@ -98,7 +98,7 @@ export async function elegirYGenerar(page: Page, cantidad: number, modo: RegExp 
  * (AS5: «Mandar la tarea» o «Probarlo yo»).
  */
 export async function guardarYSeguir(page: Page, despues: 'Mandar la tarea' | 'Probarlo yo') {
-  await expect(page.getByRole('heading', { name: /^Revisá tu cuestionario/ })).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByRole('heading', { name: /^Revisá y aprobá/ })).toBeVisible({ timeout: 120_000 })
   const guardar = page.getByRole('button', { name: 'Listo: guardar' })
   await expect(guardar).toBeEnabled({ timeout: 120_000 })
   await guardar.click()

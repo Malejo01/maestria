@@ -51,6 +51,13 @@ function servidorEnSerie(falla: (n: number) => boolean = () => false) {
 }
 
 describe('CP3 · «Estoy de acuerdo con la IA en las N de esta pregunta»', () => {
+  it('EQB14.2 · N7: el botón corta el texto en varias líneas y no desborda a 390', () => {
+    render(<CortasParaRevisar inicial={tres} />)
+    const clases = screen.getByRole('button', { name: BOTON }).classList
+    for (const clase of ['h-auto', 'min-h-11', 'max-w-full', 'whitespace-normal', 'text-left', 'py-2']) expect(clases.contains(clase)).toBe(true)
+    expect(clases.contains('whitespace-nowrap')).toBe(false)
+  })
+
   it('con 1 confirmable no hay botón; con 2 o más, sí, con N en el texto', () => {
     const { unmount } = render(<CortasParaRevisar inicial={[tres[0]]} />)
     expect(screen.queryByRole('button', { name: BOTON })).toBeNull()
@@ -98,7 +105,7 @@ describe('CP3 · «Estoy de acuerdo con la IA en las N de esta pregunta»', () =
     const { pedidos } = servidorEnSerie()
     render(<CortasParaRevisar inicial={tres} />)
     const tarjeta = screen.getAllByRole('article')[0]
-    fireEvent.click(within(tarjeta).getByRole('radio', { name: 'Parcial' }))
+    fireEvent.click(within(tarjeta).getByRole('radio', { name: 'Parcial (cuenta como bien)' }))
     expect(screen.getByRole('button', { name: 'Estoy de acuerdo con la IA en las 2 de esta pregunta' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: BOTON }))
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, confirmar las 2' }))

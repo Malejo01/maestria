@@ -48,7 +48,9 @@ describe('LS398 · datos largos que se leen completos en el celular', () => {
   }
 
   it('los chips que siguen con truncate llevan title y el texto completo en el DOM', () => {
-    expect(fuente('components/sistema/chip-tema.tsx')).toMatch(/<span title=\{tema\} className="truncate">\{tema\}<\/span>/)
+    // EQB16.4: el title es el nombre completo (`titulo || tema`), el mismo afuera y en el texto cortado.
+    expect(fuente('components/sistema/chip-tema.tsx')).toMatch(/const completo = titulo \|\| tema/)
+    expect(fuente('components/sistema/chip-tema.tsx')).toMatch(/<span title=\{completo\} className="truncate">\{tema\}<\/span>/)
     expect(fuente('components/docente/mis-alumnos.tsx')).toMatch(/<span title=\{opcion\.texto\} className="truncate">\{opcion\.texto\}<\/span>/)
   })
 

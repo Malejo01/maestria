@@ -361,17 +361,17 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     const tarjeta = page
       .locator('div')
       .filter({ has: page.getByText(MATERIA, { exact: true }) })
-      .filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) })
+      .filter({ has: page.getByRole('button', { name: 'Crear tarea' }) })
       .last()
-    await clic(tarjeta.getByRole('button', { name: 'Crear cuestionario' }), 'Crear cuestionario')
+    await clic(tarjeta.getByRole('button', { name: 'Crear tarea' }), 'Crear tarea')
     await clic(page.getByRole('button', { name: /Unidad 1:/ }).first(), 'Unidad 1')
-    await clic(page.getByRole('button', { name: /^Generar cuestionario/ }), 'Generar cuestionario')
+    await clic(page.getByRole('button', { name: /^Generar la tarea/ }), 'Generar la tarea')
     await page.screenshot({ path: `${DIR}/06a-generar-enfoque-y-cantidad.png` })
     await elegirYGenerar(page, CANTIDAD)
     if (actual) actual.clics += 3 // el enfoque, la cantidad y «Generar N preguntas»
-    const revisa = page.getByRole('heading', { name: /^Revisá tu cuestionario/ })
+    const revisa = page.getByRole('heading', { name: /^Revisá y aprobá/ })
     await esperarMidiendo(page, revisa, 'generación de las 5 preguntas', IA_REAL ? 300_000 : 60_000)
-    await expect(revisa).toHaveText(`Revisá tu cuestionario (${CANTIDAD})`, { timeout: IA_REAL ? 300_000 : 60_000 })
+    await expect(revisa).toHaveText(`Revisá y aprobá (${CANTIDAD})`, { timeout: IA_REAL ? 300_000 : 60_000 })
     const guardar = page.getByRole('button', { name: 'Listo: guardar' })
     // «Listo: guardar» queda deshabilitado mientras el verificador revisa: se mide cuánto.
     if (await guardar.isDisabled().catch(() => false)) {
@@ -474,9 +474,8 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     await expect(pa.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 60_000 })
     await pa.screenshot({ path: `${DIR}/08c-alumno-termino.png` })
     await page.goto('/teacher')
-    // BF5: «Hoy» nombra a quien entregó («<nombre> entregó la tarea esta semana.»; usa el primer nombre) y a quien no practicó.
-    const primerNombre = ALUMNOS[0].split(' ')[0]
-    await expect(page.locator('main')).toContainText(`${primerNombre} entregó la tarea esta semana.`, { timeout: 60_000 })
+    // EQB4.1/EQB9.5: «Hoy» cuenta las entregas por tarea («1 de 1 entregó «Tarea»») y nombra a quien no practicó.
+    await expect(page.locator('main')).toContainText('1 de 1 entregó «', { timeout: 60_000 })
     await expect(page.getByRole('button', { name: 'Ver quién entregó la tarea esta semana' }).or(page.getByRole('link', { name: 'Ver quién entregó la tarea esta semana' })).first()).toBeVisible()
     const hoy = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
     nota(`«Hoy» con la tarea hecha: «${hoy.slice(0, 500)}»`)

@@ -16,7 +16,7 @@ const T = DIAGNOSTICO.aprobar
 
 /**
  * AD1: «Revisá y aprobá» de un cuestionario del diagnóstico. Es la MISMA
- * compuerta de AC2: `TeacherQuizReview` con «Aprobar todas y mandar», que deja
+ * compuerta de AC2: `TeacherQuizReview` con «Aprobar y mandar», que deja
  * el cuestionario aprobado (`saved`). Recién entonces se llama a
  * POST /api/teacher/diagnosticos/[id]/aprobar, que lo asigna. Antes de eso el
  * cuestionario existe pero no le llega a ningún alumno.
@@ -41,7 +41,7 @@ export function AprobarDiagnostico({
 }) {
   const [tarea, setTarea] = useState<TeacherQuiz | null>(null)
   const [abriendo, setAbriendo] = useState(false)
-  // LS371: «Aprobar todas y mandar» no se manda dos veces mientras el pedido viaja.
+  // LS371: «Aprobar y mandar» no se manda dos veces mientras el pedido viaja.
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -103,6 +103,7 @@ export function AprobarDiagnostico({
           )}
           {tarea && (
             <TeacherQuizReview
+              enDialogo
               quiz={tarea}
               onClose={() => setTarea(null)}
               onSaved={(guardado) => setTarea(guardado)}

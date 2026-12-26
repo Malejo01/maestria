@@ -21,7 +21,7 @@ import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ENTRADA, GRUPO, NOMBRE_REPETIDO } from '@/lib/textos'
+import { ENTRADA, GRUPO, GRUPO_DE_CURSO, NOMBRE_REPETIDO, vocabularioDe } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
 
 interface ClassroomPreview {
@@ -31,6 +31,7 @@ interface ClassroomPreview {
   nivel: string | null
   grado: string | null
   teacher_name: string
+  modalidad?: string | null
 }
 
 interface QuienEntra {
@@ -188,6 +189,17 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const nombreConocido =
     status === 'authenticated' ? (session?.user?.name?.split(' ')[0] ?? null) : (quienEntra?.displayName ?? null)
   const yaTieneIdentidad = status === 'authenticated' || Boolean(quienEntra)
+  // EQB28.3 · El botón tiene su texto de curso; la frase legal de abajo no cambia.
+  const modalidad = preview?.modalidad === 'curso' ? 'curso' : null
+  const boton = modalidad ? GRUPO_DE_CURSO : GRUPO
+  // EQB31.1 · El resto de la pantalla (y los rechazos del servidor) pasa por el vocabulario.
+  const v = vocabularioDe(modalidad)
+
+  const rechazo = error && (
+    <p className="nota my-3 text-flojo" role="alert">
+      {v(error)}
+    </p>
+  )
 
   return (
     <TarjetaEntrada>
@@ -234,11 +246,11 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
           </BajadaEntrada>
 
           {pendientes.length > 0 && !esOtraPersona ? (
-            <section aria-labelledby={`${idNombre}-sos`}>
+            <><section aria-labelledby={`${idNombre}-sos`}>
               <h2 id={`${idNombre}-sos`} className="titulo-m text-texto">
                 {GRUPO.sosAlguno}
               </h2>
-              <p className="nota mb-3 mt-1 text-texto-suave">{GRUPO.sosAlgunoDetalle}</p>
+              <p className="nota mb-3 mt-1 text-texto-suave">{v(GRUPO.sosAlgunoDetalle)}</p>
               <ul role="list" className="flex flex-col gap-2">
                 {pendientes.map((p) => (
                   <li key={p.id}>
@@ -256,13 +268,13 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
               >
                 {GRUPO.soyOtraPersona}
               </button>
-            </section>
+            </section>{rechazo}</>
           ) : nombreRepetido && !yaTieneIdentidad ? (
-            <section aria-labelledby={`${idNombre}-repetido`} data-nombre-repetido="">
+            <><section aria-labelledby={`${idNombre}-repetido`} data-nombre-repetido="">
               <h2 id={`${idNombre}-repetido`} className="titulo-m text-texto">
-                {NOMBRE_REPETIDO.alumno.titulo}
+                {v(NOMBRE_REPETIDO.alumno.titulo)}
               </h2>
-              <p className="nota mb-3 mt-1 text-texto-suave">{NOMBRE_REPETIDO.alumno.detalle(nombreRepetido)}</p>
+              <p className="nota mb-3 mt-1 text-texto-suave">{NOMBRE_REPETIDO.alumno.detalle(nombreRepetido, v)}</p>
               {pideElLink ? (
                 <>
                   <p className="cuerpo-s text-texto" role="status">
@@ -282,12 +294,15 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                   </Boton>
                 </div>
               )}
-            </section>
+            </section>{rechazo}</>
           ) : yaTieneIdentidad ? (
-            <Boton ancho disabled={isJoining} onClick={() => join()}>
-              {isJoining && <Cargando />}
-              {isJoining ? GRUPO.entrando : nombreConocido ? GRUPO.entrarComo(nombreConocido) : GRUPO.entrar}
-            </Boton>
+            <>
+              <Boton ancho disabled={isJoining} onClick={() => join()}>
+                {isJoining && <Cargando />}
+                {isJoining ? GRUPO.entrando : nombreConocido ? boton.entrarComo(nombreConocido) : boton.entrar}
+              </Boton>
+              {rechazo}
+            </>
           ) : (
             <>
               <form method="post" onSubmit={entrarComoInvitado} noValidate>
@@ -319,10 +334,12 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                     {GRUPO.nombre.vacio}
                   </p>
                 )}
+                {/* EQB29.1 · El rechazo del servidor, al lado del botón que se tocó. */}
+                {rechazo}
                 {/* Antes de hidratar va apagado (por dentro), pero se dibuja igual que habilitado: el apagado del primitivo (opacity-50) bajaba el contraste del texto de AA. */}
                 <Boton type="submit" ancho disabled={isJoining || !listo} pareceHabilitado={!listo && !isJoining}>
                   {isJoining && <Cargando />}
-                  {isJoining ? GRUPO.entrando : GRUPO.entrar}
+                  {isJoining ? GRUPO.entrando : boton.entrar}
                 </Boton>
                 <p className="nota mt-2 text-texto-suave">{GRUPO.bajadaInvitado}</p>
               </form>
@@ -333,12 +350,6 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                 {GRUPO.yaTengoCuenta}
               </button>
             </>
-          )}
-
-          {error && (
-            <p className="nota mt-3 text-flojo" role="alert">
-              {error}
-            </p>
           )}
 
           <LegalNotice action="entrar al grupo" className="mt-4" />

@@ -89,26 +89,18 @@ for (const persona of PERSONAS) {
       await page.waitForURL(/\/teacher\?.*armar=1/, { timeout: 60_000 })
       expect(new URL(page.url()).searchParams.getAll('preguntas')).toHaveLength(2)
       await expect(contenido(page).locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas', { timeout: 60_000 })
-      await expect(contenido(page).locator('[data-aviso-del-banco]')).toHaveText(/Cargamos 2 preguntas de tu banco/)
+      await expect(contenido(page).locator('[data-aviso-del-banco]')).toHaveText(/Cargamos las 2 preguntas de tu banco/)
       await captura('3-armar-con-las-preguntas')
 
-      // Generar más: la IA (simulada) sólo completa las que faltan y no repite las del banco.
-      let pedido: { questionCount?: number; previousQuestions?: { question: string }[] } | null = null
+      // EQB3.4: con las preguntas del Banco enteras, la tarea se arma con ellas, sin IA (aunque sean menos de 5): no se pide nada a la IA.
+      let pidioIA = false
       await page.route('**/api/generate-quiz', async (ruta) => {
-        pedido = ruta.request().postDataJSON()
-        const cantidad = Number(pedido?.questionCount) || 1
-        await ruta.fulfill({
-          json: { questions: Array.from({ length: cantidad }, (_, i) => ({ id: `n${i + 1}`, type: 'multiple_choice', topic: 't1', topicName: TEMAS[0].name, question: `Pregunta nueva de la IA ${i + 1}`, options: ['a', 'b', 'c', 'd'], correctAnswer: 0, explanation: '' })) },
-        })
+        pidioIA = true
+        await ruta.abort()
       })
-      await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-      await page.getByRole('radio', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first().click()
-      // La cantidad arranca en 5 (el mínimo, ya que se cargaron 2): 3 las arma la IA.
-      await expect(page.getByRole('spinbutton', { name: 'Cantidad de preguntas' })).toHaveValue('5')
-      await page.getByRole('button', { name: /^Generar \d+ preguntas?/ }).click()
-      await expect(page.getByRole('heading', { name: /^Revisá tu cuestionario/ })).toBeVisible({ timeout: 120_000 })
-      await expect.poll(() => (pedido as { questionCount?: number } | null)?.questionCount ?? null, { timeout: 30_000 }).toBe(3)
-      expect((pedido as { previousQuestions?: unknown[] } | null)?.previousQuestions).toHaveLength(2)
+      await page.getByRole('button', { name: /^Armar la tarea/ }).click()
+      await expect(page.getByRole('heading', { name: /^Revisá y aprobá \(2\)/ })).toBeVisible({ timeout: 120_000 })
+      expect(pidioIA, 'EQB3.4: con las del Banco enteras no se pide nada a la IA').toBe(false)
       await expect(page.getByText('Pregunta 1 del banco de prueba').first()).toBeVisible({ timeout: 30_000 })
       await captura('4-revision')
     } finally {

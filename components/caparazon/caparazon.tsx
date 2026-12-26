@@ -146,10 +146,10 @@ function Marco({
           )}
 
           {/* AT1: «¿Qué querés hacer?», el buscador del docente (en lg y más, el campo; antes, la lupa de abajo). */}
-          {conBuscador && <BuscadorEnLaBarra />}
+          {conBuscador && <BuscadorEnLaBarra modalidad={quien?.modalidad ?? null} />}
 
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            {conBuscador && <LupaDelBuscador />}
+            {conBuscador && <LupaDelBuscador modalidad={quien?.modalidad ?? null} />}
             <BotonModo />
             {!quien && (
               <Boton variante="secundario" asChild>

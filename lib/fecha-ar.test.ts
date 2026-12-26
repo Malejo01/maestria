@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anioEnAR, diaDeLaSemanaEnAR, diaEnAR, fechaCompletaAR, fechaCortaAR, fechaDeDiaAR, fechaHoraCortaAR, fechaLargaDeDiaAR } from './fecha-ar'
+import { anioEnAR, diaDeLaSemanaEnAR, diaEnAR, fechaCompletaAR, fechaCortaAR, fechaDeDiaAR, fechaHoraCortaAR, fechaLargaDeDiaAR, sumarDias } from './fecha-ar'
 import { diasDesde, haceCuanto } from './alumnos-docente'
 
 // Datos ficticios. 23:30 en Argentina (UTC-3) del 7/12 es 02:30 UTC del 8/12.
@@ -104,5 +104,23 @@ describe('LS441 · todos los formatos son de Argentina, también cerca de la med
     const m = await import('./fecha-ar')
     expect(m.fechaCortaConCeroAR('no es fecha')).toBe('')
     expect(m.fechaYHoraNumAR('no es fecha')).toBe('')
+  })
+})
+
+describe('EQB5.2 · sumarDias', () => {
+  it('suma dentro del mes y cruza fin de mes', () => {
+    expect(sumarDias('2026-12-22', 3)).toBe('2026-12-25')
+    expect(sumarDias('2026-02-27', 3)).toBe('2026-03-02')
+  })
+  it('cruza fin de año', () => {
+    expect(sumarDias('2026-12-30', 3)).toBe('2027-01-02')
+  })
+  it('n negativo resta, también cruzando mes y año', () => {
+    expect(sumarDias('2027-01-01', -1)).toBe('2026-12-31')
+    expect(sumarDias('2026-03-01', -1)).toBe('2026-02-28')
+  })
+  it('n = 0 devuelve el mismo día; año bisiesto', () => {
+    expect(sumarDias('2026-12-22', 0)).toBe('2026-12-22')
+    expect(sumarDias('2028-02-28', 1)).toBe('2028-02-29')
   })
 })

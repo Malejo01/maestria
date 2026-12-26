@@ -18,7 +18,6 @@ import {
   PASOS,
   pasoDelRecorrido,
   queMostrar,
-  RUTA_DEL_PASO,
   type MarcasDeLaLista,
   type Paso,
   textosDelPaso,
@@ -159,10 +158,10 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   if (!recienCerrada && mostrar !== 'lista') return null
 
   function mostrarDonde(paso: Paso) {
-    const ruta = RUTA_DEL_PASO[paso]
+    const recorrido = pasoDelRecorrido(paso, true, modalidad)
     // `completaCon`: cuando el paso se completa, este globo se cierra y no vuelve (AT5).
-    iniciarRecorrido([{ ...pasoDelRecorrido(paso, true, modalidad), completaCon: paso }])
-    router.push(ruta)
+    iniciarRecorrido([{ ...recorrido, completaCon: paso }])
+    router.push(recorrido.ruta)
   }
 
   function cerrarLista() {

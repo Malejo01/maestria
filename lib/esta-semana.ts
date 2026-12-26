@@ -267,9 +267,7 @@ export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): Resumen
         : ESTA_SEMANA.nadiePracticoPorSuCuenta
       : // AQ2 · Si nadie entró todavía, lo que falta es que entren; LS153: y si entraron, que practiquen. Cada caso, su frase.
         cuantosPracticaron(practicaron, total, filas.filter((f) => f.todaviaNoEntro).length)
-  // CE1 · Los que sólo entregaron la tarea no practicaron por su cuenta, pero tampoco «no hicieron nada»: la frase los cuenta aparte.
-  const soloEntregaron = filas.filter(entregoSinPracticar).length
-  if (practicaron > 0 && soloEntregaron > 0) frase += ` ${ESTA_SEMANA.ademasEntregaron(soloEntregaron)}`
+  // EQB4.1 · La frase cuenta sólo la práctica propia: lo entregado va por tarea en «Para hoy» («23 de 24 entregaron …»), no como una cifra más acá.
   const nombrado = nadie ? null : aQuienNombrar(filas)
   if (nombrado?.temaMasFlojo) frase += ` ${cerrar(`A ${primerNombre(nombrado.nombre)} le cuesta «${temaCitado(nombrado.temaMasFlojo)}»`)}`
   return { filas, total, practicaron, conActividad, frase, nadie }

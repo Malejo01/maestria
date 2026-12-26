@@ -17,6 +17,29 @@ import {
 const nada: DatosOnboarding = { materias: 0, temas: 0, alumnos: 0, tareasAprobadas: 0, tareasMandadas: 0, intentos: 0 }
 const con = (parcial: Partial<DatosOnboarding>) => calcularOnboarding({ ...nada, ...parcial })
 
+describe('calcularOnboarding · EQB23.2 (H2): «asignar» pide a quién', () => {
+  it('con una tarea mandada y ningún alumno ni invitación, «asignar» sigue sin hacer', () => {
+    const estado = con({ tareasMandadas: 1, alumnos: 0 })
+    expect(estado.hechos).toMatchObject({ cuestionario: true, asignar: false })
+  })
+  it('con un alumno (o invitación) y la tarea mandada, hecho', () => {
+    expect(con({ tareasMandadas: 1, alumnos: 1 }).hechos.asignar).toBe(true)
+    expect(con({ tareasMandadas: 0, alumnos: 1 }).hechos.asignar).toBe(false)
+  })
+})
+
+describe('pasoDelRecorrido · EQB23.2: el aviso de «asignar» por modalidad', () => {
+  it('particular no habla de grupo', () => {
+    const texto = pasoDelRecorrido('asignar', true, 'particular').sinObjetivo?.texto
+    expect(texto).not.toMatch(/grupo/i)
+    expect(texto).toContain('tu alumno')
+  })
+  it('curso dice curso, y sin modalidad queda como estaba', () => {
+    expect(pasoDelRecorrido('asignar', true, 'curso').sinObjetivo?.texto).toContain('«Mandar a mi curso»')
+    expect(pasoDelRecorrido('asignar').sinObjetivo?.texto).toContain('«Mandar a mi grupo»')
+  })
+})
+
 describe('calcularOnboarding (AM7: cinco pasos)', () => {
   it('un docente recién llegado no tiene ningún paso y empieza por el temario', () => {
     const estado = con({})
@@ -44,7 +67,7 @@ describe('calcularOnboarding (AM7: cinco pasos)', () => {
   })
 
   it('mandar una tarea implica que ya estaba aprobada', () => {
-    const estado = con({ tareasMandadas: 1 })
+    const estado = con({ tareasMandadas: 1, alumnos: 1 })
     expect(estado.hechos).toMatchObject({ cuestionario: true, asignar: true })
   })
 
@@ -158,10 +181,12 @@ describe('marcas en el navegador', () => {
 })
 
 describe('AT6b · «Mandáselo a tu alumno» con modalidad particular', () => {
-  it('particular: no habla de grupo; curso o sin dato: «Mandáselo a un grupo»', () => {
+  it('particular: no habla de grupo; curso: «un curso»; sin dato: «un grupo»', () => {
     expect(textosDelPaso('asignar', 'particular').titulo).toBe('Mandáselo a tu alumno')
     expect(textosDelPaso('asignar', 'particular').globo).not.toMatch(/grupo/i)
-    expect(textosDelPaso('asignar', 'curso').titulo).toBe('Mandáselo a un grupo')
+    expect(textosDelPaso('asignar', 'curso').titulo).toBe('Mandáselo a un curso')
+    expect(textosDelPaso('asignar', 'curso').globo).toBe('Tocá este botón para mandarle la tarea a tu curso.')
+    expect(pasoDelRecorrido('asignar', true, 'curso').texto).not.toMatch(/grupo/i)
     expect(textosDelPaso('asignar', null).titulo).toBe('Mandáselo a un grupo')
     expect(textosDelPaso('ficha', 'particular').titulo).toBe(textosDelPaso('ficha', null).titulo)
   })
@@ -182,5 +207,33 @@ describe('BF5 · «Tus primeros pasos» arranca desplegada', () => {
   it('lo que ella eligió manda', () => {
     expect(primerosPasosAbiertosPorDefecto({ hechos: 0, total: 5, tareasMandadas: 0 }, false)).toBe(false)
     expect(primerosPasosAbiertosPorDefecto({ hechos: 5, total: 5, tareasMandadas: 3 }, true)).toBe(true)
+  })
+})
+
+describe('EQB29.2 · el paso 2 en curso es crear el curso', () => {
+  it('curso: título, detalle, botón y pantalla', () => {
+    expect(textosDelPaso('alumno', 'curso')).toMatchObject({ titulo: 'Creá tu curso', detalle: 'Ponele nombre y pasales el link a tus alumnos.' })
+    const r = pasoDelRecorrido('alumno', true, 'curso')
+    expect(r).toMatchObject({ ruta: '/teacher?seccion=alumnos&vista=grupos', objetivo: 'crear-grupo' })
+    expect(r.sinObjetivo?.texto).toContain('crear tu curso')
+  })
+  it.each(['particular', null] as const)('%s: como estaba', (m) => {
+    expect(textosDelPaso('alumno', m).titulo).toBe('Agregá un alumno')
+    expect(pasoDelRecorrido('alumno', true, m)).toMatchObject({ ruta: RUTA_DEL_PASO.alumno, objetivo: 'alumno' })
+  })
+  it('un curso creado, sin alumnos, tilda el paso 2', () => {
+    expect(con({ cursoCreado: true }).hechos.alumno).toBe(true)
+    expect(con({ cursoCreado: false }).hechos.alumno).toBe(false)
+  })
+})
+
+describe('EQB31.1 · el paso que falta también habla de «curso»', () => {
+  it('«Mandar a mi curso», y el globo de «Ir al paso 4» no dice «grupo»', () => {
+    expect(pasoDelRecorrido('asignar', true, 'curso').sinObjetivo?.texto).toContain('«Mandar a mi curso»')
+    expect(pasoDelRecorrido('ficha', true, 'curso').sinObjetivo?.accion?.paso.texto).toBe(textosDelPaso('asignar', 'curso').globo)
+  })
+
+  it.each([['particular' as const], [null]])('%s: igual que antes', (modalidad) => {
+    expect(pasoDelRecorrido('ficha', true, modalidad).sinObjetivo?.accion?.paso.texto).toBe(textosDelPaso('asignar', null).globo)
   })
 })

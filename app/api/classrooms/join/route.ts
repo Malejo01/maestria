@@ -21,7 +21,8 @@ import {
 import { pendientesSinRomper, vistaDelGrupo } from '@/lib/vista-del-grupo-server'
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { motivoSinLugarEnElGrupo } from '@/lib/planes-server'
-import { MENSAJE_CURSO_COMPLETO, MENSAJE_GRUPO_SIN_LUGAR } from '@/lib/planes'
+import { MENSAJE_CURSO_COMPLETO, MENSAJE_GRUPO_SIN_LUGAR, alumnosMaximosPorCurso } from '@/lib/planes'
+import { lugaresDelDocente } from '@/lib/alumnos-docente-server'
 import { nombreDePersonaLimpio } from '@/lib/texto-de-campo'
 import {
   invitacionPorNombre,
@@ -29,9 +30,20 @@ import {
   type InvitacionPendiente,
 } from '@/lib/invitacion-al-entrar-server'
 import { hayInvitadoConEseNombre } from '@/lib/links-personales-server'
-import { ERRORES_API, NOMBRE_REPETIDO } from '@/lib/textos'
+import { CURSO_POR_LINK, ERRORES_API, NOMBRE_REPETIDO } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
+
+/** EQB28.2 · «Completo» solo si el curso llegó al tope; si no, es que hoy no recibe por link (el gratis ya usa otro). */
+async function mensajeDeCurso(teacherId: string, classroomId: number): Promise<string> {
+  try {
+    const { porGrupo } = await lugaresDelDocente(teacherId)
+    return (porGrupo.get(classroomId) ?? 0) < alumnosMaximosPorCurso() ? CURSO_POR_LINK.alumnoSinLink : MENSAJE_CURSO_COMPLETO
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'mensajeDeCurso' })
+    return MENSAJE_CURSO_COMPLETO
+  }
+}
 
 /**
  * GET /api/classrooms/join?code=ABC234
@@ -128,8 +140,8 @@ export async function POST(req: Request) {
         nombre: displayName,
       })
       if (sinLugar) {
-        // B1: el curso del Aula (o del gratis) llegó a 35: "Este curso está completo".
-        const error = sinLugar === 'curso_completo' ? MENSAJE_CURSO_COMPLETO : MENSAJE_GRUPO_SIN_LUGAR
+        // B1 / EQB28.2: el curso llegó a 35, o el gratis ya usa su curso en otro (mensajeDeCurso).
+        const error = sinLugar === 'curso_completo' ? await mensajeDeCurso(String(classroom.teacher_id), Number(classroom.id)) : MENSAJE_GRUPO_SIN_LUGAR
         return NextResponse.json({ error, grupoSinLugar: true }, { status: 402 })
       }
 
@@ -191,7 +203,7 @@ export async function POST(req: Request) {
       nombre: nombreDelInvitado,
     })
     if (sinLugarInvitado) {
-      const error = sinLugarInvitado === 'curso_completo' ? MENSAJE_CURSO_COMPLETO : MENSAJE_GRUPO_SIN_LUGAR
+      const error = sinLugarInvitado === 'curso_completo' ? await mensajeDeCurso(String(classroom.teacher_id), Number(classroom.id)) : MENSAJE_GRUPO_SIN_LUGAR
       return NextResponse.json({ error, grupoSinLugar: true }, { status: 402 })
     }
 

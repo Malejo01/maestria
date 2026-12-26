@@ -75,6 +75,20 @@ export function esEmpiezaFlojo(correctas: number, calificadas: number): boolean 
   return calificadas >= 1 && calificadas < RESPUESTAS_PARA_FLOJO && correctas / calificadas < 0.5
 }
 
+/** EQB8.1 · Los temas en los que el alumno anda flojo («Flojo» y «Empieza flojo»), en el orden en que vienen. Es la regla de «Contarle cómo le fue» (ficha y planilla). */
+export function temasFlojosDe(temas: readonly Pick<TemaDeAlumno, 'tema' | 'correctas' | 'calificadas' | 'estado'>[]): string[] {
+  return temas.filter((t) => t.estado === 'flojo' || (t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas))).map((t) => t.tema)
+}
+
+/**
+ * EQB8.1b · Los temas flojos de UNA tarea (la planilla de la tarea). Distinta de la ficha: ahí un tema es «Flojo» con 5 o más respuestas
+ * y «Empieza flojo» con 1 o más; en una sola tarea un tema de una pregunta mal es azar, así que acá hacen falta al menos 2 respuestas
+ * calificadas con menos de la mitad bien, o que ya sea «Flojo» según `estadoDeTema` (5 o más y menos del 70 %).
+ */
+export function temasFlojosDeUnaTarea(temas: readonly Pick<TemaDeAlumno, 'tema' | 'correctas' | 'calificadas' | 'estado'>[]): string[] {
+  return temas.filter((t) => t.estado === 'flojo' || (t.calificadas >= 2 && t.correctas / t.calificadas < 0.5)).map((t) => t.tema)
+}
+
 /** Los temas para armarle una tarea: primero los «Flojo» (el peor arriba) y después los «Empieza flojo». Nombres sin repetir. */
 export function temasParaArmarle(temas: readonly Pick<TemaDeAlumno, 'tema' | 'correctas' | 'calificadas' | 'estado'>[]): string[] {
   const prop = (t: { correctas: number; calificadas: number }) => (t.calificadas > 0 ? t.correctas / t.calificadas : 0)
@@ -232,8 +246,9 @@ export function dominioPorTema(
  * para cada uno de sus temas. Los temas se juntan sin mirar mayúsculas ni tildes.
  * El origen (tareas distintas, prácticas, días) cuenta los intentos donde el
  * tema estuvo elegido, como antes. Devuelve las filas por alumno, para `armarTemas`.
+ * EQB8.1b · `sinRespaldo`: descarta los intentos viejos que no se pueden repartir por tema (cada tema recibiría el total del intento: no dice nada de ese tema).
  */
-export function temasDeIntentos(intentos: readonly IntentoParaTemas[]): Map<string, { tema: string; correctas: number; calificadas: number; origen: OrigenDelTema | null }[]> {
+export function temasDeIntentos(intentos: readonly IntentoParaTemas[], { sinRespaldo = false }: { sinRespaldo?: boolean } = {}): Map<string, { tema: string; correctas: number; calificadas: number; origen: OrigenDelTema | null }[]> {
   type Acum = { tema: string; correctas: number; calificadas: number; tareas: Set<number>; practicas: number; fechas: Set<string> }
   const porAlumno = new Map<string, Map<string, Acum>>()
 
@@ -241,7 +256,8 @@ export function temasDeIntentos(intentos: readonly IntentoParaTemas[]): Map<stri
     const unicos = temasUnicos(intento.temas)
     if (unicos.size === 0) continue
 
-    const { reparto } = repartirIntento(intento, unicos)
+    const { reparto, respaldo } = repartirIntento(intento, unicos)
+    if (sinRespaldo && respaldo) continue
 
     const delAlumno = porAlumno.get(intento.userId) ?? new Map<string, Acum>()
     porAlumno.set(intento.userId, delAlumno)

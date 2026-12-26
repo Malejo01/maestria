@@ -10,6 +10,9 @@ import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
+import { leerEnVivo } from '@/lib/en-vivo-server'
+import { resumenDeCasillas } from '@/lib/en-vivo'
+import { armarTemas, intentoDesdeFila, temasDeIntentos, temasFlojosDeUnaTarea } from '@/lib/alumnos-docente'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,8 +41,16 @@ interface FilaDeAlumnoEnTarea {
   mejor: string | number | null
   promedio: string | number | null
   ultimo: string | null
-  mejor_correctas: number | null
-  mejor_calificadas: number | null
+  por_corregir?: number
+}
+
+/** EQB3.2 · Un alumno con 0 intentos y estado `termino` en «En vivo» (no debería pasar: `termino` es tener intentos guardados) cae en «empezó»: no se lo manda a «sin empezar». */
+/** EQB3.2 · «Hecha» si entregó; «empezó» (respondidas de total) si «En vivo» ya lo vio adentro; si no, «sin empezar». */
+function estadoDelAlumno(intentos: number, fila: { estado: string; casillas: readonly { estado: string }[] } | undefined) {
+  if (intentos > 0) return { estado: 'hecha' as const, respondidas: null, total: null }
+  if (!fila || fila.estado === 'sin_empezar') return { estado: 'sin_empezar' as const, respondidas: null, total: null }
+  const { respondidas, total } = resumenDeCasillas(fila.casillas as Parameters<typeof resumenDeCasillas>[0])
+  return { estado: 'empezo' as const, respondidas, total: total > 0 ? total : null }
 }
 
 /**
@@ -61,7 +72,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     // LS489: la lista de alumnos con sus intentos no depende de la tarea (el grupo ya se comprobó en loadContext): se leen juntas.
     // Si la tarea no existe, se responde 404 igual que antes (la lectura de alumnos se descarta).
-    const [tareasLeidas, filasLeidas] = await Promise.allSettled([
+    const [tareasLeidas, filasLeidas, enVivoLeido, respuestasLeidas] = await Promise.allSettled([
       sql`
         SELECT a.id, q.title, q.subject_name,
                to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
@@ -74,18 +85,52 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       sql`
         SELECT m.id AS member_id, m.user_id, m.display_name, m.is_verified,
                COUNT(a.id)::int    AS intentos,
-               MAX(a.score)        AS mejor,
-               AVG(a.score)        AS promedio,
+               -- EQB36.1b: sin nada calificado, el 0 guardado no es una nota (el intento sí cuenta).
+               MAX(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0)) AS mejor,
+               AVG(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0)) AS promedio,
                MAX(a.completed_at) AS ultimo,
-               (SELECT b.correct_answers FROM quiz_attempts b WHERE b.user_id = m.user_id AND b.assignment_id = ${context.assignmentId} ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1) AS mejor_correctas,
-               (SELECT b.correct_answers + b.incorrect_answers FROM quiz_attempts b WHERE b.user_id = m.user_id AND b.assignment_id = ${context.assignmentId} ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1) AS mejor_calificadas
+               -- EQB39.2: con algo sin corregir, la nota es parcial.
+               COALESCE(SUM(a.ungraded_answers), 0)::int AS por_corregir
         FROM classroom_members m
         LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}
         WHERE m.classroom_id = ${context.classroomId} AND m.status = 'active'
         GROUP BY m.id, m.user_id, m.display_name, m.is_verified
         ORDER BY m.display_name
       ` as unknown as Promise<FilaDeAlumnoEnTarea[]>,
+      // EQB3.2: quién empezó y no terminó sale de lo mismo que lee «En vivo» (una lectura, sin tablas nuevas).
+      leerEnVivo(context.classroomId, context.assignmentId),
+      // EQB8.1: los temas de cada alumno en ESTA tarea, de todos juntos en una consulta (no una por alumno). Mismo cálculo que la ficha (`leerTemas`), acotado a la tarea.
+      sql`
+        SELECT att.id, att.user_id, att.assignment_id, att.topics,
+               att.correct_answers, att.total_questions, att.ungraded_answers,
+               to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
+               (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
+                  FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n
+                          FROM quiz_answers q WHERE q.quiz_attempt_id = att.id
+                         GROUP BY q.topic_name, q.is_correct) g) AS respuestas
+        FROM quiz_attempts att
+        WHERE att.assignment_id = ${context.assignmentId}
+          AND att.classroom_id = ${context.classroomId}
+          -- Solo el mejor intento de cada alumno, el mismo que da la nota.
+          AND att.id = (SELECT b.id FROM quiz_attempts b WHERE b.user_id = att.user_id AND b.assignment_id = att.assignment_id ORDER BY (b.total_questions > COALESCE(b.ungraded_answers, 0)) DESC, b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1)
+      ` as unknown as Promise<Record<string, unknown>[]>,
     ])
+    // Sin esa lectura (falla): sin temas, y el mensaje queda como antes.
+    let flojosPorAlumno = new Map<string, string[]>()
+    if (respuestasLeidas.status === 'fulfilled') {
+      try {
+        const porAlumno = temasDeIntentos(respuestasLeidas.value.map(intentoDesdeFila), { sinRespaldo: true })
+        flojosPorAlumno = new Map([...porAlumno].map(([userId, temas]) => [userId, temasFlojosDeUnaTarea(armarTemas(temas))]))
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'temas-flojos' })
+      }
+    } else captureRouteFailure(respuestasLeidas.reason, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'temas-flojos' })
+    // Sin «En vivo» (sin la 060, o falla): quien no entregó queda «sin empezar», como antes.
+    const enVivo = enVivoLeido.status === 'fulfilled' ? enVivoLeido.value : null
+    if (enVivoLeido.status === 'rejected') captureRouteFailure(enVivoLeido.reason, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'en-vivo' })
+    // Sin la 060 (`conProgreso` en falso) o sin lectura, «empezó» no se puede saber: la planilla no ofrece ese estado.
+    const estadoDisponible = Boolean(enVivo?.conProgreso)
+    const enVivoPorAlumno = new Map((enVivo?.alumnos ?? []).map((a) => [a.userId, a]))
 
     // LS489b: la tarea manda. Si no existe, 404 aunque la lectura de alumnos haya fallado; si existe, una falla de cualquiera de las dos es la de siempre.
     if (tareasLeidas.status === 'rejected') throw tareasLeidas.reason
@@ -102,17 +147,22 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const numero = (v: string | number | null) => (v === null ? null : Number(v))
     // AT3: en una tarea de todo el grupo también falta quien fue invitado y todavía no entró. En las de
     // destinatarios (052) o individuales siguen faltando sólo ellos. Si la lectura falla, la lista es la de antes.
-    const invitados = esDelGrupo(destinatario) ? await invitadosSinEntrarDelGrupo(teacher.id, context.classroomId).catch((error) => {
-        captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'invitados' })
-        return []
-      }) : []
+    // EQB1.2b: en una individual o de destinatarios, los invitados que faltan son los suyos (los mismos que ya lee la docente del grupo, filtrados por la tarea).
+    const pendientes = await invitadosSinEntrarDelGrupo(teacher.id, context.classroomId).catch((error) => {
+      captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'invitados' })
+      return []
+    })
+    const suyos = new Set<number>([...(destinatario.soloInvitacionId !== null ? [Number(destinatario.soloInvitacionId)] : []), ...(destinatario.lista?.invitacionIds ?? [])])
+    const invitados = esDelGrupo(destinatario) ? pendientes : pendientes.filter((i) => suyos.has(i.id))
 
     return NextResponse.json({
       tarea: { id: Number(tarea.id), titulo: tarea.title, materia: tarea.subject_name?.trim() || null },
       invitados,
+      estadoDisponible,
       alumnos: filas
         .filter((f) => visibleParaAlumno(destinatario, f.user_id))
         .map((f) => ({
+          ...estadoDelAlumno(Number(f.intentos), enVivoPorAlumno.get(f.user_id)),
           memberId: Number(f.member_id),
           userId: f.user_id,
           nombre: f.display_name,
@@ -121,8 +171,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           mejor: numero(f.mejor),
           promedio: numero(f.promedio),
           ultimo: f.ultimo,
-          // BM2b: los aciertos del mejor intento (para «Contarle cómo le fue»); null si no hay ninguno calificado.
-          aciertos: f.mejor_calificadas !== null && Number(f.mejor_calificadas) > 0 ? { correctas: Number(f.mejor_correctas ?? 0), total: Number(f.mejor_calificadas) } : null,
+          ...(Number(f.por_corregir) > 0 ? { porCorregir: Number(f.por_corregir) } : {}),
+          // EQB8.1: los temas flojos de este alumno en la tarea (vacío si no hay datos de tema).
+          temasFlojos: flojosPorAlumno.get(f.user_id) ?? [],
         })),
     })
   } catch (error) {

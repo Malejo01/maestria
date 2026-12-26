@@ -51,7 +51,7 @@ describe('pasos de la demo (AN2)', () => {
     for (const p of pasos) expect(p.texto).not.toMatch(/gastar/i)
   })
 
-  it('AT4 · después de «Ver cómo van» hay un paso con la fila de preguntas de cada alumno', () => {
+  it('AT4 · después de «Ver quién la hizo» hay un paso con la fila de preguntas de cada alumno', () => {
     const i = pasos.findIndex((p) => p.objetivo === 'grupo-quienes')
     expect(pasos[i].tocarAlSeguir).toBe(true)
     expect(pasos[i + 1].objetivo).toBe('grupo-preguntas')

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MisMaterias } from './mis-materias'
-import { MIS_MATERIAS } from '@/lib/textos'
+import { CARGA_FALLIDA, MIS_MATERIAS, MIS_MATERIAS_ARMAR } from '@/lib/textos'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherProgram } from '@/lib/types'
 
@@ -18,7 +18,14 @@ import type { TeacherProgram } from '@/lib/types'
 vi.mock('@/components/teacher-subject-wizard', () => ({ TeacherSubjectWizard: () => null }))
 vi.mock('@/components/teacher-onboarding-modal', () => ({ TeacherOnboardingModal: () => null }))
 vi.mock('@/components/docente/subir-programa', () => ({ SubirPrograma: () => null }))
-vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
+vi.mock('@/components/subject-content', () => ({
+  SubjectContent: ({ alRevisar }: { alRevisar?: (abierta: boolean) => void }) => (
+    <>
+      <button onClick={() => alRevisar?.(true)}>abrir revisión</button>
+      <button onClick={() => alRevisar?.(false)}>cerrar revisión</button>
+    </>
+  ),
+}))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
@@ -218,12 +225,12 @@ describe('Mis materias — la tarjeta es un botón (AF3)', () => {
 describe('Mis materias — «Sin programa» (AE3, que AF3 no rompe)', () => {
   const pendiente = programa(3, 'Otra Materia de Prueba', { units: [] })
 
-  it('una materia sin unidades muestra «Sin programa», su explicación y «Subir programa»; no ofrece «Crear cuestionario»', () => {
+  it('una materia sin unidades muestra «Sin programa», su explicación y «Subir programa»; no ofrece «Crear tarea»', () => {
     dibujar(armarPanel({ teacherPrograms: [pendiente] }))
     expect(screen.getByText(MIS_MATERIAS.sinPrograma)).toBeTruthy()
     expect(screen.getByText(MIS_MATERIAS.sinProgramaExplicacion)).toBeTruthy()
     expect(screen.getByRole('button', { name: MIS_MATERIAS.subirPrograma })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Crear cuestionario' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Crear tarea' })).toBeNull()
   })
 
   it('el botón del detalle apunta a la explicación con aria-describedby', () => {
@@ -241,10 +248,10 @@ describe('Mis materias — «Sin programa» (AE3, que AF3 no rompe)', () => {
     expect(panel.setShowDetailDialog).not.toHaveBeenCalled()
   })
 
-  it('una materia con programa NO dice «Sin programa» y sí ofrece «Crear cuestionario»', () => {
+  it('una materia con programa NO dice «Sin programa» y sí ofrece «Crear tarea»', () => {
     dibujar(armarPanel({ teacherPrograms: [programa(1, 'Física de Prueba')] }))
     expect(screen.queryByText(MIS_MATERIAS.sinPrograma)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Crear cuestionario' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeTruthy()
   })
 })
 
@@ -368,9 +375,58 @@ describe('CE6 · si falla la carga de materias, es un error y no un vacío', () 
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(reintentar).toHaveBeenCalledTimes(1)
   })
+  it('EQB9.4 · Materias y Armar muestran un solo mensaje de error, y Armar no pide «Elegí una materia»', () => {
+    for (const teacherSection of ['materias', 'crear']) {
+      dibujar(armarPanel({ teacherSection, teacherPrograms: [], materiasLeidas: true, materiasConError: true }))
+      expect(screen.getAllByText('No pudimos cargar tus materias.')).toHaveLength(1)
+      expect(screen.getByText(CARGA_FALLIDA.sinDetalle)).toBeTruthy()
+      expect(screen.getAllByRole('button', { name: 'Reintentar' })).toHaveLength(1)
+      expect(document.body.textContent).not.toMatch(/No pudimos leer tus materias|falló la consulta/)
+      expect(screen.queryByText(MIS_MATERIAS_ARMAR.elegiUnaMateria)).toBeNull()
+      cleanup()
+    }
+  })
   it('sin error y sin materias sigue el vacío de siempre', () => {
     dibujar(armarPanel({ teacherPrograms: [], materiasLeidas: true, materiasConError: false }))
     expect(screen.getByText(MIS_MATERIAS.vacio.titulo)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+})
+
+describe('EQB6.3 · estructura y nombres (H05, H10)', () => {
+  it('H10 · «Filtros» lleva aria-expanded y aria-controls apunta al panel solo cuando existe', () => {
+    dibujar(armarPanel())
+    const cerrado = screen.getByRole('button', { name: MIS_MATERIAS.filtros })
+    expect(cerrado.getAttribute('aria-expanded')).toBe('false')
+    expect(cerrado.hasAttribute('aria-controls')).toBe(false)
+    cleanup()
+    dibujar(armarPanel({ showFilters: true }))
+    const abierto = screen.getByRole('button', { name: MIS_MATERIAS.filtros })
+    expect(abierto.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById(abierto.getAttribute('aria-controls') as string)).not.toBeNull()
+  })
+
+  it('H05 · Armar tiene un único h1: «Armar la tarea» con la materia elegida, y el selector sin ella', () => {
+    dibujar(armarPanel({ teacherSection: 'crear', selectedSubject: 'Física de Prueba' }))
+    const h1 = screen.getAllByRole('heading', { level: 1 })
+    expect(h1).toHaveLength(1)
+    expect(h1[0].textContent).toBe('Armar la tarea')
+    cleanup()
+    dibujar(armarPanel({ teacherSection: 'crear' }))
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+})
+
+describe('EQB15.2 · el encabezado de Armar y la revisión', () => {
+  it('con la revisión abierta no se dibuja «Elegí los temas» ni «Cambiar materia»; al cerrarla vuelve', () => {
+    const elegida = programa(1, 'Física de Prueba')
+    dibujar(armarPanel({ teacherSection: 'crear', selectedSubject: { id: 'teacher-1', name: 'Física de Prueba', units: elegida.units }, activeTeacherProgram: elegida }))
+    expect(screen.getByRole('button', { name: MIS_MATERIAS_ARMAR.cambiarMateria })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'abrir revisión' }))
+    expect(screen.queryByRole('button', { name: MIS_MATERIAS_ARMAR.cambiarMateria })).toBeNull()
+    expect(screen.queryByText(MIS_MATERIAS_ARMAR.elegiLosTemas)).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('sr-only')
+    fireEvent.click(screen.getByRole('button', { name: 'cerrar revisión' }))
+    expect(screen.getByRole('button', { name: MIS_MATERIAS_ARMAR.cambiarMateria })).toBeTruthy()
   })
 })

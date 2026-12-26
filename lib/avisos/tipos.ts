@@ -121,6 +121,8 @@ export interface RespuestaDeAvisos {
 export interface Lectura {
   vistoEl: string | null
   puedeMarcar: boolean
+  /** EQB24.2 · Cuándo se creó la cuenta (`users.created_at`), leído junto con lo anterior. */
+  cuentaDesde?: string | null
 }
 
 export function esNoLeido(fecha: string, lectura: Lectura): boolean {

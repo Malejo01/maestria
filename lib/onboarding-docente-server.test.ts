@@ -54,3 +54,19 @@ describe('«Tus primeros pasos» · el alumno invitado cuenta para el paso 2 (AM
     expect((await leerOnboardingDocente('doc')).hechos.alumno).toBe(false)
   })
 })
+
+describe('EQB29.2 · el curso creado tilda el paso 2 solo en modalidad curso', () => {
+  it.each([
+    ['curso', true],
+    ['particular', false],
+  ])('%s con un curso vacío', async (modalidad, hecho) => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('AS modalidad')) return [{ modalidad }]
+      if (q.includes('FROM classrooms c')) return [{ id: 1, alumnos: 0, invitados: 0, tareas_mandadas: 0, intentos: 0 }]
+      if (q.includes('FROM teacher_quizzes q')) return [{ total: 0 }]
+      return []
+    })
+    expect((await leerOnboardingDocente('doc')).hechos.alumno).toBe(hecho)
+  })
+})

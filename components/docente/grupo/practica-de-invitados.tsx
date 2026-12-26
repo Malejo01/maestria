@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 import { pedirJson } from '@/lib/pedir-json'
 import { Boton } from '@/components/sistema/boton'
-import { GUARDADO_DEL_RESULTADO, PRACTICA_SIN_CUENTA } from '@/lib/textos'
+import { GUARDADO_DEL_RESULTADO, PRACTICA_SIN_CUENTA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 const T = PRACTICA_SIN_CUENTA.docente
@@ -14,12 +14,23 @@ const T = PRACTICA_SIN_CUENTA.docente
  * chica al pie, prendida por defecto. Sin la migración 055 no se dibuja nada y
  * la práctica de invitados sigue prendida (la válvula está en el servidor).
  */
-export function PracticaDeInvitados({ grupoId }: { grupoId: number }) {
+export function PracticaDeInvitados({
+  grupoId,
+  particular = false,
+  vocabulario: v = vocabularioDe(null),
+}: {
+  grupoId: number
+  particular?: boolean
+  /** EQB18.3 · En curso, «curso» donde el resto dice «grupo». */
+  vocabulario?: Vocabulario
+}) {
   const [estado, setEstado] = useState<{ disponible: boolean; activa: boolean } | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // LS336b: la lectura falló (distinto de «no está disponible»): se avisa y se puede reintentar.
   const [falloLaLectura, setFalloLaLectura] = useState(false)
+
+  const titulo = particular ? T.tituloParticular : T.titulo
 
   const leer = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<{ disponible: boolean; activa: boolean }>(`/api/teacher/classrooms/${grupoId}/practica-invitados`)
@@ -48,10 +59,10 @@ export function PracticaDeInvitados({ grupoId }: { grupoId: number }) {
     return (
       <section aria-labelledby="practica-invitados" className="flex flex-col gap-2 border-t border-borde pt-4">
         <h2 id="practica-invitados" className="cuerpo-s font-bold text-texto-suave">
-          {T.titulo}
+          {titulo}
         </h2>
         <div role="alert" className="nota flex flex-wrap items-center gap-2 text-texto">
-          <span>{T.noSePudoLeer}</span>
+          <span>{particular ? T.noSePudoLeerParticular : v(T.noSePudoLeer)}</span>
           <Boton variante="secundario" onClick={() => void leer()}>
             {GUARDADO_DEL_RESULTADO.reintentar}
           </Boton>
@@ -64,7 +75,7 @@ export function PracticaDeInvitados({ grupoId }: { grupoId: number }) {
   return (
     <section aria-labelledby="practica-invitados" className="flex flex-col gap-2 border-t border-borde pt-4">
       <h2 id="practica-invitados" className="cuerpo-s font-bold text-texto-suave">
-        {T.titulo}
+        {titulo}
       </h2>
       <label htmlFor="practica-invitados-casilla" className="flex min-h-11 cursor-pointer items-start gap-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-foco">
         <input
@@ -78,9 +89,9 @@ export function PracticaDeInvitados({ grupoId }: { grupoId: number }) {
           className="mt-1 size-5 shrink-0 accent-accion"
         />
         <span className="flex flex-col gap-1">
-          <span className="cuerpo-s text-texto">{T.etiqueta}</span>
+          <span className="cuerpo-s text-texto">{particular ? T.etiquetaParticular : T.etiqueta}</span>
           <span id="practica-invitados-detalle" className="nota text-texto-suave">
-            {estado.activa ? T.activada : T.desactivada} {T.detalle}
+            {estado.activa ? T.detalle : particular ? T.desactivadaParticular : v(T.desactivada)}
           </span>
         </span>
       </label>

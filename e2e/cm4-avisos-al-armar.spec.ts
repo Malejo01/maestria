@@ -60,10 +60,10 @@ for (const ancho of [1280, 390]) {
       await entrarConId(page, DOCENTE_ID)
       await page.goto('/teacher?seccion=tareas&armar=1')
       await page.getByRole('button', { name: /Unidad 1/ }).first().click()
-      await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+      await page.getByRole('button', { name: /^Generar la tarea/ }).click()
       await elegirYGenerar(page, 5)
 
-      await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByRole('heading', { name: 'Revisá y aprobá (5)' })).toBeVisible({ timeout: 60_000 })
       const avisos = page.locator('[data-aviso-de-clave]')
       await expect(avisos).toHaveCount(1)
       await expect(avisos.first()).toContainText(AVISOS_DE_CLAVE.reglas.sesgo_de_longitud)

@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { emailDeUsuario, puedeImprimirYMoodle } from '@/lib/planes-server'
+import { ArrowLeft } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { emailDeUsuario, resumenDelPlan } from '@/lib/planes-server'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
-import { PLANES_GRATIS, TITULOS as TIT } from '@/lib/textos'
+import { INFORME_IMPRESO, PLANES_GRATIS, TITULOS as TIT, vocabularioDe } from '@/lib/textos'
 import { InformeParaImprimir } from '@/components/docente/grupo/informe-para-imprimir'
 import { grupoDelDocente } from '@/lib/grupo-del-docente-server'
 import { etiquetaDeMateriaDe } from '@/lib/etiqueta-materia-server'
@@ -23,9 +25,19 @@ export default async function ImprimirInformeDelGrupo({ params }: { params: Prom
   if (!grupo) notFound()
   // B1: el informe para imprimir viene con un plan pago (no en el gratis).
   const teacherId = String(grupo.teacher_id)
-  if (!(await puedeImprimirYMoodle(teacherId, await emailDeUsuario(teacherId)))) {
+  // EQB20.1: el resumen trae el permiso y la modalidad en la misma lectura.
+  const plan = await resumenDelPlan(teacherId, await emailDeUsuario(teacherId))
+  if (!plan.permiteImprimirYMoodle) {
     return (
       <div className="mx-auto max-w-md space-y-4 p-6 text-center">
+        {/* EQB39.3 · El mismo «Volver» de la hoja con plan: sin él no hay salida (en (focus) no hay barra). */}
+        <div className="text-left">
+          <Link href={`/teacher/grupos/${grupo.id}`} className="nota inline-flex min-h-11 items-center gap-1 text-texto-suave hover:text-texto">
+            <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />{' '}
+            {plan.modalidad === 'particular' ? INFORME_IMPRESO.volverParticular : vocabularioDe(plan.modalidad)(INFORME_IMPRESO.volver)}
+          </Link>
+        </div>
+        <h1 className="titulo-m text-texto">{INFORME_IMPRESO.boton}</h1>
         <p className="cuerpo text-texto">{MENSAJE_CON_UN_PLAN}</p>
         <Link href="/precios" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline">
           {PLANES_GRATIS.irAPrecios}
@@ -36,5 +48,5 @@ export default async function ImprimirInformeDelGrupo({ params }: { params: Prom
   const materia = await etiquetaDeMateriaDe(grupo.teacher_id, Number(grupo.teacher_program_id), grupo.subject_name).catch(
     () => grupo.subject_name,
   )
-  return <InformeParaImprimir grupoId={Number(grupo.id)} nombre={grupo.name} materia={materia} />
+  return <InformeParaImprimir grupoId={Number(grupo.id)} nombre={grupo.name} materia={materia} modalidad={plan.modalidad} />
 }

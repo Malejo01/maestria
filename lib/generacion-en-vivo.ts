@@ -139,7 +139,9 @@ function reducirEvento(estado: EstadoEnVivo, evento: EventoDeGeneracion): Estado
         ...estado,
         huecos,
         total: huecos ? estado.total : Math.max(estado.total, indice + 1),
-        preguntas: [...estado.preguntas, { id: evento.id, indice, pregunta: evento.pregunta, ...(evento.sinVerificar ? { sinVerificar: true } : {}) }].sort(porIndice),
+        // EQB15.1c · «Pedir las que faltan» vuelve a numerar desde q1: la pregunta toma el id del evento (único) para no repetir
+        // el de una que ya estaba (las aprobaciones y la corrección por `questionId` dependen de que no se repita).
+        preguntas: [...estado.preguntas, { id: evento.id, indice, pregunta: huecos ? { ...evento.pregunta, id: evento.id } : evento.pregunta, ...(evento.sinVerificar ? { sinVerificar: true } : {}) }].sort(porIndice),
       }
     }
     case 'aviso':

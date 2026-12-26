@@ -70,7 +70,7 @@ describe('el reporte del 10/08, como se muestra hoy', () => {
     expect(numeros.excludedShortAnswers).toBe(12)
     expect(numeros.students).toBe(2)
     expect(r.units.find((u) => u.unit === 'Geometría y Medida')!.programLink.rationale).toBe(
-      'Cónicas y geometría analítica no forman parte del programa de la carrera. No se va a dictar.',
+      'Cónicas y geometría analítica no forman parte del temario de la materia. No se va a dictar.',
     )
   })
 

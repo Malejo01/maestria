@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MARGEN_LATERAL_DEL_REPORTE, MARGEN_LATERAL_EN_CELULAR, POSICION_DEL_REPORTE, RESERVA_DEL_REPORTE } from './reserva-del-reporte'
+import { MARGEN_LATERAL_DEL_REPORTE, MARGEN_LATERAL_EN_CELULAR, DERECHA_DEL_REPORTE, MARGEN_LATERAL_DEL_REPORTE_CELULAR, POSICION_DEL_REPORTE, RESERVA_DEL_REPORTE } from './reserva-del-reporte'
 
 const rem = (clase: string, delante: RegExp) => Number(clase.match(delante)![1])
 const BOTON = { celular: 2.75, escritorio: 3 }
@@ -41,5 +41,14 @@ describe('COM9b · el texto no pasa por debajo del botón en un celular (390 px)
     const total = Number(MARGEN_LATERAL_EN_CELULAR.match(/pr-\[([\d.]+)rem\]/)![1])
     expect(total).toBeGreaterThanOrEqual(derecha + BOTON.celular + aire - margenDelContenido)
     expect(MARGEN_LATERAL_EN_CELULAR).toContain('sm:pr-0')
+  })
+})
+
+describe('EQB9.9 · el margen lateral en el celular deja pasar el botón', () => {
+  it('cubre separación + ancho + aire, menos el px-4 del contenido', () => {
+    const derecha = Number(DERECHA_DEL_REPORTE.celular.match(/right-(\d+)/)![1]) / 4 // right-4 → 1rem
+    const hace = Number(MARGEN_LATERAL_DEL_REPORTE_CELULAR.match(/^pr-(\d+)/)![1]) / 4 // pr-11 → 2.75rem
+    expect(hace).toBeGreaterThanOrEqual(derecha + BOTON.celular + 0.5 - 1)
+    expect(MARGEN_LATERAL_DEL_REPORTE_CELULAR).toContain('sm:pr-0')
   })
 })

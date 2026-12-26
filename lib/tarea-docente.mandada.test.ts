@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lineaMandada, mandadasDesdeFilas, tareaDesdeFila, yaMandadaAlGrupo, type MandadaA } from './tarea-docente'
+import { lineaMandada, mandadasDesdeFilas, tareaDesdeFila, yaMandadaAlGrupo, yaSeMando, type MandadaA } from './tarea-docente'
 
 const grupo = (id: number, nombre: string, alumnos: number | null = null, hasta: string | null = null, desde: string | null = null): MandadaA => ({ classroomId: id, grupo: nombre, hasta, alumnos, desde })
 
@@ -58,5 +58,88 @@ describe('CG6 · mandadasDesdeFilas y tareaDesdeFila', () => {
     expect(yaMandadaAlGrupo(l, 6)).toBeNull()
     expect(yaMandadaAlGrupo(undefined, 5)).toBeNull()
     expect(yaMandadaAlGrupo(l, null)).toBeNull()
+  })
+})
+
+describe('EQB1.3 · «Mandada a Lucía» en la materia de una docente particular', () => {
+  const oculto = (total: number, nombres: string[]): MandadaA => ({ ...grupo(7, 'EQB Historia 3.º año'), oculto: true, total, nombres })
+  it('1 y 2 destinatarios: los nombra', () => {
+    expect(lineaMandada([oculto(1, ['Lucía'])])).toBe('Mandada a Lucía')
+    expect(lineaMandada([oculto(2, ['Lucía', 'Tomás'])])).toBe('Mandada a Lucía y Tomás')
+  })
+  it('dos «Ana» son dos: no se juntan por nombre', () => {
+    expect(lineaMandada([oculto(2, ['Ana', 'Ana'])])).toBe('Mandada a Ana y Ana')
+  })
+  it('3 o más: el total exacto de la base, no los nombres que llegaron', () => {
+    expect(lineaMandada([oculto(3, ['Ana', 'Lucía'])])).toBe('Mandada a 3 alumnos')
+    expect(lineaMandada([oculto(24, ['Ana', 'Lucía'])])).toBe('Mandada a 24 alumnos')
+  })
+  it('un «para varios» de 10 dice 10 alumnos', () => {
+    expect(lineaMandada([{ ...oculto(10, ['Ana', 'Beto']), alumnos: 10 }])).toBe('Mandada a 10 alumnos')
+  })
+  it('si los nombres no alcanzan para el total, cuenta', () => {
+    expect(lineaMandada([oculto(2, ['Ana'])])).toBe('Mandada a 2 alumnos')
+  })
+  it('sin la marca de oculto (curso, ambas, sin dato) queda el nombre del grupo, como antes', () => {
+    expect(lineaMandada([grupo(7, 'Física')])).toBe('Mandada a Física')
+    expect(lineaMandada([grupo(1, '3.º B', 1)])).toBe('Mandada a 1 alumno')
+  })
+  it('suma un curso y la materia particular, y programada sigue diciendo cuándo', () => {
+    expect(lineaMandada([grupo(1, '3.º B'), oculto(1, ['Lucía'])])).toBe('Mandada a 3.º B y a Lucía')
+    const ahora = new Date('2026-12-20T12:00:00Z')
+    expect(lineaMandada([{ ...oculto(1, ['Lucía']), desde: '2026-12-21T11:00:00.000Z' }], ahora)).toBe('Programada para el 21/12/26, 08:00, en Lucía')
+  })
+  describe('mandadasDesdeFilas', () => {
+    const fila = { teacher_quiz_id: 1, classroom_id: 7, name: 'eqb física', subject_name: 'EQB Física', individual: false, para_varios: false, total: 24, nombres: ['Ana', 'Ana'] }
+    it('particular y grupo llamado como la materia (sin tildes ni mayúsculas): oculto, con total y nombres', () => {
+      expect(mandadasDesdeFilas([fila], true).get(1)).toEqual([{ classroomId: 7, grupo: 'eqb física', hasta: null, desde: null, alumnos: null, oculto: true, total: 24, nombres: ['Ana', 'Ana'] }])
+    })
+    it('docente que no es particular, o grupo con otro nombre: no se marca', () => {
+      expect(mandadasDesdeFilas([fila], false).get(1)![0]).not.toHaveProperty('oculto')
+      expect(mandadasDesdeFilas([{ ...fila, name: '3.º B' }], true).get(1)![0]).not.toHaveProperty('oculto')
+    })
+  })
+})
+
+describe('EQB4.3 · yaSeMando', () => {
+  it('con datos sí; vacío o indefinido no', () => {
+    expect(yaSeMando([{ classroomId: 1, grupo: 'A', hasta: null, alumnos: null, desde: null }])).toBe(true)
+    expect(yaSeMando([])).toBe(false)
+    expect(yaSeMando(undefined)).toBe(false)
+  })
+})
+
+describe('EQB38.1 · a alumnos que ya no están no se les cuenta como «1 alumno»', () => {
+  const fila = (extra: Record<string, unknown>) => ({ teacher_quiz_id: 1, classroom_id: 10, name: 'A', due_at: null, individual: false, para_varios: true, destinatarios: 1, ...extra })
+  const linea = (filas: Record<string, unknown>[], ahora?: Date) => lineaMandada(tareaDesdeFila({ id: 1, mandadas: mandadasDesdeFilas(filas).get(1) }).mandadas, ahora)
+
+  it('uno y varios', () => {
+    expect(linea([fila({ sin_nadie: true })])).toBe('Mandada a un alumno que ya no está')
+    expect(linea([fila({ individual: true, para_varios: false, destinatarios: 0, sin_nadie: true })])).toBe('Mandada a un alumno que ya no está')
+    expect(linea([fila({ destinatarios: 2, sin_nadie: true })])).toBe('Mandada a 2 alumnos que ya no están')
+    expect(linea([fila({ sin_nadie: false })])).toBe('Mandada a 1 alumno')
+  })
+  it('programada', () => {
+    const ahora = new Date('2026-12-20T12:00:00Z')
+    expect(linea([fila({ sin_nadie: true, opens_at: '2026-12-21T11:00:00.000Z' })], ahora)).toBe('Programada para el 21/12/26, 08:00, para un alumno que ya no está')
+  })
+  it('junto con un grupo', () => {
+    expect(linea([fila({ classroom_id: 11, name: 'B', para_varios: false, destinatarios: 0 }), fila({ sin_nadie: true })])).toBe('Mandada a B y a un alumno que ya no está')
+  })
+  it('a un grupo entero vacío no se le agrega', () => {
+    expect(linea([fila({ para_varios: false, destinatarios: 0, sin_nadie: true })])).toBe('Mandada a A')
+  })
+})
+
+describe('EQB38.2 · «Mandada a N alumnos» no cuenta a los que ya no están', () => {
+  const fila = (extra: Record<string, unknown>) => ({ teacher_quiz_id: 1, classroom_id: 10, name: 'A', due_at: null, individual: false, para_varios: true, destinatarios: 3, ...extra })
+  const linea = (f: Record<string, unknown>) => lineaMandada(mandadasDesdeFilas([f]).get(1))
+
+  it('con algunos quitados, los activos y las invitaciones', () => {
+    expect(linea(fila({ destinatarios_activos: 2, sin_nadie: false }))).toBe('Mandada a 2 alumnos')
+    expect(linea(fila({ destinatarios_activos: 1, sin_nadie: false }))).toBe('Mandada a 1 alumno')
+  })
+  it('con todos quitados, cuántos eran', () => {
+    expect(linea(fila({ destinatarios_activos: 0, sin_nadie: true }))).toBe('Mandada a 3 alumnos que ya no están')
   })
 })

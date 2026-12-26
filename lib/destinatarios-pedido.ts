@@ -1,4 +1,4 @@
-import { MANDAR_A_ALUMNOS, REVISA_Y_APROBA } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, REVISA_Y_APROBA, TAREA_PARA_VARIOS } from '@/lib/textos'
 import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
 import type { AlumnoDestinatario, MotivoSinTarea } from '@/lib/destinatarios-server'
 
@@ -47,8 +47,16 @@ export function leerDestinatariosDelPedido(valor: unknown): LecturaDeDestinatari
 
 const E = MANDAR_A_ALUMNOS.errores
 
-/** Qué responde la ruta cuando `crearTareaParaAlumnos` no la creó. */
-export function respuestaDelMotivo(motivo: MotivoSinTarea): { status: number; error: string; codigo?: string } {
+/**
+ * Qué responde la ruta cuando `crearTareaParaAlumnos` no la creó. `codigo` es estable (EQB18.1): es el motivo, salvo
+ * «sin aprobar», que ya tenía el suyo. La pantalla decide por él y no por el texto.
+ */
+export function respuestaDelMotivo(motivo: MotivoSinTarea): { status: number; error: string; codigo: string } {
+  if (motivo === 'sinAprobar') return { status: 409, error: REVISA_Y_APROBA.noSeManda, codigo: CODIGO_SIN_APROBAR }
+  return { ...estadoYTexto(motivo), codigo: motivo }
+}
+
+function estadoYTexto(motivo: Exclude<MotivoSinTarea, 'sinAprobar'>): { status: number; error: string } {
   switch (motivo) {
     case 'sinAlumnos':
       return { status: 400, error: E.sinDestinatarios }
@@ -60,6 +68,8 @@ export function respuestaDelMotivo(motivo: MotivoSinTarea): { status: number; er
       return { status: 400, error: E.sinPrograma }
     case 'yaAsignada':
       return { status: 409, error: E.yaAsignada }
+    case 'yaCerro':
+      return { status: 409, error: E.yaCerro }
     case 'sin052':
       return { status: 409, error: E.sinActualizar }
     case 'grupoAjeno':
@@ -70,9 +80,23 @@ export function respuestaDelMotivo(motivo: MotivoSinTarea): { status: number; er
       return { status: 400, error: E.otraMateria }
     case 'borrador':
       return { status: 409, error: E.otro }
-    case 'sinAprobar':
-      return { status: 409, error: REVISA_Y_APROBA.noSeManda, codigo: CODIGO_SIN_APROBAR }
     case 'sinChequeo':
       return { status: 500, error: E.otro }
   }
+}
+
+/** Los rechazos que dicen «grupo» y tienen su versión para la docente particular (decisión 20). */
+const PARA_LA_PARTICULAR = [
+  { codigo: 'yaAsignada', texto: E.yaAsignada, particular: E.yaAsignadaParticular },
+  { codigo: 'alumnoAjeno', texto: E.alumnoAjeno, particular: E.alumnoAjenoParticular },
+  { codigo: 'yaCerro', texto: E.yaCerro, particular: E.yaCerroParticular },
+  // Los dos de mandar a todo el grupo (los responde la ruta, no `crearTareaParaAlumnos`).
+  { codigo: 'yaMandada', texto: TAREA_PARA_VARIOS.yaMandada, particular: TAREA_PARA_VARIOS.yaMandadaParticular },
+  { codigo: 'yaIndividual', texto: TAREA_PARA_VARIOS.diagnosticoIndividual, particular: TAREA_PARA_VARIOS.diagnosticoIndividualParticular },
+]
+
+/** El error del servidor en palabras de la particular. Se elige por `codigo`; sin código (servidor viejo), por el texto. */
+export function errorParaLaParticular(error: string, codigo?: string | null): string {
+  const variante = PARA_LA_PARTICULAR.find((v) => (codigo ? v.codigo === codigo : v.texto === error))
+  return variante?.particular ?? error
 }

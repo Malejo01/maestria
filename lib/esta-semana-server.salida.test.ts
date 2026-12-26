@@ -71,6 +71,7 @@ describe('LS314 · leerEstaSemana: la salida', () => {
       temas: ['Fracciones'],
       codigo: 'ABC234',
       hasta: null,
+      desde: null,
       alumnos: [{ nombre: 'Ana' }, { nombre: 'Beto' }],
     })
     expect(r.paraCorregir).toBe(3)
@@ -122,5 +123,25 @@ describe('LS314 · P6: una sola lectura de miembros, y la cola junta', () => {
     expect(m.invitados).toHaveBeenCalledTimes(1)
     soltar.forEach((s) => s())
     expect((await pedido).paraCorregir).toBe(1)
+  })
+})
+
+describe('EQB7.1 · los invitados de los cursos se piden junto con las tareas, con la misma salida', () => {
+  it('piden los invitados antes de que vuelva la lectura de tareas del curso, y la salida es la misma', async () => {
+    const referencia = await leerEstaSemana('docente')
+    m.invitados.mockClear()
+    let soltar: () => void = () => {}
+    const colgada = new Promise<void>((r) => { soltar = r })
+    m.sql.mockImplementation((async (strings: TemplateStringsArray) => {
+      const t = strings.join('?').replace(/\s+/g, ' ')
+      // La lectura de tareas de los cursos (la única con `ANY(` sobre classroom_id y `c.join_code`) queda colgada.
+      if (t.includes('a.classroom_id = ANY(')) await colgada
+      return baseDeDatos(t)
+    }) as never)
+    const pedido = leerEstaSemana('docente')
+    await new Promise((r) => setTimeout(r, 30))
+    expect(m.invitados).toHaveBeenCalledTimes(1)
+    soltar()
+    expect(await pedido).toEqual(referencia)
   })
 })

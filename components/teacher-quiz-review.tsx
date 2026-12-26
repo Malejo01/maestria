@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/dialog'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { useToast } from '@/hooks/use-toast'
+import { useAprobadasLocales } from '@/hooks/use-borrador-local'
 import { cn } from '@/lib/utils'
 import { stableStringify } from '@/lib/stable-json'
 import { comaDecimal, formatearNumero, respuestaCorrectaNumerica } from '@/lib/numeros'
@@ -48,15 +49,19 @@ import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { problemaDeTipo } from '@/lib/validar-tipo-de-pregunta'
 import { AvisoDeClave, enfocarEditor } from '@/components/docente/aviso-de-clave'
-import { contarMarcadas } from '@/lib/corregir-tipos'
-import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog'
+import { contarMarcadas, preguntasMarcadas } from '@/lib/corregir-tipos'
+import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog.lazy'
 import { ValorarPregunta } from '@/components/docente/valorar-pregunta'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Motivo, Valoracion } from '@/lib/valoraciones'
-import { alternarAprobada, aprobarTodas, claveDePregunta, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
+import { conIdsUnicos } from '@/lib/ids-de-preguntas'
+import { aprobarTodas, clavesDePreguntas, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
+
+/** EQB21.2 · El primario al 90 % del `Button` no llega a 4,5:1 en claro: los botones llenos de acá usan el token de hover. */
+const HOVER_LLENO = 'hover:bg-accion-hover'
 
 /**
  * Revisión y edición de un cuestionario guardado, pregunta por pregunta.
@@ -97,14 +102,14 @@ interface TeacherQuizReviewProps {
   /** Se llama con el cuestionario que devolvió el servidor: puede ser una copia. */
   onSaved: (quiz: TeacherQuiz, info: { copiado: boolean; reasignadas: number }) => void
   /**
-   * AB7: «Aprobar todas y mandar». Con cambios sin guardar, primero guarda (y
+   * AB7: «Aprobar y mandar». Con cambios sin guardar, primero guarda (y
    * si el servidor pide decidir por intentos ya hechos, no manda). Sin esto,
    * el botón no aparece.
    */
   onAprobarYMandar?: (quiz: TeacherQuiz) => void
   /**
    * LS371b: quien recibe `onAprobarYMandar` avisa que el envío está en curso.
-   * Apaga «Aprobar todas y mandar» (disabled + aria-busy) para que un segundo
+   * Apaga «Aprobar y mandar» (disabled + aria-busy) para que un segundo
    * clic no mande dos veces.
    */
   mandando?: boolean
@@ -114,6 +119,20 @@ interface TeacherQuizReviewProps {
    * h1 o un DialogTitle: ahí queda como texto.
    */
   tituloComoPagina?: boolean
+  /** EQB17.2b · Adentro de un diálogo cuyo DialogTitle ya lo dice: el rótulo queda como texto. */
+  enDialogo?: boolean
+  /**
+   * EQB9.7b · Al entrar, el foco va al título de la pantalla («Revisá y aprobá» o, en modo página, el h1). Es opt-in: sólo lo
+   * piden Mis tareas y revisar-tarea. Dentro de un Dialog de Radix el foco es del diálogo (su FocusScope corre después de este efecto).
+   */
+  enfocarTitulo?: boolean
+}
+
+/** EQB3.5 · ¿La editaron respecto de lo último guardado? Por id: sin id, no se marca. */
+function editadaDesdeLoGuardado(question: Question, guardadoComo: string): boolean {
+  if (question.id === undefined || question.id === null || question.id === '' || origenDe(question) !== 'editada') return false
+  const antes = (JSON.parse(guardadoComo) as Question[]).find((q) => String(q.id) === String(question.id))
+  return stableStringify(antes) !== stableStringify(question)
 }
 
 /** Etiqueta legible del tipo, para el badge de cada pregunta. */
@@ -123,7 +142,7 @@ function origenDe(question: Question): 'ai' | 'ai_regenerada' | 'editada' {
   return question.origin ?? 'ai'
 }
 
-export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false }: TeacherQuizReviewProps) {
+export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enDialogo = false, enfocarTitulo = false }: TeacherQuizReviewProps) {
   const { toast } = useToast()
 
   /**
@@ -139,8 +158,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
    * con el estado local aunque el dato fuera idéntico, y el cartel de "cambios
    * sin guardar" no se apagaba jamás. Ver lib/stable-json.ts.
    */
-  const [guardadoComo, setGuardadoComo] = useState<string>(() => stableStringify(quiz.questions))
-  const [questions, setQuestions] = useState<Question[]>(() => structuredClone(quiz.questions))
+  // EQB16.1 · con los mismos ids que el servidor guarda y el alumno ve (una tarea vieja puede traer dos q1).
+  const [guardadoComo, setGuardadoComo] = useState<string>(() => stableStringify(conIdsUnicos(quiz.questions)))
+  const [questions, setQuestions] = useState<Question[]>(() => structuredClone(conIdsUnicos(quiz.questions)))
   const [editando, setEditando] = useState<number | null>(null)
   // CL6a: «Editar» desde el aviso de clave lleva el foco al editor (el aviso se desmonta y el foco caería en el h1).
   const focoAlEditor = useRef(false)
@@ -149,11 +169,27 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
     focoAlEditor.current = false
     enfocarEditor(document.querySelector<HTMLElement>(`[data-editor-de="${editando}"]`))
   }, [editando])
+  // EQB9.7 · Al entrar (si se pide), el foco va al título de la pantalla y no al h1 «Mis tareas». Modo página: el h1; embebido: el rótulo «Revisá y aprobá».
+  const refDeLaPantalla = useRef<HTMLDivElement>(null)
+  const refDelRotulo = useRef<HTMLHeadingElement & HTMLParagraphElement>(null)
+  const refDelH1 = useRef<HTMLHeadingElement>(null)
+  // Lo que se pidió al montar: los cambios de props después no mueven el foco.
+  const alEntrar = useRef({ enfocarTitulo, tituloComoPagina })
+  useEffect(() => {
+    if (!alEntrar.current.enfocarTitulo) return
+    const destino = alEntrar.current.tituloComoPagina ? refDelH1.current : refDelRotulo.current
+    if (!destino || destino.closest('[role="dialog"]')) return
+    // Si la docente ya está en un control de la pantalla, no se le mueve el foco.
+    const actual = document.activeElement
+    if (actual && actual !== document.body && refDeLaPantalla.current?.contains(actual)) return
+    destino.focus({ preventScroll: true })
+  }, [])
   const [guardando, setGuardando] = useState(false)
   /** AM5: mientras sea borrador no se manda; «Listo: guardar» lo pasa a listo (la parte 2 reemplaza esto). */
   const [esBorrador, setEsBorrador] = useState(Boolean(quiz.borrador))
-  /** AB7: las preguntas que el docente aprobó en esta revisión (lib/revisa-y-aproba.ts). */
-  const [aprobadas, setAprobadas] = useState<Set<string>>(() => new Set())
+  /** AB7: las preguntas que el docente aprobó (lib/revisa-y-aproba.ts). EQB15.1: sobreviven a una recarga. */
+  const claves = useMemo(() => clavesDePreguntas(questions), [questions])
+  const { aprobadas, setAprobadas, alternar, desaprobar, soltar, olvidar } = useAprobadasLocales(questions, claves)
 
   /** Índice que se está regenerando, para el spinner de esa fila. */
   const [regenerando, setRegenerando] = useState<number | null>(null)
@@ -169,6 +205,17 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   /** N2: el diálogo de corregir en lote lo marcado. */
   const [corrigiendo, setCorrigiendo] = useState(false)
   const marcadas = useMemo(() => contarMarcadas(questions), [questions])
+  const numerosMarcadas = useMemo(() => preguntasMarcadas(questions).map((m) => m.indice + 1), [questions])
+  /** EQB11.2 · Al aplicar, el aviso y su botón se van: el foco pasa a «Guardar», que queda activo. */
+  const botonGuardar = useRef<HTMLButtonElement>(null)
+  const focoPendiente = useRef(false)
+  /** Radix devuelve el foco al cerrar (tras la animación de salida): si Aplicar lo pidió, va a «Guardar» y no al botón «Corregir». */
+  const alCerrarFoco = (e: Event) => {
+    if (!focoPendiente.current) return
+    focoPendiente.current = false
+    e.preventDefault()
+    botonGuardar.current?.focus()
+  }
 
   // O8: el pulgar del docente en cada pregunta (lo guardado, por índice).
   const [valoraciones, setValoraciones] = useState<Map<number, Valoracion>>(new Map())
@@ -224,6 +271,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
     [questions],
   )
   const revisadas = contarRevisadas(questions, aprobadas)
+  /** EQB3.5 · Una tarea ya mandada a algún grupo no ofrece «mandar»: solo guardar los cambios. */
+  const yaMandada = (quiz.mandadas?.length ?? 0) > 0
   const [confirmandoSinRevisar, setConfirmandoSinRevisar] = useState(false)
 
   async function aprobarTodasYMandar() {
@@ -233,7 +282,10 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
     // Con cambios sin guardar, primero se guardan: lo que se manda es lo que se ve.
     // AC2: y si la tarea estaba sin aprobar, queda aprobada.
     const listo = sucio || necesitaRevision(quiz) ? await guardar('in_place', 'saved') : { ...quiz, questions }
-    if (listo) onAprobarYMandar(listo)
+    if (listo) {
+      olvidar(listo.questions)
+      onAprobarYMandar(listo)
+    }
   }
 
   // ─── Guardas de salida ─────────────────────────────────────────────────────
@@ -268,11 +320,25 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   }, [])
 
   const eliminar = useCallback((index: number) => {
-    setQuestions((prev) => prev.filter((_, i) => i !== index))
+    // Las claves de las repetidas dependen del lugar: lo aprobado se pasa a las nuevas.
+    const restantes = questions.filter((_, i) => i !== index)
+    const anteriores = claves.filter((_, i) => i !== index)
+    const nuevas = clavesDePreguntas(restantes)
+    setAprobadas((antes) => new Set(nuevas.filter((_, i) => antes.has(anteriores[i]))))
+    soltar(questions[index], restantes)
+    setQuestions(restantes)
     setEditando(null)
-  }, [])
+  }, [questions, claves, setAprobadas, soltar])
   // AG5: quitar una pregunta se confirma antes (dice qué va a pasar).
   const [porQuitar, setPorQuitar] = useState<number | null>(null)
+
+  /** EQB17.2 · Lo editado cuenta como revisado al dejar el editor («Listo» o «Editar» otra). Si se sale sin guardar, se pierde con el cambio. */
+  const editar = (siguiente: number | null) => {
+    if (editando !== null && editadaDesdeLoGuardado(questions[editando], guardadoComo)) {
+      setAprobadas((actuales) => new Set([...actuales, claves[editando]]))
+    }
+    setEditando(siguiente)
+  }
 
   // ─── Regeneración ──────────────────────────────────────────────────────────
 
@@ -298,7 +364,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         if (!res.ok || !data?.question) {
           toast({
             variant: 'destructive',
-            title: 'No pudimos regenerar la pregunta',
+            title: REVISAR_CUESTIONARIO.noSePudoRehacer,
             description: data?.error || ERRORES.generico,
           })
           return
@@ -310,7 +376,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       } catch (err) {
         toast({
           variant: 'destructive',
-          title: 'No pudimos regenerar la pregunta',
+          title: REVISAR_CUESTIONARIO.noSePudoRehacer,
           description: textoDelError(err, ERRORES.generico),
         })
       } finally {
@@ -322,10 +388,15 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
   const aceptarPropuesta = useCallback(() => {
     if (!propuesta) return
-    setQuestions((prev) => prev.map((q, i) => (i === propuesta.index ? propuesta.question : q)))
+    const anterior = questions[propuesta.index]
+    desaprobar(claves[propuesta.index])
+    soltar(anterior, questions.filter((_, i) => i !== propuesta.index))
+    // Conserva el id: la generación vuelve a numerar desde «q1» y quedaría repetido.
+    const nueva = { ...propuesta.question, id: anterior.id }
+    setQuestions((prev) => prev.map((q, i) => (i === propuesta.index ? nueva : q)))
     setPropuesta(null)
     setMotivo('')
-  }, [propuesta])
+  }, [propuesta, questions, claves, desaprobar, soltar])
 
   // ─── Guardado ──────────────────────────────────────────────────────────────
 
@@ -380,6 +451,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         // La comparación además usa `stableStringify`, así que el orden de
         // claves deja de importar aunque en el futuro los dos valores no salgan
         // de la misma fuente.
+        // EQB3.5 · Guardar una edición la da por revisada: la leíste para cambiarla.
+        const cambiadas = questions.flatMap((q, i) => (editadaDesdeLoGuardado(q, guardadoComo) ? [claves[i]] : []))
+        if (cambiadas.length > 0) setAprobadas((actuales) => new Set([...actuales, ...cambiadas]))
         setQuestions(delServidor)
         setGuardadoComo(stableStringify(delServidor))
         setConflicto(null)
@@ -406,16 +480,25 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         setGuardando(false)
       }
     },
-    [quiz, questions, onSaved, toast],
+    [quiz, questions, claves, guardadoComo, onSaved, toast, setAprobadas],
   )
 
   // ─── Render ────────────────────────────────────────────────────────────────
 
+  const Rotulo = tituloComoPagina || enDialogo ? 'p' : 'h2'
+  /** EQB19.3 · La que acompaña al contador en la barra fija. */
+  const accionFija = esBorrador ? 'listo' : onAprobarYMandar && !yaMandada ? 'mandar' : 'guardar'
+  const botonDeGuardar = (
+    <Button ref={botonGuardar} size="sm" className={cn('min-h-11', !((onAprobarYMandar && !yaMandada) || esBorrador) && HOVER_LLENO)} variant={(onAprobarYMandar && !yaMandada) || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
+      {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
+      {yaMandada ? REVISA_Y_APROBA.guardarCambios : RC.guardar}
+    </Button>
+  )
+
   return (
-    <div className="space-y-4">
-      {/* Barra fija: el estado de "sin guardar" tiene que estar siempre a la
-          vista, no al final de una lista de 20 preguntas. */}
-      <div className="sticky top-0 z-20 -mx-2 flex flex-wrap items-center gap-2 border-b bg-superficie-base/95 px-2 py-3">
+    <div ref={refDeLaPantalla} className="space-y-4">
+      {/* EQB19.3 · La cabecera se va con la página: a 390 la barra fija medía unos 230 px. */}
+      <div data-cabecera-de-revision className="flex flex-wrap items-center gap-2">
         <Button variant="ghost" size="sm" className="min-h-11" onClick={intentarSalir}>
           <ArrowLeft className="mr-1 h-4 w-4" />
           {RC.volver}
@@ -423,71 +506,81 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         {/* LS230 · A 390 px «Volver» va solo en su fila (este separador fuerza el salto); desde sm todo sigue en una fila. */}
         <span aria-hidden="true" data-salto-de-cabecera className="basis-full sm:hidden" />
 
-        {/* LS230 · Debajo de sm este bloque «desaparece» (contents): el rótulo y el título ocupan su línea, y el progreso comparte
-            fila con el estado de guardado. Desde sm es el bloque de siempre (título arriba, progreso abajo). */}
+        {/* LS230 · Debajo de sm este bloque «desaparece» (contents): el rótulo y el título ocupan su línea. Desde sm es un bloque. */}
         <div data-titulo-de-cabecera className="contents sm:block sm:min-w-0 sm:flex-1">
           {/* AB7: el paso se llama «Revisá y aprobá»: nada le llega al alumno sin tu OK. */}
-          <p className="etiqueta basis-full uppercase text-texto-suave sm:basis-auto">{REVISA_Y_APROBA.titulo}</p>
+          {/* EQB17.2 · En Mis tareas es un h2; como página (va antes del h1) y en un diálogo (ya está el DialogTitle) queda como texto. */}
+          <Rotulo ref={refDelRotulo} tabIndex={-1} data-titulo-de-la-pantalla className="etiqueta basis-full uppercase text-texto-suave outline-none sm:basis-auto">{REVISA_Y_APROBA.titulo}</Rotulo>
           {/* AU6c · A 390 px el título pasa a dos líneas (con «…» sólo si es muy largo): «Diagnóstico…» cortado no decía qué se revisa. */}
           {tituloComoPagina ? (
-            <h1 className="line-clamp-2 basis-full break-words cuerpo-s font-semibold sm:basis-auto">{quiz.title}</h1>
+            <h1 ref={refDelH1} tabIndex={-1} className="line-clamp-2 basis-full break-words cuerpo-s font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco sm:basis-auto">{quiz.title}</h1>
           ) : (
             <p className="line-clamp-2 basis-full break-words cuerpo-s font-semibold sm:basis-auto">{quiz.title}</p>
           )}
-          <p className="nota min-w-0 flex-1 text-texto-suave sm:flex-none">
-            <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
-            {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
-          </p>
         </div>
 
-        {sucio ? (
-          <Badge variant="outline" className="border-flojo/50 text-flojo">
-            <AlertTriangle className="mr-1 h-3 w-3" />
-            {RC.cambiosSinGuardar}
-          </Badge>
-        ) : (
+        {/* EQB19.3b · Sin cambios, el estado y «Guardar» quedan acá; con cambios pasan a la barra fija. */}
+        {!sucio && (
           <Badge variant="outline" className="text-texto-suave">
             <Check className="mr-1 h-3 w-3" />
             {RC.todoGuardado}
           </Badge>
         )}
 
-        <Button size="sm" className="min-h-11" variant={onAprobarYMandar || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
-          {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
-          {RC.guardar}
-        </Button>
+        {!sucio && accionFija !== 'guardar' && botonDeGuardar}
+      </div>
 
-        {esBorrador && (
-          <Button size="sm" className="min-h-11" disabled={guardando || questions.length === 0} onClick={() => void guardar('in_place', undefined, true)}>
-            <Check className="mr-1 h-4 w-4" />
-            {REVISAR_CUESTIONARIO.guardar}
-          </Button>
+      {/* EQB19.3 · Lo único fijo: el contador y la acción principal (decisión 22: en todos los tamaños). Con cambios sin guardar,
+          además el aviso y «Guardar». Hijo directo de la columna larga, para que siga a la vista. */}
+      <div data-barra-fija className="sticky top-[var(--alto-barra,0px)] z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-2">
+        <p className="nota min-w-0 flex-1 text-texto-suave">
+          <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
+          {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
+        </p>
+
+        {sucio && (
+          <Badge variant="outline" className="border-flojo/50 text-flojo">
+            <AlertTriangle className="mr-1 h-3 w-3" />
+            {RC.cambiosSinGuardar}
+          </Badge>
         )}
 
-        {onAprobarYMandar && !esBorrador && (
-          <Button
-            size="sm"
-            className="min-h-11"
-            disabled={guardando || mandando || questions.length === 0}
-            aria-busy={mandando}
-            // AG · Sin haber revisado ninguna, antes de aprobar se pide confirmación.
-            onClick={() => (revisadas === 0 ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
-          >
-            <Check className="mr-1 h-4 w-4" />
-            {REVISA_Y_APROBA.aprobarTodasYMandar}
-          </Button>
-        )}
+        {/* EQB20.3 · A 390 y con cambios, el contador y el aviso van arriba y los dos botones abajo, mitad y mitad; si no entran (320), uno por renglón. Desde sm, en la misma fila. */}
+        <div data-acciones-de-la-barra className={sucio && accionFija !== 'guardar' ? 'flex w-full flex-wrap gap-2 max-sm:[&>*]:flex-1 sm:contents' : 'contents'}>
+          {(sucio || accionFija === 'guardar') && botonDeGuardar}
+
+          {accionFija === 'listo' && (
+            <Button size="sm" className={cn('min-h-11', HOVER_LLENO)} disabled={guardando || questions.length === 0} onClick={() => void guardar('in_place', undefined, true)}>
+              <Check className="mr-1 h-4 w-4" />
+              {REVISAR_CUESTIONARIO.guardar}
+            </Button>
+          )}
+
+          {accionFija === 'mandar' && (
+            <Button
+              size="sm"
+              className={cn('min-h-11', HOVER_LLENO)}
+              disabled={guardando || mandando || questions.length === 0}
+              aria-busy={mandando}
+              // AG · Sin haber revisado todas (ninguna o solo algunas), antes de aprobar se pide confirmación.
+              onClick={() => (revisadas < questions.length ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
+            >
+              <Check className="mr-1 h-4 w-4" />
+              {REVISA_Y_APROBA.aprobarYMandar}
+            </Button>
+          )}
+        </div>
       </div>
 
       {confirmandoSinRevisar && onAprobarYMandar && (
         <div role="alert" data-confirmar-sin-revisar className="flex flex-wrap items-center gap-2 rounded-md border border-flojo/50 p-3">
           <AlertTriangle className="h-4 w-4 text-flojo" aria-hidden="true" />
-          <p className="flex-1 cuerpo-s">{REVISA_Y_APROBA.sinRevisar.pregunta(questions.length)}</p>
+          <p className="flex-1 cuerpo-s">{revisadas === 0 ? REVISA_Y_APROBA.sinRevisar.pregunta(questions.length) : REVISA_Y_APROBA.sinRevisar.parcial(revisadas, questions.length)}</p>
           <Button size="sm" variant="outline" autoFocus onClick={() => setConfirmandoSinRevisar(false)}>
             {REVISA_Y_APROBA.sinRevisar.volver}
           </Button>
-          <Button size="sm" disabled={guardando || mandando} aria-busy={mandando} onClick={() => void aprobarTodasYMandar()}>
-            {REVISA_Y_APROBA.sinRevisar.aprobar(questions.length)}
+          <Button size="sm" className={HOVER_LLENO} disabled={guardando || mandando} aria-busy={mandando} onClick={() => void aprobarTodasYMandar()}>
+            {revisadas === 0 ? REVISA_Y_APROBA.sinRevisar.aprobar(questions.length) : REVISA_Y_APROBA.sinRevisar.aprobarIgual}
           </Button>
         </div>
       )}
@@ -498,23 +591,28 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       {marcadas > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-flojo/50 p-3">
           <AlertTriangle className="h-4 w-4 text-flojo" aria-hidden="true" />
-          <p className="flex-1 cuerpo-s">{CORREGIR_TIPOS.resumen(marcadas)}</p>
+          <p className="flex-1 cuerpo-s">{CORREGIR_TIPOS.resumen(marcadas, numerosMarcadas)}</p>
           <Button size="sm" variant="outline" onClick={() => setCorrigiendo(true)}>
             {CORREGIR_TIPOS.boton(marcadas)}
           </Button>
         </div>
       )}
-      <CorregirTiposDialog
-        quizId={quiz.id}
-        preguntas={questions}
-        abierto={corrigiendo}
-        onOpenChange={setCorrigiendo}
-        alBloquear={setBloqueoPlan}
-        alAplicar={(nuevas, cambios) => {
-          setQuestions(nuevas)
-          toast({ title: CORREGIR_TIPOS.aplicado(cambios), description: CORREGIR_TIPOS.aplicadoSinGuardar })
-        }}
-      />
+      {corrigiendo && (
+        <CorregirTiposDialog
+          quizId={quiz.id}
+          preguntas={questions}
+          abierto={corrigiendo}
+          guarda={false}
+          onOpenChange={setCorrigiendo}
+          alCerrarFoco={alCerrarFoco}
+          alBloquear={setBloqueoPlan}
+          alAplicar={(nuevas, cambios) => {
+            setQuestions(nuevas)
+            focoPendiente.current = true
+            toast({ title: CORREGIR_TIPOS.aplicado(cambios), description: CORREGIR_TIPOS.aplicadoSinGuardar })
+          }}
+        />
+      )}
 
       {questions.length === 0 && (
         <p className="py-12 text-center cuerpo-s text-texto-suave">
@@ -528,7 +626,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           const enEdicion = editando === index
           // M2: la consigna no encaja con su tipo (lib/validar-tipo-de-pregunta.ts).
           const problema = problemaDeTipo(q)
-          const clave = claveDePregunta(q, index)
+          const clave = claves[index]
           const aprobada = aprobadas.has(clave)
 
           return (
@@ -571,10 +669,10 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                     {/* AB7: aprobar en un clic. */}
                     <Button
                       size="sm"
-                      className="min-h-11 h-auto whitespace-normal"
+                      className={cn('min-h-11 h-auto whitespace-normal', aprobada && HOVER_LLENO)}
                       variant={aprobada ? 'default' : 'outline'}
                       aria-pressed={aprobada}
-                      onClick={() => setAprobadas((actuales) => alternarAprobada(actuales, clave))}
+                      onClick={() => alternar(q, clave)}
                       title={aprobada ? REVISA_Y_APROBA.desaprobar : REVISA_Y_APROBA.aprobarTitulo}
                       aria-label={REVISA_Y_APROBA.aprobarEtiqueta(index + 1, aprobada)}
                     >
@@ -583,11 +681,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                     </Button>
                     <Button
                       size="sm"
-                      className="min-h-11 h-auto whitespace-normal"
+                      className={cn('min-h-11 h-auto whitespace-normal', enEdicion && HOVER_LLENO)}
                       variant={enEdicion ? 'default' : 'outline'}
-                      onClick={() => setEditando(enEdicion ? null : index)}
+                      onClick={() => editar(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
-                      aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta : REVISA_Y_APROBA.editarEtiqueta}
+                      aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta(index + 1) : REVISA_Y_APROBA.editarEtiqueta(index + 1)}
                     >
                       {enEdicion ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
                       <span className="ml-1">{enEdicion ? 'Listo' : 'Editar'}</span>
@@ -602,7 +700,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                         setPidiendoMotivo(index)
                       }}
                       title={RC.pedirOtraPregunta}
-                      aria-label={REVISA_Y_APROBA.regenerarEtiqueta}
+                      aria-label={REVISA_Y_APROBA.regenerarEtiqueta(index + 1)}
                     >
                       {regenerando === index ? (
                         <Cargando className="h-4 w-4" />
@@ -649,7 +747,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                           {regenerando === index ? TIPO_INCOHERENTE.convirtiendo : TIPO_INCOHERENTE.pasarAOpcionMultiple}
                         </Button>
                       )}
-                      <Button size="sm" variant="outline" aria-label={ETIQUETAS_ACCESIBLES.conContexto(TIPO_INCOHERENTE.editar, ETIQUETAS_ACCESIBLES.deLaPregunta(index + 1))} onClick={() => setEditando(index)}>
+                      <Button size="sm" variant="outline" aria-label={ETIQUETAS_ACCESIBLES.conContexto(TIPO_INCOHERENTE.editar, ETIQUETAS_ACCESIBLES.deLaPregunta(index + 1))} onClick={() => editar(index)}>
                         <Pencil className="mr-1 h-4 w-4" />
                         {TIPO_INCOHERENTE.editar}
                       </Button>
@@ -663,7 +761,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                   numero={index + 1}
                   onEditar={enEdicion ? undefined : () => {
                     focoAlEditor.current = true
-                    setEditando(index)
+                    editar(index)
                   }}
                 />
 
@@ -716,6 +814,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
               {RC.cancelar}
             </Button>
             <Button
+              className={HOVER_LLENO}
               onClick={() => pidiendoMotivo !== null && pedirRegeneracion(pidiendoMotivo, motivo)}
             >
               <RefreshCw className="mr-1 h-4 w-4" />
@@ -773,7 +872,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
               <RefreshCw className="mr-1 h-4 w-4" />
               {RC.pedirOtra}
             </Button>
-            <Button onClick={aceptarPropuesta}>
+            <Button className={HOVER_LLENO} onClick={aceptarPropuesta}>
               <Check className="mr-1 h-4 w-4" />
               {RC.usarLaNueva}
             </Button>
@@ -819,7 +918,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             <Button variant="outline" onClick={() => setConflicto(null)}>
               {RC.cancelar}
             </Button>
-            <Button disabled={guardando} onClick={() => guardar('copy')}>
+            <Button className={HOVER_LLENO} disabled={guardando} onClick={() => guardar('copy')}>
               {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
               {RC.guardarComoCopia}
             </Button>
@@ -1015,7 +1114,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
 
       {question.explanation && (
         <div className="rounded-md bg-superficie-base/40 p-2 nota text-texto-suave">
-          <ExplicacionMarkdown content={question.explanation} tamano="compacto" />
+          <ExplicacionMarkdown content={question.explanation} tamano="compacto" nivelBase={2} />
         </div>
       )}
     </div>
@@ -1206,6 +1305,7 @@ export function EditorDePregunta({
                 type="button"
                 size="sm"
                 variant={question.correctAnswer === valor ? 'default' : 'outline'}
+                className={cn(question.correctAnswer === valor && HOVER_LLENO)}
                 onClick={() => onChange({ correctAnswer: valor } as Partial<Question>)}
               >
                 {valor ? 'Verdadero' : 'Falso'}

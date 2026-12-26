@@ -14,7 +14,7 @@ import type { QuestionType } from '@/lib/types'
 import { ETIQUETAS_ACCESIBLES, REPORTAR, REPORTAR_PANEL, ERRORES, ESPERANDO } from '@/lib/textos'
 import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
 import { useFocoDentro } from '@/hooks/use-foco-dentro'
-import { ATRIBUTO_DE_LA_CAPA, POSICION_DEL_REPORTE } from '@/lib/reserva-del-reporte'
+import { ATRIBUTO_DE_LA_CAPA, DERECHA_DEL_REPORTE, POSICION_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
@@ -356,7 +356,7 @@ export function FeedbackButton() {
       data-reporte-de-problema=""
       style={quizOffsetStyle}
       className={cn(
-        'fixed right-4 sm:right-6 z-[45] flex flex-col items-end gap-3 print:hidden',
+        'fixed', DERECHA_DEL_REPORTE.celular, DERECHA_DEL_REPORTE.escritorio, 'z-[45] flex flex-col items-end gap-3 print:hidden',
         // Los guiones bajos son espacios: dentro de calc(), el `+` necesita
         // espacio a los lados o el valor entero es inválido.
         POSICION_DEL_REPORTE.celular,

@@ -78,11 +78,20 @@
   color-scheme: dark;
 }
 
+/* EQB6.1 (H02) · La barra pegajosa del Banco («N preguntas elegidas») tampoco tapa el foco, en celular y en escritorio. */
+html:has([data-barra-del-banco]) {
+  scroll-padding-bottom: calc(var(--alto-barra-de-accion, 0px) + 1rem);
+}
+
 /* La barra inferior del celular ocupa lugar: el botón de reportar un problema
    (components/feedback-button.tsx) se corre para no quedar encima. */
 @media (max-width: 767px) {
-  body:has([data-barra-inferior]) {
+  /* EQB6.1 (H02) · Con Tab, el foco no queda detrás de la barra inferior: el navegador deja ese margen al desplazar hasta él.
+     Suma la barra del Banco / pie fijo de la pantalla (--alto-barra-de-accion) cuando existe. */
+  html:has([data-barra-inferior]) {
+    /* Se define en html (lo hereda body y todo lo de abajo) para que scroll-padding la vea. */
     --alto-barra-inferior: 4rem;
+    scroll-padding-bottom: calc(var(--alto-barra-inferior) + env(safe-area-inset-bottom, 0px) + var(--alto-barra-de-accion, 0px) + 1rem);
   }
 }
 
@@ -176,7 +185,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   :focus-visible {
     outline: 2px solid var(--foco);

@@ -1,17 +1,30 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { SessionContext } from 'next-auth/react'
+import { useAprobadasLocales } from '@/hooks/use-borrador-local'
+import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
+import type { Question } from '@/lib/types'
 import userEvent from '@testing-library/user-event'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherQuiz } from '@/lib/types'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { MIS_TAREAS as T, PANEL_DOCENTE, REVISA_Y_APROBA, EXPORTAR_MOODLE, EXAMEN_IMPRESO, TAREA_IMPRESA } from '@/lib/textos'
 
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }) }))
+const url = vi.hoisted(() => ({ query: '' }))
+const avisar = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.query), useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: avisar }) }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => ({}) }))
 vi.mock('@/components/docente/revision-en-vivo', () => ({ RevisionEnVivo: () => null }))
 vi.mock('@/components/teacher-quiz-review', () => ({ TeacherQuizReview: () => null }))
-vi.mock('@/components/share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
+const dialogoDeMandar = vi.hoisted(() => vi.fn())
+vi.mock('@/components/share-quiz-dialog', () => ({
+  ShareQuizDialog: (props: unknown) => {
+    dialogoDeMandar(props)
+    return null
+  },
+}))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
 
 import { MisTareas } from './mis-tareas'
@@ -55,6 +68,7 @@ function panel(extra: Partial<PanelDocente> = {}) {
     setSharingQuiz: vi.fn(),
     setVersion: vi.fn(),
     tareasLeidas: true,
+    historialLeido: true,
     teacherPrograms: [],
     teacherQuizzes: [quiz],
     teacherSection: 'cuestionarios',
@@ -90,16 +104,16 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
     for (const t of temas) expect(completo).toContain(t)
   })
 
-  it('CH8c · la pestaña interna no repite «Guardadas» y a 390 la tarjeta externa va sin borde ni padding', () => {
+  it('EQB30.2 · la pestaña interna dice «Las que armé» (incluye las ya mandadas) y a 390 la tarjeta externa va sin borde ni padding', () => {
     const { container } = render(<MisTareas panel={panel()} />)
     const nombres = screen.getAllByRole('tab').map((t) => t.textContent ?? '')
-    expect(nombres.some((n) => n.startsWith('Listas para mandar'))).toBe(true)
+    expect(nombres.some((n) => n.startsWith('Las que armé ('))).toBe(true)
     expect(nombres.some((n) => n.includes('Guardadas'))).toBe(false)
     const tarjeta = container.querySelector('section')!
     for (const c of ['border-0', 'p-0', 'sm:border', 'sm:p-4']) expect(tarjeta.className).toContain(c)
   })
 
-  it('LS38 · las pestañas «Listas para mandar» y Hechas miden al menos 44 px', () => {
+  it('LS38 · las pestañas «Las que armé» y Hechas miden al menos 44 px', () => {
     render(<MisTareas panel={panel()} />)
     const pestanas = screen.getAllByRole('tab')
     expect(pestanas).toHaveLength(2)
@@ -204,6 +218,32 @@ describe('CG6 · «Mandada a…» en Guardadas', () => {
   const con = (mandadas: TeacherQuiz['mandadas']) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
   const grupo = (id: number, nombre: string, alumnos: number | null = null) => ({ classroomId: id, grupo: nombre, hasta: null, desde: null as string | null, alumnos })
 
+  it('EQB4.3 · mandada (a un grupo o a un alumno) dice «Mandar de nuevo»; vacía o sin dato, el texto de antes', () => {
+    con([grupo(1, '3.º B')])
+    expect(screen.getByRole('button', { name: /^Mandar de nuevo/ })).toBeTruthy()
+    cleanup()
+    con([grupo(1, '3.º B', 1)])
+    expect(screen.getByRole('button', { name: /^Mandar de nuevo/ })).toBeTruthy()
+    cleanup()
+    for (const sin of [[], undefined] as TeacherQuiz['mandadas'][]) {
+      con(sin)
+      expect(screen.queryByRole('button', { name: /^Mandar de nuevo/ })).toBeNull()
+      expect(screen.getByRole('button', { name: /^Mandar/ })).toBeTruthy()
+      cleanup()
+    }
+  })
+
+  it('EQB9.7 · «Mandar de nuevo» es principal sólo en la primera tarjeta; las demás van en contorno', () => {
+    const mandadas = [grupo(1, '3.º B')]
+    render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, id: 1, mandadas }, { ...quiz, id: 2, mandadas }, { ...quiz, id: 3, mandadas }] })} />)
+    const botones = screen.getAllByRole('button', { name: /^Mandar de nuevo/ })
+    expect(botones).toHaveLength(3)
+    const clase = (b: HTMLElement) => b.className
+    expect(clase(botones[1])).toBe(clase(botones[2]))
+    expect(clase(botones[0])).not.toBe(clase(botones[1]))
+    expect(clase(botones[1])).toContain('border')
+  })
+
   it('a todo un grupo, a varios grupos y a tres alumnos: las tres líneas exactas', () => {
     con([grupo(1, '3.º B')])
     expect(screen.getByText('Mandada a 3.º B')).toBeTruthy()
@@ -213,6 +253,20 @@ describe('CG6 · «Mandada a…» en Guardadas', () => {
     cleanup()
     con([grupo(1, '3.º B', 3)])
     expect(screen.getByText('Mandada a 3 alumnos')).toBeTruthy()
+  })
+
+  it('EQB29.2 · con el plan de curso leído, «Mandada a 2 cursos»; los nombres no cambian', async () => {
+    olvidarLecturas()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ plan: { modalidad: 'curso', alumnos: 12 } }), { status: 200 })))
+    try {
+      await act(async () => {
+        con([grupo(1, '3.º B'), grupo(2, '2.º A')])
+      })
+      expect(await screen.findByText('Mandada a 2 cursos: 3.º B, 2.º A')).toBeTruthy()
+    } finally {
+      vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+      olvidarLecturas()
+    }
   })
 
   it('tres grupos nombra los dos primeros y «+1»; el texto va en el color de lectura', () => {
@@ -236,5 +290,272 @@ describe('CG6 · «Mandada a…» en Guardadas', () => {
     cleanup()
     con(undefined)
     expect(screen.queryByText(/^Mandada a/)).toBeNull()
+  })
+})
+
+describe('EQB26.2 · particular: tarea en la materia sin ningún alumno', () => {
+  const con = (mandadas: TeacherQuiz['mandadas']) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
+  const oculto = (total: number, nombres: string[] = []) => ({ classroomId: 1, grupo: 'Matemática', hasta: null as string | null, desde: null as string | null, alumnos: null, oculto: true, total, nombres })
+
+  it('sin alumnos ni invitaciones: «Lista en {materia} · todavía sin alumnos»', () => {
+    con([oculto(0)])
+    expect(screen.getByText('Lista en Matemática · todavía sin alumnos')).toBeTruthy()
+    expect(screen.queryByText(/^Mandada a/)).toBeNull()
+  })
+
+  it('con alumnos, o un grupo de curso, como siempre', () => {
+    con([oculto(1, ['Lucía'])])
+    expect(screen.getByText('Mandada a Lucía')).toBeTruthy()
+    cleanup()
+    con([{ classroomId: 1, grupo: '3.º B', hasta: null, desde: null, alumnos: null }])
+    expect(screen.getByText('Mandada a 3.º B')).toBeTruthy()
+  })
+
+  it('programada o cerrada conservan su línea', () => {
+    con([{ ...oculto(0), desde: new Date(Date.now() + 3 * 86_400_000).toISOString() }])
+    expect(screen.getByText(/^Programada para el .*, en Matemática$/)).toBeTruthy()
+    cleanup()
+    con([{ ...oculto(0), hasta: new Date(Date.now() - 86_400_000).toISOString() }])
+    expect(screen.getByText('Cerrada en Matemática')).toBeTruthy()
+  })
+})
+
+describe('EQB1.2 · «Ver quién la hizo» en la tarjeta', () => {
+  const con = (mandadas: TeacherQuiz['mandadas'], extra: Partial<TeacherQuiz> = {}) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, ...extra, mandadas }] })} />)
+  const grupo = (id: number) => ({ classroomId: id, grupo: 'Historia', hasta: null, desde: null as string | null, alumnos: 1 as number | null })
+
+  it('una tarea mandada lleva el enlace a la planilla de su primer grupo, de 44 px', () => {
+    con([grupo(7), grupo(9)])
+    const enlace = screen.getByRole('link', { name: 'Ver quién la hizo: Primer parcial' })
+    expect(enlace.textContent).toBe('Ver quién la hizo')
+    expect(enlace.getAttribute('href')).toBe('/teacher/grupos/7?pesta%C3%B1a=tareas&tareaDe=5')
+    expect(enlace.className).toContain('min-h-11')
+  })
+
+  it('sin mandar, o un borrador, no hay enlace', () => {
+    con([])
+    expect(screen.queryByRole('link', { name: /Ver quién la hizo/ })).toBeNull()
+    cleanup()
+    con([grupo(7)], { borrador: true })
+    expect(screen.queryByRole('link', { name: /Ver quién la hizo/ })).toBeNull()
+  })
+})
+
+describe('«Sin terminar (N)» · EQB1.3', () => {
+  const borrador = (id: number, title: string) => ({ ...quiz, id, title, borrador: true, selectedTopics: [] }) as unknown as TeacherQuiz
+  const lista = { ...quiz, id: 1, title: 'Lista uno', selectedTopics: [] } as unknown as TeacherQuiz
+  const con = (extra: Partial<PanelDocente> = {}) => panel({ teacherQuizzes: [borrador(2, 'Borrador A'), lista, borrador(3, 'Borrador B')], ...extra })
+
+  it('los borradores van plegados bajo «Sin terminar (2)» y las listas se ven', () => {
+    render(<MisTareas panel={con()} />)
+    expect(screen.getByText('Lista uno')).toBeTruthy()
+    expect(screen.queryByText(/Borrador A/)).toBeNull()
+    const abrir = screen.getByRole('button', { name: T.sinTerminar.abrir(2) })
+    expect(abrir.getAttribute('aria-expanded')).toBe('false')
+    expect(abrir.textContent).toContain('Sin terminar (2)')
+  })
+
+  it('al abrirlos quedan al final, después de las listas', async () => {
+    render(<MisTareas panel={con()} />)
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.abrir(2) }))
+    const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent ?? '')
+    const iLista = titulos.findIndex((t) => t.includes('Lista uno'))
+    const iBorrador = titulos.findIndex((t) => t.includes('Borrador A'))
+    expect(iLista).toBeGreaterThanOrEqual(0)
+    expect(iBorrador).toBeGreaterThan(iLista)
+    expect(screen.getByRole('button', { name: T.sinTerminar.cerrar(2) }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('sin borradores no hay sección', () => {
+    render(<MisTareas panel={panel({ teacherQuizzes: [lista] })} />)
+    expect(screen.queryByText(/Sin terminar/)).toBeNull()
+  })
+
+  it('«Borrar los borradores» pide confirmación y no borra hasta confirmar; borra solo los borradores', async () => {
+    const setTeacherQuizzes = vi.fn()
+    FETCH_POR_DEFECTO.mockClear()
+    const respuesta = vi.fn((_u: string, _i?: RequestInit) => Promise.resolve(new Response(JSON.stringify({ success: true, ids: [2, 3] }), { status: 200 })))
+    vi.stubGlobal('fetch', respuesta)
+    render(<MisTareas panel={con({ setTeacherQuizzes })} />)
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.borrarTodos }))
+    expect(screen.getByText(T.sinTerminar.dialogo.titulo(2))).toBeTruthy()
+    expect(respuesta.mock.calls.some(([, i]) => i?.method === 'DELETE')).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.confirmar }))
+    await act(async () => {})
+    const llamada = respuesta.mock.calls.find(([, i]) => i?.method === 'DELETE')!
+    expect(llamada[0]).toBe('/api/teacher/quizzes/borradores')
+    expect(setTeacherQuizzes).toHaveBeenCalledWith([lista])
+    vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+  })
+
+  it('«No borrar» no llama a nada', async () => {
+    const respuesta = vi.fn((_u: string, _i?: RequestInit) => new Promise<Response>(() => {}))
+    vi.stubGlobal('fetch', respuesta)
+    render(<MisTareas panel={con()} />)
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.borrarTodos }))
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.noBorrar }))
+    expect(respuesta.mock.calls.some(([, i]) => i?.method === 'DELETE')).toBe(false)
+    vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+  })
+})
+
+describe('«Borrar los borradores» · foco y cuerpo (EQB1.3b)', () => {
+  const borrador = (id: number, title: string) => ({ ...quiz, id, title, borrador: true, selectedTopics: [] }) as unknown as TeacherQuiz
+  const lista = { ...quiz, id: 1, title: 'Lista uno', selectedTopics: [] } as unknown as TeacherQuiz
+
+  it('manda los ids de los borradores visibles y el foco queda en «Las que armé», no en body', async () => {
+    const respuesta = vi.fn((_u: string, _i?: RequestInit) => Promise.resolve(new Response(JSON.stringify({ success: true, ids: [2, 3] }), { status: 200 })))
+    vi.stubGlobal('fetch', respuesta)
+    const setTeacherQuizzes = vi.fn()
+    render(<MisTareas panel={panel({ teacherQuizzes: [borrador(2, 'A'), lista, borrador(3, 'B')], setTeacherQuizzes })} />)
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.borrarTodos }))
+    await userEvent.click(screen.getByRole('button', { name: T.sinTerminar.confirmar }))
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+    const llamada = respuesta.mock.calls.find(([, i]) => i?.method === 'DELETE')!
+    expect(JSON.parse(String(llamada[1]!.body))).toEqual({ ids: [2, 3] })
+    expect(document.activeElement).toBe(screen.getAllByRole('tab')[0])
+    vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+  })
+})
+
+describe('EQB7.1b · el historial todavía no llegó', () => {
+  it('no muestra «Hechas (0)» ni el vacío de hechas', async () => {
+    render(<MisTareas panel={panel({ performedQuizzes: [], historialLeido: false })} />)
+    expect(screen.queryByRole('tab', { name: T.hechas(0) })).toBeNull()
+    expect(screen.getByRole('tab', { name: T.hechasSinContar })).toBeTruthy()
+    expect(screen.queryByText(T.sinHechas.titulo)).toBeNull()
+  })
+})
+
+describe('Mis tareas · corregir tipos (diálogo bajo demanda)', () => {
+  it('el diálogo no está hasta tocar «Corregir», aparece al tocarlo y al cerrarlo el foco vuelve al botón', async () => {
+    const marcada = { id: 'q1', type: 'true_false', topic: 't1', topicName: 'Divisibilidad', question: 'Aplicando el criterio, ¿es el número 1.242 divisible por 9?', correctAnswer: true, explanation: '' }
+    const conMarcada = { ...quiz, questions: [marcada] } as unknown as TeacherQuiz
+    render(<MisTareas panel={panel({ teacherQuizzes: [conMarcada] })} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // EQB11.2 · La tarjeta explica qué pasa y que se puede mandar igual.
+    expect(screen.getByText(/Podés mandar la tarea igual/)).toBeTruthy()
+    const boton = screen.getByRole('button', { name: /^Corregir \d+ pregunta/ })
+    await userEvent.click(boton)
+    expect(await screen.findByText(/Al tocar Aplicar se guarda la tarea/)).toBeTruthy()
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+})
+
+describe('EQB15.2 · `?revisar=` de una tarea que no está', () => {
+  beforeEach(() => avisar.mockClear())
+  afterEach(() => {
+    url.query = ''
+    olvidarLecturas()
+    vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+    window.history.replaceState(null, '', '/')
+  })
+  const entrar = (query: string, status: number) => {
+    url.query = query
+    window.history.replaceState(null, '', `/teacher?${query}`)
+    vi.stubGlobal('fetch', vi.fn((u: string) => (u.startsWith('/api/teacher/quizzes/') ? Promise.resolve(new Response('{"error":"x"}', { status })) : new Promise<Response>(() => {}))))
+    return render(<MisTareas panel={panel()} />)
+  }
+
+  it.each(['seccion=tareas&revisar=999999', 'seccion=tareas&revisar=abc'])('%s: avisa, sigue en Mis tareas y saca el parámetro', async (query) => {
+    entrar(query, 404)
+    await waitFor(() => expect(avisar).toHaveBeenCalledWith({ title: T.noEncontrada }))
+    expect(avisar).toHaveBeenCalledTimes(1)
+    expect(window.location.search).toBe('?seccion=tareas')
+    expect(screen.getByRole('heading', { level: 1, name: T.titulo })).toBeTruthy()
+  })
+
+  it('si la consulta falla (500) no dice que no existe', async () => {
+    entrar('seccion=tareas&revisar=999999', 500)
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    expect(avisar).not.toHaveBeenCalled()
+  })
+})
+
+describe('«Mis tareas» · EQB16.2b', () => {
+  it('el diálogo de mandar averigua si ya está cuando la tarea llega sin «mandadas» («Seguir revisando», `?revisar=`)', () => {
+    render(<MisTareas panel={panel({ sharingQuiz: quiz })} />)
+    expect(dialogoDeMandar).toHaveBeenLastCalledWith(expect.objectContaining({ quiz, leerSiYaEsta: true }))
+  })
+})
+
+describe('EQB17.3 · una tarea cerrada dice «Cerrada en…»', () => {
+  const ayer = new Date(Date.now() - 86_400_000).toISOString()
+  const manana = new Date(Date.now() + 86_400_000).toISOString()
+  const grupo = (id: number, nombre: string, hasta: string | null, alumnos: number | null = null) => ({ classroomId: id, grupo: nombre, hasta, desde: null as string | null, alumnos })
+  const linea = (mandadas: TeacherQuiz['mandadas']) => {
+    render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
+    return document.querySelector('[data-mandada-a]')!.textContent
+  }
+
+  it.each([
+    ['un grupo cerrado', [grupo(1, '2.º A', ayer)], 'Cerrada en 2.º A'],
+    ['dos grupos cerrados', [grupo(1, '3.º B', ayer), grupo(2, '2.º A', ayer)], 'Cerrada en 2 grupos: 3.º B, 2.º A'],
+    ['tres grupos cerrados', [grupo(1, '3.º B', ayer), grupo(2, '2.º A', ayer), grupo(3, '1.º C', ayer)], 'Cerrada en 3 grupos: 3.º B, 2.º A y +1'],
+    ['cerrada, a algunos alumnos', [grupo(1, '3.º B', ayer, 2)], 'Cerrada · mandada a 2 alumnos'],
+    ['cerrada, materia de la particular', [{ ...grupo(1, 'Historia', ayer), oculto: true, total: 1, nombres: ['Lucía'] }], 'Cerrada · mandada a Lucía'],
+    ['una cerrada y otra abierta', [grupo(1, '3.º B', ayer), grupo(2, '2.º A', manana)], 'Mandada a 2 grupos: 3.º B, 2.º A'],
+    ['una cerrada y otra sin límite', [grupo(1, '3.º B', ayer), grupo(2, '2.º A', null)], 'Mandada a 2 grupos: 3.º B, 2.º A'],
+    ['todavía abierta', [grupo(1, '3.º B', manana)], 'Mandada a 3.º B'],
+  ])('%s', (_caso, mandadas, esperado) => {
+    expect(linea(mandadas)).toBe(esperado)
+  })
+})
+
+describe('EQB19.2 · mandar desde la tarjeta borra las aprobaciones locales', () => {
+  const pregunta = (id: string) => ({ id, type: 'multiple_choice', question: `¿${id}?`, options: ['a', 'b'], correctAnswer: 0 }) as unknown as Question
+  const sesion = { data: { user: { id: 'docente-a' } }, status: 'authenticated', update: vi.fn() } as unknown as React.ContextType<NonNullable<typeof SessionContext>>
+  const guardadas = () => Object.keys(window.localStorage).filter((k) => k.includes('aprobada-')).length
+
+  it('al avisar que la tarea salió, borra las de esa tarea y no las de otra', () => {
+    window.localStorage.clear()
+    const preguntas = [pregunta('q1'), pregunta('q2')]
+    const todas = [...preguntas, pregunta('q9')]
+    const { result } = renderHook(() => useAprobadasLocales(todas, ['q1', 'q2', 'q9']), {
+      wrapper: ({ children }) => <SessionContext.Provider value={sesion}>{children}</SessionContext.Provider>,
+    })
+    todas.forEach((p, i) => act(() => result.current.alternar(p, ['q1', 'q2', 'q9'][i])))
+    expect(guardadas()).toBe(3)
+
+    const tarea = { ...quiz, questions: preguntas }
+    render(
+      <SessionContext.Provider value={sesion}>
+        <MisTareas panel={panel({ teacherQuizzes: [tarea], sharingQuiz: tarea })} />
+      </SessionContext.Provider>,
+    )
+    // Abrir el diálogo, sin mandar, no borra nada.
+    expect(guardadas()).toBe(3)
+    act(() => {
+      window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
+    })
+    expect(guardadas()).toBe(1)
+  })
+})
+
+describe('EQB29.3 · borradores', () => {
+  const borrador = { ...quiz, id: 9, title: 'A medias', borrador: true } as unknown as TeacherQuiz
+
+  it('H6 · «Las que armé» no cuenta lo que está sin terminar', () => {
+    render(<MisTareas panel={panel({ teacherQuizzes: [quiz, borrador] })} />)
+    expect(screen.getByRole('tab', { name: T.guardadas(1) })).toBeTruthy()
+  })
+
+  it('H11 · «?revisar=» de un borrador sigue la revisión (no abre la de una tarea lista) y se saca de la URL', async () => {
+    url.query = 'revisar=9'
+    window.history.replaceState(null, '', '/teacher?seccion=tareas&revisar=9')
+    const fetchMock = vi.fn((pedido: string) => (pedido.includes('/api/teacher/quizzes/9') ? new Promise<Response>(() => {}) : new Promise<Response>(() => {})))
+    vi.stubGlobal('fetch', fetchMock)
+    const setRevisandoQuiz = vi.fn()
+    render(<MisTareas panel={panel({ teacherQuizzes: [borrador], setRevisandoQuiz })} />)
+    await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/api/teacher/quizzes/9'))).toBe(true))
+    expect(setRevisandoQuiz).not.toHaveBeenCalled()
+    expect(window.location.search).toBe('?seccion=tareas')
+    url.query = ''
+    vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
   })
 })

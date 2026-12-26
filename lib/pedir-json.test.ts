@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { ERRORES, ERRORES_API } from '@/lib/textos'
-import { pedirJson } from './pedir-json'
+import { pedirJson, esperarLectura, sembrarLectura, olvidarLecturas } from './pedir-json'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -188,6 +188,28 @@ describe('sembrarLectura (LS7)', () => {
   })
 })
 
+describe('sembrarLectura · EQB12.2 · vale más que una lectura común', () => {
+  it('a los 30 s lo del servidor sigue valiendo (una común ya venció) y a los 2 min, no', async () => {
+    vi.stubGlobal('window', {})
+    vi.useFakeTimers()
+    try {
+      const { fetchCompartido, sembrarLectura, olvidarLecturas } = await import('./pedir-json')
+      olvidarLecturas()
+      const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ plan: 'pedido' }), { status: 200 }))
+      vi.stubGlobal('fetch', fetchMock)
+      sembrarLectura('/api/teacher/plan', { plan: 'servidor' })
+      vi.advanceTimersByTime(30_000)
+      expect(await (await fetchCompartido('/api/teacher/plan')).json()).toEqual({ plan: 'servidor' })
+      expect(fetchMock).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(120_000)
+      await fetchCompartido('/api/teacher/plan')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('LS7 · ajustes del revisor', () => {
   it('un GET del plan que sale durante una escritura y vuelve con datos viejos no queda guardado', async () => {
     vi.stubGlobal('window', {})
@@ -264,5 +286,37 @@ describe('pedirJson · LS267b · 404', () => {
   it('los demás errores no lo traen', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'Se cayó' }), { status: 500 })))
     expect(await pedirJson('/x-500')).toEqual({ error: 'Se cayó' })
+  })
+})
+
+describe('EQB16.3 · esperarLectura', () => {
+  beforeEach(() => olvidarLecturas())
+  afterEach(() => {
+    olvidarLecturas()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('resuelve cuando otra parte siembra la URL', async () => {
+    vi.stubGlobal('window', {})
+    vi.stubGlobal('fetch', vi.fn())
+    const listo = vi.fn()
+    void esperarLectura('/api/teacher/plan', 60_000).then(listo)
+    await Promise.resolve()
+    expect(listo).not.toHaveBeenCalled()
+    sembrarLectura('/api/teacher/plan', { plan: 1 })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(listo).toHaveBeenCalledTimes(1)
+  })
+
+  it('si nadie la trae, resuelve al pasar el tope', async () => {
+    vi.useFakeTimers()
+    const listo = vi.fn()
+    void esperarLectura('/api/teacher/plan', 1_000).then(listo)
+    await vi.advanceTimersByTimeAsync(999)
+    expect(listo).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(listo).toHaveBeenCalledTimes(1)
   })
 })

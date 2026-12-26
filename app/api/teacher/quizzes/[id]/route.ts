@@ -10,6 +10,7 @@ import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/to
 import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { esIdDeLaBase } from '@/lib/id-valido'
+import { conIdsUnicos } from '@/lib/ids-de-preguntas'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -131,7 +132,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     const title = typeof body?.title === 'string' ? body.title.trim() : String(existing.title)
     const status = body?.status === 'pending_share' ? 'pending_share' : body?.status === 'saved' ? 'saved' : String(existing.status)
-    const questions = Array.isArray(body?.questions) ? body.questions : existing.questions
+    // EQB16.1: lo que llega se guarda sin ids repetidos; lo que no viene no se toca.
+    const questions = Array.isArray(body?.questions) ? conIdsUnicos(body.questions as unknown[]) : existing.questions
     const selectedTopics = Array.isArray(body?.selectedTopics) ? body.selectedTopics : existing.selected_topics
 
     // LS273b: cada campo se mide sólo si viene en el pedido, y lo que ya estaba pasado de un tope se puede

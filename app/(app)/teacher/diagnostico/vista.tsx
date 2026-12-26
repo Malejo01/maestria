@@ -62,15 +62,14 @@ export function DiagnosticoDelDiezDeAgosto() {
           href="/teacher"
           className="nota font-bold text-accion inline-flex items-center gap-1 hover:underline"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Volver al panel
+          <ArrowLeft className="w-3.5 h-3.5" /> {DIAGNOSTICO_DEL_CURSO.volverAlPanel}
         </Link>
         <h1 className="text-2xl font-black text-texto mt-2">
-          Diagnóstico del 10 de agosto de 2026
+          {DIAGNOSTICO_DEL_CURSO.titulo}
         </h1>
         {report && (
           <p className="cuerpo-s text-texto-suave mt-1">
-            {contar(report.students, 'alumno', 'alumnos')} · {contar(report.attempts, 'cuestionario', 'cuestionarios')}. Sin nombres: esto es para
-            planificar el curso.
+            {contar(report.students, 'alumno', 'alumnos')} · {contar(report.attempts, 'cuestionario', 'cuestionarios')}. {DIAGNOSTICO_DEL_CURSO.sinNombres}
           </p>
         )}
       </div>

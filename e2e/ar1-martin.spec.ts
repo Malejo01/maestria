@@ -209,7 +209,7 @@ test('AR1 · Martín: temario, diagnóstico, seguimiento en vivo, cierre, result
     await page.getByRole('button', { name: /^Revisá y aprobá/ }).first().click()
     const revisar = page.getByRole('dialog').filter({ hasText: 'Leé las preguntas' })
     await expect(revisar).toBeVisible({ timeout: 30_000 })
-    await revisar.getByRole('button', { name: /Aprobar todas y mandar/ }).click()
+    await revisar.getByRole('button', { name: /Aprobar y mandar/ }).click()
     // Sin haber revisado ninguna, la app pregunta si las aprueba igual.
     await revisar.getByRole('button', { name: /^Aprobar las \d+ y mandar/ }).click()
     await expect(page.getByRole('button', { name: /^Cerrar diagnóstico/ }).first()).toBeVisible({ timeout: 60_000 })

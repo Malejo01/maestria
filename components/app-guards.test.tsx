@@ -26,7 +26,10 @@ vi.mock('next/dynamic', () => ({
 }))
 vi.mock('./onboarding-gate', () => ({ OnboardingGate: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
 vi.mock('@/components/ui/toaster', () => ({ Toaster: () => null }))
-vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => {} }))
+let rol: string | null = 'ALUMNO'
+const usoElReintento = vi.fn()
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: rol ? { user: { role: rol } } : null }) }))
+vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => usoElReintento() }))
 
 import { AppGuards } from './app-guards'
 
@@ -36,6 +39,9 @@ function irA(v: string) {
 }
 afterEach(() => {
   cleanup()
+  rol = 'ALUMNO'
+  usoElReintento.mockClear()
+  window.localStorage.clear()
   vista = 'home'
 })
 
@@ -57,5 +63,23 @@ describe('COM9b · el botón de reportar queda después de la capa del cuestiona
     const capa = screen.getByTestId('overlay')
     const boton = screen.getByTestId('feedback')
     expect(capa.compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('EQB7.1 · el reintento de pendientes no le pide el id a un docente sin pendientes', () => {
+  it('el alumno lo reintenta como siempre', () => {
+    render(<AppGuards>x</AppGuards>)
+    expect(usoElReintento).toHaveBeenCalled()
+  })
+  it('el docente sin nada pendiente no lo monta (no pide /api/student/viewer)', () => {
+    rol = 'DOCENTE'
+    render(<AppGuards>x</AppGuards>)
+    expect(usoElReintento).not.toHaveBeenCalled()
+  })
+  it('el docente con un pendiente en el dispositivo lo reintenta', () => {
+    rol = 'DOCENTE'
+    window.localStorage.setItem('maestria:pendiente:u1:c1', '{}')
+    render(<AppGuards>x</AppGuards>)
+    expect(usoElReintento).toHaveBeenCalled()
   })
 })

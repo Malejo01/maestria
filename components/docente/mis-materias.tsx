@@ -14,20 +14,24 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { BookOpen, Plus, Filter, Pencil, X, AlertTriangle, FilePlus, Sparkles } from 'lucide-react'
 import { TeacherSubjectWizard } from '@/components/teacher-subject-wizard'
+import { Anuncio } from '@/components/sistema/anuncio'
+import { Aviso } from '@/components/sistema/aviso'
 import { TeacherOnboardingModal } from '@/components/teacher-onboarding-modal'
 import { SUBJECT_ICON_COMPONENTS } from '@/lib/subject-icons'
 import { llevarALaVista } from '@/lib/llevar-a-la-vista'
 import type { TeacherProgram } from '@/lib/types'
 import { ASSESSMENT_STYLE_LABELS, type PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoTarjetasDeMateria } from '@/components/docente/esqueletos'
-import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES, MIS_MATERIAS_ARMAR as MMA } from '@/lib/textos'
+import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES, MIS_MATERIAS_ARMAR as MMA, MATERIA_CREADA_EN_ARMAR, TAREA_SIN_TERMINAR } from '@/lib/textos'
+import Link from 'next/link'
+import { rutaDeRevisarYAprobar } from '@/lib/revisa-y-aproba'
 import { AreaDeLaMateria, ChipDeCaracter } from '@/components/docente/area-de-la-materia'
 import { SepararTema } from '@/components/docente/separar-tema'
 import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
 import { useToast } from '@/hooks/use-toast'
 import { PERFILES, type AreaId, type Caracter } from '@/lib/areas'
 import { caracterDeLaUnidad } from '@/lib/area-del-programa'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { esMateriaPendiente } from '@/lib/materia-pendiente'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
@@ -44,6 +48,9 @@ import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
  * temario se rehace en el bloque 4 del rediseño.
  */
 export function MisMaterias({ panel }: { panel: PanelDocente }) {
+  const idPanelDeFiltros = useId()
+  // EQB15.2 · Con la revisión de una tarea recién generada en pantalla, el encabezado de Armar no se dibuja.
+  const [enRevision, setEnRevision] = useState(false)
   // AN2: la demo ilumina la tarjeta de la materia de ejemplo, no la primera que haya.
   const ejemplos = useMateriaDeEjemplo()
   const {
@@ -75,6 +82,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     reintentarMaterias,
     teacherProgramFilters,
     teacherSection,
+    teacherQuizzes,
+    seccionDeLaBarra,
     addTeacherProgram,
     updateTeacherProgram,
     setTeacherProgramFilters,
@@ -124,10 +133,35 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
 
   // BM2h: «Materia creada» es un aviso flotante que puede quedar fuera de la vista; cuando la tarjeta nueva ya está dibujada se la lleva a la vista.
   const [materiaNuevaId, setMateriaNuevaId] = useState<TeacherProgram['id'] | null>(null)
+  // EQB23.3 · La primera materia creada desde Armar la deja elegida ahí mismo: se vuelve arriba, el foco va al título y un
+  // aviso dice qué sigue (no hay tarjeta que llevar a la vista). Se va con «Entendido», al cambiar de materia o de sección.
+  const [avisoDeMateria, setAvisoDeMateria] = useState<TeacherProgram['id'] | null>(null)
+  const creadaEnArmar = useRef(false)
+  const tituloDeArmar = useRef<HTMLHeadingElement | null>(null)
+  if (avisoDeMateria !== null && teacherSection !== 'crear') setAvisoDeMateria(null)
+  // EQB26.2 · Ahí el aviso fijo ya lo dice: el asistente no suma el flotante, que a 390 tapa las unidades.
+  const esLaPrimeraDesdeArmar = teacherSection === 'crear' && teacherPrograms.length === 0
   function alCrearMateria(program: TeacherProgram) {
     addTeacherProgram(program)
-    setMateriaNuevaId(program.id)
+    if (esLaPrimeraDesdeArmar) {
+      creadaEnArmar.current = true
+      setAvisoDeMateria(program.id)
+    } else setMateriaNuevaId(program.id)
   }
+  // Al cerrarse el asistente (ya no hay capa encima), en vez de devolver el foco a un botón que ya no está.
+  function alCerrarElAsistente(event: Event) {
+    if (!creadaEnArmar.current) return
+    creadaEnArmar.current = false
+    const titulo = tituloDeArmar.current
+    if (!titulo) return
+    event.preventDefault()
+    window.scrollTo({ top: 0, behavior: 'auto' })
+    titulo.focus({ preventScroll: true })
+  }
+  const conAvisoDeMateria = avisoDeMateria !== null && teacherSection === 'crear' && selectedSubject?.programId === avisoDeMateria
+  // EQB29.3 (H11) · Lo que quedó sin terminar se avisa en Armar (con la tarea en revisión a la vista, no).
+  const sinTerminar = teacherQuizzes?.find((q) => q.borrador)
+  const conAvisoDeTarea = teacherSection === 'crear' && !enRevision && Boolean(sinTerminar)
   useEffect(() => {
     if (!materiaNuevaId) return
     let intentos = 0
@@ -309,6 +343,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 variant={showFilters ? 'default' : 'outline'}
                 className="min-h-11 h-auto whitespace-normal"
                 onClick={() => setShowFilters((prev) => !prev)}
+                aria-expanded={showFilters}
+                aria-controls={showFilters ? idPanelDeFiltros : undefined}
               >
                 <Filter className="w-4 h-4 mr-2" />
                 {MIS_MATERIAS.filtros}
@@ -316,7 +352,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             </div>
 
             {showFilters && (
-              <div className="space-y-3">
+              <div id={idPanelDeFiltros} className="space-y-3">
                 <Button
                   variant={showOnlyMySubjects ? 'default' : 'outline'}
                   className="min-h-11 h-auto whitespace-normal"
@@ -387,7 +423,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               ) : (
                 <>
                   {teacherPrograms.length === 0 && materiasConError && (
-                    <CargaFallida que={MIS_MATERIAS.queCargamos} detalle={MIS_MATERIAS.noCargaron} onReintentar={reintentarMaterias} />
+                    <CargaFallida que={MIS_MATERIAS.queCargamos} onReintentar={reintentarMaterias} />
                   )}
                   {teacherPrograms.length === 0 && !materiasConError && (
                     <EstadoVacio
@@ -406,23 +442,76 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           </Card>
         )}
 
+        {/* EQB26.2b · Sin el toast, esta región (siempre montada) es la que anuncia «Materia creada» al lector de pantalla. */}
+        <p role="status" className="sr-only" data-anuncio-materia-creada>
+          {conAvisoDeMateria ? MATERIA_CREADA_EN_ARMAR.texto : ''}
+        </p>
+        <Aviso
+          visible={conAvisoDeMateria}
+          etiqueta={MATERIA_CREADA_EN_ARMAR.etiqueta}
+          accion={
+            <Boton
+              variante="secundario"
+              onClick={() => {
+                setAvisoDeMateria(null)
+                tituloDeArmar.current?.focus()
+              }}
+            >
+              {MATERIA_CREADA_EN_ARMAR.entendido}
+            </Boton>
+          }
+        >
+          <p className="cuerpo-s font-semibold text-texto">{MATERIA_CREADA_EN_ARMAR.texto}</p>
+        </Aviso>
+
+        {/* EQB31.1 · El aviso se monta con su texto: lo anuncia esta región, que ya estaba. */}
+        <Anuncio texto={conAvisoDeTarea && TAREA_SIN_TERMINAR.texto} data-anuncio-tarea-sin-terminar="" />
+        <Aviso
+          visible={conAvisoDeTarea}
+          etiqueta={TAREA_SIN_TERMINAR.etiqueta}
+          accion={
+            sinTerminar && (
+              <Boton asChild variante="secundario">
+                <Link
+                  href={rutaDeRevisarYAprobar(sinTerminar.id)}
+                  // Con la URL ya en Tareas (la pestaña «Armar» no la cambia), la sección hay que cambiarla acá.
+                  onClick={() => {
+                    if (seccionDeLaBarra === 'tareas') setTeacherSection('cuestionarios')
+                  }}
+                >
+                  {TAREA_SIN_TERMINAR.seguir}
+                </Link>
+              </Boton>
+            )
+          }
+        >
+          <p aria-hidden="true" className="cuerpo-s font-semibold text-texto">{TAREA_SIN_TERMINAR.texto}</p>
+        </Aviso>
+
         {teacherSection === 'crear' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
-            {/* Arriving from a materia's own "Crear cuestionario" button means
+            {/* Arriving from a materia's own "Crear tarea" button means
                 the materia is already picked — showing the picker again would
                 be the extra step this was meant to remove. */}
             {!selectedSubject && (
               <div className="space-y-3">
-                <h2 className="titulo-m">{MMA.elegiUnaMateria}</h2>
-                <p className="cuerpo-s text-texto-suave">{MMA.elegiUnaDeTusMaterias}</p>
+                {/* EQB9.4 · Con la lectura caída no se pide «Elegí una materia» (no hay salida): queda solo el error, con un título para quien lee con lector. */}
+                {materiasLeidas && teacherPrograms.length === 0 && materiasConError ? (
+                  <h1 className="sr-only">{MMA.misMaterias}</h1>
+                ) : (
+                  <>
+                    <h1 className="titulo-m">{MMA.elegiUnaMateria}</h1>
+                    <p className="cuerpo-s text-texto-suave">{MMA.elegiUnaDeTusMaterias}</p>
+                  </>
+                )}
 
                 {/* Como en la lista: «todavía no cargaste» es un hecho recién cuando terminó la lectura. */}
                 {materiasLeidas && teacherPrograms.length === 0 && materiasConError && (
-                  <CargaFallida que={MIS_MATERIAS.queCargamos} detalle={MIS_MATERIAS.noCargaron} onReintentar={reintentarMaterias} />
+                  <CargaFallida que={MIS_MATERIAS.queCargamos} onReintentar={reintentarMaterias} />
                 )}
                 {materiasLeidas && teacherPrograms.length === 0 && !materiasConError && (
                   <EstadoVacio
-                    nivel="h3"
+                    nivel="h2"
                     titulo={MIS_MATERIAS.vacio.titulo}
                     detalle={MIS_MATERIAS.vacio.detalle}
                     accion={<Boton onClick={() => setShowCreateWizard(true)}>{MIS_MATERIAS.vacio.crear}</Boton>}
@@ -439,20 +528,28 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
 
             {selectedSubject && (
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <h2 className="titulo-m break-words">{ARMAR_TAREA.pasoTemas}</h2>
-                    <p className="cuerpo-s text-texto-suave">{MMA.elegiLosTemas}</p>
+                {enRevision ? (
+                  // La revisión trae su propio título (h2); queda el h1 de la página para quien lee con lector.
+                  <h1 className="sr-only">{ARMAR_TAREA.pasoTemas}</h1>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <h1 ref={tituloDeArmar} tabIndex={-1} className="titulo-m break-words rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">{ARMAR_TAREA.pasoTemas}</h1>
+                      <p className="cuerpo-s text-texto-suave">{MMA.elegiLosTemas}</p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11 rounded-lg px-4"
+                      onClick={() => {
+                        setAvisoDeMateria(null)
+                        handleSubjectChange(null)
+                      }}
+                    >
+                      {MMA.cambiarMateria}
+                    </Button>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="rounded-lg"
-                    onClick={() => handleSubjectChange(null)}
-                  >
-                    {MMA.cambiarMateria}
-                  </Button>
-                </div>
+                )}
                 {esMateriaPendiente(selectedSubject.units) ? (
                   <div className="space-y-2">
                     <p className="cuerpo-s text-texto-suave">{MIS_MATERIAS.sinProgramaExplicacion}</p>
@@ -461,7 +558,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     )}
                   </div>
                 ) : (
-                  <SubjectContent subject={selectedSubject} etiqueta={activeTeacherProgram ? etiquetaDe(activeTeacherProgram) : undefined} />
+                  <SubjectContent subject={selectedSubject} etiqueta={activeTeacherProgram ? etiquetaDe(activeTeacherProgram) : undefined} alRevisar={setEnRevision} />
                 )}
               </div>
             )}
@@ -480,6 +577,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           if (!open) setInitialWizardPath(null)
         }}
         onProgramCreated={alCrearMateria}
+        onCloseAutoFocus={alCerrarElAsistente}
+        sinAvisoAlCrear={esLaPrimeraDesdeArmar}
         initialPath={initialWizardPath}
       />
 

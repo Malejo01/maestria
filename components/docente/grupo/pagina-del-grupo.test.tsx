@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { PaginaDelGrupo, type GrupoDeLaPagina } from './pagina-del-grupo'
 import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
 
 /**
  * Tanda AF · AF1 (AC1). La cabecera de la página del grupo según la modalidad:
@@ -21,7 +22,14 @@ vi.mock('./reportes-del-grupo', () => ({ ReportesDelGrupo: () => null }))
 vi.mock('./aviso-de-invitados', () => ({ AvisoDeInvitados: () => null }))
 vi.mock('./mandar-tarea-al-grupo', () => ({ MandarTareaAlGrupo: () => null }))
 vi.mock('./planilla-del-grupo', () => ({ PlanillaDelGrupo: () => null }))
-vi.mock('./tareas-del-grupo', () => ({ TareasDelGrupo: () => null }))
+// EQB27.2b · Se anota lo que la cabecera le pide al vacío de Tareas.
+const tareasPedidas = vi.hoisted(() => ({ mandarSecundario: undefined as boolean | undefined }))
+vi.mock('./tareas-del-grupo', () => ({
+  TareasDelGrupo: (p: { mandarSecundario?: boolean }) => {
+    tareasPedidas.mandarSecundario = p.mandarSecundario
+    return <p>panel-tareas</p>
+  },
+}))
 vi.mock('./temas-del-grupo', () => ({ TemasDelGrupo: () => null }))
 // AS6: los diagnósticos del grupo se cambian por test.
 const diagnosticosSimulados: { datos: unknown } = { datos: null }
@@ -146,7 +154,7 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     const usuario = userEvent.setup()
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
-    expect(screen.getByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.nombre) })).toBeTruthy()
+    expect(screen.getByRole('button', { name: vc(MIS_GRUPOS.copiarLink(grupo.nombre)) })).toBeTruthy()
     expect(screen.queryByRole('button', { name: T.regenerarCodigo })).toBeNull()
     expect(screen.queryByRole('button', { name: vc(MIS_GRUPOS.cerrar) })).toBeNull()
     await usuario.click(screen.getByRole('button', { name: vc(T.mas) }))
@@ -212,6 +220,41 @@ describe('PaginaDelGrupo — el botón principal según el momento (AS6)', () =>
   })
 })
 
+describe('PaginaDelGrupo — el primario sin alumnos (EQB27.2)', () => {
+  function red(invitedCount: number) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: { studentCount: 0, invitedCount } }))
+      }),
+    )
+  }
+  const principal = (nombre: string) => screen.getByRole('button', { name: nombre }).className.includes('bg-accion')
+  const copiar = MIS_GRUPOS.copiarLinkCurso(grupo.nombre)
+
+  it('con 0 alumnos: «Copiar link» es el principal y «Armar diagnóstico» no', async () => {
+    diagnosticosSimulados.datos = { disponible: true, grupo: { id: 4 }, diagnosticos: [] }
+    red(0)
+    dibujar()
+    await screen.findByRole('button', { name: copiar })
+    await waitFor(() => expect(principal(copiar)).toBe(true))
+    expect(principal(MIS_GRUPOS.armar)).toBe(false)
+    expect(principal(T.mandarTarea)).toBe(false)
+  })
+
+  it('con alumnos (o invitados): como siempre', async () => {
+    diagnosticosSimulados.datos = { disponible: true, grupo: { id: 4 }, diagnosticos: [] }
+    red(2)
+    dibujar()
+    await screen.findByText(/2 alumnos/)
+    await screen.findByRole('button', { name: copiar })
+    expect(principal(copiar)).toBe(false)
+    expect(principal(MIS_GRUPOS.armar)).toBe(true)
+  })
+})
+
 describe('PaginaDelGrupo — el contador de alumnos cuenta a los invitados (AT3)', () => {
   it('AU6c · si ninguno entró, el total no repite «todavía no entraron» (lo dice la planilla)', async () => {
     vi.stubGlobal(
@@ -261,5 +304,138 @@ describe('PaginaDelGrupo · LS118 · el aviso se anuncia en una región que ya e
     await usuario.click(await screen.findByRole('button', { name: T.regenerarDialogo.confirmar }))
     await waitFor(() => expect(region.textContent).toBe(vc(T.codigoNuevo)))
     expect(document.querySelector('[data-anuncio]')).toBe(region)
+  })
+})
+
+describe('PaginaDelGrupo — EQB17.3, decisión 20: el rótulo de la nota de tareas', () => {
+  for (const modalidad of ['particular', 'curso', null] as const) {
+    it(`${modalidad ?? 'sin leer'}`, async () => {
+      olvidarLecturas()
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad }, renovar: null }), { status: modalidad ? 200 : 500 })
+          if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+          return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: { studentCount: 1, groupAverage: 8, inactiveCount: 0 } }))
+        }),
+      )
+      dibujar()
+      const esperado = modalidad === 'particular' ? T.resumen.promedioParticular : modalidad === 'curso' ? 'nota de tareas del curso' : T.resumen.promedio
+      expect(await screen.findByText(esperado)).toBeTruthy()
+      if (modalidad === 'particular') expect(screen.queryByText(T.resumen.promedio)).toBeNull()
+      olvidarLecturas()
+    })
+  }
+})
+
+describe('PaginaDelGrupo — el vacío de Tareas sin alumnos (EQB27.2b)', () => {
+  it.each([
+    [0, true],
+    [1, false],
+  ])('con %i invitados, «Mandar tarea» del vacío va secundario: %s', async (invitedCount, secundario) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: { studentCount: 0, invitedCount } }))
+      }),
+    )
+    render(<PaginaDelGrupo grupo={grupo} pestana="tareas" nuevo={false} />)
+    await screen.findByText('panel-tareas')
+    await waitFor(() => expect(tareasPedidas.mandarSecundario).toBe(secundario))
+  })
+})
+
+describe('PaginaDelGrupo · el curso que no recibe por link (EQB28.2)', () => {
+  const aviso = 'Con el plan gratis, el link recibe alumnos en un solo curso: 3.º A. Para sumar este curso, mirá los planes.'
+  const fila = (id: number, name: string, recibePorLink: boolean) => ({ id, name, join_code: 'ABC123', status: 'open', new_guests_today: 0, guest_join_limit: 10, recibePorLink })
+  const simular = (recibe: boolean, invitados = 0) => {
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [fila(4, grupo.nombre, recibe), fila(5, '3.º A', true)] }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: invitados ? { invitedCount: invitados, studentCount: 0, inactiveCount: 0, groupAverage: null } : null }))
+      }),
+    )
+  }
+  const copiar = () => screen.queryByRole('button', { name: MIS_GRUPOS.copiarLinkCurso(grupo.nombre) })
+
+  it('sin nadie: no ofrece copiar el link ni muestra el código, dice cuál curso recibe y lleva a los planes', async () => {
+    simular(false)
+    dibujar()
+    expect(await screen.findByText(aviso)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver los planes' }).getAttribute('href')).toBe('/precios')
+    expect(copiar()).toBeNull()
+    expect(document.body.textContent).not.toContain('ABC123')
+    expect(screen.queryByText(/Los que cargaste por nombre/)).toBeNull()
+  })
+
+  it('con invitados por nombre: el link queda, como secundario', async () => {
+    simular(false, 2)
+    dibujar()
+    expect(await screen.findByText(`${aviso} Los que cargaste por nombre sí entran.`)).toBeTruthy()
+    expect(document.body.textContent).toContain('Código ABC123')
+    expect(copiar()?.className).not.toContain('bg-accion ')
+  })
+
+  it('el que recibe queda como antes: «Copiar link» y sin aviso', async () => {
+    simular(true)
+    dibujar()
+    await waitFor(() => expect(copiar()).toBeTruthy())
+    expect(screen.queryByText(/el link recibe alumnos en un solo curso/)).toBeNull()
+  })
+})
+
+describe('EQB34.1 · el informe llega antes que el plan', () => {
+  it('no muestra los números del grupo hasta saber la modalidad', async () => {
+    let soltarPlan: (r: Response) => void = () => {}
+    olvidarLecturas()
+    const summary = { studentCount: 1, inactiveCount: 1, totalAttempts: 0, groupAverage: null, tareasEntregadas: 0, tareasEntregadasConSueltas: 3, inactiveCountConSueltas: 0, weakTopicCount: 0 }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url === '/api/teacher/plan') return new Promise<Response>((res) => (soltarPlan = res))
+        if (url === '/api/teacher/classrooms') return Promise.resolve(new Response(JSON.stringify({ classrooms: [] })))
+        return Promise.resolve(new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary })))
+      }),
+    )
+    dibujar()
+    // Espera fija a propósito: se afirma que los números NO aparecen con el informe ya contestado.
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+    expect(screen.queryByText(T.resumen.resueltos)).toBeNull()
+    expect(screen.getByText(T.alumnosSinDato, { exact: false })).toBeTruthy()
+    await act(async () => soltarPlan(new Response(JSON.stringify({ plan: { modalidad: 'particular' }, renovar: null }))))
+    const etiqueta = await screen.findByText(T.resumen.resueltos)
+    expect(etiqueta.parentElement!.querySelector('dd')!.textContent).toBe('3')
+  })
+})
+
+describe('EQB35.2 · sin el plan todavía, no se supone curso ni grupo', () => {
+  it('no dice «Cursos», «grupo», «curso» ni «invitados»; cuando llega, sí', async () => {
+    let soltar = () => {}
+    const plan = new Promise<Response>((resolver) => {
+      soltar = () => resolver(new Response(JSON.stringify({ plan: { modalidad: 'particular' }, renovar: null })))
+    })
+    olvidarLecturas()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return plan
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        if (url.endsWith('/practica-invitados')) return new Response(JSON.stringify({ disponible: true, activa: false }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: null }))
+      }),
+    )
+    const { container } = render(<PaginaDelGrupo grupo={{ ...grupo, nombre: 'Física', estado: 'closed' }} pestana="alumnos" nuevo />)
+    await act(async () => new Promise<void>((r) => setTimeout(r, 20)))
+    const leido = () => [container.textContent, ...[...container.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))].join(' | ')
+    expect(leido()).not.toMatch(/grupo|curso|invitado/i)
+    expect(screen.getByText(PAGINA_DEL_GRUPO.sinModalidad.cargando)).toBeTruthy()
+    await act(async () => soltar())
+    expect(await screen.findByText(PAGINA_DEL_GRUPO.cerradoParticular)).toBeTruthy()
+    expect(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.reabrirParticular })).toBeTruthy()
   })
 })

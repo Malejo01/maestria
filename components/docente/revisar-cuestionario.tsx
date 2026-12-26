@@ -3,9 +3,11 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
+import { contenidoDePregunta, useAprobadasLocales } from '@/hooks/use-borrador-local'
+import { clavesDePreguntas, textoDelContador } from '@/lib/revisa-y-aproba'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
-import { CircleAlert, Pencil, RefreshCw, Trash2, TriangleAlert, Undo2, WifiOff } from 'lucide-react'
+import { Check, CircleAlert, Pencil, RefreshCw, Trash2, TriangleAlert, Undo2, WifiOff } from 'lucide-react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
@@ -17,7 +19,7 @@ import { faltantes, principalEsReintentar, puedeCompletar, situacionDeLaRevision
 import { AvisoDeClave, enfocarEditor } from '@/components/docente/aviso-de-clave'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { HREF_DEL_BANCO } from '@/lib/ia-no-disponible-error'
-import { REVISAR_CUESTIONARIO as T } from '@/lib/textos'
+import { REVISA_Y_APROBA, REVISAR_CUESTIONARIO as T } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 
 /** Cuánto se espera sin preguntas nuevas para anunciar cuántas llegaron. */
@@ -113,6 +115,28 @@ export function RevisarCuestionario({
 
   const llegaron = preguntas.length
   const guardado = Boolean(despuesDeGuardar)
+
+  // EQB15.1 · Aprobar, como en la revisión desde Mis tareas. La clave es el id del ítem: el de la pregunta se puede repetir.
+  const enRevision = preguntas.map((p) => p.pregunta)
+  const claves = clavesDePreguntas(preguntas)
+  const { aprobadas, setAprobadas, alternar, desaprobar, soltar, olvidar } = useAprobadasLocales(enRevision, claves)
+  const revisadas = claves.filter((c) => aprobadas.has(c)).length
+  // Una quitada pierde su entrada. Una rehecha, además, la aprobación: recién cuando llega la nueva (si falla, no cambia nada).
+  const vistas = useRef(new Map<string, Question>())
+  useEffect(() => {
+    // Sin ninguna no se compara: al salir o reiniciar la generación la lista se vacía y no se quitó nada.
+    if (enRevision.length === 0) return
+    const ahora = new Map(claves.map((c, n) => [c, enRevision[n]]))
+    for (const [clave, anterior] of vistas.current) {
+      const actual = ahora.get(clave)
+      if (actual && (actual === anterior || contenidoDePregunta(actual) === contenidoDePregunta(anterior))) continue
+      // Editada a mano sigue aprobada.
+      if (actual?.origin === 'editada') continue
+      desaprobar(clave)
+      soltar(anterior, enRevision)
+    }
+    vistas.current = ahora
+  })
 
   // Al abrir, el foco va al título: quien usa teclado o lector de pantalla sabe dónde está.
   const refDelTitulo = useRef<HTMLHeadingElement>(null)
@@ -241,6 +265,12 @@ export function RevisarCuestionario({
           {anuncioDeAccion}
         </p>
         <p className="cuerpo-s text-texto-suave">{titulo}</p>
+        {guardado && (
+          // EQB19.3 · La pregunta va en el flujo: en el pie fijo quedan solo las dos acciones, en una fila.
+          <div data-que-sigue className="space-y-2 pt-2">
+            <p className="cuerpo-s text-texto">{T.despues.queSigue}</p>
+          </div>
+        )}
         {nombreDeLaTarea && !guardado && !sinNinguna && (
           <Campo autoComplete="off"
             id="nombre-de-la-tarea"
@@ -272,10 +302,17 @@ export function RevisarCuestionario({
             <p className="cuerpo-s text-texto">{estado === 'error' ? T.errorConFaltantes(faltan) : T.cortado(llegaron, total)}</p>
           </div>
         )}
+        {aMitad && !guardado && !reintentable && (
+          <Boton variante="secundario" disabled={noSePuedeGuardar} onClick={onGuardar}>
+            {guardando ? T.guardando : T.guardarLasQueLlegaron(llegaron)}
+          </Boton>
+        )}
       </header>
 
       <ol role="list" ref={refDeLaLista} className="min-w-0 space-y-3">
-        {preguntas.map((item) => {
+        {preguntas.map((item, posicion) => {
+          const clave = claves[posicion]
+          const aprobada = aprobadas.has(clave)
           const enEdicion = editandoId === item.id && borrador !== null
           if (borrandoIds.includes(item.id)) {
             return (
@@ -295,7 +332,7 @@ export function RevisarCuestionario({
             )
           }
           return (
-            <li key={item.id} data-pregunta-id={item.id} className="min-w-0 space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+            <li key={item.id} data-pregunta-id={item.id} className={`min-w-0 space-y-3 rounded-lg border bg-superficie-tarjeta p-4 ${aprobada && !guardado && !enEdicion ? 'border-logrado' : 'border-borde'}`}>
               <h3 data-titulo-de={item.id} tabIndex={-1} className="etiqueta text-texto-suave outline-none">
                 {T.pregunta(item.indice)}
               </h3>
@@ -313,6 +350,7 @@ export function RevisarCuestionario({
                     <Boton
                       onClick={() => {
                         onEditar(item.id, { ...borrador, origin: 'editada' } as Question)
+                        setAprobadas((antes) => new Set([...antes, clave]))
                         cerrarEdicion()
                       }}
                     >
@@ -340,6 +378,16 @@ export function RevisarCuestionario({
                   </div>
                   {!guardado && (
                     <div className="flex flex-wrap gap-2">
+                      <Boton
+                        variante={aprobada ? 'principal' : 'secundario'}
+                        aria-pressed={aprobada}
+                        title={aprobada ? REVISA_Y_APROBA.desaprobar : REVISA_Y_APROBA.aprobarTitulo}
+                        aria-label={REVISA_Y_APROBA.aprobarEtiqueta(item.indice, aprobada)}
+                        onClick={() => alternar(item.pregunta, clave)}
+                      >
+                        <Check aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
+                        {aprobada ? REVISA_Y_APROBA.aprobada : REVISA_Y_APROBA.aprobar}
+                      </Boton>
                       <Boton variante="secundario" aria-label={T.aria.editar(item.indice)} onClick={() => empezarAEditar(item)}>
                         <Pencil aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
                         {T.editar}
@@ -412,53 +460,59 @@ export function RevisarCuestionario({
             >
               {guardado ? (
                 // AS5: lo que sigue queda a la vista en el pie fijo, y el foco va al botón principal.
-                <div className="mx-auto max-w-3xl space-y-2">
-                  <p className="cuerpo-s text-center text-texto">{T.despues.queSigue}</p>
-                  <motion.div
-                    ref={refDeLasAcciones}
-                    data-despues-de-guardar
-                    className="flex flex-col gap-2 sm:flex-row sm:items-start"
-                    initial={reducirMovimiento ? false : { opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={reducirMovimiento ? { duration: 0 } : { duration: 0.2 }}
+                <motion.div
+                  ref={refDeLasAcciones}
+                  data-despues-de-guardar
+                  className="mx-auto flex max-w-3xl flex-wrap gap-2"
+                  initial={reducirMovimiento ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={reducirMovimiento ? { duration: 0 } : { duration: 0.2 }}
+                >
+                  <Boton
+                    className="grow"
+                    onClick={() => {
+                      olvidar(enRevision)
+                      despuesDeGuardar!.onMandar()
+                    }}
                   >
-                    <Boton className="sm:flex-1" onClick={despuesDeGuardar!.onMandar}>
-                      {T.despues.mandar}
-                    </Boton>
-                    <div className="flex flex-col gap-1 sm:flex-1">
-                      <Boton variante="secundario" aria-describedby="detalle-probar" onClick={despuesDeGuardar!.onProbar}>
-                        {T.despues.probar}
-                      </Boton>
-                      <p id="detalle-probar" className="nota text-center text-texto-suave">
-                        {T.despues.probarDetalle}
-                      </p>
-                    </div>
-                  </motion.div>
-                </div>
+                    {T.despues.mandar}
+                  </Boton>
+                  <Boton variante="secundario" aria-describedby="detalle-probar" onClick={despuesDeGuardar!.onProbar}>
+                    {T.despues.probar}
+                  </Boton>
+                  <p id="detalle-probar" className="sr-only">
+                    {T.despues.probarDetalle}
+                  </p>
+                </motion.div>
               ) : (
-                <div className="mx-auto max-w-3xl">
+                // EQB19.3 · Una sola fila: el contador (y por qué hay que esperar) junto a la acción principal.
+                <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
+                  {(llegaron > 0 || motivoDeEspera) && (
+                    <div className="min-w-0 flex-1">
+                      {llegaron > 0 && (
+                        <p data-contador-revisadas className="nota text-texto-suave">
+                          {textoDelContador(revisadas, llegaron)}
+                        </p>
+                      )}
+                      {motivoDeEspera && (
+                        <p data-motivo-de-espera className="nota text-texto-suave">
+                          {motivoDeEspera}
+                        </p>
+                      )}
+                    </div>
+                  )}
                   {reintentable ? (
-                    <Boton ancho onClick={onReintentar}>
+                    <Boton className="grow" onClick={onReintentar}>
                       {T.reintentar}
                     </Boton>
                   ) : aMitad ? (
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      <Boton className="sm:flex-1" disabled={guardando || enCurso} onClick={onCompletarFaltantes}>
-                        {T.pedirFaltan(faltan)}
-                      </Boton>
-                      <Boton variante="secundario" className="sm:flex-1" disabled={noSePuedeGuardar} onClick={onGuardar}>
-                        {guardando ? T.guardando : T.guardarLasQueLlegaron(llegaron)}
-                      </Boton>
-                    </div>
+                    <Boton className="grow" disabled={guardando || enCurso} onClick={onCompletarFaltantes}>
+                      {T.pedirFaltan(faltan)}
+                    </Boton>
                   ) : (
-                    <Boton ancho disabled={noSePuedeGuardar} onClick={onGuardar}>
+                    <Boton className="grow" disabled={noSePuedeGuardar} onClick={onGuardar}>
                       {guardando ? T.guardando : T.guardar}
                     </Boton>
-                  )}
-                  {motivoDeEspera && (
-                    <p data-motivo-de-espera className="nota mt-2 text-center text-texto-suave">
-                      {motivoDeEspera}
-                    </p>
                   )}
                 </div>
               )}

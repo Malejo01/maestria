@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const captureRouteFailure = vi.hoisted(() => vi.fn())
+const leerModalidad = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null))
 const { sqlMock, leerMisAlumnos, leerMiembros, invitadosSinEntrarPorGrupo } = vi.hoisted(() => ({
   invitadosSinEntrarPorGrupo: vi.fn(),
   sqlMock: vi.fn(async () => [] as unknown[]),
@@ -10,6 +11,7 @@ const { sqlMock, leerMisAlumnos, leerMiembros, invitadosSinEntrarPorGrupo } = vi
 
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
+vi.mock('@/lib/modalidad-server', () => ({ leerModalidad }))
 vi.mock('@/lib/alumnos-docente-server', () => ({ leerMisAlumnos, leerMiembros, invitadosSinEntrarPorGrupo }))
 
 import { leerEstaSemana } from './esta-semana-server'
@@ -382,5 +384,196 @@ describe('leerEstaSemana (BM2a) · respuestas largas para corregir', () => {
     }) as never)
     expect((await leerEstaSemana('docente')).paraCorregir).toBe(0)
     expect(captureRouteFailure).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ operation: 'contarParaCorregir' }))
+  })
+})
+
+describe('leerEstaSemana (EQB20.4) · desde cuándo ve la última tarea', () => {
+  const conApertura = async (opens_at: string | null) => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('LIMIT 1') && texto.includes('c.join_code')) {
+        return [{ tarea_id: 7, subject_name: 'Matemática', selected_topics: [], grupo_id: 4, join_code: 'ABC234', due_at: null, opens_at }]
+      }
+      return []
+    }) as never)
+    return (await leerEstaSemana('docente')).ultimaTarea
+  }
+
+  it('la consulta trae opens_at y no descarta las programadas', async () => {
+    await conApertura(null)
+    const consultas = (sqlMock.mock.calls as unknown as [TemplateStringsArray][]).map((c) => c[0].join('?'))
+    const deLaUltima = consultas.find((q) => q.includes('c.join_code') && q.includes('LIMIT 1')) ?? ''
+    expect(deLaUltima).toContain('a.opens_at')
+    expect(deLaUltima).not.toContain('a.opens_at <=')
+  })
+
+  it('con apertura futura', async () => {
+    expect((await conApertura('2999-03-01T12:00:00+00:00'))?.desde).toBe('2999-03-01T12:00:00.000Z')
+  })
+
+  it('con apertura pasada', async () => {
+    expect((await conApertura('2020-03-01T12:00:00+00:00'))?.desde).toBe('2020-03-01T12:00:00.000Z')
+  })
+
+  it('sin apertura', async () => {
+    expect((await conApertura(null))?.desde).toBeNull()
+  })
+})
+
+describe('leerEstaSemana (EQB20.4b) · una tarea cerrada no se ofrece para recordar', () => {
+  const PASADO = '2020-03-01T12:00:00+00:00'
+  const FUTURO = '2999-03-01T12:00:00+00:00'
+  const tarea = (join_code: string, opens_at: string | null, due_at: string | null) => ({ tarea_id: 7, subject_name: 'Matemática', selected_topics: [], grupo_id: 4, join_code, due_at, opens_at })
+  // La base simulada: de la más nueva a la más vieja, y filtra las cerradas sólo si la consulta lo pide.
+  const ofrecida = async (filas: ReturnType<typeof tarea>[]) => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (!texto.includes('c.join_code') || !texto.includes('LIMIT 1')) return []
+      const sinCerradas = texto.includes('(a.due_at IS NULL OR a.due_at > NOW())')
+      return filas.filter((f) => !sinCerradas || f.due_at === null || new Date(f.due_at) > new Date()).slice(0, 1)
+    }) as never)
+    return (await leerEstaSemana('docente')).ultimaTarea
+  }
+
+  it('ya cerró: se ofrece la anterior que sigue abierta', async () => {
+    expect((await ofrecida([tarea('CERRADA', null, PASADO), tarea('ABIERTA', null, FUTURO)]))?.codigo).toBe('ABIERTA')
+  })
+
+  it('ya cerró y no hay otra: no hay recordatorio', async () => {
+    expect(await ofrecida([tarea('CERRADA', null, PASADO)])).toBeNull()
+  })
+
+  it('abierta (con plazo por delante o sin plazo): se ofrece', async () => {
+    expect((await ofrecida([tarea('ABIERTA', PASADO, FUTURO)]))?.codigo).toBe('ABIERTA')
+    expect((await ofrecida([tarea('SINPLAZO', null, null)]))?.codigo).toBe('SINPLAZO')
+  })
+
+  it('programada: se ofrece', async () => {
+    expect((await ofrecida([tarea('PROGRAMADA', FUTURO, null)]))?.codigo).toBe('PROGRAMADA')
+  })
+})
+
+describe('leerEstaSemana (EQB21.1) · un diagnóstico no se ofrece para recordar', () => {
+  const tarea = (join_code: string, tipo: string | null) => ({ tarea_id: 7, subject_name: 'Matemática', selected_topics: [], grupo_id: 4, join_code, due_at: null, opens_at: null, tipo })
+  // La base simulada: de la más nueva a la más vieja, y saltea los diagnósticos sólo si la consulta lo pide.
+  const ofrecida = async (filas: ReturnType<typeof tarea>[]) => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (!texto.includes('c.join_code') || !texto.includes('LIMIT 1')) return []
+      const sinDiagnosticos = texto.includes("COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'")
+      return filas.filter((f) => !sinDiagnosticos || f.tipo !== 'diagnostico').slice(0, 1)
+    }) as never)
+    return (await leerEstaSemana('docente')).ultimaTarea
+  }
+
+  it('lo último mandado fue un diagnóstico: se recuerda la tarea anterior', async () => {
+    expect((await ofrecida([tarea('DIAG', 'diagnostico'), tarea('TAREA', 'tarea')]))?.codigo).toBe('TAREA')
+  })
+
+  it('sólo hay un diagnóstico: no hay recordatorio', async () => {
+    expect(await ofrecida([tarea('DIAG', 'diagnostico')])).toBeNull()
+  })
+
+  it('sin tipo (antes de la migración) cuenta como tarea', async () => {
+    expect((await ofrecida([tarea('VIEJA', null)]))?.codigo).toBe('VIEJA')
+  })
+})
+
+describe('leerEstaSemana (EQB21.1b) · el recordatorio nombra sólo a quienes recibieron la tarea', () => {
+  const MIEMBROS = [
+    { user_id: 'ana', display_name: 'Ana' },
+    { user_id: 'beto', display_name: 'Beto' },
+    { user_id: 'cami', display_name: 'Cami' },
+  ]
+  const base = { tarea_id: 7, subject_name: 'Matemática', selected_topics: [], grupo_id: 4, join_code: 'ABC234', due_at: null, opens_at: null }
+  // La base simulada: `solo_*` sólo vienen si la consulta de la última tarea los pide.
+  const responder = (solo: Record<string, unknown>, lista: (string | number)[]) => async (partes: TemplateStringsArray) => {
+    const q = partes.join('?')
+    if (q.includes('c.join_code')) return [{ ...base, ...(q.includes("->> 'solo_user_id'") && q.includes("->> 'solo_invitacion_id'") ? solo : {}) }]
+    if (q.includes('to_regclass')) return [{ tabla: 'classroom_assignment_alumnos', marca: true }]
+    if (q.includes('LEFT JOIN classroom_assignment_alumnos')) return lista.map((x) => ({ assignment_id: 7, user_id: typeof x === 'string' ? x : null, invitation_id: typeof x === 'number' ? x : null }))
+    if (q.includes('FROM classroom_members m')) return MIEMBROS
+    if (q.includes('COUNT(*)::int AS total')) return [{ total: 1 }]
+    return []
+  }
+  const ultima = async (solo: Record<string, unknown>, lista: (string | number)[]) => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    sqlMock.mockImplementation(responder(solo, lista) as never)
+    return (await leerEstaSemana('docente')).ultimaTarea
+  }
+
+  const nombres = (r: { alumnos: { nombre: string }[] } | null) => r?.alumnos.map((a) => a.nombre)
+
+  it('para un solo alumno: sólo él', async () => {
+    expect(nombres(await ultima({ solo_user_id: 'beto' }, []))).toEqual(['Beto'])
+  })
+
+  it('para una invitación sin usar: ningún nombre', async () => {
+    expect(nombres(await ultima({ solo_invitacion_id: '3' }, []))).toEqual([])
+  })
+
+  it('para una lista: sólo los de la lista', async () => {
+    expect(nombres(await ultima({}, ['ana', 'cami']))).toEqual(['Ana', 'Cami'])
+  })
+
+  it('para una lista con una invitación sin usar: no se nombra a uno solo', async () => {
+    expect(nombres(await ultima({}, ['ana', 3]))).toEqual([])
+  })
+
+  it('del grupo: todos', async () => {
+    expect(nombres(await ultima({}, []))).toEqual(['Ana', 'Beto', 'Cami'])
+  })
+})
+
+describe('leerEstaSemana (EQB27.3) · en curso, las invitaciones cuentan en su curso', () => {
+  const invitada = (i: number, nombre: string) => ({
+    ...alumno(null, nombre, [MATE]),
+    clave: `invitacion-${i}`,
+    pendiente: { invitacionId: i, codigo: 'ABC234' },
+    pertenencias: [{ grupoId: 7, grupo: '3.º A', materia: 'Matemática', particular: true }],
+  })
+
+  beforeEach(() => {
+    leerMisAlumnos.mockResolvedValue(listado([invitada(1, 'Ana'), invitada(2, 'Bruno')], []))
+    invitadosSinEntrarPorGrupo.mockResolvedValue(new Map([[7, [{ id: 1, nombre: 'Ana' }, { id: 2, nombre: 'Bruno' }]]]))
+  })
+
+  const conModalidad = async (modalidad: string) => {
+    leerModalidad.mockResolvedValue(modalidad)
+    return leerEstaSemana('docente')
+  }
+
+  it('curso: ninguna es particular y el curso aparece', async () => {
+    const r = await conModalidad('curso')
+    expect(r.resumen.filas.map((f) => f.soloParticular)).toEqual([false, false])
+    expect(r.cursos?.map((c) => c.grupoId)).toEqual([7])
+  })
+
+  it('particular: como antes', async () => {
+    const r = await conModalidad('particular')
+    expect(r.resumen.filas.map((f) => f.soloParticular)).toEqual([true, true])
+    expect(r.cursos).toEqual([])
+  })
+})
+
+describe('leerEstaSemana (EQB39.1) · «N de M entregaron» cuenta activos más invitaciones sin usar', () => {
+  it('la particular con 2 alumnos y 1 invitada: 1 de 3, leyendo las invitaciones una sola vez', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE]), alumno('beto', 'Beto', [MATE])], []))
+    invitadosSinEntrarPorGrupo.mockResolvedValue(new Map([[4, [{ id: 9, nombre: 'Lucía' }]]]))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('tq.title')) return [{ id: 7, classroom_id: 4, title: 'del grupo', cerrada: false }]
+      if (texto.includes('SELECT m.classroom_id, m.user_id')) return [{ classroom_id: 4, user_id: 'ana' }, { classroom_id: 4, user_id: 'beto' }]
+      if (texto.includes('DISTINCT att.assignment_id')) return [{ assignment_id: 7, user_id: 'ana' }]
+      return []
+    }) as never)
+
+    const { entregasPorTarea } = await leerEstaSemana('monica')
+
+    expect(entregasPorTarea).toMatchObject([{ id: 7, entregaron: 1, de: 3 }])
+    expect(invitadosSinEntrarPorGrupo).toHaveBeenCalledTimes(1)
   })
 })

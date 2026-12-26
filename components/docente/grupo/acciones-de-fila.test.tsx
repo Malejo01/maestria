@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AccionesDeFila } from './acciones-de-fila'
@@ -49,5 +49,40 @@ describe('AccionesDeFila · CI4', () => {
     expect(clases).toContain('sm:static')
     expect(clases).toContain('sm:ml-auto')
     expect(boton.className).toContain('size-11')
+  })
+
+  it('EQB2.2 · con recordatorio, el menú suma «Recordarle» y «Copiar el mensaje» solo por debajo de sm', async () => {
+    const usuario = userEvent.setup()
+    render(<AccionesDeFila {...props} entrego={false} recordatorio="Hola Carla" />)
+    await usuario.click(screen.getByRole('button', { name: 'Más acciones para Carla Gómez' }))
+    const recordar = screen.getByRole('menuitem', { name: /^Recordarle/ })
+    expect(recordar.getAttribute('href')).toContain('wa.me')
+    expect(recordar.className).toContain('sm:hidden')
+    const copiar = screen.getByRole('menuitem', { name: 'Copiar el mensaje' })
+    expect(copiar.className).toContain('sm:hidden')
+    expect(recordar.className).toContain('min-h-11')
+  })
+
+  it('EQB2.2 · sin recordatorio el menú queda como estaba', async () => {
+    await abrir(false)
+    expect(screen.queryByRole('menuitem', { name: /^Recordarle/ })).toBeNull()
+  })
+
+  it('EQB2.2b · en pantalla ancha no dibuja los ítems de celular; «copiado» se dice en una región aparte', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    const usuario = userEvent.setup()
+    render(<AccionesDeFila {...props} entrego={false} recordatorio="Hola Carla" />)
+    await usuario.click(screen.getByRole('button', { name: 'Más acciones para Carla Gómez' }))
+    expect(screen.queryByRole('menuitem', { name: /^Recordarle/ })).toBeNull()
+    vi.unstubAllGlobals()
+  })
+
+  it('EQB2.2b · copiar avisa «Mensaje copiado» una vez, sin cambiar el texto del ítem', async () => {
+    const usuario = userEvent.setup()
+    render(<AccionesDeFila {...props} entrego={false} recordatorio="Hola Carla" />)
+    await usuario.click(screen.getByRole('button', { name: 'Más acciones para Carla Gómez' }))
+    await usuario.click(screen.getByRole('menuitem', { name: 'Copiar el mensaje' }))
+    expect(document.querySelector('[data-acciones-de-fila] [role="status"]')!.textContent).toBe('Mensaje copiado')
+    expect(screen.getByRole('menuitem', { name: 'Copiar el mensaje' })).toBeTruthy()
   })
 })

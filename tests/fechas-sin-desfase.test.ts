@@ -58,6 +58,7 @@ export function sqlConDiaUtc(texto: string): string[] {
 /** Revisados a mano, con el motivo. Un archivo que ya no tiene el uso hace fallar el test: se saca de acá. */
 const EXCEPCIONES_LOCALES: Record<string, string> = {
   'lib/fecha-de-columna.ts': 'columna DATE de Postgres: pg-types la arma con `new Date(a, m, d)` (medianoche LOCAL del proceso), por eso se leen las partes locales; ver su doc (LS361)',
+  'components/share-quiz-dialog.tsx': 'EQB15.2b · `aValorLocal` es la inversa de `aFecha`: un `datetime-local` está por definición en la hora del navegador, y `new Date(valor)` lo lee así; precargar el campo con partes UTC o de AR lo correría si el navegador no está en AR',
 }
 const EXCEPCIONES_SQL: Record<string, string> = {
   'lib/diagnostic-report-server.ts': 'reporte histórico de un diagnóstico de fecha fija (DIAGNOSTIC_DATE de agosto): no es «hoy»; si se vuelve a usar, pasar a AT TIME ZONE (LS476, propuesta en el informe)',

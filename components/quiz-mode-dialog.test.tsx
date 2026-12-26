@@ -143,9 +143,15 @@ describe('AM4 · el diálogo de modo y cantidad', () => {
     expect(screen.getByText('Rango permitido: 5 a 50.')).toBeTruthy()
   })
 
+  it('EQB9.4b · el enfoque dice «tarea» con docente y «cuestionario» con alumno', () => {
+    render(<Prueba rol="alumno" alElegir={() => {}} />)
+    expect(screen.getByRole('radiogroup', { name: 'Enfoque del cuestionario' })).toBeTruthy()
+    expect(screen.queryByRole('radiogroup', { name: 'Enfoque de la tarea' })).toBeNull()
+  })
+
   it('el grupo de modos tiene título visible y está asociado', () => {
     render(<Prueba rol="docente" alElegir={() => {}} />)
-    expect(screen.getByRole('radiogroup', { name: 'Enfoque del cuestionario' })).toBeTruthy()
+    expect(screen.getByRole('radiogroup', { name: 'Enfoque de la tarea' })).toBeTruthy()
   })
 })
 
@@ -218,7 +224,7 @@ describe('CQ7b · el repaso de las erradas con lo que ya llegó', () => {
     render(<Repaso llegaron={2} inicial="2" alElegir={alElegir} />)
     expect(screen.getByText('Son las preguntas que ya cargamos: no se usa IA.')).toBeTruthy()
     expect(screen.queryByRole('radiogroup')).toBeNull()
-    expect(screen.queryByText('Enfoque del cuestionario')).toBeNull()
+    expect(screen.queryByText('Enfoque de la tarea')).toBeNull()
     expect(screen.queryByRole('button', { name: /^Generar/ })).toBeNull()
     const revisar = screen.getByRole('button', { name: 'Revisar las 2 preguntas' })
     expect(revisar.getAttribute('aria-disabled')).toBeNull()

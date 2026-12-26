@@ -43,20 +43,21 @@ afterEach(() => {
 })
 
 describe('ResultsScreen · papel picado (LS12)', () => {
-  it('con movimiento reducido no se crea el lienzo de la librería ni se lanza nada', () => {
+  it('con movimiento reducido no se crea el lienzo de la librería ni se lanza nada', async () => {
     m.reducido = true
     mostrar()
-    act(() => {
-      vi.advanceTimersByTime(500)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500)
     })
     expect(m.create).not.toHaveBeenCalled()
     expect(m.lanzar).not.toHaveBeenCalled()
   })
 
-  it('al desmontar se corta todo: se limpia el lienzo y no se agenda ningún cuadro más', () => {
+  it('al desmontar se corta todo: se limpia el lienzo y no se agenda ningún cuadro más', async () => {
     const { unmount } = mostrar()
-    act(() => {
-      vi.advanceTimersByTime(100)
+    // La librería se carga con import() dinámico: hay que esperar a que llegue.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100)
     })
     expect(m.create).toHaveBeenCalledTimes(1)
     unmount()
@@ -67,5 +68,16 @@ describe('ResultsScreen · papel picado (LS12)', () => {
       vi.advanceTimersByTime(2000)
     })
     expect(lanzado.mock.calls.length).toBe(antes)
+  })
+
+  it('si la librería no carga, la pantalla sigue en pie', async () => {
+    m.create.mockImplementationOnce(() => {
+      throw new Error('no cargó')
+    })
+    const { container } = mostrar()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100)
+    })
+    expect(container.firstChild).toBeTruthy()
   })
 })

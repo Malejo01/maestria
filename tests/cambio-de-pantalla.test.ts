@@ -5,6 +5,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 
 const RAIZ = join(__dirname, '..')
@@ -32,9 +33,12 @@ function tituloEstatico(ruta: string): string | null {
   return expresion.replace(new RegExp(`^${alias}`), real)
 }
 
+// EQB5.1 · Se resuelve con Node (también a través de una junction), no con una ruta a `node_modules` armada a mano.
+const require = createRequire(import.meta.url)
+
 describe('LS403 · el anuncio del cambio de pantalla', () => {
   it('Next anuncia el título (o el h1 si no hay) y solo cuando cambió: lo que esta guardia da por sentado', () => {
-    const anunciador = readFileSync(join(RAIZ, 'node_modules/next/dist/client/components/app-router-announcer.js'), 'utf8')
+    const anunciador = readFileSync(require.resolve('next/dist/client/components/app-router-announcer.js'), 'utf8')
     expect(anunciador).toContain('document.title')
     expect(anunciador).toMatch(/querySelector\('h1'\)/)
     expect(anunciador).toContain('previousTitle.current !== currentTitle')

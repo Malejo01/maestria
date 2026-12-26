@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, Lightbulb, X } from 'lucide-react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { Check, ChevronDown, Lightbulb, X } from 'lucide-react'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
 import { abiertaVigente, contarRindiendo, estadoVisible, minutosSinLatido, resumenDeCasillas, type CasillaEnVivo, type FilaEnVivo } from '@/lib/en-vivo'
+import { almacenDeSesion, EVENTO_RECORRIDO, leerRecorrido } from '@/lib/recorrido'
 import { PAGINA_DEL_GRUPO, PISTA } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -201,6 +202,21 @@ function FilaDeAlumno({ fila, datos, ahora, primera = false }: { fila: FilaEnViv
   )
 }
 
+/** EQB13.1 · ¿El recorrido en curso (la demo) está señalando las casillas de preguntas? Entonces «En vivo» va desplegado. */
+function useRecorridoSenalaPreguntas(): boolean {
+  const [senala, setSenala] = useState(false)
+  useEffect(() => {
+    const leer = () => {
+      const estado = leerRecorrido(almacenDeSesion())
+      setSenala(estado?.pasos[estado.indice]?.objetivo === 'grupo-preguntas')
+    }
+    leer()
+    window.addEventListener(EVENTO_RECORRIDO, leer)
+    return () => window.removeEventListener(EVENTO_RECORRIDO, leer)
+  }, [])
+  return senala
+}
+
 /**
  * AO1 · Lo que rinde cada alumno de esta tarea o diagnóstico, en vivo: la fila
  * «1 2 3 …» con la numeración que ve el alumno, qué respondió, ✓/✗ (en tareas)
@@ -208,6 +224,8 @@ function FilaDeAlumno({ fila, datos, ahora, primera = false }: { fila: FilaEnViv
  */
 export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: number; tareaId: number; /** LS13 · Se llegó con `?tarea=`: hasta el primer dato, se dice que se busca al alumno. */ buscandoAlumno?: boolean }) {
   const { datos, falla } = useEnVivo(grupoId, tareaId)
+  // EQB2.2 · EQB14.2 · «En vivo» se pliega en todos los anchos: abierto si hay alguien rindiendo, salvo que el docente lo haya tocado.
+  const [pliegueManual, setPliegueManual] = useState<boolean | null>(null)
   const [ahora, setAhora] = useState(() => Date.now())
   const tic = useCallback(() => setAhora(Date.now()), [])
 
@@ -239,11 +257,36 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
     },
   })
 
+  const idPlegable = useId()
+  // EQB13.1 · Si la demo señala las casillas de preguntas, se despliega: plegado, el globo no las encuentra.
+  const senalaPreguntas = useRecorridoSenalaPreguntas()
+  // EQB14.2b · Si se abrió solo porque alguien rendía, queda abierto: no se cierra mientras la docente lo mira cuando termina el último.
+  const [seAbrioSolo, setSeAbrioSolo] = useState(false)
+  if (rindiendo > 0 && !seAbrioSolo) setSeAbrioSolo(true)
+  const desplegado = pliegueManual ?? (rindiendo > 0 || seAbrioSolo || senalaPreguntas)
+  const plegable = desplegado ? '' : 'hidden'
+
   return (
     <section aria-label={T.titulo} className="flex flex-col gap-2 rounded-md border border-borde p-3" data-en-vivo>
       <div className="flex flex-col gap-0.5">
-        <h3 className="cuerpo-s font-bold text-texto">{T.titulo}</h3>
-        <p className="nota text-texto-suave">{T.bajada}</p>
+        <h3 className="cuerpo-s font-bold text-texto">
+          {!datos ? (
+            T.titulo
+          ) : (
+            <button
+              type="button"
+              data-en-vivo-pliegue=""
+              aria-expanded={desplegado}
+              aria-controls={idPlegable}
+              onClick={() => setPliegueManual(!desplegado)}
+              className="cuerpo-s flex min-h-11 w-full items-center justify-between gap-2 rounded-md text-left font-bold text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+            >
+              {T.plegado(rindiendo)}
+              <ChevronDown aria-hidden="true" strokeWidth={2} className={cn('size-5 shrink-0', desplegado && 'rotate-180')} />
+            </button>
+          )}
+        </h3>
+        <p className={cn('nota text-texto-suave', plegable)} data-en-vivo-plegable="">{T.bajada}</p>
       </div>
       {/* LS124a · Un solo nodo vivo, siempre el mismo: «Cargando…» y después «N rindiendo ahora» son texto que CAMBIA en una región que ya estaba (antes el resumen
           nacía con su aviso en otro nodo y no se anunciaba la primera vez). Cambia sólo el estilo; lo que se ve es igual. */}
@@ -252,7 +295,7 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
       </p>
       <Anuncio texto={anuncio} data-en-vivo-anuncio="" />
       {!datos ? null : (
-        <>
+        <div id={idPlegable} className={cn('flex flex-col gap-2', plegable)} data-en-vivo-plegable="">
           {empezaron.length > 0 && (
             <ul role="list" className="flex flex-col gap-2">
               {empezaron.map((fila, i) => (
@@ -269,7 +312,7 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
             </p>
           )}
           {falla && <p className="nota text-texto-suave">{T.noActualiza}</p>}
-        </>
+        </div>
       )}
     </section>
   )

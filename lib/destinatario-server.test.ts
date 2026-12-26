@@ -48,7 +48,8 @@ beforeEach(() => {
   m.faltan = []
 })
 
-describe('LS290 · traspasarDeInvitadoACuenta', () => {
+// El primer import en frío pasa de 15 s con la máquina cargada (EQB7.2b, como EQB5.1).
+describe('LS290 · traspasarDeInvitadoACuenta', { timeout: 60_000 }, () => {
   it('con la 052, las listas de «tarea para varios» del invitado pasan a la cuenta y no queda fila con el invitado', async () => {
     await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
     const lista = m.sentencias.filter((s) => s.includes('classroom_assignment_alumnos') && !s.includes('to_regclass'))

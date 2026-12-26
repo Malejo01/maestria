@@ -21,3 +21,18 @@ describe('LS5 · vocabularioDe', () => {
     expect(vocabularioDe('curso')('Agrupá por grupal')).toBe('Agrupá por grupal')
   })
 })
+
+describe('EQB29.2 · «Mandada a…» y «Cerrada en…» con varios', () => {
+  const nombres = ['Grupo azul', '3°B', '3°C']
+  it('curso: cuenta cursos y no toca los nombres', async () => {
+    const { MIS_TAREAS, vocabularioDe } = await import('./textos')
+    const v = vocabularioDe('curso')
+    expect(MIS_TAREAS.mandadaA(nombres, 0, null, null, v)).toBe('Mandada a 3 cursos: Grupo azul, 3°B y +1')
+    expect(MIS_TAREAS.cerradaEn(nombres.slice(0, 2), v)).toBe('Cerrada en 2 cursos: Grupo azul, 3°B')
+  })
+  it('particular o sin modalidad: como estaba', async () => {
+    const { MIS_TAREAS, vocabularioDe } = await import('./textos')
+    expect(MIS_TAREAS.mandadaA(nombres, 0, null, null, vocabularioDe('particular'))).toBe('Mandada a 3 grupos: Grupo azul, 3°B y +1')
+    expect(MIS_TAREAS.cerradaEn(nombres.slice(0, 2))).toBe('Cerrada en 2 grupos: Grupo azul, 3°B')
+  })
+})

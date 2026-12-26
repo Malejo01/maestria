@@ -30,7 +30,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const grupoId = await idDe(params)
-  if (!grupoId) return NextResponse.json({ error: T.errores.grupo }, { status: 400 })
+  if (!grupoId) return NextResponse.json({ error: T.errores.grupo, codigo: 'grupo_invalido' }, { status: 400 })
 
   try {
     const grupo = await leerGrupoParaImportar(teacher.id, grupoId)
@@ -51,7 +51,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/importar', operation: 'GET' })
-    return NextResponse.json({ error: T.errores.leer }, { status: 500 })
+    return NextResponse.json({ error: T.errores.leer, codigo: 'no_se_pudo_leer' }, { status: 500 })
   }
 }
 
@@ -70,7 +70,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const grupoId = await idDe(params)
-  if (!grupoId) return NextResponse.json({ error: T.errores.grupo }, { status: 400 })
+  if (!grupoId) return NextResponse.json({ error: T.errores.grupo, codigo: 'grupo_invalido' }, { status: 400 })
 
   const cuerpo = cuerpoSchema.safeParse(await req.json().catch(() => null))
   if (!cuerpo.success) return NextResponse.json({ error: T.errores.vacio }, { status: 400 })

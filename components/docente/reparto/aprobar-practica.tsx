@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { TeacherQuizReview } from '@/components/docente/revision-perezosa'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { TextoSinAlumnosDelReparto } from '@/components/docente/reparto/texto-sin-alumnos'
 import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { REPARTO } from '@/lib/textos'
@@ -17,7 +18,7 @@ const T = REPARTO.revisar
 
 /**
  * AD3: «Revisá y aprobá» de UNA práctica del reparto. Es la MISMA compuerta de
- * AC2 (`TeacherQuizReview` con «Aprobar todas y mandar»), que deja el
+ * AC2 (`TeacherQuizReview` con «Aprobar y mandar»), que deja el
  * cuestionario aprobado (`saved`). Recién entonces se llama a
  * POST /api/teacher/grupos/[id]/reparto/[repartoId]/aprobar, que lo manda SÓLO
  * a los alumnos de esa práctica. Antes de eso, a ningún alumno le llega nada.
@@ -40,9 +41,10 @@ export function AprobarPractica({
 }) {
   const [tarea, setTarea] = useState<TeacherQuiz | null>(null)
   const [abriendo, setAbriendo] = useState(false)
-  // LS371: «Aprobar todas y mandar» no se manda dos veces mientras el pedido viaja.
+  // LS371: «Aprobar y mandar» no se manda dos veces mientras el pedido viaja.
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const sinAlumnos = useContext(TextoSinAlumnosDelReparto)
 
   async function abrir() {
     setError(null)
@@ -69,7 +71,9 @@ export function AprobarPractica({
     if ('error' in respuesta) {
       // Quedó aprobada pero no se mandó: se queda el diálogo para volver a intentar.
       setTarea(aprobado)
-      setError(errorParaMostrar(respuesta, T.noSeMando))
+      const mensaje = errorParaMostrar(respuesta, T.noSeMando)
+      // EQB20.1: el 409 no trae código; se reconoce por el mismo texto que usa la ruta.
+      setError(mensaje === REPARTO.errores.sinAlumnos ? sinAlumnos : mensaje)
       return
     }
     setTarea(null)
@@ -101,6 +105,7 @@ export function AprobarPractica({
           )}
           {tarea && (
             <TeacherQuizReview
+              enDialogo
               quiz={tarea}
               onClose={() => setTarea(null)}
               onSaved={(guardado) => setTarea(guardado)}

@@ -52,20 +52,22 @@ describe('InicioDelDocente (AG3)', () => {
     expect(screen.queryByText(T.sinAprobar.texto(1))).toBeNull()
   })
 
-  it('BD4 · hasta saber qué hay reserva el lugar de «Para hoy» sin texto, y lo suelta cuando llegan los datos', () => {
+  it('BD4 · EQB4.1 · hasta saber qué hay, un esqueleto de alto fijo de «Para hoy» (anunciado), y lo suelta cuando llegan los datos', () => {
     avisos(0)
     const pendiente = { datos: null, fallo: false, leer: async () => {} } as never
     const { container, rerender } = render(<InicioDelDocente tareas={[]} lectura={pendiente} arranque={null} />)
-    expect(container.querySelector('[data-reserva="para-hoy"]')).toBeTruthy()
-    expect(container.textContent).toBe('')
+    const reserva = container.querySelector('[data-reserva="para-hoy"]')
+    expect(reserva?.className).toContain('h-40')
+    expect(screen.getByRole('status').textContent).toContain('Cargando lo de hoy…')
     rerender(<InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={null} />)
     expect(container.querySelector('[data-reserva="para-hoy"]')).toBeNull()
   })
 
-  it('hasta saber qué muestra el arranque no dibuja nada', () => {
+  it('hasta saber qué muestra el arranque dibuja sólo el esqueleto de «Para hoy»', () => {
     avisos(0)
     const { container } = render(<InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={undefined} />)
-    expect(container.textContent).toBe('')
+    expect(container.querySelector('[data-reserva="para-hoy"]')).toBeTruthy()
+    expect(container.querySelector('[data-urgente]')).toBeNull()
   })
   it('las tareas de la materia de ejemplo (guardadas, no «por aprobar») no cuentan en «sin aprobar»', () => {
     avisos(0)
@@ -144,5 +146,48 @@ describe('la tarjeta del lunes (AY1)', () => {
     render(<InicioDelDocente tareas={[]} lectura={l} arranque={null} />)
     expect(screen.getByText(T.rindiendo.texto(1))).toBeTruthy()
     expect(screen.getByRole('link', { name: T.rindiendo.etiqueta(1) }).getAttribute('href')).toBe('/teacher/grupos/4?pesta%C3%B1a=tareas&tarea=9')
+  })
+})
+
+describe('«Para hoy» en el HTML del servidor (EQB8.5)', () => {
+  const entregaron = (n: number) => Array.from({ length: n }, (_, i) => ({ nombre: `Alumno ${i}`, practico: false, activo: true, tareasEntregadas: 1, intentos: 1, ejercicios: 0 }))
+  const conEntregas = (n: number) =>
+    ({ datos: { resumen: { total: 24, filas: entregaron(n) }, examenes: [], ultimaTarea: null, programaPendiente: null, entregasPorTarea: [{ tareaId: 5, titulo: 'EQB Tarea 1', entregaron: n, total: 24 }] }, fallo: false, leer: async () => {} }) as never
+
+  it('EQB9.5 · el botón va debajo del texto a 390 (columna) y al lado desde sm, igual en el servidor', async () => {
+    const { renderToString } = await import('react-dom/server')
+    const html = renderToString(<InicioDelDocente tareas={[]} lectura={conEntregas(3)} arranque={undefined} />)
+    expect(html).toMatch(/class="[^"]*flex-col[^"]*sm:flex-row[^"]*"[^>]*data-urgente="entregaron"/)
+  })
+
+  it('con la semana leída y dos o más entregas, el HTML del servidor trae la tarjeta aunque el arranque no haya informado', async () => {
+    const { renderToString } = await import('react-dom/server')
+    const html = renderToString(<InicioDelDocente tareas={[]} lectura={conEntregas(3)} arranque={undefined} />)
+    expect(html).toContain('data-inicio-docente')
+    expect(html).toContain('data-urgente="entregaron"')
+    expect(html).not.toContain('data-reserva="para-hoy"')
+  })
+
+  it('con una sola entrega sigue esperando al arranque (no dibuja una fila que después podría desaparecer)', async () => {
+    const { renderToString } = await import('react-dom/server')
+    const html = renderToString(<InicioDelDocente tareas={[]} lectura={conEntregas(1)} arranque={undefined} />)
+    expect(html).toContain('data-reserva="para-hoy"')
+    expect(html).not.toContain('data-urgente="entregaron"')
+  })
+
+  it('hidrata sobre ese HTML sin avisos de desajuste', async () => {
+    const { renderToString } = await import('react-dom/server')
+    const { hydrateRoot } = await import('react-dom/client')
+    const aviso = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const contenedor = document.createElement('div')
+    contenedor.innerHTML = renderToString(<InicioDelDocente tareas={[]} lectura={conEntregas(3)} arranque={undefined} />)
+    document.body.appendChild(contenedor)
+    await act(async () => {
+      hydrateRoot(contenedor, <InicioDelDocente tareas={[]} lectura={conEntregas(3)} arranque={undefined} />)
+    })
+    const avisos = aviso.mock.calls.map((c) => String(c[0]))
+    aviso.mockRestore()
+    contenedor.remove()
+    expect(avisos.filter((m) => /hydrat|did not match/i.test(m))).toEqual([])
   })
 })

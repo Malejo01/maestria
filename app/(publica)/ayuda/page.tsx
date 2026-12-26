@@ -5,7 +5,9 @@ import { Logo } from '@/components/sistema/logo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { ComoHago } from '@/components/ayuda/como-hago'
 import { getTeacherViewer } from '@/lib/auth-session'
+import { guiaEnModalidad } from '@/lib/ayuda'
 import { leerGuias } from '@/lib/ayuda-server'
+import { leerModalidad } from '@/lib/modalidad-server'
 import { ETIQUETAS_ACCESIBLES, AYUDA, COMO_HAGO } from '@/lib/textos'
 
 /** Ronda V · V6 — El índice del centro de ayuda (público: sirve antes de registrarse). */
@@ -13,6 +15,7 @@ export const metadata: Metadata = { title: 'Ayuda', description: AYUDA.detalle }
 
 export default async function AyudaPage() {
   const [guias, docente] = await Promise.all([leerGuias(), getTeacherViewer()])
+  const modalidad = docente ? await leerModalidad(docente.id) : null
   return (
     <div className="w-full max-w-2xl space-y-6">
       <header className="space-y-2">
@@ -29,11 +32,11 @@ export default async function AyudaPage() {
             {COMO_HAGO.titulo}
           </h2>
           <p className="cuerpo-s text-texto-suave">{COMO_HAGO.detalle}</p>
-          <ComoHago />
+          <ComoHago modalidad={modalidad} />
         </section>
       )}
       <ul role="list" className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta" data-guias>
-        {guias.map((g) => (
+        {guias.map((guia) => guiaEnModalidad(guia, modalidad)).map((g) => (
           <li key={g.slug} className="border-b border-borde last:border-b-0">
             <Link href={`/ayuda/${g.slug}`} className="flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-superficie-suave">
               <div className="min-w-0 flex-1">

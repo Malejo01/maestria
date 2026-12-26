@@ -55,11 +55,11 @@ async function crearMateria(page: Page) {
 
 async function crearGrupo(page: Page) {
   await page.goto('/teacher?vista=grupos')
-  await page.getByRole('button', { name: 'Crear grupo' }).first().click()
-  const d = page.getByRole('dialog', { name: 'Crear un grupo' })
+  await page.getByRole('button', { name: /Crear (grupo|curso)/ }).first().click()
+  const d = page.getByRole('dialog', { name: /Crear un (grupo|curso)/ })
   await d.getByRole('button', { name: MATERIA }).click()
-  await d.getByRole('textbox', { name: 'Nombre del grupo' }).fill(GRUPO)
-  await d.getByRole('button', { name: 'Crear grupo' }).click()
+  await d.getByRole('textbox', { name: /Nombre del (grupo|curso)/ }).fill(GRUPO)
+  await d.getByRole('button', { name: /Crear (grupo|curso)/ }).click()
   await expect(page.getByRole('heading', { name: GRUPO, level: 1 })).toBeVisible()
 }
 
@@ -69,11 +69,11 @@ async function crearYMandarTarea(page: Page) {
   const tarjeta = page
     .locator('div')
     .filter({ has: page.getByText(MATERIA, { exact: true }) })
-    .filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) })
+    .filter({ has: page.getByRole('button', { name: 'Crear tarea' }) })
     .last()
-  await tarjeta.getByRole('button', { name: 'Crear cuestionario' }).click()
+  await tarjeta.getByRole('button', { name: 'Crear tarea' }).click()
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
-  await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
   await elegirYGenerar(page, 5)
   await guardarYSeguir(page, 'Mandar la tarea')
   // Desde AM5 la docente revisa las preguntas en vivo, antes de guardar: no hay otro «Revisá y aprobá».

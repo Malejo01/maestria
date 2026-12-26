@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
-import { CREAR_GRUPO, DIAGNOSTICO, DIAGNOSTICO_TERMINADO, REPARTO } from '../lib/textos'
+import { CREAR_GRUPO, DIAGNOSTICO, DIAGNOSTICO_TERMINADO, REPARTO, vocabularioDe } from '../lib/textos'
 import { carpetaDeCapturas } from './capturas'
 
 /**
@@ -308,8 +308,8 @@ test('AD4 · una docente nueva: diagnóstico, reporte, nivelar y mandar la prác
     '2 · Crea el grupo',
     async () => {
       await page.goto('/teacher?vista=grupos')
-      await clic(page.getByRole('button', { name: CREAR_GRUPO.boton }).first())
-      const d = page.getByRole('dialog', { name: CREAR_GRUPO.titulo })
+      await clic(page.getByRole('button', { name: vocabularioDe('curso')(CREAR_GRUPO.boton) }).first())
+      const d = page.getByRole('dialog', { name: vocabularioDe('curso')(CREAR_GRUPO.titulo) })
       await expect(d).toBeVisible({ timeout: 30_000 })
       // La materia es un botón por materia: sin tocarlo, el diálogo pide «Elegí la materia del grupo».
       // Con una sola materia ya puede venir elegida: se toca sólo si no lo está (y el clic cuenta sólo si se tocó).
@@ -317,9 +317,9 @@ test('AD4 · una docente nueva: diagnóstico, reporte, nivelar y mandar la prác
       await expect(elegida).toBeVisible()
       if ((await elegida.getAttribute('aria-pressed')) !== 'true') await clic(elegida)
       await expect(elegida).toHaveAttribute('aria-pressed', 'true')
-      await d.getByRole('textbox', { name: CREAR_GRUPO.nombre }).fill(NOMBRE_DEL_GRUPO)
+      await d.getByRole('textbox', { name: vocabularioDe('curso')(CREAR_GRUPO.nombre) }).fill(NOMBRE_DEL_GRUPO)
       await capturar(page, 'crear-grupo', true)
-      await clic(d.getByRole('button', { name: CREAR_GRUPO.crear, exact: true }))
+      await clic(d.getByRole('button', { name: vocabularioDe('curso')(CREAR_GRUPO.crear), exact: true }))
       await page.waitForURL(/\/teacher\/grupos\/\d+/, { timeout: 60_000 })
       urlDelGrupo = page.url().split('?')[0]
       await expect(page.getByRole('heading', { name: NOMBRE_DEL_GRUPO, level: 1 })).toBeVisible({ timeout: 30_000 })
@@ -353,7 +353,7 @@ test('AD4 · una docente nueva: diagnóstico, reporte, nivelar y mandar la prác
     const revision = page.getByRole('dialog', { name: DIAGNOSTICO.aprobar.titulo })
     await expect(revision).toBeVisible({ timeout: 60_000 })
     await capturar(page, 'revisa-y-aproba-el-diagnostico', true)
-    await clic(revision.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await clic(revision.getByRole('button', { name: /Aprobar y mandar/ }))
     await clic(revision.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await expect(revision).toBeHidden({ timeout: 60_000 })
     await expect(d.getByText(DIAGNOSTICO.aprobar.mandado)).toBeVisible({ timeout: 30_000 })
@@ -438,7 +438,7 @@ test('AD4 · una docente nueva: diagnóstico, reporte, nivelar y mandar la prác
       const revision = page.getByRole('dialog', { name: REPARTO.revisar.dialogoTitulo })
       await expect(revision).toBeVisible({ timeout: 60_000 })
       if (i === 0) await capturar(page, 'revisa-y-aproba-la-practica', true)
-      await clic(revision.getByRole('button', { name: /Aprobar todas y mandar/ }))
+      await clic(revision.getByRole('button', { name: /Aprobar y mandar/ }))
       await clic(revision.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
       await expect(revision).toBeHidden({ timeout: 60_000 })
       await expect(reparto.getByText(/^Mandada a \d+ alumnos?/)).toHaveCount(i + 1, { timeout: 60_000 })
@@ -508,7 +508,7 @@ test('AD4 · una docente nueva: diagnóstico, reporte, nivelar y mandar la prác
     await clic(reparto.getByRole('button', { name: /^Revisá y aprobá la práctica de/ }))
     const revision = page.getByRole('dialog', { name: REPARTO.revisar.dialogoTitulo })
     await expect(revision).toBeVisible({ timeout: 60_000 })
-    await clic(revision.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await clic(revision.getByRole('button', { name: /Aprobar y mandar/ }))
     await clic(revision.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await expect(revision).toBeHidden({ timeout: 60_000 })
     await expect(reparto.getByText(/^Mandada a 2 alumnos/)).toBeVisible({ timeout: 60_000 })
