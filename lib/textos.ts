@@ -3029,7 +3029,12 @@ export const ONBOARDING_ALUMNO = {
     etiqueta: 'Código del grupo',
     ejemplo: '7K4P2M',
     incompleto: (largo: number) => `El código tiene ${contar(largo, 'carácter', 'caracteres')}. Fijate si te falta alguno.`,
-    entrar: 'Entrar al grupo',
+    /** EQC1.1 · No suma todavía: la confirmación (con los términos) está en /aula/<código>. */
+    entrar: 'Buscar mi grupo',
+    buscando: 'Buscando tu grupo…',
+    /** EQC1.1 · Si el servidor rechaza el código sin decir por qué. */
+    noSirve: 'No pudimos usar ese código. Revisalo con tu profe.',
+    codigoDespues: 'Tengo profe, pero todavía no el código',
     /** CD1 · Quien no tiene profe sigue por «Me preparo solo», no por un «Mis tareas» vacío. */
     sinCodigo: 'No tengo profe: me preparo solo',
     yaEstas: {
