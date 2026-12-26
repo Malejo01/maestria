@@ -90,10 +90,10 @@ test('dos invitados en el mismo celular', async ({ browser }) => {
     await contenido(page).getByRole('button', { name: `¿No sos ${ANA}? Entrar con otro nombre` }).click()
     const aviso = page.getByRole('alertdialog')
     await expect(aviso).toContainText('link personal')
-    await aviso.getByRole('button', { name: 'Volver' }).click()
+    await aviso.getByRole('button', { name: `Soy ${ANA}` }).click()
     await expect(aviso).toBeHidden()
     await contenido(page).getByRole('button', { name: `¿No sos ${ANA}? Entrar con otro nombre` }).click()
-    await aviso.getByRole('button', { name: 'Seguir' }).click()
+    await aviso.getByRole('button', { name: 'Entrar con otro nombre', exact: true }).click()
 
     await entrar(BETO)
     await expect(contenido(page).getByRole('button', { name: 'Empezar tarea' })).toBeVisible({ timeout: 60_000 })
@@ -154,13 +154,13 @@ test('la pestaña vieja de quien ya no está no escribe a nombre de quien entró
     const otra = await contexto.newPage()
     await otra.goto(`/aula/${codigo}`)
     await contenido(otra).getByRole('button', { name: `¿No sos ${VIEJA}? Entrar con otro nombre` }).click()
-    await otra.getByRole('alertdialog').getByRole('button', { name: 'Seguir' }).click()
+    await otra.getByRole('alertdialog').getByRole('button', { name: 'Entrar con otro nombre', exact: true }).click()
     await entrar(otra, NUEVA)
 
     const rechazo = vieja.waitForResponse((r) => r.url().includes('/corregir'))
     await vieja.getByRole('button', { name: 'Verificar' }).click()
     expect((await rechazo).status()).toBe(409)
-    await expect(vieja.getByText('En este dispositivo ahora entró otra persona', { exact: false }).first()).toBeVisible()
+    await expect(vieja.getByText('Esta pantalla quedó de antes', { exact: false }).first()).toBeVisible()
     await expect(vieja.locator('body')).not.toContainText('Sin conexión')
 
     const sql = await sqlDeStaging()
@@ -192,7 +192,7 @@ test('la lista que quedó en pantalla es de otra persona: no abre la tarea y mue
     const otra = await contexto.newPage()
     await otra.goto(`/aula/${codigo}`)
     await contenido(otra).getByRole('button', { name: `¿No sos ${deLaLista}? Entrar con otro nombre` }).click()
-    await otra.getByRole('alertdialog').getByRole('button', { name: 'Seguir' }).click()
+    await otra.getByRole('alertdialog').getByRole('button', { name: 'Entrar con otro nombre', exact: true }).click()
     await entrar(otra, `eqc6 Despues ${suf}`)
 
     const recarga = vieja.waitForEvent('load', { timeout: 60_000 })
