@@ -124,7 +124,7 @@ export function PistaDeAtajos() {
       <span>{T.pista}</span>
       <button
         type="button"
-        className="underline underline-offset-2 hover:text-texto"
+        className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-texto"
         onClick={() => {
           setOculta(true)
           try {

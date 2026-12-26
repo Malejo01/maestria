@@ -11,6 +11,9 @@ import { ETIQUETAS_ACCESIBLES, TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
 
 const normal = (t: string | null | undefined) => (t ?? '').replace(/\s+/g, ' ').trim()
 
+/** Lo que entra en una línea de la lista a 390 px, con margen. */
+const LARGO_QUE_ENTRA = 32
+
 /**
  * Ronda T · F3 — Emparejamiento: cada elemento con una lista de respuestas
  * (las de los pares y los distractores, barajadas siempre igual para esa
@@ -75,7 +78,11 @@ export function MatchingInput({
                   </option>
                 ))}
               </select>
-              {mal && <p className="nota font-semibold text-logrado">{T.emparejamiento.correcta(par.right)}</p>}
+              {/* EQC1.8: la lista es de una línea y a 390 px corta una respuesta larga: se la muestra entera (el lector ya la dice con la lista). */}
+              {elegida && elegida.length > LARGO_QUE_ENTRA && (
+                <p data-elegida="" aria-hidden="true" className="nota break-words text-texto"><LaTeXRenderer content={elegida} /></p>
+              )}
+              {mal && <p className="nota font-semibold text-texto">{T.emparejamiento.correcta(par.right)}</p>}
             </li>
           )
         })}
