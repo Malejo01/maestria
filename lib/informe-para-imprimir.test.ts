@@ -91,7 +91,7 @@ describe('EQB36.2 · la tabla «Tareas» de la particular cuenta lo mismo que el
 
 describe('EQC8.2 · el papel dice lo mismo que la tarjeta', () => {
   it('resta los que llegaron después del vencimiento', () => {
-    expect(tareasParaImprimir([{ title: 'T', submittedCount: 2, pendingCount: 2, lateCount: 2 }], 7)).toEqual([['T', '2 de 4']])
+    expect(tareasParaImprimir([{ title: 'T', submittedCount: 2, pendingCount: 2, lateCount: 2 }], 7)).toEqual([['T', '2 de 4 · 2 entraron después del vencimiento']])
   })
 
   it('si solo quedan los tardíos, no dice «0 de 0»', () => {
@@ -102,5 +102,17 @@ describe('EQC8.2 · el papel dice lo mismo que la tarjeta', () => {
 describe('EQC8.5 · el papel usa la cuenta de la tarjeta también sin nadie tarde', () => {
   it('con la docente dentro de su grupo, «1 de 2» y no «1 de 3»', () => {
     expect(tareasParaImprimir([{ title: 'T', submittedCount: 1, pendingCount: 1 }], 3)).toEqual([['T', '1 de 2']])
+  })
+})
+
+describe('EQC10.4 · el papel explica a los que llegaron tarde', () => {
+  const fila = (lateCount: number, lateGuests = false) => tareasParaImprimir([{ title: 'T', submittedCount: 2, pendingCount: 2, lateCount, lateGuests }], 7)[0][1]
+
+  it('singular, plural y «se sumó», como en la tarjeta', () => {
+    expect(fila(1)).toBe('2 de 4 · 1 entró después del vencimiento')
+    expect(fila(3)).toBe('2 de 4 · 3 entraron después del vencimiento')
+    expect(fila(1, true)).toBe('2 de 4 · 1 se sumó después del vencimiento')
+    expect(fila(2, true)).toBe('2 de 4 · 2 se sumaron después del vencimiento')
+    expect(fila(0)).toBe('2 de 4')
   })
 })

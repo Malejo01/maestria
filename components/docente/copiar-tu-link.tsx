@@ -56,7 +56,7 @@ export function CopiarTuLink({ refrescarCon }: { refrescarCon?: unknown }) {
   )
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2" data-copiar-tu-link>
+    <div className="flex flex-wrap items-center justify-end gap-2 max-sm:basis-full max-sm:justify-start" data-copiar-tu-link>
       {grupos.length === 1 ? (
         <Boton variante="secundario" onClick={() => void copiar(grupos[0].join_code)}>
           {contenido}

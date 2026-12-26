@@ -239,7 +239,7 @@ describe('PlanillaDeTarea · EQB3.2 · empezó / sin empezar', () => {
     dibujar()
     expect(await screen.findByRole('button', { name: T.filtros.empezaron(1) })).toBeTruthy()
     expect(screen.getByRole('button', { name: T.filtros.sinEmpezar(2) })).toBeTruthy()
-    expect(screen.getByText('Quién falta (3): 1 empezó y 2 no la abrieron')).toBeTruthy()
+    expect(screen.getByText('Quién falta (3): 1 empezó y 2 no la abrieron.')).toBeTruthy()
   })
 
   it('«Sin empezar» filtra la lista', async () => {
@@ -258,7 +258,7 @@ describe('PlanillaDeTarea · EQB3.2 · empezó / sin empezar', () => {
 
   it('EQB39.2 · los invitados que no entraron cuentan en el total y se dicen aparte', async () => {
     dibujar({ alumnos, invitados: [{ id: 1, nombre: 'Lucía' }] })
-    expect(await screen.findByText('Quién falta (4): 1 empezó, 2 no la abrieron y 1 todavía no entró')).toBeTruthy()
+    expect(await screen.findByText('Quién falta (4): 1 empezó, 2 no la abrieron y 1 todavía no entró.')).toBeTruthy()
   })
 
   it('sin «En vivo» (estadoDisponible: false): sin chips nuevos, resumen de siempre y «Hecha» o «—»', async () => {
@@ -469,7 +469,8 @@ describe('PlanillaDeTarea · EQC8.2 · la cuenta de la fila', () => {
     await screen.findByText('Caro')
     const resumen = document.querySelector('[data-faltan-resumen]')!.textContent
     expect(resumen).toContain(PAGINA_DEL_GRUPO.tareas.planilla.faltanResumen(2, 0, 2))
-    expect(resumen).toContain(PAGINA_DEL_GRUPO.tareas.cuantosEntraronDespues(1))
+    // EQC10.4 · Las dos frases, separadas por un punto y sin puntos dobles.
+    expect(resumen).toBe('Quién falta (2): 2 no la abrieron. 1 entró después del vencimiento.')
     expect(screen.getByRole('rowheader', { name: /Caro/ }).textContent).toContain(PAGINA_DEL_GRUPO.tareas.entroDespues)
   })
 })
@@ -484,5 +485,15 @@ describe('PlanillaDeTarea · EQC8.2 · resumen con sumados tarde', () => {
     render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Fracciones" cerrada />)
     await screen.findByText('Caro')
     expect(document.querySelector('[data-faltan-resumen]')!.textContent).toContain(frase)
+  })
+})
+
+describe('PlanillaDeTarea · EQC10.4 · sin «En vivo»', () => {
+  it('«Quién falta (1).» se separa de la frase de los que entraron tarde', async () => {
+    const fila = (memberId: number, nombre: string, extra = {}) => ({ memberId, userId: `u${memberId}`, nombre, verificado: true, intentos: 0, mejor: null, promedio: null, ultimo: null, ...extra })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos: [fila(1, 'Ana'), fila(3, 'Caro', { entroDespues: true })], estadoDisponible: false }))))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Fracciones" cerrada />)
+    await screen.findByText('Caro')
+    expect(document.querySelector('[data-faltan-resumen]')!.textContent).toBe('Quién falta (1). 1 entró después del vencimiento.')
   })
 })
