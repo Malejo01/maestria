@@ -2,3 +2,5 @@
 qa-fixtures/bf2/*.pdf binary
 qa-fixtures/programas-terciario/*.pdf binary
 qa-fixtures/programas-terciario/*.docx binary
+# EQC4: Vitest reescribe los snapshots con LF; sin esto, en Windows cada corrida los deja como modificados
+*.snap text eol=lf
