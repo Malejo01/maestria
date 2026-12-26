@@ -2989,6 +2989,12 @@ export const MI_PROGRESO = {
   notaMinima: (n: number) => `Se aprueba con ${n}`,
   /** AK: un diagnóstico no lleva nota para el alumno. */
   diagnosticoHecho: (fecha: string) => `Diagnóstico hecho el ${fecha}`,
+  /** EQC1.9 · Cuando el título de la tarjeta ya dice «Diagnóstico». */
+  hechoEl: (fecha: string) => `Hecho el ${fecha}`,
+  /** EQC1.9 · El título de la tarjeta cuando no hay nombre de tarea. */
+  practica: 'Práctica',
+  tarea: 'Tarea',
+  tareaQuitada: 'Tarea que ya no está',
   diagnosticoSinNota: 'No lleva nota: tu docente lo usa para saber por dónde empezar.',
   bien: 'Bien',
   mal: 'Mal',
@@ -2999,7 +3005,9 @@ export const MI_PROGRESO = {
   /** EQB33.1 · El invitado llega con un `?intento=` que no se pudo abrir. */
   noSePudoAbrirElIntento: 'No pudimos abrir ese intento. Volvé a tus tareas y probá de nuevo.',
   noSePudoExplicar: 'No se pudo cargar la explicación.',
-  dominio: 'Dominio por tema',
+  dominio: 'Tu mejor nota por tema',
+  /** EQC1.9 · La nota de cada tema es la mejor, y se dice. */
+  tuMejorVez: (nota: string) => `Tu mejor vez: ${nota}`,
   verMas: 'Ver más',
   /** LS58 · Al final de la lista, cuando ya se ven todos los que se trajeron y el servidor tiene más viejos. */
   verAnteriores: 'Ver intentos anteriores',
