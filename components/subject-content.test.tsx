@@ -7,7 +7,7 @@ import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const { tienda, revision, vivo } = vi.hoisted(() => ({
   vivo: { generar: vi.fn(async () => {}), agregar: vi.fn(), cancelar: vi.fn(), reemplazar: vi.fn(), quitar: vi.fn(), completarFaltantes: vi.fn(), estado: 'inactivo', total: 0, preguntas: [], avisos: [], error: null, bloqueo: null },
-  tienda: { query: '', rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', para: null as null | { userId: string; nombre: string; materiaId: number }, startQuiz: vi.fn(), setActiveView: vi.fn() },
+  tienda: { query: '', rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', para: null as null | { userId: string; nombre: string; materiaId: number }, startQuiz: vi.fn(), setActiveView: vi.fn(), oyentes: new Set<(estado: { activeView: string }) => void>() },
   revision: vi.fn(),
 }))
 
@@ -24,7 +24,12 @@ vi.mock('@/lib/store', () => ({
     userProfile: { role: tienda.rol },
     currentQuiz: null,
     tareaParaAlumno: tienda.para,
-  }), { getState: () => ({ setActiveView: tienda.setActiveView }), subscribe: () => () => {} }),
+  }), { getState: () => ({ setActiveView: tienda.setActiveView }),
+    subscribe: (avisar: (estado: { activeView: string }) => void) => {
+      tienda.oyentes.add(avisar)
+      return () => void tienda.oyentes.delete(avisar)
+    },
+  }),
 }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => vivo }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
@@ -156,6 +161,21 @@ describe('SubjectContent · AM5 parte 2', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/generate-quiz')
     expect((fetchMock.mock.calls[0][1] as RequestInit).headers).toEqual({ 'Content-Type': 'application/json' })
     expect(revision).not.toHaveBeenCalled()
+  })
+
+  it('EQC1.6: si sale con «Salir» mientras el pedido sigue, elegir un modo vuelve a pedir', async () => {
+    tienda.rol = 'ALUMNO'
+    fetchMock.mockReturnValue(new Promise(() => {}))
+    render(<SubjectContent subject={subject} />)
+    const pedir = () => {
+      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    }
+    pedir()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    act(() => tienda.oyentes.forEach((avisar) => avisar({ activeView: 'dashboard' })))
+    pedir()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
   })
 
   it('con StrictMode, la generación se pide una sola vez', async () => {

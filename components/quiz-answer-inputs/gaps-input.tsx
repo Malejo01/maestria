@@ -24,12 +24,15 @@ export function GapsInput({
   submitted,
   disabled = false,
   onChange,
+  sinCorregir = false,
 }: {
   question: GapsQuestion
   elegidas: (number | null)[]
   submitted: boolean
   disabled?: boolean
   onChange: (elegidas: (number | null)[]) => void
+  /** EQC7.1: enviada y sin corregir: se ve elegida y nada más. */
+  sinCorregir?: boolean
 }) {
   const partes = useMemo(() => partesDelTexto(question.text), [question.text])
   const orden = useMemo(() => barajarFijo(question.choices.map((_, i) => i), question.id), [question])
@@ -47,7 +50,7 @@ export function GapsInput({
     onChange(nuevo)
   }
 
-  const estadoDe = (hueco: number) => (!submitted ? null : elegidas[hueco] === hueco ? 'bien' : 'mal')
+  const estadoDe = (hueco: number) => (!submitted ? null : sinCorregir ? 'sin_corregir' : elegidas[hueco] === hueco ? 'bien' : 'mal')
 
   // LS355: Escape suelta la palabra que se tomó (y no cierra el diálogo que pueda haber alrededor).
   function alTeclear(evento: React.KeyboardEvent<HTMLDivElement>) {
@@ -68,12 +71,13 @@ export function GapsInput({
           if (parte.tipo === 'texto') return <LaTeXRenderer key={i} content={parte.texto} className="!inline" />
           const h = parte.hueco - 1
           const estado = estadoDe(h)
-          const sufijo = estado === 'bien' ? ` ${ETIQUETAS_ACCESIBLES.correccion.bien}` : estado === 'mal' ? ` ${ETIQUETAS_ACCESIBLES.correccion.mal}` : ''
+          const sufijo = estado === 'bien' ? ` ${ETIQUETAS_ACCESIBLES.correccion.bien}` : estado === 'mal' ? ` ${ETIQUETAS_ACCESIBLES.correccion.mal}` : estado === 'sin_corregir' ? ` ${ETIQUETAS_ACCESIBLES.correccion.sinCorregir}` : ''
           const clases = cn(
             'mx-1 inline-flex min-h-11 min-w-24 items-center justify-center rounded-md border-2 px-2 align-middle cuerpo-l font-semibold',
             !estado && 'border-borde-control bg-superficie-tarjeta',
             estado === 'bien' && 'border-logrado bg-logrado-fondo',
             estado === 'mal' && 'border-flojo bg-flojo/10',
+            estado === 'sin_corregir' && 'border-accion bg-accion-tenue',
           )
           if (!arrastrar) {
             return (
@@ -152,7 +156,7 @@ export function GapsInput({
         </div>
       )}
 
-      {submitted && elegidas.some((v, i) => v !== i) && (
+      {submitted && !sinCorregir && elegidas.some((v, i) => v !== i) && (
         <p className="nota font-semibold text-logrado">{T.huecos.correctas(partes.flatMap((p) => (p.tipo === 'hueco' ? [question.choices[p.hueco - 1] ?? ''] : [])))}</p>
       )}
     </div>

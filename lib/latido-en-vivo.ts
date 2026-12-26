@@ -1,3 +1,5 @@
+import { viewerIdConocido } from './viewer-cliente'
+
 /**
  * AO1 · El latido del alumno: un aviso liviano al abrir cada pregunta y al
  * responderla, para que su docente lo vea en vivo (POST /api/student/en-vivo).
@@ -11,7 +13,8 @@ export function enviarLatido(assignmentId: number | undefined, questionId: strin
     void fetch('/api/student/en-vivo', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ assignmentId, questionId, evento, ...(evento === 'responde' ? { seleccion } : {}) }),
+      // EQC6.1 · `duenio`: de quién es la pantalla (sin saberlo, no viaja).
+      body: JSON.stringify({ assignmentId, questionId, evento, duenio: viewerIdConocido() ?? undefined, ...(evento === 'responde' ? { seleccion } : {}) }),
       keepalive: true,
     }).catch(() => undefined)
   } catch {

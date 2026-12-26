@@ -169,6 +169,21 @@ export const GRUPO = {
   soyOtraPersona: 'No, soy otra persona',
 } as const
 
+/** EQC6.1 · En el link del grupo, quien usa el mismo aparato que un invitado y no es esa persona. */
+export const OTRA_PERSONA = {
+  enlace: (nombre: string) => `¿No sos ${nombre}? Entrar con otro nombre`,
+  titulo: (nombre: string) => `¿No sos ${nombre}?`,
+  detalle: (nombre: string) => `Lo de ${nombre} no se borra. Para volver a entrar como ${nombre} hace falta su link personal, que le da su docente.`,
+  detalleSinGrupo: (nombre: string) => `Lo de ${nombre} no se borra, pero no vas a poder volver a entrar como ${nombre}.`,
+  rechazado: (nombre: string, motivo: string) =>
+    `No se pudo guardar un resultado de ${nombre}: ${motivo.replace(/\.$/, '')}. Si igual querés entrar con otro nombre, tocá «Seguir» de nuevo.`,
+  seguir: 'Seguir',
+  volver: 'Volver',
+  cambiando: 'Un momento…',
+  sinEnviar: (nombre: string) => `Hay un resultado de ${nombre} que todavía no se pudo enviar. Revisá la conexión y probá de nuevo: hasta entonces no cambiamos de persona.`,
+  noSePudo: 'No pudimos cambiar de persona. Revisá la conexión y probá de nuevo.',
+} as const
+
 /** L0: en el seguimiento de un grupo, lo armado para un solo alumno. */
 export const ASIGNACIONES_INDIVIDUALES = {
   titulo: 'Solo para un alumno',
@@ -1049,6 +1064,8 @@ export const DIAGNOSTICO = {
   alumno: {
     titulo: 'Diagnóstico',
     aviso: 'Esto es un diagnóstico: respondé lo que sepas, sin ayuda. Al final ves cómo te fue.',
+    /** EQC7.2 · El de un docente: el resultado se ve recién cuando lo cierra. */
+    avisoAlCierre: 'Esto es un diagnóstico: respondé lo que sepas, sin ayuda. No lleva nota.',
     empezar: 'Empezar',
     siguiente: 'Siguiente',
     terminar: 'Terminar',
@@ -2770,6 +2787,8 @@ export const RESULTADO_DEL_DIAGNOSTICO = {
 } as const
 
 export const MIS_TAREAS_ALUMNO = {
+  /** EQC2.2 · Se tocó antes de que la página respondiera (celular lento). */
+  toqueRecibido: 'Ya lo tenemos. Se abre apenas termine de cargar la página.',
   titulo: 'Mis tareas',
   cargando: 'Buscando tus tareas…',
   /** LS481 · Lo que se anuncia (una vez, sin robar el foco) cuando llegan tareas mientras la pantalla está abierta. */
@@ -2999,6 +3018,7 @@ export const MI_PROGRESO = {
   hechoEl: (fecha: string) => `Hecho el ${fecha}`,
   /** EQC1.9 · El título de la tarjeta cuando no hay nombre de tarea. */
   practica: 'Práctica',
+  practicaDe: (tema: string, otros: number) => `Práctica: ${tema}${otros > 0 ? ` y ${otros} más` : ''}`,
   tarea: 'Tarea',
   tareaQuitada: 'Tarea que ya no está',
   diagnosticoSinNota: 'No lleva nota: tu docente lo usa para saber por dónde empezar.',
@@ -3012,6 +3032,7 @@ export const MI_PROGRESO = {
   noSePudoAbrirElIntento: 'No pudimos abrir ese intento. Volvé a tus tareas y probá de nuevo.',
   noSePudoExplicar: 'No se pudo cargar la explicación.',
   dominio: 'Tu mejor nota por tema',
+  dominioDetalle: 'La vez que mejor te salió cada tema. Arriba ves cómo venís en general.',
   /** EQC1.9 · La nota de cada tema es la mejor, y se dice. */
   tuMejorVez: (nota: string) => `Tu mejor vez: ${nota}`,
   verMas: 'Ver más',
@@ -3282,6 +3303,9 @@ export const CUESTIONARIO_EMPEZADO = {
   detalle: 'Quedó guardado en este dispositivo. Podés seguir desde la pregunta donde estabas.',
   seguir: 'Seguir donde estaba',
   empezarDeNuevo: 'Empezar de nuevo',
+  /** EQC7.2 · Salir sin empezar: lo guardado queda y no se gasta un intento. */
+  volverAMisTareas: 'Volver a mis tareas',
+  salir: 'Salir',
   confirmar: {
     titulo: '¿Empezás de nuevo?',
     detalle: 'Se borra lo que respondiste y arrancás desde la primera pregunta. No se puede deshacer.',
@@ -3500,9 +3524,10 @@ export const PRACTICA_EXTRA = {
   /** EQC1.5 · «De esta tarea»: no es el tope general de prácticas del invitado, que se ve en la misma pantalla. */
   quedan: (n: number) => (n === 1 ? 'Te queda 1 de esta tarea por hoy' : `Te quedan ${n} de esta tarea por hoy`),
   armando: 'Armando preguntas nuevas…',
-  tope: 'Por hoy ya hiciste 3 prácticas de esta tarea. Mañana podés seguir.',
+  // EQC1.12 · «Pediste» y no «hiciste»: cuenta también la que no se pudo armar.
+  tope: 'Por hoy ya pediste 3 prácticas de esta tarea. Mañana podés seguir.',
   // B1 (ronda T): el plan Aula tiene 10 prácticas extra por alumno por mes.
-  topeMes: 'Este mes ya hiciste las 10 prácticas extra de tu curso. Seguí con las tareas.',
+  topeMes: 'Este mes ya pediste las 10 prácticas extra de tu curso. Seguí con las tareas.',
   noDisponible: 'Esta práctica no está disponible.',
   fallo: 'No pudimos armar la práctica',
   falloDetalle: 'Probá de nuevo en un rato.',
@@ -6363,6 +6388,7 @@ export const ERRORES_API = {
   soloDocentesConSesionDeAlumno: 'Esta parte es para docentes. Volvé a tu inicio.',
   necesitasEntrar: 'Necesitás entrar con tu cuenta',
   /** LS479b · Un resultado guardado en este dispositivo por otra persona: no se guarda con la sesión de quien está ahora. */
+  entroOtraPersona: 'En este dispositivo ahora entró otra persona y esta pantalla quedó de antes: lo que respondas acá no se corrige a su nombre.',
   resultadoDeOtraCuenta: 'Este resultado es de otra cuenta. No lo guardamos con la tuya: queda para cuando esa persona vuelva a entrar.',
   pedidoIlegible: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.',
   sinPermiso: 'No tenés permiso para hacer esto.',
@@ -6483,6 +6509,8 @@ export const ERRORES_API = {
   estaTareaEsParaOtroAlumno: 'Esta tarea es para otro alumno.',
   noPudimosCorregirEstaTareaVolve: 'No pudimos corregir esta tarea. Volvé a abrirla.',
   noPudimosLeerTusRespuestasVolve: 'No pudimos leer tus respuestas. Volvé a abrir la tarea.',
+  /** EQC1.13 · Sacaron de la tarea todo lo que contestó mientras la hacía. */
+  tuDocenteCambioEstaTarea: 'Tu docente cambió esta tarea y las preguntas que respondiste ya no están. Este intento no quedó registrado y no se te descuenta. Volvé a abrir la tarea.',
   eseResultadoYaSeGuardoDesde: 'Ese resultado ya se guardó desde otra cuenta.',
   noPudimosGuardarTuResultadoProba: 'No pudimos guardar tu resultado. Probá de nuevo en un momento.',
   noReconocemosEsaTareaDelGrupo: 'No reconocemos esa tarea del grupo. Elegí otra y probá de nuevo.',
@@ -8288,6 +8316,8 @@ export const ETIQUETAS_ACCESIBLES = {
     sobraba: '(la marcaste y no era correcta)',
     bien: '(bien)',
     mal: '(incorrecto)',
+    /** EQC7.1 · Enviada y sin corregir: ni bien ni mal. */
+    sinCorregir: '(tu respuesta, sin corregir)',
   },
   /** LS348 · botón de la «x» de un aviso emergente (solo tiene el ícono). */
   cerrarAviso: 'Cerrar aviso',
@@ -8454,6 +8484,8 @@ export const PANTALLA_DE_RESULTADOS = {
   quedaronSinCalificar: (n: number) => (n === 1 ? '1 quedó sin calificar' : `${n} quedaron sin calificar`),
   /** EQB36.1 · La tarea sin nada calificado: el encabezado, sin nota. Abajo va `MI_PROGRESO.esperaATuDocente`. */
   sinCorregir: { titulo: 'Tarea entregada', subtitulo: 'Vas a ver tu nota cuando esté corregida.' },
+  /** EQC1.14 · La docente sacó todas las preguntas contestadas; el aviso de abajo da el detalle. */
+  tareaCambiada: { titulo: 'Este intento no quedó registrado', subtitulo: 'La tarea ahora tiene otras preguntas.' },
   correctas: 'Correctas',
   incorrectas: 'Incorrectas',
   ver: 'Ver',

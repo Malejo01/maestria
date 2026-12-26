@@ -98,3 +98,13 @@ describe('POST /api/student/en-vivo (AO1)', () => {
     expect(await res.text()).toBe('')
   })
 })
+
+describe('EQC6.1 · el latido desde la pantalla de otra persona', () => {
+  it('409 y no se anota a nombre de quien está ahora', async () => {
+    expect((await pedir({ ...abre, duenio: 'beto' })).status).toBe(409)
+    expect(guardarLatido).not.toHaveBeenCalled()
+  })
+  it('con el dueño de verdad, como siempre', async () => {
+    expect((await pedir({ ...abre, duenio: 'ana' })).status).toBe(204)
+  })
+})

@@ -22,6 +22,7 @@ export function OrderingInput({
   submitted,
   disabled = false,
   onChange,
+  sinCorregir = false,
 }: {
   question: OrderingQuestion
   /** Los índices de `items`, en el orden en que los dejó el alumno. */
@@ -29,6 +30,8 @@ export function OrderingInput({
   submitted: boolean
   disabled?: boolean
   onChange: (orden: number[]) => void
+  /** EQC7.1: enviada y sin corregir: se ve elegida y nada más. */
+  sinCorregir?: boolean
 }) {
   const sinMovimiento = useReducedMotion()
   const bloqueado = submitted || disabled
@@ -63,8 +66,8 @@ export function OrderingInput({
       </p>
       <ol role="list" className="space-y-2" aria-label={T.ordenamiento.lista}>
         {orden.map((indice, lugar) => {
-          const bien = submitted && indice === lugar
-          const mal = submitted && indice !== lugar
+          const bien = submitted && !sinCorregir && indice === lugar
+          const mal = submitted && !sinCorregir && indice !== lugar
           const texto = question.items[indice] ?? ''
           return (
             <motion.li
@@ -75,6 +78,7 @@ export function OrderingInput({
               className={cn(
                 'rounded-lg border-2 bg-superficie-tarjeta/80 p-3',
                 !submitted && 'border-borde',
+                sinCorregir && 'border-4 border-accion bg-superficie-suave',
                 bien && 'border-4 border-logrado bg-logrado-fondo',
                 mal && 'border-4 border-flojo bg-flojo/10',
               )}
@@ -91,6 +95,7 @@ export function OrderingInput({
                 </span>
                 <span className="min-w-0 flex-1 break-words cuerpo-l font-semibold text-texto">
                   <LaTeXRenderer content={texto} />
+                  {sinCorregir && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.sinCorregir}</span>}
                   {bien && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.bien}</span>}
                   {mal && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.mal}</span>}
                 </span>

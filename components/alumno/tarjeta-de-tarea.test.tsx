@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { TarjetaDeTarea } from './tarjeta-de-tarea'
+import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
 import { minutosEstimados, resumirPlan, tamanoDeTarea } from '@/lib/diagnostico'
 
 afterEach(() => {
@@ -150,5 +153,38 @@ describe('EQB39.2 · la tarjeta con la nota a medias', () => {
     )
     expect(container.textContent).toContain('Nota por ahora: 10 de 10 · faltan 2 que corrige tu docente')
     expect(container.textContent).not.toMatch(/mejor nota/i)
+  })
+})
+
+describe('EQC2.2 · un toque antes de que la página responda', () => {
+  const tarjeta = (alEmpezar: () => void, estado: 'disponible' | 'programada' = 'disponible') => (
+    <ul>
+      <TarjetaDeTarea
+        assignment={{ title: 'Fracciones', questionCount: 3, state: estado, dueAt: null, opensAt: null, attemptsUsed: 0, maxAttempts: null, bestScore: null, tipo: 'tarea', ultimoIntentoId: null, sinCalificar: false, porCorregir: 0 } as never}
+        materia="Mate" docente="Profe" principal abriendo={false} alEmpezar={alEmpezar}
+      />
+    </ul>
+  )
+  it('el botón llega del servidor listo para anotarlo, y al activarse abre la tarea una vez', async () => {
+    const alEmpezar = vi.fn()
+    const caja = document.body.appendChild(document.createElement('div'))
+    caja.innerHTML = renderToString(tarjeta(alEmpezar))
+    const boton = caja.querySelector('button')!
+    const aviso = document.getElementById(boton.getAttribute('popovertarget')!)!
+    expect(aviso.textContent).toBe(MIS_TAREAS_ALUMNO.toqueRecibido)
+    let abierto = true
+    const matches = aviso.matches.bind(aviso)
+    aviso.matches = (s: string) => (s === ':popover-open' ? abierto : matches(s))
+    aviso.hidePopover = () => void (abierto = false)
+    let raiz!: ReturnType<typeof hydrateRoot>
+    await act(async () => {
+      raiz = hydrateRoot(caja, tarjeta(alEmpezar))
+    })
+    expect(alEmpezar).toHaveBeenCalledTimes(1)
+    act(() => raiz.unmount())
+    caja.remove()
+  })
+  it('sin botón (programada) no hay nada que anotar', () => {
+    expect(renderToString(tarjeta(() => {}, 'programada'))).not.toContain('popovertarget')
   })
 })

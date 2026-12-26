@@ -24,6 +24,9 @@ import type { CorreccionDelServidor } from './types'
 
 const PREFIJO = 'maestria:pendiente:'
 
+/** EQC1.13 · save-result: todo lo que contestó son preguntas que el docente sacó de la tarea; no se guardó nada. */
+export const CODIGO_TAREA_CAMBIADA = 'tarea_cambiada'
+
 /** A los 2, 5, 15 y 30 segundos; después, cada 60. */
 export const ESPERAS_MS = [2_000, 5_000, 15_000, 30_000] as const
 export const ESPERA_FINAL_MS = 60_000
@@ -52,7 +55,7 @@ export type EstadoDeGuardado =
   | { tipo: 'sesion-vencida' }
   /** LS479b · 409: el pendiente es de otra cuenta; se conserva para su dueño. */
   | { tipo: 'de-otra-cuenta' }
-  | { tipo: 'error'; mensaje: string }
+  | { tipo: 'error'; mensaje: string; codigo?: typeof CODIGO_TAREA_CAMBIADA }
 
 export function claveDePendiente(viewerId: string, clientAttemptId: string): string {
   return `${PREFIJO}${viewerId}:${clientAttemptId}`
@@ -99,7 +102,7 @@ export type Desenlace =
   | { tipo: 'sesion-vencida' }
   /** LS479b · 409: el pendiente es de otra cuenta; se conserva para su dueño. */
   | { tipo: 'de-otra-cuenta' }
-  | { tipo: 'error'; mensaje: string }
+  | { tipo: 'error'; mensaje: string; codigo?: typeof CODIGO_TAREA_CAMBIADA }
 
 /** EQC1.10 · La corrección de una tarea, si vino entera. Sin ella, la pantalla queda con lo del navegador. */
 function leerCorreccion(dato: unknown): CorreccionDelServidor | null {
@@ -132,7 +135,11 @@ export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendie
   if (respuesta.status === 401 && (datos?.error === CODIGO_SESION_VENCIDA || datos?.codigo === CODIGO_SESION_VENCIDA)) return { tipo: 'sesion-vencida' }
   // LS479b · Es de otra cuenta: no se borra (su dueño lo manda cuando vuelva a entrar) ni se reintenta en bucle.
   if (respuesta.status === 409 && datos?.codigo === CODIGO_DE_OTRA_CUENTA) return { tipo: 'de-otra-cuenta' }
-  return { tipo: 'error', mensaje: typeof datos?.error === 'string' ? datos.error : `Error ${respuesta.status}` }
+  return {
+    tipo: 'error',
+    mensaje: typeof datos?.error === 'string' ? datos.error : `Error ${respuesta.status}`,
+    ...(datos?.codigo === CODIGO_TAREA_CAMBIADA ? { codigo: CODIGO_TAREA_CAMBIADA } : {}),
+  }
 }
 
 /** LS479b · ¿Pasaron más de 14 días desde que se creó? */
@@ -323,7 +330,7 @@ export class ColaDeGuardado {
       id,
       desenlace.tipo === 'guardado'
         ? { tipo: 'guardado', ...(desenlace.quizAttemptId ? { quizAttemptId: desenlace.quizAttemptId } : {}), ...(desenlace.correccion ? { correccion: desenlace.correccion } : {}) }
-        : { tipo: 'error', mensaje: desenlace.mensaje },
+        : { tipo: 'error', mensaje: desenlace.mensaje, ...(desenlace.codigo ? { codigo: desenlace.codigo } : {}) },
     )
   }
 

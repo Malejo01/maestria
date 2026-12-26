@@ -343,8 +343,8 @@ describe('POST /api/quiz/save-result recalcula la tarea en el servidor', () => {
     }
   })
 
-  it('un cuerpo ilegible sigue en 400 (respuestas que no son de la tarea, o `answers` que no es una lista)', async () => {
-    expect((await guardar([{ questionId: 'otra-tarea', seleccionServidor: { type: 'multiple_choice', value: 1 } }])).status).toBe(400)
+  it('un cuerpo ilegible sigue en 400 (`answers` que no es una lista); con respuestas que ya no son de la tarea, 409 (EQC1.13). Ninguno guarda', async () => {
+    expect((await guardar([{ questionId: 'otra-tarea', seleccionServidor: { type: 'multiple_choice', value: 1 } }])).status).toBe(409)
     expect((await guardar('basura' as unknown as unknown[])).status).toBe(400)
     expect(m.transaccion).toHaveLength(0)
   })

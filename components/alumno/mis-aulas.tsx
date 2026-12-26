@@ -94,6 +94,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [errorDelCodigo, setErrorDelCodigo] = useState<string | null>(null)
   const campoDelCodigo = useRef<HTMLInputElement>(null)
   const [startingAssignmentId, setStartingAssignmentId] = useState<number | null>(null)
+  // EQC2.2: una sola tarea abriéndose a la vez (dos toques, antes y durante la hidratación, abrían las dos).
+  const arrancandoTarea = useRef(false)
   const hasClaimedRef = useRef(false)
   // CZ1 (C203): la cookie es de otra persona (el nombre no coincide con el de la cuenta): se pregunta antes de mover nada.
   const [pregunta, setPregunta] = useState<{ nombre: string | null; par: string | null } | null>(null)
@@ -341,6 +343,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   }
 
   const handleStartAssignment = async (assignmentId: number, classroom: StudentClassroom) => {
+    if (arrancandoTarea.current) return
+    arrancandoTarea.current = true
     setStartingAssignmentId(assignmentId)
 
     try {
@@ -350,6 +354,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       if (!response.ok) {
         throw new Error(data?.error || ERRORES_API.noPudimosAbrirLaTareaProba)
       }
+
+      // Se fue de la pantalla mientras cargaba: la respuesta tardía no abre nada.
+      if (!montado.current) return
 
       const assignment = data.assignment
       startQuiz(
@@ -386,6 +393,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       // attempts spent) — refresh so the badge tells the truth.
       load()
     } finally {
+      arrancandoTarea.current = false
       setStartingAssignmentId(null)
     }
   }
@@ -575,6 +583,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                   docente={classroom.teacherName}
                   principal={assignment.id === primeraDisponible}
                   abriendo={startingAssignmentId === assignment.id}
+                  otraAbriendo={startingAssignmentId !== null}
                   alEmpezar={() => handleStartAssignment(assignment.id, classroom)}
                   ancla={`tarea-${assignment.id}`}
                   extra={

@@ -11,6 +11,7 @@ import { QuizEngine } from './quiz-engine'
 import { ResultsScreen } from './results-screen'
 import { countsAsCorrect } from '@/lib/answer-grading'
 import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
+import { useEntradaDeAtras } from '@/hooks/use-atras-de-la-capa'
 import { anunciarCapa, ATRIBUTO_DE_LA_CAPA, REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-reporte'
 
 /**
@@ -28,6 +29,8 @@ export function QuizOverlay() {
   // LS400 · Al cerrar el cuestionario (la app de atrás vuelve a ser accesible) el foco vuelve al botón que lo abrió.
   const abierto = activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
   useDevolverElFoco(abierto)
+  // EQC5.1: «atrás» actúa sobre la capa (cada pantalla dice qué hace) y no sobre la de abajo.
+  useEntradaDeAtras(abierto)
   // EQC1.6: con la capa montada el botón flotante se oculta (ella trae el suyo en cada estado).
   useLayoutEffect(() => {
     if (!abierto) return

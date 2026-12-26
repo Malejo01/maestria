@@ -14,7 +14,7 @@ vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null
 
 import { ResultsScreen } from './results-screen'
 import { useAppStore } from '@/lib/store'
-import { enviarPendiente } from '@/lib/guardado-pendiente'
+import { CODIGO_TAREA_CAMBIADA, ColaDeGuardado, enviarPendiente } from '@/lib/guardado-pendiente'
 import type { Answer, CorreccionDelServidor, Question, QuizConfig } from '@/lib/types'
 
 const q = (id: string): Question => ({ id, type: 'multiple_choice', topic: 't1', topicName: 'T', question: `Pregunta ${id}`, explanation: '', options: ['uno', 'dos'] }) as unknown as Question
@@ -25,9 +25,9 @@ const respuesta = (id: string, sinRed: boolean) =>
 const respuestas = [respuesta('a', false), respuesta('b', true), respuesta('c', true)]
 const CORRECCION: CorreccionDelServidor = { nota: 6.67, correctas: 2, total: 3, sinCalificar: 0, preguntas: { b: 'bien', c: 'mal' } }
 
-function dibujar(lista = respuestas, startedAt: string | null = null) {
+function dibujar(lista = respuestas, startedAt: string | null = null, extra: Partial<QuizConfig> = {}) {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
-  const config = { subject: 's', subjectName: 'Mate', topics: [{ id: 't1', name: 'T' }], mode: 'practico', questionCount: lista.length, assignmentId: 3 } as unknown as QuizConfig
+  const config = { subject: 's', subjectName: 'Mate', topics: [{ id: 't1', name: 'T' }], mode: 'practico', questionCount: lista.length, assignmentId: 3, ...extra } as unknown as QuizConfig
   act(() => useAppStore.setState({ currentQuiz: { config, questions: lista.map((r) => q(r.questionId)), currentIndex: 0, answers: lista, startedAt } }))
   return render(<ResultsScreen />)
 }
@@ -166,5 +166,93 @@ describe('ResultsScreen · EQC1.10 · «A reforzar»', () => {
     m.estado = { tipo: 'guardado' }
     dibujar(respuestas, '2026-12-26T11:00:00Z')
     expect(debiles()).toEqual([])
+  })
+})
+
+describe('EQC1.13 · una pregunta verificada como mal y sacada después sale de «A reforzar»', () => {
+  const debiles = () => useAppStore.getState().userProgress.weakPoints
+  const mal = (id: string) => ({ ...respuesta(id, false), isCorrect: false }) as Answer
+  /** Lo que hizo `finishQuiz` antes de guardar: una vez por cada error confirmado. */
+  const sumadas = (veces: number) => act(() => Array.from({ length: veces }, () => useAppStore.getState().addWeakPoint('t1', 'T', 'Mate')))
+
+  it('resta solo la sacada, una sola vez', () => {
+    sumadas(2)
+    m.estado = { tipo: 'guardado', correccion: { nota: 0, correctas: 0, total: 1, sinCalificar: 0, preguntas: { c: 'quitada' } } }
+    dibujar([mal('a'), mal('c')], '2026-12-26T12:00:00Z')
+    expect(debiles()).toMatchObject([{ topic: 't1', count: 1 }])
+    cleanup()
+    render(<ResultsScreen />)
+    expect(debiles()[0].count).toBe(1)
+  })
+
+  it('si era el único error del tema, el tema se va', () => {
+    sumadas(1)
+    m.estado = { tipo: 'guardado', correccion: { nota: 10, correctas: 1, total: 1, sinCalificar: 0, preguntas: { c: 'quitada' } } }
+    dibujar([respuesta('a', false), mal('c')], '2026-12-26T13:00:00Z')
+    expect(debiles()).toEqual([])
+  })
+
+  it('si no se guardó porque sacaron todo lo que contestó, no queda nada de este intento', () => {
+    sumadas(3)
+    m.estado = { tipo: 'error', mensaje: 'Tu docente cambió esta tarea', codigo: CODIGO_TAREA_CAMBIADA }
+    dibujar([mal('a'), mal('c')], '2026-12-26T14:00:00Z')
+    expect(debiles()).toMatchObject([{ topic: 't1', count: 1 }])
+    expect(screen.getByText('No se pudo guardar: Tu docente cambió esta tarea')).toBeTruthy()
+  })
+
+  it.each([
+    ['verificadas', [respuesta('a', false)]],
+    ['sin corregir', [respuesta('b', true)]],
+  ])('EQC1.14 · si la tarea cambió, ni nota ni «Tarea entregada» (%s)', (_, lista) => {
+    m.estado = { tipo: 'error', mensaje: 'Tu docente cambió esta tarea', codigo: CODIGO_TAREA_CAMBIADA }
+    dibujar(lista, '2026-12-26T16:00:00Z')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Este intento no quedó registrado')
+    expect(screen.queryByRole('button', { name: /correctas/i })).toBeNull()
+    expect(document.body.textContent).not.toMatch(/\/10|Tarea entregada|esté corregida|que tu docente la corrija/)
+  })
+
+  it('EQC1.14 · un diagnóstico que no quedó registrado no agradece la entrega: lo dice', () => {
+    m.estado = { tipo: 'error', mensaje: 'Tu docente cambió esta tarea', codigo: CODIGO_TAREA_CAMBIADA }
+    dibujar([respuesta('b', true)], '2026-12-26T17:00:00Z', { devolucion: 'al_final' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Este intento no quedó registrado')
+    expect(screen.getByText('No se pudo guardar: Tu docente cambió esta tarea')).toBeTruthy()
+  })
+
+  it('otro error de guardado no resta nada', () => {
+    sumadas(1)
+    m.estado = { tipo: 'error', mensaje: 'Vencida' }
+    dibujar([mal('c')], '2026-12-26T15:00:00Z')
+    expect(debiles()[0].count).toBe(1)
+  })
+})
+
+describe('EQC1.13 · la cola ante una tarea cambiada', () => {
+  it('no reintenta, no deja pendiente y conserva el motivo', async () => {
+    const guardados = new Map<string, string>()
+    const almacen = { getItem: (k: string) => guardados.get(k) ?? null, setItem: (k: string, v: string) => void guardados.set(k, v), removeItem: (k: string) => void guardados.delete(k), key: (i: number) => [...guardados.keys()][i] ?? null, get length() { return guardados.size } }
+    const reintentar = vi.fn()
+    const pedir = vi.fn(async () => new Response(JSON.stringify({ error: 'Cambió', codigo: CODIGO_TAREA_CAMBIADA }), { status: 409 }))
+    const cola = new ColaDeGuardado('u1', { almacen, fetch: pedir as unknown as typeof fetch, setTimeout: reintentar, clearTimeout: () => {}, ahora: () => new Date() })
+    cola.encolar('x', {})
+    await vi.waitFor(() => expect(cola.estado('x')?.tipo).toBe('error'))
+    expect(cola.estado('x')).toEqual({ tipo: 'error', mensaje: 'Cambió', codigo: CODIGO_TAREA_CAMBIADA })
+    expect(guardados.size).toBe(0)
+    expect(reintentar).not.toHaveBeenCalled()
+    cola.reintentarTodos()
+    expect(pedir).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('EQC7.2 · los adornos no pisan el aviso de la nota corregida', () => {
+  const adornos = () => document.querySelectorAll('.lucide-sparkles.absolute').length
+  it('con aviso no se dibujan; sin aviso, sí', () => {
+    m.estado = { tipo: 'guardado', correccion: { nota: 10, correctas: 3, total: 3, sinCalificar: 0, preguntas: { b: 'bien', c: 'bien' } } }
+    dibujar(respuestas, '2026-12-26T16:00:00Z')
+    expect(aviso()).not.toBe('')
+    expect(adornos()).toBe(0)
+    cleanup()
+    m.estado = { tipo: 'guardado' }
+    dibujar([respuesta('a', false)], '2026-12-26T17:00:00Z')
+    expect(adornos()).toBe(2)
   })
 })

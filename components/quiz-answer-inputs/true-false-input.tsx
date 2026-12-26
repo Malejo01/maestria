@@ -13,9 +13,11 @@ interface TrueFalseInputProps {
   submitted: boolean
   onSelect: (value: boolean) => void
   disabled?: boolean
+  /** EQC7.1: enviada y sin corregir: se ve elegida y nada más. */
+  sinCorregir?: boolean
 }
 
-export function TrueFalseInput({ question, selected, submitted, onSelect, disabled = false }: TrueFalseInputProps) {
+export function TrueFalseInput({ question, selected, submitted, onSelect, disabled = false, sinCorregir = false }: TrueFalseInputProps) {
   const options: { value: boolean; label: string }[] = [
     { value: true, label: 'Verdadero' },
     { value: false, label: 'Falso' },
@@ -38,8 +40,9 @@ export function TrueFalseInput({ question, selected, submitted, onSelect, disabl
       {options.map(({ value, label }, index) => {
         const isSelected = selected === value
         const isCorrectAnswer = question.correctAnswer === value
-        const showCorrect = submitted && isCorrectAnswer
-        const showIncorrect = submitted && isSelected && !isCorrectAnswer
+        const showCorrect = submitted && !sinCorregir && isCorrectAnswer
+        const showIncorrect = submitted && !sinCorregir && isSelected && !isCorrectAnswer
+        const enviadaSinCorregir = sinCorregir && isSelected
 
         return (
           <button
@@ -47,7 +50,7 @@ export function TrueFalseInput({ question, selected, submitted, onSelect, disabl
             type="button"
             role="radio"
             aria-checked={isSelected}
-            aria-label={showCorrect ? ETIQUETAS_ACCESIBLES.verdaderoFalso.correcta(label) : showIncorrect ? ETIQUETAS_ACCESIBLES.verdaderoFalso.incorrecta(label) : undefined}
+            aria-label={showCorrect ? ETIQUETAS_ACCESIBLES.verdaderoFalso.correcta(label) : showIncorrect ? ETIQUETAS_ACCESIBLES.verdaderoFalso.incorrecta(label) : enviadaSinCorregir ? `${label} ${ETIQUETAS_ACCESIBLES.correccion.sinCorregir}` : undefined}
             tabIndex={index === activa ? 0 : -1}
             {...{ [ATRIBUTO_DE_OPCION]: index }}
             onFocus={() => setEnfocada(index)}
@@ -62,7 +65,8 @@ export function TrueFalseInput({ question, selected, submitted, onSelect, disabl
               !disabled && !submitted && isSelected && 'border-accion bg-superficie-suave',
               showCorrect && 'border-logrado bg-logrado-fondo border-4',
               showIncorrect && 'border-flojo bg-flojo/10 border-4',
-              !disabled && submitted && !showCorrect && !showIncorrect && 'border-borde opacity-40'
+              !disabled && submitted && !showCorrect && !showIncorrect && !enviadaSinCorregir && 'border-borde opacity-40',
+              enviadaSinCorregir && 'border-accion bg-superficie-suave border-4'
             )}
           >
             {submitted && (showCorrect || showIncorrect) && (

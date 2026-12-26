@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
-import { CAMPO_DE_RESPUESTA, TECLADO_MATEMATICO } from '@/lib/textos'
+import { CAMPO_DE_RESPUESTA, ETIQUETAS_ACCESIBLES, TECLADO_MATEMATICO } from '@/lib/textos'
 import { llevaBarra, ofreceBotonDeSimbolos } from '@/lib/notacion-matematica'
 import { cn } from '@/lib/utils'
 import { BarraMatematica } from './barra-matematica'
@@ -40,13 +40,14 @@ export function ShortAnswerInput({ question, value, submitted, onChange, isCorre
         onChange={(event) => onChange(event.target.value)}
         disabled={submitted || disabled}
         placeholder={CAMPO_DE_RESPUESTA.corta.placeholder}
-        aria-label={CAMPO_DE_RESPUESTA.corta.nombre}
+        aria-label={submitted && isCorrect === null ? `${CAMPO_DE_RESPUESTA.corta.nombre} ${ETIQUETAS_ACCESIBLES.correccion.sinCorregir}` : CAMPO_DE_RESPUESTA.corta.nombre}
         aria-required="true"
         autoComplete="off"
         rows={3}
         className={cn(
           'w-full p-4 rounded-lg border-2 bg-superficie-tarjeta/80 cuerpo-l font-medium transition-all resize-none',
           !submitted && 'border-borde-control focus:border-accion',
+          submitted && isCorrect === null && 'border-accion border-4',
           submitted && isCorrect && 'border-logrado bg-logrado-fondo border-4',
           submitted && isCorrect === false && 'border-flojo bg-flojo/10 border-4'
         )}

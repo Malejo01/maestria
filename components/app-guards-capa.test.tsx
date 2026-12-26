@@ -4,21 +4,26 @@ import * as React from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 /** EQC1.6 · Si no baja el código de la capa del cuestionario, se dice y se puede reintentar o salir (antes quedaba «Abriendo…»). */
-const chunk = vi.hoisted(() => ({ falla: true }))
+// `demora`: lo que tarda en bajar el código. `real`: la capa de verdad en lugar del doble.
+const chunk = vi.hoisted(() => ({ falla: true, demora: 0, real: false }))
 const sentry = vi.hoisted(() => ({ captureException: vi.fn() }))
 vi.mock('@sentry/nextjs', () => sentry)
-vi.mock('./quiz-overlay', () => ({
-  get QuizOverlay() {
-    if (chunk.falla) throw new Error('ChunkLoadError')
-    return function Capa() {
-      return <p>la capa</p>
-    }
-  },
-}))
+vi.mock('./quiz-overlay', async (original) => {
+  const deVerdad = await original<typeof import('./quiz-overlay')>()
+  const Capa = () => <p>la capa</p>
+  return {
+    get QuizOverlay() {
+      if (chunk.falla) throw new Error('ChunkLoadError')
+      return chunk.real ? deVerdad.QuizOverlay : Capa
+    },
+  }
+})
 vi.mock('next/dynamic', () => ({
   default: (cargar: () => Promise<React.ComponentType>, opciones: { loading?: () => React.ReactNode }) => {
     if (!opciones.loading) return () => null
-    const Perezoso = React.lazy(() => cargar().then((c) => ({ default: c as React.ComponentType<object> })))
+    const Perezoso = React.lazy(() =>
+      (chunk.demora ? new Promise((r) => setTimeout(r, chunk.demora)) : Promise.resolve()).then(cargar).then((c) => ({ default: c as React.ComponentType<object> })),
+    )
     return function Dinamico(props: object) {
       return (
         <React.Suspense fallback={opciones.loading!()}>
@@ -40,6 +45,8 @@ import { CAPA_QUE_NO_ABRIO as T } from '@/lib/textos'
 afterEach(() => {
   cleanup()
   chunk.falla = true
+  chunk.demora = 0
+  chunk.real = false
   act(() => useAppStore.setState({ activeView: 'dashboard' }))
 })
 
@@ -118,3 +125,52 @@ describe('EQC1.6 · la capa del cuestionario no baja', () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe('EQC5.1 · «atrás» con «No pudimos abrirlo»', () => {
+  it('hace lo mismo que «Salir» y no deja un «atrás» de más', async () => {
+    const pausa = () => act(async () => void (await new Promise((r) => setTimeout(r, 80))))
+    await pausa() // que las capas de los casos anteriores terminen de sacar su entrada
+    window.history.pushState({ n: 'antes' }, '', '/antes')
+    window.history.pushState({ n: 'abajo', __NA: true }, '', '/abajo')
+    await abrir()
+    await screen.findByRole('alert')
+    await pausa()
+    act(() => window.history.back())
+    await pausa()
+    expect(useAppStore.getState().activeView).toBe('dashboard')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(window.history.state).toEqual({ n: 'abajo', __NA: true })
+  })
+})
+
+describe('EQC1.6 · el código tarda en bajar', () => {
+  const esperar = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))))
+
+  it('«Abriendo…» toma el foco y deja inerte el fondo, y al cerrar la capa el foco vuelve a quien abrió', async () => {
+    render(
+      <AppGuards>
+        <main id="contenido" tabIndex={-1}>
+          <button type="button">Empezar tarea</button>
+        </main>
+      </AppGuards>,
+    )
+    const abrio = screen.getByRole('button', { name: 'Empezar tarea' })
+    act(() => abrio.focus())
+    await act(async () => useAppStore.setState({ activeView: 'loading' }))
+    await esperar(20)
+    chunk.falla = false
+    chunk.real = true
+    chunk.demora = 100
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: T.reintentar })))
+    await esperar(20)
+    expect(document.activeElement).toBe(screen.getByRole('status'))
+    expect(abrio.closest('[inert]')).not.toBeNull()
+    await esperar(200)
+    expect(document.querySelector('[data-capa-del-cuestionario]')!.contains(document.activeElement)).toBe(true)
+    await act(async () => useAppStore.setState({ activeView: 'dashboard' }))
+    await esperar(20)
+    expect(abrio.closest('[inert]')).toBeNull()
+    expect(document.activeElement).toBe(abrio)
+  })
+})
+

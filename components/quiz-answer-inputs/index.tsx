@@ -97,9 +97,11 @@ export function AnswerInput({
   onEditCorrectAnswer,
   materia,
 }: AnswerInputProps) {
+  // EQC7.1: en una tarea el navegador no tiene la clave; si no se pudo corregir, ningún tipo puede marcar nada como bien ni mal.
+  const sinCorregir = submitted && isCorrect === null
   if (question.type === 'multiple_choice' && selection.type === 'multiple_choice') {
     return (
-      <MultipleChoiceInput
+      <MultipleChoiceInput sinCorregir={sinCorregir}
         question={question}
         selected={selection.value}
         submitted={submitted}
@@ -116,7 +118,7 @@ export function AnswerInput({
 
   if (question.type === 'true_false' && selection.type === 'true_false') {
     return (
-      <TrueFalseInput
+      <TrueFalseInput sinCorregir={sinCorregir}
         question={question}
         selected={selection.value}
         submitted={submitted}
@@ -141,7 +143,7 @@ export function AnswerInput({
 
   if (question.type === 'multiple_response' && selection.type === 'multiple_response') {
     return (
-      <MultipleResponseInput
+      <MultipleResponseInput sinCorregir={sinCorregir}
         question={question}
         selected={selection.value}
         submitted={submitted}
@@ -153,7 +155,7 @@ export function AnswerInput({
 
   if (question.type === 'matching' && selection.type === 'matching') {
     return (
-      <MatchingInput
+      <MatchingInput sinCorregir={sinCorregir}
         question={question}
         selected={selection.value}
         submitted={submitted}
@@ -165,7 +167,7 @@ export function AnswerInput({
 
   if (question.type === 'ordering' && selection.type === 'ordering') {
     return (
-      <OrderingInput
+      <OrderingInput sinCorregir={sinCorregir}
         question={question}
         orden={selection.value}
         submitted={submitted}
@@ -177,7 +179,7 @@ export function AnswerInput({
 
   if ((question.type === 'gapselect' || question.type === 'ddwtos') && (selection.type === 'gapselect' || selection.type === 'ddwtos')) {
     return (
-      <GapsInput
+      <GapsInput sinCorregir={sinCorregir}
         question={question}
         elegidas={selection.value}
         submitted={submitted}
@@ -189,7 +191,7 @@ export function AnswerInput({
 
   if (question.type === 'missing_word' && selection.type === 'missing_word') {
     return (
-      <MissingWordInput
+      <MissingWordInput sinCorregir={sinCorregir}
         question={question}
         selected={selection.value}
         submitted={submitted}
@@ -230,7 +232,7 @@ export function AnswerInput({
 
   if (question.type === 'essay' && selection.type === 'essay') {
     return (
-      <EssayInput question={question} value={selection.value} submitted={submitted} disabled={disabled} avisarAlSalir onChange={(value) => onChange({ type: 'essay', value })} />
+      <EssayInput sinCorregir={sinCorregir} question={question} value={selection.value} submitted={submitted} disabled={disabled} avisarAlSalir onChange={(value) => onChange({ type: 'essay', value })} />
     )
   }
 

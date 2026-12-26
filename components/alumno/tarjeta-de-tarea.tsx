@@ -3,7 +3,7 @@
 import { anioEnAR, fechaConCeroYAnioAR, fechaCortaConCeroAR, fechaYHoraNumAR } from '@/lib/fecha-ar'
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Boton } from '@/components/sistema/boton'
+import { BotonQueEspera } from '@/components/sistema/boton-que-espera'
 import { Cargando } from '@/components/sistema/cargando'
 import { almacenDelNavegador, cargarBorrador, evaluarBorrador, resumenDeBorrador } from '@/lib/borrador-cuestionario'
 import { ASSIGNMENT_STATE_LABEL } from '@/lib/classrooms'
@@ -80,6 +80,7 @@ export function TarjetaDeTarea({
   docente,
   principal,
   abriendo,
+  otraAbriendo = false,
   alEmpezar,
   ancla,
   extra,
@@ -95,6 +96,8 @@ export function TarjetaDeTarea({
   /** Un solo azul: la primera tarea para hacer es la principal. */
   principal: boolean
   abriendo: boolean
+  /** EQC1.14: se está abriendo otra tarea; esta no responde hasta que termine. */
+  otraAbriendo?: boolean
   alEmpezar: () => void
   /** P3: el id del elemento, para que un aviso de la campanita lleve a esta tarea (`/aulas?tarea=12`). */
   ancla?: string
@@ -163,12 +166,14 @@ export function TarjetaDeTarea({
       </div>
       {/* EQC1.5 · Sin botones apagados: si no se puede empezar, la segunda línea dice por qué. */}
       {disponible && (
-        <Boton
+        /* EQC2.2: el botón llega dibujado antes de que la página responda; un toque ahí se cumple después. */
+        <BotonQueEspera
+          aviso={T.toqueRecibido}
           variante={principal ? 'principal' : 'secundario'}
           className="shrink-0"
           // CP6 · LS400: si la lista se dibuja de nuevo al salir del cuestionario, el foco reencuentra este botón por su tarea.
           {...(ancla ? { 'data-foco-id': `empezar-${ancla}` } : {})}
-          disabled={abriendo}
+          disabled={abriendo || otraAbriendo}
           onClick={alEmpezar}
         >
           {abriendo && <Cargando />}
@@ -183,7 +188,7 @@ export function TarjetaDeTarea({
               : assignment.attemptsUsed > 0
                 ? T.volverAHacer
                 : T.empezar}
-        </Boton>
+        </BotonQueEspera>
       )}
       {extra && <div className="sm:basis-full">{extra}</div>}
     </li>

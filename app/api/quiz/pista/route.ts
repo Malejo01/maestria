@@ -1,4 +1,5 @@
 import { getViewer } from '@/lib/auth-session'
+import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { guardAiCall } from '@/lib/ai-guard'
 import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
@@ -27,7 +28,7 @@ import { LARGOS_DEL_PEDIDO, gradoConocido, nivelConocido, opcionesDentroDelLimit
  * nota ni la corrección.
  */
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => null)) as { question?: Question; contexto?: ContextoDePista; nivel?: string; grado?: string; materia?: string } | null
+  const body = (await req.json().catch(() => null)) as { question?: Question; contexto?: ContextoDePista; nivel?: string; grado?: string; materia?: string; duenio?: unknown } | null
   const q = body?.question
   if (!q || typeof q.question !== 'string' || typeof q.type !== 'string' || q.type === 'essay') {
     return Response.json({ error: ERRORES_API.noReconocemosLaPregunta }, { status: 400 })
@@ -55,6 +56,8 @@ export async function POST(req: Request) {
     if (!esIdDeLaBase(assignmentId)) return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
     const viewer = await getViewer()
     if (!viewer) return Response.json({ error: ERRORES_API.entraAlGrupoConTuCodigo }, { status: 401 })
+    // EQC6.1 · La pantalla de otra persona no le gasta la pista a quien está ahora.
+    if (typeof body?.duenio === 'string' && body.duenio !== viewer.id) return Response.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
     quien = { id: viewer.id, isGuest: Boolean(viewer.isGuest) }
     if (!(await tieneLa063())) return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
     const tarea = await abrirTareaParaCorregir(viewer.id, assignmentId)
