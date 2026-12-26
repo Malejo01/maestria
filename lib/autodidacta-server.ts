@@ -1,6 +1,7 @@
 import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
-import { completarAreaDelPrograma } from '@/lib/area-del-programa'
+import { caracterDeLaUnidad, completarAreaDelPrograma } from '@/lib/area-del-programa'
+import { esAreaId } from '@/lib/areas'
 import { normalizeUnits } from '@/lib/teacher-programs'
 import { leerQuitados, repartirTemas, sumarTemas, type GrupoParaSumar, type TemaEnOtraUnidad, type TemaQuitado } from '@/lib/temas-de-la-materia'
 import {
@@ -304,7 +305,9 @@ export async function leerMateriaPersonal(
   const resultados = (await sql`
     SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
   `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
-  const unidades = normalizeUnits(f.units)
+  const area = ((f.pedagogy_profile ?? {}) as { area?: string }).area ?? null
+  // L9-4a · El navegador no infiere el carácter (no tiene `lib/areas`): a la unidad que no lo trae se lo pone el servidor.
+  const unidades = normalizeUnits(f.units).map((u) => (u.caracter ? u : { ...u, caracter: caracterDeLaUnidad(u, esAreaId(area) ? area : 'otra') }))
   const temas = unidades.flatMap((u) => u.topics.map((t) => t.name))
   const estados = estadoPorTema(temas, resultados)
   const fechaExamen = fechaDeColumna(f.fecha_examen)
@@ -315,7 +318,7 @@ export async function leerMateriaPersonal(
     nombre: String(f.subject_name),
     fechaExamen,
     unidades,
-    area: ((f.pedagogy_profile ?? {}) as { area?: string }).area ?? null,
+    area,
     nivel: nivelDeLaMateria(f.nivel),
     hizoDiagnostico: resultados.some((r) => r.tipo === 'diagnostico'),
     resultados: resultados.length,

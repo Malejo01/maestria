@@ -2,6 +2,7 @@
 
 import { formatearPesos } from '@/lib/numeros'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
@@ -25,7 +26,6 @@ import { AgendarExamen } from '@/components/autodidacta/agendar-examen'
 import { useSession } from 'next-auth/react'
 import { ComoTeFue } from '@/components/autodidacta/como-te-fue'
 import { Encuesta } from '@/components/autodidacta/encuesta'
-import { CompartirConProfe } from '@/components/autodidacta/compartir-con-profe'
 import { SugerenciaDelDocente } from '@/components/autodidacta/sugerencia-del-docente'
 import { CompartirConElDocente, cursoCambiadoEnEstaPestana, LUGAR_DE_LA_TARJETA_DEL_CURSO } from '@/components/autodidacta/compartir-con-el-docente'
 import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
@@ -45,13 +45,18 @@ import { borrarFotoDeCookie, cambiosDeLaPractica, escribirFotoEnCookie, fotoDeNi
 import { textoDeManana } from '@/lib/autodidacta-lista'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { ResumenDeAvance } from '@/components/autodidacta/resumen-de-avance'
-import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial, marcarCambiosUsados, useCambiosIniciales } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import { fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 import { BorradorDePractica } from '@/components/quiz-borrador'
 import { BorradorDelTrabajoPractico } from '@/components/autodidacta/borrador-del-trabajo-practico'
 import type { BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
+
+// L9-4a · Lo que no se ve al abrir baja aparte. El trabajo práctico solo se abre con un botón; «Compartir con tu profe»
+// no dibuja nada hasta que responde su pedido. `Encuesta` y `CompartirConElDocente` se quedan estáticas: con la lectura
+// del servidor nacen dibujadas, y bajarlas tarde empujaría la página.
+const TrabajoPractico = dynamic(() => import('@/components/autodidacta/trabajo-practico').then((m) => m.TrabajoPractico), { loading: () => <Cargando /> })
+const CompartirConProfe = dynamic(() => import('@/components/autodidacta/compartir-con-profe').then((m) => m.CompartirConProfe), { loading: () => null })
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe

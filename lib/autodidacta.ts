@@ -10,10 +10,6 @@ import { AUTODIDACTA } from '@/lib/textos'
 import { humanizeRetryAfter } from '@/lib/ai-rate-limit'
 import { sinTildesYEspacios } from '@/lib/texto-comparable'
 import { diaDeSemanaCortoDeDiaAR, diaIsoAR } from '@/lib/fecha-ar'
-import { esAreaId, perfilDeArea, tiposPermitidos } from '@/lib/areas'
-import { caracterDeLaUnidad, type UnidadConCaracter } from '@/lib/area-del-programa'
-import { questionTypesFromMix } from '@/lib/question-mix'
-import type { QuestionType } from '@/lib/types'
 
 /**
  * BI4 · El nivel de la materia para generar y repasar. La materia se crea en
@@ -515,15 +511,6 @@ export function cantidadEscrita(texto: string): number | null {
   return n >= 1 && n <= MAXIMO_A_MEDIDA ? n : null
 }
 
-/**
- * BW2 · Los tipos que vienen tildados al abrir: la mezcla de la materia (`lib/areas.ts`, modo práctico),
- * con `numeric` solo si el área es cuantitativa, igual que al generar.
- */
-export function tiposPorDefectoDeLaMateria(area: string | null | undefined): QuestionType[] {
-  const perfil = perfilDeArea(area as Parameters<typeof perfilDeArea>[0])
-  return tiposPermitidos(questionTypesFromMix(perfil.mezclaPorModo.practico), [perfil.caracter])
-}
-
 const PRIORIDAD_DEL_ESTADO: Record<EstadoDelTema, number> = { reforzar: 0, sin_datos: 1, sabido: 2 }
 
 /**
@@ -653,11 +640,5 @@ export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLim
   return { tipo: 'otro', texto: r.mensaje }
 }
 
-/**
- * BW2 · ¿Se ofrece la numérica? Con el mismo criterio que el servidor (`tiposPermitidos`): solo si alguna
- * de las unidades con temas elegidos es cuantitativa (carácter manual, detectado o inferido del área).
- */
-export function numericaDisponible(area: string | null | undefined, unidadesElegidas: readonly UnidadConCaracter[]): boolean {
-  const id = area && esAreaId(area) ? area : 'otra'
-  return unidadesElegidas.some((u) => caracterDeLaUnidad(u, id) === 'cuantitativo')
-}
+// L9-4a · Viven aparte para no traer `lib/areas.ts` (los textos de los prompts) al navegador.
+export { tiposPorDefectoDeLaMateria, numericaDisponible } from '@/lib/autodidacta-tipos'
