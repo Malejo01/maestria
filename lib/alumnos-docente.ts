@@ -869,6 +869,8 @@ export interface Sugerencia {
  * cuando no hace falta enseña a ignorarlo.
  */
 export function elegirSugerencia(filas: FilaAlumno[], ahora: Date): Sugerencia | null {
+  // EQC9.1 · Con varias materias no se sabe de cuál es el tema: la elige la docente al armar.
+  const unicaMateria = (fila: FilaAlumno) => (fila.materias.length === 1 ? fila.materias[0].id : null)
   const conActividad = filas.filter((fila) => fila.userId && fila.ultimaVez)
 
   const inactivos = conActividad
@@ -883,7 +885,7 @@ export function elegirSugerencia(filas: FilaAlumno[], ahora: Date): Sugerencia |
       nombre: elegido.fila.nombre,
       dias: elegido.dias,
       tema: elegido.fila.temaMasFlojo,
-      materiaId: elegido.fila.materias[0]?.id ?? null,
+      materiaId: unicaMateria(elegido.fila),
     }
   }
 
@@ -894,7 +896,7 @@ export function elegirSugerencia(filas: FilaAlumno[], ahora: Date): Sugerencia |
     nombre: conFlojo.nombre,
     dias: null,
     tema: conFlojo.temaMasFlojo,
-    materiaId: conFlojo.materias[0]?.id ?? null,
+    materiaId: unicaMateria(conFlojo),
   }
 }
 
