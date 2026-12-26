@@ -8305,6 +8305,8 @@ export const ETIQUETAS_ACCESIBLES = {
     sobraba: '(la marcaste y no era correcta)',
     bien: '(bien)',
     mal: '(incorrecto)',
+    /** EQC7.1 · Enviada y sin corregir: ni bien ni mal. */
+    sinCorregir: '(tu respuesta, sin corregir)',
   },
   /** LS348 · botón de la «x» de un aviso emergente (solo tiene el ícono). */
   cerrarAviso: 'Cerrar aviso',

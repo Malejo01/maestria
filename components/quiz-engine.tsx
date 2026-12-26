@@ -825,6 +825,17 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     }
   }, [explicacionVisible, currentIndex, sinMovimiento])
 
+  // EQC7.1: si la corrección no pudo correr, «Reintentar la corrección» queda a la vista (a 390 px nacía debajo de la barra).
+  const botonDeReintento = useRef<HTMLButtonElement>(null)
+  const quedoSinCorregir = answerState.submitted && answerState.isCorrect === null && !alFinal && !isPreviewMode
+  useEffect(() => {
+    const boton = botonDeReintento.current
+    if (!quedoSinCorregir || !boton) return
+    const barra = document.querySelector<HTMLElement>('[data-quiz-action-bar]')
+    boton.style.scrollMarginBottom = `${Math.ceil(barra?.getBoundingClientRect().height ?? 0) + 16}px`
+    boton.scrollIntoView?.({ block: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
+  }, [quedoSinCorregir, sinMovimiento])
+
   const handleExplainError = useCallback(async () => {
     // Mientras carga, el botón sigue enfocable: no vuelve a pedir.
     if (isLoadingExplanation) return
@@ -1206,13 +1217,13 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           )}
 
           {answerState.submitted && answerState.isCorrect === null && currentQuestion.type !== 'essay' && (
-            <Card data-retroalimentacion="" className="p-4 sm:p-5 border-2 border-flojo/40 bg-flojo-fondo/60 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card data-retroalimentacion="" className="p-4 sm:p-5 border-2 border-borde-fuerte bg-superficie-suave space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
-                <div className="w-10 h-10 rounded-lg bg-flojo flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-accion flex items-center justify-center shrink-0">
                   <AlertCircle className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
                 </div>
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
-                  <h3 className="font-bold text-flojo text-lg">{ME.sinCalificar}</h3>
+                  <h3 className="font-bold text-texto text-lg">{ME.sinCalificar}</h3>
 
                   <p className="cuerpo-s text-texto leading-relaxed">
                     {shortAnswerFeedback ?? ERRORES.corregir}{' '}
@@ -1226,11 +1237,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   </div>
 
                   <Button
+                    ref={botonDeReintento}
                     type="button"
                     variant="outline"
                     onClick={retryShortAnswerGrading}
                     disabled={isGradingShortAnswer}
-                    className="min-h-11 h-auto whitespace-normal rounded-lg border-flojo/50 text-flojo hover:bg-flojo-fondo font-bold gap-2"
+                    className="min-h-11 h-auto whitespace-normal rounded-lg border-accion text-accion hover:bg-accion-tenue hover:text-accion font-bold gap-2"
                   >
                     {isGradingShortAnswer
                       ? <Cargando className="w-4 h-4" />

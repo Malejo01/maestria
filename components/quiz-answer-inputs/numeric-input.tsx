@@ -8,7 +8,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { formatearNumero, respuestaNumerica } from '@/lib/numeros'
 import { esFactorizacion, factorizacionEnLatex, leerProducto, textoDeFactorizacion, type MotivoDeFactorizacion } from '@/lib/factorizacion'
 import { llevaBarra } from '@/lib/notacion-matematica'
-import { CAMPO_DE_RESPUESTA, RESPUESTA_NUMERICA as RN, TECLADO_MATEMATICO } from '@/lib/textos'
+import { CAMPO_DE_RESPUESTA, ETIQUETAS_ACCESIBLES, RESPUESTA_NUMERICA as RN, TECLADO_MATEMATICO } from '@/lib/textos'
 import dynamic from 'next/dynamic'
 
 /**
@@ -125,7 +125,7 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
         disabled={submitted || disabled}
         placeholder={textoDelCampo}
         // El placeholder no es una etiqueta: el campo se nombra con el mismo texto.
-        aria-label={textoDelCampo}
+        aria-label={submitted && isCorrect === null ? `${textoDelCampo} ${ETIQUETAS_ACCESIBLES.correccion.sinCorregir}` : textoDelCampo}
         aria-required="true"
         aria-invalid={noSeEntiende}
         aria-describedby={noSeEntiende ? idError : !hasText && !submitted ? idAyuda : undefined}
@@ -133,6 +133,7 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
           'w-full p-4 rounded-lg border-2 bg-superficie-tarjeta/80 cuerpo-l font-bold text-center transition-all',
           !submitted && !noSeEntiende && 'border-borde-control focus:border-accion',
           !submitted && noSeEntiende && 'border-flojo focus:border-flojo',
+          submitted && isCorrect === null && 'border-accion bg-superficie-suave border-4',
           submitted && isCorrect && 'border-logrado bg-logrado-fondo border-4',
           submitted && isCorrect === false && 'border-flojo bg-flojo/10 border-4'
         )}
