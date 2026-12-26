@@ -80,9 +80,16 @@ export function CopiarLinkPersonal({
   }
 
   return (
-    <span className="inline-flex flex-col gap-1" data-link-personal="">
+    <span className="inline-flex min-w-0 max-w-full flex-col gap-1" data-link-personal="">
       <span className="inline-flex flex-wrap items-center gap-2">
-        <Boton variante="secundario" onClick={() => void copiar()} disabled={estado === 'armando'} title={T.ayuda}>
+        <Boton
+          variante="secundario"
+          // EQC10.3: con un nombre largo parte en renglones en vez de cortarse.
+          className="h-auto min-h-11 min-w-0 max-w-full shrink whitespace-normal py-2 text-left [overflow-wrap:anywhere]"
+          onClick={() => void copiar()}
+          disabled={estado === 'armando'}
+          title={T.ayuda}
+        >
           {estado === 'armando' ? <Cargando /> : estado === 'copiado' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Link2 aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
           {estado === 'armando' ? T.copiando : T.copiar(nombre)}
         </Boton>
