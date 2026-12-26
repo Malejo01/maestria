@@ -12,6 +12,7 @@ import { FocoTrasQuitar } from '@/components/sistema/foco-tras-quitar'
 // Import por efecto secundario: instala el registro del último foco desde el arranque. NO se borra como «no usado».
 import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
 import { useFondoInerte } from '@/hooks/use-fondo-inerte'
+import { useAtras, useEntradaDeAtras } from '@/hooks/use-atras-de-la-capa'
 import { REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-reporte'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 import { useSession } from 'next-auth/react'
@@ -33,6 +34,13 @@ function CapaQueNoAbrio({ alReintentar, alSalir }: PropsDeLaCapa) {
   useEffect(() => {
     if (abierta && !document.activeElement?.closest(REPORTE_FUERA_DEL_FONDO)) reintentar.current?.focus({ preventScroll: true })
   }, [abierta])
+  const salir = () => {
+    setActiveView('dashboard')
+    alSalir()
+  }
+  // EQC5.1: acá «atrás» es «Salir».
+  useEntradaDeAtras(abierta)
+  useAtras(salir, abierta)
   if (!abierta) return null
   return (
     <div ref={capa} role="alert" className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-background px-4 text-center">
@@ -45,17 +53,33 @@ function CapaQueNoAbrio({ alReintentar, alSalir }: PropsDeLaCapa) {
         <Boton variante="secundario" onClick={() => window.location.reload()}>
           {CAPA_QUE_NO_ABRIO.recargar}
         </Boton>
-        <Boton
-          variante="secundario"
-          onClick={() => {
-            setActiveView('dashboard')
-            alSalir()
-          }}
-        >
+        <Boton variante="secundario" onClick={salir}>
           {CAPA_QUE_NO_ABRIO.salir}
         </Boton>
       </div>
     </div>
+  )
+}
+
+/**
+ * EQC1.6 · Mientras baja el código de la capa. También tapa la pantalla: toma el foco y deja inerte el fondo (si no, al volver a
+ * pedirlo el foco caía en el contenido de abajo y la capa lo recordaba como «quien abrió»).
+ */
+function Abriendo() {
+  const activeView = useAppStore((state) => state.activeView)
+  const abierta = activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
+  const aviso = useRef<HTMLParagraphElement>(null)
+  useFondoInerte(aviso, abierta, REPORTE_FUERA_DEL_FONDO)
+  useEffect(() => {
+    if (abierta && !document.activeElement?.closest(REPORTE_FUERA_DEL_FONDO)) aviso.current?.focus({ preventScroll: true })
+  }, [abierta])
+  // EQC5.1: es «cargando»: «atrás» no sale.
+  useEntradaDeAtras(abierta)
+  if (!abierta) return null
+  return (
+    <p ref={aviso} role="status" tabIndex={-1} className="cuerpo-s fixed inset-0 z-40 flex items-center justify-center bg-background text-texto-suave outline-none">
+      {CARGANDO.cuestionario}
+    </p>
   )
 }
 
@@ -71,11 +95,7 @@ const crearOverlay = () =>
         }),
     {
       ssr: false,
-      loading: () => (
-        <p role="status" className="cuerpo-s fixed inset-0 z-40 flex items-center justify-center bg-background text-texto-suave">
-          {CARGANDO.cuestionario}
-        </p>
-      ),
+      loading: () => <Abriendo />,
     },
   )
 const FeedbackButton = dynamic(() => import('./feedback-button').then((m) => m.FeedbackButton), { ssr: false })

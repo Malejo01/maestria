@@ -39,6 +39,7 @@ import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { enviarLatido } from '@/lib/latido-en-vivo'
 import { datosDeLaDevolucion, leerTextoEnVivo } from '@/app/api/explain-error/devolucion'
 import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useQuedaGuardado, useRetomar, valeLaPrimeraRespuesta } from './quiz-borrador'
+import { useAtras } from '@/hooks/use-atras-de-la-capa'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -131,27 +132,31 @@ export function QuizEngine() {
   const retomar = useRetomar()
   const descartar = useDescartarBorrador()
   const [borradorDescartado, setBorradorDescartado] = useState<string | null>(null)
+  const porRetomar = borrador && borradorDescartado !== borrador.actualizadoEl ? borrador : null
+  const alFinal = currentQuiz.config?.devolucion === 'al_final' && !currentQuiz.config?.previewOnly
+  const conAviso = alFinal && !empezo && currentIndex === 0 && currentQuiz.answers.length === 0
+  // EQC5.1: en «retomar» y en el aviso, «atrás» sale (lo guardado queda). En las preguntas lo atiende `QuizQuestionRunner`.
+  useAtras(() => useAppStore.getState().setActiveView('dashboard'), Boolean(currentQuestion) && (porRetomar !== null || conAviso))
 
   if (!currentQuestion) {
     return null
   }
 
-  if (borrador && borradorDescartado !== borrador.actualizadoEl) {
+  if (porRetomar) {
     return (
       <RetomarCuestionario
-        borrador={borrador}
+        borrador={porRetomar}
         conReporte
-        onSeguir={() => retomar(borrador, questions)}
+        onSeguir={() => retomar(porRetomar, questions)}
         onEmpezarDeNuevo={() => {
-          descartar(borrador)
-          setBorradorDescartado(borrador.actualizadoEl)
+          descartar(porRetomar)
+          setBorradorDescartado(porRetomar.actualizadoEl)
         }}
       />
     )
   }
 
-  const alFinal = currentQuiz.config?.devolucion === 'al_final' && !currentQuiz.config?.previewOnly
-  if (alFinal && !empezo && currentIndex === 0 && currentQuiz.answers.length === 0) {
+  if (conAviso) {
     const limite = currentQuiz.config?.limiteMinutos
     return (
       <AvisoDeDiagnostico
@@ -935,6 +940,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     salidaAbiertaConFoco.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body && document.activeElement !== preguntaRef.current
     setConfirmandoSalida(true)
   }, [isPreviewMode, requestOrRunAction, setActiveView])
+
+  // EQC5.1: «atrás» pregunta lo mismo que la X. Mientras se guarda (`al_final`) no hay dónde preguntarlo: no hace nada.
+  useAtras(handleExit, !(alFinal && answerState.submitted))
 
   // EQC1.4: el diálogo de salida dice lo que de verdad pasa con lo respondido.
   const quedaGuardado = useQuedaGuardado(confirmandoSalida)

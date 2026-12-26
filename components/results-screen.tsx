@@ -22,6 +22,7 @@ import { useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
+import { soltarLaEntrada, useAtras } from '@/hooks/use-atras-de-la-capa'
 import { empezarAEsperar } from '@/lib/espera-del-cuestionario'
 import { LaTeXRenderer } from './latex-renderer'
 import { ExplicacionMarkdown } from './explicacion-markdown'
@@ -354,7 +355,17 @@ export function ResultsScreen() {
   /** BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */
   const enlaceElegirOtra = config?.autodidacta?.portal ? (
     <Button asChild variant="link" className="h-auto min-h-11 whitespace-normal py-2 font-semibold text-texto underline underline-offset-2">
-      <Link href={`/i/${config.autodidacta.portal.slug}`}>{PORTAL_MATERIA.elegirOtra}</Link>
+      <Link
+        href={`/i/${config.autodidacta.portal.slug}`}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return
+          e.preventDefault()
+          const destino = `/i/${config.autodidacta!.portal!.slug}`
+          void soltarLaEntrada().then(() => router.push(destino))
+        }}
+      >
+        {PORTAL_MATERIA.elegirOtra}
+      </Link>
     </Button>
   ) : null
   // CD6: el invitado (sin cuenta) del portal: su avance vive en este navegador. CD5: para él «Volver a mi plan» no existe (no tiene plan): es «Volver a la materia».
@@ -465,7 +476,7 @@ export function ResultsScreen() {
    * mostrando "0 de 1 intento".
    */
   const esperarGuardado = async () => {
-    const guardado = guardadoRef.current
+    const guardado = guardadoRef.current ?? autodidactaGuardadoRef.current
     if (!guardado) return
     await Promise.race([guardado, new Promise((r) => setTimeout(r, 5000))])
   }
@@ -475,8 +486,12 @@ export function ResultsScreen() {
     resetQuiz()
   }
 
+  // EQC5.1: «atrás» cierra como «Continuar». Quien sale navegando suelta antes la entrada de la capa (`soltarLaEntrada`).
+  useAtras(() => void handleGoHome())
+
   const handleGoToHistory = async () => {
     await esperarGuardado()
+    await soltarLaEntrada()
     resetQuiz()
     router.push('/history')
   }
@@ -701,6 +716,7 @@ export function ResultsScreen() {
             esperar={autodidactaGuardado}
             irA={async (destino) => {
               await autodidactaGuardadoRef.current
+              await soltarLaEntrada()
               resetQuiz()
               window.location.assign(destino)
             }}
@@ -896,6 +912,7 @@ export function ResultsScreen() {
                   e.preventDefault()
                   const destino = e.currentTarget.href
                   await autodidactaGuardadoRef.current
+                  await soltarLaEntrada()
                   resetQuiz()
                   window.location.assign(destino)
                 }}
