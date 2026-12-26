@@ -59,6 +59,8 @@ import { conIdsUnicos } from '@/lib/ids-de-preguntas'
 import { aprobarTodas, clavesDePreguntas, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
+import { anunciarControlEnPantalla } from '@/lib/reserva-del-reporte'
+import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cuestionario'
 
 /** EQB21.2 · El primario al 90 % del `Button` no llega a 4,5:1 en claro: los botones llenos de acá usan el token de hover. */
 const HOVER_LLENO = 'hover:bg-accion-hover'
@@ -171,6 +173,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   }, [editando])
   // EQB9.7 · Al entrar (si se pide), el foco va al título de la pantalla y no al h1 «Mis tareas». Modo página: el h1; embebido: el rótulo «Revisá y aprobá».
   const refDeLaPantalla = useRef<HTMLDivElement>(null)
+  // EQC8.5 · Acá el reporte se pide desde la barra fija: el flotante no se dibuja (en un diálogo queda detrás, como siempre).
+  useEffect(() => (enDialogo ? undefined : anunciarControlEnPantalla()), [enDialogo])
   const refDelRotulo = useRef<HTMLHeadingElement & HTMLParagraphElement>(null)
   const refDelH1 = useRef<HTMLHeadingElement>(null)
   // Lo que se pidió al montar: los cambios de props después no mueven el foco.
@@ -533,6 +537,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       {/* EQB19.3 · Lo único fijo: el contador y la acción principal (decisión 22: en todos los tamaños). Con cambios sin guardar,
           además el aviso y «Guardar». Hijo directo de la columna larga, para que siga a la vista. */}
       <div data-barra-fija className="sticky top-[var(--alto-barra,0px)] z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-2">
+        {/* EQC8.5: el flotante tapaba «Aprobar y mandar» a 390; acá se reporta desde la barra, que sigue a la vista. */}
+        {!enDialogo && <ReportarDesdeElCuestionario className="-ml-2" />}
         <p className="nota min-w-0 flex-1 text-texto-suave">
           <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
           {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}

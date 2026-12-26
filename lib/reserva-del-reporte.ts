@@ -68,6 +68,21 @@ export function suscribirCapa(avisar: () => void): () => void {
 export const hayCapaMontada = (): boolean => capaMontada
 
 /**
+ * EQC8.5 · Una pantalla con su propio control de reporte (sin ser la capa del cuestionario: el panel sigue sin ser modal).
+ * Mientras esté montada, el flotante no se dibuja. Devuelve cómo soltarlo.
+ */
+let controlesEnPantalla = 0
+export function anunciarControlEnPantalla(): () => void {
+  controlesEnPantalla += 1
+  oyentesDeLaCapa.forEach((avisar) => avisar())
+  return () => {
+    controlesEnPantalla -= 1
+    oyentesDeLaCapa.forEach((avisar) => avisar())
+  }
+}
+export const hayControlDeReporte = (): boolean => capaMontada || controlesEnPantalla > 0
+
+/**
  * COM9b: a 390 px el botón flotante (44 px, a `right-4`) pasaba por encima de las últimas letras de un párrafo largo (la
  * descripción del «Trabajo práctico»). El párrafo deja libre ese borde, solo en pantallas chicas:
  *   derecha 1rem + botón 2.75rem + aire 0.5rem − margen del contenido (px-4) 1rem = 3.25rem → `pr-[3.25rem]`.

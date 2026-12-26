@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { TeacherQuizReview } from './teacher-quiz-review'
 import type { MultipleChoiceQuestion, TeacherQuiz } from '@/lib/types'
 import { CONFIRMAR } from '@/lib/textos'
+import { hayControlDeReporte } from '@/lib/reserva-del-reporte'
 
 /**
  * Regresión del 24/08/2026, reportada probando con un cuestionario real:
@@ -531,7 +532,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     const barra = document.querySelector('[data-barra-fija]') as HTMLElement
     expect(document.querySelectorAll('.sticky')).toHaveLength(1)
     expect(barra.querySelector('[data-contador-revisadas]')).toBeTruthy()
-    expect(Array.from(barra.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Aprobar y mandar'])
+    expect(Array.from(barra.querySelectorAll('button:not([data-reportar-en-el-cuestionario])'), (b) => b.textContent)).toEqual(['Aprobar y mandar'])
     expect(barra.querySelector('[data-titulo-de-la-pantalla]')).toBeNull()
     expect(barra.contains(screen.getByRole('button', { name: 'Volver' }))).toBe(false)
     expect(barra.contains(screen.getByText('Todo guardado'))).toBe(false)
@@ -541,7 +542,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
     const barra = () => document.querySelector('[data-barra-fija]') as HTMLElement
-    const botones = () => Array.from(barra().querySelectorAll('button'), (b) => b.textContent)
+    const botones = () => Array.from(barra().querySelectorAll('button:not([data-reportar-en-el-cuestionario])'), (b) => b.textContent)
     expect(botones()).toEqual(['Aprobar y mandar'])
     expect(barra().textContent).not.toContain('Cambios sin guardar')
     await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
@@ -572,7 +573,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
 
   it('EQB19.3 · sin «Aprobar y mandar», al lado del contador queda «Guardar»', () => {
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
-    const botones = document.querySelectorAll('[data-barra-fija] button')
+    const botones = document.querySelectorAll('[data-barra-fija] button:not([data-reportar-en-el-cuestionario])')
     expect(Array.from(botones, (b) => b.textContent)).toEqual(['Guardar'])
   })
 
@@ -854,3 +855,18 @@ describe('TeacherQuizReview · EQB17.2b', () => {
   })
 })
 
+describe('EQC8.5 · el botón flotante de reportar no tapa «Aprobar y mandar»', () => {
+  it('la revisión trae su control en la barra fija y el flotante se esconde mientras está', () => {
+    const { unmount } = render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={vi.fn()} />)
+    expect(document.querySelector('[data-barra-fija] [data-reportar-en-el-cuestionario]')).toBeTruthy()
+    expect(hayControlDeReporte()).toBe(true)
+    unmount()
+    expect(hayControlDeReporte()).toBe(false)
+  })
+
+  it('en un diálogo no: ahí el flotante queda detrás y el panel no se podría usar', () => {
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} enDialogo />)
+    expect(document.querySelector('[data-reportar-en-el-cuestionario]')).toBeNull()
+    expect(hayControlDeReporte()).toBe(false)
+  })
+})

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { signIn } from 'next-auth/react'
+import { getProviders, signIn } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { Cargando } from '@/components/sistema/cargando'
@@ -97,8 +97,14 @@ export function IngresoConEmail({
     }
     setError(undefined)
     setOcupado(true)
-    alEntrar()
     try {
+      // EQC8.5: sin poder leer los proveedores, `signIn` navega a /api/auth/error (aun con `redirect: false`) y sin red saca de la app.
+      if (!(await getProviders())) {
+        setError(T.sinConexion)
+        setOcupado(false)
+        return
+      }
+      alEntrar()
       const res = await signIn(EMAIL_PROVIDER_ID, { email, codigo: limpio, redirect: false })
       if (res?.error) {
         setError(

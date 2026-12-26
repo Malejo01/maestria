@@ -20,6 +20,7 @@ import {
   armarQuitados,
   armarTemas,
   temaMasFlojoDe,
+  temasDeMateria,
   intentoDesdeFila,
   temasDeIntentos,
   contarLugares,
@@ -135,6 +136,7 @@ export async function leerTemas(teacherId: string, soloDe: string | null = null,
   const filas = (await sql`
     SELECT att.id, att.user_id, att.assignment_id, att.topics,
            (COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
+           c.teacher_program_id AS materia_id,
            att.correct_answers, att.total_questions, att.ungraded_answers,
            to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
            (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
@@ -261,7 +263,7 @@ export async function leerExamenesCercanos(
     leer(
       async () =>
         (await sql`
-          SELECT m.user_id, m.display_name, m.fecha_examen::text AS fecha
+          SELECT m.user_id, m.display_name, m.fecha_examen::text AS fecha, c.teacher_program_id AS materia_id
           FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
           WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active' AND m.user_id <> ${teacherId}
             AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
@@ -285,24 +287,31 @@ export async function leerExamenesCercanos(
                    (SELECT m.display_name FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
                     WHERE m.user_id = f.user_id AND c.teacher_id = f.teacher_id AND c.status = 'open' AND m.status = 'active' ORDER BY m.joined_at DESC LIMIT 1),
                    (SELECT i.nombre FROM classroom_invitations i WHERE i.id = f.invitation_id)
-                 ) AS nombre
+                 ) AS nombre,
+                 -- EQC8.5: la materia de la fecha; sin ella en la ficha, la única que cursa (si es una).
+                 COALESCE(f.materia_id,
+                   (SELECT MIN(c.teacher_program_id) FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
+                    WHERE m.user_id = f.user_id AND c.teacher_id = f.teacher_id AND c.status = 'open' AND m.status = 'active'
+                    HAVING COUNT(DISTINCT c.teacher_program_id) = 1)) AS materia_id
           FROM fichas_alumno f
           WHERE f.teacher_id = ${teacherId} AND f.fecha_examen >= ${hoy}::date AND f.fecha_examen <= ${hasta}::date
         `) as Fila[],
     ),
   ])
 
-  const porClave = new Map<string, { clave: string; nombre: string; userId: string | null; invitacionId: number | null; fechas: Set<string> }>()
-  const sumar = (userId: string | null, invitacionId: number | null, nombre: unknown, fecha: unknown) => {
+  const porClave = new Map<string, { clave: string; nombre: string; userId: string | null; invitacionId: number | null; fechas: Set<string>; materias: Map<string, Set<number>> }>()
+  const sumar = (userId: string | null, invitacionId: number | null, nombre: unknown, fecha: unknown, materia?: unknown) => {
     if (!fecha || !nombre) return
     const clave = userId ? `alumno-${userId}` : `invitacion-${invitacionId}`
-    const actual = porClave.get(clave) ?? { clave, nombre: String(nombre), userId, invitacionId, fechas: new Set<string>() }
-    actual.fechas.add(String(fecha).slice(0, 10))
+    const actual = porClave.get(clave) ?? { clave, nombre: String(nombre), userId, invitacionId, fechas: new Set<string>(), materias: new Map<string, Set<number>>() }
+    const dia = String(fecha).slice(0, 10)
+    actual.fechas.add(dia)
+    if (materia != null) actual.materias.set(dia, (actual.materias.get(dia) ?? new Set<number>()).add(Number(materia)))
     porClave.set(clave, actual)
   }
-  for (const f of miembros) sumar(String(f.user_id), null, f.display_name, f.fecha)
+  for (const f of miembros) sumar(String(f.user_id), null, f.display_name, f.fecha, f.materia_id)
   for (const f of invitaciones) sumar(null, Number(f.id), f.nombre, f.fecha)
-  for (const f of fichas) sumar(f.user_id ? String(f.user_id) : null, f.invitation_id ? Number(f.invitation_id) : null, f.nombre, f.fecha)
+  for (const f of fichas) sumar(f.user_id ? String(f.user_id) : null, f.invitation_id ? Number(f.invitation_id) : null, f.nombre, f.fecha, f.materia_id)
   if (porClave.size === 0) return []
 
   // Las invitaciones ya usadas (entró un alumno con ese nombre) no cuentan como «sin entrar».
@@ -320,7 +329,9 @@ export async function leerExamenesCercanos(
       .slice(0, TOPE_DE_TEMAS_DE_EXAMEN)
       .map(async (a) => {
         const deAlumno = (await leerTemas(teacherId, a.userId)).get(a.userId as string) ?? []
-        temas.set(a.userId as string, temaMasFlojoDe(deAlumno)?.tema ?? null)
+        // EQC8.5: el tema, de la materia del examen más cercano; sin saber cuál es, ninguno.
+        const materias = [...(a.materias.get(proximo(a)) ?? [])]
+        temas.set(a.userId as string, temaMasFlojoDe(materias.flatMap((id) => temasDeMateria(deAlumno, id)))?.tema ?? null)
       }),
   )
 
