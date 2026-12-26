@@ -22,6 +22,7 @@ import { useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
+import { soltarLaEntrada, useAtras } from '@/hooks/use-atras-de-la-capa'
 import { empezarAEsperar } from '@/lib/espera-del-cuestionario'
 import { LaTeXRenderer } from './latex-renderer'
 import { ExplicacionMarkdown } from './explicacion-markdown'
@@ -407,7 +408,17 @@ export function ResultsScreen() {
   /** BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */
   const enlaceElegirOtra = config?.autodidacta?.portal ? (
     <Button asChild variant="link" className="h-auto min-h-11 whitespace-normal py-2 font-semibold text-texto underline underline-offset-2">
-      <Link href={`/i/${config.autodidacta.portal.slug}`}>{PORTAL_MATERIA.elegirOtra}</Link>
+      <Link
+        href={`/i/${config.autodidacta.portal.slug}`}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return
+          e.preventDefault()
+          const destino = `/i/${config.autodidacta!.portal!.slug}`
+          void soltarLaEntrada().then(() => router.push(destino))
+        }}
+      >
+        {PORTAL_MATERIA.elegirOtra}
+      </Link>
     </Button>
   ) : null
   // CD6: el invitado (sin cuenta) del portal: su avance vive en este navegador. CD5: para él «Volver a mi plan» no existe (no tiene plan): es «Volver a la materia».
@@ -422,6 +433,7 @@ export function ResultsScreen() {
   // Volver al plan espera a que se guarde: si no, la navegación corta el envío
   // y el plan se lee sin este resultado.
   const autodidactaGuardadoRef = useRef<Promise<unknown> | null>(null)
+  const envioRef = useRef<ReturnType<typeof envioRecordado>>(undefined)
   // EQC1.2: el envío se recuerda fuera del componente (lib/envio-autodidacta.ts): montada de nuevo con el mismo cuestionario,
   // la pantalla arranca con ese envío y su estado, y no manda otro.
   const [envio, setEnvio] = useState(() => (config?.autodidacta ? envioRecordado(claveDelEnvio(config.autodidacta, currentQuiz.startedAt)) : undefined))
@@ -445,12 +457,14 @@ export function ResultsScreen() {
       keepalive: true,
     })
     autodidactaGuardadoRef.current = nuevo.promesa
+    envioRef.current = nuevo
     setEnvio(nuevo)
     setEstadoDelEnvio(nuevo.estado)
   }, [config?.autodidacta, answers, results.graded, results.score, currentQuiz.startedAt])
   useEffect(() => {
     if (!envio) return
     autodidactaGuardadoRef.current = envio.promesa
+    envioRef.current = envio
     void envio.promesa.then(() => setEstadoDelEnvio(envio.estado))
   }, [envio])
   useEffect(() => {
@@ -528,8 +542,35 @@ export function ResultsScreen() {
     resetQuiz()
   }
 
+  // EQC5.1: en «Me preparo solo» no hay «Continuar»: «atrás» es «Volver a mi plan», y si el resultado no llegó al plan se queda
+  // en la pantalla, con «Reintentar» a la vista.
+  const yendoAlPlan = useRef(false)
+  const reintentarRef = useRef<HTMLButtonElement>(null)
+  const volverAlPlanPorAtras = async (programId: number) => {
+    if (yendoAlPlan.current) return
+    yendoAlPlan.current = true
+    try {
+      await Promise.all([guardadoRef.current, autodidactaGuardadoRef.current])
+      // Mientras tanto pudo haberse ido por otro lado (una revancha).
+      if (useAppStore.getState().activeView !== 'results') return
+      if (envioRef.current?.estado === 'fallo') {
+        reintentarRef.current?.focus()
+        return
+      }
+      await soltarLaEntrada()
+      resetQuiz()
+      window.location.assign(`/autodidacta/${programId}`)
+    } finally {
+      yendoAlPlan.current = false
+    }
+  }
+
+  // EQC5.1: «atrás» cierra como «Continuar». Quien sale navegando suelta antes la entrada de la capa (`soltarLaEntrada`).
+  useAtras(() => void (config?.autodidacta ? volverAlPlanPorAtras(config.autodidacta.programId) : handleGoHome()))
+
   const handleGoToHistory = async () => {
     await esperarGuardado()
+    await soltarLaEntrada()
     resetQuiz()
     router.push('/history')
   }
@@ -638,12 +679,17 @@ export function ResultsScreen() {
         )}
         {/* Mientras la sesión carga no se sabe si es invitado: se reserva el lugar para que nada salte. */}
         {config?.autodidacta?.portal && status === 'loading' && <div aria-hidden="true" className="min-h-24" data-reserva-del-aviso="" />}
-        {esInvitadoAutodidacta && <AvisoDeAvanceEnElNavegador />}
+        {esInvitadoAutodidacta && (
+          // EQC5.1: entrar con Google sale de la app: antes se saca la entrada de la capa, así a la vuelta no queda un «atrás» muerto.
+          <div onClickCapture={(e) => void ((e.target as Element).closest('button') && soltarLaEntrada())}>
+            <AvisoDeAvanceEnElNavegador />
+          </div>
+        )}
         {falloAutodidacta && (
           <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center text-flojo" role="alert">
             <span>{GUARDADO_DEL_RESULTADO.noSeGuardoElAvance}</span>
             {!falloSinReintento && (
-              <button type="button" onClick={guardarAutodidacta} className="min-h-11 font-semibold text-accion underline underline-offset-2">
+              <button ref={reintentarRef} type="button" onClick={guardarAutodidacta} className="min-h-11 font-semibold text-accion underline underline-offset-2">
                 {GUARDADO_DEL_RESULTADO.reintentar}
               </button>
             )}
@@ -758,6 +804,7 @@ export function ResultsScreen() {
             esperar={autodidactaGuardado}
             irA={async (destino) => {
               await autodidactaGuardadoRef.current
+              await soltarLaEntrada()
               resetQuiz()
               window.location.assign(destino)
             }}
@@ -955,6 +1002,7 @@ export function ResultsScreen() {
                   e.preventDefault()
                   const destino = e.currentTarget.href
                   await autodidactaGuardadoRef.current
+                  await soltarLaEntrada()
                   resetQuiz()
                   window.location.assign(destino)
                 }}
