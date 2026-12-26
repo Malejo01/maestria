@@ -129,8 +129,8 @@ for (const ancho of [390, 1280]) {
         await expect(page.getByText(NOMBRE_ALUMNO, { exact: true }).first()).toBeVisible({ timeout: 60_000 })
 
         // La señal positiva: los dos chips a la vista, en la fila del alumno.
-        const chipBien = page.getByText(TEMA_BIEN, { exact: true }).first()
-        const chipFlojo = page.getByText(TEMA_FLOJO, { exact: true }).first()
+        const chipBien = page.getByText(`Bien: ${TEMA_BIEN}`, { exact: true }).first()
+        const chipFlojo = page.getByText(`Flojo: ${TEMA_FLOJO}`, { exact: true }).first()
         await expect(chipBien).toBeVisible()
         await expect(chipFlojo).toBeVisible()
         const quitar = page.getByRole('button', { name: `Quitar a ${NOMBRE_ALUMNO} de mis cursos` })
