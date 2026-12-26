@@ -39,7 +39,7 @@
     "framer-motion": "^12.43.0",
     "katex": "^0.16.45",
     "lucide-react": "^0.564.0",
-    "mammoth": "^1.12.0",
+    "mammoth": "^1.13.1",
     "next": "16.5.0",
     "next-auth": "^5.0.0-beta.32",
     "pdf-parse": "^2.4.5",
