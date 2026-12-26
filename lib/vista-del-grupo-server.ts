@@ -29,6 +29,8 @@ export interface VistaDelGrupo {
     modalidad?: string | null
   }
   viewer: { displayName: string; isGuest: boolean } | null
+  /** EQC1.7 · Quien mira ya está en el grupo: no se le pide entrar otra vez. */
+  yaEsta: boolean
   pendientes: InvitacionPendiente[]
 }
 
@@ -96,6 +98,7 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
       vista: {
         classroom: rows[0] as VistaDelGrupo['classroom'],
         viewer: viewer ? { displayName: viewer.displayName, isGuest: viewer.isGuest } : null,
+        yaEsta: yaEsMiembro,
         pendientes,
       },
     }

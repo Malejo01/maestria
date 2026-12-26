@@ -19,7 +19,8 @@ import { Boton } from '@/components/sistema/boton'
 import { CampoCodigo } from '@/components/entrada/campo-codigo'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
-import { guardarRolElegido } from '@/lib/rol-elegido'
+import { guardarRolElegido, leerRolElegido, olvidarRolElegido } from '@/lib/rol-elegido'
+import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { ENTRADA, GRUPO, GRUPO_DE_CURSO, NOMBRE_REPETIDO, vocabularioDe } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
@@ -33,6 +34,9 @@ interface ClassroomPreview {
   teacher_name: string
   modalidad?: string | null
 }
+
+/** EQC1.7 · El primitivo no parte el texto: un nombre largo se cortaba de los dos lados a 390 px. */
+const PARTE_EN_RENGLONES = 'whitespace-normal [overflow-wrap:anywhere]'
 
 interface QuienEntra {
   displayName: string
@@ -53,6 +57,7 @@ interface QuienEntra {
 export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: ResultadoVistaDelGrupo }) {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const refrescarSesion = useRefrescarSesion()
   const idNombre = useId()
 
   const code = normalizeJoinCode(codigo)
@@ -62,6 +67,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const vistaDelServidor = inicial?.ok ? inicial.vista : null
   const [preview, setPreview] = useState<ClassroomPreview | null>(vistaDelServidor?.classroom ?? null)
   const [quienEntra, setQuienEntra] = useState<QuienEntra | null>(vistaDelServidor?.viewer ?? null)
+  const [yaEsta, setYaEsta] = useState(vistaDelServidor?.yaEsta ?? false)
   const [error, setError] = useState<string | null>(
     !codigoValido ? GRUPO.codigoInvalido : inicial && !inicial.ok ? inicial.error : null,
   )
@@ -104,6 +110,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
         }
         setPreview(data.classroom)
         setQuienEntra(data.viewer ?? null)
+        setYaEsta(data.yaEsta === true)
         setPendientes(Array.isArray(data.pendientes) ? data.pendientes : [])
       })
       .catch(() => {
@@ -118,6 +125,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     }
   }, [code, codigoValido, llegoDelServidor])
 
+  const sinRol = status === 'authenticated' && !session?.user?.isOnboarded
+
   const join = async (displayName?: string, invitacionId?: number, otraPersona?: boolean) => {
     setIsJoining(true)
     setError(null)
@@ -126,7 +135,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
       const response = await fetch('/api/classrooms/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, displayName, invitacionId, otraPersona }),
+        // EQC1.7 · Quien ya eligió «Soy docente» y no terminó la bienvenida no queda como alumno por probar un link.
+        body: JSON.stringify({ code, displayName, invitacionId, otraPersona, eligioDocente: leerRolElegido() === 'docente' || undefined }),
       })
       const data = await response.json()
 
@@ -145,6 +155,19 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
         }
         return
       }
+
+      // EQC1.7 · El servidor recién guardó que es alumno; sin refrescar, la sesión diría «sin rol» y se le volvería a preguntar.
+      // Si no se puede (o tarda), entra igual.
+      const refrescada =
+        !sinRol ||
+        (await Promise.race([
+          refrescarSesion().then(() => true, () => false),
+          new Promise<boolean>((ok) => setTimeout(() => ok(false), 3000)),
+        ]))
+
+      // El rol que dejó «Ya tengo cuenta» ya cumplió: si queda, la próxima cuenta nueva de este aparato entra como alumna sin elegir.
+      // Con la sesión todavía vieja se deja: la bienvenida lo lee y no vuelve a preguntar.
+      if (refrescada && leerRolElegido() === 'alumno') olvidarRolElegido()
 
       // LS377 · `replace`: con «atrás» no se vuelve al botón de entrar de un grupo al que ya entró.
       router.replace('/aulas')
@@ -239,22 +262,38 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
       {preview && (
         <>
-          <p className="nota text-texto-suave">{GRUPO.teInvito(preview.teacher_name)}</p>
+          {!yaEsta && <p className="nota text-texto-suave">{GRUPO.teInvito(preview.teacher_name)}</p>}
           <TituloEntrada className="mt-1">{preview.subject_name}</TituloEntrada>
           <BajadaEntrada>
             {[preview.name, preview.nivel, preview.grado].filter(Boolean).join(' · ')}
           </BajadaEntrada>
 
-          {pendientes.length > 0 && !esOtraPersona ? (
+          {yaEsta ? (
+            <>
+              <p className="cuerpo-s mb-3 text-texto">{v(GRUPO.yaEstas.aviso(nombreConocido))}</p>
+              {/* Quien entró antes de EQC1.7 y sigue sin rol pasa por el servidor, que se lo guarda: si no, la bienvenida se lo pregunta. */}
+              {sinRol ? (
+                <Boton ancho disabled={isJoining} onClick={() => join()}>
+                  {isJoining && <Cargando />}
+                  <span>{isJoining ? GRUPO.entrando : GRUPO.yaEstas.boton}</span>
+                </Boton>
+              ) : (
+                <Boton ancho asChild>
+                  <Link href="/aulas">{GRUPO.yaEstas.boton}</Link>
+                </Boton>
+              )}
+              {rechazo}
+            </>
+          ) : pendientes.length > 0 && !esOtraPersona ? (
             <><section aria-labelledby={`${idNombre}-sos`}>
               <h2 id={`${idNombre}-sos`} className="titulo-m text-texto">
-                {GRUPO.sosAlguno}
+                {pendientes.length === 1 ? GRUPO.sosVos : GRUPO.sosAlguno}
               </h2>
-              <p className="nota mb-3 mt-1 text-texto-suave">{v(GRUPO.sosAlgunoDetalle)}</p>
+              <p className="nota mb-3 mt-1 text-texto-suave">{v(pendientes.length === 1 ? GRUPO.sosVosDetalle : GRUPO.sosAlgunoDetalle)}</p>
               <ul role="list" className="flex flex-col gap-2">
                 {pendientes.map((p) => (
                   <li key={p.id}>
-                    <Boton ancho variante="secundario" disabled={isJoining} onClick={() => join(undefined, p.id)}>
+                    <Boton ancho variante="secundario" className={PARTE_EN_RENGLONES} disabled={isJoining} onClick={() => join(undefined, p.id)}>
                       {GRUPO.soyYo(p.nombre)}
                     </Boton>
                   </li>
@@ -297,7 +336,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
             </section>{rechazo}</>
           ) : yaTieneIdentidad ? (
             <>
-              <Boton ancho disabled={isJoining} onClick={() => join()}>
+              <Boton ancho className={PARTE_EN_RENGLONES} disabled={isJoining} onClick={() => join()}>
                 {isJoining && <Cargando />}
                 {isJoining ? GRUPO.entrando : nombreConocido ? boton.entrarComo(nombreConocido) : boton.entrar}
               </Boton>
