@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { pedirJson } from '@/lib/pedir-json'
 import { viewerIdConocido } from '@/lib/viewer-cliente'
+import { recargarPorOtraPersona } from '@/lib/lista-de-otra-persona'
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { muestraLaPracticaExtra, type ConfigDePracticaExtra, type EstadoDePracticaExtra } from '@/lib/practica-extra'
 import { useAppStore } from '@/lib/store'
@@ -78,7 +79,7 @@ export function PracticaExtra({ asignacionId, etiqueta, duenioDeLaLista }: { asi
     })
     if ('error' in reserva) {
       // EQC6.3 · La lista en pantalla es de otra persona: recargada, es la de la sesión.
-      if (duenioDeLaLista && reserva.codigo === CODIGO_DE_OTRA_CUENTA) return window.location.reload()
+      if (duenioDeLaLista && reserva.codigo === CODIGO_DE_OTRA_CUENTA) return recargarPorOtraPersona()
       if (reserva.error === T.tope) setEstado((e) => (e ? { ...e, disponible: false, motivo: 'tope', restantes: 0 } : e))
       else {
         // El tope del mes se explica en la tarjeta; lo demás, con un aviso.
