@@ -463,15 +463,20 @@ export function ultimosLotesDelPrograma(programaId: number): Promise<UltimoLote[
 
 /**
  * Los costos medidos (CX4, una lectura de solo lectura) o, sin filas, los de la tarifa marcados «sin medir».
- * L9-2: solo cuentan las filas de los modelos DEL LOTE; si a la generación o al verificador les falta, va la tarifa.
+ * L9-2: el costo por llamada sale solo de las filas de los modelos DEL LOTE; si a la generación o al verificador les falta, va la tarifa.
  */
 export async function costosDelBanco(modelos: { generacion: string; verificador: string }): Promise<CostosDelBanco> {
-  const { CONSULTA_DE_COSTOS, costosDeFilas, ENDPOINT_DEL_VERIFICADOR } = await import('@/lib/capacidad-del-piloto')
+  const { CONSULTA_DE_COSTOS, costosDeFilas, ENDPOINT_DE_CUESTIONARIOS, ENDPOINT_DE_GENERACION, ENDPOINT_DEL_VERIFICADOR } = await import('@/lib/capacidad-del-piloto')
   try {
     const filas = (await sql.query(CONSULTA_DE_COSTOS, [90])) as Parameters<typeof costosDeFilas>[0]
     const delLote = filas.filter((f) => f.model === (f.endpoint === ENDPOINT_DEL_VERIFICADOR ? modelos.verificador : modelos.generacion))
     const medidos = delLote.some((f) => f.endpoint === ENDPOINT_DEL_VERIFICADOR) ? costosDeFilas(delLote) : null
-    if (medidos) return medidos
+    if (medidos) {
+      // El precio por llamada es el del modelo del lote; cuántas verificaciones van por generación no depende del modelo y sale de
+      // todas las filas (con las filtradas, tras cambiar un solo modelo se dividirían períodos distintos). Hay generaciones: si no, `medidos` es null.
+      const llamadas = (...endpoints: string[]) => filas.filter((f) => endpoints.includes(f.endpoint)).reduce((s, f) => s + f.llamadas, 0)
+      return { ...medidos, verificacionesPorGeneracion: llamadas(ENDPOINT_DEL_VERIFICADOR) / llamadas(ENDPOINT_DE_GENERACION, ENDPOINT_DE_CUESTIONARIOS) }
+    }
   } catch {
     // Sin lectura se cae a la tarifa: el estimado queda «sin medir».
   }

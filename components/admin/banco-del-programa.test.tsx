@@ -338,9 +338,12 @@ describe('BancoDelPrograma: el margen del día (L9-2)', () => {
     const dialogo = screen.getByRole('alertdialog')
     expect(within(dialogo).getByText(T.errores.sinMargen(formatearUsd(1.25, 4), formatearUsd(1.5, 4), formatearUsd(0.5, 4)))).toBeTruthy()
     expect(within(dialogo).queryByRole('button', { name: T.dialogo.confirmar })).toBeNull()
+    expect(refrescar).not.toHaveBeenCalled()
     fireEvent.click(within(dialogo).getByRole('button', { name: T.dialogo.cancelar }))
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(fetchEspiado).not.toHaveBeenCalled()
+    // Al cerrarlo vuelve a leer: el gasto de 24 h pudo haber bajado.
+    expect(refrescar).toHaveBeenCalledTimes(1)
   })
 
   it('si el servidor responde «sin_margen», cierra, avisa y vuelve a leer', async () => {

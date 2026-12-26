@@ -210,7 +210,15 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
       )}
 
       {pedido?.tipo === 'armar' && pedido.unidad.estimado && sinMargen && (
-        <AlertDialog open onOpenChange={(abierto) => !abierto && cerrar()}>
+        // Al cerrarlo se vuelve a leer: el gasto de 24 h es una ventana móvil y el margen puede haber cambiado.
+        <AlertDialog
+          open
+          onOpenChange={(abierto) => {
+            if (abierto) return
+            cerrar()
+            router.refresh()
+          }}
+        >
           <AlertDialogContent className="rounded-lg border-borde sm:max-w-[460px]">
             <AlertDialogHeader>
               <AlertDialogTitle className="text-texto">{T.dialogo.titulo(pedido.unidad.numero, pedido.unidad.nombre)}</AlertDialogTitle>

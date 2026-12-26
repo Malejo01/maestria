@@ -286,7 +286,7 @@ describe('costosDelBanco: solo las filas de los modelos del lote (L9-2)', () => 
   it('con filas de dos modelos usa las del lote, aunque el otro tenga muchas más', async () => {
     consultaDeCostos.mockResolvedValue([
       f('autodidacta', 'modelo-viejo', 500, 0.9),
-      f('verificar_pregunta', 'modelo-viejo', 900, 0.8),
+      f('verificar_pregunta', 'modelo-viejo', 4000, 0.8),
       f('autodidacta', 'claude-haiku-5-5', 2, 0.01),
       f('verificar_pregunta', 'claude-haiku-5-5', 16, 0.002),
     ])
@@ -295,6 +295,18 @@ describe('costosDelBanco: solo las filas de los modelos del lote (L9-2)', () => 
     expect(c.verificador.mediana).toBe(0.002)
     expect(c.verificacionesPorGeneracion).toBe(8)
     expect(c.sinMedir).toBeFalsy()
+  })
+
+  it('al cambiar solo el modelo de generación, las verificaciones por generación salen de todas las filas', async () => {
+    consultaDeCostos.mockResolvedValue([
+      f('autodidacta', 'modelo-viejo', 70, 0.9),
+      f('quiz_generation', 'modelo-viejo', 40, 0.9),
+      f('autodidacta', 'claude-haiku-5-5', 2, 0.01),
+      f('verificar_pregunta', 'claude-haiku-5-5', 896, 0.002),
+    ])
+    const c = await costosDelBanco(modelos)
+    expect(c.verificacionesPorGeneracion).toBe(8) // 896 / 112, no 896 / 2
+    expect(c.generacion.mediana).toBe(0.01)
   })
 
   it('sin filas del modelo de generación o del verificador, va la tarifa «sin medir»', async () => {
