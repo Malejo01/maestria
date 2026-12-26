@@ -73,7 +73,12 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - **EQC1** ([tanda](tandas/tanda-eqc1-2026-12-26.md)): la bienvenida con un código real, el link del grupo que reconoce a quien ya está y le guarda el rol de alumno, «Seguir la tarea», Mi progreso con el nombre de cada tarea, y el reporte dentro del cuestionario en todos sus estados;
      - **los datos que salían mal:** la práctica de «Me preparo solo» se guardaba dos veces (EQC1.2) y «A reforzar» contaba doble (EQC1.3);
      - **EQC2.1**: `scripts/qa/prod-contra-staging.mjs --sin-ia` levanta el build de producción contra staging para medir al alumno en un celular lento;
+     - **EQC2.2**: tocar «Empezar tarea» antes de que la página responda no se pierde (en un celular lento eran unos 4 segundos sin respuesta);
+     - **EQC3**: axe y teclado en las pantallas del alumno que faltaban, y `ar2-accesibilidad` otra vez en verde;
      - **EQC4**: la limpieza de staging también respeta los datos `eqc-`, y los `.snap` ya no quedan modificados en Windows;
+     - **EQC5**: «atrás» del teléfono en el cuestionario pregunta antes de salir. **Falta probarlo en un Android real**;
+     - **EQC6**: «¿No sos Ana?» en el link del grupo, para dos alumnos con un celular. El link personal que ofrece necesita la 075;
+     - **EQC7**: una respuesta que no se pudo corregir ya no se muestra como incorrecta.
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
    - **COM:**
