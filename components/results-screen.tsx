@@ -26,7 +26,6 @@ import { LaTeXRenderer } from './latex-renderer'
 import { ExplicacionMarkdown } from './explicacion-markdown'
 import { Home, RotateCcw, TrendingUp, TrendingDown, Sparkles, XCircle, CheckCircle, ChevronDown, ChevronUp, AlertCircle, Lightbulb, History } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MARGEN_LATERAL_EN_CELULAR } from '@/lib/reserva-del-reporte'
 import type { Answer } from '@/lib/types'
 import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from '@/lib/answer-grading'
 import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
@@ -273,7 +272,8 @@ export function ResultsScreen() {
   const [isExplanationModalOpen, setIsExplanationModalOpen] = useState(false)
 
   const handleExplainError = useCallback(async (answer: Answer) => {
-    if (answer.type === 'short_answer') return
+    // Mientras carga, el botón sigue enfocable: no vuelve a pedir.
+    if (answer.type === 'short_answer' || loadingExplanation === answer.questionId) return
     setSelectedModalAnswer(answer)
     setIsExplanationModalOpen(true)
 
@@ -333,7 +333,15 @@ export function ResultsScreen() {
     } finally {
       setLoadingExplanation(null)
     }
-  }, [explanations, config, esDiagnostico])
+  }, [explanations, loadingExplanation, config, esDiagnostico])
+
+  // EQC1.6: al cerrar, el foco vuelve a «Explicame el error»; si la explicación llegó, ese botón ya no está y va a ella.
+  useEffect(() => {
+    if (isExplanationModalOpen || !selectedModalAnswer) return
+    Array.from(document.querySelectorAll<HTMLElement>('[data-explica]'))
+      .find((el) => el.getAttribute('data-explica') === selectedModalAnswer.questionId)
+      ?.focus()
+  }, [isExplanationModalOpen, selectedModalAnswer])
 
   // Decisión 1 de la tanda P: sin Revancha en lo que tiene nota (lib/revancha.ts).
   // LS18: el diagnóstico del modo autodidacta no es para rehacerlo: sin revancha y con un solo botón («Ver mi plan»).
@@ -511,11 +519,12 @@ export function ResultsScreen() {
       }
     }
     if (sinCorregir) {
-      return { badgeText: PR.sinCorregir.insignia, title: PR.sinCorregir.titulo, subtitle: PR.sinCorregir.subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
+      // EQC1.6: «Entregada» sobre «Tarea entregada» repetía: sin insignia.
+      return { title: PR.sinCorregir.titulo, subtitle: PR.sinCorregir.subtitulo }
     }
     if (parcial) {
-      const { insignia, titulo: t, subtitulo } = NOTA_PARCIAL.encabezado
-      return { badgeText: insignia, title: t, subtitle: subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
+      const { titulo: t, subtitulo } = NOTA_PARCIAL.encabezado
+      return { title: t, subtitle: subtitulo }
     }
     if (!aprueba(results.score)) {
       return {
@@ -547,7 +556,7 @@ export function ResultsScreen() {
       <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
       {/* Header */}
       <header className="px-4 py-8 text-center relative z-10 space-y-2">
-        {/* EQC1.6: con nota no hay insignia: decía lo mismo que el título («Buen trabajo» · «Buen trabajo»). */}
+        {/* EQC1.6: en una tarea no hay insignia: decía lo mismo que el título («Buen trabajo» · «Buen trabajo»). */}
         {emotionalInfo.badgeText && (
           <div className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold nota', emotionalInfo.badgeClass)}>
             <span>{emotionalInfo.badgeText}</span>
@@ -556,7 +565,7 @@ export function ResultsScreen() {
         <h1 ref={titulo} tabIndex={-1} className="text-2xl sm:text-3xl font-black text-texto outline-none">
           {emotionalInfo.title}
         </h1>
-        <p className={cn('nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed', MARGEN_LATERAL_EN_CELULAR)}>
+        <p className="nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed">
           {emotionalInfo.subtitle}
         </p>
       </header>
@@ -822,7 +831,7 @@ export function ResultsScreen() {
 
                   {/* Explanation */}
                   {explanations[answer.questionId] && (
-                    <Card className="ml-8 p-4 border-2 border-[var(--algebra)]/30 bg-[var(--algebra-light)]">
+                    <Card data-explica={answer.questionId} tabIndex={-1} className="ml-8 p-4 border-2 border-[var(--algebra)]/30 bg-[var(--algebra-light)]">
                       <div className="flex items-start gap-2">
                         <Lightbulb className="w-5 h-5 text-[var(--algebra)] shrink-0 mt-0.5" />
                         <ExplicacionMarkdown content={explanations[answer.questionId]} className="flex-1" />
@@ -836,8 +845,10 @@ export function ResultsScreen() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleExplainError(answer)}
-                      disabled={loadingExplanation === answer.questionId}
-                      className="ml-8 gap-2 border-2"
+                      data-explica={answer.questionId}
+                      // `aria-disabled` y no `disabled`: deshabilitado pierde el foco.
+                      aria-disabled={loadingExplanation === answer.questionId || undefined}
+                      className="ml-8 gap-2 border-2 aria-disabled:opacity-50"
                     >
                       {loadingExplanation === answer.questionId ? (
                         <>

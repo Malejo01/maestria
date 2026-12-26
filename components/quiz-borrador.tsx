@@ -4,10 +4,12 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { useSession } from 'next-auth/react'
 import { useAppStore } from '@/lib/store'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { useFondoInerte } from '@/hooks/use-fondo-inerte'
 import { useFocoDentro } from '@/hooks/use-foco-dentro'
+import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cuestionario'
 import { cargarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
 import { CUESTIONARIO_EMPEZADO } from '@/lib/textos'
 import {
@@ -24,7 +26,8 @@ import {
   resumenDeBorrador,
   type Borrador,
 } from '@/lib/borrador-cuestionario'
-import type { Question } from '@/lib/types'
+import { isGraded } from '@/lib/answer-grading'
+import type { Answer, Question, QuizConfig } from '@/lib/types'
 
 /**
  * M1 · El borrador local en el motor de cuestionarios. La lógica pura está en
@@ -47,6 +50,32 @@ export function useGuardarBorrador() {
     const borrador = armarBorrador({ config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas }, { ahora: new Date() })
     if (borrador) guardarBorrador(almacenDelNavegador(), viewerId, borrador)
   }, [viewerId, activeView, currentQuiz])
+}
+
+/**
+ * EQC1.4 · ¿Lo respondido queda en este dispositivo y hay dónde seguirlo? Se escribe el mismo borrador que escribe
+ * `useGuardarBorrador` y se mira si entró: `false` donde no hay borrador (simulacro, vista previa), sin nadie a quien guardárselo o
+ * con el almacenamiento bloqueado. La práctica suelta solo se ofrece en /practicar, que pide cuenta: sin cuenta tampoco.
+ */
+export function useQuedaGuardado(activo: boolean): boolean {
+  const viewerId = useViewerId()
+  const currentQuiz = useAppStore((s) => s.currentQuiz)
+  const conCuenta = useSession().status === 'authenticated'
+  return useMemo(() => {
+    const { config } = currentQuiz
+    if (!activo || !viewerId || !config || (!conCuenta && idDeBorrador(config) === 'practica')) return false
+    const borrador = armarBorrador({ ...currentQuiz, config }, { ahora: new Date() })
+    return borrador ? guardarBorrador(almacenDelNavegador(), viewerId, borrador) : false
+  }, [activo, viewerId, currentQuiz, conCuenta])
+}
+
+/**
+ * EQC1.4 · En una tarea corregida en el servidor, la primera selección de cada pregunta queda fijada (057,
+ * `/api/student/assignments/[id]/corregir`). No en un diagnóstico (ahí no se llama) ni en un ensayo (queda sin calificar).
+ */
+export function valeLaPrimeraRespuesta(config: QuizConfig | null, answers: Answer[]): boolean {
+  if (!config?.correccionEnServidor || !config.assignmentId || config.previewOnly || config.devolucion === 'al_final') return false
+  return answers.some(isGraded)
 }
 
 /**
@@ -113,6 +142,7 @@ export function RetomarCuestionario({
   titulo,
   idDelDetalle,
   ademasTP = false,
+  conReporte = false,
   onSeguir,
   onEmpezarDeNuevo,
 }: {
@@ -123,6 +153,8 @@ export function RetomarCuestionario({
   idDelDetalle?: string
   /** CM6b: además hay un trabajo práctico guardado de la misma materia. */
   ademasTP?: boolean
+  /** EQC1.6: dentro de la capa del cuestionario (no hay botón flotante), el control de reporte va acá. */
+  conReporte?: boolean
   onSeguir: () => void
   onEmpezarDeNuevo: () => void
 }) {
@@ -149,7 +181,9 @@ export function RetomarCuestionario({
       <Dialog open={confirmando} onOpenChange={setConfirmando}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[420px]">
           <DialogTitle className="text-texto">{T.confirmar.titulo}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{T.confirmar.detalle}</DialogDescription>
+          <DialogDescription className="text-texto-suave">
+            {valeLaPrimeraRespuesta(borrador.config, borrador.answers) ? T.confirmar.detalleEnTarea : T.confirmar.detalle}
+          </DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" autoFocus onClick={() => setConfirmando(false)}>
               {T.confirmar.no}
@@ -166,6 +200,8 @@ export function RetomarCuestionario({
           </div>
         </DialogContent>
       </Dialog>
+      {/* Al final del DOM: el foco inicial de la capa sigue yendo a «Seguir donde estaba». */}
+      {conReporte && <ReportarDesdeElCuestionario className="fixed right-3 top-3 z-30" />}
     </div>
   )
 }
@@ -189,9 +225,12 @@ export function BorradorDePractica({
   const viewerId = useViewerId()
   const [cerrado, setCerrado] = useState(false)
   const retomar = useRetomar()
+  // EQC1.4: la página sigue montada debajo del cuestionario. Al salir de él se vuelve a mirar (y la oferta vale de nuevo).
+  const enElCuestionario = useAppStore((s) => s.activeView === 'loading' || s.activeView === 'quiz' || s.activeView === 'results')
+  if (enElCuestionario && cerrado) setCerrado(false)
 
   const revision = useMemo(() => {
-    if (!viewerId) return null
+    if (!viewerId || enElCuestionario) return null
     moverBorradorViejoDeMateria(almacenDelNavegador(), viewerId, id)
     const guardado = cargarBorrador(almacenDelNavegador(), viewerId, id)
     if (!guardado) return null
@@ -200,7 +239,7 @@ export function BorradorDePractica({
     return evaluarBorrador(guardado, { ahora: new Date() }).valido
       ? { borrador: guardado, descartar: false }
       : { borrador: null, descartar: true }
-  }, [viewerId, id])
+  }, [viewerId, id, enElCuestionario])
 
   useEffect(() => {
     if (revision?.descartar && viewerId) descartarBorrador(almacenDelNavegador(), viewerId, id)

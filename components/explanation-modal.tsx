@@ -31,6 +31,8 @@ interface ExplanationModalProps {
   explanation: string
   /** LS396 · Estado explícito de carga: `true` mientras la explicación se arma, aunque ya haya un texto de reemplazo. Sin esta prop, carga quien no tiene explicación. */
   cargando?: boolean
+  /** EQC1.4 · La explicación no llegó: se muestra el motivo en su lugar (nunca otro texto como si fuera ella). Sin `alReintentar`, sin botón. */
+  falla?: { mensaje: string; alReintentar?: () => void } | null
   topic?: string
   topicName?: string
   subject?: string
@@ -75,6 +77,7 @@ export function ExplanationModal({
   userAnswer,
   explanation,
   cargando,
+  falla = null,
   topic,
   topicName,
   subject,
@@ -301,8 +304,17 @@ export function ExplanationModal({
             </div>
 
             {/* Step by Step Explanation */}
-            {isLoadingExplanation ? (
-              <div className="p-6 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde flex flex-col items-center justify-center text-center space-y-3">
+            {falla ? (
+              <div role="alert" className="p-4 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde space-y-3">
+                <p className="cuerpo-s text-texto">{falla.mensaje}</p>
+                {falla.alReintentar && (
+                  <Button variant="outline" onClick={falla.alReintentar} className="min-h-11 h-auto whitespace-normal rounded-lg font-bold">
+                    {VE.probarDeNuevo}
+                  </Button>
+                )}
+              </div>
+            ) : isLoadingExplanation ? (
+              <div role="status" className="p-6 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde flex flex-col items-center justify-center text-center space-y-3">
                 <div className="w-12 h-12 rounded-lg bg-accion-tenue flex items-center justify-center text-accion">
                   <Cargando className="w-6 h-6" />
                 </div>

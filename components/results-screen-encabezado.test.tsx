@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 
-/** EQC1.6 · Con nota, el encabezado dice una sola cosa: el título, sin una insignia que lo repita. */
+/** EQC1.6 · En una tarea, el encabezado dice una sola cosa: el título, sin una insignia que lo repita. */
 const confeti = vi.hoisted(() => Object.assign(vi.fn(), { create: (): unknown => confeti }))
 vi.mock('canvas-confetti', () => ({ default: confeti }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }), signIn: vi.fn() }))
@@ -19,11 +19,11 @@ const q = (id: string) => ({ id, type: 'multiple_choice', topic: 't1', topicName
 const resp = (id: string, bien: boolean) =>
   ({ questionId: id, type: 'multiple_choice', selectedAnswer: bien ? 1 : 0, correctAnswer: 1, isCorrect: bien, questionText: id, topic: 't1', topicName: 'Fracciones' }) as unknown as Answer
 
-function encabezado(bien: number, extra: object) {
+function encabezado(bien: number, extra: object, respuestaDe: (id: string, i: number) => Answer = (id, i) => resp(id, i < bien)) {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
   const ids = ['a', 'b', 'c', 'd', 'e']
   const config = { subject: 'classroom-1', subjectName: 'Matemática', nivel: 'Secundario', topics: [{ id: 't1', name: 'Fracciones' }], mode: 'practico', questionCount: 5, ...extra } as unknown as QuizConfig
-  act(() => useAppStore.setState({ currentQuiz: { config, questions: ids.map(q), currentIndex: 4, answers: ids.map((id, i) => resp(id, i < bien)), startedAt: null } }))
+  act(() => useAppStore.setState({ currentQuiz: { config, questions: ids.map(q), currentIndex: 4, answers: ids.map(respuestaDe), startedAt: null } }))
   render(<ResultsScreen />)
   return document.querySelector('header')!
 }
@@ -38,6 +38,17 @@ describe('ResultsScreen · EQC1.6 · el encabezado', () => {
   it.each([1, 4, 5])('una tarea con %i de 5: título y bajada, sin insignia', (bien) => {
     const h = encabezado(bien, { assignmentId: 9, classroomId: 1, tipo: 'tarea' })
     expect(h.querySelector('h1')?.textContent).toBeTruthy()
+    expect(h.querySelector('span')).toBeNull()
+  })
+
+  const sinCalificar = (id: string) => ({ ...resp(id, false), gradingStatus: 'ungraded' }) as unknown as Answer
+
+  it.each([
+    ['sin nada corregido', 5],
+    ['con una parte corregida', 2],
+  ])('una tarea entregada %s: «Tarea entregada», sin insignia que lo repita', (_caso, pendientes) => {
+    const h = encabezado(5, { assignmentId: 9, classroomId: 1 }, (id, i) => (i < pendientes ? sinCalificar(id) : resp(id, true)))
+    expect(h.querySelector('h1')?.textContent).toBe('Tarea entregada')
     expect(h.querySelector('span')).toBeNull()
   })
 
