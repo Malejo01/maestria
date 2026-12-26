@@ -164,6 +164,19 @@ export async function reservarPracticaExtra(userId: string, asignacionId: number
   return { ok: true, id: Number(fila.id), classroomId: Number(tarea.classroom_id), config: configDe(tarea), restantes: estado.restantes - 1 }
 }
 
+/**
+ * L10-1 · La práctica reservada que no se pudo armar no cuenta para el tope del
+ * día ni para el de 30 días. Una sola sentencia: sólo la de este alumno y sólo
+ * si no se usó (el mismo criterio que `paramsDePracticaExtra`).
+ */
+export async function liberarPracticaExtra(userId: string, practicaId: number): Promise<void> {
+  await sql`
+    DELETE FROM practicas_extra pe
+    WHERE pe.id = ${practicaId} AND pe.user_id = ${userId}
+      AND NOT EXISTS (SELECT 1 FROM quiz_attempts t WHERE t.practica_extra_id = pe.id)
+  `
+}
+
 /** Cuántas preguntas viejas del alumno se mandan para no repetir. */
 const MAX_PREVIAS = 60
 
