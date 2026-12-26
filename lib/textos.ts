@@ -1806,7 +1806,11 @@ export const ATAJOS = {
   ] as const,
   salir: {
     titulo: '¿Salís del cuestionario?',
+    /** EQC1.4 · Qué pasa con lo respondido: `detalle` cuando no queda guardado (simulacro, o el dispositivo no deja). */
     detalle: 'Se pierde lo que respondiste hasta ahora.',
+    quedaGuardado: 'Lo que respondiste queda guardado en este dispositivo y podés seguir después.',
+    valeLaPrimera: 'En las tareas vale tu primera respuesta.',
+    sinRespuestas: 'Todavía no respondiste ninguna pregunta.',
     confirmar: 'Salir',
     quedarme: 'Seguir respondiendo',
   },
@@ -3250,6 +3254,8 @@ export const CUESTIONARIO_EMPEZADO = {
   confirmar: {
     titulo: '¿Empezás de nuevo?',
     detalle: 'Se borra lo que respondiste y arrancás desde la primera pregunta. No se puede deshacer.',
+    /** EQC1.4 · Cuando el servidor ya fijó la primera respuesta, empezar de nuevo no la cambia. */
+    detalleEnTarea: 'Arrancás desde la primera pregunta, pero en las tareas vale tu primera respuesta.',
     si: 'Sí, empezar de nuevo',
     no: 'Volver',
   },
@@ -9199,6 +9205,7 @@ export const VENTANA_DE_EXPLICACION = {
   noSeArmoLaRevancha: 'No pudimos armar la revancha',
   probaEnUnRato: PRACTICA_EXTRA.falloDetalle,
   noSeCargo: 'No se pudo cargar la explicación. Por favor intentá de nuevo.',
+  probarDeNuevo: 'Probar de nuevo',
   /** El tipo de error que queda en «Mis tips» cuando la IA no dice cuál fue. */
   errorSinTipo: 'Confusión conceptual',
 } as const

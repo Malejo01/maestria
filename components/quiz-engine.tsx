@@ -38,7 +38,7 @@ import type { Answer, Question, ShortAnswerQuestion } from '@/lib/types'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { enviarLatido } from '@/lib/latido-en-vivo'
 import { datosDeLaDevolucion, leerTextoEnVivo } from '@/app/api/explain-error/devolucion'
-import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useRetomar } from './quiz-borrador'
+import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useQuedaGuardado, useRetomar, valeLaPrimeraRespuesta } from './quiz-borrador'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -210,6 +210,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const [detailedExplanation, setDetailedExplanation] = useState<string | null>(null)
   const [showExplanationModal, setShowExplanationModal] = useState(false)
   const [isLoadingExplanation, setIsLoadingExplanation] = useState(false)
+  // EQC1.4: el fallo (o el corte de cupo) va aparte: guardado como explicación, no se volvía a pedir.
+  const [falloDeExplicacion, setFalloDeExplicacion] = useState<{ mensaje: string; reintentable: boolean } | null>(null)
   /** AM2: la devolución llega a medida que se escribe (ver app/api/explain-error). */
   const [explanationStreaming, setExplanationStreaming] = useState<'escribiendo' | 'terminado' | null>(null)
   const [isEditingQuestion, setIsEditingQuestion] = useState(false)
@@ -388,6 +390,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     setValeLaPrimera(false)
     cortarLecturaDeExplicacion()
     setDetailedExplanation(null)
+    setFalloDeExplicacion(null)
   }, [currentQuestion, cortarLecturaDeExplicacion])
 
   const handleStartEditQuestion = useCallback(() => {
@@ -839,6 +842,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   }, [explicacionVisible, currentIndex, sinMovimiento])
 
   const handleExplainError = useCallback(async () => {
+    // Mientras carga, el botón sigue enfocable: no vuelve a pedir.
+    if (isLoadingExplanation) return
     if (!currentAnswer || currentQuestion.type === 'short_answer' || currentQuestion.type === 'essay') return
     setModalInitialMode('explain')
 
@@ -847,6 +852,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       return
     }
 
+    setFalloDeExplicacion(null)
     setIsLoadingExplanation(true)
     lecturaDeExplicacion.current?.abort()
     const lectura = new AbortController()
@@ -875,7 +881,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       // en blanco, sin decir que hubo un corte ni qué hacer.
       const cutoff = await aiCutoffMessage(response)
       if (cutoff) {
-        setDetailedExplanation(cutoff)
+        setFalloDeExplicacion({ mensaje: cutoff, reintentable: false })
         setShowExplanationModal(true)
         return
       }
@@ -900,6 +906,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         data = { explanation: texto, ...datosDeLaDevolucion(texto) }
       } else {
         data = await response.json()
+        if (!data.explanation?.trim()) throw new Error('Devolución vacía')
         setExplanationStreaming(null)
         setDetailedExplanation(data.explanation)
         setShowExplanationModal(true)
@@ -926,12 +933,14 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       // Cortada a propósito (cambió la pregunta): no es un error ni hay nada que mostrar.
       if (lectura.signal.aborted) return
       setExplanationStreaming(null)
-      setDetailedExplanation(VE.noSeCargo)
+      // Lo que haya llegado a medias no queda como explicación: el próximo pedido la trae entera.
+      setDetailedExplanation(null)
+      setFalloDeExplicacion({ mensaje: VE.noSeCargo, reintentable: true })
       setShowExplanationModal(true)
     } finally {
       if (!lectura.signal.aborted) setIsLoadingExplanation(false)
     }
-  }, [currentQuestion, currentAnswer, config, detailedExplanation, isPreviewMode, alFinal])
+  }, [currentQuestion, currentAnswer, config, detailedExplanation, isLoadingExplanation, isPreviewMode, alFinal])
 
   const handleExit = useCallback(() => {
     if (isPreviewMode) {
@@ -946,6 +955,13 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     salidaAbiertaConFoco.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body && document.activeElement !== preguntaRef.current
     setConfirmandoSalida(true)
   }, [isPreviewMode, requestOrRunAction, setActiveView])
+
+  // EQC1.4: el diálogo de salida dice lo que de verdad pasa con lo respondido.
+  const quedaGuardado = useQuedaGuardado(confirmandoSalida)
+  const detalleDeLaSalida =
+    currentQuiz.answers.length === 0
+      ? ATAJOS.salir.sinRespuestas
+      : [quedaGuardado ? ATAJOS.salir.quedaGuardado : ATAJOS.salir.detalle, ...(valeLaPrimeraRespuesta(config, currentQuiz.answers) ? [ATAJOS.salir.valeLaPrimera] : [])].join(' ')
 
   // L2: atajos de teclado, sólo en escritorio (puntero fino, 768 px o más).
   const esEscritorio = useEsEscritorio()
@@ -1214,9 +1230,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     <strong>{ME.noCuentaComoError}</strong>
                   </p>
 
-                  {/* La respuesta esperada igual se muestra: que la corrección
-                      haya fallado no es razón para que el alumno se quede sin
-                      saber cuál era. */}
+                  {/* La explicación de la pregunta, si vino con ella. En una tarea la pregunta
+                      llega sin la clave (AL0) y acá no hay nada que mostrar: se reintenta. */}
                   <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
                     <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
@@ -1336,8 +1351,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 <Button
                   variant="outline"
                   onClick={handleExplainError}
-                  disabled={isLoadingExplanation}
-                  className="w-full min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-sm gap-1.5 hover:bg-accion-tenue transition-all"
+                  // EQC1.4: `aria-disabled` y no `disabled`: deshabilitado perdía el foco antes de abrirse la ventana, y al cerrarla quedaba en <body>.
+                  aria-disabled={isLoadingExplanation || undefined}
+                  className="w-full min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-sm gap-1.5 hover:bg-accion-tenue transition-all aria-disabled:opacity-50"
                 >
                   {isLoadingExplanation ? (
                     <>
@@ -1392,6 +1408,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   variant="outline"
                   onClick={() => {
                     setModalInitialMode('revancha')
+                    setFalloDeExplicacion(null)
                     setShowExplanationModal(true)
                   }}
                   className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-flojo/40 bg-flojo/10 text-texto font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
@@ -1405,8 +1422,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 <Button
                   variant="outline"
                   onClick={handleExplainError}
-                  disabled={isLoadingExplanation}
-                  className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-xs sm:text-sm gap-1.5 hover:bg-accion-tenue transition-all"
+                  // EQC1.4: `aria-disabled` y no `disabled`: deshabilitado perdía el foco antes de abrirse la ventana, y al cerrarla quedaba en <body>.
+                  aria-disabled={isLoadingExplanation || undefined}
+                  className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-xs sm:text-sm gap-1.5 hover:bg-accion-tenue transition-all aria-disabled:opacity-50"
                 >
                   {isLoadingExplanation ? (
                     <>
@@ -1507,9 +1525,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           }}
         >
           <DialogTitle className="text-texto">{ATAJOS.salir.titulo}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{ATAJOS.salir.detalle}</DialogDescription>
+          <DialogDescription className="text-texto-suave">{detalleDeLaSalida}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            {/* LS46: «Seguir respondiendo» es el principal; «Salir», que pierde lo respondido, es el secundario. */}
+            {/* LS46: «Seguir respondiendo» es el principal; «Salir», el secundario (qué pasa con lo respondido lo dice el detalle). */}
             <Boton
               variante="secundario"
               data-salir
@@ -1561,11 +1579,18 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       {showExplanationModal && currentAnswer && (
         <ExplanationModal
           open={showExplanationModal}
-          onClose={() => setShowExplanationModal(false)}
+          onClose={() => {
+            setShowExplanationModal(false)
+            setFalloDeExplicacion(null)
+            // Cerrada mientras se reintenta: se corta el pedido, para que al llegar no la vuelva a abrir.
+            if (isLoadingExplanation && !detailedExplanation) cortarLecturaDeExplicacion()
+          }}
           question={currentQuestion.question}
           userAnswer={answerRecapLine(currentAnswer, 'selected')}
           correctAnswer={answerRecapLine(currentAnswer, 'correct')}
           explanation={detailedExplanation || currentQuestion.explanation}
+          cargando={isLoadingExplanation && !detailedExplanation ? true : undefined}
+          falla={falloDeExplicacion ? { mensaje: falloDeExplicacion.mensaje, ...(falloDeExplicacion.reintentable ? { alReintentar: () => void handleExplainError() } : {}) } : null}
           streaming={explanationStreaming}
           topic={currentQuestion.topic}
           topicName={currentQuestion.topicName}

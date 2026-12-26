@@ -24,7 +24,8 @@ import {
   resumenDeBorrador,
   type Borrador,
 } from '@/lib/borrador-cuestionario'
-import type { Question } from '@/lib/types'
+import { isGraded } from '@/lib/answer-grading'
+import type { Answer, Question, QuizConfig } from '@/lib/types'
 
 /**
  * M1 · El borrador local en el motor de cuestionarios. La lógica pura está en
@@ -47,6 +48,30 @@ export function useGuardarBorrador() {
     const borrador = armarBorrador({ config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas }, { ahora: new Date() })
     if (borrador) guardarBorrador(almacenDelNavegador(), viewerId, borrador)
   }, [viewerId, activeView, currentQuiz])
+}
+
+/**
+ * EQC1.4 · ¿Lo respondido queda en este dispositivo? Se escribe el mismo borrador que escribe `useGuardarBorrador` y se mira si
+ * entró: `false` donde no hay borrador (simulacro, vista previa), sin nadie a quien guardárselo o con el almacenamiento bloqueado.
+ */
+export function useQuedaGuardado(activo: boolean): boolean {
+  const viewerId = useViewerId()
+  const currentQuiz = useAppStore((s) => s.currentQuiz)
+  return useMemo(() => {
+    const { config } = currentQuiz
+    if (!activo || !viewerId || !config) return false
+    const borrador = armarBorrador({ ...currentQuiz, config }, { ahora: new Date() })
+    return borrador ? guardarBorrador(almacenDelNavegador(), viewerId, borrador) : false
+  }, [activo, viewerId, currentQuiz])
+}
+
+/**
+ * EQC1.4 · En una tarea corregida en el servidor, la primera selección de cada pregunta queda fijada (057,
+ * `/api/student/assignments/[id]/corregir`). No en un diagnóstico (ahí no se llama) ni en un ensayo (queda sin calificar).
+ */
+export function valeLaPrimeraRespuesta(config: QuizConfig | null, answers: Answer[]): boolean {
+  if (!config?.correccionEnServidor || !config.assignmentId || config.previewOnly || config.devolucion === 'al_final') return false
+  return answers.some(isGraded)
 }
 
 /**
@@ -149,7 +174,9 @@ export function RetomarCuestionario({
       <Dialog open={confirmando} onOpenChange={setConfirmando}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[420px]">
           <DialogTitle className="text-texto">{T.confirmar.titulo}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{T.confirmar.detalle}</DialogDescription>
+          <DialogDescription className="text-texto-suave">
+            {valeLaPrimeraRespuesta(borrador.config, borrador.answers) ? T.confirmar.detalleEnTarea : T.confirmar.detalle}
+          </DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" autoFocus onClick={() => setConfirmando(false)}>
               {T.confirmar.no}
