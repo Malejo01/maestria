@@ -343,7 +343,12 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
                   enfocarAlAbrir={i === 0}
                   titulo={preparacion.grupos.length > 1 ? grupo.materia : undefined}
                   inicial={grupo.preparacion}
-                  fechaDeRespaldo={pedagogica?.disponible ? pedagogica.ficha.fechaExamen : null}
+                  fechaDeRespaldo={
+                    // EQC8.1: la fecha de la ficha es de la materia de la ficha (sin materia, o con un solo grupo, de cualquiera).
+                    fechaBorrada || !pedagogica?.disponible || (preparacion.grupos.length > 1 && pedagogica.ficha.materiaId && pedagogica.ficha.materiaId !== grupo.materiaId)
+                      ? null
+                      : pedagogica.ficha.fechaExamen
+                  }
                   alBorrarFecha={() => setFechaBorrada(true)}
                 />
               )

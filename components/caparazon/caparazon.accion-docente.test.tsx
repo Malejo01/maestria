@@ -84,3 +84,17 @@ describe('EQC8.1 · después de haber tenido materias', () => {
     expect(visible(MIS_ALUMNOS.agregarCorto)).toBe(true)
   })
 })
+
+describe('EQC8.1 · si el pedido de materias no contesta', () => {
+  it('a los pocos segundos el botón se muestra igual', () => {
+    vi.useFakeTimers()
+    try {
+      montar()
+      expect(visible(MIS_ALUMNOS.agregarCorto)).toBe(false)
+      act(() => void vi.advanceTimersByTime(5000))
+      expect(visible(MIS_ALUMNOS.agregarCorto)).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

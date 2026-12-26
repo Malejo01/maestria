@@ -178,7 +178,7 @@ describe('EQC8.1 · la fecha de examen borrada', () => {
 
   it('con borrarFecha y sin fecha, limpia también la ficha de esta docente y este alumno', async () => {
     expect((await patch({ classroomId: 9, preparacion: sinFecha, borrarFecha: true })).status).toBe(200)
-    expect(m.borrarFechaDeLaFicha).toHaveBeenCalledWith('docente', { userId: 'beto' })
+    expect(m.borrarFechaDeLaFicha).toHaveBeenCalledWith('docente', { userId: 'beto' }, 9)
   })
 
   it('un pedido sin fecha que no dice que la borró no toca la ficha', async () => {
@@ -191,4 +191,10 @@ describe('EQC8.1 · la fecha de examen borrada', () => {
     await patch({ classroomId: 9, preparacion: { ...sinFecha, fecha: '2027-02-01' }, borrarFecha: true })
     expect(m.borrarFechaDeLaFicha).not.toHaveBeenCalled()
   })
+})
+
+it('EQC8.1 · la respuesta dice si la ficha quedó sin fecha (de otra materia, no)', async () => {
+  m.borrarFechaDeLaFicha.mockResolvedValue(false)
+  const res = await patch({ classroomId: 9, preparacion: { tipo: 'mesa', fecha: null }, borrarFecha: true })
+  expect(await res.json()).toMatchObject({ fichaSinFecha: false })
 })

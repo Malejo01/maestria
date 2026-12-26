@@ -318,6 +318,8 @@ function AvisoVistaPrevia() {
   )
 }
 
+const ESPERA_DE_MATERIAS_MS = 4000
+
 /**
  * La acción del panel docente, siempre a mano: "+ Alumno". P5 (O13, propuesta
  * 2): mientras no tenga una materia, "+ Alumno" llevaba a "Primero armá tu
@@ -335,6 +337,8 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
   useEffect(() => {
     if (!faltaSaber) return
     let vigente = true
+    // EQC8.1: si no contesta, el botón se muestra con lo que se sepa (una respuesta tardía igual se toma).
+    const reloj = setTimeout(() => setSinRespuesta(true), ESPERA_DE_MATERIAS_MS)
     void (async () => {
       try {
         // Lectura compartida: la misma URL que arma el panel sin filtros (urlDeMateriasDelDocente), así `fetchCompartido` los junta en un solo pedido.
@@ -349,9 +353,12 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
         }
       } catch {
         if (vigente) setSinRespuesta(true)
+      } finally {
+        clearTimeout(reloj)
       }
     })()
     return () => {
+      clearTimeout(reloj)
       vigente = false
     }
   }, [faltaSaber])

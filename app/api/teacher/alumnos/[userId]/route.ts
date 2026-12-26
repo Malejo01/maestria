@@ -80,10 +80,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
       const guardada = await guardarPreparacion(teacher.id, userId, validada.preparacion, classroomId)
       if (!guardada) return NextResponse.json({ error: FICHA_PREPARACION.errores.grupo }, { status: 400 })
       // EQC8.1: sólo cuando la borró; un pedido sin fecha no dice nada de la ficha.
-      if ((cuerpo as { borrarFecha?: unknown }).borrarFecha === true && !validada.preparacion.fecha) {
-        await borrarFechaDeLaFicha(teacher.id, { userId })
-      }
-      return NextResponse.json({ preparacion: validada.preparacion })
+      const borrarFecha = (cuerpo as { borrarFecha?: unknown }).borrarFecha === true && !validada.preparacion.fecha
+      // `fichaSinFecha` false: la de la ficha era de otra materia y sigue.
+      const fichaSinFecha = borrarFecha ? await borrarFechaDeLaFicha(teacher.id, { userId }, classroomId) : undefined
+      return NextResponse.json({ preparacion: validada.preparacion, fichaSinFecha })
     }
 
     const datos = contextoSchema.safeParse(cuerpo)

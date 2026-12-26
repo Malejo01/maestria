@@ -62,6 +62,15 @@ export function EditorPreparacion({
   const [estado, setEstado] = useState<'quieto' | 'guardando' | 'guardado' | 'fallo'>('quieto')
   const [errores, setErrores] = useState<Errores>({})
   const [mensaje, setMensaje] = useState<string | null>(null)
+  // EQC8.1: el respaldo se borró desde otro grupo: la fecha que seguía a la vista sin haberla tocado ni guardado se va.
+  const [respaldoVisto, setRespaldoVisto] = useState(fechaDeRespaldo)
+  if (fechaDeRespaldo !== respaldoVisto) {
+    setRespaldoVisto(fechaDeRespaldo)
+    if (!fechaDeRespaldo && !guardadoComo.fecha && valor.fecha === respaldoVisto) {
+      setValor((actual) => ({ ...actual, fecha: null }))
+      setHabiaFecha(false)
+    }
+  }
   const tipoRef = useRef<HTMLSelectElement>(null)
   const otroRef = useRef<HTMLInputElement>(null)
   const fechaRef = useRef<HTMLInputElement>(null)
@@ -126,7 +135,7 @@ export function EditorPreparacion({
       setErrores({})
       setGuardadoComo({ ...valor, otro: valor.tipo === 'otro' ? valor.otro.trim() : '' })
       setHabiaFecha(Boolean(valor.fecha))
-      if (fechaBorrada) alBorrarFecha?.()
+      if (fechaBorrada && datos?.fichaSinFecha !== false) alBorrarFecha?.()
       setEstado('guardado')
     } catch {
       setEstado('fallo')

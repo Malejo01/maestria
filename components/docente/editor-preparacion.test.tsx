@@ -89,3 +89,39 @@ describe('EQC8.1 · la fecha borrada', () => {
     expect(await guardarYLeer(fetch)).toMatchObject({ borrarFecha: true })
   })
 })
+
+describe('EQC8.1 · el respaldo que se borró en otro grupo', () => {
+  const fecha = (c: HTMLElement) => c.querySelector('input[type="date"]') as HTMLInputElement
+
+  it('se vacía sin perder lo escrito, y guardar no la escribe ni dice que la borró', async () => {
+    const fetch = vi.fn(async () => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetch)
+    const { container, rerender } = render(<EditorPreparacion url="/api/x" inicial={null} fechaDeRespaldo="2999-01-10" />)
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'mesa' } })
+    rerender(<EditorPreparacion url="/api/x" inicial={null} fechaDeRespaldo={null} />)
+    expect(fecha(container).value).toBe('')
+    expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('mesa')
+    fireEvent.click(screen.getByRole('button', { name: FICHA_PREPARACION.guardarEste }))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    const cuerpo = JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
+    expect(cuerpo.preparacion.fecha).toBeNull()
+    expect(cuerpo).not.toHaveProperty('borrarFecha')
+  })
+
+  it('una fecha que la docente cambió no se toca', () => {
+    const { container, rerender } = render(<EditorPreparacion url="/api/x" inicial={null} fechaDeRespaldo="2999-01-10" />)
+    fireEvent.change(fecha(container), { target: { value: '2999-02-20' } })
+    rerender(<EditorPreparacion url="/api/x" inicial={null} fechaDeRespaldo={null} />)
+    expect(fecha(container).value).toBe('2999-02-20')
+  })
+
+  it('si la ficha no se tocó (es de otra materia), no avisa que quedó sin fecha', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"fichaSinFecha":false}', { status: 200 })))
+    const alBorrarFecha = vi.fn()
+    const { container } = render(<EditorPreparacion url="/api/x" inicial={null} fechaDeRespaldo="2999-01-10" alBorrarFecha={alBorrarFecha} />)
+    fireEvent.change(fecha(container), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: FICHA_PREPARACION.guardarEste }))
+    await waitFor(() => expect(screen.getByText(FICHA_PREPARACION.guardado)).toBeTruthy())
+    expect(alBorrarFecha).not.toHaveBeenCalled()
+  })
+})
