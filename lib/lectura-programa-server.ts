@@ -43,7 +43,8 @@ async function leerDocx(buffer: Buffer): Promise<string> {
   const zip = revisarZip(buffer)
   if (!zip.ok) throw new Error(`docx no seguro: ${zip.motivo}`)
   const mammoth = await import('mammoth')
-  const result = await mammoth.convertToHtml({ buffer })
+  // EQC10.1: las reglas de estilo que trae el propio archivo no se leen: con una armada a propósito, mammoth se cuelga (GHSA-fp33-4hh4-xjj5).
+  const result = await mammoth.convertToHtml({ buffer }, { includeEmbeddedStyleMap: false })
   return textoDeHtmlDeWord(result.value || '').trim()
 }
 
