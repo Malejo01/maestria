@@ -169,3 +169,102 @@ describe('EQC5.1 · si el navegador no mueve el historial o no deja, queda como 
     expect(alVolver).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('EQC5.1 · revisión: ante la duda no se intercepta', () => {
+  it('en una entrada sin el estado de Next (después de un ancla) no agrega la suya: al volver Next recargaría la página', async () => {
+    window.history.pushState(null, '', '/abajo#tema')
+    const push = vi.spyOn(window.history, 'pushState')
+    const forward = vi.spyOn(window.history, 'forward')
+    render(<Capa abierta />)
+    await pausa()
+    expect(push).not.toHaveBeenCalled()
+    await atras()
+    expect(forward).not.toHaveBeenCalled()
+  })
+
+  /** F5 con la capa abierta: Next reescribe la entrada solo con lo suyo y la marca se pierde. */
+  const recargar = async () => {
+    const vista = render(<Capa abierta />)
+    await pausa()
+    window.history.replaceState({ __NA: true }, '', '/abajo')
+    cleanupSinSoltar(vista)
+  }
+  // Recargar no desmonta nada: acá se imita con otro módulo, que arranca sin memoria.
+  const otraPestana = async () => {
+    vi.resetModules()
+    return await import('./use-atras-de-la-capa')
+  }
+  let llave = 'entrada-propia'
+  const conLlaves = () => Object.defineProperty(window, 'navigation', { configurable: true, value: { get currentEntry() { return { key: llave } } } })
+  function cleanupSinSoltar(vista: ReturnType<typeof render>) {
+    vi.spyOn(window.history, 'back').mockImplementationOnce(() => {})
+    vista.unmount()
+  }
+
+  afterEach(() => {
+    delete (window as unknown as { navigation?: unknown }).navigation
+    window.sessionStorage.clear()
+    llave = 'entrada-propia'
+  })
+
+  async function despuesDeRecargar(antes: () => void = () => {}) {
+    await recargar()
+    antes()
+    const nuevo = await otraPestana()
+    const push = vi.spyOn(window.history, 'pushState')
+    function Otra({ abierta }: { abierta: boolean }) {
+      nuevo.useEntradaDeAtras(abierta)
+      return null
+    }
+    const vista = render(<Otra abierta />)
+    await pausa()
+    return { push, cerrar: async () => { vista.rerender(<Otra abierta={false} />); await pausa() } }
+  }
+
+  it('tras recargar reconoce su entrada y no suma otra: no queda un «atrás» muerto', async () => {
+    conLlaves()
+    const { push, cerrar } = await despuesDeRecargar()
+    expect(push).not.toHaveBeenCalled()
+    await cerrar()
+    await atras()
+    expect(window.location.pathname).toBe('/antes')
+  })
+
+  it('si la entrada en la que está parado es otra (misma dirección y largo), agrega la suya', async () => {
+    conLlaves()
+    const { push } = await despuesDeRecargar(() => void (llave = 'la-de-abajo'))
+    expect(push).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin forma de saber si la entrada es suya, no intercepta', async () => {
+    const { push, cerrar } = await despuesDeRecargar()
+    const back = vi.spyOn(window.history, 'back')
+    back.mockClear() // el de la memoria «de antes de recargar»
+    expect(push).not.toHaveBeenCalled()
+    await cerrar()
+    expect(back).not.toHaveBeenCalled()
+  })
+
+  it('si al volver se llega a otra entrada, suelta todo sin atender ni hacer otro back()', async () => {
+    const alVolver = vi.fn()
+    const vista = render(<Capa abierta alVolver={alVolver} />)
+    vi.spyOn(window.history, 'forward').mockImplementation(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { __NA: true } })) as unknown as void)
+    await atras()
+    expect(alVolver).not.toHaveBeenCalled()
+    const back = vi.spyOn(window.history, 'back')
+    vista.rerender(<Capa abierta={false} />)
+    await pausa()
+    expect(back).not.toHaveBeenCalled()
+  })
+
+  it('un back() que llega tarde, con la navegación ya hecha, no la descarta', async () => {
+    render(<Capa abierta />)
+    vi.spyOn(window.history, 'back').mockImplementation(() => {})
+    await act(() => soltarLaEntrada())
+    window.history.pushState({ __NA: true }, '', '/otra')
+    const forward = vi.spyOn(window.history, 'forward').mockImplementation(() => {})
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate', { state: { __NA: true } })))
+    expect(forward).toHaveBeenCalledTimes(1)
+  })
+})
+

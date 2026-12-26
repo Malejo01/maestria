@@ -9,11 +9,14 @@ import { ATRIBUTO_DE_LA_CAPA } from '@/lib/reserva-del-reporte'
  * agregar otra: Chrome saltea las que se agregan sin un toque) y recién ahí se atiende: primero el diálogo de arriba, después lo que
  * haya registrado la pantalla de la capa; sin nada registrado (cargando) se queda como está.
  *
- * Si el navegador no deja agregar la entrada o no se mueve cuando se le pide, se deja de interceptar: «atrás» hace lo de siempre
- * (cambia la pantalla de abajo). Cada «atrás» pide a lo sumo un `forward()`, así que no hay ida y vuelta posible.
+ * Ante la duda no se intercepta y «atrás» hace lo de siempre (cambia la pantalla de abajo): sin el estado de Next, sin poder
+ * agregar la entrada, si el navegador no se mueve cuando se le pide o si al volver aparece otra entrada. Cada «atrás» pide a lo
+ * sumo un `forward()`, así que no hay ida y vuelta posible.
  */
 const MARCA = 'capaDelCuestionario'
 const DIALOGOS = `[role="dialog"]:not([${ATRIBUTO_DE_LA_CAPA}]):not([data-state="closed"]), [role="alertdialog"]:not([data-state="closed"])`
+/** Dónde se anota cuál es la entrada propia: al recargar, Next la reescribe y la marca se pierde. */
+const ANOTADA = 'maestria:entrada-de-la-capa'
 /** Cuánto se espera a que el navegador avise que se movió. */
 const ESPERA_DEL_NAVEGADOR_MS = 800
 
@@ -29,9 +32,38 @@ let enCamino: 'soltando' | 'volviendo' | null = null
 let plazo: number | undefined
 let alSoltar: (() => void)[] = []
 let oyendo = false
+/** Se salió navegando sin que el `back()` hubiera llegado: el largo del historial de ese momento. */
+let regresoPendiente: number | null = null
 
-const anotar = () => {
+/** La identidad de la entrada actual (Navigation API): sobrevive a recargar y a que le reescriban el estado. */
+const llaveDeLaEntrada = () => (window as { navigation?: { currentEntry?: { key?: string } | null } }).navigation?.currentEntry?.key
+
+function anotar() {
   puesta = { largo: window.history.length, url: window.location.href }
+  try {
+    window.sessionStorage.setItem(ANOTADA, JSON.stringify({ ...puesta, llave: llaveDeLaEntrada() }))
+  } catch {
+    // Sin almacenamiento no se reconoce tras recargar: se agrega otra, como mucho un «atrás» de más.
+  }
+}
+
+/** La entrada dejó de ser de la capa: se la sacó, se navegó desde ella o se abandonó. */
+function olvidar() {
+  puesta = null
+  try {
+    window.sessionStorage.removeItem(ANOTADA)
+  } catch {}
+}
+
+/** ¿La entrada actual, sin marca, es la nuestra de antes de recargar? `null`: puede serlo y no hay cómo saberlo. */
+function esLaAnotada(): boolean | null {
+  let anotada: { largo: number; url: string; llave?: string } | null = null
+  try {
+    anotada = JSON.parse(window.sessionStorage.getItem(ANOTADA) ?? 'null')
+  } catch {}
+  if (!anotada || anotada.largo !== window.history.length || anotada.url !== window.location.href) return false
+  const llave = llaveDeLaEntrada()
+  return llave && anotada.llave ? llave === anotada.llave : null
 }
 
 function poner() {
@@ -40,9 +72,18 @@ function poner() {
     oyendo = true
   }
   if (enCamino) return
+  const estado = window.history.state
+  // Sin el estado de Next (quedó así tras un ancla), volver a esa entrada recargaría la página.
+  if (!estado?.__NA) return
+  const marcado = { ...estado, [MARCA]: true }
   try {
-    // Ya estamos parados en una nuestra (recarga de la página, doble montaje): se usa esa.
-    if (!window.history.state?.[MARCA]) window.history.pushState({ ...window.history.state, [MARCA]: true }, '')
+    // Ya estamos parados en una nuestra (doble montaje, o la de antes de recargar): se usa esa.
+    if (!estado[MARCA]) {
+      const anotada = esLaAnotada()
+      if (anotada === null) return
+      if (anotada) window.history.replaceState(marcado, '')
+      else window.history.pushState(marcado, '')
+    }
     anotar()
   } catch {
     // Safari corta si se piden demasiadas seguidas: esta vez no se intercepta.
@@ -66,8 +107,9 @@ function mover(hacia: 'soltando' | 'volviendo') {
   enCamino = hacia
   plazo = window.setTimeout(() => {
     // No se movió (o no avisó): se abandona la entrada. Quien esperaba para salir, sigue.
+    if (hacia === 'soltando' && alSoltar.length) regresoPendiente = window.history.length
     enCamino = null
-    puesta = null
+    olvidar()
     soltado()
   }, ESPERA_DEL_NAVEGADOR_MS)
   if (hacia === 'soltando') window.history.back()
@@ -82,7 +124,7 @@ export function soltarLaEntrada(): Promise<void> {
   // Quien la pide se va: no se vuelve a poner aunque la capa siga montada un momento más.
   abierta = false
   if (!enCamino && !arriba()) {
-    puesta = null
+    if (puesta) olvidar()
     return Promise.resolve()
   }
   return new Promise((seguir) => {
@@ -103,15 +145,25 @@ function atender() {
 
 function alMoverse(evento: PopStateEvent) {
   const venia = enCamino
+  const pendiente = regresoPendiente
   enCamino = null
+  regresoPendiente = null
   window.clearTimeout(plazo)
-  if (venia === 'soltando') {
-    puesta = null
+  if (venia === null && pendiente !== null && window.history.length > pendiente) {
+    // El `back()` llegó tarde, después de navegar: se vuelve adonde ya se había ido.
+    window.history.forward()
+  } else if (venia === 'soltando') {
+    olvidar()
     soltado()
     if (abierta) poner()
   } else if (venia === 'volviendo') {
+    if (!evento.state?.[MARCA]) {
+      // Se llegó a otra entrada: se suelta todo sin mover nada más.
+      olvidar()
+      soltado()
+    }
     // Se cerró (o alguien pidió salir) mientras volvíamos.
-    if (!abierta || alSoltar.length) void soltarLaEntrada()
+    else if (!abierta || alSoltar.length) void soltarLaEntrada()
     else atender()
   } else if (evento.state?.[MARCA]) {
     // Se llegó a una nuestra (un regreso que tardó, o «adelante»): se vuelve a usar.

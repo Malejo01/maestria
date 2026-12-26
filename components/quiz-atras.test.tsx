@@ -13,10 +13,12 @@ vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null
 
 import { FeedbackButton } from './feedback-button'
 import { QuizOverlay } from './quiz-overlay'
+import { signIn } from 'next-auth/react'
 import { useAppStore } from '@/lib/store'
+import { olvidarEnvios } from '@/lib/envio-autodidacta'
 import { armarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
 import { CLAVE_ALGO_NO_ANDUVO } from '@/lib/algo-no-anduvo'
-import { ATAJOS, DIAGNOSTICO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, REPORTAR, REPORTAR_PANEL } from '@/lib/textos'
+import { ATAJOS, DIAGNOSTICO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, REPORTAR, REPORTAR_PANEL } from '@/lib/textos'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
 
 /** EQC5.1 · Qué hace «atrás» en cada estado de la capa del cuestionario (la tabla de docs/tandas/tanda-eqc5-2026-12-26.md). */
@@ -40,7 +42,7 @@ beforeEach(() => {
   window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')))
   window.history.pushState({ n: 'antes' }, '', '/antes')
-  window.history.pushState({ n: 'abajo' }, '', '/abajo')
+  window.history.pushState({ n: 'abajo', __NA: true }, '', '/abajo')
 })
 afterEach(async () => {
   cleanup()
@@ -151,7 +153,7 @@ describe('EQC5.1 · en los resultados', () => {
     fireEvent.click(screen.getByRole('link', { name: PORTAL_MATERIA.elegirOtra }))
     await pausa()
     expect(nav.push).toHaveBeenCalledWith('/i/instituto-demo')
-    expect(dondeEstaba).toEqual({ n: 'abajo' })
+    expect(dondeEstaba).toEqual({ n: 'abajo', __NA: true })
   })
 
   it('«Volver a la materia» saca la entrada antes de navegar', async () => {
@@ -163,7 +165,7 @@ describe('EQC5.1 · en los resultados', () => {
     await pausa()
     vi.unstubAllGlobals()
     expect(assign).toHaveBeenCalled()
-    expect(dondeEstaba).toEqual({ n: 'abajo' })
+    expect(dondeEstaba).toEqual({ n: 'abajo', __NA: true })
   })
 
   it('«Historial» saca la entrada antes de navegar', async () => {
@@ -174,6 +176,67 @@ describe('EQC5.1 · en los resultados', () => {
     fireEvent.click(screen.getByRole('button', { name: PR.historial }))
     await pausa()
     expect(nav.push).toHaveBeenCalledWith('/history')
-    expect(dondeEstaba).toEqual({ n: 'abajo' })
+    expect(dondeEstaba).toEqual({ n: 'abajo', __NA: true })
   })
 })
+
+describe('EQC5.1 · revisión: en los resultados de «Me preparo solo», «atrás» es «Volver a mi plan»', () => {
+  const autodidacta = { programId: 7, tipo: 'practica' } as QuizConfig['autodidacta']
+  const assign = vi.fn()
+  afterEach(() => olvidarEnvios())
+
+  /** El envío al plan queda en la mano del test. */
+  async function terminar() {
+    let contestar!: (r: Response) => void
+    vi.stubGlobal('fetch', vi.fn((url: string) => (String(url).includes('/resultados') ? new Promise<Response>((r) => void (contestar = r)) : Promise.resolve(new Response('{}')))))
+    render(<QuizOverlay />)
+    act(() => useAppStore.setState({ activeView: 'results', currentQuiz: { config: { ...config, autodidacta }, questions: [pregunta], currentIndex: 0, answers: [respuesta], startedAt: '2026-12-26T10:00:00.000Z' } }))
+    await pausa()
+    assign.mockReset()
+    vi.stubGlobal('location', { assign, href: window.location.href })
+    return (status: number) => act(async () => contestar(new Response('{}', { status })))
+  }
+
+  it('espera a que el resultado llegue al plan y recién ahí va', async () => {
+    const contestar = await terminar()
+    await atras()
+    await atras()
+    expect(vista()).toBe('results')
+    expect(assign).not.toHaveBeenCalled()
+    await contestar(200)
+    await pausa()
+    expect(assign).toHaveBeenCalledTimes(1)
+    expect(assign).toHaveBeenCalledWith('/autodidacta/7')
+    expect(vista()).toBe('dashboard')
+  })
+
+  it('si el envío falló no cierra: queda «Reintentar» a la vista, con el foco', async () => {
+    const contestar = await terminar()
+    await contestar(500)
+    await atras()
+    expect(assign).not.toHaveBeenCalled()
+    expect(vista()).toBe('results')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: GUARDADO_DEL_RESULTADO.reintentar }))
+  })
+
+  it('el fallo sin reintento no retiene: va al plan', async () => {
+    const contestar = await terminar()
+    await contestar(400)
+    await atras()
+    await pausa()
+    expect(assign).toHaveBeenCalledWith('/autodidacta/7')
+  })
+})
+
+describe('EQC5.1 · revisión: entrar con Google desde los resultados', () => {
+  it('suelta la entrada de la capa antes de irse', async () => {
+    let dondeEstaba: unknown
+    vi.mocked(signIn).mockImplementation(async () => void (await new Promise((r) => setTimeout(r, 40)), (dondeEstaba = window.history.state)) as never)
+    const portal = { programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } } as QuizConfig['autodidacta']
+    await abrir(resultados({ autodidacta: portal }))
+    fireEvent.click(screen.getByRole('button', { name: PORTAL_MATERIA.guardarBoton }))
+    await pausa()
+    expect(dondeEstaba).toEqual({ n: 'abajo', __NA: true })
+  })
+})
+

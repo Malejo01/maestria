@@ -131,7 +131,7 @@ describe('EQC5.1 · «atrás» con «No pudimos abrirlo»', () => {
     const pausa = () => act(async () => void (await new Promise((r) => setTimeout(r, 80))))
     await pausa() // que las capas de los casos anteriores terminen de sacar su entrada
     window.history.pushState({ n: 'antes' }, '', '/antes')
-    window.history.pushState({ n: 'abajo' }, '', '/abajo')
+    window.history.pushState({ n: 'abajo', __NA: true }, '', '/abajo')
     await abrir()
     await screen.findByRole('alert')
     await pausa()
@@ -139,7 +139,7 @@ describe('EQC5.1 · «atrás» con «No pudimos abrirlo»', () => {
     await pausa()
     expect(useAppStore.getState().activeView).toBe('dashboard')
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(window.history.state).toEqual({ n: 'abajo' })
+    expect(window.history.state).toEqual({ n: 'abajo', __NA: true })
   })
 })
 
