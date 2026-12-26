@@ -96,6 +96,8 @@ async function abrirLaMateria(page: Page, nombreDeInvitada?: string): Promise<nu
   const [m] = (await sql`SELECT user_id FROM teacher_programs WHERE id = ${id}`) as { user_id: string }[]
   personas.push(m.user_id)
   await esperarHidratacion(page)
+  // Con cuenta y sin diagnóstico, «Practicá» llega plegado en «Prefiero practicar sin diagnóstico» (BX2); la invitada del portal lo ve directo.
+  if (!nombreDeInvitada) await contenido(page).locator('[data-practicar-plegado] > summary').click({ timeout: 60_000 })
   await expect(contenido(page).locator('[data-practicar-a-medida]')).toBeVisible({ timeout: 60_000 })
   return id
 }
@@ -108,7 +110,10 @@ async function empezarSimulada(ctx: BrowserContext, page: Page, materiaId: numbe
     await ruta.fulfill({ json: { questions: preguntasSimuladas(5) } })
   })
   expect(await cookiesDeFoto(ctx), 'antes de practicar no hay foto').toEqual([])
-  await contenido(page).locator('[data-practicar-a-medida]').getByRole('button', { name: /^Generar/ }).click()
+  const form = contenido(page).locator('[data-practicar-a-medida]')
+  // En el portal «Todo el programa» ya viene tildado; en la cuenta arranca destildado (P3-16) y «Generar» queda deshabilitado.
+  await form.getByRole('checkbox', { name: AUTODIDACTA.practicar.todoElPrograma, exact: true }).check()
+  await form.getByRole('button', { name: /^Generar/ }).click()
   await expect.poll(() => cookiesDeFoto(ctx), { message: 'la práctica no dejó la cookie de la foto' }).toEqual([`${PREFIJO_DE_COOKIE}${materiaId}`])
   expect(pedidos).toBe(1)
 }
@@ -172,14 +177,14 @@ test('P3-18: «¿No sos vos? Empezar de nuevo» no deja ninguna cookie de la fot
 
 test('P3-18: cerrar sesión no deja ninguna cookie de la foto', async ({ browser }) => {
   test.setTimeout(180_000)
-  await sql`INSERT INTO users (id, email, name, is_onboarded, created_at, updated_at) VALUES (${CUENTA_ID}, ${`${CUENTA_ID}@example.com`}, 'Alumna Prueba L9', true, NOW(), NOW())`
+  await sql`INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at) VALUES (${CUENTA_ID}, ${`${CUENTA_ID}@example.com`}, 'Alumna Prueba L9', 'ALUMNO', true, NOW(), NOW())`
   personas.push(CUENTA_ID)
   const { ctx, page } = await pestana(browser)
   await entrarConId(page, CUENTA_ID)
   const materiaId = await abrirLaMateria(page)
   await empezarSimulada(ctx, page, materiaId)
 
-  // /aulas no consume la cookie de ninguna materia: la borra (o no) solo el cierre de sesión.
+  // /aulas (que acá lleva a «Mis materias») no consume la cookie de ninguna materia: la borra (o no) solo el cierre de sesión.
   await page.goto('/aulas')
   await esperarHidratacion(page)
   expect(await cookiesDeFoto(ctx)).toHaveLength(1)

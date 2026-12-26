@@ -320,7 +320,8 @@ for (const a of ANCHOS) {
     await expect(resumen).toHaveText(T.retiradas.resumen(1))
     await expect(resumen).toBeFocused()
     expect(await enLaBase(primera.id)).toEqual({ estado: 'activa', retirada_motivo: null })
-    // Vuelve a estar entre las activas: se la puede retirar otra vez.
+    // Vuelve a estar entre las activas: se la puede retirar otra vez. La lista está plegada y `getByRole` no ve lo oculto.
+    await tema.locator('details:not([data-retiradas]) > summary').click()
     await expect(tema.getByRole('button', { name: T.retirar.botonDe(T.preguntas.clave(primera.id, primera.huella)), exact: true })).toHaveCount(1)
 
     // La última: el resumen desaparece y el foco va al tema.
