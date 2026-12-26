@@ -237,7 +237,7 @@ export function revisar(filas: FilasDelPiloto): ItemDeRevision[] {
         i.publicadosConBanco < i.publicados
           ? {
               que: `banco del instituto ${i.id}`, estado: 'aviso',
-              detalle: `${cuantos} Antes de prender MAESTRIA_BANCO_DEL_PROGRAMA, tocá «Armar banco» en /admin/programas/<programa>, de a una unidad.`,
+              detalle: `${cuantos} Con MAESTRIA_BANCO_DEL_PROGRAMA=1 y MAESTRIA_BANCO_TOPE_USD_POR_LOTE, tocá «Armar banco» en /admin/programas/<programa>, de a una unidad.`,
             }
           : { que: `banco del instituto ${i.id}`, estado: 'listo', detalle: cuantos },
       )
