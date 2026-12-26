@@ -35,3 +35,8 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **Dónde:** aceptar la invitación exige `role = 'DOCENTE' OR role IS NULL` (`lib/instituciones-server.ts:176`).
 - **Qué pasa:** desde EQC1.7, una cuenta sin rol que entra por el link de un grupo queda como alumna. Si después acepta una invitación de instituto, no puede hasta cambiar de vista en su cuenta. Lo dice el código; no se probó.
 - **Por qué B no lo arregla:** el cambio va en la aceptación de la invitación, que es de A. Alcanzaría con un mensaje que diga cómo seguir.
+
+## 7. `limpiar-staging` y los datos `eqc-`
+
+- Los datos de B de esta vuelta empiezan con `eqc-`. Hasta ahora la limpieza solo protegía `eqb-%`; B sumó `eqc-%` en `scripts/qa/lib/limpiar-staging.ts` (EQC4.3), pero en la carpeta de A no está hasta que se mergee.
+- Ningún prefijo de la limpieza empieza con `eqc-`, así que por id no caen. Podrían caer por nombre si un dato de B se llamara como los de prueba de A.
