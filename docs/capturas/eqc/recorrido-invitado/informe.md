@@ -1,6 +1,6 @@
 # EQC1.0-B · Recorrido del invitado (26/12/2026, staging, :3400)
 
-Estado: EN CURSO. IA simulada (USD 0). Capturas en esta carpeta (el número es el orden; el sufijo, el ancho).
+Estado: TERMINADO. Conteo: P0 0 · P1 1 · P2 7 · P3 7. IA simulada (USD 0). Capturas en esta carpeta (el número es el orden; el sufijo, el ancho).
 
 ## Hallazgos
 
@@ -51,3 +51,55 @@ Estado: EN CURSO. IA simulada (USD 0). Capturas en esta carpeta (el número es e
 - **«Al entrar al grupo aceptás…» en una pantalla que dice «curso»** (02-entrada-curso-390): `components/entrada/link-de-grupo.tsx` (`LegalNotice action="entrar al grupo"`). Frase legal: **es de A**.
 - **Dos contadores distintos en la misma pantalla:** «Te quedan 3 prácticas hoy» y por tarea «Te queda 1 por hoy» (34-avisos-390). Son topes distintos sin explicación. Propuesta: en la tarjeta, «Te queda 1 de esta tarea por hoy». `lib/textos.ts:3463`. S.
 - **El botón flotante de reportar tapa contenido a 390** (07-mis-tareas-una-390, 22 y 27): flecha de la unidad, «Hasta el…», tarjeta de incorrectas. S-M.
+- **Vocabulario en curso:** el vacío dice «practicar el temario de tu grupo» (48-grupo-sin-tareas-390) y el resto de la pantalla «curso». Causa: `components/alumno/mis-aulas.tsx:436-444` no pasa `vacio.detalle` por `vocabularioDe`; texto en `lib/textos.ts:2782`. S.
+- **«Este link ya no sirve» sin salida:** sugiere entrar con el código y no hay enlace ni campo; HTML sin estilos del sistema ni tema oscuro (54-link-personal-malo-390). `app/(aula)/aula/p/[token]/route.ts:12-15`. Propuesta: agregar enlace «Ir al inicio» a `/`. S.
+
+## P2 agregados
+
+### P2-6 · Un nombre largo se sale del botón de entrar
+- **Qué ve** (link del grupo, 390; 63-nombre-real-largo-390, 50-nombre-largo-link-390): al volver a abrir el link, «Entrar al curso como María de los Ángeles Fernández Rodríguez» se corta por los dos lados.
+- **Por qué frena:** es el botón para volver a entrar y no se lee. No genera scroll horizontal, por eso no lo detectan los specs de desborde.
+- **Causa (confirmada):** `components/ui/button.tsx:9` (`whitespace-nowrap`); `components/entrada/link-de-grupo.tsx`, `<Boton ancho ...>` con `boton.entrarComo(nombreConocido)`.
+- **Propuesta:** `className="whitespace-normal py-3"` en ese botón y en los `GRUPO.soyYo(p.nombre)`.
+- Esfuerzo: S. Impacto: medio.
+
+### P2-7 · Desde otro aparato, /aulas dice «Todavía no estás en ningún grupo»
+- **Qué ve** (390 y 1280; sin cookie, abriendo /aulas, por ejemplo desde un marcador): «Mis tareas» vacío, «Si tu profe te pasó un código, escribilo acá abajo», y en la barra «Ingresar».
+- **Por qué frena:** un invitado que ya entraba cree que perdió las tareas; si escribe el código y su nombre, le preguntan «¿Ya entraste antes?» y recién ahí se entera del link personal.
+- **Causa (confirmada):** `components/alumno/mis-aulas.tsx:436-438` (sin `viewer` usa `detalleInvitado`, `lib/textos.ts:2770`).
+- **Propuesta:** para `viewer === null`: «¿Ya habías entrado desde otro celular o navegador? Abrí el link de tu profe ahí, o pedile tu link personal. Si es la primera vez, escribí el código.»
+- Esfuerzo: S. Impacto: medio.
+
+## De invitado a cuenta
+- Se ofrece solo en la franja superior («Estás como invitado. Creá tu cuenta para no perder tu progreso.») y en el aviso de tope de práctica. No está en resultados. La franja no dice que sin cuenta no se entra desde otro aparato (se dice solo antes de entrar y en «¿Ya entraste antes?»). Cubierto por la propuesta de P2-1.
+
+## Lo que anduvo bien
+- Entrada con curso y particular, «¿Sos alguno de estos?», nombre vacío y solo espacios, código inexistente y mal formado (con campo para corregir), código malo desde Mis tareas, sumarse a un segundo grupo sin recargar.
+- Volver a abrir el link y la raíz reconocen al invitado; nombre repetido pregunta bien; el link personal entra en otro navegador al mismo alumno.
+- Sin red al verificar: «Sin calificar · No cuenta como error en tu nota» y «Reintentar la corrección».
+- Números: 3,33 en la base = «3,3 de 10» con 1 de 3; 10 de 10; 0,0 de 10; intentos y mejor nota coinciden entre resultados, Mis tareas, «Ver cómo me fue» y `quiz_attempts`.
+- Tope de 3 y permiso apagado: mensajes claros y desaparecen los botones (también en Mi progreso).
+- Teclado en 1280: 2 tabs hasta «Empezar tarea»; 1 y Enter responden toda la tarea.
+- axe sin violaciones en Mis tareas (claro y oscuro), Mi progreso oscuro, cuestionario verificado, resultados y entrada oscura. Sin desborde horizontal de página. El papel picado respeta movimiento reducido (`results-screen.tsx:233-244`).
+- Consola: solo los errores provocados; no vi avisos de hidratación.
+
+## Lo que NO probé
+- «Crear mi cuenta» / Google (link externo) ni el traspaso invitado a cuenta (lo cubre `e2e/ls65`).
+- IA real; el error de práctica extra se simuló en el navegador, así que P2-3 no está ejecutado contra un fallo real del servidor.
+- Otros tipos de pregunta (los mira qa), diagnóstico, simulacro, grupo cerrado, sesión de invitado vencida, tope de entradas por hora, práctica de varios temas hasta generar.
+- Link directo a una tarea: no hay un link público propio de tarea; existe `/aulas?tarea=N` (desde avisos), que no probé aparte.
+- Oscuro a 390; axe y teclado a 390; lector de pantalla; el zoom del navegador.
+
+## Datos creados (staging, para limpiar)
+- Docentes: `eqc-b-doc-curso`, `eqc-b-doc-part`.
+- Invitados (3): `guest_938b1e519f235a779dff529fa4f22471` (Tomás), `guest_e3138b2e076a273a17861ea9dfef7224` (nombre largo; renombrado por SQL), `guest_3e2c38ca0d81e63d7a927661f46350e5` (Lucía).
+- Materias 4424, 4426, 4428 · grupos 1296, 1298, 1300 · cuestionarios 1937, 1939, 1940, 1941, 1946, 1947, 1948, 1950 · asignaciones 1542, 1548, 1555, 1556, 1557.
+- Invitación 1360 · intentos 6502, 6503, 6504, 6510 · practicas_extra 64, 65.
+- `ai_usage_log` 3334, 3335, 3336 (insertadas a mano para ver el tope; model `eqc-b-simulado`): conviene borrarlas, figuran en el tablero de uso.
+- Links personales creados para los invitados de arriba (caen con ellos).
+- La práctica de invitados del grupo 1296 quedó prendida otra vez.
+
+## Los 3 de mejor impacto/esfuerzo
+1. P1-1: decir la verdad al salir del cuestionario (un texto).
+2. P2-1: «Entraste como {nombre}» y cómo volver (dos textos y una línea).
+3. P2-6 y P2-2: botón que parte renglón, y no cachear el error de la explicación (un par de líneas cada uno).
