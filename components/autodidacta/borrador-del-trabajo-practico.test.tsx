@@ -143,7 +143,13 @@ describe('CM1 · la capa del trabajo práctico empezado', () => {
 
 describe('CQ7a · después de «Volver a la materia»: tarjeta en lugar de capa', () => {
   const marca = () => window.sessionStorage.setItem('maestria:trabajo-practico:salio:alumna-1:12', String(Date.now()))
-  beforeEach(() => window.sessionStorage.clear())
+  // Los borradores de acá se guardan el 20/12/2026 y valen 7 días: la hora va fija o vencen solos el 27/12.
+  beforeEach(() => {
+    window.sessionStorage.clear()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-21T15:00:00Z'))
+  })
+  afterEach(() => void vi.useRealTimers())
 
   it('con la marca de salida no hay capa: hay una tarjeta region con los dos botones y la fecha hasta la que se guarda', async () => {
     guardarTP(12, { c1: largo }, Date.UTC(2026, 11, 20, 15, 0, 0))
