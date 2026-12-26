@@ -103,8 +103,6 @@ async function tocarAntes(
 
     await tocar(page, boton)
     await expect(page.getByText(RECIBIDO)).toBeVisible()
-    // Con el foco en el aviso, un lector de pantalla lo lee.
-    await expect(page.getByText(RECIBIDO)).toBeFocused()
     soltar()
 
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 60_000 })
@@ -120,8 +118,10 @@ async function tocarAntes(
 
 test('dos toques impacientes antes de tiempo terminan en la primera pregunta, una sola vez', async ({ browser }) => {
   test.setTimeout(180_000)
-  const pedidos = await tocarAntes(browser, async (_page, boton) => {
+  const pedidos = await tocarAntes(browser, async (page, boton) => {
     await boton.tap()
+    // Con el foco en el aviso, un lector de pantalla lo lee. El segundo toque lo devuelve al botón; el aviso sigue a la vista.
+    await expect(page.getByText(RECIBIDO)).toBeFocused()
     await boton.tap()
   })
   expect(pedidos).toBe(1)
