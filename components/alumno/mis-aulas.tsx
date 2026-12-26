@@ -467,7 +467,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       <div>
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         {esInvitado && (
-          <p className="nota text-texto-suave">{T.invitado(nombreDelInvitado && nombreDelInvitado !== 'Invitado' ? nombreDelInvitado : null)}</p>
+          <p className="nota [overflow-wrap:anywhere] text-texto-suave">{T.invitado(nombreDelInvitado && nombreDelInvitado !== 'Invitado' ? nombreDelInvitado : null)}</p>
         )}
       </div>
       <Anuncio texto={anuncioDeTareaNueva} />
