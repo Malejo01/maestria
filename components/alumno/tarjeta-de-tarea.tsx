@@ -1,15 +1,18 @@
 'use client'
 
 import { anioEnAR, fechaConCeroYAnioAR, fechaCortaConCeroAR, fechaYHoraNumAR } from '@/lib/fecha-ar'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
+import { almacenDelNavegador, cargarBorrador, evaluarBorrador, resumenDeBorrador } from '@/lib/borrador-cuestionario'
 import { ASSIGNMENT_STATE_LABEL } from '@/lib/classrooms'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { notaConEscala } from '@/lib/nota'
+import { useAppStore } from '@/lib/store'
 import { MI_PROGRESO, NOTA_PARCIAL, MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
 import type { StudentAssignment } from '@/lib/types'
+import { obtenerViewerId } from '@/lib/viewer-cliente'
 
 /** LS47 · «29/11»: sólo el día, para «Se cerró el 29/11». LS47b: con el año («29/11/2025») si es de otro año que el actual. */
 function formatDay(value: string): string {
@@ -24,12 +27,55 @@ function formatDate(value: string | null): string {
 }
 
 /**
+ * EQC1.5 · Cuántas preguntas respondió en el borrador de esta tarea en este dispositivo, o `null` si no hay uno que sirva.
+ * Misma clave y mismas comprobaciones que components/quiz-borrador.tsx. La tarjeta no tiene las preguntas, así que
+ * `'preguntas'` (lo último que mira `evaluarBorrador`) solo puede compararse por cantidad; si el docente editó una,
+ * el cuestionario lo descarta al abrir.
+ */
+function useRespondidasDelBorrador(asignacionId: number | undefined, preguntas: number): number | null {
+  // Se espera la respuesta: lo recordado en la pestaña puede ser de quien entró antes en este aparato.
+  const [viewerId, setViewerId] = useState<string | null>(null)
+  useEffect(() => {
+    if (asignacionId === undefined) return
+    let vigente = true
+    void obtenerViewerId().then((id) => {
+      if (vigente) setViewerId(id)
+    })
+    return () => {
+      vigente = false
+    }
+  }, [asignacionId])
+
+  // Al salir del cuestionario (o si se respondió en otra pestaña) se vuelve a leer.
+  const suscribir = useCallback((avisar: () => void) => {
+    const dejar = useAppStore.subscribe(avisar)
+    window.addEventListener('storage', avisar)
+    return () => {
+      dejar()
+      window.removeEventListener('storage', avisar)
+    }
+  }, [])
+  const leer = () => {
+    if (!viewerId || asignacionId === undefined) return null
+    const borrador = cargarBorrador(almacenDelNavegador(), viewerId, `tarea-${asignacionId}`)
+    if (!borrador) return null
+    const evaluacion = evaluarBorrador(borrador, { ahora: new Date() })
+    if (!evaluacion.valido && evaluacion.motivo !== 'preguntas') return null
+    const { respondidas, total } = resumenDeBorrador(borrador)
+    return total === preguntas && respondidas > 0 ? respondidas : null
+  }
+  // En el servidor no hay almacén: el primer dibujo es siempre sin borrador.
+  return useSyncExternalStore(suscribir, leer, () => null)
+}
+
+/**
  * Una tarea en Mis tareas del alumno. L5: la segunda línea empieza por cuántas
  * preguntas tiene y cuánto lleva ("15 preguntas · unos 20 min"), para poder
  * elegir una corta.
  */
 export function TarjetaDeTarea({
   assignment,
+  asignacionId,
   materia,
   docente,
   principal,
@@ -42,6 +88,8 @@ export function TarjetaDeTarea({
     StudentAssignment,
     'title' | 'questionCount' | 'state' | 'dueAt' | 'opensAt' | 'attemptsUsed' | 'maxAttempts' | 'bestScore' | 'tipo' | 'ultimoIntentoId' | 'sinCalificar' | 'porCorregir'
   >
+  /** EQC1.5 · Para buscar lo que quedó empezado en este dispositivo. */
+  asignacionId?: number
   materia: string
   docente: string
   /** Un solo azul: la primera tarea para hacer es la principal. */
@@ -58,6 +106,10 @@ export function TarjetaDeTarea({
   const vencida = assignment.state === 'vencida' && assignment.dueAt !== null
   // AD1: un diagnóstico no es una tarea con nota: lleva su etiqueta y su aviso, y nunca muestra «tu mejor nota».
   const esDiagnostico = assignment.tipo === 'diagnostico'
+  const respondidas = useRespondidasDelBorrador(disponible ? asignacionId : undefined, assignment.questionCount)
+  const empezada = disponible && respondidas !== null
+  // EQC1.5 · Lo que todavía no abrió no tiene intentos que contar; con lo empezado, «sin empezar» sería falso.
+  const sinIntentosQueContar = assignment.state === 'programada' || (empezada && assignment.maxAttempts === null && assignment.attemptsUsed === 0)
   return (
     <li
       id={ancla}
@@ -74,7 +126,14 @@ export function TarjetaDeTarea({
             assignment.questionCount > 0 ? tamanoDeTarea(assignment.questionCount) : null,
             vencida ? T.seCerro(formatDay(assignment.dueAt!)) : disponible ? null : ASSIGNMENT_STATE_LABEL[assignment.state],
             assignment.opensAt && assignment.state === 'programada' ? T.desde(formatDate(assignment.opensAt)) : null,
-            vencida ? (assignment.attemptsUsed > 0 ? T.hechaAntesDeCerrar(assignment.attemptsUsed) : null) : T.intentos(assignment.attemptsUsed, assignment.maxAttempts),
+            empezada ? T.respondidas(respondidas, assignment.questionCount) : null,
+            vencida
+              ? assignment.attemptsUsed > 0
+                ? T.hechaAntesDeCerrar(assignment.attemptsUsed)
+                : null
+              : sinIntentosQueContar
+                ? null
+                : T.intentos(assignment.attemptsUsed, assignment.maxAttempts),
             assignment.bestScore !== null && !esDiagnostico
               ? assignment.porCorregir
                 ? `${NOTA_PARCIAL.porAhora}: ${notaConEscala(assignment.bestScore)} · ${NOTA_PARCIAL.tuDocente(assignment.porCorregir)}`
@@ -96,18 +155,33 @@ export function TarjetaDeTarea({
           </Link>
         )}
         {esDiagnostico && <p className="nota mt-1 text-texto-suave">{T.diagnostico.aviso}</p>}
+        {/* EQC1.5 · Sin botón, que ya lo rindió se sigue leyendo. */}
+        {esDiagnostico && !disponible && !vencida && assignment.attemptsUsed > 0 && (
+          <p className="nota mt-1 font-semibold text-texto">{T.diagnostico.hecho}</p>
+        )}
       </div>
-      {!vencida && (
+      {/* EQC1.5 · Sin botones apagados: si no se puede empezar, la segunda línea dice por qué. */}
+      {disponible && (
         <Boton
           variante={principal ? 'principal' : 'secundario'}
           className="shrink-0"
           // CP6 · LS400: si la lista se dibuja de nuevo al salir del cuestionario, el foco reencuentra este botón por su tarea.
           {...(ancla ? { 'data-foco-id': `empezar-${ancla}` } : {})}
-          disabled={!disponible || abriendo}
+          disabled={abriendo}
           onClick={alEmpezar}
         >
           {abriendo && <Cargando />}
-          {esDiagnostico ? (assignment.attemptsUsed > 0 ? T.diagnostico.hecho : T.diagnostico.empezar) : assignment.attemptsUsed > 0 ? T.volverAHacer : T.empezar}
+          {empezada
+            ? esDiagnostico
+              ? T.diagnostico.seguir
+              : T.seguir
+            : esDiagnostico
+              ? assignment.attemptsUsed > 0
+                ? T.diagnostico.hecho
+                : T.diagnostico.empezar
+              : assignment.attemptsUsed > 0
+                ? T.volverAHacer
+                : T.empezar}
         </Boton>
       )}
       {extra && <div className="sm:basis-full">{extra}</div>}
