@@ -47,25 +47,23 @@ type QuienEntra = NonNullable<VistaDelGrupo['viewer']>
 const ESPERA_DEL_ENVIO_MS = 10_000
 /** El progreso que el navegador guarda sin decir de quién es (lib/store.ts, `name` de `persist`). */
 const CLAVE_DEL_PROGRESO = 'maestria-storage'
+/** EQC7.3 · Se cambió de persona: tras recargar, el foco va al nombre. */
+const ENFOCAR_EL_NOMBRE = 'maestria:enfocar-nombre'
 
-type Envio = { tipo: 'listo' | 'sin-enviar' | 'de-otra-cuenta' } | { tipo: 'rechazado'; motivo: string }
+type Envio = 'listo' | 'sin-enviar' | 'de-otra-cuenta'
 
 /** EQC6.1 · Manda ya lo que quedó sin enviar de esta persona y dice cómo terminó. */
 function enviarLoPendiente(cola: ColaDeGuardado, viewerId: string): Promise<Envio> {
   const quedan = () => listarPendientes(window.localStorage, viewerId)
   const ids = quedan().map((p) => p.clientAttemptId)
-  if (ids.length === 0) return Promise.resolve({ tipo: 'listo' })
+  if (ids.length === 0) return Promise.resolve('listo')
   return new Promise((resolve) => {
     const terminar = () => {
       clearTimeout(tope)
       desuscribir()
-      const estados = ids.map((id) => cola.estado(id))
       // El servidor dice que ahora está otra persona: la pantalla es vieja.
-      if (estados.some((e) => e?.tipo === 'de-otra-cuenta')) return resolve({ tipo: 'de-otra-cuenta' })
-      if (quedan().length > 0) return resolve({ tipo: 'sin-enviar' })
-      // Un rechazo definitivo (403) también lo saca de la cola: no se guardó y hay que decirlo.
-      const rechazo = estados.find((e) => e?.tipo === 'error')
-      resolve(rechazo?.tipo === 'error' ? { tipo: 'rechazado', motivo: rechazo.mensaje } : { tipo: 'listo' })
+      if (ids.some((id) => cola.estado(id)?.tipo === 'de-otra-cuenta')) return resolve('de-otra-cuenta')
+      resolve(quedan().length > 0 ? 'sin-enviar' : 'listo')
     }
     const desuscribir = cola.suscribir(() => {
       // Terminó la vuelta: no queda ninguno, o ninguno de los que quedan sigue en camino.
@@ -86,6 +84,8 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const enCurso = useRef(false)
+  /** Los rechazos que ya se le dijeron. */
+  const avisados = useRef(new Set<string>())
 
   // Carga completa: nada de la persona anterior queda en memoria.
   const recargar = () => window.location.replace(`/aula/${codigo}`)
@@ -102,10 +102,16 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
       setError(motivo)
     }
     try {
-      const envio = await enviarLoPendiente(colaDeGuardadoPara(id), id)
-      if (envio.tipo === 'de-otra-cuenta') return recargar()
-      if (envio.tipo === 'sin-enviar') return quedarse(OTRA_PERSONA.sinEnviar(nombre))
-      if (envio.tipo === 'rechazado') return quedarse(OTRA_PERSONA.rechazado(nombre, envio.motivo))
+      const cola = colaDeGuardadoPara(id)
+      const envio = await enviarLoPendiente(cola, id)
+      if (envio === 'de-otra-cuenta') return recargar()
+      // Un rechazo definitivo (403) sale de la cola sin guardarse, ahora o en un reintento de fondo: se dice antes que nada.
+      const nuevos = cola.rechazados().filter((r) => !avisados.current.has(r.id))
+      if (nuevos.length > 0) {
+        for (const r of nuevos) avisados.current.add(r.id)
+        return quedarse(OTRA_PERSONA.rechazado(nombre, nuevos[0].mensaje))
+      }
+      if (envio === 'sin-enviar') return quedarse(OTRA_PERSONA.sinEnviar(nombre))
       // El id que muestra esta pantalla: si ahora está otra persona, el servidor no le cierra la sesión.
       const respuesta = await fetch('/api/student/guest/salir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
       if (respuesta.status === 409) return recargar()
@@ -114,6 +120,7 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
       almacenLocal()?.removeItem(CLAVE_DEL_PROGRESO)
       // Quién mira, avisos, recorrido: todo lo de esta pestaña era de la persona anterior.
       window.sessionStorage.clear()
+      window.sessionStorage.setItem(ENFOCAR_EL_NOMBRE, '1')
       recargar()
     } catch {
       quedarse(OTRA_PERSONA.noSePudo)
@@ -137,7 +144,7 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
         titulo={OTRA_PERSONA.titulo(nombre)}
         detalle={v(sinGrupo ? OTRA_PERSONA.detalleSinGrupo(nombre) : OTRA_PERSONA.detalle(nombre))}
         textoConfirmar={OTRA_PERSONA.seguir}
-        textoCancelar={OTRA_PERSONA.volver}
+        textoCancelar={OTRA_PERSONA.volver(nombre)}
         textoOcupado={OTRA_PERSONA.cambiando}
         ocupado={ocupado}
         error={error}
@@ -190,6 +197,12 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const enviando = useRef(false)
   // eslint-disable-next-line react-hooks/set-state-in-effect -- el botón se habilita recién al hidratar, a propósito
   useEffect(() => setListo(true), [])
+  // EQC7.3 · Sin la marca no se mueve el foco: a esta pantalla se llega navegando. El campo puede tardar en aparecer.
+  useEffect(() => {
+    if (!campoNombre.current || !window.sessionStorage.getItem(ENFOCAR_EL_NOMBRE)) return
+    window.sessionStorage.removeItem(ENFOCAR_EL_NOMBRE)
+    campoNombre.current.focus()
+  })
   const [isJoining, setIsJoining] = useState(false)
   // K5: los que el docente sumó por nombre y no entraron todavía.
   const [pendientes, setPendientes] = useState<{ id: number; nombre: string }[]>(vistaDelServidor?.pendientes ?? [])

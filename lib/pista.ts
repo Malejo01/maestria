@@ -24,6 +24,8 @@ export interface ContextoDePista {
   tipo?: 'tarea' | 'diagnostico'
   /** AS3: la 063 corrió (lo dice el servidor al abrir la tarea). Sin ella, en las tareas no hay pista. */
   pistasEnTareas?: boolean
+  /** EQC6.2: de quién es la tarea, según el servidor. */
+  duenio?: string
 }
 
 export function pistaPermitida(contexto: ContextoDePista | null | undefined): boolean {

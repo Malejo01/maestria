@@ -13,6 +13,8 @@ import {
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 
+const PARTE_EN_RENGLONES = 'h-auto min-h-11 min-w-0 whitespace-normal [overflow-wrap:anywhere]'
+
 /**
  * LS444 · La confirmación de lo que no se deshace (borrar, quitar, dejar de compartir). Siempre dice QUÉ se va a perder
  * (`titulo` con el nombre: «¿Borrar la tarea "Fracciones 2"?», nunca un «¿Estás seguro?»), el foco inicial queda en «Cancelar»
@@ -68,24 +70,25 @@ export function ConfirmarAccion({
   const mostrado = abierto ? { titulo, detalle } : visto
   return (
     <AlertDialog open={abierto} onOpenChange={(valor) => !valor && !ocupado && alCancelar()}>
-      <AlertDialogContent className="rounded-lg border-borde sm:max-w-[460px]" onCloseAutoFocus={alCerrarFoco}>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="text-texto">{mostrado.titulo}</AlertDialogTitle>
-          {mostrado.detalle ? <AlertDialogDescription className="text-texto-suave">{mostrado.detalle}</AlertDialogDescription> : null}
+      <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border-borde sm:max-w-[460px]" onCloseAutoFocus={alCerrarFoco}>
+        {/* EQC7.3 · Un nombre largo sin espacios ensanchaba el diálogo y sacaba los botones de la pantalla. */}
+        <AlertDialogHeader className="min-w-0">
+          <AlertDialogTitle className="min-w-0 text-texto [overflow-wrap:anywhere]">{mostrado.titulo}</AlertDialogTitle>
+          {mostrado.detalle ? <AlertDialogDescription className="min-w-0 text-texto-suave [overflow-wrap:anywhere]">{mostrado.detalle}</AlertDialogDescription> : null}
         </AlertDialogHeader>
         {children}
         {error ? (
-          <p role="alert" className="nota text-flojo">
+          <p role="alert" className="nota min-w-0 text-flojo [overflow-wrap:anywhere]">
             {error}
           </p>
         ) : null}
-        <AlertDialogFooter>
+        <AlertDialogFooter className="min-w-0">
           <AlertDialogCancel asChild>
-            <Boton variante={cancelarComo} disabled={ocupado}>
+            <Boton variante={cancelarComo} className={PARTE_EN_RENGLONES} disabled={ocupado}>
               {textoCancelar}
             </Boton>
           </AlertDialogCancel>
-          <Boton variante={confirmarComo} disabled={ocupado} aria-busy={ocupado || undefined} onClick={alConfirmar}>
+          <Boton variante={confirmarComo} className={PARTE_EN_RENGLONES} disabled={ocupado} aria-busy={ocupado || undefined} onClick={alConfirmar}>
             {ocupado && <Cargando />}
             {ocupado && textoOcupado ? textoOcupado : textoConfirmar}
           </Boton>

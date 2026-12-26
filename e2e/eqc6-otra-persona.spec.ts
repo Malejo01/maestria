@@ -90,10 +90,10 @@ test('dos invitados en el mismo celular', async ({ browser }) => {
     await contenido(page).getByRole('button', { name: `¿No sos ${ANA}? Entrar con otro nombre` }).click()
     const aviso = page.getByRole('alertdialog')
     await expect(aviso).toContainText('link personal')
-    await aviso.getByRole('button', { name: 'Volver' }).click()
+    await aviso.getByRole('button', { name: `Soy ${ANA}` }).click()
     await expect(aviso).toBeHidden()
     await contenido(page).getByRole('button', { name: `¿No sos ${ANA}? Entrar con otro nombre` }).click()
-    await aviso.getByRole('button', { name: 'Seguir' }).click()
+    await aviso.getByRole('button', { name: 'Entrar con otro nombre', exact: true }).click()
 
     await entrar(BETO)
     await expect(contenido(page).getByRole('button', { name: 'Empezar tarea' })).toBeVisible({ timeout: 60_000 })
@@ -154,13 +154,13 @@ test('la pestaña vieja de quien ya no está no escribe a nombre de quien entró
     const otra = await contexto.newPage()
     await otra.goto(`/aula/${codigo}`)
     await contenido(otra).getByRole('button', { name: `¿No sos ${VIEJA}? Entrar con otro nombre` }).click()
-    await otra.getByRole('alertdialog').getByRole('button', { name: 'Seguir' }).click()
+    await otra.getByRole('alertdialog').getByRole('button', { name: 'Entrar con otro nombre', exact: true }).click()
     await entrar(otra, NUEVA)
 
     const rechazo = vieja.waitForResponse((r) => r.url().includes('/corregir'))
     await vieja.getByRole('button', { name: 'Verificar' }).click()
     expect((await rechazo).status()).toBe(409)
-    await expect(vieja.getByText('En este dispositivo ahora entró otra persona', { exact: false }).first()).toBeVisible()
+    await expect(vieja.getByText('Esta pantalla quedó de antes', { exact: false }).first()).toBeVisible()
     await expect(vieja.locator('body')).not.toContainText('Sin conexión')
 
     const sql = await sqlDeStaging()
@@ -168,6 +168,41 @@ test('la pestaña vieja de quien ya no está no escribe a nombre de quien entró
       SELECT COUNT(*)::int AS n FROM respuestas_reveladas r JOIN users u ON u.id = r.user_id WHERE u.name = ${NUEVA}
     `) as { n: number }[]
     expect(fijadas[0].n).toBe(0)
+  } finally {
+    await contexto.close()
+  }
+})
+
+test('la lista que quedó en pantalla es de otra persona: no abre la tarea y muestra la de quien está', async ({ browser }) => {
+  test.setTimeout(240_000)
+  const contexto = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR' })
+  try {
+    await sinPrimeraVez(contexto)
+    const vieja = await contexto.newPage()
+    const entrar = async (page: typeof vieja, nombre: string) => {
+      await contenido(page).getByLabel('¿Cómo te llamás?', { exact: true }).fill(nombre)
+      await contenido(page).getByRole('button', { name: 'Entrar al curso' }).click()
+      await page.waitForURL(/\/aulas/, { timeout: 60_000 })
+    }
+    const deLaLista = `eqc6 Lista ${suf}`
+    await vieja.goto(`/aula/${codigo}`, { timeout: 90_000 })
+    await entrar(vieja, deLaLista)
+    await expect(contenido(vieja).getByRole('button', { name: 'Empezar tarea' })).toBeVisible({ timeout: 60_000 })
+
+    const otra = await contexto.newPage()
+    await otra.goto(`/aula/${codigo}`)
+    await contenido(otra).getByRole('button', { name: `¿No sos ${deLaLista}? Entrar con otro nombre` }).click()
+    await otra.getByRole('alertdialog').getByRole('button', { name: 'Entrar con otro nombre', exact: true }).click()
+    await entrar(otra, `eqc6 Despues ${suf}`)
+
+    const recarga = vieja.waitForEvent('load', { timeout: 60_000 })
+    await contenido(vieja).getByRole('button', { name: 'Empezar tarea' }).click()
+    await recarga
+    await expect(vieja.getByRole('radio')).toHaveCount(0)
+
+    // Recargada, la lista ya es de quien está: abre, sin recargar otra vez.
+    await contenido(vieja).getByRole('button', { name: 'Empezar tarea' }).click()
+    await expect(vieja.getByRole('radio').first()).toBeVisible({ timeout: 60_000 })
   } finally {
     await contexto.close()
   }

@@ -22,10 +22,10 @@ afterEach(() => {
 
 const tarea = (id: number) => ({ id, state: 'disponible', title: `Tarea ${id}`, createdAt: '2026-12-01T10:00:00.000Z', questionCount: 1, attemptsUsed: 0, maxAttempts: null, opensAt: null, dueAt: null })
 const aula = { id: 3, status: 'open', subjectName: 'Matemática', teacherName: 'Irina de Prueba', teacherProgramId: 7, units: [], programaPendiente: false, assignments: [tarea(1), tarea(2)] }
-const viewer = { isGuest: false, displayName: 'Sofi de Prueba' }
+const viewer = { id: 'guest_ana', isGuest: false, displayName: 'Sofi de Prueba' }
 
 /** Los pedidos de abrir una tarea quedan en la mano del test. */
-function montar() {
+function montar(duenio = 'guest_ana') {
   const pedidos: ((r: { ok: boolean }) => void)[] = []
   vi.stubGlobal(
     'fetch',
@@ -33,7 +33,7 @@ function montar() {
       if (!/\/assignments\/\d+$/.test(String(url))) return Promise.resolve({ ok: true, status: 200, json: async () => ({ classrooms: [aula], viewer }) })
       return new Promise((resolver) => {
         pedidos.push(({ ok }) =>
-          resolver({ ok, status: ok ? 200 : 500, json: async () => (ok ? { assignment: { id: 1, quizId: 1, title: 'Tarea 1', mode: 'practico', selectedTopics: [], questions: [{ id: 'q1', type: 'multiple_choice', question: '¿1+1?', options: ['1', '2'], topic: 't', topicName: 'T', explanation: '' }] } } : {}) }),
+          resolver({ ok, status: ok ? 200 : 500, json: async () => (ok ? { assignment: { duenio, id: 1, quizId: 1, title: 'Tarea 1', mode: 'practico', selectedTopics: [], questions: [{ id: 'q1', type: 'multiple_choice', question: '¿1+1?', options: ['1', '2'], topic: 't', topicName: 'T', explanation: '' }] } } : {}) }),
         )
       })
     }),
@@ -74,6 +74,8 @@ describe('EQC2.2 · abrir una tarea', () => {
     empezar(0)
     await contestar(pedidos[0], true)
     expect(useAppStore.getState().activeView).toBe('quiz')
+    // EQC6.2: de quién es la tarea queda en su configuración (y con ella, en el borrador).
+    expect(useAppStore.getState().currentQuiz.config?.duenio).toBe('guest_ana')
     act(() => useAppStore.getState().setActiveView('dashboard'))
     empezar(1)
     expect(pedidos).toHaveLength(2)
@@ -85,5 +87,33 @@ describe('EQC2.2 · abrir una tarea', () => {
     vista.unmount()
     await contestar(pedidos[0], true)
     expect(useAppStore.getState().activeView).toBe('dashboard')
+  })
+})
+
+describe('EQC6.3 · la lista en pantalla es de otra persona', () => {
+  const recargar = vi.fn()
+  const abrirComo = async (duenio: string) => {
+    recargar.mockClear()
+    const vista = montar(duenio)
+    vi.stubGlobal('location', { ...window.location, reload: recargar })
+    empezar(0)
+    await contestar(vista.pedidos[0], true)
+    return vista
+  }
+
+  it('quien tiene la sesión no es el de la lista: no abre la tarea y recarga', async () => {
+    const { pedidos } = await abrirComo('guest_beto')
+    expect(useAppStore.getState().activeView).toBe('dashboard')
+    expect(useAppStore.getState().currentQuiz.config).toBeNull()
+    expect(recargar).toHaveBeenCalledOnce()
+    // La página se está recargando: otro toque no vuelve a pedir.
+    empezar(1)
+    expect(pedidos).toHaveLength(1)
+  })
+
+  it('es la misma persona: abre como siempre, sin recargar', async () => {
+    await abrirComo('guest_ana')
+    expect(useAppStore.getState().activeView).toBe('quiz')
+    expect(recargar).not.toHaveBeenCalled()
   })
 })

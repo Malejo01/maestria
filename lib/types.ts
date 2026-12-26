@@ -271,6 +271,8 @@ export interface QuizConfig {
    * y save-result vuelve a corregir el intento entero con las de la base.
    */
   correccionEnServidor?: boolean
+  /** EQC6.2: de quién es la tarea abierta, según el servidor. Solo para mandarlo en sus pedidos; no se muestra ni se exporta. */
+  duenio?: string
   /**
    * P4: la práctica extra reservada de la que salen estas preguntas. Viaja a
    * save-result para que el intento quede como "Práctica extra" de la tarea

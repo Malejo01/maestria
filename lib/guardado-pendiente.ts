@@ -177,6 +177,42 @@ export function hayPendientesEnElDispositivo(almacen: Pick<Storage, 'length' | '
   return false
 }
 
+/** Los ya probados en esta carga de la página. */
+const probadosDeOtros = new Set<string>()
+
+/**
+ * EQC6.3 · Lo que quedó bajo un id anterior (una invitada que la docente juntó con otra, o que entró con Google) no lo
+ * reenvía nadie: la cola de cada persona solo mira su clave. Se prueba una vez por carga, y solo lo que dice de quién es
+ * (el servidor lo acepta si ese id es de quien pide). Guardado: se borra. Cualquier otra respuesta: queda como estaba, sin
+ * reintentos ni avisos (puede ser de la otra persona del aparato, que quizás vuelve).
+ */
+export async function probarPendientesDeOtros(almacen: (Almacen & Pick<Storage, 'length' | 'key'>) | null, fetchImpl: typeof fetch, viewerId: string): Promise<void> {
+  if (!almacen) return
+  const duenios = new Set<string>()
+  try {
+    for (let i = 0; i < almacen.length; i += 1) {
+      const clave = almacen.key(i)
+      if (clave?.startsWith(PREFIJO)) duenios.add(clave.slice(PREFIJO.length, clave.lastIndexOf(':')))
+    }
+  } catch {
+    return
+  }
+  duenios.delete(viewerId)
+  for (const duenio of duenios) {
+    for (const pendiente of listarPendientes(almacen, duenio)) {
+      // Sin `duenio` en el cuerpo, el servidor lo guardaría a nombre de quien está ahora.
+      if (pendiente.cuerpo.duenio !== duenio || probadosDeOtros.has(pendiente.clientAttemptId)) continue
+      probadosDeOtros.add(pendiente.clientAttemptId)
+      if ((await enviarPendiente(fetchImpl, pendiente)).tipo !== 'guardado') continue
+      try {
+        almacen.removeItem(claveDePendiente(duenio, pendiente.clientAttemptId))
+      } catch {
+        // Queda, y la próxima carga recibe el 200 idempotente.
+      }
+    }
+  }
+}
+
 /** Los pendientes de esta persona que quedaron en el almacén. */
 export function listarPendientes(almacen: (Almacen & Pick<Storage, 'length' | 'key'>) | null, viewerId: string): Pendiente[] {
   if (!almacen) return []
@@ -236,6 +272,11 @@ export class ColaDeGuardado {
 
   estado(clientAttemptId: string): EstadoDeGuardado | undefined {
     return this.estados.get(clientAttemptId)
+  }
+
+  /** EQC6.2 · Los que el servidor rechazó del todo desde que se cargó la página (ya no están en el almacén). */
+  rechazados(): { id: string; mensaje: string }[] {
+    return [...this.estados].flatMap(([id, e]) => (e.tipo === 'error' ? [{ id, mensaje: e.mensaje }] : []))
   }
 
   suscribir(oyente: Oyente): () => void {

@@ -7,14 +7,14 @@ import { viewerIdConocido } from './viewer-cliente'
  * No cambia nada de lo que ve o hace el alumno: se manda y se olvida. Si falla
  * (sin red, sin la migración 060, límite de frecuencia), no pasa nada.
  */
-export function enviarLatido(assignmentId: number | undefined, questionId: string, evento: 'abre' | 'responde', seleccion?: unknown): void {
+export function enviarLatido(assignmentId: number | undefined, questionId: string, evento: 'abre' | 'responde', seleccion?: unknown, duenio?: string): void {
   if (!assignmentId || typeof fetch !== 'function') return
   try {
     void fetch('/api/student/en-vivo', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      // EQC6.1 · `duenio`: de quién es la pantalla (sin saberlo, no viaja).
-      body: JSON.stringify({ assignmentId, questionId, evento, duenio: viewerIdConocido() ?? undefined, ...(evento === 'responde' ? { seleccion } : {}) }),
+      // EQC6.1 · `duenio`: de quién es la pantalla; el de la tarea y, sin él, el que recuerda la pestaña.
+      body: JSON.stringify({ assignmentId, questionId, evento, duenio: duenio ?? viewerIdConocido() ?? undefined, ...(evento === 'responde' ? { seleccion } : {}) }),
       keepalive: true,
     }).catch(() => undefined)
   } catch {

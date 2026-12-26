@@ -42,6 +42,7 @@ import { useViewerId } from '@/hooks/use-viewer-id'
 import { CODIGO_TAREA_CAMBIADA, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
 import { EstadoDelGuardado } from './estado-del-guardado'
+import { PantallaDeAntes } from './pantalla-de-antes'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
 
 /**
@@ -130,7 +131,8 @@ export function ResultsScreen() {
   // una cola (lib/guardado-pendiente.ts) que lo deja en localStorage hasta el
   // 200, reintenta con espera creciente y al volver la conexión, y manda
   // siempre el mismo `clientAttemptId` para que reintentar no cree dos intentos.
-  const { cola, viewerId } = usePendientesDeGuardado()
+  // EQC6.2: el resultado de una tarea se guarda y se manda a nombre de quien la abrió (lo dijo el servidor).
+  const { cola, viewerId } = usePendientesDeGuardado({ viewerId: config?.duenio })
   // Se genera una sola vez, antes del primer envío, y viaja en cada reintento.
   const [clientAttemptId] = useState(() => idDelIntentoDeLaCorrida(currentQuiz.startedAt))
   const encoladoRef = useRef(false)
@@ -276,7 +278,9 @@ export function ResultsScreen() {
   // librería, que va encima de todo y tapaba el subtítulo.
   const lienzo = useRef<HTMLCanvasElement>(null)
   // EQC1.10: con lo del navegador, para que la corrección que llega después no vuelva a festejar.
-  const festejar = locales.passed && !(Boolean(config?.assignmentId) && locales.sinCalificar > 0)
+  // EQC7.3: si el guardado dice que ahora está otra persona, no hay nada que mostrar ni que festejar.
+  const deOtraPersona = estadoDeGuardado?.tipo === 'de-otra-cuenta'
+  const festejar = !deOtraPersona && locales.passed && !(Boolean(config?.assignmentId) && locales.sinCalificar > 0)
   useEffect(() => {
     // Con movimiento reducido no se crea nada: ni el lienzo de la librería ni el global.
     if (reducirMovimiento) return
@@ -651,6 +655,8 @@ export function ResultsScreen() {
   }
 
   const emotionalInfo = getEmotionalHeader()
+
+  if (deOtraPersona) return <PantallaDeAntes />
 
   // AD1: un diagnóstico no es una nota. El intento ya se guardó arriba; acá sólo se agradece.
   // EQC1.14: si no quedó registrado, no se agradece: sigue a la pantalla que lo dice.

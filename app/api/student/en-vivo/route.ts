@@ -8,6 +8,7 @@ import { seleccionRespondida, seleccionValida } from '@/lib/corregir-servidor'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API } from '@/lib/textos'
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
+import { esPantallaDeQuienPide } from '@/lib/duenio-del-pedido-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +38,7 @@ export async function POST(req: Request) {
   }
 
   // EQC6.1 · Desde la pantalla de otra persona no se anota nada a nombre de quien está ahora.
-  if (typeof cuerpo.duenio === 'string' && cuerpo.duenio !== viewer.id) return NextResponse.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
+  if (!(await esPantallaDeQuienPide(cuerpo.duenio, viewer.id))) return NextResponse.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
 
   if (!latidoPermitido(viewer.id)) return NextResponse.json({ error: ERRORES_API.esperaUnMomentoAntesDeVolver }, { status: 429 })
 

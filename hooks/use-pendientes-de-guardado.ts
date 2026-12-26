@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useReducer, useMemo } from 'react'
-import { ColaDeGuardado, type Entorno } from '@/lib/guardado-pendiente'
+import { ColaDeGuardado, probarPendientesDeOtros, type Entorno } from '@/lib/guardado-pendiente'
 import { useViewerId } from './use-viewer-id'
 
 /**
@@ -58,6 +58,13 @@ export function usePendientesDeGuardado(opciones: { viewerId?: string | null; en
       window.removeEventListener('online', alVolver)
     }
   }, [cola])
+
+  // EQC6.3 · Con quien tiene la sesión ahora, lo que quedó bajo otros ids (ver `probarPendientesDeOtros`).
+  useEffect(() => {
+    if (!idDelServidor) return
+    const { almacen, fetch: pedir } = entorno ?? entornoDelNavegador()
+    void probarPendientesDeOtros(almacen, pedir, idDelServidor)
+  }, [idDelServidor, entorno])
 
   return { cola, viewerId }
 }

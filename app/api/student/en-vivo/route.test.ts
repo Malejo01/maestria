@@ -7,6 +7,8 @@ const { getViewer, abrirTareaParaCorregir, guardarLatido, tieneLa060, latidoPerm
   tieneLa060: vi.fn(),
   latidoPermitido: vi.fn(),
 }))
+const db = vi.hoisted(() => ({ filas: [] as unknown[] }))
+vi.mock('@/lib/db', () => ({ sql: async () => db.filas }))
 vi.mock('@/lib/auth-session', () => ({ getViewer }))
 vi.mock('@/lib/tarea-alumno-server', () => ({ abrirTareaParaCorregir }))
 vi.mock('@/lib/en-vivo-server', () => ({ guardarLatido, tieneLa060, latidoPermitido }))
@@ -106,5 +108,14 @@ describe('EQC6.1 · el latido desde la pantalla de otra persona', () => {
   })
   it('con el dueño de verdad, como siempre', async () => {
     expect((await pedir({ ...abre, duenio: 'ana' })).status).toBe(204)
+  })
+})
+
+describe('EQC6.2 · el latido de quien cambió de id', () => {
+  it('un invitado unido a quien pide se anota a nombre de quien es ahora', async () => {
+    db.filas = [{ uno: 1 }]
+    expect((await pedir({ ...abre, duenio: 'viejo' })).status).toBe(204)
+    db.filas = []
+    expect(guardarLatido.mock.calls[0][0].userId).toBe('ana')
   })
 })

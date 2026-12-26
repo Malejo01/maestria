@@ -35,6 +35,12 @@ import type { Answer, Question, QuizConfig } from '@/lib/types'
  */
 
 /**
+ * EQC6.3 · Bajo qué persona se guarda, se busca y se borra: el dueño de la tarea, dicho por el servidor al abrirla (un
+ * celular, dos alumnos); sin él (práctica, borrador anterior), quien la pestaña cree que es.
+ */
+const duenioDelBorrador = (config: QuizConfig | null | undefined, viewerId: string | null) => config?.duenio ?? viewerId
+
+/**
  * Escribe el borrador después de cada respuesta (y al pasar de pregunta, que
  * es cuando cambia el índice). Nunca en la vista previa del docente.
  */
@@ -44,11 +50,12 @@ export function useGuardarBorrador() {
   const activeView = useAppStore((s) => s.activeView)
 
   useEffect(() => {
-    if (!viewerId || activeView !== 'quiz') return
+    const duenio = duenioDelBorrador(currentQuiz.config, viewerId)
+    if (!duenio || activeView !== 'quiz') return
     const { config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas } = currentQuiz
     if (!config) return
     const borrador = armarBorrador({ config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas }, { ahora: new Date() })
-    if (borrador) guardarBorrador(almacenDelNavegador(), viewerId, borrador)
+    if (borrador) guardarBorrador(almacenDelNavegador(), duenio, borrador)
   }, [viewerId, activeView, currentQuiz])
 }
 
@@ -63,9 +70,10 @@ export function useQuedaGuardado(activo: boolean): boolean {
   const conCuenta = useSession().status === 'authenticated'
   return useMemo(() => {
     const { config } = currentQuiz
-    if (!activo || !viewerId || !config || (!conCuenta && idDeBorrador(config) === 'practica')) return false
+    const duenio = duenioDelBorrador(config, viewerId)
+    if (!activo || !duenio || !config || (!conCuenta && idDeBorrador(config) === 'practica')) return false
     const borrador = armarBorrador({ ...currentQuiz, config }, { ahora: new Date() })
-    return borrador ? guardarBorrador(almacenDelNavegador(), viewerId, borrador) : false
+    return borrador ? guardarBorrador(almacenDelNavegador(), duenio, borrador) : false
   }, [activo, viewerId, currentQuiz, conCuenta])
 }
 
@@ -90,23 +98,24 @@ export function useBorradorParaRetomar(): Borrador | null {
   const currentQuiz = useAppStore((s) => s.currentQuiz)
   const { config, questions, answers, currentIndex, startedAt } = currentQuiz
   const id = idDeBorrador(config)
+  const duenio = duenioDelBorrador(config, viewerId)
   const recienEmpezado = currentIndex === 0 && answers.length === 0
 
   // Se lee del almacén al arrancar el cuestionario (cambia `startedAt`) o
   // cuando se sabe quién mira; no en cada render.
   const revision = useMemo(() => {
     void startedAt // sólo marca un arranque nuevo del mismo cuestionario: no se lee, pero tiene que volver a evaluar
-    if (!viewerId || !id || esPractica(id)) return null
-    const guardado = cargarBorrador(almacenDelNavegador(), viewerId, id)
+    if (!duenio || !id || esPractica(id)) return null
+    const guardado = cargarBorrador(almacenDelNavegador(), duenio, id)
     if (!guardado) return null
     const evaluacion = evaluarBorrador(guardado, { ahora: new Date(), preguntasActuales: questions })
     return evaluacion.valido ? { borrador: guardado, descartar: false } : { borrador: null, descartar: true }
-  }, [viewerId, id, startedAt, questions])
+  }, [duenio, id, startedAt, questions])
 
   // Uno que ya no sirve (viejo, preguntas editadas, tarea vencida) se borra.
   useEffect(() => {
-    if (revision?.descartar && viewerId && id) descartarBorrador(almacenDelNavegador(), viewerId, id)
-  }, [revision, viewerId, id])
+    if (revision?.descartar && duenio && id) descartarBorrador(almacenDelNavegador(), duenio, id)
+  }, [revision, duenio, id])
 
   // Si ya respondió algo (empezó de nuevo, o siguió), el aviso no va más.
   return recienEmpezado ? (revision?.borrador ?? null) : null
@@ -129,7 +138,8 @@ export function useRetomar() {
 export function useDescartarBorrador() {
   const viewerId = useViewerId()
   return (borrador: Borrador) => {
-    if (viewerId) descartarBorrador(almacenDelNavegador(), viewerId, borrador.id)
+    const duenio = duenioDelBorrador(borrador.config, viewerId)
+    if (duenio) descartarBorrador(almacenDelNavegador(), duenio, borrador.id)
   }
 }
 

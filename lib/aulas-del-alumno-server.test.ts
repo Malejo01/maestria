@@ -23,7 +23,7 @@ beforeEach(() => vi.mocked(sql).mockReset())
 describe('AM8 · las aulas del alumno, leídas en el servidor', () => {
   it('sin aulas devuelve la lista vacía y quién mira (CD1)', async () => {
     vi.mocked(sql).mockResolvedValueOnce([] as never)
-    expect(await aulasDelAlumno(alumno)).toEqual({ classrooms: [], viewer: { isGuest: alumno.isGuest, displayName: alumno.displayName } })
+    expect(await aulasDelAlumno(alumno)).toEqual({ classrooms: [], viewer: { id: alumno.id, isGuest: alumno.isGuest, displayName: alumno.displayName } })
   })
 
   it('una tarea que es sólo de otro alumno no la ve; las del grupo y las suyas, sí', async () => {

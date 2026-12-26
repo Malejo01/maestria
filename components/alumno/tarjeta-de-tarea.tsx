@@ -113,6 +113,8 @@ export function TarjetaDeTarea({
   const empezada = disponible && respondidas !== null
   // EQC1.5 · Lo que todavía no abrió no tiene intentos que contar; con lo empezado, «sin empezar» sería falso.
   const sinIntentosQueContar = assignment.state === 'programada' || (empezada && assignment.maxAttempts === null && assignment.attemptsUsed === 0)
+  // EQC7.3 · De un diagnóstico ya rendido alcanza con «Ya lo rendiste» (abajo).
+  const yaRendido = esDiagnostico && assignment.state === 'sin_intentos' && assignment.attemptsUsed > 0
   return (
     <li
       id={ancla}
@@ -127,7 +129,7 @@ export function TarjetaDeTarea({
         <p className="nota mt-1 text-texto-suave">
           {[
             assignment.questionCount > 0 ? tamanoDeTarea(assignment.questionCount) : null,
-            vencida ? T.seCerro(formatDay(assignment.dueAt!)) : disponible ? null : ASSIGNMENT_STATE_LABEL[assignment.state],
+            vencida ? T.seCerro(formatDay(assignment.dueAt!)) : disponible || yaRendido ? null : ASSIGNMENT_STATE_LABEL[assignment.state],
             assignment.opensAt && assignment.state === 'programada' ? T.desde(formatDate(assignment.opensAt)) : null,
             empezada ? T.respondidas(respondidas, assignment.questionCount) : null,
             // Cerrada, como la vencida: lo ya hecho sí; «Te quedan…» prometería algo que no se puede.
@@ -135,7 +137,7 @@ export function TarjetaDeTarea({
               ? assignment.attemptsUsed > 0
                 ? T.hechaAntesDeCerrar(assignment.attemptsUsed)
                 : null
-              : sinIntentosQueContar
+              : sinIntentosQueContar || yaRendido
                 ? null
                 : T.intentos(assignment.attemptsUsed, assignment.maxAttempts),
             assignment.bestScore !== null && !esDiagnostico
