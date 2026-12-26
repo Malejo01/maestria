@@ -3,8 +3,11 @@ import type { Viewer } from '@/lib/auth-session'
 import { assignmentState } from '@/lib/classrooms'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { pendientesDeFila } from '@/lib/nota-parcial'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { abiertosDeLaColumna, abiertosVivos, filtrarUnidades } from '@/lib/practica-temas'
+
+const modalidadDe = (valor: unknown): 'curso' | 'particular' | null => (valor === 'curso' || valor === 'particular' ? valor : null)
 
 /**
  * Las aulas de un alumno, con el temario y las tareas en el estado que le
@@ -13,7 +16,7 @@ import { abiertosDeLaColumna, abiertosVivos, filtrarUnidades } from '@/lib/pract
  * Lanza si la base falla: quien llama decide qué hacer.
  */
 export async function aulasDelAlumno(viewer: Viewer) {
-  const classroomRows = (await sql`
+  const filas = (await sql`
     SELECT c.id,
            c.name,
            c.status,
@@ -30,18 +33,27 @@ export async function aulasDelAlumno(viewer: Viewer) {
            p.pedagogy_profile,
            COALESCE(t.name, 'Docente') AS teacher_name,
            -- EQB33.3: sin la 050 la columna no está y da NULL («grupo», como siempre).
-           to_jsonb(t) ->> 'modalidad' AS teacher_modalidad
+           to_jsonb(t) ->> 'modalidad' AS teacher_modalidad,
+           -- EQB40.3: con las quitadas, para poder decirle que la sacaron sin otra consulta.
+           m.status AS member_status
     FROM classroom_members m
     JOIN classrooms c ON c.id = m.classroom_id
     JOIN teacher_programs p ON p.id = c.teacher_program_id
     JOIN users t ON t.id = c.teacher_id
-    WHERE m.user_id = ${viewer.id} AND m.status = 'active'
+    WHERE m.user_id = ${viewer.id} AND m.status IN ('active', 'removed')
     ORDER BY m.joined_at DESC
   `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
+  // De acá en adelante, solo los grupos en los que sigue: de los otros no se lee ni se muestra nada.
+  const classroomRows = filas.filter((row) => row.member_status !== 'removed')
 
   if (classroomRows.length === 0) {
     // CD1: sin grupos también se dice quién mira: el vacío de «Mis tareas» ofrece el plan propio solo a una cuenta.
-    return { classrooms: [], viewer: { isGuest: viewer.isGuest, displayName: viewer.displayName } }
+    const quitada = filas[0]
+    return {
+      classrooms: [],
+      viewer: { isGuest: viewer.isGuest, displayName: viewer.displayName },
+      ...(quitada ? { sacada: { modalidad: modalidadDe(quitada.teacher_modalidad) } } : {}),
+    }
   }
 
   const classroomIds = classroomRows.map((row) => Number(row.id))
@@ -69,6 +81,8 @@ export async function aulasDelAlumno(viewer: Viewer) {
            MAX(att.score) FILTER (WHERE att.total_questions > COALESCE(att.ungraded_answers, 0)) AS best_score,
            BOOL_AND(att.total_questions <= COALESCE(att.ungraded_answers, 0)) FILTER (WHERE att.id IS NOT NULL) AS sin_nada_calificado,
            COALESCE(SUM(att.ungraded_answers), 0)::int AS por_corregir,
+           MAX(att.score) FILTER (WHERE COALESCE(att.ungraded_answers, 0) = 0) AS mejor_completo,
+           MAX((att.correct_answers + att.ungraded_answers) * 10.0 / NULLIF(att.total_questions, 0)) FILTER (WHERE att.ungraded_answers > 0) AS tope_pendiente,
            -- AU6c: el último intento DE ESTE alumno (el join ya filtra por viewer): «Ver cómo me fue».
            (ARRAY_AGG(att.id ORDER BY att.completed_at DESC NULLS LAST, att.id DESC) FILTER (WHERE att.id IS NOT NULL))[1] AS ultimo_intento_id
     FROM classroom_assignments a
@@ -110,7 +124,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
           bestScore: assignment.tipo === 'diagnostico' || assignment.best_score === null ? null : Number(assignment.best_score),
           ...(assignment.tipo !== 'diagnostico' && assignment.sin_nada_calificado ? { sinCalificar: true } : {}),
           // EQB39.2: con una nota a la vista y algo sin corregir, es «por ahora».
-          ...(assignment.tipo !== 'diagnostico' && assignment.best_score !== null && Number(assignment.por_corregir) > 0 ? { porCorregir: Number(assignment.por_corregir) } : {}),
+          ...(assignment.tipo !== 'diagnostico' && assignment.best_score !== null && pendientesDeFila({ ...assignment, sin_calificar: assignment.por_corregir }) > 0 ? { porCorregir: Number(assignment.por_corregir) } : {}),
           // AU6c: un diagnóstico no devuelve cómo le fue al alumno (AO2): sin intento para abrir.
           ultimoIntentoId: assignment.tipo === 'diagnostico' || assignment.ultimo_intento_id == null ? null : String(assignment.ultimo_intento_id),
           state: assignmentState(window, Number(assignment.attempts_used ?? 0), now, row.status),
@@ -122,7 +136,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
       name: row.name,
       status: row.status,
       teacherName: row.teacher_name,
-      ...(row.teacher_modalidad === 'curso' ? { modalidadDocente: 'curso' as const } : {}),
+      ...(modalidadDe(row.teacher_modalidad) ? { modalidadDocente: modalidadDe(row.teacher_modalidad)! } : {}),
       subjectName: row.subject_name,
       nivel: row.nivel,
       grado: row.grado,

@@ -102,3 +102,40 @@ describe('EQB39.2 · la tarea con algo pendiente', () => {
     expect(tareas.map((a) => a.porCorregir)).toEqual([2, undefined, undefined, undefined])
   })
 })
+
+describe('EQB40.1 · con un intento completo que no se puede superar, la tarjeta no dice que falta', () => {
+  it('solo cuando lo pendiente puede cambiar la mejor nota', async () => {
+    vi.mocked(sql)
+      .mockResolvedValueOnce([aula] as never)
+      .mockResolvedValueOnce([
+        tarea({ id: 10, por_corregir: 2, mejor_completo: '10.00', tope_pendiente: '10' }),
+        tarea({ id: 11, por_corregir: 2, mejor_completo: '6.00', tope_pendiente: '8' }),
+      ] as never)
+    const r = await aulasDelAlumno(alumno)
+    expect((r.classrooms[0] as { assignments: { porCorregir?: number }[] }).assignments.map((a) => a.porCorregir)).toEqual([undefined, 2])
+  })
+})
+
+describe('EQB40.3 · quién la sacó y en qué modalidad da clases', () => {
+  const sacada = { ...aula, member_status: 'removed', teacher_modalidad: 'curso' }
+
+  it('sin ningún grupo activo y con uno del que la sacaron: lo dice, sin leer sus tareas', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([sacada] as never)
+    expect(await aulasDelAlumno(alumno)).toEqual({ classrooms: [], viewer: { isGuest: false, displayName: 'Ana' }, sacada: { modalidad: 'curso' } })
+    expect(vi.mocked(sql)).toHaveBeenCalledTimes(1)
+  })
+
+  it('con otro grupo activo, del que la sacaron no aparece ni se menciona', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([{ ...sacada, id: 2 }, { ...aula, member_status: 'active' }] as never).mockResolvedValueOnce([] as never)
+    const r = await aulasDelAlumno(alumno)
+    expect(r.classrooms.map((c) => (c as { id: number }).id)).toEqual([1])
+    expect(r).not.toHaveProperty('sacada')
+    // Las tareas se piden solo de los grupos en los que sigue.
+    expect(vi.mocked(sql).mock.calls[1]).toContainEqual([1])
+  })
+
+  it('la modalidad particular también viaja', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([{ ...aula, teacher_modalidad: 'particular' }] as never).mockResolvedValueOnce([] as never)
+    expect((await aulasDelAlumno(alumno)).classrooms[0]).toMatchObject({ modalidadDocente: 'particular' })
+  })
+})

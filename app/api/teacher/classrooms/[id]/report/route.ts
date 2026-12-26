@@ -5,7 +5,7 @@ import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { cantidadDeDestinatarios, destinatarioDeFila, esDelGrupo, esDeVarios } from '@/lib/destinatario'
 import { conDestinatarios, tareasConLista } from '@/lib/destinatarios-server'
-import { armarOrigen, UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
+import { armarOrigen, UMBRAL_TEMA_FLOJO_DEL_GRUPO, MIN_ANSWERS_FOR_TOPIC_SIGNAL } from '@/lib/origen-del-tema'
 import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
 import { ERRORES_API } from '@/lib/textos'
@@ -49,8 +49,6 @@ type FilaDeTarea = {
   solo_user_id: string | null
   solo_invitacion_id: string | null
 }
-
-const MIN_ANSWERS_FOR_TOPIC_SIGNAL = 3
 
 /** Below this accuracy a topic is reported as "flojo". */
 const WEAK_TOPIC_THRESHOLD = UMBRAL_TEMA_FLOJO_DEL_GRUPO
@@ -273,7 +271,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         SELECT x.user_id, x.assignment_id, MAX(x.score) FILTER (WHERE x.total_questions > COALESCE(x.ungraded_answers, 0)) AS mejor,
                COUNT(*) FILTER (WHERE x.passed)::int AS aprobados,
                COUNT(*)::int AS intentos, MAX(x.completed_at) AS ultimo,
-               COALESCE(SUM(x.ungraded_answers), 0)::int AS sin_calificar
+               COALESCE(SUM(x.ungraded_answers), 0)::int AS sin_calificar,
+               -- EQB40.1: para saber si eso pendiente todavía puede cambiar la nota (lib/nota-parcial.ts).
+               MAX(x.score) FILTER (WHERE COALESCE(x.ungraded_answers, 0) = 0) AS mejor_completo,
+               MAX((x.correct_answers + x.ungraded_answers) * 10.0 / NULLIF(x.total_questions, 0)) FILTER (WHERE x.ungraded_answers > 0) AS tope_pendiente
         FROM quiz_attempts x
         WHERE x.classroom_id = ${classroomId}
           AND x.assignment_id IS NOT NULL
@@ -422,6 +423,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       // EQB27.3: la planilla los lista junto a los que ya entraron.
       invitados: invitados.map(({ id, nombre }) => ({ id, nombre })),
       assignments: asignaciones.map((row) => {
+        // EQB40.1: lo que falta corregir de la tarea, entre sus miembros activos (es lo que mueve su promedio).
+        const porCorregirDeLaTarea = students.reduce((n, userId) => n + (porCorregir.get(userId)?.[String(row.id)] ?? 0), 0)
         const submitted = Number(row.submitted_count)
         const destinatario = destinatarioDeFila(row)
         const individual = !esDelGrupo(destinatario) && !esDeVarios(destinatario)
@@ -446,6 +449,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             ? 0
             : Math.max(0, cantidadDeDestinatarios(destinatario, students) + (esDelGrupo(destinatario) ? invitados.length : 0) - submitted),
           sinDestinatariosActivos,
+          ...(porCorregirDeLaTarea > 0 ? { porCorregir: porCorregirDeLaTarea } : {}),
           individual,
           // AD3a: para varios alumnos elegidos (no es «individual»: no tiene un solo destinatario).
           deVarios: esDeVarios(destinatario),

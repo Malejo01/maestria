@@ -159,3 +159,6 @@ export function agruparPorPregunta<T extends { consigna: string; tarea: string; 
   }
   return [...grupos.values()]
 }
+
+/** EQB40.2 · El 404 de revisar la corta de quien ya no está en el grupo: la pantalla saca la tarjeta. */
+export const CODIGO_ALUMNO_QUITADO = 'alumno_quitado'

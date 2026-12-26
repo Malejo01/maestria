@@ -15,7 +15,8 @@ import { formatDateTime, formatPercent, formatScore } from '@/components/classro
 import { pedirJson } from '@/lib/pedir-json'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { FALTA_CORREGIR, CONFIRMAR, IMPORTAR_ALUMNOS, MIS_ALUMNOS, NOTA_PARCIAL, PAGINA_DEL_GRUPO, PRACTICA_EXTRA, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { MIN_ANSWERS_FOR_TOPIC_SIGNAL } from '@/lib/origen-del-tema'
+import { FALTA_CORREGIR, CONFIRMAR, IMPORTAR_ALUMNOS, MIS_ALUMNOS, NOTA_PARCIAL, NOTA_PARCIAL_EN_DETALLE, PAGINA_DEL_GRUPO, PRACTICA_EXTRA, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { TraerAlumnos } from '@/components/docente/grupo/traer-alumnos'
 import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import { AccionesDelLink } from '@/components/docente/acciones-del-link'
@@ -510,6 +511,7 @@ export function PlanillaDelGrupo({
 
       {sueltas.length > 0 && <p className="nota text-texto-suave">{T.sueltasEnPantalla}</p>}
       <p className="nota text-texto-suave">{T.pie}</p>
+      <p className="nota text-texto-suave">{NOTA_PARCIAL_EN_DETALLE.minimoDeTemaFlojo(MIN_ANSWERS_FOR_TOPIC_SIGNAL)}</p>
 
       <Dialog open={porQuitar !== null} onOpenChange={(abre) => !abre && setPorQuitar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">

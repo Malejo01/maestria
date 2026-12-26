@@ -92,3 +92,11 @@ describe('practicasPersonalesFiltradas · las prácticas de «Me preparo solo» 
     expect(practicasPersonalesFiltradas(personales, 'Física', 'practico')).toBe(0)
   })
 })
+
+describe('EQB40.1b · la nota de tareas del resumen puede ser parcial', () => {
+  const mejor = (subject: string, porCorregir?: number) => ({ subject, mode: 'practico' as const, correct: 3, graded: 3, porCorregir })
+  it('suma lo pendiente de las tareas que entran en el filtro', () => {
+    expect(computeHistoryStats([], [], 'Lengua', 'all', [mejor('Lengua', 2), mejor('Lengua'), mejor('Otra', 5)]).porCorregir).toBe(2)
+    expect(computeHistoryStats([], [], 'Lengua', 'all', [mejor('Lengua')])).not.toHaveProperty('porCorregir')
+  })
+})

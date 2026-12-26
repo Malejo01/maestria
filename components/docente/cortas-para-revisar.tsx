@@ -6,7 +6,7 @@ import { ChevronDown } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
-import { LARGO_NOTA, agruparPorPregunta, confirmablesDelGrupo, esperaRevision, valoracionDeLaIa, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
+import { CODIGO_ALUMNO_QUITADO, LARGO_NOTA, agruparPorPregunta, confirmablesDelGrupo, esperaRevision, valoracionDeLaIa, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
@@ -38,10 +38,12 @@ function QueDijoLaIa({ corta }: { corta: CortaParaRevisar }) {
 }
 
 type AlGuardar = (c: CortaParaRevisar, v: Valoracion, nota: string | null, mensaje: string) => void
+/** EQB40.2 · La respuesta es de alguien que ya no está: su tarjeta sale de la lista (`enElLote`: sin mover el foco todavía). */
+type AlQuitar = (c: CortaParaRevisar, mensaje: string, enElLote?: boolean) => void
 /** CP3 · Una respuesta del lote que volvió bien (`nota` es la del intento recalculado). */
 type AlConfirmarVarias = (r: { corta: CortaParaRevisar; valoracion: Valoracion; nota: number; ultima: boolean; total: number }) => void
 
-function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef, bloqueada = false }: { corta: CortaParaRevisar; alGuardar: AlGuardar; alCambiar: () => void; tarjetaRef: (el: HTMLElement | null) => void; bloqueada?: boolean }) {
+function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, bloqueada = false }: { corta: CortaParaRevisar; alGuardar: AlGuardar; alQuitar: AlQuitar; alCambiar: () => void; tarjetaRef: (el: HTMLElement | null) => void; bloqueada?: boolean }) {
   const [valoracion, setValoracion] = useState<Valoracion | null>(() => valoracionInicial(corta))
   const [nota, setNota] = useState(corta.marca?.nota ?? '')
   const [guardando, setGuardando] = useState(false)
@@ -63,7 +65,11 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef, bloqueada = f
       body: JSON.stringify({ respuestaId: corta.respuestaId, valoracion: v, nota }),
     })
     setGuardando(false)
-    if ('error' in r) return setError(T.noSePudo)
+    if ('error' in r) {
+      if (r.codigo !== CODIGO_ALUMNO_QUITADO) return setError(T.noSePudo)
+      avisarQueCambioLoPendiente()
+      return alQuitar(corta, r.error)
+    }
     // CE7a · La pestaña «Corregir respuestas (N)» vuelve a contar.
     avisarQueCambioLoPendiente()
     alGuardar(corta, v, nota.trim() || null, T.guardada(corta.alumno, notaEnPantalla(r.data.nota)))
@@ -162,7 +168,7 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef, bloqueada = f
 }
 
 /** Una sección por pregunta: la pregunta una vez, y debajo la respuesta de cada alumno. */
-function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmarVarias, enBloque = false, enLote = false, alEmpezarLote, alTerminarLote }: { grupo: ReturnType<typeof agruparPorPregunta<CortaParaRevisar>>[number]; alGuardar: AlGuardar; alCambiar: () => void; referenciar: (id: number) => (el: HTMLElement | null) => void; alConfirmarVarias?: AlConfirmarVarias; enBloque?: boolean; enLote?: boolean; alEmpezarLote?: () => void; alTerminarLote?: () => void }) {
+function GrupoDePregunta({ grupo, alGuardar, alQuitar, alTerminarConQuitadas, alCambiar, referenciar, alConfirmarVarias, enBloque = false, enLote = false, alEmpezarLote, alTerminarLote }: { grupo: ReturnType<typeof agruparPorPregunta<CortaParaRevisar>>[number]; alGuardar: AlGuardar; alQuitar: AlQuitar; alTerminarConQuitadas?: (confirmadas: number) => void; alCambiar: () => void; referenciar: (id: number) => (el: HTMLElement | null) => void; alConfirmarVarias?: AlConfirmarVarias; enBloque?: boolean; enLote?: boolean; alEmpezarLote?: () => void; alTerminarLote?: () => void }) {
   const idDelTitulo = useId()
   const [tocadas, setTocadas] = useState<ReadonlySet<number>>(new Set())
   const [dialogo, setDialogo] = useState(false)
@@ -195,6 +201,7 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
     setAviso('')
     const lote = items
     let hechas = 0
+    let quitadas = 0
     loteEnCurso.current = true
     alEmpezarLote?.()
     // El botón se deshabilita: el foco va al aviso de estado, que sigue visible.
@@ -209,6 +216,12 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ respuestaId: respuesta.respuestaId, valoracion, nota: '' }),
       })
+      // EQB40.2: la de quien ya no está sale de la lista y el lote sigue.
+      if ('error' in r && r.codigo === CODIGO_ALUMNO_QUITADO) {
+        quitadas += 1
+        alQuitar(respuesta, r.error, true)
+        continue
+      }
       if ('error' in r) {
         // Se corta en el primer error: las otras siguen para revisar.
         setProgreso(null)
@@ -226,8 +239,9 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
     setProgreso(null)
     loteEnCurso.current = false
     alTerminarLote?.()
+    if (quitadas > 0) alTerminarConQuitadas?.(hechas)
     // La pestaña «Corregir respuestas (N)» se vuelve a contar una sola vez.
-    if (hechas > 0) avisarQueCambioLoPendiente()
+    if (hechas + quitadas > 0) avisarQueCambioLoPendiente()
   }
 
   return (
@@ -276,7 +290,7 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
         }}
       />}
       {grupo.respuestas.map((c) => (
-        <TarjetaDeCorta key={c.respuestaId} corta={c} alGuardar={alGuardar} alCambiar={() => (enBloque ? marcarTocada(c.respuestaId) : alCambiar())} tarjetaRef={referenciar(c.respuestaId)} bloqueada={enLote} />
+        <TarjetaDeCorta key={c.respuestaId} corta={c} alGuardar={alGuardar} alQuitar={alQuitar} alCambiar={() => (enBloque ? marcarTocada(c.respuestaId) : alCambiar())} tarjetaRef={referenciar(c.respuestaId)} bloqueada={enLote} />
       ))}
     </section>
   )
@@ -309,7 +323,10 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
     if (id === null) return avisoRef.current?.focus()
     const tarjeta = tarjetas.current.get(id)
     const destino = tarjeta?.querySelector<HTMLElement>('[data-de-acuerdo-con-la-ia]:not([disabled])') ?? tarjeta?.querySelector<HTMLElement>('[data-guardar-revision]')
-    ;(destino ?? avisoRef.current)?.focus()
+    if (!destino) return avisoRef.current?.focus()
+    destino.focus()
+    // EQB40.3 · Al medio de la pantalla: el aviso «Listo», pegado arriba, no lo tapa. Sin animación.
+    destino.scrollIntoView?.({ block: 'center' })
   }, [cortas])
 
   const referenciar = (id: number) => (el: HTMLElement | null) => {
@@ -335,6 +352,33 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   }
   const alCambiar = () => setAviso('')
 
+  // EQB40.2 · La que sale porque su alumno ya no está: se dice arriba y el foco pasa a la siguiente pendiente.
+  const mensajeDeQuitada = useRef('')
+  const alQuitar: AlQuitar = (corta, mensaje, enElLote = false) => {
+    if (enElLote) mensajeDeQuitada.current = mensaje
+    else {
+      const orden = gruposPendientes.flatMap((g) => g.respuestas)
+      const k = orden.findIndex((c) => c.respuestaId === corta.respuestaId)
+      const vecina = k < 0 ? undefined : (orden[k + 1] ?? orden[k - 1])
+      foco.current = { id: vecina ? vecina.respuestaId : null }
+    }
+    setAviso(mensaje)
+    setCortas((prev) => prev.filter((c) => c.respuestaId !== corta.respuestaId))
+  }
+  /** EQB40.2b · Cada lote empieza limpio: si el anterior se cortó, lo suyo no se arrastra. */
+  const alEmpezarLote = () => {
+    mensajeDeQuitada.current = ''
+    delLote.current.clear()
+    setEnLote(true)
+  }
+  // EQB40.2b · Si la quitada fue la última, no hubo `ultima`: cuántas se confirmaron se dice acá, junto con eso.
+  const alTerminarConQuitadas = (confirmadas: number) => {
+    if (confirmadas > 0) setAviso(`${T.confirmadasTodas(confirmadas)} ${mensajeDeQuitada.current}`)
+    mensajeDeQuitada.current = ''
+    delLote.current.clear()
+    avisoRef.current?.focus()
+  }
+
   // CP3 · Las ya confirmadas del lote en curso: el foco final no puede caer en una que ya se fue a «Ya revisadas».
   const delLote = useRef(new Set<number>())
   const alConfirmarVarias: AlConfirmarVarias = ({ corta, valoracion, ultima, total }) => {
@@ -344,7 +388,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
       const siguiente = actuales.flatMap((g) => g.respuestas).find((c) => !delLote.current.has(c.respuestaId))
       foco.current = { id: siguiente ? siguiente.respuestaId : null }
       delLote.current.clear()
-      setAviso(T.confirmadasTodas(total))
+      setAviso(`${T.confirmadasTodas(total)} ${mensajeDeQuitada.current}`.trim())
     }
     setCortas((prev) =>
       prev.map((c) =>
@@ -377,7 +421,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
         <>
           {pendientes.length === 0 && <p className="cuerpo-s text-texto-suave">{T.sinPendientes}</p>}
           {gruposPendientes.map((g) => (
-            <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alCambiar={alCambiar} referenciar={referenciar} alConfirmarVarias={alConfirmarVarias} enBloque enLote={enLote} alEmpezarLote={() => setEnLote(true)} alTerminarLote={() => setEnLote(false)} />
+            <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alQuitar={alQuitar} alTerminarConQuitadas={alTerminarConQuitadas} alCambiar={alCambiar} referenciar={referenciar} alConfirmarVarias={alConfirmarVarias} enBloque enLote={enLote} alEmpezarLote={alEmpezarLote} alTerminarLote={() => setEnLote(false)} />
           ))}
           {revisadas.length > 0 && (
             <details className="group rounded-md border border-borde bg-superficie-tarjeta p-3" data-ya-revisadas="">
@@ -387,7 +431,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
               </summary>
               <div className="mt-3 flex flex-col gap-6">
                 {gruposRevisadas.map((g) => (
-                  <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alCambiar={alCambiar} referenciar={referenciar} enLote={enLote} />
+                  <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alQuitar={alQuitar} alCambiar={alCambiar} referenciar={referenciar} enLote={enLote} />
                 ))}
               </div>
             </details>

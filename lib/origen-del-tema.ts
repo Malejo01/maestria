@@ -20,6 +20,9 @@ export interface OrigenDelTema {
 /** Hasta cuántos días se listan; con más, se dice primera y última. */
 export const FECHAS_EN_LISTA = 3
 
+/** Con menos respuestas que estas no se dice que un tema es flojo. */
+export const MIN_ANSWERS_FOR_TOPIC_SIGNAL = 3
+
 /** Umbral del grupo: por debajo, el tema es «flojo» (el mismo que usa el reporte del grupo). */
 export const UMBRAL_TEMA_FLOJO_DEL_GRUPO = 0.6
 

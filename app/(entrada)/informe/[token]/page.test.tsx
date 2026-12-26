@@ -59,3 +59,15 @@ describe('EQB39.3 · «practicó» es solo para las prácticas', () => {
     expect(html).not.toContain('Hizo 1 tarea.')
   })
 })
+
+describe('EQB40.1b · la nota de tareas parcial en el informe a la familia', () => {
+  const texto = async (extra: Record<string, unknown>) => (await dibujar(extra)).replaceAll('<!-- -->', '')
+
+  it('lo dice con palabras para la familia', async () => {
+    expect(await texto({ tareas: 1, notaDeTareas: 10, respuestasPorCorregir: 2 })).toContain('La nota puede cambiar: falta que su docente corrija 2 respuestas.')
+    expect(await texto({ tareas: 1, notaDeTareas: 10, respuestasPorCorregir: 1 })).toContain('falta que su docente corrija 1 respuesta.')
+  })
+  it('completa, no dice nada', async () => {
+    expect(await texto({ tareas: 1, notaDeTareas: 10 })).not.toContain('puede cambiar')
+  })
+})

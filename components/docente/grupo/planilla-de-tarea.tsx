@@ -15,7 +15,7 @@ import { mensajeComoLeFue, mensajeRecordatorio } from '@/lib/mensajes-whatsapp'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { cuantasPorFiltro, filasVisibles, type Columna, type Direccion, type EstadoDePlanilla, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL, NOTA_PARCIAL_EN_DETALLE, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import { AccionesDeFila } from './acciones-de-fila'
@@ -88,6 +88,8 @@ export interface AlumnoEnTarea {
   temasFlojos?: string[]
   /** EQB39.2 · Respuestas sin corregir en sus intentos: la nota es parcial. */
   porCorregir?: number
+  /** EQB40.1b · Lo pendiente que puede mover su promedio. */
+  porCorregirDelPromedio?: number
   /** EQB3.2 · Hecha, empezó (adentro sin entregar) o sin empezar; sin el dato (ruta vieja), se deduce de los intentos. */
   estado?: 'hecha' | 'empezo' | 'sin_empezar'
   respondidas?: number | null
@@ -243,8 +245,9 @@ export function PlanillaDeTarea({
     const seguro = titulo.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()
     // EQB39.2 · La columna va al final y solo si alguna nota es parcial.
     const conPendientes = visibles.some(({ alumno }) => (alumno.porCorregir ?? 0) > 0)
+    const conPromedioParcial = visibles.some(({ alumno }) => (alumno.porCorregirDelPromedio ?? 0) > 0)
     descargarCsv(`tarea-${seguro}.csv`, [
-      [...T.columnas, ...(conPendientes ? [NOTA_PARCIAL.columnaCsv] : [])],
+      [...T.columnas, ...(conPendientes ? [NOTA_PARCIAL.columnaCsv] : []), ...(conPromedioParcial ? [NOTA_PARCIAL_EN_DETALLE.columnaDelPromedio] : [])],
       ...visibles.map(({ alumno }) => [
         alumno.nombre,
         String(alumno.intentos),
@@ -253,6 +256,7 @@ export function PlanillaDeTarea({
         alumno.ultimo ? formatDateTime(alumno.ultimo) : '',
         textoDeEstado(alumno, estadoDisponible),
         ...(conPendientes ? [alumno.porCorregir ? String(alumno.porCorregir) : ''] : []),
+        ...(conPromedioParcial ? [alumno.porCorregirDelPromedio ? String(alumno.porCorregirDelPromedio) : ''] : []),
       ]),
     ])
   }
@@ -304,7 +308,7 @@ export function PlanillaDeTarea({
             <p className="cuerpo-s font-semibold text-texto" data-faltan-resumen="">
               {estadoDisponible
                 ? T.faltanResumen(faltan, cuantas.empezaron, cuantas.sinEmpezar, invitados.length)
-                : invitados.length > 0 ? T.faltanResumen(faltan, 0, 0, invitados.length) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
+                : invitados.length > 0 ? NOTA_PARCIAL_EN_DETALLE.faltanSinEstado(faltan, faltan - invitados.length, invitados.length) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
             </p>
           )}
           {invitados.length > 0 && <p className="nota text-texto-suave">{T.invitadosFueraDeLaTabla(invitados.length)}</p>}

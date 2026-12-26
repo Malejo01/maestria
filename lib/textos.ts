@@ -9166,3 +9166,45 @@ export const NOTA_PARCIAL = {
   resumen: (bien: number, calificadas: number, n: number) => `Por ahora: ${bien} de ${calificadas} bien en lo corregido; ${faltan(n)} que corrige tu docente`,
   encabezado: { insignia: 'Entregada', titulo: 'Tarea entregada', subtitulo: 'La nota puede cambiar cuando tu docente corrija lo que falta.' },
 } as const
+
+/** EQB40.1 · Lo que acompaña a la nota parcial en la hoja, el desglose de «Quién falta» y los temas flojos. */
+export const NOTA_PARCIAL_EN_DETALLE = {
+  enLaHoja: (nota: string, n: number) => `${nota} (${NOTA_PARCIAL.porCorregir(n)})`,
+  /** Sin saber quién empezó: los dos grupos suman el total. */
+  faltanSinEstado: (total: number, sinHacer: number, sinEntrar: number) =>
+    `Quién falta (${total}): ${[
+      sinHacer > 0 ? `${sinHacer} no la ${sinHacer === 1 ? 'hizo' : 'hicieron'}` : null,
+      `${sinEntrar} ${sinEntrar === 1 ? 'todavía no entró' : 'todavía no entraron'}`,
+    ].filter(Boolean).join(' y ')}`,
+  minimoDeTemaFlojo: (minimo: number) => `Un tema aparece como flojo con ${contar(minimo, 'respuesta', 'respuestas')} o más.`,
+  /** EQB40.1b · CSV de «Quién hizo». */
+  columnaDelPromedio: 'Por corregir en el promedio',
+  /** EQB40.1b · Informe a la familia. */
+  paraLaFamilia: (n: number) => `La nota puede cambiar: falta que su docente corrija ${n === 1 ? '1 respuesta' : `${n} respuestas`}.`,
+} as const
+
+/** EQB40.2 · Se quiso revisar la corta de alguien que la docente sacó del grupo. */
+export const CORTA_DE_QUIEN_SE_FUE = {
+  grupo: (v: Vocabulario) => v('Este alumno ya no está en el grupo.'),
+  particular: 'Este alumno ya no está.',
+} as const
+
+/** EQB40.3 · «Esta semana»: el link del curso cuando entregaron todos. */
+export const ESTA_SEMANA_SIN_FALTANTES = { verQuien: 'Ver quién la hizo' } as const
+
+/** EQB40.3 · «Mis tareas» del alumno, según cómo da clases su docente. */
+export const MIS_TAREAS_SEGUN_DOCENTE = {
+  practicarElTemario: {
+    curso: 'Cuando te mande una, aparece acá con la fecha. Mientras tanto podés practicar el temario de tu curso.',
+    particular: 'Cuando te mande una, aparece acá con la fecha. Mientras tanto podés practicar el temario de tu materia.',
+  },
+  /** Ya no está en ninguno porque su docente la quitó. */
+  sacada: {
+    curso: 'Tu docente te sacó del curso',
+    particular: 'Tu docente te sacó de la materia',
+    grupo: 'Tu docente te sacó del grupo',
+    detalle: 'Lo que hiciste quedó guardado. Si creés que es un error, hablale a tu docente.',
+  },
+  /** Sin ningún grupo no hay «otro»: el cuadro del código dice solo eso. */
+  sumarmeSinNada: { etiqueta: 'Sumarme con un código', boton: 'Entrar' },
+} as const
