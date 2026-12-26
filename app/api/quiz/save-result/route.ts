@@ -25,8 +25,70 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { resultadoDelClienteValido, CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import type { CorreccionDelServidor } from '@/lib/types'
 
+/** Cómo quedó una respuesta, o cómo la mandó el navegador. */
+type Quedo = CorreccionDelServidor['preguntas'][string]
+
+/**
+ * EQC1.10 · Las cifras guardadas y cada respuesta que quedó distinta de como la mandó el navegador (las que llegaron sin
+ * calificar, siempre). La que no se guardó cuenta como error en la nota. Sin la clave (AL0).
+ */
+function correccionPara(
+  delCliente: unknown,
+  guardadas: ReadonlyMap<string, Quedo>,
+  cifras: Omit<CorreccionDelServidor, 'preguntas'>,
+): CorreccionDelServidor {
+  const enviadas = new Map<string, Quedo>()
+  for (const r of Array.isArray(delCliente) ? (delCliente as { questionId?: unknown; gradingStatus?: unknown; isCorrect?: unknown }[]) : []) {
+    if (typeof r?.questionId !== 'string') continue
+    enviadas.set(r.questionId, r.gradingStatus === 'ungraded' ? 'sin-calificar' : r.isCorrect === true ? 'bien' : 'mal')
+  }
+  const preguntas: CorreccionDelServidor['preguntas'] = {}
+  for (const [id, enviada] of enviadas) {
+    const quedo = guardadas.get(id) ?? 'mal'
+    if (enviada === 'sin-calificar' || quedo !== enviada) preguntas[id] = quedo
+  }
+  return { ...cifras, preguntas }
+}
+
+/**
+ * EQC1.10 · La corrección de un intento ya guardado (el reintento de la cola, cuando la primera respuesta se perdió). Solo para
+ * su dueño y solo si la base dice que la asignación es de una tarea: en un diagnóstico, con la asignación borrada o ante la duda,
+ * nada. Son consultas de este camino: el guardado normal no las hace.
+ */
+async function correccionGuardada(userId: string, intento: IntentoPrevio, delCliente: unknown): Promise<CorreccionDelServidor | null> {
+  if (intento.assignmentId === null) return null
+  const [fila] = (await sql`
+    SELECT score, correct_answers, total_questions, ungraded_answers
+    FROM quiz_attempts
+    WHERE id = ${intento.quizAttemptId} AND user_id = ${userId}
+  `) as { score: string; correct_answers: number; total_questions: number; ungraded_answers: number | null }[]
+  if (!fila) return null
+  const [asignacion] = (await sql`
+    SELECT COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') AS tipo
+    FROM classroom_assignments a
+    JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+    WHERE a.id = ${intento.assignmentId}
+  `) as { tipo: string }[]
+  if (asignacion?.tipo !== 'tarea') return null
+  const respuestas = (await sql`
+    SELECT question_id, is_correct FROM quiz_answers WHERE quiz_attempt_id = ${intento.quizAttemptId}
+  `) as { question_id: string; is_correct: boolean | null }[]
+  const guardadas = new Map<string, Quedo>(respuestas.map((r) => [r.question_id, r.is_correct === null ? 'sin-calificar' : r.is_correct ? 'bien' : 'mal']))
+  return correccionPara(delCliente, guardadas, {
+    nota: Number(fila.score),
+    correctas: Number(fila.correct_answers),
+    total: Number(fila.total_questions),
+    sinCalificar: Number(fila.ungraded_answers ?? 0),
+  })
+}
+
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
-function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
+async function respuestaDeIntentoPrevio(userId: string, intento: IntentoPrevio, delCliente: unknown) {
+  // El intento ya está guardado: si la corrección no se puede armar, se responde igual, sin ella.
+  const correccion = await correccionGuardada(userId, intento, delCliente).catch((error) => {
+    captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'correccionGuardada' })
+    return null
+  })
   return NextResponse.json({
     success: true,
     quizAttemptId: intento.quizAttemptId,
@@ -34,24 +96,9 @@ function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
     assignmentId: intento.assignmentId,
     attemptNumber: intento.attemptNumber,
     duplicado: true,
+    ...(correccion ? { correccion } : {}),
     message: 'Resultado ya guardado',
   })
-}
-
-/** EQC1.10 · Las cifras guardadas y, de cada respuesta que llegó sin calificar, cómo quedó. Sin la clave (AL0). */
-function correccionPara(
-  delCliente: unknown,
-  guardadas: { questionId?: string; isCorrect?: boolean; gradingStatus?: string }[],
-  cifras: Omit<CorreccionDelServidor, 'preguntas'>,
-): CorreccionDelServidor {
-  const porId = new Map(guardadas.map((a) => [a.questionId, a]))
-  const preguntas: CorreccionDelServidor['preguntas'] = {}
-  for (const r of Array.isArray(delCliente) ? (delCliente as { questionId?: unknown; gradingStatus?: unknown }[]) : []) {
-    if (r?.gradingStatus !== 'ungraded' || typeof r.questionId !== 'string') continue
-    const guardada = porId.get(r.questionId)
-    if (guardada) preguntas[r.questionId] = guardada.gradingStatus === 'ungraded' ? 'sin-calificar' : guardada.isCorrect ? 'bien' : 'mal'
-  }
-  return { ...cifras, preguntas }
 }
 
 /**
@@ -184,7 +231,7 @@ export async function POST(req: Request) {
     let guardarClientAttemptId = false
     if (clientAttemptId) {
       const previo = await buscarIntentoPrevio(userId, clientAttemptId)
-      if (previo.tipo === 'existe') return respuestaDeIntentoPrevio(previo.intento)
+      if (previo.tipo === 'existe') return respuestaDeIntentoPrevio(userId, previo.intento, respuestasDelCliente)
       guardarClientAttemptId = previo.tipo === 'nuevo'
     }
 
@@ -511,7 +558,7 @@ export async function POST(req: Request) {
       // 029 frena al segundo, que devuelve el que ganó.
       if (clientAttemptId && guardarClientAttemptId && esDuplicado(error)) {
         const ganador = await buscarIntentoPrevio(userId, clientAttemptId)
-        if (ganador.tipo === 'existe') return respuestaDeIntentoPrevio(ganador.intento)
+        if (ganador.tipo === 'existe') return respuestaDeIntentoPrevio(userId, ganador.intento, respuestasDelCliente)
         return NextResponse.json({ error: ERRORES_API.eseResultadoYaSeGuardoDesde }, { status: 409 })
       }
       throw error
@@ -552,7 +599,7 @@ export async function POST(req: Request) {
       assignmentId,
       attemptNumber,
       ...(devolverCorreccion
-        ? { correccion: correccionPara(respuestasDelCliente, answers, { nota: score, correctas: correctAnswers, total: totalQuestions, sinCalificar: ungradedAnswers }) }
+        ? { correccion: correccionPara(respuestasDelCliente, new Map((answers as { questionId: string; isCorrect?: boolean; gradingStatus?: string }[]).map((a) => [a.questionId, a.gradingStatus === 'ungraded' ? 'sin-calificar' : a.isCorrect ? 'bien' : 'mal'])), { nota: score, correctas: correctAnswers, total: totalQuestions, sinCalificar: ungradedAnswers }) }
         : {}),
       message: 'Resultado guardado exitosamente'
     })

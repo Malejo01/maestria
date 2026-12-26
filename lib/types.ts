@@ -439,7 +439,7 @@ export type Answer =
 
 /**
  * EQC1.10 · Lo que save-result guardó de una tarea (nunca de un diagnóstico), para que los resultados no digan otra cosa.
- * `preguntas`: cómo quedó cada una que el navegador mandó sin calificar. Nunca lleva la respuesta correcta.
+ * `preguntas`: cómo quedó cada una que el navegador mandó sin calificar o que quedó distinta. Nunca lleva la respuesta correcta.
  */
 export interface CorreccionDelServidor {
   nota: number

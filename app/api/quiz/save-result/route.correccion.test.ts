@@ -4,10 +4,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * EQC1.10 · En una tarea, save-result devuelve lo que guardó (nota, contadores y, por cada respuesta que el navegador
  * mandó sin calificar, cómo quedó) para que la pantalla de resultados no diga otra cosa que la base.
  */
-const m = vi.hoisted(() => ({ tipo: 'tarea' as string | null, preguntas: [] as unknown[], ejecutadas: [] as string[] }))
+const m = vi.hoisted(() => ({
+  tipo: 'tarea' as string | null,
+  preguntas: [] as unknown[],
+  ejecutadas: [] as string[],
+  valores: [] as unknown[][],
+  /** El intento ya guardado con ese clientAttemptId (reintento). */
+  previo: null as null | Record<string, unknown>,
+  filas: [] as { question_id: string; is_correct: boolean | null }[],
+  romper: false,
+}))
 
 vi.mock('@/lib/db', () => {
   const responder = (t: string): unknown => {
+    if (t.includes('client_attempt_id =')) return m.previo ? [m.previo] : []
+    if (t.startsWith('SELECT score, correct_answers')) {
+      if (m.romper) throw new Error('se cayó')
+      return m.previo ? [{ score: '6.67', correct_answers: 2, total_questions: 3, ungraded_answers: 0 }] : []
+    }
+    if (t.startsWith('SELECT COALESCE(to_jsonb(q)')) return m.tipo === null ? [] : [{ tipo: m.tipo }]
+    if (t.startsWith('SELECT question_id, is_correct FROM quiz_answers')) return m.filas
     if (t.includes('SELECT q.questions')) return [{ questions: m.preguntas }]
     if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) {
       return [{ id: 12, classroom_id: 4, opens_at: null, due_at: null, max_attempts: 3, classroom_status: 'open', tipo: m.tipo, solo_user_id: null, solo_invitacion_id: null }]
@@ -17,12 +33,15 @@ vi.mock('@/lib/db', () => {
     return []
   }
   const sql = Object.assign(
-    (strings: TemplateStringsArray) => {
+    (strings: TemplateStringsArray, ...valores: unknown[]) => {
       const texto = strings.join('?').replace(/\s+/g, ' ').trim()
       return {
         then(ok: (v: unknown) => unknown, mal: (e: unknown) => unknown) {
           m.ejecutadas.push(texto)
-          return Promise.resolve(responder(texto)).then(ok, mal)
+          m.valores.push(valores)
+          return Promise.resolve()
+            .then(() => responder(texto))
+            .then(ok, mal)
         },
       }
     },
@@ -62,11 +81,15 @@ beforeEach(() => {
   m.tipo = 'tarea'
   m.preguntas = [mc('a'), mc('b'), mc('d')]
   m.ejecutadas = []
+  m.valores = []
+  m.previo = null
+  m.filas = []
+  m.romper = false
 })
 
 describe('save-result devuelve la corrección de una tarea', () => {
   it('opción múltiple sin red: una quedó bien y otra mal', async () => {
-    const r = await guardar([elige('a', 2), elige('b', 2, sinRed), elige('d', 0, sinRed)])
+    const r = await guardar([elige('a', 2, { isCorrect: true }), elige('b', 2, sinRed), elige('d', 0, sinRed)])
     expect(r.correccion).toEqual({ nota: 6.67, correctas: 2, total: 3, sinCalificar: 0, preguntas: { b: 'bien', d: 'mal' } })
   })
 
@@ -107,5 +130,64 @@ describe('save-result devuelve la corrección de una tarea', () => {
     await guardar([elige('a', 2)])
     expect(m.ejecutadas.filter((t) => t.includes("AS tipo"))).toHaveLength(1)
     expect(m.ejecutadas.find((t) => t.includes("AS tipo"))).toContain('JOIN classroom_members m')
+  })
+})
+
+describe('save-result · lo que difiere de lo que mandó el navegador', () => {
+  it('también informa la que el navegador daba por buena y quedó mal, y la que no se guardó', async () => {
+    const r = await guardar([
+      elige('a', 0, { isCorrect: true }),
+      elige('b', 2, { isCorrect: true }),
+      { questionId: 'd', seleccionServidor: { type: 'multiple_choice', value: null }, isCorrect: true },
+    ])
+    expect(r.correccion.preguntas).toEqual({ a: 'mal', d: 'mal' })
+  })
+})
+
+describe('save-result · el reintento de un intento ya guardado', () => {
+  const ID = '3f2b8c1e-7a4d-4b1e-9c2a-5d6e7f8a9b0c'
+  const PREVIO = { id: 501, classroom_id: 4, assignment_id: 12, attempt_number: 1 }
+  const enviadas = [elige('a', 2, { isCorrect: true }), elige('b', 2, sinRed), elige('d', 0, sinRed)]
+  const reintentar = () => guardar(enviadas, { assignmentId: 12, clientAttemptId: ID })
+  beforeEach(() => {
+    m.previo = PREVIO
+    m.filas = [
+      { question_id: 'a', is_correct: true },
+      { question_id: 'b', is_correct: true },
+      { question_id: 'd', is_correct: false },
+    ]
+  })
+
+  it('trae la misma corrección, armada desde lo guardado y solo para su dueño', async () => {
+    const r = await reintentar()
+    expect(r.duplicado).toBe(true)
+    expect(r.correccion).toEqual({ nota: 6.67, correctas: 2, total: 3, sinCalificar: 0, preguntas: { b: 'bien', d: 'mal' } })
+    const i = m.ejecutadas.findIndex((t) => t.startsWith('SELECT score, correct_answers'))
+    expect(m.ejecutadas[i]).toContain('user_id = ?')
+    expect(m.valores[i]).toEqual([501, 'alumno-1'])
+    expect(m.ejecutadas.some((t) => /INSERT/i.test(t))).toBe(false)
+  })
+
+  it('lo sin calificar sigue sin calificar', async () => {
+    m.filas[1].is_correct = null
+    expect((await reintentar()).correccion.preguntas).toEqual({ b: 'sin-calificar', d: 'mal' })
+  })
+
+  it.each([
+    ['un diagnóstico', () => (m.tipo = 'diagnostico')],
+    ['la asignación borrada', () => (m.previo = { ...PREVIO, assignment_id: null })],
+    ['un tipo que la base no dice', () => (m.tipo = null)],
+    ['una consulta que falla', () => (m.romper = true)],
+  ])('con %s no trae nada, y el reintento igual responde 200', async (_, preparar) => {
+    preparar()
+    const r = await reintentar()
+    expect(r.duplicado).toBe(true)
+    expect(r).not.toHaveProperty('correccion')
+  })
+
+  it('el guardado normal no hace esas consultas', async () => {
+    m.previo = null
+    await guardar([elige('a', 2)])
+    expect(m.ejecutadas.some((t) => t.startsWith('SELECT score, correct_answers') || t.includes('FROM quiz_answers'))).toBe(false)
   })
 })

@@ -52,6 +52,9 @@ function coloresDelSistema(): string[] {
   return ['--accion', '--logrado', '--flojo'].map((token) => estilo.getPropertyValue(token).trim())
 }
 
+/** EQC1.10 · Los intentos cuyos errores del servidor ya se sumaron a «A reforzar»: la pantalla puede volver a montarse. */
+const reforzados = new Set<string>()
+
 /** Los números de la pantalla a partir de las respuestas. */
 function resumir(answers: Answer[], questions: Question[]) {
   // Mismo criterio que `finishQuiz`: lo que no se pudo corregir no cuenta
@@ -76,6 +79,7 @@ function resumir(answers: Answer[], questions: Question[]) {
     correctAnswers,
     incorrectAnswers,
     ungradedAnswers,
+    sinCalificar: ungradedAnswers.length,
     /** Denominador real de la nota. Distinto de `total` si algo quedó sin calificar. */
     graded: tally.graded,
   }
@@ -138,11 +142,13 @@ export function ResultsScreen() {
     if (!correccion) return locales
     const corregidas = answers.map((a): Answer => {
       const quedo = correccion.preguntas[a.questionId]
-      return quedo === 'bien' || quedo === 'mal' ? { ...a, isCorrect: quedo === 'bien', gradingStatus: 'graded' } : a
+      return quedo ? { ...a, isCorrect: quedo === 'bien', gradingStatus: quedo === 'sin-calificar' ? 'ungraded' : 'graded' } : a
     })
     const graded = correccion.total - correccion.sinCalificar
     return {
       ...resumir(corregidas, questions),
+      total: correccion.total,
+      sinCalificar: correccion.sinCalificar,
       correct: correccion.correctas,
       score: correccion.nota,
       graded,
@@ -151,10 +157,15 @@ export function ResultsScreen() {
     }
   }, [correccion, locales, answers, questions])
   // EQB39.2: en una tarea, con algo sin corregir la nota todavía puede cambiar.
-  const notaParcialPendiente = Boolean(config?.assignmentId) && results.ungradedAnswers.length > 0
+  const notaParcialPendiente = Boolean(config?.assignmentId) && results.sinCalificar > 0
   /** La corrigió el servidor: el navegador no tiene la respuesta correcta, así que no se muestra ni se explica. */
-  const sinClave = (a: Answer) => correccion?.preguntas[a.questionId] !== undefined
-  const cambioAlGuardar = Boolean(correccion) && (results.ungradedAnswers.length !== locales.ungradedAnswers.length || notaSola(results.score) !== notaSola(locales.score))
+  // La que el navegador ya había corregido sí la tiene (vino de «Verificar»), aunque haya cambiado.
+  const sinClave = (a: Answer) => correccion?.preguntas[a.questionId] !== undefined && answers.some((o) => o.questionId === a.questionId && !isGraded(o))
+  // EQC1.10: «faltaba» es que algo sin calificar quedó corregido; cualquier otra diferencia se dice sin motivo.
+  const faltaba = answers.some((a) => !isGraded(a) && ['bien', 'mal'].includes(correccion?.preguntas[a.questionId] ?? ''))
+  const cambioAlGuardar =
+    Boolean(correccion) &&
+    (faltaba || results.sinCalificar !== locales.sinCalificar || results.correct !== locales.correct || notaSola(results.score) !== notaSola(locales.score))
 
   useEffect(() => {
     // Guests have no NextAuth session but do carry a signed aula cookie, so a
@@ -177,7 +188,7 @@ export function ResultsScreen() {
       // El server necesita las tres cifras por separado: con sólo
       // `total - correct` volvería a contar las sin calificar como
       // errores, que es el bug que estamos sacando.
-      ungradedAnswers: locales.ungradedAnswers.length,
+      ungradedAnswers: locales.sinCalificar,
       score: locales.score,
       classroomId: config.classroomId ?? null,
       assignmentId: config.assignmentId ?? null,
@@ -211,7 +222,18 @@ export function ResultsScreen() {
       const desuscribir = cola.suscribir(revisar)
       revisar()
     })
-  }, [isSignedIn, config, answers, questions.length, locales.correct, locales.score, locales.ungradedAnswers.length, cola, viewerId, clientAttemptId])
+  }, [isSignedIn, config, answers, questions.length, locales.correct, locales.score, locales.sinCalificar, cola, viewerId, clientAttemptId])
+
+  // EQC1.10 · «A reforzar»: la que recién al guardar resulta mal se suma como las que `finishQuiz` ya sabía (lib/store.ts),
+  // una sola vez por intento. Solo llega corrección de una tarea, nunca de un diagnóstico.
+  useEffect(() => {
+    if (!correccion || !config || config.previewOnly || config.subject === 'repaso' || reforzados.has(clientAttemptId)) return
+    reforzados.add(clientAttemptId)
+    for (const a of answers) {
+      if (countsAsIncorrect(a) || correccion.preguntas[a.questionId] !== 'mal') continue
+      useAppStore.getState().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado)
+    }
+  }, [correccion, config, answers, clientAttemptId])
 
   // CP6 · Un cuestionario terminado descarta su borrador siempre. Sin sesión ni aula (el invitado del portal) nada se encola,
   // así que el descarte de arriba no corre: el borrador que dejó la última respuesta tapaba la materia con «Tenés un
@@ -245,7 +267,7 @@ export function ResultsScreen() {
   // librería, que va encima de todo y tapaba el subtítulo.
   const lienzo = useRef<HTMLCanvasElement>(null)
   // EQC1.10: con lo del navegador, para que la corrección que llega después no vuelva a festejar.
-  const festejar = locales.passed && !(Boolean(config?.assignmentId) && locales.ungradedAnswers.length > 0)
+  const festejar = locales.passed && !(Boolean(config?.assignmentId) && locales.sinCalificar > 0)
   useEffect(() => {
     // Con movimiento reducido no se crea nada: ni el lienzo de la librería ni el global.
     if (reducirMovimiento) return
@@ -508,11 +530,11 @@ export function ResultsScreen() {
 
   // EQB36.1 · Una tarea sin nada calificado no tiene nota todavía: ni «0/10» ni aprobado.
   // «Sin nada calificado» = todas pendientes, como en el servidor: lo no respondido cuenta como error y da nota.
-  const sinCorregir = !sinNota && results.total > 0 && results.ungradedAnswers.length >= results.total
+  const sinCorregir = !sinNota && results.total > 0 && results.sinCalificar >= results.total
 
   // EQB39.2 · Algo corregido y algo pendiente: la nota es por ahora, sin festejo ni reto.
   const parcial = notaParcialPendiente && !sinNota && !sinCorregir
-  const pendientes = results.ungradedAnswers.length
+  const pendientes = results.sinCalificar
   const notaConColor = !parcial && results.passed
 
   // Header emotional feedback helper
@@ -626,7 +648,7 @@ export function ResultsScreen() {
         )}>
           {/* EQC1.10: se anuncia una sola vez, cuando la corrección cambia lo que se veía. Vacío no ocupa lugar. */}
           <p role="status" data-resultado-actualizado className="cuerpo-s mb-3 font-medium text-texto empty:mb-0">
-            {cambioAlGuardar ? PR.actualizado(notaSola(results.score), parcial) : null}
+            {cambioAlGuardar && !sinCorregir ? (faltaba ? PR.actualizado : PR.cambioAlGuardar)(notaSola(results.score), parcial) : null}
           </p>
           {notaConColor && (
             <>

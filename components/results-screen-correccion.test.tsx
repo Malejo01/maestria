@@ -25,10 +25,10 @@ const respuesta = (id: string, sinRed: boolean) =>
 const respuestas = [respuesta('a', false), respuesta('b', true), respuesta('c', true)]
 const CORRECCION: CorreccionDelServidor = { nota: 6.67, correctas: 2, total: 3, sinCalificar: 0, preguntas: { b: 'bien', c: 'mal' } }
 
-function dibujar(lista = respuestas) {
+function dibujar(lista = respuestas, startedAt: string | null = null) {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
   const config = { subject: 's', subjectName: 'Mate', topics: [{ id: 't1', name: 'T' }], mode: 'practico', questionCount: lista.length, assignmentId: 3 } as unknown as QuizConfig
-  act(() => useAppStore.setState({ currentQuiz: { config, questions: lista.map((r) => q(r.questionId)), currentIndex: 0, answers: lista, startedAt: null } }))
+  act(() => useAppStore.setState({ currentQuiz: { config, questions: lista.map((r) => q(r.questionId)), currentIndex: 0, answers: lista, startedAt } }))
   return render(<ResultsScreen />)
 }
 const llega = (ver: ReturnType<typeof dibujar>, correccion?: CorreccionDelServidor) => {
@@ -45,6 +45,7 @@ afterEach(() => {
   m.lanzar.mockClear()
   m.crear.mockClear()
   act(() => useAppStore.getState().resetQuiz())
+  act(() => useAppStore.getState().vaciarWeakPoints())
 })
 
 describe('ResultsScreen · EQC1.10', () => {
@@ -109,5 +110,52 @@ describe('EQC1.10 · la corrección viaja por la cola de guardado', () => {
   it('una respuesta sin ella, o mal formada, queda como siempre', async () => {
     const r = await enviarPendiente(async () => new Response(JSON.stringify({ quizAttemptId: 5, correccion: { nota: 'x' } })), pendiente)
     expect(r).toEqual({ tipo: 'guardado', quizAttemptId: 5 })
+  })
+})
+
+describe('ResultsScreen · EQC1.10 · cuentas y aviso', () => {
+  const guardado = (correccion: CorreccionDelServidor) => (m.estado = { tipo: 'guardado', correccion })
+
+  it('usa el total y los sin calificar del servidor', () => {
+    guardado({ nota: 2.5, correctas: 1, total: 4, sinCalificar: 1, preguntas: {} })
+    dibujar([respuesta('a', false)])
+    expect(screen.getByText('Por ahora: 1 de 3 bien en lo corregido; falta 1 que corrige tu docente')).toBeTruthy()
+  })
+
+  it('si faltaba algo, lo dice; si cambió por otra cosa, no inventa el motivo', () => {
+    guardado(CORRECCION)
+    dibujar()
+    expect(aviso()).toBe('Al guardar corregimos lo que faltaba: tu nota es 6,7 de 10.')
+    cleanup()
+    guardado({ nota: 0, correctas: 0, total: 1, sinCalificar: 0, preguntas: { a: 'mal' } })
+    dibujar([respuesta('a', false)])
+    expect(aviso()).toBe('Actualizamos tu resultado con lo que quedó guardado: tu nota es 0,0 de 10.')
+  })
+
+  it('una que el navegador ya tenía corregida y cambió conserva su «Correcta:»', () => {
+    guardado({ nota: 0, correctas: 0, total: 1, sinCalificar: 0, preguntas: { a: 'mal' } })
+    dibujar([respuesta('a', false)])
+    fireEvent.click(screen.getByRole('button', { name: /incorrectas/i }))
+    expect(screen.getByText('Pregunta a')).toBeTruthy()
+    expect(document.body.textContent).toContain('Correcta:')
+  })
+})
+
+describe('ResultsScreen · EQC1.10 · «A reforzar»', () => {
+  const debiles = () => useAppStore.getState().userProgress.weakPoints
+
+  it('la que al guardar resulta mal se suma una sola vez, aunque la pantalla se monte de nuevo', () => {
+    m.estado = { tipo: 'guardado', correccion: CORRECCION }
+    dibujar(respuestas, '2026-12-26T10:00:00Z')
+    expect(debiles()).toMatchObject([{ topic: 't1', topicName: 'T', subject: 'Mate', count: 1 }])
+    cleanup()
+    render(<ResultsScreen />)
+    expect(debiles()[0].count).toBe(1)
+  })
+
+  it('sin corrección (diagnóstico o sin red) no se suma nada', () => {
+    m.estado = { tipo: 'guardado' }
+    dibujar(respuestas, '2026-12-26T11:00:00Z')
+    expect(debiles()).toEqual([])
   })
 })
