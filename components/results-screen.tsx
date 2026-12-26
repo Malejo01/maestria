@@ -239,9 +239,9 @@ export function ResultsScreen() {
     for (const a of answers) {
       const quedo = tareaCambiada ? 'quitada' : correccion?.preguntas[a.questionId]
       if (countsAsIncorrect(a)) {
-        if (quedo === 'quitada') useAppStore.getState().restarWeakPoint(a.topic)
+        if (quedo === 'quitada') useAppStore.getState().restarWeakPoint(a.topic, config.duenio)
       } else if (quedo === 'mal') {
-        useAppStore.getState().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado)
+        useAppStore.getState().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado, undefined, config.duenio)
       }
     }
   }, [correccion, tareaCambiada, config, answers, clientAttemptId])
@@ -577,7 +577,8 @@ export function ResultsScreen() {
   }
 
   // EQC5.1: «atrás» cierra como «Continuar». Quien sale navegando suelta antes la entrada de la capa (`soltarLaEntrada`).
-  useAtras(() => void (config?.autodidacta ? volverAlPlanPorAtras(config.autodidacta.programId) : handleGoHome()))
+  // EQC6.5: si la pantalla ya es de otra persona, «atrás» lo decide ella (`PantallaDeAntes`), no esta.
+  useAtras(() => void (config?.autodidacta ? volverAlPlanPorAtras(config.autodidacta.programId) : handleGoHome()), !deOtraPersona)
 
   const handleGoToHistory = async () => {
     await esperarGuardado()

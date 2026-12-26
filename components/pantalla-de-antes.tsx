@@ -11,7 +11,7 @@ import { PANTALLA_DE_ANTES as T } from '@/lib/textos'
  * No borra el borrador ni lo que quedó sin enviar: son de su dueño.
  */
 export function PantallaDeAntes() {
-  const irAMisTareas = () => window.location.assign('/aulas')
+  const irAMisTareas = () => window.location.replace('/aulas')
   useAtras(irAMisTareas)
   const titulo = useRef<HTMLHeadingElement>(null)
   useEffect(() => titulo.current?.focus({ preventScroll: true }), [])

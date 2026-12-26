@@ -199,8 +199,13 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   useEffect(() => setListo(true), [])
   // EQC7.3 · Sin la marca no se mueve el foco: a esta pantalla se llega navegando. El campo puede tardar en aparecer.
   useEffect(() => {
-    if (!campoNombre.current || !window.sessionStorage.getItem(ENFOCAR_EL_NOMBRE)) return
-    window.sessionStorage.removeItem(ENFOCAR_EL_NOMBRE)
+    if (!campoNombre.current) return
+    try {
+      if (!window.sessionStorage.getItem(ENFOCAR_EL_NOMBRE)) return
+      window.sessionStorage.removeItem(ENFOCAR_EL_NOMBRE)
+    } catch {
+      return
+    }
     campoNombre.current.focus()
   })
   const [isJoining, setIsJoining] = useState(false)

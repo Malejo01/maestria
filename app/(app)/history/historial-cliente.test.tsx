@@ -16,6 +16,12 @@ import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
  */
 const sesion = vi.hoisted(() => ({ status: 'authenticated' }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ status: sesion.status, data: null }) }))
+// EQC6.5: el id de quien mira se pide una vez por carga; acá un test puede fijarlo.
+const mira = vi.hoisted(() => ({ id: null as string | null }))
+vi.mock('@/lib/viewer-cliente', async (original) => {
+  const real = await original<typeof import('@/lib/viewer-cliente')>()
+  return { ...real, obtenerViewerId: () => (mira.id ? Promise.resolve(mira.id) : real.obtenerViewerId()) }
+})
 const parametros = vi.hoisted(() => ({ actuales: '' }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(parametros.actuales) }))
 vi.mock('@/components/diagnostic-report-card', () => ({ DiagnosticReportCard: () => null }))
@@ -864,14 +870,14 @@ describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode',
   it('manda lo del navegador a la base una sola vez', async () => {
     const antes = useAppStore.getState().userProgress
     useAppStore.setState({
-      userProgress: { ...antes, weakPoints: [{ topic: 't1', topicName: 'Ecuaciones', subject: 'Álgebra', count: 1 }] },
+      userProgress: { ...antes, weakPoints: [{ topic: 't1', topicName: 'Ecuaciones', subject: 'Álgebra', count: 1, duenio: 'ana' }] },
     })
     const pedidos: string[] = []
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
         if (init?.method === 'POST') pedidos.push(url)
-        if (url.startsWith('/api/student/a-reforzar')) return new Response(JSON.stringify({ migrados: 1 }), { status: 200 })
+        if (url.startsWith('/api/student/a-reforzar')) return new Response(JSON.stringify({ migrados: 1, aceptados: ['ana'], ajenos: [] }), { status: 200 })
         return new Response(JSON.stringify({ attempts: [], mastery: [], totals: [] }), { status: 200 })
       }),
     )
@@ -883,6 +889,32 @@ describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode',
     await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
     await waitFor(() => expect(useAppStore.getState().userProgress.weakPoints).toHaveLength(0))
     expect(pedidos.filter((u) => u.startsWith('/api/student/a-reforzar'))).toHaveLength(1)
+    useAppStore.setState({ userProgress: antes })
+  })
+
+  it('EQC6.5: no sube lo sin dueño; lo ajeno queda en el aparato y no se le vuelve a mandar a la misma persona', async () => {
+    const antes = useAppStore.getState().userProgress
+    const tema = (topic: string, duenio?: string) => ({ topic, topicName: topic, subject: 'Álgebra', count: 1, ...(duenio ? { duenio } : {}) })
+    useAppStore.setState({ userProgress: { ...antes, weakPoints: [tema('viejo'), tema('deAna', 'ana'), tema('deBeto', 'beto')] } })
+    const enviados: string[][] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.startsWith('/api/student/a-reforzar')) {
+        enviados.push((JSON.parse(String(init?.body)).debiles as { topic: string }[]).map((d) => d.topic))
+        return new Response(JSON.stringify({ migrados: 1, aceptados: ['beto'], ajenos: ['ana'] }))
+      }
+      return new Response(JSON.stringify({ attempts: [], mastery: [], totals: [] }))
+    }))
+    const quedan = () => useAppStore.getState().userProgress.weakPoints.map((w) => w.topic)
+    mira.id = 'beto'
+    render(<HistoryPage />)
+    await waitFor(() => expect(quedan()).toEqual(['viejo', 'deAna']))
+    cleanup()
+    render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await act(vaciarPromesas)
+    expect(enviados).toEqual([['deAna', 'deBeto']])
+    expect(quedan()).toEqual(['viejo', 'deAna'])
+    mira.id = null
     useAppStore.setState({ userProgress: antes })
   })
 

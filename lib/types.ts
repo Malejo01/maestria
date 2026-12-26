@@ -505,6 +505,10 @@ export interface WeakPoint {
   lastTip?: string
   nivel?: string
   grado?: string
+  /** EQC6.5 · Solo en lo que guarda el aparato: de quién es. Sin dueño (guardado antes) no se sube a ninguna cuenta. */
+  duenio?: string
+  /** EQC6.5 · Personas a las que el servidor ya les dijo que no es suyo: no se les vuelve a mandar. */
+  noEsDe?: string[]
 }
 
 export interface QuizAttempt {

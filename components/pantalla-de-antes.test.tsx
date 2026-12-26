@@ -16,11 +16,12 @@ vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null
 import { QuizEngine } from './quiz-engine'
 import { ResultsScreen } from './results-screen'
 import { useAppStore } from '@/lib/store'
+import { useEntradaDeAtras } from '@/hooks/use-atras-de-la-capa'
 import { cargarBorrador } from '@/lib/borrador-cuestionario'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
 
 const TITULO = 'Esta pantalla quedó de antes'
-const TEXTO = 'En este dispositivo ahora entró otra persona. Esta tarea no se entregó.'
+const TEXTO = 'En este dispositivo ahora entró otra persona. Lo último que hiciste acá no se guardó.'
 const pregunta = { id: 'q1', type: 'multiple_choice', topic: 't1', topicName: 'Fracciones', question: '¿Cuánto es 1/2 + 1/2?', explanation: '', options: ['cero', 'uno'] } as unknown as Question
 const tarea = { subject: 'mat', subjectName: 'Matemática', topics: [{ id: 't1', name: 'Fracciones' }], mode: 'practico', questionCount: 2, assignmentId: 12, classroomId: 4, correccionEnServidor: true, tipo: 'tarea', pistasEnTareas: true, duenio: 'guest_ana' } as unknown as QuizConfig
 const deOtra = () => new Response(JSON.stringify({ error: 'Ahora entró otra persona', codigo: 'resultado_de_otra_cuenta' }), { status: 409 })
@@ -29,7 +30,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
   localStorage.clear()
   m.estado = undefined
-  vi.stubGlobal('location', { assign: m.ir })
+  vi.stubGlobal('location', { replace: m.ir })
 })
 afterEach(() => {
   cleanup()
@@ -104,6 +105,21 @@ describe('EQC7.3 · en los resultados', () => {
     dibujar()
     expect(document.body.textContent).not.toMatch(/entregada|de 10|Practicar/)
     esLaDeAntes()
+  })
+
+  it('EQC6.5: «atrás» va a Mis tareas aunque la pantalla llegue así desde el principio', async () => {
+    m.estado = { tipo: 'de-otra-cuenta' }
+    window.history.replaceState({ __NA: true }, '')
+    vi.stubGlobal('location', { replace: m.ir, href: window.location.href })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')))
+    act(() => useAppStore.setState({ currentQuiz: { config: tarea, questions: [pregunta], currentIndex: 0, answers: [respuesta], startedAt: '2026-12-26T18:00:00Z' } }))
+    const Capa = () => {
+      useEntradaDeAtras(true)
+      return <ResultsScreen />
+    }
+    render(<Capa />)
+    act(() => window.history.back())
+    await waitFor(() => expect(m.ir).toHaveBeenCalledWith('/aulas'))
   })
 
   it('«la tarea cambió» sigue como estaba', () => {

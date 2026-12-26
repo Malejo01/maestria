@@ -55,14 +55,14 @@ describe('QuizOverlay · «A reforzar» al terminar (LS24, EQC1.3)', () => {
     estado.currentQuiz = { ...quiz(), answers: [{ isCorrect: true, topic: 't1', topicName: 'Fracciones' }, { isCorrect: false, topic: 't2', topicName: 'Decimales' }] }
     const { rerender } = render(<StrictMode><QuizOverlay /></StrictMode>)
     rerender(<StrictMode><QuizOverlay /></StrictMode>)
-    expect(acciones.removeWeakPoint.mock.calls).toEqual([['t1'], ['Fracciones']])
+    expect(acciones.removeWeakPoint.mock.calls).toEqual([['t1', undefined], ['Fracciones', undefined]])
     nadaMasSeMueve()
   })
 
   it('dos temas con el mismo nombre: si uno tuvo algo mal, el nombre no se saca', () => {
     estado.currentQuiz = { ...quiz(), answers: [{ isCorrect: false, topic: 't1', topicName: 'Fracciones' }, { isCorrect: true, topic: 't2', topicName: 'Fracciones' }] }
     render(<QuizOverlay />)
-    expect(acciones.removeWeakPoint.mock.calls).toEqual([['t2']])
+    expect(acciones.removeWeakPoint.mock.calls).toEqual([['t2', undefined]])
   })
 
   it('un tema con algo sin corregir no se agrega ni se saca: todavía no se sabe', () => {

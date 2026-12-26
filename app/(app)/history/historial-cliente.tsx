@@ -30,6 +30,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { computeHistoryStats, practicasPersonalesFiltradas } from '@/lib/history-stats'
 import { DIAGNOSTIC_DATE } from '@/lib/diagnostic-report'
 import { useAppStore } from '@/lib/store'
+import { obtenerViewerId } from '@/lib/viewer-cliente'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import type {
   WeakPoint,
@@ -175,16 +176,24 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
       // P7: lo que el navegador todavía guardaba de "A reforzar" pasa a la base
       // una vez y se borra de acá; después se lee todo de la base.
       // LS29: StrictMode corre el efecto dos veces; las dos esperan la misma migración (un solo POST).
-      const delNavegador = useAppStore.getState().userProgress.weakPoints
-      if (delNavegador.length > 0) {
+      // EQC6.5: lo que no tiene dueño no se sube (podría ser de otra persona de este aparato).
+      const conDuenio = useAppStore.getState().userProgress.weakPoints.filter((w) => w.duenio)
+      if (conDuenio.length > 0) {
         migracionDeDebiles.current ??= (async () => {
           try {
-            const migrado = await pedirJson<{ migrados: number }>('/api/student/a-reforzar', {
+            const viendo = await obtenerViewerId()
+            const delNavegador = conDuenio.filter((w) => !viendo || !w.noEsDe?.includes(viendo)).slice(0, 100)
+            if (delNavegador.length === 0) return
+            const migrado = await pedirJson<{ migrados: number; aceptados?: string[]; ajenos?: string[] }>('/api/student/a-reforzar', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ debiles: delNavegador }),
             })
-            if (!('error' in migrado)) useAppStore.getState().vaciarWeakPoints()
+            if ('error' in migrado) return
+            const { aceptados = [], ajenos = [] } = migrado.data
+            const { quitarDebiles, marcarDebilesAjenos } = useAppStore.getState()
+            quitarDebiles(delNavegador.filter((w) => aceptados.includes(w.duenio!)))
+            if (viendo) marcarDebilesAjenos(delNavegador.filter((w) => ajenos.includes(w.duenio!)), viendo)
           } catch {
             // Sin red, el historial se pide igual; la migración se vuelve a intentar.
           } finally {
