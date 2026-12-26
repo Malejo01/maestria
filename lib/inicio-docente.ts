@@ -5,9 +5,12 @@
  */
 import { INICIO_DOCENTE as T } from '@/lib/textos'
 import { urlDeVerQuien } from '@/lib/revision-del-alumno'
+import { rutaDePestana } from '@/lib/grupo-del-docente'
+import { diaDeSemanaLargoDeDiaAR, diaEnAR } from '@/lib/fecha-ar'
+import type { TareaVencida } from '@/lib/tareas-por-alumno'
 import { ALUMNOS_PARA_ARRANCAR } from '@/lib/arranque-docente'
 
-export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo' | 'corregir' | 'revisarCortas'
+export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo' | 'corregir' | 'revisarCortas' | 'vencida'
 
 export interface EntradaDelInicio {
   /** Exámenes de los próximos 14 días (de «Esta semana»), el más cercano primero. */
@@ -29,6 +32,10 @@ export interface EntradaDelInicio {
   entregasPorTarea?: { id: number; titulo: string; entregaron: number; de: number; cerrada?: boolean; grupoId?: number }[]
   /** LS5 · Alumnos rindiendo ahora (al cargar) y la vista en vivo a la que lleva. */
   rindiendoAhora?: { alumnos: number; href: string } | null
+  /** EQC8.2 · Las que vencieron en los últimos 7 días sin todas las entregas. */
+  vencidas?: TareaVencida[]
+  /** EQC8.2 · Desde cuándo se cuenta «ayer» o «el lunes»; por defecto, ya. */
+  ahora?: Date
   avisosSinLeer: number
   /** BM2a · Respuestas largas esperando corrección: el alumno no ve su nota hasta que el docente confirma. */
   paraCorregir?: number
@@ -146,6 +153,16 @@ function hrefDeVerQuien(e: EntradaDelInicio): string {
   return urlDeVerQuien(e.ultimaEntrega.grupoId, e.ultimaEntrega.tareaId)
 }
 
+/** EQC8.2 · «hoy», «ayer», «el lunes»: en días del calendario de Argentina. */
+function diaEnQueVencio(venceEl: string, ahora: Date): string {
+  const vencio = diaEnAR(new Date(venceEl))
+  const dias = Math.round((diaEnAR(ahora) - vencio) / 86_400_000)
+  if (dias <= 0) return T.vencida.hoy
+  if (dias === 1) return T.vencida.ayer
+  const nombre = diaDeSemanaLargoDeDiaAR(new Date(vencio).toISOString().slice(0, 10))
+  return dias < 7 ? T.vencida.el(nombre) : T.vencida.elPasado(nombre)
+}
+
 export function armarInicio(e: EntradaDelInicio): Inicio {
   // Mientras el arranque guía (lista), él ya pide la tarea y que practiquen: no se repite.
   const conArranque = e.arranque === 'lista'
@@ -174,10 +191,27 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   if (!conArranque && e.tareasSinAprobar > 0) {
     urgentes.push({ clave: 'sin-aprobar', tipo: 'sinAprobar', texto: T.sinAprobar.texto(e.tareasSinAprobar), boton: T.sinAprobar.boton, etiqueta: T.sinAprobar.etiqueta(e.tareasSinAprobar), href: e.primeraSinAprobar ? `/teacher?seccion=tareas&revisar=${e.primeraSinAprobar}` : '/teacher?seccion=tareas' })
   }
+  // EQC8.2 · Se nombra la que más falta (con igual cantidad, la que venció último) y el resto se cuenta.
+  const vencidas = e.vencidas ?? []
+  const [vencida] = [...vencidas].sort((a, b) => b.faltan - a.faltan || Date.parse(b.venceEl) - Date.parse(a.venceEl) || b.id - a.id)
+  if (vencida) {
+    const frase = T.vencida.texto(vencida.faltan, vencida.titulo, diaEnQueVencio(vencida.venceEl, e.ahora ?? new Date()))
+    urgentes.push({
+      clave: 'vencida',
+      tipo: 'vencida',
+      texto: vencidas.length > 1 ? `${frase} ${T.vencida.yMas(vencidas.length - 1)}` : frase,
+      boton: T.vencida.boton,
+      etiqueta: T.vencida.etiqueta(vencida.titulo),
+      href: rutaDePestana(vencida.grupoId, 'tareas', new URLSearchParams({ faltan: String(vencida.id) })),
+    })
+  }
   const sinActividad = (e.sinPracticar ?? []).filter((n) => !(e.sinPracticarQueEntregaron ?? []).includes(n))
   const entregaron = e.entregaron ?? []
-  if (!conArranque && e.alumnosTotal > 0 && entregaron.length > 0) {
-    urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: e.entregasPorTarea && e.entregasPorTarea.length > 0 ? fraseDeEntregasPorTarea(e.entregasPorTarea) : fraseDeLosQueEntregaron(entregaron), boton: T.entregaron.boton, etiqueta: T.entregaron.etiqueta, href: hrefDeVerQuien(e) })
+  // EQC8.2 · La tarea de la fila de arriba no se vuelve a nombrar en «entregaron»: se habla de las otras, y si no hay, no hay línea.
+  const otras = vencida ? e.entregasPorTarea?.filter((t) => t.id !== vencida.id) : e.entregasPorTarea
+  const yaDicha = (e.entregasPorTarea?.length ?? 0) > 0 && otras?.length === 0
+  if (!conArranque && e.alumnosTotal > 0 && entregaron.length > 0 && !yaDicha) {
+    urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: otras && otras.length > 0 ? fraseDeEntregasPorTarea(otras) : fraseDeLosQueEntregaron(entregaron), boton: T.entregaron.boton, etiqueta: T.entregaron.etiqueta, href: hrefDeVerQuien({ ...e, entregasPorTarea: otras }) })
   }
   if (!conArranque && e.alumnosTotal > 0 && e.sinPracticar.length > 0 && (sinActividad.length > 0 || entregaron.length === 0)) {
     urgentes.push({ clave: 'sin-practicar', tipo: 'sinPracticar', texto: fraseDeLosQueNoPracticaron(e.sinPracticar, e.sinPracticarQueEntregaron), boton: T.sinPracticar.boton, etiqueta: T.sinPracticar.etiqueta, href: '#esta-semana-titulo' })

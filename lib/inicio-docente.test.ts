@@ -1,3 +1,5 @@
+import { urlDeVerQuien } from '@/lib/revision-del-alumno'
+import { rutaDePestana } from '@/lib/grupo-del-docente'
 import { describe, expect, it } from 'vitest'
 import { armarInicio, arranqueSabidoPorLaSemana, type EntradaDelInicio } from './inicio-docente'
 
@@ -293,5 +295,57 @@ describe('EQB9.5 · recortarPrefijoComun', () => {
       ['Tarea de Lengua', 'Tarea de Lengua'],
       ['Tarea de Lengua', 'Tarea de Lengua 2 · X'],
     ]) expect(recortarPrefijoComun(t)).toEqual(t)
+  })
+})
+
+describe('armarInicio · EQC8.2 · la tarea que venció sin todas las entregas', () => {
+  // 2026-12-09 es miércoles en Argentina.
+  const ahora = new Date('2026-12-09T15:00:00Z')
+  const base = { examenes: [], tareasSinAprobar: 0, alumnosTotal: 3, sinPracticar: [], avisosSinLeer: 0, arranque: null, ahora }
+  const vencida = (extra: Record<string, unknown> = {}) => ({ id: 7, grupoId: 4, titulo: 'Fracciones', venceEl: '2026-12-07T23:00:00.000Z', faltan: 2, ...extra })
+  const fila = (vencidas: ReturnType<typeof vencida>[]) => armarInicio({ ...base, vencidas }).urgentes.find((u) => u.tipo === 'vencida')
+
+  it('dice cuántos, cuál y qué día, y «Ver quién» abre quién falta', () => {
+    expect(fila([vencida()])).toMatchObject({ texto: '2 no entregaron «Fracciones», que venció el lunes.', boton: 'Ver quién', href: rutaDePestana(4, 'tareas', new URLSearchParams({ faltan: '7' })) })
+  })
+
+  it.each([
+    ['2026-12-09T03:30:00.000Z', 'hoy'],
+    ['2026-12-09T02:30:00.000Z', 'ayer'],
+    ['2026-12-02T23:00:00.000Z', 'el miércoles pasado'],
+  ])('el día es el de Argentina (%s: %s); con uno, en singular', (venceEl, dia) => {
+    expect(fila([vencida({ venceEl, faltan: 1 })])?.texto).toBe(`1 no entregó «Fracciones», que venció ${dia}.`)
+  })
+
+  it('con varias, nombra la que más falta y cuenta el resto', () => {
+    const u = fila([vencida(), vencida({ id: 8, titulo: 'Potencias', faltan: 5 })])
+    expect(u?.texto).toBe('5 no entregaron «Potencias», que venció el lunes. Hay 1 tarea vencida más con entregas pendientes.')
+  })
+
+  it('sin vencidas no hay fila', () => {
+    expect(fila([])).toBeUndefined()
+  })
+
+  it('si «entregaron» hablaría solo de esa misma tarea, no se repite; si hay otra, quedan las dos', () => {
+    const entregas = [{ id: 7, grupoId: 4, titulo: 'Fracciones', entregaron: 1, de: 3, cerrada: true }]
+    const tipos = (entregasPorTarea: typeof entregas) => armarInicio({ ...base, entregaron: ['Ana'], entregasPorTarea, vencidas: [vencida()] }).urgentes.map((u) => u.tipo)
+    expect(tipos(entregas)).toEqual(['vencida'])
+    expect(tipos([...entregas, { id: 9, grupoId: 4, titulo: 'Otra', entregaron: 2, de: 3, cerrada: false }])).toEqual(['vencida', 'entregaron'])
+  })
+})
+
+describe('armarInicio · EQC8.2 · «entregaron» no nombra la tarea de la fila vencida', () => {
+  const base = { examenes: [], tareasSinAprobar: 0, alumnosTotal: 3, sinPracticar: [], avisosSinLeer: 0, arranque: null, entregaron: ['Ana'], ahora: new Date('2026-12-09T15:00:00Z') }
+  const vencidas = [{ id: 7, grupoId: 4, titulo: 'Fracciones', venceEl: '2026-12-07T23:00:00.000Z', faltan: 2 }]
+
+  it('con otra además, nombra esa', () => {
+    const entregasPorTarea = [
+      { id: 7, grupoId: 4, titulo: 'Fracciones', entregaron: 1, de: 9, cerrada: true },
+      { id: 9, grupoId: 4, titulo: 'Potencias', entregaron: 2, de: 3, cerrada: true },
+    ]
+    const fila = armarInicio({ ...base, vencidas, entregasPorTarea }).urgentes.find((u) => u.tipo === 'entregaron')
+    expect(fila?.texto).toContain('«Potencias»')
+    expect(fila?.texto).not.toContain('Fracciones')
+    expect(fila?.href).toBe(urlDeVerQuien(4, 9))
   })
 })

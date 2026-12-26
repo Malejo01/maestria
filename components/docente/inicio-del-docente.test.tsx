@@ -191,3 +191,13 @@ describe('«Para hoy» en el HTML del servidor (EQB8.5)', () => {
     expect(avisos.filter((m) => /hydrat|did not match/i.test(m))).toEqual([])
   })
 })
+
+describe('InicioDelDocente · EQC8.2', () => {
+  it('la tarea vencida sin entregar llega a «Para hoy»', () => {
+    avisos(0)
+    const vencidas = [{ id: 7, grupoId: 4, titulo: 'Fracciones', venceEl: '2026-12-07T23:00:00.000Z', faltan: 2 }]
+    const datos = { datos: { resumen: { total: 2, filas: [] }, examenes: [], ultimaTarea: null, programaPendiente: null, vencidas }, fallo: false, leer: async () => {} } as never
+    render(<InicioDelDocente tareas={[]} lectura={datos} arranque={null} />)
+    expect(screen.getByText('2 no entregaron «Fracciones», que venció el lunes.')).toBeTruthy()
+  })
+})
