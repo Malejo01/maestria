@@ -653,7 +653,8 @@ export function ResultsScreen() {
   const emotionalInfo = getEmotionalHeader()
 
   // AD1: un diagnóstico no es una nota. El intento ya se guardó arriba; acá sólo se agradece.
-  if (esDiagnostico) {
+  // EQC1.14: si no quedó registrado, no se agradece: sigue a la pantalla que lo dice.
+  if (esDiagnostico && !tareaCambiada) {
     return <DiagnosticoTerminado alVolver={handleGoHome} />
   }
 
@@ -824,7 +825,7 @@ export function ResultsScreen() {
 
         {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}
         {/* EQB37.1: sin nada corregido no hay «0 correctas · 0 incorrectas». */}
-        {!sinCorregir && (
+        {!sinCorregir && !tareaCambiada && (
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"

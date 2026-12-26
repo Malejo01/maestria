@@ -52,6 +52,15 @@ describe('EQC2.2 · abrir una tarea', () => {
     expect(pedidos).toHaveLength(1)
   })
 
+  it('EQC1.14 · mientras una se abre, las otras no parecen disponibles; si falla, vuelven', async () => {
+    const { pedidos } = montar()
+    empezar(0)
+    const botones = () => screen.getAllByRole('button', { name: new RegExp(T.empezar) }) as HTMLButtonElement[]
+    expect(botones().map((b) => b.disabled)).toEqual([true, true])
+    await contestar(pedidos[0], false)
+    expect(botones().map((b) => b.disabled)).toEqual([false, false])
+  })
+
   it('si falla, se puede volver a intentar', async () => {
     const { pedidos } = montar()
     empezar(0)

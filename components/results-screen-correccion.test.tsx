@@ -25,9 +25,9 @@ const respuesta = (id: string, sinRed: boolean) =>
 const respuestas = [respuesta('a', false), respuesta('b', true), respuesta('c', true)]
 const CORRECCION: CorreccionDelServidor = { nota: 6.67, correctas: 2, total: 3, sinCalificar: 0, preguntas: { b: 'bien', c: 'mal' } }
 
-function dibujar(lista = respuestas, startedAt: string | null = null) {
+function dibujar(lista = respuestas, startedAt: string | null = null, extra: Partial<QuizConfig> = {}) {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
-  const config = { subject: 's', subjectName: 'Mate', topics: [{ id: 't1', name: 'T' }], mode: 'practico', questionCount: lista.length, assignmentId: 3 } as unknown as QuizConfig
+  const config = { subject: 's', subjectName: 'Mate', topics: [{ id: 't1', name: 'T' }], mode: 'practico', questionCount: lista.length, assignmentId: 3, ...extra } as unknown as QuizConfig
   act(() => useAppStore.setState({ currentQuiz: { config, questions: lista.map((r) => q(r.questionId)), currentIndex: 0, answers: lista, startedAt } }))
   return render(<ResultsScreen />)
 }
@@ -207,7 +207,15 @@ describe('EQC1.13 · una pregunta verificada como mal y sacada después sale de 
     m.estado = { tipo: 'error', mensaje: 'Tu docente cambió esta tarea', codigo: CODIGO_TAREA_CAMBIADA }
     dibujar(lista, '2026-12-26T16:00:00Z')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Este intento no quedó registrado')
+    expect(screen.queryByRole('button', { name: /correctas/i })).toBeNull()
     expect(document.body.textContent).not.toMatch(/\/10|Tarea entregada|esté corregida|que tu docente la corrija/)
+  })
+
+  it('EQC1.14 · un diagnóstico que no quedó registrado no agradece la entrega: lo dice', () => {
+    m.estado = { tipo: 'error', mensaje: 'Tu docente cambió esta tarea', codigo: CODIGO_TAREA_CAMBIADA }
+    dibujar([respuesta('b', true)], '2026-12-26T17:00:00Z', { devolucion: 'al_final' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Este intento no quedó registrado')
+    expect(screen.getByText('No se pudo guardar: Tu docente cambió esta tarea')).toBeTruthy()
   })
 
   it('otro error de guardado no resta nada', () => {

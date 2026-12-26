@@ -76,7 +76,7 @@ test.describe('EQC5.1 · «atrás» en el cuestionario', () => {
     await sql`DELETE FROM users WHERE id = ${docenteId}`
   })
 
-  const capa = (page: Page) => page.locator('[data-capa-del-cuestionario]')
+  const capa = (page: Page) => page.locator('[data-capa-del-cuestionario]') // fuera de #contenido: la capa
   const salida = (page: Page) => page.getByRole('dialog', { name: '¿Salís del cuestionario?' })
   const opciones = (page: Page) => capa(page).locator('main [role="radio"]')
 

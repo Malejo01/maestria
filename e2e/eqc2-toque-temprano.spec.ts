@@ -84,7 +84,7 @@ async function tocarAntes(
     // Una primera visita para que el servidor de desarrollo ya la tenga compilada.
     await page.goto('/aulas', { timeout: 90_000 })
     // Con la guía abierta el fondo está oculto para el árbol de accesibilidad: se espera la guía.
-    await expect(primeraVez ? page.locator('[data-primera-vez]') : page.getByRole('button', { name: 'Empezar tarea' })).toBeVisible({ timeout: 60_000 })
+    await expect(primeraVez ? page.locator('[data-primera-vez]') : page.getByRole('button', { name: 'Empezar tarea' })).toBeVisible({ timeout: 60_000 }) // fuera de #contenido: la guía de primera vez
 
     let soltar!: () => void
     const retenido = new Promise<void>((ya) => (soltar = ya))
@@ -141,13 +141,13 @@ test('quien entra por primera vez y toca antes de tiempo responde la pregunta, y
   const pedidos = await tocarAntes(browser, async (_page, boton) => void (await boton.tap()), {
     primeraVez: true,
     despues: async (page) => {
-      await expect(page.locator('[data-primera-vez]')).toHaveCount(0)
+      await expect(page.locator('[data-primera-vez]')).toHaveCount(0) // fuera de #contenido: la guía de primera vez
       // La guía tapada dejaba el <body> sin eventos: el toque en la opción no llegaba.
       await page.getByRole('radio').first().tap()
       await expect(page.getByRole('radio').first()).toHaveAttribute('aria-checked', 'true')
       await page.getByRole('button', { name: 'Salir del cuestionario' }).tap()
       await page.getByRole('dialog').getByRole('button', { name: 'Salir', exact: true }).tap()
-      await expect(page.locator('[data-primera-vez]')).toBeVisible()
+      await expect(page.locator('[data-primera-vez]')).toBeVisible() // fuera de #contenido: la guía de primera vez
     },
   })
   expect(pedidos).toBe(1)

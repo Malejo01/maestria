@@ -583,6 +583,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                   docente={classroom.teacherName}
                   principal={assignment.id === primeraDisponible}
                   abriendo={startingAssignmentId === assignment.id}
+                  otraAbriendo={startingAssignmentId !== null}
                   alEmpezar={() => handleStartAssignment(assignment.id, classroom)}
                   ancla={`tarea-${assignment.id}`}
                   extra={

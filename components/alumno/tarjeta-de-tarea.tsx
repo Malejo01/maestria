@@ -80,6 +80,7 @@ export function TarjetaDeTarea({
   docente,
   principal,
   abriendo,
+  otraAbriendo = false,
   alEmpezar,
   ancla,
   extra,
@@ -95,6 +96,8 @@ export function TarjetaDeTarea({
   /** Un solo azul: la primera tarea para hacer es la principal. */
   principal: boolean
   abriendo: boolean
+  /** EQC1.14: se está abriendo otra tarea; esta no responde hasta que termine. */
+  otraAbriendo?: boolean
   alEmpezar: () => void
   /** P3: el id del elemento, para que un aviso de la campanita lleve a esta tarea (`/aulas?tarea=12`). */
   ancla?: string
@@ -170,7 +173,7 @@ export function TarjetaDeTarea({
           className="shrink-0"
           // CP6 · LS400: si la lista se dibuja de nuevo al salir del cuestionario, el foco reencuentra este botón por su tarea.
           {...(ancla ? { 'data-foco-id': `empezar-${ancla}` } : {})}
-          disabled={abriendo}
+          disabled={abriendo || otraAbriendo}
           onClick={alEmpezar}
         >
           {abriendo && <Cargando />}
