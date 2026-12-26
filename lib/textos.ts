@@ -9163,6 +9163,8 @@ export const NOTA_PARCIAL = {
   columnaCsv: 'Por corregir',
   porAhora: 'Nota por ahora',
   tuDocente: (n: number) => `${faltan(n)} que corrige tu docente`,
+  /** L8-0a, Borrador para revisar con Mauro · «Mi progreso» sin ninguna nota a la vista: la frase se entiende sola. */
+  sinNota: (n: number) => `Tu docente todavía tiene que corregir ${n === 1 ? '1 respuesta' : `${n} respuestas`}.`,
   resumen: (bien: number, calificadas: number, n: number) => `Por ahora: ${bien} de ${calificadas} bien en lo corregido; ${faltan(n)} que corrige tu docente`,
   encabezado: { insignia: 'Entregada', titulo: 'Tarea entregada', subtitulo: 'La nota puede cambiar cuando tu docente corrija lo que falta.' },
 } as const
