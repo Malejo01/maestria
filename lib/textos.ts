@@ -2260,7 +2260,7 @@ export const PAGINA_DEL_GRUPO = {
   nuevoParticular: 'Listo. Copiá el link y mandáselo a tus alumnos.',
   cargando: 'Buscando el seguimiento del grupo…',
   queCargamos: 'el seguimiento del grupo',
-  cerrado: 'Cerrado por tu docente: sus alumnos ya no ven las tareas.',
+  cerrado: 'Grupo cerrado: sus alumnos ya no ven las tareas.',
   alumnos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
   alumnosSinDato: '… alumnos',
   /** EQB33.3 · Las pestañas mientras carga, sin la cantidad. */

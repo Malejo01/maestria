@@ -169,7 +169,7 @@ describe('EQB19.1b · cabecera, cerrar e importar', () => {
   const grupo: GrupoDeLaPagina = { id: 4, nombre: 'Álgebra', codigo: 'ABC123', estado: 'closed', materiaId: 1, materia: 'Matemática', nivel: null, grado: null }
 
   it.each([
-    [null, 'Más acciones del grupo', 'Secciones del grupo', 'Cerrado por tu docente', 'Reabrir grupo', 'Resumen del grupo', 'Copiar link del grupo Álgebra'],
+    [null, 'Más acciones del grupo', 'Secciones del grupo', 'Grupo cerrado', 'Reabrir grupo', 'Resumen del grupo', 'Copiar link del grupo Álgebra'],
     ['curso', 'Más acciones del curso', 'Secciones del curso', 'Curso cerrado', 'Reabrir curso', 'Resumen del curso', 'Copiar link del curso Álgebra'],
     ['particular', 'Más acciones de la materia', 'Secciones de la materia', 'Materia cerrada', 'Reabrir materia', 'Resumen de la materia', 'Copiar link de la materia Álgebra'],
   ])('%s: la cabecera', async (modalidad, mas, secciones, cerrado, reabrir, resumen, copiar) => {

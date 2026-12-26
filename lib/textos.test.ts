@@ -6,7 +6,7 @@ describe('LS5 · vocabularioDe', () => {
     ['Ver tus grupos', 'Ver tus cursos'],
     ['Cerrar grupo', 'Cerrar curso'],
     ['Reabrir grupo', 'Reabrir curso'],
-    ['Cerrado por tu docente: sus alumnos ya no ven las tareas.', 'Curso cerrado: sus alumnos ya no ven las tareas.'],
+    ['Grupo cerrado: sus alumnos ya no ven las tareas.', 'Curso cerrado: sus alumnos ya no ven las tareas.'],
   ] as const
   it('con modalidad curso dice «curso» donde el resto dice «grupo»', async () => {
     const { vocabularioDe } = await import('./textos')
