@@ -41,4 +41,16 @@ describe('EQC7.1 · sin red al verificar', () => {
     expect(screen.getByRole('radio', { name: `A. uno ${ETIQUETAS_ACCESIBLES.correccion.sinCorregir}` })).toBeTruthy()
     expect(bajadas).toContain(screen.getByRole('button', { name: ME.reintentarCorreccion }))
   })
+
+  it('mientras corrige no se cambia la elegida: la que queda a la vista es la que se mandó', async () => {
+    let cortar!: () => void
+    vi.stubGlobal('fetch', vi.fn((url: string) => (String(url).includes('/corregir') ? new Promise((_, mal) => (cortar = () => mal(new TypeError('sin red')))) : Promise.resolve(new Response('{}')))))
+    act(() => useAppStore.getState().startQuiz(tarea, [pregunta, { ...pregunta, id: 'q2' }]))
+    render(<QuizEngine />)
+    act(() => screen.getAllByRole('radio')[0].click())
+    await act(async () => screen.getByRole('button', { name: 'Verificar' }).click())
+    act(() => screen.getAllByRole('radio')[1].click())
+    await act(async () => cortar())
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-checked'))).toEqual(['true', 'false'])
+  })
 })

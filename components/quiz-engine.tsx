@@ -415,10 +415,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   }, [requestOrRunAction])
 
   const handleAnswerChange = useCallback((selection: AnswerSelection) => {
+    // EQC7.1: la que se está corrigiendo ya se mandó; cambiarla mostraría como «tu respuesta» otra que no es.
+    if (isGradingShortAnswer) return
     if (isEditingQuestion) return
     if (answerState.submitted) return
     setAnswerState(prev => ({ ...prev, selection }))
-  }, [answerState.submitted, isEditingQuestion])
+  }, [answerState.submitted, isEditingQuestion, isGradingShortAnswer])
 
   /**
    * Builds the typed Answer that gets persisted/recapped, given the current
@@ -1242,7 +1244,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     variant="outline"
                     onClick={retryShortAnswerGrading}
                     disabled={isGradingShortAnswer}
-                    className="min-h-11 h-auto whitespace-normal rounded-lg border-accion text-accion hover:bg-accion-tenue hover:text-accion font-bold gap-2"
+                    className="min-h-11 h-auto whitespace-normal rounded-lg border-accion text-accion hover:bg-accion-tenue hover:text-accion dark:border-accion dark:bg-transparent dark:hover:bg-accion-tenue font-bold gap-2"
                   >
                     {isGradingShortAnswer
                       ? <Cargando className="w-4 h-4" />
