@@ -172,3 +172,38 @@ test('la pestaña vieja de quien ya no está no escribe a nombre de quien entró
     await contexto.close()
   }
 })
+
+test('la lista que quedó en pantalla es de otra persona: no abre la tarea y muestra la de quien está', async ({ browser }) => {
+  test.setTimeout(240_000)
+  const contexto = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR' })
+  try {
+    await sinPrimeraVez(contexto)
+    const vieja = await contexto.newPage()
+    const entrar = async (page: typeof vieja, nombre: string) => {
+      await contenido(page).getByLabel('¿Cómo te llamás?', { exact: true }).fill(nombre)
+      await contenido(page).getByRole('button', { name: 'Entrar al curso' }).click()
+      await page.waitForURL(/\/aulas/, { timeout: 60_000 })
+    }
+    const deLaLista = `eqc6 Lista ${suf}`
+    await vieja.goto(`/aula/${codigo}`, { timeout: 90_000 })
+    await entrar(vieja, deLaLista)
+    await expect(contenido(vieja).getByRole('button', { name: 'Empezar tarea' })).toBeVisible({ timeout: 60_000 })
+
+    const otra = await contexto.newPage()
+    await otra.goto(`/aula/${codigo}`)
+    await contenido(otra).getByRole('button', { name: `¿No sos ${deLaLista}? Entrar con otro nombre` }).click()
+    await otra.getByRole('alertdialog').getByRole('button', { name: 'Seguir' }).click()
+    await entrar(otra, `eqc6 Despues ${suf}`)
+
+    const recarga = vieja.waitForEvent('load', { timeout: 60_000 })
+    await contenido(vieja).getByRole('button', { name: 'Empezar tarea' }).click()
+    await recarga
+    await expect(vieja.getByRole('radio')).toHaveCount(0)
+
+    // Recargada, la lista ya es de quien está: abre, sin recargar otra vez.
+    await contenido(vieja).getByRole('button', { name: 'Empezar tarea' }).click()
+    await expect(vieja.getByRole('radio').first()).toBeVisible({ timeout: 60_000 })
+  } finally {
+    await contexto.close()
+  }
+})
