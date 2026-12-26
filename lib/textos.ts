@@ -2792,6 +2792,7 @@ export const MIS_TAREAS_ALUMNO = {
     accion: 'Practicar el temario',
   },
   empezar: 'Empezar tarea',
+  noSeAbrio: 'No se pudo abrir la tarea',
   volverAHacer: 'Hacer otro intento',
   /** EQC1.5 · Con un borrador de esta tarea en el dispositivo. */
   seguir: 'Seguir la tarea',
@@ -6438,6 +6439,7 @@ export const ERRORES_API = {
   eseGrupoEstaCerradoPorEl: 'Ese grupo está cerrado por el docente.',
   eseNombreYaNoEstaEsperando: 'Ese nombre ya no está esperando en el grupo. Entrá con el tuyo.',
   escribiTuNombreYApellidoPara: 'Escribí tu nombre y apellido para entrar al grupo.',
+  noPudimosBuscarElGrupo: 'No pudimos buscar el grupo. Probá de nuevo en un momento.',
   noPudimosEntrarAlGrupoProba: 'No pudimos entrar al grupo. Probá de nuevo en un momento.',
   noAutorizado: 'No autorizado',
   noSePudoArmarElAviso: 'No se pudo armar el aviso',
@@ -9243,5 +9245,5 @@ export const DIALOGO_DE_ENFOQUE = {
 export const BOTONES_DEL_CUESTIONARIO = {
   verificar: 'Verificar',
   verResultados: 'Ver resultados',
-  previsualizacion: (tema: string) => `Previsualizacion - ${tema}`,
+  previsualizacion: (tema: string) => `Previsualización - ${tema}`,
 } as const

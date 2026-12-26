@@ -11,7 +11,6 @@ const RAIZ = process.cwd()
 const CARPETAS = ['app', 'components', 'hooks']
 
 const CON_LITERALES_DE_ERROR: Record<string, { tope: number; motivo: string }> = {
-  'components/alumno/mis-aulas.tsx': { tope: 1, motivo: 'error de abrir: pendiente de pasar a textos (el de unirse ya salió, LS487)' },
   'components/subject-content.tsx': { tope: 6, motivo: 'errores de cantidad, generación y exportación' },
   'components/docente/use-panel-docente.ts': { tope: 1, motivo: 'error al exportar a Moodle' },
   'components/teacher-quiz-review.tsx': { tope: 2, motivo: 'errores de regenerar y guardar' },
