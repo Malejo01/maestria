@@ -23,7 +23,7 @@ import { formatDateTime, formatScore } from '@/components/classroom-report-parts
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { pedirJson } from '@/lib/pedir-json'
 import { useOrigen } from '@/hooks/use-origen'
-import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, SIN_DESTINATARIOS, type Vocabulario } from '@/lib/textos'
+import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, NOTA_PARCIAL, PAGINA_DEL_GRUPO, SIN_DESTINATARIOS, type Vocabulario } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { cn } from '@/lib/utils'
@@ -390,7 +390,12 @@ export function TareasDelGrupo({
             )}
             <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
               {/* EQB24.1 · Sin dato no hay fila. */}
-              {tarea.averageScore !== null && <li>{T.promedio(formatScore(tarea.averageScore))}</li>}
+              {tarea.averageScore !== null && (
+                <li>
+                  {T.promedio(formatScore(tarea.averageScore))}
+                  {tarea.porCorregir ? ` · ${NOTA_PARCIAL.porCorregir(tarea.porCorregir)}` : null}
+                </li>
+              )}
               {tarea.opensAt && <li>{T.desde(formatDateTime(tarea.opensAt))}</li>}
               {tarea.dueAt && <li>{T.hasta(formatDateTime(tarea.dueAt))}</li>}
               <li>{T.intentos(tarea.maxAttempts, tarea.attemptCount)}</li>

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 
 // LS174: sin la espera de 0 ms entre acciones de `userEvent` (cada llamada suelta crea su propia sesión con retardo).
 const rapido = () => userEvent.setup({ delay: null })
+import { formatScore } from '@/components/classroom-report-parts'
 import { TareasDelGrupo } from './tareas-del-grupo'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PAGINA_DEL_GRUPO, ASIGNACIONES_INDIVIDUALES, vocabularioDe, SIN_DESTINATARIOS } from '@/lib/textos'
@@ -859,5 +860,13 @@ describe('TareasDelGrupo · EQB38.1: mandada a una sola persona que ya no está,
   ])('con %i elegido(s), particular=%s', (elegidos, particular, texto) => {
     render(<TareasDelGrupo grupoId={4} tareas={[unaSola(elegidos)]} alCambiar={vi.fn()} vocabulario={vocabularioDe('curso')} particular={particular} />)
     expect(screen.getByText(texto)).toBeTruthy()
+  })
+})
+
+describe('EQB40.1 · el promedio de la tarjeta con respuestas sin corregir', () => {
+  it('lo dice al lado del promedio; sin pendientes, como antes', () => {
+    dibujar([tarea(10, { porCorregir: 3 }), tarea(11)])
+    expect(screen.getAllByText(/por corregir/)).toHaveLength(1)
+    expect(screen.getByText(/faltan 3 por corregir/).textContent).toBe(T.promedio(formatScore(7)) + ' · faltan 3 por corregir')
   })
 })

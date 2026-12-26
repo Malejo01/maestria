@@ -139,3 +139,19 @@ describe('EQB36.2 · la tabla «Tareas» de la hoja suma las sueltas solo en la 
     expect(screen.queryByRole('cell', { name: INFORME_IMPRESO.hicieron(1, 1) }) !== null).toBe(modalidad === 'particular')
   })
 })
+
+describe('EQB40.1 · la hoja marca la nota parcial', () => {
+  afterEach(() => {
+    cleanup()
+    informe.students = []
+    informe.assignments = []
+  })
+
+  it.each(['curso', 'particular'] as const)('%s: en el promedio y la mejor de la planilla', (modalidad) => {
+    informe.students = [{ memberId: 1, userId: 'a', displayName: 'Ana', isVerified: true, joinedAt: '', attemptCount: 1, averageScore: 10, bestScore: 10, passedCount: 1, tareasHechas: 1, lastAttemptAt: null, weakTopics: [], porCorregirPorTarea: { '10': 2 } }]
+    informe.assignments = [{ id: 10, title: 'Tarea 1', submittedCount: 1 }]
+    render(<InformeParaImprimir grupoId={4} nombre="3.º A" materia="Matemática" modalidad={modalidad} />)
+    const fila = screen.getByRole('rowheader', { name: 'Ana' }).closest('tr')!
+    expect(fila.textContent!.match(/10,0 \(faltan 2 por corregir\)|10 \(faltan 2 por corregir\)/g)).toHaveLength(2)
+  })
+})

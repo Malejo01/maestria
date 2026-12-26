@@ -28,3 +28,10 @@ describe('BK7 · el resumen de «Mi progreso» con prácticas de «Me preparo so
     expect(dl.textContent).not.toContain(MI_PROGRESO.practicasHechas)
   })
 })
+
+describe('EQB40.1b · el resumen con la nota parcial', () => {
+  it('lo dice bajo la nota de tareas', () => {
+    render(<ResumenDelProgreso total={1} notaDeTareas={10} porCorregir={2} materia="Lengua" aReforzar={0} />)
+    expect(screen.getByText('faltan 2 que corrige tu docente')).toBeTruthy()
+  })
+})

@@ -50,6 +50,8 @@ vi.mock('@/lib/db', () => ({
       const fila = { topic_name: 'Fracciones', total: filtra ? 3 : 6, correct: 3, student_count: filtra ? 1 : 2, tareas: 1, practicas: 0, fechas: ['2026-12-20'] }
       return Promise.resolve([{ ...fila, con_sueltas: false }, { ...fila, con_sueltas: true }])
     }
+    // EQB40.1: Ana y Beto (quitado) tienen algo sin corregir en la 10.
+    if (texto.includes('GROUP BY x.user_id, x.assignment_id')) return Promise.resolve([{ user_id: 'ana', assignment_id: 10, mejor: 9, sin_calificar: 2 }, { user_id: 'beto', assignment_id: 10, mejor: 3, sin_calificar: 5 }])
     return Promise.resolve([])
   },
 }))
@@ -88,5 +90,13 @@ describe('report · entregas de quien ya no está en el grupo (EQB36.3)', () => 
   it('EQB36.3b · a la de varios que le quedan algunos dice «N de M» sobre los activos', async () => {
     const { assignments } = await leer()
     expect(assignments[3]).toMatchObject({ deVarios: true, destinatariosTotal: 1, submittedCount: 0, pendingCount: 1 })
+  })
+})
+
+describe('report · EQB40.1 · lo pendiente de cada tarea', () => {
+  it('suma lo de los miembros activos; sin nada, no viene', async () => {
+    const { assignments } = await (await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })).json()
+    expect(assignments[0].porCorregir).toBe(2)
+    expect(assignments[1]).not.toHaveProperty('porCorregir')
   })
 })

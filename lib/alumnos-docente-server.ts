@@ -2,6 +2,7 @@ import { sql } from '@/lib/db'
 import { sumarDias } from '@/lib/fecha-ar'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { pendientesDeFila } from '@/lib/nota-parcial'
 import { notaDeProporciones, separar, temaQueMasMejoro, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { captureRouteFailure } from '@/lib/observability'
 import { revocarInformesDelQuitado } from '@/lib/informe-revocar-server'
@@ -495,7 +496,11 @@ export async function leerMisAlumnos(
     // AK3: la mejor proporción de cada tarea (sin diagnósticos) por alumno, para la nota de tareas.
     sql`
       SELECT att.user_id, att.assignment_id,
-             MAX(att.correct_answers::float / NULLIF(att.total_questions - COALESCE(att.ungraded_answers, 0), 0)) AS mejor
+             MAX(att.correct_answers::float / NULLIF(att.total_questions - COALESCE(att.ungraded_answers, 0), 0)) AS mejor,
+             -- EQB40.1b: para decir si la nota todavía puede cambiar (lib/nota-parcial.ts).
+             COALESCE(SUM(att.ungraded_answers), 0)::int AS sin_calificar,
+             MAX(att.score) FILTER (WHERE COALESCE(att.ungraded_answers, 0) = 0) AS mejor_completo,
+             MAX((att.correct_answers + att.ungraded_answers) * 10.0 / NULLIF(att.total_questions, 0)) FILTER (WHERE att.ungraded_answers > 0) AS tope_pendiente
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
       JOIN classroom_assignments asg ON asg.id = att.assignment_id
@@ -531,7 +536,10 @@ export async function leerMisAlumnos(
   ])
 
   const mejoresPorAlumno = new Map<string, number[]>()
+  const porCorregirPorAlumno = new Map<string, number>()
   for (const fila of mejoresTareas) {
+    const faltan = pendientesDeFila(fila)
+    if (faltan > 0) porCorregirPorAlumno.set(String(fila.user_id), (porCorregirPorAlumno.get(String(fila.user_id)) ?? 0) + faltan)
     if (fila.mejor === null || fila.mejor === undefined) continue
     mejoresPorAlumno.set(String(fila.user_id), [...(mejoresPorAlumno.get(String(fila.user_id)) ?? []), Number(fila.mejor)])
   }
@@ -544,6 +552,7 @@ export async function leerMisAlumnos(
     calificadas: Number(fila.calificadas),
     practicas: Number(fila.practicas ?? 0),
     notaDeTareas: notaDeProporciones(mejoresPorAlumno.get(String(fila.user_id)) ?? []),
+    ...(porCorregirPorAlumno.has(String(fila.user_id)) ? { porCorregir: porCorregirPorAlumno.get(String(fila.user_id)) } : {}),
   }))
 
   // El resumen se arma sólo con los alumnos que siguen en el listado: lo que

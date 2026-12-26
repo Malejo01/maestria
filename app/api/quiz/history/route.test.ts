@@ -177,3 +177,18 @@ describe('EQB37.1 · «Tareas con nota» y lo que espera corrección', () => {
     expect(totales).toContain('COUNT(*) FILTER (WHERE att.assignment_id IS NULL OR att.total_questions > COALESCE(att.ungraded_answers, 0))::int AS attempts')
   })
 })
+
+describe('EQB40.1b · cada tarea del resumen dice si le falta algo', () => {
+  it('sale de los intentos ya leídos, sin consulta nueva', async () => {
+    const fila = (assignment_id: number, correct_answers: number, total_questions: number, ungraded_answers: number) => ({ id: assignment_id, assignment_id, subject: 'Lengua', correct_answers, total_questions, ungraded_answers, completed_at: '2026-12-01', respuestas: [] })
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const texto = partes.join('?')
+      if (texto.includes('json_agg')) return [fila(1, 3, 5, 2), fila(2, 5, 5, 0)]
+      if (texto.includes('DISTINCT ON (att.assignment_id)')) return [{ assignment_id: 1, subject: 'Lengua', mode: 'practico', correct: 3, graded: 3 }, { assignment_id: 2, subject: 'Lengua', mode: 'practico', correct: 5, graded: 5 }]
+      if (texto.includes('SELECT id FROM users')) return [{ id: 'sofia' }]
+      return []
+    })
+    const { mejoresDeTareas } = await (await pedir()).json()
+    expect(mejoresDeTareas.map((m: { porCorregir?: number }) => m.porCorregir)).toEqual([2, undefined])
+  })
+})

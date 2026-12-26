@@ -102,3 +102,16 @@ describe('EQB39.2 · la tarea con algo pendiente', () => {
     expect(tareas.map((a) => a.porCorregir)).toEqual([2, undefined, undefined, undefined])
   })
 })
+
+describe('EQB40.1 · con un intento completo que no se puede superar, la tarjeta no dice que falta', () => {
+  it('solo cuando lo pendiente puede cambiar la mejor nota', async () => {
+    vi.mocked(sql)
+      .mockResolvedValueOnce([aula] as never)
+      .mockResolvedValueOnce([
+        tarea({ id: 10, por_corregir: 2, mejor_completo: '10.00', tope_pendiente: '10' }),
+        tarea({ id: 11, por_corregir: 2, mejor_completo: '6.00', tope_pendiente: '8' }),
+      ] as never)
+    const r = await aulasDelAlumno(alumno)
+    expect((r.classrooms[0] as { assignments: { porCorregir?: number }[] }).assignments.map((a) => a.porCorregir)).toEqual([undefined, 2])
+  })
+})

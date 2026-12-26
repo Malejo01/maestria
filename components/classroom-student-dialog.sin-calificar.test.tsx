@@ -17,3 +17,14 @@ describe('EQB36.1b · «Cuestionarios resueltos» con un intento sin nada califi
     expect(document.body.textContent).not.toContain('0/3')
   })
 })
+
+describe('EQB40.1 · la nota parcial no va en verde ni en rojo', () => {
+  it('color neutro', async () => {
+    const intento = { id: 1, mode: 'practico', score: 10, porCorregir: 2, passed: true, totalQuestions: 5, correctAnswers: 3, attemptNumber: null, completedAt: '2026-12-01T12:00:00Z', assignmentTitle: 'Tarea 1' }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ attempts: [intento], topics: [], tips: [], aReforzar: [], practicasExtra: null }), { status: 200 })))
+    render(<ClassroomStudentDialog classroomId={4} student={{ userId: 'u', displayName: 'Ana', isVerified: true }} onOpenChange={() => {}} />)
+    const celda = (await screen.findByText('faltan 2 por corregir')).closest('td')!
+    expect(celda.className).toContain('text-texto')
+    expect(celda.className).not.toMatch(/text-logrado|text-flojo/)
+  })
+})

@@ -1,3 +1,5 @@
+import { pendientesDeFila } from '@/lib/nota-parcial'
+
 /** EQB4.2 · Una fila de la consulta de «mejor nota de cada alumno en cada tarea» (el driver entrega numéricos como texto). */
 export interface FilaDeNotaPorTarea {
   user_id: string
@@ -5,6 +7,8 @@ export interface FilaDeNotaPorTarea {
   mejor: number | string | null
   /** EQB39.2: respuestas todavía sin corregir en los intentos de esa tarea. */
   sin_calificar?: number | string | null
+  mejor_completo?: number | string | null
+  tope_pendiente?: number | string | null
 }
 
 /**
@@ -29,7 +33,8 @@ export function notasPorTareaDeAlumno(filas: readonly FilaDeNotaPorTarea[]): Map
 export function porCorregirPorTareaDeAlumno(filas: readonly FilaDeNotaPorTarea[]): Map<string, Record<string, number>> {
   const porAlumno = new Map<string, Record<string, number>>()
   for (const fila of filas) {
-    const faltan = Number(fila.sin_calificar ?? 0)
+    // EQB40.1: solo si todavía pueden cambiar la nota.
+    const faltan = pendientesDeFila(fila)
     if (!(faltan > 0)) continue
     const alumno = String(fila.user_id)
     porAlumno.set(alumno, { ...porAlumno.get(alumno), [String(fila.assignment_id)]: faltan })
