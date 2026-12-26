@@ -169,6 +169,18 @@ export const GRUPO = {
   soyOtraPersona: 'No, soy otra persona',
 } as const
 
+/** EQC6.1 · En el link del grupo, quien usa el mismo aparato que un invitado y no es esa persona. */
+export const OTRA_PERSONA = {
+  enlace: (nombre: string) => `¿No sos ${nombre}? Entrar con otro nombre`,
+  titulo: (nombre: string) => `¿No sos ${nombre}?`,
+  detalle: (nombre: string) => `Lo de ${nombre} no se borra. Para volver a entrar como ${nombre} hace falta su link personal, que le da su docente.`,
+  seguir: 'Seguir',
+  volver: 'Volver',
+  cambiando: 'Un momento…',
+  sinEnviar: (nombre: string) => `Hay un resultado de ${nombre} que todavía no se pudo enviar. Revisá la conexión y probá de nuevo: hasta entonces no cambiamos de persona.`,
+  noSePudo: 'No pudimos cambiar de persona. Revisá la conexión y probá de nuevo.',
+} as const
+
 /** L0: en el seguimiento de un grupo, lo armado para un solo alumno. */
 export const ASIGNACIONES_INDIVIDUALES = {
   titulo: 'Solo para un alumno',
