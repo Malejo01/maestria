@@ -15,6 +15,7 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
 import { buscarIntentoPrevio, esDuplicado, limpiarClientAttemptId, type IntentoPrevio } from '@/lib/intento-idempotente-server'
 import { aprueba } from '@/lib/answer-grading'
 import { grupoDeLaPracticaExtra } from '@/lib/practica-extra-server'
+import { esPantallaDeQuienPide } from '@/lib/duenio-del-pedido-server'
 import { avisarQuePractico } from '@/lib/mail-practico-server'
 import { preguntasDeLaTarea, preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { recalcularIntento } from '@/lib/corregir-servidor'
@@ -198,7 +199,8 @@ export async function POST(req: Request) {
     // LS479b · Un resultado que quedó pendiente en este dispositivo lleva el id de su dueño. Si quien lo manda ahora es otra persona
     // (entró otra cuenta en la misma compu), no se guarda a su nombre: 409 y el cliente conserva el pendiente. Sin `duenio` (el
     // pedido normal, en vivo), nada cambia.
-    if (typeof body.duenio === 'string' && body.duenio !== userId) {
+    // EQC6.2 · Salvo que ese dueño haya pasado a ser quien manda (invitados juntados, o entró con Google).
+    if (!(await esPantallaDeQuienPide(body.duenio, userId))) {
       return NextResponse.json({ error: ERRORES_API.resultadoDeOtraCuenta, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
     }
     const {

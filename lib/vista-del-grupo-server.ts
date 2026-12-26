@@ -28,7 +28,7 @@ export interface VistaDelGrupo {
     /** EQB28.3 · Cómo da clases quien invita (null: sin dato o sin la 050). */
     modalidad?: string | null
   }
-  /** EQC6.1 · `sinGrupo`: un invitado que no es miembro de ningún grupo (portal, o lo sacaron): nadie le puede dar un link personal. */
+  /** EQC6.1 · `sinGrupo`: un invitado que no es miembro de ningún grupo abierto (portal, o lo sacaron): nadie le puede dar un link personal. */
   viewer: { id: string; displayName: string; isGuest: boolean; sinGrupo?: boolean } | null
   /** EQC1.7 · Quien mira ya está en el grupo: no se le pide entrar otra vez. */
   yaEsta: boolean
@@ -95,7 +95,11 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
     if (!yaEsMiembro) pendientes = await pendientesSinRomper(Number(rows[0].id))
     const sinGrupo =
       viewer?.isGuest && !yaEsMiembro
-        ? ((await sql`SELECT 1 FROM classroom_members WHERE user_id = ${viewer.id} AND status = 'active' LIMIT 1`) as unknown[]).length === 0
+        ? ((await sql`
+            SELECT 1 FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
+            WHERE m.user_id = ${viewer.id} AND m.status = 'active' AND c.status <> 'closed'
+            LIMIT 1
+          `) as unknown[]).length === 0
         : false
 
     return {

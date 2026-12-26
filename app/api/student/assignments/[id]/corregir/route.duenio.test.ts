@@ -22,6 +22,7 @@ const corregir = (duenio?: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  m.sql.mockResolvedValue([])
   m.abrir.mockResolvedValue({ ok: true, preguntas: [pregunta], tipo: 'tarea', classroomId: 1, intentosUsados: 0 })
   m.fijar.mockImplementation(async (...a: unknown[]) => a[4])
 })
@@ -39,5 +40,12 @@ describe('POST /corregir · de quién es el cuestionario (EQC6.1)', () => {
     const res = await corregir(duenio)
     expect(res.status).toBe(200)
     expect(m.fijar).toHaveBeenCalledOnce()
+  })
+})
+
+describe('POST /corregir · quien cambió de id (EQC6.2)', () => {
+  it('un invitado que quedó unido a quien pide (se juntaron, o entró con Google): se corrige', async () => {
+    m.sql.mockResolvedValue([{ uno: 1 }])
+    expect((await corregir('ana')).status).toBe(200)
   })
 })

@@ -373,6 +373,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           pedagogyContext: assignment.pedagogyContext,
           classroomId: classroom.id,
           assignmentId: assignment.id,
+          // EQC6.2: lo dice el servidor al abrirla; queda en la configuración y en el borrador.
+          duenio: assignment.duenio,
           // AS3: la pista en las tareas (no en un diagnóstico, ni sin la 063).
           tipo: assignment.tipo === 'diagnostico' ? 'diagnostico' : 'tarea',
           pistasEnTareas: assignment.pistasEnTareas === true,

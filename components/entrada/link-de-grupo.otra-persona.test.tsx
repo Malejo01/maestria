@@ -7,6 +7,7 @@ import { claveDeBorrador } from '@/lib/borrador-cuestionario'
 import { claveDePendiente } from '@/lib/guardado-pendiente'
 import { OTRA_PERSONA } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
+import { colaDeGuardadoPara } from '@/hooks/use-pendientes-de-guardado'
 
 /** EQC6.1 · Un celular, dos alumnos: quien no es Ana puede entrar con su nombre sin ver ni pisar lo de Ana. */
 const m = vi.hoisted(() => ({ sesion: 'unauthenticated', viewer: 'guest_ana' }))
@@ -183,5 +184,40 @@ describe('EQC6.1 · lo que promete el aviso', () => {
     const texto = screen.getByRole('alertdialog').textContent
     expect(texto).toContain(OTRA_PERSONA.detalleSinGrupo('Ana'))
     expect(texto).not.toContain('link personal')
+  })
+})
+
+describe('EQC6.2 · el rechazado se avisa antes de cambiar', () => {
+  const dos = () => {
+    for (const id of ['c1', 'c2']) localStorage.setItem(claveDePendiente(m.viewer, id), JSON.stringify({ clientAttemptId: id, cuerpo: { clientAttemptId: id, duenio: m.viewer }, creadoEl: new Date().toISOString() }))
+  }
+  const rechaza = () => Promise.resolve(Response.json({ error: 'La tarea ya venció.' }, { status: 403 }))
+
+  it('aunque otro siga sin poder enviarse', async () => {
+    dos()
+    let n = 0
+    responde = () => (n++ === 0 ? rechaza() : Promise.reject(new TypeError('sin red')))
+    abrir()
+    seguir()
+    expect((await screen.findByRole('alert')).textContent).toBe(OTRA_PERSONA.rechazado('Ana', 'La tarea ya venció.'))
+    seguir()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(OTRA_PERSONA.sinEnviar('Ana')))
+    expect(reemplazar).not.toHaveBeenCalled()
+  })
+
+  it('aunque lo haya rechazado un reintento de fondo entre un toque y el otro', async () => {
+    pendiente(m.viewer)
+    responde = () => Promise.reject(new TypeError('sin red'))
+    abrir()
+    seguir()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(OTRA_PERSONA.sinEnviar('Ana')))
+    responde = (url) => (url === '/api/quiz/save-result' ? rechaza() : ok())
+    colaDeGuardadoPara(m.viewer).reintentarTodos()
+    await waitFor(() => expect(localStorage.getItem(claveDePendiente(m.viewer, 'c1'))).toBeNull())
+    seguir()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(OTRA_PERSONA.rechazado('Ana', 'La tarea ya venció.')))
+    expect(reemplazar).not.toHaveBeenCalled()
+    seguir()
+    await waitFor(() => expect(reemplazar).toHaveBeenCalled())
   })
 })

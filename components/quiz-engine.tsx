@@ -270,8 +270,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   useEffect(() => {
     if (latidoEnviado.current) return
     latidoEnviado.current = true
-    if (enServidor) enviarLatido(config?.assignmentId, preguntaDelAlumno.id, 'abre')
-  }, [enServidor, config?.assignmentId, preguntaDelAlumno.id])
+    if (enServidor) enviarLatido(config?.assignmentId, preguntaDelAlumno.id, 'abre', undefined, config?.duenio)
+  }, [enServidor, config?.assignmentId, config?.duenio, preguntaDelAlumno.id])
   // LS157: al abrir el cuestionario (y en cada pregunta, que monta de nuevo este componente) el foco queda en la
   // pregunta, no en el <body>: quien llega con teclado o lector de pantalla empieza ahí. Si el foco ya está en un
   // control de la pantalla (por ejemplo, uno que se enfocó a propósito), no se lo roba.
@@ -553,7 +553,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     if (!respuestaLista(selection)) return
     const pregunta = preguntaDelAlumno
     // AO1: lo que respondió, para el seguimiento en vivo del docente (se manda y se olvida).
-    enviarLatido(config?.assignmentId, pregunta.id, 'responde', selection)
+    enviarLatido(config?.assignmentId, pregunta.id, 'responde', selection, config?.duenio)
     const conSeleccion = (answer: Answer, veredicto?: string): Answer => ({
       ...answer,
       seleccionServidor: selection,
@@ -579,7 +579,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // EQC6.1 · `duenio`: de quién es este cuestionario, para que no se fije en el intento de quien entró después.
-        body: JSON.stringify({ questionId: pregunta.id, seleccion: selection, nivel: config?.nivel, grado: config?.grado, duenio: viewerIdConocido() ?? undefined }),
+        body: JSON.stringify({ questionId: pregunta.id, seleccion: selection, nivel: config?.nivel, grado: config?.grado, duenio: config?.duenio ?? viewerIdConocido() ?? undefined }),
       })
       if (!response.ok) {
         const otra = response.status === 409 ? await response.clone().json().catch(() => null) : null

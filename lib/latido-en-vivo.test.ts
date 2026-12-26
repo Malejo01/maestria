@@ -41,3 +41,13 @@ describe('enviarLatido · de quién es la pantalla (EQC6.1)', () => {
     expect(JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).duenio).toBe('ana')
   })
 })
+
+describe('enviarLatido · el dueño de la tarea (EQC6.2)', () => {
+  it('el que dio el servidor al abrirla manda sobre lo que la pestaña recuerda', () => {
+    const f = vi.fn(async () => new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', f)
+    vi.stubGlobal('window', { sessionStorage: { getItem: () => 'beto' } })
+    enviarLatido(7, 'q1', 'abre', undefined, 'ana')
+    expect(JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).duenio).toBe('ana')
+  })
+})

@@ -238,6 +238,11 @@ export class ColaDeGuardado {
     return this.estados.get(clientAttemptId)
   }
 
+  /** EQC6.2 · Los que el servidor rechazó del todo desde que se cargó la página (ya no están en el almacén). */
+  rechazados(): { id: string; mensaje: string }[] {
+    return [...this.estados].flatMap(([id, e]) => (e.tipo === 'error' ? [{ id, mensaje: e.mensaje }] : []))
+  }
+
   suscribir(oyente: Oyente): () => void {
     this.oyentes.add(oyente)
     return () => this.oyentes.delete(oyente)

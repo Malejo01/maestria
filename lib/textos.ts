@@ -6387,8 +6387,9 @@ export const ERRORES_API = {
   /** LS430 · Un alumno con sesión que llega a una ruta de docente (lo sabe el proxy por el rol de la sesión): no le sirve «entrá con tu cuenta». */
   soloDocentesConSesionDeAlumno: 'Esta parte es para docentes. Volvé a tu inicio.',
   necesitasEntrar: 'Necesitás entrar con tu cuenta',
+  /** EQC6 · La pantalla quedó de otra persona (un celular, dos alumnos). */
+  entroOtraPersona: 'En este dispositivo ahora entró otra persona y esta pantalla quedó de antes: lo que respondas acá no se corrige a su nombre. Recargá la página.',
   /** LS479b · Un resultado guardado en este dispositivo por otra persona: no se guarda con la sesión de quien está ahora. */
-  entroOtraPersona: 'En este dispositivo ahora entró otra persona y esta pantalla quedó de antes: lo que respondas acá no se corrige a su nombre.',
   resultadoDeOtraCuenta: 'Este resultado es de otra cuenta. No lo guardamos con la tuya: queda para cuando esa persona vuelva a entrar.',
   pedidoIlegible: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.',
   sinPermiso: 'No tenés permiso para hacer esto.',

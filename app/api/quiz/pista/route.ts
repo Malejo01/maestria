@@ -1,5 +1,6 @@
 import { getViewer } from '@/lib/auth-session'
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
+import { esPantallaDeQuienPide } from '@/lib/duenio-del-pedido-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { guardAiCall } from '@/lib/ai-guard'
 import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
     const viewer = await getViewer()
     if (!viewer) return Response.json({ error: ERRORES_API.entraAlGrupoConTuCodigo }, { status: 401 })
     // EQC6.1 · La pantalla de otra persona no le gasta la pista a quien está ahora.
-    if (typeof body?.duenio === 'string' && body.duenio !== viewer.id) return Response.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
+    if (!(await esPantallaDeQuienPide(body?.duenio, viewer.id))) return Response.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
     quien = { id: viewer.id, isGuest: Boolean(viewer.isGuest) }
     if (!(await tieneLa063())) return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
     const tarea = await abrirTareaParaCorregir(viewer.id, assignmentId)

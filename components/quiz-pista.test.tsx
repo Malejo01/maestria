@@ -160,3 +160,16 @@ describe('QuizPista · la pantalla es de otra persona (EQC6.1)', () => {
     window.sessionStorage.clear()
   })
 })
+
+describe('QuizPista · el dueño de la tarea (EQC6.2)', () => {
+  it('manda el que dio el servidor, no el que la pestaña recuerda', async () => {
+    window.sessionStorage.setItem('maestria:viewer-id', 'guest_beto')
+    const f = vi.fn(async (..._args: unknown[]) => Response.json({ pista: 'Releé el enunciado.' }))
+    vi.stubGlobal('fetch', f)
+    render(<QuizPista question={{ ...pregunta, id: 'o2' }} contexto={{ ...tarea, assignmentId: 32, duenio: 'guest_ana' }} respondida={false} />)
+    fireEvent.click(screen.getByRole('button', { name: /Pedir una pista/ }))
+    await waitFor(() => expect(screen.getByText(/Releé el enunciado/)).toBeTruthy())
+    expect(JSON.parse((f.mock.calls[0][1] as RequestInit).body as string).duenio).toBe('guest_ana')
+    window.sessionStorage.clear()
+  })
+})

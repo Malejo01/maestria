@@ -84,7 +84,7 @@ export function QuizPista({
             grado,
             materia,
             // EQC6.1 · De quién es la pantalla (solo cuenta en una tarea).
-            duenio: viewerIdConocido() ?? undefined,
+            duenio: contexto?.duenio ?? viewerIdConocido() ?? undefined,
           }),
         })
         const body = (await res.json().catch(() => ({}))) as { pista?: string; general?: boolean; error?: string; motivo?: string; codigo?: string }

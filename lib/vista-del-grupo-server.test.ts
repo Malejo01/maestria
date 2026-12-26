@@ -55,6 +55,8 @@ describe('AM8 · la vista del grupo que lee el servidor', () => {
     vi.mocked(sql).mockResolvedValueOnce([grupo] as never).mockResolvedValueOnce([] as never).mockResolvedValueOnce([] as never)
     const r = await vistaDelGrupo('ABC234')
     expect(r.ok && r.vista.viewer?.sinGrupo).toBe(true)
+    // EQC6.2: un grupo cerrado no sirve para volver a entrar.
+    expect((vi.mocked(sql).mock.calls[2][0] as unknown as string[]).join('?')).toContain("c.status <> 'closed'")
   })
 
   it('si la base falla devuelve 500 y no lanza', async () => {

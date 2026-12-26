@@ -130,7 +130,8 @@ export function ResultsScreen() {
   // una cola (lib/guardado-pendiente.ts) que lo deja en localStorage hasta el
   // 200, reintenta con espera creciente y al volver la conexión, y manda
   // siempre el mismo `clientAttemptId` para que reintentar no cree dos intentos.
-  const { cola, viewerId } = usePendientesDeGuardado()
+  // EQC6.2: el resultado de una tarea se guarda y se manda a nombre de quien la abrió (lo dijo el servidor).
+  const { cola, viewerId } = usePendientesDeGuardado({ viewerId: config?.duenio })
   // Se genera una sola vez, antes del primer envío, y viaja en cada reintento.
   const [clientAttemptId] = useState(() => idDelIntentoDeLaCorrida(currentQuiz.startedAt))
   const encoladoRef = useRef(false)
