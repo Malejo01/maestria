@@ -46,3 +46,7 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **Dónde:** `components/autodidacta/resumen-de-avance.tsx:56` («ver por unidad»), `app/(app)/autodidacta/[id]/page.tsx:705` y `compartir-con-el-docente.tsx:274` y `278`.
 - **Qué pasa:** un `<a href="#…">` común agrega una entrada al historial con `history.state = null`. Con EQC5.1, «atrás» en el cuestionario se atiende solo si esa entrada es de Next; después de tocar una de estas anclas, «atrás» hace lo de hoy (cambia la pantalla de abajo).
 - **Qué convendría:** que bajen hasta la sección sin tocar el historial, como `temas-de-tu-profe.tsx`. No es urgente. Se vio leyendo el código del router, no en pantalla.
+
+## 9. Un error de ESLint en un test de «Me preparo solo»
+
+- `app/(app)/autodidacta/[id]/page.com6b.test.tsx:40`: `pregunta` se asigna y no se usa (`no-unused-vars`). Es el único error de ESLint del proyecto; no rompe tests ni build.
