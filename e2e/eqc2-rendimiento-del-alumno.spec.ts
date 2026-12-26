@@ -97,7 +97,8 @@ function contarRed(cdp: CDPSession) {
   }
 }
 
-interface Medida { ms: number; cls: number; tbt: number; red: ReturnType<ReturnType<typeof contarRed>> }
+/** `respondeMs`: desde que se pide la página hasta que el botón, que ya se ve, responde a un toque (antes de hidratar, el toque se pierde). */
+interface Medida { ms: number; respondeMs?: number; cls: number; tbt: number; red: ReturnType<ReturnType<typeof contarRed>> }
 
 async function corrida(browser: Browser) {
   const contexto = await browser.newContext({ ...PANTALLA, baseURL: BUILD, locale: 'es-AR' })
@@ -123,6 +124,7 @@ async function corrida(browser: Browser) {
       new PerformanceObserver((l) => { for (const e of l.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) m.cls += e.value }).observe({ type: 'layout-shift', buffered: true })
       new PerformanceObserver((l) => { for (const e of l.getEntries()) m.tbt += Math.max(0, e.duration - 50) }).observe({ type: 'longtask', buffered: true })
     })
+    let sinEspera = false
     const medir = async (nombre: string, accion: () => Promise<unknown>, listo: () => Promise<unknown>) => {
       const antes = await page.evaluate(() => ({ ...(window as unknown as { __m?: { cls: number; tbt: number } }).__m })).catch(() => ({}) as { cls?: number; tbt?: number })
       red()
@@ -130,7 +132,7 @@ async function corrida(browser: Browser) {
       await accion()
       await listo()
       const ms = Date.now() - t
-      await page.waitForTimeout(1500)
+      if (!sinEspera) await page.waitForTimeout(1500)
       const ahora = await page.evaluate(() => (window as unknown as { __m: { cls: number; tbt: number } }).__m)
       const mismaPagina = nombre !== 'mis-tareas'
       pasos[nombre] = {
@@ -143,7 +145,16 @@ async function corrida(browser: Browser) {
     const barra = page.getByRole('dialog').locator('[data-quiz-action-bar]')
     const opcion = page.getByRole('radio').first()
     const empezar = page.getByRole('button', { name: /^(Empezar tarea|Hacer otro intento)$/ }).first()
+    // Sin la pausa: lo que sigue es saber cuándo responde el botón.
+    sinEspera = true
     await medir('mis-tareas', () => page.goto('/aulas', { waitUntil: 'commit' }), () => expect(empezar).toBeEnabled({ timeout: 60_000 }))
+    await empezar.evaluate((b) => new Promise<void>((ya) => {
+      const mirar = () => (Object.keys(b).some((k) => k.startsWith('__reactProps$')) ? ya() : setTimeout(mirar, 20))
+      mirar()
+    }))
+    pasos['mis-tareas'].respondeMs = Math.round(await page.evaluate(() => performance.now()))
+    await page.waitForTimeout(1500)
+    sinEspera = false
     await medir('primera-pregunta', () => empezar.tap(), () => expect(opcion).toBeVisible({ timeout: 60_000 }))
     for (let i = 0; i < PREGUNTAS.length; i++) {
       const ultima = i === PREGUNTAS.length - 1
@@ -172,7 +183,7 @@ test('Mis tareas, la primera pregunta y los resultados, en un celular lento', as
   const corridas: Awaited<ReturnType<typeof corrida>>[] = []
   for (let i = 0; i < VECES; i++) corridas.push(await corrida(browser))
   for (const [paso, m] of Object.entries(corridas[0])) {
-    console.log(`${paso}: ${corridas.map((c) => `${c[paso].ms} ms`).join(' · ')} · CLS ${m.cls} · TBT ${m.tbt} ms · ${m.red.total} KB ${JSON.stringify(m.red.kb)}`)
+    console.log(`${paso}: ${corridas.map((c) => `${c[paso].ms} ms`).join(' · ')} ${m.respondeMs ? ` · responde a los ${corridas.map((c) => c[paso].respondeMs).join(' y ')} ms` : ''} · CLS ${m.cls} · TBT ${m.tbt} ms · ${m.red.total} KB ${JSON.stringify(m.red.kb)}`)
     console.log(`   API: ${m.red.api.join(', ') || '—'}\n   ${m.red.pesados.join('\n   ')}`)
   }
   const carpeta = carpetaDeCapturas('eqc2')
