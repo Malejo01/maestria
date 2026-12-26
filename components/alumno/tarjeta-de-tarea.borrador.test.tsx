@@ -148,6 +148,15 @@ describe('EQC1.5 · sin botones muertos', () => {
     expect(screen.getByText(/Todavía no abre · desde el/)).toBeTruthy()
   })
 
+  it('en un grupo cerrado no promete intentos; lo ya hecho se sigue leyendo', async () => {
+    await dibujar(tarea({ state: 'cerrada', attemptsUsed: 0, maxAttempts: 2 }))
+    expect(document.body.textContent).not.toMatch(/Te queda|sin empezar/)
+    expect(screen.queryByRole('button')).toBeNull()
+    cleanup()
+    await dibujar(tarea({ state: 'cerrada', attemptsUsed: 1, maxAttempts: 2 }))
+    expect(document.body.textContent).toContain('la hiciste 1 vez')
+  })
+
   it('sin intentos, no hay botón apagado y se lee por qué', async () => {
     await dibujar(tarea({ state: 'sin_intentos', attemptsUsed: 2 }))
     expect(screen.queryByRole('button')).toBeNull()

@@ -127,7 +127,8 @@ export function TarjetaDeTarea({
             vencida ? T.seCerro(formatDay(assignment.dueAt!)) : disponible ? null : ASSIGNMENT_STATE_LABEL[assignment.state],
             assignment.opensAt && assignment.state === 'programada' ? T.desde(formatDate(assignment.opensAt)) : null,
             empezada ? T.respondidas(respondidas, assignment.questionCount) : null,
-            vencida
+            // Cerrada, como la vencida: lo ya hecho sí; «Te quedan…» prometería algo que no se puede.
+            vencida || assignment.state === 'cerrada'
               ? assignment.attemptsUsed > 0
                 ? T.hechaAntesDeCerrar(assignment.attemptsUsed)
                 : null
