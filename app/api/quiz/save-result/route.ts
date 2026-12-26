@@ -24,6 +24,7 @@ import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/resp
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { resultadoDelClienteValido, CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import type { CorreccionDelServidor } from '@/lib/types'
+import { CODIGO_TAREA_CAMBIADA } from '@/lib/guardado-pendiente'
 
 /** Cómo quedó una respuesta, o cómo la mandó el navegador. */
 type Quedo = CorreccionDelServidor['preguntas'][string]
@@ -313,6 +314,14 @@ export async function POST(req: Request) {
       // Un cuerpo ilegible es un error; una entrega vacía (se acabó el tiempo, o
       // no respondió nada) se guarda como intento con nota 0, todo sin responder.
       if (recalculado.answers.length === 0 && (!Array.isArray(respuestasDelCliente) || recalculado.ilegibles > 0)) {
+        // EQC1.13: si todo lo que contestó son preguntas que ya no están, se dice eso. No se guarda nada: ni intento ni nota.
+        const enLaTarea = new Set(preguntas.map((p) => p.id))
+        const todasSacadas =
+          Array.isArray(respuestasDelCliente) &&
+          respuestasDelCliente.every((r: { questionId?: unknown } | null) => typeof r?.questionId === 'string' && !enLaTarea.has(r.questionId))
+        if (todasSacadas) {
+          return NextResponse.json({ error: ERRORES_API.tuDocenteCambioEstaTarea, codigo: CODIGO_TAREA_CAMBIADA }, { status: 409 })
+        }
         return NextResponse.json({ error: ERRORES_API.noPudimosLeerTusRespuestasVolve }, { status: 400 })
       }
       idsDeLaTarea = new Set(preguntas.map((p) => p.id))
