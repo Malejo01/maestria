@@ -149,6 +149,16 @@ describe('PracticaExtra · EQC1.12 · cuando no se puede armar', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('EQC1.14 · si era la última del día y también la del mes, no promete «mañana»', async () => {
+    quedan = 1
+    lectura.restantes = 1
+    alReservar = { motivo: 'topeMes' }
+    await pedir()
+    salir()
+    await responder(conPreguntas())
+    await waitFor(() => expect(document.querySelector('[data-anuncio]')!.textContent).toBe(T.topeMes))
+  })
+
   it('si el servidor no la deja (tope del mes gastado en otro lado), dice por qué y no «Probá de nuevo»', async () => {
     rechazo = T.noDisponible
     render(<PracticaExtra asignacionId={5} />)

@@ -8459,6 +8459,8 @@ export const PANTALLA_DE_RESULTADOS = {
   quedaronSinCalificar: (n: number) => (n === 1 ? '1 quedó sin calificar' : `${n} quedaron sin calificar`),
   /** EQB36.1 · La tarea sin nada calificado: el encabezado, sin nota. Abajo va `MI_PROGRESO.esperaATuDocente`. */
   sinCorregir: { titulo: 'Tarea entregada', subtitulo: 'Vas a ver tu nota cuando esté corregida.' },
+  /** EQC1.14 · La docente sacó todas las preguntas contestadas; el aviso de abajo da el detalle. */
+  tareaCambiada: { titulo: 'Este intento no quedó registrado', subtitulo: 'La tarea ahora tiene otras preguntas.' },
   correctas: 'Correctas',
   incorrectas: 'Incorrectas',
   ver: 'Ver',

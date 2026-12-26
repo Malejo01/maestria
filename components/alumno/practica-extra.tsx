@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
@@ -54,15 +54,19 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
   const textoDelTope = muestra && (estado?.motivo === 'tope' || estado?.motivo === 'topeMes') ? (estado.motivo === 'topeMes' ? T.topeMes : T.tope) : null
 
   /** EQC1.12: el tope del mes solo lo sabe el servidor. Si esta lectura falla, queda lo que se veía. */
+  const lecturas = useRef(0)
   async function releer() {
+    const esta = ++lecturas.current
     const r = await pedirJson<EstadoDePracticaExtra>(`/api/student/practica-extra?asignacion=${asignacionId}`)
-    if ('error' in r) return null
+    // Una reserva o una lectura posterior sabe más que esta.
+    if ('error' in r || esta !== lecturas.current) return null
     setEstado(r.data)
     return r.data
   }
 
   async function practicar() {
     setArmando(true)
+    lecturas.current++
     const reserva = await pedirJson<Reserva>('/api/student/practica-extra', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -124,7 +128,7 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
       setArmando(false)
       // EQC1.11: si era la última y la tarjeta sigue a la vista, el aviso del tope (no un botón que ya no puede).
       if (restantes === 0) setEstado((e) => (e ? { ...e, disponible: false, motivo: 'tope' } : e))
-      else void releer()
+      void releer()
     }
   }
 

@@ -219,6 +219,17 @@ describe('EQC5.1 · revisión: en los resultados de «Me preparo solo», «atrá
     expect(document.activeElement).toBe(screen.getByRole('button', { name: GUARDADO_DEL_RESULTADO.reintentar }))
   })
 
+  it('EQC1.14 · con una red que no contesta ni falla, a los 5 s sale igual', async () => {
+    await terminar()
+    // El reloj es el de verdad (jsdom mueve el historial con él); solo se acorta el tope.
+    const reloj = globalThis.setTimeout
+    vi.stubGlobal('setTimeout', ((f: () => void, ms?: number) => reloj(f, ms === 5000 ? 150 : ms)) as typeof setTimeout)
+    await atras()
+    expect(assign).not.toHaveBeenCalled()
+    await act(async () => void (await new Promise((r) => reloj(r, 250))))
+    expect(assign).toHaveBeenCalledWith('/autodidacta/7')
+  })
+
   it('el fallo sin reintento no retiene: va al plan', async () => {
     const contestar = await terminar()
     await contestar(400)

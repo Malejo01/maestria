@@ -200,6 +200,16 @@ describe('EQC1.13 · una pregunta verificada como mal y sacada después sale de 
     expect(screen.getByText('No se pudo guardar: Tu docente cambió esta tarea')).toBeTruthy()
   })
 
+  it.each([
+    ['verificadas', [respuesta('a', false)]],
+    ['sin corregir', [respuesta('b', true)]],
+  ])('EQC1.14 · si la tarea cambió, ni nota ni «Tarea entregada» (%s)', (_, lista) => {
+    m.estado = { tipo: 'error', mensaje: 'Tu docente cambió esta tarea', codigo: CODIGO_TAREA_CAMBIADA }
+    dibujar(lista, '2026-12-26T16:00:00Z')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Este intento no quedó registrado')
+    expect(document.body.textContent).not.toMatch(/\/10|Tarea entregada|esté corregida|que tu docente la corrija/)
+  })
+
   it('otro error de guardado no resta nada', () => {
     sumadas(1)
     m.estado = { tipo: 'error', mensaje: 'Vencida' }

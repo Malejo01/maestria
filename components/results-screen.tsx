@@ -556,7 +556,8 @@ export function ResultsScreen() {
     if (yendoAlPlan.current) return
     yendoAlPlan.current = true
     try {
-      await Promise.all([guardadoRef.current, autodidactaGuardadoRef.current])
+      // Con tope, como `esperarGuardado`: una red que no contesta no lo deja encerrado (el envío sigue y el guardado queda en la cola).
+      await Promise.race([Promise.all([guardadoRef.current, autodidactaGuardadoRef.current]), new Promise((r) => setTimeout(r, 5000))])
       // Mientras tanto pudo haberse ido por otro lado (una revancha).
       if (useAppStore.getState().activeView !== 'results') return
       if (envioRef.current?.estado === 'fallo') {
@@ -622,6 +623,7 @@ export function ResultsScreen() {
         badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte',
       }
     }
+    if (tareaCambiada) return { title: PR.tareaCambiada.titulo, subtitle: PR.tareaCambiada.subtitulo }
     if (sinCorregir) {
       // EQC1.6: «Entregada» sobre «Tarea entregada» repetía: sin insignia.
       return { title: PR.sinCorregir.titulo, subtitle: PR.sinCorregir.subtitulo }
@@ -702,8 +704,8 @@ export function ResultsScreen() {
           </div>
         )}
 
-        {/* Score Card */}
-        <Card className={cn(
+        {/* Score Card. EQC1.14: sin intento registrado no hay nota que mostrar. */}
+        {!tareaCambiada && (<Card className={cn(
           // BK7: la práctica sin nota es una línea («3 de 5 bien»): tarjeta más baja, sin el hueco del porcentaje.
           sinNota ? 'p-4' : 'p-6',
           'text-center border-2 overflow-hidden relative rounded-[var(--radio-xl)]',
@@ -801,7 +803,7 @@ export function ResultsScreen() {
             )}
           </div>
           )}
-        </Card>
+        </Card>)}
 
         {/* BK4: «Me preparo solo»: qué se movió, qué sigue costando y un solo botón con lo que conviene. El diagnóstico no lo lleva. */}
         {config?.autodidacta && config.autodidacta.tipo !== 'diagnostico' && (
