@@ -259,7 +259,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
           ))}
           {/* EQB23.1 · Sin ninguna entrega, que ya tiene tareas esperando. */}
           {ficha.grupoParaMarcar && !ficha.intentos.some((i) => i.deTarea) && (
-            <TareasQueEsperan classroomId={ficha.grupoParaMarcar} userId={ficha.userId} />
+            <TareasQueEsperan classroomId={ficha.grupos ?? ficha.grupoParaMarcar} userId={ficha.userId} />
           )}
           {/* AO7: las acciones, justo bajo el nombre: a 390 px no quedan a un kilómetro de scroll. */}
           <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={T.acciones} data-acciones-de-la-ficha>
@@ -420,7 +420,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
         {ficha.errores.length === 0 ? (
           <p className="cuerpo-s mt-4 text-texto-suave">{T.errores.vacio}</p>
         ) : (
-          <ErroresDelAlumno errores={ficha.errores} userId={ficha.userId} grupoId={ficha.grupoParaMarcar ?? null} ahora={ahora} />
+          <ErroresDelAlumno errores={ficha.errores} userId={ficha.userId} ahora={ahora} />
         )}
       </section>
 

@@ -31,7 +31,7 @@ export type FilaDeError = { id: number; topic_name: string; misconception_type: 
 export async function leerErroresDelAlumno(o: OpcionesDeErrores): Promise<FilaDeError[]> {
   if (o.materias.length === 0) return []
   return (await sql`
-    SELECT m.id, m.topic_name, m.misconception_type, m.tip, m.resolved, m.created_at
+    SELECT m.id, m.subject, m.topic_name, m.misconception_type, m.tip, m.resolved, m.created_at
     FROM student_misconceptions m
     WHERE m.user_id = ${o.userId}
       AND m.subject = ANY(${o.materias})
