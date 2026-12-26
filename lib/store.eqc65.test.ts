@@ -56,4 +56,12 @@ describe('EQC6.5 · el dueño de cada tema', () => {
     useAppStore.getState().descartarSinDuenio()
     expect(temas()).toEqual([['ana', 't1', 1], ['ana', 't2', 1]])
   })
+
+  it('no guarda más de 200: quedan los más nuevos', () => {
+    for (let i = 0; i < 201; i++) sumar(`t${i}`, 'ana')
+    const guardados = temas()
+    expect(guardados).toHaveLength(200)
+    expect(guardados[0]).toEqual(['ana', 't1', 1])
+    expect(guardados.at(-1)).toEqual(['ana', 't200', 1])
+  })
 })
