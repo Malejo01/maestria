@@ -45,6 +45,14 @@ describe('O5 · cómo se muestra', () => {
     expect(respuestaNumerica(3.5, 0.1)).toBe('3,5 (± 0,1)')
   })
 
+  it('EQC1.8: un decimal que termina y es grande va solo como decimal («280,5», no «561/2»)', () => {
+    expect(respuestaNumerica(280.5)).toBe('280,5')
+    expect(respuestaNumerica(-12.25)).toBe('-12,25')
+    // Hasta 10, y los periódicos, siguen con su fracción.
+    expect(respuestaNumerica(2.5)).toBe('$\\frac{5}{2}$ (2,5)')
+    expect(respuestaNumerica(100 / 3)).toContain('\\frac{100}{3}')
+  })
+
   it('una pregunta nueva con `fraccion` sigue como K2', () => {
     expect(respuestaNumerica(0.75, null, { numerador: 3, denominador: 4 })).toBe('$\\frac{3}{4}$')
   })
