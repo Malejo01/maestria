@@ -4,11 +4,12 @@ import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import Link from 'next/link'
-import { MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS } from '@/lib/textos'
+import { MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, esResultadoBajo, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { revanchaPermitida } from '@/lib/revancha'
+import { claveDelEnvio, enviarResultado, envioRecordado } from '@/lib/envio-autodidacta'
 import { notaSola } from '@/lib/nota'
 import { DiagnosticoTerminado } from '@/components/alumno/diagnostico-terminado'
 import { Cargando } from '@/components/sistema/cargando'
@@ -322,13 +323,13 @@ export function ResultsScreen() {
             subject: config.subjectName,
             topicId: answer.topic,
             topicName: answer.topicName,
-            misconceptionType: data.misconceptionType || 'Confusión conceptual',
+            misconceptionType: data.misconceptionType || VE.errorSinTipo,
             tip: data.tipText,
           }),
         }).catch((err) => console.warn('Could not auto-save tip:', err))
       }
     } catch {
-      setSelectedModalExplanation('No se pudo cargar la explicación. Por favor intentá de nuevo.')
+      setSelectedModalExplanation(VE.noSeCargo)
     } finally {
       setLoadingExplanation(null)
     }
@@ -359,35 +360,37 @@ export function ResultsScreen() {
   // Volver al plan espera a que se guarde: si no, la navegación corta el envío
   // y el plan se lee sin este resultado.
   const autodidactaGuardadoRef = useRef<Promise<unknown> | null>(null)
-  // BK4: la misma promesa, como estado: el bloque «qué se movió» tiene que esperarla y no leerla de la ref (el efecto del
-  // hijo corre antes que éste y la ref todavía sería null).
-  const [autodidactaGuardado, setAutodidactaGuardado] = useState<Promise<unknown> | null>(null)
+  // EQC1.2: el envío se recuerda fuera del componente (lib/envio-autodidacta.ts): montada de nuevo con el mismo cuestionario,
+  // la pantalla arranca con ese envío y su estado, y no manda otro.
+  const [envio, setEnvio] = useState(() => (config?.autodidacta ? envioRecordado(claveDelEnvio(config.autodidacta, currentQuiz.startedAt)) : undefined))
+  const [estadoDelEnvio, setEstadoDelEnvio] = useState(envio?.estado)
+  // BK4: la misma promesa, para el render: el bloque «qué se movió» tiene que esperarla y no leerla de la ref (el efecto del
+  // hijo corre antes que los de acá y la ref todavía sería null).
+  const autodidactaGuardado = envio?.promesa ?? null
   // LS336: si el resultado no llega al plan, se dice (antes se tragaba el error) y se puede reintentar.
-  const [falloAutodidacta, setFalloAutodidacta] = useState(false)
+  const falloAutodidacta = estadoDelEnvio === 'fallo' || estadoDelEnvio === 'fallo_definitivo'
   // CC2: un 400 es definitivo (el pedido no se va a aceptar nunca): se avisa, pero no se ofrece reintentar.
-  const [falloSinReintento, setFalloSinReintento] = useState(false)
+  const falloSinReintento = estadoDelEnvio === 'fallo_definitivo'
   const guardarAutodidacta = useCallback(() => {
     const ad = config?.autodidacta
     if (!ad) return
     const porTema = resultadoPorTema(answers.filter(isGraded).map((a) => ({ topicName: a.topicName, isCorrect: a.isCorrect })))
-    setFalloAutodidacta(false)
-    setFalloSinReintento(false)
-    autodidactaGuardadoRef.current = fetch(`/api/autodidacta/${ad.programId}/resultados`, {
+    const nuevo = enviarResultado(claveDelEnvio(ad, currentQuiz.startedAt), `/api/autodidacta/${ad.programId}/resultados`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // CQ1: el diagnóstico lleva su cobro firmado: el servidor lo cobra (una sola vez) antes de guardar.
       body: JSON.stringify({ tipo: ad.tipo, porTema, nota: results.graded > 0 ? results.score : null, ...(ad.tipo === 'diagnostico' && ad.cobro ? { cobro: ad.cobro } : {}) }),
       keepalive: true,
     })
-      .then((res) => {
-        if (!res.ok) {
-          setFalloAutodidacta(true)
-          if (res.status === 400) setFalloSinReintento(true)
-        }
-      })
-      .catch(() => setFalloAutodidacta(true))
-    setAutodidactaGuardado(autodidactaGuardadoRef.current)
-  }, [config?.autodidacta, answers, results.graded, results.score])
+    autodidactaGuardadoRef.current = nuevo.promesa
+    setEnvio(nuevo)
+    setEstadoDelEnvio(nuevo.estado)
+  }, [config?.autodidacta, answers, results.graded, results.score, currentQuiz.startedAt])
+  useEffect(() => {
+    if (!envio) return
+    autodidactaGuardadoRef.current = envio.promesa
+    void envio.promesa.then(() => setEstadoDelEnvio(envio.estado))
+  }, [envio])
   useEffect(() => {
     if (!config?.autodidacta || autodidactaGuardadoRef.current || answers.length === 0) return
     guardarAutodidacta()
@@ -431,13 +434,13 @@ export function ResultsScreen() {
         // Antes volvía a resultados sin decir nada: el botón parecía no andar.
         setActiveView('results')
         toast({
-          title: 'No pudimos armar el cuestionario nuevo',
-          description: cutoff ?? 'Probá de nuevo en un rato.',
+          title: PR.noSeArmoElNuevo,
+          description: cutoff ?? VE.probaEnUnRato,
         })
       }
     } catch {
       setActiveView('results')
-      toast({ title: 'No pudimos armar el cuestionario nuevo', description: 'Revisá tu conexión y probá de nuevo.' })
+      toast({ title: PR.noSeArmoElNuevo, description: PR.revisaTuConexion })
     } finally {
       setIsRetrying(false)
     }
@@ -516,25 +519,25 @@ export function ResultsScreen() {
     }
     if (!aprueba(results.score)) {
       return {
-        badgeText: 'A seguir practicando',
-        title: isPrimario ? 'A no desanimarse' : 'Seguí practicando',
-        subtitle: isPrimario ? 'Cada error es una oportunidad para aprender. Mirá tus recomendaciones abajo.' : 'Repasá los temas fallados para mejorar tu rendimiento.',
+        badgeText: PR.aSeguirPracticando.insignia,
+        title: PR.aSeguirPracticando.titulo(isPrimario),
+        subtitle: PR.aSeguirPracticando.subtitulo(isPrimario),
         // O17: el rojizo sobre su propio tinte no llegaba al contraste AA: el texto va en el color de texto.
         badgeClass: 'bg-flojo-fondo text-texto border border-flojo',
       }
     }
     if (results.score < 9) {
       return {
-        badgeText: 'Buen trabajo',
-        title: isPrimario ? 'Muy bien hecho' : 'Buen trabajo',
-        subtitle: isPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para perfeccionarlo.' : 'Gran avance en la materia.',
+        badgeText: PR.buenTrabajo.insignia,
+        title: PR.buenTrabajo.titulo(isPrimario),
+        subtitle: PR.buenTrabajo.subtitulo(isPrimario),
         badgeClass: 'bg-logrado/10 text-texto border border-logrado/30',
       }
     }
     return {
-      badgeText: 'Excelente',
-      title: isPrimario ? 'Espectacular' : 'Excelente trabajo',
-      subtitle: isPrimario ? 'Dominaste este cuestionario por completo.' : 'Rendimiento sobresaliente.',
+      badgeText: PR.excelente.insignia,
+      title: PR.excelente.titulo(isPrimario),
+      subtitle: PR.excelente.subtitulo(isPrimario),
       badgeClass: 'bg-accion/10 text-texto border border-accion/30',
     }
   }
@@ -993,7 +996,7 @@ export function ResultsScreen() {
         rol={session?.user?.role === 'DOCENTE' ? 'docente' : 'alumno'}
         isLoading={isRetrying}
         title={TEXTOS_SUELTOS.reintentarCuestionario}
-        description="Elegí de qué querés practicar de nuevo: teoría, ejercicios o las dos."
+        description={PR.elegiDeQuePracticar}
         showQuestionCountSelector={false}
       />
 

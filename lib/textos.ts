@@ -8414,6 +8414,28 @@ export const PANTALLA_DE_RESULTADOS = {
   volverAIntentar: 'Volver a intentar',
   historial: 'Historial',
   continuar: 'Continuar',
+  /** EQC1.2 · El encabezado de una tarea con nota, según cómo salió. */
+  aSeguirPracticando: {
+    insignia: 'A seguir practicando',
+    titulo: (esPrimario: boolean) => (esPrimario ? 'A no desanimarse' : 'Seguí practicando'),
+    subtitulo: (esPrimario: boolean) =>
+      esPrimario ? 'Cada error es una oportunidad para aprender. Mirá tus recomendaciones abajo.' : 'Repasá los temas fallados para mejorar tu rendimiento.',
+  },
+  buenTrabajo: {
+    insignia: 'Buen trabajo',
+    titulo: (esPrimario: boolean) => (esPrimario ? 'Muy bien hecho' : 'Buen trabajo'),
+    subtitulo: (esPrimario: boolean) =>
+      esPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para perfeccionarlo.' : 'Gran avance en la materia.',
+  },
+  excelente: {
+    insignia: 'Excelente',
+    titulo: (esPrimario: boolean) => (esPrimario ? 'Espectacular' : 'Excelente trabajo'),
+    subtitulo: (esPrimario: boolean) => (esPrimario ? 'Dominaste este cuestionario por completo.' : 'Rendimiento sobresaliente.'),
+  },
+  /** EQC1.2 · «Volver a intentar»: el diálogo y el aviso de que no se pudo armar. */
+  elegiDeQuePracticar: 'Elegí de qué querés practicar de nuevo: teoría, ejercicios o las dos.',
+  noSeArmoElNuevo: 'No pudimos armar el cuestionario nuevo',
+  revisaTuConexion: 'Revisá tu conexión y probá de nuevo.',
 } as const
 
 /** EQB36.1b · Lo lee la docente donde iría la nota de un intento sin nada calificado. */
@@ -9165,4 +9187,34 @@ export const NOTA_PARCIAL = {
   tuDocente: (n: number) => `${faltan(n)} que corrige tu docente`,
   resumen: (bien: number, calificadas: number, n: number) => `Por ahora: ${bien} de ${calificadas} bien en lo corregido; ${faltan(n)} que corrige tu docente`,
   encabezado: { insignia: 'Entregada', titulo: 'Tarea entregada', subtitulo: 'La nota puede cambiar cuando tu docente corrija lo que falta.' },
+} as const
+
+/** EQC1.2 · La explicación de un error y la revancha: en los resultados, en el cuestionario y en la ventana. */
+export const VENTANA_DE_EXPLICACION = {
+  titulo: 'Tutoría Pedagógica IA',
+  detalle: 'Análisis paso a paso del ejercicio según tu nivel',
+  tituloRevancha: 'Modo revancha inmediata',
+  detalleRevancha: 'Demostrá que superaste esta duda con una pregunta nueva',
+  revanchaSuperada: 'Revancha superada',
+  noSeArmoLaRevancha: 'No pudimos armar la revancha',
+  probaEnUnRato: PRACTICA_EXTRA.falloDetalle,
+  noSeCargo: 'No se pudo cargar la explicación. Por favor intentá de nuevo.',
+  /** El tipo de error que queda en «Mis tips» cuando la IA no dice cuál fue. */
+  errorSinTipo: 'Confusión conceptual',
+} as const
+
+/** EQC1.2 · El diálogo que elige de qué practicar. Los nombres de los modos son los de «Mis materias». */
+export const DIALOGO_DE_ENFOQUE = {
+  titulo: 'Elegir tipo de cuestionario',
+  detalle: 'Elegí si querés preguntas de teoría, de ejercicios o de las dos.',
+  teorico: { titulo: MIS_MATERIAS_ARMAR.teoria, detalle: 'Conceptos, definiciones, propiedades y fundamentos.' },
+  practico: { titulo: MIS_MATERIAS_ARMAR.ejercicios, detalle: 'Resolución de ejercicios, cuentas y aplicación directa.' },
+  mixto: { titulo: MIS_MATERIAS_ARMAR.teoriaYEjercicios, detalle: 'Combina ejercicios teóricos y prácticos.' },
+} as const
+
+/** EQC1.2 · Botones y etiqueta del cuestionario que habían quedado en el componente («Siguiente» está en `MOTOR_DEL_CUESTIONARIO`). */
+export const BOTONES_DEL_CUESTIONARIO = {
+  verificar: 'Verificar',
+  verResultados: 'Ver resultados',
+  previsualizacion: (tema: string) => `Previsualizacion - ${tema}`,
 } as const
