@@ -280,7 +280,9 @@ export async function borrarFechaDeLaFicha(teacherId: string, destino: Destino, 
         WHERE c.teacher_id = ${teacherId} AND m.user_id = ${destino.userId} AND m.status = 'active'
       `) as Fila[]
       const deEsteGrupo = grupos.find((g) => Number(g.id) === classroomId)
-      if (grupos.length > 1 && Number(deEsteGrupo?.materia_id) !== Number(ficha.materia_id)) return false
+      // Si la materia de la ficha no es la de ningún grupo, se borra desde cualquiera: si no, no habría forma.
+      const esDeAlguno = grupos.some((g) => Number(g.materia_id) === Number(ficha.materia_id))
+      if (grupos.length > 1 && esDeAlguno && Number(deEsteGrupo?.materia_id) !== Number(ficha.materia_id)) return false
     }
     await sql`
       UPDATE fichas_alumno SET fecha_examen = NULL, updated_at = NOW()

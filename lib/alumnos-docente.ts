@@ -110,7 +110,8 @@ export interface TemaDeAlumno {
 }
 
 export interface FuentesDelTema {
-  /** Lo que tenía asignación (tareas y diagnósticos, como en `origen`). */
+  diagnostico: { correctas: number; calificadas: number }
+  /** Lo que tenía asignación y no es diagnóstico. */
   tareas: { correctas: number; calificadas: number }
   practica: { correctas: number; calificadas: number }
 }
@@ -125,6 +126,8 @@ export function armarTemas(filas: { tema: string; correctas: number; calificadas
 export interface IntentoParaTemas {
   userId: string
   assignmentId: number | null
+  /** EQC8.3: la asignación es de un diagnóstico (sólo para mostrar de dónde sale). */
+  diagnostico?: boolean
   /** AAAA-MM-DD (hora de Buenos Aires) en que se terminó. */
   dia: string
   /** `quiz_attempts.topics`. */
@@ -151,6 +154,7 @@ export function intentoDesdeFila(fila: Record<string, unknown>): IntentoParaTema
   return {
     userId: String(fila.user_id),
     assignmentId: fila.assignment_id === null || fila.assignment_id === undefined ? null : Number(fila.assignment_id),
+    diagnostico: fila.es_diagnostico === true,
     dia: String(fila.dia ?? '').slice(0, 10),
     temas: Array.isArray(fila.topics) ? fila.topics.map(String) : [],
     correctas: Number(fila.correct_answers ?? 0),
@@ -277,7 +281,7 @@ export function temasDeIntentos(
         tema: nombre,
         correctas: 0,
         calificadas: 0,
-        fuentes: { tareas: { correctas: 0, calificadas: 0 }, practica: { correctas: 0, calificadas: 0 } },
+        fuentes: { diagnostico: { correctas: 0, calificadas: 0 }, tareas: { correctas: 0, calificadas: 0 }, practica: { correctas: 0, calificadas: 0 } },
         tareas: new Set<number>(),
         practicas: 0,
         fechas: new Set<string>(),
@@ -285,7 +289,7 @@ export function temasDeIntentos(
       const aporte = reparto.get(clave) ?? { correctas: 0, calificadas: 0 }
       acum.correctas += aporte.correctas
       acum.calificadas += aporte.calificadas
-      const fuente = intento.assignmentId === null ? acum.fuentes.practica : acum.fuentes.tareas
+      const fuente = intento.assignmentId === null ? acum.fuentes.practica : intento.diagnostico ? acum.fuentes.diagnostico : acum.fuentes.tareas
       fuente.correctas += aporte.correctas
       fuente.calificadas += aporte.calificadas
       if (intento.assignmentId === null) acum.practicas += 1

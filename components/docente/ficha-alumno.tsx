@@ -344,8 +344,12 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
                   titulo={preparacion.grupos.length > 1 ? grupo.materia : undefined}
                   inicial={grupo.preparacion}
                   fechaDeRespaldo={
-                    // EQC8.1: la fecha de la ficha es de la materia de la ficha (sin materia, o con un solo grupo, de cualquiera).
-                    fechaBorrada || !pedagogica?.disponible || (preparacion.grupos.length > 1 && pedagogica.ficha.materiaId && pedagogica.ficha.materiaId !== grupo.materiaId)
+                    // EQC8.1: la fecha de la ficha es de la materia de la ficha (sin materia, con un solo grupo o si no es de ninguno, de cualquiera).
+                    fechaBorrada ||
+                    !pedagogica?.disponible ||
+                    (preparacion.grupos.length > 1 &&
+                      preparacion.grupos.some((g) => g.materiaId === pedagogica.ficha.materiaId) &&
+                      pedagogica.ficha.materiaId !== grupo.materiaId)
                       ? null
                       : pedagogica.ficha.fechaExamen
                   }
@@ -689,7 +693,7 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
   // BM2e · Con menos respuestas que el mínimo para opinar, sólo «Sin datos»: un «0 %» al lado se contradice.
   const empiezaFlojo = tema.estado === 'sin_datos' && esEmpiezaFlojo(tema.correctas, tema.calificadas)
   const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO && !empiezaFlojo
-  const fuentes = (['tareas', 'practica'] as const)
+  const fuentes = (['diagnostico', 'tareas', 'practica'] as const)
     .map((id) => ({ nombre: T.temas.fuente[id], correctas: tema.fuentes?.[id].correctas ?? 0, calificadas: tema.fuentes?.[id].calificadas ?? 0 }))
     .filter((f) => f.calificadas > 0)
   return (

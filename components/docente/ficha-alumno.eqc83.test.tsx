@@ -14,11 +14,11 @@ afterEach(cleanup)
 
 const cuenta = (correctas: number, calificadas: number) => ({ correctas, calificadas })
 
-function mostrar(tareas: [number, number], practica: [number, number], estado = 'flojo') {
+function mostrar(tareas: [number, number], practica: [number, number], estado = 'flojo', diagnostico: [number, number] = [0, 0]) {
   const tema = {
     tema: 'Fracciones', estado,
-    correctas: tareas[0] + practica[0], calificadas: tareas[1] + practica[1],
-    fuentes: { tareas: cuenta(...tareas), practica: cuenta(...practica) },
+    correctas: diagnostico[0] + tareas[0] + practica[0], calificadas: diagnostico[1] + tareas[1] + practica[1],
+    fuentes: { diagnostico: cuenta(...diagnostico), tareas: cuenta(...tareas), practica: cuenta(...practica) },
   }
   const inicial = {
     ficha: {
@@ -47,5 +47,17 @@ describe('EQC8.3 · bajo cada tema, de dónde sale', () => {
     expect(visible(mostrar([0, 0], [2, 6]))).toBe('Práctica 2 de 6')
     cleanup()
     expect(visible(mostrar([2, 6], [0, 0]))).toBe('Tareas 2 de 6')
+  })
+})
+
+describe('EQC8.3 · el diagnóstico', () => {
+  it('va primero y aparte de las tareas', () => {
+    const el = mostrar([2, 3], [8, 9], 'flojo', [1, 6])
+    expect(visible(el)).toBe('Diagnóstico 1 de 6 · Tareas 2 de 3 · Práctica 8 de 9')
+    expect(leido(el)).toContain('en diagnóstico, 1 de 6 bien; en tareas, 2 de 3 bien')
+  })
+
+  it('quien sólo hizo el diagnóstico no lee «Tareas»', () => {
+    expect(visible(mostrar([0, 0], [0, 0], 'flojo', [1, 6]))).toBe('Diagnóstico 1 de 6')
   })
 })

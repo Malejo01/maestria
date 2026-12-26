@@ -55,3 +55,12 @@ describe('EQC8.1 · la fecha de la ficha con varios grupos', () => {
     await waitFor(() => expect(fechaDe('Física').value).toBe(''))
   })
 })
+
+describe('EQC8.1 · la materia de la ficha no es la de ningún grupo', () => {
+  it('la ofrecen todos, para que se pueda borrar', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    montar(300)
+    expect(fechaDe('Matemática').value).toBe('2999-03-10')
+    expect(fechaDe('Física').value).toBe('2999-03-10')
+  })
+})

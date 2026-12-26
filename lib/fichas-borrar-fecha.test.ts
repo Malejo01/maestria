@@ -87,3 +87,12 @@ describe('EQC8.1 · la fecha de la ficha vale para la materia de la ficha', () =
     expect(limpiezas()).toHaveLength(1)
   })
 })
+
+describe('EQC8.1 · la materia de la ficha no es la de ningún grupo', () => {
+  it('se borra desde cualquiera: si no, no habría forma', async () => {
+    propias = [{ id: 1, materia_id: 300 }]
+    grupos = [{ id: 9, materia_id: 100 }, { id: 10, materia_id: 200 }]
+    await expect(borrarFechaDeLaFicha('docente', { userId: 'beto' }, 10)).resolves.toBe(true)
+    expect(limpiezas()).toHaveLength(1)
+  })
+})

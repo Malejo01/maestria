@@ -844,7 +844,7 @@ export const FICHA_ALUMNO = {
     porcentaje: (p: number) => `${p} %`,
     grafico: 'Aciertos por tema',
     /** EQC8.3 · Bajo cada tema, de qué respuestas sale el nivel. */
-    fuente: { tareas: 'Tareas', practica: 'Práctica' },
+    fuente: { diagnostico: 'Diagnóstico', tareas: 'Tareas', practica: 'Práctica' },
     deUnTotal: (nombre: string, correctas: number, calificadas: number) => `${nombre} ${correctas} de ${calificadas}`,
     deDondeSale: (partes: { nombre: string; correctas: number; calificadas: number }[]) =>
       `De dónde sale: ${partes.map((p) => `en ${p.nombre.toLowerCase()}, ${p.correctas} de ${p.calificadas} bien`).join('; ')}.`,
