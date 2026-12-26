@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FeedbackButton } from './feedback-button'
 import { REPORTAR } from '@/lib/textos'
+import { anunciarCapa, anunciarControlEnPantalla } from '@/lib/reserva-del-reporte'
 import { CLAVE_ALGO_NO_ANDUVO, EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA } from '@/lib/algo-no-anduvo'
 
 let reducido = false
@@ -347,6 +348,32 @@ describe('COM9f · el reporte pedido desde el control del cuestionario', () => {
   })
 })
 
+describe('EQC1.6 · en el cuestionario no hay botón flotante: el reporte se pide desde la capa', () => {
+  afterEach(() => act(() => anunciarCapa(false)))
+  const flotante = () => document.querySelector('[data-recorrido="reportar"]')
+
+  it('con la capa montada no se dibuja, y al desmontarse vuelve', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    act(() => anunciarCapa(true))
+    expect(flotante()).toBeNull()
+    act(() => anunciarCapa(false))
+    expect(flotante()).not.toBeNull()
+  })
+
+  it('el pedido desde la capa abre el mismo formulario, y al cerrar el foco vuelve a quien lo pidió', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    act(() => anunciarCapa(true))
+    render(<><button type="button">control</button><FeedbackButton /></>)
+    const control = screen.getByText('control')
+    act(() => void window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_REPORTE, { detail: { volverA: control } })))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(flotante()).toBeNull()
+    act(() => void fireEvent.keyDown(document, { key: 'Escape' }))
+    expect(document.activeElement).toBe(control)
+  })
+})
+
 describe('COM9g · el panel del reporte con la capa del cuestionario abierta', () => {
   const conCapa = () => {
     const capa = document.createElement('div')
@@ -432,5 +459,19 @@ describe('COM9g · el panel del reporte con la capa del cuestionario abierta', (
     })
     expect(panel().hasAttribute('aria-modal')).toBe(false)
     expect(document.querySelector('[inert]')).toBeNull()
+  })
+})
+
+describe('EQC8.5 · una pantalla con su propio control de reporte', () => {
+  it('mientras está montada no hay flotante; el pedido abre el panel sin volverlo modal', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    let soltar = () => {}
+    act(() => { soltar = anunciarControlEnPantalla() })
+    expect(document.querySelector('[data-recorrido="reportar"]')).toBeNull()
+    act(() => void window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_REPORTE, { detail: {} })))
+    expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBeNull()
+    act(() => soltar())
+    expect(document.querySelector('[data-recorrido="reportar"]')).not.toBeNull()
   })
 })

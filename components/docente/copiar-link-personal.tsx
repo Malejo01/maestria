@@ -22,11 +22,14 @@ export function CopiarLinkPersonal({
   userId,
   nombre,
   alCrear,
+  alApagar,
 }: {
   classroomId: number
   userId: string
   nombre: string
   alCrear?: (link: string) => void
+  /** EQC8.5: los links quedaron apagados: quien recordaba uno lo olvida. */
+  alApagar?: () => void
 }) {
   const [estado, setEstado] = useState<'nada' | 'armando' | 'copiado' | 'error'>('nada')
   const [dias, setDias] = useState<number | null>(null)
@@ -70,6 +73,7 @@ export function CopiarLinkPersonal({
     if ('data' in respuesta) {
       setApagado(true)
       setEstado('nada')
+      alApagar?.()
     } else {
       setEstado('error')
     }

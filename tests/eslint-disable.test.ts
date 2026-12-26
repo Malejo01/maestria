@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
  */
 const RAIZ = join(__dirname, '..')
 const TOPES: Record<string, number> = {
-  'react-hooks/set-state-in-effect': 24,
+  'react-hooks/set-state-in-effect': 23,
   'react-hooks/exhaustive-deps': 4,
   '@typescript-eslint/no-explicit-any': 8,
   '@next/next/no-location-assign-relative-destination': 3,

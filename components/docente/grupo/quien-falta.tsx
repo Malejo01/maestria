@@ -37,6 +37,8 @@ export function QuienFalta({
   cerradaEl,
   abiertoDeEntrada = false,
   nombresDeEntrada,
+  entraronDespues = 0,
+  conSumados = false,
 }: {
   grupoId: number
   tareaId: number
@@ -48,16 +50,20 @@ export function QuienFalta({
   abiertoDeEntrada?: boolean
   /** CE5 · Quién falta, ya leído por la pestaña con un solo pedido por grupo: se ven los primeros nombres sin desplegar. Ausente: no se muestran. */
   nombresDeEntrada?: string[]
+  /** EQC8.2 · Cuántos entraron después del vencimiento: no van en `cantidad`, pero se ven al desplegar. */
+  entraronDespues?: number
+  /** Entre ellos hay alguien sumado por nombre que no entró. */
+  conSumados?: boolean
 }) {
   const [abierto, setAbierto] = useState(abiertoDeEntrada)
   const [faltan, setFaltan] = useState<AlumnoEnTarea[] | null>(null)
   // AT3 · Los invitados que todavía no entraron: faltan en toda tarea del grupo entero.
-  const [invitados, setInvitados] = useState<{ id: number; nombre: string }[]>([])
+  const [invitados, setInvitados] = useState<{ id: number; nombre: string; entroDespues?: boolean }[]>([])
   const [error, setError] = useState(false)
 
   const leer = useCallback(async (v?: Vigencia) => {
     setError(false)
-    const respuesta = await pedirJson<{ alumnos: AlumnoEnTarea[]; invitados?: { id: number; nombre: string }[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`)
+    const respuesta = await pedirJson<{ alumnos: AlumnoEnTarea[]; invitados?: { id: number; nombre: string; entroDespues?: boolean }[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`)
     if (!sigueVigente(v)) return
     if ('error' in respuesta) {
       setError(true)
@@ -73,7 +79,15 @@ export function QuienFalta({
   const todos = [...(faltan ?? []), ...invitados]
   const { nombres: primeros, mas } = nombresQueFaltan(nombresDeEntrada ?? [])
 
-  if (cantidad === 0) return <p className="nota text-texto-suave">{T.nadieFalta}</p>
+  // EQC8.2 · Al final, quienes llegaron con la tarea ya vencida (miembros e invitados).
+  const enOrden = [
+    ...(faltan ?? []).filter((a) => !a.entroDespues).map((alumno) => ({ alumno, invitado: null })),
+    ...invitados.filter((i) => !i.entroDespues).map((invitado) => ({ alumno: null, invitado })),
+    ...(faltan ?? []).filter((a) => a.entroDespues).map((alumno) => ({ alumno, invitado: null })),
+    ...invitados.filter((i) => i.entroDespues).map((invitado) => ({ alumno: null, invitado })),
+  ]
+
+  if (cantidad === 0 && entraronDespues === 0) return <p className="nota text-texto-suave">{T.nadieFalta}</p>
 
   return (
     <div className="flex flex-col gap-1">
@@ -92,7 +106,7 @@ export function QuienFalta({
           className={cn('size-4 shrink-0 text-texto-suave transition-transform', abierto && 'rotate-180')}
           strokeWidth={TRAZO_ICONO}
         />
-        {T.quienFalta(cantidad)}
+        {cantidad > 0 ? T.quienFalta(cantidad) : T.entraronDespues(entraronDespues, conSumados)}
       </button>
       {!abierto && primeros.length > 0 && (
         <p className="nota text-texto-suave" data-quien-falta-nombres>
@@ -127,10 +141,11 @@ export function QuienFalta({
               data-quien-falta-lista
             >
               {todos.length === 0 && <li className="text-texto-suave">{T.nadieFalta}</li>}
-              {faltan.map((a) => (
+              {enOrden.map(({ alumno: a, invitado: i }) => a ? (
                 <li key={a.memberId} className="flex min-h-11 min-w-0 items-center justify-between gap-2">
                   <span className="min-w-0 flex-1 truncate" title={a.nombre}>
                     {a.nombre}
+                    {a.entroDespues && <span className="block whitespace-normal text-texto-suave">{T.entroDespues}</span>}
                   </span>
                   {recordatorio && !cerradaEl && (
                     <span className="shrink-0">
@@ -144,12 +159,12 @@ export function QuienFalta({
                     </span>
                   )}
                 </li>
-              ))}
-              {invitados.map((i) => (
+              ) : i ? (
                 <li key={`invitacion-${i.id}`} className="flex min-h-11 min-w-0 items-center justify-between gap-2" data-invitado>
                   <span className="min-w-0 flex-1 break-words">
                     {i.nombre}
                     <span className="text-texto-suave"> · {CONTADORES.invitadoNoEntro}</span>
+                    {i.entroDespues && <span className="block text-texto-suave">{T.sumadoDespues}</span>}
                   </span>
                   {recordatorio && !cerradaEl && (
                     <span className="shrink-0">
@@ -163,7 +178,7 @@ export function QuienFalta({
                     </span>
                   )}
                 </li>
-              ))}
+              ) : null)}
             </ul>
           )}
         </>

@@ -88,3 +88,19 @@ describe('EQB36.2 · la tabla «Tareas» de la particular cuenta lo mismo que el
     ])
   })
 })
+
+describe('EQC8.2 · el papel dice lo mismo que la tarjeta', () => {
+  it('resta los que llegaron después del vencimiento', () => {
+    expect(tareasParaImprimir([{ title: 'T', submittedCount: 2, pendingCount: 2, lateCount: 2 }], 7)).toEqual([['T', '2 de 4']])
+  })
+
+  it('si solo quedan los tardíos, no dice «0 de 0»', () => {
+    expect(tareasParaImprimir([{ title: 'T', submittedCount: 0, pendingCount: 0, lateCount: 2 }], 2)).toEqual([['T', '2 entraron después del vencimiento.']])
+  })
+})
+
+describe('EQC8.5 · el papel usa la cuenta de la tarjeta también sin nadie tarde', () => {
+  it('con la docente dentro de su grupo, «1 de 2» y no «1 de 3»', () => {
+    expect(tareasParaImprimir([{ title: 'T', submittedCount: 1, pendingCount: 1 }], 3)).toEqual([['T', '1 de 2']])
+  })
+})

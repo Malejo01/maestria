@@ -21,6 +21,7 @@ import { Check, ChevronDown, ChevronUp, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Subject, Topic } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
+import { empezarAEsperar } from '@/lib/espera-del-cuestionario'
 import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
 import type { FormatoMoodle } from '@/lib/moodle-xml'
@@ -145,6 +146,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   // AM7c: la barra fija de «Generar» publica su alto para que el círculo de «Algo no anduvo» suba y no la tape.
   const refDeLaBarra = useBarraDeAccion()
   const arrancando = useRef(false)
+  const turnoDeArranque = useRef(0)
   const bloqueoRef = useRef<CuerpoDeBloqueo | null>(null)
   const avisosDeTiposRef = useRef<AvisoDeTipo[]>([])
   // W1: las preguntas elegidas del banco para la tarea que se está armando.
@@ -439,6 +441,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     // LS454: un solo arranque por vez, aunque el segundo clic llegue antes de que el diálogo se cierre.
     if (arrancando.current) return
     arrancando.current = true
+    const turno = ++turnoDeArranque.current
     try {
       setShowModeDialog(false)
 
@@ -448,7 +451,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       }
       await realizarAhora(mode, parsedQuestionCount)
     } finally {
-      arrancando.current = false
+      // Si se salió y ya arrancó otro, este turno no es quién para soltarlo.
+      if (turno === turnoDeArranque.current) arrancando.current = false
     }
   }
 
@@ -527,10 +531,15 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     setIsLoading(true)
     bloqueoRef.current = null
     avisosDeTiposRef.current = []
-    setActiveView('loading')
+    // EQC1.6: al salir no hay que esperar la respuesta para poder pedir otro.
+    const sigue = empezarAEsperar(() => {
+      arrancando.current = false
+      setIsLoading(false)
+    })
 
     try {
       const generatedQuestions = mode === 'mixto' ? await generateMixedQuestions(questionCount) : await generateQuestionsByMode(mode, questionCount)
+      if (!sigue()) return
       if (!generatedQuestions || generatedQuestions.length === 0) {
         if (!bloqueoRef.current) {
           toast({ title: 'No se pudo generar el cuestionario', description: 'Intentá de nuevo.' })
@@ -557,13 +566,14 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         generatedQuestions
       )
     } catch (error) {
+      if (!sigue()) return
       toast({
         title: ERRORES.armarCuestionario.titulo,
         description: textoDelError(error, ERRORES.armarCuestionario.detalle),
       })
       setActiveView('dashboard')
     } finally {
-      setIsLoading(false)
+      if (sigue()) setIsLoading(false)
     }
   }
 

@@ -1,6 +1,7 @@
 import type { Almacen } from './borrador-cuestionario'
 import { CODIGO_SESION_VENCIDA } from './sesion-vencida'
 import { CODIGO_DE_OTRA_CUENTA } from './resultado-del-cliente'
+import type { CorreccionDelServidor } from './types'
 
 /**
  * M1 · El resultado terminado que todavía no llegó al servidor.
@@ -22,6 +23,9 @@ import { CODIGO_DE_OTRA_CUENTA } from './resultado-del-cliente'
  */
 
 const PREFIJO = 'maestria:pendiente:'
+
+/** EQC1.13 · save-result: todo lo que contestó son preguntas que el docente sacó de la tarea; no se guardó nada. */
+export const CODIGO_TAREA_CAMBIADA = 'tarea_cambiada'
 
 /** A los 2, 5, 15 y 30 segundos; después, cada 60. */
 export const ESPERAS_MS = [2_000, 5_000, 15_000, 30_000] as const
@@ -45,13 +49,13 @@ export interface Pendiente {
 
 export type EstadoDeGuardado =
   | { tipo: 'guardando' }
-  | { tipo: 'guardado'; quizAttemptId?: number }
+  | { tipo: 'guardado'; quizAttemptId?: number; correccion?: CorreccionDelServidor }
   | { tipo: 'sin-conexion' }
   /** LS479 · El servidor ya no conoce la sesión: el resultado sigue en el almacén y sale al volver a entrar. */
   | { tipo: 'sesion-vencida' }
   /** LS479b · 409: el pendiente es de otra cuenta; se conserva para su dueño. */
   | { tipo: 'de-otra-cuenta' }
-  | { tipo: 'error'; mensaje: string }
+  | { tipo: 'error'; mensaje: string; codigo?: typeof CODIGO_TAREA_CAMBIADA }
 
 export function claveDePendiente(viewerId: string, clientAttemptId: string): string {
   return `${PREFIJO}${viewerId}:${clientAttemptId}`
@@ -93,12 +97,19 @@ export function nuevoClientAttemptId(): string {
  * sesión que ya no existe) no se arregla reintentando: se muestra el error.
  */
 export type Desenlace =
-  | { tipo: 'guardado'; quizAttemptId?: number }
+  | { tipo: 'guardado'; quizAttemptId?: number; correccion?: CorreccionDelServidor }
   | { tipo: 'reintentar' }
   | { tipo: 'sesion-vencida' }
   /** LS479b · 409: el pendiente es de otra cuenta; se conserva para su dueño. */
   | { tipo: 'de-otra-cuenta' }
-  | { tipo: 'error'; mensaje: string }
+  | { tipo: 'error'; mensaje: string; codigo?: typeof CODIGO_TAREA_CAMBIADA }
+
+/** EQC1.10 · La corrección de una tarea, si vino entera. Sin ella, la pantalla queda con lo del navegador. */
+function leerCorreccion(dato: unknown): CorreccionDelServidor | null {
+  const c = dato as Partial<CorreccionDelServidor> | null | undefined
+  if (!c || typeof c.preguntas !== 'object' || !c.preguntas) return null
+  return [c.nota, c.correctas, c.total, c.sinCalificar].every((n) => Number.isFinite(n)) ? (c as CorreccionDelServidor) : null
+}
 
 export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendiente): Promise<Desenlace> {
   let respuesta: Response
@@ -112,9 +123,10 @@ export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendie
     return { tipo: 'reintentar' }
   }
   if (respuesta.ok) {
-    const datos = (await respuesta.json().catch(() => null)) as { quizAttemptId?: unknown } | null
+    const datos = (await respuesta.json().catch(() => null)) as { quizAttemptId?: unknown; correccion?: unknown } | null
     const id = Number(datos?.quizAttemptId)
-    return { tipo: 'guardado', ...(Number.isFinite(id) && id > 0 ? { quizAttemptId: id } : {}) }
+    const correccion = leerCorreccion(datos?.correccion)
+    return { tipo: 'guardado', ...(Number.isFinite(id) && id > 0 ? { quizAttemptId: id } : {}), ...(correccion ? { correccion } : {}) }
   }
   if (respuesta.status >= 500 || respuesta.status === 408 || respuesta.status === 429) return { tipo: 'reintentar' }
   const datos = (await respuesta.json().catch(() => null)) as { error?: unknown; codigo?: unknown } | null
@@ -123,7 +135,11 @@ export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendie
   if (respuesta.status === 401 && (datos?.error === CODIGO_SESION_VENCIDA || datos?.codigo === CODIGO_SESION_VENCIDA)) return { tipo: 'sesion-vencida' }
   // LS479b · Es de otra cuenta: no se borra (su dueño lo manda cuando vuelva a entrar) ni se reintenta en bucle.
   if (respuesta.status === 409 && datos?.codigo === CODIGO_DE_OTRA_CUENTA) return { tipo: 'de-otra-cuenta' }
-  return { tipo: 'error', mensaje: typeof datos?.error === 'string' ? datos.error : `Error ${respuesta.status}` }
+  return {
+    tipo: 'error',
+    mensaje: typeof datos?.error === 'string' ? datos.error : `Error ${respuesta.status}`,
+    ...(datos?.codigo === CODIGO_TAREA_CAMBIADA ? { codigo: CODIGO_TAREA_CAMBIADA } : {}),
+  }
 }
 
 /** LS479b · ¿Pasaron más de 14 días desde que se creó? */
@@ -159,6 +175,56 @@ export function hayPendientesEnElDispositivo(almacen: Pick<Storage, 'length' | '
     return true // Sin poder mirar, se hace lo de siempre.
   }
   return false
+}
+
+/** Los ya probados en esta carga de la página. */
+const probadosDeOtros = new Set<string>()
+
+/**
+ * EQC6.3 · Lo que quedó bajo un id anterior (una invitada que la docente juntó con otra, o que entró con Google) no lo
+ * reenvía nadie: la cola de cada persona solo mira su clave. Se prueba una vez por carga, y solo lo que dice de quién es
+ * (el servidor lo acepta si ese id es de quien pide). Guardado: se borra (y los vencidos, como en la cola). Cualquier otra respuesta: queda como estaba,
+ * sin reintentos ni avisos (puede ser de la otra persona del aparato, que quizás vuelve).
+ */
+export async function probarPendientesDeOtros(
+  almacen: (Almacen & Pick<Storage, 'length' | 'key'>) | null,
+  fetchImpl: typeof fetch,
+  viewerId: string,
+  ahora: Date = new Date(),
+): Promise<void> {
+  if (!almacen) return
+  const duenios = new Set<string>()
+  try {
+    for (let i = 0; i < almacen.length; i += 1) {
+      const clave = almacen.key(i)
+      if (clave?.startsWith(PREFIJO)) duenios.add(clave.slice(PREFIJO.length, clave.lastIndexOf(':')))
+    }
+  } catch {
+    return
+  }
+  duenios.delete(viewerId)
+  for (const duenio of duenios) {
+    for (const pendiente of listarPendientes(almacen, duenio)) {
+      // EQC6.4 · El mismo plazo que en la cola propia (`reintentarTodos`): el que esperó una sesión más de 14 días se descarta.
+      if (pendiente.sinSesion && vencio(pendiente, ahora)) {
+        try {
+          almacen.removeItem(claveDePendiente(duenio, pendiente.clientAttemptId))
+        } catch {
+          // Queda para la próxima carga.
+        }
+        continue
+      }
+      // Sin `duenio` en el cuerpo, el servidor lo guardaría a nombre de quien está ahora.
+      if (pendiente.cuerpo.duenio !== duenio || probadosDeOtros.has(pendiente.clientAttemptId)) continue
+      probadosDeOtros.add(pendiente.clientAttemptId)
+      if ((await enviarPendiente(fetchImpl, pendiente)).tipo !== 'guardado') continue
+      try {
+        almacen.removeItem(claveDePendiente(duenio, pendiente.clientAttemptId))
+      } catch {
+        // Queda, y la próxima carga recibe el 200 idempotente.
+      }
+    }
+  }
 }
 
 /** Los pendientes de esta persona que quedaron en el almacén. */
@@ -220,6 +286,11 @@ export class ColaDeGuardado {
 
   estado(clientAttemptId: string): EstadoDeGuardado | undefined {
     return this.estados.get(clientAttemptId)
+  }
+
+  /** EQC6.2 · Los que el servidor rechazó del todo desde que se cargó la página (ya no están en el almacén). */
+  rechazados(): { id: string; mensaje: string }[] {
+    return [...this.estados].flatMap(([id, e]) => (e.tipo === 'error' ? [{ id, mensaje: e.mensaje }] : []))
   }
 
   suscribir(oyente: Oyente): () => void {
@@ -313,8 +384,8 @@ export class ColaDeGuardado {
     this.cambiar(
       id,
       desenlace.tipo === 'guardado'
-        ? { tipo: 'guardado', ...(desenlace.quizAttemptId ? { quizAttemptId: desenlace.quizAttemptId } : {}) }
-        : { tipo: 'error', mensaje: desenlace.mensaje },
+        ? { tipo: 'guardado', ...(desenlace.quizAttemptId ? { quizAttemptId: desenlace.quizAttemptId } : {}), ...(desenlace.correccion ? { correccion: desenlace.correccion } : {}) }
+        : { tipo: 'error', mensaje: desenlace.mensaje, ...(desenlace.codigo ? { codigo: desenlace.codigo } : {}) },
     )
   }
 

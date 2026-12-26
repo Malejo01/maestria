@@ -32,7 +32,7 @@ const usos = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.filte
 function montar(config: QuizConfig) {
   act(() => store().startQuiz(config, PREGUNTAS))
   render(<QuizEngine />)
-  act(() => void screen.getByRole('button').click()) // el aviso de diagnóstico
+  act(() => void screen.getByRole('button', { name: 'Empezar' }).click()) // el aviso de diagnóstico
 }
 
 let fetchMock: ReturnType<typeof vi.fn>

@@ -6,7 +6,8 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { signIn, useSession } from 'next-auth/react'
+import { useSession } from 'next-auth/react'
+import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { LegalNotice } from '@/components/legal-notice'
 import {
   BajadaEntrada,
@@ -16,13 +17,18 @@ import {
   TituloEntrada,
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
+import { colaDeGuardadoPara } from '@/hooks/use-pendientes-de-guardado'
+import { listarPendientes, type ColaDeGuardado } from '@/lib/guardado-pendiente'
 import { CampoCodigo } from '@/components/entrada/campo-codigo'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
-import { guardarRolElegido } from '@/lib/rol-elegido'
+import { useAppStore } from '@/lib/store'
+import { guardarRolElegido, leerRolElegido, olvidarRolElegido } from '@/lib/rol-elegido'
+import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ENTRADA, GRUPO, GRUPO_DE_CURSO, NOMBRE_REPETIDO, vocabularioDe } from '@/lib/textos'
-import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
+import { ENTRADA, GRUPO, INGRESO, GRUPO_DE_CURSO, NOMBRE_REPETIDO, OTRA_PERSONA, vocabularioDe } from '@/lib/textos'
+import type { ResultadoVistaDelGrupo, VistaDelGrupo } from '@/lib/vista-del-grupo-server'
 
 interface ClassroomPreview {
   id: number
@@ -34,9 +40,126 @@ interface ClassroomPreview {
   modalidad?: string | null
 }
 
-interface QuienEntra {
-  displayName: string
-  isGuest: boolean
+/** EQC1.7 · El primitivo no parte el texto: un nombre largo se cortaba de los dos lados a 390 px. */
+const PARTE_EN_RENGLONES = 'whitespace-normal [overflow-wrap:anywhere]'
+
+type QuienEntra = NonNullable<VistaDelGrupo['viewer']>
+
+/** Lo que se espera a que salga lo pendiente antes de decir que no se pudo. */
+const ESPERA_DEL_ENVIO_MS = 10_000
+/** EQC7.3 · Se cambió de persona: tras recargar, el foco va al nombre. */
+const ENFOCAR_EL_NOMBRE = 'maestria:enfocar-nombre'
+
+type Envio = 'listo' | 'sin-enviar' | 'de-otra-cuenta'
+
+/** EQC6.1 · Manda ya lo que quedó sin enviar de esta persona y dice cómo terminó. */
+function enviarLoPendiente(cola: ColaDeGuardado, viewerId: string): Promise<Envio> {
+  const quedan = () => listarPendientes(window.localStorage, viewerId)
+  const ids = quedan().map((p) => p.clientAttemptId)
+  if (ids.length === 0) return Promise.resolve('listo')
+  return new Promise((resolve) => {
+    const terminar = () => {
+      clearTimeout(tope)
+      desuscribir()
+      // El servidor dice que ahora está otra persona: la pantalla es vieja.
+      if (ids.some((id) => cola.estado(id)?.tipo === 'de-otra-cuenta')) return resolve('de-otra-cuenta')
+      resolve(quedan().length > 0 ? 'sin-enviar' : 'listo')
+    }
+    const desuscribir = cola.suscribir(() => {
+      // Terminó la vuelta: no queda ninguno, o ninguno de los que quedan sigue en camino.
+      if (quedan().every((p) => (cola.estado(p.clientAttemptId)?.tipo ?? 'guardando') !== 'guardando')) terminar()
+    })
+    const tope = setTimeout(terminar, ESPERA_DEL_ENVIO_MS)
+    cola.reintentarTodos()
+  })
+}
+
+/**
+ * EQC6.1 · Un celular, dos alumnos: «¿No sos Ana? Entrar con otro nombre». Primero sale lo que Ana no llegó a enviar;
+ * después se borra su cookie (no sus datos) y lo que el aparato recuerda sin decir de quién es, y la página se carga de cero.
+ */
+function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: string; v: (texto: string) => string }) {
+  const { id, displayName: nombre, sinGrupo } = quien
+  const [abierto, setAbierto] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const enCurso = useRef(false)
+  /** Los rechazos que ya se le dijeron. */
+  const avisados = useRef(new Set<string>())
+
+  // Carga completa: nada de la persona anterior queda en memoria.
+  const recargar = () => window.location.replace(`/aula/${codigo}`)
+
+  async function cambiar() {
+    if (enCurso.current) return
+    enCurso.current = true
+    setOcupado(true)
+    setError(null)
+    // Si sale bien no se llama: queda ocupado hasta que la página se recarga.
+    const quedarse = (motivo: string) => {
+      enCurso.current = false
+      setOcupado(false)
+      setError(motivo)
+    }
+    try {
+      const cola = colaDeGuardadoPara(id)
+      const envio = await enviarLoPendiente(cola, id)
+      if (envio === 'de-otra-cuenta') return recargar()
+      // Un rechazo definitivo (403) sale de la cola sin guardarse, ahora o en un reintento de fondo: se dice antes que nada.
+      const nuevos = cola.rechazados().filter((r) => !avisados.current.has(r.id))
+      if (nuevos.length > 0) {
+        for (const r of nuevos) avisados.current.add(r.id)
+        return quedarse(OTRA_PERSONA.rechazado(nombre, nuevos[0].mensaje))
+      }
+      if (envio === 'sin-enviar') return quedarse(OTRA_PERSONA.sinEnviar(nombre))
+      // El id que muestra esta pantalla: si ahora está otra persona, el servidor no le cierra la sesión.
+      const respuesta = await fetch('/api/student/guest/salir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+      if (respuesta.status === 409) return recargar()
+      if (!respuesta.ok) return quedarse(OTRA_PERSONA.noSePudo)
+      olvidarRolElegido()
+      // EQC6.6: se relee antes (otra pestaña pudo sumar temas) y quedan los que tienen dueño: la persona anterior los sube cuando vuelva.
+      try {
+        void useAppStore.persist.rehydrate()
+        useAppStore.getState().olvidarAQuienEstaba()
+      } catch {
+        // Sin almacén no hay nada que limpiar.
+      }
+      // Quién mira, avisos, recorrido: todo lo de esta pestaña era de la persona anterior.
+      window.sessionStorage.clear()
+      window.sessionStorage.setItem(ENFOCAR_EL_NOMBRE, '1')
+      recargar()
+    } catch {
+      quedarse(OTRA_PERSONA.noSePudo)
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`${CLASE_ENLACE_ENTRADA} mt-3 text-left [overflow-wrap:anywhere]`}
+        onClick={() => {
+          setError(null)
+          setAbierto(true)
+        }}
+      >
+        {OTRA_PERSONA.enlace(nombre)}
+      </button>
+      <ConfirmarAccion
+        abierto={abierto}
+        titulo={OTRA_PERSONA.titulo(nombre)}
+        detalle={v(sinGrupo ? OTRA_PERSONA.detalleSinGrupo(nombre) : OTRA_PERSONA.detalle(nombre))}
+        textoConfirmar={OTRA_PERSONA.seguir}
+        textoCancelar={OTRA_PERSONA.volver(nombre)}
+        textoOcupado={OTRA_PERSONA.cambiando}
+        ocupado={ocupado}
+        error={error}
+        confirmarComo="principal"
+        alConfirmar={() => void cambiar()}
+        alCancelar={() => setAbierto(false)}
+      />
+    </>
+  )
 }
 
 /**
@@ -53,6 +176,7 @@ interface QuienEntra {
 export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: ResultadoVistaDelGrupo }) {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const refrescarSesion = useRefrescarSesion()
   const idNombre = useId()
 
   const code = normalizeJoinCode(codigo)
@@ -62,6 +186,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const vistaDelServidor = inicial?.ok ? inicial.vista : null
   const [preview, setPreview] = useState<ClassroomPreview | null>(vistaDelServidor?.classroom ?? null)
   const [quienEntra, setQuienEntra] = useState<QuienEntra | null>(vistaDelServidor?.viewer ?? null)
+  const [yaEsta, setYaEsta] = useState(vistaDelServidor?.yaEsta ?? false)
   const [error, setError] = useState<string | null>(
     !codigoValido ? GRUPO.codigoInvalido : inicial && !inicial.ok ? inicial.error : null,
   )
@@ -78,7 +203,23 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const enviando = useRef(false)
   // eslint-disable-next-line react-hooks/set-state-in-effect -- el botón se habilita recién al hidratar, a propósito
   useEffect(() => setListo(true), [])
+  // EQC7.3 · Sin la marca no se mueve el foco: a esta pantalla se llega navegando. El campo puede tardar en aparecer.
+  useEffect(() => {
+    if (!campoNombre.current) return
+    try {
+      if (!window.sessionStorage.getItem(ENFOCAR_EL_NOMBRE)) return
+      window.sessionStorage.removeItem(ENFOCAR_EL_NOMBRE)
+    } catch {
+      return
+    }
+    campoNombre.current.focus()
+  })
   const [isJoining, setIsJoining] = useState(false)
+  const google = useEntrarConGoogle(`/aula/${code}`, () => {
+    // Llegó por una invitación: es alumno, y la bienvenida no se lo pregunta.
+    guardarRolElegido('alumno')
+    olvidarVieneDePreparar(almacenLocal())
+  })
   // K5: los que el docente sumó por nombre y no entraron todavía.
   const [pendientes, setPendientes] = useState<{ id: number; nombre: string }[]>(vistaDelServidor?.pendientes ?? [])
   const [esOtraPersona, setEsOtraPersona] = useState(false)
@@ -104,6 +245,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
         }
         setPreview(data.classroom)
         setQuienEntra(data.viewer ?? null)
+        setYaEsta(data.yaEsta === true)
         setPendientes(Array.isArray(data.pendientes) ? data.pendientes : [])
       })
       .catch(() => {
@@ -118,6 +260,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     }
   }, [code, codigoValido, llegoDelServidor])
 
+  const sinRol = status === 'authenticated' && !session?.user?.isOnboarded
+
   const join = async (displayName?: string, invitacionId?: number, otraPersona?: boolean) => {
     setIsJoining(true)
     setError(null)
@@ -126,7 +270,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
       const response = await fetch('/api/classrooms/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, displayName, invitacionId, otraPersona }),
+        // EQC1.7 · Quien ya eligió «Soy docente» y no terminó la bienvenida no queda como alumno por probar un link.
+        body: JSON.stringify({ code, displayName, invitacionId, otraPersona, eligioDocente: leerRolElegido() === 'docente' || undefined }),
       })
       const data = await response.json()
 
@@ -145,6 +290,19 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
         }
         return
       }
+
+      // EQC1.7 · El servidor recién guardó que es alumno; sin refrescar, la sesión diría «sin rol» y se le volvería a preguntar.
+      // Si no se puede (o tarda), entra igual.
+      const refrescada =
+        !sinRol ||
+        (await Promise.race([
+          refrescarSesion().then(() => true, () => false),
+          new Promise<boolean>((ok) => setTimeout(() => ok(false), 3000)),
+        ]))
+
+      // El rol que dejó «Ya tengo cuenta» ya cumplió: si queda, la próxima cuenta nueva de este aparato entra como alumna sin elegir.
+      // Con la sesión todavía vieja se deja: la bienvenida lo lee y no vuelve a preguntar.
+      if (refrescada && leerRolElegido() === 'alumno') olvidarRolElegido()
 
       // LS377 · `replace`: con «atrás» no se vuelve al botón de entrar de un grupo al que ya entró.
       router.replace('/aulas')
@@ -177,13 +335,6 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     })
   }
 
-  function entrarConGoogle() {
-    // Llegó por una invitación: es alumno, y la bienvenida no se lo pregunta.
-    guardarRolElegido('alumno')
-    olvidarVieneDePreparar(almacenLocal())
-    void signIn('google', { callbackUrl: `/aula/${code}` })
-  }
-
   // Quien ya tiene identidad (cuenta, o invitado que vuelve con su cookie) no
   // escribe nada: confirma y entra.
   const nombreConocido =
@@ -194,6 +345,9 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const boton = modalidad ? GRUPO_DE_CURSO : GRUPO
   // EQB31.1 · El resto de la pantalla (y los rechazos del servidor) pasa por el vocabulario.
   const v = vocabularioDe(modalidad)
+
+  // EQC6.1 · Solo para un invitado reconocido: una cuenta cierra su sesión por el camino de siempre.
+  const otraPersona = status === 'unauthenticated' && quienEntra?.isGuest ? <EntrarConOtroNombre quien={quienEntra} codigo={code} v={v} /> : null
 
   const rechazo = error && (
     <p className="nota my-3 text-flojo" role="alert">
@@ -239,22 +393,39 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
       {preview && (
         <>
-          <p className="nota text-texto-suave">{GRUPO.teInvito(preview.teacher_name)}</p>
+          {!yaEsta && <p className="nota text-texto-suave">{GRUPO.teInvito(preview.teacher_name)}</p>}
           <TituloEntrada className="mt-1">{preview.subject_name}</TituloEntrada>
           <BajadaEntrada>
             {[preview.name, preview.nivel, preview.grado].filter(Boolean).join(' · ')}
           </BajadaEntrada>
 
-          {pendientes.length > 0 && !esOtraPersona ? (
+          {yaEsta ? (
+            <>
+              <p className="cuerpo-s mb-3 text-texto [overflow-wrap:anywhere]">{v(GRUPO.yaEstas.aviso(nombreConocido))}</p>
+              {/* Quien entró antes de EQC1.7 y sigue sin rol pasa por el servidor, que se lo guarda: si no, la bienvenida se lo pregunta. */}
+              {sinRol ? (
+                <Boton ancho disabled={isJoining} onClick={() => join()}>
+                  {isJoining && <Cargando />}
+                  <span>{isJoining ? GRUPO.entrando : GRUPO.yaEstas.boton}</span>
+                </Boton>
+              ) : (
+                <Boton ancho asChild>
+                  <Link href="/aulas">{GRUPO.yaEstas.boton}</Link>
+                </Boton>
+              )}
+              {rechazo}
+              {otraPersona}
+            </>
+          ) : pendientes.length > 0 && !esOtraPersona ? (
             <><section aria-labelledby={`${idNombre}-sos`}>
               <h2 id={`${idNombre}-sos`} className="titulo-m text-texto">
-                {GRUPO.sosAlguno}
+                {pendientes.length === 1 ? GRUPO.sosVos : GRUPO.sosAlguno}
               </h2>
-              <p className="nota mb-3 mt-1 text-texto-suave">{v(GRUPO.sosAlgunoDetalle)}</p>
+              <p className="nota mb-3 mt-1 text-texto-suave">{v(pendientes.length === 1 ? GRUPO.sosVosDetalle : GRUPO.sosAlgunoDetalle)}</p>
               <ul role="list" className="flex flex-col gap-2">
                 {pendientes.map((p) => (
                   <li key={p.id}>
-                    <Boton ancho variante="secundario" disabled={isJoining} onClick={() => join(undefined, p.id)}>
+                    <Boton ancho variante="secundario" className={PARTE_EN_RENGLONES} disabled={isJoining} onClick={() => join(undefined, p.id)}>
                       {GRUPO.soyYo(p.nombre)}
                     </Boton>
                   </li>
@@ -297,11 +468,12 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
             </section>{rechazo}</>
           ) : yaTieneIdentidad ? (
             <>
-              <Boton ancho disabled={isJoining} onClick={() => join()}>
+              <Boton ancho className={PARTE_EN_RENGLONES} disabled={isJoining} onClick={() => join()}>
                 {isJoining && <Cargando />}
                 {isJoining ? GRUPO.entrando : nombreConocido ? boton.entrarComo(nombreConocido) : boton.entrar}
               </Boton>
               {rechazo}
+              {otraPersona}
             </>
           ) : (
             <>
@@ -346,9 +518,15 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
               <Separador>{ENTRADA.separador}</Separador>
 
-              <button type="button" className={CLASE_ENLACE_ENTRADA} onClick={entrarConGoogle}>
-                {GRUPO.yaTengoCuenta}
+              <button type="button" className={CLASE_ENLACE_ENTRADA} onClick={google.entrar} disabled={google.abriendo}>
+                {google.abriendo && <Cargando />}
+                <span aria-live="polite">{google.abriendo ? INGRESO.abriendoGoogle : GRUPO.yaTengoCuenta}</span>
               </button>
+              {google.sinRed && (
+                <p className="nota mt-2 text-flojo" role="alert">
+                  {GRUPO.sinConexion}
+                </p>
+              )}
             </>
           )}
 

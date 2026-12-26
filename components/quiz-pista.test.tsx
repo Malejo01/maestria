@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QuizPista } from './quiz-pista'
 import { base } from '@/lib/pregunta-alumno.ejemplos'
 import type { Question } from '@/lib/types'
-import { PISTA } from '@/lib/textos'
+import { ERRORES_API, PISTA } from '@/lib/textos'
 
 const pregunta = { ...base, id: 'q1', type: 'multiple_choice', question: 'Elegí', options: ['A', 'B'], correctAnswer: 0 } as Question
 const tarea = { assignmentId: 7, tipo: 'tarea' as const, pistasEnTareas: true }
@@ -144,5 +144,32 @@ describe('QuizPista · LS118b · la región viva existe antes del texto', () => 
     await waitFor(() => expect(screen.getByText('Ya pediste la pista de esta pregunta.')).toBeTruthy())
     expect(screen.getByRole('status')).toBe(region)
     expect(region.textContent).toContain('Ya pediste la pista de esta pregunta.')
+  })
+})
+
+describe('QuizPista · la pantalla es de otra persona (EQC6.1)', () => {
+  it('manda de quién es y no dice que ya la pidió', async () => {
+    window.sessionStorage.setItem('maestria:viewer-id', 'guest_ana')
+    const f = vi.fn(async (..._args: unknown[]) => Response.json({ error: ERRORES_API.entroOtraPersona, codigo: 'resultado_de_otra_cuenta' }, { status: 409 }))
+    vi.stubGlobal('fetch', f)
+    render(<QuizPista question={{ ...pregunta, id: 'o1' }} contexto={{ ...tarea, assignmentId: 31 }} respondida={false} />)
+    fireEvent.click(screen.getByRole('button', { name: /Pedir una pista/ }))
+    await waitFor(() => expect(screen.getByText(ERRORES_API.entroOtraPersona)).toBeTruthy())
+    expect(screen.queryByText(PISTA.yaPedida)).toBeNull()
+    expect(JSON.parse((f.mock.calls[0][1] as RequestInit).body as string).duenio).toBe('guest_ana')
+    window.sessionStorage.clear()
+  })
+})
+
+describe('QuizPista · el dueño de la tarea (EQC6.2)', () => {
+  it('manda el que dio el servidor, no el que la pestaña recuerda', async () => {
+    window.sessionStorage.setItem('maestria:viewer-id', 'guest_beto')
+    const f = vi.fn(async (..._args: unknown[]) => Response.json({ pista: 'Releé el enunciado.' }))
+    vi.stubGlobal('fetch', f)
+    render(<QuizPista question={{ ...pregunta, id: 'o2' }} contexto={{ ...tarea, assignmentId: 32, duenio: 'guest_ana' }} respondida={false} />)
+    fireEvent.click(screen.getByRole('button', { name: /Pedir una pista/ }))
+    await waitFor(() => expect(screen.getByText(/Releé el enunciado/)).toBeTruthy())
+    expect(JSON.parse((f.mock.calls[0][1] as RequestInit).body as string).duenio).toBe('guest_ana')
+    window.sessionStorage.clear()
   })
 })

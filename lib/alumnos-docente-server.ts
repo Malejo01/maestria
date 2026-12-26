@@ -20,6 +20,7 @@ import {
   armarQuitados,
   armarTemas,
   temaMasFlojoDe,
+  temasDeMateria,
   intentoDesdeFila,
   temasDeIntentos,
   contarLugares,
@@ -134,6 +135,8 @@ export async function leerTemas(teacherId: string, soloDe: string | null = null,
   // crece con los temas de cada intento y no con sus preguntas. El resultado es el mismo (cuentan `n` veces).
   const filas = (await sql`
     SELECT att.id, att.user_id, att.assignment_id, att.topics,
+           (COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
+           c.teacher_program_id AS materia_id,
            att.correct_answers, att.total_questions, att.ungraded_answers,
            to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
            (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
@@ -142,13 +145,16 @@ export async function leerTemas(teacherId: string, soloDe: string | null = null,
                      GROUP BY q.topic_name, q.is_correct) g) AS respuestas
     FROM quiz_attempts att
     JOIN classrooms c ON c.id = att.classroom_id
+    LEFT JOIN classroom_assignments a ON a.id = att.assignment_id
+    LEFT JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
     WHERE c.teacher_id = ${teacherId}
       AND c.status = 'open'
       AND (${soloDe}::text IS NULL OR att.user_id = ${soloDe})
       AND (${entre ? [...entre] : null}::text[] IS NULL OR att.user_id = ANY(${entre ? [...entre] : null}::text[]))
   `) as Fila[]
 
-  const porAlumno = temasDeIntentos(filas.map(intentoDesdeFila))
+  // EQC8.3: de dónde sale cada tema sólo lo muestra la ficha (un alumno).
+  const porAlumno = temasDeIntentos(filas.map(intentoDesdeFila), { conFuentes: soloDe !== null })
   return new Map([...porAlumno].map(([userId, temas]) => [userId, armarTemas(temas)]))
 }
 
@@ -205,15 +211,15 @@ export async function lugaresPorGrupoDelDocente(teacherId: string): Promise<Map<
 export async function invitadosSinEntrarPorGrupo(
   teacherId: string,
   yaLeidos?: { miembros?: MiembroCrudo[] },
-): Promise<Map<number, { id: number; nombre: string }[]>> {
+): Promise<Map<number, { id: number; nombre: string; creadaEl: string }[]>> {
   const [miembros, invitaciones, quitados] = await Promise.all([
     yaLeidos?.miembros ?? leerMiembros(teacherId),
     leerInvitaciones(teacherId),
     leerQuitadosCrudos(teacherId),
   ])
-  const porGrupo = new Map<number, { id: number; nombre: string }[]>()
+  const porGrupo = new Map<number, { id: number; nombre: string; creadaEl: string }[]>()
   for (const i of invitacionesSinUsar(miembros, invitaciones, quitados)) {
-    porGrupo.set(i.grupoId, [...(porGrupo.get(i.grupoId) ?? []), { id: i.id, nombre: i.nombre }])
+    porGrupo.set(i.grupoId, [...(porGrupo.get(i.grupoId) ?? []), { id: i.id, nombre: i.nombre, creadaEl: i.creadaEl }])
   }
   return porGrupo
 }
@@ -257,7 +263,7 @@ export async function leerExamenesCercanos(
     leer(
       async () =>
         (await sql`
-          SELECT m.user_id, m.display_name, m.fecha_examen::text AS fecha
+          SELECT m.user_id, m.display_name, m.fecha_examen::text AS fecha, c.teacher_program_id AS materia_id
           FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
           WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active' AND m.user_id <> ${teacherId}
             AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
@@ -281,24 +287,33 @@ export async function leerExamenesCercanos(
                    (SELECT m.display_name FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
                     WHERE m.user_id = f.user_id AND c.teacher_id = f.teacher_id AND c.status = 'open' AND m.status = 'active' ORDER BY m.joined_at DESC LIMIT 1),
                    (SELECT i.nombre FROM classroom_invitations i WHERE i.id = f.invitation_id)
-                 ) AS nombre
+                 ) AS nombre,
+                 -- EQC8.5: la materia de la ficha si la cursa; si no, la única que cursa (igual que el calendario).
+                 (SELECT CASE
+                           WHEN bool_or(c.teacher_program_id = f.materia_id) THEN f.materia_id
+                           WHEN COUNT(DISTINCT c.teacher_program_id) = 1 THEN MIN(c.teacher_program_id)
+                         END
+                    FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
+                   WHERE m.user_id = f.user_id AND c.teacher_id = f.teacher_id AND c.status = 'open' AND m.status = 'active') AS materia_id
           FROM fichas_alumno f
           WHERE f.teacher_id = ${teacherId} AND f.fecha_examen >= ${hoy}::date AND f.fecha_examen <= ${hasta}::date
         `) as Fila[],
     ),
   ])
 
-  const porClave = new Map<string, { clave: string; nombre: string; userId: string | null; invitacionId: number | null; fechas: Set<string> }>()
-  const sumar = (userId: string | null, invitacionId: number | null, nombre: unknown, fecha: unknown) => {
+  const porClave = new Map<string, { clave: string; nombre: string; userId: string | null; invitacionId: number | null; fechas: Set<string>; materias: Map<string, Set<number>> }>()
+  const sumar = (userId: string | null, invitacionId: number | null, nombre: unknown, fecha: unknown, materia?: unknown) => {
     if (!fecha || !nombre) return
     const clave = userId ? `alumno-${userId}` : `invitacion-${invitacionId}`
-    const actual = porClave.get(clave) ?? { clave, nombre: String(nombre), userId, invitacionId, fechas: new Set<string>() }
-    actual.fechas.add(String(fecha).slice(0, 10))
+    const actual = porClave.get(clave) ?? { clave, nombre: String(nombre), userId, invitacionId, fechas: new Set<string>(), materias: new Map<string, Set<number>>() }
+    const dia = String(fecha).slice(0, 10)
+    actual.fechas.add(dia)
+    if (materia != null) actual.materias.set(dia, (actual.materias.get(dia) ?? new Set<number>()).add(Number(materia)))
     porClave.set(clave, actual)
   }
-  for (const f of miembros) sumar(String(f.user_id), null, f.display_name, f.fecha)
+  for (const f of miembros) sumar(String(f.user_id), null, f.display_name, f.fecha, f.materia_id)
   for (const f of invitaciones) sumar(null, Number(f.id), f.nombre, f.fecha)
-  for (const f of fichas) sumar(f.user_id ? String(f.user_id) : null, f.invitation_id ? Number(f.invitation_id) : null, f.nombre, f.fecha)
+  for (const f of fichas) sumar(f.user_id ? String(f.user_id) : null, f.invitation_id ? Number(f.invitation_id) : null, f.nombre, f.fecha, f.materia_id)
   if (porClave.size === 0) return []
 
   // Las invitaciones ya usadas (entró un alumno con ese nombre) no cuentan como «sin entrar».
@@ -316,7 +331,9 @@ export async function leerExamenesCercanos(
       .slice(0, TOPE_DE_TEMAS_DE_EXAMEN)
       .map(async (a) => {
         const deAlumno = (await leerTemas(teacherId, a.userId)).get(a.userId as string) ?? []
-        temas.set(a.userId as string, temaMasFlojoDe(deAlumno)?.tema ?? null)
+        // EQC8.5: el tema, de la materia del examen más cercano; sin saber cuál es, ninguno.
+        const materias = [...(a.materias.get(proximo(a)) ?? [])]
+        temas.set(a.userId as string, temaMasFlojoDe(materias.flatMap((id) => temasDeMateria(deAlumno, id)))?.tema ?? null)
       }),
   )
 
@@ -331,13 +348,13 @@ export async function leerExamenesCercanos(
 }
 
 /** AT3 · Los invitados de un grupo que todavía no entraron; lee sólo ese grupo. */
-export async function invitadosSinEntrarDelGrupo(teacherId: string, grupoId: number): Promise<{ id: number; nombre: string }[]> {
+export async function invitadosSinEntrarDelGrupo(teacherId: string, grupoId: number): Promise<{ id: number; nombre: string; creadaEl?: string }[]> {
   const [miembros, invitaciones, quitados] = await Promise.all([
     leerMiembros(teacherId, grupoId),
     leerInvitaciones(teacherId, grupoId),
     leerQuitadosCrudos(teacherId, grupoId),
   ])
-  return invitacionesSinUsar(miembros, invitaciones, quitados).map((i) => ({ id: i.id, nombre: i.nombre }))
+  return invitacionesSinUsar(miembros, invitaciones, quitados).map((i) => ({ id: i.id, nombre: i.nombre, creadaEl: i.creadaEl }))
 }
 
 /** AE4 · Un examen de un alumno: qué prepara y para cuándo, y de qué materia (la del grupo). */
@@ -643,6 +660,9 @@ export interface ErrorRecurrente {
   /** `student_misconceptions.id`: lo que el docente usa para marcarlo «Ya lo superó». */
   id: number
   tema: string
+  /** EQC8.4 · La materia del error y el grupo de ESA materia (para «Ya lo superó»); null si no está en un grupo de ella. */
+  materia: string
+  grupoId: number | null
   /** BD1 · La lectura para la docente (`lecturaDelError`): habla del razonamiento, en tercera persona. */
   diagnostico: string
   detectadoEl: string
@@ -665,8 +685,10 @@ export interface FichaAlumno {
   errores: ErrorRecurrente[]
   /** AQ4: un grupo del docente donde está el alumno; la ruta de «Ya lo superó» pide uno. */
   grupoParaMarcar: number | null
+  /** EQC8.4 · Todos los grupos de este docente donde está. */
+  grupos: number[]
   /** LS6 · La tarea más reciente que tiene sin hacer (para «Recordarle»); null si no tiene pendientes. */
-  tareaPendiente?: { tarea: string; hasta: string | null; codigo: string } | null
+  tareaPendiente?: { tarea: string; hasta: string | null; codigo: string; classroomId: number; otras?: { tarea: string; hasta: string | null }[] } | null
 }
 
 /**
@@ -677,7 +699,7 @@ export interface FichaAlumno {
  */
 export async function leerTareaPendiente(teacherId: string, userId: string): Promise<FichaAlumno['tareaPendiente']> {
   const candidatas = (await sql`
-    SELECT a.id, q.title, a.due_at, c.join_code,
+    SELECT a.id, q.title, a.due_at, c.join_code, c.id AS classroom_id, c.teacher_program_id AS materia_id,
            to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
     FROM classroom_members m
@@ -694,7 +716,16 @@ export async function leerTareaPendiente(teacherId: string, userId: string): Pro
   const visibles = (await conDestinatarios(candidatas)).filter((fila) => visibleParaAlumno(destinatarioDeFila(fila), userId))
   const fila = visibles[0]
   if (!fila) return null
-  return { tarea: String(fila.title), hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null, codigo: String(fila.join_code) }
+  const hasta = (f: (typeof visibles)[number]) => (f.due_at ? new Date(f.due_at as string).toISOString() : null)
+  // EQC9.3 · De cada otra materia, su pendiente más reciente: el mensaje las nombra juntas.
+  const materias = new Set([Number(fila.materia_id)])
+  const otras: { tarea: string; hasta: string | null }[] = []
+  for (const f of visibles) {
+    if (materias.has(Number(f.materia_id))) continue
+    materias.add(Number(f.materia_id))
+    otras.push({ tarea: String(f.title), hasta: hasta(f) })
+  }
+  return { tarea: String(fila.title), hasta: hasta(fila), codigo: String(fila.join_code), classroomId: Number(fila.classroom_id), ...(otras.length ? { otras } : {}) }
 }
 
 /** La ficha de un alumno, o null si no es alumno de ese docente. */
@@ -818,10 +849,14 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
         respuestasDePractica.map((f) => ({ tema: String(f.topic_name), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
       )?.tema ?? null,
     grupoParaMarcar: membresias[0]?.grupoId ?? null,
+    grupos: membresias.map((m) => m.grupoId),
     tareaPendiente,
     errores: errorFilas.map((error) => ({
       id: Number(error.id),
       tema: String(error.topic_name),
+      materia: String(error.subject ?? ''),
+      // La misma comparación que hace la ruta que marca (sin mayúsculas ni espacios de más).
+      grupoId: membresias.find((m) => m.materia.trim().toLowerCase() === String(error.subject ?? '').trim().toLowerCase())?.grupoId ?? null,
       // BD1: la pista del alumno (`tip`) no es para la docente; se lee la etiqueta de la confusión, en tercera persona.
       diagnostico: lecturaDelError({ tema: String(error.topic_name), tipo: String(error.misconception_type ?? '') }),
       detectadoEl: new Date(error.created_at as string).toISOString(),

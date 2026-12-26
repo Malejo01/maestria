@@ -17,12 +17,15 @@ export function MissingWordInput({
   submitted,
   disabled = false,
   onSelect,
+  sinCorregir = false,
 }: {
   question: MissingWordQuestion
   selected: number | null
   submitted: boolean
   disabled?: boolean
   onSelect: (index: number) => void
+  /** EQC7.1: enviada y sin corregir: se ve elegida y nada más. */
+  sinCorregir?: boolean
 }) {
   const comoOpcionMultiple: MultipleChoiceQuestion = { ...question, type: 'multiple_choice' }
   const bien = submitted && selected === question.correctAnswer
@@ -38,7 +41,7 @@ export function MissingWordInput({
               className={cn(
                 'mx-1 inline-block min-w-20 border-b-2 px-1 text-center font-semibold',
                 selected === null ? 'border-borde-control text-texto-suave' : 'border-accion text-texto',
-                submitted && (bien ? 'border-logrado text-logrado' : 'border-flojo text-flojo'),
+                submitted && !sinCorregir && (bien ? 'border-logrado text-logrado' : 'border-flojo text-flojo'),
               )}
             >
               {selected === null ? ' ' : question.options[selected]}
@@ -46,7 +49,7 @@ export function MissingWordInput({
           ),
         )}
       </p>
-      <MultipleChoiceInput question={comoOpcionMultiple} selected={selected} submitted={submitted} disabled={disabled} onSelect={onSelect} />
+      <MultipleChoiceInput question={comoOpcionMultiple} selected={selected} submitted={submitted} disabled={disabled} onSelect={onSelect} sinCorregir={sinCorregir} />
     </div>
   )
 }

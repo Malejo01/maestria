@@ -7,7 +7,8 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { FocoAlNavegar } from './foco-al-navegar'
 import { SaltarAlContenido } from '@/components/sistema/saltar-al-contenido'
 import { AvisoDeCambiosSinGuardar } from '@/components/sistema/aviso-de-cambios-sin-guardar'
-import { signIn } from 'next-auth/react'
+import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
+import { Cargando } from '@/components/sistema/cargando'
 import { motion, useReducedMotion } from 'framer-motion'
 import { EnlacesLegales } from '@/components/legal-notice'
 import { PageContainer } from '@/components/layout/page-container'
@@ -25,7 +26,7 @@ import { Logo } from '@/components/sistema/logo'
 import { entradaActiva, esPantallaDeInstitucion, muestraAvisoDeInvitado, resolverCaparazon, type EntradaNav } from '@/lib/navegacion'
 import { perfilEfectivo } from '@/lib/perfil-de-inicio'
 import { guardarRolElegido } from '@/lib/rol-elegido'
-import { ETIQUETAS_ACCESIBLES, CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, CUENTA, INVITADO, INGRESO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import type { QuienEntro } from '@/lib/quien-entro'
 import { cn } from '@/lib/utils'
 import { RESERVA_DEL_REPORTE } from '@/lib/reserva-del-reporte'
@@ -284,24 +285,29 @@ function Franja({ children, etiqueta }: { children: ReactNode; etiqueta: string 
 }
 
 function AvisoInvitado() {
+  // Ya es alumno: la bienvenida no le pregunta el rol. Lo que hizo como
+  // invitado se le suma a la cuenta al volver (/api/student/guest/claim).
+  const google = useEntrarConGoogle('/aulas', () => guardarRolElegido('alumno'))
   return (
     <Franja etiqueta={INVITADO.regionAria}>
       <p className="cuerpo-s flex-1 text-texto">
         {INVITADO.aviso}
         {/* Lo demás queda para lectores de pantalla: el cartel en el celular es de dos líneas. */}
         <span className="sr-only"> {INVITADO.conCuenta}</span>
+        {google.sinRed && (
+          <span role="alert" className="block text-flojo">
+            {INGRESO.email.sinConexion}
+          </span>
+        )}
       </p>
       <Boton
         variante="secundario"
         className="shrink-0"
-        onClick={() => {
-          // Ya es alumno: la bienvenida no le pregunta el rol. Lo que hizo como
-          // invitado se le suma a la cuenta al volver (/api/student/guest/claim).
-          guardarRolElegido('alumno')
-          void signIn('google', { callbackUrl: '/aulas' })
-        }}
+        onClick={google.entrar}
+        disabled={google.abriendo}
       >
-        {INVITADO.crearCuenta}
+        {google.abriendo && <Cargando />}
+        <span aria-live="polite">{google.abriendo ? INGRESO.abriendoGoogle : INVITADO.crearCuenta}</span>
       </Boton>
     </Franja>
   )
@@ -318,6 +324,8 @@ function AvisoVistaPrevia() {
   )
 }
 
+const ESPERA_DE_MATERIAS_MS = 4000
+
 /**
  * La acción del panel docente, siempre a mano: "+ Alumno". P5 (O13, propuesta
  * 2): mientras no tenga una materia, "+ Alumno" llevaba a "Primero armá tu
@@ -329,27 +337,40 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
   // Sin saber cuántas materias tiene, la etiqueta cambiaba sola («+ Grupo» → «+ Materia»):
   // se pide la cuenta una vez y, mientras llega, el botón ocupa su lugar sin mostrarse.
   const [sinRespuesta, setSinRespuesta] = useState(false)
+  // EQC8.1: sin materias, además hay que saber si la 051 corrió («+ Alumno» sigue); antes sólo se sabía pasando por Alumnos.
+  const [preguntado, setPreguntado] = useState(false)
+  const faltaSaber = materias === null || (materias === 0 && !hayLa051)
   useEffect(() => {
-    if (useAppStore.getState().materiasDelDocente !== null) return
+    if (!faltaSaber) return
     let vigente = true
+    // EQC8.1: si no contesta, el botón se muestra con lo que se sepa (una respuesta tardía igual se toma).
+    const reloj = setTimeout(() => setSinRespuesta(true), ESPERA_DE_MATERIAS_MS)
     void (async () => {
       try {
         // Lectura compartida: la misma URL que arma el panel sin filtros (urlDeMateriasDelDocente), así `fetchCompartido` los junta en un solo pedido.
-        const res = await pedirJson<{ programs?: unknown }>(urlDeMateriasDelDocente())
+        const res = await pedirJson<{ programs?: unknown; hayLa051?: unknown }>(urlDeMateriasDelDocente())
         if (!vigente) return
         if ('error' in res || !Array.isArray(res.data.programs)) setSinRespuesta(true)
-        else if (useAppStore.getState().materiasDelDocente === null) useAppStore.getState().setMateriasDelDocente(res.data.programs.length)
+        else {
+          if (res.data.hayLa051 === true) useAppStore.getState().setHayLa051DelDocente(true)
+          if (useAppStore.getState().materiasDelDocente === null) useAppStore.getState().setMateriasDelDocente(res.data.programs.length)
+          // Sólo vale como respuesta sobre «sin materias»: con materias no viene `hayLa051`.
+          setPreguntado(useAppStore.getState().materiasDelDocente === 0)
+        }
       } catch {
         if (vigente) setSinRespuesta(true)
+      } finally {
+        clearTimeout(reloj)
       }
     })()
     return () => {
+      clearTimeout(reloj)
       vigente = false
     }
-  }, [])
-  const esperando = materias === null && !sinRespuesta
+  }, [faltaSaber])
+  const esperando = faltaSaber && !sinRespuesta && (materias === null || !preguntado)
   const oculto = esperando ? 'invisible' : ''
-  if (accionDeLaBarraDocente(materias, hayLa051) === 'crearMateria') {
+  if (!esperando && accionDeLaBarraDocente(materias, hayLa051) === 'crearMateria') {
     return (
       <Boton asChild className="px-3 sm:px-4">
         <Link href="/teacher?seccion=materias&crear=materia">

@@ -861,3 +861,13 @@ describe('TareasDelGrupo · EQB38.1: mandada a una sola persona que ya no está,
     expect(screen.getByText(texto)).toBeTruthy()
   })
 })
+
+describe('TareasDelGrupo · EQC8.2 · solo faltan los que llegaron tarde', () => {
+  it('no dice que no la recibe nadie ni que todos la entregaron', () => {
+    simularRed()
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10, { submittedCount: 0, pendingCount: 0, lateCount: 2, dueAt: '2020-01-01T10:00:00.000Z' })]} alCambiar={vi.fn()} />)
+    expect(document.querySelector('[data-sin-destinatarios]')).toBeNull()
+    expect(screen.queryByText(T.entregaronDe(0, 0))).toBeNull()
+    expect(screen.getByRole('button', { name: T.entraronDespues(2) })).toBeTruthy()
+  })
+})

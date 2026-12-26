@@ -4,11 +4,12 @@ import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import Link from 'next/link'
-import { MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS } from '@/lib/textos'
+import { MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, esResultadoBajo, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { revanchaPermitida } from '@/lib/revancha'
+import { claveDelEnvio, enviarResultado, envioRecordado } from '@/lib/envio-autodidacta'
 import { notaSola } from '@/lib/nota'
 import { DiagnosticoTerminado } from '@/components/alumno/diagnostico-terminado'
 import { Cargando } from '@/components/sistema/cargando'
@@ -21,12 +22,13 @@ import { useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
+import { soltarLaEntrada, useAtras } from '@/hooks/use-atras-de-la-capa'
+import { empezarAEsperar } from '@/lib/espera-del-cuestionario'
 import { LaTeXRenderer } from './latex-renderer'
 import { ExplicacionMarkdown } from './explicacion-markdown'
 import { Home, RotateCcw, TrendingUp, TrendingDown, Sparkles, XCircle, CheckCircle, ChevronDown, ChevronUp, AlertCircle, Lightbulb, History } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MARGEN_LATERAL_EN_CELULAR } from '@/lib/reserva-del-reporte'
-import type { Answer } from '@/lib/types'
+import type { Answer, Question } from '@/lib/types'
 import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from '@/lib/answer-grading'
 import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
 import { ExplanationModal } from './explanation-modal'
@@ -37,9 +39,11 @@ import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 import { useViewerId } from '@/hooks/use-viewer-id'
-import { idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
+import { viewerIdConocido } from '@/lib/viewer-cliente'
+import { CODIGO_TAREA_CAMBIADA, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
 import { EstadoDelGuardado } from './estado-del-guardado'
+import { PantallaDeAntes } from './pantalla-de-antes'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
 
 /**
@@ -49,6 +53,39 @@ import { PracticaExtra } from '@/components/alumno/practica-extra'
 function coloresDelSistema(): string[] {
   const estilo = getComputedStyle(document.documentElement)
   return ['--accion', '--logrado', '--flojo'].map((token) => estilo.getPropertyValue(token).trim())
+}
+
+/** EQC1.10 · Los intentos cuyos errores del servidor ya se sumaron a «A reforzar»: la pantalla puede volver a montarse. */
+const reforzados = new Set<string>()
+
+/** Los números de la pantalla a partir de las respuestas. */
+function resumir(answers: Answer[], questions: Question[]) {
+  // Mismo criterio que `finishQuiz`: lo que no se pudo corregir no cuenta
+  // como error. La nota sale sobre `tally.graded`, no sobre la cantidad de
+  // preguntas — ver lib/answer-grading.ts.
+  const correctAnswers = answers.filter(countsAsCorrect)
+  const incorrectAnswers = answers.filter(countsAsIncorrect)
+  const ungradedAnswers = answers.filter(a => !isGraded(a))
+  const tally = tallyAnswers(answers)
+  const correct = tally.correct
+  const total = questions.length
+  const score = scoreOutOfTen(tally) ?? 0
+  const percentage = tally.graded === 0 ? 0 : (correct / tally.graded) * 100
+  const passed = tally.graded > 0 && aprueba(score)
+
+  return {
+    correct,
+    total,
+    score,
+    percentage,
+    passed,
+    correctAnswers,
+    incorrectAnswers,
+    ungradedAnswers,
+    sinCalificar: ungradedAnswers.length,
+    /** Denominador real de la nota. Distinto de `total` si algo quedó sin calificar. */
+    graded: tally.graded,
+  }
 }
 
 export function ResultsScreen() {
@@ -86,35 +123,8 @@ export function ResultsScreen() {
   const guardadoRef = useRef<Promise<void> | null>(null)
   const router = useRouter()
 
-  const results = useMemo(() => {
-    // Mismo criterio que `finishQuiz`: lo que no se pudo corregir no cuenta
-    // como error. La nota sale sobre `tally.graded`, no sobre la cantidad de
-    // preguntas — ver lib/answer-grading.ts.
-    const correctAnswers = answers.filter(countsAsCorrect)
-    const incorrectAnswers = answers.filter(countsAsIncorrect)
-    const ungradedAnswers = answers.filter(a => !isGraded(a))
-    const tally = tallyAnswers(answers)
-    const correct = tally.correct
-    const total = questions.length
-    const score = scoreOutOfTen(tally) ?? 0
-    const percentage = tally.graded === 0 ? 0 : (correct / tally.graded) * 100
-    const passed = tally.graded > 0 && aprueba(score)
-
-    return {
-      correct,
-      total,
-      score,
-      percentage,
-      passed,
-      correctAnswers,
-      incorrectAnswers,
-      ungradedAnswers,
-      /** Denominador real de la nota. Distinto de `total` si algo quedó sin calificar. */
-      graded: tally.graded,
-    }
-  }, [answers, questions])
-  // EQB39.2: en una tarea, con algo sin corregir la nota todavía puede cambiar.
-  const notaParcialPendiente = Boolean(config?.assignmentId) && results.ungradedAnswers.length > 0
+  /** Lo que sabe el navegador: es lo que se manda a guardar y lo que decide el festejo. */
+  const locales = useMemo(() => resumir(answers, questions), [answers, questions])
 
   // M1 · Guardar el resultado sin perderlo. Antes se marcaba como guardado
   // ANTES de mandar, y un fetch fallido terminaba en console.error: el alumno
@@ -122,11 +132,46 @@ export function ResultsScreen() {
   // una cola (lib/guardado-pendiente.ts) que lo deja en localStorage hasta el
   // 200, reintenta con espera creciente y al volver la conexión, y manda
   // siempre el mismo `clientAttemptId` para que reintentar no cree dos intentos.
-  const { cola, viewerId } = usePendientesDeGuardado()
+  // EQC6.2: el resultado de una tarea se guarda y se manda a nombre de quien la abrió (lo dijo el servidor).
+  const { cola, viewerId } = usePendientesDeGuardado({ viewerId: config?.duenio })
   // Se genera una sola vez, antes del primer envío, y viaja en cada reintento.
   const [clientAttemptId] = useState(() => idDelIntentoDeLaCorrida(currentQuiz.startedAt))
   const encoladoRef = useRef(false)
   const estadoDeGuardado = cola ? cola.estado(clientAttemptId) : undefined
+
+  // EQC1.10 · Cuando el guardado devuelve cómo quedó la tarea, la pantalla muestra eso (puede haber corregido lo que
+  // «Verificar» no pudo sin red). Mientras no llega, lo del navegador.
+  const correccion = config?.assignmentId && estadoDeGuardado?.tipo === 'guardado' ? estadoDeGuardado.correccion : undefined
+  const results = useMemo(() => {
+    if (!correccion) return locales
+    const corregidas = answers.flatMap((a): Answer[] => {
+      const quedo = correccion.preguntas[a.questionId]
+      // La que el docente sacó mientras se rendía no contó: no se lista ni como bien ni como mal.
+      if (quedo === 'quitada') return []
+      return [quedo ? { ...a, isCorrect: quedo === 'bien', gradingStatus: quedo === 'sin-calificar' ? 'ungraded' : 'graded' } : a]
+    })
+    const graded = correccion.total - correccion.sinCalificar
+    return {
+      ...resumir(corregidas, questions),
+      total: correccion.total,
+      sinCalificar: correccion.sinCalificar,
+      correct: correccion.correctas,
+      score: correccion.nota,
+      graded,
+      percentage: graded === 0 ? 0 : (correccion.correctas / graded) * 100,
+      passed: graded > 0 && aprueba(correccion.nota),
+    }
+  }, [correccion, locales, answers, questions])
+  // EQB39.2: en una tarea, con algo sin corregir la nota todavía puede cambiar.
+  const notaParcialPendiente = Boolean(config?.assignmentId) && results.sinCalificar > 0
+  /** La corrigió el servidor: el navegador no tiene la respuesta correcta, así que no se muestra ni se explica. */
+  // La que el navegador ya había corregido sí la tiene (vino de «Verificar»), aunque haya cambiado.
+  const sinClave = (a: Answer) => correccion?.preguntas[a.questionId] !== undefined && answers.some((o) => o.questionId === a.questionId && !isGraded(o))
+  // EQC1.10: «faltaba» es que algo sin calificar quedó corregido; cualquier otra diferencia se dice sin motivo.
+  const faltaba = answers.some((a) => !isGraded(a) && ['bien', 'mal'].includes(correccion?.preguntas[a.questionId] ?? ''))
+  const cambioAlGuardar =
+    Boolean(correccion) &&
+    (faltaba || results.sinCalificar !== locales.sinCalificar || results.correct !== locales.correct || notaSola(results.score) !== notaSola(locales.score))
 
   useEffect(() => {
     // Guests have no NextAuth session but do carry a signed aula cookie, so a
@@ -145,12 +190,12 @@ export function ResultsScreen() {
       mode: config.mode,
       topics: config.topics,
       totalQuestions: questions.length,
-      correctAnswers: results.correct,
+      correctAnswers: locales.correct,
       // El server necesita las tres cifras por separado: con sólo
       // `total - correct` volvería a contar las sin calificar como
       // errores, que es el bug que estamos sacando.
-      ungradedAnswers: results.ungradedAnswers.length,
-      score: results.score,
+      ungradedAnswers: locales.sinCalificar,
+      score: locales.score,
       classroomId: config.classroomId ?? null,
       assignmentId: config.assignmentId ?? null,
       ...(config.practicaExtraId ? { practicaExtraId: config.practicaExtraId } : {}),
@@ -183,7 +228,24 @@ export function ResultsScreen() {
       const desuscribir = cola.suscribir(revisar)
       revisar()
     })
-  }, [isSignedIn, config, answers, questions.length, results.correct, results.score, results.ungradedAnswers.length, cola, viewerId, clientAttemptId])
+  }, [isSignedIn, config, answers, questions.length, locales.correct, locales.score, locales.sinCalificar, cola, viewerId, clientAttemptId])
+
+  // EQC1.10 · «A reforzar»: la que recién al guardar resulta mal se suma como las que `finishQuiz` ya sabía (lib/store.ts),
+  // una sola vez por intento. Solo llega corrección de una tarea, nunca de un diagnóstico.
+  // EQC1.13: y al revés, la que `finishQuiz` sumó y el docente sacó (o el intento entero, si sacó todo lo contestado) se resta.
+  const tareaCambiada = estadoDeGuardado?.tipo === 'error' && estadoDeGuardado.codigo === CODIGO_TAREA_CAMBIADA
+  useEffect(() => {
+    if ((!correccion && !tareaCambiada) || !config || config.previewOnly || config.subject === 'repaso' || reforzados.has(clientAttemptId)) return
+    reforzados.add(clientAttemptId)
+    for (const a of answers) {
+      const quedo = tareaCambiada ? 'quitada' : correccion?.preguntas[a.questionId]
+      if (countsAsIncorrect(a)) {
+        if (quedo === 'quitada') useAppStore.getState().restarWeakPoint(a.topic, config.duenio)
+      } else if (quedo === 'mal') {
+        useAppStore.getState().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado, undefined, config.duenio)
+      }
+    }
+  }, [correccion, tareaCambiada, config, answers, clientAttemptId])
 
   // CP6 · Un cuestionario terminado descarta su borrador siempre. Sin sesión ni aula (el invitado del portal) nada se encola,
   // así que el descarte de arriba no corre: el borrador que dejó la última respuesta tapaba la materia con «Tenés un
@@ -216,10 +278,14 @@ export function ResultsScreen() {
   // LS12: el papel picado se dibuja en un lienzo propio DETRÁS del contenido (z-0, sin tocar clics), no en el de la
   // librería, que va encima de todo y tapaba el subtítulo.
   const lienzo = useRef<HTMLCanvasElement>(null)
+  // EQC1.10: con lo del navegador, para que la corrección que llega después no vuelva a festejar.
+  // EQC7.3: si el guardado dice que ahora está otra persona, no hay nada que mostrar ni que festejar.
+  const deOtraPersona = estadoDeGuardado?.tipo === 'de-otra-cuenta'
+  const festejar = !deOtraPersona && locales.passed && !(Boolean(config?.assignmentId) && locales.sinCalificar > 0)
   useEffect(() => {
     // Con movimiento reducido no se crea nada: ni el lienzo de la librería ni el global.
     if (reducirMovimiento) return
-    if (results.passed && !esDiagnostico && !notaParcialPendiente) {
+    if (festejar && !esDiagnostico) {
       const duration = 3000
       let vigente = true
       let cuadro = 0
@@ -265,14 +331,15 @@ export function ResultsScreen() {
         limpiar?.()
       }
     }
-  }, [results.passed, esDiagnostico, notaParcialPendiente, reducirMovimiento])
+  }, [festejar, esDiagnostico, reducirMovimiento])
 
   const [selectedModalAnswer, setSelectedModalAnswer] = useState<Answer | null>(null)
   const [selectedModalExplanation, setSelectedModalExplanation] = useState<string>('')
   const [isExplanationModalOpen, setIsExplanationModalOpen] = useState(false)
 
   const handleExplainError = useCallback(async (answer: Answer) => {
-    if (answer.type === 'short_answer') return
+    // Mientras carga, el botón sigue enfocable: no vuelve a pedir.
+    if (answer.type === 'short_answer' || loadingExplanation === answer.questionId) return
     setSelectedModalAnswer(answer)
     setIsExplanationModalOpen(true)
 
@@ -322,17 +389,27 @@ export function ResultsScreen() {
             subject: config.subjectName,
             topicId: answer.topic,
             topicName: answer.topicName,
-            misconceptionType: data.misconceptionType || 'Confusión conceptual',
+            misconceptionType: data.misconceptionType || VE.errorSinTipo,
             tip: data.tipText,
+            // EQC6.6: si ahora está otra persona, el servidor no lo anota (409) y acá no cambia nada.
+            duenio: config.duenio ?? viewerIdConocido() ?? undefined,
           }),
         }).catch((err) => console.warn('Could not auto-save tip:', err))
       }
     } catch {
-      setSelectedModalExplanation('No se pudo cargar la explicación. Por favor intentá de nuevo.')
+      setSelectedModalExplanation(VE.noSeCargo)
     } finally {
       setLoadingExplanation(null)
     }
-  }, [explanations, config, esDiagnostico])
+  }, [explanations, loadingExplanation, config, esDiagnostico])
+
+  // EQC1.6: al cerrar, el foco vuelve a «Explicame el error»; si la explicación llegó, ese botón ya no está y va a ella.
+  useEffect(() => {
+    if (isExplanationModalOpen || !selectedModalAnswer) return
+    Array.from(document.querySelectorAll<HTMLElement>('[data-explica]'))
+      .find((el) => el.getAttribute('data-explica') === selectedModalAnswer.questionId)
+      ?.focus()
+  }, [isExplanationModalOpen, selectedModalAnswer])
 
   // Decisión 1 de la tanda P: sin Revancha en lo que tiene nota (lib/revancha.ts).
   // LS18: el diagnóstico del modo autodidacta no es para rehacerlo: sin revancha y con un solo botón («Ver mi plan»).
@@ -344,7 +421,17 @@ export function ResultsScreen() {
   /** BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */
   const enlaceElegirOtra = config?.autodidacta?.portal ? (
     <Button asChild variant="link" className="h-auto min-h-11 whitespace-normal py-2 font-semibold text-texto underline underline-offset-2">
-      <Link href={`/i/${config.autodidacta.portal.slug}`}>{PORTAL_MATERIA.elegirOtra}</Link>
+      <Link
+        href={`/i/${config.autodidacta.portal.slug}`}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return
+          e.preventDefault()
+          const destino = `/i/${config.autodidacta!.portal!.slug}`
+          void soltarLaEntrada().then(() => router.push(destino))
+        }}
+      >
+        {PORTAL_MATERIA.elegirOtra}
+      </Link>
     </Button>
   ) : null
   // CD6: el invitado (sin cuenta) del portal: su avance vive en este navegador. CD5: para él «Volver a mi plan» no existe (no tiene plan): es «Volver a la materia».
@@ -359,35 +446,40 @@ export function ResultsScreen() {
   // Volver al plan espera a que se guarde: si no, la navegación corta el envío
   // y el plan se lee sin este resultado.
   const autodidactaGuardadoRef = useRef<Promise<unknown> | null>(null)
-  // BK4: la misma promesa, como estado: el bloque «qué se movió» tiene que esperarla y no leerla de la ref (el efecto del
-  // hijo corre antes que éste y la ref todavía sería null).
-  const [autodidactaGuardado, setAutodidactaGuardado] = useState<Promise<unknown> | null>(null)
+  const envioRef = useRef<ReturnType<typeof envioRecordado>>(undefined)
+  // EQC1.2: el envío se recuerda fuera del componente (lib/envio-autodidacta.ts): montada de nuevo con el mismo cuestionario,
+  // la pantalla arranca con ese envío y su estado, y no manda otro.
+  const [envio, setEnvio] = useState(() => (config?.autodidacta ? envioRecordado(claveDelEnvio(config.autodidacta, currentQuiz.startedAt)) : undefined))
+  const [estadoDelEnvio, setEstadoDelEnvio] = useState(envio?.estado)
+  // BK4: la misma promesa, para el render: el bloque «qué se movió» tiene que esperarla y no leerla de la ref (el efecto del
+  // hijo corre antes que los de acá y la ref todavía sería null).
+  const autodidactaGuardado = envio?.promesa ?? null
   // LS336: si el resultado no llega al plan, se dice (antes se tragaba el error) y se puede reintentar.
-  const [falloAutodidacta, setFalloAutodidacta] = useState(false)
+  const falloAutodidacta = estadoDelEnvio === 'fallo' || estadoDelEnvio === 'fallo_definitivo'
   // CC2: un 400 es definitivo (el pedido no se va a aceptar nunca): se avisa, pero no se ofrece reintentar.
-  const [falloSinReintento, setFalloSinReintento] = useState(false)
+  const falloSinReintento = estadoDelEnvio === 'fallo_definitivo'
   const guardarAutodidacta = useCallback(() => {
     const ad = config?.autodidacta
     if (!ad) return
     const porTema = resultadoPorTema(answers.filter(isGraded).map((a) => ({ topicName: a.topicName, isCorrect: a.isCorrect })))
-    setFalloAutodidacta(false)
-    setFalloSinReintento(false)
-    autodidactaGuardadoRef.current = fetch(`/api/autodidacta/${ad.programId}/resultados`, {
+    const nuevo = enviarResultado(claveDelEnvio(ad, currentQuiz.startedAt), `/api/autodidacta/${ad.programId}/resultados`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // CQ1: el diagnóstico lleva su cobro firmado: el servidor lo cobra (una sola vez) antes de guardar.
       body: JSON.stringify({ tipo: ad.tipo, porTema, nota: results.graded > 0 ? results.score : null, ...(ad.tipo === 'diagnostico' && ad.cobro ? { cobro: ad.cobro } : {}) }),
       keepalive: true,
     })
-      .then((res) => {
-        if (!res.ok) {
-          setFalloAutodidacta(true)
-          if (res.status === 400) setFalloSinReintento(true)
-        }
-      })
-      .catch(() => setFalloAutodidacta(true))
-    setAutodidactaGuardado(autodidactaGuardadoRef.current)
-  }, [config?.autodidacta, answers, results.graded, results.score])
+    autodidactaGuardadoRef.current = nuevo.promesa
+    envioRef.current = nuevo
+    setEnvio(nuevo)
+    setEstadoDelEnvio(nuevo.estado)
+  }, [config?.autodidacta, answers, results.graded, results.score, currentQuiz.startedAt])
+  useEffect(() => {
+    if (!envio) return
+    autodidactaGuardadoRef.current = envio.promesa
+    envioRef.current = envio
+    void envio.promesa.then(() => setEstadoDelEnvio(envio.estado))
+  }, [envio])
   useEffect(() => {
     if (!config?.autodidacta || autodidactaGuardadoRef.current || answers.length === 0) return
     guardarAutodidacta()
@@ -398,7 +490,7 @@ export function ResultsScreen() {
     
     setIsRetrying(true)
     setShowRetryModal(false)
-    setActiveView('loading')
+    const sigue = empezarAEsperar()
     
     try {
       const response = await fetch('/api/generate-quiz', {
@@ -424,6 +516,8 @@ export function ResultsScreen() {
       const cutoff = await aiCutoffMessage(response)
       // LS144: un 4xx/5xx (con o sin JSON) es un cuestionario que no se armó, no datos: cae al aviso de abajo.
       const data = response.ok ? await response.json().catch(() => null) : null
+      // EQC1.6: se salió mientras se armaba: la respuesta tardía no reabre nada.
+      if (!sigue()) return
       
       if (data?.questions && data.questions.length === config.questionCount) {
         startQuiz({ ...config, mode }, data.questions)
@@ -431,13 +525,14 @@ export function ResultsScreen() {
         // Antes volvía a resultados sin decir nada: el botón parecía no andar.
         setActiveView('results')
         toast({
-          title: 'No pudimos armar el cuestionario nuevo',
-          description: cutoff ?? 'Probá de nuevo en un rato.',
+          title: PR.noSeArmoElNuevo,
+          description: cutoff ?? VE.probaEnUnRato,
         })
       }
     } catch {
+      if (!sigue()) return
       setActiveView('results')
-      toast({ title: 'No pudimos armar el cuestionario nuevo', description: 'Revisá tu conexión y probá de nuevo.' })
+      toast({ title: PR.noSeArmoElNuevo, description: PR.revisaTuConexion })
     } finally {
       setIsRetrying(false)
     }
@@ -460,8 +555,37 @@ export function ResultsScreen() {
     resetQuiz()
   }
 
+  // EQC5.1: en «Me preparo solo» no hay «Continuar»: «atrás» es «Volver a mi plan», y si el resultado no llegó al plan se queda
+  // en la pantalla, con «Reintentar» a la vista.
+  const yendoAlPlan = useRef(false)
+  const reintentarRef = useRef<HTMLButtonElement>(null)
+  const volverAlPlanPorAtras = async (programId: number) => {
+    if (yendoAlPlan.current) return
+    yendoAlPlan.current = true
+    try {
+      // Con tope, como `esperarGuardado`: una red que no contesta no lo deja encerrado (el envío sigue y el guardado queda en la cola).
+      await Promise.race([Promise.all([guardadoRef.current, autodidactaGuardadoRef.current]), new Promise((r) => setTimeout(r, 5000))])
+      // Mientras tanto pudo haberse ido por otro lado (una revancha).
+      if (useAppStore.getState().activeView !== 'results') return
+      if (envioRef.current?.estado === 'fallo') {
+        reintentarRef.current?.focus()
+        return
+      }
+      await soltarLaEntrada()
+      resetQuiz()
+      window.location.assign(`/autodidacta/${programId}`)
+    } finally {
+      yendoAlPlan.current = false
+    }
+  }
+
+  // EQC5.1: «atrás» cierra como «Continuar». Quien sale navegando suelta antes la entrada de la capa (`soltarLaEntrada`).
+  // EQC6.5: si la pantalla ya es de otra persona, «atrás» lo decide ella (`PantallaDeAntes`), no esta.
+  useAtras(() => void (config?.autodidacta ? volverAlPlanPorAtras(config.autodidacta.programId) : handleGoHome()), !deOtraPersona)
+
   const handleGoToHistory = async () => {
     await esperarGuardado()
+    await soltarLaEntrada()
     resetQuiz()
     router.push('/history')
   }
@@ -476,15 +600,15 @@ export function ResultsScreen() {
 
   // EQB36.1 · Una tarea sin nada calificado no tiene nota todavía: ni «0/10» ni aprobado.
   // «Sin nada calificado» = todas pendientes, como en el servidor: lo no respondido cuenta como error y da nota.
-  const sinCorregir = !sinNota && results.total > 0 && results.ungradedAnswers.length >= results.total
+  const sinCorregir = !sinNota && results.total > 0 && results.sinCalificar >= results.total
 
   // EQB39.2 · Algo corregido y algo pendiente: la nota es por ahora, sin festejo ni reto.
   const parcial = notaParcialPendiente && !sinNota && !sinCorregir
-  const pendientes = results.ungradedAnswers.length
+  const pendientes = results.sinCalificar
   const notaConColor = !parcial && results.passed
 
   // Header emotional feedback helper
-  const getEmotionalHeader = () => {
+  const getEmotionalHeader = (): { badgeText?: string; title: string; subtitle: string; badgeClass?: string } => {
     // BK5a: el diagnóstico y el simulacro de «Me preparo solo» dicen qué fueron, no «Práctica terminada».
     if (config?.autodidacta && (esDiagnosticoAutodidacta || esSimulacroAutodidacta)) {
       const t = esDiagnosticoAutodidacta ? RESULTADOS.autodidacta.diagnostico : RESULTADOS.autodidacta.simulacro
@@ -507,42 +631,40 @@ export function ResultsScreen() {
         badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte',
       }
     }
+    if (tareaCambiada) return { title: PR.tareaCambiada.titulo, subtitle: PR.tareaCambiada.subtitulo }
     if (sinCorregir) {
-      return { badgeText: PR.sinCorregir.insignia, title: PR.sinCorregir.titulo, subtitle: PR.sinCorregir.subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
+      // EQC1.6: «Entregada» sobre «Tarea entregada» repetía: sin insignia.
+      return { title: PR.sinCorregir.titulo, subtitle: PR.sinCorregir.subtitulo }
     }
     if (parcial) {
-      const { insignia, titulo: t, subtitulo } = NOTA_PARCIAL.encabezado
-      return { badgeText: insignia, title: t, subtitle: subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
+      const { titulo: t, subtitulo } = NOTA_PARCIAL.encabezado
+      return { title: t, subtitle: subtitulo }
     }
     if (!aprueba(results.score)) {
       return {
-        badgeText: 'A seguir practicando',
-        title: isPrimario ? 'A no desanimarse' : 'Seguí practicando',
-        subtitle: isPrimario ? 'Cada error es una oportunidad para aprender. Mirá tus recomendaciones abajo.' : 'Repasá los temas fallados para mejorar tu rendimiento.',
-        // O17: el rojizo sobre su propio tinte no llegaba al contraste AA: el texto va en el color de texto.
-        badgeClass: 'bg-flojo-fondo text-texto border border-flojo',
+        title: PR.aSeguirPracticando.titulo(isPrimario),
+        subtitle: PR.aSeguirPracticando.subtitulo(isPrimario),
       }
     }
     if (results.score < 9) {
       return {
-        badgeText: 'Buen trabajo',
-        title: isPrimario ? 'Muy bien hecho' : 'Buen trabajo',
-        subtitle: isPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para perfeccionarlo.' : 'Gran avance en la materia.',
-        badgeClass: 'bg-logrado/10 text-texto border border-logrado/30',
+        title: PR.buenTrabajo.titulo(isPrimario),
+        subtitle: PR.buenTrabajo.subtitulo(isPrimario),
       }
     }
     return {
-      badgeText: 'Excelente',
-      title: isPrimario ? 'Espectacular' : 'Excelente trabajo',
-      subtitle: isPrimario ? 'Dominaste este cuestionario por completo.' : 'Rendimiento sobresaliente.',
-      badgeClass: 'bg-accion/10 text-texto border border-accion/30',
+      title: PR.excelente.titulo(isPrimario),
+      subtitle: PR.excelente.subtitulo(isPrimario),
     }
   }
 
   const emotionalInfo = getEmotionalHeader()
 
+  if (deOtraPersona) return <PantallaDeAntes />
+
   // AD1: un diagnóstico no es una nota. El intento ya se guardó arriba; acá sólo se agradece.
-  if (esDiagnostico) {
+  // EQC1.14: si no quedó registrado, no se agradece: sigue a la pantalla que lo dice.
+  if (esDiagnostico && !tareaCambiada) {
     return <DiagnosticoTerminado alVolver={handleGoHome} />
   }
 
@@ -551,16 +673,16 @@ export function ResultsScreen() {
       <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
       {/* Header */}
       <header className="px-4 py-8 text-center relative z-10 space-y-2">
-        <div className={cn(
-          'inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold nota',
-          emotionalInfo.badgeClass
-        )}>
-          <span>{emotionalInfo.badgeText}</span>
-        </div>
+        {/* EQC1.6: en una tarea no hay insignia: decía lo mismo que el título («Buen trabajo» · «Buen trabajo»). */}
+        {emotionalInfo.badgeText && (
+          <div className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold nota', emotionalInfo.badgeClass)}>
+            <span>{emotionalInfo.badgeText}</span>
+          </div>
+        )}
         <h1 ref={titulo} tabIndex={-1} className="text-2xl sm:text-3xl font-black text-texto outline-none">
           {emotionalInfo.title}
         </h1>
-        <p className={cn('nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed', MARGEN_LATERAL_EN_CELULAR)}>
+        <p className="nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed">
           {emotionalInfo.subtitle}
         </p>
       </header>
@@ -576,20 +698,25 @@ export function ResultsScreen() {
         )}
         {/* Mientras la sesión carga no se sabe si es invitado: se reserva el lugar para que nada salte. */}
         {config?.autodidacta?.portal && status === 'loading' && <div aria-hidden="true" className="min-h-24" data-reserva-del-aviso="" />}
-        {esInvitadoAutodidacta && <AvisoDeAvanceEnElNavegador />}
+        {esInvitadoAutodidacta && (
+          // EQC5.1: entrar con Google sale de la app: antes se saca la entrada de la capa, así a la vuelta no queda un «atrás» muerto.
+          <div onClickCapture={(e) => void ((e.target as Element).closest('button') && soltarLaEntrada())}>
+            <AvisoDeAvanceEnElNavegador />
+          </div>
+        )}
         {falloAutodidacta && (
           <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center text-flojo" role="alert">
             <span>{GUARDADO_DEL_RESULTADO.noSeGuardoElAvance}</span>
             {!falloSinReintento && (
-              <button type="button" onClick={guardarAutodidacta} className="min-h-11 font-semibold text-accion underline underline-offset-2">
+              <button ref={reintentarRef} type="button" onClick={guardarAutodidacta} className="min-h-11 font-semibold text-accion underline underline-offset-2">
                 {GUARDADO_DEL_RESULTADO.reintentar}
               </button>
             )}
           </div>
         )}
 
-        {/* Score Card */}
-        <Card className={cn(
+        {/* Score Card. EQC1.14: sin intento registrado no hay nota que mostrar. */}
+        {!tareaCambiada && (<Card className={cn(
           // BK7: la práctica sin nota es una línea («3 de 5 bien»): tarjeta más baja, sin el hueco del porcentaje.
           sinNota ? 'p-4' : 'p-6',
           'text-center border-2 overflow-hidden relative rounded-[var(--radio-xl)]',
@@ -599,7 +726,12 @@ export function ResultsScreen() {
               ? 'border-logrado/30 bg-logrado-fondo' 
               : 'border-flojo bg-flojo-fondo '
         )}>
-          {notaConColor && (
+          {/* EQC1.10: se anuncia una sola vez, cuando la corrección cambia lo que se veía. Vacío no ocupa lugar. */}
+          <p role="status" data-resultado-actualizado className="cuerpo-s mb-3 font-medium text-texto empty:mb-0">
+            {cambioAlGuardar && !sinCorregir ? (faltaba ? PR.actualizado : PR.cambioAlGuardar)(notaSola(results.score), parcial) : null}
+          </p>
+          {/* EQC7.2: con el aviso de arriba, los adornos lo pisaban. */}
+          {notaConColor && !cambioAlGuardar && (
             <>
               <Sparkles className="absolute top-4 left-4 w-6 h-6 text-logrado/40" />
               <Sparkles className="absolute top-8 right-6 w-4 h-4 text-logrado/30" />
@@ -683,7 +815,7 @@ export function ResultsScreen() {
             )}
           </div>
           )}
-        </Card>
+        </Card>)}
 
         {/* BK4: «Me preparo solo»: qué se movió, qué sigue costando y un solo botón con lo que conviene. El diagnóstico no lo lleva. */}
         {config?.autodidacta && config.autodidacta.tipo !== 'diagnostico' && (
@@ -692,6 +824,7 @@ export function ResultsScreen() {
             esperar={autodidactaGuardado}
             irA={async (destino) => {
               await autodidactaGuardadoRef.current
+              await soltarLaEntrada()
               resetQuiz()
               window.location.assign(destino)
             }}
@@ -703,7 +836,7 @@ export function ResultsScreen() {
 
         {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}
         {/* EQB37.1: sin nada corregido no hay «0 correctas · 0 incorrectas». */}
-        {!sinCorregir && (
+        {!sinCorregir && !tareaCambiada && (
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
@@ -778,7 +911,7 @@ export function ResultsScreen() {
                   </div>
                   <div className="ml-8 p-2 bg-superficie-tarjeta rounded-lg border border-logrado/20">
                     <p className="cuerpo-s text-logrado font-semibold">
-                      <LaTeXRenderer content={answerRecapLine(answer, 'correct')} />
+                      <LaTeXRenderer content={answerRecapLine(answer, sinClave(answer) ? 'selected' : 'correct')} />
                     </p>
                   </div>
                 </div>
@@ -817,16 +950,18 @@ export function ResultsScreen() {
                         {PR.tuRespuestaDos} <LaTeXRenderer content={answerRecapLine(answer, 'selected')} />
                       </p>
                     </div>
+                    {!sinClave(answer) && (
                     <div className="p-2 bg-logrado-fondo rounded-lg border border-logrado/20">
                       <p className="cuerpo-s text-logrado font-semibold">
                         {PR.correcta} <LaTeXRenderer content={answerRecapLine(answer, 'correct')} />
                       </p>
                     </div>
+                    )}
                   </div>
 
                   {/* Explanation */}
                   {explanations[answer.questionId] && (
-                    <Card className="ml-8 p-4 border-2 border-[var(--algebra)]/30 bg-[var(--algebra-light)]">
+                    <Card data-explica={answer.questionId} tabIndex={-1} className="ml-8 p-4 border-2 border-[var(--algebra)]/30 bg-[var(--algebra-light)]">
                       <div className="flex items-start gap-2">
                         <Lightbulb className="w-5 h-5 text-[var(--algebra)] shrink-0 mt-0.5" />
                         <ExplicacionMarkdown content={explanations[answer.questionId]} className="flex-1" />
@@ -835,13 +970,15 @@ export function ResultsScreen() {
                   )}
 
                   {/* Explain Error Button */}
-                  {!explanations[answer.questionId] && answer.type !== 'short_answer' && (
+                  {!explanations[answer.questionId] && answer.type !== 'short_answer' && !sinClave(answer) && (
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handleExplainError(answer)}
-                      disabled={loadingExplanation === answer.questionId}
-                      className="ml-8 gap-2 border-2"
+                      data-explica={answer.questionId}
+                      // `aria-disabled` y no `disabled`: deshabilitado pierde el foco.
+                      aria-disabled={loadingExplanation === answer.questionId || undefined}
+                      className="ml-8 gap-2 border-2 aria-disabled:opacity-50"
                     >
                       {loadingExplanation === answer.questionId ? (
                         <>
@@ -885,6 +1022,7 @@ export function ResultsScreen() {
                   e.preventDefault()
                   const destino = e.currentTarget.href
                   await autodidactaGuardadoRef.current
+                  await soltarLaEntrada()
                   resetQuiz()
                   window.location.assign(destino)
                 }}
@@ -993,7 +1131,7 @@ export function ResultsScreen() {
         rol={session?.user?.role === 'DOCENTE' ? 'docente' : 'alumno'}
         isLoading={isRetrying}
         title={TEXTOS_SUELTOS.reintentarCuestionario}
-        description="Elegí de qué querés practicar de nuevo: teoría, ejercicios o las dos."
+        description={PR.elegiDeQuePracticar}
         showQuestionCountSelector={false}
       />
 

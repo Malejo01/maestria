@@ -151,3 +151,16 @@ describe('EQB4.3 · mensajeComoLeFue con temas flojos de la ficha', () => {
     expect(mensajeComoLeFue({ nombre: null, tarea: 'X', mejor: 4, reforzar: ['Áreas'], flojos: ['Triángulos'] })).toContain('Para reforzar: Áreas.')
   })
 })
+
+describe('EQC9.3 · «Recordarle» con dos materias', () => {
+  const base = { nombre: 'Ana Paz', tarea: 'Fracciones', hasta: null, link: 'https://x/aula/p/T' }
+
+  it('nombra las dos, con un solo link', () => {
+    expect(mensajeRecordatorio({ ...base, otras: [{ tarea: 'Cinemática', hasta: null }] })).toBe('Hola Ana, te recuerdo las tareas de Fracciones y de Cinemática:\nhttps://x/aula/p/T')
+  })
+
+  it('tres, con coma; y sin otras, el singular de siempre', () => {
+    expect(mensajeRecordatorio({ ...base, otras: [{ tarea: 'B', hasta: null }, { tarea: 'C', hasta: null }] })).toContain('las tareas de Fracciones, de B y de C:')
+    expect(mensajeRecordatorio({ ...base, otras: [] })).toContain('te recuerdo la tarea de Fracciones:')
+  })
+})

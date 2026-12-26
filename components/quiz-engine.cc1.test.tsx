@@ -100,7 +100,7 @@ describe('QuizEngine · CC1 · preguntas por stream', () => {
     act(() => store().startQuiz(alFinal, [A], { totalEsperado: 2 }))
     render(<QuizEngine />)
     // El aviso de «diagnóstico» va antes de la primera pregunta.
-    act(() => void screen.getByRole('button').click())
+    act(() => void screen.getByRole('button', { name: 'Empezar' }).click())
     act(() => void screen.getAllByRole('radio')[0].click())
     const boton = screen.getByRole('button', { name: /Siguiente/ })
     expect(boton.getAttribute('aria-disabled')).toBe('true')

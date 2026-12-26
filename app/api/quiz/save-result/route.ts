@@ -15,17 +15,84 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
 import { buscarIntentoPrevio, esDuplicado, limpiarClientAttemptId, type IntentoPrevio } from '@/lib/intento-idempotente-server'
 import { aprueba } from '@/lib/answer-grading'
 import { grupoDeLaPracticaExtra } from '@/lib/practica-extra-server'
+import { esPantallaDeQuienPide } from '@/lib/duenio-del-pedido-server'
 import { avisarQuePractico } from '@/lib/mail-practico-server'
-import { preguntasDeLaTarea } from '@/lib/tarea-alumno-server'
+import { preguntasDeLaTarea, preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { recalcularIntento } from '@/lib/corregir-servidor'
 import { leerVeredicto } from '@/lib/veredicto-corta'
 import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
 import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { resultadoDelClienteValido, CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
+import type { CorreccionDelServidor } from '@/lib/types'
+import { CODIGO_TAREA_CAMBIADA } from '@/lib/guardado-pendiente'
+
+/** Cómo quedó una respuesta, o cómo la mandó el navegador. */
+type Quedo = CorreccionDelServidor['preguntas'][string]
+
+/**
+ * EQC1.10 · Las cifras guardadas y cada respuesta que quedó distinta de como la mandó el navegador (las que llegaron sin
+ * calificar, siempre). La que no se guardó cuenta como error en la nota, salvo que el docente la haya sacado de la tarea
+ * mientras se rendía. Sin la clave (AL0).
+ */
+function correccionPara(
+  delCliente: unknown,
+  guardadas: ReadonlyMap<string, Quedo>,
+  idsDeLaTarea: ReadonlySet<string>,
+  cifras: Omit<CorreccionDelServidor, 'preguntas'>,
+): CorreccionDelServidor {
+  const enviadas = new Map<string, Quedo>()
+  for (const r of Array.isArray(delCliente) ? (delCliente as { questionId?: unknown; gradingStatus?: unknown; isCorrect?: unknown }[]) : []) {
+    if (typeof r?.questionId !== 'string') continue
+    enviadas.set(r.questionId, r.gradingStatus === 'ungraded' ? 'sin-calificar' : r.isCorrect === true ? 'bien' : 'mal')
+  }
+  const preguntas: CorreccionDelServidor['preguntas'] = {}
+  for (const [id, enviada] of enviadas) {
+    const quedo = guardadas.get(id) ?? (idsDeLaTarea.has(id) ? 'mal' : 'quitada')
+    if (enviada === 'sin-calificar' || quedo !== enviada) preguntas[id] = quedo
+  }
+  return { ...cifras, preguntas }
+}
+
+/**
+ * EQC1.10 · La corrección de un intento ya guardado (el reintento de la cola, cuando la primera respuesta se perdió). Solo para
+ * su dueño y solo si la base dice que la asignación es de una tarea: en un diagnóstico, con la asignación borrada o ante la duda,
+ * nada. Son consultas de este camino: el guardado normal no las hace.
+ */
+async function correccionGuardada(userId: string, intento: IntentoPrevio, delCliente: unknown): Promise<CorreccionDelServidor | null> {
+  if (intento.assignmentId === null) return null
+  const [fila] = (await sql`
+    SELECT score, correct_answers, total_questions, ungraded_answers
+    FROM quiz_attempts
+    WHERE id = ${intento.quizAttemptId} AND user_id = ${userId}
+  `) as { score: string; correct_answers: number; total_questions: number; ungraded_answers: number | null }[]
+  if (!fila) return null
+  const [asignacion] = (await sql`
+    SELECT COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') AS tipo, q.questions
+    FROM classroom_assignments a
+    JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+    WHERE a.id = ${intento.assignmentId}
+  `) as { tipo: string; questions: unknown }[]
+  if (asignacion?.tipo !== 'tarea') return null
+  const respuestas = (await sql`
+    SELECT question_id, is_correct FROM quiz_answers WHERE quiz_attempt_id = ${intento.quizAttemptId}
+  `) as { question_id: string; is_correct: boolean | null }[]
+  const guardadas = new Map<string, Quedo>(respuestas.map((r) => [r.question_id, r.is_correct === null ? 'sin-calificar' : r.is_correct ? 'bien' : 'mal']))
+  return correccionPara(delCliente, guardadas, new Set(preguntasGuardadas(asignacion.questions).map((p) => p.id)), {
+    nota: Number(fila.score),
+    correctas: Number(fila.correct_answers),
+    total: Number(fila.total_questions),
+    sinCalificar: Number(fila.ungraded_answers ?? 0),
+  })
+}
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
-function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
+async function respuestaDeIntentoPrevio(userId: string, intento: IntentoPrevio, delCliente: unknown) {
+  // El intento ya está guardado: si la corrección no se puede armar, se responde igual, sin ella.
+  const correccion = await correccionGuardada(userId, intento, delCliente).catch((error) => {
+    captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'correccionGuardada' })
+    return null
+  })
   return NextResponse.json({
     success: true,
     quizAttemptId: intento.quizAttemptId,
@@ -33,6 +100,7 @@ function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
     assignmentId: intento.assignmentId,
     attemptNumber: intento.attemptNumber,
     duplicado: true,
+    ...(correccion ? { correccion } : {}),
     message: 'Resultado ya guardado',
   })
 }
@@ -53,12 +121,15 @@ interface AssignmentContextRow {
   /** L0 (028): leídas con to_jsonb, NULL sin la migración. */
   solo_user_id: string | null
   solo_invitacion_id: string | null
+  /** EQC1.10: 'diagnostico' o 'tarea' (también sin la 027). */
+  tipo: string
 }
 
 async function resolveAssignmentContext(userId: string, assignmentId: number) {
   const rows = (await sql`
     SELECT a.id, a.classroom_id, a.opens_at, a.due_at, a.max_attempts, c.status AS classroom_status,
-           to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+           to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
+           (SELECT COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') FROM teacher_quizzes q WHERE q.id = a.teacher_quiz_id) AS tipo
     FROM classroom_assignments a
     JOIN classrooms c ON c.id = a.classroom_id
     JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = ${userId} AND m.status = 'active'
@@ -108,7 +179,7 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
     return { error: ASSIGNMENT_STATE_LABEL[state], status: 403 as const }
   }
 
-  return { classroomId: Number(row.classroom_id), assignmentId, attemptNumber: attemptsUsed + 1 }
+  return { classroomId: Number(row.classroom_id), assignmentId, attemptNumber: attemptsUsed + 1, esTarea: row.tipo === 'tarea' }
 }
 
 export async function POST(req: Request) {
@@ -128,7 +199,8 @@ export async function POST(req: Request) {
     // LS479b · Un resultado que quedó pendiente en este dispositivo lleva el id de su dueño. Si quien lo manda ahora es otra persona
     // (entró otra cuenta en la misma compu), no se guarda a su nombre: 409 y el cliente conserva el pendiente. Sin `duenio` (el
     // pedido normal, en vivo), nada cambia.
-    if (typeof body.duenio === 'string' && body.duenio !== userId) {
+    // EQC6.2 · Salvo que ese dueño haya pasado a ser quien manda (invitados juntados, o entró con Google).
+    if (!(await esPantallaDeQuienPide(body.duenio, userId))) {
       return NextResponse.json({ error: ERRORES_API.resultadoDeOtraCuenta, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
     }
     const {
@@ -164,7 +236,7 @@ export async function POST(req: Request) {
     let guardarClientAttemptId = false
     if (clientAttemptId) {
       const previo = await buscarIntentoPrevio(userId, clientAttemptId)
-      if (previo.tipo === 'existe') return respuestaDeIntentoPrevio(previo.intento)
+      if (previo.tipo === 'existe') return respuestaDeIntentoPrevio(userId, previo.intento, respuestasDelCliente)
       guardarClientAttemptId = previo.tipo === 'nuevo'
     }
 
@@ -181,6 +253,8 @@ export async function POST(req: Request) {
     const rawPracticaExtraId = Number(body?.practicaExtraId)
     let practicaExtraId: number | null = esIdDeLaBase(rawPracticaExtraId) ? rawPracticaExtraId : null
     let attemptNumber: number | null = null
+    /** EQC1.10: una tarea que no es diagnóstico (AK) le devuelve al navegador lo que se guardó. */
+    let devolverCorreccion = false
 
     if (hasAssignment) {
       const context = await resolveAssignmentContext(userId, rawAssignmentId)
@@ -190,6 +264,8 @@ export async function POST(req: Request) {
       classroomId = context.classroomId
       assignmentId = context.assignmentId
       attemptNumber = context.attemptNumber
+      // Ante la duda, nada (AK): sólo si la base dice que es una tarea. La entrega de un diagnóstico recién cerrado vuelve sin `esTarea`.
+      devolverCorreccion = context.esTarea === true
     } else if (practicaExtraId) {
       // P4: una práctica extra de una tarea. No es un intento de la tarea
       // (assignment_id queda NULL): es práctica del grupo de esa tarea. Si la
@@ -214,6 +290,7 @@ export async function POST(req: Request) {
     // AL0: una tarea se corrige acá, con las preguntas guardadas. Del cliente
     // sólo se toma qué eligió en cada una (y el veredicto firmado de la IA en
     // las cortas): ni `isCorrect`, ni el puntaje, ni la respuesta correcta.
+    let idsDeLaTarea: ReadonlySet<string> = new Set()
     if (assignmentId !== null) {
       // LS314 (P3a): las tres lecturas no dependen una de otra: van juntas, no una detrás de otra.
       const tarea = assignmentId
@@ -239,8 +316,17 @@ export async function POST(req: Request) {
       // Un cuerpo ilegible es un error; una entrega vacía (se acabó el tiempo, o
       // no respondió nada) se guarda como intento con nota 0, todo sin responder.
       if (recalculado.answers.length === 0 && (!Array.isArray(respuestasDelCliente) || recalculado.ilegibles > 0)) {
+        // EQC1.13: si todo lo que contestó son preguntas que ya no están, se dice eso. No se guarda nada: ni intento ni nota.
+        const enLaTarea = new Set(preguntas.map((p) => p.id))
+        const todasSacadas =
+          Array.isArray(respuestasDelCliente) &&
+          respuestasDelCliente.every((r: { questionId?: unknown } | null) => typeof r?.questionId === 'string' && !enLaTarea.has(r.questionId))
+        if (todasSacadas) {
+          return NextResponse.json({ error: ERRORES_API.tuDocenteCambioEstaTarea, codigo: CODIGO_TAREA_CAMBIADA }, { status: 409 })
+        }
         return NextResponse.json({ error: ERRORES_API.noPudimosLeerTusRespuestasVolve }, { status: 400 })
       }
+      idsDeLaTarea = new Set(preguntas.map((p) => p.id))
       answers = recalculado.answers
       totalQuestions = recalculado.total
       correctAnswers = recalculado.correctas
@@ -487,7 +573,7 @@ export async function POST(req: Request) {
       // 029 frena al segundo, que devuelve el que ganó.
       if (clientAttemptId && guardarClientAttemptId && esDuplicado(error)) {
         const ganador = await buscarIntentoPrevio(userId, clientAttemptId)
-        if (ganador.tipo === 'existe') return respuestaDeIntentoPrevio(ganador.intento)
+        if (ganador.tipo === 'existe') return respuestaDeIntentoPrevio(userId, ganador.intento, respuestasDelCliente)
         return NextResponse.json({ error: ERRORES_API.eseResultadoYaSeGuardoDesde }, { status: 409 })
       }
       throw error
@@ -527,6 +613,9 @@ export async function POST(req: Request) {
       classroomId,
       assignmentId,
       attemptNumber,
+      ...(devolverCorreccion
+        ? { correccion: correccionPara(respuestasDelCliente, new Map((answers as { questionId: string; isCorrect?: boolean; gradingStatus?: string }[]).map((a) => [a.questionId, a.gradingStatus === 'ungraded' ? 'sin-calificar' : a.isCorrect ? 'bien' : 'mal'])), idsDeLaTarea, { nota: score, correctas: correctAnswers, total: totalQuestions, sinCalificar: ungradedAnswers }) }
+        : {}),
       message: 'Resultado guardado exitosamente'
     })
 

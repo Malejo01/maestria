@@ -86,7 +86,7 @@ export const ASSIGNMENT_STATE_LABEL: Record<AssignmentState, string> = {
   programada: 'Todavía no abre',
   vencida: 'Vencida',
   sin_intentos: 'Sin intentos disponibles',
-  cerrada: 'Aula cerrada',
+  cerrada: 'Cerrado por tu docente',
 }
 
 export type GuestCapStatus = 'ok' | 'near' | 'reached'

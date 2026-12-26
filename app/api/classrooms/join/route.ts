@@ -19,6 +19,8 @@ import {
   signGuestToken,
 } from '@/lib/guest-session'
 import { pendientesSinRomper, vistaDelGrupo } from '@/lib/vista-del-grupo-server'
+import { esPantallaDeQuienPide } from '@/lib/duenio-del-pedido-server'
+import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { motivoSinLugarEnElGrupo } from '@/lib/planes-server'
 import { MENSAJE_CURSO_COMPLETO, MENSAJE_GRUPO_SIN_LUGAR, alumnosMaximosPorCurso } from '@/lib/planes'
@@ -110,6 +112,12 @@ export async function POST(req: Request) {
 
     const viewer = await getViewer()
 
+    // EQC6.7: «Sumarme a otro grupo» desde una lista que quedó de otra persona no suma ni renombra a quien está ahora.
+    // La primera entrada (link o código) no manda `duenio`.
+    if (viewer && !(await esPantallaDeQuienPide(body.duenio, viewer.id))) {
+      return NextResponse.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
+    }
+
     // K5: ¿entra como un alumno que el docente ya había sumado por nombre? Lo
     // eligió en "¿Sos alguno de estos?", o escribió exactamente ese nombre.
     const pendientes = await pendientesSinRomper(Number(classroom.id))
@@ -145,12 +153,15 @@ export async function POST(req: Request) {
         return NextResponse.json({ error, grupoSinLugar: true }, { status: 402 })
       }
 
+      // EQC1.7: quien ya estaba y vuelve sin escribir un nombre conserva el que tiene (el que anotó o corrigió su docente).
+      const sinNombreNuevo = !nombreDeInvitacion && !requestedName
       await sql`
         INSERT INTO classroom_members (classroom_id, user_id, display_name, is_verified, status, joined_at, updated_at)
         VALUES (${classroom.id}, ${viewer.id}, ${displayName}, ${!viewer.isGuest}, 'active', NOW(), NOW())
         ON CONFLICT (classroom_id, user_id) DO UPDATE
           SET status = 'active',
-              display_name = EXCLUDED.display_name,
+              display_name = CASE WHEN ${sinNombreNuevo}::boolean AND classroom_members.status = 'active'
+                                  THEN classroom_members.display_name ELSE EXCLUDED.display_name END,
               is_verified = EXCLUDED.is_verified,
               updated_at = NOW()
       `
@@ -166,6 +177,7 @@ export async function POST(req: Request) {
       if (invitacion) await usarInvitacionSinRomper(Number(classroom.id), invitacion.id, viewer.id)
       // BJ3: ya tiene grupo: la barra del alumno vuelve a «Mis tareas».
       if (!viewer.isGuest) await escribirContextoDelAlumno(viewer.id)
+      if (!viewer.isGuest && body?.eligioDocente !== true) await quedaComoAlumnoSinRomper(viewer.id)
 
       return NextResponse.json({
         classroomId: classroom.id,
@@ -253,6 +265,21 @@ async function hayNombreRepetidoSinRomper(classroomId: number, nombre: string): 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'nombre-repetido' })
     return false
+  }
+}
+
+/**
+ * EQC1.7 · Quien llegó por el link de su profe es alumno: si la cuenta todavía no eligió, queda así y la bienvenida no se lo pregunta.
+ * La condición va en el UPDATE: a quien ya tiene un rol (un docente que abre el link) no se le toca.
+ */
+async function quedaComoAlumnoSinRomper(userId: string): Promise<void> {
+  try {
+    await sql`
+      UPDATE users SET role = 'ALUMNO', is_onboarded = TRUE, updated_at = NOW()
+      WHERE id = ${userId} AND is_onboarded IS NOT TRUE AND (role IS NULL OR role = 'ALUMNO')
+    `
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'rol-de-alumno' })
   }
 }
 

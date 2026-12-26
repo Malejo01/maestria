@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { CUESTIONARIO_A_PANTALLA } from '@/lib/textos'
 import { CONTROLES, useFocoDentro } from '@/hooks/use-foco-dentro'
 import { useFondoInerte } from '@/hooks/use-fondo-inerte'
@@ -9,9 +9,10 @@ import { ReportarDesdeElCuestionario } from './reportar-desde-el-cuestionario'
 import { LoadingScreen } from './loading-screen'
 import { QuizEngine } from './quiz-engine'
 import { ResultsScreen } from './results-screen'
-import { aprueba } from '@/lib/answer-grading'
+import { countsAsCorrect } from '@/lib/answer-grading'
 import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
-import { ATRIBUTO_DE_LA_CAPA, REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-reporte'
+import { useEntradaDeAtras } from '@/hooks/use-atras-de-la-capa'
+import { anunciarCapa, ATRIBUTO_DE_LA_CAPA, REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-reporte'
 
 /**
  * Global full-screen overlay for the quiz-taking flow (loading/quiz/results).
@@ -22,15 +23,20 @@ import { ATRIBUTO_DE_LA_CAPA, REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-
 export function QuizOverlay() {
   const activeView = useAppStore((state) => state.activeView)
   const currentQuiz = useAppStore((state) => state.currentQuiz)
-  const updateStreak = useAppStore((state) => state.updateStreak)
-  const updateSubjectAverage = useAppStore((state) => state.updateSubjectAverage)
-  const addWeakPoint = useAppStore((state) => state.addWeakPoint)
   const removeWeakPoint = useAppStore((state) => state.removeWeakPoint)
-  // Un ref y no estado: sólo recuerda qué intento ya sumó a las estadísticas, nada se dibuja con él (y no re-corre el efecto).
-  const statsUpdatedForQuizId = useRef<string | null>(null)
+  // Un ref y no estado: sólo recuerda qué intento ya se revisó, nada se dibuja con él (y no re-corre el efecto).
+  const temasRevisadosDe = useRef<string | null>(null)
   // LS400 · Al cerrar el cuestionario (la app de atrás vuelve a ser accesible) el foco vuelve al botón que lo abrió.
   const abierto = activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
   useDevolverElFoco(abierto)
+  // EQC5.1: «atrás» actúa sobre la capa (cada pantalla dice qué hace) y no sobre la de abajo.
+  useEntradaDeAtras(abierto)
+  // EQC1.6: con la capa montada el botón flotante se oculta (ella trae el suyo en cada estado).
+  useLayoutEffect(() => {
+    if (!abierto) return
+    anunciarCapa(true)
+    return () => anunciarCapa(false)
+  }, [abierto])
   // COM9b · La capa es un diálogo modal de verdad: el resto de la app queda inerte (menos el botón «Algo no anduvo», que sigue
   // usable: es justo acá, con una pregunta rota, que se lo necesita) y Tab da la vuelta dentro de la capa y de ese botón.
   const capa = useRef<HTMLDivElement>(null)
@@ -39,59 +45,42 @@ export function QuizOverlay() {
   // El foco inicial va al primer control de la capa (o a la capa misma si todavía no hay ninguno); si la pantalla ya lo llevó adentro, no se toca.
   useEffect(() => {
     const elemento = capa.current
-    if (!abierto || !elemento || elemento.contains(document.activeElement)) return
+    // EQC1.6: a quien está escribiendo un reporte (empezado mientras bajaba la capa) no se le saca el foco.
+    if (!abierto || !elemento || elemento.contains(document.activeElement) || document.activeElement?.closest(REPORTE_FUERA_DEL_FONDO)) return
     const primero = Array.from(elemento.querySelectorAll<HTMLElement>(CONTROLES)).find((c) => !c.matches(':disabled'))
     ;(primero ?? elemento).focus({ preventScroll: true })
   }, [abierto])
 
+  // EQC1.3 · La racha, el promedio y los errores los suma `finishQuiz` (lib/store.ts) antes de llegar acá: sumarlos otra vez los contaba
+  // doble. Acá solo se sacan de «A reforzar» los temas con todo bien. Una respuesta sin corregir no cuenta como bien ni como mal.
   useEffect(() => {
-    // A teacher preview must never move streaks, averages or weak points.
+    // A teacher preview must never move weak points.
     if (currentQuiz.config?.previewOnly) return
-    if (activeView === 'results' && currentQuiz.config && currentQuiz.answers.length > 0) {
-      const attemptId = `${currentQuiz.config.subject}-${currentQuiz.answers.length}-${currentQuiz.startedAt}`
-      if (statsUpdatedForQuizId.current !== attemptId) {
-        statsUpdatedForQuizId.current = attemptId
+    if (activeView !== 'results' || !currentQuiz.config || currentQuiz.answers.length === 0) return
+    const { answers, config } = currentQuiz
+    const intento = `${config.subject}-${answers.length}-${currentQuiz.startedAt}`
+    if (temasRevisadosDe.current === intento) return
+    temasRevisadosDe.current = intento
 
-        const { answers, config, questions } = currentQuiz
-        const incorrectAnswers = answers.filter((a) => !a.isCorrect)
-        const correct = answers.filter((a) => a.isCorrect).length
-        const total = questions.length
-        const score = Number(((correct / total) * 10).toFixed(2))
-
-        const passed = aprueba(score)
-        updateStreak(passed)
-        updateSubjectAverage(config.subject, score)
-
-        const topicStatsMap = new Map<string, { correct: number; total: number; topicName?: string }>()
-
-        answers.forEach((a) => {
-          const topicKey = a.topic || a.topicName
-          if (!topicKey) return
-          const current = topicStatsMap.get(topicKey) || { correct: 0, total: 0, topicName: a.topicName }
-          topicStatsMap.set(topicKey, {
-            correct: current.correct + (a.isCorrect ? 1 : 0),
-            total: current.total + 1,
-            topicName: a.topicName || current.topicName,
-          })
-        })
-
-        if (config.topics && config.topics.length === 1 && incorrectAnswers.length === 0) {
-          const singleTopic = config.topics[0]
-          removeWeakPoint(singleTopic.id)
-          if (singleTopic.name) removeWeakPoint(singleTopic.name)
-        }
-
-        topicStatsMap.forEach((stats, topicKey) => {
-          if (stats.correct === stats.total && stats.total > 0) {
-            removeWeakPoint(topicKey)
-            if (stats.topicName) removeWeakPoint(stats.topicName)
-          } else if (stats.correct < stats.total) {
-            addWeakPoint(topicKey, stats.topicName || topicKey, config.subjectName || config.subject, config.nivel, config.grado)
-          }
-        })
-      }
+    const temas = new Map<string, { todoBien: boolean; nombre?: string }>()
+    for (const a of answers) {
+      const clave = a.topic || a.topicName
+      if (!clave) continue
+      const previo = temas.get(clave)
+      temas.set(clave, { todoBien: (previo?.todoBien ?? true) && countsAsCorrect(a), nombre: a.topicName || previo?.nombre })
     }
-  }, [activeView, currentQuiz, updateStreak, updateSubjectAverage, addWeakPoint, removeWeakPoint])
+    // Con un solo tema elegido, sus preguntas pueden traer otro id: con todo bien sale también el elegido.
+    const elegido = config.topics?.length === 1 ? config.topics[0] : null
+    if (elegido && !temas.has(elegido.id) && answers.every(countsAsCorrect)) temas.set(elegido.id, { todoBien: true, nombre: elegido.name })
+
+    // Dos ids pueden compartir nombre: si uno tuvo algo mal, el nombre no se saca (se llevaría su error recién sumado).
+    const conAlgoMal = new Set([...temas].filter(([, t]) => !t.todoBien).flatMap(([clave, t]) => [clave, t.nombre]))
+    temas.forEach(({ todoBien, nombre }, clave) => {
+      if (!todoBien) return
+      if (!conAlgoMal.has(clave)) removeWeakPoint(clave, config.duenio)
+      if (nombre && !conAlgoMal.has(nombre)) removeWeakPoint(nombre, config.duenio)
+    })
+  }, [activeView, currentQuiz, removeWeakPoint])
 
   if (activeView !== 'loading' && activeView !== 'quiz' && activeView !== 'results') return null
 
@@ -116,7 +105,7 @@ export function QuizOverlay() {
       {activeView === 'loading' && <LoadingScreen />}
       {activeView === 'quiz' && <QuizEngine />}
       {activeView === 'results' && <ResultsScreen />}
-      {/* COM9f: en el cuestionario el control va en su encabezado; en la espera y en los resultados, arriba a la derecha de la capa. */}
+      {/* COM9f: en la espera y en los resultados, arriba a la derecha de la capa; en el cuestionario lo pone `QuizEngine` en cada uno de sus estados. */}
       {activeView !== 'quiz' && <ReportarDesdeElCuestionario className="fixed right-3 top-3 z-30" />}
     </div>
   )

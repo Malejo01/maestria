@@ -89,8 +89,8 @@ export function DetalleDelIntento({
                     <XCircle role="img" aria-label={MI_PROGRESO.mal} className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
                   )}
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <p className="cuerpo-s font-semibold text-texto">
-                      {i + 1}. <LaTeXRenderer content={respuesta.question_text} />
+                    <p className="cuerpo-s flex gap-1 font-semibold text-texto">
+                      <span className="shrink-0">{i + 1}.</span> <LaTeXRenderer content={respuesta.question_text} className="min-w-0 break-words" />
                     </p>
                     <RevisadaPorTuProfe payload={respuesta.answer_payload} />
                     {pendiente && <p className="nota font-semibold text-texto">{textoPendiente}</p>}

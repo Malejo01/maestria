@@ -45,8 +45,9 @@ export function estadoDePracticaExtra(e: {
   if (!e.esDelAlumno) return no('noEsTuya')
   if (e.esDiagnostico) return no('diagnostico')
   if (e.planVencido) return no('planVencido')
-  if (restantes === 0) return no('tope')
+  // EQC1.14: primero el del mes, que el del día promete «mañana».
   if (e.delMes && e.delMes.hechas >= e.delMes.tope) return no('topeMes')
+  if (restantes === 0) return no('tope')
   return { disponible: true, motivo: null, restantes }
 }
 

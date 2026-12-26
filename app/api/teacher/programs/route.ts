@@ -15,6 +15,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDePrograma, pesoValido, TOPES_DOCENTE } from '@/lib/topes-docente'
 import { identificadorCorto, leerCampo, mensajeDeCampo, metadatoLimpio } from '@/lib/texto-de-campo'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
+import { tieneLa051 } from '@/lib/preparacion-server'
 import { ERRORES_API } from '@/lib/textos'
 
 export async function GET(req: Request) {
@@ -100,7 +101,9 @@ export async function GET(req: Request) {
       return completo.cambio ? { ...program, pedagogy_profile: completo.perfil, units: completo.unidades } : program
     })
 
-    return NextResponse.json({ programs: conArea })
+    // EQC8.1: sin materias, la barra necesita saber si igual se puede cargar un alumno (051).
+    const hayLa051 = programs.length === 0 ? await tieneLa051().catch(() => false) : undefined
+    return NextResponse.json({ programs: conArea, hayLa051 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'GET' })
     return NextResponse.json(

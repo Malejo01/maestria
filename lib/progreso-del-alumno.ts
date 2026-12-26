@@ -105,6 +105,7 @@ export function progresoPorTema(intentos: readonly (IntentoParaTemas & { materia
 export interface GrupoParaPracticar {
   id: number
   status?: string
+  subjectName?: string
   programaPendiente?: boolean
   units?: { topics: { id: string; name: string }[] }[]
   unidadesDePractica?: { topics: { id: string; name: string }[] }[] | null
@@ -117,7 +118,7 @@ export interface TopeDelInvitado {
 }
 
 /**
- * AZ2 · ¿Con qué grupo se practica este tema? El que lo tiene en su temario (por nombre, sin mirar
+ * AZ2 · ¿Con qué grupo se practica este tema? El de SU materia (EQC9.1: dos materias pueden tener el mismo tema) que lo tiene en su temario (por nombre, sin mirar
  * mayúsculas ni tildes): así la práctica usa su nivel, grado y temario. Un grupo cerrado, a la
  * espera del programa o (para el invitado) con la práctica apagada no sirve; sin cupo, el invitado
  * tampoco practica. Sin grupo, null: quien tiene cuenta practica «suelto» y el invitado no practica.
@@ -126,12 +127,17 @@ export function grupoParaPracticar<G extends GrupoParaPracticar>(
   tema: string,
   grupos: readonly G[],
   invitado: TopeDelInvitado | null,
+  materia?: string,
 ): { grupo: G; tema: { id: string; name: string } } | null {
   if (invitado && invitado.quedan <= 0) return null
   const buscado = normalizarTema(tema)
   if (!buscado) return null
+  // EQC9.4: la materia del intento puede ser un nombre viejo o «Repaso del día». Solo filtra si algún grupo suyo (también cerrado) se llama así.
+  const deLaMateria = materia ? normalizarTema(materia) : ''
+  const filtraPorMateria = deLaMateria !== '' && grupos.some((g) => g.subjectName !== undefined && normalizarTema(g.subjectName) === deLaMateria)
   for (const grupo of grupos) {
     if (grupo.status === 'closed' || grupo.programaPendiente) continue
+    if (filtraPorMateria && grupo.subjectName !== undefined && normalizarTema(grupo.subjectName) !== deLaMateria) continue
     if (invitado?.apagados.includes(grupo.id)) continue
     for (const unidad of grupo.unidadesDePractica ?? grupo.units ?? []) {
       const encontrado = unidad.topics.find((t) => normalizarTema(t.name) === buscado)

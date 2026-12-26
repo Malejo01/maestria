@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { siguienteRacha } from '@/lib/racha'
 import { persist } from 'zustand/middleware'
 import { normalizeQuestions } from './normalize-questions'
+import { viewerIdConocido } from './viewer-cliente'
 import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from './answer-grading'
 import type {
   UserProgress,
@@ -17,6 +18,12 @@ import type {
   UserProfile,
   UserRole,
 } from './types'
+
+/** EQC6.6 · En un aparato del aula los temas de quien no vuelve se juntan: quedan los más nuevos. */
+export const MAX_DEBILES_GUARDADOS = 200
+
+/** EQC6.5 · Cómo se nombra un tema de «A reforzar» guardado en el aparato. */
+type ClaveDeDebil = { topic: string; duenio?: string }
 
 interface AppState {
   // User Progress
@@ -90,8 +97,9 @@ interface AppState {
   /** O4: la racha que dice la base (manda sobre la del navegador). */
   setStreak: (racha: number) => void
   updateSubjectAverage: (subject: string, score: number) => void
-  addWeakPoint: (topic: string, topicName: string, subject: string, nivel?: string, grado?: string, misconceptionType?: string) => void
-  removeWeakPoint: (topic: string) => void
+  addWeakPoint: (topic: string, topicName: string, subject: string, nivel?: string, grado?: string, misconceptionType?: string, duenio?: string) => void
+  restarWeakPoint: (topic: string, duenio?: string) => void
+  removeWeakPoint: (topic: string, duenio?: string) => void
   addUsedQuestionIds: (ids: string[]) => void
   resetQuiz: () => void
   getUsedQuestionIds: () => string[]
@@ -99,8 +107,12 @@ interface AppState {
   setUserProfile: (profile: UserProfile | null) => void
   setUserRole: (role: UserRole) => void
   setTeacherPrograms: (programs: TeacherProgram[]) => void
-  /** P7: ya están en la base; el navegador deja de guardarlos. */
-  vaciarWeakPoints: () => void
+  /** EQC6.6 · Lo que no tiene dueño no va a salir nunca del aparato. */
+  descartarSinDuenio: () => void
+  /** EQC6.5 · Lo que ya entró a la base sale del aparato. */
+  quitarDebiles: (enviados: ClaveDeDebil[]) => void
+  /** EQC6.6 · Entra otra persona en el aparato: queda solo lo que sin subir tiene dueño. */
+  olvidarAQuienEstaba: () => void
   addTeacherProgram: (program: TeacherProgram) => void
   updateTeacherProgram: (programId: number, updates: Partial<TeacherProgram>) => void
   removeTeacherProgram: (programId: number) => void
@@ -320,7 +332,8 @@ export const useAppStore = create<AppState>()(
         const passed = aprueba(score)
         // AL0: una tarea sin devolución (diagnóstico) no le dice al navegador
         // cómo le fue: todo queda sin calificar y no hay nada que sumar ni cortar.
-        const sinNadaCorregido = Boolean(config?.correccionEnServidor) && tally.graded === 0
+        // La vista previa del docente tampoco mueve nada.
+        const sinNadaCorregido = Boolean(config?.previewOnly) || (Boolean(config?.correccionEnServidor) && tally.graded === 0)
         if (!sinNadaCorregido) get().updateStreak(passed)
 
         // Add weak points for incorrect answers
@@ -329,9 +342,13 @@ export const useAppStore = create<AppState>()(
 
           // Sólo los errores confirmados alimentan los puntos débiles: un tema
           // que no se pudo corregir no es evidencia de que el alumno falle ahí.
-          incorrectAnswers.forEach(a => {
-            get().addWeakPoint(a.topic, a.topicName, config.subject)
-          })
+          // EQC1.3: va el nombre de la materia («Matemática»), no el id interno (`classroom-12`): esto pasa a la base y se lee en «Mi progreso».
+          // El repaso general mezcla materias y no dice de cuál es cada pregunta: sus errores ya están en su materia.
+          if (!config.previewOnly && config.subject !== 'repaso') {
+            incorrectAnswers.forEach(a => {
+              get().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado, undefined, config.duenio)
+            })
+          }
         }
 
         // Store used question IDs
@@ -384,15 +401,19 @@ export const useAppStore = create<AppState>()(
         }
       }),
       
-      addWeakPoint: (topic, topicName, subject, nivel, grado, misconceptionType) => set((state) => {
-        const existing = state.userProgress.weakPoints.find(wp => wp.topic === topic)
+      // EQC6.5: el aparato puede ser de dos. El mismo tema de dos personas son dos renglones.
+      addWeakPoint: (topic, topicName, subject, nivel, grado, misconceptionType, duenio = viewerIdConocido() ?? undefined) => set((state) => {
+        const esEl = (wp: { topic: string; duenio?: string }) => wp.topic === topic && wp.duenio === duenio
+        const existing = state.userProgress.weakPoints.find(esEl)
         if (existing) {
           return {
             userProgress: {
               ...state.userProgress,
               weakPoints: state.userProgress.weakPoints.map(wp =>
-                wp.topic === topic ? {
+                esEl(wp) ? {
                   ...wp,
+                  // El nombre de ahora manda: el guardado puede ser un id interno de una versión anterior (EQC1.3).
+                  subject,
                   count: wp.count + 1,
                   nivel: nivel || wp.nivel,
                   grado: grado || wp.grado,
@@ -405,18 +426,41 @@ export const useAppStore = create<AppState>()(
         return {
           userProgress: {
             ...state.userProgress,
-            weakPoints: [...state.userProgress.weakPoints, { topic, topicName, subject, count: 1, nivel, grado, misconceptionType }]
+            weakPoints: [...state.userProgress.weakPoints, { topic, topicName, subject, count: 1, nivel, grado, misconceptionType, ...(duenio ? { duenio } : {}) }].slice(-MAX_DEBILES_GUARDADOS)
           }
         }
       }),
       
-      removeWeakPoint: (topic) => set((state) => ({
+      // EQC1.13: deshace un `addWeakPoint` (el docente sacó esa pregunta antes de que se guardara el intento).
+      restarWeakPoint: (topic, duenio = viewerIdConocido() ?? undefined) => set((state) => ({
         userProgress: {
           ...state.userProgress,
-          weakPoints: state.userProgress.weakPoints.filter(wp => wp.topic !== topic && wp.topicName !== topic)
+          weakPoints: state.userProgress.weakPoints.flatMap(wp => (wp.topic !== topic || wp.duenio !== duenio ? [wp] : wp.count > 1 ? [{ ...wp, count: wp.count - 1 }] : []))
         }
       })),
       
+      removeWeakPoint: (topic, duenio = viewerIdConocido() ?? undefined) => set((state) => ({
+        userProgress: {
+          ...state.userProgress,
+          weakPoints: state.userProgress.weakPoints.filter(wp => (wp.topic !== topic && wp.topicName !== topic) || Boolean(wp.duenio && wp.duenio !== duenio))
+        }
+      })),
+      
+      descartarSinDuenio: () => set((state) => ({
+        userProgress: { ...state.userProgress, weakPoints: state.userProgress.weakPoints.filter(wp => wp.duenio) }
+      })),
+
+      quitarDebiles: (enviados) => set((state) => ({
+        userProgress: {
+          ...state.userProgress,
+          weakPoints: state.userProgress.weakPoints.filter(wp => !enviados.some(e => e.topic === wp.topic && e.duenio === wp.duenio))
+        }
+      })),
+
+      olvidarAQuienEstaba: () => set((state) => ({
+        userProgress: { ...initialProgress, weakPoints: state.userProgress.weakPoints.filter(wp => wp.duenio) }
+      })),
+
       addUsedQuestionIds: (ids) => set((state) => ({
         userProgress: {
           ...state.userProgress,
@@ -464,7 +508,6 @@ export const useAppStore = create<AppState>()(
 
       setTeacherPrograms: (programs) => set({ teacherPrograms: programs }),
 
-      vaciarWeakPoints: () => set((state) => ({ userProgress: { ...state.userProgress, weakPoints: [] } })),
 
       addTeacherProgram: (program) => set((state) => ({
         teacherPrograms: [program, ...state.teacherPrograms],

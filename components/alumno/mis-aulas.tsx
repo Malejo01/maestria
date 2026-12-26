@@ -12,7 +12,7 @@ import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
-import { AVISOS_DE_EXITO, ENTRADA, ERRORES, ETIQUETAS_ACCESIBLES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ENTRADA, ERRORES, ERRORES_API, ETIQUETAS_ACCESIBLES, GRUPO, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
@@ -31,6 +31,8 @@ import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { ResultadoDelDiagnostico } from '@/components/alumno/resultado-del-diagnostico'
+import { leerRecargaPorOtraPersona, recargarPorOtraPersona } from '@/lib/lista-de-otra-persona'
+import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
@@ -61,9 +63,12 @@ function classroomToSubject(classroom: StudentClassroom): Subject {
 /** LS110 · Cuánto se espera al traspaso del invitado antes de rendirse y mostrar lo que haya. */
 const TOPE_DEL_TRASPASO_MS = 20_000
 
+/** EQC6.3 · `id`: de quién es la lista en pantalla; llega con ella. */
+type QuienMira = { id?: string; isGuest: boolean; displayName: string }
+
 export interface AulasIniciales {
   classrooms: StudentClassroom[]
-  viewer?: { isGuest: boolean; displayName: string } | null
+  viewer?: QuienMira | null
   /** LS25 · Sin ningún grupo, si tiene materias personales (modo examen). Solo lo lee la página en ese caso. */
   tieneMaterias?: boolean
   /** LS69 · Una cuenta real que todavía tiene la cookie de un invitado: el traspaso (`/guest/claim`) sale recién en el navegador, así que la lista del servidor puede no tener aún sus grupos. */
@@ -77,7 +82,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
   // AM8: con la lista que leyó el servidor la pantalla llega con las tareas dibujadas.
   const [classrooms, setClassrooms] = useState<StudentClassroom[]>(inicial?.classrooms ?? [])
-  const [viewer, setViewer] = useState<{ isGuest: boolean; displayName: string } | null>(inicial?.viewer ?? null)
+  const [viewer, setViewer] = useState<QuienMira | null>(inicial?.viewer ?? null)
   // AG8: lo que le queda hoy al invitado y en qué grupos el docente apagó la práctica.
   const [practicaInvitado, setPracticaInvitado] = useState<{ quedan: number; apagados: number[] } | null>(null)
   // AK2: mientras un «Practicar <tema>» arma su cuestionario, los demás esperan (dos clics = dos cuestionarios).
@@ -94,6 +99,14 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [errorDelCodigo, setErrorDelCodigo] = useState<string | null>(null)
   const campoDelCodigo = useRef<HTMLInputElement>(null)
   const [startingAssignmentId, setStartingAssignmentId] = useState<number | null>(null)
+  // EQC2.2: una sola tarea abriéndose a la vez (dos toques, antes y durante la hidratación, abrían las dos).
+  const arrancandoTarea = useRef(false)
+  // EQC6.4 · La pantalla se recargó porque la lista era de otra persona: se dice, una vez.
+  const [eraDeOtraPersona, setEraDeOtraPersona] = useState(false)
+  useEffect(() => {
+    // `sessionStorage` solo existe en el navegador: se lee después de hidratar. En una microtarea, como `useCargaInicial`.
+    if (leerRecargaPorOtraPersona()) queueMicrotask(() => setEraDeOtraPersona(true))
+  }, [])
   const hasClaimedRef = useRef(false)
   // CZ1 (C203): la cookie es de otra persona (el nombre no coincide con el de la cuenta): se pregunta antes de mover nada.
   const [pregunta, setPregunta] = useState<{ nombre: string | null; par: string | null } | null>(null)
@@ -152,7 +165,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     // distintos: el catch viejo pintaba el 500 como lista vacía (§6a).
     const res = await pedirJson<{
       classrooms?: StudentClassroom[]
-      viewer?: { isGuest: boolean; displayName: string } | null
+      viewer?: QuienMira | null
     }>('/api/student/classrooms')
     if (!sigueVigente(v) || !esLaUltima()) return
     if ('error' in res) {
@@ -313,9 +326,14 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         const response = await fetch('/api/classrooms/join', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code }),
+          // EQC6.7: de quién es la lista desde la que se suma.
+          body: JSON.stringify({ code, duenio: viewer?.id }),
         })
         const data = await response.json()
+        if (response.status === 409 && data?.codigo === CODIGO_DE_OTRA_CUENTA) {
+          recargarPorOtraPersona()
+          return
+        }
 
         if (!response.ok) {
           // A brand-new guest needs to give a name; that flow lives on the join page.
@@ -325,7 +343,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             window.location.href = `/aula/${code}`
             return
           }
-          throw new Error(data?.error || 'No pudimos sumarte al aula')
+          throw new Error(data?.error || GRUPO.noPudimosSumarte)
         }
 
         toast({ title: AVISOS_DE_EXITO.unirseAlGrupo(data.classroomName) })
@@ -341,17 +359,30 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   }
 
   const handleStartAssignment = async (assignmentId: number, classroom: StudentClassroom) => {
+    if (arrancandoTarea.current) return
+    arrancandoTarea.current = true
     setStartingAssignmentId(assignmentId)
+    let recargando = false
 
     try {
       const response = await fetch(`/api/student/assignments/${assignmentId}`)
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data?.error || 'No se pudo abrir el cuestionario')
+        throw new Error(data?.error || ERRORES_API.noPudimosAbrirLaTareaProba)
       }
 
+      // Se fue de la pantalla mientras cargaba: la respuesta tardía no abre nada.
+      if (!montado.current) return
+
       const assignment = data.assignment
+      // EQC6.3 · La lista es de una persona y la sesión ya es de otra (entró en otra pestaña): abrirla guardaría a su nombre
+      // lo que responda quien está mirando. Se recarga, y la lista pasa a ser la de la sesión. La traba no se suelta.
+      if (viewer?.id && assignment.duenio && assignment.duenio !== viewer.id) {
+        recargando = true
+        recargarPorOtraPersona()
+        return
+      }
       startQuiz(
         {
           subject: `classroom-${classroom.id}`,
@@ -366,6 +397,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           pedagogyContext: assignment.pedagogyContext,
           classroomId: classroom.id,
           assignmentId: assignment.id,
+          // EQC6.2: lo dice el servidor al abrirla; queda en la configuración y en el borrador.
+          duenio: assignment.duenio,
           // AS3: la pista en las tareas (no en un diagnóstico, ni sin la 063).
           tipo: assignment.tipo === 'diagnostico' ? 'diagnostico' : 'tarea',
           pistasEnTareas: assignment.pistasEnTareas === true,
@@ -381,12 +414,15 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       )
       setActiveView('quiz')
     } catch (error) {
-      toast({ title: 'No se pudo abrir', description: textoDelError(error, ERRORES.generico) })
+      toast({ title: T.noSeAbrio, description: textoDelError(error, ERRORES.generico) })
       // The state may have changed since the page loaded (deadline passed,
       // attempts spent) — refresh so the badge tells the truth.
       load()
     } finally {
-      setStartingAssignmentId(null)
+      if (!recargando) {
+        arrancandoTarea.current = false
+        setStartingAssignmentId(null)
+      }
     }
   }
 
@@ -405,6 +441,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const nombresDeTareas = etiquetasDeTareas(tareas.map(({ assignment }) => ({ titulo: assignment.title, creada: assignment.createdAt, preguntas: assignment.questionCount })), { sinPreguntas: true })
   const primeraDisponible = tareas.find(({ assignment }) => assignment.state === 'disponible')?.assignment.id ?? null
   const esInvitado = Boolean(viewer?.isGuest)
+  // EQC1.5 · 'Invitado' es el relleno de lib/auth-session cuando no hay nombre.
+  const nombreDelInvitado = viewer?.displayName.trim()
   // BE2: dos grupos con la misma materia se distinguen («Matemática · 3.º Sec.»).
   const nombresDeGrupos = new Map(opcionesDeMaterias(classrooms.map((g) => ({ id: g.id, subjectName: g.subjectName, nivel: g.nivel, grado: g.grado }))).map((o) => [o.id, o.nombre]))
   const nombreDe = (g: StudentClassroom) => nombresDeGrupos.get(Number(g.id)) ?? g.subjectName
@@ -462,8 +500,19 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="titulo-l text-texto">{T.titulo}</h1>
+      <div>
+        <h1 className="titulo-l text-texto">{T.titulo}</h1>
+        {esInvitado && (
+          <p className="nota [overflow-wrap:anywhere] text-texto-suave">{T.invitado(nombreDelInvitado && nombreDelInvitado !== 'Invitado' ? nombreDelInvitado : null)}</p>
+        )}
+      </div>
       <Anuncio texto={anuncioDeTareaNueva} />
+      <Anuncio texto={eraDeOtraPersona ? T.otraPersona : null} />
+      {eraDeOtraPersona && (
+        <p aria-hidden="true" className="nota rounded-lg border border-borde bg-superficie-suave px-3 py-2 text-texto">
+          {T.otraPersona}
+        </p>
+      )}
 
       {pregunta && (
         <PreguntaDelTraspaso
@@ -562,16 +611,21 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               {tareas.map(({ assignment, classroom }, i) => (
                 <TarjetaDeTarea
                   key={assignment.id}
+                  asignacionId={assignment.id}
+                  // EQC6.4: el borrador se busca con el dueño de la lista, no con lo que recuerda la pestaña.
+                  duenioDeLaLista={viewer?.id}
                   assignment={{ ...assignment, title: nombresDeTareas[i] }}
                   materia={nombreDe(classroom)}
                   docente={classroom.teacherName}
                   principal={assignment.id === primeraDisponible}
                   abriendo={startingAssignmentId === assignment.id}
+                  otraAbriendo={startingAssignmentId !== null}
                   alEmpezar={() => handleStartAssignment(assignment.id, classroom)}
                   ancla={`tarea-${assignment.id}`}
                   extra={
                     assignment.tipo === 'diagnostico' ? (
-                      esInvitado && (practicaInvitado?.quedan === 0 || practicaInvitado?.apagados.includes(classroom.id)) ? undefined : (
+                      // EQC6.4: sin intentos hechos no hay resultado que pedir.
+                      assignment.attemptsUsed === 0 || (esInvitado && (practicaInvitado?.quedan === 0 || practicaInvitado?.apagados.includes(classroom.id))) ? undefined : (
                         <ResultadoDelDiagnostico
                           asignacionId={assignment.id}
                           classroom={classroom}
@@ -579,7 +633,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                         />
                       )
                     ) : assignment.state === 'sin_intentos' && !(esInvitado && practicaInvitado?.quedan === 0) ? (
-                      <PracticaExtra asignacionId={assignment.id} etiqueta={T.practicarLosMismos} />
+                      <PracticaExtra asignacionId={assignment.id} etiqueta={T.practicarLosMismos} duenioDeLaLista={viewer?.id} />
                     ) : undefined
                   }
                 />
@@ -688,7 +742,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       {!cargando && (
       <section className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <label htmlFor="join-code" className="nota mb-2 block font-semibold text-texto-suave">
-          {vSumarme(T.sumarme.etiqueta)}
+          {vSumarme(classrooms.length === 0 ? T.sumarme.etiquetaSinGrupo : T.sumarme.etiqueta)}
         </label>
         {/* LS452 · Un formulario: Enter en el código se une, igual que el botón (y no durante una composición de teclado). */}
         <form

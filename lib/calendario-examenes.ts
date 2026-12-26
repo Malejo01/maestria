@@ -14,8 +14,8 @@ export interface AlumnoParaCalendario {
   clave: string
   nombre: string
   examenes: { fecha: string | null; materiaId: number; materia: string }[]
-  /** Temas que flojea (estado «flojo»). */
-  flojos: string[]
+  /** Temas que flojea (estado «flojo»), por materia. */
+  flojosPorMateria: Record<number, string[]>
 }
 
 export interface EventoDeExamen {
@@ -64,6 +64,8 @@ export function armarEventos(
       if (!examen.fecha) continue
       const dias = diasHasta(examen.fecha, ahora)
       if (dias < 0) continue
+      // EQC8.5: sólo lo de la materia de este examen; sin materia conocida, nada.
+      const flojos = alumno.flojosPorMateria[examen.materiaId] ?? []
       porAlumno.push({
         clave: `${alumno.clave}|${examen.materiaId}|${examen.fecha}`,
         fecha: examen.fecha,
@@ -72,13 +74,13 @@ export function armarEventos(
         materia: examen.materia,
         materiaId: examen.materiaId,
         alumnos: [alumno.nombre],
-        flojos: alumno.flojos.slice(0, MAXIMO_DE_TEMAS),
+        flojos: flojos.slice(0, MAXIMO_DE_TEMAS),
       })
       const claveCurso = `${examen.materiaId}|${examen.fecha}`
       const actual = cursos.get(claveCurso)
       if (actual) {
         actual.evento.alumnos.push(alumno.nombre)
-        actual.flojos.push(alumno.flojos)
+        actual.flojos.push(flojos)
       } else {
         cursos.set(claveCurso, {
           evento: {
@@ -91,7 +93,7 @@ export function armarEventos(
             alumnos: [alumno.nombre],
             flojos: [],
           },
-          flojos: [alumno.flojos],
+          flojos: [flojos],
         })
       }
     }
@@ -157,7 +159,7 @@ export function alumnosParaCalendario(
   alumnos: {
     clave: string
     nombre: string
-    chips?: { tema: string; estado: string }[]
+    flojosPorMateria?: Record<number, string[]>
     examenes?: { preparacion: { fecha: string | null }; materiaId: number; materia: string }[]
   }[],
 ): AlumnoParaCalendario[] {
@@ -165,7 +167,7 @@ export function alumnosParaCalendario(
     clave: a.clave,
     nombre: a.nombre,
     examenes: (a.examenes ?? []).map((e) => ({ fecha: e.preparacion?.fecha ?? null, materiaId: e.materiaId, materia: e.materia })),
-    flojos: (a.chips ?? []).filter((c) => c.estado === 'flojo').map((c) => c.tema),
+    flojosPorMateria: a.flojosPorMateria ?? {},
   }))
 }
 

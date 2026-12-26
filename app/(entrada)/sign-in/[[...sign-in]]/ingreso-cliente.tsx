@@ -4,7 +4,8 @@ import { Cargando } from '@/components/sistema/cargando'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { signIn, useSession } from 'next-auth/react'
+import { useSession } from 'next-auth/react'
+import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { LegalNotice } from '@/components/legal-notice'
 import {
   BajadaEntrada,
@@ -15,7 +16,7 @@ import {
   TituloEntrada,
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
-import { IngresoConEmail } from '@/components/entrada/ingreso-con-email'
+import { IngresoConEmail, type PasoDeIngresoConEmail } from '@/components/entrada/ingreso-con-email'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { esRolElegido, guardarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { guardarModalidadElegida, normalizarModalidad } from '@/lib/modalidad'
@@ -74,7 +75,13 @@ function Ingreso({
 }) {
   const router = useRouter()
   const { status } = useSession()
-  const [abriendo, setAbriendo] = useState(false)
+  const { entrar: entrarConGoogle, abriendo, sinRed } = useEntrarConGoogle(callbackUrl, () => {
+    // El rol tiene que sobrevivir a la ida y vuelta a Google: la bienvenida lo
+    // lee al volver y no pregunta de nuevo. Ver lib/rol-elegido.ts.
+    if (rol) guardarRolElegido(rol)
+    // Quien entra por acá no viene de /preparar: la marca de otro alumno no le toca.
+    olvidarVieneDePreparar(almacenLocal())
+  })
   // LS118d: el error viene del servidor y ya está dibujado al cargar; un role="alert" que no aparece después del primer dibujo
   // puede no anunciarse. El foco al montar sí lo hace leer, no mueve nada en pantalla y el aviso queda antes del botón de Google en el orden de Tab.
   const avisoDeError = useRef<HTMLParagraphElement>(null)
@@ -82,7 +89,10 @@ function Ingreso({
     if (errorDeAuth) avisoDeError.current?.focus({ preventScroll: true })
   }, [errorDeAuth])
   // Con el camino del email abierto, el formulario es lo principal y Google queda arriba como alternativa.
-  const [conEmailAbierto, setConEmailAbierto] = useState(false)
+  // EQC8.1: con el código pedido, Google no está: queda sólo escribirlo.
+  const [pasoDelEmail, setPasoDelEmail] = useState<PasoDeIngresoConEmail>('cerrado')
+  const conEmailAbierto = pasoDelEmail !== 'cerrado'
+  const pidiendoCodigo = pasoDelEmail === 'codigo'
 
   // Con sesión abierta no hay nada que hacer acá.
   useEffect(() => {
@@ -91,16 +101,6 @@ function Ingreso({
 
   const textos = rol ? INGRESO[rol] : INGRESO.sinRol
   const bajada = !rol && conEmail ? INGRESO.sinRol.bajadaConEmail : textos.bajada
-
-  function entrarConGoogle() {
-    setAbriendo(true)
-    // El rol tiene que sobrevivir a la ida y vuelta a Google: la bienvenida lo
-    // lee al volver y no pregunta de nuevo. Ver lib/rol-elegido.ts.
-    if (rol) guardarRolElegido(rol)
-    // Quien entra por acá no viene de /preparar: la marca de otro alumno no le toca.
-    olvidarVieneDePreparar(almacenLocal())
-    void signIn('google', { callbackUrl })
-  }
 
   return (
     <TarjetaEntrada key={rol ?? 'sin-rol'}>
@@ -113,17 +113,26 @@ function Ingreso({
         </p>
       )}
 
-      <Boton ancho variante={conEmailAbierto ? 'secundario' : 'principal'} onClick={entrarConGoogle} disabled={abriendo}>
-        {abriendo && <Cargando />}
-        {abriendo ? INGRESO.abriendoGoogle : INGRESO.conGoogle}
-      </Boton>
+      {!pidiendoCodigo && (
+        <>
+          <Boton ancho variante={conEmailAbierto ? 'secundario' : 'principal'} onClick={entrarConGoogle} disabled={abriendo}>
+            {abriendo && <Cargando />}
+            {abriendo ? INGRESO.abriendoGoogle : INGRESO.conGoogle}
+          </Boton>
+          {sinRed && (
+            <p role="alert" className="nota mt-2 text-flojo">
+              {INGRESO.email.sinConexion}
+            </p>
+          )}
+        </>
+      )}
 
       {conEmail && (
         <>
-          <Separador>{INGRESO.email.separador}</Separador>
+          {!pidiendoCodigo && <Separador>{INGRESO.email.separador}</Separador>}
           <IngresoConEmail
             callbackUrl={callbackUrl}
-            alCambiarDePaso={(paso) => setConEmailAbierto(paso !== 'cerrado')}
+            alCambiarDePaso={setPasoDelEmail}
             alEntrar={() => {
               if (rol) guardarRolElegido(rol)
             }}

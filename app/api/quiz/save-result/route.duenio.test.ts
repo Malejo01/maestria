@@ -7,6 +7,7 @@ import { ERRORES_API } from '@/lib/textos'
  * otra persona en la misma compu), el servidor responde 409 y no guarda nada. Sin `duenio` (el pedido normal) todo sigue igual.
  */
 const ejecutadas: string[] = []
+let unido = false
 vi.mock('@/lib/db', () => {
   const sql = Object.assign(
     (strings: TemplateStringsArray) => {
@@ -15,7 +16,7 @@ vi.mock('@/lib/db', () => {
         consulta: { texto, valores: [] },
         then(ok: (v: unknown) => unknown, mal: (e: unknown) => unknown) {
           ejecutadas.push(texto)
-          return Promise.resolve(texto.includes('nextval') ? [{ id: 9 }] : []).then(ok, mal)
+          return Promise.resolve(texto.includes('nextval') ? [{ id: 9 }] : unido && texto.includes('claimed_by_user_id = ?') ? [{ uno: 1 }] : []).then(ok, mal)
         },
       }
     },
@@ -44,6 +45,7 @@ const pedido = (extra: Record<string, unknown>) =>
 
 beforeEach(() => {
   ejecutadas.length = 0
+  unido = false
 })
 
 describe('save-result · LS479b · el pendiente es de su dueño', () => {
@@ -52,7 +54,9 @@ describe('save-result · LS479b · el pendiente es de su dueño', () => {
     expect(res.status).toBe(409)
     expect(await res.json()).toEqual({ error: ERRORES_API.resultadoDeOtraCuenta, codigo: 'resultado_de_otra_cuenta' })
     expect(ejecutadas.some((t) => /INSERT/i.test(t))).toBe(false)
-    expect(ejecutadas).toHaveLength(0)
+    // EQC6.2: lo único que consulta es si ese invitado quedó unido a quien manda.
+    expect(ejecutadas).toHaveLength(1)
+    expect(ejecutadas[0]).toContain('claimed_by_user_id')
   })
 
   it('con un `duenio` que coincide guarda como siempre', async () => {
@@ -63,5 +67,12 @@ describe('save-result · LS479b · el pendiente es de su dueño', () => {
   it('sin `duenio` (el pedido en vivo) guarda como siempre', async () => {
     const res = await POST(pedido({}))
     expect(res.status).toBe(200)
+  })
+})
+
+describe('save-result · EQC6.2 · quien cambió de id', () => {
+  it('el resultado de un invitado que quedó unido a quien manda se guarda', async () => {
+    unido = true
+    expect((await POST(pedido({ duenio: 'ana' }))).status).toBe(200)
   })
 })

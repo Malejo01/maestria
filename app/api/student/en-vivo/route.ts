@@ -7,6 +7,8 @@ import { seleccionAcotada } from '@/lib/en-vivo'
 import { seleccionRespondida, seleccionValida } from '@/lib/corregir-servidor'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API } from '@/lib/textos'
+import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
+import { esPantallaDeQuienPide } from '@/lib/duenio-del-pedido-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,11 +31,14 @@ export async function POST(req: Request) {
   const viewer = await getViewer()
   if (!viewer) return NextResponse.json({ error: ERRORES_API.entraAlGrupoParaResolver }, { status: 401 })
 
-  const cuerpo = (await req.json().catch(() => null)) as { assignmentId?: unknown; questionId?: unknown; evento?: unknown; seleccion?: unknown } | null
+  const cuerpo = (await req.json().catch(() => null)) as { assignmentId?: unknown; questionId?: unknown; evento?: unknown; seleccion?: unknown; duenio?: unknown } | null
   const assignmentId = Number(cuerpo?.assignmentId)
   if (!cuerpo || !esIdDeLaBase(assignmentId) || typeof cuerpo.questionId !== 'string' || (cuerpo.evento !== 'abre' && cuerpo.evento !== 'responde')) {
     return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
+
+  // EQC6.1 · Desde la pantalla de otra persona no se anota nada a nombre de quien está ahora.
+  if (!(await esPantallaDeQuienPide(cuerpo.duenio, viewer.id))) return NextResponse.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
 
   if (!latidoPermitido(viewer.id)) return NextResponse.json({ error: ERRORES_API.esperaUnMomentoAntesDeVolver }, { status: 429 })
 

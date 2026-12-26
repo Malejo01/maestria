@@ -42,16 +42,22 @@ export function mensajeRecordatorio({
   hasta,
   link,
   sugerirCuenta = false,
+  otras = [],
 }: {
   nombre: string | null
   tarea: string
   hasta: Date | null
   link: string
+  /** EQC9.3 · Las pendientes de sus otras materias: se nombran en el mismo mensaje. */
+  otras?: readonly { tarea: string; hasta: Date | null }[]
   /** BS0b3 · Para un alumno sin cuenta: una línea corta al final que le sugiere guardar su progreso con Google. */
   sugerirCuenta?: boolean
 }): string {
   const saludo = M.saludo(nombre ? primerNombre(nombre) : null)
-  const mensaje = `${saludo}, ${M.recordatorio(tarea.trim(), fecha(hasta))}\n${link}`
+  const frase = otras.length
+    ? M.recordatorioDeVarias([{ tarea, hasta }, ...otras].map((t) => M.tareaDe(t.tarea.trim(), fecha(t.hasta))))
+    : M.recordatorio(tarea.trim(), fecha(hasta))
+  const mensaje = `${saludo}, ${frase}\n${link}`
   return sugerirCuenta ? `${mensaje}\n${GUARDAR_PROGRESO.lineaDeWhatsApp}` : mensaje
 }
 

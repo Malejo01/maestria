@@ -1,29 +1,103 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useEffect, useState } from 'react'
+import * as Sentry from '@sentry/nextjs'
+import { useEffect, useRef, useState } from 'react'
 import { OnboardingGate } from './onboarding-gate'
 import { useAppStore } from '@/lib/store'
-import { CARGANDO } from '@/lib/textos'
+import { CAPA_QUE_NO_ABRIO, CARGANDO } from '@/lib/textos'
+import { Boton } from '@/components/sistema/boton'
 import { Toaster } from '@/components/ui/toaster'
 import { FocoTrasQuitar } from '@/components/sistema/foco-tras-quitar'
 // Import por efecto secundario: instala el registro del último foco desde el arranque. NO se borra como «no usado».
-import '@/hooks/use-devolver-el-foco'
+import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
+import { useFondoInerte } from '@/hooks/use-fondo-inerte'
+import { useAtras, useEntradaDeAtras } from '@/hooks/use-atras-de-la-capa'
+import { REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-reporte'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 import { useSession } from 'next-auth/react'
 import { hayPendientesEnElDispositivo } from '@/lib/guardado-pendiente'
 
 // AL3: el motor del cuestionario y el botón de reportar no hacen falta para pintar
 // la pantalla; se bajan aparte, después de hidratar.
-const cargarOverlay = () => import('./quiz-overlay').then((m) => m.QuizOverlay)
-const QuizOverlay = dynamic(cargarOverlay, {
-  ssr: false,
-  loading: () => (
-    <p role="status" className="cuerpo-s fixed inset-0 z-40 flex items-center justify-center bg-background text-texto-suave">
+type PropsDeLaCapa = { alReintentar: () => void; alSalir: () => void }
+
+/** EQC1.6 · El código de la capa no llegó: se dice y se puede volver a pedir o salir. */
+function CapaQueNoAbrio({ alReintentar, alSalir }: PropsDeLaCapa) {
+  const activeView = useAppStore((state) => state.activeView)
+  const setActiveView = useAppStore((state) => state.setActiveView)
+  const abierta = activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
+  // Tapa la pantalla entera: el fondo queda inerte (menos «Algo no anduvo») y el foco entra en ella.
+  const capa = useRef<HTMLDivElement>(null)
+  const reintentar = useRef<HTMLButtonElement>(null)
+  useFondoInerte(capa, abierta, REPORTE_FUERA_DEL_FONDO)
+  useEffect(() => {
+    if (abierta && !document.activeElement?.closest(REPORTE_FUERA_DEL_FONDO)) reintentar.current?.focus({ preventScroll: true })
+  }, [abierta])
+  const salir = () => {
+    setActiveView('dashboard')
+    alSalir()
+  }
+  // EQC5.1: acá «atrás» es «Salir».
+  useEntradaDeAtras(abierta)
+  useAtras(salir, abierta)
+  if (!abierta) return null
+  return (
+    <div ref={capa} role="alert" className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-background px-4 text-center">
+      <p className="cuerpo text-texto">{CAPA_QUE_NO_ABRIO.mensaje}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Boton ref={reintentar} onClick={alReintentar}>
+          {CAPA_QUE_NO_ABRIO.reintentar}
+        </Boton>
+        {/* Tras publicar una versión nueva el código viejo ya no está: solo recargando aparece. */}
+        <Boton variante="secundario" onClick={() => window.location.reload()}>
+          {CAPA_QUE_NO_ABRIO.recargar}
+        </Boton>
+        <Boton variante="secundario" onClick={salir}>
+          {CAPA_QUE_NO_ABRIO.salir}
+        </Boton>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * EQC1.6 · Mientras baja el código de la capa. También tapa la pantalla: toma el foco y deja inerte el fondo (si no, al volver a
+ * pedirlo el foco caía en el contenido de abajo y la capa lo recordaba como «quien abrió»).
+ */
+function Abriendo() {
+  const activeView = useAppStore((state) => state.activeView)
+  const abierta = activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
+  const aviso = useRef<HTMLParagraphElement>(null)
+  useFondoInerte(aviso, abierta, REPORTE_FUERA_DEL_FONDO)
+  useEffect(() => {
+    if (abierta && !document.activeElement?.closest(REPORTE_FUERA_DEL_FONDO)) aviso.current?.focus({ preventScroll: true })
+  }, [abierta])
+  // EQC5.1: es «cargando»: «atrás» no sale.
+  useEntradaDeAtras(abierta)
+  if (!abierta) return null
+  return (
+    <p ref={aviso} role="status" tabIndex={-1} className="cuerpo-s fixed inset-0 z-40 flex items-center justify-center bg-background text-texto-suave outline-none">
       {CARGANDO.cuestionario}
     </p>
-  ),
-})
+  )
+}
+
+/** Cada llamada arma un componente nuevo: el `lazy` de adentro se queda con su primer resultado, también si falló. */
+const crearOverlay = () =>
+  dynamic<PropsDeLaCapa>(
+    () =>
+      import('./quiz-overlay')
+        .then((m) => m.QuizOverlay as React.ComponentType<PropsDeLaCapa>)
+        .catch((error) => {
+          Sentry.captureException(error, { tags: { seccion: 'cuestionario', origen: 'app-guards' } })
+          return CapaQueNoAbrio
+        }),
+    {
+      ssr: false,
+      loading: () => <Abriendo />,
+    },
+  )
 const FeedbackButton = dynamic(() => import('./feedback-button').then((m) => m.FeedbackButton), { ssr: false })
 
 /**
@@ -34,12 +108,16 @@ const FeedbackButton = dynamic(() => import('./feedback-button').then((m) => m.F
 function OverlayDelCuestionario() {
   const activeView = useAppStore((state) => state.activeView)
   const [montado, setMontado] = useState(false)
+  const [capa, setCapa] = useState(() => ({ Overlay: crearOverlay() }))
   const hayCuestionario = activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
   if (hayCuestionario && !montado) setMontado(true)
+  // Acá, que está siempre: si la capa llegó después de «Probar de nuevo», ella ya no sabe quién la había abierto.
+  useDevolverElFoco(hayCuestionario)
 
   // Con la pantalla ya quieta se baja el motor, para que el primer cuestionario no espere.
   useEffect(() => {
-    const precargar = () => void cargarOverlay()
+    // Si falla acá no pasa nada: se vuelve a pedir al abrir el cuestionario.
+    const precargar = () => void import('./quiz-overlay').catch(() => {})
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(precargar)
       return () => window.cancelIdleCallback(id)
@@ -48,7 +126,13 @@ function OverlayDelCuestionario() {
     return () => window.clearTimeout(id)
   }, [])
 
-  return montado ? <QuizOverlay /> : null
+  const otraCapa = () => setCapa({ Overlay: crearOverlay() })
+  // «Salir» desmonta y deja otra sin usar: el próximo cuestionario vuelve a pedir el código.
+  const salir = () => {
+    setMontado(false)
+    otraCapa()
+  }
+  return montado ? <capa.Overlay alReintentar={otraCapa} alSalir={salir} /> : null
 }
 
 /**

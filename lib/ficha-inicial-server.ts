@@ -56,7 +56,9 @@ export async function leerFichaInicial(teacher: { id: string; email: string | nu
   ])
   if (!ficha) return null
   // Esta sí depende de la ficha (si es invitado y de qué grupo).
-  const linkPersonal = await opcional('link-personal', async () => (ficha.sinCuenta && ficha.grupoParaMarcar !== null && (await tieneLa075()) ? { classroomId: ficha.grupoParaMarcar } : null))
+  // EQC8.4: el link va en el «Recordarle» de la tarea pendiente, así que es del grupo de esa tarea.
+  const grupoDelLink = ficha.tareaPendiente?.classroomId ?? ficha.grupoParaMarcar
+  const linkPersonal = await opcional('link-personal', async () => (ficha.sinCuenta && grupoDelLink !== null && (await tieneLa075()) ? { classroomId: grupoDelLink } : null))
 
   return {
     ficha,

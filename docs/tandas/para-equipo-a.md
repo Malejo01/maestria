@@ -18,3 +18,41 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - EQB20.1 cambió la página `app/(focus)/teacher/grupos/[id]/imprimir/page.tsx` para que use `resumenDelPlan`. Así lee el permiso y la modalidad en una sola llamada; el permiso es el mismo, porque las dos hacen `permiteImprimirYMoodle(estadoDelPlan(...))`.
 - `puedeImprimirYMoodle` (`lib/planes-server.ts:319`) ya no tiene ningún llamador. B no lo borró porque el archivo es de A; si no lo usan en otro lado, lo pueden sacar.
 - Preexistente: un docente exento, o con la lectura del plan caída, no trae `modalidad` y lee «grupo».
+
+## 4. La práctica que no se pudo armar igual gasta una de las del día
+
+- **Dónde:** `lib/practica-extra-server.ts:162` anota la práctica antes de generarla, y las ramas de error de `app/api/generate-quiz/route.ts` (537 a 582) no la borran.
+- **Qué pasa:** si la generación falla, al alumno le queda una menos, y también cuenta para el tope de 30 días del plan Aula.
+- **Cómo se vio:** en el recorrido del invitado del 26/12, con el fallo simulado en el navegador. Con un error real del servidor no se probó: es lo que dice el código.
+- **Por qué B no lo arregla:** es la ruta de generación y el cupo. Si A prefiere, B puede hacer la función que libera la reserva.
+
+## 5. «Al entrar al grupo aceptás…» en un curso (texto legal)
+
+- En `components/entrada/link-de-grupo.tsx`, la frase legal dice «grupo» aunque el resto de la pantalla diga «curso». B no la toca por ser texto legal.
+
+## 6. Una cuenta invitada a un instituto que antes entra a un grupo como alumna
+
+- **Dónde:** aceptar la invitación exige `role = 'DOCENTE' OR role IS NULL` (`lib/instituciones-server.ts:176`).
+- **Qué pasa:** desde EQC1.7, una cuenta sin rol que entra por el link de un grupo queda como alumna. Si después acepta una invitación de instituto, no puede hasta cambiar de vista en su cuenta. Lo dice el código; no se probó.
+- **Por qué B no lo arregla:** el cambio va en la aceptación de la invitación, que es de A. Alcanzaría con un mensaje que diga cómo seguir.
+
+## 7. `limpiar-staging` y los datos `eqc-`
+
+- Los datos de B de esta vuelta empiezan con `eqc-`. Hasta ahora la limpieza solo protegía `eqb-%`; B sumó `eqc-%` en `scripts/qa/lib/limpiar-staging.ts` (EQC4.3), pero en la carpeta de A no está hasta que se mergee.
+- Ningún prefijo de la limpieza empieza con `eqc-`, así que por id no caen. Podrían caer por nombre si un dato de B se llamara como los de prueba de A.
+
+## 8. Los enlaces `#ancla` de la materia dejan al navegador sin el estado de Next
+
+- **Dónde:** `components/autodidacta/resumen-de-avance.tsx:56` («ver por unidad»), `app/(app)/autodidacta/[id]/page.tsx:705` y `compartir-con-el-docente.tsx:274` y `278`.
+- **Qué pasa:** un `<a href="#…">` común agrega una entrada al historial con `history.state = null`. Con EQC5.1, «atrás» en el cuestionario se atiende solo si esa entrada es de Next; después de tocar una de estas anclas, «atrás» hace lo de hoy (cambia la pantalla de abajo).
+- **Qué convendría:** que bajen hasta la sección sin tocar el historial, como `temas-de-tu-profe.tsx`. No es urgente. Se vio leyendo el código del router, no en pantalla.
+
+## 9. Un error de ESLint en un test de «Me preparo solo»
+
+- `app/(app)/autodidacta/[id]/page.com6b.test.tsx:40`: `pregunta` se asigna y no se usa (`no-unused-vars`). Es el único error de ESLint del proyecto; no rompe tests ni build.
+
+## 10. Sin red, «Entrar con Google» saca de la app
+
+- **Dónde:** `components/portal/entrar-al-portal.tsx:94`, `components/portal/sumarse-al-curso.tsx:90`, `components/alumno/pases-del-instituto.tsx:69`, `components/autodidacta/guardar-progreso.tsx:36` y `:65`, `components/autodidacta/tope-del-basico.tsx:27` y `app/(publica)/preparar/entrar-con-google.tsx:41`.
+- **Qué pasa:** `signIn('google')` navega a `/api/auth/error` si no puede leer los proveedores, y el navegador muestra su página de error.
+- **Cómo se arregla:** B hizo `hooks/use-entrar-con-google.ts` (EQC8.5) y lo usa en el ingreso, el link del grupo y la barra. Alcanza con usarlo ahí.
