@@ -9,15 +9,14 @@ import { OTRA_PERSONA } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
 
 /** EQC6.1 · Un celular, dos alumnos: quien no es Ana puede entrar con su nombre sin ver ni pisar lo de Ana. */
-const m = vi.hoisted(() => ({ sesion: 'unauthenticated', viewer: 'guest_ana' as string | null }))
+const m = vi.hoisted(() => ({ sesion: 'unauthenticated', viewer: 'guest_ana' }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }) }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: m.sesion }), signIn: vi.fn() }))
-vi.mock('@/lib/viewer-cliente', () => ({ obtenerViewerId: async () => m.viewer, viewerIdConocido: () => m.viewer }))
 
 const vista = (extra: Record<string, unknown>) =>
   ({
     ok: true,
-    vista: { classroom: { id: 1, name: '4.º A', subject_name: 'Matemática', nivel: null, grado: null, teacher_name: 'Profe' }, viewer: { displayName: 'Ana', isGuest: true }, pendientes: [], ...extra },
+    vista: { classroom: { id: 1, name: '4.º A', subject_name: 'Matemática', nivel: null, grado: null, teacher_name: 'Profe' }, viewer: { id: m.viewer, displayName: 'Ana', isGuest: true }, pendientes: [], ...extra },
   }) as unknown as ResultadoVistaDelGrupo
 
 const reemplazar = vi.fn()
@@ -79,8 +78,8 @@ describe('EQC6.1 · cambiar de persona', () => {
   it('«Seguir»: borra la sesión una sola vez (doble toque), olvida lo del aparato y recarga; lo de Ana queda guardado con su id', async () => {
     localStorage.setItem('maestria-rol-elegido', 'alumno')
     localStorage.setItem(useAppStore.persist.getOptions().name!, '{"state":{}}')
-    localStorage.setItem(claveDeBorrador(m.viewer!, 'tarea-1'), 'de Ana')
-    sessionStorage.setItem('maestria:viewer-id', m.viewer!)
+    localStorage.setItem(claveDeBorrador(m.viewer, 'tarea-1'), 'de Ana')
+    sessionStorage.setItem('maestria:viewer-id', m.viewer)
     sessionStorage.setItem('maestria:avisos-de-reporte:x', '[]')
     abrir()
     const boton = screen.getByRole('button', { name: OTRA_PERSONA.seguir })
@@ -91,11 +90,11 @@ describe('EQC6.1 · cambiar de persona', () => {
     expect(sessionStorage.length).toBe(0)
     expect(localStorage.getItem('maestria-rol-elegido')).toBeNull()
     expect(localStorage.getItem(useAppStore.persist.getOptions().name!)).toBeNull()
-    expect(localStorage.getItem(claveDeBorrador(m.viewer!, 'tarea-1'))).toBe('de Ana')
+    expect(localStorage.getItem(claveDeBorrador(m.viewer, 'tarea-1'))).toBe('de Ana')
   })
 
   it('con un resultado sin enviar, primero lo manda y después cambia', async () => {
-    pendiente(m.viewer!)
+    pendiente(m.viewer)
     abrir()
     seguir()
     await waitFor(() => expect(reemplazar).toHaveBeenCalled())
@@ -103,14 +102,14 @@ describe('EQC6.1 · cambiar de persona', () => {
   })
 
   it('si no se puede enviar, lo dice y no cambia', async () => {
-    pendiente(m.viewer!)
+    pendiente(m.viewer)
     responde = () => Promise.reject(new TypeError('sin red'))
     abrir()
     seguir()
     expect((await screen.findByRole('alert')).textContent).toBe(OTRA_PERSONA.sinEnviar('Ana'))
     expect(pedidos).toEqual(['/api/quiz/save-result'])
     expect(reemplazar).not.toHaveBeenCalled()
-    expect(localStorage.getItem(claveDePendiente(m.viewer!, 'c1'))).not.toBeNull()
+    expect(localStorage.getItem(claveDePendiente(m.viewer, 'c1'))).not.toBeNull()
   })
 
   it('lo pendiente de otra persona no traba ni se manda', async () => {
@@ -125,7 +124,7 @@ describe('EQC6.1 · cambiar de persona', () => {
     ['sin conexión', () => Promise.reject(new TypeError('sin red'))],
     ['con un error del servidor', () => Promise.resolve(new Response('', { status: 500 }))],
   ])('%s: lo dice, no borra nada y se puede volver a probar', async (_n, falla) => {
-    sessionStorage.setItem('maestria:viewer-id', m.viewer!)
+    sessionStorage.setItem('maestria:viewer-id', m.viewer)
     responde = falla as () => Promise<Response>
     abrir()
     seguir()
@@ -137,11 +136,52 @@ describe('EQC6.1 · cambiar de persona', () => {
     await waitFor(() => expect(reemplazar).toHaveBeenCalled())
   })
 
-  it('sin saber quién es (no se puede mirar lo pendiente), no cambia', async () => {
-    m.viewer = null
+  it('manda a salir el id que muestra la pantalla', async () => {
     abrir()
     seguir()
-    expect((await screen.findByRole('alert')).textContent).toBe(OTRA_PERSONA.noSePudo)
-    expect(pedidos).toEqual([])
+    await waitFor(() => expect(reemplazar).toHaveBeenCalled())
+    expect(JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string)).toEqual({ id: m.viewer })
+  })
+
+  it('pantalla vieja (ahora hay otra persona): recarga y no borra nada de lo del aparato', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    sessionStorage.setItem('maestria:viewer-id', 'guest_beto')
+    responde = () => Promise.resolve(new Response('{"ok":false}', { status: 409 }))
+    abrir()
+    seguir()
+    await waitFor(() => expect(reemplazar).toHaveBeenCalledWith('/aula/ABC234'))
+    expect(localStorage.getItem('maestria-rol-elegido')).toBe('alumno')
+    expect(sessionStorage.length).toBe(1)
+  })
+
+  it('pantalla vieja con un pendiente que el servidor dice que es de otra cuenta: recarga, sin pedir salir', async () => {
+    pendiente(m.viewer)
+    responde = () => Promise.resolve(Response.json({ error: 'x', codigo: 'resultado_de_otra_cuenta' }, { status: 409 }))
+    abrir()
+    seguir()
+    await waitFor(() => expect(reemplazar).toHaveBeenCalled())
+    expect(pedidos).toEqual(['/api/quiz/save-result'])
+    expect(localStorage.getItem(claveDePendiente(m.viewer, 'c1'))).not.toBeNull()
+  })
+
+  it('un resultado que el servidor rechaza del todo se dice antes de cambiar; con otro «Seguir» cambia', async () => {
+    pendiente(m.viewer)
+    responde = (url) => (url === '/api/quiz/save-result' ? Promise.resolve(Response.json({ error: 'La tarea ya venció.' }, { status: 403 })) : ok())
+    abrir()
+    seguir()
+    expect((await screen.findByRole('alert')).textContent).toBe(OTRA_PERSONA.rechazado('Ana', 'La tarea ya venció.'))
+    expect(reemplazar).not.toHaveBeenCalled()
+    expect(pedidos).toEqual(['/api/quiz/save-result'])
+    seguir()
+    await waitFor(() => expect(reemplazar).toHaveBeenCalled())
+  })
+})
+
+describe('EQC6.1 · lo que promete el aviso', () => {
+  it('sin ningún grupo no hay quien le dé un link: se dice que no va a poder volver a entrar', () => {
+    abrir({ viewer: { id: m.viewer, displayName: 'Ana', isGuest: true, sinGrupo: true } })
+    const texto = screen.getByRole('alertdialog').textContent
+    expect(texto).toContain(OTRA_PERSONA.detalleSinGrupo('Ana'))
+    expect(texto).not.toContain('link personal')
   })
 })

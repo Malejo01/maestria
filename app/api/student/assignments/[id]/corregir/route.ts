@@ -11,6 +11,7 @@ import type { Question } from '@/lib/types'
 import { firmarVeredicto } from '@/lib/veredicto-corta'
 import { POST as corregirConIa } from '@/app/api/quiz/grade-short-answer/route'
 import { ERRORES_API } from '@/lib/textos'
+import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { devolucionLocal } from '@/lib/short-answer-autograde'
 
 export const dynamic = 'force-dynamic'
@@ -18,8 +19,11 @@ export const dynamic = 'force-dynamic'
 /**
  * POST /api/student/assignments/[id]/corregir — AL0.
  *
- * Cuerpo: `{ questionId, seleccion, nivel?, grado? }`, donde `seleccion` es lo que
+ * Cuerpo: `{ questionId, seleccion, nivel?, grado?, duenio? }`, donde `seleccion` es lo que
  * eligió el alumno sobre la pregunta que le entregó el GET de esta tarea.
+ *
+ * EQC6.1 · `duenio`: de quién es la pantalla. Si no es quien está ahora (en el mismo celular entró otra persona), 409 y no
+ * se fija nada en su intento. Sin `duenio` (un cliente anterior), como siempre.
  *
  * 057: la primera selección de cada pregunta en cada intento queda fijada; una
  * segunda, distinta, recibe la misma corrección (y `seleccionFijada`). Sin la
@@ -46,9 +50,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: ERRORES_API.noReconocemosEsaTareaDelGrupo }, { status: 400 })
   }
 
-  const cuerpo = (await req.json().catch(() => null)) as { questionId?: unknown; seleccion?: unknown; nivel?: unknown; grado?: unknown } | null
+  const cuerpo = (await req.json().catch(() => null)) as { questionId?: unknown; seleccion?: unknown; nivel?: unknown; grado?: unknown; duenio?: unknown } | null
   if (!cuerpo || typeof cuerpo.questionId !== 'string') {
     return NextResponse.json({ error: ERRORES_API.faltaLaPregunta }, { status: 400 })
+  }
+
+  if (typeof cuerpo.duenio === 'string' && cuerpo.duenio !== viewer.id) {
+    return NextResponse.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
   }
 
   try {

@@ -7,7 +7,7 @@
  *   E2E_BASE=http://localhost:3400 npx playwright test e2e/eqc6-otra-persona.spec.ts
  */
 import { expect, test } from '@playwright/test'
-import { entrarConId, responderUna, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, responderUna, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, sinPrimeraVez } from './ar1-ayudas'
 import { BASE } from './base'
 
@@ -72,14 +72,14 @@ test('dos invitados en el mismo celular', async ({ browser }) => {
     await page.route('**/api/explain-error', (ruta) => ruta.abort())
 
     const entrar = async (nombre: string) => {
-      await page.getByLabel('¿Cómo te llamás?', { exact: true }).fill(nombre)
-      await page.getByRole('button', { name: 'Entrar al grupo' }).click()
+      await contenido(page).getByLabel('¿Cómo te llamás?', { exact: true }).fill(nombre)
+      await contenido(page).getByRole('button', { name: 'Entrar al grupo' }).click()
       await page.waitForURL(/\/aulas/, { timeout: 60_000 })
     }
     const rendir = async () => {
-      await page.getByRole('button', { name: 'Empezar tarea' }).click()
+      await contenido(page).getByRole('button', { name: 'Empezar tarea' }).click()
       for (let i = 0; i < PREGUNTAS.length; i++) await responderUna(page)
-      await expect(page.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 60_000 })
+      await expect(contenido(page).getByText('Guardado', { exact: true })).toBeVisible({ timeout: 60_000 })
     }
 
     await page.goto(`/aula/${codigo}`, { timeout: 90_000 })
@@ -87,17 +87,17 @@ test('dos invitados en el mismo celular', async ({ browser }) => {
     await rendir()
 
     await page.goto(`/aula/${codigo}`)
-    await page.getByRole('button', { name: `¿No sos ${ANA}? Entrar con otro nombre` }).click()
+    await contenido(page).getByRole('button', { name: `¿No sos ${ANA}? Entrar con otro nombre` }).click()
     const aviso = page.getByRole('alertdialog')
     await expect(aviso).toContainText('link personal')
     await aviso.getByRole('button', { name: 'Volver' }).click()
     await expect(aviso).toBeHidden()
-    await page.getByRole('button', { name: `¿No sos ${ANA}? Entrar con otro nombre` }).click()
+    await contenido(page).getByRole('button', { name: `¿No sos ${ANA}? Entrar con otro nombre` }).click()
     await aviso.getByRole('button', { name: 'Seguir' }).click()
 
     await entrar(BETO)
-    await expect(page.getByRole('button', { name: 'Empezar tarea' })).toBeVisible({ timeout: 60_000 })
-    await expect(page.getByText('Ver cómo me fue')).toHaveCount(0)
+    await expect(contenido(page).getByRole('button', { name: 'Empezar tarea' })).toBeVisible({ timeout: 60_000 })
+    await expect(contenido(page).getByText('Ver cómo me fue')).toHaveCount(0)
     await expect(page.locator('body')).not.toContainText(ANA)
 
     // «Atrás» después del cambio no vuelve a mostrar a Ana.
@@ -127,6 +127,47 @@ test('dos invitados en el mismo celular', async ({ browser }) => {
     await expect(docente.getByText(ANA).first()).toBeVisible({ timeout: 60_000 })
     await expect(docente.getByText(BETO).first()).toBeVisible()
     await docente.context().close()
+  } finally {
+    await contexto.close()
+  }
+})
+
+test('la pestaña vieja de quien ya no está no escribe a nombre de quien entró después', async ({ browser }) => {
+  test.setTimeout(240_000)
+  const VIEJA = `eqc6 Vieja ${suf}`
+  const NUEVA = `eqc6 Nueva ${suf}`
+  const contexto = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR' })
+  try {
+    await sinPrimeraVez(contexto)
+    const vieja = await contexto.newPage()
+    const entrar = async (page: typeof vieja, nombre: string) => {
+      await contenido(page).getByLabel('¿Cómo te llamás?', { exact: true }).fill(nombre)
+      await contenido(page).getByRole('button', { name: 'Entrar al grupo' }).click()
+      await page.waitForURL(/\/aulas/, { timeout: 60_000 })
+    }
+    await vieja.goto(`/aula/${codigo}`, { timeout: 90_000 })
+    await entrar(vieja, VIEJA)
+    await contenido(vieja).getByRole('button', { name: 'Empezar tarea' }).click()
+    // La tarea a medias: elegida la opción, sin verificar.
+    await vieja.getByRole('radio').first().click()
+
+    const otra = await contexto.newPage()
+    await otra.goto(`/aula/${codigo}`)
+    await contenido(otra).getByRole('button', { name: `¿No sos ${VIEJA}? Entrar con otro nombre` }).click()
+    await otra.getByRole('alertdialog').getByRole('button', { name: 'Seguir' }).click()
+    await entrar(otra, NUEVA)
+
+    const rechazo = vieja.waitForResponse((r) => r.url().includes('/corregir'))
+    await vieja.getByRole('button', { name: 'Verificar' }).click()
+    expect((await rechazo).status()).toBe(409)
+    await expect(vieja.getByText('En este dispositivo ahora entró otra persona', { exact: false }).first()).toBeVisible()
+    await expect(vieja.locator('body')).not.toContainText('Sin conexión')
+
+    const sql = await sqlDeStaging()
+    const fijadas = (await sql`
+      SELECT COUNT(*)::int AS n FROM respuestas_reveladas r JOIN users u ON u.id = r.user_id WHERE u.name = ${NUEVA}
+    `) as { n: number }[]
+    expect(fijadas[0].n).toBe(0)
   } finally {
     await contexto.close()
   }

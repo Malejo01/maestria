@@ -220,3 +220,17 @@ describe('BJ2: el costo del chequeo en la ruta', () => {
     expect(m.finish).toHaveBeenCalledWith({ inputTokens: 5, outputTokens: 2 })
   })
 })
+
+describe('EQC6.1 · la pista de una tarea desde la pantalla de otra persona', () => {
+  it('409 con su código: no le gasta la pista a quien está ahora', async () => {
+    const res = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ question: delCliente, contexto: enTarea, duenio: 'beto' }) }))
+    expect(res.status).toBe(409)
+    expect((await res.json()).codigo).toBe('resultado_de_otra_cuenta')
+    expect(m.registrarPista).not.toHaveBeenCalled()
+    expect(m.pensarPista).not.toHaveBeenCalled()
+  })
+  it('con el dueño de verdad, como siempre', async () => {
+    const res = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ question: delCliente, contexto: enTarea, duenio: 'ana' }) }))
+    expect(res.status).toBe(200)
+  })
+})

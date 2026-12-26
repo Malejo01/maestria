@@ -1,0 +1,45 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, render, screen } from '@testing-library/react'
+
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
+vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'guest_ana' }))
+
+import { QuizEngine } from './quiz-engine'
+import { useAppStore } from '@/lib/store'
+import { ERRORES, ERRORES_API } from '@/lib/textos'
+import type { Question, QuizConfig } from '@/lib/types'
+
+/** EQC6.1 · La tarea a medias de Ana en una pestaña vieja: el pedido dice de quién es, y el rechazo se lee. */
+const pregunta = { id: 'q1', type: 'multiple_choice', topic: 't1', topicName: 'Fracciones', question: '¿Cuánto es 1/4 + 1/4?', explanation: '', options: ['uno', 'dos'] } as unknown as Question
+const tarea = { subject: 'classroom-4', subjectName: 'Matemática', topics: [{ id: 't1', name: 'Fracciones' }], mode: 'practico', questionCount: 2, assignmentId: 12, classroomId: 4, correccionEnServidor: true } as QuizConfig
+let cuerpo: Record<string, unknown> = {}
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = () => {}
+  window.localStorage.clear()
+  window.sessionStorage.setItem('maestria:viewer-id', 'guest_ana')
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (!String(url).includes('/corregir')) return new Response('{}')
+    cuerpo = JSON.parse(init!.body as string)
+    return Response.json({ error: ERRORES_API.entroOtraPersona, codigo: 'resultado_de_otra_cuenta' }, { status: 409 })
+  }))
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  window.sessionStorage.clear()
+  act(() => useAppStore.getState().resetQuiz())
+})
+
+describe('EQC6.1 · verificar en la pantalla de otra persona', () => {
+  it('manda de quién es el cuestionario y muestra lo que dijo el servidor, no «sin conexión»', async () => {
+    act(() => useAppStore.getState().startQuiz(tarea, [pregunta, { ...pregunta, id: 'q2' }]))
+    render(<QuizEngine />)
+    act(() => screen.getAllByRole('radio')[0].click())
+    await act(async () => screen.getByRole('button', { name: 'Verificar' }).click())
+    expect(cuerpo.duenio).toBe('guest_ana')
+    expect(screen.getByText(ERRORES_API.entroOtraPersona)).toBeTruthy()
+    expect(screen.queryByText(ERRORES.corregirSinConexion)).toBeNull()
+  })
+})
