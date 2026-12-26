@@ -25,8 +25,8 @@ const invitado = { nombre: 'Ana', email: null, rol: 'ALUMNO' as const, esInvitad
 
 const pantallas = [
   { donde: 'el ingreso', dibujar: () => render(<IngresoCliente conEmail={false} />), boton: INGRESO.conGoogle, aviso: INGRESO.email.sinConexion, abriendo: INGRESO.abriendoGoogle },
-  { donde: 'el link del grupo', dibujar: () => render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />), boton: GRUPO.yaTengoCuenta, aviso: GRUPO.sinConexion, abriendo: GRUPO.yaTengoCuenta },
-  { donde: 'el aviso de invitado', dibujar: () => render(<Caparazon quien={invitado}><p>x</p></Caparazon>), boton: INVITADO.crearCuenta, aviso: INGRESO.email.sinConexion, abriendo: INVITADO.crearCuenta },
+  { donde: 'el link del grupo', dibujar: () => render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />), boton: GRUPO.yaTengoCuenta, aviso: GRUPO.sinConexion, abriendo: INGRESO.abriendoGoogle },
+  { donde: 'el aviso de invitado', dibujar: () => render(<Caparazon quien={invitado}><p>x</p></Caparazon>), boton: INVITADO.crearCuenta, aviso: INGRESO.email.sinConexion, abriendo: INGRESO.abriendoGoogle },
 ]
 
 beforeEach(() => {
@@ -62,6 +62,8 @@ describe.each(pantallas)('EQC8.5 · entrar con Google desde $donde', ({ dibujar,
     dibujar()
     await user.dblClick(elBoton())
     expect(elBoton().disabled).toBe(true)
+    // EQC9.4: dice qué está haciendo, no solo se apaga.
+    expect(elBoton().textContent).toContain(INGRESO.abriendoGoogle)
     contestar({ google: {} })
     await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1))
     expect(getProviders).toHaveBeenCalledTimes(1)

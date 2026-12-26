@@ -84,9 +84,11 @@ export function MandarAUnAlumno({
   // EQC9.1 · Lo elegido a mano; sin eso, el grupo de la materia que pidió la ficha (`armarHref`) y, sin eso, el primero.
   const [elegidoId, setGrupoId] = useState<number | null>(null)
   const materiaPedida = Number(new URLSearchParams(armarHref?.split('?')[1] ?? '').get('materia')) || null
-  const grupoId = elegidoId ?? (grupos.find((g) => g.materiaId === materiaPedida) ?? grupos[0])?.classroomId ?? null
+  // EQC9.4: si cambió el alumno sin remontar, lo elegido vale solo si está entre sus grupos.
+  const elegidoSuyo = grupos.some((g) => g.classroomId === elegidoId) ? elegidoId : null
+  const grupoId = elegidoSuyo ?? (grupos.find((g) => g.materiaId === materiaPedida) ?? grupos[0])?.classroomId ?? null
   const delServidor = useRef(Boolean(inicial))
-  const [tareaId, setTareaId] = useState<number | null>(null)
+  const [tareaMarcada, setTareaId] = useState<number | null>(null)
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<{ texto: string; codigo: string | null } | null>(null)
   const [hecho, setHecho] = useState(false)
@@ -181,6 +183,8 @@ export function MandarAUnAlumno({
 
   const grupo = useMemo(() => grupos.find((g) => g.classroomId === grupoId) ?? null, [grupos, grupoId])
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
+  // EQC9.4: por lo mismo, la tarea marcada vale solo si está en la lista de ese grupo.
+  const tareaId = mandables.some((t) => t.id === tareaMarcada) ? tareaMarcada : null
   const hechas = useMemo(() => new Set(tareasHechas.map(Number)), [tareasHechas])
   /** Por qué no se puede elegir (el texto de la opción), o null si todavía no la tiene. */
   const avisoDeQueLaTiene = (id: number) => {

@@ -112,7 +112,8 @@ describe('ProgresoPorTema · LS95c · sesión vencida', () => {
 
 describe('EQC9.1 · el tema se practica en su materia', () => {
   it('con el mismo tema en otra materia, el invitado no ve «Practicar»', async () => {
-    simular({ classrooms: [{ ...grupo, subjectName: 'Biología' }] })
+    // El de la materia del tema (mismo nombre) no lo tiene en su temario; el de Biología, sí.
+    simular({ classrooms: [{ ...grupo, subjectName: 'Biología' }, { ...grupo, id: 99, units: [], unidadesDePractica: [] }] })
     render(<ProgresoPorTema invitado />)
     await screen.findByText('Fracciones')
     expect(screen.queryByRole('button', { name: /Practicar/ })).toBeNull()

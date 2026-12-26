@@ -168,7 +168,22 @@ describe('EQC9.1 · un alumno en dos materias con el mismo tema', () => {
     expect(grupoParaPracticar('Energía', grupos, null, 'fisica')?.grupo.id).toBe(2)
   })
 
-  it('sin grupo de esa materia no toma el de otra', () => {
-    expect(grupoParaPracticar('Energía', grupos, null, 'Química')).toBeNull()
+  it('si la de su materia no tiene el tema, no toma el de otra', () => {
+    expect(grupoParaPracticar('Energía', [...grupos, { id: 3, subjectName: 'Química', units: [] }], null, 'Química')).toBeNull()
+  })
+})
+
+describe('EQC9.4 · el nombre de materia guardado en el intento puede no ser el actual', () => {
+  const units = [{ topics: [{ id: 't1', name: 'Energía' }] }]
+  const grupos = [{ id: 1, subjectName: 'Ciencias de la vida', units }, { id: 2, subjectName: 'Física', units }]
+
+  it('materia renombrada o «Repaso del día»: ningún grupo se llama así y se busca por tema, como antes', () => {
+    expect(grupoParaPracticar('Energía', grupos, null, 'Biología')?.grupo.id).toBe(1)
+    expect(grupoParaPracticar('Energía', grupos, { quedan: 2, apagados: [] }, 'Repaso del día')?.grupo.id).toBe(1)
+  })
+
+  it('si la suya está cerrada o a la espera del programa, no se practica en otra', () => {
+    expect(grupoParaPracticar('Energía', [{ id: 3, subjectName: 'Biología', status: 'closed', units }, ...grupos], null, 'Biología')).toBeNull()
+    expect(grupoParaPracticar('Energía', [{ id: 3, subjectName: 'Biología', programaPendiente: true, units }, ...grupos], null, 'Biología')).toBeNull()
   })
 })
