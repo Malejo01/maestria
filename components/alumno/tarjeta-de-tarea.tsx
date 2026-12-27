@@ -130,7 +130,7 @@ export function TarjetaDeTarea({
       id={ancla}
       className="flex scroll-mt-24 flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 data-[destacada]:border-accion data-[destacada]:ring-2 data-[destacada]:ring-accion-tenue-borde sm:flex-row sm:flex-wrap sm:items-center"
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         {esDiagnostico && <p className="nota font-semibold text-texto-suave">{T.diagnostico.etiqueta}</p>}
         <h3 className="cuerpo text-texto">{assignment.title}</h3>
         <p className="nota text-texto-suave">

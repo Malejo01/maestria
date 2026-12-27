@@ -369,7 +369,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   )
 
   return (
-    <TarjetaEntrada>
+    <TarjetaEntrada className="[overflow-wrap:anywhere]">
       {/* LS90c · La región viva está SIEMPRE montada y vacía mientras se busca el grupo o se muestra la vista previa: el h1 de «grupo no encontrado»
           entra adentro cuando hay error. Una región que nace ya con el texto no se anuncia (los lectores de pantalla avisan lo que CAMBIA en una región
           que ya existía); por eso no se monta junto con el mensaje, que es justo lo que pasa cuando el error llega de un pedido del navegador.
