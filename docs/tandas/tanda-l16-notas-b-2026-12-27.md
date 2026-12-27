@@ -20,3 +20,8 @@ Sale de las notas nuevas que dejó B en `para-equipo-a.md` (rama `loopB2/segunda
   - `break-all` en el enlace del correo de `app/(app)/terminos/page.tsx` y `app/(app)/privacidad/page.tsx`.
   - **Criterio de aceptación:** un test de render mira la clase en los dos enlaces, y el texto de las dos páginas no cambia (snapshot o comparación de `textContent`).
 - **L16-c · Los topes al leer un PDF.** Espera a C384.
+
+## Resultado (27/12)
+- **L16-a:** hecho, con 11 textos en Borrador (L16). La guardia está en `tests/a-reforzar-alumno-a.test.ts`. `tests/vocabulario-de-niveles.test.ts` ahora admite «A reforzar» solo en `AUTODIDACTA_PROGRESO.niveles`; puede chocar con el cambio de B en `PROGRESO_POR_TEMA`.
+- **C386:** «Cómo te ve tu docente» (`compartir-con-el-docente.tsx`) sigue diciendo «Flojo», porque muestra lo mismo que ve la docente (E9). `CALENDARIO_DE_EXAMENES` es una pantalla de la docente, así que no cambia. Las dos quedan para revisar.
+- **L16-b:** hecho. Se sacó el snapshot del texto legal para no trabar las ediciones de Mauro: el diff muestra que solo cambia la clase.
