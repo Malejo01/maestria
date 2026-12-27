@@ -7,6 +7,7 @@ import { Boton } from '@/components/sistema/boton'
 import { SelectorDeArchivo } from '@/components/sistema/selector-de-archivo'
 import { pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
+import { fechaCortaAR } from '@/lib/fecha-ar'
 import { importarDeMoodle, type ResultadoDeImportar } from '@/lib/importar-moodle'
 import { CATEGORIA_POR_DEFECTO } from '@/lib/importar-moodle-constantes'
 import { MAXIMO_POR_PEDIDO, paraElBanco, type ItemDeVistaPrevia, type PreguntaParaElBanco } from '@/lib/importar-al-banco'
@@ -38,7 +39,9 @@ export function ImportarDeMoodle() {
   const [resultado, setResultado] = useState<ResultadoDeImportar | null>(null)
   const [archivoElegido, setArchivoElegido] = useState<File | null>(null)
   const [errorDelArchivo, setErrorDelArchivo] = useState<string | null>(null)
-  const [titulo, setTitulo] = useState('')
+  // L17-d · `null`: la docente no lo tocó, y el nombre por defecto sigue a la materia elegida.
+  const [tituloEscrito, setTituloEscrito] = useState<string | null>(null)
+  const [fechaDeLectura, setFechaDeLectura] = useState('')
   const [estado, setEstado] = useState<'nada' | 'leyendo' | 'guardando' | 'listo'>('nada')
   const [error, setError] = useState<string | null>(null)
   const [falloMaterias, setFalloMaterias] = useState(false)
@@ -81,6 +84,10 @@ export function ImportarDeMoodle() {
     }
   }, [destino, paraBanco])
 
+  const materia = materias.find((m) => String(m.id) === materiaId)
+  const porDefecto = recortarTitulo(T.tituloPorDefecto(materia?.nombre ?? null, fechaDeLectura))
+  const titulo = tituloEscrito ?? porDefecto
+
   async function guardarEnBanco() {
     setEstado('guardando')
     setError(null)
@@ -112,7 +119,8 @@ export function ImportarDeMoodle() {
     setResultado(r)
     setVistaBanco(null)
     setParaBanco(paraElBanco(r, ETIQUETA_DE_TIPO))
-    setTitulo(recortarTitulo(T.tituloPorDefecto(r.categoria)))
+    setTituloEscrito(null)
+    setFechaDeLectura(fechaCortaAR(new Date()))
     setEstado('nada')
   }
 
@@ -123,7 +131,6 @@ export function ImportarDeMoodle() {
       setError(T.demasiadas(resultado.preguntas.length, TOPES_DOCENTE.preguntas))
       return
     }
-    const materia = materias.find((m) => String(m.id) === materiaId)
     setEstado('guardando')
     setError(null)
     const tema = resultado.categoria ?? CATEGORIA_POR_DEFECTO
@@ -132,7 +139,7 @@ export function ImportarDeMoodle() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         teacherProgramId: Number(materiaId),
-        title: titulo.trim() || recortarTitulo(T.tituloPorDefecto(resultado.categoria)),
+        title: titulo.trim() || porDefecto,
         subjectName: materia?.nombre ?? '',
         mode: 'practico',
         status: 'saved',
@@ -290,7 +297,7 @@ export function ImportarDeMoodle() {
             >
               <label className="block space-y-1">
                 <span className="cuerpo-s font-semibold text-texto">{T.tituloDelCuestionario}</span>
-                <input autoComplete="off" className={CAMPO} value={titulo} maxLength={120} onChange={(e) => setTitulo(e.target.value)} />
+                <input autoComplete="off" className={CAMPO} value={titulo} maxLength={120} onChange={(e) => setTituloEscrito(e.target.value)} />
               </label>
               <Boton type="submit" disabled={!materiaId || estado === 'guardando'}>
                 {estado === 'guardando' ? T.guardando : T.guardar(resultado.preguntas.length)}
