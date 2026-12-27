@@ -2,7 +2,7 @@
 
 import { avisarCambioDelPlan } from '@/components/docente/use-plan-docente'
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { BuscadorDeAlumnos } from '@/components/docente/buscador-de-alumnos'
 import {
   agruparEnSecciones,
@@ -680,13 +680,55 @@ function Planilla({
 }) {
   const P = T.planilla
   const celda = 'px-3 py-3 align-top'
+  const numero = 'tabular-nums text-texto'
+  // EQC10.6: de esta lista salen el encabezado y las celdas, en el mismo orden. La nota y el tema flojo van junto al nombre.
+  const columnas: { titulo: string; clase?: string; valor: (alumno: (typeof alumnos)[number]) => ReactNode }[] = [
+    {
+      titulo: P.notaDeTareas,
+      clase: numero,
+      valor: (alumno) => (alumno.notaDeTareas != null ? formatearNotaDeTareas(alumno.notaDeTareas) : P.sinDato),
+    },
+    {
+      titulo: P.flojo,
+      valor: (alumno) =>
+        alumno.temaMasFlojo ? <ChipTema tema={temaCorto(alumno.temaMasFlojo)} titulo={alumno.temaMasFlojo} estado="flojo" /> : <span className="text-texto-suave">{P.sinDato}</span>,
+    },
+    {
+      titulo: P.ultima,
+      clase: 'text-texto-suave',
+      valor: (alumno) => (alumno.pendiente ? T.todaviaNoEntro : haceCuanto(alumno.ultimaVez ? new Date(alumno.ultimaVez) : null, ahora)),
+    },
+    {
+      titulo: P.prepara,
+      clase: 'text-texto-suave',
+      valor: (alumno) => {
+        const programa = programaDe(alumno)
+        return (
+          <>
+            {alumno.contexto}
+            {programa && <AvisoDePrograma programa={programa} onSubir={onSubirPrograma} className="mt-1" />}
+            {/* EQC10.6: en el celular alargaba cada fila a cuatro renglones; sigue en la Lista y en la ficha. */}
+            {hayLa051 && !alumno.preparacion && <CargarPreparacion alumno={alumno} className="max-sm:hidden" />}
+          </>
+        )
+      },
+    },
+    { titulo: P.practicas, clase: numero, valor: (alumno) => alumno.practicas ?? 0 },
+    { titulo: P.tareas, clase: numero, valor: (alumno) => alumno.tareasEntregadas },
+    {
+      titulo: P.aciertos,
+      clase: numero,
+      valor: (alumno) =>
+        alumno.calificadas > 0 ? `${alumno.correctas} de ${alumno.calificadas} (${Math.round((alumno.correctas / alumno.calificadas) * 100)} %)` : P.sinDato,
+    },
+  ]
   return (
     <TablaConScroll etiqueta={P.titulo} primeraFija className="rounded-lg border border-borde bg-superficie-tarjeta">
       <table className="cuerpo-s w-full min-w-[720px] border-collapse text-left">
         <caption className="sr-only">{P.titulo}</caption>
         <thead>
           <tr className="border-b border-borde">
-            {[P.alumno, P.prepara, P.ultima, P.practicas, P.tareas, P.notaDeTareas, P.aciertos, P.flojo].map((titulo) => (
+            {[P.alumno, ...columnas.map((c) => c.titulo)].map((titulo) => (
               <th key={titulo} scope="col" className="etiqueta px-3 py-3 uppercase text-texto-suave">
                 {titulo}
               </th>
@@ -709,32 +751,11 @@ function Planilla({
                   alumno.nombre
                 )}
               </th>
-              <td className={cn(celda, 'text-texto-suave')}>
-                {alumno.contexto}
-                {(() => {
-                  const programa = programaDe(alumno)
-                  return programa && <AvisoDePrograma programa={programa} onSubir={onSubirPrograma} className="mt-1" />
-                })()}
-                {hayLa051 && !alumno.preparacion && <CargarPreparacion alumno={alumno} />}
-              </td>
-              <td className={cn(celda, 'text-texto-suave')}>
-                {alumno.pendiente
-                  ? T.todaviaNoEntro
-                  : haceCuanto(alumno.ultimaVez ? new Date(alumno.ultimaVez) : null, ahora)}
-              </td>
-              <td className={cn(celda, 'tabular-nums text-texto')}>{alumno.practicas ?? 0}</td>
-              <td className={cn(celda, 'tabular-nums text-texto')}>{alumno.tareasEntregadas}</td>
-              <td className={cn(celda, 'tabular-nums text-texto')}>
-                {alumno.notaDeTareas != null ? formatearNotaDeTareas(alumno.notaDeTareas) : P.sinDato}
-              </td>
-              <td className={cn(celda, 'tabular-nums text-texto')}>
-                {alumno.calificadas > 0
-                  ? `${alumno.correctas} de ${alumno.calificadas} (${Math.round((alumno.correctas / alumno.calificadas) * 100)} %)`
-                  : P.sinDato}
-              </td>
-              <td className={celda}>
-                {alumno.temaMasFlojo ? <ChipTema tema={temaCorto(alumno.temaMasFlojo)} titulo={alumno.temaMasFlojo} estado="flojo" /> : <span className="text-texto-suave">{P.sinDato}</span>}
-              </td>
+              {columnas.map((columna) => (
+                <td key={columna.titulo} className={cn(celda, columna.clase)}>
+                  {columna.valor(alumno)}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
