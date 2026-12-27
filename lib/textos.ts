@@ -8989,7 +8989,7 @@ export const BANCO_DEL_PROGRAMA = {
     elegidas: (n: number) => contar(n, 'pregunta elegida', 'preguntas elegidas'),
     retirar: (n: number) => `Retirar ${n}`,
     quitar: 'Quitar selección',
-    titulo: (n: number) => `¿Retirar ${contar(n, 'pregunta', 'preguntas')}?`,
+    titulo: (n: number, de: string) => `¿Retirar ${contar(n, 'pregunta', 'preguntas')} de «${de}»?`,
     detalle: 'Dejan de servirse a las alumnas. No se borran: quedan guardadas como retiradas.',
     motivo: 'Motivo',
     motivos: { clave: 'La respuesta correcta está mal', confusa: 'El enunciado es confuso', repetida: 'Está repetida', tema: 'No corresponde al tema', otro: 'Otro' },
