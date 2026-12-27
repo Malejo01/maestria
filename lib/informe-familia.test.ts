@@ -216,3 +216,28 @@ describe('EQB39.3 · tareas y prácticas se cuentan por separado', () => {
     expect(contar([intento({ deTarea: true, asignacionId: 4 }), intento({}), intento({}), intento({ deTarea: true, asignacionId: 5, diagnostico: true })])).toEqual([1, 2])
   })
 })
+
+describe('EQD1.3 · el informe separa por materia si hay más de una', () => {
+  const tema = (tema: string, estado: 'dominado' | 'flojo' | 'sin_datos', materia?: string) => ({ tema, estado, correctas: 3, calificadas: 10, ...(materia ? { materia } : {}) })
+  const armar = (materias: string[], temas: ReturnType<typeof tema>[]) => armarInforme({ nombre: 'Ana Ríos', materias, temas, intentos: [] }, '', new Date('2026-12-27T12:00:00Z'))
+
+  it('dos materias: cada una con sus listas, y el mismo tema no se contradice', () => {
+    const r = armar(['Matemática', 'Física'], [tema('Funciones', 'flojo', 'Física'), tema('Funciones', 'dominado', 'Matemática'), tema('Vectores', 'sin_datos', 'Física')])
+    expect(r.porMateria).toEqual([
+      { materia: 'Matemática', dominados: ['Funciones'], aReforzar: [], enCamino: [] },
+      { materia: 'Física', dominados: [], aReforzar: ['Funciones'], enCamino: ['Vectores'] },
+    ])
+  })
+
+  it('lo que no se sabe de qué materia es va aparte, sin inventarle una', () => {
+    const r = armar(['Matemática', 'Física'], [tema('Funciones', 'flojo', 'Física'), tema('Fracciones', 'flojo')])
+    expect(r.porMateria?.map((m) => [m.materia, m.aReforzar])).toEqual([['Física', ['Funciones']], [null, ['Fracciones']]])
+  })
+
+  it('con una sola (aunque sean dos cursos) el informe es el de siempre', () => {
+    const temas = [tema('Funciones', 'flojo'), tema('Potencias', 'dominado')]
+    const r = armar(['Matemática', 'matematica'], temas)
+    expect(r).not.toHaveProperty('porMateria')
+    expect(r).toMatchObject({ aReforzar: ['Funciones'], dominados: ['Potencias'], enCamino: [] })
+  })
+})

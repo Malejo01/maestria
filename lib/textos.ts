@@ -5193,6 +5193,8 @@ ${link}`,
     dominados: 'Lo que ya domina',
     aReforzar: 'Lo que tiene que reforzar',
     enCamino: 'Lo que está trabajando',
+    /** EQD1.3 · Con varias materias, lo que no se sabe de cuál es. */
+    otrosTemas: 'Otros temas',
     nada: 'Todavía sin datos.',
     proximosPasos: 'Próximos pasos',
     pie: (fecha: string) => `Informe de solo lectura armado con MaestrIA. Este link vale hasta el ${fecha}.`,

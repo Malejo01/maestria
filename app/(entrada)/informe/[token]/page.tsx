@@ -27,7 +27,8 @@ const fecha = (iso: string) => fechaLargaAR(iso)
 
 const fechaDia = fechaLargaDeDiaAR
 
-function Lista({ titulo, temas, clase, maximo }: { titulo: string; temas: string[]; clase: string; maximo?: number }) {
+function Lista({ titulo, temas, clase, maximo, nivel = 2 }: { titulo: string; temas: string[]; clase: string; maximo?: number; nivel?: 2 | 3 }) {
+  const Titulo = nivel === 3 ? 'h3' : 'h2'
   const { visibles, resto } = maximo ? partirTemas(temas, maximo) : { visibles: temas, resto: [] as string[] }
   const chips = (lista: string[]) => (
     <ul role="list" className="flex flex-wrap gap-2">
@@ -40,7 +41,7 @@ function Lista({ titulo, temas, clase, maximo }: { titulo: string; temas: string
   )
   return (
     <section className="space-y-2">
-      <h2 className="cuerpo font-bold text-texto">{titulo}</h2>
+      <Titulo className="cuerpo font-bold text-texto">{titulo}</Titulo>
       {temas.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.nada}</p>
       ) : (
@@ -55,6 +56,16 @@ function Lista({ titulo, temas, clase, maximo }: { titulo: string; temas: string
         </>
       )}
     </section>
+  )
+}
+
+function Listas({ dominados, aReforzar, enCamino, nivel }: { dominados: string[]; aReforzar: string[]; enCamino: string[]; nivel?: 2 | 3 }) {
+  return (
+    <>
+      {enCamino.length > 0 && <Lista nivel={nivel} titulo={T.enCamino} temas={enCamino} clase="border-borde-fuerte text-texto" />}
+      <Lista nivel={nivel} titulo={T.dominados} temas={dominados} clase="border-logrado text-logrado" />
+      <Lista nivel={nivel} titulo={T.aReforzar} temas={aReforzar} clase="border-flojo bg-flojo-fondo text-flojo print:bg-superficie-tarjeta" maximo={5} />
+    </>
   )
 }
 
@@ -112,9 +123,17 @@ export default async function InformePage({ params }: { params: Promise<{ token:
         {informe.practica.ejercicios > 0 && <p className="cuerpo-s text-texto-suave">{T.practicaPropia(informe.practica.ejercicios, informe.practica.mejora)}</p>}
       </section>
 
-      {informe.enCamino.length > 0 && <Lista titulo={T.enCamino} temas={informe.enCamino} clase="border-borde-fuerte text-texto" />}
-      <Lista titulo={T.dominados} temas={informe.dominados} clase="border-logrado text-logrado" />
-      <Lista titulo={T.aReforzar} temas={informe.aReforzar} clase="border-flojo bg-flojo-fondo text-flojo print:bg-superficie-tarjeta" maximo={5} />
+      {/* EQD1.3 · Con más de una materia, cada lista dice de cuál es. */}
+      {informe.porMateria && informe.porMateria.length > 0 ? (
+        informe.porMateria.map((m) => (
+          <section key={m.materia ?? ''} className="space-y-4" data-materia-del-informe>
+            <h2 className="titulo-m text-texto">{m.materia ?? T.otrosTemas}</h2>
+            <Listas {...m} nivel={3} />
+          </section>
+        ))
+      ) : (
+        <Listas {...informe} />
+      )}
 
       <ImprimirInforme />
 
