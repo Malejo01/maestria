@@ -40,7 +40,7 @@ import {
   generarTemaConIA,
   textoDelDesglose,
   MINUTOS_PARA_RESCATAR_UN_LOTE,
-  preguntasDelTema,
+  previasDelTema,
   seleccionarTemas,
   calibracionDelBanco,
   stockDelPrograma,
@@ -221,7 +221,7 @@ async function armarDepsReales(sql: Sql, usuario: string): Promise<DepsDelScript
     },
     stockDeTema: async (programaId, temaClave) => {
       const stock = (await stockDelPrograma(programaId)).find((s) => s.temaClave === temaClave)
-      const previas = (await preguntasDelTema(programaId, temaClave)).map((p) => String(p.pregunta.question ?? '')).filter(Boolean)
+      const previas = await previasDelTema(programaId, temaClave)
       return { activas: stock?.activas ?? 0, previas }
     },
     abrirLote: async (l) => {

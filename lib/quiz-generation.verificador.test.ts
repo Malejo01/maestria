@@ -338,6 +338,8 @@ describe('L13.3-b · descartar antes de pagar el verificador y contar lo que se 
     return { res, descartes, salieron: r.preguntas.map((x) => x.pregunta.question) }
   }
   const noApta = (q: Record<string, unknown>) => motivoDeNoAptaParaElBanco(q)
+  /** La llamada del banco, sin que descarte nada por sus reglas. */
+  const banco = { descartarAntesDeVerificar: () => null }
 
   it('con `descartarAntesDeVerificar`, la no apta no se verifica y se repone', async () => {
     tandas([SESGADA])
@@ -381,7 +383,7 @@ describe('L13.3-b · descartar antes de pagar el verificador y contar lo que se 
     const cuatro = [pregunta(), pregunta(), pregunta(), pregunta()]
     tandas(cuatro)
     const { llamar } = verificadorQue(() => false)
-    const r = await correr(params({ questionCount: 3 }), llamar)
+    const r = await correr(params({ questionCount: 3 }), llamar, banco)
     expect(r.salieron).toHaveLength(3)
     expect(r.descartes).toEqual(['sobrante'])
   })
@@ -390,28 +392,68 @@ describe('L13.3-b · descartar antes de pagar el verificador y contar lo que se 
     const orden = (question: string, items: string[]) => ({ id: question, topic: 't1', topicName: 'Oferta y demanda', type: 'ordering', question, items, explanation: 'Así.' })
     tandas([pregunta(), pregunta(), pregunta(), orden('Ordená los pasos del ciclo.', ['Primero', 'Segundo', 'Tercero']), orden('Ordená las etapas del mercado.', ['Apertura', 'Negociación', 'Cierre'])], [])
     const { llamar } = verificadorQue(() => false)
-    const r = await correr(params({ questionCount: 4, explicitQuestionTypes: ['multiple_choice', 'ordering'] }), llamar)
+    const r = await correr(params({ questionCount: 4, explicitQuestionTypes: ['multiple_choice', 'ordering'] }), llamar, banco)
     expect(r.salieron).toHaveLength(4)
     expect(r.descartes).toEqual(['sobrante'])
   })
 
+  /** Responde «ok» a todo menos a la primera generada, que hace `falla`. */
+  const conUnaQue = (falla: () => Promise<never>): Llamar => async ({ tarea, prompt }) => {
+    if (enunciadoDe(prompt) === 'alfaalfa') return falla()
+    return tarea === 'resolver' ? { objeto: { respuesta: 'B', justificacion: 'x' } } : { objeto: { sostiene: true, motivo: 'x' } }
+  }
+  const colgada = () => new Promise<never>(() => {})
+  const rota = () => Promise.reject(new Error('el modelo falló'))
+  const conPlazoCorto = (llamar: Llamar) => ({ ...banco, verificador: { llamar, soloVerificadas: true, timeoutMs: 20 } })
+
   it('una verificación que no llega a tiempo y no se entrega es «vencida»', async () => {
-    const llamar: Llamar = async ({ tarea, prompt }) => {
-      if (enunciadoDe(prompt) === 'alfaalfa') throw new Error('timeout')
-      return tarea === 'resolver' ? { objeto: { respuesta: 'B', justificacion: 'x' } } : { objeto: { sostiene: true, motivo: 'x' } }
-    }
-    const r = await correr(params(), llamar)
+    const llamar = conUnaQue(colgada)
+    const r = await correr(params(), llamar, conPlazoCorto(llamar))
     expect(r.salieron).toHaveLength(4)
     expect(r.descartes).toEqual(['vencida'])
+  })
+
+  it('un error del modelo no es «vencida»: es «sin-veredicto»', async () => {
+    const r = await correr(params(), conUnaQue(rota), banco)
+    expect(r.salieron).toHaveLength(4)
+    expect(r.descartes).toEqual(['sin-veredicto'])
+  })
+
+  it('con la opción del banco, la original «mal» que se rehace con éxito se cuenta', async () => {
+    const { llamar } = verificadorQue((c) => c === 'alfaalfa')
+    const r = await correr(params(), llamar, banco)
+    expect(r.salieron).toHaveLength(4)
+    expect(r.descartes).toEqual(['clave_dudosa'])
+  })
+
+  it('sin la opción del banco, el observador recibe los mismos motivos que antes: ni sobrante, ni vencida, ni la rehecha', async () => {
+    const casos: [QuizRequestParams, Llamar][] = [
+      [params({ questionCount: 3 }), verificadorQue(() => false).llamar],
+      [params(), conUnaQue(rota)],
+      [params(), verificadorQue((c) => c === 'alfaalfa').llamar],
+    ]
+    for (const [p, llamar] of casos) {
+      contador = 0
+      tandas([pregunta(), pregunta(), pregunta(), pregunta()], [pregunta()])
+      const r = await correr(p, llamar)
+      expect(r.descartes).toEqual([])
+    }
+  })
+
+  it('con la opción del banco, lo descartado antes de verificar va en la lista de «no repitas» del pedido siguiente', async () => {
+    tandas([SESGADA])
+    const { llamar } = contador_(SESGADA, BUENA)
+    await correr(matematica(), llamar, { descartarAntesDeVerificar: noApta })
+    expect(JSON.stringify(generateObject.mock.calls[1][0])).toContain(SESGADA.question)
   })
 
   it('las retenidas que sí se entregan (no salió ninguna otra) no son «vencida»', async () => {
     const llamar: Llamar = async () => {
       throw new Error('timeout')
     }
-    const r = await correr(params(), llamar)
+    const r = await correr(params(), llamar, banco)
     expect(r.salieron).toHaveLength(4)
-    expect(r.descartes.filter((m) => m === 'vencida')).toHaveLength(r.descartes.length)
+    expect(r.descartes.filter((m) => m === 'sin-veredicto')).toHaveLength(r.descartes.length)
     // Lo generado = lo que salió + lo descartado.
     const generadas = generateObject.mock.calls.length
     expect(generadas).toBeGreaterThan(0)

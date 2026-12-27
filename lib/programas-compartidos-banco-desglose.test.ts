@@ -9,6 +9,8 @@ vi.mock('@/lib/verificar-pregunta', () => ({ esVerificable: (q: { type?: string 
 import {
   armarLote,
   casilleroDelMotivo,
+  depsDelLoteDeLaRuta,
+  olvidarLa080,
   desgloseVacio,
   generarTemaConIA,
   nombraUnaLetra,
@@ -138,11 +140,9 @@ describe('L13.3-b: reglas, vencidas y sobrantes', () => {
     for (const texto of [
       'La respuesta correcta es la B.',
       'Por eso la opción C es la que vale.',
-      'Las opciones A y D confunden área con perímetro.',
-      'La alternativa (D) no cumple.',
-      'Se descarta (A) porque es negativa.',
       'La B es la correcta.',
-      'La respuesta es b).',
+      'La opción correcta es A: las demás no cumplen.',
+      'La respuesta correcta es D',
     ]) expect(nombraUnaLetra(texto), texto).toBe(true)
     for (const texto of [
       'A medida que crece x, crece f(x).',
@@ -151,6 +151,17 @@ describe('L13.3-b: reglas, vencidas y sobrantes', () => {
       'La respuesta es a la vez única y positiva.',
       'La respuesta correcta es A ∪ B.',
       'La vitamina C es hidrosoluble.',
+      'Sube el consumo (C) y baja el ahorro.',
+      'Con base por altura sale el área (A).',
+      'Lo dice el inciso a) del artículo 5.',
+      'En la fórmula la letra D representa la demanda.',
+      'La respuesta es A y B',
+      'Respuesta: A mayor temperatura, más presión.',
+      'La opción A o la B sirven igual.',
+      'La respuesta correcta es A ⊂ B.',
+      'La respuesta correcta es A \\cup B.',
+      'La opción B representa el costo.',
+      'La opción A mayor que cero no existe.',
       'La opción correcta es Cuatro.',
       '',
     ]) expect(nombraUnaLetra(texto), texto).toBe(false)
@@ -168,19 +179,30 @@ describe('L13.3-b: reglas, vencidas y sobrantes', () => {
     expect(apta({ ...q, question: '' })).toBe('forma')
   })
 
-  it('una sin veredicto a tiempo es «vencido», no «verificador»', async () => {
+  it('solo el plazo vencido es «vencido»; `despuesDeVerificar` cuenta solo lo que tuvo veredicto', async () => {
     generateQuizMock.mockImplementation(async (_i, _u, observar, extra) => {
-      observar.descarte({}, 'vencida')
-      observar.descarte({}, 'sobrante')
-      extra.verificador.alVeredicto({ pregunta: mc(1), estado: 'sin_verificar', rehecha: false })
-      extra.enVivo.alPregunta({ id: '1', indice: 0, pregunta: mc(1) })
+      const [verificada, mala, sinMirar, vencida] = [mc(1), mc(2), mc(3), mc(4)]
+      extra.verificador.alVeredicto({ pregunta: verificada, estado: 'ok', rehecha: false })
+      extra.verificador.alVeredicto({ pregunta: mala, estado: 'mal', rehecha: false, causa: 'ciego' })
+      extra.verificador.alVeredicto({ pregunta: vencida, estado: 'sin_verificar', rehecha: false, causa: 'vencido' })
+      observar.descarte(verificada, 'sobrante')
+      observar.descarte(mala, 'clave_dudosa')
+      observar.descarte(sinMirar, 'sobrante')
+      observar.descarte(vencida, 'vencida')
+      observar.descarte(mc(9), 'sin-veredicto')
+      // Retenidas que se entregan igual: el banco las tira según la causa.
+      extra.verificador.alVeredicto({ pregunta: mc(5), estado: 'sin_verificar', rehecha: false, causa: 'vencido' })
+      extra.enVivo.alPregunta({ id: '1', indice: 0, pregunta: mc(5) })
+      extra.verificador.alVeredicto({ pregunta: mc(6), estado: 'sin_verificar', rehecha: false, causa: null })
+      extra.enVivo.alPregunta({ id: '2', indice: 1, pregunta: mc(6) })
     })
     const r = await generarTemaConIA({ programa: PROGRAMA, tema: temas[0], cantidad: 5, previas: [], ctx })
-    expect(r.desglose).toEqual({ ...desgloseVacio(), vencido: 2, sobrante: 1 })
-    expect(r.descartadas).toBe(3)
+    expect(r.desglose).toEqual({ ...desgloseVacio(), verificador: 3, vencido: 2, sobrante: 2 })
+    expect(r.descartadas).toBe(7)
+    expect(r.despuesDeVerificar).toBe(2)
   })
 
-  it('armarLote: el desglose suma `descartadas`, y `despuesDeVerificar` es verificador + vencido + sobrante + las que no entraron', async () => {
+  it('armarLote: el desglose suma `descartadas`, y `despuesDeVerificar` suma las del generador y las verificadas que no entraron', async () => {
     const d: DepsDelLote = {
       modeloPara: () => ({ proveedor: 'anthropic', id: 'claude' }),
       stockDeTema: async () => ({ activas: 0, previas: [] }),
@@ -191,6 +213,7 @@ describe('L13.3-b: reglas, vencidas y sobrantes', () => {
         preguntas: [1, 2, 3, 4].map((i) => ({ unidadNombre: 'Límites', temaNombre: 'Tema A', pregunta: mc(i), verificacion: 'ok' as const, modelo: 'g' })),
         descartadas: 10,
         desglose: { ...desgloseVacio(), verificador: 2, vencido: 1, sobrante: 3, reglas: 2, dedup: 2 },
+        despuesDeVerificar: 4,
       }),
       precio: () => 0,
       anotarUso: async () => {},
@@ -200,6 +223,40 @@ describe('L13.3-b: reglas, vencidas y sobrantes', () => {
     expect(r.descartadas).toBe(13)
     expect(totalDelDesglose(r.desglose)).toBe(13)
     expect(r.desglose).toEqual({ ...desgloseVacio(), verificador: 2, vencido: 1, sobrante: 3, reglas: 3, dedup: 2, yaEnElBanco: 1, otros: 1 })
-    expect(r.despuesDeVerificar).toBe(2 + 1 + 3 + 3)
+    // Las 3 que no entraron venían con veredicto «ok».
+    expect(r.despuesDeVerificar).toBe(4 + 3)
+  })
+
+  it('lo que no entró sin verificador de por medio (`no_aplica`) no cuenta como «después de verificar»', async () => {
+    const d: DepsDelLote = {
+      modeloPara: () => ({ proveedor: 'anthropic', id: 'claude' }),
+      stockDeTema: async () => ({ activas: 0, previas: [] }),
+      abrirLote: async () => 1,
+      cerrarLote: async () => {},
+      sumar: async () => ({ nuevas: 0, repetidas: 2, parecidas: 0, noAptas: {} }),
+      generarTema: async () => ({
+        preguntas: [1, 2].map((i) => ({ unidadNombre: 'Límites', temaNombre: 'Tema A', pregunta: mc(i), verificacion: 'no_aplica' as const, modelo: 'g' })),
+        descartadas: 0,
+        desglose: desgloseVacio(),
+      }),
+      precio: () => 0,
+      anotarUso: async () => {},
+      log: () => {},
+    }
+    const r = await armarLote({ programa: PROGRAMA, temas, unidad: 1, maxUsd: 5, usuario: 'x', estimacion: estimarCostoDelBanco({ temas: 1, porTema: 15, costos: COSTOS }) }, d)
+    expect(r.descartadas).toBe(2)
+    expect(r.despuesDeVerificar).toBe(0)
+  })
+
+  it('las previas de un tema traen todas las activas, también las que ya no son aptas', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      if (q.includes('SELECT id, tema_clave')) return [{ id: 1, tema_clave: 'tema a', pregunta: { type: 'multiple_choice', question: 'Vieja no apta 7 · 8' } }]
+      return []
+    })
+    olvidarLa080()
+    const d = depsDelLoteDeLaRuta({ modeloPara: () => ({ proveedor: 'anthropic', id: 'claude' }), generarTema: async () => ({ preguntas: [], descartadas: 0 }) })
+    expect((await d.stockDeTema(7, 'tema a')).previas).toEqual(['Vieja no apta 7 · 8'])
   })
 })

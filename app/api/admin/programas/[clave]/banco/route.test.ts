@@ -130,7 +130,7 @@ describe('POST /api/admin/programas/[clave]/banco (COM2g)', () => {
   it('L13.3 · responde el desglose de lo descartado y cuánto fue después de verificar', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     const desglose = { verificador: 2, vencido: 1, dedup: 1, bw0: 0, tipoNoPedido: 0, reglas: 0, yaEnElBanco: 0, sobrante: 0, otros: 0 }
-    generarTema.mockResolvedValue({ preguntas: [], descartadas: 4, desglose })
+    generarTema.mockResolvedValue({ preguntas: [], descartadas: 4, desglose, despuesDeVerificar: 3 })
     const res = await post({ unidad: 1, estimadoVisto: 1000 })
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ descartadas: 4, desglose, despuesDeVerificar: 3 })
