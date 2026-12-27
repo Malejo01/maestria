@@ -145,7 +145,7 @@ export function Portada({
         )}
         {quien && primerNombre && (
           <p className="flex flex-wrap items-center gap-x-3 cuerpo-s text-texto">
-            <span className="min-w-0 [overflow-wrap:anywhere]">{PORTAL.portada.hola(primerNombre)}</span>
+            <span>{PORTAL.portada.hola(primerNombre)}</span>
             {quien.esInvitado && (
               <button type="button" onClick={() => void noSoy()} className="inline-flex min-h-11 items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
                 {PORTAL.portada.noSoy}

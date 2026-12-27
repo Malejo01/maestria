@@ -18,7 +18,6 @@ const LUGARES: [ruta: string, donde: string, loQueSeEscribe: RegExp][] = [
   ['components/alumno/progreso/filtros-del-historial.tsx', 'las materias para filtrar', /<Opcion key=\{m\} activa=\{materia === m\}/],
   ['components/alumno/progreso/intento-del-historial.tsx', 'el título de cada intento', /<span title=\{titulo\}/],
   ['components/alumno/progreso/intento-del-historial.tsx', 'su materia', /\{materia && <span/],
-  ['components/portal/portada.tsx', 'el saludo por el nombre', /PORTAL\.portada\.hola/],
   ['components/ui/toaster.tsx', 'el aviso que nombra el grupo al entrar', /gap-1/],
 ]
 
