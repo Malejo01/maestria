@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronDown, MessageSquareWarning } from 'lucide-react'
 import { LaTeXRenderer } from '@/components/latex-renderer'
@@ -34,10 +34,10 @@ export function ReportesDelGrupo({
   // AG · Plegado a una línea: el aviso avisa, el detalle se abre si hace falta.
   const [abierto, setAbierto] = useState(false)
 
-  // EQC13.2 · «Ya la revisé»: cuál se está marcando, cuál falló, cuántos se marcaron y adónde va el foco.
+  // EQC13.2 · «Ya la revisé»: cuál se está marcando, cuál falló, lo último que pasó y adónde va el foco.
   const [ocupado, setOcupado] = useState<number | null>(null)
   const [fallo, setFallo] = useState<number | null>(null)
-  const [marcados, setMarcados] = useState(0)
+  const [hecho, setHecho] = useState<{ vez: number; yaNoEstaba: boolean } | null>(null)
   const enfocar = useRef<number | 'fin' | null>(null)
   const botones = useRef(new Map<number, HTMLButtonElement>())
   const fin = useRef<HTMLParagraphElement>(null)
@@ -56,12 +56,14 @@ export function ReportesDelGrupo({
     setFallo(null)
     const respuesta = await pedirJson(`/api/teacher/grupos/${grupoId}/reportes/${id}`, { method: 'PATCH' })
     setOcupado(null)
-    if ('error' in respuesta) return setFallo(id)
+    // Con 404 no hay nada que reintentar: sale igual, sin decir que se marcó.
+    const yaNoEstaba = 'error' in respuesta && respuesta.noEncontrado === true
+    if ('error' in respuesta && !yaNoEstaba) return setFallo(id)
     const indice = reportes.findIndex((r) => r.id === id)
     const quedan = reportes.filter((r) => r.id !== id)
     enfocar.current = quedan.length === 0 ? 'fin' : quedan[Math.min(indice, quedan.length - 1)].id
     setReportes(quedan)
-    setMarcados((n) => n + 1)
+    setHecho((antes) => ({ vez: (antes?.vez ?? 0) + 1, yaNoEstaba }))
   }
 
   useEffect(() => {
@@ -74,23 +76,24 @@ export function ReportesDelGrupo({
     }
   }, [grupoId])
 
-  if (reportes.length === 0 && marcados === 0) return null
-
-  // Cada marca cambia el texto (con un espacio de ancho cero), para que se anuncie también la segunda.
-  const anuncio = marcados === 0 ? null : T.revisado + '\u200B'.repeat(marcados % 2)
-
-  if (reportes.length === 0) {
-    return (
-      <div>
-        <Anuncio texto={anuncio} />
-        <p ref={fin} tabIndex={-1} className="nota text-texto-suave">{T.sinPendientes}</p>
-      </div>
-    )
-  }
-
+  // Cada vez cambia el texto (con un espacio de ancho cero), para que se anuncie también la segunda.
+  const anuncio = hecho ? (hecho.yaNoEstaba ? T.yaNoEsta : T.revisado) + '\u200B'.repeat(hecho.vez % 2) : null
   const titulo = particular ? T.tituloParticular(reportes.length) : vocabulario(T.titulo(reportes.length))
 
-  return (
+  // LS118: la región que anuncia queda siempre en el mismo lugar del árbol, haya lista, último mensaje o nada.
+  const conRegion = (contenido: ReactNode) => (
+    <>
+      <Anuncio texto={anuncio} />
+      {hecho?.yaNoEstaba && <p aria-hidden="true" className="nota text-texto-suave">{T.yaNoEsta}</p>}
+      {contenido}
+    </>
+  )
+
+  if (reportes.length === 0) {
+    return conRegion(hecho && <p ref={fin} tabIndex={-1} className="nota text-texto-suave">{T.sinPendientes}</p>)
+  }
+
+  return conRegion(
     <section
       aria-label={titulo}
       className="flex flex-col gap-3 rounded-lg border border-flojo bg-flojo-fondo px-4 py-1"
@@ -108,7 +111,6 @@ export function ReportesDelGrupo({
           <ChevronDown aria-hidden="true" className={cn('size-5 shrink-0 text-texto transition-transform', abierto && 'rotate-180')} strokeWidth={TRAZO_ICONO} />
         </button>
       </h2>
-      <Anuncio texto={anuncio} />
       <ul role="list" id={`reportes-del-grupo-${grupoId}`} className={cn('flex flex-col gap-3 pb-3', !abierto && 'hidden')}>
         {reportes.map((r) => {
           const numero = numeroDePregunta(r.dondeQuedo.preguntaIndice)
@@ -149,6 +151,6 @@ export function ReportesDelGrupo({
           )
         })}
       </ul>
-    </section>
+    </section>,
   )
 }

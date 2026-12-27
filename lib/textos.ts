@@ -2314,7 +2314,7 @@ export const REPORTES_DEL_GRUPO = {
   yaLaRevise: 'Ya la revisé',
   reintentar: 'Reintentar',
   noSePudo: 'No pudimos marcarlo. Probá de nuevo.',
-  yaNoEsta: 'Ese reporte ya no está. Recargá la página.',
+  yaNoEsta: 'Ese reporte ya no está.',
   revisado: 'Listo, lo marcaste como revisado.',
   sinPendientes: 'No quedan reportes para revisar.',
 } as const
