@@ -261,3 +261,23 @@ describe('EQD5.1 (1) · ya estaba corregida con otra cosa', () => {
     await waitFor(() => expect(container.querySelector('[data-ensayo="1"]')).toBeNull())
   })
 })
+
+describe('EQD6.1 · se abre con la tarea pedida', () => {
+  const de = (id: number, tareaId: number) => ({ ...ensayo(id), grupoId: 1, tareaId, tarea: `Tarea ${tareaId}`, alumno: `Alumna ${id}` }) as EnsayoParaCorregir
+  const combo = () => screen.getByRole('combobox', { name: ENSAYO.correcciones.filtro.tarea }) as HTMLSelectElement
+
+  it('arranca filtrada y se puede volver a «Todas»', () => {
+    render(<Correcciones inicial={[de(1, 5), de(2, 6)]} tareaInicial="6" />)
+    expect(combo().value).toBe('6')
+    const escondida = () => screen.getByText('Alumna 1').closest('[data-pregunta]')!.hasAttribute('hidden')
+    expect(escondida()).toBe(true)
+    fireEvent.change(combo(), { target: { value: '' } })
+    expect(escondida()).toBe(false)
+  })
+
+  it('una tarea ajena o que ya no está cae en «Todas»', () => {
+    render(<Correcciones inicial={[de(1, 5), de(2, 6)]} tareaInicial="999" />)
+    expect(combo().value).toBe('')
+    expect(screen.getByText('Alumna 1').closest('[data-pregunta]')!.hasAttribute('hidden')).toBe(false)
+  })
+})

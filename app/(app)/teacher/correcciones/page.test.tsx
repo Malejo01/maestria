@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({ ensayos: vi.fn(async () => ({ disponible: true, en
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'doc' }) }))
 vi.mock('@/lib/correcciones-server', () => ({ ensayosParaCorregir: m.ensayos }))
 vi.mock('@/lib/cortas-revisadas-server', () => ({ cortasParaRevisar: m.cortas }))
-vi.mock('@/components/docente/correcciones', () => ({ Correcciones: () => <div>lista-de-largas</div> }))
+vi.mock('@/components/docente/correcciones', () => ({ Correcciones: ({ tareaInicial }: { tareaInicial?: string }) => <div>lista-de-largas{tareaInicial ? ` tarea-${tareaInicial}` : ''}</div> }))
 vi.mock('@/components/docente/cortas-para-revisar', () => ({ CortasParaRevisar: ({ disponible }: { disponible?: boolean }) => <div>lista-de-cortas{disponible === false && ' sin-lectura'}</div> }))
 vi.mock('@/components/docente/filtro-de-revision', () => ({ FiltroDeRevision: ({ hayAlgo }: { hayAlgo: boolean }) => <div>{hayAlgo ? 'hay-algo' : 'nada'}</div> }))
 vi.mock('@/components/docente/preguntas-erradas', () => ({ PreguntasErradas: () => null }))
@@ -75,5 +75,20 @@ describe('EQB38.2 · si falla la lectura de las cortas y no hay largas', () => {
     const html = renderToStaticMarkup(await CorreccionesPage({ searchParams: Promise.resolve({ alumno: 'nadia', tarea: '77' }) }))
     expect(html).not.toContain('lista-de-cortas')
     expect(html).toContain('nada')
+  })
+})
+
+describe('EQD6.1 · con ?tarea= sola', () => {
+  const pintar = async (searchParams: Record<string, string>) => renderToStaticMarkup(await CorreccionesPage({ searchParams: Promise.resolve(searchParams) }))
+
+  it('la lista arranca en esa tarea, sin filtrar la consulta', async () => {
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [{ intentoId: 1 }] as never })
+    expect(await pintar({ tarea: '77' })).toContain('lista-de-largas tarea-77')
+    expect(m.ensayos).toHaveBeenLastCalledWith('doc', null)
+  })
+
+  it('algo que no es un id se ignora', async () => {
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [{ intentoId: 1 }] as never })
+    expect(await pintar({ tarea: 'x' })).not.toContain(' tarea-')
   })
 })

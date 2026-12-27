@@ -62,8 +62,10 @@ export interface AlumnoEnTarea {
 export function estadoDeAlumno(a: Pick<AlumnoEnTarea, 'intentos' | 'estado'>): 'hecha' | 'empezo' | 'sin_empezar' {
   return a.estado ?? (a.intentos > 0 ? 'hecha' : 'sin_empezar')
 }
-export function textoDeEstado(a: AlumnoEnTarea, disponible = true, cerrada = false): string {
+export function textoDeEstado(a: AlumnoEnTarea, disponible = true, cerrada = false, aunEntrega = false): string {
   const e = estadoDeAlumno(a)
+  // Un diagnóstico recién cerrado todavía recibe a quien lo estaba haciendo (sin «En vivo» no se sabe quién: no se afirma).
+  if (aunEntrega && (e === 'empezo' || !disponible)) cerrada = false
   // EQD6.1 · Cerrada, quien no entregó ya no está «sin empezar»: la misma cuenta que «Quién falta» (EQC8.2).
   if (cerrada && a.intentos === 0 && !a.entroDespues) return e === 'empezo' ? T.estado.noEntregoEmpezada : T.estado.noEntrego
   if (!disponible) return e === 'hecha' ? T.estado.hecha : T.estado.noSeSabe
@@ -94,19 +96,20 @@ function PorCorregir({ alumno, tareaId }: { alumno: AlumnoEnTarea; tareaId: numb
 function ResumenDeCerrada({ tareaId, resumen, erradas }: { tareaId: number; resumen: ReturnType<typeof resumenDeTarea>; erradas: { erradas: number; repaso: string | null } | null }) {
   const R = T.resumenCerrada
   const { entregaron, faltan, porCorregir, unico } = resumen
+  const muyErradas = erradas?.erradas ?? 0
+  if (entregaron + faltan === 0 && porCorregir === 0 && muyErradas === 0) return null
   const enlace = 'inline-flex min-h-11 items-center font-semibold text-accion underline hover:text-accion-hover'
   return (
     <ul role="list" aria-label={R.titulo} className="cuerpo-s flex flex-col gap-1 rounded-md border border-borde bg-superficie-suave px-3 py-2 text-texto" data-resumen-de-cerrada="">
       {entregaron + faltan > 0 && (
         <li className="py-1 font-semibold">
           {PAGINA_DEL_GRUPO.tareas.entregaronDe(entregaron, entregaron + faltan)}
-          {faltan > 0 && ` · ${R.noEntregaron(faltan)}`}
         </li>
       )}
       {porCorregir > 0 && (
         <li className="flex flex-wrap items-center gap-x-3">
           <span>{NOTA_PARCIAL.porCorregir(porCorregir)}</span>
-          <Link href={unico ? urlDeRevisionDelAlumno(unico, tareaId) : '/teacher/correcciones'} className={enlace}>
+          <Link href={unico ? urlDeRevisionDelAlumno(unico, tareaId) : `/teacher/correcciones?tarea=${tareaId}`} className={enlace}>
             {R.corregir(porCorregir)}
           </Link>
         </li>
@@ -155,6 +158,7 @@ export function PlanillaDeTarea({
   titulo,
   mensaje,
   cerrada = false,
+  aunEntrega = false,
   abreEl,
   materiaId = null,
   particular = false,
@@ -191,6 +195,8 @@ export function PlanillaDeTarea({
   mensaje?: DatosDelRecordatorio
   /** AO7 · Cerrada o vencida: no se ofrece «Recordarle» a quien no la hizo. */
   cerrada?: boolean
+  /** EQD6.1 · Diagnóstico recién cerrado: quien lo empezó todavía puede entregarlo (`puedeEntregarDiagnostico`). */
+  aunEntrega?: boolean
   /** EQB14.1 · Tarea programada: la fecha en que abre («25/12»). Sin abrir no hay a quién recordarle ni quién falte. */
   abreEl?: string
 }) {
@@ -208,8 +214,10 @@ export function PlanillaDeTarea({
     const sinNota: EstadoDePlanilla = !esDiagnostico
       ? estado
       : { ...estado, ...(estado.orden === 'mejor' || estado.orden === 'promedio' ? { orden: 'alumno', dir: 'asc' } : {}), ...(estado.filtro === 'debajo' ? { filtro: 'todos' } : {}) }
-    return abreEl ? { ...sinNota, filtro: 'todos', busqueda: '' } : sinNota
-  }, [estado, abreEl, esDiagnostico])
+    if (abreEl) return { ...sinNota, filtro: 'todos', busqueda: '' }
+    // EQD6.1 · Cerrada no está el chip «Sin empezar»: guardado en la URL, no esconde filas.
+    return cerrada && sinNota.filtro === 'sinEmpezar' ? { ...sinNota, filtro: 'todos' } : sinNota
+  }, [estado, abreEl, esDiagnostico, cerrada])
 
   const [vuelta, setVuelta] = useState(0)
   const [erradas, setErradas] = useState<{ erradas: number; repaso: string | null } | null>(null)
@@ -288,7 +296,7 @@ export function PlanillaDeTarea({
         faltaCorregir(alumno) ? FALTA_CORREGIR : notaCsv(alumno.mejor),
         notaCsv(alumno.promedio),
         alumno.ultimo ? formatDateTime(alumno.ultimo) : '',
-        textoDeEstado(alumno, estadoDisponible, cerrada),
+        textoDeEstado(alumno, estadoDisponible, cerrada, aunEntrega),
         ]),
         ...(conPendientes ? [alumno.porCorregir ? String(alumno.porCorregir) : esDiagnostico && faltaCorregir(alumno) ? FALTA_CORREGIR : ''] : []),
         ...(conPromedioParcial ? [alumno.porCorregirDelPromedio ? String(alumno.porCorregirDelPromedio) : ''] : []),
@@ -382,10 +390,10 @@ export function PlanillaDeTarea({
           </a>
           {/* EQB9.2 · Sin `max-h`: scrollea la página, no un recuadro dentro de ella (con 24-30 alumnos el scroll interno competía con el de la página). */}
           <TablaConScroll etiqueta={T.tabla(titulo)} className="rounded-md border border-borde">
-            {/* EQB2.2 · Desde `lg` es tabla; por debajo, cada alumno es una tarjeta (nombre, estado y nota a la vista; las etiquetas salen de `data-etiqueta`). */}
-            <table className={cn(C.tabla, 'lg:min-w-[520px] max-lg:block max-lg:min-w-0')} data-planilla-de-tarea-tabla="" role="table">
+            {/* EQB2.2 · Desde `xl` es tabla; por debajo, cada alumno es una tarjeta (nombre, estado y nota a la vista; las etiquetas salen de `data-etiqueta`). */}
+            <table className={cn(C.tabla, 'xl:min-w-[520px] print:min-w-[520px] not-print:max-xl:block not-print:max-xl:min-w-0')} data-planilla-de-tarea-tabla="" role="table">
               <caption className="sr-only">{T.titulo(titulo)}</caption>
-              <thead className="max-lg:hidden" role="rowgroup">
+              <thead className="not-print:max-xl:hidden" role="rowgroup">
                 <tr role="row">
                   <EncabezadoOrdenable columna="alumno" etiqueta={T.alumno} estado={filtrado} onCambiar={cambiar} className={C.esquina} />
                   <th scope="col" role="columnheader" className={cn(C.encabezado, 'nota px-3 py-2 text-left font-semibold uppercase tracking-wider text-texto-suave')}>{T.estado.columna}</th>
@@ -395,7 +403,7 @@ export function PlanillaDeTarea({
                   {!abreEl && <th scope="col" role="columnheader" className={cn(C.encabezado, 'sr-only')}>{T.accionesColumna}</th>}
                 </tr>
               </thead>
-              <tbody role="rowgroup" className="max-lg:flex max-lg:flex-col max-lg:gap-2 max-lg:p-2">
+              <tbody role="rowgroup" className="not-print:max-xl:flex not-print:max-xl:flex-col not-print:max-xl:gap-2 not-print:max-xl:p-2">
                 {visibles.length === 0 && (
                   <tr role="row">
                     <td role="cell" colSpan={esDiagnostico ? 5 : 6} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
@@ -404,8 +412,8 @@ export function PlanillaDeTarea({
                   </tr>
                 )}
                 {visibles.map(({ alumno }) => (
-                  <tr key={alumno.memberId} role="row" className="lg:h-14 max-lg:relative max-lg:grid max-lg:grid-cols-[auto_1fr] max-lg:gap-x-3 max-lg:rounded-md max-lg:border max-lg:border-borde max-lg:bg-superficie-tarjeta max-lg:p-3" data-fila-de-alumno="">
-                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, !abreEl && 'pr-14', 'text-left font-medium text-texto lg:min-w-[14rem] lg:pr-3 max-lg:static max-lg:z-auto max-lg:bg-transparent max-lg:col-span-2 max-lg:border-b-0 max-lg:p-0')}>
+                  <tr key={alumno.memberId} role="row" className="xl:h-14 print:h-14 not-print:max-xl:relative not-print:max-xl:grid not-print:max-xl:grid-cols-[auto_1fr] not-print:max-xl:gap-x-3 not-print:max-xl:rounded-md not-print:max-xl:border not-print:max-xl:border-borde not-print:max-xl:bg-superficie-tarjeta not-print:max-xl:p-3" data-fila-de-alumno="">
+                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, !abreEl && 'pr-14', 'text-left font-medium text-texto xl:min-w-[14rem] print:min-w-[14rem] xl:pr-3 print:pr-3 not-print:max-xl:static not-print:max-xl:z-auto not-print:max-xl:bg-transparent not-print:max-xl:col-span-2 not-print:max-xl:border-b-0 not-print:max-xl:p-0')}>
                       <span className="flex items-center gap-1.5">
                         {alumno.intentos > 0 ? (
                           // CE5 · Quien entregó: su nombre abre sus respuestas en esta tarea.
@@ -419,7 +427,7 @@ export function PlanillaDeTarea({
                       </span>
                       {alumno.entroDespues && <span className="nota block font-normal text-texto-suave">{PAGINA_DEL_GRUPO.tareas.entroDespues}</span>}
                     </th>
-                    <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo> {textoDeEstado(alumno, estadoDisponible, cerrada)}
+                    <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo> {textoDeEstado(alumno, estadoDisponible, cerrada, aunEntrega)}
                       {/* EQC15.2 · Sin columna de nota, lo que falta corregir va acá. */}
                       {esDiagnostico && <span className="block"><PorCorregir alumno={alumno} tareaId={tareaId} /></span>}
                     </td>
@@ -431,16 +439,16 @@ export function PlanillaDeTarea({
                       </td>
                     )}
                     <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-texto-suave', CELDA_DE_TARJETA)}><Rotulo>{T.ultima}</Rotulo> {formatDateTime(alumno.ultimo)}</td>
-                    {/* EQB9.2 · Desde `lg` las acciones son la última columna, a la derecha y en una línea; por debajo de `lg` el menú «…» queda arriba a la derecha de la tarjeta y «Contarle cómo le fue» al pie de ella. */}
+                    {/* EQB9.2 · Desde `xl` las acciones son la última columna, a la derecha y en una línea; por debajo de `xl` el menú «…» queda arriba a la derecha de la tarjeta y «Contarle cómo le fue» al pie de ella. */}
                     {!abreEl && (
-                      <td role="cell" className={cn(C.celda, 'lg:whitespace-nowrap lg:text-right max-lg:col-span-2 max-lg:block max-lg:border-b-0 max-lg:px-0 max-lg:pb-0 max-lg:pt-1')} data-acciones-de-la-fila="">
-                        <span className="inline-flex items-center justify-end gap-2 max-lg:flex max-lg:flex-col max-lg:items-start max-lg:gap-0">
+                      <td role="cell" className={cn(C.celda, 'xl:whitespace-nowrap print:whitespace-nowrap xl:text-right print:text-right not-print:max-xl:col-span-2 not-print:max-xl:block not-print:max-xl:border-b-0 not-print:max-xl:px-0 not-print:max-xl:pb-0 not-print:max-xl:pt-1')} data-acciones-de-la-fila="">
+                        <span className="inline-flex items-center justify-end gap-2 not-print:max-xl:flex not-print:max-xl:flex-col not-print:max-xl:items-start not-print:max-xl:gap-0">
                           {mensaje && (
                             <span className="block font-normal">
                               {alumno.intentos === 0 ? (
                                 sinRecordar ? null : (
-                                  // Por debajo de `lg` «Recordarle» y «Copiar el mensaje» van en el menú «…» de la fila.
-                                  <span className="max-lg:hidden lg:[&>span]:flex-nowrap" data-recordarle-en-fila>
+                                  // Por debajo de `xl` «Recordarle» y «Copiar el mensaje» van en el menú «…» de la fila.
+                                  <span className="not-print:max-xl:hidden xl:[&>span]:flex-nowrap print:[&>span]:flex-nowrap" data-recordarle-en-fila>
                                     {/* EQB14.1 · «Copiar el mensaje» como ícono: con los dos textos la fila se apilaba y medía el doble. */}
                                     <BotonWhatsApp compacto copiarAria={W.de(W.copiar, alumno.nombre)} etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
                                   </span>

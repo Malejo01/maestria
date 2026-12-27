@@ -30,7 +30,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const resultado = await masErradasDeLaTarea(teacher.id, classroomId, tareaId)
     if (!resultado) return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
 
-    return NextResponse.json({ preguntas: resultado.preguntas, repaso: resultado.repaso })
+    return NextResponse.json({ preguntas: resultado.preguntas, porLaMitad: resultado.porLaMitad, repaso: resultado.repaso })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]/preguntas', operation: 'GET' })
     return NextResponse.json({ error: ERRORES_API.noPudimosLeerLaTareaProba }, { status: 500 })

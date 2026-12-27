@@ -2,6 +2,7 @@
 
 import { fechaCortaAR } from '@/lib/fecha-ar'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA, assignmentState, estaCerrada } from '@/lib/classrooms'
+import { puedeEntregarDiagnostico } from '@/lib/diagnostico-alumnos'
 import type { TeacherQuiz } from '@/lib/types'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { tareaDeLaUrl } from '@/lib/quien-hizo'
@@ -62,6 +63,9 @@ const ID_PLANILLA = 'planilla-de-la-tarea-abierta'
 function mensajeLegible(error: string, propio: string): string {
   return !error.trim() || /^HTTP \d{3}$/.test(error.trim()) || error === ERRORES.generico ? propio : error
 }
+
+/** EQD6.1 · Un diagnóstico cerrado hace poco todavía recibe la entrega de quien lo estaba haciendo. */
+const aunEntrega = (tarea: TareaDelInforme, ahora: number) => tarea.tipo === 'diagnostico' && puedeEntregarDiagnostico('vencida', tarea.dueAt, new Date(ahora), 0, null)
 
 /**
  * M3: la pestaña Tareas. Lo mandado al grupo, con su estado y cuántos lo
@@ -520,6 +524,7 @@ export function TareasDelGrupo({
             particular={particular}
             vocabulario={v}
             cerrada={estaCerrada(tareaAbierta, ahora)}
+            aunEntrega={aunEntrega(tareaAbierta, ahora)}
             abreEl={abreEl(tareaAbierta, ahora)}
             codigo={codigoParaElLink}
             tituloH2={huecoDeQuienHizo !== undefined}
@@ -627,6 +632,7 @@ export function TareasDelGrupo({
                       particular={particular}
                       vocabulario={v}
                       cerrada={estaCerrada(tarea, ahora)}
+                      aunEntrega={aunEntrega(tarea, ahora)}
                       abreEl={abreEl(tarea, ahora)}
                       codigo={codigoParaElLink}
                       recordatorioDelLink={recordatorioDe(tarea)}

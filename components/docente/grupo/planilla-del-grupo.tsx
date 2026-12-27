@@ -146,10 +146,10 @@ export interface OtroGrupo {
   member_count: number
 }
 
-/** EQD6.1 · Hasta `lg` cada alumno es una tarjeta, como en «Quién hizo»: la misma tabla, sin repetir controles. */
-const FILA_DE_TARJETA = 'max-lg:grid max-lg:grid-cols-[auto_1fr] max-lg:gap-x-3 max-lg:rounded-md max-lg:border max-lg:border-borde max-lg:bg-superficie-tarjeta max-lg:p-3'
-const NOMBRE_DE_TARJETA = 'max-lg:static max-lg:z-auto max-lg:col-span-2 max-lg:border-b-0 max-lg:bg-transparent max-lg:p-0'
-const BLOQUE_DE_TARJETA = 'max-lg:col-span-2 max-lg:block max-lg:border-b-0 max-lg:px-0'
+/** EQD6.1 · Hasta `xl` cada alumno es una tarjeta, como en «Quién hizo»: la misma tabla, sin repetir controles. */
+const FILA_DE_TARJETA = 'not-print:max-xl:grid not-print:max-xl:grid-cols-[auto_1fr] not-print:max-xl:gap-x-3 not-print:max-xl:rounded-md not-print:max-xl:border not-print:max-xl:border-borde not-print:max-xl:bg-superficie-tarjeta not-print:max-xl:p-3'
+const NOMBRE_DE_TARJETA = 'not-print:max-xl:static not-print:max-xl:z-auto not-print:max-xl:col-span-2 not-print:max-xl:border-b-0 not-print:max-xl:bg-transparent not-print:max-xl:p-0'
+const BLOQUE_DE_TARJETA = 'not-print:max-xl:col-span-2 not-print:max-xl:block not-print:max-xl:border-b-0 not-print:max-xl:px-0'
 
 /** Una fila de la planilla: lo que ordena y filtra lib/planilla-grupo.ts, más el alumno. */
 type FilaDelGrupo = FilaDePlanilla & { alumno: AlumnoDelInforme; invitacionId?: number }
@@ -385,10 +385,10 @@ export function PlanillaDelGrupo({
               { columna: 'actividad', etiqueta: T.ultimaActividad },
             ]}
           />
-          <TablaConScroll etiqueta={T.titulo} className={cn(C.contenedor, 'overscroll-x-contain max-lg:max-h-none')}>
-            <table className={cn(C.tabla, 'max-lg:block max-lg:min-w-0')} role="table">
+          <TablaConScroll etiqueta={T.titulo} className={cn(C.contenedor, 'overscroll-x-contain not-print:max-xl:max-h-none')}>
+            <table className={cn(C.tabla, 'not-print:max-xl:block not-print:max-xl:min-w-0')} role="table">
               <caption className="sr-only">{T.titulo}</caption>
-              <thead className="max-lg:hidden" role="rowgroup">
+              <thead className="not-print:max-xl:hidden" role="rowgroup">
                 <tr role="row">
                   <EncabezadoOrdenable columna="alumno" etiqueta={T.alumno} estado={estado} onCambiar={cambiar} className={C.esquina} />
                   <EncabezadoOrdenable columna="resueltos" etiqueta={T.resueltos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
@@ -402,7 +402,7 @@ export function PlanillaDelGrupo({
                   </th>
                 </tr>
               </thead>
-              <tbody role="rowgroup" className="max-lg:flex max-lg:flex-col max-lg:gap-2 max-lg:p-2">
+              <tbody role="rowgroup" className="not-print:max-xl:flex not-print:max-xl:flex-col not-print:max-xl:gap-2 not-print:max-xl:p-2">
                 {visibles.length === 0 && (
                   <tr role="row">
                     <td role="cell" colSpan={8} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
@@ -504,7 +504,7 @@ export function PlanillaDelGrupo({
                       <Rotulo>{T.ultimaActividad}</Rotulo>
                       <div>{formatDateTime(alumno.lastAttemptAt)}</div>
                     </td>
-                    <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-right max-lg:text-left', BLOQUE_DE_TARJETA)}>
+                    <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-right not-print:max-xl:text-left', BLOQUE_DE_TARJETA)}>
                       {/* AG2: de la lista del grupo a la ficha; la miga de la ficha vuelve acá. */}
                       {alumno.userId && (
                         <Link

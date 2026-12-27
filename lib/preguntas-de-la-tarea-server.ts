@@ -1,7 +1,7 @@
 import { sql } from '@/lib/db'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
-import { armarMasErradas, sinLaPreguntaCortada, type CuestionarioDeLaTarea, type PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
+import { armarMasErradas, cuantasPorLaMitad, sinLaPreguntaCortada, type CuestionarioDeLaTarea, type PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
 
 /**
  * CL3 · Tope de respuestas que se leen de una tarea (alumnos × preguntas del primer intento): 20.000 cubre, por
@@ -19,6 +19,8 @@ type Fila = Record<string, unknown>
  */
 export interface MasErradasDeLaTarea {
   preguntas: PreguntaMasErrada[]
+  /** EQD6.1 · Cuántas erró la mitad o más, contadas antes de recortar la lista. */
+  porLaMitad: number
   /** CM3 · La materia del cuestionario de la tarea si es de la docente; `null` si no hay con qué armar un repaso. */
   repaso: { materiaId: number } | null
 }
@@ -65,6 +67,8 @@ export async function masErradasDeLaTarea(teacherId: string, classroomId: number
     LIMIT ${TOPE_DE_RESPUESTAS}
   `) as Fila[]
 
-  const preguntas = armarMasErradas(sinLaPreguntaCortada(filas, TOPE_DE_RESPUESTAS).filter((f) => typeof f.user_id === 'string' && visibleParaAlumno(destinatario, f.user_id)), cuestionario)
-  return { preguntas, repaso: cuestionario ? { materiaId: cuestionario.materiaId } : null }
+  const leidas = sinLaPreguntaCortada(filas, TOPE_DE_RESPUESTAS).filter((f) => typeof f.user_id === 'string' && visibleParaAlumno(destinatario, f.user_id))
+  const preguntas = armarMasErradas(leidas, cuestionario)
+  // Sin lista (muy pocos alumnos) tampoco hay cuenta.
+  return { preguntas, porLaMitad: preguntas.length === 0 ? 0 : cuantasPorLaMitad(leidas), repaso: cuestionario ? { materiaId: cuestionario.materiaId } : null }
 }

@@ -1,4 +1,5 @@
 import { partirFormulas } from '@/lib/partir-formulas'
+import { erradasPorLaMitad } from '@/lib/resumen-de-tarea'
 import { formatAttemptAnswerText } from '@/components/alumno/progreso/texto-de-respuesta'
 import { normalizeQuestionText } from '@/lib/question-dedup'
 import { esTipoMoodle } from '@/lib/tipos-moodle'
@@ -193,11 +194,8 @@ function claveDe(f: Fila): string {
   return `idx:${numero(f.question_index) ?? Number(f.question_index) ?? 0}`
 }
 
-/**
- * `filas`: una por alumno y pregunta del PRIMER intento de cada alumno que la tarea alcanza, con `user_id` (solo para contar,
- * no sale), `is_correct` y lo de la pregunta. Con menos de `MINIMO_DE_ALUMNOS` alumnos distintos, vacío.
- */
-export function armarMasErradas(filas: readonly Fila[], cuestionario?: CuestionarioDeLaTarea | null): PreguntaMasErrada[] {
+/** Las preguntas con al menos un error, de la más errada a la menos, sin recortar. */
+function erradasEnOrden(filas: readonly Fila[]) {
   const alumnos = new Set<string>()
   const porPregunta = new Map<string, { fila: Fila; indice: number; erraron: number; de: number; elegidas: Map<string, { texto: string; veces: number }> }>()
   for (const f of filas) {
@@ -219,9 +217,20 @@ export function armarMasErradas(filas: readonly Fila[], cuestionario?: Cuestiona
     porPregunta.set(clave, actual)
   }
   if (alumnos.size < MINIMO_DE_ALUMNOS) return []
-  return [...porPregunta.values()]
-    .filter((p) => p.erraron > 0)
-    .sort((a, b) => b.erraron - a.erraron || a.indice - b.indice)
+  return [...porPregunta.values()].filter((p) => p.erraron > 0).sort((a, b) => b.erraron - a.erraron || a.indice - b.indice)
+}
+
+/** EQD6.1 · Cuántas erró la mitad o más, contando todas y no solo las de la lista. */
+export function cuantasPorLaMitad(filas: readonly Fila[]): number {
+  return erradasPorLaMitad(erradasEnOrden(filas))
+}
+
+/**
+ * `filas`: una por alumno y pregunta del PRIMER intento de cada alumno que la tarea alcanza, con `user_id` (solo para contar,
+ * no sale), `is_correct` y lo de la pregunta. Con menos de `MINIMO_DE_ALUMNOS` alumnos distintos, vacío.
+ */
+export function armarMasErradas(filas: readonly Fila[], cuestionario?: CuestionarioDeLaTarea | null): PreguntaMasErrada[] {
+  return erradasEnOrden(filas)
     .slice(0, TOPE_DE_MAS_ERRADAS)
     .map((p) => {
       const completa = typeof p.fila.question_text === 'string' ? p.fila.question_text : ''

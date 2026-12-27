@@ -39,18 +39,20 @@ export function PreguntasDeLaTarea({
 }) {
   const [preguntas, setPreguntas] = useState<PreguntaMasErrada[] | null>(null)
   const [repaso, setRepaso] = useState<{ materiaId: number } | null>(null)
+  const [porLaMitad, setPorLaMitad] = useState<number | null>(null)
   const [error, setError] = useState(false)
   const [intento, setIntento] = useState(0)
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ preguntas?: PreguntaMasErrada[]; repaso?: { materiaId?: number } | null }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/preguntas`).then((respuesta) => {
+    void pedirJson<{ preguntas?: PreguntaMasErrada[]; porLaMitad?: number; repaso?: { materiaId?: number } | null }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/preguntas`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) {
         // Una sesión vencida ya la avisa la franja global.
         setError(errorParaMostrar(respuesta) !== null)
       } else {
         setError(false)
+        setPorLaMitad(typeof respuesta.data.porLaMitad === 'number' ? respuesta.data.porLaMitad : null)
         setPreguntas(Array.isArray(respuesta.data.preguntas) ? respuesta.data.preguntas : [])
         const materiaId = respuesta.data.repaso?.materiaId
         setRepaso(typeof materiaId === 'number' && Number.isInteger(materiaId) && materiaId > 0 ? { materiaId } : null)
@@ -71,7 +73,7 @@ export function PreguntasDeLaTarea({
     repaso && conClave.length > 0
       ? `${urlDeArmarConClaves(repaso.materiaId, conClave.map((p) => p.clave), conClave.flatMap((p) => (p.tema ? [p.tema] : [])), 'repaso')}&grupo=${grupoId}`
       : null
-  const erradas = preguntas ? erradasPorLaMitad(preguntas) : null
+  const erradas = preguntas ? (porLaMitad ?? erradasPorLaMitad(preguntas)) : null
 
   useEffect(() => {
     if (erradas !== null) alCargar?.({ erradas, repaso: urlDelRepaso })

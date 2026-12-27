@@ -36,7 +36,7 @@ export function AccionesDeFila({
   tareaId: number
   materiaId: number | null
   entrego: boolean
-  /** EQB2.2 · El mensaje de «Recordarle»: por debajo de `lg` los botones salen de la fila y van acá, en el menú. */
+  /** EQB2.2 · El mensaje de «Recordarle»: por debajo de `xl` los botones salen de la fila y van acá, en el menú. */
   recordatorio?: string
 }) {
   const ancha = usePantallaAncha()
@@ -50,7 +50,7 @@ export function AccionesDeFila({
     }
   }
   return (
-    <span className="absolute right-1 top-1 lg:static lg:ml-auto print:hidden" data-acciones-de-fila>
+    <span className="absolute right-1 top-1 xl:static xl:ml-auto print:hidden" data-acciones-de-fila>
       <DropdownMenu modal={false} onOpenChange={(abre) => abre && setCopiado('nada')}>
         <DropdownMenuTrigger asChild>
           <Boton variante="icono" aria-label={T.masAcciones(nombre)}>
@@ -80,14 +80,14 @@ export function AccionesDeFila({
           </DropdownMenuItem>
           {recordatorio && !ancha && (
             <>
-              <DropdownMenuItem asChild className={`${ITEM} lg:hidden`}>
+              <DropdownMenuItem asChild className={`${ITEM} xl:hidden`}>
                 <EnlaceExterno href={linkDeWhatsAppA(recordatorio, null)} conIcono={false} destino="WhatsApp" data-recordarle-del-menu>
                   <MessageCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                   {W.recordarle}
                 </EnlaceExterno>
               </DropdownMenuItem>
               <DropdownMenuItem
-                className={`${ITEM} lg:hidden`}
+                className={`${ITEM} xl:hidden`}
                 onSelect={(e) => {
                   e.preventDefault()
                   void copiar()

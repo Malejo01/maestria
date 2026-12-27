@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clavesValidas } from './banco-a-tarea'
-import { armarMasErradas, claveDeRepaso, LARGO_DE_CONSIGNA, recortarConsigna, sinLaPreguntaCortada, TOPE_DE_MAS_ERRADAS } from './preguntas-de-la-tarea'
+import { armarMasErradas, cuantasPorLaMitad, claveDeRepaso, LARGO_DE_CONSIGNA, recortarConsigna, sinLaPreguntaCortada, TOPE_DE_MAS_ERRADAS } from './preguntas-de-la-tarea'
 
 const fila = (user: string, idx: number, ok: boolean | null, extra: Record<string, unknown> = {}) => ({
   user_id: user,
@@ -91,6 +91,15 @@ describe('EQD6.1 · el recorte no parte una fórmula', () => {
   it('las fórmulas que entran quedan como estaban, y el dinero sigue siendo texto', () => {
     expect(recortarConsigna('Si $x=2$, ¿cuánto es?', 40)).toBe('Si $x=2$, ¿cuánto es?')
     expect(recortarConsigna('Cuesta $500 el kilo de pan', 12)).toBe('Cuesta $500…')
+  })
+})
+
+describe('EQD6.1 · cuántas se erraron mucho', () => {
+  it('cuenta todas, no solo las que entran en la lista', () => {
+    const filas = Array.from({ length: TOPE_DE_MAS_ERRADAS + 3 }, (_, i) => [fila('a', i, false), fila('b', i, true)]).flat()
+    expect(armarMasErradas(filas)).toHaveLength(TOPE_DE_MAS_ERRADAS)
+    expect(cuantasPorLaMitad(filas)).toBe(TOPE_DE_MAS_ERRADAS + 3)
+    expect(cuantasPorLaMitad(filas.filter((f) => f.user_id === 'a'))).toBe(0)
   })
 })
 

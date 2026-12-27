@@ -2700,7 +2700,6 @@ export const PAGINA_DEL_GRUPO = {
       /** EQD6.1 · El resumen de arriba en una tarea cerrada. */
       resumenCerrada: {
         titulo: 'Cómo terminó la tarea',
-        noEntregaron: (n: number) => (n === 1 ? '1 no entregó' : `${n} no entregaron`),
         corregir: (n: number) => (n === 1 ? 'Corregirla' : 'Corregirlas'),
         erradas: (n: number) => (n === 1 ? '1 pregunta la erró la mitad o más' : `${n} preguntas las erró la mitad o más`),
         repaso: 'Armar un repaso',

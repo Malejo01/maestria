@@ -210,17 +210,17 @@ describe('EQD6.1 · en la tableta, tarjetas como en el celular', () => {
   it('hasta lg cada alumno es una tarjeta, con sus rótulos y el orden en un selector, sin controles repetidos', () => {
     dibujar()
     const tabla = document.querySelector('table')!
-    expect(tabla.className).toContain('max-lg:block')
-    expect(tabla.querySelector('thead')!.className).toContain('max-lg:hidden')
+    expect(tabla.className).toContain('not-print:max-xl:block')
+    expect(tabla.querySelector('thead')!.className).toContain('not-print:max-xl:hidden')
     const fila = tabla.querySelector('tbody tr')!
-    expect(fila.className).toContain('max-lg:grid')
+    expect(fila.className).toContain('not-print:max-xl:grid')
     expect(fila.getAttribute('role')).toBe('row')
     const T = PAGINA_DEL_GRUPO.planilla
     for (const [i, rotulo] of [T.resueltos, T.promedio, T.mejor, T.practica, T.temasFlojos, T.ultimaActividad].entries()) {
       expect(fila.querySelectorAll('td')[i].textContent).toContain(rotulo)
     }
     const orden = screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor })
-    expect(orden.parentElement!.className).toContain('lg:hidden')
+    expect(orden.parentElement!.className).toContain('xl:hidden')
     expect(screen.getAllByRole('button', { name: /^Ver todo lo de|Quitar/ }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: T.quitar('Ana Pérez') })).toHaveLength(1)
     fireEvent.change(orden, { target: { value: 'promedio|desc' } })

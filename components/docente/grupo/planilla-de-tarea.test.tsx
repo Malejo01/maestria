@@ -9,14 +9,16 @@ import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   usePathname: () => '/teacher/grupos/1',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(consulta),
 }))
+let consulta = ''
 let buscandoPedido = false
 let soloSiHayPedido: boolean | undefined
 vi.mock('./en-vivo', () => ({ EnVivo: (p: { buscandoAlumno?: boolean; soloSiHayAlguien?: boolean }) => { soloSiHayPedido = p.soloSiHayAlguien; buscandoPedido = Boolean(p.buscandoAlumno); return <span data-en-vivo-doble="" /> } }))
 
 afterEach(() => {
   buscandoPedido = false
+  consulta = ''
   cleanup()
   vi.unstubAllGlobals()
 })
@@ -129,8 +131,8 @@ describe('PlanillaDeTarea · CI4 · menú «…» por fila', () => {
     const boton = await screen.findByRole('button', { name: 'Más acciones para Ana' })
     const celda = boton.closest('tr')?.querySelector('th')
     expect(celda?.className).toContain('pr-14')
-    expect(celda?.className).toContain('lg:pr-3')
-    expect(celda?.closest('table')?.className).toContain('lg:min-w-[520px]')
+    expect(celda?.className).toContain('xl:pr-3')
+    expect(celda?.closest('table')?.className).toContain('xl:min-w-[520px]')
     expect(boton.className).toContain('size-11')
   })
 })
@@ -187,27 +189,27 @@ describe('PlanillaDeTarea · EQB2.2 · tarjetas por debajo de sm', () => {
     render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" mensaje={{ tarea: 'T', hasta: null, link: 'https://x/aula/ABC' }} />)
     await screen.findByRole('button', { name: 'Más acciones para Ana' })
     const tabla = document.querySelector('[data-planilla-de-tarea-tabla]')!
-    expect(tabla.className).toContain('max-lg:block')
+    expect(tabla.className).toContain('not-print:max-xl:block')
     expect(tabla.className).not.toMatch(/(^|\s)min-w-\[520px\]/)
     const fila = document.querySelector('[data-fila-de-alumno]')!
-    expect(fila.className).toContain('max-lg:rounded-md')
+    expect(fila.className).toContain('not-print:max-xl:rounded-md')
     expect(fila.getAttribute('role')).toBe('row')
     expect(fila.querySelector('td')!.textContent).toContain(PAGINA_DEL_GRUPO.tareas.planilla.estado.columna)
     expect(fila.querySelectorAll('td')[1].textContent).toContain(PAGINA_DEL_GRUPO.tareas.planilla.intentos)
-    expect(document.querySelector('thead')!.className).toContain('max-lg:hidden')
-    expect(screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor }).parentElement!.className).toContain('lg:hidden')
-    expect(document.querySelector('[data-recordarle-en-fila]')!.className).toContain('max-lg:hidden')
+    expect(document.querySelector('thead')!.className).toContain('not-print:max-xl:hidden')
+    expect(screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor }).parentElement!.className).toContain('xl:hidden')
+    expect(document.querySelector('[data-recordarle-en-fila]')!.className).toContain('not-print:max-xl:hidden')
     // EQB9.2 · Las acciones son la última celda; la fila mide h-14 desde `sm` y la región no tiene tope de alto.
     const celdas = fila.querySelectorAll('td')
     const ultima = celdas[celdas.length - 1]
     expect(ultima.hasAttribute('data-acciones-de-la-fila')).toBe(true)
-    expect(ultima.className).toContain('lg:whitespace-nowrap')
-    expect(ultima.className).toContain('lg:text-right')
+    expect(ultima.className).toContain('xl:whitespace-nowrap')
+    expect(ultima.className).toContain('xl:text-right')
     expect(ultima.querySelector('[data-acciones-de-fila]')).toBeTruthy()
     expect(ultima.querySelector('[data-recordarle-en-fila]')).toBeTruthy()
     expect(fila.querySelector('th')!.querySelector('[data-acciones-de-fila]')).toBeNull()
-    expect(fila.className).toContain('lg:h-14')
-    expect(fila.querySelector('th')!.className).toContain('lg:min-w-[14rem]')
+    expect(fila.className).toContain('xl:h-14')
+    expect(fila.querySelector('th')!.className).toContain('xl:min-w-[14rem]')
     expect(document.querySelector('[data-desplazable]')!.className).not.toMatch(/max-h/)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Más acciones para Ana' }))
     expect(screen.getByRole('menuitem', { name: /^Recordarle/ })).toBeTruthy()
@@ -325,15 +327,15 @@ describe('PlanillaDeTarea · EQB14.1', () => {
   it('N1 · por debajo de sm el nombre no se apila sobre el «…» de la fila', async () => {
     await dibujar()
     const celda = document.querySelector('[data-fila-de-alumno] th')!
-    expect(celda.className).toContain('max-lg:z-auto')
-    expect(celda.className).toContain('max-lg:bg-transparent')
-    expect(celda.className).toContain('max-lg:static')
+    expect(celda.className).toContain('not-print:max-xl:z-auto')
+    expect(celda.className).toContain('not-print:max-xl:bg-transparent')
+    expect(celda.className).toContain('not-print:max-xl:static')
   })
 
   it('N6 · desde sm «Recordarle» y «Copiar el mensaje» van en una línea, con «Copiar» como ícono de 44 px', async () => {
     await dibujar()
     const enFila = document.querySelector('[data-recordarle-en-fila]')!
-    expect(enFila.className).toContain('lg:[&>span]:flex-nowrap')
+    expect(enFila.className).toContain('xl:[&>span]:flex-nowrap')
     const copiar = screen.getByRole('button', { name: MENSAJES_WHATSAPP.botones.de(MENSAJES_WHATSAPP.botones.copiar, 'Ana') })
     expect(copiar.className).toContain('size-11')
     expect(copiar.textContent).toBe('')
@@ -565,7 +567,8 @@ describe('EQD6.1 · una tarea cerrada', () => {
     render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" cerrada />)
     const resumen = await screen.findByRole('list', { name: R.titulo })
     expect(resumen.textContent).toContain(PAGINA_DEL_GRUPO.tareas.entregaronDe(1, 2))
-    expect(resumen.textContent).toContain(R.noEntregaron(1))
+    // Los que faltan se dicen una sola vez, en «Quién falta».
+    expect(resumen.textContent).not.toContain('no entreg')
     expect(resumen.textContent).toContain(NOTA_PARCIAL.porCorregir(1))
     expect(screen.getByRole('link', { name: R.corregir(1) }).getAttribute('href')).toBe('/teacher/correcciones?alumno=u1&tarea=5')
     expect(await screen.findByText(R.erradas(1))).toBeTruthy()
@@ -600,7 +603,68 @@ describe('EQD6.1 · una tarea cerrada', () => {
     responderTarea()
     render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
     await screen.findByRole('button', { name: 'Más acciones para Bruno' })
-    expect(document.querySelector('[data-acciones-de-fila]')!.className).toContain('lg:static')
+    expect(document.querySelector('[data-acciones-de-fila]')!.className).toContain('xl:static')
     expect(document.querySelector('[data-acciones-de-fila]')!.className).not.toMatch(/(^|\s)sm:static/)
+  })
+})
+
+describe('EQD6.1 (revisión)', () => {
+  const R = PAGINA_DEL_GRUPO.tareas.planilla.resumenCerrada
+  const E = PAGINA_DEL_GRUPO.tareas.planilla.estado
+  const uno = { memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 0, mejor: null, promedio: null, ultimo: null }
+  const responder = (alumnos: unknown[], extra: Record<string, unknown> = {}) =>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      new Response(JSON.stringify(String(url).includes('/preguntas') ? { preguntas: [], repaso: null, porLaMitad: 0, ...extra } : { tarea: { id: 5, titulo: 'T', materia: 'M' }, alumnos }), { status: 200 })))
+  const estadoDe = () => document.querySelector('[data-fila-de-alumno] [data-estado-de-alumno]')!.textContent
+
+  it('cerrada con «Sin empezar» guardado en la URL: se ve y se baja todo', async () => {
+    responder([{ ...uno, estado: 'sin_empezar' }, { ...uno, memberId: 2, userId: 'u2', nombre: 'Bruno', intentos: 1, mejor: 8, estado: 'hecha' }])
+    consulta = 't-filtro=sinEmpezar'
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" cerrada />)
+    await screen.findByRole('button', { name: 'Más acciones para Bruno' })
+    expect(document.querySelectorAll('[data-fila-de-alumno]')).toHaveLength(2)
+  })
+
+  it('diagnóstico recién cerrado: a quien lo empezó todavía no se le dice «No entregó»', async () => {
+    responder([{ ...uno, estado: 'empezo', respondidas: 2, total: 5 }])
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" cerrada esDiagnostico aunEntrega />)
+    await screen.findByRole('button', { name: 'Más acciones para Ana' })
+    expect(estadoDe()).toContain(E.empezo(2, 5))
+    expect(estadoDe()).not.toContain('No entregó')
+  })
+
+  it('pasado el margen, sí', async () => {
+    responder([{ ...uno, estado: 'empezo' }])
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" cerrada esDiagnostico />)
+    await screen.findByRole('button', { name: 'Más acciones para Ana' })
+    expect(estadoDe()).toContain(E.noEntregoEmpezada)
+  })
+
+  it('«Corregirlas» de varios alumnos abre Correcciones en esa tarea', async () => {
+    responder([{ ...uno, intentos: 1, porCorregir: 1, estado: 'hecha' }, { ...uno, memberId: 2, userId: 'u2', nombre: 'Bruno', intentos: 1, porCorregir: 1, estado: 'hecha' }])
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" cerrada />)
+    expect((await screen.findByRole('link', { name: R.corregir(2) })).getAttribute('href')).toBe('/teacher/correcciones?tarea=5')
+  })
+
+  it('las muy erradas salen de la cuenta del servidor, no de la lista cortada', async () => {
+    responder([{ ...uno, intentos: 1, estado: 'hecha' }], { porLaMitad: 8, preguntas: [{ indice: 0, consigna: 'x', tema: null, erraron: 3, de: 4, correcta: 'y' }] })
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" cerrada />)
+    expect(await screen.findByText(R.erradas(8))).toBeTruthy()
+  })
+
+  it('sin ningún dato no queda el recuadro', async () => {
+    responder([{ ...uno, entroDespues: true, estado: 'sin_empezar' }])
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" cerrada />)
+    await screen.findByRole('button', { name: 'Más acciones para Ana' })
+    expect(document.querySelector('[data-resumen-de-cerrada]')).toBeNull()
+  })
+
+  it('en papel sale la tabla: las tarjetas no valen al imprimir y «Ordenar por» no se imprime', async () => {
+    responder([uno, { ...uno, memberId: 2, userId: 'u2', nombre: 'Bruno' }])
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
+    await screen.findByRole('button', { name: 'Más acciones para Ana' })
+    expect(screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor }).parentElement!.className).toContain('print:hidden')
+    const clases = [...document.querySelectorAll('[data-planilla-de-tarea-tabla], [data-planilla-de-tarea-tabla] *')].flatMap((e) => (e.getAttribute('class') ?? '').split(' '))
+    expect(clases.filter((c) => c.startsWith('max-xl:'))).toEqual([])
   })
 })

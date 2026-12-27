@@ -46,8 +46,8 @@ describe('AccionesDeFila · CI4', () => {
     expect(clases).toContain('absolute')
     expect(clases).toContain('right-1')
     expect(clases).toContain('top-1')
-    expect(clases).toContain('lg:static')
-    expect(clases).toContain('lg:ml-auto')
+    expect(clases).toContain('xl:static')
+    expect(clases).toContain('xl:ml-auto')
     expect(boton.className).toContain('size-11')
   })
 
@@ -57,9 +57,9 @@ describe('AccionesDeFila · CI4', () => {
     await usuario.click(screen.getByRole('button', { name: 'Más acciones para Carla Gómez' }))
     const recordar = screen.getByRole('menuitem', { name: /^Recordarle/ })
     expect(recordar.getAttribute('href')).toContain('wa.me')
-    expect(recordar.className).toContain('lg:hidden')
+    expect(recordar.className).toContain('xl:hidden')
     const copiar = screen.getByRole('menuitem', { name: 'Copiar el mensaje' })
-    expect(copiar.className).toContain('lg:hidden')
+    expect(copiar.className).toContain('xl:hidden')
     expect(recordar.className).toContain('min-h-11')
   })
 
