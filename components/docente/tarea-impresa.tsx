@@ -1,5 +1,6 @@
 'use client'
 
+import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
 import Link from 'next/link'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { LaTeXRenderer } from '@/components/latex-renderer'
@@ -15,7 +16,9 @@ import { TAREA_IMPRESA as T } from '@/lib/textos'
  * preguntas con el número de la app) y, en otra página, la clave. Una sola
  * versión. `@media print` saca la interfaz; el navegador lo guarda en PDF.
  */
-export function TareaImpresa({ titulo, materia, preguntas, modalidad }: { titulo: string; materia: string; preguntas: PreguntaDelExamen[]; modalidad?: Modalidad | null }) {
+export function TareaImpresa({ titulo: tituloGuardado, materia, preguntas, modalidad }: { titulo: string; materia: string; preguntas: PreguntaDelExamen[]; modalidad?: Modalidad | null }) {
+  // EQD4.1: la hoja la lee el alumno.
+  const titulo = sinMarcaDeVersion(tituloGuardado)
   return (
     <div className="mx-auto max-w-[760px] px-4 py-6 print:max-w-none print:p-0" data-tarea-impresa>
       <div className="mb-6 flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">

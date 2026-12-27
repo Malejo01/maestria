@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  */
 const { sqlMock, datos } = vi.hoisted(() => ({
   sqlMock: vi.fn(),
-  datos: { tipo: 'tarea' as string | null, usados: 0, maxIntentos: null as number | null, cerrada: false },
+  datos: { titulo: 'Tarea', tipo: 'tarea' as string | null, usados: 0, maxIntentos: null as number | null, cerrada: false },
 }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => ({ id: 'alu', isGuest: false }) }))

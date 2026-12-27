@@ -72,6 +72,14 @@ describe('AM8 · las aulas del alumno, leídas en el servidor', () => {
   })
 })
 
+describe('EQD4.1 · el original que quedó marcado y se volvió a mandar', () => {
+  it('en Mis tareas va sin «(versión anterior)»', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([aula] as never).mockResolvedValueOnce([tarea({ title: 'Fracciones (versión anterior)' })] as never)
+    const r = await aulasDelAlumno(alumno)
+    expect((r.classrooms[0] as { assignments: { title: string }[] }).assignments[0].title).toBe('Fracciones')
+  })
+})
+
 describe('EQB36.1 · intentos sin nada calificado', () => {
   it('no cuentan para la mejor nota y la tarea queda marcada', async () => {
     vi.mocked(sql)

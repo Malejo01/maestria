@@ -1,3 +1,4 @@
+import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
 import { sql } from '@/lib/db'
 import type { Viewer } from '@/lib/auth-session'
 import { assignmentState } from '@/lib/classrooms'
@@ -116,7 +117,8 @@ export async function aulasDelAlumno(viewer: Viewer) {
         return {
           id: Number(assignment.id),
           teacherQuizId: Number(assignment.teacher_quiz_id),
-          title: String(assignment.title),
+          // EQD4.1: el original marcado se puede volver a mandar.
+          title: sinMarcaDeVersion(String(assignment.title)),
           mode: assignment.mode,
           questionCount: Number(assignment.question_count),
           createdAt: assignment.created_at,
