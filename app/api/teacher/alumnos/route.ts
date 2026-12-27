@@ -6,6 +6,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { leerMateriasDelDocente, leerMisAlumnos } from '@/lib/alumnos-docente-server'
 import { leerModalidad } from '@/lib/modalidad-server'
 import { conParticularSegunModalidad } from '@/lib/modalidad'
+import { inicioDelDocente } from '@/lib/navegacion-del-docente-server'
 import { revisarCurso, validarAlta } from '@/lib/agregar-alumno'
 import { crearMateriaPendiente } from '@/lib/materia-pendiente-server'
 import { insertarInvitacion, mismoNombreEnElCurso, tieneLa051 } from '@/lib/preparacion-server'
@@ -31,13 +32,13 @@ export async function GET() {
   if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   try {
-    const [datos, modalidad, cursos] = await Promise.all([leerMisAlumnos(teacher.id), leerModalidad(teacher.id), cursosAbiertosDelDocente(teacher.id)])
-    // LS4: «particular» se lee con la misma regla que «Esta semana» y el cupo (por modalidad).
+    const [datos, modalidad, cursos, inicio] = await Promise.all([leerMisAlumnos(teacher.id), leerModalidad(teacher.id), cursosAbiertosDelDocente(teacher.id), inicioDelDocente()])
+    // LS4: «particular» se lee con la misma regla que «Esta semana» (modalidad y, EQD5.1, perfil de inicio).
     return NextResponse.json({
       ...datos,
       // EQB28.1: la particular no elige curso.
       cursos: modalidad === 'particular' ? [] : cursos,
-      alumnos: datos.alumnos.map((a) => (a.pertenencias ? { ...a, pertenencias: conParticularSegunModalidad(a.pertenencias, modalidad) } : a)),
+      alumnos: datos.alumnos.map((a) => (a.pertenencias ? { ...a, pertenencias: conParticularSegunModalidad(a.pertenencias, modalidad, inicio) } : a)),
     })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'GET' })

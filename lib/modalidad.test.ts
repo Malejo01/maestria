@@ -65,7 +65,7 @@ describe('LS4 · una sola regla de quién es particular', () => {
     expect(esPertenenciaParticular({ particular: true }, 'curso')).toBe(true)
     const filas = [{ grupoId: 1, particular: false }, { grupoId: 2, particular: true }]
     expect(conParticularSegunModalidad(filas, 'particular').map((f) => f.particular)).toEqual([true, true])
-    // EQD5.1: para quien trabaja con cursos, a quien sumó o importó está en su curso (como en «Esta semana», EQB27.3).
+    // EQD5.1: para quien trabaja SÓLO con cursos, a quien sumó o importó está en su curso (como en «Esta semana», EQB27.3).
     expect(conParticularSegunModalidad(filas, 'curso').map((f) => f.particular)).toEqual([false, false])
     expect(conParticularSegunModalidad(filas, null)).toEqual(filas)
     expect(filas.map((f) => f.particular)).toEqual([false, true])
@@ -79,6 +79,24 @@ describe('LS4 · una sola regla de quién es particular', () => {
       const alineado = { ...alumno, pertenencias: conParticularSegunModalidad(alumno.pertenencias, m) }
       expect(esParticular(alineado)).toBe(esSoloParticular(alumno, m))
     }
+  })
+  it.each([
+    ['sólo particulares', 'particular', null, [true, true]],
+    ['particulares, mirando «las dos»', 'particular', 'ambos', [true, true]],
+    ['sólo cursos, sin preferencia', 'curso', null, [false, false]],
+    ['sólo cursos', 'curso', 'cursos', [false, false]],
+    ['las dos: conserva «Particulares»', 'curso', 'ambos', [false, true]],
+    ['modalidad curso con el inicio en alumnos: también', 'curso', 'alumnos', [false, true]],
+    ['sin dato de modalidad', null, null, [false, true]],
+    ['sin dato de modalidad, mirando cursos', null, 'cursos', [false, true]],
+  ] as const)('EQD5.1: %s', async (_caso, modalidad, inicio, esperado) => {
+    const { conParticularSegunModalidad } = await import('./modalidad')
+    const { esSoloParticular } = await import('./esta-semana')
+    const filas = [{ grupoId: 1, particular: false }, { grupoId: 2, particular: true }]
+    expect(conParticularSegunModalidad(filas, modalidad, inicio).map((f) => f.particular)).toEqual(esperado)
+    // «Esta semana» dice lo mismo que la lista y el buscador, alumno por alumno.
+    expect(filas.map((f) => esSoloParticular({ pertenencias: [f] }, modalidad, inicio))).toEqual(esperado)
+    expect(esSoloParticular({ pendiente: { invitacionId: 1 }, pertenencias: [filas[1]] }, modalidad, inicio)).toBe(esperado[1])
   })
   it('EQD5.1: en curso, el importado que todavía no entró va en la sección de su curso', async () => {
     const { agruparEnSecciones, etiquetasDe } = await import('./buscar-alumno')
