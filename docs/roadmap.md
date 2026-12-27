@@ -84,6 +84,9 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - **EQC10** ([tanda](tandas/tanda-eqc10-2026-12-26.md)): un Word armado a propósito no cuelga la lectura del programa (`mammoth` 1.13.1: **correr `npm install`**), un programa en `.doc` ya no pierde texto sin avisar (los que se subieron antes pueden estar incompletos), «Mandarle una tarea» con nombres largos, y la planilla de «Mis alumnos» en el celular;
      - **EQC11** ([tanda](tandas/tanda-eqc11-2026-12-26.md)): si una entrega hecha sin conexión se rechaza al volver, el alumno se entera.
      - **EQC12** ([tanda](tandas/tanda-eqc12-2026-12-26.md)): la docente cambia la fecha de una tarea ya mandada, y la tarea corregida no queda dos veces con el mismo nombre; el alumno se entera de que cambió.
+     - **EQC13** ([tanda](tandas/tanda-eqc13-2026-12-26.md)): «Ya la revisé» en los reportes del grupo, con aviso a quien reportó; corregir una clave avisa que lo ya rendido no cambia.
+     - **EQC14** ([tanda](tandas/tanda-eqc14-2026-12-26.md)): «Mis tareas» baja 484 KB de JavaScript en vez de 552; topes para leer un PDF; los tests ya no esperan tiempos fijos.
+     - **EQC15** ([tanda](tandas/tanda-eqc15-2026-12-27.md)): pendientes anotados de las tandas anteriores.
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
    - **COM:**
