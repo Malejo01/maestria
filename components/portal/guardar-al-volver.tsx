@@ -1,11 +1,11 @@
 'use client'
 
 import { useId, useState, useSyncExternalStore } from 'react'
-import { signIn } from 'next-auth/react'
 import { rutaDeVuelta } from '@/components/autodidacta/guardar-progreso'
 import { Boton } from '@/components/sistema/boton'
+import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { guardarRolElegido } from '@/lib/rol-elegido'
-import { PORTAL_VUELTA as T } from '@/lib/textos'
+import { INGRESO, PORTAL, PORTAL_VUELTA as T } from '@/lib/textos'
 
 const clave = (slug: string) => `portal-guardar-cerrado:${slug}`
 const sinSuscripcion = () => () => {}
@@ -35,6 +35,7 @@ export function GuardarAlVolver({ slug }: { slug: string }) {
   const idTitulo = useId()
   const cerradoAntes = useSyncExternalStore(sinSuscripcion, () => estaCerrado(slug), () => false)
   const [cerrado, setCerrado] = useState(false)
+  const google = useEntrarConGoogle(rutaDeVuelta(`/i/${slug}`), () => guardarRolElegido('alumno'))
   if (cerrado || cerradoAntes) return null
 
   function cerrar() {
@@ -57,18 +58,14 @@ export function GuardarAlVolver({ slug }: { slug: string }) {
       </h2>
       <p className="cuerpo-s text-texto">{T.detalle}</p>
       <div className="flex flex-wrap gap-2">
-        <Boton
-          onClick={() => {
-            guardarRolElegido('alumno')
-            void signIn('google', { callbackUrl: rutaDeVuelta(`/i/${slug}`) })
-          }}
-        >
-          {T.boton}
+        <Boton disabled={google.abriendo} onClick={google.entrar}>
+          {google.abriendo ? INGRESO.abriendoGoogle : T.boton}
         </Boton>
         <Boton variante="terciario" onClick={cerrar}>
           {T.cerrar}
         </Boton>
       </div>
+      {google.sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
     </section>
   )
 }

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GuardarAlVolver, olvidarElCierre } from './guardar-al-volver'
 import { PORTAL_VUELTA as T } from '@/lib/textos'
 
 const signIn = vi.fn()
-vi.mock('next-auth/react', () => ({ signIn: (...a: unknown[]) => signIn(...a) }))
+vi.mock('next-auth/react', () => ({ signIn: (...a: unknown[]) => signIn(...a), getProviders: async () => ({ google: {} }) }))
 
 beforeEach(() => {
   signIn.mockClear()
@@ -24,7 +24,7 @@ describe('GuardarAlVolver', () => {
     expect(screen.getByRole('heading', { level: 2, name: T.titulo })).toBeTruthy()
     expect(screen.getByText(T.detalle)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: T.boton }))
-    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/instituto-demo' })
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/instituto-demo' }))
     expect(localStorage.length).toBe(1) // el rol elegido
   })
 

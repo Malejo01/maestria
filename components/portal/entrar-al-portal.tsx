@@ -1,15 +1,40 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
-import { signIn } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { mensajeDeFalla } from '@/lib/falla-de-red'
-import { PORTAL } from '@/lib/textos'
+import { INGRESO, PORTAL } from '@/lib/textos'
 
 /** El enlace discreto de «Ya tengo cuenta» (el aspecto del de las pantallas de entrada; no se importa de ahí porque ese archivo trae su h1). */
 const CLASE_ENLACE = 'inline-flex min-h-11 items-center justify-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover disabled:text-texto-suave'
+
+/** L19-b · La vuelta de Google: la portada en el mismo paso. Solo viajan `carrera` y `anio`. */
+function vueltaAlPaso(slug: string): string {
+  const actual = new URLSearchParams(window.location.search)
+  const paso = new URLSearchParams()
+  for (const clave of ['carrera', 'anio']) {
+    const valor = actual.get(clave)
+    if (valor) paso.set(clave, valor)
+  }
+  const resto = paso.toString()
+  return `/i/${slug}${resto ? `?${resto}` : ''}`
+}
+
+/** Vive dentro del diálogo: al cerrarlo se desmonta y el aviso sin red no queda para la materia siguiente. */
+function YaTengoCuenta({ slug, ocupado }: { slug: string; ocupado: boolean }) {
+  const { entrar, abriendo, sinRed } = useEntrarConGoogle(vueltaAlPaso(slug))
+  return (
+    <>
+      <button type="button" className={CLASE_ENLACE} disabled={ocupado || abriendo} onClick={entrar}>
+        {abriendo ? INGRESO.abriendoGoogle : PORTAL.portada.yaTengoCuenta}
+      </button>
+      {sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
+    </>
+  )
+}
 
 /**
  * BV4 · «¿Cómo te llamás?»: el diálogo que se abre al tocar una materia sin haber entrado. Pide solo el nombre (`POST
@@ -92,9 +117,7 @@ export function EntrarAlPortal({
           <Boton type="submit" ancho disabled={ocupado} aria-busy={ocupado || undefined}>
             {ocupado ? PORTAL.entrar.entrando : PORTAL.entrar.boton(materia)}
           </Boton>
-          <button type="button" className={CLASE_ENLACE} disabled={ocupado} onClick={() => void signIn('google', { callbackUrl: `/i/${slug}` })}>
-            {PORTAL.portada.yaTengoCuenta}
-          </button>
+          <YaTengoCuenta slug={slug} ocupado={ocupado} />
         </form>
       </DialogContent>
     </Dialog>

@@ -8,7 +8,7 @@ import { PORTAL, PORTAL_VUELTA as T } from '@/lib/textos'
 
 const signIn = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }) }))
-vi.mock('next-auth/react', () => ({ signIn: (...a: unknown[]) => signIn(...a), useSession: () => ({ data: null, status: 'unauthenticated' }) }))
+vi.mock('next-auth/react', () => ({ signIn: (...a: unknown[]) => signIn(...a), getProviders: async () => ({ google: {} }), useSession: () => ({ data: null, status: 'unauthenticated' }) }))
 
 const portal: PortalDeInstituto = {
   id: 1,
@@ -37,7 +37,7 @@ describe('Portada · L13.1-b', () => {
     const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     expect(titulos.indexOf(T.titulo)).toBe(titulos.indexOf(PORTAL.portada.seguiCon) + 1)
     await userEvent.click(screen.getByRole('button', { name: T.boton }))
-    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/instituto-demo' })
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/instituto-demo' }))
   })
 
   it.each([

@@ -12,7 +12,7 @@ const push = vi.fn()
 const refresh = vi.fn()
 const signIn = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh, replace: vi.fn() }) }))
-vi.mock('next-auth/react', () => ({ signIn: (...a: unknown[]) => signIn(...a), useSession: () => ({ data: null, status: 'unauthenticated' }) }))
+vi.mock('next-auth/react', () => ({ signIn: (...a: unknown[]) => signIn(...a), getProviders: async () => ({ google: {} }), useSession: () => ({ data: null, status: 'unauthenticated' }) }))
 
 const materia = (n: number) => ({ slug: `materia-${n}`, nombre: `Materia ${n}`, unidades: 5, temas: 32 })
 
@@ -227,7 +227,8 @@ describe('Portada · entrar sin cuenta', () => {
     await alAnio('1.er año')
     await userEvent.click(screen.getByRole('button', { name: /Materia 1/ }))
     await userEvent.click(await screen.findByRole('button', { name: PORTAL.portada.yaTengoCuenta }))
-    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/instituto-demo' })
+    // L19-b: antes de ir a Google se comprueba la conexión, y la vuelta lleva el paso en el que estaba.
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/instituto-demo?anio=1' }))
   })
 })
 

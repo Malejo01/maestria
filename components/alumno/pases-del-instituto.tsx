@@ -2,14 +2,14 @@
 
 import { useId } from 'react'
 import Link from 'next/link'
-import { signIn } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { rutaDeVuelta } from '@/components/autodidacta/guardar-progreso'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 import { formatearPesos } from '@/lib/numeros'
+import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import type { OfertaDelPase } from '@/lib/pases-del-instituto'
-import { PAGAR, PASES_DEL_INSTITUTO } from '@/lib/textos'
+import { INGRESO, PAGAR, PASES_DEL_INSTITUTO, PORTAL } from '@/lib/textos'
 
 /**
  * COM4d · Los pases del instituto en la pantalla de la materia: el nombre, el precio (la lista tachada si hay beneficio), hasta cuándo
@@ -20,6 +20,7 @@ import { PAGAR, PASES_DEL_INSTITUTO } from '@/lib/textos'
  */
 export function PasesDelInstituto({ materiaId, ofertas, invitado = false, volverA }: { materiaId: number; ofertas: readonly OfertaDelPase[]; invitado?: boolean; volverA?: string }) {
   const idDelTitulo = useId()
+  const google = useEntrarConGoogle(rutaDeVuelta(volverA), () => guardarRolElegido('alumno'))
   if (ofertas.length === 0) return null
   const C = PASES_DEL_INSTITUTO.caja
   return (
@@ -63,14 +64,10 @@ export function PasesDelInstituto({ materiaId, ofertas, invitado = false, volver
       {invitado ? (
         <div className="space-y-2">
           <p className="cuerpo-s text-texto">{C.invitado}</p>
-          <Boton
-            onClick={() => {
-              guardarRolElegido('alumno')
-              void signIn('google', { callbackUrl: rutaDeVuelta(volverA) })
-            }}
-          >
-            {C.entrar}
+          <Boton disabled={google.abriendo} onClick={google.entrar}>
+            {google.abriendo ? INGRESO.abriendoGoogle : C.entrar}
           </Boton>
+          {google.sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
         </div>
       ) : (
         <p className="nota text-texto" data-pase-efectivo="">
