@@ -17,7 +17,7 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
 import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
-import { SubjectContent } from '@/components/subject-content'
+import { useAdelantarVariosTemas, VariosTemas } from '@/components/alumno/varios-temas-perezoso'
 import { useAppStore } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
@@ -97,6 +97,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [isLoading, setIsLoading] = useState(!inicial || esperaTraspaso)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
+  useAdelantarVariosTemas(!isLoading && classrooms.length > 0)
   const [joinCode, setJoinCode] = useState('')
   // LS454b: la traba es una ref que se pone en el mismo evento (dos submits en el mismo tick mandan uno solo); `isJoining` es el espejo para dibujar.
   const { enviar, ocupado: isJoining } = useEnvioUnico()
@@ -736,7 +737,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                         {abierto && !sinCupo && (
                           <div className="border-t border-borde pt-4">
                             <p className="cuerpo-s mb-3 text-texto-suave">{T.grupos.practicaDetalle}</p>
-                            <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} nivelDelTitulo={4} />
+                            <VariosTemas subject={classroomToSubject(classroom)} classroomId={classroom.id} nivelDelTitulo={4} />
                           </div>
                         )}
                       </div>

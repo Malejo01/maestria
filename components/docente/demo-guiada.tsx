@@ -1,16 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
-import { PlayCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
-import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { EVENTO_EJEMPLO, useDemoEnCurso, useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
-import { PASO_CON_TU_MATERIA, RUTA_DE_MATERIAS, ofreceLaDemoEnHoy, pasosDeLaDemo } from '@/lib/demo-pasos'
+import { PASO_CON_TU_MATERIA, RUTA_DE_MATERIAS, ofreceLaDemoEnHoy, pasosDeLaDemo, CLAVE_FALLO_DEMO, EVENTO_FALLO_DEMO } from '@/lib/demo-pasos'
 import { pedirJson } from '@/lib/pedir-json'
 import { iniciarRecorrido } from '@/lib/recorrido'
 import { DEMO as T } from '@/lib/textos'
@@ -24,9 +21,7 @@ import { DEMO as T } from '@/lib/textos'
 
 export const CLAVE_OFERTA = 'maestria:demo-oferta'
 export const CLAVE_DEMO = 'maestria:demo'
-/** El menú no pudo armar la demo: el inicio muestra el aviso (sessionStorage + evento, por si hay que navegar antes). */
-export const CLAVE_FALLO_DEMO = 'maestria:demo-fallo'
-export const EVENTO_FALLO_DEMO = 'maestria:demo-fallo'
+export { CLAVE_FALLO_DEMO, EVENTO_FALLO_DEMO }
 
 function leer(clave: string): string | null {
   try {
@@ -43,9 +38,36 @@ function guardar(clave: string, valor: string) {
   }
 }
 
-/** Crea el ejemplo si no está, arranca el recorrido y lleva a su primer paso. */
+/** Crea el ejemplo si no está, arranca el recorrido y lleva a su primer paso. Tira si no se pudo. `armando` es la traba de quien lo llama. */
+export async function arrancarLaDemo(irA: (ruta: string) => void, armando: { current: boolean }) {
+  if (armando.current) return
+  armando.current = true
+  try {
+    const estado = await pedirJson<{ disponible: boolean; ejemplos: { grupoId: number | null }[] }>('/api/teacher/ejemplo')
+    if ('error' in estado || !estado.data.disponible) throw new Error('no disponible')
+    let grupoId = estado.data.ejemplos[0]?.grupoId ?? null
+    if (estado.data.ejemplos.length === 0) {
+      const creado = await pedirJson<{ grupoId: number | null }>('/api/teacher/ejemplo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ area: 'matematica' }),
+      })
+      if ('error' in creado) throw new Error('no se creó')
+      grupoId = creado.data.grupoId
+    }
+    guardar(CLAVE_DEMO, 'iniciada')
+    window.dispatchEvent(new Event(EVENTO_EJEMPLO))
+    const pasos = pasosDeLaDemo(grupoId)
+    iniciarRecorrido(pasos)
+    irA(pasos[0].ruta)
+  } finally {
+    armando.current = false
+  }
+}
+
 export function useDemo() {
   const router = useRouter()
+  const armando = useRef(false)
   const [creando, setCreando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -53,23 +75,7 @@ export function useDemo() {
     setCreando(true)
     setError(null)
     try {
-      const estado = await pedirJson<{ disponible: boolean; ejemplos: { grupoId: number | null }[] }>('/api/teacher/ejemplo')
-      if ('error' in estado || !estado.data.disponible) throw new Error('no disponible')
-      let grupoId = estado.data.ejemplos[0]?.grupoId ?? null
-      if (estado.data.ejemplos.length === 0) {
-        const creado = await pedirJson<{ grupoId: number | null }>('/api/teacher/ejemplo', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ area: 'matematica' }),
-        })
-        if ('error' in creado) throw new Error('no se creó')
-        grupoId = creado.data.grupoId
-      }
-      guardar(CLAVE_DEMO, 'iniciada')
-      window.dispatchEvent(new Event(EVENTO_EJEMPLO))
-      const pasos = pasosDeLaDemo(grupoId)
-      iniciarRecorrido(pasos)
-      router.push(pasos[0].ruta)
+      await arrancarLaDemo((ruta) => router.push(ruta), armando)
       return true
     } catch {
       setError(T.oferta.noSePudo)
@@ -80,32 +86,6 @@ export function useDemo() {
   }, [router])
 
   return { arrancar, creando, error }
-}
-
-/** El ítem «Ver la demo» del menú de la cuenta (sólo docentes). */
-export function ItemVerLaDemo({ className }: { className?: string }) {
-  const { arrancar } = useDemo()
-  const router = useRouter()
-  async function alElegir() {
-    if (await arrancar()) return
-    // Desde otra pantalla no se vería el error: se lleva al docente al inicio, donde se muestra.
-    try {
-      window.sessionStorage.setItem(CLAVE_FALLO_DEMO, '1')
-    } catch {
-      // Sin almacenamiento, el evento alcanza si ya está en el inicio.
-    }
-    window.dispatchEvent(new Event(EVENTO_FALLO_DEMO))
-    router.push('/teacher')
-  }
-  return (
-    <DropdownMenuItem className={className} onSelect={() => void alElegir()} data-menu-demo>
-      <PlayCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-      <span>
-        {T.menu}
-        <span className="nota block text-texto-suave">{T.menuDetalle}</span>
-      </span>
-    </DropdownMenuItem>
-  )
 }
 
 interface PropsDeDemoGuiada {

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { AccionesDeLaDemo, DemoGuiada, ItemVerLaDemo, CLAVE_DEMO, CLAVE_OFERTA, CLAVE_FALLO_DEMO } from './demo-guiada'
+import { AccionesDeLaDemo, DemoGuiada, CLAVE_DEMO, CLAVE_OFERTA, CLAVE_FALLO_DEMO } from './demo-guiada'
+import { ItemVerLaDemo } from './item-ver-la-demo'
 import { AvisoDeEjemplo } from './materia-de-ejemplo'
 import { DropdownMenu, DropdownMenuContent } from '@/components/ui/dropdown-menu'
 import { pasosDeLaDemo } from '@/lib/demo-pasos'
