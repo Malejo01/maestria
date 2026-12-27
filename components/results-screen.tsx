@@ -850,12 +850,12 @@ export function ResultsScreen() {
               {resumenDeAciertos(results.correct, results.graded) || RESULTADOS.practica.enRevision}
             </p>
           ) : (
-          <div className="relative mx-auto w-fit">
+          <div className="relative mx-auto w-fit max-w-full">
             {parcial && <p className="cuerpo-s mb-2 font-bold text-texto">{NOTA_PARCIAL.porAhora}</p>}
             {/* Ancho mínimo y no fijo: "10.00/10" a 48 px no entra en 144 px y
                 pisaba el "/10". El recuadro crece con la nota. */}
             <div className={cn(
-              'mx-auto flex h-36 w-fit min-w-36 items-center justify-center whitespace-nowrap rounded-[var(--radio-xl)] px-5',
+              'mx-auto flex min-h-36 w-fit min-w-[min(9rem,100%)] max-w-full items-center justify-center rounded-[var(--radio-xl)] px-2 sm:px-5',
               'border-4',
               parcial
                 ? 'border-borde-fuerte bg-superficie-tarjeta'
@@ -863,7 +863,7 @@ export function ResultsScreen() {
                   ? 'border-logrado bg-superficie-tarjeta' 
                   : 'border-flojo bg-superficie-tarjeta '
             )}>
-              <div>
+              <div className="flex flex-wrap items-baseline justify-center">
                 <span className={cn(
                   'text-5xl font-black',
                   parcial ? 'text-texto' : results.passed ? 'text-logrado' : 'text-flojo'
@@ -876,7 +876,7 @@ export function ResultsScreen() {
 
             {!parcial && (
               <div className={cn(
-                'absolute -right-4 -top-3 w-12 h-12 rounded-lg flex items-center justify-center',
+                'absolute -right-[min(1rem,16px)] -top-3 size-[min(3rem,48px)] rounded-lg flex items-center justify-center',
                 results.passed 
                   ?' bg-logrado' 
                   :' bg-flojo '

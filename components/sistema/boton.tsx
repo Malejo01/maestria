@@ -50,6 +50,13 @@ const COMO_HABILITADO: Record<Variante, string> = {
   icono: '',
 }
 
+/**
+ * EQD5.2 · Para el contenedor de una fila de acciones: con la letra al 200 % o un nombre largo, el rótulo parte en renglones en
+ * vez de cortarse (el primitivo trae `nowrap` y `shrink-0`).
+ */
+export const BOTONES_QUE_PARTEN =
+  '[&>*]:min-w-0 [&>*]:max-w-full [&_a]:max-w-full [&_a]:shrink [&_a]:whitespace-normal [&_a]:text-center [&_a]:[overflow-wrap:anywhere] [&_button]:max-w-full [&_button]:shrink [&_button]:whitespace-normal [&_button]:text-center [&_button]:[overflow-wrap:anywhere]'
+
 type BotonProps = Omit<React.ComponentProps<typeof Button>, 'variant' | 'size'> & {
   variante?: Variante
   /** LS171c · Deshabilitado, pero dibujado como habilitado (solo para el tramo previo a la hidratación). */

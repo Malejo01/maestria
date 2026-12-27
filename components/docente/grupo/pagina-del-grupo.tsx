@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, ClipboardCheck, Copy, Lock, MoreHorizontal, Printer, RefreshCw, Send } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { NotaConEscala } from '@/components/nota-con-escala'
-import { Boton } from '@/components/sistema/boton'
+import { Boton, BOTONES_QUE_PARTEN } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -275,7 +275,7 @@ export function PaginaDelGrupo({
   )
 
   const botonesDeLaCabecera = (
-    <div className="flex shrink-0 flex-wrap gap-2">
+    <div className={cn('flex max-w-full shrink-0 flex-wrap gap-2', BOTONES_QUE_PARTEN)}>
       {/* AS6: el botón principal según el momento. Sin diagnósticos, «Armar diagnóstico»; con alguno, «Mandar tarea». */}
       {grupo.estado === 'open' && !diagnosticos && <div aria-hidden="true" className="min-h-11 w-40" />}
       {botonesDelGrupo({
