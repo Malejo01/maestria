@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { Correcciones } from './correcciones'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
@@ -48,14 +48,6 @@ describe('L15-b · «Todo logrado»', () => {
     fireEvent.change(nota(), { target: { value: '7' } })
     fireEvent.click(screen.getByRole('button', { name: 'Todo logrado: Alumna' }))
     expect(nota().value).toBe('7')
-  })
-
-  it('una nota sugerida también se respeta', () => {
-    const sugerencia = { criterios: [{ criterio: 'Claridad', nivel: 'parcial', devolucion: '' }, { criterio: 'Ejemplos', nivel: 'parcial', devolucion: '' }], nota: 5, devolucion: '' }
-    render(<Correcciones inicial={[{ ...ensayo(1), sugerencia } as unknown as EnsayoParaCorregir]} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Todo logrado: Alumna' }))
-    expect(radios('Logrado').map((r) => r.checked)).toEqual([true, true])
-    expect(nota().value).toBe('5')
   })
 
   it('después se puede cambiar un criterio', () => {
@@ -109,5 +101,93 @@ describe('L15-b · lo que falta para confirmar', () => {
     expect(confirmar().hasAttribute('aria-describedby')).toBe(false)
     expect(screen.queryByText(/Falta la nota/)).toBeNull()
     expect(screen.getByText('La nota va de 0 a 10.')).toBeTruthy()
+  })
+})
+
+describe('L15-b · la nota sigue a los criterios mientras no se escriba a mano (C381)', () => {
+  const sugerencia = { criterios: [{ criterio: 'Claridad', nivel: 'logrado', devolucion: '' }, { criterio: 'Ejemplos', nivel: 'parcial', devolucion: '' }], nota: 8, devolucion: '' }
+  const conSugerencia = () => ({ ...ensayo(1), sugerencia }) as unknown as EnsayoParaCorregir
+  const todoLogrado = () => fireEvent.click(screen.getByRole('button', { name: 'Todo logrado: Alumna' }))
+
+  it('«Todo logrado» y después un criterio en «Parcial» recalcula la nota', () => {
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    todoLogrado()
+    fireEvent.click(radios('Parcial')[1])
+    expect(nota().value).toBe('7.5')
+  })
+
+  it('con los radios la nota tampoco se congela después del primer cálculo', () => {
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    fireEvent.click(radios('Logrado')[0])
+    fireEvent.click(radios('Logrado')[1])
+    fireEvent.click(radios('No logrado')[1])
+    expect(nota().value).toBe('5')
+  })
+
+  it('una nota escrita a mano no se pisa al cambiar un criterio ni con «Todo logrado»', () => {
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    fireEvent.change(nota(), { target: { value: '7' } })
+    todoLogrado()
+    fireEvent.click(radios('Parcial')[1])
+    expect(nota().value).toBe('7')
+  })
+
+  it('si borra lo escrito, vuelve a calcularse', () => {
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    fireEvent.change(nota(), { target: { value: '7' } })
+    fireEvent.change(nota(), { target: { value: '' } })
+    todoLogrado()
+    expect(nota().value).toBe('10')
+  })
+
+  it('con una nota sugerida, cambiar un criterio la recalcula', () => {
+    render(<Correcciones inicial={[conSugerencia()]} />)
+    expect(nota().value).toBe('8')
+    fireEvent.click(radios('Parcial')[0])
+    expect(nota().value).toBe('5')
+  })
+
+  it('con una nota sugerida, «Todo logrado» la recalcula', () => {
+    render(<Correcciones inicial={[conSugerencia()]} />)
+    todoLogrado()
+    expect(nota().value).toBe('10')
+  })
+
+  it('«Todo logrado» sin ningún criterio que cambie deja la nota sugerida', () => {
+    const todos = { ...sugerencia, criterios: sugerencia.criterios.map((c) => ({ ...c, nivel: 'logrado' })), nota: 9 }
+    render(<Correcciones inicial={[{ ...ensayo(1), sugerencia: todos } as unknown as EnsayoParaCorregir]} />)
+    todoLogrado()
+    expect(nota().value).toBe('9')
+  })
+
+  it('un borrador recuperado sin la marca y con nota no se pisa', async () => {
+    localStorage.clear()
+    const primero = render(<Correcciones inicial={[ensayo(1)]} />)
+    fireEvent.change(nota(), { target: { value: '6' } })
+    await waitFor(() => expect(localStorage.length).toBeGreaterThan(0), { timeout: 3000 })
+    primero.unmount()
+    // Como lo guardaba la versión anterior.
+    const clave = localStorage.key(0)!
+    localStorage.setItem(clave, localStorage.getItem(clave)!.replace(/,?"notaAMano":true/, ''))
+    expect(localStorage.getItem(clave)).not.toContain('notaAMano')
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Recuperar/ }))
+    todoLogrado()
+    expect(nota().value).toBe('6')
+  })
+})
+
+describe('L15-c · nivel de los encabezados', () => {
+  const conGuia = () => ({ ...ensayo(1), guia: 'Una guía' }) as unknown as EnsayoParaCorregir
+  const niveles = () => screen.getAllByRole('heading').map((h) => h.tagName)
+
+  it('sin sección propia, la consigna es h2', () => {
+    render(<Correcciones inicial={[conGuia()]} />)
+    expect(niveles()).toEqual(['H2', 'H3', 'H3', 'H3', 'H4'])
+  })
+
+  it('dentro de «Respuestas largas», todo baja un nivel', () => {
+    render(<Correcciones inicial={[conGuia()]} nivelDeConsigna={3} />)
+    expect(niveles()).toEqual(['H3', 'H4', 'H4', 'H4', 'H5'])
   })
 })

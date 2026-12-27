@@ -25,6 +25,8 @@ interface Borrador {
   niveles: (Nivel | '')[]
   devoluciones: string[]
   nota: string
+  /** C381 · La escribió el docente: los criterios ya no la recalculan. */
+  notaAMano: boolean
   devolucion: string
 }
 
@@ -33,6 +35,7 @@ function borradorDe(ensayo: EnsayoParaCorregir, s: Correccion | null): Borrador 
     niveles: ensayo.rubrica.map((_, i) => s?.criterios[i]?.nivel ?? ''),
     devoluciones: ensayo.rubrica.map((_, i) => s?.criterios[i]?.devolucion ?? ''),
     nota: s ? String(s.nota) : '',
+    notaAMano: false,
     devolucion: s?.devolucion ?? '',
   }
 }
@@ -66,14 +69,18 @@ function TarjetaDeEnsayo({
   onAlternar,
   haySiguiente,
   onConfirmada,
+  nivelDeConsigna,
 }: {
   ensayo: EnsayoParaCorregir
   abierta: boolean
   onAlternar: () => void
   haySiguiente: boolean
   onConfirmada: (nota: number | null) => void
+  nivelDeConsigna: NivelDeConsigna
 }) {
   const idCuerpo = useId()
+  const TituloDeAlumno = `h${nivelDeConsigna + 1}` as 'h3' | 'h4'
+  const TituloDeRespuesta = `h${nivelDeConsigna + 2}` as 'h4' | 'h5'
   const [b, setB] = useState<Borrador>(() => borradorDe(ensayo, haySugerencia(ensayo.sugerencia) ? ensayo.sugerencia : null))
   const [sugerida, setSugerida] = useState(haySugerencia(ensayo.sugerencia))
   const [estado, setEstado] = useState<'quieto' | 'sugiriendo' | 'confirmando'>('quieto')
@@ -92,7 +99,8 @@ function TarjetaDeEnsayo({
     validar: esBorradorDeCorreccion,
     sucio: JSON.stringify(b) !== inicial,
     alRecuperar: (guardado) => {
-      setB(guardado)
+      // Un borrador de antes no trae la marca: si tiene nota, no se le pisa.
+      setB({ ...guardado, notaAMano: guardado.notaAMano ?? guardado.nota !== '' })
       setSugerida(false)
     },
   })
@@ -108,19 +116,13 @@ function TarjetaDeEnsayo({
   const sinNivel = b.niveles.filter((n) => n === '').length
   const loQueFalta = [sinNivel > 0 && T.faltaMarcar(sinNivel), b.nota.trim() === '' && T.faltaLaNota].filter(Boolean).join(' ')
 
-  const cambiarNivel = (i: number, n: Nivel) =>
+  // C381 · La nota sigue a los criterios (radios, «Todo logrado» o sobre una sugerencia) mientras no se escriba a mano.
+  const cambiarNiveles = (cambiar: (nivel: Nivel | '', i: number) => Nivel | '') =>
     setB((prev) => {
-      const niveles = prev.niveles.map((x, j) => (j === i ? n : x))
-      // La nota sigue a los niveles mientras el docente no la haya tocado a mano.
-      const completos = niveles.every((x) => x !== '')
-      return { ...prev, niveles, nota: completos && (prev.nota === '' || sugerida) ? String(notaDeLosCriterios(niveles.map((nivel) => ({ nivel: nivel as Nivel })))) : prev.nota }
-    })
-
-  // L15-b · Con la nota vacía la calcula, como los radios; una ya cargada (también sugerida) se respeta.
-  const marcarTodoLogrado = () =>
-    setB((prev) => {
-      const niveles = prev.niveles.map(() => NIVELES[0])
-      return { ...prev, niveles, nota: prev.nota === '' ? String(notaDeLosCriterios(niveles.map((nivel) => ({ nivel })))) : prev.nota }
+      const niveles = prev.niveles.map(cambiar)
+      if (niveles.every((n, i) => n === prev.niveles[i])) return prev
+      const calcular = !prev.notaAMano && niveles.every((n) => n !== '')
+      return { ...prev, niveles, nota: calcular ? String(notaDeLosCriterios(niveles.map((nivel) => ({ nivel: nivel as Nivel })))) : prev.nota }
     })
 
   useEffect(() => {
@@ -172,7 +174,7 @@ function TarjetaDeEnsayo({
 
   return (
     <article className="rounded-lg border border-borde bg-superficie-tarjeta" data-ensayo={ensayo.respuestaId}>
-      <h3 className="m-0">
+      <TituloDeAlumno className="m-0">
         <button
           type="button"
           onClick={onAlternar}
@@ -186,12 +188,12 @@ function TarjetaDeEnsayo({
           </span>
           <ChevronDown className={`size-4 shrink-0 ${abierta ? 'rotate-180' : ''}`} aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         </button>
-      </h3>
+      </TituloDeAlumno>
       {/* Cerrada sigue montada: lo que el docente escribió no se pierde al plegarla. */}
       <div id={idCuerpo} hidden={!abierta} className="space-y-4 px-4 pb-4">
       <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado?.guardadoEl ?? null} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
       <section className="space-y-1">
-        <h4 className="nota font-semibold text-texto">{T.respuesta}</h4>
+        <TituloDeRespuesta className="nota font-semibold text-texto">{T.respuesta}</TituloDeRespuesta>
         <p className="cuerpo-s whitespace-pre-line rounded-md border border-borde bg-superficie-suave p-3 text-texto">{ensayo.respuesta}</p>
       </section>
 
@@ -214,7 +216,7 @@ function TarjetaDeEnsayo({
         <Boton
           variante="secundario"
           aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.todoLogrado, ensayo.alumno)}
-          onClick={marcarTodoLogrado}
+          onClick={() => cambiarNiveles(() => NIVELES[0])}
         >
           {T.todoLogrado}
         </Boton>
@@ -228,7 +230,7 @@ function TarjetaDeEnsayo({
               <div className="flex flex-wrap gap-2">
                 {NIVELES.map((n) => (
                   <label key={n} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-control px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
-                    <input type="radio" name={`nivel-${ensayo.respuestaId}-${i}`} value={n} checked={b.niveles[i] === n} onChange={() => cambiarNivel(i, n)} />
+                    <input type="radio" name={`nivel-${ensayo.respuestaId}-${i}`} value={n} checked={b.niveles[i] === n} onChange={() => cambiarNiveles((actual, j) => (j === i ? n : actual))} />
                     {T.niveles[n]}
                   </label>
                 ))}
@@ -260,7 +262,7 @@ function TarjetaDeEnsayo({
             value={b.nota}
             onChange={(e) => {
               setSugerida(false)
-              setB((prev) => ({ ...prev, nota: e.target.value }))
+              setB((prev) => ({ ...prev, nota: e.target.value, notaAMano: e.target.value.trim() !== '' }))
             }}
           />
           {errorDeNota && (
@@ -300,8 +302,13 @@ interface Grupo {
   total: number
 }
 
+/** L15-c · 3 cuando la página ya pone el h2 «Respuestas largas» (con anclas); los encabezados de adentro bajan con él. */
+type NivelDeConsigna = 2 | 3
+
 /** Ronda W · W5 — La cola de ensayos para corregir; EQB3.3 la junta por consigna. */
-export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
+export function Correcciones({ inicial, nivelDeConsigna = 2 }: { inicial: EnsayoParaCorregir[]; nivelDeConsigna?: NivelDeConsigna }) {
+  const TituloDeConsigna = `h${nivelDeConsigna}` as 'h2' | 'h3'
+  const TituloDeApartado = `h${nivelDeConsigna + 1}` as 'h3' | 'h4'
   const [ensayos, setEnsayos] = useState(inicial)
   const [aviso, setAviso] = useState<string | null>(null)
   // Cuántos había de cada pregunta al abrir la pantalla: «Faltan 3 de 4».
@@ -397,19 +404,19 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
               <p className="nota text-texto">
                 {primero.grupo} · {T.tarea(primero.tarea)}
               </p>
-              <h2 tabIndex={-1} data-titulo-de-pregunta={primero.respuestaId} className="cuerpo-l whitespace-pre-line text-texto outline-none">
+              <TituloDeConsigna tabIndex={-1} data-titulo-de-pregunta={primero.respuestaId} className="cuerpo-l whitespace-pre-line text-texto outline-none">
                 <span className="nota block font-semibold text-texto">{T.consigna}</span>
                 {primero.consigna}
-              </h2>
+              </TituloDeConsigna>
               {primero.guia && (
                 <div className="space-y-1">
-                  <h3 className="nota font-semibold text-texto">{T.guia}</h3>
+                  <TituloDeApartado className="nota font-semibold text-texto">{T.guia}</TituloDeApartado>
                   <p className="cuerpo-s whitespace-pre-line text-texto">{primero.guia}</p>
                 </div>
               )}
               {primero.rubrica.length > 0 && (
                 <div className="space-y-1">
-                  <h3 className="nota font-semibold text-texto">{T.criterios}</h3>
+                  <TituloDeApartado className="nota font-semibold text-texto">{T.criterios}</TituloDeApartado>
                   <ul className="list-disc space-y-0.5 pl-5 cuerpo-s text-texto">
                     {primero.rubrica.map((c, i) => (
                       <li key={i}>{c.criterio}</li>
@@ -437,6 +444,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
                   }
                   haySiguiente={g.ensayos.length > 1}
                   onConfirmada={(nota) => confirmada(e, nota)}
+                  nivelDeConsigna={nivelDeConsigna}
                 />
               ))}
             </div>
