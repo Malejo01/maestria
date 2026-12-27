@@ -6244,8 +6244,6 @@ export const PRACTICA_SIN_CUENTA = {
     noSePudoRevisar: 'No pudimos revisar tu grupo. Probá de nuevo en un momento.',
     soloTemario: 'Sin cuenta, solo podés practicar el temario de tu grupo.',
     sinGrupo: 'Sin cuenta, la práctica es solo del temario de tu grupo. Entrá con el código de tu profe para practicar.',
-    practicaDetalle: 'Elegí los temas y MaestrIA te arma preguntas con el temario de tu profe.',
-    crearCuenta: 'Crear mi cuenta',
   },
   muestra: {
     entrada: 'Probá cómo es',
@@ -6271,7 +6269,6 @@ export const PRACTICA_SIN_CUENTA = {
     sinGuardar: 'Es una muestra fija: no se guarda nada.',
     verdadero: 'Verdadero',
     falso: 'Falso',
-    nivelInvalido: 'Ese nivel no existe. Elegí uno de la lista.',
   },
   docente: {
     titulo: 'Práctica de invitados',
@@ -6892,8 +6889,6 @@ export const ERRORES = {
   armarCuestionario: { titulo: 'No pudimos armar el cuestionario', detalle: 'Probá de nuevo en un momento.' },
   exportarMoodle: { titulo: 'No pudimos armar el archivo', detalle: 'Probá de nuevo para exportarlo a Moodle.' },
   guardarMateria: { titulo: 'No pudimos guardar la materia', detalle: 'Probá de nuevo en un momento.' },
-  leerArchivo: 'No pudimos leer el archivo. Probá de nuevo o con otro archivo.',
-  guiarLectura: { titulo: 'No pudimos guiar la lectura', detalle: 'Probá de nuevo en un momento.' },
   /** LS392 · Borrar una materia o un cuestionario y que el servidor (o la red) diga que no. */
   borrarMateria: { titulo: 'No pudimos borrar la materia', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
   borrarCuestionario: { titulo: 'No pudimos borrar la tarea', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
@@ -6998,14 +6993,7 @@ export const REPORTE_DOS = {
 } as const
 
 export const DOS_POBLACIONES = {
-  tareas: {
-    nota: (nota: string) => `Nota de tareas: ${nota}`,
-    sin: 'Sin tareas entregadas todavía',
-  },
   practica: {
-    ejercicios: (n: number) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`,
-    frase: (ejercicios: string) => `Práctica: ${ejercicios}`,
-    mejora: (puntos: number) => `mejora de ${puntos} ${puntos === 1 ? 'punto' : 'puntos'}`,
     sin: 'Sin práctica todavía',
   },
 } as const
@@ -8127,7 +8115,6 @@ export const TITULOS = {
   unirseAUnaInstitucion: 'Unirte a una institución',
   seguimientoEjemplo: 'Seguimiento de ejemplo',
   progreso: 'Mi progreso',
-  progresoPorTema: 'Mi progreso por tema',
   practicar: 'Practicar',
   banco: 'Banco',
   traerAlBanco: 'Traer al banco',

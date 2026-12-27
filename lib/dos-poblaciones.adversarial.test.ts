@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fraseDeEjercicios, fraseDeNota, separar, type IntentoParaSeparar } from '@/lib/dos-poblaciones'
+import { separar, type IntentoParaSeparar } from '@/lib/dos-poblaciones'
 
 /**
  * AK3 (QA) · Adversarial: ningún número del reporte mezcla tareas y práctica.
@@ -92,22 +92,5 @@ describe('separar · bordes', () => {
       intento({ correctas: 8, completadoEl: f(4) }),
     ])
     expect(r.practica.mejora).toBe(60)
-  })
-})
-
-describe('frases', () => {
-  it('nunca dicen "promedio" a secas ni juntan nota y ejercicios en una frase', () => {
-    const frases = [fraseDeNota(8), fraseDeNota(null), fraseDeEjercicios(14, 12), fraseDeEjercicios(1, 1), fraseDeEjercicios(0, null)]
-    for (const f of frases) expect(f).not.toMatch(/promedio/i)
-    expect(fraseDeNota(8)).not.toMatch(/ejercicio/i)
-    expect(fraseDeEjercicios(14, 12)).not.toMatch(/sobre 10|nota/i)
-  })
-
-  it('singular y plural, y mejora no positiva se calla', () => {
-    expect(fraseDeEjercicios(1, null)).toContain('1 ejercicio')
-    expect(fraseDeEjercicios(1, null)).not.toContain('ejercicios')
-    expect(fraseDeEjercicios(14, 1)).toContain('1 punto')
-    expect(fraseDeEjercicios(14, 0)).not.toContain('mejora')
-    expect(fraseDeEjercicios(14, -5)).not.toContain('mejora')
   })
 })

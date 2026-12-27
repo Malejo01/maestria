@@ -29,15 +29,8 @@ const EXCEPCIONES: Record<string, string> = {
   'PREPARAR.programa.entrar': 'Solo lo lee un test.',
   'BANCO_GUARDADAS.guardarAria': 'Solo lo lee un test.',
   'REPARTO.sinActualizar': 'Solo lo lee un test.',
-  'PRACTICA_SIN_CUENTA.invitado.practicaDetalle': 'Solo lo lee un test.',
-  'PRACTICA_SIN_CUENTA.invitado.crearCuenta': 'Solo lo lee un test.',
-  'PRACTICA_SIN_CUENTA.muestra.nivelInvalido': 'Solo lo lee un test.',
   'ERRORES.guardarCuestionario.detalle': 'Solo lo lee un test.',
-  'ERRORES.leerArchivo': 'Solo lo lee un test.',
-  'ERRORES.guiarLectura.titulo': 'Solo lo lee un test.',
-  'ERRORES.guiarLectura.detalle': 'Solo lo lee un test.',
   'COMO_HAGO.menu': 'El ítem «¿Cómo hago…?» salió del menú; un test comprueba que no esté.',
-  'TITULOS.progresoPorTema': 'Solo lo lee un test.',
 }
 
 const temporales: string[] = []
