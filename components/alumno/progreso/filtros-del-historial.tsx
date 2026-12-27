@@ -36,7 +36,7 @@ export function FiltrosDelHistorial({
       {materias.filter((m) => m !== 'all').length >= MATERIAS_PARA_DESPLEGABLE ? (
         <div className="flex flex-col gap-2">
           <Etiqueta htmlFor={idSelect}>{MI_PROGRESO.filtros.materia}</Etiqueta>
-          <select id={idSelect} className={CLASES_DE_CAMPO} value={materia} onChange={(e) => alElegirMateria(e.target.value)}>
+          <select id={idSelect} className={`${CLASES_DE_CAMPO} min-w-0`} value={materia} onChange={(e) => alElegirMateria(e.target.value)}>
             {materias.map((m) => (
               <option key={m} value={m}>
                 {m === 'all' ? MI_PROGRESO.filtros.todasLasMaterias : m}
@@ -49,7 +49,7 @@ export function FiltrosDelHistorial({
           <p id={idMateria} className="cuerpo-s font-semibold text-texto">{MI_PROGRESO.filtros.materia}</p>
           <div className="flex flex-wrap gap-2">
             {materias.map((m) => (
-              <Opcion key={m} activa={materia === m} onClick={() => alElegirMateria(m)}>
+              <Opcion key={m} activa={materia === m} onClick={() => alElegirMateria(m)} className="[overflow-wrap:anywhere]">
                 {m === 'all' ? MI_PROGRESO.filtros.todasLasMaterias : m}
               </Opcion>
             ))}

@@ -18,6 +18,8 @@
  * antes de que exista la cuenta, igual que lib/rol-elegido.ts.
  */
 
+import { perfilEfectivo, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
+
 export const MODALIDADES = ['particular', 'curso'] as const
 export type Modalidad = (typeof MODALIDADES)[number]
 
@@ -54,10 +56,26 @@ export function esPertenenciaParticular(p: { particular: boolean }, modalidad: M
   return tipoDeLugar(modalidad, p.particular ? 'invitacion' : 'codigo') === 'particular'
 }
 
-/** LS4 · Las pertenencias con `particular` ya resuelto por la modalidad: así todo lo que las lee coincide. */
-export function conParticularSegunModalidad<P extends { particular: boolean }>(pertenencias: P[], modalidad: Modalidad | null): P[] {
+/** EQD5.1 · Sólo cursos: modalidad curso y sin «Las dos» (ni el inicio en alumnos). */
+export function trabajaSoloConCursos(modalidad: Modalidad | null, inicio?: PerfilDeInicio | null): boolean {
+  return modalidad === 'curso' && perfilEfectivo(modalidad, inicio) === 'cursos'
+}
+
+/**
+ * EQD5.1 · LA regla para MOSTRAR (Mis alumnos, el buscador y «Esta semana»): quien trabaja sólo con cursos tiene a
+ * los que sumó o importó en su curso, no en «Particulares»; los demás, como en `esPertenenciaParticular`.
+ */
+export function seMuestraComoParticular(p: { particular: boolean }, modalidad: Modalidad | null, inicio?: PerfilDeInicio | null): boolean {
+  return !trabajaSoloConCursos(modalidad, inicio) && esPertenenciaParticular(p, modalidad)
+}
+
+/**
+ * LS4 · Las pertenencias con `particular` ya resuelto por la modalidad: así todo lo que las lee coincide.
+ * EQD5.1: con `seMuestraComoParticular`. El cupo no se calcula con esto, sino con `tipoDeLugar`.
+ */
+export function conParticularSegunModalidad<P extends { particular: boolean }>(pertenencias: P[], modalidad: Modalidad | null, inicio?: PerfilDeInicio | null): P[] {
   return pertenencias.map((p) => {
-    const particular = esPertenenciaParticular(p, modalidad)
+    const particular = seMuestraComoParticular(p, modalidad, inicio)
     return particular === p.particular ? p : { ...p, particular }
   })
 }

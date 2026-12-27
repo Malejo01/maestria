@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildReport,
-  countByDimension,
   countBySeverity,
   evidenceBasis,
   reportPath,
@@ -111,16 +110,9 @@ describe('buildReport', () => {
   })
 })
 
-describe('countBySeverity / countByDimension', () => {
+describe('countBySeverity', () => {
   it('cuenta por severidad', () => {
     expect(countBySeverity([finding(), finding({ severity: 'minor' })])).toEqual({ critical: 1, minor: 1 })
-  })
-
-  it('incluye en cero las dimensiones evaluadas sin hallazgos', () => {
-    const counts = countByDimension([finding()], dimensionsFor('Secundario'))
-    expect(counts.adecuacion_programa).toBe(1)
-    expect(counts.correccion_disciplinar).toBe(0)
-    expect(counts).not.toHaveProperty('situacion_profesional')
   })
 })
 

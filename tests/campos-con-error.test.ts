@@ -83,7 +83,7 @@ const SIN_ERROR_PROPIO: Record<string, { campos: number; motivo: string }> = {
   'components/docente/buscador-de-alumnos.tsx': { campos: 1, motivo: 'Filtro o búsqueda: no tiene validación ni mensaje de error propio.' },
   'components/docente/compartir-informe.tsx': { campos: 1, motivo: 'Mensaje opcional para el informe: no se valida.' },
   'components/docente/contar-como-le-fue.tsx': { campos: 1, motivo: 'Texto libre opcional: no se valida.' },
-  'components/docente/correcciones.tsx': { campos: 2, motivo: 'Las dos devoluciones son texto libre sin validación en el navegador; la nota (con su rango de 0 a 10) ya lleva aria-invalid.' },
+  'components/docente/correcciones.tsx': { campos: 3, motivo: 'Las dos devoluciones son texto libre y el selector es un filtro: nada de eso se valida en el navegador; la nota (con su rango de 0 a 10) ya lleva aria-invalid.' },
   'components/docente/cortas-para-revisar.tsx': { campos: 1, motivo: 'Comentario opcional del docente: no se valida.' },
   'components/docente/editar-guardada.tsx': { campos: 4, motivo: 'Edición de texto de la tarea: no tiene validación propia en el navegador, el error de guardar es del pedido entero.' },
   'components/docente/elegir-alumnos.tsx': { campos: 1, motivo: 'Filtro o búsqueda: no tiene validación ni mensaje de error propio.' },
@@ -104,7 +104,7 @@ const SIN_ERROR_PROPIO: Record<string, { campos: number; motivo: string }> = {
   'components/quiz-answer-inputs/multiple-choice-input.tsx': { campos: 1, motivo: 'Respuesta del alumno: no se valida, se corrige.' },
   'components/quiz-answer-inputs/short-answer-input.tsx': { campos: 1, motivo: 'Respuesta del alumno: no se valida, se corrige.' },
   'components/quiz-engine.tsx': { campos: 2, motivo: 'Respuesta del alumno: no se valida, se corrige.' },
-  'components/share-quiz-dialog.tsx': { campos: 4, motivo: 'Desde / hasta (opcionales), el link de solo lectura y el mensaje de WhatsApp (texto libre). «Intentos», el único con validación, lleva aria-invalid.' },
+  'components/share-quiz-dialog.tsx': { campos: 3, motivo: 'Desde (opcional; «Hasta» está en campo-de-cierre), el link de solo lectura y el mensaje de WhatsApp (texto libre). «Intentos», el único con validación, lleva aria-invalid.' },
   'components/teacher-quiz-review.tsx': { campos: 17, motivo: 'Edición de las preguntas de la tarea: los errores se dicen por pregunta y al guardar.' },
 }
 

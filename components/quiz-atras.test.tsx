@@ -20,6 +20,7 @@ import { armarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
 import { CLAVE_ALGO_NO_ANDUVO } from '@/lib/algo-no-anduvo'
 import { ATAJOS, DIAGNOSTICO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, REPORTAR, REPORTAR_PANEL } from '@/lib/textos'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /** EQC5.1 · Qué hace «atrás» en cada estado de la capa del cuestionario (la tabla de docs/tandas/tanda-eqc5-2026-12-26.md). */
 const pregunta = { id: 'q1', type: 'multiple_choice', topic: 't1', topicName: 'Fracciones', question: '¿Cuánto es 1/2 + 1/2?', explanation: 'x', options: ['cero', 'uno'], correctAnswer: 1 } as Question
@@ -27,7 +28,7 @@ const otra = { ...pregunta, id: 'q2' } as Question
 const respuesta = { type: 'multiple_choice', questionId: 'q1', questionText: pregunta.question, isCorrect: true, topic: 't1', topicName: 'Fracciones', selectedAnswer: 1, correctAnswer: 1, options: ['cero', 'uno'], explanation: '' } as unknown as Answer
 const config = { subject: 'mat', subjectName: 'Matemática', topics: [{ id: 't1', name: 'Fracciones' }], mode: 'practico', questionCount: 2 } as QuizConfig
 
-const pausa = () => act(async () => void (await new Promise((r) => setTimeout(r, 80))))
+const pausa = () => act(async () => void (await dejarPasar(80)))
 const atras = async () => {
   act(() => window.history.back())
   await pausa()

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
@@ -36,6 +37,7 @@ type FilaDeIntento = {
   assignment_id: number | null
   es_practica_extra: boolean | null
   assignment_title: string | null
+  es_diagnostico?: boolean
 }
 type FilaDeTema = { topic_name: string; total: number; correct: number }
 type FilaDeConsejo = { id: number; topic_name: string; misconception_type: string; resolved: boolean; created_at: unknown }
@@ -89,7 +91,8 @@ export async function GET(
                att.completed_at,
                att.assignment_id,
                (to_jsonb(att) ->> 'practica_extra_id') IS NOT NULL AS es_practica_extra,
-               q.title AS assignment_title
+               q.title AS assignment_title,
+               ${esDiagnostico('att', 'q')} AS es_diagnostico
         FROM quiz_attempts att
         LEFT JOIN classroom_assignments a ON a.id = att.assignment_id
         LEFT JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
@@ -158,6 +161,8 @@ export async function GET(
         practicaExtra: Boolean(row.es_practica_extra),
         // Null title = free practice on the aula's temario, not an assignment.
         assignmentTitle: row.assignment_title ?? null,
+        // EQD1.4: sin su cuestionario sigue siendo un diagnóstico, no práctica libre.
+        ...(row.es_diagnostico ? { diagnostico: true } : {}),
         }
       }),
       topics,

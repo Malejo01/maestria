@@ -1,5 +1,6 @@
 'use client'
 
+import { BOTONES_QUE_PARTEN } from '@/components/sistema/boton'
 import { useId, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { PracticarTema } from '@/components/alumno/practicar-tema'
@@ -51,7 +52,7 @@ export function TemasPorUnidad({
                 onClick={() => alternar(unidad.id)}
                 className="cuerpo-s flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left font-bold text-texto"
               >
-                <span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
                   {unidad.name} <span className="font-normal text-texto-suave">· {T.cantidadDeTemas(unidad.topics.length)}</span>
                 </span>
                 <ChevronDown aria-hidden="true" strokeWidth={TRAZO_ICONO} className={cn('size-4 shrink-0 transition-transform', abierta && 'rotate-180')} />
@@ -60,7 +61,7 @@ export function TemasPorUnidad({
             {abierta && (
               <ul role="list" id={panel} className="grid gap-2 px-3 pb-3 sm:grid-cols-2">
                 {unidad.topics.map((tema) => (
-                  <li key={tema.id}>
+                  <li key={tema.id} className={cn('min-w-0 [overflow-wrap:anywhere]', BOTONES_QUE_PARTEN)}>
                     <PracticarTema classroom={classroom} tema={{ id: tema.id, name: tema.name }} soloTema bloqueado={bloqueado} alCambiar={alCambiar} />
                   </li>
                 ))}

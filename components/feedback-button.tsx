@@ -348,6 +348,8 @@ export function FeedbackButton() {
     } catch (error) {
       setStatus('error')
       setErrorMessage(textoDelError(error, ERRORES.guardarReporte))
+      // EQC14.3: el botón estaba apagado mientras enviaba y el foco quedaba en <body>.
+      textareaRef.current?.focus()
     }
   }
 
@@ -416,12 +418,13 @@ export function FeedbackButton() {
                 <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-logrado-fondo text-logrado">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
-                <div className="space-y-1">
+                <div id={`${panelId}-gracias`} className="space-y-1">
                   <p className="cuerpo-s font-bold text-texto">{REPORTAR_PANEL.gracias}</p>
                   <p className="nota text-texto-suave">{REPORTAR_PANEL.graciasDetalle}</p>
                 </div>
                 <button
                   ref={cerrarGraciasRef}
+                  aria-describedby={`${panelId}-gracias`}
                   type="button"
                   onClick={close}
                   className="mt-1 min-h-11 w-full rounded-lg bg-superficie-suave cuerpo-s font-semibold text-texto transition-colors hover:bg-accion-tenue"

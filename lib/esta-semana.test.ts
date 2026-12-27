@@ -269,11 +269,13 @@ describe('AT6b · un alumno particular que entró por su link sigue siendo parti
   it('con «curso» o sin dato, la regla de siempre: el que sumó el docente es particular, el del código es de curso', () => {
     for (const modalidad of ['curso', null] as const) {
       expect(esSoloParticular(entroPorSuLink, modalidad)).toBe(false)
-      expect(esSoloParticular(sumadoConInvitacion, modalidad)).toBe(true)
+      expect(esSoloParticular(sumadoConInvitacion, modalidad, 'ambos')).toBe(true)
     }
   })
   it('quien todavía no entró es particular; sin pertenencias, no', () => {
-    expect(esSoloParticular({ pendiente: { invitacionId: 1 } }, 'curso')).toBe(true)
+    expect(esSoloParticular({ pendiente: { invitacionId: 1 } }, 'curso', 'ambos')).toBe(true)
+    // EQD5.1: quien trabaja sólo con cursos lo tiene en su curso.
+    expect(esSoloParticular({ pendiente: { invitacionId: 1 } }, 'curso')).toBe(false)
     expect(esSoloParticular({ pertenencias: [] }, 'particular')).toBe(false)
     expect(esSoloParticular({ pertenencias: [{ particular: true }, { particular: false }] }, 'curso')).toBe(false)
   })

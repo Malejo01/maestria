@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatearNotaDeTareas, notaDeMejoresIntentos, temaQueMasMejoro, fraseDePractica, fraseDeTareas, mejoraEnPractica, notaSobreDiez, poblacionDe, separar, type IntentoParaSeparar } from './dos-poblaciones'
+import { formatearNotaDeTareas, notaDeMejoresIntentos, temaQueMasMejoro, mejoraEnPractica, poblacionDe, separar, type IntentoParaSeparar } from './dos-poblaciones'
 
 const intento = (p: Partial<IntentoParaSeparar>): IntentoParaSeparar => ({ deTarea: false, ejercicios: 10, correctas: 5, calificadas: 10, ...p })
 
@@ -76,35 +76,6 @@ describe('mejoraEnPractica', () => {
         intento({ correctas: 5, calificadas: 10, completadoEl: '2026-11-02' }),
       ]),
     ).toBe(-40)
-  })
-})
-
-describe('notaSobreDiez', () => {
-  it('un decimal, y null sin corregidas', () => {
-    expect(notaSobreDiez(7, 9)).toBe(7.8)
-    expect(notaSobreDiez(0, 0)).toBeNull()
-  })
-})
-
-describe('frases', () => {
-  it('la nota de tareas y la práctica se dicen por separado', () => {
-    const r = separar([
-      intento({ deTarea: true, correctas: 8, calificadas: 10 }),
-      intento({ ejercicios: 8, correctas: 2, calificadas: 8, completadoEl: '2026-11-01' }),
-      intento({ ejercicios: 6, correctas: 5, calificadas: 6, completadoEl: '2026-11-08' }),
-    ])
-    expect(fraseDeTareas(r.tareas)).toBe('Nota de tareas: 8,0 de 10')
-    expect(fraseDePractica(r.practica)).toBe('Práctica: 14 ejercicios, mejora de 58 puntos')
-  })
-
-  it('sin tareas ni práctica, lo dice; sin mejora positiva no la menciona', () => {
-    expect(fraseDeTareas(separar([]).tareas)).toBe('Sin tareas entregadas todavía')
-    expect(fraseDePractica(separar([]).practica)).toBe('Sin práctica todavía')
-    const baja = separar([
-      intento({ correctas: 9, calificadas: 10, completadoEl: '2026-11-01' }),
-      intento({ correctas: 5, calificadas: 10, completadoEl: '2026-11-02' }),
-    ])
-    expect(fraseDePractica(baja.practica)).toBe('Práctica: 20 ejercicios')
   })
 })
 

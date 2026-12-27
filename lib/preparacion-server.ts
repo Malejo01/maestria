@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { normalizarNombre } from '@/lib/alumnos-docente'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerPreparacion, type Preparacion } from '@/lib/preparacion'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
@@ -49,34 +50,71 @@ export function preparacionDeFila(fila: Fila): Preparacion | null {
 export const faltaLaColumna = (error: unknown) => esFaltaDeMigracion(error)
 
 /**
+ * EQD5.1 · Quiénes del curso ya se llaman así, con el criterio de «Importar una lista» (lib/importar-alumnos.ts): sin
+ * tildes ni mayúsculas y sin importar el orden. El curso ya viene comprobado como de esta docente.
+ */
+export async function mismoNombreEnElCurso(teacherId: string, grupoId: number, nombre: string): Promise<{ invitaciones: number[]; esMiembro: boolean }> {
+  const [invitaciones, miembros] = (await Promise.all([
+    sql`SELECT id, nombre FROM classroom_invitations WHERE classroom_id = ${grupoId}`,
+    sql`SELECT display_name FROM classroom_members WHERE classroom_id = ${grupoId} AND status = 'active' AND user_id <> ${teacherId}`,
+  ])) as [Fila[], Fila[]]
+  const clave = normalizarNombre(nombre)
+  return {
+    invitaciones: invitaciones.filter((f) => normalizarNombre(String(f.nombre ?? '')) === clave).map((f) => Number(f.id)),
+    esMiembro: miembros.some((f) => normalizarNombre(String(f.display_name ?? '')) === clave),
+  }
+}
+
+/** EQD5.1 · El candado de quien suma invitaciones a un curso: va primero en la transacción. */
+export const candadoDelCurso = (grupoId: number) => sql`SELECT pg_advisory_xact_lock(hashtextextended(${`alta-alumno:${grupoId}`}::text, 0))`
+
+/**
  * Crea la invitación. Con la 051 guarda además qué prepara; sin ella (o si la
  * columna falta en el momento), sólo nombre y contexto, como siempre.
+ *
+ * EQD5.1: `conocidas` son las invitaciones con ese nombre que ya se habían visto. Bajo un candado por curso, si apareció
+ * otra (dos envíos a la vez) no crea nada y devuelve null.
  */
 export async function insertarInvitacion(
   grupoId: number,
   nombre: string,
   contexto: string,
   preparacion: Preparacion | null,
-): Promise<number> {
+  conocidas: number[],
+): Promise<number | null> {
+  const insertar = async (consulta: ReturnType<typeof sql>) => {
+    const [, filas] = (await sql.transaction([candadoDelCurso(grupoId), consulta])) as [unknown, Fila[]]
+    return filas.length > 0 ? Number(filas[0].id) : null
+  }
   if (preparacion && (preparacion.tipo || preparacion.fecha) && (await tieneLa051())) {
     try {
-      const filas = (await sql`
+      return await insertar(sql`
         INSERT INTO classroom_invitations (classroom_id, nombre, contexto, preparacion, preparacion_otro, fecha_examen)
-        VALUES (${grupoId}, ${nombre}, ${contexto || null}, ${preparacion.tipo}, ${preparacion.otro || null}, ${preparacion.fecha})
+        SELECT ${grupoId}::int, ${nombre}::text, ${contexto || null}::text, ${preparacion.tipo}::text, ${preparacion.otro || null}::text, ${preparacion.fecha}::date
+        WHERE NOT EXISTS (
+          SELECT 1 FROM classroom_invitations
+          WHERE classroom_id = ${grupoId}::int AND NOT (id = ANY(${conocidas}::int[]))
+            AND ARRAY(SELECT palabra FROM regexp_split_to_table(regexp_replace(normalize(lower(nombre), NFD), '[\\u0300-\\u036f]', '', 'g'), '\\s+') AS palabra WHERE palabra <> '' ORDER BY palabra)
+              = ARRAY(SELECT palabra FROM regexp_split_to_table(regexp_replace(normalize(lower(${nombre}::text), NFD), '[\\u0300-\\u036f]', '', 'g'), '\\s+') AS palabra WHERE palabra <> '' ORDER BY palabra)
+        )
         RETURNING id
-      `) as Fila[]
-      return Number(filas[0].id)
+      `)
     } catch (error) {
       if (!faltaLaColumna(error)) throw error
       olvidarLa051()
     }
   }
-  const filas = (await sql`
+  return insertar(sql`
     INSERT INTO classroom_invitations (classroom_id, nombre, contexto)
-    VALUES (${grupoId}, ${nombre}, ${contexto || null})
+    SELECT ${grupoId}::int, ${nombre}::text, ${contexto || null}::text
+    WHERE NOT EXISTS (
+      SELECT 1 FROM classroom_invitations
+      WHERE classroom_id = ${grupoId}::int AND NOT (id = ANY(${conocidas}::int[]))
+        AND ARRAY(SELECT palabra FROM regexp_split_to_table(regexp_replace(normalize(lower(nombre), NFD), '[\\u0300-\\u036f]', '', 'g'), '\\s+') AS palabra WHERE palabra <> '' ORDER BY palabra)
+          = ARRAY(SELECT palabra FROM regexp_split_to_table(regexp_replace(normalize(lower(${nombre}::text), NFD), '[\\u0300-\\u036f]', '', 'g'), '\\s+') AS palabra WHERE palabra <> '' ORDER BY palabra)
+    )
     RETURNING id
-  `) as Fila[]
-  return Number(filas[0].id)
+  `)
 }
 
 /**

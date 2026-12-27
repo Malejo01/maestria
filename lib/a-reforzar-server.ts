@@ -1,4 +1,5 @@
 import { errorParaLog } from '@/lib/log-seguro'
+import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { temasSuperados, type RespuestaParaRacha, type TemaAReforzar } from '@/lib/a-reforzar'
 
@@ -42,7 +43,7 @@ export async function resolverPorAciertos(userId: string): Promise<number[]> {
       LEFT JOIN classroom_assignments asg ON asg.id = a.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE a.user_id = ${userId} AND a.completed_at > ${desde}::timestamptz
-        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('a', 'tq')}
       ORDER BY a.completed_at, q.question_index
       LIMIT 3000
     `) as {

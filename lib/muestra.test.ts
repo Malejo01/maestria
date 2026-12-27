@@ -5,7 +5,6 @@ import {
   NIVELES_DE_MUESTRA,
   PREGUNTAS_DE_MUESTRA,
   TIPOS_DE_MUESTRA,
-  esNivelDeMuestra,
   nivelDeSegmento,
   preguntasDeMuestra,
   segmentoDeNivel,
@@ -89,10 +88,7 @@ describe('AG8 · el cuestionario de muestra', () => {
     }
   })
 
-  it('los niveles se reconocen y se pasan de ida y vuelta a la URL', () => {
-    expect(esNivelDeMuestra('Primario')).toBe(true)
-    expect(esNivelDeMuestra('Terciario')).toBe(false)
-    expect(esNivelDeMuestra(undefined)).toBe(false)
+  it('los niveles se pasan de ida y vuelta a la URL', () => {
     for (const n of NIVELES_DE_MUESTRA) expect(nivelDeSegmento(segmentoDeNivel(n))).toBe(n)
     expect(nivelDeSegmento('nada')).toBeNull()
   })

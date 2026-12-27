@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /**
  * LS314 · P3 de LS309: guardar el resultado de una tarea hace menos idas y vueltas antes de responder.
@@ -80,7 +81,6 @@ const entregar = () =>
       }),
     }),
   )
-const esperarUnPoco = () => new Promise((r) => setTimeout(r, 30))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -96,9 +96,8 @@ describe('LS314 · P3a: las lecturas de la tarea van juntas', () => {
     let soltar!: (v: unknown[]) => void
     m.preguntas = new Promise((r) => (soltar = r))
     const pedido = entregar()
-    await esperarUnPoco()
     // Con las preguntas todavía pendientes, ya se pidieron las otras dos.
-    expect(m.llamadas).toEqual(expect.arrayContaining(['preguntas', 'tieneLa057', 'reveladas', 'feedbacks']))
+    await vi.waitFor(() => expect(m.llamadas).toEqual(expect.arrayContaining(['preguntas', 'tieneLa057', 'reveladas', 'feedbacks'])))
     soltar([PREGUNTA])
     const res = await pedido
     expect(res.status).toBe(200)
@@ -122,7 +121,9 @@ describe('LS314 · P3b (revisor): resolverPorAciertos termina antes de responder
     let terminar: (v: number[]) => void = () => undefined
     m.resolver.mockReturnValue(new Promise<number[]>((r) => { terminar = r }))
     const pendiente = entregar()
-    const antes = await Promise.race([pendiente.then(() => 'respondio'), new Promise<'esperando'>((r) => setTimeout(() => r('esperando'), 200))])
+    // Primero un hecho que sí ocurre (ya llegó a resolver); desde ahí, si no lo esperara, respondería enseguida.
+    await vi.waitFor(() => expect(m.resolver).toHaveBeenCalled())
+    const antes = await Promise.race([pendiente.then(() => 'respondio'), dejarPasar(100).then(() => 'esperando')])
     expect(antes).toBe('esperando')
     terminar([])
     const res = await pendiente
@@ -136,7 +137,7 @@ describe('LS314 · P3b (revisor): resolverPorAciertos termina antes de responder
     process.on('unhandledRejection', sinAtrapar)
     m.resolver.mockRejectedValue(new Error('falló la revisión'))
     const res = await entregar()
-    await esperarUnPoco()
+    await dejarPasar(30) // el rechazo sin atrapar se avisa en una vuelta posterior
     process.off('unhandledRejection', sinAtrapar)
     expect(res.status).toBe(200)
     expect(sinAtrapar).not.toHaveBeenCalled()
@@ -148,9 +149,10 @@ describe('LS493 · P3c: la comprobación del usuario y la reserva del id del int
     let abrir!: () => void
     m.puertaDeUsuarios = new Promise<void>((r) => (abrir = r))
     const pedido = entregar()
-    await esperarUnPoco()
-    expect(m.ejecutadas.some((t) => t.includes('FROM users'))).toBe(true)
-    expect(m.ejecutadas.some((t) => t.includes('nextval'))).toBe(true)
+    await vi.waitFor(() => {
+      expect(m.ejecutadas.some((t) => t.includes('FROM users'))).toBe(true)
+      expect(m.ejecutadas.some((t) => t.includes('nextval'))).toBe(true)
+    })
     abrir()
     const res = await pedido
     expect(res.status).toBe(200)

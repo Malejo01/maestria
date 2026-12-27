@@ -118,6 +118,7 @@ const VALIDADO_PERO_OPCIONAL: Record<string, { campos: number; motivo: string }>
   'app/(publica)/preparar/empezar-con-el-programa.tsx': { campos: 1, motivo: 'La fecha del examen: o se elige una fecha o se marca «Todavía no sé». Una de las dos, no cada una.' },
   'components/autodidacta/sumar-temas.tsx': { campos: 1, motivo: 'CO1 · El nombre de la unidad nueva es opcional: vacío queda «Unidad N». La unidad y los temas sí llevan aria-required.' },
   'components/docente/agregar-alumno.tsx': { campos: 2, motivo: '«Otro» y la fecha de la preparación son opcionales; la fecha solo se valida si se escribe.' },
+  'components/docente/campo-de-cierre.tsx': { campos: 1, motivo: '«Hasta»: opcional al mandar; en «Cambiar la fecha» el botón queda apagado sin fecha.' },
   'components/docente/correcciones.tsx': { campos: 1, motivo: 'La nota para el alumno es opcional («Nota para el alumno (opcional)»); solo se valida que sea un número.' },
   'components/docente/editor-preparacion.tsx': { campos: 3, motivo: 'La preparación (materia de examen, otro, fecha) se guarda completa o vacía: cada dato es opcional.' },
   'components/docente/ficha-alumno.tsx': { campos: 1, motivo: 'El contexto del alumno es opcional: vacío lo borra.' },

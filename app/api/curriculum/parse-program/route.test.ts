@@ -6,6 +6,7 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
 import { POST } from './route'
 import { docxConBomba } from '@/tests/docx-bomba'
+import { pdfDePrueba } from '@/tests/pdf-sintetico'
 
 // LS235 · Las dos librerías de lectura se cargan una vez, acá (importación estática), antes de los tests: `pdf-parse` (con pdfjs) tarda
 // unos 3 a 5 s y `mammoth` unos 7 s en cargarse, y las pagaba el primer test que las usaba (52 s el de «roto.pdf»
@@ -213,5 +214,29 @@ describe('POST /api/curriculum/parse-program — LS381: el peso se mira antes de
     const res = await POST(pedido(Buffer.alloc(0), 'vacio.pdf', 'application/pdf'))
     expect(res.status).toBe(400)
     expect(guardia).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/curriculum/parse-program — EQC14.5: un PDF que pasa los topes', () => {
+  it('422 con qué hacer, sin abrir el guard ni llamar a la IA', async () => {
+    const res = await POST(pedido(pdfDePrueba({ paginas: 601 }), 'largo.pdf', 'application/pdf'))
+    expect(res.status).toBe(422)
+    expect((await res.json()).error).toContain('601 páginas')
+    expect(guardia).not.toHaveBeenCalled()
+    expect(generar).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/curriculum/parse-program — EQC14.5: un PDF que pasa los topes', () => {
+  it.each([
+    [false, 'o pegá el texto.'],
+    [true, 'Subí solo las páginas del programa.'],
+  ])('sin dónde pegar (%s): termina en «%s»', async (sinPegar, final) => {
+    const req = pedido(pdfDePrueba({ paginas: 601 }), 'largo.pdf', 'application/pdf')
+    const fd = await req.formData()
+    if (sinPegar) fd.append('sinPegar', '1')
+    const res = await POST(new Request(req.url, { method: 'POST', body: fd }))
+    expect(res.status).toBe(422)
+    expect((await res.json()).error.endsWith(final)).toBe(true)
   })
 })

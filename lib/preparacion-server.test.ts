@@ -20,7 +20,7 @@ const { sqlMock, llamadas, estado, valoresDe } = vi.hoisted(() => {
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
-import { guardarPreparacion, olvidarLa051, tieneLa051 } from './preparacion-server'
+import { guardarPreparacion, insertarInvitacion, mismoNombreEnElCurso, olvidarLa051, tieneLa051 } from './preparacion-server'
 
 const consultasDeColumnas = () => llamadas.filter((l) => l.includes('information_schema.columns'))
 
@@ -123,5 +123,43 @@ describe('guardarPreparacion (AE4) · por grupo', () => {
   it('si falla la detección de la 051, el error sube', async () => {
     estado.falla = true
     await expect(guardarPreparacion('docente', 'ana', mesa, 9)).rejects.toThrow('conexión caída')
+  })
+})
+
+describe('EQD5.1 (2) · el alta no duplica', () => {
+  it('bajo un candado por curso, inserta solo si no apareció otra con ese nombre', async () => {
+    const transaction = vi.fn(async (_consultas: unknown[]) => [[], [{ id: 8 }]])
+    Object.assign(sqlMock, { transaction })
+    expect(await insertarInvitacion(5, 'Juan Prueba', '', null, [3])).toBe(8)
+    expect(transaction).toHaveBeenCalledTimes(1)
+    const insercion = llamadas.findIndex((l) => l.includes('WHERE NOT EXISTS'))
+    expect(valoresDe[insercion]).toContainEqual([3])
+    // El candado va primero en la transacción (se arma después, así que se mira por lo que se le pasó).
+    const enOrden = transaction.mock.calls[0][0]
+    expect(enOrden).toHaveLength(2)
+    expect(llamadas.some((l) => l.includes('pg_advisory_xact_lock'))).toBe(true)
+  })
+
+  it('dentro del candado compara como JS: sin tildes, mayúsculas ni orden de las palabras', async () => {
+    Object.assign(sqlMock, { transaction: vi.fn(async () => [[], [{ id: 8 }]]) })
+    await insertarInvitacion(5, 'Juan Pérez', '', null, [])
+    const insercion = llamadas.find((l) => l.includes('WHERE NOT EXISTS'))!
+    expect(insercion).toContain('normalize(lower(nombre), NFD)')
+    expect(insercion).toContain('ORDER BY palabra')
+    expect(insercion).not.toContain('lower(btrim(nombre))')
+  })
+
+  it('si otra llegó antes, null', async () => {
+    Object.assign(sqlMock, { transaction: vi.fn(async () => [[], []]) })
+    expect(await insertarInvitacion(5, 'Juan Prueba', '', null, [])).toBeNull()
+  })
+
+  it('el mismo nombre se reconoce como en «Importar una lista»: sin tildes, mayúsculas ni orden', async () => {
+    sqlMock.mockImplementationOnce(async () => [{ id: 3, nombre: 'PÉREZ juan' }, { id: 4, nombre: 'Ana' }])
+    sqlMock.mockImplementationOnce(async () => [{ display_name: 'Otra Persona' }])
+    expect(await mismoNombreEnElCurso('docente', 5, 'Juan Pérez')).toEqual({ invitaciones: [3], esMiembro: false })
+    sqlMock.mockImplementationOnce(async () => [])
+    sqlMock.mockImplementationOnce(async () => [{ display_name: 'Juan Perez' }])
+    expect(await mismoNombreEnElCurso('docente', 5, 'Juan Pérez')).toEqual({ invitaciones: [], esMiembro: true })
   })
 })

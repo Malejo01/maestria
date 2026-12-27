@@ -150,6 +150,7 @@ export function BuzonDeReportes() {
                     {T.estado[r.estado]}
                   </span>
                 </div>
+                {r.revisadoEl && <p className="nota font-semibold text-texto">{T.revisadoPorDocente(fechaCorta(r.revisadoEl))}</p>}
                 <p className="cuerpo whitespace-pre-wrap break-words text-texto">{r.texto}</p>
                 <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
                   {r.ruta && <li>{T.ruta(r.ruta)}</li>}

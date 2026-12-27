@@ -224,3 +224,42 @@ describe('EQB34.2 · «Sugerir nota» con el teclado no pierde el foco', () => {
     await waitFor(() => expect(document.activeElement).not.toBe(screen.getByLabelText(ENSAYO.correcciones.nota)))
   })
 })
+
+describe('EQC13.1 · el botón apagado dice por qué', () => {
+  const boton = () => screen.getByRole('button', { name: 'Confirmar y mostrar al alumno' }) as HTMLButtonElement
+  const motivo = () => document.getElementById(boton().getAttribute('aria-describedby') ?? '')?.textContent
+
+  it('sin criterios ni nota, y después solo sin criterios', () => {
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    expect(motivo()).toBe('Para confirmar, marcá cada criterio y escribí la nota.')
+    fireEvent.change(screen.getByRole('textbox', { name: /^Nota/ }), { target: { value: '7' } })
+    expect(motivo()).toBe('Para confirmar, marcá cada criterio.')
+    expect(boton().disabled).toBe(true)
+  })
+
+  it('encendido no lleva motivo', () => {
+    render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
+    expect(boton().disabled).toBe(false)
+    expect(boton().getAttribute('aria-describedby')).toBeNull()
+  })
+})
+
+describe('EQD5.1 (1) · ya estaba corregida con otra cosa', () => {
+  const quedo = { nota: 6, devolucion: 'Lo que ya estaba', criterios: [{ criterio: 'Claridad', nivel: 'parcial', devolucion: 'falta' }] }
+
+  it('lo dice, muestra lo que quedó y no saca la tarjeta hasta que ella lo lee', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => res({ ok: false, yaCorregida: true, correccion: quedo, nota: 6 })))
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar y mostrar al alumno' }))
+    const aviso = await screen.findByRole('alert')
+    expect(aviso.textContent).toContain(ENSAYO.correcciones.yaEstabaCorregida)
+    expect(aviso.textContent).toContain('Lo que ya estaba')
+    expect(aviso.textContent).toContain('falta')
+    expect(screen.queryByRole('button', { name: 'Confirmar y mostrar al alumno' })).toBeNull()
+    expect(container.querySelector('[data-ensayo="1"]')).not.toBeNull()
+    // El botón que se tocó ya no está: el foco no se pierde.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: ENSAYO.correcciones.sacarDeLaLista })))
+    fireEvent.click(screen.getByRole('button', { name: ENSAYO.correcciones.sacarDeLaLista }))
+    await waitFor(() => expect(container.querySelector('[data-ensayo="1"]')).toBeNull())
+  })
+})

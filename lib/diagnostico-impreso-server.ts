@@ -1,3 +1,4 @@
+import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
 import { sql } from '@/lib/db'
 import { etiquetaDeMateriaDe } from '@/lib/etiqueta-materia-server'
 import { leerInvitaciones, leerMiembros } from '@/lib/alumnos-docente-server'
@@ -64,7 +65,7 @@ export async function leerParaImprimir(teacherId: string, quizId: number, destin
 
   return {
     quizId,
-    titulo: String(q.title),
+    titulo: sinMarcaDeVersion(String(q.title)), // EQD4.1: la hoja la lee el alumno
     // K6: con nivel y año si el docente tiene otra materia que se llama igual.
     materia: await etiquetaDeMateriaDe(teacherId, Number(q.teacher_program_id), String(q.subject_name)),
     alumno: alumno.nombre,
@@ -84,7 +85,7 @@ export async function leerParaImprimirGrupo(teacherId: string, quizId: number, c
   const crudas = Array.isArray(q.questions) ? (q.questions as unknown[]) : []
   return {
     quizId,
-    titulo: String(q.title),
+    titulo: sinMarcaDeVersion(String(q.title)), // EQD4.1: la hoja la lee el alumno
     materia: await etiquetaDeMateriaDe(teacherId, Number(q.teacher_program_id), String(q.subject_name)),
     alumno: '',
     preguntas: crudas.map(preguntaImpresa),

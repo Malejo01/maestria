@@ -1,18 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { consentimientoDeLaCookie, datosDeRegistroDeLaCookie, EVENTO_A_HITO, esHito, generaHitos, HITOS, hitoDelEvento, NOMBRE_DEL_HITO } from './hitos'
+import { consentimientoDeLaCookie, datosDeRegistroDeLaCookie, EVENTO_A_HITO, esHito, generaHitos, HITOS } from './hitos'
 import { leerCookieDeOrigen } from './origen'
 
 const docente = { esAdmin: false, esInvitado: false, esEjemplo: false, rol: 'DOCENTE' }
 
 describe('la lista de hitos', () => {
-  it('son los siete de la 064, en orden, y todos tienen nombre', () => {
+  it('son los siete de la 064, en orden', () => {
     expect(HITOS).toEqual(['registro', 'primera_materia', 'primer_alumno', 'primera_tarea', 'primera_entrega', 'activado', 'primer_pago'])
-    for (const h of HITOS) expect(NOMBRE_DEL_HITO[h]).toBeTruthy()
     expect(esHito('activado')).toBe(true)
     expect(esHito('otro')).toBe(false)
   })
   it('cada evento va a un hito válido', () => {
-    expect(hitoDelEvento('pago_aprobado')).toBe('primer_pago')
+    expect(EVENTO_A_HITO.pago_aprobado).toBe('primer_pago')
     for (const h of Object.values(EVENTO_A_HITO)) expect(esHito(h)).toBe(true)
   })
 })

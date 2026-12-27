@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     perfil: session?.user ? { nivel: session.user.nivel, grado: session.user.grado } : null,
   })
 
-  const guard = await guardAiCall({ bucket: 'feedback', nivel, uso: 'explicar_error' })
+  const guard = await guardAiCall({ bucket: 'feedback', nivel, uso: 'explicar_error', avisaSinSesion: true })
   if (!guard.ok) return guard.response
 
   // LS246b · Entre el guard y la llamada al modelo no puede quedar nada fuera de un `try`: si `modeloPara` lanza

@@ -9,7 +9,8 @@ import { destinatarioDeFila, esDelGrupo, visibleParaAlumno } from '@/lib/destina
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
-import { ERRORES_API } from '@/lib/textos'
+import { ERRORES_API, FECHA_DE_LA_TAREA } from '@/lib/textos'
+import { cierreYaPasado } from '@/lib/fecha-de-cierre'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { leerEnVivo } from '@/lib/en-vivo-server'
 import { pendientesDeFila, pendientesDelPromedio } from '@/lib/nota-parcial'
@@ -240,7 +241,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     const opensAt = parsedOpensAt === undefined ? existing[0].opens_at : parsedOpensAt
-    const dueAt = parsedDueAt === undefined ? existing[0].due_at : parsedDueAt
+    // EQC12.1 · «Cerrar tarea» cierra con la hora del servidor. Elegir una fecha que ya pasó no vale, salvo que sea la que
+    // tenía o la que repone «Deshacer».
+    const cerrar = body?.cerrar === true
+    if (!cerrar && body?.restaurar !== true && cierreYaPasado(parsedDueAt, existing[0].due_at)) {
+      return NextResponse.json({ error: FECHA_DE_LA_TAREA.yaPaso }, { status: 400 })
+    }
+    const dueAt = cerrar ? new Date() : parsedDueAt === undefined ? existing[0].due_at : parsedDueAt
     const maxAttempts = parsedMaxAttempts === undefined ? existing[0].max_attempts : parsedMaxAttempts
 
     if (opensAt && dueAt && new Date(opensAt) >= new Date(dueAt)) {

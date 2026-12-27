@@ -44,9 +44,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Recorrido } from '@/components/sistema/recorrido'
+import { Recorrido } from '@/components/caparazon/recorrido-perezoso'
 import { DialogoCambiarDeVista, textosDelCambio } from '@/components/cuenta/dialogo-cambiar-de-vista'
-import { ItemVerLaDemo } from '@/components/docente/demo-guiada'
+import { ItemVerLaDemo } from '@/components/docente/item-ver-la-demo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { BUZON, CUENTA, DISTINTIVO_DEL_PLAN, MI_CUENTA, MI_INICIO, PRIMEROS_PASOS } from '@/lib/textos'
 import { guardarPerfil, normalizarPerfil, perfilEfectivo, type PerfilDeInicio } from '@/lib/perfil-de-inicio'

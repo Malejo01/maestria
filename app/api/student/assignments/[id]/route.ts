@@ -1,3 +1,4 @@
+import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
 import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { sql } from '@/lib/db'
@@ -112,7 +113,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         pistasEnTareas: await tieneLa063(),
         classroomId: Number(row.classroom_id),
         teacherProgramId: Number(row.teacher_program_id),
-        title: row.title,
+        title: sinMarcaDeVersion(String(row.title)),
         subjectName: row.subject_name,
         mode: row.mode,
         questionCount: Number(row.question_count),

@@ -213,10 +213,10 @@ describe('AO7 · la correcta, sólo para el docente', () => {
 describe('AO7 · «rindiendo» que envejece', () => {
   const t = (min: number) => Date.parse('2026-12-06T10:00:00.000Z') + min * 60_000
   const fila = { estado: 'rindiendo' as const, ultimaActividad: '2026-12-06T10:00:00.000Z' }
-  it('hasta 2 minutos sigue rindiendo; después, dejó de responder', () => {
+  it('hasta 5 minutos sigue rindiendo (EQD2.2); después, dejó de responder', () => {
     expect(estadoVisible(fila, t(1))).toBe('rindiendo')
-    expect(estadoVisible(fila, t(2))).toBe('rindiendo')
-    expect(estadoVisible(fila, t(3))).toBe('dejo_de_responder')
+    expect(estadoVisible(fila, t(5))).toBe('rindiendo')
+    expect(estadoVisible(fila, t(6))).toBe('dejo_de_responder')
     expect(minutosSinLatido(fila.ultimaActividad, t(5))).toBe(5)
   })
   it('los otros estados no cambian', () => {
@@ -233,8 +233,8 @@ import { abiertaVigente as abiertaVigenteLS13 } from '@/lib/en-vivo'
 describe('LS13 · abiertaVigente', () => {
   const ahora = Date.parse('2026-12-09T12:00:00Z')
   const hace = (ms: number) => new Date(ahora - ms).toISOString()
-  it('latido viejo (más de 2 min) → sin «hace X»', () => {
-    expect(abiertaVigenteLS13({ abierta: { numero: 4, desde: hace(60_000) }, ultimaActividad: hace(3 * 60_000) }, ahora)).toBe(false)
+  it('latido viejo (más de 5 min) → sin «hace X»', () => {
+    expect(abiertaVigenteLS13({ abierta: { numero: 4, desde: hace(60_000) }, ultimaActividad: hace(6 * 60_000) }, ahora)).toBe(false)
   })
   it('abierta desde hace 58 h → no vigente', () => {
     expect(abiertaVigenteLS13({ abierta: { numero: 4, desde: hace(58 * 3_600_000) }, ultimaActividad: hace(10_000) }, ahora)).toBe(false)

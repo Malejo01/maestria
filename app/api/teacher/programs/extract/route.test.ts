@@ -48,6 +48,7 @@ vi.mock('@/lib/lectura-programa', async (original) => {
 
 import { POST } from './route'
 import { docxConBomba } from '@/tests/docx-bomba'
+import { pdfDePrueba } from '@/tests/pdf-sintetico'
 import { NO_SE_PUDO_LEER } from '@/lib/lectura-programa'
 
 // LS235 · Las dos librerías de lectura se cargan una vez, acá (importación estática), antes de los tests: `pdf-parse` (con pdfjs) tarda
@@ -479,5 +480,18 @@ describe('/api/teacher/programs/extract — LS381: el peso se mira antes de leer
   it('un cuerpo que no es un formulario (JSON) da 400 «falta subir un archivo»', async () => {
     const res = await POST(new Request('http://localhost/api/teacher/programs/extract', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }))
     expect(res.status).toBe(400)
+  })
+})
+
+describe('/api/teacher/programs/extract — EQC14.5: un PDF que pasa los topes', () => {
+  it('422 con qué hacer: no va entero al modelo y el uso se cierra como fallido', async () => {
+    const res = await POST(pedido('largo.pdf', 'application/pdf', pdfDePrueba({ paginas: 601 })))
+    expect(res.status).toBe(422)
+    const { error } = await res.json()
+    expect(error).toContain('601 páginas')
+    // En el asistente docente no hay dónde pegar.
+    expect(error).toContain('Subí solo las páginas del programa o escribí los temas a mano.')
+    expect(generateObject).not.toHaveBeenCalled()
+    expect(guard.fail).toHaveBeenCalled()
   })
 })

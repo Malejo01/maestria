@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 // LS174: sin la espera de 0 ms entre acciones de `userEvent` (cada llamada suelta crea su propia sesión con retardo).
@@ -8,7 +8,7 @@ const rapido = () => userEvent.setup({ delay: null })
 import { formatScore } from '@/components/classroom-report-parts'
 import { TareasDelGrupo } from './tareas-del-grupo'
 import type { TareaDelInforme } from './use-informe-del-grupo'
-import { PAGINA_DEL_GRUPO, ASIGNACIONES_INDIVIDUALES, vocabularioDe, SIN_DESTINATARIOS } from '@/lib/textos'
+import { PAGINA_DEL_GRUPO, ASIGNACIONES_INDIVIDUALES, vocabularioDe, SIN_DESTINATARIOS, COMPARTIR_TAREA, FECHA_DE_LA_TAREA } from '@/lib/textos'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /**
@@ -125,7 +125,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
     await rapido().click(await screen.findByRole('button', { name: T.deshacer }))
 
     await waitFor(() => expect(parches()).toHaveLength(2))
-    expect(cuerpo(parches()[1])).toEqual({ dueAt: previa })
+    expect(cuerpo(parches()[1])).toEqual({ dueAt: previa, restaurar: true })
     expect(await screen.findAllByText(T.deshizoAviso('Tarea de prueba 10'))).toHaveLength(2)
   })
 
@@ -135,7 +135,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
     await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
     await rapido().click(await screen.findByRole('button', { name: T.deshacer }))
     await waitFor(() => expect(parches()).toHaveLength(2))
-    expect(cuerpo(parches()[1])).toEqual({ dueAt: null })
+    expect(cuerpo(parches()[1])).toEqual({ dueAt: null, restaurar: true })
   })
 
   it('una tarea con la fecha ya pasada muestra el chip «Cerrada» y «Reabrir», no «Cerrar tarea»', () => {
@@ -878,5 +878,84 @@ describe('EQB40.1 · el promedio de la tarjeta con respuestas sin corregir', () 
     dibujar([tarea(10, { porCorregir: 3 }), tarea(11)])
     expect(screen.getAllByText(/por corregir/)).toHaveLength(1)
     expect(screen.getByText(/faltan 3 por corregir/).textContent).toBe(T.promedio(formatScore(7)) + ' · faltan 3 por corregir')
+  })
+})
+
+describe('TareasDelGrupo — «Cambiar la fecha» (EQC12.1)', () => {
+  const F = FECHA_DE_LA_TAREA
+  const enDias = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString()
+  const boton = () => screen.getByRole('button', { name: empieza(F.cambiar) })
+  const campo = () => screen.getByLabelText(COMPARTIR_TAREA.mandar.hasta) as HTMLInputElement
+  const guardar = () => screen.getByRole('button', { name: F.guardar }) as HTMLButtonElement
+  const local = (dias: number) => {
+    const d = new Date(Date.now() + dias * 86_400_000)
+    const dos = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T23:59`
+  }
+
+  it('manda el PATCH con la fecha elegida, avisa, relee y el foco vuelve al botón', async () => {
+    const { alCambiar } = dibujar([tarea(10, { dueAt: enDias(3) })])
+    await rapido().click(boton())
+    expect(screen.getByRole('dialog').textContent).toContain(F.titulo('Tarea de prueba 10'))
+    fireEvent.change(campo(), { target: { value: local(5) } })
+    await rapido().click(guardar())
+    await waitFor(() => expect(parches()).toHaveLength(1))
+    expect(cuerpo(parches()[0])).toEqual({ dueAt: new Date(local(5)).toISOString() })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(alCambiar).toHaveBeenCalled()
+    expect(screen.getAllByText(/ahora es hasta el/)).toHaveLength(2)
+    await waitFor(() => expect(document.activeElement).toBe(boton()))
+  })
+
+  it('una fecha que ya pasó no se manda', async () => {
+    dibujar([tarea(10)])
+    await rapido().click(boton())
+    fireEvent.change(campo(), { target: { value: local(-1) } })
+    expect(screen.getByText(F.yaPaso)).toBeTruthy()
+    expect(guardar().disabled).toBe(true)
+  })
+
+  it('con el año a medio escribir no dice que ya pasó (el botón sigue apagado)', async () => {
+    dibujar([tarea(10)])
+    await rapido().click(boton())
+    for (const anio of ['0002', '0020', '0202']) {
+      fireEvent.change(campo(), { target: { value: `${anio}-12-26T10:00` } })
+      expect(screen.queryByText(F.yaPaso)).toBeNull()
+      expect(guardar().disabled).toBe(true)
+    }
+  })
+
+  it('en una cerrada dice que se vuelve a abrir, con «curso» si corresponde', async () => {
+    render(<TareasDelGrupo grupoId={4} tareas={[tarea(10, { dueAt: enDias(-2) })]} alCambiar={vi.fn()} vocabulario={vocabularioDe('curso')} />)
+    await rapido().click(boton())
+    expect(screen.getByRole('dialog').textContent).toContain('se vuelve a abrir para el curso')
+    expect(campo().value).toBe('')
+  })
+
+  it('si falla, el diálogo queda con el error y se puede reintentar', async () => {
+    simularRed((url) => (url.endsWith('/assignments/10') ? new Response(JSON.stringify({ error: 'Se cayó' }), { status: 500 }) : undefined))
+    dibujar([tarea(10)])
+    await rapido().click(boton())
+    fireEvent.change(campo(), { target: { value: local(5) } })
+    await rapido().click(guardar())
+    const alerta = await screen.findByRole('alert')
+    expect(screen.getByRole('dialog').contains(alerta)).toBe(true)
+    expect(alerta.textContent).toContain('Se cayó')
+    expect(guardar().disabled).toBe(false)
+  })
+
+  it('un diagnóstico no lo ofrece (se maneja desde Diagnósticos)', () => {
+    dibujar([tarea(10, { tipo: 'diagnostico' })])
+    expect(screen.queryByRole('button', { name: empieza(F.cambiar) })).toBeNull()
+  })
+})
+
+describe('TareasDelGrupo — el diagnóstico no lleva nota (EQC13.1)', () => {
+  it('su tarjeta no muestra promedio; la de una tarea, sí', () => {
+    dibujar([tarea(10, { tipo: 'diagnostico', averageScore: 10 })])
+    expect(screen.queryByText(/Promedio/)).toBeNull()
+    cleanup()
+    dibujar([tarea(11, { averageScore: 10 })])
+    expect(screen.getByText(/Promedio/)).toBeTruthy()
   })
 })

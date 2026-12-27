@@ -23,9 +23,10 @@ import { formatDateTime, formatScore } from '@/components/classroom-report-parts
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { pedirJson } from '@/lib/pedir-json'
 import { useOrigen } from '@/hooks/use-origen'
-import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, NOTA_PARCIAL, PAGINA_DEL_GRUPO, SIN_DESTINATARIOS, type Vocabulario } from '@/lib/textos'
+import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, FECHA_DE_LA_TAREA, NOTA_PARCIAL, PAGINA_DEL_GRUPO, SIN_DESTINATARIOS, type Vocabulario } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
+import { CambiarLaFecha } from './cambiar-la-fecha'
 import { cn } from '@/lib/utils'
 import { QuienFalta } from './quien-falta'
 import { useQuienFaltaDelGrupo } from './use-quien-falta'
@@ -126,12 +127,12 @@ export function TareasDelGrupo({
   const [aviso, setAviso] = useState<{ tareaId: number; texto: string; deshacer?: { tareaId: number; dueAt: string | null; titulo: string } } | null>(null)
 
   /** Cambia sólo la fecha límite de UNA tarea; el servidor valida que sea del docente. */
-  async function cambiarLimite(tarea: TareaDelInforme, dueAt: string | null): Promise<boolean> {
+  async function cambiarLimite(tarea: TareaDelInforme, dueAt: string | null, extra?: { cerrar?: true; restaurar?: true }): Promise<boolean> {
     setOcupada(tarea.id)
     const respuesta = await pedirJson(`/api/teacher/classrooms/${grupoId}/assignments/${tarea.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dueAt }),
+      body: JSON.stringify({ dueAt, ...extra }),
     })
     setOcupada(null)
     if ('error' in respuesta) {
@@ -148,7 +149,7 @@ export function TareasDelGrupo({
 
   async function cerrarTarea(tarea: TareaDelInforme) {
     const anterior = tarea.dueAt
-    const bien = await cambiarLimite(tarea, new Date().toISOString())
+    const bien = await cambiarLimite(tarea, new Date().toISOString(), { cerrar: true })
     setPorCerrar(null)
     if (bien) setAviso({ tareaId: tarea.id, texto: T.cerroAviso(tarea.title), deshacer: { tareaId: tarea.id, dueAt: anterior, titulo: tarea.title } })
   }
@@ -159,8 +160,13 @@ export function TareasDelGrupo({
 
   async function deshacerCierre(deshacer: { tareaId: number; dueAt: string | null; titulo: string }) {
     const tarea = tareas.find((t) => t.id === deshacer.tareaId)
-    if (tarea && (await cambiarLimite(tarea, deshacer.dueAt))) setAviso({ tareaId: deshacer.tareaId, texto: T.deshizoAviso(deshacer.titulo) })
+    // Deshacer repone lo que había, aunque esa fecha haya pasado entretanto (sin mirar el reloj del celular).
+    if (tarea && (await cambiarLimite(tarea, deshacer.dueAt, { restaurar: true }))) setAviso({ tareaId: deshacer.tareaId, texto: T.deshizoAviso(deshacer.titulo) })
   }
+
+  // EQC12.1 · La tarea a la que se le está cambiando la fecha.
+  const [porFechar, setPorFechar] = useState<TareaDelInforme | null>(null)
+  const botonDeFecha = useRef<number | null>(null)
 
   async function duplicar(tarea: TareaDelInforme) {
     // EQB6.2 · Un segundo Enter mientras espera no crea otra copia (el botón sigue recibiendo el foco, por eso no es `disabled`).
@@ -394,7 +400,7 @@ export function TareasDelGrupo({
             )}
             <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
               {/* EQB24.1 · Sin dato no hay fila. */}
-              {tarea.averageScore !== null && (
+              {!esDiagnostico && tarea.averageScore !== null && (
                 <li>
                   {T.promedio(formatScore(tarea.averageScore))}
                   {tarea.porCorregir ? ` · ${NOTA_PARCIAL.porCorregir(tarea.porCorregir)}` : null}
@@ -441,6 +447,21 @@ export function TareasDelGrupo({
             </div>
             {/* Lo menos frecuente y lo que borra, aparte y sin peso: dos botones fantasma. */}
             <div className="flex flex-wrap gap-1 border-t border-borde pt-2">
+              {!esDiagnostico && (
+                <Button
+                  variant="ghost"
+                  className="min-h-11 px-3 font-semibold text-texto hover:bg-superficie-suave hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                  data-fecha-de={tarea.id}
+                  aria-label={ETIQUETAS_ACCESIBLES.conContexto(FECHA_DE_LA_TAREA.cambiar, tarea.title)}
+                  disabled={ocupada === tarea.id}
+                  onClick={() => {
+                    botonDeFecha.current = tarea.id
+                    setPorFechar(tarea)
+                  }}
+                >
+                  {FECHA_DE_LA_TAREA.cambiar}
+                </Button>
+              )}
               {tarea.teacherQuizId && (
                 <Button
                   variant="ghost"
@@ -493,6 +514,7 @@ export function TareasDelGrupo({
             grupoId={grupoId}
             tareaId={tareaAbierta.id}
             titulo={tareaAbierta.title}
+            esDiagnostico={tareaAbierta.tipo === 'diagnostico'}
             mensaje={recordatorioDe(tareaAbierta)}
             materiaId={materiaId ?? null}
             particular={particular}
@@ -538,6 +560,26 @@ export function TareasDelGrupo({
         </DialogContent>
       </Dialog>
 
+      {porFechar && (
+        <CambiarLaFecha
+          grupoId={grupoId}
+          tarea={porFechar}
+          cerrada={estaCerrada(porFechar, ahora)}
+          seReabre={particular ? FECHA_DE_LA_TAREA.seReabreParticular : v(FECHA_DE_LA_TAREA.seReabre)}
+          cancelar={FECHA_DE_LA_TAREA.cancelar}
+          alCerrar={() => setPorFechar(null)}
+          legible={mensajeLegible}
+          devolverElFoco={() => document.querySelector<HTMLElement>(`[data-fecha-de="${botonDeFecha.current}"]`)?.focus()}
+          alGuardar={(texto) => {
+            setAviso({ tareaId: porFechar.id, texto })
+            setError(null)
+            setAhora(() => Date.now())
+            setPorFechar(null)
+            alCambiar()
+          }}
+        />
+      )}
+
       {/* L0: lo armado para un solo alumno va aparte y no cuenta para el grupo. */}
       {individuales.length > 0 && (
         <div className="flex flex-col gap-2 pt-2">
@@ -580,6 +622,7 @@ export function TareasDelGrupo({
                       grupoId={grupoId}
                       tareaId={tarea.id}
                       titulo={tarea.title}
+                      esDiagnostico={tarea.tipo === 'diagnostico'}
                       materiaId={materiaId ?? null}
                       particular={particular}
                       vocabulario={v}

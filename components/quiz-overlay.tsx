@@ -10,6 +10,7 @@ import { LoadingScreen } from './loading-screen'
 import { QuizEngine } from './quiz-engine'
 import { ResultsScreen } from './results-screen'
 import { countsAsCorrect } from '@/lib/answer-grading'
+import { cn } from '@/lib/utils'
 import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
 import { useEntradaDeAtras } from '@/hooks/use-atras-de-la-capa'
 import { anunciarCapa, ATRIBUTO_DE_LA_CAPA, REPORTE_FUERA_DEL_FONDO } from '@/lib/reserva-del-reporte'
@@ -104,9 +105,11 @@ export function QuizOverlay() {
     <div ref={capa} {...{ [ATRIBUTO_DE_LA_CAPA]: '' }} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_A_PANTALLA.etiqueta} aria-describedby={undefined} tabIndex={-1} className="fixed inset-0 z-40 bg-background overflow-y-auto outline-none">
       {activeView === 'loading' && <LoadingScreen />}
       {activeView === 'quiz' && <QuizEngine />}
-      {activeView === 'results' && <ResultsScreen />}
+      {/* EQC15.4: desde unos resultados se puede retomar otra práctica ya respondida entera: esa pantalla arranca de cero. */}
+      {activeView === 'results' && <ResultsScreen key={currentQuiz.startedAt ?? ''} />}
       {/* COM9f: en la espera y en los resultados, arriba a la derecha de la capa; en el cuestionario lo pone `QuizEngine` en cada uno de sus estados. */}
-      {activeView !== 'quiz' && <ReportarDesdeElCuestionario className="fixed right-3 top-3 z-30" />}
+      {/* EQD3.4: en los resultados va con el contenido (como en el cuestionario, en el encabezado): fijo, al bajar tapaba la tarjeta de la nota. */}
+      {activeView !== 'quiz' && <ReportarDesdeElCuestionario className={cn(activeView === 'results' ? 'absolute' : 'fixed', 'right-3 top-3 z-30')} />}
     </div>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
@@ -69,7 +70,7 @@ export function TipsChest({ tips, limit }: TipsChestProps) {
                     <p className="etiqueta uppercase text-flojo">
                       {tipItem.subject || MI_PROGRESO.tips.materiaGeneral}
                     </p>
-                    <span className="block cuerpo mt-0.5 leading-snug text-texto">{tipItem.topicName}</span>
+                    <span className="block cuerpo mt-0.5 leading-snug text-texto">{nombreDeTemaParaAlumno(tipItem.topicName)}</span>
                   </div>
                   <p className="nota font-medium text-texto">{MI_PROGRESO.tips.tocarParaVer}</p>
                 </Card>

@@ -5,7 +5,7 @@ import { MisAulas, type AulasIniciales } from '@/components/alumno/mis-aulas'
 import { getTeacherViewer, getViewer } from '@/lib/auth-session'
 import { aulasDelAlumno } from '@/lib/aulas-del-alumno-server'
 import { tieneMateriasPersonales } from '@/lib/autodidacta-server'
-import { aulasLlevaAMisMaterias } from '@/lib/contexto-alumno'
+import { aulasLlevaAMisMaterias, COOKIE_SALIDA_VISTA } from '@/lib/contexto-alumno'
 import { destinoDelInvitado } from '@/lib/portal-materia-server'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -72,8 +72,10 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
   if (volverAlInstituto) redirect(volverAlInstituto)
   // BK7: sin grupo y con materias para el examen, «Mis tareas» no tiene nada que mostrar: se va a «Mis materias».
   // Con ?codigo (el enlace «Tengo un código de mi profe») se queda: ahí se escribe el código.
+  // EQC15.3: si salió de un grupo y todavía no vio el aviso, se queda a leerlo.
+  const salidaSinVer = Boolean(inicial?.salio || inicial?.sacada) && (await cookies()).get(COOKIE_SALIDA_VISTA)?.value !== primeraVezDe
   // LS69: con un traspaso pendiente todavía no se sabe si tiene grupos: no se la manda a «Mis materias» antes de saberlo.
-  if (!inicial?.traspasoPendiente && aulasLlevaAMisMaterias({ cuenta: primeraVezDe !== null && !esInvitado, cantidadDeGrupos: inicial?.classrooms.length ?? 0, tieneMaterias: sinGrupo, codigo: codigoDeLaUrl })) {
+  if (!inicial?.traspasoPendiente && aulasLlevaAMisMaterias({ cuenta: primeraVezDe !== null && !esInvitado, cantidadDeGrupos: inicial?.classrooms.length ?? 0, tieneMaterias: sinGrupo, codigo: codigoDeLaUrl, salidaSinVer })) {
     redirect('/autodidacta')
   }
   return (

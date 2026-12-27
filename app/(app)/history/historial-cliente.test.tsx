@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import HistoryPage from './historial-cliente'
-import { GUARDADO_DEL_RESULTADO, MI_PROGRESO } from '@/lib/textos'
+import { CARGA_FALLIDA, GUARDADO_DEL_RESULTADO, MI_PROGRESO } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /**
  * Tanda AF · AF4. «Mi progreso» (/history) con la disposición nueva: el
@@ -293,7 +294,9 @@ describe('/history — el vacío y los errores (AF4)', () => {
     simularRed({ error: 'Falló de prueba' }, 500)
     await dibujar()
     await waitFor(() => expect(screen.queryByText(MI_PROGRESO.sinIntentos)).toBeNull())
-    expect(await screen.findByText(/Falló de prueba/)).toBeTruthy()
+    // EQD3.3: el texto del error va al registro, no a la vista del alumno.
+    expect(await screen.findByText(CARGA_FALLIDA.delAlumno)).toBeTruthy()
+    expect(screen.queryByText(/Falló de prueba/)).toBeNull()
   })
 })
 
@@ -772,7 +775,7 @@ describe('/history — LS58 · «Ver intentos anteriores»', () => {
     // LS114d · Espera de tiempo real a propósito (no `vaciarPromesas`): la respuesta suelta se lee del cuerpo de un `Response` (`.json()`), que
     // no se resuelve en un número fijo de vueltas del bucle; hay que dejar pasar tiempo para que, si la página vieja entrara, ya se viera.
     // Es una afirmación de ausencia, sin nada observable que esperar. 100 ms es un margen empírico.
-    await new Promise((r) => setTimeout(r, 100))
+    await dejarPasar(100)
     expect(botonesDeIntentos().some((b) => b.getAttribute('data-intento') === 'viejisimo')).toBe(false)
     expect(botonesDeIntentos()).toHaveLength(2)
 

@@ -148,3 +148,34 @@ describe('BY1 · el invitado del portal vuelve a su instituto', () => {
     expect(h.redirect).not.toHaveBeenCalled()
   })
 })
+
+describe('EQC15.3 · quien ya no está en el grupo ve el aviso antes de «Mis materias»', () => {
+  beforeEach(() => h.aulas.mockResolvedValue({ classrooms: [], salio: true }))
+  const conCookie = (valor: string) => h.cookie.mockImplementation((nombre: string) => (nombre === 'maestria_salio_visto' ? { value: valor } : undefined))
+
+  it('la primera vez se queda', async () => {
+    await expect(Pagina({})).resolves.toBeTruthy()
+    expect(h.redirect).not.toHaveBeenCalled()
+  })
+  it('una vez visto por esa persona, sigue a donde iba', async () => {
+    conCookie('u1')
+    await expect(Pagina({})).rejects.toThrow('NEXT_REDIRECT:/autodidacta')
+  })
+  it('si lo vio otra persona en este navegador, no cuenta', async () => {
+    conCookie('otra')
+    await expect(Pagina({})).resolves.toBeTruthy()
+  })
+})
+
+describe('Unión EQB40.3 y EQC15.3 · a quien sacaron y tiene materias, el aviso antes de «Mis materias»', () => {
+  beforeEach(() => h.aulas.mockResolvedValue({ classrooms: [], sacada: { modalidad: null } }))
+
+  it('la primera vez se queda', async () => {
+    await expect(Pagina({})).resolves.toBeTruthy()
+    expect(h.redirect).not.toHaveBeenCalled()
+  })
+  it('una vez visto, sigue a «Mis materias»', async () => {
+    h.cookie.mockImplementation((nombre: string) => (nombre === 'maestria_salio_visto' ? { value: 'u1' } : undefined))
+    await expect(Pagina({})).rejects.toThrow('NEXT_REDIRECT:/autodidacta')
+  })
+})

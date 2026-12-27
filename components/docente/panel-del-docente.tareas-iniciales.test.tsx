@@ -36,6 +36,7 @@ import { MisTareas } from './mis-tareas'
 import { usePanelDocente } from './use-panel-docente'
 import { useAppStore } from '@/lib/store'
 import { olvidarLecturas } from '@/lib/pedir-json'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const fila = (id: number, titulo: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -140,7 +141,7 @@ describe('EQB9.1 · hidratación', () => {
       raiz = hydrateRoot(contenedor, <PanelDelDocente tareasIniciales={tareas} />, { onRecoverableError: recuperables })
     })
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 30))
+      await dejarPasar(30)
     })
 
     expect(recuperables).not.toHaveBeenCalled()
@@ -160,7 +161,7 @@ describe('EQB9.1 · el hook no repite lo que ya llegó', () => {
   it('con tareas iniciales no hay fetch a /api/teacher/quizzes al montar; con los filtros cambiados sí, y vuelve a pedir', async () => {
     const { result } = renderHook(() => usePanelDocente({ tareasIniciales: [fila(1, 'Del servidor')] }))
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 30))
+      await dejarPasar(30)
     })
     expect(deQuizzes()).toEqual([])
     expect(result.current.tareasLeidas).toBe(true)
@@ -188,7 +189,7 @@ describe('EQB9.1 · el hook no repite lo que ya llegó', () => {
   it('con tareas iniciales vacías tampoco se pide: «no hay tareas» ya es un dato leído', async () => {
     const { result } = renderHook(() => usePanelDocente({ tareasIniciales: [] }))
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 30))
+      await dejarPasar(30)
     })
     expect(deQuizzes()).toEqual([])
     expect(result.current.tareasLeidas).toBe(true)

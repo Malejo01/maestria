@@ -1,3 +1,4 @@
+import { tieneLa084 } from '@/lib/fue-diagnostico-server'
 import { sql } from '@/lib/db'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { marcarPorEntregaDespues } from '@/lib/hitos-server'
@@ -26,6 +27,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { resultadoDelClienteValido, CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import type { CorreccionDelServidor } from '@/lib/types'
 import { CODIGO_TAREA_CAMBIADA } from '@/lib/guardado-pendiente'
+import { respuestaSinSesion } from '@/lib/sesion-vencida'
 
 /** Cómo quedó una respuesta, o cómo la mandó el navegador. */
 type Quedo = CorreccionDelServidor['preguntas'][string]
@@ -171,7 +173,7 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
       `) as { tipo: string | null }[]
       if (tipo[0]?.tipo === 'diagnostico') {
         if (puedeEntregarDiagnostico(state, row.due_at, new Date(), attemptsUsed, row.max_attempts === null ? null : Number(row.max_attempts))) {
-          return { classroomId: Number(row.classroom_id), assignmentId, attemptNumber: attemptsUsed + 1 }
+          return { classroomId: Number(row.classroom_id), assignmentId, attemptNumber: attemptsUsed + 1, esDiagnostico: true }
         }
         return { error: MIS_GRUPOS.seguimiento.cerradoParaEntregar, status: 403 as const }
       }
@@ -179,7 +181,7 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
     return { error: ASSIGNMENT_STATE_LABEL[state], status: 403 as const }
   }
 
-  return { classroomId: Number(row.classroom_id), assignmentId, attemptNumber: attemptsUsed + 1, esTarea: row.tipo === 'tarea' }
+  return { classroomId: Number(row.classroom_id), assignmentId, attemptNumber: attemptsUsed + 1, esTarea: row.tipo === 'tarea', esDiagnostico: row.tipo === 'diagnostico' }
 }
 
 export async function POST(req: Request) {
@@ -190,7 +192,14 @@ export async function POST(req: Request) {
     const viewer = await getViewer()
     const userId = viewer?.id ?? null
 
+    // EQD4.3 · La ruta es pública (invitados), así que el proxy no le pone «sesión vencida»: la dice ella. Un resultado que trae
+    // `duenio` es de alguien que tenía sesión, o la cookie de invitado, y el dispositivo tiene que conservarlo hasta que vuelva.
+    // Se contesta sin consultar nada: no dice si ese id existe.
     if (!userId) {
+      const sinSesion = await leerCuerpoJson(req)
+      if (typeof sinSesion?.duenio === 'string' && sinSesion.duenio) {
+        return respuestaSinSesion()
+      }
       return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
     }
 
@@ -255,10 +264,18 @@ export async function POST(req: Request) {
     let attemptNumber: number | null = null
     /** EQC1.10: una tarea que no es diagnóstico (AK) le devuelve al navegador lo que se guardó. */
     let devolverCorreccion = false
+    /** EQD1.4: se anota en el intento, que sigue diciendo que fue un diagnóstico aunque el cuestionario se borre. */
+    let fueUnDiagnostico = false
 
     if (hasAssignment) {
       const context = await resolveAssignmentContext(userId, rawAssignmentId)
       if ('error' in context) {
+        // EQC11.1: otro envío de este mismo intento pudo guardarse después de la búsqueda de arriba (y gastar el último
+        // intento): no es un rechazo. No cambia ninguna regla, solo reconoce lo ya guardado.
+        if (clientAttemptId && guardarClientAttemptId) {
+          const ganador = await buscarIntentoPrevio(userId, clientAttemptId)
+          if (ganador.tipo === 'existe') return respuestaDeIntentoPrevio(userId, ganador.intento, respuestasDelCliente)
+        }
         return NextResponse.json({ error: context.error }, { status: context.status })
       }
       classroomId = context.classroomId
@@ -266,6 +283,7 @@ export async function POST(req: Request) {
       attemptNumber = context.attemptNumber
       // Ante la duda, nada (AK): sólo si la base dice que es una tarea. La entrega de un diagnóstico recién cerrado vuelve sin `esTarea`.
       devolverCorreccion = context.esTarea === true
+      fueUnDiagnostico = context.esDiagnostico === true
     } else if (practicaExtraId) {
       // P4: una práctica extra de una tarea. No es un intento de la tarea
       // (assignment_id queda NULL): es práctica del grupo de esa tarea. Si la
@@ -416,6 +434,11 @@ export async function POST(req: Request) {
     // 036, `practicaExtraId` ya quedó en null más arriba).
     if (practicaExtraId) {
       consultas.push(sql`UPDATE quiz_attempts SET practica_extra_id = ${practicaExtraId} WHERE id = ${quizAttemptId}`)
+    }
+
+    // EQD1.4: aparte del INSERT, como los vínculos de abajo: sin la 084 no se nombra la columna.
+    if (fueUnDiagnostico && (await tieneLa084())) {
+      consultas.push(sql`UPDATE quiz_attempts SET fue_diagnostico = TRUE WHERE id = ${quizAttemptId}`)
     }
 
     // BJ7: el intento de una materia de «Me preparo solo» lleva el id de la materia (sólo si es personal y de este alumno,

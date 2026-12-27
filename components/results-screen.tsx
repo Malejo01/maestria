@@ -1,13 +1,14 @@
 'use client'
 
+import { destinoParaVolverAEntrar, esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import Link from 'next/link'
-import { MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
+import { SESION_VENCIDA, MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, esResultadoBajo, resumenDeAciertos } from '@/lib/resultado-practica'
-import { temaCortoParaAlumno } from '@/lib/tema-corto'
+import { temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { revanchaPermitida } from '@/lib/revancha'
 import { claveDelEnvio, enviarResultado, envioRecordado } from '@/lib/envio-autodidacta'
 import { notaSola } from '@/lib/nota'
@@ -20,6 +21,7 @@ import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
+import { Boton } from '@/components/sistema/boton'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
 import { soltarLaEntrada, useAtras } from '@/hooks/use-atras-de-la-capa'
@@ -40,8 +42,9 @@ import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { viewerIdConocido } from '@/lib/viewer-cliente'
-import { CODIGO_TAREA_CAMBIADA, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
+import { yaCerro, CODIGO_TAREA_CAMBIADA, claveDePendiente, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
+import { marcarEntrega, olvidarEntrega } from '@/lib/dos-pestanas'
 import { EstadoDelGuardado } from './estado-del-guardado'
 import { PantallaDeAntes } from './pantalla-de-antes'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
@@ -138,6 +141,12 @@ export function ResultsScreen() {
   const [clientAttemptId] = useState(() => idDelIntentoDeLaCorrida(currentQuiz.startedAt))
   const encoladoRef = useRef(false)
   const estadoDeGuardado = cola ? cola.estado(clientAttemptId) : undefined
+  // EQD3.1 · Si next-auth pierde la sesión (volver a la pestaña sin red), lo que empezó alguien con cuenta se guarda igual a
+  // su nombre (EQC6: el dueño del cuestionario, o el que el navegador recuerda). Un visitante no tiene id, o es de invitado.
+  // EQD4.3: la invitada de un portal nunca se encola a nombre de la cuenta que el navegador recuerda.
+  const deUnaCuenta = Boolean(viewerId) && !viewerId!.startsWith('guest_') && !config?.autodidacta?.portal
+  // EQC11.1: mientras esta pantalla está, un rechazo se ve acá y no se anota para Mis tareas. Va antes de encolar.
+  useEffect(() => cola?.mirar(clientAttemptId), [cola, clientAttemptId])
 
   // EQC1.10 · Cuando el guardado devuelve cómo quedó la tarea, la pantalla muestra eso (puede haber corregido lo que
   // «Verificar» no pudo sin red). Mientras no llega, lo del navegador.
@@ -179,7 +188,7 @@ export function ResultsScreen() {
     const isAulaQuiz = Boolean(config?.classroomId || config?.assignmentId)
     // A teacher trying out their own quiz is not an attempt worth recording.
     if (config?.previewOnly) return
-    if ((!isSignedIn && !isAulaQuiz) || encoladoRef.current || !config || answers.length === 0) return
+    if ((!isSignedIn && !isAulaQuiz && !deUnaCuenta) || encoladoRef.current || !config || answers.length === 0) return
     if (!cola || !viewerId) return
     encoladoRef.current = true
     // LS377 · Pantalla montada de nuevo (volvió atrás) con un resultado que ya se mandó: no se manda otra vez.
@@ -206,7 +215,7 @@ export function ResultsScreen() {
         explanation: a.explanation || '',
         topicName: a.topicName || ''
       }))
-    })
+    }, { titulo: config.quizTitle, cierra: Boolean(config.dueAt), ...(config.dueAt ? { cierraEl: config.dueAt } : {}) })
 
     // El borrador ya no hace falta: el trabajo quedó en el pendiente, que se
     // reintenta solo. Borrarlo evita que al volver a abrir la tarea se ofrezca
@@ -214,6 +223,8 @@ export function ResultsScreen() {
     // pendiente no se pudo escribir (almacén lleno o bloqueado), el borrador se
     // queda hasta el 200 (ver abajo).
     const idBorrador = idDeBorrador(config)
+    // EQC15.1: la pestaña que tenga abierta esta tarea se entera de que ya se entregó.
+    if (config.assignmentId && idBorrador) marcarEntrega(almacenDelNavegador(), viewerId, idBorrador, clientAttemptId)
     if (quedoEscrito && idBorrador) descartarBorrador(almacenDelNavegador(), viewerId, idBorrador)
 
     // K4: "Continuar" y "Ver historial" esperan (hasta 5 s) el primer desenlace.
@@ -228,7 +239,7 @@ export function ResultsScreen() {
       const desuscribir = cola.suscribir(revisar)
       revisar()
     })
-  }, [isSignedIn, config, answers, questions.length, locales.correct, locales.score, locales.sinCalificar, cola, viewerId, clientAttemptId])
+  }, [isSignedIn, deUnaCuenta, config, answers, questions.length, locales.correct, locales.score, locales.sinCalificar, cola, viewerId, clientAttemptId])
 
   // EQC1.10 · «A reforzar»: la que recién al guardar resulta mal se suma como las que `finishQuiz` ya sabía (lib/store.ts),
   // una sola vez por intento. Solo llega corrección de una tarea, nunca de un diagnóstico.
@@ -255,11 +266,17 @@ export function ResultsScreen() {
   useEffect(() => {
     // Con la sesión sin resolver (`loading`) todavía no se sabe si se encola: no se decide nada. La vista previa no toca borradores.
     if (status === 'loading' || !idDelViewer || !config || config.previewOnly || answers.length === 0) return
-    const seEncola = (isSignedIn || Boolean(config.classroomId || config.assignmentId))
+    const seEncola = isSignedIn || Boolean(config.classroomId || config.assignmentId) || deUnaCuenta
     if (seEncola) return
     const idBorrador = idDeBorrador(config)
     if (idBorrador) descartarBorrador(almacenDelNavegador(), idDelViewer, idBorrador)
-  }, [idDelViewer, config, answers.length, isSignedIn, status])
+  }, [idDelViewer, config, answers.length, isSignedIn, status, deUnaCuenta])
+
+  // EQC15.1: si el servidor no la aceptó, no quedó entregada.
+  useEffect(() => {
+    const idBorrador = idDeBorrador(config)
+    if (estadoDeGuardado?.tipo === 'error' && viewerId && idBorrador) olvidarEntrega(almacenDelNavegador(), viewerId, idBorrador, clientAttemptId)
+  }, [estadoDeGuardado?.tipo, viewerId, config, clientAttemptId])
 
   // Con el 200, también se va el borrador (el caso en que no se pudo escribir el pendiente).
   useEffect(() => {
@@ -372,6 +389,10 @@ export function ResultsScreen() {
       const cutoff = await aiCutoffMessage(response)
       if (cutoff) {
         setSelectedModalExplanation(cutoff)
+        return
+      }
+      if (await esRespuestaDeSesionVencida(response)) {
+        setSelectedModalExplanation(SESION_VENCIDA.titulo)
         return
       }
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -604,6 +625,36 @@ export function ResultsScreen() {
 
   // EQB39.2 · Algo corregido y algo pendiente: la nota es por ahora, sin festejo ni reto.
   const parcial = notaParcialPendiente && !sinNota && !sinCorregir
+
+  // EQD3.1 · Sin mandar no es «entregada». La nota que el equipo ya corrigió (EQC1.10: lo que se ve hasta que llega la
+  // corrección) se sigue mostrando: si el servidor da otra, se anuncia al guardar. Un diagnóstico no la muestra nunca.
+  // «Me preparo solo» guarda su avance por otro lado y conserva sus títulos.
+  const faltaMandar = !config?.autodidacta && (estadoDeGuardado?.tipo === 'sin-conexion' || estadoDeGuardado?.tipo === 'sesion-vencida')
+  const rechazada = Boolean(config?.assignmentId) && !config?.autodidacta && estadoDeGuardado?.tipo === 'error' && !tareaCambiada
+  const esDeInvitado = !isSignedIn && !(config?.duenio && !config.duenio.startsWith('guest_'))
+  const textoSinMandar = () => {
+    const tarea = Boolean(config?.assignmentId)
+    const sinSesion = estadoDeGuardado?.tipo === 'sesion-vencida'
+    const conCierre = tarea && Boolean(config?.dueAt)
+    const enElEquipo = Boolean(viewerId && almacenDelNavegador()?.getItem(claveDePendiente(viewerId, clientAttemptId)))
+    if (sinSesion && tarea && yaCerro(config?.dueAt)) return { title: esDeInvitado ? PR.sinMandar.invitado.titulo(tarea) : PR.sinMandar.tarea.titulo, subtitle: SESION_VENCIDA.tareaCerrada(1) }
+    if (sinSesion && esDeInvitado) return { title: PR.sinMandar.invitado.titulo(tarea), subtitle: enElEquipo ? PR.sinMandar.invitado.detalle(tarea, conCierre) : PR.sinMandar.soloAbiertaSinSesion }
+    const t = tarea ? PR.sinMandar.tarea : PR.sinMandar.practica
+    if (!enElEquipo) return { title: t.titulo, subtitle: sinSesion ? PR.sinMandar.soloAbiertaSinSesion : PR.sinMandar.soloAbierta }
+    if (sinSesion) return { title: t.titulo, subtitle: conCierre ? PR.sinMandar.tarea.detalleSinSesionConCierre : t.detalleSinSesion }
+    // Lo de desarrollo lo corrige la docente: mandarla no trae la nota.
+    const traeLaNota = tarea && sinCorregir && !esDiagnostico && !answers.some((a) => a.type === 'essay')
+    return { title: t.titulo, subtitle: traeLaNota ? PR.sinMandar.tarea.detalleConNota : t.detalle }
+  }
+  const sinMandar = faltaMandar ? textoSinMandar() : undefined
+  // Ya lo dice el subtítulo: la franja del guardado no lo repite.
+  const yaCerroSinSesion = estadoDeGuardado?.tipo === 'sesion-vencida' && faltaMandar && yaCerro(config?.dueAt)
+  // El primer envío en viaje: lo que diría «entregada» espera. (Sin estado todavía: se encola apenas se dibuja.)
+  const enviando =
+    Boolean(config?.assignmentId && cola && !config.previewOnly && !config.autodidacta && answers.length > 0) &&
+    (estadoDeGuardado === undefined || estadoDeGuardado.tipo === 'guardando') &&
+    (sinCorregir || parcial || esDiagnostico)
+  const mandando = enviando ? { title: PR.mandando.titulo, subtitle: PR.mandando.subtitulo } : undefined
   const pendientes = results.sinCalificar
   const notaConColor = !parcial && results.passed
 
@@ -658,21 +709,86 @@ export function ResultsScreen() {
     }
   }
 
-  const emotionalInfo = getEmotionalHeader()
+  const emotionalInfo = sinMandar || mandando ? { ...(sinMandar ?? mandando)!, badgeText: undefined, badgeClass: '' } : rechazada ? { title: PR.noEntregada.titulo, subtitle: PR.noEntregada.subtitulo, badgeText: undefined, badgeClass: '' } : getEmotionalHeader()
 
   if (deOtraPersona) return <PantallaDeAntes />
+
+  // EQD5.3 · La franja con el botón queda tapada por esta pantalla. Solo si lo terminado quedó en el equipo.
+  const volverAEntrar =
+    estadoDeGuardado?.tipo === 'sesion-vencida' && !esDeInvitado && Boolean(viewerId && almacenDelNavegador()?.getItem(claveDePendiente(viewerId, clientAttemptId)))
+      ? () => window.location.assign(destinoParaVolverAEntrar(window.location.pathname + window.location.search))
+      : undefined
 
   // AD1: un diagnóstico no es una nota. El intento ya se guardó arriba; acá sólo se agradece.
   // EQC1.14: si no quedó registrado, no se agradece: sigue a la pantalla que lo dice.
   if (esDiagnostico && !tareaCambiada) {
-    return <DiagnosticoTerminado alVolver={handleGoHome} />
+    return (
+      <DiagnosticoTerminado
+        alVolver={handleGoHome}
+        volverAEntrar={volverAEntrar}
+        pendiente={sinMandar ?? mandando}
+        enViaje={enviando}
+        rechazo={rechazada && estadoDeGuardado?.tipo === 'error' ? GUARDADO_DEL_RESULTADO.error(estadoDeGuardado.mensaje) : undefined}
+      />
+    )
   }
+
+  // EQC14.3 · Fijas abajo quedan solo las salidas: practicar y rehacer van en el contenido, después de la nota (el pie fijo ocupaba casi
+  // media pantalla a 320 px). En «Me preparo solo» siguen en el pie, junto a «Volver a mi plan».
+  const practicaExtra = !config?.previewOnly && (config?.assignmentId || config?.practicaDeTarea) && (
+    <PracticaExtra asignacionId={Number(config.assignmentId ?? config.practicaDeTarea)} />
+  )
+  const revancha = !results.passed && conRevancha && (
+    <Button
+      onClick={() => handleRetry('practico')}
+      disabled={isRetrying}
+      // BK5a: en «Me preparo solo» «Volver a mi plan» es el único primario: la revancha va como secundario.
+      variant={config?.autodidacta ? 'link' : undefined}
+      className={cn(
+        'w-full h-auto min-h-13 whitespace-normal py-2 rounded-lg font-bold text-sm gap-2 active:scale-95 transition-all',
+        config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : cn('text-texto-sobre-accion', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90'),
+      )}
+    >
+      {isRetrying ? (
+        <>
+          <Cargando className={cn('w-5 h-5', !config?.autodidacta && 'fill-texto-sobre-accion')} />
+          <span>{ESPERANDO.generandoRevancha}</span>
+        </>
+      ) : (
+        <>
+          <RotateCcw className={cn('w-5 h-5', !config?.autodidacta && 'text-texto-sobre-accion')} />
+          <span>{config?.autodidacta?.portal ? PORTAL_MATERIA.rehacerCuestionario : PR.revanchaDeTodo}</span>
+        </>
+      )}
+    </Button>
+  )
+  const volverAIntentar = results.passed && conRevancha && (
+    <Button
+      variant={config?.autodidacta ? 'link' : 'outline'}
+      onClick={() => setShowRetryModal(true)}
+      disabled={isRetrying}
+      className={cn('gap-2 text-xs sm:text-sm', !config?.autodidacta ? 'w-full' : !config.autodidacta.portal && 'min-w-36 flex-1', config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : 'h-13 rounded-lg border-2 font-bold')}
+    >
+      {isRetrying ? (
+        <>
+          <Cargando className="w-4 h-4" />
+          <span>{ESPERANDO.generando}</span>
+        </>
+      ) : (
+        <>
+          <RotateCcw className="w-4 h-4" />
+          <span>{PR.volverAIntentar}</span>
+        </>
+      )}
+    </Button>
+  )
 
   return (
     <div className="min-h-screen relative bg-superficie-base">
       <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
       {/* Header */}
-      <header className="px-4 py-8 text-center relative z-10 space-y-2">
+      {/* EQD3.4: con la letra al 200 % el título llega al borde; el control de reporte de la capa queda arriba. */}
+      <header className="px-4 py-8 text-center relative z-10 space-y-2 max-[20em]:pt-16">
         {/* EQC1.6: en una tarea no hay insignia: decía lo mismo que el título («Buen trabajo» · «Buen trabajo»). */}
         {emotionalInfo.badgeText && (
           <div className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold nota', emotionalInfo.badgeClass)}>
@@ -690,7 +806,13 @@ export function ResultsScreen() {
       {/* Main Content */}
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
-        <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={!isSignedIn} />
+        <EstadoDelGuardado estado={yaCerroSinSesion ? undefined : estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} />
+        {/* EQD5.3 · La franja con el botón queda tapada por esta pantalla. Solo si lo terminado quedó en el equipo. */}
+        {volverAEntrar && (
+          <Boton className="w-full" onClick={volverAEntrar}>
+            {SESION_VENCIDA.accion}
+          </Boton>
+        )}
         {avisoDeCorte && (
           <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
             <p className="cuerpo-s font-semibold text-texto" data-llegaron-de="">{avisoDeCorte}</p>
@@ -701,7 +823,8 @@ export function ResultsScreen() {
         {esInvitadoAutodidacta && (
           // EQC5.1: entrar con Google sale de la app: antes se saca la entrada de la capa, así a la vuelta no queda un «atrás» muerto.
           <div onClickCapture={(e) => void ((e.target as Element).closest('button') && soltarLaEntrada())}>
-            <AvisoDeAvanceEnElNavegador />
+            {/* EQD2.5: con la cuenta vuelve a la portada de su instituto, no a Mis tareas. */}
+            <AvisoDeAvanceEnElNavegador volverA={`/i/${config!.autodidacta!.portal!.slug}`} />
           </div>
         )}
         {falloAutodidacta && (
@@ -715,8 +838,14 @@ export function ResultsScreen() {
           </div>
         )}
 
+        {/* EQC1.10: se anuncia una sola vez, cuando la corrección cambia lo que se veía. Fuera de la tarjeta, que puede no estar:
+            la región tiene que existir antes que el texto. */}
+        <p role="status" data-resultado-actualizado className="cuerpo-s text-center font-medium text-texto empty:sr-only">
+          {cambioAlGuardar && !sinCorregir ? (faltaba ? PR.actualizado : PR.cambioAlGuardar)(notaSola(results.score), parcial) : null}
+        </p>
+
         {/* Score Card. EQC1.14: sin intento registrado no hay nota que mostrar. */}
-        {!tareaCambiada && (<Card className={cn(
+        {!tareaCambiada && !((sinMandar || mandando || rechazada) && sinCorregir) && (<Card className={cn(
           // BK7: la práctica sin nota es una línea («3 de 5 bien»): tarjeta más baja, sin el hueco del porcentaje.
           sinNota ? 'p-4' : 'p-6',
           'text-center border-2 overflow-hidden relative rounded-[var(--radio-xl)]',
@@ -726,10 +855,6 @@ export function ResultsScreen() {
               ? 'border-logrado/30 bg-logrado-fondo' 
               : 'border-flojo bg-flojo-fondo '
         )}>
-          {/* EQC1.10: se anuncia una sola vez, cuando la corrección cambia lo que se veía. Vacío no ocupa lugar. */}
-          <p role="status" data-resultado-actualizado className="cuerpo-s mb-3 font-medium text-texto empty:mb-0">
-            {cambioAlGuardar && !sinCorregir ? (faltaba ? PR.actualizado : PR.cambioAlGuardar)(notaSola(results.score), parcial) : null}
-          </p>
           {/* EQC7.2: con el aviso de arriba, los adornos lo pisaban. */}
           {notaConColor && !cambioAlGuardar && (
             <>
@@ -747,12 +872,12 @@ export function ResultsScreen() {
               {resumenDeAciertos(results.correct, results.graded) || RESULTADOS.practica.enRevision}
             </p>
           ) : (
-          <div className="relative mx-auto w-fit">
+          <div className="relative mx-auto w-fit max-w-full">
             {parcial && <p className="cuerpo-s mb-2 font-bold text-texto">{NOTA_PARCIAL.porAhora}</p>}
             {/* Ancho mínimo y no fijo: "10.00/10" a 48 px no entra en 144 px y
                 pisaba el "/10". El recuadro crece con la nota. */}
             <div className={cn(
-              'mx-auto flex h-36 w-fit min-w-36 items-center justify-center whitespace-nowrap rounded-[var(--radio-xl)] px-5',
+              'mx-auto flex min-h-36 w-fit min-w-[min(9rem,100%)] max-w-full items-center justify-center rounded-[var(--radio-xl)] px-2 sm:px-5',
               'border-4',
               parcial
                 ? 'border-borde-fuerte bg-superficie-tarjeta'
@@ -760,7 +885,7 @@ export function ResultsScreen() {
                   ? 'border-logrado bg-superficie-tarjeta' 
                   : 'border-flojo bg-superficie-tarjeta '
             )}>
-              <div>
+              <div className="flex flex-wrap items-baseline justify-center">
                 <span className={cn(
                   'text-5xl font-black',
                   parcial ? 'text-texto' : results.passed ? 'text-logrado' : 'text-flojo'
@@ -773,7 +898,7 @@ export function ResultsScreen() {
 
             {!parcial && (
               <div className={cn(
-                'absolute -right-4 -top-3 w-12 h-12 rounded-lg flex items-center justify-center',
+                'absolute -right-[min(1rem,16px)] -top-3 size-[min(3rem,48px)] rounded-lg flex items-center justify-center',
                 results.passed 
                   ?' bg-logrado' 
                   :' bg-flojo '
@@ -833,6 +958,15 @@ export function ResultsScreen() {
 
         {/* AZ3: «Agregala a tu pantalla de inicio», una vez, al terminar el primer cuestionario (tarea o práctica). */}
         {resultadosOfrecenInstalar(config) && <OfrecerInstalar intento={clientAttemptId} invitadoDelPortal={esInvitadoAutodidacta} />}
+
+        {/* EQC14.3: después de la nota y antes de abrir las respuestas; al final quedaba lejos y bajo el botón de reportar. */}
+        {!config?.autodidacta && (practicaExtra || revancha || volverAIntentar) && (
+          <div className="mx-auto flex w-full max-w-md flex-col gap-2.5" data-mas-practica>
+            {practicaExtra}
+            {revancha}
+            {volverAIntentar}
+          </div>
+        )}
 
         {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}
         {/* EQB37.1: sin nada corregido no hay «0 correctas · 0 incorrectas». */}
@@ -904,7 +1038,7 @@ export function ResultsScreen() {
                       <p className="cuerpo-s font-medium text-texto">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="nota text-texto mt-1" title={answer.topicName}>
+                      <p className="nota text-texto mt-1" title={nombreDeTemaParaAlumno(answer.topicName)}>
                         {PR.tema(temaCortoParaAlumno(answer.topicName))}
                       </p>
                     </div>
@@ -938,7 +1072,7 @@ export function ResultsScreen() {
                       <p className="cuerpo-s font-medium text-texto">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="nota text-texto mt-1" title={answer.topicName}>
+                      <p className="nota text-texto mt-1" title={nombreDeTemaParaAlumno(answer.topicName)}>
                         {PR.tema(temaCortoParaAlumno(answer.topicName))}
                       </p>
                     </div>
@@ -1039,57 +1173,13 @@ export function ResultsScreen() {
             </div>
           )}
           {/* P4: otra práctica igual a la tarea, con preguntas nuevas (no cuenta como intento). */}
-          {!config?.previewOnly && (config?.assignmentId || config?.practicaDeTarea) && (
-            <PracticaExtra asignacionId={Number(config.assignmentId ?? config.practicaDeTarea)} />
-          )}
-          {!results.passed && conRevancha && (
-            <Button
-              onClick={() => handleRetry('practico')}
-              disabled={isRetrying}
-              // BK5a: en «Me preparo solo» «Volver a mi plan» es el único primario: la revancha va como secundario.
-              variant={config?.autodidacta ? 'link' : undefined}
-              className={cn(
-                'w-full h-auto min-h-13 whitespace-normal py-2 rounded-lg font-bold text-sm gap-2 active:scale-95 transition-all',
-                config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : cn('text-texto-sobre-accion', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90'),
-              )}
-            >
-              {isRetrying ? (
-                <>
-                  <Cargando className={cn('w-5 h-5', !config?.autodidacta && 'fill-texto-sobre-accion')} />
-                  <span>{ESPERANDO.generandoRevancha}</span>
-                </>
-              ) : (
-                <>
-                  <RotateCcw className={cn('w-5 h-5', !config?.autodidacta && 'text-texto-sobre-accion')} />
-                  <span>{config?.autodidacta?.portal ? PORTAL_MATERIA.rehacerCuestionario : PR.revanchaDeTodo}</span>
-                </>
-              )}
-            </Button>
-          )}
+          {config?.autodidacta && practicaExtra}
+          {config?.autodidacta && revancha}
 
           {!sinRevanchaAutodidacta && (
           <div className={cn('relative z-10 flex flex-wrap', config?.autodidacta ? (config.autodidacta.portal ? 'items-center justify-center gap-x-6 gap-y-1' : 'justify-center gap-x-6 gap-y-2.5') : 'gap-2.5')} data-pie-resultados>
             {config?.autodidacta?.portal && results.passed && conRevancha && enlaceElegirOtra}
-            {results.passed && conRevancha && (
-              <Button
-                variant={config?.autodidacta ? 'link' : 'outline'}
-                onClick={() => setShowRetryModal(true)}
-                disabled={isRetrying}
-                className={cn('gap-2 text-xs sm:text-sm', !config?.autodidacta?.portal && 'min-w-36 flex-1', config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : 'h-13 rounded-lg border-2 font-bold')}
-              >
-                {isRetrying ? (
-                  <>
-                    <Cargando className="w-4 h-4" />
-                    <span>{ESPERANDO.generando}</span>
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw className="w-4 h-4" />
-                    <span>{PR.volverAIntentar}</span>
-                  </>
-                )}
-              </Button>
-            )}
+            {config?.autodidacta && volverAIntentar}
 
             {/* BK7: en «Me preparo solo» las salidas son «Volver a mi plan» y «Volver a intentar»: «Historial» y «Continuar» duplican. */}
             {isAlumno && !config?.autodidacta && (

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { DiagnosticReportCard } from './diagnostic-report-card'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /**
  * Tanda AF · AF4. El reporte del diagnóstico del alumno no reserva lugar ni
@@ -19,7 +20,7 @@ describe('DiagnosticReportCard — mientras carga (AF4)', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
     const { container } = render(<DiagnosticReportCard />)
     // Se deja pasar un rato: comprueba que sigue vacío, sin spinner ni texto.
-    await new Promise((r) => setTimeout(r, 50))
+    await dejarPasar(50)
     expect(container.innerHTML).toBe('')
     expect(screen.queryByText(/Buscando/)).toBeNull()
   })

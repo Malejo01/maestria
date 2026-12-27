@@ -366,18 +366,18 @@ for (const ancho of ANCHOS) {
         const criterios = tarjeta.locator('fieldset')
         await expect(criterios).toHaveCount(3, { timeout: 60_000 })
         await expect(confirmar).toBeDisabled()
-        await expect(confirmar).toHaveAccessibleDescription(`${E.faltaMarcar(3)} ${E.faltaLaNota}`)
+        await expect(confirmar).toHaveAccessibleDescription(E.faltaParaConfirmar.todo)
 
-        // Incompleto a mano: sigue apagado y cuenta lo que queda.
+        // Incompleto a mano: sigue apagado y dice qué falta (EQC13.1, B).
         await criterios.nth(0).getByRole('radio', { name: E.niveles.logrado, exact: true }).check()
         await expect(confirmar).toBeDisabled()
-        await expect(confirmar).toHaveAccessibleDescription(`${E.faltaMarcar(2)} ${E.faltaLaNota}`)
+        await expect(confirmar).toHaveAccessibleDescription(E.faltaParaConfirmar.todo)
 
         await tarjeta.getByRole('button', { name: ETIQUETAS_ACCESIBLES.conContexto(E.todoLogrado, ANA.nombre), exact: true }).click()
         for (let i = 0; i < 3; i++) await expect(criterios.nth(i).getByRole('radio', { name: E.niveles.logrado, exact: true })).toBeChecked()
         await expect(nota).toHaveValue('10')
         await expect(confirmar).toBeEnabled()
-        await expect(tarjeta.getByText(E.faltaLaNota)).toHaveCount(0)
+        await expect(tarjeta.getByText(E.faltaParaConfirmar.nota)).toHaveCount(0)
 
         await criterios.nth(1).getByRole('radio', { name: E.niveles.parcial, exact: true }).check()
         await expect(nota).toHaveValue('8.3')
@@ -386,7 +386,7 @@ for (const ancho of ANCHOS) {
         // Sin la nota, vuelve a apagarse y lo dice. No se confirma nada.
         await nota.fill('')
         await expect(confirmar).toBeDisabled()
-        await expect(confirmar).toHaveAccessibleDescription(E.faltaLaNota)
+        await expect(confirmar).toHaveAccessibleDescription(E.faltaParaConfirmar.nota)
 
         const sql = await sqlPromesa
         const [fila] = (await sql`SELECT is_correct FROM quiz_answers WHERE id = ${ensayoDe.get(ANA.id)!}`) as { is_correct: boolean | null }[]

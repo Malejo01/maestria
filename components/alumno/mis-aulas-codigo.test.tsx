@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+import { recordarQueHayAlguien } from '@/lib/sesion-vencida'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
 import { MisAulas } from './mis-aulas'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /** BK7 · `?codigo=1` lleva el foco al campo del código cuando la pantalla terminó de cargar. */
 const consulta = vi.hoisted(() => ({ actual: '' }))
@@ -21,6 +23,7 @@ beforeEach(() => {
   )
 })
 afterEach(() => {
+  recordarQueHayAlguien(false)
   cleanup()
   vi.unstubAllGlobals()
 })
@@ -50,8 +53,14 @@ describe('MisAulas · ?codigo=1 (BK7)', () => {
 describe('MisAulas · LS359 · doble envío', () => {
   it('Enter dos veces en el código manda un solo pedido de unirse', async () => {
     consulta.actual = ''
+    let contestar!: () => void
+    const enCamino = new Promise<void>((r) => (contestar = r))
     const f = vi.fn(async (url: string) => {
-      if (url === '/api/classrooms/join') return { ok: true, status: 200, json: async () => ({ classroomId: 1, classroomName: 'Grupo de Prueba' }) }
+      // El primer pedido queda en camino mientras llega el segundo Enter: si contestara enseguida, no probaría la traba.
+      if (url === '/api/classrooms/join') {
+        await enCamino
+        return { ok: true, status: 200, json: async () => ({ classroomId: 1, classroomName: 'Grupo de Prueba' }) }
+      }
       return { ok: true, status: 200, json: async () => ({ classrooms: [], viewer: { isGuest: false, displayName: 'Sofía de Prueba' } }) }
     })
     vi.stubGlobal('fetch', f)
@@ -62,8 +71,12 @@ describe('MisAulas · LS359 · doble envío', () => {
     // LS452: es un formulario; Enter lo manda (user-event hace el envío implícito del navegador).
     campo.focus()
     await userEvent.keyboard('{Enter}{Enter}')
-    await new Promise((r) => setTimeout(r, 30))
-    expect(f.mock.calls.filter(([u]) => u === '/api/classrooms/join')).toHaveLength(1)
+    const pedidos = () => f.mock.calls.filter(([u]) => u === '/api/classrooms/join')
+    await waitFor(() => expect(pedidos().length).toBeGreaterThan(0))
+    // Con el primero ya mandado, se deja lugar para un segundo que no tiene que salir.
+    await dejarPasar(30)
+    expect(pedidos()).toHaveLength(1)
+    await act(async () => contestar())
   })
 })
 

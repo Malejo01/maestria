@@ -29,6 +29,11 @@ describe('AK2 · «Practicar [tema]»', () => {
     expect(screen.getByRole('button', { name: T.practicarTema(tema.name) })).toBeTruthy()
   })
 
+  it('EQD2.5 · el title tampoco dice «Importadas»', () => {
+    render(<PracticarTema classroom={grupo} tema={{ id: 't2', name: 'Importadas' }} />)
+    expect(screen.getByRole('button').getAttribute('title')).toBe('Sin tema')
+  })
+
   it('LS4 · con soloTema el botón muestra el tema y su nombre accesible empieza por ese texto y dice «practicar» (LS217b)', () => {
     render(<PracticarTema classroom={grupo} tema={tema} soloTema />)
     const boton = screen.getByRole('button', { name: T.practicarTemaSolo(tema.name) })

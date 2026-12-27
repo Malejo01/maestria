@@ -1,5 +1,6 @@
 'use client'
 
+import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
 import { viewerIdConocido } from '@/lib/viewer-cliente'
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { useState } from 'react'
@@ -10,7 +11,7 @@ import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pistaPermitida, type ContextoDePista } from '@/lib/pista'
 import type { Question } from '@/lib/types'
-import { PISTA } from '@/lib/textos'
+import { PISTA, SESION_VENCIDA } from '@/lib/textos'
 import { useEnvioUnico } from '@/hooks/use-envio-unico'
 
 type Estado = { tipo: 'quieto' } | { tipo: 'pidiendo' } | { tipo: 'lista'; pista: string; general?: boolean } | { tipo: 'aviso'; texto: string; reintentable: boolean } | { tipo: 'oculta' }
@@ -95,6 +96,8 @@ export function QuizPista({
         if (body.motivo === 'ia_no_disponible') return poner({ tipo: 'oculta' })
         if (res.ok && body.pista) return poner({ tipo: 'lista', pista: body.pista, general: body.general === true })
         // Sin botón sólo cuando insistir no sirve (401, 403, 409, 422, 429); lo demás se puede reintentar (el servidor devuelve el cupo).
+        // EQD4.4: el `error` que deja el aviso global habla de «lo que escribiste»; acá no se escribió nada.
+        if (body.codigo === CODIGO_SESION_VENCIDA) return poner({ tipo: 'aviso', texto: SESION_VENCIDA.titulo, reintentable: false })
         if (res.status === 429) return poner({ tipo: 'aviso', texto: body.error || PISTA.tope, reintentable: false })
         if (res.status === 422) return poner({ tipo: 'aviso', texto: PISTA.sinPista, reintentable: false })
         if (res.status === 409 && body.codigo === CODIGO_DE_OTRA_CUENTA && alSerOtraPersona) return alSerOtraPersona()

@@ -9,6 +9,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { pedirJson } from '@/lib/pedir-json'
+import { useAntesDePracticar } from '@/components/antes-de-practicar'
 import { viewerIdConocido } from '@/lib/viewer-cliente'
 import { recargarPorOtraPersona } from '@/lib/lista-de-otra-persona'
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
@@ -41,6 +42,7 @@ export function PracticaExtra({ asignacionId, etiqueta, duenioDeLaLista }: { asi
   const setActiveView = useAppStore((s) => s.setActiveView)
   const duenioDeLaTarea = useAppStore((s) => s.currentQuiz?.config?.duenio)
   const { toast } = useToast()
+  const { antes, aviso } = useAntesDePracticar()
 
   useEffect(() => {
     let vigente = true
@@ -144,13 +146,14 @@ export function PracticaExtra({ asignacionId, etiqueta, duenioDeLaLista }: { asi
   return (
     <>
       <Anuncio texto={textoDelTope} />
+      {aviso}
       {!muestra ? null : textoDelTope ? (
         <p aria-hidden="true" className="nota rounded-lg border border-borde bg-superficie-suave px-3 py-2 text-center text-texto">
           {textoDelTope}
         </p>
       ) : (
         <div className="space-y-1">
-          <Boton variante="secundario" ancho disabled={armando} onClick={() => void practicar()} className="min-h-12 whitespace-normal">
+          <Boton variante="secundario" ancho disabled={armando} onClick={() => antes(() => void practicar())} className="min-h-12 whitespace-normal">
             {armando ? <Cargando /> : <RefreshCw aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />}
             {armando ? T.armando : (etiqueta ?? T.boton)}
           </Boton>

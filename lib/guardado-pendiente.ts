@@ -2,6 +2,7 @@ import type { Almacen } from './borrador-cuestionario'
 import { CODIGO_SESION_VENCIDA } from './sesion-vencida'
 import { CODIGO_DE_OTRA_CUENTA } from './resultado-del-cliente'
 import type { CorreccionDelServidor } from './types'
+import { anotarRechazo, descartarRechazosDe, motivoDelRechazo, olvidarRechazo } from './entregas-rechazadas'
 
 /**
  * M1 · El resultado terminado que todavía no llegó al servidor.
@@ -43,6 +44,12 @@ export interface Pendiente {
   /** El cuerpo tal cual va a `/api/quiz/save-result` (ya trae `clientAttemptId`). */
   cuerpo: Record<string, unknown>
   creadoEl: string
+  /** EQC11.1 · El título de la tarea, para poder nombrarla si se rechaza. No viaja al servidor; los viejos no lo tienen. */
+  titulo?: string
+  /** La tarea tiene fecha de cierre: pasada, ya no se acepta. */
+  cierra?: boolean
+  /** EQD4.4 · Cuándo cierra, para no pedir que vuelva «antes» de una fecha que ya pasó. Los viejos no lo tienen. */
+  cierraEl?: string
   /** LS479b · Se marca cuando el servidor dijo «sesión vencida»: desde ahí corre el plazo de 14 días. */
   sinSesion?: boolean
 }
@@ -111,19 +118,37 @@ function leerCorreccion(dato: unknown): CorreccionDelServidor | null {
   return [c.nota, c.correctas, c.total, c.sinCalificar].every((n) => Number.isFinite(n)) ? (c as CorreccionDelServidor) : null
 }
 
+/** EQD3.1 · Pasado este tiempo sin respuesta se corta y cuenta como sin conexión. Si el primero igual llegó, el reintento
+ * lleva el mismo `clientAttemptId` y el servidor devuelve ese intento (índice único de la 029). */
+export const LIMITE_DEL_ENVIO_MS = 20_000
+
 export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendiente): Promise<Desenlace> {
+  // El límite cubre también la lectura del cuerpo: por eso el temporizador se limpia al final.
+  const corte = new AbortController()
+  const limite = setTimeout(() => corte.abort(), LIMITE_DEL_ENVIO_MS)
+  try {
+    return await mandar(fetchImpl, pendiente, corte.signal)
+  } finally {
+    clearTimeout(limite)
+  }
+}
+
+async function mandar(fetchImpl: typeof fetch, pendiente: Pendiente, signal: AbortSignal): Promise<Desenlace> {
   let respuesta: Response
   try {
     respuesta = await fetchImpl('/api/quiz/save-result', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(pendiente.cuerpo),
+      signal,
     })
   } catch {
     return { tipo: 'reintentar' }
   }
   if (respuesta.ok) {
     const datos = (await respuesta.json().catch(() => null)) as { quizAttemptId?: unknown; correccion?: unknown } | null
+    // Cortado a mitad de la respuesta: se pide de nuevo, para no quedarse sin la corrección.
+    if (signal.aborted) return { tipo: 'reintentar' }
     const id = Number(datos?.quizAttemptId)
     const correccion = leerCorreccion(datos?.correccion)
     return { tipo: 'guardado', ...(Number.isFinite(id) && id > 0 ? { quizAttemptId: id } : {}), ...(correccion ? { correccion } : {}) }
@@ -131,7 +156,8 @@ export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendie
   if (respuesta.status >= 500 || respuesta.status === 408 || respuesta.status === 429) return { tipo: 'reintentar' }
   const datos = (await respuesta.json().catch(() => null)) as { error?: unknown; codigo?: unknown } | null
   // LS479 · Un 401 `sesion_vencida` es la sesión que venció, no un error del resultado: no se descarta, se espera a que vuelva a
-  // entrar. LS479b · Cualquier otro 401 (un invitado sin cookie válida, `necesitasEntrar`) sigue siendo el error definitivo.
+  // entrar. EQD4.3 · La cookie de invitado vencida también: save-result la contesta así cuando el resultado dice de quién es.
+  // Cualquier otro 401 es el error definitivo.
   if (respuesta.status === 401 && (datos?.error === CODIGO_SESION_VENCIDA || datos?.codigo === CODIGO_SESION_VENCIDA)) return { tipo: 'sesion-vencida' }
   // LS479b · Es de otra cuenta: no se borra (su dueño lo manda cuando vuelva a entrar) ni se reintenta en bucle.
   if (respuesta.status === 409 && datos?.codigo === CODIGO_DE_OTRA_CUENTA) return { tipo: 'de-otra-cuenta' }
@@ -142,15 +168,40 @@ export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendie
   }
 }
 
+/** EQD4.4 · Sin fecha (o con una que no se entiende), no cerró. El pendiente se manda igual: decide el servidor. */
+export function yaCerro(cierraEl: unknown, ahora: number = Date.now()): boolean {
+  return typeof cierraEl === 'string' && Date.parse(cierraEl) < ahora
+}
+
 /** LS479b · ¿Pasaron más de 14 días desde que se creó? */
 export function vencio(pendiente: Pendiente, ahora: Date): boolean {
   const creado = Date.parse(pendiente.creadoEl)
   return Number.isFinite(creado) && ahora.getTime() - creado > DIAS_DE_UN_PENDIENTE_SIN_SESION * 86_400_000
 }
 
+/** Lo que se descarta por el plazo se avisa como una entrega rechazada (EQC11.1). Solo tareas. `false`: no se pudo anotar. */
+function anotarPlazo(almacen: Almacen | null, viewerId: string, pendiente: Pendiente, ahora: Date): boolean {
+  const { cuerpo } = pendiente
+  if (!cuerpo.assignmentId) return true
+  return anotarRechazo(
+    almacen,
+    viewerId,
+    {
+      id: pendiente.clientAttemptId,
+      ...(pendiente.titulo ? { titulo: pendiente.titulo } : {}),
+      ...(typeof cuerpo.subject === 'string' && cuerpo.subject ? { materia: cuerpo.subject } : {}),
+      terminadoEl: pendiente.creadoEl,
+      motivo: 'plazo',
+    },
+    ahora,
+  )
+}
+
 /** LS479b · Cierre de sesión explícito: los pendientes de esa persona se borran de este dispositivo. */
 export function descartarPendientesDe(almacen: (Almacen & Pick<Storage, 'length' | 'key'>) | null, viewerId: string): void {
   if (!almacen) return
+  // EQC11.1: sus avisos de entregas rechazadas se van con ella.
+  descartarRechazosDe(almacen, viewerId)
   const prefijo = `${PREFIJO}${viewerId}:`
   try {
     const claves: string[] = []
@@ -207,8 +258,11 @@ export async function probarPendientesDeOtros(
     for (const pendiente of listarPendientes(almacen, duenio)) {
       // EQC6.4 · El mismo plazo que en la cola propia (`reintentarTodos`): el que esperó una sesión más de 14 días se descarta.
       if (pendiente.sinSesion && vencio(pendiente, ahora)) {
+        const anotado = anotarPlazo(almacen, duenio, pendiente, ahora)
         try {
           almacen.removeItem(claveDePendiente(duenio, pendiente.clientAttemptId))
+          // Con el almacén lleno: se prueba con el lugar que dejó.
+          if (!anotado) anotarPlazo(almacen, duenio, pendiente, ahora)
         } catch {
           // Queda para la próxima carga.
         }
@@ -218,6 +272,7 @@ export async function probarPendientesDeOtros(
       if (pendiente.cuerpo.duenio !== duenio || probadosDeOtros.has(pendiente.clientAttemptId)) continue
       probadosDeOtros.add(pendiente.clientAttemptId)
       if ((await enviarPendiente(fetchImpl, pendiente)).tipo !== 'guardado') continue
+      olvidarRechazo(almacen, duenio, pendiente.clientAttemptId)
       try {
         almacen.removeItem(claveDePendiente(duenio, pendiente.clientAttemptId))
       } catch {
@@ -250,7 +305,7 @@ export function leerPendiente(crudo: string | null): Pendiente | null {
   try {
     const dato = JSON.parse(crudo) as Partial<Pendiente>
     if (typeof dato?.clientAttemptId !== 'string' || !dato.cuerpo || typeof dato.cuerpo !== 'object') return null
-    return { clientAttemptId: dato.clientAttemptId, cuerpo: dato.cuerpo, creadoEl: String(dato.creadoEl ?? ''), ...(dato.sinSesion ? { sinSesion: true } : {}) }
+    return { clientAttemptId: dato.clientAttemptId, cuerpo: dato.cuerpo, creadoEl: String(dato.creadoEl ?? ''), ...(typeof dato.titulo === 'string' ? { titulo: dato.titulo } : {}), ...(dato.sinSesion ? { sinSesion: true } : {}), ...(dato.cierra ? { cierra: true } : {}), ...(typeof dato.cierraEl === 'string' ? { cierraEl: dato.cierraEl } : {}) }
   } catch {
     return null
   }
@@ -278,6 +333,8 @@ export class ColaDeGuardado {
   private oyentes = new Set<Oyente>()
   /** Los que no se pudieron escribir en el almacén: viven sólo en memoria. */
   private enMemoria = new Map<string, Pendiente>()
+  /** EQC11.1 · Los que alguna pantalla está mostrando: su rechazo ya se ve ahí. */
+  private mirados = new Map<string, number>()
 
   constructor(
     private readonly viewerId: string,
@@ -293,6 +350,14 @@ export class ColaDeGuardado {
     return [...this.estados].flatMap(([id, e]) => (e.tipo === 'error' ? [{ id, mensaje: e.mensaje }] : []))
   }
 
+  /** EQC11.1 · «Este resultado está a la vista». Devuelve cómo dejar de mirarlo. */
+  mirar(clientAttemptId: string): () => void {
+    this.mirados.set(clientAttemptId, (this.mirados.get(clientAttemptId) ?? 0) + 1)
+    return () => {
+      this.mirados.set(clientAttemptId, (this.mirados.get(clientAttemptId) ?? 1) - 1)
+    }
+  }
+
   suscribir(oyente: Oyente): () => void {
     this.oyentes.add(oyente)
     return () => this.oyentes.delete(oyente)
@@ -302,12 +367,15 @@ export class ColaDeGuardado {
    * Guarda el resultado como pendiente y lo manda. Devuelve si quedó escrito en
    * el almacén (si no, sólo vive mientras la pestaña siga abierta).
    */
-  encolar(clientAttemptId: string, cuerpo: Record<string, unknown>): boolean {
+  encolar(clientAttemptId: string, cuerpo: Record<string, unknown>, datos: { titulo?: string; cierra?: boolean; cierraEl?: string } = {}): boolean {
     const pendiente: Pendiente = {
       clientAttemptId,
       // LS479b · `duenio`: con quién se creó, para que el servidor no lo guarde a nombre de otra persona.
       cuerpo: { ...cuerpo, clientAttemptId, duenio: this.viewerId },
       creadoEl: this.entorno.ahora().toISOString(),
+      ...(datos.titulo ? { titulo: datos.titulo } : {}),
+      ...(datos.cierra ? { cierra: true } : {}),
+      ...(datos.cierraEl ? { cierraEl: datos.cierraEl } : {}),
     }
     let escrito = false
     try {
@@ -332,7 +400,9 @@ export class ColaDeGuardado {
     for (const [id, p] of [...todos]) {
       if (p.sinSesion && vencio(p, this.entorno.ahora())) {
         todos.delete(id)
+        const anotado = anotarPlazo(this.entorno.almacen, this.viewerId, p, this.entorno.ahora())
         this.olvidar(id)
+        if (!anotado) anotarPlazo(this.entorno.almacen, this.viewerId, p, this.entorno.ahora())
         this.estados.delete(id)
       }
     }
@@ -350,7 +420,9 @@ export class ColaDeGuardado {
     const id = pendiente.clientAttemptId
     if (this.enVuelo.has(id)) return
     this.enVuelo.add(id)
-    if (this.estados.get(id)?.tipo !== 'sin-conexion') this.cambiar(id, { tipo: 'guardando' })
+    // Un reintento no vuelve a «guardando»: lo que falta (red o volver a entrar) sigue siendo cierto hasta el desenlace.
+    const antes = this.estados.get(id)?.tipo
+    if (antes !== 'sin-conexion' && antes !== 'sesion-vencida') this.cambiar(id, { tipo: 'guardando' })
     const desenlace = await enviarPendiente(this.entorno.fetch, pendiente)
     this.enVuelo.delete(id)
 
@@ -380,13 +452,47 @@ export class ColaDeGuardado {
     }
 
     // Guardado o error definitivo: ya no hay nada que reintentar.
+    // EQC11.1: el rechazo que nadie está viendo se anota ANTES de borrar el pendiente. Si no entró (almacén lleno), se
+    // prueba de nuevo con el lugar que deja. Guardado: si había un aviso de este intento (otro envío lo rechazó), sobra.
+    const otraVez = desenlace.tipo === 'error' ? this.anotarSiNadieLoVe(pendiente, desenlace) : null
+    if (desenlace.tipo === 'guardado') olvidarRechazo(this.entorno.almacen, this.viewerId, id)
     this.olvidar(id)
+    otraVez?.()
     this.cambiar(
       id,
       desenlace.tipo === 'guardado'
         ? { tipo: 'guardado', ...(desenlace.quizAttemptId ? { quizAttemptId: desenlace.quizAttemptId } : {}), ...(desenlace.correccion ? { correccion: desenlace.correccion } : {}) }
         : { tipo: 'error', mensaje: desenlace.mensaje, ...(desenlace.codigo ? { codigo: desenlace.codigo } : {}) },
     )
+  }
+
+  /** Solo tareas: la práctica suelta no es una entrega que la docente espere. */
+  private anotarSiNadieLoVe(pendiente: Pendiente, desenlace: { mensaje: string; codigo?: string }): (() => void) | null {
+    const { clientAttemptId: id, cuerpo } = pendiente
+    const motivo = motivoDelRechazo(desenlace.mensaje, desenlace.codigo)
+    // Una pantalla montada pero oculta no la está viendo nadie: repetir el aviso es menos grave que perderlo.
+    const aLaVista = (this.mirados.get(id) ?? 0) > 0 && (typeof document === 'undefined' || document.visibilityState === 'visible')
+    if (!motivo || !cuerpo.assignmentId || aLaVista) return null
+    try {
+      // Como en `marcarSinSesion`: si ya se descartó (cerró sesión, otra pestaña), no se anota nada.
+      if (!this.enMemoria.has(id) && this.entorno.almacen?.getItem(claveDePendiente(this.viewerId, id)) == null) return null
+    } catch {
+      return null
+    }
+    const anotar = () =>
+      anotarRechazo(
+        this.entorno.almacen,
+        this.viewerId,
+        {
+        id,
+        ...(pendiente.titulo ? { titulo: pendiente.titulo } : {}),
+        ...(typeof cuerpo.subject === 'string' && cuerpo.subject ? { materia: cuerpo.subject } : {}),
+        terminadoEl: pendiente.creadoEl,
+        motivo,
+        },
+        this.entorno.ahora(),
+      )
+    return anotar() ? null : () => void anotar()
   }
 
   /** Deja anotado en el almacén desde cuándo espera una sesión nueva (el plazo corre por `creadoEl`). */
