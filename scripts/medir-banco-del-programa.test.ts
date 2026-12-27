@@ -15,13 +15,13 @@ const pregunta = (id: number, tipo: string) => {
 const TIPOS = ['multiple_choice', 'true_false', 'short_answer', 'numeric']
 const FILAS = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, programa_id: 7, programa_nombre: 'Prog', carrera: 'C', nivel: 'Superior', tema_nombre: 'Tema', tipo: TIPOS[i % 4], pregunta: pregunta(i + 1, TIPOS[i % 4]) }))
 
-function armar(juzgar?: Deps['juzgar']) {
+function armar(juzgar?: Deps['juzgar'], filas: unknown[] = FILAS) {
   const consultas: string[] = []
   const transacciones: unknown[] = []
   const sql = Object.assign(
     (partes: TemplateStringsArray) => {
       consultas.push(partes.join('?'))
-      return FILAS
+      return filas
     },
     {
       transaction: async (qs: unknown[], opciones: unknown) => {
@@ -169,5 +169,128 @@ describe('ejecutar', () => {
   it('en producción no acepta un tope mayor que 2', async () => {
     const { d } = armar()
     await expect(ejecutar(['--correr', '--tope-usd=5'], { ...d, produccion: true })).rejects.toThrow(/USD 2/)
+  })
+})
+
+describe('lectura y reglas de clave (C359–C361)', () => {
+  const fila = (id: number, p: Record<string, unknown>) => ({ id, programa_id: 7, programa_nombre: 'Prog', carrera: 'C', nivel: 'Superior', tema_nombre: 'Tema', tipo: 'multiple_choice', pregunta: p })
+  const marcada = fila(101, { ...pregunta(101, 'multiple_choice'), explanation: 'La respuesta correcta es la B.' })
+  const sinFormato = fila(102, { ...pregunta(102, 'multiple_choice'), question: '¿Cuál es la palabra subrayada en el texto?' })
+  const banco = [...FILAS, marcada, sinFormato]
+  const juez = (claveCorrecta: boolean): Deps['juzgar'] => async ({ prompt }) => ({
+    objeto: { respuesta_propia: '1', clave_correcta: claveCorrecta || !prompt.includes('ENUNCIADO-101:'), mas_de_una_correcta: false, falta_informacion: false, ambigua: false, motivo: '' },
+    usage: { inputTokens: 100, outputTokens: 100 },
+  })
+
+  it('la marcada por una regla de clave entra y aparece en el cruce; la de formato nunca entra', async () => {
+    const { d, lineas, guardado } = armar(juez(false), banco)
+    await ejecutar(['--correr', '--n=200'], d)
+    const json = JSON.parse(guardado.at(-1)!.contenido)
+    expect(json.muestra.marcadasPorLasReglas).toEqual([101])
+    expect([...json.muestra.servibles, ...json.muestra.marcadasPorLasReglas]).not.toContain(102)
+    expect(json.marcadasPorLasReglas[0].reglas).toEqual(['explicacion_nombra_otra_opcion'])
+    expect(json.resultados.map((x: { id: number }) => x.id)).not.toContain(101)
+    expect(lineas.join('\n')).toContain('Las reglas marcan 1; el juez confirma 1')
+  })
+  it('si el juez no confirma, el cruce lo dice', async () => {
+    const { d, lineas } = armar(juez(true), banco)
+    await ejecutar(['--correr', '--n=200'], d)
+    expect(lineas.join('\n')).toContain('Las reglas marcan 1; el juez confirma 0')
+  })
+  it('las marcadas no suman en tasas ni en la lectura: solo van al cruce (C365)', async () => {
+    const servibles = Array.from({ length: 18 }, (_, i) => fila(i + 1, pregunta(i + 1, 'multiple_choice')))
+    const marcadas = [101, 103].map((id) => fila(id, { ...pregunta(id, 'multiple_choice'), explanation: 'La respuesta correcta es la B.' }))
+    const { d, lineas, guardado } = armar(
+      async ({ prompt }) => ({ objeto: { respuesta_propia: '1', clave_correcta: !/ENUNCIADO-10[13]:/.test(prompt), mas_de_una_correcta: false, falta_informacion: false, ambigua: false, motivo: '' }, usage: { inputTokens: 100, outputTokens: 100 } }),
+      [...servibles, ...marcadas],
+    )
+    const r = await ejecutar(['--correr', '--n-por-tipo=20'], d)
+    const salida = lineas.join('\n')
+    expect(r.juzgadas).toBe(18)
+    expect(salida).toMatch(/multiple_choice: servibles 18 \/ 18 · marcadas por las reglas 2 \/ 2/)
+    expect(salida).toMatch(/multiple_choice: 18 juzgadas · clave 0\/18/)
+    expect(salida).toContain('multiple_choice: clave sin señal · consigna sin señal')
+    expect(salida).toContain('numeric: clave sin datos · consigna sin datos')
+    expect(salida).toContain('Las reglas marcan 2; el juez confirma 2 (error de clave según el juez)')
+    const json = JSON.parse(guardado.at(-1)!.contenido)
+    expect(json.enElBanco).toEqual({ servibles: { multiple_choice: 18 }, marcadasPorLasReglas: { multiple_choice: 2 } })
+    expect(json.resultados).toHaveLength(18)
+    expect(json.marcadasPorLasReglas).toHaveLength(2)
+    expect(json.cruce).toEqual({ marcan: 2, confirma: 2, sinJuzgar: 0 })
+    expect(json.resumen.at(-1)).toMatchObject({ n: 18, clave: 0 })
+  })
+  it('imprime la lectura y la guarda en el JSON', async () => {
+    const { d, lineas, guardado } = armar(undefined, banco)
+    await ejecutar(['--correr', '--n=200'], d)
+    expect(lineas.join('\n')).toMatch(/total: clave sin señal · consigna sin señal/)
+    expect(JSON.parse(guardado.at(-1)!.contenido).lectura).toContainEqual({ tipo: 'total', clave: 'sin señal', consigna: 'sin señal' })
+  })
+  it('en la corta, «más de una correcta» sola se informa como aceptadas incompletas', async () => {
+    const { d, lineas } = armar(async () => ({ objeto: { respuesta_propia: '1', clave_correcta: true, mas_de_una_correcta: true, falta_informacion: false, ambigua: false, motivo: '' }, usage: { inputTokens: 100, outputTokens: 100 } }))
+    await ejecutar(['--correr', '--n=8'], d)
+    const salida = lineas.join('\n')
+    expect(salida).toMatch(/short_answer: 2 juzgadas.*consigna 0\/2.*aceptadas incompletas 2/)
+    expect(salida).toMatch(/id \d+ · short_answer · aceptadas incompletas/)
+  })
+})
+
+describe('las marcadas van aparte (C366)', () => {
+  const fila = (id: number, tipo: string, extra: Record<string, unknown>) => ({ id, programa_id: 7, programa_nombre: 'Prog', carrera: 'C', nivel: 'Superior', tema_nombre: 'Tema', tipo, pregunta: { ...pregunta(id, tipo), ...extra } })
+  const marcadas = [
+    ...Array.from({ length: 15 }, (_, i) => fila(100 + i, 'multiple_choice', { explanation: 'La respuesta correcta es la B.' })),
+    ...Array.from({ length: 15 }, (_, i) => fila(200 + i, 'numeric', { tolerance: 100_000 })),
+  ]
+  const banco = [...FILAS, ...marcadas]
+  const correr = async (...args: string[]) => {
+    const armado = armar(undefined, banco)
+    await ejecutar(['--correr', ...args], armado.d)
+    return { ...armado, json: JSON.parse(armado.guardado.at(-1)!.contenido) }
+  }
+  const tiposDe = (ids: number[]) => ids.map((id) => banco.find((f) => f.id === id)!.tipo)
+  const cuantas = (ids: number[], tipo: string) => tiposDe(ids).filter((t) => t === tipo).length
+
+  it('--marcadas: 10 por defecto, de 0 a 20', () => {
+    expect(leerArgumentos([]).marcadas).toBe(10)
+    expect(leerArgumentos(['--marcadas=0']).marcadas).toBe(0)
+    expect(leerArgumentos(['--marcadas=20']).marcadas).toBe(20)
+    for (const mal of ['21', '-1', '2.5', 'x']) expect(() => leerArgumentos([`--marcadas=${mal}`])).toThrow(/marcadas/)
+  })
+  it('las servibles tienen el cupo completo y las marcadas se reparten entre los tipos', async () => {
+    const { json } = await correr('--n-por-tipo=5')
+    for (const tipo of TIPOS) expect(cuantas(json.muestra.servibles, tipo)).toBe(5)
+    expect(json.muestra.marcadasPorLasReglas).toHaveLength(10)
+    expect(cuantas(json.muestra.marcadasPorLasReglas, 'multiple_choice')).toBe(5)
+    expect(cuantas(json.muestra.marcadasPorLasReglas, 'numeric')).toBe(5)
+  })
+  it('la misma semilla da las mismas y otra semilla, otras', async () => {
+    const de = async (s: string) => (await correr('--n=4', `--semilla=${s}`)).json.muestra.marcadasPorLasReglas
+    expect(await de('x')).toEqual(await de('x'))
+    expect(await de('x')).not.toEqual(await de('y'))
+  })
+  it('con --marcadas=0 no muestrea ninguna, y las servibles son las mismas', async () => {
+    const sin = await correr('--n=8', '--marcadas=0')
+    expect(sin.json.muestra.marcadasPorLasReglas).toEqual([])
+    expect(sin.llamada).toHaveBeenCalledTimes(8)
+    expect(sin.json.muestra.servibles).toEqual((await correr('--n=8')).json.muestra.servibles)
+  })
+  it('juzga primero todas las servibles y después las marcadas', async () => {
+    const { llamada, json } = await correr('--n=8')
+    const ids = llamada.mock.calls.map(([p]) => Number(p.prompt.match(/ENUNCIADO-(\d+):/)![1]))
+    expect(ids).toEqual([...json.muestra.servibles, ...json.muestra.marcadasPorLasReglas])
+  })
+  it('si el tope llega antes, lo que queda sin juzgar son marcadas', async () => {
+    const { json } = await correr('--n=8', '--tope-usd=0.27')
+    expect(json.resultados).toHaveLength(8)
+    expect(json.marcadasPorLasReglas.length).toBeGreaterThan(0)
+    expect(json.marcadasPorLasReglas.length).toBeLessThan(10)
+  })
+  it('el estimado de --estimar las suma', async () => {
+    const estimar = async (m: number) => (await ejecutar(['--estimar', '--n=8', `--marcadas=${m}`], armar(undefined, banco).d)).estimadoUsd
+    const [cero, diez, veinte] = [await estimar(0), await estimar(10), await estimar(20)]
+    expect(diez).toBeGreaterThan(cero * 2)
+    expect(veinte).toBeGreaterThan(diez)
+    const { d, lineas } = armar(undefined, banco)
+    await ejecutar(['--estimar', '--n=8'], d)
+    expect(lineas.join('\n')).toMatch(/por 18 preguntas \(8 servibles y 10 marcadas\)/)
   })
 })

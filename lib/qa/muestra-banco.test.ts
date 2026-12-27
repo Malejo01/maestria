@@ -3,6 +3,11 @@ import {
   agregarPorTipo,
   cabeEnElTope,
   itemParaElJuez,
+  lecturaDeLaMuestra,
+  MAXIMO_SIN_JUZGAR,
+  META_DE_CLAVE,
+  META_DE_CONSIGNA,
+  MINIMO_JUZGADAS,
   muestraEstratificada,
   parsearVeredicto,
   peorCasoUsd,
@@ -10,6 +15,7 @@ import {
   tasaPonderada,
   TIPOS_DE_LA_MUESTRA,
   wilson,
+  type ResumenDeTipo,
 } from './muestra-banco'
 
 const banco = (porTipo: Record<string, number>) => {
@@ -120,5 +126,56 @@ describe('agregados', () => {
     const filas = agregarPorTipo([r('numeric', true, false), r('true_false', false, false)])
     expect(tasaPonderada(filas, { numeric: 10, true_false: 30, short_answer: 100 }, 'clave')).toBeCloseTo(25)
     expect(tasaPonderada([], {}, 'clave')).toBeNull()
+  })
+})
+
+describe('lectura de la muestra (C359)', () => {
+  const resumen = (o: Partial<ResumenDeTipo>): ResumenDeTipo => ({ tipo: 'numeric', n: 20, sinJuzgar: 0, clave: 0, consigna: 0, aceptadasIncompletas: 0, ...o })
+  const leer = (o: Partial<ResumenDeTipo>) => lecturaDeLaMuestra([resumen(o)]).find((l) => l.tipo === (o.tipo ?? 'numeric'))!
+
+  it('las constantes, escritas antes de medir', () => {
+    expect([META_DE_CLAVE, META_DE_CONSIGNA, MINIMO_JUZGADAS, MAXIMO_SIN_JUZGAR]).toEqual([2, 5, 15, 0.25])
+  })
+  it('clave: mal, mirar y sin señal', () => {
+    expect(leer({ tipo: 'short_answer', clave: 2 }).clave).toBe('mal')
+    expect(leer({ tipo: 'multiple_choice', clave: 1 }).clave).toBe('mirar')
+    expect(leer({ tipo: 'true_false' }).clave).toBe('sin señal')
+  })
+  it('consigna: mal y mirar', () => {
+    expect(leer({ consigna: 3 }).consigna).toBe('mal')
+    expect(leer({ consigna: 2 }).consigna).toBe('mirar')
+  })
+  it('sin datos: pocas juzgadas o demasiadas sin juzgar', () => {
+    expect(leer({ n: 12 })).toMatchObject({ clave: 'sin datos', consigna: 'sin datos' })
+    expect(leer({ n: 20, sinJuzgar: 8, clave: 5 })).toMatchObject({ clave: 'sin datos', consigna: 'sin datos' })
+    expect(leer({ n: 12, sinJuzgar: 8 }).clave).toBe('sin datos')
+  })
+  it('en los bordes: 15 juzgadas y 25 % justo sin juzgar sí se leen', () => {
+    expect(leer({ n: 15, sinJuzgar: 5 }).clave).toBe('sin señal')
+    expect(leer({ n: 14 }).clave).toBe('sin datos')
+  })
+  it('una fila por cada tipo y la total; el que no tuvo ningún intento es «sin datos»', () => {
+    const lecturas = lecturaDeLaMuestra([resumen({}), resumen({ tipo: 'total' })])
+    expect(lecturas.map((l) => l.tipo)).toEqual([...TIPOS_DE_LA_MUESTRA, 'total'])
+    expect(lecturas.find((l) => l.tipo === 'true_false')).toEqual({ tipo: 'true_false', clave: 'sin datos', consigna: 'sin datos' })
+    expect(lecturas.find((l) => l.tipo === 'numeric')).toMatchObject({ clave: 'sin señal' })
+    expect(lecturaDeLaMuestra([]).map((l) => l.clave)).toEqual(Array(5).fill('sin datos'))
+  })
+})
+
+describe('aceptadas incompletas (C360)', () => {
+  const solo = { errorDeClave: false, errorDeConsigna: true, masDeUnaCorrecta: true, faltaInformacion: false, ambigua: false }
+  const fila = (tipo: string, v: typeof solo) => agregarPorTipo([{ tipo, veredicto: v }]).find((f) => f.tipo === 'total')
+
+  it('en la corta va aparte y no es error de consigna', () => {
+    expect(fila('short_answer', solo)).toMatchObject({ consigna: 0, aceptadasIncompletas: 1 })
+  })
+  it('en la opción múltiple es de consigna', () => {
+    expect(fila('multiple_choice', solo)).toMatchObject({ consigna: 1, aceptadasIncompletas: 0 })
+  })
+  it('en la corta con otro defecto además, sigue siendo de consigna', () => {
+    for (const otro of [{ ambigua: true }, { faltaInformacion: true }, { errorDeClave: true }]) {
+      expect(fila('short_answer', { ...solo, ...otro })).toMatchObject({ consigna: 1, aceptadasIncompletas: 0 })
+    }
   })
 })
