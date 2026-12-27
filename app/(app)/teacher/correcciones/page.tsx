@@ -94,7 +94,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
               {ANCLAS_DE_CORRECCIONES.tituloDeLargas}
             </h2>
           )}
-          <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} />
+          <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} nivelDeConsigna={conAnclas ? 3 : 2} />
         </section>
       )}
       {/* EQB38.2: si la lectura de las cortas falló, su aviso no es un vacío: se muestra igual. */}
