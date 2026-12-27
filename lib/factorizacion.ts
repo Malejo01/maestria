@@ -243,3 +243,11 @@ export function textoDeFactorizacion(motivo: MotivoDeFactorizacion, esperado: nu
       return 'No entendimos el producto. Escribilo con · o x entre los factores y ^ para las potencias: 2^2·3·5.'
   }
 }
+
+/** Las formas comunes de escribir la factorización de `n`, para una respuesta corta de Moodle: `2^2*3`, `2^2·3`, `2*2*3`, `2x2x3`. */
+export function formasDeFactorizacion(n: number): string[] {
+  const factores = factorizar(n)
+  const potencias = (sep: string) => factores.map((p) => (p.exponente === 1 ? `${p.base}` : `${p.base}^${p.exponente}`)).join(sep)
+  const sueltos = (sep: string) => factores.flatMap((p) => Array(p.exponente).fill(String(p.base))).join(sep)
+  return [...new Set([potencias('*'), potencias('·'), sueltos('*'), sueltos('x')])]
+}

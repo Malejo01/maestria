@@ -1,3 +1,4 @@
+import { buscadorDeUnidad } from '@/lib/diagnostico-unidad'
 import { sql } from '@/lib/db'
 import { leerErroresDelAlumno } from '@/lib/errores-del-alumno-server'
 import { invitacionDe } from '@/lib/alumnos-docente'
@@ -136,7 +137,7 @@ export async function leerResultados(
       `) as Fila[])
     : []
 
-  const unidadDeTema = (temaId: string) => grupo.unidades.find((u) => u.topics.some((t) => t.id === temaId))?.id ?? null
+  const unidadDeTema = buscadorDeUnidad(grupo.unidades)
   const errorDe = (nombre: string) => {
     const fila = errores.find((e) => String(e.topic_name).trim().toLowerCase() === nombre.trim().toLowerCase())
     // BD1: `tip` es una pista para el alumno; a la docente se le arma una lectura con la etiqueta y el tema.
