@@ -838,7 +838,7 @@ describe('TeacherQuizReview · EQB17.2b', () => {
 
   it('dentro de un diálogo (`enDialogo`) el rótulo no es un encabezado: ya está el DialogTitle', () => {
     render(<TeacherQuizReview enDialogo quiz={dosVf} onClose={() => {}} onSaved={() => {}} />)
-    // La barra se pega al borde del diálogo, no a la altura del encabezado de la app.
+    // La barra se pega al borde del diálogo (descontando su `p-6`), no a la altura del encabezado de la app.
     expect(document.querySelector('[data-barra-fija]')!.className).toMatch(/(^| )top-0( |$)/)
     expect(document.querySelector('[data-titulo-de-la-pantalla]')?.tagName).toBe('P')
     expect(screen.queryByRole('heading', { name: 'Revisá y aprobá' })).toBeNull()

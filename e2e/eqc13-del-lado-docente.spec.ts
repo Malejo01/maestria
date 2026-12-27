@@ -260,7 +260,13 @@ test('b · la barra de «Revisá y aprobá» a 360 y 390, en página y en diálo
       await expect(donde.locator('[data-barra-fija]')).toContainText(REVISION_DEL_CUESTIONARIO.cambiosSinGuardar)
       await page.waitForTimeout(600)
       await medirBarra(donde, `${ancho} ${s.nombre} editando`)
-      if (ancho === 390) await page.screenshot({ path: `${carpeta()}/barra-${s.nombre.replace(/ /g, '-').toLowerCase()}-390.png` })
+      if (s.nombre === 'diálogo') {
+        // La barra pegada al borde de arriba del diálogo: por encima no se ve pasar ninguna pregunta.
+        const hueco = await donde.evaluate((d) => Math.round(d.querySelector('[data-barra-fija]')!.getBoundingClientRect().top - d.getBoundingClientRect().top))
+        console.log(`[eqc13 b] ${ancho} hueco sobre la barra en el diálogo: ${hueco} px`)
+        expect.soft(hueco, `${ancho}: hueco sobre la barra`).toBeLessThanOrEqual(30)
+      }
+      if (ancho === 390) await page.screenshot({ path: `${carpeta()}/barra-${s.nombre.normalize('NFD').replace(/\p{M}/gu, '').replace(/ /g, '-').toLowerCase()}-390.png` })
     }
   }
   expect(await usoDeIa(e)).toBe(0)
@@ -337,7 +343,7 @@ test('d · «Revisar cortas» deja las cortas a la vista, y no mueve a quien ya 
   await page.waitForURL(/\/teacher\/correcciones#cortas$/, { timeout: 90_000 })
   await aLaVista('navegando desde Hoy')
   await page.screenshot({ path: `${carpeta()}/revisar-cortas-390.png` })
-  for (const vez of [1, 2, 3, 4, 5, 6]) {
+  for (const vez of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     await page.reload()
     await esperarHidratacion(page)
     await aLaVista(`recargando (${vez})`)
