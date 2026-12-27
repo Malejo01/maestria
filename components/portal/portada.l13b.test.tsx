@@ -58,6 +58,12 @@ describe('Portada · L13.1-b', () => {
     expect(screen.queryByText(T.titulo)).toBeNull()
   })
 
+  it('al cerrar con «Ahora no» el foco va al nombre del instituto, no al body', async () => {
+    render(<Portada portal={portal} quien={invitada} empezadas={empezadas} />)
+    await userEvent.click(screen.getByRole('button', { name: T.cerrar }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+  })
+
   it('el botón de pasar el link está siempre, y no dice «gratis»', () => {
     const { container } = render(<Portada portal={portal} quien={null} />)
     expect(screen.getByRole('button', { name: T.compartir })).toBeTruthy()

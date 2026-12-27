@@ -44,6 +44,10 @@ export function GuardarAlVolver({ slug }: { slug: string }) {
     } catch {
       // Sin almacenamiento, queda cerrado mientras la portada siga montada.
     }
+    // El botón apretado desaparece: el foco va al nombre del instituto.
+    const h1 = document.querySelector<HTMLElement>('h1')
+    h1?.setAttribute('tabindex', '-1')
+    h1?.focus()
   }
 
   return (
