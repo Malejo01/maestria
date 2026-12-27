@@ -116,6 +116,7 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
   const [detalle, setDetalle] = useState('')
   const lista = useRef<HTMLDivElement>(null)
   const volverALaLista = useRef(false)
+  const botonRetirarVarias = useRef<HTMLButtonElement>(null)
   const idMotivo = useId()
   const idDemasiadas = useId()
 
@@ -260,12 +261,15 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
     }
   }
 
-  /** El botón «Retirar N» ya no está cuando se cierra el diálogo: el foco vuelve a la lista. */
+  /**
+   * El diálogo no tiene disparador propio: sin esto el foco cae en <body>. Tras retirar, «Retirar N» ya no está y va a la lista;
+   * al cerrar sin retirar (Escape, «Cancelar», también después de un error) vuelve a ese botón.
+   */
   const focoAlCerrarVarias = (evento: Event) => {
-    if (!volverALaLista.current) return
-    volverALaLista.current = false
     evento.preventDefault()
-    lista.current?.focus()
+    const destino = volverALaLista.current ? lista.current : botonRetirarVarias.current
+    volverALaLista.current = false
+    destino?.focus()
   }
 
   /** COM9d · Vuelve a servir una retirada. Sin diálogo: es reversible («Retirar» la deshace). El aviso va al `role="status"`. */
@@ -430,13 +434,13 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
       </div>
 
       {elegidas.length > 0 && (
-        <div data-barra-de-seleccion className="sticky bottom-2 flex flex-wrap items-center gap-3 rounded-lg border border-borde-control bg-superficie-tarjeta p-3">
+        <div data-barra-de-seleccion className="sticky bottom-2 flex flex-wrap items-center gap-2 sm:gap-3 rounded-lg border border-borde-control bg-superficie-tarjeta p-3">
           <p className="cuerpo-s tabular-nums text-texto">{T.varias.elegidas(elegidas.length)}</p>
-          <Boton variante="secundario" onClick={abrirVarias} disabled={sobranElegidas} aria-describedby={sobranElegidas ? idDemasiadas : undefined}>
+          <Boton ref={botonRetirarVarias} variante="secundario" onClick={abrirVarias} disabled={sobranElegidas} aria-describedby={sobranElegidas ? idDemasiadas : undefined}>
             {T.varias.retirar(elegidas.length)}
           </Boton>
-          <Boton variante="terciario" onClick={() => setElegidasIds(new Set())}>
-            {T.varias.quitar}
+          <Boton variante="terciario" aria-label={T.varias.quitar} onClick={() => setElegidasIds(new Set())}>
+            {T.varias.quitarCorto}
           </Boton>
           {sobranElegidas && (
             <p id={idDemasiadas} className="nota w-full text-texto">

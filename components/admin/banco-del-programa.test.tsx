@@ -528,6 +528,42 @@ describe('BancoDelPrograma: retirar varias (L12.2)', () => {
     expect(screen.queryByRole('button', { name: /^Retirar \d/ })).toBeNull()
   })
 
+  it('«Quitar selección» dice «Quitar» a la vista y conserva el nombre entero', () => {
+    render(<BancoDelPrograma {...conTipos} />)
+    elegir(c5)
+    const boton = screen.getByRole('button', { name: T.varias.quitar })
+    expect(boton.textContent).toBe(T.varias.quitarCorto)
+    expect(T.varias.quitar).toContain(T.varias.quitarCorto)
+  })
+
+  it.each([
+    ['Escape', () => fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' })],
+    ['«Cancelar»', () => fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: T.varias.cancelar }))],
+  ])('cerrar sin retirar con %s devuelve el foco a «Retirar N»', async (_, cerrar) => {
+    render(<BancoDelPrograma {...conTipos} />)
+    elegir(c5)
+    abrir(1)
+    cerrar()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: T.varias.retirar(1) })))
+    expect(fetchEspiado).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['Escape', () => fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' })],
+    ['«Cancelar»', () => fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: T.varias.cancelar }))],
+  ])('después de un error de guardado, %s también devuelve el foco a «Retirar N»', async (_, cerrar) => {
+    fetchEspiado.mockResolvedValueOnce(new Response('{}', { status: 500 }))
+    render(<BancoDelPrograma {...conTipos} />)
+    elegir(c5)
+    abrir(1)
+    fireEvent.click(screen.getByRole('radio', { name: T.varias.motivos.clave }))
+    confirmar()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(T.errores.retirarVarias))
+    cerrar()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: T.varias.retirar(1) })))
+  })
+
   it('lo que el filtro esconde no se retira', () => {
     render(<BancoDelPrograma {...conTipos} />)
     elegir(c5)
