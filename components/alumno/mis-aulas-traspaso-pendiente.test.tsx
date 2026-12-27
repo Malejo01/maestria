@@ -294,3 +294,13 @@ describe('CZ1 · «mis aulas» en una compu compartida', () => {
     expect(await screen.findByRole('region', { name: 'En este navegador hay práctica de Ana Cz. ¿Es tuya?' })).toBeTruthy()
   })
 })
+
+describe('EQC15.3 · salió del grupo y hay un traspaso pendiente', () => {
+  it('no se la lleva a «Mis materias» sin haber visto el aviso', async () => {
+    document.cookie = 'maestria_salio_visto=; path=/; max-age=0'
+    const { findByRole } = render(<MisAulas inicial={{ ...pendiente, viewer: { ...viewer, id: 'u-sofi' }, salio: true, tieneMaterias: true } as never} />)
+    await act(async () => responderElClaim(respuesta({ claimed: false, reason: 'ya_reclamado' })))
+    expect(await findByRole('heading', { name: 'Ya no estás en el grupo de tu profe' })).toBeTruthy()
+    expect(h.replace).not.toHaveBeenCalled()
+  })
+})

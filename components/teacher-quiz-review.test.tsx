@@ -880,3 +880,13 @@ describe('EQC13.1 · la barra con cambios sin guardar', () => {
     expect(fuente).toContain('<p className="nota min-w-[10rem] flex-1 text-texto-suave">')
   })
 })
+
+describe('EQC15.3 · en un diálogo, la barra fija le deja lugar a la X', () => {
+  it('con `enDialogo` reserva el borde derecho; en la página, no', () => {
+    render(<TeacherQuizReview enDialogo quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-barra-fija]')!.className).toContain('pr-10')
+    cleanup()
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-barra-fija]')!.className).not.toContain('pr-10')
+  })
+})

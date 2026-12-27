@@ -9,9 +9,10 @@ import type { IntentoParaTemas } from '@/lib/alumnos-docente'
  * diagnósticos no cuentan, como en «Lo que hice».
  */
 /** Los intentos del alumno (acotados) con lo necesario para repartirlos entre sus temas. */
-export async function leerIntentosDelAlumno(userId: string): Promise<(IntentoParaTemas & { materia: string })[]> {
+export async function leerIntentosDelAlumno(userId: string): Promise<(IntentoParaTemas & { materia: string; grupoId: number | null })[]> {
   const filas = (await sql`
     SELECT att.id, att.user_id, att.assignment_id, att.subject, att.topics,
+           COALESCE(asg.classroom_id, att.classroom_id) AS grupo_id,
            att.correct_answers, att.total_questions, att.ungraded_answers,
            to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
            (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
@@ -26,7 +27,7 @@ export async function leerIntentosDelAlumno(userId: string): Promise<(IntentoPar
     ORDER BY att.completed_at DESC
     LIMIT 200
   `) as Record<string, unknown>[]
-  return filas.map((f) => ({ ...intentoDesdeFila(f), materia: String(f.subject ?? '') }))
+  return filas.map((f) => ({ ...intentoDesdeFila(f), materia: String(f.subject ?? ''), grupoId: f.grupo_id == null ? null : Number(f.grupo_id) }))
 }
 
 export async function leerProgresoDelAlumno(userId: string): Promise<TemaDelProgreso[]> {

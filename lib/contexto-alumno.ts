@@ -44,10 +44,14 @@ export const OPCIONES_COOKIE_CONTEXTO = {
  * BK7 · ¿`/aulas` lleva a «Mis materias»? Solo a quien tiene cuenta, no tiene ningún grupo y sí materias para el examen.
  * Con `?codigo` (el enlace «Tengo un código de mi profe») no redirige: ahí se escribe el código.
  */
-export function aulasLlevaAMisMaterias(datos: { cuenta: boolean; cantidadDeGrupos: number; tieneMaterias: boolean; codigo?: string | string[] | null }): boolean {
-  if (!datos.cuenta || datos.cantidadDeGrupos > 0 || !datos.tieneMaterias) return false
+export function aulasLlevaAMisMaterias(datos: { cuenta: boolean; cantidadDeGrupos: number; tieneMaterias: boolean; codigo?: string | string[] | null; salidaSinVer?: boolean }): boolean {
+  // EQC15.3: quien ya no está en el grupo lee primero el aviso, que tiene el enlace a «Mis materias».
+  if (!datos.cuenta || datos.cantidadDeGrupos > 0 || !datos.tieneMaterias || datos.salidaSinVer) return false
   return !datos.codigo
 }
+
+/** EQC15.3 · Guarda el id de quien ya vio «Ya no estás en el grupo de tu profe». La escribe el navegador y la lee `/aulas`; se borra al volver a tener un grupo. */
+export const COOKIE_SALIDA_VISTA = 'maestria_salio_visto'
 
 /** BK7 · A dónde lleva «Tengo un código de mi profe»: a la pantalla que tiene el campo del código, sin que la redirección lo impida. */
 export const ENLACE_PARA_ESCRIBIR_EL_CODIGO = '/aulas?codigo=1#join-code'
