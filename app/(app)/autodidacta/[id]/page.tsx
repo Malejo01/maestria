@@ -537,6 +537,7 @@ export default function MateriaAutodidactaPage() {
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
         <QueCambio
           cambios={cambios}
+          temasActuales={todos.map((t) => t.name)}
           onPracticar={puedeGenerar(acceso, 'practica') ? (nombres) => void empezar('cambio', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined}
           ocupado={generando || Boolean(topeDe('cambio'))}
           cuentaComoGratis={!conTodo}
