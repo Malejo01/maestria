@@ -670,3 +670,19 @@ describe('/autodidacta · CQ2 · el tope de 5 materias', () => {
     expect(alerta.textContent).toContain(AUTODIDACTA.topeDeMaterias)
   })
 })
+
+describe('/autodidacta · L13.1-a · «Poné la fecha» en la materia sin fecha', () => {
+  const enlace = () => screen.queryByRole('link', { name: 'Poné la fecha y te armamos el plan: Historia' })
+  it('la alumna lo ve y va a la tarjeta de la materia', async () => {
+    sesion.rol = 'ALUMNO'
+    render(<Pagina />)
+    await screen.findByText('Historia')
+    expect(enlace()?.getAttribute('href')).toBe('/autodidacta/1#fecha-del-examen')
+  })
+  it('el docente en vista previa no', async () => {
+    sesion.rol = 'DOCENTE'
+    render(<Pagina />)
+    await screen.findByText('Historia')
+    expect(enlace()).toBeNull()
+  })
+})

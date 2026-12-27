@@ -76,9 +76,13 @@ describe('L13.1-a · «¿Cuándo rendís?»', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
     // La materia se vuelve a leer y llega con fecha: queda el aviso, sin el formulario.
     rerender(<PonerLaFecha {...props} fechaExamen="2027-02-12" alGuardar={alGuardar} />)
-    expect(screen.getByRole('status').textContent).toBe(T.listo('12/2/2027'))
+    const linea = screen.getByText(T.listo('12/2/2027'))
     expect(screen.queryByRole('button', { name: T.boton })).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: T.titulo }))
+    // El foco va a la línea «Listo: …» (así se lee), no al título que sigue preguntando; visible y sin repetirla en otra región.
+    expect(document.activeElement).toBe(linea)
+    expect(linea.getAttribute('tabindex')).toBe('-1')
+    expect(linea.getAttribute('aria-hidden')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
     // Si después cambia la fecha desde otro lado, el aviso viejo se va.
     rerender(<PonerLaFecha {...props} fechaExamen="2027-03-01" alGuardar={alGuardar} />)
     expect(screen.queryByRole('heading', { name: T.titulo })).toBeNull()

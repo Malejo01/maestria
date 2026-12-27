@@ -168,7 +168,7 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
               <ul role="list" className="space-y-2">
                 {estado.materias.map((m) => (
                   <li key={m.id}>
-                    <TarjetaDeMateria materia={m} datos={resumen.get(m.id)} empezado={empezados.get(m.id) ?? null} />
+                    <TarjetaDeMateria materia={m} datos={resumen.get(m.id)} empezado={empezados.get(m.id) ?? null} esAlumno={esAlumno} />
                   </li>
                 ))}
               </ul>

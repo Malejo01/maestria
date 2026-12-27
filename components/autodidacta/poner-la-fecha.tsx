@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { Anuncio } from '@/components/sistema/anuncio'
 import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { limitesDeLaFechaDeExamen, diaArgentino } from '@/lib/autodidacta'
@@ -54,7 +53,7 @@ export function PonerLaFecha({
   const router = useRouter()
   const idCampo = useId()
   const idTitulo = useId()
-  const titulo = useRef<HTMLHeadingElement>(null)
+  const lineaDeListo = useRef<HTMLParagraphElement>(null)
   const [fecha, setFecha] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -75,9 +74,9 @@ export function PonerLaFecha({
     document.getElementById(idCampo)?.focus({ preventScroll: true })
   }, [visible, idCampo])
 
-  // El formulario se va al guardar: el foco pasa al título de la tarjeta.
+  // El formulario se va al guardar: el foco pasa a «Listo: …», que así se lee (el título sigue siendo la pregunta).
   useEffect(() => {
-    if (guardada) titulo.current?.focus()
+    if (guardada) lineaDeListo.current?.focus()
   }, [guardada])
 
   async function guardar(e: FormEvent) {
@@ -121,12 +120,11 @@ export function PonerLaFecha({
 
   return (
     <section id={ANCLA} aria-labelledby={idTitulo} className="scroll-mt-24 space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-poner-la-fecha="">
-      <Anuncio texto={textoListo} />
-      <h2 ref={titulo} id={idTitulo} tabIndex={-1} className="titulo-m text-texto">
+      <h2 id={idTitulo} className="titulo-m text-texto">
         {T.titulo}
       </h2>
       {textoListo ? (
-        <p aria-hidden="true" className="cuerpo-s text-texto">
+        <p ref={lineaDeListo} tabIndex={-1} className="cuerpo-s text-texto">
           {textoListo}
         </p>
       ) : (
