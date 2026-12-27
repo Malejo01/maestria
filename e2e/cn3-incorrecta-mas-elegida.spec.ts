@@ -108,7 +108,8 @@ for (const ancho of [1280, 390]) {
       await entrarConId(page, DOCENTE_ID)
       await page.goto(`/teacher/grupos/${grupoId}?pestaña=tareas&tarea=${asignacionId}`)
 
-      const titulo = page.getByRole('heading', { level: 4, name: T.titulo })
+      // EQB25.1: con «Quién hizo» arriba, los encabezados suben un nivel.
+      const titulo = page.getByRole('heading', { level: 3, name: T.titulo })
       await expect(titulo).toBeVisible({ timeout: 60_000 })
       const seccion = page.locator('section[aria-labelledby^="mas-erradas-"]')
       const items = seccion.getByRole('listitem')

@@ -18,10 +18,15 @@ import { llegarA } from './portal-ayudas'
  * en frío con 3 s de espera después de `load` (scripts/qa/lib/vitales.mjs). Las sesiones salen de un servidor de desarrollo
  * (`E2E_SESION_BASE`, nunca :3000): la cookie de `localhost` vale en los dos puertos y `AUTH_SECRET` es el de staging.
  *
- * Pantallas: 1 link del curso sin sesión · 2 el mismo link con cuenta · 3 la portada con cuenta y el traspaso de la invitada ·
+ * Pantallas: 0 la portada sin sesión (L9-4, control) · 1 link del curso sin sesión · 2 el mismo link con cuenta · 3 la portada con cuenta y el traspaso de la invitada ·
  * 4 la materia de la invitada · 5 cursos de la docente · 6 seguimiento (30 alumnas que comparten) · 7 ficha del instituto en el admin.
  *
  *   CY4_MEDIR=1 E2E_BASE=http://localhost:3200 E2E_SESION_BASE=http://localhost:3100 npx playwright test e2e/cy4-carga-del-piloto.spec.ts --workers=1 --output=<scratchpad>/cy4
+ *
+ * L9-4: con un solo server (el build), `E2E_SESION_BASE` puede ser igual a `E2E_BASE`. Ahí no existe el ingreso de desarrollo, así que
+ * las pantallas que piden una cuenta (2, 3, 3b, 5, 6 y 7) se saltean; quedan la 0 y la 4 (la invitada entra por el portal):
+ *
+ *   CY4_MEDIR=1 E2E_BASE=http://localhost:3100 E2E_SESION_BASE=http://localhost:3100 npx playwright test e2e/cy4-carga-del-piloto.spec.ts --workers=1 -g " (0|4) · "
  *
  * Siembra «stg-cy4-<sufijo>» sobre el «Instituto Demo» de staging; se borra al terminar. La salida es `CY4_SALIDA` (JSON).
  */
@@ -31,6 +36,9 @@ test.describe.configure({ mode: 'serial' })
 
 const SESION_BASE = (process.env.E2E_SESION_BASE ?? '').replace(/\/+$/, '')
 test.skip(MEDIR && !SESION_BASE, 'Falta E2E_SESION_BASE (el servidor de desarrollo de donde salen las sesiones, nunca :3000)')
+/** L9-4 · Las sesiones salen del mismo servidor que se mide (un build): no hay ingreso de desarrollo para las cuentas. */
+const SIN_CUENTAS = SESION_BASE === BASE.replace(/\/+$/, '')
+const MOTIVO_SIN_CUENTAS = 'Pide una cuenta: E2E_SESION_BASE es el mismo servidor que se mide (sin ingreso de desarrollo)'
 const SALIDA = process.env.CY4_SALIDA ?? 'test-results/cy4-medidas.json'
 const ADMIN_ID = process.env.CY4_ADMIN_ID ?? 'stg-admin-qa'
 const SLUG = 'instituto-demo'
@@ -441,18 +449,25 @@ async function medirPantalla(
   for (const t of tomas) expect(new URL(t.finalUrl).pathname, `${nombre}: la carga terminó donde se esperaba`).toMatch(rutaEsperada)
 }
 
+test('0 · la portada sin sesión (control de L9-4)', async ({ browser }) => {
+  test.setTimeout(600_000)
+  await medirPantalla(browser, '0 · /i/instituto-demo sin sesión', `${BASE}/i/${SLUG}`, [], { rutaEsperada: /\/i\/instituto-demo$/ })
+})
+
 test('1 · el link del curso sin sesión (lo que abre la alumna desde WhatsApp)', async ({ browser }) => {
   test.setTimeout(600_000)
   await medirPantalla(browser, '1 · /i/instituto-demo/c/‹token› sin sesión', `${BASE}/i/${SLUG}/c/${token}`, [], { rutaEsperada: /\/i\/instituto-demo\/c\// })
 })
 
 test('2 · el mismo link con una cuenta, antes de sumarse', async ({ browser }) => {
+  test.skip(SIN_CUENTAS, MOTIVO_SIN_CUENTAS)
   test.setTimeout(600_000)
   const cookies = await sesionDe(browser, CUENTA_ID)
   await medirPantalla(browser, '2 · el link del curso con cuenta', `${BASE}/i/${SLUG}/c/${token}`, cookies, { rutaEsperada: /\/i\/instituto-demo\/c\// })
 })
 
 test('3 · la portada con cuenta que trae la cookie de una invitada con una práctica (traspaso de CX1 y línea de CX6)', async ({ browser }) => {
+  test.skip(SIN_CUENTAS, MOTIVO_SIN_CUENTAS)
   test.setTimeout(900_000)
   // Cada carga gasta la invitada (el traspaso la reclama): cada una trae su par nuevo.
   let n = 0
@@ -485,6 +500,7 @@ test('3 · la portada con cuenta que trae la cookie de una invitada con una prá
 })
 
 test('3b · la misma portada con el nombre de la cuenta distinto al de la invitada: cuánto tarda en aparecer «¿Es tuya?» (DB6)', async ({ browser }) => {
+  test.skip(SIN_CUENTAS, MOTIVO_SIN_CUENTAS)
   test.setTimeout(900_000)
   // La cuenta se llama distinto (primera palabra y nombre entero), así que el traspaso pregunta en vez de reclamar solo (CZ1).
   let n = 100
@@ -527,18 +543,21 @@ test('4 · la materia de la invitada del portal, con 2 resultados', async ({ bro
 })
 
 test('5 · los cursos de una docente con 3 cursos', async ({ browser }) => {
+  test.skip(SIN_CUENTAS, MOTIVO_SIN_CUENTAS)
   test.setTimeout(600_000)
   const cookies = await sesionDe(browser, DOCENTE_ID)
   await medirPantalla(browser, '5 · /teacher/institucion/cursos (3 cursos)', `${BASE}/teacher/institucion/cursos`, cookies, { rutaEsperada: /\/teacher\/institucion\/cursos$/ })
 })
 
 test('6 · el seguimiento del curso con 30 alumnas que comparten', async ({ browser }) => {
+  test.skip(SIN_CUENTAS, MOTIVO_SIN_CUENTAS)
   test.setTimeout(600_000)
   const cookies = await sesionDe(browser, DOCENTE_ID)
   await medirPantalla(browser, `6 · /teacher/institucion/seguimiento?curso=‹id› (${ALUMNAS} alumnas)`, `${BASE}/teacher/institucion/seguimiento?curso=${cursoId}`, cookies, { rutaEsperada: /\/teacher\/institucion\/seguimiento$/ })
 })
 
 test('7 · la ficha del instituto en el admin, a 390 y a 1366', async ({ browser }) => {
+  test.skip(SIN_CUENTAS, MOTIVO_SIN_CUENTAS)
   test.setTimeout(900_000)
   const cookies = await sesionDe(browser, ADMIN_ID)
   const url = `${BASE}/admin/instituciones/${institucionId}`

@@ -97,3 +97,18 @@ describe('EQB38.1 · «Falta corregir» de «Lo que hizo» entra a 390', () => {
     expect(clases).not.toContain('whitespace-nowrap')
   })
 })
+
+describe('EQB40.1 · la nota parcial en la ficha', () => {
+  const parcial = () => {
+    const inicial = ficha([])
+    Object.assign(inicial.ficha.intentos[0], { correctas: 3, calificadas: 3, sinCalificar: 2 })
+    Object.assign(inicial.ficha.poblaciones!.tareas, { nota: 10, porCorregir: 2 })
+    return renderToString(<FichaAlumno userId="alu-1" inicial={inicial} />)
+  }
+  it('la nota de tareas dice lo que falta', () => {
+    expect(parcial()).toContain('faltan 2 por corregir')
+  })
+  it('«Contarle cómo le fue» no manda el número', () => {
+    expect(mensaje(parcial())).not.toMatch(/10|de 10/)
+  })
+})

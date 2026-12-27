@@ -32,7 +32,8 @@ async function run() {
   const institucion = enteroOpcional('institucion')
   const soloJson = process.argv.includes('--json')
 
-  for (const consulta of [CONSULTA_ENTORNO, CONSULTA_MIGRACIONES, consultaDeInstitutos(true), consultaDeInstitutos(false)]) {
+  const deInstitutos = [true, false].flatMap((con076) => [consultaDeInstitutos(con076, true), consultaDeInstitutos(con076, false)])
+  for (const consulta of [CONSULTA_ENTORNO, CONSULTA_MIGRACIONES, ...deInstitutos]) {
     if (!esSoloLectura(consulta)) throw new ErrorDelScript('Una consulta no es de solo lectura. Me niego a ejecutarla.')
   }
 
@@ -53,7 +54,7 @@ async function run() {
   // Sin la 074 no hay slug ni portal: no hay institutos que mirar (y la consulta fallaría).
   let institutos: FilasDelPiloto['institutos'] = []
   if (migraciones['074']) {
-    const [filas] = (await target.sql.transaction((txn) => [txn.query(consultaDeInstitutos(migraciones['076']), [institucion])], { readOnly: true })) as unknown as [Record<string, unknown>[]]
+    const [filas] = (await target.sql.transaction((txn) => [txn.query(consultaDeInstitutos(migraciones['076'], migraciones['080']), [institucion])], { readOnly: true })) as unknown as [Record<string, unknown>[]]
     institutos = filas.map(institutoDeLaFila)
   }
 

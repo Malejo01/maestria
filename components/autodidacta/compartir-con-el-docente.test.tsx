@@ -262,6 +262,42 @@ describe('CompartirConElDocente (BZ2)', () => {
       expect(link.getAttribute('href')).toBe('#para-empezar')
     })
 
+    it('L10-3: «Ver la casilla» baja a la casilla con el foco, sin entrada en el historial', async () => {
+      pedirJson.mockResolvedValue({ data: { ...conFila(false).data, respondio: false } })
+      render(<CompartirConElDocente materiaId={70} />)
+      await screen.findByRole('link', { name: 'Ver la casilla' })
+      history.replaceState(null, '', location.pathname)
+      const push = vi.spyOn(history, 'pushState')
+      const destino = document.getElementById('compartir-con-docente-casilla') as HTMLElement
+      destino.scrollIntoView = vi.fn()
+      await userEvent.click(screen.getByRole('link', { name: 'Ver la casilla' }))
+      await new Promise((r) => setTimeout(r, 0))
+      expect(push).not.toHaveBeenCalled()
+      expect(location.hash).toBe('')
+      expect(document.activeElement).toBe(destino)
+      expect(destino.scrollIntoView).toHaveBeenCalled()
+      expect(screen.getByRole('link', { name: 'Ver la casilla' }).getAttribute('href')).toBe('#compartir-con-docente-casilla')
+      push.mockRestore()
+    })
+
+    it('L10-3: «Ir al diagnóstico» baja a «Para empezar» con el foco, sin entrada en el historial', async () => {
+      pedirJson.mockResolvedValue({ data: { ...conFila(false).data, respondio: false } })
+      render(<div><h2 id="para-empezar">Para empezar</h2><CompartirConElDocente materiaId={70} /></div>)
+      await screen.findByRole('link', { name: 'Ir al diagnóstico' })
+      history.replaceState(null, '', location.pathname)
+      const push = vi.spyOn(history, 'pushState')
+      const destino = document.getElementById('para-empezar') as HTMLElement
+      destino.scrollIntoView = vi.fn()
+      await userEvent.click(screen.getByRole('link', { name: 'Ir al diagnóstico' }))
+      await new Promise((r) => setTimeout(r, 0))
+      expect(push).not.toHaveBeenCalled()
+      expect(location.hash).toBe('')
+      expect(document.activeElement).toBe(destino)
+      expect(destino.scrollIntoView).toHaveBeenCalled()
+      expect(screen.getByRole('link', { name: 'Ir al diagnóstico' }).getAttribute('href')).toBe('#para-empezar')
+      push.mockRestore()
+    })
+
     it('CH8a: quien ya compartía llega con la fila plegada', async () => {
       pedirJson.mockResolvedValue(conFila(true))
       const { container } = render(<CompartirConElDocente materiaId={70} />)

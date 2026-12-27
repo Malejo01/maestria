@@ -216,3 +216,16 @@ describe('EQB39.3 · tareas y prácticas se cuentan por separado', () => {
     expect(contar([intento({ deTarea: true, asignacionId: 4 }), intento({}), intento({}), intento({ deTarea: true, asignacionId: 5, diagnostico: true })])).toEqual([1, 2])
   })
 })
+
+describe('EQB40.1b · armarInforme y la nota parcial', () => {
+  const informeDe = (calificadas: number, ejercicios: number) =>
+    armarInforme(
+      { nombre: 'Ana Prueba', materias: [], temas: [], intentos: [{ deTarea: true, diagnostico: false, asignacionId: 1, correctas: calificadas, calificadas, ejercicios, completadoEl: '2026-12-20T10:00:00.000Z' }] },
+      '',
+      new Date('2026-12-23T00:00:00Z'),
+    )
+  it('cuenta las respuestas pendientes solo cuando las hay', () => {
+    expect(informeDe(3, 5).respuestasPorCorregir).toBe(2)
+    expect(informeDe(5, 5)).not.toHaveProperty('respuestasPorCorregir')
+  })
+})

@@ -207,3 +207,35 @@ describe('EQC1.9 · de qué tarea es cada intento', () => {
     expect(attempts[0].title).toBe('Tarea 2')
   })
 })
+
+describe('EQB40.1b · cada tarea del resumen dice si le falta algo', () => {
+  it('sale de los intentos ya leídos, sin consulta nueva', async () => {
+    const fila = (assignment_id: number, correct_answers: number, total_questions: number, ungraded_answers: number) => ({ id: assignment_id, assignment_id, subject: 'Lengua', correct_answers, total_questions, ungraded_answers, completed_at: '2026-12-01', respuestas: [] })
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const texto = partes.join('?')
+      if (texto.includes('json_agg')) return [fila(1, 3, 5, 2), fila(2, 5, 5, 0)]
+      if (texto.includes('DISTINCT ON (att.assignment_id)')) return [{ assignment_id: 1, subject: 'Lengua', mode: 'practico', correct: 3, graded: 3 }, { assignment_id: 2, subject: 'Lengua', mode: 'practico', correct: 5, graded: 5 }]
+      if (texto.includes('SELECT id FROM users')) return [{ id: 'sofia' }]
+      return []
+    })
+    const { mejoresDeTareas } = await (await pedir()).json()
+    expect(mejoresDeTareas.map((m: { porCorregir?: number }) => m.porCorregir)).toEqual([2, undefined])
+  })
+})
+
+describe('L8-0a · la tarea con todo sin corregir', () => {
+  it('no entra en los mejores intentos, pero lo pendiente viaja con su materia y su modo, sin nada calificado', async () => {
+    const fila = (id: number, assignment_id: number | null, correct_answers: number, total_questions: number, ungraded_answers: number) => ({ id, assignment_id, subject: 'Lengua', mode: 'teorico', correct_answers, total_questions, ungraded_answers, completed_at: '2026-12-01', respuestas: [] })
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const texto = partes.join('?')
+      consultas.push({ texto, valores: [] })
+      // Dos intentos de la tarea 7, ninguno con algo calificado; y una práctica sin corregir, que no es una tarea.
+      if (texto.includes('json_agg')) return [fila(1, 7, 0, 3, 3), fila(2, 7, 0, 3, 3), fila(3, null, 0, 2, 2)]
+      if (texto.includes('SELECT id FROM users')) return [{ id: 'sofia' }]
+      return []
+    })
+    const { mejoresDeTareas } = await (await pedir()).json()
+    expect(mejoresDeTareas).toEqual([{ assignment_id: 7, subject: 'Lengua', mode: 'teorico', correct: 0, graded: 0, porCorregir: 6 }])
+    expect(consultas.find((c) => c.texto.includes('json_agg'))!.texto).toContain('att.mode')
+  })
+})

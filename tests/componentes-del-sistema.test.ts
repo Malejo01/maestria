@@ -27,6 +27,7 @@ const FUENTES = [...archivos(path.join(RAIZ, 'components')), ...archivos(path.jo
 const ALERT_DIALOG_SUELTO: Record<string, string> = {
   'components/cuenta/dialogo-cambiar-de-vista.tsx': 'Confirma un cambio de rol, no algo destructivo: su botón es el primario (ConfirmarAccion siempre es destructivo).',
   'components/quiz-engine.tsx': 'Cambios sin guardar de una pregunta: no es destructivo (propuesta para Mauro en ls490).',
+  'components/admin/banco-del-programa.tsx': 'L9-2: «Armar banco» sin margen en el pozo de 24 h explica por qué y no ofrece confirmar (ConfirmarAccion siempre trae el botón).',
 }
 
 describe('LS490 · componentes del sistema', () => {

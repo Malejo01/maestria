@@ -12,10 +12,12 @@ import { headers } from 'next/headers'
 import { urlDelPedido } from '@/lib/sitio'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 import { BancoDelPrograma } from '@/components/admin/banco-del-programa'
-import { readDailySpend } from '@/lib/ai-usage'
+import { dailyBudgetUsd, readDailySpend } from '@/lib/ai-usage'
 import { idModeloPara } from '@/lib/modelos-ia'
-import { armarVistaDelBanco } from '@/lib/programas-compartidos-banco'
+import { armarVistaDelBanco, temasDelPrograma } from '@/lib/programas-compartidos-banco'
 import {
+  ultimosLotesDelPrograma,
+  type UltimoLote,
   bancoDelProgramaPrendido,
   costosDelBanco,
   institucionDelPrograma,
@@ -41,6 +43,17 @@ async function leerCodigos(): Promise<CodigoDeDescuento[] | null> {
   }
 }
 
+/** L9-1 · A cada unidad (por su número) le toca el más nuevo entre su lote y el del programa entero. */
+function lotesPorUnidad(temario: unknown, lotes: UltimoLote[]): Record<number, UltimoLote> {
+  const claves = [...new Set(temasDelPrograma(temario).map((t) => t.unidadClave))]
+  const porUnidad: Record<number, UltimoLote> = {}
+  claves.forEach((clave, i) => {
+    const [ultimo] = lotes.filter((l) => l.unidadClave === clave || l.unidadClave === null).sort((a, b) => b.empezadoEl.localeCompare(a.empezadoEl))
+    if (ultimo) porUnidad[i + 1] = ultimo
+  })
+  return porUnidad
+}
+
 /**
  * COM2g · «Banco de preguntas»: solo con el programa de un instituto, la 080 y MAESTRIA_BANCO_DEL_PROGRAMA=1. Sin la variable del
  * tope muestra el stock y no el botón de armar. Si algo de la lectura falla, la página se arma igual, sin la sección.
@@ -51,15 +64,28 @@ async function seccionDelBanco(programa: ProgramaCompartido) {
     if (!(await tieneLa080())) return null
     if ((await institucionDelPrograma(programa.id)) === null) return null
     const tope = topeDelLote()
-    const [stock, preguntas, retiradas, costos, gasto] = await Promise.all([
+    const [stock, preguntas, retiradas, costos, gasto, lotes] = await Promise.all([
       stockCompletoDelPrograma(programa.id),
       preguntasActivasDelPrograma(programa.id),
       preguntasRetiradasDelPrograma(programa.id),
       tope === null ? null : costosDelBanco({ generacion: idModeloPara('generar_cuestionario'), verificador: idModeloPara('verificar_pregunta') }),
       tope === null ? null : readDailySpend().catch(() => null),
+      // Si no se puede leer, la sección se arma igual.
+      ultimosLotesDelPrograma(programa.id).catch((): UltimoLote[] => []),
     ])
     const vista = armarVistaDelBanco({ temario: programa.temario, stock, preguntas, retiradas, costos })
-    return <BancoDelPrograma programaClave={programa.slug ?? String(programa.id)} unidades={vista.unidades} sinTema={vista.sinTema} tope={tope} gastadoHoyUsd={gasto?.totalUsd ?? null} />
+    return (
+      <BancoDelPrograma
+        programaClave={programa.slug ?? String(programa.id)}
+        unidades={vista.unidades}
+        sinTema={vista.sinTema}
+        tope={tope}
+        gastadoHoyUsd={gasto?.totalUsd ?? null}
+        topeDiarioUsd={dailyBudgetUsd()}
+        lotes={lotesPorUnidad(programa.temario, lotes)}
+        corriendoDesde={lotes.find((l) => l.estado === 'corriendo')?.empezadoEl ?? null}
+      />
+    )
   } catch {
     return null
   }

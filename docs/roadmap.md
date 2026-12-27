@@ -4,6 +4,16 @@ Documento vivo. Última actualización: **22 de diciembre de 2026** (loop del 19
 
 ## 👉 Lo que deja el loop del 19 al 22/12 (BV → COM) — leer primero
 
+> **Estado al 26/12:**
+> - **En producción:** `loop7` (la [#588](https://github.com/Malejo01/maestria/pull/588)), mergeada el 26/12 con las migraciones **080 → 083** y sus variables ya corridas. Antes, la [#587](https://github.com/Malejo01/maestria/pull/587) del equipo B (EQB1–EQB39).
+> - **[#589](https://github.com/Malejo01/maestria/pull/589):** hotfix de dos tests que se rompían solos el 27/12 y en 2027. Abierta, la mergea Mauro.
+> - **`loop8`:**
+>   - `loop8/integracion` sale de `main`;
+>   - `loop8/pre` tiene integradas EQB40.1–40.3 del equipo B;
+>   - `loop8/pre-sig` le suma las tandas [L8](tandas/tanda-l8-2026-12-26.md) y [L9](tandas/tanda-l9-2026-12-26.md): el admin del banco que lee el último lote y frena si el lote no entra en el pozo de 24 h, `listo-para-el-piloto` con el banco y la 080–083, los tests que dependen de la fecha y la paridad banco/invitada;
+>   - el detalle está en «Retomar desde:» del [informe](informes/loop-2026-12-19.md).
+> - **Equipo B, de vuelta el 26/12** ([encargo](tandas/equipo-b-2026-12-26.md), prefijo `eqc-`): el alumno dentro de la app, la accesibilidad (incluido `ar2`) y la deuda técnica. A sigue con el portal, el instituto, lo comercial, «Me preparo solo» y la calidad de las preguntas.
+
 > **Estado al 22/12:** `loop5` (BV, la demo institucional), el hotfix #584 y la tanda BW ya están en `main`. `loop6` espera en la #586, abierta y sin mergear, con las migraciones **075 → 078** (y la 079 opcional). `loop7/pre` junta las tandas DE y COM (COM1 a COM9g, con COM2h ya medido con IA real); sus migraciones **080 → 083** corrieron solo en staging. Gasto del loop: Claude ≈ USD 6,3–6,5 de 20; Gemini 0.
 
 Las PR del loop:

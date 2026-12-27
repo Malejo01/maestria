@@ -141,6 +141,24 @@ export async function cortaDeLaDocente(teacherId: string, respuestaId: number): 
 }
 
 /**
+ * EQB40.2 · Para explicar un 404: ¿la corta es de un grupo de la docente pero de alguien que ya no está? Sólo se
+ * pregunta cuando `cortaDeLaDocente` no la encontró.
+ */
+export async function esDeAlguienQueYaNoEsta(teacherId: string, respuestaId: number): Promise<boolean> {
+  const filas = (await sql`
+    SELECT 1
+    FROM quiz_answers a
+    JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
+    JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
+    JOIN classroom_assignments asg ON asg.id = att.assignment_id
+    LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
+    WHERE a.id = ${respuestaId} AND a.question_type = 'short_answer' AND m.status IS DISTINCT FROM 'active'
+    LIMIT 1
+  `) as Fila[]
+  return filas.length > 0
+}
+
+/**
  * Aplica la revisión: la respuesta (`is_correct` y la marca en el payload) y la cuenta del intento.
  *
  * Una sola transacción de tres pasos (el driver HTTP de Neon las manda juntas, sin lecturas en el medio):

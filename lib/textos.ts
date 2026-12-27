@@ -2915,7 +2915,7 @@ export const MIS_TAREAS_ALUMNO = {
     queVe: (docente: string) =>
       `${docente} ve tu nombre, cómo te fue en lo que hacés en este grupo y los temas que te cuestan. Lo que practicás por tu cuenta es solo tuyo.`,
   },
-  sumarme: { etiqueta: 'Sumarme a otro grupo con un código', etiquetaSinGrupo: 'Sumarme a un grupo con un código', ejemplo: '7K4P2M', boton: 'Entrar al grupo' },
+  sumarme: { etiqueta: 'Sumarme a otro grupo con un código', ejemplo: '7K4P2M', boton: 'Entrar al grupo' },
 } as const
 
 /** O4: la racha. AO4: ya no se muestra; solo lo usa lib/racha.ts, que queda (docs/deuda-tecnica.md). */
@@ -9031,6 +9031,10 @@ export const BANCO_DEL_PROGRAMA = {
     sinMedir: 'Todavía no hay uso medido: el estimado sale de la tarifa con tokens supuestos.',
     tope: (monto: string) => `Tope de este lote: ${monto}. Cuando se llegue a ese monto, se frena: las preguntas que ya se generaron quedan guardadas.`,
     gastadoHoy: (monto: string) => `Gastado hoy en todo el proyecto: ${monto}.`,
+    // Borrador (L9): para que Mauro lo apruebe.
+    topeDiario: (monto: string) => `Tope de IA de todo el proyecto en 24 horas: ${monto}.`,
+    // Borrador (L9): para que Mauro lo apruebe.
+    quedaria: (monto: string) => `Si este lote llega a su tope, quedan ${monto} para el resto de las 24 horas.`,
     confirmar: 'Confirmar y armar',
     cancelar: 'Cancelar',
     armando: 'Armando…',
@@ -9041,8 +9045,21 @@ export const BANCO_DEL_PROGRAMA = {
       `El lote se cortó: ${contar(nuevas, 'pregunta nueva', 'preguntas nuevas')}. Gastado: ${gastado}. ${faltan === 1 ? 'Falta 1 pregunta' : `Faltan ${faltan} preguntas`}: podés volver a armar la unidad.`,
     fallido: 'El lote falló. Lo que ya entró quedó guardado; revisá el stock antes de volver a armar.',
   },
+  // Borrador (L9): para que Mauro lo apruebe.
+  ultimoLote: {
+    linea: (estado: string, nuevas: number, gastado: string, cuando: string) => `Último lote: ${estado} · ${contar(nuevas, 'pregunta nueva', 'preguntas nuevas')} · gastado ${gastado} · ${cuando}`,
+    estados: { corriendo: 'corriendo', terminado: 'terminado', cortado: 'cortado', fallido: 'falló' },
+    corriendo: (hora: string) => `Hay un lote corriendo desde las ${hora}. Hasta que termine no se puede armar otro.`,
+    volverALeer: 'Volver a leer',
+    volverALeerDe: (numero: number) => `Volver a leer el estado del lote (unidad ${numero})`,
+  },
   errores: {
     generico: 'No se pudo armar el banco. No se confirmó ningún gasto.',
+    // Borrador (L9): para que Mauro lo apruebe.
+    sinSaber: 'No sabemos cómo terminó el lote: puede haber gastado. Mirá el último lote antes de volver a armar.',
+    // Borrador (L9): para que Mauro lo apruebe.
+    sinMargen: (gastado: string, diario: string, lote: string) =>
+      `No hay margen: en las últimas 24 horas ya se gastaron ${gastado} de ${diario} y este lote puede gastar hasta ${lote}. Armalo más tarde o subí AI_DAILY_BUDGET_USD por un rato.`,
     yaCorriendo: 'Ya hay un lote corriendo para este programa. Esperá a que termine.',
     estimadoCambio: (monto: string) => `El estimado cambió: ahora es ${monto} en el caso caro. Volvé a abrir el armado para verlo antes de confirmar.`,
     sinPermiso: 'Solo el admin puede armar el banco.',
@@ -9305,6 +9322,8 @@ export const NOTA_PARCIAL = {
   columnaCsv: 'Por corregir',
   porAhora: 'Nota por ahora',
   tuDocente: (n: number) => `${faltan(n)} que corrige tu docente`,
+  /** L8-0a, Borrador para revisar con Mauro · «Mi progreso» sin ninguna nota a la vista: la frase se entiende sola. */
+  sinNota: (n: number) => `Tu docente todavía tiene que corregir ${n === 1 ? '1 respuesta' : `${n} respuestas`}.`,
   resumen: (bien: number, calificadas: number, n: number) => `Por ahora: ${bien} de ${calificadas} bien en lo corregido; ${faltan(n)} que corrige tu docente`,
   encabezado: { titulo: 'Tarea entregada', subtitulo: 'La nota puede cambiar cuando tu docente corrija lo que falta.' },
 } as const
@@ -9338,4 +9357,46 @@ export const BOTONES_DEL_CUESTIONARIO = {
   verificar: 'Verificar',
   verResultados: 'Ver resultados',
   previsualizacion: (tema: string) => `Previsualización - ${tema}`,
+} as const
+
+/** EQB40.1 · Lo que acompaña a la nota parcial en la hoja, el desglose de «Quién falta» y los temas flojos. */
+export const NOTA_PARCIAL_EN_DETALLE = {
+  enLaHoja: (nota: string, n: number) => `${nota} (${NOTA_PARCIAL.porCorregir(n)})`,
+  /** Sin saber quién empezó: los dos grupos suman el total. */
+  faltanSinEstado: (total: number, sinHacer: number, sinEntrar: number) =>
+    `Quién falta (${total}): ${[
+      sinHacer > 0 ? `${sinHacer} no la ${sinHacer === 1 ? 'hizo' : 'hicieron'}` : null,
+      `${sinEntrar} ${sinEntrar === 1 ? 'todavía no entró' : 'todavía no entraron'}`,
+    ].filter(Boolean).join(' y ')}`,
+  minimoDeTemaFlojo: (minimo: number) => `Un tema aparece como flojo con ${contar(minimo, 'respuesta', 'respuestas')} o más.`,
+  /** EQB40.1b · CSV de «Quién hizo». */
+  columnaDelPromedio: 'Por corregir en el promedio',
+  /** EQB40.1b · Informe a la familia. */
+  paraLaFamilia: (n: number) => `La nota puede cambiar: falta que su docente corrija ${n === 1 ? '1 respuesta' : `${n} respuestas`}.`,
+} as const
+
+/** EQB40.2 · Se quiso revisar la corta de alguien que la docente sacó del grupo. */
+export const CORTA_DE_QUIEN_SE_FUE = {
+  grupo: (v: Vocabulario) => v('Este alumno ya no está en el grupo.'),
+  particular: 'Este alumno ya no está.',
+} as const
+
+/** EQB40.3 · «Esta semana»: el link del curso cuando entregaron todos. */
+export const ESTA_SEMANA_SIN_FALTANTES = { verQuien: 'Ver quién la hizo' } as const
+
+/** EQB40.3 · «Mis tareas» del alumno, según cómo da clases su docente. */
+export const MIS_TAREAS_SEGUN_DOCENTE = {
+  practicarElTemario: {
+    curso: 'Cuando te mande una, aparece acá con la fecha. Mientras tanto podés practicar el temario de tu curso.',
+    particular: 'Cuando te mande una, aparece acá con la fecha. Mientras tanto podés practicar el temario de tu materia.',
+  },
+  /** Ya no está en ninguno porque su docente la quitó. */
+  sacada: {
+    curso: 'Tu docente te sacó del curso',
+    particular: 'Tu docente te sacó de la materia',
+    grupo: 'Tu docente te sacó del grupo',
+    detalle: 'Lo que hiciste quedó guardado. Si creés que es un error, hablale a tu docente.',
+  },
+  /** Sin ningún grupo no hay «otro»: el cuadro del código dice solo eso. */
+  sumarmeSinNada: { etiqueta: 'Sumarme con un código', boton: 'Entrar' },
 } as const
