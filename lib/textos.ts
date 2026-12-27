@@ -9313,6 +9313,10 @@ export const BANCO_EN_ARMAR = {
   pasarAMezcla: 'Pasar a Mezcla',
   noLlegaAlMinimo: (min: number) => `Solo con el banco no se llega a ${contar(min, 'pregunta', 'preguntas')}, el mínimo de una tarea.`,
   motivoNoAlcanza: 'Bajá la cantidad o pasá a Mezcla para seguir',
+  /** Borrador (L13.4): debajo del mínimo no se ofrece «Bajar a N». */
+  motivoSoloPasarAMezcla: 'Pasá a Mezcla para seguir',
+  /** Borrador (L13.4). */
+  reintentar: 'Reintentar',
   enfoqueDeLaIA: 'Enfoque de las que arma la IA',
   revisar: (n: number) => (n === 1 ? 'Revisar la pregunta' : `Revisar las ${n} preguntas`),
   noSePudoLeer: 'No pudimos leer el banco del programa. Con Mezcla, la IA arma todas.',

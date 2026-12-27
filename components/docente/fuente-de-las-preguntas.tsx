@@ -5,7 +5,7 @@
  * Solo dibuja: la lectura la hace `useBancoDelPrograma` y la cuenta `repartoDeArmar`.
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { Button } from '@/components/ui/button'
+import { Boton } from '@/components/sistema/boton'
 import type { FuenteDeArmar, RepartoDeArmar } from '@/lib/programas-compartidos-banco-armar'
 import { BANCO_EN_ARMAR as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -22,6 +22,7 @@ export function FuenteDeLasPreguntas({
   reparto,
   minimo,
   onBajar,
+  onReintentar,
   disabled = false,
 }: {
   fuente: FuenteDeArmar
@@ -36,6 +37,8 @@ export function FuenteDeLasPreguntas({
   reparto: RepartoDeArmar
   minimo: number
   onBajar: (cantidad: number) => void
+  /** Vuelve a pedir la lectura que falló. */
+  onReintentar?: () => void
   disabled?: boolean
 }) {
   const idDelTitulo = useId()
@@ -132,26 +135,41 @@ export function FuenteDeLasPreguntas({
         )}
       </div>
 
+      {/* Fuera de la región viva: el botón no es parte del anuncio. Con la cantidad a medio escribir no hay qué pedir. */}
+      {montada && fallo && cantidad !== null && onReintentar && (
+        <Boton
+          variante="secundario"
+          disabled={disabled}
+          onClick={() => {
+            onReintentar()
+            // El botón se va mientras vuelve a leer: el foco no se pierde.
+            opcionesRef.current[elegida]?.focus()
+          }}
+          className="w-full sm:w-auto"
+        >
+          {T.reintentar}
+        </Boton>
+      )}
+
       {noAlcanza && (
         <div className="flex flex-col gap-2 sm:flex-row">
           {reparto.llegaAlMinimo && (
-            <Button
-              type="button"
-              variant="outline"
+            <Boton
+              variante="secundario"
               disabled={disabled}
               onClick={() => {
                 onBajar(hastaDondeLlega)
                 // El botón se va con el aviso: el foco no se pierde.
                 opcionesRef.current[elegida]?.focus()
               }}
-              className="min-h-11 h-auto w-full whitespace-normal font-bold sm:w-auto"
+              className="w-full sm:w-auto"
             >
               {T.bajarA(hastaDondeLlega)}
-            </Button>
+            </Boton>
           )}
-          <Button type="button" variant="outline" disabled={disabled} onClick={() => elegir('mezcla')} className="min-h-11 h-auto w-full whitespace-normal font-bold sm:w-auto">
+          <Boton variante="secundario" disabled={disabled} onClick={() => elegir('mezcla')} className="w-full sm:w-auto">
             {T.pasarAMezcla}
-          </Button>
+          </Boton>
         </div>
       )}
     </div>
