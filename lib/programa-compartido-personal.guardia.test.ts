@@ -28,18 +28,31 @@ function archivos(dir: string): string[] {
   })
 }
 
-/** ¿La sentencia lee la columna DE `teacher_programs` (no la de `cursos_institucion`)? */
-function leeLaColumna(sql: string): boolean {
+/** `personal = TRUE` sobre `calificador.` (o sin calificar, con `''`), en sus dos formas. */
+function filtra(sql: string, calificador: string): boolean {
+  const columna = calificador ? `\\b${calificador}\\.personal` : `(?<![.'\\w])personal`
+  const deJsonb = `to_jsonb\\(${calificador || 'teacher_programs'}\\)\\s*->>\\s*'personal'\\)::boolean,\\s*false\\)\\s*=\\s*true`
+  return new RegExp(`${columna}\\s*=\\s*TRUE\\b|${deJsonb}`, 'i').test(sql)
+}
+
+/**
+ * ¿La sentencia lee la columna DE `teacher_programs` (no la de `cursos_institucion`) sin filtrar `personal` sobre ESA lectura?
+ * Cada alias que la lee necesita su `alias.personal = TRUE`; un `personal` sin calificar solo le sirve si `teacher_programs`
+ * aparece una sola vez. LÍMITE: es texto, no un parser de SQL. No distingue subconsultas entre lecturas sin calificar (o por el
+ * nombre de la tabla), ni un filtro puesto bajo un `OR`.
+ */
+function leeSinFiltrar(sql: string): boolean {
   if (!/\bteacher_programs\b/.test(sql) || !/\bprograma_compartido_id\b/.test(sql) || /information_schema/i.test(sql)) return false
   const alias = [...sql.matchAll(/\bteacher_programs\s+(?:AS\s+)?([a-z_]\w*)/gi)]
     .map((x) => x[1])
     .filter((a) => !/^(where|set|on|join|left|inner|order|group|limit)$/i.test(a))
-  if ([...alias, 'teacher_programs'].some((a) => new RegExp(`\\b${a}\\.programa_compartido_id\\b|to_jsonb\\(${a}\\)\\s*->>\\s*'programa_compartido_id'`).test(sql))) return true
-  // Sin calificar: es de `teacher_programs` si no hay otra tabla en la sentencia que también la tenga.
-  return !/\bcursos_institucion\b/.test(sql) && /(?<![.'\w])programa_compartido_id\b/.test(sql)
+  const unaSolaVez = [...sql.matchAll(/\b(?:FROM|JOIN|UPDATE|INTO)\s+teacher_programs\b/gi)].length === 1
+  const lee = (a: string) => new RegExp(`\\b${a}\\.programa_compartido_id\\b|to_jsonb\\(${a}\\)\\s*->>\\s*'programa_compartido_id'`).test(sql)
+  if (alias.some((a) => lee(a) && !filtra(sql, a) && !(unaSolaVez && filtra(sql, '')))) return true
+  // Por el nombre de la tabla o sin calificar (esto último es de `teacher_programs` si no hay otra tabla que también la tenga).
+  const sinAlias = lee('teacher_programs') || (!/\bcursos_institucion\b/.test(sql) && /(?<![.'\w])programa_compartido_id\b/.test(sql))
+  return sinAlias && !filtra(sql, '') && !filtra(sql, 'teacher_programs')
 }
-
-const filtraPersonal = (sql: string) => /\bpersonal\s*=\s*TRUE\b/i.test(sql) || /->>\s*'personal'\)::boolean,\s*false\)\s*=\s*true/i.test(sql)
 
 /** Las sentencias de un archivo que leen la columna sin filtrar `personal`, con la función que las contiene. */
 export function sinFiltro(archivo: string, codigo: string): { archivo: string; funcion: string; texto: string }[] {
@@ -49,7 +62,7 @@ export function sinFiltro(archivo: string, codigo: string): { archivo: string; f
     const dentro = (ts.isFunctionDeclaration(nodo) || ts.isMethodDeclaration(nodo)) && nodo.name ? nodo.name.getText() : funcion
     if (ts.isTemplateExpression(nodo) || ts.isNoSubstitutionTemplateLiteral(nodo) || ts.isStringLiteral(nodo)) {
       const texto = nodo.getText().replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ')
-      if (/\b(SELECT|UPDATE|DELETE|INSERT)\b/.test(texto) && leeLaColumna(texto) && !filtraPersonal(texto)) salida.push({ archivo, funcion: dentro, texto })
+      if (/\b(SELECT|UPDATE|DELETE|INSERT)\b/.test(texto) && leeSinFiltrar(texto)) salida.push({ archivo, funcion: dentro, texto })
       return
     }
     ts.forEachChild(nodo, (hijo) => visitar(hijo, dentro))
@@ -71,6 +84,15 @@ describe('guardia: programa_compartido_id de teacher_programs', () => {
 
   it('la lista no tiene entradas viejas (salvo las de archivo entero)', () => {
     expect(PERMITIDAS.filter((p) => p.funcion !== '*' && !halladas.some((s) => s.archivo === p.archivo && s.funcion === p.funcion))).toEqual([])
+  })
+
+  it('el filtro tiene que estar sobre el mismo alias que lee la columna', () => {
+    const malas = [
+      'sql`SELECT t.programa_compartido_id FROM teacher_programs t WHERE EXISTS (SELECT 1 FROM teacher_programs e WHERE e.personal = TRUE)`',
+      'sql`SELECT t.programa_compartido_id FROM teacher_programs t WHERE EXISTS (SELECT 1 FROM teacher_programs WHERE personal = TRUE)`',
+    ]
+    for (const c of malas) expect(sinFiltro('x.ts', `function f() { return ${c} }`)).toHaveLength(1)
+    expect(sinFiltro('x.ts', 'const q = sql`SELECT t.programa_compartido_id FROM teacher_programs t WHERE t.personal = TRUE`')).toEqual([])
   })
 
   it('detecta una consulta sin el filtro, con alias, sin alias y con to_jsonb', () => {

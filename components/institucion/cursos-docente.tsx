@@ -259,7 +259,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                 {errorDeArmar === curso.id && <p role="alert" className="cuerpo-s text-flojo">{BANCO_EN_ARMAR.curso.error}</p>}
                 <div className="flex flex-wrap gap-2">
                   {programasParaArmar.includes(curso.programaId) && (
-                    <Boton variante="secundario" aria-label={BANCO_EN_ARMAR.curso.armarDe(curso.nombre)} disabled={preparandoId !== null} onClick={() => void armar(curso.id)}>
+                    <Boton variante="secundario" aria-label={preparandoId === curso.id ? BANCO_EN_ARMAR.curso.preparando : BANCO_EN_ARMAR.curso.armarDe(curso.nombre)} aria-disabled={preparandoId !== null} className="aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave" onClick={() => void armar(curso.id)}>
                       {preparandoId === curso.id ? BANCO_EN_ARMAR.curso.preparando : BANCO_EN_ARMAR.curso.armar}
                     </Boton>
                   )}
