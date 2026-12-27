@@ -2,7 +2,7 @@
 
 import { Check, CloudOff, AlertCircle } from 'lucide-react'
 import { Cargando } from '@/components/sistema/cargando'
-import { GUARDADO_DEL_RESULTADO as T } from '@/lib/textos'
+import { GUARDADO_DEL_RESULTADO as T, SESION_VENCIDA } from '@/lib/textos'
 import type { EstadoDeGuardado } from '@/lib/guardado-pendiente'
 
 /**
@@ -14,6 +14,7 @@ export function EstadoDelGuardado({
   onReintentar,
   invitado = false,
   conCierre = false,
+  cerro = false,
 }: {
   estado: EstadoDeGuardado | undefined
   onReintentar?: () => void
@@ -21,17 +22,19 @@ export function EstadoDelGuardado({
   invitado?: boolean
   /** La tarea tiene fecha: la promesa de mandarla vale hasta el cierre. */
   conCierre?: boolean
+  /** EQD4.4 · La tarea ya cerró. */
+  cerro?: boolean
 }) {
   // LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el estado entra adentro: una región que nace con el
   // texto no se anuncia.
   return (
     <div role="status" aria-live="polite" className="empty:sr-only">
-      {estado && <Guardado estado={estado} onReintentar={onReintentar} invitado={invitado} conCierre={conCierre} />}
+      {estado && <Guardado estado={estado} onReintentar={onReintentar} invitado={invitado} conCierre={conCierre} cerro={cerro} />}
     </div>
   )
 }
 
-function Guardado({ estado, onReintentar, invitado, conCierre }: { estado: EstadoDeGuardado; onReintentar?: () => void; invitado: boolean; conCierre: boolean }) {
+function Guardado({ estado, onReintentar, invitado, conCierre, cerro }: { estado: EstadoDeGuardado; onReintentar?: () => void; invitado: boolean; conCierre: boolean; cerro: boolean }) {
   return (
     <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center">
       {estado.tipo === 'guardando' && (
@@ -58,7 +61,7 @@ function Guardado({ estado, onReintentar, invitado, conCierre }: { estado: Estad
       )}
       {estado.tipo === 'sesion-vencida' && (
         <span className="flex items-center gap-1.5 text-texto">
-          <CloudOff className="h-4 w-4" aria-hidden="true" /> {invitado ? T.sesionVencidaInvitado : conCierre ? T.sesionVencidaConCierre : T.sesionVencida}
+          <CloudOff className="h-4 w-4" aria-hidden="true" /> {cerro ? SESION_VENCIDA.tareaCerrada(1) : invitado ? T.sesionVencidaInvitado : conCierre ? T.sesionVencidaConCierre : T.sesionVencida}
         </span>
       )}
       {estado.tipo === 'de-otra-cuenta' && (

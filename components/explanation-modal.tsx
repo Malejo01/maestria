@@ -1,5 +1,6 @@
 'use client'
 
+import { esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
 import { nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
@@ -22,7 +23,7 @@ import { Sparkles, XCircle, CheckCircle2, Zap, Award } from 'lucide-react'
 import type { MultipleChoiceQuestion } from '@/lib/types'
 import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
-import { ESPERANDO, EXPLICACION_Y_REVANCHA as ER, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
+import { SESION_VENCIDA, ESPERANDO, EXPLICACION_Y_REVANCHA as ER, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
 
 interface ExplanationModalProps {
   open: boolean
@@ -177,7 +178,7 @@ export function ExplanationModal({
       })
 
       if (!res.ok) {
-        const cutoff = await aiCutoffMessage(res)
+        const cutoff = (await esRespuestaDeSesionVencida(res)) ? SESION_VENCIDA.titulo : await aiCutoffMessage(res)
         throw new Error(cutoff ?? 'Error al solicitar revancha', { cause: cutoff ? 'cutoff' : undefined })
       }
       const data = await res.json()

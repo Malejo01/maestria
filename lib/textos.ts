@@ -8297,6 +8297,11 @@ export const SESION_VENCIDA = {
   titulo: 'Tu sesión venció',
   detalle: 'Volvé a entrar para seguir. Lo que ya guardaste no se pierde.',
   accion: 'Volver a entrar',
+  cerrar: 'Cerrar',
+  /** EQD4.4 · La tarea cerró mientras estaba sin sesión. */
+  tareaCerrada: (n: number) => `Tu sesión venció y ${n === 1 ? 'la tarea ya cerró' : 'las tareas ya cerraron'}. Contale a tu docente.`,
+  /** EQD4.4 · La invitada del portal no tiene docente ni link personal. */
+  detalleInvitadoDelPortal: 'Para seguir practicando, entrá de nuevo desde la página de tu instituto. Lo que respondiste queda en este equipo.',
   /** El invitado no tiene cuenta: con su nombre entraría como otra persona, así que no hay botón (EQD4.4). */
   tituloInvitado: 'Tu sesión venció',
   detalleInvitado: 'Abrí tu link personal para seguir como vos; si no lo tenés, pedíselo a tu docente. Lo que respondiste queda en este equipo.',

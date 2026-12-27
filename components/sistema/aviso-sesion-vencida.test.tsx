@@ -30,7 +30,7 @@ describe('AvisoSesionVencida (BJ5)', () => {
     render(<AvisoSesionVencida esInvitado />)
     act(() => avisarSesionVencida())
     expect(screen.getByText(SESION_VENCIDA.detalleInvitado)).toBeTruthy()
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: SESION_VENCIDA.accion })).toBeNull()
   })
 
   it('EQD4.4 · al alumno con cuenta le dice que lo respondido queda', () => {
