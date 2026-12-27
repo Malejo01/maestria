@@ -158,7 +158,9 @@ export function MultipleChoiceInput({
               {/* No overflow-x-auto here: option text wraps, and LaTeXRenderer
                   already owns the horizontal overflow of its own fragments. */}
               <span className="flex-1 min-w-0 pt-2.5 font-semibold cuerpo-l break-words max-w-full">
-                <LaTeXRenderer content={optionValue} className="text-texto" />
+                <span aria-hidden={tieneFormula(optionValue) || undefined}>
+                  <LaTeXRenderer content={optionValue} className="text-texto" />
+                </span>
               </span>
             </div>
           </button>

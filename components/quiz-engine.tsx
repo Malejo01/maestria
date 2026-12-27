@@ -32,7 +32,7 @@ import { AyudaDeAtajos, PistaDeAtajos, useAtajosDeCuestionario, useEsEscritorio 
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { AnswerInput, CorreccionDeNumero, emptySelectionFor, type AnswerSelection } from './quiz-answer-inputs'
-import { AnswerRecap, answerRecapLine } from './answer-recap'
+import { AnswerRecap, answerRecapLine, answerRecapParts } from './answer-recap'
 import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse } from '@/lib/answer-grading'
 import { construirRespuesta } from '@/lib/construir-respuesta'
 import { seleccionAlEspacioCompleto } from '@/lib/seleccion-alumno'
@@ -1744,6 +1744,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           question={currentQuestion.question}
           userAnswer={answerRecapLine(currentAnswer, 'selected')}
           correctAnswer={answerRecapLine(currentAnswer, 'correct')}
+          userAnswerParts={answerRecapParts(currentAnswer, 'selected')}
+          correctAnswerParts={answerRecapParts(currentAnswer, 'correct')}
           explanation={detailedExplanation || currentQuestion.explanation}
           cargando={isLoadingExplanation && !detailedExplanation ? true : undefined}
           falla={falloDeExplicacion ? { mensaje: falloDeExplicacion.mensaje, ...(falloDeExplicacion.reintentable ? { alReintentar: () => void handleExplainError() } : {}) } : null}

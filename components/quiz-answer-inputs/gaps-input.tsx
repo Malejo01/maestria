@@ -2,7 +2,7 @@
 
 import { Fragment, useMemo, useState } from 'react'
 import { LaTeXRenderer } from '@/components/latex-renderer'
-import { conFormulas } from './con-formulas'
+import { conFormulas, conNombre } from './con-formulas'
 import { textosLegibles } from '@/lib/formula-legible'
 import { barajarFijo, partesDelTexto } from '@/lib/tipos-moodle'
 import { cn } from '@/lib/utils'
@@ -125,7 +125,7 @@ export function GapsInput({
                 }
               }}
             >
-              {puesta === null || puesta === undefined ? ' ' : conFormulas(question.choices[puesta])}
+              {puesta === null || puesta === undefined ? ' ' : conNombre(question.choices[puesta], enTexto[puesta])}
             </button>
           )
         })}
@@ -154,7 +154,7 @@ export function GapsInput({
                     usada && 'opacity-40',
                   )}
                 >
-                  {conFormulas(question.choices[c])}
+                  {conNombre(question.choices[c], enTexto[c])}
                 </button>
               )
             })}
