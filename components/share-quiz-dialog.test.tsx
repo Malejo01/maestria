@@ -96,6 +96,18 @@ describe('ShareQuizDialog · AS7b', () => {
     expect(mensaje.value.startsWith('Hola Ana, te dejo')).toBe(true)
   })
 
+  it('EQD7.2 · una tarea traída de Moodle sin temas: el mensaje dice la materia, no «Importadas»', async () => {
+    soltar()
+    const traida = { ...tarea('saved'), subjectName: 'Matemática', selectedTopics: [{ id: 'importada', name: 'Importadas' }] } as unknown as TeacherQuiz
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={traida} />)
+    await elegirAlumnos()
+    fireEvent.click(await screen.findByLabelText('Mandarle la tarea a Ana Pérez'))
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea a 1 alumno' }))
+    const mensaje = (await screen.findByLabelText('Mensaje para WhatsApp')) as HTMLTextAreaElement
+    expect(mensaje.value).not.toContain('Importadas')
+    expect(mensaje.value).toContain('Matemática')
+  })
+
   it('a tres: «Ana Pérez y 2 más»', async () => {
     soltar()
     ALUMNOS.push({ clave: 'u:u3', userId: 'u3', invitacionId: null, nombre: 'Cleo Díaz', pendiente: false })

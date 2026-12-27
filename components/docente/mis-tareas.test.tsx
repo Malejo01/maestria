@@ -572,8 +572,10 @@ describe('EQD7.2 · en varios cursos, mandar desde la URL y el relleno del impor
     render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
     const enlaces = [...document.querySelectorAll<HTMLAnchorElement>('[data-por-curso] a')]
     expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/teacher/grupos/9?pesta%C3%B1a=tareas&tareaDe=5', '/teacher/grupos/7?pesta%C3%B1a=tareas&tareaDe=5'])
-    expect(enlaces[0].textContent).toBe('2° B: Entregaron 0 de 3')
-    expect(enlaces[1].textContent).toBe('2° A: Entregaron 4 de 8 · Promedio (mejor intento): 2,5 de 10')
+    expect(enlaces.map((a) => a.textContent)).toEqual(['2° B', '2° A'])
+    const renglones = [...document.querySelectorAll('[data-por-curso] li')].map((li) => [...li.children].map((x) => x.textContent))
+    expect(renglones[0]).toEqual(['2° B', 'Entregaron 0 de 3'])
+    expect(renglones[1]).toEqual(['2° A', 'Entregaron 4 de 8 · Promedio (mejor intento): 2,5 de 10'])
     expect(enlaces[0].className).toContain('min-h-11')
     expect(document.querySelector('[data-ver-quien-la-hizo]')).toBeNull()
   })
@@ -603,7 +605,7 @@ describe('EQD7.2 (revisión) · cada curso dice lo que dice su tarjeta', () => {
       curso(8, '2° C', { entregaron: 0, de: 0, promedio: null }),
     ]
     render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas: mandadas as never }] })} />)
-    const textos = [...document.querySelectorAll('[data-por-curso] a')].map((a) => a.textContent)
+    const textos = [...document.querySelectorAll('[data-por-curso] li')].map((li) => [...li.children].map((x) => x.textContent).join(': '))
     expect(textos).toEqual([
       '2° B: Entregaron 2 de 3 · Promedio (mejor intento): 7,0 de 10 · faltan 2 por corregir',
       '2° A: Todavía no hay alumnos en este grupo.',

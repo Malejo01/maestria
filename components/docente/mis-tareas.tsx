@@ -442,16 +442,17 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                           {!quiz.borrador && cursosMandados(quiz.mandadas, quiz.id).length > 1 && (
                             <ul role="list" className="mt-1" data-por-curso>
                               {cursosMandados(quiz.mandadas, quiz.id).map((curso) => {
-                                const texto = textoDelCurso(curso, ahora, planDelDocente?.plan?.modalidad)
+                                const datos = datosDelCurso(curso, ahora, planDelDocente?.plan?.modalidad)
                                 return (
                                   <li key={curso.classroomId}>
                                     <Link
                                       href={curso.href}
-                                      aria-label={ETIQUETAS_ACCESIBLES.conContexto(texto, quiz.title)}
+                                      aria-label={ETIQUETAS_ACCESIBLES.conContexto(curso.grupo, quiz.title)}
                                       className="cuerpo-s inline-flex min-h-11 max-w-full items-center font-semibold text-accion underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
                                     >
-                                      <span className="min-w-0 break-words [overflow-wrap:anywhere]">{texto}</span>
+                                      <span className="min-w-0 break-words [overflow-wrap:anywhere]">{curso.grupo}</span>
                                     </Link>
+                                    {datos.length > 0 && <p className="cuerpo-s pb-1 text-texto-suave">{datos.join(' · ')}</p>}
                                   </li>
                                 )
                               })}
@@ -669,19 +670,19 @@ function lineaDeEnvio(mandadas: MandadaA[] | undefined, ahora: Date, v: Vocabula
 }
 
 /** EQD7.2 · «2° A: Entregaron 3 de 8 · Promedio (mejor intento): 7 de 10», como la tarjeta de la página del curso. */
-function textoDelCurso(curso: MandadaA, ahora: Date, modalidad: Parameters<typeof vocabularioDe>[0] | undefined): string {
+function datosDelCurso(curso: MandadaA, ahora: Date, modalidad: Parameters<typeof vocabularioDe>[0] | undefined): string[] {
   const P = PAGINA_DEL_GRUPO.tareas
   const motivo = curso.entregas?.sinDestinatarios
-  if (motivo) return T.enUnCurso(curso.grupo, [textoSinDestinatarios(motivo, modalidad ?? null)])
-  if (curso.desde && new Date(curso.desde) > ahora) return T.enUnCurso(curso.grupo, [P.programadaAbre(fechaCortaAR(curso.desde))])
+  if (motivo) return [textoSinDestinatarios(motivo, modalidad ?? null)]
+  if (curso.desde && new Date(curso.desde) > ahora) return [P.programadaAbre(fechaCortaAR(curso.desde))]
   const e = curso.entregas
-  if (!e) return T.enUnCurso(curso.grupo, [])
-  return T.enUnCurso(curso.grupo, [
+  if (!e) return []
+  return [
     // Si quienes la tienen llegaron después del cierre no hay cuenta, como en la tarjeta del curso.
     ...(e.de > 0 ? [P.entregaronDe(e.entregaron, e.de)] : []),
     ...(e.promedio === null ? [] : [P.promedio(formatScore(e.promedio))]),
     ...(e.porCorregir ? [NOTA_PARCIAL.porCorregir(e.porCorregir)] : []),
-  ])
+  ]
 }
 
 function textoSinDestinatarios(motivo: NonNullable<NonNullable<MandadaA['entregas']>['sinDestinatarios']>, modalidad: Parameters<typeof vocabularioDe>[0]): string {

@@ -1605,8 +1605,6 @@ function listaDeGrupos(grupos: string[], v: Vocabulario): string {
 }
 
 export const MIS_TAREAS = {
-  /** EQD7.2 · El enlace de un curso cuando la tarea fue a varios. */
-  enUnCurso: (curso: string, datos: string[]) => (datos.length > 0 ? `${curso}: ${datos.join(' · ')}` : curso),
   titulo: 'Mis tareas',
   filtro: 'Filtrar por materia',
   todas: 'Todas las materias',
