@@ -21,3 +21,9 @@ Lo que A encontró que toca archivos o reglas de B. A no lo cambia, solo lo anot
 - **4 (la práctica extra que falla):** arreglada en A (L10-1). Se libera la reserva si el guard no deja pasar, si no salen preguntas o si hay una excepción. Si el alumno cortó el pedido, no se libera.
 - **6 (la invitación con una cuenta que quedó como alumna):** arreglada en A (L10-2). La aceptación devuelve 403 `cuenta_de_alumno` y la pantalla dice cómo seguir.
 - **1 y 5:** quedan para Mauro (cupo y texto legal).
+
+## 7. L11 (el banco del programa en Armar), lo que puede tocar a B (26/12, 23:50)
+
+- **Migraciones:** L11 no necesita ninguna (C330). La **084 sigue siendo de B** (F4). La 085 queda para A solo si Mauro prende más adelante la reposición del banco (L12.4) o el banco con lo de la docente; si B necesitara otra antes, que tome la 085 y lo anote acá.
+- **`components/quiz-mode-dialog.tsx`** (lo usa también la revancha del alumno, `results-screen.tsx:989`): L11-2 le suma **una prop opcional** `fuente`. Sin la prop, el diálogo queda idéntico; los tests del alumno no cambian. Si B toca ese archivo en su tercera vuelta, conviene avisar en `para-equipo-a.md` para ordenar los merges.
+- **`components/subject-content.tsx`** y `lib/banco-a-tarea.ts` los toca A (ya estaban fuera del encargo de B).
