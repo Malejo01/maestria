@@ -40,7 +40,7 @@ import {
   generarTemaConIA,
   textoDelDesglose,
   MINUTOS_PARA_RESCATAR_UN_LOTE,
-  preguntasDelTema,
+  previasDelTema,
   seleccionarTemas,
   calibracionDelBanco,
   stockDelPrograma,
@@ -185,7 +185,7 @@ export async function ejecutar(argv: string[], d: DepsDelScript): Promise<Result
   }
 
   const r = await armarLote({ programa, temas, unidad: args.unidad as number, maxUsd: args.maxUsd, usuario: args.usuario, estimacion }, d)
-  d.log(`\nLote ${r.estado}: ${r.preguntasNuevas} preguntas nuevas, ${textoDelDesglose(r.desglose)}, ${dolar(r.gastadoUsd)} de ${dolar(args.maxUsd)}.\nAnotá el gasto en el informe de la tanda ahora.`)
+  d.log(`\nLote ${r.estado}: ${r.preguntasNuevas} preguntas nuevas, ${textoDelDesglose(r.desglose)}, ${r.despuesDeVerificar} después de verificar, ${dolar(r.gastadoUsd)} de ${dolar(args.maxUsd)}.\nAnotá el gasto en el informe de la tanda ahora.`)
   return r
 }
 
@@ -221,7 +221,7 @@ async function armarDepsReales(sql: Sql, usuario: string): Promise<DepsDelScript
     },
     stockDeTema: async (programaId, temaClave) => {
       const stock = (await stockDelPrograma(programaId)).find((s) => s.temaClave === temaClave)
-      const previas = (await preguntasDelTema(programaId, temaClave)).map((p) => String(p.pregunta.question ?? '')).filter(Boolean)
+      const previas = await previasDelTema(programaId, temaClave)
       return { activas: stock?.activas ?? 0, previas }
     },
     abrirLote: async (l) => {

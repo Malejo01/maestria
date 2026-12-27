@@ -127,6 +127,15 @@ describe('POST /api/admin/programas/[clave]/banco (COM2g)', () => {
     expect(iaLlamada()).toBe(false)
   })
 
+  it('L13.3 · responde el desglose de lo descartado y cuánto fue después de verificar', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const desglose = { verificador: 2, vencido: 1, dedup: 1, bw0: 0, tipoNoPedido: 0, reglas: 0, yaEnElBanco: 0, sobrante: 0, otros: 0 }
+    generarTema.mockResolvedValue({ preguntas: [], descartadas: 4, desglose, despuesDeVerificar: 3 })
+    const res = await post({ unidad: 1, estimadoVisto: 1000 })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ descartadas: 4, desglose, despuesDeVerificar: 3 })
+  })
+
   it('409 con un lote «corriendo» del mismo programa (el índice único de la 080), sin llamar a la IA', async () => {
     lotesCorriendo = true
     const res = await post({ unidad: 1, estimadoVisto: 1000 })

@@ -8921,6 +8921,19 @@ export const BANCO_DEL_PROGRAMA = {
     cortado: (nuevas: number, gastado: string, faltan: number) =>
       `El lote se cortó: ${contar(nuevas, 'pregunta nueva', 'preguntas nuevas')}. Gastado: ${gastado}. ${faltan === 1 ? 'Falta 1 pregunta' : `Faltan ${faltan} preguntas`}: podés volver a armar la unidad.`,
     fallido: 'El lote falló. Lo que ya entró quedó guardado; revisá el stock antes de volver a armar.',
+    // Borrador (L13.3): para que Mauro lo apruebe.
+    descartadas: (total: number, detalle: string, despues: number) => `${contar(total, 'descartada', 'descartadas')}: ${detalle} (después de verificar: ${despues}).`,
+    motivos: {
+      verificador: 'no pasaron el verificador',
+      vencido: 'sin verificar a tiempo',
+      dedup: 'repetidas',
+      bw0: 'piden algo que no se ve',
+      tipoNoPedido: 'de otro tipo',
+      reglas: 'no cumplen las reglas del banco',
+      yaEnElBanco: 'ya estaban en el banco',
+      sobrante: 'de más',
+      otros: 'otros motivos',
+    } as Record<string, string>,
   },
   // Borrador (L9): para que Mauro lo apruebe.
   ultimoLote: {

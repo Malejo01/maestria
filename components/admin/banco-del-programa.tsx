@@ -78,6 +78,18 @@ async function leer(res: Response): Promise<Record<string, unknown> | null> {
   }
 }
 
+/** L13.3 · «N descartadas: … (después de verificar: M)», o `null` sin descartes o sin desglose. */
+function lineaDeDescartes(dato: Record<string, unknown>): string | null {
+  const total = Number(dato.descartadas ?? 0)
+  if (!(total > 0) || !dato.desglose || typeof dato.desglose !== 'object') return null
+  const desglose = dato.desglose as Record<string, unknown>
+  const detalle = Object.entries(T.resultado.motivos)
+    .filter(([motivo]) => Number(desglose[motivo]) > 0)
+    .map(([motivo, nombre]) => `${nombre} ${Number(desglose[motivo])}`)
+    .join(', ')
+  return detalle ? T.resultado.descartadas(total, detalle, Number(dato.despuesDeVerificar ?? 0)) : null
+}
+
 /**
  * COM2g · «Banco de preguntas» de un programa (C266). Solo lo ve el admin. Muestra el stock por unidad y tema, deja armar una
  * unidad (con el costo estimado a la vista: nada se gasta hasta «Confirmar»), retirar una pregunta o varias con motivo (L12.2),
@@ -91,6 +103,8 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
+  /** L13.3 · Qué se descartó en el último armado; se va con el próximo aviso. */
+  const [descartes, setDescartes] = useState<{ de: string; linea: string } | null>(null)
   /** COM9d · El tema al que vuelve el foco después de reactivar (las filas cambian al refrescar: el foco no se pierde). */
   const [focoEn, setFocoEn] = useState<FocoPendiente | null>(null)
   const [reactivando, setReactivando] = useState<number | null>(null)
@@ -144,8 +158,9 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
   }
 
   /** Cierra el diálogo, deja el aviso a la vista y vuelve a leer. */
-  const avisarYReleer = (texto: string) => {
+  const avisarYReleer = (texto: string, linea: string | null = null) => {
     setMensaje(texto)
+    setDescartes(linea ? { de: texto, linea } : null)
     setPedido(null)
     router.refresh()
   }
@@ -179,7 +194,8 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
       const nuevas = Number(dato.preguntasNuevas ?? 0)
       const gastado = usd(Number(dato.gastadoUsd ?? 0))
       const faltan = Number(dato.faltan ?? 0)
-      avisarYReleer(dato.estado === 'terminado' ? T.resultado.terminado(nuevas, gastado) : dato.estado === 'cortado' ? T.resultado.cortado(nuevas, gastado, faltan) : T.resultado.fallido)
+      const resultado = dato.estado === 'terminado' ? T.resultado.terminado(nuevas, gastado) : dato.estado === 'cortado' ? T.resultado.cortado(nuevas, gastado, faltan) : T.resultado.fallido
+      avisarYReleer(resultado, lineaDeDescartes(dato))
     } catch {
       avisarYReleer(T.errores.sinSaber)
     } finally {
@@ -297,7 +313,16 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
 
       {/* Siempre montada: un aviso que nace con su texto no se anuncia (LS123). */}
       <div role="status" className="empty:sr-only">
-        {mensaje && <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave px-3 py-2 text-texto">{mensaje}</p>}
+        {mensaje && (
+          <div className="cuerpo-s space-y-1 rounded-md border border-borde bg-superficie-suave px-3 py-2 text-texto">
+            <p>{mensaje}</p>
+            {descartes?.de === mensaje && (
+              <p data-descartes className="nota break-words tabular-nums text-texto">
+                {descartes.linea}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {hayPreguntas && (
