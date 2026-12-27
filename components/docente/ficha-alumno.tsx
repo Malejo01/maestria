@@ -567,6 +567,15 @@ function PlanillaDeIntentos({ intentos, userId }: { intentos: Ficha['intentos'];
                   {intento.sinCalificar > 0 && (
                     <span className="nota block text-texto-suave">{T.planilla.sinCalificar(intento.sinCalificar)}</span>
                   )}
+                  {intento.calificadas > intento.correctas && intento.asignacionId !== null && !intento.diagnostico && (
+                    <Link
+                      href={urlDeRevisionDelAlumno(userId, intento.asignacionId)}
+                      aria-label={T.planilla.verLoQueErro.etiqueta(intento.tarea ?? intento.materia)}
+                      className="flex min-h-11 items-center rounded-sm font-semibold text-accion underline hover:text-accion-hover"
+                    >
+                      {T.planilla.verLoQueErro.boton}
+                    </Link>
+                  )}
                 </td>
               </tr>
             ))}

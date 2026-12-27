@@ -113,3 +113,42 @@ describe('TraerDeExamenViejo · LS124b · la región viva es una y está siempre
     expect(container.querySelector('[data-anuncio-del-examen]')).toBe(region)
   })
 })
+
+describe('L27 · C445 · el examen viejo', () => {
+  const elegir = (container: HTMLElement, archivo: File) => fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [archivo] } })
+
+  it('un archivo de 0 bytes dice que está vacío', async () => {
+    const { container } = render(<TraerDeExamenViejo />)
+    await screen.findByRole('option', { name: 'Matemática' })
+    elegir(container, new File([], 'vacio.pdf', { type: 'application/pdf' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(T.errores.vacio)
+    expect((screen.getByRole('button', { name: T.leer }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('si falla la lectura, el foco vuelve a «Leer el examen»', async () => {
+    let responder: (r: Response) => void = () => {}
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url === '/api/teacher/programs'
+          ? Promise.resolve(new Response(JSON.stringify({ programs: [{ id: 7, subjectName: 'Matemática' }] }), { status: 200 }))
+          : new Promise<Response>((r) => (responder = r)),
+      ),
+    )
+    const { container } = render(<TraerDeExamenViejo />)
+    await screen.findByRole('option', { name: 'Matemática' })
+    elegir(container, new File(['x'], 'examen.pdf', { type: 'application/pdf' }))
+    const boton = screen.getByRole('button', { name: T.leer })
+    boton.focus()
+    fireEvent.click(boton)
+    // El navegador suelta el foco de un botón apagado; jsdom no, así que se imita.
+    const otro = document.body.appendChild(document.createElement('input'))
+    otro.focus()
+    otro.blur()
+    otro.remove()
+    expect(document.activeElement).toBe(document.body)
+    responder(new Response(JSON.stringify({ error: T.errores.ilegible }), { status: 422 }))
+    expect((await screen.findByRole('alert')).textContent).toBe(T.errores.ilegible)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: T.leer })))
+  })
+})
