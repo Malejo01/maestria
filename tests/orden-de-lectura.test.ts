@@ -35,6 +35,7 @@ const MOTIVO_DEL_PIE = 'pie de diálogo shadcn: Cancelar primero en el DOM, el p
 const PIES_DE_DIALOGO: string[] = [
   "components/docente/armar-diagnostico.tsx",
   "components/docente/como-das-clases.tsx",
+  "components/docente/grupo/cambiar-la-fecha.tsx",
   "components/docente/grupo/confirmar-cerrar-grupo.tsx",
   "components/docente/grupo/crear-grupo.tsx",
   "components/docente/grupo/diagnosticos-del-grupo.tsx",

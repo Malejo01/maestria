@@ -49,3 +49,21 @@ export function atajosDeFecha(ahora: Date, hora: string = HORA_DE_CIERRE): Atajo
 export function fechaDeAtajo(valor: string): string {
   return fechaCortaConCeroAR(`${valor.slice(0, 10)}T12:00:00-03:00`)
 }
+
+/**
+ * Un `datetime-local` no trae zona horaria: el navegador lo lee como hora local, que es lo que quiso decir el docente al
+ * escribir "viernes 23:59".
+ */
+export function aFecha(valor: string): Date | null {
+  if (!valor) return null
+  const fecha = new Date(valor)
+  return Number.isNaN(fecha.getTime()) ? null : fecha
+}
+
+/** Un instante ISO como valor de un `datetime-local` (hora local, la misma que lee `aFecha`). */
+export function aValorLocal(iso: string | null): string {
+  const fecha = iso ? new Date(iso) : null
+  if (!fecha || Number.isNaN(fecha.getTime())) return ''
+  const dos = (n: number) => String(n).padStart(2, '0')
+  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}T${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`
+}
