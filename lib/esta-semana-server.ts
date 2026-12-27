@@ -57,7 +57,7 @@ export interface EstaSemana {
   ultimaEntrega?: { grupoId: number; tareaId: number | null } | null
   /** EQB4.1 · De cada tarea a la vista esta semana con entregas: «23 de 24 entregaron». Ausente: un servidor viejo (Hoy cuenta alumnos, como antes). */
   entregasPorTarea?: EntregasDeUnaTarea[]
-  /** L14-d · Tareas con notas bajas en la última entrega de los últimos 7 días (3 como mucho). Ausente: un servidor viejo. */
+  /** L14-d · Tareas entregadas en los últimos 7 días con el mejor intento en nota baja (3 como mucho). Ausente: un servidor viejo. */
   notasBajas?: TareaConNotaBaja[]
   /** BM2a: respuestas largas que esperan la corrección del docente (el alumno no ve su nota hasta entonces). Ausente o 0: nada. */
   paraCorregir?: number
@@ -111,11 +111,14 @@ async function leerUltimaEntrega(teacherId: string): Promise<{ grupoId: number; 
   return destinoDeVerQuien(filas.map((f) => ({ grupoId: Number(f.classroom_id), tareaId: Number(f.assignment_id) })))
 }
 
-/** L14-d · La última entrega de cada alumno en cada tarea, de los últimos 7 días, en una sola consulta. La nota se mira después (lib/notas-bajas.ts): filtrarla acá traería un intento anterior. */
+/**
+ * L14-d · Todos los intentos (de cualquier fecha) de quien entregó la tarea en los últimos 7 días, en una sola consulta.
+ * El mejor intento y el umbral se miran después (lib/notas-bajas.ts): filtrar acá por fecha o por nota perdería el mejor.
+ */
 async function leerNotasBajas(teacherId: string): Promise<TareaConNotaBaja[]> {
   const filas = (await sql`
-    SELECT DISTINCT ON (att.assignment_id, att.user_id)
-           att.assignment_id, att.classroom_id, att.user_id, att.score, att.ungraded_answers, att.completed_at, tq.title, m.display_name
+    SELECT att.assignment_id, att.classroom_id, att.user_id, att.score, att.correct_answers, att.total_questions,
+           att.ungraded_answers, att.completed_at, tq.title, m.display_name
     FROM quiz_attempts att
     JOIN classrooms c ON c.id = att.classroom_id
     JOIN classroom_members m ON m.classroom_id = att.classroom_id AND m.user_id = att.user_id AND m.status = 'active'
@@ -124,8 +127,11 @@ async function leerNotasBajas(teacherId: string): Promise<TareaConNotaBaja[]> {
     WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id <> ${teacherId}
       AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
       AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
-      AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
-    ORDER BY att.assignment_id, att.user_id, att.completed_at DESC, att.id DESC
+      AND EXISTS (
+        SELECT 1 FROM quiz_attempts r
+        WHERE r.assignment_id = att.assignment_id AND r.user_id = att.user_id
+          AND r.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
+      )
   `) as Fila[]
   return armarNotasBajas(
     filas.map((f) => ({
@@ -135,6 +141,8 @@ async function leerNotasBajas(teacherId: string): Promise<TareaConNotaBaja[]> {
       alumnoId: String(f.user_id),
       alumno: String(f.display_name ?? ''),
       nota: f.score === null || f.score === undefined ? null : Number(f.score),
+      correctas: Number(f.correct_answers ?? 0),
+      total: Number(f.total_questions ?? 0),
       sinCorregir: Number(f.ungraded_answers ?? 0),
       entregada: new Date(f.completed_at as string).toISOString(),
     })),
