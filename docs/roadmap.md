@@ -83,6 +83,7 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - **EQC9** ([tanda](tandas/tanda-eqc9-2026-12-26.md)): un alumno en dos materias del mismo docente. Practicar, armar, recordar y el calendario usan la materia que corresponde. **El nivel por tema sigue juntando materias**, también en el informe a la familia: espera la decisión de Mauro.
      - **EQC10** ([tanda](tandas/tanda-eqc10-2026-12-26.md)): un Word armado a propósito no cuelga la lectura del programa (`mammoth` 1.13.1: **correr `npm install`**), un programa en `.doc` ya no pierde texto sin avisar (los que se subieron antes pueden estar incompletos), «Mandarle una tarea» con nombres largos, y la planilla de «Mis alumnos» en el celular;
      - **EQC11** ([tanda](tandas/tanda-eqc11-2026-12-26.md)): si una entrega hecha sin conexión se rechaza al volver, el alumno se entera.
+     - **EQC12** ([tanda](tandas/tanda-eqc12-2026-12-26.md)): la docente cambia la fecha de una tarea ya mandada, y la tarea corregida no queda dos veces con el mismo nombre; el alumno se entera de que cambió.
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
    - **COM:**
