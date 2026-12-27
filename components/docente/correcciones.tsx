@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, Sparkles } from 'lucide-react'
-import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Boton } from '@/components/sistema/boton'
 import { TextoConFormulas } from '@/components/docente/texto-con-formulas'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
@@ -325,17 +324,22 @@ function Consigna({ texto, id }: { texto: string; id: number }) {
     <>
       <h2 tabIndex={-1} data-titulo-de-pregunta={id} className="cuerpo-l whitespace-pre-line text-texto outline-none">
         <span className="nota block font-semibold text-texto">{T.consigna}</span>
-        {!larga && <LaTeXRenderer content={texto} />}
+        {!larga && <TextoConFormulas texto={texto} />}
       </h2>
       {larga && (
         <details className="group">
           <summary className="min-h-11 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-            <span className="cuerpo-l line-clamp-3 whitespace-pre-line text-texto group-open:line-clamp-none">
-              <LaTeXRenderer content={texto} />
+            {/* El recorte es para mirar: el lector oye el nombre corto y, al abrir, la consigna de abajo. `!inline`: sin eso,
+                cada fórmula cuenta como un renglón y no se recorta. */}
+            <span aria-hidden="true" className="cuerpo-l line-clamp-3 whitespace-pre-line text-texto group-open:hidden [&>span]:!inline">
+              <TextoConFormulas texto={texto} />
             </span>
             <span className="nota block py-2 font-semibold text-accion underline underline-offset-2 group-open:hidden">{T.verConsigna}</span>
             <span className="nota hidden py-2 font-semibold text-accion underline underline-offset-2 group-open:block">{T.plegarConsigna}</span>
           </summary>
+          <div className="cuerpo-l whitespace-pre-line text-texto">
+            <TextoConFormulas texto={texto} />
+          </div>
         </details>
       )}
     </>
@@ -413,7 +417,9 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
   const losGrupos = opcionesDe(ensayos, (e) => [String(e.grupoId), e.grupo])
   const grupoElegido = losGrupos.some(([v]) => v === elegidoGrupo) ? elegidoGrupo : ''
   const delGrupoElegido = ensayos.filter((e) => !grupoElegido || String(e.grupoId) === grupoElegido)
-  const lasTareas = opcionesDe(delGrupoElegido, (e) => [String(e.tareaId), e.tarea])
+  // La misma tarea en dos grupos: con el grupo al lado, para distinguirlas.
+  const porNombre = opcionesDe(delGrupoElegido, (e) => [String(e.tareaId), e.tarea]).map(([, nombre]) => nombre)
+  const lasTareas = opcionesDe(delGrupoElegido, (e) => [String(e.tareaId), porNombre.filter((n) => n === e.tarea).length > 1 ? `${e.tarea} · ${e.grupo}` : e.tarea])
   const tareaElegida = lasTareas.some(([v]) => v === elegidaTarea) ? elegidaTarea : ''
   const seVe = (e: EnsayoParaCorregir) => (!grupoElegido || String(e.grupoId) === grupoElegido) && (!tareaElegida || String(e.tareaId) === tareaElegida)
   const afuera = ensayos.filter((e) => !seVe(e)).length
@@ -493,7 +499,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
                 <div className="space-y-1">
                   <h3 className="nota font-semibold text-texto">{T.guia}</h3>
                   <p className="cuerpo-s whitespace-pre-line text-texto">
-                    <LaTeXRenderer content={primero.guia} />
+                    <TextoConFormulas texto={primero.guia} />
                   </p>
                 </div>
               )}

@@ -55,6 +55,11 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
       ])
       if (!vigente) return
       setGrupos('error' in aulas ? [] : (aulas.data.classrooms ?? []))
+      // Para la franja «Tu sesión venció»: una invitada sin grupo no tiene docente a quien pedirle nada.
+      if (invitado && !('error' in aulas)) {
+        if (aulas.data.classrooms?.length) delete document.documentElement.dataset.invitadoSinGrupo
+        else document.documentElement.dataset.invitadoSinGrupo = ''
+      }
       setTope(practica && !('error' in practica) && typeof practica.data.quedan === 'number' ? { quedan: practica.data.quedan, apagados: practica.data.gruposApagados ?? [] } : null)
       setError(null)
       setTemas(res.data.temas ?? [])

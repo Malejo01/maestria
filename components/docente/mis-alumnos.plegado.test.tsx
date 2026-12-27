@@ -60,6 +60,32 @@ describe('MisAlumnos · cursos plegados (EQD5.2)', () => {
     expect(plegados().map((d) => d.open)).toEqual([false, false])
   })
 
+  it('con muchos resultados también se abren; al borrar, queda como lo dejó la persona', async () => {
+    await montar()
+    const primero = plegados()[0]
+    primero.open = true
+    fireEvent(primero, new Event('toggle'))
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Alumno' } })
+    expect(plegados().map((d) => d.open)).toEqual([true, true])
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '' } })
+    expect(plegados().map((d) => d.open)).toEqual([true, false])
+  })
+
+  it('cada curso sigue siendo un encabezado, fuera del summary', async () => {
+    await montar()
+    const titulos = screen.getAllByRole('heading', { level: 2, name: /Historia · Curso/ })
+    expect(titulos).toHaveLength(2)
+    expect(titulos.every((h) => !h.closest('summary'))).toBe(true)
+  })
+
+  it('al imprimir se abre todo y después vuelve', async () => {
+    await montar()
+    fireEvent(window, new Event('beforeprint'))
+    expect(plegados().map((d) => d.open)).toEqual([true, true])
+    fireEvent(window, new Event('afterprint'))
+    expect(plegados().map((d) => d.open)).toEqual([false, false])
+  })
+
   it('el filtro de un curso lo muestra abierto', async () => {
     await montar()
     fireEvent.click(screen.getByRole('button', { name: 'Historia · Curso 2' }))

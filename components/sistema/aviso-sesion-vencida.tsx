@@ -13,14 +13,14 @@ import { SESION_VENCIDA as T } from '@/lib/textos'
  */
 export function AvisoSesionVencida({ esInvitado, esAlumno = false }: { esInvitado: boolean; esAlumno?: boolean }) {
   const [visible, setVisible] = useState(false)
-  // EQD4.4 · La invitada del portal se reconoce por dónde está: solo ella usa «Me preparo solo» sin cuenta.
+  // EQD4.4 · La invitada del portal se reconoce por dónde está («Me preparo solo») o porque no tiene ningún grupo.
   const [delPortal, setDelPortal] = useState(false)
 
   useEffect(() => {
     // BK6: los `fetch` que no pasan por pedirJson también disparan el aviso.
     instalarAvisoDeSesionVencida()
     const abrir = () => {
-      setDelPortal(/^\/autodidacta(\/|$)/.test(window.location.pathname))
+      setDelPortal(/^\/autodidacta(\/|$)/.test(window.location.pathname) || document.documentElement.dataset.invitadoSinGrupo !== undefined)
       setVisible(true)
     }
     window.addEventListener(EVENTO_SESION_VENCIDA, abrir)
@@ -35,7 +35,13 @@ export function AvisoSesionVencida({ esInvitado, esAlumno = false }: { esInvitad
   return (
     <Aviso visible={visible} urgente etiqueta={T.etiqueta} accion={
         esInvitado ? (
-          <Boton variante="secundario" onClick={() => setVisible(false)}>
+          <Boton
+            variante="secundario"
+            onClick={() => {
+              document.getElementById('contenido')?.focus({ preventScroll: true })
+              setVisible(false)
+            }}
+          >
             {T.cerrar}
           </Boton>
         ) : (
