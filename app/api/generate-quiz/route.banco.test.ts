@@ -324,6 +324,33 @@ describe('COM2d · con un tema agotado se genera entera y se repone', () => {
   })
 })
 
+describe('L11-1 · la práctica no repite lo respondido en una tarea', () => {
+  const respondidas = (filas: unknown[] | Error) =>
+    h.sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      if (!partes.join('').includes('quiz_answers')) return []
+      if (filas instanceof Error) throw filas
+      return filas
+    })
+  const enunciados = async () =>
+    (await leer(await POST(request({ autodidactaTipo: 'practica' })))).filter((e): e is EventoPregunta => e.tipo === 'pregunta').map((p) => p.pregunta.question)
+
+  it('no sirve un enunciado ya respondido en una tarea (los temas se comparan sin mayúsculas ni acentos)', async () => {
+    respondidas([{ question_text: `${ENUNCIADOS[0]}?`, topic_name: TEMA_A.toUpperCase() }])
+    const salieron = await enunciados()
+    expect(salieron).toHaveLength(10)
+    expect(salieron).not.toContain(`${ENUNCIADOS[0]}?`)
+    const consulta = (h.sqlMock.mock.calls as [TemplateStringsArray, ...unknown[]][]).find(([p]) => p.join('').includes('quiz_answers'))!
+    expect(consulta[0].join('?')).toContain('assignment_id IS NOT NULL')
+    expect(consulta.slice(1, 3)).toEqual(['u1', 180])
+  })
+
+  it('si esa lectura falla, se sirve como siempre', async () => {
+    respondidas(new Error('la base no responde'))
+    expect(await enunciados()).toHaveLength(10)
+    expect(h.generateQuiz).not.toHaveBeenCalled()
+  })
+})
+
 describe('COM2d · si el banco falla, se genera como hoy', () => {
   it('con la lectura del banco lanzando, la práctica se genera y no hay 500', async () => {
     h.preguntasDelTema.mockRejectedValue(new Error('la base no responde'))
