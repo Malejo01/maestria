@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Info } from 'lucide-react'
 import Link from 'next/link'
+import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Boton } from '@/components/sistema/boton'
 import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { clavesDeLasErradas, ID_DE_LO_QUE_ERRO, temasDeLasErradas, type PreguntaErrada } from '@/lib/preguntas-erradas'
@@ -31,7 +32,9 @@ export function PreguntasErradas({ preguntas, repaso }: { preguntas: PreguntaErr
       <ul role="list" className="flex flex-col gap-3">
         {preguntas.map((p) => (
           <li key={p.id} className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-pregunta-errada={p.id}>
-            <p className="cuerpo-s whitespace-pre-line font-semibold text-texto">{p.consigna}</p>
+            <p className="cuerpo-s whitespace-pre-line font-semibold text-texto">
+              <LaTeXRenderer content={p.consigna} />
+            </p>
             {p.tema && <p className="nota text-texto-suave">{T.tema(p.tema)}</p>}
             <dl className="grid gap-2 sm:grid-cols-2">
               <div
@@ -41,13 +44,13 @@ export function PreguntasErradas({ preguntas, repaso }: { preguntas: PreguntaErr
                 <dt className="nota font-semibold text-texto">{T.marco}</dt>
                 <dd className={`cuerpo-s whitespace-pre-line ${p.sinDato ? 'flex items-start gap-2 text-texto-suave' : 'text-texto'}`} data-marco>
                   {p.sinDato && <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}
-                  {p.marco || (p.sinDato ? T.sinDato : T.sinRespuesta)}
+                  {p.marco ? <LaTeXRenderer content={p.marco} /> : p.sinDato ? T.sinDato : T.sinRespuesta}
                 </dd>
               </div>
               <div className="flex flex-col gap-0.5 rounded-md border border-borde bg-superficie-suave p-3">
                 <dt className="nota font-semibold text-texto">{T.correcta}</dt>
                 <dd className="cuerpo-s whitespace-pre-line text-texto" data-correcta>
-                  {p.correcta || T.correctaNoDisponible}
+                  {p.correcta ? <LaTeXRenderer content={p.correcta} /> : T.correctaNoDisponible}
                 </dd>
               </div>
             </dl>

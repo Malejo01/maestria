@@ -9253,6 +9253,8 @@ export const COMO_HAGO_QUITAR_ALUMNO = {
 const faltan = (n: number) => (n === 1 ? 'falta 1' : `faltan ${n}`)
 export const NOTA_PARCIAL = {
   porCorregir: (n: number) => `${faltan(n)} por corregir`,
+  /** Borrador (L14) · El enlace al lado de «falta N por corregir» en la ficha. */
+  corregirlas: (n: number) => (n === 1 ? 'Corregirla' : 'Corregirlas'),
   /** El nombre del link empieza por lo que se ve. */
   irA: (n: number, de: string) => `${faltan(n)} por corregir: ir a las respuestas de ${de}`,
   columnaCsv: 'Por corregir',
