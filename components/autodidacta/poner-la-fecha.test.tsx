@@ -99,11 +99,16 @@ describe('L13.1-a · «¿Cuándo rendís?»', () => {
     const aviso = await screen.findByText(A.calendario.agendarPrimera)
     const link = screen.getByRole('link', { name: A.calendario.boton })
     expect(link.getAttribute('href')).toBe('/api/autodidacta/57/calendario')
+    // El foco cae en «Listo»: la descripción hace que se lea también el pedido de agendar.
+    const listo = screen.getByText(T.listo('12/2/2027'))
+    expect(aviso.id).not.toBe('')
+    expect(listo.getAttribute('aria-describedby')).toBe(aviso.id)
     expect(aviso.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // La pantalla ya lo ofrece en otro lado (cambió la fecha): acá no se repite.
     rerender(<PonerLaFecha {...props} fechaExamen="2027-02-12" sinAgendar />)
     expect(container.querySelector('[data-agendar-examen]')).toBeNull()
     expect(screen.queryByText(A.calendario.agendarPrimera)).toBeNull()
+    expect(screen.getByText(T.listo('12/2/2027')).getAttribute('aria-describedby')).toBeNull()
   })
 
   it('con un error lo dice, marca el campo y le devuelve el foco', async () => {

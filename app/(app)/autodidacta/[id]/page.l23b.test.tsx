@@ -137,6 +137,35 @@ describe('C428 · la fecha antes de la sugerencia', () => {
   })
 })
 
+describe('C428 · el bloque de la fecha va junto', () => {
+  it('al cambiarla: fecha, «Cambiar la fecha», aviso y «Agendar», y después la tarjeta del curso', async () => {
+    const c = await montar()
+    await cambiarLaFecha(c, 30)
+    const enOrden = [
+      // La materia releída llega después del aviso.
+      await screen.findByText(new RegExp(T.examenEl(fechaCompletaDeDiaAR(enDias(30))))),
+      screen.getByRole('button', { name: T.cambiarFecha }),
+      q(c, 'header [data-aviso-de-agendar]'),
+      agendar(c)[0],
+      screen.getByTestId('curso'),
+    ]
+    enOrden.slice(1).forEach((el, i) => expect(despues(enOrden[i], el)).toBe(true))
+  })
+
+  it('y la sugerencia bajo el título también va después del bloque', async () => {
+    const curso = { curso: { nombre: 'Análisis I', docente: 'Ana Docente', activo: true }, compartir: false, respondio: true, sugerencia: { temas: ['A'], hasta: '2026-12-27T15:00:00.000Z' } }
+    const { container } = render(
+      <MateriaInicialProvider materia={base as never} curso={curso as never}>
+        <MateriaAutodidactaPage />
+      </MateriaInicialProvider>,
+    )
+    await screen.findByRole('heading', { level: 1, name: 'Didáctica' })
+    const sugerencia = q(container, '[data-sugerencia-del-docente]')
+    expect(despues(screen.getByRole('button', { name: T.cambiarFecha }), sugerencia)).toBe(true)
+    expect(despues(q(container, 'header [data-aviso-de-agendar]'), sugerencia)).toBe(true)
+  })
+})
+
 describe('C428 · sin cupo, el motivo una sola vez', () => {
   const sinCupo = { acceso: { pase: null, quedan: { diagnostico: 0, practica: 0, simulacro: 0 } } }
 

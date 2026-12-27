@@ -550,7 +550,7 @@ export default function MateriaAutodidactaPage() {
       )}
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
-        {/* C428: la fecha del examen va antes de la sugerencia de la docente. */}
+        {/* C428: el bloque de la fecha (fecha, cambiarla, aviso y «Agendar») va junto y antes de la sugerencia de la docente. */}
         {!portal && materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
             {dias < 0
@@ -560,10 +560,7 @@ export default function MateriaAutodidactaPage() {
                 : `${T.examenEl(fechaCompletaDeDiaAR(materia.fechaExamen))} · ${T.faltan(dias)}`}
           </p>
         )}
-        {/* BZ5: «Te sumaste a «{curso}»» y la tarjeta del curso, justo bajo el título, solo para quien todavía no decidió. */}
-        {!portal && !enSuLugar && tarjetaDelCurso}
-        {!portal && sugerenciaDelServidor && <div className="pt-2"><SugerenciaDelDocente docente={sugerenciaDelServidor.docente} temas={sugerenciaDelServidor.temas} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} secundario={!sugerenciaPrincipal} /></div>}
-        {/* L18-a: arriba queda solo la fecha; el nombre, los temas y el calendario van después de «Para hoy». */}
+        {/* L18-a: de la materia, arriba queda solo la fecha; el nombre, los temas y el calendario van después de «Para hoy». */}
         {!portal && !pideLaFecha && (
           <CambiarFechaDelExamen
             className="pt-3"
@@ -576,6 +573,9 @@ export default function MateriaAutodidactaPage() {
         {/* C398: el aviso de volver a agendar, junto a la fecha; C412: con él, el botón. */}
         {!portal && <AvisoDeAgendar fechaExamen={materia.fechaExamen} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} fechaCambiada={fechaCambiada} fechaNueva={fechaNueva} />}
         {!portal && agendarALaVista && agendar('pt-2')}
+        {/* BZ5: «Te sumaste a «{curso}»» y la tarjeta del curso, después del bloque de la fecha, solo para quien todavía no decidió. */}
+        {!portal && !enSuLugar && tarjetaDelCurso}
+        {!portal && sugerenciaDelServidor && <div className="pt-2"><SugerenciaDelDocente docente={sugerenciaDelServidor.docente} temas={sugerenciaDelServidor.temas} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} secundario={!sugerenciaPrincipal} /></div>}
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
         <QueCambio
           cambios={cambios}

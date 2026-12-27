@@ -60,6 +60,7 @@ export function PonerLaFecha({
   const router = useRouter()
   const idCampo = useId()
   const idTitulo = useId()
+  const idAgendar = useId()
   const lineaDeListo = useRef<HTMLParagraphElement>(null)
   const [fecha, setFecha] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -138,13 +139,13 @@ export function PonerLaFecha({
       </h2>
       {textoListo ? (
         <>
-          <p ref={lineaDeListo} tabIndex={-1} className="cuerpo-s text-texto">
+          <p ref={lineaDeListo} tabIndex={-1} aria-describedby={sinAgendar ? undefined : idAgendar} className="cuerpo-s text-texto">
             {textoListo}
           </p>
           {/* L23-b (C428): lo siguiente al «Listo», en la misma tarjeta, así el Tab lo encuentra. */}
           {!sinAgendar && (
             <>
-              <p className="cuerpo-s text-texto">{AUTODIDACTA.calendario.agendarPrimera}</p>
+              <p id={idAgendar} className="cuerpo-s text-texto">{AUTODIDACTA.calendario.agendarPrimera}</p>
               <AgendarExamen materiaId={materiaId} fechaExamen={guardada} />
             </>
           )}
