@@ -425,6 +425,43 @@ describe('CursosDocente · L21-b el link avisa antes de vencer', () => {
     render(<CursosDocente cursosIniciales={[de(1, enTresDias)]} programas={programas} ahoraDelServidor="2026-12-27T15:00:00.000Z" />)
     expect(linea(1).textContent).toBe(T.docente.link.porVencer('30 de diciembre'))
   })
+  const botonNuevo = (id: number) => within(document.querySelector(`[data-curso="${id}"]`) as HTMLElement).getByRole('button', { name: T.docente.link.nuevo })
+  /** La fila de botones es la que tiene «Cerrar curso». */
+  const fila = (id: number) => within(document.querySelector(`[data-curso="${id}"]`) as HTMLElement).getByRole('button', { name: T.docente.cerrar.boton }).parentElement as HTMLElement
+
+  it.each([
+    ['por vencer', enTresDias, true],
+    ['vencido hace poco', '2026-12-25T15:00:00.000Z', false],
+  ])('L23-a (C427) · %s: «Nuevo link» va con la línea del reloj y no en la fila de botones', (_, venceEl, vigente) => {
+    render(<CursosDocente cursosIniciales={[de(1, venceEl, vigente)]} programas={programas} />)
+    expect(botonNuevo(1).parentElement).toBe(linea(1).parentElement)
+    expect(fila(1).contains(botonNuevo(1))).toBe(false)
+    expect(fila(1).contains(linea(1))).toBe(false)
+  })
+  it('L23-a (C427) · por vencer: el aviso va antes del botón, una sola vez', () => {
+    render(<CursosDocente cursosIniciales={[de(1, enTresDias)]} programas={programas} />)
+    expect(screen.getByText(T.docente.link.aviso).compareDocumentPosition(botonNuevo(1)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  it('L23-a (C427) · vigente o vencido hace mucho: «Nuevo link» sigue en la fila de botones', () => {
+    render(<CursosDocente cursosIniciales={[de(1, enVeinte), de(2, '2026-12-17T15:00:00.000Z', false)]} programas={programas} />)
+    for (const id of [1, 2]) expect(fila(id).contains(botonNuevo(id))).toBe(true)
+  })
+  it('L23-a (C427) · al renovar desde arriba, «Nuevo link» vuelve a la fila', async () => {
+    pedirJson.mockResolvedValue({ data: { token: TOKEN, slug: 'demo', venceEl: '2027-01-26T15:00:00.000Z' } })
+    render(<CursosDocente cursosIniciales={[de(1, enTresDias)]} programas={programas} />)
+    await userEvent.click(botonNuevo(1))
+    const campo = await screen.findByLabelText('Link del curso')
+    await waitFor(() => expect(document.activeElement).toBe(campo))
+    expect(fila(1).contains(botonNuevo(1))).toBe(true)
+  })
+  it('L23-a (C427) · con error al renovar desde arriba: la alerta junto al botón y el foco vuelve a él', async () => {
+    pedirJson.mockResolvedValue({ error: 'x' })
+    render(<CursosDocente cursosIniciales={[de(1, enTresDias)]} programas={programas} />)
+    await userEvent.click(botonNuevo(1))
+    expect((await screen.findByRole('alert')).parentElement).toBe(botonNuevo(1).parentElement)
+    await waitFor(() => expect(document.activeElement).toBe(botonNuevo(1)))
+  })
+
   it('al renovar, el aviso se va y la tarjeta no cambia de lugar', async () => {
     pedirJson.mockResolvedValue({ data: { token: TOKEN, slug: 'demo', venceEl: '2027-01-26T15:00:00.000Z' } })
     render(<CursosDocente cursosIniciales={[de(1, enVeinte), de(2, enTresDias)]} programas={programas} />)
