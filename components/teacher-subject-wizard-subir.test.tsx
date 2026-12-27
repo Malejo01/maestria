@@ -145,7 +145,7 @@ describe('TeacherSubjectWizard · subir el programa sin archivo (L14-b)', () => 
     expect(screen.queryByText(WIZARD_TEMARIO.plan.titulo)).toBeNull()
     fireEvent.click(await screen.findByRole('button', { name: SUBIR_PROGRAMA.usarElPlan }))
     expect(await screen.findByRole('button', { name: /^Movimiento/ })).toBeTruthy()
-    expect(document.activeElement?.textContent).toContain(WIZARD_TEMARIO.plan.titulo)
+    await waitFor(() => expect(document.activeElement?.textContent).toContain(WIZARD_TEMARIO.plan.titulo))
     expect(boton('Leer archivo ficticio')).toBeTruthy()
   })
 
@@ -154,7 +154,7 @@ describe('TeacherSubjectWizard · subir el programa sin archivo (L14-b)', () => 
     montar()
     fireEvent.click(screen.getByRole('button', { name: SUBIR_PROGRAMA.escribirlo }))
     const nombre = await screen.findByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad)
-    expect(document.activeElement).toBe(nombre)
+    await waitFor(() => expect(document.activeElement).toBe(nombre))
     fireEvent.click(screen.getByRole('button', { name: SUBIR_PROGRAMA.escribirlo }))
     expect(screen.getAllByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad)).toHaveLength(1)
     expect(document.activeElement).toBe(nombre)
