@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
@@ -38,6 +38,7 @@ export function PonerLaFecha({
   conResultados,
   proximaMesa,
   alGuardar,
+  alCambiarVisible,
 }: {
   materiaId: number
   fechaExamen: string | null
@@ -49,6 +50,8 @@ export function PonerLaFecha({
   proximaMesa?: TurnoDelCalendario
   /** La pantalla vuelve a leer la materia (el plan y «Para hoy» salen de la fecha). */
   alGuardar?: () => void
+  /** L13.4-c: mientras la tarjeta pide la fecha, la pantalla no ofrece además «Cambiar la fecha». */
+  alCambiarVisible?: (visible: boolean) => void
 }) {
   const router = useRouter()
   const idCampo = useId()
@@ -64,6 +67,12 @@ export function PonerLaFecha({
   const pide = mostrarPonerLaFecha({ portal, fechaExamen, vistaPrevia, invitado }) && !cerrada && !cerradaAntes
   const listo = guardada !== null && (fechaExamen === null || fechaExamen === guardada)
   const visible = listo || (guardada === null && pide)
+
+  // Antes de pintar, así el otro camino no parpadea. Con «Listo: …» ya no pide nada: el link vuelve para corregir el día.
+  useLayoutEffect(() => {
+    alCambiarVisible?.(visible && !listo)
+    return () => alCambiarVisible?.(false)
+  }, [visible, listo, alCambiarVisible])
 
   // Desde la lista llega con el ancla: la tarjeta existe recién cuando cargó la materia, así que se baja y se enfoca acá.
   const yaFue = useRef(false)

@@ -28,6 +28,12 @@ describe('GuardarAlVolver', () => {
     expect(localStorage.length).toBe(1) // el rol elegido
   })
 
+  it('L13.4-c · invita a guardar la materia, sin dar por hecho que ya practicó', () => {
+    render(<GuardarAlVolver slug="instituto-demo" />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Guardá tu materia' })).toBeTruthy()
+    expect(screen.getByText('Por ahora está guardada solo en este navegador. Si borrás los datos o entrás desde otro celular, empezás de cero. Con Google la tenés en cualquier lado.')).toBeTruthy()
+  })
+
   it('«Ahora no» lo cierra y no vuelve en esa visita (aunque se vuelva a montar), pero sí en otro instituto', async () => {
     const { unmount } = render(<GuardarAlVolver slug="instituto-demo" />)
     await userEvent.click(screen.getByRole('button', { name: T.cerrar }))

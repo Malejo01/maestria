@@ -199,6 +199,8 @@ export default function MateriaAutodidactaPage() {
   }, [id, version])
 
   const [avisoPedido, setAvisoPedido] = useState<string | null>(null)
+  // L13.4-c: mientras está «¿Cuándo rendís?», no se ofrece además «Cambiar la fecha».
+  const [pideLaFecha, setPideLaFecha] = useState(false)
   useEffect(() => {
     if (!materia) return
     // Con la materia ya cargada, el pedido se resuelve (o se descarta) de una vez: nunca queda pendiente.
@@ -518,13 +520,15 @@ export default function MateriaAutodidactaPage() {
         )}
         {!portal && (
         <div className="flex flex-wrap items-start gap-x-6 gap-y-3 pt-3" data-cambiar-de-la-materia>
-          <CambiarFechaDelExamen
-            className="has-[form]:basis-full"
-            materiaId={materia.id}
-            fechaExamen={materia.fechaExamen}
-            // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
-            onCambio={() => { setFechaCambiada(true); setFechaNueva(false); setVersion((v) => v + 1) }}
-          />
+          {!pideLaFecha && (
+            <CambiarFechaDelExamen
+              className="has-[form]:basis-full"
+              materiaId={materia.id}
+              fechaExamen={materia.fechaExamen}
+              // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
+              onCambio={() => { setFechaCambiada(true); setFechaNueva(false); setVersion((v) => v + 1) }}
+            />
+          )}
           {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
           <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
           {/* CH1: quitar y volver a poner temas. No se dibuja en materias de un programa compartido o de un curso. */}
@@ -550,6 +554,7 @@ export default function MateriaAutodidactaPage() {
         invitado={!session?.user}
         conResultados={conResultados}
         proximaMesa={materia.proximaMesa}
+        alCambiarVisible={setPideLaFecha}
         alGuardar={() => { setFechaCambiada(false); setFechaNueva(false); setVersion((v) => v + 1) }}
       />
       {/* P3-17 (C299): «Tu avance» bajo el encabezado en la cuenta; en el portal va después de «Elegí qué practicar» (más abajo). Solo con resultados. */}
