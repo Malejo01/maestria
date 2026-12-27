@@ -269,7 +269,7 @@ for (const ancho of [390, 1280]) {
       await revisar('Mi progreso, el intento')
       await ir(page, '/history')
       await revisar('Mi progreso')
-      for (const pestana of [/^Por tema/, /^Errores que se repiten/, /^Mis tips/]) {
+      for (const pestana of [/^Por tema/, /^Errores que se repiten/, /^Mis consejos/]) {
         const boton = contenido(page).getByRole('tab', { name: pestana })
         if (!(await boton.count())) continue
         await boton.click()
