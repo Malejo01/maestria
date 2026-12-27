@@ -68,7 +68,7 @@ async function seccionDelBanco(programa: ProgramaCompartido) {
       stockCompletoDelPrograma(programa.id),
       preguntasActivasDelPrograma(programa.id),
       preguntasRetiradasDelPrograma(programa.id),
-      tope === null ? null : costosDelBanco({ generacion: idModeloPara('generar_cuestionario'), verificador: idModeloPara('verificar_pregunta') }),
+      tope === null ? null : costosDelBanco({ generacion: idModeloPara('generar_cuestionario'), verificador: idModeloPara('verificar_pregunta') }, programa.id),
       tope === null ? null : readDailySpend().catch(() => null),
       // Si no se puede leer, la sección se arma igual.
       ultimosLotesDelPrograma(programa.id).catch((): UltimoLote[] => []),

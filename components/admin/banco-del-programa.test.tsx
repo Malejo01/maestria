@@ -84,7 +84,7 @@ describe('BancoDelPrograma: armar', () => {
   const abrir = (numero = 2) => fireEvent.click(screen.getByRole('button', { name: T.armarUnidad(numero) }))
 
   it('el diálogo muestra el estimado, el tope y lo gastado hoy ANTES de llamar a nada', async () => {
-    render(<BancoDelPrograma {...base} />)
+    render(<BancoDelPrograma {...base} topeDiarioUsd={15} />)
     abrir(2)
     const dialogo = await screen.findByRole('alertdialog')
     const texto = dialogo.textContent ?? ''
@@ -93,7 +93,7 @@ describe('BancoDelPrograma: armar', () => {
     expect(texto).toMatch(/Estimado, caso típico: US\$\s*0,20/)
     expect(texto).toMatch(/Estimado, caso caro: US\$\s*0,40/)
     expect(texto).toMatch(/Tope de este lote: US\$\s*0,50/)
-    expect(texto).toMatch(/Gastado hoy en todo el proyecto: US\$\s*1,25/)
+    expect(texto).toContain(T.dialogo.pozo(formatearUsd(1.25, 4), formatearUsd(15, 4), formatearUsd(13.75, 4)))
     expect(texto).toContain(T.dialogo.sinMedir) // la unidad 2 viene «sin medir»
     expect(fetchEspiado).not.toHaveBeenCalled()
   })
@@ -363,8 +363,17 @@ describe('BancoDelPrograma: el margen del día (L9-2)', () => {
     render(<BancoDelPrograma {...base} topeDiarioUsd={15} />)
     abrir()
     const dialogo = screen.getByRole('alertdialog')
-    expect(within(dialogo).getByText(T.dialogo.topeDiario(formatearUsd(15, 4)))).toBeTruthy()
+    expect(within(dialogo).getByText(T.dialogo.pozo(formatearUsd(1.25, 4), formatearUsd(15, 4), formatearUsd(13.75, 4)))).toBeTruthy()
     expect(within(dialogo).getByText(T.dialogo.quedaria(formatearUsd(13.25, 4)))).toBeTruthy()
+    expect(within(dialogo).getByRole('button', { name: T.dialogo.confirmar })).toBeTruthy()
+  })
+
+  it('sin lectura de lo gastado sigue mostrando el tope diario', () => {
+    render(<BancoDelPrograma {...base} gastadoHoyUsd={null} topeDiarioUsd={15} />)
+    abrir()
+    const dialogo = screen.getByRole('alertdialog')
+    expect(within(dialogo).getByText(T.dialogo.topeDiario(formatearUsd(15, 4)))).toBeTruthy()
+    expect(dialogo.textContent).not.toContain('ya se gastaron')
     expect(within(dialogo).getByRole('button', { name: T.dialogo.confirmar })).toBeTruthy()
   })
 

@@ -102,8 +102,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ clave: 
       if (modeloPara(uso).proveedor === 'google') return NextResponse.json({ error: T.errores.proveedor, codigo: 'proveedor' }, { status: 503 })
     }
 
-    const costos = await costosDelBanco({ generacion: idModeloPara('generar_cuestionario'), verificador: idModeloPara('verificar_pregunta') })
-    const estimacion = estimarCostoDelBanco({ temas: temas.length, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, costos })
+    const costos = await costosDelBanco({ generacion: idModeloPara('generar_cuestionario'), verificador: idModeloPara('verificar_pregunta') }, programa.id)
+    // L12.1 · Se estima lo que falta, contra lo que hay ahora: la misma cuenta que mostró la pantalla.
+    const contarFaltantes = async () => {
+      const stock = await stockDelPrograma(programa.id)
+      return temas.reduce((suma, t) => suma + Math.max(0, PREGUNTAS_POR_TEMA_DEL_BANCO - (stock.find((s) => s.temaClave === t.temaClave)?.activas ?? 0)), 0)
+    }
+    const estimacion = estimarCostoDelBanco({ temas: temas.length, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, preguntas: await contarFaltantes(), costos })
     if (estimacion.p90Usd > visto * MARGEN_DEL_ESTIMADO + 1e-9) {
       return NextResponse.json({ error: T.errores.estimadoCambio(formatearUsd(estimacion.p90Usd, 4)), codigo: 'estimado_cambio', p90Usd: estimacion.p90Usd }, { status: 409 })
     }
@@ -134,8 +139,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ clave: 
     const r = await armarLote({ programa: delLote, temas, unidad, maxUsd: tope, usuario: admin.id, estimacion, plazoMs: PLAZO_DEL_LOTE_MS }, deps)
 
     // Lo que falta, para que el botón diga cuánto: contra lo que hay ahora.
-    const stock = await stockDelPrograma(programa.id)
-    const faltan = temas.reduce((suma, t) => suma + Math.max(0, PREGUNTAS_POR_TEMA_DEL_BANCO - (stock.find((s) => s.temaClave === t.temaClave)?.activas ?? 0)), 0)
+    const faltan = await contarFaltantes()
     return NextResponse.json({ estado: r.estado, gastadoUsd: r.gastadoUsd, preguntasNuevas: r.preguntasNuevas, descartadas: r.descartadas, faltan })
   } catch (error) {
     if (error instanceof LoteCorriendoError) return NextResponse.json({ error: T.errores.yaCorriendo, codigo: 'lote_corriendo' }, { status: 409 })

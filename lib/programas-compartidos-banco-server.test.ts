@@ -7,6 +7,7 @@ vi.mock('@/lib/db', () => ({ sql: Object.assign(sqlMock, { query: consultaDeCost
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: capturar }))
 
 import {
+  calibracionDelBanco,
   costosDelBanco,
   ultimosLotesDelPrograma,
   marcarServidas,
@@ -354,5 +355,57 @@ describe('la 080: el archivo SQL', () => {
       const importados = [...fuente.matchAll(/from '@\/lib\/(banco[\w-]*)'/g)].map((m) => m[1])
       expect(importados.filter((m) => m !== 'banco-huella')).toEqual([])
     }
+  })
+})
+
+describe('L12.1 · calibracionDelBanco', () => {
+  const MODELO = 'modelo-actual'
+  function conLotes(filas: { programa_id: number; gastado: number; preguntas_nuevas: number }[], con080 = true) {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) =>
+      partes.join('?').includes('to_regclass') ? [con080 ? { preguntas: 'a', servidas: 'b', lotes: 'c' } : { preguntas: null, servidas: null, lotes: null }] : filas,
+    )
+  }
+  const consulta = () => sqlMock.mock.calls.find((c) => texto(c).includes('FROM banco_programa_lotes'))!
+  beforeEach(() => {
+    sqlMock.mockReset()
+    olvidarLa080()
+  })
+
+  it('solo lotes cerrados (ni corriendo ni fallido), del modelo actual, primero los del programa y con ventana', async () => {
+    conLotes([])
+    expect(await calibracionDelBanco(7, MODELO)).toBeNull()
+    const q = texto(consulta())
+    expect(q).toContain("l.estado IN ('terminado', 'cortado')")
+    expect(q).not.toMatch(/'corriendo'|'fallido'/)
+    expect(q).toMatch(/EXISTS \([\s\S]*p\.modelo = \?[\s\S]*NOT EXISTS \([\s\S]*p\.modelo <> \?/)
+    expect(q).toMatch(/ORDER BY \(l\.programa_id = \?\) DESC, l\.empezado_el DESC\s+LIMIT \?/)
+    expect(consulta().slice(1)).toEqual([10, MODELO, MODELO, 7, 20])
+  })
+
+  it('con lotes del programa usa esos; sin ellos, los de todos', async () => {
+    const filas = [
+      { programa_id: 7, gastado: 0.5, preguntas_nuevas: 100 },
+      { programa_id: 8, gastado: 2, preguntas_nuevas: 100 },
+    ]
+    conLotes(filas)
+    expect((await calibracionDelBanco(7, MODELO))?.porPregunta.mediana).toBeCloseTo(0.005, 8)
+    expect((await calibracionDelBanco(9, MODELO))?.porPregunta.mediana).toBeCloseTo(0.0125, 8)
+  })
+
+  it('sin la 080 es null y no lee lotes', async () => {
+    conLotes([{ programa_id: 7, gastado: 0.5, preguntas_nuevas: 100 }], false)
+    expect(await calibracionDelBanco(7, MODELO)).toBeNull()
+    expect(consulta()).toBeUndefined()
+  })
+
+  it('costosDelBanco con programa: sin lotes del modelo queda «sin medir»; con lotes, calibrado', async () => {
+    consultaDeCostos.mockResolvedValue([])
+    const modelos = { generacion: MODELO, verificador: MODELO }
+    conLotes([])
+    const sin = await costosDelBanco(modelos, 7)
+    expect(sin.sinMedir).toBe(true)
+    expect(sin.calibracion).toBeUndefined()
+    conLotes([{ programa_id: 7, gastado: 0.5, preguntas_nuevas: 100 }])
+    expect((await costosDelBanco(modelos, 7)).calibracion?.porPregunta.mediana).toBeCloseTo(0.005, 8)
   })
 })

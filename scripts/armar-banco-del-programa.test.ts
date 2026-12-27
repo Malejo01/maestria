@@ -174,8 +174,9 @@ describe('sin --real y --max-usd no se construye ningún modelo (C266)', () => {
     expect(todo).toMatch(/Tema C/)
     expect(todo).toMatch(/3 temas/)
     expect(todo).toMatch(/no escribe nada/i)
-    // 3 temas x 15 = 45 -> 5 -> 8 generaciones
-    expect(todo).toMatch(/8 generaciones/)
+    // 3 temas x 15 = 45 -> 63 generadas -> 7 -> x1,5 = 11 generaciones
+    expect(todo).toMatch(/11 generaciones/)
+    expect(todo).toMatch(/Faltan 45 preguntas \(la meta son 15 por tema\)/)
   })
   it('un programa que no existe es un error claro', async () => {
     const { deps: d } = deps()
