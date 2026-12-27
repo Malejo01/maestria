@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 
 /** BV5c · El resultado de un cuestionario de «Me preparo solo»: el invitado del portal puede elegir otra materia; una cuenta no ve cambios. */
 const signIn = vi.hoisted(() => vi.fn())
 const confeti = vi.hoisted(() => Object.assign(vi.fn(), { create: (): unknown => confeti }))
 vi.mock('canvas-confetti', () => ({ default: confeti }))
-vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }), signIn }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }), signIn, getProviders: async () => ({ google: {} }) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => ({ cola: null, viewerId: null }) }))
 vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null }))
@@ -78,10 +78,11 @@ describe('BV5c · ResultsScreen en modo portal', () => {
 })
 
 describe('EQD2.5 · guardar con Google desde el resultado', () => {
-  it('vuelve a la portada del instituto', () => {
+  it('vuelve a la portada del instituto', async () => {
     montar(config({ programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }))
     act(() => screen.getByRole('button', { name: PORTAL_MATERIA.guardarBoton }).click())
-    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/instituto-demo' })
+    // L19 (A) · El botón usa useEntrarConGoogle (EQC8.5): mira la red antes de ir a Google, así que la ida es asíncrona.
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/instituto-demo' }))
   })
 })
 

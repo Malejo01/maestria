@@ -129,7 +129,7 @@ async function leerNotasBajas(teacherId: string): Promise<TareaConNotaBaja[]> {
     JOIN classroom_assignments asg ON asg.id = att.assignment_id
     JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
     WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id <> ${teacherId}
-      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      AND NOT ${esDiagnostico('att', 'tq')}
       AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
       AND EXISTS (
         SELECT 1 FROM quiz_attempts r
