@@ -189,7 +189,7 @@ for (const ancho of ANCHOS) {
         await page.keyboard.press('Escape')
         await expect(dialogo).toBeHidden()
       }
-      await tabHasta(page, /^(Empezar tarea|Hacer otro intento)$/, '/aulas hasta la primera tarea')
+      await tabHasta(page, /^(Empezar tarea|Hacer otro intento)(:|$)/, '/aulas hasta la primera tarea')
       await expect(page.locator(':focus')).toBeVisible()
       const p = await parada(page)
       expect(p.indicador, 'el foco de «Empezar tarea» no se ve (ni outline ni box-shadow)').toBe(true)

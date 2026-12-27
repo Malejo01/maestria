@@ -125,7 +125,9 @@ describe('LS47 · una tarea vencida', () => {
       </ul>,
     )
     expect(screen.getByText(/Te queda 1 de 1 intento/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Empezar tarea' })).toBeTruthy()
+    // EQC14.3: el nombre dice de cuál, empezando por el texto visible.
+    const boton = screen.getByRole('button', { name: `Empezar tarea: ${tarea(5).title}` })
+    expect(boton.textContent).toBe('Empezar tarea')
   })
 })
 

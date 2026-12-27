@@ -178,7 +178,7 @@ describe('EQC12.2 · la docente cambió la tarea que estaba empezada', () => {
     guardar(conOtraCantidad())
     await dibujar()
     expect(screen.getByText(AVISO)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Empezar tarea' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Empezar tarea: / })).toBeTruthy()
     sinSeguir()
   })
 
