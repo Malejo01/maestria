@@ -52,3 +52,4 @@ La revisión no encontró bloqueantes.
   - «No está en el plan» aparece solo si la materia no tiene unidades;
   - con cero ejes sale «No encontramos temas del plan…».
 - **Para Mauro:** que «Por tema» de Mi progreso y «Por unidad» se publiquen juntos. La primera es de B y todavía dice «Flojo».
+- **C394 (lo que iba a ser L18):** «Cursos» en la barra fue una decisión de AN1, y AT3 la alineó en la miga. Para que una cuenta sin modalidad vea «Grupos» habría que revertir esa decisión de producto. No se toca: queda en «Para Mauro», que ya lo tiene anotado.
