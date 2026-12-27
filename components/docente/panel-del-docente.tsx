@@ -77,26 +77,26 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
       : sugerenciasVencidas.length === 1
         ? enHoy.vencida(sugerenciasVencidas[0].curso)
         : enHoy.vencidas(sugerenciasVencidas.length))
-  const hayVencida = Boolean(link) || sugerenciasVencidas.length > 0
-  // CR2 · Con una vencida (o un link por vencer, L21-b) el acceso se marca (borde y fondo de «flojo», ícono y texto fuerte); sin ella es el discreto de siempre.
+  const hayUrgente = Boolean(link) || sugerenciasVencidas.length > 0
+  // CR2 · Con una vencida (o un link por vencer o recién vencido, L21-b) el acceso se marca (borde y fondo de «flojo», ícono y texto fuerte); sin ella es el discreto de siempre.
   const accesoACursos = (
     <Link
       href={!link && sugerenciasVencidas.length === 1 ? `/teacher/institucion/seguimiento?curso=${sugerenciasVencidas[0].cursoId}#sugerir` : '/teacher/institucion/cursos'}
       data-acceso-cursos-del-instituto
-      data-con-vencida={hayVencida ? '' : undefined}
+      data-con-urgente={hayUrgente ? '' : undefined}
       className={cn(
         'flex min-h-11 items-center gap-3 rounded-lg border px-4 py-2 text-texto hover:border-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
-        hayVencida ? 'border-flojo/40 bg-flojo-fondo' : 'border-borde bg-superficie-tarjeta',
+        hayUrgente ? 'border-flojo/40 bg-flojo-fondo' : 'border-borde bg-superficie-tarjeta',
       )}
     >
-      {hayVencida ? (
-        <Flag aria-hidden="true" data-icono-vencida className="size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+      {hayUrgente ? (
+        <Flag aria-hidden="true" data-icono-urgente className="size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
       ) : (
         <Building2 aria-hidden="true" className="size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
       )}
       <span className="min-w-0 flex-1">
         <span className="cuerpo-s block font-semibold">{CURSOS_INSTITUTO.docente.enHoy.titulo}</span>
-        <span className={cn('nota block', hayVencida ? 'text-texto' : 'text-texto-suave')}>{detalle}</span>
+        <span className={cn('nota block', hayUrgente ? 'text-texto' : 'text-texto-suave')}>{detalle}</span>
       </span>
       <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
     </Link>

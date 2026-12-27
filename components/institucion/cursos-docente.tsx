@@ -24,7 +24,7 @@ import { BANCO_EN_ARMAR, CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@
  */
 type LinkNuevo = { url: string; vence: string }
 
-export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, programasParaArmar = [] }: { cursosIniciales: CursoDeLaDocente[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[] }) {
+export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, programasParaArmar = [], ahoraDelServidor }: { cursosIniciales: CursoDeLaDocente[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[]; /** L21-b: la hora del servidor (ISO) para el aviso del link, igual en el HTML y en la hidratación. */ ahoraDelServidor?: string }) {
   const router = useRouter()
   const [cursos, setCursos] = useState(cursosIniciales)
   const [links, setLinks] = useState<Record<number, LinkNuevo>>({})
@@ -46,8 +46,8 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
   /** El curso recién creado: se resalta y el foco va a su link. */
   const [nuevoId, setNuevoId] = useState<number | null>(null)
   const campoDelLink = useRef<HTMLInputElement>(null)
-  /** L21-b: el «ahora» de esta visita. */
-  const [ahora] = useState(() => new Date())
+  /** L21-b: el «ahora» de esta visita, el del servidor. */
+  const [ahora] = useState(() => (ahoraDelServidor ? new Date(ahoraDelServidor) : new Date()))
   /** L21-b: los que llegaron con el link por vencer o recién vencido. Se calcula una vez: al renovar, la tarjeta no cambia de lugar. */
   const [conLinkUrgente] = useState<ReadonlySet<number>>(() => new Set(cursosIniciales.filter((c) => ['vencePronto', 'vencido'].includes(estadoDelLinkDelCurso(c, ahora))).map((c) => c.id)))
   /** Primero el link (sin él no entra nadie), después la sugerencia vencida. */

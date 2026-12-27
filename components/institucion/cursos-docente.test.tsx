@@ -416,6 +416,15 @@ describe('CursosDocente · L21-b el link avisa antes de vencer', () => {
     render(<CursosDocente cursosIniciales={[de(1, enVeinte), de(2, enVeinte), de(3, enTresDias)]} programas={programas} sugerencias={{ 2: { estado: 'vencida', vencioEl: '2026-12-25T15:00:00.000Z' } }} />)
     expect(orden()).toEqual(['3', '2', '1'])
   })
+  it('el día lo pone el servidor, no el reloj del celular', () => {
+    vi.setSystemTime(new Date('2027-01-14T15:00:00.000Z'))
+    render(<CursosDocente cursosIniciales={[de(1, enVeinte)]} programas={programas} ahoraDelServidor="2026-12-27T15:00:00.000Z" />)
+    expect(linea(1).textContent).toBe(T.docente.link.vigente('16 de enero'))
+    cleanup()
+    vi.setSystemTime(new Date('2026-12-01T15:00:00.000Z'))
+    render(<CursosDocente cursosIniciales={[de(1, enTresDias)]} programas={programas} ahoraDelServidor="2026-12-27T15:00:00.000Z" />)
+    expect(linea(1).textContent).toBe(T.docente.link.porVencer('30 de diciembre'))
+  })
   it('al renovar, el aviso se va y la tarjeta no cambia de lugar', async () => {
     pedirJson.mockResolvedValue({ data: { token: TOKEN, slug: 'demo', venceEl: '2027-01-26T15:00:00.000Z' } })
     render(<CursosDocente cursosIniciales={[de(1, enVeinte), de(2, enTresDias)]} programas={programas} />)

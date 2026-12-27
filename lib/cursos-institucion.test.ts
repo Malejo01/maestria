@@ -151,8 +151,9 @@ describe('L21-b · estadoDelLinkDelCurso', () => {
     expect(estado(false, en(-7.001))).toBe('vencidoViejo')
     expect(estado(false, en(-10))).toBe('vencidoViejo')
   })
-  it('el vigente lo decide la base: con un reloj corrido no se lo da por vencido', () => {
-    expect(estado(true, en(-1))).toBe('vencePronto')
+  it('el vigente lo decide la base: con la fecha ya pasada no se dice «vence el» ni se lo da por vencido', () => {
+    expect(estado(true, en(0))).toBe('vigente')
+    expect(estado(true, en(-1))).toBe('vigente')
   })
   it('sin fecha (o ilegible) no hay nada que avisar', () => {
     expect(estado(true, null)).toBe('vigente')

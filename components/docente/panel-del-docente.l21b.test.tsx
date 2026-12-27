@@ -52,8 +52,9 @@ describe('L21-b · el acceso avisa que el link de un curso vence', () => {
     const a = acceso()!
     expect(a.getAttribute('href')).toBe('/teacher/institucion/cursos')
     expect(screen.getByText('El link de Análisis I vence el 30 de diciembre.').className).not.toContain('text-texto-suave')
-    expect(a.querySelector('[data-icono-vencida]')).toBeTruthy()
+    expect(a.querySelector('[data-icono-urgente]')).toBeTruthy()
     expect(a.className).toContain('bg-flojo-fondo')
+    expect(a.hasAttribute('data-con-urgente')).toBe(true)
     expect(a.textContent?.startsWith('Cursos del instituto')).toBe(true)
   })
   it('vencido: lo dice y nombra el curso', () => {

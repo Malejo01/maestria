@@ -90,7 +90,8 @@ export function estadoDelLinkDelCurso({ linkVigente, venceEl }: { linkVigente: b
   const vence = venceEl ? new Date(venceEl).getTime() : Number.NaN
   if (!Number.isFinite(vence)) return linkVigente ? 'vigente' : 'vencidoViejo'
   const faltan = vence - ahora.getTime()
-  if (linkVigente) return faltan <= DIAS_DE_AVISO_DEL_LINK * MS_POR_DIA ? 'vencePronto' : 'vigente'
+  // Con la fecha ya pasada y la base diciendo que vale (relojes corridos), no se avisa: «vence el» con una fecha vieja confunde.
+  if (linkVigente) return faltan > 0 && faltan <= DIAS_DE_AVISO_DEL_LINK * MS_POR_DIA ? 'vencePronto' : 'vigente'
   return -faltan <= DIAS_DE_AVISO_DEL_LINK_VENCIDO * MS_POR_DIA ? 'vencido' : 'vencidoViejo'
 }
 
