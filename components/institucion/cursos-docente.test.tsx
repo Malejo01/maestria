@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event'
 
 const pedirJson = vi.fn()
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
+const push = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 
 import { CursosDocente } from './cursos-docente'
 import { CURSOS_INSTITUTO as T } from '@/lib/textos'
@@ -15,6 +17,7 @@ const curso = { id: 4, nombre: 'Análisis I, comisión B', programaId: 5, progra
 
 beforeEach(() => {
   pedirJson.mockReset()
+  push.mockReset()
   Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
 })
 afterEach(cleanup)
@@ -318,5 +321,41 @@ describe('CursosDocente · la sugerencia de temas (CR2)', () => {
     expect(linea.querySelector('[data-icono-vencida]')).toBeTruthy()
     expect(linea.className).toContain('text-texto')
     expect(linea.className).not.toContain('text-texto-suave')
+  })
+})
+
+describe('CursosDocente · L11-3 el puente hacia Armar', () => {
+  const nombre = `Armar una tarea con el programa de ${curso.nombre}`
+
+  it('sin disponibilidad del servidor, o con otro programa, no hay botón', () => {
+    const { unmount } = render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    expect(screen.queryByText('Armar una tarea con este programa')).toBeNull()
+    unmount()
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} programasParaArmar={[99]} />)
+    expect(screen.queryByText('Armar una tarea con este programa')).toBeNull()
+  })
+
+  it('prepara la materia una sola vez y lleva a Armar con ella', async () => {
+    let responder: (x: unknown) => void = () => {}
+    pedirJson.mockReturnValue(new Promise((r) => (responder = r)))
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} programasParaArmar={[5]} />)
+    const boton = screen.getByRole('button', { name: nombre })
+    await userEvent.click(boton)
+    await userEvent.click(boton)
+    expect(pedirJson).toHaveBeenCalledTimes(1)
+    expect(pedirJson).toHaveBeenCalledWith('/api/teacher/institucion/cursos/4/materia', { method: 'POST' })
+    expect(boton.textContent).toBe('Preparando la materia…')
+    expect(screen.getByRole('status').textContent).toBe('Preparando la materia…')
+    await act(async () => responder({ data: { materiaId: 31 } }))
+    expect(push).toHaveBeenCalledWith('/teacher?seccion=tareas&armar=1&materia=31')
+  })
+
+  it('si falla lo dice en una alerta y se puede volver a probar', async () => {
+    pedirJson.mockResolvedValue({ error: 'x' })
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} programasParaArmar={[5]} />)
+    await userEvent.click(screen.getByRole('button', { name: nombre }))
+    expect((await screen.findByRole('alert')).textContent).toBe('No pudimos preparar la materia. Probá de nuevo.')
+    expect((screen.getByRole('button', { name: nombre }) as HTMLButtonElement).disabled).toBe(false)
+    expect(push).not.toHaveBeenCalled()
   })
 })
