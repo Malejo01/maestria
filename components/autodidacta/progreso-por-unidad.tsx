@@ -37,6 +37,7 @@ export function QueCambio({
   onPracticar,
   ocupado = false,
   cuentaComoGratis = false,
+  sinNivelTodavia = false,
 }: {
   cambios: CambioDeTema[] | null
   /** Los temas que la materia tiene hoy: los que se quitaron no se piden. */
@@ -46,6 +47,8 @@ export function QueCambio({
   ocupado?: boolean
   /** Sin pase: esta práctica es una de las gratis. */
   cuentaComoGratis?: boolean
+  /** C436: ningún tema tiene nivel todavía, así que no hay nada que «siga igual». */
+  sinNivelTodavia?: boolean
 }) {
   const aReforzar = cambios && paraReforzarDeLaPractica(cambios)
   const vigentes = ofrecidosPorElCambio(cambios, temasActuales)
@@ -60,7 +63,7 @@ export function QueCambio({
             <>
               <p className="etiqueta text-accion">{P.queCambioTitulo}</p>
               {cambios.length === 0 ? (
-                <p className="cuerpo-s text-texto">{P.sinCambios}</p>
+                <p className="cuerpo-s text-texto">{sinNivelTodavia ? P.sinNivelTodavia : P.sinCambios}</p>
               ) : (
                 <ul role="list" className="cuerpo-s space-y-0.5 text-texto">
                   {cambios.map((c) => (
@@ -178,13 +181,15 @@ export function TemasAReforzar({
     if (restoAbierto && otrosRef.current) otrosRef.current.open = true
   }, [restoAbierto])
   const fila = (tema: string) => (
-    <li key={tema} className="flex flex-col items-start gap-1">
+    <li key={tema} className="flex flex-col items-start gap-1 py-2">
       <p className="min-w-0 flex-1 break-words">{tema}</p>
       {puedePracticar && !yaOfrecidos.includes(tema) && (
         <Boton variante="secundario" className="shrink-0 px-3 py-1.5" disabled={ocupado} aria-label={P.practicarTemaDe(tema)} onClick={() => onPracticar(tema)}>
           {P.practicarTema}
         </Boton>
       )}
+      {/* C435: sin botón acá porque ya se ofrece arriba. `text-texto` por el contraste (LS6). */}
+      {puedePracticar && yaOfrecidos.includes(tema) && <span className="nota text-texto">{P.yaArriba}</span>}
       {temaEnEspera === tema && (
         <div className="w-full">
           <EsperaDePreguntas />
@@ -196,14 +201,14 @@ export function TemasAReforzar({
   if (temas.length === 0) return <p className="cuerpo-s text-texto">{P.ningunoFlojo}</p>
   return (
     <>
-      <ul role="list" className="cuerpo-s space-y-2 text-texto">{visibles.map(fila)}</ul>
+      <ul role="list" className="cuerpo-s divide-y divide-borde text-texto">{visibles.map(fila)}</ul>
       {resto.length > 0 && (
         <details ref={otrosRef} className="group" data-otros-temas="">
           <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold text-texto">
             {P.verOtrosTemas(resto.length)}
             <ChevronDown aria-hidden="true" className="size-5 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
           </summary>
-          <ul role="list" className="cuerpo-s mt-1 space-y-2 text-texto">{resto.map(fila)}</ul>
+          <ul role="list" className="cuerpo-s mt-1 divide-y divide-borde text-texto">{resto.map(fila)}</ul>
         </details>
       )}
     </>
