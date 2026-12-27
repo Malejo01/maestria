@@ -327,13 +327,16 @@ describe('C343 · el conteo y el tramo de actividad son solo de prácticas', () 
   })
 })
 
-describe('C344 · desde los componentes del instituto no se arma ninguna URL con una alumna', () => {
+describe('C344 · del seguimiento del curso no sale ninguna URL con una alumna', () => {
   /** `?alumno=`, `&alumno=`, una cadena que empieza con `alumno=` o el parámetro puesto a mano. `data-alumno=` no cuenta. */
   const URL_CON_ALUMNO = /[?&'"`]alumno=|\.(set|append)\(\s*['"`]alumno['"`]|(query:|URLSearchParams\()\s*\{[^}]*\balumno\b/
 
-  it('ningún archivo de components/institucion lleva `alumno=` en un href o una URL', () => {
-    const lista = archivos('components/institucion')
-    expect(lista).toContain('components/institucion/seguimiento/seguimiento-del-curso.tsx')
-    for (const a of lista) expect(leer(a), a).not.toMatch(URL_CON_ALUMNO)
+  it('ni components/institucion ni lib/armar-desde-el-curso.ts llevan `alumno=` en un href o una URL', () => {
+    // El `href` de «Armar una tarea con estos temas» se arma en lib.
+    const lista = [...archivos('components/institucion'), 'lib/armar-desde-el-curso.ts']
+    expect(lista).toContain('components/institucion/seguimiento/armar-con-temas.tsx')
+    // Sin comentarios: el de lib/armar-desde-el-curso.ts nombra `alumno=` para decir que no viaja.
+    const codigo = (a: string) => leer(a).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+    for (const a of lista) expect(codigo(a), a).not.toMatch(URL_CON_ALUMNO)
   })
 })
