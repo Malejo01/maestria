@@ -8098,6 +8098,10 @@ export const AUTODIDACTA_PROGRESO = {
   cambioBaja: (tema: string, de: string, a: string) => `${tema} bajó de ${nivelEnFrase(de)} a ${nivelEnFrase(a)}. Con otra práctica lo recuperás.`,
   cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
   sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
+  /** Borrador (L18) · C397: todo lo que cambió salía de «Sin datos». */
+  cambioParaReforzar: (temas: string) => `Con tu práctica, para reforzar: ${temas}.`,
+  /** Borrador (L18) */
+  practicarEstos: 'Practicar estos temas',
   /**
    * P3-17 (C299): la tarjeta «Tu avance». La cifra reutiliza `resumen(bien, total)` y la de
    * «sin datos», `resumenSinDatos(n)`: es la misma definición que el aviso «Todavía sin datos» de la página (nivel «Sin datos»).
