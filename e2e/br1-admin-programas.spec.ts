@@ -177,6 +177,8 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   // Se abre por el slug, y se archiva: el link deja de estar activo.
   await page.goto(`/admin/programas/${publicado.slug}`)
   await page.getByRole('button', { name: T.estado.archivar }).click()
+  // BR9 · Archivar pide confirmación.
+  await page.getByRole('alertdialog').getByRole('button', { name: T.estado.archivarConfirmar }).click()
   await expect(page.getByRole('status').filter({ hasText: T.estado.archivado })).toBeVisible({ timeout: 30_000 })
   const [archivado] = (await sql`SELECT estado, slug FROM programas_compartidos WHERE id = ${ids[0]}`) as { estado: string; slug: string }[]
   expect(archivado).toEqual({ estado: 'archivado', slug: publicado.slug })

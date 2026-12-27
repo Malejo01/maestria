@@ -1005,9 +1005,9 @@ function TeacherSubjectWizardConEstado({
               curriculumSubjects={curriculumSubjects}
               iconName={iconName}
               onNombre={(nombre) => {
+                // Una materia del plan elegida con su chip se conserva al retocar el nombre («Geografía» → «Geografía 2.º B»): AS4.
+                // Sin elegir, la del plan se calcula del nombre (browseMateria).
                 setSubjectName(nombre)
-                // L17-b: con otro nombre, la materia del plan que se mira se vuelve a calcular.
-                setBrowseMateriaChoice(null)
               }}
               onElegirMateria={(materia) => {
                 setSubjectName(materia)
