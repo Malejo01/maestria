@@ -17,6 +17,7 @@ import { contarCortasParaRevisar } from '@/lib/cortas-revisadas-server'
 import { leerRindiendoAhora } from '@/lib/rindiendo-ahora-server'
 import type { RindiendoAhora } from '@/lib/rindiendo-ahora'
 import { leerModalidad } from '@/lib/modalidad-server'
+import { armarNotasBajas, type TareaConNotaBaja } from '@/lib/notas-bajas'
 import type { Modalidad } from '@/lib/modalidad'
 import {
   armarCursoDeLaSemana,
@@ -56,6 +57,8 @@ export interface EstaSemana {
   ultimaEntrega?: { grupoId: number; tareaId: number | null } | null
   /** EQB4.1 · De cada tarea a la vista esta semana con entregas: «23 de 24 entregaron». Ausente: un servidor viejo (Hoy cuenta alumnos, como antes). */
   entregasPorTarea?: EntregasDeUnaTarea[]
+  /** L14-d · Tareas con notas bajas en la última entrega de los últimos 7 días (3 como mucho). Ausente: un servidor viejo. */
+  notasBajas?: TareaConNotaBaja[]
   /** BM2a: respuestas largas que esperan la corrección del docente (el alumno no ve su nota hasta entonces). Ausente o 0: nada. */
   paraCorregir?: number
   /** BO3 · Respuestas cortas que esperan la revisión de la docente. */
@@ -108,6 +111,37 @@ async function leerUltimaEntrega(teacherId: string): Promise<{ grupoId: number; 
   return destinoDeVerQuien(filas.map((f) => ({ grupoId: Number(f.classroom_id), tareaId: Number(f.assignment_id) })))
 }
 
+/** L14-d · La última entrega de cada alumno en cada tarea, de los últimos 7 días, en una sola consulta. La nota se mira después (lib/notas-bajas.ts): filtrarla acá traería un intento anterior. */
+async function leerNotasBajas(teacherId: string): Promise<TareaConNotaBaja[]> {
+  const filas = (await sql`
+    SELECT DISTINCT ON (att.assignment_id, att.user_id)
+           att.assignment_id, att.classroom_id, att.user_id, att.score, att.ungraded_answers, att.completed_at, tq.title, m.display_name
+    FROM quiz_attempts att
+    JOIN classrooms c ON c.id = att.classroom_id
+    JOIN classroom_members m ON m.classroom_id = att.classroom_id AND m.user_id = att.user_id AND m.status = 'active'
+    JOIN classroom_assignments asg ON asg.id = att.assignment_id
+    JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
+    WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id <> ${teacherId}
+      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+      AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
+    ORDER BY att.assignment_id, att.user_id, att.completed_at DESC, att.id DESC
+  `) as Fila[]
+  return armarNotasBajas(
+    filas.map((f) => ({
+      asignacionId: Number(f.assignment_id),
+      grupoId: Number(f.classroom_id),
+      tarea: String(f.title ?? ''),
+      alumnoId: String(f.user_id),
+      alumno: String(f.display_name ?? ''),
+      nota: f.score === null || f.score === undefined ? null : Number(f.score),
+      sinCorregir: Number(f.ungraded_answers ?? 0),
+      entregada: new Date(f.completed_at as string).toISOString(),
+    })),
+    new Date(),
+  )
+}
+
 /**
  * AB5 · Los datos de «Esta semana». Los alumnos y su tema más flojo salen del
  * mismo listado que Mis alumnos (`leerMisAlumnos`, que arma la ficha de cada
@@ -126,7 +160,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos-invitados' })
         return new Map() as InvitadosPorGrupo
       }))
-  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno, rindiendoAhora, ultimaEntrega] = await Promise.all([
+  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno, rindiendoAhora, ultimaEntrega, notasBajas] = await Promise.all([
     leerMisAlumnos(teacherId, new Date(), { miembros: miembrosLeidos }),
     miembrosLeidos,
     leerModalidad(teacherId),
@@ -189,6 +223,10 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     leerUltimaEntrega(teacherId).catch((error) => {
       if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'ultima_entrega' })
       return null
+    }),
+    leerNotasBajas(teacherId).catch((error) => {
+      if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'notas_bajas' })
+      return []
     }),
   ])
 
@@ -301,6 +339,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     ultimaTarea,
     rindiendoAhora,
     ultimaEntrega,
+    notasBajas,
     entregasPorTarea: asignadasPorAlumno?.porTarea,
     paraCorregir,
     cortasParaRevisar,

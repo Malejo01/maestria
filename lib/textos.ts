@@ -4901,6 +4901,15 @@ export const INICIO_DOCENTE = {
     boton: 'Revisar cortas',
     etiqueta: (n: number) => (n === 1 ? 'Revisar cortas: 1 respuesta para revisar' : `Revisar cortas: ${n} respuestas para revisar`),
   },
+  /** L14-d · Una nota baja en la última entrega de una tarea. Borrador (L14): para que Mauro lo apruebe. */
+  notaBaja: {
+    uno: (nombre: string, nota: string, tarea: string) => `${nombre} sacó ${nota} en «${tarea}».`,
+    varios: (n: number, minima: number, tarea: string) => `${contar(n, 'alumno sacó', 'alumnos sacaron')} menos de ${minima} en «${tarea}».`,
+    botonUno: 'Ver lo que erró',
+    botonVarios: 'Ver las notas',
+    etiquetaUno: (nombre: string, tarea: string) => `Ver lo que erró ${nombre} en «${tarea}»`,
+    etiquetaVarios: (tarea: string) => `Ver las notas de «${tarea}»`,
+  },
   /** LS5 · Alguien está rindiendo ahora: la línea de arriba de «Para hoy». */
   rindiendo: {
     texto: (n: number) => (n === 1 ? '1 alumno rindiendo ahora.' : `${n} alumnos rindiendo ahora.`),
