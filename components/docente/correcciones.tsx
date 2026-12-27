@@ -288,7 +288,7 @@ function TarjetaDeEnsayo({
           {loQueFalta}
         </p>
       )}
-      <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={loQueFalta ? idFalta : undefined}>
+      <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={[loQueFalta && idFalta, errorDeNota && idDelError(idNota)].filter(Boolean).join(' ') || undefined}>
         {estado === 'confirmando' ? T.confirmando : haySiguiente ? T.confirmarYSeguir : T.confirmar}
       </Boton>
       </div>

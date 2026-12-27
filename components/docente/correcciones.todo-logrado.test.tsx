@@ -28,8 +28,8 @@ const confirmar = () => screen.getByRole('button', { name: 'Confirmar y mostrar 
 const nota = () => screen.getByLabelText('Nota (0 a 10)', { exact: false }) as HTMLInputElement
 const radios = (nombre: string) => screen.getAllByRole('radio', { name: nombre }) as HTMLInputElement[]
 const descripcion = () => {
-  const id = confirmar().getAttribute('aria-describedby')
-  return id === null ? null : document.getElementById(id)?.textContent
+  const ids = confirmar().getAttribute('aria-describedby')
+  return ids === null ? null : ids.split(' ').map((id) => document.getElementById(id)?.textContent).join(' ')
 }
 
 describe('L15-b · «Todo logrado»', () => {
@@ -94,11 +94,11 @@ describe('L15-b · lo que falta para confirmar', () => {
   it('con la nota fuera de rango no dice «Falta la nota.»: el error está en el campo', () => {
     render(<Correcciones inicial={[ensayo(1)]} />)
     fireEvent.change(nota(), { target: { value: '15' } })
-    expect(descripcion()).toBe('Falta marcar 2 criterios.')
+    expect(descripcion()).toBe('Falta marcar 2 criterios. La nota va de 0 a 10.')
     fireEvent.click(screen.getByRole('button', { name: 'Todo logrado: Alumna' }))
     expect(nota().value).toBe('15')
     expect(confirmar().disabled).toBe(true)
-    expect(confirmar().hasAttribute('aria-describedby')).toBe(false)
+    expect(descripcion()).toBe('La nota va de 0 a 10.')
     expect(screen.queryByText(/Falta la nota/)).toBeNull()
     expect(screen.getByText('La nota va de 0 a 10.')).toBeTruthy()
   })
