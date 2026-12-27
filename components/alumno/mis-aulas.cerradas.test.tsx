@@ -98,3 +98,28 @@ describe('MisAulas · las tareas cerradas (EQD3.3)', () => {
     expect(plegado()?.querySelector('summary')?.textContent).not.toContain(T.cerradasConCorreccion(1))
   })
 })
+
+describe('MisAulas · lo recién hecho no se pliega (EQD4.3)', () => {
+  const hace = (horas: number) => new Date(Date.now() - horas * 3_600_000).toISOString()
+  const afuera = () => [...document.querySelectorAll('li [id^="tarea-"], li[id^="tarea-"]')].filter((el) => !el.closest('details')).map((el) => el.id)
+
+  it('la que se acaba de hacer y la que venció hoy quedan a la vista; las demás, plegadas', () => {
+    const lista = cerradas(8, (id) =>
+      id === 7 ? { state: 'sin_intentos', dueAt: null, attemptsUsed: 1, ultimoIntentoId: '70', ultimoIntentoEl: hace(0.1) } : id === 8 ? { dueAt: hace(20) } : {},
+    )
+    render(<MisAulas inicial={inicial(lista)} />)
+    expect(afuera().sort()).toEqual(['tarea-7', 'tarea-8'])
+    expect(plegado()?.querySelector('summary')?.textContent).toContain(T.verCerradas(6))
+  })
+
+  it('pasadas las 24 horas se pliega con las demás', () => {
+    render(<MisAulas inicial={inicial(cerradas(6, (id) => (id === 6 ? { attemptsUsed: 1, ultimoIntentoEl: hace(25), dueAt: hace(30) } : {})))} />)
+    expect(afuera()).toEqual([])
+  })
+
+  it('una corrección sin leer de un intento anterior al último también se dice', async () => {
+    sinLeer = [40]
+    render(<MisAulas inicial={inicial(cerradas(6, (id) => (id === 2 ? { ultimoIntentoId: '41', intentosIds: ['41', '40'], attemptsUsed: 2 } : {})))} />)
+    await waitFor(() => expect(plegado()?.querySelector('summary')?.textContent).toContain(T.cerradasConCorreccion(1)))
+  })
+})
