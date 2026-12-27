@@ -5747,6 +5747,17 @@ export const ENSAYO = {
     /** EQB3.3 · Con otra sin corregir de la misma pregunta, confirma y abre la próxima. */
     confirmarYSeguir: 'Confirmar y pasar al siguiente',
     criterios: 'Criterios',
+    /** EQD5.2 · La consigna larga viene plegada. */
+    verConsigna: 'Ver la consigna entera',
+    plegarConsigna: 'Ver menos',
+    /** EQD5.2 · Elegir qué corregir cuando hay más de un grupo o más de una tarea. */
+    filtro: {
+      grupo: 'Grupo o curso',
+      tarea: 'Tarea',
+      todos: 'Todos',
+      todas: 'Todas',
+      afuera: (n: number) => (n === 1 ? '1 respuesta queda fuera de lo que elegiste.' : `${n} respuestas quedan fuera de lo que elegiste.`),
+    },
     faltan: (n: number, total: number) => (n === 1 ? `Falta 1 de ${total}` : `Faltan ${n} de ${total}`),
     confirmando: 'Guardando…',
     confirmada: 'Listo: el alumno ya la ve.',

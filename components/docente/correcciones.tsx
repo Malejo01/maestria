@@ -280,6 +280,51 @@ function TarjetaDeEnsayo({
   )
 }
 
+/** EQD5.2 · Pasado este largo, la consigna viene plegada. */
+const CONSIGNA_LARGA = 280
+
+function Consigna({ texto, id }: { texto: string; id: number }) {
+  const larga = texto.length > CONSIGNA_LARGA || texto.split('\n').length > 5
+  return (
+    <>
+      <h2 tabIndex={-1} data-titulo-de-pregunta={id} className="cuerpo-l whitespace-pre-line text-texto outline-none">
+        <span className="nota block font-semibold text-texto">{T.consigna}</span>
+        {!larga && <LaTeXRenderer content={texto} />}
+      </h2>
+      {larga && (
+        <details className="group">
+          <summary className="min-h-11 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+            <span className="cuerpo-l line-clamp-3 whitespace-pre-line text-texto group-open:line-clamp-none">
+              <LaTeXRenderer content={texto} />
+            </span>
+            <span className="nota block py-2 font-semibold text-accion underline underline-offset-2 group-open:hidden">{T.verConsigna}</span>
+            <span className="nota hidden py-2 font-semibold text-accion underline underline-offset-2 group-open:block">{T.plegarConsigna}</span>
+          </summary>
+        </details>
+      )}
+    </>
+  )
+}
+
+/** EQD5.2 · Las opciones de un selector, sin repetir y en el orden en que aparecen. */
+const opcionesDe = (ensayos: readonly EnsayoParaCorregir[], par: (e: EnsayoParaCorregir) => [string, string]) => [...new Map(ensayos.map(par)).entries()]
+
+function Selector({ rotulo, todos, valor, opciones, alElegir }: { rotulo: string; todos: string; valor: string; opciones: [string, string][]; alElegir: (v: string) => void }) {
+  return (
+    <label className="block min-w-0 flex-1 space-y-1">
+      <span className="nota block font-semibold text-texto">{rotulo}</span>
+      <select className={`${CAMPO} h-11`} value={valor} onChange={(e) => alElegir(e.target.value)}>
+        <option value="">{todos}</option>
+        {opciones.map(([v, texto]) => (
+          <option key={v} value={v}>
+            {texto}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 interface Grupo {
   clave: string
   ensayos: EnsayoParaCorregir[]
@@ -326,6 +371,18 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
     else document.querySelector<HTMLElement>(`[data-titulo-de-pregunta="${destino.grupo}"]`)?.focus()
   }, [ensayos])
 
+  // EQD5.2 · Qué se está corrigiendo. Si de lo elegido no queda nada, vuelve a «todos».
+  const [elegidoGrupo, setElegidoGrupo] = useState('')
+  const [elegidaTarea, setElegidaTarea] = useState('')
+  const losGrupos = opcionesDe(ensayos, (e) => [String(e.grupoId), e.grupo])
+  const grupoElegido = losGrupos.some(([v]) => v === elegidoGrupo) ? elegidoGrupo : ''
+  const delGrupoElegido = ensayos.filter((e) => !grupoElegido || String(e.grupoId) === grupoElegido)
+  const lasTareas = opcionesDe(delGrupoElegido, (e) => [String(e.tareaId), e.tarea])
+  const tareaElegida = lasTareas.some(([v]) => v === elegidaTarea) ? elegidaTarea : ''
+  const seVe = (e: EnsayoParaCorregir) => (!grupoElegido || String(e.grupoId) === grupoElegido) && (!tareaElegida || String(e.tareaId) === tareaElegida)
+  const afuera = ensayos.filter((e) => !seVe(e)).length
+  const hayParaElegirTarea = opcionesDe(ensayos, (e) => [String(e.tareaId), e.tarea]).length > 1
+
   const grupos: Grupo[] = []
   for (const e of ensayos) {
     const clave = claveDeGrupo(e)
@@ -363,7 +420,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
     if (hay) aEnfocar.current = { ensayo: siguiente.respuestaId }
     else {
       // Era la última de su pregunta: el foco va al encabezado de la pregunta que sigue, o al aviso si no hay más.
-      const claves = [...new Set(ensayos.map(claveDeGrupo))]
+      const claves = [...new Set(ensayos.filter(seVe).map(claveDeGrupo))]
       const proxima = claves[claves.indexOf(claveDeGrupo(e)) + 1]
       const primeroDeLaProxima = proxima === undefined ? undefined : ensayos.find((x) => claveDeGrupo(x) === proxima)
       aEnfocar.current = primeroDeLaProxima ? { grupo: primeroDeLaProxima.respuestaId } : 'aviso'
@@ -375,18 +432,27 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
   return (
     <div className="space-y-6">
       {estadoDelAviso}
+      {(losGrupos.length > 1 || hayParaElegirTarea) && (
+        <div className="space-y-2">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            {losGrupos.length > 1 && <Selector rotulo={T.filtro.grupo} todos={T.filtro.todos} valor={grupoElegido} opciones={losGrupos} alElegir={setElegidoGrupo} />}
+            {hayParaElegirTarea && <Selector rotulo={T.filtro.tarea} todos={T.filtro.todas} valor={tareaElegida} opciones={lasTareas} alElegir={setElegidaTarea} />}
+          </div>
+          <p role="status" className="nota text-texto-suave empty:sr-only">
+            {afuera > 0 ? T.filtro.afuera(afuera) : null}
+          </p>
+        </div>
+      )}
       {grupos.map((g) => {
         const primero = g.ensayos[0]
         return (
-          <section key={g.clave} className="space-y-3" data-pregunta="">
+          // Fuera de lo elegido sigue montada: lo escrito en sus tarjetas no se pierde.
+          <section key={g.clave} hidden={!seVe(primero)} className="space-y-3" data-pregunta="">
             <header className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4 [overflow-wrap:anywhere]">
               <p className="nota text-texto">
                 {primero.grupo} · {T.tarea(primero.tarea)}
               </p>
-              <h2 tabIndex={-1} data-titulo-de-pregunta={primero.respuestaId} className="cuerpo-l whitespace-pre-line text-texto outline-none">
-                <span className="nota block font-semibold text-texto">{T.consigna}</span>
-                <LaTeXRenderer content={primero.consigna} />
-              </h2>
+              <Consigna texto={primero.consigna} id={primero.respuestaId} />
               {primero.guia && (
                 <div className="space-y-1">
                   <h3 className="nota font-semibold text-texto">{T.guia}</h3>
