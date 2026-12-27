@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({ pedirJson: vi.fn(), push: vi.fn(), signIn: vi.fn()
 vi.mock('@/lib/rol-elegido', () => ({ guardarRolElegido: m.guardarRol, olvidarRolElegido: m.olvidarRol }))
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: m.pedirJson }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: m.push }) }))
-vi.mock('next-auth/react', () => ({ signIn: m.signIn, useSession: () => ({ data: m.sesion.actual }) }))
+vi.mock('next-auth/react', () => ({ signIn: m.signIn, getProviders: async () => ({ google: {} }), useSession: () => ({ data: m.sesion.actual }) }))
 
 import { SumarseAlCurso } from './sumarse-al-curso'
 
@@ -34,7 +34,7 @@ describe('SumarseAlCurso (BZ2)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Guardá tu progreso con Google para sumarte' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Sumarme' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Entrar con Google' }))
-    expect(m.signIn).toHaveBeenCalledWith('google', { callbackUrl: `/i/demo/c/${TOKEN}` })
+    await vi.waitFor(() => expect(m.signIn).toHaveBeenCalledWith('google', { callbackUrl: `/i/demo/c/${TOKEN}` }))
     // CX1 (C185): quien se suma a un curso es alumna; la bienvenida no le pregunta el rol, y se guarda ANTES de salir a Google.
     expect(m.guardarRol).toHaveBeenCalledWith('alumno')
     expect(m.guardarRol.mock.invocationCallOrder[0]).toBeLessThan(m.signIn.mock.invocationCallOrder[0])
@@ -94,9 +94,9 @@ describe('SumarseAlCurso (BZ2)', () => {
     m.sesion.actual = { user: { role: 'DOCENTE' } }
     montar('sin_cuenta')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar con Google' }))
+    await vi.waitFor(() => expect(m.signIn).toHaveBeenCalled())
     expect(m.guardarRol).not.toHaveBeenCalled()
     expect(m.olvidarRol).toHaveBeenCalledTimes(1)
-    expect(m.signIn).toHaveBeenCalled()
   })
 })
 

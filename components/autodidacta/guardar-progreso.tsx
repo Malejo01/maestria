@@ -1,13 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { signIn } from 'next-auth/react'
 import { X } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { guardarRolElegido } from '@/lib/rol-elegido'
-import { PORTAL_MATERIA as T } from '@/lib/textos'
+import { INGRESO, PORTAL, PORTAL_MATERIA as T } from '@/lib/textos'
 
 const VUELTA_POR_DEFECTO = '/aulas'
 /** CX5 · Solo la portada de un instituto: `/i/<slug>`, una ruta del mismo origen (sin esquema, sin `//`, sin `..`). */
@@ -25,19 +25,16 @@ export function rutaDeVuelta(volverA?: string): string {
  */
 export function GuardarProgreso({ volverA }: { volverA?: string } = {}) {
   const [cerrado, setCerrado] = useState(false)
+  const google = useEntrarConGoogle(rutaDeVuelta(volverA), () => guardarRolElegido('alumno'))
   if (cerrado) return null
   return (
     <section aria-label={T.guardarRegion} className="relative space-y-2 rounded-lg border border-borde bg-accion-tenue p-4" data-guardar-progreso="">
       <h2 className="titulo-m pr-12 text-texto">{T.guardarTitulo}</h2>
       <p className="cuerpo-s text-texto">{T.guardarDetalle}</p>
-      <Boton
-        onClick={() => {
-          guardarRolElegido('alumno')
-          void signIn('google', { callbackUrl: rutaDeVuelta(volverA) })
-        }}
-      >
-        {T.guardarBoton}
+      <Boton disabled={google.abriendo} onClick={google.entrar}>
+        {google.abriendo ? INGRESO.abriendoGoogle : T.guardarBoton}
       </Boton>
+      {google.sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
       <button
         type="button"
         onClick={() => setCerrado(true)}
@@ -56,17 +53,16 @@ export function GuardarProgreso({ volverA }: { volverA?: string } = {}) {
  */
 export function AvisoDeAvanceEnElNavegador({ volverA }: { volverA?: string } = {}) {
   const sinMovimiento = useReducedMotion()
+  const google = useEntrarConGoogle(rutaDeVuelta(volverA), () => guardarRolElegido('alumno'))
   return (
     <motion.section initial={sinMovimiento ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: sinMovimiento ? 0 : 0.2 }} aria-label={T.guardarRegion} className="flex flex-col gap-3 rounded-lg border border-borde bg-accion-tenue p-4 sm:flex-row sm:items-center sm:justify-between" data-avance-en-el-navegador="">
       <p className="cuerpo-s text-texto">{T.avanceSoloEnElNavegador}</p>
-      <Boton variante="secundario"
-        onClick={() => {
-          guardarRolElegido('alumno')
-          void signIn('google', { callbackUrl: rutaDeVuelta(volverA) })
-        }}
-      >
-        {T.guardarBoton}
-      </Boton>
+      <div className="flex shrink-0 flex-col gap-2">
+        <Boton variante="secundario" disabled={google.abriendo} onClick={google.entrar}>
+          {google.abriendo ? INGRESO.abriendoGoogle : T.guardarBoton}
+        </Boton>
+        {google.sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
+      </div>
     </motion.section>
   )
 }

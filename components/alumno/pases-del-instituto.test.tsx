@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const { signIn } = vi.hoisted(() => ({ signIn: vi.fn() }))
-vi.mock('next-auth/react', () => ({ signIn }))
+vi.mock('next-auth/react', () => ({ signIn, getProviders: async () => ({ google: {} }) }))
 
 import { PasesDelInstituto } from './pases-del-instituto'
 import type { OfertaDelPase } from '@/lib/pases-del-instituto'
@@ -58,14 +58,14 @@ describe('PasesDelInstituto · COM4d', () => {
     expect(screen.getByText('Si pagás en efectivo, el pase se activa cuando se acredita el pago, en uno o dos días hábiles.')).toBeTruthy()
   })
 
-  it('el invitado ve las ofertas y el botón de entrar, sin ningún enlace de pago', () => {
+  it('el invitado ve las ofertas y el botón de entrar, sin ningún enlace de pago', async () => {
     const { container } = render(<PasesDelInstituto materiaId={57} ofertas={TRES} invitado volverA="/i/demo" />)
     expect(screen.getByText('Todas mis materias de esta mesa')).toBeTruthy()
     expect(screen.getByText('Para sacar el pase, entrá con tu cuenta de Google. Lo que practicaste viene con vos.')).toBeTruthy()
     expect(container.querySelector('a[href*="/precios/pagar"]')).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Entrar con Google' }))
-    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/demo' })
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/demo' }))
   })
 
   it('sin ofertas no dibuja nada', () => {

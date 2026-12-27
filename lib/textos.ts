@@ -8892,6 +8892,8 @@ export const CURSOS_INSTITUTO = {
     /** BZ5 (P1-4): el link que no sirve (vencido, renovado, de un curso cerrado o mal copiado): no dice cuál. */
     linkNoSirve: { titulo: 'Este link no sirve', detalle: 'Puede haber vencido, haberse renovado o estar mal copiado. Pedile a tu docente un link nuevo.', irAlInicio: 'Ir al inicio' },
     irAMiMateria: 'Ir a mi materia',
+    /** Borrador (L19) */
+    verTusCursos: 'Ver tus cursos',
     esTuCurso: 'Este es tu propio curso: no te podés sumar como alumno.',
     lleno: 'Este curso ya no tiene lugar. Avisale a tu docente.',
     error: 'No pudimos sumarte. Probá de nuevo.',
