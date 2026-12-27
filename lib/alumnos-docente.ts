@@ -777,8 +777,8 @@ export function armarFilas(
     const deTodas = temasPorAlumno.get(userId) ?? []
     const temas = conMateriaSiHaceFalta(deTodas, materias.map((m) => m.nombre))
     const peor = temaMasFlojoDe(temas)
-    // EQD1.3: el curso de la materia de ese tema, para armarle la tarea ahí.
-    const materiaDelPeor = peor?.materia ? materias.find((m) => peor.porMateria?.some((p) => p.materiaId === m.id)) ?? materias.find((m) => claveDeMateria(m.nombre) === claveDeMateria(peor.materia)) : undefined
+    // EQD1.3: para armarle la tarea, el curso actual de la materia de ese tema (el último al que se sumó; acá solo llegan los abiertos).
+    const cursoDelPeor = peor?.materia ? [...membresias].reverse().find((m) => claveDeMateria(m.materia) === claveDeMateria(peor.materia)) : undefined
     const suActividad = actividadDe.get(userId)
 
     filas.push({
@@ -790,7 +790,7 @@ export function armarFilas(
       materias,
       chips: chipsDeFila(temas),
       temaMasFlojo: peor?.tema ?? null,
-      ...(peor?.materia ? { temaMasFlojoMateria: peor.materia, temaMasFlojoMateriaId: materiaDelPeor?.id } : {}),
+      ...(peor?.materia ? { temaMasFlojoMateria: peor.materia, temaMasFlojoMateriaId: cursoDelPeor?.materiaId } : {}),
       flojosPorMateria: flojosPorMateria(deTodas, materias.map((m) => m.id), (id) => materias.find((m) => m.id === id)?.nombre),
       ultimaVez: suActividad?.ultimaVez ?? null,
       intentos: suActividad?.intentos ?? 0,
@@ -954,8 +954,12 @@ export interface Sugerencia {
  */
 export function elegirSugerencia(filas: FilaAlumno[], ahora: Date): Sugerencia | null {
   // EQC9.1 · Con varias materias no se sabe de cuál es el tema: la elige la docente al armar.
-  // EQD1.3: con varias, la materia del tema flojo.
-  const unicaMateria = (fila: FilaAlumno) => (fila.materias.length === 1 ? fila.materias[0].id : (fila.temaMasFlojoMateriaId ?? null))
+  // EQD1.3: con varias, la materia del tema flojo. La única solo sirve si el tema es de ella.
+  const unicaMateria = (fila: FilaAlumno) => {
+    const delTema = fila.temaMasFlojoMateria
+    if (fila.materias.length === 1 && (!delTema || claveDeMateria(delTema) === claveDeMateria(fila.materias[0].nombre))) return fila.materias[0].id
+    return fila.temaMasFlojoMateriaId ?? null
+  }
   const laMateria = (fila: FilaAlumno) => (fila.temaMasFlojoMateria ? { materia: fila.temaMasFlojoMateria } : {})
   const conActividad = filas.filter((fila) => fila.userId && fila.ultimaVez)
 

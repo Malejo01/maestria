@@ -22,6 +22,7 @@ import {
   temaMasFlojoDe,
   temasDeMateria,
   conMateriaSiHaceFalta,
+  hayVariasMaterias,
   intentoDesdeFila,
   temasDeIntentos,
   contarLugares,
@@ -847,6 +848,14 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
   const temasDelAlumno = conMateriaSiHaceFalta(temas.get(userId) ?? [], nombresDeMaterias)
   // EQD1.3: con más de una materia, «en qué mejoró» también es de una.
   const variasMaterias = temasDelAlumno.some((t) => t.materia)
+  const escritas = [...nombresDeMaterias]
+  /** La misma materia escrita distinto es una: se usa la primera grafía. */
+  const comoSeEscribe = (nombre: string | null): string | null => {
+    if (!nombre) return null
+    const ya = escritas.find((otra) => !hayVariasMaterias([otra, nombre]))
+    if (!ya) escritas.push(nombre)
+    return ya ?? nombre
+  }
 
   return {
     userId,
@@ -862,7 +871,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     poblaciones,
     temaQueMejoro:
       temaQueMasMejoro(
-        respuestasDePractica.map((f) => ({ tema: TEMA_CON_MATERIA(String(f.topic_name), variasMaterias ? (f.materia_del_grupo as string | null) : null), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
+        respuestasDePractica.map((f) => ({ tema: TEMA_CON_MATERIA(String(f.topic_name), variasMaterias ? comoSeEscribe(f.materia_del_grupo as string | null) : null), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
       )?.tema ?? null,
     grupoParaMarcar: membresias[0]?.grupoId ?? null,
     grupos: membresias.map((m) => m.grupoId),

@@ -198,7 +198,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   if (!ficha || !ahora) return null
 
   // EQC9.1 · De dos materias, la que peor lleva y con sus temas (lib/tarea-para-alumno).
-  const paraArmar = materiaParaArmarle(ficha.materias.map((m) => m.id), ficha.temas)
+  const paraArmar = materiaParaArmarle(ficha.materias.map((m) => m.id), ficha.temas, (id) => ficha.materias.find((m) => m.id === id)?.nombre)
   const materiaId = paraArmar.materiaId
   // AE3: una materia sin unidades todavía no tiene programa (sólo se sabe con la ficha pedagógica leída).
   const sinPrograma = avisoDeProgramaPendiente(
