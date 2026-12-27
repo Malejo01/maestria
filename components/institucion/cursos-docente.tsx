@@ -234,6 +234,26 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
             const sugerencia = sugerencias[curso.id]
             const estadoDelLink = estadoDelLinkDelCurso(curso, ahora)
             const avisaDelLink = estadoDelLink === 'vencePronto' || estadoDelLink === 'vencido'
+            // L23-a (C427): con el link por vencer o recién vencido, «Nuevo link» sube junto a la línea del reloj.
+            const linkUrgente = !link && avisaDelLink
+            const porVencer = linkUrgente && estadoDelLink === 'vencePronto'
+            const avisoDelLinkNuevo = <p className="nota text-texto-suave">{T.docente.link.aviso}</p>
+            const alertaDelLink = errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>
+            const botonNuevo = (
+              <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} data-nuevo-link disabled={ocupados.has(curso.id)} onClick={() => void renovar(curso)}>
+                {ocupados.has(curso.id) ? T.docente.link.generando : T.docente.link.nuevo}
+              </Boton>
+            )
+            const lineaDelLink = (
+              <p className={cn('cuerpo-s flex items-start gap-2', avisaDelLink ? 'text-texto' : 'text-texto-suave')} data-link-del-curso={estadoDelLink}>
+                {avisaDelLink && <Clock aria-hidden="true" data-icono-link className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
+                <span>
+                  {curso.linkVigente && curso.venceEl
+                    ? T.docente.link[estadoDelLink === 'vencePronto' ? 'porVencer' : 'vigente'](fechaLargaAR(curso.venceEl))
+                    : T.docente.link.vencido}
+                </span>
+              </p>
+            )
             return (
               <li key={curso.id} className={cn('space-y-3 rounded-lg border p-4', reciente ? 'border-accion-tenue-borde bg-accion-tenue' : 'border-borde bg-superficie-tarjeta')} data-curso={curso.id} data-curso-nuevo={reciente ? '' : undefined}>
                 <div className="min-w-0">
@@ -241,7 +261,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                   <p className="nota break-words text-texto-suave">{curso.programa}</p>
                 </div>
                 {link ? (
-                  <div className="space-y-2">
+                  <div key="link-nuevo" className="space-y-2">
                     <p className="cuerpo-s text-texto">{T.docente.link.listo}</p>
                     <input ref={reciente ? campoDelLink : undefined} readOnly value={link.url} aria-label={T.docente.link.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full min-w-0 rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
                     <p className="nota text-texto-suave">{T.docente.link.vigente(link.vence)}</p>
@@ -249,17 +269,18 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                       {copiado === curso.id ? T.docente.link.copiado : T.docente.link.copiar}
                     </Boton>
                   </div>
+                ) : linkUrgente ? (
+                  // Las `key`: sin ellas React reusa el botón enfocado como «Copiar link» y el foco no llega al campo.
+                  <div key="link-urgente" className="space-y-2">
+                    {lineaDelLink}
+                    {porVencer && avisoDelLinkNuevo}
+                    {alertaDelLink}
+                    {botonNuevo}
+                  </div>
                 ) : (
-                  <p className={cn('cuerpo-s flex items-start gap-2', avisaDelLink ? 'text-texto' : 'text-texto-suave')} data-link-del-curso={estadoDelLink}>
-                    {avisaDelLink && <Clock aria-hidden="true" data-icono-link className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
-                    <span>
-                      {curso.linkVigente && curso.venceEl
-                        ? T.docente.link[estadoDelLink === 'vencePronto' ? 'porVencer' : 'vigente'](fechaLargaAR(curso.venceEl))
-                        : T.docente.link.vencido}
-                    </span>
-                  </p>
+                  lineaDelLink
                 )}
-                <p className="nota text-texto-suave">{T.docente.link.aviso}</p>
+                {!porVencer && avisoDelLinkNuevo}
                 {sugerencia && (
                   <p className={cn('nota flex items-start gap-2', sugerencia.estado === 'vencida' ? 'text-texto' : 'text-texto-suave')} data-sugerencia-del-curso={sugerencia.estado}>
                     {sugerencia.estado === 'vencida' && <Clock aria-hidden="true" data-icono-vencida className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
@@ -270,7 +291,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                     </span>
                   </p>
                 )}
-                {errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>}
+                {!linkUrgente && alertaDelLink}
                 {errorDeArmar === curso.id && <p role="alert" className="cuerpo-s text-flojo">{BANCO_EN_ARMAR.curso.error}</p>}
                 <div className="flex flex-wrap gap-2">
                   {programasParaArmar.includes(curso.programaId) && (
@@ -286,9 +307,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                       <Link href={`/teacher/institucion/seguimiento?curso=${curso.id}#sugerir`} aria-label={T.docente.sugerencia.deNuevoDe(curso.nombre)}>{T.docente.sugerencia.deNuevo}</Link>
                     </Boton>
                   )}
-                  <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} data-nuevo-link disabled={ocupados.has(curso.id)} onClick={() => void renovar(curso)}>
-                    {ocupados.has(curso.id) ? T.docente.link.generando : T.docente.link.nuevo}
-                  </Boton>
+                  {!linkUrgente && botonNuevo}
                   <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} onClick={() => setACerrar(curso)}>{T.docente.cerrar.boton}</Boton>
                 </div>
               </li>

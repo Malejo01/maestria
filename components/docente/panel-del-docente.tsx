@@ -80,10 +80,16 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
   const avisos = [detalleDelLink, detalleDeLaSugerencia].filter((aviso) => aviso !== null)
   const lineas = avisos.length > 0 ? avisos : [enHoy.detalle]
   const hayUrgente = Boolean(link) || sugerenciasVencidas.length > 0
+  // L23-a (C427) · Si lo urgente es de un solo curso, el acceso va a su seguimiento, que muestra el link y la sugerencia.
+  const cursosUrgentes = [...new Set([...linksPorVencer, ...sugerenciasVencidas].map((c) => c.cursoId))]
+  const destino =
+    cursosUrgentes.length === 1
+      ? `/teacher/institucion/seguimiento?curso=${cursosUrgentes[0]}${link ? '' : '#sugerir'}`
+      : '/teacher/institucion/cursos'
   // CR2 · Con una vencida (o un link por vencer o recién vencido, L21-b) el acceso se marca (borde y fondo de «flojo», ícono y texto fuerte); sin ella es el discreto de siempre.
   const accesoACursos = (
     <Link
-      href={!link && sugerenciasVencidas.length === 1 ? `/teacher/institucion/seguimiento?curso=${sugerenciasVencidas[0].cursoId}#sugerir` : '/teacher/institucion/cursos'}
+      href={destino}
       data-acceso-cursos-del-instituto
       data-con-urgente={hayUrgente ? '' : undefined}
       className={cn(

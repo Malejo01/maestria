@@ -651,6 +651,17 @@ describe('L22-d (C424) · el seguimiento dice si el link del curso no sirve', ()
     expect(botonNuevo()).toBeTruthy()
   })
 
+  it('L23-a (C427) · por vencer: avisa que el link nuevo deja de servir al anterior, antes del botón', () => {
+    render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado: 'vencePronto', venceEl }} />)
+    expect(screen.getByText(LINK.aviso).compareDocumentPosition(botonNuevo()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it.each(['vencido', 'vencidoViejo'] as const)('L23-a (C427) · %s: sin el aviso, el anterior ya no sirve', (estado) => {
+    render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado, venceEl }} />)
+    expect(botonNuevo()).toBeTruthy()
+    expect(screen.queryByText(LINK.aviso)).toBeNull()
+  })
+
   it('vigente o sin el dato: nada', () => {
     const { container, rerender } = render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado: 'vigente', venceEl }} />)
     expect(linea(container)).toBeNull()

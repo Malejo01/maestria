@@ -47,10 +47,10 @@ describe('L21-b · el acceso avisa que el link de un curso vence', () => {
   const pronto = { cursoId: 4, curso: 'Análisis I', estado: 'vencePronto' as const, venceEl: '2026-12-30T15:00:00.000Z' }
   const vencido = { cursoId: 5, curso: 'Álgebra', estado: 'vencido' as const, venceEl: '2026-12-25T15:00:00.000Z' }
 
-  it('por vencer: marcado, nombra el curso y la fecha, y va a la lista', () => {
+  it('por vencer: marcado, nombra el curso y la fecha, y va a su seguimiento', () => {
     render(<PanelDelDocente cursosDelInstituto linksPorVencer={[pronto]} />)
     const a = acceso()!
-    expect(a.getAttribute('href')).toBe('/teacher/institucion/cursos')
+    expect(a.getAttribute('href')).toBe('/teacher/institucion/seguimiento?curso=4')
     expect(screen.getByText('El link de Análisis I vence el 30 de diciembre.').className).not.toContain('text-texto-suave')
     expect(a.querySelector('[data-icono-urgente]')).toBeTruthy()
     expect(a.className).toContain('bg-flojo-fondo')
@@ -77,6 +77,14 @@ describe('L21-b · el acceso avisa que el link de un curso vence', () => {
     render(<PanelDelDocente cursosDelInstituto linksPorVencer={[pronto]} sugerenciasVencidas={[{ cursoId: 4, curso: 'A' }, { cursoId: 5, curso: 'B' }]} />)
     expect(screen.getByText('El link de Análisis I vence el 30 de diciembre.')).toBeTruthy()
     expect(screen.getByText('Venció la sugerencia de temas de 2 cursos.')).toBeTruthy()
+  })
+  it('L23-a (C427) · el link y la sugerencia del mismo curso: a su seguimiento', () => {
+    render(<PanelDelDocente cursosDelInstituto linksPorVencer={[pronto]} sugerenciasVencidas={[{ cursoId: 4, curso: 'Análisis I' }]} />)
+    expect(acceso()?.getAttribute('href')).toBe('/teacher/institucion/seguimiento?curso=4')
+  })
+  it('L23-a (C427) · links de dos cursos: a la lista', () => {
+    render(<PanelDelDocente cursosDelInstituto linksPorVencer={[pronto, vencido]} />)
+    expect(acceso()?.getAttribute('href')).toBe('/teacher/institucion/cursos')
   })
   it('sin links por vencer: el acceso de siempre; sin cursosDelInstituto, nada', () => {
     render(<PanelDelDocente cursosDelInstituto linksPorVencer={[]} />)

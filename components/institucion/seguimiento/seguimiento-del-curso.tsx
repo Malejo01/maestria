@@ -239,6 +239,8 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
                 : CURSOS_INSTITUTO.docente.link.vencido}
             </span>
           </p>
+          {/* L23-a (C427): el link todavía sirve, así que antes del botón se dice que uno nuevo lo mata. */}
+          {estadoDelLink === 'vencePronto' && <p className="nota text-texto-suave">{CURSOS_INSTITUTO.docente.link.aviso}</p>}
           {errorDeLink && <p role="alert" className="cuerpo-s text-flojo">{CURSOS_INSTITUTO.docente.link.error}</p>}
           <Boton variante="secundario" aria-describedby={idCurso} data-nuevo-link disabled={generando} onClick={() => void renovarElLink()}>
             {generando ? CURSOS_INSTITUTO.docente.link.generando : CURSOS_INSTITUTO.docente.link.nuevo}
