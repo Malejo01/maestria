@@ -48,8 +48,12 @@ export function Portada({
   const [quien, setQuien] = useState(quienInicial)
   const [elegida, setElegida] = useState<MateriaDelPortal | null>(null)
   const [errorDirecto, setErrorDirecto] = useState<string | null>(null)
+  // L19-a · El error de abrir una materia sale en la fila que se tocó (la misma materia puede estar en «pedidas» y en la lista).
+  const [fallo, setFallo] = useState<{ slug: string; texto: string; enPedidas: boolean } | null>(null)
+  const [abriendo, setAbriendo] = useState<string | null>(null)
   const idSeguiCon = useId()
   const idPedidas = useId()
+  const idFalloPedida = useId()
   const [paso, setPaso] = useState<PasoDelPortal>(pasoInicial)
   const armando = useRef(false)
   const saliendo = useRef(false)
@@ -64,7 +68,19 @@ export function Portada({
     return () => window.removeEventListener('popstate', alVolver)
   }, [])
 
+  // L19-a · Volver «atrás» desde la materia puede restaurar esta página tal como quedó (bfcache): se suelta el «Abriendo…».
+  useEffect(() => {
+    const alMostrar = (e: PageTransitionEvent) => {
+      if (!e.persisted) return
+      armando.current = false
+      setAbriendo(null)
+    }
+    window.addEventListener('pageshow', alMostrar)
+    return () => window.removeEventListener('pageshow', alMostrar)
+  }, [])
+
   function cambiarPaso(nuevo: PasoDelPortal) {
+    setFallo(null)
     const q = new URLSearchParams()
     if (nuevo.carrera) q.set('carrera', nuevo.carrera)
     if (nuevo.anio) q.set('anio', nuevo.anio)
@@ -73,10 +89,16 @@ export function Portada({
     setPaso(nuevo)
   }
 
-  /** Arma la materia y va a ella. Devuelve el texto del error, o null si salió bien. */
+  /** Arma la materia y va a ella. Devuelve el texto del error, o null si salió bien (y queda «Abriendo…» hasta que cambia la pantalla). */
   async function irALaMateria(materia: MateriaDelPortal): Promise<string | null> {
     if (armando.current) return null
     armando.current = true
+    setAbriendo(materia.slug)
+    const soltar = (texto: string) => {
+      armando.current = false
+      setAbriendo(null)
+      return texto
+    }
     try {
       const r = await fetch(`/api/i/${encodeURIComponent(portal.slug)}/materias`, {
         method: 'POST',
@@ -84,24 +106,24 @@ export function Portada({
         body: JSON.stringify({ programa: materia.slug }),
       })
       const datos = (await r.json().catch(() => null)) as { id?: number; error?: string } | null
-      if (!r.ok || typeof datos?.id !== 'number') return datos?.error ?? PORTAL.errores.red
+      if (!r.ok || typeof datos?.id !== 'number') return soltar(datos?.error ?? PORTAL.errores.noSePudo)
       router.push(`/autodidacta/${datos.id}`)
       return null
     } catch (causa) {
-      return mensajeDeFalla(causa, PORTAL.errores.red, PORTAL.errores.sinRed)
-    } finally {
-      armando.current = false
+      return soltar(mensajeDeFalla(causa, PORTAL.errores.noSePudo, PORTAL.errores.sinRed))
     }
   }
 
-  async function elegir(materia: MateriaDelPortal) {
+  async function elegir(materia: MateriaDelPortal, enPedidas = false) {
+    if (armando.current) return
     setErrorDirecto(null)
+    setFallo(null)
     if (!quien) {
       setElegida(materia)
       return
     }
-    const fallo = await irALaMateria(materia)
-    if (fallo) setErrorDirecto(fallo)
+    const texto = await irALaMateria(materia)
+    if (texto) setFallo({ slug: materia.slug, texto, enPedidas })
   }
 
   async function noSoy() {
@@ -175,22 +197,36 @@ export function Portada({
             {PEDIDO_LISTO.titulo}
           </h2>
           <ul role="list" className="flex flex-col gap-2">
-            {listas.map((m) => (
-              <li key={m.slug} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-l-4 border-accion-tenue-borde border-l-accion bg-accion-tenue p-3">
-                <span className="flex min-w-0 flex-col">
-                  <span className="cuerpo-s break-words font-semibold text-texto">{m.nombre}</span>
-                  {m.unidades > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>}
-                </span>
-                <button
-                  type="button"
-                  aria-label={PEDIDO_LISTO.practicarMateria(m.nombre)}
-                  onClick={() => void elegir(m)}
-                  className="inline-flex min-h-11 shrink-0 items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover"
-                >
-                  {PEDIDO_LISTO.practicar}
-                </button>
-              </li>
-            ))}
+            {listas.map((m) => {
+              const abre = abriendo === m.slug
+              const error = fallo?.enPedidas && fallo.slug === m.slug ? fallo.texto : null
+              return (
+                <li key={m.slug} className="flex min-h-11 flex-col rounded-lg border border-l-4 border-accion-tenue-borde border-l-accion bg-accion-tenue p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="cuerpo-s break-words font-semibold text-texto">{m.nombre}</span>
+                      {m.unidades > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={abre ? `${PORTAL.portada.abriendo} ${m.nombre}` : PEDIDO_LISTO.practicarMateria(m.nombre)}
+                      aria-busy={abre || undefined}
+                      aria-describedby={error ? idFalloPedida : undefined}
+                      disabled={abriendo !== null && !abre}
+                      onClick={() => void elegir(m, true)}
+                      className="inline-flex min-h-11 shrink-0 items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover disabled:text-texto-suave"
+                    >
+                      {abre ? PORTAL.portada.abriendo : PEDIDO_LISTO.practicar}
+                    </button>
+                  </div>
+                  {error && (
+                    <p id={idFalloPedida} role="alert" className="cuerpo-s text-flojo">
+                      {error}
+                    </p>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         </section>
       )}
@@ -222,7 +258,7 @@ export function Portada({
 
       {quien?.esInvitado && empezadas.length > 0 && <GuardarAlVolver slug={portal.slug} />}
 
-      <ListaDeCarreras slug={portal.slug} carreras={portal.carreras} paso={paso} alCambiar={cambiarPaso} alElegir={(m) => void elegir(m)} />
+      <ListaDeCarreras slug={portal.slug} carreras={portal.carreras} paso={paso} alCambiar={cambiarPaso} alElegir={(m) => void elegir(m)} abriendo={abriendo} fallo={fallo?.enPedidas ? null : fallo} />
 
       <CompartirElPortal slug={portal.slug} instituto={portal.nombre} />
 

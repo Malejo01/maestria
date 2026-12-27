@@ -4094,6 +4094,8 @@ export const PORTAL = {
     seguir: 'Seguir',
     yaTengoCuenta: 'Ya tengo cuenta',
     seguiCon: 'Seguí con…',
+    /** Borrador (L19) · La materia tocada, mientras se arma y hasta que cambia la pantalla. */
+    abriendo: 'Abriendo…',
     /** COM9b · Para quien entró con cuenta: la portada no dice «no hace falta cuenta» y ofrece volver a sus materias. */
     irAMisMaterias: 'Ir a mis materias',
   },
@@ -4183,6 +4185,8 @@ export const PEDIR_MATERIA = {
     faltaAnio: 'Elegí el año.',
     faltaCarrera: 'Elegí la carrera.',
     faltaArchivo: 'Elegí el programa en PDF o Word.',
+    /** Borrador (L19) */
+    sinRed: SIN_CONEXION_L18,
     muyGrande: 'El archivo pesa más de 4 MB. Probá con uno más liviano o con otra versión del programa.',
     tipoInvalido: 'Tiene que ser un PDF o un Word (.doc o .docx).',
     emailInvalido: 'Revisá el email, o dejalo vacío.',

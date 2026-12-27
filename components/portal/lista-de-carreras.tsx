@@ -43,12 +43,18 @@ export function ListaDeCarreras({
   paso,
   alCambiar: cambiar,
   alElegir,
+  abriendo = null,
+  fallo = null,
 }: {
   slug: string
   carreras: CarreraDelPortal[]
   paso: PasoDelPortal
   alCambiar: (paso: PasoDelPortal) => void
   alElegir: (materia: MateriaDelPortal) => void
+  /** L19-a · El slug de la materia que se está abriendo: las demás quedan deshabilitadas. */
+  abriendo?: string | null
+  /** L19-a · El error de abrir una materia: sale en su fila. */
+  fallo?: { slug: string; texto: string } | null
 }) {
   const id = useId()
   const alCambiar = (p: PasoDelPortal) => {
@@ -160,14 +166,30 @@ export function ListaDeCarreras({
               {q && visibles.length === 0 && <p className="cuerpo-s text-texto-suave">{PORTAL.buscador.sinResultado(busqueda.trim())}</p>}
             </div>
             <ul role="list" className="flex flex-col gap-2">
-              {visibles.map((m) => (
-                <li key={m.slug}>
-                  <button type="button" onClick={() => alElegir(m)} className="flex min-h-11 w-full flex-col items-start rounded-md border border-borde-control bg-superficie-base px-3 py-2 text-left hover:border-texto">
-                    <span className="cuerpo-s min-w-0 max-w-full break-words font-semibold text-texto">{m.nombre}</span>
-                    <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>
-                  </button>
-                </li>
-              ))}
+              {visibles.map((m) => {
+                const abre = abriendo === m.slug
+                const error = fallo?.slug === m.slug ? fallo.texto : null
+                return (
+                  <li key={m.slug} className="flex flex-col gap-1">
+                    <button
+                      type="button"
+                      onClick={() => alElegir(m)}
+                      aria-busy={abre || undefined}
+                      aria-describedby={error ? `${id}-fallo` : undefined}
+                      disabled={abriendo !== null && !abre}
+                      className="flex min-h-11 w-full flex-col items-start rounded-md border border-borde-control bg-superficie-base px-3 py-2 text-left hover:border-texto disabled:opacity-60 disabled:hover:border-borde-control"
+                    >
+                      <span className="cuerpo-s min-w-0 max-w-full break-words font-semibold text-texto">{m.nombre}</span>
+                      <span className="nota text-texto-suave">{abre ? PORTAL.portada.abriendo : PORTAL.portada.nota(m.unidades, m.temas)}</span>
+                    </button>
+                    {error && (
+                      <p id={`${id}-fallo`} role="alert" className="cuerpo-s text-flojo">
+                        {error}
+                      </p>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </>
         )}

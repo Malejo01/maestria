@@ -6,7 +6,8 @@ import { Boton } from '@/components/sistema/boton'
 import { Campo, CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { SelectorDeArchivo } from '@/components/sistema/selector-de-archivo'
 import { ANIO_MAXIMO, esArchivoDePedido, PESO_MAXIMO_DEL_PEDIDO } from '@/lib/pedido-de-materia'
-import { PEDIR_MATERIA as T } from '@/lib/textos'
+import { mensajeDeFalla } from '@/lib/falla-de-red'
+import { PEDIR_MATERIA as T, PORTAL } from '@/lib/textos'
 
 const ACEPTA = '.pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword'
 const ANIOS = Array.from({ length: Math.min(ANIO_MAXIMO, 6) }, (_, i) => i + 1)
@@ -82,7 +83,9 @@ export function PedirMateria({
           body: JSON.stringify({ nombre: tuNombre.trim() }),
         })
         if (!r.ok) {
-          setErrores({ general: r.status === 429 ? T.errores.topeInvitado : T.errores.red })
+          // L19-a · El tope de la entrada es por IP (compartida en el wifi de un instituto): no es «ya pediste 3».
+          const datos = r.status === 429 ? ((await r.json().catch(() => null)) as { error?: string } | null) : null
+          setErrores({ general: r.status === 429 ? (datos?.error ?? PORTAL.errores.tope) : T.errores.red })
           return
         }
         setEntro(true)
@@ -101,8 +104,8 @@ export function PedirMateria({
         return
       }
       setListo(true)
-    } catch {
-      setErrores({ general: T.errores.red })
+    } catch (causa) {
+      setErrores({ general: mensajeDeFalla(causa, T.errores.red, T.errores.sinRed) })
     } finally {
       enCurso.current = false
       setEnviando(false)

@@ -35,8 +35,8 @@ describe('L18-b · armar la materia desde la portada', () => {
     expect(await screen.findByText(PORTAL.errores.sinRed)).toBeTruthy()
   })
 
-  it('un 500 sin mensaje sigue con el texto de siempre', async () => {
+  it('un 500 sin mensaje dice que no se pudo armar (L19-a, C400)', async () => {
     await tocar(async () => new Response('{}', { status: 500 }))
-    expect(await screen.findByText(PORTAL.errores.red)).toBeTruthy()
+    expect(await screen.findByText(PORTAL.errores.noSePudo)).toBeTruthy()
   })
 })
