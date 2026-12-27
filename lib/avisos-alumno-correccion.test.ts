@@ -30,7 +30,7 @@ describe('EQD2.1 · el aviso de corrección', () => {
     filas = [fila(), fila({ corta_el: null, ensayo_el: '2026-12-27T09:00:00.000Z' })]
     const avisos = await pedir()
     expect(avisos).toEqual([
-      expect.objectContaining({ tipo: 'tareaCorregida', clave: 'tareaCorregida|7|2026-12-27T09:00:00.000Z', titulo: 'Tu docente ya corrigió', detalle: 'Historia · Parcial', href: '/history?intento=7', noLeido: true }),
+      expect.objectContaining({ tipo: 'tareaCorregida', clave: 'tareaCorregida|7|2026-12-27T09:00:00.000Z', titulo: 'Tenés una corrección de tu docente', detalle: 'Historia · Parcial', href: '/history?intento=7', noLeido: true }),
     ])
   })
 
@@ -46,6 +46,24 @@ describe('EQD2.1 · el aviso de corrección', () => {
   it('lo de hace más de 14 días o sin fecha legible no avisa', async () => {
     filas = [fila({ corta_el: '2026-12-01T10:00:00.000Z' }), fila({ intento_id: 8, corta_el: 'x' })]
     expect(await pedir()).toEqual([])
+  })
+
+  it('la base ya filtra por fecha: el tope de filas no deja afuera una corrección de hoy', async () => {
+    await pedir()
+    const [llamada] = m.sql.mock.calls.filter((c) => esLaDeCorrecciones((c[0] as string[]).join('?')))
+    expect((llamada[0] as string[]).join('?')).toContain("->> 'el' > ?")
+    expect(llamada).toContain('2026-12-13T12:00:00.000Z')
+  })
+
+  it('si esta consulta falla, la campanita sigue con lo demás', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    m.sql.mockImplementation(async (t: string[]) => {
+      if (esLaDeCorrecciones(t.join('?'))) throw new Error('se cortó')
+      return []
+    })
+    expect(await pedir()).toEqual([])
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
   })
 
   it('sin la tabla de ensayos siguen avisando las cortas revisadas', async () => {

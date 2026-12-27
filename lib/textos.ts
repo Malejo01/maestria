@@ -2195,7 +2195,7 @@ export const AVISOS_ALUMNO = {
   vencePronto: (horas: number) => (horas < 1 ? 'Vence en menos de 1 h' : `Vence en ${horas} h`),
   detalleTarea: (grupo: string, tarea: string) => `${grupo} · ${tarea}`,
   /** EQD2.1 · Sin la nota. */
-  tareaCorregida: 'Tu docente ya corrigió',
+  tareaCorregida: 'Tenés una corrección de tu docente',
   diagnosticoNuevo: 'Diagnóstico nuevo',
   detalleDiagnostico: (grupo: string, n: number) => `${grupo} · ${n === 1 ? '1 cuestionario' : `${n} cuestionarios`}`,
   reporteResuelto: 'Tu reporte se resolvió',

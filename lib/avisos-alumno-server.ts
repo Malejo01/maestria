@@ -129,6 +129,10 @@ interface FilaDeCorreccion {
  * progreso. Sin la 048 (no hay ensayos para confirmar) se miran solo las cortas.
  */
 async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]> {
+  const corte = ahora.getTime() - VENTANA_DIAS * 86_400_000
+  // Como texto: la escribe siempre `toISOString()`, y una fecha rota no tira la consulta. Filtrar acá evita que el tope de filas
+  // deje afuera una corrección de hoy por otras viejas.
+  const desde = new Date(corte).toISOString()
   let filas: FilaDeCorreccion[]
   try {
     filas = (await sql`
@@ -143,7 +147,7 @@ async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlu
       LEFT JOIN correcciones_ensayo ce ON ce.quiz_answer_id = ans.id
       WHERE att.user_id = ${userId}
         AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
-        AND (ce.confirmada_el > NOW() - make_interval(days => ${VENTANA_DIAS}) OR ans.answer_payload -> 'corregidaPorDocente' IS NOT NULL)
+        AND (ce.confirmada_el > NOW() - make_interval(days => ${VENTANA_DIAS}) OR ans.answer_payload -> 'corregidaPorDocente' ->> 'el' > ${desde})
       ORDER BY att.id DESC
       LIMIT 200
     `) as FilaDeCorreccion[]
@@ -160,13 +164,12 @@ async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlu
       LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
       WHERE att.user_id = ${userId}
         AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
-        AND ans.answer_payload -> 'corregidaPorDocente' IS NOT NULL
+        AND ans.answer_payload -> 'corregidaPorDocente' ->> 'el' > ${desde}
       ORDER BY att.id DESC
       LIMIT 200
     `) as FilaDeCorreccion[]
   }
 
-  const corte = ahora.getTime() - VENTANA_DIAS * 86_400_000
   const porIntento = new Map<number, Extract<FilaDeAvisoAlumno, { tipo: 'tareaCorregida' }>>()
   for (const f of filas) {
     for (const cuando of [f.ensayo_el, f.corta_el]) {
@@ -310,7 +313,11 @@ export async function avisosDelAlumno(userId: string, { esInvitado }: { esInvita
     creacionDeLaCuenta(userId),
     conValvula(() => tareas(userId, ahora)),
     // EQD2.1: lo que le corrigió su docente.
-    conValvula(() => correcciones(userId, ahora)),
+    correcciones(userId, ahora).catch((error) => {
+      // Si falla, la campanita sigue sin este tipo.
+      if (!faltaAlgo(error)) console.error('[avisos] correcciones:', errorParaLog(error))
+      return []
+    }),
     conValvula(() => reportesResueltos(userId)),
     conValvula(() => temasSuperados(userId)),
     // X2: el repaso del día (el invitado no tiene).
