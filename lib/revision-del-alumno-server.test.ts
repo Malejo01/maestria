@@ -9,7 +9,7 @@ vi.mock('@/lib/db', () => ({
   }),
 }))
 
-import { preguntasErradasDelAlumno, repasoDeLaTarea } from './revision-del-alumno-server'
+import { nombreDelAlumno, preguntasErradasDelAlumno, repasoDeLaTarea } from './revision-del-alumno-server'
 
 beforeEach(() => {
   m.filas = []
@@ -51,5 +51,19 @@ describe('EQB36.1 · «lo que erró» no lee lo pendiente ni lo de desarrollo', 
     expect(texto).toContain('a.is_correct = false')
     expect(texto).toContain("NOT IN ('short_answer', 'essay')")
     expect(texto).toContain("a.answer_payload ->> 'tipo' IS NULL")
+  })
+})
+
+describe('L15-a · nombreDelAlumno', () => {
+  it('de otra docente (sin filas) da null, y el SQL pide a la docente en el grupo y al miembro activo', async () => {
+    expect(await nombreDelAlumno('doc-1', 'ajeno')).toBeNull()
+    const { texto, valores } = m.consultas[0]
+    expect(texto).toContain('c.teacher_id =')
+    expect(texto).toContain("m.status = 'active'")
+    expect(valores).toEqual(['doc-1', 'ajeno'])
+  })
+  it('de la docente, su nombre', async () => {
+    m.filas = [{ alumno: 'Ana' }]
+    expect(await nombreDelAlumno('doc-1', 'u')).toBe('Ana')
   })
 })

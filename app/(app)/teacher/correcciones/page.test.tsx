@@ -1,18 +1,19 @@
 import { describe, expect, it, vi } from 'vitest'
 
 /** EQB37.2 · La pantalla filtrada pide las cortas y los ensayos ya filtrados; sin filtro, todo como antes. */
-const m = vi.hoisted(() => ({ ensayos: vi.fn(async () => ({ disponible: true, ensayos: [] })), cortas: vi.fn(async () => []) }))
+const m = vi.hoisted(() => ({ nombre: vi.fn(async (): Promise<string | null> => 'Ana'), erradas: vi.fn(async () => []), ensayos: vi.fn(async () => ({ disponible: true, ensayos: [] })), cortas: vi.fn(async () => []) }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'doc' }) }))
 vi.mock('@/lib/correcciones-server', () => ({ ensayosParaCorregir: m.ensayos }))
 vi.mock('@/lib/cortas-revisadas-server', () => ({ cortasParaRevisar: m.cortas }))
 vi.mock('@/components/docente/correcciones', () => ({ Correcciones: () => <div>lista-de-largas</div> }))
 vi.mock('@/components/docente/cortas-para-revisar', () => ({ CortasParaRevisar: ({ disponible }: { disponible?: boolean }) => <div>lista-de-cortas{disponible === false && ' sin-lectura'}</div> }))
-vi.mock('@/components/docente/filtro-de-revision', () => ({ FiltroDeRevision: ({ hayAlgo }: { hayAlgo: boolean }) => <div>{hayAlgo ? 'hay-algo' : 'nada'}</div> }))
+vi.mock('@/components/docente/filtro-de-revision', () => ({ FiltroDeAlumno: ({ alumno, hayAlgo }: { alumno: string | null; hayAlgo: boolean }) => <div>{`de:${alumno}:${hayAlgo ? 'hay-algo' : 'nada'}`}</div>, FiltroDeRevision: ({ hayAlgo }: { hayAlgo: boolean }) => <div>{hayAlgo ? 'hay-algo' : 'nada'}</div> }))
 vi.mock('@/components/docente/preguntas-erradas', () => ({ PreguntasErradas: () => null }))
 vi.mock('@/components/docente/pestanas-de-tareas', () => ({ PestanasDeTareas: () => null }))
 vi.mock('@/lib/revision-del-alumno-server', () => ({
   intentosDelAlumnoEnLaTarea: async () => ({ intentos: new Set([1]), alumno: null, tarea: null }),
-  preguntasErradasDelAlumno: async () => [],
+  preguntasErradasDelAlumno: m.erradas,
+  nombreDelAlumno: m.nombre,
   repasoDeLaTarea: async () => null,
 }))
 
@@ -75,5 +76,67 @@ describe('EQB38.2 · si falla la lectura de las cortas y no hay largas', () => {
     const html = renderToStaticMarkup(await CorreccionesPage({ searchParams: Promise.resolve({ alumno: 'nadia', tarea: '77' }) }))
     expect(html).not.toContain('lista-de-cortas')
     expect(html).toContain('nada')
+  })
+})
+
+const pagina = async (searchParams: Record<string, string>) => renderToStaticMarkup(await CorreccionesPage({ searchParams: Promise.resolve(searchParams) }))
+const larga = { intentoId: 9 }
+const corta = { intentoId: 9, estado: 'mal', correcta: false, marca: null }
+
+describe('L15-a · con solo ?alumno=', () => {
+  it('filtra las consultas, dice de quién es y no busca erradas de una tarea', async () => {
+    m.erradas.mockClear()
+    m.cortas.mockResolvedValueOnce([corta] as never)
+    const html = await pagina({ alumno: 'nadia' })
+    const filtro = { alumnoId: 'nadia', asignacionId: null }
+    expect(m.ensayos).toHaveBeenLastCalledWith('doc', filtro)
+    expect(m.cortas).toHaveBeenLastCalledWith('doc', filtro)
+    expect(m.nombre).toHaveBeenLastCalledWith('doc', 'nadia')
+    expect(html).toContain('de:Ana:hay-algo')
+    // No se recorta por los intentos de una tarea.
+    expect(html).toContain('lista-de-cortas')
+    expect(m.erradas).not.toHaveBeenCalled()
+  })
+  it('un alumno de otro docente: nada, sin error y sin datos', async () => {
+    m.nombre.mockResolvedValueOnce(null)
+    const html = await pagina({ alumno: 'ajeno' })
+    expect(html).toContain('de:null:nada')
+    expect(html).not.toContain('lista-de-')
+  })
+  it('sin nombre no se muestra nada, aunque las listas trajeran algo', async () => {
+    m.nombre.mockRejectedValueOnce(new Error('caída'))
+    m.cortas.mockResolvedValueOnce([corta] as never)
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [larga] as never })
+    const html = await pagina({ alumno: 'nadia' })
+    expect(html).not.toContain('lista-de-')
+  })
+})
+
+describe('L15-c · más corto', () => {
+  it('sin largas y con cortas, ni el párrafo ni el bloque de las largas, ni anclas', async () => {
+    m.cortas.mockResolvedValueOnce([corta] as never)
+    const html = await pagina({})
+    expect(html).not.toContain(ENSAYO.correcciones.detalle)
+    expect(html).not.toContain('lista-de-largas')
+    expect(html).not.toContain('href="#')
+    expect(html).toContain('<h1')
+  })
+  it('con largas y cortas, las dos anclas y el título de las largas enfocable', async () => {
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [larga, larga, larga] as never })
+    m.cortas.mockResolvedValueOnce(Array(13).fill(corta) as never)
+    const html = await pagina({})
+    expect(html).toContain('href="#largas"')
+    expect(html).toContain('3 largas')
+    expect(html).toContain('href="#cortas"')
+    expect(html).toContain('13 cortas')
+    expect(html).toContain('id="largas"')
+    expect(html).toMatch(/<h2 id="largas-titulo" tabindex="-1"/)
+    expect(html).toContain(ENSAYO.correcciones.detalle)
+  })
+  it('solo largas: sin anclas', async () => {
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [larga] as never })
+    const html = await pagina({})
+    expect(html).toContain('lista-de-largas')
+    expect(html).not.toContain('href="#')
   })
 })

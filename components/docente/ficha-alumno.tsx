@@ -302,7 +302,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             <CompartirInforme userId={ficha.userId} nombre={ficha.nombre} />
           </div>
           {/* AK3: lo evaluado y lo practicado, arriba y a la vista, antes de los formularios. */}
-          {ficha.poblaciones && <DosTarjetas poblaciones={ficha.poblaciones} temaQueMejoro={ficha.temaQueMejoro ?? null} />}
+          {ficha.poblaciones && <DosTarjetas userId={userId} poblaciones={ficha.poblaciones} temaQueMejoro={ficha.temaQueMejoro ?? null} />}
           {sinPrograma && (
             <p className="mt-2 flex flex-wrap items-center gap-2">
               <span className="nota font-semibold text-flojo">{sinPrograma.texto}</span>
@@ -780,7 +780,7 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
 
 
 /** AK3 · Lo evaluado y lo practicado, en dos tarjetas que no se mezclan: la nota es sólo de las tareas; la práctica no lleva nota. */
-function DosTarjetas({ poblaciones, temaQueMejoro }: { poblaciones: DosPoblaciones; temaQueMejoro: string | null }) {
+function DosTarjetas({ userId, poblaciones, temaQueMejoro }: { userId: string; poblaciones: DosPoblaciones; temaQueMejoro: string | null }) {
   const { tareas, practica } = poblaciones
   return (
     <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -798,7 +798,7 @@ function DosTarjetas({ poblaciones, temaQueMejoro }: { poblaciones: DosPoblacion
               {tareas.porCorregir ? (
                 <span className="nota flex flex-wrap items-center gap-x-2">
                   {NOTA_PARCIAL.porCorregir(tareas.porCorregir)}
-                  <Link href="/teacher/correcciones" className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion underline hover:text-accion-hover">
+                  <Link href={urlDeRevisionDelAlumno(userId)} className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion underline hover:text-accion-hover">
                     {NOTA_PARCIAL.corregirlas(tareas.porCorregir)}
                   </Link>
                 </span>

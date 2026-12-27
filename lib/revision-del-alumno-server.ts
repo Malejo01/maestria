@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import type { FiltroDeRevision } from '@/lib/revision-del-alumno'
+import type { FiltroDeTarea } from '@/lib/revision-del-alumno'
 import { armarPreguntasErradas, type PreguntaErrada } from '@/lib/preguntas-erradas'
 import type { CuestionarioDeLaTarea } from '@/lib/preguntas-de-la-tarea'
 
@@ -11,7 +11,7 @@ const TOPE_DE_ERRADAS = 60
  * Solo si la tarea es de un grupo de esta docente (`c.teacher_id`); de otra, vacío. Una sola consulta, en el orden del cuestionario (índice ascendente; con varios intentos, el más nuevo primero).
  * Solo lectura.
  */
-export async function preguntasErradasDelAlumno(teacherId: string, filtro: FiltroDeRevision, cuestionario?: CuestionarioDeLaTarea | null): Promise<PreguntaErrada[]> {
+export async function preguntasErradasDelAlumno(teacherId: string, filtro: FiltroDeTarea, cuestionario?: CuestionarioDeLaTarea | null): Promise<PreguntaErrada[]> {
   const filas = (await sql`
     SELECT a.id, a.question_index, a.question_text, a.question_type, a.options, a.selected_answer, a.correct_answer, a.answer_payload, a.topic_name
     FROM quiz_answers a
@@ -57,7 +57,7 @@ type Fila = Record<string, unknown>
  */
 export async function intentosDelAlumnoEnLaTarea(
   teacherId: string,
-  filtro: FiltroDeRevision,
+  filtro: FiltroDeTarea,
 ): Promise<{ intentos: Set<number>; alumno: string | null; tarea: string | null }> {
   const filas = (await sql`
     SELECT DISTINCT ON (att.id) att.id, COALESCE(m.display_name, u.name) AS alumno, q.title
@@ -75,4 +75,21 @@ export async function intentosDelAlumnoEnLaTarea(
     alumno: filas[0] ? String(filas[0].alumno ?? '') || null : null,
     tarea: filas[0] ? String(filas[0].title ?? '') || null : null,
   }
+}
+
+/**
+ * L15-a · El nombre de un alumno, SOLO si es miembro activo de un grupo de esta docente (como las listas de correcciones, EQB39.1).
+ * De otra docente, o inexistente: `null`. Solo lectura.
+ */
+export async function nombreDelAlumno(teacherId: string, alumnoId: string): Promise<string | null> {
+  const [f] = (await sql`
+    SELECT COALESCE(m.display_name, u.name, 'Alumno') AS alumno
+    FROM classroom_members m
+    JOIN classrooms c ON c.id = m.classroom_id AND c.teacher_id = ${teacherId}
+    LEFT JOIN users u ON u.id = m.user_id
+    WHERE m.user_id = ${alumnoId} AND m.status = 'active'
+    ORDER BY m.classroom_id
+    LIMIT 1
+  `) as Fila[]
+  return f ? String(f.alumno) : null
 }
