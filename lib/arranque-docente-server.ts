@@ -1,3 +1,4 @@
+import { temasDe } from '@/lib/temas-seleccionados'
 import { sql } from '@/lib/db'
 import { estadoDelArranque, type EstadoDelArranque } from '@/lib/arranque-docente'
 import { cantidadDeDestinatarios, destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
@@ -106,13 +107,4 @@ export async function leerArranque(teacherId: string, ahora: Date = new Date()):
   }
 
   return { ...estado, ultimaTarea }
-}
-
-/** `teacher_quizzes.selected_topics` es JSONB de varias versiones: nombres sueltos u objetos con `name`. */
-export function temasDe(valor: unknown): string[] {
-  if (!Array.isArray(valor)) return []
-  return valor
-    .map((t) => (typeof t === 'string' ? t : typeof t === 'object' && t !== null ? String((t as { name?: unknown }).name ?? '') : ''))
-    .map((t) => t.trim())
-    .filter(Boolean)
 }

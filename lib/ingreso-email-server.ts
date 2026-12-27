@@ -1,3 +1,4 @@
+import { entornoDeLaBase } from '@/lib/entorno-de-la-base'
 import { randomUUID } from 'node:crypto'
 import { sql } from '@/lib/db'
 import {
@@ -23,15 +24,6 @@ import {
 
 function secreto(): string {
   return secretoDelHmac()
-}
-
-async function entornoDeLaBase(): Promise<string | null> {
-  try {
-    const rows = (await sql`SELECT environment FROM deployment_env LIMIT 1`) as { environment: string }[]
-    return rows[0]?.environment ?? null
-  } catch {
-    return null
-  }
 }
 
 export type ResultadoDelPedido = 'enviado' | 'limite' | 'omitido' | 'error' | 'no_disponible'

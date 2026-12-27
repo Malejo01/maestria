@@ -1,3 +1,4 @@
+import { temasDe } from '@/lib/temas-seleccionados'
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
@@ -315,15 +316,6 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
 }
 
 type InvitadosPorGrupo = Map<number, { id: number; nombre: string; creadaEl?: string }[]>
-
-/** `teacher_quizzes.selected_topics`: nombres sueltos u objetos con `name`, según la versión. */
-function temasDe(valor: unknown): string[] {
-  if (!Array.isArray(valor)) return []
-  return valor
-    .map((t) => (typeof t === 'string' ? t : typeof t === 'object' && t !== null ? String((t as { name?: unknown }).name ?? '') : ''))
-    .map((t) => t.trim())
-    .filter(Boolean)
-}
 
 
 /**

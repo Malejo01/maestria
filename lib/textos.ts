@@ -8663,6 +8663,9 @@ export const MOTOR_DEL_CUESTIONARIO = {
 
 /** LS503 · Textos de «Mis materias» y el armado de un cuestionario, antes escritos en el componente. Misma redacción. */
 export const MIS_MATERIAS_ARMAR = {
+  sinNivel: 'Sin nivel',
+  sinAnio: 'Sin año',
+  noEspecificado: 'No especificado',
   sinUnidades: 'Esta materia todavía no tiene unidades cargadas.',
   sinTemas: 'Sin temas.',
   temarioCompleto: 'Temario completo',
@@ -8685,6 +8688,21 @@ export const MIS_MATERIAS_ARMAR = {
 
 /** LS503 · Textos de la revisión de un cuestionario por el docente, antes escritos en el componente. Misma redacción. */
 export const REVISION_DEL_CUESTIONARIO = {
+  noSePudoGuardar: 'No se pudo guardar',
+  terminarDeEditar: 'Terminar de editar esta pregunta',
+  editarElTexto: 'Editar el texto de esta pregunta',
+  listo: 'Listo',
+  editar: 'Editar',
+  verdadero: 'Verdadero',
+  falso: 'Falso',
+  soloIrreducible: ' (sólo la fracción irreducible)',
+  enunciado: 'Enunciado',
+  opcionesMarcaLaCorrecta: 'Opciones — marcá la correcta',
+  respuestaCorrecta: 'Respuesta correcta',
+  respuestaNumerica: 'Respuesta correcta (número o fracción: 3/4)',
+  tolerancia: 'Tolerancia (opcional)',
+  respuestasAceptadas: 'Respuestas aceptadas — una por línea',
+  explicacion: 'Explicación',
   alumnos: (n: number) => contar(n, 'alumno', 'alumnos'),
   intentos: (n: number) => contar(n, 'intento', 'intentos'),
   /** EQC12.2 · Concuerda con cuántos alumnos. */
