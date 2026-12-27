@@ -14,6 +14,13 @@ export function avisarSesionVencida(): void {
   window.dispatchEvent(new Event(EVENTO_SESION_VENCIDA))
 }
 
+/** EQD5.3 · En esta pestaña hubo alguien adentro: un «sin nadie» de una ruta pública es una sesión que venció, no una visita. */
+let huboAlguien = false
+export const recordarQueHayAlguien = (hay: boolean = true): void => {
+  huboAlguien = hay
+}
+export const habiaAlguien = (): boolean => huboAlguien
+
 /** Adónde vuelve a entrar la cuenta que perdió la sesión. El invitado no tiene adónde: ver `AvisoSesionVencida`. */
 export function destinoParaVolverAEntrar(rutaActual: string): string {
   return `/sign-in?callbackUrl=${encodeURIComponent(rutaActual)}`

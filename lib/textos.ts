@@ -8319,6 +8319,10 @@ export const SESION_VENCIDA = {
   accion: 'Volver a entrar',
   cerrar: 'Cerrar',
   /** EQD4.4 · La tarea cerró mientras estaba sin sesión. */
+  /** EQD5.3 · Lo que no se pudo leer: nunca se dice «no estás en ningún grupo» ni «no tenés avisos» sin saberlo. */
+  sinGrupos: 'Tu sesión venció, así que no pudimos leer tus grupos.',
+  sinProgreso: 'Tu sesión venció, así que no pudimos leer tu progreso.',
+  sinAvisos: 'Tu sesión venció, así que no pudimos leer tus avisos.',
   tareaCerrada: (n: number) => `Tu sesión venció y ${n === 1 ? 'la tarea ya cerró' : 'las tareas ya cerraron'}. Contale a tu docente.`,
   /** EQD4.4 · Varias esperando y algunas tareas ya cerradas: no se promete mandar todas. */
   entregasMezcladas: (cerradas: number) =>

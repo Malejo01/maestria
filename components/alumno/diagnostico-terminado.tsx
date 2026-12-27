@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { AlertCircle, Check, CloudOff } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { DIAGNOSTICO_TERMINADO as T, PANTALLA_DE_RESULTADOS as PR } from '@/lib/textos'
+import { DIAGNOSTICO_TERMINADO as T, PANTALLA_DE_RESULTADOS as PR, SESION_VENCIDA } from '@/lib/textos'
 
 /**
  * AD1: la pantalla final de un DIAGNÓSTICO. No es una nota: sin puntaje, sin
@@ -13,11 +13,14 @@ import { DIAGNOSTICO_TERMINADO as T, PANTALLA_DE_RESULTADOS as PR } from '@/lib/
  */
 export function DiagnosticoTerminado({
   alVolver,
+  volverAEntrar,
   pendiente,
   enViaje = false,
   rechazo,
 }: {
   alVolver: () => void
+  /** EQD5.3 · La sesión venció y lo terminado quedó en el equipo: entrar de nuevo, acá mismo. */
+  volverAEntrar?: () => void
   /** EQD3.1 · Todavía no se mandó: se dice eso y no se agradece. */
   pendiente?: { title: string; subtitle: string }
   /** El primer envío está en viaje: no se anuncia hasta saber cómo termina. */
@@ -47,7 +50,8 @@ export function DiagnosticoTerminado({
       {rechazo && <p className="cuerpo-s text-flojo">{rechazo}</p>}
       {/* Siempre montada: cada paso se anuncia una vez. */}
       <p role="status" className="sr-only">{anuncio}</p>
-      <Boton onClick={alVolver}>{T.volver}</Boton>
+      {volverAEntrar && <Boton onClick={volverAEntrar}>{SESION_VENCIDA.accion}</Boton>}
+      <Boton variante={volverAEntrar ? 'secundario' : undefined} onClick={alVolver}>{T.volver}</Boton>
     </section>
   )
 }
