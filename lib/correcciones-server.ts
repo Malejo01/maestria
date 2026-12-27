@@ -146,6 +146,7 @@ export async function correccionYaConfirmada(teacherId: string, respuestaId: num
     WHERE ce.quiz_answer_id = ${respuestaId}
       AND ce.teacher_id = ${teacherId}
       AND ce.confirmada_el IS NOT NULL
+    LIMIT 1
   `) as Fila[]
   return f?.correccion ? { correccion: f.correccion as Correccion, nota: Number(f.score) } : null
 }

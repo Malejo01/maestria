@@ -278,7 +278,7 @@ function TarjetaDeEnsayo({
             <p>
               {T.nota}: {notaEnPantalla(quedo.correccion.nota)}
             </p>
-            <ul className="space-y-1">
+            <ul role="list" className="space-y-1">
               {quedo.correccion.criterios.map((c, i) => (
                 <li key={i} className="break-words">
                   {c.criterio}: {T.niveles[c.nivel]}
