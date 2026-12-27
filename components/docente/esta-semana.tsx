@@ -174,7 +174,8 @@ export function EstaSemana({
           <DetalleDeAlumnos filas={filasDeAlumnos} abierto={detalleAbierto} alAlternar={() => setDetalleAbierto((v) => !v)} />
         )}
 
-        <div className="flex flex-col gap-2 sm:flex-row">
+        {/* EQD3.4 · Con la letra al 200 % los textos largos de estos botones parten en renglones. */}
+        <div className="flex flex-col gap-2 sm:flex-row [&_[data-slot=button]]:max-w-full [&_[data-slot=button]]:shrink [&_[data-slot=button]]:whitespace-normal [&_[data-slot=button]]:text-center">
           {resumen.nadie && sinEntrar.length > 0 ? (
             // AR0 · Nadie entró (o, LS153, algunos no entraron): lo que sirve es el link de la invitación, no ir a Tareas.
             <Boton asChild variante="secundario">
