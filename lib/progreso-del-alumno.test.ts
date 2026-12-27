@@ -187,3 +187,31 @@ describe('EQC9.4 · el nombre de materia guardado en el intento puede no ser el 
     expect(grupoParaPracticar('Energía', [{ id: 3, subjectName: 'Biología', programaPendiente: true, units }, ...grupos], null, 'Biología')).toBeNull()
   })
 })
+
+describe('EQC15.3 · se practica en el grupo del intento', () => {
+  const units = [{ topics: [{ id: 't1', name: 'Fracciones' }] }]
+  const grupos = [{ id: 1, subjectName: 'Matemática', units }, { id: 2, subjectName: 'Matemática', units }]
+
+  it('gana el grupo del intento, no el primero que tiene el tema', () => {
+    expect(grupoParaPracticar('Fracciones', grupos, null, 'Matemática', 2)?.grupo.id).toBe(2)
+  })
+
+  it('si ese grupo ya no está, cerró, no tiene el tema o está apagado: sin grupo, no otro parecido', () => {
+    expect(grupoParaPracticar('Fracciones', grupos, null, 'Matemática', 9)).toBeNull()
+    expect(grupoParaPracticar('Fracciones', [grupos[0], { ...grupos[1], status: 'closed' }], null, 'Matemática', 2)).toBeNull()
+    expect(grupoParaPracticar('Fracciones', [grupos[0], { ...grupos[1], units: [] }], null, 'Matemática', 2)).toBeNull()
+    expect(grupoParaPracticar('Fracciones', grupos, { quedan: 2, apagados: [2] }, 'Matemática', 2)).toBeNull()
+  })
+
+  it('el grupo del intento vale aunque la materia del intento sea un nombre viejo', () => {
+    const renombrado = [grupos[0], { id: 2, subjectName: 'Mate II', units }]
+    expect(grupoParaPracticar('Fracciones', renombrado, null, 'Matemática', 2)?.grupo.id).toBe(2)
+  })
+
+  it('cada tema lleva el grupo de su intento más reciente que tuvo grupo', () => {
+    const base = (grupoId: number | null) => ({ ...intento({ errores: 4, temas: ['Fracciones'] }), materia: 'Matemática', grupoId })
+    // Llegan del más nuevo al más viejo.
+    expect(progresoPorTema([base(null), base(2), base(1)])[0].grupoId).toBe(2)
+    expect(progresoPorTema([base(null)])[0].grupoId).toBeUndefined()
+  })
+})
