@@ -143,7 +143,7 @@ const H1_ALTERNATIVOS: Record<string, { n: number; motivo: string }> = {
   'app/(focus)/teacher/tareas/[id]/imprimir-una/page.tsx': { n: 2, motivo: 'Una hoja u otra (tarea impresa o examen), nunca las dos.' },
   'app/(app)/aulas/page.tsx': { n: 2, motivo: 'La pantalla; EQC15.4 · y la capa «Tenés un cuestionario empezado», modal sobre la página inerte, al tocar otra práctica.' },
   'app/(app)/autodidacta/page.tsx': { n: 2, motivo: 'La pantalla; EQC15.4 · y la capa «Tenés un cuestionario empezado», modal sobre la página inerte, al tocar otra práctica (desde «Repasar hoy»).' },
-  'app/(app)/history/page.tsx': { n: 4, motivo: 'Uno por estado: el invitado (en la página), el alumno con cuenta y el aviso sin sesión (en el historial); EQC15.4 · y la capa «Tenés un cuestionario empezado», modal sobre la página inerte, al tocar otra práctica.' },
+  'app/(app)/history/page.tsx': { n: 5, motivo: 'Uno por estado: el invitado (en la página), el alumno con cuenta, y en `sin-sesion.tsx` el aviso sin sesión y (EQD3.1) el de sin conexión; EQC15.4 · y la capa «Tenés un cuestionario empezado», modal sobre la página inerte, al tocar otra práctica.' },
   'app/(app)/teacher/alumnos/invitacion/[id]/page.tsx': { n: 2, motivo: 'Invitación usada o vigente (el revisor de la tarea se carga aparte desde LS427).' },
   'app/(app)/teacher/diagnosticos/cargar/[quizId]/page.tsx': { n: 3, motivo: 'La hoja o la pantalla de carga, o el «no encontrado».' },
   'app/(entrada)/avisos-mail/baja/page.tsx': { n: 3, motivo: 'Link vencido, sin avisos o el resultado de la baja: uno por estado.' },

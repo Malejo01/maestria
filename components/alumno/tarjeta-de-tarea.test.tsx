@@ -138,7 +138,7 @@ describe('EQB36.1 · la tarjeta de una tarea sin nada calificado', () => {
         <TarjetaDeTarea assignment={{ ...tarea(3), attemptsUsed: 1, sinCalificar: true }} materia="Matemática" docente="Irina" principal abriendo={false} alEmpezar={() => {}} />
       </ul>,
     )
-    expect(container.textContent).toContain('Espera que tu docente la corrija')
+    expect(container.textContent).toContain('Falta que la corrija tu docente')
     expect(container.textContent).not.toMatch(/nota|de 10/)
   })
 })

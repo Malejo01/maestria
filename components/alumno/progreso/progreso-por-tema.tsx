@@ -64,7 +64,7 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
     }
   }, [intento, invitado])
 
-  if (error) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={() => { setError(null); setIntento((n) => n + 1) }} />
+  if (error) return <CargaFallida delAlumno que={T.queCargamos} detalle={error} onReintentar={() => { setError(null); setIntento((n) => n + 1) }} />
   if (!temas) {
     return (
       <div role="status" className="flex items-center gap-2 py-8 text-texto-suave">

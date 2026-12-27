@@ -37,7 +37,7 @@ export function TipsDelAlumno() {
   }
 
   if (error) {
-    return <CargaFallida que={MI_PROGRESO.tips.queCargamos} detalle={error} onReintentar={() => window.location.reload()} />
+    return <CargaFallida delAlumno que={MI_PROGRESO.tips.queCargamos} detalle={error} onReintentar={() => window.location.reload()} />
   }
 
   return <TipsChest tips={tips} />

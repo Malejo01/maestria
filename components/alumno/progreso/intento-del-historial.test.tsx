@@ -64,14 +64,14 @@ describe('EQB36.1 · una tarea sin nada calificado', () => {
 
   it('no muestra nota, «0/3» ni aprobado: dice que espera a la docente', () => {
     const { container } = dibujar(pendiente)
-    expect(container.textContent).toContain('Espera que tu docente la corrija')
+    expect(container.textContent).toContain('Falta que la corrija tu docente')
     expect(container.textContent).not.toMatch(/0\/3|de 10|Aprobado|Desaprobado|Para repasar|Se aprueba con/)
   })
 
   it('con algo calificado sigue la nota', () => {
     const { container } = dibujar({ ...pendiente, incorrect_answers: 1 })
     expect(container.textContent).toContain('0/1 calificada')
-    expect(container.textContent).not.toContain('Espera que tu docente')
+    expect(container.textContent).not.toContain('Falta que la corrija')
   })
 })
 

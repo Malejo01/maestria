@@ -2271,7 +2271,7 @@ export const ERRORES_QUE_SE_REPITEN = {
   practicarDetalle: 'Elegí sobre qué querés que sean las preguntas.',
   verTodos: 'Ver todos',
   ver: 'Ver',
-  dialogoDetalle: 'Seleccioná un tema para tomar un micro-entrenamiento o practicá todos los contenidos a la vez.',
+  dialogoDetalle: 'Elegí un tema para practicar un ratito.',
   practicarLosTemas: (n: number) => `Practicar todos los temas de esta materia (${n})`,
   practicarTodo: 'Practicar todo',
   sinMotivo: 'Necesita refuerzo conceptual',
@@ -2859,6 +2859,8 @@ export const DIAGNOSTICO_TERMINADO = {
   volver: 'Volver a mis tareas',
   /** AO2: el resultado llega cuando el docente cierra el diagnóstico. */
   cuandoCierre: 'Cuando tu profe lo cierre, vas a ver cómo te fue.',
+  /** EQD3.1 · Solo se anuncia si antes faltaba mandarlo. */
+  entregada: 'Tu tarea quedó entregada.',
 } as const
 
 /** AO2 · Lo que el alumno ve de su diagnóstico una vez cerrado: sin nota, sin porcentaje. */
@@ -2885,6 +2887,18 @@ export const MIS_TAREAS_ALUMNO = {
   /** EQC2.2 · Se tocó antes de que la página respondiera (celular lento). */
   toqueRecibido: 'Ya lo tenemos. Se abre apenas termine de cargar la página.',
   titulo: 'Mis tareas',
+  /** EQD3.3 · Las tareas cerradas, plegadas cuando son muchas, y lo que hay adentro para ver. */
+  verCerradas: (n: number) => (n === 1 ? 'Ver la cerrada' : `Ver las ${n} cerradas`),
+  cerradasConResultado: 'Adentro podés ver cómo te fue.',
+  cerradasConCorreccion: (n: number) => (n === 1 ? '1 con una corrección nueva' : `${n} con correcciones nuevas`),
+  /** EQD3.1 · La tarea lleva más de 6 segundos abriéndose. */
+  abriendoLento: 'Abriendo tu tarea… con poca señal puede tardar.',
+  /** EQD3.1 · Lo mismo, cuando lo que falta es volver a entrar. */
+  entregaSinSesion: (n: number) =>
+    n === 1 ? 'Tu entrega está guardada en este equipo. Volvé a entrar y la mandamos.' : `Tus ${n} entregas están guardadas en este equipo. Volvé a entrar y las mandamos.`,
+  /** EQD3.1 · No se pudo cargar la lista y hay tareas terminadas sin mandar. */
+  entregaGuardada: (n: number) =>
+    n === 1 ? 'Tu entrega está guardada en este equipo. La mandamos en cuanto se pueda.' : `Tus ${n} entregas están guardadas en este equipo. Las mandamos en cuanto se pueda.`,
   cargando: 'Buscando tus tareas…',
   /** LS481 · Lo que se anuncia (una vez, sin robar el foco) cuando llegan tareas mientras la pantalla está abierta. */
   tareasNuevas: (n: number) => (n === 1 ? 'Te llegó una tarea nueva.' : `Te llegaron ${n} tareas nuevas.`),
@@ -3032,7 +3046,7 @@ export const RESULTADOS = {
 
 export const MI_PROGRESO = {
   /** EQB34.2 · Las mismas palabras que el resultado (`PANTALLA_DE_RESULTADOS`), para una sola respuesta. */
-  esperaATuDocente: 'Espera que tu docente la corrija',
+  esperaATuDocente: 'Falta que la corrija tu docente',
   quedoSinCalificar: 'Quedó sin calificar',
   /** EQB35.2 · La fila de una tarea con cortas pendientes: los aciertos son solo sobre las calificadas. */
   sobreCalificadas: (aciertos: number, calificadas: number) => `${aciertos}/${calificadas} ${calificadas === 1 ? 'calificada' : 'calificadas'}`,
@@ -3040,12 +3054,12 @@ export const MI_PROGRESO = {
   /** BO3 · La docente revisó esta respuesta corta y cambió (o confirmó) lo que dijo la IA. */
   revisadaPorTuProfe: 'Revisada por tu profe',
   revisadaValoracion: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial' },
-  detalle: 'Lo que hiciste, los temas que te conviene reforzar y tus tips.',
+  detalle: 'Lo que hiciste, qué repasar y consejos.',
   pestanas: {
     historial: 'Lo que hice',
     /** LS15 · No se llama como el estado «A reforzar» de «Por tema» (otra regla). Esta pestaña lista los errores que detectó la IA y siguen sin superarse. */
     reforzar: (n: number) => (n > 0 ? `Errores que se repiten (${n})` : 'Errores que se repiten'),
-    tips: 'Mis tips',
+    tips: 'Mis consejos',
     temas: 'Por tema',
     /** BX5 · El temario de cada materia de «Me preparo solo». */
     materias: 'Mis materias',
@@ -3146,17 +3160,17 @@ export const MI_PROGRESO = {
   mostrando: (n: number, total: number) => `Mostrando ${n} de ${total}`,
   intentos: (n: number) => (n === 1 ? '1 intento' : `${n} intentos`),
   tips: {
-    cargando: 'Buscando tus tips…',
-    queCargamos: 'tus tips',
+    cargando: 'Buscando tus consejos…',
+    queCargamos: 'tus consejos',
     vacio: {
-      titulo: 'Todavía no tenés tips',
+      titulo: 'Todavía no tenés consejos',
       detalle: 'Cuando te equivoques y pidas que te lo expliquen, MaestrIA guarda acá la idea clave para que la repases antes de rendir.',
       practicar: 'Ir a practicar',
     },
-    resumenTitulo: 'Mis tips',
+    resumenTitulo: 'Mis consejos',
     verTodos: 'Ver todos',
     /** LS93 · Las dos caras de cada tarjeta (se tocan para darla vuelta) y la materia cuando el tip no la trae. */
-    tocarParaVer: 'Tocá para ver el tip',
+    tocarParaVer: 'Tocá para ver el consejo',
     tocarParaVolver: 'Tocá para volver',
     materiaGeneral: 'General',
   },
@@ -7430,6 +7444,8 @@ export const PIEZA_QUE_NO_LLEGO = {
 export const CARGA_FALLIDA = {
   titulo: (que: string) => `No pudimos cargar ${que}.`,
   detalle: 'No es que no haya nada cargado: falló la consulta. Probá de nuevo en unos instantes; si sigue igual, avisá con este detalle.',
+  /** EQD3.3 · En las pantallas del alumno, en vez de `detalle` y sin el texto del error (queda en el registro). */
+  delAlumno: 'Tus tareas siguen ahí. Probá de nuevo en un ratito.',
   /** EQB9.4 · Sin detalle técnico que mostrar: lo usa Materias (lista y Armar). Alumnos pasa `detalle={error}` y no lo usa. */
   sinDetalle: 'Tus datos están a salvo. Probá de nuevo en unos instantes.',
   reintentar: 'Reintentar',
@@ -8581,7 +8597,7 @@ export const EXPLICACION_Y_REVANCHA = {
   superasteDetalle: 'Demostraste que superaste la confusión. Este tema ya lo tenés más firme.',
   volverAlCuestionario: 'Volver al cuestionario',
   cerca: 'Estuviste muy cerca',
-  cercaDetalle: 'Guardamos este tema en tus tips, dentro de Mi progreso, para que lo repases cuando quieras.',
+  cercaDetalle: 'Guardamos este tema en tus consejos, dentro de Mi progreso, para que lo repases cuando quieras.',
 } as const
 
 /** LS496 · Elegir temas para generar un cuestionario de una materia. */
@@ -8610,6 +8626,32 @@ export const PANTALLA_DE_RESULTADOS = {
   quedaronSinCalificar: (n: number) => (n === 1 ? '1 quedó sin calificar' : `${n} quedaron sin calificar`),
   /** EQB36.1 · La tarea sin nada calificado: el encabezado, sin nota. Abajo va `MI_PROGRESO.esperaATuDocente`. */
   sinCorregir: { titulo: 'Tarea entregada', subtitulo: 'Vas a ver tu nota cuando esté corregida.' },
+  /** EQD3.1 · Terminada pero sin mandar. `detalleConNota`: la nota todavía no se ve en la pantalla. */
+  sinMandar: {
+    tarea: {
+      titulo: 'Falta mandar tu tarea',
+      detalle: 'Quedó guardada en este equipo. En cuanto se pueda la mandamos.',
+      detalleConNota: 'Quedó guardada en este equipo. En cuanto se pueda la mandamos y vas a ver tu nota.',
+      detalleSinSesion: 'Quedó guardada en este equipo. Volvé a entrar y la mandamos.',
+    },
+    practica: {
+      titulo: 'Falta mandar tu resultado',
+      detalle: 'Quedó guardado en este equipo. En cuanto se pueda lo mandamos.',
+      detalleSinSesion: 'Quedó guardado en este equipo. Volvé a entrar y lo mandamos.',
+    },
+    /** La sesión de un invitado no se recupera: no se le promete que se mande. */
+    invitado: {
+      titulo: (tarea: boolean) => (tarea ? 'Tu tarea no se mandó' : 'Tu resultado no se mandó'),
+      detalle: 'Tu sesión venció. Avisale a tu docente.',
+    },
+    /** No se pudo escribir en el equipo: solo vive mientras la pantalla siga abierta. */
+    soloAbierta: 'No cierres esta pantalla: se manda en cuanto se pueda.',
+    soloAbiertaSinSesion: 'Tu sesión venció y no se pudo guardar en este equipo. Avisale a tu docente.',
+  },
+  /** EQD3.1 · El primer envío de una tarea todavía está en viaje. */
+  mandando: { titulo: 'Mandando tu tarea…', subtitulo: 'Puede tardar unos segundos.' },
+  /** EQD3.1 · El servidor no la aceptó; el motivo va justo abajo. */
+  noEntregada: { titulo: 'Tu tarea no se entregó', subtitulo: 'Abajo está el motivo.' },
   /** EQC1.14 · La docente sacó todas las preguntas contestadas; el aviso de abajo da el detalle. */
   tareaCambiada: { titulo: 'Este intento no quedó registrado', subtitulo: 'La tarea ahora tiene otras preguntas.' },
   correctas: 'Correctas',
@@ -8627,7 +8669,7 @@ export const PANTALLA_DE_RESULTADOS = {
   aSeguirPracticando: {
     titulo: (esPrimario: boolean) => (esPrimario ? 'A no desanimarse' : 'Seguí practicando'),
     subtitulo: (esPrimario: boolean) =>
-      esPrimario ? 'Cada error es una oportunidad para aprender. Mirá tus recomendaciones abajo.' : 'Repasá los temas fallados para mejorar tu rendimiento.',
+      esPrimario ? 'Cada error es una oportunidad para aprender. Mirá tus recomendaciones abajo.' : 'Repasá los temas que te salieron mal.',
   },
   buenTrabajo: {
     titulo: (esPrimario: boolean) => (esPrimario ? 'Muy bien hecho' : 'Buen trabajo'),
@@ -8636,7 +8678,7 @@ export const PANTALLA_DE_RESULTADOS = {
   },
   excelente: {
     titulo: (esPrimario: boolean) => (esPrimario ? 'Espectacular' : 'Excelente trabajo'),
-    subtitulo: (esPrimario: boolean) => (esPrimario ? 'Dominaste este cuestionario por completo.' : 'Rendimiento sobresaliente.'),
+    subtitulo: (esPrimario: boolean) => (esPrimario ? 'Dominaste este cuestionario por completo.' : '¡Te salió muy bien!'),
   },
   /** EQC1.2 · «Volver a intentar»: el diálogo y el aviso de que no se pudo armar. */
   elegiDeQuePracticar: 'Elegí de qué querés practicar de nuevo: teoría, ejercicios o las dos.',
@@ -8809,7 +8851,7 @@ export const ELEGIR_NIVEL_Y_MATERIA = {
   queCarreraDetalle: 'Elegí tu carrera para ver las materias de su plan de estudios.',
   queCarrera: '¿Qué carrera cursás?',
   nivelSuperior: 'Nivel Superior',
-  queNivelDetalle: 'Seleccioná el nivel educativo para comenzar.',
+  queNivelDetalle: 'Elegí en qué nivel estás.',
   queNivel: '¿Qué nivel querés trabajar?',
   volver: 'Volver',
 } as const
@@ -9429,7 +9471,7 @@ export const VENTANA_DE_EXPLICACION = {
   probaEnUnRato: PRACTICA_EXTRA.falloDetalle,
   noSeCargo: 'No se pudo cargar la explicación. Por favor intentá de nuevo.',
   probarDeNuevo: 'Probar de nuevo',
-  /** El tipo de error que queda en «Mis tips» cuando la IA no dice cuál fue. */
+  /** El tipo de error que queda en «Mis consejos» cuando la IA no dice cuál fue. */
   errorSinTipo: 'Confusión conceptual',
 } as const
 

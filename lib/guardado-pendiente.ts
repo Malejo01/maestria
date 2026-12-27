@@ -114,19 +114,37 @@ function leerCorreccion(dato: unknown): CorreccionDelServidor | null {
   return [c.nota, c.correctas, c.total, c.sinCalificar].every((n) => Number.isFinite(n)) ? (c as CorreccionDelServidor) : null
 }
 
+/** EQD3.1 · Pasado este tiempo sin respuesta se corta y cuenta como sin conexión. Si el primero igual llegó, el reintento
+ * lleva el mismo `clientAttemptId` y el servidor devuelve ese intento (índice único de la 029). */
+export const LIMITE_DEL_ENVIO_MS = 20_000
+
 export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendiente): Promise<Desenlace> {
+  // El límite cubre también la lectura del cuerpo: por eso el temporizador se limpia al final.
+  const corte = new AbortController()
+  const limite = setTimeout(() => corte.abort(), LIMITE_DEL_ENVIO_MS)
+  try {
+    return await mandar(fetchImpl, pendiente, corte.signal)
+  } finally {
+    clearTimeout(limite)
+  }
+}
+
+async function mandar(fetchImpl: typeof fetch, pendiente: Pendiente, signal: AbortSignal): Promise<Desenlace> {
   let respuesta: Response
   try {
     respuesta = await fetchImpl('/api/quiz/save-result', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(pendiente.cuerpo),
+      signal,
     })
   } catch {
     return { tipo: 'reintentar' }
   }
   if (respuesta.ok) {
     const datos = (await respuesta.json().catch(() => null)) as { quizAttemptId?: unknown; correccion?: unknown } | null
+    // Cortado a mitad de la respuesta: se pide de nuevo, para no quedarse sin la corrección.
+    if (signal.aborted) return { tipo: 'reintentar' }
     const id = Number(datos?.quizAttemptId)
     const correccion = leerCorreccion(datos?.correccion)
     return { tipo: 'guardado', ...(Number.isFinite(id) && id > 0 ? { quizAttemptId: id } : {}), ...(correccion ? { correccion } : {}) }
@@ -367,7 +385,9 @@ export class ColaDeGuardado {
     const id = pendiente.clientAttemptId
     if (this.enVuelo.has(id)) return
     this.enVuelo.add(id)
-    if (this.estados.get(id)?.tipo !== 'sin-conexion') this.cambiar(id, { tipo: 'guardando' })
+    // Un reintento no vuelve a «guardando»: lo que falta (red o volver a entrar) sigue siendo cierto hasta el desenlace.
+    const antes = this.estados.get(id)?.tipo
+    if (antes !== 'sin-conexion' && antes !== 'sesion-vencida') this.cambiar(id, { tipo: 'guardando' })
     const desenlace = await enviarPendiente(this.entorno.fetch, pendiente)
     this.enVuelo.delete(id)
 

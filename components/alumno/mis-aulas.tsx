@@ -26,7 +26,9 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { EntregasSinGuardar } from '@/components/alumno/entregas-sin-guardar'
+import { EntregaEnElEquipo } from '@/components/alumno/entrega-en-el-equipo'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
+import { ListaDeTareas } from '@/components/alumno/tareas-cerradas'
 import { aulasLlevaAMisMaterias, COOKIE_SALIDA_VISTA } from '@/lib/contexto-alumno'
 import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
@@ -63,6 +65,9 @@ function classroomToSubject(classroom: StudentClassroom): Subject {
 
 /** LS110 · Cuánto se espera al traspaso del invitado antes de rendirse y mostrar lo que haya. */
 const TOPE_DEL_TRASPASO_MS = 20_000
+
+/** EQD3.3 · Hasta acá las cerradas van en la lista; con más, se pliegan. */
+const CERRADAS_A_LA_VISTA = 5
 
 /** EQC6.3 · `id`: de quién es la lista en pantalla; llega con ella. */
 type QuienMira = { id?: string; isGuest: boolean; displayName: string }
@@ -246,6 +251,19 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     }
     document.addEventListener('visibilitychange', alVolver)
     return () => document.removeEventListener('visibilitychange', alVolver)
+  }, [load])
+
+  // EQD3.1: con la lista caída, cuando vuelve la red se pide sola (una vez por cada vuelta: la dispara el navegador).
+  useEffect(() => {
+    if (!loadError) return
+    const alVolverLaRed = () => void load()
+    window.addEventListener('online', alVolverLaRed)
+    return () => window.removeEventListener('online', alVolverLaRed)
+  }, [loadError, load])
+  // Lo que se mandó cambia la lista: la lectura que esté en viaje es de antes.
+  const releerTrasMandar = useCallback(() => {
+    olvidarLectura('/api/student/classrooms')
+    void load()
   }, [load])
 
   /**
@@ -504,6 +522,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           conPractica: T.sinTareas,
         }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
 
+  // Las que ya no se pueden hacer van al final de la lista; si son muchas, plegadas.
+  const yaCerradas = tareas.filter(({ assignment }) => assignment.state !== 'disponible' && assignment.state !== 'programada')
+  const cerradas = yaCerradas.length > CERRADAS_A_LA_VISTA ? yaCerradas : []
   // LS481 · Una tarea que llega mientras la pantalla está abierta se anuncia una vez (polite); releer con lo mismo no dice nada.
   // LS481b · Se cuentan las tareas por id dentro de cada grupo: una que llega a un grupo que ya estaba es nueva; las de un grupo
   // recién sumado (unirse, el traspaso del invitado) no se anuncian como «tareas nuevas», y una que cierra mientras llega otra
@@ -538,6 +559,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       )}
 
       {viewer?.id && <EntregasSinGuardar viewerId={viewer.id} alVaciar={enfocarElTitulo} />}
+      {viewer?.id && <EntregaEnElEquipo viewerId={viewer.id} sinLista={!isLoading && Boolean(loadError)} alMandarse={releerTrasMandar} />}
 
       {pregunta && (
         <PreguntaDelTraspaso
@@ -575,7 +597,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
       {!isLoading && loadError && (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta">
-          <CargaFallida que={T.queCargamos} detalle={loadError} onReintentar={load} />
+          <CargaFallida delAlumno que={T.queCargamos} detalle={loadError} onReintentar={load} />
         </div>
       )}
 
@@ -632,7 +654,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               }
             />
           ) : (
-            <ul role="list" className="flex flex-col gap-3">
+            <ListaDeTareas cerradas={cerradas.length} intentos={cerradas.flatMap(({ assignment }) => assignment.ultimoIntentoId ?? [])}>
               {tareas.map(({ assignment, classroom }, i) => (
                 <TarjetaDeTarea
                   key={assignment.id}
@@ -663,7 +685,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                   }
                 />
               ))}
-            </ul>
+            </ListaDeTareas>
           )}
         </section>
       )}
@@ -843,6 +865,13 @@ function IrALaTarea({ listo }: { listo: boolean }) {
     if (!tarjeta) return
     document.querySelectorAll('[data-destacada]').forEach((el) => el.removeAttribute('data-destacada'))
     tarjeta.setAttribute('data-destacada', '')
+    // EQD3.3: si está entre las cerradas, se abre el plegado y el foco va a la tarea.
+    const plegado = tarjeta.closest('details')
+    if (plegado) {
+      plegado.open = true
+      tarjeta.tabIndex = -1
+      tarjeta.focus({ preventScroll: true })
+    }
     tarjeta.scrollIntoView({ block: 'center' })
   }, [listo, tarea])
   return null
