@@ -17,6 +17,7 @@ import { BancoDelPrograma, type PropsDelBanco } from './banco-del-programa'
 import { formatearUsd } from '@/lib/gasto-ia'
 import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 // Datos ficticios.
 const preguntas = [
@@ -604,6 +605,7 @@ describe('BancoDelPrograma: menores de la revisión (L12.2)', () => {
     fireEvent.click(screen.getByRole('button', { name: T.retirar.botonDe(c5) }))
     fireEvent.click(await screen.findByRole('button', { name: T.retirar.confirmar }))
     await waitFor(() => expect(refrescar).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(screen.queryByRole('button', { name: /^Retirar \d/ })).toBeNull()
     // Las props de después de reactivarla: vuelve a estar entre las activas.
     rerender(<BancoDelPrograma {...conTipos} />)

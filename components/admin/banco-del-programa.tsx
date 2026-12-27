@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic'
 import { Boton } from '@/components/sistema/boton'
 import { CLASES_DE_CAMPO, Campo, Etiqueta } from '@/components/sistema/campo'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
-import { Cargando } from '@/components/sistema/cargando'
+import { CargandoConNombre } from '@/components/sistema/cargando'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { fechaHoraCortaAR, horaAR } from '@/lib/fecha-ar'
 import type { UltimoLote } from '@/lib/programas-compartidos-banco-server'
@@ -23,10 +23,10 @@ import {
 } from '@/lib/programas-compartidos-banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { Question } from '@/lib/types'
-import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
+import { BANCO_DEL_PROGRAMA as T, CARGANDO } from '@/lib/textos'
 
 // LS427 · La revisión de cuestionario pesa: solo se baja al abrir «Ver completa».
-const VistaDePregunta = dynamic(() => import('@/components/teacher-quiz-review').then((m) => m.VistaDePregunta), { ssr: false, loading: () => <Cargando /> })
+const VistaDePregunta = dynamic(() => import('@/components/teacher-quiz-review').then((m) => m.VistaDePregunta), { ssr: false, loading: () => <CargandoConNombre etiqueta={CARGANDO.pregunta} /> })
 
 export interface PropsDelBanco {
   /** El slug (o el id) con el que se arma la URL de la API. */

@@ -6834,6 +6834,7 @@ export const CARGANDO = {
   practica: 'Cargando tu práctica…',
   cuenta: 'Cargando tu cuenta…',
   banco: 'Cargando tu banco de preguntas…',
+  pregunta: 'Cargando la pregunta…',
   tarea: 'Cargando la tarea…',
   correcciones: 'Cargando las correcciones…',
   institucion: 'Cargando tu institución…',
