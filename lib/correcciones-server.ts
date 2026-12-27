@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { captureRouteFailure } from '@/lib/observability'
 import { aprueba } from '@/lib/answer-grading'
 import { recalcularIntentoEnTransaccion } from '@/lib/recalcular-intento-server'
 import { limpiarRubrica, rubricaValida, type CriterioDeRubrica, type Correccion } from '@/lib/ensayo'
@@ -17,6 +18,10 @@ const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 export interface EnsayoParaCorregir {
   respuestaId: number
   intentoId: number
+  /** L17-a · Para no mezclar homónimos en el aviso de nota parcial. */
+  alumnoId: string
+  /** L17-a · Cortas sin revisar de ese alumno en esa tarea: también pueden cambiar la nota. */
+  cortasEnEspera: number
   alumno: string
   grupo: string
   /** EQB3.3b · Para juntar por pregunta sin mezclar homónimos. */
@@ -73,6 +78,8 @@ function armar(f: Fila): EnsayoParaCorregir {
   return {
     respuestaId: Number(f.respuesta_id),
     intentoId: Number(f.intento_id),
+    alumnoId: String(f.user_id),
+    cortasEnEspera: 0,
     alumno: String(f.alumno),
     grupo: String(f.grupo),
     grupoId: Number(f.grupo_id),
@@ -88,9 +95,39 @@ function armar(f: Fila): EnsayoParaCorregir {
   }
 }
 
+/**
+ * L17-a · Las cortas en espera de cada (alumno, tarea) de la lista, en una sola lectura. La condición es `CONDICION_ESPERA`
+ * de `cortas-revisadas-server.ts`, escrita acá porque en la plantilla `sql` no se interpola texto; el test las cruza.
+ */
+async function conCortasEnEspera(teacherId: string, ensayos: EnsayoParaCorregir[]): Promise<EnsayoParaCorregir[]> {
+  if (ensayos.length === 0) return ensayos
+  try {
+    const filas = (await sql`
+      SELECT att.user_id, asg.id AS tarea_id, COUNT(*)::int AS n
+      FROM quiz_answers a
+      JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
+      JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
+      JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
+      WHERE a.question_type = 'short_answer'
+        AND a.answer_payload ->> 'tipo' IS NULL
+        AND a.is_correct IS NOT TRUE AND NOT COALESCE(jsonb_typeof(a.answer_payload->'corregidaPorDocente') = 'object' AND a.answer_payload->'corregidaPorDocente'->>'valoracion' IN ('bien','parcial','mal'), false)
+        AND (att.user_id, asg.id) IN (SELECT * FROM unnest(${ensayos.map((e) => e.alumnoId)}::text[], ${ensayos.map((e) => e.tareaId)}::int[]))
+      GROUP BY att.user_id, asg.id
+      LIMIT 200
+    `) as Fila[]
+    const cuantas = new Map(filas.map((f) => [`${f.user_id}|${f.tarea_id}`, Number(f.n ?? 0)]))
+    return ensayos.map((e) => ({ ...e, cortasEnEspera: cuantas.get(`${e.alumnoId}|${e.tareaId}`) ?? 0 }))
+  } catch (error) {
+    // La lista de largas no se cae por este dato: el aviso queda sin contar las cortas.
+    captureRouteFailure(error, { endpoint: 'lib/correcciones-server', operation: 'cortas-en-espera' })
+    return ensayos
+  }
+}
+
 export async function ensayosParaCorregir(teacherId: string, filtro?: FiltroDeRevision | null): Promise<{ disponible: boolean; ensayos: EnsayoParaCorregir[] }> {
   try {
-    return { disponible: true, ensayos: (await filasDeEnsayos(teacherId, undefined, filtro)).map(armar) }
+    return { disponible: true, ensayos: await conCortasEnEspera(teacherId, (await filasDeEnsayos(teacherId, undefined, filtro)).map(armar)) }
   } catch (error) {
     if (faltaLaMigracion(error)) return { disponible: false, ensayos: [] }
     throw error

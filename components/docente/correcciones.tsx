@@ -9,6 +9,7 @@ import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { useBorradorLocal } from '@/hooks/use-borrador-local'
 import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
 import { VolverALaFicha } from '@/components/docente/filtro-de-revision'
+import { useInformarPendientes, usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
 import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
@@ -345,6 +346,8 @@ export function Correcciones({
   const regionDelAviso = useRef<HTMLDivElement>(null)
   // L17-a · Las ya confirmadas: con dos confirmaciones en vuelo, la lista que ve la segunda todavía trae la primera.
   const confirmadas = useRef(new Set<number>())
+  const delAlumno = usePendientesDelAlumno()
+  useInformarPendientes('largas', ensayos.length)
   // BM2a · Al confirmar, la tarjeta desaparece: la confirmación (región siempre montada, así se anuncia) se lleva a la vista.
   useEffect(() => {
     if (aviso) regionDelAviso.current?.scrollIntoView?.({ block: 'nearest' })
@@ -404,7 +407,9 @@ export function Correcciones({
     }
     // L17-a · Del mismo alumno en la misma tarea quedan más: la nota todavía no es la final.
     confirmadas.current.add(e.respuestaId)
-    const faltan = ensayos.filter((x) => !confirmadas.current.has(x.respuestaId) && x.tareaId === e.tareaId && x.alumno === e.alumno).length
+    const largas = ensayos.filter((x) => !confirmadas.current.has(x.respuestaId) && x.tareaId === e.tareaId && x.alumnoId === e.alumnoId).length
+    // Las cortas se cuentan al cargar; con el filtro, si ya no queda ninguna en pantalla, tampoco de esta tarea.
+    const faltan = largas + (delAlumno ? Math.min(e.cortasEnEspera, delAlumno.cortas) : e.cortasEnEspera)
     if (faltan > 0) return setAviso(T.faltanDelAlumno(faltan, e.alumno))
     // La nota que quedó en el intento, con el mismo formato que las cortas («8,6 sobre 10»); sin ella (respuesta vieja), el aviso de siempre.
     setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, notaEnPantalla(nota)))
