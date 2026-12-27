@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
-import { aparece, contenido, entrarConId, sqlDeStaging } from './ayudas'
+import { abrirAjustes, aparece, contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 import { carpetaDeCapturas } from './capturas'
@@ -248,13 +248,15 @@ test('7 · sin fecha se pregunta «¿Cuándo rendís?»; con la fecha aparecen �
   const paraHoy = contenido(page).getByRole('heading', { name: AUTODIDACTA.paraHoy, exact: true })
   const agendar = contenido(page).getByRole('link', { name: AUTODIDACTA.calendario.boton })
   await expect(paraHoy).toHaveCount(0)
-  await expect(agendar).toHaveCount(0)
+  // L18-a: plegado, el link no sale por rol; se mira el bloque.
+  await expect(contenido(page).locator('[data-agendar-examen]')).toHaveCount(0)
   await enLosDosAnchos(page, 'materia-sin-fecha')
 
   await tarjeta.locator('input[type="date"]').fill(enVeinteDias)
   await tarjeta.getByRole('button', { name: AUTODIDACTA_SIN_FECHA.boton }).click()
   await expect(tarjeta.getByText(AUTODIDACTA_SIN_FECHA.listo(fechaCompletaDeDiaAR(enVeinteDias))).first()).toBeVisible({ timeout: 30_000 })
   await expect(paraHoy).toBeVisible({ timeout: 30_000 })
+  await abrirAjustes(page)
   await expect(agendar).toBeVisible()
   await enLosDosAnchos(page, 'materia-con-fecha')
 

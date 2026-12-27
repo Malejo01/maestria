@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { AUTODIDACTA } from '../lib/textos'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { abrirAjustes, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { BASE } from './base'
 
@@ -137,6 +137,7 @@ test('CO1 · sumar 3 renglones a la unidad 1 (uno repetido con otra tilde): 2 te
   test.setTimeout(180_000)
   const sql = await sqlPromesa
   await page.goto(`/autodidacta/${materia}`)
+  await abrirAjustes(page)
   const abrir = page.getByRole('button', { name: S.boton })
   await expect(abrir).toBeVisible({ timeout: 60_000 })
   await expect(abrir).toHaveAttribute('aria-expanded', 'false')
@@ -176,6 +177,7 @@ test('CO1 · sumar 3 renglones a la unidad 1 (uno repetido con otra tilde): 2 te
 test('CO1 · un encabezado abre una unidad nueva; «Editar los temas» la lista y deja quitar un tema; sumarlo de nuevo dice que ya estaba', async () => {
   test.setTimeout(180_000)
   await page.goto(`/autodidacta/${materia}`)
+  await abrirAjustes(page)
   await page.getByRole('button', { name: S.boton }).click()
   const campo = page.getByLabel(AUTODIDACTA.escribirTemas.etiqueta, { exact: true })
   await campo.fill('Unidad 3: Integrales\nIntegración por partes\nSustitución')
@@ -213,6 +215,7 @@ test('CO1 · «Una unidad nueva» con su nombre; a 1280 sin desborde y sin grave
     await p.route('**/api/generate-quiz', (ruta) => ruta.abort())
     await entrarConId(p, ALUMNO_ID)
     await p.goto(`/autodidacta/${materia}`)
+    await abrirAjustes(p)
     await p.getByRole('button', { name: S.boton }).click()
     await p.getByLabel(S.unidadLabel, { exact: true }).selectOption({ label: S.unidadNueva })
     await p.getByLabel(S.nombreLabel, { exact: true }).fill('Repaso final')
@@ -233,6 +236,7 @@ test('CO1 · una materia de un curso no muestra el botón y el servidor la recha
   test.setTimeout(120_000)
   test.skip(!materiaDeCurso, 'No hay una institución en staging para sembrar el curso')
   await page.goto(`/autodidacta/${materiaDeCurso}`)
+  await abrirAjustes(page)
   await expect(page.getByRole('button', { name: AUTODIDACTA.cambiarNombre })).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('button', { name: S.boton })).toHaveCount(0)
   const estado = await page.evaluate(async (id) => {

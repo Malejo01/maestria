@@ -28,7 +28,9 @@ const MATERIA = 'Probabilidad y Estadística'
 const TEMAS_DE_LA_UNIDAD = ['Medidas de tendencia central', 'Medidas de dispersión']
 const PREFIJO_DE_COOKIE = 'maestria_foto_'
 /** El bloque vacío es `<div … data-que-cambio=""></div>`: con esto solo coincide si el servidor lo dibujó con su título. */
-const BLOQUE_EN_EL_HTML = new RegExp(`data-que-cambio=""><p[^>]*>${P.queCambioTitulo}</p>`)
+// L18-c: según cómo salgan las respuestas, el bloque trae el título o la línea «Con tu práctica, para reforzar: …».
+const PARA_REFORZAR = P.cambioParaReforzar('').replace(/\.$/, '').trim()
+const BLOQUE_EN_EL_HTML = new RegExp(`data-que-cambio=""><p[^>]*>(${P.queCambioTitulo}</p>|${PARA_REFORZAR})`)
 
 let sql: Awaited<ReturnType<typeof sqlDeStaging>>
 let usoAntes = -1
@@ -157,7 +159,7 @@ test('P3-18: después de una práctica del banco, «Qué cambió» viene en el H
   const vuelta = await page.goto(`/autodidacta/${materiaId}`)
   expect(await vuelta!.text(), '«Qué cambió» no vino en el HTML del servidor').toMatch(BLOQUE_EN_EL_HTML)
   await esperarHidratacion(page)
-  await expect(contenido(page).locator('[data-que-cambio]').getByText(P.queCambioTitulo, { exact: true }), 'y no se va al hidratar').toBeVisible()
+  await expect(contenido(page).locator('[data-que-cambio] > p').first(), 'y no se va al hidratar').toHaveText(new RegExp(`^(${P.queCambioTitulo}$|${PARA_REFORZAR})`))
   await expect.poll(() => cookiesDeFoto(ctx), { message: 'la pantalla consume la cookie' }).toEqual([])
 })
 

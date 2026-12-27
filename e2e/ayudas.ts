@@ -367,3 +367,11 @@ export async function reabrirLaPracticaDeHoy(materiaId: number) {
       AND (r.creado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date = (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
   `
 }
+
+/** L18-a · «Ajustes y calendario» (nombre, temas y calendario) llega plegado: lo abre si hace falta. */
+export async function abrirAjustes(page: Page) {
+  const plegado = contenido(page).locator('[data-ajustes-de-la-materia]')
+  await expect(plegado).toBeVisible({ timeout: 60_000 })
+  if ((await plegado.getAttribute('open')) === null) await plegado.locator('summary').first().click()
+  await expect(plegado).toHaveAttribute('open', '')
+}

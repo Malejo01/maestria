@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { abrirAjustes, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 import { BASE } from './base'
@@ -87,6 +87,7 @@ test.afterAll(async () => {
 test('CH1 · se quita el tema basura, queda guardado para volver a ponerlo y los resultados no se borran', async () => {
   test.setTimeout(120_000)
   await page.goto(`/autodidacta/${materiaPropia}`)
+  await abrirAjustes(page)
   await page.getByRole('button', { name: AUTODIDACTA.editarTemas.boton }).click()
   await expect(page.getByText(AUTODIDACTA.editarTemas.aviso)).toBeVisible()
 
@@ -113,6 +114,7 @@ test('CH1 · se quita el tema basura, queda guardado para volver a ponerlo y los
 test('CH1 · se vuelve a poner: aparece marcado con «Quitado» y vuelve a su unidad y posición', async () => {
   test.setTimeout(120_000)
   await page.goto(`/autodidacta/${materiaPropia}`)
+  await abrirAjustes(page)
   await page.getByRole('button', { name: AUTODIDACTA.editarTemas.boton }).click()
   const casilla = page.getByRole('checkbox', { name: new RegExp(`^${BASURA}`) })
   await expect(casilla).not.toBeChecked()
@@ -129,6 +131,7 @@ test('CH1 · se vuelve a poner: aparece marcado con «Quitado» y vuelve a su un
 test('CH1 · una materia de un programa compartido no muestra el botón y el servidor la rechaza', async () => {
   test.setTimeout(120_000)
   await page.goto(`/autodidacta/${materiaCompartida}`)
+  await abrirAjustes(page)
   await expect(page.getByRole('button', { name: AUTODIDACTA.cambiarNombre })).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('button', { name: AUTODIDACTA.editarTemas.boton })).toHaveCount(0)
   const estado = await page.evaluate(async (id) => {
