@@ -76,7 +76,7 @@ const MIN_PARA_BUSCAR = 8
 export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDelCurso }: { vista: VistaDelCurso; /** L22-d (C424) · Cómo está el link del curso, calculado en el servidor. */ linkDelCurso?: { estado: EstadoDelLinkDelCurso; venceEl: string | null }; /** L13.2 (C345) · La página lo pone solo con el puente a Armar disponible para este curso. */ puedeArmar?: boolean; /** CI3 · «Sugerir temas para practicar» (la página lo arma si hay 077): va debajo de «Temas para reforzar». */ sugerir?: React.ReactNode }) {
   const [alumnos, setAlumnos] = useState(vista.alumnos)
   const [aviso, setAviso] = useState('')
-  const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
+  const [link, setLink] = useState<{ url: string; vence: string; /** L22-d: generado con «Nuevo link» del encabezado: se muestra ahí. */ delEncabezado?: boolean } | null>(null)
   const router = useRouter()
   // L22-d (C424): con un link nuevo en pantalla (desde acá o desde «Quitar») el aviso del viejo se va.
   const estadoDelLink = link ? 'vigente' : (linkDelCurso?.estado ?? 'vigente')
@@ -170,8 +170,10 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
       return setEnfocar({ destino: 'boton' })
     }
     setCopiado(false)
-    setLink({ url: `${window.location.origin}/i/${res.data.slug}/c/${res.data.token}`, vence: fechaLargaAR(res.data.venceEl) })
+    setLink({ url: `${window.location.origin}/i/${res.data.slug}/c/${res.data.token}`, vence: fechaLargaAR(res.data.venceEl), delEncabezado: true })
     setEnfocar({ destino: 'campo' })
+    // Para que al volver con «atrás» no reaparezca el aviso del link viejo; la `key` no cambia y el link nuevo queda en pantalla.
+    router.refresh()
   }
 
   async function copiar(url: string) {
@@ -204,6 +206,18 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
     />
   )
 
+  const bloqueDelLink = link && (
+    <div className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-link-nuevo>
+      <p className="cuerpo-l text-texto">{T.linkNuevo.titulo}</p>
+      <p className="cuerpo-s text-texto-suave">{T.linkNuevo.detalle}</p>
+      <input ref={campoDelLink} readOnly value={link.url} aria-label={T.linkNuevo.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
+      <p className="nota text-texto-suave">{T.linkNuevo.vence(link.vence)}</p>
+      <Boton variante="principal" onClick={() => void copiar(link.url)}>
+        {copiado ? T.linkNuevo.copiado : T.linkNuevo.copiar}
+      </Boton>
+    </div>
+  )
+
   return (
     <div className="space-y-4" data-seguimiento-del-curso={vista.cursoId}>
       <header className="space-y-1">
@@ -212,6 +226,8 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
         <p className="cuerpo-s font-semibold text-texto" data-comparten>{T.comparten(alumnos.length)}</p>
         <p className="nota text-texto-suave">{vista.coordina ? T.noEsAnonimoSiCoordina : T.noEsAnonimo}</p>
       </header>
+
+      {link?.delEncabezado && bloqueDelLink}
 
       {estadoDelLink !== 'vigente' && (
         <div className="space-y-2">
@@ -279,17 +295,7 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
 
       <div role="status" className={cn('cuerpo-s text-texto empty:sr-only', aviso && 'border-l-2 border-accion pl-3')}>{aviso}</div>
 
-      {link && (
-        <div className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-link-nuevo>
-          <p className="cuerpo-l text-texto">{T.linkNuevo.titulo}</p>
-          <p className="cuerpo-s text-texto-suave">{T.linkNuevo.detalle}</p>
-          <input ref={campoDelLink} readOnly value={link.url} aria-label={T.linkNuevo.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
-          <p className="nota text-texto-suave">{T.linkNuevo.vence(link.vence)}</p>
-          <Boton variante="principal" onClick={() => void copiar(link.url)}>
-            {copiado ? T.linkNuevo.copiado : T.linkNuevo.copiar}
-          </Boton>
-        </div>
-      )}
+      {!link?.delEncabezado && bloqueDelLink}
 
       {alumnos.length === 0 ? (
         <EstadoVacio titulo={T.sinNadie} detalle={T.sinNadieDetalle} nivel="h3" />
