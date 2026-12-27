@@ -42,6 +42,7 @@
 
 ### Verificación local (las ramas de integración no tienen CI)
 
+- **Regresión e2e sin IA de las pantallas de A** (`93e651c3e`): 134 specs y 570 tests, con 542 en verde. Sus fallas se arreglaron: una era de L17-b (la materia del plan elegida se perdía al retocar el nombre) y dos eran specs viejos. Las demás eran del entorno o intermitentes y pasaron al repetirlas, entre ellas com4d y com5, que corrieron con sus variables (15/15).
 - **Suite completa con L16** (`f56d4914`): 17673 en verde y ninguno en rojo. e2e del lado docente (`e2e/l14-l15-docente.spec.ts`): 17 de 17 a 390 y 1280, sin IA.
 - **Suite completa sobre `loop9/pre` con L14 y L15** (`a8b0a9cf`): 17668 en verde y ninguno en rojo (1495 archivos). Build en verde sobre el mismo commit.
 - **Antes, con L13 completo,** (`1b579360`, con L11, L12 y L13.1 a L13.5): 17597 tests en verde y ninguno en rojo (1492 archivos).
