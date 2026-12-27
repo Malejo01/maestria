@@ -2,19 +2,22 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Clock } from 'lucide-react'
 import { useReducedMotion } from 'framer-motion'
 import { QuitarAlumno } from '@/components/institucion/quitar-alumno'
 import { ArmarConTemas } from '@/components/institucion/seguimiento/armar-con-temas'
 import { Boton } from '@/components/sistema/boton'
 import { CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { ReforzarVisible } from '@/components/institucion/seguimiento/sugerir-al-curso'
 import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
 import { cursoPorUnidad, filtrarAlumnosDelCurso, ordenarAlumnosDelCurso, type AlumnoDelCurso, type CriterioDeOrdenDelCurso, type VistaDelCurso } from '@/lib/vista-del-curso'
-import { MIN_ALUMNOS_QUE_COMPARTEN } from '@/lib/cursos-institucion'
-import { SEGUIMIENTO_CURSO as T } from '@/lib/textos'
+import { MIN_ALUMNOS_QUE_COMPARTEN, type EstadoDelLinkDelCurso } from '@/lib/cursos-institucion'
+import { fechaLargaAR } from '@/lib/fecha-ar'
+import { pedirJson } from '@/lib/pedir-json'
+import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 /** CG7a: «Ver temas» / «Ocultar temas» con chevron; el mismo botón en la tabla y en la tarjeta. */
@@ -70,11 +73,19 @@ function TarjetaDeAlumno({ a, nombre, quitar, abierto, alAlternar, idPanel }: { 
 /** CN2: con más de 8 que comparten aparece «Buscar por nombre» (el umbral del buscador de la portada). */
 const MIN_PARA_BUSCAR = 8
 
-export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false }: { vista: VistaDelCurso; /** L13.2 (C345) · La página lo pone solo con el puente a Armar disponible para este curso. */ puedeArmar?: boolean; /** CI3 · «Sugerir temas para practicar» (la página lo arma si hay 077): va debajo de «Temas para reforzar». */ sugerir?: React.ReactNode }) {
+export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDelCurso }: { vista: VistaDelCurso; /** L22-d (C424) · Cómo está el link del curso, calculado en el servidor. */ linkDelCurso?: { estado: EstadoDelLinkDelCurso; venceEl: string | null }; /** L13.2 (C345) · La página lo pone solo con el puente a Armar disponible para este curso. */ puedeArmar?: boolean; /** CI3 · «Sugerir temas para practicar» (la página lo arma si hay 077): va debajo de «Temas para reforzar». */ sugerir?: React.ReactNode }) {
   const [alumnos, setAlumnos] = useState(vista.alumnos)
   const [aviso, setAviso] = useState('')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
   const router = useRouter()
+  // L22-d (C424): con un link nuevo en pantalla (desde acá o desde «Quitar») el aviso del viejo se va.
+  const estadoDelLink = link ? 'vigente' : (linkDelCurso?.estado ?? 'vigente')
+  const avisaDelLink = estadoDelLink === 'vencePronto' || estadoDelLink === 'vencido'
+  const [generando, setGenerando] = useState(false)
+  const [errorDeLink, setErrorDeLink] = useState(false)
+  /** Dónde queda el foco al terminar «Nuevo link» (un objeto nuevo en cada intento). */
+  const [enfocar, setEnfocar] = useState<{ destino: 'campo' | 'boton' } | null>(null)
+  const idCurso = useId()
   // CK3 (C71): «Temas para reforzar» se calcula en el servidor (el cliente no tiene los conteos por tema). Al quitar se esconde en el momento,
   // atada a la `vista` con la que se escondió: cuando `router.refresh()` trae una vista nueva, vuelve solo si la lectura nueva la trae.
   const [escondidaPara, setEscondidaPara] = useState<VistaDelCurso | null>(null)
@@ -135,6 +146,34 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false }: { vi
     }
   }, [criterio, abiertos, vista.cursoId, sinMovimiento])
 
+  useEffect(() => {
+    if (enfocar === null) return
+    const boton = document.querySelector<HTMLButtonElement>(`[data-seguimiento-del-curso="${vista.cursoId}"] [data-nuevo-link]`)
+    // El foco solo se mueve si está en ese botón o en `body` (el botón deshabilitado lo pierde): si ya está en otro control, no se toca.
+    const activo = document.activeElement
+    if (activo && activo !== document.body && activo !== boton) return
+    if (enfocar.destino === 'boton') boton?.focus()
+    else campoDelLink.current?.focus()
+  }, [enfocar, vista.cursoId])
+
+  async function renovarElLink() {
+    setGenerando(true)
+    setErrorDeLink(false)
+    const res = await pedirJson<{ token: string; slug: string; venceEl: string }>(`/api/teacher/institucion/cursos/${vista.cursoId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accion: 'renovar_link' }),
+    })
+    setGenerando(false)
+    if ('error' in res) {
+      setErrorDeLink(true)
+      return setEnfocar({ destino: 'boton' })
+    }
+    setCopiado(false)
+    setLink({ url: `${window.location.origin}/i/${res.data.slug}/c/${res.data.token}`, vence: fechaLargaAR(res.data.venceEl) })
+    setEnfocar({ destino: 'campo' })
+  }
+
   async function copiar(url: string) {
     try {
       await navigator.clipboard.writeText(url)
@@ -168,11 +207,28 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false }: { vi
   return (
     <div className="space-y-4" data-seguimiento-del-curso={vista.cursoId}>
       <header className="space-y-1">
-        <h2 className="titulo-m break-words text-texto">{vista.curso}</h2>
+        <h2 id={idCurso} className="titulo-m break-words text-texto">{vista.curso}</h2>
         <p className="cuerpo-s break-words text-texto-suave">{vista.programa}</p>
         <p className="cuerpo-s font-semibold text-texto" data-comparten>{T.comparten(alumnos.length)}</p>
         <p className="nota text-texto-suave">{vista.coordina ? T.noEsAnonimoSiCoordina : T.noEsAnonimo}</p>
       </header>
+
+      {estadoDelLink !== 'vigente' && (
+        <div className="space-y-2">
+          <p className={cn('cuerpo-s flex items-start gap-2', avisaDelLink ? 'text-texto' : 'text-texto-suave')} data-link-del-curso={estadoDelLink}>
+            {avisaDelLink && <Clock aria-hidden="true" data-icono-link className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
+            <span>
+              {estadoDelLink === 'vencePronto' && linkDelCurso?.venceEl
+                ? CURSOS_INSTITUTO.docente.link.porVencer(fechaLargaAR(linkDelCurso.venceEl))
+                : CURSOS_INSTITUTO.docente.link.vencido}
+            </span>
+          </p>
+          {errorDeLink && <p role="alert" className="cuerpo-s text-flojo">{CURSOS_INSTITUTO.docente.link.error}</p>}
+          <Boton variante="secundario" aria-describedby={idCurso} data-nuevo-link disabled={generando} onClick={() => void renovarElLink()}>
+            {generando ? CURSOS_INSTITUTO.docente.link.generando : CURSOS_INSTITUTO.docente.link.nuevo}
+          </Boton>
+        </div>
+      )}
 
       {esperandoReforzar && (
         <div aria-busy="true" style={alto > 0 ? { minHeight: alto } : undefined} data-temas-para-reforzar-pendiente />

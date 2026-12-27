@@ -8,6 +8,8 @@ vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(.
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
+import { fechaLargaAR } from '@/lib/fecha-ar'
+import { CURSOS_INSTITUTO } from '@/lib/textos'
 import type { VistaDelCurso } from '@/lib/vista-del-curso'
 import { SeguimientoDelCurso } from './seguimiento-del-curso'
 import { SugerirAlCurso } from './sugerir-al-curso'
@@ -618,5 +620,77 @@ describe('L13.4-b · solo diagnóstico y pocas que comparten', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
     expect(await screen.findByText(POCOS)).toBeTruthy()
     expect(container.querySelector('[data-temas-para-reforzar]')).toBeNull()
+  })
+})
+
+describe('L22-d (C424) · el seguimiento dice si el link del curso no sirve', () => {
+  const venceEl = '2027-01-10T15:00:00.000Z'
+  const LINK = CURSOS_INSTITUTO.docente.link
+  const linea = (c: HTMLElement) => c.querySelector('[data-link-del-curso]') as HTMLElement | null
+  const botonNuevo = () => screen.getByRole('button', { name: LINK.nuevo })
+  const renovado = { data: { token: 'tok', slug: 'isfd', venceEl: '2027-02-10T15:00:00.000Z' } }
+
+  it('por vencer: la línea con la fecha e ícono, y «Nuevo link» secundario', () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado: 'vencePronto', venceEl }} />)
+    expect(linea(container)?.textContent).toBe(LINK.porVencer(fechaLargaAR(venceEl)))
+    expect(linea(container)?.classList.contains('text-texto')).toBe(true)
+    expect(linea(container)?.querySelector('[data-icono-link]')).toBeTruthy()
+    expect(botonNuevo().getAttribute('aria-describedby')).toBe(screen.getByRole('heading', { level: 2 }).id)
+  })
+
+  it('vencido hace poco: «El link ya no sirve» con ícono; vencido hace mucho: en suave y sin ícono', () => {
+    const { container, unmount } = render(<SeguimientoDelCurso vista={vista({ alumnos: [], comparten: 0 })} linkDelCurso={{ estado: 'vencido', venceEl }} />)
+    expect(linea(container)?.textContent).toBe(LINK.vencido)
+    expect(linea(container)?.querySelector('[data-icono-link]')).toBeTruthy()
+    expect(botonNuevo()).toBeTruthy()
+    unmount()
+    const otra = render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado: 'vencidoViejo', venceEl }} />)
+    expect(linea(otra.container)?.textContent).toBe(LINK.vencido)
+    expect(linea(otra.container)?.classList.contains('text-texto-suave')).toBe(true)
+    expect(linea(otra.container)?.querySelector('[data-icono-link]')).toBeNull()
+    expect(botonNuevo()).toBeTruthy()
+  })
+
+  it('vigente o sin el dato: nada', () => {
+    const { container, rerender } = render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado: 'vigente', venceEl }} />)
+    expect(linea(container)).toBeNull()
+    expect(screen.queryByRole('button', { name: LINK.nuevo })).toBeNull()
+    rerender(<SeguimientoDelCurso vista={vista()} />)
+    expect(linea(container)).toBeNull()
+  })
+
+  it('con 200: pide renovar, muestra el link nuevo con el foco en él y la línea se va', async () => {
+    pedirJson.mockResolvedValue(renovado)
+    const { container } = render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado: 'vencido', venceEl }} />)
+    await userEvent.click(botonNuevo())
+    await waitFor(() => expect(container.querySelector('[data-link-nuevo]')).toBeTruthy())
+    expect(pedirJson).toHaveBeenCalledTimes(1)
+    expect(pedirJson.mock.calls[0][0]).toBe('/api/teacher/institucion/cursos/4')
+    expect(pedirJson.mock.calls[0][1]).toMatchObject({ method: 'PATCH', body: JSON.stringify({ accion: 'renovar_link' }) })
+    const campo = container.querySelector('[data-link-nuevo] input') as HTMLInputElement
+    expect(campo.value).toBe(`${window.location.origin}/i/isfd/c/tok`)
+    await waitFor(() => expect(document.activeElement).toBe(campo))
+    expect(linea(container)).toBeNull()
+    expect(screen.queryByRole('button', { name: LINK.nuevo })).toBeNull()
+  })
+
+  it('mientras genera: el botón deshabilitado dice que está armando el link', async () => {
+    pedirJson.mockReturnValue(new Promise(() => {}))
+    render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado: 'vencido', venceEl }} />)
+    await userEvent.click(botonNuevo())
+    expect((screen.getByRole('button', { name: LINK.generando }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('con error: alerta, sin link nuevo, la línea queda y se puede reintentar', async () => {
+    pedirJson.mockResolvedValueOnce({ error: 'x' }).mockResolvedValueOnce(renovado)
+    const { container } = render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado: 'vencido', venceEl }} />)
+    await userEvent.click(botonNuevo())
+    expect((await screen.findByRole('alert')).textContent).toBe(LINK.error)
+    expect(container.querySelector('[data-link-nuevo]')).toBeNull()
+    expect(linea(container)).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(botonNuevo()))
+    await userEvent.click(botonNuevo())
+    await waitFor(() => expect(container.querySelector('[data-link-nuevo]')).toBeTruthy())
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
