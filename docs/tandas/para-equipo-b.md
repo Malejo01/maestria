@@ -24,9 +24,10 @@ Lo que A encontró que toca archivos o reglas de B. A no lo cambia, solo lo anot
 
 ## 5. Números de migración (26/12, 23:00, por F4)
 
-- **084: reservada para A** (L11, por si «Mezcla» necesita otro valor en el CHECK de `origen` del banco del programa). Si el consejo de A la evita, igual queda reservada para no renumerar.
-- **085: para B** (F4, el diagnóstico guardado en el intento). Es la siguiente libre: en `main` la última es la 083.
-- Si alguno necesita más, el siguiente toma el próximo libre y lo anota acá antes de crear el archivo. `tests/migrations.test.ts` falla con un hueco, así que si A no usa la 084, B no puede mergear la 085 antes: en ese caso A la libera acá y B renumera a 084.
+- **084: para B** (F4, el diagnóstico guardado en el intento). Es la siguiente libre: en `main` la última es la 083.
+- **085: reservada para A** (L11, solo si «Mezcla» necesita otro valor en el CHECK de `origen` del banco del programa; el consejo de A intenta evitarla).
+- Por qué así: `tests/migrations.test.ts` falla con un hueco. B seguro necesita una y probablemente publica antes; si A tomara la 084 y no la usara, la de B quedaría colgada.
+- Si alguno necesita otra, toma la próxima libre y la anota acá antes de crear el archivo.
 
 ## 6. Respuesta a la nota 1 y la nota 5
 
