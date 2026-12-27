@@ -40,7 +40,7 @@ import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { viewerIdConocido } from '@/lib/viewer-cliente'
-import { CODIGO_TAREA_CAMBIADA, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
+import { CODIGO_TAREA_CAMBIADA, claveDePendiente, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
 import { marcarEntrega, olvidarEntrega } from '@/lib/dos-pestanas'
 import { EstadoDelGuardado } from './estado-del-guardado'
@@ -615,6 +615,19 @@ export function ResultsScreen() {
 
   // EQB39.2 · Algo corregido y algo pendiente: la nota es por ahora, sin festejo ni reto.
   const parcial = notaParcialPendiente && !sinNota && !sinCorregir
+
+  // EQD3.1 · Sin mandar no es «entregada». La nota que el equipo ya corrigió (EQC1.10: lo que se ve hasta que llega la
+  // corrección) se sigue mostrando: si el servidor da otra, se anuncia al guardar. Un diagnóstico no la muestra nunca.
+  // «Me preparo solo» guarda su avance por otro lado y conserva sus títulos.
+  const faltaMandar = !config?.autodidacta && (estadoDeGuardado?.tipo === 'sin-conexion' || estadoDeGuardado?.tipo === 'sesion-vencida')
+  const rechazada = Boolean(config?.assignmentId) && !config?.autodidacta && estadoDeGuardado?.tipo === 'error' && !tareaCambiada
+  const textoSinMandar = () => {
+    const enElEquipo = Boolean(viewerId && almacenDelNavegador()?.getItem(claveDePendiente(viewerId, clientAttemptId)))
+    const t = config?.assignmentId ? PR.sinMandar.tarea : PR.sinMandar.practica
+    const detalle = sinCorregir && !esDiagnostico && config?.assignmentId ? PR.sinMandar.tarea.detalleConNota : t.detalle
+    return { title: t.titulo, subtitle: enElEquipo ? detalle : PR.sinMandar.soloAbierta }
+  }
+  const sinMandar = faltaMandar ? textoSinMandar() : undefined
   const pendientes = results.sinCalificar
   const notaConColor = !parcial && results.passed
 
@@ -669,14 +682,18 @@ export function ResultsScreen() {
     }
   }
 
-  const emotionalInfo = getEmotionalHeader()
+  const emotionalInfo = sinMandar ? { ...sinMandar, badgeText: undefined, badgeClass: '' } : rechazada ? { title: PR.noEntregada.titulo, subtitle: PR.noEntregada.subtitulo, badgeText: undefined, badgeClass: '' } : getEmotionalHeader()
 
   if (deOtraPersona) return <PantallaDeAntes />
 
   // AD1: un diagnóstico no es una nota. El intento ya se guardó arriba; acá sólo se agradece.
   // EQC1.14: si no quedó registrado, no se agradece: sigue a la pantalla que lo dice.
   if (esDiagnostico && !tareaCambiada) {
-    return <DiagnosticoTerminado alVolver={handleGoHome} />
+    return (
+      <DiagnosticoTerminado alVolver={handleGoHome} pendiente={sinMandar}>
+        {rechazada && <EstadoDelGuardado estado={estadoDeGuardado} />}
+      </DiagnosticoTerminado>
+    )
   }
 
   // EQC14.3 · Fijas abajo quedan solo las salidas: practicar y rehacer van en el contenido, después de la nota (el pie fijo ocupaba casi
@@ -778,7 +795,7 @@ export function ResultsScreen() {
         )}
 
         {/* Score Card. EQC1.14: sin intento registrado no hay nota que mostrar. */}
-        {!tareaCambiada && (<Card className={cn(
+        {!tareaCambiada && !((sinMandar || rechazada) && sinCorregir) && (<Card className={cn(
           // BK7: la práctica sin nota es una línea («3 de 5 bien»): tarjeta más baja, sin el hueco del porcentaje.
           sinNota ? 'p-4' : 'p-6',
           'text-center border-2 overflow-hidden relative rounded-[var(--radio-xl)]',

@@ -2859,6 +2859,8 @@ export const DIAGNOSTICO_TERMINADO = {
   volver: 'Volver a mis tareas',
   /** AO2: el resultado llega cuando el docente cierra el diagnóstico. */
   cuandoCierre: 'Cuando tu profe lo cierre, vas a ver cómo te fue.',
+  /** EQD3.1 · Solo se anuncia si antes faltaba mandarlo. */
+  entregada: 'Tu tarea quedó entregada.',
 } as const
 
 /** AO2 · Lo que el alumno ve de su diagnóstico una vez cerrado: sin nota, sin porcentaje. */
@@ -8610,6 +8612,19 @@ export const PANTALLA_DE_RESULTADOS = {
   quedaronSinCalificar: (n: number) => (n === 1 ? '1 quedó sin calificar' : `${n} quedaron sin calificar`),
   /** EQB36.1 · La tarea sin nada calificado: el encabezado, sin nota. Abajo va `MI_PROGRESO.esperaATuDocente`. */
   sinCorregir: { titulo: 'Tarea entregada', subtitulo: 'Vas a ver tu nota cuando esté corregida.' },
+  /** EQD3.1 · Terminada pero sin mandar (sin señal o sin sesión). `detalleConNota`: la nota todavía no se ve en la pantalla. */
+  sinMandar: {
+    tarea: {
+      titulo: 'Falta mandar tu tarea',
+      detalle: 'Quedó guardada en este equipo. Cuando vuelva internet la mandamos.',
+      detalleConNota: 'Quedó guardada en este equipo. Cuando vuelva internet la mandamos y vas a ver tu nota.',
+    },
+    practica: { titulo: 'Falta mandar tu resultado', detalle: 'Quedó guardado en este equipo. Cuando vuelva internet lo mandamos.' },
+    /** No se pudo escribir en el equipo: solo vive mientras la pantalla siga abierta. */
+    soloAbierta: 'No cierres esta pantalla: se manda cuando vuelva internet.',
+  },
+  /** EQD3.1 · El servidor no la aceptó; el motivo va justo abajo. */
+  noEntregada: { titulo: 'Tu tarea no se entregó', subtitulo: 'Abajo está el motivo.' },
   /** EQC1.14 · La docente sacó todas las preguntas contestadas; el aviso de abajo da el detalle. */
   tareaCambiada: { titulo: 'Este intento no quedó registrado', subtitulo: 'La tarea ahora tiene otras preguntas.' },
   correctas: 'Correctas',
