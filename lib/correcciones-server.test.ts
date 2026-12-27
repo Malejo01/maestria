@@ -55,3 +55,14 @@ describe('contarParaCorregir (BM2a)', () => {
     await expect(contarParaCorregir('doc-1')).rejects.toThrow('boom')
   })
 })
+
+describe('EQD5.1 (1) · correccionYaConfirmada', () => {
+  it('solo mira correcciones confirmadas por esa docente en un grupo suyo', async () => {
+    const fuente = (await import('node:fs')).readFileSync('lib/correcciones-server.ts', 'utf8')
+    const cuerpo = fuente.slice(fuente.indexOf('export async function correccionYaConfirmada'))
+    const consulta = cuerpo.slice(0, cuerpo.indexOf('`) as'))
+    expect(consulta).toContain('c.teacher_id = ${teacherId}')
+    expect(consulta).toContain('ce.teacher_id = ${teacherId}')
+    expect(consulta).toContain('ce.confirmada_el IS NOT NULL')
+  })
+})

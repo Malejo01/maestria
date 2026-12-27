@@ -553,6 +553,13 @@ describe('leerEstaSemana (EQB27.3) · en curso, las invitaciones cuentan en su c
     expect(r.cursos?.map((c) => c.grupoId)).toEqual([7])
   })
 
+  it('EQD5.1: con las dos modalidades, las que sumó siguen siendo particulares', async () => {
+    leerModalidad.mockResolvedValue('curso')
+    const r = await leerEstaSemana('docente', 'ambos')
+    expect(r.resumen.filas.map((f) => f.soloParticular)).toEqual([true, true])
+    expect(r.cursos).toEqual([])
+  })
+
   it('particular: como antes', async () => {
     const r = await conModalidad('particular')
     expect(r.resumen.filas.map((f) => f.soloParticular)).toEqual([true, true])

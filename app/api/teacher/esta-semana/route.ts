@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerEstaSemana } from '@/lib/esta-semana-server'
+import { inicioDelDocente } from '@/lib/navegacion-del-docente-server'
 import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +19,7 @@ export async function GET() {
     return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   }
   try {
-    return NextResponse.json(await leerEstaSemana(teacher.id))
+    return NextResponse.json(await leerEstaSemana(teacher.id, await inicioDelDocente()))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/esta-semana', operation: 'GET' })
     return NextResponse.json({ error: ERRORES_API.noPudimosLeerLaSemanaProba }, { status: 500 })

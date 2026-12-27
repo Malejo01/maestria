@@ -714,6 +714,16 @@ export const CURSO_POR_LINK = {
   sinCurso: 'Primero creá tu curso: ahí te damos el link.',
 } as const
 
+/** EQD5.1 · Al recuperar lo escrito en «Revisá y aprobá», las preguntas que cambiaron mientras tanto. */
+export const BORRADOR_DE_REVISION = {
+  titulo: 'Lo que escribiste y no se puso solo',
+  cambio: 'Esta pregunta cambió mientras tanto. Lo que habías escrito:',
+  yaNoEsta: 'Esta pregunta ya no está. Lo que habías escrito:',
+  usarLoMio: 'Poner lo mío',
+  dejarLaDeAhora: 'Dejar la de ahora',
+  descartar: 'Descartar',
+} as const
+
 export const AGREGAR_ALUMNO = {
   titulo: 'Agregar alumno',
   detalle: 'Escribí su nombre y te damos el link para pasarle. Entra con su nombre, sin crear una cuenta.',
@@ -784,6 +794,13 @@ export const AGREGAR_ALUMNO = {
   boton: 'Agregar alumno',
   agregando: 'Agregando…',
   fallo: 'No pudimos agregarlo. Probá de nuevo.',
+  /** EQD5.1 · Un reintento sin respuesta, o dos personas con el mismo nombre. */
+  repetido: {
+    pregunta: (nombre: string) => `Ya hay un alumno que se llama ${nombre} en ese curso. ¿Es el mismo?`,
+    ayuda: 'Si se cortó la señal al agregarlo, es el mismo y no hace falta sumarlo de nuevo.',
+    esElMismo: 'Es el mismo',
+    esOtro: 'Es otro: sumarlo igual',
+  },
   listo: {
     titulo: (nombre: string) => `Listo. Pasale este link a ${nombre}`,
     detalle: 'Hasta que entre, lo vas a ver en el listado como "Todavía no entró".',
@@ -5742,6 +5759,9 @@ export const ENSAYO = {
     nota: 'Nota (0 a 10)',
     devolucionGeneral: 'Devolución para el alumno',
     confirmar: 'Confirmar y mostrar al alumno',
+    /** EQD5.1 · Ya estaba confirmada con otra cosa: se muestra lo que quedó. */
+    yaEstabaCorregida: 'Esta respuesta ya estaba corregida. Lo que ve el alumno es esto, no lo de arriba:',
+    sacarDeLaLista: 'Entendido, sacar de la lista',
     /** EQC13.1 · Por qué está apagado. */
     faltaParaConfirmar: { criterios: 'Para confirmar, marcá cada criterio.', nota: 'Para confirmar, escribí la nota.', todo: 'Para confirmar, marcá cada criterio y escribí la nota.' },
     /** EQB3.3 · Con otra sin corregir de la misma pregunta, confirma y abre la próxima. */

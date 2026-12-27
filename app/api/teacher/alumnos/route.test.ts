@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   crearMateriaPendiente: vi.fn(),
   insertarInvitacion: vi.fn(),
   tieneLa051: vi.fn(),
+  mismoNombreEnElCurso: vi.fn(),
   asegurarGrupoDe: vi.fn(),
   gruposAbiertosDe: vi.fn(),
   leerModalidad: vi.fn(),
@@ -21,7 +22,7 @@ vi.mock('@/lib/alumnos-docente-server', () => ({
   leerMisAlumnos: m.leerMisAlumnos,
 }))
 vi.mock('@/lib/materia-pendiente-server', () => ({ crearMateriaPendiente: m.crearMateriaPendiente }))
-vi.mock('@/lib/preparacion-server', () => ({ insertarInvitacion: m.insertarInvitacion, tieneLa051: m.tieneLa051 }))
+vi.mock('@/lib/preparacion-server', () => ({ insertarInvitacion: m.insertarInvitacion, tieneLa051: m.tieneLa051, mismoNombreEnElCurso: m.mismoNombreEnElCurso }))
 vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.asegurarGrupoDe, gruposAbiertosDe: m.gruposAbiertosDe }))
 vi.mock('@/lib/modalidad-server', () => ({ leerModalidad: m.leerModalidad }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaSumarAlumno: m.bloqueoParaSumarAlumno }))
@@ -46,6 +47,7 @@ beforeEach(() => {
   m.orden.length = 0
   m.getTeacherViewer.mockResolvedValue({ id: 'docente', email: 'docente@example.com' })
   m.tieneLa051.mockResolvedValue(true)
+  m.mismoNombreEnElCurso.mockResolvedValue({ invitaciones: [], esMiembro: false })
   m.leerMateriasDelDocente.mockResolvedValue(MATERIAS)
   m.gruposAbiertosDe.mockResolvedValue([])
   m.leerModalidad.mockResolvedValue('curso')
@@ -74,7 +76,7 @@ describe('POST /api/teacher/alumnos (AE2)', () => {
     expect(m.orden).toEqual(['cupo', 'materia', 'grupo', 'invitacion'])
     expect(m.crearMateriaPendiente).toHaveBeenCalledWith('docente', expect.objectContaining({ nombre: 'Física' }))
     expect(m.asegurarGrupoDe).toHaveBeenCalledWith('docente', 77)
-    expect(m.insertarInvitacion).toHaveBeenCalledWith(5, 'Juan Prueba', '', expect.objectContaining({ tipo: 'mesa', fecha: '2026-12-12' }))
+    expect(m.insertarInvitacion).toHaveBeenCalledWith(5, 'Juan Prueba', '', expect.objectContaining({ tipo: 'mesa', fecha: '2026-12-12' }), [])
     const cuerpo = await res.json()
     expect(cuerpo).toMatchObject({ invitacionId: 99, materiaId: 77, materiaNueva: true })
     expect(cuerpo.grupo).toMatchObject({ id: 5 })
@@ -204,7 +206,7 @@ describe('POST /api/teacher/alumnos (EQB28.1: el curso lo elige la docente)', ()
     m.gruposAbiertosDe.mockResolvedValue([A, B])
     const res = await pedir({ ...existente, grupoId: 41 })
     expect(res.status).toBe(200)
-    expect(m.insertarInvitacion).toHaveBeenCalledWith(41, 'Juan Prueba', '', expect.anything())
+    expect(m.insertarInvitacion).toHaveBeenCalledWith(41, 'Juan Prueba', '', expect.anything(), [])
     expect((await res.json()).grupo).toEqual(B)
   })
 
@@ -228,5 +230,43 @@ describe('POST /api/teacher/alumnos (EQB28.1: el curso lo elige la docente)', ()
     const res = await pedir(existente)
     expect(res.status).toBe(200)
     expect(m.asegurarGrupoDe).toHaveBeenCalledWith('docente', 10)
+  })
+})
+
+describe('EQD5.1 (2) · reintentar no duplica', () => {
+  const yaHay = { invitaciones: [41], esMiembro: false }
+
+  it('con ese nombre ya en el curso: 409 que lo pregunta, con su link, y no crea nada', async () => {
+    m.gruposAbiertosDe.mockResolvedValue([{ id: 5, nombre: 'Mate', codigo: 'ABC123' }])
+    m.mismoNombreEnElCurso.mockResolvedValue(yaHay)
+    const res = await pedir(existente)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ codigo: 'yaEsta', grupo: { id: 5, codigo: 'ABC123' }, invitacionId: 41, materiaId: 10, materiaNueva: false })
+    expect(m.mismoNombreEnElCurso).toHaveBeenCalledWith('docente', 5, 'Juan Prueba')
+    // Antes del cupo: el primer envío pudo llenar el último lugar, y el reintento no es un alumno más.
+    expect(m.orden).toEqual([])
+  })
+
+  it('con `igual`, el homónimo se suma, sabiendo cuáles ya había', async () => {
+    m.gruposAbiertosDe.mockResolvedValue([{ id: 5, nombre: 'Mate', codigo: 'ABC123' }])
+    m.mismoNombreEnElCurso.mockResolvedValue(yaHay)
+    expect((await pedir({ ...existente, igual: true })).status).toBe(200)
+    expect(m.insertarInvitacion).toHaveBeenCalledWith(5, 'Juan Prueba', '', expect.anything(), [41])
+  })
+
+  it('con la materia nueva (que se reutiliza al reintentar) se mira su curso antes de insertar', async () => {
+    m.mismoNombreEnElCurso.mockResolvedValue(yaHay)
+    const res = await pedir(nueva)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ materiaNueva: true, materiaId: 77 })
+    expect(m.insertarInvitacion).not.toHaveBeenCalled()
+  })
+
+  it('dos pedidos a la vez: el que pierde la carrera no crea y lo pregunta', async () => {
+    m.mismoNombreEnElCurso.mockResolvedValueOnce({ invitaciones: [], esMiembro: false }).mockResolvedValue(yaHay)
+    m.insertarInvitacion.mockResolvedValue(null)
+    const res = await pedir(existente)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ codigo: 'yaEsta', invitacionId: 41 })
   })
 })

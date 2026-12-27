@@ -78,7 +78,7 @@ describe('/teacher · sugerencias vencidas en «Hoy» (CR2)', () => {
 describe('/teacher · «Esta semana» desde el servidor (EQB7.1)', () => {
   it('en «Hoy» la lee y se la pasa al panel', async () => {
     const el = await Pagina({ searchParams: Promise.resolve({}) })
-    expect(m.semana).toHaveBeenCalledWith('doc-1')
+    expect(m.semana).toHaveBeenCalledWith('doc-1', null)
     expect(el.props.estaSemanaInicial).toEqual({ resumen: { total: 2 }, examenes: [] })
   })
   it('también con ?seccion=hoy', async () => {
