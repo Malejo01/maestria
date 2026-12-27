@@ -339,3 +339,14 @@ describe('EQB31.1 · en un curso, el resto de la pantalla también dice «curso�
     expect(screen.getByText('Ya hay alguien que se llama Grupo Prueba en este curso.')).toBeTruthy()
   })
 })
+
+describe('LinkDeGrupo · EQC6.5 · sin sessionStorage', () => {
+  it('si leerlo falla, la pantalla se dibuja igual', async () => {
+    const leer = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError')
+    })
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    expect(await screen.findByLabelText(GRUPO.nombre.etiqueta)).toBeTruthy()
+    leer.mockRestore()
+  })
+})

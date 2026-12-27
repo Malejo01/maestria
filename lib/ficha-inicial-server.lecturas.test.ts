@@ -73,3 +73,11 @@ describe('leerFichaInicial', () => {
     expect(r?.ficha).toBeTruthy()
   })
 })
+
+describe('EQC8.4 · el link personal es del grupo de la tarea pendiente', () => {
+  it('no del primer grupo', async () => {
+    m.ficha.mockResolvedValue({ userId: 'a1', sinCuenta: true, grupoParaMarcar: 7, tareaPendiente: { classroomId: 8 } })
+    const inicial = await leerFichaInicial(DOC, 'a1')
+    expect(inicial?.linkPersonal).toEqual({ classroomId: 8 })
+  })
+})

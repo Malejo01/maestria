@@ -4,6 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom, parseOptionalDate, parseOptionalPositiveInt } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
+import { entroDespuesDelVencimiento } from '@/lib/tareas-por-alumno'
 import { destinatarioDeFila, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
@@ -42,6 +43,7 @@ interface FilaDeAlumnoEnTarea {
   promedio: string | number | null
   ultimo: string | null
   por_corregir?: number
+  joined_at?: unknown
 }
 
 /** EQB3.2 · Un alumno con 0 intentos y estado `termino` en «En vivo» (no debería pasar: `termino` es tener intentos guardados) cae en «empezó»: no se lo manda a «sin empezar». */
@@ -74,16 +76,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // Si la tarea no existe, se responde 404 igual que antes (la lectura de alumnos se descarta).
     const [tareasLeidas, filasLeidas, enVivoLeido, respuestasLeidas] = await Promise.allSettled([
       sql`
-        SELECT a.id, q.title, q.subject_name,
+        SELECT a.id, a.due_at, q.title, q.subject_name,
                to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
                to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
         FROM classroom_assignments a
         JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
         WHERE a.id = ${context.assignmentId} AND a.classroom_id = ${context.classroomId}
         LIMIT 1
-      ` as unknown as Promise<{ id: number; title: string; subject_name: string | null; solo_user_id: string | null; solo_invitacion_id: string | null }[]>,
+      ` as unknown as Promise<{ id: number; due_at?: unknown; title: string; subject_name: string | null; solo_user_id: string | null; solo_invitacion_id: string | null }[]>,
       sql`
-        SELECT m.id AS member_id, m.user_id, m.display_name, m.is_verified,
+        SELECT m.id AS member_id, m.user_id, m.display_name, m.is_verified, m.joined_at,
                COUNT(a.id)::int    AS intentos,
                -- EQB36.1b: sin nada calificado, el 0 guardado no es una nota (el intento sí cuenta).
                MAX(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0)) AS mejor,
@@ -94,7 +96,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         FROM classroom_members m
         LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}
         WHERE m.classroom_id = ${context.classroomId} AND m.status = 'active'
-        GROUP BY m.id, m.user_id, m.display_name, m.is_verified
+        GROUP BY m.id, m.user_id, m.display_name, m.is_verified, m.joined_at
         ORDER BY m.display_name
       ` as unknown as Promise<FilaDeAlumnoEnTarea[]>,
       // EQB3.2: quién empezó y no terminó sale de lo mismo que lee «En vivo» (una lectura, sin tablas nuevas).
@@ -139,7 +141,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
     }
     if (filasLeidas.status === 'rejected') throw filasLeidas.reason
-    const filas = filasLeidas.value
+    // EQC8.2 · La docente probando su grupo no es una alumna: ni en la lista ni en las cuentas.
+    const filas = filasLeidas.value.filter((f) => f.user_id !== teacher.id)
     // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
     const [tarea] = (await conDestinatarios([tareas[0]])) as typeof tareas
 
@@ -157,12 +160,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     return NextResponse.json({
       tarea: { id: Number(tarea.id), titulo: tarea.title, materia: tarea.subject_name?.trim() || null },
-      invitados,
+      // EQC8.2 · A quien llegó después del vencimiento no se lo esconde: se lo marca (misma regla que «Para hoy»).
+      invitados: invitados.map((i) => ({ id: i.id, nombre: i.nombre, ...(entroDespuesDelVencimiento(i.creadaEl, tarea.due_at) ? { entroDespues: true } : {}) })),
       estadoDisponible,
       alumnos: filas
         .filter((f) => visibleParaAlumno(destinatario, f.user_id))
         .map((f) => ({
           ...estadoDelAlumno(Number(f.intentos), enVivoPorAlumno.get(f.user_id)),
+          ...(Number(f.intentos) === 0 && entroDespuesDelVencimiento(f.joined_at, tarea.due_at) ? { entroDespues: true } : {}),
           memberId: Number(f.member_id),
           userId: f.user_id,
           nombre: f.display_name,

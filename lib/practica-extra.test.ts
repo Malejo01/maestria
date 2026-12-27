@@ -90,3 +90,9 @@ describe('W5 · la práctica extra no repite ensayos', () => {
     expect(tiposDeLaTarea([{ type: 'essay' }])).toEqual(['multiple_choice'])
   })
 })
+
+it('EQC1.14 · con el tope del día y el del mes a la vez, manda el del mes: mañana tampoco se puede', () => {
+  const base = { hayMigracion: true, esDelAlumno: true, esDiagnostico: false, planVencido: false }
+  expect(estadoDePracticaExtra({ ...base, hechasHoy: 3, delMes: { hechas: 10, tope: 10 } }).motivo).toBe('topeMes')
+  expect(estadoDePracticaExtra({ ...base, hechasHoy: 3, delMes: { hechas: 5, tope: 10 } }).motivo).toBe('tope')
+})

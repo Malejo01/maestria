@@ -16,6 +16,12 @@ por pedido. Quedan las 6 vulnerabilidades de `npm audit`, ninguna resuelta.**
 
 ---
 
+## Estado al 26/12/2026 (equipo B, EQC)
+
+- **ESLint:** 1 error y 2 avisos en todo el proyecto. El error es una variable sin usar en un test de «Me preparo solo» (de A). Los avisos son dos `window.location.assign` a propósito.
+- **`no-explicit-any`:** 0, con la regla en `error`. Quedan 8 excepciones escritas con `eslint-disable`. Todo lo que sigue sobre los 50 `any` es historia.
+- **Tests lentos:** con la máquina cargada, el más lento tarda 13,2 s (límite de 60); el resto, 5,2 s o menos (límite de 15).
+
 ## Estado al 06/12/2026 (tanda AQ, ítem AQ5)
 
 | Tema | Estado hoy |

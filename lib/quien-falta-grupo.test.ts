@@ -35,3 +35,18 @@ describe('CE5 · faltanPorTarea', () => {
     expect(r).toEqual([{ tareaId: 1, faltan: [], total: 0 }])
   })
 })
+
+describe('EQC8.2 · los nombres a la vista y la cuenta de la fila', () => {
+  it('quien entró (o fue sumado) después del vencimiento no entra en los nombres de arriba', () => {
+    const vence = '2026-12-07T23:00:00.000Z'
+    const antes = '2026-12-01T00:00:00.000Z'
+    const despues = '2026-12-08T00:00:00.000Z'
+    const r = faltanPorTarea({
+      tareas: [{ id: 1, destinatario: grupo, venceEl: vence }],
+      miembros: [{ userId: 'ana', nombre: 'Ana', entro: antes }, { userId: 'bruno', nombre: 'Bruno', entro: despues }],
+      entregas: [],
+      invitados: [{ id: 9, nombre: 'Dani', creadaEl: despues }],
+    })
+    expect(r).toEqual([{ tareaId: 1, faltan: ['Ana'], total: 1 }])
+  })
+})

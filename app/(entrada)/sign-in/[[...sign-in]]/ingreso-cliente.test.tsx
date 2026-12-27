@@ -72,3 +72,19 @@ describe('/sign-in · AQ4', () => {
     expect(googleAhora.compareDocumentPosition(campo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
+
+describe('EQC8.1 · con el código pedido, Google no está', () => {
+  it('se oculta en el paso del código y vuelve al cambiar el email', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+    render(<IngresoCliente conEmail />)
+    await userEvent.click(screen.getByRole('button', { name: INGRESO.email.abrir }))
+    await userEvent.type(screen.getByLabelText(INGRESO.email.etiquetaEmail), 'a@x.com')
+    await userEvent.click(screen.getByRole('button', { name: INGRESO.email.pedirCodigo }))
+    await screen.findByLabelText(INGRESO.email.etiquetaCodigo)
+    expect(screen.queryByRole('button', { name: INGRESO.conGoogle })).toBeNull()
+    expect(screen.queryByText(INGRESO.email.separador)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: INGRESO.email.cambiarEmail }))
+    expect(screen.getByRole('button', { name: INGRESO.conGoogle })).toBeTruthy()
+    vi.unstubAllGlobals()
+  })
+})

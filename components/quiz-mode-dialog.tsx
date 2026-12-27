@@ -20,7 +20,7 @@ import { QuestionTypeSelector } from '@/components/question-type-selector'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { QUESTION_TYPE_OPTIONS } from '@/lib/question-types'
-import { MODO_Y_CANTIDAD, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { MODO_Y_CANTIDAD, PAGINA_DEL_GRUPO, DIALOGO_DE_ENFOQUE as DE } from '@/lib/textos'
 import {
   atajosEnRango,
   cantidadValida,
@@ -80,20 +80,20 @@ interface QuizModeDialogProps {
 const modeCards = [
   {
     mode: 'teorico' as const,
-    title: 'Teoría',
-    description: 'Conceptos, definiciones, propiedades y fundamentos.',
+    title: DE.teorico.titulo,
+    description: DE.teorico.detalle,
     icon: BookOpen,
   },
   {
     mode: 'practico' as const,
-    title: 'Ejercicios',
-    description: 'Resolución de ejercicios, cuentas y aplicación directa.',
+    title: DE.practico.titulo,
+    description: DE.practico.detalle,
     icon: Calculator,
   },
   {
     mode: 'mixto' as const,
-    title: 'Teoría y ejercicios',
-    description: 'Combina ejercicios teóricos y prácticos.',
+    title: DE.mixto.titulo,
+    description: DE.mixto.detalle,
     icon: Layers,
   },
 ]
@@ -105,8 +105,8 @@ function QuizModeDialogConEstado({
   rol,
   onBack,
   isLoading = false,
-  title = 'Elegir tipo de cuestionario',
-  description = 'Elegí si querés preguntas de teoría, de ejercicios o de las dos.',
+  title = DE.titulo,
+  description = DE.detalle,
   showQuestionCountSelector = true,
   questionCountValue = '10',
   onQuestionCountValueChange,

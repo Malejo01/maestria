@@ -177,3 +177,33 @@ describe('EQB37.1 · «Tareas con nota» y lo que espera corrección', () => {
     expect(totales).toContain('COUNT(*) FILTER (WHERE att.assignment_id IS NULL OR att.total_questions > COALESCE(att.ungraded_answers, 0))::int AS attempts')
   })
 })
+
+describe('EQC1.9 · de qué tarea es cada intento', () => {
+  it('la lista pide el título de la tarea y marca el intento de una tarea que ya no está', async () => {
+    await pedir()
+    const texto = consultaDeIntentos().texto.replace(/\s+/g, ' ')
+    expect(texto).toContain('tq.title,')
+    // Borrada la tarea, assignment_id queda en NULL pero attempt_number (sólo lo llevan las tareas) no.
+    expect(texto).toContain('(att.assignment_id IS NULL AND att.attempt_number IS NOT NULL) AS tarea_quitada')
+  })
+
+  it('tarea, práctica, diagnóstico y «Me preparo solo» llegan al cliente con su título', async () => {
+    filas.actual = [
+      { ...intento(0), assignment_id: 3, title: 'Tarea 2', tarea_quitada: false },
+      { ...intento(1), assignment_id: null, title: null, tarea_quitada: false },
+      { ...intento(2), assignment_id: 4, title: 'Diagnóstico integral · Matemática de Prueba', tarea_quitada: false, es_diagnostico: true },
+      { ...intento(3), assignment_id: null, title: null, tarea_quitada: false, es_autodidacta: true },
+    ]
+    const { attempts } = await (await pedir()).json()
+    expect(attempts.map((a: { title: string | null }) => a.title)).toEqual(['Tarea 2', null, 'Diagnóstico integral · Matemática de Prueba', null])
+    expect(attempts[2]).toMatchObject({ diagnostico: true })
+    expect(attempts[2]).not.toHaveProperty('score')
+    expect(attempts[3]).toMatchObject({ autodidacta: true, title: null })
+  })
+
+  it('las páginas anteriores también traen el título', async () => {
+    filas.actual = [{ ...intento(0), assignment_id: 3, title: 'Tarea 2', tarea_quitada: false }]
+    const { attempts } = await (await pedir(`?antesDe=${encodeURIComponent('2026-11-20T15:00:00.123456Z|55')}`)).json()
+    expect(attempts[0].title).toBe('Tarea 2')
+  })
+})

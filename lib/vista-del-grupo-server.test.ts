@@ -33,13 +33,14 @@ describe('AM8 · la vista del grupo que lee el servidor', () => {
   })
 
   it('un grupo abierto devuelve el grupo, quién mira y los alumnos esperando', async () => {
-    vi.mocked(sql).mockResolvedValueOnce([grupo] as never).mockResolvedValueOnce([] as never)
+    vi.mocked(sql).mockResolvedValueOnce([grupo] as never).mockResolvedValueOnce([] as never).mockResolvedValueOnce([{ uno: 1 }] as never)
     const r = await vistaDelGrupo('abc234')
     expect(r.ok).toBe(true)
     if (r.ok) {
       expect(r.vista.classroom.subject_name).toBe('Matemática')
-      expect(r.vista.viewer).toEqual({ displayName: 'Ana', isGuest: true })
+      expect(r.vista.viewer).toEqual({ id: 'u1', displayName: 'Ana', isGuest: true })
       expect(r.vista.pendientes).toEqual([{ id: 7, nombre: 'Juan' }])
+      expect(r.vista.yaEsta).toBe(false)
     }
   })
 
@@ -47,6 +48,15 @@ describe('AM8 · la vista del grupo que lee el servidor', () => {
     vi.mocked(sql).mockResolvedValueOnce([grupo] as never).mockResolvedValueOnce([{ '?column?': 1 }] as never)
     const r = await vistaDelGrupo('ABC234')
     expect(r.ok && r.vista.pendientes).toEqual([])
+    expect(r.ok && r.vista.yaEsta).toBe(true)
+  })
+
+  it('EQC6.1 · un invitado que no es miembro de ningún grupo se marca: nadie le puede dar un link personal', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([grupo] as never).mockResolvedValueOnce([] as never).mockResolvedValueOnce([] as never)
+    const r = await vistaDelGrupo('ABC234')
+    expect(r.ok && r.vista.viewer?.sinGrupo).toBe(true)
+    // EQC6.2: un grupo cerrado no sirve para volver a entrar.
+    expect((vi.mocked(sql).mock.calls[2][0] as unknown as string[]).join('?')).toContain("c.status <> 'closed'")
   })
 
   it('si la base falla devuelve 500 y no lanza', async () => {

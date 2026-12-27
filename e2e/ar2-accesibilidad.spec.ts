@@ -225,10 +225,14 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
     await esperarHidratacion(pA)
     await pA.getByRole('listitem').filter({ hasText: MATERIA }).getByRole('button', { name: 'Empezar tarea' }).first().click()
     await expect(pA.getByText(/^1\/4$/)).toBeVisible({ timeout: 30_000 })
+    const primeraDeAna = preguntasTarea[0].id
     await pA.getByRole('radio').first().click()
     await pA.getByRole('button', { name: /^Verificar/ }).click()
+    // El latido que manda la app al abrir la pregunta 2: se guarda para repetirlo, porque solo lo manda al abrir y al responder.
+    const latidoDeAna = pA.waitForRequest((r) => r.url().endsWith('/api/student/en-vivo') && r.postDataJSON().evento === 'abre' && r.postDataJSON().questionId !== primeraDeAna)
     await pA.getByRole('button', { name: /^Siguiente/ }).click()
     await expect(pA.getByText(/^2\/4$/)).toBeVisible({ timeout: 30_000 })
+    const latido = (await latidoDeAna).postDataJSON() as Record<string, unknown>
 
     // El link del informe a la familia de Beto.
     const informe = await page.request.post(`/api/teacher/alumnos/${encodeURIComponent(B.id)}/informes`, {
@@ -255,14 +259,13 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
     await enAmbosAnchos(page, `/teacher/grupos/${grupoId}`, 'grupo · Alumnos (planilla)')
     await enAmbosAnchos(page, `/teacher/grupos/${grupoId}?pestaña=tareas`, 'grupo · Tareas con «En vivo» abierto', async (p) => {
       const rindiendo = p.getByRole('button', { name: /rindiendo ahora/ }).first()
-      // El latido de Ana vence a los 2 minutos (lib/en-vivo.ts): se lo renueva (página al frente) y se recarga hasta verla.
-      for (let i = 0; i < 5 && !(await rindiendo.isVisible().catch(() => false)); i++) {
-        await pA.bringToFront()
-        await pA.waitForTimeout(5_000)
-        await p.bringToFront()
-        await p.reload()
-        await rindiendo.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {})
-      }
+      // «Rindiendo ahora» vence a los 2 minutos del último latido (lib/en-vivo.ts) y la app no manda otro mientras la pregunta
+      // sigue abierta: a esta altura del recorrido ya pasaron. Se repite el de la pregunta abierta, como al reabrirla.
+      const [antes] = (await sql`SELECT EXTRACT(EPOCH FROM NOW() - MAX(actualizada_el))::int AS segundos FROM progreso_en_vivo WHERE user_id = ${A.id}`) as { segundos: number | null }[]
+      console.log(`[AR2] el último latido de Ana tiene ${antes.segundos} s`)
+      const renovado = await A.contexto.request.post('/api/student/en-vivo', { data: latido })
+      expect(renovado.ok(), await renovado.text()).toBe(true)
+      await p.reload()
       await expect(rindiendo).toBeVisible({ timeout: 20_000 })
       await rindiendo.click()
       await expect(p.locator('[data-en-vivo]')).toBeVisible({ timeout: 30_000 })

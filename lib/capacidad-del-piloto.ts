@@ -244,7 +244,8 @@ export function pedidoEstaEn(fuente: string, ruta: string): boolean {
     .split('/')
     .map((seg) => (seg === 'x' || /^\d+$/.test(seg) ? '\\$\\{[^`\'"]*?\\}' : seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
     .join('/')
-  return new RegExp(`fetch\\(\\s*[\`'"][^\`'"]*?${patron}(?![\\w-])`).test(codigo)
+  // EQC1.2: el resultado sale por `enviarResultado(clave, ruta, …)`, que hace el `fetch` una sola vez por cuestionario.
+  return new RegExp(`(?:fetch\\(\\s*|enviarResultado\\([^\`'";]*)[\`'"][^\`'"]*?${patron}(?![\\w-])`).test(codigo)
 }
 
 /** Escrituras sin cuenta de una práctica con `cortas` respuestas cortas. */

@@ -20,7 +20,7 @@ const alumnos: AlumnoParaCalendario[] = [
     clave: 'u:ana',
     nombre: 'Ana Gómez',
     examenes: [{ fecha: '2026-12-12', materiaId: 1, materia: 'Análisis I' }],
-    flojos: ['Límites', 'Derivadas'],
+    flojosPorMateria: { 1: ['Límites', 'Derivadas'] },
   },
   {
     clave: 'u:beto',
@@ -29,10 +29,10 @@ const alumnos: AlumnoParaCalendario[] = [
       { fecha: '2026-12-12', materiaId: 1, materia: 'Análisis I' },
       { fecha: '2026-12-20', materiaId: 2, materia: 'Física' },
     ],
-    flojos: ['Límites'],
+    flojosPorMateria: { 1: ['Límites'] },
   },
-  { clave: 'u:cami', nombre: 'Cami Paz', examenes: [{ fecha: '2026-12-01', materiaId: 1, materia: 'Análisis I' }], flojos: [] },
-  { clave: 'u:dani', nombre: 'Dani', examenes: [{ fecha: null, materiaId: 1, materia: 'Análisis I' }], flojos: [] },
+  { clave: 'u:cami', nombre: 'Cami Paz', examenes: [{ fecha: '2026-12-01', materiaId: 1, materia: 'Análisis I' }], flojosPorMateria: {} },
+  { clave: 'u:dani', nombre: 'Dani', examenes: [{ fecha: null, materiaId: 1, materia: 'Análisis I' }], flojosPorMateria: {} },
 ]
 
 describe('fraseDeDias', () => {
@@ -96,20 +96,17 @@ describe('meses', () => {
 })
 
 describe('alumnosParaCalendario', () => {
-  it('toma las fechas de la preparación y solo los temas flojos', async () => {
+  it('toma las fechas de la preparación y los temas flojos por materia', async () => {
     const { alumnosParaCalendario } = await import('./calendario-examenes')
     const r = alumnosParaCalendario([
       {
         clave: 'a',
         nombre: 'Ana',
-        chips: [
-          { tema: 'Límites', estado: 'flojo' },
-          { tema: 'Rectas', estado: 'dominado' },
-        ],
+        flojosPorMateria: { 1: ['Límites'] },
         examenes: [{ preparacion: { fecha: '2026-12-12' }, materiaId: 1, materia: 'Análisis I' }],
       },
     ])
-    expect(r[0]).toEqual({ clave: 'a', nombre: 'Ana', examenes: [{ fecha: '2026-12-12', materiaId: 1, materia: 'Análisis I' }], flojos: ['Límites'] })
+    expect(r[0]).toEqual({ clave: 'a', nombre: 'Ana', examenes: [{ fecha: '2026-12-12', materiaId: 1, materia: 'Análisis I' }], flojosPorMateria: { 1: ['Límites'] } })
   })
 })
 
@@ -144,5 +141,18 @@ describe('AP5 · temas flojos, fecha larga y link de práctica', () => {
       { id: 't3', name: 'Integrales' },
     ])
     expect(temasParaTildar([], unidades)).toEqual([])
+  })
+})
+
+describe('EQC8.5 · cada examen, los flojos de su materia', () => {
+  const alumno = {
+    clave: 'u:eva', nombre: 'Eva',
+    examenes: [{ fecha: '2026-12-12', materiaId: 2, materia: 'Lengua' }, { fecha: '2026-12-13', materiaId: 0, materia: '' }],
+    flojosPorMateria: { 1: ['Fracciones'] },
+  }
+  it('el de Lengua y el sin materia no heredan el tema de Matemática', () => {
+    const { porAlumno, porCurso } = armarEventos([alumno], new Date('2026-12-06T13:00:00Z'))
+    expect(porAlumno.map((e) => e.flojos)).toEqual([[], []])
+    expect(porCurso.map((e) => e.flojos)).toEqual([[], []])
   })
 })

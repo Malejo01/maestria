@@ -131,7 +131,9 @@ export function respuestaNumerica(
   // es el redondeo); "3,5 ± 0,1" es una medida y queda como está. Sólo al
   // mostrar: el dato guardado no se toca.
   const simple = fraccionSimple(Number(correcta))
-  if (simple && (!margen || esPeriodica(simple))) return `${fraccionEnLatex(simple)} (${valor}${margen})`
+  // EQC1.8: un decimal que termina y pasa de 10 va solo («280,5»): «561/2» no se reconoce como la misma cuenta.
+  const seReconoce = simple !== null && (esPeriodica(simple) || (!margen && Math.abs(Number(correcta)) <= 10))
+  if (simple && seReconoce) return `${fraccionEnLatex(simple)} (${valor}${margen})`
   return margen ? `${valor} (±${margen.slice(2)})` : valor
 }
 

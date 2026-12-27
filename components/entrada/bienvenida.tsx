@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { getSession } from 'next-auth/react'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { ElegirRol } from '@/components/entrada/elegir-rol'
 import {
@@ -27,6 +28,7 @@ import {
 } from '@/lib/codigo-del-link'
 import { destinoDeLaBienvenida, olvidarPrograma, programaRecordado } from '@/lib/preparar-programa'
 import { almacenDelNavegador } from '@/lib/almacen-local'
+import { inicioDe } from '@/lib/navegacion'
 import { marcarPrimeraVezVista } from '@/lib/primera-vez'
 import { aUserRole, leerRolElegido, olvidarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A, PREPARAR } from '@/lib/textos'
@@ -42,8 +44,39 @@ const PASOS_ALUMNO = 3
 /**
  * EQB30.1 (H14) · «¿Cómo das clases?» queda en la URL (`?paso=modalidad`): el rol todavía no está guardado en el servidor y al
  * recargar se volvía a «¿Cómo entrás?». Usa el historial del navegador, sin navegar.
+ * EQC1.1: lo mismo con las tres pantallas del alumno (`?paso=alumno-N`). El código no va a la URL.
  */
-const PASO_EN_LA_URL = 'modalidad'
+const PASOS_DEL_ALUMNO_EN_LA_URL = ['alumno-1', 'alumno-2', 'alumno-3'] as const
+
+function pasoDelAlumno(paso: string | null) {
+  return PASOS_DEL_ALUMNO_EN_LA_URL.find((p) => p === paso)
+}
+
+/** EQC1.1 · Lo que dice el servidor de un código que no sirve; con cualquier otra respuesta se sigue y avisa la pantalla del grupo. */
+const CODIGO_RECHAZADO = [400, 403, 404]
+
+/** EQC1.1 · El motivo por el que el código no sirve, o null para seguir. Solo lee. Se corta con `salida` o a los 8 s. */
+async function motivoDeRechazo(codigo: string, salida: AbortSignal): Promise<string | null> {
+  // A mano y no con AbortSignal.any: en los navegadores que no la tienen, la consulta se salteaba entera.
+  const corte = new AbortController()
+  const cortar = () => corte.abort()
+  salida.addEventListener('abort', cortar)
+  const reloj = setTimeout(cortar, 8000)
+  try {
+    const res = await fetch(`/api/classrooms/join?code=${codigo}`, { signal: corte.signal })
+    if (!CODIGO_RECHAZADO.includes(res.status)) return null
+    const cuerpo = (await res.json().catch(() => null)) as { error?: string } | null
+    return cuerpo?.error ?? A.grupo.noSirve
+  } catch {
+    return null
+  } finally {
+    clearTimeout(reloj)
+    salida.removeEventListener('abort', cortar)
+  }
+}
+
+/** EQC1.1 · Cuánto se espera la sesión antes de mostrar la bienvenida igual. */
+const TOPE_DE_SESION_MS = 3000
 
 function pasoDeLaUrl(): string | null {
   return new URLSearchParams(window.location.search).get('paso')
@@ -102,6 +135,14 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [codigo, setCodigo] = useState('')
   const [codigoIncompleto, setCodigoIncompleto] = useState(false)
+  const [codigoRechazado, setCodigoRechazado] = useState<string | null>(null)
+  const [buscando, setBuscando] = useState(false)
+  /** La consulta del código en curso: frena el doble toque y se cancela al salir de la pantalla. */
+  const busqueda = useRef<AbortController | null>(null)
+  const campo = useRef<HTMLInputElement>(null)
+  /** EQC1.1: con un guardado en curso o hecho, la respuesta tardía de la sesión ya no interrumpe. */
+  const guardoAca = useRef(false)
+  const montada = useRef(false)
   /** null: todavía no se sabe. Se pregunta al llegar a la segunda pantalla. */
   const [yaEstaEnUnGrupo, setYaEstaEnUnGrupo] = useState<boolean | null>(null)
   const arranco = useRef(false)
@@ -111,6 +152,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
 
   const guardar = useCallback(
     async (rol: RolElegido, despues?: string, modalidad?: Modalidad, alGuardar?: () => void) => {
+      guardoAca.current = true
       setPaso('guardando')
       setError(null)
       destinoPendiente.current = despues
@@ -135,12 +177,14 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         // Refresca el JWT: rol e isOnboarded viajan cacheados ahí.
         await actualizarSesion()
         if (despues) {
-          router.push(despues)
+          // EQC1.1: la bienvenida no queda en el historial: «Atrás» no vuelve a ella.
+          router.replace(despues)
           return
         }
         router.refresh()
         onComplete?.()
       } catch {
+        guardoAca.current = false
         setError(BIENVENIDA.noSeGuardo)
         setPaso(rol === 'alumno' ? (vieneDePrepararAhora() ? 'alumno-preparar' : 'alumno-3') : 'rol')
       }
@@ -164,23 +208,68 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     [guardar],
   )
 
-  // El rol elegido en la entrada vive en localStorage, que el servidor no ve:
-  // se lee al montar, una sola vez.
+  useEffect(() => {
+    montada.current = true
+    return () => {
+      montada.current = false
+    }
+  }, [])
+
+  // EQC1.1: antes de mostrar o guardar nada se mira la sesión (solo la lee, no refresca el JWT): una copia vieja de
+  // esta pantalla, un `?paso=` o un rol recordado no pueden pisar el rol ya guardado. Recién después, el paso.
   useEffect(() => {
     if (arranco.current) return
     arranco.current = true
-    const elegido = leerRolElegido()
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- el rol elegido vive en localStorage, que el servidor no ve; se lee una vez al montar
-    if (elegido) elegirRol(elegido)
-    else if (vieneDePrepararAhora()) setPaso('alumno-preparar')
-    else if (pasoDeLaUrl() === PASO_EN_LA_URL) setPaso('modalidad')
-    else setPaso('rol')
-  }, [elegirRol])
+    let seguido = false
+    const seguir = (sinRespuesta = false) => {
+      if (seguido || !montada.current) return
+      seguido = true
+      // El rol elegido en la entrada vive en localStorage, que el servidor no ve: se lee una vez.
+      const elegido = leerRolElegido()
+      const enUrl = pasoDeLaUrl()
+      const delAlumno = elegido !== 'docente' && !vieneDePrepararAhora() ? pasoDelAlumno(enUrl) : undefined
+      if (delAlumno) setPaso(delAlumno)
+      // Sin saber si ya tiene rol no se guarda solo: con la modalidad recordada, se pregunta y se espera el toque.
+      else if (elegido === 'docente' && sinRespuesta) setPaso('modalidad')
+      else if (elegido) elegirRol(elegido)
+      else if (vieneDePrepararAhora()) setPaso('alumno-preparar')
+      else if (enUrl === 'modalidad') setPaso('modalidad')
+      else setPaso('rol')
+    }
+    const tope = setTimeout(() => seguir(true), TOPE_DE_SESION_MS)
+    void getSession()
+      .catch(() => null)
+      .then((sesion) => {
+        clearTimeout(tope)
+        const rol = sesion?.user?.isOnboarded ? sesion.user.role : null
+        if (!rol) {
+          seguir()
+          return
+        }
+        // También si llega después del tope: la pantalla ya a la vista se saca antes de que la toquen.
+        if (!montada.current || guardoAca.current) return
+        seguido = true
+        setPaso('leyendo')
+        anotarPasoEnLaUrl(null)
+        if (onComplete) onComplete()
+        else router.replace(inicioDe({ rol, esInvitado: false }) ?? '/')
+      })
+  }, [elegirRol, onComplete, router])
 
-  // EQB30.1 (H14): solo «¿Cómo das clases?» queda en la URL; al salir de esa pantalla se saca.
+  // Los pasos que sobreviven a una recarga quedan en la URL; al salir de ellos se sacan.
   useEffect(() => {
     if (paso === 'leyendo' || paso === 'guardando') return
-    anotarPasoEnLaUrl(paso === 'modalidad' ? PASO_EN_LA_URL : null)
+    anotarPasoEnLaUrl(paso === 'modalidad' ? paso : (pasoDelAlumno(paso) ?? null))
+  }, [paso])
+
+  // EQC1.1: al salir de la pantalla del código, la consulta en curso ya no vale.
+  useEffect(() => {
+    if (paso !== 'alumno-2') return
+    return () => {
+      busqueda.current?.abort()
+      busqueda.current = null
+      setBuscando(false)
+    }
   }, [paso])
 
   // Quien llegó por el link de su profe ya está adentro de un grupo: la
@@ -215,15 +304,33 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     titulo.focus()
   }, [paso, yaEstaEnUnGrupo])
 
-  function entrarConCodigo(evento: FormEvent) {
+  async function entrarConCodigo(evento: FormEvent) {
     evento.preventDefault()
+    if (busqueda.current) return
     if (!isValidJoinCode(codigo)) {
       setCodigoIncompleto(true)
       return
     }
+    const limpio = normalizeJoinCode(codigo)
+    const control = new AbortController()
+    busqueda.current = control
+    setBuscando(true)
+    setCodigoRechazado(null)
+    // EQC1.1: se consulta antes de guardar el rol: un código que no existe no termina la bienvenida.
+    const rechazo = await motivoDeRechazo(limpio, control.signal)
+    if (control.signal.aborted) return
+    busqueda.current = null
+    setBuscando(false)
+    if (rechazo) {
+      setCodigoRechazado(rechazo)
+      campo.current?.focus()
+      return
+    }
     // Guarda el rol y sigue en la pantalla del grupo, que es la que sabe sumarlo.
-    void guardar('alumno', `/aula/${normalizeJoinCode(codigo)}`)
+    void guardar('alumno', `/aula/${limpio}`)
   }
+
+  const errorDelCodigo = codigoIncompleto ? A.grupo.incompleto(JOIN_CODE_LENGTH) : codigoRechazado
 
   const numero = paso === 'alumno-1' ? 1 : paso === 'alumno-2' ? 2 : 3
   const contador = (
@@ -311,6 +418,8 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
           <Boton ancho onClick={() => setPaso('alumno-2')}>
             {A.seguir}
           </Boton>
+          {/* EQC1.1: la salida de quien tocó «Soy alumno» por error (al recargar se queda en este paso). */}
+          <div className="mt-1">{volver('rol')}</div>
         </Aparecer>
       )}
 
@@ -339,28 +448,40 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
                   {A.grupo.etiqueta}
                 </label>
                 <input
+                  ref={campo}
                   id={idCodigo}
+                  readOnly={buscando}
                   type="text"
                   value={codigo}
                   onChange={(evento) => {
                     setCodigo(normalizeJoinCode(evento.target.value).slice(0, JOIN_CODE_LENGTH))
                     setCodigoIncompleto(false)
+                    setCodigoRechazado(null)
                   }}
                   placeholder={A.grupo.ejemplo}
                   autoComplete="off"
                   autoCapitalize="characters"
                   spellCheck={false}
                   enterKeyHint="go"
-                  aria-invalid={codigoIncompleto}
-                  aria-describedby={codigoIncompleto ? `${idCodigo}-error` : undefined}
+                  aria-invalid={Boolean(errorDelCodigo)}
+                  aria-describedby={errorDelCodigo ? `${idCodigo}-error` : undefined}
                   className="mb-3 h-12 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
                 />
-                <p id={`${idCodigo}-error`} role="status" className="nota -mt-1 mb-3 text-flojo empty:sr-only">
-                  {codigoIncompleto ? A.grupo.incompleto(JOIN_CODE_LENGTH) : ''}
+                {/* La misma región anuncia la búsqueda; a la vista ya la dice el botón. */}
+                <p id={`${idCodigo}-error`} role="status" className={`nota -mt-1 mb-3 text-flojo empty:sr-only${buscando ? ' sr-only' : ''}`}>
+                  {errorDelCodigo ?? (buscando ? A.grupo.buscando : '')}
                 </p>
                 {/* Con un código escrito, entrar es lo principal; sin código, seguir. */}
-                <Boton type="submit" ancho variante={codigo ? 'principal' : 'secundario'}>
-                  {A.grupo.entrar}
+                {/* aria-disabled y no disabled: el botón no pierde el foco mientras busca. */}
+                <Boton type="submit" ancho variante={codigo ? 'principal' : 'secundario'} aria-disabled={buscando}>
+                  {buscando ? (
+                    <>
+                      <Cargando />
+                      {A.grupo.buscando}
+                    </>
+                  ) : (
+                    A.grupo.entrar
+                  )}
                 </Boton>
               </form>
               <Boton
@@ -371,6 +492,16 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
               >
                 {A.grupo.sinCodigo}
               </Boton>
+              <button
+                type="button"
+                className={`${CLASE_ENLACE_SUAVE} mt-1`}
+                onClick={() => {
+                  destinoPendiente.current = undefined
+                  setPaso('alumno-3')
+                }}
+              >
+                {A.grupo.codigoDespues}
+              </button>
             </>
           )}
           <div className="mt-1">{volver('alumno-1')}</div>

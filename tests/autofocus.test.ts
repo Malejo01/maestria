@@ -23,6 +23,7 @@ const PERMITIDOS: Record<string, { cantidad: number; motivo: string }> = {
   'components/docente/mis-alumnos.tsx': { cantidad: 1, motivo: `diálogo de quitar una invitación. ${CANCELAR}` },
   'components/docente/quitar-alumnos.tsx': { cantidad: 1, motivo: `diálogo de quitar alumnos. ${CANCELAR}` },
   'components/quiz-borrador.tsx': { cantidad: 1, motivo: `diálogo de «Empezar de nuevo». ${CANCELAR}` },
+  'components/sistema/boton-que-espera.tsx': { cantidad: 1, motivo: 'aviso de «ya lo tenemos»: se abre porque la persona tocó el botón, y con el foco un lector de pantalla lo lee (EQC2.2)' },
   'components/teacher-quiz-review.tsx': { cantidad: 3, motivo: `salir sin revisar, salir con cambios y quitar pregunta. ${CANCELAR}` },
   'components/entrada/ingreso-con-email.tsx': {
     cantidad: 1,

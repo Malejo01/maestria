@@ -34,20 +34,27 @@ export interface EntregasDeUnaTarea {
  * (son las mismas tareas, miembros y entregas de `contarTareasPorAlumno`). Las tareas sin ninguna entrega no aparecen.
  */
 export function entregasPorTarea(datos: {
-  tareas: readonly (TareaConDestinatario & { titulo: string; cerrada?: boolean })[]
-  miembros: readonly { classroomId: number; userId: string }[]
+  tareas: readonly (TareaConDestinatario & { titulo: string; cerrada?: boolean; venceEl?: unknown })[]
+  miembros: readonly { classroomId: number; userId: string; entro?: string | null }[]
   entregas: readonly { assignmentId: number; userId: string }[]
   /** EQB39.1 · Las invitaciones sin usar de cada grupo: también se les mandó (como en el informe del grupo). */
-  invitados?: readonly { classroomId: number; id: number }[]
+  invitados?: readonly { classroomId: number; id: number; creadaEl?: string }[]
 }): EntregasDeUnaTarea[] {
   const entregadas = new Set(datos.entregas.map((e) => `${e.assignmentId}|${e.userId}`))
   return datos.tareas
     .map((tarea) => {
-      const destinatarios = datos.miembros.filter((m) => m.classroomId === tarea.classroomId && visibleParaAlumno(tarea.destinatario, m.userId))
+      // EQC8.2 · Quien llegó después del vencimiento y no la entregó no va en «de N», como en la tarjeta.
+      const destinatarios = datos.miembros.filter(
+        (m) =>
+          m.classroomId === tarea.classroomId &&
+          visibleParaAlumno(tarea.destinatario, m.userId) &&
+          (entregadas.has(`${tarea.id}|${m.userId}`) || !entroDespuesDelVencimiento(m.entro, tarea.venceEl)),
+      )
       const { destinatario } = tarea
       const sinEntrar = (datos.invitados ?? []).filter(
         (i) =>
           i.classroomId === tarea.classroomId &&
+          !entroDespuesDelVencimiento(i.creadaEl, tarea.venceEl) &&
           (esDelGrupo(destinatario) || destinatario.soloInvitacionId === i.id || Boolean(destinatario.lista?.invitacionIds.includes(i.id))),
       )
       return {
@@ -84,4 +91,52 @@ export function contarTareasPorAlumno(datos: {
       { asignadas: ids.size, entregadas: [...ids].filter((id) => entregadas.has(`${id}|${userId}`)).length },
     ]),
   )
+}
+
+/** EQC8.2 · Una tarea que ya cerró sin que la entregaran todos. */
+export interface TareaVencida {
+  id: number
+  grupoId: number
+  titulo: string
+  venceEl: string
+  faltan: number
+}
+
+/**
+ * EQC8.2 · ¿Entró al grupo (o fue sumado por nombre) cuando la tarea ya había vencido? La usan «Para hoy», la tarjeta y
+ * «Quién falta»: así las tres cuentas coinciden. Sin alguno de los dos datos, no.
+ */
+export function entroDespuesDelVencimiento(entro: unknown, venceEl: unknown): boolean {
+  if (!entro || !venceEl) return false
+  return new Date(entro as string | Date).getTime() > new Date(venceEl as string | Date).getTime()
+}
+
+/**
+ * EQC8.2 · De las tareas ya vencidas, cuántos no las entregaron. No cuenta a quien entró al grupo (o fue sumado) después del
+ * vencimiento. Los invitados que no entraron cuentan, como en `entregasPorTarea`. Sin lecturas propias.
+ */
+export function vencidasSinEntregar(datos: {
+  tareas: readonly (TareaConDestinatario & { titulo: string; venceEl: string })[]
+  miembros: readonly { classroomId: number; userId: string; entro: string | null }[]
+  entregas: readonly { assignmentId: number; userId: string }[]
+  invitados?: readonly { classroomId: number; id: number; creadaEl?: string }[]
+}): TareaVencida[] {
+  const entregadas = new Set(datos.entregas.map((e) => `${e.assignmentId}|${e.userId}`))
+  return datos.tareas
+    .map((tarea) => {
+      const aTiempo = (fecha: string | null | undefined) => !entroDespuesDelVencimiento(fecha, tarea.venceEl)
+      const { destinatario } = tarea
+      const miembros = datos.miembros.filter(
+        (m) => m.classroomId === tarea.classroomId && visibleParaAlumno(destinatario, m.userId) && aTiempo(m.entro) && !entregadas.has(`${tarea.id}|${m.userId}`),
+      )
+      const sinEntrar = (datos.invitados ?? []).filter(
+        (i) =>
+          i.classroomId === tarea.classroomId &&
+          aTiempo(i.creadaEl) &&
+          (esDelGrupo(destinatario) || destinatario.soloInvitacionId === i.id || Boolean(destinatario.lista?.invitacionIds.includes(i.id))),
+      )
+      return { id: tarea.id, grupoId: tarea.classroomId, titulo: tarea.titulo, venceEl: tarea.venceEl, faltan: miembros.length + sinEntrar.length }
+    })
+    .filter((t) => t.faltan > 0)
+    .sort((a, b) => a.id - b.id)
 }

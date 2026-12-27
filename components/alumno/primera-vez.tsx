@@ -6,17 +6,27 @@ import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { almacenDelNavegador } from '@/lib/almacen-local'
 import { debeMostrarPrimeraVez, marcarPrimeraVezVista } from '@/lib/primera-vez'
+import { useAppStore } from '@/lib/store'
 import { PRIMERA_VEZ as T } from '@/lib/textos'
 
 /**
  * AZ1 · Los tres pasos de la primera entrada del alumno (invitado o con cuenta).
  * «Saltear» está siempre; al saltear, terminar o cerrar con Escape no vuelve
  * (`localStorage`, una clave por usuario). Radix maneja el foco y Escape.
+ *
+ * EQC2.2 · Con un cuestionario abierto (un toque temprano lo abre apenas carga) no se muestra: el diálogo quedaba arriba de la capa,
+ * inerte, y la página sin responder. No se marca como vista: aparece al volver.
  */
+const hayCuestionario = () => {
+  const { activeView } = useAppStore.getState()
+  return activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
+}
+
 export function PrimeraVez({ usuarioId, invitado = false, sinGrupo = false }: { usuarioId: string; invitado?: boolean; sinGrupo?: boolean }) {
   const [abierto, setAbierto] = useState(false)
   const [indice, setIndice] = useState(0)
   const sinMovimiento = useReducedMotion()
+  const tapado = useAppStore(hayCuestionario)
 
   useEffect(() => {
     // El almacenamiento sólo existe en el navegador: se decide después de montar.
@@ -37,9 +47,18 @@ export function PrimeraVez({ usuarioId, invitado = false, sinGrupo = false }: { 
   const ultimo = indice === pasos.length - 1
 
   return (
-    <Dialog open={abierto} onOpenChange={(o) => !o && cerrar()}>
+    <Dialog open={abierto && !tapado} onOpenChange={(o) => !o && cerrar()}>
       {/* Un clic afuera no es «Saltear»: cierran Saltear, Empezar y Escape. */}
-      <DialogContent showCloseButton={false} className="gap-4" data-primera-vez onInteractOutside={(e) => e.preventDefault()}>
+      <DialogContent
+        showCloseButton={false}
+        className="gap-4"
+        data-primera-vez
+        onInteractOutside={(e) => e.preventDefault()}
+        // Cerrada porque se abrió el cuestionario: el foco es de la capa.
+        onCloseAutoFocus={(e) => {
+          if (hayCuestionario()) e.preventDefault()
+        }}
+      >
         {/* El nombre del diálogo es fijo: lo que cambia entre pasos es el encabezado de cada uno. */}
         <DialogTitle className="sr-only">{T.titulo}</DialogTitle>
         <p className="nota text-texto-suave">{T.paso(indice + 1, pasos.length)}</p>

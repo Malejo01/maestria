@@ -12,6 +12,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
+import { empezarAEsperar } from '@/lib/espera-del-cuestionario'
 import type { WeakPoint } from '@/lib/types'
 import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
 
@@ -23,7 +24,7 @@ interface WeakPointsSectionProps {
 }
 
 export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakPointsSectionProps) {
-  const { removeWeakPoint, setActiveView, startQuiz, getUsedQuestionIds, currentQuiz, userProfile } = useAppStore()
+  const { removeWeakPoint, startQuiz, getUsedQuestionIds, currentQuiz, userProfile } = useAppStore()
   const [loadingSubjectId, setLoadingSubjectId] = useState<string | null>(null)
   const [practiceModalSubjectId, setPracticeModalSubjectId] = useState<string | null>(null)
   const [activeSubjectModal, setActiveSubjectModal] = useState<string | null>(null)
@@ -63,7 +64,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
     setLoadingSubjectId(subjectId)
     setPracticeModalSubjectId(null)
     setActiveSubjectModal(null)
-    setActiveView('loading')
+    const sigue = empezarAEsperar()
 
     try {
       const response = await fetch('/api/generate-quiz', {
@@ -84,6 +85,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
 
       // LS144: un 4xx/5xx (con o sin JSON) no trae preguntas: el componente no tiene aviso propio, vuelve al panel como siempre.
       const data = response.ok ? await response.json().catch(() => null) : null
+      if (!sigue()) return
 
       if (data?.questions && data.questions.length > 0) {
         startQuiz(
@@ -102,6 +104,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
         avisarQueNoSeArmo(subjectId)
       }
     } catch (error) {
+      if (!sigue()) return
       console.error('Error generating practice quiz:', error)
       avisarQueNoSeArmo(subjectId)
     } finally {

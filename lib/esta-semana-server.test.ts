@@ -577,3 +577,79 @@ describe('leerEstaSemana (EQB39.1) · «N de M entregaron» cuenta activos más 
     expect(invitadosSinEntrarPorGrupo).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('leerEstaSemana (EQC8.2) · vencidas sin entregar', () => {
+  it('sale de las mismas tres lecturas; sin la docente probando su grupo', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    const venceEl = new Date(Date.now() - 2 * 86_400_000).toISOString()
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('AS cerrada')) return [{ id: 7, classroom_id: 4, title: 'Fracciones', cerrada: true, due_at: venceEl }]
+      if (texto.includes('m.joined_at')) return ['ana', 'beto', 'docente'].map((user_id) => ({ classroom_id: 4, user_id, joined_at: '2026-01-01T00:00:00Z' }))
+      if (texto.includes('DISTINCT att.assignment_id')) return [{ assignment_id: 7, user_id: 'ana' }]
+      return []
+    }) as never)
+    expect((await leerEstaSemana('docente')).vencidas).toEqual([{ id: 7, grupoId: 4, titulo: 'Fracciones', venceEl, faltan: 1 }])
+    const consultas = (sqlMock.mock.calls as unknown as [TemplateStringsArray][]).map((c) => c[0].join('?'))
+    expect(consultas.filter((q) => q.includes('AS cerrada') || q.includes('m.joined_at'))).toHaveLength(2)
+  })
+})
+
+describe('leerEstaSemana (EQC8.2) · lo que la docente retiró y ella misma', () => {
+  const venceEl = new Date(Date.now() - 2 * 86_400_000).toISOString()
+  const responder = (retirada: boolean, sinLa053 = false) =>
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('AS cerrada')) {
+        if (texto.includes('deshecho_el') && sinLa053) throw Object.assign(new Error('relation "repartos_de_practica" does not exist'), { code: '42P01' })
+        return [{ id: 7, classroom_id: 4, title: 'Fracciones', cerrada: true, due_at: venceEl, ...(sinLa053 ? {} : { retirada }) }]
+      }
+      if (texto.includes('m.joined_at')) return ['ana', 'docente'].map((user_id) => ({ classroom_id: 4, user_id, joined_at: '2026-01-01T00:00:00Z' }))
+      if (texto.includes('DISTINCT att.assignment_id')) return [{ assignment_id: 7, user_id: 'docente' }]
+      return []
+    }) as never)
+
+  beforeEach(() => leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], [])))
+
+  it('una práctica retirada con «Deshacer» no se avisa como vencida', async () => {
+    responder(true)
+    expect((await leerEstaSemana('docente')).vencidas).toBeUndefined()
+    const consulta = (sqlMock.mock.calls as unknown as [TemplateStringsArray][]).map((c) => c[0].join('?')).find((q) => q.includes('AS retirada'))
+    expect(consulta).toContain('r.deshecho_el')
+  })
+
+  it('sin las tablas del reparto, se lee como antes', async () => {
+    responder(false, true)
+    expect((await leerEstaSemana('docente')).vencidas?.[0].faltan).toBe(1)
+  })
+
+  it('la docente probando su grupo no cuenta en «X de N»', async () => {
+    responder(false)
+    expect((await leerEstaSemana('docente')).entregasPorTarea).toEqual([])
+  })
+})
+
+describe('leerEstaSemana (EQC8.2) · el cierre del deshacer y el «X de N»', () => {
+  const venceEl = new Date(Date.now() - 2 * 86_400_000).toISOString()
+  beforeEach(() => {
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('AS cerrada')) return [{ id: 7, classroom_id: 4, title: 'Fracciones', cerrada: true, due_at: venceEl }]
+      if (texto.includes('m.joined_at'))
+        return [{ classroom_id: 4, user_id: 'ana', joined_at: '2026-01-01T00:00:00Z' }, { classroom_id: 4, user_id: 'beto', joined_at: new Date().toISOString() }]
+      if (texto.includes('DISTINCT att.assignment_id')) return [{ assignment_id: 7, user_id: 'ana' }]
+      return []
+    }) as never)
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+  })
+
+  it('solo es «retirada» si la cerró el deshacer, no cualquier práctica de un reparto deshecho', async () => {
+    await leerEstaSemana('docente')
+    const consulta = (sqlMock.mock.calls as unknown as [TemplateStringsArray][]).map((c) => c[0].join('?')).find((q) => q.includes('AS retirada'))
+    expect(consulta).toContain("a.due_at >= r.deshecho_el AND a.due_at <= r.deshecho_el + INTERVAL '5 minutes'")
+  })
+
+  it('«entregaron X de N» no cuenta a quien entró después del vencimiento', async () => {
+    expect((await leerEstaSemana('docente')).entregasPorTarea).toMatchObject([{ id: 7, entregaron: 1, de: 1 }])
+  })
+})

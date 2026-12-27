@@ -4,7 +4,7 @@ import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import type { EssayQuestion } from '@/lib/types'
 import { LARGO_MAXIMO_RESPUESTA } from '@/lib/ensayo'
-import { ENSAYO } from '@/lib/textos'
+import { ENSAYO, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 
 interface EssayInputProps {
   question: EssayQuestion
@@ -16,6 +16,8 @@ interface EssayInputProps {
   etiqueta?: string
   /** LS466: avisar al recargar o cerrar con texto sin enviar. Solo el cuestionario lo pide; donde se guarda en cada tecla no hace falta. */
   avisarAlSalir?: boolean
+  /** EQC7.1: enviada y sin corregir: se ve elegida y nada más. */
+  sinCorregir?: boolean
 }
 
 /**
@@ -23,7 +25,7 @@ interface EssayInputProps {
  * que la va a corregir el docente (así el alumno sabe qué se espera). Nunca se
  * marca bien o mal acá: queda "En corrección".
  */
-export function EssayInput({ question, value, submitted, onChange, disabled = false, etiqueta, avisarAlSalir = false }: EssayInputProps) {
+export function EssayInput({ question, value, submitted, onChange, disabled = false, etiqueta, avisarAlSalir = false, sinCorregir = false }: EssayInputProps) {
   // LS466: texto escrito y sin enviar → el navegador avisa al recargar o cerrar la pestaña.
   useCambiosSinGuardar(avisarAlSalir && !submitted && !disabled && value.trim() !== '')
   const palabras = value.trim() ? value.trim().split(/\s+/).length : 0
@@ -44,7 +46,7 @@ export function EssayInput({ question, value, submitted, onChange, disabled = fa
         onChange={(event) => onChange(event.target.value.slice(0, LARGO_MAXIMO_RESPUESTA))}
         disabled={submitted || disabled}
         placeholder={ENSAYO.placeholder}
-        aria-label={etiqueta ?? ENSAYO.tuRespuesta}
+        aria-label={`${etiqueta ?? ENSAYO.tuRespuesta}${sinCorregir ? ` ${ETIQUETAS_ACCESIBLES.correccion.sinCorregir}` : ''}`}
         autoComplete="off"
         rows={9}
         maxLength={LARGO_MAXIMO_RESPUESTA}

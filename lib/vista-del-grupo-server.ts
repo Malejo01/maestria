@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { vocabularioDe } from '@/lib/textos'
+import { ERRORES_API, vocabularioDe } from '@/lib/textos'
 import { getViewer } from '@/lib/auth-session'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { captureRouteFailure } from '@/lib/observability'
@@ -28,7 +28,10 @@ export interface VistaDelGrupo {
     /** EQB28.3 · Cómo da clases quien invita (null: sin dato o sin la 050). */
     modalidad?: string | null
   }
-  viewer: { displayName: string; isGuest: boolean } | null
+  /** EQC6.1 · `sinGrupo`: un invitado que no es miembro de ningún grupo abierto (portal, o lo sacaron): nadie le puede dar un link personal. */
+  viewer: { id: string; displayName: string; isGuest: boolean; sinGrupo?: boolean } | null
+  /** EQC1.7 · Quien mira ya está en el grupo: no se le pide entrar otra vez. */
+  yaEsta: boolean
   pendientes: InvitacionPendiente[]
 }
 
@@ -53,7 +56,7 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
   const code = normalizeJoinCode(codigoCrudo)
 
   if (!isValidJoinCode(code)) {
-    return { ok: false, status: 400, error: 'El código tiene 6 caracteres.' }
+    return { ok: false, status: 400, error: ERRORES_API.elCodigoTiene6Caracteres }
   }
 
   try {
@@ -69,12 +72,12 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
     `
 
     if (rows.length === 0) {
-      return { ok: false, status: 404, error: 'No encontramos ningún grupo con ese código.' }
+      return { ok: false, status: 404, error: ERRORES_API.noEncontramosNingunGrupoConEse }
     }
 
     if (rows[0].status === 'closed') {
       // EQB31.1 · En un curso se lee «curso».
-      return { ok: false, status: 403, error: vocabularioDe(rows[0].modalidad as 'curso' | null)('Ese grupo está cerrado por el docente.') }
+      return { ok: false, status: 403, error: vocabularioDe(rows[0].modalidad as 'curso' | null)(ERRORES_API.eseGrupoEstaCerradoPorEl) }
     }
 
     const viewer = await getViewer()
@@ -90,12 +93,21 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
         `) as unknown[]).length > 0
       : false
     if (!yaEsMiembro) pendientes = await pendientesSinRomper(Number(rows[0].id))
+    const sinGrupo =
+      viewer?.isGuest && !yaEsMiembro
+        ? ((await sql`
+            SELECT 1 FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
+            WHERE m.user_id = ${viewer.id} AND m.status = 'active' AND c.status <> 'closed'
+            LIMIT 1
+          `) as unknown[]).length === 0
+        : false
 
     return {
       ok: true,
       vista: {
         classroom: rows[0] as VistaDelGrupo['classroom'],
-        viewer: viewer ? { displayName: viewer.displayName, isGuest: viewer.isGuest } : null,
+        viewer: viewer ? { id: viewer.id, displayName: viewer.displayName, isGuest: viewer.isGuest, ...(sinGrupo ? { sinGrupo } : {}) } : null,
+        yaEsta: yaEsMiembro,
         pendientes,
       },
     }
@@ -106,7 +118,7 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
     return {
       ok: false,
       status: 500,
-      error: 'No se pudo buscar el aula',
+      error: ERRORES_API.noPudimosBuscarElGrupo,
     }
   }
 }

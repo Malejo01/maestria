@@ -211,15 +211,17 @@ describe('limpiar-staging (AQ6)', () => {
     for (const id of ['eqb-1', 'stg-user-0008', 'stg-demo-sofia', 'stg-comunidad-x']) expect(matchea(id), id).toBe(false)
   })
 
-  it('equipo B · nada que empiece con eqb- entra por id, por nombre ni por el creador de un programa', () => {
+  it('equipo B · nada que empiece con eqb- o eqc- entra por id, por nombre ni por el creador de un programa', () => {
     expect(IDS_PROTEGIDOS).toContain('eqb-%')
-    for (const ejemplo of ['eqb-alumno-1a2b', 'eqb-monica-1', 'eqb-docente-x']) {
+    expect(IDS_PROTEGIDOS).toContain('eqc-%')
+    for (const ejemplo of ['eqb-alumno-1a2b', 'eqb-monica-1', 'eqb-docente-x', 'eqc-a-alumna', 'eqc-e-nueva-1']) {
       expect(PREFIJOS_DE_ID.some((p) => ejemplo.startsWith(p))).toBe(false)
       expect(PREFIJOS_DE_NOMBRE.some((p) => ejemplo.startsWith(p))).toBe(false)
       expect(esProgramaDePrueba({ creadoPor: ejemplo, creadoEl: '2020-01-01T00:00:00Z' }, new Date())).toBe(false)
     }
     const usuarios = pasosDeLimpieza().find((p) => p.tabla === 'users')!
     expect(usuarios.parametros[2]).toContain('eqb-%')
+    expect(usuarios.parametros[2]).toContain('eqc-%')
   })
 
   it('antigüedad · usuarios, grupos, materias e invitaciones solo caen con más de 1 h (una corrida en curso no se toca)', () => {
