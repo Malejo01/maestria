@@ -125,7 +125,7 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
               {t.estado !== 'bien' && (() => {
                 const bloqueado = armando !== null && armando !== clave
                 // Si el tema es del temario de un grupo, se practica con su nivel, grado y temario.
-                const delGrupo = grupoParaPracticar(t.tema, grupos, invitado ? (tope ?? { quedan: 0, apagados: [] }) : null, t.materia)
+                const delGrupo = grupoParaPracticar(t.tema, grupos, invitado ? (tope ?? { quedan: 0, apagados: [] }) : null, t.materia, t.grupoId)
                 const alCambiar = (a: boolean) => {
                   setArmando(a ? clave : null)
                   if (a) setCuantas(delGrupo ? PREGUNTAS_POR_TEMA : 3)

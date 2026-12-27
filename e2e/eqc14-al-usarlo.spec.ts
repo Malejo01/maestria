@@ -465,3 +465,153 @@ test('d · la campanita de la docente y de la alumna: días en h2, axe y orden d
   await revisarCampanita(a.page, 'alumna-390')
   expect(errores).toEqual([])
 })
+
+// ── e · Contra el build de producción ───────────────────────────────────────────────────────────
+//
+//   node scripts/qa/prod-contra-staging.mjs --puerto=3500 --sin-ia
+//   E2E_BASE=http://localhost:3400 EQC14_BUILD=http://localhost:3500 npx playwright test e2e/eqc14-al-usarlo.spec.ts --workers=1 -g "build"
+
+const BUILD = process.env.EQC14_BUILD ?? ''
+
+/** El mismo celular en el build: la sesión se firmó en el servidor de desarrollo y la cookie vale para `localhost`. */
+async function enElBuild(browser: Browser, origen: BrowserContext, opciones: { serviceWorkers: 'allow' | 'block'; sinAdelantar?: boolean }) {
+  const c = await browser.newContext({
+    baseURL: BUILD, viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires',
+    serviceWorkers: opciones.serviceWorkers, storageState: await origen.storageState(),
+  })
+  contextos.push(c)
+  await sinPrimeraVez(c)
+  // Con el ahorro de datos, el armador no se adelanta: se pide recién al tocarlo.
+  if (opciones.sinAdelantar) await c.addInitScript(() => Object.defineProperty(navigator, 'connection', { get: () => ({ saveData: true }) }))
+  const page = await c.newPage()
+  page.on('pageerror', (error) => errores.push(`${page.url()}: ${error.message}`))
+  await page.addLocatorHandler(page.getByRole('button', { name: 'Empezar los 30 días' }), async (b) => { await b.click() })
+  return { c, page }
+}
+
+const sinRecargar = (page: Page) => page.evaluate(() => (window as unknown as { __marca?: number }).__marca === 1)
+const marcar = (page: Page) => page.evaluate(() => { (window as unknown as { __marca: number }).__marca = 1 })
+const nombre = (url: string) => url.split('/').pop()!
+
+test.describe('build', () => {
+  test.skip(!BUILD, 'Falta EQC14_BUILD: la dirección del build de producción contra staging')
+
+  test('build · varios temas: con el pedazo cortado y la red de vuelta, «Reintentar» lo trae sin recargar', async ({ browser }) => {
+    const e = await escenario(browser)
+    const a = await alumno(browser, e, 'Cuenta', true)
+    const { c, page } = await enElBuild(browser, a.contexto, { serviceWorkers: 'block' })
+    // Qué pedazos pide el botón: se mira en otro celular, con el adelanto apagado.
+    const mirador = await enElBuild(browser, a.contexto, { serviceWorkers: 'block', sinAdelantar: true })
+    await ir(mirador.page, '/aulas')
+    await expect(botonVarios(mirador.page, e.grupoId)).toBeVisible({ timeout: 60_000 })
+    await mirador.page.waitForTimeout(3000)
+    const delBoton = new Set<string>()
+    mirador.page.on('request', (r) => { if (/\/_next\/static\/.*\.js/.test(r.url())) delBoton.add(nombre(r.url())) })
+    await botonVarios(mirador.page, e.grupoId).click()
+    await expect(armado(mirador.page, e.grupoId)).toBeVisible({ timeout: 45_000 })
+    await mirador.c.close()
+    console.log(`[eqc14 build] varios temas: el botón pide ${[...delBoton].join(', ')}`)
+    expect(delBoton.size).toBeGreaterThan(0)
+
+    let cortar = true
+    const cortados: string[] = []
+    const despues: string[] = []
+    await c.route(/\/_next\/static\/.*\.js(\?|$)/, async (ruta) => {
+      const n = nombre(ruta.request().url())
+      if (delBoton.has(n)) {
+        if (cortar) {
+          cortados.push(n)
+          return ruta.abort('internetdisconnected')
+        }
+        despues.push(n)
+      }
+      await ruta.continue()
+    })
+    await ir(page, '/aulas')
+    await marcar(page)
+    const boton = botonVarios(page, e.grupoId)
+    await boton.click({ timeout: 60_000 })
+    const reintentar = grupo(page, e.grupoId).getByRole('button', { name: 'Reintentar', exact: true })
+    await expect(reintentar).toBeVisible({ timeout: 45_000 })
+    cortar = false
+    await reintentar.click()
+    console.log(`[eqc14 build] varios temas: cortados ${[...new Set(cortados)].join(', ')}`)
+    await expect(armado(page, e.grupoId), 'el segundo intento lo trae').toBeVisible({ timeout: 45_000 })
+    console.log(`[eqc14 build] varios temas: pedidos de nuevo ${[...new Set(despues)].join(', ')}`)
+    expect(cortados.length).toBeGreaterThan(0)
+    expect(await sinRecargar(page), 'sin recargar la página').toBe(true)
+    expect(errores).toEqual([])
+  })
+
+  test('build · varios temas: sin red del todo y volviendo, «Reintentar» lo trae', async ({ browser }) => {
+    const e = await escenario(browser)
+    const a = await alumno(browser, e, 'Invitado', false)
+    const { c, page } = await enElBuild(browser, a.contexto, { serviceWorkers: 'allow', sinAdelantar: true })
+    await ir(page, '/aulas')
+    const boton = botonVarios(page, e.grupoId)
+    await expect(boton).toBeVisible({ timeout: 60_000 })
+    await page.waitForTimeout(3000)
+    const conServiceWorker = await page.evaluate(() => !!navigator.serviceWorker.controller)
+    await marcar(page)
+    await c.setOffline(true)
+    await boton.click()
+    const reintentar = grupo(page, e.grupoId).getByRole('button', { name: 'Reintentar', exact: true })
+    await expect(reintentar).toBeVisible({ timeout: 45_000 })
+    await reintentar.click()
+    await expect(reintentar, 'sin red sigue ofreciendo reintentar').toBeVisible({ timeout: 30_000 })
+    await captura(page, 'build-sin-red')
+    await c.setOffline(false)
+    await reintentar.click()
+    await expect(armado(page, e.grupoId), 'al volver la red lo trae').toBeVisible({ timeout: 45_000 })
+    console.log(`[eqc14 build] sin red: service worker al mando ${conServiceWorker}`)
+    expect(await sinRecargar(page), 'sin recargar la página').toBe(true)
+    expect(errores).toEqual([])
+  })
+
+  for (const comoSeCorta of ['pedazo cortado', 'sin red'] as const) {
+    test(`build · buscador, ${comoSeCorta}: el segundo toque lo trae sin recargar`, async ({ browser }) => {
+      const e = await docenteNuevo(browser)
+      const { c, page } = await enElBuild(browser, e.contexto, { serviceWorkers: comoSeCorta === 'sin red' ? 'allow' : 'block' })
+      let cortar = true
+      let soltar = () => {}
+      const puerta = new Promise<void>((resolver) => { soltar = resolver })
+      const pedidos: string[] = []
+      let suyo = ''
+      await c.route(/\/_next\/static\/.*\.js(\?|$)/, async (ruta) => {
+        try {
+          const r = await ruta.fetch()
+          const cuerpo = await r.text()
+          // El de verdad: tiene el cuadro de búsqueda y no es el que espera.
+          if (!cuerpo.includes('data-lupa-del-buscador') || !cuerpo.includes('combobox') || cuerpo.includes('data-buscador-espera')) return await ruta.fulfill({ response: r, body: cuerpo })
+          suyo = nombre(ruta.request().url())
+          pedidos.push(cortar ? 'cortado' : 'entregado')
+          if (!cortar) return await ruta.fulfill({ response: r, body: cuerpo })
+          if (comoSeCorta === 'pedazo cortado') return await ruta.abort('internetdisconnected')
+          await puerta
+          return await ruta.abort('internetdisconnected')
+        } catch {
+          // La página se cerró con el pedido en el aire.
+        }
+      })
+      await ir(page, '/teacher')
+      await expect.poll(() => pedidos.length, { timeout: 60_000, message: 'no se reconoció el pedazo del buscador' }).toBeGreaterThan(0)
+      await page.waitForTimeout(2000)
+      await marcar(page)
+      const aviso = page.getByText(CARGA_FALLIDA.titulo(PIEZA_QUE_NO_LLEGO.buscador)).first()
+      if (comoSeCorta === 'sin red') {
+        await c.setOffline(true)
+        await lupa(page).click()
+        soltar()
+      } else await lupa(page).click()
+      await expect(aviso).toBeVisible({ timeout: 45_000 })
+      cortar = false
+      await c.setOffline(false)
+      await lupa(page).click()
+      await expect(dialogoBuscar(page).getByRole('combobox'), 'el segundo intento lo trae').toBeVisible({ timeout: 45_000 })
+      console.log(`[eqc14 build] buscador ${comoSeCorta}: ${suyo} → ${pedidos.join(', ')}`)
+      expect(pedidos, 'se volvió a pedir').toContain('entregado')
+      expect(await sinRecargar(page), 'sin recargar la página').toBe(true)
+      expect(errores).toEqual([])
+    })
+  }
+})
