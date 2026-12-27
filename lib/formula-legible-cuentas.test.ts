@@ -23,7 +23,7 @@ function evaluar(texto: string): number {
   const fallar = (por: string): never => {
     throw new Error(`${por} en «${texto}» (posición ${i})`)
   }
-  const empiezaFactor = (c: string) => /[\d\p{L}([{|√]/u.test(c)
+  const empiezaFactor = (c: string) => /[\d\p{L}([{|√∛]/u.test(c)
 
   function suma(): number {
     let v = termino()
@@ -58,6 +58,22 @@ function evaluar(texto: string): number {
   }
   function factor(): number {
     const c = mira()
+    const funcion = /^(sin|log)/.exec(texto.slice(i))
+    if (funcion) {
+      i += 3
+      const v = (funcion[1] === 'sin' ? Math.sin : Math.log)(factor())
+      if (empiezaFactor(texto[i] ?? '') && !(texto[i] === '|' && barras > 0)) fallar('pegado después de una función')
+      return v
+    }
+    // Raíz enésima: «⁵√x».
+    const indice = new RegExp(`^([${SUBIDOS}]+)√`).exec(texto.slice(i))
+    if (indice) {
+      i += indice[0].length
+      const k = evaluarAparte([...indice[1]].map((s) => BAJADOS[SUBIDOS.indexOf(s)]).join(''))
+      const v = primario() ** (1 / k)
+      if (empiezaFactor(texto[i] ?? '') && !(texto[i] === '|' && barras > 0)) fallar('pegado después de una raíz')
+      return v
+    }
     let v = primario()
     let caret = false
     for (;;) {
@@ -71,13 +87,10 @@ function evaluar(texto: string): number {
         caret = true
       } else break
     }
+    // Signos y unidades no cambian el número que acompañan.
+    const cola = /^( ?%|°| km)/.exec(texto.slice(i))
+    if (cola) i += cola[0].length
     if (caret && empiezaFactor(texto[i] ?? '') && !(texto[i] === '|' && barras > 0)) fallar('pegado después de ^')
-    // Número mixto: «1 1/2».
-    const mixto = /\d/.test(c) ? /^ (\d+)\/(\d+)/.exec(texto.slice(i)) : null
-    if (mixto) {
-      i += mixto[0].length
-      v += Number(mixto[1]) / Number(mixto[2])
-    }
     return v
   }
   function primario(): number {
@@ -85,12 +98,18 @@ function evaluar(texto: string): number {
     const numero = /^\d+/.exec(texto.slice(i))
     if (numero) {
       i += numero[0].length
-      if (/^ +\d+(?!\d*\/)/.test(texto.slice(i))) fallar('dos números seguidos')
+      // Número mixto: «1 1/2», y lo que venga después («1 1/2 km»).
+      const mixto = /^ (\d+)\/(\d+)/.exec(texto.slice(i))
+      if (mixto) {
+        i += mixto[0].length
+        return Number(numero[0]) + Number(mixto[1]) / Number(mixto[2])
+      }
+      if (/^ +\d/.test(texto.slice(i))) fallar('dos números seguidos')
       return Number(numero[0])
     }
-    if (c === '√') {
+    if (c === '√' || c === '∛') {
       i += 1
-      const v = Math.sqrt(primario())
+      const v = primario() ** (1 / (c === '√' ? 2 : 3))
       if (empiezaFactor(texto[i] ?? '') && !(texto[i] === '|' && barras > 0)) fallar('pegado después de una raíz')
       return v
     }
@@ -120,6 +139,9 @@ const evaluarAparte = (t: string) => evaluar(t)
 interface Formula {
   tex: string
   valor: number
+  /** Para saber cuándo dos pegadas son un número mixto. */
+  entero?: boolean
+  deEnteros?: boolean
 }
 function azar(semilla: number) {
   let s = semilla
@@ -130,20 +152,44 @@ function azar(semilla: number) {
 }
 function generar(r: (n: number) => number, hondo: number): Formula {
   if (hondo <= 0 || r(5) === 0) {
-    const hoja = r(6)
+    const hoja = r(10)
+    if (hoja >= 6) {
+      // Mixtos, solos o con unidad, %, grado, letra o paréntesis.
+      const [k, p, q] = [1 + r(9), 1 + r(8), 2 + r(8)]
+      const [cola, por] = ([['', 1], ['\\%', 1], ['^\\circ', 1], ['\\,\\text{km}', 1], ['\\text{ km}', 1], ['x', VARIABLES.x], ['\\left(y\\right)', VARIABLES.y]] as const)[r(7)]
+      return { tex: `${k}\\frac{${p}}{${q}}${cola}`, valor: (k + p / q) * por }
+    }
     if (hoja === 0) return { tex: 'x', valor: VARIABLES.x }
     if (hoja === 1) return { tex: 'y', valor: VARIABLES.y }
     if (hoja === 2) return { tex: '\\pi', valor: Math.PI }
     const k = 2 + r(8)
-    return { tex: String(k), valor: k }
+    return { tex: String(k), valor: k, entero: true }
   }
   const A = generar(r, hondo - 1)
   const B = generar(r, hondo - 1)
   const a = `{${A.tex}}`
   const b = `{${B.tex}}`
-  switch (r(13)) {
+  const junto = A.entero && B.deEnteros ? A.valor + B.valor : A.valor * B.valor
+  switch (r(18)) {
     case 0:
-      return { tex: `\\frac${a}${b}`, valor: A.valor / B.valor }
+      return { tex: `\\frac${a}${b}`, valor: A.valor / B.valor, deEnteros: A.entero && B.entero }
+    case 13:
+{
+      const k = r(2) ? 3 : 5
+      return { tex: `\\sqrt[${k}]${a}`, valor: A.valor ** (1 / k) }
+    }
+    case 14:
+      return { tex: `${a} \\times ${b}`, valor: A.valor * B.valor }
+    case 15:
+      return { tex: `${a}/${b}`, valor: A.valor / B.valor }
+    case 16:
+      return { tex: `\\sin${a}`, valor: Math.sin(A.valor) }
+    case 17: {
+      if (r(2)) return { tex: `\\log${a}`, valor: Math.log(A.valor) }
+      const suma = r(2) === 0
+      const s = Math.sin(-VARIABLES.x)
+      return { tex: `\\sin -x ${suma ? '+' : '\\cdot'} ${b}`, valor: suma ? s + B.valor : s * B.valor }
+    }
     case 1: {
       const [e, v] = ([['2', 2], ['3', 3], ['-1', -1], ['m', VARIABLES.m], ['\\pi', Math.PI], ['{n+1}', VARIABLES.n + 1]] as const)[r(6)]
       return { tex: `${a}^{${e}}`, valor: A.valor ** v }
@@ -151,7 +197,7 @@ function generar(r: (n: number) => number, hondo: number): Formula {
     case 2:
       return { tex: `\\sqrt{${A.tex}}`, valor: Math.sqrt(A.valor) }
     case 3:
-      return { tex: `${a}${b}`, valor: A.valor * B.valor }
+      return { tex: `${a}${b}`, valor: junto }
     case 4:
       return { tex: `${a} \\cdot ${b}`, valor: A.valor * B.valor }
     case 5:
@@ -171,6 +217,19 @@ function generar(r: (n: number) => number, hondo: number): Formula {
     default:
       return { tex: `\\frac${a}${b} \\left[${A.tex}\\right]`, valor: (A.valor / B.valor) * A.valor }
   }
+}
+
+/** Sin llaves ni paréntesis se lee como está dibujado: se compara la transcripción, no la cuenta. */
+function lineal(r: (n: number) => number): [string, string] {
+  const operando = (): [string, string] => ([['6', '6'], ['2x', '2x'], ['ab', 'ab'], ['x^2y', 'x²y'], ['a^mb', '(a^m)b'], ['10', '10']] as [string, string][])[r(6)]
+  let [tex, leido] = operando()
+  for (let k = 0; k < 1 + r(3); k += 1) {
+    const [op, signo] = ([[':', ':'], ['/', '/'], ['+', '+'], ['-', '-'], [' \\div ', ' ÷ '], [' \\times ', ' × ']] as [string, string][])[r(6)]
+    const [t, l] = operando()
+    tex += op + t
+    leido += signo + l
+  }
+  return [`$$${tex}$$`, leido]
 }
 
 const cerca = (a: number, b: number) => Math.abs(a - b) <= 1e-7 * Math.max(1, Math.abs(b))
@@ -207,5 +266,13 @@ describe('textoLegible · la cuenta no cambia', () => {
     }
     expect(mal).toEqual([])
     expect(revisadas).toBeGreaterThan(4000)
+  })
+
+  it('operandos sin llaves: se leen como están escritos', () => {
+    const r = azar(31)
+    for (let k = 0; k < 2000; k += 1) {
+      const [entrada, leido] = lineal(r)
+      expect(textoLegible(entrada), entrada).toBe(leido)
+    }
   })
 })

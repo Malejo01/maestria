@@ -25,9 +25,10 @@ const ABAJO: Record<string, string> = { '0': '₀', '1': '₁', '2': '₂', '3':
 
 /**
  * Qué es cada pieza, para saber si pegada a otra cambiaría la cuenta. `numero` es el escrito tal cual (puede ser mixto);
- * `signo` es un menos delante de una sola pieza; `caret` es un exponente que no se pudo subir (`a^m`).
+ * `signo` es un menos delante de una sola pieza; `caret` es un exponente que no se pudo subir (`a^m`); `aplicada` es una
+ * función con su argumento (`sin x`), y `mixto`, un entero con una fracción de enteros.
  */
-type Nivel = 'numero' | 'atomo' | 'potencia' | 'caret' | 'raiz' | 'funcion' | 'fraccion' | 'producto' | 'signo' | 'suma'
+type Nivel = 'numero' | 'atomo' | 'unidad' | 'potencia' | 'caret' | 'raiz' | 'funcion' | 'aplicada' | 'mixto' | 'fraccion' | 'producto' | 'signo' | 'suma'
 interface Armado {
   t: string
   n: Nivel
@@ -42,6 +43,8 @@ const esOp = (p: Pieza | undefined): p is { op: string } => Boolean(p && 'op' in
 const esFactor = (p: Pieza | undefined): p is Armado => Boolean(p && !('op' in p))
 const DIVIDE = /^\s*[:/÷]\s*$/
 const entre = (t: string) => `(${t})`
+/** «⁵√x»: pegado a algo, el índice se leería como su exponente («2⁵√x»). */
+const CON_INDICE = /^[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ⁺⁻]+√/
 /** Lo que se puede poner arriba o abajo de una barra sin paréntesis. */
 const SIMPLE: Nivel[] = ['numero', 'atomo', 'potencia', 'raiz']
 
@@ -126,10 +129,23 @@ function leer(s: string): Pieza[] {
   const piezas: Pieza[] = []
   const poner = (t: string, n: Nivel = 'atomo') => piezas.push({ t, n })
   const op = (texto: string) => piezas.push({ op: texto })
+  /** Un entero junto a una fracción de dos enteros es un número mixto, lo que sea que venga después. */
+  const juntarMixto = () => {
+    const fraccion = piezas[piezas.length - 1]
+    if (!esFactor(fraccion) || !/^\d+\/\d+$/.test(fraccion.t)) return
+    let k = piezas.length - 2
+    while (esOp(piezas[k]) && !(piezas[k] as { op: string }).op.trim()) k -= 1
+    const entero = piezas[k]
+    if (esFactor(entero) && /^\d+$/.test(entero.t)) piezas.splice(k, piezas.length - k, { t: `${entero.t} ${fraccion.t}`, n: 'mixto' })
+  }
   /** Lo que va detrás de una pieza (`%`, `°`, `!`): se le pega, con paréntesis si no es simple. */
   const despues = (signo: string) => {
     const base = piezas[piezas.length - 1]
     if (!esFactor(base)) return op(signo)
+    if (base.n === 'mixto') {
+      piezas[piezas.length - 1] = { t: base.t + (signo === '%' ? ' %' : signo), n: 'mixto' }
+      return
+    }
     const simple = base.n === 'numero' || base.n === 'atomo' || base.n === 'potencia'
     piezas[piezas.length - 1] = { t: (simple ? base.t : entre(base.t)) + signo, n: 'potencia' }
   }
@@ -163,6 +179,7 @@ function leer(s: string): Pieza[] {
       const g = convertir(dentro)
       // Un grupo es una sola pieza; un número agrupado no arma un número mixto.
       if (g.t) piezas.push(esSoloOp(dentro) ? { op: g.t } : { t: g.t, n: g.n === 'numero' ? 'atomo' : g.n, fin: g.fin })
+      juntarMixto()
       i = sigue
     } else if (c === '}' || c === '&') {
       throw new NoSe()
@@ -178,17 +195,17 @@ function leer(s: string): Pieza[] {
       const base = piezas[piezas.length - 1]
       if (!esFactor(base)) throw new NoSe()
       // Sobre otra potencia, una fracción, una raíz o un grupo, el exponente va sobre el paréntesis.
-      const sirve = base.n === 'numero' || base.n === 'atomo' || base.n === 'funcion' || (c === '^' && base.n === 'potencia' && /[₀-₉]$/.test(base.t))
+      const sirve = base.n === 'numero' || base.n === 'atomo' || base.n === 'funcion' || base.n === 'unidad' || (base.n === 'mixto' && crudo.trim() === '\\circ') || (c === '^' && base.n === 'potencia' && /[₀-₉]$/.test(base.t))
       const texto = sirve ? base.t : entre(base.t)
       if (c === '^' && crudo.trim() === '\\circ') {
-        piezas[piezas.length - 1] = { t: `${texto}°`, n: 'potencia' }
+        piezas[piezas.length - 1] = { t: `${texto}°`, n: base.n === 'mixto' ? 'mixto' : 'potencia' }
         continue
       }
       const valor = convertir(crudo)
       const mapa = c === '^' ? ARRIBA : ABAJO
       const sube = [...valor.t].every((x) => mapa[x])
       const marca = sube ? [...valor.t].map((x) => mapa[x]).join('') : c + (valor.n === 'numero' || valor.n === 'atomo' ? valor.t : entre(valor.t))
-      const n: Nivel = base.n === 'funcion' ? 'funcion' : !sube ? 'caret' : c === '^' ? 'potencia' : 'atomo'
+      const n: Nivel = base.n === 'funcion' ? 'funcion' : base.n === 'unidad' ? 'unidad' : !sube ? 'caret' : c === '^' ? 'potencia' : 'atomo'
       piezas[piezas.length - 1] = { t: texto + marca, n }
     } else if (c !== '\\') {
       i += 1
@@ -211,6 +228,7 @@ function leer(s: string): Pieza[] {
         const abajo = convertir(d)
         const t = `${SIMPLE.includes(arriba.n) || arriba.n === 'signo' ? arriba.t : entre(arriba.t)}/${SIMPLE.includes(abajo.n) ? abajo.t : entre(abajo.t)}`
         poner(t, 'fraccion')
+        juntarMixto()
       } else if (nombre === 'sqrt') {
         let indice = '2'
         while (s[i] === ' ') i += 1
@@ -245,7 +263,7 @@ function leer(s: string): Pieza[] {
       } else if (DE_TEXTO.has(nombre)) {
         const [a, j] = argumento(s, i)
         i = j
-        poner(a)
+        poner(a, nombre === 'text' || nombre === 'mathrm' ? 'unidad' : 'atomo')
       } else if (nombre in MARCAS) {
         const [a, j] = argumento(s, i)
         i = j
@@ -263,8 +281,31 @@ function leer(s: string): Pieza[] {
 
 const esSoloOp = (s: string) => /^\s*([-+=<>:/]|\\(times|div|cdot|pm))\s*$/.test(s)
 
+/** `sin -x` es «sin(-x)»: el signo y lo que le sigue son el argumento de la función. */
+function argumentosConSigno(piezas: Pieza[]): Pieza[] {
+  const salida = [...piezas]
+  const blanco = (p: Pieza | undefined) => esOp(p) && !p.op.trim()
+  for (let i = 0; i < salida.length; i += 1) {
+    const funcion = salida[i]
+    if (!esFactor(funcion) || funcion.n !== 'funcion') continue
+    let j = i + 1
+    while (blanco(salida[j])) j += 1
+    const signo = salida[j]
+    if (!esOp(signo) || !/^\s*[-+]\s*$/.test(signo.op)) continue
+    let k = j + 1
+    while (blanco(salida[k])) k += 1
+    const desde = k
+    while (esFactor(salida[k])) k += 1
+    if (k === desde) continue
+    const argumento = unir([{ op: signo.op.trim() }, ...salida.slice(desde, k)])
+    salida.splice(i + 1, k - i - 1, { t: entre(argumento.t), n: 'atomo' })
+  }
+  return salida
+}
+
 /** Junta las piezas. Todo lo que pegado a su vecino diría otra cuenta va entre paréntesis. */
-function unir(piezas: Pieza[]): Armado {
+function unir(sinArgumentos: Pieza[]): Armado {
+  const piezas = argumentosConSigno(sinArgumentos)
   const vecino = (i: number, paso: 1 | -1): Pieza | undefined => {
     let j = i + paso
     while (esOp(piezas[j]) && !(piezas[j] as { op: string }).op.trim()) j += paso
@@ -272,36 +313,30 @@ function unir(piezas: Pieza[]): Armado {
   }
   const divide = (p: Pieza | undefined) => esOp(p) && DIVIDE.test(p.op)
   const armadas: Pieza[] = []
-  for (let i = 0; i < piezas.length; i += 1) {
-    const pieza = piezas[i]
+  piezas.forEach((pieza, i) => {
     if (esOp(pieza)) {
       armadas.push(pieza)
-      continue
+      return
     }
     const antes = vecino(i, -1)
     const luego = vecino(i, 1)
-    // Número mixto: «1» y «1/2» escritos juntos, sin nada más pegado.
-    if (pieza.n === 'numero' && esFactor(luego) && luego.n === 'fraccion' && /^\d+\/\d+$/.test(luego.t) && !esFactor(antes)) {
-      const k = piezas.indexOf(luego, i + 1)
-      const final = vecino(k, 1)
-      if (!esFactor(final)) {
-        const mixto = `${pieza.t} ${luego.t}`
-        armadas.push({ t: divide(antes) || divide(final) ? entre(mixto) : mixto, n: 'atomo' })
-        i = k
-        continue
-      }
-    }
     const pegada = esFactor(antes) || esFactor(luego)
     const dividida = divide(antes) || divide(luego)
     // Un signo delante no cuenta como vecino de una fracción ni de un producto.
     const sola = antes === undefined && luego === undefined
+    const ultimo = pieza.fin ?? pieza.n
+    // Tras un número mixto, una unidad se lee sola: «5 3/4 m». Otra cosa pegada pide paréntesis.
+    const conOtra = (p: Pieza | undefined) => esFactor(p) && p.n !== 'unidad'
     let t = pieza.t
     if ((pieza.n === 'suma' || pieza.n === 'signo') && !sola) t = entre(t)
     else if (pieza.n === 'fraccion' && (pegada || dividida)) t = entre(t)
-    else if (pieza.n === 'producto' && (dividida || (esFactor(antes) && antes.n === 'funcion'))) t = entre(t)
-    else if ((pieza.fin ?? pieza.n) === 'caret' && esFactor(luego)) t = entre(t)
+    else if (pieza.n === 'mixto' && (conOtra(antes) || conOtra(luego) || dividida)) t = entre(t)
+    else if ((pieza.n === 'producto' || pieza.n === 'aplicada') && esFactor(antes) && antes.n === 'funcion') t = entre(t)
+    else if (pieza.n === 'producto' && dividida) t = entre(t)
+    else if ((ultimo === 'caret' || ultimo === 'aplicada') && esFactor(luego)) t = entre(t)
+    if (esFactor(antes) && CON_INDICE.test(t)) t = entre(t)
     armadas.push(t === pieza.t ? pieza : { t, n: 'atomo' })
-  }
+  })
 
   let t = ''
   armadas.forEach((pieza, i) => {
@@ -314,6 +349,7 @@ function unir(piezas: Pieza[]): Armado {
       if (antes.n === 'funcion') t += pieza.t.startsWith('(') ? '' : ' '
       else if (pieza.n === 'funcion') t += ' '
       // Dos números seguidos, o algo detrás de una raíz, se leerían como uno solo.
+      else if (antes.n === 'mixto' && pieza.n === 'unidad') t += ' '
       else if (/^\d/.test(pieza.t) || ((antes.fin ?? antes.n) === 'raiz' && /^[\p{L}\d([{|√∛∜]/u.test(pieza.t))) t += '·'
     }
     t += pieza.t
@@ -324,6 +360,7 @@ function unir(piezas: Pieza[]): Armado {
 
   const factores = armadas.filter(esFactor)
   const operadores = armadas.filter(esOp).map((p) => p.op.trim()).filter(Boolean)
+  if (!operadores.length && factores.length > 1 && factores.some((f) => f.n === 'funcion')) return { t, n: 'aplicada', fin: 'aplicada' }
   // Una fracción entre otras piezas: pegado a esto, el todo va entre paréntesis.
   if (operadores.length && factores.some((f) => f.n === 'fraccion')) return { t, n: 'suma', fin }
   if (!operadores.length) return { t, n: factores.length === 1 ? factores[0].n : 'producto', fin }
@@ -355,10 +392,11 @@ function formulaLegible(pedazo: string, antes: string, despues: string): string 
   const izq = PEGA.test(antes)
   const der = EMPIEZA_PEGADO.test(despues)
   const barra = /[:/÷]$/.test(antes) || /^[:/÷^]/.test(despues)
+  if (izq && CON_INDICE.test(t)) t = entre(t)
   if (n === 'fraccion' && /\d$/.test(antes) && !der && !barra && /^\d+\/\d+$/.test(t)) return ` ${t}`
   const suelta = n === 'suma' || n === 'signo'
-  if ((suelta && (izq || der || barra)) || (n === 'fraccion' && (izq || der || barra)) || (n === 'producto' && barra) || (n === 'caret' && der)) return entre(t)
-  if (fin === 'caret' && der) return entre(t)
+  if ((suelta && (izq || der || barra)) || ((n === 'fraccion' || n === 'mixto') && (izq || der || barra)) || (n === 'producto' && barra) || (n === 'caret' && der)) return entre(t)
+  if ((fin === 'caret' || fin === 'aplicada') && der) return entre(t)
   if (fin === 'raiz' && der) t = `${t}·`
   if (izq && /^\d/.test(t)) t = `·${t}`
   if (/^\d/.test(despues) && /[\p{L}\p{N}]$/u.test(t)) t = `${t}·`
