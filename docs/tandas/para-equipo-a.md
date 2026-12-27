@@ -121,3 +121,10 @@ En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre
 
 - **Qué se ve:** un alumno de curso, a 768 y 1024, tiene debajo de «Preparar un examen» los bloques «Volver a Mis tareas» y «¿Qué nivel querés trabajar?», con anchos desparejos. Salió en el recorrido de EQD6.
 - **Pedido:** alinearlos, si la pantalla es de A. No es urgente.
+
+## 21. El repaso dice «Generar la tarea» y no genera nada (27/12)
+
+- **Dónde:** `components/subject-content.tsx`, alrededor de la línea 186 (`bancoEnteroSinIA`). B no lo toca.
+- **Qué pasa:** al llegar a Armar desde «Armar un repaso» (`origen=repaso`) con todas las preguntas ya cargadas, el botón dice «Generar la tarea». `bancoEnteroSinIA` solo vale para el Banco, así que el repaso pasa por el diálogo de modo y cantidad, y parece que va a gastar IA.
+- **Pedido:** si la cantidad es la de las preguntas ya cargadas, que el botón diga «Armar la tarea».
+- **Ya hecho por B (EQD6.1):** la dirección del repaso lleva `&grupo=<curso>`, que Armar ya lee.
