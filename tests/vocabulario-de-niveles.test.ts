@@ -6,12 +6,16 @@ import * as textos from '@/lib/textos'
  * «Bien / Regular / Flojo / Sin datos» (opción A, decisión E9 de Mauro del 22/12). La guardia falla si vuelve
  * una etiqueta vieja, si un mapa usa otra palabra o si aparece un mapa nuevo.
  * Tabla y opciones: docs/calidad/vocabulario-cu3-2026-12-21.md.
+ * F3 (C382): el alumno lee «A reforzar» donde la docente lee «Flojo»; vale solo en MAPAS_DEL_ALUMNO.
  *
  * LAS LISTAS DE ABAJO SOLO PUEDEN ACHICARSE. Para agregar una ruta no se edita
  * la lista: se usa uno de los mapas existentes. Corre en milisegundos: recorre
  * el objeto ya importado, sin leer archivos.
  */
 const VOCABULARIO = ['Bien', 'Regular', 'Flojo', 'Sin datos']
+/** F3/C382 · Mapas que lee el alumno: su nivel más bajo es «A reforzar». */
+const MAPAS_DEL_ALUMNO: readonly string[] = ['AUTODIDACTA_PROGRESO.niveles']
+
 /** Las que E9 sacó: ningún texto puede ser exactamente una de estas. */
 const ETIQUETAS_VIEJAS = ['Dominado', 'A reforzar', 'Poca práctica']
 /** Las viejas siguen acá para que un mapa nuevo armado con ellas también se detecte. */
@@ -93,13 +97,15 @@ describe('vocabulario de niveles (CU3, C150)', () => {
       // El resultado del diagnóstico tiene además títulos y botones: solo sus marcas son etiquetas de nivel.
       const claves = ruta === 'RESULTADO_DEL_DIAGNOSTICO' ? ['marcaBien', 'marcaReforzar'] : Object.keys(mapa)
       // Solo los textos son etiquetas: una función del mapa (p. ej. `CHIP_TEMA.conNivel`, EQB, «nivel: tema») arma un texto con la etiqueta que recibe.
-      return claves.filter((k) => typeof mapa[k] === 'string' && !VOCABULARIO.includes(mapa[k] as string)).map((k) => `${ruta}.${k}: «${String(mapa[k])}»`)
+      const validas = MAPAS_DEL_ALUMNO.includes(ruta) ? [...VOCABULARIO.filter((v) => v !== 'Flojo'), 'A reforzar'] : VOCABULARIO
+      return claves.filter((k) => typeof mapa[k] === 'string' && !validas.includes(mapa[k] as string)).map((k) => `${ruta}.${k}: «${String(mapa[k])}»`)
     })
     expect(ajenas).toEqual([])
   })
 
-  it('ningún texto es «Dominado», «A reforzar» ni «Poca práctica»', () => {
-    expect(ETIQUETAS_VIEJAS.flatMap((vieja) => rutasConValor(t, vieja))).toEqual([])
+  it('ningún texto es «Dominado», «A reforzar» ni «Poca práctica» (salvo el nivel que lee el alumno)', () => {
+    const delAlumno = MAPAS_DEL_ALUMNO.map((ruta) => `${ruta}.flojo`)
+    expect(ETIQUETAS_VIEJAS.flatMap((vieja) => rutasConValor(t, vieja)).filter((r) => !delAlumno.includes(r))).toEqual([])
   })
 
   it('«Mis cursos» está solo en las cuatro rutas conocidas', () => {
