@@ -133,7 +133,7 @@ function Marco({
         {/* O16: a 360 px el docente tiene modo, campanita, "+ Alumno" y su menú: en el
             celular la separación es más chica para que nada se salga de la pantalla. */}
         {/* AT1: con la lupa del buscador, el docente suma un botón de 44 px: en el celular el logo queda en el isotipo (como ya pasaba con el botón de admin) para que todo entre en 360 px. */}
-        <div className="mx-auto flex min-h-[60px] w-full max-w-7xl items-center gap-3 px-3 min-[400px]:px-4 sm:px-6 md:min-h-[68px] md:gap-6 lg:px-8">
+        <div className="mx-auto flex min-h-[60px] w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-3 min-[400px]:px-4 sm:px-6 md:min-h-[68px] md:gap-x-6 lg:px-8">
           <Link href="/" className="inline-flex min-h-11 items-center rounded-sm" aria-label={ETIQUETAS_ACCESIBLES.irAlInicio}>
             <Logo variante="barra" soloIsotipoEnCelular={contexto === 'docente'} />
           </Link>
@@ -149,7 +149,7 @@ function Marco({
           {/* AT1: «¿Qué querés hacer?», el buscador del docente (en lg y más, el campo; antes, la lupa de abajo). */}
           {conBuscador && <BuscadorEnLaBarra modalidad={quien?.modalidad ?? null} />}
 
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-1 gap-y-2 sm:gap-x-2">
             {conBuscador && <LupaDelBuscador modalidad={quien?.modalidad ?? null} />}
             <BotonModo />
             {!quien && (
@@ -226,7 +226,7 @@ function Pestana({ entrada, activa }: { entrada: EntradaNav; activa: boolean }) 
       {activa && (
         <motion.span
           layoutId="pestana-activa"
-          className="absolute inset-x-0 bottom-0 h-0.5 bg-accion"
+          className="absolute inset-x-0 bottom-0 h-0.5 bg-accion forced-colors:h-1 forced-colors:bg-[Highlight]"
           transition={sinMovimiento ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40 }}
         />
       )}
@@ -260,7 +260,7 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
             {esActiva && (
               <motion.span
                 layoutId="entrada-activa"
-                className="absolute inset-x-0 top-0 h-0.5 bg-accion"
+                className="absolute inset-x-0 top-0 h-0.5 bg-accion forced-colors:h-1 forced-colors:bg-[Highlight]"
                 transition={sinMovimiento ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40 }}
               />
             )}
