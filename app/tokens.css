@@ -53,6 +53,7 @@
   --radio-lg: 14px;
   --radio-xl: 24px;
   --radio-full: 999px;
+  --difuminado-derecha: linear-gradient(to right, black calc(100% - var(--espacio-6)), transparent);
   --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-texto: Inter, system-ui, sans-serif;
 }

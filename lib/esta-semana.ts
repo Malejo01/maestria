@@ -12,8 +12,9 @@
  */
 
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
-import { esPertenenciaParticular, type Modalidad } from '@/lib/modalidad'
-import { ESTA_SEMANA, REPORTE_DOS } from '@/lib/textos'
+import { esPertenenciaParticular, seMuestraComoParticular, trabajaSoloConCursos, type Modalidad } from '@/lib/modalidad'
+import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
+import { ESTA_SEMANA, REPORTE_DOS, TEMA_CON_MATERIA } from '@/lib/textos'
 import { fechaCortaAR } from '@/lib/fecha-ar'
 
 export const DIAS_DE_LA_SEMANA = 7
@@ -36,6 +37,8 @@ export interface AlumnoDeLaSemana {
   notaDeTareas?: number | null
   /** El tema más flojo de su ficha (de todo lo que practicó con el docente), o null si no hay. */
   temaMasFlojo: string | null
+  /** EQD1.3: la materia de ese tema, solo si el alumno tiene más de una. */
+  temaMasFlojoMateria?: string
   /** AM7c · Lo agregó el docente pero todavía no entró con su link: «Camila todavía no entró», no «no practicó». */
   todaviaNoEntro?: boolean
   /** AQ2 · Tareas que tiene a la vista esta semana (abiertas, o vencidas en los últimos 7 días) y cuántas de ésas ya entregó. Ausente: no se sabe. */
@@ -171,11 +174,15 @@ export function repartirPorClase(filas: readonly FilaDeLaSemana[]): ClasesDeLaSe
  */
 export { esPertenenciaParticular }
 
-/** AT6b · `soloParticular` de una fila de alumno: quien no entró es particular; si no, todas sus pertenencias lo son. */
-export function esSoloParticular(fila: { pendiente?: unknown; pertenencias?: { particular: boolean }[] }, modalidad: Modalidad | null): boolean {
+/**
+ * AT6b · `soloParticular` de una fila de alumno: quien no entró es particular; si no, todas sus pertenencias lo son.
+ * EQD5.1: con la misma regla que Mis alumnos y el buscador (`seMuestraComoParticular`).
+ */
+export function esSoloParticular(fila: { pendiente?: unknown; pertenencias?: { particular: boolean }[] }, modalidad: Modalidad | null, inicio?: PerfilDeInicio | null): boolean {
+  if (trabajaSoloConCursos(modalidad, inicio)) return false
   if (fila.pendiente) return true
   const pertenencias = fila.pertenencias ?? []
-  return pertenencias.length > 0 && pertenencias.every((p) => esPertenenciaParticular(p, modalidad))
+  return pertenencias.length > 0 && pertenencias.every((p) => seMuestraComoParticular(p, modalidad, inicio))
 }
 
 /**
@@ -269,7 +276,7 @@ export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): Resumen
         cuantosPracticaron(practicaron, total, filas.filter((f) => f.todaviaNoEntro).length)
   // EQB4.1 · La frase cuenta sólo la práctica propia: lo entregado va por tarea en «Para hoy» («23 de 24 entregaron …»), no como una cifra más acá.
   const nombrado = nadie ? null : aQuienNombrar(filas)
-  if (nombrado?.temaMasFlojo) frase += ` ${cerrar(`A ${primerNombre(nombrado.nombre)} le cuesta «${temaCitado(nombrado.temaMasFlojo)}»`)}`
+  if (nombrado?.temaMasFlojo) frase += ` ${cerrar(`A ${primerNombre(nombrado.nombre)} le cuesta «${TEMA_CON_MATERIA(temaCitado(nombrado.temaMasFlojo), nombrado.temaMasFlojoMateria)}»`)}`
   return { filas, total, practicaron, conActividad, frase, nadie }
 }
 
@@ -308,7 +315,7 @@ export function renglonDelAlumno(f: FilaDeLaSemana): string {
   const tareas = lineaDeTareas(f)
   const ejercicios = `${f.ejercicios} ${f.ejercicios === 1 ? 'ejercicio' : 'ejercicios'}`
   const practica = f.ejercicios > 0 ? `practicó ${ejercicios}${f.porcentajePractica === null ? '' : `, ${f.porcentajePractica} % de aciertos`}` : null
-  const falta = f.temaMasFlojo ? ` ${cerrar(`Le falta: ${temaParaFrase(f.temaMasFlojo)}`)}` : ''
+  const falta = f.temaMasFlojo ? ` ${cerrar(`Le falta: ${TEMA_CON_MATERIA(temaParaFrase(f.temaMasFlojo), f.temaMasFlojoMateria)}`)}` : ''
   let hecho: string
   if (tareas && practica) hecho = `${nombre}: ${tareas}. ${practica[0].toUpperCase()}${practica.slice(1)}.`
   else if (tareas) hecho = `${nombre}: ${tareas}.`

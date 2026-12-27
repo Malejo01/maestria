@@ -5,6 +5,7 @@
  *
  *   tareaNueva        una tarea de un grupo suyo, o una individual (L0)
  *   vencePronto       una tarea sin hacer que vence en menos de 24 h
+ *   tareaCorregida    EQD2.1: su docente le corrigió algo de un intento (uno por intento y por última corrección)
  *   diagnosticoNuevo  le armaron un diagnóstico (J/L0) → el primer cuestionario
  *   reporteResuelto   lo de N1: su reporte se resolvió
  *   temaSuperado      un tema de "A reforzar" pasó a "Ya lo dominás" (O2)
@@ -14,9 +15,12 @@
  *   sugerenciaDelCurso DB2: la docente de su curso le sugirió temas (vigente 7 días, solo cuentas)
  *   examenCerca       BY4: la cuenta regresiva de una materia personal (7, 3 y 1 días antes, el día y el día después)
  */
+import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
+import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { diaEnArgentina, ordenarAvisos } from '@/lib/avisos/armar'
 import { crearAviso, type Aviso, type Lectura } from '@/lib/avisos/tipos'
 import { sugerenciaVigente, temasSugeridosEnLaMateria } from '@/lib/cursos-institucion'
+import { nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { AVISOS_ALUMNO as T, CURSOS_INSTITUTO as TC, NOVEDADES as TN, REPASO as TR } from '@/lib/textos'
 
 export const VENTANA_DIAS = 14
@@ -27,10 +31,12 @@ const MS_HORA = 3_600_000
 export type FilaDeAvisoAlumno =
   | { tipo: 'tareaNueva'; asignacionId: number; grupo: string; tarea: string; disponibleDesde: string; ingresoEl?: string | null }
   | { tipo: 'vencePronto'; asignacionId: number; grupo: string; tarea: string; venceEl: string; creadaEl: string; ingresoEl?: string | null }
+  | { tipo: 'tareaCorregida'; intentoId: number; grupo: string; tarea: string; corregidaEl: string; ingresoEl?: string | null }
   | { tipo: 'diagnosticoNuevo'; diagnosticoId: number; primeraAsignacionId: number; grupo: string; cuestionarios: number; creadoEl: string; ingresoEl?: string | null }
-  | { tipo: 'reporteResuelto'; reporteId: number; respondidoPor: string | null; conMensaje: boolean; resueltoEl: string }
+  | { tipo: 'reporteResuelto'; reporteId: number; respondidoPor: string | null; conMensaje: boolean; resueltoEl: string; soloRevisado?: boolean }
   | { tipo: 'temaSuperado'; misconceptionId: number; tema: string; porDocente: boolean; superadoEl: string }
-  | { tipo: 'repaso'; cuantas: number; practicoEnLaSemana: boolean }
+  /** `portada`: la invitada del portal (EQD2.5) va a la portada de su instituto. */
+  | { tipo: 'repaso'; cuantas: number; practicoEnLaSemana: boolean; portada?: string }
   | { tipo: 'novedad'; slug: string; titulo: string; resumen: string; fecha: string }
   | { tipo: 'examenCerca'; materiaId: number; materia: string; fechaExamen: string; archivada?: boolean }
   | {
@@ -47,6 +53,9 @@ export type FilaDeAvisoAlumno =
 
 /** A una tarea de Mis tareas. Query y no `#`: la navegación de Next no avisa los cambios de `#`. */
 export const hrefDeTarea = (asignacionId: number) => `/aulas?tarea=${asignacionId}`
+
+/** EQD2.1 · «Ver cómo me fue» de ese intento (sirve con cuenta y de invitado). */
+export const hrefDeIntento = (intentoId: number) => `/history?intento=${intentoId}`
 
 /** Desde esta hora (de Argentina) se avisa el repaso del día (X2). */
 export const HORA_REPASO = 9
@@ -98,7 +107,8 @@ export function lecturaDesde(lectura: Lectura, desde: string | null | undefined)
 }
 
 /** LS45 · «Lengua · Lengua»: si la tarea ya empieza con el nombre del grupo (o es el mismo), no se repite. */
-export function detalleDeTarea(grupo: string, tarea: string): string {
+export function detalleDeTarea(grupo: string, titulo: string): string {
+  const tarea = sinMarcaDeVersion(titulo) // EQD4.1
   const g = grupo.trim().toLowerCase()
   const t = tarea.trim().toLowerCase()
   if (!g || t === g) return grupo.trim() || tarea.trim()
@@ -112,6 +122,7 @@ function lecturaDeLaFila(f: FilaDeAvisoAlumno, lectura: Lectura, cuentaDesde: st
     case 'tareaNueva':
     case 'vencePronto':
     case 'diagnosticoNuevo':
+    case 'tareaCorregida':
       return lecturaDesde(lectura, f.ingresoEl)
     case 'novedad':
       return lecturaDesde(lectura, cuentaDesde)
@@ -146,6 +157,12 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
         lectura,
       )
     }
+    case 'tareaCorregida':
+      return crearAviso(
+        'tareaCorregida',
+        { clave: `tareaCorregida|${f.intentoId}|${f.corregidaEl}`, titulo: T.tareaCorregida, detalle: detalleDeTarea(f.grupo, f.tarea), href: hrefDeIntento(f.intentoId), fecha: f.corregidaEl },
+        lectura,
+      )
     case 'diagnosticoNuevo':
       return crearAviso(
         'diagnosticoNuevo',
@@ -163,8 +180,8 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
         'reporteResuelto',
         {
           clave: `reporteResuelto|${f.reporteId}`,
-          titulo: T.reporteResuelto,
-          detalle: T.detalleReporte(f.respondidoPor, f.conMensaje),
+          titulo: f.soloRevisado ? T.reporteRevisado : T.reporteResuelto,
+          detalle: f.soloRevisado ? T.detalleRevisado : T.detalleReporte(f.respondidoPor, f.conMensaje),
           href: `/reportes/${f.reporteId}`,
           fecha: f.resueltoEl,
         },
@@ -173,7 +190,7 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
     case 'temaSuperado':
       return crearAviso(
         'temaSuperado',
-        { clave: `temaSuperado|${f.misconceptionId}`, titulo: T.temaSuperado, detalle: T.detalleTema(f.tema, f.porDocente), href: '/history', fecha: f.superadoEl },
+        { clave: `temaSuperado|${f.misconceptionId}`, titulo: T.temaSuperado, detalle: T.detalleTema(nombreDeTemaParaAlumno(f.tema), f.porDocente), href: '/history', fecha: f.superadoEl },
         lectura,
       )
     case 'novedad':
@@ -184,11 +201,11 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
       )
     case 'repaso': {
       const desde = repasoDesde(f.cuantas, f.practicoEnLaSemana, ahora)
-      // El invitado no tiene práctica libre: tampoco repaso.
-      if (!desde || esInvitado) return null
+      // El invitado no tiene práctica libre: tampoco repaso, salvo con una materia del portal (EQD2.5).
+      if (!desde || (esInvitado && !f.portada)) return null
       return crearAviso(
         'repasoDelDia',
-        { clave: `repasoDelDia|${diaEnArgentina(ahora)}`, titulo: TR.aviso(f.cuantas), detalle: TR.detalleAviso, href: '/aulas', fecha: desde },
+        { clave: `repasoDelDia|${diaEnArgentina(ahora)}`, titulo: TR.aviso(f.cuantas), detalle: TR.detalleAviso, href: f.portada ?? '/aulas', fecha: desde },
         lectura,
       )
     }
@@ -223,13 +240,33 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
   }
 }
 
+/** Dos «Tarea nueva» del mismo grupo y con el mismo título (la vieja vuelta a mandar y la corregida) suman su fecha. */
+function conFechaSiSeRepiten(filas: readonly FilaDeAvisoAlumno[]): FilaDeAvisoAlumno[] {
+  const resultado = [...filas]
+  const porGrupo = new Map<string, number[]>()
+  filas.forEach((f, i) => {
+    if (f.tipo === 'tareaNueva') porGrupo.set(f.grupo, [...(porGrupo.get(f.grupo) ?? []), i])
+  })
+  for (const indices of porGrupo.values()) {
+    const nuevas = indices.map((i) => filas[i] as Extract<FilaDeAvisoAlumno, { tipo: 'tareaNueva' }>)
+    const etiquetas = etiquetasDeTareas(
+      nuevas.map((f) => ({ titulo: sinMarcaDeVersion(f.tarea), creada: f.disponibleDesde, preguntas: null })),
+      { sinPreguntas: true },
+    )
+    indices.forEach((i, k) => {
+      resultado[i] = { ...nuevas[k], tarea: etiquetas[k] }
+    })
+  }
+  return resultado
+}
+
 export function armarAvisosDelAlumno(
   filas: readonly FilaDeAvisoAlumno[],
   lectura: Lectura,
   ahora: Date,
   { esInvitado = false, max = 30, cuentaDesde = null }: { esInvitado?: boolean; max?: number; /** Cuándo se creó la cuenta: las novedades anteriores no cuentan como «sin leer». */ cuentaDesde?: string | null } = {},
 ): Aviso[] {
-  const avisos = filas.map((f) => avisoDe(f, lectura, ahora, esInvitado, cuentaDesde)).filter((a): a is Aviso => a !== null)
+  const avisos = conFechaSiSeRepiten(filas).map((f) => avisoDe(f, lectura, ahora, esInvitado, cuentaDesde)).filter((a): a is Aviso => a !== null)
   // Una tarea que vence pronto ya avisa de sí misma: no se repite como "nueva".
   const vencen = new Set(avisos.filter((a) => a.tipo === 'vencePronto').map((a) => a.href))
   return ordenarAvisos(

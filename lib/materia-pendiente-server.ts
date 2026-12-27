@@ -3,6 +3,18 @@ import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { tieneLa051 } from '@/lib/preparacion-server'
 import { leerMateriaPendiente, METODOLOGIA_PENDIENTE } from '@/lib/materia-pendiente'
 
+/** La materia sin temario que ya tiene la docente con ese nombre, nivel y grado, o null. Sólo lee. */
+export async function materiaPendienteIgual(teacherId: string, { nombre, nivel, grado }: { nombre: string; nivel: string; grado: string }): Promise<number | null> {
+  const iguales = (await sql`
+    SELECT id FROM teacher_programs
+    WHERE user_id = ${teacherId} AND status = 'active' AND nivel = ${nivel} AND grado = ${grado}
+      AND units = '[]'::jsonb
+      AND LOWER(REGEXP_REPLACE(TRIM(subject_name), '[[:space:]]+', ' ', 'g')) = LOWER(${nombre})
+    ORDER BY id ASC LIMIT 1
+  `) as { id: number }[]
+  return iguales.length > 0 ? Number(iguales[0].id) : null
+}
+
 /**
  * AE1 · Crea la materia sin temario: una teacher_programs con nombre, nivel y
  * grado y `units = '[]'`. Sin la 051 devuelve null (la válvula: «Otra materia»
@@ -27,14 +39,8 @@ export async function crearMateriaPendiente(
     methodology: METODOLOGIA_PENDIENTE,
   }
   // Si ya hay una pendiente igual del mismo docente, es ésa (no se acumulan).
-  const iguales = (await sql`
-    SELECT id FROM teacher_programs
-    WHERE user_id = ${teacherId} AND status = 'active' AND nivel = ${nivel} AND grado = ${grado}
-      AND units = '[]'::jsonb
-      AND LOWER(REGEXP_REPLACE(TRIM(subject_name), '[[:space:]]+', ' ', 'g')) = LOWER(${nombre})
-    ORDER BY id ASC LIMIT 1
-  `) as { id: number }[]
-  if (iguales.length > 0) return { ok: true, id: Number(iguales[0].id) }
+  const igual = await materiaPendienteIgual(teacherId, leida.datos)
+  if (igual !== null) return { ok: true, id: igual }
 
   const filas = (await sql`
     INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, grado, jurisdiccion, created_from, status, created_at, updated_at)

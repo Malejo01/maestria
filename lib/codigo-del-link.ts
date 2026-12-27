@@ -46,23 +46,7 @@ export const VIGENCIA_DEL_CODIGO_MS = 7 * 24 * 60 * 60 * 1000
 /** La marca «viene de preparar» dura 2 horas: lo que tarda el alta, no más. */
 export const VIGENCIA_DE_LA_MARCA_MS = 2 * 60 * 60 * 1000
 
-/** localStorage, o null si el navegador no lo deja tocar (SecurityError, modo privado, servidor). */
-export function almacenLocal(): Storage | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
-  }
-}
-
-/** sessionStorage, o null si no está disponible. */
-export function almacenSesion(): Storage | null {
-  try {
-    return typeof window === 'undefined' ? null : window.sessionStorage
-  } catch {
-    return null
-  }
-}
+export { almacenDelNavegador as almacenLocal, almacenDeSesion as almacenSesion } from '@/lib/almacen-local'
 
 type AlmacenCompleto = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 

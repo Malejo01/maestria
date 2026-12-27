@@ -72,6 +72,14 @@ describe('AM8 · las aulas del alumno, leídas en el servidor', () => {
   })
 })
 
+describe('EQD4.1 · el original que quedó marcado y se volvió a mandar', () => {
+  it('en Mis tareas va sin «(versión anterior)»', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([aula] as never).mockResolvedValueOnce([tarea({ title: 'Fracciones (versión anterior)' })] as never)
+    const r = await aulasDelAlumno(alumno)
+    expect((r.classrooms[0] as { assignments: { title: string }[] }).assignments[0].title).toBe('Fracciones')
+  })
+})
+
 describe('EQB36.1 · intentos sin nada calificado', () => {
   it('no cuentan para la mejor nota y la tarea queda marcada', async () => {
     vi.mocked(sql)
@@ -100,5 +108,33 @@ describe('EQB39.2 · la tarea con algo pendiente', () => {
     const r = await aulasDelAlumno(alumno)
     const tareas = (r.classrooms[0] as { assignments: { porCorregir?: number }[] }).assignments
     expect(tareas.map((a) => a.porCorregir)).toEqual([2, undefined, undefined, undefined])
+  })
+})
+
+describe('EQC13.2 · quien ya no está en ningún grupo', () => {
+  it('con intentos en tareas de un grupo lo dice', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([] as never).mockResolvedValueOnce([{ hay: true }] as never)
+    expect(((await aulasDelAlumno(alumno)) as { salio?: boolean }).salio).toBe(true)
+  })
+
+  it('sin intentos, o si no se puede leer, queda como antes', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([] as never).mockResolvedValueOnce([{ hay: false }] as never)
+    expect(await aulasDelAlumno(alumno)).not.toHaveProperty('salio')
+    vi.mocked(sql).mockReset()
+    vi.mocked(sql).mockResolvedValueOnce([] as never).mockRejectedValueOnce(new Error('x'))
+    expect(await aulasDelAlumno(alumno)).not.toHaveProperty('salio')
+  })
+
+  it('cuentan también los de una tarea que se quitó; los de práctica no tienen ni asignación ni número', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([] as never).mockResolvedValueOnce([{ hay: true }] as never)
+    await aulasDelAlumno(alumno)
+    const consulta = (vi.mocked(sql).mock.calls[1][0] as unknown as TemplateStringsArray).join('?').replace(/\s+/g, ' ')
+    expect(consulta).toContain('user_id = ? AND (assignment_id IS NOT NULL OR attempt_number IS NOT NULL)')
+  })
+
+  it('con grupos no se pregunta nada de más', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([aula] as never).mockResolvedValueOnce([] as never)
+    expect(await aulasDelAlumno(alumno)).not.toHaveProperty('salio')
+    expect(sql).toHaveBeenCalledTimes(2)
   })
 })

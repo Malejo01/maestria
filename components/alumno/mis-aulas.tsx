@@ -17,7 +17,7 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
 import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
-import { SubjectContent } from '@/components/subject-content'
+import { useAdelantarVariosTemas, VariosTemas } from '@/components/alumno/varios-temas-perezoso'
 import { useAppStore } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
@@ -25,8 +25,12 @@ import { propsDeError, idDelError } from '@/lib/campo-con-error'
 import { CargaFallida } from '@/components/carga-fallida'
 import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
+import { EntregasSinGuardar } from '@/components/alumno/entregas-sin-guardar'
+import { EntregaEnElEquipo } from '@/components/alumno/entrega-en-el-equipo'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
-import { aulasLlevaAMisMaterias } from '@/lib/contexto-alumno'
+import { ListaDeTareas } from '@/components/alumno/tareas-cerradas'
+import { seCerroHacePoco } from '@/lib/tareas-recientes'
+import { aulasLlevaAMisMaterias, COOKIE_SALIDA_VISTA } from '@/lib/contexto-alumno'
 import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
@@ -35,7 +39,7 @@ import { leerRecargaPorOtraPersona, recargarPorOtraPersona } from '@/lib/lista-d
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
-import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
+import type { StudentAssignment, StudentClassroom, Subject } from '@/lib/types'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 /** The aula's temario as a Subject, so SubjectContent can drive free practice. */
@@ -63,6 +67,9 @@ function classroomToSubject(classroom: StudentClassroom): Subject {
 /** LS110 · Cuánto se espera al traspaso del invitado antes de rendirse y mostrar lo que haya. */
 const TOPE_DEL_TRASPASO_MS = 20_000
 
+/** EQD3.3 · Hasta acá las cerradas van en la lista; con más, se pliegan. */
+const CERRADAS_A_LA_VISTA = 5
+
 /** EQC6.3 · `id`: de quién es la lista en pantalla; llega con ella. */
 type QuienMira = { id?: string; isGuest: boolean; displayName: string }
 
@@ -73,6 +80,10 @@ export interface AulasIniciales {
   tieneMaterias?: boolean
   /** LS69 · Una cuenta real que todavía tiene la cookie de un invitado: el traspaso (`/guest/claim`) sale recién en el navegador, así que la lista del servidor puede no tener aún sus grupos. */
   traspasoPendiente?: boolean
+  /** EQC13.2 · Sin ningún grupo, si ya hizo tareas de uno. */
+  salio?: boolean
+  /** La hora del servidor al armar la lista: con ella se decide qué es reciente. */
+  leidoEl?: string
 }
 
 export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
@@ -83,6 +94,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   // AM8: con la lista que leyó el servidor la pantalla llega con las tareas dibujadas.
   const [classrooms, setClassrooms] = useState<StudentClassroom[]>(inicial?.classrooms ?? [])
   const [viewer, setViewer] = useState<QuienMira | null>(inicial?.viewer ?? null)
+  const [leidoEl, setLeidoEl] = useState(inicial?.leidoEl)
+  // EQC13.2: sin grupos, pero con tareas hechas en uno.
+  const [salio, setSalio] = useState(Boolean(inicial?.salio))
   // AG8: lo que le queda hoy al invitado y en qué grupos el docente apagó la práctica.
   const [practicaInvitado, setPracticaInvitado] = useState<{ quedan: number; apagados: number[] } | null>(null)
   // AK2: mientras un «Practicar <tema>» arma su cuestionario, los demás esperan (dos clics = dos cuestionarios).
@@ -92,6 +106,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [isLoading, setIsLoading] = useState(!inicial || esperaTraspaso)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
+  useAdelantarVariosTemas(!isLoading && classrooms.length > 0)
   const [joinCode, setJoinCode] = useState('')
   // LS454b: la traba es una ref que se pone en el mismo evento (dos submits en el mismo tick mandan uno solo); `isJoining` es el espejo para dibujar.
   const { enviar, ocupado: isJoining } = useEnvioUnico()
@@ -103,6 +118,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const arrancandoTarea = useRef(false)
   // EQC6.4 · La pantalla se recargó porque la lista era de otra persona: se dice, una vez.
   const [eraDeOtraPersona, setEraDeOtraPersona] = useState(false)
+  // EQC11.1 · Destino del foco cuando se cierra el último aviso de entrega sin guardar.
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const enfocarElTitulo = useCallback(() => titulo.current?.focus(), [])
   useEffect(() => {
     // `sessionStorage` solo existe en el navegador: se lee después de hidratar. En una microtarea, como `useCargaInicial`.
     if (leerRecargaPorOtraPersona()) queueMicrotask(() => setEraDeOtraPersona(true))
@@ -134,13 +152,14 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
    * servidor (BK7), que con el traspaso pendiente no pudo: ir a «Mis materias».
    */
   // Lo que cambia de render en render (el router de los tests, la URL) va en un ref: así el callback es estable y el tope de 8 s no se reinicia.
-  const alTerminar = useRef({ router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias) })
+  const alTerminar = useRef({ router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias), salio: Boolean(inicial?.salio), de: inicial?.viewer?.id })
   useEffect(() => {
-    alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias) }
+    alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias), salio: Boolean(inicial?.salio), de: inicial?.viewer?.id }
   })
   const iraMisMateriasSiCorresponde = useCallback(() => {
-    const { router: r, codigo, grupos, tieneMaterias } = alTerminar.current
-    if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo })) r.replace('/autodidacta')
+    const { router: r, codigo, grupos, tieneMaterias, salio, de } = alTerminar.current
+    const salidaSinVer = salio && !document.cookie.split('; ').includes(`${COOKIE_SALIDA_VISTA}=${de}`)
+    if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo, salidaSinVer })) r.replace('/autodidacta')
   }, [])
   // `navegar: false` (hay una pregunta a la vista): se deja de esperar pero no se va, la persona tiene que poder contestar.
   const terminarLaEsperaSinTraspaso = useCallback(
@@ -166,6 +185,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     const res = await pedirJson<{
       classrooms?: StudentClassroom[]
       viewer?: QuienMira | null
+      salio?: boolean
+      leidoEl?: string
     }>('/api/student/classrooms')
     if (!sigueVigente(v) || !esLaUltima()) return
     if ('error' in res) {
@@ -178,6 +199,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       setClassrooms(list)
       yaTieneDatos.current = true
       setViewer(res.data.viewer ?? null)
+      setLeidoEl(res.data.leidoEl)
+      setSalio(Boolean(res.data.salio))
       if (res.data.viewer?.isGuest) {
         // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
         const practica = await pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica')
@@ -193,6 +216,15 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     }
     setIsLoading(false)
   }, [])
+
+  // EQC15.3 · El aviso de salida queda visto cuando se dibuja junto al enlace a «Mis materias»: la próxima vez, `/aulas`
+  // lleva ahí como siempre. Con un grupo de nuevo se olvida, para avisar si vuelve a salir.
+  const hayGrupos = classrooms.length > 0
+  const avisoDeSalidaA = !isLoading && !loadError && salio && !hayGrupos && inicial?.tieneMaterias && viewer && !viewer.isGuest ? viewer.id : null
+  useEffect(() => {
+    if (hayGrupos) document.cookie = `${COOKIE_SALIDA_VISTA}=; path=/; max-age=0; samesite=lax`
+    else if (avisoDeSalidaA) document.cookie = `${COOKIE_SALIDA_VISTA}=${avisoDeSalidaA}; path=/; max-age=31536000; samesite=lax`
+  }, [hayGrupos, avisoDeSalidaA])
 
   // `inicial` no cambia en la vida del componente (la página lo lee una vez en el servidor): alcanza con una primitiva.
   const conInicialDeCuenta = Boolean(inicial && !inicial.viewer?.isGuest)
@@ -225,6 +257,19 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     }
     document.addEventListener('visibilitychange', alVolver)
     return () => document.removeEventListener('visibilitychange', alVolver)
+  }, [load])
+
+  // EQD3.1: con la lista caída, cuando vuelve la red se pide sola (una vez por cada vuelta: la dispara el navegador).
+  useEffect(() => {
+    if (!loadError) return
+    const alVolverLaRed = () => void load()
+    window.addEventListener('online', alVolverLaRed)
+    return () => window.removeEventListener('online', alVolverLaRed)
+  }, [loadError, load])
+  // Lo que se mandó cambia la lista: la lectura que esté en viaje es de antes.
+  const releerTrasMandar = useCallback(() => {
+    olvidarLectura('/api/student/classrooms')
+    void load()
   }, [load])
 
   /**
@@ -428,12 +473,13 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
   // Todas las tareas de todos los grupos en una sola lista: lo que hay para
   // hacer primero, y dentro de eso lo que vence antes.
+  const ahora = leidoEl ? new Date(leidoEl) : undefined
   const tareas = classrooms
     .flatMap((classroom) => classroom.assignments.map((assignment) => ({ assignment, classroom })))
     .sort((a, b) => {
-      const orden = (estado: AssignmentState) => (estado === 'disponible' ? 0 : estado === 'programada' ? 1 : 2)
+      const orden = (t: StudentAssignment) => (t.state === 'disponible' ? 0 : t.state === 'programada' ? 1 : seCerroHacePoco(t, ahora) ? 2 : 3)
       return (
-        orden(a.assignment.state) - orden(b.assignment.state) ||
+        orden(a.assignment) - orden(b.assignment) ||
         String(a.assignment.dueAt ?? '9').localeCompare(String(b.assignment.dueAt ?? '9'))
       )
     })
@@ -473,7 +519,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const conPlanPropio = Boolean(viewer) && !esInvitado
   const vacio =
     classrooms.length === 0
-      ? { ...T.sinGrupo, detalle: conPlanPropio ? T.sinGrupo.detalle : T.sinGrupo.detalleInvitado }
+      ? salio
+        ? { ...T.sinGrupo, ...T.salio }
+        : { ...T.sinGrupo, detalle: conPlanPropio ? T.sinGrupo.detalle : T.sinGrupo.detalleInvitado }
       : {
           esperando: PROGRAMA_PENDIENTE.sinTareas.esperando,
           // AG4: si el invitado puede practicar, el detalle lo dice (el botón está en la tarjeta de su grupo).
@@ -481,6 +529,10 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           conPractica: T.sinTareas,
         }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
 
+  // Las que ya no se pueden hacer van al final de la lista; si son muchas, plegadas.
+  // EQD4.3: lo recién hecho o vencido queda a la vista (va antes en la lista, ver `tareas`).
+  const yaCerradas = tareas.filter(({ assignment }) => assignment.state !== 'disponible' && assignment.state !== 'programada' && !seCerroHacePoco(assignment, ahora))
+  const cerradas = yaCerradas.length > CERRADAS_A_LA_VISTA ? yaCerradas : []
   // LS481 · Una tarea que llega mientras la pantalla está abierta se anuncia una vez (polite); releer con lo mismo no dice nada.
   // LS481b · Se cuentan las tareas por id dentro de cada grupo: una que llega a un grupo que ya estaba es nueva; las de un grupo
   // recién sumado (unirse, el traspaso del invitado) no se anuncian como «tareas nuevas», y una que cierra mientras llega otra
@@ -501,7 +553,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="titulo-l text-texto">{T.titulo}</h1>
+        <h1 ref={titulo} tabIndex={-1} className="titulo-l text-texto outline-none">{T.titulo}</h1>
         {esInvitado && (
           <p className="nota [overflow-wrap:anywhere] text-texto-suave">{T.invitado(nombreDelInvitado && nombreDelInvitado !== 'Invitado' ? nombreDelInvitado : null)}</p>
         )}
@@ -513,6 +565,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           {T.otraPersona}
         </p>
       )}
+
+      {viewer?.id && <EntregasSinGuardar viewerId={viewer.id} alVaciar={enfocarElTitulo} />}
+      {viewer?.id && <EntregaEnElEquipo viewerId={viewer.id} sinLista={!isLoading && Boolean(loadError)} alMandarse={releerTrasMandar} />}
 
       {pregunta && (
         <PreguntaDelTraspaso
@@ -532,7 +587,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       )}
 
       {/* AZ2: el invitado no tiene la barra del alumno; su progreso cuelga de acá. */}
-      {esInvitado && !isLoading && !loadError && classrooms.length > 0 && (
+      {!isLoading && !loadError && ((esInvitado && classrooms.length > 0) || (salio && classrooms.length === 0)) && (
         <div>
           <Boton asChild variante="secundario">
             <Link href="/history">{PROGRESO_POR_TEMA.pantalla.ver}</Link>
@@ -550,7 +605,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
       {!isLoading && loadError && (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta">
-          <CargaFallida que={T.queCargamos} detalle={loadError} onReintentar={load} />
+          <CargaFallida delAlumno que={T.queCargamos} detalle={loadError} onReintentar={load} />
         </div>
       )}
 
@@ -607,7 +662,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               }
             />
           ) : (
-            <ul role="list" className="flex flex-col gap-3">
+            <ListaDeTareas cerradas={cerradas.length} intentos={cerradas.map(({ assignment }) => assignment.intentosIds ?? (assignment.ultimoIntentoId ? [assignment.ultimoIntentoId] : [])).filter((ids) => ids.length > 0)}>
               {tareas.map(({ assignment, classroom }, i) => (
                 <TarjetaDeTarea
                   key={assignment.id}
@@ -638,7 +693,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                   }
                 />
               ))}
-            </ul>
+            </ListaDeTareas>
           )}
         </section>
       )}
@@ -679,8 +734,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               const sinCupo = esInvitado && practicaInvitado?.quedan === 0
               return (
                 <li key={classroom.id} className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-practica-grupo={classroom.id}>
-                  <h3 className="cuerpo text-texto">{nombreDe(classroom)}</h3>
-                  {primerGrupoDeCadaDocente.has(classroom.id) && <p className="nota text-texto-suave">{T.grupos.teInvito(classroom.teacherName)}</p>}
+                  <h3 className="cuerpo [overflow-wrap:anywhere] text-texto">{nombreDe(classroom)}</h3>
+                  {primerGrupoDeCadaDocente.has(classroom.id) && <p className="nota [overflow-wrap:anywhere] text-texto-suave">{T.grupos.teInvito(classroom.teacherName)}</p>}
                   {classroom.status === 'closed' && <p className="nota mt-1 text-texto-suave">{vocabularioDe(classroom.modalidadDocente)(T.grupos.cerrado)}</p>}
 
                   {vistaDelAulaParaAlumno(classroom) === 'espera' ? (
@@ -722,7 +777,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                         {abierto && !sinCupo && (
                           <div className="border-t border-borde pt-4">
                             <p className="cuerpo-s mb-3 text-texto-suave">{T.grupos.practicaDetalle}</p>
-                            <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} nivelDelTitulo={4} />
+                            <VariosTemas subject={classroomToSubject(classroom)} classroomId={classroom.id} nivelDelTitulo={4} />
                           </div>
                         )}
                       </div>
@@ -730,7 +785,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                   ) : null}
 
                   {/* El panel del docente es nominal: se dice de frente. */}
-                  <p className="nota mt-3 text-texto-suave">{vocabularioDe(classroom.modalidadDocente)(T.grupos.queVe('\u0000')).replace('\u0000', () => classroom.teacherName)}</p>
+                  <p className="nota mt-3 [overflow-wrap:anywhere] text-texto-suave">{vocabularioDe(classroom.modalidadDocente)(T.grupos.queVe('\u0000')).replace('\u0000', () => classroom.teacherName)}</p>
                 </li>
               )
             })}
@@ -746,7 +801,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         </label>
         {/* LS452 · Un formulario: Enter en el código se une, igual que el botón (y no durante una composición de teclado). */}
         <form
-          className="flex max-w-sm gap-2"
+          className="flex max-w-sm flex-wrap gap-2"
           onSubmit={(evento) => {
             evento.preventDefault()
             void handleJoin()
@@ -768,7 +823,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             spellCheck={false}
             enterKeyHint="go"
             maxLength={12}
-            className="h-12 min-w-0 flex-1 rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
+            className="h-12 min-w-[min(10rem,100%)] flex-1 rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
           />
           <Boton type="submit" variante="secundario" disabled={isJoining}>
             {isJoining && <Cargando />}
@@ -818,6 +873,13 @@ function IrALaTarea({ listo }: { listo: boolean }) {
     if (!tarjeta) return
     document.querySelectorAll('[data-destacada]').forEach((el) => el.removeAttribute('data-destacada'))
     tarjeta.setAttribute('data-destacada', '')
+    // EQD3.3: si está entre las cerradas, se abre el plegado y el foco va a la tarea.
+    const plegado = tarjeta.closest('details')
+    if (plegado) {
+      plegado.open = true
+      tarjeta.tabIndex = -1
+      tarjeta.focus({ preventScroll: true })
+    }
     tarjeta.scrollIntoView({ block: 'center' })
   }, [listo, tarea])
   return null

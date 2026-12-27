@@ -259,8 +259,8 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
     await enAmbosAnchos(page, `/teacher/grupos/${grupoId}`, 'grupo · Alumnos (planilla)')
     await enAmbosAnchos(page, `/teacher/grupos/${grupoId}?pestaña=tareas`, 'grupo · Tareas con «En vivo» abierto', async (p) => {
       const rindiendo = p.getByRole('button', { name: /rindiendo ahora/ }).first()
-      // «Rindiendo ahora» vence a los 2 minutos del último latido (lib/en-vivo.ts) y la app no manda otro mientras la pregunta
-      // sigue abierta: a esta altura del recorrido ya pasaron. Se repite el de la pregunta abierta, como al reabrirla.
+      // «Rindiendo ahora» vence a los 5 minutos del último latido (lib/en-vivo.ts) y la app no manda otro mientras la pregunta
+      // sigue abierta: a esta altura del recorrido pueden haber pasado. Se repite el de la pregunta abierta, como al reabrirla.
       const [antes] = (await sql`SELECT EXTRACT(EPOCH FROM NOW() - MAX(actualizada_el))::int AS segundos FROM progreso_en_vivo WHERE user_id = ${A.id}`) as { segundos: number | null }[]
       console.log(`[AR2] el último latido de Ana tiene ${antes.segundos} s`)
       const renovado = await A.contexto.request.post('/api/student/en-vivo', { data: latido })

@@ -43,7 +43,7 @@ Sin alumnos, **Esta semana** te explica qué es y te lleva a agregar al primero.
 
 ## Cómo ordenás y mirás el listado
 
-Podés verlo como **Lista** o como **Planilla**, y ordenarlo por **Reciente** (última práctica) o por **Examen** (el más cercano primero). Si un alumno no tiene cargado qué prepara, la fila te invita a **Cargar qué prepara y para cuándo**.
+Podés verlo como **Lista** o como **Planilla**, y ordenarlo por **Reciente** (última práctica) o por **Examen** (el más cercano primero). Si un alumno no tiene cargado qué prepara, la fila te invita a **Cargar qué prepara y para cuándo** (en el celular, desde la Lista).
 
 ## Cómo entran
 

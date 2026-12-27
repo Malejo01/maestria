@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { AccionesDeLaDemo, DemoGuiada, ItemVerLaDemo, CLAVE_DEMO, CLAVE_OFERTA, CLAVE_FALLO_DEMO } from './demo-guiada'
+import { AccionesDeLaDemo, arrancarLaDemo, DemoGuiada, olvidarLaDemo, CLAVE_DEMO, CLAVE_OFERTA, CLAVE_FALLO_DEMO } from './demo-guiada'
+import { ItemVerLaDemo } from './item-ver-la-demo'
 import { AvisoDeEjemplo } from './materia-de-ejemplo'
 import { DropdownMenu, DropdownMenuContent } from '@/components/ui/dropdown-menu'
 import { pasosDeLaDemo } from '@/lib/demo-pasos'
 import { almacenDeSesion, avanzarRecorrido, cerrarRecorrido, iniciarRecorrido, leerRecorrido } from '@/lib/recorrido'
 import { DEMO as T } from '@/lib/textos'
 import { olvidarLecturas } from '@/lib/pedir-json'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const empujar = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: empujar }) }))
@@ -39,6 +41,7 @@ function red(opciones: { disponible?: boolean; falla?: boolean } = {}) {
 }
 
 beforeEach(() => {
+  olvidarLaDemo()
   olvidarLecturas()
   ejemplos = []
   llamadas = []
@@ -112,7 +115,7 @@ describe('DemoGuiada · EQB12.1 · el LCP de Hoy no depende de la carrera entre 
     const { rerender } = render(<DemoGuiada esperandoPasos />)
     await waitFor(() => expect(llamadas).toContain('GET /api/teacher/ejemplo'))
     await act(async () => {
-      await new Promise<void>((resolver) => setTimeout(resolver, 20))
+      await dejarPasar(20)
     })
     expect(screen.queryByText(T.oferta.detalle)).toBeNull()
     // Con pasos conocidos y menos de 3: aparece, igual que antes.
@@ -247,5 +250,15 @@ describe('DemoGuiada (AN2)', () => {
     window.localStorage.setItem(CLAVE_OFERTA, 'no')
     render(<DemoGuiada />)
     expect((await screen.findByRole('alert')).textContent).toBe(T.oferta.noSePudo)
+  })
+})
+
+describe('EQC14.1 · elegirla dos veces', () => {
+  it('crea un solo ejemplo', async () => {
+    red()
+    const ir = vi.fn()
+    await Promise.all([arrancarLaDemo(ir), arrancarLaDemo(ir)])
+    expect(llamadas.filter((l) => l === 'POST /api/teacher/ejemplo')).toHaveLength(1)
+    expect(ir).toHaveBeenCalledTimes(1)
   })
 })

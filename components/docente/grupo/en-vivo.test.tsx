@@ -173,11 +173,11 @@ describe('T.hace', () => {
 
 describe('EnVivo (AO7)', () => {
   it('un «rindiendo» con el último latido viejo dice «dejó de responder» y no cuenta', async () => {
-    const viejo = { ...datos.alumnos[0], ultimaActividad: new Date(Date.now() - 5 * 60_000).toISOString() }
+    const viejo = { ...datos.alumnos[0], ultimaActividad: new Date(Date.now() - 7 * 60_000).toISOString() }
     vi.stubGlobal('fetch', vi.fn(async () => respuestaOk({ ...datos, alumnos: [viejo] })))
     render(<EnVivo grupoId={4} tareaId={9} />)
     expect(await screen.findByText(T.nadie)).toBeTruthy()
-    expect(screen.getByText(T.dejoDeResponder(5))).toBeTruthy()
+    expect(screen.getByText(T.dejoDeResponder(7))).toBeTruthy()
   })
 
   it('mientras carga dice «Mirando…»', () => {

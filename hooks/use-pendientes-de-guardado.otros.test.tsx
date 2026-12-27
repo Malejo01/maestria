@@ -8,6 +8,7 @@ vi.mock('./use-viewer-id', () => ({ useViewerId: () => m.viewer }))
 
 import { usePendientesDeGuardado } from './use-pendientes-de-guardado'
 import { claveDePendiente } from '@/lib/guardado-pendiente'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const dejar = (viewer: string, id: string, duenio: string | undefined = viewer) =>
   localStorage.setItem(claveDePendiente(viewer, id), JSON.stringify({ clientAttemptId: id, cuerpo: { clientAttemptId: id, duenio }, creadoEl: new Date().toISOString() }))
@@ -46,7 +47,7 @@ describe('pendientes de otros dueños', () => {
 
     // Otra pantalla en la misma carga no los vuelve a probar.
     renderHook(() => usePendientesDeGuardado())
-    await new Promise((r) => setTimeout(r, 20))
+    await dejarPasar(20)
     expect(enviados).toHaveLength(4)
   })
 
@@ -54,7 +55,7 @@ describe('pendientes de otros dueños', () => {
     m.viewer = 'otra-cuenta'
     localStorage.setItem(claveDePendiente('guest_x', 'mio-2'), JSON.stringify({ clientAttemptId: 'mio-2', cuerpo: { clientAttemptId: 'mio-2' }, creadoEl: new Date().toISOString() }))
     renderHook(() => usePendientesDeGuardado())
-    await new Promise((r) => setTimeout(r, 20))
+    await dejarPasar(20)
     expect(enviados).toEqual([])
     expect(queda('guest_x', 'mio-2')).not.toBeNull()
   })

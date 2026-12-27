@@ -40,12 +40,12 @@ function Rotulo({ children }: { children: string }) {
 }
 
 /** EQB2.2b · Por debajo de `sm` el encabezado no está: el orden se elige acá, con los mismos criterios. */
-function OrdenEnCelular({ estado, onCambiar }: { estado: EstadoDePlanilla; onCambiar: (e: EstadoDePlanilla) => void }) {
+function OrdenEnCelular({ estado, onCambiar, conNota }: { estado: EstadoDePlanilla; onCambiar: (e: EstadoDePlanilla) => void; conNota: boolean }) {
   const id = useId()
   const criterios: { columna: Columna; etiqueta: string }[] = [
     { columna: 'alumno', etiqueta: T.alumno },
     { columna: 'resueltos', etiqueta: T.intentos },
-    { columna: 'mejor', etiqueta: T.nota },
+    ...(conNota ? [{ columna: 'mejor' as const, etiqueta: T.nota }] : []),
     { columna: 'actividad', etiqueta: T.ultima },
   ]
   return (
@@ -109,6 +109,23 @@ export function textoDeEstado(a: AlumnoEnTarea, disponible = true): string {
 /** EQB36.1b · Entregó y no hay nada calificado: no hay nota todavía. */
 const faltaCorregir = (a: Pick<AlumnoEnTarea, 'intentos' | 'mejor'>) => a.intentos > 0 && a.mejor === null
 
+/** «Falta corregir» o «N por corregir», con su enlace a las respuestas de ese alumno en esta tarea (EQB37.1). */
+function PorCorregir({ alumno, tareaId }: { alumno: AlumnoEnTarea; tareaId: number }) {
+  if (faltaCorregir(alumno)) {
+    return (
+      <Link href={urlDeRevisionDelAlumno(alumno.userId, tareaId)} aria-label={faltaCorregirDe(alumno.nombre)} className="inline-flex min-h-11 items-center text-accion underline hover:text-accion-hover">
+        {FALTA_CORREGIR}
+      </Link>
+    )
+  }
+  if ((alumno.porCorregir ?? 0) === 0) return null
+  return (
+    <Link href={urlDeRevisionDelAlumno(alumno.userId, tareaId)} aria-label={NOTA_PARCIAL.irA(alumno.porCorregir!, alumno.nombre)} className="nota flex min-h-11 items-center font-semibold text-accion underline hover:text-accion-hover">
+      {NOTA_PARCIAL.porCorregir(alumno.porCorregir!)}
+    </Link>
+  )
+}
+
 type FilaDeTarea = FilaDePlanilla & { alumno: AlumnoEnTarea }
 
 /**
@@ -148,7 +165,10 @@ export function PlanillaDeTarea({
   recordatorioDelLink,
   tituloH2 = false,
   sinDestinatarios,
+  esDiagnostico = false,
 }: {
+  /** EQC15.2 · Un diagnóstico no lleva nota: ni columna, ni promedio, ni «Debajo de», como su tarjeta y su reporte. */
+  esDiagnostico?: boolean
   /** EQB30.2 · Qué decir cuando no la recibe nadie (ni alumnos ni invitados). */
   sinDestinatarios?: string
   /** EQB25.1 · La tarea para «Mandarle el link» cuando no hay `mensaje` (tarea para un solo alumno: sin botones por fila). */
@@ -184,7 +204,13 @@ export function PlanillaDeTarea({
   const [error, setError] = useState<string | null>(null)
   const { estado, cambiar } = useEstadoDePlanilla('t-')
   // EQB17.4 · Sin abrir no hay filtros a la vista: uno que venga en la URL tampoco esconde filas.
-  const filtrado = useMemo<EstadoDePlanilla>(() => (abreEl ? { ...estado, filtro: 'todos', busqueda: '' } : estado), [estado, abreEl])
+  const filtrado = useMemo<EstadoDePlanilla>(() => {
+    // EQC15.2 · En un diagnóstico, tampoco se ordena ni se filtra por nota desde la URL.
+    const sinNota: EstadoDePlanilla = !esDiagnostico
+      ? estado
+      : { ...estado, ...(estado.orden === 'mejor' || estado.orden === 'promedio' ? { orden: 'alumno', dir: 'asc' } : {}), ...(estado.filtro === 'debajo' ? { filtro: 'todos' } : {}) }
+    return abreEl ? { ...sinNota, filtro: 'todos', busqueda: '' } : sinNota
+  }, [estado, abreEl, esDiagnostico])
 
   const [vuelta, setVuelta] = useState(0)
   const idFinDeLista = useId()
@@ -248,17 +274,21 @@ export function PlanillaDeTarea({
   function descargar() {
     const seguro = titulo.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()
     // EQB39.2 · La columna va al final y solo si alguna nota es parcial.
-    const conPendientes = visibles.some(({ alumno }) => (alumno.porCorregir ?? 0) > 0)
+    const conPendientes = visibles.some(({ alumno }) => (alumno.porCorregir ?? 0) > 0 || (esDiagnostico && faltaCorregir(alumno)))
+    // EQC15.2 · «Mejor nota» y «Promedio» son la tercera y la cuarta columna.
+    const sinNotas = <V,>(fila: V[]) => (esDiagnostico ? fila.filter((_, i) => i !== 2 && i !== 3) : fila)
     descargarCsv(`tarea-${seguro}.csv`, [
-      [...T.columnas, ...(conPendientes ? [NOTA_PARCIAL.columnaCsv] : [])],
+      [...sinNotas([...T.columnas]), ...(conPendientes ? [NOTA_PARCIAL.columnaCsv] : [])],
       ...visibles.map(({ alumno }) => [
+        ...sinNotas([
         alumno.nombre,
         String(alumno.intentos),
         faltaCorregir(alumno) ? FALTA_CORREGIR : notaCsv(alumno.mejor),
         notaCsv(alumno.promedio),
         alumno.ultimo ? formatDateTime(alumno.ultimo) : '',
         textoDeEstado(alumno, estadoDisponible),
-        ...(conPendientes ? [alumno.porCorregir ? String(alumno.porCorregir) : ''] : []),
+        ]),
+        ...(conPendientes ? [alumno.porCorregir ? String(alumno.porCorregir) : esDiagnostico && faltaCorregir(alumno) ? FALTA_CORREGIR : ''] : []),
       ]),
     ])
   }
@@ -291,7 +321,7 @@ export function PlanillaDeTarea({
         <>
           {!abreEl && (
             <BarraDePlanilla
-              estado={estado}
+              estado={filtrado}
               onCambiar={cambiar}
               filtros={[
                 { id: 'todos', etiqueta: T.filtros.todos(cuantas.todos) },
@@ -302,7 +332,7 @@ export function PlanillaDeTarea({
                       { id: 'sinEmpezar' as const, etiqueta: T.filtros.sinEmpezar(cuantas.sinEmpezar) },
                     ]
                   : []),
-                { id: 'debajo', etiqueta: T.filtros.debajo(NOTA_DE_APROBACION, cuantas.debajo) },
+                ...(esDiagnostico ? [] : [{ id: 'debajo' as const, etiqueta: T.filtros.debajo(NOTA_DE_APROBACION, cuantas.debajo) }]),
               ]}
             />
           )}
@@ -312,7 +342,7 @@ export function PlanillaDeTarea({
                 ? null
                 : estadoDisponible
                   ? T.faltanResumen(faltan, porEstado.empezaron, porEstado.sinEmpezar, sinEntrar)
-                  : sinEntrar > 0 ? T.faltanResumen(faltan, 0, 0, sinEntrar) : PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}
+                  : sinEntrar > 0 ? T.faltanResumen(faltan, 0, 0, sinEntrar) : `${PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}${llegaronTarde > 0 ? '.' : ''}`}
               {llegaronTarde > 0 && ` ${PAGINA_DEL_GRUPO.tareas.cuantosEntraronDespues(llegaronTarde, invitados.length > sinEntrar)}`}
             </p>
           )}
@@ -321,7 +351,7 @@ export function PlanillaDeTarea({
             {TP.mostrando(visibles.length, todas.length)}
           </p>
           {/* EQB18.3 · Programada: nada que ordenar ni que hacer por fila; queda la lista de quién la va a recibir. */}
-          {!abreEl && <OrdenEnCelular estado={estado} onCambiar={cambiar} />}
+          {!abreEl && <OrdenEnCelular estado={filtrado} onCambiar={cambiar} conNota={!esDiagnostico} />}
           {/* EQB6.3 · H06: tres paradas de Tab por fila; este enlace salta toda la lista. */}
           <a
             href={`#${idFinDeLista}`}
@@ -341,18 +371,18 @@ export function PlanillaDeTarea({
               <caption className="sr-only">{T.titulo(titulo)}</caption>
               <thead className="max-sm:hidden" role="rowgroup">
                 <tr role="row">
-                  <EncabezadoOrdenable columna="alumno" etiqueta={T.alumno} estado={estado} onCambiar={cambiar} className={C.esquina} />
+                  <EncabezadoOrdenable columna="alumno" etiqueta={T.alumno} estado={filtrado} onCambiar={cambiar} className={C.esquina} />
                   <th scope="col" role="columnheader" className={cn(C.encabezado, 'nota px-3 py-2 text-left font-semibold uppercase tracking-wider text-texto-suave')}>{T.estado.columna}</th>
-                  <EncabezadoOrdenable columna="resueltos" etiqueta={T.intentos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
-                  <EncabezadoOrdenable columna="mejor" etiqueta={T.nota} estado={estado} onCambiar={cambiar} className={C.encabezado} />
-                  <EncabezadoOrdenable columna="actividad" etiqueta={T.ultima} estado={estado} onCambiar={cambiar} className={C.encabezado} />
+                  <EncabezadoOrdenable columna="resueltos" etiqueta={T.intentos} estado={filtrado} onCambiar={cambiar} className={C.encabezado} />
+                  {!esDiagnostico && <EncabezadoOrdenable columna="mejor" etiqueta={T.nota} estado={filtrado} onCambiar={cambiar} className={C.encabezado} />}
+                  <EncabezadoOrdenable columna="actividad" etiqueta={T.ultima} estado={filtrado} onCambiar={cambiar} className={C.encabezado} />
                   {!abreEl && <th scope="col" role="columnheader" className={cn(C.encabezado, 'sr-only')}>{T.accionesColumna}</th>}
                 </tr>
               </thead>
               <tbody role="rowgroup" className="max-sm:flex max-sm:flex-col max-sm:gap-2 max-sm:p-2">
                 {visibles.length === 0 && (
                   <tr role="row">
-                    <td role="cell" colSpan={6} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
+                    <td role="cell" colSpan={esDiagnostico ? 5 : 6} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
                       {TP.ningunoCoincide}
                     </td>
                   </tr>
@@ -373,23 +403,17 @@ export function PlanillaDeTarea({
                       </span>
                       {alumno.entroDespues && <span className="nota block font-normal text-texto-suave">{PAGINA_DEL_GRUPO.tareas.entroDespues}</span>}
                     </th>
-                    <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo> {textoDeEstado(alumno, estadoDisponible)}</td>
-                    <td role="cell" className={cn(C.celda, 'tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.intentos}</Rotulo> {alumno.intentos}</td>
-                    <td role="cell" className={cn(C.celda, 'font-semibold tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.nota}</Rotulo>{' '}
-                      {faltaCorregir(alumno) ? (
-                        // EQB37.1: a las respuestas de este alumno en esta tarea.
-                        <Link href={urlDeRevisionDelAlumno(alumno.userId, tareaId)} aria-label={faltaCorregirDe(alumno.nombre)} className="inline-flex min-h-11 items-center text-accion underline hover:text-accion-hover">
-                          {FALTA_CORREGIR}
-                        </Link>
-                      ) : (
-                        formatScore(alumno.mejor, false)
-                      )}
-                      {!faltaCorregir(alumno) && (alumno.porCorregir ?? 0) > 0 && (
-                        <Link href={urlDeRevisionDelAlumno(alumno.userId, tareaId)} aria-label={NOTA_PARCIAL.irA(alumno.porCorregir!, alumno.nombre)} className="nota flex min-h-11 items-center font-semibold text-accion underline hover:text-accion-hover">
-                          {NOTA_PARCIAL.porCorregir(alumno.porCorregir!)}
-                        </Link>
-                      )}
+                    <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo> {textoDeEstado(alumno, estadoDisponible)}
+                      {/* EQC15.2 · Sin columna de nota, lo que falta corregir va acá. */}
+                      {esDiagnostico && <span className="block"><PorCorregir alumno={alumno} tareaId={tareaId} /></span>}
                     </td>
+                    <td role="cell" className={cn(C.celda, 'tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.intentos}</Rotulo> {alumno.intentos}</td>
+                    {!esDiagnostico && (
+                      <td role="cell" className={cn(C.celda, 'font-semibold tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.nota}</Rotulo>{' '}
+                        {!faltaCorregir(alumno) && formatScore(alumno.mejor, false)}
+                        <PorCorregir alumno={alumno} tareaId={tareaId} />
+                      </td>
+                    )}
                     <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-texto-suave', CELDA_DE_TARJETA)}><Rotulo>{T.ultima}</Rotulo> {formatDateTime(alumno.ultimo)}</td>
                     {/* EQB9.2 · Desde `sm` las acciones son la última columna, a la derecha y en una línea; por debajo de `sm` el menú «…» queda arriba a la derecha de la tarjeta y «Contarle cómo le fue» al pie de ella. */}
                     {!abreEl && (
@@ -409,7 +433,7 @@ export function PlanillaDeTarea({
                                 <ContarComoLeFue
                                   etiqueta={W.contarComoLeFue}
                                   para={alumno.nombre}
-                                  mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.porCorregir ? null : alumno.mejor, reforzar: alumno.temasFlojos ?? [] })}
+                                  mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: esDiagnostico || alumno.porCorregir ? null : alumno.mejor, reforzar: alumno.temasFlojos ?? [] })}
                                 />
                               )}
                             </span>

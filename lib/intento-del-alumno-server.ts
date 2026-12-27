@@ -1,3 +1,4 @@
+import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { intentoParaElAlumno } from '@/lib/diagnostico-intento'
 import { assignmentState, canStartAssignment } from '@/lib/classrooms'
@@ -24,7 +25,7 @@ export async function intentoDelAlumno(userId: string, attemptId: string | numbe
       tq.title,
       -- EQC1.9: igual que en /api/quiz/history; sin assignment_id y con attempt_number, la tarea se borró.
       (att.assignment_id IS NULL AND att.attempt_number IS NOT NULL) AS tarea_quitada,
-      (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico
+      ${esDiagnostico('att', 'tq')} AS es_diagnostico
     FROM quiz_attempts att
     LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
     LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id

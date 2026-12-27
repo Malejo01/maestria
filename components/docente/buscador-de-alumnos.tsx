@@ -18,12 +18,13 @@ import { cn } from '@/lib/utils'
  *
  * Todo sucede en el cliente sobre la lista ya cargada: nada de endpoint.
  */
-export function BuscadorDeAlumnos({ alumnos, className }: { alumnos: AlumnoBuscable[]; className?: string }) {
+export function BuscadorDeAlumnos({ alumnos, className, alBuscar }: { alumnos: AlumnoBuscable[]; className?: string; /** EQD5.2 · Lo escrito, para abrir en la lista donde está lo buscado. */ alBuscar?: (texto: string) => void }) {
   const router = useRouter()
   const id = useId()
   const [texto, setTexto] = useState('')
   const [abierto, setAbierto] = useState(true)
   const [activo, setActivo] = useState(-1)
+  useEffect(() => alBuscar?.(texto), [alBuscar, texto])
 
   // LS4: «Ver los N alumnos» de la barra llega con ?buscar=: el texto ya puesto.
   useEffect(() => {

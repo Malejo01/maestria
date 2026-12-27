@@ -608,7 +608,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   {activeTeacherProgram.subjectName}
                 </DialogTitle>
                 <DialogDescription>
-                  {activeTeacherProgram.nivel ?? 'Sin nivel'} · {activeTeacherProgram.grado ?? 'Sin año'}
+                  {activeTeacherProgram.nivel ?? MMA.sinNivel} · {activeTeacherProgram.grado ?? MMA.sinAnio}
                 </DialogDescription>
               </DialogHeader>
 
@@ -625,14 +625,14 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <div className="grid sm:grid-cols-3 gap-3 cuerpo-s">
                   <div className="rounded-lg border border-borde p-3">
                     <p className="nota text-texto-suave">{MMA.complejidad}</p>
-                    <p className="font-semibold">{etiquetaDeComplejidad(activeTeacherProgram.pedagogyProfile.complexity) || 'No especificado'}</p>
+                    <p className="font-semibold">{etiquetaDeComplejidad(activeTeacherProgram.pedagogyProfile.complexity) || MMA.noEspecificado}</p>
                   </div>
                   <div className="rounded-lg border border-borde p-3">
                     <p className="nota text-texto-suave">{MMA.enfoque}</p>
                     <p className="font-semibold">
                       {ASSESSMENT_STYLE_LABELS[activeTeacherProgram.pedagogyProfile.assessmentStyle] ||
                         activeTeacherProgram.pedagogyProfile.assessmentStyle ||
-                        'No especificado'}
+                        MMA.noEspecificado}
                     </p>
                   </div>
                   <div className="rounded-lg border border-borde p-3">

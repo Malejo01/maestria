@@ -802,6 +802,9 @@ export interface StudentAssignment extends ClassroomAssignment {
   porCorregir?: number
   /** AU6c · El último intento del propio alumno (para «Ver cómo me fue»); null sin intentos y siempre en un diagnóstico. */
   ultimoIntentoId?: string | null
+  /** EQD4.3 · Cuándo fue el último intento, y los ids de todos los propios (no en un diagnóstico). */
+  ultimoIntentoEl?: string
+  intentosIds?: string[]
 }
 
 /** Everything the student needs to practise inside an aula. */

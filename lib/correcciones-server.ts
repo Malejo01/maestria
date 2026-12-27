@@ -132,6 +132,25 @@ export async function ensayoDelDocente(teacherId: string, respuestaId: number): 
   return f ? armar(f) : null
 }
 
+/**
+ * EQD5.1 · La corrección que ESTA docente ya confirmó en un grupo suyo, o null. Para el reintento de quien no recibió la
+ * respuesta: lo ajeno (otra docente, otro grupo) no aparece, y la ruta contesta lo mismo que si no existiera.
+ */
+export async function correccionYaConfirmada(teacherId: string, respuestaId: number): Promise<{ correccion: Correccion; nota: number } | null> {
+  const [f] = (await sql`
+    SELECT ce.correccion, att.score
+    FROM correcciones_ensayo ce
+    JOIN quiz_answers a ON a.id = ce.quiz_answer_id
+    JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
+    JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
+    WHERE ce.quiz_answer_id = ${respuestaId}
+      AND ce.teacher_id = ${teacherId}
+      AND ce.confirmada_el IS NOT NULL
+    LIMIT 1
+  `) as Fila[]
+  return f?.correccion ? { correccion: f.correccion as Correccion, nota: Number(f.score) } : null
+}
+
 export async function guardarSugerencia(teacherId: string, respuestaId: number, sugerencia: Correccion): Promise<void> {
   await sql`
     INSERT INTO correcciones_ensayo (quiz_answer_id, teacher_id, sugerencia, sugerida_el)
@@ -141,7 +160,7 @@ export async function guardarSugerencia(teacherId: string, respuestaId: number, 
 }
 
 /**
- * Confirma la corrección: la guarda, marca la respuesta (aprobada si la nota
+ * Confirma la corrección (EQD5.1: la primera que llega; otra a la vez no pisa nada): la guarda, marca la respuesta (aprobada si la nota
  * aprueba, igual que un intento) con la corrección en el payload, y vuelve a
  * calcular el intento (las sin calificar no cuentan, como siempre).
  */
@@ -153,12 +172,15 @@ export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaC
       INSERT INTO correcciones_ensayo (quiz_answer_id, teacher_id, correccion, nota, confirmada_el)
       VALUES (${ensayo.respuestaId}, ${teacherId}, ${JSON.stringify(correccion)}, ${correccion.nota}, NOW())
       ON CONFLICT (quiz_answer_id) DO UPDATE SET correccion = EXCLUDED.correccion, nota = EXCLUDED.nota, confirmada_el = NOW()
+      WHERE correcciones_ensayo.confirmada_el IS NULL
     `,
     sql`
       UPDATE quiz_answers
       SET is_correct = ${aprobada}, answer_payload = COALESCE(answer_payload, '{}'::jsonb) || ${JSON.stringify(enPayload)}::jsonb
       WHERE id = ${ensayo.respuestaId}
         AND quiz_attempt_id = ${ensayo.intentoId}
+        -- Solo si esta transacción escribió la corrección: NOW() es el suyo.
+        AND EXISTS (SELECT 1 FROM correcciones_ensayo ce WHERE ce.quiz_answer_id = quiz_answers.id AND ce.confirmada_el = NOW())
         AND EXISTS (SELECT 1 FROM quiz_attempts att JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId} WHERE att.id = quiz_answers.quiz_attempt_id)
     `,
   ])

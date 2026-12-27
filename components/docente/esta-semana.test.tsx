@@ -10,6 +10,7 @@ import { EVENTO_VER_DETALLE_SEMANA } from './use-esta-semana'
 import { COMPARTIR_TAREA, ESTA_SEMANA, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import type { LecturaDeLaSemana } from './use-esta-semana'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /** AG4 · «Esta semana» nunca queda en blanco: sin alumnos y con la lectura caída dice qué es y qué hacer. */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -47,7 +48,7 @@ describe('EstaSemana — estados vacíos (AG4)', () => {
     const { container } = render(<EstaSemana />)
     await act(async () => {
       // Espera fija a propósito: se afirma que, con la promesa pendiente, NO aparece ni el vacío ni el error; no hay evento que esperar.
-      await new Promise((r) => setTimeout(r, 30))
+      await dejarPasar(30)
     })
     expect(container.querySelector('[data-esta-semana-vacia]')).toBeNull()
     expect(screen.queryByText(ESTA_SEMANA.vacio.detalle)).toBeNull()

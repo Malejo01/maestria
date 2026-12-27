@@ -4,7 +4,7 @@ const { sqlMock, captura } = vi.hoisted(() => ({ sqlMock: vi.fn(), captura: vi.f
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: captura }))
 
-import { liberarEntrega, marcarCorregida, reservarEntrega } from './trabajos-entregados-server'
+import { liberarEntrega, marcarCorregida, reservarEntrega, RETOMAR_TRAS_MINUTOS } from './trabajos-entregados-server'
 
 const texto = (i: number) => (sqlMock.mock.calls[i][0] as TemplateStringsArray).join('?').replace(/\s+/g, ' ')
 
@@ -21,9 +21,9 @@ describe('CQ3 · reservarEntrega', () => {
     expect(texto(0)).toContain('INSERT INTO trabajos_entregados')
     expect(texto(0)).toContain('ON CONFLICT (user_id, program_id, emitido_en) DO UPDATE SET entregado_el = NOW()')
     expect(texto(0)).toContain('corregido_el IS NULL')
-    expect(texto(0)).toContain("entregado_el < NOW() - interval '3 minutes'")
+    expect(texto(0)).toContain('entregado_el < NOW() - make_interval(mins => ')
     expect(texto(0)).toContain('RETURNING')
-    expect(sqlMock.mock.calls[0].slice(1)).toEqual(['u1', 7, 123])
+    expect(sqlMock.mock.calls[0].slice(1)).toEqual(['u1', 7, 123, RETOMAR_TRAS_MINUTOS])
   })
   it('fila ya corregida: ya_entregado', async () => {
     sqlMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ corregido_el: new Date() }])

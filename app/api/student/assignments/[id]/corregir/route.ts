@@ -1,3 +1,4 @@
+import { respuestaSinSesion } from '@/lib/sesion-vencida'
 import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
@@ -41,9 +42,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer()
-  if (!viewer) {
-    return NextResponse.json({ error: ERRORES_API.entraAlGrupoParaResolver }, { status: 401 })
-  }
+  if (!viewer) return respuestaSinSesion()
 
   const { id } = await params
   const assignmentId = Number(id)

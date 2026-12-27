@@ -3,9 +3,10 @@ import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 import { soltarLaEntrada, useAtras, useEntradaDeAtras } from './use-atras-de-la-capa'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /** EQC5.1 · La capa del cuestionario tiene su propia entrada en el historial: «atrás» actúa sobre ella y no sobre la pantalla de abajo. */
-const pausa = () => act(async () => void (await new Promise((r) => setTimeout(r, 60))))
+const pausa = () => act(async () => void (await dejarPasar(60)))
 const atras = async () => {
   act(() => window.history.back())
   await pausa()
@@ -127,7 +128,7 @@ describe('EQC5.1 · si el navegador no mueve el historial o no deja, queda como 
     const forward = vi.spyOn(window.history, 'forward').mockImplementation(() => {})
     const vista = render(<Capa abierta alVolver={alVolver} />)
     await atras()
-    await act(async () => void (await new Promise((r) => setTimeout(r, 1100))))
+    await act(async () => void (await dejarPasar(1100)))
     expect(forward).toHaveBeenCalledTimes(1)
     expect(alVolver).not.toHaveBeenCalled()
     await atras()

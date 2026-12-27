@@ -26,6 +26,8 @@ export interface TemaDelProgreso {
   tema: string
   estado: EstadoParaElAlumno
   origen: OrigenDelTema | null
+  /** EQC15.3 · El grupo del intento más reciente de este tema que tuvo uno: ahí se practica. */
+  grupoId?: number
 }
 
 export function estadoParaElAlumno(tema: Pick<TemaDeAlumno, 'estado' | 'calificadas'>): EstadoParaElAlumno {
@@ -42,7 +44,7 @@ export function claveDelTema(materia: string, tema: string): string {
 }
 
 /** Los temas de UN alumno (los intentos ya son suyos), por materia, lo que más conviene mirar primero. */
-export function progresoPorTema(intentos: readonly (IntentoParaTemas & { materia: string })[]): TemaDelProgreso[] {
+export function progresoPorTema(intentos: readonly (IntentoParaTemas & { materia: string; grupoId?: number | null })[]): TemaDelProgreso[] {
   const porMateria = new Map<string, IntentoParaTemas[]>()
   for (const i of intentos) porMateria.set(i.materia, [...(porMateria.get(i.materia) ?? []), i])
 
@@ -75,9 +77,12 @@ export function progresoPorTema(intentos: readonly (IntentoParaTemas & { materia
   // contadores: un cuestionario que trae dos variantes del mismo tema no es «2 tareas».
   const tareasDe = new Map<string, Set<number>>()
   const practicasDe = new Map<string, Set<number>>()
+  const grupoDe = new Map<string, number>()
   intentos.forEach((intento, indice) => {
     for (const nombre of temasUnicos(intento.temas).values()) {
       const clave = claveDelTema(intento.materia, nombre)
+      // Los intentos llegan del más nuevo al más viejo.
+      if (intento.grupoId != null && !grupoDe.has(clave)) grupoDe.set(clave, intento.grupoId)
       if (intento.assignmentId === null) practicasDe.set(clave, (practicasDe.get(clave) ?? new Set()).add(indice))
       else tareasDe.set(clave, (tareasDe.get(clave) ?? new Set()).add(intento.assignmentId))
     }
@@ -94,6 +99,7 @@ export function progresoPorTema(intentos: readonly (IntentoParaTemas & { materia
       tema: t.tema,
       estado: estadoParaElAlumno(t),
       origen: origenDe(clave),
+      ...(grupoDe.has(clave) ? { grupoId: grupoDe.get(clave) } : {}),
     })),
   )
   return salida.sort(
@@ -121,22 +127,26 @@ export interface TopeDelInvitado {
  * AZ2 · ¿Con qué grupo se practica este tema? El de SU materia (EQC9.1: dos materias pueden tener el mismo tema) que lo tiene en su temario (por nombre, sin mirar
  * mayúsculas ni tildes): así la práctica usa su nivel, grado y temario. Un grupo cerrado, a la
  * espera del programa o (para el invitado) con la práctica apagada no sirve; sin cupo, el invitado
- * tampoco practica. Sin grupo, null: quien tiene cuenta practica «suelto» y el invitado no practica.
+ * tampoco practica. EQC15.3: si el intento fue en un grupo donde sigue, solo ese. Sin grupo, null: quien tiene cuenta practica «suelto» y el invitado no practica.
  */
 export function grupoParaPracticar<G extends GrupoParaPracticar>(
   tema: string,
   grupos: readonly G[],
   invitado: TopeDelInvitado | null,
   materia?: string,
+  grupoDelIntento?: number,
 ): { grupo: G; tema: { id: string; name: string } } | null {
   if (invitado && invitado.quedan <= 0) return null
   const buscado = normalizarTema(tema)
   if (!buscado) return null
+  // EQC15.3: si sigue en el grupo del intento es ese o ninguno (no otro que tenga un tema con el mismo nombre). Si ya no está (cambió de curso o repite), se busca por materia.
+  const delIntento = grupoDelIntento !== undefined && grupos.some((g) => g.id === grupoDelIntento)
   // EQC9.4: la materia del intento puede ser un nombre viejo o «Repaso del día». Solo filtra si algún grupo suyo (también cerrado) se llama así.
   const deLaMateria = materia ? normalizarTema(materia) : ''
-  const filtraPorMateria = deLaMateria !== '' && grupos.some((g) => g.subjectName !== undefined && normalizarTema(g.subjectName) === deLaMateria)
+  const filtraPorMateria = !delIntento && deLaMateria !== '' && grupos.some((g) => g.subjectName !== undefined && normalizarTema(g.subjectName) === deLaMateria)
   for (const grupo of grupos) {
     if (grupo.status === 'closed' || grupo.programaPendiente) continue
+    if (delIntento && grupo.id !== grupoDelIntento) continue
     if (filtraPorMateria && grupo.subjectName !== undefined && normalizarTema(grupo.subjectName) !== deLaMateria) continue
     if (invitado?.apagados.includes(grupo.id)) continue
     for (const unidad of grupo.unidadesDePractica ?? grupo.units ?? []) {

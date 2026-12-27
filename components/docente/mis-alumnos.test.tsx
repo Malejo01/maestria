@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MisAlumnos } from './mis-alumnos'
 import { CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS, vocabularioDe } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
@@ -183,7 +184,7 @@ describe('MisAlumnos — quitar a quien todavía no entró pregunta antes (AG5)'
     fireEvent.click(si)
     fireEvent.click(si)
     await waitFor(() => expect(borrados(f)).toHaveLength(1))
-    await new Promise((r) => setTimeout(r, 20))
+    await dejarPasar(20)
     expect(borrados(f)).toHaveLength(1)
   })
 })

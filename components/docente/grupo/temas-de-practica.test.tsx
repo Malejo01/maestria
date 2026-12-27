@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { TemasDePractica } from './temas-de-practica'
 import { PRACTICA_TEMAS } from '@/lib/textos'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /** AK1 · El selector de temas del grupo y su válvula (sin la 056 no se dibuja). Fetch simulado. */
 const T = PRACTICA_TEMAS.docente
@@ -147,7 +148,7 @@ describe('TemasDePractica (AK1)', () => {
     await waitFor(() => expect(cuerpos.length).toBe(2))
     // LS114d · Espera de tiempo real a propósito: el tiempo es parte de lo que se prueba. El primer PATCH tarda 15 ms simulados; hay que dejar pasar
     // más que eso para que un segundo PATCH, si se solapara, ya hubiera subido `maximo` a 2. No hay evento que esperar para una ausencia.
-    await new Promise((r) => setTimeout(r, 40))
+    await dejarPasar(40)
     expect(maximo).toBe(1)
     expect(JSON.parse(cuerpos[1]).temas).toEqual(['t3'])
   })

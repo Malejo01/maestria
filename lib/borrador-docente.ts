@@ -9,11 +9,6 @@ export function esBorrador(valor: unknown): boolean {
   return valor === true || valor === 'true' || valor === 't'
 }
 
-/** Un borrador no se asigna, no se comparte, no se duplica: nunca le llega a un alumno. */
-export function sePuedeAsignar(fila: { borrador?: unknown } | null | undefined): boolean {
-  return !esBorrador(fila?.borrador)
-}
-
 export type EstadoDeLaRevision = 'generando' | 'listo' | 'cortado' | 'error'
 
 /** Cuántas preguntas faltan para llegar al total pedido (nunca negativo). */

@@ -5,6 +5,7 @@
  * práctica es el programa entero, la opción del docente no aparece
  * (`tieneLa056()` en falso) y nunca se nombra la columna. Nada rompe sin la migración.
  */
+import { fueDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { abiertosDeLaColumna, abiertosVivos, ejerciciosPorTema, validarTemasElegidos } from '@/lib/practica-temas'
 
@@ -55,7 +56,7 @@ async function ejerciciosDeLaSemana(classroomId: number, unidades: TemasDeLaPrac
       FROM quiz_answers qa
       JOIN quiz_attempts att ON att.id = qa.quiz_attempt_id
       WHERE att.classroom_id = ${classroomId}
-        AND att.assignment_id IS NULL
+        AND att.assignment_id IS NULL AND NOT ${fueDiagnostico('att')}
         AND att.completed_at >= NOW() - INTERVAL '7 days'
       GROUP BY qa.topic_name
     `) as Fila[]

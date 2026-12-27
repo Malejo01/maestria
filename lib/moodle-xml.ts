@@ -2,7 +2,7 @@ import { descripcionDelGrafico, limpiarGrafico, svgDelGrafico } from '@/lib/graf
 import type { Question, TeacherQuiz } from '@/lib/types'
 import { valoresDelConjunto } from '@/lib/calculada'
 import { fraccionesVariasCorrectas } from '@/lib/tipos-moodle'
-import { esFactorizacion, factorizar } from '@/lib/factorizacion'
+import { esFactorizacion, formasDeFactorizacion } from '@/lib/factorizacion'
 import { buildCategoryPath, buildMoodleBaseName, exportQuizToMoodleGift, normalizeLogicalNotation, normalizeMathJaxDelimiters } from '@/lib/moodle-export'
 import { validarMoodleXml } from '@/lib/moodle-xml-validar'
 
@@ -123,10 +123,7 @@ function preguntaXmlSinGrafico(question: Question, index: number): string {
     case 'numeric': {
       // L3: una factorización no se corrige como número: respuesta corta con las formas comunes.
       if (esFactorizacion(question)) {
-        const factores = factorizar(Number(question.correctAnswer))
-        const potencias = (sep: string) => factores.map((p) => (p.exponente === 1 ? `${p.base}` : `${p.base}^${p.exponente}`)).join(sep)
-        const sueltos = (sep: string) => factores.flatMap((p) => Array(p.exponente).fill(String(p.base))).join(sep)
-        const formas = [...new Set([potencias('*'), potencias('·'), sueltos('*'), sueltos('x')])]
+        const formas = formasDeFactorizacion(Number(question.correctAnswer))
         return pregunta('shortanswer', [comun, '<usecase>0</usecase>', ...formas.map((f) => respuestaPlana(100, f))])
       }
       // K1/K2: punto decimal; una fracción periódica va con cuatro decimales y ese margen.

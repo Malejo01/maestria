@@ -117,7 +117,7 @@ export async function POST(req: Request) {
     })
   }
 
-  const guard = await guardAiCall({ bucket: 'grading', nivel, uso: 'corregir' })
+  const guard = await guardAiCall({ bucket: 'grading', nivel, uso: 'corregir', avisaSinSesion: true })
   if (!guard.ok) return guard.response
 
   const gradeWithAi = () =>

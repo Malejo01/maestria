@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aFormula, armarGrafico, descripcionDelGrafico, formatear, evaluarEn, limpiarGrafico, pasoDeMarcas, svgDelGrafico, temasDeFunciones } from './grafico'
+import { aFormula, armarGrafico, descripcionDelGrafico, formatear, evaluarEn, limpiarGrafico, pasoDeMarcas, svgDelGrafico, temasDeFunciones, expresionALatex } from './grafico'
 
 describe('aFormula: como se escribe → el evaluador seguro', () => {
   const vale = (e: string, x: number) => evaluarEn(aFormula(e), x)
@@ -89,5 +89,46 @@ describe('LS366 · formatear, los números del gráfico', () => {
     expect(formatear(-0.001)).toBe('0')
     expect(formatear(12345.5)).toBe('12345,5') // sin punto de miles: «12.345» se leería como decimal en Moodle
     expect(formatear(1000000)).toBe('1000000')
+  })
+})
+
+describe('EQD3.2 · expresionALatex: la leyenda del gráfico', () => {
+  it.each([
+    ['x^2 - 1', 'x^{2}-1'],
+    ['x²+2*x', 'x^{2}+2x'],
+    ['2x^3', '2x^{3}'],
+    ['2*(x+1)', '2\\left(x+1\\right)'],
+    ['3*4', '3 \\cdot 4'],
+    ['sqrt(x^2+1)', '\\sqrt{x^{2}+1}'],
+    ['abs(x-1)', '\\left|x-1\\right|'],
+    ['sin(x) + pi', '\\sin \\left(x\\right)+\\pi '],
+    ['2^-x', '2^{-x}'],
+    ['2^(x+1)', '2^{x+1}'],
+    ['x^2^3', 'x^{2^{3}}'],
+    ['1/x', '1/x'],
+    // Revisión: el decimal va entero, también en el exponente, y con la coma entre llaves.
+    ['x^2,5', 'x^{2{,}5}'],
+    ['x^-0,5', 'x^{-0{,}5}'],
+    ['0,5x^2', '0{,}5x^{2}'],
+    ['0,5*x', '0{,}5x'],
+    ['x^(1,5)', 'x^{1{,}5}'],
+    ['x^0.5', 'x^{0.5}'],
+    // Revisión: la función del exponente va con su paréntesis.
+    ['x^cos(x)', 'x^{\\cos \\left(x\\right)}'],
+    ['2^sin(x)', '2^{\\sin \\left(x\\right)}'],
+    ['x^-exp(x)', 'x^{-\\exp \\left(x\\right)}'],
+    ['x^sqrt(x)', 'x^{\\sqrt{x}}'],
+  ])('%s', (entra, sale) => {
+    expect(expresionALatex(entra)).toBe(sale)
+  })
+
+  it.each(['x^cos', 'sin x', 'log10(x)', 'x,y', '.5x', '2,', 'x^,5'])('ante la duda, como está escrito: %s', (entra) => {
+    expect(expresionALatex(entra)).toBeNull()
+  })
+
+  it('lo que no entiende queda como estaba escrito', () => {
+    expect(expresionALatex('foo(x)')).toBeNull()
+    expect(expresionALatex('x$2')).toBeNull()
+    expect(expresionALatex('sqrt(x')).toBeNull()
   })
 })

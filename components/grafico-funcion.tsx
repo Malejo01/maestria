@@ -1,4 +1,5 @@
-import { armarGrafico, descripcionDelGrafico, formatear, limpiarGrafico, TRAZOS, type Grafico } from '@/lib/grafico'
+import { LaTeXRenderer } from '@/components/latex-renderer'
+import { armarGrafico, descripcionDelGrafico, expresionALatex, formatear, limpiarGrafico, TRAZOS, type Grafico } from '@/lib/grafico'
 import { cn } from '@/lib/utils'
 
 /**
@@ -9,6 +10,12 @@ import { cn } from '@/lib/utils'
  * en blanco y negro al imprimir.
  */
 const COLOR_DE_CURVA = ['stroke-accion', 'stroke-logrado', 'stroke-flojo'] as const
+
+/** EQD3.2 · «y = x²» y no «y = x^2». */
+function Ecuacion({ expresion }: { expresion: string }) {
+  const latex = expresionALatex(expresion)
+  return latex === null ? <>y = {expresion}</> : <LaTeXRenderer content={`$y = ${latex}$`} />
+}
 
 export function GraficoFuncion({ grafico, className, alto = 240 }: { grafico: Grafico; className?: string; alto?: number }) {
   const g = limpiarGrafico(grafico)
@@ -67,7 +74,7 @@ export function GraficoFuncion({ grafico, className, alto = 240 }: { grafico: Gr
               <svg width="22" height="8" aria-hidden="true">
                 <line x1="1" y1="4" x2="21" y2="4" strokeWidth={2.25} className={COLOR_DE_CURVA[i]} strokeDasharray={TRAZOS[i] || undefined} />
               </svg>
-              y = {e}
+              <Ecuacion expresion={e} />
             </span>
           ))}
         </figcaption>

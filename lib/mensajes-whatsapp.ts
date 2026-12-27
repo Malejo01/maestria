@@ -11,6 +11,7 @@ import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { notaDeMejoresIntentos } from '@/lib/dos-poblaciones'
 import { notaConEscala } from '@/lib/nota'
 import { fechaParaMensaje } from '@/lib/compartir-tarea'
+import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
 import { GUARDAR_PROGRESO, MENSAJES_WHATSAPP as M } from '@/lib/textos'
 
 /** Hasta cuántos nombres entran en el mensaje del grupo antes de decir «y N más». */
@@ -35,6 +36,9 @@ export function listaDeNombres(nombres: string[]): string {
 
 const fecha = (hasta: Date | null) => (hasta ? fechaParaMensaje(hasta) : null)
 
+/** EQD4.1 · El título como lo lee el alumno. */
+const paraElAlumno = (tarea: string) => sinMarcaDeVersion(tarea.trim())
+
 /** «Hola Lu, te recuerdo la tarea de Fracciones para el jueves 12/12:» + el link. */
 export function mensajeRecordatorio({
   nombre,
@@ -55,8 +59,8 @@ export function mensajeRecordatorio({
 }): string {
   const saludo = M.saludo(nombre ? primerNombre(nombre) : null)
   const frase = otras.length
-    ? M.recordatorioDeVarias([{ tarea, hasta }, ...otras].map((t) => M.tareaDe(t.tarea.trim(), fecha(t.hasta))))
-    : M.recordatorio(tarea.trim(), fecha(hasta))
+    ? M.recordatorioDeVarias([{ tarea, hasta }, ...otras].map((t) => ({ tarea: paraElAlumno(t.tarea), fecha: fecha(t.hasta) })))
+    : M.recordatorio(paraElAlumno(tarea), fecha(hasta))
   const mensaje = `${saludo}, ${frase}\n${link}`
   return sugerirCuenta ? `${mensaje}\n${GUARDAR_PROGRESO.lineaDeWhatsApp}` : mensaje
 }
@@ -65,7 +69,7 @@ export function mensajeRecordatorio({
 export function mensajeRecordatorioAlGrupo({ nombres, tarea, hasta, link }: { nombres: string[]; tarea: string; hasta: Date | null; link: string }): string {
   const lista = listaDeNombres(nombres)
   const faltan = nombres.length === 1 ? M.faltaUno(lista) : M.faltan(lista)
-  const cuerpo = [`${M.saludo(null)}, ${M.recordatorioGrupo(tarea.trim(), fecha(hasta))}`, lista ? faltan : null].filter(Boolean).join(' ')
+  const cuerpo = [`${M.saludo(null)}, ${M.recordatorioGrupo(paraElAlumno(tarea), fecha(hasta))}`, lista ? faltan : null].filter(Boolean).join(' ')
   return `${cuerpo}\n${link}`
 }
 
@@ -92,7 +96,7 @@ export function mensajeComoLeFue({
   // Una nota que no aprueba no va a secas a la familia: se dice que hay temas para repasar.
   const sinNumero = mejor !== null && mejor < NOTA_DE_APROBACION
   const cierre = temas.length > 0 ? M.reforzar(listaConY(temas)) : (mejor !== null && mejor >= NOTA_DE_APROBACION ? M.seguiAsi : M.seguimos)
-  return `${M.saludo(nombre ? primerNombre(nombre) : null)}, ${M.comoLeFue(tarea.trim(), mejor === null || sinNumero ? null : notaParaMensaje(mejor), sinNumero)} ${cierre}`
+  return `${M.saludo(nombre ? primerNombre(nombre) : null)}, ${M.comoLeFue(paraElAlumno(tarea), mejor === null || sinNumero ? null : notaParaMensaje(mejor), sinNumero)} ${cierre}`
 }
 
 function listaConY(items: string[]): string {
@@ -118,6 +122,8 @@ interface IntentoMinimo {
   deTarea: boolean
   diagnostico: boolean
   asignacionId: number | null
+  /** EQD1.3: la materia del grupo donde se hizo. */
+  materiaDelGrupo?: string
 }
 
 /**
@@ -127,17 +133,20 @@ interface IntentoMinimo {
  */
 export function ultimaTareaParaContar(
   intentos: IntentoMinimo[],
-  temasFlojos: string[],
-): { tarea: string; mejor: number | null; reforzar: string[] } | null {
+  temasFlojos: string[] | ((materiaDelGrupo: string | undefined) => string[]),
+): { tarea: string; mejor: number | null; reforzar: string[]; flojos?: string[] } | null {
   const deTarea = intentos.filter((i) => i.deTarea && !i.diagnostico && i.tarea)
   if (deTarea.length === 0) return null
   const ultimo = [...deTarea].sort((a, b) => b.completadoEl.localeCompare(a.completadoEl))[0]
   const mismos = deTarea.filter((i) => (ultimo.asignacionId === null ? i === ultimo : i.asignacionId === ultimo.asignacionId))
-  const flojos = new Set(temasFlojos.map((t) => t.toLowerCase()))
+  // EQD1.3: con la función, solo lo flojo de la materia de esa tarea.
+  const deLaMateria = typeof temasFlojos === 'function' ? temasFlojos(ultimo.materiaDelGrupo) : null
+  const flojos = new Set((deLaMateria ?? (temasFlojos as string[])).map((t) => t.toLowerCase()))
   const reforzar = [...new Set(mismos.flatMap((i) => i.temas))].filter((t) => flojos.has(t.toLowerCase()))
   return {
     tarea: ultimo.tarea as string,
     mejor: notaDeMejoresIntentos(mismos),
     reforzar,
+    ...(deLaMateria ? { flojos: deLaMateria } : {}),
   }
 }

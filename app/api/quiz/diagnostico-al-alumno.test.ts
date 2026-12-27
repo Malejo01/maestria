@@ -1,3 +1,4 @@
+import { DEJA_AFUERA_LOS_DIAGNOSTICOS, textoDeConsulta } from '@/tests/ayudas/texto-de-consulta'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -7,8 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({ ejecutadas: [] as string[], intento: {} as Record<string, unknown> }))
 
 vi.mock('@/lib/db', () => ({
-  sql: (strings: TemplateStringsArray) => {
-    const texto = strings.join('?').replace(/\s+/g, ' ').trim()
+  sql: (strings: TemplateStringsArray, ...valores: unknown[]) => {
+    const texto = textoDeConsulta(strings, valores).replace(/\s+/g, ' ').trim()
     m.ejecutadas.push(texto)
     let filas: unknown[] = []
     if (texto.includes('FROM users')) filas = [{ id: 'alumno-1' }]
@@ -50,7 +51,7 @@ describe('historial del alumno', () => {
     m.intento = { ...BASE, es_diagnostico: false }
     await historial(new Request('http://x/api/quiz/history'))
     const totales = m.ejecutadas.find((t) => t.includes('GROUP BY att.subject'))
-    expect(totales).toContain("<> 'diagnostico'")
+    expect(totales).toMatch(DEJA_AFUERA_LOS_DIAGNOSTICOS)
   })
 })
 

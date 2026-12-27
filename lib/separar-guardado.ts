@@ -1,4 +1,3 @@
-import { LARGO_MAXIMO_DE_TEMA } from './temas-granulares'
 import { tieneControles } from './texto-de-campo'
 
 /**
@@ -13,13 +12,6 @@ export interface UnidadGuardada {
   id: string
   name: string
   topics: { id: string; name: string; origin?: string; sourceEje?: string }[]
-}
-
-/** Los temas largos de un programa, para mostrar "Separar en temas". */
-export function temasLargos(unidades: readonly UnidadGuardada[]): { unidadId: string; temaId: string; nombre: string }[] {
-  return unidades.flatMap((u) =>
-    u.topics.filter((t) => t.name.replace(/\s+/g, ' ').trim().length > LARGO_MAXIMO_DE_TEMA).map((t) => ({ unidadId: u.id, temaId: t.id, nombre: t.name })),
-  )
 }
 
 /** Lo que manda el docente (revisado): sin vacíos ni repetidos, de 2 a 15, cada uno de hasta 200. */
