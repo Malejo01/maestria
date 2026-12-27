@@ -5374,7 +5374,10 @@ export const IMPORTAR_MOODLE = {
   seImportan: 'Se importan',
   noSeImportan: 'No se importan',
   tituloDelCuestionario: 'Nombre de la tarea',
-  tituloPorDefecto: (categoria: string | null) => `Importadas de Moodle${categoria ? ` · ${categoria}` : ''}`,
+  /** Borrador (L17) · `fecha` es d/m en hora argentina; sin materia elegida todavía, va sin ella. */
+  tituloPorDefecto: (materia: string | null, fecha: string) => ['Importadas de Moodle', materia, fecha].filter(Boolean).join(' · '),
+  /** Borrador (L17) · Se suma al motivo del ensayo que llega sin criterios. */
+  formatoDeCriterios: 'Escribilos así: Criterios: uno; dos; tres.',
   guardar: (n: number) => (n === 1 ? 'Importar 1 pregunta' : `Importar ${n} preguntas`),
   guardando: 'Importando…',
   listo: 'Listo: quedaron en Tareas y en tu banco de preguntas.',
@@ -7878,6 +7881,8 @@ export const ARMAR_TAREA = {
   /** BD15 · El paso de temas no repite el nombre de la materia: ya está en el encabezado de abajo. */
   pasoTemas: 'Armar la tarea',
   temasElegidos: (n: number) => (n === 0 ? 'Elegí al menos un tema' : contar(n, 'tema elegido', 'temas elegidos')),
+  /** Borrador (L17) · En la tarjeta de la materia, sin tema elegido, cuando lo cargado del Banco alcanza. */
+  conLasDelBanco: (n: number) => (n === 1 ? 'Con la pregunta del Banco' : `Con las ${n} del Banco`),
   /** CE2 · El cartel cuando se llega desde la ficha de un alumno. `temasEnFrase`: «Ecuaciones y Fracciones» o vacío. */
   paraAlumno: (nombre: string, temasEnFrase: string) => (temasEnFrase ? `Para ${nombre} · para repasar ${temasEnFrase}` : `Para ${nombre}`),
   paraAlumnoAyuda: 'Al mandarla, va a quedar elegido solo para esta persona.',
@@ -8434,6 +8439,8 @@ export const ELEGIR_TEMAS_DE_LA_MATERIA = {
   /** EQB9.4b · Lo ve la docente; el alumno ve `titulo`. */
   tituloDocente: 'Elegir temas para la tarea',
   detalle: 'Elegí los temas que quieras incluir.',
+  /** Borrador (L17) · La bajada cuando lo cargado del Banco ya alcanza y no hay tema elegido. */
+  detalleOpcional: 'Ya podés seguir. Elegir temas es opcional.',
 } as const
 
 /** LS496 · La pantalla de resultados de un cuestionario. */

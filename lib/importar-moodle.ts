@@ -73,7 +73,7 @@ export interface ResultadoDeImportar {
 }
 
 export const MOTIVO_DE_SALTEO = {
-  ensayo: 'Es una respuesta larga (ensayo) sin al menos 3 criterios para corregirla (van en la retroalimentación o en la información para quien corrige).',
+  ensayo: `Es una respuesta larga (ensayo) sin al menos 3 criterios para corregirla (van en la retroalimentación o en la información para quien corrige). ${IMPORTAR_MOODLE.formatoDeCriterios}`,
   cloze: 'Es una pregunta Cloze (respuestas incrustadas): no se importa.',
   descripcion: 'Es una descripción, sin respuestas.',
   desconocido: (tipo: string) => `El tipo «${tipo}» no se puede importar.`,

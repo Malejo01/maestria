@@ -942,3 +942,40 @@ describe('L14-a · el repaso sin tema elegido', () => {
     expect(document.querySelector('[data-aviso-del-banco]')?.textContent).toContain('Cargamos las 2 preguntas que erró Ana. Se pueden mandar así.')
   })
 })
+
+describe('L17-d · el repaso sin tema: la tarjeta de la materia', () => {
+  const pregunta = (clave: string) => ({ clave, tema: 'Tema 1', pregunta: { type: 'multiple_choice', question: clave, options: ['a', 'b'], correctAnswer: 0 } })
+  const abrir = async (claves: string[], temas: { id: string; name: string }[] = []) => {
+    tienda.rol = 'DOCENTE'
+    tienda.temas = temas
+    tienda.query = `armar=1&banco=1&origen=repaso&${claves.map((c) => `preguntas=${c}`).join('&')}`
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: claves.map(pregunta) }) })
+    render(<SubjectContent subject={subject} />)
+    await screen.findByText(`Del banco: ${claves.length}`)
+  }
+  afterEach(() => {
+    tienda.temas = null
+    tienda.query = ''
+  })
+
+  it('sin tema y con lo cargado alcanzando: «Con las N del Banco» y que elegir temas es opcional', async () => {
+    await abrir(['1:0', 'g:5'])
+    expect(screen.getByText('Con las 2 del Banco')).toBeTruthy()
+    expect(screen.getByText('Ya podés seguir. Elegir temas es opcional.')).toBeTruthy()
+    expect(screen.queryByText('Elegí al menos un tema')).toBeNull()
+    expect(screen.queryByText('Elegí los temas que quieras incluir.')).toBeNull()
+  })
+
+  it('con una sola pregunta, en singular', async () => {
+    await abrir(['1:0'])
+    expect(screen.getByText('Con la pregunta del Banco')).toBeTruthy()
+  })
+
+  it('con un tema elegido, la tarjeta y la bajada de siempre', async () => {
+    await abrir(['1:0', 'g:5'], [{ id: 't1', name: 'Tema 1' }])
+    expect(screen.getByText('1 tema elegido')).toBeTruthy()
+    expect(screen.getByText('Elegí los temas que quieras incluir.')).toBeTruthy()
+    expect(screen.queryByText(/opcional/)).toBeNull()
+  })
+})
