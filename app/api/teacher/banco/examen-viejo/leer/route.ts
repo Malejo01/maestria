@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     const r = await leerExamen({ buffer: bytes, mimeType, temas, llamar })
     if (!r.ok) {
       await guard.fail(gastado)
-      const [mensaje, estado] = r.motivo === 'grande' ? [r.mensaje, 422] : r.motivo === 'ilegible' ? [T.errores.ilegible, 422] : r.motivo === 'tiempo' ? [T.errores.tiempo, 504] : [T.errores.sinRespuesta, 502]
+      const [mensaje, estado] = r.motivo === 'ilegible' ? [T.errores.ilegible, 422] : r.motivo === 'tiempo' ? [T.errores.tiempo, 504] : [T.errores.sinRespuesta, 502]
       return NextResponse.json({ error: mensaje }, { status: estado })
     }
     await guard.finish(r.usage)

@@ -309,7 +309,7 @@ async function procesarArchivo({
     let extractedText = ''
     let paginas = 0
     try {
-      ;({ texto: extractedText, paginas } = await extraerTextoDePrograma(fileBuffer, normalizedMimeType))
+      ;({ texto: extractedText, paginas } = await extraerTextoDePrograma(fileBuffer, normalizedMimeType, { conTopes: true }))
     } catch (parsingError) {
       captureFileParsingFailure(parsingError, {
         parser,

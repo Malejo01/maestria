@@ -6,7 +6,6 @@ vi.mock('@/lib/modelos-ia', () => ({ modeloPara: () => ({ modelo: {}, id: 'x', p
 import { leerArchivoDePrograma, type DependenciasDeLectura } from './programas-compartidos-lectura-server'
 import { extraerTextoDePrograma } from './lectura-programa-server'
 import { docxConBomba } from '@/tests/docx-bomba'
-import { pdfDePrueba } from '@/tests/pdf-sintetico'
 
 const TEXTO = 'Unidad 1: Fundamentos. Concepto de número, operaciones y propiedades. '.repeat(8)
 const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(200)])
@@ -110,15 +109,5 @@ describe('hotfix 14/12 · si el parser del PDF falla, el modelo lee el archivo e
     const r = await leerArchivoDePrograma(archivo({ nombre: 'p.docx', tipo: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: docx }), d)
     expect(r).toMatchObject({ ok: false, status: 422 })
     expect(d.guard).not.toHaveBeenCalled()
-  })
-})
-
-describe('EQC14.5 · un PDF que pasa los topes', () => {
-  it('422 con qué hacer: no va entero al modelo ni gasta IA', async () => {
-    const { d, leerArchivo } = deps({ extraerTexto: extraerTextoDePrograma })
-    const r = await leerArchivoDePrograma(archivo({ buffer: pdfDePrueba({ paginas: 601 }) }), d)
-    expect(r).toMatchObject({ ok: false, status: 422, error: expect.stringContaining('601 páginas') })
-    expect(d.guard).not.toHaveBeenCalled()
-    expect(leerArchivo).not.toHaveBeenCalled()
   })
 })

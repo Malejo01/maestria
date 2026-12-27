@@ -72,7 +72,7 @@ export async function POST(req: Request) {
   let fallo = false
   let porGrande: string | null = null
   try {
-    const leido = await extraerTextoDePrograma(buffer, mime)
+    const leido = await extraerTextoDePrograma(buffer, mime, { conTopes: true })
     text = quitarMarcasDePagina(leido.texto)
     paginas = leido.paginas
   } catch (parsingError) {

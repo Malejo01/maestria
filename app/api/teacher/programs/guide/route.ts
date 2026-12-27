@@ -415,7 +415,7 @@ export async function POST(req: Request) {
     const fileBuffer = Buffer.isBuffer(upload.file_data) ? upload.file_data : Buffer.from(upload.file_data)
 
     let porGrande: string | null = null
-    const { texto: extractedText, paginas } = await extraerTextoDePrograma(fileBuffer, mimeType).catch((parsingError) => {
+    const { texto: extractedText, paginas } = await extraerTextoDePrograma(fileBuffer, mimeType, { conTopes: true }).catch((parsingError) => {
       porGrande = mensajeDePdfGrande(parsingError)
       captureFileParsingFailure(parsingError, {
         parser: parserPara(mimeType),

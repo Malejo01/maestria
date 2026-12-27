@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { extraerTextoDePdf, TOPES_DE_PDF } from './pdf-texto'
-import { mensajeDePdfGrande, PdfDemasiadoGrande } from './lectura-programa'
+import { extraerTextoDePrograma } from './lectura-programa-server'
+import { MIME_PDF, mensajeDePdfGrande, PdfDemasiadoGrande } from './lectura-programa'
 import { pdfDePrueba } from '@/tests/pdf-sintetico'
 
 const rechazo = (promesa: Promise<unknown>) => promesa.then(() => null, (e: unknown) => e as PdfDemasiadoGrande)
@@ -18,7 +19,7 @@ describe('EQC14.5 · topes al leer un PDF', () => {
   })
 
   it('con más páginas que el tope no se lee ninguna parte: falla y dice cuántas tiene', async () => {
-    const error = await rechazo(extraerTextoDePdf(pdfDePrueba({ paginas: TOPES_DE_PDF.paginas + 1 })))
+    const error = await rechazo(extraerTextoDePdf(pdfDePrueba({ paginas: TOPES_DE_PDF.paginas + 1 }), TOPES_DE_PDF))
     expect(error).toBeInstanceOf(PdfDemasiadoGrande)
     expect(error).toMatchObject({ motivo: 'paginas', paginas: TOPES_DE_PDF.paginas + 1 })
   })
@@ -35,7 +36,7 @@ describe('EQC14.5 · topes al leer un PDF', () => {
 
   it('una página con demasiado contenido adentro se rechaza antes de abrirla', async () => {
     const pdf = pdfDePrueba({ contenido: ' '.repeat(TOPES_DE_PDF.bytesDeUnFlujo + 1), comprimido: true })
-    expect(await rechazo(extraerTextoDePdf(pdf))).toMatchObject({ motivo: 'contenido' })
+    expect(await rechazo(extraerTextoDePdf(pdf, TOPES_DE_PDF))).toMatchObject({ motivo: 'contenido' })
   })
 
   it('las imágenes no cuentan como contenido', async () => {
@@ -49,5 +50,20 @@ describe('EQC14.5 · topes al leer un PDF', () => {
     expect(porPaginas).toContain('Subí solo las páginas del programa o pegá el texto.')
     expect(mensajeDePdfGrande(new PdfDemasiadoGrande('tiempo'))).toContain('Subí solo las páginas del programa o pegá el texto.')
     expect(mensajeDePdfGrande(new Error('otra cosa'))).toBeNull()
+  })
+})
+
+describe('EQC14.5 · los topes se piden', () => {
+  const largo = pdfDePrueba({ paginas: TOPES_DE_PDF.paginas + 1 })
+  const pesado = pdfDePrueba({ contenido: ' '.repeat(TOPES_DE_PDF.bytesDeUnFlujo + 1), comprimido: true })
+
+  it('sin pedirlos, lee como hasta ahora: entero y sin rechazar', async () => {
+    await expect(extraerTextoDePrograma(largo, MIME_PDF)).resolves.toMatchObject({ paginas: TOPES_DE_PDF.paginas + 1 })
+    await expect(extraerTextoDePrograma(pesado, MIME_PDF)).resolves.toMatchObject({ paginas: 1 })
+  })
+
+  it('pidiéndolos, se aplican', async () => {
+    expect(await rechazo(extraerTextoDePrograma(largo, MIME_PDF, { conTopes: true }))).toMatchObject({ motivo: 'paginas' })
+    expect(await rechazo(extraerTextoDePrograma(pesado, MIME_PDF, { conTopes: true }))).toMatchObject({ motivo: 'contenido' })
   })
 })

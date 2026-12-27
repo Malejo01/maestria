@@ -5,7 +5,6 @@ vi.mock('@/lib/lectura-programa-server', async (original) => ({ ...(await origin
 
 import { leerExamen } from './extraer-preguntas-server'
 import { MIME_DOCX } from '@/lib/lectura-programa-server'
-import { PdfDemasiadoGrande } from '@/lib/lectura-programa'
 
 const SALIDA = { preguntas: [{ tipo: 'true_false', enunciado: 'a', opciones: null, indiceCorrecta: null, verdadero: true, numero: null, tolerancia: null, respuestaModelo: null, rubrica: null, explicacion: null, tema: null }] }
 
@@ -36,15 +35,5 @@ describe('BB1 · leer el examen con la lectura de archivos del temario', () => {
     expect(await leerExamen({ buffer: Buffer.from('p'), mimeType: 'image/png', temas: [], llamar: async () => ({ objeto: { nada: 1 } }) })).toEqual({ ok: false, motivo: 'sin_respuesta' })
     const tiempo = Object.assign(new Error('t'), { name: 'TimeoutError' })
     expect(await leerExamen({ buffer: Buffer.from('p'), mimeType: 'image/png', temas: [], llamar: async () => { throw tiempo } })).toEqual({ ok: false, motivo: 'tiempo' })
-  })
-})
-
-describe('EQC14.5 · un PDF que pasa los topes', () => {
-  it('no va entero al modelo: se le dice qué hacer', async () => {
-    extraerTexto.mockRejectedValue(new PdfDemasiadoGrande('paginas', 700))
-    const llamar = vi.fn()
-    const r = await leerExamen({ buffer: Buffer.from('p'), mimeType: 'application/pdf', temas: [], llamar })
-    expect(r).toMatchObject({ ok: false, motivo: 'grande', mensaje: expect.stringContaining('700 páginas') })
-    expect(llamar).not.toHaveBeenCalled()
   })
 })

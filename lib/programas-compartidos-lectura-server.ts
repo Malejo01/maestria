@@ -7,7 +7,6 @@ import {
   comoLeerPrograma,
   elModeloLoLee,
   esFotoDeIphone,
-  mensajeDePdfGrande,
   mensajeDePesoExcedido,
   normalizarMimeDePrograma,
   quitarMarcasDePagina,
@@ -88,10 +87,7 @@ export async function leerArchivoDePrograma(archivo: ArchivoALeer, deps: Depende
     const leido = await deps.extraerTexto(archivo.buffer, mime)
     texto = quitarMarcasDePagina(leido.texto)
     paginas = leido.paginas
-  } catch (error) {
-    // EQC14.5: un PDF pasado de los topes no va entero al modelo.
-    const porGrande = mensajeDePdfGrande(error)
-    if (porGrande) return falla(422, porGrande)
+  } catch {
     fallo = true
   }
 

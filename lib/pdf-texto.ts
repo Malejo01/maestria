@@ -35,7 +35,7 @@ export function textoDeItems(items: ItemDeTexto[]): string {
 }
 
 /**
- * EQC14.5 · Topes de lectura, medidos: 300 páginas densas se leen en unos 2,5 s con menos de 200 MB.
+ * EQC14.5 · Topes de lectura (los pide quien llama; sin ellos se lee entero), medidos: 300 páginas densas se leen en unos 2,5 s con menos de 200 MB.
  * `ms` corta entre páginas y entre tandas de texto. El contenido de una sola página no se puede cortar a mitad de camino
  * (pdfjs no suelta el hilo), así que lo que trae adentro se mide antes de abrirlo.
  */
@@ -70,10 +70,10 @@ function revisarContenido(buffer: Buffer, topes: TopesDePdf): void {
 
 export async function extraerTextoDePdf(
   buffer: Buffer | Uint8Array,
-  topes: TopesDePdf = TOPES_DE_PDF,
+  topes: TopesDePdf | null = null,
   reloj: () => number = Date.now,
 ): Promise<TextoDePdf> {
-  revisarContenido(Buffer.from(buffer.buffer, buffer.byteOffset, buffer.byteLength), topes)
+  if (topes) revisarContenido(Buffer.from(buffer.buffer, buffer.byteOffset, buffer.byteLength), topes)
   asegurarClasesDeDibujo()
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   // pdfjs busca el «worker» en esta variable global antes de intentar abrir un archivo: así no hay ruta que resolver.
@@ -84,13 +84,13 @@ export async function extraerTextoDePdf(
   const data = new Uint8Array(buffer.byteLength)
   data.set(buffer)
   const tarea = pdfjs.getDocument({ data, disableFontFace: true, isEvalSupported: false, useSystemFonts: false, verbosity: 0 })
-  const hasta = reloj() + topes.ms
+  const hasta = topes ? reloj() + topes.ms : Infinity
   const controlarElTiempo = () => {
-    if (reloj() > hasta) throw new PdfDemasiadoGrande('tiempo')
+    if (topes && reloj() > hasta) throw new PdfDemasiadoGrande('tiempo')
   }
   const documento = await tarea.promise
   try {
-    if (documento.numPages > topes.paginas) throw new PdfDemasiadoGrande('paginas', documento.numPages)
+    if (topes && documento.numPages > topes.paginas) throw new PdfDemasiadoGrande('paginas', documento.numPages)
     const paginas: string[] = []
     for (let n = 1; n <= documento.numPages; n++) {
       controlarElTiempo()
