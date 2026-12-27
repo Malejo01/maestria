@@ -209,6 +209,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
         const copia = copiaRows[0]
 
+        // EQD1.4: primero la copia toma el tipo, así nace como diagnóstico; recién después recibe las asignaciones. Si falla, no se mueven.
+        const tipo = await heredarDiagnostico(quizId, Number(copia.id))
+
         // Las asignaciones pasan a apuntar a la copia: de acá en adelante el
         // aula sirve la versión corregida. Los intentos ya hechos conservan su
         // `assignment_id`, así que la nota vieja no se mueve.
@@ -218,8 +221,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
            WHERE teacher_quiz_id = ${quizId}
           RETURNING id
         `
-
-        const tipo = await heredarDiagnostico(quizId, Number(copia.id))
 
         // EQC12.2: que no queden dos tareas con el mismo nombre. Si no se puede, la copia ya está guardada igual.
         let original: { id: number; title: string } | undefined

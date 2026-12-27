@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   columna: true,
   fallaLaColumna: false,
   guardadas: [] as string[],
+  venceEl: null as Date | null,
 }))
 
 vi.mock('@/lib/db', () => {
@@ -48,9 +49,10 @@ function responder(t: string): unknown {
   }
   if (t.includes('SELECT q.questions')) return [{ questions: [PREGUNTA] }]
   if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) {
-    return [{ id: 12, classroom_id: 4, opens_at: null, due_at: null, max_attempts: null, classroom_status: 'open', solo_user_id: null, solo_invitacion_id: null, tipo: m.tipo, questions: [], quiz_id: 5, teacher_program_id: 31, subject_name: 'Física', selected_topics: [] }]
+    return [{ id: 12, classroom_id: 4, opens_at: null, due_at: m.venceEl, max_attempts: null, classroom_status: 'open', solo_user_id: null, solo_invitacion_id: null, tipo: m.tipo, questions: [], quiz_id: 5, teacher_program_id: 31, subject_name: 'Física', selected_topics: [] }]
   }
   if (t.includes('FROM quiz_attempts')) return [{ used: 0, attempts_used: 0 }]
+  if (t.startsWith("SELECT to_jsonb(q) ->> 'tipo' AS tipo FROM teacher_quizzes q")) return [{ tipo: m.tipo }]
   if (t.includes('nextval')) return [{ id: 777 }]
   return []
 }
@@ -71,13 +73,19 @@ const marcas = () => m.guardadas.filter((t) => t.includes('SET fue_diagnostico =
 
 beforeEach(() => {
   olvidarLa084()
-  Object.assign(m, { tipo: 'diagnostico', columna: true, fallaLaColumna: false, guardadas: [] })
+  Object.assign(m, { tipo: 'diagnostico', columna: true, fallaLaColumna: false, guardadas: [], venceEl: null })
 })
 
 describe('EQD1.4 · marcar el intento', () => {
   it('un diagnóstico queda marcado, en la misma transacción que el intento', async () => {
     expect((await entregar()).status).toBe(200)
     expect(m.guardadas.some((t) => t.includes('INSERT INTO quiz_attempts'))).toBe(true)
+    expect(marcas()).toHaveLength(1)
+  })
+
+  it('la entrega tardía de un diagnóstico recién cerrado también queda marcada', async () => {
+    m.venceEl = new Date(Date.now() - 60_000)
+    expect((await entregar()).status).toBe(200)
     expect(marcas()).toHaveLength(1)
   })
 

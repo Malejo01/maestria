@@ -14,6 +14,7 @@
 --
 -- COMO VOLVER ATRAS (no se ejecuta, es la receta, y no se corre sin el OK de Mauro):
 --   ALTER TABLE quiz_attempts DROP COLUMN fue_diagnostico
+--   y redeploy (la app recuerda que la columna estaba).
 
 ALTER TABLE quiz_attempts ADD COLUMN IF NOT EXISTS fue_diagnostico BOOLEAN NOT NULL DEFAULT FALSE;
 
