@@ -21,6 +21,7 @@ import {
   comoLeerPrograma,
   elModeloLoLee,
   esTiempoAgotado,
+  mensajeDePdfGrande,
   mensajeDePesoExcedido,
   BYTES_DE_CABECERA,
   cabeceraCoincideConElTipo,
@@ -316,10 +317,11 @@ async function procesarArchivo({
         sizeBytes: file.size,
       })
       // Un PDF que pdf-parse no puede abrir todavía lo puede leer el modelo.
-      // Un Word roto, no: el modelo no recibe .docx.
-      if (!elModeloLoLee(normalizedMimeType)) {
+      // Un Word roto, no: el modelo no recibe .docx. EQC14.5: un PDF pasado de los topes, tampoco.
+      const porGrande = mensajeDePdfGrande(parsingError)
+      if (porGrande || !elModeloLoLee(normalizedMimeType)) {
         await guard.fail()
-        return { status: 422, body: { error: NO_SE_PUDO_LEER } }
+        return { status: 422, body: { error: porGrande ?? NO_SE_PUDO_LEER } }
       }
     }
 

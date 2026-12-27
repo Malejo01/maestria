@@ -8222,6 +8222,9 @@ export const AUTODIDACTA_PROGRESO = {
 /** BK1 · Leer el programa que sube un alumno (PDF, Word, escaneo o foto). */
 export const LECTURA_DE_PROGRAMA = {
   noSePudoLeer: 'No pudimos leer este archivo. Probá con un PDF con texto o pegá los temas.',
+  /** EQC14.5 · 422: el PDF pasa los topes de lectura. No se lee ninguna parte. */
+  pdfConDemasiadasPaginas: (paginas: number, tope: number) => `Tu PDF tiene ${contar(paginas, 'página', 'páginas')} y leemos hasta ${tope}. Subí solo las páginas del programa o pegá el texto.`,
+  pdfDemasiadoPesado: 'Este PDF es demasiado pesado para leerlo. Subí solo las páginas del programa o pegá el texto.',
   /** La pantalla de subida del selector de currículum. */
   indicacionSuperior: 'Ingresá la carrera y subí el programa de la materia: PDF, Word o una imagen (JPG, PNG o WEBP).',
   etiquetaSuperior: 'Programa de la materia (PDF, Word o imagen JPG, PNG o WEBP)',

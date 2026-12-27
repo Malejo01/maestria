@@ -1,5 +1,5 @@
 import { generateObject, type LanguageModel } from 'ai'
-import { esImagen, comoLeerPrograma, elModeloLoLee, TIEMPO_MAXIMO_DEL_MODELO_MS } from '@/lib/lectura-programa'
+import { esImagen, comoLeerPrograma, elModeloLoLee, TIEMPO_MAXIMO_DEL_MODELO_MS, mensajeDePdfGrande } from '@/lib/lectura-programa'
 import { extraerTextoDePrograma, parteDelArchivo } from '@/lib/lectura-programa-server'
 import { esquemaDeExtraccion, promptDeExtraccion, SISTEMA_DE_EXTRACCION, type SalidaDeExtraccion } from '@/lib/extraer-preguntas'
 import { conUsoAunqueFalle, type AiSdkUsage } from '@/lib/ai-usage'
@@ -40,6 +40,7 @@ export function llamadaDeExtraccion(modelo: LanguageModel, alUso?: (usage: AiSdk
 export type ResultadoDeLeer =
   | { ok: true; salida: SalidaDeExtraccion; usage?: AiSdkUsage }
   | { ok: false; motivo: 'ilegible' | 'sin_respuesta' | 'tiempo' }
+  | { ok: false; motivo: 'grande'; mensaje: string }
 
 export async function leerExamen(opciones: {
   buffer: Buffer
@@ -53,7 +54,10 @@ export async function leerExamen(opciones: {
   if (!esImagen(mimeType)) {
     try {
       leido = await extraerTextoDePrograma(buffer, mimeType)
-    } catch {
+    } catch (error) {
+      // EQC14.5: un PDF pasado de los topes no va entero al modelo.
+      const porGrande = mensajeDePdfGrande(error)
+      if (porGrande) return { ok: false, motivo: 'grande', mensaje: porGrande }
       // Un PDF con parser roto todavía puede ir al modelo; un Word roto, no.
       if (!elModeloLoLee(mimeType)) return { ok: false, motivo: 'ilegible' }
     }
