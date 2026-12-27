@@ -15,7 +15,7 @@ describe('BX5 · MisMaterias', () => {
     ])
     const { container } = render(<MisMaterias datos={{ materias: [m], hayMas: false }} />)
     expect(screen.getByText('1 de 3 temas en Bien')).toBeTruthy()
-    expect(screen.getByText('1 tema en Flojo')).toBeTruthy()
+    expect(screen.getByText('1 tema a reforzar')).toBeTruthy()
     expect(screen.getByText('1 sin datos todavía')).toBeTruthy()
     expect(screen.getAllByText('Derivadas').length).toBeGreaterThan(0)
     const enlaces = screen.getAllByRole('link')
@@ -28,7 +28,7 @@ describe('BX5 · MisMaterias', () => {
       { por_tema: [{ tema: 'Límites', correctas: 0, total: 3 }, { tema: 'Derivadas', correctas: 0, total: 3 }] },
     ])
     render(<MisMaterias datos={{ materias: [m], hayMas: false }} />)
-    expect(screen.getByText('2 temas en Flojo')).toBeTruthy()
+    expect(screen.getByText('2 temas a reforzar')).toBeTruthy()
   })
   it('una materia sin resultados dice que todavía no practicó, no «0 de 3»', () => {
     const m = resumirMateria({ id: 1, nombre: 'Álgebra', fechaExamen: null, unidades }, [])
