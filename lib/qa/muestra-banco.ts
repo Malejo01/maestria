@@ -92,22 +92,64 @@ export function wilson(exitos: number, n: number): [number, number] {
   return [Math.max(0, 100 * (centro - medio)), Math.min(100, 100 * (centro + medio))]
 }
 
+/** C359 · Las metas (en %) y los mínimos para leer el resultado. Escritas antes de medir: se cambian solo antes de correr. */
+export const META_DE_CLAVE = 2
+export const META_DE_CONSIGNA = 5
+export const MINIMO_JUZGADAS = 15
+export const MAXIMO_SIN_JUZGAR = 0.25
+
+export type Lectura = 'mal' | 'mirar' | 'sin señal' | 'sin datos'
+
+export interface LecturaDeTipo {
+  tipo: string
+  clave: Lectura
+  consigna: Lectura
+}
+
+/** C359 · Los cuatro tipos (el que no tuvo ningún intento, «sin datos») y la total. «mal» solo si hasta el piso del intervalo pasa la meta. Dice, no retira nada (C361). */
+export function lecturaDeLaMuestra(resumen: ResumenDeTipo[]): LecturaDeTipo[] {
+  return [...TIPOS_DE_LA_MUESTRA, 'total'].map((tipo) => {
+    const r = resumen.find((x) => x.tipo === tipo) ?? { tipo, n: 0, sinJuzgar: 0, clave: 0, consigna: 0 }
+    const leer = (errores: number, meta: number): Lectura => {
+      if (r.n < MINIMO_JUZGADAS || r.sinJuzgar / (r.n + r.sinJuzgar) > MAXIMO_SIN_JUZGAR) return 'sin datos'
+      if (errores === 0) return 'sin señal'
+      return wilson(errores, r.n)[0] > meta ? 'mal' : 'mirar'
+    }
+    return { tipo: r.tipo, clave: leer(r.clave, META_DE_CLAVE), consigna: leer(r.consigna, META_DE_CONSIGNA) }
+  })
+}
+
 export interface ResumenDeTipo {
   tipo: string
   n: number
   sinJuzgar: number
   clave: number
   consigna: number
+  /** C360 · Cortas cuyo único defecto es «más de una correcta»: la corrección con IA las cubre, no suman en `consigna`. */
+  aceptadasIncompletas: number
+}
+
+export interface VeredictoParaContar {
+  errorDeClave: boolean
+  errorDeConsigna: boolean
+  masDeUnaCorrecta?: boolean
+  faltaInformacion?: boolean
+  ambigua?: boolean
+}
+
+export function soloAceptadasIncompletas(tipo: string, v: VeredictoParaContar): boolean {
+  return tipo === 'short_answer' && !!v.masDeUnaCorrecta && !v.errorDeClave && !v.faltaInformacion && !v.ambigua
 }
 
 /** Una fila por tipo presente y la fila `total`. Las que no tienen veredicto no entran en el denominador. */
-export function agregarPorTipo(resultados: { tipo: string; veredicto: { errorDeClave: boolean; errorDeConsigna: boolean } | null }[]): ResumenDeTipo[] {
+export function agregarPorTipo(resultados: { tipo: string; veredicto: VeredictoParaContar | null }[]): ResumenDeTipo[] {
   const resumir = (tipo: string, rs: typeof resultados): ResumenDeTipo => ({
     tipo,
     n: rs.filter((r) => r.veredicto).length,
     sinJuzgar: rs.filter((r) => !r.veredicto).length,
     clave: rs.filter((r) => r.veredicto?.errorDeClave).length,
-    consigna: rs.filter((r) => r.veredicto?.errorDeConsigna).length,
+    consigna: rs.filter((r) => r.veredicto?.errorDeConsigna && !soloAceptadasIncompletas(r.tipo, r.veredicto)).length,
+    aceptadasIncompletas: rs.filter((r) => r.veredicto && soloAceptadasIncompletas(r.tipo, r.veredicto)).length,
   })
   const tipos = TIPOS_DE_LA_MUESTRA.filter((t) => resultados.some((r) => r.tipo === t))
   return [...tipos.map((t) => resumir(t, resultados.filter((r) => r.tipo === t))), resumir('total', resultados)]
