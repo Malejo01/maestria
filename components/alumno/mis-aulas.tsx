@@ -4,7 +4,7 @@ import { avisarSesionVencida, habiaAlguien, recordarQueHayAlguien } from '@/lib/
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
@@ -282,6 +282,10 @@ export function MisAulas({ inicial, vistaPrevia = false }: { inicial?: AulasInic
     window.addEventListener('online', alVolverLaRed)
     return () => window.removeEventListener('online', alVolverLaRed)
   }, [loadError, load])
+  const releerPorElLink = useCallback(() => {
+    olvidarLectura('/api/student/classrooms')
+    return load()
+  }, [load])
   // Lo que se mandó cambia la lista: la lectura que esté en viaje es de antes.
   const releerTrasMandar = useCallback(() => {
     olvidarLectura('/api/student/classrooms')
@@ -326,6 +330,14 @@ export function MisAulas({ inicial, vistaPrevia = false }: { inicial?: AulasInic
             return terminarLaEsperaSinTraspaso()
           }
           setPregunta(null)
+          // EQD8.1 · «Ya reclamado» (o un traspaso sin nada que mover): otro pedido lo hizo, por ejemplo el de la bienvenida que no
+          // llegó a contestar. La lista a la vista puede ser de antes: se lee una vez, sin decir «Progreso recuperado».
+          const { claimed, reason } = (data ?? {}) as { claimed?: unknown; reason?: unknown }
+          if (!huboTraspasoReal(data) && (claimed === true || reason === 'ya_reclamado')) {
+            terminarLaEsperaSinTraspaso()
+            olvidarLectura('/api/student/classrooms')
+            return void load()
+          }
           if (!huboTraspasoReal(data)) return terminarLaEsperaSinTraspaso()
           // Hubo traspaso: de acá en más la pantalla la gobierna `load()`, no el tope de 8 s.
           esperaResuelta.current = true
@@ -638,7 +650,8 @@ export function MisAulas({ inicial, vistaPrevia = false }: { inicial?: AulasInic
       {!isLoading && !loadError && (
         <section aria-label={T.titulo} className="flex flex-col gap-3">
           <Suspense fallback={null}>
-            <IrALaTarea listo={!cargando} />
+            <IrALaTarea listo={!cargando} ids={tareas.map((t) => t.assignment.id)} />
+            <LaTareaDelLinkNoEsta listo={!cargando} ids={tareas.map((t) => t.assignment.id)} releer={releerPorElLink} />
             <EnfocarElCodigo listo={!cargando} />
           </Suspense>
           <div>
@@ -907,8 +920,44 @@ function EnfocarElCodigo({ listo }: { listo: boolean }) {
   return null
 }
 
-function IrALaTarea({ listo }: { listo: boolean }) {
+const escucharLaRed = (avisar: () => void) => {
+  window.addEventListener('online', avisar)
+  window.addEventListener('offline', avisar)
+  return () => {
+    window.removeEventListener('online', avisar)
+    window.removeEventListener('offline', avisar)
+  }
+}
+
+/** EQD8.1 · Con la lista bien cargada, releída una vez (puede ser anterior a la tarea) y con señal. */
+function LaTareaDelLinkNoEsta({ ids, listo, releer }: { ids: number[]; listo: boolean; releer: () => Promise<void> }) {
   const tarea = useSearchParams().get('tarea')
+  const conSenal = useSyncExternalStore(escucharLaRed, () => navigator.onLine, () => true)
+  const candidata = Boolean(listo && tarea && conSenal && !ids.some((id) => String(id) === tarea))
+  const pedida = useRef<string | null>(null)
+  const [releida, setReleida] = useState<string | null>(null)
+  useEffect(() => {
+    if (!candidata || pedida.current === tarea) return
+    pedida.current = tarea
+    void releer().then(() => setReleida(tarea))
+  }, [candidata, tarea, releer])
+  const falta = candidata && releida === tarea
+  return (
+    <>
+      <Anuncio texto={falta && T.laDelLinkNoEsta} />
+      {falta && (
+        <p aria-hidden="true" className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-3 text-texto">
+          {T.laDelLinkNoEsta}
+        </p>
+      )}
+    </>
+  )
+}
+
+function IrALaTarea({ listo, ids }: { listo: boolean; ids: number[] }) {
+  const tarea = useSearchParams().get('tarea')
+  // La tarjeta puede aparecer al releer la lista.
+  const esta = ids.some((id) => String(id) === tarea)
   useEffect(() => {
     if (!listo || !tarea) return
     const tarjeta = document.getElementById(`tarea-${tarea}`)
@@ -923,6 +972,6 @@ function IrALaTarea({ listo }: { listo: boolean }) {
       tarjeta.focus({ preventScroll: true })
     }
     tarjeta.scrollIntoView({ block: 'center' })
-  }, [listo, tarea])
+  }, [listo, tarea, esta])
   return null
 }

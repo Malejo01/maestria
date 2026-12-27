@@ -15,7 +15,7 @@ Si tu profe te mandó una tarea, la ves en **Mis tareas**. Para practicar por tu
 
 Si estudiás solo para un examen, **Me preparo solo para un examen** está arriba de todo: subís el programa de tu materia, ponés la fecha del examen y te armamos un plan hasta ese día.
 
-Sin cuenta, sólo podés practicar el temario de tu grupo, con un tope por día. Con cuenta no tenés tope.
+Sin cuenta no tenés **Practicar** en la barra: practicás desde **Mis tareas**, más abajo de tus tareas, solo el temario de tu grupo y con un tope por día. Con cuenta no tenés tope.
 
 ## Mi progreso
 

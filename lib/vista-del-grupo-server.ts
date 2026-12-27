@@ -37,7 +37,8 @@ export interface VistaDelGrupo {
 
 export type ResultadoVistaDelGrupo =
   | { ok: true; vista: VistaDelGrupo }
-  | { ok: false; status: number; error: string }
+  /** `eraParte` (EQD8.1): el grupo está cerrado y quien pregunta estaba en él. Sobre nadie más se dice nada. */
+  | { ok: false; status: number; error: string; eraParte?: true }
 
 /**
  * K5: la lista de "¿Sos alguno de estos?" es un extra: si falla (o falta la
@@ -49,6 +50,22 @@ export async function pendientesSinRomper(classroomId: number): Promise<Invitaci
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'pendientes' })
     return []
+  }
+}
+
+async function estabaEnElGrupo(classroomId: number): Promise<true | undefined> {
+  try {
+    const viewer = await getViewer()
+    if (!viewer) return undefined
+    const filas = (await sql`
+      SELECT 1 FROM classroom_members
+      WHERE classroom_id = ${classroomId} AND user_id = ${viewer.id} AND status = 'active'
+      LIMIT 1
+    `) as unknown[]
+    return filas.length > 0 ? true : undefined
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'eraParte' })
+    return undefined
   }
 }
 
@@ -77,7 +94,8 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
 
     if (rows[0].status === 'closed') {
       // EQB31.1 · En un curso se lee «curso».
-      return { ok: false, status: 403, error: vocabularioDe(rows[0].modalidad as 'curso' | null)(ERRORES_API.eseGrupoEstaCerradoPorEl) }
+      const eraParte = await estabaEnElGrupo(Number(rows[0].id))
+      return { ok: false, status: 403, error: vocabularioDe(rows[0].modalidad as 'curso' | null)(ERRORES_API.eseGrupoEstaCerradoPorEl), ...(eraParte ? { eraParte } : {}) }
     }
 
     const viewer = await getViewer()

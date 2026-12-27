@@ -160,6 +160,8 @@ export const GRUPO = {
   sosVos: '¿Sos vos?',
   sosVosDetalle: 'Tu docente ya te anotó con tu nombre.',
   /** EQC1.7 · Quien ya entró y vuelve a abrir el link. */
+  /** EQD8.1 · Debajo de «está cerrado», solo para quien era parte. */
+  cerradoEraParte: 'Lo que ya hiciste sigue en Mis tareas.',
   yaEstas: {
     aviso: (nombre: string | null) => (nombre ? `Ya estás en el grupo, como ${nombre}.` : 'Ya estás en el grupo.'),
     boton: 'Ir a mis tareas',
@@ -260,15 +262,15 @@ export const CUENTA = {
   cambiar: {
     aAlumno: {
       item: 'Usar mi cuenta como alumno',
-      titulo: '¿Cambiar a la vista de alumno?',
-      detalle: 'Vas a cambiar a la vista de alumno. Tus materias y alumnos siguen donde están.',
+      titulo: '¿Usar tu cuenta como alumno?',
+      detalle: 'Tu cuenta pasa a ser de alumno: no es una vista previa. Tus materias y alumnos siguen donde están.',
     },
     aDocente: {
       item: 'Cambiar mi cuenta a docente',
-      titulo: '¿Cambiar a la vista de docente?',
-      detalle: 'Vas a cambiar a la vista de docente. Tus tareas y tu progreso siguen donde están.',
+      titulo: '¿Cambiar tu cuenta a docente?',
+      detalle: 'Tu cuenta pasa a ser de docente: no es una vista previa. Tus tareas y tu progreso siguen donde están.',
     },
-    confirmar: 'Cambiar de vista',
+    confirmar: 'Cambiar mi cuenta',
     cancelar: 'Quedarme acá',
     cambiando: 'Cambiando…',
     fallo: 'No pudimos cambiar tu cuenta. Probá de nuevo.',
@@ -2920,6 +2922,8 @@ export const RESULTADO_DEL_DIAGNOSTICO = {
 } as const
 
 export const MIS_TAREAS_ALUMNO = {
+  /** EQD8.1 · Llegó con `?tarea=` y esa tarea no está. No dice por qué. */
+  laDelLinkNoEsta: 'La tarea de ese link no está en esta lista.',
   /** EQC12.2 · Lo empezado en este dispositivo no sirve porque la tarea ahora tiene otra cantidad de preguntas. */
   cambiada: 'Tu docente cambió esta tarea: empezás de nuevo.',
   /** EQC6.4 · Después de recargar porque la lista en pantalla era de otra persona, o de la misma con otro id (pasó a su cuenta). */
@@ -3226,6 +3230,8 @@ export const ONBOARDING_ALUMNO = {
   paso: (actual: number, total: number) => `${actual} de ${total}`,
   seguir: 'Seguir',
   volver: 'Volver',
+  /** EQD8.1 · Solo con el traspaso confirmado. */
+  traspasado: 'Tus tareas y tus notas ya están en tu cuenta.',
   queEs: {
     titulo: 'Acá hacés las tareas que te manda tu profe',
     detalle:

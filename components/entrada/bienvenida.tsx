@@ -11,6 +11,7 @@ import {
   TarjetaEntrada,
   TituloEntrada,
 } from '@/components/entrada/tarjeta-entrada'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
@@ -28,6 +29,7 @@ import {
 } from '@/lib/codigo-del-link'
 import { destinoDeLaBienvenida, olvidarPrograma, programaRecordado } from '@/lib/preparar-programa'
 import { almacenDelNavegador } from '@/lib/almacen-local'
+import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { inicioDe } from '@/lib/navegacion'
 import { marcarPrimeraVezVista } from '@/lib/primera-vez'
 import { aUserRole, leerRolElegido, olvidarRolElegido, type RolElegido } from '@/lib/rol-elegido'
@@ -73,6 +75,13 @@ async function motivoDeRechazo(codigo: string, salida: AbortSignal): Promise<str
     clearTimeout(reloj)
     salida.removeEventListener('abort', cortar)
   }
+}
+
+/** EQD8.1 · true solo si el servidor confirmó que movió algo del invitado. Con tope: la bienvenida no espera de más. */
+function traspasarLoDeInvitado(): Promise<boolean> {
+  return fetch('/api/student/guest/claim', { method: 'POST', signal: AbortSignal.timeout(8000) })
+    .then(async (res) => res.ok && huboTraspasoReal(await res.json()))
+    .catch(() => false)
 }
 
 /** EQC1.1 · Cuánto se espera la sesión antes de mostrar la bienvenida igual. */
@@ -145,6 +154,9 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   const montada = useRef(false)
   /** null: todavía no se sabe. Se pregunta al llegar a la segunda pantalla. */
   const [yaEstaEnUnGrupo, setYaEstaEnUnGrupo] = useState<boolean | null>(null)
+  /** EQD8.1 · El servidor confirmó que lo que hizo como invitado pasó a su cuenta. */
+  const [traspasado, setTraspasado] = useState(false)
+  const traspaso = useRef<Promise<void> | null>(null)
   const arranco = useRef(false)
   /** CD1 · A dónde iba el alumno al fallar el guardado: el reintento de «Ir a mis tareas» no lo pierde. */
   const destinoPendiente = useRef<string | undefined>(undefined)
@@ -277,7 +289,13 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   useEffect(() => {
     if (paso !== 'alumno-2' || yaEstaEnUnGrupo !== null) return
     let vigente = true
-    fetch('/api/student/classrooms')
+    // EQD8.1 · Quien fue invitado en este navegador: primero sus cosas pasan a la cuenta, y recién entonces se miran los grupos.
+    // Nunca con `confirmado`: si el servidor pregunta de quién es (409) o falla, se sigue, y «Mis tareas» lo reintenta.
+    traspaso.current ??= traspasarLoDeInvitado().then((paso) => {
+      if (paso && montada.current) setTraspasado(true)
+    })
+    traspaso.current
+      .then(() => fetch('/api/student/classrooms'))
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (vigente) setYaEstaEnUnGrupo(Array.isArray(data?.classrooms) && data.classrooms.length > 0)
@@ -426,6 +444,11 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
       {paso === 'alumno-2' && (
         <Aparecer key="alumno-2">
           {contador}
+          {traspasado && (
+            <p aria-hidden="true" className="nota mb-3 rounded-lg border border-borde bg-superficie-suave px-3 py-2 text-texto">
+              {A.traspasado}
+            </p>
+          )}
           {yaEstaEnUnGrupo === null ? (
             <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
               <Cargando />
@@ -525,6 +548,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         </Aparecer>
       )}
       </div>
+      <Anuncio texto={traspasado && paso === 'alumno-2' && A.traspasado} />
     </TarjetaEntrada>
   )
 }

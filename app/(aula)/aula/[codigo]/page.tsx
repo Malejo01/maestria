@@ -17,7 +17,7 @@ export default async function LinkDeGrupoPage({ params }: { params: Promise<{ co
   const { codigo } = await params
   const resultado = await vistaDelGrupo(codigo)
   // El detalle de un error de la base no baja al navegador.
-  const inicial = resultado.ok ? resultado : { ok: false as const, status: resultado.status, error: resultado.error }
+  const inicial = resultado.ok ? resultado : { ok: false as const, status: resultado.status, error: resultado.error, eraParte: resultado.eraParte }
   return (
     <LinkDeGrupo key={codigo} codigo={codigo} inicial={inicial} />
   )
