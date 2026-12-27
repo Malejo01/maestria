@@ -4,6 +4,37 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { diasHastaElExamen, examenYaPaso } from '@/lib/autodidacta'
 import { AUTODIDACTA as T } from '@/lib/textos'
 
+/** Sin botón para agendar (portal, vista previa, invitado, sin fecha o examen pasado) tampoco hay aviso. */
+function sePuedeAgendar(fechaExamen: string | null, portal: boolean, vistaPrevia: boolean, conCuenta: boolean): boolean {
+  return !portal && !vistaPrevia && conCuenta && Boolean(fechaExamen) && !examenYaPaso(diasHastaElExamen(new Date(), fechaExamen as string))
+}
+
+/**
+ * CK2 · CK7a · L18-a: «agendalo de nuevo», solo si la fecha cambió en esta visita. Va junto a la fecha, fuera del plegado.
+ * La región `role="status"` queda siempre montada: así el texto que aparece se anuncia.
+ */
+export function AvisoDeAgendar({
+  fechaExamen,
+  vistaPrevia = false,
+  conCuenta = true,
+  fechaCambiada = false,
+  fechaNueva = false,
+}: {
+  fechaExamen: string | null
+  vistaPrevia?: boolean
+  conCuenta?: boolean
+  fechaCambiada?: boolean
+  /** CK7a: la fecha nueva vino de «¿Cómo te fue?»; puede que nunca la haya agendado, así que no dice «de nuevo». */
+  fechaNueva?: boolean
+}) {
+  const hayAviso = (fechaCambiada || fechaNueva) && sePuedeAgendar(fechaExamen, false, vistaPrevia, conCuenta)
+  return (
+    <div role="status" data-aviso-de-agendar="">
+      {hayAviso && <p className="cuerpo-s text-texto">{fechaNueva ? T.calendario.agendarNueva : T.calendario.agendarDeNuevo}</p>}
+    </div>
+  )
+}
+
 /**
  * CG1 · «Agendar en mi calendario»: baja el `.ics` (el examen y «Practicar {materia}» a las 19:00) desde la ruta de la dueña.
  * Es un link con `download`, no un `Blob`: anda igual en Android e iOS. No se dibuja en el portal, sin fecha, con el examen
@@ -15,8 +46,6 @@ export function AgendarExamen({
   portal = false,
   vistaPrevia = false,
   conCuenta = true,
-  fechaCambiada = false,
-  fechaNueva = false,
   className,
 }: {
   materiaId: number
@@ -25,13 +54,9 @@ export function AgendarExamen({
   vistaPrevia?: boolean
   /** Un invitado no tiene sesión de NextAuth y la ruta le responde 401: sin cuenta, no se dibuja. */
   conCuenta?: boolean
-  /** CK2: la fecha cambió en esta visita; la ayuda pide volver a agendar. Es texto, no una región viva. */
-  fechaCambiada?: boolean
-  /** CK7a: la fecha nueva vino de «¿Cómo te fue?»; puede que nunca la haya agendado, así que no dice «de nuevo». */
-  fechaNueva?: boolean
   className?: string
 }) {
-  if (portal || vistaPrevia || !conCuenta || !fechaExamen || examenYaPaso(diasHastaElExamen(new Date(), fechaExamen))) return null
+  if (!sePuedeAgendar(fechaExamen, portal, vistaPrevia, conCuenta)) return null
   return (
     <div className={`flex flex-col items-start gap-1 ${className ?? ''}`} data-agendar-examen="">
       <Boton asChild variante="secundario">
@@ -40,8 +65,6 @@ export function AgendarExamen({
           {T.calendario.boton}
         </a>
       </Boton>
-      {/* L18-a: el aviso de volver a agendar, solo si la fecha cambió en esta visita. */}
-      {(fechaNueva || fechaCambiada) && <p className="cuerpo-s text-texto">{fechaNueva ? T.calendario.agendarNueva : T.calendario.agendarDeNuevo}</p>}
     </div>
   )
 }

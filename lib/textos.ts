@@ -3810,6 +3810,8 @@ export const AUTODIDACTA = {
     practicarTodo: 'Practicar de todo el programa',
     /** Borrador (L18) */
     sinPaseTodo: 'El simulacro viene con el pase. Mientras, practicá de todo el programa.',
+    /** C398 · Sin pase y sin cupo: no invita a practicar. Borrador (L18) */
+    sinPaseSinCupo: 'El simulacro viene con el pase.',
     /** Borrador (L16) */
     hoyEsElExamen: 'Hoy es el examen: repasá lo que tenés que reforzar',
     /** CJ2 · El día del examen sin temas flojos: no hay nada para repasar. */
@@ -3865,7 +3867,7 @@ export const AUTODIDACTA = {
   /** CG1 · «Agendar en mi calendario»: el `.ics` con el examen y un recordatorio diario (sin temas, resultados ni nombre). */
   calendario: {
     boton: 'Agendar en mi calendario',
-    /** L18-a · Ya no se dibuja (el aviso sale solo si cambió la fecha); queda para el e2e `cg1-calendario`. */
+    /** L18-a · Ya no se dibuja: el aviso de volver a agendar sale solo si cambió la fecha. La lee `e2e/cg1-calendario` para comprobar que no está. */
     ayuda: 'Si cambiás la fecha, volvé a agendarlo.',
     /** CK2 · Después de cambiar la fecha en esta visita. */
     agendarDeNuevo: 'Cambiaste la fecha: agendalo de nuevo para que tu calendario quede al día.',

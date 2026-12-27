@@ -94,11 +94,11 @@ describe('SemanaDelFinal (BK3)', () => {
       expect(screen.getByText('Mañana es el examen')).toBeTruthy()
     })
 
-    it('sin pase: «Listo por hoy» una sola vez (el aviso), «Repasar lo flojo» secundario y apagado sin usos', () => {
+    it('sin pase: «Listo por hoy» una sola vez (el aviso); sin usos, sin botón', () => {
       const { container } = render(<SemanaDelFinal {...base} dias={5} puedeSimulacro={false} puedePracticar={false} practicoHoy manana={{ tipo: 'temas', temas: ['B'] }} />)
       expect(screen.getAllByText(/listo por hoy/i)).toHaveLength(1)
       expect(screen.getByText('Mañana: B')).toBeTruthy()
-      expect((screen.getByRole('button', { name: 'Repasar lo que hay que reforzar' }) as HTMLButtonElement).disabled).toBe(true)
+      expect(screen.queryByRole('button')).toBeNull()
       expect(container.querySelector('[role="status"], [role="alert"], [aria-live]')).toBeNull()
     })
 
@@ -128,9 +128,21 @@ describe('SemanaDelFinal (BK3)', () => {
       expect(screen.getByText('Cuenta como una de tus prácticas gratis.')).toBeTruthy()
     })
 
-    it('sin cupo, el botón queda apagado', () => {
-      render(<SemanaDelFinal {...sinNada} dias={5} puedePracticar={false} />)
-      expect((screen.getByRole('button', { name: 'Practicar de todo el programa' }) as HTMLButtonElement).disabled).toBe(true)
+    it.each([
+      ['sin temas a reforzar', false, 5, 'Te faltan 5 días'],
+      ['con temas a reforzar', true, 5, 'Te faltan 5 días'],
+    ])('C398 · sin cupo, %s: no invita a practicar; queda la línea del simulacro', (_caso, hayFlojos, dias, titulo) => {
+      const { container } = render(<SemanaDelFinal {...sinNada} hayFlojos={hayFlojos} dias={dias} puedePracticar={false} />)
+      expect(screen.getByText(titulo)).toBeTruthy()
+      expect(screen.getByText('El simulacro viene con el pase.')).toBeTruthy()
+      expect(container.textContent).not.toMatch(/practicá|repasá|prácticas gratis/i)
+      expect(screen.queryByRole('button')).toBeNull()
+    })
+
+    it('C398 · el día del examen sin cupo tampoco dibuja el botón ni lo de las gratis', () => {
+      render(<SemanaDelFinal {...sinNada} hayFlojos dias={0} puedePracticar={false} />)
+      expect(screen.queryByRole('button')).toBeNull()
+      expect(screen.queryByText('Cuenta como una de tus prácticas gratis.')).toBeNull()
     })
 
     it('con temas a reforzar o con simulacro, no sale', () => {

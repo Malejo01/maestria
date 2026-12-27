@@ -92,14 +92,24 @@ describe('L18-a · la semana del final', () => {
 })
 
 describe('L18-a · «Para hoy» siempre tiene una acción', () => {
-  it('con cupo, el día de repaso ofrece «Hacer el repaso de hoy» con los temas del día', async () => {
+  it('con cupo y fuera de la semana del final, el día de repaso ofrece «Hacer el repaso de hoy» con los temas del día', async () => {
     const fetchMock = conGeneracion()
-    await montar()
+    await montar({ fechaExamen: enDias(20) })
     fireEvent.click(screen.getByRole('button', { name: T.repasoDeHoy }))
     await waitFor(() => expect(startQuiz).toHaveBeenCalled())
     const cuerpo = JSON.parse(String(fetchMock.mock.calls[0][1].body))
     expect(cuerpo.autodidactaTipo).toBe('practica')
     expect(cuerpo.topics.map((t: { name: string }) => t.name)).toEqual(['A'])
+  })
+
+  it.each([
+    ['con temas a reforzar', {}],
+    ['sin temas a reforzar', { estados: [] }],
+  ])('C398 · en la semana del final %s, «Para hoy» no suma «Hacer el repaso de hoy»', async (_caso, extra) => {
+    const { container } = await montar(extra)
+    expect(screen.queryByRole('button', { name: T.repasoDeHoy })).toBeNull()
+    expect(container.querySelector('[data-semana-del-final] button')).not.toBeNull()
+    expect(container.querySelector('[data-para-hoy] button')).toBeNull()
   })
 
   it.each([
@@ -109,7 +119,7 @@ describe('L18-a · «Para hoy» siempre tiene una acción', () => {
     const { container } = await montar({ ...extra, acceso: sinCupo })
     const linea = container.querySelector('[data-para-hoy] [data-sin-cupo-hoy]') as HTMLElement
     expect(linea.textContent).toBe(`${T.sinCupoHoy(false)}${T.sinCupoHoyEnlace}.`)
-    expect(linea.querySelector('a')?.getAttribute('href')).toBe('/history')
+    expect(linea.querySelector('a')?.getAttribute('href')).toBe('/history?tab=materias')
     expect(linea.textContent).not.toMatch(/pase|\$/i)
     expect(container.querySelector('[data-para-hoy] button')).toBeNull()
   })
@@ -134,8 +144,24 @@ describe('L18-a · el encabezado y «Ajustes y calendario»', () => {
     expect(despues(container.querySelector('[data-para-hoy]') as Element, ajustes)).toBe(true)
   })
 
-  it('el aviso de volver a agendar no sale si la fecha no cambió', async () => {
+  it('el aviso de volver a agendar no sale si la fecha no cambió; la región ya está montada', async () => {
     const { container } = await montar()
-    expect(container.querySelector('[data-agendar-examen] p')).toBeNull()
+    const region = container.querySelector('header [data-aviso-de-agendar]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+  })
+
+  it('C398 · al cambiar la fecha, el aviso sale junto a la fecha y el plegado sigue cerrado', async () => {
+    const { container } = await montar()
+    const region = container.querySelector('header [data-aviso-de-agendar]') as HTMLElement
+    pedirJson.mockResolvedValueOnce({ data: { fechaExamen: enDias(10), pase: null, resultado: 'sin-pase' } })
+    pedirJson.mockResolvedValueOnce({ data: { ...base, fechaExamen: enDias(10) } })
+    fireEvent.click(screen.getByRole('button', { name: T.cambiarFecha }))
+    fireEvent.change(screen.getByLabelText(T.fechaNueva), { target: { value: enDias(10) } })
+    fireEvent.click(screen.getByRole('button', { name: T.guardarFecha }))
+    await waitFor(() => expect(region.textContent).toBe(T.calendario.agendarDeNuevo))
+    expect(region.isConnected).toBe(true)
+    expect((container.querySelector('[data-ajustes-de-la-materia]') as HTMLDetailsElement).open).toBe(false)
+    expect(screen.getAllByText(T.calendario.agendarDeNuevo)).toHaveLength(1)
   })
 })

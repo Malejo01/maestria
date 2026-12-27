@@ -57,13 +57,16 @@ export function SemanaDelFinal({
   const listo = !elExamen && practicoHoy
   const textoMañana = listo ? textoDeManana(manana, undefined, sinPase) : null
   const simulacro = !elExamen && puedeSimulacro
-  const todoElPrograma = !elExamen && !puedeSimulacro && !hayFlojos
+  // C398 · Sin simulacro y sin cupo la caja no invita a practicar: ni botones ni «cuenta como gratis». El motivo lo da «Para hoy».
+  const sinCupo = !puedeSimulacro && !puedePracticar
+  const todoElPrograma = !elExamen && !puedeSimulacro && !hayFlojos && !sinCupo
+  const repasar = !simulacro && hayFlojos && !sinCupo
   // Con lo de hoy hecho, los botones pasan a secundarios (los mismos apagados).
   const variante = listo ? 'secundario' : undefined
   return (
     <section className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-semana-del-final={elExamen ? 'examen' : aviso.dias}>
       <p className="cuerpo font-semibold text-texto">
-        {elExamen ? T.hoyEsElExamen : `${T.faltan(aviso.dias)}: ${listo ? T.listoPorHoy : todoElPrograma ? T.hoyTodoElPrograma : sinPase ? T.hoyRepasar : T.hoySimulacro(SIMULACRO_CORTO.minutos)}`}
+        {elExamen ? T.hoyEsElExamen : sinCupo && !listo ? T.faltan(aviso.dias) : `${T.faltan(aviso.dias)}: ${listo ? T.listoPorHoy : todoElPrograma ? T.hoyTodoElPrograma : sinPase ? T.hoyRepasar : T.hoySimulacro(SIMULACRO_CORTO.minutos)}`}
       </p>
       {textoMañana && (
         <p className="cuerpo-s text-texto" data-manana="">
@@ -71,13 +74,13 @@ export function SemanaDelFinal({
         </p>
       )}
       {!elExamen && !listo && temasDeHoy && temasDeHoy.length > 0 && <p className="cuerpo-s text-texto">{T.temasDeHoy(temasDeHoy.join(' · '))}</p>}
-      {!elExamen && !listo && !puedeSimulacro && <p className="cuerpo-s text-texto-suave">{todoElPrograma ? T.sinPaseTodo : T.sinPase}</p>}
+      {!elExamen && (sinCupo || (!listo && !puedeSimulacro)) && <p className="cuerpo-s text-texto-suave">{sinCupo ? T.sinPaseSinCupo : todoElPrograma ? T.sinPaseTodo : T.sinPase}</p>}
       {simulacro && (
         <Boton variante={variante} disabled={ocupado} onClick={onSimulacro}>
           {listo ? T.hacerOtroSimulacro(SIMULACRO_CORTO.minutos) : T.hacerElSimulacro(SIMULACRO_CORTO.minutos)}
         </Boton>
       )}
-      {!simulacro && hayFlojos && (
+      {repasar && (
         <Boton variante={variante} disabled={ocupado || !puedePracticar} onClick={onRepasarLoFlojo}>
           {T.repasarLoFlojo}
         </Boton>
@@ -87,7 +90,7 @@ export function SemanaDelFinal({
           {T.practicarTodo}
         </Boton>
       )}
-      {(todoElPrograma || (!simulacro && hayFlojos)) && sinPase && (
+      {(todoElPrograma || repasar) && sinPase && (
         <p className="nota text-texto-suave" data-cuenta-como-gratis="">
           {AUTODIDACTA.cuentaComoGratis}
         </p>
