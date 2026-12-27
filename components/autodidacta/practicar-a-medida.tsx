@@ -64,6 +64,7 @@ export function PracticarAMedida({
   error = null,
   conTema = false,
   todoTildado = false,
+  secundario = false,
   area = null,
   conDatos = true,
 }: {
@@ -89,6 +90,8 @@ export function PracticarAMedida({
   conTema?: boolean
   /** L20-a (C408) · «Todo el programa» viene elegido, sin cambiar la cantidad ni los tipos de `conTema`. */
   todoTildado?: boolean
+  /** L21-a (C413) · La pantalla ya tiene el primario de la acción del día: «Generar» va secundario. */
+  secundario?: boolean
   /** BW2: el área de la materia (`lib/areas.ts`): su mezcla decide los tipos que vienen tildados. */
   area?: string | null
   /** P3-16 · Hay resultados: el texto de ayuda puede decir «empezamos por lo que más te cuesta». Sin resultados no lo promete. */
@@ -318,6 +321,7 @@ export function PracticarAMedida({
         {hayAlgo ? T.temasElegidos(cuantosTemas) : T.elegiAlgo}
       </p>
       <Boton
+        variante={secundario ? 'secundario' : 'principal'}
         disabled={deshabilitado || !hayAlgo || sinTipos || cantidadMala}
         aria-describedby={[deshabilitado && aviso ? idAviso : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null, sinTipos ? `${base}-pista-tipos` : null, cantidadMala ? `${base}-pista-cantidad` : null].filter(Boolean).join(' ') || undefined}
         type="submit"

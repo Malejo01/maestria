@@ -383,6 +383,23 @@ export default function MateriaAutodidactaPage() {
   const paraHoyVacio = listoYSimulacro || paraHoyRepite
   const juntoAlAviso = Boolean(hoy?.simulacro && hoy.corto && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && puedeGenerar(materia.acceso, 'simulacro'))
 
+  // L21-a (C413): un solo primario. Con resultados es el de la caja de la semana del final o el de «Para hoy» (las mismas
+  // condiciones con que se dibujan); sin resultados, el del diagnóstico si se puede hacer. En el portal «Generar» queda primario.
+  const enLaSemana = avisoDeLaSemanaDelFinal(dias)
+  // La caja: con lo de hoy hecho sus botones son secundarios; el día del examen solo tiene el de repasar.
+  const primarioDeLaSemana = enLaSemana?.tipo === 'hoy-es-el-examen'
+    ? flojos.length > 0 && puedeGenerar(acceso, 'practica')
+    : enLaSemana !== null && !materia.practicoHoy && (puedeGenerar(acceso, 'simulacro') || puedeGenerar(acceso, 'practica'))
+  const primarioDeParaHoy = Boolean(hoy) && !juntoAlAviso && !paraHoyVacio && puedeGenerar(acceso, 'practica') && (hoy?.simulacro ? enLaSemana === null : !materia.practicoHoy)
+  const hayPrimarioDelDia = !portal && (conResultados
+    ? primarioDeLaSemana || primarioDeParaHoy
+    : puedeGenerar(acceso, 'diagnostico') && !topeDe('diagnostico') && !diagnosticoUsado && diag.preguntas > 0)
+  // L21-a (C412): puesta o cambiada la fecha en esta visita, «Agendar» sube junto al aviso; si no, queda en el plegado.
+  const agendarALaVista = fechaCambiada || fechaNueva
+  const agendar = (className: string) => (
+    <AgendarExamen className={className} materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} />
+  )
+
   // BI1: practicar a medida, debajo de la práctica de hoy (BJ4). En modo portal va primero (BV5).
   // P2-1: con la caja del pase a la vista, «Practicá» sólo avisa (sin botón); si la caja no se muestra, queda el aviso con su botón.
   // COM4d: en la materia del instituto los pases del instituto reemplazan al de siempre; sin ofertas (sin precios, sin calendario) no hay caja.
@@ -424,6 +441,7 @@ export default function MateriaAutodidactaPage() {
       conTema={Boolean(portal)}
       todoTildado
       conDatos={conResultados}
+      secundario={hayPrimarioDelDia}
       idEstado="autodidacta-generando"
       esperando={espera === 'medida'}
       error={errorDeGen?.donde === 'medida' && !topeDe('medida') ? errorDeGen.texto : null}
@@ -540,8 +558,9 @@ export default function MateriaAutodidactaPage() {
             onCambio={() => { setFechaCambiada(true); setFechaNueva(false); setVersion((v) => v + 1) }}
           />
         )}
-        {/* C398: el aviso de volver a agendar, junto a la fecha (el botón está en «Ajustes y calendario»). */}
+        {/* C398: el aviso de volver a agendar, junto a la fecha; C412: con él, el botón. */}
         {!portal && <AvisoDeAgendar fechaExamen={materia.fechaExamen} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} fechaCambiada={fechaCambiada} fechaNueva={fechaNueva} />}
+        {!portal && agendarALaVista && agendar('pt-2')}
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
         <QueCambio
           cambios={cambios}
@@ -566,7 +585,7 @@ export default function MateriaAutodidactaPage() {
         conResultados={conResultados}
         proximaMesa={materia.proximaMesa}
         alCambiarVisible={setPideLaFecha}
-        alGuardar={() => { setFechaCambiada(false); setFechaNueva(false); setVersion((v) => v + 1) }}
+        alGuardar={() => { setFechaCambiada(false); setFechaNueva(true); setVersion((v) => v + 1) }}
       />
       {/* COM5 · El tope mensual del básico: el texto (si el 402 no lo puso ya junto al botón), cómo seguir ahora y, sin cuenta, entrar con Google.
           La caja de los pases es el punto de enganche: COM4d la reemplaza por la del instituto. */}
@@ -715,7 +734,7 @@ export default function MateriaAutodidactaPage() {
             {/* CO1: sumar temas escribiéndolos; solo donde se pueden editar. */}
             {materia.temasEditables && <SumarTemas className="has-[form]:basis-full" id={materia.id} unidades={materia.unidades} alGuardar={() => setVersion((v) => v + 1)} />}
             {/* CG1: el examen y un recordatorio diario, al calendario del celular. */}
-            <AgendarExamen className="basis-full" materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} />
+            {!agendarALaVista && agendar('basis-full')}
           </div>
         </details>
       )}
