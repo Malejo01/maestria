@@ -9,6 +9,7 @@ vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: h.getTeacherViewer }))
 vi.mock('@/lib/ai-guard', () => ({ guardAiCall: h.guardAiCall }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: h.captureRouteFailure, captureAiSchemaFailure: vi.fn() }))
 
+import { enunciadosDeSusTareas } from '@/lib/programas-compartidos-banco-armar-server'
 import { olvidarLa080 } from '@/lib/programas-compartidos-banco-server'
 import { POST } from './route'
 
@@ -89,6 +90,18 @@ describe('POST /api/teacher/banco-del-programa', () => {
     const cuerpo = await (await pedir({ ...PEDIDO, previas: [{ question: `${ENUNCIADOS[1]}?` }] })).json()
     expect(cuerpo.preguntas.map((p: { question: string }) => p.question).sort()).toEqual([`${ENUNCIADOS[2]}?`, `${ENUNCIADOS[3]}?`].sort())
     expect(consultas.find((c) => c.texto.includes('FROM teacher_quizzes'))?.valores).toEqual(['docente-1', 57, 20])
+  })
+
+  it('las previas de sus tareas llevan opciones y explicación, y tienen tope', async () => {
+    tareas = [{ questions: Array.from({ length: 250 }, (_, i) => ({ question: `Previa ${i}`, options: ['a', 'b'], explanation: 'porque' })) }]
+    const previas = await enunciadosDeSusTareas('docente-1', 57)
+    expect(previas).toHaveLength(200)
+    expect(previas[0]).toEqual({ question: 'Previa 0', options: ['a', 'b'], explanation: 'porque' })
+  })
+
+  it('si falla la lectura de la sesión: 503', async () => {
+    h.getTeacherViewer.mockRejectedValue(new Error('la base no responde'))
+    expect((await pedir()).status).toBe(503)
   })
 
   it('un tema que no es de la materia no trae nada', async () => {

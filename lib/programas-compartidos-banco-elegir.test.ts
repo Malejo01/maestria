@@ -177,10 +177,11 @@ describe('elegirDelBancoParaLaTarea', () => {
     const stock = [mc(T1.name, texto), mc(T1.name, numerica), mc(T1.name, larga(3), { explanation: '' }), mc(T1.name)]
     const r = elegirDelBancoParaLaTarea(pedido(stock, {
       temas: [T1],
-      previas: [{ question: texto.toUpperCase() }, { question: '¿Cuál es el resultado de 7²?' }, { question: larga(8) }],
+      previas: [{ question: texto.toUpperCase() }, { question: '¿Cuál es el resultado de 7²?' }, { question: larga(8), options: ['uno', 'dos', 'tres', 'cuatro'] }],
     }))
     expect(r.ids).not.toContain(stock[0].id)
     expect(r.ids).not.toContain(stock[1].id)
+    expect(r.ids).not.toContain(stock[2].id)
     expect(r.ids).toContain(stock[3].id)
   })
 

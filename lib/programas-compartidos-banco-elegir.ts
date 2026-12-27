@@ -60,10 +60,19 @@ function mezclar<T>(lista: T[], azar: () => number): T[] {
 type Tema = { id: string; name: string }
 type Elegida = { c: PreguntaDelBanco; tema: Tema }
 
+/** Una previa que, además del enunciado, puede traer con qué comparar su plantilla. */
+export interface PreviaConContenido {
+  question?: string
+  options?: unknown
+  explanation?: string
+}
+
 interface PedidoDeCandidatas {
   stock: readonly PreguntaDelBanco[]
   servidas: ReadonlySet<number>
-  previas: readonly { question?: string }[]
+  previas: readonly PreviaConContenido[]
+  /** Comparar la plantilla de las previas con sus opciones y explicación (solo para armar una tarea). */
+  plantillaConContenido?: boolean
   temas: readonly Tema[]
   preferidos: ReadonlySet<string>
   mezcla: ReadonlySet<string>
@@ -93,7 +102,7 @@ function candidatasDelBanco(pedido: PedidoDeCandidatas) {
         const conTema = { question: String(p?.question ?? ''), topic: temaNombre }
         const firma = numericSignature(conTema)
         if (firma) calculadas.firmas.add(firma)
-        const plantilla = plantillaDePregunta(conTema)
+        const plantilla = plantillaDePregunta(pedido.plantillaConContenido ? { ...conTema, options: p?.options, explanation: p?.explanation } : conTema)
         if (plantilla) calculadas.plantillas.push(plantilla)
       }
       previasPorTema.set(temaNombre, calculadas)
@@ -195,7 +204,7 @@ export interface EleccionParaLaTarea {
   faltan: number
 }
 
-export type PedidoParaLaTarea = Pick<PedidoDelBanco, 'stock' | 'previas' | 'temas' | 'cantidad' | 'tipos' | 'azar'>
+export type PedidoParaLaTarea = Pick<PedidoDelBanco, 'stock' | 'temas' | 'cantidad' | 'tipos' | 'azar'> & { previas: readonly PreviaConContenido[] }
 
 /**
  * L11-1 · Para armar una tarea: PARCIAL. Ronda por los temas que no se agotaron hasta llegar a `cantidad`; si el banco no
@@ -209,7 +218,7 @@ export function elegirDelBancoParaLaTarea(pedido: PedidoParaLaTarea): EleccionPa
 
   const tipos = new Set<string>(pedido.tipos)
   const { sacar } = candidatasDelBanco({
-    stock: pedido.stock, servidas: new Set(), previas: pedido.previas, temas: pedido.temas, preferidos: tipos, mezcla: tipos, azar,
+    stock: pedido.stock, servidas: new Set(), previas: pedido.previas, plantillaConContenido: true, temas: pedido.temas, preferidos: tipos, mezcla: tipos, azar,
   })
 
   const elegidas: Elegida[] = []

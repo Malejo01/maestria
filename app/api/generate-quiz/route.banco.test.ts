@@ -325,6 +325,12 @@ describe('COM2d · con un tema agotado se genera entera y se repone', () => {
 })
 
 describe('L11-1 · la práctica no repite lo respondido en una tarea', () => {
+  beforeEach(() => {
+    vi.stubEnv('MAESTRIA_BANCO_EN_ARMAR', '1')
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
   const respondidas = (filas: unknown[] | Error) =>
     h.sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
       if (!partes.join('').includes('quiz_answers')) return []
@@ -348,6 +354,36 @@ describe('L11-1 · la práctica no repite lo respondido en una tarea', () => {
     respondidas(new Error('la base no responde'))
     expect(await enunciados()).toHaveLength(10)
     expect(h.generateQuiz).not.toHaveBeenCalled()
+  })
+
+  it('la falta de una migración no va a observabilidad; otro fallo sí', async () => {
+    const delasTareas = () => h.captureRouteFailure.mock.calls.filter((c) => (c[1] as { operation?: string }).operation === 'banco_tareas_respondidas')
+    respondidas(Object.assign(new Error('no existe la columna'), { code: '42703' }))
+    await enunciados()
+    expect(delasTareas()).toHaveLength(0)
+    respondidas(new Error('la base no responde'))
+    await enunciados()
+    expect(delasTareas()).toHaveLength(1)
+  })
+
+  it('con L11 apagado no lee las tareas y la práctica es la de siempre', async () => {
+    vi.stubEnv('MAESTRIA_BANCO_EN_ARMAR', '')
+    respondidas([{ question_text: `${ENUNCIADOS[0]}?`, topic_name: TEMA_A }])
+    expect(await enunciados()).toHaveLength(10)
+    expect((h.sqlMock.mock.calls as [TemplateStringsArray][]).some(([p]) => p.join('').includes('quiz_answers'))).toBe(false)
+  })
+
+  it('con el banco agotado, lo respondido en tareas va a las previas de la generación, sin pasar el tope', async () => {
+    h.preguntasDelTema.mockResolvedValue([])
+    const previasDeLaGeneracion = async () => {
+      h.generateQuiz.mockClear()
+      await POST(request({ autodidactaTipo: 'practica' }, null))
+      return (h.generateQuiz.mock.calls[0][0] as { previousQuestions: { question: string }[] }).previousQuestions.map((p) => p.question)
+    }
+    respondidas([{ question_text: 'Una de la tarea', topic_name: TEMA_A }])
+    expect(await previasDeLaGeneracion()).toEqual(['Una de la tarea'])
+    respondidas(Array.from({ length: 55 }, (_, i) => ({ question_text: `De la tarea ${i}`, topic_name: TEMA_A })))
+    expect(await previasDeLaGeneracion()).toHaveLength(40)
   })
 })
 

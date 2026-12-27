@@ -37,13 +37,12 @@ const responder = (cuerpo: RespuestaDelBancoEnArmar) => NextResponse.json(cuerpo
 export async function POST(req: Request) {
   // Antes que la sesión: con las variables apagadas no se toca la base.
   if (!bancoEnArmarPrendido()) return responder({ disponible: false })
-  const docente = await getTeacherViewer()
-  if (!docente) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
-  const leido = PEDIDO.safeParse(await req.json().catch(() => null))
-  if (!leido.success) return NextResponse.json({ error: ERRORES_API.pedidoInvalido }, { status: 400 })
-  const pedido = leido.data
-
   try {
+    const docente = await getTeacherViewer()
+    if (!docente) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
+    const leido = PEDIDO.safeParse(await req.json().catch(() => null))
+    if (!leido.success) return NextResponse.json({ error: ERRORES_API.pedidoInvalido }, { status: 400 })
+    const pedido = leido.data
     if (!(await tieneLa080())) return responder({ disponible: false })
     const materia = await programaDeLaMateriaDeLaDocente(docente.id, pedido.materiaId)
     if (!materia) return responder({ disponible: false })

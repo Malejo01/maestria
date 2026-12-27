@@ -4,6 +4,7 @@
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { claveDeTema } from '@/lib/programas-compartidos-banco'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 export const DIAS_DE_TAREAS_QUE_NO_SE_REPITEN = 180
 export const MAXIMO_DE_ENUNCIADOS_DE_TAREAS = 60
@@ -29,7 +30,7 @@ export async function enunciadosRespondidosEnTareas(userId: string, temas?: read
       .filter(Boolean)
       .slice(0, MAXIMO_DE_ENUNCIADOS_DE_TAREAS)
   } catch (error) {
-    captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_tareas_respondidas' })
+    if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'banco_tareas_respondidas' })
     return []
   }
 }

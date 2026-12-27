@@ -2,7 +2,7 @@
  * L11-1 · La parte con base del banco del programa en Armar. Solo lee.
  */
 import { sql } from '@/lib/db'
-import type { PreguntaDelBanco } from '@/lib/programas-compartidos-banco-elegir'
+import type { PreguntaDelBanco, PreviaConContenido } from '@/lib/programas-compartidos-banco-elegir'
 import { contenidoParaComparar } from '@/lib/question-dedup'
 import { normalizeUnits } from '@/lib/teacher-programs'
 import type { ProgramUnit } from '@/lib/types'
@@ -10,6 +10,8 @@ import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migra
 
 /** Cuántas tareas de la materia se miran para no repetir. */
 export const TAREAS_QUE_NO_SE_REPITEN = 20
+/** Y cuántos enunciados de ellas, los de las más nuevas primero. */
+export const MAXIMO_DE_ENUNCIADOS_DE_SUS_TAREAS = 200
 
 export interface ProgramaDeLaMateria {
   programaId: number
@@ -45,7 +47,7 @@ export async function programaDeLaMateriaDeLaDocente(docenteId: string, materiaI
 }
 
 /** Lo que ya puso en las últimas tareas de la materia, para no repetirlo. Lanza si la lectura falla. */
-export async function enunciadosDeSusTareas(docenteId: string, materiaId: number): Promise<{ question: string }[]> {
+export async function enunciadosDeSusTareas(docenteId: string, materiaId: number): Promise<PreviaConContenido[]> {
   const filas = (await sql`
     SELECT questions
     FROM teacher_quizzes
@@ -55,8 +57,13 @@ export async function enunciadosDeSusTareas(docenteId: string, materiaId: number
   `) as { questions: unknown }[]
   return filas
     .flatMap((f) => (Array.isArray(f.questions) ? (f.questions as Record<string, unknown>[]) : []))
-    .map((q) => ({ question: contenidoParaComparar(q ?? {}) }))
+    .map((q) => ({
+      question: contenidoParaComparar(q ?? {}),
+      ...(Array.isArray(q?.options) ? { options: q.options } : {}),
+      ...(typeof q?.explanation === 'string' ? { explanation: q.explanation } : {}),
+    }))
     .filter((q) => q.question)
+    .slice(0, MAXIMO_DE_ENUNCIADOS_DE_SUS_TAREAS)
 }
 
 /**
