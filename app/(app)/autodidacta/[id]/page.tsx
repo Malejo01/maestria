@@ -238,11 +238,13 @@ export default function MateriaAutodidactaPage() {
   }, [materia])
 
   // CD3: «Practicar hoy» de la lista llega con #para-hoy; la sección existe recién cuando la materia cargó (mismo patrón que #simulacro).
+  // L24-b (C432): sin «Para hoy», va a la acción del día: la caja de la semana del final, «Para empezar» o la práctica a medida.
   const yaFueAParaHoy = useRef(false)
   useEffect(() => {
     if (!materia || yaFueAParaHoy.current || window.location.hash !== '#para-hoy') return
     yaFueAParaHoy.current = true
-    document.getElementById('para-hoy')?.scrollIntoView?.({ block: 'start' })
+    const destino = document.getElementById('para-hoy') ?? document.querySelector('[data-semana-del-final], [data-para-empezar]') ?? document.querySelector('[data-practicar-a-medida]')
+    destino?.scrollIntoView?.({ block: 'start' })
   }, [materia])
 
   // CJ2: «Contar cómo me fue» de la tarjeta llega con #como-te-fue; el bloque existe recién cuando la materia cargó.
@@ -492,6 +494,9 @@ export default function MateriaAutodidactaPage() {
   )
 
   const alPracticarLosTemas: ((nombres: string[]) => void) | undefined = puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined
+  // L24-a (C431): con la sugerencia a la vista (bajo el título o en la tarjeta), sus temas no repiten el botón en «Lo que tenés que reforzar».
+  // La tarjeta solo avisa si la dibuja: los temas salen de la lectura del servidor (sin ella no se conocen acá y quedan los botones).
+  const temasSugeridos = portal ? [] : sugerenciaDelServidor?.temas ?? (sugerenciaEnLaTarjeta && cursoLeido && 'sugerencia' in cursoLeido ? cursoLeido.sugerencia?.temas ?? [] : [])
   const tarjetaDelCurso = (
     <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar && sugerenciaDelServidor !== null} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} secundario={!sugerenciaPrincipal} alMostrarSugerencia={setSugerenciaEnLaTarjeta} />
   )
@@ -820,7 +825,7 @@ export default function MateriaAutodidactaPage() {
               <h2 className={`etiqueta ${flojos.length > 0 ? 'text-flojo' : 'text-texto'}`}>{T.loQueReforzar}</h2>
               <TemasAReforzar
                 temas={flojos}
-                yaOfrecidos={ofrecidosPorElCambio(cambios, todos.map((t) => t.name))}
+                yaOfrecidos={[...ofrecidosPorElCambio(cambios, todos.map((t) => t.name)), ...temasSugeridos]}
                 temaEnEspera={espera?.startsWith('tema:') ? espera.slice(5) : null}
                 puedePracticar={puedeGenerar(acceso, 'practica')}
                 ocupado={generando}
