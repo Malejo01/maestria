@@ -28,7 +28,7 @@ beforeEach(() => {
     const q = partes.join('?')
     if (q.includes('SET title = ') && estado.fallaElNombre) throw new Error('sin conexión')
     if (q.includes('SET tipo = o.tipo')) return [{ tipo: 'tarea', diagnostico_id: null }]
-    if (q.includes('INSERT INTO teacher_quizzes')) return [{ id: 6 }]
+    if (q.includes('nextval') || q.includes('INSERT INTO teacher_quizzes')) return [{ id: 6 }]
     if (q.includes('information_schema.columns')) return [{ marca: false }]
     if (q.includes('title LIKE')) return estado.marcadas
     if (q.includes('FROM teacher_quizzes')) return [existente]

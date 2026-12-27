@@ -30,7 +30,7 @@ beforeEach(() => {
       return []
     }
     if (q.includes('SET tipo = o.tipo')) return [{ tipo: 'diagnostico', diagnostico_id: 9 }]
-    if (q.includes('INSERT INTO teacher_quizzes')) return [{ id: 6 }]
+    if (q.includes('nextval') || q.includes('INSERT INTO teacher_quizzes')) return [{ id: 6 }]
     if (q.includes('information_schema.columns')) return [{ marca: false }]
     if (q.includes('FROM teacher_quizzes')) return [existente]
     return []
