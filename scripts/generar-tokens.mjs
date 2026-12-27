@@ -23,6 +23,7 @@ css += bloque('[data-theme="oscuro"]', colores('oscuro'))
 css += bloque(':root', [
   ...json.spacing.tokens.map((t) => `--${t.name}: ${t.value};`),
   ...json.radius.tokens.map((t) => `--${t.name}: ${t.value};`),
+  ...json.effect.tokens.map((t) => `--${t.name}: ${t.value};`),
   ...Object.entries(json.type.families).map(([n, v]) => `--font-${n}: ${v};`),
 ])
 for (const g of json.type.groups) {

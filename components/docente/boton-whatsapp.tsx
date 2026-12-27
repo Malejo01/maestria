@@ -10,6 +10,9 @@ import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 const T = MENSAJES_WHATSAPP.botones
 
+/** EQD3.4 · Con la letra al 200 % el texto no entraba en una fila: parte en renglones. */
+const PARTE_EN_RENGLONES = 'max-w-full shrink whitespace-normal text-center'
+
 /**
  * AO5 · «WhatsApp» abre el chat con el mensaje ya escrito (con el número si se
  * conoce, sin él si no); «Copiar el mensaje» sirve a quien no tiene teléfono.
@@ -61,8 +64,8 @@ export function BotonWhatsApp({
   }
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <Boton variante="secundario" asChild>
+    <span className="inline-flex max-w-full flex-wrap items-center gap-2">
+      <Boton variante="secundario" className={PARTE_EN_RENGLONES} asChild>
         <EnlaceExterno href={linkDeWhatsAppA(mensaje, telefono)} conIcono={false} aria-label={`${nombre} (${T.whatsapp})`}>
           <MessageCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {etiqueta}
@@ -73,7 +76,7 @@ export function BotonWhatsApp({
           {estado === 'copiado' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
         </Boton>
       ) : (
-        <Boton variante="secundario" onClick={() => void copiar()}>
+        <Boton variante="secundario" className={PARTE_EN_RENGLONES} onClick={() => void copiar()}>
           {estado === 'copiado' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
           {estado === 'copiado' ? T.copiado : estado === 'fallo' ? T.noSePudoCopiar : T.copiar}
           {para && <span className="sr-only">: {para}</span>}

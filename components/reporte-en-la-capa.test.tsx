@@ -87,6 +87,15 @@ describe('EQC1.6 · un solo control de reporte en cada estado de la capa', () =>
     expect(flotante()).toBeNull()
   })
 
+  // EQD3.4: fijo arriba a la derecha, al bajar por los resultados quedaba sobre la tarjeta de la nota.
+  it.each([['resultados', 'absolute', 'fixed'], ['cargando', 'fixed', 'absolute']])('en %s el control de la capa va %s', (estado, si, no) => {
+    estados.find(([n]) => n === estado)![1]()
+    montar()
+    const clases = enLaCapa()!.className.split(' ')
+    expect(clases).toContain(si)
+    expect(clases).not.toContain(no)
+  })
+
   it('sin la capa montada (todavía bajando) el flotante se ve, aunque la vista ya sea la del cuestionario', () => {
     cuestionario()
     render(<FeedbackButton />)

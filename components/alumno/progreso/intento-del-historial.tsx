@@ -53,8 +53,8 @@ export function IntentoDelHistorial({
   const { titulo, materia } = encabezado(intento)
   const nombre = (
     <>
-      <span title={titulo} className="cuerpo-s break-words font-bold text-texto">{titulo}</span>
-      {materia && <span className="nota break-words text-texto-suave">{materia}</span>}
+      <span title={titulo} className="cuerpo-s break-words [overflow-wrap:anywhere] font-bold text-texto">{titulo}</span>
+      {materia && <span className="nota [overflow-wrap:anywhere] text-texto-suave">{materia}</span>}
     </>
   )
 

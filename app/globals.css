@@ -10,6 +10,8 @@
 @plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:where([data-theme='oscuro'], [data-theme='oscuro'] *));
+/* EQD3.2: el celular acostado. Por altura, no por ancho: ahí el ancho alcanza y lo que falta es alto. */
+@custom-variant poca-altura (@media (max-height: 500px));
 
 /*
  * Los colores, radios y tipografías salen de ./tokens.css, que es una copia

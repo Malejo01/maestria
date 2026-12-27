@@ -1,9 +1,11 @@
 'use client'
 
 import 'katex/dist/katex.min.css'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { comaDecimal } from '@/lib/numeros'
 import { OPCIONES_KATEX } from '@/lib/katex-opciones'
+import { FORMULA_ANCHA } from '@/lib/textos'
+import { cn } from '@/lib/utils'
 
 /**
  * O18: KaTeX (~75 KB gzip de JS) se carga recién cuando hay una fórmula que
@@ -39,6 +41,73 @@ function cargarKatex(): Promise<Katex> {
     },
   )
   return katexCargando
+}
+
+/** Los anchos vienen redondeados: hasta esta diferencia, la fórmula entra. */
+const TOLERANCIA = 2
+/** Adentro de un control no se mete otro: ahí la fórmula se desliza con el dedo, sin foco propio. Ni en lo que el lector no ve. */
+const CONTROLES = 'button, a, label, [role=button], [role=radio], [role=checkbox], [role=option], [aria-hidden=true]'
+
+/**
+ * EQD3.2 · Una fórmula. Si entra, es el `<span>` de siempre. Si no entra, se difumina el borde que falta ver, se dice
+ * que se puede deslizar y toma foco para deslizarla con las flechas. Se mide antes de pintar (sin parpadeo) y de nuevo
+ * cuando cambia de tamaño (la pantalla gira, la tipografía llega después).
+ */
+function Formula({ html, className }: { html: string; className: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [estado, setEstado] = useState<'entra' | 'falta-ver' | 'al-final'>('entra')
+  const [enControl, setEnControl] = useState(false)
+  // El mismo objeto mientras no cambie la fórmula: volver a escribirla la devolvería al principio.
+  const contenido = useMemo(() => ({ __html: html }), [html])
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const medir = () => {
+      const sobra = el.scrollWidth - el.clientWidth
+      setEstado(sobra <= TOLERANCIA ? 'entra' : el.scrollLeft >= sobra - TOLERANCIA ? 'al-final' : 'falta-ver')
+    }
+    medir()
+    setEnControl(el.parentElement?.closest(CONTROLES) != null)
+    el.addEventListener('scroll', medir, { passive: true })
+    let vigente = true
+    void document.fonts?.ready.then(() => {
+      if (vigente) medir()
+    })
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir)
+    observador?.observe(el)
+    return () => {
+      vigente = false
+      el.removeEventListener('scroll', medir)
+      observador?.disconnect()
+    }
+  }, [contenido])
+  const desborda = estado !== 'entra'
+  const conFoco = desborda && !enControl
+  return (
+    <>
+      <span
+        ref={ref}
+        className={cn(
+          className,
+          estado === 'falta-ver' && '[-webkit-mask-image:var(--difuminado-derecha)] [mask-image:var(--difuminado-derecha)] print:[-webkit-mask-image:none] print:[mask-image:none] forced-colors:[-webkit-mask-image:none] forced-colors:[mask-image:none] focus-visible:[-webkit-mask-image:none] focus-visible:[mask-image:none]',
+          // Con mouse común no hay otra forma de deslizarla: la barra se ve mientras no entre.
+          desborda && 'pointer-fine:[scrollbar-width:thin] pointer-fine:[-ms-overflow-style:auto] pointer-fine:[&::-webkit-scrollbar]:block',
+          conFoco && 'focus-visible:outline-2 focus-visible:outline-foco',
+        )}
+        tabIndex={conFoco ? 0 : undefined}
+        role={conFoco ? 'group' : undefined}
+        aria-label={conFoco ? FORMULA_ANCHA.etiqueta : undefined}
+        data-formula-deslizable={desborda ? '' : undefined}
+        dangerouslySetInnerHTML={contenido}
+      />
+      {/* Es para quien mira: al lector se le lee la fórmula entera, sin repetirle esto en cada una. */}
+      {desborda && (
+        <span aria-hidden="true" className="nota block font-normal text-texto-suave print:hidden">
+          {FORMULA_ANCHA.desliza}
+        </span>
+      )}
+    </>
+  )
 }
 
 interface LaTeXRendererProps {
@@ -177,14 +246,14 @@ export function LaTeXRenderer({ content: original, className = '' }: LaTeXRender
           )
         }
         return (
-          <span
+          <Formula
             key={index}
             className={
               part.display
                 ? 'inline-block max-w-full overflow-x-auto align-middle break-words'
                 : 'inline-block max-w-full overflow-x-auto align-middle break-words [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden'
             }
-            dangerouslySetInnerHTML={{ __html: part.content }}
+            html={part.content}
           />
         )
       })}

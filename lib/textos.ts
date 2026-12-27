@@ -8716,6 +8716,11 @@ export const MOTOR_DEL_CUESTIONARIO = {
   explicarConIa: 'Explicar con IA',
   /** BX4 · Con el botón de seguir deshabilitado en una respuesta escrita: qué falta. */
   escribiTuRespuesta: 'Escribí tu respuesta para seguir',
+  /** EQD3.2 · Lo mismo en los demás tipos de pregunta. */
+  elegiUnaOpcion: 'Elegí una opción para seguir',
+  elegiAlMenosUna: 'Elegí al menos una opción para seguir',
+  completaTodo: 'Completá todos los huecos para seguir',
+  noEntendimosEseNumero: 'No entendimos ese número',
   revancha: 'Revancha',
   siguiente: 'Siguiente',
   volverAlEditor: 'Volver al editor',
@@ -9513,3 +9518,9 @@ export const ENTREGA_SIN_GUARDAR = {
     return `Tu entrega de ${que} no se guardó: ${motivo}.${terminada} Contale a tu docente.`
   },
 }
+
+/** EQD3.2 · Una fórmula más ancha que la pantalla. `etiqueta` es su nombre al enfocarla con el teclado. */
+export const FORMULA_ANCHA = {
+  desliza: 'Deslizá para ver la fórmula entera',
+  etiqueta: 'Fórmula ancha',
+} as const

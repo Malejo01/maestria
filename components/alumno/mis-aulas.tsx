@@ -726,8 +726,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               const sinCupo = esInvitado && practicaInvitado?.quedan === 0
               return (
                 <li key={classroom.id} className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-practica-grupo={classroom.id}>
-                  <h3 className="cuerpo text-texto">{nombreDe(classroom)}</h3>
-                  {primerGrupoDeCadaDocente.has(classroom.id) && <p className="nota text-texto-suave">{T.grupos.teInvito(classroom.teacherName)}</p>}
+                  <h3 className="cuerpo [overflow-wrap:anywhere] text-texto">{nombreDe(classroom)}</h3>
+                  {primerGrupoDeCadaDocente.has(classroom.id) && <p className="nota [overflow-wrap:anywhere] text-texto-suave">{T.grupos.teInvito(classroom.teacherName)}</p>}
                   {classroom.status === 'closed' && <p className="nota mt-1 text-texto-suave">{vocabularioDe(classroom.modalidadDocente)(T.grupos.cerrado)}</p>}
 
                   {vistaDelAulaParaAlumno(classroom) === 'espera' ? (
@@ -777,7 +777,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                   ) : null}
 
                   {/* El panel del docente es nominal: se dice de frente. */}
-                  <p className="nota mt-3 text-texto-suave">{vocabularioDe(classroom.modalidadDocente)(T.grupos.queVe('\u0000')).replace('\u0000', () => classroom.teacherName)}</p>
+                  <p className="nota mt-3 [overflow-wrap:anywhere] text-texto-suave">{vocabularioDe(classroom.modalidadDocente)(T.grupos.queVe('\u0000')).replace('\u0000', () => classroom.teacherName)}</p>
                 </li>
               )
             })}

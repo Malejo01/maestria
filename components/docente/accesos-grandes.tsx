@@ -29,7 +29,8 @@ export function AccesosGrandes({
   return (
     <Aparecer>
       <section aria-label={T.etiqueta} className="space-y-3" data-accesos-grandes>
-        <div className="grid grid-cols-2 gap-3">
+        {/* EQD3.4 · Con la letra al 200 % (menos de 20em) dos columnas cortaban los textos. */}
+        <div className="grid grid-cols-2 gap-3 max-[20em]:grid-cols-1">
           <Acceso href="/teacher?seccion=tareas&armar=1" icono={Sparkles} recorrido="acceso-generar" principal>
             {T.generar}
           </Acceso>
