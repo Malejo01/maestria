@@ -3915,8 +3915,6 @@ export const AUTODIDACTA = {
   },
   /** CR6b · La misma frase partida para que «diagnóstico» sea un enlace a la tarjeta opcional. */
   sinDatosSinDiagnosticoPartes: (practicados: number, total: number) => T_SIN_DIAGNOSTICO_PARTES(practicados, total),
-  /** CR6b · Sobre la grilla, solo cuando no hubo diagnóstico: de dónde sale lo que se muestra. */
-  segunLoPracticado: 'Según lo que practicaste hasta ahora.',
   /** LS22 · El tope de uso de la IA al armar una práctica: nada de pantalla vacía. */
   topeDeIA: {
     conEspera: (cuando: string) => `Por hoy ya armaste todas las prácticas que se pueden. Podés volver ${cuando}; mientras, repasá lo que ya tenés abajo.`,
@@ -8373,6 +8371,8 @@ export const AUTODIDACTA_PROGRESO = {
   /** Borrador (L20) */
   ningunoFlojo: 'Por ahora no tenés temas para reforzar.',
   practicarTema: 'Practicar este tema',
+  /** Borrador (L25) · C435: el tema cuyo botón ya está más arriba. */
+  yaArriba: 'Lo practicás con el botón de arriba.',
   /** LS23 · el resto de los temas a reforzar, plegado. */
   verOtrosTemas: (n: number) => (n === 1 ? 'Ver el otro tema' : `Ver los otros ${n} temas`),
   practicarTemaDe: (tema: string) => `Practicar este tema: ${tema}`,
@@ -8387,6 +8387,8 @@ export const AUTODIDACTA_PROGRESO = {
   cambioBaja: (tema: string, de: string, a: string) => `${tema} bajó de ${nivelEnFrase(de)} a ${nivelEnFrase(a)}. Con otra práctica lo recuperás.`,
   cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
   sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
+  /** Borrador (L25) · C436: practicó y ningún tema tiene nivel todavía. */
+  sinNivelTodavia: 'Quedó anotado. Con otra práctica te decimos cómo vas en cada tema.',
   /** Borrador (L18) · C397: todo lo que cambió salía de «Sin datos». */
   cambioParaReforzar: (temas: string) => `Con tu práctica, para reforzar: ${temas}.`,
   /** Borrador (L18) */

@@ -141,3 +141,46 @@ describe('TemasAReforzar · contraste sobre el fondo de «flojo» (LS6)', () => 
     expect(sinCupo.container.querySelector('ul')!.className).not.toContain('text-texto-suave')
   })
 })
+
+describe('L25 · C435 · se lee qué botón es de qué tema', () => {
+  it('cada tema es una fila con separador, en la lista y en los plegados', () => {
+    const { container } = render(<TemasAReforzar temas={['A', 'B', 'C', 'D', 'E']} puedePracticar ocupado={false} onPracticar={() => {}} />)
+    const listas = container.querySelectorAll('ul')
+    expect(listas).toHaveLength(2)
+    listas.forEach((ul) => {
+      expect(ul.className).toContain('divide-y')
+      expect(ul.className).toContain('divide-borde')
+      expect(ul.className).not.toContain('space-y')
+    })
+    container.querySelectorAll('li').forEach((li) => {
+      for (const clase of ['flex', 'flex-col', 'py-2']) expect(li.classList.contains(clase)).toBe(true)
+    })
+  })
+  it('un tema ya ofrecido arriba dice que se practica con ese botón, en text-texto', () => {
+    const { container } = render(<TemasAReforzar temas={['A', 'B', 'C', 'D']} yaOfrecidos={['A', 'D']} puedePracticar ocupado={false} onPracticar={() => {}} />)
+    const avisos = screen.getAllByText(P.yaArriba)
+    expect(avisos.map((a) => a.closest('li')!.querySelector('p')!.textContent)).toEqual(['A', 'D'])
+    avisos.forEach((a) => {
+      expect(a.classList.contains('text-texto')).toBe(true)
+      expect(a.className).not.toContain('text-texto-suave')
+    })
+    expect(container.querySelectorAll('button')).toHaveLength(2)
+  })
+  it('sin cupo no se dice', () => {
+    render(<TemasAReforzar temas={['A', 'B']} yaOfrecidos={['A']} puedePracticar={false} ocupado={false} onPracticar={() => {}} />)
+    expect(screen.queryByText(P.yaArriba)).toBeNull()
+  })
+})
+
+describe('L25 · C436 · la primera devolución', () => {
+  it('sin cambios y sin ningún tema con nivel: quedó anotado', () => {
+    render(<QueCambio cambios={[]} sinNivelTodavia />)
+    expect(screen.getByRole('status').textContent).toContain('Quedó anotado. Con otra práctica te decimos cómo vas en cada tema.')
+    expect(screen.queryByText(P.sinCambios)).toBeNull()
+  })
+  it('sin cambios y con algún tema con nivel: siguen igual', () => {
+    render(<QueCambio cambios={[]} />)
+    expect(screen.getByText(P.sinCambios)).toBeTruthy()
+    expect(screen.queryByText(P.sinNivelTodavia)).toBeNull()
+  })
+})
