@@ -217,6 +217,19 @@ describe('EQB39.3 · tareas y prácticas se cuentan por separado', () => {
   })
 })
 
+describe('EQB40.1b · armarInforme y la nota parcial', () => {
+  const informeDe = (calificadas: number, ejercicios: number) =>
+    armarInforme(
+      { nombre: 'Ana Prueba', materias: [], temas: [], intentos: [{ deTarea: true, diagnostico: false, asignacionId: 1, correctas: calificadas, calificadas, ejercicios, completadoEl: '2026-12-20T10:00:00.000Z' }] },
+      '',
+      new Date('2026-12-23T00:00:00Z'),
+    )
+  it('cuenta las respuestas pendientes solo cuando las hay', () => {
+    expect(informeDe(3, 5).respuestasPorCorregir).toBe(2)
+    expect(informeDe(5, 5)).not.toHaveProperty('respuestasPorCorregir')
+  })
+})
+
 describe('EQD1.3 · el informe separa por materia si hay más de una', () => {
   const tema = (tema: string, estado: 'dominado' | 'flojo' | 'sin_datos', materia?: string) => ({ tema, estado, correctas: 3, calificadas: 10, ...(materia ? { materia } : {}) })
   const armar = (materias: string[], temas: ReturnType<typeof tema>[]) => armarInforme({ nombre: 'Ana Ríos', materias, temas, intentos: [] }, '', new Date('2026-12-27T12:00:00Z'))

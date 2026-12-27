@@ -164,6 +164,33 @@ describe('CW2 · sumarse con rol NULL, DOCENTE o ALUMNO', () => {
     expect(gastada).toContain("EXISTS (SELECT 1 FROM users WHERE id = ? AND is_guest = false AND (role = 'DOCENTE' OR role IS NULL))")
   })
 
+  /** Nada se suma; la cuenta tiene ese rol y la invitación está vigente o no. */
+  const noSumado = (role: string | null, vigente: boolean) =>
+    sqlMock.mockImplementation(async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('to_regclass')) return [{ tabla: 'instituciones' }]
+      if (texto.includes('SELECT role FROM users')) return [{ role }]
+      if (texto.includes('FROM invitaciones_institucion v')) return vigente ? [{ nombre: 'Instituto Ejemplo' }] : []
+      return []
+    })
+
+  it('L10-2 · cuenta de alumno con la invitación vigente: motivo propio, sin otra escritura', async () => {
+    noSumado('ALUMNO', true)
+    expect(await unirseConInvitacion('stg-l10-alumno', nuevoTokenDeInvitacion())).toEqual({ ok: false, motivo: 'cuenta_de_alumno' })
+    const escrituras = sqlMock.mock.calls.filter((c) => /UPDATE|INSERT/.test((c[0] as TemplateStringsArray).join('?')))
+    expect(escrituras).toHaveLength(1) // la sentencia de aceptar, que no toca a una alumna
+  })
+
+  it('L10-2 · cuenta de alumno con el link malo: invalido (cambiar de vista no lo arregla)', async () => {
+    noSumado('ALUMNO', false)
+    expect(await unirseConInvitacion('stg-l10-alumno', nuevoTokenDeInvitacion())).toEqual({ ok: false, motivo: 'invalido' })
+  })
+
+  it('L10-2 · una docente con el link malo sigue en invalido', async () => {
+    noSumado('DOCENTE', false)
+    expect(await unirseConInvitacion('d1', nuevoTokenDeInvitacion())).toEqual({ ok: false, motivo: 'invalido' })
+  })
+
   it('puedeSumarseComoDocente: DOCENTE y NULL sí; invitado (role NULL), ALUMNO y cuenta inexistente no', async () => {
     for (const [fila, esperado] of [[{ role: 'DOCENTE', is_guest: false }, true], [{ role: null, is_guest: false }, true], [{ role: null, is_guest: true }, false], [{ role: 'ALUMNO', is_guest: false }, false], [undefined, false]] as const) {
       sqlMock.mockReset()

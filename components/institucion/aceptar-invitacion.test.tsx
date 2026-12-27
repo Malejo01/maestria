@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AceptarInvitacion } from './aceptar-invitacion'
-import { CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
+import { CUENTA, CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
 
 const m = vi.hoisted(() => ({ update: vi.fn() }))
 vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href} data-next-link="">{children}</a> }))
@@ -36,6 +36,21 @@ describe('LS118c · AceptarInvitacion', () => {
     const alerta = await screen.findByRole('alert')
     expect(alerta.textContent).toBe(T.unirse.invalida.detalle)
     expect(container.querySelector('[aria-live="polite"]')?.contains(alerta)).toBe(false)
+  })
+
+  // El 403 sale de la ruta («cuenta_de_alumno») o antes, del proxy, si la sesión ya es de alumno: los dos dicen cómo seguir.
+  it.each([
+    ['la ruta', { error: 'cuenta_de_alumno' }],
+    ['el proxy', { error: 'otro texto' }],
+  ])('L10-2 · 403 de %s: dice que cambie de vista y vuelva al link, sin cambiar el rol', async (_, cuerpo) => {
+    const fetch = vi.fn(async () => Response.json(cuerpo, { status: 403 }))
+    vi.stubGlobal('fetch', fetch)
+    render(<AceptarInvitacion token="t" />)
+    fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.textContent).toBe(T.unirse.comoAlumno(CUENTA.cambiar.aDocente.item))
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(m.update).not.toHaveBeenCalled()
   })
 
   it('CW2 · al sumarse llama a update() una vez, y con cursos el primer enlace es «Cursos del instituto»', async () => {

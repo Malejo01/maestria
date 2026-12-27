@@ -4,7 +4,7 @@
  * destinatarios): la misma regla que la pestaña del grupo (`visibleParaAlumno`).
  */
 
-import { esDelGrupo, visibleParaAlumno, type DestinatarioDeAsignacion } from '@/lib/destinatario'
+import { cantidadDeDestinatarios, esDelGrupo, visibleParaAlumno, type DestinatarioDeAsignacion } from '@/lib/destinatario'
 
 export interface TareaConDestinatario {
   id: number
@@ -44,26 +44,30 @@ export function entregasPorTarea(datos: {
   return datos.tareas
     .map((tarea) => {
       // EQC8.2 · Quien llegó después del vencimiento y no la entregó no va en «de N», como en la tarjeta.
-      const destinatarios = datos.miembros.filter(
-        (m) =>
-          m.classroomId === tarea.classroomId &&
-          visibleParaAlumno(tarea.destinatario, m.userId) &&
-          (entregadas.has(`${tarea.id}|${m.userId}`) || !entroDespuesDelVencimiento(m.entro, tarea.venceEl)),
-      )
+      const deLaTarea = datos.miembros.filter((m) => m.classroomId === tarea.classroomId && visibleParaAlumno(tarea.destinatario, m.userId))
+      const destinatarios = deLaTarea.filter((m) => entregadas.has(`${tarea.id}|${m.userId}`) || !entroDespuesDelVencimiento(m.entro, tarea.venceEl))
       const { destinatario } = tarea
-      const sinEntrar = (datos.invitados ?? []).filter(
+      const sumadosTarde = (datos.invitados ?? []).filter(
         (i) =>
           i.classroomId === tarea.classroomId &&
-          !entroDespuesDelVencimiento(i.creadaEl, tarea.venceEl) &&
+          entroDespuesDelVencimiento(i.creadaEl, tarea.venceEl) &&
           (esDelGrupo(destinatario) || destinatario.soloInvitacionId === i.id || Boolean(destinatario.lista?.invitacionIds.includes(i.id))),
-      )
+      ).length
+      // EQB40.2 · N es el del informe del grupo: del grupo, los miembros y las invitaciones sin usar; para elegidos,
+      // `cantidadDeDestinatarios` (toda invitación de la lista cuenta, también la que no figura «sin usar»).
+      const delCurso = datos.miembros.filter((m) => m.classroomId === tarea.classroomId).map((m) => m.userId)
+      const todos = esDelGrupo(destinatario)
+        ? deLaTarea.length + (datos.invitados ?? []).filter((i) => i.classroomId === tarea.classroomId).length
+        : cantidadDeDestinatarios(destinatario, delCurso)
+      // EQC8.2 · Menos los que llegaron después del vencimiento, como la tarjeta.
+      const de = todos - (deLaTarea.length - destinatarios.length) - sumadosTarde
       return {
         id: tarea.id,
         titulo: tarea.titulo,
         grupoId: tarea.classroomId,
         ...(tarea.cerrada === undefined ? {} : { cerrada: tarea.cerrada }),
         entregaron: destinatarios.filter((m) => entregadas.has(`${tarea.id}|${m.userId}`)).length,
-        de: destinatarios.length + sinEntrar.length,
+        de,
       }
     })
     .filter((t) => t.entregaron > 0)

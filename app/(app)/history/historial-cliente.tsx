@@ -595,6 +595,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                 total={stats.total}
                 practicasHechas={stats.practicas + practicasPersonalesFiltradas(practicasPersonales, selectedSubjectFilter, modeFilter)}
                 notaDeTareas={mostrarPromedio ? stats.notaDeTareas : null}
+                porCorregir={stats.porCorregir}
                 materia={selectedSubjectFilter}
                 aReforzar={stats.temasAReforzar}
               />

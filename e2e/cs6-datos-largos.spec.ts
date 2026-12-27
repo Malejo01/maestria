@@ -337,7 +337,7 @@ for (const ancho of [390, 1280]) {
         await page.goto(`/teacher/grupos/${grupoId}?pestaña=tareas&tarea=${asignacionId}`)
         if (esquema === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'oscuro') // CU5: el oscuro es de verdad
         const seccion = page.locator('section[aria-labelledby^="mas-erradas-"]')
-        await expect(seccion.getByRole('heading', { level: 4, name: T.titulo })).toBeVisible({ timeout: 60_000 })
+        await expect(seccion.getByRole('heading', { level: 3, name: T.titulo })).toBeVisible({ timeout: 60_000 })
         const item = seccion.getByRole('listitem').first()
         await item.getByRole('button', { name: T.comoRespondieronDe(1) }).click()
         const opcion = item.locator('[data-opcion]').first()

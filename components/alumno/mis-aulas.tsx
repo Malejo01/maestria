@@ -13,7 +13,7 @@ import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
-import { SESION_VENCIDA, AVISOS_DE_EXITO, ENTRADA, ERRORES, ERRORES_API, ETIQUETAS_ACCESIBLES, GRUPO, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
+import { SESION_VENCIDA, AVISOS_DE_EXITO, ENTRADA, ERRORES, ERRORES_API, ETIQUETAS_ACCESIBLES, GRUPO, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, MIS_TAREAS_SEGUN_DOCENTE as SEGUN, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
@@ -79,6 +79,8 @@ export interface AulasIniciales {
   viewer?: QuienMira | null
   /** LS25 · Sin ningún grupo, si tiene materias personales (modo examen). Solo lo lee la página en ese caso. */
   tieneMaterias?: boolean
+  /** EQB40.3 · Sin ningún grupo porque su docente la quitó. */
+  sacada?: { modalidad: 'curso' | 'particular' | null }
   /** LS69 · Una cuenta real que todavía tiene la cookie de un invitado: el traspaso (`/guest/claim`) sale recién en el navegador, así que la lista del servidor puede no tener aún sus grupos. */
   traspasoPendiente?: boolean
   /** EQC13.2 · Sin ningún grupo, si ya hizo tareas de uno. */
@@ -96,6 +98,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [classrooms, setClassrooms] = useState<StudentClassroom[]>(inicial?.classrooms ?? [])
   const [viewer, setViewer] = useState<QuienMira | null>(inicial?.viewer ?? null)
   const [leidoEl, setLeidoEl] = useState(inicial?.leidoEl)
+  const [sacada, setSacada] = useState(inicial?.sacada)
   // EQC13.2: sin grupos, pero con tareas hechas en uno.
   const [salio, setSalio] = useState(Boolean(inicial?.salio))
   // AG8: lo que le queda hoy al invitado y en qué grupos el docente apagó la práctica.
@@ -153,9 +156,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
    * servidor (BK7), que con el traspaso pendiente no pudo: ir a «Mis materias».
    */
   // Lo que cambia de render en render (el router de los tests, la URL) va en un ref: así el callback es estable y el tope de 8 s no se reinicia.
-  const alTerminar = useRef({ router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias), salio: Boolean(inicial?.salio), de: inicial?.viewer?.id })
+  const alTerminar = useRef({ router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias), salio: Boolean(inicial?.salio || inicial?.sacada), de: inicial?.viewer?.id })
   useEffect(() => {
-    alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias), salio: Boolean(inicial?.salio), de: inicial?.viewer?.id }
+    alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias), salio: Boolean(inicial?.salio || inicial?.sacada), de: inicial?.viewer?.id }
   })
   const iraMisMateriasSiCorresponde = useCallback(() => {
     const { router: r, codigo, grupos, tieneMaterias, salio, de } = alTerminar.current
@@ -187,6 +190,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     const res = await pedirJson<{
       classrooms?: StudentClassroom[]
       viewer?: QuienMira | null
+      sacada?: AulasIniciales['sacada']
       salio?: boolean
       leidoEl?: string
     }>('/api/student/classrooms')
@@ -208,6 +212,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       yaTieneDatos.current = true
       setViewer(res.data.viewer ?? null)
       setLeidoEl(res.data.leidoEl)
+      setSacada(res.data.sacada)
       setSalio(Boolean(res.data.salio))
       if (res.data.viewer?.isGuest) {
         // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
@@ -228,7 +233,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   // EQC15.3 · El aviso de salida queda visto cuando se dibuja junto al enlace a «Mis materias»: la próxima vez, `/aulas`
   // lleva ahí como siempre. Con un grupo de nuevo se olvida, para avisar si vuelve a salir.
   const hayGrupos = classrooms.length > 0
-  const avisoDeSalidaA = !isLoading && !loadError && salio && !hayGrupos && inicial?.tieneMaterias && viewer && !viewer.isGuest ? viewer.id : null
+  // Se fue o la sacaron: el aviso se lee una vez antes de ir a «Mis materias», y «Mi progreso» queda a mano.
+  const seFue = salio || Boolean(sacada)
+  const avisoDeSalidaA = !isLoading && !loadError && seFue && !hayGrupos && inicial?.tieneMaterias && viewer && !viewer.isGuest ? viewer.id : null
   useEffect(() => {
     if (hayGrupos) document.cookie = `${COOKIE_SALIDA_VISTA}=; path=/; max-age=0; samesite=lax`
     else if (avisoDeSalidaA) document.cookie = `${COOKIE_SALIDA_VISTA}=${avisoDeSalidaA}; path=/; max-age=31536000; samesite=lax`
@@ -521,20 +528,25 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     classroom.status !== 'closed' &&
     vistaDelAulaParaAlumno(classroom) === 'material' &&
     (!esInvitado || !practicaInvitado?.apagados.includes(classroom.id))
+  // EQB40.3 · «grupo» solo si no todos sus docentes dan de la misma forma.
+  const modalidadComun = classrooms.every((c) => c.modalidadDocente === classrooms[0]?.modalidadDocente) ? classrooms[0]?.modalidadDocente : undefined
+  const sinTareas = modalidadComun ? { ...T.sinTareas, detalle: SEGUN.practicarElTemario[modalidadComun] } : T.sinTareas
   // AG4: el primer paso del vacío con grupo es practicar el temario, si algún grupo lo permite.
   const grupoParaPracticar = classrooms.find(puedePracticar) ?? null
   // CD1: el plan propio es de quien tiene cuenta; mientras no se sabe quién mira (viewer sin cargar) no se ofrece, para que no parpadee.
   const conPlanPropio = Boolean(viewer) && !esInvitado
   const vacio =
     classrooms.length === 0
-      ? salio
-        ? { ...T.sinGrupo, ...T.salio }
-        : { ...T.sinGrupo, detalle: conPlanPropio ? T.sinGrupo.detalle : T.sinGrupo.detalleInvitado }
+      ? sacada
+        ? { titulo: SEGUN.sacada[sacada.modalidad ?? 'grupo'], detalle: SEGUN.sacada.detalle }
+        : salio
+          ? { ...T.sinGrupo, ...T.salio }
+          : { ...T.sinGrupo, detalle: conPlanPropio ? T.sinGrupo.detalle : T.sinGrupo.detalleInvitado }
       : {
           esperando: PROGRAMA_PENDIENTE.sinTareas.esperando,
           // AG4: si el invitado puede practicar, el detalle lo dice (el botón está en la tarjeta de su grupo).
-          invitado: grupoParaPracticar ? T.sinTareas : PROGRAMA_PENDIENTE.sinTareas.invitado,
-          conPractica: T.sinTareas,
+          invitado: grupoParaPracticar ? sinTareas : PROGRAMA_PENDIENTE.sinTareas.invitado,
+          conPractica: sinTareas,
         }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
 
   // Las que ya no se pueden hacer van al final de la lista; si son muchas, plegadas.
@@ -595,7 +607,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       )}
 
       {/* AZ2: el invitado no tiene la barra del alumno; su progreso cuelga de acá. */}
-      {!isLoading && !loadError && ((esInvitado && classrooms.length > 0) || (salio && classrooms.length === 0)) && (
+      {!isLoading && !loadError && ((esInvitado && classrooms.length > 0) || (seFue && classrooms.length === 0)) && (
         <div>
           <Boton asChild variante="secundario">
             <Link href="/history">{PROGRESO_POR_TEMA.pantalla.ver}</Link>
@@ -807,7 +819,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       {!cargando && !sinSesion && (
       <section className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <label htmlFor="join-code" className="nota mb-2 block font-semibold text-texto-suave">
-          {vSumarme(classrooms.length === 0 ? T.sumarme.etiquetaSinGrupo : T.sumarme.etiqueta)}
+          {vSumarme(classrooms.length === 0 ? SEGUN.sumarmeSinNada.etiqueta : T.sumarme.etiqueta)}
         </label>
         {/* LS452 · Un formulario: Enter en el código se une, igual que el botón (y no durante una composición de teclado). */}
         <form
@@ -837,7 +849,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           />
           <Boton type="submit" variante="secundario" disabled={isJoining}>
             {isJoining && <Cargando />}
-            {vSumarme(T.sumarme.boton)}
+            {vSumarme(classrooms.length === 0 ? SEGUN.sumarmeSinNada.boton : T.sumarme.boton)}
           </Boton>
         </form>
         {/* LS412 · Región viva siempre montada (vacía no ocupa lugar): el error entra adentro y se anuncia. */}

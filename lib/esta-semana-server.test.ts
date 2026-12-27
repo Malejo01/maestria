@@ -661,3 +661,20 @@ describe('leerEstaSemana (EQC8.2) · el cierre del deshacer y el «X de N»', ()
     expect((await leerEstaSemana('docente')).entregasPorTarea).toMatchObject([{ id: 7, entregaron: 1, de: 1 }])
   })
 })
+
+describe('leerEstaSemana (EQB40.2) · una tarea para elegidos que quedó sin filas no es del grupo', () => {
+  it('la consulta trae la marca y no suma a los alumnos ni a las invitadas', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    invitadosSinEntrarPorGrupo.mockResolvedValue(new Map([[4, [{ id: 9, nombre: 'Lucía' }]]]))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      // La marca llega sólo si la consulta la pide.
+      if (texto.includes('tq.title')) return [{ id: 7, classroom_id: 4, title: 'elegidos', cerrada: false, ...(texto.includes('AS para_varios') ? { para_varios: 'true' } : {}) }]
+      if (texto.includes('SELECT m.classroom_id, m.user_id')) return [{ classroom_id: 4, user_id: 'ana' }]
+      if (texto.includes('DISTINCT att.assignment_id')) return [{ assignment_id: 7, user_id: 'ana' }]
+      return []
+    }) as never)
+
+    expect((await leerEstaSemana('monica')).entregasPorTarea).toEqual([])
+  })
+})

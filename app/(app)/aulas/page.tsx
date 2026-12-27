@@ -73,7 +73,7 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
   // BK7: sin grupo y con materias para el examen, «Mis tareas» no tiene nada que mostrar: se va a «Mis materias».
   // Con ?codigo (el enlace «Tengo un código de mi profe») se queda: ahí se escribe el código.
   // EQC15.3: si salió de un grupo y todavía no vio el aviso, se queda a leerlo.
-  const salidaSinVer = Boolean(inicial?.salio) && (await cookies()).get(COOKIE_SALIDA_VISTA)?.value !== primeraVezDe
+  const salidaSinVer = Boolean(inicial?.salio || inicial?.sacada) && (await cookies()).get(COOKIE_SALIDA_VISTA)?.value !== primeraVezDe
   // LS69: con un traspaso pendiente todavía no se sabe si tiene grupos: no se la manda a «Mis materias» antes de saberlo.
   if (!inicial?.traspasoPendiente && aulasLlevaAMisMaterias({ cuenta: primeraVezDe !== null && !esInvitado, cantidadDeGrupos: inicial?.classrooms.length ?? 0, tieneMaterias: sinGrupo, codigo: codigoDeLaUrl, salidaSinVer })) {
     redirect('/autodidacta')

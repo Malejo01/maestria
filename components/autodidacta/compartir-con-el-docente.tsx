@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { createPortal } from 'react-dom'
+import { AnclaASeccion } from '@/components/sistema/ancla-a-seccion'
 import { Aviso } from '@/components/sistema/aviso'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
@@ -271,11 +272,11 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
           accion={
             <div className="flex flex-wrap gap-2">
               <Boton variante="secundario" asChild>
-                <a href={`#${ID_DE_LA_CASILLA}`}>{T.recienSumada.ancla}</a>
+                <AnclaASeccion destino={ID_DE_LA_CASILLA}>{T.recienSumada.ancla}</AnclaASeccion>
               </Boton>
               {hayDiagnostico && (
                 <Boton variante="secundario" asChild>
-                  <a href={`#${ID_PARA_EMPEZAR}`}>{T.recienSumada.irAlDiagnostico}</a>
+                  <AnclaASeccion destino={ID_PARA_EMPEZAR}>{T.recienSumada.irAlDiagnostico}</AnclaASeccion>
                 </Boton>
               )}
             </div>

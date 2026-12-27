@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  * tarea (no del cuerpo), la IA se le cobra al docente, y las preguntas nuevas
  * no repiten las de la tarea ni las de prácticas anteriores (dedup).
  */
-const { generateObject, generateText, guardAiCall, guardFinish, guardFail, sqlMock, getViewer, paramsDePracticaExtra } = vi.hoisted(() => ({
+const { generateObject, generateText, guardAiCall, guardFinish, guardFail, sqlMock, getViewer, paramsDePracticaExtra, liberarPracticaExtra } = vi.hoisted(() => ({
   generateObject: vi.fn(),
   generateText: vi.fn(),
   guardAiCall: vi.fn(),
@@ -14,6 +14,7 @@ const { generateObject, generateText, guardAiCall, guardFinish, guardFail, sqlMo
   sqlMock: vi.fn(),
   getViewer: vi.fn(),
   paramsDePracticaExtra: vi.fn(),
+  liberarPracticaExtra: vi.fn(),
 }))
 
 vi.mock('ai', () => ({ generateObject, generateText }))
@@ -24,7 +25,7 @@ vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getViewer }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: vi.fn() }))
 vi.mock('@/lib/fichas-server', () => ({ perfilSinRomper: vi.fn() }))
-vi.mock('@/lib/practica-extra-server', () => ({ paramsDePracticaExtra }))
+vi.mock('@/lib/practica-extra-server', () => ({ paramsDePracticaExtra, liberarPracticaExtra }))
 
 import { POST } from './route'
 
@@ -48,6 +49,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   getViewer.mockResolvedValue({ id: 'guest_ana', role: 'ALUMNO', isGuest: true, displayName: 'Ana', email: null })
   sqlMock.mockResolvedValue([])
+  liberarPracticaExtra.mockResolvedValue(undefined)
   guardAiCall.mockResolvedValue({ ok: true, viewer: {}, actor: 'docente', finish: guardFinish, fail: guardFail })
   paramsDePracticaExtra.mockResolvedValue({
     params: {
@@ -170,5 +172,73 @@ describe('Ronda T · A4: tipos por defecto del código (el diagnóstico)', () =>
     generateObject.mockClear()
     await generateQuiz(base)
     expect(generateObject.mock.calls[0][0].system).toContain('TIPO "numeric"')
+  })
+})
+
+describe('L10-1 · la práctica que no se pudo armar libera su reserva', () => {
+  const pedir = () => POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ practicaExtraId: 31 }) }))
+  const rechazo = () => ({ ok: false, response: Response.json({ questions: [], error: 'Sin cupo' }, { status: 429 }) })
+  const soloRepetidas = () => generateObject.mockResolvedValue({ object: { questions: [pregunta(DE_LA_TAREA, 1)] }, usage: {} })
+
+  it('el guard no deja pasar', async () => {
+    guardAiCall.mockResolvedValue(rechazo())
+    const res = await pedir()
+    expect(res.status).toBe(429)
+    expect(liberarPracticaExtra).toHaveBeenCalledWith('guest_ana', 31)
+  })
+
+  it('el guard salta con una excepción: libera y la excepción sigue su camino', async () => {
+    guardAiCall.mockRejectedValue(new Error('sin base'))
+    await expect(pedir()).rejects.toThrow('sin base')
+    expect(liberarPracticaExtra).toHaveBeenCalledWith('guest_ana', 31)
+  })
+
+  it('la generación no da preguntas (!ok) después de gastar IA: la reserva cuenta (C324)', async () => {
+    soloRepetidas()
+    const res = await pedir()
+    expect(res.status).toBe(409)
+    expect(liberarPracticaExtra).not.toHaveBeenCalled()
+  })
+
+  it('la generación no da preguntas (!ok) sin haber gastado IA: libera', async () => {
+    generateObject.mockResolvedValue({ object: { questions: [pregunta(DE_LA_TAREA, 1)] }, usage: undefined })
+    const res = await pedir()
+    expect(res.status).toBe(409)
+    expect(liberarPracticaExtra).toHaveBeenCalledWith('guest_ana', 31)
+  })
+
+  it('la generación salta con una excepción', async () => {
+    generateObject.mockRejectedValue(new Error('boom'))
+    const res = await pedir()
+    expect(res.status).toBe(502)
+    expect(liberarPracticaExtra).toHaveBeenCalledWith('guest_ana', 31)
+  })
+
+  it('si el alumno cortó el pedido, no libera (la IA ya se gastó)', async () => {
+    const corte = new AbortController()
+    generateObject.mockImplementation(async () => {
+      corte.abort()
+      throw new Error('aborted')
+    })
+    await POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ practicaExtraId: 31 }), signal: corte.signal }))
+    expect(liberarPracticaExtra).not.toHaveBeenCalled()
+  })
+
+  it('cuando sale bien, no libera', async () => {
+    generateObject.mockResolvedValue({ object: { questions: [pregunta('Uno nuevo', 1), pregunta('Otro nuevo', 2)] }, usage: {} })
+    const res = await pedir()
+    expect(res.status).toBe(200)
+    expect(liberarPracticaExtra).not.toHaveBeenCalled()
+  })
+
+  it('si liberar falla, la respuesta original no cambia (las tres ramas)', async () => {
+    liberarPracticaExtra.mockRejectedValue(new Error('no se pudo borrar'))
+    guardAiCall.mockResolvedValueOnce(rechazo())
+    expect((await pedir()).status).toBe(429)
+    generateObject.mockResolvedValue({ object: { questions: [pregunta(DE_LA_TAREA, 1)] }, usage: undefined })
+    expect((await pedir()).status).toBe(409)
+    generateObject.mockRejectedValue(new Error('boom'))
+    expect((await pedir()).status).toBe(502)
+    expect(liberarPracticaExtra).toHaveBeenCalledTimes(3)
   })
 })

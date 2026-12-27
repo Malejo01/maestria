@@ -85,9 +85,15 @@ const EN_INFINITIVO: Record<string, string> = {
   imprimo: 'imprimir', mando: 'mandar', paso: 'pasar', quito: 'quitar', saco: 'sacar', subo: 'subir', sumo: 'sumar', veo: 'ver',
 }
 
-/** Las palabras para buscar en la ayuda y las páginas (no en alumnos ni tareas, que son nombres). */
-function palabrasDeAyuda(texto: string): string[] {
-  return palabrasDe(texto).map((p) => EN_INFINITIVO[p] ?? p)
+/** Una palabra buscada, o las formas que valen por ella. */
+type Palabra = string | readonly string[]
+
+/**
+ * Las palabras para buscar en la ayuda y las páginas (no en alumnos ni tareas, que son nombres).
+ * EQB40.3 · Vale la forma escrita o su infinitivo: «paso» encuentra «pasar el link» y también «paso a paso».
+ */
+function palabrasDeAyuda(texto: string): Palabra[] {
+  return palabrasDe(texto).map((p) => (EN_INFINITIVO[p] ? [p, EN_INFINITIVO[p]] : p))
 }
 
 /** ¿Hay algo para buscar? */
@@ -99,19 +105,20 @@ export function hayQueBuscar(texto: string): boolean {
  * Cuánto coincide un texto con las palabras: null si alguna falta. Una palabra al comienzo de
  * una palabra del texto vale más que una en el medio (`tarea` en «tareas guardadas» > en «cuestionarios»).
  */
-export function puntaje(haystack: string, palabras: readonly string[]): number | null {
+export function puntaje(haystack: string, palabras: readonly Palabra[]): number | null {
   if (palabras.length === 0) return null
   const cuerpo = ` ${normalizar(haystack)}`
   let puntos = 0
   for (const palabra of palabras) {
-    if (cuerpo.includes(` ${palabra}`)) puntos += 2
-    else if (cuerpo.includes(palabra)) puntos += 1
+    const formas = typeof palabra === 'string' ? [palabra] : palabra
+    if (formas.some((f) => cuerpo.includes(` ${f}`))) puntos += 2
+    else if (formas.some((f) => cuerpo.includes(f))) puntos += 1
     else return null
   }
   return puntos
 }
 
-function filtrarPorPuntaje<A>(items: readonly A[], palabras: readonly string[], textoDe: (a: A) => string): A[] {
+function filtrarPorPuntaje<A>(items: readonly A[], palabras: readonly Palabra[], textoDe: (a: A) => string): A[] {
   const con: { item: A; puntos: number; orden: number }[] = []
   items.forEach((item, orden) => {
     const puntos = puntaje(textoDe(item), palabras)
@@ -125,7 +132,7 @@ function filtrarPorPuntaje<A>(items: readonly A[], palabras: readonly string[], 
  * que lo dicen en una sola frase de sus sinónimos, al final las que lo reparten entre título, sinónimos y botón.
  * Dentro de cada grupo, por puntaje y después por el orden del índice.
  */
-function filtrarPorTier<A>(items: readonly A[], palabras: readonly string[], titulo: (a: A) => string, sinonimos: (a: A) => readonly string[], resto: (a: A) => string): A[] {
+function filtrarPorTier<A>(items: readonly A[], palabras: readonly Palabra[], titulo: (a: A) => string, sinonimos: (a: A) => readonly string[], resto: (a: A) => string): A[] {
   const con: { item: A; tier: number; puntos: number; orden: number }[] = []
   items.forEach((item, orden) => {
     const enTitulo = puntaje(titulo(item), palabras)

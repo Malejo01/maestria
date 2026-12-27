@@ -15,7 +15,7 @@ import { mensajeComoLeFue, mensajeRecordatorio } from '@/lib/mensajes-whatsapp'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { cuantasPorFiltro, filasVisibles, type Columna, type Direccion, type EstadoDePlanilla, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL, NOTA_PARCIAL_EN_DETALLE, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import { AccionesDeFila } from './acciones-de-fila'
@@ -90,6 +90,8 @@ export interface AlumnoEnTarea {
   porCorregir?: number
   /** EQC8.2 · No la entregó y llegó al grupo cuando ya había vencido. */
   entroDespues?: boolean
+  /** EQB40.1b · Lo pendiente que puede mover su promedio. */
+  porCorregirDelPromedio?: number
   /** EQB3.2 · Hecha, empezó (adentro sin entregar) o sin empezar; sin el dato (ruta vieja), se deduce de los intentos. */
   estado?: 'hecha' | 'empezo' | 'sin_empezar'
   respondidas?: number | null
@@ -277,8 +279,9 @@ export function PlanillaDeTarea({
     const conPendientes = visibles.some(({ alumno }) => (alumno.porCorregir ?? 0) > 0 || (esDiagnostico && faltaCorregir(alumno)))
     // EQC15.2 · «Mejor nota» y «Promedio» son la tercera y la cuarta columna.
     const sinNotas = <V,>(fila: V[]) => (esDiagnostico ? fila.filter((_, i) => i !== 2 && i !== 3) : fila)
+    const conPromedioParcial = !esDiagnostico && visibles.some(({ alumno }) => (alumno.porCorregirDelPromedio ?? 0) > 0)
     descargarCsv(`tarea-${seguro}.csv`, [
-      [...sinNotas([...T.columnas]), ...(conPendientes ? [NOTA_PARCIAL.columnaCsv] : [])],
+      [...sinNotas([...T.columnas]), ...(conPendientes ? [NOTA_PARCIAL.columnaCsv] : []), ...(conPromedioParcial ? [NOTA_PARCIAL_EN_DETALLE.columnaDelPromedio] : [])],
       ...visibles.map(({ alumno }) => [
         ...sinNotas([
         alumno.nombre,
@@ -289,6 +292,7 @@ export function PlanillaDeTarea({
         textoDeEstado(alumno, estadoDisponible),
         ]),
         ...(conPendientes ? [alumno.porCorregir ? String(alumno.porCorregir) : esDiagnostico && faltaCorregir(alumno) ? FALTA_CORREGIR : ''] : []),
+        ...(conPromedioParcial ? [alumno.porCorregirDelPromedio ? String(alumno.porCorregirDelPromedio) : ''] : []),
       ]),
     ])
   }
@@ -342,7 +346,7 @@ export function PlanillaDeTarea({
                 ? null
                 : estadoDisponible
                   ? T.faltanResumen(faltan, porEstado.empezaron, porEstado.sinEmpezar, sinEntrar)
-                  : sinEntrar > 0 ? T.faltanResumen(faltan, 0, 0, sinEntrar) : `${PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}${llegaronTarde > 0 ? '.' : ''}`}
+                  : sinEntrar > 0 ? NOTA_PARCIAL_EN_DETALLE.faltanSinEstado(faltan, faltan - sinEntrar, sinEntrar) : `${PAGINA_DEL_GRUPO.tareas.quienFalta(faltan)}${llegaronTarde > 0 ? '.' : ''}`}
               {llegaronTarde > 0 && ` ${PAGINA_DEL_GRUPO.tareas.cuantosEntraronDespues(llegaronTarde, invitados.length > sinEntrar)}`}
             </p>
           )}

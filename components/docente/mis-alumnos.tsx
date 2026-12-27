@@ -39,7 +39,7 @@ import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Modalidad } from '@/lib/modalidad'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T, CHIP_TEMA, vocabularioDe, type Vocabulario, TEMA_CON_MATERIA } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T, NOTA_PARCIAL, CHIP_TEMA, vocabularioDe, type Vocabulario, TEMA_CON_MATERIA } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -750,7 +750,12 @@ function Planilla({
     {
       titulo: P.notaDeTareas,
       clase: numero,
-      valor: (alumno) => (alumno.notaDeTareas != null ? formatearNotaDeTareas(alumno.notaDeTareas) : P.sinDato),
+      valor: (alumno) => (
+        <>
+          {alumno.notaDeTareas != null ? formatearNotaDeTareas(alumno.notaDeTareas) : P.sinDato}
+          {alumno.notaDeTareas != null && alumno.porCorregir ? <span className="nota block">{NOTA_PARCIAL.porCorregir(alumno.porCorregir)}</span> : null}
+        </>
+      ),
     },
     {
       titulo: P.flojo,
