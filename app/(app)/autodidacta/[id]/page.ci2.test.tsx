@@ -70,7 +70,7 @@ describe('/autodidacta/[id] · CI2 · Listo por hoy', () => {
     for (const extra of [{}, { practicoHoy: true, manana: { tipo: 'temas', temas: ['B'] } }]) {
       pedirJson.mockResolvedValueOnce({ data: { ...base, acceso: sinUsos, ...extra } })
       render(<MateriaAutodidactaPage />)
-      expect((await screen.findByRole('link', { name: T.sinCupoHoyEnlace })).getAttribute('href')).toBe('/history')
+      expect((await screen.findByRole('link', { name: T.sinCupoHoyEnlace })).getAttribute('href')).toBe('/history?tab=materias')
       expect(screen.queryByRole('button', { name: /Práctica de hoy/ })).toBeNull()
       expect(screen.queryByRole('button', { name: T.paraHoyOtraVez })).toBeNull()
       expect(screen.queryByText(T.cuentaComoGratis)).toBeNull()
