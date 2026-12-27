@@ -63,6 +63,7 @@ export function PracticarAMedida({
   esperando = false,
   error = null,
   conTema = false,
+  todoTildado = false,
   area = null,
   conDatos = true,
 }: {
@@ -86,6 +87,8 @@ export function PracticarAMedida({
   aviso?: ReactNode
   /** BV5b: el alcance a la vista «Todo el programa» · «Una unidad» · «Un tema» (el modo portal); sin esto, las casillas de siempre. */
   conTema?: boolean
+  /** L20-a (C408) · «Todo el programa» viene elegido, sin cambiar la cantidad ni los tipos de `conTema`. */
+  todoTildado?: boolean
   /** BW2: el área de la materia (`lib/areas.ts`): su mezcla decide los tipos que vienen tildados. */
   area?: string | null
   /** P3-16 · Hay resultados: el texto de ayuda puede decir «empezamos por lo que más te cuesta». Sin resultados no lo promete. */
@@ -95,7 +98,7 @@ export function PracticarAMedida({
   const todosLosIds = useMemo(() => unidades.flatMap((u) => u.topics.map((t) => t.id)), [unidades])
   // P3-16 (C298) · «Todo el programa» es un estado propio: en el portal arranca tildado y, mientras lo está, las unidades y los
   // temas se ven destildados (los cubre «Todo»). Tocar una unidad o un tema lo destilda y deja solo eso; en la cuenta arranca destildado.
-  const [todo, setTodo] = useState<boolean>(conTema)
+  const [todo, setTodo] = useState<boolean>(conTema || todoTildado)
   // Los temas tildados a mano (vacío mientras «Todo» está tildado).
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(() => new Set())
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set())

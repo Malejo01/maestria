@@ -711,7 +711,7 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     expect(plegado.contains(container.querySelector('[data-practicar-a-medida]'))).toBe(true)
     expect(screen.getByText(/Empezá con el diagnóstico \(unos 8 minutos\)/)).toBeTruthy()
     fireEvent.click(screen.getByText('Prefiero practicar sin diagnóstico'))
-    expect((screen.getByRole('button', { name: GENERAR }) as HTMLButtonElement).disabled).toBe(true) // todavía no marcó nada
+    expect((screen.getByRole('button', { name: GENERAR }) as HTMLButtonElement).disabled).toBe(false) // L20-a (C408): «Todo el programa» viene elegido
   })
 
   it('CD4: con el diagnóstico gratis ya usado, «Practicá lo que quieras» arranca abierto y el aviso manda a practicar', async () => {

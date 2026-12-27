@@ -505,3 +505,15 @@ describe('COM9c · «Respuesta corta» (la corrige la IA) en el portal', () => {
     expect(corta().getAttribute('aria-pressed')).toBe('true')
   })
 })
+
+describe('L20-a (C408) · «Todo el programa» elegido de entrada', () => {
+  it('con `todoTildado` llega marcado y «Generar» habilitado, con la cantidad de siempre', () => {
+    montar({ todoTildado: true })
+    expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement).disabled).toBe(false)
+  })
+  it('sin la prop, como siempre: nada marcado', () => {
+    montar()
+    expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(false)
+  })
+})

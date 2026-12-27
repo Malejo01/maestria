@@ -422,6 +422,7 @@ export default function MateriaAutodidactaPage() {
   const practicar = (
     <PracticarAMedida
       conTema={Boolean(portal)}
+      todoTildado
       conDatos={conResultados}
       idEstado="autodidacta-generando"
       esperando={espera === 'medida'}
@@ -779,8 +780,9 @@ export default function MateriaAutodidactaPage() {
           {sabidos.length === 0 && materia.resultados > 0 && <p className="nota text-texto-suave" data-sin-bien-aun="">{T.sinBienAun}</p>}
           <section className={`grid items-start gap-3 ${sabidos.length > 0 ? 'sm:grid-cols-2' : ''}`}>
             <LoQueYaSabes temas={sabidos.map((e) => e.tema)} />
-            <div className="space-y-1 rounded-lg border border-borde bg-flojo-fondo p-4">
-              <h2 className="etiqueta text-flojo">{T.loQueReforzar}</h2>
+            {/* L20-b · Sin temas para reforzar, la caja no es naranja. */}
+            <div className={`space-y-1 rounded-lg border border-borde p-4 ${flojos.length > 0 ? 'bg-flojo-fondo' : 'bg-superficie-tarjeta'}`}>
+              <h2 className={`etiqueta ${flojos.length > 0 ? 'text-flojo' : 'text-texto'}`}>{T.loQueReforzar}</h2>
               <TemasAReforzar
                 temas={flojos}
                 yaOfrecidos={ofrecidosPorElCambio(cambios, todos.map((t) => t.name))}
