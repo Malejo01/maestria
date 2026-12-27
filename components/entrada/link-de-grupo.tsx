@@ -19,6 +19,7 @@ import {
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { colaDeGuardadoPara } from '@/hooks/use-pendientes-de-guardado'
+import { olvidarRechazo } from '@/lib/entregas-rechazadas'
 import { listarPendientes, type ColaDeGuardado } from '@/lib/guardado-pendiente'
 import { CampoCodigo } from '@/components/entrada/campo-codigo'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
@@ -156,7 +157,12 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
         error={error}
         confirmarComo="principal"
         alConfirmar={() => void cambiar()}
-        alCancelar={() => setAbierto(false)}
+        alCancelar={() => {
+          // EQC11.1: «Volver, soy {nombre}» después de leer el rechazo: ya lo sabe, Mis tareas no lo repite.
+          // Si en cambio entra con otro nombre, queda para cuando vuelva.
+          for (const rechazado of avisados.current) olvidarRechazo(window.localStorage, id, rechazado)
+          setAbierto(false)
+        }}
       />
     </>
   )

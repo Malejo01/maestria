@@ -14,7 +14,7 @@ vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: ses
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('@/hooks/use-pendientes-de-guardado', () => ({
   usePendientesDeGuardado: () => ({
-    cola: { estado: () => estadoDeLaCola.valor, encolar: vi.fn(() => true), reintentarTodos: vi.fn() },
+    cola: { mirar: () => () => {}, estado: () => estadoDeLaCola.valor, encolar: vi.fn(() => true), reintentarTodos: vi.fn() },
     viewerId: 'u1',
   }),
 }))

@@ -2,6 +2,7 @@ import type { Almacen } from './borrador-cuestionario'
 import { CODIGO_SESION_VENCIDA } from './sesion-vencida'
 import { CODIGO_DE_OTRA_CUENTA } from './resultado-del-cliente'
 import type { CorreccionDelServidor } from './types'
+import { anotarRechazo, descartarRechazosDe, motivoDelRechazo } from './entregas-rechazadas'
 
 /**
  * M1 · El resultado terminado que todavía no llegó al servidor.
@@ -43,6 +44,8 @@ export interface Pendiente {
   /** El cuerpo tal cual va a `/api/quiz/save-result` (ya trae `clientAttemptId`). */
   cuerpo: Record<string, unknown>
   creadoEl: string
+  /** EQC11.1 · El título de la tarea, para poder nombrarla si se rechaza. No viaja al servidor; los viejos no lo tienen. */
+  titulo?: string
   /** LS479b · Se marca cuando el servidor dijo «sesión vencida»: desde ahí corre el plazo de 14 días. */
   sinSesion?: boolean
 }
@@ -151,6 +154,8 @@ export function vencio(pendiente: Pendiente, ahora: Date): boolean {
 /** LS479b · Cierre de sesión explícito: los pendientes de esa persona se borran de este dispositivo. */
 export function descartarPendientesDe(almacen: (Almacen & Pick<Storage, 'length' | 'key'>) | null, viewerId: string): void {
   if (!almacen) return
+  // EQC11.1: sus avisos de entregas rechazadas se van con ella.
+  descartarRechazosDe(almacen, viewerId)
   const prefijo = `${PREFIJO}${viewerId}:`
   try {
     const claves: string[] = []
@@ -250,7 +255,7 @@ export function leerPendiente(crudo: string | null): Pendiente | null {
   try {
     const dato = JSON.parse(crudo) as Partial<Pendiente>
     if (typeof dato?.clientAttemptId !== 'string' || !dato.cuerpo || typeof dato.cuerpo !== 'object') return null
-    return { clientAttemptId: dato.clientAttemptId, cuerpo: dato.cuerpo, creadoEl: String(dato.creadoEl ?? ''), ...(dato.sinSesion ? { sinSesion: true } : {}) }
+    return { clientAttemptId: dato.clientAttemptId, cuerpo: dato.cuerpo, creadoEl: String(dato.creadoEl ?? ''), ...(typeof dato.titulo === 'string' ? { titulo: dato.titulo } : {}), ...(dato.sinSesion ? { sinSesion: true } : {}) }
   } catch {
     return null
   }
@@ -278,6 +283,8 @@ export class ColaDeGuardado {
   private oyentes = new Set<Oyente>()
   /** Los que no se pudieron escribir en el almacén: viven sólo en memoria. */
   private enMemoria = new Map<string, Pendiente>()
+  /** EQC11.1 · Los que alguna pantalla está mostrando: su rechazo ya se ve ahí. */
+  private mirados = new Map<string, number>()
 
   constructor(
     private readonly viewerId: string,
@@ -293,6 +300,14 @@ export class ColaDeGuardado {
     return [...this.estados].flatMap(([id, e]) => (e.tipo === 'error' ? [{ id, mensaje: e.mensaje }] : []))
   }
 
+  /** EQC11.1 · «Este resultado está a la vista». Devuelve cómo dejar de mirarlo. */
+  mirar(clientAttemptId: string): () => void {
+    this.mirados.set(clientAttemptId, (this.mirados.get(clientAttemptId) ?? 0) + 1)
+    return () => {
+      this.mirados.set(clientAttemptId, (this.mirados.get(clientAttemptId) ?? 1) - 1)
+    }
+  }
+
   suscribir(oyente: Oyente): () => void {
     this.oyentes.add(oyente)
     return () => this.oyentes.delete(oyente)
@@ -302,12 +317,13 @@ export class ColaDeGuardado {
    * Guarda el resultado como pendiente y lo manda. Devuelve si quedó escrito en
    * el almacén (si no, sólo vive mientras la pestaña siga abierta).
    */
-  encolar(clientAttemptId: string, cuerpo: Record<string, unknown>): boolean {
+  encolar(clientAttemptId: string, cuerpo: Record<string, unknown>, datos: { titulo?: string } = {}): boolean {
     const pendiente: Pendiente = {
       clientAttemptId,
       // LS479b · `duenio`: con quién se creó, para que el servidor no lo guarde a nombre de otra persona.
       cuerpo: { ...cuerpo, clientAttemptId, duenio: this.viewerId },
       creadoEl: this.entorno.ahora().toISOString(),
+      ...(datos.titulo ? { titulo: datos.titulo } : {}),
     }
     let escrito = false
     try {
@@ -380,12 +396,39 @@ export class ColaDeGuardado {
     }
 
     // Guardado o error definitivo: ya no hay nada que reintentar.
+    // EQC11.1: el rechazo que nadie está viendo se anota ANTES de borrar el pendiente.
+    if (desenlace.tipo === 'error') this.anotarSiNadieLoVe(pendiente, desenlace)
     this.olvidar(id)
     this.cambiar(
       id,
       desenlace.tipo === 'guardado'
         ? { tipo: 'guardado', ...(desenlace.quizAttemptId ? { quizAttemptId: desenlace.quizAttemptId } : {}), ...(desenlace.correccion ? { correccion: desenlace.correccion } : {}) }
         : { tipo: 'error', mensaje: desenlace.mensaje, ...(desenlace.codigo ? { codigo: desenlace.codigo } : {}) },
+    )
+  }
+
+  /** Solo tareas: la práctica suelta no es una entrega que la docente espere. */
+  private anotarSiNadieLoVe(pendiente: Pendiente, desenlace: { mensaje: string; codigo?: string }) {
+    const { clientAttemptId: id, cuerpo } = pendiente
+    const motivo = motivoDelRechazo(desenlace.mensaje, desenlace.codigo)
+    if (!motivo || !cuerpo.assignmentId || (this.mirados.get(id) ?? 0) > 0) return
+    try {
+      // Como en `marcarSinSesion`: si ya se descartó (cerró sesión, otra pestaña), no se anota nada.
+      if (!this.enMemoria.has(id) && this.entorno.almacen?.getItem(claveDePendiente(this.viewerId, id)) == null) return
+    } catch {
+      return
+    }
+    anotarRechazo(
+      this.entorno.almacen,
+      this.viewerId,
+      {
+        id,
+        ...(pendiente.titulo ? { titulo: pendiente.titulo } : {}),
+        ...(typeof cuerpo.subject === 'string' && cuerpo.subject ? { materia: cuerpo.subject } : {}),
+        terminadoEl: pendiente.creadoEl,
+        motivo,
+      },
+      this.entorno.ahora(),
     )
   }
 

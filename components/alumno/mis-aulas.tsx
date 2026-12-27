@@ -25,6 +25,7 @@ import { propsDeError, idDelError } from '@/lib/campo-con-error'
 import { CargaFallida } from '@/components/carga-fallida'
 import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
+import { EntregasSinGuardar } from '@/components/alumno/entregas-sin-guardar'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
 import { aulasLlevaAMisMaterias } from '@/lib/contexto-alumno'
 import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
@@ -103,6 +104,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const arrancandoTarea = useRef(false)
   // EQC6.4 · La pantalla se recargó porque la lista era de otra persona: se dice, una vez.
   const [eraDeOtraPersona, setEraDeOtraPersona] = useState(false)
+  // EQC11.1 · Destino del foco cuando se cierra el último aviso de entrega sin guardar.
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const enfocarElTitulo = useCallback(() => titulo.current?.focus(), [])
   useEffect(() => {
     // `sessionStorage` solo existe en el navegador: se lee después de hidratar. En una microtarea, como `useCargaInicial`.
     if (leerRecargaPorOtraPersona()) queueMicrotask(() => setEraDeOtraPersona(true))
@@ -501,7 +505,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="titulo-l text-texto">{T.titulo}</h1>
+        <h1 ref={titulo} tabIndex={-1} className="titulo-l text-texto outline-none">{T.titulo}</h1>
         {esInvitado && (
           <p className="nota [overflow-wrap:anywhere] text-texto-suave">{T.invitado(nombreDelInvitado && nombreDelInvitado !== 'Invitado' ? nombreDelInvitado : null)}</p>
         )}
@@ -513,6 +517,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           {T.otraPersona}
         </p>
       )}
+
+      {viewer?.id && <EntregasSinGuardar viewerId={viewer.id} alVaciar={enfocarElTitulo} />}
 
       {pregunta && (
         <PreguntaDelTraspaso

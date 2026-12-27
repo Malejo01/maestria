@@ -17,6 +17,7 @@ const { cola } = vi.hoisted(() => {
   const estados = new Map<string, { tipo: string }>()
   return {
     cola: {
+      mirar: () => () => {},
       estados,
       estado: (id: string) => estados.get(id),
       suscribir: () => () => {},
