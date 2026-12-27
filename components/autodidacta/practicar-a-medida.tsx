@@ -59,6 +59,7 @@ export function PracticarAMedida({
   tipoSugerido = TIPO_DE_TRABAJO_POR_DEFECTO,
   deshabilitado = false,
   aviso,
+  idDelMotivo,
   idEstado,
   esperando = false,
   error = null,
@@ -86,6 +87,8 @@ export function PracticarAMedida({
   error?: string | null
   /** Lo que se dice cuando está deshabilitado (el mismo texto del pase). */
   aviso?: ReactNode
+  /** L23-b (C428): deshabilitado y el motivo ya está a la vista en la página: su id, para referenciarlo sin repetirlo. */
+  idDelMotivo?: string
   /** BV5b: el alcance a la vista «Todo el programa» · «Una unidad» · «Un tema» (el modo portal); sin esto, las casillas de siempre. */
   conTema?: boolean
   /** L20-a (C408) · «Todo el programa» viene elegido, sin cambiar la cantidad ni los tipos de `conTema`. */
@@ -323,7 +326,7 @@ export function PracticarAMedida({
       <Boton
         variante={secundario ? 'secundario' : 'principal'}
         disabled={deshabilitado || !hayAlgo || sinTipos || cantidadMala}
-        aria-describedby={[deshabilitado && aviso ? idAviso : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null, sinTipos ? `${base}-pista-tipos` : null, cantidadMala ? `${base}-pista-cantidad` : null].filter(Boolean).join(' ') || undefined}
+        aria-describedby={[deshabilitado && aviso ? idAviso : null, deshabilitado && !aviso ? idDelMotivo : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null, sinTipos ? `${base}-pista-tipos` : null, cantidadMala ? `${base}-pista-cantidad` : null].filter(Boolean).join(' ') || undefined}
         type="submit"
       >
         {esTP ? T.empezarTP : cantidad !== null ? T.generarN(cantidad) : T.generar}

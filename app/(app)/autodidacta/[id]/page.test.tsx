@@ -1012,7 +1012,8 @@ describe('/autodidacta/[id] · BY7: pulido', () => {
     await screen.findByRole('heading', { name: 'Elegí qué practicar' })
     expect(screen.getAllByText(T.gratis(0)).length).toBe(1)
     expect(screen.getAllByTestId('pase').length).toBe(1)
-    expect(container.querySelector('[data-practicas-usadas]')?.textContent).toBe(T.practicasYaUsadas)
+    // C428: el motivo lo dice la caja; «Generar» lo referencia sin repetirlo.
+    expect(container.querySelector('[data-practicas-usadas]')).toBeNull()
   })
 })
 

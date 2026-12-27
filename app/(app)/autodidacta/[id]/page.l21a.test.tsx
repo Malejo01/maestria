@@ -18,7 +18,7 @@ vi.mock('@/components/autodidacta/encuesta', () => ({ Encuesta: () => null }))
 vi.mock('@/components/autodidacta/guardar-progreso', () => ({ GuardarProgreso: () => null }))
 
 import MateriaAutodidactaPage from './page'
-import { AUTODIDACTA as T, AUTODIDACTA_SIN_FECHA as SF } from '@/lib/textos'
+import { AUTODIDACTA as T } from '@/lib/textos'
 
 function enDias(n: number): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + n * 86_400_000))
@@ -78,17 +78,6 @@ describe('C412 · «Agendar» a la vista', () => {
     expect(region.textContent).toBe(aviso)
     expect(Boolean(region.compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
   }
-
-  it('al poner la fecha por primera vez, sale en el encabezado con «agendarNueva»', async () => {
-    const c = await montar({ fechaExamen: null, plan: [] })
-    expect(agendar(c)).toHaveLength(0)
-    pedirJson.mockResolvedValueOnce({ data: { fechaExamen: enDias(20) } })
-    pedirJson.mockResolvedValueOnce({ data: base })
-    fireEvent.change(screen.getByLabelText(T.fechaExamen), { target: { value: enDias(20) } })
-    fireEvent.click(screen.getByRole('button', { name: SF.boton }))
-    await waitFor(() => expect(agendar(c)).toHaveLength(1))
-    arriba(c, T.calendario.agendarNueva)
-  })
 
   it('al cambiar la fecha, sale en el encabezado con «agendarDeNuevo»', async () => {
     const c = await montar()

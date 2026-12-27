@@ -3959,6 +3959,8 @@ export const AUTODIDACTA = {
     agendarDeNuevo: 'Cambiaste la fecha: agendalo de nuevo para que tu calendario quede al día.',
     /** CK7a · Tras «¿Cómo te fue?» → fecha nueva: puede que nunca lo haya agendado. */
     agendarNueva: 'Nueva fecha del examen: agendala en tu calendario para que te avise.',
+    /** L23-b (C428) · La fecha puesta por primera vez: va en la tarjeta, bajo «Listo» (Borrador L23). */
+    agendarPrimera: 'Agendá el examen en tu calendario para que te avise.',
     examen: (materia: string) => `Examen de ${materia}`,
     practica: (materia: string) => `Practicar ${materia}`,
     descripcionExamen: 'Tu examen. Entrá a MaestrIA para practicar:',
