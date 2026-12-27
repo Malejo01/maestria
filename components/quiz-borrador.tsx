@@ -87,13 +87,35 @@ export function valeLaPrimeraRespuesta(config: QuizConfig | null, answers: Answe
 }
 
 /**
+ * EQC12.3 · Queda en la pestaña que lo empezado se descartó porque la tarea cambió: el borrador viejo ya no está, y
+ * recargar antes de responder no tiene que perder el aviso. Con la primera respuesta se borra.
+ */
+const claveDeCambio = (duenio: string, id: string) => `maestria:tarea-cambiada:${duenio}:${id}`
+const hayMarcaDeCambio = (clave: string): boolean => {
+  try {
+    return window.sessionStorage.getItem(clave) !== null
+  } catch {
+    return false
+  }
+}
+const marcarCambio = (clave: string, cambio: boolean) => {
+  try {
+    if (cambio) window.sessionStorage.setItem(clave, '1')
+    else window.sessionStorage.removeItem(clave)
+  } catch {
+    // Sin almacenamiento, el aviso se ve igual esta vez.
+  }
+}
+
+/**
  * El borrador que corresponde ofrecer al abrir este cuestionario, si hay uno
  * que sirva. Sólo antes de la primera respuesta, y sólo para tareas y
  * cuestionarios del docente: la práctica libre se ofrece en /practicar, antes
  * de generar otra (ver `BorradorDePractica`). Uno que ya no sirve (viejo,
- * preguntas editadas, tarea vencida) se borra.
+ * preguntas editadas, tarea vencida) se borra. `cambiada` (EQC12.3): en una tarea, se descartó porque las preguntas
+ * ya no son las que había empezado.
  */
-export function useBorradorParaRetomar(): Borrador | null {
+export function useBorradorParaRetomar(): { borrador: Borrador | null; cambiada: boolean } {
   const viewerId = useViewerId()
   const currentQuiz = useAppStore((s) => s.currentQuiz)
   const { config, questions, answers, currentIndex, startedAt } = currentQuiz
@@ -106,19 +128,29 @@ export function useBorradorParaRetomar(): Borrador | null {
   const revision = useMemo(() => {
     void startedAt // sólo marca un arranque nuevo del mismo cuestionario: no se lee, pero tiene que volver a evaluar
     if (!duenio || !id || esPractica(id)) return null
+    const esTarea = id.startsWith('tarea-')
+    const marcada = esTarea && hayMarcaDeCambio(claveDeCambio(duenio, id))
     const guardado = cargarBorrador(almacenDelNavegador(), duenio, id)
-    if (!guardado) return null
+    if (!guardado) return { borrador: null, descartar: false, cambiada: marcada }
     const evaluacion = evaluarBorrador(guardado, { ahora: new Date(), preguntasActuales: questions })
-    return evaluacion.valido ? { borrador: guardado, descartar: false } : { borrador: null, descartar: true }
+    if (evaluacion.valido) return { borrador: guardado, descartar: false, cambiada: false }
+    return { borrador: null, descartar: true, cambiada: esTarea && evaluacion.motivo === 'preguntas' }
   }, [duenio, id, startedAt, questions])
 
   // Uno que ya no sirve (viejo, preguntas editadas, tarea vencida) se borra.
   useEffect(() => {
-    if (revision?.descartar && duenio && id) descartarBorrador(almacenDelNavegador(), duenio, id)
+    if (!revision?.descartar || !duenio || !id) return
+    if (revision.cambiada) marcarCambio(claveDeCambio(duenio, id), true)
+    descartarBorrador(almacenDelNavegador(), duenio, id)
   }, [revision, duenio, id])
 
+  const respondio = answers.length > 0
+  useEffect(() => {
+    if (respondio && duenio && id) marcarCambio(claveDeCambio(duenio, id), false)
+  }, [respondio, duenio, id])
+
   // Si ya respondió algo (empezó de nuevo, o siguió), el aviso no va más.
-  return recienEmpezado ? (revision?.borrador ?? null) : null
+  return { borrador: recienEmpezado ? (revision?.borrador ?? null) : null, cambiada: revision?.cambiada ?? false }
 }
 
 /** Pone el cuestionario donde quedó. Si ya había respondido todo, va directo al resultado. */

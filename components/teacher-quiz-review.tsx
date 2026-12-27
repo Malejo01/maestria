@@ -148,7 +148,8 @@ function origenDe(question: Question): 'ai' | 'ai_regenerada' | 'editada' {
 /** EQC12.2 · Qué hace «Guardar como copia», con el vocabulario de la docente. Se monta con el diálogo: el plan se lee solo ahí. */
 function DetalleDeLaCopia() {
   const { datos } = usePlanDocente()
-  return <p className="cuerpo-s text-texto-suave">{vocabularioDe(datos?.plan?.modalidad)(RC.copiaDetalle)}</p>
+  const modalidad = datos?.plan?.modalidad
+  return <p className="cuerpo-s text-texto-suave">{modalidad === 'particular' ? RC.copiaDetalleParticular : vocabularioDe(modalidad)(RC.copiaDetalle)}</p>
 }
 
 export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enDialogo = false, enfocarTitulo = false }: TeacherQuizReviewProps) {

@@ -3351,6 +3351,8 @@ export const PRECIOS = {
 
 /** M1: el cuestionario a medio hacer y el guardado del resultado. */
 export const CUESTIONARIO_EMPEZADO = {
+  /** EQC12.3 · Arriba de la primera pregunta, cuando lo empezado se descartó porque la tarea ya no es la misma. */
+  tareaCambiada: 'Tu docente cambió esta tarea desde que la empezaste: va desde la primera pregunta.',
   titulo: 'Tenés un cuestionario empezado',
   progreso: (respondidas: number, total: number) =>
     `${respondidas} de ${total} ${total === 1 ? 'respondida' : 'respondidas'}`,
@@ -8673,6 +8675,8 @@ export const REVISION_DEL_CUESTIONARIO = {
   guardarComoCopia: 'Guardar como copia',
   cancelar: 'Cancelar',
   copiaDetalle: 'Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que los grupos pasen a usar la versión corregida de acá en adelante. Las notas ya puestas no se mueven.',
+  /** EQC12.3 · La particular no tiene grupos. */
+  copiaDetalleParticular: 'Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que tus alumnos pasen a ver la versión corregida de acá en adelante. Las notas ya puestas no se mueven.',
   yaFueRendido: 'Esta tarea ya fue rendida',
   usarLaNueva: 'Usar la nueva',
   pedirOtra: 'Pedir otra',
