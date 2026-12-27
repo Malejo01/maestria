@@ -79,3 +79,21 @@ describe('la marca de entregada', () => {
     expect(leerEntrega(null, 'ana', 'tarea-12')).toBeNull()
   })
 })
+
+describe('donde no se suma', () => {
+  it('en la práctica el borrador se guarda como siempre', () => {
+    const a = almacen()
+    const practica = (answers: Answer[]) => armarBorrador({ config: { ...config, assignmentId: undefined }, questions: preguntas, answers, currentIndex: 1, startedAt: null }, { ahora: new Date() })!
+    guardarSumando(a, 'ana', practica([r('q1', 1), r('q2')]))
+    guardarSumando(a, 'ana', practica([r('q1', 0)]))
+    expect(cargarBorrador(a, 'ana', 'practica')!.answers).toEqual([r('q1', 0)])
+  })
+  it('con ids repetidos no junta dos preguntas distintas', () => {
+    const dos = [p('q1'), { ...p('q1'), question: 'otra' } as Question]
+    const a = almacen()
+    guardarSumando(a, 'ana', borrador([r('q1', 1)], dos))
+    guardarSumando(a, 'ana', borrador([r('q1', 0)], dos))
+    expect(cargarBorrador(a, 'ana', 'tarea-12')!.answers).toEqual([r('q1', 0)])
+    expect(sumarDeOtraPestana({ questions: dos, answers: [], currentIndex: 0 }, [r('q1')])).toBeNull()
+  })
+})

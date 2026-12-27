@@ -2,7 +2,7 @@
  * EQC15.1 · La misma tarea en dos pestañas. Cada una escribía el borrador con lo que tenía en memoria y borraba lo de la
  * otra, y una podía seguir respondiendo (y volver a entregar) lo que en la otra ya se había entregado.
  */
-import { cargarBorrador, guardarBorrador, huellaDePregunta, type Almacen, type Borrador } from './borrador-cuestionario'
+import { cargarBorrador, esPractica, guardarBorrador, huellaDePregunta, type Almacen, type Borrador } from './borrador-cuestionario'
 import { isGraded } from './answer-grading'
 import type { Answer, Question } from './types'
 
@@ -22,8 +22,13 @@ function mismasPreguntas(a: Borrador, b: Borrador): boolean {
   return b.ordenDePreguntas.every((id, i) => huellas.get(id) === b.huellas[i])
 }
 
+/** En «Repasar hoy» se mezclan tareas y los ids se repiten: ahí un id no dice de qué pregunta es la respuesta. */
+const conIdsRepetidos = (ids: string[]) => new Set(ids).size !== ids.length
+
 /** Como `guardarBorrador`, pero sin borrar las respuestas que ya estaban guardadas de estas mismas preguntas. */
 export function guardarSumando(almacen: Almacen | null, viewerId: string, borrador: Borrador): boolean {
+  // La práctica tiene una sola ranura y lo que hay puede ser de una vuelta abandonada: se guarda como siempre.
+  if (esPractica(borrador.id) || conIdsRepetidos(borrador.ordenDePreguntas)) return guardarBorrador(almacen, viewerId, borrador)
   const antes = cargarBorrador(almacen, viewerId, borrador.id)
   const todo = antes && mismasPreguntas(antes, borrador) ? { ...borrador, answers: unirRespuestas(borrador.answers, antes.answers) } : borrador
   return guardarBorrador(almacen, viewerId, todo)
@@ -44,6 +49,7 @@ export function sumarDeOtraPestana(
   estado: { questions: Question[]; answers: Answer[]; currentIndex: number },
   guardadas: Answer[],
 ): { questions: Question[]; answers: Answer[]; currentIndex: number; todas: boolean } | null {
+  if (conIdsRepetidos(estado.questions.map((q) => q.id))) return null
   const ids = new Set(estado.questions.map((q) => q.id))
   const aca = new Set(estado.answers.map((a) => a.questionId))
   const nuevas = guardadas.filter((a) => ids.has(a.questionId) && !aca.has(a.questionId))
@@ -84,5 +90,16 @@ export function olvidarEntrega(almacen: Almacen | null, viewerId: string, id: st
     if (leerEntrega(almacen, viewerId, id) === intento) almacen?.removeItem(claveDeEntrega(viewerId, id))
   } catch {
     // Nada que hacer.
+  }
+}
+
+/** «Empezar de nuevo»: las otras pestañas de esa tarea no tienen que volver a guardar lo que se descartó. */
+export const claveDeReinicio = (viewerId: string, id: string) => `maestria:reinicio:${viewerId}:${id}`
+
+export function marcarReinicio(almacen: Almacen | null, viewerId: string, id: string): void {
+  try {
+    almacen?.setItem(claveDeReinicio(viewerId, id), `${Date.now()}-${Math.random().toString(36).slice(2)}`)
+  } catch {
+    // Sin lugar para escribir, la otra pestaña no se entera: como antes.
   }
 }
