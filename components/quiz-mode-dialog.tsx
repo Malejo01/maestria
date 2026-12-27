@@ -263,6 +263,16 @@ function QuizModeDialogConEstado({
       <DialogContent
         className="flex max-w-md flex-col rounded-lg border-2 border-borde p-0"
         onOpenAutoFocus={(event) => {
+          // L13.4: con las fuentes del banco, el foco entra por la marcada, que va primero: en una pantalla baja el
+          // diálogo no abre desplazado y en el celular no se abre el teclado.
+          if (fuente) {
+            const marcada = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-banco-en-armar] [role=radio][aria-checked=true]')
+            if (marcada) {
+              event.preventDefault()
+              marcada.focus()
+              return
+            }
+          }
           // CQ7b: con cantidad, el foco entra por ella (con «solo lo cargado» es el único control con sentido).
           if (showQuestionCountSelector && inputRef.current) {
             event.preventDefault()

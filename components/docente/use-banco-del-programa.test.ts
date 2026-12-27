@@ -115,6 +115,27 @@ describe('L11-2 · useBancoDelPrograma', () => {
     expect(result.current.estado).toBe('falla')
   })
 
+  it('L13.4 · «reintentar» vuelve a pedir lo mismo: «cargando» y después lo nuevo (o la falla otra vez)', async () => {
+    fetchMock.mockResolvedValueOnce(banco('Una'))
+    const { result, rerender } = montar({ p: pedido(), abierto: true })
+    await pasar()
+    fetchMock.mockResolvedValue(respuesta({ error: 'x' }, 503))
+    rerender({ p: pedido({ cantidad: 11 }), abierto: true })
+    await pasar()
+    const reintentar = () => act(() => { if (result.current.estado === 'falla') result.current.reintentar() })
+    reintentar()
+    expect(result.current.estado).toBe('cargando')
+    await pasar()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(result.current.estado).toBe('falla')
+    fetchMock.mockResolvedValue(banco('Una', 'Dos'))
+    reintentar()
+    await pasar()
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect((fetchMock.mock.calls[3] as [string, RequestInit])[1].body).toBe((fetchMock.mock.calls[1] as [string, RequestInit])[1].body)
+    expect(result.current).toMatchObject({ estado: 'listo', cuantas: 2 })
+  })
+
   it('el banco de una materia no vale para el error de otra', async () => {
     fetchMock.mockResolvedValueOnce(banco('Una'))
     const { result, rerender } = montar({ p: pedido(), abierto: true })

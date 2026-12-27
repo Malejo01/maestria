@@ -269,6 +269,20 @@ describe('L11-2 · la prop `fuente` («De dónde salen las preguntas»)', () => 
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('spinbutton')))
   })
 
+  it('L13.4 · con las fuentes del banco, el foco entra por el radio de la marcada y no por la cantidad', async () => {
+    conFuente({
+      bloque: (
+        <div data-banco-en-armar>
+          <div role="radiogroup" aria-label="Fuente">
+            <button type="button" role="radio" aria-checked="false">Mezcla</button>
+            <button type="button" role="radio" aria-checked="true">Solo</button>
+          </div>
+        </div>
+      ),
+    })
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Solo' })))
+  })
+
   it('con `sinEnfoque`: sin enfoque, con «Formato», el texto del botón y sin pedir un modo', () => {
     const alElegir = conFuente({ bloque: null, sinEnfoque: true, textoDelBoton: 'Revisar las 10 preguntas' }, vi.fn(), 'alumno')
     expect(enfoque()).toBeNull()

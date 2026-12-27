@@ -766,6 +766,30 @@ describe('SubjectContent · L11-2, el banco del programa al armar', () => {
     expect(fuenteDeLaRevision().delBanco).toHaveLength(6)
   })
 
+  it('L13.4 · «Solo» debajo del mínimo: el pie no manda a bajar la cantidad', async () => {
+    conBanco(2)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    elegir(/^Solo/)
+    expect(screen.queryByRole('button', { name: /^Bajar a/ })).toBeNull()
+    expect(fuente()!.dataset.motivo).toBe('Pasá a Mezcla para seguir')
+  })
+
+  it('L13.4 · con el banco conocido, si la relectura falla «Reintentar» vuelve a pedirla', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    conBanco('falla')
+    fireEvent.click(screen.getByRole('button', { name: 'cantidad 6' }))
+    const boton = await screen.findByRole('button', { name: 'Reintentar' })
+    conBanco(10)
+    fireEvent.click(boton)
+    await waitFor(() => expect(fuente()!.dataset.boton).toBe('Revisar las 6 preguntas'))
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
   it('«Solo» sin alcanzar: «Pasar a Mezcla» desbloquea', async () => {
     conBanco(2)
     render(<SubjectContent subject={subject} />)

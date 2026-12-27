@@ -25,11 +25,11 @@ function montar(ui: Parameters<typeof render>[0]) {
 
 type Props = ComponentProps<typeof FuenteDeLasPreguntas>
 
-function Prueba({ inicial = 'mezcla', cantidad = 10, manuales = 0, minimo = 5, cuantas = 0, estado = 'listo', onBajar = () => {} }: Partial<Omit<Props, 'fuente' | 'reparto'>> & { inicial?: FuenteDeArmar }) {
+function Prueba({ inicial = 'mezcla', cantidad = 10, manuales = 0, minimo = 5, cuantas = 0, estado = 'listo', onBajar = () => {}, onReintentar }: Partial<Omit<Props, 'fuente' | 'reparto'>> & { inicial?: FuenteDeArmar }) {
   const [fuente, setFuente] = useState<FuenteDeArmar>(inicial)
   const reparto = repartoDeArmar({ fuente, cantidad: cantidad ?? 0, manuales, disponibles: cuantas, minimo })
   return (
-    <FuenteDeLasPreguntas fuente={fuente} onFuente={setFuente} estado={estado} cuantas={cuantas} cantidad={cantidad} manuales={manuales} reparto={reparto} minimo={minimo} onBajar={onBajar} />
+    <FuenteDeLasPreguntas fuente={fuente} onFuente={setFuente} estado={estado} cuantas={cuantas} cantidad={cantidad} manuales={manuales} reparto={reparto} minimo={minimo} onBajar={onBajar} onReintentar={onReintentar} />
   )
 }
 
@@ -128,6 +128,30 @@ describe('L11-2 · De dónde salen las preguntas', () => {
     expect(region().textContent).toBe(T.noSePudoLeer)
     fireEvent.keyDown(opciones()[0], { key: 'ArrowDown' })
     expect(marcada()).toContain(T.ia.titulo)
+  })
+
+  it('L13.4 · «Bajar a N» y «Pasar a Mezcla» son botones secundarios del sistema', () => {
+    montar(<Prueba inicial="solo" cuantas={6} />)
+    for (const name of ['Bajar a 6', T.pasarAMezcla]) expect(screen.getByRole('button', { name }).className).toContain('border-borde-control')
+  })
+
+  it('L13.4 · si la lectura falló, «Reintentar» vuelve a pedirla, fuera de la región viva, y el foco queda en la opción marcada', () => {
+    const onReintentar = vi.fn()
+    montar(<Prueba estado="falla" onReintentar={onReintentar} />)
+    const boton = screen.getByRole('button', { name: T.reintentar })
+    expect(region().contains(boton)).toBe(false)
+    expect(boton.className).toContain('border-borde-control')
+    fireEvent.click(boton)
+    expect(onReintentar).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(opciones()[0])
+  })
+
+  it('L13.4 · sin falla, o con la cantidad a medio escribir, no hay «Reintentar»', () => {
+    montar(<Prueba cuantas={4} onReintentar={() => {}} />)
+    expect(screen.queryByRole('button', { name: T.reintentar })).toBeNull()
+    cleanup()
+    montar(<Prueba estado="falla" cantidad={null} onReintentar={() => {}} />)
+    expect(screen.queryByRole('button', { name: T.reintentar })).toBeNull()
   })
 
   it('con la cantidad a medio escribir no dice ningún reparto', () => {

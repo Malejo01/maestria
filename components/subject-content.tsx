@@ -240,6 +240,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
             reparto={reparto}
             minimo={minQuestionCount}
             onBajar={(n) => setQuestionCountValue(String(n))}
+            onReintentar={banco.estado === 'falla' ? banco.reintentar : undefined}
             disabled={isLoading}
           />
         ),
@@ -251,7 +252,9 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
             : banco.estado === 'cargando'
               ? BANCO_EN_ARMAR.buscando
               : fuente === 'solo' && !reparto.alcanza
-                ? BANCO_EN_ARMAR.motivoNoAlcanza
+                ? reparto.llegaAlMinimo
+                  ? BANCO_EN_ARMAR.motivoNoAlcanza
+                  : BANCO_EN_ARMAR.motivoSoloPasarAMezcla
                 : undefined,
         motivoYaAnunciado: fuente !== 'ia' && banco.estado === 'cargando',
         tituloDelEnfoque: fuente === 'mezcla' && banco.estado !== 'falla' && isQuestionCountValid && reparto.ia > 0 ? BANCO_EN_ARMAR.enfoqueDeLaIA : undefined,
