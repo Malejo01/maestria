@@ -44,9 +44,45 @@ export interface NuevoReporte {
   contexto: ContextoDeReporte
 }
 
+/**
+ * EQC13.3 · Del contexto que llega del navegador queda solo lo de quien reporta: un grupo suyo (como docente o como
+ * alumno, activo o no), una asignación de un grupo así, y un cuestionario propio o mandado a un grupo suyo.
+ */
+async function contextoPropio(userId: string, c: ContextoDeReporte): Promise<ContextoDeReporte> {
+  if (c.teacherQuizId === null && c.assignmentId === null && c.classroomId === null) return c
+  const filas = (await sql`
+    WITH mios AS (
+      SELECT c.id, c.teacher_id FROM classrooms c
+      WHERE c.teacher_id = ${userId}
+         OR EXISTS (SELECT 1 FROM classroom_members cm WHERE cm.classroom_id = c.id AND cm.user_id = ${userId})
+    )
+    SELECT
+      EXISTS (SELECT 1 FROM mios WHERE mios.id = ${c.classroomId}::int) AS grupo,
+      EXISTS (SELECT 1 FROM classroom_assignments a JOIN mios ON mios.id = a.classroom_id WHERE a.id = ${c.assignmentId}::int) AS asignacion,
+      EXISTS (
+        SELECT 1 FROM teacher_quizzes q
+        WHERE q.id = ${c.teacherQuizId}::int
+          AND (
+            q.user_id = ${userId}
+            OR EXISTS (SELECT 1 FROM classroom_assignments a JOIN mios ON mios.id = a.classroom_id WHERE a.teacher_quiz_id = q.id)
+            -- La tarea puede haber pasado a una copia mientras la hacía: vale el original de la docente de esa asignación.
+            OR EXISTS (SELECT 1 FROM classroom_assignments a JOIN mios ON mios.id = a.classroom_id
+                       WHERE a.id = ${c.assignmentId}::int AND mios.teacher_id = q.user_id)
+          )
+      ) AS cuestionario
+  `) as { grupo?: boolean; asignacion?: boolean; cuestionario?: boolean }[]
+  const propio = filas[0] ?? {}
+  return {
+    ...c,
+    teacherQuizId: propio.cuestionario ? c.teacherQuizId : null,
+    assignmentId: propio.asignacion ? c.assignmentId : null,
+    classroomId: propio.grupo ? c.classroomId : null,
+  }
+}
+
 /** Guarda el reporte; con la 029, también de qué cuestionario y grupo es. */
 export async function guardarReporte(r: NuevoReporte): Promise<number | null> {
-  const { contexto: c } = r
+  const c = await contextoPropio(r.userId, r.contexto)
   const conContexto = c.teacherQuizId !== null || c.assignmentId !== null || c.classroomId !== null || c.questionIndex !== null
   if (conContexto) {
     try {
@@ -312,7 +348,10 @@ export async function avisosPendientes(userId: string): Promise<AvisoPendiente[]
       SELECT f.id, f.created_at, f.status, f.respuesta, f.respondido_por, COALESCE(aq.title, q.title) AS cuestionario
       FROM feedback_reports f
       LEFT JOIN teacher_quizzes q ON q.id = (to_jsonb(f) ->> 'teacher_quiz_id')::int
+        AND (q.user_id = f.user_id OR EXISTS (SELECT 1 FROM classrooms c JOIN classroom_members cm ON cm.classroom_id = c.id
+                                             WHERE c.teacher_id = q.user_id AND cm.user_id = f.user_id))
       LEFT JOIN classroom_assignments a ON a.id = (to_jsonb(f) ->> 'assignment_id')::int
+        AND EXISTS (SELECT 1 FROM classroom_members cm WHERE cm.classroom_id = a.classroom_id AND cm.user_id = f.user_id)
       LEFT JOIN teacher_quizzes aq ON aq.id = a.teacher_quiz_id
       WHERE f.user_id = ${userId}
         AND f.resuelto_el IS NOT NULL
@@ -413,7 +452,10 @@ export async function reportePropio(userId: string, id: number): Promise<Reporte
     SELECT f.id, f.description, f.created_at, to_jsonb(f) AS crudo, COALESCE(aq.title, q.title) AS cuestionario
     FROM feedback_reports f
     LEFT JOIN teacher_quizzes q ON q.id = (to_jsonb(f) ->> 'teacher_quiz_id')::int
+      AND (q.user_id = f.user_id OR EXISTS (SELECT 1 FROM classrooms c JOIN classroom_members cm ON cm.classroom_id = c.id
+                                           WHERE c.teacher_id = q.user_id AND cm.user_id = f.user_id))
     LEFT JOIN classroom_assignments a ON a.id = (to_jsonb(f) ->> 'assignment_id')::int
+      AND EXISTS (SELECT 1 FROM classroom_members cm WHERE cm.classroom_id = a.classroom_id AND cm.user_id = f.user_id)
     LEFT JOIN teacher_quizzes aq ON aq.id = a.teacher_quiz_id
     WHERE f.id = ${id} AND f.user_id = ${userId}
   `) as { id: number; description: string; created_at: string | Date; crudo: Record<string, unknown>; cuestionario: string | null }[]

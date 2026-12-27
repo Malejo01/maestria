@@ -292,3 +292,21 @@ describe('EQC13.1 · llegar con #cortas', () => {
     expect(ir).not.toHaveBeenCalled()
   })
 })
+
+describe('EQC13.3 · el foco al llegar con #cortas', () => {
+  afterEach(() => {
+    window.location.hash = ''
+  })
+
+  it('va al título de la sección', () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    window.location.hash = '#cortas'
+    render(<CortasParaRevisar inicial={[base]} />)
+    expect(document.activeElement?.id).toBe('cortas-titulo')
+  })
+
+  it('sin el ancla, el foco no se mueve', () => {
+    render(<CortasParaRevisar inicial={[base]} />)
+    expect(document.activeElement).toBe(document.body)
+  })
+})

@@ -134,24 +134,32 @@ describe('guardar y cambiar estado, con la válvula de la 029', () => {
     userAgent: null,
   }
 
+  const todoSuyo = { grupo: true, asignacion: true, cuestionario: true }
+
   it('con contexto, lo guarda en las columnas de la 029', async () => {
-    responder = () => [{ id: 10 }]
+    responder = () => [{ id: 10, ...todoSuyo }]
     const id = await guardarReporte({ ...base, contexto: { teacherQuizId: 41, assignmentId: 7, classroomId: 1, questionIndex: 2 } })
     expect(id).toBe(10)
-    expect(consultas[0].texto).toContain('teacher_quiz_id, assignment_id, classroom_id, question_index')
-    expect(consultas[0].valores.slice(-4)).toEqual([41, 7, 1, 2])
+    expect(consultas[1].texto).toContain('teacher_quiz_id, assignment_id, classroom_id, question_index')
+    expect(consultas[1].valores.slice(-4)).toEqual([41, 7, 1, 2])
+  })
+
+  it('EQC13.3 · un vínculo que no es de quien reporta no se guarda; el reporte, sí', async () => {
+    responder = () => [{ id: 12, grupo: true, asignacion: false, cuestionario: false }]
+    expect(await guardarReporte({ ...base, contexto: { teacherQuizId: 41, assignmentId: 7, classroomId: 1, questionIndex: 2 } })).toBe(12)
+    expect(consultas[1].valores.slice(-4)).toEqual([null, null, 1, 2])
   })
 
   it('sin la 029, guarda como antes', async () => {
     let vez = 0
     responder = () => {
       vez += 1
-      if (vez === 1) throw Object.assign(new Error('no column'), { code: '42703' })
-      return [{ id: 11 }]
+      if (vez === 2) throw Object.assign(new Error('no column'), { code: '42703' })
+      return [{ id: 11, ...todoSuyo }]
     }
     const id = await guardarReporte({ ...base, contexto: { teacherQuizId: 41, assignmentId: null, classroomId: 1, questionIndex: 2 } })
     expect(id).toBe(11)
-    expect(consultas[1].texto).not.toContain('teacher_quiz_id')
+    expect(consultas[2].texto).not.toContain('teacher_quiz_id')
   })
 
   it('"visto" sin la 029 (ni la 030) se guarda como "revisado"', async () => {
@@ -259,5 +267,8 @@ describe('EQC12.4 · quien reportó no lee «(versión anterior)»', () => {
     const sql = consultas[0].texto.replace(/\s+/g, ' ')
     expect(sql).toContain("LEFT JOIN classroom_assignments a ON a.id = (to_jsonb(f) ->> 'assignment_id')::int")
     expect(sql).toContain('COALESCE(aq.title, q.title) AS cuestionario')
+    // EQC13.3 · Solo por un grupo en el que estuvo quien reportó, o un cuestionario suyo o de su docente.
+    expect(sql).toContain('cm.classroom_id = a.classroom_id AND cm.user_id = f.user_id')
+    expect(sql).toContain('q.user_id = f.user_id')
   })
 })
