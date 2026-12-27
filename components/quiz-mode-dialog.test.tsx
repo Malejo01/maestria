@@ -287,6 +287,13 @@ describe('L11-2 · la prop `fuente` («De dónde salen las preguntas»)', () => 
     expect(alElegir).not.toHaveBeenCalled()
   })
 
+  it('con `motivoYaAnunciado` el motivo se ve pero el diálogo no lo anuncia (ya lo dice el bloque)', () => {
+    conFuente({ bloque: null, sinEnfoque: true, motivo: 'Buscando', motivoYaAnunciado: true })
+    expect(document.querySelector('[data-anuncio]')!.textContent).toBe('')
+    expect(screen.getAllByText('Buscando')).toHaveLength(1)
+    expect(botonPrincipal().getAttribute('aria-disabled')).toBe('true')
+  })
+
   it('`tituloDelEnfoque` cambia el título del grupo; sin `sinEnfoque` hay que elegir un modo', () => {
     conFuente({ bloque: null, tituloDelEnfoque: 'Enfoque de las que arma la IA' })
     expect(screen.getByRole('radiogroup', { name: 'Enfoque de las que arma la IA' })).toBeTruthy()

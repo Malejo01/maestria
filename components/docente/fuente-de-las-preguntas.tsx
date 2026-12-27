@@ -4,7 +4,7 @@
  * L11-2 · «De dónde salen las preguntas» (C327): el primer bloque de «Generar la tarea» en una materia con banco del programa.
  * Solo dibuja: la lectura la hace `useBancoDelPrograma` y la cuenta `repartoDeArmar`.
  */
-import { useId, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import type { FuenteDeArmar, RepartoDeArmar } from '@/lib/programas-compartidos-banco-armar'
 import { BANCO_EN_ARMAR as T } from '@/lib/textos'
@@ -40,6 +40,12 @@ export function FuenteDeLasPreguntas({
 }) {
   const idDelTitulo = useId()
   const opcionesRef = useRef<Partial<Record<FuenteDeArmar, HTMLButtonElement | null>>>({})
+  // La región viva se monta vacía y el texto entra después: una que nace con texto no se anuncia.
+  const [montada, setMontada] = useState(false)
+  useEffect(() => {
+    const reloj = window.setTimeout(() => setMontada(true), 0)
+    return () => window.clearTimeout(reloj)
+  }, [])
   const fallo = estado === 'falla'
   const posibles = FUENTES.filter((f) => !(fallo && f === 'solo'))
   // «Solo» no se puede elegir si no se leyó el banco: vale «Mezcla».
@@ -110,15 +116,15 @@ export function FuenteDeLasPreguntas({
       </div>
 
       <div role="status" aria-atomic="true" className="space-y-1 cuerpo-s text-texto-suave empty:sr-only">
-        {estado === 'cargando' && <p>{T.buscando}</p>}
-        {fallo && <p>{T.noSePudoLeer}</p>}
-        {hayCuenta && !noAlcanza && (
+        {montada && estado === 'cargando' && <p>{T.buscando}</p>}
+        {montada && fallo && <p>{T.noSePudoLeer}</p>}
+        {montada && hayCuenta && !noAlcanza && (
           <>
             {sabeCuantas && <p>{T.hay(cuantas)}</p>}
             <p className="font-semibold text-texto">{T.reparto(reparto.delPrograma, reparto.ia)}</p>
           </>
         )}
-        {noAlcanza && (
+        {montada && noAlcanza && (
           <>
             <p className="font-semibold text-texto">{cuantas === 0 ? T.hay(0) : T.noAlcanza(cuantas, cantidad)}</p>
             {!reparto.llegaAlMinimo && <p>{T.noLlegaAlMinimo(minimo)}</p>}

@@ -35,6 +35,7 @@ import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
 import { copiaParaTarea } from '@/lib/banco-copia'
 import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
 import { clavesValidas, origenDeArmar } from '@/lib/banco-a-tarea'
+import { contenidoParaComparar } from '@/lib/question-dedup'
 import { FuenteDeLasPreguntas } from '@/components/docente/fuente-de-las-preguntas'
 import { useBancoDelPrograma } from '@/components/docente/use-banco-del-programa'
 import { FUENTE_POR_DEFECTO, MAXIMO_DE_PREVIAS_DEL_PEDIDO, repartoDeArmar, type FuenteDeArmar } from '@/lib/programas-compartidos-banco-armar'
@@ -209,7 +210,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
           temas: selectedTopics.map((t) => ({ id: t.id, name: t.name })),
           tipos: selectedQuestionTypes,
           cantidad: parsedQuestionCount,
-          previas: [...bancoElegidas.values()].slice(0, MAXIMO_DE_PREVIAS_DEL_PEDIDO).map((p) => ({ question: String(p.pregunta.question ?? '') })),
+          // Con todo su contenido (en los tipos de Moodle la consigna es genérica) y sin pasarse de lo que acepta la ruta.
+          previas: [...bancoElegidas.values()].slice(0, MAXIMO_DE_PREVIAS_DEL_PEDIDO).map((p) => ({ question: contenidoParaComparar(p.pregunta).slice(0, 5000) })),
         }
       : null,
     showModeDialog,
@@ -251,6 +253,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
               : fuente === 'solo' && !reparto.alcanza
                 ? BANCO_EN_ARMAR.motivoNoAlcanza
                 : undefined,
+        motivoYaAnunciado: fuente !== 'ia' && banco.estado === 'cargando',
         tituloDelEnfoque: fuente === 'mezcla' && banco.estado !== 'falla' && isQuestionCountValid && reparto.ia > 0 ? BANCO_EN_ARMAR.enfoqueDeLaIA : undefined,
       }
     : undefined

@@ -1,12 +1,27 @@
 // @vitest-environment jsdom
 import { useState, type ComponentProps } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { repartoDeArmar, type FuenteDeArmar } from '@/lib/programas-compartidos-banco-armar'
 import { BANCO_EN_ARMAR as T } from '@/lib/textos'
 import { FuenteDeLasPreguntas } from './fuente-de-las-preguntas'
 
-afterEach(cleanup)
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+/** Dibuja y deja pasar el turno en que la región viva recibe su texto. */
+function montar(ui: Parameters<typeof render>[0]) {
+  render(ui)
+  act(() => {
+    vi.runAllTimers()
+  })
+}
 
 type Props = ComponentProps<typeof FuenteDeLasPreguntas>
 
@@ -24,7 +39,7 @@ const region = () => screen.getByRole('status')
 
 describe('L11-2 · De dónde salen las preguntas', () => {
   it('grupo de tres, con su título y detalle, de 44 px, y una sola región viva', () => {
-    render(<Prueba cuantas={4} />)
+    montar(<Prueba cuantas={4} />)
     expect(screen.getByRole('radiogroup', { name: T.titulo })).toBeTruthy()
     expect(opciones().map((o) => o.textContent)).toEqual([T.mezcla, T.solo, T.ia].map((o) => o.titulo + o.detalle))
     for (const o of opciones()) expect(o.className).toContain('min-h-11')
@@ -35,20 +50,29 @@ describe('L11-2 · De dónde salen las preguntas', () => {
   })
 
   it('cuando el banco cubre lo pedido dice solo el reparto (la respuesta trae hasta lo pedido)', () => {
-    render(<Prueba cuantas={10} />)
+    montar(<Prueba cuantas={10} />)
     expect(region().textContent).toBe('Van 10 del banco del programa. No se usa IA.')
   })
 
   it('sin nada en el banco, o «Con IA»', () => {
-    render(<Prueba />)
+    montar(<Prueba />)
     expect(region().textContent).toBe(T.hay(0) + 'La IA arma las 10.')
     cleanup()
-    render(<Prueba inicial="ia" cuantas={4} />)
+    montar(<Prueba inicial="ia" cuantas={4} />)
     expect(region().textContent).toBe(T.hay(4) + 'La IA arma las 10.')
   })
 
+  it('la región viva se monta vacía y recibe el texto después, para que se anuncie', () => {
+    const marca = renderToStaticMarkup(<Prueba estado="cargando" />)
+    const caja = document.createElement('div')
+    caja.innerHTML = marca
+    expect(caja.querySelector('[role="status"]')!.textContent).toBe('')
+    montar(<Prueba estado="cargando" />)
+    expect(region().textContent).toBe(T.buscando)
+  })
+
   it('las flechas mueven la selección y el foco', () => {
-    render(<Prueba />)
+    montar(<Prueba />)
     expect(opciones().map((o) => o.tabIndex)).toEqual([0, -1, -1])
     fireEvent.keyDown(opciones()[0], { key: 'ArrowDown' })
     expect(marcada()).toContain(T.solo.titulo)
@@ -64,7 +88,7 @@ describe('L11-2 · De dónde salen las preguntas', () => {
 
   it('«Solo» sin alcanzar: aviso, «Bajar a N» con las manuales y «Pasar a Mezcla»; el foco queda en la opción marcada', () => {
     const onBajar = vi.fn()
-    render(<Prueba inicial="solo" cuantas={4} manuales={2} onBajar={onBajar} />)
+    montar(<Prueba inicial="solo" cuantas={4} manuales={2} onBajar={onBajar} />)
     expect(region().textContent).toContain(T.noAlcanza(4, 10))
     fireEvent.click(screen.getByRole('button', { name: 'Bajar a 6' }))
     expect(onBajar).toHaveBeenCalledWith(6)
@@ -76,7 +100,7 @@ describe('L11-2 · De dónde salen las preguntas', () => {
   })
 
   it('los dos botones se apilan a ancho completo en el celular', () => {
-    render(<Prueba inicial="solo" cuantas={6} />)
+    montar(<Prueba inicial="solo" cuantas={6} />)
     const botones = [screen.getByRole('button', { name: 'Bajar a 6' }), screen.getByRole('button', { name: T.pasarAMezcla })]
     for (const b of botones) expect(b.className).toMatch(/min-h-11.*w-full.*sm:w-auto|w-full.*min-h-11/)
     expect(botones[0].parentElement?.className).toContain('flex-col')
@@ -84,20 +108,20 @@ describe('L11-2 · De dónde salen las preguntas', () => {
   })
 
   it('si con el banco solo no se llega al mínimo, solo «Pasar a Mezcla»', () => {
-    render(<Prueba inicial="solo" cuantas={3} />)
+    montar(<Prueba inicial="solo" cuantas={3} />)
     expect(region().textContent).toContain(T.noLlegaAlMinimo(5))
     expect(screen.queryByRole('button', { name: /^Bajar a/ })).toBeNull()
     expect(screen.getByRole('button', { name: T.pasarAMezcla })).toBeTruthy()
   })
 
   it('buscando: lo dice y no ofrece nada', () => {
-    render(<Prueba inicial="solo" estado="cargando" />)
+    montar(<Prueba inicial="solo" estado="cargando" />)
     expect(region().textContent).toBe(T.buscando)
     expect(screen.queryByRole('button', { name: T.pasarAMezcla })).toBeNull()
   })
 
   it('si la lectura falló: «Solo» deshabilitada, el texto, y las flechas la saltean', () => {
-    render(<Prueba inicial="solo" estado="falla" />)
+    montar(<Prueba inicial="solo" estado="falla" />)
     expect((opciones()[1] as HTMLButtonElement).disabled).toBe(true)
     // La elegida pasa a ser «Mezcla»: «Solo» no se puede.
     expect(marcada()).toContain(T.mezcla.titulo)
@@ -107,7 +131,7 @@ describe('L11-2 · De dónde salen las preguntas', () => {
   })
 
   it('con la cantidad a medio escribir no dice ningún reparto', () => {
-    render(<Prueba cantidad={null} cuantas={4} />)
+    montar(<Prueba cantidad={null} cuantas={4} />)
     expect(region().textContent).toBe('')
   })
 })
