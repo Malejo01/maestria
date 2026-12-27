@@ -296,6 +296,12 @@ describe('corta_aceptadas_distintas', () => {
     expect(reglas(corta(['12', '13']))).toEqual(['corta_aceptadas_distintas'])
     expect(reglas(corta(['3,141', '3.141', '4']))).toEqual(['corta_aceptadas_distintas'])
   })
+  it('verde: un redondeo de la otra, o la misma ×100', () => {
+    for (const a of [['2,67', '2,7'], ['0,67', '0,7'], ['1/3', '0,3'], ['25', '0,25']]) {
+      expect(reglas(corta(a)), JSON.stringify(a)).toEqual([])
+    }
+    expect(reglas(corta(['2,5', '3,5']))).toEqual(['corta_aceptadas_distintas'])
+  })
   it('solo mira las cortas', () => {
     expect(reglas(mc({ acceptedAnswers: ['12', '13'] }))).not.toContain('corta_aceptadas_distintas')
   })
@@ -332,6 +338,24 @@ describe('explicacion_da_otro_numero', () => {
       ['muchos', 'La respuesta es 8.'],
     ]
     for (const [k, e] of casos) expect(reglas(num(k, e)), e).not.toContain('explicacion_da_otro_numero')
+  })
+  it('verde: ante la duda no dispara (última frase y su oración)', () => {
+    const casos: [number, string][] = [
+      [4, 'El resultado es 12; luego dividimos por 3 y queda 4.'],
+      [15, 'Podrías pensar que el resultado es 20, pero es 15.'],
+      [1.5, 'El resultado es 1500 m, es decir 1,5 km.'],
+      [25, 'La respuesta es 0,25, o sea 25 %.'],
+      [0.25, 'La respuesta es 1 de cada 4.'],
+      [7, 'No pienses que la respuesta es 8.'.replace('No pienses', 'Se suele creer')],
+      [7, 'Ojo: no vale decir que la respuesta es 8.'],
+      [7, 'La respuesta es 8. Sumando bien, la respuesta es el doble.'],
+      [50, 'La respuesta es 0,5 (en %).'],
+    ]
+    for (const [k, e] of casos) expect(reglas(num(k, e)), e).toEqual([])
+  })
+  it('rojo: la última frase manda, y la negación de otra oración no la tapa', () => {
+    expect(reglas(num(7, 'La respuesta es 7. Por lo tanto, la respuesta correcta es 8.'))).toEqual(['explicacion_da_otro_numero'])
+    expect(reglas(num(7, 'No hay que olvidar el signo. La respuesta correcta es 8.'))).toEqual(['explicacion_da_otro_numero'])
   })
   it('verde: corta de texto y opción múltiple', () => {
     expect(reglas({ type: 'short_answer', question: 'q', acceptedAnswers: ['Belgrano'], explanation: 'La respuesta es 8.' })).toEqual([])

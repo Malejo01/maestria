@@ -323,6 +323,28 @@ function mismoNumero(a: number[], b: number[], tolerancia?: number): boolean {
   return a.some((x) => b.some((y) => isNumericallyEquivalent(x, y, tolerancia) || isNumericallyEquivalent(y, x, tolerancia)))
 }
 
+/** Decimales con los que está escrito; una fracción es exacta. */
+function decimalesDe(texto: string): number {
+  const t = sinSeparador(texto).replace(/\\?%/g, '')
+  if (/\/|frac/.test(t)) return Infinity
+  // El punto de miles («13.500») no es decimal.
+  if (/^-?[1-9]\d{0,2}(?:\.\d{3})+$/.test(t)) return 0
+  return t.match(/\.(\d+)$/)?.[1].length ?? 0
+}
+
+const redondeado = (v: number, decimales: number): number => Math.sign(v) * Math.round(Math.abs(v) * 10 ** decimales + 1e-9)
+
+/** ¿Una es la otra redondeada, o la misma ×100 (con y sin «%»)? Ante la duda, son la misma. */
+function mismaAceptada(a: { texto: string; lecturas: number[] }, b: { texto: string; lecturas: number[] }): boolean {
+  if (sinSeparador(a.texto) === sinSeparador(b.texto) || mismoNumero(a.lecturas, b.lecturas)) return true
+  // La última lectura es el número tal como está escrito.
+  const x = a.lecturas[a.lecturas.length - 1]
+  const y = b.lecturas[b.lecturas.length - 1]
+  if (mismoNumero([x], [y * 100]) || mismoNumero([x * 100], [y])) return true
+  const d = Math.min(decimalesDe(a.texto), decimalesDe(b.texto))
+  return Number.isFinite(d) && redondeado(x, d) === redondeado(y, d)
+}
+
 /** Las respuestas aceptadas de una corta que se leen como número. */
 function numerosAceptados(l: Leida): { texto: string; lecturas: number[] }[] {
   const aceptadas = l.cruda.acceptedAnswers
@@ -338,7 +360,7 @@ const sinSeparador = (t: string): string => t.replace(/\{,\}/g, ',').replace(/[$
 function cortaConDosNumeros(l: Leida): HallazgoDeClave[] {
   const numeros = numerosAceptados(l)
   const distintos = numeros.some((a, i) =>
-    numeros.slice(i + 1).some((b) => sinSeparador(a.texto) !== sinSeparador(b.texto) && !mismoNumero(a.lecturas, b.lecturas)),
+    numeros.slice(i + 1).some((b) => !mismaAceptada(a, b)),
   )
   return distintos ? [{ regla: 'corta_aceptadas_distintas', detalle: 'dos aceptadas son números distintos' }] : []
 }
@@ -362,19 +384,33 @@ const SIGUE_LA_CUENTA = new RegExp(
   'iu',
 )
 
-/** Los números que la explicación anuncia como resultado. */
-function numerosAnunciados(explicacion: string): { texto: string; lecturas: number[] }[] {
+/** Dónde termina una oración. El «;» no corta: «es 12; luego… queda 4» es una sola idea. */
+const FIN_DE_ORACION = /[.!?](?=\s|$)|\n/g
+/** Antes de la frase, en su oración: se está contando un error o una apariencia, no el resultado. */
+const PONE_EN_DUDA = /(?<!\p{L})(?:pensar|creer|parecer|no|podrías)(?!\p{L})/iu
+const CADA_NUMERO = new RegExp(NUMERO_DICHO.source.slice(1), 'gu')
+
+/**
+ * El resultado que anuncia la ÚLTIMA de las frases, con los números de su oración. `null` ante cualquier duda:
+ * sin número, seguido de una cuenta o de «de cada», o puesto en duda.
+ */
+function resultadoAnunciado(explicacion: string): { texto: string; lecturas: number[]; enLaOracion: number[] } | null {
   // Menos tipográfico y coma decimal de LaTeX (`7{,}5`), para que el número se lea entero.
   const t = explicacion.replace(/\u2212/g, '-').replace(/\{,\}/g, ',')
-  const hallados: { texto: string; lecturas: number[] }[] = []
-  for (const frase of t.matchAll(FRASE_DE_RESULTADO)) {
-    const resto = t.slice(frase.index + frase[0].length)
-    const texto = resto.match(NUMERO_DICHO)?.[0]
-    if (!texto || SIGUE_LA_CUENTA.test(resto.slice(texto.length))) continue
-    const lecturas = lecturasDe(texto)
-    if (lecturas.length > 0) hallados.push({ texto, lecturas })
-  }
-  return hallados
+  const frase = [...t.matchAll(FRASE_DE_RESULTADO)].pop()
+  if (!frase) return null
+  const desde = frase.index + frase[0].length
+  const resto = t.slice(desde)
+  const texto = resto.match(NUMERO_DICHO)?.[0]
+  if (!texto) return null
+  const despues = resto.slice(texto.length)
+  if (SIGUE_LA_CUENTA.test(despues) || /^\s*\$*\s*de cada(?!\p{L})/iu.test(despues)) return null
+  const cortes = [...t.matchAll(FIN_DE_ORACION)].map((m) => m.index)
+  const inicio = (cortes.filter((c) => c < frase.index).pop() ?? -1) + 1
+  if (PONE_EN_DUDA.test(t.slice(inicio, frase.index))) return null
+  const fin = cortes.find((c) => c >= desde) ?? t.length
+  const enLaOracion = (t.slice(inicio, fin).match(CADA_NUMERO) ?? []).flatMap(lecturasDe)
+  return { texto, lecturas: lecturasDe(texto), enLaOracion }
 }
 
 function otroNumeroEnLaExplicacion(l: Leida): HallazgoDeClave[] {
@@ -391,10 +427,14 @@ function otroNumeroEnLaExplicacion(l: Leida): HallazgoDeClave[] {
     claves = numerosAceptados(l).map((n) => n.lecturas)
   }
   if (claves.length === 0) return []
-  const dichos = numerosAnunciados(l.explicacion)
-  // Si alguna de las veces coincide con la clave, las otras eran pasos intermedios.
-  if (dichos.length === 0 || dichos.some((d) => claves.some((k) => mismoNumero(d.lecturas, k, tolerancia)))) return []
-  return [{ regla: 'explicacion_da_otro_numero', detalle: `la explicación dice ${dichos[dichos.length - 1].texto}` }]
+  const dicho = resultadoAnunciado(l.explicacion)
+  if (!dicho || dicho.lecturas.length === 0) return []
+  // Con un «%» de por medio, 0,25 y 25 pueden ser lo mismo.
+  const conPorcentaje = [l.explicacion, String(l.clave ?? ''), String(l.cruda.question ?? '')].some((x) => x.includes('%'))
+  const dichos = [...dicho.lecturas, ...dicho.enLaOracion]
+  const candidatos = conPorcentaje ? dichos.flatMap((v) => [v, v * 100, v / 100]) : dichos
+  if (claves.some((k) => mismoNumero(candidatos, k, tolerancia))) return []
+  return [{ regla: 'explicacion_da_otro_numero', detalle: `la explicación dice ${dicho.texto}` }]
 }
 
 /** La correcta es la más larga por un margen claro: al menos 1,5 veces el promedio de las demás y 12 caracteres de más. */
