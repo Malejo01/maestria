@@ -297,7 +297,13 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   useEffect(() => {
     if (yaLlevada.current) return
     yaLlevada.current = true
-    if (window.location.hash !== '#cortas' || window.scrollY > 0) return
+    if (window.location.hash !== '#cortas') return
+    if (window.scrollY > 0) {
+      // Al recargar, el navegador restaura el desplazamiento a medias sobre el esqueleto: no es la persona. Se lleva solo si las
+      // cortas quedaron más abajo de lo que se ve; si recargó en la mitad de la lista, se queda ahí.
+      const recarga = (performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload'
+      if (!recarga || (seccion.current?.getBoundingClientRect().top ?? 0) < window.innerHeight) return
+    }
     seccion.current?.scrollIntoView?.({ block: 'start', behavior: reducido ? 'auto' : 'smooth' })
     // EQC13.3 · El teclado y el lector de pantalla siguen desde acá.
     seccion.current?.querySelector<HTMLElement>('#cortas-titulo')?.focus({ preventScroll: true })

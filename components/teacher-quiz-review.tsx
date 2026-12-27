@@ -549,7 +549,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
       {/* EQB19.3 · Lo único fijo: el contador y la acción principal (decisión 22: en todos los tamaños). Con cambios sin guardar,
           además el aviso y «Guardar». Hijo directo de la columna larga, para que siga a la vista. */}
-      <div data-barra-fija className="sticky top-[var(--alto-barra,0px)] z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-2">
+      <div data-barra-fija className={cn('sticky z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-2', enDialogo ? 'top-0' : 'top-[var(--alto-barra,0px)]')}>
         {/* EQC8.5: el flotante tapaba «Aprobar y mandar» a 390; acá se reporta desde la barra, que sigue a la vista. */}
         {!enDialogo && <ReportarDesdeElCuestionario className="-ml-2" />}
         <p className="nota min-w-[10rem] flex-1 text-texto-suave">

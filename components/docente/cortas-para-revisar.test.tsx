@@ -291,6 +291,20 @@ describe('EQC13.1 · llegar con #cortas', () => {
     con(hash, y)
     expect(ir).not.toHaveBeenCalled()
   })
+
+  it.each([
+    ['quedaron fuera de la vista: lleva', 1886, 1],
+    ['ya se ven o quedaron arriba: no mueve', -400, 0],
+  ])('al recargar, con el desplazamiento restaurado, si %s', (_caso, top, veces) => {
+    const entradas = vi.fn(() => [{ type: 'reload' }])
+    const antes = performance.getEntriesByType
+    Object.defineProperty(performance, 'getEntriesByType', { value: entradas, configurable: true })
+    const medida = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect)
+    con('#cortas', 186)
+    expect(ir).toHaveBeenCalledTimes(veces)
+    medida.mockRestore()
+    Object.defineProperty(performance, 'getEntriesByType', { value: antes, configurable: true })
+  })
 })
 
 describe('EQC13.3 · el foco al llegar con #cortas', () => {
