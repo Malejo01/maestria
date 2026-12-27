@@ -1,0 +1,12 @@
+# Tanda L15 · Corregir más rápido (27/12)
+
+Sale de lo que L14 dejó afuera (C371) y del punto de la revisión que se pasó a esta tanda (C376). Todo es del recorrido de ux-ui del lado docente. Se trabaja en la rama `loop9/pre`, sin migraciones ni IA. Los textos nuevos van marcados Borrador (L15).
+
+| Ítem | Qué | Archivos | Criterio de aceptación |
+|---|---|---|---|
+| L15-a | **Corregir lo de un alumno.** `/teacher/correcciones?alumno=<id>` filtra todo lo pendiente de ese alumno, en todas sus tareas. Hoy `filtroDeRevision` solo filtra si recibe `alumno` y `tarea` juntos. El enlace «Corregirla» de la ficha (L14-c) pasa a llevar el alumno | `lib/revision-del-alumno.ts`, la página y la consulta de correcciones, `components/docente/ficha-alumno.tsx` (solo ese enlace) y sus tests | Con `alumno` y `tarea`, igual que hoy. Con solo `alumno`, se ve únicamente lo de ese alumno y arriba dice de quién es, con «Ver todo» para sacar el filtro. Un `alumno` de otro docente no muestra nada y no da error. Sin `alumno`, igual que hoy |
+| L15-b | **Corregir un TP con menos toques.** En cada alumno se suma «Todo logrado», que marca todos los criterios en «logrado» y después se pueden cambiar. Cuando «Confirmar y pasar al siguiente» está apagado, arriba se explica qué falta: «Falta marcar 2 criterios.» o «Falta la nota.» | `components/docente/correcciones.tsx` (la parte del TP), `lib/textos.ts` (`ENSAYO.correcciones`) y sus tests | Un toque en «Todo logrado» deja los criterios en logrado sin confirmar. La línea de lo que falta está asociada al botón con `aria-describedby`, que es el punto de B que A toma porque toca el mismo componente. Si «Sugerir nota» falla, la corrección a mano sigue igual |
+| L15-c | **«Corregir respuestas», más corto.** Si no hay respuestas largas, el título y el párrafo de las largas quedan en una sola línea. Si hay largas y cortas, arriba aparecen dos anclas, «3 largas» y «13 cortas», que llevan a cada sección | la página o el componente de correcciones y sus tests | Con 0 largas no aparece el bloque de las largas. Con las dos, las anclas llevan a sus `id` y el foco queda en el título de la sección. Con una sola de las dos, no hay anclas |
+
+**Decisión del lead:**
+- **C378:** de la traba 7, «Marcar las iguales como Bien/Mal» queda afuera. ux-ui vio respuestas repetidas solo en la semilla y no sabemos cuánto pasa en un curso real. La traba 8 (curso o grupo) sigue esperando una cuenta particular de verdad para confirmarla.
