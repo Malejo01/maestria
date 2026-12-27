@@ -433,7 +433,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
     <div className="space-y-6">
       {estadoDelAviso}
       {(losGrupos.length > 1 || hayParaElegirTarea) && (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-3 sm:flex-row">
             {losGrupos.length > 1 && <Selector rotulo={T.filtro.grupo} todos={T.filtro.todos} valor={grupoElegido} opciones={losGrupos} alElegir={setElegidoGrupo} />}
             {hayParaElegirTarea && <Selector rotulo={T.filtro.tarea} todos={T.filtro.todas} valor={tareaElegida} opciones={lasTareas} alElegir={setElegidaTarea} />}
