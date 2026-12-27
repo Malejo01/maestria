@@ -106,8 +106,24 @@ describe('EQD3.2 · expresionALatex: la leyenda del gráfico', () => {
     ['2^(x+1)', '2^{x+1}'],
     ['x^2^3', 'x^{2^{3}}'],
     ['1/x', '1/x'],
+    // Revisión: el decimal va entero, también en el exponente, y con la coma entre llaves.
+    ['x^2,5', 'x^{2{,}5}'],
+    ['x^-0,5', 'x^{-0{,}5}'],
+    ['0,5x^2', '0{,}5x^{2}'],
+    ['0,5*x', '0{,}5x'],
+    ['x^(1,5)', 'x^{1{,}5}'],
+    ['x^0.5', 'x^{0.5}'],
+    // Revisión: la función del exponente va con su paréntesis.
+    ['x^cos(x)', 'x^{\\cos \\left(x\\right)}'],
+    ['2^sin(x)', '2^{\\sin \\left(x\\right)}'],
+    ['x^-exp(x)', 'x^{-\\exp \\left(x\\right)}'],
+    ['x^sqrt(x)', 'x^{\\sqrt{x}}'],
   ])('%s', (entra, sale) => {
     expect(expresionALatex(entra)).toBe(sale)
+  })
+
+  it.each(['x^cos', 'sin x', 'log10(x)', 'x,y', '.5x', '2,', 'x^,5'])('ante la duda, como está escrito: %s', (entra) => {
+    expect(expresionALatex(entra)).toBeNull()
   })
 
   it('lo que no entiende queda como estaba escrito', () => {

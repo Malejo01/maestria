@@ -127,8 +127,11 @@ function trozoALatex(s: string): string | null {
         if (adentro === null) return null
         salida += palabra === 'sqrt' ? `\\sqrt{${adentro}}` : `\\left|${adentro}\\right|`
         i = fin + 1
-      } else if (FUNCIONES_DE_LATEX.has(palabra)) salida += `\\${palabra} `
-      else if (palabra === 'pi') salida += '\\pi '
+      } else if (FUNCIONES_DE_LATEX.has(palabra)) {
+        // Sin su paréntesis (`sin x`, `log10(x)`) no se sabe a qué se aplica.
+        if (s[i] !== '(') return null
+        salida += `\\${palabra} `
+      } else if (palabra === 'pi') salida += '\\pi '
       else if (palabra === 'x' || palabra === 'e') salida += palabra
       else return null
       continue
@@ -146,7 +149,16 @@ function trozoALatex(s: string): string | null {
         if (s[fin] === '^') fin++
         if (s[fin] === '-') fin++
         if (s[fin] === '(') fin = cierreDe(s, fin) + 1
-        else fin += /^(\d+(?:\.\d+)?|[a-z]+)/.exec(s.slice(fin))?.[0].length ?? 0
+        else {
+          const pieza = /^(\d+(?:[.,]\d+)?|[a-z]+)/.exec(s.slice(fin))?.[0] ?? ''
+          fin += pieza.length
+          // Una función en el exponente va con su paréntesis: si no, quedaban separados.
+          if (FUNCIONES_DE_LATEX.has(pieza) || pieza === 'sqrt' || pieza === 'abs') {
+            const cierre = s[fin] === '(' ? cierreDe(s, fin) : -1
+            if (cierre < 0) return null
+            fin = cierre + 1
+          }
+        }
         if (fin <= i + 1) return null
       } while (s[fin] === '^')
       let exponente = s.slice(i + 1, fin)
@@ -159,7 +171,12 @@ function trozoALatex(s: string): string | null {
       // Entre un número y una letra o un paréntesis no se escribe el punto: 2x.
       if (!(/\d/.test(s[i - 1] ?? '') && /[a-z(]/.test(s[i + 1] ?? ''))) salida += ' \\cdot '
       i++
-    } else if (/[0-9.,+\-/=]/.test(c)) {
+    } else if (/\d/.test(c)) {
+      // El decimal va entero, y la coma entre llaves para que KaTeX no la separe como puntuación.
+      const numero = /^\d+(?:[.,]\d+)?/.exec(s.slice(i))![0]
+      salida += numero.replace(',', '{,}')
+      i += numero.length
+    } else if (/[+\-/=]/.test(c)) {
       salida += c
       i++
     } else return null
