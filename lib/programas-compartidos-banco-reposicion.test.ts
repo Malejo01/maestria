@@ -110,19 +110,20 @@ describe('decidirReposicion: orden y topes', () => {
   it('el estimado sale de estimarCostoDelBanco con el p90', () => {
     const r = decidir([tema('a', [11])])
     expect(r.estimadoUsd).toBeCloseTo(estimarCostoDelBanco({ temas: 1, porTema: 10, costos: COSTOS }).p90Usd, 10)
-    expect(r.estimadoUsd).toBeCloseTo(0.1, 10)
+    // 10 preguntas con 28 % de descarte son 14 generadas: 2 tandas de 10, × 1,5 de reintentos = 3 generaciones de 0,05.
+    expect(r.estimadoUsd).toBeCloseTo(0.15, 10)
   })
 
   it('el tope de USD por corrida prioriza y dice qué quedó afuera', () => {
-    const r = decidir(temas, { topes: { ...HOLGADOS, usdPorCorrida: 0.2 } })
+    const r = decidir(temas, { topes: { ...HOLGADOS, usdPorCorrida: 0.3 } })
     expect(r.pedidos.map((d) => d.temaClave)).toEqual(['muchas', 'media'])
     expect(r.afuera.map((d) => `${d.temaClave}:${d.motivo}`)).toEqual(['pocas:tope-usd-corrida'])
     expect(r.afuera[0]).toMatchObject({ pedir: 0, estimadoUsd: 0 })
-    expect(r.estimadoUsd).toBeCloseTo(0.2, 10)
+    expect(r.estimadoUsd).toBeCloseTo(0.3, 10)
   })
 
   it('el tope de USD del día descuenta lo ya gastado', () => {
-    const r = decidir(temas, { topes: { ...HOLGADOS, usdPorDia: 0.5 }, gastadoHoyUsd: 0.4 })
+    const r = decidir(temas, { topes: { ...HOLGADOS, usdPorDia: 0.5 }, gastadoHoyUsd: 0.3 })
     expect(r.pedidos.map((d) => d.temaClave)).toEqual(['muchas'])
     expect(r.afuera.map((d) => d.motivo)).toEqual(['tope-usd-dia', 'tope-usd-dia'])
   })
