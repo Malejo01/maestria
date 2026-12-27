@@ -34,6 +34,12 @@ describe('BB1 · leer el examen con la lectura de archivos del temario', () => {
     expect(await leerExamen({ buffer: Buffer.from('x'), mimeType: MIME_DOCX, temas: [], llamar })).toEqual({ ok: false, motivo: 'ilegible' })
     expect(llamar).not.toHaveBeenCalled()
   })
+  it('L26 · un Word vacío ya es ilegible al leerlo, antes del cupo', async () => {
+    extraerTexto.mockResolvedValue({ texto: '\n ', paginas: 0 })
+    expect(await textoDelExamen(Buffer.from('x'), MIME_DOCX)).toEqual({ ok: false, motivo: 'ilegible' })
+    extraerTexto.mockResolvedValue({ texto: 'Pregunta 1', paginas: 0 })
+    expect(await textoDelExamen(Buffer.from('x'), MIME_DOCX)).toMatchObject({ ok: true, texto: 'Pregunta 1' })
+  })
   it('una salida que no cumple el esquema, o un corte de tiempo, no rompen', async () => {
     expect(await leerExamen({ buffer: Buffer.from('p'), mimeType: 'image/png', temas: [], llamar: async () => ({ objeto: { nada: 1 } }) })).toEqual({ ok: false, motivo: 'sin_respuesta' })
     const tiempo = Object.assign(new Error('t'), { name: 'TimeoutError' })

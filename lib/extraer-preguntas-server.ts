@@ -56,7 +56,11 @@ export type TextoDelExamen =
 export async function textoDelExamen(buffer: Buffer, mimeType: string): Promise<TextoDelExamen> {
   if (esImagen(mimeType)) return { ok: true, texto: '', paginas: 0 }
   try {
-    return { ok: true, ...(await extraerTextoDePrograma(buffer, mimeType, { conTopes: true })) }
+    const leido = await extraerTextoDePrograma(buffer, mimeType, { conTopes: true })
+    // L26 · Un Word que abre pero viene vacío se corta acá, antes del cupo (como parse-program): el modelo no lo puede leer.
+    const como = comoLeerPrograma({ mimeType, texto: leido.texto, paginas: leido.paginas })
+    if ((como === 'texto' && !leido.texto.trim()) || (como === 'archivo' && !elModeloLoLee(mimeType))) return { ok: false, motivo: 'ilegible' }
+    return { ok: true, ...leido }
   } catch (error) {
     const mensaje = mensajeDePdfGrande(error, EXAMEN_VIEJO.seguirConMenos)
     if (mensaje) {
