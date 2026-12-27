@@ -2887,6 +2887,10 @@ export const MIS_TAREAS_ALUMNO = {
   /** EQC2.2 · Se tocó antes de que la página respondiera (celular lento). */
   toqueRecibido: 'Ya lo tenemos. Se abre apenas termine de cargar la página.',
   titulo: 'Mis tareas',
+  /** EQD3.3 · Las tareas cerradas, plegadas cuando son muchas, y lo que hay adentro para ver. */
+  verCerradas: (n: number) => (n === 1 ? 'Ver la cerrada' : `Ver las ${n} cerradas`),
+  cerradasConResultado: 'Adentro podés ver cómo te fue.',
+  cerradasConCorreccion: (n: number) => (n === 1 ? '1 con una corrección nueva' : `${n} con correcciones nuevas`),
   /** EQD3.1 · La tarea lleva más de 6 segundos abriéndose. */
   abriendoLento: 'Abriendo tu tarea… con poca señal puede tardar.',
   /** EQD3.1 · Lo mismo, cuando lo que falta es volver a entrar. */
