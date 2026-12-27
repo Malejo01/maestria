@@ -595,26 +595,32 @@ export interface ProgramaDelLote {
 export type EstadoDelLote = 'terminado' | 'cortado' | 'fallido'
 
 /**
- * COM2i · Por qué se descartó lo descartado. La suma de los seis es exactamente `descartadas`; lo que no se puede
+ * COM2i · Por qué se descartó lo descartado. La suma de los casilleros es exactamente `descartadas`; lo que no se puede
  * atribuir va a `otros` (nunca se inventa un motivo).
  */
 export interface DesgloseDeDescartes {
-  /** La clave no pasó el verificador (ni la rehecha), o no llegó a verificarse. */
+  /** La clave no pasó el verificador (ni la rehecha). */
   verificador: number
+  /** L13.3: el verificador no llegó a responder a tiempo. */
+  vencido: number
   /** Repetida contra lo ya visto, re-vestida (misma firma numérica) o misma plantilla. */
   dedup: number
   /** BW0: la consigna pide algo que no está (subrayado, imagen, texto ausente). */
   bw0: number
   tipoNoPedido: number
+  /** L13.3: no cumple las reglas del banco (`motivoDeNoAptaParaElBanco`, o la explicación nombra una letra). */
+  reglas: number
   /** No entró al banco por repetida (misma huella) o parecida (misma firma numérica) contra lo que ya había. */
   yaEnElBanco: number
+  /** L13.3: llegó con el cupo lleno, o quedó de reserva y no hizo falta. */
+  sobrante: number
   otros: number
 }
 
-export const MOTIVOS_DEL_DESGLOSE = ['verificador', 'dedup', 'bw0', 'tipoNoPedido', 'yaEnElBanco', 'otros'] as const
+export const MOTIVOS_DEL_DESGLOSE = ['verificador', 'vencido', 'dedup', 'bw0', 'tipoNoPedido', 'reglas', 'yaEnElBanco', 'sobrante', 'otros'] as const
 
 export function desgloseVacio(): DesgloseDeDescartes {
-  return { verificador: 0, dedup: 0, bw0: 0, tipoNoPedido: 0, yaEnElBanco: 0, otros: 0 }
+  return { verificador: 0, vencido: 0, dedup: 0, bw0: 0, tipoNoPedido: 0, reglas: 0, yaEnElBanco: 0, sobrante: 0, otros: 0 }
 }
 
 export function sumarDesgloses(a: DesgloseDeDescartes, b: DesgloseDeDescartes): DesgloseDeDescartes {
@@ -630,7 +636,10 @@ export function totalDelDesglose(d: DesgloseDeDescartes): number {
 /** A qué casillero va un motivo de descarte del generador (`MotivoDeDescarte`). Lo desconocido va a `otros`. */
 export function casilleroDelMotivo(motivo: string): keyof DesgloseDeDescartes {
   if (motivo === 'clave_dudosa') return 'verificador'
-  if (motivo === 'repetida' || motivo === 'plantilla_repetida') return 'dedup'
+  if (motivo === 'vencida') return 'vencido'
+  if (motivo === 'repetida' || motivo === 'plantilla_repetida' || motivo === 'parecida-a-previa') return 'dedup'
+  if (motivo.startsWith('no-apta:')) return 'reglas'
+  if (motivo === 'sobrante') return 'sobrante'
   if (motivo === 'consigna-sin-formato') return 'bw0'
   if (motivo === 'tipo-no-pedido') return 'tipoNoPedido'
   return 'otros'
@@ -638,7 +647,7 @@ export function casilleroDelMotivo(motivo: string): keyof DesgloseDeDescartes {
 
 /** «4 descartadas (verificador 2, dedup 1, BW0 1)»: solo los motivos con algo. */
 export function textoDelDesglose(d: DesgloseDeDescartes): string {
-  const nombres: Record<keyof DesgloseDeDescartes, string> = { verificador: 'verificador', dedup: 'dedup', bw0: 'BW0', tipoNoPedido: 'tipo no pedido', yaEnElBanco: 'ya en el banco', otros: 'otros' }
+  const nombres: Record<keyof DesgloseDeDescartes, string> = { verificador: 'verificador', vencido: 'vencidas', dedup: 'dedup', bw0: 'BW0', tipoNoPedido: 'tipo no pedido', reglas: 'reglas', yaEnElBanco: 'ya en el banco', sobrante: 'sobrantes', otros: 'otros' }
   const partes = MOTIVOS_DEL_DESGLOSE.filter((k) => d[k] > 0).map((k) => `${nombres[k]} ${d[k]}`)
   const total = totalDelDesglose(d)
   return partes.length ? `${total} descartadas (${partes.join(', ')})` : `${total} descartadas`
@@ -651,6 +660,8 @@ export interface ResultadoDelScript {
   descartadas: number
   /** COM2i: `descartadas` por motivo (la suma da `descartadas`). */
   desglose: DesgloseDeDescartes
+  /** L13.3: de las descartadas, las que ya se habían pagado: verificador + vencidas + sobrantes + las que no entraron al banco. */
+  despuesDeVerificar: number
   estimacion: EstimacionDelBanco
 }
 
@@ -722,6 +733,7 @@ export async function armarLote(
   let nuevas = 0
   let descartadas = 0
   let desglose = desgloseVacio()
+  let despuesDeVerificar = 0
   try {
     // Dentro del try: si abrir el lote falla (409 por el índice único), igual se sueltan los manejadores de señal.
     id = await d.abrirLote({ programaId: programa.id, unidadClave, pedidoPor: usuario, estimadoUsd: estimacion.p90Usd, topeUsd: maxUsd })
@@ -750,7 +762,11 @@ export async function armarLote(
       const delTema = r.desglose ? { ...r.desglose } : { ...desgloseVacio(), otros: r.descartadas }
       const repetidasEnBanco = Math.min(sinEntrar, (sumado?.repetidas ?? 0) + (sumado?.parecidas ?? 0))
       delTema.yaEnElBanco += repetidasEnBanco
-      delTema.otros += sinEntrar - repetidasEnBanco
+      // L13.3: lo que `sumarAlBanco` dio por no apta va a `reglas`.
+      const noAptas = Math.min(sinEntrar - repetidasEnBanco, Object.values(sumado?.noAptas ?? {}).reduce((t, n) => t + (n ?? 0), 0))
+      delTema.reglas += noAptas
+      delTema.otros += sinEntrar - repetidasEnBanco - noAptas
+      despuesDeVerificar += (r.desglose ? r.desglose.verificador + r.desglose.vencido + r.desglose.sobrante : 0) + sinEntrar
       // Si el generador informó un desglose que no suma lo suyo, la diferencia es `otros`: la suma siempre da el total.
       delTema.otros += Math.max(0, r.descartadas - (r.desglose ? totalDelDesglose(r.desglose) : r.descartadas))
       const totalDelTema = r.descartadas + sinEntrar
@@ -761,7 +777,7 @@ export async function armarLote(
     await Promise.all(anotaciones)
     const estado: EstadoDelLote = controlador.signal.aborted ? 'cortado' : 'terminado'
     await d.cerrarLote(id, { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas })
-    return { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas, desglose, estimacion }
+    return { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas, desglose, despuesDeVerificar, estimacion }
   } catch (error) {
     await Promise.allSettled(anotaciones)
     if (id !== null) await d.cerrarLote(id, { estado: 'fallido', gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas }).catch(() => {})
@@ -770,6 +786,27 @@ export async function armarLote(
     if (temporizador) clearTimeout(temporizador)
     soltar()
   }
+}
+
+/** La explicación señala una opción por su letra: en opción múltiple las opciones se barajan y la letra queda mal. */
+const LETRA_DE_OPCION = [
+  // «la opción C», «la respuesta correcta es la B», «la alternativa (d)»
+  /(?:[Oo]pci[oó]n(?:es)?|[Aa]lternativas?|[Ii]ncisos?|[Ll]etra|[Rr]espuesta)(?:\s+correcta)?(?:\s+es)?\s*:?\s*(?:la\s+)?[«"'*(]*(?:[A-D](?![\p{L}\p{N}_-])(?!\s*[=∪∩+*/·^])|[a-d]\))/u,
+  // «(A)» suelta (no «P(A)»)
+  /(?:^|\s)\([A-D]\)/u,
+  // «La B es la correcta»
+  /(?:^|\s)[Ll]a\s+[A-D]\s+es\s+(?:la\s+)?(?:in)?correcta/u,
+]
+
+export function nombraUnaLetra(explicacion: unknown): boolean {
+  return typeof explicacion === 'string' && LETRA_DE_OPCION.some((patron) => patron.test(explicacion))
+}
+
+/** L13.3 · Lo que el banco descarta antes de pagar el verificador. */
+function noAptaAntesDeVerificar(pregunta: Record<string, unknown>): string | null {
+  const motivo = motivoDeNoAptaParaElBanco(pregunta)
+  if (motivo) return motivo
+  return pregunta.type === 'multiple_choice' && nombraUnaLetra(pregunta.explanation) ? 'letra-en-explicacion' : null
 }
 
 /**
@@ -811,6 +848,9 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
       },
       {
         signal: ctx.señal,
+        // L13.3: lo que el banco no va a aceptar no se paga; la docente no pasa por acá.
+        descartarAntesDeVerificar: noAptaAntesDeVerificar,
+        firmasDeLasPrevias: true,
         verificador: {
           soloVerificadas: true,
           alUso: ({ ok, usage }) => {
@@ -833,7 +873,7 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
             const verificacion = esVerificable(q as { type?: string }) ? (estado === 'ok' ? 'ok' : null) : 'no_aplica'
             if (!verificacion) {
               descartadas++
-              desglose.verificador++
+              desglose[estado === 'sin_verificar' ? 'vencido' : 'verificador']++
               return
             }
             preguntas.push({ unidadNombre: tema.unidadNombre, temaNombre: tema.temaNombre, pregunta: q, verificacion, modelo: ctx.modeloDeGeneracion })

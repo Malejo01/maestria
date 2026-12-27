@@ -141,6 +141,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ clave: 
     const deps = depsDelLoteDeLaRuta({
       modeloPara: (uso) => ({ proveedor: modeloPara(uso).proveedor, id: idModeloPara(uso) }),
       generarTema: generarTemaConIA,
+      // L13.3: el avance por tema, con su desglose, en el log del servidor.
+      log: (mensaje) => console.log(`[banco] ${mensaje}`),
     })
     // Un lote que quedó «corriendo» por un corte (más de 15 minutos) no puede dejar el programa en 409 para siempre.
     await rescatarLotesColgados(programa.id)
@@ -148,7 +150,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ clave: 
 
     // Lo que falta, para que el botón diga cuánto: contra lo que hay ahora.
     const faltan = await contarFaltantes()
-    return NextResponse.json({ estado: r.estado, gastadoUsd: r.gastadoUsd, preguntasNuevas: r.preguntasNuevas, descartadas: r.descartadas, faltan })
+    return NextResponse.json({ estado: r.estado, gastadoUsd: r.gastadoUsd, preguntasNuevas: r.preguntasNuevas, descartadas: r.descartadas, desglose: r.desglose, despuesDeVerificar: r.despuesDeVerificar, faltan })
   } catch (error) {
     if (error instanceof LoteCorriendoError) return NextResponse.json({ error: T.errores.yaCorriendo, codigo: 'lote_corriendo' }, { status: 409 })
     captureRouteFailure(error, { endpoint: '/api/admin/programas/[clave]/banco', operation: 'POST' })

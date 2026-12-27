@@ -11,6 +11,7 @@ import {
   casilleroDelMotivo,
   desgloseVacio,
   generarTemaConIA,
+  nombraUnaLetra,
   seleccionarTemas,
   textoDelDesglose,
   totalDelDesglose,
@@ -60,7 +61,7 @@ describe('COM2i: el desglose de descartes', () => {
     })
     const r = await generarTemaConIA({ programa: PROGRAMA, tema: temas[0], cantidad: 5, previas: [], ctx })
     expect(r.preguntas).toHaveLength(1)
-    expect(r.desglose).toEqual({ verificador: 4, dedup: 2, bw0: 1, tipoNoPedido: 1, yaEnElBanco: 0, otros: 1 })
+    expect(r.desglose).toEqual({ ...desgloseVacio(), verificador: 4, dedup: 2, bw0: 1, tipoNoPedido: 1, otros: 1 })
     expect(totalDelDesglose(r.desglose!)).toBe(r.descartadas)
     expect(r.descartadas).toBe(9)
   })
@@ -95,7 +96,7 @@ describe('COM2i: armarLote suma el desglose', () => {
     )
     const r = await armarLote(entrada, d)
     expect(r.descartadas).toBe(6)
-    expect(r.desglose).toEqual({ verificador: 2, dedup: 1, bw0: 0, tipoNoPedido: 0, yaEnElBanco: 3, otros: 0 })
+    expect(r.desglose).toEqual({ ...desgloseVacio(), verificador: 2, dedup: 1, yaEnElBanco: 3 })
     expect(totalDelDesglose(r.desglose)).toBe(r.descartadas)
     expect(d.cierre.descartadas).toBe(6)
     expect(logs.join('\n')).toContain('2 nuevas, 6 descartadas (verificador 2, dedup 1, ya en el banco 3)')
@@ -108,7 +109,7 @@ describe('COM2i: armarLote suma el desglose', () => {
     )
     const r = await armarLote(entrada, d)
     expect(r.descartadas).toBe(8)
-    expect(r.desglose).toEqual({ verificador: 0, dedup: 0, bw0: 0, tipoNoPedido: 0, yaEnElBanco: 1, otros: 7 })
+    expect(r.desglose).toEqual({ ...desgloseVacio(), yaEnElBanco: 1, reglas: 2, otros: 5 })
     expect(totalDelDesglose(r.desglose)).toBe(8)
   })
 
@@ -120,5 +121,85 @@ describe('COM2i: armarLote suma el desglose', () => {
     const r = await armarLote(entrada, d)
     expect(r.desglose).toEqual({ ...desgloseVacio(), bw0: 1, otros: 3 })
     expect(totalDelDesglose(r.desglose)).toBe(r.descartadas)
+  })
+})
+
+describe('L13.3-b: reglas, vencidas y sobrantes', () => {
+  it('cada motivo nuevo tiene su casillero', () => {
+    expect(casilleroDelMotivo('no-apta:clave')).toBe('reglas')
+    expect(casilleroDelMotivo('no-apta:letra-en-explicacion')).toBe('reglas')
+    expect(casilleroDelMotivo('parecida-a-previa')).toBe('dedup')
+    expect(casilleroDelMotivo('vencida')).toBe('vencido')
+    expect(casilleroDelMotivo('sobrante')).toBe('sobrante')
+    expect(textoDelDesglose({ ...desgloseVacio(), reglas: 1, vencido: 2, sobrante: 1 })).toBe('4 descartadas (vencidas 2, reglas 1, sobrantes 1)')
+  })
+
+  it('nombraUnaLetra: solo cuando la explicación señala una opción por su letra', () => {
+    for (const texto of [
+      'La respuesta correcta es la B.',
+      'Por eso la opción C es la que vale.',
+      'Las opciones A y D confunden área con perímetro.',
+      'La alternativa (D) no cumple.',
+      'Se descarta (A) porque es negativa.',
+      'La B es la correcta.',
+      'La respuesta es b).',
+    ]) expect(nombraUnaLetra(texto), texto).toBe(true)
+    for (const texto of [
+      'A medida que crece x, crece f(x).',
+      'La probabilidad P(A) es 0,5.',
+      'El conjunto A está contenido en B.',
+      'La respuesta es a la vez única y positiva.',
+      'La respuesta correcta es A ∪ B.',
+      'La vitamina C es hidrosoluble.',
+      'La opción correcta es Cuatro.',
+      '',
+    ]) expect(nombraUnaLetra(texto), texto).toBe(false)
+  })
+
+  it('generarTemaConIA pasa las dos opciones: no apta por las reglas del banco o por nombrar una letra', async () => {
+    let opciones: Record<string, unknown> = {}
+    generateQuizMock.mockImplementation(async (_i, _u, _o, extra) => void (opciones = extra))
+    await generarTemaConIA({ programa: PROGRAMA, tema: temas[0], cantidad: 1, previas: [], ctx })
+    expect(opciones.firmasDeLasPrevias).toBe(true)
+    const apta = opciones.descartarAntesDeVerificar as (p: Record<string, unknown>) => string | null
+    const q = { type: 'multiple_choice', question: '¿Qué opción nombra a la segunda letra griega?', options: ['Alfa', 'Beta', 'Gama', 'Rota'], correctAnswer: 1, explanation: 'Porque sí.' }
+    expect(apta(q)).toBeNull()
+    expect(apta({ ...q, explanation: 'La respuesta correcta es la B.' })).toBe('letra-en-explicacion')
+    expect(apta({ ...q, question: '' })).toBe('forma')
+  })
+
+  it('una sin veredicto a tiempo es «vencido», no «verificador»', async () => {
+    generateQuizMock.mockImplementation(async (_i, _u, observar, extra) => {
+      observar.descarte({}, 'vencida')
+      observar.descarte({}, 'sobrante')
+      extra.verificador.alVeredicto({ pregunta: mc(1), estado: 'sin_verificar', rehecha: false })
+      extra.enVivo.alPregunta({ id: '1', indice: 0, pregunta: mc(1) })
+    })
+    const r = await generarTemaConIA({ programa: PROGRAMA, tema: temas[0], cantidad: 5, previas: [], ctx })
+    expect(r.desglose).toEqual({ ...desgloseVacio(), vencido: 2, sobrante: 1 })
+    expect(r.descartadas).toBe(3)
+  })
+
+  it('armarLote: el desglose suma `descartadas`, y `despuesDeVerificar` es verificador + vencido + sobrante + las que no entraron', async () => {
+    const d: DepsDelLote = {
+      modeloPara: () => ({ proveedor: 'anthropic', id: 'claude' }),
+      stockDeTema: async () => ({ activas: 0, previas: [] }),
+      abrirLote: async () => 1,
+      cerrarLote: async () => {},
+      sumar: async () => ({ nuevas: 1, repetidas: 1, parecidas: 0, noAptas: { clave: 1 } }),
+      generarTema: async () => ({
+        preguntas: [1, 2, 3, 4].map((i) => ({ unidadNombre: 'Límites', temaNombre: 'Tema A', pregunta: mc(i), verificacion: 'ok' as const, modelo: 'g' })),
+        descartadas: 10,
+        desglose: { ...desgloseVacio(), verificador: 2, vencido: 1, sobrante: 3, reglas: 2, dedup: 2 },
+      }),
+      precio: () => 0,
+      anotarUso: async () => {},
+      log: () => {},
+    }
+    const r = await armarLote({ programa: PROGRAMA, temas, unidad: 1, maxUsd: 5, usuario: 'x', estimacion: estimarCostoDelBanco({ temas: 1, porTema: 15, costos: COSTOS }) }, d)
+    expect(r.descartadas).toBe(13)
+    expect(totalDelDesglose(r.desglose)).toBe(13)
+    expect(r.desglose).toEqual({ ...desgloseVacio(), verificador: 2, vencido: 1, sobrante: 3, reglas: 3, dedup: 2, yaEnElBanco: 1, otros: 1 })
+    expect(r.despuesDeVerificar).toBe(2 + 1 + 3 + 3)
   })
 })

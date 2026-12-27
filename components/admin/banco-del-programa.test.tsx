@@ -168,6 +168,17 @@ describe('BancoDelPrograma: armar', () => {
     expect(fetchEspiado).toHaveBeenCalledTimes(1)
   })
 
+  it('L13.3 · después de armar dice qué se descartó, en una línea que corta palabras', async () => {
+    const desglose = { verificador: 2, vencido: 0, dedup: 1, reglas: 3, sobrante: 0 }
+    fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ estado: 'terminado', preguntasNuevas: 9, gastadoUsd: 0.5, faltan: 0, descartadas: 6, desglose, despuesDeVerificar: 2 }), { status: 200 }))
+    render(<BancoDelPrograma {...base} />)
+    abrir()
+    fireEvent.click(screen.getByRole('button', { name: T.dialogo.confirmar }))
+    const linea = await screen.findByText(`6 descartadas: ${T.resultado.motivos.verificador} 2, ${T.resultado.motivos.dedup} 1, ${T.resultado.motivos.reglas} 3 (después de verificar: 2).`)
+    expect(linea.className).toContain('break-words')
+    expect(screen.getByRole('status').contains(linea)).toBe(true)
+  })
+
   it('un lote cortado dice cuánto falta', async () => {
     fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ estado: 'cortado', preguntasNuevas: 9, gastadoUsd: 0.5, faltan: 6 }), { status: 200 }))
     render(<BancoDelPrograma {...base} />)
