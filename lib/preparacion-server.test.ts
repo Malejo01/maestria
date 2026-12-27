@@ -140,6 +140,15 @@ describe('EQD5.1 (2) · el alta no duplica', () => {
     expect(llamadas.some((l) => l.includes('pg_advisory_xact_lock'))).toBe(true)
   })
 
+  it('dentro del candado compara como JS: sin tildes, mayúsculas ni orden de las palabras', async () => {
+    Object.assign(sqlMock, { transaction: vi.fn(async () => [[], [{ id: 8 }]]) })
+    await insertarInvitacion(5, 'Juan Pérez', '', null, [])
+    const insercion = llamadas.find((l) => l.includes('WHERE NOT EXISTS'))!
+    expect(insercion).toContain('normalize(lower(nombre), NFD)')
+    expect(insercion).toContain('ORDER BY palabra')
+    expect(insercion).not.toContain('lower(btrim(nombre))')
+  })
+
   it('si otra llegó antes, null', async () => {
     Object.assign(sqlMock, { transaction: vi.fn(async () => [[], []]) })
     expect(await insertarInvitacion(5, 'Juan Prueba', '', null, [])).toBeNull()

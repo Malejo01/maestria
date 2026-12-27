@@ -10,4 +10,6 @@ export const OPCIONES_KATEX = {
   throwOnError: false,
   strict: false,
   trust: false,
+  // EQD5.2 · Tope, en em, de las medidas que escribe quien arma la fórmula (`\rule`, `\kern`): no tapan la pantalla.
+  maxSize: 20,
 } as const

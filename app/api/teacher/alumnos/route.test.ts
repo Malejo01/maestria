@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   leerMateriasDelDocente: vi.fn(),
   leerMisAlumnos: vi.fn(),
   crearMateriaPendiente: vi.fn(),
+  materiaPendienteIgual: vi.fn(),
   insertarInvitacion: vi.fn(),
   tieneLa051: vi.fn(),
   mismoNombreEnElCurso: vi.fn(),
@@ -21,7 +22,7 @@ vi.mock('@/lib/alumnos-docente-server', () => ({
   leerMateriasDelDocente: m.leerMateriasDelDocente,
   leerMisAlumnos: m.leerMisAlumnos,
 }))
-vi.mock('@/lib/materia-pendiente-server', () => ({ crearMateriaPendiente: m.crearMateriaPendiente }))
+vi.mock('@/lib/materia-pendiente-server', () => ({ crearMateriaPendiente: m.crearMateriaPendiente, materiaPendienteIgual: m.materiaPendienteIgual }))
 vi.mock('@/lib/preparacion-server', () => ({ insertarInvitacion: m.insertarInvitacion, tieneLa051: m.tieneLa051, mismoNombreEnElCurso: m.mismoNombreEnElCurso }))
 vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.asegurarGrupoDe, gruposAbiertosDe: m.gruposAbiertosDe }))
 vi.mock('@/lib/modalidad-server', () => ({ leerModalidad: m.leerModalidad }))
@@ -50,6 +51,7 @@ beforeEach(() => {
   m.mismoNombreEnElCurso.mockResolvedValue({ invitaciones: [], esMiembro: false })
   m.leerMateriasDelDocente.mockResolvedValue(MATERIAS)
   m.gruposAbiertosDe.mockResolvedValue([])
+  m.materiaPendienteIgual.mockResolvedValue(null)
   m.leerModalidad.mockResolvedValue('curso')
   m.bloqueoParaSumarAlumno.mockImplementation(async () => {
     m.orden.push('cupo')
@@ -247,11 +249,48 @@ describe('EQD5.1 (2) · reintentar no duplica', () => {
     expect(m.orden).toEqual([])
   })
 
-  it('con `igual`, el homónimo se suma, sabiendo cuáles ya había', async () => {
+  it('con `igual`, el homónimo se suma, sabiendo cuáles vio ella', async () => {
     m.gruposAbiertosDe.mockResolvedValue([{ id: 5, nombre: 'Mate', codigo: 'ABC123' }])
     m.mismoNombreEnElCurso.mockResolvedValue(yaHay)
-    expect((await pedir({ ...existente, igual: true })).status).toBe(200)
+    expect((await pedir({ ...existente, igual: true, conocidas: [41, 9999] })).status).toBe(200)
     expect(m.insertarInvitacion).toHaveBeenCalledWith(5, 'Juan Prueba', '', expect.anything(), [41])
+  })
+
+  it('el 409 dice cuáles hay, para que «Es otro» los mande', async () => {
+    m.gruposAbiertosDe.mockResolvedValue([{ id: 5, nombre: 'Mate', codigo: 'ABC123' }])
+    m.mismoNombreEnElCurso.mockResolvedValue(yaHay)
+    expect(await (await pedir(existente)).json()).toMatchObject({ vistos: [41] })
+  })
+
+  it('«Es otro» tocado de nuevo tras perderse la respuesta: el que ya se creó no estaba entre los vistos, se pregunta', async () => {
+    m.gruposAbiertosDe.mockResolvedValue([{ id: 5, nombre: 'Mate', codigo: 'ABC123' }])
+    m.mismoNombreEnElCurso.mockResolvedValue({ invitaciones: [41, 99], esMiembro: false })
+    const res = await pedir({ ...existente, igual: true, conocidas: [41] })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ vistos: [41, 99] })
+    expect(m.insertarInvitacion).not.toHaveBeenCalled()
+    // Antes del cupo: ese alumno de más pudo ocupar el último lugar.
+    expect(m.orden).toEqual([])
+  })
+
+  it('materia nueva que ya se había creado: se pregunta antes del cupo', async () => {
+    m.materiaPendienteIgual.mockResolvedValue(77)
+    m.gruposAbiertosDe.mockResolvedValue([{ id: 5, nombre: 'Física', codigo: 'ABC123' }])
+    m.mismoNombreEnElCurso.mockResolvedValue(yaHay)
+    const res = await pedir(nueva)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ materiaNueva: true, materiaId: 77, grupo: { id: 5 } })
+    expect(m.materiaPendienteIgual).toHaveBeenCalledWith('docente', expect.objectContaining({ nombre: 'Física', nivel: 'Secundario' }))
+    expect(m.orden).toEqual([])
+  })
+
+  it('particular con varios cursos y sin elegir: se mira el de siempre (el primero) antes del cupo', async () => {
+    m.leerModalidad.mockResolvedValue('particular')
+    m.gruposAbiertosDe.mockResolvedValue([{ id: 5, nombre: 'A', codigo: 'ABC123' }, { id: 6, nombre: 'B', codigo: 'DEF456' }])
+    m.mismoNombreEnElCurso.mockResolvedValue(yaHay)
+    expect((await pedir(existente)).status).toBe(409)
+    expect(m.mismoNombreEnElCurso).toHaveBeenCalledWith('docente', 5, 'Juan Prueba')
+    expect(m.orden).toEqual([])
   })
 
   it('con la materia nueva (que se reutiliza al reintentar) se mira su curso antes de insertar', async () => {

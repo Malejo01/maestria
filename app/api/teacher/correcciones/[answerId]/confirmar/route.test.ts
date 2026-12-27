@@ -79,6 +79,19 @@ describe('POST /api/teacher/correcciones/[answerId]/confirmar (LS266)', () => {
   })
 })
 
+describe('EQD5.1 · dos confirmaciones a la vez', () => {
+  it('la que llegó segunda no pisa: contesta que ya estaba corregida, con lo que quedó', async () => {
+    m.yaConfirmada = { correccion: { nota: 4, devolucion: 'La otra', criterios: [] }, nota: 4 }
+    const res = await confirmar({ nota: 8, devolucion: 'Bien', criterios: [] })
+    expect(await res.json()).toMatchObject({ ok: false, yaCorregida: true, correccion: { devolucion: 'La otra' }, nota: 4 })
+  })
+  it('la que ganó contesta como siempre', async () => {
+    m.yaConfirmada = { correccion: { criterios: [], nota: 8, devolucion: 'Bien' }, nota: 8.6 }
+    const res = await confirmar({ nota: 8, devolucion: 'Bien', criterios: [] })
+    expect(await res.json()).toMatchObject({ ok: true, nota: 8.6 })
+  })
+})
+
 describe('LS413 · las devoluciones tienen tope y se avisa', () => {
   it('una devolución general o de un criterio de más de 600 caracteres: 400 con el tope y no confirma', async () => {
     for (const cuerpo of [

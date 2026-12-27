@@ -1,10 +1,11 @@
 'use client'
 
+import { esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import Link from 'next/link'
-import { MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
+import { SESION_VENCIDA, MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, esResultadoBajo, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
@@ -40,7 +41,7 @@ import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { viewerIdConocido } from '@/lib/viewer-cliente'
-import { CODIGO_TAREA_CAMBIADA, claveDePendiente, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
+import { yaCerro, CODIGO_TAREA_CAMBIADA, claveDePendiente, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
 import { marcarEntrega, olvidarEntrega } from '@/lib/dos-pestanas'
 import { EstadoDelGuardado } from './estado-del-guardado'
@@ -213,7 +214,7 @@ export function ResultsScreen() {
         explanation: a.explanation || '',
         topicName: a.topicName || ''
       }))
-    }, { titulo: config.quizTitle, cierra: Boolean(config.dueAt) })
+    }, { titulo: config.quizTitle, cierra: Boolean(config.dueAt), ...(config.dueAt ? { cierraEl: config.dueAt } : {}) })
 
     // El borrador ya no hace falta: el trabajo quedó en el pendiente, que se
     // reintenta solo. Borrarlo evita que al volver a abrir la tarea se ofrezca
@@ -387,6 +388,10 @@ export function ResultsScreen() {
       const cutoff = await aiCutoffMessage(response)
       if (cutoff) {
         setSelectedModalExplanation(cutoff)
+        return
+      }
+      if (await esRespuestaDeSesionVencida(response)) {
+        setSelectedModalExplanation(SESION_VENCIDA.titulo)
         return
       }
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -631,6 +636,7 @@ export function ResultsScreen() {
     const sinSesion = estadoDeGuardado?.tipo === 'sesion-vencida'
     const conCierre = tarea && Boolean(config?.dueAt)
     const enElEquipo = Boolean(viewerId && almacenDelNavegador()?.getItem(claveDePendiente(viewerId, clientAttemptId)))
+    if (sinSesion && tarea && yaCerro(config?.dueAt)) return { title: esDeInvitado ? PR.sinMandar.invitado.titulo(tarea) : PR.sinMandar.tarea.titulo, subtitle: SESION_VENCIDA.tareaCerrada(1) }
     if (sinSesion && esDeInvitado) return { title: PR.sinMandar.invitado.titulo(tarea), subtitle: enElEquipo ? PR.sinMandar.invitado.detalle(tarea, conCierre) : PR.sinMandar.soloAbiertaSinSesion }
     const t = tarea ? PR.sinMandar.tarea : PR.sinMandar.practica
     if (!enElEquipo) return { title: t.titulo, subtitle: sinSesion ? PR.sinMandar.soloAbiertaSinSesion : PR.sinMandar.soloAbierta }
@@ -640,6 +646,8 @@ export function ResultsScreen() {
     return { title: t.titulo, subtitle: traeLaNota ? PR.sinMandar.tarea.detalleConNota : t.detalle }
   }
   const sinMandar = faltaMandar ? textoSinMandar() : undefined
+  // Ya lo dice el subtítulo: la franja del guardado no lo repite.
+  const yaCerroSinSesion = estadoDeGuardado?.tipo === 'sesion-vencida' && faltaMandar && yaCerro(config?.dueAt)
   // El primer envío en viaje: lo que diría «entregada» espera. (Sin estado todavía: se encola apenas se dibuja.)
   const enviando =
     Boolean(config?.assignmentId && cola && !config.previewOnly && !config.autodidacta && answers.length > 0) &&
@@ -790,7 +798,7 @@ export function ResultsScreen() {
       {/* Main Content */}
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
-        <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} />
+        <EstadoDelGuardado estado={yaCerroSinSesion ? undefined : estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} />
         {avisoDeCorte && (
           <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
             <p className="cuerpo-s font-semibold text-texto" data-llegaron-de="">{avisoDeCorte}</p>
@@ -850,12 +858,12 @@ export function ResultsScreen() {
               {resumenDeAciertos(results.correct, results.graded) || RESULTADOS.practica.enRevision}
             </p>
           ) : (
-          <div className="relative mx-auto w-fit">
+          <div className="relative mx-auto w-fit max-w-full">
             {parcial && <p className="cuerpo-s mb-2 font-bold text-texto">{NOTA_PARCIAL.porAhora}</p>}
             {/* Ancho mínimo y no fijo: "10.00/10" a 48 px no entra en 144 px y
                 pisaba el "/10". El recuadro crece con la nota. */}
             <div className={cn(
-              'mx-auto flex h-36 w-fit min-w-36 items-center justify-center whitespace-nowrap rounded-[var(--radio-xl)] px-5',
+              'mx-auto flex min-h-36 w-fit min-w-[min(9rem,100%)] max-w-full items-center justify-center rounded-[var(--radio-xl)] px-2 sm:px-5',
               'border-4',
               parcial
                 ? 'border-borde-fuerte bg-superficie-tarjeta'
@@ -863,7 +871,7 @@ export function ResultsScreen() {
                   ? 'border-logrado bg-superficie-tarjeta' 
                   : 'border-flojo bg-superficie-tarjeta '
             )}>
-              <div>
+              <div className="flex flex-wrap items-baseline justify-center">
                 <span className={cn(
                   'text-5xl font-black',
                   parcial ? 'text-texto' : results.passed ? 'text-logrado' : 'text-flojo'
@@ -876,7 +884,7 @@ export function ResultsScreen() {
 
             {!parcial && (
               <div className={cn(
-                'absolute -right-4 -top-3 w-12 h-12 rounded-lg flex items-center justify-center',
+                'absolute -right-[min(1rem,16px)] -top-3 size-[min(3rem,48px)] rounded-lg flex items-center justify-center',
                 results.passed 
                   ?' bg-logrado' 
                   :' bg-flojo '

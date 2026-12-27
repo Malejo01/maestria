@@ -120,7 +120,7 @@ export function TarjetaDeGrupo({
         // ni «Cerrar grupo» (eso se hace desde la página del grupo).
         <div className="flex flex-col gap-2">
           <p className="nota text-texto-suave">{T.particular.rotuloTarjeta}</p>
-          <h2 className="titulo-m text-texto">
+          <h2 className="titulo-m min-w-0 text-texto [overflow-wrap:anywhere]">
             <a
               href={ruta}
               className="enlace-del-grupo inline-flex items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:underline"
@@ -144,7 +144,7 @@ export function TarjetaDeGrupo({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="nota text-texto-suave">{materia}</p>
-          <h2 className="titulo-m text-texto">
+          <h2 className="titulo-m min-w-0 text-texto [overflow-wrap:anywhere]">
             <a
               href={ruta}
               aria-label={esCurso ? T.abrirCurso(grupo.name) : T.abrir(grupo.name)}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { Boton } from '@/components/sistema/boton'
+import { Boton, BOTONES_QUE_PARTEN } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -55,6 +55,11 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
       ])
       if (!vigente) return
       setGrupos('error' in aulas ? [] : (aulas.data.classrooms ?? []))
+      // Para la franja «Tu sesión venció»: una invitada sin grupo no tiene docente a quien pedirle nada.
+      if (invitado && !('error' in aulas)) {
+        if (aulas.data.classrooms?.length) delete document.documentElement.dataset.invitadoSinGrupo
+        else document.documentElement.dataset.invitadoSinGrupo = ''
+      }
       setTope(practica && !('error' in practica) && typeof practica.data.quedan === 'number' ? { quedan: practica.data.quedan, apagados: practica.data.gruposApagados ?? [] } : null)
       setError(null)
       setTemas(res.data.temas ?? [])
@@ -109,7 +114,7 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
         {visibles.map((t) => {
           const clave = `${t.materia}|${t.tema}`
           return (
-            <li key={clave} className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-3">
+            <li key={clave} className={cn('flex min-w-0 flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-3 [overflow-wrap:anywhere]', BOTONES_QUE_PARTEN)}>
               <div className="min-w-0">
                 <p title={nombreDeTemaParaAlumno(t.tema)} className="cuerpo-s break-words font-semibold text-texto">
                   {temaCortoParaAlumno(t.tema)}
