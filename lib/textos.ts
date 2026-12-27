@@ -4624,6 +4624,18 @@ export const ADMIN_INSTITUCIONES = {
     necesitaSlug: 'Para prenderlo, guardá primero el link del instituto.',
     cambiado: 'Listo.',
   },
+  /** L19-c · Lo que muestra la portada con lo guardado. Borrador (L19). */
+  resumen: {
+    titulo: 'Qué ve quien abre el link',
+    seVen: (n: number) => (n === 0 ? 'No se ve ninguna materia.' : n === 1 ? 'Se ve 1 materia.' : `Se ven ${n} materias.`),
+    apagado: 'Por ahora nadie lo ve: el portal de este instituto está apagado.',
+    sinMaterias: 'El portal está prendido y quien abra el link no va a encontrar ninguna materia. Para que aparezcan, publicá un programa, tildalo en «Programas del instituto» y guardá.',
+    noSeVen: (n: number) => (n === 1 ? '1 programa asignado no se ve: no está publicado.' : `${n} programas asignados no se ven: no están publicados.`),
+    otrasMaterias: (n: number) =>
+      n === 1 ? '1 materia cae en «Otras materias»: su programa no dice el año.' : `${n} materias caen en «Otras materias»: sus programas no dicen el año.`,
+    sinGuardar: 'Hay cambios sin guardar en los programas. Este resumen muestra lo último que guardaste.',
+    abrir: 'Abrir el portal',
+  },
   link: {
     titulo: 'Link del portal',
     copiar: 'Copiar link',
