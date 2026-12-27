@@ -3,7 +3,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { CompartirElPortal } from '@/components/portal/compartir-el-portal'
 import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
+import { GuardarAlVolver, olvidarElCierre } from '@/components/portal/guardar-al-volver'
 import { ListaDeCarreras, type PasoDelPortal } from '@/components/portal/lista-de-carreras'
 import type { MateriaDelPortal, PortalDeInstituto } from '@/lib/portal-institucion'
 import { PEDIDO_LISTO, PORTAL, REPASO } from '@/lib/textos'
@@ -111,6 +113,7 @@ export function Portada({
         return
       }
       borrarBorradoresDelNavegador() // DA2: lo que escribió esta persona no queda para la siguiente
+      olvidarElCierre(portal.slug)
       setErrorDirecto(null)
       setQuien(null)
       router.refresh()
@@ -216,7 +219,11 @@ export function Portada({
         </section>
       )}
 
+      {quien?.esInvitado && empezadas.length > 0 && <GuardarAlVolver slug={portal.slug} />}
+
       <ListaDeCarreras slug={portal.slug} carreras={portal.carreras} paso={paso} alCambiar={cambiarPaso} alElegir={(m) => void elegir(m)} />
+
+      <CompartirElPortal slug={portal.slug} instituto={portal.nombre} />
 
       <EntrarAlPortal
         abierto={elegida !== null}
