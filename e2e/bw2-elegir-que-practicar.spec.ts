@@ -19,7 +19,7 @@ test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 
 const PROPIO = !process.env.BW2_USER_ID || !process.env.BW2_MATERIA_ID
 const SUFIJO = Date.now().toString(36)
-let usuarioId = process.env.BW2_USER_ID ?? `eqa-bw2-${SUFIJO}`
+const usuarioId = process.env.BW2_USER_ID ?? `eqa-bw2-${SUFIJO}`
 let materiaId = Number(process.env.BW2_MATERIA_ID ?? 0)
 const UNIDADES = [
   { name: 'Unidad 1: La célula', topics: [{ name: 'Estructura de la célula' }, { name: 'Organelas' }] },
