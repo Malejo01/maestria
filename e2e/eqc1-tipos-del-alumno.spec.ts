@@ -742,7 +742,7 @@ test.describe('EQC1.0-C · todos los tipos, respondidos por el alumno', () => {
       await page.reload()
       await expect(contenido(page).locator('[data-intento]').first()).toBeVisible({ timeout: 60_000 })
       await page.waitForLoadState('networkidle').catch(() => {})
-      await expect.soft(page.getByRole('tab', { name: /Errores que se repiten/ }), 'la pestaña no cuenta lo que está sin calificar').toHaveText('Errores que se repiten')
+      await expect.soft(page.getByRole('tab', { name: /Errores para practicar/ }), 'la pestaña no cuenta lo que está sin calificar').toHaveText('Errores para practicar')
       expect.soft(await fila.innerText(), 'Mi progreso: nota y aciertos como en la base').toMatch(new RegExp(`10 de 10[\\s\\S]*${calificadas}\\/${calificadas}${calificadas < numeros.length ? ' calificadas' : ''}`))
 
       expect(anotaciones, 'problemas encontrados').toEqual([])

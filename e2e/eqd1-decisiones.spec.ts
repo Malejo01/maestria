@@ -168,7 +168,7 @@ for (const ancho of [390, 1280]) {
     await sinViolacionesGraves(a.page, `Mis materias ${ancho}`)
 
     await pestana(MI_PROGRESO.pestanas.reforzar(1))
-    vistas['Errores que se repiten'] = await enPantalla(a.page)
+    vistas['Errores para practicar'] = await enPantalla(a.page)
     await contenido(a.page).getByRole('tabpanel').getByRole('button', { name: /^Ver/ }).first().click()
     await expect(a.page.getByRole('dialog')).toBeVisible()
     vistas['Errores, el detalle'] = await a.page.getByRole('dialog').innerText()

@@ -30,6 +30,7 @@ import { EntregasSinGuardar } from '@/components/alumno/entregas-sin-guardar'
 import { EntregaEnElEquipo } from '@/components/alumno/entrega-en-el-equipo'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
 import { ListaDeTareas } from '@/components/alumno/tareas-cerradas'
+import { noLaEntrego, useEntregasEnElEquipo } from '@/components/alumno/sin-entregar'
 import { seCerroHacePoco } from '@/lib/tareas-recientes'
 import { aulasLlevaAMisMaterias, COOKIE_SALIDA_VISTA } from '@/lib/contexto-alumno'
 import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
@@ -512,6 +513,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const tieneCuenta = status === 'authenticated'
   // AL3 (CLS): el repaso de hoy entra tarde entre las tareas y lo de abajo. Se
   // espera a saber si hay (pedido en paralelo) y mientras tanto se reserva el lugar.
+  const enElEquipo = useEntregasEnElEquipo(viewer?.id)
   const [repasoListo, setRepasoListo] = useState(false)
   const esperaRepaso = tieneCuenta && !esInvitado && !repasoListo
   const cargando = isLoading || esperaRepaso
@@ -553,6 +555,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   // EQD4.3: lo recién hecho o vencido queda a la vista (va antes en la lista, ver `tareas`).
   const yaCerradas = tareas.filter(({ assignment }) => assignment.state !== 'disponible' && assignment.state !== 'programada' && !seCerroHacePoco(assignment, ahora))
   const cerradas = yaCerradas.length > CERRADAS_A_LA_VISTA ? yaCerradas : []
+  const abiertas = tareas.filter(({ assignment }) => assignment.state === 'disponible' || assignment.state === 'programada').length
   // LS481 · Una tarea que llega mientras la pantalla está abierta se anuncia una vez (polite); releer con lo mismo no dice nada.
   // LS481b · Se cuentan las tareas por id dentro de cada grupo: una que llega a un grupo que ya estaba es nueva; las de un grupo
   // recién sumado (unirse, el traspaso del invitado) no se anuncian como «tareas nuevas», y una que cierra mientras llega otra
@@ -684,8 +687,11 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               }
             />
           ) : (
-            <ListaDeTareas cerradas={cerradas.length} intentos={cerradas.map(({ assignment }) => assignment.intentosIds ?? (assignment.ultimoIntentoId ? [assignment.ultimoIntentoId] : [])).filter((ids) => ids.length > 0)}>
-              {tareas.map(({ assignment, classroom }, i) => (
+            <ListaDeTareas abiertas={abiertas} cerradas={cerradas.length} intentos={cerradas.map(({ assignment }) => assignment.intentosIds ?? (assignment.ultimoIntentoId ? [assignment.ultimoIntentoId] : [])).filter((ids) => ids.length > 0)}>
+              {tareas.map(({ assignment, classroom }, i) => {
+                // EQD6.2 · Sin saber qué espera en el equipo, no se le dice que no la entregó.
+                const sinEntregar = enElEquipo !== null && !enElEquipo.has(assignment.id) && noLaEntrego(assignment, classroom.joinedAt, ahora ?? new Date())
+                return (
                 <TarjetaDeTarea
                   key={assignment.id}
                   asignacionId={assignment.id}
@@ -699,6 +705,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                   otraAbriendo={startingAssignmentId !== null}
                   alEmpezar={() => handleStartAssignment(assignment.id, classroom)}
                   ancla={`tarea-${assignment.id}`}
+                  sinEntregar={sinEntregar}
                   extra={
                     assignment.tipo === 'diagnostico' ? (
                       // EQC6.4: sin intentos hechos no hay resultado que pedir.
@@ -709,12 +716,13 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                           alGenerar={() => setPracticaInvitado((p) => (esInvitado && p ? { ...p, quedan: Math.max(0, p.quedan - 1) } : p))}
                         />
                       )
-                    ) : assignment.state === 'sin_intentos' && !(esInvitado && practicaInvitado?.quedan === 0) ? (
-                      <PracticaExtra asignacionId={assignment.id} etiqueta={T.practicarLosMismos} duenioDeLaLista={viewer?.id} />
+                    ) : (assignment.state === 'sin_intentos' || (sinEntregar && puedePracticar(classroom))) && !(esInvitado && practicaInvitado?.quedan === 0) ? (
+                      <PracticaExtra alVerse asignacionId={assignment.id} etiqueta={T.practicarLosMismos} duenioDeLaLista={viewer?.id} />
                     ) : undefined
                   }
                 />
-              ))}
+                )
+              })}
             </ListaDeTareas>
           )}
         </section>

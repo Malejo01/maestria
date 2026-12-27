@@ -160,7 +160,7 @@ test.describe('LS70 teclado', () => {
     await tabHasta(page, /^Lo que hice$/, '/history hasta la primera pestaña')
     await expect(page.locator(':focus')).toHaveAttribute('role', 'tab')
     await expect(page.locator(':focus')).toHaveAttribute('aria-selected', 'true')
-    const orden = [/^Por tema$/, /^Errores que se repiten/, /^Mis consejos$/, /^Lo que hice$/]
+    const orden = [/^Por tema$/, /^Errores para practicar/, /^Mis consejos$/, /^Lo que hice$/]
     for (const nombre of orden) {
       await page.keyboard.press('ArrowRight')
       // Las flechas mueven el foco un instante después (la lista de pestañas lo hace en el cuadro siguiente).
