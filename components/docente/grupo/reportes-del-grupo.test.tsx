@@ -36,3 +36,49 @@ describe('ReportesDelGrupo — plegado a una línea (AG)', () => {
     expect(container.textContent).toBe('')
   })
 })
+
+describe('EQC13.2 · «Ya la revisé»', () => {
+  const dos = [reporte, { ...reporte, id: 2, texto: 'Falta una opción' }]
+  const servidor = (patch: () => Response) =>
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === 'PATCH' ? patch() : new Response(JSON.stringify({ reportes: dos }), { status: 200 })))
+  const abrir = async () => {
+    render(<ReportesDelGrupo grupoId={4} />)
+    fireEvent.click(await screen.findByRole('button', { name: T.titulo(2) }))
+    return screen.getAllByRole('button', { name: /Ya la revisé/ })
+  }
+  const anunciado = () => screen.getAllByRole('status').map((e) => e.textContent).join(' ')
+
+  it('saca el reporte sin recargar, lleva el foco al siguiente y lo anuncia', async () => {
+    servidor(() => new Response('{"ok":true}', { status: 200 }))
+    const [primero] = await abrir()
+    fireEvent.click(primero)
+    await waitFor(() => expect(screen.queryByText('«La respuesta está mal»')).toBeNull())
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith('/api/teacher/grupos/4/reportes/1', expect.objectContaining({ method: 'PATCH' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Ya la revisé/ })))
+    expect(anunciado()).toContain(T.revisado)
+  })
+
+  it('con el último, el foco queda en el texto de que no hay más', async () => {
+    servidor(() => new Response('{"ok":true}', { status: 200 }))
+    await abrir()
+    for (let i = 0; i < 2; i++) {
+      const antes = screen.getAllByRole('button', { name: /Ya la revisé/ }).length
+      fireEvent.click(screen.getAllByRole('button', { name: /Ya la revisé/ })[0])
+      await waitFor(() => expect(screen.queryAllByRole('button', { name: /Ya la revisé/ })).toHaveLength(antes - 1))
+    }
+    await waitFor(() => expect(document.activeElement?.textContent).toBe(T.sinPendientes))
+  })
+
+  it('si falla, el reporte sigue y se puede reintentar', async () => {
+    let falla = true
+    servidor(() => (falla ? new Response('{"error":"No se pudo"}', { status: 500 }) : new Response('{"ok":true}', { status: 200 })))
+    const [primero] = await abrir()
+    fireEvent.click(primero)
+    expect((await screen.findByRole('alert')).textContent).toBeTruthy()
+    expect(screen.getByText('«La respuesta está mal»')).toBeTruthy()
+    falla = false
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar/ }))
+    await waitFor(() => expect(screen.queryByText('«La respuesta está mal»')).toBeNull())
+  })
+})

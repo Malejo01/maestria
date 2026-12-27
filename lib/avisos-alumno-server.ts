@@ -6,6 +6,7 @@ import { sql } from '@/lib/db'
 import { armarAvisosDelAlumno, HORAS_VENCE_PRONTO, VENTANA_DIAS, type FilaDeAvisoAlumno } from '@/lib/avisos-alumno'
 import { leerLectura, marcarTodoLeido } from '@/lib/avisos/lectura-server'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
+import { estadoDeReporte } from '@/lib/reportes'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { fechaDeColumna } from '@/lib/fecha-de-columna'
@@ -114,17 +115,18 @@ async function tareas(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
 
 async function reportesResueltos(userId: string): Promise<FilaDeAvisoAlumno[]> {
   const filas = (await sql`
-    SELECT id, respondido_por, respuesta, resuelto_el
+    SELECT id, status, respondido_por, respuesta, resuelto_el
     FROM feedback_reports
     WHERE user_id = ${userId}
-      AND status = 'resuelto'
       AND resuelto_el > NOW() - make_interval(days => ${VENTANA_DIAS})
-  `) as { id: number; respondido_por: string | null; respuesta: string | null; resuelto_el: string | Date }[]
+  `) as { id: number; status: string; respondido_por: string | null; respuesta: string | null; resuelto_el: string | Date }[]
   return filas.map((f) => ({
     tipo: 'reporteResuelto' as const,
     reporteId: Number(f.id),
-    respondidoPor: f.respondido_por,
-    conMensaje: Boolean(f.respuesta?.trim()),
+    // EQC13.2: sin estar resuelto, solo lo revisó su docente.
+    ...(estadoDeReporte(f.status) === 'resuelto'
+      ? { respondidoPor: f.respondido_por, conMensaje: Boolean(f.respuesta?.trim()) }
+      : { respondidoPor: null, conMensaje: false, soloRevisado: true }),
     resueltoEl: iso(f.resuelto_el)!,
   }))
 }

@@ -20,6 +20,8 @@ export interface AvisoPendiente {
   respuesta: string | null
   /** El nombre de pila del admin que lo resolvió. */
   respondidoPor: string | null
+  /** EQC13.2 · Lo revisó su docente: no se dice que esté corregido. */
+  soloRevisado?: boolean
 }
 
 export interface RenglonDeAviso {
@@ -79,14 +81,14 @@ export function armarAviso(pendientes: AvisoPendiente[]): AvisoArmado | null {
     const a = unicos[0]
     return {
       ids: [a.id],
-      titulo: T.uno(fechaCorta(a.reportadoEl), limpio(a.cuestionario)),
+      titulo: (a.soloRevisado ? T.unoRevisado : T.uno)(fechaCorta(a.reportadoEl), limpio(a.cuestionario)),
       renglones: [{ id: a.id, texto: '', mensaje: mensajeDe(a) }],
     }
   }
 
   return {
     ids: unicos.map((a) => a.id),
-    titulo: T.varios(unicos.length),
+    titulo: unicos.some((a) => a.soloRevisado) ? T.variosRevisados(unicos.length) : T.varios(unicos.length),
     renglones: unicos.map((a) => ({
       id: a.id,
       texto: T.renglon(fechaCorta(a.reportadoEl), limpio(a.cuestionario)),

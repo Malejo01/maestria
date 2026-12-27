@@ -102,3 +102,24 @@ describe('EQB39.2 · la tarea con algo pendiente', () => {
     expect(tareas.map((a) => a.porCorregir)).toEqual([2, undefined, undefined, undefined])
   })
 })
+
+describe('EQC13.2 · quien ya no está en ningún grupo', () => {
+  it('con intentos en tareas de un grupo lo dice', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([] as never).mockResolvedValueOnce([{ hay: true }] as never)
+    expect(((await aulasDelAlumno(alumno)) as { salio?: boolean }).salio).toBe(true)
+  })
+
+  it('sin intentos, o si no se puede leer, queda como antes', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([] as never).mockResolvedValueOnce([{ hay: false }] as never)
+    expect(await aulasDelAlumno(alumno)).not.toHaveProperty('salio')
+    vi.mocked(sql).mockReset()
+    vi.mocked(sql).mockResolvedValueOnce([] as never).mockRejectedValueOnce(new Error('x'))
+    expect(await aulasDelAlumno(alumno)).not.toHaveProperty('salio')
+  })
+
+  it('con grupos no se pregunta nada de más', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([aula] as never).mockResolvedValueOnce([] as never)
+    expect(await aulasDelAlumno(alumno)).not.toHaveProperty('salio')
+    expect(sql).toHaveBeenCalledTimes(2)
+  })
+})

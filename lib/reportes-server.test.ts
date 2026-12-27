@@ -181,8 +181,8 @@ describe('N1 · el aviso a quien reportó (030)', () => {
   it('volver a nuevo o visto limpia resuelto_el y aviso_visto_el', async () => {
     responder = () => [{ id: 6 }]
     await cambiarEstadoDeReporte(6, 'nuevo')
-    expect(consultas[0].texto).toContain('resuelto_el = NULL')
-    expect(consultas[0].texto).toContain('aviso_visto_el = NULL')
+    expect(consultas[0].texto).toContain('resuelto_el = CASE')
+    expect(consultas[0].texto).toContain('aviso_visto_el = CASE')
   })
 
   it('sin la 030, resolver cambia sólo el estado, como en M6', async () => {
@@ -199,11 +199,11 @@ describe('N1 · el aviso a quien reportó (030)', () => {
 
   it('los avisos pendientes se piden sólo por el id del viewer', async () => {
     responder = () => [
-      { id: 6, created_at: '2026-11-20T15:00:00.000Z', respuesta: null, respondido_por: 'Mauro', cuestionario: 'Matemática - Mixto - 20/11/2026' },
+      { id: 6, created_at: '2026-11-20T15:00:00.000Z', status: 'resuelto', respuesta: null, respondido_por: 'Mauro', cuestionario: 'Matemática - Mixto - 20/11/2026' },
     ]
     const avisos = await avisosPendientes('guest_clarita')
     expect(consultas[0].valores).toEqual(['guest_clarita'])
-    expect(consultas[0].texto).toContain("f.status = 'resuelto'")
+    expect(consultas[0].texto).toContain('f.resuelto_el IS NOT NULL')
     expect(consultas[0].texto).toContain('aviso_visto_el IS NULL')
     expect(avisos).toEqual([
       { id: 6, reportadoEl: '2026-11-20T15:00:00.000Z', cuestionario: 'Matemática - Mixto - 20/11/2026', respuesta: null, respondidoPor: 'Mauro' },
