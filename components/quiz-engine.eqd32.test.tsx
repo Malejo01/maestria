@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QuizEngine } from './quiz-engine'
 import { useAppStore } from '@/lib/store'
-import { MOTOR_DEL_CUESTIONARIO as ME } from '@/lib/textos'
+import { MOTOR_DEL_CUESTIONARIO as ME, RESPUESTA_NUMERICA } from '@/lib/textos'
 import type { Question, QuizConfig } from '@/lib/types'
 
 const config: QuizConfig = { unitIds: [1], topicIds: [1], mode: 'practico', difficulty: 'medio', questionCount: 1, grado: '1° año', nivel: 'secundario', subjectName: 'Matemática' } as unknown as QuizConfig
@@ -37,5 +37,22 @@ describe('EQD3.2 · qué falta para «Verificar»', () => {
     fireEvent.click(screen.getByRole(rol, { name: nombre }))
     expect(screen.queryByText(texto())).toBeNull()
     expect(boton.getAttribute('aria-describedby')).toBeNull()
+  })
+})
+
+describe('EQD3.2 (revisión) · las palabras de la barra', () => {
+  it('habla de huecos, como la pantalla', () => {
+    expect(ME.completaTodo).toContain('huecos')
+    expect(ME.completaTodo).not.toContain('casillero')
+  })
+
+  it('numérica ilegible: la barra dice lo mismo que el campo', () => {
+    act(() => useAppStore.getState().startQuiz(config, [{ ...base, type: 'numeric', question: '¿Cuánto?', correctAnswer: 2, tolerance: 0 } as unknown as Question]))
+    const { container } = render(<QuizEngine />)
+    const boton = screen.getByRole('button', { name: 'Verificar' })
+    fireEvent.change(container.querySelector('input')!, { target: { value: 'abc' } })
+    const barra = document.getElementById(boton.getAttribute('aria-describedby')!)!
+    expect(barra.textContent).toBe(ME.noEntendimosEseNumero)
+    expect(RESPUESTA_NUMERICA.noEntendimos.startsWith(ME.noEntendimosEseNumero)).toBe(true)
   })
 })

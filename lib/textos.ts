@@ -8677,7 +8677,8 @@ export const MOTOR_DEL_CUESTIONARIO = {
   /** EQD3.2 · Lo mismo en los demás tipos de pregunta. */
   elegiUnaOpcion: 'Elegí una opción para seguir',
   elegiAlMenosUna: 'Elegí al menos una opción para seguir',
-  completaTodo: 'Completá todos los casilleros para seguir',
+  completaTodo: 'Completá todos los huecos para seguir',
+  noEntendimosEseNumero: 'No entendimos ese número',
   revancha: 'Revancha',
   siguiente: 'Siguiente',
   volverAlEditor: 'Volver al editor',

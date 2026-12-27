@@ -37,6 +37,7 @@ import { gradeShortAnswerLocally, devolucionLocal } from '@/lib/short-answer-aut
 import { temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { cn } from '@/lib/utils'
 import type { Answer, Question, ShortAnswerQuestion } from '@/lib/types'
+import { esFactorizacion, textoDeFactorizacion } from '@/lib/factorizacion'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { enviarLatido } from '@/lib/latido-en-vivo'
 import { viewerIdConocido } from '@/lib/viewer-cliente'
@@ -90,7 +91,11 @@ function respuestaLista(selection: AnswerSelection): boolean {
 }
 
 /** BX4 y EQD3.2 · Qué decir junto a «Verificar» apagado. */
-function loQueFalta(selection: AnswerSelection): string {
+function loQueFalta(selection: AnswerSelection, pregunta: Question): string {
+  // Escrito pero ilegible: lo mismo que dice el campo, y no «Escribí tu respuesta».
+  if (selection.type === 'numeric' && selection.value === null && selection.texto?.trim()) {
+    return pregunta.type === 'numeric' && esFactorizacion(pregunta) ? textoDeFactorizacion('ilegible', pregunta.correctAnswer) : ME.noEntendimosEseNumero
+  }
   switch (selection.type) {
     case 'multiple_choice':
     case 'true_false':
@@ -1412,7 +1417,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
         {/* BX4 y EQD3.2: el botón deshabilitado dice qué falta. */}
         {!isPreviewMode && !answerState.submitted && !isAnswerReady && (
           <p id={idFaltaRespuesta} className="mb-2 poca-altura:mb-1 cuerpo-s text-texto-suave">
-            {loQueFalta(answerState.selection)}
+            {loQueFalta(answerState.selection, currentQuestion)}
           </p>
         )}
         <div className={cn(isPreviewMode ? 'flex flex-col gap-2.5' : 'flex gap-2.5')}>
