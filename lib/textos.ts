@@ -8738,6 +8738,8 @@ export const SEGUIMIENTO_CURSO = {
   armar: {
     boton: 'Armar una tarea con estos temas',
     botonDe: (curso: string) => `Armar una tarea con estos temas: ${curso}`,
+    botonSugeridos: 'Armar una tarea con los temas sugeridos',
+    botonSugeridosDe: (curso: string) => `Armar una tarea con los temas sugeridos: ${curso}`,
     notaSugerencia: 'La tarea empieza con los temas que sugeriste.',
   },
   sinCursosVisibles: { titulo: 'Ninguno de tus cursos se puede ver ahora', detalle: 'Puede ser que el programa ya no esté asignado a tu instituto o que se haya despublicado. Revisá tus cursos o armá uno nuevo.', enlace: 'Ir a tus cursos' },

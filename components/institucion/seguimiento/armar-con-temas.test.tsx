@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const pedirJson = vi.fn()
@@ -36,7 +36,27 @@ describe('ArmarConTemas', () => {
     expect(pedirJson).toHaveBeenCalledWith('/api/teacher/institucion/cursos/4/materia', { method: 'POST' })
     expect(push).toHaveBeenCalledWith('/teacher?seccion=tareas&armar=1&materia=9&temas=L%C3%ADmites&temas=Series')
     expect(boton().getAttribute('aria-disabled')).toBe('true')
-    expect(boton().textContent).toBe('Preparando la materia…')
+    expect(boton().textContent).toBe('Armar una tarea con estos temas')
+    expect(screen.getByRole('status').textContent).toBe('Preparando la materia…')
+  })
+
+  it('mientras prepara, el nombre no cambia, lo anuncia el `status` y no responde al hover', async () => {
+    pedirJson.mockReturnValue(new Promise(() => {}))
+    montar()
+    await userEvent.click(boton())
+    expect(boton().getAttribute('aria-label')).toBe('Armar una tarea con estos temas: Análisis I')
+    expect(screen.getByRole('status').textContent).toBe('Preparando la materia…')
+    for (const clase of ['aria-disabled:cursor-default', 'aria-disabled:hover:border-borde', 'aria-disabled:hover:text-texto-suave', 'aria-disabled:hover:bg-superficie-base']) expect(boton().className).toContain(clase)
+  })
+
+  it('si se desmonta mientras prepara, no navega cuando llega la respuesta', async () => {
+    let responder: (r: unknown) => void = () => {}
+    pedirJson.mockReturnValue(new Promise((ok) => { responder = ok }))
+    const { unmount } = montar()
+    await userEvent.click(boton())
+    unmount()
+    await act(async () => responder({ data: { materiaId: 9 } }))
+    expect(push).not.toHaveBeenCalled()
   })
 
   it('si falla lo dice, no navega, deja el foco en el botón y se puede reintentar', async () => {

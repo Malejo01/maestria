@@ -331,12 +331,13 @@ describe('SugerirAlCurso (CI3)', () => {
 })
 
 describe('L13.2 · armar con los temas sugeridos', () => {
-  const nombre = 'Armar una tarea con estos temas: Análisis I'
+  const nombre = 'Armar una tarea con los temas sugeridos: Análisis I'
 
   it('con permiso y sugerencia vigente: el botón, con su nota como descripción', () => {
     montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'], armar: { curso: 'Análisis I' } })
     const boton = screen.getByRole('button', { name: nombre })
     expect(boton.closest('[data-sugerencia-vigente]')).toBeTruthy()
+    expect(boton.textContent).toBe('Armar una tarea con los temas sugeridos')
     expect(document.getElementById(boton.getAttribute('aria-describedby')!)?.textContent).toBe('La tarea empieza con los temas que sugeriste.')
   })
 
