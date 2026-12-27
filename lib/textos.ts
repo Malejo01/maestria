@@ -3753,7 +3753,6 @@ export const AUTODIDACTA = {
   practicarSinDiagnostico: 'Prefiero practicar sin diagnóstico',
   loQueSabes: 'Lo que ya sabés',
   loQueReforzar: 'Lo que tenés que reforzar',
-  sinDatos: 'Todavía sin datos',
   /** BK5c · Después del diagnóstico, con una pregunta por tema ninguno llega a «Bien»: se explica. */
   sinBienAun: 'Con una pregunta por tema todavía no podemos decir «Bien». Con un par de prácticas lo vas a ver.',
   plan: 'Tu plan hasta el examen',
@@ -3958,8 +3957,6 @@ export const AUTODIDACTA = {
   /** CG1 · «Agendar en mi calendario»: el `.ics` con el examen y un recordatorio diario (sin temas, resultados ni nombre). */
   calendario: {
     boton: 'Agendar en mi calendario',
-    /** L18-a · Ya no se dibuja: el aviso de volver a agendar sale solo si cambió la fecha. La lee `e2e/cg1-calendario` para comprobar que no está. */
-    ayuda: 'Si cambiás la fecha, volvé a agendarlo.',
     /** CK2 · Después de cambiar la fecha en esta visita. */
     agendarDeNuevo: 'Cambiaste la fecha: agendalo de nuevo para que tu calendario quede al día.',
     /** CK7a · Tras «¿Cómo te fue?» → fecha nueva: puede que nunca lo haya agendado. */

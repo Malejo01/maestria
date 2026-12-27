@@ -13,7 +13,6 @@ describe('AgendarExamen (CG1)', () => {
     const link = screen.getByRole('link', { name: T.calendario.boton })
     expect(link.getAttribute('href')).toBe('/api/autodidacta/7/calendario')
     expect(link.hasAttribute('download')).toBe(true)
-    expect(screen.queryByText(T.calendario.ayuda)).toBeNull()
   })
   it('el nombre accesible es el texto visible y mide al menos 44 px (min-h-11)', () => {
     render(<AgendarExamen materiaId={7} fechaExamen={enDias(20)} />)
