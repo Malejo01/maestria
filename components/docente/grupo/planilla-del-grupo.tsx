@@ -23,7 +23,7 @@ import { AccionesDelLink } from '@/components/docente/acciones-del-link'
 import { cn } from '@/lib/utils'
 
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
-import { CELDA_DE_TARJETA, OrdenEnTarjetas, Rotulo } from './tarjetas-de-planilla'
+import { CELDA_DE_TARJETA, OrdenEnTarjetas, Rotulo, TABLA_EN_PAPEL } from './tarjetas-de-planilla'
 import type { AlumnoDelInforme, TareaDelInforme } from './use-informe-del-grupo'
 import { nombreDeArchivo } from '@/lib/nombre-de-archivo'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -150,9 +150,6 @@ export interface OtroGrupo {
 const FILA_DE_TARJETA = 'not-print:max-xl:grid not-print:max-xl:grid-cols-[auto_1fr] not-print:max-xl:gap-x-3 not-print:max-xl:rounded-md not-print:max-xl:border not-print:max-xl:border-borde not-print:max-xl:bg-superficie-tarjeta not-print:max-xl:p-3'
 const NOMBRE_DE_TARJETA = 'not-print:max-xl:static not-print:max-xl:z-auto not-print:max-xl:col-span-2 not-print:max-xl:border-b-0 not-print:max-xl:bg-transparent not-print:max-xl:p-0'
 const BLOQUE_DE_TARJETA = 'not-print:max-xl:col-span-2 not-print:max-xl:block not-print:max-xl:border-b-0 not-print:max-xl:px-0'
-
-/** En A4 vertical: sin ancho mínimo ni columnas fijas, y todo parte renglón para que no se pierda lo de la derecha. */
-const TABLA_EN_PAPEL = 'print:min-w-0 print:[&_*]:whitespace-normal print:[&_*]:[overflow-wrap:anywhere] print:[&_th]:static print:[&_th]:px-1 print:[&_td]:px-1'
 
 /** Una fila de la planilla: lo que ordena y filtra lib/planilla-grupo.ts, más el alumno. */
 type FilaDelGrupo = FilaDePlanilla & { alumno: AlumnoDelInforme; invitacionId?: number }

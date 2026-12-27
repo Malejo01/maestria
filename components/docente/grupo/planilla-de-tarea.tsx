@@ -19,7 +19,7 @@ import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL, NOTA_
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import { AccionesDeFila } from './acciones-de-fila'
-import { CELDA_DE_TARJETA, OrdenEnTarjetas, Rotulo } from './tarjetas-de-planilla'
+import { CELDA_DE_TARJETA, OrdenEnTarjetas, Rotulo, TABLA_EN_PAPEL } from './tarjetas-de-planilla'
 import { EnVivo } from './en-vivo'
 import { PreguntasDeLaTarea } from './preguntas-de-la-tarea'
 import { descargarCsv, notaCsv } from './planilla-del-grupo'
@@ -305,7 +305,7 @@ export function PlanillaDeTarea({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 print:[&_[data-hay-mas]]:hidden">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Titulo id={idTitulo} className="cuerpo-s font-bold text-texto">{T.titulo(titulo)}</Titulo>
         {!unico && (
@@ -389,9 +389,9 @@ export function PlanillaDeTarea({
             {T.saltarLaLista}
           </a>
           {/* EQB9.2 · Sin `max-h`: scrollea la página, no un recuadro dentro de ella (con 24-30 alumnos el scroll interno competía con el de la página). */}
-          <TablaConScroll etiqueta={T.tabla(titulo)} className="rounded-md border border-borde">
+          <TablaConScroll etiqueta={T.tabla(titulo)} className="rounded-md border border-borde print:overflow-visible">
             {/* EQB2.2 · Desde `xl` es tabla; por debajo, cada alumno es una tarjeta (nombre, estado y nota a la vista; las etiquetas salen de `data-etiqueta`). */}
-            <table className={cn(C.tabla, 'xl:min-w-[520px] print:min-w-[520px] not-print:max-xl:block not-print:max-xl:min-w-0')} data-planilla-de-tarea-tabla="" role="table">
+            <table className={cn(C.tabla, 'xl:min-w-[520px] not-print:max-xl:block not-print:max-xl:min-w-0', TABLA_EN_PAPEL)} data-planilla-de-tarea-tabla="" role="table">
               <caption className="sr-only">{T.titulo(titulo)}</caption>
               <thead className="not-print:max-xl:hidden" role="rowgroup">
                 <tr role="row">
@@ -400,7 +400,7 @@ export function PlanillaDeTarea({
                   <EncabezadoOrdenable columna="resueltos" etiqueta={T.intentos} estado={filtrado} onCambiar={cambiar} className={C.encabezado} />
                   {!esDiagnostico && <EncabezadoOrdenable columna="mejor" etiqueta={T.nota} estado={filtrado} onCambiar={cambiar} className={C.encabezado} />}
                   <EncabezadoOrdenable columna="actividad" etiqueta={T.ultima} estado={filtrado} onCambiar={cambiar} className={C.encabezado} />
-                  {!abreEl && <th scope="col" role="columnheader" className={cn(C.encabezado, 'sr-only')}>{T.accionesColumna}</th>}
+                  {!abreEl && <th scope="col" role="columnheader" className={cn(C.encabezado, 'sr-only print:hidden')}>{T.accionesColumna}</th>}
                 </tr>
               </thead>
               <tbody role="rowgroup" className="not-print:max-xl:flex not-print:max-xl:flex-col not-print:max-xl:gap-2 not-print:max-xl:p-2">
@@ -413,7 +413,7 @@ export function PlanillaDeTarea({
                 )}
                 {visibles.map(({ alumno }) => (
                   <tr key={alumno.memberId} role="row" className="xl:h-14 print:h-14 not-print:max-xl:relative not-print:max-xl:grid not-print:max-xl:grid-cols-[auto_1fr] not-print:max-xl:gap-x-3 not-print:max-xl:rounded-md not-print:max-xl:border not-print:max-xl:border-borde not-print:max-xl:bg-superficie-tarjeta not-print:max-xl:p-3" data-fila-de-alumno="">
-                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, !abreEl && 'pr-14', 'text-left font-medium text-texto xl:min-w-[14rem] print:min-w-[14rem] xl:pr-3 print:pr-3 not-print:max-xl:static not-print:max-xl:z-auto not-print:max-xl:bg-transparent not-print:max-xl:col-span-2 not-print:max-xl:border-b-0 not-print:max-xl:p-0')}>
+                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, !abreEl && 'pr-14', 'text-left font-medium text-texto xl:min-w-[14rem] xl:pr-3 print:pr-3 not-print:max-xl:static not-print:max-xl:z-auto not-print:max-xl:bg-transparent not-print:max-xl:col-span-2 not-print:max-xl:border-b-0 not-print:max-xl:p-0')}>
                       <span className="flex items-center gap-1.5">
                         {alumno.intentos > 0 ? (
                           // CE5 · Quien entregó: su nombre abre sus respuestas en esta tarea.
@@ -427,21 +427,25 @@ export function PlanillaDeTarea({
                       </span>
                       {alumno.entroDespues && <span className="nota block font-normal text-texto-suave">{PAGINA_DEL_GRUPO.tareas.entroDespues}</span>}
                     </th>
-                    <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo> {textoDeEstado(alumno, estadoDisponible, cerrada, aunEntrega)}
+                    <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo>{' '}
+                      {/* EQD6.1 (QA) · El valor y lo que lleva abajo van juntos: en la tarjeta, en la columna del valor. */}
+                      <div>{textoDeEstado(alumno, estadoDisponible, cerrada, aunEntrega)}
                       {/* EQC15.2 · Sin columna de nota, lo que falta corregir va acá. */}
-                      {esDiagnostico && <span className="block"><PorCorregir alumno={alumno} tareaId={tareaId} /></span>}
+                      {esDiagnostico && <span className="block"><PorCorregir alumno={alumno} tareaId={tareaId} /></span>}</div>
                     </td>
                     <td role="cell" className={cn(C.celda, 'tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.intentos}</Rotulo> {alumno.intentos}</td>
                     {!esDiagnostico && (
                       <td role="cell" className={cn(C.celda, 'font-semibold tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.nota}</Rotulo>{' '}
-                        {!faltaCorregir(alumno) && formatScore(alumno.mejor, false)}
-                        <PorCorregir alumno={alumno} tareaId={tareaId} />
+                        <div>
+                          {!faltaCorregir(alumno) && formatScore(alumno.mejor, false)}
+                          <PorCorregir alumno={alumno} tareaId={tareaId} />
+                        </div>
                       </td>
                     )}
                     <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-texto-suave', CELDA_DE_TARJETA)}><Rotulo>{T.ultima}</Rotulo> {formatDateTime(alumno.ultimo)}</td>
                     {/* EQB9.2 · Desde `xl` las acciones son la última columna, a la derecha y en una línea; por debajo de `xl` el menú «…» queda arriba a la derecha de la tarjeta y «Contarle cómo le fue» al pie de ella. */}
                     {!abreEl && (
-                      <td role="cell" className={cn(C.celda, 'xl:whitespace-nowrap print:whitespace-nowrap xl:text-right print:text-right not-print:max-xl:col-span-2 not-print:max-xl:block not-print:max-xl:border-b-0 not-print:max-xl:px-0 not-print:max-xl:pb-0 not-print:max-xl:pt-1')} data-acciones-de-la-fila="">
+                      <td role="cell" className={cn(C.celda, 'xl:whitespace-nowrap xl:text-right print:hidden not-print:max-xl:col-span-2 not-print:max-xl:block not-print:max-xl:border-b-0 not-print:max-xl:px-0 not-print:max-xl:pb-0 not-print:max-xl:pt-1')} data-acciones-de-la-fila="">
                         <span className="inline-flex items-center justify-end gap-2 not-print:max-xl:flex not-print:max-xl:flex-col not-print:max-xl:items-start not-print:max-xl:gap-0">
                           {mensaje && (
                             <span className="block font-normal">

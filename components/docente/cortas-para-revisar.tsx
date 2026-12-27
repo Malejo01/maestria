@@ -7,7 +7,8 @@ import { useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
-import { CODIGO_ALUMNO_QUITADO, LARGO_NOTA, agruparPorPregunta, confirmablesDelGrupo, esperaRevision, valoracionDeLaIa, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
+import { CUENTA_EN_LA_NOTA as CUENTA } from '@/lib/textos'
+import { CODIGO_ALUMNO_QUITADO, LARGO_NOTA, agruparPorPregunta, confirmablesDelGrupo, esperaRevision, valeComoAcierto, valoracionDeLaIa, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
@@ -126,6 +127,10 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
           ))}
         </div>
       </fieldset>
+      {/* EQD7.2 · Antes de guardar: cómo cuenta en la nota. */}
+      <p role="status" className="cuerpo-s text-texto empty:sr-only" data-cuenta-como>
+        {valoracion ? CUENTA[valeComoAcierto(valoracion) ? 'bien' : 'mal'] : null}
+      </p>
 
       <label className="flex flex-col gap-1">
         <span className="nota font-semibold text-texto">{T.nota}</span>

@@ -136,6 +136,8 @@ export interface EstadoOnboarding {
   /** El primer paso sin hacer, o null si están los cinco. */
   siguiente: Paso | null
   completo: boolean
+  /** EQD7.2 · La tarea ya se mandó y todavía no hay nadie: falta que entren, no mandarla. */
+  esperandoAlumnos?: true
 }
 
 export function calcularOnboarding(datos: DatosOnboarding): EstadoOnboarding {
@@ -156,6 +158,7 @@ export function calcularOnboarding(datos: DatosOnboarding): EstadoOnboarding {
     cantidadHechos: PASOS.filter((paso) => hechos[paso]).length,
     siguiente,
     completo: siguiente === null,
+    ...(mandada && datos.alumnos === 0 ? { esperandoAlumnos: true as const } : {}),
   }
 }
 

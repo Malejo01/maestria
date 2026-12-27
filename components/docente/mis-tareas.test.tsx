@@ -324,8 +324,8 @@ describe('EQB1.2 · «Ver quién la hizo» en la tarjeta', () => {
   const con = (mandadas: TeacherQuiz['mandadas'], extra: Partial<TeacherQuiz> = {}) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, ...extra, mandadas }] })} />)
   const grupo = (id: number) => ({ classroomId: id, grupo: 'Historia', hasta: null, desde: null as string | null, alumnos: 1 as number | null })
 
-  it('una tarea mandada lleva el enlace a la planilla de su primer grupo, de 44 px', () => {
-    con([grupo(7), grupo(9)])
+  it('una tarea mandada lleva el enlace a la planilla de su grupo, de 44 px', () => {
+    con([grupo(7)])
     const enlace = screen.getByRole('link', { name: 'Ver quién la hizo: Primer parcial' })
     expect(enlace.textContent).toBe('Ver quién la hizo')
     expect(enlace.getAttribute('href')).toBe('/teacher/grupos/7?pesta%C3%B1a=tareas&tareaDe=5')
@@ -557,5 +557,57 @@ describe('EQB29.3 · borradores', () => {
     expect(window.location.search).toBe('?seccion=tareas')
     url.query = ''
     vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+  })
+})
+
+describe('EQD7.2 · en varios cursos, mandar desde la URL y el relleno del importador', () => {
+  afterEach(() => {
+    url.query = ''
+    window.history.replaceState(null, '', '/')
+  })
+  const curso = (classroomId: number, grupo: string, extra: Record<string, unknown> = {}) => ({ classroomId, grupo, hasta: null, desde: null as string | null, alumnos: null, ...extra })
+
+  it('un enlace por curso, con cuántos entregaron y el promedio', () => {
+    const mandadas = [curso(9, '2° B', { entregas: { entregaron: 0, de: 3, promedio: null } }), curso(7, '2° A', { entregas: { entregaron: 4, de: 8, promedio: 2.5 } })]
+    render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
+    const enlaces = [...document.querySelectorAll<HTMLAnchorElement>('[data-por-curso] a')]
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/teacher/grupos/9?pesta%C3%B1a=tareas&tareaDe=5', '/teacher/grupos/7?pesta%C3%B1a=tareas&tareaDe=5'])
+    expect(enlaces[0].textContent).toBe('2° B: Entregaron 0 de 3')
+    expect(enlaces[1].textContent).toBe('2° A: Entregaron 4 de 8 · Promedio (mejor intento): 2,5 de 10')
+    expect(enlaces[0].className).toContain('min-h-11')
+    expect(document.querySelector('[data-ver-quien-la-hizo]')).toBeNull()
+  })
+
+  it('el tema que puso el importador no se muestra', () => {
+    render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, selectedTopics: [{ id: 'importada', name: 'Importadas' }] }] })} />)
+    expect(screen.queryByText('Importadas')).toBeNull()
+  })
+
+  it('`?mandar=5` abre el envío y sale de la URL', async () => {
+    url.query = 'seccion=tareas&mandar=5'
+    window.history.replaceState(null, '', `/teacher?${url.query}`)
+    const setSharingQuiz = vi.fn()
+    render(<MisTareas panel={panel({ teacherQuizzes: [quiz], setSharingQuiz })} />)
+    await waitFor(() => expect(setSharingQuiz).toHaveBeenCalledWith(quiz))
+    expect(window.location.search).toBe('?seccion=tareas')
+  })
+})
+
+describe('EQD7.2 (revisión) · cada curso dice lo que dice su tarjeta', () => {
+  const curso = (classroomId: number, grupo: string, entregas: Record<string, unknown>) => ({ classroomId, grupo, hasta: null, desde: null as string | null, alumnos: null, entregas })
+
+  it('«por corregir» junto al promedio, y sin destinatarios el motivo', () => {
+    const mandadas = [
+      curso(9, '2° B', { entregaron: 2, de: 3, promedio: 7, porCorregir: 2 }),
+      curso(7, '2° A', { entregaron: 0, de: 0, promedio: null, sinDestinatarios: 'nadie' }),
+      curso(8, '2° C', { entregaron: 0, de: 0, promedio: null }),
+    ]
+    render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas: mandadas as never }] })} />)
+    const textos = [...document.querySelectorAll('[data-por-curso] a')].map((a) => a.textContent)
+    expect(textos).toEqual([
+      '2° B: Entregaron 2 de 3 · Promedio (mejor intento): 7,0 de 10 · faltan 2 por corregir',
+      '2° A: Todavía no hay alumnos en este grupo.',
+      '2° C',
+    ])
   })
 })

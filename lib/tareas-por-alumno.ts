@@ -35,10 +35,12 @@ export interface EntregasDeUnaTarea {
  */
 export function entregasPorTarea(datos: {
   tareas: readonly (TareaConDestinatario & { titulo: string; cerrada?: boolean; venceEl?: unknown })[]
-  miembros: readonly { classroomId: number; userId: string; entro?: string | null }[]
+  miembros: readonly { classroomId: number; userId: string; entro?: string | Date | null }[]
   entregas: readonly { assignmentId: number; userId: string }[]
   /** EQB39.1 · Las invitaciones sin usar de cada grupo: también se les mandó (como en el informe del grupo). */
-  invitados?: readonly { classroomId: number; id: number; creadaEl?: string }[]
+  invitados?: readonly { classroomId: number; id: number; creadaEl?: string | Date | null }[]
+  /** EQD7.2 · También las que nadie entregó todavía. */
+  conLasDeCero?: boolean
 }): EntregasDeUnaTarea[] {
   const entregadas = new Set(datos.entregas.map((e) => `${e.assignmentId}|${e.userId}`))
   return datos.tareas
@@ -70,7 +72,7 @@ export function entregasPorTarea(datos: {
         de,
       }
     })
-    .filter((t) => t.entregaron > 0)
+    .filter((t) => datos.conLasDeCero || t.entregaron > 0)
     .sort((a, b) => a.id - b.id)
 }
 

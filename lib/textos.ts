@@ -321,6 +321,12 @@ export const PRIMEROS_PASOS = {
   /** Después de cerrarla: dónde se vuelve a abrir. */
   cerrada: 'Cerraste la lista. La volvés a abrir desde el menú de tu cuenta, en «Tus primeros pasos».',
   queCargamos: 'tus primeros pasos',
+  /** EQD7.2 · La tarea ya se mandó y todavía no hay nadie. */
+  esperandoAlumnos: {
+    titulo: 'Ya la mandaste: falta que entre alguien',
+    detalle: 'Pasales el link para entrar. Cuando entre el primero, este paso se marca solo.',
+    boton: 'Ver el link para entrar',
+  },
   pasos: {
     temario: {
       titulo: 'Cargá tu temario',
@@ -1599,6 +1605,8 @@ function listaDeGrupos(grupos: string[], v: Vocabulario): string {
 }
 
 export const MIS_TAREAS = {
+  /** EQD7.2 · El enlace de un curso cuando la tarea fue a varios. */
+  enUnCurso: (curso: string, datos: string[]) => (datos.length > 0 ? `${curso}: ${datos.join(' · ')}` : curso),
   titulo: 'Mis tareas',
   filtro: 'Filtrar por materia',
   todas: 'Todas las materias',
@@ -5546,6 +5554,10 @@ export const DUPLICAR_TAREA = {
 
 /** Ronda W · W3: importar preguntas desde Moodle. */
 export const IMPORTAR_MOODLE = {
+  /** EQD7.2 · Sin materias no hay dónde importar; y al terminar, mandar. */
+  sinMaterias: 'Antes de importar tenés que crear la materia donde van a quedar las preguntas.',
+  crearMateria: 'Crear la materia',
+  mandarLaTarea: 'Mandar la tarea',
   /** BB2 · Los tipos de Moodle XML, en palabras de la profe (para decir cuál no se pudo importar). */
   tipoDeMoodle: {
     multichoice: 'Opción múltiple',
@@ -5599,6 +5611,8 @@ export const IMPORTAR_MOODLE = {
   lugar: (numero: number | undefined, nombre: string, tipo: string | undefined) =>
     `${numero ? `Pregunta ${numero}` : 'Archivo'}${nombre && nombre !== `Q${numero}` ? ` («${nombre}»)` : ''}${tipo ? ` · ${tipo}` : ''}`,
   banco: {
+    comoMandarlas: 'Para mandarlas, marcalas en tu banco y armá una tarea con ellas.',
+    armar: 'Elegir preguntas para una tarea',
     revisando: 'Revisando tu banco…',
     resumen: (nuevas: number, repetidas: number, invalidas: number) =>
       `${nuevas === 1 ? '1 pregunta es nueva' : `${nuevas} preguntas son nuevas`}${repetidas ? `; ${repetidas === 1 ? '1 ya está en tu banco' : `${repetidas} ya están en tu banco`}` : ''}${invalidas ? `; ${invalidas === 1 ? '1 no se puede guardar' : `${invalidas} no se pueden guardar`}` : ''}.`,
@@ -9677,4 +9691,24 @@ export const ENTREGA_SIN_GUARDAR = {
 export const FORMULA_ANCHA = {
   desliza: 'Deslizá para ver la fórmula entera',
   etiqueta: 'Fórmula ancha',
+} as const
+
+/** EQD7.2 · Al corregir, antes de confirmar. */
+export const CUENTA_EN_LA_NOTA = {
+  bien: 'Esta respuesta va a contar como bien en la nota.',
+  mal: 'Esta respuesta va a contar como mal en la nota.',
+} as const
+
+/** EQD7.2 (revisión) · Importar sin materia: creada, se vuelve a traer las preguntas. */
+export const SEGUIR_CON_IMPORTAR = {
+  texto: 'Materia creada. Ya podés traer las preguntas de Moodle.',
+  seguir: 'Traer las preguntas',
+  despues: 'Ahora no',
+} as const
+
+/** EQD7.2 · «Crear curso» sin materia: creada la materia, se sigue con el curso. */
+export const SEGUIR_CON_EL_CURSO = {
+  texto: 'Materia creada. Ya podés crear el curso.',
+  seguir: 'Crear el curso',
+  despues: 'Ahora no',
 } as const
