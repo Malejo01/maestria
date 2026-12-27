@@ -3,6 +3,7 @@ import { fechaDeAviso, novedadesParaAvisar } from '@/lib/novedades'
 import { leerNovedades } from '@/lib/novedades-server'
 import { cuantasParaRepasar, repasoParaAvisar } from '@/lib/repaso-server'
 import { materiasDelViewerEnElPortal, portalDisponible } from '@/lib/portal-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
 import { sql } from '@/lib/db'
 import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { armarAvisosDelAlumno, HORAS_VENCE_PRONTO, VENTANA_DIAS, type FilaDeAvisoAlumno } from '@/lib/avisos-alumno'
@@ -354,7 +355,10 @@ export async function avisosDelAlumno(userId: string, { esInvitado }: { esInvita
     // EQD2.1: lo que le corrigió su docente.
     correcciones(userId, ahora).catch((error) => {
       // Si falla, la campanita sigue sin este tipo.
-      if (!faltaAlgo(error)) console.error('[avisos] correcciones:', errorParaLog(error))
+      if (!faltaAlgo(error)) {
+        console.error('[avisos] correcciones:', errorParaLog(error))
+        captureRouteFailure(error, { endpoint: 'lib/avisos-alumno-server', operation: 'correcciones' })
+      }
       return []
     }),
     conValvula(() => reportesResueltos(userId)),

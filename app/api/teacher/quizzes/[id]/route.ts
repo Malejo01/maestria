@@ -9,7 +9,7 @@ import { BORRADOR, ERRORES_API, MIS_TAREAS } from '@/lib/textos'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/topes-docente'
 import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
-import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { tieneLa062 } from '@/lib/diagnostico-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { conIdsUnicos } from '@/lib/ids-de-preguntas'
 
@@ -17,33 +17,38 @@ import { conIdsUnicos } from '@/lib/ids-de-preguntas'
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
  * del diagnóstico (tipo, diagnóstico y unidad), y el original congelado deja
  * de figurar en él: si no, la ficha mostraría la unidad dos veces, una sin
- * asignación. Lo cargado a mano desde el impreso pasa con la asignación. Sin
- * la 027 no hay nada que heredar. Devuelve el tipo de la copia.
+ * asignación. Lo cargado a mano desde el impreso pasa con la asignación.
+ *
+ * Las asignaciones pasan a la copia (el aula sirve la versión corregida; los intentos hechos conservan su `assignment_id`). Todo va en
+ * UNA transacción, con la copia ya como diagnóstico antes de recibirlas (EQD2.6): o pasa entero o no pasa nada, y se puede reintentar.
+ * Lo que puede faltar por migración se averigua antes: sin la 027 `tipo` viene null; sin la 062 no se nombra `variante`.
  */
-async function heredarDiagnostico(originalId: number, copiaId: number): Promise<string> {
-  try {
-    const filas = (await sql`
+async function pasarALaCopia(originalId: number, copiaId: number, original: { tipo?: unknown; diagnostico_id?: unknown }) {
+  const tipo = typeof original.tipo === 'string' ? original.tipo : null
+  const conVariante = original.diagnostico_id != null && (await tieneLa062())
+  const pasos = []
+  if (tipo !== null) {
+    pasos.push(sql`
       UPDATE teacher_quizzes c
          SET tipo = o.tipo, diagnostico_id = o.diagnostico_id, unidad_id = o.unidad_id
         FROM teacher_quizzes o
        WHERE c.id = ${copiaId} AND o.id = ${originalId}
-      RETURNING c.tipo, c.diagnostico_id
-    `) as { tipo: string; diagnostico_id: number | null }[]
-    if (filas[0]?.diagnostico_id !== null && filas[0]?.diagnostico_id !== undefined) {
-      // AQ5: la copia también hereda la `variante` (062). Sin la columna (42703) no pasa nada: queda el título.
-      try {
-        await sql`UPDATE teacher_quizzes c SET variante = o.variante FROM teacher_quizzes o WHERE c.id = ${copiaId} AND o.id = ${originalId}`
-      } catch (error) {
-        if ((error as { code?: string })?.code !== '42703') throw error
-      }
-      await sql`UPDATE teacher_quizzes SET diagnostico_id = NULL WHERE id = ${originalId}`
-      await sql`UPDATE diagnostico_resultados_impresos SET teacher_quiz_id = ${copiaId} WHERE teacher_quiz_id = ${originalId}`
-    }
-    return filas[0]?.tipo ?? 'tarea'
-  } catch (error) {
-    if (esFaltaDeMigracion(error)) return 'tarea'
-    throw error
+    `)
   }
+  if (original.diagnostico_id != null) {
+    // AQ5: la copia también hereda la `variante` (062); sin la columna queda el título.
+    if (conVariante) pasos.push(sql`UPDATE teacher_quizzes c SET variante = o.variante FROM teacher_quizzes o WHERE c.id = ${copiaId} AND o.id = ${originalId}`)
+    pasos.push(sql`UPDATE teacher_quizzes SET diagnostico_id = NULL WHERE id = ${originalId}`)
+    pasos.push(sql`UPDATE diagnostico_resultados_impresos SET teacher_quiz_id = ${copiaId} WHERE teacher_quiz_id = ${originalId}`)
+  }
+  pasos.push(sql`
+    UPDATE classroom_assignments
+       SET teacher_quiz_id = ${copiaId}, updated_at = NOW()
+     WHERE teacher_quiz_id = ${originalId}
+    RETURNING id
+  `)
+  const resultados = (await sql.transaction(pasos)) as unknown[][]
+  return { tipo: tipo ?? 'tarea', reasignadas: resultados[resultados.length - 1].length }
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -104,8 +109,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     const existingRows = await sql`
-      SELECT id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context
-      FROM teacher_quizzes
+      SELECT id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context,
+             to_jsonb(q) ->> 'tipo' AS tipo, to_jsonb(q) ->> 'diagnostico_id' AS diagnostico_id
+      FROM teacher_quizzes q
       WHERE id = ${quizId} AND user_id = ${userId}
       LIMIT 1
     `
@@ -209,18 +215,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
         const copia = copiaRows[0]
 
-        // EQD1.4: primero la copia toma el tipo, así nace como diagnóstico; recién después recibe las asignaciones. Si falla, no se mueven.
-        const tipo = await heredarDiagnostico(quizId, Number(copia.id))
-
-        // Las asignaciones pasan a apuntar a la copia: de acá en adelante el
-        // aula sirve la versión corregida. Los intentos ya hechos conservan su
-        // `assignment_id`, así que la nota vieja no se mueve.
-        const reasignadas = await sql`
-          UPDATE classroom_assignments
-             SET teacher_quiz_id = ${copia.id}, updated_at = NOW()
-           WHERE teacher_quiz_id = ${quizId}
-          RETURNING id
-        `
+        const { tipo, reasignadas } = await pasarALaCopia(quizId, Number(copia.id), existing)
 
         // EQC12.2: que no queden dos tareas con el mismo nombre. Si no se puede, la copia ya está guardada igual.
         let original: { id: number; title: string } | undefined
@@ -245,7 +240,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           copiado: true,
           originalId: quizId,
           original,
-          reasignadas: reasignadas.length,
+          reasignadas,
         })
       }
     }

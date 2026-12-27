@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** EQD2.1 · La campanita avisa que la docente corrigió una tarea. */
-const m = vi.hoisted(() => ({ sql: vi.fn() }))
+const m = vi.hoisted(() => ({ sql: vi.fn(), captura: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
 vi.mock('@/lib/novedades-server', () => ({ leerNovedades: async () => [] }))
 vi.mock('@/lib/repaso-server', () => ({ repasoParaAvisar: async () => ({ cuantas: 0, practicoEnLaSemana: false }) }))
@@ -22,6 +23,7 @@ const textos = () => m.sql.mock.calls.map((c) => (c[0] as string[]).join('?'))
 beforeEach(() => {
   filas = []
   m.sql.mockReset()
+  m.captura.mockReset()
   m.sql.mockImplementation(async (t: string[]) => (esLaDeCorrecciones(t.join('?')) ? filas : []))
 })
 const pedir = async (esInvitado = false) => (await avisosDelAlumno('u1', { esInvitado }, AHORA)).avisos
@@ -65,6 +67,24 @@ describe('EQD2.1 · el aviso de corrección', () => {
     })
     expect(await pedir()).toEqual([])
     expect(log).toHaveBeenCalled()
+    log.mockRestore()
+  })
+
+  it('EQD2.6 · una falla de la base queda registrada; la falta de una migración no', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const fallar = (error: Error) =>
+      m.sql.mockImplementation(async (t: string[]) => {
+        if (esLaDeCorrecciones(t.join('?'))) throw error
+        return []
+      })
+    fallar(new Error('sin conexión'))
+    await pedir()
+    expect(m.captura).toHaveBeenCalledWith(expect.any(Error), { endpoint: 'lib/avisos-alumno-server', operation: 'correcciones' })
+
+    m.captura.mockReset()
+    fallar(Object.assign(new Error('column does not exist'), { code: '42703' }))
+    await pedir()
+    expect(m.captura).not.toHaveBeenCalled()
     log.mockRestore()
   })
 
