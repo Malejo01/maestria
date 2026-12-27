@@ -8868,7 +8868,8 @@ export const REVISION_DEL_ALUMNO = {
   /** Borrador (L15) · Filtrada solo por alumno: todo lo pendiente, en todas sus tareas. */
   tituloDelAlumno: (alumno: string) => `Lo que falta corregir de ${alumno}`,
   verTodo: 'Ver todo',
-  nadaDelAlumno: (alumno: string) => `No hay nada para corregir de ${alumno}.`,
+  todoCorregido: (alumno: string) => `Ya está todo corregido de ${alumno}`,
+  queCargamos: 'las respuestas de ese alumno',
   alumnoSinResultado: 'No encontramos a ese alumno entre los tuyos.',
   vacio: (alumno: string) => `No hay respuestas para mirar de ${alumno} en esta tarea: lo que respondió quedó bien o se corrige solo.`,
   sinResultado: 'No encontramos esa tarea entre las tuyas, o ese alumno todavía no la entregó.',

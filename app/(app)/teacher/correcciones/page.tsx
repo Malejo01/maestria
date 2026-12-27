@@ -3,6 +3,7 @@ import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
 import { Correcciones } from '@/components/docente/correcciones'
 import { CortasParaRevisar } from '@/components/docente/cortas-para-revisar'
 import { getTeacherViewer } from '@/lib/auth-session'
+import { captureRouteFailure } from '@/lib/observability'
 import { ensayosParaCorregir } from '@/lib/correcciones-server'
 import { cortasParaRevisar, type CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { FiltroDeAlumno, FiltroDeRevision } from '@/components/docente/filtro-de-revision'
@@ -41,10 +42,15 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   let delAlumno: Awaited<ReturnType<typeof intentosDelAlumnoEnLaTarea>> | null = null
   let erradas: PreguntaErrada[] = []
   let repaso: Awaited<ReturnType<typeof repasoDeLaTarea>> = null
-  // L15-a · Sin el nombre (de otra docente, o no se pudo leer) no se muestra nada.
-  let soloAlumno: { nombre: string | null } | null = null
+  // L15-a · Sin el nombre (de otra docente, o no se pudo leer) no se muestra nada. Cada caso dice lo suyo.
+  let soloAlumno: { nombre: string | null; fallo: boolean } | null = null
   if (filtro && !esDeUnaTarea(filtro)) {
-    soloAlumno = { nombre: await nombreDelAlumno(teacher.id, filtro.alumnoId).catch(() => null) }
+    try {
+      soloAlumno = { nombre: await nombreDelAlumno(teacher.id, filtro.alumnoId), fallo: false }
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: 'app/(app)/teacher/correcciones', operation: 'nombre-del-alumno' })
+      soloAlumno = { nombre: null, fallo: true }
+    }
     if (soloAlumno.nombre === null) {
       cortas = []
       ensayos = []
@@ -73,6 +79,8 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   const ocultarLargas = sinLargas && (filtro !== null || cortas.length > 0 || !cortasDisponibles)
   const cortasEnEspera = cortas.filter(esperaRevision).length
   const conAnclas = ensayos.length > 0 && cortasEnEspera > 0
+  // L15-a · Con una lectura caída no se sabe: no se dice que está todo corregido.
+  const hayPendiente = !disponible || !cortasDisponibles || ensayos.length + cortasEnEspera > 0
   // CE5 · Las listas guardan su estado: con otra clave por filtro, «Ver las de todos» (navegación sin recarga) las vuelve a armar con lo nuevo.
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 py-6">
@@ -82,7 +90,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
         {!sinLargas && <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>}
       </header>
       {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={hayAlgo} erradas={erradas.length} />}
-      {soloAlumno && <FiltroDeAlumno alumno={soloAlumno.nombre} hayAlgo={hayAlgo} />}
+      {soloAlumno && <FiltroDeAlumno alumno={soloAlumno.nombre} hayPendiente={hayPendiente} falloDeLectura={soloAlumno.fallo} />}
       {conAnclas && <AnclasDeCorrecciones largas={ensayos.length} cortas={cortasEnEspera} />}
       {/* EQB38.1: con filtro y sin largas no se arma la sección: lo primero son las cortas. EQB38.1b: si las largas no están disponibles, el aviso sigue. */}
       {!disponible ? (

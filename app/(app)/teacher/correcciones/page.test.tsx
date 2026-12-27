@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 
 /** EQB37.2 · La pantalla filtrada pide las cortas y los ensayos ya filtrados; sin filtro, todo como antes. */
-const m = vi.hoisted(() => ({ nombre: vi.fn(async (): Promise<string | null> => 'Ana'), erradas: vi.fn(async () => []), ensayos: vi.fn(async () => ({ disponible: true, ensayos: [] })), cortas: vi.fn(async () => []) }))
+const m = vi.hoisted(() => ({ capturar: vi.fn(), nombre: vi.fn(async (): Promise<string | null> => 'Ana'), erradas: vi.fn(async () => []), ensayos: vi.fn(async () => ({ disponible: true, ensayos: [] })), cortas: vi.fn(async () => []) }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.capturar }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'doc' }) }))
 vi.mock('@/lib/correcciones-server', () => ({ ensayosParaCorregir: m.ensayos }))
 vi.mock('@/lib/cortas-revisadas-server', () => ({ cortasParaRevisar: m.cortas }))
 vi.mock('@/components/docente/correcciones', () => ({ Correcciones: () => <div>lista-de-largas</div> }))
 vi.mock('@/components/docente/cortas-para-revisar', () => ({ CortasParaRevisar: ({ disponible }: { disponible?: boolean }) => <div>lista-de-cortas{disponible === false && ' sin-lectura'}</div> }))
-vi.mock('@/components/docente/filtro-de-revision', () => ({ FiltroDeAlumno: ({ alumno, hayAlgo }: { alumno: string | null; hayAlgo: boolean }) => <div>{`de:${alumno}:${hayAlgo ? 'hay-algo' : 'nada'}`}</div>, FiltroDeRevision: ({ hayAlgo }: { hayAlgo: boolean }) => <div>{hayAlgo ? 'hay-algo' : 'nada'}</div> }))
+vi.mock('@/components/docente/filtro-de-revision', () => ({ FiltroDeAlumno: ({ alumno, hayPendiente, falloDeLectura }: { alumno: string | null; hayPendiente: boolean; falloDeLectura?: boolean }) => <div>{`de:${alumno}:${falloDeLectura ? 'fallo' : hayPendiente ? 'pendiente' : 'al-dia'}`}</div>, FiltroDeRevision: ({ hayAlgo }: { hayAlgo: boolean }) => <div>{hayAlgo ? 'hay-algo' : 'nada'}</div> }))
 vi.mock('@/components/docente/preguntas-erradas', () => ({ PreguntasErradas: () => null }))
 vi.mock('@/components/docente/pestanas-de-tareas', () => ({ PestanasDeTareas: () => null }))
 vi.mock('@/lib/revision-del-alumno-server', () => ({
@@ -92,7 +93,7 @@ describe('L15-a · con solo ?alumno=', () => {
     expect(m.ensayos).toHaveBeenLastCalledWith('doc', filtro)
     expect(m.cortas).toHaveBeenLastCalledWith('doc', filtro)
     expect(m.nombre).toHaveBeenLastCalledWith('doc', 'nadia')
-    expect(html).toContain('de:Ana:hay-algo')
+    expect(html).toContain('de:Ana:pendiente')
     // No se recorta por los intentos de una tarea.
     expect(html).toContain('lista-de-cortas')
     expect(m.erradas).not.toHaveBeenCalled()
@@ -100,15 +101,27 @@ describe('L15-a · con solo ?alumno=', () => {
   it('un alumno de otro docente: nada, sin error y sin datos', async () => {
     m.nombre.mockResolvedValueOnce(null)
     const html = await pagina({ alumno: 'ajeno' })
-    expect(html).toContain('de:null:nada')
+    expect(html).toContain('de:null:al-dia')
     expect(html).not.toContain('lista-de-')
+    expect(m.capturar).not.toHaveBeenCalled()
   })
-  it('sin nombre no se muestra nada, aunque las listas trajeran algo', async () => {
-    m.nombre.mockRejectedValueOnce(new Error('caída'))
+  it('sin nada en espera (solo cortas ya revisadas), al día', async () => {
+    m.cortas.mockResolvedValueOnce([{ ...corta, marca: { valoracion: 'bien' }, correcta: true, estado: 'revisada' }] as never)
+    expect(await pagina({ alumno: 'nadia' })).toContain('de:Ana:al-dia')
+  })
+  it('si no se pudieron leer las cortas, no dice que está al día', async () => {
+    m.cortas.mockRejectedValueOnce(new Error('caída'))
+    expect(await pagina({ alumno: 'nadia' })).toContain('de:Ana:pendiente')
+  })
+  it('si falla la lectura del nombre: error de lectura, registrado, y sin datos', async () => {
+    const error = new Error('caída')
+    m.nombre.mockRejectedValueOnce(error)
     m.cortas.mockResolvedValueOnce([corta] as never)
     m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [larga] as never })
     const html = await pagina({ alumno: 'nadia' })
+    expect(html).toContain('de:null:fallo')
     expect(html).not.toContain('lista-de-')
+    expect(m.capturar).toHaveBeenLastCalledWith(error, { endpoint: 'app/(app)/teacher/correcciones', operation: 'nombre-del-alumno' })
   })
 })
 

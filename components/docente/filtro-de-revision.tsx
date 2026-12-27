@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import Link from 'next/link'
+import { LecturaDelAlumnoFallida } from '@/components/docente/lectura-del-alumno-fallida'
 import { ID_DE_LO_QUE_ERRO } from '@/lib/preguntas-erradas'
 import { REVISION_DEL_ALUMNO as T } from '@/lib/textos'
 
@@ -26,13 +27,13 @@ export function FiltroDeRevision({ alumno, tarea, hayAlgo, erradas = 0 }: { alum
   )
 }
 
-/** L15-a · El mismo encabezado cuando se filtra solo por alumno. `alumno: null`: no es de esta docente (o no se pudo leer). */
-export function FiltroDeAlumno({ alumno, hayAlgo }: { alumno: string | null; hayAlgo: boolean }) {
+/** L15-a · El mismo encabezado cuando se filtra solo por alumno. `alumno: null`: no es de esta docente, o (`falloDeLectura`) no se pudo leer. */
+export function FiltroDeAlumno({ alumno, hayPendiente, falloDeLectura = false }: { alumno: string | null; hayPendiente: boolean; falloDeLectura?: boolean }) {
   const idDelTitulo = useId()
+  const titulo = alumno === null ? T.alumnoSinResultado : hayPendiente ? T.tituloDelAlumno(alumno) : T.todoCorregido(alumno)
   return (
-    <section aria-labelledby={idDelTitulo} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-filtro-de-revision>
-      <h2 id={idDelTitulo} className="cuerpo font-bold text-texto">{alumno === null ? T.alumnoSinResultado : T.tituloDelAlumno(alumno)}</h2>
-      {alumno !== null && !hayAlgo && <p className="cuerpo-s text-texto-suave">{T.nadaDelAlumno(alumno)}</p>}
+    <section aria-labelledby={falloDeLectura ? undefined : idDelTitulo} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-filtro-de-revision>
+      {falloDeLectura ? <LecturaDelAlumnoFallida /> : <h2 id={idDelTitulo} className="cuerpo font-bold text-texto">{titulo}</h2>}
       <Link href="/teacher/correcciones" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion hover:text-accion-hover hover:underline">
         {T.verTodo}
       </Link>
