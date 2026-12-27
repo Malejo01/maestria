@@ -9,7 +9,7 @@ import { carpetaDeCapturas } from './capturas'
 /**
  * BY · Que el alumno llegue solo a practicar y vuelva (docs/tandas/tanda-by-2026-12-20.md). Sin IA: nada se genera.
  *
- *   BY2  una materia personal con 2 prácticas y SIN diagnóstico muestra «Para hoy», la grilla «Lo que ya sabés / reforzar»,
+ *   BY2  una materia personal con 2 prácticas y SIN diagnóstico muestra lo de hoy (a 3 días, la semana del final), la grilla «Lo que ya sabés / reforzar»,
  *        el plan, el progreso por unidad y la tarjeta opcional «Hacer el diagnóstico»; un solo «Practicá lo que quieras».
  *   BY3  «Repasar hoy» arriba de «Mis materias» en /autodidacta (si hay preguntas para repasar).
  *   BY4  la campanita dice «{materia}: faltan 3 días» (examen dentro de 3 días en el calendario de Argentina; desde las 9 h).
@@ -101,12 +101,17 @@ test.afterAll(async () => {
   await sql`DELETE FROM users WHERE id = ${ALUMNO_ID}`.catch(() => {})
 })
 
-test('BY2 · prácticas sin diagnóstico: se ve «Para hoy», la grilla, el plan y el progreso, y el diagnóstico es opcional', async () => {
+test('BY2 · prácticas sin diagnóstico: se ve la semana del final, la grilla, el plan y el progreso, y el diagnóstico es opcional', async () => {
   test.setTimeout(120_000)
   await page.goto(`/autodidacta/${materiaId}`)
   await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
 
-  await expect(contenido(page).locator('[data-para-hoy]'), '«Para hoy»').toBeVisible()
+  // L20-a (C408): a 3 días del examen y con prácticas gratis, el día de hoy lo dice la caja de la semana del final; «Para hoy»
+  // no se dibuja porque solo repetiría los temas que la caja manda a repasar.
+  const semana = contenido(page).locator('[data-semana-del-final]')
+  await expect(semana, 'la semana del final').toBeVisible()
+  await expect(semana.getByRole('button', { name: AUTODIDACTA.semanaDelFinal.repasarLoFlojo, exact: true })).toBeEnabled()
+  await expect(contenido(page).locator('[data-para-hoy]'), '«Para hoy» no repite la caja').toHaveCount(0)
   await expect(page.getByRole('heading', { name: AUTODIDACTA.loQueSabes }), 'la grilla: lo que ya sabés').toBeVisible()
   await expect(page.getByRole('heading', { name: AUTODIDACTA.loQueReforzar }), 'la grilla: lo que hay que reforzar').toBeVisible()
   await expect(page.getByText('Organelas').first(), 'un tema flojo aparece en la grilla').toBeVisible()

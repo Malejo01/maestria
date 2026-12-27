@@ -113,7 +113,7 @@ async function empezarSimulada(ctx: BrowserContext, page: Page, materiaId: numbe
   })
   expect(await cookiesDeFoto(ctx), 'antes de practicar no hay foto').toEqual([])
   const form = contenido(page).locator('[data-practicar-a-medida]')
-  // En el portal «Todo el programa» ya viene tildado; en la cuenta arranca destildado (P3-16) y «Generar» queda deshabilitado.
+  // «Todo el programa» ya viene tildado, en el portal y en la cuenta (L20, C408): este `check()` solo lo deja explícito.
   await form.getByRole('checkbox', { name: AUTODIDACTA.practicar.todoElPrograma, exact: true }).check()
   await form.getByRole('button', { name: /^Generar/ }).click()
   await expect.poll(() => cookiesDeFoto(ctx), { message: 'la práctica no dejó la cookie de la foto' }).toEqual([`${PREFIJO_DE_COOKIE}${materiaId}`])
