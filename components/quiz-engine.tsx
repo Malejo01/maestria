@@ -1098,7 +1098,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
 
       {/* Teacher Preview Banner */}
       {isPreviewMode && (
-        <div className="bg-flojo/15 border-b border-flojo/30 text-texto px-4 py-2.5 flex items-center justify-between gap-3 nota sm:text-sm font-semibold z-30">
+        <div className="bg-flojo/15 border-b border-flojo/30 text-texto px-4 py-2.5 poca-altura:py-1 flex items-center justify-between gap-3 nota sm:text-sm font-semibold z-30">
           <div className="flex items-center gap-2 min-w-0">
             <Eye className="w-4 h-4 text-flojo dark:text-flojo shrink-0" />
             <span className="break-words">{ME.vistaPrevia}</span>
@@ -1116,7 +1116,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
 
       {/* Header with Progress */}
       <header data-quiz-header="" className="sticky top-0 z-20 bg-superficie-tarjeta border-b-2 border-borde">
-        <div className="px-4 py-3 flex items-center gap-4">
+        <div className="px-4 py-3 poca-altura:py-1 flex items-center gap-4">
           <Button
             variant="ghost"
             size="icon"
@@ -1150,7 +1150,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           {/* COM9f: el reporte alcanzable con lector de pantalla (el flotante queda fuera del diálogo modal). */}
           <ReportarDesdeElCuestionario />
         </div>
-        <div className="px-4 pb-3">
+        <div className="px-4 pb-3 poca-altura:pb-1">
           <span title={nombreDeTemaParaAlumno(currentQuestion.topicName)} className="nota font-semibold text-texto-suave tracking-wider">
             {isPreviewMode
               ? BC.previsualizacion(temaCortoParaAlumno(currentQuestion.topicName))
@@ -1166,9 +1166,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           7rem mientras no se midió) con 1rem de aire y el safe-area: si no, la última opción de la pregunta termina abajo de la barra
           cuando el contenido llega al final del scroll. */}
       {/* LS72: `focus:outline-none` es seguro porque el foco es programático (al seguir respondiendo) y el contenedor no es interactivo: nadie "está" en él con el teclado. */}
-      <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 pb-[max(7rem,calc(var(--alto-barra-de-accion,0px)_+_1rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
+      <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 poca-altura:py-3 pb-[max(7rem,calc(var(--alto-barra-de-accion,0px)_+_1rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
         {/* COM9b: con ancho máximo y centrado: a 1280 px el contenido medía la ventana entera. */}
-        <div className="mx-auto w-full max-w-2xl space-y-5">
+        <div className="mx-auto w-full max-w-2xl space-y-5 poca-altura:space-y-3">
           {/* DD1: el h1 del cuestionario, solo para lector de pantalla (la capa fija deja inert la página con el h1 de la materia). Es el primer hijo y sale del flujo: no cambia nada de lo que se ve. */}
           <h1 className="sr-only">{config?.subjectName || TITULOS.practicar}</h1>
           {/* LS124b: región viva siempre montada y PRIMER hijo (fuera del flujo, no cambia el espaciado del space-y): el aviso de «vale tu primera respuesta» entra en ella. */}
@@ -1179,7 +1179,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           {tareaCambiada && <AvisoQueLlega aviso={CUESTIONARIO_EMPEZADO.tareaCambiada} />}
           {sumadas && <AvisoQueLlega aviso={OTRA_PESTANA.sumadas} />}
           {/* Question */}
-          <Card data-enunciado="" className="p-6 border-2 border-borde bg-superficie-tarjeta">
+          <Card data-enunciado="" className="p-6 poca-altura:p-4 border-2 border-borde bg-superficie-tarjeta">
             <div className="space-y-4">
               {isPreviewMode && currentQuestion.type === 'multiple_choice' && (
                 <div className="flex flex-wrap gap-2">
@@ -1394,16 +1394,16 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
       <div
         data-quiz-action-bar=""
         ref={refDeLaBarra}
-        className="fixed bottom-0 left-0 right-0 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] bg-superficie-tarjeta border-t-2 border-borde z-20"
+        className="fixed bottom-0 left-0 right-0 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] poca-altura:py-1.5 poca-altura:pb-[calc(0.375rem_+_env(safe-area-inset-bottom))] bg-superficie-tarjeta border-t-2 border-borde z-20"
       >
         {/* CC1: la IA todavía arma la siguiente. La región está siempre montada (se anuncia cuando se llena) y el botón la apunta con aria-describedby. */}
-        <p id={idEsperaDeLaSiguiente} role="status" className={mostrarLaEspera || yaPodesSeguir ? 'mb-2 cuerpo-s text-texto-suave' : 'sr-only'}>
+        <p id={idEsperaDeLaSiguiente} role="status" className={mostrarLaEspera || yaPodesSeguir ? 'mb-2 poca-altura:mb-1 cuerpo-s text-texto-suave' : 'sr-only'}>
           {mostrarLaEspera ? ESPERANDO.siguientePregunta : yaPodesSeguir ? ESPERANDO.yaPodesSeguir : null}
         </p>
         {/* CC1: si el total terminó siendo menor que el pedido (el stream se cortó o falló a mitad), se dice. El Aviso es role=status: se anuncia al aparecer. Sin aviso no se monta nada (un contenedor vacío movería la barra). */}
         {/* CD5: con más peso que una nota gris: el aviso del sistema. */}
         {avisoDePreguntasQueFaltan && (
-          <div className="mb-2 overflow-hidden rounded-md border border-accion-tenue-borde" data-aviso-de-la-barra="">
+          <div className="mb-2 poca-altura:mb-1 overflow-hidden rounded-md border border-accion-tenue-borde" data-aviso-de-la-barra="">
             <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
               <p className="cuerpo-s font-semibold text-texto" data-preguntas-que-faltan="">{avisoDePreguntasQueFaltan}</p>
             </Aviso>
@@ -1411,7 +1411,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
         )}
         {/* BX4 y EQD3.2: el botón deshabilitado dice qué falta. */}
         {!isPreviewMode && !answerState.submitted && !isAnswerReady && (
-          <p id={idFaltaRespuesta} className="mb-2 cuerpo-s text-texto-suave">
+          <p id={idFaltaRespuesta} className="mb-2 poca-altura:mb-1 cuerpo-s text-texto-suave">
             {loQueFalta(answerState.selection)}
           </p>
         )}
@@ -1426,7 +1426,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                   onClick={handleSubmit}
                   disabled={!isAnswerReady || isGradingShortAnswer || isEditingQuestion}
                   className={cn(
-                    'min-h-14 h-auto whitespace-normal w-full text-base font-bold rounded-lg transition-all',
+                    'min-h-14 poca-altura:min-h-11 h-auto whitespace-normal w-full text-base font-bold rounded-lg transition-all',
                     ' bg-[var(--algebra)]',
                     ' hover:scale-[1.02] active:scale-[0.98]',
                     'disabled:opacity-50 disabled:shadow-none disabled:scale-100'
@@ -1446,7 +1446,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                   onClick={handleExplainError}
                   // EQC1.4: `aria-disabled` y no `disabled`: deshabilitado perdía el foco antes de abrirse la ventana, y al cerrarla quedaba en <body>.
                   aria-disabled={isLoadingExplanation || undefined}
-                  className="w-full min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-sm gap-1.5 hover:bg-accion-tenue transition-all aria-disabled:opacity-50"
+                  className="w-full min-h-14 poca-altura:min-h-11 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-sm gap-1.5 hover:bg-accion-tenue transition-all aria-disabled:opacity-50"
                 >
                   {isLoadingExplanation ? (
                     <>
@@ -1466,7 +1466,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                   variant="outline"
                   onClick={handlePrevious}
                   disabled={isFirstQuestion}
-                  className="flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 font-bold gap-2"
+                  className="flex-1 min-h-14 poca-altura:min-h-11 h-auto whitespace-normal rounded-lg border-2 font-bold gap-2"
                 >
                   <ChevronLeft className="w-5 h-5" />
                   {ME.anterior}
@@ -1475,7 +1475,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                   <Button
                     ref={siguienteRef}
                     onClick={handleExit}
-                    className="flex-1 min-h-14 h-auto whitespace-normal text-base font-bold gap-2 rounded-lg bg-flojo text-texto-sobre-accion hover:bg-flojo "
+                    className="flex-1 min-h-14 poca-altura:min-h-11 h-auto whitespace-normal text-base font-bold gap-2 rounded-lg bg-flojo text-texto-sobre-accion hover:bg-flojo "
                   >
                     <Pencil className="w-5 h-5 shrink-0" />
                     <span className="break-words">{ME.volverAlEditor}</span>
@@ -1484,7 +1484,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                   <Button
                     ref={siguienteRef}
                     onClick={handleNext}
-                    className="flex-1 min-h-14 h-auto whitespace-normal text-lg font-bold gap-2 rounded-lg"
+                    className="flex-1 min-h-14 poca-altura:min-h-11 h-auto whitespace-normal text-lg font-bold gap-2 rounded-lg"
                   >
                     {ME.siguiente}
                     <ChevronRight className="w-5 h-5" />
@@ -1505,7 +1505,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                     cerroLaExplicacion.current = false
                     setShowExplanationModal(true)
                   }}
-                  className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-flojo/40 bg-flojo/10 text-texto font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
+                  className="min-w-0 flex-1 min-h-14 poca-altura:min-h-11 h-auto whitespace-normal rounded-lg border-2 border-flojo/40 bg-flojo/10 text-texto font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
                 >
                   <Zap className="w-4 h-4 fill-flojo text-flojo shrink-0" />
                   <span className="break-words">{ME.revancha}</span>
@@ -1518,7 +1518,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                   onClick={handleExplainError}
                   // EQC1.4: `aria-disabled` y no `disabled`: deshabilitado perdía el foco antes de abrirse la ventana, y al cerrarla quedaba en <body>.
                   aria-disabled={isLoadingExplanation || undefined}
-                  className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-xs sm:text-sm gap-1.5 hover:bg-accion-tenue transition-all aria-disabled:opacity-50"
+                  className="min-w-0 flex-1 min-h-14 poca-altura:min-h-11 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-xs sm:text-sm gap-1.5 hover:bg-accion-tenue transition-all aria-disabled:opacity-50"
                 >
                   {isLoadingExplanation ? (
                     <>
@@ -1550,7 +1550,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                     : undefined
               }
               className={cn(
-                'flex-1 min-h-14 h-auto whitespace-normal text-base font-bold rounded-lg transition-all',
+                'flex-1 min-h-14 poca-altura:min-h-11 h-auto whitespace-normal text-base font-bold rounded-lg transition-all',
                 // P8: el hover de shadcn baja el fondo al 90 % y el texto blanco
                 // queda debajo de 4,5:1 (axe, color-contrast). El hover es la escala.
                 ' bg-[var(--algebra)] hover:bg-[var(--algebra)]',
@@ -1575,7 +1575,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
               aria-describedby={esperandoLaSiguiente ? idEsperaDeLaSiguiente : undefined}
               className={cn(
                 esperandoLaSiguiente && 'opacity-50 cursor-not-allowed',
-                'min-w-0 flex-1 min-h-14 h-auto whitespace-normal text-xs sm:text-sm font-bold gap-1.5 rounded-lg transition-all',
+                'min-w-0 flex-1 min-h-14 poca-altura:min-h-11 h-auto whitespace-normal text-xs sm:text-sm font-bold gap-1.5 rounded-lg transition-all',
                 ' hover:scale-[1.02] active:scale-[0.98]',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1 con texto blanco).
                 answerState.isCorrect
