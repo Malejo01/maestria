@@ -74,7 +74,7 @@ export function SemanaDelFinal({
         </p>
       )}
       {!elExamen && !listo && temasDeHoy && temasDeHoy.length > 0 && <p className="cuerpo-s text-texto">{T.temasDeHoy(temasDeHoy.join(' · '))}</p>}
-      {!elExamen && (sinCupo || (!listo && !puedeSimulacro)) && <p className="cuerpo-s text-texto-suave">{sinCupo ? T.sinPaseSinCupo : todoElPrograma ? T.sinPaseTodo : T.sinPase}</p>}
+      {!elExamen && (sinCupo || (!listo && !puedeSimulacro)) && <p className="cuerpo-s text-texto-suave">{todoElPrograma ? T.sinPaseTodo : T.sinPase}</p>}
       {simulacro && (
         <Boton variante={variante} disabled={ocupado} onClick={onSimulacro}>
           {listo ? T.hacerOtroSimulacro(SIMULACRO_CORTO.minutos) : T.hacerElSimulacro(SIMULACRO_CORTO.minutos)}

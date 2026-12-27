@@ -370,12 +370,16 @@ export default function MateriaAutodidactaPage() {
   const separador = indiceDelSeparadorDelPlan(filasDelResto, planCompleto ? 0 : ocultas)
   const pocasRespuestas = temasConPocasRespuestas(todos.map((t) => t.name), materia.estados)
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
+  // L20-a: en la semana del final un día de simulacro es, en «Para hoy», una línea sin botón: si sus temas ya son los que
+  // la caja manda a repasar, no se dibuja. Sin cupo sigue, porque dice el motivo y a dónde ir.
+  const paraHoyRepite = Boolean(hoy?.simulacro && hoy.temas.length > 0 && hoy.temas.every((t) => flojos.includes(t)) && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && puedeGenerar(materia.acceso, 'practica'))
   // BK5c: en los días finales el aviso de arriba ya es «hoy, simulacro» con su botón: «Para hoy» no repite la tarjeta.
   // Solo con el simulacro disponible (con el pase): sin él, el aviso no tiene el botón del simulacro y «Para hoy» sigue.
   // CJ2: con una práctica o un simulacro de hoy en la semana del final, «listo por hoy» y lo de mañana los dice el aviso: «Para hoy» no los repite.
   const avisoDiceListo = Boolean(materia.practicoHoy && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan')
   // Y si hoy toca simulacro (no hay «Practicar otra vez»), la caja de «Para hoy» quedaría vacía: no se dibuja.
-  const paraHoyVacio = avisoDiceListo && Boolean(hoy?.simulacro)
+  const listoYSimulacro = avisoDiceListo && Boolean(hoy?.simulacro)
+  const paraHoyVacio = listoYSimulacro || paraHoyRepite
   const juntoAlAviso = Boolean(hoy?.simulacro && hoy.corto && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && puedeGenerar(materia.acceso, 'simulacro'))
 
   // BI1: practicar a medida, debajo de la práctica de hoy (BJ4). En modo portal va primero (BV5).
@@ -562,8 +566,6 @@ export default function MateriaAutodidactaPage() {
         alCambiarVisible={setPideLaFecha}
         alGuardar={() => { setFechaCambiada(false); setFechaNueva(false); setVersion((v) => v + 1) }}
       />
-      {/* P3-17 (C299): «Tu avance» bajo el encabezado en la cuenta; en el portal va después de «Elegí qué practicar» (más abajo). Solo con resultados. */}
-      {!portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} />}
       {/* COM5 · El tope mensual del básico: el texto (si el 402 no lo puso ya junto al botón), cómo seguir ahora y, sin cuenta, entrar con Google.
           La caja de los pases es el punto de enganche: COM4d la reemplaza por la del instituto. */}
       {(errorDeGen?.topeBasico || topeAgotado) && !generando && (
@@ -696,11 +698,14 @@ export default function MateriaAutodidactaPage() {
         </section>
       )}
 
+      {/* L20-a (C408): «Tu avance» va después de la acción del día; en el portal va después de «Elegí qué practicar» (más arriba). Solo con resultados. */}
+      {!portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} />}
+
       {/* L18-a: lo que se toca de vez en cuando, plegado. */}
       {!portal && (
         <details className="group rounded-lg border border-borde bg-superficie-tarjeta" data-ajustes-de-la-materia="">
           <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between px-4 font-semibold text-texto">{T.ajustesYCalendario}</ResumenDesplegable>
-          <div className="flex flex-wrap items-start gap-x-6 gap-y-3 px-4 pb-4 pt-3" data-cambiar-de-la-materia>
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-3 px-4 pb-4 pt-1" data-cambiar-de-la-materia>
             {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
             <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
             {/* CH1: quitar y volver a poner temas. No se dibuja en materias de un programa compartido o de un curso. */}
@@ -799,7 +804,9 @@ export default function MateriaAutodidactaPage() {
               {T.diagnosticoUsado}
             </p>
           )}
+          {/* L20-a (C408): con resultados el primario es el de la práctica del día. */}
           <Boton
+            variante="secundario"
             disabled={generando || diag.preguntas === 0 || !puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico'))}
             aria-describedby={topeDe('diagnostico') ? 'autodidacta-tope' : diagnosticoUsado ? 'autodidacta-diagnostico-usado' : undefined}
             onClick={pedirDiagnostico}

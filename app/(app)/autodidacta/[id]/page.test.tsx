@@ -317,7 +317,7 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     const fila = container.querySelector('[data-cambiar-de-la-materia]') as HTMLElement
     expect(fila.className).toMatch(/\bgap-x-6\b/)
     expect(fila.className).toMatch(/\bgap-y-3\b/)
-    expect(fila.className).toMatch(/\bpt-3\b/)
+    expect(fila.className).toMatch(/\bpt-1\b/)
     expect(screen.getByRole('button', { name: 'Cambiar el nombre' }).className).toMatch(/\bmin-h-11\b/)
   })
 
@@ -513,7 +513,7 @@ describe('/autodidacta/[id] · BK5c: después del diagnóstico', () => {
     expect(screen.getByText(/Temas de hoy: Fracciones/)).toBeTruthy()
   })
 
-  it('sin el pase, «Para hoy» no desaparece: sigue la tarjeta de hoy y el aviso ofrece repasar lo flojo', async () => {
+  it('L20-a · sin el pase, «Para hoy» no repite el tema que la caja ya manda a repasar', async () => {
     pedirJson.mockResolvedValueOnce({
       data: {
         ...conDiagnostico(),
@@ -524,8 +524,7 @@ describe('/autodidacta/[id] · BK5c: después del diagnóstico', () => {
     })
     const { container } = render(<MateriaAutodidactaPage />)
     await screen.findByText(/El simulacro viene con el pase/)
-    expect(container.querySelector('[data-para-hoy]')).not.toBeNull()
-    expect(container.querySelector('[data-practica-de-hoy]')).not.toBeNull()
+    expect(container.querySelector('[data-para-hoy]')).toBeNull()
     expect(screen.queryByRole('button', { name: /Hacer el simulacro de 20 minutos/ })).toBeNull()
   })
 })

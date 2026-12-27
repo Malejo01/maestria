@@ -3900,8 +3900,6 @@ export const AUTODIDACTA = {
     practicarTodo: 'Practicar de todo el programa',
     /** Borrador (L18) */
     sinPaseTodo: 'El simulacro viene con el pase. Mientras, practicá de todo el programa.',
-    /** C398 · Sin pase y sin cupo: no invita a practicar. Borrador (L18) */
-    sinPaseSinCupo: 'El simulacro viene con el pase.',
     /** Borrador (L16) */
     hoyEsElExamen: 'Hoy es el examen: repasá lo que tenés que reforzar',
     /** CJ2 · El día del examen sin temas flojos: no hay nada para repasar. */
@@ -3913,8 +3911,8 @@ export const AUTODIDACTA = {
     hacerElSimulacro: (minutos: number) => `Hacer el simulacro de ${contar(minutos, 'minuto', 'minutos')}`,
     /** Borrador (L16) */
     repasarLoFlojo: 'Repasar lo que hay que reforzar',
-    /** Borrador (L16) */
-    sinPase: 'El simulacro viene con el pase. Mientras, practicá lo que tenés que reforzar.',
+    /** L20-a · Qué repasar ya lo dicen el título y el botón: acá no se repite. También sin cupo (C398). Borrador (L20) */
+    sinPase: 'El simulacro viene con el pase.',
     simulacroCorto: (temas: string) => `Simulacro corto · ${temas}`,
     /** CK7a · Sin pase, el mismo día del plan se llama repaso. */
     repasoCorto: (temas: string) => `Repaso corto · ${temas}`,

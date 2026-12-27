@@ -49,7 +49,7 @@ describe('SemanaDelFinal (BK3)', () => {
 
   it('sin pase, el botón lleva a practicar lo flojo y se explica', () => {
     render(<SemanaDelFinal {...base} dias={3} puedeSimulacro={false} />)
-    expect(screen.getByText('El simulacro viene con el pase. Mientras, practicá lo que tenés que reforzar.')).toBeTruthy()
+    expect(screen.getByText('El simulacro viene con el pase.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Hacer el simulacro/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Repasar lo que hay que reforzar' })).toBeTruthy()
   })
@@ -65,7 +65,7 @@ describe('SemanaDelFinal (BK3)', () => {
   it('CK7a · sin pase el título no promete un simulacro; con pase, como hoy', () => {
     const { unmount } = render(<SemanaDelFinal {...base} dias={5} puedeSimulacro={false} sinPase />)
     expect(screen.getByText('Te faltan 5 días: hoy, repasá lo que tenés que reforzar')).toBeTruthy()
-    expect(screen.getByText('El simulacro viene con el pase. Mientras, practicá lo que tenés que reforzar.')).toBeTruthy()
+    expect(screen.getByText('El simulacro viene con el pase.')).toBeTruthy()
     unmount()
     render(<SemanaDelFinal {...base} dias={5} />)
     expect(screen.getByText('Te faltan 5 días: hoy, simulacro de 20 minutos')).toBeTruthy()
