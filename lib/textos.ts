@@ -1556,6 +1556,8 @@ export const MIS_TAREAS = {
   hechas: (n: number) => `Las que probé yo (${n})`,
   /** Mientras se lee: sin número. "(0)" sería afirmar algo que todavía no se sabe. */
   guardadasSinContar: 'Las que armé',
+  /** EQC12.2 · Va después del título de la tarea que se corrigió guardando una copia. Solo la ve la docente. */
+  versionAnterior: '(versión anterior)',
   /** EQB17.3 · La tarea cerró en todos los grupos a los que fue entera: los nombra igual que «Mandada a…». */
   cerradaEn: (grupos: string[], v: Vocabulario = vocabularioDe(null)) => `Cerrada en ${grupos.length === 1 ? grupos[0] : listaDeGrupos(grupos, v)}`,
   /** EQB17.3 · Cerrada y mandada a algunos alumnos: «en» no va con personas, se conserva a quiénes. */
@@ -2820,6 +2822,8 @@ export const RESULTADO_DEL_DIAGNOSTICO = {
 } as const
 
 export const MIS_TAREAS_ALUMNO = {
+  /** EQC12.2 · Lo empezado en este dispositivo no sirve porque la tarea ahora tiene otra cantidad de preguntas. */
+  cambiada: 'Tu docente cambió esta tarea: empezás de nuevo.',
   /** EQC6.4 · Después de recargar porque la lista en pantalla era de otra persona, o de la misma con otro id (pasó a su cuenta). */
   otraPersona: 'En este dispositivo se volvió a entrar. Estas son las tareas de quien está ahora.',
   /** EQC2.2 · Se tocó antes de que la página respondiera (celular lento). */
@@ -8641,7 +8645,8 @@ export const MIS_MATERIAS_ARMAR = {
 export const REVISION_DEL_CUESTIONARIO = {
   alumnos: (n: number) => contar(n, 'alumno', 'alumnos'),
   intentos: (n: number) => contar(n, 'intento', 'intentos'),
-  yaLoRindieron: 'ya la rindieron, con',
+  /** EQC12.2 · Concuerda con cuántos alumnos. */
+  yaLoRindieron: (n: number) => (n === 1 ? 'ya la rindió, con' : 'ya la rindieron, con'),
   enTotal: 'en total.',
   soloFraccionIrreducible: 'Sólo vale la fracción irreducible',
   acepta: 'Acepta:',

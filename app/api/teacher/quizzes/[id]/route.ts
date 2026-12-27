@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { getQuizImpact } from '@/lib/teacher-quizzes-server'
+import { tituloDelOriginal } from '@/lib/duplicar-tarea'
 import { captureRouteFailure } from '@/lib/observability'
 import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
 import { BORRADOR, ERRORES_API } from '@/lib/textos'
@@ -220,10 +221,23 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
         const tipo = await heredarDiagnostico(quizId, Number(copia.id))
 
+        // EQC12.2: que no queden dos tareas con el mismo nombre. Si no se puede, la copia ya está guardada igual.
+        let original: { id: number; title: string } | undefined
+        const nombreViejo = tituloDelOriginal(String(existing.title ?? ''), title)
+        if (nombreViejo) {
+          try {
+            await sql`UPDATE teacher_quizzes SET title = ${nombreViejo} WHERE id = ${quizId} AND user_id = ${userId}`
+            original = { id: quizId, title: nombreViejo }
+          } catch (error) {
+            captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'PATCH' })
+          }
+        }
+
         return NextResponse.json({
           quiz: { ...copia, tipo },
           copiado: true,
           originalId: quizId,
+          original,
           reasignadas: reasignadas.length,
         })
       }
