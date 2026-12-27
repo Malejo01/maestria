@@ -24,7 +24,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { MIS_TAREAS as T, vocabularioDe, type Vocabulario } from '@/lib/textos'
 
-import { Boton } from '@/components/sistema/boton'
+import { Boton, BOTONES_QUE_PARTEN } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { PANEL_DOCENTE } from '@/lib/textos'
@@ -34,6 +34,7 @@ import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoListaDeTareas } from '@/components/docente/esqueletos'
 import { resumirTemas } from '@/lib/alumnos-docente'
+import { cn } from '@/lib/utils'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
 import { filtrarPorTipo, separarBorradores, type FiltroDeTipo } from '@/lib/tarea-docente'
 import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog.lazy'
@@ -269,7 +270,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                 <ComoFunciona guia="armar-una-tarea" soloIcono />
               </div>
               {teacherPrograms.length > 1 && (
-                <div role="group" aria-label={T.filtro} className="flex flex-wrap gap-2">
+                <div role="group" aria-label={T.filtro} className={cn('flex flex-wrap gap-2', BOTONES_QUE_PARTEN)}>
                   <Boton
                     variante="secundario"
                     aria-pressed={quizSubjectFilter === 'all'}
@@ -378,7 +379,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   {visibles.map((quiz, i) => (
                     <Fragment key={quiz.id}>
                       {quiz.borrador && (i === 0 || !visibles[i - 1].borrador) && cabeceraSinTerminar}
-                      <li className="flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4">
+                      <li className="flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4 [overflow-wrap:anywhere]">
                         <div>
                           {quiz.borrador && (
                             <span className="etiqueta mb-1 mr-1 inline-block rounded-sm border border-flojo bg-flojo-fondo px-2 py-0.5 font-bold text-texto">

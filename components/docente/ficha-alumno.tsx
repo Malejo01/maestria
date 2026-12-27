@@ -243,7 +243,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
-          <h1 className="titulo-l text-texto">{ficha.nombre}</h1>
+          <h1 className="titulo-l min-w-0 text-texto [overflow-wrap:anywhere]">{ficha.nombre}</h1>
           <ComoFunciona guia="grupos-y-alumnos" soloIcono />
         </div>
           <p className="nota mt-1 text-texto-suave">

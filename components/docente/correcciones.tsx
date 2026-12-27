@@ -175,7 +175,7 @@ function TarjetaDeEnsayo({
           className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-4 py-2 text-left"
         >
           <span className="min-w-0 space-y-0.5">
-            <span className="cuerpo-l block text-texto">{ensayo.alumno}</span>
+            <span className="cuerpo-l block text-texto [overflow-wrap:anywhere]">{ensayo.alumno}</span>
             {!abierta && <span className="nota block truncate text-texto-suave" title={ensayo.respuesta}><TextoConFormulas texto={ensayo.respuesta} /></span>}
           </span>
           <ChevronDown className={`size-4 shrink-0 ${abierta ? 'rotate-180' : ''}`} aria-hidden="true" strokeWidth={TRAZO_ICONO} />
@@ -379,7 +379,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
         const primero = g.ensayos[0]
         return (
           <section key={g.clave} className="space-y-3" data-pregunta="">
-            <header className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4">
+            <header className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4 [overflow-wrap:anywhere]">
               <p className="nota text-texto">
                 {primero.grupo} · {T.tarea(primero.tarea)}
               </p>
