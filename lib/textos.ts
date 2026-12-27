@@ -527,6 +527,8 @@ export const ESTA_SEMANA = {
 
 /** AN0 · Encontrar a un alumno: filtros de la lista y buscador por nombre. */
 export const BUSCAR_ALUMNO = {
+  /** EQD5.2 · Junto al nombre de un curso plegado. */
+  cuantos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
   particular: 'Particular',
   particulares: 'Particulares',
   filtro: {
