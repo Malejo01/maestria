@@ -5589,6 +5589,9 @@ export const ENSAYO = {
     /** EQB2.3 · Con la nota que quedó en el intento (como las cortas). */
     confirmadaConNota: (alumno: string, nota: string) => `Listo: la tarea de ${alumno} quedó en ${nota}. Ya la ve.`,
     noSePudoConfirmar: 'No se pudo guardar la corrección.',
+    /** Borrador (L17) · Confirmó una y del mismo alumno quedan más en esa tarea: la nota todavía es parcial. */
+    faltanDelAlumno: (n: number, alumno: string) =>
+      `Guardada. Todavía ${n === 1 ? 'falta' : 'faltan'} ${contar(n, 'respuesta', 'respuestas')} de ${alumno} en esta tarea: la nota puede cambiar.`,
     sugerida: 'Sugerencia de MaestrIA: revisala antes de confirmar.',
   },
 } as const
@@ -8885,6 +8888,10 @@ export const REVISION_DEL_ALUMNO = {
   tituloDelAlumno: (alumno: string) => `Lo que falta corregir de ${alumno}`,
   verTodo: 'Ver todo',
   todoCorregido: (alumno: string) => `Ya está todo corregido de ${alumno}`,
+  /** Borrador (L17) · El título cuando se corrige lo último sin recargar. */
+  yaCorregisteTodo: (alumno: string) => `Ya corregiste todo lo de ${alumno}`,
+  /** Borrador (L17) · Con el filtro por alumno, y junto al aviso final. */
+  volverALaFicha: (alumno: string) => `Volver a la ficha de ${alumno}`,
   queCargamos: 'las respuestas de ese alumno',
   alumnoSinResultado: 'No encontramos a ese alumno entre los tuyos.',
   vacio: (alumno: string) => `No hay respuestas para mirar de ${alumno} en esta tarea: lo que respondió quedó bien o se corrige solo.`,

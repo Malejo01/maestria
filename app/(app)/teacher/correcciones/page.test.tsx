@@ -153,3 +153,16 @@ describe('L15-c · más corto', () => {
     expect(html).not.toContain('href="#')
   })
 })
+
+describe('L17-a · la ficha a la que volver', () => {
+  it('con filtro por alumno, el encabezado y la lista reciben la ficha de ese alumno', async () => {
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [larga] as never })
+    const arbol = JSON.stringify(await CorreccionesPage({ searchParams: Promise.resolve({ alumno: 'nadia' }) }))
+    expect(arbol).toContain('"fichaHref":"/teacher/alumnos/nadia"')
+    expect(arbol).toContain('"ficha":{"href":"/teacher/alumnos/nadia","nombre":"Ana"}')
+  })
+  it('sin filtro, ninguna', async () => {
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [larga] as never })
+    expect(JSON.stringify(await CorreccionesPage({ searchParams: Promise.resolve({}) }))).not.toContain('/teacher/alumnos/')
+  })
+})

@@ -12,6 +12,11 @@ export function urlDeRevisionDelAlumno(alumnoId: string, asignacionId?: number):
   return asignacionId === undefined ? url : `${url}&tarea=${asignacionId}`
 }
 
+/** L17-a · La ficha del alumno, para volver después de corregir. */
+export function urlDeLaFicha(alumnoId: string): string {
+  return `/teacher/alumnos/${encodeURIComponent(alumnoId)}`
+}
+
 export interface FiltroDeRevision {
   alumnoId: string
   /** L15-a · `null`: todas las tareas del alumno. */
