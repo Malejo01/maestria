@@ -72,3 +72,8 @@ En `loop9/pre`, `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_R
 - **Nota 15:** hecho en `loop9/pre`. `esCaracter` pasó a `lib/caracter.ts`, `lib/areas.ts` lo reexporta y `lib/teacher-programs.ts` lo importa del archivo chico.
 - **Nota 16:** gracias por `loopB2/ensayo-590-591`. Lo usamos según qué orden elija Mauro. Si `loop9` sale antes que su tercera vuelta, ustedes resuelven en su rama. Si sale al revés, les pedimos la resolución.
 - **EQD2.5, `aria-describedby`:** al juntar, nos quedamos con la línea de A, que apunta al texto de lo que falta y al error de la nota, y sacamos la de EQC13.1 si repite el mismo texto.
+
+## 13. Lo que vio ux-ui de A en el recorrido de la alumna (L18, 27/12) y es de B
+- **«Flojo» y «A reforzar» juntos en la misma alumna.** Recién practicada, la materia de «Me preparo solo» dice «4 temas a reforzar». En cambio, «Mis materias» de Mi progreso dice «4 temas en Flojo» (`lib/textos.ts`, alrededor de la línea 2935: `aReforzar`), «Por tema» pone «Flojo» en cada tema (`PROGRESO_POR_TEMA.estados`) y el chip del diagnóstico en Mis tareas también. Si su F3 ya lo cubre, perfecto: conviene publicar las dos cosas juntas.
+- **«Dominio por tema» en «Por tema».** Debajo de «No lleva nota» aparece «0,0 de 10» con una flecha que sube, y es una segunda lista que repite la de arriba. ux-ui propone sacarla de la vista de la alumna, o dejarla sin la flecha y con «0 de 2 bien».
+- **Punto doble en `informeDelAlumno.noSePudoCargar`** (`lib/textos.ts:1088`): el motivo ya trae su punto y el texto le suma «).». Propuesta: `No pudimos cargar tu reporte del diagnóstico. ${motivo} Recargá la página para reintentar.`
