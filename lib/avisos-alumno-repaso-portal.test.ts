@@ -7,11 +7,16 @@ vi.mock('@/lib/novedades-server', () => ({ leerNovedades: async () => [] }))
 vi.mock('@/lib/avisos/lectura-server', () => ({ leerLectura: async () => ({ vistoEl: null, puedeMarcar: true }), marcarTodoLeido: async () => {} }))
 vi.mock('@/lib/destinatarios-server', () => ({ conDestinatarios: async (f: unknown) => f }))
 vi.mock('@/lib/valvulas-institucion', () => ({ tieneLa077: async () => false }))
-vi.mock('@/lib/repaso-server', () => ({ repasoParaAvisar: vi.fn(async () => ({ cuantas: 9, practicoEnLaSemana: m.practico })), cuantasParaRepasar: vi.fn(async () => m.cuantas) }))
+vi.mock('@/lib/repaso-server', () => ({
+  repasoParaAvisar: vi.fn(async () => ({ cuantas: 9, practicoEnLaSemana: m.practico })),
+  repasoPorMateriaParaAvisar: vi.fn(async () => ({ cuantas: m.cuantas, practicoEnLaSemana: m.practico })),
+}))
+const { captureRouteFailure } = vi.hoisted(() => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
 vi.mock('@/lib/portal-institucion-server', () => ({ portalDisponible: async () => m.portal, materiasDelViewerEnElPortal: vi.fn(async () => m.materias) }))
 
 import { avisosDelAlumno } from './avisos-alumno-server'
-import { repasoParaAvisar } from './repaso-server'
+import { repasoPorMateriaParaAvisar } from './repaso-server'
 
 const AHORA = new Date('2026-12-27T15:00:00.000Z')
 let institutos: unknown[]
@@ -33,7 +38,7 @@ describe('EQD2.5 · repaso de la invitada del portal', () => {
   it('un invitado común (sin materias del portal) no recibe nada ni se le cuenta', async () => {
     institutos = []
     expect(await repaso()).toEqual([])
-    expect(repasoParaAvisar).not.toHaveBeenCalled()
+    expect(repasoPorMateriaParaAvisar).not.toHaveBeenCalled()
   })
   it('con el portal apagado, nada', async () => {
     m.portal = false
@@ -45,6 +50,15 @@ describe('EQD2.5 · repaso de la invitada del portal', () => {
     m.practico = true
     m.cuantas = new Map()
     expect(await repaso()).toEqual([])
+  })
+  it('si falla se informa y la campanita sigue; la falta de migración no se informa', async () => {
+    vi.mocked(repasoPorMateriaParaAvisar).mockRejectedValueOnce(new Error('caída'))
+    expect(await repaso()).toEqual([])
+    expect(captureRouteFailure).toHaveBeenCalledWith(expect.any(Error), { endpoint: '/api/avisos', operation: 'repaso-portal' })
+    captureRouteFailure.mockClear()
+    vi.mocked(repasoPorMateriaParaAvisar).mockRejectedValueOnce(Object.assign(new Error('relation "x" does not exist'), { code: '42P01' }))
+    expect(await repaso()).toEqual([])
+    expect(captureRouteFailure).not.toHaveBeenCalled()
   })
   it('la cuenta sigue como antes', async () => {
     expect(await repaso(false)).toEqual([expect.objectContaining({ titulo: 'Tenés 9 preguntas para repasar hoy', href: '/aulas' })])

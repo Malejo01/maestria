@@ -10,7 +10,7 @@ import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { parametrosDeLaPractica } from '@/lib/practica-del-grupo'
 import { useAppStore } from '@/lib/store'
 import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
-import { LARGO_TEMA_EN_BOTON, temaCortoParaAlumno } from '@/lib/tema-corto'
+import { LARGO_TEMA_EN_BOTON, temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
 import type { Question, StudentClassroom } from '@/lib/types'
 
@@ -119,7 +119,7 @@ export function PracticarTema({
 
   return (
     <>
-    <Boton variante="secundario" className={cn('w-full justify-start whitespace-normal text-left', armando && 'border-accion')} disabled={armando || bloqueado} data-practicar-tema="" title={tema.name} aria-label={soloTema && !armando ? T.practicarTemaSolo(temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON)) : undefined} onClick={() => antes(() => void practicar())}>
+    <Boton variante="secundario" className={cn('w-full justify-start whitespace-normal text-left', armando && 'border-accion')} disabled={armando || bloqueado} data-practicar-tema="" title={nombreDeTemaParaAlumno(tema.name)} aria-label={soloTema && !armando ? T.practicarTemaSolo(temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON)) : undefined} onClick={() => antes(() => void practicar())}>
       {armando && <Cargando />}
       {armando ? T.armando : soloTema ? temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON) : T.practicarTema(temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON))}
     </Boton>

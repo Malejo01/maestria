@@ -22,7 +22,7 @@ vi.mock('@/lib/db', () => ({
 }))
 vi.mock('@/lib/destinatarios-server', () => ({ conDestinatarios: async (f: unknown[]) => f }))
 
-import { cuantasParaRepasar, paraRepasarHoy } from './repaso-server'
+import { cuantasParaRepasar, paraRepasarHoy, repasoPorMateriaParaAvisar } from './repaso-server'
 
 const AHORA = new Date('2026-12-10T12:00:00Z')
 const dia = (n: number) => new Date(AHORA.getTime() + n * 86_400_000).toISOString()
@@ -130,6 +130,29 @@ describe('repaso-server', () => {
   it('CW4: sin materias no consulta', async () => {
     m.textos.length = 0
     expect((await cuantasParaRepasar('alumno-1', [], AHORA)).size).toBe(0)
+    expect(m.textos).toEqual([])
+  })
+})
+
+describe('EQD2.5 · el repaso por materia para la campanita', () => {
+  beforeEach(() => {
+    m.textos.length = 0
+    m.tareas = []
+    m.falla = false
+    m.respuestas = [1, 2].map((n) => ({ ...respuesta(null, `Pregunta ${n}`), id: n }))
+  })
+
+  it('da los mismos números que la portada con una lectura liviana, no la de las filas completas', async () => {
+    const r = await repasoPorMateriaParaAvisar('alumno-1', ['Matemática', 'Historia'], AHORA)
+    const lecturas = m.textos.filter((t) => t.includes('JOIN quiz_attempts'))
+    expect(lecturas).toHaveLength(1)
+    expect(lecturas[0]).not.toContain('a.options')
+    expect(r.cuantas).toEqual(await cuantasParaRepasar('alumno-1', ['Matemática', 'Historia'], AHORA))
+    expect(r.practicoEnLaSemana).toBe(false)
+  })
+
+  it('sin materias no consulta', async () => {
+    await repasoPorMateriaParaAvisar('alumno-1', [], AHORA)
     expect(m.textos).toEqual([])
   })
 })
