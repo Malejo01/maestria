@@ -30,7 +30,7 @@ import { CompartirConProfe } from '@/components/autodidacta/compartir-con-profe'
 import { SugerenciaDelDocente } from '@/components/autodidacta/sugerencia-del-docente'
 import { CompartirConElDocente, cursoCambiadoEnEstaPestana, LUGAR_DE_LA_TARJETA_DEL_CURSO } from '@/components/autodidacta/compartir-con-el-docente'
 import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
-import { SemanaDelFinal } from '@/components/autodidacta/semana-del-final'
+import { SemanaDelFinal, primarioDeLaSemana } from '@/components/autodidacta/semana-del-final'
 import { CambiarNombre } from '@/components/autodidacta/cambiar-nombre'
 import { ResumenDesplegable } from '@/components/autodidacta/resumen-desplegable'
 import { EditarTemas } from '@/components/autodidacta/editar-temas'
@@ -386,13 +386,9 @@ export default function MateriaAutodidactaPage() {
   // L21-a (C413): un solo primario. Con resultados es el de la caja de la semana del final o el de «Para hoy» (las mismas
   // condiciones con que se dibujan); sin resultados, el del diagnóstico si se puede hacer. En el portal «Generar» queda primario.
   const enLaSemana = avisoDeLaSemanaDelFinal(dias)
-  // La caja: con lo de hoy hecho sus botones son secundarios; el día del examen solo tiene el de repasar.
-  const primarioDeLaSemana = enLaSemana?.tipo === 'hoy-es-el-examen'
-    ? flojos.length > 0 && puedeGenerar(acceso, 'practica')
-    : enLaSemana !== null && !materia.practicoHoy && (puedeGenerar(acceso, 'simulacro') || puedeGenerar(acceso, 'practica'))
   const primarioDeParaHoy = Boolean(hoy) && !juntoAlAviso && !paraHoyVacio && puedeGenerar(acceso, 'practica') && (hoy?.simulacro ? enLaSemana === null : !materia.practicoHoy)
   const hayPrimarioDelDia = !portal && (conResultados
-    ? primarioDeLaSemana || primarioDeParaHoy
+    ? primarioDeLaSemana({ dias, puedeSimulacro: puedeGenerar(acceso, 'simulacro'), puedePracticar: puedeGenerar(acceso, 'practica'), hayFlojos: flojos.length > 0, practicoHoy: Boolean(materia.practicoHoy) }) || primarioDeParaHoy
     : puedeGenerar(acceso, 'diagnostico') && !topeDe('diagnostico') && !diagnosticoUsado && diag.preguntas > 0)
   // L21-a (C412): puesta o cambiada la fecha en esta visita, «Agendar» sube junto al aviso; si no, queda en el plegado.
   const agendarALaVista = fechaCambiada || fechaNueva

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { SemanaDelFinal } from './semana-del-final'
+import { SemanaDelFinal, primarioDeLaSemana } from './semana-del-final'
 
 afterEach(cleanup)
 
@@ -152,5 +152,32 @@ describe('SemanaDelFinal (BK3)', () => {
       render(<SemanaDelFinal {...base} hayFlojos={false} dias={5} />)
       expect(screen.queryByRole('button', { name: 'Practicar de todo el programa' })).toBeNull()
     })
+  })
+})
+
+describe('L21-a (C413) · primarioDeLaSemana: si la caja dibuja un botón primario', () => {
+  const regla = { dias: 5, puedeSimulacro: false, puedePracticar: true, hayFlojos: true, practicoHoy: false }
+
+  it.each([
+    ['fuera de la semana del final', { dias: 20 }, false],
+    ['sin fecha', { dias: null }, false],
+    ['después del examen', { dias: -1 }, false],
+    ['el simulacro', { puedeSimulacro: true, puedePracticar: false }, true],
+    ['repasar', {}, true],
+    ['practicar de todo el programa', { hayFlojos: false }, true],
+    ['con lo de hoy hecho', { practicoHoy: true, puedeSimulacro: true }, false],
+    ['sin cupo', { puedePracticar: false }, false],
+    ['el día del examen con temas', { dias: 0 }, true],
+    ['el día del examen con temas, aunque haya practicado hoy', { dias: 0, practicoHoy: true }, true],
+    ['el día del examen sin temas', { dias: 0, hayFlojos: false, puedeSimulacro: true }, false],
+    ['el día del examen sin cupo', { dias: 0, puedePracticar: false }, false],
+    ['el día del examen, con simulacro y sin práctica («Repasar» primario y deshabilitado)', { dias: 0, puedeSimulacro: true, puedePracticar: false }, true],
+  ])('%s', (_caso, extra, esperado) => {
+    const p = { ...regla, ...extra }
+    expect(primarioDeLaSemana(p)).toBe(esperado)
+    // La función dice lo mismo que la caja dibuja.
+    const { container } = render(<SemanaDelFinal {...base} {...p} />)
+    const primarios = [...container.querySelectorAll('button')].filter((b) => /(^|\s)bg-accion(\s|$)/.test(b.className))
+    expect(primarios.length > 0).toBe(esperado)
   })
 })
