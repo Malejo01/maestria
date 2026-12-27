@@ -264,7 +264,7 @@ test('b · la barra de «Revisá y aprobá» a 360 y 390, en página y en diálo
         // La barra pegada al borde de arriba del diálogo: por encima no se ve pasar ninguna pregunta.
         const hueco = await donde.evaluate((d) => Math.round(d.querySelector('[data-barra-fija]')!.getBoundingClientRect().top - d.getBoundingClientRect().top))
         console.log(`[eqc13 b] ${ancho} hueco sobre la barra en el diálogo: ${hueco} px`)
-        expect.soft(hueco, `${ancho}: hueco sobre la barra`).toBeLessThanOrEqual(30)
+        expect.soft(hueco, `${ancho}: hueco sobre la barra`).toBeLessThanOrEqual(2)
       }
       if (ancho === 390) await page.screenshot({ path: `${carpeta()}/barra-${s.nombre.normalize('NFD').replace(/\p{M}/gu, '').replace(/ /g, '-').toLowerCase()}-390.png` })
     }
