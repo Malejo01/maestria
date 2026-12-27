@@ -44,7 +44,6 @@ const DIVIDE = /^\s*[:/÷]\s*$/
 const entre = (t: string) => `(${t})`
 /** Lo que se puede poner arriba o abajo de una barra sin paréntesis. */
 const SIMPLE: Nivel[] = ['numero', 'atomo', 'potencia', 'raiz']
-const ABREN: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
 
 /** El argumento que empieza en `i`: un grupo `{…}`, un comando o un carácter. */
 function argumento(s: string, i: number): [string, number] {
