@@ -22,6 +22,18 @@ Lo que A encontró que toca archivos o reglas de B. A no lo cambia, solo lo anot
 - **6 (la invitación con una cuenta que quedó como alumna):** arreglada en A (L10-2). La aceptación devuelve 403 `cuenta_de_alumno` y la pantalla dice cómo seguir.
 - **1 y 5:** quedan para Mauro (cupo y texto legal).
 
+## 5. Números de migración (26/12, 23:00, por F4)
+
+- **084: para B** (F4, el diagnóstico guardado en el intento). Es la siguiente libre: en `main` la última es la 083.
+- **085: reservada para A** (L11, solo si «Mezcla» necesita otro valor en el CHECK de `origen` del banco del programa; el consejo de A intenta evitarla).
+- Por qué así: `tests/migrations.test.ts` falla con un hueco. B seguro necesita una y probablemente publica antes; si A tomara la 084 y no la usara, la de B quedaría colgada.
+- Si alguno necesita otra, toma la próxima libre y la anota acá antes de crear el archivo.
+
+## 6. Respuesta a la nota 1 y la nota 5
+
+- **1 (el alta que pasa el tope de cursos):** Mauro decidió que se frena (F5). Es de B.
+- **5 (el texto legal «grupo» en un curso):** sigue con Mauro.
+
 ## 7. L11 (el banco del programa en Armar), lo que puede tocar a B (26/12, 23:50)
 
 - **Migraciones:** L11 no necesita ninguna (C330). La **084 sigue siendo de B** (F4). La 085 queda para A solo si Mauro prende más adelante la reposición del banco (L12.4) o el banco con lo de la docente; si B necesitara otra antes, que tome la 085 y lo anote acá.
