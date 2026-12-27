@@ -60,6 +60,17 @@ describe('MisAlumnos · cursos plegados (EQD5.2)', () => {
     expect(plegados().map((d) => d.open)).toEqual([false, false])
   })
 
+  it('con muchos resultados también se abren; al borrar, queda como lo dejó la persona', async () => {
+    await montar()
+    const primero = plegados()[0]
+    primero.open = true
+    fireEvent(primero, new Event('toggle'))
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Alumno' } })
+    expect(plegados().map((d) => d.open)).toEqual([true, true])
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '' } })
+    expect(plegados().map((d) => d.open)).toEqual([true, false])
+  })
+
   it('el filtro de un curso lo muestra abierto', async () => {
     await montar()
     fireEvent.click(screen.getByRole('button', { name: 'Historia · Curso 2' }))

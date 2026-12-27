@@ -224,9 +224,8 @@ export function MisAlumnos({
   const conTitulos = conFiltros
   const sinRespuestas = nuncaRespondieron(alumnos)
   const plegar = secciones.length > 1 && ordenados.length > ALUMNOS_A_LA_VISTA
-  // La búsqueda abre su curso cuando ya apunta a unos pocos: con una letra no se abre todo.
-  const hallados = plegar && buscado.trim() ? buscar(ordenados, buscado) : []
-  const porBusqueda = new Set(hallados.length <= HALLADOS_QUE_ABREN ? hallados.map((a) => a.clave) : [])
+  // Quien busca ve lo que encontró: se abre todo curso con algún resultado.
+  const porBusqueda = new Set(plegar ? buscar(ordenados, buscado).map((a) => a.clave) : [])
 
   return (
     <div className="flex flex-col gap-3">
@@ -490,7 +489,6 @@ export function MisAlumnos({
 
 /** EQD5.2 · Hasta acá, todos a la vista; con más y más de un curso, cada curso plegado. */
 const ALUMNOS_A_LA_VISTA = 60
-const HALLADOS_QUE_ABREN = 8
 
 const CLASE_FILA = 'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4'
 
