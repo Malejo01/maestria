@@ -3,7 +3,8 @@
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
-import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC, vocabularioDe } from '@/lib/textos'
+import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { limpiarRubrica, MAXIMO_CRITERIOS, MINIMO_CRITERIOS, rubricaValida } from '@/lib/ensayo'
 import { Cargando } from '@/components/sistema/cargando'
 import { GraficoFuncion } from '@/components/grafico-funcion'
@@ -102,7 +103,7 @@ interface TeacherQuizReviewProps {
   quiz: TeacherQuiz
   onClose: () => void
   /** Se llama con el cuestionario que devolvió el servidor: puede ser una copia. */
-  onSaved: (quiz: TeacherQuiz, info: { copiado: boolean; reasignadas: number }) => void
+  onSaved: (quiz: TeacherQuiz, info: { copiado: boolean; reasignadas: number; original?: { id: number; title: string } }) => void
   /**
    * AB7: «Aprobar y mandar». Con cambios sin guardar, primero guarda (y
    * si el servidor pide decidir por intentos ya hechos, no manda). Sin esto,
@@ -142,6 +143,12 @@ const TIPO_LABEL: Record<Question['type'], string> = ETIQUETA_DE_TIPO
 
 function origenDe(question: Question): 'ai' | 'ai_regenerada' | 'editada' {
   return question.origin ?? 'ai'
+}
+
+/** EQC12.2 · Qué hace «Guardar como copia», con el vocabulario de la docente. Se monta con el diálogo: el plan se lee solo ahí. */
+function DetalleDeLaCopia() {
+  const { datos } = usePlanDocente()
+  return <p className="cuerpo-s text-texto-suave">{vocabularioDe(datos?.plan?.modalidad)(RC.copiaDetalle)}</p>
 }
 
 export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enDialogo = false, enfocarTitulo = false }: TeacherQuizReviewProps) {
@@ -464,6 +471,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         onSaved(normalizado, {
           copiado: Boolean(data.copiado),
           reasignadas: Number(data.reasignadas ?? 0),
+          // EQC12.2: cómo quedó llamado el original, para la lista.
+          ...(data.original ? { original: data.original as { id: number; title: string } } : {}),
         })
 
         toast({
@@ -897,7 +906,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                   <strong>
                     {RC.alumnos(conflicto.totalStudents)}
                   </strong>{' '}
-                  {RC.yaLoRindieron} {RC.intentos(conflicto.totalAttempts)} {RC.enTotal}
+                  {RC.yaLoRindieron(conflicto.totalStudents)} {RC.intentos(conflicto.totalAttempts)} {RC.enTotal}
                 </>
               )}
             </DialogDescription>
@@ -916,9 +925,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             </ul>
           )}
 
-          <p className="cuerpo-s text-texto-suave">
-            {RC.copiaDetalle}
-          </p>
+          <DetalleDeLaCopia />
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setConflicto(null)}>

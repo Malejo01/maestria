@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { preguntasDeLaCopia, tituloDeCopia } from './duplicar-tarea'
+import { preguntasDeLaCopia, tituloDeCopia, tituloDelOriginal } from './duplicar-tarea'
 
 describe('duplicar una tarea (W2)', () => {
   it('el título de la copia no se repite', () => {
@@ -28,5 +28,23 @@ describe('LS273c · la copia nunca pasa de 120 caracteres', () => {
     expect(dos.length).toBeLessThanOrEqual(120)
     expect(dos).not.toBe(uno)
     expect(dos.endsWith(' (copia 2)')).toBe(true)
+  })
+})
+
+describe('EQC12.2 · tituloDelOriginal', () => {
+  it('marca el original cuando la copia conserva el nombre', () => {
+    expect(tituloDelOriginal('Guía de fracciones', 'Guía de fracciones')).toBe('Guía de fracciones (versión anterior)')
+  })
+  it('no toca nada si la docente le cambió el nombre a la nueva', () => {
+    expect(tituloDelOriginal('Guía de fracciones', 'Guía corregida')).toBeNull()
+  })
+  it('no repite el agregado', () => {
+    expect(tituloDelOriginal('Guía (versión anterior)', 'Guía (versión anterior)')).toBeNull()
+  })
+  it('entra en 120 caracteres', () => {
+    const largo = 'a'.repeat(120)
+    const titulo = tituloDelOriginal(largo, largo)!
+    expect(titulo.length).toBeLessThanOrEqual(120)
+    expect(titulo.endsWith(' (versión anterior)')).toBe(true)
   })
 })

@@ -58,6 +58,11 @@ import { errorParaMostrar } from '@/lib/sesion-vencida'
  * Presentación movida tal cual desde app/(app)/teacher/page.tsx. El envío de
  * tareas se rehace en el bloque 5 del rediseño.
  */
+/** EQC12.2 · Al guardar como copia, el original cambia de nombre en el servidor: la lista lo muestra sin recargar. */
+function conElNombreNuevo<Q extends { id: number; title: string }>(tareas: Q[], original?: { id: number; title: string }): Q[] {
+  return original ? tareas.map((q) => (q.id === original.id ? { ...q, title: original.title } : q)) : tareas
+}
+
 export function MisTareas({ panel }: { panel: PanelDocente }) {
   const {
     handleDeleteQuiz,
@@ -337,7 +342,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   // ahora hay un cuestionario más y las asignaciones se movieron.
                   setTeacherQuizzes(
                     info.copiado
-                      ? [guardado, ...teacherQuizzes]
+                      ? [guardado, ...conElNombreNuevo(teacherQuizzes, info.original)]
                       : teacherQuizzes.map((q) => (q.id === guardado.id ? guardado : q)),
                   )
                   setRevisandoQuiz(guardado)
@@ -527,7 +532,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
             // (que sostiene los intentos viejos) se queda.
             setTeacherQuizzes(
               resultado.copiado
-                ? [resultado.quiz, ...teacherQuizzes]
+                ? [resultado.quiz, ...conElNombreNuevo(teacherQuizzes, resultado.original)]
                 : teacherQuizzes.map((q) => (q.id === resultado.quiz.id ? resultado.quiz : q)),
             )
             toast({

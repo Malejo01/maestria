@@ -6,6 +6,9 @@
  * Puro.
  */
 
+import { MIS_TAREAS } from '@/lib/textos'
+import { TOPES_DOCENTE } from '@/lib/topes-docente'
+
 /** "Repaso 1" → "Repaso 1 (copia)"; si ya existe, "(copia 2)", "(copia 3)"… */
 export function tituloDeCopia(titulo: string, existentes: readonly string[]): string {
   const base = titulo.replace(/\s*\(copia(?: \d+)?\)$/, '').trim() || 'Tarea'
@@ -15,6 +18,18 @@ export function tituloDeCopia(titulo: string, existentes: readonly string[]): st
   if (!usados.has(con(' (copia)'))) return con(' (copia)')
   for (let n = 2; n < 1000; n++) if (!usados.has(con(` (copia ${n})`))) return con(` (copia ${n})`)
   return con(` (copia ${Date.now()})`)
+}
+
+/**
+ * EQC12.2 · «Guardar como copia»: el nombre con el que queda el original para no tener dos tareas iguales, o `null` si
+ * no hay que tocarlo (la copia ya tiene otro nombre, o el original ya estaba marcado). Los intentos hechos siguen
+ * colgando de su asignación, que pasa a la copia: el alumno no ve este agregado.
+ */
+export function tituloDelOriginal(original: string, copia: string): string | null {
+  const titulo = original.trim()
+  const sufijo = ` ${MIS_TAREAS.versionAnterior}`
+  if (titulo !== copia.trim() || titulo.endsWith(sufijo)) return null
+  return `${titulo.slice(0, TOPES_DOCENTE.titulo - sufijo.length).trim()}${sufijo}`
 }
 
 /** Las preguntas de la copia: las mismas, con ids en orden (q1, q2…). */

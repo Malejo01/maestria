@@ -169,3 +169,38 @@ describe('EQC1.5 · sin botones muertos', () => {
     expect(screen.getByText('Ya lo rendiste')).toBeTruthy()
   })
 })
+
+describe('EQC12.2 · la docente cambió la tarea que estaba empezada', () => {
+  const AVISO = 'Tu docente cambió esta tarea: empezás de nuevo.'
+  const conOtraCantidad = () => borrador({ ordenDePreguntas: ['a', 'b', 'c', 'd'], huellas: ['1', '2', '3', '4'] })
+
+  it('lo dice y el botón vuelve a «Empezar tarea»', async () => {
+    guardar(conOtraCantidad())
+    await dibujar()
+    expect(screen.getByText(AVISO)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Empezar tarea' })).toBeTruthy()
+    sinSeguir()
+  })
+
+  it.each([
+    ['sin haber respondido nada', borrador({ ordenDePreguntas: ['a', 'b'], huellas: ['1', '2'], answers: [] }), tarea()],
+    ['si ya la entregó', conOtraCantidad(), tarea({ attemptsUsed: 1 })],
+    ['con la tarea vencida', conOtraCantidad(), tarea({ state: 'vencida', dueAt: '2026-11-29T15:00:00.000Z' })],
+    ['con la tarea cerrada', conOtraCantidad(), tarea({ state: 'cerrada' })],
+    ['con un borrador viejo', { ...conOtraCantidad(), actualizadoEl: new Date(Date.now() - 8 * 86_400_000).toISOString() }, tarea()],
+    ['si la cantidad es la misma', borrador(), tarea()],
+  ])('no aparece %s', async (_caso, b, a) => {
+    guardar(b)
+    await dibujar(a)
+    expect(screen.queryByText(AVISO)).toBeNull()
+  })
+
+  it('se va al empezar (el cuestionario descarta el borrador)', async () => {
+    guardar(conOtraCantidad())
+    await dibujar()
+    window.localStorage.clear()
+    act(() => useAppStore.getState().setActiveView('quiz'))
+    act(() => useAppStore.getState().setActiveView('dashboard'))
+    expect(screen.queryByText(AVISO)).toBeNull()
+  })
+})
