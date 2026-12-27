@@ -10,7 +10,7 @@ import { ASSIGNMENT_STATE_LABEL } from '@/lib/classrooms'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { notaConEscala } from '@/lib/nota'
 import { useAppStore } from '@/lib/store'
-import { MI_PROGRESO, NOTA_PARCIAL, MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, MI_PROGRESO, NOTA_PARCIAL, MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
 import type { StudentAssignment } from '@/lib/types'
 import { obtenerViewerId } from '@/lib/viewer-cliente'
 
@@ -31,8 +31,10 @@ function formatDate(value: string | null): string {
  * Misma clave y mismas comprobaciones que components/quiz-borrador.tsx. La tarjeta no tiene las preguntas, así que
  * `'preguntas'` (lo último que mira `evaluarBorrador`) solo puede compararse por cantidad; si el docente editó una,
  * el cuestionario lo descarta al abrir.
+ *
+ * EQC12.2: `'cambio'` si lo empezado es de una tarea con otra cantidad de preguntas (el cuestionario lo va a descartar).
  */
-function useRespondidasDelBorrador(asignacionId: number | undefined, preguntas: number, duenioDeLaLista?: string): number | null {
+function useRespondidasDelBorrador(asignacionId: number | undefined, preguntas: number, duenioDeLaLista?: string): number | 'cambio' | null {
   // EQC6.4: con el dueño de la lista alcanza; lo que la pestaña recuerda puede ser de quien entró antes en este aparato.
   const [idPedido, setViewerId] = useState<string | null>(null)
   const viewerId = duenioDeLaLista ?? idPedido
@@ -63,7 +65,8 @@ function useRespondidasDelBorrador(asignacionId: number | undefined, preguntas: 
     const evaluacion = evaluarBorrador(borrador, { ahora: new Date() })
     if (!evaluacion.valido && evaluacion.motivo !== 'preguntas') return null
     const { respondidas, total } = resumenDeBorrador(borrador)
-    return total === preguntas && respondidas > 0 ? respondidas : null
+    if (respondidas === 0) return null
+    return total === preguntas ? respondidas : 'cambio'
   }
   // En el servidor no hay almacén: el primer dibujo es siempre sin borrador.
   return useSyncExternalStore(suscribir, leer, () => null)
@@ -113,7 +116,10 @@ export function TarjetaDeTarea({
   const vencida = assignment.state === 'vencida' && assignment.dueAt !== null
   // AD1: un diagnóstico no es una tarea con nota: lleva su etiqueta y su aviso, y nunca muestra «tu mejor nota».
   const esDiagnostico = assignment.tipo === 'diagnostico'
-  const respondidas = useRespondidasDelBorrador(disponible ? asignacionId : undefined, assignment.questionCount, duenioDeLaLista)
+  const delBorrador = useRespondidasDelBorrador(disponible ? asignacionId : undefined, assignment.questionCount, duenioDeLaLista)
+  const respondidas = typeof delBorrador === 'number' ? delBorrador : null
+  // EQC12.4 · Entregar borra el borrador, así que el que hay es del intento en curso (el primero o cualquiera).
+  const cambiada = disponible && delBorrador === 'cambio'
   const empezada = disponible && respondidas !== null
   // EQC1.5 · Lo que todavía no abrió no tiene intentos que contar; con lo empezado, «sin empezar» sería falso.
   const sinIntentosQueContar = assignment.state === 'programada' || (empezada && assignment.maxAttempts === null && assignment.attemptsUsed === 0)
@@ -155,10 +161,12 @@ export function TarjetaDeTarea({
             .filter(Boolean)
             .join(' · ')}
         </p>
+        {cambiada && <p className="nota mt-1 font-semibold text-texto">{T.cambiada}</p>}
         {/* AU6c: repasar el último resultado después de salir. En un diagnóstico, nunca (AO2): el servidor ni manda el id. */}
         {!esDiagnostico && assignment.ultimoIntentoId && (
           <Link
             href={`/history?intento=${encodeURIComponent(assignment.ultimoIntentoId)}`}
+            aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verComoMeFue, assignment.title)}
             className="nota mt-1 inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-2"
           >
             {T.verComoMeFue}
@@ -180,6 +188,8 @@ export function TarjetaDeTarea({
           // CP6 · LS400: si la lista se dibuja de nuevo al salir del cuestionario, el foco reencuentra este botón por su tarea.
           {...(ancla ? { 'data-foco-id': `empezar-${ancla}` } : {})}
           disabled={abriendo || otraAbriendo}
+          // EQC14.3: «Empezar tarea», «Seguir la tarea» y «Hacer otro intento» se repiten en cada tarjeta; el nombre dice cuál.
+          aria-label={esDiagnostico ? undefined : ETIQUETAS_ACCESIBLES.conContexto(empezada ? T.seguir : assignment.attemptsUsed > 0 ? T.volverAHacer : T.empezar, assignment.title)}
           onClick={alEmpezar}
         >
           {abriendo && <Cargando />}

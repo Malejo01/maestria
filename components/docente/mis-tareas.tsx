@@ -48,6 +48,7 @@ import { useAppStore } from '@/lib/store'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
 import { tituloEnLista } from '@/lib/titulo-de-borrador'
 import { hrefDeQuienHizo } from '@/lib/quien-hizo'
+import { listaDespuesDeGuardar } from '@/lib/duplicar-tarea'
 import type { TeacherQuiz } from '@/lib/types'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
@@ -332,14 +333,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                 quiz={revisandoQuiz}
                 onClose={() => setRevisandoQuiz(null)}
                 onSaved={(guardado, info) => {
-                  // Si el servidor devolvió una COPIA, el id cambió: la lista se
-                  // recarga entera en vez de reemplazar en el lugar, porque
-                  // ahora hay un cuestionario más y las asignaciones se movieron.
-                  setTeacherQuizzes(
-                    info.copiado
-                      ? [guardado, ...teacherQuizzes]
-                      : teacherQuizzes.map((q) => (q.id === guardado.id ? guardado : q)),
-                  )
+                  // Si el servidor devolvió una COPIA, el id cambió: hay un cuestionario más y las asignaciones se movieron.
+                  setTeacherQuizzes(listaDespuesDeGuardar(teacherQuizzes, revisandoQuiz.id, guardado, info))
                   setRevisandoQuiz(guardado)
                 }}
                 // AB7: «Aprobar y mandar» abre el diálogo de mandar de siempre.
@@ -525,11 +520,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
             }
             // Con copia, el id cambió: la copia entra a la lista y el original
             // (que sostiene los intentos viejos) se queda.
-            setTeacherQuizzes(
-              resultado.copiado
-                ? [resultado.quiz, ...teacherQuizzes]
-                : teacherQuizzes.map((q) => (q.id === resultado.quiz.id ? resultado.quiz : q)),
-            )
+            setTeacherQuizzes(listaDespuesDeGuardar(teacherQuizzes, tarea.id, resultado.quiz, resultado))
             toast({
               title: CORREGIR_TIPOS.aplicado(cambios),
               description: resultado.copiado ? CORREGIR_TIPOS.aplicadoCopia : undefined,

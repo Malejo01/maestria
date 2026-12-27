@@ -8,7 +8,7 @@ import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
-import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO, FICHA_DEL_ALUMNO_EN_EL_GRUPO as FAG, FALTA_CORREGIR, MI_PROGRESO, NOTA_PARCIAL } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO, FICHA_DEL_ALUMNO_EN_EL_GRUPO as FAG, FALTA_CORREGIR, MI_PROGRESO, NOTA_PARCIAL, FICHA_ALUMNO } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -20,6 +20,8 @@ import { errorParaMostrar } from '@/lib/sesion-vencida'
 interface StudentAttempt {
   /** P4: salió de "Practicar otra vez" de una tarea. */
   practicaExtra?: boolean
+  /** EQD1.4: aun sin su cuestionario. */
+  diagnostico?: boolean
   id: number
   mode: string
   score: number | null
@@ -208,7 +210,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                       {attempts.map((attempt) => (
                         <tr key={attempt.id} className="border-b border-borde last:border-0">
                           <th scope="row" className="py-2 pr-3 text-left font-normal">
-                            <span className="break-words">{attempt.practicaExtra ? PRACTICA_EXTRA.etiqueta : attempt.assignmentTitle ?? 'Práctica libre'}</span>
+                            <span className="break-words">{attempt.practicaExtra ? PRACTICA_EXTRA.etiqueta : attempt.assignmentTitle ?? (attempt.diagnostico ? FICHA_ALUMNO.planilla.diagnostico : 'Práctica libre')}</span>
                             {attempt.attemptNumber ? (
                               <span className="nota text-texto-suave">{FAG.intento(attempt.attemptNumber)}</span>
                             ) : null}

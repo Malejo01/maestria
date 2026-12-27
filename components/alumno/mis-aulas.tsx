@@ -17,7 +17,7 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
 import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
-import { SubjectContent } from '@/components/subject-content'
+import { useAdelantarVariosTemas, VariosTemas } from '@/components/alumno/varios-temas-perezoso'
 import { useAppStore } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
@@ -25,8 +25,9 @@ import { propsDeError, idDelError } from '@/lib/campo-con-error'
 import { CargaFallida } from '@/components/carga-fallida'
 import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
+import { EntregasSinGuardar } from '@/components/alumno/entregas-sin-guardar'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
-import { aulasLlevaAMisMaterias } from '@/lib/contexto-alumno'
+import { aulasLlevaAMisMaterias, COOKIE_SALIDA_VISTA } from '@/lib/contexto-alumno'
 import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
@@ -75,6 +76,8 @@ export interface AulasIniciales {
   sacada?: { modalidad: 'curso' | 'particular' | null }
   /** LS69 · Una cuenta real que todavía tiene la cookie de un invitado: el traspaso (`/guest/claim`) sale recién en el navegador, así que la lista del servidor puede no tener aún sus grupos. */
   traspasoPendiente?: boolean
+  /** EQC13.2 · Sin ningún grupo, si ya hizo tareas de uno. */
+  salio?: boolean
 }
 
 export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
@@ -86,6 +89,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [classrooms, setClassrooms] = useState<StudentClassroom[]>(inicial?.classrooms ?? [])
   const [viewer, setViewer] = useState<QuienMira | null>(inicial?.viewer ?? null)
   const [sacada, setSacada] = useState(inicial?.sacada)
+  // EQC13.2: sin grupos, pero con tareas hechas en uno.
+  const [salio, setSalio] = useState(Boolean(inicial?.salio))
   // AG8: lo que le queda hoy al invitado y en qué grupos el docente apagó la práctica.
   const [practicaInvitado, setPracticaInvitado] = useState<{ quedan: number; apagados: number[] } | null>(null)
   // AK2: mientras un «Practicar <tema>» arma su cuestionario, los demás esperan (dos clics = dos cuestionarios).
@@ -95,6 +100,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [isLoading, setIsLoading] = useState(!inicial || esperaTraspaso)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
+  useAdelantarVariosTemas(!isLoading && classrooms.length > 0)
   const [joinCode, setJoinCode] = useState('')
   // LS454b: la traba es una ref que se pone en el mismo evento (dos submits en el mismo tick mandan uno solo); `isJoining` es el espejo para dibujar.
   const { enviar, ocupado: isJoining } = useEnvioUnico()
@@ -106,6 +112,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const arrancandoTarea = useRef(false)
   // EQC6.4 · La pantalla se recargó porque la lista era de otra persona: se dice, una vez.
   const [eraDeOtraPersona, setEraDeOtraPersona] = useState(false)
+  // EQC11.1 · Destino del foco cuando se cierra el último aviso de entrega sin guardar.
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const enfocarElTitulo = useCallback(() => titulo.current?.focus(), [])
   useEffect(() => {
     // `sessionStorage` solo existe en el navegador: se lee después de hidratar. En una microtarea, como `useCargaInicial`.
     if (leerRecargaPorOtraPersona()) queueMicrotask(() => setEraDeOtraPersona(true))
@@ -137,13 +146,14 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
    * servidor (BK7), que con el traspaso pendiente no pudo: ir a «Mis materias».
    */
   // Lo que cambia de render en render (el router de los tests, la URL) va en un ref: así el callback es estable y el tope de 8 s no se reinicia.
-  const alTerminar = useRef({ router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias) })
+  const alTerminar = useRef({ router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias), salio: Boolean(inicial?.salio || inicial?.sacada), de: inicial?.viewer?.id })
   useEffect(() => {
-    alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias) }
+    alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias), salio: Boolean(inicial?.salio || inicial?.sacada), de: inicial?.viewer?.id }
   })
   const iraMisMateriasSiCorresponde = useCallback(() => {
-    const { router: r, codigo, grupos, tieneMaterias } = alTerminar.current
-    if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo })) r.replace('/autodidacta')
+    const { router: r, codigo, grupos, tieneMaterias, salio, de } = alTerminar.current
+    const salidaSinVer = salio && !document.cookie.split('; ').includes(`${COOKIE_SALIDA_VISTA}=${de}`)
+    if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo, salidaSinVer })) r.replace('/autodidacta')
   }, [])
   // `navegar: false` (hay una pregunta a la vista): se deja de esperar pero no se va, la persona tiene que poder contestar.
   const terminarLaEsperaSinTraspaso = useCallback(
@@ -170,6 +180,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       classrooms?: StudentClassroom[]
       viewer?: QuienMira | null
       sacada?: AulasIniciales['sacada']
+      salio?: boolean
     }>('/api/student/classrooms')
     if (!sigueVigente(v) || !esLaUltima()) return
     if ('error' in res) {
@@ -183,6 +194,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       yaTieneDatos.current = true
       setViewer(res.data.viewer ?? null)
       setSacada(res.data.sacada)
+      setSalio(Boolean(res.data.salio))
       if (res.data.viewer?.isGuest) {
         // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
         const practica = await pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica')
@@ -198,6 +210,17 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     }
     setIsLoading(false)
   }, [])
+
+  // EQC15.3 · El aviso de salida queda visto cuando se dibuja junto al enlace a «Mis materias»: la próxima vez, `/aulas`
+  // lleva ahí como siempre. Con un grupo de nuevo se olvida, para avisar si vuelve a salir.
+  const hayGrupos = classrooms.length > 0
+  // Se fue o la sacaron: el aviso se lee una vez antes de ir a «Mis materias», y «Mi progreso» queda a mano.
+  const seFue = salio || Boolean(sacada)
+  const avisoDeSalidaA = !isLoading && !loadError && seFue && !hayGrupos && inicial?.tieneMaterias && viewer && !viewer.isGuest ? viewer.id : null
+  useEffect(() => {
+    if (hayGrupos) document.cookie = `${COOKIE_SALIDA_VISTA}=; path=/; max-age=0; samesite=lax`
+    else if (avisoDeSalidaA) document.cookie = `${COOKIE_SALIDA_VISTA}=${avisoDeSalidaA}; path=/; max-age=31536000; samesite=lax`
+  }, [hayGrupos, avisoDeSalidaA])
 
   // `inicial` no cambia en la vida del componente (la página lo lee una vez en el servidor): alcanza con una primitiva.
   const conInicialDeCuenta = Boolean(inicial && !inicial.viewer?.isGuest)
@@ -483,7 +506,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     classrooms.length === 0
       ? sacada
         ? { titulo: SEGUN.sacada[sacada.modalidad ?? 'grupo'], detalle: SEGUN.sacada.detalle }
-        : { ...T.sinGrupo, detalle: conPlanPropio ? T.sinGrupo.detalle : T.sinGrupo.detalleInvitado }
+        : salio
+          ? { ...T.sinGrupo, ...T.salio }
+          : { ...T.sinGrupo, detalle: conPlanPropio ? T.sinGrupo.detalle : T.sinGrupo.detalleInvitado }
       : {
           esperando: PROGRAMA_PENDIENTE.sinTareas.esperando,
           // AG4: si el invitado puede practicar, el detalle lo dice (el botón está en la tarjeta de su grupo).
@@ -511,7 +536,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="titulo-l text-texto">{T.titulo}</h1>
+        <h1 ref={titulo} tabIndex={-1} className="titulo-l text-texto outline-none">{T.titulo}</h1>
         {esInvitado && (
           <p className="nota [overflow-wrap:anywhere] text-texto-suave">{T.invitado(nombreDelInvitado && nombreDelInvitado !== 'Invitado' ? nombreDelInvitado : null)}</p>
         )}
@@ -523,6 +548,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           {T.otraPersona}
         </p>
       )}
+
+      {viewer?.id && <EntregasSinGuardar viewerId={viewer.id} alVaciar={enfocarElTitulo} />}
 
       {pregunta && (
         <PreguntaDelTraspaso
@@ -542,7 +569,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       )}
 
       {/* AZ2: el invitado no tiene la barra del alumno; su progreso cuelga de acá. */}
-      {esInvitado && !isLoading && !loadError && classrooms.length > 0 && (
+      {!isLoading && !loadError && ((esInvitado && classrooms.length > 0) || (seFue && classrooms.length === 0)) && (
         <div>
           <Boton asChild variante="secundario">
             <Link href="/history">{PROGRESO_POR_TEMA.pantalla.ver}</Link>
@@ -732,7 +759,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                         {abierto && !sinCupo && (
                           <div className="border-t border-borde pt-4">
                             <p className="cuerpo-s mb-3 text-texto-suave">{T.grupos.practicaDetalle}</p>
-                            <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} nivelDelTitulo={4} />
+                            <VariosTemas subject={classroomToSubject(classroom)} classroomId={classroom.id} nivelDelTitulo={4} />
                           </div>
                         )}
                       </div>
@@ -756,7 +783,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         </label>
         {/* LS452 · Un formulario: Enter en el código se une, igual que el botón (y no durante una composición de teclado). */}
         <form
-          className="flex max-w-sm gap-2"
+          className="flex max-w-sm flex-wrap gap-2"
           onSubmit={(evento) => {
             evento.preventDefault()
             void handleJoin()
@@ -778,7 +805,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             spellCheck={false}
             enterKeyHint="go"
             maxLength={12}
-            className="h-12 min-w-0 flex-1 rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
+            className="h-12 min-w-[min(10rem,100%)] flex-1 rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
           />
           <Boton type="submit" variante="secundario" disabled={isJoining}>
             {isJoining && <Cargando />}

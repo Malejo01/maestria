@@ -1,5 +1,6 @@
 'use client'
 
+import { nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { ChevronDown, TrendingUp } from 'lucide-react'
 import { useMemo, useState, type ElementType } from 'react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -85,7 +86,7 @@ export function DominioPorTema({
               <ul role="list" id={idLista} className="flex flex-col border-t border-borde">
                   {lista.map((tema) => (
                     <li key={`${tema.subject}-${tema.topic_id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-borde p-3 last:border-b-0">
-                      <span className="cuerpo-s min-w-0 flex-1 basis-32 break-words text-texto">{tema.topic_name}</span>
+                      <span className="cuerpo-s min-w-0 flex-1 basis-32 break-words text-texto">{nombreDeTemaParaAlumno(tema.topic_name)}</span>
                       <span className="ml-auto shrink-0 text-right">
                         <span className="flex items-center justify-end gap-1 font-bold text-accion">
                           <TrendingUp aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />

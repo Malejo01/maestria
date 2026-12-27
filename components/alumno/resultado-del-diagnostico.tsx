@@ -9,10 +9,11 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { pedirJson } from '@/lib/pedir-json'
+import { useAntesDePracticar } from '@/components/antes-de-practicar'
 import { parametrosDeLaPractica } from '@/lib/practica-del-grupo'
 import { useAppStore } from '@/lib/store'
 import { RESULTADO_DEL_DIAGNOSTICO as T } from '@/lib/textos'
-import { temaCortoParaAlumno } from '@/lib/tema-corto'
+import { temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
 import type { Question, StudentClassroom } from '@/lib/types'
 
@@ -44,6 +45,7 @@ export function ResultadoDelDiagnostico({ asignacionId, classroom, alGenerar }: 
   const setActiveView = useAppStore((s) => s.setActiveView)
   const getUsedQuestionIds = useAppStore((s) => s.getUsedQuestionIds)
   const { toast } = useToast()
+  const { antes, aviso } = useAntesDePracticar()
 
   useEffect(() => {
     let vigente = true
@@ -138,11 +140,12 @@ export function ResultadoDelDiagnostico({ asignacionId, classroom, alGenerar }: 
       <Grupo titulo={T.bien} vacio={T.sinBien} temas={bien} marca={T.marcaBien} tono="logrado" />
       <Grupo titulo={T.aReforzar} vacio={T.sinReforzar} temas={aReforzar} marca={T.marcaReforzar} tono="flojo" />
       {practicables.length > 0 && (
-        <Boton className="w-full sm:w-auto sm:self-start" disabled={armando} onClick={() => void practicar()}>
+        <Boton className="w-full sm:w-auto sm:self-start" disabled={armando} onClick={() => antes(() => void practicar())}>
           {armando && <Cargando />}
           {armando ? T.armando : T.practicar}
         </Boton>
       )}
+      {aviso}
     </motion.section>
   )
 }
@@ -175,7 +178,7 @@ function Grupo({
                 <Icono aria-hidden="true" className="size-3.5" strokeWidth={TRAZO_ICONO} />
                 {marca}
               </span>
-              <span className="cuerpo-s min-w-0 text-texto" title={t.nombre}>{temaCortoParaAlumno(t.nombre)}</span>
+              <span className="cuerpo-s min-w-0 text-texto" title={nombreDeTemaParaAlumno(t.nombre)}>{temaCortoParaAlumno(t.nombre)}</span>
             </li>
           ))}
         </ul>

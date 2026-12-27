@@ -59,11 +59,14 @@ export function ProgresoPorUnidad({
   unidades,
   estados,
   encabezado = true,
+  niveles = P.niveles,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly { name: string }[] }[]
   estados: readonly EstadoConConteo[]
   /** BX5 · `false` dentro de una tarjeta que ya tiene su propio título (así no se repite el h2 ni su id). */
   encabezado?: boolean
+  /** EQD1.1 · En Mi progreso el alumno lee «A reforzar» (F3). Sin esto, los de «Me preparo solo». */
+  niveles?: Record<NivelDeTema, string>
 }) {
   const grupos = progresoPorUnidad(unidades, estados)
   return (
@@ -94,7 +97,7 @@ export function ProgresoPorUnidad({
               <li key={t.tema} className="space-y-1" data-tema={t.tema} data-nivel={t.nivel}>
                 <div className="flex items-start justify-between gap-2">
                   <span className="cuerpo-s min-w-0 break-words text-texto">{t.tema}</span>
-                  <span className={cn('nota shrink-0 rounded-sm px-2 py-0.5 font-semibold', ROTULO[t.nivel])}>{P.niveles[t.nivel]}</span>
+                  <span className={cn('nota shrink-0 rounded-sm px-2 py-0.5 font-semibold', ROTULO[t.nivel])}>{niveles[t.nivel]}</span>
                 </div>
                 <div aria-hidden="true" className="h-2 overflow-hidden rounded-sm bg-superficie-suave">
                   <div className={cn('h-full', RELLENO[t.nivel])} style={{ width: `${Math.round(t.proporcion * 100)}%` }} />

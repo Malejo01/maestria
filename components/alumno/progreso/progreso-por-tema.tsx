@@ -9,6 +9,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { useToast } from '@/hooks/use-toast'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { useAntesDePracticar } from '@/components/antes-de-practicar'
 import { PracticarTema, PREGUNTAS_POR_TEMA } from '@/components/alumno/practicar-tema'
 import { AvisoDeArmado } from '@/components/alumno/aviso-de-armado'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
@@ -16,7 +17,7 @@ import { grupoParaPracticar, type EstadoParaElAlumno, type TemaDelProgreso, type
 import type { StudentClassroom } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
 import { PROGRESO_POR_TEMA as T } from '@/lib/textos'
-import { temaCortoParaAlumno } from '@/lib/tema-corto'
+import { temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { cn } from '@/lib/utils'
 
 const CLASES: Record<EstadoParaElAlumno, string> = {
@@ -110,7 +111,7 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
           return (
             <li key={clave} className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-3">
               <div className="min-w-0">
-                <p title={t.tema} className="cuerpo-s break-words font-semibold text-texto">
+                <p title={nombreDeTemaParaAlumno(t.tema)} className="cuerpo-s break-words font-semibold text-texto">
                   {temaCortoParaAlumno(t.tema)}
                 </p>
                 <p className="nota text-texto-suave">{t.materia}</p>
@@ -124,7 +125,7 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
               {t.estado !== 'bien' && (() => {
                 const bloqueado = armando !== null && armando !== clave
                 // Si el tema es del temario de un grupo, se practica con su nivel, grado y temario.
-                const delGrupo = grupoParaPracticar(t.tema, grupos, invitado ? (tope ?? { quedan: 0, apagados: [] }) : null, t.materia)
+                const delGrupo = grupoParaPracticar(t.tema, grupos, invitado ? (tope ?? { quedan: 0, apagados: [] }) : null, t.materia, t.grupoId)
                 const alCambiar = (a: boolean) => {
                   setArmando(a ? clave : null)
                   if (a) setCuantas(delGrupo ? PREGUNTAS_POR_TEMA : 3)
@@ -166,6 +167,7 @@ function PracticarEsto({ materia, tema, bloqueado, alCambiar }: { materia: strin
   const startQuiz = useAppStore((s) => s.startQuiz)
   const getUsedQuestionIds = useAppStore((s) => s.getUsedQuestionIds)
   const userProfile = useAppStore((s) => s.userProfile)
+  const { antes, aviso } = useAntesDePracticar()
 
   async function practicar() {
     if (enCurso.current || bloqueado) return
@@ -210,8 +212,11 @@ function PracticarEsto({ materia, tema, bloqueado, alCambiar }: { materia: strin
 
   if (!userProfile?.nivel || !userProfile?.grado) return null
   return (
-    <Boton variante="secundario" onClick={practicar} disabled={armando || bloqueado} aria-busy={armando} className="self-start">
-      {armando ? T.practicando : T.practicar}
-    </Boton>
+    <>
+      <Boton variante="secundario" onClick={() => antes(() => void practicar())} disabled={armando || bloqueado} aria-busy={armando} className="self-start">
+        {armando ? T.practicando : T.practicar}
+      </Boton>
+      {aviso}
+    </>
   )
 }

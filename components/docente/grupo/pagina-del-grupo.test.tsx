@@ -72,6 +72,7 @@ const dibujar = () => render(<PaginaDelGrupo grupo={grupo} pestana="alumnos" nue
 
 import userEvent from '@testing-library/user-event'
 import { CONFIRMAR, INFORME_IMPRESO, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
   it('particular: «Tu link para alumnos» arriba de todo, antes del nombre del grupo, con su explicación', async () => {
@@ -92,7 +93,7 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     // Dejar que termine de leer el plan antes de afirmar que NO está.
     await waitFor(() => expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === '/api/teacher/plan')).toBe(true))
     // Espera fija a propósito: se afirma que «Tu link para alumnos» NO aparece una vez leído el plan; no hay evento que esperar.
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
+    await act(async () => { await dejarPasar(50) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
     const link = screen.getByText(/\/aula\/ABC123/)
     expect(nombre.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -103,7 +104,7 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
     // Espera fija a propósito: se afirma que «Tu link para alumnos» NO aparece sin modalidad; no hay evento que esperar.
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
+    await act(async () => { await dejarPasar(50) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
   })
 
@@ -120,7 +121,7 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
     // Espera fija a propósito: se afirma que con el plan pendiente NO se pinta ningún link (sin parpadeo); el plan lo suelta el test más abajo.
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
+    await act(async () => { await dejarPasar(50) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
     expect(screen.queryByText(/\/aula\/ABC123/)).toBeNull()
     expect(screen.queryByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.nombre) })).toBeNull()
@@ -404,7 +405,7 @@ describe('EQB34.1 · el informe llega antes que el plan', () => {
     )
     dibujar()
     // Espera fija a propósito: se afirma que los números NO aparecen con el informe ya contestado.
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+    await act(async () => { await dejarPasar(50) })
     expect(screen.queryByText(T.resumen.resueltos)).toBeNull()
     expect(screen.getByText(T.alumnosSinDato, { exact: false })).toBeTruthy()
     await act(async () => soltarPlan(new Response(JSON.stringify({ plan: { modalidad: 'particular' }, renovar: null }))))
@@ -430,7 +431,7 @@ describe('EQB35.2 · sin el plan todavía, no se supone curso ni grupo', () => {
       }),
     )
     const { container } = render(<PaginaDelGrupo grupo={{ ...grupo, nombre: 'Física', estado: 'closed' }} pestana="alumnos" nuevo />)
-    await act(async () => new Promise<void>((r) => setTimeout(r, 20)))
+    await act(async () => dejarPasar(20))
     const leido = () => [container.textContent, ...[...container.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))].join(' | ')
     expect(leido()).not.toMatch(/grupo|curso|invitado/i)
     expect(screen.getByText(PAGINA_DEL_GRUPO.sinModalidad.cargando)).toBeTruthy()

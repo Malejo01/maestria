@@ -452,7 +452,7 @@ export function PaginaDelGrupo({
               // CW5: contorno hacia adentro (el `overflow-x-auto` de `Desplazable` recorta el eje vertical); excepción a los +2 px de accesibilidad.md:30.
               className={cn(
                 'cuerpo-s -mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold focus-visible:outline-offset-[-2px]',
-                mostrada === p ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
+                mostrada === p ? 'border-accion text-texto forced-colors:border-b-4 forced-colors:border-[Highlight]' : 'border-transparent text-texto-suave hover:text-texto forced-colors:border-[Canvas]',
               )}
             >
               {(p === 'diagnosticos' ? diagnosticos : informe) ? T.pestanas[p](cantidades[p]) : T.pestanasSinDato[p]}

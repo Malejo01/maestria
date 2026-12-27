@@ -1,3 +1,5 @@
+import { temasDe } from '@/lib/temas-seleccionados'
+import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
@@ -103,7 +105,7 @@ async function leerUltimaEntrega(teacherId: string): Promise<{ grupoId: number; 
     JOIN classroom_assignments asg ON asg.id = att.assignment_id
     JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
     WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id <> ${teacherId}
-      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      AND NOT ${esDiagnostico('att', 'tq')}
       AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
       AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
   `) as Fila[]
@@ -146,7 +148,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       WHERE c.teacher_id = ${teacherId}
         AND c.status = 'open'
         AND att.user_id <> ${teacherId}
-        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('att', 'tq')}
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
         AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
       GROUP BY att.user_id
@@ -160,7 +162,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       JOIN classroom_assignments asg ON asg.id = att.assignment_id
       JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id <> ${teacherId}
-        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('att', 'tq')}
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
         AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
       GROUP BY att.user_id, att.assignment_id
@@ -217,6 +219,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         calificadas: Number(s?.calificadas ?? 0),
         notaDeTareas: fila.userId ? notaDeTareas.get(fila.userId) ?? null : null,
         temaMasFlojo: fila.temaMasFlojo,
+        temaMasFlojoMateria: fila.temaMasFlojoMateria,
         todaviaNoEntro: Boolean(fila.pendiente),
         invitacionId: fila.pendiente?.invitacionId ?? null,
         // EQB27.3: en curso, a quien sumó con su nombre está en un curso, no es «particular».
@@ -315,15 +318,6 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
 }
 
 type InvitadosPorGrupo = Map<number, { id: number; nombre: string; creadaEl?: string }[]>
-
-/** `teacher_quizzes.selected_topics`: nombres sueltos u objetos con `name`, según la versión. */
-function temasDe(valor: unknown): string[] {
-  if (!Array.isArray(valor)) return []
-  return valor
-    .map((t) => (typeof t === 'string' ? t : typeof t === 'object' && t !== null ? String((t as { name?: unknown }).name ?? '') : ''))
-    .map((t) => t.trim())
-    .filter(Boolean)
-}
 
 
 /**

@@ -14,7 +14,7 @@ import { ERRORES } from '@/lib/textos'
  * después: no hay una segunda decisión que tomar.
  */
 export type ResultadoDeGuardado =
-  | { ok: true; quiz: TeacherQuiz; copiado: boolean; reasignadas: number }
+  | { ok: true; quiz: TeacherQuiz; copiado: boolean; reasignadas: number; original?: { id: number; title: string } }
   | { ok: false; bloqueo: CuerpoDeBloqueo }
   | { ok: false; error: string }
 
@@ -43,6 +43,8 @@ export async function guardarPreguntas(quiz: TeacherQuiz, questions: Question[])
       ok: true,
       quiz: { ...quiz, id: Number(guardado.id), questionCount: Number(guardado.question_count ?? delServidor.length), questions: delServidor },
       copiado: Boolean(data.copiado),
+      // EQC12.2: cómo quedó llamado el original.
+      ...(data.original ? { original: data.original as { id: number; title: string } } : {}),
       reasignadas: Number(data.reasignadas ?? 0),
     }
   } catch (error) {

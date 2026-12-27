@@ -1,4 +1,5 @@
 import { errorParaLog } from '@/lib/log-seguro'
+import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { pendientesQueCambian } from '@/lib/nota-parcial'
 import { getViewer } from '@/lib/auth-session'
@@ -128,7 +129,7 @@ export async function GET(req: Request) {
         -- EQC1.9: attempt_number sólo lo llevan los intentos de una tarea; sin assignment_id, la tarea se borró.
         (att.assignment_id IS NULL AND att.attempt_number IS NOT NULL) AS tarea_quitada,
         COALESCE(to_char(att.completed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), 'infinity') AS cursor_cuando,
-        (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
+        ${esDiagnostico('att', 'tq')} AS es_diagnostico,
         -- BJ7: con la 068 el intento trae materia_personal_id (sólo lo escribe save-result si la materia es personal y del alumno).
         -- Respaldo SIN la columna: se deduce por el nombre de la materia, y sólo si no es de una tarea ni de un grupo. Ese respaldo
         -- falla si el alumno renombra la materia (LS24) o si una práctica libre de /practicar se llama igual.
@@ -177,7 +178,7 @@ export async function GET(req: Request) {
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
-        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('att', 'tq')}
         AND NOT (CASE WHEN jsonb_exists(to_jsonb(att), 'materia_personal_id') THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL
           ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) END)
     `) as Record<string, unknown>[]
@@ -205,7 +206,7 @@ export async function GET(req: Request) {
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
-        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('att', 'tq')}
         AND NOT (CASE WHEN jsonb_exists(to_jsonb(att), 'materia_personal_id') THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL
           ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) END)
       GROUP BY att.subject, att.mode, (att.assignment_id IS NOT NULL)
@@ -232,7 +233,7 @@ export async function GET(req: Request) {
       JOIN classroom_assignments asg ON asg.id = att.assignment_id
       JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
-        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('att', 'tq')}
         AND att.correct_answers + att.incorrect_answers > 0
       ORDER BY att.assignment_id,
                att.correct_answers::float / (att.correct_answers + att.incorrect_answers) DESC

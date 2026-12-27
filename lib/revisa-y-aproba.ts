@@ -63,10 +63,5 @@ export function caminoAlMandar(tarea: { status?: string | null }): 'revision' | 
   return necesitaRevision(tarea) ? 'revision' : 'mandar'
 }
 
-/** Después de generar: «Compartir» pasa por la revisión; «Guardar» y «Realizar», como siempre. */
-export function despuesDeGenerar(accion: 'realizar' | 'guardar' | 'compartir'): 'revision' | 'lista' | 'cuestionario' {
-  return accion === 'compartir' ? 'revision' : accion === 'guardar' ? 'lista' : 'cuestionario'
-}
-
 /** La ruta que abre «Revisá y aprobá» de una tarea en *Mis tareas*. */
 export const rutaDeRevisarYAprobar = (id: number) => `/teacher?seccion=tareas&revisar=${id}`

@@ -4,10 +4,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FocoTrasQuitar } from './foco-tras-quitar'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 afterEach(cleanup)
 
-const esperar = (ms = 0) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
+const esperar = (ms = 0) => act(async () => { await dejarPasar(ms) })
 
 function Lista({ inicial = 3, confirmar = false }: { inicial?: number; confirmar?: boolean }) {
   const [items, setItems] = useState(Array.from({ length: inicial }, (_, i) => i))

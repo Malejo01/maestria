@@ -43,6 +43,8 @@ export type TipoDeAviso =
   | 'tareaNueva'
   | 'vencePronto'
   | 'diagnosticoNuevo'
+  // Alumno (EQD2.1): su docente le corrigió algo de un intento
+  | 'tareaCorregida'
   | 'reporteResuelto'
   | 'temaSuperado'
   // Alumno (ronda X · X2): hay preguntas para repasar hoy
@@ -65,6 +67,7 @@ export const ESTILO_DEL_AVISO: Record<TipoDeAviso, { rol: RolDeAviso; icono: Ico
   tareaNueva: { rol: 'informacion', icono: 'tareaNueva' },
   vencePronto: { rol: 'atencion', icono: 'reloj' },
   diagnosticoNuevo: { rol: 'informacion', icono: 'diagnostico' },
+  tareaCorregida: { rol: 'exito', icono: 'checkLista' },
   reporteResuelto: { rol: 'exito', icono: 'resuelto' },
   temaSuperado: { rol: 'exito', icono: 'trofeo' },
   repasoDelDia: { rol: 'informacion', icono: 'repaso' },

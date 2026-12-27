@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { siguienteRacha } from '@/lib/racha'
 import { persist } from 'zustand/middleware'
 import { normalizeQuestions } from './normalize-questions'
+import { conIdsUnicos } from './ids-de-preguntas'
 import { viewerIdConocido } from './viewer-cliente'
 import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from './answer-grading'
 import type {
@@ -18,6 +19,12 @@ import type {
   UserProfile,
   UserRole,
 } from './types'
+
+/**
+ * EQC15.5 · Las preguntas como las usa el motor. Las respuestas van por id, y «Repasar hoy» junta las de varias tareas,
+ * donde «q1» se repite: la segunda pasa a «q1-2» (el repaso reconoce la pregunta por su enunciado, no por el id).
+ */
+const paraRendir = (preguntas: Question[]) => conIdsUnicos(normalizeQuestions(preguntas))
 
 /** EQC6.6 · En un aparato del aula los temas de quien no vuelve se juntan: quedan los más nuevos. */
 export const MAX_DEBILES_GUARDADOS = 200
@@ -215,7 +222,7 @@ export const useAppStore = create<AppState>()(
         set({
         currentQuiz: {
           config,
-          questions: normalizeQuestions(questions),
+          questions: paraRendir(questions),
           currentIndex: 0,
           answers: [],
           startedAt: new Date().toISOString(),
@@ -254,7 +261,7 @@ export const useAppStore = create<AppState>()(
         set({
         currentQuiz: {
           config,
-          questions: normalizeQuestions(questions),
+          questions: paraRendir(questions),
           currentIndex,
           answers,
           startedAt: startedAt ?? new Date().toISOString(),
@@ -271,7 +278,7 @@ export const useAppStore = create<AppState>()(
         set({
         currentQuiz: {
           config: { ...config, previewOnly: true },
-          questions: normalizeQuestions(questions),
+          questions: paraRendir(questions),
           currentIndex: 0,
           answers: [],
           startedAt: null

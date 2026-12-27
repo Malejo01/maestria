@@ -14,7 +14,7 @@ import { EnlacesLegales } from '@/components/legal-notice'
 import { PageContainer } from '@/components/layout/page-container'
 import { AvisoDeReporte } from '@/components/caparazon/aviso-de-reporte'
 import { BotonAdmin } from '@/components/caparazon/boton-admin'
-import { BuscadorEnLaBarra, LupaDelBuscador } from '@/components/caparazon/buscador-de-la-barra'
+import { BuscadorEnLaBarra, LupaDelBuscador } from '@/components/caparazon/buscador-perezoso'
 import { CampanitaAlumno } from '@/components/caparazon/campanita-alumno'
 import { CampanitaDocente } from '@/components/caparazon/campanita-docente'
 import { MenuUsuario } from '@/components/caparazon/menu-usuario'
@@ -45,7 +45,8 @@ function usePublicarAltoDeLaBarra(barra: React.RefObject<HTMLElement | null>) {
     const el = barra.current
     if (!el) return
     const raiz = document.documentElement
-    const medir = () => raiz.style.setProperty(VARIABLE_ALTO_BARRA, `${el.getBoundingClientRect().height}px`)
+    // EQC14.3: con la letra agrandada la barra no queda fija (`relative`): lo que se pega debajo arranca arriba de todo.
+    const medir = () => raiz.style.setProperty(VARIABLE_ALTO_BARRA, `${getComputedStyle(el).position === 'relative' ? 0 : el.getBoundingClientRect().height}px`)
     medir()
     const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir)
     observador?.observe(el)
@@ -105,6 +106,9 @@ function Marco({
     pathname,
   )
   const ambos = contexto === 'docente' && perfilEfectivo(quien?.modalidad, quien?.inicio) === 'ambos'
+  // EQC14.3: con «ambos» (una pestaña más) o con el botón de administración, entre md y lg la barra no entraba y la página
+  // se deslizaba de costado: ahí la marca va sola (el isotipo) y la separación es menor. Las pestañas no cambian.
+  const apretada = contexto === 'docente' && (ambos || Boolean(quien?.esAdmin))
   const activa = entradaActiva(contexto, pathname, seccion, { ...pistas, ambos: ambos ? { modalidad: quien?.modalidad } : undefined, contextoAlumno: quien?.contextoAlumno ?? null })
   const tieneBarraInferior = entradas.length > 0
   // AT1: el buscador es del docente (la ayuda con IA es sólo para docentes); en la vista previa de alumno no va.
@@ -129,12 +133,14 @@ function Marco({
 
       {/* z-30: sobre el contenido, debajo del cuestionario a pantalla completa
           (z-40) y de toda capa de Radix (z-50). Ver components/quiz-overlay.tsx. */}
-      <header ref={barra} className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta print:hidden">
+      <header ref={barra} className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta max-[20em]:relative print:hidden">
+        {/* EQC14.3 · Parte en renglones solo por debajo de 20em: a tamaño normal son menos de 320 px (siempre una fila, como antes);
+            con la letra del navegador agrandada, la misma pantalla mide menos em y ahí sí envuelve. */}
         {/* O16: a 360 px el docente tiene modo, campanita, "+ Alumno" y su menú: en el
             celular la separación es más chica para que nada se salga de la pantalla. */}
         {/* AT1: con la lupa del buscador, el docente suma un botón de 44 px: en el celular el logo queda en el isotipo (como ya pasaba con el botón de admin) para que todo entre en 360 px. */}
-        <div className="mx-auto flex min-h-[60px] w-full max-w-7xl items-center gap-3 px-3 min-[400px]:px-4 sm:px-6 md:min-h-[68px] md:gap-6 lg:px-8">
-          <Link href="/" className="inline-flex min-h-11 items-center rounded-sm" aria-label={ETIQUETAS_ACCESIBLES.irAlInicio}>
+        <div className={cn('mx-auto flex min-h-[60px] w-full max-w-7xl items-center gap-3 px-3 max-[20em]:flex-wrap max-[20em]:gap-y-2 min-[400px]:px-4 sm:px-6 md:min-h-[68px] md:gap-6 lg:px-8', apretada && 'md:max-lg:gap-4')}>
+          <Link href="/" className={cn('inline-flex min-h-11 items-center rounded-sm', apretada && 'md:max-lg:[&>span>span]:hidden')} aria-label={ETIQUETAS_ACCESIBLES.irAlInicio}>
             <Logo variante="barra" soloIsotipoEnCelular={contexto === 'docente'} />
           </Link>
 
@@ -149,7 +155,7 @@ function Marco({
           {/* AT1: «¿Qué querés hacer?», el buscador del docente (en lg y más, el campo; antes, la lupa de abajo). */}
           {conBuscador && <BuscadorEnLaBarra modalidad={quien?.modalidad ?? null} />}
 
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex items-center gap-1 max-[20em]:flex-wrap max-[20em]:justify-end sm:gap-2">
             {conBuscador && <LupaDelBuscador modalidad={quien?.modalidad ?? null} />}
             <BotonModo />
             {!quien && (
@@ -161,7 +167,8 @@ function Marco({
             {campanita === 'docente' && <CampanitaDocente />}
             {campanita === 'alumno' && <CampanitaAlumno />}
             {/* P1: el panel de administrador, sólo para ADMIN_EMAILS. */}
-            {quien && <BotonAdmin esAdmin={quien.esAdmin} />}
+            {/* EQC14.3: a menos de 360 px no entra en la barra del docente; sigue en «Mi cuenta», a un toque desde el avatar. */}
+            {quien && <BotonAdmin esAdmin={quien.esAdmin} className={contexto === 'docente' ? 'max-[360px]:hidden' : undefined} />}
             {/* La acción del panel docente, como en la referencia: siempre a mano. */}
             {contexto === 'docente' && !esPantallaDeInstitucion(pathname) && <AccionDelDocente modalidad={quien?.modalidad ?? null} enHoy={pathname === '/teacher' && (!seccion || seccion === 'hoy')} />}
             {quien && !quien.esInvitado && quien.rol && (
@@ -226,7 +233,7 @@ function Pestana({ entrada, activa }: { entrada: EntradaNav; activa: boolean }) 
       {activa && (
         <motion.span
           layoutId="pestana-activa"
-          className="absolute inset-x-0 bottom-0 h-0.5 bg-accion"
+          className="absolute inset-x-0 bottom-0 h-0.5 bg-accion forced-colors:h-1 forced-colors:bg-[Highlight]"
           transition={sinMovimiento ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40 }}
         />
       )}
@@ -260,7 +267,7 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
             {esActiva && (
               <motion.span
                 layoutId="entrada-activa"
-                className="absolute inset-x-0 top-0 h-0.5 bg-accion"
+                className="absolute inset-x-0 top-0 h-0.5 bg-accion forced-colors:h-1 forced-colors:bg-[Highlight]"
                 transition={sinMovimiento ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40 }}
               />
             )}

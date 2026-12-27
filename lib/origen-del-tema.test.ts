@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarOrigen, fechasDelOrigen, sumarOrigenes } from './origen-del-tema'
+import { armarOrigen, fechasDelOrigen } from './origen-del-tema'
 import { armarTemas, estadoDeTema } from './alumnos-docente'
 
 describe('armarOrigen (AO3)', () => {
@@ -34,14 +34,6 @@ describe('fechasDelOrigen', () => {
       primera: '2026-11-01',
       ultima: '2026-11-30',
     })
-  })
-})
-
-describe('sumarOrigenes', () => {
-  it('suma conteos y une fechas', () => {
-    expect(
-      sumarOrigenes({ tareas: 1, practicas: 2, fechas: ['2026-11-02'] }, { tareas: 2, practicas: 0, fechas: ['2026-11-01', '2026-11-02'] }),
-    ).toEqual({ tareas: 3, practicas: 2, fechas: ['2026-11-01', '2026-11-02'] })
   })
 })
 

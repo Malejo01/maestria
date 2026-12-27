@@ -19,7 +19,7 @@ export interface RindiendoAhora {
   href: string
 }
 
-/** El mismo criterio que la pastilla de AO7: sin latido hace más de 2 minutos, ya no rinde. */
+/** El mismo criterio que la pastilla de AO7: sin latido hace más de MINUTOS_SIN_LATIDO, ya no rinde. */
 export function resumirRindiendo(latidos: readonly LatidoReciente[], ahora: number): RindiendoAhora | null {
   const vivos = latidos.filter((l) => {
     const t = new Date(l.ultimaActividad).getTime()

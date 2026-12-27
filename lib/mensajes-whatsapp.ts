@@ -56,7 +56,7 @@ export function mensajeRecordatorio({
 }): string {
   const saludo = M.saludo(nombre ? primerNombre(nombre) : null)
   const frase = otras.length
-    ? M.recordatorioDeVarias([{ tarea, hasta }, ...otras].map((t) => M.tareaDe(t.tarea.trim(), fecha(t.hasta))))
+    ? M.recordatorioDeVarias([{ tarea, hasta }, ...otras].map((t) => ({ tarea: t.tarea.trim(), fecha: fecha(t.hasta) })))
     : M.recordatorio(tarea.trim(), fecha(hasta))
   const mensaje = `${saludo}, ${frase}\n${link}`
   return sugerirCuenta ? `${mensaje}\n${GUARDAR_PROGRESO.lineaDeWhatsApp}` : mensaje
@@ -120,6 +120,8 @@ interface IntentoMinimo {
   deTarea: boolean
   diagnostico: boolean
   asignacionId: number | null
+  /** EQD1.3: la materia del grupo donde se hizo. */
+  materiaDelGrupo?: string
 }
 
 /**
@@ -129,18 +131,21 @@ interface IntentoMinimo {
  */
 export function ultimaTareaParaContar(
   intentos: IntentoMinimo[],
-  temasFlojos: string[],
-): { tarea: string; mejor: number | null; reforzar: string[] } | null {
+  temasFlojos: string[] | ((materiaDelGrupo: string | undefined) => string[]),
+): { tarea: string; mejor: number | null; reforzar: string[]; flojos?: string[] } | null {
   const deTarea = intentos.filter((i) => i.deTarea && !i.diagnostico && i.tarea)
   if (deTarea.length === 0) return null
   const ultimo = [...deTarea].sort((a, b) => b.completadoEl.localeCompare(a.completadoEl))[0]
   const mismos = deTarea.filter((i) => (ultimo.asignacionId === null ? i === ultimo : i.asignacionId === ultimo.asignacionId))
-  const flojos = new Set(temasFlojos.map((t) => t.toLowerCase()))
+  // EQD1.3: con la función, solo lo flojo de la materia de esa tarea.
+  const deLaMateria = typeof temasFlojos === 'function' ? temasFlojos(ultimo.materiaDelGrupo) : null
+  const flojos = new Set((deLaMateria ?? (temasFlojos as string[])).map((t) => t.toLowerCase()))
   const reforzar = [...new Set(mismos.flatMap((i) => i.temas))].filter((t) => flojos.has(t.toLowerCase()))
   return {
     tarea: ultimo.tarea as string,
     // EQB40.1: con la nota todavía parcial no se manda el número.
     mejor: pendientesQueCambian(mismos) > 0 ? null : notaDeMejoresIntentos(mismos),
     reforzar,
+    ...(deLaMateria ? { flojos: deLaMateria } : {}),
   }
 }

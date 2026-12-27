@@ -191,6 +191,20 @@ export const PANTALLA_DE_ANTES = {
   irAMisTareas: 'Ir a mis tareas',
 } as const
 
+/** EQC15.1 · La misma tarea abierta en dos pestañas. */
+export const OTRA_PESTANA = {
+  sumadas: 'Sumamos lo que respondiste en la otra pestaña. De cada pregunta vale tu primera respuesta.',
+  todas: {
+    titulo: 'Ya respondiste todo en la otra pestaña',
+    texto: 'No se perdió nada. Podés ver los resultados desde acá.',
+    ver: 'Ver los resultados',
+  },
+  entregada: {
+    titulo: 'Ya la entregaste en otra pestaña',
+    texto: 'Desde acá no se vuelve a entregar. En Mis tareas ves cómo quedó.',
+  },
+} as const
+
 /** L0: en el seguimiento de un grupo, lo armado para un solo alumno. */
 export const ASIGNACIONES_INDIVIDUALES = {
   titulo: 'Solo para un alumno',
@@ -887,6 +901,8 @@ export const FICHA_ALUMNO = {
     temas: 'Temas',
     resultado: 'Resultado',
     practicaLibre: 'Práctica libre',
+    /** EQD1.4 · Un diagnóstico cuyo cuestionario ya no está. */
+    diagnostico: 'Diagnóstico',
     /** BM2e · Una fila por tarea; el botón abre cada intento. */
     detalleAgrupado: 'Una fila por tarea, con su último intento.',
     intentos: (n: number) => contar(n, 'intento', 'intentos'),
@@ -1406,9 +1422,13 @@ export const MENSAJES_WHATSAPP = {
   },
   saludo: (nombre: string | null) => (nombre ? `Hola ${nombre}` : 'Hola'),
   recordatorio: (tarea: string, fecha: string | null) => `te recuerdo la tarea de ${tarea}${fecha ? ` para ${fecha}` : ''}:`,
-  /** EQC9.3 · Con pendientes en dos materias o más: «te recuerdo las tareas de A para el jueves y de B:». */
-  tareaDe: (tarea: string, fecha: string | null) => `de ${tarea}${fecha ? ` para ${fecha}` : ''}`,
-  recordatorioDeVarias: (partes: string[]) => `te recuerdo las tareas ${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}:`,
+  /** EQC9.3 y EQC10.4 · Con pendientes en dos materias o más: títulos entre comillas y, si vencen el mismo día, la fecha una sola vez. */
+  recordatorioDeVarias: (tareas: readonly { tarea: string; fecha: string | null }[]) => {
+    const comun = tareas.every((t) => t.fecha === tareas[0].fecha) ? tareas[0].fecha : null
+    const partes = tareas.map((t) => `«${t.tarea}»${!comun && t.fecha ? ` (para ${t.fecha})` : ''}`)
+    const lista = `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`
+    return `te recuerdo las tareas ${lista}${comun ? `, ${tareas.length === 2 ? 'las dos' : 'todas'} para ${comun}` : ''}:`
+  },
   recordatorioGrupo: (tarea: string, fecha: string | null) => `les recuerdo la tarea de ${tarea}${fecha ? ` para ${fecha}` : ''}.`,
   faltan: (nombres: string) => `Todavía no la hicieron: ${nombres}.`,
   faltaUno: (nombres: string) => `Todavía no la hizo: ${nombres}.`,
@@ -1430,6 +1450,22 @@ export const MENSAJES_WHATSAPP = {
     noSeCopio: 'No pudimos copiarlo. Seleccioná el texto y copialo a mano.',
     cerrar: 'Cerrar',
   },
+} as const
+
+/** EQC12.1 · El «Hasta» de una tarea ya mandada. */
+export const FECHA_DE_LA_TAREA = {
+  yaPaso: 'Esa fecha ya pasó. Elegí una de ahora en adelante.',
+  cambiar: 'Cambiar la fecha',
+  titulo: (tarea: string) => `Hasta cuándo se puede entregar «${tarea}»`,
+  detalle: 'Lo que ya hicieron y lo que alguien tenga empezado queda como está.',
+  seReabre: 'Está cerrada: con una fecha nueva se vuelve a abrir para el grupo.',
+  seReabreParticular: 'Está cerrada: con una fecha nueva se vuelve a abrir para tus alumnos.',
+  guardar: 'Guardar la fecha',
+  cancelar: 'Cancelar',
+  guardando: 'Guardando…',
+  noSePudo: 'No pudimos cambiar la fecha. Probá de nuevo.',
+  cambiada: (tarea: string, hasta: string) => `Listo: «${tarea}» ahora es hasta el ${hasta}.`,
+  reabierta: (tarea: string, hasta: string) => `Volviste a abrir «${tarea}» hasta el ${hasta}.`,
 } as const
 
 export const COMPARTIR_TAREA = {
@@ -1552,6 +1588,8 @@ export const MIS_TAREAS = {
   hechas: (n: number) => `Las que probé yo (${n})`,
   /** Mientras se lee: sin número. "(0)" sería afirmar algo que todavía no se sabe. */
   guardadasSinContar: 'Las que armé',
+  /** EQC12.2 · Va después del título de la tarea que se corrigió guardando una copia. Solo la ve la docente. */
+  versionAnterior: '(versión anterior)',
   /** EQB17.3 · La tarea cerró en todos los grupos a los que fue entera: los nombra igual que «Mandada a…». */
   cerradaEn: (grupos: string[], v: Vocabulario = vocabularioDe(null)) => `Cerrada en ${grupos.length === 1 ? grupos[0] : listaDeGrupos(grupos, v)}`,
   /** EQB17.3 · Cerrada y mandada a algunos alumnos: «en» no va con personas, se conserva a quiénes. */
@@ -1878,7 +1916,7 @@ export const MIS_GRUPOS = {
   /** AG2 · «Copiar tu link» en la cabecera de Alumnos (particular) y los pasos entre las dos listas. */
   copiarTuLink: 'Copiar link de la materia (para todos)',
   /** EQC9.3 · Con dos grupos o más: el título del menú de ese botón, y después, cuál se copió. */
-  linkDeCual: '¿De qué grupo es el link?',
+  linkDeCual: '¿De cuál es el link?',
   copiadoDe: (grupo: string) => `Copiado: ${grupo}`,
   noSeCopio: 'No se pudo copiar. Probá de nuevo.',
   titulo: 'Mis cursos',
@@ -1966,11 +2004,11 @@ export const MIS_GRUPOS = {
     cuestionarioSinAprobar: (preguntas: number) => `${preguntas === 1 ? '1 pregunta' : `${preguntas} preguntas`} · sin aprobar: todavía no le llegó a nadie`,
     /** AD1: el alumno intenta entregar pasado el margen. */
     cerradoParaEntregar: 'Tu profe cerró este diagnóstico, así que ya no se puede entregar.',
-    cerrado: 'Cerrado: ya nadie puede rendirlo. Lo que respondieron queda en el reporte.',
+    cerrado: 'Cerrado: ya nadie puede empezarlo. Cuenta lo que entreguen; quien lo tenía abierto al cerrarse tiene 2 horas. Lo que quede a la mitad no aparece.',
     cerrar: {
       boton: 'Cerrar diagnóstico',
       titulo: '¿Cerrar este diagnóstico?',
-      detalle: 'Nadie más va a poder rendirlo. Lo que ya respondieron queda en el reporte y no se borra.',
+      detalle: 'Nadie más va a poder empezarlo. Cuenta lo que entreguen: quien lo tiene abierto puede hacerlo hasta 2 horas después. Quien lo deje a la mitad no aparece.',
       confirmar: 'Sí, cerrarlo',
       cancelar: 'Todavía no',
       cerrando: 'Cerrando…',
@@ -2043,6 +2081,8 @@ export const BUZON = {
   avisoDelAdmin: 'Sin aviso: lo reportó un admin',
   avisoSinQuien: 'Sin aviso: la cuenta de quien lo reportó ya no existe',
   avisoSinLa030: 'Sin aviso: falta la migración 030',
+  /** EQC15.2 · Para no mandarle un segundo aviso sin saberlo. */
+  revisadoPorDocente: (fecha: string) => `Su docente ya lo revisó el ${fecha}.`,
   tuMensaje: 'Tu mensaje',
 } as const
 
@@ -2106,6 +2146,8 @@ export const INFORME_IMPRESO = {
   tareasColumnas: ['Tarea', 'La hicieron'],
   sinTareas: 'Todavía no hay tareas mandadas.',
   hicieron: (n: number, de: number) => `${n} de ${de}`,
+  /** EQC10.4 · La cuenta y, al lado, quiénes llegaron después del vencimiento (la frase de la tarjeta, sin su punto). */
+  conTardios: (cuenta: string, tardios: string) => `${cuenta} · ${tardios.replace(/\.$/, '')}`,
   /** EQB33.2 · La tarea que todavía no abrió: en lugar de «0 de N». */
   abreEl: (fecha: string) => `Abre el ${fecha}`,
   sinAlumnos: 'Nadie coincide con el filtro.',
@@ -2154,9 +2196,14 @@ export const AVISOS_ALUMNO = {
   tareaNueva: 'Tarea nueva',
   vencePronto: (horas: number) => (horas < 1 ? 'Vence en menos de 1 h' : `Vence en ${horas} h`),
   detalleTarea: (grupo: string, tarea: string) => `${grupo} · ${tarea}`,
+  /** EQD2.1 · Sin la nota. */
+  tareaCorregida: 'Tenés una corrección de tu docente',
   diagnosticoNuevo: 'Diagnóstico nuevo',
   detalleDiagnostico: (grupo: string, n: number) => `${grupo} · ${n === 1 ? '1 cuestionario' : `${n} cuestionarios`}`,
   reporteResuelto: 'Tu reporte se resolvió',
+  /** EQC13.2 */
+  reporteRevisado: 'Tu docente revisó tu reporte',
+  detalleRevisado: 'Gracias por avisar.',
   detalleReporte: (quien: string | null, conMensaje: boolean) =>
     conMensaje ? `${quien ?? 'Tu docente'} te dejó un mensaje` : 'Ya está corregido. Gracias por avisar.',
   temaSuperado: 'Tema superado',
@@ -2183,6 +2230,9 @@ export const REPORTE_PROPIO = {
   pendiente: 'Todavía lo estamos revisando.',
   mensajeDe: (quien: string | null) => `Mensaje de ${quien ?? 'tu docente'}`,
   sinMensaje: 'Ya está corregido. Gracias por avisar: así la tarea queda mejor para todos.',
+  /** EQC13.2 */
+  revisadoEl: (fecha: string) => `Tu docente lo revisó el ${fecha}`,
+  graciasPorAvisar: 'Gracias por avisar.',
   volver: 'Volver a mis tareas',
 } as const
 
@@ -2257,6 +2307,13 @@ export const AVISO_DE_REPORTE = {
       ? `Gracias por avisarnos. Lo que reportaste el ${fecha} sobre una pregunta de «${cuestionario}» ya está corregido.`
       : `Gracias por avisarnos. Lo que reportaste el ${fecha} ya está corregido.`,
   varios: (n: number) => `Gracias por avisarnos. Ya corregimos los ${n} problemas que reportaste:`,
+  /** EQC13.2 · Cuando lo cerró la docente con «Ya la revisé»: no promete que esté corregido. */
+  unoRevisado: (fecha: string, cuestionario: string | null) =>
+    cuestionario
+      ? `Gracias por avisarnos. Tu docente ya revisó lo que reportaste el ${fecha} sobre una pregunta de «${cuestionario}».`
+      : `Gracias por avisarnos. Tu docente ya revisó lo que reportaste el ${fecha}.`,
+  variosRevisados: (n: number) =>
+    n === 1 ? 'Gracias por avisarnos. Ya se revisó el problema que reportaste:' : `Gracias por avisarnos. Ya se revisaron los ${n} problemas que reportaste:`,
   renglon: (fecha: string, cuestionario: string | null) =>
     cuestionario ? `El del ${fecha}, sobre una pregunta de «${cuestionario}».` : `El del ${fecha}.`,
   mensaje: (quien: string | null, texto: string) =>
@@ -2273,6 +2330,13 @@ export const REPORTES_DEL_GRUPO = {
     n === 1 ? 'Tus alumnos reportaron 1 problema en las tareas de esta materia' : `Tus alumnos reportaron ${n} problemas en las tareas de esta materia`,
   pregunta: (n: number, cuestionario: string) => `Pregunta ${n} de «${cuestionario}»`,
   revisar: 'Revisar y editar',
+  /** EQC13.2 */
+  yaLaRevise: 'Ya la revisé',
+  reintentar: 'Reintentar',
+  noSePudo: 'No pudimos marcarlo. Probá de nuevo.',
+  yaNoEsta: 'Ese reporte ya no está.',
+  revisado: 'Listo, lo marcaste como revisado.',
+  sinPendientes: 'No quedan reportes para revisar.',
 } as const
 
 /** M3: la página de un grupo (`/teacher/grupos/[id]`). */
@@ -2623,7 +2687,8 @@ export const PAGINA_DEL_GRUPO = {
           sinEntrar > 0 ? `${sinEntrar} ${sinEntrar === 1 ? 'todavía no entró' : 'todavía no entraron'}` : null,
         ].filter((p): p is string => p !== null)
         const ultima = partes.pop() ?? ''
-        return `Quién falta (${total}): ${partes.length > 0 ? `${partes.join(', ')} y ${ultima}` : ultima}`
+        const detalle = partes.length > 0 ? `${partes.join(', ')} y ${ultima}` : ultima
+        return `Quién falta (${total})${detalle ? `: ${detalle}` : ''}.`
       },
       columnas: ['Alumno', 'Intentos', 'Mejor nota', 'Promedio', 'Última vez', 'Estado'],
     },
@@ -2803,7 +2868,7 @@ export const RESULTADO_DEL_DIAGNOSTICO = {
   bien: 'Lo que ya tenés bien',
   aReforzar: 'Lo que conviene reforzar',
   marcaBien: 'Bien',
-  marcaReforzar: 'Flojo',
+  marcaReforzar: 'A reforzar',
   sinBien: 'Todavía no hay temas que figuren como bien.',
   sinReforzar: 'No te quedó nada para reforzar. Muy bien.',
   practicar: 'Practicar lo que me falta',
@@ -2813,6 +2878,8 @@ export const RESULTADO_DEL_DIAGNOSTICO = {
 } as const
 
 export const MIS_TAREAS_ALUMNO = {
+  /** EQC12.2 · Lo empezado en este dispositivo no sirve porque la tarea ahora tiene otra cantidad de preguntas. */
+  cambiada: 'Tu docente cambió esta tarea: empezás de nuevo.',
   /** EQC6.4 · Después de recargar porque la lista en pantalla era de otra persona, o de la misma con otro id (pasó a su cuenta). */
   otraPersona: 'En este dispositivo se volvió a entrar. Estas son las tareas de quien está ahora.',
   /** EQC2.2 · Se tocó antes de que la página respondiera (celular lento). */
@@ -2832,6 +2899,8 @@ export const MIS_TAREAS_ALUMNO = {
     accion: 'Escribir el código',
     prepararme: 'Prepararme para un examen',
   },
+  /** EQC13.2 · Sin grupo, pero hizo tareas de uno: no «todavía». El código queda igual de a mano. */
+  salio: { titulo: 'Ya no estás en el grupo de tu profe', detalle: 'Lo que hiciste sigue en Mi progreso.' },
   /** LS25 · Sin grupo pero con materias para un examen: el aviso va arriba del vacío. */
   conMaterias: {
     titulo: 'Tus materias para el examen están en Mis materias',
@@ -2974,7 +3043,7 @@ export const MI_PROGRESO = {
   detalle: 'Lo que hiciste, los temas que te conviene reforzar y tus tips.',
   pestanas: {
     historial: 'Lo que hice',
-    /** LS15 · No se llama como el estado «Flojo» de «Por tema» (otra regla). Esta pestaña lista los errores que detectó la IA y siguen sin superarse. */
+    /** LS15 · No se llama como el estado «A reforzar» de «Por tema» (otra regla). Esta pestaña lista los errores que detectó la IA y siguen sin superarse. */
     reforzar: (n: number) => (n > 0 ? `Errores que se repiten (${n})` : 'Errores que se repiten'),
     tips: 'Mis tips',
     temas: 'Por tema',
@@ -2986,7 +3055,7 @@ export const MI_PROGRESO = {
     titulo: 'Cómo vas en cada materia',
     detalle: 'Mirá en qué temas ya estás firme y en cuáles conviene practicar. No lleva nota y es solo para vos.',
     temasBien: (b: number, t: number) => `${b} de ${t} ${t === 1 ? 'tema' : 'temas'} en Bien`,
-    aReforzar: (n: number) => (n === 1 ? '1 tema en Flojo' : `${n} temas en Flojo`),
+    aReforzar: (n: number) => (n === 1 ? '1 tema a reforzar' : `${n} temas a reforzar`),
     sinDatos: (n: number) => (n === 1 ? '1 sin datos todavía' : `${n} sin datos todavía`),
     abrir: 'Abrir la materia',
     /** L6 · Tarjeta sin datos: el resumen no trae si el diagnóstico sigue disponible, así que el salto es a practicar (un link, no genera nada). */
@@ -3225,6 +3294,9 @@ export const PLAN = {
     vencido: (cupoGratis: number) =>
       `Tu plan venció, así que por ahora no se puede generar ni sumar alumnos. Con ${contar(cupoGratis, 'alumno', 'alumnos')} o menos, seguís gratis.`,
     sinNivel: 'Llegaste al tope de 150 alumnos.',
+    /** EQD1.2 · En el plan Aula, lo individual no está incluido: no es un tope de alumnos. */
+    tituloSoloParticular: 'No viene con el plan Aula',
+    comoSeguirEnElAula: 'Los de tu curso entran con el link o el código del grupo, y las tareas van para todo el grupo.',
     volver: 'Volver',
   },
   vencimiento: {
@@ -3325,6 +3397,8 @@ export const PRECIOS = {
 
 /** M1: el cuestionario a medio hacer y el guardado del resultado. */
 export const CUESTIONARIO_EMPEZADO = {
+  /** EQC12.3 · Arriba de la primera pregunta, cuando lo empezado se descartó porque la tarea ya no es la misma. */
+  tareaCambiada: 'Tu docente cambió esta tarea desde que la empezaste: va desde la primera pregunta.',
   titulo: 'Tenés un cuestionario empezado',
   progreso: (respondidas: number, total: number) =>
     `${respondidas} de ${total} ${total === 1 ? 'respondida' : 'respondidas'}`,
@@ -5126,6 +5200,8 @@ ${link}`,
     dominados: 'Lo que ya domina',
     aReforzar: 'Lo que tiene que reforzar',
     enCamino: 'Lo que está trabajando',
+    /** EQD1.3 · Con varias materias, lo que no se sabe de cuál es. */
+    otrosTemas: 'Otros temas',
     nada: 'Todavía sin datos.',
     proximosPasos: 'Próximos pasos',
     pie: (fecha: string) => `Informe de solo lectura armado con MaestrIA. Este link vale hasta el ${fecha}.`,
@@ -5649,6 +5725,8 @@ export const ENSAYO = {
     nota: 'Nota (0 a 10)',
     devolucionGeneral: 'Devolución para el alumno',
     confirmar: 'Confirmar y mostrar al alumno',
+    /** EQC13.1 · Por qué está apagado. */
+    faltaParaConfirmar: { criterios: 'Para confirmar, marcá cada criterio.', nota: 'Para confirmar, escribí la nota.', todo: 'Para confirmar, marcá cada criterio y escribí la nota.' },
     /** EQB3.3 · Con otra sin corregir de la misma pregunta, confirma y abre la próxima. */
     confirmarYSeguir: 'Confirmar y pasar al siguiente',
     criterios: 'Criterios',
@@ -6168,8 +6246,6 @@ export const PRACTICA_SIN_CUENTA = {
     noSePudoRevisar: 'No pudimos revisar tu grupo. Probá de nuevo en un momento.',
     soloTemario: 'Sin cuenta, solo podés practicar el temario de tu grupo.',
     sinGrupo: 'Sin cuenta, la práctica es solo del temario de tu grupo. Entrá con el código de tu profe para practicar.',
-    practicaDetalle: 'Elegí los temas y MaestrIA te arma preguntas con el temario de tu profe.',
-    crearCuenta: 'Crear mi cuenta',
   },
   muestra: {
     entrada: 'Probá cómo es',
@@ -6195,7 +6271,6 @@ export const PRACTICA_SIN_CUENTA = {
     sinGuardar: 'Es una muestra fija: no se guarda nada.',
     verdadero: 'Verdadero',
     falso: 'Falso',
-    nivelInvalido: 'Ese nivel no existe. Elegí uno de la lista.',
   },
   docente: {
     titulo: 'Práctica de invitados',
@@ -6816,8 +6891,6 @@ export const ERRORES = {
   armarCuestionario: { titulo: 'No pudimos armar el cuestionario', detalle: 'Probá de nuevo en un momento.' },
   exportarMoodle: { titulo: 'No pudimos armar el archivo', detalle: 'Probá de nuevo para exportarlo a Moodle.' },
   guardarMateria: { titulo: 'No pudimos guardar la materia', detalle: 'Probá de nuevo en un momento.' },
-  leerArchivo: 'No pudimos leer el archivo. Probá de nuevo o con otro archivo.',
-  guiarLectura: { titulo: 'No pudimos guiar la lectura', detalle: 'Probá de nuevo en un momento.' },
   /** LS392 · Borrar una materia o un cuestionario y que el servidor (o la red) diga que no. */
   borrarMateria: { titulo: 'No pudimos borrar la materia', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
   borrarCuestionario: { titulo: 'No pudimos borrar la tarea', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
@@ -6922,14 +6995,7 @@ export const REPORTE_DOS = {
 } as const
 
 export const DOS_POBLACIONES = {
-  tareas: {
-    nota: (nota: string) => `Nota de tareas: ${nota}`,
-    sin: 'Sin tareas entregadas todavía',
-  },
   practica: {
-    ejercicios: (n: number) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`,
-    frase: (ejercicios: string) => `Práctica: ${ejercicios}`,
-    mejora: (puntos: number) => `mejora de ${puntos} ${puntos === 1 ? 'punto' : 'puntos'}`,
     sin: 'Sin práctica todavía',
   },
 } as const
@@ -7352,6 +7418,12 @@ export const IMPORTAR_ALUMNOS = {
     leer: 'No se pudo leer el grupo',
     crear: 'No se pudo importar la lista',
   },
+} as const
+
+/** EQC14.1 · Qué no llegó cuando falla la bajada de una parte de la app (va en `CARGA_FALLIDA.titulo`). */
+export const PIEZA_QUE_NO_LLEGO = {
+  temas: 'los temas para practicar',
+  buscador: 'el buscador',
 } as const
 
 /** LS89 · El estado de error de una carga de datos (components/carga-fallida.tsx): se ve distinto del estado vacío. */
@@ -7887,13 +7959,13 @@ export const GASTO_IA = {
   },
 } as const
 
-/** AZ2 · «Por tema» en Mi progreso: Bien, Regular, Flojo o Sin datos (E9), sin nota ni porcentaje. */
+/** AZ2 · «Por tema» en Mi progreso: Bien, Regular, A reforzar o Sin datos (E9; EQD1.1: el alumno no lee «Flojo»), sin nota ni porcentaje. */
 export const PROGRESO_POR_TEMA = {
   titulo: 'Cómo te va en cada tema',
   detalle: 'Mirá qué temas ya tenés firmes y cuáles conviene practicar. No lleva nota.',
   cargando: 'Buscando tus temas…',
   queCargamos: 'tus temas',
-  estados: { bien: 'Bien', regular: 'Regular', a_reforzar: 'Flojo', poco: 'Sin datos' },
+  estados: { bien: 'Bien', regular: 'Regular', a_reforzar: 'A reforzar', poco: 'Sin datos' },
   explicacion: {
     bien: 'Venís respondiendo bien.',
     regular: 'Venís bien, pero falta un poco más de práctica.',
@@ -8045,7 +8117,6 @@ export const TITULOS = {
   unirseAUnaInstitucion: 'Unirte a una institución',
   seguimientoEjemplo: 'Seguimiento de ejemplo',
   progreso: 'Mi progreso',
-  progresoPorTema: 'Mi progreso por tema',
   practicar: 'Practicar',
   banco: 'Banco',
   traerAlBanco: 'Traer al banco',
@@ -8160,9 +8231,22 @@ export const AUTODIDACTA_PROGRESO = {
   },
 } as const
 
+/** EQD1.3 · Un tema de un alumno con más de una materia dice cuál es la suya; con una sola no llega `materia`. */
+export const TEMA_CON_MATERIA = (tema: string, materia?: string | null) => (materia ? `${tema} (${materia})` : tema)
+
+/** EQD2.5 · Lo que lee el alumno en lugar de la categoría de relleno de Moodle. */
+export const TEMA_SIN_CATEGORIA = 'Sin tema'
+
 /** BK1 · Leer el programa que sube un alumno (PDF, Word, escaneo o foto). */
 export const LECTURA_DE_PROGRAMA = {
   noSePudoLeer: 'No pudimos leer este archivo. Probá con un PDF con texto o pegá los temas.',
+  /** EQC14.5 · 422: el PDF pasa los topes de lectura. No se lee ninguna parte. */
+  pdfConDemasiadasPaginas: (paginas: number, tope: number, comoSeguir: string) => `Tu PDF tiene ${contar(paginas, 'página', 'páginas')} y leemos hasta ${tope}. ${comoSeguir}`,
+  pdfDemasiadoPesado: (comoSeguir: string) => `Este PDF es demasiado pesado para leerlo. ${comoSeguir}`,
+  /** Cómo se sigue según la pantalla: con dónde pegar, en el asistente docente, o sin ninguna de las dos. */
+  seguirPegando: 'Subí solo las páginas del programa o pegá el texto.',
+  seguirAMano: 'Subí solo las páginas del programa o escribí los temas a mano.',
+  seguirConMenos: 'Subí solo las páginas del programa.',
   /** La pantalla de subida del selector de currículum. */
   indicacionSuperior: 'Ingresá la carrera y subí el programa de la materia: PDF, Word o una imagen (JPG, PNG o WEBP).',
   etiquetaSuperior: 'Programa de la materia (PDF, Word o imagen JPG, PNG o WEBP)',
@@ -8306,6 +8390,8 @@ export const ETIQUETAS_ACCESIBLES = {
    * visible (WCAG 2.5.3) y suma de qué es: «Reabrir: Matemática 3.º A». Lo visible no cambia.
    */
   conContexto: (accion: string, de: string) => `${accion}: ${de}`,
+  /** EQC14.3 · Botones que se repiten en cada pregunta: el texto visible va primero. */
+  dePregunta: (accion: string, numero: number) => `${accion} (pregunta ${numero})`,
   /** LS373 · El «de qué» de un botón por pregunta cuando la pregunta no tiene nombre propio. */
   deLaPregunta: (n: number) => `pregunta ${n}`,
   /** El logo es un enlace con el nombre de la marca y su destino. */
@@ -8610,6 +8696,9 @@ export const MOTOR_DEL_CUESTIONARIO = {
 
 /** LS503 · Textos de «Mis materias» y el armado de un cuestionario, antes escritos en el componente. Misma redacción. */
 export const MIS_MATERIAS_ARMAR = {
+  sinNivel: 'Sin nivel',
+  sinAnio: 'Sin año',
+  noEspecificado: 'No especificado',
   sinUnidades: 'Esta materia todavía no tiene unidades cargadas.',
   sinTemas: 'Sin temas.',
   temarioCompleto: 'Temario completo',
@@ -8632,9 +8721,25 @@ export const MIS_MATERIAS_ARMAR = {
 
 /** LS503 · Textos de la revisión de un cuestionario por el docente, antes escritos en el componente. Misma redacción. */
 export const REVISION_DEL_CUESTIONARIO = {
+  noSePudoGuardar: 'No se pudo guardar',
+  terminarDeEditar: 'Terminar de editar esta pregunta',
+  editarElTexto: 'Editar el texto de esta pregunta',
+  listo: 'Listo',
+  editar: 'Editar',
+  verdadero: 'Verdadero',
+  falso: 'Falso',
+  soloIrreducible: ' (sólo la fracción irreducible)',
+  enunciado: 'Enunciado',
+  opcionesMarcaLaCorrecta: 'Opciones — marcá la correcta',
+  respuestaCorrecta: 'Respuesta correcta',
+  respuestaNumerica: 'Respuesta correcta (número o fracción: 3/4)',
+  tolerancia: 'Tolerancia (opcional)',
+  respuestasAceptadas: 'Respuestas aceptadas — una por línea',
+  explicacion: 'Explicación',
   alumnos: (n: number) => contar(n, 'alumno', 'alumnos'),
   intentos: (n: number) => contar(n, 'intento', 'intentos'),
-  yaLoRindieron: 'ya la rindieron, con',
+  /** EQC12.2 · Concuerda con cuántos alumnos. */
+  yaLoRindieron: (n: number) => (n === 1 ? 'ya la rindió, con' : 'ya la rindieron, con'),
   enTotal: 'en total.',
   soloFraccionIrreducible: 'Sólo vale la fracción irreducible',
   acepta: 'Acepta:',
@@ -8645,7 +8750,11 @@ export const REVISION_DEL_CUESTIONARIO = {
   tenesCambios: 'Tenés cambios sin guardar',
   guardarComoCopia: 'Guardar como copia',
   cancelar: 'Cancelar',
+  /** EQC13.1 */
+  cambiasteLaClave: 'Cambiaste la respuesta correcta. Quien ya la rindió sigue viendo la anterior: avisale.',
   copiaDetalle: 'Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que los grupos pasen a usar la versión corregida de acá en adelante. Las notas ya puestas no se mueven.',
+  /** EQC12.3 · La particular no tiene grupos. */
+  copiaDetalleParticular: 'Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que tus alumnos pasen a ver la versión corregida de acá en adelante. Las notas ya puestas no se mueven.',
   yaFueRendido: 'Esta tarea ya fue rendida',
   usarLaNueva: 'Usar la nueva',
   pedirOtra: 'Pedir otra',
@@ -9367,7 +9476,7 @@ export const NOTA_PARCIAL_EN_DETALLE = {
     `Quién falta (${total}): ${[
       sinHacer > 0 ? `${sinHacer} no la ${sinHacer === 1 ? 'hizo' : 'hicieron'}` : null,
       `${sinEntrar} ${sinEntrar === 1 ? 'todavía no entró' : 'todavía no entraron'}`,
-    ].filter(Boolean).join(' y ')}`,
+    ].filter(Boolean).join(' y ')}.`,
   minimoDeTemaFlojo: (minimo: number) => `Un tema aparece como flojo con ${contar(minimo, 'respuesta', 'respuestas')} o más.`,
   /** EQB40.1b · CSV de «Quién hizo». */
   columnaDelPromedio: 'Por corregir en el promedio',
@@ -9400,3 +9509,26 @@ export const MIS_TAREAS_SEGUN_DOCENTE = {
   /** Sin ningún grupo no hay «otro»: el cuadro del código dice solo eso. */
   sumarmeSinNada: { etiqueta: 'Sumarme con un código', boton: 'Entrar' },
 } as const
+
+const DIAS_DE_LA_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const
+
+/** EQC11.1 · La entrega que se rechazó sin que nadie la viera (Mis tareas). No promete que la docente pueda verla ni reabrirla. */
+export const ENTREGA_SIN_GUARDAR = {
+  region: 'Entregas que no se guardaron',
+  entendido: 'Entendido',
+  cuando: (dia: number, fecha: string, hora: string) => `el ${DIAS_DE_LA_SEMANA[dia]} ${fecha} a las ${hora}`,
+  motivos: {
+    vencida: 'la tarea ya venció',
+    sin_intentos: 'ya no te quedaban intentos',
+    cerrada: 'tu docente la cerró',
+    programada: 'la tarea todavía no está abierta',
+    cambiada: 'tu docente la cambió y las preguntas que respondiste ya no están',
+    no_esta: 'la tarea ya no está entre las tuyas',
+    otro: 'no la pudimos registrar',
+  },
+  frase: (titulo: string | null, materia: string | null, motivo: string, cuando: string | null): string => {
+    const que = titulo ? `«${titulo}»` : materia ? `una tarea de ${materia}` : 'una tarea'
+    const terminada = cuando ? ` La terminaste ${cuando}.` : ''
+    return `Tu entrega de ${que} no se guardó: ${motivo}.${terminada} Contale a tu docente.`
+  },
+}

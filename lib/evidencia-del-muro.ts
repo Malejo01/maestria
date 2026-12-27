@@ -8,7 +8,7 @@
  * tus 2 alumnos.» Puro; los datos los trae lib/evidencia-del-muro-server.ts.
  */
 
-import { contar } from '@/lib/textos'
+import { contar, TEMA_CON_MATERIA } from '@/lib/textos'
 
 export interface Evidencia {
   /** Alumnos distintos que practicaron en sus grupos. */
@@ -19,6 +19,8 @@ export interface Evidencia {
   desde: string | null
   /** El tema en el que peor les va a todos juntos (con el criterio de la ficha), o null. */
   temaMasFlojo: string | null
+  /** EQD1.3: su materia, solo si hay más de una. */
+  temaMasFlojoMateria?: string
 }
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000
@@ -44,6 +46,6 @@ export function fraseDeEvidencia(e: Evidencia | null | undefined, ahora: Date, c
   const quienes = e.alumnos === 1 ? 'Tu alumno hizo' : `Tus ${e.alumnos} alumnos hicieron`
   const cuantos = `${e.ejercicios} ${e.ejercicios === 1 ? 'ejercicio' : 'ejercicios'}`
   const cuando = dias === null ? '' : ` en ${dias} ${dias === 1 ? 'día' : 'días'}`
-  const tema = e.temaMasFlojo ? ` El tema más flojo: ${temaEnFrase(e.temaMasFlojo)}.` : ''
+  const tema = e.temaMasFlojo ? ` El tema más flojo: ${TEMA_CON_MATERIA(temaEnFrase(e.temaMasFlojo), e.temaMasFlojoMateria)}.` : ''
   return `${quienes} ${cuantos}${cuando}.${tema}`
 }

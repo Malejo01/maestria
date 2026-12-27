@@ -5,6 +5,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { usePanelDocente } from './use-panel-docente'
 import { useAppStore } from '@/lib/store'
 import { EVENTO_EJEMPLO } from './materia-de-ejemplo'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const h = vi.hoisted(() => {
   const replace = vi.fn()
@@ -94,7 +95,7 @@ describe('LS27 · lo que el panel toma de la URL', () => {
     await waitFor(() => expect(lecturas).toBeGreaterThan(antes))
     await act(async () => {
       // Espera fija a propósito: se afirma que la materia elegida NO se pisa con la relectura; no hay evento que esperar.
-      await new Promise((r) => setTimeout(r, 50))
+      await dejarPasar(50)
     })
     expect(result.current.selectedSubject?.programId).toBe(5)
   })
@@ -134,7 +135,7 @@ describe('CE2 · el alumno que llega por la URL', () => {
 
     h.consulta = 'seccion=tareas&armar=1&materia=6&alumno=ajeno'
     renderHook(() => usePanelDocente())
-    await new Promise((r) => setTimeout(r, 50))
+    await dejarPasar(50)
     expect(useAppStore.getState().tareaParaAlumno).toBeNull()
   })
 

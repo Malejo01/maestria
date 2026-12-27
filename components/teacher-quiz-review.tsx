@@ -2,8 +2,10 @@
 
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
+import { cambioAlgunaClave } from '@/lib/clave-cambiada'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
-import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC, vocabularioDe } from '@/lib/textos'
+import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { limpiarRubrica, MAXIMO_CRITERIOS, MINIMO_CRITERIOS, rubricaValida } from '@/lib/ensayo'
 import { Cargando } from '@/components/sistema/cargando'
 import { GraficoFuncion } from '@/components/grafico-funcion'
@@ -102,7 +104,7 @@ interface TeacherQuizReviewProps {
   quiz: TeacherQuiz
   onClose: () => void
   /** Se llama con el cuestionario que devolvió el servidor: puede ser una copia. */
-  onSaved: (quiz: TeacherQuiz, info: { copiado: boolean; reasignadas: number }) => void
+  onSaved: (quiz: TeacherQuiz, info: { copiado: boolean; reasignadas: number; original?: { id: number; title: string } }) => void
   /**
    * AB7: «Aprobar y mandar». Con cambios sin guardar, primero guarda (y
    * si el servidor pide decidir por intentos ya hechos, no manda). Sin esto,
@@ -142,6 +144,15 @@ const TIPO_LABEL: Record<Question['type'], string> = ETIQUETA_DE_TIPO
 
 function origenDe(question: Question): 'ai' | 'ai_regenerada' | 'editada' {
   return question.origin ?? 'ai'
+}
+
+/** EQC12.2 · Qué hace «Guardar como copia», con el vocabulario de la docente. Se monta con el diálogo: el plan se lee solo ahí. */
+function DetalleDeLaCopia() {
+  const { datos, cargado } = usePlanDocente()
+  // Hasta saber la modalidad no se escribe: a la docente de curso le decía «grupos» un instante.
+  if (!cargado) return <Cargando />
+  const modalidad = datos?.plan?.modalidad
+  return <p className="cuerpo-s text-texto-suave">{modalidad === 'particular' ? RC.copiaDetalleParticular : vocabularioDe(modalidad)(RC.copiaDetalle)}</p>
 }
 
 export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enDialogo = false, enfocarTitulo = false }: TeacherQuizReviewProps) {
@@ -426,7 +437,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         if (!res.ok || !data?.quiz) {
           toast({
             variant: 'destructive',
-            title: 'No se pudo guardar',
+            title: RC.noSePudoGuardar,
             description: data?.error || ERRORES.generico,
           })
           return null
@@ -464,6 +475,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         onSaved(normalizado, {
           copiado: Boolean(data.copiado),
           reasignadas: Number(data.reasignadas ?? 0),
+          // EQC12.2: cómo quedó llamado el original, para la lista.
+          ...(data.original ? { original: data.original as { id: number; title: string } } : {}),
         })
 
         toast({
@@ -476,7 +489,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       } catch (err) {
         toast({
           variant: 'destructive',
-          title: 'No se pudo guardar',
+          title: RC.noSePudoGuardar,
           description: textoDelError(err, ERRORES.generico),
         })
         return null
@@ -536,10 +549,10 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
       {/* EQB19.3 · Lo único fijo: el contador y la acción principal (decisión 22: en todos los tamaños). Con cambios sin guardar,
           además el aviso y «Guardar». Hijo directo de la columna larga, para que siga a la vista. */}
-      <div data-barra-fija className="sticky top-[var(--alto-barra,0px)] z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-2">
+      <div data-barra-fija className={cn('sticky z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-2', enDialogo ? '-top-6 pr-10' : 'top-[var(--alto-barra,0px)]')}>
         {/* EQC8.5: el flotante tapaba «Aprobar y mandar» a 390; acá se reporta desde la barra, que sigue a la vista. */}
         {!enDialogo && <ReportarDesdeElCuestionario className="-ml-2" />}
-        <p className="nota min-w-0 flex-1 text-texto-suave">
+        <p className="nota min-w-[10rem] flex-1 text-texto-suave">
           <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
           {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
         </p>
@@ -690,11 +703,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                       className={cn('min-h-11 h-auto whitespace-normal', enEdicion && HOVER_LLENO)}
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => editar(enEdicion ? null : index)}
-                      title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
+                      title={enEdicion ? RC.terminarDeEditar : RC.editarElTexto}
                       aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta(index + 1) : REVISA_Y_APROBA.editarEtiqueta(index + 1)}
                     >
                       {enEdicion ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
-                      <span className="ml-1">{enEdicion ? 'Listo' : 'Editar'}</span>
+                      <span className="ml-1">{enEdicion ? RC.listo : RC.editar}</span>
                     </Button>
                     <Button
                       size="sm"
@@ -780,6 +793,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                 )}
 
                 <ValorarPregunta
+                  numero={index + 1}
                   valoracion={valoraciones.get(index) ?? null}
                   deshabilitado={sucio}
                   titleDeshabilitado={VALORACIONES.guardaPrimero}
@@ -897,7 +911,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                   <strong>
                     {RC.alumnos(conflicto.totalStudents)}
                   </strong>{' '}
-                  {RC.yaLoRindieron} {RC.intentos(conflicto.totalAttempts)} {RC.enTotal}
+                  {RC.yaLoRindieron(conflicto.totalStudents)} {RC.intentos(conflicto.totalAttempts)} {RC.enTotal}
                 </>
               )}
             </DialogDescription>
@@ -916,9 +930,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             </ul>
           )}
 
-          <p className="cuerpo-s text-texto-suave">
-            {RC.copiaDetalle}
-          </p>
+          <DetalleDeLaCopia />
+          {/* EQC13.1 · La copia no toca los intentos hechos: quien ya rindió sigue leyendo la clave anterior. */}
+          {conflicto && cambioAlgunaClave(JSON.parse(guardadoComo) as Question[], questions) && (
+            <p className="cuerpo-s font-semibold text-texto">{RC.cambiasteLaClave}</p>
+          )}
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setConflicto(null)}>
@@ -1090,14 +1106,14 @@ export function VistaDePregunta({ question }: { question: Question }) {
 
       {question.type === 'true_false' && (
         <p className="cuerpo-s">
-          {RC.correcta} <strong>{question.correctAnswer ? 'Verdadero' : 'Falso'}</strong>
+          {RC.correcta} <strong>{question.correctAnswer ? RC.verdadero : RC.falso}</strong>
         </p>
       )}
 
       {question.type === 'numeric' && (
         <p className="cuerpo-s">
           {RC.correcta} <strong><LaTeXRenderer content={respuestaCorrectaNumerica(question)} /></strong>
-          {question.exigeIrreducible ? ' (sólo la fracción irreducible)' : ''}
+          {question.exigeIrreducible ? RC.soloIrreducible : ''}
         </p>
       )}
 
@@ -1138,7 +1154,7 @@ export function EditorDePregunta({
 }) {
   return (
     <div className="space-y-3">
-      <Campo label="Enunciado">
+      <Campo label={RC.enunciado}>
         <Textarea autoComplete="off"
           value={question.question}
           rows={3}
@@ -1147,7 +1163,7 @@ export function EditorDePregunta({
       </Campo>
 
       {question.type === 'multiple_choice' && (
-        <Campo label="Opciones — marcá la correcta">
+        <Campo label={RC.opcionesMarcaLaCorrecta}>
           <div className="space-y-2">
             {question.options.map((opcion, i) => (
               <div key={i} className="flex items-center gap-2">
@@ -1260,7 +1276,7 @@ export function EditorDePregunta({
           <Campo label={TIPOS_MOODLE_TEXTOS.palabraFaltante.editorTexto}>
             <Textarea autoComplete="off" rows={2} value={question.text} onChange={(e) => onChange({ text: e.target.value } as Partial<Question>)} />
           </Campo>
-          <Campo label="Opciones — marcá la correcta">
+          <Campo label={RC.opcionesMarcaLaCorrecta}>
             <div className="space-y-2">
               {question.options.map((opcion, i) => (
                 <div key={i} className="flex items-center gap-2">
@@ -1303,7 +1319,7 @@ export function EditorDePregunta({
       )}
 
       {question.type === 'true_false' && (
-        <Campo label="Respuesta correcta">
+        <Campo label={RC.respuestaCorrecta}>
           <div className="flex gap-2">
             {[true, false].map((valor) => (
               <Button
@@ -1314,7 +1330,7 @@ export function EditorDePregunta({
                 className={cn(question.correctAnswer === valor && HOVER_LLENO)}
                 onClick={() => onChange({ correctAnswer: valor } as Partial<Question>)}
               >
-                {valor ? 'Verdadero' : 'Falso'}
+                {valor ? RC.verdadero : RC.falso}
               </Button>
             ))}
           </div>
@@ -1323,7 +1339,7 @@ export function EditorDePregunta({
 
       {question.type === 'numeric' && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Campo label="Respuesta correcta (número o fracción: 3/4)">
+          <Campo label={RC.respuestaNumerica}>
             <CampoNumerico
               valor={question.correctAnswer}
               fraccion={question.fraccion}
@@ -1333,7 +1349,7 @@ export function EditorDePregunta({
               }}
             />
           </Campo>
-          <Campo label="Tolerancia (opcional)">
+          <Campo label={RC.tolerancia}>
             <CampoNumerico
               valor={question.tolerance ?? null}
               onValor={(valor, vacio) => {
@@ -1369,7 +1385,7 @@ export function EditorDePregunta({
       )}
 
       {question.type === 'short_answer' && (
-        <Campo label="Respuestas aceptadas — una por línea">
+        <Campo label={RC.respuestasAceptadas}>
           <Textarea autoComplete="off"
             rows={3}
             value={question.acceptedAnswers.join('\n')}
@@ -1382,7 +1398,7 @@ export function EditorDePregunta({
         </Campo>
       )}
 
-      <Campo label="Explicación">
+      <Campo label={RC.explicacion}>
         <Textarea autoComplete="off"
           rows={2}
           value={question.explanation}

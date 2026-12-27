@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { BookOpenCheck } from 'lucide-react'
+import { useAntesDePracticar } from '@/components/antes-de-practicar'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
@@ -36,6 +37,7 @@ export function RepasarHoy({
   const Titulo = nivelTitulo === 3 ? 'h3' : 'h2'
   const { startQuiz, setActiveView } = useAppStore()
   const sinMovimiento = useReducedMotion()
+  const { antes, aviso } = useAntesDePracticar()
   const resolver = useRef(alResolver)
   useEffect(() => {
     resolver.current = alResolver
@@ -63,7 +65,7 @@ export function RepasarHoy({
     }
   }, [materia, clave])
 
-  if (preguntas.length === 0) return null
+  if (preguntas.length === 0) return aviso
 
   function empezar() {
     const temas = [...new Map(preguntas.map((q) => [q.topicName, { id: q.topic || q.topicName, name: q.topicName }])).values()]
@@ -97,10 +99,11 @@ export function RepasarHoy({
         <p className="cuerpo-s text-texto">{T.detalle(preguntas.length)}</p>
       </div>
       {/* Secundario: la acción principal de la pantalla es la tarea que toca. BJ9: el ícono ya no es una flecha circular (parecía «cargando»). */}
-      <Boton variante="secundario" onClick={empezar} className="shrink-0">
+      <Boton variante="secundario" onClick={() => antes(empezar)} className="shrink-0">
         <BookOpenCheck className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         {T.empezar}
       </Boton>
+      {aviso}
     </motion.section>
   )
 }

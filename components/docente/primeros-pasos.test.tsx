@@ -6,6 +6,7 @@ import { EVENTO_PRIMEROS_PASOS, calcularOnboarding, guardarMarcas, leerMarcas, t
 import { almacenDeSesion, leerRecorrido } from '@/lib/recorrido'
 import { PRIMEROS_PASOS as T } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const empujar = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: empujar }) }))
@@ -166,7 +167,7 @@ describe('PrimerosPasos (AM7)', () => {
     red({})
     const { container } = dibujar()
     // Espera fija a propósito: se afirma que una lista cerrada NO vuelve sola; no hay evento que esperar.
-    await act(async () => { await new Promise((r) => setTimeout(r, 30)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
+    await act(async () => { await dejarPasar(30) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(container.textContent).toBe('')
   })
 
@@ -205,7 +206,7 @@ describe('PrimerosPasos (AM7)', () => {
     red({ materias: 1, temas: 2, alumnos: 1, tareasAprobadas: 1, tareasMandadas: 1, intentos: 3 })
     const { container } = dibujar()
     // Espera fija a propósito: se afirma que quien ya había terminado NO recibe la felicitación; no hay evento que esperar.
-    await act(async () => { await new Promise((r) => setTimeout(r, 30)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
+    await act(async () => { await dejarPasar(30) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(container.textContent).toBe('')
   })
 })

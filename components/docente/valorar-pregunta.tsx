@@ -1,10 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { MOTIVOS, type Motivo, type Valoracion } from '@/lib/valoraciones'
-import { VALORACIONES as T } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, VALORACIONES as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 /**
@@ -17,12 +17,15 @@ import { cn } from '@/lib/utils'
  * con lo guardado (el servidor valora lo guardado), así que se espera.
  */
 export function ValorarPregunta({
+  numero,
   valoracion,
   deshabilitado,
   titleDeshabilitado,
   alValorar,
   alSacar,
 }: {
+  /** EQC14.3 · El número de la pregunta: va en el nombre accesible de los botones, que se repiten por pregunta. */
+  numero: number
   valoracion: Valoracion | null
   deshabilitado?: boolean
   titleDeshabilitado?: string
@@ -31,16 +34,23 @@ export function ValorarPregunta({
 }) {
   const [eligiendoMotivo, setEligiendoMotivo] = useState(false)
   const [ocupado, setOcupado] = useState(false)
+  const enCurso = useRef(false)
+  const botonAbajo = useRef<HTMLButtonElement>(null)
 
+  // EQC14.3: mientras guarda, `aria-disabled` y no `disabled` (deshabilitado pierde el foco); el segundo clic no hace nada.
   async function correr(accion: () => Promise<boolean>) {
+    if (enCurso.current) return
+    enCurso.current = true
     setOcupado(true)
     await accion()
+    enCurso.current = false
     setOcupado(false)
   }
 
   const arriba = valoracion?.valor === 1
   const abajo = valoracion?.valor === -1
-  const base = 'inline-flex min-h-11 items-center gap-1 rounded-full border px-3 nota font-semibold transition-colors disabled:opacity-50'
+  const textoDeAbajo = abajo && valoracion?.motivo ? T.motivos[valoracion.motivo] : T.abajo
+  const base = 'inline-flex min-h-11 items-center gap-1 rounded-full border px-3 nota font-semibold transition-colors disabled:opacity-50 aria-disabled:opacity-50'
 
   return (
     <div className="flex flex-col gap-2" title={deshabilitado ? titleDeshabilitado : undefined}>
@@ -48,7 +58,9 @@ export function ValorarPregunta({
         <button
           type="button"
           aria-pressed={arriba}
-          disabled={deshabilitado || ocupado}
+          aria-label={ETIQUETAS_ACCESIBLES.dePregunta(T.arriba, numero)}
+          disabled={deshabilitado}
+          aria-disabled={ocupado || undefined}
           onClick={() => void correr(() => (arriba ? alSacar() : alValorar(1, null)))}
           className={cn(base, arriba ? 'border-logrado text-logrado' : 'border-borde-control text-texto-suave hover:text-texto')}
         >
@@ -56,18 +68,22 @@ export function ValorarPregunta({
           {T.arriba}
         </button>
         <button
+          ref={botonAbajo}
           type="button"
           aria-pressed={abajo || eligiendoMotivo}
+          aria-label={ETIQUETAS_ACCESIBLES.dePregunta(textoDeAbajo, numero)}
           aria-expanded={eligiendoMotivo}
-          disabled={deshabilitado || ocupado}
+          disabled={deshabilitado}
+          aria-disabled={ocupado || undefined}
           onClick={() => {
+            if (enCurso.current) return
             if (abajo) void correr(alSacar)
             else setEligiendoMotivo((v) => !v)
           }}
           className={cn(base, abajo || eligiendoMotivo ? 'border-flojo text-flojo' : 'border-borde-control text-texto-suave hover:text-texto')}
         >
           <ThumbsDown aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-          {abajo && valoracion?.motivo ? T.motivos[valoracion.motivo] : T.abajo}
+          {textoDeAbajo}
         </button>
       </div>
       {eligiendoMotivo && !abajo && (
@@ -76,11 +92,15 @@ export function ValorarPregunta({
             <button
               key={m}
               type="button"
-              disabled={ocupado}
+              aria-disabled={ocupado || undefined}
               onClick={() =>
                 void correr(async () => {
                   const ok = await alValorar(-1, m)
-                  if (ok) setEligiendoMotivo(false)
+                  if (ok) {
+                    // Los motivos se van con el foco adentro: vuelve al botón que los abrió.
+                    botonAbajo.current?.focus()
+                    setEligiendoMotivo(false)
+                  }
                   return ok
                 })
               }

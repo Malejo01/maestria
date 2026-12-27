@@ -1,11 +1,15 @@
 import { errorParaLog } from '@/lib/log-seguro'
 import { fechaDeAviso, novedadesParaAvisar } from '@/lib/novedades'
 import { leerNovedades } from '@/lib/novedades-server'
-import { repasoParaAvisar } from '@/lib/repaso-server'
+import { repasoParaAvisar, repasoPorMateriaParaAvisar } from '@/lib/repaso-server'
+import { captureRouteFailure } from '@/lib/observability'
+import { materiasDelViewerEnElPortal, portalDisponible } from '@/lib/portal-institucion-server'
 import { sql } from '@/lib/db'
+import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { armarAvisosDelAlumno, HORAS_VENCE_PRONTO, VENTANA_DIAS, type FilaDeAvisoAlumno } from '@/lib/avisos-alumno'
 import { leerLectura, marcarTodoLeido } from '@/lib/avisos/lectura-server'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
+import { estadoDeReporte } from '@/lib/reportes'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { fechaDeColumna } from '@/lib/fecha-de-columna'
@@ -112,19 +116,91 @@ async function tareas(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
   )
 }
 
+interface FilaDeCorreccion {
+  intento_id: number
+  tarea: string
+  grupo: string
+  ingreso: string | Date | null
+  ensayo_el: string | Date | null
+  corta_el: string | null
+}
+
+/**
+ * EQD2.1 · Los intentos del viewer con algo que corrigió la docente en los últimos días: las respuestas largas confirmadas
+ * (`correcciones_ensayo.confirmada_el`) y las cortas revisadas (`corregidaPorDocente.el` en la respuesta). Las dos fechas las
+ * escribe solo la docente. Nunca un diagnóstico. Sin filtrar por membresía: quien salió del grupo sigue viendo el intento en Mi
+ * progreso. Sin la 048 (no hay ensayos para confirmar) se miran solo las cortas.
+ */
+async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]> {
+  const corte = ahora.getTime() - VENTANA_DIAS * 86_400_000
+  // Como texto: la escribe siempre `toISOString()`, y una fecha rota no tira la consulta. Filtrar acá evita que el tope de filas
+  // deje afuera una corrección de hoy por otras viejas.
+  const desde = new Date(corte).toISOString()
+  let filas: FilaDeCorreccion[]
+  try {
+    filas = (await sql`
+      SELECT att.id AS intento_id, q.title AS tarea, c.name AS grupo, m.joined_at AS ingreso,
+        ce.confirmada_el AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el
+      FROM quiz_attempts att
+      JOIN quiz_answers ans ON ans.quiz_attempt_id = att.id
+      JOIN classrooms c ON c.id = att.classroom_id
+      JOIN classroom_assignments a ON a.id = att.assignment_id
+      JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+      LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
+      LEFT JOIN correcciones_ensayo ce ON ce.quiz_answer_id = ans.id
+      WHERE att.user_id = ${userId}
+        AND NOT ${esDiagnostico('att', 'q')}
+        AND (ce.confirmada_el > NOW() - make_interval(days => ${VENTANA_DIAS}) OR ans.answer_payload -> 'corregidaPorDocente' ->> 'el' > ${desde})
+      ORDER BY att.id DESC
+      LIMIT 200
+    `) as FilaDeCorreccion[]
+  } catch (error) {
+    if (!faltaAlgo(error)) throw error
+    filas = (await sql`
+      SELECT att.id AS intento_id, q.title AS tarea, c.name AS grupo, m.joined_at AS ingreso,
+        NULL AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el
+      FROM quiz_attempts att
+      JOIN quiz_answers ans ON ans.quiz_attempt_id = att.id
+      JOIN classrooms c ON c.id = att.classroom_id
+      JOIN classroom_assignments a ON a.id = att.assignment_id
+      JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+      LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
+      WHERE att.user_id = ${userId}
+        AND NOT ${esDiagnostico('att', 'q')}
+        AND ans.answer_payload -> 'corregidaPorDocente' ->> 'el' > ${desde}
+      ORDER BY att.id DESC
+      LIMIT 200
+    `) as FilaDeCorreccion[]
+  }
+
+  const porIntento = new Map<number, Extract<FilaDeAvisoAlumno, { tipo: 'tareaCorregida' }>>()
+  for (const f of filas) {
+    for (const cuando of [f.ensayo_el, f.corta_el]) {
+      const ms = cuando ? new Date(cuando).getTime() : Number.NaN
+      if (!(ms > corte)) continue
+      const id = Number(f.intento_id)
+      const corregidaEl = new Date(ms).toISOString()
+      const ya = porIntento.get(id)
+      if (!ya || corregidaEl > ya.corregidaEl) porIntento.set(id, { tipo: 'tareaCorregida', intentoId: id, grupo: f.grupo, tarea: f.tarea, corregidaEl, ingresoEl: iso(f.ingreso) })
+    }
+  }
+  return [...porIntento.values()]
+}
+
 async function reportesResueltos(userId: string): Promise<FilaDeAvisoAlumno[]> {
   const filas = (await sql`
-    SELECT id, respondido_por, respuesta, resuelto_el
+    SELECT id, status, respondido_por, respuesta, resuelto_el
     FROM feedback_reports
     WHERE user_id = ${userId}
-      AND status = 'resuelto'
       AND resuelto_el > NOW() - make_interval(days => ${VENTANA_DIAS})
-  `) as { id: number; respondido_por: string | null; respuesta: string | null; resuelto_el: string | Date }[]
+  `) as { id: number; status: string; respondido_por: string | null; respuesta: string | null; resuelto_el: string | Date }[]
   return filas.map((f) => ({
     tipo: 'reporteResuelto' as const,
     reporteId: Number(f.id),
-    respondidoPor: f.respondido_por,
-    conMensaje: Boolean(f.respuesta?.trim()),
+    // EQC13.2: sin estar resuelto, solo lo revisó su docente.
+    ...(estadoDeReporte(f.status) === 'resuelto'
+      ? { respondidoPor: f.respondido_por, conMensaje: Boolean(f.respuesta?.trim()) }
+      : { respondidoPor: null, conMensaje: false, soloRevisado: true }),
     resueltoEl: iso(f.resuelto_el)!,
   }))
 }
@@ -163,6 +239,48 @@ async function repaso(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
     return [{ tipo: 'repaso', cuantas, practicoEnLaSemana }]
   } catch (error) {
     console.error('[avisos] repaso:', errorParaLog(error))
+    return []
+  }
+}
+
+/** Cuántas materias empezadas muestra la portada del instituto (components/portal/portada.tsx). */
+const MATERIAS_EN_LA_PORTADA = 3
+
+/**
+ * EQD2.5 · «Repasar hoy» de la invitada con una materia del portal. El instituto sale de SUS materias en la base, y el número es el
+ * que va a ver en esa portada. Sin materias del portal (un invitado de un grupo) o con el portal apagado, nada. Si falla, la
+ * campanita sigue sin él.
+ */
+async function repasoDelPortal(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]> {
+  try {
+    if (!(await portalDisponible())) return []
+    const institutos = (await sql`
+      SELECT i.id, i.slug
+      FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      JOIN instituciones i ON i.id = p.institucion_id
+      WHERE t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'active' AND i.portal_activo = TRUE AND i.slug IS NOT NULL
+      ORDER BY t.updated_at DESC NULLS LAST, t.id DESC
+      LIMIT 3
+    `) as { id: number; slug: string }[]
+    if (institutos.length === 0) return []
+    const portadas: { slug: string; nombres: string[] }[] = []
+    for (const instituto of new Map(institutos.map((i) => [Number(i.id), i])).values()) {
+      const materias = (await materiasDelViewerEnElPortal(userId, Number(instituto.id))).slice(0, MATERIAS_EN_LA_PORTADA)
+      portadas.push({ slug: instituto.slug, nombres: [...new Set(materias.map((m) => m.nombre))] })
+    }
+    const { cuantas: porMateria, practicoEnLaSemana } = await repasoPorMateriaParaAvisar(userId, portadas.flatMap((p) => p.nombres), ahora)
+    if (!practicoEnLaSemana) return []
+    for (const { slug, nombres } of portadas) {
+      const cuantas = nombres.reduce((suma, nombre) => suma + (porMateria.get(nombre) ?? 0), 0)
+      if (cuantas > 0) return [{ tipo: 'repaso', cuantas, practicoEnLaSemana, portada: `/i/${slug}` }]
+    }
+    return []
+  } catch (error) {
+    if (!faltaAlgo(error)) {
+      console.error('[avisos] repaso del portal:', errorParaLog(error))
+      captureRouteFailure(error, { endpoint: '/api/avisos', operation: 'repaso-portal' })
+    }
     return []
   }
 }
@@ -239,10 +357,19 @@ export async function avisosDelAlumno(userId: string, { esInvitado }: { esInvita
     leerLectura(userId, { esDocente: false }),
     creacionDeLaCuenta(userId),
     conValvula(() => tareas(userId, ahora)),
+    // EQD2.1: lo que le corrigió su docente.
+    correcciones(userId, ahora).catch((error) => {
+      // Si falla, la campanita sigue sin este tipo.
+      if (!faltaAlgo(error)) {
+        console.error('[avisos] correcciones:', errorParaLog(error))
+        captureRouteFailure(error, { endpoint: 'lib/avisos-alumno-server', operation: 'correcciones' })
+      }
+      return []
+    }),
     conValvula(() => reportesResueltos(userId)),
     conValvula(() => temasSuperados(userId)),
-    // X2: el repaso del día (el invitado no tiene).
-    esInvitado ? Promise.resolve([]) : conValvula(() => repaso(userId, ahora)),
+    // X2: el repaso del día (el invitado, solo con una materia del portal: EQD2.5).
+    esInvitado ? repasoDelPortal(userId, ahora) : conValvula(() => repaso(userId, ahora)),
     // BY4: la cuenta regresiva del examen (el invitado no tiene materias personales; sin la 040, ninguna).
     esInvitado ? Promise.resolve([]) : conValvula(() => examenesCercanos(userId)),
     // DB2: la sugerencia de la docente del curso (solo cuentas; sin la 077, ninguna; si falla, la campanita sigue).

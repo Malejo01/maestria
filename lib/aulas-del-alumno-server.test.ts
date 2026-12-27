@@ -139,3 +139,31 @@ describe('EQB40.3 · quién la sacó y en qué modalidad da clases', () => {
     expect((await aulasDelAlumno(alumno)).classrooms[0]).toMatchObject({ modalidadDocente: 'particular' })
   })
 })
+
+describe('EQC13.2 · quien ya no está en ningún grupo', () => {
+  it('con intentos en tareas de un grupo lo dice', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([] as never).mockResolvedValueOnce([{ hay: true }] as never)
+    expect(((await aulasDelAlumno(alumno)) as { salio?: boolean }).salio).toBe(true)
+  })
+
+  it('sin intentos, o si no se puede leer, queda como antes', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([] as never).mockResolvedValueOnce([{ hay: false }] as never)
+    expect(await aulasDelAlumno(alumno)).not.toHaveProperty('salio')
+    vi.mocked(sql).mockReset()
+    vi.mocked(sql).mockResolvedValueOnce([] as never).mockRejectedValueOnce(new Error('x'))
+    expect(await aulasDelAlumno(alumno)).not.toHaveProperty('salio')
+  })
+
+  it('cuentan también los de una tarea que se quitó; los de práctica no tienen ni asignación ni número', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([] as never).mockResolvedValueOnce([{ hay: true }] as never)
+    await aulasDelAlumno(alumno)
+    const consulta = (vi.mocked(sql).mock.calls[1][0] as unknown as TemplateStringsArray).join('?').replace(/\s+/g, ' ')
+    expect(consulta).toContain('user_id = ? AND (assignment_id IS NOT NULL OR attempt_number IS NOT NULL)')
+  })
+
+  it('con grupos no se pregunta nada de más', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([aula] as never).mockResolvedValueOnce([] as never)
+    expect(await aulasDelAlumno(alumno)).not.toHaveProperty('salio')
+    expect(sql).toHaveBeenCalledTimes(2)
+  })
+})

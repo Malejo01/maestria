@@ -838,6 +838,8 @@ describe('TeacherQuizReview · EQB17.2b', () => {
 
   it('dentro de un diálogo (`enDialogo`) el rótulo no es un encabezado: ya está el DialogTitle', () => {
     render(<TeacherQuizReview enDialogo quiz={dosVf} onClose={() => {}} onSaved={() => {}} />)
+    // La barra se pega al borde del diálogo (descontando su `p-6`), no a la altura del encabezado de la app.
+    expect(document.querySelector('[data-barra-fija]')!.className).toMatch(/(^| )-top-6( |$)/)
     expect(document.querySelector('[data-titulo-de-la-pantalla]')?.tagName).toBe('P')
     expect(screen.queryByRole('heading', { name: 'Revisá y aprobá' })).toBeNull()
   })
@@ -868,5 +870,23 @@ describe('EQC8.5 · el botón flotante de reportar no tapa «Aprobar y mandar»'
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} enDialogo />)
     expect(document.querySelector('[data-reportar-en-el-cuestionario]')).toBeNull()
     expect(hayControlDeReporte()).toBe(false)
+  })
+})
+
+describe('EQC13.1 · la barra con cambios sin guardar', () => {
+  it('el contador tiene un ancho mínimo: no queda una palabra por renglón', async () => {
+    const { readFileSync } = await import('node:fs')
+    const fuente = readFileSync('components/teacher-quiz-review.tsx', 'utf8')
+    expect(fuente).toContain('<p className="nota min-w-[10rem] flex-1 text-texto-suave">')
+  })
+})
+
+describe('EQC15.3 · en un diálogo, la barra fija le deja lugar a la X', () => {
+  it('con `enDialogo` reserva el borde derecho; en la página, no', () => {
+    render(<TeacherQuizReview enDialogo quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-barra-fija]')!.className).toContain('pr-10')
+    cleanup()
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-barra-fija]')!.className).not.toContain('pr-10')
   })
 })

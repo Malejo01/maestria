@@ -1,4 +1,4 @@
-import { MANDAR_A_ALUMNOS, REVISA_Y_APROBA, TAREA_PARA_VARIOS } from '@/lib/textos'
+import { ERRORES_API, MANDAR_A_ALUMNOS, REVISA_Y_APROBA, TAREA_PARA_VARIOS } from '@/lib/textos'
 import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
 import type { AlumnoDestinatario, MotivoSinTarea } from '@/lib/destinatarios-server'
 
@@ -94,6 +94,19 @@ const PARA_LA_PARTICULAR = [
   { codigo: 'yaMandada', texto: TAREA_PARA_VARIOS.yaMandada, particular: TAREA_PARA_VARIOS.yaMandadaParticular },
   { codigo: 'yaIndividual', texto: TAREA_PARA_VARIOS.diagnosticoIndividual, particular: TAREA_PARA_VARIOS.diagnosticoIndividualParticular },
 ]
+
+const TEXTOS_FIJOS = new Set<unknown>([
+  ...Object.values(MANDAR_A_ALUMNOS.errores),
+  ...Object.values(ERRORES_API),
+  ...Object.values(TAREA_PARA_VARIOS),
+  REVISA_Y_APROBA.noSeManda,
+])
+
+/**
+ * EQC10.5 · ¿Es un rechazo escrito entero en lib/textos.ts? Solo a esos se les cambia el vocabulario («grupo» por «curso»):
+ * en los que traen un dato (el nombre de la materia), cambiaría también el nombre que puso el docente.
+ */
+export const esTextoFijoAlMandar = (texto: string): boolean => TEXTOS_FIJOS.has(texto)
 
 /** El error del servidor en palabras de la particular. Se elige por `codigo`; sin código (servidor viejo), por el texto. */
 export function errorParaLaParticular(error: string, codigo?: string | null): string {

@@ -16,7 +16,7 @@ import { mensajeRecordatorioAlGrupo } from '@/lib/mensajes-whatsapp'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { claseInicial, partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
-import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS, vocabularioDe, ESTA_SEMANA_SIN_FALTANTES } from '@/lib/textos'
+import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS, vocabularioDe, ESTA_SEMANA_SIN_FALTANTES, TEMA_CON_MATERIA } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { cn } from '@/lib/utils'
 import { useOrigen } from '@/hooks/use-origen'
@@ -321,7 +321,7 @@ function FilaAlumno({ fila }: { fila: FilaDeLaSemana }) {
       </div>
       {fila.temaMasFlojo && (
         <p className="nota shrink-0 text-texto-suave">
-          {T.leFalta}: <span className="font-semibold text-flojo">{temaCorto(fila.temaMasFlojo)}</span>
+          {T.leFalta}: <span className="font-semibold text-flojo">{TEMA_CON_MATERIA(temaCorto(fila.temaMasFlojo), fila.temaMasFlojoMateria)}</span>
         </p>
       )}
     </li>

@@ -1,27 +1,13 @@
 import { z } from 'zod'
+import { sinControles, tieneControles } from '@/lib/controles'
 import { TEXTO_DE_CAMPO as T } from '@/lib/textos'
 
 /**
  * LS404 · Lo que el servidor le exige a un texto que el docente (o el alumno) escribe en un campo y la app guarda.
  * El tope del campo en la pantalla (`maxLength`) lo frena el navegador, no el servidor: un pedido armado a mano pasa de largo.
  * Acá está la misma regla del lado del servidor, una sola vez, para que cada ruta no la reescriba a su manera.
- *
- * Caracteres de control: los C0 (0–31) y DEL, los C1 (127–159) y los separadores de línea y párrafo de Unicode. En un campo
- * de varias líneas se permiten el salto de línea (\n, \r) y la tabulación; en uno de una línea, ninguno.
  */
-const CONTROLES_DE_UNA_LINEA = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/
-const CONTROLES_DE_VARIAS_LINEAS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u2028\u2029]/
-const CONTROLES_DE_UNA_LINEA_GLOBAL = new RegExp(CONTROLES_DE_UNA_LINEA.source, 'g')
-const CONTROLES_DE_VARIAS_LINEAS_GLOBAL = new RegExp(CONTROLES_DE_VARIAS_LINEAS.source, 'g')
-
-export function tieneControles(texto: string, variasLineas = false): boolean {
-  return (variasLineas ? CONTROLES_DE_VARIAS_LINEAS : CONTROLES_DE_UNA_LINEA).test(texto)
-}
-
-/** El texto sin sus caracteres de control (para lo que la ruta ya limpia en silencio en vez de rechazar). */
-export function sinControles(texto: string, variasLineas = false): string {
-  return texto.replace(variasLineas ? CONTROLES_DE_VARIAS_LINEAS_GLOBAL : CONTROLES_DE_UNA_LINEA_GLOBAL, '')
-}
+export { sinControles, tieneControles }
 
 export type MotivoDeCampo = 'tipo' | 'vacio' | 'largo' | 'controles'
 

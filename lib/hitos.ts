@@ -24,16 +24,6 @@ export type Hito = (typeof HITOS)[number]
 
 export const esHito = (v: unknown): v is Hito => typeof v === 'string' && (HITOS as readonly string[]).includes(v)
 
-export const NOMBRE_DEL_HITO: Record<Hito, string> = {
-  registro: 'Se registró',
-  primera_materia: 'Creó su primera materia',
-  primer_alumno: 'Tuvo su primer alumno',
-  primera_tarea: 'Mandó su primera tarea',
-  primera_entrega: 'Recibió su primera entrega',
-  activado: 'Quedó activado',
-  primer_pago: 'Hizo su primer pago',
-}
-
 /** Lo que pasa en la app y a qué hito corresponde. */
 export const EVENTO_A_HITO = {
   usuario_registrado: 'registro',
@@ -45,9 +35,6 @@ export const EVENTO_A_HITO = {
   pago_aprobado: 'primer_pago',
 } as const satisfies Record<string, Hito>
 export type EventoDeHito = keyof typeof EVENTO_A_HITO
-
-/** El hito de un evento. */
-export const hitoDelEvento = (evento: EventoDeHito): Hito => EVENTO_A_HITO[evento]
 
 /**
  * Quién NO genera hitos: los admins (`ADMIN_EMAILS`), los invitados (sin cuenta)

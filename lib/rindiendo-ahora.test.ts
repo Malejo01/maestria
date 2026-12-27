@@ -14,9 +14,9 @@ describe('resumirRindiendo (LS5)', () => {
     expect(resumirRindiendo([latido('ana', 9, 30)], AHORA)).toEqual({ alumnos: 1, href: '/teacher/grupos/4?pesta%C3%B1a=tareas&tarea=9' })
   })
 
-  it('un latido de hace más de 2 minutos ya no cuenta (mismo criterio que AO7)', () => {
-    expect(resumirRindiendo([latido('ana', 9, 121)], AHORA)).toBeNull()
-    expect(resumirRindiendo([latido('ana', 9, 120)], AHORA)?.alumnos).toBe(1)
+  it('un latido de hace más de 5 minutos ya no cuenta (mismo criterio que AO7)', () => {
+    expect(resumirRindiendo([latido('ana', 9, 301)], AHORA)).toBeNull()
+    expect(resumirRindiendo([latido('ana', 9, 300)], AHORA)?.alumnos).toBe(1)
   })
 
   it('el mismo alumno en dos tareas cuenta una vez', () => {

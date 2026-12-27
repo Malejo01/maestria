@@ -11,9 +11,12 @@ import { Insignia } from '@/components/sistema/insignia'
 import { diasHastaElExamen } from '@/lib/autodidacta'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 import type { ResumenDeMaterias, ResumenDeMateria } from '@/lib/resumen-de-materias-server'
-import { AUTODIDACTA, MI_PROGRESO } from '@/lib/textos'
+import { AUTODIDACTA, MI_PROGRESO, PROGRESO_POR_TEMA } from '@/lib/textos'
 
 const T = MI_PROGRESO.materias
+/** EQD1.1 · Los mismos rótulos que «Por tema», en la pestaña de al lado. */
+const ESTADOS = PROGRESO_POR_TEMA.estados
+const NIVELES = { bien: ESTADOS.bien, regular: ESTADOS.regular, flojo: ESTADOS.a_reforzar, sin_datos: ESTADOS.poco }
 
 /** L6 · Cuántas tarjetas se ven de entrada; el resto, detrás de «Ver las otras N». */
 export const MATERIAS_VISIBLES = 6
@@ -71,7 +74,7 @@ function Tarjeta({ m, indice }: { m: ResumenDeMateria; indice: number }) {
               {T.verTemas}
               <ChevronDown aria-hidden="true" className="size-5 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
             </summary>
-            <ProgresoPorUnidad unidades={m.unidades} estados={m.estados} encabezado={false} />
+            <ProgresoPorUnidad unidades={m.unidades} estados={m.estados} encabezado={false} niveles={NIVELES} />
           </details>
         </>
       ) : (

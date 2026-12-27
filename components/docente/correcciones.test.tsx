@@ -222,3 +222,22 @@ describe('EQB34.2 · «Sugerir nota» con el teclado no pierde el foco', () => {
     await waitFor(() => expect(document.activeElement).not.toBe(screen.getByLabelText(ENSAYO.correcciones.nota)))
   })
 })
+
+describe('EQC13.1 · el botón apagado dice por qué', () => {
+  const boton = () => screen.getByRole('button', { name: 'Confirmar y mostrar al alumno' }) as HTMLButtonElement
+  const motivo = () => document.getElementById(boton().getAttribute('aria-describedby') ?? '')?.textContent
+
+  it('sin criterios ni nota, y después solo sin criterios', () => {
+    render(<Correcciones inicial={[ensayo(1)]} />)
+    expect(motivo()).toBe('Para confirmar, marcá cada criterio y escribí la nota.')
+    fireEvent.change(screen.getByRole('textbox', { name: /^Nota/ }), { target: { value: '7' } })
+    expect(motivo()).toBe('Para confirmar, marcá cada criterio.')
+    expect(boton().disabled).toBe(true)
+  })
+
+  it('encendido no lleva motivo', () => {
+    render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
+    expect(boton().disabled).toBe(false)
+    expect(boton().getAttribute('aria-describedby')).toBeNull()
+  })
+})
