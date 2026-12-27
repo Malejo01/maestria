@@ -16,7 +16,16 @@ import { AUTODIDACTA_PROGRESO as P, MENSAJE_DE_PROGRESO as T } from '@/lib/texto
 /** BK5b: hasta tres líneas por tipo de movimiento; el resto se cuenta. */
 const TOPE_DE_LINEAS = 3
 
-export function MensajeDeProgreso({ mensaje, alElegir }: { mensaje: Mensaje; alElegir: (paso: Mensaje['paso']) => void }) {
+export function MensajeDeProgreso({
+  mensaje,
+  alElegir,
+  sinPlan = false,
+}: {
+  mensaje: Mensaje
+  alElegir: (paso: Mensaje['paso']) => void
+  /** L20-d · En el portal no hay plan: sin nada que practicar, no se ofrece «Volver a mi plan». */
+  sinPlan?: boolean
+}) {
   const { paso } = mensaje
   const boton = paso.tipo === 'practicar' ? T.practicar(paso.tema) : paso.tipo === 'simulacro' ? T.simulacro : T.plan
   return (
@@ -49,10 +58,12 @@ export function MensajeDeProgreso({ mensaje, alElegir }: { mensaje: Mensaje; alE
           )}
         </li>
       </ul>
-      <div className="space-y-1 pt-1">
-        <p className="nota text-texto-suave">{paso.tipo === 'simulacro' ? T.poco : T.queConviene}</p>
-        <Boton variante="secundario" onClick={() => alElegir(paso)} className="h-auto min-h-11 whitespace-normal">{boton}</Boton>
-      </div>
+      {!(sinPlan && paso.tipo === 'plan') && (
+        <div className="space-y-1 pt-1">
+          <p className="nota text-texto-suave">{paso.tipo === 'simulacro' ? T.poco : T.queConviene}</p>
+          <Boton variante="secundario" onClick={() => alElegir(paso)} className="h-auto min-h-11 whitespace-normal">{boton}</Boton>
+        </div>
+      )}
     </section>
   )
 }
@@ -71,6 +82,7 @@ export function MensajeDeProgreso({ mensaje, alElegir }: { mensaje: Mensaje; alE
  */
 export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: number; esperar?: Promise<unknown> | null; irA: (destino: string) => void }) {
   const [mensaje, setMensaje] = useState<Mensaje | null>(null)
+  const [enPortal, setEnPortal] = useState(false)
 
   useEffect(() => {
     if (esperar === null) return
@@ -87,6 +99,8 @@ export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: n
       // Sin foto o sin un resultado nuevo, no hay qué contar.
       if (!foto || res.data.resultados <= foto.resultados) return
       const dias = res.data.fechaExamen ? diasHastaElExamen(new Date(), res.data.fechaExamen) : null
+      // L20-d · `portal` solo viene para el invitado del portal, que no tiene plan.
+      setEnPortal(Boolean(res.data.portal))
       setMensaje(mensajeDeProgreso({ antes: foto.niveles, resultadosAntes: foto.resultados, despues: fotoDeNiveles(res.data.estados), diasAlExamen: dias, tipo: foto.tipo, estados: res.data.estados }))
     })()
     return () => {
@@ -96,7 +110,7 @@ export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: n
 
   return (
     <div role="status" aria-live="polite" data-progreso-tras-practica="">
-      {mensaje && <MensajeDeProgreso mensaje={mensaje} alElegir={(paso) => irA(destinoDelPaso(materiaId, paso))} />}
+      {mensaje && <MensajeDeProgreso mensaje={mensaje} sinPlan={enPortal} alElegir={(paso) => irA(destinoDelPaso(materiaId, paso))} />}
     </div>
   )
 }

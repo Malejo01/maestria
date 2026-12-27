@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { Campo, CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
@@ -13,6 +13,16 @@ const ACEPTA = '.pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-o
 const ANIOS = Array.from({ length: Math.min(ANIO_MAXIMO, 6) }, (_, i) => i + 1)
 
 type Errores = Partial<Record<'nombre' | 'anio' | 'carrera' | 'archivo' | 'email' | 'tuNombre' | 'general', string>>
+
+/** Los campos que pueden fallar, en el orden en que se ven en el formulario. */
+const CAMPOS_EN_ORDEN = [
+  ['tuNombre', '[name="tuNombre"]'],
+  ['nombre', '[name="nombre"]'],
+  ['anio', '[name="anio"]'],
+  ['carrera', '[name="carrera"]'],
+  ['archivo', 'input[type="file"]'],
+  ['email', '[name="email"]'],
+] as const
 
 /**
  * BW1b · El formulario de «Pedí tu materia» (`/i/<slug>/pedir`). Sin cuenta: si todavía no entró nadie pide el nombre y entra como
@@ -50,6 +60,16 @@ export function PedirMateria({
   const [listo, setListo] = useState(false)
   const [entro, setEntro] = useState(yaEntro)
   const enCurso = useRef(false)
+  const formulario = useRef<HTMLFormElement>(null)
+  const porEnfocar = useRef(false)
+
+  // L20-d · Al mandar con errores, el foco va al primer campo que falla (ya dibujado con su aviso).
+  useEffect(() => {
+    if (!porEnfocar.current) return
+    porEnfocar.current = false
+    const falla = CAMPOS_EN_ORDEN.find(([campo]) => errores[campo])
+    if (falla) formulario.current?.querySelector<HTMLElement>(falla[1])?.focus()
+  }, [errores])
 
   function elegirArchivo(f: File | null) {
     setArchivo(f)
@@ -70,6 +90,7 @@ export function PedirMateria({
     else if (archivo.size > PESO_MAXIMO_DEL_PEDIDO) nuevos.archivo = T.errores.muyGrande
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nuevos.email = T.errores.emailInvalido
     if (!entro && !tuNombre.trim()) nuevos.tuNombre = T.errores.faltaTuNombre
+    porEnfocar.current = true
     setErrores(nuevos)
     if (Object.keys(nuevos).length > 0 || !archivo) return
 
@@ -142,7 +163,7 @@ export function PedirMateria({
   }
 
   return (
-    <form onSubmit={enviar} noValidate className="flex flex-col gap-4" aria-busy={enviando || undefined}>
+    <form ref={formulario} onSubmit={enviar} noValidate className="flex flex-col gap-4" aria-busy={enviando || undefined}>
       {!entro && (
         <Campo
           id={`${id}-tu-nombre`}
