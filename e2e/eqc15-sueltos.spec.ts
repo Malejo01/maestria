@@ -183,7 +183,9 @@ async function revisarLaEquis(page: Page, dialogo: Locator, nombre: string, anch
     expect.soft(m.adentro, `${etiqueta} ${donde}: la × está a la vista`).toBe(true)
     expect.soft(m.seToca, `${etiqueta} ${donde}: nada encima de la ×`).toBe(true)
     // En el medio, lo que pasa por debajo se corre deslizando; lo fijo y lo de las puntas no.
-    const sinSalida = fraccion === 0.5 ? m.tapados.filter((t) => t.fijo) : m.tapados
+    // Aceptado (lead, 27/12): al final de «importar» la × tapa solo la esquina del cuadro de la lista, que se desliza por dentro; ningún nombre queda escondido.
+    const aceptado = (t: { que: string }) => nombre === 'importar' && t.que.startsWith('textarea')
+    const sinSalida = fraccion === 0.5 ? m.tapados.filter((t) => t.fijo) : m.tapados.filter((t) => !aceptado(t))
     expect.soft(sinSalida.map((t) => t.que), `${etiqueta} ${donde}: la × no tapa`).toEqual([])
     if (fraccion === 0.5) await captura(page, `equis-${nombre}-${ancho}`)
     if (fraccion === 1 && nombre === 'importar') await captura(page, `equis-importar-final-${ancho}`)
