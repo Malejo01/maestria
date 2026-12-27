@@ -129,7 +129,21 @@ export async function cuantasParaRepasar(userId: string, materias: string[], aho
 export async function repasoParaAvisar(userId: string, ahora = new Date()): Promise<{ cuantas: number; practicoEnLaSemana: boolean }> {
   const filas = await filasLivianasDelAlumno(userId, ahora)
   const candidatas = candidatasParaRepasar(filas, ahora)
-  return { cuantas: await cuantasSeArman(candidatas.map((f) => f.id)), practicoEnLaSemana: practicoHace(filas, ahora) }
+  const [cuantas] = await cuantasSeArman([candidatas.map((f) => f.id)])
+  return { cuantas, practicoEnLaSemana: practicoHace(filas, ahora) }
+}
+
+/**
+ * EQD2.5 · Lo mismo por materia (por nombre), con una sola lectura de los intentos: los números de la portada del instituto
+ * (`cuantasParaRepasar`) sin traer las filas completas, porque la campanita se pide en cada carga.
+ */
+export async function repasoPorMateriaParaAvisar(userId: string, materias: string[], ahora = new Date()): Promise<{ cuantas: Map<string, number>; practicoEnLaSemana: boolean }> {
+  const nombres = [...new Set(materias)]
+  if (nombres.length === 0) return { cuantas: new Map(), practicoEnLaSemana: false }
+  const filas = await filasLivianasDelAlumno(userId, ahora)
+  const practicoEnLaSemana = practicoHace(filas, ahora)
+  const porMateria = await cuantasSeArman(nombres.map((materia) => candidatasParaRepasar(filas, ahora, { materia }).map((f) => f.id)))
+  return { cuantas: new Map(nombres.map((nombre, i) => [nombre, porMateria[i]])), practicoEnLaSemana }
 }
 
 /**
@@ -156,9 +170,10 @@ async function filasLivianasDelAlumno(userId: string, ahora: Date): Promise<(Fil
   return (await sinLoRindible(userId, filas, ahora)).map(({ quiz_id: _quiz, ...f }) => ({ ...f, el: new Date(f.el).toISOString(), materia: String(f.materia ?? '') }))
 }
 
-/** De las filas elegidas, cuántas se pueden armar como pregunta (hasta el máximo del repaso). Sin elegidas, no hay segunda consulta. */
-async function cuantasSeArman(ids: number[]): Promise<number> {
-  if (ids.length === 0) return 0
+/** De las filas elegidas en cada grupo, cuántas se pueden armar como pregunta (hasta el máximo del repaso). Sin elegidas, no hay segunda consulta. */
+async function cuantasSeArman(grupos: number[][]): Promise<number[]> {
+  const ids = grupos.flat()
+  if (ids.length === 0) return grupos.map(() => 0)
   const filas = (await sql`
     SELECT a.id, a.question_id, a.question_text, a.question_type, a.options, a.correct_answer, a.answer_payload, a.is_correct,
            a.explanation, a.topic_name
@@ -166,11 +181,13 @@ async function cuantasSeArman(ids: number[]): Promise<number> {
     WHERE a.id = ANY(${ids})
   `) as (Omit<FilaGuardada, 'el' | 'materia'> & { id: number })[]
   const porId = new Map(filas.map((f) => [Number(f.id), f]))
-  let armables = 0
-  for (const id of ids) {
-    const f = porId.get(Number(id))
-    if (f && preguntaDesdeFila({ ...f, el: '', materia: '' }) !== null) armables++
-    if (armables >= MAX_PREGUNTAS_REPASO) break
-  }
-  return armables
+  return grupos.map((grupo) => {
+    let armables = 0
+    for (const id of grupo) {
+      const f = porId.get(Number(id))
+      if (f && preguntaDesdeFila({ ...f, el: '', materia: '' }) !== null) armables++
+      if (armables >= MAX_PREGUNTAS_REPASO) break
+    }
+    return armables
+  })
 }

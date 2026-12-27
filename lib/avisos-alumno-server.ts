@@ -1,7 +1,8 @@
 import { errorParaLog } from '@/lib/log-seguro'
 import { fechaDeAviso, novedadesParaAvisar } from '@/lib/novedades'
 import { leerNovedades } from '@/lib/novedades-server'
-import { cuantasParaRepasar, repasoParaAvisar } from '@/lib/repaso-server'
+import { repasoParaAvisar, repasoPorMateriaParaAvisar } from '@/lib/repaso-server'
+import { captureRouteFailure } from '@/lib/observability'
 import { materiasDelViewerEnElPortal, portalDisponible } from '@/lib/portal-institucion-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { sql } from '@/lib/db'
@@ -264,18 +265,23 @@ async function repasoDelPortal(userId: string, ahora: Date): Promise<FilaDeAviso
       LIMIT 3
     `) as { id: number; slug: string }[]
     if (institutos.length === 0) return []
-    const { practicoEnLaSemana } = await repasoParaAvisar(userId, ahora)
-    if (!practicoEnLaSemana) return []
+    const portadas: { slug: string; nombres: string[] }[] = []
     for (const instituto of new Map(institutos.map((i) => [Number(i.id), i])).values()) {
       const materias = (await materiasDelViewerEnElPortal(userId, Number(instituto.id))).slice(0, MATERIAS_EN_LA_PORTADA)
-      const nombres = [...new Set(materias.map((m) => m.nombre))]
-      const porMateria = await cuantasParaRepasar(userId, nombres, ahora)
+      portadas.push({ slug: instituto.slug, nombres: [...new Set(materias.map((m) => m.nombre))] })
+    }
+    const { cuantas: porMateria, practicoEnLaSemana } = await repasoPorMateriaParaAvisar(userId, portadas.flatMap((p) => p.nombres), ahora)
+    if (!practicoEnLaSemana) return []
+    for (const { slug, nombres } of portadas) {
       const cuantas = nombres.reduce((suma, nombre) => suma + (porMateria.get(nombre) ?? 0), 0)
-      if (cuantas > 0) return [{ tipo: 'repaso', cuantas, practicoEnLaSemana, portada: `/i/${instituto.slug}` }]
+      if (cuantas > 0) return [{ tipo: 'repaso', cuantas, practicoEnLaSemana, portada: `/i/${slug}` }]
     }
     return []
   } catch (error) {
-    if (!faltaAlgo(error)) console.error('[avisos] repaso del portal:', errorParaLog(error))
+    if (!faltaAlgo(error)) {
+      console.error('[avisos] repaso del portal:', errorParaLog(error))
+      captureRouteFailure(error, { endpoint: '/api/avisos', operation: 'repaso-portal' })
+    }
     return []
   }
 }
