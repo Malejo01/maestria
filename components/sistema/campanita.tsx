@@ -136,7 +136,7 @@ export function Campanita({
             <div className="max-h-[min(60vh,32rem)] overflow-y-auto">
               {agruparPorDia(avisos, ahora).map((g) => (
                 <section key={g.grupo} aria-label={g.titulo}>
-                  <h3 className="etiqueta sticky top-0 z-10 bg-superficie-tarjeta px-4 pt-3 pb-1 text-texto-suave">{g.titulo}</h3>
+                  <h2 className="etiqueta sticky top-0 z-10 bg-superficie-tarjeta px-4 pt-3 pb-1 text-texto-suave">{g.titulo}</h2>
                   <ul role="list">
                     {g.avisos.map((a, i) => (
                       <AvisoItem key={a.clave} aviso={a} ahora={ahora} indice={i} onNavegar={() => setAbierta(false)} />

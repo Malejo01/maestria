@@ -326,10 +326,4 @@ export function elegidoConEnter(lista: Lista, activo: number): Resultado | null 
   return null
 }
 
-/**
- * ¿Es esta tecla el atajo «/»? Sólo si la persona no está escribiendo en otro campo ni apretando
- * Ctrl, Alt o Cmd.
- */
-export function esAtajoDeBusqueda(evento: { key: string; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean }, escribiendoEnUnCampo: boolean): boolean {
-  return evento.key === '/' && !evento.ctrlKey && !evento.altKey && !evento.metaKey && !escribiendoEnUnCampo
-}
+export { esAtajoDeBusqueda } from '@/lib/atajo-de-busqueda'

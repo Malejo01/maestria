@@ -1,4 +1,4 @@
-import { sinControles } from '@/lib/texto-de-campo'
+import { sinControles } from '@/lib/controles'
 /**
  * Ronda W · W5 — La respuesta larga (ensayo) con corrección asistida.
  *

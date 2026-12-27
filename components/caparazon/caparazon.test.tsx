@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Caparazon } from './caparazon'
 import { NAVEGACION } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
@@ -84,10 +84,11 @@ describe('Caparazon — «¿Qué querés hacer?» en la barra del docente (AT1)'
   const docente = { nombre: 'Mónica', email: null, rol: 'DOCENTE' as const, esInvitado: false, esAdmin: false, modalidad: 'particular' as const }
   const alumno = { nombre: 'Ana', email: null, rol: 'ALUMNO' as const, esInvitado: false, esAdmin: false }
 
-  it('el docente lo tiene en la barra, con la lupa para el celular', () => {
+  it('el docente lo tiene en la barra, con la lupa para el celular', async () => {
     ruta.pathname = '/teacher'
     render(<Caparazon quien={docente}><p>x</p></Caparazon>)
-    expect(document.querySelector('header [data-buscador-barra] input[role="combobox"]')).toBeTruthy()
+    // EQC14.1 · El buscador se baja aparte: el campo de verdad llega enseguida.
+    await waitFor(() => expect(document.querySelector('header [data-buscador-barra] input[role="combobox"]')).toBeTruthy())
     expect(document.querySelector('header [data-lupa-del-buscador]')).toBeTruthy()
   })
 

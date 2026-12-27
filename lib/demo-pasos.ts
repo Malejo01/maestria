@@ -15,6 +15,10 @@ import { rutaDePestana } from '@/lib/grupo-del-docente'
 import type { EstadoDelRecorrido, PasoDelRecorrido } from '@/lib/recorrido'
 import { DEMO } from '@/lib/textos'
 
+/** El menú no pudo armar la demo: el inicio muestra el aviso (sessionStorage + evento, por si hay que navegar antes). */
+export const CLAVE_FALLO_DEMO = 'maestria:demo-fallo'
+export const EVENTO_FALLO_DEMO = 'maestria:demo-fallo'
+
 export const RUTA_DE_MATERIAS = '/teacher?seccion=materias'
 
 /** El último paso: crear la materia propia. */
