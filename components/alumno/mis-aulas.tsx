@@ -282,6 +282,10 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     window.addEventListener('online', alVolverLaRed)
     return () => window.removeEventListener('online', alVolverLaRed)
   }, [loadError, load])
+  const releerPorElLink = useCallback(() => {
+    olvidarLectura('/api/student/classrooms')
+    return load()
+  }, [load])
   // Lo que se mandó cambia la lista: la lectura que esté en viaje es de antes.
   const releerTrasMandar = useCallback(() => {
     olvidarLectura('/api/student/classrooms')
@@ -326,6 +330,14 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             return terminarLaEsperaSinTraspaso()
           }
           setPregunta(null)
+          // EQD8.1 · «Ya reclamado» (o un traspaso sin nada que mover): otro pedido lo hizo, por ejemplo el de la bienvenida que no
+          // llegó a contestar. La lista a la vista puede ser de antes: se lee una vez, sin decir «Progreso recuperado».
+          const { claimed, reason } = (data ?? {}) as { claimed?: unknown; reason?: unknown }
+          if (!huboTraspasoReal(data) && (claimed === true || reason === 'ya_reclamado')) {
+            terminarLaEsperaSinTraspaso()
+            olvidarLectura('/api/student/classrooms')
+            return void load()
+          }
           if (!huboTraspasoReal(data)) return terminarLaEsperaSinTraspaso()
           // Hubo traspaso: de acá en más la pantalla la gobierna `load()`, no el tope de 8 s.
           esperaResuelta.current = true
@@ -638,8 +650,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       {!isLoading && !loadError && (
         <section aria-label={T.titulo} className="flex flex-col gap-3">
           <Suspense fallback={null}>
-            <IrALaTarea listo={!cargando} />
-            <LaTareaDelLinkNoEsta listo={!cargando} ids={tareas.map((t) => t.assignment.id)} />
+            <IrALaTarea listo={!cargando} ids={tareas.map((t) => t.assignment.id)} />
+            <LaTareaDelLinkNoEsta listo={!cargando} ids={tareas.map((t) => t.assignment.id)} releer={releerPorElLink} />
             <EnfocarElCodigo listo={!cargando} />
           </Suspense>
           <div>
@@ -905,11 +917,19 @@ const escucharLaRed = (avisar: () => void) => {
   }
 }
 
-/** EQD8.1 · Con la lista bien cargada y señal: sin señal puede ser una lista vieja. */
-function LaTareaDelLinkNoEsta({ ids, listo }: { ids: number[]; listo: boolean }) {
+/** EQD8.1 · Con la lista bien cargada, releída una vez (puede ser anterior a la tarea) y con señal. */
+function LaTareaDelLinkNoEsta({ ids, listo, releer }: { ids: number[]; listo: boolean; releer: () => Promise<void> }) {
   const tarea = useSearchParams().get('tarea')
   const conSenal = useSyncExternalStore(escucharLaRed, () => navigator.onLine, () => true)
-  const falta = Boolean(listo && tarea && conSenal && !ids.some((id) => String(id) === tarea))
+  const candidata = Boolean(listo && tarea && conSenal && !ids.some((id) => String(id) === tarea))
+  const pedida = useRef<string | null>(null)
+  const [releida, setReleida] = useState<string | null>(null)
+  useEffect(() => {
+    if (!candidata || pedida.current === tarea) return
+    pedida.current = tarea
+    void releer().then(() => setReleida(tarea))
+  }, [candidata, tarea, releer])
+  const falta = candidata && releida === tarea
   return (
     <>
       <Anuncio texto={falta && T.laDelLinkNoEsta} />
@@ -922,8 +942,10 @@ function LaTareaDelLinkNoEsta({ ids, listo }: { ids: number[]; listo: boolean })
   )
 }
 
-function IrALaTarea({ listo }: { listo: boolean }) {
+function IrALaTarea({ listo, ids }: { listo: boolean; ids: number[] }) {
   const tarea = useSearchParams().get('tarea')
+  // La tarjeta puede aparecer al releer la lista.
+  const esta = ids.some((id) => String(id) === tarea)
   useEffect(() => {
     if (!listo || !tarea) return
     const tarjeta = document.getElementById(`tarea-${tarea}`)
@@ -938,6 +960,6 @@ function IrALaTarea({ listo }: { listo: boolean }) {
       tarjeta.focus({ preventScroll: true })
     }
     tarjeta.scrollIntoView({ block: 'center' })
-  }, [listo, tarea])
+  }, [listo, tarea, esta])
   return null
 }
