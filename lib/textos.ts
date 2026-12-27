@@ -1201,6 +1201,9 @@ export const WIZARD_TEMARIO = {
     buscar: 'Buscar tema…',
     cargando: 'Cargando temas…',
     sinResultados: 'No se encontraron temas para esa búsqueda.',
+    // Borrador (L17): el nombre de la materia no está entre las del plan de ese año.
+    noEsta: (materia: string, anio: string) =>
+      `${materia} no está en el plan oficial de ${anio}. Elegí la más parecida o escribí tus temas.`,
     sinMaterias: (nivel: string, grado: string) =>
       `No hay materias cargadas para ${nivel} · ${grado}. Podés armar el temario con tus propios temas en "Agregar temas personalizados" o importarlo desde un archivo.`,
     todoElEje: 'Sumar toda la unidad',
@@ -5807,6 +5810,8 @@ export const NOVEDADES = {
 export const SUBIR_PROGRAMA = {
   noSePudoAbrir: 'No pudimos abrir la materia. Probá de nuevo.',
   detalleDelArmado: 'Subí el archivo que te pasaron y MaestrIA arma las unidades.',
+  // Borrador (L17): la materia no tiene nivel ni año, y el asistente abre pidiéndolos.
+  primeroNivelYAnio: 'Primero decinos nivel y año. Después subís el programa.',
   explicacion: 'MaestrIA lee el archivo y arma las unidades. Después las revisás antes de guardar.',
   elegirArchivo: 'Elegir archivo',
   sinArchivo: 'Ningún archivo elegido',

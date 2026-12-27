@@ -65,6 +65,9 @@ interface TeacherSubjectWizardProps {
   sinAvisoAlCrear?: boolean
 }
 
+/** L17-b · Sin tildes ni mayúsculas: para saber si el nombre de una materia está entre las del plan. */
+const claveDeMateria = (nombre: string) => normalizeTopicKey(nombre).normalize('NFD').replace(/\p{M}/gu, '')
+
 interface CurriculumAxis {
   eje: string
   temas: string[]
@@ -241,9 +244,6 @@ function armarArranque(programToEdit: TeacherProgram | null, initialPath: Exclud
     // otherwise jump straight to the topics.
     step: programToEdit ? (programToEdit.nivel && programToEdit.grado ? 3 : 1) : ordenDePasos(initialPath, false)[0],
     camino: initialPath,
-    // Editando: la materia guardada es una elección explícita, no una coincidencia a adivinar.
-    // `null` en materia nueva: que la coincidencia automática corra en cuanto el docente escriba el nombre.
-    browseMateriaChoice: programToEdit ? programToEdit.subjectName : null,
     secciones,
   }
 }
@@ -382,7 +382,7 @@ function TeacherSubjectWizardConEstado({
    * que es estado derivado escrito a mano. Ahora la coincidencia se calcula
    * (ver `browseMateria` más abajo) y el estado guarda sólo la decisión humana.
    */
-  const [browseMateriaChoice, setBrowseMateriaChoice] = useState<string | null>(arranque.browseMateriaChoice)
+  const [browseMateriaChoice, setBrowseMateriaChoice] = useState<string | null>(null)
   const [openAxes, setOpenAxes] = useState<string[]>([])
   const [topicSearch, setTopicSearch] = useState('')
 
@@ -487,8 +487,8 @@ function TeacherSubjectWizardConEstado({
     setPedagogy((prev) => (prev.areaOrigen === 'manual' ? prev : { ...prev, ...sugerida }))
   }, [])
 
-  // When the curriculum offers exactly the subject the teacher named, browse it
-  // by default so step 3 opens with topics already on screen. Es un cálculo, no
+  // When the curriculum offers the subject the teacher named (L17-b: ignoring accents
+  // and case), browse it by default so step 3 opens with topics already on screen. Es un cálculo, no
   // un estado: depende sólo de la lista que volvió del servidor y del nombre que
   // escribió el docente.
   const browseMateria = useMemo(() => {
@@ -496,10 +496,12 @@ function TeacherSubjectWizardConEstado({
 
     return (
       curriculumSubjects.find(
-        (materia) => normalizeTopicKey(materia) === normalizeTopicKey(subjectName)
+        (materia) => claveDeMateria(materia) === claveDeMateria(subjectName)
       ) ?? ''
     )
   }, [browseMateriaChoice, curriculumSubjects, subjectName])
+  // L17-b: sin coincidencia ni otra elegida, se dice que el nombre no está en el plan (con la lista ya cargada).
+  const noEstaEnElPlan = !browseMateria && curriculumSubjects.length > 0 ? subjectName.trim() || null : null
 
   const { data: axes, isLoading: isLoadingAxes } = useCurriculumLookup<CurriculumAxis>(
     open && nivel && grado && browseMateria
@@ -900,7 +902,13 @@ function TeacherSubjectWizardConEstado({
             <span className="sr-only">{CABECERA_DE_CREAR_MATERIA.cerrar}</span>
           </DialogClose>
         </div>
-        <DialogDescription className="text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
+        <DialogDescription className="text-texto-suave">
+          {!modoSubirPrograma
+            ? WIZARD_TEMARIO.detalle
+            : step === PASO.nivel && !(arranque.nivel && arranque.grado)
+              ? SUBIR_PROGRAMA.primeroNivelYAnio
+              : SUBIR_PROGRAMA.detalleDelArmado}
+        </DialogDescription>
 
         {/* La región vive siempre: una que nace con su texto no se anuncia. */}
         <div role="status" aria-label={BORRADOR_LOCAL.etiqueta} className="empty:sr-only">
@@ -996,7 +1004,11 @@ function TeacherSubjectWizardConEstado({
               grado={grado}
               curriculumSubjects={curriculumSubjects}
               iconName={iconName}
-              onNombre={setSubjectName}
+              onNombre={(nombre) => {
+                setSubjectName(nombre)
+                // L17-b: con otro nombre, la materia del plan que se mira se vuelve a calcular.
+                setBrowseMateriaChoice(null)
+              }}
               onElegirMateria={(materia) => {
                 setSubjectName(materia)
                 setBrowseMateriaChoice(materia)
@@ -1061,6 +1073,9 @@ function TeacherSubjectWizardConEstado({
                         topicSearch={topicSearch}
                         onBuscar={setTopicSearch}
                         isLoadingAxes={isLoadingAxes}
+                        hayEjes={axes.length > 0}
+                        noEstaEnElPlan={noEstaEnElPlan}
+                        onEscribir={escribirSinArchivo}
                         filteredAxes={filteredAxes}
                         openAxes={openAxes}
                         onAlternarEje={(eje) =>

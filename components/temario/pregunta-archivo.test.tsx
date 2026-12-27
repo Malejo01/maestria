@@ -43,6 +43,7 @@ describe('Plan oficial (AS8b · I5)', () => {
     topicSearch: '',
     onBuscar: vi.fn(),
     isLoadingAxes: false,
+    hayEjes: true,
     filteredAxes: [{ eje: 'Dimensión Ambiental', temas: ['Clima', 'Suelo', 'Agua'] }, { eje: 'Uno solo', temas: ['Mapas'] }],
     openAxes: [] as string[],
     onAlternarEje: vi.fn(),
