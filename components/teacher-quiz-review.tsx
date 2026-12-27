@@ -437,7 +437,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         if (!res.ok || !data?.quiz) {
           toast({
             variant: 'destructive',
-            title: 'No se pudo guardar',
+            title: RC.noSePudoGuardar,
             description: data?.error || ERRORES.generico,
           })
           return null
@@ -489,7 +489,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       } catch (err) {
         toast({
           variant: 'destructive',
-          title: 'No se pudo guardar',
+          title: RC.noSePudoGuardar,
           description: textoDelError(err, ERRORES.generico),
         })
         return null
@@ -703,11 +703,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                       className={cn('min-h-11 h-auto whitespace-normal', enEdicion && HOVER_LLENO)}
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => editar(enEdicion ? null : index)}
-                      title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
+                      title={enEdicion ? RC.terminarDeEditar : RC.editarElTexto}
                       aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta(index + 1) : REVISA_Y_APROBA.editarEtiqueta(index + 1)}
                     >
                       {enEdicion ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
-                      <span className="ml-1">{enEdicion ? 'Listo' : 'Editar'}</span>
+                      <span className="ml-1">{enEdicion ? RC.listo : RC.editar}</span>
                     </Button>
                     <Button
                       size="sm"
@@ -1105,14 +1105,14 @@ export function VistaDePregunta({ question }: { question: Question }) {
 
       {question.type === 'true_false' && (
         <p className="cuerpo-s">
-          {RC.correcta} <strong>{question.correctAnswer ? 'Verdadero' : 'Falso'}</strong>
+          {RC.correcta} <strong>{question.correctAnswer ? RC.verdadero : RC.falso}</strong>
         </p>
       )}
 
       {question.type === 'numeric' && (
         <p className="cuerpo-s">
           {RC.correcta} <strong><LaTeXRenderer content={respuestaCorrectaNumerica(question)} /></strong>
-          {question.exigeIrreducible ? ' (sólo la fracción irreducible)' : ''}
+          {question.exigeIrreducible ? RC.soloIrreducible : ''}
         </p>
       )}
 
@@ -1153,7 +1153,7 @@ export function EditorDePregunta({
 }) {
   return (
     <div className="space-y-3">
-      <Campo label="Enunciado">
+      <Campo label={RC.enunciado}>
         <Textarea autoComplete="off"
           value={question.question}
           rows={3}
@@ -1162,7 +1162,7 @@ export function EditorDePregunta({
       </Campo>
 
       {question.type === 'multiple_choice' && (
-        <Campo label="Opciones — marcá la correcta">
+        <Campo label={RC.opcionesMarcaLaCorrecta}>
           <div className="space-y-2">
             {question.options.map((opcion, i) => (
               <div key={i} className="flex items-center gap-2">
@@ -1275,7 +1275,7 @@ export function EditorDePregunta({
           <Campo label={TIPOS_MOODLE_TEXTOS.palabraFaltante.editorTexto}>
             <Textarea autoComplete="off" rows={2} value={question.text} onChange={(e) => onChange({ text: e.target.value } as Partial<Question>)} />
           </Campo>
-          <Campo label="Opciones — marcá la correcta">
+          <Campo label={RC.opcionesMarcaLaCorrecta}>
             <div className="space-y-2">
               {question.options.map((opcion, i) => (
                 <div key={i} className="flex items-center gap-2">
@@ -1318,7 +1318,7 @@ export function EditorDePregunta({
       )}
 
       {question.type === 'true_false' && (
-        <Campo label="Respuesta correcta">
+        <Campo label={RC.respuestaCorrecta}>
           <div className="flex gap-2">
             {[true, false].map((valor) => (
               <Button
@@ -1329,7 +1329,7 @@ export function EditorDePregunta({
                 className={cn(question.correctAnswer === valor && HOVER_LLENO)}
                 onClick={() => onChange({ correctAnswer: valor } as Partial<Question>)}
               >
-                {valor ? 'Verdadero' : 'Falso'}
+                {valor ? RC.verdadero : RC.falso}
               </Button>
             ))}
           </div>
@@ -1338,7 +1338,7 @@ export function EditorDePregunta({
 
       {question.type === 'numeric' && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Campo label="Respuesta correcta (número o fracción: 3/4)">
+          <Campo label={RC.respuestaNumerica}>
             <CampoNumerico
               valor={question.correctAnswer}
               fraccion={question.fraccion}
@@ -1348,7 +1348,7 @@ export function EditorDePregunta({
               }}
             />
           </Campo>
-          <Campo label="Tolerancia (opcional)">
+          <Campo label={RC.tolerancia}>
             <CampoNumerico
               valor={question.tolerance ?? null}
               onValor={(valor, vacio) => {
@@ -1384,7 +1384,7 @@ export function EditorDePregunta({
       )}
 
       {question.type === 'short_answer' && (
-        <Campo label="Respuestas aceptadas — una por línea">
+        <Campo label={RC.respuestasAceptadas}>
           <Textarea autoComplete="off"
             rows={3}
             value={question.acceptedAnswers.join('\n')}
@@ -1397,7 +1397,7 @@ export function EditorDePregunta({
         </Campo>
       )}
 
-      <Campo label="Explicación">
+      <Campo label={RC.explicacion}>
         <Textarea autoComplete="off"
           rows={2}
           value={question.explanation}
