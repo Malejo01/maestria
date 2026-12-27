@@ -98,19 +98,25 @@ export const ZIP_MAXIMO_DESCOMPRIMIDO_BYTES = 100 * 1024 * 1024
 /** Y cuántas partes: un docx real tiene decenas; una bomba suele tener miles. */
 export const ZIP_MAXIMO_DE_ENTRADAS = 5_000
 /**
- * EQC10.7 · Lo que puede sumar el XML, y sus etiquetas y atributos. Medido: un programa de 181 páginas con 120 tablas tiene
- * 2 MB y 140.000, y la memoria para leerlo queda en 265 MB.
+ * EQC10.7 · Lo que puede pedir el XML de un .docx (las imágenes no cuentan: no se leen). La medida que importa es la de un PDF
+ * convertido a Word, con una corrida por palabra y tablas:
+ *   - 60 páginas: 9,5 MB, 530.000 etiquetas, peso 2,4 millones, 790 MB de memoria;
+ *   - 100 páginas: 16 MB, 880.000 etiquetas, peso 4 millones, 1,1 GB.
+ * El «peso» suma 3 por etiqueta y 1 por cada palabra que puede ser un atributo. El peor XML que entra en estos topes se lee
+ * con menos de 2 GB.
  */
-export const ZIP_MAXIMO_DE_XML_BYTES = 16 * 1024 * 1024
-export const ZIP_MAXIMO_DE_MARCAS = 600_000
+export const ZIP_MAXIMO_DE_XML_BYTES = 24 * 1024 * 1024
+export const ZIP_MAXIMO_DE_ETIQUETAS = 900_000
+export const ZIP_MAXIMO_DE_PESO = 4_500_000
 
-export type EntradaDeZip = { metodo: number; comprimido: number; local: number }
+export type EntradaDeZip = { nombre: Uint8Array; metodo: number; comprimido: number; local: number }
 type Rechazo = { ok: false; motivo: string }
 
 /**
  * LS286 y EQC10.5 · El directorio central de un zip, recorrido como lo recorre JSZip (la que usa mammoth): desde donde dice el
  * final y mientras siga la firma, sin fiarse de la cantidad declarada. Si la cantidad no coincide, hay bytes antepuestos o el
- * zip es zip64 (un .docx de 5 MB no lo necesita), se rechaza. Sin descomprimir nada.
+ * zip es zip64 (un .docx de 5 MB no lo necesita), se rechaza. También los nombres repetidos o que no son los que va a usar
+ * JSZip. Sin descomprimir nada.
  */
 export function recorrerZip(bytes: Uint8Array): { ok: true; entradas: EntradaDeZip[] } | Rechazo {
   const no = (motivo: string): Rechazo => ({ ok: false, motivo })
@@ -131,6 +137,7 @@ export function recorrerZip(bytes: Uint8Array): { ok: true; entradas: EntradaDeZ
   if (declaradas > ZIP_MAXIMO_DE_ENTRADAS) return no('demasiadas entradas')
   if (posicion + tamanoCentral !== fin) return no('bytes antepuestos o directorio central fuera de rango')
   const entradas: EntradaDeZip[] = []
+  const nombres = new Set<string>()
   let total = 0
   while (posicion + 4 <= bytes.length && vista.getUint32(posicion, true) === 0x02014b50) {
     if (posicion + 46 > bytes.length) return no('entrada ilegible')
@@ -140,8 +147,23 @@ export function recorrerZip(bytes: Uint8Array): { ok: true; entradas: EntradaDeZ
     if (comprimido === 0xffffffff || local === 0xffffffff) return no('zip64')
     total += vista.getUint32(posicion + 24, true)
     if (total > ZIP_MAXIMO_DESCOMPRIMIDO_BYTES) return no('descomprimido demasiado grande')
-    entradas.push({ metodo: vista.getUint16(posicion + 10, true), comprimido, local })
-    posicion += 46 + vista.getUint16(posicion + 28, true) + vista.getUint16(posicion + 30, true) + vista.getUint16(posicion + 32, true)
+    const largoDelNombre = vista.getUint16(posicion + 28, true)
+    const largoDelExtra = vista.getUint16(posicion + 30, true)
+    const inicioDelNombre = posicion + 46
+    const nombre = bytes.subarray(inicioDelNombre, inicioDelNombre + largoDelNombre)
+    const texto = String.fromCharCode(...nombre)
+    // Un nombre con «.», «..» o barras de más, JSZip lo cambia: podría terminar siendo el de otra entrada.
+    if (texto && texto.split('/').some((parte, i, partes) => parte === '.' || parte === '..' || (parte === '' && i < partes.length - 1))) return no('nombre de entrada raro')
+    if (texto && nombres.has(texto)) return no('nombre de entrada repetido')
+    nombres.add(texto)
+    // El campo «nombre Unicode» reemplaza al nombre: se admite solo si dice lo mismo.
+    const finDelExtra = Math.min(inicioDelNombre + largoDelNombre + largoDelExtra, bytes.length)
+    for (let o = inicioDelNombre + largoDelNombre; o + 4 <= finDelExtra; o += 4 + vista.getUint16(o + 2, true)) {
+      if (vista.getUint16(o, true) !== 0x7075) continue
+      if (String.fromCharCode(...bytes.subarray(o + 9, o + 4 + vista.getUint16(o + 2, true))) !== texto) return no('dos nombres para una entrada')
+    }
+    entradas.push({ nombre, metodo: vista.getUint16(posicion + 10, true), comprimido, local })
+    posicion += 46 + largoDelNombre + largoDelExtra + vista.getUint16(posicion + 32, true)
   }
   if (entradas.length !== declaradas) return no('la cantidad de entradas no coincide')
   return { ok: true, entradas }

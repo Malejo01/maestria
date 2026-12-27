@@ -223,8 +223,8 @@ export interface PartesDeWord {
   texto?: string
   trozos?: Trozo[]
   /** Páginas de formato de párrafo y de carácter; `repetir`, cuántas veces figura cada una en el índice. */
-  parrafos?: { corridas: Corrida[]; repetir?: number }
-  caracteres?: { corridas: Corrida[]; repetir?: number }
+  parrafos?: { corridas: Corrida[]; repetir?: number; copias?: number }
+  caracteres?: { corridas: Corrida[]; repetir?: number; copias?: number }
   /** Posiciones de los encabezados y pies, relativas a su zona. */
   encabezados?: number[]
   largoDelWord?: number
@@ -263,7 +263,7 @@ export function docDeWord({ texto = 'Unidad 1. Fracciones\r', trozos, parrafos, 
   /** La página de formato (512 bytes al final de WordDocument) y su índice en la tabla. */
   let pagina = largoDelWord / 512
   const paginas: Buffer[] = []
-  const formato = (spec: { corridas: Corrida[]; repetir?: number }, esParrafo: boolean, fib: number) => {
+  const formato = (spec: { corridas: Corrida[]; repetir?: number; copias?: number }, esParrafo: boolean, fib: number) => {
     const b = Buffer.alloc(512)
     const c = spec.corridas
     b.writeUInt8(c.length, 511)
@@ -290,11 +290,13 @@ export function docDeWord({ texto = 'Unidad 1. Fracciones\r', trozos, parrafos, 
       const indice = esParrafo ? (c.length + 1) * 4 + i * 13 : (c.length + 1) * 4 + i
       b.writeUInt8(libre / 2, indice)
     })
-    const numero = pagina++
-    paginas.push(b)
-    const veces = spec.repetir ?? 1
+    // `copias`: esa cantidad de páginas iguales, cada una con su número.
+    const copias = spec.copias ?? 1
+    const primera = pagina
+    for (let i = 0; i < copias; i++, pagina++) paginas.push(b)
+    const veces = spec.repetir ?? copias
     const plc = Buffer.alloc(4 + veces * 8)
-    for (let i = 0; i < veces; i++) plc.writeUInt32LE(numero, (veces + 1) * 4 + i * 4)
+    for (let i = 0; i < veces; i++) plc.writeUInt32LE(primera + (i % copias), (veces + 1) * 4 + i * 4)
     word.writeUInt32LE(agregar(plc), fib)
     word.writeUInt32LE(plc.length, fib + 4)
   }

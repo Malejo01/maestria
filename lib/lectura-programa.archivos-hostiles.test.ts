@@ -61,11 +61,9 @@ describe('EQC10.5 · .doc armado', () => {
     expect(revisarOle(docSintetico({ sat: (s) => (s[9] = 9) }))).toEqual({ ok: true })
   })
 
-  it('algo que no es OLE ni zip se rechaza; un zip con nombre .doc pasa por la revisión del zip', async () => {
+  it('un .doc que no es OLE se rechaza, también si es un zip', async () => {
     await rechazaSinLlamar(Buffer.from('cualquier cosa'), MIME_DOC)
-    await rechazaSinLlamar(zipSintetico([{ nombre: 'a.xml', datos: Buffer.from('<a/>') }], { cantidad: 0 }), MIME_DOC)
-    await extraerTextoDePrograma(zipSintetico([{ nombre: 'a.xml', datos: Buffer.from('<a/>') }]), MIME_DOC)
-    expect(librerias.word).toHaveBeenCalledTimes(1)
+    await rechazaSinLlamar(zipSintetico([{ nombre: 'a.xml', datos: Buffer.from('<a/>') }]), MIME_DOC)
   })
 })
 

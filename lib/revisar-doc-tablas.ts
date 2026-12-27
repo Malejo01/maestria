@@ -7,8 +7,14 @@
 export const TOPES_DE_WORD = {
   /** Trozos de texto: un documento guardado muchas veces llega a unos miles. */
   trozos: 20_000,
-  /** Caracteres copiados o recorridos en total. Un programa de 200 páginas con tablas queda muy por debajo. */
-  trabajo: 8_000_000_000,
+  /**
+   * Caracteres copiados o recorridos en total. Medido: un PDF convertido a Word de 85 páginas, con el espaciado ajustado
+   * palabra por palabra, pide 14.000 millones (la librería tarda 2,5 s); un programa de 181 páginas con tablas, 700 millones.
+   * Lo peor que entra se lee en unos 5 s.
+   */
+  trabajo: 30_000_000_000,
+  /** Lo que cuesta un reemplazo aunque el texto sea corto. */
+  porReemplazo: 1_000,
 }
 export type TopesDeWord = typeof TOPES_DE_WORD
 
@@ -106,7 +112,7 @@ function revisar(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord): void 
     const primero = primeroQueAlcanza(maximo, desde)
     const ultimo = primeroQueAlcanza(maximo, hasta)
     const tocados = primero < cuantos && ultimo < cuantos && ultimo >= primero ? antes[ultimo + 1] - antes[primero] : 0
-    gastar(1 + cuantos + 2 * tocados)
+    gastar(topes.porReemplazo + cuantos + 2 * tocados)
   }
 
   // ─── Las páginas de formato: cada una figura una sola vez ───
@@ -183,7 +189,8 @@ function revisar(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord): void 
   let abierto = -1
   const cerrarSinFinal = () => {
     // Lo que le cuesta a la expresión un campo mal cerrado.
-    if (abierto > 0) gastar(abierto * abierto)
+    // Cada paso de la expresión cuesta unas 8 veces lo que copiar un caracter.
+    if (abierto > 0) gastar(8 * abierto * abierto)
   }
   for (const { desde, bytes, porCaracter } of trozos) {
     for (let o = desde; o < desde + bytes; o += porCaracter) {
