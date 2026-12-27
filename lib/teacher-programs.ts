@@ -1,4 +1,4 @@
-import { esCaracter } from './areas'
+import { esCaracter } from './caracter'
 import { extractGradoNumber } from '@/lib/grado'
 import { sinTildesYEspacios } from '@/lib/texto-comparable'
 import type {
