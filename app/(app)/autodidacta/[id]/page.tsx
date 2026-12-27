@@ -97,6 +97,8 @@ export default function MateriaAutodidactaPage() {
   // CL2: con la tarjeta en su lugar (abajo), la sugerencia de la docente va bajo el título con la lectura del servidor (sin portal ni fetch).
   const [salioDelCurso, setSalioDelCurso] = useState(false)
   const sugerenciaDelServidor = enSuLugar && !salioDelCurso && cursoLeido?.curso?.activo && 'sugerencia' in cursoLeido && cursoLeido.sugerencia && cursoLeido.sugerencia.temas.length > 0 ? { docente: cursoLeido.curso.docente, temas: cursoLeido.sugerencia.temas } : null
+  // L22-b (C421): la sugerencia que dibuja la tarjeta del curso (quien todavía no respondió). Arranca con la lectura del servidor para que «Generar» no cambie de color al hidratar; después lo dice la tarjeta.
+  const [sugerenciaEnLaTarjeta, setSugerenciaEnLaTarjeta] = useState(() => !enSuLugar && Boolean(cursoLeido?.curso && cursoLeido.curso.activo !== false && 'sugerencia' in cursoLeido && cursoLeido.sugerencia && cursoLeido.sugerencia.temas.length > 0) && !cursoCambiadoEnEstaPestana(Number(id)))
   const [materia, setMateria] = useState<MateriaConPlan | null>(inicial)
   // CI5: si le toca la encuesta, leído en el servidor; solo vale con las prácticas con que se leyó.
   const encuestaInicial = useEncuestaInicial(id, materia?.practicas ?? -1)
@@ -439,8 +441,8 @@ export default function MateriaAutodidactaPage() {
       conTema={Boolean(portal)}
       todoTildado
       conDatos={conResultados}
-      // C421: si la sugerencia bajo el título es la principal, «Generar» le deja el lugar.
-      secundario={hayPrimarioDelDia || (Boolean(sugerenciaDelServidor) && sugerenciaPrincipal)}
+      // C421: si la sugerencia (bajo el título o en la tarjeta) es la principal, «Generar» le deja el lugar.
+      secundario={hayPrimarioDelDia || ((Boolean(sugerenciaDelServidor) || sugerenciaEnLaTarjeta) && sugerenciaPrincipal)}
       idEstado="autodidacta-generando"
       esperando={espera === 'medida'}
       error={errorDeGen?.donde === 'medida' && !topeDe('medida') ? errorDeGen.texto : null}
@@ -478,7 +480,7 @@ export default function MateriaAutodidactaPage() {
 
   const alPracticarLosTemas: ((nombres: string[]) => void) | undefined = puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined
   const tarjetaDelCurso = (
-    <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar && sugerenciaDelServidor !== null} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} secundario={!sugerenciaPrincipal} />
+    <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar && sugerenciaDelServidor !== null} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} secundario={!sugerenciaPrincipal} alMostrarSugerencia={setSugerenciaEnLaTarjeta} />
   )
   const pedidos = (
     <>
