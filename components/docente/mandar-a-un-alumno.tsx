@@ -16,7 +16,7 @@ import { destinatarioDeFila, esDelGrupo, type DestinatarioDeAsignacion } from '@
 import { leLlega, type DestinoDeLaTarea } from '@/components/docente/le-llega'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { errorParaLaParticular } from '@/lib/destinatarios-pedido'
+import { errorParaLaParticular, esTextoFijoAlMandar } from '@/lib/destinatarios-pedido'
 import { MANDAR_A_ALUMNOS as T, vocabularioDe } from '@/lib/textos'
 import type { Modalidad } from '@/lib/modalidad'
 import { fetchCompartido, pedirJson } from '@/lib/pedir-json'
@@ -413,7 +413,7 @@ export function MandarAUnAlumno({
                   )}
                   {error && (
                     <p className="cuerpo-s text-flojo" role="alert">
-                      {particular ? errorParaLaParticular(error.texto, error.codigo) : v(error.texto)}
+                      {particular ? errorParaLaParticular(error.texto, error.codigo) : esTextoFijoAlMandar(error.texto) ? v(error.texto) : error.texto}
                     </p>
                   )}
                 </>
