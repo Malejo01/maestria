@@ -75,6 +75,16 @@ describe('EQC15.4 · empezar otra práctica no pisa la que quedó a medias', () 
     expect(enCurso()).toEqual([])
   })
 
+  it('Esc en la confirmación de «Empezar de nuevo» cierra solo la confirmación', async () => {
+    aMedias()
+    repaso()
+    await click(REPASO.empezar)
+    await click(E.empezarDeNuevo)
+    await act(async () => void fireEvent.keyDown(boton(E.confirmar.si), { key: 'Escape' }))
+    expect(screen.queryByRole('button', { name: E.confirmar.si })).toBeNull()
+    expect(screen.getByTestId('retomar-cuestionario')).toBeTruthy()
+  })
+
   it('si se fue de la pantalla mientras se averiguaba quién mira, no empieza sola', async () => {
     aMedias()
     quien.conocido = null
