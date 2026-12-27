@@ -91,7 +91,7 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - **EQD2** ([tanda](tandas/tanda-eqd2-2026-12-27.md)): el alumno recibe un aviso cuando su docente le corrige; «En vivo» no da por ido a quien piensa una pregunta larga; corregir un diagnóstico ya mandado pasa entero o no pasa.
      - **EQD3** ([tanda](tandas/tanda-eqd3-2026-12-27.md)): lo que el alumno lee sin señal, con una fórmula ancha o con el celular acostado.
      - **EQD4:** con la sesión vencida, la tarea terminada ya no se pierde (en producción, hasta publicar esto, sí); el alumno no lee «(versión anterior)»; se arregló un test que ponía el CI en rojo desde el 5/1/2027.
-     - **EQD5** ([tanda](tandas/tanda-eqd5-2026-12-27.md)), en curso: el docente con poca señal, muchos alumnos y letra grande.
+     - **EQD5** ([tanda](tandas/tanda-eqd5-2026-12-27.md)): el docente con poca señal, muchos alumnos y letra grande.
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
    - **COM:**
