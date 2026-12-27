@@ -141,7 +141,8 @@ export function ResultsScreen() {
   const estadoDeGuardado = cola ? cola.estado(clientAttemptId) : undefined
   // EQD3.1 · Si next-auth pierde la sesión (volver a la pestaña sin red), lo que empezó alguien con cuenta se guarda igual a
   // su nombre (EQC6: el dueño del cuestionario, o el que el navegador recuerda). Un visitante no tiene id, o es de invitado.
-  const deUnaCuenta = Boolean(viewerId) && !viewerId!.startsWith('guest_')
+  // EQD4.3: la invitada de un portal nunca se encola a nombre de la cuenta que el navegador recuerda.
+  const deUnaCuenta = Boolean(viewerId) && !viewerId!.startsWith('guest_') && !config?.autodidacta?.portal
   // EQC11.1: mientras esta pantalla está, un rechazo se ve acá y no se anota para Mis tareas. Va antes de encolar.
   useEffect(() => cola?.mirar(clientAttemptId), [cola, clientAttemptId])
 
@@ -628,8 +629,8 @@ export function ResultsScreen() {
   const textoSinMandar = () => {
     const tarea = Boolean(config?.assignmentId)
     const sinSesion = estadoDeGuardado?.tipo === 'sesion-vencida'
-    if (sinSesion && esDeInvitado) return { title: PR.sinMandar.invitado.titulo(tarea), subtitle: PR.sinMandar.invitado.detalle }
     const enElEquipo = Boolean(viewerId && almacenDelNavegador()?.getItem(claveDePendiente(viewerId, clientAttemptId)))
+    if (sinSesion && esDeInvitado) return { title: PR.sinMandar.invitado.titulo(tarea), subtitle: enElEquipo ? PR.sinMandar.invitado.detalle(tarea) : PR.sinMandar.soloAbiertaSinSesion }
     const t = tarea ? PR.sinMandar.tarea : PR.sinMandar.practica
     if (!enElEquipo) return { title: t.titulo, subtitle: sinSesion ? PR.sinMandar.soloAbiertaSinSesion : PR.sinMandar.soloAbierta }
     if (sinSesion) return { title: t.titulo, subtitle: t.detalleSinSesion }

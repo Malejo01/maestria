@@ -12,6 +12,7 @@ import { leerFuente } from './lib/fuente'
  * cuando no hay sesión de Auth.js. Las rutas que responden 401 «No autorizado» a quien tiene sesión pero no es docente
  * (correcciones, informes, referidos, tour, ejemplo, rúbrica, sugerir, guide) NO disparan el aviso: se ve su texto, no
  * la franja. Este test fija las tres piezas para que nadie rompa la separación sin darse cuenta.
+ * EQD4.3 · La excepción: save-result es pública (la usan invitados), el proxy no la mira, y lo dice ella solo cuando no hay nadie.
  * Ver docs/calidad/ls312-401-o-403.md.
  */
 
@@ -28,11 +29,11 @@ function rutas(dir: string): string[] {
 }
 
 describe('el código sesion_vencida', () => {
-  it('ninguna ruta de app/api lo emite: es sólo del proxy', () => {
+  it('de app/api solo lo emite save-result, que es pública: el resto es del proxy', () => {
     const emisoras = rutas(join(RAIZ, 'app', 'api'))
       .map((r) => relative(RAIZ, r).replace(/\\/g, '/'))
       .filter((r) => /sesion_vencida|CODIGO_SESION_VENCIDA/.test(leerFuente(join(RAIZ, r))))
-    expect(emisoras).toEqual([])
+    expect(emisoras).toEqual(['app/api/quiz/save-result/route.ts'])
   })
 
   it('el cliente sólo lo reconoce con status 401 y ese texto exacto', async () => {
