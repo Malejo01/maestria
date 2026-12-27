@@ -4,7 +4,8 @@ import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cues
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS } from '@/lib/textos'
+import { PantallaDeAntes } from '@/components/pantalla-de-antes'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CUESTIONARIO_EMPEZADO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS, VENTANA_DE_EXPLICACION as VE, BOTONES_DEL_CUESTIONARIO as BC } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
@@ -37,8 +38,11 @@ import { cn } from '@/lib/utils'
 import type { Answer, Question, ShortAnswerQuestion } from '@/lib/types'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { enviarLatido } from '@/lib/latido-en-vivo'
+import { viewerIdConocido } from '@/lib/viewer-cliente'
+import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { datosDeLaDevolucion, leerTextoEnVivo } from '@/app/api/explain-error/devolucion'
-import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useRetomar } from './quiz-borrador'
+import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useQuedaGuardado, useRetomar, valeLaPrimeraRespuesta } from './quiz-borrador'
+import { useAtras } from '@/hooks/use-atras-de-la-capa'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -131,30 +135,50 @@ export function QuizEngine() {
   const retomar = useRetomar()
   const descartar = useDescartarBorrador()
   const [borradorDescartado, setBorradorDescartado] = useState<string | null>(null)
+  // EQC7.3 · De qué corrida se supo que en el aparato ahora está otra persona.
+  const [corridaDeAntes, setCorridaDeAntes] = useState<string | null>(null)
+  const porRetomar = borrador && borradorDescartado !== borrador.actualizadoEl ? borrador : null
+  const alFinal = currentQuiz.config?.devolucion === 'al_final' && !currentQuiz.config?.previewOnly
+  const conAviso = alFinal && !empezo && currentIndex === 0 && currentQuiz.answers.length === 0
+  // EQC5.1: en «retomar» y en el aviso, «atrás» sale (lo guardado queda). En las preguntas lo atiende `QuizQuestionRunner`.
+  // EQC7.2: los botones de salida de esas dos pantallas hacen exactamente lo mismo.
+  const salirDeLaCapa = () => useAppStore.getState().setActiveView('dashboard')
+  const textoSalir = currentQuiz.config?.assignmentId ? CUESTIONARIO_EMPEZADO.volverAMisTareas : CUESTIONARIO_EMPEZADO.salir
+  useAtras(salirDeLaCapa, Boolean(currentQuestion) && (porRetomar !== null || conAviso))
 
   if (!currentQuestion) {
     return null
   }
 
-  if (borrador && borradorDescartado !== borrador.actualizadoEl) {
+  const corrida = currentQuiz.startedAt ?? ''
+  if (corridaDeAntes === corrida) return <PantallaDeAntes />
+
+  if (porRetomar) {
     return (
       <RetomarCuestionario
-        borrador={borrador}
-        onSeguir={() => retomar(borrador, questions)}
+        borrador={porRetomar}
+        conReporte
+        textoSalir={textoSalir}
+        onSalir={salirDeLaCapa}
+        onSeguir={() => retomar(porRetomar, questions)}
         onEmpezarDeNuevo={() => {
-          descartar(borrador)
-          setBorradorDescartado(borrador.actualizadoEl)
+          descartar(porRetomar)
+          setBorradorDescartado(porRetomar.actualizadoEl)
         }}
       />
     )
   }
 
-  const alFinal = currentQuiz.config?.devolucion === 'al_final' && !currentQuiz.config?.previewOnly
-  if (alFinal && !empezo && currentIndex === 0 && currentQuiz.answers.length === 0) {
+  if (conAviso) {
     const limite = currentQuiz.config?.limiteMinutos
     return (
       <AvisoDeDiagnostico
+        // EQC7.2: en el de un docente el resultado espera al cierre; el de «Me preparo solo» lo muestra al final.
+        {...(currentQuiz.config?.autodidacta ? {} : { aviso: DIAGNOSTICO.alumno.avisoAlCierre })}
         {...(limite ? { titulo: SIMULACRO.titulo, aviso: SIMULACRO.aviso(currentQuiz.totalEsperado ?? questions.length, limite) } : {})}
+        textoSalir={textoSalir}
+        // El simulacro ya se contó al armarlo y sin respuestas no hay borrador: un botón de salir invitaría a perderlo.
+        onSalir={limite ? undefined : salirDeLaCapa}
         onEmpezar={() => {
           // E1: en el simulacro, el reloj arranca al tocar Empezar.
           if (limite) useAppStore.setState((s) => ({ currentQuiz: { ...s.currentQuiz, startedAt: new Date().toISOString() } }))
@@ -181,10 +205,10 @@ export function QuizEngine() {
    * teacher preview's `previousQuestion` went through it; the remount covers
    * the two by construction. See components/quiz-engine.test.tsx.
    */
-  return <QuizQuestionRunner key={`${currentIndex}:${currentQuestion.id}`} question={currentQuestion} />
+  return <QuizQuestionRunner key={`${currentIndex}:${currentQuestion.id}`} question={currentQuestion} alSerOtraPersona={() => setCorridaDeAntes(corrida)} />
 }
 
-function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Question }) {
+function QuizQuestionRunner({ question: preguntaDelAlumno, alSerOtraPersona }: { question: Question; alSerOtraPersona: () => void }) {
   // P6: la barra de abajo publica su alto para que "Reportar" se apoye encima.
   // Este componente se monta de nuevo con cada pregunta: el ref sigue a la barra.
   const refDeLaBarra = useBarraDeAccion()
@@ -210,6 +234,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const [detailedExplanation, setDetailedExplanation] = useState<string | null>(null)
   const [showExplanationModal, setShowExplanationModal] = useState(false)
   const [isLoadingExplanation, setIsLoadingExplanation] = useState(false)
+  // EQC1.4: el fallo (o el corte de cupo) va aparte: guardado como explicación, no se volvía a pedir.
+  const [falloDeExplicacion, setFalloDeExplicacion] = useState<{ mensaje: string; reintentable: boolean } | null>(null)
+  // EQC1.4: si el alumno cerró la ventana mientras se escribía, un fallo posterior no la vuelve a abrir.
+  const cerroLaExplicacion = useRef(false)
   /** AM2: la devolución llega a medida que se escribe (ver app/api/explain-error). */
   const [explanationStreaming, setExplanationStreaming] = useState<'escribiendo' | 'terminado' | null>(null)
   const [isEditingQuestion, setIsEditingQuestion] = useState(false)
@@ -248,8 +276,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   useEffect(() => {
     if (latidoEnviado.current) return
     latidoEnviado.current = true
-    if (enServidor) enviarLatido(config?.assignmentId, preguntaDelAlumno.id, 'abre')
-  }, [enServidor, config?.assignmentId, preguntaDelAlumno.id])
+    if (enServidor) enviarLatido(config?.assignmentId, preguntaDelAlumno.id, 'abre', undefined, config?.duenio)
+  }, [enServidor, config?.assignmentId, config?.duenio, preguntaDelAlumno.id])
   // LS157: al abrir el cuestionario (y en cada pregunta, que monta de nuevo este componente) el foco queda en la
   // pregunta, no en el <body>: quien llega con teclado o lector de pantalla empieza ahí. Si el foco ya está en un
   // control de la pantalla (por ejemplo, uno que se enfocó a propósito), no se lo roba.
@@ -283,31 +311,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
   // E1: el simulacro cronometrado. Cuenta desde que empieza y, en 0, termina
   // el cuestionario con lo respondido hasta ahí.
-  const isAnswerReady = (() => {
-    const selection = answerState.selection
-    switch (selection.type) {
-      case 'multiple_choice':
-      case 'true_false':
-      case 'numeric':
-        return selection.value !== null
-      case 'short_answer':
-      case 'essay':
-        return selection.value.trim().length > 0
-      case 'multiple_response':
-        return selection.value.length > 0
-      case 'matching':
-        return selection.value.every((v) => v !== null)
-      // F4: el orden en que esté es una respuesta.
-      case 'ordering':
-        return true
-      case 'gapselect':
-      case 'ddwtos':
-        return selection.value.every((v) => v !== null)
-      case 'missing_word':
-      case 'calculated':
-        return selection.value !== null
-    }
-  })()
+  const isAnswerReady = respuestaLista(answerState.selection)
   // CC1: el aviso sólo se ve cuando el alumno ya está para pasar y la IA todavía no entregó la siguiente.
   const mostrarLaEspera = esperandoLaSiguiente && (answerState.submitted || (alFinal && isAnswerReady))
   const segundosRestantes = useCuentaRegresiva(config?.limiteMinutos, currentQuiz.startedAt, () => {
@@ -388,6 +392,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     setValeLaPrimera(false)
     cortarLecturaDeExplicacion()
     setDetailedExplanation(null)
+    setFalloDeExplicacion(null)
   }, [currentQuestion, cortarLecturaDeExplicacion])
 
   const handleStartEditQuestion = useCallback(() => {
@@ -428,10 +433,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   }, [requestOrRunAction])
 
   const handleAnswerChange = useCallback((selection: AnswerSelection) => {
+    // EQC7.1: la que se está corrigiendo ya se mandó; cambiarla mostraría como «tu respuesta» otra que no es.
+    if (isGradingShortAnswer) return
     if (isEditingQuestion) return
     if (answerState.submitted) return
     setAnswerState(prev => ({ ...prev, selection }))
-  }, [answerState.submitted, isEditingQuestion])
+  }, [answerState.submitted, isEditingQuestion, isGradingShortAnswer])
 
   /**
    * Builds the typed Answer that gets persisted/recapped, given the current
@@ -552,7 +559,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     if (!respuestaLista(selection)) return
     const pregunta = preguntaDelAlumno
     // AO1: lo que respondió, para el seguimiento en vivo del docente (se manda y se olvida).
-    enviarLatido(config?.assignmentId, pregunta.id, 'responde', selection)
+    enviarLatido(config?.assignmentId, pregunta.id, 'responde', selection, config?.duenio)
     const conSeleccion = (answer: Answer, veredicto?: string): Answer => ({
       ...answer,
       seleccionServidor: selection,
@@ -577,9 +584,13 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       const response = await fetch(`/api/student/assignments/${config?.assignmentId}/corregir`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ questionId: pregunta.id, seleccion: selection, nivel: config?.nivel, grado: config?.grado }),
+        // EQC6.1 · `duenio`: de quién es este cuestionario, para que no se fije en el intento de quien entró después.
+        body: JSON.stringify({ questionId: pregunta.id, seleccion: selection, nivel: config?.nivel, grado: config?.grado, duenio: config?.duenio ?? viewerIdConocido() ?? undefined }),
       })
       if (!response.ok) {
+        const otra = response.status === 409 ? await response.clone().json().catch(() => null) : null
+        // EQC7.3: no hay nada que reintentar ni que entregar desde esta pantalla.
+        if (otra?.codigo === CODIGO_DE_OTRA_CUENTA) return alSerOtraPersona()
         sinCalificar((await aiCutoffMessage(response)) ?? ERRORES.corregir)
         return
       }
@@ -604,7 +615,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     } finally {
       setIsGradingShortAnswer(false)
     }
-  }, [alFinal, answerQuestion, avanzarSinDevolucion, buildAnswer, config, preguntaDelAlumno])
+  }, [alFinal, alSerOtraPersona, answerQuestion, avanzarSinDevolucion, buildAnswer, config, preguntaDelAlumno])
 
   /** Reintento manual de la corrección, desde el aviso de "sin calificar". */
   const retryShortAnswerGrading = useCallback(async () => {
@@ -838,7 +849,20 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     }
   }, [explicacionVisible, currentIndex, sinMovimiento])
 
+  // EQC7.1: si la corrección no pudo correr, «Reintentar la corrección» queda a la vista (a 390 px nacía debajo de la barra).
+  const botonDeReintento = useRef<HTMLButtonElement>(null)
+  const quedoSinCorregir = answerState.submitted && answerState.isCorrect === null && !alFinal && !isPreviewMode
+  useEffect(() => {
+    const boton = botonDeReintento.current
+    if (!quedoSinCorregir || !boton) return
+    const barra = document.querySelector<HTMLElement>('[data-quiz-action-bar]')
+    boton.style.scrollMarginBottom = `${Math.ceil(barra?.getBoundingClientRect().height ?? 0) + 16}px`
+    boton.scrollIntoView?.({ block: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
+  }, [quedoSinCorregir, sinMovimiento])
+
   const handleExplainError = useCallback(async () => {
+    // Mientras carga, el botón sigue enfocable: no vuelve a pedir.
+    if (isLoadingExplanation) return
     if (!currentAnswer || currentQuestion.type === 'short_answer' || currentQuestion.type === 'essay') return
     setModalInitialMode('explain')
 
@@ -847,6 +871,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       return
     }
 
+    setFalloDeExplicacion(null)
+    cerroLaExplicacion.current = false
     setIsLoadingExplanation(true)
     lecturaDeExplicacion.current?.abort()
     const lectura = new AbortController()
@@ -875,7 +901,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       // en blanco, sin decir que hubo un corte ni qué hacer.
       const cutoff = await aiCutoffMessage(response)
       if (cutoff) {
-        setDetailedExplanation(cutoff)
+        setFalloDeExplicacion({ mensaje: cutoff, reintentable: false })
         setShowExplanationModal(true)
         return
       }
@@ -900,6 +926,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         data = { explanation: texto, ...datosDeLaDevolucion(texto) }
       } else {
         data = await response.json()
+        if (!data.explanation?.trim()) throw new Error('Devolución vacía')
         setExplanationStreaming(null)
         setDetailedExplanation(data.explanation)
         setShowExplanationModal(true)
@@ -917,8 +944,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             subject: config.subjectName,
             topicId: currentQuestion.topic,
             topicName: currentQuestion.topicName,
-            misconceptionType: data.misconceptionType || 'Confusión conceptual',
+            misconceptionType: data.misconceptionType || VE.errorSinTipo,
             tip: data.tipText,
+            // EQC6.6: si ahora está otra persona, el servidor no lo anota (409) y acá no cambia nada.
+            duenio: config.duenio ?? viewerIdConocido() ?? undefined,
           }),
         }).catch((err) => console.warn('Could not auto-save tip:', err))
       }
@@ -926,12 +955,14 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       // Cortada a propósito (cambió la pregunta): no es un error ni hay nada que mostrar.
       if (lectura.signal.aborted) return
       setExplanationStreaming(null)
-      setDetailedExplanation('No se pudo cargar la explicación. Por favor intentá de nuevo.')
-      setShowExplanationModal(true)
+      // Lo que haya llegado a medias no queda como explicación: el próximo pedido la trae entera.
+      setDetailedExplanation(null)
+      setFalloDeExplicacion({ mensaje: VE.noSeCargo, reintentable: true })
+      if (!cerroLaExplicacion.current) setShowExplanationModal(true)
     } finally {
       if (!lectura.signal.aborted) setIsLoadingExplanation(false)
     }
-  }, [currentQuestion, currentAnswer, config, detailedExplanation, isPreviewMode, alFinal])
+  }, [currentQuestion, currentAnswer, config, detailedExplanation, isLoadingExplanation, isPreviewMode, alFinal])
 
   const handleExit = useCallback(() => {
     if (isPreviewMode) {
@@ -946,6 +977,18 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     salidaAbiertaConFoco.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body && document.activeElement !== preguntaRef.current
     setConfirmandoSalida(true)
   }, [isPreviewMode, requestOrRunAction, setActiveView])
+
+  // EQC5.1: «atrás» pregunta lo mismo que la X. Mientras se guarda (`al_final`) no hay dónde preguntarlo: no hace nada.
+  useAtras(handleExit, !(alFinal && answerState.submitted))
+
+  // EQC1.4: el diálogo de salida dice lo que de verdad pasa con lo respondido.
+  const quedaGuardado = useQuedaGuardado(confirmandoSalida)
+  // Con la corrección en camino, la respuesta todavía no está en `answers`, y en una tarea el servidor ya la está fijando.
+  const detalleDeLaSalida = isGradingShortAnswer
+    ? [ATAJOS.salir.corrigiendo, ...(enServidor && !alFinal ? [ATAJOS.salir.valeLaPrimera] : [])].join(' ')
+    : currentQuiz.answers.length === 0
+      ? ATAJOS.salir.sinRespuestas
+      : [quedaGuardado ? ATAJOS.salir.quedaGuardado : ATAJOS.salir.detalle, ...(valeLaPrimeraRespuesta(config, currentQuiz.answers) ? [ATAJOS.salir.valeLaPrimera] : [])].join(' ')
 
   // L2: atajos de teclado, sólo en escritorio (puntero fino, 768 px o más).
   const esEscritorio = useEsEscritorio()
@@ -1048,7 +1091,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         <div className="px-4 pb-3">
           <span title={currentQuestion.topicName} className="nota font-semibold text-texto-suave tracking-wider">
             {isPreviewMode
-              ? `Previsualizacion - ${temaCortoParaAlumno(currentQuestion.topicName)}`
+              ? BC.previsualizacion(temaCortoParaAlumno(currentQuestion.topicName))
               : alFinal
                 ? `${config?.limiteMinutos ? SIMULACRO.etiqueta : DIAGNOSTICO.alumno.etiqueta} - ${temaCortoParaAlumno(currentQuestion.topicName)}`
                 : temaCortoParaAlumno(currentQuestion.topicName)}
@@ -1057,12 +1100,11 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       </header>
 
       {/* Question Content */}
-      {/* QuizOverlay se monta como hermano del caparazón (que queda inert): este <main> es el landmark del cuestionario. El padding inferior reserva (mínimo 11rem) la barra de acción (su alto medido) más el botón
-          de reporte que ahora se apoya encima (h-12 + separación), más el
-          safe-area: si no, la última opción de la pregunta termina abajo de
-          uno de los dos cuando el contenido llega al final del scroll. */}
+      {/* QuizOverlay se monta como hermano del caparazón (que queda inert): este <main> es el landmark del cuestionario. El padding inferior reserva la barra de acción (su alto medido, o
+          7rem mientras no se midió) con 1rem de aire y el safe-area: si no, la última opción de la pregunta termina abajo de la barra
+          cuando el contenido llega al final del scroll. */}
       {/* LS72: `focus:outline-none` es seguro porque el foco es programático (al seguir respondiendo) y el contenedor no es interactivo: nadie "está" en él con el teclado. */}
-      <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
+      <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 pb-[max(7rem,calc(var(--alto-barra-de-accion,0px)_+_1rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
         {/* COM9b: con ancho máximo y centrado: a 1280 px el contenido medía la ventana entera. */}
         <div className="mx-auto w-full max-w-2xl space-y-5">
           {/* DD1: el h1 del cuestionario, solo para lector de pantalla (la capa fija deja inert la página con el h1 de la materia). Es el primer hijo y sale del flujo: no cambia nada de lo que se ve. */}
@@ -1134,6 +1176,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               nivel={config?.nivel}
               grado={config?.grado}
               materia={config?.subjectName}
+              alSerOtraPersona={alSerOtraPersona}
             />
           )}
 
@@ -1201,32 +1244,32 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           )}
 
           {answerState.submitted && answerState.isCorrect === null && currentQuestion.type !== 'essay' && (
-            <Card data-retroalimentacion="" className="p-4 sm:p-5 border-2 border-flojo/40 bg-flojo-fondo/60 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card data-retroalimentacion="" className="p-4 sm:p-5 border-2 border-borde-fuerte bg-superficie-suave space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
-                <div className="w-10 h-10 rounded-lg bg-flojo flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-accion flex items-center justify-center shrink-0">
                   <AlertCircle className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
                 </div>
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
-                  <h3 className="font-bold text-flojo text-lg">{ME.sinCalificar}</h3>
+                  <h3 className="font-bold text-texto text-lg">{ME.sinCalificar}</h3>
 
                   <p className="cuerpo-s text-texto leading-relaxed">
                     {shortAnswerFeedback ?? ERRORES.corregir}{' '}
                     <strong>{ME.noCuentaComoError}</strong>
                   </p>
 
-                  {/* La respuesta esperada igual se muestra: que la corrección
-                      haya fallado no es razón para que el alumno se quede sin
-                      saber cuál era. */}
+                  {/* La explicación de la pregunta, si vino con ella. En una tarea la pregunta
+                      llega sin la clave (AL0) y acá no hay nada que mostrar: se reintenta. */}
                   <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
                     <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
 
                   <Button
+                    ref={botonDeReintento}
                     type="button"
                     variant="outline"
                     onClick={retryShortAnswerGrading}
                     disabled={isGradingShortAnswer}
-                    className="min-h-11 h-auto whitespace-normal rounded-lg border-flojo/50 text-flojo hover:bg-flojo-fondo font-bold gap-2"
+                    className="min-h-11 h-auto whitespace-normal rounded-lg border-accion text-accion hover:bg-accion-tenue hover:text-accion dark:border-accion dark:bg-transparent dark:hover:bg-accion-tenue font-bold gap-2"
                   >
                     {isGradingShortAnswer
                       ? <Cargando className="w-4 h-4" />
@@ -1254,7 +1297,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
                   <h3 className="font-bold text-flojo text-lg">{ME.respuestaIncorrecta}</h3>
 
-                  {currentAnswer && <AnswerRecap answer={currentAnswer} />}
+                  {/* EQC7.3: en una numérica la respuesta correcta ya está bajo el campo, con su margen y su motivo. */}
+                  {currentAnswer && currentQuestion.type !== 'numeric' && currentQuestion.type !== 'calculated' && <AnswerRecap answer={currentAnswer} />}
 
                   {currentQuestion.type === 'short_answer' && shortAnswerFeedback && (
                     <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
@@ -1327,7 +1371,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   {isGradingShortAnswer ? (
                     <span className="flex items-center gap-2"><Cargando className="w-4 h-4" /> {ESPERANDO.corrigiendo}</span>
                   ) : (
-                    'Verificar'
+                    BC.verificar
                   )}
                 </Button>
               )}
@@ -1336,8 +1380,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 <Button
                   variant="outline"
                   onClick={handleExplainError}
-                  disabled={isLoadingExplanation}
-                  className="w-full min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-sm gap-1.5 hover:bg-accion-tenue transition-all"
+                  // EQC1.4: `aria-disabled` y no `disabled`: deshabilitado perdía el foco antes de abrirse la ventana, y al cerrarla quedaba en <body>.
+                  aria-disabled={isLoadingExplanation || undefined}
+                  className="w-full min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-sm gap-1.5 hover:bg-accion-tenue transition-all aria-disabled:opacity-50"
                 >
                   {isLoadingExplanation ? (
                     <>
@@ -1392,6 +1437,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   variant="outline"
                   onClick={() => {
                     setModalInitialMode('revancha')
+                    setFalloDeExplicacion(null)
+                    cerroLaExplicacion.current = false
                     setShowExplanationModal(true)
                   }}
                   className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-flojo/40 bg-flojo/10 text-texto font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
@@ -1405,8 +1452,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 <Button
                   variant="outline"
                   onClick={handleExplainError}
-                  disabled={isLoadingExplanation}
-                  className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-xs sm:text-sm gap-1.5 hover:bg-accion-tenue transition-all"
+                  // EQC1.4: `aria-disabled` y no `disabled`: deshabilitado perdía el foco antes de abrirse la ventana, y al cerrarla quedaba en <body>.
+                  aria-disabled={isLoadingExplanation || undefined}
+                  className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-xs sm:text-sm gap-1.5 hover:bg-accion-tenue transition-all aria-disabled:opacity-50"
                 >
                   {isLoadingExplanation ? (
                     <>
@@ -1452,7 +1500,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               ) : alFinal ? (
                 isLastQuestion ? DIAGNOSTICO.alumno.terminar : DIAGNOSTICO.alumno.siguiente
               ) : (
-                'Verificar'
+                BC.verificar
               )}
             </Button>
           ) : (
@@ -1471,7 +1519,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   : ' bg-[var(--algebra)] hover:bg-[var(--algebra)]'
               )}
             >
-              <span className="break-words">{isLastQuestion ? 'Ver resultados' : 'Siguiente'}</span>
+              <span className="break-words">{isLastQuestion ? BC.verResultados : ME.siguiente}</span>
               <ChevronRight className="w-4 h-4 shrink-0" />
             </Button>
           )}
@@ -1507,9 +1555,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           }}
         >
           <DialogTitle className="text-texto">{ATAJOS.salir.titulo}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{ATAJOS.salir.detalle}</DialogDescription>
+          <DialogDescription className="text-texto-suave">{detalleDeLaSalida}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            {/* LS46: «Seguir respondiendo» es el principal; «Salir», que pierde lo respondido, es el secundario. */}
+            {/* LS46: «Seguir respondiendo» es el principal; «Salir», el secundario (qué pasa con lo respondido lo dice el detalle). */}
             <Boton
               variante="secundario"
               data-salir
@@ -1561,11 +1609,19 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       {showExplanationModal && currentAnswer && (
         <ExplanationModal
           open={showExplanationModal}
-          onClose={() => setShowExplanationModal(false)}
+          onClose={() => {
+            cerroLaExplicacion.current = true
+            setShowExplanationModal(false)
+            setFalloDeExplicacion(null)
+            // Cerrada mientras se reintenta: se corta el pedido, para que al llegar no la vuelva a abrir.
+            if (isLoadingExplanation && !detailedExplanation) cortarLecturaDeExplicacion()
+          }}
           question={currentQuestion.question}
           userAnswer={answerRecapLine(currentAnswer, 'selected')}
           correctAnswer={answerRecapLine(currentAnswer, 'correct')}
           explanation={detailedExplanation || currentQuestion.explanation}
+          cargando={isLoadingExplanation && !detailedExplanation ? true : undefined}
+          falla={falloDeExplicacion ? { mensaje: falloDeExplicacion.mensaje, ...(falloDeExplicacion.reintentable ? { alReintentar: () => void handleExplainError() } : {}) } : null}
           streaming={explanationStreaming}
           topic={currentQuestion.topic}
           topicName={currentQuestion.topicName}
@@ -1583,10 +1639,15 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 /** J5: antes de la primera pregunta de un diagnóstico. */
 function AvisoDeDiagnostico({
   onEmpezar,
+  onSalir,
+  textoSalir,
   titulo = DIAGNOSTICO.alumno.titulo,
   aviso = DIAGNOSTICO.alumno.aviso,
 }: {
   onEmpezar: () => void
+  /** Sin esto no hay botón de salir (el simulacro). */
+  onSalir?: () => void
+  textoSalir: string
   titulo?: string
   aviso?: string
 }) {
@@ -1597,6 +1658,12 @@ function AvisoDeDiagnostico({
       <Button onClick={onEmpezar} className="min-h-14 h-auto whitespace-normal rounded-lg text-base font-bold">
         {DIAGNOSTICO.alumno.empezar}
       </Button>
+      {onSalir && (
+        <Boton variante="secundario" onClick={onSalir} className="min-h-12 h-auto whitespace-normal">
+          {textoSalir}
+        </Boton>
+      )}
+      <ReportarDesdeElCuestionario className="fixed right-3 top-3 z-30" />
     </div>
   )
 }

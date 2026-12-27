@@ -14,7 +14,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { hrefDeArmarParaAlumno } from '@/lib/tarea-para-alumno'
+import { hrefDeArmarParaAlumno, materiaParaArmarle } from '@/lib/tarea-para-alumno'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { TareasQueEsperan } from '@/components/docente/tareas-que-esperan'
@@ -42,7 +42,6 @@ import {
   haceCuanto,
   resumirTemas,
   temasFlojosDe,
-  temasParaArmarle,
   type EstadoTema,
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
@@ -88,6 +87,8 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
   // BS0b1: el link personal que la docente acaba de copiar; el mensaje de «Recordarle» lo usa en vez del link del grupo.
   const [linkPersonalCopiado, setLinkPersonalCopiado] = useState<string | null>(null)
+  // EQC8.5: con los links apagados, el recordado ya no sirve: «Recordarle» vuelve al del grupo hasta que se copie otro.
+  const olvidarLinkPersonal = () => setLinkPersonalCopiado(null)
   // J2: la ficha por secciones. null mientras se lee; si la 027 no corrió
   // (`disponible: false`) o la lectura falla, queda el campo único de siempre.
   const [pedagogica, setPedagogica] = useState<FichaLeida | null>(inicial?.pedagogica ?? null)
@@ -97,6 +98,8 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(
     inicial ? { hayLa051: inicial.hayLa051, grupos: inicial.grupos as PreparacionDeGrupo[] } : null,
   )
+  // EQC8.1: la fecha de examen se borró en «Qué prepara»; el formulario de la ficha no la vuelve a mandar.
+  const [fechaBorrada, setFechaBorrada] = useState(false)
   const router = useRouter()
 
   const leer = useCallback(async () => {
@@ -193,7 +196,9 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   }
   if (!ficha || !ahora) return null
 
-  const materiaId = ficha.materias[0]?.id ?? null
+  // EQC9.1 · De dos materias, la que peor lleva y con sus temas (lib/tarea-para-alumno).
+  const paraArmar = materiaParaArmarle(ficha.materias.map((m) => m.id), ficha.temas)
+  const materiaId = paraArmar.materiaId
   // AE3: una materia sin unidades todavía no tiene programa (sólo se sabe con la ficha pedagógica leída).
   const sinPrograma = avisoDeProgramaPendiente(
     ficha.materias.map((materia) => ({
@@ -257,7 +262,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
           ))}
           {/* EQB23.1 · Sin ninguna entrega, que ya tiene tareas esperando. */}
           {ficha.grupoParaMarcar && !ficha.intentos.some((i) => i.deTarea) && (
-            <TareasQueEsperan classroomId={ficha.grupoParaMarcar} userId={ficha.userId} />
+            <TareasQueEsperan classroomId={ficha.grupos ?? ficha.grupoParaMarcar} userId={ficha.userId} />
           )}
           {/* AO7: las acciones, justo bajo el nombre: a 390 px no quedan a un kilómetro de scroll. */}
           <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={T.acciones} data-acciones-de-la-ficha>
@@ -267,13 +272,14 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
               nombre={ficha.nombre}
               inicial={inicial?.mandar}
               tareasHechas={ficha.intentos.filter((i) => i.deTarea && !i.diagnostico && i.tareaId !== null).map((i) => i.tareaId as number)}
-              armarHref={hrefDeArmarParaAlumno({ materiaId, alumnoId: ficha.userId, temas: temasParaArmarle(ficha.temas) })}
+              armarHref={hrefDeArmarParaAlumno({ materiaId, alumnoId: ficha.userId, temas: paraArmar.temas })}
               linkPersonal={inicial?.linkPersonal ?? null}
               alCrearLink={setLinkPersonalCopiado}
+              alApagarLink={olvidarLinkPersonal}
             />
             {/* BS0b1: el link que reconoce a este alumno aunque abra desde otro navegador; solo para un invitado, con la 075. */}
             {inicial?.linkPersonal && (
-              <CopiarLinkPersonal classroomId={inicial.linkPersonal.classroomId} userId={ficha.userId} nombre={ficha.nombre} alCrear={setLinkPersonalCopiado} />
+              <CopiarLinkPersonal classroomId={inicial.linkPersonal.classroomId} userId={ficha.userId} nombre={ficha.nombre} alCrear={setLinkPersonalCopiado} alApagar={olvidarLinkPersonal} />
             )}
             {/* LS6: con una tarea sin hacer, «Recordarle» abre WhatsApp con el mensaje armado. */}
             {ficha.tareaPendiente && (
@@ -287,6 +293,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
                     tarea: ficha.tareaPendiente.tarea,
                     hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
                     link: linkPersonalCopiado ?? `${origen}/aula/${ficha.tareaPendiente.codigo}`,
+                    otras: ficha.tareaPendiente.otras?.map((t) => ({ tarea: t.tarea, hasta: t.hasta ? new Date(t.hasta) : null })),
                     sugerirCuenta: ficha.sinCuenta,
                   })}
                 />
@@ -341,7 +348,17 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
                   enfocarAlAbrir={i === 0}
                   titulo={preparacion.grupos.length > 1 ? grupo.materia : undefined}
                   inicial={grupo.preparacion}
-                  fechaDeRespaldo={pedagogica?.disponible ? pedagogica.ficha.fechaExamen : null}
+                  fechaDeRespaldo={
+                    // EQC8.1: la fecha de la ficha es de la materia de la ficha (sin materia, con un solo grupo o si no es de ninguno, de cualquiera).
+                    fechaBorrada ||
+                    !pedagogica?.disponible ||
+                    (preparacion.grupos.length > 1 &&
+                      preparacion.grupos.some((g) => g.materiaId === pedagogica.ficha.materiaId) &&
+                      pedagogica.ficha.materiaId !== grupo.materiaId)
+                      ? null
+                      : pedagogica.ficha.fechaExamen
+                  }
+                  alBorrarFecha={() => setFechaBorrada(true)}
                 />
               )
               // AO7: sin nada cargado el bloque va plegado (no le gana lugar a lo que ya hay).
@@ -408,7 +425,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
         {ficha.errores.length === 0 ? (
           <p className="cuerpo-s mt-4 text-texto-suave">{T.errores.vacio}</p>
         ) : (
-          <ErroresDelAlumno errores={ficha.errores} userId={ficha.userId} grupoId={ficha.grupoParaMarcar ?? null} ahora={ahora} />
+          <ErroresDelAlumno errores={ficha.errores} userId={ficha.userId} ahora={ahora} />
         )}
       </section>
 
@@ -444,7 +461,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             sinFechaDeExamen={Boolean(preparacion?.hayLa051)}
             url={`/api/teacher/fichas?alumno=${encodeURIComponent(ficha.userId)}`}
             nombreInicial={pedagogica.nombre}
-            inicial={pedagogica.ficha}
+            inicial={fechaBorrada ? { ...pedagogica.ficha, fechaExamen: null } : pedagogica.ficha}
             materias={pedagogica.materias}
             alGuardar={(nombre) => setFicha((actual) => (actual ? { ...actual, nombre } : actual))}
           />
@@ -681,6 +698,9 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
   // BM2e · Con menos respuestas que el mínimo para opinar, sólo «Sin datos»: un «0 %» al lado se contradice.
   const empiezaFlojo = tema.estado === 'sin_datos' && esEmpiezaFlojo(tema.correctas, tema.calificadas)
   const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO && !empiezaFlojo
+  const fuentes = (['diagnostico', 'tareas', 'practica'] as const)
+    .map((id) => ({ nombre: T.temas.fuente[id], correctas: tema.fuentes?.[id].correctas ?? 0, calificadas: tema.fuentes?.[id].calificadas ?? 0 }))
+    .filter((f) => f.calificadas > 0)
   return (
     <li>
       {/* En celular el resultado baja a su propio renglón; desde `sm` va
@@ -706,6 +726,12 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
           </span>
         )}
       </div>
+      {fuentes.length > 0 && (
+        <p className="nota mt-1 tabular-nums text-texto-suave" data-de-donde-sale>
+          <span aria-hidden="true">{fuentes.map((f) => T.temas.deUnTotal(f.nombre, f.correctas, f.calificadas)).join(' · ')}</span>
+          <span className="sr-only">{T.temas.deDondeSale(fuentes)}</span>
+        </p>
+      )}
       {!soloSinDatos && (
         <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
           <motion.div

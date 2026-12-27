@@ -535,3 +535,15 @@ describe('resumirTemas · LS170, el mismo tema escrito dos veces', () => {
     expect(r.total).toBe(2)
   })
 })
+
+describe('EQC9.1 · la sugerencia de un alumno en dos materias', () => {
+  it('no elige materia por él: el tema puede ser de cualquiera', () => {
+    const lista = armarFilas(
+      [miembro(), miembro({ grupoId: 99, materiaId: 99, materia: 'Física' })],
+      [],
+      [actividad({ ultimaVez: hace(6) })],
+      new Map([['u1', [tema('Cinemática', 2, 10)]]]),
+    )
+    expect(elegirSugerencia(lista, AHORA)).toMatchObject({ tema: 'Cinemática', materiaId: null })
+  })
+})

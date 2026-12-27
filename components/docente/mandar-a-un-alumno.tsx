@@ -60,6 +60,7 @@ export function MandarAUnAlumno({
   inicial,
   linkPersonal = null,
   alCrearLink,
+  alApagarLink,
 }: {
   destino: DestinoDeLaTarea
   nombre: string
@@ -71,6 +72,7 @@ export function MandarAUnAlumno({
   /** BS0b1 · Con la 075 y un alumno invitado: al mandar la tarea se ofrece «Copiar link para {nombre}». */
   linkPersonal?: { classroomId: number } | null
   alCrearLink?: (link: string) => void
+  alApagarLink?: () => void
 }) {
   const contenido = useRef<HTMLDivElement>(null)
   const [abierto, setAbierto] = useState(false)
@@ -79,9 +81,14 @@ export function MandarAUnAlumno({
   const [permitido, setPermitido] = useState(inicial ? inicial.permitido : true)
   const [grupos, setGrupos] = useState<GrupoDelAlumno[]>(inicial?.grupos ?? [])
   const [tareas, setTareas] = useState<TareaGuardada[]>(inicial?.tareas ?? [])
-  const [grupoId, setGrupoId] = useState<number | null>(inicial?.grupos[0]?.classroomId ?? null)
+  // EQC9.1 · Lo elegido a mano; sin eso, el grupo de la materia que pidió la ficha (`armarHref`) y, sin eso, el primero.
+  const [elegidoId, setGrupoId] = useState<number | null>(null)
+  const materiaPedida = Number(new URLSearchParams(armarHref?.split('?')[1] ?? '').get('materia')) || null
+  // EQC9.4: si cambió el alumno sin remontar, lo elegido vale solo si está entre sus grupos.
+  const elegidoSuyo = grupos.some((g) => g.classroomId === elegidoId) ? elegidoId : null
+  const grupoId = elegidoSuyo ?? (grupos.find((g) => g.materiaId === materiaPedida) ?? grupos[0])?.classroomId ?? null
   const delServidor = useRef(Boolean(inicial))
-  const [tareaId, setTareaId] = useState<number | null>(null)
+  const [tareaMarcada, setTareaId] = useState<number | null>(null)
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<{ texto: string; codigo: string | null } | null>(null)
   const [hecho, setHecho] = useState(false)
@@ -103,7 +110,6 @@ export function MandarAUnAlumno({
         setDisponible(Boolean(datos?.disponible))
         setPermitido(datos?.permitido !== false)
         setGrupos(datos?.grupos ?? [])
-        setGrupoId((datos?.grupos ?? [])[0]?.classroomId ?? null)
       })
       .catch(() => {
         if (vigente) setDisponible(false)
@@ -177,6 +183,8 @@ export function MandarAUnAlumno({
 
   const grupo = useMemo(() => grupos.find((g) => g.classroomId === grupoId) ?? null, [grupos, grupoId])
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
+  // EQC9.4: por lo mismo, la tarea marcada vale solo si está en la lista de ese grupo.
+  const tareaId = mandables.some((t) => t.id === tareaMarcada) ? tareaMarcada : null
   const hechas = useMemo(() => new Set(tareasHechas.map(Number)), [tareasHechas])
   /** Por qué no se puede elegir (el texto de la opción), o null si todavía no la tiene. */
   const avisoDeQueLaTiene = (id: number) => {
@@ -282,7 +290,7 @@ export function MandarAUnAlumno({
                 </DialogDescription>
               </div>
               {linkPersonal && 'userId' in destino && (
-                <CopiarLinkPersonal classroomId={linkPersonal.classroomId} userId={destino.userId} nombre={nombre} alCrear={alCrearLink} />
+                <CopiarLinkPersonal classroomId={linkPersonal.classroomId} userId={destino.userId} nombre={nombre} alCrear={alCrearLink} alApagar={alApagarLink} />
               )}
               <Boton variante="secundario" onClick={() => setAbierto(false)}>
                 {T.ficha.cerrar}
@@ -409,12 +417,16 @@ export function MandarAUnAlumno({
   )
 }
 
-/** CE2 · El destino de «Armarle una tarea nueva» con la materia del grupo, sin perder el alumno ni los temas que pidió la ficha. */
+/**
+ * CE2 · El destino de «Armarle una tarea nueva» con la materia del grupo, sin perder el alumno ni los temas que pidió la ficha.
+ * EQC9.5 · Con otra materia que la pedida, los temas no van: son de la otra.
+ */
 export function conMateriaDelGrupo(armarHref: string | undefined, materiaId: number): string {
   const base = `/teacher?seccion=tareas&armar=1&materia=${materiaId}`
   if (!armarHref) return base
   const consulta = new URLSearchParams(armarHref.split('?')[1] ?? '')
   if (!consulta.get('alumno')) return base
+  if (consulta.has('materia') && consulta.get('materia') !== String(materiaId)) consulta.delete('temas')
   consulta.set('materia', String(materiaId))
   return `/teacher?${consulta.toString()}`
 }

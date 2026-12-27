@@ -1,5 +1,7 @@
 'use client'
 
+import { viewerIdConocido } from '@/lib/viewer-cliente'
+import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Lightbulb } from 'lucide-react'
@@ -32,6 +34,7 @@ export function QuizPista({
   nivel,
   grado,
   materia,
+  alSerOtraPersona,
 }: {
   question: Question
   contexto: ContextoDePista | null | undefined
@@ -39,6 +42,8 @@ export function QuizPista({
   nivel?: string
   grado?: string
   materia?: string
+  /** EQC7.3 · El servidor dijo que en este aparato ahora está otra persona. */
+  alSerOtraPersona?: () => void
 }) {
   const { status } = useSession()
   const sinMovimiento = useReducedMotion()
@@ -81,15 +86,19 @@ export function QuizPista({
             nivel,
             grado,
             materia,
+            // EQC6.1 · De quién es la pantalla (solo cuenta en una tarea).
+            duenio: contexto?.duenio ?? viewerIdConocido() ?? undefined,
           }),
         })
-        const body = (await res.json().catch(() => ({}))) as { pista?: string; general?: boolean; error?: string; motivo?: string }
+        const body = (await res.json().catch(() => ({}))) as { pista?: string; general?: boolean; error?: string; motivo?: string; codigo?: string }
         // BA3: la IA no responde (los dos proveedores): la pista simplemente no aparece, sin error ni botón.
         if (body.motivo === 'ia_no_disponible') return poner({ tipo: 'oculta' })
         if (res.ok && body.pista) return poner({ tipo: 'lista', pista: body.pista, general: body.general === true })
         // Sin botón sólo cuando insistir no sirve (401, 403, 409, 422, 429); lo demás se puede reintentar (el servidor devuelve el cupo).
         if (res.status === 429) return poner({ tipo: 'aviso', texto: body.error || PISTA.tope, reintentable: false })
         if (res.status === 422) return poner({ tipo: 'aviso', texto: PISTA.sinPista, reintentable: false })
+        if (res.status === 409 && body.codigo === CODIGO_DE_OTRA_CUENTA && alSerOtraPersona) return alSerOtraPersona()
+        if (res.status === 409 && body.codigo === CODIGO_DE_OTRA_CUENTA) return poner({ tipo: 'aviso', texto: body.error || PISTA.error, reintentable: false })
         if (res.status === 409) return poner({ tipo: 'aviso', texto: PISTA.yaPedida, reintentable: false })
         // 401 y 403: «no te toca», insistir no cambia nada.
         if (res.status === 401) return poner({ tipo: 'aviso', texto: PISTA.sinSesion, reintentable: false })

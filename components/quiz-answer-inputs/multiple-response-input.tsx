@@ -18,12 +18,15 @@ export function MultipleResponseInput({
   submitted,
   disabled = false,
   onChange,
+  sinCorregir = false,
 }: {
   question: MultipleResponseQuestion
   selected: number[]
   submitted: boolean
   disabled?: boolean
   onChange: (value: number[]) => void
+  /** EQC7.1: enviada y sin corregir: se ve elegida y nada más. */
+  sinCorregir?: boolean
 }) {
   const correctas = new Set(question.correctAnswers)
   const elegidas = new Set(selected)
@@ -42,9 +45,10 @@ export function MultipleResponseInput({
         {question.options.map((opcion, i) => {
           const marcada = elegidas.has(i)
           const esCorrecta = correctas.has(i)
-          const bien = submitted && esCorrecta && marcada
-          const falto = submitted && esCorrecta && !marcada
-          const sobro = submitted && !esCorrecta && marcada
+          const corregida = submitted && !sinCorregir
+          const bien = corregida && esCorrecta && marcada
+          const falto = corregida && esCorrecta && !marcada
+          const sobro = corregida && !esCorrecta && marcada
           return (
             <button
               key={i}
@@ -61,7 +65,9 @@ export function MultipleResponseInput({
                 bien && 'border-4 border-logrado bg-logrado-fondo',
                 falto && 'border-4 border-dashed border-logrado',
                 sobro && 'border-4 border-flojo bg-flojo/10',
-                submitted && !esCorrecta && !marcada && 'border-borde opacity-40',
+                corregida && !esCorrecta && !marcada && 'border-borde opacity-40',
+                sinCorregir && marcada && 'border-4 border-accion bg-accion-tenue',
+                sinCorregir && !marcada && 'border-borde opacity-40',
               )}
             >
               <span className="flex items-start gap-3">
@@ -78,6 +84,7 @@ export function MultipleResponseInput({
                 </span>
                 <span className="min-w-0 max-w-full flex-1 break-words pt-0.5 cuerpo-l font-semibold">
                   <LaTeXRenderer content={opcion} className="text-texto" />
+                  {sinCorregir && marcada && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.sinCorregir}</span>}
                   {bien && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.correcta}</span>}
                   {sobro && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.sobraba}</span>}
                   {falto && <span className="nota mt-1 block text-logrado">{T.variasCorrectas.falto}</span>}

@@ -32,3 +32,16 @@ describe('LS122 · FichaPedagogica: el estado del guardado se anuncia en una reg
     expect(region.textContent).toBe(T.sinNombre)
   })
 })
+
+describe('EQC8.1 · con la fecha en «Qué prepara», la ficha no resucita una fecha borrada', () => {
+  it('manda la fecha que le pasan ahora, no la que tenía al abrirse', async () => {
+    const fetch = vi.fn(async () => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetch)
+    const props = { url: '/x', nombreInicial: 'Ana', materias: [], sinFechaDeExamen: true }
+    const { rerender } = render(<FichaPedagogica {...props} inicial={{ ...FICHA_VACIA, fechaExamen: '2999-01-10' }} />)
+    rerender(<FichaPedagogica {...props} inicial={{ ...FICHA_VACIA, fechaExamen: null }} />)
+    fireEvent.click(screen.getByRole('button', { name: T.guardar }))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).fechaExamen).toBeNull()
+  })
+})

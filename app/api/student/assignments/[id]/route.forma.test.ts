@@ -66,11 +66,12 @@ describe('GET /api/student/assignments/[id] · forma de la respuesta', () => {
     expect(res.status).toBe(200)
     const { assignment } = await res.json()
     expect(Object.keys(assignment).sort()).toEqual(
-      ['attemptsUsed', 'classroomId', 'dueAt', 'id', 'maxAttempts', 'mode', 'opensAt', 'pistasEnTareas', 'questionCount', 'questions', 'quizId', 'selectedTopics', 'state', 'subjectName', 'teacherProgramId', 'tipo', 'title'].sort(),
+      ['attemptsUsed', 'classroomId', 'dueAt', 'duenio', 'id', 'maxAttempts', 'mode', 'opensAt', 'pistasEnTareas', 'questionCount', 'questions', 'quizId', 'selectedTopics', 'state', 'subjectName', 'teacherProgramId', 'tipo', 'title'].sort(),
     )
     expect(assignment).toMatchObject({
       id: 9,
       quizId: 5,
+      duenio: 'alu',
       tipo: 'tarea',
       pistasEnTareas: true,
       classroomId: 1,

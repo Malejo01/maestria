@@ -60,9 +60,9 @@ describe('abrirTareaParaCorregir · rechazos', () => {
     expect((await abrirTareaParaCorregir('ana', 7)).ok).toBe(true)
   })
 
-  it('el grupo está cerrado: 403 «Aula cerrada»', async () => {
+  it('el grupo está cerrado: 403 «Cerrado por tu docente»', async () => {
     datos.grupo = 'closed'
-    expect(await abrirTareaParaCorregir('ana', 7)).toEqual({ ok: false, status: 403, error: 'Aula cerrada' })
+    expect(await abrirTareaParaCorregir('ana', 7)).toEqual({ ok: false, status: 403, error: 'Cerrado por tu docente' })
   })
 
   it('todavía no abre: 403', async () => {

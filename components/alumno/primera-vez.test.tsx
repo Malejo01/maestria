@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PrimeraVez } from './primera-vez'
+import { useAppStore } from '@/lib/store'
+import { debeMostrarPrimeraVez } from '@/lib/primera-vez'
 import { PRIMERA_VEZ as T } from '@/lib/textos'
 
 beforeEach(() => window.localStorage.clear())
@@ -87,3 +89,40 @@ describe('BK7 · primera vez del alumno sin grupo', () => {
     expect(await screen.findByText(T.pasos[2].titulo)).toBeTruthy()
   })
 })
+
+describe('EQC2.2 · con un cuestionario abierto la guía no se muestra', () => {
+  const vista = (activeView: 'dashboard' | 'loading' | 'quiz' | 'results') => act(() => useAppStore.setState({ activeView }))
+  const turno = () => act(async () => void (await new Promise((r) => setTimeout(r, 10))))
+  afterEach(() => vista('dashboard'))
+
+  it.each(['loading', 'quiz', 'results'] as const)('no se abre (%s), no queda vista y aparece al volver', async (abierta) => {
+    vista(abierta)
+    render(<PrimeraVez usuarioId="u5" />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    vista('dashboard')
+    expect(screen.getByText(T.pasos[0].titulo)).toBeTruthy()
+  })
+
+  it('si ya estaba abierta se cierra, sin dejar la página sin toques ni robarle el foco a la capa', async () => {
+    render(
+      <>
+        <button type="button">en la capa</button>
+        <PrimeraVez usuarioId="u6" />
+      </>,
+    )
+    await turno()
+    const enLaCapa = screen.getByText('en la capa')
+    await act(async () => {
+      useAppStore.setState({ activeView: 'quiz' })
+    })
+    act(() => enLaCapa.focus())
+    await turno()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.body.style.pointerEvents).not.toBe('none')
+    expect(document.activeElement).toBe(enLaCapa)
+    expect(debeMostrarPrimeraVez(window.localStorage, 'u6')).toBe(true)
+    vista('dashboard')
+    expect(screen.getByText(T.pasos[0].titulo)).toBeTruthy()
+  })
+})
+

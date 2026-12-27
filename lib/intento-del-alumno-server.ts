@@ -21,6 +21,9 @@ export async function intentoDelAlumno(userId: string, attemptId: string | numbe
       att.passed,
       att.completed_at,
       att.assignment_id,
+      tq.title,
+      -- EQC1.9: igual que en /api/quiz/history; sin assignment_id y con attempt_number, la tarea se borró.
+      (att.assignment_id IS NULL AND att.attempt_number IS NOT NULL) AS tarea_quitada,
       (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico
     FROM quiz_attempts att
     LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id

@@ -29,6 +29,8 @@ interface MultipleChoiceInputProps {
   onEditOption?: (index: number, value: string) => void
   onEditCorrectAnswer?: (index: number) => void
   disabled?: boolean
+  /** EQC7.1: enviada y sin corregir: se ve elegida y nada más. */
+  sinCorregir?: boolean
 }
 
 export function MultipleChoiceInput({
@@ -42,6 +44,7 @@ export function MultipleChoiceInput({
   onEditOption,
   onEditCorrectAnswer,
   disabled = false,
+  sinCorregir = false,
 }: MultipleChoiceInputProps) {
   // L2: radiogroup con roving tabindex (patrón WAI-ARIA): un solo Tab entra al
   // grupo, ↑/↓ mueven el foco entre opciones y Espacio elige la enfocada.
@@ -62,8 +65,9 @@ export function MultipleChoiceInput({
       {question.options.map((option, index) => {
         const isSelected = selected === index
         const isCorrectAnswer = question.correctAnswer === index
-        const showCorrect = submitted && isCorrectAnswer
-        const showIncorrect = submitted && isSelected && !isCorrectAnswer
+        const showCorrect = submitted && !sinCorregir && isCorrectAnswer
+        const showIncorrect = submitted && !sinCorregir && isSelected && !isCorrectAnswer
+        const enviadaSinCorregir = sinCorregir && isSelected
         const optionValue = editing ? (editedOptions?.[index] ?? option) : option
         const isDraftCorrect = editing && (editedCorrectAnswer ?? question.correctAnswer) === index
         const letter = String.fromCharCode(65 + index)
@@ -80,7 +84,8 @@ export function MultipleChoiceInput({
           !editing && !disabled && !submitted && isSelected && 'border-accion bg-superficie-suave',
           !editing && showCorrect && 'border-logrado bg-logrado-fondo border-4',
           !editing && showIncorrect && 'border-flojo bg-flojo/10 border-4',
-          !editing && !disabled && submitted && !showCorrect && !showIncorrect && 'border-borde opacity-40'
+          !editing && !disabled && submitted && !showCorrect && !showIncorrect && !enviadaSinCorregir && 'border-borde opacity-40',
+          !editing && enviadaSinCorregir && 'border-accion bg-superficie-suave border-4'
         )
 
         const badgeClass = cn(
@@ -89,6 +94,7 @@ export function MultipleChoiceInput({
           !editing && !submitted && isSelected && 'bg-accion text-texto-sobre-accion border-accion',
           !editing && showCorrect && 'bg-logrado text-texto-sobre-accion border-logrado',
           !editing && showIncorrect && 'bg-flojo text-texto-sobre-accion border-flojo',
+          !editing && enviadaSinCorregir && 'bg-accion text-texto-sobre-accion border-accion',
           editing && (isDraftCorrect
             ? 'bg-logrado text-texto-sobre-accion border-logrado'
             : 'bg-superficie-base text-texto-suave border-transparent hover:border-logrado/50')
@@ -138,7 +144,7 @@ export function MultipleChoiceInput({
             role="radio"
             aria-checked={isSelected}
             // KaTeX deja partes ocultas al lector: con fórmula, el nombre sale del texto plano (axe button-name). Con la respuesta enviada, también el estado (antes lo decían los íconos).
-            aria-label={etiquetaDeOpcion(letter, optionValue, showCorrect ? ' (correcta)' : showIncorrect ? ' (tu respuesta, incorrecta)' : '')}
+            aria-label={etiquetaDeOpcion(letter, optionValue, showCorrect ? ' (correcta)' : showIncorrect ? ' (tu respuesta, incorrecta)' : enviadaSinCorregir ? ` ${ETIQUETAS_ACCESIBLES.correccion.sinCorregir}` : '')}
             tabIndex={index === activa ? 0 : -1}
             {...{ [ATRIBUTO_DE_OPCION]: index }}
             onFocus={() => setEnfocada(index)}

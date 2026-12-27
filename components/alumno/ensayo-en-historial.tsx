@@ -16,8 +16,8 @@ export function EnsayoEnHistorial({ numero, consigna, payload }: { numero: numbe
   const correccion = payload.estadoDeCorreccion === 'corregida' ? (payload.correccion as Correccion | undefined) : undefined
   return (
     <div className="space-y-2 rounded-lg border-2 border-borde bg-superficie-suave p-3" data-ensayo-historial={correccion ? 'corregido' : 'en-correccion'}>
-      <p className="cuerpo-s font-medium">
-        {numero}. <LaTeXRenderer content={consigna} />
+      <p className="cuerpo-s flex gap-1 font-medium">
+        <span className="shrink-0">{numero}.</span> <LaTeXRenderer content={consigna} className="min-w-0 break-words" />
       </p>
       <div className="space-y-1 nota">
         <p className="font-semibold text-texto">{ENSAYO.tuRespuesta}</p>

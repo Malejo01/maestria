@@ -3,7 +3,7 @@ import { esIdDeLaBase, idDeLaBaseDeRuta } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { borrarInvitacion } from '@/lib/alumnos-docente-server'
-import { leerPreparacionDe, validarPreparacionDelPedido } from '@/lib/fichas-server'
+import { borrarFechaDeLaFicha, leerPreparacionDe, validarPreparacionDelPedido } from '@/lib/fichas-server'
 import { guardarPreparacionDeInvitacion, tieneLa051 } from '@/lib/preparacion-server'
 import { FICHA_PREPARACION, ERRORES_API } from '@/lib/textos'
 
@@ -47,7 +47,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!invitacionId) return NextResponse.json({ error: ERRORES_API.noReconocemosLaInvitacion }, { status: 400 })
 
   try {
-    const cuerpo = (await req.json().catch(() => null)) as { preparacion?: unknown } | null
+    const cuerpo = (await req.json().catch(() => null)) as { preparacion?: unknown; borrarFecha?: unknown } | null
     const validada = validarPreparacionDelPedido(cuerpo?.preparacion)
     if (!validada.ok) {
       return NextResponse.json({ error: Object.values(validada.errores)[0], errores: validada.errores }, { status: 400 })
@@ -55,6 +55,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!(await tieneLa051())) return NextResponse.json({ error: FICHA_PREPARACION.sinActualizar }, { status: 409 })
     const guardada = await guardarPreparacionDeInvitacion(teacher.id, invitacionId, validada.preparacion)
     if (!guardada) return NextResponse.json({ error: ERRORES_API.invitacionNoExiste }, { status: 404 })
+    // EQC8.1: la fecha borrada se borra también de la ficha.
+    if (cuerpo?.borrarFecha === true && !validada.preparacion.fecha) await borrarFechaDeLaFicha(teacher.id, { invitacionId })
     return NextResponse.json({ preparacion: validada.preparacion })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/invitaciones/[id]', operation: 'PATCH' })

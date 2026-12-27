@@ -11,6 +11,7 @@ interface Tarea {
   diagnostico?: boolean
   empezadaPor?: string[]
   soloUserId?: string | null
+  materia?: number
   /** 052: usuarios de la lista; undefined = no es «para varios». */
   paraVarios?: string[]
 }
@@ -22,7 +23,7 @@ vi.mock('@/lib/db', () => ({
     const [docente, userId] = values as [string, string]
     return db.tareas
       .filter((t) => t.docente === docente && !t.diagnostico && !(t.empezadaPor ?? []).includes(userId))
-      .map((t) => ({ id: t.id, title: `Tarea ${t.id}`, due_at: null, join_code: 'ABC234', solo_user_id: t.soloUserId ?? null, solo_invitacion_id: null }))
+      .map((t) => ({ id: t.id, title: `Tarea ${t.id}`, due_at: null, join_code: 'ABC234', materia_id: t.materia ?? 9, solo_user_id: t.soloUserId ?? null, solo_invitacion_id: null }))
   },
 }))
 
@@ -86,5 +87,19 @@ describe('leerTareaPendiente', () => {
   it('elige la primera visible, saltando las de otros', async () => {
     db.tareas = [{ id: 2, ...base, paraVarios: ['beto'] }, { id: 1, ...base }]
     expect(await leerTareaPendiente('d1', 'ana')).toMatchObject({ tarea: 'Tarea 1' })
+  })
+})
+
+describe('EQC9.3 · pendientes en dos materias', () => {
+  it('trae la más reciente de cada otra materia; dos de la misma materia cuentan una', async () => {
+    db.tareas = [{ id: 3, ...base, materia: 9 }, { id: 2, ...base, materia: 9 }, { id: 1, ...base, materia: 10 }]
+    const r = await leerTareaPendiente('d1', 'ana')
+    expect(r).toMatchObject({ tarea: 'Tarea 3', otras: [{ tarea: 'Tarea 1', hasta: null }] })
+    expect(r?.otras).toHaveLength(1)
+  })
+
+  it('con una sola materia, como antes', async () => {
+    db.tareas = [{ id: 2, ...base, materia: 9 }, { id: 1, ...base, materia: 9 }]
+    expect((await leerTareaPendiente('d1', 'ana'))?.otras).toBeUndefined()
   })
 })

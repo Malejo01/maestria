@@ -51,7 +51,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
     const quitada = filas[0]
     return {
       classrooms: [],
-      viewer: { isGuest: viewer.isGuest, displayName: viewer.displayName },
+      viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName },
       ...(quitada ? { sacada: { modalidad: modalidadDe(quitada.teacher_modalidad) } } : {}),
     }
   }
@@ -155,5 +155,5 @@ export async function aulasDelAlumno(viewer: Viewer) {
   })
 
 
-  return { classrooms, viewer: { isGuest: viewer.isGuest, displayName: viewer.displayName } }
+  return { classrooms, viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName } }
 }

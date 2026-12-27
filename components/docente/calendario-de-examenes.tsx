@@ -49,7 +49,10 @@ export function TarjetaDeExamen({ evento, curso }: { evento: EventoDeExamen; cur
         {curso ? T.alumnos(evento.alumnos.length) : evento.materia || T.sinMateria}
         {curso && evento.alumnos.length <= 4 ? ` · ${evento.alumnos.join(', ')}` : ''}
       </p>
-      <p className="cuerpo-s text-texto">{flojos.visibles.length > 0 ? T.flojea(flojos.visibles.join(', '), flojos.resto) : T.sinFlojos}</p>
+      {/* EQC8.5: sin materia conocida no se sabe qué flojea: no se dice nada. */}
+      {evento.materiaId > 0 && (
+        <p className="cuerpo-s text-texto">{flojos.visibles.length > 0 ? T.flojea(flojos.visibles.join(', '), flojos.resto) : T.sinFlojos}</p>
+      )}
       <div>
         <Boton variante="secundario" asChild>
           <Link href={linkDeTarea(evento.materiaId, evento.flojos)}>{evento.flojos.length > 0 ? T.mandar : T.armarDeLaMateria}</Link>

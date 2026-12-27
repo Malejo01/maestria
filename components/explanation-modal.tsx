@@ -1,5 +1,6 @@
 'use client'
 
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 
 
@@ -20,7 +21,7 @@ import { Sparkles, XCircle, CheckCircle2, Zap, Award } from 'lucide-react'
 import type { MultipleChoiceQuestion } from '@/lib/types'
 import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
-import { ESPERANDO, EXPLICACION_Y_REVANCHA as ER, TEXTOS_SUELTOS } from '@/lib/textos'
+import { ESPERANDO, EXPLICACION_Y_REVANCHA as ER, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
 
 interface ExplanationModalProps {
   open: boolean
@@ -31,6 +32,8 @@ interface ExplanationModalProps {
   explanation: string
   /** LS396 · Estado explícito de carga: `true` mientras la explicación se arma, aunque ya haya un texto de reemplazo. Sin esta prop, carga quien no tiene explicación. */
   cargando?: boolean
+  /** EQC1.4 · La explicación no llegó: se muestra el motivo en su lugar (nunca otro texto como si fuera ella). Sin `alReintentar`, sin botón. */
+  falla?: { mensaje: string; alReintentar?: () => void } | null
   topic?: string
   topicName?: string
   subject?: string
@@ -75,6 +78,7 @@ export function ExplanationModal({
   userAnswer,
   explanation,
   cargando,
+  falla = null,
   topic,
   topicName,
   subject,
@@ -188,8 +192,8 @@ export function ExplanationModal({
       // andaba. Si fue un corte del guard, su mensaje dice cómo seguir.
       const isCutoff = err instanceof Error && err.cause === 'cutoff'
       toast({
-        title: 'No pudimos armar la revancha',
-        description: isCutoff ? err.message : 'Probá de nuevo en un rato.',
+        title: VE.noSeArmoLaRevancha,
+        description: isCutoff ? err.message : VE.probaEnUnRato,
       })
     } finally {
       pidiendoRevancha.current = false
@@ -252,15 +256,15 @@ export function ExplanationModal({
               )}
             </div>
             {revanchaState === 'active' || revanchaState === 'success'
-              ? 'Modo revancha inmediata'
-              : 'Tutoría Pedagógica IA'}
+              ? VE.tituloRevancha
+              : VE.titulo}
           </DialogTitle>
           <DialogDescription className="text-xs text-texto-suave">
             {revanchaState === 'active'
-              ? 'Demostrá que superaste esta duda con una pregunta nueva'
+              ? VE.detalleRevancha
               : revanchaState === 'success'
-                ? 'Revancha superada'
-                : 'Análisis paso a paso del ejercicio según tu nivel'}
+                ? VE.revanchaSuperada
+                : VE.detalle}
           </DialogDescription>
         </DialogHeader>
 
@@ -301,16 +305,23 @@ export function ExplanationModal({
             </div>
 
             {/* Step by Step Explanation */}
-            {isLoadingExplanation ? (
+            {falla ? (
+              <div role="alert" className="p-4 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde space-y-3">
+                <p className="cuerpo-s text-texto">{falla.mensaje}</p>
+                {falla.alReintentar && (
+                  <Button variant="outline" onClick={falla.alReintentar} className="min-h-11 h-auto whitespace-normal rounded-lg font-bold">
+                    {VE.probarDeNuevo}
+                  </Button>
+                )}
+              </div>
+            ) : isLoadingExplanation ? (
               <div className="p-6 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde flex flex-col items-center justify-center text-center space-y-3">
                 <div className="w-12 h-12 rounded-lg bg-accion-tenue flex items-center justify-center text-accion">
                   <Cargando className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
-                  <p className="cuerpo-s font-bold text-texto transition-all duration-300">
-                    {LOADING_MESSAGES[loadingMsgIndex]}
-                  </p>
-                  <p className="nota text-texto-suave">
+                  <p className="cuerpo-s font-bold text-texto transition-all duration-300">{LOADING_MESSAGES[loadingMsgIndex]}</p>
+                  <p aria-hidden="true" className="nota text-texto-suave">
                     {ESPERANDO.tutoria}
                   </p>
                 </div>
@@ -325,6 +336,9 @@ export function ExplanationModal({
                 {streaming === 'escribiendo' && <CursorDeEscritura />}
               </div>
             )}
+
+            {/* Siempre montada: la espera se anuncia también cuando es un reintento. */}
+            <Anuncio texto={isLoadingExplanation && !falla && ESPERANDO.tutoria} />
 
             {/* Action buttons */}
             <div className="pt-2 space-y-2.5">

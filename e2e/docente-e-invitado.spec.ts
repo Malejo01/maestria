@@ -130,7 +130,7 @@ test('2 · un invitado entra por código y hace la tarea', async ({ browser }) =
   }
   await expect(page.getByText('Guardado', { exact: true })).toBeVisible()
   // Y la práctica extra deja la siguiente a mano, con lo que queda del día.
-  await expect(page.getByText(/Te quedan 2 por hoy/)).toBeVisible()
+  await expect(page.getByText(/Te quedan 2 de esta tarea por hoy/)).toBeVisible()
   // El resultado se guardó: la tarjeta cuenta el intento.
   await page.goto('/aulas')
   await expect(page.getByRole('listitem').filter({ hasText: MATERIA }).first()).toContainText(/Te quedan|Usaste|Tu mejor nota|Hacer otro intento/)

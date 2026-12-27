@@ -11,7 +11,7 @@ const fuente = (ruta: string) => readFileSync(join(__dirname, '..', ruta), 'utf8
 
 /** archivo → los datos que tienen que partir renglón (cada uno aparece en una etiqueta sin `truncate`). */
 const DATOS: Record<string, string[]> = {
-  'components/alumno/progreso/intento-del-historial.tsx': ['{intento.subject}'],
+  'components/alumno/progreso/intento-del-historial.tsx': ['{titulo}'],
   'components/caparazon/menu-usuario.tsx': ['{nombre}', '{email}'],
   'components/docente/buscador-de-alumnos.tsx': ['{alumno.nombre}'],
   'components/docente/mis-alumnos.tsx': ['{alumno.nombre}', '{alumno.contexto}'],

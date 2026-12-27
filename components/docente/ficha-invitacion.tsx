@@ -46,6 +46,8 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
   const urlPreparacion = `/api/teacher/alumnos/invitaciones/${invitacionId}`
   // AE4: qué prepara y para cuándo (migración 051). Sin ella no se muestra el editor.
   const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(null)
+  // EQC8.1: la fecha de examen se borró en «Qué prepara»; el formulario de la ficha no la vuelve a mandar.
+  const [fechaBorrada, setFechaBorrada] = useState(false)
 
   const leer = useCallback(async (v?: Vigencia) => {
     // «No existe» (404: la invitación se usó porque el alumno entró) no es lo mismo que «falló la consulta».
@@ -186,6 +188,7 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
               url={urlPreparacion}
               inicial={preparacion.grupos[0]?.preparacion ?? null}
               fechaDeRespaldo={datos.disponible ? datos.ficha.fechaExamen : null}
+              alBorrarFecha={() => setFechaBorrada(true)}
             />
           )}
         </div>
@@ -216,7 +219,7 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
           sinFechaDeExamen={Boolean(preparacion?.hayLa051)}
           url={url}
           nombreInicial={datos.nombre}
-          inicial={datos.ficha}
+          inicial={fechaBorrada ? { ...datos.ficha, fechaExamen: null } : datos.ficha}
           materias={datos.materias}
           alGuardar={setNombre}
         />

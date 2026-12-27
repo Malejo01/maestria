@@ -111,6 +111,7 @@ describe('validarPreparacionDelPedido (AE4)', () => {
 describe('leerPreparacionDe (AE4)', () => {
   const grupo = (classroom_id: number, subject_name: string, p: Record<string, unknown> = {}) => ({
     classroom_id,
+    materia_id: classroom_id * 10,
     subject_name,
     preparacion: null,
     preparacion_otro: null,
@@ -139,7 +140,7 @@ describe('leerPreparacionDe (AE4)', () => {
     filas.lista = [grupo(9, 'Física', { preparacion: 'mesa', fecha_examen: '2026-12-12' })]
     expect(await leerPreparacionDe('docente', { userId: 'ana' })).toEqual({
       hayLa051: true,
-      grupos: [{ classroomId: 9, materia: 'Física', preparacion: { tipo: 'mesa', otro: '', fecha: '2026-12-12' } }],
+      grupos: [{ classroomId: 9, materiaId: 90, materia: 'Física', preparacion: { tipo: 'mesa', otro: '', fecha: '2026-12-12' } }],
     })
   })
 
@@ -147,7 +148,7 @@ describe('leerPreparacionDe (AE4)', () => {
     filas.lista = [grupo(9, 'Física')]
     expect(await leerPreparacionDe('docente', { invitacionId: 7 })).toEqual({
       hayLa051: true,
-      grupos: [{ classroomId: 9, materia: 'Física', preparacion: null }],
+      grupos: [{ classroomId: 9, materiaId: 90, materia: 'Física', preparacion: null }],
     })
   })
 

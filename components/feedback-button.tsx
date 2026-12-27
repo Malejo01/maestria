@@ -3,7 +3,7 @@
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { usePathname } from 'next/navigation'
 import { CheckCircle2, MessageSquareWarning, X } from 'lucide-react'
@@ -14,7 +14,7 @@ import type { QuestionType } from '@/lib/types'
 import { ETIQUETAS_ACCESIBLES, REPORTAR, REPORTAR_PANEL, ERRORES, ESPERANDO } from '@/lib/textos'
 import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
 import { useFocoDentro } from '@/hooks/use-foco-dentro'
-import { ATRIBUTO_DE_LA_CAPA, DERECHA_DEL_REPORTE, POSICION_DEL_REPORTE } from '@/lib/reserva-del-reporte'
+import { ATRIBUTO_DE_LA_CAPA, DERECHA_DEL_REPORTE, hayCapaMontada, hayControlDeReporte, POSICION_DEL_REPORTE, suscribirCapa } from '@/lib/reserva-del-reporte'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
@@ -52,22 +52,18 @@ const QUIZ_ACTION_BAR_FALLBACK_PX = 88
  * Botón flotante para reportar un problema, montado una sola vez en
  * `components/app-guards.tsx` — que envuelve tanto el grupo `(app)` como
  * `(focus)`, así que con un montaje queda disponible para docente, alumno e
- * invitado, en el panel y también durante el quiz.
+ * invitado.
  *
- * Vive en z-[45] a propósito: por encima del QuizOverlay (z-40, si no quedaría
- * tapado justo cuando más se usa) y por debajo de los portales de Radix (z-50,
- * si no taparía los diálogos que sí son modales). El contrato de capas completo
- * está documentado en `components/quiz-overlay.tsx`.
+ * EQC1.6: con la capa del cuestionario montada el botón no se dibuja (tapaba
+ * opciones y «Siguiente»): la capa trae su propio control, que abre este mismo
+ * formulario. Acá quedan el formulario y el botón para el resto de la app, y
+ * para mientras la capa todavía no bajó o si no llegó.
  *
- * Ese contrato es el correcto y no se toca. Pero ganar el z-index no es
- * gratis: durante el quiz este botón (bottom-4 right-4, h-12 → del píxel 16 al
- * 64) caía entero adentro de la banda de la barra de acción del quiz (fixed
- * bottom-0, botones h-14 → del 0 al ~88, todo el ancho), y con z-[45] contra
- * z-20 se quedaba con el click. En una prueba con 30 alumnos, tocar
- * "Siguiente" abría el formulario de reporte y no se podía avanzar. El z-index
- * no era el problema; el problema era que dos elementos fijos se repartían el
- * mismo pedazo de pantalla. Por eso, durante el quiz, el botón se apoya arriba
- * de la barra en vez de flotar encima — ver `--feedback-bottom` más abajo.
+ * Vive en z-[45] a propósito: por encima del QuizOverlay (z-40, así el panel y
+ * el botón se ven sobre la capa y sobre su pantalla de espera) y por debajo de
+ * los portales de Radix (z-50, si no taparía los diálogos que sí son modales).
+ * El contrato de capas completo está documentado en
+ * `components/quiz-overlay.tsx`.
  *
  * No hay notificación de ningún tipo: los reportes se leen a mano desde la
  * tabla `feedback_reports` (migración 019).
@@ -164,6 +160,15 @@ export function FeedbackButton() {
   // fija abajo. En resultados no se medía, y el botón quedaba encima de
   // "Tomar revancha".
   const tieneBarraDeAcciones = activeView === 'quiz' || activeView === 'results'
+  // EQC1.6: la capa del cuestionario trae su propio control (COM9f), que abre este mismo formulario. El flotante era un segundo botón y
+  // a 390 px tapaba opciones y tarjetas: con la capa montada no se dibuja.
+  const conCapa = useSyncExternalStore(suscribirCapa, hayCapaMontada, () => false)
+  // EQC8.5: también se esconde si la pantalla trae su control, sin que el panel pase a ser modal.
+  const conControlPropio = useSyncExternalStore(suscribirCapa, hayControlDeReporte, () => false)
+  // La capa puede llegar con el formulario ya abierto (se empezó mientras bajaba su código): pasa a ser el diálogo de arriba.
+  if (conCapa && open && !sobreCapa) setSobreCapa(true)
+  // El botón que desaparece no recibe `pointerleave` ni `blur`: el rótulo se suelta acá.
+  if (conControlPropio && sobre) setSobre(false)
 
   // Alto real de la barra de acción del quiz, para poder apoyarnos encima.
   //
@@ -205,7 +210,10 @@ export function FeedbackButton() {
     setSobreCapa(false)
     const origen = volverARef.current
     volverARef.current = null
-    const destino = origen && origen.isConnected && !origen.closest('[inert]') ? origen : triggerRef.current
+    // EQC1.6: si quien lo abrió ya no está (la capa cambió de estado), el control que haya ahora en la capa; si no, la capa.
+    const capa = document.querySelector<HTMLElement>(`[${ATRIBUTO_DE_LA_CAPA}]`)
+    const destino = [origen, triggerRef.current, capa?.querySelector<HTMLElement>('[data-reportar-en-el-cuestionario]'), capa]
+      .find((el) => el && el.isConnected && !el.closest('[inert]'))
     destino?.focus()
   }, [soltarCapa])
 
@@ -274,7 +282,7 @@ export function FeedbackButton() {
   // LS477 · WCAG 1.4.13: el rótulo que se despliega al pasar el puntero o al enfocar (y la píldora de la primera vez) se descarta
   // con Escape sin mover el mouse. Sigue ahí mientras el puntero esté encima: sólo Escape o salir lo achican. Un Escape que descartó
   // algo se consume (el cuestionario no abre «¿Salís?»); sin nada que descartar, no se toca.
-  const hayRotulo = (pildora || sobre) && !open
+  const hayRotulo = (pildora || sobre) && !open && !conControlPropio
   useEffect(() => {
     if (!hayRotulo) return
     const alEscape = (event: KeyboardEvent) => {
@@ -469,59 +477,61 @@ export function FeedbackButton() {
         )}
       </AnimatePresence>
 
-      <motion.button
-        ref={triggerRef}
-        type="button"
-        layout={!reduceMotion}
-        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
-        whileTap={reduceMotion ? undefined : { scale: 0.94 }}
-        onClick={() => {
-          volverARef.current = null
-          if (open) close()
-          else openWithContext()
-        }}
-        // Solo puntero que no sea táctil y foco de teclado: tras un toque en el
-        // celular o tras cerrar el formulario con el mouse no queda desplegado.
-        onPointerEnter={(e) => {
-          if (e.pointerType !== 'touch') setSobre(true)
-        }}
-        onPointerLeave={() => setSobre(false)}
-        onFocus={(e) => {
-          let porTeclado = false
-          try {
-            porTeclado = e.currentTarget.matches(':focus-visible')
-          } catch {
-            porTeclado = false
-          }
-          if (porTeclado) setSobre(true)
-        }}
-        onBlur={() => setSobre(false)}
-        style={{ borderRadius: 9999 }}
-        data-recorrido="reportar"
-        aria-expanded={open}
-        aria-controls={panelId}
-        // BM2h: en el celular el texto no se dibuja (tapaba el contenido), así que el nombre accesible lo lleva siempre.
-        aria-label={open ? REPORTAR.cerrar : verTexto ? (pildora ? REPORTAR.pildora : REPORTAR.etiqueta) : REPORTAR.abrir}
-        className={cn(
-          // Colapsado es un círculo exacto: h-11/w-11 en el celular (44 px, el
-          // mínimo táctil) y h-12/w-12 desde sm. Con texto, crece a lo ancho.
-          'flex h-11 min-w-11 items-center justify-center rounded-full border border-borde bg-superficie-tarjeta cuerpo-s font-semibold text-texto transition-colors hover:bg-superficie-suave sm:h-12 sm:min-w-12',
-          verTexto ? 'px-0 sm:px-3.5' : 'px-0',
-          open && 'bg-superficie-suave'
-        )}
-      >
-        <MessageSquareWarning className="h-5 w-5 shrink-0 text-accion" />
-        {/* El texto no se lee aparte: el nombre accesible sale del aria-label,
-            que dice lo mismo aunque el texto no esté desplegado. */}
-        {verTexto && (
-          <motion.span
-            layout={reduceMotion ? false : 'position'}
-            className="ml-2 hidden whitespace-nowrap sm:inline"
-          >
-            {pildora ? REPORTAR.pildora : REPORTAR.etiqueta}
-          </motion.span>
-        )}
-      </motion.button>
+      {!conControlPropio && (
+        <motion.button
+          ref={triggerRef}
+          type="button"
+          layout={!reduceMotion}
+          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
+          whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+          onClick={() => {
+            volverARef.current = null
+            if (open) close()
+            else openWithContext()
+          }}
+          // Solo puntero que no sea táctil y foco de teclado: tras un toque en el
+          // celular o tras cerrar el formulario con el mouse no queda desplegado.
+          onPointerEnter={(e) => {
+            if (e.pointerType !== 'touch') setSobre(true)
+          }}
+          onPointerLeave={() => setSobre(false)}
+          onFocus={(e) => {
+            let porTeclado = false
+            try {
+              porTeclado = e.currentTarget.matches(':focus-visible')
+            } catch {
+              porTeclado = false
+            }
+            if (porTeclado) setSobre(true)
+          }}
+          onBlur={() => setSobre(false)}
+          style={{ borderRadius: 9999 }}
+          data-recorrido="reportar"
+          aria-expanded={open}
+          aria-controls={panelId}
+          // BM2h: en el celular el texto no se dibuja (tapaba el contenido), así que el nombre accesible lo lleva siempre.
+          aria-label={open ? REPORTAR.cerrar : verTexto ? (pildora ? REPORTAR.pildora : REPORTAR.etiqueta) : REPORTAR.abrir}
+          className={cn(
+            // Colapsado es un círculo exacto: h-11/w-11 en el celular (44 px, el
+            // mínimo táctil) y h-12/w-12 desde sm. Con texto, crece a lo ancho.
+            'flex h-11 min-w-11 items-center justify-center rounded-full border border-borde bg-superficie-tarjeta cuerpo-s font-semibold text-texto transition-colors hover:bg-superficie-suave sm:h-12 sm:min-w-12',
+            verTexto ? 'px-0 sm:px-3.5' : 'px-0',
+            open && 'bg-superficie-suave'
+          )}
+        >
+          <MessageSquareWarning className="h-5 w-5 shrink-0 text-accion" />
+          {/* El texto no se lee aparte: el nombre accesible sale del aria-label,
+              que dice lo mismo aunque el texto no esté desplegado. */}
+          {verTexto && (
+            <motion.span
+              layout={reduceMotion ? false : 'position'}
+              className="ml-2 hidden whitespace-nowrap sm:inline"
+            >
+              {pildora ? REPORTAR.pildora : REPORTAR.etiqueta}
+            </motion.span>
+          )}
+        </motion.button>
+      )}
     </div>
   )
 }

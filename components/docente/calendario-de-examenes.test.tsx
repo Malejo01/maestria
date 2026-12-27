@@ -15,7 +15,7 @@ beforeEach(() => {
             {
               clave: 'a',
               nombre: 'Ana Gómez',
-              chips: [{ tema: 'Límites', estado: 'flojo' }],
+              flojosPorMateria: { 7: ['Límites'] },
               examenes: [{ preparacion: { fecha: manana() }, materiaId: 7, materia: 'Análisis I' }],
             },
           ],

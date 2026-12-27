@@ -18,7 +18,7 @@ describe('LS396 · ExplanationModal: estado de carga explícito', () => {
   it('con `cargando` activo muestra la espera aunque ya haya un texto de reemplazo', () => {
     render(<ExplanationModal {...base} explanation="Preparando la explicación…" cargando />)
     expect(screen.queryByTestId('explicacion')).toBeNull()
-    expect(screen.getByText(ESPERANDO.tutoria)).toBeTruthy()
+    expect(screen.getByText(ESPERANDO.tutoria, { selector: '[role="status"]' })).toBeTruthy()
     expect(screen.getByText(ESPERANDO.explicacion[0])).toBeTruthy()
   })
 
@@ -30,7 +30,7 @@ describe('LS396 · ExplanationModal: estado de carga explícito', () => {
 
   it('sin la prop, carga solo quien no tiene explicación', () => {
     const { unmount } = render(<ExplanationModal {...base} explanation="" />)
-    expect(screen.getByText(ESPERANDO.tutoria)).toBeTruthy()
+    expect(screen.getByText(ESPERANDO.tutoria, { selector: '[role="status"]' })).toBeTruthy()
     unmount()
     render(<ExplanationModal {...base} explanation="Sumá los dos números." />)
     expect(screen.getByTestId('explicacion').textContent).toBe('Sumá los dos números.')

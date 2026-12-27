@@ -109,3 +109,21 @@ describe('entregasPorTarea · EQB40.2: en una tarea para elegidos, N es el del i
     expect(t.de).toBe(3)
   })
 })
+
+// Unión de EQB40.2 (N de la lista de elegidos) y EQC8.2 (quien llegó después del vencimiento no va en «de N»).
+describe('entregasPorTarea · elegidos y llegados tarde a la vez', () => {
+  it('cuenta toda la lista menos los que llegaron después del vencimiento', () => {
+    const [fila] = entregasPorTarea({
+      tareas: [{ id: 1, classroomId: 4, titulo: 't', venceEl: '2026-06-10T00:00:00Z', destinatario: { soloUserId: null, soloInvitacionId: null, lista: { userIds: ['ana', 'beto', 'caro'], invitacionIds: [8, 9] } } }],
+      miembros: [
+        { classroomId: 4, userId: 'ana', entro: '2026-06-01T00:00:00Z' },
+        { classroomId: 4, userId: 'beto', entro: '2026-06-01T00:00:00Z' },
+        { classroomId: 4, userId: 'caro', entro: '2026-06-20T00:00:00Z' },
+      ],
+      entregas: [{ assignmentId: 1, userId: 'ana' }],
+      // La 9 se sumó tarde; la 8 no figura «sin usar» y cuenta igual.
+      invitados: [{ classroomId: 4, id: 9, creadaEl: '2026-06-20T00:00:00Z' }],
+    })
+    expect(fila).toMatchObject({ entregaron: 1, de: 3 })
+  })
+})

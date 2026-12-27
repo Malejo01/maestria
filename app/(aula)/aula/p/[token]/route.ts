@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { canjearLinkPersonal } from '@/lib/links-personales-server'
 import { GUEST_COOKIE_NAME, guestCookieOptions, signGuestToken } from '@/lib/guest-session'
 import { captureRouteFailure } from '@/lib/observability'
-import { LINK_PERSONAL } from '@/lib/textos'
+import { GRUPO, LINK_PERSONAL } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +10,7 @@ const ENCABEZADOS = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referr
 
 /** El mismo 404 para todo: token desconocido, vencido, revocado, de un miembro quitado o de una cuenta con Google. */
 function noSirve(): Response {
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${LINK_PERSONAL.noSirveTitulo}</title></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem"><h1>${LINK_PERSONAL.noSirveTitulo}</h1><p>${LINK_PERSONAL.noSirveDetalle}</p></body></html>`
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${LINK_PERSONAL.noSirveTitulo}</title></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem"><h1>${LINK_PERSONAL.noSirveTitulo}</h1><p>${LINK_PERSONAL.noSirveDetalle}</p><p><a href="/">${GRUPO.volverAlInicio}</a></p></body></html>`
   return new Response(html, { status: 404, headers: { ...ENCABEZADOS, 'Content-Type': 'text/html; charset=utf-8' } })
 }
 
