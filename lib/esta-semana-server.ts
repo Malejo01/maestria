@@ -1,4 +1,5 @@
 import { temasDe } from '@/lib/temas-seleccionados'
+import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
@@ -104,7 +105,7 @@ async function leerUltimaEntrega(teacherId: string): Promise<{ grupoId: number; 
     JOIN classroom_assignments asg ON asg.id = att.assignment_id
     JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
     WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id <> ${teacherId}
-      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      AND NOT ${esDiagnostico('att', 'tq')}
       AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
       AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
   `) as Fila[]
@@ -147,7 +148,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       WHERE c.teacher_id = ${teacherId}
         AND c.status = 'open'
         AND att.user_id <> ${teacherId}
-        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('att', 'tq')}
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
         AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
       GROUP BY att.user_id
@@ -161,7 +162,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       JOIN classroom_assignments asg ON asg.id = att.assignment_id
       JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id <> ${teacherId}
-        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('att', 'tq')}
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
         AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
       GROUP BY att.user_id, att.assignment_id

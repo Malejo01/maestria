@@ -64,3 +64,25 @@ describe('EQC12.2 · al guardar como copia, el original se distingue', () => {
     expect((await res.json()).original).toBeUndefined()
   })
 })
+
+describe('EQD1.4 · la copia de un diagnóstico nace como diagnóstico', () => {
+  const pasos = () =>
+    sqlMock.mock.calls
+      .map(([p]) => (p as TemplateStringsArray).join('?'))
+      .flatMap((q) => (q.includes('SET tipo = o.tipo') ? ['tipo'] : q.includes('UPDATE classroom_assignments') ? ['asignaciones'] : []))
+
+  it('toma el tipo antes de recibir las asignaciones', async () => {
+    await copiar()
+    expect(pasos()).toEqual(['tipo', 'asignaciones'])
+  })
+
+  it('si el tipo no se puede copiar, las asignaciones no se mueven', async () => {
+    const base = sqlMock.getMockImplementation()!
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      if (partes.join('?').includes('SET tipo = o.tipo')) throw new Error('sin conexión')
+      return base(partes, ...valores)
+    })
+    expect((await copiar()).status).toBe(500)
+    expect(pasos()).toEqual(['tipo'])
+  })
+})

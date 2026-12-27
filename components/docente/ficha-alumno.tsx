@@ -534,7 +534,7 @@ function PlanillaDeIntentos({ intentos, userId }: { intentos: Ficha['intentos'];
                       {intento.tarea}
                     </Link>
                   ) : (
-                    (intento.tarea ?? T.planilla.practicaLibre)
+                    (intento.tarea ?? (intento.diagnostico ? T.planilla.diagnostico : T.planilla.practicaLibre))
                   )}
                   {cantidad > 1 && <span className="nota block text-texto-suave">{T.planilla.intentos(cantidad)}</span>}
                   {resumirTemas(temas).total > 0 && (

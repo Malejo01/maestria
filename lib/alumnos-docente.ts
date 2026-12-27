@@ -324,7 +324,8 @@ export function temasDeIntentos(
       const aporte = reparto.get(clave) ?? { correctas: 0, calificadas: 0 }
       acum.correctas += aporte.correctas
       acum.calificadas += aporte.calificadas
-      const fuente = intento.assignmentId === null ? acum.fuentes.practica : intento.diagnostico ? acum.fuentes.diagnostico : acum.fuentes.tareas
+      // EQD1.4: primero el diagnóstico, que puede haberse quedado sin tarea; no es práctica.
+      const fuente = intento.diagnostico ? acum.fuentes.diagnostico : intento.assignmentId === null ? acum.fuentes.practica : acum.fuentes.tareas
       fuente.correctas += aporte.correctas
       fuente.calificadas += aporte.calificadas
       if (intento.materiaId !== undefined) {
@@ -333,8 +334,8 @@ export function temasDeIntentos(
         deLaMateria.calificadas += aporte.calificadas
         acum.materias.set(intento.materiaId, deLaMateria)
       }
-      if (intento.assignmentId === null) acum.practicas += 1
-      else acum.tareas.add(intento.assignmentId)
+      if (intento.assignmentId !== null) acum.tareas.add(intento.assignmentId)
+      else if (!intento.diagnostico) acum.practicas += 1
       if (intento.dia) acum.fechas.add(intento.dia)
       delAlumno.set(junta, acum)
     }

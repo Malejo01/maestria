@@ -1,4 +1,5 @@
 import { fechaDeColumna } from '@/lib/fecha-de-columna'
+import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { diasHastaElExamen } from '@/lib/autodidacta'
 import { conDestinatarios } from '@/lib/destinatarios-server'
@@ -71,7 +72,7 @@ async function filasDelAlumno(userId: string, ahora = new Date()): Promise<FilaG
     LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
     WHERE t.user_id = ${userId}
       -- AK: las preguntas de un diagnóstico no se repasan: traerían qué respondió bien y la respuesta correcta.
-      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      AND NOT ${esDiagnostico('t', 'tq')}
       AND a.created_at > NOW() - make_interval(days => ${VENTANA_DIAS_REPASO})
       AND (t.assignment_id IS NULL OR (asg.due_at IS NOT NULL AND asg.due_at < NOW()))
     ORDER BY a.created_at DESC
@@ -146,7 +147,7 @@ async function filasLivianasDelAlumno(userId: string, ahora: Date): Promise<(Fil
     LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
     WHERE t.user_id = ${userId}
       -- AK: las preguntas de un diagnóstico no se repasan: traerían qué respondió bien y la respuesta correcta.
-      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      AND NOT ${esDiagnostico('t', 'tq')}
       AND a.created_at > NOW() - make_interval(days => ${VENTANA_DIAS_REPASO})
       AND (t.assignment_id IS NULL OR (asg.due_at IS NOT NULL AND asg.due_at < NOW()))
     ORDER BY a.created_at DESC

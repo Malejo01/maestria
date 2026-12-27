@@ -1,3 +1,4 @@
+import { esDiagnostico, fueDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { sumarDias } from '@/lib/fecha-ar'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
@@ -138,7 +139,7 @@ export async function leerTemas(teacherId: string, soloDe: string | null = null,
   // crece con los temas de cada intento y no con sus preguntas. El resultado es el mismo (cuentan `n` veces).
   const filas = (await sql`
     SELECT att.id, att.user_id, att.assignment_id, att.topics,
-           (COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
+           ${esDiagnostico('att', 'q')} AS es_diagnostico,
            c.teacher_program_id AS materia_id,
            p.subject_name AS materia_nombre,
            att.correct_answers, att.total_questions, att.ungraded_answers,
@@ -503,12 +504,12 @@ export async function leerMisAlumnos(
       SELECT att.user_id,
              MAX(att.completed_at) AS ultima_vez,
              COUNT(*)::int AS intentos,
-             COUNT(*) FILTER (WHERE att.assignment_id IS NULL)::int AS practicas,
+             COUNT(*) FILTER (WHERE att.assignment_id IS NULL AND NOT ${fueDiagnostico('att')})::int AS practicas,
              -- EQB39.1: tareas distintas (como la planilla), no intentos.
-             COUNT(DISTINCT att.assignment_id) FILTER (WHERE att.assignment_id IS NOT NULL AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico')::int AS tareas_entregadas,
+             COUNT(DISTINCT att.assignment_id) FILTER (WHERE att.assignment_id IS NOT NULL AND NOT ${esDiagnostico('att', 'tq')})::int AS tareas_entregadas,
              -- AK3: la práctica (sin tarea) y las tareas (sin diagnósticos), cada una por su lado.
-             COALESCE(SUM(att.correct_answers) FILTER (WHERE att.assignment_id IS NULL), 0)::int AS correctas,
-             COALESCE(SUM(att.total_questions - COALESCE(att.ungraded_answers, 0)) FILTER (WHERE att.assignment_id IS NULL), 0)::int AS calificadas
+             COALESCE(SUM(att.correct_answers) FILTER (WHERE att.assignment_id IS NULL AND NOT ${fueDiagnostico('att')}), 0)::int AS correctas,
+             COALESCE(SUM(att.total_questions - COALESCE(att.ungraded_answers, 0)) FILTER (WHERE att.assignment_id IS NULL AND NOT ${fueDiagnostico('att')}), 0)::int AS calificadas
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
@@ -525,7 +526,7 @@ export async function leerMisAlumnos(
       JOIN classroom_assignments asg ON asg.id = att.assignment_id
       JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
-        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('att', 'tq')}
       GROUP BY att.user_id, att.assignment_id
     ` as unknown as Promise<Fila[]>,
     // EQB39.1: como el informe: tareas (no intentos), sin diagnósticos y sólo de miembros activos.
@@ -537,7 +538,7 @@ export async function leerMisAlumnos(
       JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId}
         AND c.status = 'open'
-        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('att', 'tq')}
         AND EXISTS (SELECT 1 FROM classroom_members m
                     WHERE m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active')
         AND att.user_id <> ${teacherId}
@@ -754,7 +755,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
              COALESCE(att.ungraded_answers, 0) AS sin_calificar, att.completed_at,
              q.title AS tarea, a.teacher_quiz_id AS tarea_id, att.assignment_id,
              (att.assignment_id IS NOT NULL) AS de_tarea,
-             (COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
+             ${esDiagnostico('att', 'q')} AS es_diagnostico,
              p.subject_name AS materia_del_grupo
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
@@ -769,7 +770,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     sql`
       SELECT att.assignment_id, att.total_questions, att.correct_answers, COALESCE(att.ungraded_answers, 0) AS sin_calificar, att.completed_at,
              (att.assignment_id IS NOT NULL) AS de_tarea,
-             (COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico
+             ${esDiagnostico('att', 'q')} AS es_diagnostico
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
       LEFT JOIN classroom_assignments a ON a.id = att.assignment_id
@@ -784,7 +785,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       JOIN classrooms c ON c.id = att.classroom_id
       LEFT JOIN teacher_programs p ON p.id = c.teacher_program_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id = ${userId}
-        AND att.assignment_id IS NULL AND ans.is_correct IS NOT NULL AND ans.topic_name <> ''
+        AND att.assignment_id IS NULL AND NOT ${fueDiagnostico('att')} AND ans.is_correct IS NOT NULL AND ans.topic_name <> ''
       ORDER BY att.completed_at DESC
       LIMIT 2000
     ` as unknown as Promise<Fila[]>,

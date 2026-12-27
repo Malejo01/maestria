@@ -1,3 +1,4 @@
+import { DEJA_AFUERA_LOS_DIAGNOSTICOS, textoDeConsulta } from '@/tests/ayudas/texto-de-consulta'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -12,7 +13,7 @@ const m = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/db', () => ({
   sql: (strings: TemplateStringsArray, ...params: unknown[]) => {
-    const texto = strings.join('?')
+    const texto = textoDeConsulta(strings, params)
     m.textos.push(texto)
     if (texto.includes('FROM quiz_answers')) {
       const ids = params.find((p): p is number[] => Array.isArray(p) && p.every((x) => typeof x === 'number'))
@@ -85,7 +86,7 @@ describe('repasoParaAvisar (LS315)', () => {
     const primera = m.textos[0]
     for (const columna of ['options', 'correct_answer', 'answer_payload', 'explanation']) expect(primera).not.toContain(columna)
     // Y filtra igual que la consulta del repaso: sin diagnósticos, en la ventana, sólo tareas vencidas.
-    expect(primera).toContain("<> 'diagnostico'")
+    expect(primera).toMatch(DEJA_AFUERA_LOS_DIAGNOSTICOS)
     expect(primera).toContain('make_interval')
     expect(primera).toContain('asg.due_at < NOW()')
   })
