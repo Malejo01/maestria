@@ -8742,6 +8742,10 @@ export const SEGUIMIENTO_CURSO = {
   sinNadieDetalle: 'Cuando alguien elija compartir, aparece acá.',
   sinCursosAbiertos: { titulo: 'Todavía no tenés cursos abiertos', detalle: 'Armá uno para ver quiénes comparten su avance con vos.', enlace: 'Ir a tus cursos' },
   sinPracticas: 'Todavía no practicó',
+  /** Borrador (L13.4): con 0 prácticas y temas con nivel. */
+  soloOtras: 'Estos temas salen de su diagnóstico o de un simulacro.',
+  /** Borrador (L13.4): con menos alumnos que comparten que el mínimo, en lugar de «Temas para reforzar». */
+  reforzarConPocos: (minimo: number, puedeArmar: boolean) => `Cuando compartan ${minimo} o más, acá aparecen los temas para reforzar${puedeArmar ? ' y podés armar una tarea con ellos' : ''}.`,
   /** Borrador (L13.2): para que Mauro lo apruebe. De «Temas para reforzar» o de la sugerencia vigente a Armar. */
   armar: {
     boton: 'Armar una tarea con estos temas',

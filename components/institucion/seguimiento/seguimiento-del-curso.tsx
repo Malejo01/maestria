@@ -13,6 +13,7 @@ import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { ReforzarVisible } from '@/components/institucion/seguimiento/sugerir-al-curso'
 import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
 import { cursoPorUnidad, filtrarAlumnosDelCurso, ordenarAlumnosDelCurso, type AlumnoDelCurso, type CriterioDeOrdenDelCurso, type VistaDelCurso } from '@/lib/vista-del-curso'
+import { MIN_ALUMNOS_QUE_COMPARTEN } from '@/lib/cursos-institucion'
 import { SEGUIMIENTO_CURSO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -47,6 +48,7 @@ function TarjetaDeAlumno({ a, nombre, quitar, abierto, alAlternar, idPanel }: { 
         </div>
       ) : (
         <>
+          {a.practicas === 0 && <p className="nota text-texto-suave">{T.soloOtras}</p>}
           <Chips a={a} />
           <div className="flex items-center justify-between gap-3">
             <VerTemas abierto={abierto} idPanel={idPanel} alAlternar={alAlternar} />
@@ -83,6 +85,7 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false }: { vi
   const seccionReforzar = useRef<HTMLElement>(null)
   const [alto, setAlto] = useState(0)
   const habiaReforzar = (vista.temasParaReforzar ?? []).length > 0
+  const esperandoReforzar = escondida && refrescando && habiaReforzar
   const idReforzar = useId()
   const idPorUnidad = useId()
   // CJ3: se recalcula con las filas que quedan en pantalla (al «Quitar» baja sin recargar); nada nuevo del servidor salvo los nombres de las unidades.
@@ -171,8 +174,12 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false }: { vi
         <p className="nota text-texto-suave">{vista.coordina ? T.noEsAnonimoSiCoordina : T.noEsAnonimo}</p>
       </header>
 
-      {escondida && refrescando && habiaReforzar && (
+      {esperandoReforzar && (
         <div aria-busy="true" style={alto > 0 ? { minHeight: alto } : undefined} data-temas-para-reforzar-pendiente />
+      )}
+
+      {!esperandoReforzar && !reforzar?.length && alumnos.length > 0 && alumnos.length < MIN_ALUMNOS_QUE_COMPARTEN && (
+        <p className="cuerpo-s text-texto-suave">{T.reforzarConPocos(MIN_ALUMNOS_QUE_COMPARTEN, puedeArmar)}</p>
       )}
 
       {reforzar && reforzar.length > 0 && (
@@ -317,6 +324,7 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false }: { vi
                               <p className="nota text-texto-suave">{T.sinPracticas}</p>
                             ) : (
                               <>
+                                {a.practicas === 0 && <p className="nota text-texto-suave">{T.soloOtras}</p>}
                                 <Chips a={a} />
                                 <div>
                                   <VerTemas abierto={abiertos.has(a.materiaId)} idPanel={idPanel} alAlternar={() => alternar(a.materiaId)} />

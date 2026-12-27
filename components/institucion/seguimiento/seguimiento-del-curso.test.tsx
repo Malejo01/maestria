@@ -570,3 +570,53 @@ describe('L13.2 · «Armar una tarea con estos temas» en «Temas para reforzar�
     expect(screen.queryByText('Armar una tarea con estos temas')).toBeNull()
   })
 })
+
+describe('L13.4-b · solo diagnóstico y pocas que comparten', () => {
+  const NOTA = 'Estos temas salen de su diagnóstico o de un simulacro.'
+  const POCOS = 'Cuando compartan 5 o más, acá aparecen los temas para reforzar y podés armar una tarea con ellos.'
+  const POCOS_SIN_ARMAR = 'Cuando compartan 5 o más, acá aparecen los temas para reforzar.'
+  const varias = (n: number) => Array.from({ length: n }, (_, i) => alumno(i + 1, `Alumna ${i + 1}`))
+
+  it('con 0 prácticas y temas, la tabla y la tarjeta explican de dónde salen, sobre los chips; el tramo no cambia', () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, tramo: 'sin_actividad' as const }), alumno(2, 'Beto')] })} />)
+    for (const donde of [enTabla(container), enTarjetas(container)]) {
+      const ana = donde.querySelector('[data-alumno="1"]') as HTMLElement
+      const nota = within(ana).getByText(NOTA)
+      expect(nota.compareDocumentPosition(ana.querySelector('[data-chips]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(ana.textContent).toContain('Sin actividad')
+      expect(within(donde.querySelector('[data-alumno="2"]') as HTMLElement).queryByText(NOTA)).toBeNull()
+    }
+  })
+
+  it('con 0 prácticas y sin temas no hay nota', () => {
+    render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, bien: 0, flojos: 0, temas: [] })] })} />)
+    expect(screen.queryByText(NOTA)).toBeNull()
+  })
+
+  it.each([1, 4])('con %i que comparten dice cuándo aparecen los temas para reforzar, sin botón de Armar', (n) => {
+    render(<SeguimientoDelCurso vista={vista({ comparten: n, alumnos: varias(n) })} puedeArmar />)
+    expect(screen.getByText(POCOS)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Armar una tarea/ })).toBeNull()
+  })
+
+  it('sin el puente a Armar, no promete armar una tarea', () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ comparten: 4, alumnos: varias(4) })} />)
+    expect(screen.getByText(POCOS_SIN_ARMAR)).toBeTruthy()
+    expect(container.textContent).not.toContain('armar una tarea')
+  })
+
+  it.each([0, 5])('con %i que comparten no lo dice', (n) => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ comparten: n, alumnos: varias(n) })} puedeArmar />)
+    expect(container.textContent).not.toContain('Cuando compartan')
+  })
+
+  it('al «Quitar» y pasar de 5 a 4, aparece', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    const { container } = render(<SeguimientoDelCurso vista={vista({ comparten: 5, alumnos: varias(5), temasParaReforzar: [{ tema: 'Límites', unidad: 'Unidad 1: Funciones', unidadOrden: 1 }] })} puedeArmar />)
+    expect(screen.queryByText(POCOS)).toBeNull()
+    await userEvent.click(within(enTabla(container)).getByRole('button', { name: 'Quitar a Alumna 5' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
+    expect(await screen.findByText(POCOS)).toBeTruthy()
+    expect(container.querySelector('[data-temas-para-reforzar]')).toBeNull()
+  })
+})
