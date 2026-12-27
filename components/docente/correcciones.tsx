@@ -15,7 +15,7 @@ import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
-import { ENSAYO, SESION_VENCIDA } from '@/lib/textos'
+import { ENSAYO, ETIQUETAS_ACCESIBLES, SESION_VENCIDA } from '@/lib/textos'
 
 const T = ENSAYO.correcciones
 const CAMPO = 'w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
@@ -103,6 +103,10 @@ function TarjetaDeEnsayo({
   // LS434 · La nota tiene su propia validación (0 a 10): vacía todavía no es un error, escrita y fuera de rango sí.
   const idNota = useId()
   const errorDeNota = b.nota.trim() !== '' && !notaValida ? T.notaInvalida : null
+  // L15-b · Con «Confirmar» apagado se dice qué falta.
+  const idFalta = useId()
+  const sinNivel = b.niveles.filter((n) => n === '').length
+  const loQueFalta = [sinNivel > 0 && T.faltaMarcar(sinNivel), b.nota.trim() === '' && T.faltaLaNota].filter(Boolean).join(' ')
 
   const cambiarNivel = (i: number, n: Nivel) =>
     setB((prev) => {
@@ -110,6 +114,13 @@ function TarjetaDeEnsayo({
       // La nota sigue a los niveles mientras el docente no la haya tocado a mano.
       const completos = niveles.every((x) => x !== '')
       return { ...prev, niveles, nota: completos && (prev.nota === '' || sugerida) ? String(notaDeLosCriterios(niveles.map((nivel) => ({ nivel: nivel as Nivel })))) : prev.nota }
+    })
+
+  // L15-b · Con la nota vacía la calcula, como los radios; una ya cargada (también sugerida) se respeta.
+  const marcarTodoLogrado = () =>
+    setB((prev) => {
+      const niveles = prev.niveles.map(() => NIVELES[0])
+      return { ...prev, niveles, nota: prev.nota === '' ? String(notaDeLosCriterios(niveles.map((nivel) => ({ nivel })))) : prev.nota }
     })
 
   useEffect(() => {
@@ -199,6 +210,16 @@ function TarjetaDeEnsayo({
         )}
       </div>
 
+      {ensayo.rubrica.length > 0 && (
+        <Boton
+          variante="secundario"
+          aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.todoLogrado, ensayo.alumno)}
+          onClick={marcarTodoLogrado}
+        >
+          {T.todoLogrado}
+        </Boton>
+      )}
+
       <ol role="list" className="space-y-3">
         {ensayo.rubrica.map((c, i) => (
           <li key={i} className="space-y-2 rounded-md border border-borde p-3">
@@ -260,7 +281,12 @@ function TarjetaDeEnsayo({
           {error}
         </p>
       )}
-      <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida}>
+      {loQueFalta && (
+        <p id={idFalta} className="nota text-texto-suave">
+          {loQueFalta}
+        </p>
+      )}
+      <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={loQueFalta ? idFalta : undefined}>
         {estado === 'confirmando' ? T.confirmando : haySiguiente ? T.confirmarYSeguir : T.confirmar}
       </Boton>
       </div>

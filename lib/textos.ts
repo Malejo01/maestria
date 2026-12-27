@@ -5567,6 +5567,11 @@ export const ENSAYO = {
     noSePudoSugerir: 'No se pudo sugerir la corrección. Corregila vos o probá de nuevo.',
     notaInvalida: 'La nota va de 0 a 10.',
     niveles: { logrado: 'Logrado', parcial: 'Parcial', no_logrado: 'No logrado' },
+    /** Borrador (L15) · Marca todos los criterios en «Logrado»; no confirma. Con la nota vacía, la calcula. */
+    todoLogrado: 'Todo logrado',
+    /** Borrador (L15) · Arriba de «Confirmar», mientras está apagado. */
+    faltaMarcar: (n: number) => `Falta marcar ${contar(n, 'criterio', 'criterios')}.`,
+    faltaLaNota: 'Falta la nota.',
     devolucionDelCriterio: 'Devolución',
     nota: 'Nota (0 a 10)',
     devolucionGeneral: 'Devolución para el alumno',
