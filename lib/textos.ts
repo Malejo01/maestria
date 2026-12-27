@@ -288,7 +288,7 @@ export const PANEL_DOCENTE = {
     armar: 'Armar tarea',
     /** AG2 · Las pestañas de Tareas, siempre visibles. */
     etiqueta: 'Tareas',
-    pestanas: { guardadas: 'Guardadas', armar: 'Armar', banco: 'Banco', importar: 'Importar preguntas (Moodle)', corregir: (n: number) => (n === 0 ? 'Corregir respuestas' : `Corregir respuestas (${n})`) },
+    pestanas: { guardadas: 'Guardadas', armar: 'Armar', banco: 'Banco', importar: 'Traer preguntas de Moodle', corregir: (n: number) => (n === 0 ? 'Corregir respuestas' : `Corregir respuestas (${n})`) },
   },
   /** Lo que escucha un lector de pantalla mientras se ve el esqueleto. */
   cargando: {
@@ -5765,7 +5765,7 @@ export const ENSAYO = {
     confirmada: 'Listo: el alumno ya la ve.',
     /** EQB2.3 · Con la nota que quedó en el intento (como las cortas). */
     confirmadaConNota: (alumno: string, nota: string) => `Listo: la tarea de ${alumno} quedó en ${nota}. Ya la ve.`,
-    noSePudoConfirmar: 'No se pudo guardar la corrección.',
+    noSePudoConfirmar: 'No pudimos guardar. Lo que escribiste sigue acá: probá de nuevo.',
     sugerida: 'Sugerencia de MaestrIA: revisala antes de confirmar.',
   },
 } as const
@@ -5773,7 +5773,7 @@ export const ENSAYO = {
 /** BO3 · Revisar las respuestas cortas que corrigió la IA: ver su corrección, cambiarla, y que el intento se recalcule. */
 export const CORTAS_REVISADAS = {
   titulo: 'Respuestas cortas para revisar',
-  detalle: 'La IA corrige las respuestas cortas de tus alumnos. Acá ves lo que decidió y por qué. Si no estás de acuerdo, la cambiás y el intento se recalcula: cuenta para el informe, el diagnóstico y «Cómo le va en cada tema».',
+  detalle: 'La IA corrige las respuestas cortas de tus alumnos. Acá ves lo que decidió y por qué. Si no estás de acuerdo, la cambiás y se actualiza la nota.',
   cuenta: (n: number) => (n === 1 ? '1 espera tu revisión' : `${n} esperan tu revisión`),
   vacio: {
     titulo: 'No hay respuestas cortas para revisar',
