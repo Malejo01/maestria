@@ -105,6 +105,8 @@ async function tareas(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
       grupo: ordenadas[0].grupo,
       cuestionarios: ordenadas.length,
       creadoEl: ordenadas.map((p) => iso(p.creada)!).sort()[0],
+      // Cerrado solo si cerraron todas sus partes.
+      venceEl: ordenadas.every((p) => p.due_at) ? ordenadas.map((p) => iso(p.due_at)!).sort().at(-1) : null,
       // Las partes de un diagnóstico son todas del mismo grupo (y del mismo alumno): el ingreso es el mismo en cada fila.
       ingresoEl: iso(ordenadas[0].ingreso),
     })

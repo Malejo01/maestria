@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { crearTareaParaAlumnos, tieneLa052 } from '@/lib/destinatarios-server'
+import { tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { parametrosDeGeneracion } from '@/lib/diagnostico-server'
 import { grupoPropio, leerSeguimientoDelGrupo } from '@/lib/diagnostico-grupo-server'
 import type { CuestionarioPlaneado } from '@/lib/diagnostico'
@@ -384,14 +385,11 @@ export async function deshacerReparto(teacherId: string, repartoId: number, ahor
     if (accion === 'dejar') resultado.fueraDePlazo++
     else if (haySumados) {
       // Quien ya la hizo se queda en la lista: su intento cuelga de esta tarea.
-      await sql`
-        DELETE FROM classroom_assignment_alumnos d
-        WHERE d.assignment_id = ${practica.assignmentId} AND d.user_id = ANY(${delReparto}::text[])
-          AND EXISTS (SELECT 1 FROM classroom_assignments a WHERE a.id = d.assignment_id AND a.classroom_id = ${reparto.classroomId})
-          AND NOT EXISTS (SELECT 1 FROM quiz_attempts q WHERE q.assignment_id = d.assignment_id AND q.user_id = d.user_id)
-      `
+      await sacarDeLaLista(practica.assignmentId!, delReparto, reparto.classroomId)
       resultado.compartidas++
     } else if (accion === 'cerrar') {
+      // EQD6.2: a quien no la empezó se le retira; si no, después lee que no la entregó.
+      await sacarDeLaLista(practica.assignmentId!, delReparto, reparto.classroomId)
       await sql`UPDATE classroom_assignments SET due_at = NOW(), updated_at = NOW() WHERE id = ${practica.assignmentId} AND classroom_id = ${reparto.classroomId}`
       resultado.cerradas++
     } else if (accion === 'retirar') {
@@ -407,4 +405,24 @@ export async function deshacerReparto(teacherId: string, repartoId: number, ahor
   }
   // Lo que pasó de las 24 h queda como una tarea más.
   return resultado
+}
+
+/** De la lista de una tarea, solo los de esta práctica que no la entregaron ni la empezaron (057: la primera corrección). */
+async function sacarDeLaLista(assignmentId: number, userIds: string[], classroomId: number): Promise<void> {
+  if (await tieneLa057()) {
+    await sql`
+      DELETE FROM classroom_assignment_alumnos d
+      WHERE d.assignment_id = ${assignmentId} AND d.user_id = ANY(${userIds}::text[])
+        AND EXISTS (SELECT 1 FROM classroom_assignments a WHERE a.id = d.assignment_id AND a.classroom_id = ${classroomId})
+        AND NOT EXISTS (SELECT 1 FROM quiz_attempts q WHERE q.assignment_id = d.assignment_id AND q.user_id = d.user_id)
+        AND NOT EXISTS (SELECT 1 FROM respuestas_reveladas r WHERE r.assignment_id = d.assignment_id AND r.user_id = d.user_id)
+    `
+    return
+  }
+  await sql`
+    DELETE FROM classroom_assignment_alumnos d
+    WHERE d.assignment_id = ${assignmentId} AND d.user_id = ANY(${userIds}::text[])
+      AND EXISTS (SELECT 1 FROM classroom_assignments a WHERE a.id = d.assignment_id AND a.classroom_id = ${classroomId})
+      AND NOT EXISTS (SELECT 1 FROM quiz_attempts q WHERE q.assignment_id = d.assignment_id AND q.user_id = d.user_id)
+  `
 }

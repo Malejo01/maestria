@@ -281,7 +281,7 @@ for (const ancho of [390, 1280]) {
         const texto = await revisar(`pestaña ${pestana}`, panel)
         // La materia de los errores se abre con «Ver»: adentro está el nombre del tema.
         const ver = panel.getByRole('button', { name: /^Ver/ })
-        if (texto.includes('errores que se repiten') && (await ver.count())) {
+        if (texto.includes('errores para practicar') && (await ver.count())) {
           await ver.first().click()
           const ventana = page.getByRole('dialog')
           await expect.soft(ventana.getByText('Sin tema').first(), `${quien}: el tema de los errores`).toBeVisible()

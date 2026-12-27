@@ -2220,6 +2220,7 @@ export const AVISOS_ALUMNO = {
   /** EQD2.1 · Sin la nota. */
   tareaCorregida: 'Tenés una corrección de tu docente',
   diagnosticoNuevo: 'Diagnóstico nuevo',
+  diagnosticoNuevoCerrado: 'Diagnóstico nuevo, ya cerrado',
   detalleDiagnostico: (grupo: string, n: number) => `${grupo} · ${n === 1 ? '1 cuestionario' : `${n} cuestionarios`}`,
   reporteResuelto: 'Tu reporte se resolvió',
   /** EQC13.2 */
@@ -8345,6 +8346,10 @@ export const SESION_VENCIDA = {
   detalleAlumno: 'Volvé a entrar para seguir. Lo que respondiste queda en este equipo.',
   /** EQD4.4 · En la pregunta que no se llegó a corregir. */
   respuestaAnotada: 'Tu sesión venció. Tu respuesta queda anotada.',
+  /** EQD6.2 · Con lo demás guardado: esta se vuelve a mandar al entrar. */
+  volvesAEstaPregunta: 'Tu sesión venció. Al volver a entrar seguís en esta pregunta.',
+  /** EQD6.2 · El invitado cuando no hay dónde guardar: no se promete nada. */
+  practicaSinGuardarInvitado: 'Para seguir practicando, volvé a entrar por el mismo link con el que llegaste. Lo de esta vez no queda guardado.',
   /** LS479 · Lo que dice un formulario cuando guardar dio «sesión vencida»: el texto sigue en pantalla, pero volver a entrar recarga la página. */
   sinGuardar: 'Tu sesión venció, así que no se pudo guardar. Lo que escribiste sigue en pantalla: copialo antes de volver a entrar.',
 } as const

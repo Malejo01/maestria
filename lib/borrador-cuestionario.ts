@@ -44,6 +44,8 @@ export interface Borrador {
   answers: Answer[]
   currentIndex: number
   startedAt: string | null
+  /** EQD6.2 · Lo que no se llegó a corregir porque la sesión venció: lo que había elegido o escrito, por pregunta. */
+  sinCorregir?: Record<string, unknown>
   /**
    * CC1: las preguntas esperadas cuando el borrador se guardó con el stream todavía vivo (hay menos guardadas que esperadas).
    * Al retomar el stream ya no existe: se sigue con las guardadas y se avisa.
@@ -190,7 +192,7 @@ export function evaluarBorrador(
   if (!Number.isFinite(actualizado) || ahora.getTime() - actualizado > DIAS_DE_VIGENCIA * MS_POR_DIA) {
     return { valido: false, motivo: 'vieja' }
   }
-  if (borrador.answers.length === 0) return { valido: false, motivo: 'vacia' }
+  if (borrador.answers.length === 0 && !borrador.sinCorregir) return { valido: false, motivo: 'vacia' }
 
   const preguntas = preguntasActuales ?? borrador.preguntas
   if (!preguntas || !mismasPreguntas(borrador, preguntas)) return { valido: false, motivo: 'preguntas' }
@@ -290,3 +292,28 @@ export function descartarBorrador(almacen: Almacen | null, viewerId: string, id:
 }
 
 export { almacenDelNavegador } from '@/lib/almacen-local'
+
+/** EQD6.2 · Una respuesta que la sesión vencida dejó sin corregir lleva lo que se había mandado. */
+export type RespuestaSinSesion = Answer & { sinSesion?: unknown }
+
+/**
+ * EQD6.2 · Lo que no se corrigió no cuenta como respondido: sale de las respuestas y su pregunta pasa a ser la siguiente
+ * (después de las respondidas, así ninguna se vuelve a mostrar).
+ */
+export function apartarSinCorregir(borrador: Borrador): Borrador {
+  const fuera = (borrador.answers as RespuestaSinSesion[]).filter((a) => a.sinSesion !== undefined)
+  if (fuera.length === 0) return borrador
+  const answers = (borrador.answers as RespuestaSinSesion[]).filter((a) => a.sinSesion === undefined)
+  const hechas = new Set(answers.map((a) => a.questionId))
+  const pendientes = new Set(fuera.map((a) => a.questionId))
+  const lugar = (id: string) => (hechas.has(id) ? 0 : pendientes.has(id) ? 1 : 2)
+  const orden = borrador.ordenDePreguntas.map((id, i) => ({ id, huella: borrador.huellas[i] })).sort((a, b) => lugar(a.id) - lugar(b.id))
+  return {
+    ...borrador,
+    answers,
+    ordenDePreguntas: orden.map((o) => o.id),
+    huellas: orden.map((o) => o.huella),
+    currentIndex: answers.length,
+    sinCorregir: Object.fromEntries(fuera.map((a) => [a.questionId, a.sinSesion])),
+  }
+}

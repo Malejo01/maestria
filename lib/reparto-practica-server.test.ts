@@ -5,6 +5,7 @@ const m = vi.hoisted(() => ({
   consultas: [] as { texto: string; valores: unknown[] }[],
   responder: (_texto: string): unknown[] => [],
   tieneLa052: vi.fn(),
+  tieneLa057: vi.fn(),
   crearTareaParaAlumnos: vi.fn(),
   grupoPropio: vi.fn(),
   leerSeguimientoDelGrupo: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock('@/lib/db', () => ({
     return m.responder(texto)
   }),
 }))
+vi.mock('@/lib/respuestas-reveladas-server', () => ({ tieneLa057: m.tieneLa057 }))
 vi.mock('@/lib/destinatarios-server', () => ({ tieneLa052: m.tieneLa052, crearTareaParaAlumnos: m.crearTareaParaAlumnos }))
 vi.mock('@/lib/diagnostico-server', () => ({ parametrosDeGeneracion: vi.fn(async () => ({})) }))
 vi.mock('@/lib/diagnostico-grupo-server', () => ({ grupoPropio: m.grupoPropio, leerSeguimientoDelGrupo: m.leerSeguimientoDelGrupo }))
@@ -47,6 +49,7 @@ beforeEach(() => {
   m.consultas = []
   m.responder = () => []
   m.tieneLa052.mockResolvedValue(true)
+  m.tieneLa057.mockResolvedValue(true)
 })
 
 describe('tieneLa053 (la válvula)', () => {
@@ -425,7 +428,7 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
     if (t.includes('FROM repartos_de_practica WHERE id')) return [{ id: 41, classroom_id: 3, diagnostico_id: 12, creado_el: horasAtras(30), deshecho_el: deshecho }]
     if (t.includes('FROM reparto_practicas')) return practicas
     if (t.startsWith('UPDATE repartos_de_practica SET deshecho_el')) return marcar ? [{ id: 41 }] : []
-    if (t.includes('FROM quiz_attempts')) {
+    if (t.includes('AS total FROM quiz_attempts')) {
       const ids = m.consultas.at(-1)!.valores[0] as number[]
       return ids.filter((id) => intentosPorTarea.has(id)).map((id) => ({ assignment_id: id, total: intentosPorTarea.get(id) }))
     }
@@ -485,7 +488,7 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
     ])
     const r = await deshacerReparto('docente-a', 41, AHORA)
     expect(r).toEqual({ retiradas: 2, cerradas: 1, descartadas: 0, fueraDePlazo: 0, compartidas: 0 })
-    expect(con('FROM quiz_attempts')).toHaveLength(1)
+    expect(con('AS total FROM quiz_attempts')).toHaveLength(1)
     expect(con('FROM quiz_attempts')[0].valores).toEqual([[60, 61, 62]])
   })
 
@@ -497,8 +500,30 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
     ])
     const r = await deshacerReparto('docente-a', 41, AHORA)
     expect(r).toEqual({ retiradas: 0, cerradas: 2, descartadas: 0, fueraDePlazo: 0, compartidas: 0 })
-    expect(con('FROM quiz_attempts')).toHaveLength(1)
-    expect(con('FROM quiz_attempts')[0].texto).toContain('::int[]')
+    expect(con('AS total FROM quiz_attempts')).toHaveLength(1)
+    expect(con('AS total FROM quiz_attempts')[0].texto).toContain('::int[]')
+  })
+
+  it('EQD6.2 · con alguna entrega: cierra y saca de la lista a quien no la empezó ni la entregó', async () => {
+    intentosPorTarea.set(60, 1)
+    m.responder = repartoBase([practica({ id: 1, teacher_quiz_id: 50, assignment_id: 60, asignada_el: horasAtras(2), user_ids: ['ana', 'beto'] })])
+    await deshacerReparto('docente-a', 41, AHORA)
+    const [borrado] = con('DELETE FROM classroom_assignment_alumnos')
+    expect(borrado.valores).toEqual([60, ['ana', 'beto'], 3])
+    expect(borrado.texto).toContain('d.user_id = ANY(')
+    expect(borrado.texto).toContain('NOT EXISTS (SELECT 1 FROM quiz_attempts q WHERE q.assignment_id = d.assignment_id AND q.user_id = d.user_id)')
+    expect(borrado.texto).toContain('NOT EXISTS (SELECT 1 FROM respuestas_reveladas r WHERE r.assignment_id = d.assignment_id AND r.user_id = d.user_id)')
+    expect(con('UPDATE classroom_assignments SET due_at = NOW()')).toHaveLength(1)
+    expect(con('DELETE FROM classroom_assignments WHERE')).toHaveLength(0)
+  })
+
+  it('EQD6.2 · sin la 057 no se nombra su tabla', async () => {
+    m.tieneLa057.mockResolvedValue(false)
+    intentosPorTarea.set(60, 1)
+    m.responder = repartoBase([practica({ id: 1, teacher_quiz_id: 50, assignment_id: 60, asignada_el: horasAtras(2) })])
+    await deshacerReparto('docente-a', 41, AHORA)
+    expect(con('DELETE FROM classroom_assignment_alumnos')).toHaveLength(1)
+    expect(con('respuestas_reveladas')).toHaveLength(0)
   })
 
   it('pasadas las 24 h: no se toca (fueraDePlazo), tenga o no intentos', async () => {

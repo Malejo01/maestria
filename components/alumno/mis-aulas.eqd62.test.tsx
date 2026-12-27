@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { MisAulas, type AulasIniciales } from './mis-aulas'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { claveDePendiente } from '@/lib/guardado-pendiente'
@@ -100,5 +100,31 @@ describe('EQD6.2 · la que no hizo', () => {
     montar([tarea(1, { tipo: 'diagnostico' })])
     expect(tarjeta(1).textContent).toContain(T.diagnostico.noLoRendiste)
     expect(practicar(1)).toBeUndefined()
+  })
+})
+
+describe('EQD6.2 (revisión) · la práctica de una cerrada se pide cuando la tarjeta se ve', () => {
+  const pedidas = () => vi.mocked(fetch).mock.calls.filter(([u]) => String(u).includes('/practica-extra')).length
+  let ver: Array<(e: { isIntersecting: boolean }[]) => void> = []
+  beforeEach(() => {
+    ver = []
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(avisar: (e: { isIntersecting: boolean }[]) => void) {
+          ver.push(avisar)
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+  })
+
+  it('sin verse no sale ningún pedido; al verse, el suyo', async () => {
+    montar(Array.from({ length: 6 }, (_, i) => tarea(i + 1)))
+    await vi.waitFor(() => expect(ver.length).toBeGreaterThanOrEqual(6))
+    expect(pedidas()).toBe(0)
+    act(() => ver[0]([{ isIntersecting: true }]))
+    await vi.waitFor(() => expect(pedidas()).toBe(1))
   })
 })

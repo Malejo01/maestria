@@ -35,7 +35,7 @@ interface Reserva {
  * No aparece si el plan del docente venció, si es un diagnóstico o sin la 036.
  * Con el tope del día (3) alcanzado, en su lugar va el texto del tope.
  */
-export function PracticaExtra({ asignacionId, etiqueta, duenioDeLaLista }: { asignacionId: number; etiqueta?: string; duenioDeLaLista?: string }) {
+export function PracticaExtra({ asignacionId, etiqueta, duenioDeLaLista, alVerse = false }: { asignacionId: number; etiqueta?: string; duenioDeLaLista?: string; /** EQD6.2 · En una lista: se pide recién cuando se ve (plegada, no se ve). */ alVerse?: boolean }) {
   const [estado, setEstado] = useState<EstadoDePracticaExtra | null>(null)
   const [armando, setArmando] = useState(false)
   const startQuiz = useAppStore((s) => s.startQuiz)
@@ -44,7 +44,20 @@ export function PracticaExtra({ asignacionId, etiqueta, duenioDeLaLista }: { asi
   const { toast } = useToast()
   const { antes, aviso } = useAntesDePracticar()
 
+  // Sin IntersectionObserver se pide enseguida.
+  const [visto, setVisto] = useState(() => !alVerse || typeof IntersectionObserver === 'undefined')
+  const marca = useRef<HTMLSpanElement>(null)
   useEffect(() => {
+    if (visto || !marca.current) return
+    const mirador = new IntersectionObserver((entradas) => {
+      if (entradas.some((e) => e.isIntersecting)) setVisto(true)
+    })
+    mirador.observe(marca.current)
+    return () => mirador.disconnect()
+  }, [visto])
+
+  useEffect(() => {
+    if (!visto) return
     let vigente = true
     void pedirJson<EstadoDePracticaExtra>(`/api/student/practica-extra?asignacion=${asignacionId}`).then((r) => {
       if (vigente && !('error' in r)) setEstado(r.data)
@@ -52,7 +65,7 @@ export function PracticaExtra({ asignacionId, etiqueta, duenioDeLaLista }: { asi
     return () => {
       vigente = false
     }
-  }, [asignacionId])
+  }, [asignacionId, visto])
 
   // LS118a2: ya no se devuelve `null` antes de saber: la región viva existe desde el primer render (vacía mientras carga), así que un tope que viene
   // en la primera lectura entra en una región que ya estaba y se anuncia. Lo que se ve no cambia: sin tope ni práctica no hay nada a la vista.
@@ -145,6 +158,7 @@ export function PracticaExtra({ asignacionId, etiqueta, duenioDeLaLista }: { asi
   // LS118: el aviso del tope reemplaza al botón; la región viva queda montada antes y el texto entra en ella.
   return (
     <>
+      {!visto && <span ref={marca} aria-hidden="true" className="block h-px" />}
       <Anuncio texto={textoDelTope} />
       {aviso}
       {!muestra ? null : textoDelTope ? (

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 /** EQD6.2 · La sesión vence en el medio: reintentar no puede andar, así que se ofrece volver a entrar. */
 const quien = vi.hoisted(() => ({ estado: 'authenticated', id: 'alumna-1' }))
@@ -10,7 +10,7 @@ vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => quien.id }))
 import { QuizEngine } from './quiz-engine'
 import { useAppStore } from '@/lib/store'
 import { almacenDelNavegador, cargarBorrador } from '@/lib/borrador-cuestionario'
-import { MOTOR_DEL_CUESTIONARIO as ME, SESION_VENCIDA } from '@/lib/textos'
+import { CUESTIONARIO_EMPEZADO, MOTOR_DEL_CUESTIONARIO as ME, SESION_VENCIDA } from '@/lib/textos'
 import type { Question, QuizConfig } from '@/lib/types'
 
 const opciones = { id: 'q1', type: 'multiple_choice', topic: 't1', topicName: 'Fracciones', question: '¿Cuánto es 1/4 + 1/4?', explanation: '', options: ['uno', 'dos'] } as unknown as Question
@@ -42,11 +42,10 @@ async function verificar(config: QuizConfig, pregunta: Question) {
   render(<QuizEngine />)
   if (pregunta.type === 'short_answer') {
     const campo = screen.getByRole('textbox') as HTMLTextAreaElement
-    const { fireEvent } = await import('@testing-library/react')
     fireEvent.change(campo, { target: { value: 'para sumar pedazos del mismo tamaño' } })
   } else act(() => screen.getAllByRole('radio')[0].click())
   await act(async () => screen.getByRole('button', { name: 'Verificar' }).click())
-  await screen.findByText(SESION_VENCIDA.respuestaAnotada, { exact: false })
+  await screen.findByText(/Tu sesión venció/)
 }
 
 const volver = () => screen.queryByRole('button', { name: SESION_VENCIDA.accion })
@@ -58,7 +57,7 @@ describe('EQD6.2 · sesión vencida dentro del cuestionario', () => {
     expect(reintentar()).toBeNull()
     act(() => volver()!.click())
     expect(assign).toHaveBeenCalledWith('/sign-in?callbackUrl=%2Faulas')
-    expect(cargarBorrador(almacenDelNavegador(), 'alumna-1', 'tarea-12')?.answers.map((a) => a.questionId)).toEqual(['q1'])
+    expect(cargarBorrador(almacenDelNavegador(), 'alumna-1', 'tarea-12')?.sinCorregir).toHaveProperty('q1')
   })
 
   it('en una práctica vuelve a /practicar, que es donde se retoma', async () => {
@@ -66,7 +65,7 @@ describe('EQD6.2 · sesión vencida dentro del cuestionario', () => {
     expect(reintentar()).toBeNull()
     act(() => volver()!.click())
     expect(assign).toHaveBeenCalledWith('/sign-in?callbackUrl=%2Fpracticar')
-    expect(cargarBorrador(almacenDelNavegador(), 'alumna-1', 'practica')?.answers).toHaveLength(1)
+    expect(cargarBorrador(almacenDelNavegador(), 'alumna-1', 'practica')?.preguntas).toHaveLength(2)
   })
 
   it('el invitado no tiene botón: el texto de su link', async () => {
@@ -87,5 +86,87 @@ describe('EQD6.2 · sesión vencida dentro del cuestionario', () => {
     await verificar(tarea, opciones)
     expect(volver()).toBeNull()
     expect(reintentar()).toBeTruthy()
+  })
+})
+
+/** Cierra la pantalla (como una recarga, sin tocar nada) y vuelve a abrir el mismo cuestionario. */
+function recargar(config: QuizConfig, preguntas: Question[]) {
+  cleanup()
+  act(() => useAppStore.getState().resetQuiz())
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')))
+  act(() => useAppStore.getState().startQuiz(config, preguntas))
+  render(<QuizEngine />)
+}
+const seguir = () => act(() => screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }).click())
+const escrito = () => (screen.getByRole('textbox') as HTMLTextAreaElement).value
+const actual = () => useAppStore.getState().currentQuiz.questions[useAppStore.getState().currentQuiz.currentIndex].id
+
+describe('EQD6.2 (revisión) · lo que no se corrigió no cuenta como respondido', () => {
+  const dos = (p: Question) => [p, { ...p, id: 'q2' }]
+
+  it('la única respondida, corta: al volver se retoma en esa, con lo escrito', async () => {
+    const config = { ...tarea, correccionEnServidor: true }
+    await verificar(config, corta)
+    expect(screen.getByText(SESION_VENCIDA.volvesAEstaPregunta, { exact: false })).toBeTruthy()
+    const guardado = cargarBorrador(almacenDelNavegador(), 'alumna-1', 'tarea-12')!
+    expect(guardado.answers).toEqual([])
+    recargar(config, dos(corta))
+    seguir()
+    expect(actual()).toBe('q1')
+    expect(escrito()).toBe('para sumar pedazos del mismo tamaño')
+    expect(useAppStore.getState().currentQuiz.answers).toEqual([])
+    expect(screen.queryByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir })).toBeNull()
+  })
+
+  it('la última: se retoma en la última, con las anteriores respondidas', async () => {
+    const preguntas = dos(corta)
+    act(() => useAppStore.getState().startQuiz(tarea, preguntas))
+    act(() => useAppStore.getState().answerQuestion({ type: 'short_answer', questionId: 'q1', questionText: '', isCorrect: true, topic: 't1', topicName: 'F', explanation: '' } as never))
+    act(() => useAppStore.getState().nextQuestion())
+    render(<QuizEngine />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'otra cosa' } })
+    await act(async () => screen.getByRole('button', { name: 'Verificar' }).click())
+    expect(cargarBorrador(almacenDelNavegador(), 'alumna-1', 'tarea-12')!.answers.map((a) => a.questionId)).toEqual(['q1'])
+    recargar(tarea, preguntas)
+    seguir()
+    expect(actual()).toBe('q2')
+    expect(escrito()).toBe('otra cosa')
+  })
+
+  it('si sigue adelante y vuelve después, también se retoma en la que no se corrigió', async () => {
+    await verificar(tarea, corta)
+    await act(async () => screen.getByRole('button', { name: /Siguiente/ }).click())
+    recargar(tarea, dos(corta))
+    seguir()
+    expect(actual()).toBe('q1')
+  })
+
+  it('el invitado: se retoma en esa', async () => {
+    quien.estado = 'unauthenticated'
+    quien.id = 'guest_ana'
+    const config = { ...tarea, duenio: 'guest_ana' }
+    await verificar(config, corta)
+    expect(cargarBorrador(almacenDelNavegador(), 'guest_ana', 'tarea-12')!.answers).toEqual([])
+    recargar(config, dos(corta))
+    seguir()
+    expect(actual()).toBe('q1')
+    expect(escrito()).toBe('para sumar pedazos del mismo tamaño')
+  })
+
+  it('invitado en práctica suelta: nada queda guardado, así que no se promete ni se ofrece reintentar', async () => {
+    quien.estado = 'unauthenticated'
+    quien.id = 'guest_ana'
+    await verificar(practica, corta)
+    expect(screen.getByText(SESION_VENCIDA.practicaSinGuardarInvitado)).toBeTruthy()
+    expect(reintentar()).toBeNull()
+    expect(volver()).toBeNull()
+    expect(screen.queryByText(/(?<!no )queda (anotada|en este equipo|guardad)/)).toBeNull()
+  })
+
+  it('cuenta ya marcada sin sesión, en práctica: «Volver a entrar»', async () => {
+    quien.estado = 'unauthenticated'
+    await verificar(practica, corta)
+    expect(volver()).toBeTruthy()
+    expect(reintentar()).toBeNull()
   })
 })

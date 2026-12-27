@@ -717,7 +717,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                         />
                       )
                     ) : (assignment.state === 'sin_intentos' || (sinEntregar && puedePracticar(classroom))) && !(esInvitado && practicaInvitado?.quedan === 0) ? (
-                      <PracticaExtra asignacionId={assignment.id} etiqueta={T.practicarLosMismos} duenioDeLaLista={viewer?.id} />
+                      <PracticaExtra alVerse asignacionId={assignment.id} etiqueta={T.practicarLosMismos} duenioDeLaLista={viewer?.id} />
                     ) : undefined
                   }
                 />
