@@ -714,6 +714,16 @@ export const CURSO_POR_LINK = {
   sinCurso: 'Primero creá tu curso: ahí te damos el link.',
 } as const
 
+/** EQD5.1 · Al recuperar lo escrito en «Revisá y aprobá», las preguntas que cambiaron mientras tanto. */
+export const BORRADOR_DE_REVISION = {
+  titulo: 'Lo que escribiste y no se puso solo',
+  cambio: 'Esta pregunta cambió mientras tanto. Lo que habías escrito:',
+  yaNoEsta: 'Esta pregunta ya no está. Lo que habías escrito:',
+  usarLoMio: 'Poner lo mío',
+  dejarLaDeAhora: 'Dejar la de ahora',
+  descartar: 'Descartar',
+} as const
+
 export const AGREGAR_ALUMNO = {
   titulo: 'Agregar alumno',
   detalle: 'Escribí su nombre y te damos el link para pasarle. Entra con su nombre, sin crear una cuenta.',

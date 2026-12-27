@@ -62,6 +62,7 @@ import { aprobarTodas, clavesDePreguntas, contarRevisadas, necesitaRevision, tex
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { anunciarControlEnPantalla } from '@/lib/reserva-del-reporte'
+import { BorradorDeRevision, type ControlDelBorrador } from '@/components/docente/borrador-de-revision'
 import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cuestionario'
 
 /** EQB21.2 · El primario al 90 % del `Button` no llega a 4,5:1 en claro: los botones llenos de acá usan el token de hover. */
@@ -175,6 +176,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   const [guardadoComo, setGuardadoComo] = useState<string>(() => stableStringify(conIdsUnicos(quiz.questions)))
   const [questions, setQuestions] = useState<Question[]>(() => structuredClone(conIdsUnicos(quiz.questions)))
   const [editando, setEditando] = useState<number | null>(null)
+  // EQD5.1: lo editado sin guardar también queda en el equipo.
+  const borradorLocal = useRef<ControlDelBorrador>(null)
+  const preguntasGuardadas = useMemo(() => JSON.parse(guardadoComo) as Question[], [guardadoComo])
   // CL6a: «Editar» desde el aviso de clave lleva el foco al editor (el aviso se desmonta y el foco caería en el h1).
   const focoAlEditor = useRef(false)
   useEffect(() => {
@@ -471,6 +475,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         if (cambiadas.length > 0) setAprobadas((actuales) => new Set([...actuales, ...cambiadas]))
         setQuestions(delServidor)
         setGuardadoComo(stableStringify(delServidor))
+        borradorLocal.current?.limpiar()
         setConflicto(null)
         onSaved(normalizado, {
           copiado: Boolean(data.copiado),
@@ -638,6 +643,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           {RC.borrasteTodas}
         </p>
       )}
+
+      <BorradorDeRevision ref={borradorLocal} clave={`revision-${quiz.id}`} guardadas={preguntasGuardadas} preguntas={questions} alAplicar={setQuestions} />
 
       <ol role="list" className="space-y-3">
         {questions.map((q, index) => {
@@ -966,6 +973,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
               variante="destructivo"
               onClick={() => {
                 setSalidaPendiente(false)
+                borradorLocal.current?.descartar()
                 onClose()
               }}
             >
