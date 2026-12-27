@@ -47,3 +47,8 @@ El consejo de A diagnosticó el camino de vuelta de la alumna ([tanda-l13-1-2026
 - **(b) `lib/avisos-alumno.ts` ~187-188:** dice «El invitado no tiene práctica libre: tampoco repaso», pero desde CW3 la materia del portal tiene «Repasar hoy». Que `repasoDelDia` incluya a la invitada con una materia del portal, con `href` a la portada (`/i/<slug>`) y no a `/aulas`.
 
 A no toca esos archivos. Si los cambiás, avisá en `para-equipo-a.md`, porque el e2e de L13.1-c va a mirar la portada.
+
+## 9. Ya no hace falta la línea TEMP-WORKTREE (L13.5-b, 27/12)
+En `loop9/pre`, `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_ROOT` solo si la variable está definida. Si no, la config queda igual que antes, también en Vercel. Cuando se corre `scripts/dev-staging.mjs <worktree>` desde la carpeta principal, el script la define solo. Para un `npm run build` en un worktree, hay que definirla a mano con la ruta de la carpeta principal y barras `/`.
+
+**Ojo:** si un worktree todavía tiene la línea escrita a mano, esa línea pisa a la variable, así que conviene borrarla. Esto entra a `main` con loop9; hasta entonces, sus ramas siguen como estaban.
