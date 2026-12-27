@@ -40,7 +40,8 @@ export function AgendarExamen({
           {T.calendario.boton}
         </a>
       </Boton>
-      <p className={fechaNueva || fechaCambiada ? 'cuerpo-s text-texto' : 'nota text-texto-suave'}>{fechaNueva ? T.calendario.agendarNueva : fechaCambiada ? T.calendario.agendarDeNuevo : T.calendario.ayuda}</p>
+      {/* L18-a: el aviso de volver a agendar, solo si la fecha cambió en esta visita. */}
+      {(fechaNueva || fechaCambiada) && <p className="cuerpo-s text-texto">{fechaNueva ? T.calendario.agendarNueva : T.calendario.agendarDeNuevo}</p>}
     </div>
   )
 }

@@ -13,7 +13,7 @@ describe('AgendarExamen (CG1)', () => {
     const link = screen.getByRole('link', { name: T.calendario.boton })
     expect(link.getAttribute('href')).toBe('/api/autodidacta/7/calendario')
     expect(link.hasAttribute('download')).toBe(true)
-    expect(screen.getByText(T.calendario.ayuda)).toBeTruthy()
+    expect(screen.queryByText(T.calendario.ayuda)).toBeNull()
   })
   it('el nombre accesible es el texto visible y mide al menos 44 px (min-h-11)', () => {
     render(<AgendarExamen materiaId={7} fechaExamen={enDias(20)} />)
@@ -42,9 +42,9 @@ describe('AgendarExamen (CG1)', () => {
 })
 
 describe('AgendarExamen (CK2): la fecha cambió', () => {
-  it('sin fechaCambiada, la ayuda de siempre; con ella, el texto nuevo', () => {
+  it('L18-a · sin fechaCambiada no hay aviso; con ella, el texto nuevo', () => {
     const { unmount } = render(<AgendarExamen materiaId={7} fechaExamen={enDias(20)} />)
-    expect(screen.getByText(T.calendario.ayuda)).toBeTruthy()
+    expect(screen.queryByText(T.calendario.ayuda)).toBeNull()
     expect(screen.queryByText(T.calendario.agendarDeNuevo)).toBeNull()
     unmount()
     render(<AgendarExamen materiaId={7} fechaExamen={enDias(20)} fechaCambiada />)
