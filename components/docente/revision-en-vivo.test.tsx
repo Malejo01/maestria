@@ -11,6 +11,7 @@ const { hook } = vi.hoisted(() => ({ hook: { current: null as unknown as Record<
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
 import { ESPERA_DE_DESHACER_MS, ESPERA_DEL_BORRADOR_MS, RevisionEnVivo, type RevisionEnVivoProps } from './revision-en-vivo'
+import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
 
 const pregunta = (n: number): Question =>
   ({ id: `q${n}`, type: 'true_false', question: `Enunciado ${n}`, correctAnswer: true, explanation: 'x', topic: 't', topicName: 'Tema' }) as Question
@@ -288,6 +289,18 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rehacer la pregunta 2' }))
     await waitFor(() => expect(llamadas.some((l) => l.url === '/api/teacher/quizzes/77/regenerate-question')).toBe(true))
     expect(llamadas.find((l) => l.url.endsWith('/regenerate-question'))!.cuerpo).toEqual({ questionIndex: 1 })
+  })
+
+  it('L14-a · sin base (tarea sin tema) no ofrece «+ Agregar otra pregunta»', () => {
+    definirHook({ estado: 'listo', total: 1, preguntas: [enVivo(1)] })
+    render(<RevisionEnVivo {...props({ cuerpoParaAgregar: null, fuente: { ...fuenteGenerar, cuerpo: null } as RevisionEnVivoProps['fuente'] })} />)
+    expect(screen.queryByRole('button', { name: '+ Agregar otra pregunta' })).toBeNull()
+  })
+
+  it('L14-a · el borrador solo «Sin tema» no pide ese tema', () => {
+    const quiz = { subjectName: 'Física', selectedTopics: [{ id: 'sin-tema', name: 'Sin tema' }], mode: 'teorico' as const, teacherProgramId: 3 }
+    expect(cuerpoParaAgregarAlBorrador(quiz, null)).toBeNull()
+    expect(cuerpoParaAgregarAlBorrador({ ...quiz, selectedTopics: [{ id: 't1', name: 'Tema 1' }] }, null)).not.toBeNull()
   })
 
   it('+ Agregar otra pregunta pide una sola, sin repetir las que hay', async () => {

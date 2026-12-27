@@ -10,7 +10,6 @@
  * Esto es puro: arma el informe con lo que ya calculó la ficha.
  */
 import type { TemaDeAlumno } from '@/lib/alumnos-docente'
-import { SIN_TEMA } from '@/lib/textos'
 import { separar } from '@/lib/dos-poblaciones'
 import { diasHastaElExamen } from '@/lib/autodidacta'
 import { tokenConForma } from '@/lib/token-con-forma'
@@ -89,7 +88,7 @@ export function armarInforme(datos: DatosParaElInforme, proximosPasos: string, a
   const clave = (i: (typeof tareas)[number]) => i.asignacionId ?? i
   const conNota = new Set(tareas.filter((i) => i.calificadas > 0).map(clave))
   const porCorregir = new Set(tareas.map(clave).filter((c) => !conNota.has(c))).size
-  const porEstado = (e: TemaDeAlumno['estado']) => datos.temas.filter((t) => t.estado === e && t.tema !== SIN_TEMA).map((t) => t.tema)
+  const porEstado = (e: TemaDeAlumno['estado']) => datos.temas.filter((t) => t.estado === e).map((t) => t.tema)
   const ultima = [...datos.intentos].sort((a, b) => (a.completadoEl < b.completadoEl ? 1 : -1))[0]
   return {
     nombre: nombreCorto(datos.nombre),
@@ -104,7 +103,7 @@ export function armarInforme(datos: DatosParaElInforme, proximosPasos: string, a
     practica: { ejercicios: poblaciones.practica.ejercicios, mejora: poblaciones.practica.mejora },
     dominados: porEstado('dominado'),
     aReforzar: porEstado('flojo'),
-    enCamino: datos.temas.filter((t) => t.estado === 'sin_datos' && t.calificadas > 0 && t.tema !== SIN_TEMA).map((t) => t.tema),
+    enCamino: datos.temas.filter((t) => t.estado === 'sin_datos' && t.calificadas > 0).map((t) => t.tema),
     proximosPasos: limpiarProximosPasos(proximosPasos),
   }
 }

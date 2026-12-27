@@ -1,7 +1,7 @@
 'use client'
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
-import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
+import { cuerpoDeGeneracion, ID_SIN_TEMA, soloSinTema } from '@/lib/revision-en-vivo'
 import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO, BANCO_EN_ARMAR, vocabularioDe, SIN_TEMA } from '@/lib/textos'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { listaEnFrase } from '@/lib/elegir-alumnos'
@@ -125,7 +125,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   const [showModeDialog, setShowModeDialog] = useState(false)
   const [showShareDialog, setShowShareDialog] = useState(false)
   /** AM5: la pantalla de revisión del docente (generar y revisar, antes de guardar). */
-  const [revision, setRevision] = useState<{ cuerpo: Record<string, unknown> | null; base: Record<string, unknown>; delBanco: Question[]; mode: 'teorico' | 'practico' | 'mixto'; topics: { id: string; name: string }[] } | null>(null)
+  const [revision, setRevision] = useState<{ cuerpo: Record<string, unknown> | null; base: Record<string, unknown> | null; delBanco: Question[]; mode: 'teorico' | 'practico' | 'mixto'; topics: { id: string; name: string }[] } | null>(null)
   // EQB15.2 · Quien envuelve este armado saca su encabezado mientras la revisión ocupa la pantalla.
   const revisando = revision !== null
   useEffect(() => {
@@ -332,7 +332,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     const temas = [...bancoElegidas.values()].map((p) => {
       const nombre = temaDelPrograma(p.tema, delTemario.map((t) => t.name))
       const tema = delTemario.find((t) => t.name === nombre)
-      return tema ? { id: tema.id, name: tema.name } : { id: 'sin-tema', name: SIN_TEMA }
+      return tema ? { id: tema.id, name: tema.name } : { id: ID_SIN_TEMA, name: SIN_TEMA }
     })
     return [...new Map(temas.map((t) => [t.id, t])).values()]
   }
@@ -585,7 +585,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     delBancoRef.current = delBanco as unknown as Record<string, unknown>[]
     const faltan = cuantasGenerar(questionCount, delBanco.length)
     const topics = temasDeLaTarea()
-    const base = cuerpoDeGeneracion({ ...datosDelPedido(mode, 1), topics })
+    // L14-a: sin ningún tema real no hay base para pedir otra pregunta.
+    const base = soloSinTema(topics) ? null : cuerpoDeGeneracion({ ...datosDelPedido(mode, 1), topics })
     // CQ7b: con «solo lo cargado» nunca se llama a la IA, falten o no. El modo queda como etiqueta neutra del borrador (el diálogo no pidió enfoque).
     const cuerpo = faltan === 0 || soloLoCargado ? null : { ...base, questionCount: faltan }
     setRevision({ cuerpo, base, delBanco, mode, topics })

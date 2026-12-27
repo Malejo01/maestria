@@ -23,7 +23,6 @@ import {
   temaMasFlojoDe,
   intentoDesdeFila,
   temasDeIntentos,
-  temasSegunElTemario,
   contarLugares,
   invitacionesSinUsar,
   lugaresPorGrupo,
@@ -41,8 +40,6 @@ import {
   type Sugerencia,
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
-import { nombresDelTemario, temaVisible } from '@/lib/tema-en-temario'
-import { SIN_TEMA } from '@/lib/textos'
 
 export { leerInvitaciones, leerMiembros }
 
@@ -709,19 +706,6 @@ export async function leerTareaPendiente(teacherId: string, userId: string): Pro
   return { tarea: String(fila.title), hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null, codigo: String(fila.join_code) }
 }
 
-/** L14-a · El temario de esas materias. Si no se puede leer, vacío: los temas quedan como están. */
-async function leerTemario(teacherId: string, materiaIds: number[]): Promise<string[]> {
-  try {
-    const filas = (await sql`
-      SELECT units FROM teacher_programs WHERE user_id = ${teacherId} AND id = ANY(${materiaIds})
-    `) as Fila[]
-    return filas.flatMap((f) => nombresDelTemario(f.units))
-  } catch (error) {
-    captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'temario' })
-    return []
-  }
-}
-
 /** La ficha de un alumno, o null si no es alumno de ese docente. */
 export async function leerFichaAlumno(teacherId: string, userId: string): Promise<FichaAlumno | null> {
   // LS315 (P7): sólo las membresías de ese alumno, filtradas en SQL (antes se leían las de todos los alumnos del docente).
@@ -732,7 +716,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
   const nombresDeMaterias = materias.map((materia) => materia.nombre)
 
   // BM2e: pistas, tarea pendiente e invitaciones no dependen de las otras lecturas: salen todas juntas (antes iban en fila).
-  const [temas, intentoFilas, todosLosIntentos, respuestasDePractica, errorFilas, pistasLeidas, pendienteLeida, invitaciones, temario] = await Promise.all([
+  const [temas, intentoFilas, todosLosIntentos, respuestasDePractica, errorFilas, pistasLeidas, pendienteLeida, invitaciones] = await Promise.all([
     leerTemas(teacherId, userId),
     sql`
       SELECT att.id, att.subject, att.topics, att.correct_answers, att.total_questions,
@@ -784,7 +768,6 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       return null as FichaAlumno['tareaPendiente']
     }),
     leerInvitaciones(teacherId),
-    leerTemario(teacherId, materias.map((m) => m.id)),
   ])
 
   const pistasPorTarea = new Map<number, number>()
@@ -798,7 +781,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       tarea: fila.tarea ? String(fila.tarea) : null,
       tareaId: fila.tarea_id === null || fila.tarea_id === undefined ? null : Number(fila.tarea_id),
       materia: String(fila.subject),
-      temas: Array.isArray(fila.topics) ? [...new Set(fila.topics.map((t) => temaVisible(String(t), temario)))] : [],
+      temas: Array.isArray(fila.topics) ? fila.topics.map(String) : [],
       correctas: Number(fila.correct_answers),
       calificadas: Number(fila.total_questions) - sinCalificar,
       sinCalificar,
@@ -836,22 +819,20 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     sinCuenta: membresias[0].esInvitadoSinCuenta,
     materias,
     ultimaVez: intentos[0]?.completadoEl ?? null,
-    temas: temasSegunElTemario(temas.get(userId) ?? [], temario),
+    temas: temas.get(userId) ?? [],
     intentos,
     poblaciones,
     temaQueMejoro:
       temaQueMasMejoro(
-        respuestasDePractica
-          .map((f) => ({ tema: temaVisible(String(f.topic_name), temario), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() }))
-          .filter((r) => r.tema !== SIN_TEMA),
+        respuestasDePractica.map((f) => ({ tema: String(f.topic_name), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
       )?.tema ?? null,
     grupoParaMarcar: membresias[0]?.grupoId ?? null,
     tareaPendiente,
     errores: errorFilas.map((error) => ({
       id: Number(error.id),
-      tema: temaVisible(String(error.topic_name), temario),
+      tema: String(error.topic_name),
       // BD1: la pista del alumno (`tip`) no es para la docente; se lee la etiqueta de la confusión, en tercera persona.
-      diagnostico: lecturaDelError({ tema: temaVisible(String(error.topic_name), temario), tipo: String(error.misconception_type ?? '') }),
+      diagnostico: lecturaDelError({ tema: String(error.topic_name), tipo: String(error.misconception_type ?? '') }),
       detectadoEl: new Date(error.created_at as string).toISOString(),
     })),
   }

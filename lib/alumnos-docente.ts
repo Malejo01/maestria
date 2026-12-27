@@ -23,8 +23,7 @@
  * respuestas; sólo los intentos viejos sin tema por respuesta usan el total.
  */
 
-import { FICHA_ALUMNO, SIN_TEMA } from '@/lib/textos'
-import { temaVisible } from '@/lib/tema-en-temario'
+import { FICHA_ALUMNO } from '@/lib/textos'
 import { diaEnAR } from '@/lib/fecha-ar'
 import { armarOrigen, type OrigenDelTema } from '@/lib/origen-del-tema'
 import { normalizarTema, ubicarRespuesta } from '@/lib/a-reforzar'
@@ -78,7 +77,7 @@ export function esEmpiezaFlojo(correctas: number, calificadas: number): boolean 
 
 /** EQB8.1 · Los temas en los que el alumno anda flojo («Flojo» y «Empieza flojo»), en el orden en que vienen. Es la regla de «Contarle cómo le fue» (ficha y planilla). */
 export function temasFlojosDe(temas: readonly Pick<TemaDeAlumno, 'tema' | 'correctas' | 'calificadas' | 'estado'>[]): string[] {
-  return temas.filter((t) => t.estado === 'flojo' || (t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas))).map((t) => t.tema).filter((t) => t !== SIN_TEMA)
+  return temas.filter((t) => t.estado === 'flojo' || (t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas))).map((t) => t.tema)
 }
 
 /**
@@ -96,7 +95,7 @@ export function temasParaArmarle(temas: readonly Pick<TemaDeAlumno, 'tema' | 'co
   const orden = (a: (typeof temas)[number], b: (typeof temas)[number]) => prop(a) - prop(b) || a.tema.localeCompare(b.tema, 'es')
   const flojos = temas.filter((t) => t.estado === 'flojo').sort(orden)
   const empiezan = temas.filter((t) => t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas)).sort(orden)
-  return [...new Set([...flojos, ...empiezan].map((t) => t.tema))].filter((t) => t !== SIN_TEMA)
+  return [...new Set([...flojos, ...empiezan].map((t) => t.tema))]
 }
 
 export interface TemaDeAlumno {
@@ -112,14 +111,6 @@ export function armarTemas(filas: { tema: string; correctas: number; calificadas
   return filas
     .map((fila) => ({ ...fila, estado: estadoDeTema(fila.correctas, fila.calificadas) }))
     .sort((a, b) => a.tema.localeCompare(b.tema, 'es'))
-}
-
-/** L14-a · Los temas fuera del temario, juntos en una sola fila «Sin tema» (con sus cuentas sumadas). */
-export function temasSegunElTemario(temas: readonly TemaDeAlumno[], temario: readonly string[]): TemaDeAlumno[] {
-  const fuera = temas.filter((t) => temaVisible(t.tema, temario) === SIN_TEMA)
-  if (fuera.length === 0) return [...temas]
-  const suma = fuera.reduce((s, t) => ({ correctas: s.correctas + t.correctas, calificadas: s.calificadas + t.calificadas }), { correctas: 0, calificadas: 0 })
-  return armarTemas([...temas.filter((t) => !fuera.includes(t)), { tema: SIN_TEMA, ...suma, origen: fuera.length === 1 ? fuera[0].origen : null }])
 }
 
 /** AU6a · Un intento terminado, con lo necesario para repartir su resultado entre sus temas. */

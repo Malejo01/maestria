@@ -77,6 +77,10 @@ export function cuerpoDeGeneracion(d: DatosDelPedido): Record<string, unknown> {
   }
 }
 
+/** L14-a · El tema de relleno de una tarea armada sin ningún tema del temario: el servidor exige al menos uno, pero a la IA no se le pide. */
+export const ID_SIN_TEMA = 'sin-tema'
+export const soloSinTema = (temas: readonly { id?: string }[] | null | undefined): boolean => Boolean(temas?.length) && temas!.every((t) => t?.id === ID_SIN_TEMA)
+
 /** «+ Agregar otra pregunta»: una más, sin repetir lo que ya hay. */
 export function cuerpoParaAgregarUna(cuerpo: Record<string, unknown>, preguntas: PreguntaEnVivo[]): Record<string, unknown> {
   const anteriores = Array.isArray(cuerpo.previousQuestions) ? (cuerpo.previousQuestions as unknown[]) : []
@@ -92,7 +96,9 @@ export function cuerpoParaAgregarUna(cuerpo: Record<string, unknown>, preguntas:
 export function cuerpoParaAgregarAlBorrador(
   quiz: Pick<TeacherQuiz, 'subjectName' | 'selectedTopics' | 'mode' | 'pedagogyContext' | 'teacherProgramId'>,
   programa: { units?: unknown[]; nivel?: string | null; grado?: string | null } | null | undefined,
-): Record<string, unknown> {
+): Record<string, unknown> | null {
+  // L14-a: sin ningún tema real no hay sobre qué pedir otra.
+  if (soloSinTema(quiz.selectedTopics)) return null
   return cuerpoDeGeneracion({
     subject: quiz.subjectName,
     subjectSource: 'teacher',

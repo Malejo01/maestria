@@ -8,7 +8,7 @@
  */
 
 import { sinEmojis } from '@/lib/sin-emojis'
-import { FICHA_ALUMNO, SIN_TEMA } from '@/lib/textos'
+import { FICHA_ALUMNO } from '@/lib/textos'
 
 const LARGO_DE_ETIQUETA = 40
 
@@ -53,5 +53,5 @@ export function lecturaDelError({ tema, tipo }: { tema: string; tipo: string | n
   // Una pregunta («¿…?») es una pista para el alumno, aunque no use el voseo.
   if (!limpio || SIN_DATO.test(limpio) || SEGUNDA_PERSONA.test(limpio) || /[¿?]/.test(limpio)) return FICHA_ALUMNO.errores.sinEnunciado(tema)
   const esEtiqueta = limpio.length <= LARGO_DE_ETIQUETA && !/[.:;!?]/.test(limpio)
-  return esEtiqueta && tema !== SIN_TEMA ? `${mayuscula(limpio)} en ${tema}.` : `${mayuscula(limpio)}.`
+  return esEtiqueta ? `${mayuscula(limpio)} en ${tema}.` : `${mayuscula(limpio)}.`
 }

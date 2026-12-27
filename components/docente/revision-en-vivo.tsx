@@ -446,8 +446,9 @@ export function RevisionEnVivo({
     if (habiaFoco) enfocar(siguiente === id ? null : siguiente)
   }
 
+  const baseParaAgregar = fuente.tipo === 'generar' && fuente.cuerpo ? fuente.cuerpo : cuerpoParaAgregar
   const agregarUna = async () => {
-    const base = fuente.tipo === 'generar' && fuente.cuerpo ? fuente.cuerpo : cuerpoParaAgregar
+    const base = baseParaAgregar
     if (!base) return
     setAgregando(true)
     try {
@@ -546,7 +547,7 @@ export function RevisionEnVivo({
         onDeshacerBorrar={deshacerBorrado}
         foco={foco}
         anuncio={anuncio}
-        onAgregar={() => void agregarUna()}
+        onAgregar={baseParaAgregar ? () => void agregarUna() : undefined}
         onCompletarFaltantes={() => void vivo.completarFaltantes()}
         onReintentar={esVivo ? () => void vivo.reintentar() : undefined}
         onGuardar={() => void guardar()}

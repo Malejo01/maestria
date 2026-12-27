@@ -3484,7 +3484,7 @@ export const PRACTICA_EXTRA = {
     `Prácticas extra: ${cantidad}${promedio === null ? '' : ` · promedio ${promedio.toLocaleString('es-AR')}`}`,
 } as const
 
-/** Borrador (L14) · Cómo se muestra un tema que no está en el temario de la materia. */
+/** Borrador (L14) · El tema de una tarea armada con preguntas del Banco que no tienen tema del temario. */
 export const SIN_TEMA = 'Sin tema'
 
 /** P7: "A reforzar" en la ficha del alumno (lo mismo que ve el alumno en Mi progreso). */

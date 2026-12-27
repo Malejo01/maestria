@@ -918,8 +918,9 @@ describe('L14-a · el repaso sin tema elegido', () => {
     fireEvent.click(generar())
     fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
     await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
-    const { fuente } = revision.mock.calls[0][0] as { fuente: { cuerpo: unknown; topics: unknown } }
+    const { fuente, cuerpoParaAgregar } = revision.mock.calls[0][0] as { fuente: { cuerpo: unknown; topics: unknown }; cuerpoParaAgregar: unknown }
     expect(fuente.cuerpo).toBeNull()
+    expect(cuerpoParaAgregar).toBeNull()
     expect(fuente.topics).toEqual([{ id: 'sin-tema', name: 'Sin tema' }])
   })
 
