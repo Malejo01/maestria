@@ -22,7 +22,8 @@ Sale del recorrido de ux-ui por L20, L21 y L22 en :3100, a 390 y 1280 px. Las ca
     - **Sin cupo:** el motivo no se repite sobre «Generar» si la caja del pase lo muestra. El botón lo referencia con `aria-describedby`.
     - **Día de simulacro:** si la caja de la semana del final ya ofrece repasar, «Para hoy» no se dibuja.
   - **Por qué:** la confirmación llegaba después del pedido, el foco salteaba «Agendar» y el `.ics` es el único recordatorio fuera de la app.
-- **C429 (la primera visita de la alumna del curso):**
+- **C429 retirada (27/12, antes de implementar):** choca con C42/CH2 (`docs/tandas/tanda-ch-2026-12-20.md`), que pide la vista previa «a la vista y antes de la casilla mientras no comparte», porque la alumna «ve el dato antes de darlo». Esa es la opción más estricta para el consentimiento informado, y la fijan `compartir-con-el-docente.test.tsx` y `e2e/cg5-como-te-ve.spec.ts`. Ante la duda, se queda C42. L23-c no se hace: el hallazgo 4 queda para Mauro.
+- ~~C429 (la primera visita de la alumna del curso):~~
   - **Qué:** para quien ya tiene resultados y no decidió si comparte, «Así te ve tu docente» llega plegado en un `<details>` cerrado que se puede abrir. El texto del consentimiento y la casilla quedan como están.
   - **Por qué:** en la primera pantalla no hay ninguna acción de estudio. La vista previa sigue a un clic.
   - **Para Mauro:** es parte de lo que se informa antes de consentir; se revierte con un commit.
@@ -79,5 +80,5 @@ Sale del recorrido de ux-ui por L20, L21 y L22 en :3100, a 390 y 1280 px. Las ca
 - **Orden de integración:** a, c, b.
 
 ## Para Mauro
-- **C429:** la vista previa de lo que ve la docente llega plegada a quien todavía no decidió. Es parte de lo que se informa antes de consentir. ¿Te parece bien así o la preferís abierta?
+- **El hallazgo 4 de ux-ui:** la alumna recién sumada a un curso, con resultados y sin decidir, no tiene ninguna acción de estudio en la primera pantalla, porque «Así te ve tu docente» va abierto antes de la casilla (C42). Hay dos opciones: plegar la vista previa, lo que acota C42 porque se consiente sin verla abierta, o subir la acción del día por encima de la tarjeta, aunque CH2 pidió no mover la tarjeta. ¿Cuál preferís? Mientras tanto queda C42.
 - **Textos en Borrador (L23):** `agendarPrimera`, más el del `summary` si hace falta.
