@@ -95,16 +95,51 @@ export type VerificacionDeBanco = 'ok' | 'no_aplica'
 
 /** Cuántas preguntas pide una llamada de generación. */
 export const PREGUNTAS_POR_GENERACION = 10
-/** Cubre lo que se descarta: el verificador, la dedup del tema y BW0. */
-export const FACTOR_DE_DESCARTE_DEL_BANCO = 1.5
+/** L12.1 · Qué parte de lo generado se descarta (verificador, dedup del tema, BW0), observada en los lotes de producción. */
+export const TASA_DE_DESCARTE_POR_DEFECTO = 0.28
+/** Las generaciones de más: tandas rehechas, reposiciones y reintentos. */
+export const FACTOR_DE_REINTENTOS_DEL_BANCO = 1.5
+/** `verificarPregunta` hace dos llamadas por pregunta: la resuelve a ciegas y revisa la explicación. */
+export const LLAMADAS_DEL_VERIFICADOR_POR_PREGUNTA = 2
+/** Un lote con menos preguntas nuevas que esto no sirve para calibrar (su costo por pregunta es ruido). */
+export const MINIMO_DE_PREGUNTAS_PARA_CALIBRAR = 10
+/** El «caso caro» calibrado nunca queda más cerca del típico que esto. */
+export const FACTOR_CARO_MINIMO = 1.2
+
+/** Un lote ya corrido, como lo guarda `banco_programa_lotes`. */
+export interface LoteMedido {
+  programaId: number
+  gastadoUsd: number
+  preguntasNuevas: number
+}
+
+/** Lo gastado por pregunta que entró al banco: ya trae los descartes, las dos llamadas del verificador y los reintentos. */
+export interface CalibracionDelBanco {
+  porPregunta: { mediana: number; p90: number }
+}
+
+/**
+ * L12.1 · Con los lotes del programa; si no tiene ninguno que sirva, con los de todos. `null` sin ninguno.
+ * El típico es el gasto total sobre las preguntas totales; el caro, el percentil 90 de los lotes.
+ */
+export function calibracionDeLotes(lotes: readonly LoteMedido[], programaId: number): CalibracionDelBanco | null {
+  const sirven = lotes.filter((l) => l.gastadoUsd > 0 && l.preguntasNuevas >= MINIMO_DE_PREGUNTAS_PARA_CALIBRAR)
+  const propios = sirven.filter((l) => l.programaId === programaId)
+  const usados = propios.length > 0 ? propios : sirven
+  if (usados.length === 0) return null
+  const tipico = usados.reduce((s, l) => s + l.gastadoUsd, 0) / usados.reduce((s, l) => s + l.preguntasNuevas, 0)
+  const razones = usados.map((l) => l.gastadoUsd / l.preguntasNuevas).sort((a, b) => a - b)
+  const p90 = razones[Math.ceil(razones.length * 0.9) - 1]
+  return { porPregunta: { mediana: tipico, p90: Math.max(p90, tipico * FACTOR_CARO_MINIMO) } }
+}
 
 /** Los costos por uso (los de CX4, medidos en `ai_usage_log`) y si salen de una medición o de la tarifa. */
-export type CostosDelBanco = CostosPorUso & { sinMedir?: boolean }
+export type CostosDelBanco = CostosPorUso & { sinMedir?: boolean; calibracion?: CalibracionDelBanco | null }
 
 export interface EstimacionDelBanco {
-  /** ⌈⌈temas × porTema ÷ 10⌉ × 1,5⌉. */
+  /** ⌈⌈preguntas ÷ (1 − descarte) ÷ 10⌉ × 1,5⌉. */
   generaciones: number
-  /** USD de una generación con sus verificaciones. */
+  /** USD de una generación con sus verificaciones (calibrado: el total repartido entre las generaciones). */
   porGeneracion: { mediana: number; p90: number }
   medianaUsd: number
   p90Usd: number
@@ -115,15 +150,27 @@ export interface EstimacionDelBanco {
 /**
  * C266 · Lo que va a costar un lote, ANTES de gastar nada. Pura: los costos entran por parámetro (de `costosDeFilas` sobre
  * `CONSULTA_DE_COSTOS`, o de `costosPorTarifa`). Ningún precio vive acá.
+ * `preguntas` son las que faltan; sin él, `temas × porTema`.
+ * L12.1 · Con lotes ya corridos (`costos.calibracion`) manda lo gastado por pregunta que entró; sin ellos, el modelo.
  */
-export function estimarCostoDelBanco(params: { temas: number; porTema: number; costos: CostosDelBanco }): EstimacionDelBanco {
+export function estimarCostoDelBanco(params: { temas: number; porTema: number; preguntas?: number; costos: CostosDelBanco }): EstimacionDelBanco {
   const { costos } = params
   const temas = Math.max(0, Math.floor(Number(params.temas) || 0))
   const porTema = Math.max(0, Math.floor(Number(params.porTema) || 0))
-  const generaciones = Math.ceil(Math.ceil((temas * porTema) / PREGUNTAS_POR_GENERACION) * FACTOR_DE_DESCARTE_DEL_BANCO)
+  const preguntas = Math.max(0, Math.floor(Number(params.preguntas ?? temas * porTema) || 0))
+  const generadas = Math.ceil(preguntas / (1 - TASA_DE_DESCARTE_POR_DEFECTO))
+  const generaciones = Math.ceil(Math.ceil(generadas / PREGUNTAS_POR_GENERACION) * FACTOR_DE_REINTENTOS_DEL_BANCO)
+  if (costos.calibracion) {
+    const { mediana, p90 } = costos.calibracion.porPregunta
+    const medianaUsd = preguntas * mediana
+    const p90Usd = preguntas * p90
+    const n = Math.max(1, generaciones)
+    return { generaciones, porGeneracion: { mediana: medianaUsd / n, p90: p90Usd / n }, medianaUsd, p90Usd, sinMedir: false }
+  }
+  const verificaciones = Math.max(costos.verificacionesPorGeneracion, PREGUNTAS_POR_GENERACION * LLAMADAS_DEL_VERIFICADOR_POR_PREGUNTA)
   const porGeneracion = {
-    mediana: costos.generacion.mediana + costos.verificacionesPorGeneracion * costos.verificador.mediana,
-    p90: costos.generacion.p90 + costos.verificacionesPorGeneracion * costos.verificador.p90,
+    mediana: costos.generacion.mediana + verificaciones * costos.verificador.mediana,
+    p90: costos.generacion.p90 + verificaciones * costos.verificador.p90,
   }
   return {
     generaciones,
@@ -217,7 +264,7 @@ export interface UnidadDeLaVista {
   nombre: string
   /** Cuántas preguntas faltan para que cada tema llegue a `PREGUNTAS_POR_TEMA_DEL_BANCO`. */
   faltan: number
-  /** Lo que costaría armarla entera (mediana y p90). `null` si no hay costos o no se arma desde acá. */
+  /** Lo que costaría completarla (mediana y p90). `null` si no hay costos o no se arma desde acá. */
   estimado: { medianaUsd: number; p90Usd: number; sinMedir: boolean } | null
   temas: TemaDeLaVista[]
 }
@@ -252,11 +299,12 @@ export function armarVistaDelBanco(params: {
       const s = porClave.get(t.temaClave)
       return { clave: t.temaClave, nombre: t.temaNombre, activas: s?.activas ?? 0, retiradas: s?.retiradas ?? 0, preguntas: preguntasDe(t.temaClave), listaRetiradas: retiradasDe(t.temaClave) }
     })
-    const estimacion = params.costos ? estimarCostoDelBanco({ temas: deLaUnidad.length, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, costos: params.costos }) : null
+    const faltan = vista.reduce((suma, t) => suma + Math.max(0, PREGUNTAS_POR_TEMA_DEL_BANCO - t.activas), 0)
+    const estimacion = params.costos ? estimarCostoDelBanco({ temas: deLaUnidad.length, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, preguntas: faltan, costos: params.costos }) : null
     return {
       numero: i + 1,
       nombre: deLaUnidad[0].unidadNombre,
-      faltan: vista.reduce((suma, t) => suma + Math.max(0, PREGUNTAS_POR_TEMA_DEL_BANCO - t.activas), 0),
+      faltan,
       estimado: estimacion ? { medianaUsd: estimacion.medianaUsd, p90Usd: estimacion.p90Usd, sinMedir: estimacion.sinMedir } : null,
       temas: vista,
     }

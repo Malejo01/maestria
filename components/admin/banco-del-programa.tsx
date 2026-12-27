@@ -255,8 +255,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
             <li>{T.dialogo.estimadoP90(usd(pedido.unidad.estimado.p90Usd))}</li>
             {pedido.unidad.estimado.sinMedir && <li className="text-texto-suave">{T.dialogo.sinMedir}</li>}
             {tope !== null && <li>{T.dialogo.tope(usd(tope))}</li>}
-            {gastadoHoyUsd !== null && <li>{T.dialogo.gastadoHoy(usd(gastadoHoyUsd))}</li>}
-            {topeDiarioUsd !== undefined && <li>{T.dialogo.topeDiario(usd(topeDiarioUsd))}</li>}
+            {gastadoHoyUsd !== null && topeDiarioUsd !== undefined && <li>{T.dialogo.pozo(usd(gastadoHoyUsd), usd(topeDiarioUsd), usd(Math.max(0, topeDiarioUsd - gastadoHoyUsd)))}</li>}
             {margen !== null && <li>{T.dialogo.quedaria(usd(Math.max(0, margen)))}</li>}
           </ul>
         </ConfirmarAccion>

@@ -10,7 +10,10 @@ import { estimateCostUsd } from '@/lib/ai-usage'
 import { formatearUsd } from '@/lib/gasto-ia'
 import {
   aptaParaElBanco,
+  calibracionDeLotes,
   claveDeTema,
+  MINIMO_DE_PREGUNTAS_PARA_CALIBRAR,
+  type CalibracionDelBanco,
   costosPorTarifa,
   motivoDeNoAptaParaElBanco,
   PREGUNTAS_POR_TEMA_DEL_BANCO,
@@ -461,11 +464,35 @@ export function ultimosLotesDelPrograma(programaId: number): Promise<UltimoLote[
   })
 }
 
+/** Cuántos lotes se miran para calibrar el estimado. */
+const LOTES_PARA_CALIBRAR = 20
+
+/** L12.1 · La calibración con los últimos lotes cerrados: primero los de este programa. `null` sin lotes o sin la 080. */
+export function calibracionDelBanco(programaId: number): Promise<CalibracionDelBanco | null> {
+  return conValvula<CalibracionDelBanco | null>('calibracionDelBanco', null, async () => {
+    const filas = (await sql`
+      SELECT programa_id, gastado_usd::float8 AS gastado, preguntas_nuevas
+      FROM banco_programa_lotes
+      WHERE estado IN ('terminado', 'cortado') AND gastado_usd > 0 AND preguntas_nuevas >= ${MINIMO_DE_PREGUNTAS_PARA_CALIBRAR}
+      ORDER BY (programa_id = ${programaId}) DESC, empezado_el DESC
+      LIMIT ${LOTES_PARA_CALIBRAR}
+    `) as { programa_id: number; gastado: number; preguntas_nuevas: number }[]
+    return calibracionDeLotes(filas.map((f) => ({ programaId: Number(f.programa_id), gastadoUsd: Number(f.gastado), preguntasNuevas: Number(f.preguntas_nuevas) })), programaId)
+  })
+}
+
 /**
  * Los costos medidos (CX4, una lectura de solo lectura) o, sin filas, los de la tarifa marcados «sin medir».
  * L9-2: el costo por llamada sale solo de las filas de los modelos DEL LOTE; si a la generación o al verificador les falta, va la tarifa.
+ * L12.1: con `programaId`, suman la calibración de los lotes ya corridos.
  */
-export async function costosDelBanco(modelos: { generacion: string; verificador: string }): Promise<CostosDelBanco> {
+export async function costosDelBanco(modelos: { generacion: string; verificador: string }, programaId?: number): Promise<CostosDelBanco> {
+  const calibracion = programaId === undefined ? null : await calibracionDelBanco(programaId)
+  const base = await costosPorLlamada(modelos)
+  return calibracion ? { ...base, calibracion } : base
+}
+
+async function costosPorLlamada(modelos: { generacion: string; verificador: string }): Promise<CostosDelBanco> {
   const { CONSULTA_DE_COSTOS, costosDeFilas, ENDPOINT_DE_CUESTIONARIOS, ENDPOINT_DE_GENERACION, ENDPOINT_DEL_VERIFICADOR } = await import('@/lib/capacidad-del-piloto')
   try {
     const filas = (await sql.query(CONSULTA_DE_COSTOS, [90])) as Parameters<typeof costosDeFilas>[0]

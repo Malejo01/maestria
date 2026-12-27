@@ -8888,9 +8888,8 @@ export const BANCO_DEL_PROGRAMA = {
     estimadoP90: (monto: string) => `Estimado, caso caro: ${monto}`,
     sinMedir: 'Todavía no hay uso medido: el estimado sale de la tarifa con tokens supuestos.',
     tope: (monto: string) => `Tope de este lote: ${monto}. Cuando se llegue a ese monto, se frena: las preguntas que ya se generaron quedan guardadas.`,
-    gastadoHoy: (monto: string) => `Gastado hoy en todo el proyecto: ${monto}.`,
-    // Borrador (L9): para que Mauro lo apruebe.
-    topeDiario: (monto: string) => `Tope de IA de todo el proyecto en 24 horas: ${monto}.`,
+    // Borrador (L12): para que Mauro lo apruebe.
+    pozo: (gastado: string, diario: string, queda: string) => `IA de todo el proyecto en las últimas 24 horas: ya se gastaron ${gastado} de ${diario}. Quedan ${queda}.`,
     // Borrador (L9): para que Mauro lo apruebe.
     quedaria: (monto: string) => `Si este lote llega a su tope, quedan ${monto} para el resto de las 24 horas.`,
     confirmar: 'Confirmar y armar',
