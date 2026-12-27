@@ -38,6 +38,8 @@ vi.mock('@/components/program-file-import', () => ({
 afterEach(async () => {
   toast.mockClear()
   cleanup()
+  // El borrador local de un caso taparía los pasos del siguiente (se limpia ya desmontado).
+  localStorage.clear()
   // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
   if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
   vi.unstubAllGlobals()
@@ -104,5 +106,65 @@ describe('TeacherSubjectWizard · modoSubirPrograma (AE3)', () => {
       units: [{ name: 'Óptica', topics: [{ name: 'Reflexión', origin: 'custom' }] }],
     })
     expect(creada).not.toHaveBeenCalled()
+  })
+})
+
+describe('TeacherSubjectWizard · subir el programa sin archivo (L14-b)', () => {
+  function simular(subjects: string[]) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.startsWith('/api/curriculum/grades')) return new Response(JSON.stringify({ grades: ['4to Año'] }))
+        if (url.startsWith('/api/curriculum/subjects')) return new Response(JSON.stringify({ subjects }))
+        return new Response(JSON.stringify({ axes: [{ eje: 'Movimiento', temas: ['MRU'] }] }))
+      }),
+    )
+  }
+  const montar = () =>
+    render(<TeacherSubjectWizard open onOpenChange={() => {}} initialPath="import" programToEdit={pendiente} onProgramUpdated={() => {}} onProgramCreated={() => {}} />)
+  const boton = (name: string) => screen.queryByRole('button', { name })
+
+  it('el archivo va primero y debajo están «¿No tenés archivo?» y los dos botones secundarios', async () => {
+    simular(['Física de Prueba'])
+    montar()
+    const archivo = screen.getByRole('button', { name: 'Leer archivo ficticio' })
+    const pregunta = screen.getByText(SUBIR_PROGRAMA.sinArchivoPregunta)
+    const plan = await screen.findByRole('button', { name: SUBIR_PROGRAMA.usarElPlan })
+    const escribir = screen.getByRole('button', { name: SUBIR_PROGRAMA.escribirlo })
+    const sigue = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(sigue(archivo, pregunta)).toBe(true)
+    expect(sigue(pregunta, plan)).toBe(true)
+    expect(sigue(plan, escribir)).toBe(true)
+    expect(pregunta.className).toContain('nota')
+    expect(pregunta.className).toContain('text-texto-suave')
+  })
+
+  it('«Usar el plan oficial» abre el plan en el mismo paso, con el foco ahí y el archivo todavía a la vista', async () => {
+    simular(['Física de Prueba'])
+    montar()
+    expect(screen.queryByText(WIZARD_TEMARIO.plan.titulo)).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: SUBIR_PROGRAMA.usarElPlan }))
+    expect(await screen.findByRole('button', { name: /^Movimiento/ })).toBeTruthy()
+    expect(document.activeElement?.textContent).toContain(WIZARD_TEMARIO.plan.titulo)
+    expect(boton('Leer archivo ficticio')).toBeTruthy()
+  })
+
+  it('«Escribirlo yo» abre una unidad en blanco con el foco en su nombre, sin sumar otra al tocarlo de nuevo', async () => {
+    simular(['Física de Prueba'])
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: SUBIR_PROGRAMA.escribirlo }))
+    const nombre = await screen.findByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad)
+    expect(document.activeElement).toBe(nombre)
+    fireEvent.click(screen.getByRole('button', { name: SUBIR_PROGRAMA.escribirlo }))
+    expect(screen.getAllByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad)).toHaveLength(1)
+    expect(document.activeElement).toBe(nombre)
+  })
+
+  it('sin plan oficial para ese nivel y año, solo queda «Escribirlo yo»', async () => {
+    simular([])
+    montar()
+    await waitFor(() => expect(boton(SUBIR_PROGRAMA.usarElPlan)).toBeNull())
+    expect(boton('Leer archivo ficticio')).toBeTruthy()
+    expect(boton(SUBIR_PROGRAMA.escribirlo)).toBeTruthy()
   })
 })

@@ -562,6 +562,7 @@ function TeacherSubjectWizardConEstado({
     const created: ProgramUnit = { id: nextId('u'), name: '', topics: [] }
     setUnits((prev) => [...prev, created])
     setActiveUnitId(created.id)
+    return created.id
   }
 
   // ─── I4: los otros caminos, cuando el archivo no se pudo leer ──────────────
@@ -586,6 +587,29 @@ function TeacherSubjectWizardConEstado({
       setCamino('curriculum')
       setStep(PASO.nivel)
     }
+  }
+
+  // ─── L14-b: las mismas salidas, a la vista, para quien no tiene archivo ─────
+  const planOficialRef = useRef<HTMLDivElement | null>(null)
+  // Lo que se abre queda más abajo: el foco va ahí cuando ya está dibujado. Un objeto nuevo por toque repite el efecto.
+  const [focoSinArchivo, setFocoSinArchivo] = useState<{ unidad: string | null } | null>(null)
+  useEffect(() => {
+    if (!focoSinArchivo) return
+    const destino = focoSinArchivo.unidad
+      ? document.getElementById(`wizard-unidad-${focoSinArchivo.unidad}`)
+      : planOficialRef.current?.querySelector<HTMLElement>('button')
+    destino?.focus()
+  }, [focoSinArchivo])
+  const usarElPlanSinArchivo = () => {
+    irAlPlanOficial()
+    setFocoSinArchivo({ unidad: null })
+  }
+  const escribirSinArchivo = () => {
+    // Tocarlo de nuevo vuelve a la unidad en blanco que ya se abrió, no suma otra.
+    let unidad = units.find((u) => !u.name.trim() && u.topics.length === 0)?.id
+    if (unidad) setActiveUnitId(unidad)
+    else unidad = addEmptyUnit()
+    setFocoSinArchivo({ unidad })
   }
 
   const renameUnit = (unitId: string, name: string) => {
@@ -1014,34 +1038,36 @@ function TeacherSubjectWizardConEstado({
               // sólo aparece después de «Usar el plan oficial» (si el archivo no se pudo leer).
               planOficial={
                 nivel && grado && (!modoSubirPrograma || showCurriculumSection) ? (
-                  <PlanConCambio visible={vistaTemario === 'plan'} texto={P.cambiarAArchivo} onCambiar={responderSi}>
-                    <SeccionPlanOficial
-                      nivel={nivel}
-                      grado={grado}
-                      abierta={showCurriculumSection}
-                      onAlternar={() => setShowCurriculumSection((prev) => !prev)}
-                      curriculumSubjects={curriculumSubjects}
-                      browseMateria={browseMateria}
-                      onElegirMateria={setBrowseMateriaChoice}
-                      topicSearch={topicSearch}
-                      onBuscar={setTopicSearch}
-                      isLoadingAxes={isLoadingAxes}
-                      filteredAxes={filteredAxes}
-                      openAxes={openAxes}
-                      onAlternarEje={(eje) =>
-                        setOpenAxes((prev) =>
-                          prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
-                        )
-                      }
-                      addedTopicKeys={addedTopicKeys}
-                      onAgregarEje={addAxisAsUnit}
-                      onAgregarTema={addCurriculumTopic}
-                      elegiste={units.length === 0 && browseMateria && axes.length > 0 ? browseMateria : null}
-                      ocultarMateriaElegida={!isEditing && !modoSubirPrograma}
-                      eligioAca={eligioMateriaEnPlan}
-                      onEligioAca={() => setEligioMateriaEnPlan(true)}
-                    />
-                  </PlanConCambio>
+                  <div ref={planOficialRef}>
+                    <PlanConCambio visible={vistaTemario === 'plan'} texto={P.cambiarAArchivo} onCambiar={responderSi}>
+                      <SeccionPlanOficial
+                        nivel={nivel}
+                        grado={grado}
+                        abierta={showCurriculumSection}
+                        onAlternar={() => setShowCurriculumSection((prev) => !prev)}
+                        curriculumSubjects={curriculumSubjects}
+                        browseMateria={browseMateria}
+                        onElegirMateria={setBrowseMateriaChoice}
+                        topicSearch={topicSearch}
+                        onBuscar={setTopicSearch}
+                        isLoadingAxes={isLoadingAxes}
+                        filteredAxes={filteredAxes}
+                        openAxes={openAxes}
+                        onAlternarEje={(eje) =>
+                          setOpenAxes((prev) =>
+                            prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
+                          )
+                        }
+                        addedTopicKeys={addedTopicKeys}
+                        onAgregarEje={addAxisAsUnit}
+                        onAgregarTema={addCurriculumTopic}
+                        elegiste={units.length === 0 && browseMateria && axes.length > 0 ? browseMateria : null}
+                        ocultarMateriaElegida={!isEditing && !modoSubirPrograma}
+                        eligioAca={eligioMateriaEnPlan}
+                        onEligioAca={() => setEligioMateriaEnPlan(true)}
+                      />
+                    </PlanConCambio>
+                  </div>
                 ) : null
               }
               propios={
@@ -1054,6 +1080,8 @@ function TeacherSubjectWizardConEstado({
                   onAlternarImportador={() => setShowFileImport((prev) => !prev)}
                   importador={importador}
                   sinArchivo={vistaTemario === 'archivo'}
+                  onPlanOficial={hayPlanOficial ? usarElPlanSinArchivo : null}
+                  onEscribir={escribirSinArchivo}
                 />
               }
               panel={
