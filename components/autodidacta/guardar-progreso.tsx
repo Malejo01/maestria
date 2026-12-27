@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
@@ -19,13 +19,38 @@ export function rutaDeVuelta(volverA?: string): string {
 }
 
 /**
+ * L19-b (C405) · El hook de Google no se cancela, pero su `antes` corre justo antes de `signIn` y dentro de su `try`: si lo que se
+ * tocó ya se cerró o se desmontó, `exigir` lanza y no se va a Google. `cancelar` es para el cierre que deja el componente montado.
+ */
+export function useSoloSiSigue(vigente = true) {
+  const sigue = useRef(false)
+  useEffect(() => {
+    sigue.current = vigente
+    return () => {
+      sigue.current = false
+    }
+  }, [vigente])
+  const exigir = useCallback(() => {
+    if (!sigue.current) throw new Error('entrada con Google cancelada')
+  }, [])
+  const cancelar = useCallback(() => {
+    sigue.current = false
+  }, [])
+  return { exigir, cancelar }
+}
+
+/**
  * BV5 · «Guardá tu progreso con Google»: se muestra al invitado del portal después de su primera práctica terminada. Se puede cerrar
  * (solo en esta visita). Entra con Google como el aviso de invitado del caparazón: el traspaso (`/api/student/guest/claim`) sale
  * cuando llega a `/aulas`, y las materias del invitado pasan a la cuenta.
  */
 export function GuardarProgreso({ volverA }: { volverA?: string } = {}) {
   const [cerrado, setCerrado] = useState(false)
-  const google = useEntrarConGoogle(rutaDeVuelta(volverA), () => guardarRolElegido('alumno'))
+  const { exigir, cancelar } = useSoloSiSigue()
+  const google = useEntrarConGoogle(rutaDeVuelta(volverA), () => {
+    exigir()
+    guardarRolElegido('alumno')
+  })
   if (cerrado) return null
   return (
     <section aria-label={T.guardarRegion} className="relative space-y-2 rounded-lg border border-borde bg-accion-tenue p-4" data-guardar-progreso="">
@@ -37,7 +62,10 @@ export function GuardarProgreso({ volverA }: { volverA?: string } = {}) {
       {google.sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
       <button
         type="button"
-        onClick={() => setCerrado(true)}
+        onClick={() => {
+          cancelar()
+          setCerrado(true)
+        }}
         aria-label={T.guardarCerrar}
         className="absolute right-1 top-1 inline-flex size-11 items-center justify-center rounded-md text-texto-suave hover:text-texto"
       >
@@ -53,7 +81,11 @@ export function GuardarProgreso({ volverA }: { volverA?: string } = {}) {
  */
 export function AvisoDeAvanceEnElNavegador({ volverA }: { volverA?: string } = {}) {
   const sinMovimiento = useReducedMotion()
-  const google = useEntrarConGoogle(rutaDeVuelta(volverA), () => guardarRolElegido('alumno'))
+  const { exigir } = useSoloSiSigue()
+  const google = useEntrarConGoogle(rutaDeVuelta(volverA), () => {
+    exigir()
+    guardarRolElegido('alumno')
+  })
   return (
     <motion.section initial={sinMovimiento ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: sinMovimiento ? 0 : 0.2 }} aria-label={T.guardarRegion} className="flex flex-col gap-3 rounded-lg border border-borde bg-accion-tenue p-4 sm:flex-row sm:items-center sm:justify-between" data-avance-en-el-navegador="">
       <p className="cuerpo-s text-texto">{T.avanceSoloEnElNavegador}</p>
@@ -61,7 +93,7 @@ export function AvisoDeAvanceEnElNavegador({ volverA }: { volverA?: string } = {
         <Boton variante="secundario" disabled={google.abriendo} onClick={google.entrar}>
           {google.abriendo ? INGRESO.abriendoGoogle : T.guardarBoton}
         </Boton>
-        {google.sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
+        {google.sinRed && <p role="alert" className="cuerpo-s max-w-56 text-flojo [overflow-wrap:anywhere]">{PORTAL.errores.sinRed}</p>}
       </div>
     </motion.section>
   )

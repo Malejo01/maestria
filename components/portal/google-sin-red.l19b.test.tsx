@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactElement } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { PasesDelInstituto } from '@/components/alumno/pases-del-instituto'
 import { AvisoDeAvanceEnElNavegador, GuardarProgreso } from '@/components/autodidacta/guardar-progreso'
 import { TopeDelBasico } from '@/components/autodidacta/tope-del-basico'
@@ -119,5 +120,69 @@ describe('L19-b · sumarse al curso', () => {
   it('la docente en su propio curso tiene salida: «Ver tus cursos»', () => {
     render(<SumarseAlCurso slug="demo" token={TOKEN} curso="Análisis I" docente="Ana Docente" instituto="Instituto Demo" estado="propio" />)
     expect(screen.getByRole('link', { name: 'Ver tus cursos' }).getAttribute('href')).toBe('/teacher/institucion/cursos')
+  })
+})
+
+/** C405 · Si mientras se comprueba la conexión se cierra lo que se tocó, o se desmonta, no se va a Google. */
+describe('L19-b · lo que se cerró no entra con Google', () => {
+  let contestar = (_: unknown) => {}
+  beforeEach(() => {
+    m.getProviders.mockReturnValue(new Promise((r) => { contestar = r }))
+  })
+  const llegaLaRed = async () => {
+    await act(async () => {
+      contestar({ google: {} })
+      await vaciarPromesas()
+    })
+    expect(m.signIn).not.toHaveBeenCalled()
+    expect(m.guardarRol).not.toHaveBeenCalled()
+  }
+  const dialogo = (abierto: boolean) => <EntrarAlPortal abierto={abierto} slug="demo" materia="Materia 1" alCerrar={() => {}} alEntrar={async () => null} />
+  const tocar = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+
+  it('mientras abre Google, «Entrar a Materia 1» queda deshabilitado; sin red, vuelve', async () => {
+    render(dialogo(true))
+    const enviar = () => screen.getByRole('button', { name: PORTAL.entrar.boton('Materia 1') }) as HTMLButtonElement
+    expect(enviar().disabled).toBe(false)
+    await tocar(PORTAL.portada.yaTengoCuenta)
+    expect(enviar().disabled).toBe(true)
+    await act(async () => {
+      contestar(null)
+      await vaciarPromesas()
+    })
+    expect(enviar().disabled).toBe(false)
+  })
+
+  it('el diálogo cerrado', async () => {
+    const { rerender } = render(dialogo(true))
+    await tocar(PORTAL.portada.yaTengoCuenta)
+    rerender(dialogo(false))
+    await llegaLaRed()
+  })
+
+  it('«Ahora no» en «Guardá tu materia»', async () => {
+    render(<GuardarAlVolver slug="demo" />)
+    await tocar(PORTAL_VUELTA.boton)
+    await tocar(PORTAL_VUELTA.cerrar)
+    await llegaLaRed()
+  })
+
+  it('el aviso de progreso cerrado', async () => {
+    render(<GuardarProgreso />)
+    await tocar(PORTAL_MATERIA.guardarBoton)
+    await tocar(PORTAL_MATERIA.guardarCerrar)
+    await llegaLaRed()
+  })
+
+  it.each([
+    ['el diálogo', dialogo(true), PORTAL.portada.yaTengoCuenta],
+    ['«Guardá tu materia»', <GuardarAlVolver key="v" slug="demo" />, PORTAL_VUELTA.boton],
+    ['el aviso de progreso', <GuardarProgreso key="p" />, PORTAL_MATERIA.guardarBoton],
+    ['el aviso del resultado', <AvisoDeAvanceEnElNavegador key="r" />, PORTAL_MATERIA.guardarBoton],
+  ])('se desmonta %s', async (_, ui, boton) => {
+    const { unmount } = render(ui)
+    await tocar(boton)
+    unmount()
+    await llegaLaRed()
   })
 })

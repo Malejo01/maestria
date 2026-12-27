@@ -1,7 +1,5 @@
 'use client'
 
-'use client'
-
 import type { ReactNode } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
