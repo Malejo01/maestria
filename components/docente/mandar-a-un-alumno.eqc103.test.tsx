@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MandarAUnAlumno } from './mandar-a-un-alumno'
-import { LINK_PERSONAL, MANDAR_A_ALUMNOS as T } from '@/lib/textos'
+import { LINK_PERSONAL, MANDAR_A_ALUMNOS as T, PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { olvidarLecturas } from '@/lib/pedir-json'
 
 /**
@@ -73,6 +73,16 @@ describe('EQC10.3 · B · la docente de curso', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Tarea dos/ }))
     fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
     expect(await screen.findByText('Esa tarea ya cerró. Armale una nueva o reabrila desde el curso.')).toBeTruthy()
+  })
+
+  // EQC10.5: el vocabulario va sobre los textos fijos, no sobre el nombre de la materia que trae el error.
+  it('en un rechazo con el nombre de la materia, el nombre queda como está', async () => {
+    rechazo = PROGRAMA_PENDIENTE.bloqueo.mandar('Teoría de grupos')
+    await abrir()
+    await screen.findByText('En qué curso')
+    fireEvent.click(screen.getByRole('radio', { name: /Tarea dos/ }))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    expect((await screen.findByRole('alert')).textContent).toBe(rechazo)
   })
 
   it('a la particular le queda igual', async () => {

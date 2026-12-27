@@ -1,5 +1,15 @@
+import { inflateRawSync } from 'node:zlib'
 import type { FilePart, ImagePart } from 'ai'
-import { esImagen, MIME_DOC, MIME_DOCX, MIME_PDF, normalizarMimeDePrograma, revisarZip } from '@/lib/lectura-programa'
+import {
+  esImagen,
+  MIME_DOC,
+  MIME_DOCX,
+  MIME_PDF,
+  normalizarMimeDePrograma,
+  recorrerZip,
+  revisarOle,
+  ZIP_MAXIMO_DESCOMPRIMIDO_BYTES,
+} from '@/lib/lectura-programa'
 import { extraerTextoDePdf } from '@/lib/pdf-texto'
 import { textoDeHtmlDeWord } from '@/lib/html-de-word'
 
@@ -35,12 +45,42 @@ async function leerPdf(buffer: Buffer): Promise<PdfLeido> {
 }
 
 /**
+ * EQC10.5 · El tamaño que declara un zip puede mentir: se descomprime cada entrada, sin guardar el resultado, y se corta
+ * cuando el total real pasa el tope. Los datos se ubican como los ubica JSZip (por el encabezado local).
+ */
+export function revisarZipDescomprimiendo(buffer: Buffer, tope = ZIP_MAXIMO_DESCOMPRIMIDO_BYTES): { ok: true } | { ok: false; motivo: string } {
+  const zip = recorrerZip(buffer)
+  if (!zip.ok) return zip
+  const no = (motivo: string) => ({ ok: false as const, motivo })
+  let total = 0
+  let leido = 0
+  for (const { metodo, comprimido, local } of zip.entradas) {
+    if (local + 30 > buffer.length || buffer.readUInt32LE(local) !== 0x04034b50) return no('entrada ilegible')
+    const inicio = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28)
+    leido += comprimido
+    // Más datos comprimidos que archivo: varias entradas apuntan a los mismos bytes.
+    if (inicio + comprimido > buffer.length || leido > buffer.length) return no('datos fuera de rango o repetidos')
+    if (metodo === 0) total += comprimido
+    else if (metodo !== 8) return no('compresión desconocida')
+    else if (comprimido > 0) {
+      try {
+        total += inflateRawSync(buffer.subarray(inicio, inicio + comprimido), { maxOutputLength: Math.max(1, tope - total) }).length
+      } catch {
+        return no('no se puede descomprimir dentro del tope')
+      }
+    }
+    if (total > tope) return no('descomprimido demasiado grande')
+  }
+  return { ok: true }
+}
+
+/**
  * I3: como HTML y no como texto crudo. `extractRawText` aplana las tablas y
  * mezcla las columnas; así cada fila llega como `celda | celda | celda`.
  */
 async function leerDocx(buffer: Buffer): Promise<string> {
   // LS286: una bomba de compresión no llega a mammoth (el llamador lo trata como un Word que no se pudo leer: 422).
-  const zip = revisarZip(buffer)
+  const zip = revisarZipDescomprimiendo(buffer)
   if (!zip.ok) throw new Error(`docx no seguro: ${zip.motivo}`)
   const mammoth = await import('mammoth')
   // EQC10.1: las reglas de estilo que trae el propio archivo no se leen: con una armada a propósito, mammoth se cuelga (GHSA-fp33-4hh4-xjj5).
@@ -49,6 +89,9 @@ async function leerDocx(buffer: Buffer): Promise<string> {
 }
 
 async function leerDoc(buffer: Buffer): Promise<string> {
+  // EQC10.5: word-extractor mira los primeros bytes, no el nombre: un .docx llamado .doc también se lee, y se revisa como zip.
+  const revision = buffer[0] === 0x50 && buffer[1] === 0x4b ? revisarZipDescomprimiendo(buffer) : revisarOle(buffer)
+  if (!revision.ok) throw new Error(`doc no seguro: ${revision.motivo}`)
   const wordExtractorModule = await import('word-extractor')
   const WordExtractor = wordExtractorModule.default
   const extractor = new WordExtractor()
