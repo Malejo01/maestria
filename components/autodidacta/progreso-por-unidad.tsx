@@ -4,8 +4,10 @@ import { useEffect, useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
-import { AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
+import { AUTODIDACTA, AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
 import { progresoPorUnidad, type CambioDeTema, type EstadoConConteo, type NivelDeTema } from '@/lib/autodidacta-progreso'
+import { listaEnFrase } from '@/lib/elegir-alumnos'
+import { paraReforzarDeLaPractica } from '@/lib/que-cambio'
 import { cn } from '@/lib/utils'
 
 const ROTULO: Record<NivelDeTema, string> = {
@@ -27,8 +29,36 @@ function textoDelCambio(c: CambioDeTema): string {
  * BI2/BI7d · Lo que cambió con la práctica que acaba de hacer, justo debajo del
  * encabezado de la materia. La región `role="status"` está siempre montada
  * (vacía sin cambios): un aviso que aparece en una región ya presente se anuncia.
+ * L18-c (C397): si todo salía de «Sin datos», es una sola línea con los temas a reforzar y su botón.
  */
-export function QueCambio({ cambios }: { cambios: CambioDeTema[] | null }) {
+export function QueCambio({
+  cambios,
+  onPracticar,
+  ocupado = false,
+  cuentaComoGratis = false,
+}: {
+  cambios: CambioDeTema[] | null
+  /** Arma la práctica con esos temas. Sin ella (no queda cupo) no hay botón. */
+  onPracticar?: (temas: string[]) => void
+  ocupado?: boolean
+  /** Sin pase: esta práctica es una de las gratis. */
+  cuentaComoGratis?: boolean
+}) {
+  const aReforzar = cambios && paraReforzarDeLaPractica(cambios)
+  if (aReforzar)
+    return (
+      <div role="status" className="mt-2 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-3" data-que-cambio="">
+        <p className="cuerpo-s break-words text-texto">{P.cambioParaReforzar(listaEnFrase(aReforzar))}</p>
+        {onPracticar && (
+          <>
+            <Boton variante="secundario" disabled={ocupado} onClick={() => onPracticar(aReforzar)}>
+              {aReforzar.length === 1 ? P.practicarTema : P.practicarEstos}
+            </Boton>
+            {cuentaComoGratis && <p className="nota text-texto">{AUTODIDACTA.cuentaComoGratis}</p>}
+          </>
+        )}
+      </div>
+    )
   return (
     <div role="status" className={cn(cambios && 'mt-2 space-y-1 rounded-lg border-2 border-accion bg-accion-tenue p-3')} data-que-cambio="">
       {cambios && (
