@@ -4620,6 +4620,9 @@ export const ADMIN_INSTITUCIONES = {
     guardando: 'Guardando…',
     guardado: 'Programas guardados.',
     enOtro: (instituto: string) => `Está en ${instituto}; si lo tildás, sale de ahí`,
+    /** L20-c · El año de cada programa en su fila. Borrador (L20). */
+    anio: (n: number) => `${n}.º año`,
+    sinAnio: 'Sin año',
   },
   llave: {
     titulo: 'Portal',

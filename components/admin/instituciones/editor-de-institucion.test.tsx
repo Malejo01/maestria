@@ -11,8 +11,8 @@ import { ADMIN_INSTITUCIONES as T, ENLACE_EXTERNO } from '@/lib/textos'
 
 const INST: React.ComponentProps<typeof EditorDeInstitucion>['institucion'] = { id: 4, nombre: 'Instituto Demo', slug: 'instituto-demo', descripcion: '', portalActivo: false, carreras: ['Tecnicatura A', 'Tecnicatura B'], programaIds: [11] }
 const PROGRAMAS = [
-  { id: 11, nombre: 'Matemática I', carrera: 'Tecnicatura A', anio: 1, nivel: 'Superior' as const, estado: 'publicado' as const, enOtro: null },
-  { id: 12, nombre: 'Física I', carrera: '', anio: null, nivel: 'Secundario' as const, estado: 'borrador' as const, enOtro: null },
+  { id: 11, clave: 'matematica-i', nombre: 'Matemática I', carrera: 'Tecnicatura A', anio: 1, nivel: 'Superior' as const, estado: 'publicado' as const, enOtro: null },
+  { id: 12, clave: '12', nombre: 'Física I', carrera: '', anio: null, nivel: 'Secundario' as const, estado: 'borrador' as const, enOtro: null },
 ]
 const fetchSim = vi.fn()
 
@@ -41,7 +41,7 @@ describe('EditorDeInstitucion', () => {
   it('CZ3b · cada programa muestra su nivel junto a la carrera', () => {
     montar()
     const niveles = [...document.querySelectorAll('[data-nivel-del-programa]')].map((e) => [e.getAttribute('data-nivel-del-programa'), e.textContent])
-    expect(niveles).toEqual([['Superior', 'Tecnicatura A · Superior'], ['Secundario', 'Sin carrera · Secundario']])
+    expect(niveles).toEqual([['Superior', 'Tecnicatura A · 1.º año · Superior'], ['Secundario', 'Sin carrera · Sin año · Secundario']])
   })
 
   it('guarda los programas tildados', async () => {
@@ -148,7 +148,7 @@ describe('EditorDeInstitucion', () => {
   })
 
   it('un programa de otro instituto lo dice y pide confirmación si se tilda', async () => {
-    render(<EditorDeInstitucion institucion={INST} base="https://x.test" programas={[...PROGRAMAS, { id: 13, nombre: 'Química I', carrera: '', anio: 2, nivel: 'Superior', estado: 'publicado', enOtro: 'Instituto Otro' }]} />)
+    render(<EditorDeInstitucion institucion={INST} base="https://x.test" programas={[...PROGRAMAS, { id: 13, clave: 'quimica-i', nombre: 'Química I', carrera: '', anio: 2, nivel: 'Superior', estado: 'publicado', enOtro: 'Instituto Otro' }]} />)
     expect(screen.getByText('Está en Instituto Otro; si lo tildás, sale de ahí')).toBeTruthy()
     fireEvent.click(screen.getByRole('checkbox', { name: /Química I/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
@@ -270,7 +270,7 @@ describe('L19-c · qué ve quien abre el link', () => {
       <EditorDeInstitucion
         institucion={{ ...INST, programaIds: [11, 12, 13] }}
         base="https://x.test"
-        programas={[...PROGRAMAS, { id: 13, nombre: 'Química I', carrera: '', anio: null, nivel: 'Superior', estado: 'publicado', enOtro: null }]}
+        programas={[...PROGRAMAS, { id: 13, clave: 'quimica-i', nombre: 'Química I', carrera: '', anio: null, nivel: 'Superior', estado: 'publicado', enOtro: null }]}
       />,
     )
     expect(resumen().textContent).toContain('Se verían 2 materias.')
@@ -337,5 +337,43 @@ describe('L19-c · qué ve quien abre el link', () => {
       conPortal({ ...INST, portalActivo: activo }, global)
       expect(screen.queryByRole('link', { name: /Abrir el portal/ })).toBeNull()
     }
+  })
+})
+
+describe('L20-c · el resumen dice cuáles (C409)', () => {
+  const PROG = [
+    { id: 21, clave: 'algebra', nombre: 'Álgebra', carrera: 'C', anio: 2, nivel: 'Superior' as const, estado: 'borrador' as const, enOtro: null },
+    { id: 22, clave: '22', nombre: 'Análisis', carrera: 'C', anio: 1, nivel: 'Superior' as const, estado: 'archivado' as const, enOtro: null },
+    { id: 23, clave: 'quimica', nombre: 'Química', carrera: 'C', anio: null, nivel: 'Superior' as const, estado: 'publicado' as const, enOtro: null },
+    { id: 24, clave: 'historia', nombre: 'Historia', carrera: 'C', anio: null, nivel: 'Superior' as const, estado: 'borrador' as const, enOtro: null },
+  ]
+  const conAsignados = (programaIds: number[]) => render(<EditorDeInstitucion institucion={{ ...INST, programaIds }} programas={PROG} base="https://x.test" />)
+  const resumen = () => screen.getByRole('region', { name: T.resumen.titulo })
+  const listaDespuesDe = (linea: string) => {
+    const lista = screen.getByText(linea).nextElementSibling as HTMLElement
+    expect(lista.tagName).toBe('UL')
+    return [...lista.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target')])
+  }
+
+  it('cada línea lleva debajo sus nombres, con enlace al programa y en la misma pestaña', () => {
+    conAsignados([21, 22, 23])
+    expect(resumen().contains(screen.getByRole('link', { name: 'Álgebra' }))).toBe(true)
+    expect(listaDespuesDe(T.resumen.noSeVen(2))).toEqual([['Álgebra', '/admin/programas/algebra', null], ['Análisis', '/admin/programas/22', null]])
+    expect(listaDespuesDe(T.resumen.otrasMaterias(1))).toEqual([['Química', '/admin/programas/quimica', null]])
+    for (const a of resumen().querySelectorAll('ul a')) expect(a.className).toMatch(/\bmin-h-11\b.*\btext-accion\b/)
+  })
+
+  it('sin nada que nombrar no queda ninguna lista, y un tilde sin guardar no la cambia', () => {
+    conAsignados([])
+    expect(resumen().querySelector('ul')).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Álgebra/ }))
+    expect(resumen().querySelector('ul')).toBeNull()
+  })
+
+  it('la fila de un programa dice su año, o que no lo tiene', () => {
+    conAsignados([])
+    const filas = [...document.querySelectorAll('[data-nivel-del-programa]')].map((e) => e.textContent)
+    expect(filas[0]).toBe('C · 2.º año · Superior')
+    expect(filas[2]).toBe('C · Sin año · Superior')
   })
 })

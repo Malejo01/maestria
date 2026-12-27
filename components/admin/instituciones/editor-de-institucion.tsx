@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
@@ -10,13 +11,15 @@ import { Campo, Etiqueta } from '@/components/sistema/campo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Insignia } from '@/components/sistema/insignia'
 import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
-import { loQueVeElPortal, normalizarCarreras, slugDeInstitutoValido, sugerirSlugDeInstituto } from '@/lib/portal-institucion'
+import { loQueVeElPortal, normalizarCarreras, slugDeInstitutoValido, sugerirSlugDeInstituto, type ProgramaNombrado } from '@/lib/portal-institucion'
 import { ADMIN_INSTITUCIONES as T, PROGRAMAS_ADMIN } from '@/lib/textos'
 import type { Nivel } from '@/lib/types'
 import { pedirAlAdmin } from './pedido'
 
 export interface ProgramaParaAsignar {
   id: number
+  /** L20-c · La de `/admin/programas/<clave>`: el slug, o el id mientras no tiene. */
+  clave: string
   nombre: string
   carrera: string
   /** L19-c · El año (un dato): sin año, la materia cae en «Otras materias» de la portada. */
@@ -61,6 +64,21 @@ function Avisos({ seccion, aviso, error }: { seccion: Seccion; aviso: Mensaje; e
         {error?.seccion === seccion ? error.texto : ''}
       </p>
     </>
+  )
+}
+
+/** L20-c · Los programas que nombra una línea del resumen, cada uno con su enlace para arreglarlo. */
+function ProgramasNombrados({ programas }: { programas: ProgramaNombrado[] }) {
+  return (
+    <ul role="list" className="nota flex flex-col">
+      {programas.map((p) => (
+        <li key={p.clave}>
+          <Link href={`/admin/programas/${p.clave}`} className="inline-flex min-h-11 items-center break-words font-semibold text-accion hover:underline">
+            {p.nombre}
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -206,8 +224,18 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
         <div role="status" aria-live="polite" className="empty:sr-only">
           {activo && portalGlobal && seVe.visibles === 0 && <p className="cuerpo-s font-semibold text-texto">{T.resumen.sinMaterias}</p>}
         </div>
-        {seVe.noSeVen > 0 && <p className="nota text-texto-suave">{T.resumen.noSeVen(seVe.noSeVen)}</p>}
-        {seVe.otrasMaterias > 0 && <p className="nota text-texto-suave">{T.resumen.otrasMaterias(seVe.otrasMaterias)}</p>}
+        {seVe.noSeVen > 0 && (
+          <>
+            <p className="nota text-texto-suave">{T.resumen.noSeVen(seVe.noSeVen)}</p>
+            <ProgramasNombrados programas={seVe.noSeVenProgramas} />
+          </>
+        )}
+        {seVe.otrasMaterias > 0 && (
+          <>
+            <p className="nota text-texto-suave">{T.resumen.otrasMaterias(seVe.otrasMaterias)}</p>
+            <ProgramasNombrados programas={seVe.otrasProgramas} />
+          </>
+        )}
         <div role="status" aria-live="polite" className="empty:sr-only">
           {sinGuardar && <p className="nota font-semibold text-texto">{T.resumen.sinGuardar}</p>}
         </div>
@@ -362,7 +390,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
                   <span className="min-w-0 flex-1">
                     <span className="cuerpo-s block font-semibold text-texto">{p.nombre}</span>
                     <span className="nota block text-texto-suave" data-nivel-del-programa={p.nivel}>
-                      {[p.carrera || PROGRAMAS_ADMIN.lista.sinCarrera, p.nivel].join(' · ')}
+                      {[p.carrera || PROGRAMAS_ADMIN.lista.sinCarrera, p.anio ? T.asignar.anio(p.anio) : T.asignar.sinAnio, p.nivel].join(' · ')}
                     </span>
                     {p.estado === 'borrador' && <span className="nota block font-semibold text-texto">{T.asignar.borrador}</span>}
                     {p.enOtro && <span className="nota block font-semibold text-texto" data-en-otro>{T.asignar.enOtro(p.enOtro)}</span>}

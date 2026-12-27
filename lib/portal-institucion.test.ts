@@ -70,21 +70,26 @@ describe('BV1 · portal del instituto (puro)', () => {
 
 describe('L19-c · loQueVeElPortal', () => {
   const programas = [
-    { id: 1, anio: 1, estado: 'publicado' as const },
-    { id: 2, anio: null, estado: 'publicado' as const },
-    { id: 3, anio: 1, estado: 'borrador' as const },
-    { id: 4, anio: null, estado: 'archivado' as const },
-    { id: 5, anio: null, estado: 'publicado' as const },
+    { id: 1, clave: 'uno', nombre: 'Uno', anio: 1, estado: 'publicado' as const },
+    { id: 2, clave: 'dos', nombre: 'Dos', anio: null, estado: 'publicado' as const },
+    { id: 3, clave: '3', nombre: 'Tres', anio: 1, estado: 'borrador' as const },
+    { id: 4, clave: 'cuatro', nombre: 'Cuatro', anio: null, estado: 'archivado' as const },
+    { id: 5, clave: 'cinco', nombre: 'Cinco', anio: null, estado: 'publicado' as const },
   ]
 
   it('2 publicados y uno de ellos sin año', () => {
-    expect(loQueVeElPortal({ programas, asignados: [1, 2] })).toEqual({ visibles: 2, noSeVen: 0, otrasMaterias: 1 })
+    expect(loQueVeElPortal({ programas, asignados: [1, 2] })).toMatchObject({ visibles: 2, noSeVen: 0, otrasMaterias: 1 })
   })
   it('un borrador y un archivado no se ven (ni cuentan en «Otras»)', () => {
-    expect(loQueVeElPortal({ programas, asignados: [3, 4] })).toEqual({ visibles: 0, noSeVen: 2, otrasMaterias: 0 })
+    expect(loQueVeElPortal({ programas, asignados: [3, 4] })).toMatchObject({ visibles: 0, noSeVen: 2, otrasMaterias: 0 })
+  })
+  it('L20-c · nombra las que no se ven y las que caen en «Otras materias», solo con clave y nombre', () => {
+    const r = loQueVeElPortal({ programas, asignados: [1, 2, 3, 4] })
+    expect(r.noSeVenProgramas).toEqual([{ clave: '3', nombre: 'Tres' }, { clave: 'cuatro', nombre: 'Cuatro' }])
+    expect(r.otrasProgramas).toEqual([{ clave: 'dos', nombre: 'Dos' }])
   })
   it('lo que no está asignado no cuenta, y un id que no existe tampoco', () => {
-    expect(loQueVeElPortal({ programas, asignados: [1, 99] })).toEqual({ visibles: 1, noSeVen: 0, otrasMaterias: 0 })
-    expect(loQueVeElPortal({ programas, asignados: [] })).toEqual({ visibles: 0, noSeVen: 0, otrasMaterias: 0 })
+    expect(loQueVeElPortal({ programas, asignados: [1, 99] })).toMatchObject({ visibles: 1, noSeVen: 0, otrasMaterias: 0 })
+    expect(loQueVeElPortal({ programas, asignados: [] })).toMatchObject({ visibles: 0, noSeVen: 0, otrasMaterias: 0 })
   })
 })
