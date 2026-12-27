@@ -5703,6 +5703,8 @@ export const IMPORTAR_MOODLE = {
 
 /** Tanda BB · BB1: traer las preguntas de un examen viejo al banco. */
 export const EXAMEN_VIEJO = {
+  /** Borrador (L26) · Después del aviso de PDF grande (EQC14.5): cómo seguir con el examen. */
+  seguirConMenos: 'Subí solo las páginas del examen.',
   boton: 'Traer de un examen viejo',
   titulo: 'Traer de un examen viejo',
   detalle:

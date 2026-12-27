@@ -16,7 +16,7 @@ import { POST } from './route'
 import { docxConBomba } from '@/tests/docx-bomba'
 import { pdfDePrueba } from '@/tests/pdf-sintetico'
 import { mensajeDePdfGrande, PdfDemasiadoGrande } from '@/lib/lectura-programa'
-import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+import { EXAMEN_VIEJO } from '@/lib/textos'
 
 const pedido = (archivo: File | null, materiaId: string | null = '7') => {
   const f = new FormData()
@@ -119,7 +119,7 @@ describe('LS381 · una bomba de compresión en el examen', () => {
 
 describe('L26-b · los topes al leer el PDF del examen', () => {
   const pdf = (paginas: number) => new File([new Uint8Array(pdfDePrueba({ paginas }))], 'examen.pdf', { type: 'application/pdf' })
-  const mensaje = mensajeDePdfGrande(new PdfDemasiadoGrande('paginas', 601), LECTURA_DE_PROGRAMA.seguirConMenos)
+  const mensaje = mensajeDePdfGrande(new PdfDemasiadoGrande('paginas', 601), EXAMEN_VIEJO.seguirConMenos)
 
   it('601 páginas: 422 con el texto, sin abrir el uso de IA ni llamar al modelo', async () => {
     const res = await POST(pedido(pdf(601)))

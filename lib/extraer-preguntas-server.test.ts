@@ -6,7 +6,7 @@ vi.mock('@/lib/lectura-programa-server', async (original) => ({ ...(await origin
 import { leerExamen, textoDelExamen } from './extraer-preguntas-server'
 import { MIME_DOCX } from '@/lib/lectura-programa-server'
 import { MIME_PDF, mensajeDePdfGrande, PdfDemasiadoGrande } from '@/lib/lectura-programa'
-import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+import { EXAMEN_VIEJO } from '@/lib/textos'
 import { pdfDePrueba } from '@/tests/pdf-sintetico'
 
 const SALIDA = { preguntas: [{ tipo: 'true_false', enunciado: 'a', opciones: null, indiceCorrecta: null, verdadero: true, numero: null, tolerancia: null, respuestaModelo: null, rubrica: null, explicacion: null, tema: null }] }
@@ -46,7 +46,7 @@ describe('L26-b · los topes al leer el PDF del examen', () => {
     const real = await vi.importActual<typeof import('@/lib/lectura-programa-server')>('@/lib/lectura-programa-server')
     extraerTexto.mockImplementation(real.extraerTextoDePrograma)
   }
-  const mensajeDe = (paginas: number) => mensajeDePdfGrande(new PdfDemasiadoGrande('paginas', paginas), LECTURA_DE_PROGRAMA.seguirConMenos)
+  const mensajeDe = (paginas: number) => mensajeDePdfGrande(new PdfDemasiadoGrande('paginas', paginas), EXAMEN_VIEJO.seguirConMenos)
 
   it('pasado de páginas no va al modelo y dice qué hacer', async () => {
     await conElLectorDeVerdad()

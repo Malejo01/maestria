@@ -3,7 +3,7 @@ import { esImagen, comoLeerPrograma, elModeloLoLee, mensajeDePdfGrande, TIEMPO_M
 import { extraerTextoDePrograma, parteDelArchivo } from '@/lib/lectura-programa-server'
 import { esquemaDeExtraccion, promptDeExtraccion, SISTEMA_DE_EXTRACCION, type SalidaDeExtraccion } from '@/lib/extraer-preguntas'
 import { conUsoAunqueFalle, type AiSdkUsage } from '@/lib/ai-usage'
-import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+import { EXAMEN_VIEJO } from '@/lib/textos'
 
 /**
  * BB1 · Lee el examen con la misma lectura de archivos del temario
@@ -57,7 +57,7 @@ export async function textoDelExamen(buffer: Buffer, mimeType: string): Promise<
   try {
     return { ok: true, ...(await extraerTextoDePrograma(buffer, mimeType, { conTopes: true })) }
   } catch (error) {
-    const mensaje = mensajeDePdfGrande(error, LECTURA_DE_PROGRAMA.seguirConMenos)
+    const mensaje = mensajeDePdfGrande(error, EXAMEN_VIEJO.seguirConMenos)
     if (mensaje) return { ok: false, motivo: 'pdf_grande', mensaje }
     // Un PDF con parser roto todavía puede ir al modelo; un Word roto, no.
     return elModeloLoLee(mimeType) ? { ok: true, texto: '', paginas: 0 } : { ok: false, motivo: 'ilegible' }
