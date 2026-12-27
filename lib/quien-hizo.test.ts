@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hrefDeQuienHizo, tareaDeLaUrl, vacioDeQuienHizo } from './quien-hizo'
+import { cursosMandados, hrefDeQuienHizo, tareaDeLaUrl, vacioDeQuienHizo } from './quien-hizo'
 
 const m = (classroomId: number) => ({ classroomId, grupo: 'g', hasta: null, desde: null, alumnos: null })
 
@@ -42,5 +42,16 @@ describe('EQB1.2 · vacioDeQuienHizo', () => {
   })
   it('con alumnos no hay vacío', () => {
     expect(vacioDeQuienHizo({ alumnos: 1, invitados: 3 })).toBeNull()
+  })
+})
+
+describe('EQD7.2 · cursosMandados', () => {
+  const m = (classroomId: number, grupo: string) => ({ classroomId, grupo, hasta: null, desde: null, alumnos: null })
+  it('uno por curso (el envío más nuevo), cada uno con su enlace', () => {
+    expect(cursosMandados([m(2, '2° B'), m(1, '2° A'), m(2, '2° B')], 7).map((c) => [c.grupo, c.href])).toEqual([
+      ['2° B', '/teacher/grupos/2?pesta%C3%B1a=tareas&tareaDe=7'],
+      ['2° A', '/teacher/grupos/1?pesta%C3%B1a=tareas&tareaDe=7'],
+    ])
+    expect(cursosMandados(undefined, 7)).toEqual([])
   })
 })

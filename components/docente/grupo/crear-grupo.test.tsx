@@ -170,7 +170,7 @@ describe('EQB30.2 · sin materias hay salida', () => {
   ] as const)('modalidad %s: el aviso y «Crear materia», sin nombre ni botón apagado', (modalidad, aviso) => {
     render(<CrearGrupo materias={[]} modalidad={modalidad} abrirAlMontar />)
     expect(screen.getByText(aviso)).toBeTruthy()
-    expect(screen.getByRole('link', { name: T.crearMateria }).getAttribute('href')).toBe('/teacher?seccion=materias&crear=materia')
+    expect(screen.getByRole('link', { name: T.crearMateria }).getAttribute('href')).toBe('/teacher?seccion=materias&crear=materia&despues=curso')
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByRole('button', { name: /^Crear (curso|grupo)$/ })).toBeNull()
   })

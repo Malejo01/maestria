@@ -146,3 +146,33 @@ describe('ImportarDeMoodle · LS452 · Enter en el título de la tarea guarda', 
     await waitFor(() => expect(llamadas()).toBe(1))
   })
 })
+
+describe('EQD7.2 · importar sin materias y mandar al terminar', () => {
+  const contestar = (programs: unknown[]) => {
+    const base = globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => {
+      const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      if (u === '/api/teacher/programs') return json({ programs })
+      if (u === '/api/teacher/quizzes' && i?.method === 'POST') return json({ quiz: { id: 42 } })
+      return base(u, i)
+    }))
+  }
+
+  it('sin ninguna materia lo dice y lleva a crearla', async () => {
+    contestar([])
+    render(<ImportarDeMoodle />)
+    expect(await screen.findByText(T.sinMaterias)).toBeTruthy()
+    expect(screen.getByRole('link', { name: T.crearMateria }).getAttribute('href')).toBe('/teacher?seccion=materias&crear=materia')
+  })
+
+  it('al terminar ofrece «Mandar la tarea» con la que se creó', async () => {
+    contestar([{ id: 7, subjectName: 'A' }])
+    const { container } = render(<ImportarDeMoodle />)
+    await screen.findByRole('option', { name: 'A' })
+    expect(screen.queryByText(T.sinMaterias)).toBeNull()
+    fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File([XML], 'q.xml', { type: 'application/xml' })] } })
+    fireEvent.click(await screen.findByRole('radio', { name: new RegExp(T.destino.cuestionario) }))
+    fireEvent.click(await screen.findByRole('button', { name: T.guardar(1) }))
+    expect((await screen.findByRole('link', { name: T.mandarLaTarea })).getAttribute('href')).toBe('/teacher?seccion=tareas&mandar=42')
+  })
+})

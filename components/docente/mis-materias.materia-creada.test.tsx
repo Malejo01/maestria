@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MisMaterias } from './mis-materias'
-import { TAREA_SIN_TERMINAR, MATERIA_CREADA_EN_ARMAR as T, ARMAR_TAREA, MIS_MATERIAS } from '@/lib/textos'
+import { TAREA_SIN_TERMINAR, MATERIA_CREADA_EN_ARMAR as T, ARMAR_TAREA, MIS_MATERIAS, SEGUIR_CON_EL_CURSO } from '@/lib/textos'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherProgram } from '@/lib/types'
 
@@ -62,7 +62,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function Arnes({ inicial = 'crear', tareas = [], alCambiarSeccion }: { inicial?: string; tareas?: unknown[]; alCambiarSeccion?: (s: string) => void }) {
+function Arnes({ inicial = 'crear', tareas = [], alCambiarSeccion, cursoDespues = false }: { inicial?: string; tareas?: unknown[]; alCambiarSeccion?: (s: string) => void; cursoDespues?: boolean }) {
   const [programas, setProgramas] = useState<TeacherProgram[]>([])
   const [abierto, setAbierto] = useState(false)
   const [seccion, setSeccion] = useState(inicial)
@@ -79,6 +79,8 @@ function Arnes({ inicial = 'crear', tareas = [], alCambiarSeccion }: { inicial?:
     showEditWizard: false,
     setShowEditWizard: vi.fn(),
     showOnboardingModal: false,
+    cursoDespues,
+    setCursoDespues: vi.fn(),
     setShowOnboardingModal: vi.fn(),
     initialWizardPath: null,
     setInitialWizardPath: vi.fn(),
@@ -201,5 +203,23 @@ describe('EQB31.1 · el aviso de tarea sin terminar se anuncia', () => {
     rerender(<Arnes tareas={[{ id: 9, borrador: true }]} />)
     expect(container.querySelector('[data-anuncio-tarea-sin-terminar]')).toBe(region)
     expect(region.textContent).toBe(TAREA_SIN_TERMINAR.texto)
+  })
+})
+
+describe('EQD7.2 · «Crear curso» sin materia', () => {
+  it('creada la materia, ofrece seguir con el curso de esa materia', () => {
+    render(<Arnes inicial="materias" cursoDespues />)
+    fireEvent.click(screen.getAllByRole('button', { name: MIS_MATERIAS.vacio.crear })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'terminar' }))
+    expect(screen.getByRole('link', { name: SEGUIR_CON_EL_CURSO.seguir }).getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=grupos&crear=grupo&materia=7')
+    fireEvent.click(screen.getByRole('button', { name: SEGUIR_CON_EL_CURSO.despues }))
+    expect(screen.queryByText(SEGUIR_CON_EL_CURSO.texto)).toBeNull()
+  })
+
+  it('si no venía de ahí, no lo ofrece', () => {
+    render(<Arnes inicial="materias" />)
+    fireEvent.click(screen.getAllByRole('button', { name: MIS_MATERIAS.vacio.crear })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'terminar' }))
+    expect(screen.queryByText(SEGUIR_CON_EL_CURSO.texto)).toBeNull()
   })
 })

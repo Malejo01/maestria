@@ -20,6 +20,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
 import { COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe } from '@/lib/textos'
+import { esTemaDeRelleno } from '@/lib/importar-moodle-constantes'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
@@ -150,7 +151,7 @@ function ShareQuizDialogConEstado({
 
   const materiaId = quiz?.teacherProgramId ?? null
   const temasDeLaTarea = useMemo(
-    () => (quiz?.selectedTopics ?? []).map((tema) => tema?.name).filter((nombre): nombre is string => typeof nombre === 'string' && nombre.trim() !== ''),
+    () => (quiz?.selectedTopics ?? []).filter((tema) => !esTemaDeRelleno(tema)).map((tema) => tema?.name).filter((nombre): nombre is string => typeof nombre === 'string' && nombre.trim() !== ''),
     [quiz],
   )
   // AU6c · Profe particular con un solo alumno en la materia: «La tarea ya está para Sofía», no «en el grupo».

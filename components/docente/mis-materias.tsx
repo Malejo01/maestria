@@ -1,5 +1,6 @@
 'use client'
 
+import { SEGUIR_CON_EL_CURSO } from '@/lib/textos'
 import { useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { etiquetaDeComplejidad } from '@/lib/area-interfaz'
@@ -66,6 +67,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     setShowEditWizard,
     showOnboardingModal,
     setShowOnboardingModal,
+    cursoDespues,
+    setCursoDespues,
     initialWizardPath,
     setInitialWizardPath,
     showDeleteDialog,
@@ -141,8 +144,14 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
   if (avisoDeMateria !== null && teacherSection !== 'crear') setAvisoDeMateria(null)
   // EQB26.2 · Ahí el aviso fijo ya lo dice: el asistente no suma el flotante, que a 390 tapa las unidades.
   const esLaPrimeraDesdeArmar = teacherSection === 'crear' && teacherPrograms.length === 0
+  // EQD7.2 · La materia que se creó viniendo de «Crear curso»: se ofrece seguir con el curso.
+  const [materiaParaElCurso, setMateriaParaElCurso] = useState<TeacherProgram['id'] | null>(null)
   function alCrearMateria(program: TeacherProgram) {
     addTeacherProgram(program)
+    if (cursoDespues) {
+      setMateriaParaElCurso(program.id)
+      setCursoDespues?.(false)
+    }
     if (esLaPrimeraDesdeArmar) {
       creadaEnArmar.current = true
       setAvisoDeMateria(program.id)
@@ -443,6 +452,22 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         )}
 
         {/* EQB26.2b · Sin el toast, esta región (siempre montada) es la que anuncia «Materia creada» al lector de pantalla. */}
+        {/* EQD7.2 · Venía de «Crear curso»: se ofrece seguir. La región está siempre montada, así se anuncia. */}
+        <div role="status" className="empty:sr-only" data-seguir-con-el-curso>
+          {materiaParaElCurso !== null && (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-accion-tenue-borde bg-accion-tenue p-4">
+              <p className="cuerpo-s w-full text-texto">{SEGUIR_CON_EL_CURSO.texto}</p>
+              <Boton asChild>
+                <Link href={`/teacher?seccion=alumnos&vista=grupos&crear=grupo&materia=${materiaParaElCurso}`} onClick={() => setMateriaParaElCurso(null)}>
+                  {SEGUIR_CON_EL_CURSO.seguir}
+                </Link>
+              </Boton>
+              <Boton variante="secundario" onClick={() => setMateriaParaElCurso(null)}>
+                {SEGUIR_CON_EL_CURSO.despues}
+              </Boton>
+            </div>
+          )}
+        </div>
         <p role="status" className="sr-only" data-anuncio-materia-creada>
           {conAvisoDeMateria ? MATERIA_CREADA_EN_ARMAR.texto : ''}
         </p>

@@ -8,6 +8,7 @@
  * en `telefono` y no cambia nada más.
  */
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
+import { CATEGORIA_POR_DEFECTO } from '@/lib/importar-moodle-constantes'
 import { notaDeMejoresIntentos } from '@/lib/dos-poblaciones'
 import { pendientesQueCambian } from '@/lib/nota-parcial'
 import { notaConEscala } from '@/lib/nota'
@@ -92,7 +93,8 @@ export function mensajeComoLeFue({
   /** EQB4.3 · Los temas en los que el alumno está «Flojo» hoy: si la tarea no tocó ninguno, igual se nombran (nunca «seguí así» a quien está flojo). */
   flojos?: string[]
 }): string {
-  const deLaTarea = [...new Set(reforzar.map(temaCorto).filter(Boolean))]
+  // EQD7.2 · «Importadas» es el relleno del importador, no un tema para repasar.
+  const deLaTarea = [...new Set(reforzar.map(temaCorto).filter((t) => t && t !== CATEGORIA_POR_DEFECTO))]
   const temas = (deLaTarea.length > 0 ? deLaTarea : [...new Set(flojos.map(temaCorto).filter(Boolean))]).slice(0, MAX_TEMAS)
   // Una nota que no aprueba no va a secas a la familia: se dice que hay temas para repasar.
   const sinNumero = mejor !== null && mejor < NOTA_DE_APROBACION

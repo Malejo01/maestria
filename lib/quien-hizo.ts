@@ -26,3 +26,15 @@ export function vacioDeQuienHizo({ alumnos, invitados }: { alumnos: number; invi
   if (alumnos > 0) return null
   return invitados > 0 ? 'sinEntrar' : 'ninguno'
 }
+
+/** EQD7.2 · Una tarea mandada a varios cursos: uno por curso (vale el envío más nuevo, que viene primero) con su enlace. */
+export function cursosMandados<M extends MandadaA>(mandadas: M[] | undefined, quizId: number): (M & { href: string })[] {
+  const vistos = new Set<number>()
+  const cursos: (M & { href: string })[] = []
+  for (const m of mandadas ?? []) {
+    if (vistos.has(m.classroomId)) continue
+    vistos.add(m.classroomId)
+    cursos.push({ ...m, href: `/teacher/grupos/${m.classroomId}?pesta%C3%B1a=tareas&tareaDe=${quizId}` })
+  }
+  return cursos
+}

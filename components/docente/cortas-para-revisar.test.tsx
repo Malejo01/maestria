@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { olvidarLecturas } from '@/lib/pedir-json'
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { CortasParaRevisar } from './cortas-para-revisar'
-import { CORTAS_REVISADAS, ENSAYO } from '@/lib/textos'
+import { CORTAS_REVISADAS, CUENTA_EN_LA_NOTA, ENSAYO } from '@/lib/textos'
 import { EVENTO_PARA_CORREGIR } from '@/lib/para-corregir'
 
 afterEach(() => {
@@ -452,5 +452,16 @@ describe('EQD6.1 · con `?tarea=`, solo las de esa tarea', () => {
   it('si no queda nada fuera, no hay aviso de filtro', () => {
     render(<CortasParaRevisar inicial={[base]} tareaInicial="3" />)
     expect(document.querySelector('[data-filtro-de-cortas]')).toBeNull()
+  })
+})
+
+describe('EQD7.2 · antes de guardar se lee cómo cuenta', () => {
+  it('parcial cuenta como bien y mal como mal', () => {
+    const { container } = render(<CortasParaRevisar inicial={[base]} />)
+    const linea = () => container.querySelector('[data-cuenta-como]')!.textContent
+    fireEvent.click(screen.getByRole('radio', { name: CORTAS_REVISADAS.opciones.parcial }))
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.bien)
+    fireEvent.click(screen.getByRole('radio', { name: CORTAS_REVISADAS.opciones.mal }))
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.mal)
   })
 })

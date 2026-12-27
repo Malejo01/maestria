@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 // EQB7.5: el borrador local toma el id de la sesión.
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { Correcciones } from './correcciones'
-import { ENSAYO } from '@/lib/textos'
+import { CUENTA_EN_LA_NOTA, ENSAYO } from '@/lib/textos'
+import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 
 afterEach(() => {
@@ -279,5 +280,20 @@ describe('EQD6.1 · se abre con la tarea pedida', () => {
     render(<Correcciones inicial={[de(1, 5), de(2, 6)]} tareaInicial="999" />)
     expect(combo().value).toBe('')
     expect(screen.getByText('Alumna 1').closest('[data-pregunta]')!.hasAttribute('hidden')).toBe(false)
+  })
+})
+
+describe('EQD7.2 · antes de confirmar se lee cómo cuenta', () => {
+  it('como bien desde la nota que aprueba, como mal por debajo; sin nota, nada', () => {
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
+    const linea = () => container.querySelector('[data-cuenta-como]')!.textContent
+    const nota = screen.getByRole('textbox', { name: /nota/i })
+    const escribir = (v: string) => fireEvent.change(nota, { target: { value: v } })
+    escribir(String(NOTA_DE_APROBACION))
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.bien)
+    escribir(String(NOTA_DE_APROBACION - 0.5))
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.mal)
+    escribir('')
+    expect(linea()).toBe('')
   })
 })

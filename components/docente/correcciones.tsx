@@ -16,6 +16,8 @@ import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
+import { CUENTA_EN_LA_NOTA as CUENTA } from '@/lib/textos'
+import { aprueba } from '@/lib/answer-grading'
 import { ENSAYO, SESION_VENCIDA } from '@/lib/textos'
 
 const T = ENSAYO.correcciones
@@ -277,6 +279,12 @@ function TarjetaDeEnsayo({
       {error && (
         <p role="alert" className="nota text-texto">
           {error}
+        </p>
+      )}
+      {/* EQD7.2 · Antes de confirmar: cómo cuenta esta respuesta en la nota (lo decide `aprueba`, como al guardar). */}
+      {!quedo && (
+        <p role="status" className="cuerpo-s text-texto empty:sr-only" data-cuenta-como>
+          {notaValida ? CUENTA[aprueba(notaNumero) ? 'bien' : 'mal'] : null}
         </p>
       )}
       {quedo ? (

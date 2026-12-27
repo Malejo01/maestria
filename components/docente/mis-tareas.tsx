@@ -1,6 +1,6 @@
 'use client'
 
-import { fechaCompletaAR } from '@/lib/fecha-ar'
+import { fechaCompletaAR, fechaCortaAR } from '@/lib/fecha-ar'
 import { useSearchParams } from 'next/navigation'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { useOlvidarAprobadas } from '@/hooks/use-borrador-local'
@@ -48,7 +48,10 @@ import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { useAppStore } from '@/lib/store'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
 import { tituloEnLista } from '@/lib/titulo-de-borrador'
-import { hrefDeQuienHizo } from '@/lib/quien-hizo'
+import { cursosMandados, hrefDeQuienHizo } from '@/lib/quien-hizo'
+import { esTemaDeRelleno } from '@/lib/importar-moodle-constantes'
+import { formatScore } from '@/components/classroom-report-parts'
+import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { listaDespuesDeGuardar } from '@/lib/duplicar-tarea'
 import type { TeacherQuiz } from '@/lib/types'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -144,6 +147,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     setRetomando({ ...fresco, borrador: Boolean(fresco.borrador) })
   }
 
+  const mandarRef = useUltimo(mandarOAprobar)
   // AC2: `?revisar=<id>` (desde el diálogo de mandar o desde «Compartir») abre su revisión.
   const parametros = useSearchParams()
   const revisarCrudo = parametros?.get('revisar') ?? ''
@@ -197,6 +201,38 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
       vigente = false
     }
   }, [revisarCrudo, revisarId, tareasRef, revisarRef, toastRef, seguirRef])
+
+  // EQD7.2 · `?mandar=<id>` (al terminar de importar) abre el envío; sin aprobar, la revisión, como el botón «Mandar».
+  const mandarCrudo = parametros?.get('mandar') ?? ''
+  useEffect(() => {
+    if (!mandarCrudo) return
+    const id = Number(mandarCrudo)
+    const abrir = (tarea: TeacherQuiz | null) => {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('mandar')
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+      if (!tarea) toastRef.current({ title: T.noEncontrada })
+      else if (!tarea.borrador) mandarRef.current(tarea)
+    }
+    const enLaLista = tareasRef.current.find((q) => q.id === id)
+    if (enLaLista || !Number.isInteger(id) || id <= 0) {
+      abrir(enLaLista ?? null)
+      return
+    }
+    let vigente = true
+    void pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${id}`).then((res) => {
+      if (!vigente) return
+      if ('error' in res) {
+        if (res.noEncontrado) abrir(null)
+        return
+      }
+      const pedida = tareaDesdeFila(res.data.quiz)
+      abrir({ ...pedida, borrador: Boolean(pedida.borrador) })
+    })
+    return () => {
+      vigente = false
+    }
+  }, [mandarCrudo, tareasRef, toastRef, mandarRef])
 
   // N2: corregir en lote las preguntas cuyo tipo no encaja con la consigna.
   const [corrigiendo, setCorrigiendo] = useState<(typeof teacherQuizzes)[number] | null>(null)
@@ -395,14 +431,33 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                           <p className="nota text-texto-suave">
                             {materiaDeTarea(quiz)} · {T.preguntas(quiz.questionCount)} · {T.modo[quiz.mode]}
                           </p>
-                          <TemasDeTarea temas={quiz.selectedTopics.map((topic) => topic?.name)} />
+                          <TemasDeTarea temas={quiz.selectedTopics.filter((topic) => !esTemaDeRelleno(topic)).map((topic) => topic?.name)} />
                           {lineaDeEnvio(quiz.mandadas, ahora, vocabularioDe(planDelDocente?.plan?.modalidad)) && (
                             <p className="cuerpo-s mt-1 text-texto" data-mandada-a>
                               {lineaDeEnvio(quiz.mandadas, ahora, vocabularioDe(planDelDocente?.plan?.modalidad))}
                             </p>
                           )}
                           {/* EQB1.2 · Una tarea mandada se sigue desde su tarjeta: lleva a «Quién hizo» de esa tarea. */}
-                          {!quiz.borrador && hrefDeQuienHizo(quiz.mandadas, quiz.id) && (
+                          {/* EQD7.2 · En varios cursos, uno por curso, cada uno con sus cuentas. */}
+                          {!quiz.borrador && cursosMandados(quiz.mandadas, quiz.id).length > 1 && (
+                            <ul role="list" className="mt-1" data-por-curso>
+                              {cursosMandados(quiz.mandadas, quiz.id).map((curso) => {
+                                const texto = textoDelCurso(curso, ahora)
+                                return (
+                                  <li key={curso.classroomId}>
+                                    <Link
+                                      href={curso.href}
+                                      aria-label={ETIQUETAS_ACCESIBLES.conContexto(texto, quiz.title)}
+                                      className="cuerpo-s inline-flex min-h-11 max-w-full items-center font-semibold text-accion underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+                                    >
+                                      <span className="min-w-0 break-words [overflow-wrap:anywhere]">{texto}</span>
+                                    </Link>
+                                  </li>
+                                )
+                              })}
+                            </ul>
+                          )}
+                          {!quiz.borrador && cursosMandados(quiz.mandadas, quiz.id).length < 2 && hrefDeQuienHizo(quiz.mandadas, quiz.id) && (
                             <Link
                               href={hrefDeQuienHizo(quiz.mandadas, quiz.id)!}
                               aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verQuienLaHizo, quiz.title)}
@@ -611,6 +666,14 @@ function lineaDeEnvio(mandadas: MandadaA[] | undefined, ahora: Date, v: Vocabula
   // Solo a grupos enteros se dice «en»; con alumnos sueltos (o la materia de la particular) se conserva a quiénes.
   const aGruposEnteros = mandadas.every((m) => m.alumnos === null && !(m.oculto && (m.total ?? 0) > 0))
   return aGruposEnteros ? T.cerradaEn(mandadas.map((m) => m.grupo), v) : T.cerradaMandada(linea)
+}
+
+/** EQD7.2 · «2° A: Entregaron 3 de 8 · Promedio (mejor intento): 7 de 10», como la tarjeta de la página del curso. */
+function textoDelCurso(curso: MandadaA, ahora: Date): string {
+  const P = PAGINA_DEL_GRUPO.tareas
+  if (curso.desde && new Date(curso.desde) > ahora) return T.enUnCurso(curso.grupo, [P.programadaAbre(fechaCortaAR(curso.desde))])
+  const e = curso.entregas
+  return T.enUnCurso(curso.grupo, e ? [P.entregaronDe(e.entregaron, e.de), ...(e.promedio === null ? [] : [P.promedio(formatScore(e.promedio))])] : [])
 }
 
 /**
