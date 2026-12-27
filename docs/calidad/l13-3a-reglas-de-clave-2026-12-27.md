@@ -17,10 +17,11 @@ Los demás archivos de `docs/calidad/*.json` no tienen ningún disparo de estas 
 
 - «Mismo número» es el margen con el que se corrige (`isNumericallyEquivalent`): `1/3`, `0,33` y `0.333` son el mismo, y dos enteros tienen que ser iguales.
 - `25%` vale 0,25 y también 25.
-- `explicacion_da_otro_numero` no dispara si alguna de las frases coincide con la clave, ni si al número le sigue una cuenta, una segunda solución, un mixto o «millones».
+- En las cortas, dos aceptadas son la misma si una es la otra redondeada a los decimales de la más corta (`1/3` y `0,3`), o la misma ×100 (`25` y `0,25`).
+- `explicacion_da_otro_numero` mira solo la última de las frases. No dispara si antes, en esa oración, dice «pensar», «creer», «parecer», «no» o «podrías»; si algún número de la oración coincide con la clave (con «%», también ×100 y ÷100); ni si al número le sigue «de cada», una cuenta, una segunda solución, un mixto o «millones».
 
 ## Límites
 
 - Solo se leen las frases «la respuesta (correcta) es» y «el resultado (final) es». Con 3 explicaciones que las usan en estos datos, la regla casi no tiene muestra.
-- Puede dar falso aviso una frase que niega («no pienses que la respuesta es 8») sin que después se repita la clave.
+- La duda se reconoce solo por esas cinco palabras: «no pienses que la respuesta es 8» entra por el «no», pero «es un error decir que la respuesta es 8» daría un falso aviso.
 - Si dos aceptadas tienen los mismos dígitos y cambia solo coma o punto (`['3,141', '3.141']`, `['1.000', '1,000']`), `corta_aceptadas_distintas` no dispara: ante la duda, la pregunta se sigue sirviendo.
