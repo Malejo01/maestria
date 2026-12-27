@@ -4901,7 +4901,7 @@ export const INICIO_DOCENTE = {
     boton: 'Revisar cortas',
     etiqueta: (n: number) => (n === 1 ? 'Revisar cortas: 1 respuesta para revisar' : `Revisar cortas: ${n} respuestas para revisar`),
   },
-  /** L14-d · Una nota baja en la última entrega de una tarea. Borrador (L14): para que Mauro lo apruebe. */
+  /** L14-d · Una nota baja (el mejor intento) en una tarea de la semana. Borrador (L14): para que Mauro lo apruebe. */
   notaBaja: {
     uno: (nombre: string, nota: string, tarea: string) => `${nombre} sacó ${nota} en «${tarea}».`,
     varios: (n: number, minima: number, tarea: string) => `${contar(n, 'alumno sacó', 'alumnos sacaron')} menos de ${minima} en «${tarea}».`,
