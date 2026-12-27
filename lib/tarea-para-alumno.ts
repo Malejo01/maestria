@@ -1,5 +1,5 @@
 import { normalizarTema } from '@/lib/a-reforzar'
-import { CATEGORIA_POR_DEFECTO } from '@/lib/importar-moodle'
+import { CATEGORIA_POR_DEFECTO } from '@/lib/importar-moodle-constantes'
 
 /**
  * CE2 · «Armarle una tarea nueva» desde la ficha: el alumno y sus temas flojos viajan en la URL del armado.

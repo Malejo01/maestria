@@ -911,7 +911,7 @@ describe('L14-a · el repaso sin tema elegido', () => {
     revision.mockClear()
   })
 
-  it('lo cargado cubre la cantidad: se manda sin tema, sin IA y la tarea lleva «Sin tema»', async () => {
+  it('lo cargado cubre la cantidad: se manda sin tema, sin IA y la tarea lleva los temas del Banco', async () => {
     await abrir()
     expect(generar().disabled).toBe(false)
     expect(generar().textContent).toContain('2 preguntas cargadas del Banco')
@@ -921,7 +921,7 @@ describe('L14-a · el repaso sin tema elegido', () => {
     const { fuente, cuerpoParaAgregar } = revision.mock.calls[0][0] as { fuente: { cuerpo: unknown; topics: unknown }; cuerpoParaAgregar: unknown }
     expect(fuente.cuerpo).toBeNull()
     expect(cuerpoParaAgregar).toBeNull()
-    expect(fuente.topics).toEqual([{ id: 'sin-tema', name: 'Sin tema' }])
+    expect(fuente.topics).toEqual([{ id: 'Importadas', name: 'Importadas', delBancoSinElegir: true }])
   })
 
   it('si la cantidad pedida no está cubierta, pide tema; al cerrar el diálogo vuelve a lo cargado', async () => {
