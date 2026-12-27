@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 /** L25 (C436) · La primera devolución del portal: qué cambió y un solo párrafo de advertencia. Datos ficticios. */
 const { pedirJson } = vi.hoisted(() => ({ pedirJson: vi.fn() }))
@@ -84,5 +84,24 @@ describe('C436 · la primera devolución', () => {
     const c = await montar({ hizoDiagnostico: true })
     expect(c.querySelector('[data-sin-evaluar]')).not.toBeNull()
     expect(c.querySelector('[data-sin-bien-aun]')).not.toBeNull()
+  })
+})
+
+describe('C435 · con el tope, «Qué cambió» no cuenta como «el botón de arriba»', () => {
+  it('sus temas recuperan el botón en la lista', async () => {
+    sinSubir()
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: 'tope', rateLimited: true, retryAfterSeconds: 600 }), { status: 429, headers: { 'Content-Type': 'application/json' } }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    await montar({ practicas: 0, estados: conNivel })
+    const arriba = await screen.findByRole('button', { name: P.practicarTema })
+    expect(screen.getByText(P.yaArriba)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: P.practicarTemaDe('A') })).toBeNull()
+    fireEvent.click(arriba)
+    await waitFor(() => expect(screen.getByRole('button', { name: P.practicarTemaDe('A') })).toBeTruthy())
+    expect(screen.queryByText(P.yaArriba)).toBeNull()
+    expect((arriba as HTMLButtonElement).disabled).toBe(true)
+    vi.unstubAllGlobals()
   })
 })

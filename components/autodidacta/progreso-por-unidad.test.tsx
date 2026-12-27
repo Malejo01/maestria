@@ -149,7 +149,7 @@ describe('L25 · C435 · se lee qué botón es de qué tema', () => {
     expect(listas).toHaveLength(2)
     listas.forEach((ul) => {
       expect(ul.className).toContain('divide-y')
-      expect(ul.className).toContain('divide-borde')
+      expect(ul.className).toContain('divide-borde-fuerte')
       expect(ul.className).not.toContain('space-y')
     })
     container.querySelectorAll('li').forEach((li) => {
@@ -175,7 +175,7 @@ describe('L25 · C435 · se lee qué botón es de qué tema', () => {
 describe('L25 · C436 · la primera devolución', () => {
   it('sin cambios y sin ningún tema con nivel: quedó anotado', () => {
     render(<QueCambio cambios={[]} sinNivelTodavia />)
-    expect(screen.getByRole('status').textContent).toContain('Quedó anotado. Con otra práctica te decimos cómo vas en cada tema.')
+    expect(screen.getByRole('status').textContent).toContain('Quedó anotado. Con otra práctica te decimos cómo vas en tus temas.')
     expect(screen.queryByText(P.sinCambios)).toBeNull()
   })
   it('sin cambios y con algún tema con nivel: siguen igual', () => {

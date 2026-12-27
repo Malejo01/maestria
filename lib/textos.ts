@@ -8388,7 +8388,7 @@ export const AUTODIDACTA_PROGRESO = {
   cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
   sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
   /** Borrador (L25) · C436: practicó y ningún tema tiene nivel todavía. */
-  sinNivelTodavia: 'Quedó anotado. Con otra práctica te decimos cómo vas en cada tema.',
+  sinNivelTodavia: 'Quedó anotado. Con otra práctica te decimos cómo vas en tus temas.',
   /** Borrador (L18) · C397: todo lo que cambió salía de «Sin datos». */
   cambioParaReforzar: (temas: string) => `Con tu práctica, para reforzar: ${temas}.`,
   /** Borrador (L18) */

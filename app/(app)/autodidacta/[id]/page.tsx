@@ -243,7 +243,9 @@ export default function MateriaAutodidactaPage() {
   useEffect(() => {
     if (!materia || yaFueAParaHoy.current || window.location.hash !== '#para-hoy') return
     yaFueAParaHoy.current = true
-    const destino = document.getElementById('para-hoy') ?? document.querySelector('[data-semana-del-final], [data-para-empezar]') ?? document.querySelector('[data-post-examen]') ?? document.querySelector('[data-practicar-a-medida]')
+    // L25: en día de simulacro «Para hoy» no tiene botón; la acción está en la caja.
+    const sinAccion = document.querySelector('[data-para-hoy][data-sin-accion]') && document.querySelector('[data-semana-del-final]')
+    const destino = sinAccion || (document.getElementById('para-hoy') ?? document.querySelector('[data-semana-del-final], [data-para-empezar]') ?? document.querySelector('[data-post-examen]') ?? document.querySelector('[data-practicar-a-medida]'))
     destino?.scrollIntoView?.({ block: 'start' })
   }, [materia])
 
@@ -684,7 +686,7 @@ export default function MateriaAutodidactaPage() {
           repaso espaciado (X2) y la práctica de hoy (BJ4). */}
       {!portal && conResultados && (!hoy || juntoAlAviso || paraHoyVacio) && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
       {!portal && conResultados && hoy && !juntoAlAviso && !paraHoyVacio && (
-        <section className="space-y-3" aria-labelledby="para-hoy" data-para-hoy="">
+        <section className="space-y-3" aria-labelledby="para-hoy" data-para-hoy="" data-sin-accion={hoy.simulacro && semanaDelFinal ? '' : undefined}>
           <h2 id="para-hoy" className="titulo-m scroll-mt-24 text-texto">
             {T.paraHoy}
           </h2>
@@ -826,7 +828,7 @@ export default function MateriaAutodidactaPage() {
               <h2 className={`etiqueta ${flojos.length > 0 ? 'text-flojo' : 'text-texto'}`}>{T.loQueReforzar}</h2>
               <TemasAReforzar
                 temas={flojos}
-                yaOfrecidos={[...ofrecidosPorElCambio(cambios, todos.map((t) => t.name)), ...temasSugeridos]}
+                yaOfrecidos={[...(topeDe('cambio') ? [] : ofrecidosPorElCambio(cambios, todos.map((t) => t.name))), ...temasSugeridos]}
                 temaEnEspera={espera?.startsWith('tema:') ? espera.slice(5) : null}
                 puedePracticar={puedeGenerar(acceso, 'practica')}
                 ocupado={generando}

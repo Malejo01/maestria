@@ -94,6 +94,13 @@ describe('C432 · el destino de #para-hoy', () => {
     expect(destinos[0]).toBe(c.querySelector('[data-semana-del-final]'))
   })
 
+  it('día de simulacro sin temas flojos: «Para hoy» se dibuja sin botón, así que va a la caja', async () => {
+    const c = await montar({ fechaExamen: enDias(5), estados: [], plan: [{ fecha: enDias(0), temas: ['A', 'B'], simulacro: true }] })
+    expect(c.querySelector('[data-para-hoy]')).not.toBeNull()
+    expect(c.querySelector('[data-practica-de-hoy] button')).toBeNull()
+    expect(destinos[0]).toBe(c.querySelector('[data-semana-del-final]'))
+  })
+
   it('el día del examen (sin plan): a la caja', async () => {
     const c = await montar({ fechaExamen: enDias(0), plan: [] })
     expect(destinos[0]).toBe(c.querySelector('[data-semana-del-final]'))
