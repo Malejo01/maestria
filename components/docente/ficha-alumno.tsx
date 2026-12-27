@@ -234,7 +234,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
     <div className="flex flex-col gap-3">
       {volver}
 
-      <header className={cn(TARJETA, 'flex flex-col gap-4 sm:flex-row sm:items-start')}>
+      <header className={cn(TARJETA, 'flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere] sm:flex-row sm:items-start')}>
         <span
           aria-hidden="true"
           className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[1.0625rem] font-extrabold text-accion-hover"
@@ -469,7 +469,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
       )}
 
       {/* J1: quitar es reversible y va al final, lejos de la acción principal. */}
-      <div className="mt-6 border-t border-borde pt-6" data-quitar-del-grupo>
+      <div className={cn('mt-6 border-t border-borde pt-6', BOTONES_QUE_PARTEN)} data-quitar-del-grupo>
         <Boton variante="secundario" onClick={() => setConfirmandoQuitar(true)}>
           <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {modalidad === 'particular' ? MIS_ALUMNOS.quitarAlumno.botonParticular : vocabularioDe(modalidad)(MIS_ALUMNOS.quitarAlumno.boton)}

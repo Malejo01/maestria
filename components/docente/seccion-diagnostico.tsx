@@ -9,7 +9,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { Cargando } from '@/components/sistema/cargando'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { Boton } from '@/components/sistema/boton'
+import { BOTONES_QUE_PARTEN, Boton } from '@/components/sistema/boton'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -96,7 +96,7 @@ export function SeccionDiagnostico({
           </h2>
           <p className="nota mt-1 max-w-prose text-texto-suave">{T.detalle}</p>
         </div>
-        <div className="flex shrink-0 flex-col gap-1 sm:items-end">
+        <div className={cn('flex max-w-full flex-col gap-1 sm:shrink-0 sm:items-end', BOTONES_QUE_PARTEN)}>
           <Boton
             // EQB23.1 · La principal de la ficha es mandarle o armarle una tarea.
             variante="secundario"

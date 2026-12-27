@@ -8,7 +8,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { Boton } from '@/components/sistema/boton'
+import { BOTONES_QUE_PARTEN, Boton } from '@/components/sistema/boton'
 import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Anuncio } from '@/components/sistema/anuncio'
@@ -773,7 +773,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                           <TemasPorUnidad classroom={classroom} bloqueado={armandoTema} alCambiar={setArmandoTema} />
                         )}
                         {!sinCupo && (
-                          <div>
+                          <div className={BOTONES_QUE_PARTEN}>
                             <Boton
                               variante="secundario"
                               aria-expanded={abierto}

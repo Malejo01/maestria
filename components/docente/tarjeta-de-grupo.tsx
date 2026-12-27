@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, ChevronRight, Copy } from 'lucide-react'
-import { Boton } from '@/components/sistema/boton'
+import { BOTONES_QUE_PARTEN, Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useOrigen } from '@/hooks/use-origen'
 import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
@@ -89,7 +89,7 @@ export function TarjetaDeGrupo({
 
   const filaDelLink = (
     // EQB22.2 · Sin el dominio todavía, la fila ocupa su lugar pero no se ve ni se toca.
-    <div className={cn('relative z-10 flex flex-wrap items-center gap-2', !origen && 'invisible')}>
+    <div className={cn('relative z-10 flex flex-wrap items-center gap-2', BOTONES_QUE_PARTEN, !origen && 'invisible')}>
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
@@ -113,7 +113,7 @@ export function TarjetaDeGrupo({
   return (
     <li
       data-testid={`tarjeta-grupo-${grupo.id}`}
-      className="relative cursor-pointer rounded-lg border border-borde bg-superficie-tarjeta p-4 transition-colors hover:border-borde-fuerte has-[.enlace-del-grupo:focus-visible]:outline has-[.enlace-del-grupo:focus-visible]:outline-2 has-[.enlace-del-grupo:focus-visible]:outline-offset-2 has-[.enlace-del-grupo:focus-visible]:outline-accion sm:p-6"
+      className="relative min-w-0 cursor-pointer [overflow-wrap:anywhere] rounded-lg border border-borde bg-superficie-tarjeta p-4 transition-colors hover:border-borde-fuerte has-[.enlace-del-grupo:focus-visible]:outline has-[.enlace-del-grupo:focus-visible]:outline-2 has-[.enlace-del-grupo:focus-visible]:outline-offset-2 has-[.enlace-del-grupo:focus-visible]:outline-accion sm:p-6"
     >
       {particular ? (
         // El particular no «tiene un grupo»: tiene un link por materia. Sin nombre de grupo repetido
@@ -164,7 +164,7 @@ export function TarjetaDeGrupo({
           </h2>
           <p className="nota mt-1 text-texto-suave">{T.resumen(ofrecerElLink ? grupo.join_code : null, grupo.student_count ?? grupo.member_count, grupo.assignment_count, grupo.invited_count ?? 0)}</p>
         </div>
-        <div className="relative z-10 flex shrink-0 flex-wrap gap-2">
+        <div className={cn('relative z-10 flex max-w-full shrink-0 flex-wrap gap-2', BOTONES_QUE_PARTEN)}>
           <Boton
             variante="secundario"
             disabled={ocupado}
