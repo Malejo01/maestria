@@ -5,7 +5,7 @@ vi.mock('@ai-sdk/google', () => ({ createGoogleGenerativeAI: () => () => 'modelo
 vi.mock('@/lib/db', () => ({ sql: vi.fn(async () => []) }))
 vi.mock('@/lib/observability', () => ({ captureAiSchemaFailure: vi.fn(), captureRouteFailure: vi.fn() }))
 
-import { elegirDelBanco, type PreguntaDelBanco } from './programas-compartidos-banco-elegir'
+import { elegirDelBanco, elegirDelBancoParaLaTarea, type PreguntaDelBanco } from './programas-compartidos-banco-elegir'
 import { normalizeQuestionText } from './question-dedup'
 
 /** COM2b · Elegir del banco: función pura, con azar inyectado. */
@@ -136,5 +136,57 @@ describe('elegirDelBanco', () => {
   it('con cantidad 0 o sin temas no inventa nada', () => {
     expect(elegirDelBanco(base({ cantidad: 0 }))).toEqual({ ok: true, preguntas: [], ids: [] })
     expect(elegirDelBanco(base({ temas: [] }))).toEqual({ ok: false, agotados: [] })
+  })
+})
+
+/** L11-1 · La elección parcial para armar una tarea. */
+describe('elegirDelBancoParaLaTarea', () => {
+  const pedido = (stock: PreguntaDelBanco[], extra: Partial<Parameters<typeof elegirDelBancoParaLaTarea>[0]> = {}) => ({
+    stock, previas: [], temas: [T1, T2], cantidad: 10, tipos: ['multiple_choice' as const], azar: azarFijo(), ...extra,
+  })
+  const por = (preguntas: unknown[]) =>
+    (preguntas as { topic: string }[]).reduce<Record<string, number>>((a, q) => { a[q.topic] = (a[q.topic] ?? 0) + 1; return a }, {})
+
+  it('reparte en ronda y completa con los temas que no se agotaron', () => {
+    const stock = [...doce(T1.name), mc(T2.name), mc(T2.name)]
+    const r = elegirDelBancoParaLaTarea(pedido(stock))
+    expect(r.faltan).toBe(0)
+    expect(r.preguntas).toHaveLength(10)
+    expect(new Set(r.ids).size).toBe(10)
+    expect(por(r.preguntas)).toEqual({ [T1.id]: 8, [T2.id]: 2 })
+    expect(r.preguntas.map((q) => q.id)).toEqual(Array.from({ length: 10 }, (_, i) => `q${i + 1}`))
+  })
+
+  it('si no alcanza devuelve las que hay y cuántas faltan', () => {
+    const r = elegirDelBancoParaLaTarea(pedido([mc(T1.name), mc(T1.name), mc(T2.name)]))
+    expect(r.preguntas).toHaveLength(3)
+    expect(r.ids).toHaveLength(3)
+    expect(r.faltan).toBe(7)
+  })
+
+  it('solo de los tipos elegidos', () => {
+    const r = elegirDelBancoParaLaTarea(pedido([tf(T1.name), tf(T2.name), ...doce(T1.name)], { tipos: ['true_false'] }))
+    expect(r.faltan).toBe(8)
+    expect(r.preguntas.every((q) => (q as { type: string }).type === 'true_false')).toBe(true)
+  })
+
+  it('no repite las previas, ni por texto ni por firma numérica ni por plantilla', () => {
+    const texto = '¿Cuánto vale el límite de la función cuando x tiende a infinito?'
+    const numerica = 'Calculá el cuadrado de 7, es decir 7², ¿qué obtenés?'
+    const larga = (n: number) => `Marcela piensa un número, lo multiplica por ${n} y le suma cinco, ¿cuál es la expresión que representa lo que hizo con ese número?`
+    const stock = [mc(T1.name, texto), mc(T1.name, numerica), mc(T1.name, larga(3), { explanation: '' }), mc(T1.name)]
+    const r = elegirDelBancoParaLaTarea(pedido(stock, {
+      temas: [T1],
+      previas: [{ question: texto.toUpperCase() }, { question: '¿Cuál es el resultado de 7²?' }, { question: larga(8), options: ['uno', 'dos', 'tres', 'cuatro'] }],
+    }))
+    expect(r.ids).not.toContain(stock[0].id)
+    expect(r.ids).not.toContain(stock[1].id)
+    expect(r.ids).not.toContain(stock[2].id)
+    expect(r.ids).toContain(stock[3].id)
+  })
+
+  it('con cantidad 0 o sin temas no inventa nada', () => {
+    expect(elegirDelBancoParaLaTarea(pedido(doce(T1.name), { cantidad: 0 }))).toEqual({ preguntas: [], ids: [], faltan: 0 })
+    expect(elegirDelBancoParaLaTarea(pedido(doce(T1.name), { temas: [] }))).toEqual({ preguntas: [], ids: [], faltan: 10 })
   })
 })
