@@ -9,7 +9,9 @@ const TOPE_DE_ERRADAS = 60
 /**
  * CE7a · Las preguntas cerradas (ni cortas ni largas) que un alumno erró en una tarea, con lo que marcó y la correcta.
  * Solo si la tarea es de un grupo de esta docente (`c.teacher_id`); de otra, vacío. Una sola consulta, en el orden del cuestionario (índice ascendente).
- * C391 · Una fila por pregunta (índice y consigna: si la tarea se editó, las dos quedan aparte), la del intento más nuevo, con `veces`.
+ * C391 · Una fila por pregunta, la del intento más nuevo, con `veces`.
+ * C392 · La pregunta es la consigna (sin contar espacios) y la correcta: `question_index` es el lugar entre las respondidas y cambia
+ * de un intento a otro. El orden es por el menor índice de cada grupo.
  * Solo lectura.
  */
 export async function preguntasErradasDelAlumno(teacherId: string, filtro: FiltroDeTarea, cuestionario?: CuestionarioDeLaTarea | null): Promise<PreguntaErrada[]> {
@@ -18,8 +20,9 @@ export async function preguntasErradasDelAlumno(teacherId: string, filtro: Filtr
     FROM (
       SELECT a.id, a.question_index, a.question_text, a.question_type, a.options, a.selected_answer, a.correct_answer, a.answer_payload, a.topic_name,
              a.quiz_attempt_id,
-             (COUNT(*) OVER (PARTITION BY a.question_index, a.question_text))::int AS veces,
-             ROW_NUMBER() OVER (PARTITION BY a.question_index, a.question_text ORDER BY a.quiz_attempt_id DESC, a.id ASC) AS orden
+             (COUNT(*) OVER (PARTITION BY trim(regexp_replace(a.question_text, '\\s+', ' ', 'g')), COALESCE(a.options ->> a.correct_answer, a.answer_payload ->> 'acceptedAnswers', a.answer_payload ->> 'correctAnswer', '')))::int AS veces,
+             MIN(a.question_index) OVER (PARTITION BY trim(regexp_replace(a.question_text, '\\s+', ' ', 'g')), COALESCE(a.options ->> a.correct_answer, a.answer_payload ->> 'acceptedAnswers', a.answer_payload ->> 'correctAnswer', '')) AS primer_indice,
+             ROW_NUMBER() OVER (PARTITION BY trim(regexp_replace(a.question_text, '\\s+', ' ', 'g')), COALESCE(a.options ->> a.correct_answer, a.answer_payload ->> 'acceptedAnswers', a.answer_payload ->> 'correctAnswer', '') ORDER BY a.quiz_attempt_id DESC, a.id ASC) AS orden
       FROM quiz_answers a
       JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
       JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
@@ -29,7 +32,7 @@ export async function preguntasErradasDelAlumno(teacherId: string, filtro: Filtr
         AND a.answer_payload ->> 'tipo' IS NULL
     ) erradas
     WHERE orden = 1
-    ORDER BY question_index ASC, quiz_attempt_id DESC, id ASC
+    ORDER BY primer_indice ASC, quiz_attempt_id DESC, id ASC
     LIMIT ${TOPE_DE_ERRADAS}
   `) as Fila[]
   return armarPreguntasErradas(filas, cuestionario)

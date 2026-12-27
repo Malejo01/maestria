@@ -68,6 +68,17 @@ export function agruparErradas(filas: readonly PreguntaErrada[]): PreguntaAgrupa
   return [...grupos.values()]
 }
 
+/**
+ * C392 · `question_index` es el lugar entre las respondidas, no el de la pregunta: si ahí no está, vale la única del
+ * cuestionario con esa consigna. Con más de una no se adivina.
+ */
+function claveEnElCuestionario(cuestionario: CuestionarioDeLaTarea | null | undefined, indice: number, consigna: string): string | null {
+  const enSuLugar = claveDeRepaso(cuestionario, indice, consigna)
+  if (enSuLugar) return enSuLugar
+  const iguales = (cuestionario?.preguntas ?? []).flatMap((_, i) => claveDeRepaso(cuestionario, i, consigna) ?? [])
+  return iguales.length === 1 ? iguales[0] : null
+}
+
 export function armarPreguntasErradas(filas: readonly Fila[], cuestionario?: CuestionarioDeLaTarea | null): PreguntaErrada[] {
   const salida: PreguntaErrada[] = []
   for (const f of filas) {
@@ -95,7 +106,7 @@ export function armarPreguntasErradas(filas: readonly Fila[], cuestionario?: Cue
       topic_name: typeof f.topic_name === 'string' ? f.topic_name : '',
     }
     const indice = typeof f.question_index === 'number' ? f.question_index : Number(f.question_index)
-    const clave = claveDeRepaso(cuestionario, indice, consigna)
+    const clave = claveEnElCuestionario(cuestionario, indice, consigna)
     const esDeIndice = tipo === 'multiple_choice' || tipo === 'missing_word'
     const veces = Number(f.veces) > 1 ? { veces: Number(f.veces) } : {}
     // CH3 · Un tipo que guarda lo marcado en el payload y llega sin él: no sabemos qué marcó (ni, sin él, cuál era la correcta).

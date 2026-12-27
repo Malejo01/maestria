@@ -82,7 +82,7 @@ describe('CO3 · Armarle un repaso con estas', () => {
     expect(document.querySelectorAll('[data-pregunta-errada]')).toHaveLength(1)
     expect(screen.getByText('1 pregunta errada')).toBeTruthy()
     expect(screen.getByText('La erró 3 veces')).toBeTruthy()
-    expect(screen.getByText('La última vez marcó')).toBeTruthy()
+    expect(screen.getByText('La última vez que la erró marcó')).toBeTruthy()
     expect(document.querySelector('[data-marco]')?.textContent).toBe('C) 3')
     const enlace = screen.getByRole('link', { name: 'Armarle un repaso con esta (1)' })
     expect(enlace.getAttribute('href')).not.toContain('Importadas')
@@ -99,7 +99,7 @@ describe('CO3 · Armarle un repaso con estas', () => {
 
   it('L17-c · si el botón cuenta menos que las tarjetas, dice por qué', () => {
     render(<PreguntasErradas preguntas={[con(1, '9:0'), con(2)]} repaso={repaso} />)
-    expect(document.querySelector('[data-repaso-distintas]')?.textContent).toBe('Se abre con 1 de las 2: las que ya no coinciden con el cuestionario de la tarea no entran.')
+    expect(document.querySelector('[data-repaso-distintas]')?.textContent).toBe('Se abre con 1 de las 2: las que ya no están en la tarea no entran.')
   })
 
   it('sin claves no hay botón', () => {

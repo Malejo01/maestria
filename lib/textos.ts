@@ -8910,9 +8910,9 @@ export const REVISION_DEL_ALUMNO = {
     armarRepasoAyuda: (nombre: string | null) => `Se abre Armar con estas preguntas y con ${nombre?.trim() || 'el alumno'} elegido. Podés sumar o sacar antes de mandar.`,
     /** Borrador (L17) · La misma pregunta errada en varios intentos va en una sola tarjeta, con la respuesta más nueva. */
     veces: (n: number) => `La erró ${contar(n, 'vez', 'veces')}`,
-    marcoLaUltima: 'La última vez marcó',
+    marcoLaUltima: 'La última vez que la erró marcó',
     /** Borrador (L17) · El botón cuenta menos que las tarjetas: alguna ya no coincide con el cuestionario. */
-    seAbreCon: (n: number, total: number) => `Se abre con ${n} de las ${total}: las que ya no coinciden con el cuestionario de la tarea no entran.`,
+    seAbreCon: (n: number, total: number) => `Se abre con ${n} de las ${total}: las que ya no están en la tarea no entran.`,
   },
 } as const
 

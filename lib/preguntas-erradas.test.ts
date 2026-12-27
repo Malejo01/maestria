@@ -153,3 +153,19 @@ describe('C391 · `veces` llega contado de la consulta', () => {
     expect(agruparErradas(armarPreguntasErradas([fila(1, 3), fila(2, 2)])).map((p) => p.veces)).toEqual([5])
   })
 })
+
+describe('C392 · el índice es el lugar entre las respondidas', () => {
+  const cuestionario = { quizId: 9, materiaId: 4, preguntas: [{ question: 'Cero' }, { question: 'Uno' }, { question: 'Dos' }] }
+  const fila = (id: number, question_index: number) => ({ id, question_index, question_text: 'Dos', question_type: 'multiple_choice', options: ['a', 'b'], selected_answer: 0, correct_answer: 1 })
+
+  it('la misma pregunta en los índices 2 y 4: una sola, con 2 veces y su clave', () => {
+    const filas = agruparErradas(armarPreguntasErradas([fila(1, 2), fila(2, 4)], cuestionario))
+    expect(filas.map((p) => [p.veces, p.clave])).toEqual([[2, '9:2']])
+  })
+
+  it('una fila sola que cayó en otro lugar conserva la clave; con la consigna repetida en el cuestionario, no se adivina', () => {
+    expect(armarPreguntasErradas([fila(1, 4)], cuestionario)[0].clave).toBe('9:2')
+    const repetida = { ...cuestionario, preguntas: [{ question: 'Dos' }, { question: 'Dos' }] }
+    expect(armarPreguntasErradas([fila(1, 4)], repetida)[0].clave).toBeUndefined()
+  })
+})
