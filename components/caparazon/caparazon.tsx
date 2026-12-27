@@ -258,9 +258,10 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
             key={entrada.id}
             href={entrada.href}
             aria-current={esActiva ? 'page' : undefined}
+            // EQD3.4: con la letra al 200 % cinco rótulos no entraban; el tope por ancho solo actúa en ese caso (a 390 px, 14,8 px contra 22).
             // CW5: contorno hacia adentro (-4px): contra el borde de la pantalla el de afuera se perdía; excepción a los +2 px de accesibilidad.md:30.
             className={cn(
-              'relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold leading-[1.2727] focus-visible:outline-offset-[-4px]',
+              'relative flex min-h-16 flex-col items-center justify-center gap-1 text-center text-[min(0.6875rem,3.8vw)] font-semibold leading-[1.2727] focus-visible:outline-offset-[-4px]',
               esActiva ? 'text-texto' : 'text-texto-suave',
             )}
           >
