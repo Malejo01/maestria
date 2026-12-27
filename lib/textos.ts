@@ -5791,6 +5791,10 @@ export const SUBIR_PROGRAMA = {
   explicacion: 'MaestrIA lee el archivo y arma las unidades. Después las revisás antes de guardar.',
   elegirArchivo: 'Elegir archivo',
   sinArchivo: 'Ningún archivo elegido',
+  // Borrador (L14): las dos salidas para quien no tiene el programa en un archivo.
+  sinArchivoPregunta: '¿No tenés archivo?',
+  usarElPlan: 'Usar el plan oficial',
+  escribirlo: 'Escribirlo yo',
 } as const
 
 /** AE3: la materia sin programa («Otra materia» que todavía espera su temario). */
