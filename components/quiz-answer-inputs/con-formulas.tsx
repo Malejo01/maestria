@@ -1,11 +1,10 @@
 import { LaTeXRenderer } from '@/components/latex-renderer'
-import { comaDecimal } from '@/lib/numeros'
 import { partirFormulas } from '@/lib/partir-formulas'
 
 export const llevaFormula = (texto: string) => partirFormulas(texto).some((p) => p.formula)
 
-/** EQD7.1 · Con fórmulas se dibuja; el texto común queda sin envoltorios (con la coma decimal, como en su nombre). */
-export const conFormulas = (texto: string) => (texto.includes('$') ? <LaTeXRenderer content={texto} /> : comaDecimal(texto))
+/** EQD7.1 · Con fórmulas se dibuja; el texto común queda tal cual, igual que en su nombre («Python 3.12»). */
+export const conFormulas = (texto: string) => (texto.includes('$') ? <LaTeXRenderer content={texto} /> : texto)
 
 /**
  * Dentro de un control: con una fórmula, el dibujo se ve y no se lee, y lo que se lee es `dicho`, en texto (Chrome no

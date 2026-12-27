@@ -32,3 +32,17 @@ describe('las respuestas juntas', () => {
     expect(partesDeRespuestaGuardada(otra, 'selected')).toEqual(['otra cosa'])
   })
 })
+
+describe('un hueco adentro de una fórmula', () => {
+  const armar = (text: string, choices: string[]) => ({ type: 'gapselect', text, choices, selectedChoices: choices.map((_, i) => i), questionId: 'q' }) as unknown as Answer
+  it('va entero, y el texto junto no cambia', () => {
+    const a = armar('Da $2+3=[[1]]$ y sobra [[2]].', ['5', '1'])
+    expect(answerRecapParts(a, 'selected')).toContain('$2+3=[5]$')
+    expect(answerRecapLine(a, 'selected')).toBe('Da $2+3=[5]$ y sobra [1].')
+  })
+  it('entre dos precios no es una fórmula', () => {
+    const a = armar('Paga $[[1]] y $[[2]] de vuelto', ['500', '20'])
+    expect(answerRecapParts(a, 'selected')).toContain('500')
+    expect(answerRecapParts(a, 'selected').join('')).toBe('Paga $[500] y $[20] de vuelto')
+  })
+})

@@ -1,4 +1,5 @@
 import { ensayoValido } from '@/lib/ensayo'
+import { partirFormulas } from '@/lib/partir-formulas'
 import type { Answer, GapsQuestion, MatchingQuestion, MissingWordQuestion, MultipleResponseQuestion, OrderingQuestion, Question, QuestionType } from '@/lib/types'
 import { calculadaValida } from '@/lib/calculada'
 import { formatearNumero } from '@/lib/numeros'
@@ -207,6 +208,24 @@ export function huecosValidos(q: Pick<GapsQuestion, 'text' | 'choices'>): boolea
 
 /** El texto con lo de cada hueco entre corchetes (o "___" si está vacío). */
 function llenoEnPartes(texto: string, choices: readonly string[], puestas: readonly (number | null)[]): string[] {
+  // Un hueco adentro de una fórmula (`$2+3=[[1]]$`) no se separa: el trozo entero va junto. «$[[1]] y $[[2]]» es plata.
+  const pedazos = partirFormulas(texto)
+  const juntas: string[] = []
+  let suelto = ''
+  pedazos.forEach((p, i) => {
+    const conHueco =
+      p.formula && /\[\[\d+\]\]/.test(p.texto) && !/^\$\$?\s|\s\$\$?$/.test(p.texto) && !(pedazos[i + 1]?.texto ?? '').startsWith('[[')
+    const lleno = conHueco ? huecosSueltos(p.texto, choices, puestas).join('') : ''
+    // Con un «$» en la palabra puesta, juntarlas la rompería igual.
+    if (conHueco && !choices.some((c) => c.includes('$'))) {
+      juntas.push(...huecosSueltos(suelto, choices, puestas), lleno)
+      suelto = ''
+    } else suelto += p.texto
+  })
+  return [...juntas, ...huecosSueltos(suelto, choices, puestas)]
+}
+
+function huecosSueltos(texto: string, choices: readonly string[], puestas: readonly (number | null)[]): string[] {
   return partesDelTexto(texto).flatMap((p) => {
     if (p.tipo === 'texto') return [p.texto]
     const v = puestas[p.hueco - 1]
