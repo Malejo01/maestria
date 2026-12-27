@@ -48,8 +48,12 @@ describe('C391 · el tope es de preguntas, no de respuestas', () => {
   it('una fila por pregunta (la del intento más nuevo) con su cuenta, y el LIMIT después', async () => {
     await preguntasErradasDelAlumno('doc-1', { alumnoId: 'u', asignacionId: 5 })
     const { texto, valores } = m.consultas[0]
-    expect(texto).toContain('COUNT(*) OVER (PARTITION BY a.question_index, a.question_text)')
-    expect(texto).toContain('ROW_NUMBER() OVER (PARTITION BY a.question_index, a.question_text ORDER BY a.quiz_attempt_id DESC, a.id ASC)')
+    // C392 · Por consigna pareja y correcta; el índice es el lugar entre las respondidas y no parte el grupo.
+    const grupo = "trim(regexp_replace(a.question_text, '\\s+', ' ', 'g')), COALESCE(a.options ->> a.correct_answer, a.answer_payload ->> 'acceptedAnswers', a.answer_payload ->> 'correctAnswer', '')"
+    expect(texto).toContain(`COUNT(*) OVER (PARTITION BY ${grupo})`)
+    expect(texto).toContain(`ROW_NUMBER() OVER (PARTITION BY ${grupo} ORDER BY a.quiz_attempt_id DESC, a.id ASC)`)
+    expect(texto).toContain(`MIN(a.question_index) OVER (PARTITION BY ${grupo}) AS primer_indice`)
+    expect(texto).toContain('ORDER BY primer_indice ASC')
     expect(texto.indexOf('orden = 1')).toBeGreaterThan(-1)
     expect(texto.indexOf('LIMIT')).toBeGreaterThan(texto.indexOf('orden = 1'))
     expect(texto).toContain('c.teacher_id =')
