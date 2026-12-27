@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, Sparkles } from 'lucide-react'
+import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Boton } from '@/components/sistema/boton'
+import { TextoConFormulas } from '@/components/docente/texto-con-formulas'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
@@ -174,7 +176,7 @@ function TarjetaDeEnsayo({
         >
           <span className="min-w-0 space-y-0.5">
             <span className="cuerpo-l block text-texto">{ensayo.alumno}</span>
-            {!abierta && <span className="nota block truncate text-texto-suave" title={ensayo.respuesta}>{ensayo.respuesta}</span>}
+            {!abierta && <span className="nota block truncate text-texto-suave" title={ensayo.respuesta}><TextoConFormulas texto={ensayo.respuesta} /></span>}
           </span>
           <ChevronDown className={`size-4 shrink-0 ${abierta ? 'rotate-180' : ''}`} aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         </button>
@@ -184,7 +186,9 @@ function TarjetaDeEnsayo({
       <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado?.guardadoEl ?? null} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
       <section className="space-y-1">
         <h4 className="nota font-semibold text-texto">{T.respuesta}</h4>
-        <p className="cuerpo-s whitespace-pre-line rounded-md border border-borde bg-superficie-suave p-3 text-texto">{ensayo.respuesta}</p>
+        <p className="cuerpo-s whitespace-pre-line rounded-md border border-borde bg-superficie-suave p-3 text-texto" data-respuesta="">
+          <TextoConFormulas texto={ensayo.respuesta} />
+        </p>
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -381,12 +385,14 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
               </p>
               <h2 tabIndex={-1} data-titulo-de-pregunta={primero.respuestaId} className="cuerpo-l whitespace-pre-line text-texto outline-none">
                 <span className="nota block font-semibold text-texto">{T.consigna}</span>
-                {primero.consigna}
+                <LaTeXRenderer content={primero.consigna} />
               </h2>
               {primero.guia && (
                 <div className="space-y-1">
                   <h3 className="nota font-semibold text-texto">{T.guia}</h3>
-                  <p className="cuerpo-s whitespace-pre-line text-texto">{primero.guia}</p>
+                  <p className="cuerpo-s whitespace-pre-line text-texto">
+                    <LaTeXRenderer content={primero.guia} />
+                  </p>
                 </div>
               )}
               {primero.rubrica.length > 0 && (
