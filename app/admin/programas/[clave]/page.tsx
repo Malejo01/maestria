@@ -77,6 +77,7 @@ async function seccionDelBanco(programa: ProgramaCompartido) {
     return (
       <BancoDelPrograma
         programaClave={programa.slug ?? String(programa.id)}
+        programaNombre={programa.nombre}
         unidades={vista.unidades}
         sinTema={vista.sinTema}
         tope={tope}

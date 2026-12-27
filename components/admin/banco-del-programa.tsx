@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import { Boton } from '@/components/sistema/boton'
 import { CLASES_DE_CAMPO, Campo, Etiqueta } from '@/components/sistema/campo'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
-import { VistaDePregunta } from '@/components/teacher-quiz-review'
+import { Cargando } from '@/components/sistema/cargando'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { fechaHoraCortaAR, horaAR } from '@/lib/fecha-ar'
 import type { UltimoLote } from '@/lib/programas-compartidos-banco-server'
@@ -20,12 +21,18 @@ import {
   type TemaDeLaVista,
   type UnidadDeLaVista,
 } from '@/lib/programas-compartidos-banco'
+import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { Question } from '@/lib/types'
 import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
+
+// LS427 · La revisión de cuestionario pesa: solo se baja al abrir «Ver completa».
+const VistaDePregunta = dynamic(() => import('@/components/teacher-quiz-review').then((m) => m.VistaDePregunta), { ssr: false, loading: () => <Cargando /> })
 
 export interface PropsDelBanco {
   /** El slug (o el id) con el que se arma la URL de la API. */
   programaClave: string
+  /** L12.2 · Para nombrarlo al confirmar un retiro de varios temas. */
+  programaNombre: string
   unidades: UnidadDeLaVista[]
   sinTema: TemaDeLaVista[]
   /** `MAESTRIA_BANCO_TOPE_USD_POR_LOTE`. Sin ella no hay botón «Armar banco». */
@@ -40,7 +47,7 @@ export interface PropsDelBanco {
   corriendoDesde?: string | null
 }
 
-type Pedido = { tipo: 'armar'; unidad: UnidadDeLaVista } | { tipo: 'retirar'; pregunta: PreguntaParaAdmin } | { tipo: 'varias'; ids: number[] }
+type Pedido = { tipo: 'armar'; unidad: UnidadDeLaVista } | { tipo: 'retirar'; pregunta: PreguntaParaAdmin } | { tipo: 'varias'; ids: number[]; de: string }
 
 /** L12.2 · Lo que se ve de un tema con los filtros puestos. */
 type TemaVisible = { tema: TemaDeLaVista; preguntas: PreguntaParaAdmin[]; retiradas: PreguntaParaAdmin[] }
@@ -77,7 +84,7 @@ async function leer(res: Response): Promise<Record<string, unknown> | null> {
  * filtrar por tipo y tema y ver cada una completa. Sin animaciones propias:
  * los diálogos son los del sistema.
  */
-export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gastadoHoyUsd, topeDiarioUsd, lotes, corriendoDesde = null }: PropsDelBanco) {
+export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinTema, tope, gastadoHoyUsd, topeDiarioUsd, lotes, corriendoDesde = null }: PropsDelBanco) {
   const router = useRouter()
   const idTitulo = useId()
   const [pedido, setPedido] = useState<Pedido | null>(null)
@@ -96,6 +103,7 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
   const lista = useRef<HTMLDivElement>(null)
   const volverALaLista = useRef(false)
   const idMotivo = useId()
+  const idDemasiadas = useId()
 
   const filtrando = tipo !== '' || temaElegido !== ''
   const unidadesVisibles = unidades
@@ -108,6 +116,8 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
   // Solo se retira lo que se ve: una elegida que el filtro esconde no entra en la cuenta ni en el pedido.
   const elegidas = activasVisibles.filter((p) => elegidasIds.has(p.id)).map((p) => p.id)
   const todosLosTemas = [...unidades.flatMap((u) => u.temas), ...sinTema]
+  const sobranElegidas = elegidas.length > MAXIMO_DE_IDS_POR_RETIRO
+  const tiposDelFiltro = [...new Set([...Object.keys(T.preguntas.tipos), ...todosLosTemas.flatMap((t) => [...t.preguntas, ...t.listaRetiradas].map((p) => p.tipo))])]
   const hayPreguntas = todosLosTemas.some((t) => t.preguntas.length + t.listaRetiradas.length > 0)
   const hayTemasRecortados = todosLosTemas.some((t) => t.activas > t.preguntas.length || t.retiradas > t.listaRetiradas.length)
 
@@ -186,6 +196,8 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
         setError(T.errores.retirar)
         return
       }
+      // Ya no está activa: si estaba tildada, que no vuelva tildada al reactivarla.
+      elegir(pregunta.id, false)
       setMensaje(T.retirar.retirada)
       setPedido(null)
       router.refresh()
@@ -200,14 +212,15 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
     setMotivo('')
     setDetalle('')
     setError(null)
-    setPedido({ tipo: 'varias', ids: elegidas })
+    // El título nombra lo que se pierde: el tema si son todas del mismo, y si no el programa.
+    const temas = visibles.filter((v) => v.preguntas.some((q) => elegidasIds.has(q.id)))
+    setPedido({ tipo: 'varias', ids: elegidas, de: temas.length === 1 ? temas[0].tema.nombre : programaNombre })
   }
 
   async function retirarVarias(ids: number[]) {
     const falta = !motivo ? T.varias.faltaMotivo : motivo === 'otro' && !detalle.trim() ? T.varias.faltaDetalle : null
-    const problema = ids.length > MAXIMO_DE_IDS_POR_RETIRO ? T.varias.demasiadas(MAXIMO_DE_IDS_POR_RETIRO) : falta
-    if (problema) {
-      setError(problema)
+    if (falta) {
+      setError(falta)
       return
     }
     setOcupado(true)
@@ -293,9 +306,9 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
             <Etiqueta htmlFor={`${idTitulo}-tipo`}>{T.filtros.tipo}</Etiqueta>
             <select id={`${idTitulo}-tipo`} className={CLASES_DE_CAMPO} value={tipo} onChange={(e) => setTipo(e.target.value)}>
               <option value="">{T.filtros.todosLosTipos}</option>
-              {Object.entries(T.preguntas.tipos).map(([valor, nombre]) => (
+              {tiposDelFiltro.map((valor) => (
                 <option key={valor} value={valor}>
-                  {nombre}
+                  {nombreDelTipo(valor)}
                 </option>
               ))}
             </select>
@@ -394,18 +407,23 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
       {elegidas.length > 0 && (
         <div data-barra-de-seleccion className="sticky bottom-2 flex flex-wrap items-center gap-3 rounded-lg border border-borde-control bg-superficie-tarjeta p-3">
           <p className="cuerpo-s tabular-nums text-texto">{T.varias.elegidas(elegidas.length)}</p>
-          <Boton variante="secundario" onClick={abrirVarias}>
+          <Boton variante="secundario" onClick={abrirVarias} disabled={sobranElegidas} aria-describedby={sobranElegidas ? idDemasiadas : undefined}>
             {T.varias.retirar(elegidas.length)}
           </Boton>
           <Boton variante="terciario" onClick={() => setElegidasIds(new Set())}>
             {T.varias.quitar}
           </Boton>
+          {sobranElegidas && (
+            <p id={idDemasiadas} className="nota w-full text-texto">
+              {T.varias.demasiadas(MAXIMO_DE_IDS_POR_RETIRO)}
+            </p>
+          )}
         </div>
       )}
 
       <ConfirmarAccion
         abierto={pedido?.tipo === 'varias'}
-        titulo={pedido?.tipo === 'varias' ? T.varias.titulo(pedido.ids.length) : ''}
+        titulo={T.varias.titulo(pedido?.tipo === 'varias' ? pedido.ids.length : 0, pedido?.tipo === 'varias' ? pedido.de : '')}
         detalle={T.varias.detalle}
         textoConfirmar={T.varias.confirmar}
         textoCancelar={T.varias.cancelar}
@@ -416,27 +434,36 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
         alCancelar={cerrar}
         alCerrarFoco={focoAlCerrarVarias}
       >
-        <fieldset disabled={ocupado} className="max-h-[40vh] overflow-y-auto">
-          <legend className="nota font-semibold text-texto-suave">{T.varias.motivo}</legend>
-          {MOTIVOS_DE_RETIRO.map((m) => (
-            <label key={m} className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-2 text-texto">
-              <input
-                type="radio"
-                name={idMotivo}
-                checked={motivo === m}
-                onChange={() => {
-                  setMotivo(m)
-                  setError(null)
-                }}
-                className="size-5 shrink-0 accent-accion"
-              />
-              {T.varias.motivos[m]}
-            </label>
-          ))}
-          {motivo === 'otro' && (
-            <Campo id={`${idMotivo}-detalle`} etiqueta={T.varias.detalleOtro} value={detalle} maxLength={MAXIMO_DEL_DETALLE_DE_RETIRO} autoComplete="off" onChange={(e) => setDetalle(e.target.value)} />
-          )}
-        </fieldset>
+        {/* LS452 · Enter en «otro» confirma, como el botón del pie. */}
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!ocupado && pedido?.tipo === 'varias') void retirarVarias(pedido.ids)
+          }}
+        >
+          <fieldset disabled={ocupado} className="max-h-[40vh] overflow-y-auto">
+            <legend className="nota font-semibold text-texto-suave">{T.varias.motivo}</legend>
+            {MOTIVOS_DE_RETIRO.map((m) => (
+              <label key={m} className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-2 text-texto">
+                <input
+                  type="radio"
+                  name={idMotivo}
+                  checked={motivo === m}
+                  onChange={() => {
+                    setMotivo(m)
+                    setError(null)
+                  }}
+                  className="size-5 shrink-0 accent-accion"
+                />
+                {T.varias.motivos[m]}
+              </label>
+            ))}
+            {motivo === 'otro' && (
+              <Campo id={`${idMotivo}-detalle`} etiqueta={T.varias.detalleOtro} value={detalle} maxLength={MAXIMO_DEL_DETALLE_DE_RETIRO} autoComplete="off" onChange={(e) => setDetalle(e.target.value)} />
+            )}
+          </fieldset>
+        </form>
       </ConfirmarAccion>
 
       {pedido?.tipo === 'armar' && pedido.unidad.estimado && sinMargen && (
@@ -581,13 +608,34 @@ function Tema({ tema, preguntas, retiradas, clave, alRetirar, alReactivar, react
   )
 }
 
-/** Lo mínimo para que `VistaDePregunta` no se rompa con una fila guardada a medias. */
-function sePuedeMostrar(q: Question | undefined): q is Question {
-  if (!q || typeof q.question !== 'string') return false
-  if (q.type === 'multiple_choice') return Array.isArray(q.options)
-  if (q.type === 'short_answer') return Array.isArray(q.acceptedAnswers)
-  return q.type === 'true_false' || q.type === 'numeric'
+const esLista = Array.isArray
+const esTexto = (v: unknown) => typeof v === 'string'
+
+/**
+ * Lo mínimo que cada tipo necesita para que `VistaDePregunta` no se rompa con una fila guardada a medias. El `Record` obliga a
+ * sumar acá cada tipo nuevo.
+ */
+const CAMPOS_DE_LA_VISTA: Record<Question['type'], (q: Record<string, unknown>) => boolean> = {
+  multiple_choice: (q) => esLista(q.options),
+  true_false: () => true,
+  numeric: () => true,
+  short_answer: (q) => esLista(q.acceptedAnswers),
+  multiple_response: (q) => esLista(q.options) && esLista(q.correctAnswers),
+  matching: (q) => esLista(q.pairs),
+  ordering: (q) => esLista(q.items),
+  gapselect: (q) => esTexto(q.text) && esLista(q.choices),
+  ddwtos: (q) => esTexto(q.text) && esLista(q.choices),
+  missing_word: (q) => esTexto(q.text) && esLista(q.options),
+  calculated: (q) => esLista(q.variables),
+  essay: (q) => esLista(q.rubrica),
 }
+
+function sePuedeMostrar(q: Question | undefined): q is Question {
+  if (!q || typeof q.question !== 'string' || !Object.hasOwn(CAMPOS_DE_LA_VISTA, q.type)) return false
+  return CAMPOS_DE_LA_VISTA[q.type](q as unknown as Record<string, unknown>)
+}
+
+const nombreDelTipo = (tipo: string): string => T.preguntas.tipos[tipo] ?? (ETIQUETA_DE_TIPO as Record<string, string>)[tipo] ?? tipo
 
 /** Una pregunta de la lista. Con `alElegir` lleva la casilla del retiro en tanda (solo las activas). */
 function Fila({
@@ -617,7 +665,7 @@ function Fila({
           )}
           <div className="min-w-0 space-y-1">
             <p className="cuerpo-s break-words text-texto">{p.texto}</p>
-            <p className="nota text-texto-suave">{T.preguntas.tipos[p.tipo] ?? p.tipo}</p>
+            <p className="nota text-texto-suave">{nombreDelTipo(p.tipo)}</p>
             <p className="nota text-texto-suave">{p.respuesta ? T.preguntas.respuesta(p.respuesta) : T.preguntas.sinRespuesta}</p>
             <p className="nota tabular-nums text-texto-suave">{clave}</p>
           </div>
