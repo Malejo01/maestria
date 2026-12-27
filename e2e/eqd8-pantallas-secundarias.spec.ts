@@ -688,6 +688,28 @@ for (const ancho of ANCHOS) {
   }
 }
 
+for (const ancho of ANCHOS) {
+  test(`7m · a ${ancho}: la materia buscada queda destacada aunque haya filtros`, async ({ browser }) => {
+    const d = await docente(browser, 'doc', 'curso', ancho)
+    for (const n of ['Alfa', 'Gama', 'Delta', 'Epsilon', 'Zeta']) await materiaPorApi(d.page, `eqd8 ${n} ${suf}`)
+    const b = await materiaPorApi(d.page, `eqd8 Beta ${suf}`)
+    await ir(d.page, '/teacher?seccion=materias')
+    await expect(d.page.locator('#contenido [data-materia-id]').first()).toBeVisible({ timeout: 90_000 })
+    const nombre = contenido(d.page).getByRole('textbox', { name: /nombre/i }).first()
+    const conFiltro = await nombre.isVisible().catch(() => false)
+    if (conFiltro) await nombre.fill('Alfa')
+    console.log(`[eqd8 7m ${ancho}] filtro por nombre puesto: ${conFiltro} · tarjetas ${await contenido(d.page).locator('[data-materia-id]').count()}`)
+    await buscarYElegir(d.page, 'Beta', new RegExp(`^eqd8 Beta ${suf}`))
+    await expect.poll(async () => (await estado(d.page)).destacadas, { timeout: 30_000 }).toEqual([String(b.programaId)])
+    await d.page.waitForTimeout(1_500)
+    const s = await estado(d.page)
+    console.log(`[eqd8 7m ${ancho}] ${JSON.stringify(s)} · ${d.page.url().replace(BASE, '')}`)
+    expect.soft([s.conFoco, s.aLaVista, s.borde]).toEqual([true, true, 'solid 3px'])
+    expect.soft(d.page.url()).not.toContain('destacar')
+    await axe(d.page, `materia destacada ${ancho}`)
+  })
+}
+
 // ── 8 ───────────────────────────────────────────────────────────────────────────────────────────
 
 for (const ancho of ANCHOS) {

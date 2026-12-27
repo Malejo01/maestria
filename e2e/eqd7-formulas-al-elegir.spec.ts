@@ -296,6 +296,12 @@ async function miProgreso(page: Page, ancho: number, modo: Modo, intentoId: numb
     if (!(await plegada.count())) break
     await plegada.first().click()
   }
+  // EQD8.3 · Las piezas que viajan para dibujar lo elegido no agregan nada a `selectedText`.
+  const api = (await (await page.request.get(`/api/quiz/attempt/${intentoId}`)).json()) as { answers?: { answer_payload?: Record<string, unknown> | null }[] }
+  const conPartes = (api.answers ?? []).map((r) => r.answer_payload).filter((p): p is Record<string, unknown> => Array.isArray(p?.partesElegidas))
+  console.log(`[eqd7 partes] ${ancho} ${modo}${cerrada ? ' cerrada' : ''}: ${api.answers?.length} respuestas, ${conPartes.length} con partes ${JSON.stringify(conPartes.map((p) => p.partesElegidas)).slice(0, 300)}`)
+  expect.soft(api.answers?.length ?? 0, 'la API trae las respuestas').toBeGreaterThan(0)
+  for (const p of conPartes) expect.soft((p.partesElegidas as unknown[]).join(''), 'partesElegidas = selectedText').toBe(p.selectedText)
   await mirarZona(page, zona, `${ancho} Mi progreso ${modo}${cerrada ? ', tarea cerrada' : ''}`, modo === 'mal')
   if (ancho === 390) await axe(page, `Mi progreso ${modo}`)
   if (modo === 'mal' && ancho === 390 && !cerrada) {
