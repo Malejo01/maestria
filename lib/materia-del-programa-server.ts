@@ -8,7 +8,7 @@ import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { tieneLa074, tieneLa076 } from '@/lib/valvulas-institucion'
 import { CLAVE_DEL_CANDADO, materiasQueCuentan } from '@/lib/tope-de-materias-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { bancoDelProgramaPrendido } from '@/lib/programas-compartidos-banco'
+import { bancoEnArmarPrendido } from '@/lib/programas-compartidos-banco-armar'
 import { tieneLa080 } from '@/lib/programas-compartidos-banco-server'
 
 /**
@@ -189,14 +189,12 @@ export async function crearMateriaDelPrograma(
 // ── L11-3 · El puente desde «Mis cursos» hacia Armar: una materia de la DOCENTE (personal = FALSE) copiada del programa ──────
 
 /** Las dos llaves (C331): la del banco y la propia de Armar. */
-const puenteAArmarPrendido = (env: Record<string, string | undefined>) => bancoDelProgramaPrendido(env) && env.MAESTRIA_BANCO_EN_ARMAR === '1'
-
 /**
  * Los programas sobre cuyos cursos esta docente ve el botón: publicados, de su instituto y con el portal activo. Con una llave
  * apagada o sin la 080, ninguno. Nunca lanza: si la lectura falla, la página sale sin el botón.
  */
 export async function programasConPuenteAArmar(docenteId: string, env: Record<string, string | undefined> = process.env): Promise<number[]> {
-  if (!puenteAArmarPrendido(env)) return []
+  if (!bancoEnArmarPrendido(env)) return []
   try {
     if (!(await tieneLa080())) return []
     const filas = (await sql`
@@ -215,7 +213,7 @@ export async function programasConPuenteAArmar(docenteId: string, env: Record<st
 
 /** El programa del curso, si el puente está disponible: curso propio y abierto, y la docente todavía en el instituto. Si no, null. */
 export async function programaDelCursoParaArmar(docenteId: string, cursoId: number, env: Record<string, string | undefined> = process.env): Promise<number | null> {
-  if (!puenteAArmarPrendido(env) || !(await tieneLa080())) return null
+  if (!bancoEnArmarPrendido(env) || !(await tieneLa080())) return null
   const [fila] = (await sql`
     SELECT p.id AS programa_id
     FROM cursos_institucion c
