@@ -940,3 +940,13 @@ describe('TareasDelGrupo — «Cambiar la fecha» (EQC12.1)', () => {
     expect(screen.queryByRole('button', { name: empieza(F.cambiar) })).toBeNull()
   })
 })
+
+describe('TareasDelGrupo — el diagnóstico no lleva nota (EQC13.1)', () => {
+  it('su tarjeta no muestra promedio; la de una tarea, sí', () => {
+    dibujar([tarea(10, { tipo: 'diagnostico', averageScore: 10 })])
+    expect(screen.queryByText(/Promedio/)).toBeNull()
+    cleanup()
+    dibujar([tarea(11, { averageScore: 10 })])
+    expect(screen.getByText(/Promedio/)).toBeTruthy()
+  })
+})
