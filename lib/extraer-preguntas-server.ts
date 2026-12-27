@@ -1,8 +1,9 @@
 import { generateObject, type LanguageModel } from 'ai'
-import { esImagen, comoLeerPrograma, elModeloLoLee, TIEMPO_MAXIMO_DEL_MODELO_MS } from '@/lib/lectura-programa'
+import { esImagen, comoLeerPrograma, elModeloLoLee, mensajeDePdfGrande, TIEMPO_MAXIMO_DEL_MODELO_MS } from '@/lib/lectura-programa'
 import { extraerTextoDePrograma, parteDelArchivo } from '@/lib/lectura-programa-server'
 import { esquemaDeExtraccion, promptDeExtraccion, SISTEMA_DE_EXTRACCION, type SalidaDeExtraccion } from '@/lib/extraer-preguntas'
 import { conUsoAunqueFalle, type AiSdkUsage } from '@/lib/ai-usage'
+import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
 
 /**
  * BB1 · Lee el examen con la misma lectura de archivos del temario
@@ -40,6 +41,28 @@ export function llamadaDeExtraccion(modelo: LanguageModel, alUso?: (usage: AiSdk
 export type ResultadoDeLeer =
   | { ok: true; salida: SalidaDeExtraccion; usage?: AiSdkUsage }
   | { ok: false; motivo: 'ilegible' | 'sin_respuesta' | 'tiempo' }
+  | { ok: false; motivo: 'pdf_grande'; mensaje: string }
+
+export type TextoDelExamen =
+  | { ok: true; texto: string; paginas: number }
+  | { ok: false; motivo: 'ilegible' }
+  | { ok: false; motivo: 'pdf_grande'; mensaje: string }
+
+/**
+ * El texto del archivo, sin IA: la ruta lo pide antes del cupo. L26-b: con los topes de lectura; un PDF que los pasa
+ * vuelve con su mensaje y no va entero al modelo.
+ */
+export async function textoDelExamen(buffer: Buffer, mimeType: string): Promise<TextoDelExamen> {
+  if (esImagen(mimeType)) return { ok: true, texto: '', paginas: 0 }
+  try {
+    return { ok: true, ...(await extraerTextoDePrograma(buffer, mimeType, { conTopes: true })) }
+  } catch (error) {
+    const mensaje = mensajeDePdfGrande(error, LECTURA_DE_PROGRAMA.seguirConMenos)
+    if (mensaje) return { ok: false, motivo: 'pdf_grande', mensaje }
+    // Un PDF con parser roto todavía puede ir al modelo; un Word roto, no.
+    return elModeloLoLee(mimeType) ? { ok: true, texto: '', paginas: 0 } : { ok: false, motivo: 'ilegible' }
+  }
+}
 
 export async function leerExamen(opciones: {
   buffer: Buffer
@@ -47,17 +70,12 @@ export async function leerExamen(opciones: {
   temas: readonly string[]
   llamar: LlamarExtraccion
   timeoutMs?: number
+  /** Lo que ya devolvió `textoDelExamen` para este archivo, así no se lee dos veces. */
+  leido?: TextoDelExamen
 }): Promise<ResultadoDeLeer> {
   const { buffer, mimeType, temas, llamar } = opciones
-  let leido = { texto: '', paginas: 0 }
-  if (!esImagen(mimeType)) {
-    try {
-      leido = await extraerTextoDePrograma(buffer, mimeType)
-    } catch {
-      // Un PDF con parser roto todavía puede ir al modelo; un Word roto, no.
-      if (!elModeloLoLee(mimeType)) return { ok: false, motivo: 'ilegible' }
-    }
-  }
+  const leido = opciones.leido ?? (await textoDelExamen(buffer, mimeType))
+  if (!leido.ok) return leido
   const como = comoLeerPrograma({ mimeType, texto: leido.texto, paginas: leido.paginas })
   if (como === 'texto' && !leido.texto.trim()) return { ok: false, motivo: 'ilegible' }
   if (como === 'archivo' && !elModeloLoLee(mimeType)) return { ok: false, motivo: 'ilegible' }

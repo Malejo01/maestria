@@ -5,7 +5,7 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
 import { candidatasDe, firmaCoincide, MIMES_DEL_EXAMEN, PESO_MAXIMO_EXAMEN_BYTES, temasDeLasUnidades } from '@/lib/extraer-preguntas'
-import { leerExamen, llamadaDeExtraccion } from '@/lib/extraer-preguntas-server'
+import { leerExamen, llamadaDeExtraccion, textoDelExamen } from '@/lib/extraer-preguntas-server'
 import { MIME_DOCX, normalizarMimeDePrograma, revisarZip } from '@/lib/lectura-programa'
 import { modeloPara } from '@/lib/modelos-ia'
 import { captureRouteFailure } from '@/lib/observability'
@@ -45,6 +45,10 @@ export async function POST(req: Request) {
   `) as { id: number; units: unknown }[]
   if (!materia) return NextResponse.json({ error: T.errores.materia }, { status: 404 })
 
+  // L26-b: el texto se lee antes del cupo. Un PDF que pasa los topes no abre el uso de IA.
+  const leido = await textoDelExamen(bytes, mimeType)
+  if (!leido.ok && leido.motivo === 'pdf_grande') return NextResponse.json({ error: leido.mensaje }, { status: 422 })
+
   const guard = await guardAiCall({ bucket: 'extraccion_examen', uso: 'extraer_preguntas', actor: 'docente' })
   if (!guard.ok) return guard.response
 
@@ -53,10 +57,10 @@ export async function POST(req: Request) {
   try {
     const temas = temasDeLasUnidades(materia.units)
     const llamar = llamadaDeExtraccion(modeloPara('extraer_preguntas', { alRespaldo: guard.alRespaldo }).modelo, (u) => (gastado = u))
-    const r = await leerExamen({ buffer: bytes, mimeType, temas, llamar })
+    const r = await leerExamen({ buffer: bytes, mimeType, temas, llamar, leido })
     if (!r.ok) {
       await guard.fail(gastado)
-      const [mensaje, estado] = r.motivo === 'ilegible' ? [T.errores.ilegible, 422] : r.motivo === 'tiempo' ? [T.errores.tiempo, 504] : [T.errores.sinRespuesta, 502]
+      const [mensaje, estado] = r.motivo === 'pdf_grande' ? [r.mensaje, 422] : r.motivo === 'ilegible' ? [T.errores.ilegible, 422] : r.motivo === 'tiempo' ? [T.errores.tiempo, 504] : [T.errores.sinRespuesta, 502]
       return NextResponse.json({ error: mensaje }, { status: estado })
     }
     await guard.finish(r.usage)

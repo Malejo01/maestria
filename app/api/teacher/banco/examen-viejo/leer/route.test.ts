@@ -9,10 +9,14 @@ vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/ai-guard', () => ({ guardAiCall }))
 vi.mock('@/lib/modelos-ia', () => ({ modeloPara: () => ({ modelo: {} }) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('@/lib/extraer-preguntas-server', () => ({ leerExamen, llamadaDeExtraccion: () => vi.fn() }))
+// La lectura del texto queda de verdad: es la que aplica los topes antes del cupo.
+vi.mock('@/lib/extraer-preguntas-server', async (original) => ({ ...(await original<typeof import('@/lib/extraer-preguntas-server')>()), leerExamen, llamadaDeExtraccion: () => vi.fn() }))
 
 import { POST } from './route'
 import { docxConBomba } from '@/tests/docx-bomba'
+import { pdfDePrueba } from '@/tests/pdf-sintetico'
+import { mensajeDePdfGrande, PdfDemasiadoGrande } from '@/lib/lectura-programa'
+import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
 
 const pedido = (archivo: File | null, materiaId: string | null = '7') => {
   const f = new FormData()
@@ -110,5 +114,30 @@ describe('LS381 · una bomba de compresión en el examen', () => {
     expect(res.status).toBe(422)
     expect(guardAiCall).not.toHaveBeenCalled()
     expect(leerExamen).not.toHaveBeenCalled()
+  })
+})
+
+describe('L26-b · los topes al leer el PDF del examen', () => {
+  const pdf = (paginas: number) => new File([new Uint8Array(pdfDePrueba({ paginas }))], 'examen.pdf', { type: 'application/pdf' })
+  const mensaje = mensajeDePdfGrande(new PdfDemasiadoGrande('paginas', 601), LECTURA_DE_PROGRAMA.seguirConMenos)
+
+  it('601 páginas: 422 con el texto, sin abrir el uso de IA ni llamar al modelo', async () => {
+    const res = await POST(pedido(pdf(601)))
+    expect(res.status).toBe(422)
+    expect(await res.json()).toEqual({ error: mensaje })
+    expect(guardAiCall).not.toHaveBeenCalled()
+    expect(leerExamen).not.toHaveBeenCalled()
+  })
+  it('un PDF chico pasa, con lo ya leído', async () => {
+    expect((await POST(pedido(pdf(1)))).status).toBe(200)
+    expect(leerExamen).toHaveBeenCalledWith(expect.objectContaining({ leido: expect.objectContaining({ ok: true, paginas: 1, texto: expect.stringContaining('Unidad 1') }) }))
+  })
+  it('si el tope salta con el uso ya abierto, se cierra como fallido', async () => {
+    leerExamen.mockResolvedValue({ ok: false, motivo: 'pdf_grande', mensaje })
+    const res = await POST(pedido(examen()))
+    expect(res.status).toBe(422)
+    expect(await res.json()).toEqual({ error: mensaje })
+    expect(guard.fail).toHaveBeenCalledTimes(1)
+    expect(guard.finish).not.toHaveBeenCalled()
   })
 })
