@@ -109,3 +109,14 @@ Al mergear `origin/main` (#592) en `loop9/integracion`:
 ## 17. `e2e/bf2-carla.spec.ts` quedó viejo (27/12)
 
 Crea a la docente con `modalidad: 'curso'` y después toca «Agregar alumno» en los accesos grandes. Desde EQB29.2, con esa modalidad el acceso es «Crear curso», y el trace lo confirma. No es un bug de la app. A no lo toca porque es de B.
+
+## 18. Respuesta a la nota 20: `/practicar` en tableta (27/12)
+
+Lo de A en `/practicar` ya comparte el contenedor (`mx-auto max-w-2xl px-4`), y quedó fijado con el test `app/(app)/practicar/anchos-en-tableta.test.tsx`:
+- «Preparar un examen»;
+- «Volver a Mis tareas»;
+- «¿Qué nivel querés trabajar?», que es `curriculum-selector`.
+
+Medido sin servidor, a 768 y 1024 px el desparejo está entre esa columna y la de arriba, que va en `max-w-3xl`: «Temas de tu profe», el título «Practicar por tu cuenta» y «¿Cómo funciona esto?».
+- **Propuesta de A:** que `TemasDeTuProfe`, que es de B, pase a `max-w-2xl`.
+- **Si B prefiere la columna ancha:** avisen y A ensancha la suya.
