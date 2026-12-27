@@ -69,8 +69,29 @@ describe('L17-b · plan oficial y materia que no está en el plan', () => {
     )
   })
 
-  it('al editar: avisa, ofrece «Escribirlo yo», sin buscador ni «No se encontraron temas»', async () => {
+  it('con unidades en el temario no avisa: un nombre propio ya armado no lo ve en cada edición', async () => {
     montar({ programToEdit: programa() })
+    expect(await screen.findByRole('button', { name: 'Física' })).toBeTruthy()
+    expect(screen.queryByText(aviso('Taller de Prueba'))).toBeNull()
+    expect(screen.queryByRole('button', { name: SUBIR_PROGRAMA.escribirlo })).toBeNull()
+  })
+
+  it.each([
+    ['cero ejes', () => new Response(JSON.stringify({ axes: [] }))],
+    ['falla la lectura', () => new Response('{}', { status: 500 })],
+  ])('materia del plan con %s: lo dice y ofrece «Escribirlo yo»', async (_caso, respuesta) => {
+    const base = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.startsWith('/api/curriculum/topics') ? respuesta() : base(url))))
+    montar({ programToEdit: programa({ subjectName: 'Física' }) })
+    expect(await screen.findByText('No encontramos temas del plan para Física. Podés escribirlos vos.')).toBeTruthy()
+    expect(screen.queryByText(WIZARD_TEMARIO.plan.sinResultados)).toBeNull()
+    expect(buscador()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: SUBIR_PROGRAMA.escribirlo }))
+    expect(await screen.findAllByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad)).toHaveLength(2)
+  })
+
+  it('al editar: avisa, ofrece «Escribirlo yo», sin buscador ni «No se encontraron temas»', async () => {
+    montar({ programToEdit: programa({ units: [] }) })
     expect(await screen.findByText(aviso('Taller de Prueba'))).toBeTruthy()
     expect(screen.queryByText(WIZARD_TEMARIO.plan.sinResultados)).toBeNull()
     expect(buscador()).toBeNull()
@@ -79,13 +100,16 @@ describe('L17-b · plan oficial y materia que no está en el plan', () => {
 
     fireEvent.click(screen.getByRole('button', { name: SUBIR_PROGRAMA.escribirlo }))
     const nombres = await screen.findAllByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad)
-    expect(nombres).toHaveLength(2)
-    await waitFor(() => expect(document.activeElement).toBe(nombres[1]))
+    expect(nombres).toHaveLength(1)
+    await waitFor(() => expect(document.activeElement).toBe(nombres[0]))
+    // Ya hay una unidad: el aviso se va.
+    expect(screen.queryByText(aviso('Taller de Prueba'))).toBeNull()
   })
 
   it('al elegir la más parecida se va el aviso y aparecen los ejes con su buscador', async () => {
-    montar({ programToEdit: programa() })
-    fireEvent.click(await screen.findByRole('button', { name: 'Física' }))
+    montar({ programToEdit: programa({ units: [] }) })
+    await screen.findByText(aviso('Taller de Prueba'))
+    fireEvent.click(screen.getByRole('button', { name: 'Física' }))
     expect(await screen.findByRole('button', { name: /^Movimiento/ })).toBeTruthy()
     expect(screen.queryByText(aviso('Taller de Prueba'))).toBeNull()
     expect(buscador()).toBeTruthy()
@@ -108,7 +132,7 @@ describe('L17-b · plan oficial y materia que no está en el plan', () => {
   })
 
   it('si se cambia el nombre por uno que no está, avisa con el nombre nuevo', async () => {
-    montar({ programToEdit: programa({ subjectName: 'Física' }) })
+    montar({ programToEdit: programa({ subjectName: 'Física', units: [] }) })
     await screen.findByRole('button', { name: /^Movimiento/ })
     fireEvent.click(paso(WIZARD_TEMARIO.pasos[2]))
     fireEvent.change(screen.getByLabelText(WIZARD_TEMARIO.materia.nombre), { target: { value: 'Huerta' } })

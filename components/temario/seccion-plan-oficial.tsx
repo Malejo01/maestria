@@ -117,6 +117,15 @@ export function SeccionPlanOficial({
           <p className="cuerpo-s text-texto-suave">{T.sinMaterias(nivel ?? '', grado)}</p>
         )}
 
+        {browseMateria && !isLoadingAxes && !hayEjes && (
+          <div className="flex flex-col items-start gap-2">
+            <p className="cuerpo-s break-words text-texto">{T.sinEjes(browseMateria)}</p>
+            <Boton variante="secundario" onClick={onEscribir}>
+              {SUBIR_PROGRAMA.escribirlo}
+            </Boton>
+          </div>
+        )}
+
         {hayEjes && (
           <Campo
             id="wizard-buscar-tema"

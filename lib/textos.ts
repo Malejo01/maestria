@@ -1204,6 +1204,8 @@ export const WIZARD_TEMARIO = {
     // Borrador (L17): el nombre de la materia no está entre las del plan de ese año.
     noEsta: (materia: string, anio: string) =>
       `${materia} no está en el plan oficial de ${anio}. Elegí la más parecida o escribí tus temas.`,
+    // Borrador (L17): la materia está en el plan, pero no trajo temas (sin ejes o falló la lectura).
+    sinEjes: (materia: string) => `No encontramos temas del plan para ${materia}. Podés escribirlos vos.`,
     sinMaterias: (nivel: string, grado: string) =>
       `No hay materias cargadas para ${nivel} · ${grado}. Podés armar el temario con tus propios temas en "Agregar temas personalizados" o importarlo desde un archivo.`,
     todoElEje: 'Sumar toda la unidad',
