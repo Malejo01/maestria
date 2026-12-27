@@ -9227,3 +9227,34 @@ export const MIS_TAREAS_SEGUN_DOCENTE = {
   /** Sin ningún grupo no hay «otro»: el cuadro del código dice solo eso. */
   sumarmeSinNada: { etiqueta: 'Sumarme con un código', boton: 'Entrar' },
 } as const
+
+/**
+ * L11-2 · «De dónde salen las preguntas»: el banco del programa como fuente al armar una tarea (C327, C328).
+ * Borrador (L11): para que Mauro lo apruebe (todo el bloque).
+ */
+export const BANCO_EN_ARMAR = {
+  titulo: 'De dónde salen las preguntas',
+  mezcla: { titulo: 'Mezcla: banco del programa e IA', detalle: 'Primero las del banco del programa que encajan. La IA arma solo las que faltan, sin repetirlas.' },
+  solo: { titulo: 'Solo del banco del programa, sin IA', detalle: 'Preguntas ya verificadas del programa del instituto.' },
+  ia: { titulo: 'Con IA', detalle: 'Todas nuevas, como siempre.' },
+  buscando: 'Buscando en el banco del programa…',
+  hay: (n: number) =>
+    n === 0
+      ? 'El banco del programa no tiene preguntas para estos temas y formatos.'
+      : `En el banco del programa hay ${contar(n, 'pregunta', 'preguntas')} para estos temas y formatos.`,
+  reparto: (banco: number, ia: number) => {
+    const delBanco = `${banco === 1 ? 'Va' : 'Van'} ${banco} del banco del programa`
+    const deLaIA = ia === 1 ? '1' : `las ${ia}`
+    if (ia === 0) return `${delBanco}. No se usa IA.`
+    if (banco === 0) return `La IA arma ${deLaIA}.`
+    return `${delBanco} y la IA arma ${ia}.`
+  },
+  noAlcanza: (hay: number, pedidas: number) => `El banco del programa tiene ${hay} para estos temas y formatos, y pediste ${pedidas}.`,
+  bajarA: (n: number) => `Bajar a ${n}`,
+  pasarAMezcla: 'Pasar a Mezcla',
+  noLlegaAlMinimo: (min: number) => `Solo con el banco no se llega a ${min} preguntas, el mínimo de una tarea.`,
+  motivoNoAlcanza: 'Bajá la cantidad o pasá a Mezcla para seguir',
+  enfoqueDeLaIA: 'Enfoque de las que arma la IA',
+  revisar: (n: number) => (n === 1 ? 'Revisar la pregunta' : `Revisar las ${n} preguntas`),
+  noSePudoLeer: 'No pudimos leer el banco del programa. Con Mezcla, la IA arma todas.',
+} as const
