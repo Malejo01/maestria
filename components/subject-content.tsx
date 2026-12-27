@@ -2,7 +2,7 @@
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
+import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO, BANCO_EN_ARMAR, vocabularioDe } from '@/lib/textos'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { listaEnFrase } from '@/lib/elegir-alumnos'
 import { temaCorto } from '@/lib/alumnos-docente'
@@ -35,6 +35,10 @@ import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
 import { copiaParaTarea } from '@/lib/banco-copia'
 import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
 import { clavesValidas, origenDeArmar } from '@/lib/banco-a-tarea'
+import { FuenteDeLasPreguntas } from '@/components/docente/fuente-de-las-preguntas'
+import { useBancoDelPrograma } from '@/components/docente/use-banco-del-programa'
+import { FUENTE_POR_DEFECTO, MAXIMO_DE_PREVIAS_DEL_PEDIDO, repartoDeArmar, type FuenteDeArmar } from '@/lib/programas-compartidos-banco-armar'
+import type { GeneratedQuestion } from '@/lib/quiz-generation'
 import { MAX_PREGUNTAS_POR_TAREA, MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
 import { minimoDeArmar } from '@/lib/minimo-del-repaso'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
@@ -192,6 +196,64 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     const next = Math.min(MAX_QUESTION_COUNT, Math.max(minQuestionCount, base + delta))
     setQuestionCountValue(String(next))
   }
+
+  // L11-2 · El banco del programa como fuente (C327): solo la docente, en una materia suya. Lo demás lo decide la ruta.
+  const [fuenteElegida, setFuenteElegida] = useState<FuenteDeArmar>(FUENTE_POR_DEFECTO)
+  const usaElBanco = esDocente && subject.source === 'teacher' && Boolean(subject.programId) && selectedTopics.length > 0
+  const manuales = bancoElegidas.size
+  const cubiertoAMano = isQuestionCountValid && parsedQuestionCount <= manuales
+  const banco = useBancoDelPrograma(
+    usaElBanco && isQuestionCountValid && !cubiertoAMano
+      ? {
+          materiaId: Number(subject.programId),
+          temas: selectedTopics.map((t) => ({ id: t.id, name: t.name })),
+          tipos: selectedQuestionTypes,
+          cantidad: parsedQuestionCount,
+          previas: [...bancoElegidas.values()].slice(0, MAXIMO_DE_PREVIAS_DEL_PEDIDO).map((p) => ({ question: String(p.pregunta.question ?? '') })),
+        }
+      : null,
+    showModeDialog,
+  )
+  const hayBanco = usaElBanco && !cubiertoAMano && banco.estado !== 'nada'
+  const fuente: FuenteDeArmar = banco.estado === 'falla' && fuenteElegida === 'solo' ? 'mezcla' : fuenteElegida
+  const delBancoDelPrograma = banco.estado === 'listo' || banco.estado === 'cargando' ? banco.preguntas : []
+  const reparto = repartoDeArmar({
+    fuente,
+    cantidad: isQuestionCountValid ? parsedQuestionCount : 0,
+    manuales,
+    disponibles: delBancoDelPrograma.length,
+    minimo: minQuestionCount,
+  })
+  const sinEnfoque = fuente === 'solo' || (fuente === 'mezcla' && isQuestionCountValid && reparto.sinIA)
+  const fuenteDelDialogo = hayBanco
+    ? {
+        bloque: (
+          <FuenteDeLasPreguntas
+            fuente={fuente}
+            onFuente={setFuenteElegida}
+            estado={banco.estado}
+            cuantas={delBancoDelPrograma.length}
+            cantidad={isQuestionCountValid ? parsedQuestionCount : null}
+            manuales={manuales}
+            reparto={reparto}
+            minimo={minQuestionCount}
+            onBajar={(n) => setQuestionCountValue(String(n))}
+            disabled={isLoading}
+          />
+        ),
+        sinEnfoque,
+        textoDelBoton: sinEnfoque && isQuestionCountValid ? BANCO_EN_ARMAR.revisar(parsedQuestionCount) : undefined,
+        motivo:
+          fuente === 'ia'
+            ? undefined
+            : banco.estado === 'cargando'
+              ? BANCO_EN_ARMAR.buscando
+              : fuente === 'solo' && !reparto.alcanza
+                ? BANCO_EN_ARMAR.motivoNoAlcanza
+                : undefined,
+        tituloDelEnfoque: fuente === 'mezcla' && banco.estado !== 'falla' && isQuestionCountValid && reparto.ia > 0 ? BANCO_EN_ARMAR.enfoqueDeLaIA : undefined,
+      }
+    : undefined
 
   const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; textoParticular?: string; falla: boolean; enDosLineas?: boolean } | null>(null)
   const [reintentoDelBanco, setReintentoDelBanco] = useState(0)
@@ -443,7 +505,9 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       setShowModeDialog(false)
 
       if (esDocente) {
-        empezarRevision(mode, parsedQuestionCount, repasoLlegaron !== undefined && parsedQuestionCount === repasoLlegaron)
+        const soloLoCargado = repasoLlegaron !== undefined && parsedQuestionCount === repasoLlegaron
+        // L11-2: «Solo del banco» nunca llama a la IA.
+        empezarRevision(mode, parsedQuestionCount, soloLoCargado || (hayBanco && fuente === 'solo'), hayBanco ? delBancoDelPrograma.slice(0, reparto.delPrograma) : [])
         return
       }
       await realizarAhora(mode, parsedQuestionCount)
@@ -470,7 +534,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
    * AM5 · El docente no «realiza» ni «guarda» de entrada: se abre la pantalla de
    * revisión y las preguntas aparecen a medida que llegan (hook de AM1).
    */
-  const empezarRevision = (mode: 'teorico' | 'practico' | 'mixto', questionCount: number, soloLoCargado = false) => {
+  const empezarRevision = (mode: 'teorico' | 'practico' | 'mixto', questionCount: number, soloLoCargado = false, delPrograma: GeneratedQuestion[] = []) => {
     if (selectedTopics.length === 0) {
       toast({ title: esDocente ? REVISAR_CUESTIONARIO.sinTemasDocente : REVISAR_CUESTIONARIO.sinTemas })
       return
@@ -478,7 +542,11 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     bloqueoRef.current = null
     // W1: las elegidas del banco van tal cual; la IA completa las que faltan.
     // AP3: cada pregunta se lleva su propia copia: editar la guardada después no cambia esta tarea.
-    const delBanco = [...bancoElegidas.values()].map((p) => copiaParaTarea(p.pregunta)).slice(0, questionCount) as unknown as Question[]
+    // L11-2 (C328): las del banco del programa van después y entran a la revisión igual; sin su `q1…qN`, que la revisión numera.
+    const delBanco = [
+      ...[...bancoElegidas.values()].map((p) => copiaParaTarea(p.pregunta)),
+      ...delPrograma.map((p) => copiaParaTarea(p as unknown as Record<string, unknown>)),
+    ].slice(0, questionCount) as unknown as Question[]
     delBancoRef.current = delBanco as unknown as Record<string, unknown>[]
     const faltan = cuantasGenerar(questionCount, delBanco.length)
     const base = cuerpoDeGeneracion(datosDelPedido(mode, 1))
@@ -999,6 +1067,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         minQuestionCount={minQuestionCount}
         maxQuestionCount={MAX_QUESTION_COUNT}
         repasoLlegaron={repasoLlegaron}
+        fuente={fuenteDelDialogo}
         showQuestionTypeSelector
         conMasTipos={esDocente}
         tiposTocados={tocoLosTipos}
