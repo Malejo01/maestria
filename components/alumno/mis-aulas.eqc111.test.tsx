@@ -63,3 +63,16 @@ describe('MisAulas · EQC11.1', () => {
     await waitFor(() => expect(document.activeElement).toBe(queda))
   })
 })
+
+describe('MisAulas · EQC11.1 · otra pestaña', () => {
+  it('si ahí se guardó, el aviso a la vista se va', async () => {
+    pendiente('c1', 'Fracciones')
+    render(<MisAulas />)
+    await act(async () => colaDeGuardadoPara('u-ana').reintentarTodos())
+    await screen.findByRole('region', { name: T.region })
+    localStorage.removeItem('maestria:rechazado:u-ana')
+    act(() => void window.dispatchEvent(new Event('storage')))
+    expect(screen.queryByRole('region', { name: T.region })).toBeNull()
+    expect([...document.querySelectorAll('[data-anuncio]')].some((n) => n.textContent === frase)).toBe(false)
+  })
+})

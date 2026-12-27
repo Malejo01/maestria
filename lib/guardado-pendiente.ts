@@ -2,7 +2,7 @@ import type { Almacen } from './borrador-cuestionario'
 import { CODIGO_SESION_VENCIDA } from './sesion-vencida'
 import { CODIGO_DE_OTRA_CUENTA } from './resultado-del-cliente'
 import type { CorreccionDelServidor } from './types'
-import { anotarRechazo, descartarRechazosDe, motivoDelRechazo } from './entregas-rechazadas'
+import { anotarRechazo, descartarRechazosDe, motivoDelRechazo, olvidarRechazo } from './entregas-rechazadas'
 
 /**
  * M1 · El resultado terminado que todavía no llegó al servidor.
@@ -223,6 +223,7 @@ export async function probarPendientesDeOtros(
       if (pendiente.cuerpo.duenio !== duenio || probadosDeOtros.has(pendiente.clientAttemptId)) continue
       probadosDeOtros.add(pendiente.clientAttemptId)
       if ((await enviarPendiente(fetchImpl, pendiente)).tipo !== 'guardado') continue
+      olvidarRechazo(almacen, duenio, pendiente.clientAttemptId)
       try {
         almacen.removeItem(claveDePendiente(duenio, pendiente.clientAttemptId))
       } catch {
@@ -396,9 +397,12 @@ export class ColaDeGuardado {
     }
 
     // Guardado o error definitivo: ya no hay nada que reintentar.
-    // EQC11.1: el rechazo que nadie está viendo se anota ANTES de borrar el pendiente.
-    if (desenlace.tipo === 'error') this.anotarSiNadieLoVe(pendiente, desenlace)
+    // EQC11.1: el rechazo que nadie está viendo se anota ANTES de borrar el pendiente. Si no entró (almacén lleno), se
+    // prueba de nuevo con el lugar que deja. Guardado: si había un aviso de este intento (otro envío lo rechazó), sobra.
+    const otraVez = desenlace.tipo === 'error' ? this.anotarSiNadieLoVe(pendiente, desenlace) : null
+    if (desenlace.tipo === 'guardado') olvidarRechazo(this.entorno.almacen, this.viewerId, id)
     this.olvidar(id)
+    otraVez?.()
     this.cambiar(
       id,
       desenlace.tipo === 'guardado'
@@ -408,28 +412,32 @@ export class ColaDeGuardado {
   }
 
   /** Solo tareas: la práctica suelta no es una entrega que la docente espere. */
-  private anotarSiNadieLoVe(pendiente: Pendiente, desenlace: { mensaje: string; codigo?: string }) {
+  private anotarSiNadieLoVe(pendiente: Pendiente, desenlace: { mensaje: string; codigo?: string }): (() => void) | null {
     const { clientAttemptId: id, cuerpo } = pendiente
     const motivo = motivoDelRechazo(desenlace.mensaje, desenlace.codigo)
-    if (!motivo || !cuerpo.assignmentId || (this.mirados.get(id) ?? 0) > 0) return
+    // Una pantalla montada pero oculta no la está viendo nadie: repetir el aviso es menos grave que perderlo.
+    const aLaVista = (this.mirados.get(id) ?? 0) > 0 && (typeof document === 'undefined' || document.visibilityState === 'visible')
+    if (!motivo || !cuerpo.assignmentId || aLaVista) return null
     try {
       // Como en `marcarSinSesion`: si ya se descartó (cerró sesión, otra pestaña), no se anota nada.
-      if (!this.enMemoria.has(id) && this.entorno.almacen?.getItem(claveDePendiente(this.viewerId, id)) == null) return
+      if (!this.enMemoria.has(id) && this.entorno.almacen?.getItem(claveDePendiente(this.viewerId, id)) == null) return null
     } catch {
-      return
+      return null
     }
-    anotarRechazo(
-      this.entorno.almacen,
-      this.viewerId,
-      {
+    const anotar = () =>
+      anotarRechazo(
+        this.entorno.almacen,
+        this.viewerId,
+        {
         id,
         ...(pendiente.titulo ? { titulo: pendiente.titulo } : {}),
         ...(typeof cuerpo.subject === 'string' && cuerpo.subject ? { materia: cuerpo.subject } : {}),
         terminadoEl: pendiente.creadoEl,
         motivo,
-      },
-      this.entorno.ahora(),
-    )
+        },
+        this.entorno.ahora(),
+      )
+    return anotar() ? null : () => void anotar()
   }
 
   /** Deja anotado en el almacén desde cuándo espera una sesión nueva (el plazo corre por `creadoEl`). */

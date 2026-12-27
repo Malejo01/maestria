@@ -87,6 +87,8 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
   const enCurso = useRef(false)
   /** Los rechazos que ya se le dijeron. */
   const avisados = useRef(new Set<string>())
+  /** EQC11.1 · Los que el diálogo nombró (de varios, uno por vez). */
+  const mostrados = useRef(new Set<string>())
 
   // Carga completa: nada de la persona anterior queda en memoria.
   const recargar = () => window.location.replace(`/aula/${codigo}`)
@@ -110,6 +112,7 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
       const nuevos = cola.rechazados().filter((r) => !avisados.current.has(r.id))
       if (nuevos.length > 0) {
         for (const r of nuevos) avisados.current.add(r.id)
+        mostrados.current.add(nuevos[0].id)
         return quedarse(OTRA_PERSONA.rechazado(nombre, nuevos[0].mensaje))
       }
       if (envio === 'sin-enviar') return quedarse(OTRA_PERSONA.sinEnviar(nombre))
@@ -160,7 +163,11 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
         alCancelar={() => {
           // EQC11.1: «Volver, soy {nombre}» después de leer el rechazo: ya lo sabe, Mis tareas no lo repite.
           // Si en cambio entra con otro nombre, queda para cuando vuelva.
-          for (const rechazado of avisados.current) olvidarRechazo(window.localStorage, id, rechazado)
+          try {
+            for (const rechazado of mostrados.current) olvidarRechazo(window.localStorage, id, rechazado)
+          } catch {
+            // Sin almacén no hay aviso que olvidar: el diálogo se cierra igual.
+          }
           setAbierto(false)
         }}
       />

@@ -259,6 +259,12 @@ export async function POST(req: Request) {
     if (hasAssignment) {
       const context = await resolveAssignmentContext(userId, rawAssignmentId)
       if ('error' in context) {
+        // EQC11.1: otro envío de este mismo intento pudo guardarse después de la búsqueda de arriba (y gastar el último
+        // intento): no es un rechazo. No cambia ninguna regla, solo reconoce lo ya guardado.
+        if (clientAttemptId && guardarClientAttemptId) {
+          const ganador = await buscarIntentoPrevio(userId, clientAttemptId)
+          if (ganador.tipo === 'existe') return respuestaDeIntentoPrevio(userId, ganador.intento, respuestasDelCliente)
+        }
         return NextResponse.json({ error: context.error }, { status: context.status })
       }
       classroomId = context.classroomId

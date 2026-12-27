@@ -30,6 +30,7 @@ export function EntregasSinGuardar({ viewerId, alVaciar }: { viewerId: string; a
   const dichas = useRef(new Set<string>())
   const lista = useRef<HTMLUListElement>(null)
   const sacada = useRef(false)
+  const habia = useRef(0)
 
   useEffect(() => {
     const releer = () => {
@@ -37,6 +38,9 @@ export function EntregasSinGuardar({ viewerId, alVaciar }: { viewerId: string; a
       const nuevas = leidas.filter((e) => !dichas.current.has(e.id))
       for (const e of nuevas) dichas.current.add(e.id)
       if (nuevas.length > 0) setAnuncio(nuevas.map(frase).join(' '))
+      // Se fue alguno (se guardó, o se leyó en otra pestaña): la región viva no se queda con la frase vieja.
+      else if (leidas.length < habia.current) setAnuncio('')
+      habia.current = leidas.length
       // Sin cambios, la misma lista: la cola avisa en cada paso de un reintento.
       setEntregas((antes) => (antes.map((e) => e.id).join() === leidas.map((e) => e.id).join() ? antes : leidas))
     }

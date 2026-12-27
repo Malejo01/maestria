@@ -50,22 +50,27 @@ export function leerRechazos(almacen: AlmacenDeAvisos, viewerId: string, ahora: 
   }
 }
 
-function escribir(almacen: AlmacenDeAvisos, viewerId: string, lista: EntregaRechazada[]): void {
+function escribir(almacen: AlmacenDeAvisos, viewerId: string, lista: EntregaRechazada[]): boolean {
+  if (!almacen) return false
   try {
-    if (lista.length === 0) almacen?.removeItem(`${PREFIJO}${viewerId}`)
-    else almacen?.setItem(`${PREFIJO}${viewerId}`, JSON.stringify(lista))
+    if (lista.length === 0) almacen.removeItem(`${PREFIJO}${viewerId}`)
+    else almacen.setItem(`${PREFIJO}${viewerId}`, JSON.stringify(lista))
+    return true
   } catch {
     // Sin poder escribir, queda como antes de este aviso.
+    return false
   }
 }
 
-export function anotarRechazo(almacen: AlmacenDeAvisos, viewerId: string, entrega: Omit<EntregaRechazada, 'anotadoEl'>, ahora: Date = new Date()): void {
+/** `false`: no se pudo escribir. */
+export function anotarRechazo(almacen: AlmacenDeAvisos, viewerId: string, entrega: Omit<EntregaRechazada, 'anotadoEl'>, ahora: Date = new Date()): boolean {
   const otras = leerRechazos(almacen, viewerId, ahora).filter((r) => r.id !== entrega.id)
-  escribir(almacen, viewerId, [...otras, { ...entrega, anotadoEl: ahora.toISOString() }].slice(-MAXIMO_DE_AVISOS_DE_ENTREGA))
+  return escribir(almacen, viewerId, [...otras, { ...entrega, anotadoEl: ahora.toISOString() }].slice(-MAXIMO_DE_AVISOS_DE_ENTREGA))
 }
 
 export function olvidarRechazo(almacen: AlmacenDeAvisos, viewerId: string, id: string): void {
-  escribir(almacen, viewerId, leerRechazos(almacen, viewerId).filter((r) => r.id !== id))
+  const todas = leerRechazos(almacen, viewerId)
+  if (todas.some((r) => r.id === id)) escribir(almacen, viewerId, todas.filter((r) => r.id !== id))
 }
 
 /** Cierre de sesión: se van todos los de esa persona. */

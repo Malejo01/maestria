@@ -294,3 +294,35 @@ describe('EQC11.1 · el rechazo que ya se dijo acá no se repite en Mis tareas',
     expect(leerRechazos(localStorage, m.viewer)).toHaveLength(1)
   })
 })
+
+describe('EQC11.1 · solo se olvida lo que el diálogo mostró', () => {
+  async function conDosRechazos() {
+    for (const id of ['c1', 'c2'])
+      localStorage.setItem(claveDePendiente(m.viewer, id), JSON.stringify({ clientAttemptId: id, cuerpo: { clientAttemptId: id, duenio: m.viewer, assignmentId: 7 }, creadoEl: new Date().toISOString() }))
+    responde = (url) => (url === '/api/quiz/save-result' ? Promise.resolve(Response.json({ error: 'Vencida' }, { status: 403 })) : ok())
+    abrir()
+    seguir()
+    await screen.findByRole('alert')
+    expect(leerRechazos(localStorage, m.viewer)).toHaveLength(2)
+  }
+  const volver = () => fireEvent.click(screen.getByRole('button', { name: OTRA_PERSONA.volver('Ana') }))
+
+  it('con dos rechazados, queda el que no se dijo', async () => {
+    await conDosRechazos()
+    volver()
+    expect(leerRechazos(localStorage, m.viewer)).toHaveLength(1)
+  })
+
+  it('si el almacén tira al mirarlo, el diálogo se cierra igual', async () => {
+    await conDosRechazos()
+    const roto = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('bloqueado')
+    })
+    const errores = vi.fn((e: ErrorEvent) => e.preventDefault())
+    window.addEventListener('error', errores)
+    volver()
+    window.removeEventListener('error', errores)
+    roto.mockRestore()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+})

@@ -146,3 +146,42 @@ describe('EQC11.1 · el aviso guardado', () => {
     expect(leerRechazos(a, 'u1', ahora)).toEqual([])
   })
 })
+
+describe('EQC11.1 · avisos que no tienen que quedar, y los que no se pueden perder', () => {
+  const uno = { id: 'c1', terminadoEl: ahora.toISOString(), motivo: 'sin_intentos' as const }
+  it('si ese intento termina guardado, su aviso se va (antes de avisar a las pantallas)', async () => {
+    const a = almacen()
+    anotarRechazo(a, 'u1', uno, ahora)
+    const q = cola(a, () => new Response('{}'))
+    const vistos: number[] = []
+    q.suscribir(() => vistos.push(leerRechazos(a, 'u1', ahora).length))
+    q.encolar('c1', cuerpo)
+    await vaciar()
+    expect(leerRechazos(a, 'u1', ahora)).toEqual([])
+    expect(vistos.at(-1)).toBe(0)
+  })
+  it('una pantalla montada pero oculta no cuenta como «a la vista»', async () => {
+    vi.stubGlobal('document', { visibilityState: 'hidden' })
+    try {
+      const a = almacen()
+      const q = cola(a, rechazo(403, 'Vencida'))
+      q.mirar('c1')
+      q.encolar('c1', cuerpo)
+      await vaciar()
+      expect(leerRechazos(a, 'u1', ahora)).toHaveLength(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+  it('con el almacén lleno, se vuelve a probar después de borrar el pendiente', async () => {
+    const a = almacen()
+    const { setItem } = a
+    a.setItem = (k, v) => {
+      if (k.startsWith('maestria:rechazado:') && a.getItem(claveDePendiente('u1', 'c1'))) throw new Error('lleno')
+      setItem(k, v)
+    }
+    cola(a, rechazo(403, 'Vencida')).encolar('c1', cuerpo)
+    await vaciar()
+    expect(leerRechazos(a, 'u1', ahora)).toHaveLength(1)
+  })
+})
