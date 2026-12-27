@@ -167,6 +167,8 @@ export interface ReporteParaLeer {
   }
   /** La pregunta tal como está guardada (si se sabe cuál es). */
   pregunta: Question | null
+  /** EQC15.2 · Cuándo lo revisó su docente, si todavía no está resuelto. */
+  revisadoEl: string | null
   /** N1: el aviso a quien reportó (sólo en resueltos). */
   aviso: { estado: EstadoDelAviso; vistoEl: string | null; respuesta: string | null } | null
 }
@@ -195,6 +197,7 @@ function aReporte(f: FilaDeReporte): ReporteParaLeer {
     id: Number(f.id),
     creadoEl: f.created_at,
     estado: estadoDeReporte(f.status),
+    revisadoEl: soloLoReviso(f.status) ? (f.resuelto_el ?? null) : null,
     texto: f.description,
     ruta: f.pathname,
     quien: { nombre: f.nombre, rol: f.role, invitado: Boolean(f.is_guest) },

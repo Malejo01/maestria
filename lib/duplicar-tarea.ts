@@ -20,22 +20,31 @@ export function tituloDeCopia(titulo: string, existentes: readonly string[]): st
   return con(` (copia ${Date.now()})`)
 }
 
+/** La marca, sola o numerada: «(versión anterior)», «(versión anterior 2)»… */
+const conMarca = () => new RegExp(` ${MIS_TAREAS.versionAnterior.slice(0, -1).replace(/[()]/g, '\\$&')}(?: \\d+)?\\)$`)
+
 /**
  * EQC12.2 · «Guardar como copia»: el nombre con el que queda el original para no tener dos tareas iguales, o `null` si
  * no hay que tocarlo (la copia ya tiene otro nombre, o el original ya estaba marcado). Los intentos hechos siguen
  * colgando de su asignación, que pasa a la copia: el alumno no ve este agregado.
+ * EQC15.2 · `existentes` son los títulos que ya tiene: de la segunda versión en adelante van numeradas.
  */
-export function tituloDelOriginal(original: string, copia: string): string | null {
+export function tituloDelOriginal(original: string, copia: string, existentes: readonly string[] = []): string | null {
   const titulo = original.trim()
-  const sufijo = ` ${MIS_TAREAS.versionAnterior}`
-  if (titulo !== copia.trim() || titulo.endsWith(sufijo)) return null
-  return `${titulo.slice(0, TOPES_DOCENTE.titulo - sufijo.length).trim()}${sufijo}`
+  if (titulo !== copia.trim() || conMarca().test(titulo)) return null
+  const usados = new Set(existentes.map((t) => t.trim()))
+  const con = (n: number) => {
+    const sufijo = n === 1 ? ` ${MIS_TAREAS.versionAnterior}` : ` ${MIS_TAREAS.versionAnterior.slice(0, -1)} ${n})`
+    return `${titulo.slice(0, TOPES_DOCENTE.titulo - sufijo.length).trim()}${sufijo}`
+  }
+  let n = 1
+  while (usados.has(con(n))) n++
+  return con(n)
 }
 
 /** EQC12.4 · El título para el alumno: sin el agregado que solo le sirve a la docente. */
 export function sinMarcaDeVersion(titulo: string): string {
-  const sufijo = ` ${MIS_TAREAS.versionAnterior}`
-  return titulo.endsWith(sufijo) ? titulo.slice(0, -sufijo.length) : titulo
+  return titulo.replace(conMarca(), '')
 }
 
 /** Las preguntas de la copia: las mismas, con ids en orden (q1, q2…). */

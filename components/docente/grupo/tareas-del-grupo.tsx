@@ -509,6 +509,7 @@ export function TareasDelGrupo({
             grupoId={grupoId}
             tareaId={tareaAbierta.id}
             titulo={tareaAbierta.title}
+            esDiagnostico={tareaAbierta.tipo === 'diagnostico'}
             mensaje={recordatorioDe(tareaAbierta)}
             materiaId={materiaId ?? null}
             particular={particular}
@@ -616,6 +617,7 @@ export function TareasDelGrupo({
                       grupoId={grupoId}
                       tareaId={tarea.id}
                       titulo={tarea.title}
+                      esDiagnostico={tarea.tipo === 'diagnostico'}
                       materiaId={materiaId ?? null}
                       particular={particular}
                       vocabulario={v}

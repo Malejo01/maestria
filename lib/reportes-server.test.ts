@@ -263,6 +263,8 @@ describe('N1 · el aviso a quien reportó (030)', () => {
     const lista = await listarReportes(null)
     expect(lista.map((r) => r.aviso?.estado ?? null)).toEqual(['pendiente', 'visto', 'delAdmin', 'sinQuien', 'sinMigracion', null])
     expect(lista[0].aviso?.respuesta).toBe('Gracias')
+    // EQC15.2 · Revisado por su docente: con `resuelto_el` y sin estar resuelto.
+    expect(lista.map((r) => r.revisadoEl)).toEqual([null, null, null, null, null, '2026-11-22T00:00:00Z'])
     delete process.env.ADMIN_EMAILS
   })
 })

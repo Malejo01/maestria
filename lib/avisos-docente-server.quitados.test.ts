@@ -38,3 +38,14 @@ describe('avisos del docente · entregas (EQB36.3b)', () => {
     expect(consultas.filter((c) => c.includes('classroom_members'))).toHaveLength(2) // entregas y alumnos nuevos
   })
 })
+
+describe('avisos del docente · reportes (EQC15.2)', () => {
+  it('no cuenta los resueltos, descartados ni los que la docente ya revisó; y no nombra columnas de la 030', async () => {
+    consultas.length = 0
+    await avisosDelDocente('monica')
+    const q = consultas.find((c) => c.includes('FROM feedback_reports'))!.replace(/\s+/g, ' ')
+    expect(q).toContain("f.status NOT IN ('resuelto', 'descartado')")
+    expect(q).toContain("(to_jsonb(f) ->> 'resuelto_el') IS NULL")
+    expect(q).not.toContain('f.resuelto_el')
+  })
+})

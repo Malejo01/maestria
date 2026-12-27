@@ -2065,6 +2065,8 @@ export const BUZON = {
   avisoDelAdmin: 'Sin aviso: lo reportó un admin',
   avisoSinQuien: 'Sin aviso: la cuenta de quien lo reportó ya no existe',
   avisoSinLa030: 'Sin aviso: falta la migración 030',
+  /** EQC15.2 · Para no mandarle un segundo aviso sin saberlo. */
+  revisadoPorDocente: (fecha: string) => `Su docente ya lo revisó el ${fecha}.`,
   tuMensaje: 'Tu mensaje',
 } as const
 
