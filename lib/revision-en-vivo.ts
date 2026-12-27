@@ -2,7 +2,7 @@ import type { EstadoDeLaRevision } from '@/lib/borrador-docente'
 import type { EstadoGeneracion, PreguntaEnVivo } from '@/lib/generacion-en-vivo'
 import { contenidoParaComparar } from '@/lib/question-dedup'
 import { stableStringify } from '@/lib/stable-json'
-import { MIS_TAREAS, REVISAR_CUESTIONARIO, SIN_TEMA } from '@/lib/textos'
+import { MIS_TAREAS, REVISAR_CUESTIONARIO } from '@/lib/textos'
 import { TOPES_DOCENTE } from '@/lib/topes-docente'
 import type { Question, TeacherQuiz } from '@/lib/types'
 
@@ -77,10 +77,6 @@ export function cuerpoDeGeneracion(d: DatosDelPedido): Record<string, unknown> {
   }
 }
 
-/** L14-a · El tema de relleno de una tarea armada sin ningún tema del temario: el servidor exige al menos uno, pero a la IA no se le pide. */
-export const ID_SIN_TEMA = 'sin-tema'
-export const soloSinTema = (temas: readonly { id?: string }[] | null | undefined): boolean => Boolean(temas?.length) && temas!.every((t) => t?.id === ID_SIN_TEMA)
-
 /** «+ Agregar otra pregunta»: una más, sin repetir lo que ya hay. */
 export function cuerpoParaAgregarUna(cuerpo: Record<string, unknown>, preguntas: PreguntaEnVivo[]): Record<string, unknown> {
   const anteriores = Array.isArray(cuerpo.previousQuestions) ? (cuerpo.previousQuestions as unknown[]) : []
@@ -97,8 +93,8 @@ export function cuerpoParaAgregarAlBorrador(
   quiz: Pick<TeacherQuiz, 'subjectName' | 'selectedTopics' | 'mode' | 'pedagogyContext' | 'teacherProgramId'>,
   programa: { units?: unknown[]; nivel?: string | null; grado?: string | null } | null | undefined,
 ): Record<string, unknown> | null {
-  // L14-a: sin ningún tema real no hay sobre qué pedir otra.
-  if (soloSinTema(quiz.selectedTopics)) return null
+  // L14-a (C380): armada con preguntas del Banco sin elegir tema: a la IA no se le pide nada.
+  if (quiz.selectedTopics.some((t) => t.delBancoSinElegir)) return null
   return cuerpoDeGeneracion({
     subject: quiz.subjectName,
     subjectSource: 'teacher',
@@ -130,8 +126,6 @@ export function nombreSugeridoDeLaTarea(
   paraAlumno?: string | null,
 ): string {
   const dia = fecha.split('/').slice(0, 2).join('/')
-  // L14-a: «Sin tema» no es un tema para nombrar la tarea.
-  temas = temas.filter((t) => t !== SIN_TEMA)
   if (paraAlumno) {
     const cortos = temas.map((t) => temaCorto(t)).filter(Boolean).slice(0, 2)
     const enFrase = cortos.length === 0 ? REVISAR_CUESTIONARIO.tipoPrincipalGenerico : cortos.join(' y ')

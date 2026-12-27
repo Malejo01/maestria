@@ -1,8 +1,8 @@
 'use client'
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
-import { cuerpoDeGeneracion, ID_SIN_TEMA, soloSinTema } from '@/lib/revision-en-vivo'
-import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO, BANCO_EN_ARMAR, vocabularioDe, SIN_TEMA } from '@/lib/textos'
+import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
+import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO, BANCO_EN_ARMAR, vocabularioDe } from '@/lib/textos'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { listaEnFrase } from '@/lib/elegir-alumnos'
 import { temaCorto } from '@/lib/alumnos-docente'
@@ -42,7 +42,6 @@ import { FUENTE_POR_DEFECTO, MAXIMO_DE_PREVIAS_DEL_PEDIDO, repartoDeArmar, type 
 import type { GeneratedQuestion } from '@/lib/quiz-generation'
 import { MAX_PREGUNTAS_POR_TAREA, MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
 import { minimoDeArmar } from '@/lib/minimo-del-repaso'
-import { temaDelPrograma } from '@/lib/a-reforzar'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -322,19 +321,16 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     return avisoDelBanco
   })()
   // L14-a · Lo que llegó del Banco ya cubre la cantidad pedida: se puede mandar sin elegir tema.
-  const cubreElBanco = (cantidad: number) => esDocente && sumarDesdeElBanco && bancoElegidas.size > 0 && bancoElegidas.size >= cantidad
+  const temasDelBanco = (cantidad: number) => [...new Set([...bancoElegidas.values()].slice(0, cantidad).map((p) => p.tema).filter((t) => t?.trim()))]
+  // La tarea necesita al menos un tema: si las cargadas no traen ninguno, se sigue pidiendo.
+  const cubreElBanco = (cantidad: number) => esDocente && sumarDesdeElBanco && bancoElegidas.size >= cantidad && temasDelBanco(cantidad).length > 0
   const sePuedeSinTema = isQuestionCountValid && cubreElBanco(parsedQuestionCount)
   const listaParaGenerar = selectedTopics.length > 0 || sePuedeSinTema
-  /** Los temas de la tarea: los elegidos; sin ninguno, los del temario que traen las preguntas cargadas («Sin tema» para el resto). */
-  const temasDeLaTarea = () => {
+  /** Los temas de la tarea: los elegidos; sin ninguno, los propios de las preguntas cargadas, tal como están en el Banco (C380). */
+  const temasDeLaTarea = (cantidad: number) => {
     if (selectedTopics.length > 0) return selectedTopics
     const delTemario = subject.units.flatMap((u) => u.topics)
-    const temas = [...bancoElegidas.values()].map((p) => {
-      const nombre = temaDelPrograma(p.tema, delTemario.map((t) => t.name))
-      const tema = delTemario.find((t) => t.name === nombre)
-      return tema ? { id: tema.id, name: tema.name } : { id: ID_SIN_TEMA, name: SIN_TEMA }
-    })
-    return [...new Map(temas.map((t) => [t.id, t])).values()]
+    return temasDelBanco(cantidad).map((name) => ({ id: delTemario.find((t) => t.name === name)?.id ?? name, name, delBancoSinElegir: true as const }))
   }
   // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
   const rolConocido = Boolean(userProfile?.role)
@@ -584,9 +580,10 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     ].slice(0, questionCount) as unknown as Question[]
     delBancoRef.current = delBanco as unknown as Record<string, unknown>[]
     const faltan = cuantasGenerar(questionCount, delBanco.length)
-    const topics = temasDeLaTarea()
-    // L14-a: sin ningún tema real no hay base para pedir otra pregunta.
-    const base = soloSinTema(topics) ? null : cuerpoDeGeneracion({ ...datosDelPedido(mode, 1), topics })
+    const topics = temasDeLaTarea(questionCount)
+    // L14-a (C380): armada desde el Banco sin tema, no hay base para pedirle otra pregunta a la IA.
+    const armadaDelBancoSinTema = selectedTopics.length === 0
+    const base = armadaDelBancoSinTema ? null : cuerpoDeGeneracion({ ...datosDelPedido(mode, 1), topics })
     // CQ7b: con «solo lo cargado» nunca se llama a la IA, falten o no. El modo queda como etiqueta neutra del borrador (el diálogo no pidió enfoque).
     const cuerpo = faltan === 0 || soloLoCargado ? null : { ...base, questionCount: faltan }
     setRevision({ cuerpo, base, delBanco, mode, topics })

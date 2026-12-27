@@ -704,7 +704,7 @@ export interface TeacherQuiz {
   subjectName: string
   mode: 'teorico' | 'practico' | 'mixto'
   status: TeacherQuizStatus
-  selectedTopics: { id: string; name: string }[]
+  selectedTopics: { id: string; name: string; /** L14-a · La tarea se armó con preguntas del Banco sin elegir tema: no se le pide nada a la IA. */ delBancoSinElegir?: true }[]
   questionCount: number
   questions: Question[]
   pedagogyContext?: string

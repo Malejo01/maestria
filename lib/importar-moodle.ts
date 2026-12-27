@@ -23,6 +23,7 @@ import type { Question } from '@/lib/types'
 import { limpiarRubrica, MINIMO_CRITERIOS, type CriterioDeRubrica } from '@/lib/ensayo'
 import { limpiarGrafico, type Grafico } from '@/lib/grafico'
 import { IMPORTAR_MOODLE } from '@/lib/textos'
+import { CATEGORIA_POR_DEFECTO } from '@/lib/importar-moodle-constantes'
 
 /**
  * W5: los criterios de la rúbrica de un ensayo importado. Salen de una lista
@@ -70,9 +71,6 @@ export interface ResultadoDeImportar {
   /** El último tramo de la categoría de Moodle, para el título y el tema. */
   categoria: string | null
 }
-
-/** La categoría con la que queda una pregunta importada sin categoría. */
-export const CATEGORIA_POR_DEFECTO = 'Importadas'
 
 export const MOTIVO_DE_SALTEO = {
   ensayo: 'Es una respuesta larga (ensayo) sin al menos 3 criterios para corregirla (van en la retroalimentación o en la información para quien corrige).',

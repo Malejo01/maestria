@@ -10,16 +10,16 @@ import type { QuizConfig, TeacherQuiz } from '@/lib/types'
  * La lista que devuelve es para MOSTRAR y armar (es una copia normalizada, con objetos nuevos): la fuente de verdad es
  * el JSONB de la fila, que esta función no corrige.
  */
-export function temasConNombre(crudos: unknown): { id: string; name: string }[] {
+export function temasConNombre(crudos: unknown): TeacherQuiz['selectedTopics'] {
   if (!Array.isArray(crudos)) return []
-  const salida: { id: string; name: string }[] = []
+  const salida: TeacherQuiz['selectedTopics'] = []
   for (const t of crudos) {
     // Filas viejas o sembradas a mano guardaron el tema como texto suelto: es el nombre.
     if (typeof t === 'string') {
       if (t.trim()) salida.push({ id: t, name: t })
     } else if (typeof t === 'object' && t !== null) {
-      const { id, name } = t as { id?: unknown; name?: unknown }
-      if (typeof name === 'string' && name.trim() !== '') salida.push({ id: String(id ?? name), name })
+      const { id, name, delBancoSinElegir } = t as { id?: unknown; name?: unknown; delBancoSinElegir?: unknown }
+      if (typeof name === 'string' && name.trim() !== '') salida.push({ id: String(id ?? name), name, ...(delBancoSinElegir === true ? { delBancoSinElegir: true as const } : {}) })
     }
   }
   return salida

@@ -12,6 +12,7 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
 import { ESPERA_DE_DESHACER_MS, ESPERA_DEL_BORRADOR_MS, RevisionEnVivo, type RevisionEnVivoProps } from './revision-en-vivo'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
+import { tareaDesdeFila } from '@/lib/tarea-docente'
 
 const pregunta = (n: number): Question =>
   ({ id: `q${n}`, type: 'true_false', question: `Enunciado ${n}`, correctAnswer: true, explanation: 'x', topic: 't', topicName: 'Tema' }) as Question
@@ -297,10 +298,15 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     expect(screen.queryByRole('button', { name: '+ Agregar otra pregunta' })).toBeNull()
   })
 
-  it('L14-a · el borrador solo «Sin tema» no pide ese tema', () => {
-    const quiz = { subjectName: 'Física', selectedTopics: [{ id: 'sin-tema', name: 'Sin tema' }], mode: 'teorico' as const, teacherProgramId: 3 }
+  it('L14-a · el borrador retomado de una tarea armada del Banco sin tema no ofrece pedirle otra a la IA', () => {
+    definirHook({ estado: 'inactivo' })
+    const fila = { id: 77, teacher_program_id: 3, subject_name: 'Física', borrador: true, questions: [pregunta(1)], selected_topics: [{ id: 'Importadas', name: 'Importadas', delBancoSinElegir: true }] }
+    const quiz = tareaDesdeFila(fila)
     expect(cuerpoParaAgregarAlBorrador(quiz, null)).toBeNull()
     expect(cuerpoParaAgregarAlBorrador({ ...quiz, selectedTopics: [{ id: 't1', name: 'Tema 1' }] }, null)).not.toBeNull()
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz }, cuerpoParaAgregar: cuerpoParaAgregarAlBorrador(quiz, null) })} />)
+    expect(screen.getByText('Enunciado 1')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '+ Agregar otra pregunta' })).toBeNull()
   })
 
   it('+ Agregar otra pregunta pide una sola, sin repetir las que hay', async () => {
