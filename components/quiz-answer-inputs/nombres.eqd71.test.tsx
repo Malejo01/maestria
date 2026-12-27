@@ -49,13 +49,13 @@ describe('nombres de los controles con fórmulas', () => {
   })
 })
 
-/** EQD7.1 (revisión 3) · Una palabra sin fórmula no pasa por la coma decimal, y lo visible es el nombre. */
+/** EQD7.1 (revisión 3) y EQD8.3 · En una palabra sin fórmula, lo visible es el nombre (con coma, salvo código). */
 describe('palabras sin fórmula', () => {
-  it('se ven y se dicen como están escritas', () => {
+  it('se ven y se dicen igual', () => {
     const q = { ...base, type: 'ddwtos', text: 'Van [[1]] y [[2]].', choices: ['Python 3.12', 'range(0.5)'] } as unknown as GapsQuestion
     render(<GapsInput question={q} elegidas={[0, null]} submitted={false} onChange={() => {}} />)
     expect(screen.getByRole('button', { name: 'range(0.5)' }).textContent).toBe('range(0.5)')
-    expect(screen.getByRole('button', { name: T.huecos.huecoCon(1, 'Python 3.12') }).textContent).toBe('Python 3.12')
+    expect(screen.getByRole('button', { name: T.huecos.huecoCon(1, 'Python 3,12') }).textContent).toBe('Python 3,12')
   })
   it('«$100$» en opción múltiple se dice sin los «$»', () => {
     const q = { ...base, type: 'multiple_choice', options: ['$100$', '$ x+1 $'], correctAnswer: 0 } as unknown as MultipleChoiceQuestion
