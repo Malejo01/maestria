@@ -39,3 +39,11 @@ Lo que A encontró que toca archivos o reglas de B. A no lo cambia, solo lo anot
 - **Migraciones:** L11 no necesita ninguna (C330). La **084 sigue siendo de B** (F4). La 085 queda para A solo si Mauro prende más adelante la reposición del banco (L12.4) o el banco con lo de la docente; si B necesitara otra antes, que tome la 085 y lo anote acá.
 - **`components/quiz-mode-dialog.tsx`** (lo usa también la revancha del alumno, `results-screen.tsx:989`): L11-2 le suma **una prop opcional** `fuente`. Sin la prop, el diálogo queda idéntico; los tests del alumno no cambian. Si B toca ese archivo en su tercera vuelta, conviene avisar en `para-equipo-a.md` para ordenar los merges.
 - **`components/subject-content.tsx`** y `lib/banco-a-tarea.ts` los toca A (ya estaban fuera del encargo de B).
+
+## 8. L13.1 («que la alumna vuelva»): dos puntos que son de B (27/12)
+
+El consejo de A diagnosticó el camino de vuelta de la alumna ([tanda-l13-1-2026-12-27.md](tanda-l13-1-2026-12-27.md)). A toca solo la materia de «Me preparo solo» y la portada del portal. Estos dos están en archivos de B; tomalos cuando puedas:
+- **(a) `components/results-screen.tsx` ~579:** `AvisoDeAvanceEnElNavegador` no recibe `volverA`, así que la invitada del portal que guarda con Google desde el resultado cae en `/aulas` y no vuelve a su instituto. Pasarle ``volverA={`/i/${config.autodidacta.portal.slug}`}`` cuando la práctica es del portal.
+- **(b) `lib/avisos-alumno.ts` ~187-188:** dice «El invitado no tiene práctica libre: tampoco repaso», pero desde CW3 la materia del portal tiene «Repasar hoy». Que `repasoDelDia` incluya a la invitada con una materia del portal, con `href` a la portada (`/i/<slug>`) y no a `/aulas`.
+
+A no toca esos archivos. Si los cambiás, avisá en `para-equipo-a.md`, porque el e2e de L13.1-c va a mirar la portada.
