@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { tieneLa084 } from '@/lib/fue-diagnostico-server'
 import { sql } from '@/lib/db'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
@@ -71,8 +72,10 @@ async function guardarIntento(params: {
   preguntas: ReturnType<typeof preguntasDeEjemplo>
   aciertos: boolean[]
   haceDias: number
+  /** EQD1.4: el intento de un diagnóstico queda marcado (con la 084). */
+  marcarDiagnostico?: boolean
 }) {
-  const { userId, materia, grupoId, asignacionId, preguntas, aciertos, haceDias } = params
+  const { userId, materia, grupoId, asignacionId, preguntas, aciertos, haceDias, marcarDiagnostico } = params
   const correctas = aciertos.filter(Boolean).length
   const total = preguntas.length
   const nota = Math.round((correctas / total) * 1000) / 100
@@ -100,6 +103,7 @@ async function guardarIntento(params: {
       `
     }),
   ]
+  if (marcarDiagnostico) consultas.push(sql`UPDATE quiz_attempts SET fue_diagnostico = TRUE WHERE id = ${id}`)
   await sql.transaction(consultas)
 }
 
@@ -220,6 +224,7 @@ export async function crearMateriaDeEjemplo(teacherId: string, area: AreaDeEjemp
         preguntas,
         aciertos: preguntas.map((_, q) => aciertaEjemplo(i, q, area, c.semilla)),
         haceDias: c.haceDias,
+        marcarDiagnostico: c.tipo === 'diagnostico' && (await tieneLa084()),
       })
       // AT6b: lo que lee «Ver cómo van» (✓/✗ por pregunta) sale de respuestas_reveladas (057). Sólo en la tarea:
       // en un diagnóstico no hay corrección. Sin la 057, la demo muestra la planilla y la ficha, como antes.

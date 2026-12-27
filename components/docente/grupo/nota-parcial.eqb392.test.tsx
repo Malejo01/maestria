@@ -97,10 +97,10 @@ describe('EQB39.2 · «No la hicieron (1)» y «Quién falta (2)»: el texto dic
   }
 
   it('con «En vivo», separa a quien no entró', async () => {
-    expect(await resumen(true)).toBe('Quién falta (2): 1 no la abrió y 1 todavía no entró')
+    expect(await resumen(true)).toBe('Quién falta (2): 1 no la abrió y 1 todavía no entró.')
   })
   it('sin «En vivo», también', async () => {
-    expect(await resumen(false)).toBe('Quién falta (2): 1 no la hizo y 1 todavía no entró')
+    expect(await resumen(false)).toBe('Quién falta (2): 1 no la hizo y 1 todavía no entró.')
   })
 })
 
@@ -112,7 +112,7 @@ describe('EQB40.1 · «Quién falta» sin el dato de estado: el desglose suma', 
     }))))
     const { container } = render(<PlanillaDeTarea grupoId={4} tareaId={9} titulo="Tarea" />)
     await screen.findByRole('table')
-    expect(container.querySelector('[data-faltan-resumen]')!.textContent).toBe('Quién falta (5): 3 no la hicieron y 2 todavía no entraron')
+    expect(container.querySelector('[data-faltan-resumen]')!.textContent).toBe('Quién falta (5): 3 no la hicieron y 2 todavía no entraron.')
   })
 })
 

@@ -9,7 +9,6 @@ import {
   hashDelCodigo,
   normalizarCodigo,
   normalizarEmail,
-  pedidoPermitido,
   resolverIdDeCuenta,
   venceElCodigo,
 } from '@/lib/ingreso-email'
@@ -29,13 +28,6 @@ describe('regla de cuenta única', () => {
   })
   it('sin usuario previo usa el del proveedor', () => {
     expect(resolverIdDeCuenta('uuid-nuevo', null)).toBe('uuid-nuevo')
-  })
-})
-
-describe('límite de pedidos', () => {
-  it('permite 5 y rechaza el 6.º en la hora', () => {
-    expect([1, 2, 3, 4, 5].every(pedidoPermitido)).toBe(true)
-    expect(pedidoPermitido(6)).toBe(false)
   })
 })
 

@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { VolverALaFicha } from '@/components/docente/filtro-de-revision'
 import { useInformarPendientes, usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
 import { ChevronDown } from 'lucide-react'
+import { useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
@@ -305,6 +306,24 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   const [enLote, setEnLote] = useState(false)
   const avisoRef = useRef<HTMLParagraphElement>(null)
   const tarjetas = useRef(new Map<number, HTMLElement>())
+  // EQC13.1 · Con «#cortas» el navegador busca la sección antes de que exista: se lleva al montar, si la persona no se movió.
+  const seccion = useRef<HTMLElement>(null)
+  const reducido = useReducedMotion()
+  const yaLlevada = useRef(false)
+  useEffect(() => {
+    if (yaLlevada.current) return
+    yaLlevada.current = true
+    if (window.location.hash !== '#cortas') return
+    if (window.scrollY > 0) {
+      // Al recargar, el navegador restaura el desplazamiento a medias sobre el esqueleto: no es la persona. Se lleva solo si las
+      // cortas quedaron más abajo de lo que se ve; si recargó en la mitad de la lista, se queda ahí.
+      const recarga = (performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload'
+      if (!recarga || (seccion.current?.getBoundingClientRect().top ?? 0) < window.innerHeight) return
+    }
+    seccion.current?.scrollIntoView?.({ block: 'start', behavior: reducido ? 'auto' : 'smooth' })
+    // EQC13.3 · El teclado y el lector de pantalla siguen desde acá.
+    seccion.current?.querySelector<HTMLElement>('#cortas-titulo')?.focus({ preventScroll: true })
+  }, [reducido])
   // A dónde va el foco tras guardar una pendiente (su tarjeta se va a «Ya revisadas»): el botón de la siguiente pendiente, o el aviso «Listo».
   const foco = useRef<{ id: number | null } | null>(null)
   const pendientes = cortas.filter(esperaRevision)
@@ -405,7 +424,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   }
 
   return (
-    <section id="cortas" aria-labelledby="cortas-titulo" aria-busy={enLote} className={cn('flex scroll-mt-20 flex-col gap-4', MARGEN_LATERAL_DEL_REPORTE_CELULAR)}>
+    <section ref={seccion} id="cortas" aria-labelledby="cortas-titulo" aria-busy={enLote} className={cn('flex scroll-mt-20 flex-col gap-4', MARGEN_LATERAL_DEL_REPORTE_CELULAR)}>
       <header className="flex flex-col gap-1">
         <h2 id="cortas-titulo" tabIndex={-1} className="titulo-l text-texto">
           {T.titulo}

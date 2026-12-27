@@ -248,11 +248,11 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'importar-preguntas',
-    boton: '«Importar preguntas (Moodle)»',
+    boton: '«Traer preguntas de Moodle»',
     ruta: '/teacher/importar',
     objetivo: 'tareas-importar',
     titulo: 'Importar preguntas de Moodle',
-    texto: 'Tocá «Importar preguntas (Moodle)»: subís el archivo GIFT o XML y las preguntas quedan como una tarea tuya.',
+    texto: 'Tocá «Traer preguntas de Moodle»: subís el archivo GIFT o XML y las preguntas quedan como una tarea tuya.',
     sinonimos: ['importar preguntas', 'subir preguntas', 'traer preguntas', 'gift', 'xml', 'moodle', 'archivo de moodle', 'preguntas de otro lado'],
   },
   {

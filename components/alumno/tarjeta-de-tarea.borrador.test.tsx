@@ -67,7 +67,7 @@ async function dibujar(a: Tarea = tarea()) {
 }
 
 const sinSeguir = () => {
-  expect(screen.queryByRole('button', { name: 'Seguir la tarea' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Seguir la tarea: / })).toBeNull()
   expect(document.body.textContent).not.toMatch(/respondida/)
 }
 
@@ -75,7 +75,7 @@ describe('EQC1.5 · una tarea empezada en este dispositivo', () => {
   it('dice «Seguir la tarea» y cuántas respondió', async () => {
     guardar(borrador())
     await dibujar()
-    expect(screen.getByRole('button', { name: 'Seguir la tarea' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Seguir la tarea: / })).toBeTruthy()
     expect(screen.getByText(/1 de 3 respondidas/)).toBeTruthy()
   })
 
@@ -129,7 +129,7 @@ describe('EQC1.5 · una tarea empezada en este dispositivo', () => {
     guardar(borrador())
     act(() => useAppStore.getState().setActiveView('quiz'))
     act(() => useAppStore.getState().setActiveView('dashboard'))
-    expect(screen.getByRole('button', { name: 'Seguir la tarea' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Seguir la tarea: / })).toBeTruthy()
   })
 
   it('en el servidor no lee el borrador (sin diferencias de hidratación)', () => {
@@ -167,5 +167,47 @@ describe('EQC1.5 · sin botones muertos', () => {
     await dibujar(tarea({ tipo: 'diagnostico', state: 'sin_intentos', attemptsUsed: 1, maxAttempts: 1 }))
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.getByText('Ya lo rendiste')).toBeTruthy()
+  })
+})
+
+describe('EQC12.2 · la docente cambió la tarea que estaba empezada', () => {
+  const AVISO = 'Tu docente cambió esta tarea: empezás de nuevo.'
+  const conOtraCantidad = () => borrador({ ordenDePreguntas: ['a', 'b', 'c', 'd'], huellas: ['1', '2', '3', '4'] })
+
+  it('lo dice y el botón vuelve a «Empezar tarea»', async () => {
+    guardar(conOtraCantidad())
+    await dibujar()
+    expect(screen.getByText(AVISO)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Empezar tarea: / })).toBeTruthy()
+    sinSeguir()
+  })
+
+  it.each([
+    ['sin haber respondido nada', borrador({ ordenDePreguntas: ['a', 'b'], huellas: ['1', '2'], answers: [] }), tarea()],
+    ['con la tarea vencida', conOtraCantidad(), tarea({ state: 'vencida', dueAt: '2026-11-29T15:00:00.000Z' })],
+    ['con la tarea cerrada', conOtraCantidad(), tarea({ state: 'cerrada' })],
+    ['con un borrador viejo', { ...conOtraCantidad(), actualizadoEl: new Date(Date.now() - 8 * 86_400_000).toISOString() }, tarea()],
+    ['si la cantidad es la misma', borrador(), tarea()],
+  ])('no aparece %s', async (_caso, b, a) => {
+    guardar(b)
+    await dibujar(a)
+    expect(screen.queryByText(AVISO)).toBeNull()
+  })
+
+  // EQC12.4 · Entregar borra el borrador: el que está es del intento en curso, sea el primero o el segundo.
+  it('con el segundo intento empezado también avisa', async () => {
+    guardar(conOtraCantidad())
+    await dibujar(tarea({ attemptsUsed: 1, maxAttempts: 3 }))
+    expect(screen.getByText(AVISO)).toBeTruthy()
+    sinSeguir()
+  })
+
+  it('se va al empezar (el cuestionario descarta el borrador)', async () => {
+    guardar(conOtraCantidad())
+    await dibujar()
+    window.localStorage.clear()
+    act(() => useAppStore.getState().setActiveView('quiz'))
+    act(() => useAppStore.getState().setActiveView('dashboard'))
+    expect(screen.queryByText(AVISO)).toBeNull()
   })
 })

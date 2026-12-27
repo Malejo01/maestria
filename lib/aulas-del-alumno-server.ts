@@ -1,3 +1,4 @@
+import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
 import { sql } from '@/lib/db'
 import type { Viewer } from '@/lib/auth-session'
 import { assignmentState } from '@/lib/classrooms'
@@ -8,6 +9,22 @@ import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { abiertosDeLaColumna, abiertosVivos, filtrarUnidades } from '@/lib/practica-temas'
 
 const modalidadDe = (valor: unknown): 'curso' | 'particular' | null => (valor === 'curso' || valor === 'particular' ? valor : null)
+
+/**
+ * EQC13.2 · ¿Hizo alguna tarea de un grupo? Solo se pregunta cuando no está en ninguno. Si no se puede leer, no.
+ * `attempt_number` lo llevan solo los intentos de una tarea y queda si la tarea se quita (como `tarea_quitada`).
+ */
+async function hizoTareasDeUnGrupo(userId: string): Promise<boolean> {
+  try {
+    const filas = (await sql`
+      SELECT EXISTS (SELECT 1 FROM quiz_attempts
+                     WHERE user_id = ${userId} AND (assignment_id IS NOT NULL OR attempt_number IS NOT NULL)) AS hay
+    `) as { hay: boolean }[]
+    return filas[0]?.hay === true
+  } catch {
+    return false
+  }
+}
 
 /**
  * Las aulas de un alumno, con el temario y las tareas en el estado que le
@@ -49,11 +66,9 @@ export async function aulasDelAlumno(viewer: Viewer) {
   if (classroomRows.length === 0) {
     // CD1: sin grupos también se dice quién mira: el vacío de «Mis tareas» ofrece el plan propio solo a una cuenta.
     const quitada = filas[0]
-    return {
-      classrooms: [],
-      viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName },
-      ...(quitada ? { sacada: { modalidad: modalidadDe(quitada.teacher_modalidad) } } : {}),
-    }
+    if (quitada) return { classrooms: [], viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName }, sacada: { modalidad: modalidadDe(quitada.teacher_modalidad) } }
+    const salio = await hizoTareasDeUnGrupo(viewer.id)
+    return { classrooms: [], viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName }, ...(salio ? { salio } : {}) }
   }
 
   const classroomIds = classroomRows.map((row) => Number(row.id))
@@ -84,7 +99,10 @@ export async function aulasDelAlumno(viewer: Viewer) {
            MAX(att.score) FILTER (WHERE COALESCE(att.ungraded_answers, 0) = 0) AS mejor_completo,
            MAX((att.correct_answers + att.ungraded_answers) * 10.0 / NULLIF(att.total_questions, 0)) FILTER (WHERE att.ungraded_answers > 0) AS tope_pendiente,
            -- AU6c: el último intento DE ESTE alumno (el join ya filtra por viewer): «Ver cómo me fue».
-           (ARRAY_AGG(att.id ORDER BY att.completed_at DESC NULLS LAST, att.id DESC) FILTER (WHERE att.id IS NOT NULL))[1] AS ultimo_intento_id
+           (ARRAY_AGG(att.id ORDER BY att.completed_at DESC NULLS LAST, att.id DESC) FILTER (WHERE att.id IS NOT NULL))[1] AS ultimo_intento_id,
+           -- EQD4.3: cuándo fue el último (lo recién hecho no se pliega) y todos (una corrección puede ser de uno anterior).
+           MAX(att.completed_at) AS ultimo_intento_el,
+           ARRAY_AGG(att.id) FILTER (WHERE att.id IS NOT NULL) AS intentos_ids
     FROM classroom_assignments a
     JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
     LEFT JOIN quiz_attempts att
@@ -113,7 +131,8 @@ export async function aulasDelAlumno(viewer: Viewer) {
         return {
           id: Number(assignment.id),
           teacherQuizId: Number(assignment.teacher_quiz_id),
-          title: String(assignment.title),
+          // EQD4.1: el original marcado se puede volver a mandar.
+          title: sinMarcaDeVersion(String(assignment.title)),
           mode: assignment.mode,
           questionCount: Number(assignment.question_count),
           createdAt: assignment.created_at,
@@ -127,6 +146,8 @@ export async function aulasDelAlumno(viewer: Viewer) {
           ...(assignment.tipo !== 'diagnostico' && assignment.best_score !== null && pendientesDeFila({ ...assignment, sin_calificar: assignment.por_corregir }) > 0 ? { porCorregir: Number(assignment.por_corregir) } : {}),
           // AU6c: un diagnóstico no devuelve cómo le fue al alumno (AO2): sin intento para abrir.
           ultimoIntentoId: assignment.tipo === 'diagnostico' || assignment.ultimo_intento_id == null ? null : String(assignment.ultimo_intento_id),
+          ...(assignment.ultimo_intento_el ? { ultimoIntentoEl: new Date(assignment.ultimo_intento_el).toISOString() } : {}),
+          ...(assignment.tipo !== 'diagnostico' && Array.isArray(assignment.intentos_ids) ? { intentosIds: assignment.intentos_ids.map(String) } : {}),
           state: assignmentState(window, Number(assignment.attempts_used ?? 0), now, row.status),
         }
       })
@@ -155,5 +176,6 @@ export async function aulasDelAlumno(viewer: Viewer) {
   })
 
 
-  return { classrooms, viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName } }
+  // `leidoEl`: el servidor y el navegador miden lo reciente con la misma hora y dibujan el mismo orden.
+  return { classrooms, viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName }, leidoEl: now.toISOString() }
 }

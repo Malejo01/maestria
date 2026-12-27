@@ -132,19 +132,6 @@ export function countBySeverity(findings: Finding[]): Record<string, number> {
   }, {})
 }
 
-/** Conteo por dimensión, incluyendo en cero las evaluadas sin hallazgos. */
-export function countByDimension(
-  findings: Finding[],
-  dimensionsEvaluated: readonly LlmDimension[]
-): Record<string, number> {
-  const counts: Record<string, number> = {}
-  for (const dimension of dimensionsEvaluated) counts[dimension] = 0
-  for (const finding of findings) {
-    counts[finding.dimension] = (counts[finding.dimension] ?? 0) + 1
-  }
-  return counts
-}
-
 /** `YYYY-MM-DD` en UTC. Sin locale: el nombre de archivo tiene que ser estable entre máquinas. */
 export function reportDate(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10)

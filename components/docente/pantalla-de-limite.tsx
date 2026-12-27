@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Boton } from '@/components/sistema/boton'
 import { OpcionesDePago } from '@/components/docente/opciones-de-pago'
 import { MuroDelTercerAlumno } from '@/components/docente/muro-del-tercer-alumno'
-import { cupoDeNivel, type CuerpoDeBloqueo } from '@/lib/planes'
+import { cupoDeNivel, MENSAJE_SOLO_PARTICULAR, type CuerpoDeBloqueo } from '@/lib/planes'
 import { PLAN } from '@/lib/textos'
 
 const T = PLAN.limite
@@ -22,6 +22,9 @@ export function textosDelLimite(bloqueo: CuerpoDeBloqueo): { titulo: string; det
       titulo: T.tituloCuestionarios(plan.cuestionarios ?? plan.topeCuestionarios, plan.topeCuestionarios),
       detalle: T.detalleCuestionarios(plan.topeCuestionarios, siguiente?.nivel ?? null),
     }
+  }
+  if (plan.motivo === 'solo_particular') {
+    return { titulo: T.tituloSoloParticular, detalle: `${MENSAJE_SOLO_PARTICULAR} ${T.comoSeguirEnElAula}` }
   }
   const titulo = T.titulo(plan.alumnos, plan.cupo ?? 0)
   if (!siguiente) return { titulo, detalle: T.sinNivel }

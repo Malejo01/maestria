@@ -75,6 +75,7 @@ vi.mock('@/components/docente/pantalla-de-limite', () => ({ DialogoDeLimite: () 
 
 import { SubjectContent } from './subject-content'
 import { olvidarLectura } from '@/lib/pedir-json'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const subject = {
   id: 'fisica',
@@ -828,7 +829,7 @@ describe('SubjectContent · L11-2, el banco del programa al armar', () => {
     render(<SubjectContent subject={subject} />)
     abrir()
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    await act(async () => { await new Promise((r) => setTimeout(r, 10)) })
+    await act(async () => { await dejarPasar(10) })
     expect(fuente()).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
     await revisionAbierta()
@@ -850,7 +851,7 @@ describe('SubjectContent · L11-2, el banco del programa al armar', () => {
     conBanco(10)
     render(<SubjectContent subject={subject} />)
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    await act(async () => { await new Promise((r) => setTimeout(r, 10)) })
+    await act(async () => { await dejarPasar(10) })
     abrir()
     expect(fuente()!.dataset.motivo).toBe('Buscando en el banco del programa…')
     expect(fuente()!.dataset.anunciado).toBe('true')
@@ -889,7 +890,7 @@ describe('SubjectContent · L11-2, el banco del programa al armar', () => {
     render(<SubjectContent subject={subject} />)
     abrir()
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    await act(async () => { await new Promise((r) => setTimeout(r, 10)) })
+    await act(async () => { await dejarPasar(10) })
     expect(fuente()).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
     await revisionAbierta()
@@ -901,12 +902,12 @@ describe('SubjectContent · L11-2, el banco del programa al armar', () => {
     tienda.rol = 'ALUMNO'
     const { unmount } = render(<SubjectContent subject={subject} />)
     fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
-    await act(async () => { await new Promise((r) => setTimeout(r, 400)) })
+    await act(async () => { await dejarPasar(400) })
     unmount()
     tienda.rol = 'DOCENTE'
     render(<SubjectContent subject={{ ...subject, source: 'core', programId: undefined } as unknown as Subject} />)
     abrir()
-    await act(async () => { await new Promise((r) => setTimeout(r, 400)) })
+    await act(async () => { await dejarPasar(400) })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(fuente()).toBeNull()
   })

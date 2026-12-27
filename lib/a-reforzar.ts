@@ -146,25 +146,6 @@ export interface TemaDominado {
 }
 
 /**
- * Los puntos débiles que guarda el navegador (`weakPoints`) no se enteran de
- * que un tema se superó en el servidor: se sacan de "A reforzar" los que
- * coinciden con un tema dominado de la misma materia. Un tema que volvió a
- * fallarse después (sigue pendiente en el servidor) no figura como dominado.
- */
-export function separarDominados<T extends { subject: string; topicName: string }>(
-  debiles: readonly T[],
-  dominados: readonly TemaDominado[],
-): { pendientes: T[]; dominados: TemaDominado[] } {
-  const pendientes = debiles.filter(
-    (d) =>
-      !dominados.some(
-        (t) => normalizarTema(t.materia) === normalizarTema(d.subject) && temaDelPrograma(d.topicName, [t.tema]) !== null,
-      ),
-  )
-  return { pendientes, dominados: [...dominados] }
-}
-
-/**
  * O14 · Anclar el tema de cada pregunta generada a uno de los temas pedidos.
  * El prompt pide copiar el nombre textual, pero el modelo lo reformula
  * ("Cuerpos geométricos" por "Cuerpos geométricos: características…") e

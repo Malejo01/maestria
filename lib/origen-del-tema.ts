@@ -50,12 +50,3 @@ export function fechasDelOrigen(origen: OrigenDelTema): FechasDelOrigen {
   if (fechas.length <= FECHAS_EN_LISTA) return { tipo: 'lista', fechas }
   return { tipo: 'rango', primera: fechas[0], ultima: fechas[fechas.length - 1] }
 }
-
-/** Suma dos orígenes (para unir lo mismo leído en dos lugares). */
-export function sumarOrigenes(a: OrigenDelTema, b: OrigenDelTema): OrigenDelTema {
-  return {
-    tareas: a.tareas + b.tareas,
-    practicas: a.practicas + b.practicas,
-    fechas: [...new Set([...a.fechas, ...b.fechas])].sort(),
-  }
-}

@@ -5,7 +5,8 @@ import { marcarHitoDespues } from '@/lib/hitos-server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { MANDAR_A_ALUMNOS, PROGRAMA_PENDIENTE, REVISA_Y_APROBA, TAREA_PARA_VARIOS, ERRORES_API } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, PROGRAMA_PENDIENTE, REVISA_Y_APROBA, TAREA_PARA_VARIOS, ERRORES_API, FECHA_DE_LA_TAREA } from '@/lib/textos'
+import { cierreYaPasado } from '@/lib/fecha-de-cierre'
 import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
 import { crearTareaParaAlumnos } from '@/lib/destinatarios-server'
 import { leerDestinatariosDelPedido, respuestaDelMotivo } from '@/lib/destinatarios-pedido'
@@ -156,6 +157,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     if (opensAt && dueAt && opensAt >= dueAt) {
       return NextResponse.json({ error: ERRORES_API.laFechaLimiteTieneQueSer, codigo: CODIGO_CIERRE_ANTES_DE_APERTURA }, { status: 400 })
+    }
+
+    // EQC12.1 · Un «Hasta» pasado cerraría la tarea para todos; el que ya tenía puede volver a mandarse.
+    if (cierreYaPasado(dueAt, null)) {
+      const [ya] = (await sql`
+        SELECT due_at FROM classroom_assignments WHERE classroom_id = ${classroomId} AND teacher_quiz_id = ${teacherQuizId} LIMIT 1
+      `) as { due_at: string | null }[]
+      if (cierreYaPasado(dueAt, ya?.due_at ?? null)) return NextResponse.json({ error: FECHA_DE_LA_TAREA.yaPaso }, { status: 400 })
     }
 
     // AS2: mandarla sólo a algunos alumnos. Quién es del grupo y del docente lo valida

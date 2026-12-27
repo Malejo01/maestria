@@ -9,7 +9,7 @@ vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'au
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'guest_ana' }))
 vi.mock('@/hooks/use-pendientes-de-guardado', () => ({
-  usePendientesDeGuardado: () => ({ cola: { estado: () => m.estado, encolar: () => true, suscribir: () => () => {}, reintentarTodos: () => {} }, viewerId: 'guest_ana' }),
+  usePendientesDeGuardado: () => ({ cola: { mirar: () => () => {}, estado: () => m.estado, encolar: () => true, suscribir: () => () => {}, reintentarTodos: () => {} }, viewerId: 'guest_ana' }),
 }))
 vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null }))
 

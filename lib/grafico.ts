@@ -101,6 +101,102 @@ export function aFormula(expresion: string): string {
   return s
 }
 
+const FUNCIONES_DE_LATEX = new Set(['sin', 'cos', 'tan', 'ln', 'log', 'exp'])
+
+/** El índice del paréntesis que cierra el que abre en `i`, o -1. */
+function cierreDe(s: string, i: number): number {
+  let nivel = 0
+  for (let j = i; j < s.length; j++) {
+    if (s[j] === '(') nivel++
+    else if (s[j] === ')' && --nivel === 0) return j
+  }
+  return -1
+}
+
+function trozoALatex(s: string): string | null {
+  let salida = ''
+  let i = 0
+  while (i < s.length) {
+    const c = s[i]
+    const palabra = /^[a-z]+/.exec(s.slice(i))?.[0]
+    if (palabra) {
+      i += palabra.length
+      if (palabra === 'sqrt' || palabra === 'abs') {
+        const fin = s[i] === '(' ? cierreDe(s, i) : -1
+        const adentro = fin < 0 ? null : trozoALatex(s.slice(i + 1, fin))
+        if (adentro === null) return null
+        salida += palabra === 'sqrt' ? `\\sqrt{${adentro}}` : `\\left|${adentro}\\right|`
+        i = fin + 1
+      } else if (FUNCIONES_DE_LATEX.has(palabra)) {
+        // Sin su paréntesis (`sin x`, `log10(x)`) no se sabe a qué se aplica.
+        if (s[i] !== '(') return null
+        salida += `\\${palabra} `
+      } else if (palabra === 'pi') salida += '\\pi '
+      else if (palabra === 'x' || palabra === 'e') salida += palabra
+      else return null
+      continue
+    }
+    if (c === '(') {
+      const fin = cierreDe(s, i)
+      const adentro = fin < 0 ? null : trozoALatex(s.slice(i + 1, fin))
+      if (adentro === null) return null
+      salida += `\\left(${adentro}\\right)`
+      i = fin + 1
+    } else if (c === '^') {
+      // El exponente: un paréntesis, o un número o nombre con su signo; con otra potencia arriba, va todo junto.
+      let fin = i + 1
+      do {
+        if (s[fin] === '^') fin++
+        if (s[fin] === '-') fin++
+        if (s[fin] === '(') fin = cierreDe(s, fin) + 1
+        else {
+          const pieza = /^(\d+(?:[.,]\d+)?|[a-z]+)/.exec(s.slice(fin))?.[0] ?? ''
+          fin += pieza.length
+          // Una función en el exponente va con su paréntesis: si no, quedaban separados.
+          if (FUNCIONES_DE_LATEX.has(pieza) || pieza === 'sqrt' || pieza === 'abs') {
+            const cierre = s[fin] === '(' ? cierreDe(s, fin) : -1
+            if (cierre < 0) return null
+            fin = cierre + 1
+          }
+        }
+        if (fin <= i + 1) return null
+      } while (s[fin] === '^')
+      let exponente = s.slice(i + 1, fin)
+      if (exponente.startsWith('(') && cierreDe(exponente, 0) === exponente.length - 1) exponente = exponente.slice(1, -1)
+      const adentro = trozoALatex(exponente)
+      if (adentro === null) return null
+      salida += `^{${adentro}}`
+      i = fin
+    } else if (c === '*') {
+      // Entre un número y una letra o un paréntesis no se escribe el punto: 2x.
+      if (!(/\d/.test(s[i - 1] ?? '') && /[a-z(]/.test(s[i + 1] ?? ''))) salida += ' \\cdot '
+      i++
+    } else if (/\d/.test(c)) {
+      // El decimal va entero, y la coma entre llaves para que KaTeX no la separe como puntuación.
+      const numero = /^\d+(?:[.,]\d+)?/.exec(s.slice(i))![0]
+      salida += numero.replace(',', '{,}')
+      i += numero.length
+    } else if (/[+\-/=]/.test(c)) {
+      salida += c
+      i++
+    } else return null
+  }
+  return salida
+}
+
+/** EQD3.2 · De como se escribe (`x^2`) a LaTeX, para la leyenda. Null si hay algo que no entiende: se muestra como está. */
+export function expresionALatex(expresion: string): string | null {
+  const s = String(expresion ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/−/g, '-')
+    .replace(/²/g, '^2')
+    .replace(/³/g, '^3')
+    .replace(/\*\*/g, '^')
+    .replace(/[·×]/g, '*')
+  return s ? trozoALatex(s) : null
+}
+
 /** f(x), o null si ahí no está definida (raíz de un negativo, división por cero). */
 export function evaluarEn(formula: string, x: number): number | null {
   try {

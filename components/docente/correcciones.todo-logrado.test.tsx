@@ -66,22 +66,22 @@ describe('L15-b · «Todo logrado»', () => {
   })
 })
 
-describe('L15-b · lo que falta para confirmar', () => {
+describe('L15-b · lo que falta para confirmar (con los textos de EQC13.1, B)', () => {
   it('dice exactamente lo que falta, y aria-describedby está solo con el botón deshabilitado', () => {
     render(<Correcciones inicial={[ensayo(1)]} />)
     expect(confirmar().disabled).toBe(true)
-    expect(descripcion()).toBe('Falta marcar 2 criterios. Falta la nota.')
+    expect(descripcion()).toBe('Para confirmar, marcá cada criterio y escribí la nota.')
 
     fireEvent.change(nota(), { target: { value: '7' } })
-    expect(descripcion()).toBe('Falta marcar 2 criterios.')
+    expect(descripcion()).toBe('Para confirmar, marcá cada criterio.')
 
     fireEvent.click(radios('Logrado')[0])
-    expect(descripcion()).toBe('Falta marcar 1 criterio.')
+    expect(descripcion()).toBe('Para confirmar, marcá cada criterio.')
 
     fireEvent.click(radios('Logrado')[1])
     expect(confirmar().disabled).toBe(false)
     expect(confirmar().hasAttribute('aria-describedby')).toBe(false)
-    expect(screen.queryByText(/^Falta (marcar|la nota)/)).toBeNull()
+    expect(screen.queryByText(/^Para confirmar/)).toBeNull()
   })
 
   it('tras «Todo logrado» no falta nada', () => {
@@ -91,15 +91,15 @@ describe('L15-b · lo que falta para confirmar', () => {
     expect(confirmar().hasAttribute('aria-describedby')).toBe(false)
   })
 
-  it('con la nota fuera de rango no dice «Falta la nota.»: el error está en el campo', () => {
+  it('con la nota fuera de rango no pide escribirla: el error está en el campo', () => {
     render(<Correcciones inicial={[ensayo(1)]} />)
     fireEvent.change(nota(), { target: { value: '15' } })
-    expect(descripcion()).toBe('Falta marcar 2 criterios. La nota va de 0 a 10.')
+    expect(descripcion()).toBe('Para confirmar, marcá cada criterio. La nota va de 0 a 10.')
     fireEvent.click(screen.getByRole('button', { name: 'Todo logrado: Alumna' }))
     expect(nota().value).toBe('15')
     expect(confirmar().disabled).toBe(true)
     expect(descripcion()).toBe('La nota va de 0 a 10.')
-    expect(screen.queryByText(/Falta la nota/)).toBeNull()
+    expect(screen.queryByText(/escribí la nota/)).toBeNull()
     expect(screen.getByText('La nota va de 0 a 10.')).toBeTruthy()
   })
 })

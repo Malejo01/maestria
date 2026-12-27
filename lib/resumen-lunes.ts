@@ -9,7 +9,7 @@ import { cuantosPracticaron, esDeCurso, temaParaFrase, type CursoDeLaSemana, typ
 import { lunesDe } from '@/lib/aviso-semanal'
 import { diaArgentinoDe } from '@/lib/mail-practico'
 import { etiquetarNombres } from '@/lib/nombres-cortos'
-import { RESUMEN_LUNES as T } from '@/lib/textos'
+import { RESUMEN_LUNES as T, TEMA_CON_MATERIA } from '@/lib/textos'
 
 /** Cuántos nombres como máximo por lista: más que eso es una lista, no un resumen. */
 export const MAXIMO_POR_LISTA = 6
@@ -84,7 +84,7 @@ export function armarResumenDelLunes(datos: DatosDelResumen): ResumenDelLunes | 
   const activosUnicos = activos.filter((f, i) => !f.alumnoClave || activos.findIndex((g) => g.alumnoClave === f.alumnoClave) === i)
   const practicaron = etiquetarNombres(activosUnicos.map((f, i) => ({ ...deNombre(f, i), fila: f })), { juntar: false }).map(({ etiqueta, items: [{ fila: f }] }) => {
     const dias = f.alumnoClave ? diasDe.get(f.alumnoClave) : undefined
-    return T.alumno(etiqueta, f.temaMasFlojo ? temaParaFrase(f.temaMasFlojo) : null, dias === undefined ? null : T.rinde(dias))
+    return T.alumno(etiqueta, f.temaMasFlojo ? TEMA_CON_MATERIA(temaParaFrase(f.temaMasFlojo), f.temaMasFlojoMateria) : null, dias === undefined ? null : T.rinde(dias))
   })
 
   return {

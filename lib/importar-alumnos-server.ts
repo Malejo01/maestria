@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { candadoDelCurso } from '@/lib/preparacion-server'
 
 type Fila = Record<string, unknown>
 
@@ -35,11 +36,15 @@ export async function leerGrupoParaImportar(
 /** Crea todas las invitaciones en una sola sentencia: o entran todas o ninguna. Devuelve los ids, en el orden de los nombres. */
 export async function crearInvitaciones(grupoId: number, nombres: string[]): Promise<number[]> {
   if (nombres.length === 0) return []
-  const filas = (await sql`
-    INSERT INTO classroom_invitations (classroom_id, nombre)
-    SELECT ${grupoId}, n FROM UNNEST(${nombres}::text[]) AS n
-    RETURNING id
-  `) as Fila[]
+  // EQD5.1: con el mismo candado que «Agregar alumno», así el que suma a mano ve lo importado.
+  const [, filas] = (await sql.transaction([
+    candadoDelCurso(grupoId),
+    sql`
+      INSERT INTO classroom_invitations (classroom_id, nombre)
+      SELECT ${grupoId}, n FROM UNNEST(${nombres}::text[]) AS n
+      RETURNING id
+    `,
+  ])) as [unknown, Fila[]]
   return filas.map((f) => Number(f.id)).sort((a, b) => a - b)
 }
 

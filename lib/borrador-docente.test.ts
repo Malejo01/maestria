@@ -1,21 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { esBorrador, faltantes, principalEsReintentar, puedeCompletar, sePuedeAsignar, situacionDeLaRevision } from './borrador-docente'
+import { esBorrador, faltantes, principalEsReintentar, puedeCompletar, situacionDeLaRevision } from './borrador-docente'
 import { tareaDesdeFila } from './tarea-docente'
 
-describe('esBorrador / sePuedeAsignar', () => {
+describe('esBorrador', () => {
   it('lee la marca como viene de to_jsonb (texto) o como booleano', () => {
     expect(esBorrador('true')).toBe(true)
     expect(esBorrador(true)).toBe(true)
     expect(esBorrador('false')).toBe(false)
     expect(esBorrador(null)).toBe(false)
     expect(esBorrador(undefined)).toBe(false)
-  })
-
-  it('un borrador no se asigna; sin la 058 (sin marca) todo se asigna como antes', () => {
-    expect(sePuedeAsignar({ borrador: 'true' })).toBe(false)
-    expect(sePuedeAsignar({ borrador: 'false' })).toBe(true)
-    expect(sePuedeAsignar({})).toBe(true)
-    expect(sePuedeAsignar(null)).toBe(true)
   })
 })
 

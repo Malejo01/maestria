@@ -24,7 +24,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { MIS_TAREAS as T, vocabularioDe, type Vocabulario } from '@/lib/textos'
 
-import { Boton } from '@/components/sistema/boton'
+import { Boton, BOTONES_QUE_PARTEN } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { PANEL_DOCENTE } from '@/lib/textos'
@@ -34,6 +34,7 @@ import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoListaDeTareas } from '@/components/docente/esqueletos'
 import { resumirTemas } from '@/lib/alumnos-docente'
+import { cn } from '@/lib/utils'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
 import { filtrarPorTipo, separarBorradores, type FiltroDeTipo } from '@/lib/tarea-docente'
 import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog.lazy'
@@ -48,6 +49,7 @@ import { useAppStore } from '@/lib/store'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
 import { tituloEnLista } from '@/lib/titulo-de-borrador'
 import { hrefDeQuienHizo } from '@/lib/quien-hizo'
+import { listaDespuesDeGuardar } from '@/lib/duplicar-tarea'
 import type { TeacherQuiz } from '@/lib/types'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
@@ -268,7 +270,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                 <ComoFunciona guia="armar-una-tarea" soloIcono />
               </div>
               {teacherPrograms.length > 1 && (
-                <div role="group" aria-label={T.filtro} className="flex flex-wrap gap-2">
+                <div role="group" aria-label={T.filtro} className={cn('flex flex-wrap gap-2', BOTONES_QUE_PARTEN)}>
                   <Boton
                     variante="secundario"
                     aria-pressed={quizSubjectFilter === 'all'}
@@ -332,14 +334,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                 quiz={revisandoQuiz}
                 onClose={() => setRevisandoQuiz(null)}
                 onSaved={(guardado, info) => {
-                  // Si el servidor devolvió una COPIA, el id cambió: la lista se
-                  // recarga entera en vez de reemplazar en el lugar, porque
-                  // ahora hay un cuestionario más y las asignaciones se movieron.
-                  setTeacherQuizzes(
-                    info.copiado
-                      ? [guardado, ...teacherQuizzes]
-                      : teacherQuizzes.map((q) => (q.id === guardado.id ? guardado : q)),
-                  )
+                  // Si el servidor devolvió una COPIA, el id cambió: hay un cuestionario más y las asignaciones se movieron.
+                  setTeacherQuizzes(listaDespuesDeGuardar(teacherQuizzes, revisandoQuiz.id, guardado, info))
                   setRevisandoQuiz(guardado)
                 }}
                 // AB7: «Aprobar y mandar» abre el diálogo de mandar de siempre.
@@ -383,7 +379,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   {visibles.map((quiz, i) => (
                     <Fragment key={quiz.id}>
                       {quiz.borrador && (i === 0 || !visibles[i - 1].borrador) && cabeceraSinTerminar}
-                      <li className="flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4">
+                      <li className="flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4 [overflow-wrap:anywhere]">
                         <div>
                           {quiz.borrador && (
                             <span className="etiqueta mb-1 mr-1 inline-block rounded-sm border border-flojo bg-flojo-fondo px-2 py-0.5 font-bold text-texto">
@@ -525,11 +521,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
             }
             // Con copia, el id cambió: la copia entra a la lista y el original
             // (que sostiene los intentos viejos) se queda.
-            setTeacherQuizzes(
-              resultado.copiado
-                ? [resultado.quiz, ...teacherQuizzes]
-                : teacherQuizzes.map((q) => (q.id === resultado.quiz.id ? resultado.quiz : q)),
-            )
+            setTeacherQuizzes(listaDespuesDeGuardar(teacherQuizzes, tarea.id, resultado.quiz, resultado))
             toast({
               title: CORREGIR_TIPOS.aplicado(cambios),
               description: resultado.copiado ? CORREGIR_TIPOS.aplicadoCopia : undefined,

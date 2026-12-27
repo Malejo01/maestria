@@ -475,3 +475,30 @@ describe('EQC8.5 · una pantalla con su propio control de reporte', () => {
     expect(document.querySelector('[data-recorrido="reportar"]')).not.toBeNull()
   })
 })
+
+describe('EQC14.3 · el foco al enviar el reporte', () => {
+  const enviar = async (respuesta: unknown) => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta))
+    render(<FeedbackButton />)
+    fireEvent.click(disparador())
+    fireEvent.change(screen.getByLabelText('Descripción del problema'), { target: { value: 'Se trabó' } })
+    const boton = screen.getByRole('button', { name: 'Enviar reporte' })
+    boton.focus()
+    await act(async () => {
+      fireEvent.click(boton)
+    })
+  }
+
+  it('si falla, vuelve al texto', async () => {
+    await enviar({ ok: false, json: async () => ({}) })
+    expect(document.activeElement).toBe(screen.getByLabelText('Descripción del problema'))
+  })
+
+  it('si sale bien, «Cerrar» queda descripto por el «Gracias»', async () => {
+    await enviar({ ok: true, json: async () => ({}) })
+    const cerrar = screen.getByText('Cerrar', { selector: 'button' })
+    const descripcion = document.getElementById(cerrar.getAttribute('aria-describedby') ?? '')
+    expect(descripcion?.textContent).toContain('Gracias')
+  })
+})

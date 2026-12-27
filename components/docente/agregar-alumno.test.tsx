@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AgregarAlumno } from './agregar-alumno'
-import { CURSO_DEL_ALTA, FICHA_PREPARACION } from '@/lib/textos'
+import { AGREGAR_ALUMNO, CURSO_DEL_ALTA, FICHA_PREPARACION } from '@/lib/textos'
 import { olvidarLecturas } from '@/lib/pedir-json'
 
 Element.prototype.scrollIntoView = vi.fn()
@@ -273,5 +273,47 @@ describe('Agregar alumno · EQB29.1: el muro sabe qué curso se eligió', () => 
     enviar()
     expect(await screen.findByRole('heading', { name: CURSO_DEL_ALTA.sinLinkTitulo('3.º B') })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Copiar el link/ })).toBeNull()
+  })
+})
+
+describe('EQD5.1 (2) · ya hay un alumno con ese nombre', () => {
+  const respuestas = () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ codigo: 'yaEsta', error: 'x', grupo: { codigo: 'ABC123' }, materiaId: 7, materiaNueva: false, invitacionId: 41, vistos: [41] }) })
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ grupo: { codigo: 'ABC123' }, materiaId: 7 }) })
+    vi.stubGlobal('fetch', f)
+    return f
+  }
+  const preguntar = async () => {
+    const f = respuestas()
+    const alAgregar = vi.fn()
+    pinta({ alAgregar })
+    escribirNombre()
+    enviar()
+    expect((await screen.findByRole('alert')).textContent).toContain(AGREGAR_ALUMNO.repetido.pregunta('Sofía Ramírez'))
+    return { f, alAgregar }
+  }
+
+  it('«Es el mismo»: muestra su link sin volver a mandar', async () => {
+    const { f, alAgregar } = await preguntar()
+    fireEvent.click(screen.getByRole('button', { name: AGREGAR_ALUMNO.repetido.esElMismo }))
+    expect(((await screen.findByRole('textbox')) as HTMLInputElement).value).toContain('/aula/ABC123')
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(alAgregar).toHaveBeenCalled()
+  })
+
+  it('«Es otro»: se suma igual', async () => {
+    const { f } = await preguntar()
+    fireEvent.click(screen.getByRole('button', { name: AGREGAR_ALUMNO.repetido.esOtro }))
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(2))
+    expect(JSON.parse(f.mock.calls[1][1].body)).toMatchObject({ igual: true, conocidas: [41] })
+  })
+
+  it('al cambiar el nombre, la pregunta se va', async () => {
+    await preguntar()
+    escribirNombre('Sofía Ramos')
+    expect(screen.queryByRole('button', { name: AGREGAR_ALUMNO.repetido.esOtro })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Agregar alumno' })).toBeTruthy()
   })
 })

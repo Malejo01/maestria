@@ -13,7 +13,6 @@
 
 import { pendientesQueCambian, type IntentoConPendientes } from '@/lib/nota-parcial'
 import { notaConEscala } from '@/lib/nota'
-import { DOS_POBLACIONES as T } from '@/lib/textos'
 
 export type Poblacion = 'tarea' | 'practica' | 'diagnostico'
 
@@ -58,11 +57,6 @@ export function poblacionDe(intento: Pick<IntentoParaSeparar, 'deTarea' | 'diagn
 
 export function porcentajeDe(correctas: number, calificadas: number): number | null {
   return calificadas > 0 ? Math.round((100 * correctas) / calificadas) : null
-}
-
-/** La nota sobre 10 con un decimal (la escala que el alumno ya conoce), o null sin respuestas corregidas. */
-export function notaSobreDiez(correctas: number, calificadas: number): number | null {
-  return calificadas > 0 ? Math.round((100 * correctas) / calificadas) / 10 : null
 }
 
 /**
@@ -137,21 +131,6 @@ export function separar(intentos: readonly IntentoParaSeparar[]): DosPoblaciones
 
 /** La nota de tareas, en todas las pantallas, con su escala: «1,7 de 10» (BD3, `lib/nota.ts`). */
 export const formatearNotaDeTareas = (nota: number): string => notaConEscala(nota)
-
-/** «Nota de tareas: 8,0 de 10», o «Sin tareas entregadas todavía». */
-export function fraseDeNota(nota: number | null): string {
-  return nota === null ? T.tareas.sin : T.tareas.nota(formatearNotaDeTareas(nota))
-}
-
-/** «Práctica: 14 ejercicios, mejora de 12 puntos» (la mejora sólo si es positiva), o «Sin práctica todavía». */
-export function fraseDeEjercicios(ejercicios: number, mejora: number | null): string {
-  if (ejercicios === 0) return T.practica.sin
-  const base = T.practica.frase(T.practica.ejercicios(ejercicios))
-  return mejora !== null && mejora > 0 ? `${base}, ${T.practica.mejora(mejora)}` : base
-}
-
-export const fraseDeTareas = (tareas: Pick<DosPoblaciones['tareas'], 'nota'>) => fraseDeNota(tareas.nota)
-export const fraseDePractica = (practica: Pick<DosPoblaciones['practica'], 'ejercicios' | 'mejora'>) => fraseDeEjercicios(practica.ejercicios, practica.mejora)
 
 export interface RespuestaDePractica {
   tema: string

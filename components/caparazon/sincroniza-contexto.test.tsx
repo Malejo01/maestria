@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { SincronizaContexto } from './sincroniza-contexto'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
@@ -33,7 +34,7 @@ describe('LS36 · la cookie de contexto se pide una vez por pestaña y por cuent
     // La misma cuenta otra vez: ya se pidió.
     render(<SincronizaContexto userId="agus-2" />)
     // Se deja pasar un rato: comprueba que NO se vuelve a pedir.
-    await new Promise((r) => setTimeout(r, 30))
+    await dejarPasar(30)
     expect(pedido).toHaveBeenCalledTimes(2)
   })
 })

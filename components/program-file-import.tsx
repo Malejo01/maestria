@@ -130,6 +130,11 @@ export function ProgramFileImport({
    */
   const [pasos, setPasos] = useState<string[]>([])
   const [falloDeLectura, setFalloDeLectura] = useState<string | null>(null)
+  // EQC14.3: el aviso (y sus salidas) queda entero a la vista, por encima del pie.
+  const avisoDeFallo = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (falloDeLectura) avisoDeFallo.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [falloDeLectura])
   const [isExtracting, setIsExtracting] = useState(false)
   // CA1 · Pasados 5 s leyendo, el aviso pasa a «Ya casi»; al terminar o fallar, desaparece.
   const idDeLectura = useId()
@@ -530,7 +535,7 @@ export function ProgramFileImport({
       </div>
 
       {falloDeLectura && (
-        <div className="flex flex-col gap-3 rounded-lg border border-flojo bg-flojo-fondo p-4" role="alert">
+        <div ref={avisoDeFallo} className="flex scroll-mb-[calc(6rem+var(--alto-barra-inferior,0px))] scroll-mt-20 flex-col gap-3 rounded-lg border border-flojo bg-flojo-fondo p-4" role="alert">
           <p className="cuerpo-s text-texto">{falloDeLectura}</p>
           {alternativas && (
             <div className="flex flex-col gap-2 sm:flex-row">

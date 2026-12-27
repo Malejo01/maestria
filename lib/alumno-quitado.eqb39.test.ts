@@ -1,3 +1,4 @@
+import { DEJA_AFUERA_LOS_DIAGNOSTICOS, textoDeConsulta } from '@/tests/ayudas/texto-de-consulta'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -39,7 +40,7 @@ vi.mock('@/lib/db', () => {
     return []
   }
   return {
-    sql: Object.assign((partes: TemplateStringsArray) => Promise.resolve(responder(partes.join('?'))), {
+    sql: Object.assign((partes: TemplateStringsArray, ...valores: unknown[]) => Promise.resolve(responder(textoDeConsulta(partes, valores))), {
       query: (texto: string) => Promise.resolve(responder(texto)),
     }),
   }
@@ -69,7 +70,7 @@ describe('EQB39.1 · lo del alumno quitado', () => {
     expect(resumen.tareasEstaSemana).toBe(1)
     const semana = base.consultas.find((c) => c.includes("INTERVAL '7 days'"))!
     expect(semana).toContain('c.teacher_id = ?')
-    expect(semana).toContain("<> 'diagnostico'")
+    expect(semana).toMatch(DEJA_AFUERA_LOS_DIAGNOSTICOS)
   })
 
   it('«Mis alumnos»: la columna de cada alumno cuenta tareas distintas, como la planilla', async () => {

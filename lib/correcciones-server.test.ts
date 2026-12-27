@@ -81,3 +81,24 @@ describe('L17-a · quién es y cuántas cortas le quedan', () => {
     expect(consultas).toHaveLength(1)
   })
 })
+
+describe('EQD5.1 (1) · correccionYaConfirmada', () => {
+  it('solo mira correcciones confirmadas por esa docente en un grupo suyo', async () => {
+    const fuente = (await import('node:fs')).readFileSync('lib/correcciones-server.ts', 'utf8')
+    const cuerpo = fuente.slice(fuente.indexOf('export async function correccionYaConfirmada'))
+    const consulta = cuerpo.slice(0, cuerpo.indexOf('`) as'))
+    expect(consulta).toContain('c.teacher_id = ${teacherId}')
+    expect(consulta).toContain('ce.teacher_id = ${teacherId}')
+    expect(consulta).toContain('ce.confirmada_el IS NOT NULL')
+  })
+})
+
+describe('EQD5.1 · la segunda confirmación no pisa', () => {
+  it('solo escribe la que encuentra la corrección sin confirmar, y la respuesta se toca solo si escribió', async () => {
+    const fuente = (await import('node:fs')).readFileSync('lib/correcciones-server.ts', 'utf8')
+    const cuerpo = fuente.slice(fuente.indexOf('export async function confirmarCorreccion'))
+    expect(cuerpo).toContain('WHERE correcciones_ensayo.confirmada_el IS NULL')
+    // NOW() es el de la transacción: coincide solo con la fila que escribió esta.
+    expect(cuerpo).toContain('ce.confirmada_el = NOW()')
+  })
+})

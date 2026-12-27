@@ -15,6 +15,7 @@ import { LoadingScreen } from '@/components/loading-screen'
 import { useToast } from '@/hooks/use-toast'
 import type { Question, StudentClassroom } from '@/lib/types'
 import { BorradorDePractica } from '@/components/quiz-borrador'
+import { useAntesDePracticar } from '@/components/antes-de-practicar'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { TemasDeTuProfe } from '@/components/alumno/temas-de-tu-profe'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
@@ -37,6 +38,9 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
   // LS454: la traba va en una ref, en el mismo evento: `isGenerating` recién se ve al volver a dibujar.
   const arrancando = useRef(false)
   const [cuantas, setCuantas] = useState<number | undefined>(undefined)
+  const { antes, aviso } = useAntesDePracticar()
+  // EQC15.4: desde que se toca generar, la práctica a medias la ofrece `antes`: el aviso de la entrada no se repite detrás.
+  const [yaPidioOtra, setYaPidioOtra] = useState(false)
 
   const isDocente = session?.user?.role === 'DOCENTE'
 
@@ -121,7 +125,14 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
     return data.questions as Question[]
   }
 
-  const handleStartQuiz = async (selection: CurriculumSelection) => {
+  const handleStartQuiz = (selection: CurriculumSelection) => {
+    // El docente practica en vista previa: no guarda avance, así que no pisa nada.
+    if (isDocente) return void armarPractica(selection)
+    setYaPidioOtra(true)
+    antes(() => void armarPractica(selection))
+  }
+
+  const armarPractica = async (selection: CurriculumSelection) => {
     if (arrancando.current) return
     arrancando.current = true
     setCuantas(selection.questionCount)
@@ -221,7 +232,8 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
         </>
       )}
       {/* M1: la práctica a medio hacer se ofrece antes de generar otra. */}
-      <BorradorDePractica />
+      {!yaPidioOtra && <BorradorDePractica />}
+      {aviso}
     </>
   )
 }

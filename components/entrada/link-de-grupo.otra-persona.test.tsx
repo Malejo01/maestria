@@ -5,6 +5,7 @@ import { LinkDeGrupo } from './link-de-grupo'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
 import { claveDeBorrador } from '@/lib/borrador-cuestionario'
 import { claveDePendiente } from '@/lib/guardado-pendiente'
+import { leerRechazos } from '@/lib/entregas-rechazadas'
 import { GRUPO, OTRA_PERSONA } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
 import { colaDeGuardadoPara } from '@/hooks/use-pendientes-de-guardado'
@@ -265,5 +266,63 @@ describe('EQC6.6 · «No soy X» no tira lo que X no había subido', () => {
     seguir()
     await waitFor(() => expect(reemplazar).toHaveBeenCalled())
     expect(JSON.parse(localStorage.getItem(nombre)!).state.userProgress.weakPoints.map((w: { topic: string }) => w.topic)).toEqual(['otra'])
+  })
+})
+
+describe('EQC11.1 · el rechazo que ya se dijo acá no se repite en Mis tareas', () => {
+  const deUnaTarea = () =>
+    localStorage.setItem(claveDePendiente(m.viewer, 'c1'), JSON.stringify({ clientAttemptId: 'c1', cuerpo: { clientAttemptId: 'c1', duenio: m.viewer, assignmentId: 7 }, creadoEl: new Date().toISOString() }))
+  async function hastaElRechazo() {
+    deUnaTarea()
+    responde = (url) => (url === '/api/quiz/save-result' ? Promise.resolve(Response.json({ error: 'Vencida' }, { status: 403 })) : ok())
+    abrir()
+    seguir()
+    await screen.findByRole('alert')
+    expect(leerRechazos(localStorage, m.viewer)).toHaveLength(1)
+  }
+
+  it('«Volver, soy Ana»: ya lo leyó', async () => {
+    await hastaElRechazo()
+    fireEvent.click(screen.getByRole('button', { name: OTRA_PERSONA.volver('Ana') }))
+    expect(leerRechazos(localStorage, m.viewer)).toEqual([])
+  })
+
+  it('entrando con otro nombre, queda para cuando vuelva quien la hizo', async () => {
+    await hastaElRechazo()
+    seguir()
+    await waitFor(() => expect(reemplazar).toHaveBeenCalled())
+    expect(leerRechazos(localStorage, m.viewer)).toHaveLength(1)
+  })
+})
+
+describe('EQC11.1 · solo se olvida lo que el diálogo mostró', () => {
+  async function conDosRechazos() {
+    for (const id of ['c1', 'c2'])
+      localStorage.setItem(claveDePendiente(m.viewer, id), JSON.stringify({ clientAttemptId: id, cuerpo: { clientAttemptId: id, duenio: m.viewer, assignmentId: 7 }, creadoEl: new Date().toISOString() }))
+    responde = (url) => (url === '/api/quiz/save-result' ? Promise.resolve(Response.json({ error: 'Vencida' }, { status: 403 })) : ok())
+    abrir()
+    seguir()
+    await screen.findByRole('alert')
+    expect(leerRechazos(localStorage, m.viewer)).toHaveLength(2)
+  }
+  const volver = () => fireEvent.click(screen.getByRole('button', { name: OTRA_PERSONA.volver('Ana') }))
+
+  it('con dos rechazados, queda el que no se dijo', async () => {
+    await conDosRechazos()
+    volver()
+    expect(leerRechazos(localStorage, m.viewer)).toHaveLength(1)
+  })
+
+  it('si el almacén tira al mirarlo, el diálogo se cierra igual', async () => {
+    await conDosRechazos()
+    const roto = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('bloqueado')
+    })
+    const errores = vi.fn((e: ErrorEvent) => e.preventDefault())
+    window.addEventListener('error', errores)
+    volver()
+    window.removeEventListener('error', errores)
+    roto.mockRestore()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 })

@@ -76,19 +76,30 @@ export function andaFlojoEn(flojos: readonly string[] | undefined, temasDeLaTare
  * EQC9.5 · Si un tema es flojo solo sumando las materias (ninguna llega sola), viajan esos, en la materia que más de ellos
  * tenga respondidos.
  */
-export function materiaParaArmarle(materias: readonly number[], temas: readonly TemaDeAlumno[]): { materiaId: number | null; temas: string[] } {
-  if (materias.length <= 1) return { materiaId: materias[0] ?? null, temas: temasParaArmarle(temas) }
+export function materiaParaArmarle(
+  materias: readonly number[],
+  temas: readonly TemaDeAlumno[],
+  nombreDe?: (materiaId: number) => string | undefined,
+): { materiaId: number | null; temas: string[] } {
+  // EQD1.3: los cursos con el mismo nombre son una materia, y se arma en el último al que se sumó.
+  const clave = (id: number) => normalizarTema(nombreDe?.(id) ?? '') || String(id)
+  const actual = (id: number) => [...materias].reverse().find((otra) => clave(otra) === clave(id)) ?? id
+  if (new Set(materias.map(clave)).size <= 1) {
+    const materiaId = materias.length ? actual(materias[0]) : null
+    const suyos = materiaId === null ? temas : temas.flatMap((t) => (t.materia ? temasDeMateria([t], materiaId, nombreDe?.(materiaId)) : [t]))
+    return { materiaId, temas: temasParaArmarle(suyos) }
+  }
   let elegida = { materiaId: materias[0], temas: [] as string[] }
   for (const materiaId of materias) {
-    const suyos = temasParaArmarle(temasDeMateria(temas, materiaId))
+    const suyos = temasParaArmarle(temasDeMateria(temas, materiaId, nombreDe?.(materiaId)))
     if (suyos.length > elegida.temas.length) elegida = { materiaId, temas: suyos }
   }
-  if (elegida.temas.length > 0) return elegida
+  if (elegida.temas.length > 0) return { ...elegida, materiaId: actual(elegida.materiaId) }
   const juntos = temasParaArmarle(temas)
   for (const materiaId of materias) {
-    const respondidos = new Set(temasDeMateria(temas, materiaId).filter((t) => t.calificadas > 0).map((t) => t.tema))
+    const respondidos = new Set(temasDeMateria(temas, materiaId, nombreDe?.(materiaId)).filter((t) => t.calificadas > 0).map((t) => t.tema))
     const suyos = juntos.filter((t) => respondidos.has(t))
     if (suyos.length > elegida.temas.length) elegida = { materiaId, temas: suyos }
   }
-  return elegida
+  return { ...elegida, materiaId: actual(elegida.materiaId) }
 }

@@ -1323,3 +1323,39 @@ describe('ShareQuizDialog · elegir el curso que no recibe', () => {
     await waitFor(() => expect(document.activeElement).toBe(elegir))
   })
 })
+
+describe('ShareQuizDialog · EQC12.1: un «Hasta» que ya pasó', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-14T15:00:00Z') })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ assignments: [] })
+      }),
+    )
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('lo dice, apaga el botón y no manda nada', async () => {
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Poner fechas o límite de intentos' }))
+    const hasta = (await screen.findByLabelText('Hasta')) as HTMLInputElement
+    const mandar = screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement
+    await waitFor(() => expect(mandar.disabled).toBe(false))
+    fireEvent.change(hasta, { target: { value: '0202-12-20T23:59' } })
+    expect(screen.queryByText('Esa fecha ya pasó. Elegí una de ahora en adelante.')).toBeNull()
+    expect(mandar.disabled).toBe(true)
+    fireEvent.change(hasta, { target: { value: '2026-12-13T23:59' } })
+    expect(screen.getAllByText('Esa fecha ya pasó. Elegí una de ahora en adelante.').length).toBeGreaterThan(0)
+    expect(mandar.disabled).toBe(true)
+    expect(hasta.getAttribute('aria-invalid')).toBe('true')
+    fireEvent.change(hasta, { target: { value: '2026-12-15T23:59' } })
+    expect(screen.queryByText('Esa fecha ya pasó. Elegí una de ahora en adelante.')).toBeNull()
+    expect(mandar.disabled).toBe(false)
+  })
+})

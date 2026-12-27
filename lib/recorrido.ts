@@ -19,6 +19,8 @@
  * El componente que lo dibuja es components/sistema/recorrido.tsx.
  */
 
+import { almacenDeSesion } from '@/lib/almacen-local'
+
 export interface PasoDelRecorrido {
   ruta: string
   objetivo: string
@@ -74,14 +76,7 @@ const CLAVE = 'maestria-recorrido'
 
 type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
-/** sessionStorage, o null donde no hay (o está bloqueado). */
-export function almacenDeSesion(): Almacen | null {
-  try {
-    return typeof window === 'undefined' ? null : window.sessionStorage
-  } catch {
-    return null
-  }
-}
+export { almacenDeSesion }
 
 function esPaso(valor: unknown): valor is PasoDelRecorrido {
   const paso = valor as Partial<PasoDelRecorrido> | null

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, ChevronRight, Copy } from 'lucide-react'
-import { Boton } from '@/components/sistema/boton'
+import { BOTONES_QUE_PARTEN, Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useOrigen } from '@/hooks/use-origen'
 import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
@@ -89,7 +89,7 @@ export function TarjetaDeGrupo({
 
   const filaDelLink = (
     // EQB22.2 · Sin el dominio todavía, la fila ocupa su lugar pero no se ve ni se toca.
-    <div className={cn('relative z-10 flex flex-wrap items-center gap-2', !origen && 'invisible')}>
+    <div className={cn('relative z-10 flex flex-wrap items-center gap-2', BOTONES_QUE_PARTEN, !origen && 'invisible')}>
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
@@ -113,14 +113,14 @@ export function TarjetaDeGrupo({
   return (
     <li
       data-testid={`tarjeta-grupo-${grupo.id}`}
-      className="relative cursor-pointer rounded-lg border border-borde bg-superficie-tarjeta p-4 transition-colors hover:border-borde-fuerte has-[.enlace-del-grupo:focus-visible]:outline has-[.enlace-del-grupo:focus-visible]:outline-2 has-[.enlace-del-grupo:focus-visible]:outline-offset-2 has-[.enlace-del-grupo:focus-visible]:outline-accion sm:p-6"
+      className="relative min-w-0 cursor-pointer [overflow-wrap:anywhere] rounded-lg border border-borde bg-superficie-tarjeta p-4 transition-colors hover:border-borde-fuerte has-[.enlace-del-grupo:focus-visible]:outline has-[.enlace-del-grupo:focus-visible]:outline-2 has-[.enlace-del-grupo:focus-visible]:outline-offset-2 has-[.enlace-del-grupo:focus-visible]:outline-accion sm:p-6"
     >
       {particular ? (
         // El particular no «tiene un grupo»: tiene un link por materia. Sin nombre de grupo repetido
         // ni «Cerrar grupo» (eso se hace desde la página del grupo).
         <div className="flex flex-col gap-2">
           <p className="nota text-texto-suave">{T.particular.rotuloTarjeta}</p>
-          <h2 className="titulo-m text-texto">
+          <h2 className="titulo-m min-w-0 text-texto [overflow-wrap:anywhere]">
             <a
               href={ruta}
               className="enlace-del-grupo inline-flex items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:underline"
@@ -144,7 +144,7 @@ export function TarjetaDeGrupo({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="nota text-texto-suave">{materia}</p>
-          <h2 className="titulo-m text-texto">
+          <h2 className="titulo-m min-w-0 text-texto [overflow-wrap:anywhere]">
             <a
               href={ruta}
               aria-label={esCurso ? T.abrirCurso(grupo.name) : T.abrir(grupo.name)}
@@ -164,7 +164,7 @@ export function TarjetaDeGrupo({
           </h2>
           <p className="nota mt-1 text-texto-suave">{T.resumen(ofrecerElLink ? grupo.join_code : null, grupo.student_count ?? grupo.member_count, grupo.assignment_count, grupo.invited_count ?? 0)}</p>
         </div>
-        <div className="relative z-10 flex shrink-0 flex-wrap gap-2">
+        <div className={cn('relative z-10 flex max-w-full shrink-0 flex-wrap gap-2', BOTONES_QUE_PARTEN)}>
           <Boton
             variante="secundario"
             disabled={ocupado}

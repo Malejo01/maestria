@@ -5,6 +5,7 @@ import { ProgramFileImport } from './program-file-import'
 import { NO_SE_PUDO_LEER } from '@/lib/lectura-programa'
 import { LECTURA_DE_ARCHIVO as T } from '@/lib/textos'
 import { useToast } from '@/hooks/use-toast'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /**
  * I4: cuando la lectura falla, el docente ve qué pasó y qué puede hacer, con
@@ -294,7 +295,7 @@ describe('ProgramFileImport · LS82 · al desmontarse corta lo que tenía en vue
     await waitFor(() => expect(screen.getByText('Leyendo el archivo…')).toBeTruthy())
     unmount()
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 20))
+      await dejarPasar(20)
     })
     expect(errores).not.toHaveBeenCalled()
     errores.mockRestore()
@@ -342,8 +343,24 @@ describe('ProgramFileImport · LS82 · al desmontarse corta lo que tenía en vue
     unmount()
     expect(señalesDeLaGuia[0].aborted).toBe(true)
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 20))
+      await dejarPasar(20)
     })
     expect(toast).not.toHaveBeenCalled()
+  })
+})
+
+describe('EQC14.3 · el aviso de la lectura fallida queda a la vista con sus salidas', () => {
+  it('se desliza hasta el aviso, con margen para el pie', async () => {
+    const deslizar = vi.fn()
+    Element.prototype.scrollIntoView = deslizar
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(progreso([{ etapa: 'leyendo' }, { etapa: 'error', error: NO_SE_PUDO_LEER, status: 422 }])))
+    montar()
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    const aviso = (await screen.findByText(NO_SE_PUDO_LEER)).closest('[role="alert"]') as HTMLElement
+    await waitFor(() => expect(deslizar).toHaveBeenCalledWith({ block: 'nearest' }))
+    expect(deslizar.mock.contexts.at(-1)).toBe(aviso)
+    expect(aviso.className).toContain('scroll-mb-')
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
   })
 })

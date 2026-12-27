@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /**
  * Pensado para el árbol con LS481 (el anuncio de quién terminó) y LS487 (`key` de `EnVivo`): ahí es rojo sin el `key`. Sin LS481 no hay
@@ -60,7 +61,7 @@ describe('PlanillaDeTarea · LS492 · «En vivo» se remonta al cambiar de tarea
     rerender(<PlanillaDeTarea tareaId={10} {...props} />)
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('/assignments/10/'))).toBe(true))
     await waitFor(() => expect(resumen()).not.toBe(T.cargando))
-    await new Promise((r) => setTimeout(r, 50))
+    await dejarPasar(50)
     expect(anuncio()?.textContent ?? '').toBe('')
     expect(container.textContent).not.toMatch(/Ana terminó/)
   })

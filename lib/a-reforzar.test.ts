@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizarTema, separarDominados, temaDelPrograma, temasSuperados, ubicarRespuesta, type RespuestaParaRacha, type TemaAReforzar } from './a-reforzar'
+import { normalizarTema, temaDelPrograma, temasSuperados, ubicarRespuesta, type RespuestaParaRacha, type TemaAReforzar } from './a-reforzar'
 
 /** Nombres reales de temas (staging, copiados de producción y de los programas de cátedra). */
 const INTENTO_GEOMETRIA = [
@@ -114,21 +114,6 @@ describe('O2 · 3 aciertos seguidos en ese tema, después del error', () => {
   it('un error cuyo tema no está en el programa no se resuelve solo', () => {
     const suelto = { ...ERROR, tema: 'Operaciones combinadas con fracciones mixtas' }
     expect(temasSuperados([suelto], [respuesta('2026-11-21T10:00:00.000Z', 0, true), respuesta('2026-11-21T10:00:00.000Z', 1, true), respuesta('2026-11-21T10:00:00.000Z', 2, true)])).toEqual([])
-  })
-})
-
-describe('O2 · Ya lo dominás', () => {
-  it('saca de "A reforzar" lo que el servidor ya dio por superado, de la misma materia', () => {
-    const debiles = [
-      { subject: 'Matemática', topicName: 'Suma y resta de fracciones de distinto denominador' },
-      { subject: 'Matemática', topicName: 'Multiplicación y división de fracciones' },
-      { subject: 'Lengua', topicName: 'Suma y resta de fracciones de distinto denominador' },
-    ]
-    const r = separarDominados(debiles, [{ materia: 'matematica', tema: 'Suma y resta de fracciones de distinto denominador', superadoEl: null }])
-    expect(r.pendientes.map((d) => `${d.subject}: ${d.topicName}`)).toEqual([
-      'Matemática: Multiplicación y división de fracciones',
-      'Lengua: Suma y resta de fracciones de distinto denominador',
-    ])
   })
 })
 

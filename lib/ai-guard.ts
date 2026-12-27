@@ -24,6 +24,7 @@
  * catch, un relanzamiento deja la fila en `pending`. `fail` solo lanza si su
  * propia escritura lanza, y también suelta el candado.
  */
+import { respuestaSinSesion } from '@/lib/sesion-vencida'
 import { getViewer, type Viewer } from '@/lib/auth-session'
 import {
   evaluateAiRateLimit,
@@ -77,6 +78,8 @@ export interface AiGuardGranted {
 export type AiGuardResult = AiGuardGranted | { ok: false; response: Response }
 
 export interface GuardAiCallOptions {
+  /** EQD4.4 · Las que usa el alumno a mitad de un cuestionario: sin nadie, «sesión vencida». */
+  avisaSinSesion?: boolean
   bucket: AiBucket
   model?: string
   /** AH2: el uso (lib/modelos-ia.ts). Se anota el id del modelo que ese uso tenga configurado. */
@@ -163,6 +166,7 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
 
   const viewer = await getViewer()
   if (!viewer) {
+    if (options.avisaSinSesion) return { ok: false, response: respuestaSinSesion() }
     return {
       ok: false,
       response: jsonError(

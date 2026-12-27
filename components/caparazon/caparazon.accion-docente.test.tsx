@@ -15,7 +15,7 @@ vi.mock('@/components/caparazon/campanita-docente', () => ({ CampanitaDocente: (
 vi.mock('@/components/caparazon/menu-usuario', () => ({ MenuUsuario: () => null }))
 vi.mock('@/components/caparazon/sesion-al-dia', () => ({ SesionAlDia: () => null }))
 vi.mock('@/components/caparazon/aviso-de-reporte', () => ({ AvisoDeReporte: () => null }))
-vi.mock('@/components/caparazon/buscador-de-la-barra', () => ({ BuscadorEnLaBarra: () => null, LupaDelBuscador: () => null }))
+vi.mock('@/components/caparazon/buscador-perezoso', () => ({ BuscadorEnLaBarra: () => null, LupaDelBuscador: () => null }))
 
 const docente = { nombre: 'Ana', email: 'a@x.com', rol: 'DOCENTE', esInvitado: false, esAdmin: false } as QuienEntro
 

@@ -51,11 +51,6 @@ export function venceElPedido(ahora: Date): Date {
   return new Date(ahora.getTime() + 60 * 60_000)
 }
 
-/** `pedidosVigentes` incluye el que se está haciendo ahora. */
-export function pedidoPermitido(pedidosVigentes: number): boolean {
-  return pedidosVigentes <= MAX_PEDIDOS_POR_HORA
-}
-
 export type ResultadoDeVerificar = 'ok' | 'vencido' | 'incorrecto' | 'sin_intentos' | 'sin_codigo'
 
 /**

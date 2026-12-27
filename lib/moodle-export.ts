@@ -5,7 +5,7 @@ import { TIPOS_MOODLE_TEXTOS } from '@/lib/textos'
 import { cantidadDeHuecos, fraccionesVariasCorrectas } from '@/lib/tipos-moodle'
 import { slugifySubject as toSlug } from '@/lib/subject-slug'
 import { nombreDeArchivo } from '@/lib/nombre-de-archivo'
-import { esFactorizacion, factorizar } from '@/lib/factorizacion'
+import { esFactorizacion, formasDeFactorizacion } from '@/lib/factorizacion'
 
 const MAX_CATEGORY_TOPICS = 5
 
@@ -214,10 +214,7 @@ function buildQuestionBlock(question: Question, index: number): string {
       // formas más comunes del producto de primos ordenado (2^2*3*5, 2^2·3·5,
       // 2*2*3*5, 2x2x3x5); con el número a secas en Moodle se acertaría sin factorizar.
       if (esFactorizacion(question)) {
-        const factores = factorizar(Number(question.correctAnswer))
-        const potencias = (sep: string) => factores.map((p) => (p.exponente === 1 ? `${p.base}` : `${p.base}^${p.exponente}`)).join(sep)
-        const sueltos = (sep: string) => factores.flatMap((p) => Array(p.exponente).fill(String(p.base))).join(sep)
-        const formas = [...new Set([potencias('*'), potencias('·'), sueltos('*'), sueltos('x')])]
+        const formas = formasDeFactorizacion(Number(question.correctAnswer))
         return `::${questionTitle}::${questionText} {${formas.map((f) => `=${escapeGiftText(f)}`).join('')}${buildFeedback(question)}}`
       }
       const valor = Number(question.correctAnswer)

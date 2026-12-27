@@ -1,3 +1,4 @@
+import { DEJA_AFUERA_LOS_DIAGNOSTICOS, textoDeConsulta } from '@/tests/ayudas/texto-de-consulta'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const captureRouteFailure = vi.hoisted(() => vi.fn())
@@ -255,20 +256,20 @@ describe('leerEstaSemana — el diagnóstico no cuenta como práctica (AG)', () 
   it('la consulta de intentos de la semana excluye los de un cuestionario de tipo diagnóstico', async () => {
     leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
     await leerEstaSemana('docente')
-    const consultas = (sqlMock.mock.calls as unknown as [TemplateStringsArray][]).map((c) => c[0].join('?'))
+    const consultas = (sqlMock.mock.calls as unknown as [TemplateStringsArray, ...unknown[]][]).map(([partes, ...valores]) => textoDeConsulta(partes, valores))
     const deIntentos = consultas.find((q) => q.includes('FROM quiz_attempts'))
     expect(deIntentos).toBeTruthy()
-    expect(deIntentos).toMatch(/tipo[^?]*<>\s*'diagnostico'/)
+    expect(deIntentos).toMatch(DEJA_AFUERA_LOS_DIAGNOSTICOS)
   })
 
   it('no descarta los intentos sin tarea (assignment_id NULL): LEFT JOIN y COALESCE a «tarea»', async () => {
     leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
     await leerEstaSemana('docente')
-    const consultas = (sqlMock.mock.calls as unknown as [TemplateStringsArray][]).map((c) => c[0].join('?'))
+    const consultas = (sqlMock.mock.calls as unknown as [TemplateStringsArray, ...unknown[]][]).map(([partes, ...valores]) => textoDeConsulta(partes, valores))
     const deIntentos = consultas.find((q) => q.includes('FROM quiz_attempts')) ?? ''
     expect(deIntentos).toMatch(/LEFT JOIN classroom_assignments/)
     expect(deIntentos).toMatch(/LEFT JOIN teacher_quizzes/)
-    expect(deIntentos).toMatch(/COALESCE\(to_jsonb\(tq\) ->> 'tipo', 'tarea'\) <> 'diagnostico'/)
+    expect(deIntentos).toMatch(DEJA_AFUERA_LOS_DIAGNOSTICOS)
   })
 })
 
@@ -550,6 +551,13 @@ describe('leerEstaSemana (EQB27.3) · en curso, las invitaciones cuentan en su c
     const r = await conModalidad('curso')
     expect(r.resumen.filas.map((f) => f.soloParticular)).toEqual([false, false])
     expect(r.cursos?.map((c) => c.grupoId)).toEqual([7])
+  })
+
+  it('EQD5.1: con las dos modalidades, las que sumó siguen siendo particulares', async () => {
+    leerModalidad.mockResolvedValue('curso')
+    const r = await leerEstaSemana('docente', 'ambos')
+    expect(r.resumen.filas.map((f) => f.soloParticular)).toEqual([true, true])
+    expect(r.cursos).toEqual([])
   })
 
   it('particular: como antes', async () => {

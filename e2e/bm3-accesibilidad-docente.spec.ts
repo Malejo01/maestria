@@ -203,8 +203,8 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
     await enAmbosAnchos(page, '/teacher?seccion=tareas', 'Tareas · Banco', async (p) => {
       await p.getByRole('button', { name: 'Banco' }).first().click().catch(() => {})
     })
-    await enAmbosAnchos(page, '/teacher?seccion=tareas', 'Tareas · Importar preguntas (Moodle)', async (p) => {
-      await p.getByRole('button', { name: /Importar preguntas/ }).first().click().catch(() => {})
+    await enAmbosAnchos(page, '/teacher?seccion=tareas', 'Tareas · Traer preguntas de Moodle', async (p) => {
+      await p.getByRole('button', { name: /Traer preguntas/ }).first().click().catch(() => {})
     })
     await enAmbosAnchos(page, '/teacher?seccion=tareas', 'Tareas · Corregir respuestas', async (p) => {
       await p.getByRole('button', { name: /Corregir respuestas/ }).first().click().catch(() => {})

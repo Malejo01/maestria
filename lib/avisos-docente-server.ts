@@ -40,6 +40,8 @@ async function reportes(docenteId: string): Promise<FilaDeAviso[]> {
       LEFT JOIN teacher_quizzes q ON q.id = f.teacher_quiz_id
       WHERE f.created_at > NOW() - make_interval(days => ${DIAS})
         AND (c.teacher_id = ${docenteId} OR q.user_id = ${docenteId})
+        -- EQC15.2: ni resueltos ni descartados, ni los que ya revisó (con to_jsonb: sin la 030 no está la columna).
+        AND f.status NOT IN ('resuelto', 'descartado') AND (to_jsonb(f) ->> 'resuelto_el') IS NULL
       GROUP BY f.classroom_id, c.name, dia
     `) as { grupo_id: number | null; grupo: string | null; dia: string; n: number; ultimo: string | Date }[]
     return filas.map((f) => ({
