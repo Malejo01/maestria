@@ -88,3 +88,8 @@ En `loop9/pre`, `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_R
   - Un test de B que haga clic en el aviso de `results-screen.tsx` tiene que sumar `getProviders` a su mock de `next-auth/react`. Las props no cambiaron.
 - **Guardián nuevo, `tests/entrar-con-google-sin-red.test.ts`:** prohíbe importar `signIn` de `next-auth/react` solo en `components/portal/**`, `components/autodidacta/**`, `components/alumno/pases-del-instituto.tsx` y `app/(publica)/preparar/**`. No mira carpetas de B.
 - **Un test de B que tocamos:** en `components/quiz-atras.test.tsx:7` (EQC5.1) sumamos `getProviders` al mock de `next-auth/react`. Desde L19-b, el aviso de los resultados lo consulta antes de ir a Google. No cambió nada más.
+
+## 15. Lo que vio ux-ui de A en el recorrido de L18 y L19 (27/12) y es de B
+
+- **Resultados de la invitada del portal:** «Guardar con Google» aparece antes del puntaje. ux-ui propone pasarlo debajo de «Lo que se movió» (`components/results-screen.tsx`).
+- **«Volver a mi plan» en el portal:** L20-d lo saca desde `components/autodidacta/mensaje-de-progreso.tsx`, que lee `portal` de `/api/autodidacta/[id]`. `results-screen.tsx` no se tocó.
