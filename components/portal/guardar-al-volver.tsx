@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState, useSyncExternalStore } from 'react'
-import { rutaDeVuelta } from '@/components/autodidacta/guardar-progreso'
+import { rutaDeVuelta, useSoloSiSigue } from '@/components/autodidacta/guardar-progreso'
 import { Boton } from '@/components/sistema/boton'
 import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { guardarRolElegido } from '@/lib/rol-elegido'
@@ -35,10 +35,15 @@ export function GuardarAlVolver({ slug }: { slug: string }) {
   const idTitulo = useId()
   const cerradoAntes = useSyncExternalStore(sinSuscripcion, () => estaCerrado(slug), () => false)
   const [cerrado, setCerrado] = useState(false)
-  const google = useEntrarConGoogle(rutaDeVuelta(`/i/${slug}`), () => guardarRolElegido('alumno'))
+  const { exigir, cancelar } = useSoloSiSigue()
+  const google = useEntrarConGoogle(rutaDeVuelta(`/i/${slug}`), () => {
+    exigir()
+    guardarRolElegido('alumno')
+  })
   if (cerrado || cerradoAntes) return null
 
   function cerrar() {
+    cancelar()
     setCerrado(true)
     try {
       sessionStorage.setItem(clave(slug), '1')

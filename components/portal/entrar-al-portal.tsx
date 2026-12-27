@@ -1,6 +1,7 @@
 'use client'
 
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useSoloSiSigue } from '@/components/autodidacta/guardar-progreso'
 import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -24,8 +25,14 @@ function vueltaAlPaso(slug: string): string {
 }
 
 /** Vive dentro del diálogo: al cerrarlo se desmonta y el aviso sin red no queda para la materia siguiente. */
-function YaTengoCuenta({ slug, ocupado }: { slug: string; ocupado: boolean }) {
-  const { entrar, abriendo, sinRed } = useEntrarConGoogle(vueltaAlPaso(slug))
+function YaTengoCuenta({ slug, abierto, ocupado, alCambiar }: { slug: string; abierto: boolean; ocupado: boolean; alCambiar: (abriendo: boolean) => void }) {
+  // `abierto` además del desmontaje: el diálogo sigue montado mientras dura su animación de cierre.
+  const { exigir } = useSoloSiSigue(abierto)
+  const { entrar, abriendo, sinRed } = useEntrarConGoogle(vueltaAlPaso(slug), exigir)
+  useEffect(() => {
+    alCambiar(abriendo)
+    return () => alCambiar(false)
+  }, [abriendo, alCambiar])
   return (
     <>
       <button type="button" className={CLASE_ENLACE} disabled={ocupado || abriendo} onClick={entrar}>
@@ -61,10 +68,12 @@ export function EntrarAlPortal({
   const [error, setError] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [abriendo, setAbriendo] = useState(false)
+  /** L19-b · «Ya tengo cuenta» está abriendo Google: no se entra además por nombre. */
+  const [yendoAGoogle, setYendoAGoogle] = useState(false)
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
-    if (ocupado) return
+    if (ocupado || yendoAGoogle) return
     const limpio = nombre.trim()
     if (!limpio) {
       setError(PORTAL.errores.nombreVacio)
@@ -119,10 +128,10 @@ export function EntrarAlPortal({
             aria-required="true"
             error={error ?? undefined}
           />
-          <Boton type="submit" ancho disabled={ocupado} aria-busy={ocupado || undefined}>
+          <Boton type="submit" ancho disabled={ocupado || yendoAGoogle} aria-busy={ocupado || undefined}>
             {abriendo ? PORTAL.portada.abriendo : ocupado ? PORTAL.entrar.entrando : PORTAL.entrar.boton(materia)}
           </Boton>
-          <YaTengoCuenta slug={slug} ocupado={ocupado} />
+          <YaTengoCuenta slug={slug} abierto={abierto} ocupado={ocupado} alCambiar={setYendoAGoogle} />
         </form>
       </DialogContent>
     </Dialog>
