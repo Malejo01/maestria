@@ -16,3 +16,16 @@ Foco 3 del encargo del 19/12. ux-ui recorrió `loop9/pre` en :3100, a 390 y 1280
 - **C374:** en L14-d, «nota baja» usa el mismo umbral que el grupo y solo los últimos 7 días, para que «Hoy» no se llene con lo viejo. Como mucho 3 líneas.
 
 **Para B** (lo vio ux-ui y no es de A): el invitado pasa por «Primeros pasos» antes de su primera tarea; el alumno ve el nombre de categoría «Importadas»; el botón flotante de comentarios tapa contenido a 390; «Confirmar» deshabilitado sin `aria-describedby` en la corrección de TP.
+
+## Revisión (27/12)
+- **L14-a, achicado (C375, reemplaza a C372).** «Sin tema» como regla general mezclaba errores de temas distintos: después «Ya lo superó» los marcaba todos juntos y escribía en la base. También escondía temas reales que la IA había parafraseado (el puente solo acepta igualdad o contención clara) y cambiaba el informe para la familia, incluidos los links ya compartidos. Quedan:
+  - el botón habilitado cuando el Banco cubre la cantidad;
+  - el texto del repaso que nombra al alumno;
+  - el nombre sugerido;
+  - «Agregar otra pregunta» oculto si no hay tema real;
+  - la categoría por defecto de Moodle filtrada solo en el link `temas=`.
+
+  Lo que se muestra no cambia. Para Mauro: una clave de tema estable antes de mostrar «Sin tema».
+- **L14-c (C376):** el enlace va a `/teacher/correcciones` sin filtro, porque `filtroDeRevision` pide alumno y tarea juntos. Filtrar solo por alumno queda para L15.
+- **L14-d (C377):** usa el mejor intento, como la planilla, y no la última entrega. Así quien sacó 8 y en un reintento 3 no aparece como «sacó 3».
+- **L14-b:** al pasar al plan oficial, se sacan las unidades vacías que dejó «Escribirlo yo».
