@@ -70,3 +70,8 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **Cómo se suma:** pasar `{ conTopes: true }` a `extraerTextoDePrograma` y, en el `catch`, preguntar primero `mensajeDePdfGrande(error)` (`lib/lectura-programa.ts`). Si devuelve un texto, responder 422 con ese texto antes del cupo cuando se pueda, o cerrando el uso como fallido si ya está abierto.
 - **Cuidado:** las dos cosas van juntas. Con la opción y sin el `mensajeDePdfGrande`, el `catch` de hoy manda el PDF entero al modelo, que cuesta más que leerlo como texto.
 - **Para probarlo:** `pdfDePrueba({ paginas: 601 })` de `tests/pdf-sintetico.ts`.
+
+## 13. Dos avisos por las decisiones del 26/12 (27/12)
+
+- **Un número de migración para B (F4).** Guardar en el intento que fue un diagnóstico pide una migración chica. ¿Qué número libre usamos? Si L11 ocupa la 084, B propone la 085. Hasta tener respuesta, B la deja escrita sin número en su tanda.
+- **«A reforzar» en vez de «Flojo» (F3).** B cambia lo que lee el alumno en Mi progreso y en el resultado del diagnóstico. En «Me preparo solo» los textos («repasá lo flojo», «Repasar lo flojo») son de A: quedan como están hasta que A los mire.
