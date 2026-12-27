@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }) }))
 vi.mock('@/lib/auth-session', () => ({ getAdminViewer: async () => ({ email: 'admin@ejemplo.test', displayName: 'Admin' }) }))
@@ -12,6 +12,7 @@ vi.mock('@/lib/programas-compartidos-server', () => ({
 
 import { EditorDePrograma } from './editor-de-programa'
 import ProgramasAdminPage from '@/app/admin/programas/page'
+import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 
 afterEach(cleanup)
 
@@ -145,5 +146,54 @@ describe('LS220 · las flechas deshabilitadas del editor se ven en oscuro', () =
       expect(clases).toContain('disabled:opacity-100')
       expect(flecha.querySelector('svg')).toBeTruthy()
     }
+  })
+})
+
+describe('L19-d · publicar y archivar dicen el portal', () => {
+  const BORRADOR = { ...PROGRAMA, estado: 'borrador' as const, slug: null }
+  const VISIBLE = { nombre: 'Instituto Demo', visible: true }
+  const APAGADO = { nombre: 'Instituto Demo', visible: false }
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  async function publicar(portal?: { nombre: string; visible: boolean } | null) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ programa: { slug: 'abcdefg', estado: 'publicado', nombre: 'Materia ficticia', version: 'v2' } }), { status: 200, headers: { 'content-type': 'application/json' } })),
+    )
+    const { container } = render(<EditorDePrograma programa={BORRADOR} base="https://ejemplo.test" portal={portal} />)
+    fireEvent.click(screen.getByRole('button', { name: T.estado.publicar }))
+    const aviso = () => container.querySelector('[data-aviso-de-estado]')?.textContent
+    await waitFor(() => expect(aviso()).not.toBe(''))
+    return aviso()
+  }
+
+  it('con el portal visible', async () => {
+    expect(await publicar(VISIBLE)).toBe('Publicado. Ya se ve en el portal de Instituto Demo.')
+  })
+
+  it('con el portal apagado', async () => {
+    expect(await publicar(APAGADO)).toBe(T.estado.publicadoPortalApagado('Instituto Demo'))
+  })
+
+  it('sin portal, el texto de siempre', async () => {
+    expect(await publicar(null)).toBe(T.estado.publicado)
+  })
+
+  async function abrirArchivar(portal: { nombre: string; visible: boolean } | null) {
+    render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" portal={portal} />)
+    fireEvent.click(screen.getByRole('button', { name: T.estado.archivar }))
+    return screen.findByRole('alertdialog')
+  }
+
+  it.each([VISIBLE, APAGADO])('el diálogo de archivar con portal suma la línea (visible: $visible)', async (portal) => {
+    const dialogo = await abrirArchivar(portal)
+    expect(within(dialogo).getByText(T.estado.archivarDetalle)).toBeTruthy()
+    expect(within(dialogo).getByText(T.estado.archivarEnPortal('Instituto Demo'))).toBeTruthy()
+  })
+
+  it('sin portal el diálogo no la suma', async () => {
+    const dialogo = await abrirArchivar(null)
+    expect(dialogo.textContent).not.toContain('portal')
   })
 })

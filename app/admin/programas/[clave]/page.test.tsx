@@ -10,6 +10,9 @@ const m = vi.hoisted(() => ({
   costos: vi.fn(),
   gasto: vi.fn(),
   lotes: vi.fn(),
+  estado: 'publicado' as 'borrador' | 'publicado' | 'archivado',
+  portal: vi.fn(),
+  editor: vi.fn(),
 }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -20,10 +23,16 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'localhost:3000' }) }))
 vi.mock('@/lib/auth-session', () => ({ getAdminViewer: async () => ({ email: 'admin@ejemplo.test' }) }))
 vi.mock('@/lib/codigos-descuento-server', () => ({ listarCodigos: async () => [] }))
-vi.mock('@/components/admin/editor-de-programa', () => ({ EditorDePrograma: () => null }))
+vi.mock('@/components/admin/editor-de-programa', () => ({
+  EditorDePrograma: (props: unknown) => {
+    m.editor(props)
+    return null
+  },
+}))
+vi.mock('@/lib/portal-institucion-server', () => ({ portalDelPrograma: m.portal }))
 vi.mock('@/lib/programas-compartidos-server', () => ({
   obtenerPrograma: async () => ({
-    id: 7, slug: 'ficticio', estado: 'publicado', nombre: 'Materia ficticia', carrera: 'C', anio: 1, nivel: 'Superior', archivoNombre: null, version: 'v1',
+    id: 7, slug: 'ficticio', estado: m.estado, nombre: 'Materia ficticia', carrera: 'C', anio: 1, nivel: 'Superior', archivoNombre: null, version: 'v1',
     temario: [{ id: 'u-1', name: 'Límites', topics: [{ id: 'u-1-t-1', name: 'Tema A' }] }],
   }),
 }))
@@ -40,7 +49,7 @@ vi.mock('@/lib/programas-compartidos-banco-server', async (importar) => ({
 }))
 
 import ProgramaAdminPage from './page'
-import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
+import { BANCO_DEL_PROGRAMA as T, PROGRAMAS_ADMIN } from '@/lib/textos'
 import { formatearUsd } from '@/lib/gasto-ia'
 
 const pagina = async () => render(await ProgramaAdminPage({ params: Promise.resolve({ clave: 'ficticio' }) }))
@@ -55,6 +64,8 @@ beforeEach(() => {
   m.costos.mockResolvedValue({ generacion: { mediana: 0.02, p90: 0.04 }, verificador: { mediana: 0.01, p90: 0.02 }, verificacionesPorGeneracion: 1 })
   m.gasto.mockResolvedValue({ totalUsd: 1.25, guestUsd: 0 })
   m.lotes.mockResolvedValue([])
+  m.estado = 'publicado'
+  m.portal.mockResolvedValue({ instituto: null })
 })
 afterEach(() => {
   cleanup()
@@ -126,5 +137,66 @@ describe('/admin/programas/[clave]: la sección «Banco de preguntas» (COM2g)',
     m.stock.mockRejectedValue(new Error('se cayó la base'))
     await pagina()
     expect(screen.queryByRole('heading', { name: T.titulo })).toBeNull()
+  })
+})
+
+describe('/admin/programas/[clave]: en qué portal está (L19-d)', () => {
+  const P = PROGRAMAS_ADMIN.portal
+  const enDemo = (portalActivo: boolean) => m.portal.mockResolvedValue({ instituto: { id: 3, nombre: 'Instituto Demo', portalActivo } })
+  const linea = () => document.querySelector('[data-portal-del-programa]')
+  const enlace = () => linea()?.querySelector('a')
+  const portalDelEditor = () => (m.editor.mock.calls.at(-1)?.[0] as { portal?: unknown }).portal
+
+  beforeEach(() => vi.stubEnv('MAESTRIA_PORTAL_INSTITUCION', '1'))
+
+  it('sin instituto lo dice y lleva a asignarlo', async () => {
+    await pagina()
+    expect(linea()?.textContent).toContain(P.sinInstituto)
+    expect(enlace()?.textContent).toBe(P.asignar)
+    expect(enlace()?.getAttribute('href')).toBe('/admin/instituciones')
+    expect(portalDelEditor()).toBeNull()
+    expect(m.portal).toHaveBeenCalledWith(7)
+  })
+
+  it('publicado y con el portal prendido: se ve', async () => {
+    enDemo(true)
+    await pagina()
+    expect(linea()?.textContent).toContain(P.seVe('Instituto Demo'))
+    expect(enlace()?.textContent).toBe(P.ver('Instituto Demo'))
+    expect(enlace()?.getAttribute('href')).toBe('/admin/instituciones/3')
+    expect(portalDelEditor()).toEqual({ nombre: 'Instituto Demo', visible: true })
+  })
+
+  it.each(['borrador', 'archivado'] as const)('%s con el portal prendido: todavía no se ve', async (estado) => {
+    m.estado = estado
+    enDemo(true)
+    await pagina()
+    expect(linea()?.textContent).toContain(P.sinPublicar('Instituto Demo'))
+  })
+
+  it('con el portal del instituto apagado: no se ve', async () => {
+    enDemo(false)
+    await pagina()
+    expect(linea()?.textContent).toContain(P.apagado('Instituto Demo'))
+    expect(portalDelEditor()).toEqual({ nombre: 'Instituto Demo', visible: false })
+  })
+
+  it('con la variable global apagada tampoco se ve', async () => {
+    vi.stubEnv('MAESTRIA_PORTAL_INSTITUCION', '')
+    enDemo(true)
+    await pagina()
+    expect(linea()?.textContent).toContain(P.apagado('Instituto Demo'))
+    expect(portalDelEditor()).toEqual({ nombre: 'Instituto Demo', visible: false })
+  })
+
+  it.each([
+    ['sin la 074', () => m.portal.mockResolvedValue(null)],
+    ['si la lectura falla', () => m.portal.mockRejectedValue(new Error('se cayó la base'))],
+  ])('%s la página se dibuja sin la línea', async (_caso, preparar) => {
+    preparar()
+    await pagina()
+    expect(screen.getByRole('heading', { level: 1, name: 'Materia ficticia' })).toBeTruthy()
+    expect(linea()).toBeNull()
+    expect(portalDelEditor()).toBeNull()
   })
 })

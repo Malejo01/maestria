@@ -418,6 +418,31 @@ export async function institutoDeLosProgramas(): Promise<Record<number, { instit
   return Object.fromEntries(filas.map((f) => [Number(f.id), { institucionId: Number(f.institucion_id), nombre: String(f.nombre) }]))
 }
 
+/**
+ * L19-d · En qué instituto está un programa, para su página del admin. null sin la 074 (o si el programa no existe);
+ * `{ instituto: null }` si no está asignado a ninguno: así la página no confunde «sin instituto» con «no se pudo saber».
+ */
+export async function portalDelPrograma(
+  programaId: number,
+): Promise<{ instituto: { id: number; nombre: string; portalActivo: boolean } | null } | null> {
+  if (!Number.isSafeInteger(programaId) || programaId <= 0 || programaId > 2_147_483_647) return null
+  if (!(await tieneLa074())) return null
+  try {
+    const [f] = (await sql`
+      SELECT i.id AS institucion_id, i.nombre, i.portal_activo
+      FROM programas_compartidos p LEFT JOIN instituciones i ON i.id = p.institucion_id
+      WHERE p.id = ${programaId}
+      LIMIT 1
+    `) as { institucion_id: number | null; nombre: string | null; portal_activo: boolean | null }[]
+    if (!f) return null
+    if (f.institucion_id === null) return { instituto: null }
+    return { instituto: { id: Number(f.institucion_id), nombre: String(f.nombre), portalActivo: f.portal_activo === true } }
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return null
+    throw error
+  }
+}
+
 // ── Vista docente de ejemplo (BV6) ───────────────────────────────────────────
 
 /** Una materia (programa asignado) para la vista de ejemplo: solo nombres, nunca alumnos. */

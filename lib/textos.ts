@@ -4735,6 +4735,8 @@ export const PROGRAMAS_ADMIN = {
     unidades: (n: number) => (n === 1 ? '1 unidad' : `${n} unidades`),
     sinCarrera: 'Sin carrera',
     anio: (n: number) => `${n}.º año`,
+    /** Borrador (L19) · C403: el instituto del programa, en su fila. */
+    portal: (instituto: string) => `Portal: ${instituto}`,
     /** BW1b · La marca de un borrador que pidió un alumno desde el portal. */
     pedido: (fecha: string, anio: number | null) => ['Pedido por un alumno', fecha, anio ? `${anio}.º año` : null].filter(Boolean).join(' · '),
   },
@@ -4776,6 +4778,15 @@ export const PROGRAMAS_ADMIN = {
     temaSumado: 'Tema sumado.',
     recargar: 'Recargar',
   },
+  /** Borrador (L19) · C403: la línea bajo el título del programa (en qué portal está y si ahí se ve). */
+  portal: {
+    sinInstituto: 'No está en ningún portal.',
+    seVe: (instituto: string) => `Se ve en el portal de ${instituto}.`,
+    sinPublicar: (instituto: string) => `Es de ${instituto}: se va a ver en su portal cuando esté publicado.`,
+    apagado: (instituto: string) => `Es de ${instituto}, pero no se ve en el portal porque está apagado.`,
+    ver: (instituto: string) => `Ver ${instituto}`,
+    asignar: 'Asignarlo a un instituto',
+  },
   estado: {
     titulo: 'Estado',
     publicar: 'Publicar',
@@ -4792,6 +4803,10 @@ export const PROGRAMAS_ADMIN = {
     archivarConfirmar: 'Archivar',
     publicado: 'Publicado. Ya podés pasar el link.',
     archivado: 'Archivado. El link muestra «Este link ya no está activo».',
+    /** Borrador (L19) · C403: las variantes para un programa asignado a un instituto. */
+    publicadoEnPortal: (instituto: string) => `Publicado. Ya se ve en el portal de ${instituto}.`,
+    publicadoPortalApagado: (instituto: string) => `Publicado. Ya podés pasar el link. En el portal de ${instituto} todavía no se ve: está apagado.`,
+    archivarEnPortal: (instituto: string) => `Mientras esté archivado, no se va a ver en el portal de ${instituto}.`,
   },
   compartir: {
     titulo: 'Link para compartir',

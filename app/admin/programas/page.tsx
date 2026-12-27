@@ -8,6 +8,7 @@ import { SubirProgramas } from '@/components/admin/subir-programas'
 import { fechaCorta } from '@/lib/pedido-de-materia'
 import type { EstadoDePrograma } from '@/lib/programas-compartidos'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
+import { institutoDeLosProgramas } from '@/lib/portal-institucion-server'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
@@ -36,6 +37,10 @@ export default async function ProgramasAdminPage() {
   } catch {
     error = T.noSePudo
   }
+  // L19-d · Una sola lectura para toda la lista; si falla (o falta la 074), las filas van sin la línea del portal.
+  const institutos: Awaited<ReturnType<typeof institutoDeLosProgramas>> = Array.isArray(programas)
+    ? await institutoDeLosProgramas().catch(() => ({}))
+    : {}
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
@@ -78,6 +83,11 @@ export default async function ProgramasAdminPage() {
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
+                        {institutos[p.id] && (
+                          <span className="nota block text-texto-suave" data-portal-del-programa>
+                            {T.lista.portal(institutos[p.id].nombre)}
+                          </span>
+                        )}
                         {p.pedido && (
                           <span className="nota block font-semibold text-texto" data-pedido-de-alumno>
                             {T.lista.pedido(fechaCorta(p.pedido.fecha), p.pedido.anio)}
