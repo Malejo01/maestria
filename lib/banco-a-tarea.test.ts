@@ -90,3 +90,12 @@ describe('CO3 · alumno en la URL de Armar', () => {
     expect(url).toContain('alumno=a+b%2Fc')
   })
 })
+
+describe('L17-c · el enlace del repaso no lleva la categoría por defecto de lo importado', () => {
+  it('saca «Importadas» de los temas del repaso; el Banco queda igual', () => {
+    const temas = (url: string) => new URL(url, 'http://x').searchParams.getAll('temas')
+    expect(temas(urlDeArmarConClaves(1, ['9:0'], ['Importadas', 'Fracciones'], 'repaso'))).toEqual(['Fracciones'])
+    expect(temas(urlDeArmarConClaves(1, ['9:0'], [' Importadas '], 'repaso'))).toEqual([])
+    expect(temas(urlDeArmarConClaves(1, ['9:0'], ['Importadas']))).toEqual(['Importadas'])
+  })
+})
