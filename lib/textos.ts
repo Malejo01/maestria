@@ -1445,6 +1445,7 @@ export const FECHA_DE_LA_TAREA = {
   seReabre: 'Está cerrada: con una fecha nueva se vuelve a abrir para el grupo.',
   seReabreParticular: 'Está cerrada: con una fecha nueva se vuelve a abrir para tus alumnos.',
   guardar: 'Guardar la fecha',
+  cancelar: 'Cancelar',
   guardando: 'Guardando…',
   noSePudo: 'No pudimos cambiar la fecha. Probá de nuevo.',
   cambiada: (tarea: string, hasta: string) => `Listo: «${tarea}» ahora es hasta el ${hasta}.`,

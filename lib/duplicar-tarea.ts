@@ -45,3 +45,21 @@ export function preguntasDeLaCopia(preguntas: unknown): Record<string, unknown>[
     .filter((p): p is Record<string, unknown> => typeof p === 'object' && p !== null)
     .map((p, i) => ({ ...p, id: `q${i + 1}` }))
 }
+
+type EnLaLista = { id: number; title: string; mandadas?: unknown }
+
+/**
+ * EQC12.2 · «Mis tareas» después de guardar, sin recargar. La respuesta del servidor no dice a quién se mandó: con cambios en el
+ * lugar se conserva; con una copia, lo mandado pasa a la copia (como las asignaciones) y el original queda sin mandar.
+ */
+export function listaDespuesDeGuardar<Q extends EnLaLista>(
+  tareas: Q[],
+  idEditada: number,
+  guardada: Q,
+  { copiado, original }: { copiado: boolean; original?: { id: number; title: string } },
+): Q[] {
+  const mandadas = guardada.mandadas ?? tareas.find((q) => q.id === idEditada)?.mandadas
+  const conMandadas = { ...guardada, mandadas }
+  if (!copiado) return tareas.map((q) => (q.id === guardada.id ? conMandadas : q))
+  return [conMandadas, ...tareas.map((q) => (q.id === idEditada ? { ...q, title: original?.title ?? q.title, mandadas: undefined } : q))]
+}

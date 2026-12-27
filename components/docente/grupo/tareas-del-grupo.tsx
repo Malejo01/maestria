@@ -560,7 +560,7 @@ export function TareasDelGrupo({
           tarea={porFechar}
           cerrada={estaCerrada(porFechar, ahora)}
           seReabre={particular ? FECHA_DE_LA_TAREA.seReabreParticular : v(FECHA_DE_LA_TAREA.seReabre)}
-          cancelar={T.cerrarDialogo.cancelar}
+          cancelar={FECHA_DE_LA_TAREA.cancelar}
           alCerrar={() => setPorFechar(null)}
           legible={mensajeLegible}
           devolverElFoco={() => document.querySelector<HTMLElement>(`[data-fecha-de="${botonDeFecha.current}"]`)?.focus()}

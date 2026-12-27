@@ -48,6 +48,7 @@ import { useAppStore } from '@/lib/store'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
 import { tituloEnLista } from '@/lib/titulo-de-borrador'
 import { hrefDeQuienHizo } from '@/lib/quien-hizo'
+import { listaDespuesDeGuardar } from '@/lib/duplicar-tarea'
 import type { TeacherQuiz } from '@/lib/types'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
@@ -58,11 +59,6 @@ import { errorParaMostrar } from '@/lib/sesion-vencida'
  * Presentación movida tal cual desde app/(app)/teacher/page.tsx. El envío de
  * tareas se rehace en el bloque 5 del rediseño.
  */
-/** EQC12.2 · Al guardar como copia, el original cambia de nombre en el servidor: la lista lo muestra sin recargar. */
-function conElNombreNuevo<Q extends { id: number; title: string }>(tareas: Q[], original?: { id: number; title: string }): Q[] {
-  return original ? tareas.map((q) => (q.id === original.id ? { ...q, title: original.title } : q)) : tareas
-}
-
 export function MisTareas({ panel }: { panel: PanelDocente }) {
   const {
     handleDeleteQuiz,
@@ -337,14 +333,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                 quiz={revisandoQuiz}
                 onClose={() => setRevisandoQuiz(null)}
                 onSaved={(guardado, info) => {
-                  // Si el servidor devolvió una COPIA, el id cambió: la lista se
-                  // recarga entera en vez de reemplazar en el lugar, porque
-                  // ahora hay un cuestionario más y las asignaciones se movieron.
-                  setTeacherQuizzes(
-                    info.copiado
-                      ? [guardado, ...conElNombreNuevo(teacherQuizzes, info.original)]
-                      : teacherQuizzes.map((q) => (q.id === guardado.id ? guardado : q)),
-                  )
+                  // Si el servidor devolvió una COPIA, el id cambió: hay un cuestionario más y las asignaciones se movieron.
+                  setTeacherQuizzes(listaDespuesDeGuardar(teacherQuizzes, revisandoQuiz.id, guardado, info))
                   setRevisandoQuiz(guardado)
                 }}
                 // AB7: «Aprobar y mandar» abre el diálogo de mandar de siempre.
@@ -530,11 +520,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
             }
             // Con copia, el id cambió: la copia entra a la lista y el original
             // (que sostiene los intentos viejos) se queda.
-            setTeacherQuizzes(
-              resultado.copiado
-                ? [resultado.quiz, ...conElNombreNuevo(teacherQuizzes, resultado.original)]
-                : teacherQuizzes.map((q) => (q.id === resultado.quiz.id ? resultado.quiz : q)),
-            )
+            setTeacherQuizzes(listaDespuesDeGuardar(teacherQuizzes, tarea.id, resultado.quiz, resultado))
             toast({
               title: CORREGIR_TIPOS.aplicado(cambios),
               description: resultado.copiado ? CORREGIR_TIPOS.aplicadoCopia : undefined,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { preguntasDeLaCopia, tituloDeCopia, tituloDelOriginal } from './duplicar-tarea'
+import { preguntasDeLaCopia, tituloDeCopia, listaDespuesDeGuardar, tituloDelOriginal } from './duplicar-tarea'
 
 describe('duplicar una tarea (W2)', () => {
   it('el título de la copia no se repite', () => {
@@ -46,5 +46,24 @@ describe('EQC12.2 · tituloDelOriginal', () => {
     const titulo = tituloDelOriginal(largo, largo)!
     expect(titulo.length).toBeLessThanOrEqual(120)
     expect(titulo.endsWith(' (versión anterior)')).toBe(true)
+  })
+})
+
+describe('EQC12.2 · la lista después de guardar', () => {
+  const mandadas = [{ classroomId: 7 }]
+  const lista = [{ id: 1, title: 'Fracciones', mandadas }, { id: 2, title: 'Otra' }]
+
+  it('con copia, lo mandado pasa a la copia y el original queda con su nombre nuevo y sin mandar', () => {
+    const quedo = listaDespuesDeGuardar(lista, 1, { id: 9, title: 'Fracciones' }, { copiado: true, original: { id: 1, title: 'Fracciones (versión anterior)' } })
+    expect(quedo).toEqual([{ id: 9, title: 'Fracciones', mandadas }, { id: 1, title: 'Fracciones (versión anterior)', mandadas: undefined }, { id: 2, title: 'Otra' }])
+  })
+
+  it('con copia y otro nombre, el original conserva el suyo pero tampoco sigue mandado', () => {
+    const quedo = listaDespuesDeGuardar(lista, 1, { id: 9, title: 'Fracciones 2' }, { copiado: true })
+    expect(quedo[1]).toEqual({ id: 1, title: 'Fracciones', mandadas: undefined })
+  })
+
+  it('sin copia, no pierde a quién se mandó', () => {
+    expect(listaDespuesDeGuardar(lista, 1, { id: 1, title: 'Fracciones y decimales' }, { copiado: false })[0]).toEqual({ id: 1, title: 'Fracciones y decimales', mandadas })
   })
 })
