@@ -88,3 +88,42 @@ describe('EQD3.2 · fórmula más ancha que la pantalla', () => {
     expect(formula(container).hasAttribute('tabindex')).toBe(false)
   })
 })
+
+describe('EQD3.2 (revisión) · el difuminado y la barra no estorban', () => {
+  const ancha = async (nodo?: React.ReactElement) => {
+    ancho = 700
+    return dibujar(nodo)
+  }
+
+  it('con el foco del teclado no hay máscara: recortaba el contorno', async () => {
+    const { container } = await ancha()
+    expect(formula(container).className).toContain('focus-visible:[mask-image:none]')
+    expect(formula(container).className).toContain('focus-visible:[-webkit-mask-image:none]')
+  })
+
+  it('con colores forzados, sin máscara', async () => {
+    const { container } = await ancha()
+    expect(formula(container).className).toContain('forced-colors:[mask-image:none]')
+    expect(formula(container).className).toContain('forced-colors:[-webkit-mask-image:none]')
+  })
+
+  it('con puntero fino muestra la barra de desplazamiento cuando no entra', async () => {
+    const { container } = await ancha()
+    expect(formula(container).className).toContain('pointer-fine:[scrollbar-width:thin]')
+    expect(formula(container).className).toContain('pointer-fine:[&::-webkit-scrollbar]:block')
+  })
+
+  it('si entra, no hay barra', async () => {
+    const { container } = await dibujar()
+    expect(formula(container).className).not.toContain('pointer-fine')
+  })
+
+  it('en algo que el lector no ve (la opción repetida al unir) no toma foco', async () => {
+    const { container } = await ancha(
+      <p aria-hidden="true">
+        <LaTeXRenderer content="$x^7 + 1$" />
+      </p>,
+    )
+    expect(formula(container).hasAttribute('tabindex')).toBe(false)
+  })
+})

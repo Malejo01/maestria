@@ -45,8 +45,8 @@ function cargarKatex(): Promise<Katex> {
 
 /** Los anchos vienen redondeados: hasta esta diferencia, la fórmula entra. */
 const TOLERANCIA = 2
-/** Adentro de un control no se mete otro: ahí la fórmula se desliza con el dedo, sin foco propio. */
-const CONTROLES = 'button, a, label, [role=button], [role=radio], [role=checkbox], [role=option]'
+/** Adentro de un control no se mete otro: ahí la fórmula se desliza con el dedo, sin foco propio. Ni en lo que el lector no ve. */
+const CONTROLES = 'button, a, label, [role=button], [role=radio], [role=checkbox], [role=option], [aria-hidden=true]'
 
 /**
  * EQD3.2 · Una fórmula. Si entra, es el `<span>` de siempre. Si no entra, se difumina el borde que falta ver, se dice
@@ -89,7 +89,9 @@ function Formula({ html, className }: { html: string; className: string }) {
         ref={ref}
         className={cn(
           className,
-          estado === 'falta-ver' && '[-webkit-mask-image:var(--difuminado-derecha)] [mask-image:var(--difuminado-derecha)] print:[-webkit-mask-image:none] print:[mask-image:none]',
+          estado === 'falta-ver' && '[-webkit-mask-image:var(--difuminado-derecha)] [mask-image:var(--difuminado-derecha)] print:[-webkit-mask-image:none] print:[mask-image:none] forced-colors:[-webkit-mask-image:none] forced-colors:[mask-image:none] focus-visible:[-webkit-mask-image:none] focus-visible:[mask-image:none]',
+          // Con mouse común no hay otra forma de deslizarla: la barra se ve mientras no entre.
+          desborda && 'pointer-fine:[scrollbar-width:thin] pointer-fine:[-ms-overflow-style:auto] pointer-fine:[&::-webkit-scrollbar]:block',
           conFoco && 'focus-visible:outline-2 focus-visible:outline-foco',
         )}
         tabIndex={conFoco ? 0 : undefined}
