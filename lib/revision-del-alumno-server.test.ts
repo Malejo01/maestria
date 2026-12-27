@@ -44,6 +44,24 @@ describe('CO3 · preguntasErradasDelAlumno', () => {
   })
 })
 
+describe('C391 · el tope es de preguntas, no de respuestas', () => {
+  it('una fila por pregunta (la del intento más nuevo) con su cuenta, y el LIMIT después', async () => {
+    await preguntasErradasDelAlumno('doc-1', { alumnoId: 'u', asignacionId: 5 })
+    const { texto, valores } = m.consultas[0]
+    expect(texto).toContain('COUNT(*) OVER (PARTITION BY a.question_index, a.question_text)')
+    expect(texto).toContain('ROW_NUMBER() OVER (PARTITION BY a.question_index, a.question_text ORDER BY a.quiz_attempt_id DESC, a.id ASC)')
+    expect(texto.indexOf('orden = 1')).toBeGreaterThan(-1)
+    expect(texto.indexOf('LIMIT')).toBeGreaterThan(texto.indexOf('orden = 1'))
+    expect(texto).toContain('c.teacher_id =')
+    expect(valores).toEqual(['doc-1', 5, 'u', 60])
+  })
+  it('pasa `veces` a la fila', async () => {
+    m.filas = [{ id: 1, question_index: 0, question_text: 'q', question_type: 'multiple_choice', options: ['a', 'b'], selected_answer: 0, correct_answer: 1, veces: 60 }]
+    const [p] = await preguntasErradasDelAlumno('doc-1', { alumnoId: 'u', asignacionId: 5 })
+    expect(p.veces).toBe(60)
+  })
+})
+
 describe('EQB36.1 · «lo que erró» no lee lo pendiente ni lo de desarrollo', () => {
   it('pide solo lo calificado como mal, sin cortas ni largas', async () => {
     await preguntasErradasDelAlumno('doc-1', { alumnoId: 'u', asignacionId: 5 })

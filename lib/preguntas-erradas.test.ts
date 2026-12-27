@@ -145,3 +145,11 @@ describe('L17-c · una tarjeta por pregunta', () => {
     expect(temasDeLasErradas([{ ...p(1, 'q', 'x', 'y', '9:0'), tema: 'Importadas' }, p(2, 'r', 'x', 'y', '9:1')])).toEqual(['T'])
   })
 })
+
+describe('C391 · `veces` llega contado de la consulta', () => {
+  it('una fila con veces 60 queda en 60, y dos de la misma pregunta suman', () => {
+    const fila = (id: number, veces: number) => ({ id, question_index: 0, question_text: 'q', question_type: 'multiple_choice', options: ['a', 'b'], selected_answer: 0, correct_answer: 1, veces })
+    expect(agruparErradas(armarPreguntasErradas([fila(1, 60)])).map((p) => p.veces)).toEqual([60])
+    expect(agruparErradas(armarPreguntasErradas([fila(1, 3), fila(2, 2)])).map((p) => p.veces)).toEqual([5])
+  })
+})

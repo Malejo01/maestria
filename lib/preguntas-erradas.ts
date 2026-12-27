@@ -20,6 +20,8 @@ export interface PreguntaErrada {
   sinDato?: true
   /** CO3 · `quizId:índice` si la consigna sigue siendo la del cuestionario de la docente (la misma comprobación de CM3). */
   clave?: string
+  /** C391 · Cuántas respuestas erradas resume esta fila (la consulta trae una por pregunta). Sin él, una. */
+  veces?: number
 }
 
 /** CH8b · Ancla estable de la sección «Lo que erró» (el enlace del filtro baja acá). */
@@ -57,11 +59,11 @@ export function agruparErradas(filas: readonly PreguntaErrada[]): PreguntaAgrupa
     const clave = claveDeGrupo(fila)
     const previa = grupos.get(clave)
     if (!previa) {
-      grupos.set(clave, { ...fila, veces: 1 })
+      grupos.set(clave, { ...fila, veces: fila.veces ?? 1 })
       continue
     }
     const [ultima, otra] = fila.id > previa.id ? [fila, previa] : [previa, fila]
-    grupos.set(clave, { ...ultima, correcta: ultima.correcta || otra.correcta, veces: previa.veces + 1 })
+    grupos.set(clave, { ...ultima, correcta: ultima.correcta || otra.correcta, veces: previa.veces + (fila.veces ?? 1) })
   }
   return [...grupos.values()]
 }
@@ -95,6 +97,7 @@ export function armarPreguntasErradas(filas: readonly Fila[], cuestionario?: Cue
     const indice = typeof f.question_index === 'number' ? f.question_index : Number(f.question_index)
     const clave = claveDeRepaso(cuestionario, indice, consigna)
     const esDeIndice = tipo === 'multiple_choice' || tipo === 'missing_word'
+    const veces = Number(f.veces) > 1 ? { veces: Number(f.veces) } : {}
     // CH3 · Un tipo que guarda lo marcado en el payload y llega sin él: no sabemos qué marcó (ni, sin él, cuál era la correcta).
     const sinPayload = !payload || Object.keys(payload).length === 0
     if (!esDeIndice && sinPayload) {
@@ -106,6 +109,7 @@ export function armarPreguntasErradas(filas: readonly Fila[], cuestionario?: Cue
         tema: typeof f.topic_name === 'string' && f.topic_name ? f.topic_name : null,
         sinDato: true,
         ...(clave ? { clave } : {}),
+        ...veces,
       })
       continue
     }
@@ -116,6 +120,7 @@ export function armarPreguntasErradas(filas: readonly Fila[], cuestionario?: Cue
       correcta: formatAttemptAnswerText(respuesta, 'correct'),
       tema: typeof f.topic_name === 'string' && f.topic_name ? f.topic_name : null,
       ...(clave ? { clave } : {}),
+      ...veces,
     })
   }
   return salida
