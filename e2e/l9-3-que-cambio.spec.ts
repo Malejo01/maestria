@@ -25,6 +25,8 @@ const SUFIJO = Date.now().toString(36)
 const INVITADA = `stg-l9-inv-${SUFIJO}`
 const CUENTA_ID = `stg-l9-cuenta-${SUFIJO}`
 const MATERIA = 'Probabilidad y Estadística'
+// L25: en el instituto de prueba, «Probabilidad» tiene 4 temas; esta tiene 10.
+const MATERIA_DE_MUCHOS_TEMAS = 'Didáctica de la Matemática'
 const TEMAS_DE_LA_UNIDAD = ['Medidas de tendencia central', 'Medidas de dispersión']
 const PREFIJO_DE_COOKIE = 'maestria_foto_'
 /** El bloque vacío es `<div … data-que-cambio=""></div>`: con esto solo coincide si el servidor lo dibujó con su título. */
@@ -81,16 +83,16 @@ async function pestana(browser: import('@playwright/test').Browser) {
 const cookiesDeFoto = async (ctx: BrowserContext) => (await ctx.cookies()).filter((c) => c.name.startsWith(PREFIJO_DE_COOKIE)).map((c) => c.name)
 
 /** Entra a la materia por la portada: la invitada pone su nombre; la cuenta entra directo. Devuelve la materia. */
-async function abrirLaMateria(page: Page, nombreDeInvitada?: string): Promise<number> {
+async function abrirLaMateria(page: Page, nombreDeInvitada?: string, materia: string = MATERIA): Promise<number> {
   const respuesta = await page.goto(`/i/${SLUG}`)
   expect(respuesta?.status(), 'falta MAESTRIA_PORTAL_INSTITUCION=1 o el seed del instituto').toBe(200)
   await esperarHidratacion(page)
-  await llegarA(page, MATERIA)
-  await contenido(page).getByRole('button', { name: new RegExp(`^${MATERIA}`) }).click()
+  await llegarA(page, materia)
+  await contenido(page).getByRole('button', { name: new RegExp(`^${materia}`) }).click()
   if (nombreDeInvitada) {
     const dialogo = page.getByRole('dialog')
     await dialogo.getByLabel(PORTAL.entrar.campo, { exact: true }).fill(nombreDeInvitada)
-    await dialogo.getByRole('button', { name: PORTAL.entrar.boton(MATERIA), exact: true }).click()
+    await dialogo.getByRole('button', { name: PORTAL.entrar.boton(materia), exact: true }).click()
   }
   await page.waitForURL(/\/autodidacta\/\d+$/, { timeout: 60_000 })
   const id = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
@@ -161,6 +163,50 @@ test('P3-18: después de una práctica del banco, «Qué cambió» viene en el H
   await esperarHidratacion(page)
   await expect(contenido(page).locator('[data-que-cambio] > p').first(), 'y no se va al hidratar').toHaveText(new RegExp(`^(${P.queCambioTitulo}$|${PARA_REFORZAR})`))
   await expect.poll(() => cookiesDeFoto(ctx), { message: 'la pantalla consume la cookie' }).toEqual([])
+})
+
+// L25 · C436: la primera devolución del portal cuando ningún tema tiene nivel todavía (una pregunta bien por tema).
+test('L25 · portal: la primera devolución dice «Quedó anotado…» y deja un solo párrafo de advertencia', async ({ browser }) => {
+  test.setTimeout(180_000)
+  const { page } = await pestana(browser)
+  const materiaId = await abrirLaMateria(page, INVITADA, MATERIA_DE_MUCHOS_TEMAS)
+  const invitadaId = personas.at(-1)!
+  const [m] = (await sql`SELECT units FROM teacher_programs WHERE id = ${materiaId}`) as { units: { topics?: { name: string }[] }[] }[]
+  const temas = [...new Set(m.units.flatMap((u) => (u.topics ?? []).map((t) => t.name)))]
+  expect(temas.length, 'hacen falta más de 5 temas: 5 practicados (una pregunta cada uno, sin nivel) y alguno sin practicar').toBeGreaterThan(5)
+  await page.route('**/api/generate-quiz', (ruta) =>
+    ruta.fulfill({
+      json: { questions: preguntasSimuladas(5).map((q, i) => ({ ...q, topic: temas[i], topicName: temas[i], options: ['Correcta', 'Otra uno', 'Otra dos', 'Otra tres'] })) },
+    }),
+  )
+
+  const form = contenido(page).locator('[data-practicar-a-medida]')
+  await form.getByRole('button', { name: '5 preguntas', exact: true }).click()
+  await form.getByRole('button', { name: 'Generar 5 preguntas', exact: true }).click()
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole('radio', { name: /Correcta/ }).click({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Verificar', exact: true }).click()
+    await expect(page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ })).toBeVisible()
+    await responderUna(page)
+  }
+  await expect
+    .poll(async () => ((await sql`SELECT COUNT(*)::int AS n FROM autodidacta_resultados WHERE user_id = ${invitadaId} AND program_id = ${materiaId}`) as { n: number }[])[0].n, {
+      message: 'la práctica no quedó guardada',
+      timeout: 30_000,
+    })
+    .toBeGreaterThan(0)
+
+  await page.goto(`/autodidacta/${materiaId}`)
+  await esperarHidratacion(page)
+  const cambio = contenido(page).locator('[data-que-cambio]')
+  await expect(cambio).toContainText(P.sinNivelTodavia)
+  await expect(contenido(page).getByText(P.sinCambios)).toHaveCount(0)
+  // Un solo párrafo de advertencia: el de «Practicaste N de M» con el enlace al diagnóstico.
+  await expect(contenido(page).locator('[data-sin-evaluar]')).toHaveCount(1)
+  await expect(contenido(page).locator('[data-sin-evaluar]')).toContainText(`Practicaste 5 de ${temas.length} temas`)
+  await expect(contenido(page).locator('[data-sin-bien-aun]')).toHaveCount(0)
+  await expect(contenido(page).getByText('Según lo que practicaste')).toHaveCount(0)
+  await page.screenshot({ path: test.info().outputPath('l25-primera-devolucion-390.png'), fullPage: true })
 })
 
 test('P3-18: «¿No sos vos? Empezar de nuevo» no deja ninguna cookie de la foto', async ({ browser }) => {
