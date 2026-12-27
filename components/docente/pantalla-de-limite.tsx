@@ -24,7 +24,7 @@ export function textosDelLimite(bloqueo: CuerpoDeBloqueo): { titulo: string; det
     }
   }
   if (plan.motivo === 'solo_particular') {
-    return { titulo: T.tituloSoloParticular, detalle: T.detalleSoloParticular(MENSAJE_SOLO_PARTICULAR) }
+    return { titulo: T.tituloSoloParticular, detalle: `${MENSAJE_SOLO_PARTICULAR} ${T.comoSeguirEnElAula}` }
   }
   const titulo = T.titulo(plan.alumnos, plan.cupo ?? 0)
   if (!siguiente) return { titulo, detalle: T.sinNivel }
