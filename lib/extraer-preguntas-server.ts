@@ -1,6 +1,7 @@
 import { generateObject, type LanguageModel } from 'ai'
 import { esImagen, comoLeerPrograma, elModeloLoLee, mensajeDePdfGrande, TIEMPO_MAXIMO_DEL_MODELO_MS } from '@/lib/lectura-programa'
-import { extraerTextoDePrograma, parteDelArchivo } from '@/lib/lectura-programa-server'
+import { extraerTextoDePrograma, parserPara, parteDelArchivo } from '@/lib/lectura-programa-server'
+import { captureFileParsingFailure } from '@/lib/observability'
 import { esquemaDeExtraccion, promptDeExtraccion, SISTEMA_DE_EXTRACCION, type SalidaDeExtraccion } from '@/lib/extraer-preguntas'
 import { conUsoAunqueFalle, type AiSdkUsage } from '@/lib/ai-usage'
 import { EXAMEN_VIEJO } from '@/lib/textos'
@@ -58,7 +59,10 @@ export async function textoDelExamen(buffer: Buffer, mimeType: string): Promise<
     return { ok: true, ...(await extraerTextoDePrograma(buffer, mimeType, { conTopes: true })) }
   } catch (error) {
     const mensaje = mensajeDePdfGrande(error, EXAMEN_VIEJO.seguirConMenos)
-    if (mensaje) return { ok: false, motivo: 'pdf_grande', mensaje }
+    if (mensaje) {
+      captureFileParsingFailure(error, { parser: parserPara(mimeType), mimeType, sizeBytes: buffer.length })
+      return { ok: false, motivo: 'pdf_grande', mensaje }
+    }
     // Un PDF con parser roto todavía puede ir al modelo; un Word roto, no.
     return elModeloLoLee(mimeType) ? { ok: true, texto: '', paginas: 0 } : { ok: false, motivo: 'ilegible' }
   }

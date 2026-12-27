@@ -45,9 +45,9 @@ export async function POST(req: Request) {
   `) as { id: number; units: unknown }[]
   if (!materia) return NextResponse.json({ error: T.errores.materia }, { status: 404 })
 
-  // L26-b: el texto se lee antes del cupo. Un PDF que pasa los topes no abre el uso de IA.
+  // L26-b: el texto se lee antes del cupo (BI7a). Lo que no se puede leer, o pasa los topes, no abre el uso de IA.
   const leido = await textoDelExamen(bytes, mimeType)
-  if (!leido.ok && leido.motivo === 'pdf_grande') return NextResponse.json({ error: leido.mensaje }, { status: 422 })
+  if (!leido.ok) return NextResponse.json({ error: leido.motivo === 'pdf_grande' ? leido.mensaje : T.errores.ilegible }, { status: 422 })
 
   const guard = await guardAiCall({ bucket: 'extraccion_examen', uso: 'extraer_preguntas', actor: 'docente' })
   if (!guard.ok) return guard.response

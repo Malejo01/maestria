@@ -12,7 +12,7 @@ import {
   normalizarMimeDePrograma,
   quitarMarcasDePagina,
 } from '@/lib/lectura-programa'
-import { extraerTextoDePrograma } from '@/lib/lectura-programa-server'
+import { extraerTextoDePrograma, parserPara } from '@/lib/lectura-programa-server'
 import {
   armarRespuestaDelPrograma,
   leerProgramaConModelo,
@@ -22,6 +22,7 @@ import {
   type RespuestaDelPrograma,
 } from '@/lib/leer-programa-ia'
 import { modeloPara } from '@/lib/modelos-ia'
+import { captureFileParsingFailure } from '@/lib/observability'
 import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
 
 /**
@@ -92,7 +93,10 @@ export async function leerArchivoDePrograma(archivo: ArchivoALeer, deps: Depende
   } catch (error) {
     // L26-a (C439): un PDF pasado de los topes no va entero al modelo. Acá el guard todavía no se abrió.
     const porGrande = mensajeDePdfGrande(error, LECTURA_DE_PROGRAMA.seguirConMenos)
-    if (porGrande) return { ok: false, status: 422, error: porGrande, pdfGrande: true }
+    if (porGrande) {
+      captureFileParsingFailure(error, { parser: parserPara(mime), mimeType: mime, sizeBytes: archivo.buffer.length })
+      return { ok: false, status: 422, error: porGrande, pdfGrande: true }
+    }
     fallo = true
   }
 
