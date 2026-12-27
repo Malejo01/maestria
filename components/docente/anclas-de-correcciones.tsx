@@ -9,6 +9,8 @@ export function AnclasDeCorrecciones({ largas, cortas }: { largas: number; corta
     { id: 'cortas', texto: T.cortas(cortas) },
   ]
   function ir(evento: React.MouseEvent, id: string) {
+    // Con Ctrl, Cmd, Shift o el botón del medio, el enlace hace lo de siempre (otra pestaña o ventana).
+    if (evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey) return
     // Sin la navegación del navegador: al ir al ancla se llevaría el foco del título.
     evento.preventDefault()
     document.getElementById(`${id}-titulo`)?.focus({ preventScroll: true })
