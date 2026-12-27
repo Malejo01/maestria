@@ -3,6 +3,7 @@
 import { useReducedMotion } from 'framer-motion'
 import { Suspense, useEffect, useEffectEvent, useRef, useState, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
+import { SinSesion } from './sin-sesion'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
@@ -515,19 +516,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
     )
   }
 
-  if (!isSignedIn) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24">
-        <div className="flex max-w-md flex-col items-center gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-8 text-center">
-          <h1 className="titulo-l text-texto">{MI_PROGRESO.sinSesion.titulo}</h1>
-          <p className="cuerpo-s text-texto-suave">{MI_PROGRESO.sinSesion.detalle}</p>
-          <Boton asChild ancho>
-            <Link href="/sign-in">{MI_PROGRESO.sinSesion.boton}</Link>
-          </Boton>
-        </div>
-      </div>
-    )
-  }
+  if (!isSignedIn) return <SinSesion />
 
   return (
     <div className="flex flex-col gap-6">
