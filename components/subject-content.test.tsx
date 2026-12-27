@@ -28,7 +28,7 @@ vi.mock('@/lib/store', () => ({
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => vivo }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 vi.mock('./quiz-mode-dialog-perezoso', () => ({
-  QuizModeDialog: ({ open, onSelectMode, repasoLlegaron, questionCountValue, minQuestionCount, isQuestionCountValid, onQuestionCountValueChange, onOpenChange, fuente }: { onOpenChange: (v: boolean) => void; fuente?: { bloque: import('react').ReactNode; sinEnfoque?: boolean; textoDelBoton?: string; motivo?: string; tituloDelEnfoque?: string }; open: boolean; repasoLlegaron?: number; onSelectMode: (m: 'teorico' | 'practico' | 'mixto') => void; questionCountValue?: string; minQuestionCount?: number; isQuestionCountValid?: boolean; onQuestionCountValueChange?: (v: string) => void }) =>
+  QuizModeDialog: ({ open, onSelectMode, repasoLlegaron, questionCountValue, minQuestionCount, isQuestionCountValid, onQuestionCountValueChange, onOpenChange, fuente }: { onOpenChange: (v: boolean) => void; fuente?: { bloque: import('react').ReactNode; sinEnfoque?: boolean; textoDelBoton?: string; motivo?: string; motivoYaAnunciado?: boolean; tituloDelEnfoque?: string }; open: boolean; repasoLlegaron?: number; onSelectMode: (m: 'teorico' | 'practico' | 'mixto') => void; questionCountValue?: string; minQuestionCount?: number; isQuestionCountValid?: boolean; onQuestionCountValueChange?: (v: string) => void }) =>
     open ? (
       <div>
         <output data-repaso-llegaron={repasoLlegaron ?? ''} data-cantidad data-minimo={minQuestionCount} data-valida={String(isQuestionCountValid)}>{questionCountValue}</output>
@@ -39,7 +39,7 @@ vi.mock('./quiz-mode-dialog-perezoso', () => ({
         <button onClick={() => onQuestionCountValueChange?.('6')}>cantidad 6</button>
         <button onClick={() => onOpenChange(false)}>cerrar</button>
         {fuente && (
-          <div data-fuente data-sin-enfoque={String(Boolean(fuente.sinEnfoque))} data-boton={fuente.textoDelBoton ?? ''} data-motivo={fuente.motivo ?? ''} data-titulo={fuente.tituloDelEnfoque ?? ''}>
+          <div data-fuente data-sin-enfoque={String(Boolean(fuente.sinEnfoque))} data-boton={fuente.textoDelBoton ?? ''} data-motivo={fuente.motivo ?? ''} data-anunciado={String(Boolean(fuente.motivoYaAnunciado))} data-titulo={fuente.tituloDelEnfoque ?? ''}>
             {fuente.bloque}
           </div>
         )}
@@ -57,6 +57,7 @@ vi.mock('@/components/docente/banco-de-preguntas', () => ({
     <>
       <button data-sumar-del-banco>{elegidas.size === 0 ? 'Sumar del banco' : `Del banco: ${elegidas.size}`}</button>
       <button onClick={() => onCambiar(new Map([...elegidas].slice(1)))}>destildar una</button>
+      <button onClick={() => onCambiar(new Map([['huecos', { clave: 'huecos', pregunta: { type: 'cloze', question: 'Completá.', text: 'El [[1]] ' + 'x'.repeat(6000) } }]]))}>tildar con huecos</button>
       <button onClick={() => onCambiar(new Map([...elegidas, ['a-mano', { clave: 'a-mano', pregunta: { type: 'multiple_choice', question: 'x', options: ['a', 'b'], correctAnswer: 0 } }]]))}>tildar a mano</button>
     </>
   ),
@@ -776,17 +777,64 @@ describe('SubjectContent · L11-2, el banco del programa al armar', () => {
     expect(screen.getByRole('radio', { name: /^Mezcla/ }).getAttribute('aria-checked')).toBe('true')
   })
 
-  it('si la lectura falla: «Mezcla» genera todo y «Solo» queda deshabilitada', async () => {
+  it('sin banco conocido, un error no muestra nada y «Mezcla» genera todo como siempre', async () => {
     conBanco('falla')
     render(<SubjectContent subject={subject} />)
     abrir()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)) })
+    expect(fuente()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await revisionAbierta()
+    expect(fuenteDeLaRevision().cuerpo).toMatchObject({ questionCount: 10 })
+  })
+
+  it('las elegidas a mano van a la ruta del banco con todo su contenido, hasta 5000 letras', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    fireEvent.click(screen.getByRole('button', { name: 'tildar con huecos' }))
+    abrir()
     await esperarLaCuenta()
-    expect(fuente()!.textContent).toContain('No pudimos leer el banco del programa. Con Mezcla, la IA arma todas.')
+    const { previas } = JSON.parse(String((fetchMock.mock.calls.at(-1)![1] as RequestInit).body)) as { previas: { question: string }[] }
+    expect(previas[0].question.startsWith('Completá. — El [[1]] ')).toBe(true)
+    expect(previas[0].question).toHaveLength(5000)
+  })
+
+  it('al abrir ya está el bloque (se leyó antes) y el motivo lo anuncia el bloque', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)) })
+    abrir()
+    expect(fuente()!.dataset.motivo).toBe('Buscando en el banco del programa…')
+    expect(fuente()!.dataset.anunciado).toBe('true')
+    await waitFor(() => expect(fuente()!.dataset.motivo).toBe(''))
+  })
+
+  it('al reabrir, hasta la respuesta nueva no se puede revisar con las de antes', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    fireEvent.click(screen.getByRole('button', { name: 'cerrar' }))
+    abrir()
+    expect(fuente()!.dataset.motivo).toBe('Buscando en el banco del programa…')
+    await waitFor(() => expect(fuente()!.dataset.motivo).toBe(''))
+  })
+
+  it('si la lectura falla después de haber leído el banco: «Mezcla» genera todo y «Solo» queda deshabilitada', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    conBanco('falla')
+    fireEvent.click(screen.getByRole('button', { name: 'cantidad 6' }))
+    await waitFor(() => expect(fuente()!.textContent).toContain('No pudimos leer el banco del programa. Con Mezcla, la IA arma todas.'))
     expect((screen.getByRole('radio', { name: /^Solo/ }) as HTMLButtonElement).disabled).toBe(true)
     expect(fuente()!.dataset).toMatchObject({ sinEnfoque: 'false', motivo: '', boton: '', titulo: '' })
     fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
     await revisionAbierta()
-    expect(fuenteDeLaRevision().cuerpo).toMatchObject({ questionCount: 10 })
+    expect(fuenteDeLaRevision().cuerpo).toMatchObject({ questionCount: 6 })
     expect(fuenteDeLaRevision().delBanco).toEqual([])
   })
 

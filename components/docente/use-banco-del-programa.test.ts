@@ -35,9 +35,9 @@ function montar(inicial: { p: PedidoDelBancoEnArmar | null; abierto: boolean }) 
 }
 
 describe('L11-2 · useBancoDelPrograma', () => {
-  it('cerrado no pide nada; al abrir espera 300 ms y hace un POST con el pedido', async () => {
+  it('sin pedido no pide nada; con pedido espera 300 ms y hace un POST', async () => {
     fetchMock.mockResolvedValue(banco('Una'))
-    const { result, rerender } = montar({ p: pedido(), abierto: false })
+    const { result, rerender } = montar({ p: null, abierto: false })
     await pasar(1000)
     expect(fetchMock).not.toHaveBeenCalled()
     rerender({ p: pedido(), abierto: true })
@@ -96,11 +96,71 @@ describe('L11-2 · useBancoDelPrograma', () => {
     ['503', () => Promise.resolve(respuesta({ error: 'x' }, 503))],
     ['red caída', () => Promise.reject(new TypeError('Failed to fetch'))],
     ['respuesta rara', () => Promise.resolve(respuesta({}))],
-  ])('si la lectura falla (%s), «falla»', async (_nombre, contestar) => {
+  ])('si la lectura falla (%s) y nunca hubo banco, no hay nada; si ya había, «falla»', async (_nombre, contestar) => {
     fetchMock.mockImplementation(contestar)
-    const { result } = montar({ p: pedido(), abierto: true })
+    const { result, rerender } = montar({ p: pedido(), abierto: true })
+    await pasar()
+    expect(result.current.estado).toBe('nada')
+    fetchMock.mockResolvedValueOnce(banco('Una'))
+    rerender({ p: pedido({ cantidad: 11 }), abierto: true })
+    await pasar()
+    expect(result.current.estado).toBe('listo')
+    rerender({ p: pedido({ cantidad: 12 }), abierto: true })
     await pasar()
     expect(result.current.estado).toBe('falla')
+    // Y sigue siendo una falla de una materia con banco en la lectura siguiente.
+    rerender({ p: pedido({ cantidad: 13 }), abierto: true })
+    expect(result.current.estado).toBe('cargando')
+    await pasar()
+    expect(result.current.estado).toBe('falla')
+  })
+
+  it('el banco de una materia no vale para el error de otra', async () => {
+    fetchMock.mockResolvedValueOnce(banco('Una'))
+    const { result, rerender } = montar({ p: pedido(), abierto: true })
+    await pasar()
+    fetchMock.mockResolvedValue(respuesta({ error: 'x' }, 503))
+    rerender({ p: pedido({ materiaId: 9 }), abierto: true })
+    await pasar()
+    expect(result.current.estado).toBe('nada')
+  })
+
+  it('al reabrir con el mismo pedido no vale lo leído antes: «cargando» hasta la respuesta nueva', async () => {
+    fetchMock.mockResolvedValueOnce(banco('Ya usada'))
+    const { result, rerender } = montar({ p: pedido(), abierto: true })
+    await pasar()
+    rerender({ p: pedido(), abierto: false })
+    await pasar()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    fetchMock.mockResolvedValueOnce(banco('Nueva', 'Otra'))
+    rerender({ p: pedido(), abierto: true })
+    expect(result.current.estado).toBe('cargando')
+    await pasar(ESPERA_DEL_BANCO_MS - 1)
+    expect(result.current.estado).toBe('cargando')
+    await pasar(1)
+    expect(result.current).toMatchObject({ estado: 'listo', cuantas: 2 })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('lee antes de abrir, así al abrir ya se sabe que hay banco', async () => {
+    fetchMock.mockResolvedValue(banco('Una'))
+    const { result, rerender } = montar({ p: pedido(), abierto: false })
+    await pasar()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    rerender({ p: pedido(), abierto: true })
+    expect(result.current.estado).toBe('cargando')
+  })
+
+  it('si la materia no tiene banco, con el diálogo cerrado no insiste; al abrir vuelve a preguntar', async () => {
+    fetchMock.mockResolvedValue(respuesta({ disponible: false }))
+    const { rerender } = montar({ p: pedido(), abierto: false })
+    await pasar()
+    rerender({ p: pedido({ cantidad: 11 }), abierto: false })
+    await pasar()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    rerender({ p: pedido({ cantidad: 11 }), abierto: true })
+    await pasar()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('sin pedido (cantidad a medio escribir) conserva lo último; de otra materia no muestra nada', async () => {

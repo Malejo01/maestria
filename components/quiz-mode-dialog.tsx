@@ -84,6 +84,8 @@ interface QuizModeDialogProps {
     textoDelBoton?: string
     /** Por qué no se puede generar todavía. */
     motivo?: string
+    /** El bloque ya lo dice en su región viva: el diálogo lo muestra y no lo vuelve a anunciar. */
+    motivoYaAnunciado?: boolean
     tituloDelEnfoque?: string
   }
 }
@@ -463,7 +465,7 @@ function QuizModeDialogConEstado({
           className="shrink-0 space-y-2 border-t border-borde bg-superficie-tarjeta px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         >
           {/* LS124b: región viva siempre montada y PRIMER hijo (fuera del flujo: el space-y no cambia); el motivo entra en ella. */}
-          <Anuncio texto={motivo} />
+          <Anuncio texto={fuente?.motivoYaAnunciado && motivo === fuente.motivo ? null : motivo} />
           <Button
             type="button"
             onClick={generar}
