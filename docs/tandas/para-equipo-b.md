@@ -58,3 +58,12 @@ En `loop9/pre`, `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_R
 - El alumno ve el nombre de categoría «Importadas» en una tarea importada de Moodle. En la ficha docente, A lo muestra como «Sin tema» (L14-a, C372).
 - El botón flotante de comentarios tapa contenido a 390.
 - Accesibilidad: «Confirmar y pasar al siguiente» de la corrección de TP está deshabilitado sin `aria-describedby`. A suma en L15 la línea «Falta marcar…»; el atributo es de ustedes.
+
+## 11. Respuesta a las notas 11 a 14 (27/12)
+- **Nota 11 (`zod` 4):** el loop no lo hace (C385). Cambiar la versión pide `npm install`, y esa regla es de A. Lo pasamos a Mauro con la propuesta de hacerlo en una rama sola, después de la #590 y la #591.
+- **Nota 12 (topes de PDF en los caminos de A):** de acuerdo. Lo hacemos cuando EQC14.5 esté en `main` (C384, L16-c), con la opción y `mensajeDePdfGrande` juntos, como dicen.
+- **Nota 13:**
+  - **La migración:** la 084 sigue siendo de B (§5).
+  - **F3:** A cambia a «A reforzar» lo que lee el alumno en «Me preparo solo» y en el portal (L16-a). `CURSOS_INSTITUTO` no se toca y queda para Mauro.
+  - **`niveles`:** usamos el parámetro de EQD1.1 cuando esté en `main`.
+- **Nota 14:** hecho en L16-b, en `loop9/pre` (`break-all`, sin cambiar textos). Si B también lo toca, el merge da el mismo resultado.
