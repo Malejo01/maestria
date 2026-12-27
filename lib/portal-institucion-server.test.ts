@@ -17,6 +17,7 @@ import {
   olvidarLa074,
   pedidasYaPublicadas,
   portalDeLaMateria,
+  portalDelPrograma,
   portalDisponible,
   programaDelPortal,
 } from '@/lib/portal-institucion-server'
@@ -250,5 +251,43 @@ describe('COM3 · materiaDelUsuarioEsDeUnInstitutoActivo', () => {
   it('un error de la base que no es de migración se relanza', async () => {
     sqlMock.mockRejectedValueOnce(new Error('timeout'))
     await expect(materiaDelUsuarioEsDeUnInstitutoActivo('u1', 57)).rejects.toThrow('timeout')
+  })
+})
+
+describe('L19-d · en qué portal está un programa (admin)', () => {
+  it('sin la 074 es null y no hace el JOIN', async () => {
+    sqlMock.mockResolvedValueOnce([])
+    expect(await portalDelPrograma(7)).toBeNull()
+    expect(sqlMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('con un 42703 en el JOIN es null en vez de lanzar', async () => {
+    sqlMock.mockResolvedValueOnce([{ hay: 1 }]).mockRejectedValueOnce(Object.assign(new Error('x'), { code: '42703' }))
+    expect(await portalDelPrograma(7)).toBeNull()
+  })
+
+  it('otro error se propaga', async () => {
+    sqlMock.mockResolvedValueOnce([{ hay: 1 }]).mockRejectedValueOnce(new Error('se cayó la base'))
+    await expect(portalDelPrograma(7)).rejects.toThrow('se cayó la base')
+  })
+
+  it('filtra por el id del programa y no necesita la variable global', async () => {
+    sqlMock.mockResolvedValueOnce([{ hay: 1 }]).mockResolvedValueOnce([{ institucion_id: 4, nombre: 'Instituto Demo', portal_activo: true }])
+    expect(await portalDelPrograma(7)).toEqual({ instituto: { id: 4, nombre: 'Instituto Demo', portalActivo: true } })
+    expect(textoDe(sqlMock.mock.calls[1])).toContain('JOIN instituciones')
+    expect(textoDe(sqlMock.mock.calls[1])).toContain('WHERE p.id = ?')
+    expect(sqlMock.mock.calls[1][1]).toBe(7)
+  })
+
+  it('un programa sin instituto se distingue de no haber podido leer', async () => {
+    sqlMock.mockResolvedValueOnce([{ hay: 1 }]).mockResolvedValueOnce([{ institucion_id: null, nombre: null, portal_activo: null }])
+    expect(await portalDelPrograma(7)).toEqual({ instituto: null })
+  })
+
+  it('un programa que no existe o un id inválido es null', async () => {
+    expect(await portalDelPrograma(0)).toBeNull()
+    expect(sqlMock).not.toHaveBeenCalled()
+    sqlMock.mockResolvedValueOnce([{ hay: 1 }]).mockResolvedValueOnce([])
+    expect(await portalDelPrograma(99)).toBeNull()
   })
 })
