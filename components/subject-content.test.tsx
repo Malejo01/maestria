@@ -6,14 +6,15 @@ import type { Subject } from '@/lib/types'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const { tienda, revision, vivo } = vi.hoisted(() => ({
+  // L14-a: null = el tema de siempre ya elegido.
   vivo: { generar: vi.fn(async () => {}), agregar: vi.fn(), cancelar: vi.fn(), reemplazar: vi.fn(), quitar: vi.fn(), completarFaltantes: vi.fn(), estado: 'inactivo', total: 0, preguntas: [], avisos: [], error: null, bloqueo: null },
-  tienda: { query: '', rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', para: null as null | { userId: string; nombre: string; materiaId: number }, startQuiz: vi.fn(), setActiveView: vi.fn() },
+  tienda: { temas: null as null | { id: string; name: string }[], query: '', rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', para: null as null | { userId: string; nombre: string; materiaId: number }, startQuiz: vi.fn(), setActiveView: vi.fn() },
   revision: vi.fn(),
 }))
 
 vi.mock('@/lib/store', () => ({
   useAppStore: () => ({
-    selectedTopics: [{ id: 't1', name: 'Tema 1' }],
+    selectedTopics: tienda.temas ?? [{ id: 't1', name: 'Tema 1' }],
     toggleTopic: vi.fn(),
     setActiveView: tienda.setActiveView,
     startQuiz: tienda.startQuiz,
@@ -448,8 +449,8 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0&preguntas=g:5'
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }) })
     render(<SubjectContent subject={subject} />)
-    const aviso = await screen.findByText(/^Cargamos las 2 preguntas que Bruno erró\./)
-    expect(aviso.textContent).toBe('Cargamos las 2 preguntas que Bruno erró. Se pueden mandar así.\nSi querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.')
+    const aviso = await screen.findByText(/^Cargamos las 2 preguntas que erró Bruno\./)
+    expect(aviso.textContent).toBe('Cargamos las 2 preguntas que erró Bruno. Se pueden mandar así.\nSi querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.')
     expect(aviso.textContent).not.toMatch(/grupo/)
   })
   it('CO6b · del repaso de un alumno con una sola: singular', async () => {
@@ -457,7 +458,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0'
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una')] }) })
     render(<SubjectContent subject={subject} />)
-    expect(await screen.findByText(/^Cargamos la pregunta que Bruno erró\. Se puede mandar así\./)).toBeTruthy()
+    expect(await screen.findByText(/^Cargamos la pregunta que erró Bruno\. Se puede mandar así\./)).toBeTruthy()
   })
   it('CM6a · del repaso con 5 o más: no dice que falte nada, dice que se puede sumar más', async () => {
     const claves = ['1:0', '1:1', '1:2', '1:3', '1:4']
@@ -887,5 +888,57 @@ describe('SubjectContent · L11-2, el banco del programa al armar', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 400)) })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(fuente()).toBeNull()
+  })
+})
+
+describe('L14-a · el repaso sin tema elegido', () => {
+  const pregunta = (clave: string, tema: string) => ({ clave, tema, pregunta: { type: 'multiple_choice', question: clave, options: ['a', 'b'], correctAnswer: 0 } })
+  const abrir = async (extra = '') => {
+    tienda.rol = 'DOCENTE'
+    tienda.temas = []
+    tienda.query = `armar=1&banco=1&origen=repaso&preguntas=1:0&preguntas=g:5${extra}`
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [pregunta('1:0', 'Importadas'), pregunta('g:5', 'Importadas')] }) })
+    const r = render(<SubjectContent subject={subject} />)
+    await screen.findByText('Del banco: 2')
+    return r
+  }
+  const generar = () => screen.getByRole('button', { name: /Generar la tarea/ }) as HTMLButtonElement
+  afterEach(() => {
+    cleanup()
+    tienda.temas = null
+    tienda.para = null
+    revision.mockClear()
+  })
+
+  it('lo cargado cubre la cantidad: se manda sin tema, sin IA y la tarea lleva «Sin tema»', async () => {
+    await abrir()
+    expect(generar().disabled).toBe(false)
+    expect(generar().textContent).toContain('2 preguntas cargadas del Banco')
+    fireEvent.click(generar())
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+    const { fuente, cuerpoParaAgregar } = revision.mock.calls[0][0] as { fuente: { cuerpo: unknown; topics: unknown }; cuerpoParaAgregar: unknown }
+    expect(fuente.cuerpo).toBeNull()
+    expect(cuerpoParaAgregar).toBeNull()
+    expect(fuente.topics).toEqual([{ id: 'sin-tema', name: 'Sin tema' }])
+  })
+
+  it('si la cantidad pedida no está cubierta, pide tema; al cerrar el diálogo vuelve a lo cargado', async () => {
+    await abrir()
+    fireEvent.click(generar())
+    fireEvent.click(screen.getByRole('button', { name: 'cantidad 6' }))
+    expect(generar().disabled).toBe(true)
+    expect(generar().textContent).toContain('Elegí al menos 1 tema')
+    fireEvent.click(screen.getByRole('button', { name: 'cerrar' }))
+    expect(generar().disabled).toBe(false)
+  })
+
+  it('el alumno validado después de que llegan las preguntas igual queda nombrado', async () => {
+    const r = await abrir('&alumno=u1')
+    expect(document.querySelector('[data-aviso-del-banco]')?.textContent).not.toMatch(/grupo|erró/)
+    tienda.para = { userId: 'u1', nombre: 'Ana', materiaId: 5 }
+    r.rerender(<SubjectContent subject={subject} />)
+    expect(document.querySelector('[data-aviso-del-banco]')?.textContent).toContain('Cargamos las 2 preguntas que erró Ana. Se pueden mandar así.')
   })
 })

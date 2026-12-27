@@ -7,7 +7,7 @@ import { Boton } from '@/components/sistema/boton'
 import { SelectorDeArchivo } from '@/components/sistema/selector-de-archivo'
 import { pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
-import { importarDeMoodle, type ResultadoDeImportar } from '@/lib/importar-moodle'
+import { CATEGORIA_POR_DEFECTO, importarDeMoodle, type ResultadoDeImportar } from '@/lib/importar-moodle'
 import { MAXIMO_POR_PEDIDO, paraElBanco, type ItemDeVistaPrevia, type PreguntaParaElBanco } from '@/lib/importar-al-banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { IMPORTAR_MOODLE as T } from '@/lib/textos'
@@ -125,7 +125,7 @@ export function ImportarDeMoodle() {
     const materia = materias.find((m) => String(m.id) === materiaId)
     setEstado('guardando')
     setError(null)
-    const tema = resultado.categoria ?? 'Importadas'
+    const tema = resultado.categoria ?? CATEGORIA_POR_DEFECTO
     const res = await pedirJson('/api/teacher/quizzes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

@@ -101,3 +101,10 @@ describe('CE2 · «Empieza flojo» no cambia lo que no le toca', () => {
     expect(resumir(new Map([['a', conFlojo]]), 0).temaMasFlojo).toMatchObject({ tema: 'Fracciones', alumnos: 1 })
   })
 })
+
+describe('L14-a · lo importado de Moodle', () => {
+  it('la categoría por defecto no viaja en temas=', () => {
+    const href = hrefDeArmarParaAlumno({ materiaId: 7, alumnoId: 'u1', temas: ['Importadas', 'Ecuaciones'] })
+    expect(href).toBe('/teacher?seccion=tareas&armar=1&materia=7&alumno=u1&temas=Ecuaciones')
+  })
+})
