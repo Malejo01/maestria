@@ -4,8 +4,8 @@ import * as React from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 /** EQC1.6 · Si no baja el código de la capa del cuestionario, se dice y se puede reintentar o salir (antes quedaba «Abriendo…»). */
-// `demora`: lo que tarda en bajar el código. `real`: la capa de verdad en lugar del doble.
-const chunk = vi.hoisted(() => ({ falla: true, demora: 0, real: false }))
+// `demora`: mientras no se cumpla, el código «está bajando». `real`: la capa de verdad en lugar del doble.
+const chunk = vi.hoisted(() => ({ falla: true, demora: null as Promise<void> | null, real: false }))
 const sentry = vi.hoisted(() => ({ captureException: vi.fn() }))
 vi.mock('@sentry/nextjs', () => sentry)
 vi.mock('./quiz-overlay', async (original) => {
@@ -22,7 +22,7 @@ vi.mock('next/dynamic', () => ({
   default: (cargar: () => Promise<React.ComponentType>, opciones: { loading?: () => React.ReactNode }) => {
     if (!opciones.loading) return () => null
     const Perezoso = React.lazy(() =>
-      (chunk.demora ? new Promise((r) => setTimeout(r, chunk.demora)) : Promise.resolve()).then(cargar).then((c) => ({ default: c as React.ComponentType<object> })),
+      (chunk.demora ?? Promise.resolve()).then(cargar).then((c) => ({ default: c as React.ComponentType<object> })),
     )
     return function Dinamico(props: object) {
       return (
@@ -41,11 +41,12 @@ vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: 
 import { AppGuards } from './app-guards'
 import { useAppStore } from '@/lib/store'
 import { CAPA_QUE_NO_ABRIO as T } from '@/lib/textos'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 afterEach(() => {
   cleanup()
   chunk.falla = true
-  chunk.demora = 0
+  chunk.demora = null
   chunk.real = false
   act(() => useAppStore.setState({ activeView: 'dashboard' }))
 })
@@ -128,7 +129,7 @@ describe('EQC1.6 · la capa del cuestionario no baja', () => {
 
 describe('EQC5.1 · «atrás» con «No pudimos abrirlo»', () => {
   it('hace lo mismo que «Salir» y no deja un «atrás» de más', async () => {
-    const pausa = () => act(async () => void (await new Promise((r) => setTimeout(r, 80))))
+    const pausa = () => act(async () => void (await dejarPasar(80)))
     await pausa() // que las capas de los casos anteriores terminen de sacar su entrada
     window.history.pushState({ n: 'antes' }, '', '/antes')
     window.history.pushState({ n: 'abajo', __NA: true }, '', '/abajo')
@@ -149,9 +150,7 @@ describe('EQC5.1 · «atrás» con «No pudimos abrirlo»', () => {
 })
 
 describe('EQC1.6 · el código tarda en bajar', () => {
-  const esperar = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))))
-
-  it('«Abriendo…» toma el foco y deja inerte el fondo, y al cerrar la capa el foco vuelve a quien abrió', async () => {
+  it('«Abriendo…» toma el foco y deja inerte el fondo, y al cerrar la capa el foco vuelve a quien abrió', { timeout: 30_000 }, async () => {
     render(
       <AppGuards>
         <main id="contenido" tabIndex={-1}>
@@ -162,20 +161,22 @@ describe('EQC1.6 · el código tarda en bajar', () => {
     const abrio = screen.getByRole('button', { name: 'Empezar tarea' })
     act(() => abrio.focus())
     await act(async () => useAppStore.setState({ activeView: 'loading' }))
-    await esperar(20)
+    const reintentar = await screen.findByRole('button', { name: T.reintentar })
     chunk.falla = false
     chunk.real = true
-    chunk.demora = 100
-    await act(async () => void fireEvent.click(screen.getByRole('button', { name: T.reintentar })))
-    await esperar(20)
-    expect(document.activeElement).toBe(screen.getByRole('status'))
+    let llegar!: () => void
+    chunk.demora = new Promise<void>((r) => (llegar = r))
+    await act(async () => void fireEvent.click(reintentar))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('status')))
     expect(abrio.closest('[inert]')).not.toBeNull()
-    await esperar(200)
-    expect(document.querySelector('[data-capa-del-cuestionario]')!.contains(document.activeElement)).toBe(true)
+    await act(async () => llegar())
+    // La capa de verdad se importa recién acá: con la máquina cargada puede tardar.
+    await waitFor(() => expect(document.querySelector('[data-capa-del-cuestionario]')?.contains(document.activeElement)).toBe(true), { timeout: 15_000 })
     await act(async () => useAppStore.setState({ activeView: 'dashboard' }))
-    await esperar(20)
-    expect(abrio.closest('[inert]')).toBeNull()
-    expect(document.activeElement).toBe(abrio)
+    await waitFor(() => {
+      expect(abrio.closest('[inert]')).toBeNull()
+      expect(document.activeElement).toBe(abrio)
+    })
   })
 })
 

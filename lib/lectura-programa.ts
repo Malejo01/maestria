@@ -16,6 +16,8 @@
  * Puro: no lee el archivo ni llama al modelo.
  */
 
+import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+
 export const MIME_PDF = 'application/pdf'
 export const MIME_IMAGENES = ['image/jpeg', 'image/png', 'image/webp'] as const
 
@@ -223,6 +225,31 @@ export function esTiempoAgotado(error: unknown): boolean {
 /** Lo que ve el docente cuando el archivo no se pudo leer (I4 lo acompaña con los otros caminos). */
 export const NO_SE_PUDO_LEER =
   'No pudimos leer este archivo. Podés probar con el Word o el PDF original, o armar el temario de otra forma.'
+
+/** EQC14.5 · Páginas que se leen como mucho: el doble de un diseño curricular largo (300). */
+export const PDF_MAXIMO_DE_PAGINAS = 600
+
+/**
+ * EQC14.5 · Un PDF que pasa los topes de lectura (lib/pdf-texto). No se lee ninguna parte: quien llama responde con
+ * `mensajeDePdfGrande` y NO se lo manda entero al modelo, como sí hace con un PDF que el lector no puede abrir.
+ */
+export class PdfDemasiadoGrande extends Error {
+  constructor(
+    readonly motivo: 'paginas' | 'tiempo' | 'contenido',
+    readonly paginas = 0,
+  ) {
+    super(`PDF demasiado grande: ${motivo}`)
+    this.name = 'PdfDemasiadoGrande'
+  }
+}
+
+/** Qué decirle a quien subió el archivo, o null si el error es de otra cosa. */
+export function mensajeDePdfGrande(error: unknown): string | null {
+  if (!(error instanceof PdfDemasiadoGrande)) return null
+  return error.motivo === 'paginas'
+    ? LECTURA_DE_PROGRAMA.pdfConDemasiadasPaginas(error.paginas, PDF_MAXIMO_DE_PAGINAS)
+    : LECTURA_DE_PROGRAMA.pdfDemasiadoPesado
+}
 
 // ─── I4: cuando algo falla, qué pasó y qué puede hacer ───────────────────────
 

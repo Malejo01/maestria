@@ -23,15 +23,18 @@ const carga = crearCarga(importarBuscador)
 /** Qué se le pidió al buscador antes de que llegara. */
 let pedido: 'barra' | 'pantalla' | 'foco-lupa' | null = null
 
+let enPantalla = 0
+
 /** Para los tests. */
 export function olvidarBuscadorPerezoso() {
   carga.olvidar()
   pedido = null
 }
 
-function traer(que?: 'barra' | 'pantalla') {
+function traer(que?: 'barra' | 'pantalla', alFallar?: () => void) {
   if (que) pedido = que
   carga.pedir().catch(() => {
+    alFallar?.()
     // Sólo se avisa si alguien lo estaba esperando.
     if (!pedido) return
     pedido = null
@@ -49,6 +52,14 @@ function useBuscador() {
     if (modulo) pedido = null
     else traer()
   }, [modulo])
+  // Lo pedido vale mientras haya un buscador en pantalla: si no, se abriría solo más tarde, en otra.
+  useEffect(() => {
+    enPantalla += 1
+    return () => {
+      enPantalla -= 1
+      if (enPantalla === 0) pedido = null
+    }
+  }, [])
   return modulo
 }
 
@@ -104,7 +115,7 @@ export function LupaDelBuscador({ modalidad = null }: { modalidad?: Modalidad | 
         data-buscador-espera="lupa"
         onClick={() => {
           setEsperando(true)
-          traer('pantalla')
+          traer('pantalla', () => setEsperando(false))
         }}
       >
         <Search aria-hidden="true" strokeWidth={TRAZO_ICONO} />

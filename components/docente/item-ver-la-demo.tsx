@@ -1,6 +1,5 @@
 'use client'
 
-import { useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { PlayCircle } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -14,11 +13,10 @@ import { DEMO as T } from '@/lib/textos'
  */
 export function ItemVerLaDemo({ className }: { className?: string }) {
   const router = useRouter()
-  const armando = useRef(false)
   async function alElegir() {
     try {
       const { arrancarLaDemo } = await import('@/components/docente/demo-guiada')
-      await arrancarLaDemo((ruta) => router.push(ruta), armando)
+      await arrancarLaDemo((ruta) => router.push(ruta))
     } catch {
       // Desde otra pantalla no se vería el error: se lleva al docente al inicio, donde se muestra.
       try {

@@ -5,6 +5,7 @@ import { CARGA_FALLIDA, CREAR_GRUPO, MIS_MATERIAS, PANEL_DOCENTE } from '@/lib/t
 import { CrearGrupo } from './crear-grupo'
 import type { TeacherProgram } from '@/lib/types'
 import { CREAR_GRUPO as T } from '@/lib/textos'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
@@ -79,8 +80,11 @@ describe('LS359 · doble envío', () => {
     fireEvent.change(campo, { target: { value: '3.º B' } })
     fireEvent.keyDown(campo, { key: 'Enter' })
     fireEvent.keyDown(campo, { key: 'Enter' })
-    await new Promise((r) => setTimeout(r, 20))
-    expect(f.mock.calls.filter(([, i]) => (i as RequestInit | undefined)?.method === 'POST')).toHaveLength(1)
+    const posts = () => f.mock.calls.filter(([, i]) => (i as RequestInit | undefined)?.method === 'POST')
+    await waitFor(() => expect(posts().length).toBeGreaterThan(0))
+    // Con el primero ya mandado, se deja lugar para un segundo que no tiene que salir.
+    await dejarPasar(20)
+    expect(posts()).toHaveLength(1)
     vi.unstubAllGlobals()
   })
 })

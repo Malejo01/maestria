@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -14,6 +15,16 @@ function resolver(desde: string, id: string): string | null {
   return ['.ts', '.tsx', '/index.ts', '/index.tsx', ''].map((e) => base + e).find((p) => /\.tsx?$/.test(p) && existsSync(p)) ?? null
 }
 
+/** Los `import` y `export … from` estáticos, sin los que son solo de tipos. Con el analizador y no con una expresión: un comentario adentro la esquivaba. */
+function estaticos(archivo: string, fuente: string): string[] {
+  return ts.createSourceFile(archivo, fuente, ts.ScriptTarget.Latest).statements.flatMap((s) => {
+    if (ts.isImportDeclaration(s) && s.importClause?.isTypeOnly) return []
+    if (ts.isExportDeclaration(s) && s.isTypeOnly) return []
+    if ((ts.isImportDeclaration(s) || ts.isExportDeclaration(s)) && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier)) return [s.moduleSpecifier.text]
+    return []
+  })
+}
+
 /** Los módulos (propios y paquetes) a los que se llega desde una entrada. */
 function alcanza(entrada: string): Set<string> {
   const vistos = new Set<string>()
@@ -21,8 +32,7 @@ function alcanza(entrada: string): Set<string> {
   while (cola.length) {
     const archivo = cola.pop()!
     const fuente = readFileSync(archivo, 'utf8')
-    const estaticos = /^\s*(?:import|export)\s+(?!type\s)(?:[^'";]*?\sfrom\s+)?['"]([^'"]+)['"]/gm
-    for (const [, id] of fuente.matchAll(estaticos)) {
+    for (const id of estaticos(archivo, fuente)) {
       const destino = resolver(archivo, id)
       const nombre = destino ? path.relative(raiz, destino).replaceAll('\\', '/') : id
       if (vistos.has(nombre)) continue

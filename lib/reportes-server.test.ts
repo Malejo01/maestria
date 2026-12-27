@@ -150,6 +150,17 @@ describe('guardar y cambiar estado, con la válvula de la 029', () => {
     expect(consultas[1].valores.slice(-4)).toEqual([null, null, 1, 2])
   })
 
+  it('si no se puede comprobar el contexto, el reporte se guarda igual, sin él', async () => {
+    let vez = 0
+    responder = () => {
+      vez += 1
+      if (vez === 1) throw new Error('la base no contestó')
+      return [{ id: 13 }]
+    }
+    expect(await guardarReporte({ ...base, contexto: { teacherQuizId: 41, assignmentId: 7, classroomId: 1, questionIndex: 2 } })).toBe(13)
+    expect(consultas[1].valores.slice(-4)).toEqual([null, null, null, 2])
+  })
+
   it('sin la 029, guarda como antes', async () => {
     let vez = 0
     responder = () => {

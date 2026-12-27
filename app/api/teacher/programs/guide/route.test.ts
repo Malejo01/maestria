@@ -21,6 +21,7 @@ vi.mock('@/lib/ai-guard', () => ({
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn(), captureAiSchemaFailure: vi.fn(), captureFileParsingFailure: vi.fn() }))
 
 import { POST } from './route'
+import { pdfDePrueba } from '@/tests/pdf-sintetico'
 
 const valido = { sourceFileName: 'programa.pdf', seedUnitName: 'Unidad 1', seedTopics: ['Tema uno', 'Tema dos'] }
 const pedir = (cuerpo: unknown) => POST(new Request('http://localhost/api/teacher/programs/guide', { method: 'POST', body: JSON.stringify(cuerpo) }))
@@ -53,5 +54,22 @@ describe('POST /api/teacher/programs/guide · tope del pedido', () => {
     const res = await pedir({ ...valido, rejectedUnitNames: ['Una'], rejectedTopicNames: ['Otra'], guidanceNote: 'nota' })
     expect(res.status).toBe(404)
     expect(sqlMock.mock.calls.some((c) => (c[0] as TemplateStringsArray).join('?').includes('teacher_program_uploads'))).toBe(true)
+  })
+})
+
+describe('POST /api/teacher/programs/guide — EQC14.5: un PDF que pasa los topes', () => {
+  it('422 con qué hacer: no va entero al modelo', async () => {
+    const fail = vi.fn()
+    guardAiCall.mockResolvedValue({ ok: true, finish: vi.fn(), fail })
+    const archivo = { file_name: 'largo.pdf', mime_type: 'application/pdf', file_data: pdfDePrueba({ paginas: 601 }) }
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      return q.includes('FROM users') ? [{ role: 'DOCENTE' }] : q.includes('teacher_program_uploads') ? [archivo] : []
+    })
+    const res = await pedir(valido)
+    expect(res.status).toBe(422)
+    expect((await res.json()).error).toContain('601 páginas')
+    expect(generateObject).not.toHaveBeenCalled()
+    expect(fail).toHaveBeenCalled()
   })
 })

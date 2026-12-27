@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { BuscadorEnLaBarra, LupaDelBuscador, olvidarBuscadorPerezoso } from './buscador-perezoso'
-import { BUSCADOR_DE_LA_BARRA as T, CARGA_FALLIDA, PIEZA_QUE_NO_LLEGO } from '@/lib/textos'
+import { BUSCADOR_DE_LA_BARRA as T, CARGA_FALLIDA, CARGANDO, PIEZA_QUE_NO_LLEGO } from '@/lib/textos'
 
 const importar = vi.hoisted(() => vi.fn())
 const toast = vi.hoisted(() => vi.fn())
@@ -89,5 +89,25 @@ describe('EQC14.1 · el buscador se baja aparte', () => {
     importar.mockResolvedValue(modulo)
     fireEvent.click(screen.getByRole('button', { name: T.abrir }))
     expect(await screen.findByText('lupa true false')).toBeTruthy()
+  })
+
+  it('lo pedido no sobrevive a la pantalla: si llega en otra sin buscador, al volver no se abre solo', async () => {
+    lenta()
+    const { unmount } = montar()
+    fireEvent.click(screen.getByRole('button', { name: T.abrir }))
+    unmount()
+    await llegar()
+    montar()
+    expect(screen.getByText('lupa false false')).toBeTruthy()
+  })
+
+  it('si falla, deja de decir que está cargando', async () => {
+    let fallar!: () => void
+    importar.mockReturnValue(new Promise((_, no) => (fallar = () => no(new Error('sin red')))))
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: T.abrir }))
+    await waitFor(() => expect(document.body.textContent).toContain(CARGANDO.pantalla))
+    await act(async () => fallar())
+    await waitFor(() => expect(document.body.textContent).not.toContain(CARGANDO.pantalla))
   })
 })

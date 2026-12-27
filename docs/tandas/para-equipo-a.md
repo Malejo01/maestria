@@ -62,3 +62,11 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **Qué pasa:** `npm audit` marca `zod` < 4.6.6 como alto ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)): una lista enorme de elementos inválidos puede llenar la memoria.
 - **Por qué lo hablamos:** es un cambio mayor y toca la generación, el portal y autodidacta, que son de A, además de las rutas de B. Conviene hacerlo en un ítem solo, sin otras ramas abiertas.
 - **Aparte:** B subió `mammoth` a 1.13.1 (EQC10.1). Al traer `main`, corran `npm install`.
+
+## 12. Topes al leer un PDF en los dos caminos que son de A (EQC14.5, 27/12)
+
+- **Dónde:** `lib/programas-compartidos-lectura-server.ts` (programas compartidos) y `lib/extraer-preguntas-server.ts` con `app/api/teacher/banco/examen-viejo/leer/route.ts` (examen viejo).
+- **Qué pasa:** los PDF del programa que suben el docente y el alumno ya tienen tope de páginas, de tiempo y de contenido. Estos dos caminos leen como antes, sin topes.
+- **Cómo se suma:** pasar `{ conTopes: true }` a `extraerTextoDePrograma` y, en el `catch`, preguntar primero `mensajeDePdfGrande(error)` (`lib/lectura-programa.ts`). Si devuelve un texto, responder 422 con ese texto antes del cupo cuando se pueda, o cerrando el uso como fallido si ya está abierto.
+- **Cuidado:** las dos cosas van juntas. Con la opción y sin el `mensajeDePdfGrande`, el `catch` de hoy manda el PDF entero al modelo, que cuesta más que leerlo como texto.
+- **Para probarlo:** `pdfDePrueba({ paginas: 601 })` de `tests/pdf-sintetico.ts`.

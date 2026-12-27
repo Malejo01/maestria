@@ -11,6 +11,7 @@ import { olvidarLecturas } from '@/lib/pedir-json'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { guardar, leer } from '@/lib/borrador-local'
 import type { TeacherProgram } from '@/lib/types'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 class RO { observe() {} unobserve() {} disconnect() {} }
 vi.stubGlobal('ResizeObserver', RO)
@@ -47,7 +48,7 @@ async function dejarUnBorrador(nombre: string) {
   await waitFor(() => expect(leer(localStorage, 'docente-1', 'materia-1')).not.toBeNull(), { timeout: 2000 })
   unmount()
 }
-const esperarUnPoco = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))))
+const esperarUnPoco = () => act(async () => void (await dejarPasar(20)))
 
 describe('EQB7.5 · Asistente de materia con borrador local', () => {
   it('pregunta y «Seguir donde quedé» repone el nombre y lleva el foco a un campo', async () => {

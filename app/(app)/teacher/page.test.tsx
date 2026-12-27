@@ -101,8 +101,7 @@ describe('/teacher · «Esta semana» desde el servidor (EQB7.1)', () => {
     let soltar: (v: unknown) => void = () => {}
     m.plan.mockImplementation(() => new Promise((r) => { soltar = r }))
     const pedido = Pagina({ searchParams: Promise.resolve({}) })
-    await new Promise((r) => setTimeout(r, 20))
-    expect(m.semana).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(m.semana).toHaveBeenCalledTimes(1))
     soltar({})
     await pedido
   })
@@ -131,9 +130,10 @@ describe('/teacher · tope a «Esta semana» (EQB7.1b)', () => {
   it('lo del instituto se lee sin esperar al plan', async () => {
     m.plan.mockImplementation(() => new Promise(() => {}))
     void Pagina({ searchParams: Promise.resolve({}) })
-    await new Promise((r) => setTimeout(r, 20))
-    expect(m.mia).toHaveBeenCalled()
-    expect(m.estados).toHaveBeenCalled()
+    await vi.waitFor(() => {
+      expect(m.mia).toHaveBeenCalled()
+      expect(m.estados).toHaveBeenCalled()
+    })
   })
 })
 
@@ -197,7 +197,6 @@ describe('/teacher · Mis tareas desde el servidor (EQB9.1)', () => {
   it('se lee en paralelo con el plan', async () => {
     m.plan.mockImplementation(() => new Promise(() => {}))
     void Pagina({ searchParams: Promise.resolve(tareas) })
-    await new Promise((r) => setTimeout(r, 20))
-    expect(m.tareas).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(m.tareas).toHaveBeenCalledTimes(1))
   })
 })

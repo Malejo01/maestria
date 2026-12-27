@@ -13,7 +13,7 @@ import {
   ZIP_MAXIMO_DESCOMPRIMIDO_BYTES,
 } from '@/lib/lectura-programa'
 import { prepararDoc } from '@/lib/revisar-doc'
-import { extraerTextoDePdf } from '@/lib/pdf-texto'
+import { extraerTextoDePdf, TOPES_DE_PDF } from '@/lib/pdf-texto'
 import { textoDeHtmlDeWord } from '@/lib/html-de-word'
 
 /**
@@ -43,8 +43,8 @@ interface PdfLeido {
 }
 
 /** BS6: pdfjs directo (lib/pdf-texto.ts); `pdf-parse` no arranca en Vercel. */
-async function leerPdf(buffer: Buffer): Promise<PdfLeido> {
-  return extraerTextoDePdf(buffer)
+async function leerPdf(buffer: Buffer, conTopes: boolean): Promise<PdfLeido> {
+  return extraerTextoDePdf(buffer, conTopes ? TOPES_DE_PDF : null)
 }
 
 /** Cómo empiezan las imágenes que Word guarda adentro (PNG, JPEG, GIF, BMP, TIFF, EMF y WMF). */
@@ -170,9 +170,12 @@ async function leerDoc(buffer: Buffer): Promise<string> {
  * El texto del archivo. Una imagen no tiene texto que extraer acá: devuelve
  * vacío y la lee el modelo. Lanza si el parser falla; quien llama decide si
  * eso es un 422 (Word roto) o si el archivo igual puede ir al modelo (PDF).
+ *
+ * EQC14.5 · Con `conTopes`, un PDF que los pasa lanza `PdfDemasiadoGrande`: quien los pide tiene que responder con
+ * `mensajeDePdfGrande` y no mandarlo al modelo.
  */
-export async function extraerTextoDePrograma(buffer: Buffer, mimeType: string): Promise<PdfLeido> {
-  if (mimeType === MIME_PDF) return leerPdf(buffer)
+export async function extraerTextoDePrograma(buffer: Buffer, mimeType: string, { conTopes = false } = {}): Promise<PdfLeido> {
+  if (mimeType === MIME_PDF) return leerPdf(buffer, conTopes)
   if (mimeType === MIME_DOCX) return { texto: await leerDocx(buffer), paginas: 0 }
   if (mimeType === MIME_DOC) return { texto: await leerDoc(buffer), paginas: 0 }
   return { texto: '', paginas: 0 }

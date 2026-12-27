@@ -10,6 +10,7 @@ import { useAppStore } from '@/lib/store'
 import { armarBorrador, cargarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
 import { DIAGNOSTICO } from '@/lib/textos'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /** EQC12.3 · Al abrir una tarea que cambió desde que se empezó, se dice por qué se arranca de nuevo. Datos ficticios. */
 const AVISO = 'Tu docente cambió esta tarea desde que la empezaste: va desde la primera pregunta.'
@@ -46,7 +47,7 @@ const editada = { ...otra, question: '¿Cuánto es 1/3 + 1/3?' } as Question
 const aviso = () => screen.findByText(AVISO)
 const sinAviso = async () => {
   await act(async () => {
-    await new Promise((r) => setTimeout(r, 200))
+    await dejarPasar(200)
   })
   expect(screen.queryByText(AVISO)).toBeNull()
 }

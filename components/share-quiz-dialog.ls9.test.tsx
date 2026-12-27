@@ -16,6 +16,7 @@ vi.mock('@/components/docente/use-plan-docente', () => ({
 }))
 
 import { ShareQuizDialog } from './share-quiz-dialog'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 beforeEach(() => {
   montajes.n = 0
@@ -49,7 +50,7 @@ describe('LS9 · cerrar con quiz=null en el mismo render no remonta el diálogo'
     expect(montajes.n).toBe(1)
     fireEvent.click(screen.getByText('cerrar'))
     // Se deja pasar un rato: comprueba que NO se remonta.
-    await new Promise<void>((r) => setTimeout(r, 30))
+    await dejarPasar(30)
     expect(montajes.n).toBe(1)
     fireEvent.click(screen.getByText('abrir'))
     await waitFor(() => expect(montajes.n).toBe(2))

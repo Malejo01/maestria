@@ -18,6 +18,7 @@ import {
   comoLeerPrograma,
   elModeloLoLee,
   esTiempoAgotado,
+  mensajeDePdfGrande,
 } from '@/lib/lectura-programa'
 import {
   extraerTextoDePrograma,
@@ -413,7 +414,9 @@ export async function POST(req: Request) {
     const mimeType = normalizarMimeDePrograma(upload.file_name, upload.mime_type)
     const fileBuffer = Buffer.isBuffer(upload.file_data) ? upload.file_data : Buffer.from(upload.file_data)
 
-    const { texto: extractedText, paginas } = await extraerTextoDePrograma(fileBuffer, mimeType).catch((parsingError) => {
+    let porGrande: string | null = null
+    const { texto: extractedText, paginas } = await extraerTextoDePrograma(fileBuffer, mimeType, { conTopes: true }).catch((parsingError) => {
+      porGrande = mensajeDePdfGrande(parsingError)
       captureFileParsingFailure(parsingError, {
         parser: parserPara(mimeType),
         mimeType,
@@ -423,6 +426,12 @@ export async function POST(req: Request) {
       // en vez de que el error caiga en el catch genérico como un 500.
       return { texto: '', paginas: 0 }
     })
+
+    // EQC14.5: pasado de los topes no se lee una parte ni va entero al modelo.
+    if (porGrande) {
+      await guard.fail()
+      return NextResponse.json({ error: porGrande }, { status: 422 })
+    }
 
     // Una imagen o un escaneo no tienen texto para buscar el ancla: van
     // enteros al modelo, como en /extract (I1).
