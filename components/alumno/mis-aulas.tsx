@@ -28,7 +28,7 @@ import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { EntregasSinGuardar } from '@/components/alumno/entregas-sin-guardar'
 import { EntregaEnElEquipo } from '@/components/alumno/entrega-en-el-equipo'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
-import { TareasCerradas } from '@/components/alumno/tareas-cerradas'
+import { ListaDeTareas } from '@/components/alumno/tareas-cerradas'
 import { aulasLlevaAMisMaterias, COOKIE_SALIDA_VISTA } from '@/lib/contexto-alumno'
 import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
@@ -654,11 +654,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               }
             />
           ) : (
-            [false, true].map((plegadas) => {
-              const desde = plegadas ? tareas.length - cerradas.length : 0
-              const tarjetas = (plegadas ? cerradas : tareas.slice(0, tareas.length - cerradas.length)).map(({ assignment, classroom }, n) => {
-                const i = desde + n
-                return (
+            <ListaDeTareas cerradas={cerradas.length} intentos={cerradas.flatMap(({ assignment }) => assignment.ultimoIntentoId ?? [])}>
+              {tareas.map(({ assignment, classroom }, i) => (
                 <TarjetaDeTarea
                   key={assignment.id}
                   asignacionId={assignment.id}
@@ -687,17 +684,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                     ) : undefined
                   }
                 />
-                )
-              })
-              if (tarjetas.length === 0) return null
-              return plegadas ? (
-                <TareasCerradas key="cerradas" cantidad={cerradas.length} intentos={cerradas.flatMap(({ assignment }) => assignment.ultimoIntentoId ?? [])}>
-                  {tarjetas}
-                </TareasCerradas>
-              ) : (
-                <ul role="list" key="abiertas" className="flex flex-col gap-3">{tarjetas}</ul>
-              )
-            })
+              ))}
+            </ListaDeTareas>
           )}
         </section>
       )}

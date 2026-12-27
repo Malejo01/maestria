@@ -6,11 +6,30 @@ import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { pedirJson } from '@/lib/pedir-json'
 import { MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
 
+/** EQD3.3 · La lista de tareas: las últimas `cerradas` (ya vienen al final) se pliegan. */
+export function ListaDeTareas({ cerradas, intentos, children }: { cerradas: number; intentos: string[]; children: ReactNode[] }) {
+  const corte = children.length - cerradas
+  return (
+    <>
+      {corte > 0 && (
+        <ul role="list" className="flex flex-col gap-3">
+          {children.slice(0, corte)}
+        </ul>
+      )}
+      {cerradas > 0 && (
+        <TareasCerradas cantidad={cerradas} intentos={intentos}>
+          {children.slice(corte)}
+        </TareasCerradas>
+      )}
+    </>
+  )
+}
+
 /**
  * EQD3.3 · Las tareas cerradas, plegadas. Lo que hay adentro para ver se dice afuera: resultados, y las correcciones que la
  * campanita todavía tiene sin leer (`/api/avisos`, que solo se pide si hay plegado).
  */
-export function TareasCerradas({ cantidad, intentos, children }: { cantidad: number; intentos: string[]; children: ReactNode }) {
+function TareasCerradas({ cantidad, intentos, children }: { cantidad: number; intentos: string[]; children: ReactNode }) {
   const [sinLeer, setSinLeer] = useState<string[]>([])
   useEffect(() => {
     let vigente = true
