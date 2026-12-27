@@ -5,6 +5,7 @@
  *
  *   tareaNueva        una tarea de un grupo suyo, o una individual (L0)
  *   vencePronto       una tarea sin hacer que vence en menos de 24 h
+ *   tareaCorregida    EQD2.1: su docente le corrigió algo de un intento (uno por intento y por última corrección)
  *   diagnosticoNuevo  le armaron un diagnóstico (J/L0) → el primer cuestionario
  *   reporteResuelto   lo de N1: su reporte se resolvió
  *   temaSuperado      un tema de "A reforzar" pasó a "Ya lo dominás" (O2)
@@ -27,6 +28,7 @@ const MS_HORA = 3_600_000
 export type FilaDeAvisoAlumno =
   | { tipo: 'tareaNueva'; asignacionId: number; grupo: string; tarea: string; disponibleDesde: string; ingresoEl?: string | null }
   | { tipo: 'vencePronto'; asignacionId: number; grupo: string; tarea: string; venceEl: string; creadaEl: string; ingresoEl?: string | null }
+  | { tipo: 'tareaCorregida'; intentoId: number; grupo: string; tarea: string; corregidaEl: string; ingresoEl?: string | null }
   | { tipo: 'diagnosticoNuevo'; diagnosticoId: number; primeraAsignacionId: number; grupo: string; cuestionarios: number; creadoEl: string; ingresoEl?: string | null }
   | { tipo: 'reporteResuelto'; reporteId: number; respondidoPor: string | null; conMensaje: boolean; resueltoEl: string; soloRevisado?: boolean }
   | { tipo: 'temaSuperado'; misconceptionId: number; tema: string; porDocente: boolean; superadoEl: string }
@@ -47,6 +49,9 @@ export type FilaDeAvisoAlumno =
 
 /** A una tarea de Mis tareas. Query y no `#`: la navegación de Next no avisa los cambios de `#`. */
 export const hrefDeTarea = (asignacionId: number) => `/aulas?tarea=${asignacionId}`
+
+/** EQD2.1 · «Ver cómo me fue» de ese intento (sirve con cuenta y de invitado). */
+export const hrefDeIntento = (intentoId: number) => `/history?intento=${intentoId}`
 
 /** Desde esta hora (de Argentina) se avisa el repaso del día (X2). */
 export const HORA_REPASO = 9
@@ -112,6 +117,7 @@ function lecturaDeLaFila(f: FilaDeAvisoAlumno, lectura: Lectura, cuentaDesde: st
     case 'tareaNueva':
     case 'vencePronto':
     case 'diagnosticoNuevo':
+    case 'tareaCorregida':
       return lecturaDesde(lectura, f.ingresoEl)
     case 'novedad':
       return lecturaDesde(lectura, cuentaDesde)
@@ -146,6 +152,12 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
         lectura,
       )
     }
+    case 'tareaCorregida':
+      return crearAviso(
+        'tareaCorregida',
+        { clave: `tareaCorregida|${f.intentoId}|${f.corregidaEl}`, titulo: T.tareaCorregida, detalle: detalleDeTarea(f.grupo, f.tarea), href: hrefDeIntento(f.intentoId), fecha: f.corregidaEl },
+        lectura,
+      )
     case 'diagnosticoNuevo':
       return crearAviso(
         'diagnosticoNuevo',

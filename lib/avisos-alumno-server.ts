@@ -113,6 +113,74 @@ async function tareas(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
   )
 }
 
+interface FilaDeCorreccion {
+  intento_id: number
+  tarea: string
+  grupo: string
+  ingreso: string | Date | null
+  ensayo_el: string | Date | null
+  corta_el: string | null
+}
+
+/**
+ * EQD2.1 · Los intentos del viewer con algo que corrigió la docente en los últimos días: las respuestas largas confirmadas
+ * (`correcciones_ensayo.confirmada_el`) y las cortas revisadas (`corregidaPorDocente.el` en la respuesta). Las dos fechas las
+ * escribe solo la docente. Nunca un diagnóstico. Sin filtrar por membresía: quien salió del grupo sigue viendo el intento en Mi
+ * progreso. Sin la 048 (no hay ensayos para confirmar) se miran solo las cortas.
+ */
+async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]> {
+  let filas: FilaDeCorreccion[]
+  try {
+    filas = (await sql`
+      SELECT att.id AS intento_id, q.title AS tarea, c.name AS grupo, m.joined_at AS ingreso,
+        ce.confirmada_el AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el
+      FROM quiz_attempts att
+      JOIN quiz_answers ans ON ans.quiz_attempt_id = att.id
+      JOIN classrooms c ON c.id = att.classroom_id
+      JOIN classroom_assignments a ON a.id = att.assignment_id
+      JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+      LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
+      LEFT JOIN correcciones_ensayo ce ON ce.quiz_answer_id = ans.id
+      WHERE att.user_id = ${userId}
+        AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND (ce.confirmada_el > NOW() - make_interval(days => ${VENTANA_DIAS}) OR ans.answer_payload -> 'corregidaPorDocente' IS NOT NULL)
+      ORDER BY att.id DESC
+      LIMIT 200
+    `) as FilaDeCorreccion[]
+  } catch (error) {
+    if (!faltaAlgo(error)) throw error
+    filas = (await sql`
+      SELECT att.id AS intento_id, q.title AS tarea, c.name AS grupo, m.joined_at AS ingreso,
+        NULL AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el
+      FROM quiz_attempts att
+      JOIN quiz_answers ans ON ans.quiz_attempt_id = att.id
+      JOIN classrooms c ON c.id = att.classroom_id
+      JOIN classroom_assignments a ON a.id = att.assignment_id
+      JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+      LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
+      WHERE att.user_id = ${userId}
+        AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND ans.answer_payload -> 'corregidaPorDocente' IS NOT NULL
+      ORDER BY att.id DESC
+      LIMIT 200
+    `) as FilaDeCorreccion[]
+  }
+
+  const corte = ahora.getTime() - VENTANA_DIAS * 86_400_000
+  const porIntento = new Map<number, Extract<FilaDeAvisoAlumno, { tipo: 'tareaCorregida' }>>()
+  for (const f of filas) {
+    for (const cuando of [f.ensayo_el, f.corta_el]) {
+      const ms = cuando ? new Date(cuando).getTime() : Number.NaN
+      if (!(ms > corte)) continue
+      const id = Number(f.intento_id)
+      const corregidaEl = new Date(ms).toISOString()
+      const ya = porIntento.get(id)
+      if (!ya || corregidaEl > ya.corregidaEl) porIntento.set(id, { tipo: 'tareaCorregida', intentoId: id, grupo: f.grupo, tarea: f.tarea, corregidaEl, ingresoEl: iso(f.ingreso) })
+    }
+  }
+  return [...porIntento.values()]
+}
+
 async function reportesResueltos(userId: string): Promise<FilaDeAvisoAlumno[]> {
   const filas = (await sql`
     SELECT id, status, respondido_por, respuesta, resuelto_el
@@ -241,6 +309,8 @@ export async function avisosDelAlumno(userId: string, { esInvitado }: { esInvita
     leerLectura(userId, { esDocente: false }),
     creacionDeLaCuenta(userId),
     conValvula(() => tareas(userId, ahora)),
+    // EQD2.1: lo que le corrigió su docente.
+    conValvula(() => correcciones(userId, ahora)),
     conValvula(() => reportesResueltos(userId)),
     conValvula(() => temasSuperados(userId)),
     // X2: el repaso del día (el invitado no tiene).
