@@ -12,6 +12,7 @@ import { esperaRevision } from '@/lib/cortas-revisadas'
 import { esDeUnaTarea, filtroDeRevision, filtrarPorIntentos, urlDeLaFicha } from '@/lib/revision-del-alumno'
 import { intentosDelAlumnoEnLaTarea, nombreDelAlumno, preguntasErradasDelAlumno, repasoDeLaTarea } from '@/lib/revision-del-alumno-server'
 import { PreguntasErradas } from '@/components/docente/preguntas-erradas'
+import { PendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
 import type { PreguntaErrada } from '@/lib/preguntas-erradas'
 import { ANCLAS_DE_CORRECCIONES, ENSAYO, TITULOS as TIT } from '@/lib/textos'
 
@@ -85,9 +86,8 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   const nombreFiltrado = soloAlumno?.nombre ?? delAlumno?.alumno ?? null
   const ficha = filtro && nombreFiltrado !== null ? { href: urlDeLaFicha(filtro.alumnoId), nombre: nombreFiltrado } : undefined
   // CE5 · Las listas guardan su estado: con otra clave por filtro, «Ver las de todos» (navegación sin recarga) las vuelve a armar con lo nuevo.
-  return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 py-6">
-      <PestanasDeTareas activa="corregir" />
+  const contenido = (
+    <>
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{ENSAYO.correcciones.titulo}</h1>
         {!sinLargas && <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>}
@@ -111,6 +111,19 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
       {/* EQB38.2: si la lectura de las cortas falló, su aviso no es un vacío: se muestra igual. */}
       {(!sinNada || !cortasDisponibles) && <CortasParaRevisar key={`cortas-${claveDelFiltro}`} inicial={cortas} disponible={cortasDisponibles} />}
       {filtro && esDeUnaTarea(filtro) && <PreguntasErradas preguntas={erradas} repaso={filtro && repaso ? { materiaId: repaso.materiaId, alumnoId: filtro.alumnoId, alumno: delAlumno?.alumno ?? null } : undefined} />}
+    </>
+  )
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-6 py-6">
+      <PestanasDeTareas activa="corregir" />
+      {/* L17-a · Con el filtro, el encabezado y las listas comparten cuántas quedan. */}
+      {filtro ? (
+        <PendientesDelAlumno key={claveDelFiltro} largas={ensayos.length} cortas={cortasEnEspera} ficha={ficha}>
+          {contenido}
+        </PendientesDelAlumno>
+      ) : (
+        contenido
+      )}
     </div>
   )
 }

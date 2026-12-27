@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useId } from 'react'
 import Link from 'next/link'
 import { LecturaDelAlumnoFallida } from '@/components/docente/lectura-del-alumno-fallida'
+import { usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
 import { ID_DE_LO_QUE_ERRO } from '@/lib/preguntas-erradas'
 import { REVISION_DEL_ALUMNO as T } from '@/lib/textos'
 
@@ -15,25 +16,6 @@ export function VolverALaFicha({ href, alumno }: { href: string; alumno: string 
       {T.volverALaFicha(alumno)}
     </Link>
   )
-}
-
-/** Las largas sin confirmar y las cortas en espera que hay en pantalla (las de «Ya revisadas» no cuentan). */
-const quedanEnPantalla = () =>
-  [...document.querySelectorAll('[data-ensayo], [data-corta]')].some((tarjeta) => !tarjeta.closest('[data-ya-revisadas]'))
-
-/**
- * L17-a · `true` cuando ya no queda ninguna tarjeta por corregir. Las listas guardan su estado cada una y la página es del
- * servidor: se mira la pantalla, que es lo que ve la docente, sin recargar ni volver a leer.
- */
-function useSeCorrigioTodo(mirar: boolean): boolean {
-  const [todo, setTodo] = useState(false)
-  useEffect(() => {
-    if (!mirar) return
-    const observador = new MutationObserver(() => setTodo(!quedanEnPantalla()))
-    observador.observe(document.body, { childList: true, subtree: true })
-    return () => observador.disconnect()
-  }, [mirar])
-  return mirar && todo
 }
 
 /**
@@ -66,7 +48,8 @@ export function FiltroDeRevision({ alumno, tarea, hayAlgo, erradas = 0, fichaHre
 export function FiltroDeAlumno({ alumno, hayPendiente, falloDeLectura = false, sinSaber = false, fichaHref }: { alumno: string | null; hayPendiente: boolean; falloDeLectura?: boolean; sinSaber?: boolean; fichaHref?: string }) {
   const idDelTitulo = useId()
   // L17-a · Con una lista sin leer (`sinSaber`) no se puede dar nada por terminado.
-  const seCorrigioTodo = useSeCorrigioTodo(alumno !== null && hayPendiente && !sinSaber)
+  const quedan = usePendientesDelAlumno()
+  const seCorrigioTodo = hayPendiente && !sinSaber && quedan !== null && quedan.largas + quedan.cortas === 0
   const titulo = alumno === null ? T.alumnoSinResultado : seCorrigioTodo ? T.yaCorregisteTodo(alumno) : hayPendiente ? T.tituloDelAlumno(alumno) : T.todoCorregido(alumno)
   return (
     <section aria-labelledby={falloDeLectura ? undefined : idDelTitulo} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-filtro-de-revision>

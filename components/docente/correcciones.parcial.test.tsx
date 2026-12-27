@@ -5,6 +5,7 @@ vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'do
 import { Correcciones } from './correcciones'
 import { FiltroDeAlumno } from './filtro-de-revision'
 import { CortasParaRevisar } from './cortas-para-revisar'
+import { PendientesDelAlumno } from './pendientes-del-alumno'
 import { notaEnPantalla } from '@/lib/nota'
 import { CORTAS_REVISADAS, ENSAYO, REVISION_DEL_ALUMNO } from '@/lib/textos'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
@@ -20,6 +21,8 @@ const sugerencia = { criterios: [{ criterio: 'Claridad', nivel: 'logrado', devol
 const ensayo = (id: number, cambios: Partial<EnsayoParaCorregir> = {}): EnsayoParaCorregir => ({
   respuestaId: id,
   intentoId: 1,
+  alumnoId: 'ana-1',
+  cortasEnEspera: 0,
   alumno: 'Ana',
   grupo: 'Grupo',
   grupoId: 1,
@@ -73,7 +76,37 @@ describe('L17-a · el aviso al confirmar', () => {
 
   it('lo pendiente de otra tarea o de otro alumno no lo hace parcial', async () => {
     responder()
-    render(<Correcciones inicial={[ensayo(1), ensayo(2, { tareaId: 8, intentoId: 2 }), ensayo(3, { alumno: 'Beto', intentoId: 3 })]} />)
+    render(<Correcciones inicial={[ensayo(1), ensayo(2, { tareaId: 8, intentoId: 2 }), ensayo(3, { alumno: 'Beto', alumnoId: 'beto', intentoId: 3 })]} />)
+    confirmarLaPrimera()
+    await waitFor(() => expect(aviso()).toBe(ENSAYO.correcciones.confirmadaConNota('Ana', notaEnPantalla(8))))
+  })
+})
+
+describe('L17-a · homónimos y cortas en espera', () => {
+  it('dos «Ana» en la misma tarea no se mezclan', async () => {
+    responder()
+    render(<Correcciones inicial={[ensayo(1), ensayo(2, { alumnoId: 'ana-2', intentoId: 2 })]} />)
+    confirmarLaPrimera()
+    await waitFor(() => expect(aviso()).toBe(ENSAYO.correcciones.confirmadaConNota('Ana', notaEnPantalla(8))))
+  })
+
+  it('con 1 larga y 1 corta en espera, al confirmar la larga la nota es parcial', async () => {
+    responder()
+    render(<Correcciones inicial={[ensayo(1, { cortasEnEspera: 1 })]} />)
+    confirmarLaPrimera()
+    await waitFor(() => expect(aviso()).toBe('Guardada. Todavía falta 1 respuesta de Ana en esta tarea: la nota puede cambiar.'))
+  })
+
+  it('con el filtro, si la corta se revisó antes ya no cuenta', async () => {
+    responder()
+    render(
+      <PendientesDelAlumno largas={1} cortas={1}>
+        <Correcciones inicial={[ensayo(1, { cortasEnEspera: 1 })]} />
+        <CortasParaRevisar inicial={[corta]} />
+      </PendientesDelAlumno>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: CORTAS_REVISADAS.guardarDe('Ana') }))
+    await waitFor(() => expect(screen.getByText(/Ya revisadas/)).toBeTruthy())
     confirmarLaPrimera()
     await waitFor(() => expect(aviso()).toBe(ENSAYO.correcciones.confirmadaConNota('Ana', notaEnPantalla(8))))
   })
@@ -91,6 +124,27 @@ describe('L17-a · volver a la ficha', () => {
     expect(volver()[0].getAttribute('href')).toBe(ficha.href)
   })
 
+  it('junto al aviso final de las cortas, con el filtro', async () => {
+    responder()
+    render(
+      <PendientesDelAlumno largas={0} cortas={1} ficha={ficha}>
+        <CortasParaRevisar inicial={[corta]} />
+      </PendientesDelAlumno>,
+    )
+    expect(volver()).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: CORTAS_REVISADAS.guardarDe('Ana') }))
+    await waitFor(() => expect(volver()).toHaveLength(1))
+    expect(volver()[0].getAttribute('href')).toBe(ficha.href)
+  })
+
+  it('sin filtro, las cortas no suman el enlace', async () => {
+    responder()
+    render(<CortasParaRevisar inicial={[corta]} />)
+    fireEvent.click(screen.getByRole('button', { name: CORTAS_REVISADAS.guardarDe('Ana') }))
+    await waitFor(() => expect(document.querySelector('[data-aviso-de-revision]')?.textContent).not.toBe(''))
+    expect(volver()).toHaveLength(0)
+  })
+
   it('en el encabezado del filtro', () => {
     render(<FiltroDeAlumno alumno="Ana" hayPendiente fichaHref={ficha.href} />)
     expect(volver()[0].getAttribute('href')).toBe(ficha.href)
@@ -106,10 +160,10 @@ describe('L17-a · el título en vivo', () => {
   it('cambia recién al corregir lo último', async () => {
     responder()
     render(
-      <>
+      <PendientesDelAlumno largas={2} cortas={0}>
         <FiltroDeAlumno alumno="Ana" hayPendiente />
         <Correcciones inicial={[ensayo(1), ensayo(2)]} />
-      </>,
+      </PendientesDelAlumno>,
     )
     confirmarLaPrimera()
     await waitFor(() => expect(aviso()).toMatch(/Todavía falta/))
@@ -121,11 +175,11 @@ describe('L17-a · el título en vivo', () => {
   it('con una corta en espera, espera a que se revise', async () => {
     responder()
     render(
-      <>
+      <PendientesDelAlumno largas={1} cortas={1}>
         <FiltroDeAlumno alumno="Ana" hayPendiente />
         <Correcciones inicial={[ensayo(1)]} />
         <CortasParaRevisar inicial={[corta]} />
-      </>,
+      </PendientesDelAlumno>,
     )
     confirmarLaPrimera()
     await waitFor(() => expect(aviso()).toMatch(/Listo/))
@@ -135,8 +189,11 @@ describe('L17-a · el título en vivo', () => {
   })
 
   it('sin saber si queda algo (una lectura caída), no cambia', async () => {
-    render(<FiltroDeAlumno alumno="Ana" hayPendiente sinSaber />)
-    await new Promise((r) => setTimeout(r, 0))
+    render(
+      <PendientesDelAlumno largas={0} cortas={0}>
+        <FiltroDeAlumno alumno="Ana" hayPendiente sinSaber />
+      </PendientesDelAlumno>,
+    )
     expect(titulo()).toBe(REVISION_DEL_ALUMNO.tituloDelAlumno('Ana'))
   })
 })
