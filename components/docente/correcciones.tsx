@@ -80,6 +80,11 @@ function TarjetaDeEnsayo({
   const [error, setError] = useState<string | null>(null)
   // EQD5.1 · Ya estaba confirmada con otra cosa (otra pestaña, o un primer envío que se perdió y después se cambió).
   const [quedo, setQuedo] = useState<{ correccion: Correccion; nota: number | null } | null>(null)
+  const botonSacar = useRef<HTMLButtonElement>(null)
+  // «Confirmar» desaparece con el foco adentro: pasa al botón que queda.
+  useEffect(() => {
+    if (quedo) botonSacar.current?.focus()
+  }, [quedo])
   // EQB33.2 · El error de «Sugerir nota» va junto a su botón: el de confirmar queda lejos, fuera de la pantalla.
   const [errorSugerir, setErrorSugerir] = useState<string | null>(null)
   // EQB34.2 · El botón se deshabilita mientras sugiere y el foco del teclado se perdía: se devuelve cuando ya está habilitado.
@@ -288,7 +293,7 @@ function TarjetaDeEnsayo({
             </ul>
             {quedo.correccion.devolucion && <p className="whitespace-pre-line break-words">{quedo.correccion.devolucion}</p>}
           </div>
-          <Boton variante="secundario" onClick={() => terminar(quedo.nota)}>
+          <Boton ref={botonSacar} variante="secundario" onClick={() => terminar(quedo.nota)}>
             {T.sacarDeLaLista}
           </Boton>
         </div>

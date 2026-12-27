@@ -65,6 +65,9 @@ export async function mismoNombreEnElCurso(teacherId: string, grupoId: number, n
   }
 }
 
+/** EQD5.1 · El candado de quien suma invitaciones a un curso: va primero en la transacción. */
+export const candadoDelCurso = (grupoId: number) => sql`SELECT pg_advisory_xact_lock(hashtextextended(${`alta-alumno:${grupoId}`}::text, 0))`
+
 /**
  * Crea la invitación. Con la 051 guarda además qué prepara; sin ella (o si la
  * columna falta en el momento), sólo nombre y contexto, como siempre.
@@ -80,10 +83,7 @@ export async function insertarInvitacion(
   conocidas: number[],
 ): Promise<number | null> {
   const insertar = async (consulta: ReturnType<typeof sql>) => {
-    const [, filas] = (await sql.transaction([
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`alta-alumno:${grupoId}`}::text, 0))`,
-      consulta,
-    ])) as [unknown, Fila[]]
+    const [, filas] = (await sql.transaction([candadoDelCurso(grupoId), consulta])) as [unknown, Fila[]]
     return filas.length > 0 ? Number(filas[0].id) : null
   }
   if (preparacion && (preparacion.tipo || preparacion.fecha) && (await tieneLa051())) {
@@ -93,7 +93,9 @@ export async function insertarInvitacion(
         SELECT ${grupoId}::int, ${nombre}::text, ${contexto || null}::text, ${preparacion.tipo}::text, ${preparacion.otro || null}::text, ${preparacion.fecha}::date
         WHERE NOT EXISTS (
           SELECT 1 FROM classroom_invitations
-          WHERE classroom_id = ${grupoId}::int AND lower(btrim(nombre)) = lower(btrim(${nombre}::text)) AND NOT (id = ANY(${conocidas}::int[]))
+          WHERE classroom_id = ${grupoId}::int AND NOT (id = ANY(${conocidas}::int[]))
+            AND ARRAY(SELECT palabra FROM regexp_split_to_table(regexp_replace(normalize(lower(nombre), NFD), '[\\u0300-\\u036f]', '', 'g'), '\\s+') AS palabra WHERE palabra <> '' ORDER BY palabra)
+              = ARRAY(SELECT palabra FROM regexp_split_to_table(regexp_replace(normalize(lower(${nombre}::text), NFD), '[\\u0300-\\u036f]', '', 'g'), '\\s+') AS palabra WHERE palabra <> '' ORDER BY palabra)
         )
         RETURNING id
       `)
@@ -107,7 +109,9 @@ export async function insertarInvitacion(
     SELECT ${grupoId}::int, ${nombre}::text, ${contexto || null}::text
     WHERE NOT EXISTS (
       SELECT 1 FROM classroom_invitations
-      WHERE classroom_id = ${grupoId}::int AND lower(btrim(nombre)) = lower(btrim(${nombre}::text)) AND NOT (id = ANY(${conocidas}::int[]))
+      WHERE classroom_id = ${grupoId}::int AND NOT (id = ANY(${conocidas}::int[]))
+        AND ARRAY(SELECT palabra FROM regexp_split_to_table(regexp_replace(normalize(lower(nombre), NFD), '[\\u0300-\\u036f]', '', 'g'), '\\s+') AS palabra WHERE palabra <> '' ORDER BY palabra)
+          = ARRAY(SELECT palabra FROM regexp_split_to_table(regexp_replace(normalize(lower(${nombre}::text), NFD), '[\\u0300-\\u036f]', '', 'g'), '\\s+') AS palabra WHERE palabra <> '' ORDER BY palabra)
     )
     RETURNING id
   `)

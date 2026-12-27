@@ -214,6 +214,28 @@ test('b · alta con y sin fecha de examen, un homónimo y dos pedidos a la vez',
     expect(await invitaciones(e, nombre)).toHaveLength(2)
   }
 
+  // «Es otro» cuya respuesta se pierde (el servidor lo creó igual): tocarlo de nuevo pregunta, no duplica.
+  const sinRespuesta = await sumar(page, sinFecha)
+  await expect(sinRespuesta).toContainText(AGREGAR_ALUMNO.repetido.pregunta(sinFecha), { timeout: 90_000 })
+  await page.route(
+    '**/api/teacher/alumnos',
+    async (ruta) => {
+      await ruta.fetch()
+      await ruta.abort()
+    },
+    { times: 1 },
+  )
+  const esOtro = sinRespuesta.getByRole('button', { name: AGREGAR_ALUMNO.repetido.esOtro, exact: true })
+  await esOtro.click()
+  await expect.poll(async () => (await invitaciones(e, sinFecha)).length, { timeout: 90_000 }).toBe(3)
+  await expect(sinRespuesta.getByRole('button', { name: AGREGAR_ALUMNO.repetido.esOtro, exact: true })).toBeEnabled({ timeout: 90_000 })
+  const respuesta = page.waitForResponse((r) => r.url().endsWith('/api/teacher/alumnos') && r.request().method() === 'POST', { timeout: 90_000 })
+  await esOtro.click()
+  expect((await respuesta).status()).toBe(409)
+  await sinRespuesta.getByRole('button', { name: AGREGAR_ALUMNO.repetido.esElMismo, exact: true }).click()
+  await expect(sinRespuesta.getByRole('heading', { name: listo(sinFecha) })).toBeVisible({ timeout: 90_000 })
+  expect(await invitaciones(e, sinFecha)).toHaveLength(3)
+
   // Dos envíos a la vez del mismo alta (un doble toque con poca señal): queda uno solo.
   for (const [i, preparacion] of [{ tipo: 'mesa', otro: '', fecha }, undefined, { tipo: 'mesa', otro: '', fecha }, undefined].entries()) {
     const nombre = `eqd5 A La Vez ${i} ${suf}`

@@ -255,6 +255,8 @@ describe('EQD5.1 (1) · ya estaba corregida con otra cosa', () => {
     expect(aviso.textContent).toContain('falta')
     expect(screen.queryByRole('button', { name: 'Confirmar y mostrar al alumno' })).toBeNull()
     expect(container.querySelector('[data-ensayo="1"]')).not.toBeNull()
+    // El botón que se tocó ya no está: el foco no se pierde.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: ENSAYO.correcciones.sacarDeLaLista })))
     fireEvent.click(screen.getByRole('button', { name: ENSAYO.correcciones.sacarDeLaLista }))
     await waitFor(() => expect(container.querySelector('[data-ensayo="1"]')).toBeNull())
   })
