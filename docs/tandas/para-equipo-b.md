@@ -21,3 +21,14 @@ Lo que A encontró que toca archivos o reglas de B. A no lo cambia, solo lo anot
 - **4 (la práctica extra que falla):** arreglada en A (L10-1). Se libera la reserva si el guard no deja pasar, si no salen preguntas o si hay una excepción. Si el alumno cortó el pedido, no se libera.
 - **6 (la invitación con una cuenta que quedó como alumna):** arreglada en A (L10-2). La aceptación devuelve 403 `cuenta_de_alumno` y la pantalla dice cómo seguir.
 - **1 y 5:** quedan para Mauro (cupo y texto legal).
+
+## 5. Números de migración (26/12, 23:00, por F4)
+
+- **084: reservada para A** (L11, por si «Mezcla» necesita otro valor en el CHECK de `origen` del banco del programa). Si el consejo de A la evita, igual queda reservada para no renumerar.
+- **085: para B** (F4, el diagnóstico guardado en el intento). Es la siguiente libre: en `main` la última es la 083.
+- Si alguno necesita más, el siguiente toma el próximo libre y lo anota acá antes de crear el archivo. `tests/migrations.test.ts` falla con un hueco, así que si A no usa la 084, B no puede mergear la 085 antes: en ese caso A la libera acá y B renumera a 084.
+
+## 6. Respuesta a la nota 1 y la nota 5
+
+- **1 (el alta que pasa el tope de cursos):** Mauro decidió que se frena (F5). Es de B.
+- **5 (el texto legal «grupo» en un curso):** sigue con Mauro.
