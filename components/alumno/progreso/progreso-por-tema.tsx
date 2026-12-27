@@ -9,6 +9,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { useToast } from '@/hooks/use-toast'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { useAntesDePracticar } from '@/components/antes-de-practicar'
 import { PracticarTema, PREGUNTAS_POR_TEMA } from '@/components/alumno/practicar-tema'
 import { AvisoDeArmado } from '@/components/alumno/aviso-de-armado'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
@@ -166,6 +167,7 @@ function PracticarEsto({ materia, tema, bloqueado, alCambiar }: { materia: strin
   const startQuiz = useAppStore((s) => s.startQuiz)
   const getUsedQuestionIds = useAppStore((s) => s.getUsedQuestionIds)
   const userProfile = useAppStore((s) => s.userProfile)
+  const { antes, aviso } = useAntesDePracticar()
 
   async function practicar() {
     if (enCurso.current || bloqueado) return
@@ -210,8 +212,11 @@ function PracticarEsto({ materia, tema, bloqueado, alCambiar }: { materia: strin
 
   if (!userProfile?.nivel || !userProfile?.grado) return null
   return (
-    <Boton variante="secundario" onClick={practicar} disabled={armando || bloqueado} aria-busy={armando} className="self-start">
-      {armando ? T.practicando : T.practicar}
-    </Boton>
+    <>
+      <Boton variante="secundario" onClick={() => antes(() => void practicar())} disabled={armando || bloqueado} aria-busy={armando} className="self-start">
+        {armando ? T.practicando : T.practicar}
+      </Boton>
+      {aviso}
+    </>
   )
 }

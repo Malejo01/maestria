@@ -12,6 +12,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
+import { useAntesDePracticar } from '@/components/antes-de-practicar'
 import { empezarAEsperar } from '@/lib/espera-del-cuestionario'
 import type { WeakPoint } from '@/lib/types'
 import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
@@ -30,6 +31,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
   const [activeSubjectModal, setActiveSubjectModal] = useState<string | null>(null)
   // LS336: la materia cuya práctica no se pudo armar; el aviso va en su diálogo.
   const [fallaDeLaMateria, setFallaDeLaMateria] = useState<string | null>(null)
+  const { antes, aviso } = useAntesDePracticar()
 
   // LS336: antes volvía al panel sin decir nada. Ahora el diálogo de la materia queda (o se reabre) con el aviso.
   const avisarQueNoSeArmo = (subjectId: string) => {
@@ -38,7 +40,14 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
     setActiveSubjectModal(subjectId)
   }
 
-  const handlePractice = async (subjectId: string, points: WeakPoint[], mode: 'teorico' | 'practico' | 'mixto') => {
+  /** EQC15.4: cerrados los diálogos, si hay una práctica a medias se ofrece antes de armar esta. */
+  const handlePractice = (subjectId: string, points: WeakPoint[], mode: 'teorico' | 'practico' | 'mixto') => {
+    setPracticeModalSubjectId(null)
+    setActiveSubjectModal(null)
+    antes(() => void armarPractica(subjectId, points, mode))
+  }
+
+  const armarPractica = async (subjectId: string, points: WeakPoint[], mode: 'teorico' | 'practico' | 'mixto') => {
     if (!points || points.length === 0) return
     setFallaDeLaMateria(null)
 
@@ -122,7 +131,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
   }, {} as Record<string, WeakPoint[]>)
 
   const allEntries = Object.entries(groupedWeakPoints)
-  if (allEntries.length === 0) return null
+  if (allEntries.length === 0) return aviso
   const entries = limit ? allEntries.slice(0, limit) : allEntries
 
   return (
@@ -297,6 +306,8 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
           </Dialog>
         )
       })}
+
+      {aviso}
 
       {/* Practice all modal */}
       {practiceModalSubjectId && (

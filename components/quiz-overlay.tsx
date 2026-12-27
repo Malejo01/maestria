@@ -104,7 +104,8 @@ export function QuizOverlay() {
     <div ref={capa} {...{ [ATRIBUTO_DE_LA_CAPA]: '' }} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_A_PANTALLA.etiqueta} aria-describedby={undefined} tabIndex={-1} className="fixed inset-0 z-40 bg-background overflow-y-auto outline-none">
       {activeView === 'loading' && <LoadingScreen />}
       {activeView === 'quiz' && <QuizEngine />}
-      {activeView === 'results' && <ResultsScreen />}
+      {/* EQC15.4: desde unos resultados se puede retomar otra práctica ya respondida entera: esa pantalla arranca de cero. */}
+      {activeView === 'results' && <ResultsScreen key={currentQuiz.startedAt ?? ''} />}
       {/* COM9f: en la espera y en los resultados, arriba a la derecha de la capa; en el cuestionario lo pone `QuizEngine` en cada uno de sus estados. */}
       {activeView !== 'quiz' && <ReportarDesdeElCuestionario className="fixed right-3 top-3 z-30" />}
     </div>
