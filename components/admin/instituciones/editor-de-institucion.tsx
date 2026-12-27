@@ -2,14 +2,14 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowDown, ArrowUp, Copy, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, ExternalLink, X } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { Campo, Etiqueta } from '@/components/sistema/campo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Insignia } from '@/components/sistema/insignia'
 import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
-import { normalizarCarreras, slugDeInstitutoValido, sugerirSlugDeInstituto } from '@/lib/portal-institucion'
+import { loQueVeElPortal, normalizarCarreras, slugDeInstitutoValido, sugerirSlugDeInstituto } from '@/lib/portal-institucion'
 import { ADMIN_INSTITUCIONES as T, PROGRAMAS_ADMIN } from '@/lib/textos'
 import type { Nivel } from '@/lib/types'
 import { pedirAlAdmin } from './pedido'
@@ -18,6 +18,8 @@ export interface ProgramaParaAsignar {
   id: number
   nombre: string
   carrera: string
+  /** L19-c · El año (un dato): sin año, la materia cae en «Otras materias» de la portada. */
+  anio: number | null
   /** CZ3b · El nivel del programa (un dato): decide si sirve para un curso, que pide Superior (C206). */
   nivel: Nivel
   estado: 'publicado' | 'borrador' | 'archivado'
@@ -44,11 +46,28 @@ function moverEn<T>(lista: readonly T[], i: number, paso: -1 | 1): T[] {
   return copia
 }
 
+type Seccion = 'portal' | 'datos' | 'programas'
+type Mensaje = { seccion: Seccion; texto: string } | null
+
+/** L19-c · El aviso y el error de un bloque. Las dos regiones están siempre montadas: vacías no ocupan lugar. */
+function Avisos({ seccion, aviso, error }: { seccion: Seccion; aviso: Mensaje; error: Mensaje }) {
+  return (
+    <>
+      <div role="status" aria-live="polite" data-aviso className="nota text-texto-suave empty:sr-only">
+        {aviso?.seccion === seccion ? aviso.texto : ''}
+      </div>
+      <p role="alert" data-error className="cuerpo-s text-flojo empty:sr-only">
+        {error?.seccion === seccion ? error.texto : ''}
+      </p>
+    </>
+  )
+}
+
 /**
  * BV2 · El editor de un instituto: datos y carreras, programas asignados, la llave del portal y el link para copiar.
  * Cada bloque guarda por su cuenta. `base` es el origen del pedido (en staging, el link abre en staging).
  */
-export function EditorDeInstitucion({ institucion, programas, base, antesDeProgramas = null }: { institucion: InstitucionParaEditar; programas: ProgramaParaAsignar[]; base: string; /** CX6 · Una sección de la página que va antes de la lista de programas (ej. «Cómo les va a los alumnos»). */ antesDeProgramas?: ReactNode }) {
+export function EditorDeInstitucion({ institucion, programas, base, portalGlobal = false, antesDeProgramas = null }: { institucion: InstitucionParaEditar; programas: ProgramaParaAsignar[]; base: string; /** L19-c · La variable global del portal. */ portalGlobal?: boolean; /** CX6 · Una sección de la página que va antes de la lista de programas (ej. «Cómo les va a los alumnos»). */ antesDeProgramas?: ReactNode }) {
   const router = useRouter()
   const id = useId()
   const idNueva = `${id}-nueva`
@@ -66,9 +85,9 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
   const [errorDeSlug, setErrorDeSlug] = useState('')
   const [asignados, setAsignados] = useState<number[]>(institucion.programaIds)
   const [activo, setActivo] = useState(institucion.portalActivo)
-  const [aviso, setAviso] = useState('')
+  const [aviso, setAviso] = useState<Mensaje>(null)
   const [copiado, setCopiado] = useState('')
-  const [errorGeneral, setErrorGeneral] = useState('')
+  const [errorGeneral, setErrorGeneral] = useState<Mensaje>(null)
   const [ocupado, setOcupado] = useState(false)
   const [guardadosIds, setGuardadosIds] = useState<number[]>(institucion.programaIds)
   const [confirmando, setConfirmando] = useState<'apagar' | 'programas' | 'link' | null>(null)
@@ -90,12 +109,16 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
   const movidos = programas.filter((p) => p.enOtro && asignados.includes(p.id) && !guardadosIds.includes(p.id)).length
   const cambiaElLink = activo && !!guardadoSlug && slug.trim() !== guardadoSlug
 
+  // L19-c · El resumen sale de lo guardado; los tildes sin guardar solo se avisan.
+  const seVe = loQueVeElPortal({ programas, asignados: guardadosIds })
+  const sinGuardar = asignados.length !== guardadosIds.length || asignados.some((x) => !guardadosIds.includes(x))
+
   const sugerido = sugerirSlugDeInstituto(nombre)
   const link = guardadoSlug ? `${base.replace(/\/+$/, '')}/i/${guardadoSlug}` : ''
 
-  function avisar(texto: string) {
-    setAviso(texto)
-    apagarAviso(() => setAviso(''))
+  function avisar(seccion: Seccion, texto: string) {
+    setAviso({ seccion, texto })
+    apagarAviso(() => setAviso(null))
   }
 
   function avisarCopia(texto: string) {
@@ -103,18 +126,18 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
     apagarAviso(() => setCopiado(''))
   }
 
-  async function guardar(url: string, metodo: 'PATCH' | 'PUT', cuerpo: unknown, listo: string): Promise<boolean> {
-    setErrorGeneral('')
+  async function guardar(seccion: Seccion, url: string, metodo: 'PATCH' | 'PUT', cuerpo: unknown, listo: string): Promise<boolean> {
+    setErrorGeneral(null)
     setErrorDeSlug('')
     setOcupado(true)
     const r = await pedirAlAdmin(url, metodo, cuerpo, T.errores.noSePudoGuardar)
     setOcupado(false)
     if (!r.ok) {
-      if (r.campo === 'slug') setErrorDeSlug(r.error ?? '')
-      else setErrorGeneral(r.error ?? '')
+      if (r.campo === 'slug' && seccion === 'datos') setErrorDeSlug(r.error ?? '')
+      else setErrorGeneral({ seccion, texto: r.error ?? '' })
       return false
     }
-    avisar(listo)
+    avisar(seccion, listo)
     router.refresh()
     return true
   }
@@ -130,7 +153,7 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
       return
     }
     setConfirmando(null)
-    const ok = await guardar(`/api/admin/instituciones/portal/${institucion.id}`, 'PATCH', { nombre, slug: slug.trim(), descripcion, carreras }, T.datos.guardado)
+    const ok = await guardar('datos', `/api/admin/instituciones/portal/${institucion.id}`, 'PATCH', { nombre, slug: slug.trim(), descripcion, carreras }, T.datos.guardado)
     if (ok) setGuardadoSlug(slug.trim())
   }
 
@@ -139,12 +162,12 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
     const j = i + paso
     foco.current = { carrera: nombreDeLaCarrera, boton }
     setCarreras(moverEn(carreras, i, paso))
-    avisar(T.carreras.quedo(nombreDeLaCarrera, j + 1))
+    avisar('datos', T.carreras.quedo(nombreDeLaCarrera, j + 1))
   }
 
   async function guardarProgramas() {
     setConfirmando(null)
-    const ok = await guardar(`/api/admin/instituciones/portal/${institucion.id}/programas`, 'PUT', { programaIds: asignados }, T.asignar.guardado)
+    const ok = await guardar('programas', `/api/admin/instituciones/portal/${institucion.id}/programas`, 'PUT', { programaIds: asignados }, T.asignar.guardado)
     if (ok) setGuardadosIds(asignados)
   }
 
@@ -155,7 +178,7 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
 
   async function cambiarLlave(siguiente: boolean) {
     setConfirmando(null)
-    const ok = await guardar(`/api/admin/instituciones/portal/${institucion.id}/llave`, 'PUT', { activo: siguiente }, T.llave.cambiado)
+    const ok = await guardar('portal', `/api/admin/instituciones/portal/${institucion.id}/llave`, 'PUT', { activo: siguiente }, T.llave.cambiado)
     if (ok) setActivo(siguiente)
   }
 
@@ -170,6 +193,22 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
 
   return (
     <div className="space-y-6">
+      <section aria-labelledby={`${id}-resumen`} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <h2 id={`${id}-resumen`} className="titulo-m text-texto">
+          {T.resumen.titulo}
+        </h2>
+        <p className="cuerpo-s font-semibold text-texto">{T.resumen.seVen(seVe.visibles)}</p>
+        {!activo && <p className="cuerpo-s text-texto">{T.resumen.apagado}</p>}
+        <div role="status" aria-live="polite" className="empty:sr-only">
+          {activo && seVe.visibles === 0 && <p className="cuerpo-s font-semibold text-texto">{T.resumen.sinMaterias}</p>}
+        </div>
+        {seVe.noSeVen > 0 && <p className="nota text-texto-suave">{T.resumen.noSeVen(seVe.noSeVen)}</p>}
+        {seVe.otrasMaterias > 0 && <p className="nota text-texto-suave">{T.resumen.otrasMaterias(seVe.otrasMaterias)}</p>}
+        <div role="status" aria-live="polite" className="empty:sr-only">
+          {sinGuardar && <p className="nota font-semibold text-texto">{T.resumen.sinGuardar}</p>}
+        </div>
+      </section>
+
       <section aria-labelledby={`${id}-portal`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <h2 id={`${id}-portal`} className="titulo-m text-texto">
           {T.llave.titulo}
@@ -181,6 +220,7 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
         <Boton variante={activo ? 'secundario' : 'principal'} disabled={ocupado || (!activo && !guardadoSlug)} onClick={() => (activo ? setConfirmando('apagar') : cambiarLlave(true))}>
           {activo ? T.llave.apagar : T.llave.prender}
         </Boton>
+        <Avisos seccion="portal" aviso={aviso} error={errorGeneral} />
         {link && (
           <div className="space-y-2">
             <p className="nota font-semibold text-texto">{T.link.titulo}</p>
@@ -192,6 +232,14 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
                 <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />
                 {T.link.copiar}
               </Boton>
+              {activo && portalGlobal && (
+                <Boton asChild variante="secundario">
+                  <a href={`/i/${guardadoSlug}`} target="_blank" rel="noopener">
+                    <ExternalLink aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />
+                    {T.resumen.abrir}
+                  </a>
+                </Boton>
+              )}
               {/* BV10: el aviso queda junto al botón (la región viva del final de la página no se ve desde acá). */}
               <span role="status" aria-live="polite" data-aviso-del-copiado className="nota text-texto-suave">
                 {copiado}
@@ -287,6 +335,7 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
             {ocupado ? T.datos.guardando : T.datos.guardar}
           </Boton>
         </form>
+        <Avisos seccion="datos" aviso={aviso} error={errorGeneral} />
       </section>
 
       {antesDeProgramas}
@@ -326,6 +375,7 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
         <Boton disabled={ocupado} onClick={() => (quitados > 0 || movidos > 0 ? setConfirmando('programas') : guardarProgramas())}>
           {ocupado ? T.asignar.guardando : T.asignar.guardar}
         </Boton>
+        <Avisos seccion="programas" aviso={aviso} error={errorGeneral} />
       </section>
 
       <ConfirmarAccion
@@ -360,13 +410,6 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
         alConfirmar={() => guardarDatos({ preventDefault() {} } as React.FormEvent)}
         alCancelar={() => setConfirmando(null)}
       />
-
-      <div role="status" aria-live="polite" className="nota text-texto-suave">
-        {aviso}
-      </div>
-      <p role="alert" className="cuerpo-s text-flojo">
-        {errorGeneral}
-      </p>
     </div>
   )
 }

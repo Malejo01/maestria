@@ -11,8 +11,8 @@ import { ADMIN_INSTITUCIONES as T } from '@/lib/textos'
 
 const INST: React.ComponentProps<typeof EditorDeInstitucion>['institucion'] = { id: 4, nombre: 'Instituto Demo', slug: 'instituto-demo', descripcion: '', portalActivo: false, carreras: ['Tecnicatura A', 'Tecnicatura B'], programaIds: [11] }
 const PROGRAMAS = [
-  { id: 11, nombre: 'Matemática I', carrera: 'Tecnicatura A', nivel: 'Superior' as const, estado: 'publicado' as const, enOtro: null },
-  { id: 12, nombre: 'Física I', carrera: '', nivel: 'Secundario' as const, estado: 'borrador' as const, enOtro: null },
+  { id: 11, nombre: 'Matemática I', carrera: 'Tecnicatura A', anio: 1, nivel: 'Superior' as const, estado: 'publicado' as const, enOtro: null },
+  { id: 12, nombre: 'Física I', carrera: '', anio: null, nivel: 'Secundario' as const, estado: 'borrador' as const, enOtro: null },
 ]
 const fetchSim = vi.fn()
 
@@ -148,7 +148,7 @@ describe('EditorDeInstitucion', () => {
   })
 
   it('un programa de otro instituto lo dice y pide confirmación si se tilda', async () => {
-    render(<EditorDeInstitucion institucion={INST} base="https://x.test" programas={[...PROGRAMAS, { id: 13, nombre: 'Química I', carrera: '', nivel: 'Superior', estado: 'publicado', enOtro: 'Instituto Otro' }]} />)
+    render(<EditorDeInstitucion institucion={INST} base="https://x.test" programas={[...PROGRAMAS, { id: 13, nombre: 'Química I', carrera: '', anio: 2, nivel: 'Superior', estado: 'publicado', enOtro: 'Instituto Otro' }]} />)
     expect(screen.getByText('Está en Instituto Otro; si lo tildás, sale de ahí')).toBeTruthy()
     fireEvent.click(screen.getByRole('checkbox', { name: /Química I/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
@@ -174,5 +174,111 @@ describe('EditorDeInstitucion', () => {
     expect(await screen.findByText('Tecnicatura B quedó en el lugar 1')).toBeTruthy()
     // Ahora B es la primera: «Subir» quedó deshabilitado, el foco va a «Bajar».
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Bajar Tecnicatura B' })))
+  })
+})
+
+describe('L19-c · qué ve quien abre el link', () => {
+  const resumen = () => screen.getByRole('region', { name: T.resumen.titulo })
+  const seccion = (nombre: string) => screen.getByRole('region', { name: nombre })
+  const conPortal = (inst = INST, portalGlobal = true) => render(<EditorDeInstitucion institucion={inst} programas={PROGRAMAS} base="https://x.test" portalGlobal={portalGlobal} />)
+
+  it('el resumen va arriba de «Portal»', () => {
+    montar()
+    const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(titulos.indexOf(T.resumen.titulo)).toBe(0)
+    expect(titulos.indexOf(T.llave.titulo)).toBe(1)
+  })
+
+  it('con el portal prendido y 0 materias, avisa dentro de una región que ya estaba', () => {
+    conPortal({ ...INST, portalActivo: true, programaIds: [] })
+    expect(resumen().textContent).toContain('No se ve ninguna materia.')
+    const aviso = screen.getByText(T.resumen.sinMaterias)
+    expect(resumen().contains(aviso)).toBe(true)
+    expect(aviso.closest('[role="status"]')).toBeTruthy()
+  })
+
+  it('con 1 materia: «Se ve 1 materia.» y sin aviso', () => {
+    conPortal({ ...INST, portalActivo: true })
+    expect(resumen().textContent).toContain('Se ve 1 materia.')
+    expect(screen.queryByText(T.resumen.sinMaterias)).toBeNull()
+    expect(screen.queryByText(T.resumen.apagado)).toBeNull()
+  })
+
+  it('con el portal apagado no avisa la portada vacía y dice que nadie lo ve', () => {
+    conPortal({ ...INST, programaIds: [] })
+    expect(screen.queryByText(T.resumen.sinMaterias)).toBeNull()
+    expect(screen.getByText(T.resumen.apagado)).toBeTruthy()
+  })
+
+  it('cuenta las que no se ven y las que caen en «Otras materias»', () => {
+    render(
+      <EditorDeInstitucion
+        institucion={{ ...INST, programaIds: [11, 12, 13] }}
+        base="https://x.test"
+        programas={[...PROGRAMAS, { id: 13, nombre: 'Química I', carrera: '', anio: null, nivel: 'Superior', estado: 'publicado', enOtro: null }]}
+      />,
+    )
+    expect(resumen().textContent).toContain('Se ven 2 materias.')
+    expect(resumen().textContent).toContain(T.resumen.noSeVen(1))
+    expect(resumen().textContent).toContain(T.resumen.otrasMaterias(1))
+  })
+
+  it('un tilde sin guardar muestra la línea de cambios y no cambia el conteo; al guardar, sí', async () => {
+    montar()
+    expect(screen.queryByText(T.resumen.sinGuardar)).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Matemática I/ }))
+    expect(screen.getByText(T.resumen.sinGuardar)).toBeTruthy()
+    expect(resumen().textContent).toContain('Se ve 1 materia.')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sí, guardar' }))
+    await waitFor(() => expect(resumen().textContent).toContain('No se ve ninguna materia.'))
+    expect(screen.queryByText(T.resumen.sinGuardar)).toBeNull()
+  })
+
+  it('cada sección nace con su región de aviso y su alerta, vacías', () => {
+    montar()
+    for (const nombre of [T.llave.titulo, T.datos.titulo, T.asignar.titulo]) {
+      const s = seccion(nombre)
+      expect(s.querySelector('[role="status"][data-aviso]')?.textContent).toBe('')
+      expect(s.querySelector('[role="alert"][data-error]')?.textContent).toBe('')
+    }
+  })
+
+  it.each([
+    ['Prender el portal', T.llave.titulo, T.llave.cambiado],
+    ['Guardar datos', T.datos.titulo, T.datos.guardado],
+    ['Guardar programas', T.asignar.titulo, T.asignar.guardado],
+  ])('«%s»: el aviso y el error salen en su sección', async (boton, titulo, listo) => {
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: boton }))
+    const aviso = await screen.findByText(listo)
+    expect(seccion(titulo).contains(aviso)).toBe(true)
+    cleanup()
+    fetchSim.mockResolvedValue(new Response(JSON.stringify({ error: 'Falló el guardado.' }), { status: 500 }))
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: boton }))
+    const error = await screen.findByText('Falló el guardado.')
+    expect(seccion(titulo).contains(error)).toBe(true)
+    expect(error.closest('[role="alert"]')).toBeTruthy()
+  })
+
+  it('el lugar de una carrera se anuncia en «Datos»', async () => {
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Subir Tecnicatura B' }))
+    const aviso = await screen.findByText('Tecnicatura B quedó en el lugar 1')
+    expect(seccion(T.datos.titulo).contains(aviso)).toBe(true)
+  })
+
+  it('LS473 · «Abrir el portal» va a /i/<slug> en otra pestaña, solo con las dos llaves', () => {
+    conPortal({ ...INST, portalActivo: true })
+    const link = screen.getByRole('link', { name: 'Abrir el portal' })
+    expect(link.getAttribute('href')).toBe('/i/instituto-demo')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener')
+    for (const [activo, global] of [[false, true], [true, false], [false, false]]) {
+      cleanup()
+      conPortal({ ...INST, portalActivo: activo }, global)
+      expect(screen.queryByRole('link', { name: 'Abrir el portal' })).toBeNull()
+    }
   })
 })

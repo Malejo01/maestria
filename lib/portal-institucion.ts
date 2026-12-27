@@ -91,6 +91,32 @@ export interface PortalDeInstituto {
   materias: number
 }
 
+export interface LoQueVeElPortal {
+  /** Los asignados publicados: los que salen en la portada. */
+  visibles: number
+  /** Los asignados en borrador o archivados. */
+  noSeVen: number
+  /** De los visibles, los que no dicen el año: caen en «Otras materias». */
+  otrasMaterias: number
+}
+
+/** L19-c · El resumen para el admin de lo que muestra la portada con los programas asignados. */
+export function loQueVeElPortal({
+  programas,
+  asignados,
+}: {
+  programas: readonly { id: number; anio: number | null; estado: 'publicado' | 'borrador' | 'archivado' }[]
+  asignados: readonly number[]
+}): LoQueVeElPortal {
+  const delInstituto = programas.filter((p) => asignados.includes(p.id))
+  const visibles = delInstituto.filter((p) => p.estado === 'publicado')
+  return {
+    visibles: visibles.length,
+    noSeVen: delInstituto.length - visibles.length,
+    otrasMaterias: visibles.filter((p) => p.anio === null).length,
+  }
+}
+
 /** Con más materias que esto, la portada muestra el buscador. */
 export const MATERIAS_PARA_EL_BUSCADOR = 8
 
