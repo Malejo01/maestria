@@ -14,7 +14,7 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
-import { BYTES_DE_CABECERA, PESO_MAXIMO_BYTES, cabeceraCoincideConElTipo, comoLeerPrograma, esFotoDeIphone, esImagen, mensajeDePesoExcedido, normalizarMimeDePrograma, quitarMarcasDePagina } from '@/lib/lectura-programa'
+import { BYTES_DE_CABECERA, PESO_MAXIMO_BYTES, cabeceraCoincideConElTipo, comoLeerPrograma, esFotoDeIphone, esImagen, mensajeDePdfGrande, mensajeDePesoExcedido, normalizarMimeDePrograma, quitarMarcasDePagina } from '@/lib/lectura-programa'
 import { LECTURA_DE_PROGRAMA, ERRORES_API } from '@/lib/textos'
 import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { extraerTextoDePrograma, parserPara } from '@/lib/lectura-programa-server'
@@ -70,12 +70,14 @@ export async function POST(req: Request) {
   let text = ''
   let paginas = 0
   let fallo = false
+  let porGrande: string | null = null
   try {
-    const leido = await extraerTextoDePrograma(buffer, mime)
+    const leido = await extraerTextoDePrograma(buffer, mime, { conTopes: true })
     text = quitarMarcasDePagina(leido.texto)
     paginas = leido.paginas
   } catch (parsingError) {
     fallo = true
+    porGrande = mensajeDePdfGrande(parsingError)
     captureFileParsingFailure(parsingError, {
       parser: parserPara(mime),
       mimeType: mime,
@@ -83,6 +85,9 @@ export async function POST(req: Request) {
     })
     // Cae en el 422 de abajo, que ya le dice al alumno qué hacer.
   }
+
+  // EQC14.5: pasado de los topes se le dice qué hacer, antes de abrir el guard.
+  if (porGrande) return NextResponse.json({ error: porGrande }, { status: 422 })
 
   // BK1: una foto, o un PDF sin capa de texto (un escaneo), va entero al modelo
   // en vez de rebotar. Un archivo que ni se pudo abrir (PDF roto) sigue siendo 422.
