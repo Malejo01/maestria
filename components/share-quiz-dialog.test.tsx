@@ -1347,6 +1347,9 @@ describe('ShareQuizDialog · EQC12.1: un «Hasta» que ya pasó', () => {
     const hasta = (await screen.findByLabelText('Hasta')) as HTMLInputElement
     const mandar = screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement
     await waitFor(() => expect(mandar.disabled).toBe(false))
+    fireEvent.change(hasta, { target: { value: '0202-12-20T23:59' } })
+    expect(screen.queryByText('Esa fecha ya pasó. Elegí una de ahora en adelante.')).toBeNull()
+    expect(mandar.disabled).toBe(true)
     fireEvent.change(hasta, { target: { value: '2026-12-13T23:59' } })
     expect(screen.getAllByText('Esa fecha ya pasó. Elegí una de ahora en adelante.').length).toBeGreaterThan(0)
     expect(mandar.disabled).toBe(true)

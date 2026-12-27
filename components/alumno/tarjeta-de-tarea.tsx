@@ -118,8 +118,8 @@ export function TarjetaDeTarea({
   const esDiagnostico = assignment.tipo === 'diagnostico'
   const delBorrador = useRespondidasDelBorrador(disponible ? asignacionId : undefined, assignment.questionCount, duenioDeLaLista)
   const respondidas = typeof delBorrador === 'number' ? delBorrador : null
-  // EQC12.2 · Ya entregada, no se le dice que empieza de nuevo.
-  const cambiada = disponible && delBorrador === 'cambio' && assignment.attemptsUsed === 0
+  // EQC12.4 · Entregar borra el borrador, así que el que hay es del intento en curso (el primero o cualquiera).
+  const cambiada = disponible && delBorrador === 'cambio'
   const empezada = disponible && respondidas !== null
   // EQC1.5 · Lo que todavía no abrió no tiene intentos que contar; con lo empezado, «sin empezar» sería falso.
   const sinIntentosQueContar = assignment.state === 'programada' || (empezada && assignment.maxAttempts === null && assignment.attemptsUsed === 0)

@@ -80,7 +80,8 @@ export function CambiarLaFecha({
             desde={aValorLocal(tarea.opensAt)}
             ahora={ahora}
             atajo={atajo}
-            error={yaPaso ? T.yaPaso : error}
+            // EQC12.4 · Con el año a medio escribir (0002, 0020…) todavía no se avisa.
+            error={yaPaso && !valor.startsWith('0') ? T.yaPaso : error}
             onCambiar={(nuevo, clave) => {
               setValor(nuevo)
               setAtajo(clave)

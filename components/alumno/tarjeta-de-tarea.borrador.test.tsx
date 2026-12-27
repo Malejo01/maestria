@@ -184,7 +184,6 @@ describe('EQC12.2 · la docente cambió la tarea que estaba empezada', () => {
 
   it.each([
     ['sin haber respondido nada', borrador({ ordenDePreguntas: ['a', 'b'], huellas: ['1', '2'], answers: [] }), tarea()],
-    ['si ya la entregó', conOtraCantidad(), tarea({ attemptsUsed: 1 })],
     ['con la tarea vencida', conOtraCantidad(), tarea({ state: 'vencida', dueAt: '2026-11-29T15:00:00.000Z' })],
     ['con la tarea cerrada', conOtraCantidad(), tarea({ state: 'cerrada' })],
     ['con un borrador viejo', { ...conOtraCantidad(), actualizadoEl: new Date(Date.now() - 8 * 86_400_000).toISOString() }, tarea()],
@@ -193,6 +192,14 @@ describe('EQC12.2 · la docente cambió la tarea que estaba empezada', () => {
     guardar(b)
     await dibujar(a)
     expect(screen.queryByText(AVISO)).toBeNull()
+  })
+
+  // EQC12.4 · Entregar borra el borrador: el que está es del intento en curso, sea el primero o el segundo.
+  it('con el segundo intento empezado también avisa', async () => {
+    guardar(conOtraCantidad())
+    await dibujar(tarea({ attemptsUsed: 1, maxAttempts: 3 }))
+    expect(screen.getByText(AVISO)).toBeTruthy()
+    sinSeguir()
   })
 
   it('se va al empezar (el cuestionario descarta el borrador)', async () => {
