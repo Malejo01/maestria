@@ -66,6 +66,24 @@ describe('L13.1-a · la materia sin fecha', () => {
     expect(screen.getByText(T.mesa('Mesa de febrero', '8 de febrero', '19 de febrero'))).toBeTruthy()
   })
 
+  it('L13.4-c · mientras está la tarjeta no sale «Cambiar la fecha»; con «Todavía no sé» vuelve', async () => {
+    await abrir(materia)
+    expect(screen.getByRole('heading', { name: T.titulo })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: A.cambiarFecha })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: T.todaviaNo }))
+    expect(screen.queryByRole('heading', { name: T.titulo })).toBeNull()
+    expect(screen.getByRole('button', { name: A.cambiarFecha })).toBeTruthy()
+  })
+
+  it.each([
+    ['con fecha', { fechaExamen: '2099-02-12' }, 'ALUMNO'],
+    ['en la vista previa del docente', {}, 'DOCENTE'],
+  ])('L13.4-c · %s no hay tarjeta y «Cambiar la fecha» sigue', async (_caso, extra, role) => {
+    sesion.data = { user: { role } }
+    await abrir({ ...materia, ...extra })
+    expect(screen.getByRole('button', { name: A.cambiarFecha })).toBeTruthy()
+  })
+
   it('al guardar vuelve a leer la materia y aparecen «Para hoy» y «Agendar en mi calendario»', async () => {
     const conResultados = { ...materia, hizoDiagnostico: true, resultados: 1 }
     await abrir(conResultados)
@@ -77,6 +95,9 @@ describe('L13.1-a · la materia sin fecha', () => {
     fireEvent.change(screen.getByLabelText(A.fechaExamen), { target: { value: '2027-06-12' } })
     fireEvent.click(screen.getByRole('button', { name: T.boton }))
     expect(await screen.findByRole('heading', { name: A.paraHoy })).toBeTruthy()
+    // L13.4-c: la tarjeta queda con «Listo: …», y «Cambiar la fecha» ya volvió para corregir el día.
+    expect(screen.getByText(T.listo('12/6/2027'))).toBeTruthy()
+    expect(screen.getByRole('button', { name: A.cambiarFecha })).toBeTruthy()
     expect(screen.getByRole('link', { name: A.calendario.boton })).toBeTruthy()
     expect(pedirJson.mock.calls.filter((c) => c[1]?.method === 'PATCH')).toHaveLength(1)
     expect(refresh).toHaveBeenCalledTimes(1)

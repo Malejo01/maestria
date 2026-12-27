@@ -83,8 +83,10 @@ describe('CompartirElPortal', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe(T.copiado))
   })
 
-  it('si tampoco se puede copiar, deja el link a la vista en la región', async () => {
+  it('L13.4-c · si tampoco se puede copiar, dice «Copiá este link:» y deja el link a la vista, seleccionable solo', async () => {
     await tocar(preparar({}))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(URL_ESPERADA))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(`Copiá este link: ${URL_ESPERADA}`))
+    expect(screen.getByText(URL_ESPERADA).className).toContain('select-all')
+    expect(screen.getByRole('status').className).not.toContain('select-all')
   })
 })

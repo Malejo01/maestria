@@ -9341,12 +9341,15 @@ export const AUTODIDACTA_SIN_FECHA = {
  * Borrador (L13.1): para que Mauro lo apruebe (todo el bloque).
  */
 export const PORTAL_VUELTA = {
-  titulo: 'Que no se te pierda lo que practicaste',
-  detalle: 'Tu avance está guardado solo en este navegador. Si borrás los datos o entrás desde otro celular, empezás de cero. Con Google lo tenés en cualquier lado.',
+  // titulo y detalle: cambiado en L13.4 (sale sin haber practicado: no da por hecho que haya avance).
+  titulo: 'Guardá tu materia',
+  detalle: 'Por ahora está guardada solo en este navegador. Si borrás los datos o entrás desde otro celular, empezás de cero. Con Google la tenés en cualquier lado.',
   boton: 'Guardar con Google',
   cerrar: 'Ahora no',
   compartir: 'Pasale el link a alguien de tu curso',
   copiado: 'Link copiado',
+  /** L13.4: sin portapapeles; el link va a continuación. */
+  copiaEsteLink: 'Copiá este link:',
   metaTitulo: (instituto: string) => `Practicá con ${instituto}`,
   metaDescripcion: (instituto: string) => `Practicá con los programas de las materias de ${instituto}. No hace falta cuenta.`,
 } as const

@@ -18,6 +18,7 @@ function baseDelLink(): string {
 
 export function CompartirElPortal({ slug, instituto }: { slug: string; instituto: string }) {
   const [aviso, setAviso] = useState('')
+  const [linkAMano, setLinkAMano] = useState('')
   const apagarAviso = useAvisoTemporal(4000)
 
   const enCurso = useRef(false)
@@ -38,6 +39,7 @@ export function CompartirElPortal({ slug, instituto }: { slug: string; instituto
   async function pasarElLink() {
     const url = `${baseDelLink()}/i/${slug}`
     setAviso('')
+    setLinkAMano('')
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: T.metaTitulo(instituto), url })
@@ -52,7 +54,7 @@ export function CompartirElPortal({ slug, instituto }: { slug: string; instituto
       setAviso(T.copiado)
       apagarAviso(() => setAviso(''))
     } catch {
-      setAviso(url)
+      setLinkAMano(url)
     }
   }
 
@@ -61,8 +63,13 @@ export function CompartirElPortal({ slug, instituto }: { slug: string; instituto
       <Boton variante="secundario" onClick={() => void compartir()} aria-disabled={ocupado || undefined}>
         {T.compartir}
       </Boton>
-      <p role="status" className="nota min-h-5 max-w-full select-all break-all text-texto">
+      <p role="status" className="nota min-h-5 max-w-full text-texto">
         {aviso}
+        {linkAMano && (
+          <>
+            {T.copiaEsteLink} <span className="select-all break-all">{linkAMano}</span>
+          </>
+        )}
       </p>
     </div>
   )

@@ -32,7 +32,7 @@ afterEach(() => {
 })
 
 describe('Portada · L13.1-b', () => {
-  it('con invitada y algo empezado sale «Que no se te pierda», debajo de «Seguí con…», y Google vuelve a la portada', async () => {
+  it('con invitada y algo empezado sale «Guardá tu materia», debajo de «Seguí con…», y Google vuelve a la portada', async () => {
     render(<Portada portal={portal} quien={invitada} empezadas={empezadas} />)
     const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     expect(titulos.indexOf(T.titulo)).toBe(titulos.indexOf(PORTAL.portada.seguiCon) + 1)

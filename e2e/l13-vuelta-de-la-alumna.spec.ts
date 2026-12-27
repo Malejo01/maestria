@@ -13,7 +13,7 @@ import { AUTODIDACTA, AUTODIDACTA_SIN_FECHA, PORTAL, PORTAL_VUELTA, REPASO, TRAS
  *
  *   1. La invitada `eqa-l13-<sufijo>` entra al portal de `instituto-demo` y abre una materia.
  *   2. Se le siembra por SQL una práctica con una respuesta errada de hace 2 días.
- *   3. En un `goto` nuevo a la portada: «Seguí con…», «para repasar» y «Que no se te pierda lo que practicaste» con «Guardar con
+ *   3. En un `goto` nuevo a la portada: «Seguí con…», «para repasar» y «Guardá tu materia» con «Guardar con
  *      Google» (no se toca). «Ahora no» lo cierra y no vuelve en la misma pestaña. 390 y 1280 sin desborde ni axe grave.
  *   4. El HTML de la portada lleva `og:title` «Practicá con <instituto>».
  *   5. Sin cookies no hay «Seguí con…» ni el aviso.
@@ -166,7 +166,7 @@ test('2 · se siembra una práctica con una respuesta errada de hace 2 días', a
   practicaSembrada = true
 })
 
-test('3 · al volver a la portada: «Seguí con…», «para repasar» y «Que no se te pierda»; «Ahora no» lo cierra', async () => {
+test('3 · al volver a la portada: «Seguí con…», «para repasar» y «Guardá tu materia»; «Ahora no» lo cierra', async () => {
   test.skip(!practicaSembrada, 'depende del caso 2')
   test.setTimeout(180_000)
   await page.goto(`/i/${SLUG}`)
