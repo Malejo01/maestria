@@ -451,3 +451,27 @@ describe('EQB33.2 · criterio en lugar de «Correcta»', () => {
     expect(container.textContent).not.toContain('Correcta')
   })
 })
+
+describe('EQD6.1 · fórmulas y repaso', () => {
+  const pregunta = { indice: 0, consigna: 'Cuánto es $\\frac{1}{2}$', tema: 'Fracciones', erraron: 3, de: 4, correcta: 'A) $\\frac{5}{6}$', clave: '7:0', masElegida: { texto: '$\\frac{2}{5}$', veces: 3 }, porOpcion: [{ texto: '$\\frac{5}{6}$', veces: 1, correcta: true }] }
+
+  it('la consigna, la correcta, la más elegida y las opciones se dibujan', async () => {
+    responder({ preguntas: [pregunta] })
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    await screen.findByText(T.cuantos(3, 4))
+    await waitFor(() => expect(container.querySelectorAll('.katex').length).toBe(3))
+    fireEvent.click(screen.getByRole('button', { name: T.comoRespondieronDe(1) }))
+    await waitFor(() => expect(container.querySelector('[data-opcion] .katex')).not.toBeNull())
+  })
+
+  it('el repaso lleva el curso en la dirección y avisa arriba cuántas se erraron mucho', async () => {
+    responder({ preguntas: [pregunta, { ...pregunta, indice: 1, erraron: 1, clave: '7:1' }], repaso: { materiaId: 9 } })
+    const alCargar = vi.fn()
+    render(<PreguntasDeLaTarea grupoId={12} tareaId={5} alCargar={alCargar} />)
+    const enlace = await screen.findByRole('link', { name: T.armarRepaso(2) })
+    const q = new URL(enlace.getAttribute('href')!, 'http://x').searchParams
+    expect(q.get('grupo')).toBe('12')
+    expect(q.getAll('preguntas')).toEqual(['7:0', '7:1'])
+    expect(alCargar).toHaveBeenLastCalledWith({ erradas: 1, repaso: enlace.getAttribute('href') })
+  })
+})

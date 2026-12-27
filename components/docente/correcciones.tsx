@@ -372,7 +372,7 @@ interface Grupo {
 }
 
 /** Ronda W · W5 — La cola de ensayos para corregir; EQB3.3 la junta por consigna. */
-export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
+export function Correcciones({ inicial, tareaInicial = '' }: { inicial: EnsayoParaCorregir[]; /** EQD6.1 · La tarea con la que arranca el filtro; si no está en la lista, «Todas». */ tareaInicial?: string }) {
   const [ensayos, setEnsayos] = useState(inicial)
   const [aviso, setAviso] = useState<string | null>(null)
   // Cuántos había de cada pregunta al abrir la pantalla: «Faltan 3 de 4».
@@ -413,7 +413,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
 
   // EQD5.2 · Qué se está corrigiendo. Si de lo elegido no queda nada, vuelve a «todos».
   const [elegidoGrupo, setElegidoGrupo] = useState('')
-  const [elegidaTarea, setElegidaTarea] = useState('')
+  const [elegidaTarea, setElegidaTarea] = useState(tareaInicial)
   const losGrupos = opcionesDe(ensayos, (e) => [String(e.grupoId), e.grupo])
   const grupoElegido = losGrupos.some(([v]) => v === elegidoGrupo) ? elegidoGrupo : ''
   const delGrupoElegido = ensayos.filter((e) => !grupoElegido || String(e.grupoId) === grupoElegido)

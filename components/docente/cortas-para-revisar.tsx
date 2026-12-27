@@ -12,7 +12,7 @@ import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
-import { CORTAS_REVISADAS as T } from '@/lib/textos'
+import { CORTAS_REVISADAS as T, ENSAYO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { MARGEN_LATERAL_DEL_REPORTE_CELULAR } from '@/lib/reserva-del-reporte'
 
@@ -298,7 +298,7 @@ function GrupoDePregunta({ grupo, alGuardar, alQuitar, alTerminarConQuitadas, al
 }
 
 /** BO3 · «Respuestas cortas para revisar»: la corrección de la IA con su motivo, y Bien / Mal / Parcial para cambiarla. CE3 · Agrupadas por pregunta. */
-export function CortasParaRevisar({ inicial, disponible = true }: { inicial: CortaParaRevisar[]; disponible?: boolean }) {
+export function CortasParaRevisar({ inicial, disponible = true, tareaInicial }: { inicial: CortaParaRevisar[]; disponible?: boolean; /** EQD6.1 · La tarea con la que arranca; si no está en la lista, todas. */ tareaInicial?: string }) {
   const [cortas, setCortas] = useState(inicial)
   const [aviso, setAviso] = useState('')
   const [enLote, setEnLote] = useState(false)
@@ -324,8 +324,13 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   }, [reducido])
   // A dónde va el foco tras guardar una pendiente (su tarjeta se va a «Ya revisadas»): el botón de la siguiente pendiente, o el aviso «Listo».
   const foco = useRef<{ id: number | null } | null>(null)
-  const pendientes = cortas.filter(esperaRevision)
-  const revisadas = cortas.filter((c) => !esperaRevision(c))
+  // EQD6.1 · El mismo criterio que las largas: si de lo elegido no hay nada, se ven todas.
+  const [soloTarea, setSoloTarea] = useState(tareaInicial)
+  const deLaTarea = cortas.filter((c) => String(c.assignmentId) === soloTarea)
+  const visibles = deLaTarea.length > 0 ? deLaTarea : cortas
+  const afuera = cortas.filter((c) => !visibles.includes(c))
+  const pendientes = visibles.filter(esperaRevision)
+  const revisadas = visibles.filter((c) => !esperaRevision(c))
   const gruposPendientes = agruparPorPregunta(pendientes)
   const gruposRevisadas = agruparPorPregunta(revisadas)
   // Siempre lo último: el cierre de `alConfirmarVarias` vive todo el lote.
@@ -403,7 +408,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   const alConfirmarVarias: AlConfirmarVarias = ({ corta, valoracion, ultima, total }) => {
     delLote.current.add(corta.respuestaId)
     if (ultima) {
-      const actuales = agruparPorPregunta(cortasRef.current.filter(esperaRevision))
+      const actuales = agruparPorPregunta(cortasRef.current.filter((c) => esperaRevision(c) && (deLaTarea.length === 0 || String(c.assignmentId) === soloTarea)))
       const siguiente = actuales.flatMap((g) => g.respuestas).find((c) => !delLote.current.has(c.respuestaId))
       foco.current = { id: siguiente ? siguiente.respuestaId : null }
       delLote.current.clear()
@@ -432,6 +437,24 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
       <p ref={avisoRef} tabIndex={-1} role="status" className="cuerpo-s sticky top-[var(--alto-barra,60px)] z-20 rounded-md border border-accion-tenue-borde bg-accion-tenue px-3 py-2 font-semibold text-texto empty:sr-only" data-aviso-de-revision="">
         {disponible ? aviso : ''}
       </p>
+      {disponible && afuera.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-filtro-de-cortas="">
+          <p className="nota text-texto-suave">
+            {T.soloTarea(visibles[0].tarea)} {ENSAYO.correcciones.filtro.afuera(afuera.filter(esperaRevision).length)}
+          </p>
+          <Boton
+            variante="secundario"
+            className="min-h-11"
+            onClick={() => {
+              setSoloTarea(undefined)
+              // El botón se va: el foco sigue en el título de la sección.
+              seccion.current?.querySelector<HTMLElement>('#cortas-titulo')?.focus()
+            }}
+          >
+            {T.verTodas}
+          </Boton>
+        </div>
+      )}
       {!disponible ? (
         <p className="cuerpo-s text-texto-suave">{T.noDisponible}</p>
       ) : cortas.length === 0 ? (

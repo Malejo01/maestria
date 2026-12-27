@@ -7,6 +7,7 @@ import { ensayosParaCorregir } from '@/lib/correcciones-server'
 import { cortasParaRevisar, type CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { FiltroDeRevision } from '@/components/docente/filtro-de-revision'
 import { filtroDeRevision, filtrarPorIntentos } from '@/lib/revision-del-alumno'
+import { idPositivoDeConsulta } from '@/lib/id-valido'
 import { intentosDelAlumnoEnLaTarea, preguntasErradasDelAlumno, repasoDeLaTarea } from '@/lib/revision-del-alumno-server'
 import { PreguntasErradas } from '@/components/docente/preguntas-erradas'
 import type { PreguntaErrada } from '@/lib/preguntas-erradas'
@@ -22,7 +23,10 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   if (!teacher) redirect('/teacher')
   // CE5 · Con ?alumno=&tarea= (desde la ficha o la planilla de la tarea): solo lo de ese alumno en esa tarea, y solo si la tarea es de esta docente.
   // EQB37.2 · El filtro va también a las consultas: con más de 200 pendientes, lo buscado no queda afuera del tope.
-  const filtro = filtroDeRevision((await searchParams) ?? {})
+  const consulta = (await searchParams) ?? {}
+  const filtro = filtroDeRevision(consulta)
+  // EQD6.1 · `?tarea=` sola no recorta lo que se lee: la lista arranca en esa tarea y se puede volver a «Todas».
+  const tareaInicial = filtro ? undefined : idPositivoDeConsulta(consulta.tarea)?.toString()
   const lectura = await ensayosParaCorregir(teacher.id, filtro)
   const disponible = lectura.disponible
   let ensayos = lectura.ensayos
@@ -65,9 +69,9 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
       </header>
       {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={!cortasDisponibles || !disponible || cortas.length + ensayos.length + erradas.length > 0} erradas={erradas.length} />}
       {/* EQB38.1: con filtro y sin largas no se arma la sección: lo primero son las cortas. EQB38.1b: si las largas no están disponibles, el aviso sigue. */}
-      {disponible && (sinNada || (filtro && ensayos.length === 0)) ? null : disponible ? <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
+      {disponible && (sinNada || (filtro && ensayos.length === 0)) ? null : disponible ? <Correcciones key={`ensayos-${claveDelFiltro}-${tareaInicial ?? ''}`} inicial={ensayos} tareaInicial={tareaInicial} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
       {/* EQB38.2: si la lectura de las cortas falló, su aviso no es un vacío: se muestra igual. */}
-      {(!sinNada || !cortasDisponibles) && <CortasParaRevisar key={`cortas-${claveDelFiltro}`} inicial={cortas} disponible={cortasDisponibles} />}
+      {(!sinNada || !cortasDisponibles) && <CortasParaRevisar key={`cortas-${claveDelFiltro}-${tareaInicial ?? ''}`} tareaInicial={tareaInicial} inicial={cortas} disponible={cortasDisponibles} />}
       {filtro && <PreguntasErradas preguntas={erradas} repaso={filtro && repaso ? { materiaId: repaso.materiaId, alumnoId: filtro.alumnoId, alumno: delAlumno?.alumno ?? null } : undefined} />}
     </div>
   )

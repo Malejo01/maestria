@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clavesValidas } from './banco-a-tarea'
-import { armarMasErradas, claveDeRepaso, LARGO_DE_CONSIGNA, recortarConsigna, sinLaPreguntaCortada, TOPE_DE_MAS_ERRADAS } from './preguntas-de-la-tarea'
+import { armarMasErradas, cuantasPorLaMitad, claveDeRepaso, LARGO_DE_CONSIGNA, recortarConsigna, sinLaPreguntaCortada, TOPE_DE_MAS_ERRADAS } from './preguntas-de-la-tarea'
 
 const fila = (user: string, idx: number, ok: boolean | null, extra: Record<string, unknown> = {}) => ({
   user_id: user,
@@ -78,6 +78,28 @@ describe('CL3 · armarMasErradas', () => {
     expect(r.length).toBe(LARGO_DE_CONSIGNA)
     expect(r.endsWith('…')).toBe(true)
     expect(recortarConsigna('  corta   y   limpia ')).toBe('corta y limpia')
+  })
+})
+
+describe('EQD6.1 · el recorte no parte una fórmula', () => {
+  it('si el corte cae dentro de una fórmula, corta antes de ella', () => {
+    expect(recortarConsigna('Cuánto es $\\frac{1}{2}+\\frac{1}{3}$ en total', 20)).toBe('Cuánto es…')
+  })
+  it('si la fórmula está al principio y es larga, va entera (partida se vería en crudo)', () => {
+    expect(recortarConsigna('$\\frac{1}{2}+\\frac{1}{3}$ y algo más', 10)).toBe('$\\frac{1}{2}+\\frac{1}{3}$…')
+  })
+  it('las fórmulas que entran quedan como estaban, y el dinero sigue siendo texto', () => {
+    expect(recortarConsigna('Si $x=2$, ¿cuánto es?', 40)).toBe('Si $x=2$, ¿cuánto es?')
+    expect(recortarConsigna('Cuesta $500 el kilo de pan', 12)).toBe('Cuesta $500…')
+  })
+})
+
+describe('EQD6.1 · cuántas se erraron mucho', () => {
+  it('cuenta todas, no solo las que entran en la lista', () => {
+    const filas = Array.from({ length: TOPE_DE_MAS_ERRADAS + 3 }, (_, i) => [fila('a', i, false), fila('b', i, true)]).flat()
+    expect(armarMasErradas(filas)).toHaveLength(TOPE_DE_MAS_ERRADAS)
+    expect(cuantasPorLaMitad(filas)).toBe(TOPE_DE_MAS_ERRADAS + 3)
+    expect(cuantasPorLaMitad(filas.filter((f) => f.user_id === 'a'))).toBe(0)
   })
 })
 

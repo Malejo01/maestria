@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlanillaDelGrupo } from './planilla-del-grupo'
 import type { AlumnoDelInforme } from './use-informe-del-grupo'
@@ -203,5 +203,43 @@ describe('EQB36.1c · promedio de quien entregó y espera corrección', () => {
     const [, ana, bruno] = within(screen.getByRole('table')).getAllByRole('row')
     expect(within(ana).getByText('Falta corregir')).toBeTruthy()
     expect(within(bruno).queryByText('Falta corregir')).toBeNull()
+  })
+})
+
+describe('EQD6.1 · en la tableta, tarjetas como en el celular', () => {
+  it('hasta lg cada alumno es una tarjeta, con sus rótulos y el orden en un selector, sin controles repetidos', () => {
+    dibujar()
+    const tabla = document.querySelector('table')!
+    expect(tabla.className).toContain('not-print:max-xl:block')
+    expect(tabla.querySelector('thead')!.className).toContain('not-print:max-xl:hidden')
+    const fila = tabla.querySelector('tbody tr')!
+    expect(fila.className).toContain('not-print:max-xl:grid')
+    expect(fila.getAttribute('role')).toBe('row')
+    const T = PAGINA_DEL_GRUPO.planilla
+    for (const [i, rotulo] of [T.resueltos, T.promedio, T.mejor, T.practica, T.temasFlojos, T.ultimaActividad].entries()) {
+      expect(fila.querySelectorAll('td')[i].textContent).toContain(rotulo)
+    }
+    const orden = screen.getByRole('combobox', { name: PAGINA_DEL_GRUPO.tareas.planilla.ordenarPor })
+    expect(orden.parentElement!.className).toContain('xl:hidden')
+    expect(screen.getAllByRole('button', { name: /^Ver todo lo de|Quitar/ }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: T.quitar('Ana Pérez') })).toHaveLength(1)
+    fireEvent.change(orden, { target: { value: 'promedio|desc' } })
+    expect(replace).toHaveBeenLastCalledWith(expect.stringContaining('orden=promedio'), expect.anything())
+  })
+})
+
+describe('EQD6.1 · la planilla del curso en papel', () => {
+  it('sin tope de alto ni recorte, sin la columna de acciones y con las celdas partiendo renglón', () => {
+    dibujar()
+    const marco = document.querySelector('[data-desplazable]')!
+    expect(marco.className).toContain('print:max-h-none')
+    expect(marco.className).toContain('print:overflow-visible')
+    const seccion = document.querySelector('section')!
+    expect(seccion.className).toContain('print:overflow-visible')
+    expect(seccion.className).toContain('print:[&_[data-hay-mas]]:hidden')
+    const tabla = document.querySelector('table')!
+    for (const clase of ['print:min-w-0', 'print:[&_*]:whitespace-normal', 'print:[&_th]:static']) expect(tabla.className).toContain(clase)
+    expect(tabla.querySelector('thead th:last-child')!.className).toContain('print:hidden')
+    expect(tabla.querySelector('tbody tr:not([data-fila-pendiente]) td:last-child')!.className).toContain('print:hidden')
   })
 })

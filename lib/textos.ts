@@ -2695,8 +2695,18 @@ export const PAGINA_DEL_GRUPO = {
         hecha: 'Hecha',
         empezo: (respondidas: number | null, total: number | null) => (respondidas !== null && total !== null ? `Empezó (${respondidas} de ${total})` : 'Empezó'),
         sinEmpezar: 'Sin empezar',
+        /** EQD6.1 · En una tarea cerrada. */
+        noEntrego: 'No entregó',
+        noEntregoEmpezada: 'No entregó · la empezó',
         /** Sin «En vivo» no se sabe si empezó: quien no entregó dice «—». */
         noSeSabe: '—',
+      },
+      /** EQD6.1 · El resumen de arriba en una tarea cerrada. */
+      resumenCerrada: {
+        titulo: 'Cómo terminó la tarea',
+        corregir: (n: number) => (n === 1 ? 'Corregirla' : 'Corregirlas'),
+        erradas: (n: number) => (n === 1 ? '1 pregunta la erró la mitad o más' : `${n} preguntas las erró la mitad o más`),
+        repaso: 'Armar un repaso',
       },
       /** EQB31.2 · «Quién falta» y la cabecera cuentan a los invitados que no entraron; la tabla y sus filtros, no. */
       invitadosFueraDeLaTabla: (n: number) =>
@@ -5800,6 +5810,9 @@ export const ENSAYO = {
 
 /** BO3 · Revisar las respuestas cortas que corrigió la IA: ver su corrección, cambiarla, y que el intento se recalcule. */
 export const CORTAS_REVISADAS = {
+  /** EQD6.1 · Con `?tarea=` en Correcciones. */
+  soloTarea: (tarea: string) => `Estás viendo solo «${tarea}».`,
+  verTodas: 'Ver las de todas las tareas',
   titulo: 'Respuestas cortas para revisar',
   detalle: 'La IA corrige las respuestas cortas de tus alumnos. Acá ves lo que decidió y por qué. Si no estás de acuerdo, la cambiás y se actualiza la nota.',
   cuenta: (n: number) => (n === 1 ? '1 espera tu revisión' : `${n} esperan tu revisión`),
