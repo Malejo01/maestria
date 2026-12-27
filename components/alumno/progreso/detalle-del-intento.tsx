@@ -7,8 +7,8 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { estadoDeLaCorta, leerMarcaDelDocente } from '@/lib/cortas-revisadas'
-import { GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS } from '@/lib/textos'
+import { estadoDeLaCorta, leerMarcaDelDocente, valeComoAcierto } from '@/lib/cortas-revisadas'
+import { ENSAYO, GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import type { AttemptAnswer } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { formatAttemptAnswerText } from './texto-de-respuesta'
@@ -152,6 +152,7 @@ function RevisadaPorTuProfe({ payload }: { payload: Record<string, unknown> | nu
     <div className="nota flex flex-col gap-0.5 text-texto" data-revisada-por-tu-profe="">
       <p className="font-semibold">
         {MI_PROGRESO.revisadaPorTuProfe}: {MI_PROGRESO.revisadaValoracion[marca.valoracion]}
+        {marca.valoracion === 'parcial' && <span className="block font-normal text-texto">{ENSAYO.cuentaEnLaNota(valeComoAcierto(marca.valoracion))}</span>}
       </p>
       {marca.nota && <p className="whitespace-pre-line">{marca.nota}</p>}
     </div>

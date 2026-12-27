@@ -15,6 +15,7 @@
  *   sugerenciaDelCurso DB2: la docente de su curso le sugirió temas (vigente 7 días, solo cuentas)
  *   examenCerca       BY4: la cuenta regresiva de una materia personal (7, 3 y 1 días antes, el día y el día después)
  */
+import { notaConEscala } from '@/lib/nota'
 import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { diaEnArgentina, ordenarAvisos } from '@/lib/avisos/armar'
@@ -31,7 +32,7 @@ const MS_HORA = 3_600_000
 export type FilaDeAvisoAlumno =
   | { tipo: 'tareaNueva'; asignacionId: number; grupo: string; tarea: string; disponibleDesde: string; venceEl?: string | null; ingresoEl?: string | null }
   | { tipo: 'vencePronto'; asignacionId: number; grupo: string; tarea: string; venceEl: string; creadaEl: string; ingresoEl?: string | null }
-  | { tipo: 'tareaCorregida'; intentoId: number; grupo: string; tarea: string; corregidaEl: string; ingresoEl?: string | null }
+  | { tipo: 'tareaCorregida'; intentoId: number; grupo: string; tarea: string; corregidaEl: string; ingresoEl?: string | null; nota?: number | null }
   | { tipo: 'diagnosticoNuevo'; diagnosticoId: number; primeraAsignacionId: number; grupo: string; cuestionarios: number; creadoEl: string; venceEl?: string | null; ingresoEl?: string | null }
   | { tipo: 'reporteResuelto'; reporteId: number; respondidoPor: string | null; conMensaje: boolean; resueltoEl: string; soloRevisado?: boolean }
   | { tipo: 'temaSuperado'; misconceptionId: number; tema: string; porDocente: boolean; superadoEl: string }
@@ -160,7 +161,7 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
     case 'tareaCorregida':
       return crearAviso(
         'tareaCorregida',
-        { clave: `tareaCorregida|${f.intentoId}|${f.corregidaEl}`, titulo: T.tareaCorregida, detalle: detalleDeTarea(f.grupo, f.tarea), href: hrefDeIntento(f.intentoId), fecha: f.corregidaEl },
+        { clave: `tareaCorregida|${f.intentoId}|${f.corregidaEl}`, titulo: T.tareaCorregida, detalle: [detalleDeTarea(f.grupo, f.tarea), f.nota == null ? '' : T.notaDelIntento(notaConEscala(f.nota))].filter(Boolean).join(' · '), href: hrefDeIntento(f.intentoId), fecha: f.corregidaEl },
         lectura,
       )
     case 'diagnosticoNuevo':
