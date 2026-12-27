@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BorradorDePractica, hayPracticaAMedias } from '@/components/quiz-borrador'
 import { obtenerViewerId, viewerIdConocido } from '@/lib/viewer-cliente'
 
@@ -25,6 +25,14 @@ export function useAntesDePracticar() {
 
   // Un segundo toque mientras se averigua no empieza otra (ni reserva dos veces la práctica del día).
   const esperando = useRef(false)
+  // Si mientras tanto se fue de la pantalla, no se empieza nada a sus espaldas.
+  const montado = useRef(true)
+  useEffect(() => {
+    montado.current = true
+    return () => {
+      montado.current = false
+    }
+  }, [])
 
   function antes(empezar: () => void) {
     if (esperando.current) return
@@ -38,7 +46,7 @@ export function useAntesDePracticar() {
     void Promise.race([obtenerViewerId(), pasado]).then((viewerId) => {
       clearTimeout(tope)
       esperando.current = false
-      decidir(viewerId)
+      if (montado.current) decidir(viewerId)
     })
   }
 

@@ -65,6 +65,29 @@ describe('EQC15.4 · empezar otra práctica no pisa la que quedó a medias', () 
     expect(enCurso()).toEqual(['La vieja', 'La otra'])
   })
 
+  it('Esc es «Salir»: cierra el aviso, no empieza nada y conserva la guardada', async () => {
+    aMedias()
+    repaso()
+    await click(REPASO.empezar)
+    act(() => void fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }))
+    expect(screen.queryByTestId('retomar-cuestionario')).toBeNull()
+    expect(guardado()).toBeTruthy()
+    expect(enCurso()).toEqual([])
+  })
+
+  it('si se fue de la pantalla mientras se averiguaba quién mira, no empieza sola', async () => {
+    aMedias()
+    quien.conocido = null
+    let llega!: (id: string | null) => void
+    quien.pedir = () => new Promise((r) => (llega = r))
+    const { unmount } = repaso()
+    await click(REPASO.empezar)
+    unmount()
+    await act(async () => llega(null))
+    expect(enCurso()).toEqual([])
+    quien.pedir = async () => 'guest_ana'
+  })
+
   it('«Empezar de nuevo» confirma, la descarta y empieza la elegida', async () => {
     aMedias()
     repaso()

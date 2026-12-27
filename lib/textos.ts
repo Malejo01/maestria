@@ -3292,7 +3292,7 @@ export const PLAN = {
     sinNivel: 'Llegaste al tope de 150 alumnos.',
     /** EQD1.2 · En el plan Aula, lo individual no está incluido: no es un tope de alumnos. */
     tituloSoloParticular: 'No viene con el plan Aula',
-    comoSeguirEnElAula: 'Los de tu curso entran con el link o el código del grupo.',
+    comoSeguirEnElAula: 'Los de tu curso entran con el link o el código del grupo, y las tareas van para todo el grupo.',
     volver: 'Volver',
   },
   vencimiento: {
