@@ -3,6 +3,7 @@ import { fechaDeAviso, novedadesParaAvisar } from '@/lib/novedades'
 import { leerNovedades } from '@/lib/novedades-server'
 import { repasoParaAvisar } from '@/lib/repaso-server'
 import { sql } from '@/lib/db'
+import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { armarAvisosDelAlumno, HORAS_VENCE_PRONTO, VENTANA_DIAS, type FilaDeAvisoAlumno } from '@/lib/avisos-alumno'
 import { leerLectura, marcarTodoLeido } from '@/lib/avisos/lectura-server'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
@@ -146,7 +147,7 @@ async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlu
       LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
       LEFT JOIN correcciones_ensayo ce ON ce.quiz_answer_id = ans.id
       WHERE att.user_id = ${userId}
-        AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('att', 'q')}
         AND (ce.confirmada_el > NOW() - make_interval(days => ${VENTANA_DIAS}) OR ans.answer_payload -> 'corregidaPorDocente' ->> 'el' > ${desde})
       ORDER BY att.id DESC
       LIMIT 200
@@ -163,7 +164,7 @@ async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlu
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
       LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
       WHERE att.user_id = ${userId}
-        AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT ${esDiagnostico('att', 'q')}
         AND ans.answer_payload -> 'corregidaPorDocente' ->> 'el' > ${desde}
       ORDER BY att.id DESC
       LIMIT 200

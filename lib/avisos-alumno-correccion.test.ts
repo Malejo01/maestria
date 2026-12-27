@@ -11,6 +11,7 @@ vi.mock('@/lib/valvulas-institucion', () => ({ tieneLa077: async () => false }))
 
 import { armarAvisosDelAlumno } from './avisos-alumno'
 import { avisosDelAlumno } from './avisos-alumno-server'
+import { DEJA_AFUERA_LOS_DIAGNOSTICOS, textoDeConsulta } from '@/tests/ayudas/texto-de-consulta'
 
 const AHORA = new Date('2026-12-27T12:00:00.000Z')
 const fila = (extra: Record<string, unknown> = {}) => ({ intento_id: 7, tarea: 'Parcial', grupo: 'Historia', ingreso: '2026-03-01T00:00:00.000Z', ensayo_el: null, corta_el: '2026-12-26T10:00:00.000Z', ...extra })
@@ -40,7 +41,8 @@ describe('EQD2.1 · el aviso de corrección', () => {
     const consultas = textos().filter(esLaDeCorrecciones)
     expect(consultas).toHaveLength(1)
     expect(consultas[0]).toContain('att.user_id = ?')
-    expect(consultas[0]).toContain("<> 'diagnostico'")
+    const [llamada] = m.sql.mock.calls.filter((c) => esLaDeCorrecciones((c[0] as string[]).join('?')))
+    expect(textoDeConsulta(llamada[0], llamada.slice(1))).toMatch(DEJA_AFUERA_LOS_DIAGNOSTICOS)
   })
 
   it('lo de hace más de 14 días o sin fecha legible no avisa', async () => {
