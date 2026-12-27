@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+/** EQD2.1 · La campanita avisa que la docente corrigió una tarea. */
+const m = vi.hoisted(() => ({ sql: vi.fn() }))
+vi.mock('@/lib/db', () => ({ sql: m.sql }))
+vi.mock('@/lib/novedades-server', () => ({ leerNovedades: async () => [] }))
+vi.mock('@/lib/repaso-server', () => ({ repasoParaAvisar: async () => ({ cuantas: 0, practicoEnLaSemana: false }) }))
+vi.mock('@/lib/avisos/lectura-server', () => ({ leerLectura: async () => ({ vistoEl: '2026-12-01T00:00:00.000Z', puedeMarcar: true }), marcarTodoLeido: async () => {} }))
+vi.mock('@/lib/destinatarios-server', () => ({ conDestinatarios: async (f: unknown) => f }))
+vi.mock('@/lib/valvulas-institucion', () => ({ tieneLa077: async () => false }))
+
+import { armarAvisosDelAlumno } from './avisos-alumno'
+import { avisosDelAlumno } from './avisos-alumno-server'
+
+const AHORA = new Date('2026-12-27T12:00:00.000Z')
+const fila = (extra: Record<string, unknown> = {}) => ({ intento_id: 7, tarea: 'Parcial', grupo: 'Historia', ingreso: '2026-03-01T00:00:00.000Z', ensayo_el: null, corta_el: '2026-12-26T10:00:00.000Z', ...extra })
+const esLaDeCorrecciones = (q: string) => q.includes('corregidaPorDocente')
+
+let filas: unknown[]
+const textos = () => m.sql.mock.calls.map((c) => (c[0] as string[]).join('?'))
+beforeEach(() => {
+  filas = []
+  m.sql.mockReset()
+  m.sql.mockImplementation(async (t: string[]) => (esLaDeCorrecciones(t.join('?')) ? filas : []))
+})
+const pedir = async (esInvitado = false) => (await avisosDelAlumno('u1', { esInvitado }, AHORA)).avisos
+
+describe('EQD2.1 · el aviso de corrección', () => {
+  it('uno por intento, con la última fecha en la clave y el enlace a ese intento, sin la nota', async () => {
+    filas = [fila(), fila({ corta_el: null, ensayo_el: '2026-12-27T09:00:00.000Z' })]
+    const avisos = await pedir()
+    expect(avisos).toEqual([
+      expect.objectContaining({ tipo: 'tareaCorregida', clave: 'tareaCorregida|7|2026-12-27T09:00:00.000Z', titulo: 'Tu docente ya corrigió', detalle: 'Historia · Parcial', href: '/history?intento=7', noLeido: true }),
+    ])
+  })
+
+  it('solo del viewer, sin diagnósticos, en una sola consulta; al invitado también', async () => {
+    filas = [fila()]
+    expect(await pedir(true)).toHaveLength(1)
+    const consultas = textos().filter(esLaDeCorrecciones)
+    expect(consultas).toHaveLength(1)
+    expect(consultas[0]).toContain('att.user_id = ?')
+    expect(consultas[0]).toContain("<> 'diagnostico'")
+  })
+
+  it('lo de hace más de 14 días o sin fecha legible no avisa', async () => {
+    filas = [fila({ corta_el: '2026-12-01T10:00:00.000Z' }), fila({ intento_id: 8, corta_el: 'x' })]
+    expect(await pedir()).toEqual([])
+  })
+
+  it('sin la tabla de ensayos siguen avisando las cortas revisadas', async () => {
+    m.sql.mockImplementation(async (t: string[]) => {
+      const q = t.join('?')
+      if (!esLaDeCorrecciones(q)) return []
+      if (q.includes('correcciones_ensayo')) throw Object.assign(new Error('relation "correcciones_ensayo" does not exist'), { code: '42P01' })
+      return [fila()]
+    })
+    expect(await pedir()).toHaveLength(1)
+  })
+
+  it('corregido antes de que entrara al grupo: se ve pero no cuenta como nuevo (LS45)', () => {
+    const [aviso] = armarAvisosDelAlumno(
+      [{ tipo: 'tareaCorregida', intentoId: 7, grupo: 'Historia', tarea: 'Parcial', corregidaEl: '2026-12-20T00:00:00.000Z', ingresoEl: '2026-12-21T00:00:00.000Z' }],
+      { vistoEl: '2026-12-01T00:00:00.000Z', puedeMarcar: true },
+      AHORA,
+    )
+    expect(aviso.noLeido).toBe(false)
+  })
+})
