@@ -39,13 +39,31 @@ describe('EQD1.4 · el diagnóstico se reconoce por el intento', () => {
     expect(aMano).toEqual([])
   })
 
-  // Sin su cuestionario, el intento queda sin tarea: los contadores de práctica no lo pueden sumar.
-  it.each([
-    ['lib/alumnos-docente-server.ts', 4],
-    ['app/api/teacher/classrooms/[id]/report/route.ts', 1],
-  ])('%s no cuenta como práctica el diagnóstico borrado', (ruta, veces) => {
-    const usos = consultas(readFileSync(join(RAIZ, ruta), 'utf8')).join('\n').match(/NOT \$\{fueDiagnostico\('\w+'\)\}/g) ?? []
-    expect(usos.length).toBeGreaterThanOrEqual(veces)
+  // Sin su cuestionario, el intento queda sin tarea: donde «sin tarea» quiere decir práctica, además se mira la marca. Los temas de la
+  // docente y la ficha se comprueban con datos (lib/alumnos-docente, la ruta del alumno del grupo y sus dos pantallas).
+  const una = (ruta: string, marca: string) => {
+    const halladas = consultas(readFileSync(join(RAIZ, ruta), 'utf8')).filter((q) => q.includes(marca))
+    expect(halladas, `${ruta}: «${marca}»`).toHaveLength(1)
+    return halladas[0]
+  }
+  const NO_ES_DIAGNOSTICO = "NOT ${fueDiagnostico('att')}"
+
+  it('los contadores de práctica de «Mis alumnos» y de la ficha', () => {
+    const resumen = una('lib/alumnos-docente-server.ts', 'AS practicas')
+    for (const columna of ['AS practicas', 'AS correctas', 'AS calificadas']) {
+      expect(resumen.split('\n').find((linea) => linea.includes(columna)), columna).toContain(NO_ES_DIAGNOSTICO)
+    }
+    expect(una('lib/alumnos-docente-server.ts', 'SELECT ans.topic_name, ans.is_correct, att.completed_at')).toContain(NO_ES_DIAGNOSTICO)
+  })
+
+  it('el informe del grupo: ejercicios de práctica y temas', () => {
+    const ruta = 'app/api/teacher/classrooms/[id]/report/route.ts'
+    expect(una(ruta, 'AS ejercicios_practica')).toContain("a.assignment_id IS NULL AND NOT ${fueDiagnostico('a')}")
+    expect(una(ruta, 'v.con_sueltas')).toContain("AND (att.assignment_id IS NOT NULL OR NOT ${fueDiagnostico('att')})")
+  })
+
+  it('los ejercicios de la semana por tema', () => {
+    expect(una('lib/practica-temas-server.ts', 'GROUP BY qa.topic_name')).toContain("att.assignment_id IS NULL AND NOT ${fueDiagnostico('att')}")
   })
 
   it.each(Object.entries(DEL_ALUMNO))('%s usa la condición compartida (%i veces o más)', (ruta, veces) => {

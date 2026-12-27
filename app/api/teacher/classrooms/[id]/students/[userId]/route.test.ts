@@ -26,8 +26,8 @@ vi.mock('@/lib/a-reforzar-alumno-server', () => ({ temasAReforzar }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
 vi.mock('@/lib/db', () => ({
   sql: async (partes: TemplateStringsArray, ...valores: unknown[]) => {
-    const texto = partes.join('?').replace(/\s+/g, ' ').trim()
-    consultas.push({ texto, valores })
+    const texto = textoDeConsulta(partes, valores).replace(/\s+/g, ' ').trim()
+    consultas.push({ texto, valores: sinFragmentos(valores) })
     if (base.falla) throw new Error('base caída')
     if (texto.includes('FROM classroom_members')) return base.miembro ? [{ id: 9, user_id: 'alumno-1', display_name: 'Beto', is_verified: true, joined_at: '2026-01-01' }] : []
     if (texto.includes('q.title AS assignment_title')) return base.intentos
@@ -35,6 +35,7 @@ vi.mock('@/lib/db', () => ({
   },
 }))
 
+import { sinFragmentos, textoDeConsulta } from '@/tests/ayudas/texto-de-consulta'
 import { GET, PATCH } from './route'
 
 const params = (id: string, userId: string) => ({ params: Promise.resolve({ id, userId }) })
@@ -181,5 +182,14 @@ describe('EQB39.2 · un intento corregido a medias en la ficha del grupo', () =>
     const { attempts } = await (await GET(get(), params('4', 'alumno-1'))).json()
     expect(attempts[0]).toMatchObject({ score: 10, porCorregir: 2 })
     expect(attempts[1].porCorregir).toBeUndefined()
+  })
+})
+
+describe('EQD1.4 · el diagnóstico sin su cuestionario', () => {
+  it('llega marcado como diagnóstico, y la práctica no', async () => {
+    const fila = { id: 1, subject: 'Matemática', mode: 'practico', score: '6', passed: true, total_questions: 5, correct_answers: 3, ungraded_answers: 0, attempt_number: 1, completed_at: '2026-12-01', assignment_id: null, es_practica_extra: false, assignment_title: null }
+    base.intentos = [{ ...fila, es_diagnostico: true }, { ...fila, id: 2, es_diagnostico: false }]
+    const cuerpo = await (await GET(get(), params('4', 'alumno-1'))).json()
+    expect(cuerpo.attempts.map((a: { diagnostico?: boolean }) => a.diagnostico)).toEqual([true, undefined])
   })
 })

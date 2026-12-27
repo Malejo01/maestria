@@ -901,6 +901,8 @@ export const FICHA_ALUMNO = {
     temas: 'Temas',
     resultado: 'Resultado',
     practicaLibre: 'Práctica libre',
+    /** EQD1.4 · Un diagnóstico cuyo cuestionario ya no está. */
+    diagnostico: 'Diagnóstico',
     /** BM2e · Una fila por tarea; el botón abre cada intento. */
     detalleAgrupado: 'Una fila por tarea, con su último intento.',
     intentos: (n: number) => contar(n, 'intento', 'intentos'),
