@@ -15,6 +15,7 @@ import { Anuncio } from '@/components/sistema/anuncio'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
 import { SESION_VENCIDA, AVISOS_DE_EXITO, ENTRADA, ERRORES, ERRORES_API, ETIQUETAS_ACCESIBLES, GRUPO, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, MIS_TAREAS_SEGUN_DOCENTE as SEGUN, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe, VISTA_PREVIA_SIN_TAREAS } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { alHaberTraspaso } from '@/lib/aviso-de-traspaso'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
 import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
@@ -291,6 +292,26 @@ export function MisAulas({ inicial, vistaPrevia = false }: { inicial?: AulasInic
     olvidarLectura('/api/student/classrooms')
     void load()
   }, [load])
+
+  // EQD8.4 · El traspaso lo confirmó la bienvenida: la lista de antes no vale, y mientras se relee no se dice «sin grupo» ni
+  // se navega (el pedido de acá ya no encuentra invitado).
+  const sinNadaALaVista = useRef(true)
+  useEffect(() => {
+    sinNadaALaVista.current = classrooms.length === 0
+  }, [classrooms.length])
+  useEffect(
+    () =>
+      alHaberTraspaso(() => {
+        esperaResuelta.current = true
+        if (sinNadaALaVista.current) {
+          yaTieneDatos.current = false
+          setIsLoading(true)
+        }
+        olvidarLectura('/api/student/classrooms')
+        void load()
+      }),
+    [load],
+  )
 
   /**
    * A student who practised as a guest and then signed in arrives here with
