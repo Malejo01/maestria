@@ -9308,3 +9308,14 @@ export const BANCO_EN_ARMAR = {
     error: 'No pudimos preparar la materia. Probá de nuevo.',
   },
 } as const
+
+/** L13.1-a · «¿Cuándo rendís?»: la materia con cuenta y sin fecha de examen. Borrador (L13.1): para que Mauro lo apruebe. */
+export const AUTODIDACTA_SIN_FECHA = {
+  titulo: '¿Cuándo rendís?',
+  detalle: 'Poné la fecha del examen y te armamos un plan día por día hasta ese día, empezando por lo que tenés que reforzar.',
+  mesa: (nombre: string, desde: string, hasta: string) => `${nombre}: del ${desde} al ${hasta}. Elegí el día que rendís esta materia.`,
+  boton: 'Poner la fecha',
+  todaviaNo: 'Todavía no sé',
+  listo: (fecha: string) => `Listo: tu plan va hasta el ${fecha}.`,
+  enLaLista: 'Poné la fecha y te armamos el plan',
+} as const
