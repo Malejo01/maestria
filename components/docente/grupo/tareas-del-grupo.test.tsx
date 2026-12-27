@@ -124,7 +124,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
     await rapido().click(await screen.findByRole('button', { name: T.deshacer }))
 
     await waitFor(() => expect(parches()).toHaveLength(2))
-    expect(cuerpo(parches()[1])).toEqual({ dueAt: previa })
+    expect(cuerpo(parches()[1])).toEqual({ dueAt: previa, restaurar: true })
     expect(await screen.findAllByText(T.deshizoAviso('Tarea de prueba 10'))).toHaveLength(2)
   })
 
@@ -134,7 +134,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
     await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
     await rapido().click(await screen.findByRole('button', { name: T.deshacer }))
     await waitFor(() => expect(parches()).toHaveLength(2))
-    expect(cuerpo(parches()[1])).toEqual({ dueAt: null })
+    expect(cuerpo(parches()[1])).toEqual({ dueAt: null, restaurar: true })
   })
 
   it('una tarea con la fecha ya pasada muestra el chip «Cerrada» y «Reabrir», no «Cerrar tarea»', () => {
@@ -904,6 +904,16 @@ describe('TareasDelGrupo — «Cambiar la fecha» (EQC12.1)', () => {
     fireEvent.change(campo(), { target: { value: local(-1) } })
     expect(screen.getByText(F.yaPaso)).toBeTruthy()
     expect(guardar().disabled).toBe(true)
+  })
+
+  it('con el año a medio escribir no dice que ya pasó (el botón sigue apagado)', async () => {
+    dibujar([tarea(10)])
+    await rapido().click(boton())
+    for (const anio of ['0002', '0020', '0202']) {
+      fireEvent.change(campo(), { target: { value: `${anio}-12-26T10:00` } })
+      expect(screen.queryByText(F.yaPaso)).toBeNull()
+      expect(guardar().disabled).toBe(true)
+    }
   })
 
   it('en una cerrada dice que se vuelve a abrir, con «curso» si corresponde', async () => {

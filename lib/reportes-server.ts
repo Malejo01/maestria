@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import type { AvisoPendiente } from '@/lib/avisos-de-reporte'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
@@ -266,6 +267,9 @@ export async function cambiarEstadoDeReporte(
   }
 }
 
+/** EQC12.4 · Se toma por la asignación (que pasa a la copia corregida); sin ella, al original se le saca el agregado. */
+const tituloParaElAlumno = (titulo: string | null | undefined) => (titulo ? sinMarcaDeVersion(titulo) : null)
+
 /**
  * N1: los reportes resueltos de ESTE usuario cuyo aviso todavía no vio. La
  * consulta filtra por `user_id` del viewer (nunca de algo que mande el
@@ -274,9 +278,11 @@ export async function cambiarEstadoDeReporte(
 export async function avisosPendientes(userId: string): Promise<AvisoPendiente[]> {
   try {
     const filas = (await sql`
-      SELECT f.id, f.created_at, f.respuesta, f.respondido_por, q.title AS cuestionario
+      SELECT f.id, f.created_at, f.respuesta, f.respondido_por, COALESCE(aq.title, q.title) AS cuestionario
       FROM feedback_reports f
       LEFT JOIN teacher_quizzes q ON q.id = (to_jsonb(f) ->> 'teacher_quiz_id')::int
+      LEFT JOIN classroom_assignments a ON a.id = (to_jsonb(f) ->> 'assignment_id')::int
+      LEFT JOIN teacher_quizzes aq ON aq.id = a.teacher_quiz_id
       WHERE f.user_id = ${userId}
         AND f.status = 'resuelto'
         AND f.resuelto_el IS NOT NULL
@@ -287,7 +293,7 @@ export async function avisosPendientes(userId: string): Promise<AvisoPendiente[]
     return filas.map((f) => ({
       id: Number(f.id),
       reportadoEl: f.created_at instanceof Date ? f.created_at.toISOString() : String(f.created_at),
-      cuestionario: f.cuestionario ?? null,
+      cuestionario: tituloParaElAlumno(f.cuestionario),
       respuesta: f.respuesta ?? null,
       respondidoPor: f.respondido_por ?? null,
     }))
@@ -368,9 +374,11 @@ export interface ReportePropio {
  */
 export async function reportePropio(userId: string, id: number): Promise<ReportePropio | null> {
   const filas = (await sql`
-    SELECT f.id, f.description, f.created_at, to_jsonb(f) AS crudo, q.title AS cuestionario
+    SELECT f.id, f.description, f.created_at, to_jsonb(f) AS crudo, COALESCE(aq.title, q.title) AS cuestionario
     FROM feedback_reports f
     LEFT JOIN teacher_quizzes q ON q.id = (to_jsonb(f) ->> 'teacher_quiz_id')::int
+    LEFT JOIN classroom_assignments a ON a.id = (to_jsonb(f) ->> 'assignment_id')::int
+    LEFT JOIN teacher_quizzes aq ON aq.id = a.teacher_quiz_id
     WHERE f.id = ${id} AND f.user_id = ${userId}
   `) as { id: number; description: string; created_at: string | Date; crudo: Record<string, unknown>; cuestionario: string | null }[]
   const f = filas[0]
@@ -380,7 +388,7 @@ export async function reportePropio(userId: string, id: number): Promise<Reporte
     id: Number(f.id),
     descripcion: f.description,
     reportadoEl: new Date(f.created_at).toISOString(),
-    cuestionario: f.cuestionario ?? null,
+    cuestionario: tituloParaElAlumno(f.cuestionario),
     resueltoEl: texto(f.crudo.resuelto_el) ? new Date(String(f.crudo.resuelto_el)).toISOString() : null,
     respuesta: texto(f.crudo.respuesta),
     respondidoPor: texto(f.crudo.respondido_por),

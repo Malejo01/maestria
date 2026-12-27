@@ -264,6 +264,8 @@ function ShareQuizDialogConEstado({
   const yaCerro = hastaElegido === null && vigenteHasta !== null && new Date(vigenteHasta) <= ahoraDelDialogo
   // EQC12.1 · Uno elegido que ya pasó cerraría la tarea para todos.
   const yaPaso = hastaElegido !== null && cierreYaPasado(cierraEl, null, ahoraDelDialogo, 0)
+  // EQC12.4 · Con el año a medio escribir (0002, 0020…) el botón se apaga, pero todavía no se avisa.
+  const avisoDeFecha = yaPaso && !hasta.startsWith('0')
   const intentos = intentosElegidos ?? String(leido?.datos?.maximo ?? '')
   // Sin saber el vigente y sin que la docente haya escrito uno, mandar borraría el límite.
   // EQB16.2 · Si ni se sabe si está, escribir el número no alcanza: las fechas se borrarían igual.
@@ -612,7 +614,7 @@ function ShareQuizDialogConEstado({
                           desde={desde}
                           ahora={ahoraDelDialogo}
                           atajo={atajoElegido}
-                          error={yaPaso ? FECHA_DE_LA_TAREA.yaPaso : null}
+                          error={avisoDeFecha ? FECHA_DE_LA_TAREA.yaPaso : null}
                           onCambiar={(valor, atajo) => {
                             setHasta(valor)
                             setAtajoElegido(atajo)
@@ -681,7 +683,7 @@ function ShareQuizDialogConEstado({
                             : T.mandar.noSeLeyeronIntentos
                         : yaCerro
                           ? T.mandar.yaCerro
-                          : yaPaso && !conOpciones
+                          : avisoDeFecha && !conOpciones
                             ? FECHA_DE_LA_TAREA.yaPaso
                             : null
                   return (
@@ -698,7 +700,7 @@ function ShareQuizDialogConEstado({
                         ancho
                         onClick={mandar}
                         disabled={mandando || sinElegir || cargandoDestinatarios || faltaElLimite || yaCerro || yaPaso}
-                        aria-describedby={[seAbreATodos && `${id}-era-individual`, ayuda && `${id}-sin-elegir`, yaPaso && conOpciones && idDelError(`${id}-hasta`)].filter(Boolean).join(' ') || undefined}
+                        aria-describedby={[seAbreATodos && `${id}-era-individual`, ayuda && `${id}-sin-elegir`, avisoDeFecha && conOpciones && idDelError(`${id}-hasta`)].filter(Boolean).join(' ') || undefined}
                       >
                         {mandando && <Cargando />}
                         {mandando

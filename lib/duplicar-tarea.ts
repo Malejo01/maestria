@@ -32,6 +32,12 @@ export function tituloDelOriginal(original: string, copia: string): string | nul
   return `${titulo.slice(0, TOPES_DOCENTE.titulo - sufijo.length).trim()}${sufijo}`
 }
 
+/** EQC12.4 · El título para el alumno: sin el agregado que solo le sirve a la docente. */
+export function sinMarcaDeVersion(titulo: string): string {
+  const sufijo = ` ${MIS_TAREAS.versionAnterior}`
+  return titulo.endsWith(sufijo) ? titulo.slice(0, -sufijo.length) : titulo
+}
+
 /** Las preguntas de la copia: las mismas, con ids en orden (q1, q2…). */
 export function preguntasDeLaCopia(preguntas: unknown): Record<string, unknown>[] {
   if (!Array.isArray(preguntas)) return []

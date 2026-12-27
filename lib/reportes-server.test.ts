@@ -34,7 +34,7 @@ import ReportesAdminPage from '@/app/admin/reportes/page'
 import { GET as getBuzon } from '@/app/api/admin/reportes/route'
 import { PATCH as patchReporte } from '@/app/api/admin/reportes/[id]/route'
 import { GET as getDelGrupo } from '@/app/api/teacher/grupos/[id]/reportes/route'
-import { avisosPendientes, cambiarEstadoDeReporte, guardarReporte, listarReportes, marcarAvisosVistos, reportesDelGrupo } from './reportes-server'
+import { avisosPendientes, cambiarEstadoDeReporte, guardarReporte, listarReportes, marcarAvisosVistos, reportePropio, reportesDelGrupo } from './reportes-server'
 
 beforeEach(() => {
   consultas.length = 0
@@ -245,5 +245,19 @@ describe('N1 · el aviso a quien reportó (030)', () => {
     expect(lista.map((r) => r.aviso?.estado ?? null)).toEqual(['pendiente', 'visto', 'delAdmin', 'sinQuien', 'sinMigracion', null])
     expect(lista[0].aviso?.respuesta).toBe('Gracias')
     delete process.env.ADMIN_EMAILS
+  })
+})
+
+describe('EQC12.4 · quien reportó no lee «(versión anterior)»', () => {
+  const vieja = { id: 6, created_at: '2026-11-20T15:00:00Z', description: 'x', crudo: {}, respuesta: null, respondido_por: null, cuestionario: 'Fracciones (versión anterior)' }
+  it.each([
+    ['el aviso', async () => (await avisosPendientes('u1'))[0].cuestionario],
+    ['la página del reporte', async () => (await reportePropio('u1', 6))!.cuestionario],
+  ])('%s toma el título por la asignación y, si no, le saca el agregado', async (_caso, leer) => {
+    responder = () => [vieja]
+    expect(await leer()).toBe('Fracciones')
+    const sql = consultas[0].texto.replace(/\s+/g, ' ')
+    expect(sql).toContain("LEFT JOIN classroom_assignments a ON a.id = (to_jsonb(f) ->> 'assignment_id')::int")
+    expect(sql).toContain('COALESCE(aq.title, q.title) AS cuestionario')
   })
 })

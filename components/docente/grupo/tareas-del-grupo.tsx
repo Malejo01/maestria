@@ -27,7 +27,6 @@ import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLE
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { CambiarLaFecha } from './cambiar-la-fecha'
-import { cierreYaPasado } from '@/lib/fecha-de-cierre'
 import { cn } from '@/lib/utils'
 import { QuienFalta } from './quien-falta'
 import { useQuienFaltaDelGrupo } from './use-quien-falta'
@@ -161,9 +160,8 @@ export function TareasDelGrupo({
 
   async function deshacerCierre(deshacer: { tareaId: number; dueAt: string | null; titulo: string }) {
     const tarea = tareas.find((t) => t.id === deshacer.tareaId)
-    // Deshacer repone lo que había, aunque esa fecha haya pasado entretanto.
-    const vieja = cierreYaPasado(deshacer.dueAt, null, new Date(), 0)
-    if (tarea && (await cambiarLimite(tarea, deshacer.dueAt, vieja ? { restaurar: true } : undefined))) setAviso({ tareaId: deshacer.tareaId, texto: T.deshizoAviso(deshacer.titulo) })
+    // Deshacer repone lo que había, aunque esa fecha haya pasado entretanto (sin mirar el reloj del celular).
+    if (tarea && (await cambiarLimite(tarea, deshacer.dueAt, { restaurar: true }))) setAviso({ tareaId: deshacer.tareaId, texto: T.deshizoAviso(deshacer.titulo) })
   }
 
   // EQC12.1 · La tarea a la que se le está cambiando la fecha.
