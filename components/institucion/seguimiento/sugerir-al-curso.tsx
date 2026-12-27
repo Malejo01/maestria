@@ -219,7 +219,7 @@ export function SugerirAlCurso({
           </div>
           {armar && (
             <div className="space-y-1">
-              <ArmarConTemas cursoId={cursoId} curso={armar.curso} temas={actual.temas} idNota={`${base}-armar-nota`} />
+              <ArmarConTemas sugeridos cursoId={cursoId} curso={armar.curso} temas={actual.temas} idNota={`${base}-armar-nota`} />
               <p id={`${base}-armar-nota`} className="nota text-texto-suave">{SEGUIMIENTO_CURSO.armar.notaSugerencia}</p>
             </div>
           )}

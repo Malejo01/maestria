@@ -559,6 +559,12 @@ describe('L13.2 · «Armar una tarea con estos temas» en «Temas para reforzar�
     await waitFor(() => expect(screen.queryByRole('button', { name: nombre })).toBeNull())
   })
 
+  it('junto con la sugerencia vigente, los dos botones tienen nombres distintos', () => {
+    const sugerir = <SugerirAlCurso cursoId={4} unidades={[]} sugerencia={{ temas: ['Derivadas'], hasta: '2026-12-27T15:00:00.000Z' }} idsActuales={[]} precargados={[]} armar={{ curso: 'Análisis I' }} />
+    render(<SeguimientoDelCurso vista={conReforzar()} puedeArmar sugerir={sugerir} />)
+    expect(screen.getAllByRole('button', { name: /^Armar una tarea/ }).map((b) => b.getAttribute('aria-label'))).toEqual([nombre, 'Armar una tarea con los temas sugeridos: Análisis I'])
+  })
+
   it('con permiso y sin temas para reforzar, no hay botón', () => {
     render(<SeguimientoDelCurso vista={vista()} puedeArmar />)
     expect(screen.queryByText('Armar una tarea con estos temas')).toBeNull()
