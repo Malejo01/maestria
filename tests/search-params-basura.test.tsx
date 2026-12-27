@@ -3,6 +3,7 @@
  * basura (letras, NaN, negativo, fuera de int4, repetidos como array) se ignoran o dan 400/404, como en las rutas hermanas:
  * nunca un 500 ni un `NaN` hacia la consulta.
  */
+import { sinFragmentos } from '@/tests/ayudas/texto-de-consulta'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const m = vi.hoisted(() => ({
@@ -137,7 +138,7 @@ describe('LS360 · APIs con parámetros de búsqueda', () => {
     m.sql.mockImplementation(async (partes: unknown, ...v: unknown[]) => {
       const t = (partes as TemplateStringsArray).join('?')
       if (t.includes('SELECT id FROM users')) return [{ id: 'u1' }]
-      if (t.includes('LIMIT 21')) valores.push(v)
+      if (t.includes('LIMIT 21')) valores.push(sinFragmentos(v))
       return []
     })
     const r = await historyGET(new Request(`http://x/api/quiz/history?antesDe=${encodeURIComponent('2026-11-20T15:00:00.123456Z|99999999999')}`))

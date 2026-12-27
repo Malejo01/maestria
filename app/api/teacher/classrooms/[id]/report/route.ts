@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esDiagnostico, fueDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
@@ -148,7 +149,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                     AND x.assignment_id IS NOT NULL
                     AND NOT EXISTS (
                           SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
-                          WHERE da.id = x.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico')
+                          WHERE da.id = x.assignment_id AND ${esDiagnostico('x', 'dq')})
                     AND x.assignment_id NOT IN (
                             SELECT ia.id FROM classroom_assignments ia
                             WHERE ia.classroom_id = ${classroomId}
@@ -157,15 +158,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                   GROUP BY x.assignment_id) por_tarea)    AS average_score,
                MAX(a.score) FILTER (WHERE a.total_questions > COALESCE(a.ungraded_answers, 0) AND a.assignment_id IS NOT NULL AND NOT EXISTS (
                             SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
-                            WHERE da.id = a.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico'))  AS best_score,
+                            WHERE da.id = a.assignment_id AND ${esDiagnostico('a', 'dq')}))  AS best_score,
                COUNT(DISTINCT a.assignment_id) FILTER (WHERE a.assignment_id IS NOT NULL AND NOT EXISTS (
                             SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
-                            WHERE da.id = a.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico'))::int AS tareas_hechas,
-               COALESCE(SUM(a.total_questions) FILTER (WHERE a.assignment_id IS NULL), 0)::int AS ejercicios_practica,
+                            WHERE da.id = a.assignment_id AND ${esDiagnostico('a', 'dq')}))::int AS tareas_hechas,
+               COALESCE(SUM(a.total_questions) FILTER (WHERE a.assignment_id IS NULL AND NOT ${fueDiagnostico('a')}), 0)::int AS ejercicios_practica,
                MAX(a.completed_at)                         AS last_attempt_at,
                COUNT(DISTINCT a.assignment_id) FILTER (WHERE a.passed AND a.assignment_id IS NOT NULL AND NOT EXISTS (
                             SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
-                            WHERE da.id = a.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico'))::int AS passed_count
+                            WHERE da.id = a.assignment_id AND ${esDiagnostico('a', 'dq')}))::int AS passed_count
         FROM classroom_members m
         LEFT JOIN quiz_attempts a
           ON a.user_id = m.user_id AND a.classroom_id = ${classroomId}
@@ -207,7 +208,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                -- Con sueltas: lo que la línea de arriba excluye, menos sus diagnósticos.
                OR (v.con_sueltas AND NOT EXISTS (
                      SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
-                     WHERE da.id = att.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico')))
+                     WHERE da.id = att.assignment_id AND ${esDiagnostico('att', 'dq')})))
         GROUP BY v.con_sueltas, ans.topic_name
       `,
       sql`

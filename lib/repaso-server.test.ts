@@ -1,3 +1,4 @@
+import { DEJA_AFUERA_LOS_DIAGNOSTICOS, textoDeConsulta } from '@/tests/ayudas/texto-de-consulta'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -11,8 +12,8 @@ const m = vi.hoisted(() => ({
   falla: false,
 }))
 vi.mock('@/lib/db', () => ({
-  sql: (strings: TemplateStringsArray) => {
-    const texto = strings.join('?')
+  sql: (strings: TemplateStringsArray, ...valores: unknown[]) => {
+    const texto = textoDeConsulta(strings, valores)
     m.textos.push(texto)
     if (texto.includes('FROM quiz_answers')) return Promise.resolve(m.respuestas)
     if (texto.includes('FROM classroom_assignments a')) return m.falla ? Promise.reject(new Error('caída')) : Promise.resolve(m.tareas)
@@ -69,7 +70,7 @@ describe('repaso-server', () => {
 
   it('la consulta deja afuera los diagnósticos', async () => {
     await paraRepasarHoy('alumno-1')
-    expect(m.textos[0]).toContain("<> 'diagnostico'")
+    expect(m.textos[0]).toMatch(DEJA_AFUERA_LOS_DIAGNOSTICOS)
   })
 
   it('un cuestionario vencido en el grupo A y abierto en el B no se repasa (no muestra la clave)', async () => {

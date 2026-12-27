@@ -1,3 +1,4 @@
+import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { intentoDesdeFila } from '@/lib/alumnos-docente'
 import { progresoPorTema, type TemaDelProgreso } from '@/lib/progreso-del-alumno'
@@ -21,7 +22,7 @@ export async function leerIntentosDelAlumno(userId: string): Promise<(IntentoPar
     LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
     LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
     WHERE att.user_id = ${userId}
-      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      AND NOT ${esDiagnostico('att', 'tq')}
       -- Acotado: lo reciente es lo que dice cómo le va hoy, y la lectura no crece sin techo.
       AND att.completed_at >= NOW() - INTERVAL '90 days'
     ORDER BY att.completed_at DESC
