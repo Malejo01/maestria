@@ -26,6 +26,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { EntregasSinGuardar } from '@/components/alumno/entregas-sin-guardar'
+import { EntregaEnElEquipo } from '@/components/alumno/entrega-en-el-equipo'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
 import { aulasLlevaAMisMaterias, COOKIE_SALIDA_VISTA } from '@/lib/contexto-alumno'
 import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
@@ -246,6 +247,19 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     }
     document.addEventListener('visibilitychange', alVolver)
     return () => document.removeEventListener('visibilitychange', alVolver)
+  }, [load])
+
+  // EQD3.1: con la lista caída, cuando vuelve la red se pide sola (una vez por cada vuelta: la dispara el navegador).
+  useEffect(() => {
+    if (!loadError) return
+    const alVolverLaRed = () => void load()
+    window.addEventListener('online', alVolverLaRed)
+    return () => window.removeEventListener('online', alVolverLaRed)
+  }, [loadError, load])
+  // Lo que se mandó cambia la lista: la lectura que esté en viaje es de antes.
+  const releerTrasMandar = useCallback(() => {
+    olvidarLectura('/api/student/classrooms')
+    void load()
   }, [load])
 
   /**
@@ -538,6 +552,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       )}
 
       {viewer?.id && <EntregasSinGuardar viewerId={viewer.id} alVaciar={enfocarElTitulo} />}
+      {viewer?.id && <EntregaEnElEquipo viewerId={viewer.id} sinLista={!isLoading && Boolean(loadError)} alMandarse={releerTrasMandar} />}
 
       {pregunta && (
         <PreguntaDelTraspaso
