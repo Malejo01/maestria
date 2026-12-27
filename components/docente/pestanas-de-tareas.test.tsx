@@ -47,7 +47,7 @@ describe('PestanasDeTareas (AG2)', () => {
     await montar(<PestanasDeTareas activa="guardadas" />)
     const nav = screen.getByRole('navigation', { name: PANEL_DOCENTE.tareas.etiqueta })
     expect(nav.textContent).toContain('Guardadas')
-    for (const nombre of ['Armar', 'Banco', 'Importar preguntas (Moodle)', 'Corregir respuestas']) {
+    for (const nombre of ['Armar', 'Banco', 'Traer preguntas de Moodle', 'Corregir respuestas']) {
       expect(screen.getByText(nombre)).toBeTruthy()
     }
     expect(screen.getByRole('link', { name: 'Corregir respuestas' }).getAttribute('href')).toBe('/teacher/correcciones')
@@ -63,7 +63,7 @@ describe('PestanasDeTareas (AG2)', () => {
     sinPendientes()
     await montar(<PestanasDeTareas activa="banco" />)
     expect(screen.getByRole('link', { name: 'Banco' }).getAttribute('aria-current')).toBe('page')
-    expect(screen.getByRole('link', { name: 'Importar preguntas (Moodle)' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Traer preguntas de Moodle' }).getAttribute('aria-current')).toBeNull()
   })
 
   it('dentro de Tareas, Guardadas y Armar cambian la vista sin salir', async () => {

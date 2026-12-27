@@ -70,7 +70,6 @@ import {
   identificador,
   normalizarCodigo,
   normalizarEmail,
-  pedidoPermitido,
   resolverIdDeCuenta,
 } from '@/lib/ingreso-email'
 import { pedirCodigo, resolverIdDeUsuario, verificarCodigo } from '@/lib/ingreso-email-server'
@@ -157,10 +156,8 @@ describe('AH1 · hash del código', () => {
 })
 
 describe('AH1 · límite de 5 pedidos por hora', () => {
-  it('pedidoPermitido: 1 a 5 pasan, 6 no', () => {
+  it('el tope es de 5', () => {
     expect(MAX_PEDIDOS_POR_HORA).toBe(5)
-    for (const n of [1, 2, 5]) expect(pedidoPermitido(n)).toBe(true)
-    for (const n of [6, 7, 100]) expect(pedidoPermitido(n)).toBe(false)
   })
 
   it('los primeros 5 pedidos se mandan; el 6.º da límite y no manda mail', async () => {

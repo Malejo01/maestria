@@ -363,3 +363,64 @@ describe('EQB40.3 · el aviso pegado no tapa el control que recibe el foco', () 
     delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
   })
 })
+
+describe('EQC13.1 · llegar con #cortas', () => {
+  const ir = vi.fn()
+  const con = (hash: string, y: number) => {
+    ir.mockClear()
+    Element.prototype.scrollIntoView = ir
+    window.location.hash = hash
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
+    render(<CortasParaRevisar inicial={[base]} />)
+  }
+  afterEach(() => {
+    window.location.hash = ''
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+  })
+
+  it('lleva a la sección al terminar de cargar', () => {
+    con('#cortas', 0)
+    expect(ir).toHaveBeenCalledTimes(1)
+    expect((ir.mock.contexts[0] as HTMLElement).id).toBe('cortas')
+  })
+
+  it.each([
+    ['sin el ancla', '', 0],
+    ['si la persona ya se movió', '#cortas', 300],
+  ])('no %s', (_caso, hash, y) => {
+    con(hash, y)
+    expect(ir).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['quedaron fuera de la vista: lleva', 1886, 1],
+    ['ya se ven o quedaron arriba: no mueve', -400, 0],
+  ])('al recargar, con el desplazamiento restaurado, si %s', (_caso, top, veces) => {
+    const entradas = vi.fn(() => [{ type: 'reload' }])
+    const antes = performance.getEntriesByType
+    Object.defineProperty(performance, 'getEntriesByType', { value: entradas, configurable: true })
+    const medida = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect)
+    con('#cortas', 186)
+    expect(ir).toHaveBeenCalledTimes(veces)
+    medida.mockRestore()
+    Object.defineProperty(performance, 'getEntriesByType', { value: antes, configurable: true })
+  })
+})
+
+describe('EQC13.3 · el foco al llegar con #cortas', () => {
+  afterEach(() => {
+    window.location.hash = ''
+  })
+
+  it('va al título de la sección', () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    window.location.hash = '#cortas'
+    render(<CortasParaRevisar inicial={[base]} />)
+    expect(document.activeElement?.id).toBe('cortas-titulo')
+  })
+
+  it('sin el ancla, el foco no se mueve', () => {
+    render(<CortasParaRevisar inicial={[base]} />)
+    expect(document.activeElement).toBe(document.body)
+  })
+})

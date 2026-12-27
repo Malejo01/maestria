@@ -16,7 +16,7 @@ import { mensajeRecordatorioAlGrupo } from '@/lib/mensajes-whatsapp'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { claseInicial, partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
-import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS, vocabularioDe, ESTA_SEMANA_SIN_FALTANTES } from '@/lib/textos'
+import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS, vocabularioDe, ESTA_SEMANA_SIN_FALTANTES, TEMA_CON_MATERIA } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { cn } from '@/lib/utils'
 import { useOrigen } from '@/hooks/use-origen'
@@ -174,7 +174,8 @@ export function EstaSemana({
           <DetalleDeAlumnos filas={filasDeAlumnos} abierto={detalleAbierto} alAlternar={() => setDetalleAbierto((v) => !v)} />
         )}
 
-        <div className="flex flex-col gap-2 sm:flex-row">
+        {/* EQD3.4 · Con la letra al 200 % los textos largos de estos botones parten en renglones. */}
+        <div className="flex flex-col gap-2 sm:flex-row [&_[data-slot=button]]:max-w-full [&_[data-slot=button]]:shrink [&_[data-slot=button]]:whitespace-normal [&_[data-slot=button]]:text-center">
           {resumen.nadie && sinEntrar.length > 0 ? (
             // AR0 · Nadie entró (o, LS153, algunos no entraron): lo que sirve es el link de la invitación, no ir a Tareas.
             <Boton asChild variante="secundario">
@@ -321,7 +322,7 @@ function FilaAlumno({ fila }: { fila: FilaDeLaSemana }) {
       </div>
       {fila.temaMasFlojo && (
         <p className="nota shrink-0 text-texto-suave">
-          {T.leFalta}: <span className="font-semibold text-flojo">{temaCorto(fila.temaMasFlojo)}</span>
+          {T.leFalta}: <span className="font-semibold text-flojo">{TEMA_CON_MATERIA(temaCorto(fila.temaMasFlojo), fila.temaMasFlojoMateria)}</span>
         </p>
       )}
     </li>

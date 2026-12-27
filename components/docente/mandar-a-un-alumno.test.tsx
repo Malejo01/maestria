@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MandarAUnAlumno } from './mandar-a-un-alumno'
-import { MANDAR_A_ALUMNOS as T, REVISA_Y_APROBA } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS as T, REVISA_Y_APROBA, vocabularioDe } from '@/lib/textos'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
@@ -365,9 +365,11 @@ describe('MandarAUnAlumno · EQB16.4, decisión 20', () => {
       )
       await abrir()
       const particular = modalidad === 'particular'
-      expect(await screen.findByText(particular ? T.ficha.yaLaTieneParticular : T.ficha.yaLaTiene)).toBeTruthy()
-      await waitFor(() => expect(screen.getByText(particular ? T.ficha.materia : T.ficha.grupo)).toBeTruthy())
-      expect(screen.getByText(particular ? T.ficha.detalleParticular : T.ficha.detalle)).toBeTruthy()
+      // EQC10.3: con modalidad curso, «grupo» se lee «curso».
+      const v = vocabularioDe(modalidad)
+      expect(await screen.findByText(particular ? T.ficha.yaLaTieneParticular : v(T.ficha.yaLaTiene))).toBeTruthy()
+      await waitFor(() => expect(screen.getByText(particular ? T.ficha.materia : v(T.ficha.grupo))).toBeTruthy())
+      expect(screen.getByText(particular ? T.ficha.detalleParticular : v(T.ficha.detalle))).toBeTruthy()
       if (particular) expect(screen.getByRole('dialog').textContent).not.toMatch(/todo el grupo|resto del grupo|En qué grupo/)
       olvidarLecturas()
     })
@@ -395,9 +397,9 @@ describe('MandarAUnAlumno · EQB17.3, decisión 20: carga y errores', () => {
   for (const modalidad of ['particular', 'curso', null] as const) {
     const particular = modalidad === 'particular'
     const casos = [
-      ['yaAsignada', E.yaAsignada, particular ? E.yaAsignadaParticular : E.yaAsignada],
-      ['alumnoAjeno', E.alumnoAjeno, particular ? E.alumnoAjenoParticular : E.alumnoAjeno],
-      ['yaCerro', E.yaCerro, particular ? E.yaCerroParticular : E.yaCerro],
+      ['yaAsignada', E.yaAsignada, particular ? E.yaAsignadaParticular : vocabularioDe(modalidad)(E.yaAsignada)],
+      ['alumnoAjeno', E.alumnoAjeno, particular ? E.alumnoAjenoParticular : vocabularioDe(modalidad)(E.alumnoAjeno)],
+      ['yaCerro', E.yaCerro, particular ? E.yaCerroParticular : vocabularioDe(modalidad)(E.yaCerro)],
     ] as const
     it.each(casos)(`${modalidad ?? 'sin leer'}: error %s`, async (_caso, delServidor, esperado) => {
       olvidarLecturas()
@@ -426,13 +428,13 @@ describe('MandarAUnAlumno · EQB17.3, decisión 20: carga y errores', () => {
     olvidarLecturas()
   })
 
-  it('curso con código: queda el texto del servidor', async () => {
+  it('curso con código: queda el texto del servidor, con «curso»', async () => {
     olvidarLecturas()
     servidor('curso', E.yaAsignada, 'yaAsignada')
     await abrir()
     fireEvent.click(await screen.findByLabelText(/Tarea de Física/))
     fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(E.yaAsignada))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(vocabularioDe('curso')(E.yaAsignada)))
     olvidarLecturas()
   })
 

@@ -8,7 +8,8 @@ vi.mock('canvas-confetti', () => ({ default: confeti }))
 const sesion = vi.hoisted(() => ({ actual: { data: null as unknown, status: 'unauthenticated' as string } }))
 vi.mock('next-auth/react', () => ({ useSession: () => sesion.actual }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
-vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => ({ cola: null, viewerId: null }) }))
+const pendientes = vi.hoisted(() => ({ actual: { cola: null as unknown, viewerId: null as string | null } }))
+vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => pendientes.actual }))
 vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'invitado-1' }))
 vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null }))
 
@@ -35,6 +36,7 @@ function terminarConBorrador(c: QuizConfig) {
 
 beforeEach(() => {
   window.localStorage.clear()
+  pendientes.actual = { cola: null, viewerId: null }
   sesion.actual = { data: null, status: 'unauthenticated' }
 })
 afterEach(() => {
@@ -84,5 +86,17 @@ describe('CP6 · el borrador de un cuestionario terminado sin guardado', () => {
     })
     render(<ResultsScreen />)
     expect(cargarBorrador(almacenDelNavegador(), 'invitado-1', 'practica')).not.toBeNull()
+  })
+})
+
+describe('EQD4.3 · la invitada de un portal', () => {
+  it.each([
+    ['del portal', { programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }, 0],
+    ['de una cuenta que perdió la sesión', { programId: 7, tipo: 'practica' }, 1],
+  ])('%s: con una cuenta recordada en el navegador, encola %s', (_n, autodidacta, veces) => {
+    const encolar = vi.fn(() => true)
+    pendientes.actual = { cola: { encolar, estado: () => undefined, mirar: () => () => {}, suscribir: () => () => {} }, viewerId: 'cuenta-1' }
+    terminarConBorrador(config(autodidacta))
+    expect(encolar).toHaveBeenCalledTimes(veces)
   })
 })

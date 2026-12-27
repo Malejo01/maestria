@@ -1,3 +1,4 @@
+import { textoDeConsulta } from '@/tests/ayudas/texto-de-consulta'
 import { describe, expect, it, vi } from 'vitest'
 
 /** EQB34.3 · Los temas: sin las respuestas sin calificar y, para la particular, con las tareas sueltas. */
@@ -45,8 +46,8 @@ vi.mock('@/lib/destinatarios-server', () => ({
   conDestinatarios: vi.fn(async (filas: Record<string, unknown>[]) => filas),
 }))
 vi.mock('@/lib/db', () => ({
-  sql: (strings: TemplateStringsArray) => {
-    const texto = strings.join('?')
+  sql: (strings: TemplateStringsArray, ...valores: unknown[]) => {
+    const texto = textoDeConsulta(strings, valores)
     m.consultas.push(texto)
     const calificadas = texto.includes('ans.is_correct IS NOT NULL')
     if (texto.includes('GROUP BY v.con_sueltas, ans.topic_name')) {

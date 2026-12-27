@@ -14,14 +14,14 @@ export function Migas({ migas, className }: { migas: Miga[]; className?: string 
     <nav aria-label={MIGAS.etiqueta} className={cn('self-start', className)}>
       <ol role="list" className="flex flex-wrap items-center gap-x-1">
         {migas.map((miga, i) => (
-          <li key={`${miga.etiqueta}-${i}`} className="flex items-center gap-1">
+          <li key={`${miga.etiqueta}-${i}`} className="flex min-w-0 max-w-full items-center gap-1">
             {i > 0 && <ChevronRight aria-hidden="true" className="size-4 text-texto-suave" strokeWidth={TRAZO_ICONO} />}
             {miga.href ? (
-              <Link href={miga.href} className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-texto-suave hover:text-texto">
+              <Link href={miga.href} className="cuerpo-s inline-flex min-h-11 min-w-0 items-center rounded-sm font-semibold text-texto-suave [overflow-wrap:anywhere] hover:text-texto">
                 {miga.etiqueta}
               </Link>
             ) : (
-              <span aria-current="page" className="cuerpo-s min-w-0 break-words font-semibold text-texto">
+              <span aria-current="page" className="cuerpo-s min-w-0 font-semibold text-texto [overflow-wrap:anywhere]">
                 {miga.etiqueta}
               </span>
             )}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cookieAGuardar, cookieDeOrigen, leerCookieDeOrigen, normalizarUtm, origenDeLaUrl } from './origen'
 import { datosDeRegistroDeLaCookie } from './hitos'
-import { coincideConElFiltro, filtrarPorIds, filtroDeLaUrl, hayFiltro, queryDelFiltro, SIN_FILTRO } from './embudo-filtro'
+import { filtrarPorIds, filtroDeLaUrl, hayFiltro } from './embudo-filtro'
 
 const hoy = new Date('2026-12-09T15:00:00Z')
 const q = (s: string) => new URLSearchParams(s)
@@ -60,20 +60,9 @@ describe('BF3 · el filtro del embudo', () => {
     expect(filtroDeLaUrl({ campana: ['a', 'b'] })).toEqual({ campana: 'a', anuncio: null })
   })
   it('un valor inválido o vacío es sin filtro', () => {
-    expect(filtroDeLaUrl({ campana: '', anuncio: "x'; drop" })).toEqual(SIN_FILTRO)
-    expect(hayFiltro(SIN_FILTRO)).toBe(false)
+    expect(filtroDeLaUrl({ campana: '', anuncio: "x'; drop" })).toEqual({ campana: null, anuncio: null })
+    expect(hayFiltro({ campana: null, anuncio: null })).toBe(false)
     expect(hayFiltro({ campana: null, anuncio: 'a' })).toBe(true)
-  })
-  it('arma la query para compartir el link', () => {
-    expect(queryDelFiltro({ campana: 'p1', anuncio: 'a' })).toBe('campana=p1&anuncio=a')
-    expect(queryDelFiltro(SIN_FILTRO)).toBe('')
-  })
-  it('coincide por campaña, por anuncio o por los dos', () => {
-    const r = { utmCampaign: 'p1', utmContent: 'a' }
-    expect(coincideConElFiltro(r, SIN_FILTRO)).toBe(true)
-    expect(coincideConElFiltro(r, { campana: 'p1', anuncio: null })).toBe(true)
-    expect(coincideConElFiltro(r, { campana: 'p1', anuncio: 'b' })).toBe(false)
-    expect(coincideConElFiltro({ utmCampaign: null, utmContent: null }, { campana: 'p1', anuncio: null })).toBe(false)
   })
   it('filtrarPorIds: null deja todo; un set deja sólo los suyos', () => {
     const l = [{ id: 'a' }, { id: 'b' }, { id: undefined }]

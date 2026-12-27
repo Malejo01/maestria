@@ -70,7 +70,7 @@ export function PestanasDeTareas({
   const clases = (p: PestanaDeTareas) =>
     cn(
       'cuerpo-s -mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold focus-visible:outline-offset-[-2px]',
-      activa === p ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
+      activa === p ? 'border-accion text-texto forced-colors:border-b-4 forced-colors:border-[Highlight]' : 'border-transparent text-texto-suave hover:text-texto forced-colors:border-[Canvas]',
     )
 
   return (

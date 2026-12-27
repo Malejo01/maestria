@@ -1,12 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
+import { BASE } from './base'
+import { COOKIE_DE_PERFIL } from '../lib/perfil-de-inicio'
 
 /**
  * AN0 · Encontrar a un alumno en un segundo (e2e corto).
  *
  * Docente propio y fijo de staging (`stg-an0-docente`, @staging.invalid) con una
  * materia, un grupo con dos alumnos y un particular con tilde («Mónica E2E AN0»,
- * una invitación del docente: así es «Particular»). Todo con el prefijo
+ * una invitación del docente). EQD5.1: el docente trabaja con «Las dos» (modalidad curso y la
+ * preferencia de inicio `ambos`), así esa invitación es «Particular»; quien sólo tiene cursos la vería
+ * en su curso. Todo con el prefijo
  * «E2E AN0»; se borra y se vuelve a armar al empezar y se borra al terminar
  * (idempotente: correrlo dos veces seguidas anda igual).
  *
@@ -59,6 +63,8 @@ async function armar(sql: Sql) {
 }
 
 async function entrar(page: Page) {
+  // «Las dos»: la preferencia viaja en una cookie (lib/perfil-de-inicio.ts).
+  await page.context().addCookies([{ name: COOKIE_DE_PERFIL, value: 'ambos', url: BASE }])
   await page.addLocatorHandler(page.getByRole('button', { name: 'Empezar los 30 días' }), (boton) => boton.click())
   await page.goto('/')
   await entrarConId(page, DOCENTE_ID)

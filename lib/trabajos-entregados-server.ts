@@ -38,7 +38,7 @@ export async function reservarEntrega(userId: string, programId: number, emitido
       INSERT INTO trabajos_entregados (user_id, program_id, emitido_en)
       VALUES (${userId}, ${programId}, ${emitidoEn})
       ON CONFLICT (user_id, program_id, emitido_en) DO UPDATE SET entregado_el = NOW()
-      WHERE trabajos_entregados.corregido_el IS NULL AND trabajos_entregados.entregado_el < NOW() - interval '3 minutes'
+      WHERE trabajos_entregados.corregido_el IS NULL AND trabajos_entregados.entregado_el < NOW() - make_interval(mins => ${RETOMAR_TRAS_MINUTOS})
       RETURNING 1
     `) as unknown[]
     if (Array.isArray(filas) && filas.length > 0) return 'reservada'

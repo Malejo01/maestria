@@ -67,6 +67,7 @@ export function tareasParaImprimir(tareas: readonly TareaParaImprimir[], alumnos
       const tarde = t.lateCount ?? 0
       const de = t.pendingCount === undefined ? todos - tarde : t.submittedCount + t.pendingCount
       if (tarde > 0 && de === 0) return [t.title, PAGINA_DEL_GRUPO.tareas.cuantosEntraronDespues(tarde, t.lateGuests)]
-      return [t.title, T.hicieron(t.submittedCount, de)]
+      const cuenta = T.hicieron(t.submittedCount, de)
+      return [t.title, tarde > 0 ? T.conTardios(cuenta, PAGINA_DEL_GRUPO.tareas.cuantosEntraronDespues(tarde, t.lateGuests)) : cuenta]
     })
 }

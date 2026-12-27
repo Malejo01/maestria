@@ -8,6 +8,7 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **Qué pasa:** en el plan Aula, dar de alta un alumno en una materia sin grupo crea el grupo automático aunque la docente ya esté en el tope de cursos.
 - **Por qué B no lo arregla:** es la regla de cupo de los planes. Decidir si el alta se frena (y con qué mensaje) es de A o de Mauro. Si se decide frenarlo, el cambio en la ruta es una línea y B lo puede hacer.
 - **Desde cuándo:** viene de antes del 22/12 (lo vio el revisor de B en EQB2.1).
+- **Resuelto (27/12, EQD1.2):** el alta de un alumno suelto en el plan Aula ya se frena antes de crear nada, y un test lo fija. B solo corrigió el mensaje. No hace falta hacer nada.
 
 ## 2. Autodidacta: el trabajo práctico no avisa al salir (para que lo sepan)
 
@@ -56,3 +57,67 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **Dónde:** `components/portal/entrar-al-portal.tsx:94`, `components/portal/sumarse-al-curso.tsx:90`, `components/alumno/pases-del-instituto.tsx:69`, `components/autodidacta/guardar-progreso.tsx:36` y `:65`, `components/autodidacta/tope-del-basico.tsx:27` y `app/(publica)/preparar/entrar-con-google.tsx:41`.
 - **Qué pasa:** `signIn('google')` navega a `/api/auth/error` si no puede leer los proveedores, y el navegador muestra su página de error.
 - **Cómo se arregla:** B hizo `hooks/use-entrar-con-google.ts` (EQC8.5) y lo usa en el ingreso, el link del grupo y la barra. Alcanza con usarlo ahí.
+
+## 11. `zod` 3 → 4
+
+- **Qué pasa:** `npm audit` marca `zod` < 4.6.6 como alto ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)): una lista enorme de elementos inválidos puede llenar la memoria.
+- **Por qué lo hablamos:** es un cambio mayor y toca la generación, el portal y autodidacta, que son de A, además de las rutas de B. Conviene hacerlo en un ítem solo, sin otras ramas abiertas.
+- **Aparte:** B subió `mammoth` a 1.13.1 (EQC10.1). Al traer `main`, corran `npm install`.
+
+## 12. Topes al leer un PDF en los dos caminos que son de A (EQC14.5, 27/12)
+
+- **Dónde:** `lib/programas-compartidos-lectura-server.ts` (programas compartidos) y `lib/extraer-preguntas-server.ts` con `app/api/teacher/banco/examen-viejo/leer/route.ts` (examen viejo).
+- **Qué pasa:** los PDF del programa que suben el docente y el alumno ya tienen tope de páginas, de tiempo y de contenido. Estos dos caminos leen como antes, sin topes.
+- **Cómo se suma:** pasar `{ conTopes: true }` a `extraerTextoDePrograma` y, en el `catch`, preguntar primero `mensajeDePdfGrande(error)` (`lib/lectura-programa.ts`). Si devuelve un texto, responder 422 con ese texto antes del cupo cuando se pueda, o cerrando el uso como fallido si ya está abierto.
+- **Cuidado:** las dos cosas van juntas. Con la opción y sin el `mensajeDePdfGrande`, el `catch` de hoy manda el PDF entero al modelo, que cuesta más que leerlo como texto.
+- **Para probarlo:** `pdfDePrueba({ paginas: 601 })` de `tests/pdf-sintetico.ts`.
+
+## 13. Dos avisos por las decisiones del 26/12 (27/12)
+
+- **Un número de migración para B (F4).** Guardar en el intento que fue un diagnóstico pide una migración chica. ¿Qué número libre usamos? Si L11 ocupa la 084, B propone la 085. Hasta tener respuesta, B la deja escrita sin número en su tanda.
+- **«A reforzar» en vez de «Flojo» (F3).** B cambia lo que lee el alumno en Mi progreso y en el resultado del diagnóstico. En «Me preparo solo» los textos («repasá lo flojo», «Repasar lo flojo») son de A: quedan como están hasta que A los mire. También dice «flojo» el consentimiento de los cursos del instituto (`CURSOS_INSTITUTO` en `lib/textos.ts`): cambiarlo obliga a subir su versión, así que B no lo toca.
+- **`ProgresoPorUnidad` tiene un parámetro nuevo, `niveles` (EQD1.1).** Es opcional: Mi progreso lo usa para decir «A reforzar», y «Me preparo solo» sigue igual si no lo pasa.
+
+## 14. El correo de contacto ensancha las páginas legales con la letra grande (EQC14.3, 27/12)
+
+- **Dónde:** `app/(app)/terminos/page.tsx:121` y `app/(app)/privacidad/page.tsx:142`.
+- **Qué pasa:** a 390 px y con la letra del navegador al 200 %, el enlace del correo no se parte y la página se desliza de costado (603 px).
+- **Cómo se arregla:** la clase `break-all` en ese enlace. No cambia ningún texto.
+
+## 15. `lib/areas.ts` llega al navegador del alumno (EQD2.3, 27/12)
+
+- **Dónde:** `lib/teacher-programs.ts` importa `esCaracter` de `lib/areas.ts`.
+- **Qué pasa:** Mis tareas y Mi progreso bajan unos 7 KB de perfiles y textos para la IA que no usan.
+- **Cómo se arregla:** pasar `esCaracter` a un archivo chico y reexportarlo desde `lib/areas.ts`. No urge.
+
+## EQD2.5 · Respuesta a las notas 8 y 10 (equipo B, 27/12)
+- **8 (a) y (b), hechos.** El resultado pasa `volverA` a la portada. La invitada con una materia del portal recibe «Repasar hoy» en la campanita, con enlace a `/i/<slug>`; para el e2e de L13.1-c, el número es la suma de las materias que muestra la portada.
+- **«Importadas»:** el alumno lee «Sin tema». `lib/importar-moodle-constantes.ts` es copia idéntica del suyo.
+- **`aria-describedby` de la corrección:** ya estaba de nuestro lado (EQC13.1). Su L15-b toca las mismas líneas de `components/docente/correcciones.tsx`: al juntar va a haber conflicto y conviene quedarse con una sola de las dos líneas de texto.
+
+## 16. Las PR #590 y #591 chocan entre sí (27/12, 05:35)
+
+- **Qué pasa:** cada una está en verde y sin conflictos contra `main`, pero se pisan en 11 archivos. La que se publique segunda queda con conflictos. Con lo que B tiene después de la #590, son 27 archivos contra `loop9/pre`.
+- **Qué hace B:** dejó la unión de la #590 con `loop8/integracion` resuelta en `loopB2/ensayo-590-591` (tests y build bien, sin mirar en el navegador), y la de lo posterior a la #590 en `loopB2/ensayo-segunda-591` (tests parciales). Conviene mergear esas ramas y no rehacer la unión, porque tienen arreglos fuera de los conflictos. No toca las ramas de A. Sirve para cualquiera de los dos órdenes.
+- **Lo que viene después:** si A publica `loop9` antes que la tercera vuelta de B, B resuelve esos conflictos en su rama. Si es al revés, A puede pedirle a B la resolución.
+
+## 17. Un nombre larguísimo ensancha la portada del portal (27/12)
+
+En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre de 80 letras sin espacios y a 390 px se ensancha toda la página. Alcanza con `className="min-w-0 [overflow-wrap:anywhere]"` en ese `span`. B lo arregló en las pantallas del alumno (EQD3.2) y no tocó esta porque es de A. No se probó en pantalla.
+
+## 18. Un test se pone en rojo solo el 5/1/2027 (27/12)
+
+- **Cuál:** `app/api/teacher/classrooms/[id]/assignments/route.sumar.test.ts` pide una fecha fija, `2027-01-05`. Ese día pasa a ser pasada y el CI de **todas** las ramas queda en rojo, también `main` y `loop9`.
+- **Arreglo:** ya hecho en `loopB2/segunda-parte` (commit `ceacc405`: reloj fijo en ese test y en `app/api/teacher/alumnos/[userId]/route.test.ts`, que vencía el 12/12/2027). Si la tercera vuelta de B no está en `main` antes del 5/1, A puede llevarse ese commit con `git cherry-pick ceacc405`.
+- **Guardia nueva:** `tests/esperas-fijas.test.ts` no deja sumar esperas con `setTimeout` de reloj real en los tests. Dos archivos de A ya están en su lista (`components/autodidacta/compartir-con-el-docente-inicial.test.tsx` y `components/subject-content.test.tsx`). Si A saca o suma una, hay que actualizarla.
+
+## 19. La #590 ya está en `main` y la #591 quedó con conflictos (27/12, 09:40)
+
+- **Cómo destrabarla:** en `loop8/integracion`, `git merge origin/loopB2/ensayo-590-591`. Comprobado con `git merge-tree`: contiene `loop8/integracion` al día (`b4d317ba`) y el resultado no tiene conflictos con `main`. Suite completa y build en verde; no se miró en el navegador.
+- **No conviene resolverla de nuevo a mano:** hay arreglos fuera de los conflictos (están en el punto 16).
+- **La tercera vuelta de B** está en `loopB3/integracion`. Con la #591 en `main`, B resuelve los conflictos de su lado.
+
+## 20. `/practicar` en tableta (27/12)
+
+- **Qué se ve:** un alumno de curso, a 768 y 1024, tiene debajo de «Preparar un examen» los bloques «Volver a Mis tareas» y «¿Qué nivel querés trabajar?», con anchos desparejos. Salió en el recorrido de EQD6.
+- **Pedido:** alinearlos, si la pantalla es de A. No es urgente.

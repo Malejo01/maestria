@@ -239,7 +239,7 @@ describe('PlanillaDeTarea · EQB3.2 · empezó / sin empezar', () => {
     dibujar()
     expect(await screen.findByRole('button', { name: T.filtros.empezaron(1) })).toBeTruthy()
     expect(screen.getByRole('button', { name: T.filtros.sinEmpezar(2) })).toBeTruthy()
-    expect(screen.getByText('Quién falta (3): 1 empezó y 2 no la abrieron')).toBeTruthy()
+    expect(screen.getByText('Quién falta (3): 1 empezó y 2 no la abrieron.')).toBeTruthy()
   })
 
   it('«Sin empezar» filtra la lista', async () => {
@@ -258,7 +258,7 @@ describe('PlanillaDeTarea · EQB3.2 · empezó / sin empezar', () => {
 
   it('EQB39.2 · los invitados que no entraron cuentan en el total y se dicen aparte', async () => {
     dibujar({ alumnos, invitados: [{ id: 1, nombre: 'Lucía' }] })
-    expect(await screen.findByText('Quién falta (4): 1 empezó, 2 no la abrieron y 1 todavía no entró')).toBeTruthy()
+    expect(await screen.findByText('Quién falta (4): 1 empezó, 2 no la abrieron y 1 todavía no entró.')).toBeTruthy()
   })
 
   it('sin «En vivo» (estadoDisponible: false): sin chips nuevos, resumen de siempre y «Hecha» o «—»', async () => {
@@ -469,7 +469,8 @@ describe('PlanillaDeTarea · EQC8.2 · la cuenta de la fila', () => {
     await screen.findByText('Caro')
     const resumen = document.querySelector('[data-faltan-resumen]')!.textContent
     expect(resumen).toContain(PAGINA_DEL_GRUPO.tareas.planilla.faltanResumen(2, 0, 2))
-    expect(resumen).toContain(PAGINA_DEL_GRUPO.tareas.cuantosEntraronDespues(1))
+    // EQC10.4 · Las dos frases, separadas por un punto y sin puntos dobles.
+    expect(resumen).toBe('Quién falta (2): 2 no la abrieron. 1 entró después del vencimiento.')
     expect(screen.getByRole('rowheader', { name: /Caro/ }).textContent).toContain(PAGINA_DEL_GRUPO.tareas.entroDespues)
   })
 })
@@ -484,5 +485,61 @@ describe('PlanillaDeTarea · EQC8.2 · resumen con sumados tarde', () => {
     render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Fracciones" cerrada />)
     await screen.findByText('Caro')
     expect(document.querySelector('[data-faltan-resumen]')!.textContent).toContain(frase)
+  })
+})
+
+describe('PlanillaDeTarea · EQC10.4 · sin «En vivo»', () => {
+  it('«Quién falta (1).» se separa de la frase de los que entraron tarde', async () => {
+    const fila = (memberId: number, nombre: string, extra = {}) => ({ memberId, userId: `u${memberId}`, nombre, verificado: true, intentos: 0, mejor: null, promedio: null, ultimo: null, ...extra })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ alumnos: [fila(1, 'Ana'), fila(3, 'Caro', { entroDespues: true })], estadoDisponible: false }))))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Fracciones" cerrada />)
+    await screen.findByText('Caro')
+    expect(document.querySelector('[data-faltan-resumen]')!.textContent).toBe('Quién falta (1). 1 entró después del vencimiento.')
+  })
+})
+
+describe('PlanillaDeTarea · EQC15.2 · de un diagnóstico, sin nota ni promedio', () => {
+  const alumno = { memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: false, intentos: 1, mejor: 5, promedio: 5, ultimo: '2026-12-10T12:00:00.000Z' }
+  const planilla = (extra: Record<string, unknown> = {}) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'Diagnóstico', materia: 'Matemática' }, alumnos: [{ ...alumno, ...extra }] }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Diagnóstico" esDiagnostico mensaje={{ tarea: 'Diagnóstico', hasta: null, link: 'https://x/aula/ABC' }} />)
+  }
+  const T = PAGINA_DEL_GRUPO.tareas.planilla
+
+  it('no hay columna, orden ni filtro de nota; quién la hizo y cuántas veces siguen', async () => {
+    planilla()
+    const tabla = await screen.findByRole('table')
+    expect(tabla.textContent).not.toContain(T.nota)
+    expect(tabla.textContent).not.toContain('5,0')
+    expect(tabla.textContent).toContain('Hecha')
+    expect(tabla.textContent).toContain(T.intentos)
+    expect(screen.queryByRole('button', { name: /Debajo de/ })).toBeNull()
+    expect([...document.querySelectorAll('option')].some((o) => o.textContent!.startsWith(T.nota))).toBe(false)
+  })
+
+  it('el mensaje para el alumno no lleva nota', async () => {
+    planilla({ mejor: 7 })
+    await userEvent.setup().click(await screen.findByRole('button', { name: new RegExp(MENSAJES_WHATSAPP.botones.contarComoLeFue) }))
+    const texto = (screen.getByLabelText(MENSAJES_WHATSAPP.dialogo.mensaje) as HTMLTextAreaElement).value
+    expect(texto).toContain('hiciste la tarea')
+    expect(texto).not.toContain('nota')
+  })
+
+  it('lo que falta corregir se sigue viendo, con su enlace', async () => {
+    planilla({ mejor: null, promedio: null, porCorregir: 2 })
+    expect(await screen.findByRole('link', { name: /ir a las respuestas de Lucía Pérez/ })).toBeTruthy()
+  })
+
+  it('el CSV sale sin nota ni promedio', async () => {
+    let csv: Blob | null = null
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (b: Blob) => ((csv = b), 'blob:x'), revokeObjectURL: () => {} }))
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    planilla()
+    await userEvent.setup().click(await screen.findByRole('button', { name: T.descargar }))
+    const texto = await csv!.text()
+    expect(texto).toContain('Alumno')
+    expect(texto).toContain('Lucía Pérez')
+    expect(texto).not.toMatch(/nota|Promedio|5,0/i)
+    clic.mockRestore()
   })
 })

@@ -1,3 +1,4 @@
+import { buscadorDeUnidad } from '@/lib/diagnostico-unidad'
 import { sql } from '@/lib/db'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { cargarGrupo, type GrupoDelDiagnostico } from '@/lib/diagnostico-server'
@@ -127,7 +128,7 @@ export async function leerSeguimientoDelGrupo(teacherId: string, grupo: GrupoDel
       `) as Fila[])
     : []
 
-  const unidadDeTema = (temaId: string) => grupo.unidades.find((u) => u.topics.some((t) => t.id === temaId))?.id ?? null
+  const unidadDeTema = buscadorDeUnidad(grupo.unidades)
 
   return diagnosticos
     .map((d) => {

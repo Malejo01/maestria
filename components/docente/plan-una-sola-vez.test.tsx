@@ -20,10 +20,11 @@ vi.mock('next/dynamic', () => ({
 }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => ({}) }))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
-vi.mock('@/components/sistema/recorrido', () => ({ Recorrido: () => null }))
+vi.mock('@/components/caparazon/recorrido-perezoso', () => ({ Recorrido: () => null }))
 vi.mock('@/components/docente/materia-de-ejemplo', () => ({ AvisoDeEjemplo: () => null, EVENTO_EJEMPLO: 'ejemplo' }))
 vi.mock('@/components/docente/primeros-pasos', () => ({ PrimerosPasos: () => null }))
-vi.mock('@/components/docente/demo-guiada', () => ({ AccionesDeLaDemo: () => null, DemoGuiada: () => null, ItemVerLaDemo: () => null }))
+vi.mock('@/components/docente/demo-guiada', () => ({ AccionesDeLaDemo: () => null, DemoGuiada: () => null }))
+vi.mock('@/components/docente/item-ver-la-demo', () => ({ ItemVerLaDemo: () => null }))
 vi.mock('@/components/docente/aviso-de-prueba', () => ({ AvisoDePrueba: () => null }))
 vi.mock('@/components/docente/estado-del-plan', () => ({ EstadoDelPlan: () => null }))
 vi.mock('@/components/docente/contador-del-plan', () => ({ ContadorDelPlan: () => null }))
@@ -39,6 +40,7 @@ import { MenuUsuario } from '@/components/caparazon/menu-usuario'
 import type { PlanDelPanel } from './use-plan-docente'
 import { useAppStore } from '@/lib/store'
 import { olvidarLecturas } from '@/lib/pedir-json'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 real.MisTareas = MisTareas as unknown as typeof real.MisTareas
 
@@ -47,7 +49,7 @@ const pedidos: string[] = []
 const delPlan = () => pedidos.filter((u) => u.startsWith('/api/teacher/plan'))
 const pausa = () =>
   act(async () => {
-    await new Promise((r) => setTimeout(r, 30))
+    await dejarPasar(30)
   })
 
 beforeEach(() => {

@@ -8,7 +8,7 @@ vi.mock('canvas-confetti', () => ({ default: Object.assign(m.lanzar, { create: m
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('@/hooks/use-pendientes-de-guardado', () => ({
-  usePendientesDeGuardado: () => ({ cola: { estado: () => m.estado, encolar: () => true, suscribir: () => () => {}, reintentarTodos: () => {} }, viewerId: 'guest_ana' }),
+  usePendientesDeGuardado: () => ({ cola: { mirar: () => () => {}, estado: () => m.estado, encolar: () => true, suscribir: () => () => {}, reintentarTodos: () => {} }, viewerId: 'guest_ana' }),
 }))
 vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null }))
 
@@ -16,6 +16,7 @@ import { ResultsScreen } from './results-screen'
 import { useAppStore } from '@/lib/store'
 import { CODIGO_TAREA_CAMBIADA, ColaDeGuardado, enviarPendiente } from '@/lib/guardado-pendiente'
 import type { Answer, CorreccionDelServidor, Question, QuizConfig } from '@/lib/types'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const q = (id: string): Question => ({ id, type: 'multiple_choice', topic: 't1', topicName: 'T', question: `Pregunta ${id}`, explanation: '', options: ['uno', 'dos'] }) as unknown as Question
 /** Como queda en el navegador una respuesta de tarea: sin la clave si «Verificar» no tuvo red. */
@@ -96,7 +97,7 @@ describe('ResultsScreen · EQC1.10', () => {
     const ver = dibujar(tres)
     llega(ver, { nota: 10, correctas: 2, total: 2, sinCalificar: 0, preguntas: { b: 'bien' } })
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 30))
+      await dejarPasar(30)
     })
     expect(screen.getByText('2 de 2 correctas')).toBeTruthy()
     expect(m.crear).not.toHaveBeenCalled()

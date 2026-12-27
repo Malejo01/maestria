@@ -60,14 +60,14 @@ describe('EQB36.1 · en una tarea sin nada calificado', () => {
 
   it('no hay nota ni aprobado: dice que espera a la docente, como el historial', () => {
     dibujar(todas)
-    expect(screen.getByText('Espera que tu docente la corrija')).toBeTruthy()
+    expect(screen.getByText('Falta que la corrija tu docente')).toBeTruthy()
     expect(screen.getByText('Tarea entregada')).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/\/10|de 2 correctas|% de aciertos|A seguir practicando|Seguí practicando/)
   })
 
   it('una práctica libre sin nada calificado no promete una corrección', () => {
     dibujar(todas, {})
-    expect(document.body.textContent).not.toContain('Espera que tu docente la corrija')
+    expect(document.body.textContent).not.toContain('Falta que la corrija tu docente')
   })
 })
 
@@ -80,7 +80,7 @@ describe('EQB36.1c · una corta pendiente y el resto sin responder', () => {
       useAppStore.getState().answerQuestion(resp('a', false, true))
     })
     render(<ResultsScreen />)
-    expect(screen.queryByText('Espera que tu docente la corrija')).toBeNull()
+    expect(screen.queryByText('Falta que la corrija tu docente')).toBeNull()
     expect(screen.getByText('/10')).toBeTruthy()
     expect(screen.getByText('Por ahora: 0 de 2 bien en lo corregido; falta 1 que corrige tu docente')).toBeTruthy()
   })

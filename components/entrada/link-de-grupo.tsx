@@ -19,6 +19,7 @@ import {
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { colaDeGuardadoPara } from '@/hooks/use-pendientes-de-guardado'
+import { olvidarRechazo } from '@/lib/entregas-rechazadas'
 import { listarPendientes, type ColaDeGuardado } from '@/lib/guardado-pendiente'
 import { CampoCodigo } from '@/components/entrada/campo-codigo'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
@@ -86,6 +87,8 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
   const enCurso = useRef(false)
   /** Los rechazos que ya se le dijeron. */
   const avisados = useRef(new Set<string>())
+  /** EQC11.1 · Los que el diálogo nombró (de varios, uno por vez). */
+  const mostrados = useRef(new Set<string>())
 
   // Carga completa: nada de la persona anterior queda en memoria.
   const recargar = () => window.location.replace(`/aula/${codigo}`)
@@ -109,6 +112,7 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
       const nuevos = cola.rechazados().filter((r) => !avisados.current.has(r.id))
       if (nuevos.length > 0) {
         for (const r of nuevos) avisados.current.add(r.id)
+        mostrados.current.add(nuevos[0].id)
         return quedarse(OTRA_PERSONA.rechazado(nombre, nuevos[0].mensaje))
       }
       if (envio === 'sin-enviar') return quedarse(OTRA_PERSONA.sinEnviar(nombre))
@@ -156,7 +160,16 @@ function EntrarConOtroNombre({ quien, codigo, v }: { quien: QuienEntra; codigo: 
         error={error}
         confirmarComo="principal"
         alConfirmar={() => void cambiar()}
-        alCancelar={() => setAbierto(false)}
+        alCancelar={() => {
+          // EQC11.1: «Volver, soy {nombre}» después de leer el rechazo: ya lo sabe, Mis tareas no lo repite.
+          // Si en cambio entra con otro nombre, queda para cuando vuelva.
+          try {
+            for (const rechazado of mostrados.current) olvidarRechazo(window.localStorage, id, rechazado)
+          } catch {
+            // Sin almacén no hay aviso que olvidar: el diálogo se cierra igual.
+          }
+          setAbierto(false)
+        }}
       />
     </>
   )
@@ -356,7 +369,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   )
 
   return (
-    <TarjetaEntrada>
+    <TarjetaEntrada className="[overflow-wrap:anywhere]">
       {/* LS90c · La región viva está SIEMPRE montada y vacía mientras se busca el grupo o se muestra la vista previa: el h1 de «grupo no encontrado»
           entra adentro cuando hay error. Una región que nace ya con el texto no se anuncia (los lectores de pantalla avisan lo que CAMBIA en una región
           que ya existía); por eso no se monta junto con el mensaje, que es justo lo que pasa cuando el error llega de un pedido del navegador.

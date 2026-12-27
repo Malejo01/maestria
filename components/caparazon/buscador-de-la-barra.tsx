@@ -17,12 +17,12 @@ import {
   armarLista,
   cuantosResultados,
   elegidoConEnter,
-  esAtajoDeBusqueda,
   hayQueBuscar,
   moverActivo,
   type DatosDelBuscador,
   type Resultado,
 } from '@/lib/buscador-de-la-barra'
+import { atajoBloqueado, escribiendoEnUnCampo, esAtajoDeBusqueda } from '@/lib/atajo-de-busqueda'
 import { ayudaEnModalidad, GUIAS_PARA_BUSCAR } from '@/lib/ayuda'
 import { accionesPara, accionPorId, pasoDeLaAccion, respuestaEnModalidad, type AccionDeAyuda } from '@/lib/como-hago'
 import type { Modalidad } from '@/lib/modalidad'
@@ -135,12 +135,6 @@ function useDatosDelBuscador() {
   }, [])
 
   return { datos, cargando, falla, cargar }
-}
-
-function escribiendoEnUnCampo(destino: EventTarget | null): boolean {
-  const el = destino as HTMLElement | null
-  if (!el || !el.tagName) return false
-  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
 }
 
 /**
@@ -540,15 +534,20 @@ function Fila({
 const ARTICULOS_DEL_BUSCADOR: DatosDelBuscador['articulos'] = GUIAS_PARA_BUSCAR
 
 /** El campo de la barra (lg y más). Aloja el atajo «/». */
-export function BuscadorEnLaBarra({ modalidad = null }: { modalidad?: Modalidad | null }) {
+export function BuscadorEnLaBarra({ modalidad = null, enfocarDeEntrada = false }: { modalidad?: Modalidad | null; enfocarDeEntrada?: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null)
+
+  // EQC14.1 · Lo tocaron mientras llegaba: el foco cae en el campo.
+  const enfocarAlMontar = useRef(enfocarDeEntrada)
+  useEffect(() => {
+    if (enfocarAlMontar.current) inputRef.current?.focus()
+  }, [])
 
   useEffect(() => {
     function alTeclear(evento: globalThis.KeyboardEvent) {
       if (evento.defaultPrevented || !esAtajoDeBusqueda(evento, escribiendoEnUnCampo(evento.target))) return
-      // Con la app inerte (el cuestionario a pantalla completa) o con un diálogo abierto, «/» no hace nada.
       const campo = inputRef.current
-      if (campo?.closest('[inert]') || document.querySelector('[role="dialog"][data-state="open"]')) return
+      if (atajoBloqueado(campo)) return
       evento.preventDefault()
       // offsetParent es null mientras el campo está oculto (menos de 1024 px): ahí se abre la pantalla completa.
       if (campo && campo.offsetParent !== null) campo.focus()
@@ -566,10 +565,23 @@ export function BuscadorEnLaBarra({ modalidad = null }: { modalidad?: Modalidad 
 }
 
 /** La lupa de la barra (menos de 1024 px) y el buscador a pantalla completa que abre. */
-export function LupaDelBuscador({ modalidad = null }: { modalidad?: Modalidad | null }) {
-  const [abierto, setAbierto] = useState(false)
+export function LupaDelBuscador({
+  modalidad = null,
+  abrirDeEntrada = false,
+  enfocarDeEntrada = false,
+}: {
+  modalidad?: Modalidad | null
+  abrirDeEntrada?: boolean
+  enfocarDeEntrada?: boolean
+}) {
+  const [abierto, setAbierto] = useState(abrirDeEntrada)
   const inputRef = useRef<HTMLInputElement>(null)
   const lupaRef = useRef<HTMLButtonElement>(null)
+
+  const enfocarAlMontar = useRef(enfocarDeEntrada)
+  useEffect(() => {
+    if (enfocarAlMontar.current) lupaRef.current?.focus()
+  }, [])
 
   useEffect(() => {
     const abrir = () => setAbierto(true)

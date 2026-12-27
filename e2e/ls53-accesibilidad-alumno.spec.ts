@@ -7,7 +7,7 @@ import { alumnaConCuenta, BASE, crearGrupoConTarea, HAY_STAGING, limpiar, MOTIVO
  * LS53 · Accesibilidad (axe) del lado del alumno, sobre las pantallas que cambiaron en la tanda LS, a 390 y a 1280 px.
  *
  * Pantallas y estados (ninguno se saltea: si el estado no aparece, el test falla):
- *   - /history con sus cuatro pestañas (Lo que hice, Por tema, Errores que se repiten, Mis tips);
+ *   - /history con sus cuatro pestañas (Lo que hice, Por tema, Errores que se repiten, Mis consejos);
  *   - /aulas con una tarjeta de tarea vencida (LS47);
  *   - /aula/ZZZ999, el grupo que no existe, con el campo para escribir otro código (LS35);
  *   - el diálogo «¿Salís del cuestionario?» abierto (LS46);
@@ -112,7 +112,7 @@ test('LS53 · las pantallas del alumno que cambiaron, a 390 y a 1280 px', async 
       ['Lo que hice', /^Lo que hice$/],
       ['Por tema', /^Por tema$/],
       ['Errores que se repiten', /^Errores que se repiten/],
-      ['Mis tips', /^Mis tips$/],
+      ['Mis consejos', /^Mis consejos$/],
     ]
     for (const [nombre, patron] of pestanas) {
       await enAmbosAnchos(page, '/history', `Mi progreso · pestaña «${nombre}»`, async (p) => {
@@ -133,7 +133,7 @@ test('LS53 · las pantallas del alumno que cambiaron, a 390 y a 1280 px', async 
 
     // ── «¿Salís del cuestionario?» (con la tarea todavía disponible) ───────
     await enAmbosAnchos(page, '/aulas', 'Cuestionario · diálogo «¿Salís del cuestionario?» abierto', async (p) => {
-      await p.getByRole('listitem').filter({ hasText: grupo.materia }).first().getByRole('button', { name: /^(Empezar tarea|Hacer otro intento)$/ }).click()
+      await p.getByRole('listitem').filter({ hasText: grupo.materia }).first().getByRole('button', { name: /^(Empezar tarea|Hacer otro intento)(:|$)/ }).click()
       await expect(p.getByText(/^1\/20$/), 'no empezó el cuestionario').toBeVisible({ timeout: 30_000 })
       await p.getByRole('button', { name: 'Salir del cuestionario' }).first().click()
       await expect(p.getByRole('dialog', { name: '¿Salís del cuestionario?' }), 'no abrió el diálogo de salir').toBeVisible()

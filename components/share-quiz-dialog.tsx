@@ -19,7 +19,7 @@ import { Check, Copy, MessageCircle, TriangleAlert, X } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
-import { COMPARTIR_TAREA as T, CURSO_POR_LINK, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe } from '@/lib/textos'
+import { COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe } from '@/lib/textos'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
@@ -37,7 +37,9 @@ import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { useAppStore } from '@/lib/store'
 import { yaMandadaAlGrupo, type MandadaA } from '@/lib/tarea-docente'
 import { fechaCortaAR, fechaYHoraNumAR, horaAR } from '@/lib/fecha-ar'
-import { atajosDeFecha, CLAVES_DE_ATAJO, fechaDeAtajo, type ClaveDeAtajo } from '@/lib/fechas-de-tarea'
+import { aFecha, aValorLocal, type ClaveDeAtajo } from '@/lib/fechas-de-tarea'
+import { cierreYaPasado } from '@/lib/fecha-de-cierre'
+import { CAMPO, CampoDeCierre, ETIQUETA } from '@/components/docente/campo-de-cierre'
 
 interface Grupo {
   id: number
@@ -63,28 +65,6 @@ interface ShareQuizDialogProps {
   grupoInicial?: number | null
   /** EQB16.2: `quiz` puede no traer `mandadas` aunque ya esté en el grupo: se averigua leyendo las tareas del grupo elegido. */
   leerSiYaEsta?: boolean
-}
-
-const CAMPO =
-  'h-12 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
-const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
-
-/**
- * Un `datetime-local` no trae zona horaria: el navegador lo lee como hora
- * local, que es lo que quiso decir el docente al escribir "viernes 23:59".
- */
-function aFecha(valor: string): Date | null {
-  if (!valor) return null
-  const fecha = new Date(valor)
-  return Number.isNaN(fecha.getTime()) ? null : fecha
-}
-
-/** Un instante ISO como valor de un `datetime-local` (hora local, la misma que lee `aFecha`). */
-function aValorLocal(iso: string | null): string {
-  const fecha = iso ? new Date(iso) : null
-  if (!fecha || Number.isNaN(fecha.getTime())) return ''
-  const dos = (n: number) => String(n).padStart(2, '0')
-  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}T${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`
 }
 
 /**
@@ -136,8 +116,6 @@ function ShareQuizDialogConEstado({
   // CE4 · Al desplegar las fechas, `Hasta` queda a la vista (el pie fijo no lo tapa).
   // CE7b · Cada atajo dice su fecha (calculada al abrir el diálogo, la misma que se pone al hacer clic).
   const [ahoraDelDialogo] = useState(() => new Date())
-  const atajosDelDia = useMemo(() => atajosDeFecha(ahoraDelDialogo), [ahoraDelDialogo])
-  const atajoDeClave = (clave: ClaveDeAtajo) => atajosDelDia.find((a) => a.clave === clave)?.valor ?? ''
   const bloqueDeFechas = useRef<HTMLDivElement>(null)
   // CE2 · Se está armando la tarea para un alumno (llegó desde su ficha): «Elegir alumnos» abre con él marcado.
   const tareaParaAlumno = useAppStore((estado) => estado.tareaParaAlumno)
@@ -284,9 +262,10 @@ function ShareQuizDialogConEstado({
   const cierraEl = hastaElegido === null ? vigenteHasta : (aFecha(hastaElegido)?.toISOString() ?? null)
   // Con el cierre ya pasado y sin tocar, mandarla no la reabre (y el mensaje daría un plazo vencido).
   const yaCerro = hastaElegido === null && vigenteHasta !== null && new Date(vigenteHasta) <= ahoraDelDialogo
-  // Un cierre anterior a la apertura no sirve: ese atajo no se ofrece.
-  // EQB19.3 · Hay días en que un atajo no está (diría la misma fecha que otro).
-  const atajosPosibles = CLAVES_DE_ATAJO.filter((clave) => atajoDeClave(clave) && (!desde || atajoDeClave(clave) > desde))
+  // EQC12.1 · Uno elegido que ya pasó cerraría la tarea para todos.
+  const yaPaso = hastaElegido !== null && cierreYaPasado(cierraEl, null, ahoraDelDialogo, 0)
+  // EQC12.4 · Con el año a medio escribir (0002, 0020…) el botón se apaga, pero todavía no se avisa.
+  const avisoDeFecha = yaPaso && !hasta.startsWith('0')
   const intentos = intentosElegidos ?? String(leido?.datos?.maximo ?? '')
   // Sin saber el vigente y sin que la docente haya escrito uno, mandar borraría el límite.
   // EQB16.2 · Si ni se sabe si está, escribir el número no alcanza: las fechas se borrarían igual.
@@ -307,6 +286,7 @@ function ShareQuizDialogConEstado({
   async function mandar() {
     if (!quiz || !grupo) return
     if (quien.cargando || faltaElLimite || yaCerro) return
+    if (hastaElegido !== null && cierreYaPasado(cierraEl, null, new Date(), 0)) return setError({ texto: FECHA_DE_LA_TAREA.yaPaso })
     if (!quien.todoElGrupo && quien.elegidos === 0) return
 
     const validados = intentosDelFormulario(intentos)
@@ -628,39 +608,18 @@ function ShareQuizDialogConEstado({
                     <Aparecer className="mt-2 grid gap-3 sm:grid-cols-2">
                       <div ref={bloqueDeFechas} className="scroll-mb-32 sm:col-span-2">
                         {/* CE4 · «Hasta» antes que «Desde»: es el que casi siempre se pone. */}
-                        <label htmlFor={`${id}-hasta`} className={ETIQUETA}>
-                          {T.mandar.hasta}
-                        </label>
-                        <div role="group" aria-label={T.mandar.atajos.grupo} className="mb-2 flex flex-wrap gap-2" data-atajos-de-fecha>
-                          {atajosPosibles.map((clave) => (
-                            <Boton
-                              key={clave}
-                              variante="secundario"
-                              aria-pressed={atajoElegido === clave}
-                              className="aria-pressed:border-texto"
-                              onClick={() => {
-                                const valor = atajoDeClave(clave)
-                                if (!valor) return
-                                setHasta(valor)
-                                setAtajoElegido(clave)
-                              }}
-                            >
-                              {T.mandar.atajos.conFecha(T.mandar.atajos[clave], fechaDeAtajo(atajoDeClave(clave)))}
-                            </Boton>
-                          ))}
-                        </div>
-                        <input
+                        <CampoDeCierre
                           id={`${id}-hasta`}
-                          type="datetime-local"
-                          value={hasta}
-                          onChange={(evento) => {
-                            setHasta(evento.target.value)
-                            setAtajoElegido(null)
+                          valor={hasta}
+                          desde={desde}
+                          ahora={ahoraDelDialogo}
+                          atajo={atajoElegido}
+                          error={avisoDeFecha ? FECHA_DE_LA_TAREA.yaPaso : null}
+                          onCambiar={(valor, atajo) => {
+                            setHasta(valor)
+                            setAtajoElegido(atajo)
                           }}
-                          className={CAMPO}
                         />
-                        {/* EQB17.4 · Con otra hora, la ayuda mentiría: la hora ya se lee en el campo. */}
-                        {hasta.endsWith('T23:59') && <p className="nota mt-1 text-texto-suave">{T.mandar.atajos.ayuda}</p>}
                       </div>
                       <div className="sm:col-span-2">
                         <label htmlFor={`${id}-desde`} className={ETIQUETA}>
@@ -724,7 +683,9 @@ function ShareQuizDialogConEstado({
                             : T.mandar.noSeLeyeronIntentos
                         : yaCerro
                           ? T.mandar.yaCerro
-                          : null
+                          : avisoDeFecha && !conOpciones
+                            ? FECHA_DE_LA_TAREA.yaPaso
+                            : null
                   return (
                     // AS7b: el pie queda a la vista aunque la lista de alumnos sea larga.
                     // EQB17.4 · `-bottom-6`: al ras del borde (un sticky respeta el padding del diálogo y por esa franja asomaba «Exportar a Moodle» cortado).
@@ -738,8 +699,8 @@ function ShareQuizDialogConEstado({
                         ref={botonMandar}
                         ancho
                         onClick={mandar}
-                        disabled={mandando || sinElegir || cargandoDestinatarios || faltaElLimite || yaCerro}
-                        aria-describedby={[seAbreATodos && `${id}-era-individual`, ayuda && `${id}-sin-elegir`].filter(Boolean).join(' ') || undefined}
+                        disabled={mandando || sinElegir || cargandoDestinatarios || faltaElLimite || yaCerro || yaPaso}
+                        aria-describedby={[seAbreATodos && `${id}-era-individual`, ayuda && `${id}-sin-elegir`, avisoDeFecha && conOpciones && idDelError(`${id}-hasta`)].filter(Boolean).join(' ') || undefined}
                       >
                         {mandando && <Cargando />}
                         {mandando

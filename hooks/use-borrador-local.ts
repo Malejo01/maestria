@@ -100,7 +100,14 @@ export function useBorradorLocal<T>(clave: string, valor: T, { activo = true, su
     setEncontrado(null)
   }, [duenio, clave])
 
-  return { borradorEncontrado: encontrado, recuperar, descartar, borrar }
+  /** EQD5.1 · Ya no hay nada sin guardar, pero se sigue en la pantalla: se borra y lo próximo que se escriba vuelve a guardarse. */
+  const limpiar = useCallback(() => {
+    if (encontrado) return
+    pendiente.current = null
+    if (duenio) borrarGuardado(almacenDelNavegador(), duenio, clave)
+  }, [encontrado, duenio, clave])
+
+  return { borradorEncontrado: encontrado, recuperar, descartar, borrar, limpiar }
 }
 
 const SIN_SESION = createContext<undefined>(undefined)

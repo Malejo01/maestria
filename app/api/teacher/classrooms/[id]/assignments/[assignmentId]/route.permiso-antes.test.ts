@@ -44,8 +44,7 @@ describe('LS492 · planilla de la tarea: el permiso va antes que las lecturas', 
       return mia === 0 ? [FILA_TAREA] : []
     })
     const respuesta = llamar()
-    await new Promise((r) => setTimeout(r, 20))
-    expect(arrancadas).toHaveLength(3)
+    await vi.waitFor(() => expect(arrancadas).toHaveLength(3))
     liberar()
     expect((await respuesta).status).toBe(200)
   })

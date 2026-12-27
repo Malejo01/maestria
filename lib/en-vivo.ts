@@ -123,7 +123,7 @@ export interface EntradaDeEnVivo {
 }
 
 /** AO7 · Sin ningún latido más de esto, «rindiendo» ya no es cierto: dejó de responder. */
-export const MINUTOS_SIN_LATIDO = 2
+export const MINUTOS_SIN_LATIDO = 5
 
 /** Cuántos minutos hace del último latido (entero hacia abajo), o `null` si no hay. */
 export function minutosSinLatido(ultimaActividad: string | null, ahora: number): number | null {
@@ -133,7 +133,7 @@ export function minutosSinLatido(ultimaActividad: string | null, ahora: number):
 
 /**
  * AO7 · Lo que se muestra de cada alumno según el reloj de quien mira: un
- * «rindiendo» cuyo último latido tiene más de 2 minutos pasa a «dejó de
+ * «rindiendo» cuyo último latido tiene más de MINUTOS_SIN_LATIDO pasa a «dejó de
  * responder» (y no cuenta como rindiendo). Los 30 minutos de «a medias» siguen
  * siendo del servidor.
  */

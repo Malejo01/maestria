@@ -146,7 +146,8 @@ describe('LS422 · listas', () => {
       ['components/docente/mis-alumnos.tsx', 1],
       ['components/docente/mis-tareas.tsx', 2],
       ['components/docente/mis-grupos.tsx', 1],
-      ['components/alumno/mis-aulas.tsx', 2],
+      ['components/alumno/mis-aulas.tsx', 1],
+      ['components/alumno/tareas-cerradas.tsx', 2],
       ['components/sistema/campanita.tsx', 1],
     ]
     for (const [ruta, minimo] of conLista) {

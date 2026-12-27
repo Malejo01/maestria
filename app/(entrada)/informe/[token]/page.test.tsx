@@ -71,3 +71,20 @@ describe('EQB40.1b · la nota de tareas parcial en el informe a la familia', () 
     expect(await texto({ tareas: 1, notaDeTareas: 10 })).not.toContain('puede cambiar')
   })
 })
+
+describe('EQD1.3 · informe de quien tiene dos materias', () => {
+  it('cada materia con su título y sus listas', async () => {
+    const html = await dibujar({
+      materias: ['Matemática', 'Física'],
+      dominados: ['Funciones'], aReforzar: ['Funciones'],
+      porMateria: [
+        { materia: 'Matemática', dominados: ['Funciones'], aReforzar: [], enCamino: [] },
+        { materia: null, dominados: [], aReforzar: ['Fracciones'], enCamino: [] },
+      ],
+    })
+    expect(html).toMatch(/<h2[^>]*>Matemática<\/h2>/)
+    expect(html).toMatch(/<h2[^>]*>Otros temas<\/h2>/)
+    expect(html).toMatch(/<h3[^>]*>Lo que ya domina<\/h3>/)
+    expect(html).toContain('Fracciones')
+  })
+})

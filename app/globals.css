@@ -10,6 +10,8 @@
 @plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:where([data-theme='oscuro'], [data-theme='oscuro'] *));
+/* EQD3.2: el celular acostado. Por altura, no por ancho: ahí el ancho alcanza y lo que falta es alto. */
+@custom-variant poca-altura (@media (max-height: 500px));
 
 /*
  * Los colores, radios y tipografías salen de ./tokens.css, que es una copia
@@ -233,4 +235,29 @@ html:has([data-barra-del-banco]) {
 /* Un título largo no queda debajo de la X de 44 px. */
 [data-slot='dialog-content'] [data-slot='dialog-title'] {
   padding-right: 2.5rem;
+}
+
+/* EQC14.3 · Con los colores forzados del sistema los fondos se pierden: lo elegido se marca con un contorno de 4px hacia
+   adentro (no cambia la medida del chip), los botones conservan el borde y, al corregir huecos, el que está mal lleva trazo cortado. Fuera de @layer, para ganarle
+   a las utilidades. Con foco, lo elegido pasa a contorno doble por fuera para que se vean las dos cosas. */
+@media (forced-colors: active) {
+  [data-slot='button'] {
+    border: 1px solid ButtonText;
+  }
+  [aria-checked='true'],
+  [aria-pressed='true'] {
+    outline: 4px solid Highlight;
+    outline-offset: -4px;
+  }
+  [aria-checked='true']:focus-visible,
+  [aria-pressed='true']:focus-visible {
+    outline: 6px double Highlight;
+    outline-offset: 2px;
+  }
+  [data-estado-hueco='bien'] {
+    border: 4px solid CanvasText;
+  }
+  [data-estado-hueco='mal'] {
+    border: 4px dashed CanvasText;
+  }
 }

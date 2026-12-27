@@ -6,7 +6,7 @@ import { resumirRindiendo, type LatidoReciente, type RindiendoAhora } from '@/li
 
 /**
  * LS5 · Alumnos rindiendo ahora en cualquier grupo abierto del docente, con el
- * mismo criterio que AO7: latido de los últimos 2 minutos en el intento en curso
+ * mismo criterio que AO7: latido de los últimos MINUTOS_SIN_LATIDO en el intento en curso
  * (intentos guardados + 1). Sin la 060 o si algo falla: null, «Hoy» queda como antes.
  */
 export async function leerRindiendoAhora(teacherId: string): Promise<RindiendoAhora | null> {

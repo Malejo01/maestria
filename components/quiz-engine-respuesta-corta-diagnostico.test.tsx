@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event'
 import { QuizEngine } from './quiz-engine'
 import { useAppStore } from '@/lib/store'
 import type { MultipleChoiceQuestion, QuizConfig, ShortAnswerQuestion } from '@/lib/types'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /**
  * LS317 · El campo de respuesta corta de un diagnóstico de «Me preparo solo» (devolución al final) no puede quedar vacío
@@ -118,7 +119,7 @@ describe('escribir enseguida después de «Siguiente» (LS445)', () => {
     await usuario.click(campo)
     await usuario.keyboard('7')
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 50))
+      await dejarPasar(50)
     })
     expect((screen.getByPlaceholderText('Escribí tu respuesta…') as HTMLTextAreaElement).value).toBe('7')
   })

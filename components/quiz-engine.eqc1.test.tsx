@@ -11,6 +11,7 @@ import { useAppStore } from '@/lib/store'
 import { armarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
 import { ATAJOS, CUESTIONARIO_ACCESIBLE, CUESTIONARIO_EMPEZADO, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /** EQC1.4 · La explicación que falla se puede volver a pedir, y al salir se dice lo que de verdad pasa. */
 const pregunta = { id: 'q1', type: 'multiple_choice', topic: 't1', topicName: 'Fracciones', question: '¿Cuánto es 1/2 + 1/2?', explanation: 'La explicación propia de la pregunta.', options: ['cero', 'uno', 'dos', 'tres'], correctAnswer: 1 } as Question
@@ -322,7 +323,7 @@ describe('EQC1.4 · la explicación cerrada no se vuelve a abrir sola', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Entendido, seguir' }))
     await act(async () => {
       cortar()
-      await new Promise((r) => setTimeout(r, 10))
+      await dejarPasar(10)
     })
     expect(screen.queryByRole('dialog')).toBeNull()
   })

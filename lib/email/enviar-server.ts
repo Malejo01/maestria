@@ -1,3 +1,4 @@
+import { entornoDeLaBase } from '@/lib/entorno-de-la-base'
 import { sql } from '@/lib/db'
 import { esDocenteDePrueba } from '@/lib/aviso-semanal'
 import { DESTINATARIO_DE_PRUEBA, destinatarioPermitido, emailDisponible, produccionRealParaMails } from '@/lib/ingreso-email'
@@ -70,15 +71,6 @@ export interface Dependencias {
 
 /** LS316b · Cuánto se espera a Resend: un corte se trata como cualquier error de red (la reserva se cierra como `error_interno`). */
 export const ESPERA_MAXIMA_A_RESEND_MS = 20_000
-
-export async function entornoDeLaBase(): Promise<string | null> {
-  try {
-    const rows = (await sql`SELECT environment FROM deployment_env LIMIT 1`) as { environment: string }[]
-    return rows[0]?.environment ?? null
-  } catch {
-    return null
-  }
-}
 
 // LS287: la regla vive en lib/ingreso-email (la comparte el mail del código de ingreso); acá se sigue exportando.
 export { produccionRealParaMails }

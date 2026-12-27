@@ -13,12 +13,13 @@ import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 import { calcularOnboarding, type DatosOnboarding } from '@/lib/onboarding-docente'
 import { useAppStore } from '@/lib/store'
 import { PRIMEROS_PASOS } from '@/lib/textos'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 /**
  * LS468 · En pantallas reales: después de la acción que saca del documento el botón tocado, `document.activeElement` no es `<body>`.
  * `FocoTrasQuitar` es lo que monta `AppGuards` para toda la app; acá se monta al lado de cada pantalla.
  */
-const esperar = (ms = 80) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
+const esperar = (ms = 80) => act(async () => { await dejarPasar(ms) })
 const res = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } })
 
 afterEach(() => {

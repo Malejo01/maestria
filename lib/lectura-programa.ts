@@ -16,6 +16,8 @@
  * Puro: no lee el archivo ni llama al modelo.
  */
 
+import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+
 export const MIME_PDF = 'application/pdf'
 export const MIME_IMAGENES = ['image/jpeg', 'image/png', 'image/webp'] as const
 
@@ -97,37 +99,85 @@ export const BYTES_DE_CABECERA = 12
 export const ZIP_MAXIMO_DESCOMPRIMIDO_BYTES = 100 * 1024 * 1024
 /** Y cuántas partes: un docx real tiene decenas; una bomba suele tener miles. */
 export const ZIP_MAXIMO_DE_ENTRADAS = 5_000
+/**
+ * EQC10.7 · Lo que puede pedir el XML de un .docx (las imágenes no cuentan: no se leen). La medida que importa es la de un PDF
+ * convertido a Word, con una corrida por palabra y tablas:
+ *   - 60 páginas: 9,5 MB, 530.000 etiquetas, peso 2,4 millones, 790 MB de memoria;
+ *   - 100 páginas: 16 MB, 880.000 etiquetas, peso 4 millones, 1,1 GB.
+ * El «peso» suma 3 por etiqueta y 1 por cada palabra que puede ser un atributo. El peor XML que entra en estos topes se lee
+ * con menos de 2 GB.
+ */
+export const ZIP_MAXIMO_DE_XML_BYTES = 24 * 1024 * 1024
+export const ZIP_MAXIMO_DE_ETIQUETAS = 900_000
+export const ZIP_MAXIMO_DE_PESO = 4_500_000
+
+export type EntradaDeZip = { nombre: Uint8Array; metodo: number; comprimido: number; local: number }
+type Rechazo = { ok: false; motivo: string }
 
 /**
- * LS286 · Antes de abrir un .docx (un zip) con mammoth: ¿lo que dice el directorio central que ocupa descomprimido es razonable?
- * Un zip de 4 MB puede declarar gigas de ceros («zip bomb») y la librería los descomprime enteros en memoria. Se lee solo el
- * directorio central, sin descomprimir nada. Los tamaños los declara el propio archivo: lo que miente sobre ellos lo rechaza la
- * librería al abrirlo, pero esta revisión corta lo que dice la verdad, que es el caso de una bomba común.
+ * LS286 y EQC10.5 · El directorio central de un zip, recorrido como lo recorre JSZip (la que usa mammoth): desde donde dice el
+ * final y mientras siga la firma, sin fiarse de la cantidad declarada. Si la cantidad no coincide, hay bytes antepuestos o el
+ * zip es zip64 (un .docx de 5 MB no lo necesita), se rechaza. También los nombres repetidos o que no son los que va a usar
+ * JSZip. Sin descomprimir nada.
  */
-export function revisarZip(bytes: Uint8Array): { ok: true } | { ok: false; motivo: string } {
+export function recorrerZip(bytes: Uint8Array): { ok: true; entradas: EntradaDeZip[] } | Rechazo {
+  const no = (motivo: string): Rechazo => ({ ok: false, motivo })
   const vista = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  // El fin del directorio central (EOCD) está en los últimos 22 bytes, más un comentario de hasta 65535.
+  // El último fin de directorio central de TODO el archivo, como JSZip (no solo el de los últimos 64 KB).
   let fin = -1
-  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--) {
+  for (let i = bytes.length - 4; i >= 0; i--) {
     if (vista.getUint32(i, true) === 0x06054b50) {
       fin = i
       break
     }
   }
-  if (fin < 0) return { ok: false, motivo: 'sin directorio central' }
-  const entradas = vista.getUint16(fin + 10, true)
+  if (fin < 0 || fin > bytes.length - 22) return no('sin directorio central')
+  if ([4, 6, 8, 10].some((d) => vista.getUint16(fin + d, true) === 0xffff) || [12, 16].some((d) => vista.getUint32(fin + d, true) === 0xffffffff)) return no('zip64')
+  const declaradas = vista.getUint16(fin + 10, true)
   const tamanoCentral = vista.getUint32(fin + 12, true)
   let posicion = vista.getUint32(fin + 16, true)
-  if (entradas > ZIP_MAXIMO_DE_ENTRADAS) return { ok: false, motivo: 'demasiadas entradas' }
-  if (posicion + tamanoCentral > bytes.length) return { ok: false, motivo: 'directorio central fuera de rango' }
+  if (declaradas > ZIP_MAXIMO_DE_ENTRADAS) return no('demasiadas entradas')
+  if (posicion + tamanoCentral !== fin) return no('bytes antepuestos o directorio central fuera de rango')
+  const entradas: EntradaDeZip[] = []
+  const nombres = new Set<string>()
   let total = 0
-  for (let n = 0; n < entradas; n++) {
-    if (posicion + 46 > bytes.length || vista.getUint32(posicion, true) !== 0x02014b50) return { ok: false, motivo: 'entrada ilegible' }
+  while (posicion + 4 <= bytes.length && vista.getUint32(posicion, true) === 0x02014b50) {
+    if (posicion + 46 > bytes.length) return no('entrada ilegible')
+    if (entradas.length >= ZIP_MAXIMO_DE_ENTRADAS) return no('demasiadas entradas')
+    const comprimido = vista.getUint32(posicion + 20, true)
+    const local = vista.getUint32(posicion + 42, true)
+    if (comprimido === 0xffffffff || local === 0xffffffff) return no('zip64')
     total += vista.getUint32(posicion + 24, true)
-    if (total > ZIP_MAXIMO_DESCOMPRIMIDO_BYTES) return { ok: false, motivo: 'descomprimido demasiado grande' }
-    posicion += 46 + vista.getUint16(posicion + 28, true) + vista.getUint16(posicion + 30, true) + vista.getUint16(posicion + 32, true)
+    if (total > ZIP_MAXIMO_DESCOMPRIMIDO_BYTES) return no('descomprimido demasiado grande')
+    const largoDelNombre = vista.getUint16(posicion + 28, true)
+    const largoDelExtra = vista.getUint16(posicion + 30, true)
+    const inicioDelNombre = posicion + 46
+    const nombre = bytes.subarray(inicioDelNombre, inicioDelNombre + largoDelNombre)
+    const texto = String.fromCharCode(...nombre)
+    // Un nombre con «.», «..» o barras de más, JSZip lo cambia: podría terminar siendo el de otra entrada.
+    if (texto && texto.split('/').some((parte, i, partes) => parte === '.' || parte === '..' || (parte === '' && i < partes.length - 1))) return no('nombre de entrada raro')
+    if (texto && nombres.has(texto)) return no('nombre de entrada repetido')
+    nombres.add(texto)
+    // El campo «nombre Unicode» reemplaza al nombre: se admite solo si dice lo mismo.
+    const finDelExtra = Math.min(inicioDelNombre + largoDelNombre + largoDelExtra, bytes.length)
+    for (let o = inicioDelNombre + largoDelNombre; o + 4 <= finDelExtra; o += 4 + vista.getUint16(o + 2, true)) {
+      if (vista.getUint16(o, true) !== 0x7075) continue
+      if (String.fromCharCode(...bytes.subarray(o + 9, o + 4 + vista.getUint16(o + 2, true))) !== texto) return no('dos nombres para una entrada')
+    }
+    entradas.push({ nombre, metodo: vista.getUint16(posicion + 10, true), comprimido, local })
+    posicion += 46 + largoDelNombre + largoDelExtra + vista.getUint16(posicion + 32, true)
   }
-  return { ok: true }
+  if (entradas.length !== declaradas) return no('la cantidad de entradas no coincide')
+  return { ok: true, entradas }
+}
+
+/**
+ * LS286 · Antes de abrir un .docx: ¿lo que DICE el zip que ocupa descomprimido es razonable? Lo que miente sobre eso se mide
+ * descomprimiendo, en el servidor (`revisarZipDescomprimiendo`).
+ */
+export function revisarZip(bytes: Uint8Array): { ok: true } | Rechazo {
+  const zip = recorrerZip(bytes)
+  return zip.ok ? { ok: true } : zip
 }
 
 /** Una foto de iPhone (HEIC/HEIF): el modelo no la lee. */
@@ -175,6 +225,31 @@ export function esTiempoAgotado(error: unknown): boolean {
 /** Lo que ve el docente cuando el archivo no se pudo leer (I4 lo acompaña con los otros caminos). */
 export const NO_SE_PUDO_LEER =
   'No pudimos leer este archivo. Podés probar con el Word o el PDF original, o armar el temario de otra forma.'
+
+/** EQC14.5 · Páginas que se leen como mucho: el doble de un diseño curricular largo (300). */
+export const PDF_MAXIMO_DE_PAGINAS = 600
+
+/**
+ * EQC14.5 · Un PDF que pasa los topes de lectura (lib/pdf-texto). No se lee ninguna parte: quien llama responde con
+ * `mensajeDePdfGrande` y NO se lo manda entero al modelo, como sí hace con un PDF que el lector no puede abrir.
+ */
+export class PdfDemasiadoGrande extends Error {
+  constructor(
+    readonly motivo: 'paginas' | 'tiempo' | 'contenido',
+    readonly paginas = 0,
+  ) {
+    super(`PDF demasiado grande: ${motivo}`)
+    this.name = 'PdfDemasiadoGrande'
+  }
+}
+
+/** Qué decirle a quien subió el archivo, o null si el error es de otra cosa. `comoSeguir`: lo que su pantalla permite hacer. */
+export function mensajeDePdfGrande(error: unknown, comoSeguir: string = LECTURA_DE_PROGRAMA.seguirPegando): string | null {
+  if (!(error instanceof PdfDemasiadoGrande)) return null
+  return error.motivo === 'paginas'
+    ? LECTURA_DE_PROGRAMA.pdfConDemasiadasPaginas(error.paginas, PDF_MAXIMO_DE_PAGINAS, comoSeguir)
+    : LECTURA_DE_PROGRAMA.pdfDemasiadoPesado(comoSeguir)
+}
 
 // ─── I4: cuando algo falla, qué pasó y qué puede hacer ───────────────────────
 

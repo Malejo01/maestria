@@ -6,9 +6,10 @@ import { captureRouteFailure } from '@/lib/observability'
 import { leerMateriasDelDocente, leerMisAlumnos } from '@/lib/alumnos-docente-server'
 import { leerModalidad } from '@/lib/modalidad-server'
 import { conParticularSegunModalidad } from '@/lib/modalidad'
+import { inicioDelDocente } from '@/lib/navegacion-del-docente-server'
 import { revisarCurso, validarAlta } from '@/lib/agregar-alumno'
-import { crearMateriaPendiente } from '@/lib/materia-pendiente-server'
-import { insertarInvitacion, tieneLa051 } from '@/lib/preparacion-server'
+import { crearMateriaPendiente, materiaPendienteIgual } from '@/lib/materia-pendiente-server'
+import { insertarInvitacion, mismoNombreEnElCurso, tieneLa051 } from '@/lib/preparacion-server'
 import type { Preparacion } from '@/lib/preparacion'
 import type { Nivel } from '@/lib/types'
 import { AGREGAR_ALUMNO as T, ERRORES_API } from '@/lib/textos'
@@ -31,13 +32,13 @@ export async function GET() {
   if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   try {
-    const [datos, modalidad, cursos] = await Promise.all([leerMisAlumnos(teacher.id), leerModalidad(teacher.id), cursosAbiertosDelDocente(teacher.id)])
-    // LS4: «particular» se lee con la misma regla que «Esta semana» y el cupo (por modalidad).
+    const [datos, modalidad, cursos, inicio] = await Promise.all([leerMisAlumnos(teacher.id), leerModalidad(teacher.id), cursosAbiertosDelDocente(teacher.id), inicioDelDocente()])
+    // LS4: «particular» se lee con la misma regla que «Esta semana» (modalidad y, EQD5.1, perfil de inicio).
     return NextResponse.json({
       ...datos,
       // EQB28.1: la particular no elige curso.
       cursos: modalidad === 'particular' ? [] : cursos,
-      alumnos: datos.alumnos.map((a) => (a.pertenencias ? { ...a, pertenencias: conParticularSegunModalidad(a.pertenencias, modalidad) } : a)),
+      alumnos: datos.alumnos.map((a) => (a.pertenencias ? { ...a, pertenencias: conParticularSegunModalidad(a.pertenencias, modalidad, inicio) } : a)),
     })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'GET' })
@@ -63,6 +64,10 @@ const altaSchema = z.object({
   teacherProgramId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
   /** EQB28.1 · El curso elegido (obligatorio si la materia tiene dos o más abiertos). */
   grupoId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
+  /** EQD5.1 · «Es otro alumno con el mismo nombre»: se suma igual. */
+  igual: z.boolean().optional(),
+  /** EQD5.1 · Con `igual`: los homónimos que ella vio al responder (`vistos` del 409). */
+  conocidas: z.array(z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE)).max(200).optional(),
   preparacion: z
     .object({ tipo: z.string().nullish(), otro: z.string().nullish(), fecha: z.string().nullish() })
     .nullish(),
@@ -116,6 +121,8 @@ export async function POST(req: Request) {
 
     // EQB28.1: con dos o más cursos abiertos lo elige la docente; el id del cliente sólo vale si es un curso suyo, abierto y de esa materia.
     let elegido: GrupoDeLaMateria | null = null
+    // La particular con varios y sin elegir va al primero (el que da `asegurarGrupoDe`): ahí se mira el nombre.
+    let primero: GrupoDeLaMateria | null = null
     const pedido = c.grupoId ?? null
     if (datos.materia.tipo === 'existente' || pedido !== null) {
       const abiertos = datos.materia.tipo === 'existente' ? await gruposAbiertosDe(teacher.id, datos.materia.id) : []
@@ -125,6 +132,27 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: curso.error, errores: { curso: curso.error } }, { status: 400 })
       }
       elegido = curso.ok ? (abiertos.find((g) => g.id === curso.id) ?? null) : null
+      primero = abiertos[0] ?? null
+    }
+
+    // EQD5.1: con ese nombre ya en el curso se pregunta (puede ser un reintento sin respuesta, o un homónimo).
+    const repetido = (curso: GrupoDeLaMateria, materiaId: number, mismos: { invitaciones: number[] }) =>
+      NextResponse.json(
+        { error: T.repetido.pregunta(datos.nombre), codigo: 'yaEsta', grupo: curso, materiaId, materiaNueva: datos.materia.tipo === 'nueva', invitacionId: mismos.invitaciones[0] ?? null, vistos: mismos.invitaciones },
+        { status: 409 },
+      )
+    // Con «Es otro» sólo se pregunta de nuevo si hay alguno que no había visto (el de un envío anterior sin respuesta).
+    const vistos = c.igual ? (c.conocidas ?? []) : []
+    const hayQuePreguntar = (mismos: { invitaciones: number[]; esMiembro: boolean }) =>
+      c.igual ? mismos.invitaciones.some((id) => !vistos.includes(id)) : mismos.invitaciones.length > 0 || mismos.esMiembro
+
+    // Antes del cupo: el primer envío pudo ocupar el último lugar, y reintentarlo no es sumar uno más.
+    // Con «Otra materia», la que haya creado ese primer envío.
+    const materiaPrevia = datos.materia.tipo === 'existente' ? datos.materia.id : await materiaPendienteIgual(teacher.id, datos.materia)
+    const cursoPrevio = datos.materia.tipo === 'existente' ? (elegido ?? primero) : materiaPrevia !== null ? (await gruposAbiertosDe(teacher.id, materiaPrevia))[0] : null
+    if (cursoPrevio && materiaPrevia !== null) {
+      const mismos = await mismoNombreEnElCurso(teacher.id, cursoPrevio.id, datos.nombre)
+      if (hayQuePreguntar(mismos)) return repetido(cursoPrevio, materiaPrevia, mismos)
     }
 
     // El alumno que supera el cupo no entra: se frena acá y la UI muestra la
@@ -147,7 +175,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: ERRORES_API.esaMateriaNoEsTuyaO }, { status: 404 })
     }
 
-    const invitacionId = await insertarInvitacion(grupo.id, datos.nombre, '', datos.preparacion)
+    const mismos = await mismoNombreEnElCurso(teacher.id, grupo.id, datos.nombre)
+    if (hayQuePreguntar(mismos)) return repetido(grupo, materiaId, mismos)
+    const invitacionId = await insertarInvitacion(grupo.id, datos.nombre, '', datos.preparacion, mismos.invitaciones)
+    // Otro pedido la creó mientras tanto.
+    if (invitacionId === null) return repetido(grupo, materiaId, await mismoNombreEnElCurso(teacher.id, grupo.id, datos.nombre))
     marcarHitoDespues(teacher.id, 'primer_alumno', { deGrupo: grupo.id }) // AW1
     return NextResponse.json({ invitacionId, grupo, materiaId, materiaNueva: datos.materia.tipo === 'nueva' })
   } catch (error) {

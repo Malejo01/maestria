@@ -65,7 +65,7 @@ export async function POST(req: Request) {
     const nivel = nivelConocido(nivelCrudo)
     const grado = gradoConocido(gradoCrudo)
 
-    const guard = await guardAiCall({ bucket: 'feedback', nivel, uso: 'revancha' })
+    const guard = await guardAiCall({ bucket: 'feedback', nivel, uso: 'revancha', avisaSinSesion: true })
     if (!guard.ok) return guard.response
     markFailed = guard.fail
 

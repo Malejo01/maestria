@@ -14,16 +14,15 @@ export function avisarSesionVencida(): void {
   window.dispatchEvent(new Event(EVENTO_SESION_VENCIDA))
 }
 
-/**
- * Adónde vuelve a entrar quien perdió la sesión: la cuenta, al ingreso; el invitado, a la página del grupo donde entra
- * con su nombre (`/aula/<código>`). LS372: antes iba a `/aula` a secas, que no existe (404); sin una página de grupo
- * de donde volver, también va al ingreso.
- */
-export function destinoParaVolverAEntrar(esInvitado: boolean, rutaActual: string): string {
-  if (esInvitado) {
-    const pagina = rutaActual.match(/^\/aula\/[^/?#]+/)
-    if (pagina) return pagina[0]
-  }
+/** EQD5.3 · En esta pestaña hubo alguien adentro: un «sin nadie» de una ruta pública es una sesión que venció, no una visita. */
+let huboAlguien = false
+export const recordarQueHayAlguien = (hay: boolean = true): void => {
+  huboAlguien = hay
+}
+export const habiaAlguien = (): boolean => huboAlguien
+
+/** Adónde vuelve a entrar la cuenta que perdió la sesión. El invitado no tiene adónde: ver `AvisoSesionVencida`. */
+export function destinoParaVolverAEntrar(rutaActual: string): string {
   return `/sign-in?callbackUrl=${encodeURIComponent(rutaActual)}`
 }
 
@@ -34,6 +33,14 @@ export function destinoParaVolverAEntrar(esInvitado: boolean, rutaActual: string
 export function errorParaMostrar(resultado: { error: string; codigo?: string }, porDefecto?: string): string | null {
   if (resultado.codigo === CODIGO_SESION_VENCIDA) return null
   return resultado.error || porDefecto || null
+}
+
+/**
+ * EQD4.4 · Las rutas públicas de la pantalla del alumno (el proxy no las mira) dicen «sesión vencida» cuando no hay nadie,
+ * como el proxy en las privadas. Para eso solo: quién puede usar cada una no cambia.
+ */
+export function respuestaSinSesion(): Response {
+  return Response.json({ error: CODIGO_SESION_VENCIDA, codigo: CODIGO_SESION_VENCIDA }, { status: 401 })
 }
 
 /** BK6 · ¿Es ésta la respuesta de «sesión vencida»? (401 con `error: 'sesion_vencida'`). Mira una copia: el body queda intacto. */

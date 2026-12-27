@@ -289,12 +289,4 @@ export function descartarBorrador(almacen: Almacen | null, viewerId: string, id:
   }
 }
 
-/** El `localStorage` del navegador, o `null` si no hay o está bloqueado. */
-export function almacenDelNavegador(): Almacen | null {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return null
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
+export { almacenDelNavegador } from '@/lib/almacen-local'

@@ -1,3 +1,4 @@
+import { sinFragmentos, textoDeConsulta } from '@/tests/ayudas/texto-de-consulta'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -40,8 +41,8 @@ beforeEach(() => {
   filas.actual = rows(21)
   sqlMock.mockReset()
   sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
-    const texto = partes.join('?')
-    consultas.push({ texto, valores })
+    const texto = textoDeConsulta(partes, valores)
+    consultas.push({ texto, valores: sinFragmentos(valores) })
     if (texto.includes('SELECT id FROM users')) return [{ id: 'sofia' }]
     if (texto.includes('LIMIT 21')) return filas.actual
     return []

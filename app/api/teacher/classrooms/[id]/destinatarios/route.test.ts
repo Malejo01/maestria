@@ -151,3 +151,35 @@ describe('GET destinatarios · CE7b: a quiénes se mandó la tarea', () => {
     expect((await res.json()).anteriores).toEqual([])
   })
 })
+
+describe('EQD1.3 · «los flojos en estos temas» solo mira la materia de la tarea', () => {
+  const intento = (materiaId: number, materia: string, bien: number) => ({
+    user_id: 'u1', assignment_id: null, topics: ['Funciones'], materia_id: materiaId, materia_nombre: materia, dia: '2026-12-20',
+    correct_answers: bien, total_questions: 10, ungraded_answers: 0,
+    respuestas: [{ t: 'Funciones', c: true, n: bien }, { t: 'Funciones', c: false, n: 10 - bien }],
+  })
+  const pedirConIntentos = async (intentos: unknown[]) => {
+    getOwnedClassroom.mockResolvedValue({ id: 9, teacher_program_id: 1, subject_name: 'Matemática' })
+    miembros = [{ user_id: 'u1', display_name: 'Ana Prueba' }]
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('AS respuestas')) return intentos
+      if (q.includes('classroom_assignment_alumnos')) return anteriores
+      if (q.includes('FROM classroom_invitations')) return invitaciones
+      if (q.includes('FROM classroom_members')) return miembros
+      return []
+    })
+    return (await (await pedir()).json()).alumnos[0]
+  }
+
+  it('flojo en Física no la marca en un grupo de Matemática', async () => {
+    const ana = await pedirConIntentos([intento(1, 'Matemática', 9), intento(2, 'Física', 1)])
+    expect(ana.flojos).toEqual([])
+    expect(ana.temaFlojo).toBeNull()
+  })
+
+  it('lo flojo en otro curso de Matemática (mismo nombre) sí cuenta', async () => {
+    const ana = await pedirConIntentos([intento(3, 'matematica', 1)])
+    expect(ana.flojos).toEqual(['Funciones'])
+  })
+})

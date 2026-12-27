@@ -22,7 +22,7 @@ describe('AG8 · aulas para el invitado', () => {
   it('con 0 prácticas no monta el generador de preguntas', () => {
     // AK2: sin cupo no se monta ni «Practicar [tema]» ni el generador de varios temas.
     expect(fuente).toMatch(/sinCupo = esInvitado && practicaInvitado\?\.quedan === 0/)
-    expect(fuente).toMatch(/abierto && !sinCupo && \([\s\S]{0,400}<SubjectContent/)
+    expect(fuente).toMatch(/abierto && !sinCupo && \([\s\S]{0,400}<VariosTemas/)
     expect(fuente).toMatch(/!sinCupo && \([\s\S]{0,600}<TemasPorUnidad/)
   })
 
