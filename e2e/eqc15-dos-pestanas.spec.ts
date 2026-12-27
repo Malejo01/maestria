@@ -135,7 +135,7 @@ async function abrir(e: Escenario) {
 }
 async function abrirEn(page: Page, e: Escenario) {
   await misTareas(page)
-  await tarjeta(page, e).getByRole('button', { name: /^(Empezar tarea|Seguir la tarea|Empezar el diagnóstico|Seguir el diagnóstico)$/ }).click({ timeout: 90_000 })
+  await tarjeta(page, e).getByRole('button', { name: /^(Empezar tarea|Seguir la tarea|Empezar el diagnóstico|Seguir el diagnóstico)(:|$)/ }).click({ timeout: 90_000 })
   await expect(capa(page)).toBeVisible({ timeout: 90_000 })
 }
 
