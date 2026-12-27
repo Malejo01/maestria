@@ -390,6 +390,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
     try {
       const form = new FormData()
       form.append('file', file)
+      form.append('sinPegar', '1')
       const res = await fetch('/api/curriculum/parse-program', { method: 'POST', body: form })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Error al procesar el archivo')

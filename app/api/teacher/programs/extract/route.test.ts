@@ -487,7 +487,10 @@ describe('/api/teacher/programs/extract — EQC14.5: un PDF que pasa los topes',
   it('422 con qué hacer: no va entero al modelo y el uso se cierra como fallido', async () => {
     const res = await POST(pedido('largo.pdf', 'application/pdf', pdfDePrueba({ paginas: 601 })))
     expect(res.status).toBe(422)
-    expect((await res.json()).error).toContain('601 páginas')
+    const { error } = await res.json()
+    expect(error).toContain('601 páginas')
+    // En el asistente docente no hay dónde pegar.
+    expect(error).toContain('Subí solo las páginas del programa o escribí los temas a mano.')
     expect(generateObject).not.toHaveBeenCalled()
     expect(guard.fail).toHaveBeenCalled()
   })
