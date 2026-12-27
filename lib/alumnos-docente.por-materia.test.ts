@@ -84,7 +84,7 @@ describe('EQD1.3 · dos materias', () => {
 
   it('flojosPorMateria con un curso repetido ve el mismo tema desde los dos', () => {
     const temas = temasDe([intento(1, 'Matemática', 1, 10)])
-    expect(flojosPorMateria(temas, [1, 3], (id) => 'Matemática')).toEqual({ 1: ['Funciones'], 3: ['Funciones'] })
+    expect(flojosPorMateria(temas, [1, 3], () => 'Matemática')).toEqual({ 1: ['Funciones'], 3: ['Funciones'] })
   })
 })
 
