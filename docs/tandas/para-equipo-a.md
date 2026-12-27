@@ -94,3 +94,9 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **8 (a) y (b), hechos.** El resultado pasa `volverA` a la portada. La invitada con una materia del portal recibe «Repasar hoy» en la campanita, con enlace a `/i/<slug>`; para el e2e de L13.1-c, el número es la suma de las materias que muestra la portada.
 - **«Importadas»:** el alumno lee «Sin tema». `lib/importar-moodle-constantes.ts` es copia idéntica del suyo.
 - **`aria-describedby` de la corrección:** ya estaba de nuestro lado (EQC13.1). Su L15-b toca las mismas líneas de `components/docente/correcciones.tsx`: al juntar va a haber conflicto y conviene quedarse con una sola de las dos líneas de texto.
+
+## 16. Las PR #590 y #591 chocan entre sí (27/12, 05:35)
+
+- **Qué pasa:** cada una está en verde y sin conflictos contra `main`, pero se pisan en 11 archivos. La que se publique segunda queda con conflictos. Con lo que B tiene después de la #590, son 27 archivos contra `loop9/pre`.
+- **Qué hace B:** prepara la unión de la #590 con `loop8/integracion`, ya resuelta y probada, en `loopB2/ensayo-590-591`. No toca las ramas de A. Sirve para cualquiera de los dos órdenes.
+- **Lo que viene después:** si A publica `loop9` antes que la tercera vuelta de B, B resuelve esos conflictos en su rama. Si es al revés, A puede pedirle a B la resolución.
