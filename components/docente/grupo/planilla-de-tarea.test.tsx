@@ -668,3 +668,40 @@ describe('EQD6.1 (revisión)', () => {
     expect(clases.filter((c) => c.startsWith('max-xl:'))).toEqual([])
   })
 })
+
+describe('EQD6.1 (QA) · «Quién hizo» en A4 vertical y a 768', () => {
+  const uno = { memberId: 1, userId: 'u1', nombre: 'Ana', verificado: false, intentos: 1, mejor: 7, promedio: 7, ultimo: null }
+  const dibujarla = async () => {
+    const alumnos = [{ ...uno, porCorregir: 1 }, { ...uno, memberId: 2, userId: 'u2', nombre: 'Bruno' }]
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'T', materia: 'M' }, alumnos }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" />)
+    await screen.findByRole('button', { name: 'Más acciones para Ana' })
+    return document.querySelector('[data-planilla-de-tarea-tabla]')!
+  }
+
+  it('sin ancho mínimo ni recorte, sin la columna de acciones; el corte en cualquier letra es solo de los datos', async () => {
+    const tabla = await dibujarla()
+    expect(tabla.className).toContain('print:min-w-0')
+    expect(tabla.className).toContain('print:[&_tbody_*]:[overflow-wrap:anywhere]')
+    expect(tabla.className).not.toContain('print:[&_*]:[overflow-wrap:anywhere]')
+    expect([...tabla.querySelectorAll('[class]')].flatMap((e) => e.getAttribute('class')!.split(' ')).filter((c) => c.startsWith('print:min-w-['))).toEqual([])
+    expect(tabla.querySelector('thead th:last-child')!.className).toContain('print:hidden')
+    expect(tabla.querySelector('[data-acciones-de-la-fila]')!.className).toContain('print:hidden')
+    expect(tabla.closest('[data-desplazable]')!.className).toContain('print:overflow-visible')
+  })
+
+  it('el encabezado en papel es el nombre de la columna como texto, sin el botón ni la flecha', async () => {
+    const tabla = await dibujarla()
+    const th = tabla.querySelector('thead th[aria-sort]')!
+    expect(th.getAttribute('data-etiqueta')).toBeTruthy()
+    expect(th.className).toContain('print:before:content-[attr(data-etiqueta)]')
+    expect(th.querySelector('button')!.className).toContain('print:hidden')
+  })
+
+  it('cada dato con algo más abajo queda junto, en la columna del valor', async () => {
+    const tabla = await dibujarla()
+    const enlace = [...tabla.querySelectorAll('tbody a')].find((a) => /por corregir/.test(a.textContent ?? ''))!
+    expect(enlace.parentElement!.tagName).toBe('DIV')
+    expect(enlace.closest('td')!.children).toHaveLength(2)
+  })
+})
