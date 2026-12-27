@@ -72,6 +72,28 @@ export function venceElDelLinkDeCurso(ahora: Date, dias: number = DIAS_DEL_LINK_
   return new Date(ahora.getTime() + dias * MS_POR_DIA)
 }
 
+// ── L21-b · El link del curso avisa antes de vencer (C414) ──────────────────────────────────────────────────────────────────
+
+/** Desde cuántos días antes del vencimiento se avisa. */
+export const DIAS_DE_AVISO_DEL_LINK = 5
+
+/** Hasta cuántos días después de vencido se sigue avisando (la misma ventana que CR2). */
+const DIAS_DE_AVISO_DEL_LINK_VENCIDO = 7
+
+export type EstadoDelLinkDelCurso = 'vigente' | 'vencePronto' | 'vencido' | 'vencidoViejo'
+
+/**
+ * Cómo está el link de un curso ABIERTO. Si sigue vigente lo dice la base (`linkVigente`); un link solo se revoca al cerrar el
+ * curso, así que en un curso abierto `!linkVigente` quiere decir que venció. Solo mira el link: nada de alumnas.
+ */
+export function estadoDelLinkDelCurso({ linkVigente, venceEl }: { linkVigente: boolean; venceEl: string | null }, ahora: Date): EstadoDelLinkDelCurso {
+  const vence = venceEl ? new Date(venceEl).getTime() : Number.NaN
+  if (!Number.isFinite(vence)) return linkVigente ? 'vigente' : 'vencidoViejo'
+  const faltan = vence - ahora.getTime()
+  if (linkVigente) return faltan <= DIAS_DE_AVISO_DEL_LINK * MS_POR_DIA ? 'vencePronto' : 'vigente'
+  return -faltan <= DIAS_DE_AVISO_DEL_LINK_VENCIDO * MS_POR_DIA ? 'vencido' : 'vencidoViejo'
+}
+
 /** ¿Se muestra «Temas para reforzar»? Solo con 5 o más que comparten. */
 export function seMuestranTemasParaReforzar(quienesComparten: number): boolean {
   return quienesComparten >= MIN_ALUMNOS_QUE_COMPARTEN

@@ -10,7 +10,7 @@ import { Campo, CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import type { CursoDeLaDocente, ProgramaParaCurso } from '@/lib/cursos-institucion-server'
-import { LARGO_MAXIMO_NOMBRE_DE_CURSO, type EstadoDeLaSugerencia } from '@/lib/cursos-institucion'
+import { estadoDelLinkDelCurso, LARGO_MAXIMO_NOMBRE_DE_CURSO, type EstadoDeLaSugerencia } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
 import { cn } from '@/lib/utils'
@@ -46,6 +46,12 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
   /** El curso recién creado: se resalta y el foco va a su link. */
   const [nuevoId, setNuevoId] = useState<number | null>(null)
   const campoDelLink = useRef<HTMLInputElement>(null)
+  /** L21-b: el «ahora» de esta visita. */
+  const [ahora] = useState(() => new Date())
+  /** L21-b: los que llegaron con el link por vencer o recién vencido. Se calcula una vez: al renovar, la tarjeta no cambia de lugar. */
+  const [conLinkUrgente] = useState<ReadonlySet<number>>(() => new Set(cursosIniciales.filter((c) => ['vencePronto', 'vencido'].includes(estadoDelLinkDelCurso(c, ahora))).map((c) => c.id)))
+  /** Primero el link (sin él no entra nadie), después la sugerencia vencida. */
+  const urgencia = (id: number) => (conLinkUrgente.has(id) ? 2 : Number(sugerencias[id]?.estado === 'vencida'))
   /** L11-3: el curso cuya materia se está preparando (una a la vez) y el que falló. */
   const [preparandoId, setPreparandoId] = useState<number | null>(null)
   const preparando = useRef(false)
@@ -221,11 +227,13 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
         <EstadoVacio titulo={T.docente.vacio.titulo} detalle={T.docente.vacio.detalle} nivel="h2" />
       ) : (
         <ul role="list" className="space-y-4">
-          {[...cursos].sort((a, b) => Number(sugerencias[b.id]?.estado === 'vencida') - Number(sugerencias[a.id]?.estado === 'vencida')).map((curso) => {
+          {[...cursos].sort((a, b) => urgencia(b.id) - urgencia(a.id)).map((curso) => {
             const link = links[curso.id]
             const reciente = curso.id === nuevoId
             const hayLink = Boolean(link)
             const sugerencia = sugerencias[curso.id]
+            const estadoDelLink = estadoDelLinkDelCurso(curso, ahora)
+            const avisaDelLink = estadoDelLink === 'vencePronto' || estadoDelLink === 'vencido'
             return (
               <li key={curso.id} className={cn('space-y-3 rounded-lg border p-4', reciente ? 'border-accion-tenue-borde bg-accion-tenue' : 'border-borde bg-superficie-tarjeta')} data-curso={curso.id} data-curso-nuevo={reciente ? '' : undefined}>
                 <div className="min-w-0">
@@ -242,7 +250,14 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                     </Boton>
                   </div>
                 ) : (
-                  <p className="cuerpo-s text-texto-suave">{curso.linkVigente && curso.venceEl ? T.docente.link.vigente(fechaLargaAR(curso.venceEl)) : T.docente.link.vencido}</p>
+                  <p className={cn('cuerpo-s flex items-start gap-2', avisaDelLink ? 'text-texto' : 'text-texto-suave')} data-link-del-curso={estadoDelLink}>
+                    {avisaDelLink && <Clock aria-hidden="true" data-icono-link className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
+                    <span>
+                      {curso.linkVigente && curso.venceEl
+                        ? T.docente.link[estadoDelLink === 'vencePronto' ? 'porVencer' : 'vigente'](fechaLargaAR(curso.venceEl))
+                        : T.docente.link.vencido}
+                    </span>
+                  </p>
                 )}
                 <p className="nota text-texto-suave">{T.docente.link.aviso}</p>
                 {sugerencia && (

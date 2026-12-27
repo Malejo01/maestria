@@ -16,6 +16,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { CopiarTuLink } from '@/components/docente/copiar-tu-link'
 import { Building2, ChevronRight, Flag } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { fechaLargaAR } from '@/lib/fecha-ar'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { CURSOS_INSTITUTO, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
@@ -42,6 +43,14 @@ const MisMaterias = dynamic(() => import('@/components/docente/mis-materias').th
 // EQB9.1: MisTareas se dibuja también en el servidor (sin `ssr: false`): con `?seccion=tareas` y las tareas leídas ahí, la lista sale en el HTML.
 const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((x) => x.MisTareas))
 
+/** L21-b: un curso cuyo link vence en pocos días o venció hace poco. */
+export interface LinkPorVencer {
+  cursoId: number
+  curso: string
+  estado: 'vencePronto' | 'vencido'
+  venceEl: string
+}
+
 /**
  * El panel del docente, como contenedor: tres pestañas (Mis alumnos, Mis
  * materias, Mis tareas) sobre un solo estado.
@@ -50,19 +59,29 @@ const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((
  * de la barra. El estado y los datos están en use-panel-docente.ts; cada
  * pestaña es un componente de components/docente/.
  */
-export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciales, ahoraDelServidor, cursosDelInstituto = false, sugerenciasVencidas = [] }: { planInicial?: PlanDelPanel | null; /** EQB9.1: la primera página de Mis tareas leída en el servidor (`?seccion=tareas`); con ella el panel no la pide al montar. */ tareasIniciales?: readonly unknown[] | null; /** EQB9.1b: la hora del servidor (ISO) para «Programada para…», igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[] }) {
+export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciales, ahoraDelServidor, cursosDelInstituto = false, sugerenciasVencidas = [], linksPorVencer = [] }: { planInicial?: PlanDelPanel | null; /** EQB9.1: la primera página de Mis tareas leída en el servidor (`?seccion=tareas`); con ella el panel no la pide al montar. */ tareasIniciales?: readonly unknown[] | null; /** EQB9.1b: la hora del servidor (ISO) para «Programada para…», igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[]; /** L21-b: cursos con el link por vencer o recién vencido; su aviso va antes que el de la sugerencia. */ linksPorVencer?: readonly LinkPorVencer[] }) {
   const panel = usePanelDocente({ tareasIniciales, ahoraDelServidor })
+  const enHoy = CURSOS_INSTITUTO.docente.enHoy
+  const [link] = linksPorVencer
+  const detalleDelLink = !link
+    ? null
+    : linksPorVencer.length > 1
+      ? enHoy.linksPorVencer(linksPorVencer.length)
+      : link.estado === 'vencido'
+        ? enHoy.linkVencido(link.curso)
+        : enHoy.linkPorVencer(link.curso, fechaLargaAR(link.venceEl))
   const detalle =
-    sugerenciasVencidas.length === 0
-      ? CURSOS_INSTITUTO.docente.enHoy.detalle
+    detalleDelLink ??
+    (sugerenciasVencidas.length === 0
+      ? enHoy.detalle
       : sugerenciasVencidas.length === 1
-        ? CURSOS_INSTITUTO.docente.enHoy.vencida(sugerenciasVencidas[0].curso)
-        : CURSOS_INSTITUTO.docente.enHoy.vencidas(sugerenciasVencidas.length)
-  const hayVencida = sugerenciasVencidas.length > 0
-  // CR2 · Con una vencida el acceso se marca (borde y fondo de «flojo», ícono y texto fuerte); sin ella es el discreto de siempre.
+        ? enHoy.vencida(sugerenciasVencidas[0].curso)
+        : enHoy.vencidas(sugerenciasVencidas.length))
+  const hayVencida = Boolean(link) || sugerenciasVencidas.length > 0
+  // CR2 · Con una vencida (o un link por vencer, L21-b) el acceso se marca (borde y fondo de «flojo», ícono y texto fuerte); sin ella es el discreto de siempre.
   const accesoACursos = (
     <Link
-      href={sugerenciasVencidas.length === 1 ? `/teacher/institucion/seguimiento?curso=${sugerenciasVencidas[0].cursoId}#sugerir` : '/teacher/institucion/cursos'}
+      href={!link && sugerenciasVencidas.length === 1 ? `/teacher/institucion/seguimiento?curso=${sugerenciasVencidas[0].cursoId}#sugerir` : '/teacher/institucion/cursos'}
       data-acceso-cursos-del-instituto
       data-con-vencida={hayVencida ? '' : undefined}
       className={cn(
