@@ -7,11 +7,11 @@ import { listarPendientes } from '@/lib/guardado-pendiente'
 import { MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
 
 /** Las tareas de esta persona terminadas y todavía sin mandar. */
-function sinMandar(viewerId: string): number {
+function pendientesDeTareas(viewerId: string) {
   try {
-    return listarPendientes(window.localStorage, viewerId).filter((p) => p.cuerpo.assignmentId).length
+    return listarPendientes(window.localStorage, viewerId).filter((p) => p.cuerpo.assignmentId)
   } catch {
-    return 0
+    return []
   }
 }
 
@@ -24,9 +24,9 @@ export function EntregaEnElEquipo({ viewerId, sinLista, alMandarse }: { viewerId
   })
   useEffect(() => {
     const cola = colaDeGuardadoPara(viewerId)
-    let habia = sinMandar(viewerId)
+    let habia = pendientesDeTareas(viewerId).length
     const desuscribir = cola.suscribir(() => {
-      const hay = sinMandar(viewerId)
+      const hay = pendientesDeTareas(viewerId).length
       const salio = hay < habia
       habia = hay
       redibujar()
@@ -42,8 +42,9 @@ export function EntregaEnElEquipo({ viewerId, sinLista, alMandarse }: { viewerId
   }, [viewerId])
 
   // Solo se mira el equipo con la lista caída, que nunca pasa en el servidor.
-  const cuantas = sinLista ? sinMandar(viewerId) : 0
-  const texto = cuantas > 0 ? T.entregaGuardada(cuantas) : null
+  const pendientes = sinLista ? pendientesDeTareas(viewerId) : []
+  // Las que esperan una sesión nueva no salen solas al volver la red.
+  const texto = pendientes.length === 0 ? null : (pendientes.some((p) => p.sinSesion) ? T.entregaSinSesion : T.entregaGuardada)(pendientes.length)
   return (
     <>
       <Anuncio texto={texto} />

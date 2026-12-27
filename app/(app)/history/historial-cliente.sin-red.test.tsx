@@ -62,6 +62,13 @@ describe('Mi progreso · sin conexión no es sin sesión (EQD3.1)', () => {
     await waitFor(() => expect(actualizar).toHaveBeenCalledTimes(1))
   })
 
+  it('al llegar no relee la sesión sola: `update` desmonta la pantalla y se repetiría sin fin', async () => {
+    red = 'con-sesion'
+    render(<HistorialCliente soloMaterias={false} />)
+    await reintentar()
+    expect(actualizar).not.toHaveBeenCalled()
+  })
+
   it('al volver la red se vuelve a mirar solo', async () => {
     render(<HistorialCliente soloMaterias={false} />)
     await reintentar()

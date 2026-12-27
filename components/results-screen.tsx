@@ -139,6 +139,9 @@ export function ResultsScreen() {
   const [clientAttemptId] = useState(() => idDelIntentoDeLaCorrida(currentQuiz.startedAt))
   const encoladoRef = useRef(false)
   const estadoDeGuardado = cola ? cola.estado(clientAttemptId) : undefined
+  // EQD3.1 · Si next-auth pierde la sesión (volver a la pestaña sin red), lo que empezó alguien con cuenta se guarda igual a
+  // su nombre (EQC6: el dueño del cuestionario, o el que el navegador recuerda). Un visitante no tiene id, o es de invitado.
+  const deUnaCuenta = Boolean(viewerId) && !viewerId!.startsWith('guest_')
   // EQC11.1: mientras esta pantalla está, un rechazo se ve acá y no se anota para Mis tareas. Va antes de encolar.
   useEffect(() => cola?.mirar(clientAttemptId), [cola, clientAttemptId])
 
@@ -182,7 +185,7 @@ export function ResultsScreen() {
     const isAulaQuiz = Boolean(config?.classroomId || config?.assignmentId)
     // A teacher trying out their own quiz is not an attempt worth recording.
     if (config?.previewOnly) return
-    if ((!isSignedIn && !isAulaQuiz) || encoladoRef.current || !config || answers.length === 0) return
+    if ((!isSignedIn && !isAulaQuiz && !deUnaCuenta) || encoladoRef.current || !config || answers.length === 0) return
     if (!cola || !viewerId) return
     encoladoRef.current = true
     // LS377 · Pantalla montada de nuevo (volvió atrás) con un resultado que ya se mandó: no se manda otra vez.
@@ -233,7 +236,7 @@ export function ResultsScreen() {
       const desuscribir = cola.suscribir(revisar)
       revisar()
     })
-  }, [isSignedIn, config, answers, questions.length, locales.correct, locales.score, locales.sinCalificar, cola, viewerId, clientAttemptId])
+  }, [isSignedIn, deUnaCuenta, config, answers, questions.length, locales.correct, locales.score, locales.sinCalificar, cola, viewerId, clientAttemptId])
 
   // EQC1.10 · «A reforzar»: la que recién al guardar resulta mal se suma como las que `finishQuiz` ya sabía (lib/store.ts),
   // una sola vez por intento. Solo llega corrección de una tarea, nunca de un diagnóstico.
@@ -260,11 +263,11 @@ export function ResultsScreen() {
   useEffect(() => {
     // Con la sesión sin resolver (`loading`) todavía no se sabe si se encola: no se decide nada. La vista previa no toca borradores.
     if (status === 'loading' || !idDelViewer || !config || config.previewOnly || answers.length === 0) return
-    const seEncola = (isSignedIn || Boolean(config.classroomId || config.assignmentId))
+    const seEncola = isSignedIn || Boolean(config.classroomId || config.assignmentId) || deUnaCuenta
     if (seEncola) return
     const idBorrador = idDeBorrador(config)
     if (idBorrador) descartarBorrador(almacenDelNavegador(), idDelViewer, idBorrador)
-  }, [idDelViewer, config, answers.length, isSignedIn, status])
+  }, [idDelViewer, config, answers.length, isSignedIn, status, deUnaCuenta])
 
   // EQC15.1: si el servidor no la aceptó, no quedó entregada.
   useEffect(() => {
@@ -621,13 +624,26 @@ export function ResultsScreen() {
   // «Me preparo solo» guarda su avance por otro lado y conserva sus títulos.
   const faltaMandar = !config?.autodidacta && (estadoDeGuardado?.tipo === 'sin-conexion' || estadoDeGuardado?.tipo === 'sesion-vencida')
   const rechazada = Boolean(config?.assignmentId) && !config?.autodidacta && estadoDeGuardado?.tipo === 'error' && !tareaCambiada
+  const esDeInvitado = !isSignedIn && !(config?.duenio && !config.duenio.startsWith('guest_'))
   const textoSinMandar = () => {
+    const tarea = Boolean(config?.assignmentId)
+    const sinSesion = estadoDeGuardado?.tipo === 'sesion-vencida'
+    if (sinSesion && esDeInvitado) return { title: PR.sinMandar.invitado.titulo(tarea), subtitle: PR.sinMandar.invitado.detalle }
     const enElEquipo = Boolean(viewerId && almacenDelNavegador()?.getItem(claveDePendiente(viewerId, clientAttemptId)))
-    const t = config?.assignmentId ? PR.sinMandar.tarea : PR.sinMandar.practica
-    const detalle = sinCorregir && !esDiagnostico && config?.assignmentId ? PR.sinMandar.tarea.detalleConNota : t.detalle
-    return { title: t.titulo, subtitle: enElEquipo ? detalle : PR.sinMandar.soloAbierta }
+    const t = tarea ? PR.sinMandar.tarea : PR.sinMandar.practica
+    if (!enElEquipo) return { title: t.titulo, subtitle: sinSesion ? PR.sinMandar.soloAbiertaSinSesion : PR.sinMandar.soloAbierta }
+    if (sinSesion) return { title: t.titulo, subtitle: t.detalleSinSesion }
+    // Lo de desarrollo lo corrige la docente: mandarla no trae la nota.
+    const traeLaNota = tarea && sinCorregir && !esDiagnostico && !answers.some((a) => a.type === 'essay')
+    return { title: t.titulo, subtitle: traeLaNota ? PR.sinMandar.tarea.detalleConNota : t.detalle }
   }
   const sinMandar = faltaMandar ? textoSinMandar() : undefined
+  // El primer envío en viaje: lo que diría «entregada» espera. (Sin estado todavía: se encola apenas se dibuja.)
+  const enviando =
+    Boolean(config?.assignmentId && cola && !config.previewOnly && !config.autodidacta && answers.length > 0) &&
+    (estadoDeGuardado === undefined || estadoDeGuardado.tipo === 'guardando') &&
+    (sinCorregir || parcial || esDiagnostico)
+  const mandando = enviando ? { title: PR.mandando.titulo, subtitle: PR.mandando.subtitulo } : undefined
   const pendientes = results.sinCalificar
   const notaConColor = !parcial && results.passed
 
@@ -682,7 +698,7 @@ export function ResultsScreen() {
     }
   }
 
-  const emotionalInfo = sinMandar ? { ...sinMandar, badgeText: undefined, badgeClass: '' } : rechazada ? { title: PR.noEntregada.titulo, subtitle: PR.noEntregada.subtitulo, badgeText: undefined, badgeClass: '' } : getEmotionalHeader()
+  const emotionalInfo = sinMandar || mandando ? { ...(sinMandar ?? mandando)!, badgeText: undefined, badgeClass: '' } : rechazada ? { title: PR.noEntregada.titulo, subtitle: PR.noEntregada.subtitulo, badgeText: undefined, badgeClass: '' } : getEmotionalHeader()
 
   if (deOtraPersona) return <PantallaDeAntes />
 
@@ -690,9 +706,12 @@ export function ResultsScreen() {
   // EQC1.14: si no quedó registrado, no se agradece: sigue a la pantalla que lo dice.
   if (esDiagnostico && !tareaCambiada) {
     return (
-      <DiagnosticoTerminado alVolver={handleGoHome} pendiente={sinMandar}>
-        {rechazada && <EstadoDelGuardado estado={estadoDeGuardado} />}
-      </DiagnosticoTerminado>
+      <DiagnosticoTerminado
+        alVolver={handleGoHome}
+        pendiente={sinMandar ?? mandando}
+        enViaje={enviando}
+        rechazo={rechazada && estadoDeGuardado?.tipo === 'error' ? GUARDADO_DEL_RESULTADO.error(estadoDeGuardado.mensaje) : undefined}
+      />
     )
   }
 
@@ -768,7 +787,7 @@ export function ResultsScreen() {
       {/* Main Content */}
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
-        <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={!isSignedIn} />
+        <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} />
         {avisoDeCorte && (
           <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
             <p className="cuerpo-s font-semibold text-texto" data-llegaron-de="">{avisoDeCorte}</p>
@@ -794,8 +813,14 @@ export function ResultsScreen() {
           </div>
         )}
 
+        {/* EQC1.10: se anuncia una sola vez, cuando la corrección cambia lo que se veía. Fuera de la tarjeta, que puede no estar:
+            la región tiene que existir antes que el texto. */}
+        <p role="status" data-resultado-actualizado className="cuerpo-s text-center font-medium text-texto empty:sr-only">
+          {cambioAlGuardar && !sinCorregir ? (faltaba ? PR.actualizado : PR.cambioAlGuardar)(notaSola(results.score), parcial) : null}
+        </p>
+
         {/* Score Card. EQC1.14: sin intento registrado no hay nota que mostrar. */}
-        {!tareaCambiada && !((sinMandar || rechazada) && sinCorregir) && (<Card className={cn(
+        {!tareaCambiada && !((sinMandar || mandando || rechazada) && sinCorregir) && (<Card className={cn(
           // BK7: la práctica sin nota es una línea («3 de 5 bien»): tarjeta más baja, sin el hueco del porcentaje.
           sinNota ? 'p-4' : 'p-6',
           'text-center border-2 overflow-hidden relative rounded-[var(--radio-xl)]',
@@ -805,10 +830,6 @@ export function ResultsScreen() {
               ? 'border-logrado/30 bg-logrado-fondo' 
               : 'border-flojo bg-flojo-fondo '
         )}>
-          {/* EQC1.10: se anuncia una sola vez, cuando la corrección cambia lo que se veía. Vacío no ocupa lugar. */}
-          <p role="status" data-resultado-actualizado className="cuerpo-s mb-3 font-medium text-texto empty:mb-0">
-            {cambioAlGuardar && !sinCorregir ? (faltaba ? PR.actualizado : PR.cambioAlGuardar)(notaSola(results.score), parcial) : null}
-          </p>
           {/* EQC7.2: con el aviso de arriba, los adornos lo pisaban. */}
           {notaConColor && !cambioAlGuardar && (
             <>

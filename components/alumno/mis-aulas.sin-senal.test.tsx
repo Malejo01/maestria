@@ -58,6 +58,15 @@ describe('MisAulas · sin conexión (EQD3.1)', () => {
     await waitFor(() => expect(screen.getByText(T.entregaGuardada(1), { selector: '[data-entrega-guardada]' })).toBeTruthy())
   })
 
+  it('si lo que falta es volver a entrar, no habla de internet', async () => {
+    localStorage.setItem(
+      claveDePendiente(quien, 'intento-5'),
+      JSON.stringify({ clientAttemptId: 'intento-5', cuerpo: { clientAttemptId: 'intento-5', duenio: quien, assignmentId: 30 }, creadoEl: new Date().toISOString(), sinSesion: true }),
+    )
+    render(<MisAulas inicial={inicial()} />)
+    await waitFor(() => expect(document.querySelector('[data-entrega-guardada]')?.textContent).toBe(T.entregaSinSesion(1)))
+  })
+
   it('no cuenta las de otra persona ni la práctica suelta', async () => {
     guardar('otra-persona', 'intento-2')
     guardar(quien, 'intento-3', null)

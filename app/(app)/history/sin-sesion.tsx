@@ -16,22 +16,24 @@ export function SinSesion() {
   const { update } = useSession()
   const [respuesta, setRespuesta] = useState<'mirando' | 'sin-red' | 'sin-sesion'>('mirando')
 
-  const mirar = useCallback(async () => {
+  // `releer`: solo al pedirlo o al volver la red. `update()` pone la sesión en «cargando», que desmonta esta pantalla; si
+  // al llegar la llamara sola y la sesión no volviera, se repetiría sin fin.
+  const mirar = useCallback(async (releer = true) => {
     try {
       const res = await fetch('/api/auth/session', { cache: 'no-store' })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const datos = (await res.json()) as { user?: unknown } | null
       if (!datos?.user) return setRespuesta('sin-sesion')
-      // La sesión está: se relee. Si aun así no queda, «Reintentar» vuelve a probar.
+      // La sesión está en el servidor.
       setRespuesta('sin-red')
-      await update?.()
+      if (releer) await update?.()
     } catch {
       setRespuesta('sin-red')
     }
   }, [update])
 
   // Una vez al llegar: `update` cambia de identidad con la sesión y no es motivo para volver a preguntar.
-  const alLlegar = useEffectEvent(() => void mirar())
+  const alLlegar = useEffectEvent(() => void mirar(false))
   useEffect(() => {
     let vigente = true
     queueMicrotask(() => {

@@ -2889,9 +2889,12 @@ export const MIS_TAREAS_ALUMNO = {
   titulo: 'Mis tareas',
   /** EQD3.1 · La tarea lleva más de 6 segundos abriéndose. */
   abriendoLento: 'Abriendo tu tarea… con poca señal puede tardar.',
+  /** EQD3.1 · Lo mismo, cuando lo que falta es volver a entrar. */
+  entregaSinSesion: (n: number) =>
+    n === 1 ? 'Tu entrega está guardada en este equipo. Volvé a entrar y la mandamos.' : `Tus ${n} entregas están guardadas en este equipo. Volvé a entrar y las mandamos.`,
   /** EQD3.1 · No se pudo cargar la lista y hay tareas terminadas sin mandar. */
   entregaGuardada: (n: number) =>
-    n === 1 ? 'Tu entrega está guardada en este equipo. La mandamos cuando vuelva internet.' : `Tus ${n} entregas están guardadas en este equipo. Las mandamos cuando vuelva internet.`,
+    n === 1 ? 'Tu entrega está guardada en este equipo. La mandamos en cuanto se pueda.' : `Tus ${n} entregas están guardadas en este equipo. Las mandamos en cuanto se pueda.`,
   cargando: 'Buscando tus tareas…',
   /** LS481 · Lo que se anuncia (una vez, sin robar el foco) cuando llegan tareas mientras la pantalla está abierta. */
   tareasNuevas: (n: number) => (n === 1 ? 'Te llegó una tarea nueva.' : `Te llegaron ${n} tareas nuevas.`),
@@ -8619,17 +8622,30 @@ export const PANTALLA_DE_RESULTADOS = {
   quedaronSinCalificar: (n: number) => (n === 1 ? '1 quedó sin calificar' : `${n} quedaron sin calificar`),
   /** EQB36.1 · La tarea sin nada calificado: el encabezado, sin nota. Abajo va `MI_PROGRESO.esperaATuDocente`. */
   sinCorregir: { titulo: 'Tarea entregada', subtitulo: 'Vas a ver tu nota cuando esté corregida.' },
-  /** EQD3.1 · Terminada pero sin mandar (sin señal o sin sesión). `detalleConNota`: la nota todavía no se ve en la pantalla. */
+  /** EQD3.1 · Terminada pero sin mandar. `detalleConNota`: la nota todavía no se ve en la pantalla. */
   sinMandar: {
     tarea: {
       titulo: 'Falta mandar tu tarea',
-      detalle: 'Quedó guardada en este equipo. Cuando vuelva internet la mandamos.',
-      detalleConNota: 'Quedó guardada en este equipo. Cuando vuelva internet la mandamos y vas a ver tu nota.',
+      detalle: 'Quedó guardada en este equipo. En cuanto se pueda la mandamos.',
+      detalleConNota: 'Quedó guardada en este equipo. En cuanto se pueda la mandamos y vas a ver tu nota.',
+      detalleSinSesion: 'Quedó guardada en este equipo. Volvé a entrar y la mandamos.',
     },
-    practica: { titulo: 'Falta mandar tu resultado', detalle: 'Quedó guardado en este equipo. Cuando vuelva internet lo mandamos.' },
+    practica: {
+      titulo: 'Falta mandar tu resultado',
+      detalle: 'Quedó guardado en este equipo. En cuanto se pueda lo mandamos.',
+      detalleSinSesion: 'Quedó guardado en este equipo. Volvé a entrar y lo mandamos.',
+    },
+    /** La sesión de un invitado no se recupera: no se le promete que se mande. */
+    invitado: {
+      titulo: (tarea: boolean) => (tarea ? 'Tu tarea no se mandó' : 'Tu resultado no se mandó'),
+      detalle: 'Tu sesión venció. Avisale a tu docente.',
+    },
     /** No se pudo escribir en el equipo: solo vive mientras la pantalla siga abierta. */
-    soloAbierta: 'No cierres esta pantalla: se manda cuando vuelva internet.',
+    soloAbierta: 'No cierres esta pantalla: se manda en cuanto se pueda.',
+    soloAbiertaSinSesion: 'Tu sesión venció y no se pudo guardar en este equipo. Avisale a tu docente.',
   },
+  /** EQD3.1 · El primer envío de una tarea todavía está en viaje. */
+  mandando: { titulo: 'Mandando tu tarea…', subtitulo: 'Puede tardar unos segundos.' },
   /** EQD3.1 · El servidor no la aceptó; el motivo va justo abajo. */
   noEntregada: { titulo: 'Tu tarea no se entregó', subtitulo: 'Abajo está el motivo.' },
   /** EQC1.14 · La docente sacó todas las preguntas contestadas; el aviso de abajo da el detalle. */
