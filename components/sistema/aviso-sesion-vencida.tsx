@@ -13,15 +13,17 @@ import { SESION_VENCIDA as T } from '@/lib/textos'
  */
 export function AvisoSesionVencida({ esInvitado, esAlumno = false }: { esInvitado: boolean; esAlumno?: boolean }) {
   const [visible, setVisible] = useState(false)
-  // EQD4.4 · La invitada del portal se reconoce por dónde está («Me preparo solo») o porque no tiene ningún grupo.
+  // EQD4.4 · La invitada del portal se reconoce por dónde está («Me preparo solo»). Sin ningún grupo no se sabe quién es.
   const [delPortal, setDelPortal] = useState(false)
+  const [sinGrupo, setSinGrupo] = useState(false)
 
   useEffect(() => {
     // BK6: los `fetch` que no pasan por pedirJson también disparan el aviso.
     instalarAvisoDeSesionVencida()
     if (esInvitado || esAlumno) recordarQueHayAlguien()
     const abrir = () => {
-      setDelPortal(/^\/autodidacta(\/|$)/.test(window.location.pathname) || document.documentElement.dataset.invitadoSinGrupo !== undefined)
+      setDelPortal(/^\/autodidacta(\/|$)/.test(window.location.pathname))
+      setSinGrupo(document.documentElement.dataset.invitadoSinGrupo !== undefined)
       setVisible(true)
     }
     window.addEventListener(EVENTO_SESION_VENCIDA, abrir)
@@ -51,7 +53,7 @@ export function AvisoSesionVencida({ esInvitado, esAlumno = false }: { esInvitad
       }
     >
       <span className="cuerpo-s block font-bold text-texto">{esInvitado ? T.tituloInvitado : T.titulo}</span>
-      <span className="nota block text-texto-suave">{esInvitado ? (delPortal ? T.detalleInvitadoDelPortal : T.detalleInvitado) : esAlumno ? T.detalleAlumno : T.detalle}</span>
+      <span className="nota block text-texto-suave">{esInvitado ? (delPortal ? T.detalleInvitadoDelPortal : sinGrupo ? T.detalleInvitadoSinGrupo : T.detalleInvitado) : esAlumno ? T.detalleAlumno : T.detalle}</span>
     </Aviso>
   )
 }

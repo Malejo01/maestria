@@ -1,6 +1,6 @@
 'use client'
 
-import { avisarSesionVencida, habiaAlguien } from '@/lib/sesion-vencida'
+import { avisarSesionVencida, habiaAlguien, recordarQueHayAlguien } from '@/lib/sesion-vencida'
 import { Cargando } from '@/components/sistema/cargando'
 
 
@@ -192,7 +192,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     }>('/api/student/classrooms')
     if (!sigueVigente(v) || !esLaUltima()) return
     // EQD5.3 · La ruta es pública: sin nadie contesta una lista vacía y sin `viewer`. Si acá había alguien, venció la sesión.
-    const vencio = !('error' in res) && !res.data.viewer && (habiaAlguien() || yaTieneDatos.current)
+    const vencio = !('error' in res) && !res.data.viewer && habiaAlguien()
+    // También el docente en vista previa y la cuenta sin rol, que el marco no anota.
+    if (!('error' in res) && res.data.viewer) recordarQueHayAlguien()
     if (vencio) avisarSesionVencida()
     setSinSesion(vencio)
     if ('error' in res || vencio) {

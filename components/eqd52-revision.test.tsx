@@ -91,10 +91,4 @@ describe('EQD5.2 revisión · sesión vencida', () => {
     expect(document.activeElement).toBe(main)
   })
 
-  it('la invitada sin grupo (la del portal) tampoco lee «docente» fuera de «Me preparo solo»', () => {
-    document.documentElement.dataset.invitadoSinGrupo = ''
-    render(<AvisoSesionVencida esInvitado />)
-    abrir()
-    expect(screen.getByRole('alert').textContent).toContain(T.detalleInvitadoDelPortal)
-  })
 })

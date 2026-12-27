@@ -50,13 +50,14 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
       if ('error' in res) return setError(errorParaMostrar(res) ?? SESION_VENCIDA.sinProgreso)
       // Los grupos y el tope son para «Practicar esto»; si fallan, la lista se ve igual y sólo falta ese botón.
       const [aulas, practica] = await Promise.all([
-        pedirJson<{ classrooms?: StudentClassroom[] }>('/api/student/classrooms'),
+        pedirJson<{ classrooms?: StudentClassroom[]; viewer?: unknown }>('/api/student/classrooms'),
         invitado ? pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica') : Promise.resolve(null),
       ])
       if (!vigente) return
       setGrupos('error' in aulas ? [] : (aulas.data.classrooms ?? []))
       // Para la franja «Tu sesión venció»: una invitada sin grupo no tiene docente a quien pedirle nada.
-      if (invitado && !('error' in aulas)) {
+      // Sin `viewer` la lista viene vacía porque venció la sesión: no dice nada de sus grupos.
+      if (invitado && !('error' in aulas) && aulas.data.viewer) {
         if (aulas.data.classrooms?.length) delete document.documentElement.dataset.invitadoSinGrupo
         else document.documentElement.dataset.invitadoSinGrupo = ''
       }
