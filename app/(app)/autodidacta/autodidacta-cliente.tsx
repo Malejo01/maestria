@@ -348,14 +348,15 @@ function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean;
     // Escribir reemplaza lo leído: el selector de archivo vuelve a «Todavía no elegiste ningún archivo».
     setLeido(escrito)
     setSeleccion(seleccionInicial(escrito.units))
-    setVueltaDelArchivo((v) => v + 1)
+    // Al salir del campo no: el blur llega con el `mousedown` en «Elegir archivo» y remontar el selector se comería el click.
+    if (!alSalir) setVueltaDelArchivo((v) => v + 1)
   }
 
   /** L18-b · Los temas escritos se leen solos al salir del campo. */
   function alSalirDeLosTemas(campo: HTMLTextAreaElement) {
     // Cambiar de pestaña o de aplicación (para copiar más temas) no es salir del campo: sigue siendo el elemento activo.
-    // Si ya se leyó este texto, no se rearma: se perdería lo que desmarcó.
-    if (document.activeElement === campo || !textoDeTemas.trim() || leido?.extractionMethod === 'manual') return
+    // Con una lectura en pantalla (de un archivo o de este texto) no se lee: se pisaría, con lo que desmarcó.
+    if (document.activeElement === campo || !textoDeTemas.trim() || leido) return
     usarTemas(true)
   }
 
@@ -556,7 +557,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean;
       {falta === 'programa' || falta === 'fecha' ? (
         !creando && (
           <p id="crear-materia-falta" className="nota text-texto-suave">
-            {falta === 'programa' && escribiendo && textoDeTemas.trim() ? T.escribirTemas.tocaUsar : T.faltaParaCrear(falta === 'programa', !fecha)}
+            {falta === 'programa' && escribiendo && textoDeTemas.trim() && !errorDeTemas ? T.escribirTemas.tocaUsar : T.faltaParaCrear(falta === 'programa', !fecha)}
           </p>
         )
       ) : null}
