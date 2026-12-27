@@ -14,7 +14,8 @@ import { dejarPasar } from '@/tests/lib/turnos'
 
 vi.mock('next-auth/react', async () => {
   const { createContext } = await import('react')
-  return { SessionContext: createContext({ data: { user: { id: 'docente-1' } } }) }
+  const sesion = { data: { user: { id: 'docente-1' } }, status: 'authenticated' }
+  return { SessionContext: createContext(sesion), useSession: () => sesion }
 })
 
 const pregunta = (n: number, extra: Partial<Question> = {}): Question =>
