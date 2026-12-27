@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { sqlMock, estado, getViewer, getTeacherViewer } = vi.hoisted(() => ({
   sqlMock: vi.fn(),
-  estado: { fallaElNombre: false },
+  estado: { fallaElNombre: false, marcadas: [] as { title: string }[] },
   getViewer: vi.fn(),
   getTeacherViewer: vi.fn(),
 }))
@@ -20,6 +20,7 @@ const renombres = () => sqlMock.mock.calls.filter(([p]) => (p as TemplateStrings
 beforeEach(() => {
   vi.clearAllMocks()
   estado.fallaElNombre = false
+  estado.marcadas = []
   getViewer.mockResolvedValue({ id: 'doc', email: 'd@x.com', isGuest: false })
   getTeacherViewer.mockResolvedValue({ id: 'doc', email: 'd@x.com' })
   sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
@@ -28,6 +29,7 @@ beforeEach(() => {
     if (q.includes('SET tipo = o.tipo')) return [{ tipo: 'tarea', diagnostico_id: null }]
     if (q.includes('INSERT INTO teacher_quizzes')) return [{ id: 6 }]
     if (q.includes('information_schema.columns')) return [{ marca: false }]
+    if (q.includes('title LIKE')) return estado.marcadas
     if (q.includes('FROM teacher_quizzes')) return [existente]
     return []
   })
@@ -41,6 +43,12 @@ describe('EQC12.2 · al guardar como copia, el original se distingue', () => {
     const res = await copiar()
     expect((await res.json()).original).toEqual({ id: 5, title: 'T (versión anterior)' })
     expect(renombres()).toEqual([['T (versión anterior)', 5, 'doc']])
+  })
+
+  it('EQC15.2 · si ya hay una «(versión anterior)», la que sigue lleva número', async () => {
+    estado.marcadas = [{ title: 'T (versión anterior)' }]
+    await copiar()
+    expect(renombres()).toEqual([['T (versión anterior 2)', 5, 'doc']])
   })
 
   it('con otro nombre en la nueva, el original queda como está', async () => {

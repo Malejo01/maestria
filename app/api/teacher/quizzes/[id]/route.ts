@@ -5,7 +5,7 @@ import { getQuizImpact } from '@/lib/teacher-quizzes-server'
 import { tituloDelOriginal } from '@/lib/duplicar-tarea'
 import { captureRouteFailure } from '@/lib/observability'
 import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
-import { BORRADOR, ERRORES_API } from '@/lib/textos'
+import { BORRADOR, ERRORES_API, MIS_TAREAS } from '@/lib/textos'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/topes-docente'
 import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
@@ -223,9 +223,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
         // EQC12.2: que no queden dos tareas con el mismo nombre. Si no se puede, la copia ya está guardada igual.
         let original: { id: number; title: string } | undefined
-        const nombreViejo = tituloDelOriginal(String(existing.title ?? ''), title)
-        if (nombreViejo) {
+        if (tituloDelOriginal(String(existing.title ?? ''), title)) {
           try {
+            // EQC15.2: con las versiones que ya tiene, para no repetir el nombre.
+            const conMarca = `%${MIS_TAREAS.versionAnterior.slice(0, -1)}%`
+            const marcadas = (await sql`
+              SELECT title FROM teacher_quizzes WHERE user_id = ${userId} AND title LIKE ${conMarca}
+              ORDER BY id DESC LIMIT 500
+            `) as { title: string }[]
+            const nombreViejo = tituloDelOriginal(String(existing.title ?? ''), title, marcadas.map((m) => m.title))!
             await sql`UPDATE teacher_quizzes SET title = ${nombreViejo} WHERE id = ${quizId} AND user_id = ${userId}`
             original = { id: quizId, title: nombreViejo }
           } catch (error) {

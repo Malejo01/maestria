@@ -497,3 +497,49 @@ describe('PlanillaDeTarea · EQC10.4 · sin «En vivo»', () => {
     expect(document.querySelector('[data-faltan-resumen]')!.textContent).toBe('Quién falta (1). 1 entró después del vencimiento.')
   })
 })
+
+describe('PlanillaDeTarea · EQC15.2 · de un diagnóstico, sin nota ni promedio', () => {
+  const alumno = { memberId: 1, userId: 'u1', nombre: 'Lucía Pérez', verificado: false, intentos: 1, mejor: 5, promedio: 5, ultimo: '2026-12-10T12:00:00.000Z' }
+  const planilla = (extra: Record<string, unknown> = {}) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tarea: { id: 5, titulo: 'Diagnóstico', materia: 'Matemática' }, alumnos: [{ ...alumno, ...extra }] }), { status: 200 })))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Diagnóstico" esDiagnostico mensaje={{ tarea: 'Diagnóstico', hasta: null, link: 'https://x/aula/ABC' }} />)
+  }
+  const T = PAGINA_DEL_GRUPO.tareas.planilla
+
+  it('no hay columna, orden ni filtro de nota; quién la hizo y cuántas veces siguen', async () => {
+    planilla()
+    const tabla = await screen.findByRole('table')
+    expect(tabla.textContent).not.toContain(T.nota)
+    expect(tabla.textContent).not.toContain('5,0')
+    expect(tabla.textContent).toContain('Hecha')
+    expect(tabla.textContent).toContain(T.intentos)
+    expect(screen.queryByRole('button', { name: /Debajo de/ })).toBeNull()
+    expect([...document.querySelectorAll('option')].some((o) => o.textContent!.startsWith(T.nota))).toBe(false)
+  })
+
+  it('el mensaje para el alumno no lleva nota', async () => {
+    planilla({ mejor: 7 })
+    await userEvent.setup().click(await screen.findByRole('button', { name: new RegExp(MENSAJES_WHATSAPP.botones.contarComoLeFue) }))
+    const texto = (screen.getByLabelText(MENSAJES_WHATSAPP.dialogo.mensaje) as HTMLTextAreaElement).value
+    expect(texto).toContain('hiciste la tarea')
+    expect(texto).not.toContain('nota')
+  })
+
+  it('lo que falta corregir se sigue viendo, con su enlace', async () => {
+    planilla({ mejor: null, promedio: null, porCorregir: 2 })
+    expect(await screen.findByRole('link', { name: /ir a las respuestas de Lucía Pérez/ })).toBeTruthy()
+  })
+
+  it('el CSV sale sin nota ni promedio', async () => {
+    let csv: Blob | null = null
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (b: Blob) => ((csv = b), 'blob:x'), revokeObjectURL: () => {} }))
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    planilla()
+    await userEvent.setup().click(await screen.findByRole('button', { name: T.descargar }))
+    const texto = await csv!.text()
+    expect(texto).toContain('Alumno')
+    expect(texto).toContain('Lucía Pérez')
+    expect(texto).not.toMatch(/nota|Promedio|5,0/i)
+    clic.mockRestore()
+  })
+})
