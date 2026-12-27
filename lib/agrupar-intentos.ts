@@ -19,7 +19,8 @@ export function agruparIntentos(intentos: IntentoDeAlumno[]): GrupoDeIntentos[] 
         ? `asignacion:${intento.asignacionId}`
         : intento.tareaId !== null
           ? `tarea:${intento.tareaId}`
-          : `practica:${intento.materia}`
+          : // EQD2.6: un diagnóstico que se quedó sin su tarea no es práctica.
+            `${intento.diagnostico ? 'diagnostico' : 'practica'}:${intento.materia}`
     const grupo = grupos.get(clave)
     if (!grupo) {
       grupos.set(clave, { clave, ultimo: intento, cantidad: 1, temas: [...new Set(intento.temas)] })
