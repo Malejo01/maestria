@@ -116,3 +116,15 @@ En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre
 - **Cómo destrabarla:** en `loop8/integracion`, `git merge origin/loopB2/ensayo-590-591`. Comprobado con `git merge-tree`: contiene `loop8/integracion` al día (`b4d317ba`) y el resultado no tiene conflictos con `main`. Suite completa y build en verde; no se miró en el navegador.
 - **No conviene resolverla de nuevo a mano:** hay arreglos fuera de los conflictos (están en el punto 16).
 - **La tercera vuelta de B** está en `loopB3/integracion`. Con la #591 en `main`, B resuelve los conflictos de su lado.
+
+## 20. `/practicar` en tableta (27/12)
+
+- **Qué se ve:** un alumno de curso, a 768 y 1024, tiene debajo de «Preparar un examen» los bloques «Volver a Mis tareas» y «¿Qué nivel querés trabajar?», con anchos desparejos. Salió en el recorrido de EQD6.
+- **Pedido:** alinearlos, si la pantalla es de A. No es urgente.
+
+## 21. El repaso dice «Generar la tarea» y no genera nada (27/12)
+
+- **Dónde:** `components/subject-content.tsx`, alrededor de la línea 186 (`bancoEnteroSinIA`). B no lo toca.
+- **Qué pasa:** al llegar a Armar desde «Armar un repaso» (`origen=repaso`) con todas las preguntas ya cargadas, el botón dice «Generar la tarea». `bancoEnteroSinIA` solo vale para el Banco, así que el repaso pasa por el diálogo de modo y cantidad, y parece que va a gastar IA.
+- **Pedido:** si la cantidad es la de las preguntas ya cargadas, que el botón diga «Armar la tarea».
+- **Ya hecho por B (EQD6.1):** la dirección del repaso lleva `&grupo=<curso>`, que Armar ya lee.
