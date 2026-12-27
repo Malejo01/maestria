@@ -114,7 +114,17 @@ describe('SeguimientoDelCurso (BZ3)', () => {
     expect(campo.selectionEnd).toBe(campo.value.length)
   })
 
-  it('P2-4: con 0 prácticas, en lugar de los chips y «Ver temas» dice «Todavía no practicó»', () => {
+  it('C342: con 0 prácticas y temas con nivel muestra los chips y «Ver temas» (en la tabla y en la tarjeta), no «Todavía no practicó»', () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, tramo: 'sin_actividad' as const })] })} />)
+    for (const donde of [enTabla(container), enTarjetas(container)]) {
+      const ana = donde.querySelector('[data-alumno="1"]') as HTMLElement
+      expect(ana.textContent).not.toContain('Todavía no practicó')
+      expect(within(ana).getByRole('button', { name: 'Ver temas' })).toBeTruthy()
+      expect(within(ana).getByText('1 flojo', { selector: '[data-chips] span' })).toBeTruthy()
+    }
+  })
+
+  it('P2-4: con 0 prácticas y sin temas, en lugar de los chips y «Ver temas» dice «Todavía no practicó»', () => {
     const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, bien: 0, flojos: 0, temas: [] }), alumno(2, 'Beto')] })} />)
     const ana = enTabla(container).querySelector('[data-alumno="1"]') as HTMLElement
     expect(ana.textContent).toContain('Todavía no practicó')
@@ -195,8 +205,8 @@ describe('SeguimientoDelCurso (BZ3)', () => {
       for (const b of container.querySelectorAll('[aria-controls]')) expect(ids.filter((i) => i === b.getAttribute('aria-controls'))).toHaveLength(1)
     })
 
-    it('con 0 prácticas dice «Todavía no practicó» y deja «Quitar»', () => {
-      const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, tramo: 'sin_actividad' as const })] })} />)
+    it('con 0 prácticas y sin temas dice «Todavía no practicó» y deja «Quitar»', () => {
+      const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, tramo: 'sin_actividad' as const, bien: 0, flojos: 0, temas: [] })] })} />)
       const tarjeta = enTarjetas(container).querySelector('[data-alumno="1"]') as HTMLElement
       expect(tarjeta.textContent).toContain('0 prácticas · Sin actividad')
       expect(tarjeta.textContent).toContain('Todavía no practicó')
@@ -527,5 +537,30 @@ describe('CQ4 · D6: el seguimiento real abre por nombre', () => {
     await waitFor(() => expect(nombres(enTabla(container))).toEqual(['1', '2']))
     expect(nombres(enTarjetas(container))).toEqual(['1', '2'])
     expect(within(enTabla(container).querySelector('tbody tr') as HTMLElement).getByRole('rowheader').textContent).toBe('Zoe')
+  })
+})
+
+describe('L13.2 · «Armar una tarea con estos temas» en «Temas para reforzar»', () => {
+  const conReforzar = () => vista({ temasParaReforzar: [{ tema: 'Límites', unidad: 'Unidad 1: Funciones', unidadOrden: 1 }] })
+  const nombre = 'Armar una tarea con estos temas: Análisis I'
+
+  it('sin permiso no dibuja nada nuevo', () => {
+    render(<SeguimientoDelCurso vista={conReforzar()} />)
+    expect(screen.queryByText('Armar una tarea con estos temas')).toBeNull()
+  })
+
+  it('con permiso va dentro de la sección, y se va con ella al «Quitar»', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    const { container } = render(<SeguimientoDelCurso vista={conReforzar()} puedeArmar />)
+    const boton = screen.getByRole('button', { name: nombre })
+    expect(boton.closest('[data-temas-para-reforzar]')).toBeTruthy()
+    await userEvent.click(within(enTabla(container)).getByRole('button', { name: 'Quitar a Ana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: nombre })).toBeNull())
+  })
+
+  it('con permiso y sin temas para reforzar, no hay botón', () => {
+    render(<SeguimientoDelCurso vista={vista()} puedeArmar />)
+    expect(screen.queryByText('Armar una tarea con estos temas')).toBeNull()
   })
 })

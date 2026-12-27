@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { ArmarConTemas } from '@/components/institucion/seguimiento/armar-con-temas'
 import { Boton } from '@/components/sistema/boton'
 import { MAX_TEMAS_SUGERIDOS, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
@@ -28,6 +29,7 @@ export function SugerirAlCurso({
   precargados,
   vencida = null,
   vencidaSinTemas = false,
+  armar,
 }: {
   cursoId: number
   unidades: readonly UnidadParaSugerir[]
@@ -40,6 +42,8 @@ export function SugerirAlCurso({
   vencida?: SugerenciaVencida | null
   /** CO6b · La anterior venció y ninguno de sus temas sigue en el programa: queda una línea fija bajo el título. */
   vencidaSinTemas?: boolean
+  /** L13.2 (C344) · El nombre del curso, solo con el puente a Armar disponible: la sugerencia vigente ofrece armar con sus temas. */
+  armar?: { curso: string }
 }) {
   const base = useId()
   const [actual, setActual] = useState(sugerencia)
@@ -213,6 +217,12 @@ export function SugerirAlCurso({
             <Boton ref={botonCambiar} variante="secundario" disabled={ocupado} onClick={cambiar}>{T.cambiar}</Boton>
             <Boton ref={botonQuitar} variante="terciario" disabled={ocupado} onClick={() => void quitar()}>{T.quitar}</Boton>
           </div>
+          {armar && (
+            <div className="space-y-1">
+              <ArmarConTemas cursoId={cursoId} curso={armar.curso} temas={actual.temas} idNota={`${base}-armar-nota`} />
+              <p id={`${base}-armar-nota`} className="nota text-texto-suave">{SEGUIMIENTO_CURSO.armar.notaSugerencia}</p>
+            </div>
+          )}
         </div>
       ) : verVencida && vencida ? (
         <div className="space-y-2" data-sugerencia-vencida>
