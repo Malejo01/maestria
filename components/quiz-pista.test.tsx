@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QuizPista } from './quiz-pista'
 import { base } from '@/lib/pregunta-alumno.ejemplos'
 import type { Question } from '@/lib/types'
-import { ERRORES_API, PISTA } from '@/lib/textos'
+import { ERRORES_API, PISTA, SESION_VENCIDA } from '@/lib/textos'
 
 const pregunta = { ...base, id: 'q1', type: 'multiple_choice', question: 'Elegí', options: ['A', 'B'], correctAnswer: 0 } as Question
 const tarea = { assignmentId: 7, tipo: 'tarea' as const, pistasEnTareas: true }
@@ -171,5 +171,14 @@ describe('QuizPista · el dueño de la tarea (EQC6.2)', () => {
     await waitFor(() => expect(screen.getByText(/Releé el enunciado/)).toBeTruthy())
     expect(JSON.parse((f.mock.calls[0][1] as RequestInit).body as string).duenio).toBe('guest_ana')
     window.sessionStorage.clear()
+  })
+})
+
+describe('QuizPista · EQD4.4 · la sesión venció', () => {
+  it('lo dice, sin hablar de algo que no escribió', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: SESION_VENCIDA.sinGuardar, codigo: 'sesion_vencida' }, { status: 401 })))
+    render(<QuizPista question={{ ...pregunta, id: 'sv' }} contexto={{ ...tarea, assignmentId: 31 }} respondida={false} />)
+    fireEvent.click(screen.getByRole('button', { name: /Pedir una pista/ }))
+    await waitFor(() => expect(screen.getByText(SESION_VENCIDA.titulo)).toBeTruthy())
   })
 })

@@ -1,3 +1,4 @@
+import { respuestaSinSesion } from '@/lib/sesion-vencida'
 import { getViewer } from '@/lib/auth-session'
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { esPantallaDeQuienPide } from '@/lib/duenio-del-pedido-server'
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
   if (enTarea) {
     if (!esIdDeLaBase(assignmentId)) return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
     const viewer = await getViewer()
-    if (!viewer) return Response.json({ error: ERRORES_API.entraAlGrupoConTuCodigo }, { status: 401 })
+    if (!viewer) return respuestaSinSesion()
     // EQC6.1 · La pantalla de otra persona no le gasta la pista a quien está ahora.
     if (!(await esPantallaDeQuienPide(body?.duenio, viewer.id))) return Response.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
     quien = { id: viewer.id, isGuest: Boolean(viewer.isGuest) }
@@ -73,7 +74,8 @@ export async function POST(req: Request) {
     // AS7a: la ruta es pública para el proxy (el invitado pide pista en las tareas); en la práctica sin
     // asignación hace falta una cuenta (como cuando lo exigía el proxy): sin ella no se gasta IA.
     const viewer = await getViewer()
-    if (!viewer || viewer.isGuest) return Response.json({ error: PISTA.sinSesion }, { status: 401 })
+    if (!viewer) return respuestaSinSesion()
+    if (viewer.isGuest) return Response.json({ error: PISTA.sinSesion }, { status: 401 })
     quien = { id: viewer.id, isGuest: false }
     if (!pistaPermitida(body?.contexto ?? null)) return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
   }

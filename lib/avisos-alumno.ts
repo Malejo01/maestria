@@ -16,6 +16,7 @@
  *   examenCerca       BY4: la cuenta regresiva de una materia personal (7, 3 y 1 días antes, el día y el día después)
  */
 import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
+import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { diaEnArgentina, ordenarAvisos } from '@/lib/avisos/armar'
 import { crearAviso, type Aviso, type Lectura } from '@/lib/avisos/tipos'
 import { sugerenciaVigente, temasSugeridosEnLaMateria } from '@/lib/cursos-institucion'
@@ -239,13 +240,33 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
   }
 }
 
+/** Dos «Tarea nueva» del mismo grupo y con el mismo título (la vieja vuelta a mandar y la corregida) suman su fecha. */
+function conFechaSiSeRepiten(filas: readonly FilaDeAvisoAlumno[]): FilaDeAvisoAlumno[] {
+  const resultado = [...filas]
+  const porGrupo = new Map<string, number[]>()
+  filas.forEach((f, i) => {
+    if (f.tipo === 'tareaNueva') porGrupo.set(f.grupo, [...(porGrupo.get(f.grupo) ?? []), i])
+  })
+  for (const indices of porGrupo.values()) {
+    const nuevas = indices.map((i) => filas[i] as Extract<FilaDeAvisoAlumno, { tipo: 'tareaNueva' }>)
+    const etiquetas = etiquetasDeTareas(
+      nuevas.map((f) => ({ titulo: sinMarcaDeVersion(f.tarea), creada: f.disponibleDesde, preguntas: null })),
+      { sinPreguntas: true },
+    )
+    indices.forEach((i, k) => {
+      resultado[i] = { ...nuevas[k], tarea: etiquetas[k] }
+    })
+  }
+  return resultado
+}
+
 export function armarAvisosDelAlumno(
   filas: readonly FilaDeAvisoAlumno[],
   lectura: Lectura,
   ahora: Date,
   { esInvitado = false, max = 30, cuentaDesde = null }: { esInvitado?: boolean; max?: number; /** Cuándo se creó la cuenta: las novedades anteriores no cuentan como «sin leer». */ cuentaDesde?: string | null } = {},
 ): Aviso[] {
-  const avisos = filas.map((f) => avisoDe(f, lectura, ahora, esInvitado, cuentaDesde)).filter((a): a is Aviso => a !== null)
+  const avisos = conFechaSiSeRepiten(filas).map((f) => avisoDe(f, lectura, ahora, esInvitado, cuentaDesde)).filter((a): a is Aviso => a !== null)
   // Una tarea que vence pronto ya avisa de sí misma: no se repite como "nueva".
   const vencen = new Set(avisos.filter((a) => a.tipo === 'vencePronto').map((a) => a.href))
   return ordenarAvisos(

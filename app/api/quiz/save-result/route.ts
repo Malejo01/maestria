@@ -27,7 +27,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { resultadoDelClienteValido, CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import type { CorreccionDelServidor } from '@/lib/types'
 import { CODIGO_TAREA_CAMBIADA } from '@/lib/guardado-pendiente'
-import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
+import { respuestaSinSesion } from '@/lib/sesion-vencida'
 
 /** Cómo quedó una respuesta, o cómo la mandó el navegador. */
 type Quedo = CorreccionDelServidor['preguntas'][string]
@@ -198,7 +198,7 @@ export async function POST(req: Request) {
     if (!userId) {
       const sinSesion = await leerCuerpoJson(req)
       if (typeof sinSesion?.duenio === 'string' && sinSesion.duenio) {
-        return NextResponse.json({ error: CODIGO_SESION_VENCIDA, codigo: CODIGO_SESION_VENCIDA }, { status: 401 })
+        return respuestaSinSesion()
       }
       return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
     }

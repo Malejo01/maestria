@@ -1,12 +1,13 @@
 'use client'
 
+import { esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
 import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cuestionario'
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
 import { cargarBorrador, almacenDelNavegador, type Borrador } from '@/lib/borrador-cuestionario'
 import { PantallaDeAntes } from '@/components/pantalla-de-antes'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CUESTIONARIO_EMPEZADO, OTRA_PESTANA, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS, VENTANA_DE_EXPLICACION as VE, BOTONES_DEL_CUESTIONARIO as BC } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CUESTIONARIO_EMPEZADO, OTRA_PESTANA, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS, VENTANA_DE_EXPLICACION as VE, BOTONES_DEL_CUESTIONARIO as BC, SESION_VENCIDA } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
@@ -581,7 +582,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
       if (!response.ok) {
         // Si fue un corte del guard (límite, presupuesto de invitados), su
         // mensaje dice qué pasó y cómo seguir; el genérico no.
-        markUngraded((await aiCutoffMessage(response)) ?? ERRORES.corregir)
+        markUngraded((await esRespuestaDeSesionVencida(response)) ? SESION_VENCIDA.respuestaAnotada : ((await aiCutoffMessage(response)) ?? ERRORES.corregir))
         return
       }
 
@@ -659,7 +660,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
         const otra = response.status === 409 ? await response.clone().json().catch(() => null) : null
         // EQC7.3: no hay nada que reintentar ni que entregar desde esta pantalla.
         if (otra?.codigo === CODIGO_DE_OTRA_CUENTA) return alSerOtraPersona()
-        sinCalificar((await aiCutoffMessage(response)) ?? ERRORES.corregir)
+        sinCalificar((await esRespuestaDeSesionVencida(response)) ? SESION_VENCIDA.respuestaAnotada : ((await aiCutoffMessage(response)) ?? ERRORES.corregir))
         return
       }
       const data = await response.json()

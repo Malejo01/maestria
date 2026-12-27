@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { AvisoSesionVencida } from './aviso-sesion-vencida'
+import { SESION_VENCIDA } from '@/lib/textos'
 import { avisarSesionVencida, destinoParaVolverAEntrar } from '@/lib/sesion-vencida'
 
 afterEach(cleanup)
@@ -25,14 +26,21 @@ describe('AvisoSesionVencida (BJ5)', () => {
     expect(franja.className).toContain('top-[var(--alto-barra,60px)]')
   })
 
-  it('el invitado ve su texto: entra con su nombre', () => {
+  it('EQD4.4 · al invitado le dice su link personal, sin botón que lo haga entrar como otra persona', () => {
     render(<AvisoSesionVencida esInvitado />)
     act(() => avisarSesionVencida())
-    expect(screen.getByText('Volvé a entrar con tu nombre para seguir.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Entrar con mi nombre' })).toBeTruthy()
+    expect(screen.getByText(SESION_VENCIDA.detalleInvitado)).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('el botón va al ingreso con la ruta actual (cuenta) o a /aula (invitado)', () => {
+  it('EQD4.4 · al alumno con cuenta le dice que lo respondido queda', () => {
+    render(<AvisoSesionVencida esInvitado={false} esAlumno />)
+    act(() => avisarSesionVencida())
+    expect(screen.getByText(SESION_VENCIDA.detalleAlumno)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Volver a entrar' })).toBeTruthy()
+  })
+
+  it('el botón va al ingreso con la ruta actual (cuenta)', () => {
     const asignar = vi.fn()
     vi.stubGlobal('location', { pathname: '/autodidacta/3', search: '?x=1', assign: asignar })
     render(<AvisoSesionVencida esInvitado={false} />)
@@ -43,12 +51,6 @@ describe('AvisoSesionVencida (BJ5)', () => {
   })
 
   it('destinoParaVolverAEntrar', () => {
-    expect(destinoParaVolverAEntrar(false, '/aulas')).toBe('/sign-in?callbackUrl=%2Faulas')
-  })
-
-  it('LS372 · el invitado vuelve a la página del grupo donde entra con su nombre; sin ella, al ingreso (`/aula` a secas no existe)', () => {
-    expect(destinoParaVolverAEntrar(true, '/aula/ABC234')).toBe('/aula/ABC234')
-    expect(destinoParaVolverAEntrar(true, '/aula/ABC234?x=1')).toBe('/aula/ABC234')
-    expect(destinoParaVolverAEntrar(true, '/aulas')).toBe('/sign-in?callbackUrl=%2Faulas')
+    expect(destinoParaVolverAEntrar('/aulas')).toBe('/sign-in?callbackUrl=%2Faulas')
   })
 })
