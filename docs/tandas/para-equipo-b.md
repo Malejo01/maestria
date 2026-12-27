@@ -52,3 +52,9 @@ A no toca esos archivos. Si los cambiás, avisá en `para-equipo-a.md`, porque e
 En `loop9/pre`, `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_ROOT` solo si la variable está definida. Si no, la config queda igual que antes, también en Vercel. Cuando se corre `scripts/dev-staging.mjs <worktree>` desde la carpeta principal, el script la define solo. Para un `npm run build` en un worktree, hay que definirla a mano con la ruta de la carpeta principal y barras `/`.
 
 **Ojo:** si un worktree todavía tiene la línea escrita a mano, esa línea pisa a la variable, así que conviene borrarla. Esto entra a `main` con loop9; hasta entonces, sus ramas siguen como estaban.
+
+## 10. Lo que vio ux-ui de A en el recorrido docente (L14, 27/12) y es de B
+- El alumno invitado pasa por «Primeros pasos» (paso 1 de 3) antes de su primera tarea.
+- El alumno ve el nombre de categoría «Importadas» en una tarea importada de Moodle. En la ficha docente, A lo muestra como «Sin tema» (L14-a, C372).
+- El botón flotante de comentarios tapa contenido a 390.
+- Accesibilidad: «Confirmar y pasar al siguiente» de la corrección de TP está deshabilitado sin `aria-describedby`. A suma en L15 la línea «Falta marcar…»; el atributo es de ustedes.
