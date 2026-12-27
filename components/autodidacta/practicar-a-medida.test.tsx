@@ -368,8 +368,10 @@ describe('P3-16 · «Todo el programa» como estado propio (C298)', () => {
     fireEvent.click(todo())
     expect(screen.getByText(T.detallePortal)).toBeTruthy()
     cleanup()
-    // En la cuenta, también con «Todo» tildado a mano, la de siempre.
+    // L20-a (C408): en la cuenta el texto también sigue a «Todo»; destildado a mano, la de siempre.
     montar()
+    fireEvent.click(todo())
+    expect(screen.getByText(T.detallePortal)).toBeTruthy()
     fireEvent.click(todo())
     expect(screen.getByText(T.detalle)).toBeTruthy()
     cleanup()
@@ -515,5 +517,12 @@ describe('L20-a (C408) · «Todo el programa» elegido de entrada', () => {
   it('sin la prop, como siempre: nada marcado', () => {
     montar()
     expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(false)
+  })
+})
+
+describe('L20-a · el texto sigue a «Todo el programa»', () => {
+  it('con `todoTildado`, el detalle es el de «Viene todo el programa»', () => {
+    montar({ todoTildado: true })
+    expect(screen.getByText(T.detallePortal)).toBeTruthy()
   })
 })

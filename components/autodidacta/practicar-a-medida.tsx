@@ -97,7 +97,7 @@ export function PracticarAMedida({
   const base = useId()
   const todosLosIds = useMemo(() => unidades.flatMap((u) => u.topics.map((t) => t.id)), [unidades])
   // P3-16 (C298) · «Todo el programa» es un estado propio: en el portal arranca tildado y, mientras lo está, las unidades y los
-  // temas se ven destildados (los cubre «Todo»). Tocar una unidad o un tema lo destilda y deja solo eso; en la cuenta arranca destildado.
+  // temas se ven destildados (los cubre «Todo»). Tocar una unidad o un tema lo destilda y deja solo eso; en la cuenta también arranca tildado (L20-a, C408).
   const [todo, setTodo] = useState<boolean>(conTema || todoTildado)
   // Los temas tildados a mano (vacío mientras «Todo» está tildado).
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(() => new Set())
@@ -172,7 +172,7 @@ export function PracticarAMedida({
         <h2 id={`${base}-t`} className="titulo-m text-texto">
           {T.titulo}
         </h2>
-        <p className="cuerpo-s text-texto-suave">{conDatos ? (conTema && todo ? T.detallePortal : T.detalle) : conTema ? T.detalleSinDatosPortal : T.detalleSinDatos}</p>
+        <p className="cuerpo-s text-texto-suave">{conDatos ? (todo ? T.detallePortal : T.detalle) : todo ? T.detalleSinDatosPortal : T.detalleSinDatos}</p>
       </div>
 
       <fieldset className="space-y-1">
