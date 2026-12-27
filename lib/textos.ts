@@ -4096,6 +4096,8 @@ export const PORTAL = {
     seguiCon: 'Seguí con…',
     /** Borrador (L19) · La materia tocada, mientras se arma y hasta que cambia la pantalla. */
     abriendo: 'Abriendo…',
+    /** Borrador (L19) · El nombre accesible del botón y el aviso para lector de pantalla. */
+    abriendoMateria: (nombre: string) => `Abriendo… ${nombre}`,
     /** COM9b · Para quien entró con cuenta: la portada no dice «no hace falta cuenta» y ofrece volver a sus materias. */
     irAMisMaterias: 'Ir a mis materias',
   },

@@ -29,7 +29,10 @@ export function linkDePedido(slug: string, paso: PasoDelPortal, hayVariasCarrera
   return `/i/${slug}/pedir${resto ? `?${resto}` : ''}`
 }
 
-const boton = 'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-borde-control bg-superficie-tarjeta px-4 py-3 text-left hover:border-texto'
+/** LS171 · Deshabilitado sigue viéndose como botón (el patrón de `components/sistema/boton.tsx`), sin bajarle la opacidad. */
+const APAGADO = 'disabled:border-borde disabled:bg-superficie-base disabled:hover:border-borde'
+
+const boton = 'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-borde-control bg-superficie-tarjeta px-4 py-3 text-left hover:border-texto disabled:border-borde disabled:bg-superficie-base disabled:hover:border-borde'
 
 /**
  * BW1 · La portada paso a paso. Con más de una carrera: carrera → año → materias; con una sola: año → materias. Solo hay años
@@ -70,6 +73,8 @@ export function ListaDeCarreras({
   // Con un solo año en la carrera se salta directo a las materias.
   const unSoloAnio = anios.length === 1
   const anioElegido = carrera ? (paso.anio ?? (unSoloAnio ? claveDeAnio(anios[0].anio) : null)) : null
+  // L19-a · Mientras se abre una materia no se cambia de vista: moverse descarta la navegación pendiente y esconde el error.
+  const ocupada = abriendo !== null
   const materias = useMemo(() => anios.find((a) => claveDeAnio(a.anio) === anioElegido)?.materias ?? [], [anios, anioElegido])
   const conBuscador = materias.length > MATERIAS_PARA_EL_BUSCADOR
   const q = conBuscador ? textoParaBuscar(busqueda) : ''
@@ -88,7 +93,7 @@ export function ListaDeCarreras({
     </p>
   )
   const volver = (atras: PasoDelPortal, destino: 'carrera' | 'anio') => (
-    <button type="button" aria-label={PORTAL.pasos.volverA(destino)} onClick={() => alCambiar(atras)} className="inline-flex min-h-11 items-center gap-2 self-start rounded-sm font-semibold text-accion hover:text-accion-hover">
+    <button type="button" aria-label={PORTAL.pasos.volverA(destino)} disabled={ocupada} onClick={() => alCambiar(atras)} className="inline-flex min-h-11 items-center gap-2 self-start rounded-sm font-semibold text-accion hover:text-accion-hover disabled:text-texto-suave">
       <ArrowLeft className="size-[18px]" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
       {PORTAL.pasos.volver}
     </button>
@@ -105,7 +110,7 @@ export function ListaDeCarreras({
             const nombre = c.nombre || PORTAL.portada.otrasMaterias
             return (
               <li key={claveDeCarrera(c)}>
-                <button type="button" onClick={() => alCambiar({ carrera: claveDeCarrera(c), anio: null })} className={boton}>
+                <button type="button" disabled={ocupada} onClick={() => alCambiar({ carrera: claveDeCarrera(c), anio: null })} className={boton}>
                   <span className="cuerpo min-w-0 break-words font-semibold text-texto">{nombre}</span>
                   <span className="nota shrink-0 whitespace-nowrap text-texto-suave">{PORTAL.portada.materias(c.anios.reduce((n, a) => n + a.materias.length, 0))}</span>
                 </button>
@@ -125,7 +130,7 @@ export function ListaDeCarreras({
         <ul role="list" className="grid grid-cols-2 gap-3">
           {anios.map((a) => (
             <li key={claveDeAnio(a.anio)}>
-              <button type="button" onClick={() => alCambiar({ carrera: paso.carrera, anio: claveDeAnio(a.anio) })} className={boton}>
+              <button type="button" disabled={ocupada} onClick={() => alCambiar({ carrera: paso.carrera, anio: claveDeAnio(a.anio) })} className={boton}>
                 <span className="cuerpo font-semibold text-texto">{a.anio === null ? PORTAL.portada.otrasMaterias : PORTAL.portada.anio(a.anio)}</span>
               </button>
             </li>
@@ -159,6 +164,7 @@ export function ListaDeCarreras({
                 onChange={(e) => setBusqueda(e.target.value)}
                 autoComplete="off"
                 enterKeyHint="search"
+                disabled={ocupada}
               />
             )}
             {/* Siempre montada: una región viva que nace con su texto no se anuncia. */}
@@ -176,10 +182,10 @@ export function ListaDeCarreras({
                       onClick={() => alElegir(m)}
                       aria-busy={abre || undefined}
                       aria-describedby={error ? `${id}-fallo` : undefined}
-                      disabled={abriendo !== null && !abre}
-                      className="flex min-h-11 w-full flex-col items-start rounded-md border border-borde-control bg-superficie-base px-3 py-2 text-left hover:border-texto disabled:opacity-60 disabled:hover:border-borde-control"
+                      disabled={ocupada && !abre}
+                      className={`group flex min-h-11 w-full flex-col items-start rounded-md border border-borde-control bg-superficie-base px-3 py-2 text-left hover:border-texto ${APAGADO}`}
                     >
-                      <span className="cuerpo-s min-w-0 max-w-full break-words font-semibold text-texto">{m.nombre}</span>
+                      <span className="cuerpo-s min-w-0 max-w-full break-words font-semibold text-texto group-disabled:text-texto-suave">{m.nombre}</span>
                       <span className="nota text-texto-suave">{abre ? PORTAL.portada.abriendo : PORTAL.portada.nota(m.unidades, m.temas)}</span>
                     </button>
                     {error && (

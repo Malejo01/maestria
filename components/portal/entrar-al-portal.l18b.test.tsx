@@ -29,3 +29,14 @@ describe('L18-b · la entrada del portal', () => {
     expect(await screen.findByText(PORTAL.errores.red)).toBeTruthy()
   })
 })
+
+describe('L19-a · el diálogo con la materia en camino', () => {
+  it('después de un 200 sigue deshabilitado y dice «Abriendo…»; un segundo toque no vuelve a entrar', async () => {
+    entrar(async () => new Response('{}', { status: 200 }))
+    const boton = (await screen.findByRole('button', { name: PORTAL.portada.abriendo })) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    fireEvent.click(boton)
+    fireEvent.submit(boton.closest('form')!)
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+})
