@@ -4,7 +4,7 @@ import { avisarSesionVencida, habiaAlguien, recordarQueHayAlguien } from '@/lib/
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
@@ -639,6 +639,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         <section aria-label={T.titulo} className="flex flex-col gap-3">
           <Suspense fallback={null}>
             <IrALaTarea listo={!cargando} />
+            <LaTareaDelLinkNoEsta listo={!cargando} ids={tareas.map((t) => t.assignment.id)} />
             <EnfocarElCodigo listo={!cargando} />
           </Suspense>
           <div>
@@ -893,6 +894,32 @@ function EnfocarElCodigo({ listo }: { listo: boolean }) {
     campo.focus()
   }, [listo, pedido])
   return null
+}
+
+const escucharLaRed = (avisar: () => void) => {
+  window.addEventListener('online', avisar)
+  window.addEventListener('offline', avisar)
+  return () => {
+    window.removeEventListener('online', avisar)
+    window.removeEventListener('offline', avisar)
+  }
+}
+
+/** EQD8.1 · Con la lista bien cargada y señal: sin señal puede ser una lista vieja. */
+function LaTareaDelLinkNoEsta({ ids, listo }: { ids: number[]; listo: boolean }) {
+  const tarea = useSearchParams().get('tarea')
+  const conSenal = useSyncExternalStore(escucharLaRed, () => navigator.onLine, () => true)
+  const falta = Boolean(listo && tarea && conSenal && !ids.some((id) => String(id) === tarea))
+  return (
+    <>
+      <Anuncio texto={falta && T.laDelLinkNoEsta} />
+      {falta && (
+        <p aria-hidden="true" className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-3 text-texto">
+          {T.laDelLinkNoEsta}
+        </p>
+      )}
+    </>
+  )
 }
 
 function IrALaTarea({ listo }: { listo: boolean }) {

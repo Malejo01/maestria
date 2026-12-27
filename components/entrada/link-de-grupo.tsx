@@ -207,6 +207,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   // o un 404 del servidor. Un grupo cerrado (403) o una falla (500) no son «mal escrito».
   const [revisarCodigo, setRevisarCodigo] = useState(!codigoValido || (inicial !== undefined && !inicial.ok && inicial.status === 404))
   const [isLoading, setIsLoading] = useState(codigoValido && !inicial)
+  // EQD8.1: lo dice el servidor, solo de quien está mirando.
+  const [eraParte, setEraParte] = useState(Boolean(inicial && !inicial.ok && inicial.eraParte))
   const [guestName, setGuestName] = useState('')
   const [errorNombre, setErrorNombre] = useState(false)
   // El botón va apagado en el HTML del servidor y se habilita al hidratar: un toque antes de eso sería un submit
@@ -253,6 +255,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
         if (!isMounted) return
         if (!ok) {
           setRevisarCodigo(status === 404)
+          setEraParte(data?.eraParte === true)
           setError(data?.error || GRUPO.noEncontrado)
           return
         }
@@ -392,6 +395,14 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
       {!isLoading && !preview && (
         <>
           {/* LS35: un código mal escrito no es un callejón: se dice qué revisar y se puede escribir otro acá mismo. */}
+          {eraParte && (
+            <div className="mb-4 flex flex-col gap-3">
+              <p className="cuerpo-s text-texto">{GRUPO.cerradoEraParte}</p>
+              <Boton ancho asChild>
+                <Link href="/aulas">{GRUPO.yaEstas.boton}</Link>
+              </Boton>
+            </div>
+          )}
           {revisarCodigo && (
             <p className="nota mb-4 text-texto-suave">{GRUPO.queRevisar}</p>
           )}
