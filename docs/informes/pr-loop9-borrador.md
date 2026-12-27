@@ -37,6 +37,7 @@
 | L14 | El lado docente: el repaso de un alumno se manda sin elegir tema cuando el Banco alcanza; «Subir programa» ofrece el plan oficial o escribirlo; lo que erró se ve con fórmulas; «falta corregir» lleva a corregir; una nota baja de la semana aparece en «Para hoy» (mejor intento, como la planilla) |
 | L15 | Corregir más rápido: `/teacher/correcciones?alumno=` filtra lo de un alumno; «Todo logrado» y «Falta marcar…» en la corrección del TP; la pantalla sin el bloque de largas cuando no hay, y con anclas cuando hay de las dos |
 | L16 | F3 del lado de A: el alumno de «Me preparo solo» y del portal lee «A reforzar» (textos en Borrador); el correo de las páginas legales corta de línea en el celular |
+| L17 | Segunda vuelta docente: aviso de nota parcial si al alumno le quedan respuestas en la tarea, con «Volver a la ficha»; el plan oficial avisa cuando la materia no está; «Lo que erró» agrupa por pregunta («La erró N veces»); el repaso desde el Banco no pide tema; nombre por defecto al importar con materia y fecha |
 | Nota 9 de B | El único error de ESLint del proyecto |
 
 ### Verificación local (las ramas de integración no tienen CI)
@@ -50,7 +51,7 @@
 ### Para Mauro
 
 - **Textos en Borrador** para aprobar: `BANCO_EN_ARMAR`, `pozo`, «Borrador (L12)» y «Borrador (L13.3/L13.4)» del admin del banco, `AUTODIDACTA_SIN_FECHA`, `PORTAL_VUELTA`, `SEGUIMIENTO_CURSO.armar`, `soloOtras` y `reforzarConPocos`, y `AVISOS_DE_CLAVE` (L13.3).
-- Textos en Borrador de L14 y L15: `INICIO_DOCENTE.notaBaja`, `SUBIR_PROGRAMA` (¿No tenés archivo?), `NOTA_PARCIAL.corregirlas`, `REVISION_DEL_ALUMNO` (filtro por alumno), `ANCLAS_DE_CORRECCIONES`, `ENSAYO.correcciones` (`todoLogrado`, `faltaMarcar`, `faltaLaNota`) y las frases del repaso de un alumno.
+- Textos en Borrador de L14 y L15: `INICIO_DOCENTE.notaBaja`, `SUBIR_PROGRAMA` (¿No tenés archivo?), `NOTA_PARCIAL.corregirlas`, `REVISION_DEL_ALUMNO` (filtro por alumno), `ANCLAS_DE_CORRECCIONES`, `ENSAYO.correcciones` (`todoLogrado`, `faltaMarcar`, `faltaLaNota`, `faltanDelAlumno`), `WIZARD_TEMARIO.plan` (`noEsta`, `sinEjes`), `SUBIR_PROGRAMA.primeroNivelYAnio`, `ARMAR_TAREA.conLasDelBanco`, `IMPORTAR_MOODLE` (`tituloPorDefecto`, `formatoDeCriterios`) y las frases del repaso de un alumno.
 - **C375:** «Sin tema» para temas fuera del temario quedó afuera: mezclaba errores distintos. Antes de mostrarlo hace falta una clave de tema estable.
 - **C357:** las guardadas que marcan las reglas nuevas dejan de servirse pero siguen contando como stock del programa.
 - Las decisiones abiertas de L11, L13.1 y L13.2 están en «Para Mauro» del [informe](loop-2026-12-19.md).
