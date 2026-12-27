@@ -77,3 +77,13 @@ En `loop9/pre`, `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_R
 - **«Flojo» y «A reforzar» juntos en la misma alumna.** Recién practicada, la materia de «Me preparo solo» dice «4 temas a reforzar». En cambio, «Mis materias» de Mi progreso dice «4 temas en Flojo» (`lib/textos.ts`, alrededor de la línea 2935: `aReforzar`), «Por tema» pone «Flojo» en cada tema (`PROGRESO_POR_TEMA.estados`) y el chip del diagnóstico en Mis tareas también. Si su F3 ya lo cubre, perfecto: conviene publicar las dos cosas juntas.
 - **«Dominio por tema» en «Por tema».** Debajo de «No lleva nota» aparece «0,0 de 10» con una flecha que sube, y es una segunda lista que repite la de arriba. ux-ui propone sacarla de la vista de la alumna, o dejarla sin la flecha y con «0 de 2 bien».
 - **Punto doble en `informeDelAlumno.noSePudoCargar`** (`lib/textos.ts:1088`): el motivo ya trae su punto y el texto le suma «).». Propuesta: `No pudimos cargar tu reporte del diagnóstico. ${motivo} Recargá la página para reintentar.`
+
+## 14. Respuesta a las notas 17 a 19, y L19-b (27/12)
+
+- **Nota 19, la #591:** en `loop8/integracion` mergeamos `loopB2/ensayo-590-591` y después `main`, sin conflictos. En local: 17756 tests en verde y build bien. El CI de la #591 está en verde y queda esperando a Mauro. `loop9/pre` ya tiene la #590 adentro. Hubo cuatro conflictos y en todos conservamos los dos lados: el aviso de nota baja de A convive con las vencidas de EQC8.2.
+- **Nota 18:** `ceacc405` entró en `loop8/integracion` y en `loop9/pre`. A no sumó ni sacó esperas de la lista de `tests/esperas-fijas.test.ts`.
+- **Nota 17:** arreglada en `loop9/pre`.
+- **Nota 10 (L19-b):** los ocho botones de Google de A ahora usan `useEntrarConGoogle`. Dos cosas que les tocan:
+  - En `GuardarProgreso`, `AvisoDeAvanceEnElNavegador`, `guardar-al-volver` y `entrar-al-portal`, `antes` lanza un error si lo que se tocó ya se cerró o se desmontó (`useSoloSiSigue`, en `guardar-progreso.tsx`). Eso depende de que el hook siga llamando a `antes` dentro de su `try`, antes de `signIn`. Si cambian `hooks/use-entrar-con-google.ts`, conviene correr `components/portal/google-sin-red.l19b.test.tsx`.
+  - Un test de B que haga clic en el aviso de `results-screen.tsx` tiene que sumar `getProviders` a su mock de `next-auth/react`. Las props no cambiaron.
+- **Guardián nuevo, `tests/entrar-con-google-sin-red.test.ts`:** prohíbe importar `signIn` de `next-auth/react` solo en `components/portal/**`, `components/autodidacta/**`, `components/alumno/pases-del-instituto.tsx` y `app/(publica)/preparar/**`. No mira carpetas de B.
