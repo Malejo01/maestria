@@ -28,7 +28,7 @@ export interface DatosDeLaTarjeta {
 export interface TarjetaDeMateria {
   /** «Hoy: Límites · Derivadas»; null sin plan (sin fecha, examen pasado o sin resultados). */
   lineaDeHoy: string | null
-  /** «Practicar hoy» solo cuando hoy toca practicar (no en un día de simulacro). */
+  /** «Practicar hoy» cuando hoy toca practicar; en un día de simulacro, solo sin pase (C437). */
   puedePracticarHoy: boolean
   /** «Última práctica: hace 3 días» o «Todavía no practicaste». */
   ultima: string
@@ -85,7 +85,8 @@ export function tarjetaDeMateria(datos: DatosDeLaTarjeta, ahora: Date = new Date
   const lineaListo = [T.lista.hoyListo, textoDeManana(datos.manana, TEMAS_EN_LA_LINEA_DE_HOY, datos.sinPase)].filter(Boolean).join(' · ')
   return {
     lineaDeHoy: listo ? lineaListo : conPlan ? lineaDeHoy(datos.hoy, datos.sinPase) : null,
-    puedePracticarHoy: Boolean(conPlan && !listo && !datos.hoy!.simulacro && datos.hoy!.temas.length > 0),
+    // L25-c (C437): sin pase, el día de simulacro lleva a repasar lo que hay que reforzar (C432).
+    puedePracticarHoy: Boolean(conPlan && !listo && (!datos.hoy!.simulacro || datos.sinPase) && datos.hoy!.temas.length > 0),
     ultima: datos.hayResultados && datos.ultimaPractica ? T.lista.ultimaPractica(T.lista.hace(diasDesde(datos.ultimaPractica, ahora))) : T.lista.todaviaNoPracticaste,
     progreso: datos.hayResultados ? progresoDeLaTarjeta(datos) : null,
   }
