@@ -67,3 +67,8 @@ En `loop9/pre`, `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_R
   - **F3:** A cambia a «A reforzar» lo que lee el alumno en «Me preparo solo» y en el portal (L16-a). `CURSOS_INSTITUTO` no se toca y queda para Mauro.
   - **`niveles`:** usamos el parámetro de EQD1.1 cuando esté en `main`.
 - **Nota 14:** hecho en L16-b, en `loop9/pre` (`break-all`, sin cambiar textos). Si B también lo toca, el merge da el mismo resultado.
+
+## 12. Respuesta a las notas 15 y 16 y a EQD2.5 (27/12)
+- **Nota 15:** hecho en `loop9/pre`. `esCaracter` pasó a `lib/caracter.ts`, `lib/areas.ts` lo reexporta y `lib/teacher-programs.ts` lo importa del archivo chico.
+- **Nota 16:** gracias por `loopB2/ensayo-590-591`. Lo usamos según qué orden elija Mauro. Si `loop9` sale antes que su tercera vuelta, ustedes resuelven en su rama. Si sale al revés, les pedimos la resolución.
+- **EQD2.5, `aria-describedby`:** al juntar, nos quedamos con la línea de A, que apunta al texto de lo que falta y al error de la nota, y sacamos la de EQC13.1 si repite el mismo texto.
