@@ -5,12 +5,14 @@ import { CortasParaRevisar } from '@/components/docente/cortas-para-revisar'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { ensayosParaCorregir } from '@/lib/correcciones-server'
 import { cortasParaRevisar, type CortaParaRevisar } from '@/lib/cortas-revisadas-server'
-import { FiltroDeRevision } from '@/components/docente/filtro-de-revision'
-import { filtroDeRevision, filtrarPorIntentos } from '@/lib/revision-del-alumno'
-import { intentosDelAlumnoEnLaTarea, preguntasErradasDelAlumno, repasoDeLaTarea } from '@/lib/revision-del-alumno-server'
+import { FiltroDeAlumno, FiltroDeRevision } from '@/components/docente/filtro-de-revision'
+import { AnclasDeCorrecciones } from '@/components/docente/anclas-de-correcciones'
+import { esperaRevision } from '@/lib/cortas-revisadas'
+import { esDeUnaTarea, filtroDeRevision, filtrarPorIntentos } from '@/lib/revision-del-alumno'
+import { intentosDelAlumnoEnLaTarea, nombreDelAlumno, preguntasErradasDelAlumno, repasoDeLaTarea } from '@/lib/revision-del-alumno-server'
 import { PreguntasErradas } from '@/components/docente/preguntas-erradas'
 import type { PreguntaErrada } from '@/lib/preguntas-erradas'
-import { ENSAYO, TITULOS as TIT } from '@/lib/textos'
+import { ANCLAS_DE_CORRECCIONES, ENSAYO, TITULOS as TIT } from '@/lib/textos'
 
 export const metadata = { title: TIT.correcciones }
 
@@ -21,6 +23,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   const teacher = await getTeacherViewer()
   if (!teacher) redirect('/teacher')
   // CE5 · Con ?alumno=&tarea= (desde la ficha o la planilla de la tarea): solo lo de ese alumno en esa tarea, y solo si la tarea es de esta docente.
+  // L15-a · Con ?alumno= solo: todo lo pendiente de ese alumno, en todas sus tareas.
   // EQB37.2 · El filtro va también a las consultas: con más de 200 pendientes, lo buscado no queda afuera del tope.
   const filtro = filtroDeRevision((await searchParams) ?? {})
   const lectura = await ensayosParaCorregir(teacher.id, filtro)
@@ -38,7 +41,16 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   let delAlumno: Awaited<ReturnType<typeof intentosDelAlumnoEnLaTarea>> | null = null
   let erradas: PreguntaErrada[] = []
   let repaso: Awaited<ReturnType<typeof repasoDeLaTarea>> = null
-  if (filtro) {
+  // L15-a · Sin el nombre (de otra docente, o no se pudo leer) no se muestra nada.
+  let soloAlumno: { nombre: string | null } | null = null
+  if (filtro && !esDeUnaTarea(filtro)) {
+    soloAlumno = { nombre: await nombreDelAlumno(teacher.id, filtro.alumnoId).catch(() => null) }
+    if (soloAlumno.nombre === null) {
+      cortas = []
+      ensayos = []
+    }
+  }
+  if (filtro && esDeUnaTarea(filtro)) {
     try {
       delAlumno = await intentosDelAlumnoEnLaTarea(teacher.id, filtro)
       cortas = filtrarPorIntentos(cortas, delAlumno.intentos)
@@ -55,20 +67,39 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   }
   // Con el filtro y sin nada para mirar, el aviso de arriba lo dice: no se repiten los vacíos de abajo.
   const sinNada = filtro !== null && cortas.length + ensayos.length === 0
+  const hayAlgo = !cortasDisponibles || !disponible || cortas.length + ensayos.length + erradas.length > 0
+  // L15-c · Sin largas no van ni su párrafo ni su bloque (salvo que no haya nada: ahí queda su línea). Las anclas, solo con los dos tipos.
+  const sinLargas = disponible && ensayos.length === 0
+  const ocultarLargas = sinLargas && (filtro !== null || cortas.length > 0 || !cortasDisponibles)
+  const cortasEnEspera = cortas.filter(esperaRevision).length
+  const conAnclas = ensayos.length > 0 && cortasEnEspera > 0
   // CE5 · Las listas guardan su estado: con otra clave por filtro, «Ver las de todos» (navegación sin recarga) las vuelve a armar con lo nuevo.
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 py-6">
       <PestanasDeTareas activa="corregir" />
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{ENSAYO.correcciones.titulo}</h1>
-        <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>
+        {!sinLargas && <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>}
       </header>
-      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={!cortasDisponibles || !disponible || cortas.length + ensayos.length + erradas.length > 0} erradas={erradas.length} />}
+      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={hayAlgo} erradas={erradas.length} />}
+      {soloAlumno && <FiltroDeAlumno alumno={soloAlumno.nombre} hayAlgo={hayAlgo} />}
+      {conAnclas && <AnclasDeCorrecciones largas={ensayos.length} cortas={cortasEnEspera} />}
       {/* EQB38.1: con filtro y sin largas no se arma la sección: lo primero son las cortas. EQB38.1b: si las largas no están disponibles, el aviso sigue. */}
-      {disponible && (sinNada || (filtro && ensayos.length === 0)) ? null : disponible ? <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
+      {!disponible ? (
+        <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>
+      ) : ocultarLargas ? null : (
+        <section id="largas" className="scroll-mt-20 space-y-4">
+          {conAnclas && (
+            <h2 id="largas-titulo" tabIndex={-1} className="titulo-l text-texto">
+              {ANCLAS_DE_CORRECCIONES.tituloDeLargas}
+            </h2>
+          )}
+          <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} />
+        </section>
+      )}
       {/* EQB38.2: si la lectura de las cortas falló, su aviso no es un vacío: se muestra igual. */}
       {(!sinNada || !cortasDisponibles) && <CortasParaRevisar key={`cortas-${claveDelFiltro}`} inicial={cortas} disponible={cortasDisponibles} />}
-      {filtro && <PreguntasErradas preguntas={erradas} repaso={filtro && repaso ? { materiaId: repaso.materiaId, alumnoId: filtro.alumnoId, alumno: delAlumno?.alumno ?? null } : undefined} />}
+      {filtro && esDeUnaTarea(filtro) && <PreguntasErradas preguntas={erradas} repaso={filtro && repaso ? { materiaId: repaso.materiaId, alumnoId: filtro.alumnoId, alumno: delAlumno?.alumno ?? null } : undefined} />}
     </div>
   )
 }

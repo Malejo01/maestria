@@ -8853,10 +8853,23 @@ export const SEGUIMIENTO_CURSO = {
   },
 } as const
 
+/** Borrador (L15) · Los saltos de «Corregir respuestas» cuando hay largas y cortas. */
+export const ANCLAS_DE_CORRECCIONES = {
+  irA: 'Ir a',
+  tituloDeLargas: 'Respuestas largas',
+  largas: (n: number) => contar(n, 'larga', 'largas'),
+  cortas: (n: number) => contar(n, 'corta', 'cortas'),
+} as const
+
 /** CE5 · La revisión de correcciones, filtrada por un alumno y una tarea (desde su ficha o la planilla de la tarea). */
 export const REVISION_DEL_ALUMNO = {
   titulo: (alumno: string, tarea: string) => `Respuestas de ${alumno} en «${tarea}»`,
   verTodas: 'Ver las de todos',
+  /** Borrador (L15) · Filtrada solo por alumno: todo lo pendiente, en todas sus tareas. */
+  tituloDelAlumno: (alumno: string) => `Lo que falta corregir de ${alumno}`,
+  verTodo: 'Ver todo',
+  nadaDelAlumno: (alumno: string) => `No hay nada para corregir de ${alumno}.`,
+  alumnoSinResultado: 'No encontramos a ese alumno entre los tuyos.',
   vacio: (alumno: string) => `No hay respuestas para mirar de ${alumno} en esta tarea: lo que respondió quedó bien o se corrige solo.`,
   sinResultado: 'No encontramos esa tarea entre las tuyas, o ese alumno todavía no la entregó.',
   /** CH8b · Enlace bajo el filtro que baja a «Lo que erró». */

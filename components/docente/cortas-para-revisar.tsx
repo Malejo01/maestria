@@ -402,7 +402,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   return (
     <section id="cortas" aria-labelledby="cortas-titulo" aria-busy={enLote} className={cn('flex scroll-mt-20 flex-col gap-4', MARGEN_LATERAL_DEL_REPORTE_CELULAR)}>
       <header className="flex flex-col gap-1">
-        <h2 id="cortas-titulo" className="titulo-l text-texto">
+        <h2 id="cortas-titulo" tabIndex={-1} className="titulo-l text-texto">
           {T.titulo}
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>

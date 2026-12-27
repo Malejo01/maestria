@@ -25,3 +25,17 @@ export function FiltroDeRevision({ alumno, tarea, hayAlgo, erradas = 0 }: { alum
     </section>
   )
 }
+
+/** L15-a · El mismo encabezado cuando se filtra solo por alumno. `alumno: null`: no es de esta docente (o no se pudo leer). */
+export function FiltroDeAlumno({ alumno, hayAlgo }: { alumno: string | null; hayAlgo: boolean }) {
+  const idDelTitulo = useId()
+  return (
+    <section aria-labelledby={idDelTitulo} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-filtro-de-revision>
+      <h2 id={idDelTitulo} className="cuerpo font-bold text-texto">{alumno === null ? T.alumnoSinResultado : T.tituloDelAlumno(alumno)}</h2>
+      {alumno !== null && !hayAlgo && <p className="cuerpo-s text-texto-suave">{T.nadaDelAlumno(alumno)}</p>}
+      <Link href="/teacher/correcciones" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion hover:text-accion-hover hover:underline">
+        {T.verTodo}
+      </Link>
+    </section>
+  )
+}

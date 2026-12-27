@@ -5,6 +5,9 @@ describe('CE5 · urlDeRevisionDelAlumno', () => {
   it('lleva a la revisión con el alumno y la tarea', () => {
     expect(urlDeRevisionDelAlumno('u_1', 42)).toBe('/teacher/correcciones?alumno=u_1&tarea=42')
   })
+  it('L15-a · sin tarea, todo lo del alumno', () => {
+    expect(urlDeRevisionDelAlumno('a b')).toBe('/teacher/correcciones?alumno=a%20b')
+  })
   it('codifica el id del alumno', () => {
     expect(urlDeRevisionDelAlumno('a b', 3)).toBe('/teacher/correcciones?alumno=a%20b&tarea=3')
   })
@@ -13,6 +16,12 @@ describe('CE5 · urlDeRevisionDelAlumno', () => {
 describe('CE5 · filtroDeRevision', () => {
   it('lee alumno y tarea válidos', () => {
     expect(filtroDeRevision({ alumno: 'u_1', tarea: '42' })).toEqual({ alumnoId: 'u_1', asignacionId: 42 })
+  })
+  it('L15-a · con solo el alumno, filtra todas sus tareas', () => {
+    expect(filtroDeRevision({ alumno: 'u_1' })).toEqual({ alumnoId: 'u_1', asignacionId: null })
+  })
+  it('L15-a · una tarea sin alumno no filtra', () => {
+    expect(filtroDeRevision({ tarea: '4' })).toBeNull()
   })
   it('sin nada, no hay filtro', () => {
     expect(filtroDeRevision({})).toBeNull()

@@ -125,7 +125,7 @@ describe('L14-c · «falta N por corregir» con salida', () => {
     const [enlace, ...otros] = enlaces(n)
     expect(otros).toEqual([])
     expect(enlace.texto).toBe(texto)
-    expect(enlace.atributos).toContain('href="/teacher/correcciones"')
+    expect(enlace.atributos).toContain('href="/teacher/correcciones?alumno=alu-1"')
     expect(enlace.atributos).toContain('min-h-11')
     expect(enlace.atributos).toContain('text-accion')
     expect(enlace.atributos).not.toContain('aria-label')
