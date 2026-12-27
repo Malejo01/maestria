@@ -6,6 +6,9 @@
  * tocar los datos: el texto completo queda para un `title` o para el detalle.
  */
 
+import { CATEGORIA_POR_DEFECTO } from '@/lib/importar-moodle-constantes'
+import { TEMA_SIN_CATEGORIA } from '@/lib/textos'
+
 export const LARGO_TEMA_CORTO_ALUMNO = 48
 /** LS16 · En los botones de práctica el texto puede ocupar dos renglones: se corta mucho menos. */
 export const LARGO_TEMA_EN_BOTON = 80
@@ -23,10 +26,16 @@ function sinColgantes(texto: string): string {
   return palabras.join(' ').replace(/[\s,;:.\-–—]+$/u, '')
 }
 
+/**
+ * EQD2.5 · El nombre de un tema como lo lee el alumno: lo que vino de Moodle sin categoría es «Sin tema». Solo cambia cómo se
+ * muestra: el dato, las claves y lo que se manda al servidor siguen con el nombre guardado.
+ */
+export const nombreDeTemaParaAlumno = <T extends string | null | undefined>(tema: T): T | string => (tema?.trim() === CATEGORIA_POR_DEFECTO ? TEMA_SIN_CATEGORIA : tema)
+
 const conMayuscula = (texto: string) => texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1)
 
 export function temaCortoParaAlumno(texto: string | null | undefined, largo = LARGO_TEMA_CORTO_ALUMNO): string {
-  const entero = (texto ?? '').replace(/\s+/g, ' ').trim()
+  const entero = nombreDeTemaParaAlumno((texto ?? '').replace(/\s+/g, ' ').trim())
   if (!entero) return ''
   // «Unidad 3: Números racionales» / «Unidad III — Números racionales»: el rótulo no nombra el tema.
   const sinRotulo = entero.replace(/^(?:unidad|eje|bloque|módulo|modulo|tema)\s+(?:\d+|[ivxlc]+)\s*[:.\-–—]\s*/iu, '') || entero

@@ -1,5 +1,6 @@
 'use client'
 
+import { nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 
@@ -379,7 +380,7 @@ export function ExplanationModal({
           <div className="space-y-5 mt-3">
             <div className="p-4 bg-flojo-fondo border-2 border-flojo rounded-lg">
               <p className="nota font-bold text-flojo uppercase tracking-wider mb-1">
-                {ER.desafio} {revanchaQuestion.topicName}
+                {ER.desafio} {nombreDeTemaParaAlumno(revanchaQuestion.topicName)}
               </p>
               <div className="cuerpo font-bold text-texto pt-1">
                 <LaTeXRenderer content={revanchaQuestion.question} />

@@ -1,7 +1,8 @@
 import { errorParaLog } from '@/lib/log-seguro'
 import { fechaDeAviso, novedadesParaAvisar } from '@/lib/novedades'
 import { leerNovedades } from '@/lib/novedades-server'
-import { repasoParaAvisar } from '@/lib/repaso-server'
+import { cuantasParaRepasar, repasoParaAvisar } from '@/lib/repaso-server'
+import { materiasDelViewerEnElPortal, portalDisponible } from '@/lib/portal-institucion-server'
 import { sql } from '@/lib/db'
 import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { armarAvisosDelAlumno, HORAS_VENCE_PRONTO, VENTANA_DIAS, type FilaDeAvisoAlumno } from '@/lib/avisos-alumno'
@@ -241,6 +242,43 @@ async function repaso(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
   }
 }
 
+/** Cuántas materias empezadas muestra la portada del instituto (components/portal/portada.tsx). */
+const MATERIAS_EN_LA_PORTADA = 3
+
+/**
+ * EQD2.5 · «Repasar hoy» de la invitada con una materia del portal. El instituto sale de SUS materias en la base, y el número es el
+ * que va a ver en esa portada. Sin materias del portal (un invitado de un grupo) o con el portal apagado, nada. Si falla, la
+ * campanita sigue sin él.
+ */
+async function repasoDelPortal(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]> {
+  try {
+    if (!(await portalDisponible())) return []
+    const institutos = (await sql`
+      SELECT i.id, i.slug
+      FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      JOIN instituciones i ON i.id = p.institucion_id
+      WHERE t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'active' AND i.portal_activo = TRUE AND i.slug IS NOT NULL
+      ORDER BY t.updated_at DESC NULLS LAST, t.id DESC
+      LIMIT 3
+    `) as { id: number; slug: string }[]
+    if (institutos.length === 0) return []
+    const { practicoEnLaSemana } = await repasoParaAvisar(userId, ahora)
+    if (!practicoEnLaSemana) return []
+    for (const instituto of new Map(institutos.map((i) => [Number(i.id), i])).values()) {
+      const materias = (await materiasDelViewerEnElPortal(userId, Number(instituto.id))).slice(0, MATERIAS_EN_LA_PORTADA)
+      const nombres = [...new Set(materias.map((m) => m.nombre))]
+      const porMateria = await cuantasParaRepasar(userId, nombres, ahora)
+      const cuantas = nombres.reduce((suma, nombre) => suma + (porMateria.get(nombre) ?? 0), 0)
+      if (cuantas > 0) return [{ tipo: 'repaso', cuantas, practicoEnLaSemana, portada: `/i/${instituto.slug}` }]
+    }
+    return []
+  } catch (error) {
+    if (!faltaAlgo(error)) console.error('[avisos] repaso del portal:', errorParaLog(error))
+    return []
+  }
+}
+
 /**
  * BY4 · Las materias personales activas (no archivadas) con fecha de examen, SOLO las de este viewer. Sin la 040
  * (columnas `personal` y `fecha_examen`) la válvula devuelve [] y la campanita sigue sin este tipo. Se piden las que
@@ -321,8 +359,8 @@ export async function avisosDelAlumno(userId: string, { esInvitado }: { esInvita
     }),
     conValvula(() => reportesResueltos(userId)),
     conValvula(() => temasSuperados(userId)),
-    // X2: el repaso del día (el invitado no tiene).
-    esInvitado ? Promise.resolve([]) : conValvula(() => repaso(userId, ahora)),
+    // X2: el repaso del día (el invitado, solo con una materia del portal: EQD2.5).
+    esInvitado ? repasoDelPortal(userId, ahora) : conValvula(() => repaso(userId, ahora)),
     // BY4: la cuenta regresiva del examen (el invitado no tiene materias personales; sin la 040, ninguna).
     esInvitado ? Promise.resolve([]) : conValvula(() => examenesCercanos(userId)),
     // DB2: la sugerencia de la docente del curso (solo cuentas; sin la 077, ninguna; si falla, la campanita sigue).

@@ -1,5 +1,6 @@
 'use client'
 
+import { nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import type { ElementType, ReactNode } from 'react'
 import { Calendar, ChevronDown } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -21,7 +22,7 @@ const palabras = (texto: string) =>
 function encabezado({ title, subject, topics, assignment_id, tarea_quitada }: QuizAttempt): { titulo: string; materia: string | null } {
   if (title === undefined) return { titulo: subject, materia: null }
   // EQC7.2 · Una práctica dice de qué tema fue, con lo que ya viene en el intento.
-  const [tema, ...otros] = [...new Set((topics ?? []).map((t) => t.trim()).filter(Boolean))]
+  const [tema, ...otros] = [...new Set((topics ?? []).map((t) => nombreDeTemaParaAlumno(t.trim())).filter(Boolean))]
   const practica = tema ? MI_PROGRESO.practicaDe(tema, otros.length) : MI_PROGRESO.practica
   const sinNombre = tarea_quitada ? MI_PROGRESO.tareaQuitada : assignment_id === null ? practica : MI_PROGRESO.tarea
   const titulo = title?.trim() || sinNombre
