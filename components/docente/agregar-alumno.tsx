@@ -106,7 +106,7 @@ export function AgregarAlumno({
   // Plegado también se envía lo cargado: el botón avisa cuántos datos hay.
   const completados = (preparacion.tipo ? 1 : 0) + (preparacion.fecha ? 1 : 0)
   // EQD5.1 · Ya hay uno con ese nombre en el curso: la respuesta vale mientras no cambie lo que se manda.
-  const [repetido, setRepetido] = useState<{ para: string; codigo: string; materiaNueva: { id: number; nombre: string } | null } | null>(null)
+  const [repetido, setRepetido] = useState<{ para: string; codigo: string; vistos: number[]; materiaNueva: { id: number; nombre: string } | null } | null>(null)
   const loQueSeManda = JSON.stringify([nombre.trim(), eleccion ?? null, nombreNueva.trim(), cursoElegido])
   const preguntaRepetido = repetido?.para === loQueSeManda ? repetido : null
   const [enviando, setEnviando] = useState(false)
@@ -292,6 +292,8 @@ export function AgregarAlumno({
           preparacion: datos.preparacion ?? undefined,
           grupoId: delCurso.id ?? undefined,
           igual: igual || undefined,
+          // EQD5.1: los que vio al contestar. Si mientras tanto hay otro (un envío sin respuesta), se pregunta de nuevo.
+          conocidas: igual ? preguntaRepetido?.vistos : undefined,
         }),
       })
       const data = await res.json().catch(() => null)
@@ -313,6 +315,7 @@ export function AgregarAlumno({
         setRepetido({
           para: loQueSeManda,
           codigo: String(data.grupo.codigo),
+          vistos: Array.isArray(data.vistos) ? data.vistos.map(Number) : [],
           materiaNueva: datos.materia.tipo === 'nueva' && Number.isInteger(data.materiaId) ? { id: Number(data.materiaId), nombre: datos.materia.nombre } : null,
         })
         return

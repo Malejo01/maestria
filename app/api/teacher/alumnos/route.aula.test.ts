@@ -13,7 +13,7 @@ vi.mock('@/lib/alumnos-docente-server', () => ({
   leerMateriasDelDocente: async () => [{ id: 10, nombre: 'Matemática', nivel: 'Secundario', grado: '3er Año' }],
   leerMisAlumnos: vi.fn(),
 }))
-vi.mock('@/lib/materia-pendiente-server', () => ({ crearMateriaPendiente: m.materia }))
+vi.mock('@/lib/materia-pendiente-server', () => ({ crearMateriaPendiente: m.materia, materiaPendienteIgual: async () => null }))
 vi.mock('@/lib/preparacion-server', () => ({ insertarInvitacion: m.invitacion, tieneLa051: async () => true }))
 vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.grupo, gruposAbiertosDe: async () => [] }))
 vi.mock('@/lib/modalidad-server', () => ({ leerModalidad: async () => 'curso' }))

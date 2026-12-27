@@ -38,6 +38,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ answerI
     const correccion = correccionConfirmada(cuerpo, ensayo.rubrica)
     if (!correccion) return NextResponse.json({ error: ERRORES_API.noPudimosEntenderEsaCorreccionRevisala }, { status: 400 })
     const intento = await confirmarCorreccion(teacher.id, ensayo, correccion)
+    // EQD5.1: con dos a la vez queda la primera. Si no es la de este pedido, se dice.
+    const quedo = await correccionYaConfirmada(teacher.id, id)
+    if (quedo && contenidoDe(quedo.correccion) !== contenidoDe(correccion)) {
+      return NextResponse.json({ ok: false, yaCorregida: true, correccion: quedo.correccion, nota: quedo.nota })
+    }
     // La nota que quedó en el intento (la que ve el alumno), para decirla en el aviso.
     return NextResponse.json({ ok: true, correccion, nota: intento?.score ?? null })
   } catch (error) {

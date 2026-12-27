@@ -66,3 +66,13 @@ describe('EQD5.1 (1) · correccionYaConfirmada', () => {
     expect(consulta).toContain('ce.confirmada_el IS NOT NULL')
   })
 })
+
+describe('EQD5.1 · la segunda confirmación no pisa', () => {
+  it('solo escribe la que encuentra la corrección sin confirmar, y la respuesta se toca solo si escribió', async () => {
+    const fuente = (await import('node:fs')).readFileSync('lib/correcciones-server.ts', 'utf8')
+    const cuerpo = fuente.slice(fuente.indexOf('export async function confirmarCorreccion'))
+    expect(cuerpo).toContain('WHERE correcciones_ensayo.confirmada_el IS NULL')
+    // NOW() es el de la transacción: coincide solo con la fila que escribió esta.
+    expect(cuerpo).toContain('ce.confirmada_el = NOW()')
+  })
+})

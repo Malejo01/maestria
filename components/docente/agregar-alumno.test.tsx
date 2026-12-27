@@ -280,7 +280,7 @@ describe('EQD5.1 (2) · ya hay un alumno con ese nombre', () => {
   const respuestas = () => {
     const f = vi
       .fn()
-      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ codigo: 'yaEsta', error: 'x', grupo: { codigo: 'ABC123' }, materiaId: 7, materiaNueva: false, invitacionId: 41 }) })
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ codigo: 'yaEsta', error: 'x', grupo: { codigo: 'ABC123' }, materiaId: 7, materiaNueva: false, invitacionId: 41, vistos: [41] }) })
       .mockResolvedValue({ ok: true, status: 200, json: async () => ({ grupo: { codigo: 'ABC123' }, materiaId: 7 }) })
     vi.stubGlobal('fetch', f)
     return f
@@ -307,7 +307,7 @@ describe('EQD5.1 (2) · ya hay un alumno con ese nombre', () => {
     const { f } = await preguntar()
     fireEvent.click(screen.getByRole('button', { name: AGREGAR_ALUMNO.repetido.esOtro }))
     await waitFor(() => expect(f).toHaveBeenCalledTimes(2))
-    expect(JSON.parse(f.mock.calls[1][1].body).igual).toBe(true)
+    expect(JSON.parse(f.mock.calls[1][1].body)).toMatchObject({ igual: true, conocidas: [41] })
   })
 
   it('al cambiar el nombre, la pregunta se va', async () => {
