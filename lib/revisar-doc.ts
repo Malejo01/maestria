@@ -15,7 +15,7 @@ const FIRMA_OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]
  * seguir él (MSAT, tablas de sectores, directorio y los dos flujos que abre) y rechaza un ciclo o un índice fuera del archivo.
  * Acota lo que ella sigue sin tope. Lineal y sin recursión.
  */
-function revisar(bytes: Uint8Array, topes: TopesDeWord): { ok: true; confundibles: number[] } | Rechazo {
+function revisar(bytes: Uint8Array, topes: TopesDeWord): { ok: true; confundibles: Set<number> } | Rechazo {
   const no = (motivo: string): Rechazo => ({ ok: false, motivo })
   if (bytes.length < 512 || !FIRMA_OLE.every((b, i) => bytes[i] === b)) return no('no es un documento OLE')
   // Lo que cae más allá del final se lee como ceros, igual que la librería.
@@ -143,7 +143,7 @@ function revisar(bytes: Uint8Array, topes: TopesDeWord): { ok: true; confundible
   const tabla = leerFlujo(marcas & 0x0200 ? '1Table' : '0Table')
   if (!tabla) return no(mala)
   const revision = revisarTablasDeWord(word, tabla.contenido, topes)
-  return revision.ok ? { ok: true, confundibles: revision.confundibles.map(flujoDeWord.enArchivo) } : revision
+  return revision.ok ? { ok: true, confundibles: new Set(Array.from(revision.confundibles, flujoDeWord.enArchivo)) } : revision
 }
 
 /**
@@ -154,12 +154,12 @@ function revisar(bytes: Uint8Array, topes: TopesDeWord): { ok: true; confundible
 export function prepararDoc(bytes: Uint8Array, topes: TopesDeWord = TOPES_DE_WORD): { ok: true; bytes: Uint8Array } | Rechazo {
   const primera = revisar(bytes, topes)
   if (!primera.ok) return primera
-  if (primera.confundibles.length === 0) return { ok: true, bytes }
+  if (primera.confundibles.size === 0) return { ok: true, bytes }
   const copia = Uint8Array.from(bytes)
   for (const posicion of primera.confundibles) copia[posicion] |= 1
   const segunda = revisar(copia, topes)
   if (!segunda.ok) return segunda
-  if (segunda.confundibles.length > 0) return { ok: false, motivo: 'formatos de carácter superpuestos' }
+  if (segunda.confundibles.size > 0) return { ok: false, motivo: 'formatos de carácter superpuestos' }
   return { ok: true, bytes: copia }
 }
 

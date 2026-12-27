@@ -690,6 +690,7 @@ function Planilla({
     },
     {
       titulo: P.flojo,
+      clase: 'max-sm:min-w-36',
       valor: (alumno) =>
         alumno.temaMasFlojo ? (
           // EQC10.6: en el celular parte en renglones; entero en uno lo tapaba la franja de «hay más a la derecha».

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as React from 'react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 /** EQC1.6 · Si no baja el código de la capa del cuestionario, se dice y se puede reintentar o salir (antes quedaba «Abriendo…»). */
 // `demora`: lo que tarda en bajar el código. `real`: la capa de verdad en lugar del doble.
@@ -134,11 +134,16 @@ describe('EQC5.1 · «atrás» con «No pudimos abrirlo»', () => {
     window.history.pushState({ n: 'abajo', __NA: true }, '', '/abajo')
     await abrir()
     await screen.findByRole('alert')
+    // Se espera la condición y no un tiempo fijo: con la máquina cargada, 80 ms no alcanzaban para que jsdom moviera el historial.
+    await waitFor(() => expect(window.history.state).not.toEqual({ n: 'abajo', __NA: true }))
     await pausa()
     act(() => window.history.back())
-    await pausa()
-    expect(useAppStore.getState().activeView).toBe('dashboard')
-    expect(screen.queryByRole('alert')).toBeNull()
+    await waitFor(() => {
+      expect(useAppStore.getState().activeView).toBe('dashboard')
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(window.history.state).toEqual({ n: 'abajo', __NA: true })
+    })
+    await pausa() // y queda ahí: no hay otro «atrás» en camino
     expect(window.history.state).toEqual({ n: 'abajo', __NA: true })
   })
 })

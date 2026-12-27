@@ -47,9 +47,9 @@ function codigosQue(bloque: Uint8Array, desde: number, cuenta: (codigo: number, 
 const CODIGO_DE_BORRADO = 0x0800
 
 /** Si pasa: `confundibles`, las posiciones de `word` con un código que la librería confundiría con el de borrado. */
-export function revisarTablasDeWord(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord = TOPES_DE_WORD): { ok: true; confundibles: number[] } | { ok: false; motivo: string } {
+export function revisarTablasDeWord(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord = TOPES_DE_WORD): { ok: true; confundibles: Set<number> } | { ok: false; motivo: string } {
   // Sin la marca de Word, la librería lo rechaza sin leer nada más.
-  if (word.length < 2 || (word[0] | (word[1] << 8)) !== 0xa5ec) return { ok: true, confundibles: [] }
+  if (word.length < 2 || (word[0] | (word[1] << 8)) !== 0xa5ec) return { ok: true, confundibles: new Set() }
   try {
     return { ok: true, confundibles: revisar(word, tabla, topes) }
   } catch (error) {
@@ -58,8 +58,9 @@ export function revisarTablasDeWord(word: Uint8Array, tabla: Uint8Array, topes: 
   }
 }
 
-function revisar(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord): number[] {
-  const confundibles: number[] = []
+function revisar(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord): Set<number> {
+  // Sin repetir: muchas corridas comparten el mismo formato, y así no pasa del tamaño del archivo.
+  const confundibles = new Set<number>()
   let trabajo = 0
   const gastar = (n: number) => {
     trabajo += n
@@ -150,7 +151,7 @@ function revisar(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord): numbe
         if ((bloque[o] & 1) !== 1) return false
         if (codigo === CODIGO_DE_BORRADO) return true
         // El código está en los dos bytes de antes del valor; se anota el de abajo.
-        if ((codigo & 0x1f) === 0) confundibles.push(inicioDePagina + donde + 1 + o - 2)
+        if ((codigo & 0x1f) === 0) confundibles.add(inicioDePagina + donde + 1 + o - 2)
         return false
       })
       for (let k = 0; k < borrados; k++) reemplazar(maximoEnBytes, desde, hasta)

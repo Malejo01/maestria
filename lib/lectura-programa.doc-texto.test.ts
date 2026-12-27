@@ -8,6 +8,8 @@ import { docDeWord } from '@/tests/archivos-sinteticos'
 const BORRADO = 0x0800
 /** Espaciado entre letras: un formato que la librería confunde con «borrado». */
 const ESPACIADO = 0x8840
+/** Lo que se agregó con el control de cambios. */
+const AGREGADO = 0x0801
 
 const texto = 'Unidad espaciada borrada final\r'
 const en = (palabra: string) => 1024 + texto.indexOf(palabra)
@@ -25,6 +27,11 @@ describe('EQC10.8 · un .doc no pierde texto por su formato', () => {
 
   it('lo que tiene espaciado se lee y lo borrado no', async () => {
     expect((await extraerTextoDePrograma(doc, MIME_DOC)).texto).toBe('Unidad espaciada final')
+  })
+
+  it('lo agregado con control de cambios queda, también con espaciado', async () => {
+    const conAgregado = docDeWord({ texto, caracteres: { corridas: [{ desde: en('borrada'), hasta: en('final'), codigos: [AGREGADO, ESPACIADO] }] } })
+    expect((await extraerTextoDePrograma(conAgregado, MIME_DOC)).texto).toBe('Unidad espaciada borrada final')
   })
 
   it('el archivo que llegó no se modifica', async () => {
