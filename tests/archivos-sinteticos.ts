@@ -87,10 +87,7 @@ export function docSintetico({ texto = 'Unidad 1. Fracciones', tablaChica = fals
   return b
 }
 
-/**
- * Alarga el directorio con `k` entradas en fila, cada una apuntando dos veces a la siguiente: no hay ningún ciclo,
- * y aun así recorrerlo como árbol son 2^k visitas. Los sectores nuevos van al final.
- */
+/** Un directorio de Word que no es un árbol, con `k` entradas más. Los sectores nuevos van al final. */
 export function conArbolExponencial(k: number): Buffer {
   const total = 3 + k
   const extra = Math.ceil((total - 4) / 4)
@@ -152,4 +149,165 @@ export function zipSintetico(entradas: EntradaDeZip[], { cantidad = entradas.len
   fin.writeUInt32LE(directorio.length, 12)
   fin.writeUInt32LE(posicion, 16)
   return Buffer.concat([Buffer.alloc(antepuesto), ...locales, directorio, fin])
+}
+
+/**
+ * Un .doc con los dos flujos que se quieran (`WordDocument` y `0Table`), de cualquier tamaño: para probar lo que la
+ * librería lee de sus tablas. Sectores: primero los de la SAT, después el directorio y los dos flujos seguidos.
+ */
+export function docConFlujos(word: Buffer, tabla: Buffer): Buffer {
+  const enSectores = (b: Buffer) => Math.max(8, Math.ceil(b.length / SECTOR)) // nunca en el mini flujo
+  const [nWord, nTabla] = [enSectores(word), enSectores(tabla)]
+  let nSat = 1
+  while (nSat * 128 < nSat + 1 + nWord + nTabla) nSat++
+  if (nSat > 109) throw new Error('demasiado grande para este armador')
+  const b = Buffer.alloc(SECTOR * (1 + nSat + 1 + nWord + nTabla))
+  const en = (sector: number) => SECTOR * (1 + sector)
+  const directorio = nSat
+  const inicioWord = directorio + 1
+  const inicioTabla = inicioWord + nWord
+
+  Buffer.from('D0CF11E0A1B11AE1', 'hex').copy(b, 0)
+  b.writeUInt16LE(9, 30)
+  b.writeUInt16LE(6, 32)
+  b.writeInt32LE(nSat, 44)
+  b.writeInt32LE(directorio, 48)
+  b.writeInt32LE(4096, 56)
+  b.writeInt32LE(FIN, 60)
+  b.writeInt32LE(FIN, 68)
+  for (let i = 0; i < 109; i++) b.writeInt32LE(i < nSat ? i : -1, 76 + i * 4)
+
+  const sat = new Array<number>(nSat * 128).fill(-1)
+  for (let i = 0; i < nSat; i++) sat[i] = -3
+  sat[directorio] = FIN
+  for (const [inicio, n] of [
+    [inicioWord, nWord],
+    [inicioTabla, nTabla],
+  ])
+    for (let i = 0; i < n; i++) sat[inicio + i] = i === n - 1 ? FIN : inicio + i + 1
+  sat.forEach((v, i) => b.writeInt32LE(v, en(0) + i * 4))
+
+  const entrada = (n: number, nombre: string, tipo: number, derecha: number, hijo: number, inicio: number, tamano: number) => {
+    const o = en(directorio) + n * 128
+    b.write(nombre, o, 'utf16le')
+    b.writeInt16LE((nombre.length + 1) * 2, o + 64)
+    b.writeInt8(tipo, o + 66)
+    b.writeInt32LE(-1, o + 68)
+    b.writeInt32LE(derecha, o + 72)
+    b.writeInt32LE(hijo, o + 76)
+    b.writeInt32LE(inicio, o + 116)
+    b.writeInt32LE(tamano, o + 120)
+  }
+  entrada(0, 'Root Entry', 5, -1, 1, FIN, 0)
+  entrada(1, 'WordDocument', 2, 2, -1, inicioWord, nWord * SECTOR)
+  entrada(2, '0Table', 2, -1, -1, inicioTabla, nTabla * SECTOR)
+
+  word.copy(b, en(inicioWord))
+  tabla.copy(b, en(inicioTabla))
+  return b
+}
+
+export interface Trozo {
+  /** Dónde empieza en WordDocument, y cuántos caracteres (de un byte). */
+  desde: number
+  largo: number
+}
+/** Una corrida de una página de formato: desde qué posición, hasta cuál, y los códigos de formato que trae. */
+export interface Corrida {
+  desde: number
+  hasta: number
+  codigos?: number[]
+}
+
+export interface PartesDeWord {
+  texto?: string
+  trozos?: Trozo[]
+  /** Páginas de formato de párrafo y de carácter; `repetir`, cuántas veces figura cada una en el índice. */
+  parrafos?: { corridas: Corrida[]; repetir?: number }
+  caracteres?: { corridas: Corrida[]; repetir?: number }
+  /** Posiciones de los encabezados y pies, relativas a su zona. */
+  encabezados?: number[]
+  largoDelWord?: number
+  /** Lo que el archivo dice que mide el texto principal. */
+  ccpText?: number
+}
+
+/** Un .doc con el texto en la posición 1024 y las tablas de Word que se pidan. */
+export function docDeWord({ texto = 'Unidad 1. Fracciones\r', trozos, parrafos, caracteres, encabezados, largoDelWord = 8192, ccpText }: PartesDeWord = {}): Buffer {
+  const word = Buffer.alloc(largoDelWord)
+  const piezas = trozos ?? [{ desde: 1024, largo: texto.length }]
+  word.writeUInt16LE(0xa5ec, 0)
+  word.writeUInt32LE(ccpText ?? texto.length, 0x4c)
+  word.write(texto, 1024, 'latin1')
+
+  const partes: Buffer[] = []
+  let posicion = 0
+  const agregar = (b: Buffer) => {
+    partes.push(b)
+    posicion += b.length
+    return posicion - b.length
+  }
+
+  const n = piezas.length
+  const clx = Buffer.alloc(5 + 4 + n * 12)
+  clx.writeUInt8(2, 0)
+  clx.writeUInt32LE(4 + n * 12, 1)
+  let cp = 0
+  piezas.forEach((p, i) => {
+    cp += p.largo
+    clx.writeUInt32LE(cp >>> 0, 5 + (i + 1) * 4)
+    clx.writeUInt32LE((0x40000000 | (p.desde * 2)) >>> 0, 5 + (n + 1) * 4 + i * 8 + 2)
+  })
+  word.writeUInt32LE(agregar(clx), 0x01a2)
+
+  /** La página de formato (512 bytes al final de WordDocument) y su índice en la tabla. */
+  let pagina = largoDelWord / 512
+  const paginas: Buffer[] = []
+  const formato = (spec: { corridas: Corrida[]; repetir?: number }, esParrafo: boolean, fib: number) => {
+    const b = Buffer.alloc(512)
+    const c = spec.corridas
+    b.writeUInt8(c.length, 511)
+    c.forEach((x, i) => b.writeUInt32LE(x.desde >>> 0, i * 4))
+    b.writeUInt32LE(c[c.length - 1].hasta >>> 0, c.length * 4)
+    let libre = 510
+    c.forEach((x, i) => {
+      const codigos = x.codigos ?? []
+      const grpprl = Buffer.alloc(codigos.length * 3)
+      codigos.forEach((codigo, k) => {
+        grpprl.writeUInt16LE(codigo, k * 3)
+        grpprl.writeUInt8(1, k * 3 + 2)
+      })
+      // Párrafo: largo en palabras, estilo (2 bytes) y códigos. Carácter: largo en bytes y códigos.
+      const cuerpo = esParrafo ? Buffer.concat([Buffer.from([0, 0]), grpprl]) : grpprl
+      const bloque = esParrafo
+        ? cuerpo.length % 2 === 1
+          ? Buffer.concat([Buffer.from([(cuerpo.length + 1) / 2]), cuerpo])
+          : Buffer.concat([Buffer.from([0, cuerpo.length / 2]), cuerpo])
+        : Buffer.concat([Buffer.from([cuerpo.length]), cuerpo])
+      libre -= bloque.length + (bloque.length % 2)
+      libre -= libre % 2
+      bloque.copy(b, libre)
+      const indice = esParrafo ? (c.length + 1) * 4 + i * 13 : (c.length + 1) * 4 + i
+      b.writeUInt8(libre / 2, indice)
+    })
+    const numero = pagina++
+    paginas.push(b)
+    const veces = spec.repetir ?? 1
+    const plc = Buffer.alloc(4 + veces * 8)
+    for (let i = 0; i < veces; i++) plc.writeUInt32LE(numero, (veces + 1) * 4 + i * 4)
+    word.writeUInt32LE(agregar(plc), fib)
+    word.writeUInt32LE(plc.length, fib + 4)
+  }
+  if (caracteres) formato(caracteres, false, 0x00fa)
+  if (parrafos) formato(parrafos, true, 0x0102)
+
+  if (encabezados) {
+    const plc = Buffer.alloc(encabezados.length * 4)
+    encabezados.forEach((v, i) => plc.writeUInt32LE(v >>> 0, i * 4))
+    word.writeUInt32LE(agregar(plc), 0x00f2)
+    word.writeUInt32LE(plc.length, 0x00f6)
+    word.writeUInt32LE(texto.length, 0x54)
+  }
+
+  return docConFlujos(Buffer.concat([word, ...paginas]), Buffer.concat(partes))
 }

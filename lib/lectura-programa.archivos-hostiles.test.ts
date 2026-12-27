@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
-import { MIME_DOC, MIME_DOCX, revisarOle, revisarZip } from './lectura-programa'
+import { MIME_DOC, MIME_DOCX, revisarZip } from './lectura-programa'
+import { revisarOle } from './revisar-doc'
 import { extraerTextoDePrograma } from './lectura-programa-server'
 import { conArbolExponencial, docSintetico, zipSintetico } from '@/tests/archivos-sinteticos'
 
 /**
- * EQC10.5 · Archivos armados que cuelgan o tumban el proceso. Las librerías van simuladas: acá se prueba que el archivo
- * no les llega. Que word-extractor se cuelga con ellos se comprobó aparte, en un proceso con tope de memoria y de tiempo.
+ * EQC10.5 · Lo que no pasa la revisión no llega a las librerías, que van simuladas.
  */
 const librerias = vi.hoisted(() => ({ word: vi.fn(), mammoth: vi.fn() }))
 vi.mock('word-extractor', () => ({
@@ -14,7 +14,7 @@ vi.mock('word-extractor', () => ({
     extract = librerias.word
   },
 }))
-vi.mock('mammoth', () => ({ convertToHtml: librerias.mammoth }))
+vi.mock('mammoth', () => ({ convertToHtml: librerias.mammoth, images: { imgElement: (f: unknown) => f } }))
 
 beforeEach(() => {
   librerias.word.mockReset().mockResolvedValue({ getBody: () => 'texto' })
@@ -37,14 +37,14 @@ const conMsatGigante = () => {
 
 describe('EQC10.5 · .doc armado', () => {
   it.each([
-    ['ciclo en la cadena de WordDocument', docSintetico({ sat: (s) => (s[9] = 2) })],
-    ['ciclo en la cadena del directorio', docSintetico({ sat: (s) => { s[1] = 12; s[12] = 1 } })],
-    ['ciclo en la cadena de la tabla', docSintetico({ sat: (s) => (s[17] = 10) })],
-    ['ciclo en el mini flujo (SSAT)', docSintetico({ tablaChica: true, ssat: (s) => { s[0] = 1; s[1] = 0 } })],
-    ['ciclo en la cadena de la SSAT', docSintetico({ tablaChica: true, sat: (s) => { s[10] = 12; s[12] = 10 } })],
+    ['cadena de sectores de WordDocument inválida', docSintetico({ sat: (s) => (s[9] = 2) })],
+    ['cadena de sectores del directorio inválida', docSintetico({ sat: (s) => { s[1] = 12; s[12] = 1 } })],
+    ['cadena de sectores de la tabla inválida', docSintetico({ sat: (s) => (s[17] = 10) })],
+    ['cadena del mini flujo inválida', docSintetico({ tablaChica: true, ssat: (s) => { s[0] = 1; s[1] = 0 } })],
+    ['cadena de la tabla corta inválida', docSintetico({ tablaChica: true, sat: (s) => { s[10] = 12; s[12] = 10 } })],
     ['un índice fuera del archivo', docSintetico({ sat: (s) => (s[9] = 5000) })],
-    ['una MSAT de dos mil millones de sectores', conMsatGigante()],
-    ['un árbol de directorio que se visita dos veces', conArbolExponencial(40)],
+    ['más sectores de los que tiene el archivo', conMsatGigante()],
+    ['un directorio que no es un árbol', conArbolExponencial(40)],
   ])('%s: no llega a word-extractor', async (_caso, bytes) => {
     expect(revisarOle(bytes)).toMatchObject({ ok: false })
     await rechazaSinLlamar(bytes, MIME_DOC)
@@ -72,7 +72,7 @@ describe('EQC10.5 · .doc armado', () => {
 describe('EQC10.5 · .docx armado', () => {
   const chica = [{ nombre: 'word/document.xml', datos: Buffer.from('<w/>') }]
 
-  it('declarar cero entradas no saltea la revisión: JSZip las lee igual', async () => {
+  it('la cantidad de entradas tiene que coincidir', async () => {
     const bytes = zipSintetico(chica, { cantidad: 0 })
     expect(Object.keys((await JSZip.loadAsync(bytes)).files)).toEqual(['word/document.xml'])
     expect(revisarZip(bytes)).toMatchObject({ ok: false })
@@ -90,8 +90,8 @@ describe('EQC10.5 · .docx armado', () => {
     const bytes = zipSintetico([{ nombre: 'a', datos: mega, declarado: 10 }, { nombre: 'b', datos: mega, declarado: 10 }])
     expect(revisarZip(bytes)).toEqual({ ok: true })
     const { revisarZipDescomprimiendo } = await import('./lectura-programa-server')
-    expect(revisarZipDescomprimiendo(bytes, 1024 * 1024 + 10)).toMatchObject({ ok: false })
-    expect(revisarZipDescomprimiendo(bytes, 3 * 1024 * 1024)).toEqual({ ok: true })
+    expect(revisarZipDescomprimiendo(bytes, { total: 1024 * 1024 + 10 })).toMatchObject({ ok: false })
+    expect(revisarZipDescomprimiendo(bytes, { total: 3 * 1024 * 1024 })).toEqual({ ok: true })
   })
 
   it('un docx sano llega a mammoth', async () => {
