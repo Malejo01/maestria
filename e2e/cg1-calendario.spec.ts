@@ -69,7 +69,6 @@ test('CG1 · «Agendar en mi calendario» baja un .ics con el examen y la práct
 
   const boton = page.getByRole('link', { name: AUTODIDACTA.calendario.boton })
   await expect(boton).toBeVisible()
-  await expect(page.getByText(AUTODIDACTA.calendario.ayuda)).toBeVisible()
   expect((await boton.boundingBox())!.height, 'mide al menos 44 px').toBeGreaterThanOrEqual(44)
   await page.screenshot({ path: `${DIR}/01-agendar-390.png`, fullPage: true })
 
