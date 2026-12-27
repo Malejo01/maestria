@@ -36,6 +36,7 @@ export function AvisoSesionVencida({ esInvitado, esAlumno = false }: { esInvitad
   }
 
   return (
+    <>
     <Aviso visible={visible} urgente etiqueta={T.etiqueta} accion={
         esInvitado ? (
           <Boton
@@ -55,5 +56,8 @@ export function AvisoSesionVencida({ esInvitado, esAlumno = false }: { esInvitad
       <span className="cuerpo-s block font-bold text-texto">{esInvitado ? T.tituloInvitado : T.titulo}</span>
       <span className="nota block text-texto-suave">{esInvitado ? (delPortal ? T.detalleInvitadoDelPortal : sinGrupo ? T.detalleInvitadoSinGrupo : T.detalleInvitado) : esAlumno ? T.detalleAlumno : T.detalle}</span>
     </Aviso>
+    {/* EQD6.2 · Aire hasta el título de la página. Afuera de la franja: envolverla le quitaría lo pegado. */}
+    {visible && <div aria-hidden="true" data-separa-aviso="" className="h-4" />}
+    </>
   )
 }

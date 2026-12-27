@@ -90,7 +90,7 @@ async function tareas(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
       diagnosticos.set(id, [...(diagnosticos.get(id) ?? []), f])
       continue
     }
-    salida.push({ tipo: 'tareaNueva', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, disponibleDesde, ingresoEl: iso(f.ingreso) })
+    salida.push({ tipo: 'tareaNueva', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, disponibleDesde, venceEl: iso(f.due_at), ingresoEl: iso(f.ingreso) })
     if (f.due_at && Number(f.intentos) === 0) {
       salida.push({ tipo: 'vencePronto', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, venceEl: iso(f.due_at)!, creadaEl: creada, ingresoEl: iso(f.ingreso) })
     }

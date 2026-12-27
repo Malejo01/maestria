@@ -22,6 +22,6 @@ Sin cuenta, sólo podés practicar el temario de tu grupo, con un tope por día.
 En **Mi progreso** ves cuatro pestañas:
 
 - **Lo que hice:** tus cuestionarios, con la nota de cada uno, y tu promedio de práctica.
-- **Errores que se repiten:** los errores que MaestrIA detectó en tus respuestas y todavía no superaste.
+- **Errores para practicar:** los errores que MaestrIA detectó en tus respuestas y todavía no superaste.
 - **Por tema:** cómo te va en cada tema (Bien, Regular, A reforzar o Sin datos), sin nota ni porcentaje, con «Practicar esto».
 - **Mis consejos:** las ideas clave que MaestrIA guarda cuando te equivocás y pedís que te lo expliquen.

@@ -2213,6 +2213,8 @@ export const AVISOS_ALUMNO = {
   vacioDetalle: 'Cuando tu docente te mande una tarea o se acerque una fecha, te avisamos acá.',
   vacioAccion: { texto: 'Ver mis tareas', href: '/aulas' },
   tareaNueva: 'Tarea nueva',
+  /** EQD6.2 · Llegó mientras no miraba y ya no se puede hacer. */
+  tareaNuevaCerrada: 'Tarea nueva, ya cerrada',
   vencePronto: (horas: number) => (horas < 1 ? 'Vence en menos de 1 h' : `Vence en ${horas} h`),
   detalleTarea: (grupo: string, tarea: string) => `${grupo} · ${tarea}`,
   /** EQD2.1 · Sin la nota. */
@@ -2281,11 +2283,12 @@ export const DIAGNOSTICO_DEL_CURSO = {
   sinNombres: 'Sin nombres: esto es para planificar el curso.',
 } as const
 
-/** LS15 · La sección «Errores que se repiten» (la pestaña de Mi progreso y su vista previa): el mismo nombre en todos lados. */
+/** LS15 · La sección «Errores para practicar» (la pestaña de Mi progreso y su vista previa): el mismo nombre en todos lados.
+ *  EQD6.2: un error que pasó una sola vez también entra, así que no se dice que «se repite». */
 export const ERRORES_QUE_SE_REPITEN = {
-  temas: (n: number) => `${n} ${n === 1 ? 'tema' : 'temas'} con errores que se repiten`,
-  dialogo: (materia: string) => `Errores que se repiten — ${materia}`,
-  sacar: 'Sacar de errores que se repiten',
+  temas: (n: number) => `${n} ${n === 1 ? 'tema' : 'temas'} con errores para practicar`,
+  dialogo: (materia: string) => `Errores para practicar — ${materia}`,
+  sacar: 'Sacar de errores para practicar',
   practicar: 'Practicar los temas con errores',
   practicarDetalle: 'Elegí sobre qué querés que sean las preguntas.',
   verTodos: 'Ver todos',
@@ -2960,6 +2963,7 @@ export const MIS_TAREAS_ALUMNO = {
   practicarLosMismos: 'Practicar los mismos temas',
   /** AD1: el diagnóstico se ve distinto: sin nota y sin asustar. */
   diagnostico: {
+    noLoRendiste: 'No lo rendiste',
     etiqueta: 'Diagnóstico',
     aviso: 'No es una nota: sirve para que tu profe sepa por dónde empezar.',
     empezar: 'Empezar el diagnóstico',
@@ -2977,6 +2981,9 @@ export const MIS_TAREAS_ALUMNO = {
   mejorNota: (nota: string) => `Tu mejor nota: ${nota}`,
   /** LS47 · Una tarea vencida ya no admite intentos: no dice «te queda…», dice cuándo se cerró y, si la hizo, cuántas veces. */
   seCerro: (fecha: string) => `Se cerró el ${fecha}`,
+  /** EQD6.2 */
+  cerradas: 'Cerradas',
+  noLaEntregaste: 'No la entregaste',
   hechaAntesDeCerrar: (veces: number) => `la hiciste ${veces} ${veces === 1 ? 'vez' : 'veces'}`,
   /** AU6c · Abre el último intento en «Mi progreso». */
   verComoMeFue: 'Ver cómo me fue',
@@ -3079,7 +3086,7 @@ export const MI_PROGRESO = {
   pestanas: {
     historial: 'Lo que hice',
     /** LS15 · No se llama como el estado «A reforzar» de «Por tema» (otra regla). Esta pestaña lista los errores que detectó la IA y siguen sin superarse. */
-    reforzar: (n: number) => (n > 0 ? `Errores que se repiten (${n})` : 'Errores que se repiten'),
+    reforzar: (n: number) => (n > 0 ? `Errores para practicar (${n})` : 'Errores para practicar'),
     tips: 'Mis consejos',
     temas: 'Por tema',
     /** BX5 · El temario de cada materia de «Me preparo solo». */
@@ -3124,9 +3131,9 @@ export const MI_PROGRESO = {
   queCargamos: 'tu historial',
   sinPendientes: {
     titulo: 'Sin temas pendientes',
-    detalle: 'A medida que practiques, los errores que se te repitan van a aparecer acá para que los puedas reforzar.',
+    detalle: 'A medida que practiques, tus errores van a aparecer acá para que los puedas practicar.',
   },
-  resumen: { etiqueta: 'Resumen', notaDeTareas: 'Nota de tareas', aReforzar: 'Errores que se repiten' },
+  resumen: { etiqueta: 'Resumen', notaDeTareas: 'Nota de tareas', aReforzar: 'Errores para practicar' },
   filtros: { titulo: 'Filtrar', materia: 'Materia', todasLasMaterias: 'Todas las materias' },
   /** BE6 · En «Por tema»: el filtro de materia que quedó elegido en «Lo que hice». */
   filtroActivo: (materia: string) => `Materia: ${materia}`,
@@ -9543,8 +9550,8 @@ export const NOTA_PARCIAL = {
 
 /** EQC1.2 · La explicación de un error y la revancha: en los resultados, en el cuestionario y en la ventana. */
 export const VENTANA_DE_EXPLICACION = {
-  titulo: 'Tutoría Pedagógica IA',
-  detalle: 'Análisis paso a paso del ejercicio según tu nivel',
+  titulo: 'Explicación paso a paso',
+  detalle: 'El ejercicio explicado según tu nivel',
   tituloRevancha: 'Modo revancha inmediata',
   detalleRevancha: 'Demostrá que superaste esta duda con una pregunta nueva',
   revanchaSuperada: 'Revancha superada',

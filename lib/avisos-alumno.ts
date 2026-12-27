@@ -29,7 +29,7 @@ export const HORAS_VENCE_PRONTO = 24
 const MS_HORA = 3_600_000
 
 export type FilaDeAvisoAlumno =
-  | { tipo: 'tareaNueva'; asignacionId: number; grupo: string; tarea: string; disponibleDesde: string; ingresoEl?: string | null }
+  | { tipo: 'tareaNueva'; asignacionId: number; grupo: string; tarea: string; disponibleDesde: string; venceEl?: string | null; ingresoEl?: string | null }
   | { tipo: 'vencePronto'; asignacionId: number; grupo: string; tarea: string; venceEl: string; creadaEl: string; ingresoEl?: string | null }
   | { tipo: 'tareaCorregida'; intentoId: number; grupo: string; tarea: string; corregidaEl: string; ingresoEl?: string | null }
   | { tipo: 'diagnosticoNuevo'; diagnosticoId: number; primeraAsignacionId: number; grupo: string; cuestionarios: number; creadoEl: string; ingresoEl?: string | null }
@@ -137,7 +137,7 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
     case 'tareaNueva':
       return crearAviso(
         'tareaNueva',
-        { clave: `tareaNueva|${f.asignacionId}`, titulo: T.tareaNueva, detalle: detalleDeTarea(f.grupo, f.tarea), href: hrefDeTarea(f.asignacionId), fecha: f.disponibleDesde },
+        { clave: `tareaNueva|${f.asignacionId}`, titulo: f.venceEl && new Date(f.venceEl) <= ahora ? T.tareaNuevaCerrada : T.tareaNueva, detalle: detalleDeTarea(f.grupo, f.tarea), href: hrefDeTarea(f.asignacionId), fecha: f.disponibleDesde },
         lectura,
       )
     case 'vencePronto': {

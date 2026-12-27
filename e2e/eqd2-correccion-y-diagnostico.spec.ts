@@ -269,7 +269,7 @@ for (const ancho of [390, 1280]) {
       await revisar('Mi progreso, el intento')
       await ir(page, '/history')
       await revisar('Mi progreso')
-      for (const pestana of [/^Por tema/, /^Errores que se repiten/, /^Mis consejos/]) {
+      for (const pestana of [/^Por tema/, /^Errores para practicar/, /^Mis consejos/]) {
         const boton = contenido(page).getByRole('tab', { name: pestana })
         if (!(await boton.count())) continue
         await boton.click()
@@ -462,7 +462,7 @@ for (const ancho of [390, 1280]) {
       await ir(a.page, '/history')
       await expect(contenido(a.page).getByRole('listitem').filter({ hasText: t.titulo }).first(), `${quien} ${momento}: el diagnóstico figura, sin nota`).toContainText('No lleva nota', { timeout: 60_000 })
       await expect.soft(contenido(a.page).locator('[data-intento]'), `${quien} ${momento}: no se puede abrir`).toHaveCount(0)
-      for (const pestana of [null, /^Por tema/, /^Errores que se repiten/]) {
+      for (const pestana of [null, /^Por tema/, /^Errores para practicar/]) {
         if (pestana) await contenido(a.page).getByRole('tab', { name: pestana }).click()
         await expect(contenido(a.page).getByText('Buscando tus temas')).toHaveCount(0, { timeout: 60_000 })
         const texto = plano(await contenido(a.page).getByRole('tabpanel').innerText()).replaceAll(suf, '')

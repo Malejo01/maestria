@@ -1,11 +1,13 @@
 'use client'
 
-import { esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
+import { destinoParaVolverAEntrar, esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
+import { useSession } from 'next-auth/react'
+import { useViewerId } from '@/hooks/use-viewer-id'
 import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cuestionario'
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { cargarBorrador, almacenDelNavegador, type Borrador } from '@/lib/borrador-cuestionario'
+import { cargarBorrador, almacenDelNavegador, idDeBorrador, type Borrador } from '@/lib/borrador-cuestionario'
 import { PantallaDeAntes } from '@/components/pantalla-de-antes'
 import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CUESTIONARIO_EMPEZADO, OTRA_PESTANA, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS, VENTANA_DE_EXPLICACION as VE, BOTONES_DEL_CUESTIONARIO as BC, SESION_VENCIDA } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
@@ -1057,7 +1059,15 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
   useAtras(handleExit, !(alFinal && answerState.submitted))
 
   // EQC1.4: el diálogo de salida dice lo que de verdad pasa con lo respondido.
-  const quedaGuardado = useQuedaGuardado(confirmandoSalida)
+  const conCuenta = useSession().status === 'authenticated'
+  const viewerIdDeAhora = useViewerId()
+  // EQD6.2 · Con la sesión vencida, reintentar no puede andar: hay que volver a entrar, y solo si lo respondido queda acá.
+  const sesionVencida = answerState.submitted && answerState.isCorrect === null && shortAnswerFeedback === SESION_VENCIDA.respuestaAnotada
+  const quedaGuardado = useQuedaGuardado(confirmandoSalida || sesionVencida)
+  const duenioDeEsto = config?.duenio ?? viewerIdDeAhora
+  const esDeInvitado = !conCuenta && (!duenioDeEsto || duenioDeEsto.startsWith('guest_'))
+  // La práctica a medias solo se ofrece en /practicar: ahí se vuelve.
+  const volverAEntrar = () => window.location.assign(destinoParaVolverAEntrar(idDeBorrador(config) === 'practica' ? '/practicar' : window.location.pathname + window.location.search))
   // Con la corrección en camino, la respuesta todavía no está en `answers`, y en una tarea el servidor ya la está fijando.
   const detalleDeLaSalida = isGradingShortAnswer
     ? [ATAJOS.salir.corrigiendo, ...(enServidor && !alFinal ? [ATAJOS.salir.valeLaPrimera] : [])].join(' ')
@@ -1340,6 +1350,13 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                     <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
 
+                  {sesionVencida && quedaGuardado && esDeInvitado ? (
+                    <p className="nota text-texto">{config?.autodidacta ? SESION_VENCIDA.detalleInvitadoDelPortal : SESION_VENCIDA.detalleInvitado}</p>
+                  ) : sesionVencida && quedaGuardado ? (
+                    <Button ref={botonDeReintento} type="button" onClick={volverAEntrar} className="min-h-11 h-auto whitespace-normal rounded-lg font-bold">
+                      {SESION_VENCIDA.accion}
+                    </Button>
+                  ) : (
                   <Button
                     ref={botonDeReintento}
                     type="button"
@@ -1353,6 +1370,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                       : <RotateCcw className="w-4 h-4" />}
                     {ME.reintentarCorreccion}
                   </Button>
+                  )}
                 </div>
               </div>
             </Card>
