@@ -3448,10 +3448,10 @@ export const GUARDADO_DEL_RESULTADO = {
   noSeGuardoElAvance: 'No pudimos guardar tu avance en la materia.',
   /** LS479 · La sesión venció al mandar el resultado: queda guardado en el dispositivo y sale al volver a entrar. */
   sesionVencida: 'Tu sesión venció. Tu resultado quedó guardado en este dispositivo y se manda solo cuando vuelvas a entrar.',
-  /** LS479b · Un invitado no tiene cuenta a la que volver: no se le promete que se mande solo. */
   /** LS479c · El resultado es de otra cuenta (mismo texto que la API, pero de la pantalla: no depende de lo que mande el servidor). */
   deOtraCuenta: 'Este resultado es de otra cuenta. No lo guardamos con la tuya: queda para cuando esa persona vuelva a entrar.',
-  sesionVencidaInvitado: 'Tu sesión venció y no se pudo guardar tu resultado. Avisale a tu docente.',
+  /** LS479b · Un invitado puede no tener cómo volver: no se le promete que se mande solo. */
+  sesionVencidaInvitado: 'Tu sesión venció y tu resultado todavía no se mandó. Avisale a tu docente.',
 } as const
 
 /** O12: el embudo del docente (solo admin). */
@@ -8639,10 +8639,11 @@ export const PANTALLA_DE_RESULTADOS = {
       detalle: 'Quedó guardado en este equipo. En cuanto se pueda lo mandamos.',
       detalleSinSesion: 'Quedó guardado en este equipo. Volvé a entrar y lo mandamos.',
     },
-    /** La sesión de un invitado no se recupera: no se le promete que se mande. */
+    /** EQD4.3 · Un invitado vuelve a ser la misma persona con su link personal: solo entonces se manda. */
     invitado: {
       titulo: (tarea: boolean) => (tarea ? 'Tu tarea no se mandó' : 'Tu resultado no se mandó'),
-      detalle: 'Tu sesión venció. Avisale a tu docente.',
+      detalle: (tarea: boolean) =>
+        `Tu sesión venció. Quedó ${tarea ? 'guardada' : 'guardado'} en este equipo: si tenés tu link personal, entrá con él y ${tarea ? 'la' : 'lo'} mandamos. Si no, avisale a tu docente.`,
     },
     /** No se pudo escribir en el equipo: solo vive mientras la pantalla siga abierta. */
     soloAbierta: 'No cierres esta pantalla: se manda en cuanto se pueda.',

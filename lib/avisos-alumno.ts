@@ -15,6 +15,7 @@
  *   sugerenciaDelCurso DB2: la docente de su curso le sugirió temas (vigente 7 días, solo cuentas)
  *   examenCerca       BY4: la cuenta regresiva de una materia personal (7, 3 y 1 días antes, el día y el día después)
  */
+import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
 import { diaEnArgentina, ordenarAvisos } from '@/lib/avisos/armar'
 import { crearAviso, type Aviso, type Lectura } from '@/lib/avisos/tipos'
 import { sugerenciaVigente, temasSugeridosEnLaMateria } from '@/lib/cursos-institucion'
@@ -105,7 +106,8 @@ export function lecturaDesde(lectura: Lectura, desde: string | null | undefined)
 }
 
 /** LS45 · «Lengua · Lengua»: si la tarea ya empieza con el nombre del grupo (o es el mismo), no se repite. */
-export function detalleDeTarea(grupo: string, tarea: string): string {
+export function detalleDeTarea(grupo: string, titulo: string): string {
+  const tarea = sinMarcaDeVersion(titulo) // EQD4.1
   const g = grupo.trim().toLowerCase()
   const t = tarea.trim().toLowerCase()
   if (!g || t === g) return grupo.trim() || tarea.trim()

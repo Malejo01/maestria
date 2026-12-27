@@ -29,6 +29,7 @@ import { EntregasSinGuardar } from '@/components/alumno/entregas-sin-guardar'
 import { EntregaEnElEquipo } from '@/components/alumno/entrega-en-el-equipo'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
 import { ListaDeTareas } from '@/components/alumno/tareas-cerradas'
+import { seCerroHacePoco } from '@/lib/tareas-recientes'
 import { aulasLlevaAMisMaterias, COOKIE_SALIDA_VISTA } from '@/lib/contexto-alumno'
 import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
@@ -38,7 +39,7 @@ import { leerRecargaPorOtraPersona, recargarPorOtraPersona } from '@/lib/lista-d
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
-import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
+import type { StudentAssignment, StudentClassroom, Subject } from '@/lib/types'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 /** The aula's temario as a Subject, so SubjectContent can drive free practice. */
@@ -470,9 +471,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const tareas = classrooms
     .flatMap((classroom) => classroom.assignments.map((assignment) => ({ assignment, classroom })))
     .sort((a, b) => {
-      const orden = (estado: AssignmentState) => (estado === 'disponible' ? 0 : estado === 'programada' ? 1 : 2)
+      const orden = (t: StudentAssignment) => (t.state === 'disponible' ? 0 : t.state === 'programada' ? 1 : seCerroHacePoco(t) ? 2 : 3)
       return (
-        orden(a.assignment.state) - orden(b.assignment.state) ||
+        orden(a.assignment) - orden(b.assignment) ||
         String(a.assignment.dueAt ?? '9').localeCompare(String(b.assignment.dueAt ?? '9'))
       )
     })
@@ -523,7 +524,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
 
   // Las que ya no se pueden hacer van al final de la lista; si son muchas, plegadas.
-  const yaCerradas = tareas.filter(({ assignment }) => assignment.state !== 'disponible' && assignment.state !== 'programada')
+  // EQD4.3: lo recién hecho o vencido queda a la vista (va antes en la lista, ver `tareas`).
+  const yaCerradas = tareas.filter(({ assignment }) => assignment.state !== 'disponible' && assignment.state !== 'programada' && !seCerroHacePoco(assignment))
   const cerradas = yaCerradas.length > CERRADAS_A_LA_VISTA ? yaCerradas : []
   // LS481 · Una tarea que llega mientras la pantalla está abierta se anuncia una vez (polite); releer con lo mismo no dice nada.
   // LS481b · Se cuentan las tareas por id dentro de cada grupo: una que llega a un grupo que ya estaba es nueva; las de un grupo
@@ -654,7 +656,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               }
             />
           ) : (
-            <ListaDeTareas cerradas={cerradas.length} intentos={cerradas.flatMap(({ assignment }) => assignment.ultimoIntentoId ?? [])}>
+            <ListaDeTareas cerradas={cerradas.length} intentos={cerradas.map(({ assignment }) => assignment.intentosIds ?? (assignment.ultimoIntentoId ? [assignment.ultimoIntentoId] : [])).filter((ids) => ids.length > 0)}>
               {tareas.map(({ assignment, classroom }, i) => (
                 <TarjetaDeTarea
                   key={assignment.id}
