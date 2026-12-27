@@ -3,6 +3,7 @@
 import { anioEnAR, fechaConCeroYAnioAR, fechaCortaConCeroAR, fechaYHoraNumAR } from '@/lib/fecha-ar'
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { BotonQueEspera } from '@/components/sistema/boton-que-espera'
 import { Cargando } from '@/components/sistema/cargando'
 import { almacenDelNavegador, cargarBorrador, evaluarBorrador, resumenDeBorrador } from '@/lib/borrador-cuestionario'
@@ -72,6 +73,22 @@ function useRespondidasDelBorrador(asignacionId: number | undefined, preguntas: 
   return useSyncExternalStore(suscribir, leer, () => null)
 }
 
+/** EQD3.1 · Desde cuándo se avisa que abrir la tarea está tardando. */
+const ESPERA_LENTA_MS = 6_000
+
+function useTarda(abriendo: boolean): boolean {
+  const [tarda, setTarda] = useState(false)
+  useEffect(() => {
+    if (!abriendo) return
+    const id = window.setTimeout(() => setTarda(true), ESPERA_LENTA_MS)
+    return () => {
+      window.clearTimeout(id)
+      setTarda(false)
+    }
+  }, [abriendo])
+  return tarda
+}
+
 /**
  * Una tarea en Mis tareas del alumno. L5: la segunda línea empieza por cuántas
  * preguntas tiene y cuánto lleva ("15 preguntas · unos 20 min"), para poder
@@ -111,6 +128,7 @@ export function TarjetaDeTarea({
   /** AK2: lo que va debajo de la tarjeta (con los intentos usados, «Practicar los mismos temas»). */
   extra?: ReactNode
 }) {
+  const tarda = useTarda(abriendo)
   const disponible = assignment.state === 'disponible'
   // LS47: vencida no admite intentos: sin «Te queda… intento» y sin un botón apagado que no lleva a nada.
   const vencida = assignment.state === 'vencida' && assignment.dueAt !== null
@@ -179,6 +197,12 @@ export function TarjetaDeTarea({
         )}
       </div>
       {/* EQC1.5 · Sin botones apagados: si no se puede empezar, la segunda línea dice por qué. */}
+      {disponible && <Anuncio texto={tarda ? T.abriendoLento : null} />}
+      {tarda && (
+        <p aria-hidden="true" data-abriendo-lento="" className="nota text-texto sm:basis-full">
+          {T.abriendoLento}
+        </p>
+      )}
       {disponible && (
         /* EQC2.2: el botón llega dibujado antes de que la página responda; un toque ahí se cumple después. */
         <BotonQueEspera

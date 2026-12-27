@@ -2887,6 +2887,8 @@ export const MIS_TAREAS_ALUMNO = {
   /** EQC2.2 · Se tocó antes de que la página respondiera (celular lento). */
   toqueRecibido: 'Ya lo tenemos. Se abre apenas termine de cargar la página.',
   titulo: 'Mis tareas',
+  /** EQD3.1 · La tarea lleva más de 6 segundos abriéndose. */
+  abriendoLento: 'Abriendo tu tarea… con poca señal puede tardar.',
   /** EQD3.1 · No se pudo cargar la lista y hay tareas terminadas sin mandar. */
   entregaGuardada: (n: number) =>
     n === 1 ? 'Tu entrega está guardada en este equipo. La mandamos cuando vuelva internet.' : `Tus ${n} entregas están guardadas en este equipo. Las mandamos cuando vuelva internet.`,
