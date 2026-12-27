@@ -125,6 +125,9 @@ interface FilaDeCorreccion {
   ingreso: string | Date | null
   ensayo_el: string | Date | null
   corta_el: string | null
+  /** EQD7.1: la nota del intento y cuántas respuestas faltan corregir. */
+  score?: string | number | null
+  sin_calificar?: string | number | null
 }
 
 /**
@@ -142,7 +145,8 @@ async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlu
   try {
     filas = (await sql`
       SELECT att.id AS intento_id, q.title AS tarea, c.name AS grupo, m.joined_at AS ingreso,
-        ce.confirmada_el AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el
+        ce.confirmada_el AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el,
+        att.score, to_jsonb(att) ->> 'ungraded_answers' AS sin_calificar
       FROM quiz_attempts att
       JOIN quiz_answers ans ON ans.quiz_attempt_id = att.id
       JOIN classrooms c ON c.id = att.classroom_id
@@ -160,7 +164,8 @@ async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlu
     if (!faltaAlgo(error)) throw error
     filas = (await sql`
       SELECT att.id AS intento_id, q.title AS tarea, c.name AS grupo, m.joined_at AS ingreso,
-        NULL AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el
+        NULL AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el,
+        att.score, to_jsonb(att) ->> 'ungraded_answers' AS sin_calificar
       FROM quiz_attempts att
       JOIN quiz_answers ans ON ans.quiz_attempt_id = att.id
       JOIN classrooms c ON c.id = att.classroom_id
@@ -183,7 +188,7 @@ async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlu
       const id = Number(f.intento_id)
       const corregidaEl = new Date(ms).toISOString()
       const ya = porIntento.get(id)
-      if (!ya || corregidaEl > ya.corregidaEl) porIntento.set(id, { tipo: 'tareaCorregida', intentoId: id, grupo: f.grupo, tarea: f.tarea, corregidaEl, ingresoEl: iso(f.ingreso) })
+      if (!ya || corregidaEl > ya.corregidaEl) porIntento.set(id, { tipo: 'tareaCorregida', intentoId: id, grupo: f.grupo, tarea: f.tarea, corregidaEl, ingresoEl: iso(f.ingreso), ...(f.score != null && Number(f.sin_calificar ?? Number.NaN) === 0 ? { nota: Number(f.score) } : {}) })
     }
   }
   return [...porIntento.values()]

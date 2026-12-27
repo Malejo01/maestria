@@ -2219,6 +2219,7 @@ export const AVISOS_ALUMNO = {
   detalleTarea: (grupo: string, tarea: string) => `${grupo} · ${tarea}`,
   /** EQD2.1 · Sin la nota. */
   tareaCorregida: 'Tenés una corrección de tu docente',
+  notaDelIntento: (nota: string) => `Ese intento quedó en ${nota}`,
   diagnosticoNuevo: 'Diagnóstico nuevo',
   diagnosticoNuevoCerrado: 'Diagnóstico nuevo, ya cerrado',
   detalleDiagnostico: (grupo: string, n: number) => `${grupo} · ${n === 1 ? '1 cuestionario' : `${n} cuestionarios`}`,
@@ -4505,10 +4506,10 @@ export const TIPOS_MOODLE_TEXTOS = {
     huecoCon: (n: number, palabra: string | null) => (palabra ? `Hueco ${n}: ${palabra}. Tocalo para sacarla.` : `Hueco ${n}: vacío`),
     banco: 'Palabras para poner',
     tocaPalabra: 'Tocá una palabra.',
-    tocaHueco: (palabra: string) => `Ahora tocá el hueco donde va "${palabra}". Escape para soltarla.`,
+    tocaHueco: (palabra: string) => `Ahora tocá el hueco donde va "${palabra}". Para soltarla, tocala de nuevo.`,
     /** LS355 · anuncios para el lector de pantalla: tomar, poner, sacar y soltar una palabra. */
     anuncio: {
-      tomaste: (palabra: string) => `Tomaste «${palabra}». Elegí un hueco, o Escape para soltarla.`,
+      tomaste: (palabra: string) => `Tomaste «${palabra}». Elegí un hueco, o elegila de nuevo para soltarla.`,
       puesta: (palabra: string, hueco: number) => `Pusiste «${palabra}» en el hueco ${hueco}.`,
       sacada: (palabra: string, hueco: number) => `Sacaste «${palabra}» del hueco ${hueco}.`,
       soltaste: (palabra: string) => `Soltaste «${palabra}».`,
@@ -5748,6 +5749,8 @@ export const ENSAYO = {
   enCorreccionDetalle: 'Esta respuesta la corrige tu docente. Cuando la corrija, vas a ver la nota y su devolución. Mientras tanto no cuenta para tu nota.',
   enCorreccionCorto: 'En corrección: la corrige tu docente.',
   enCorreccionResultados: (n: number) => (n === 1 ? '1 respuesta larga en corrección: la nota es sin ella hasta que tu docente la corrija.' : `${n} respuestas largas en corrección: la nota es sin ellas hasta que tu docente las corrija.`),
+  /** EQD7.1: cómo cuenta una nota parcial en la del intento (`aprueba`, `valeComoAcierto`). */
+  cuentaEnLaNota: (bien: boolean) => `En la nota de la tarea cuenta como ${bien ? 'bien' : 'mal'}.`,
   corregida: (nota: string) => `Corregida: ${nota}`,
   devolucionDelDocente: 'La devolución de tu docente',
   rubrica: {
