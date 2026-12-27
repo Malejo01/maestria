@@ -199,6 +199,11 @@ test('a · tarea en dos y tres cursos: un enlace por curso, con las cuentas de l
     console.log(`[eqd7b a] ${a}: desborde ${await desborde(page)} · ${JSON.stringify(cajas)}`)
     expect.soft(await desborde(page), `${a}`).toBeLessThanOrEqual(0)
     expect.soft(cajas.filter((c) => c.d > a || c.i < 0 || c.h < 44 || c.s > 1), `${a}: enlaces dentro de la pantalla y de 44 px`).toEqual([])
+    // Las cuentas van bajo el enlace: tampoco se salen ni quedan arriba del nombre.
+    const cuentas = await contenido(page).locator('[data-por-curso] li').evaluateAll((l) => l.flatMap((li) => { const p = li.querySelector('p'); if (!p) return []; const r = p.getBoundingClientRect(); const e = li.querySelector('a')!.getBoundingClientRect(); return [{ i: Math.round(r.left), d: Math.round(r.right), s: p.scrollWidth - p.clientWidth, bajo: Math.round(r.top - e.bottom) }] }))
+    console.log(`[eqd7b a] ${a} cuentas: ${JSON.stringify(cuentas)}`)
+    expect.soft(cuentas.length, `${a}`).toBeGreaterThan(0)
+    expect.soft(cuentas.filter((c) => c.d > a || c.i < 0 || c.s > 1 || c.bajo < -2), `${a}: cuentas dentro de la pantalla y bajo el nombre`).toEqual([])
     await tarjeta(tres.titulo).scrollIntoViewIfNeeded()
     if (a === 390) await captura(page, 'e7b-tarea-en-tres-390')
     await axe(page, `Mis tareas ${a}`)
