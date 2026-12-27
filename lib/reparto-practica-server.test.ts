@@ -7,16 +7,17 @@ const m = vi.hoisted(() => ({
   tieneLa052: vi.fn(),
   tieneLa057: vi.fn(),
   crearTareaParaAlumnos: vi.fn(),
+  transaccion: vi.fn(async (consultas: Promise<unknown>[]) => Promise.all(consultas)),
   grupoPropio: vi.fn(),
   leerSeguimientoDelGrupo: vi.fn(),
 }))
 
 vi.mock('@/lib/db', () => ({
-  sql: vi.fn(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+  sql: Object.assign(vi.fn(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
     const texto = partes.join('?').replace(/\s+/g, ' ').trim()
     m.consultas.push({ texto, valores })
     return m.responder(texto)
-  }),
+  }), { transaction: m.transaccion }),
 }))
 vi.mock('@/lib/respuestas-reveladas-server', () => ({ tieneLa057: m.tieneLa057 }))
 vi.mock('@/lib/destinatarios-server', () => ({ tieneLa052: m.tieneLa052, crearTareaParaAlumnos: m.crearTareaParaAlumnos }))
@@ -515,6 +516,9 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
     expect(borrado.texto).toContain('NOT EXISTS (SELECT 1 FROM respuestas_reveladas r WHERE r.assignment_id = d.assignment_id AND r.user_id = d.user_id)')
     expect(con('UPDATE classroom_assignments SET due_at = NOW()')).toHaveLength(1)
     expect(con('DELETE FROM classroom_assignments WHERE')).toHaveLength(0)
+    // El borrado y el cierre pasan juntos o no pasan.
+    expect(m.transaccion).toHaveBeenCalledTimes(1)
+    expect(m.transaccion.mock.calls[0][0]).toHaveLength(2)
   })
 
   it('EQD6.2 · sin la 057 no se nombra su tabla', async () => {

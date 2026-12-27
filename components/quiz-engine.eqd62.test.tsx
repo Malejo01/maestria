@@ -72,7 +72,7 @@ describe('EQD6.2 · sesión vencida dentro del cuestionario', () => {
     quien.estado = 'unauthenticated'
     quien.id = 'guest_ana'
     await verificar({ ...tarea, duenio: 'guest_ana' }, opciones)
-    expect(screen.getByText(SESION_VENCIDA.detalleInvitado)).toBeTruthy()
+    expect(screen.getByText(SESION_VENCIDA.detalleInvitadoEnLaPregunta)).toBeTruthy()
     expect(volver()).toBeNull()
     expect(reintentar()).toBeNull()
   })
@@ -97,7 +97,6 @@ function recargar(config: QuizConfig, preguntas: Question[]) {
   act(() => useAppStore.getState().startQuiz(config, preguntas))
   render(<QuizEngine />)
 }
-const seguir = () => act(() => screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }).click())
 const escrito = () => (screen.getByRole('textbox') as HTMLTextAreaElement).value
 const actual = () => useAppStore.getState().currentQuiz.questions[useAppStore.getState().currentQuiz.currentIndex].id
 
@@ -111,7 +110,6 @@ describe('EQD6.2 (revisión) · lo que no se corrigió no cuenta como respondido
     const guardado = cargarBorrador(almacenDelNavegador(), 'alumna-1', 'tarea-12')!
     expect(guardado.answers).toEqual([])
     recargar(config, dos(corta))
-    seguir()
     expect(actual()).toBe('q1')
     expect(escrito()).toBe('para sumar pedazos del mismo tamaño')
     expect(useAppStore.getState().currentQuiz.answers).toEqual([])
@@ -128,7 +126,7 @@ describe('EQD6.2 (revisión) · lo que no se corrigió no cuenta como respondido
     await act(async () => screen.getByRole('button', { name: 'Verificar' }).click())
     expect(cargarBorrador(almacenDelNavegador(), 'alumna-1', 'tarea-12')!.answers.map((a) => a.questionId)).toEqual(['q1'])
     recargar(tarea, preguntas)
-    seguir()
+    act(() => screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }).click())
     expect(actual()).toBe('q2')
     expect(escrito()).toBe('otra cosa')
   })
@@ -137,7 +135,6 @@ describe('EQD6.2 (revisión) · lo que no se corrigió no cuenta como respondido
     await verificar(tarea, corta)
     await act(async () => screen.getByRole('button', { name: /Siguiente/ }).click())
     recargar(tarea, dos(corta))
-    seguir()
     expect(actual()).toBe('q1')
   })
 
@@ -148,7 +145,6 @@ describe('EQD6.2 (revisión) · lo que no se corrigió no cuenta como respondido
     await verificar(config, corta)
     expect(cargarBorrador(almacenDelNavegador(), 'guest_ana', 'tarea-12')!.answers).toEqual([])
     recargar(config, dos(corta))
-    seguir()
     expect(actual()).toBe('q1')
     expect(escrito()).toBe('para sumar pedazos del mismo tamaño')
   })
@@ -168,5 +164,58 @@ describe('EQD6.2 (revisión) · lo que no se corrigió no cuenta como respondido
     await verificar(practica, corta)
     expect(volver()).toBeTruthy()
     expect(reintentar()).toBeNull()
+  })
+})
+
+const corregida = { ...corta, explanation: 'Los pedazos tienen que medir lo mismo.' } as Question
+
+describe('EQD6.2 (revisión 2)', () => {
+  it('el invitado con una opción marcada: la va a responder de nuevo, sin decir que queda anotada', async () => {
+    quien.estado = 'unauthenticated'
+    quien.id = 'guest_ana'
+    await verificar({ ...tarea, duenio: 'guest_ana' }, opciones)
+    expect(screen.getByText(SESION_VENCIDA.vasAResponderDeNuevo, { exact: false })).toBeTruthy()
+    expect(screen.queryByText(/anotada|Lo que respondiste/)).toBeNull()
+  })
+
+  it('con ninguna respondida se retoma directo, sin preguntar', async () => {
+    await verificar(tarea, corta)
+    recargar(tarea, [corta, { ...corta, id: 'q2' }])
+    expect(screen.queryByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir })).toBeNull()
+    expect(actual()).toBe('q1')
+    expect(escrito()).toBe('para sumar pedazos del mismo tamaño')
+  })
+
+  it('«Siguiente» queda secundaria y avisa antes que la respuesta quedaría sin calificar', async () => {
+    await verificar(tarea, corta)
+    const siguiente = screen.getByRole('button', { name: ME.siguiente })
+    expect(siguiente.className).toContain('border')
+    expect(siguiente.className).not.toContain('bg-primary')
+    expect(siguiente.className).not.toContain('bg-[var(--algebra)]')
+    expect(volver()!.className).toContain('bg-primary')
+    expect(screen.getByText(SESION_VENCIDA.siSeguisSinCalificar)).toBeTruthy()
+  })
+
+  it('con una opción marcada no se avisa: al entregar se corrige', async () => {
+    await verificar(tarea, opciones)
+    expect(screen.queryByText(SESION_VENCIDA.siSeguisSinCalificar)).toBeNull()
+  })
+
+  it('en práctica no se muestra la explicación de la que se vuelve a preguntar', async () => {
+    await verificar(practica, corregida)
+    expect(screen.queryByText(/medir lo mismo/)).toBeNull()
+  })
+
+  it('una tarea sin dónde guardar no habla de «practicar»', async () => {
+    quien.estado = 'unauthenticated'
+    quien.id = 'guest_ana'
+    const guardar = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, clave: string, valor: string) {
+      if (clave.includes('tarea-12')) throw new Error('bloqueado')
+      guardar.call(this, clave, valor)
+    })
+    await verificar({ ...tarea, duenio: 'guest_ana' }, corta)
+    expect(screen.getByText(SESION_VENCIDA.tareaSinGuardarInvitado)).toBeTruthy()
+    expect(screen.queryByText(/seguir practicando/)).toBeNull()
   })
 })

@@ -8348,6 +8348,13 @@ export const SESION_VENCIDA = {
   respuestaAnotada: 'Tu sesión venció. Tu respuesta queda anotada.',
   /** EQD6.2 · Con lo demás guardado: esta se vuelve a mandar al entrar. */
   volvesAEstaPregunta: 'Tu sesión venció. Al volver a entrar seguís en esta pregunta.',
+  /** EQD6.2 · El invitado, con lo demás guardado. */
+  vasAResponderDeNuevo: 'Tu sesión venció. Al volver vas a responder de nuevo esta pregunta.',
+  detalleInvitadoEnLaPregunta: 'Abrí tu link personal para seguir como vos; si no lo tenés, pedíselo a tu docente.',
+  detalleInvitadoDelPortalEnLaPregunta: 'Para seguir practicando, entrá de nuevo desde la página de tu instituto.',
+  /** EQD6.2 · Junto a «Siguiente», en una respuesta corta. */
+  siSeguisSinCalificar: 'Si seguís, esta respuesta queda sin calificar.',
+  tareaSinGuardarInvitado: 'Para seguir, volvé a entrar por el mismo link con el que llegaste. Lo de esta vez no queda guardado.',
   /** EQD6.2 · El invitado cuando no hay dónde guardar: no se promete nada. */
   practicaSinGuardarInvitado: 'Para seguir practicando, volvé a entrar por el mismo link con el que llegaste. Lo de esta vez no queda guardado.',
   /** LS479 · Lo que dice un formulario cuando guardar dio «sesión vencida»: el texto sigue en pantalla, pero volver a entrar recarga la página. */

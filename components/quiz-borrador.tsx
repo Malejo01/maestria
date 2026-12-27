@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -222,7 +222,7 @@ const marcarCambio = (clave: string, cambio: boolean) => {
  * preguntas editadas, tarea vencida) se borra. `cambiada` (EQC12.3): en una tarea, se descartó porque las preguntas
  * ya no son las que había empezado.
  */
-export function useBorradorParaRetomar(): { borrador: Borrador | null; cambiada: boolean } {
+export function useBorradorParaRetomar(): { borrador: Borrador | null; cambiada: boolean; retomando: boolean } {
   const viewerId = useViewerId()
   const currentQuiz = useAppStore((s) => s.currentQuiz)
   const { config, questions, answers, currentIndex, startedAt } = currentQuiz
@@ -257,13 +257,21 @@ export function useBorradorParaRetomar(): { borrador: Borrador | null; cambiada:
   }, [respondio, duenio, id])
 
   // Si ya respondió algo (empezó de nuevo, o siguió), el aviso no va más.
-  return { borrador: recienEmpezado && !(startedAt && retomadas.has(startedAt)) ? (revision?.borrador ?? null) : null, cambiada: revision?.cambiada ?? false }
+  // EQD6.2 · Sin ninguna respondida no hay qué preguntar: se retoma, y `retomando` evita dibujar la pregunta antes.
+  const ofrecido = recienEmpezado && !(startedAt && retomadas.has(startedAt)) ? (revision?.borrador ?? null) : null
+  const directo = ofrecido && ofrecido.answers.length === 0 ? ofrecido : null
+  const retomar = useRetomar()
+  useEffect(() => {
+    if (directo) retomar(directo, questions)
+  }, [directo, retomar, questions])
+
+  return { retomando: directo !== null, borrador: directo ? null : ofrecido, cambiada: revision?.cambiada ?? false }
 }
 
 /** Pone el cuestionario donde quedó. Si ya había respondido todo, va directo al resultado. */
 export function useRetomar() {
   const { retomarQuiz, finishQuiz, setActiveView, currentQuiz } = useAppStore()
-  return (borrador: Borrador, preguntasActuales?: Question[]) => {
+  return useCallback((borrador: Borrador, preguntasActuales?: Question[]) => {
     const { questions, answers, currentIndex, completo } = reconciliarBorrador(borrador, preguntasActuales)
     if (borrador.sinCorregir && borrador.startedAt) {
       retomadas.add(borrador.startedAt)
@@ -277,7 +285,7 @@ export function useRetomar() {
       finishQuiz()
       setActiveView('results')
     }
-  }
+  }, [retomarQuiz, finishQuiz, setActiveView, currentQuiz])
 }
 
 /** Borra el borrador de este cuestionario (al empezar de nuevo). */

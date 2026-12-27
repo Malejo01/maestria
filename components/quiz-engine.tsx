@@ -165,7 +165,7 @@ export function QuizEngine() {
   // hay uno que sirve, se ofrece seguir donde estaba.
   useGuardarBorrador()
   useCobrarAlResponder()
-  const { borrador, cambiada } = useBorradorParaRetomar()
+  const { borrador, cambiada, retomando } = useBorradorParaRetomar()
   const retomar = useRetomar()
   const descartar = useDescartarBorrador()
   const [borradorDescartado, setBorradorDescartado] = useState<string | null>(null)
@@ -189,6 +189,9 @@ export function QuizEngine() {
   if (corridaDeAntes === corrida) return <PantallaDeAntes />
   if (otraPestana.entregada) return <PantallaDeLaOtraPestana titulo={OTRA_PESTANA.entregada.titulo} texto={OTRA_PESTANA.entregada.texto} boton={CUESTIONARIO_EMPEZADO.volverAMisTareas} alTocar={salirDeLaCapa} />
   if (otraPestana.todas) return <PantallaDeLaOtraPestana titulo={OTRA_PESTANA.todas.titulo} texto={OTRA_PESTANA.todas.texto} boton={OTRA_PESTANA.todas.ver} alTocar={otraPestana.verResultados} />
+
+  // EQD6.2: retomando sin preguntar; la pregunta se monta después, con lo que había escrito.
+  if (retomando) return null
 
   if (porRetomar) {
     return (
@@ -1074,6 +1077,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
   const quedaGuardado = useQuedaGuardado(confirmandoSalida || sesionVencida)
   const duenioDeEsto = config?.duenio ?? viewerIdDeAhora
   const esDeInvitado = !conCuenta && (!duenioDeEsto || duenioDeEsto.startsWith('guest_'))
+  // EQD6.2: con «Volver a entrar» a la vista, esa es la acción principal.
+  const volverOfrecido = sesionVencida && quedaGuardado && !esDeInvitado
   // La práctica a medias solo se ofrece en /practicar: ahí se vuelve.
   const volverAEntrar = () => window.location.assign(destinoParaVolverAEntrar(idDeBorrador(config) === 'practica' ? '/practicar' : window.location.pathname + window.location.search))
   // Con la corrección en camino, la respuesta todavía no está en `answers`, y en una tarea el servidor ya la está fijando.
@@ -1348,19 +1353,28 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                   <h3 className="font-bold text-texto text-lg">{ME.sinCalificar}</h3>
 
                   <p className="cuerpo-s text-texto leading-relaxed">
-                    {(!sesionVencida ? shortAnswerFeedback : quedaGuardado ? (esDeInvitado ? shortAnswerFeedback : SESION_VENCIDA.volvesAEstaPregunta) : esDeInvitado ? `${SESION_VENCIDA.titulo}.` : shortAnswerFeedback) ?? ERRORES.corregir}{' '}
+                    {(!sesionVencida ? shortAnswerFeedback : quedaGuardado ? (esDeInvitado ? SESION_VENCIDA.vasAResponderDeNuevo : SESION_VENCIDA.volvesAEstaPregunta) : esDeInvitado ? `${SESION_VENCIDA.titulo}.` : shortAnswerFeedback) ?? ERRORES.corregir}{' '}
                     <strong>{ME.noCuentaComoError}</strong>
                   </p>
 
                   {/* La explicación de la pregunta, si vino con ella. En una tarea la pregunta
                       llega sin la clave (AL0) y acá no hay nada que mostrar: se reintenta. */}
-                  <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
-                    <ExplicacionMarkdown content={currentQuestion.explanation} />
-                  </div>
+                  {/* EQD6.2: si la va a volver a responder, la explicación se la daría. */}
+                  {!(sesionVencida && quedaGuardado) && (
+                    <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
+                      <ExplicacionMarkdown content={currentQuestion.explanation} />
+                    </div>
+                  )}
 
                   {sesionVencida && esDeInvitado ? (
                     <p className="nota text-texto">
-                      {!quedaGuardado ? SESION_VENCIDA.practicaSinGuardarInvitado : config?.autodidacta ? SESION_VENCIDA.detalleInvitadoDelPortal : SESION_VENCIDA.detalleInvitado}
+                      {!quedaGuardado
+                        ? config?.assignmentId
+                          ? SESION_VENCIDA.tareaSinGuardarInvitado
+                          : SESION_VENCIDA.practicaSinGuardarInvitado
+                        : config?.autodidacta
+                          ? SESION_VENCIDA.detalleInvitadoDelPortalEnLaPregunta
+                          : SESION_VENCIDA.detalleInvitadoEnLaPregunta}
                     </p>
                   ) : sesionVencida && quedaGuardado ? (
                     <Button ref={botonDeReintento} type="button" onClick={volverAEntrar} className="min-h-11 h-auto whitespace-normal rounded-lg font-bold">
@@ -1438,6 +1452,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
         className="fixed bottom-0 left-0 right-0 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] poca-altura:py-1.5 poca-altura:pb-[calc(0.375rem_+_env(safe-area-inset-bottom))] bg-superficie-tarjeta border-t-2 border-borde z-20"
       >
         {/* CC1: la IA todavía arma la siguiente. La región está siempre montada (se anuncia cuando se llena) y el botón la apunta con aria-describedby. */}
+        {sesionVencida && currentQuestion.type === 'short_answer' && <p className="nota mb-2 text-center text-texto">{SESION_VENCIDA.siSeguisSinCalificar}</p>}
         <p id={idEsperaDeLaSiguiente} role="status" className={mostrarLaEspera || yaPodesSeguir ? 'mb-2 poca-altura:mb-1 cuerpo-s text-texto-suave' : 'sr-only'}>
           {mostrarLaEspera ? ESPERANDO.siguientePregunta : yaPodesSeguir ? ESPERANDO.yaPodesSeguir : null}
         </p>
@@ -1611,6 +1626,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           ) : (
             <Button
               ref={siguienteRef}
+              variant={volverOfrecido ? 'outline' : 'default'}
               onClick={handleNext}
               aria-disabled={esperandoLaSiguiente ? true : undefined}
               aria-describedby={esperandoLaSiguiente ? idEsperaDeLaSiguiente : undefined}
@@ -1619,9 +1635,11 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                 'min-w-0 flex-1 min-h-14 poca-altura:min-h-11 h-auto whitespace-normal text-xs sm:text-sm font-bold gap-1.5 rounded-lg transition-all',
                 ' hover:scale-[1.02] active:scale-[0.98]',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1 con texto blanco).
-                answerState.isCorrect
-                  ? ' bg-logrado hover:bg-logrado'
-                  : ' bg-[var(--algebra)] hover:bg-[var(--algebra)]'
+                volverOfrecido
+                  ? 'border-2'
+                  : answerState.isCorrect
+                    ? ' bg-logrado hover:bg-logrado'
+                    : ' bg-[var(--algebra)] hover:bg-[var(--algebra)]'
               )}
             >
               <span className="break-words">{isLastQuestion ? BC.verResultados : ME.siguiente}</span>
