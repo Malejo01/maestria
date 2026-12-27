@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import type { FiltroDeRevision } from '@/lib/revision-del-alumno'
 import { armarPreguntasErradas, type PreguntaErrada } from '@/lib/preguntas-erradas'
+import { nombresDelTemario } from '@/lib/tema-en-temario'
 import type { CuestionarioDeLaTarea } from '@/lib/preguntas-de-la-tarea'
 
 /** CE7a · Tope de preguntas erradas que se leen de un alumno en una tarea (varios intentos incluidos). */
@@ -33,7 +34,7 @@ export async function preguntasErradasDelAlumno(teacherId: string, filtro: Filtr
  */
 export async function repasoDeLaTarea(teacherId: string, asignacionId: number): Promise<CuestionarioDeLaTarea | null> {
   const filas = (await sql`
-    SELECT q.id AS quiz_id, q.teacher_program_id AS materia_id,
+    SELECT q.id AS quiz_id, q.teacher_program_id AS materia_id, (SELECT p.units FROM teacher_programs p WHERE p.id = q.teacher_program_id) AS unidades,
            CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END AS preguntas
     FROM classroom_assignments a
     JOIN classrooms c ON c.id = a.classroom_id AND c.teacher_id = ${teacherId}
@@ -46,7 +47,8 @@ export async function repasoDeLaTarea(teacherId: string, asignacionId: number): 
   const quizId = Number(f.quiz_id)
   const materiaId = Number(f.materia_id)
   if (!Number.isInteger(quizId) || quizId <= 0 || !Number.isInteger(materiaId) || materiaId <= 0 || !Array.isArray(f.preguntas)) return null
-  return { quizId, materiaId, preguntas: f.preguntas as unknown[] }
+  const temario = nombresDelTemario(f.unidades)
+  return { quizId, materiaId, preguntas: f.preguntas as unknown[], ...(temario.length > 0 ? { temario } : {}) }
 }
 
 type Fila = Record<string, unknown>

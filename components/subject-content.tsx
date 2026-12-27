@@ -2,7 +2,7 @@
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO, BANCO_EN_ARMAR, vocabularioDe } from '@/lib/textos'
+import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO, BANCO_EN_ARMAR, vocabularioDe, SIN_TEMA } from '@/lib/textos'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { listaEnFrase } from '@/lib/elegir-alumnos'
 import { temaCorto } from '@/lib/alumnos-docente'
@@ -42,6 +42,7 @@ import { FUENTE_POR_DEFECTO, MAXIMO_DE_PREVIAS_DEL_PEDIDO, repartoDeArmar, type 
 import type { GeneratedQuestion } from '@/lib/quiz-generation'
 import { MAX_PREGUNTAS_POR_TAREA, MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
 import { minimoDeArmar } from '@/lib/minimo-del-repaso'
+import { temaDelPrograma } from '@/lib/a-reforzar'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -124,7 +125,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   const [showModeDialog, setShowModeDialog] = useState(false)
   const [showShareDialog, setShowShareDialog] = useState(false)
   /** AM5: la pantalla de revisión del docente (generar y revisar, antes de guardar). */
-  const [revision, setRevision] = useState<{ cuerpo: Record<string, unknown> | null; base: Record<string, unknown>; delBanco: Question[]; mode: 'teorico' | 'practico' | 'mixto' } | null>(null)
+  const [revision, setRevision] = useState<{ cuerpo: Record<string, unknown> | null; base: Record<string, unknown>; delBanco: Question[]; mode: 'teorico' | 'practico' | 'mixto'; topics: { id: string; name: string }[] } | null>(null)
   // EQB15.2 · Quien envuelve este armado saca su encabezado mientras la revisión ocupa la pantalla.
   const revisando = revision !== null
   useEffect(() => {
@@ -261,7 +262,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       }
     : undefined
 
-  const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; textoParticular?: string; falla: boolean; enDosLineas?: boolean } | null>(null)
+  // L14-a: el repaso guarda además cuántas llegaron y la segunda línea: el nombre del alumno puede validarse DESPUÉS de que llegan las preguntas.
+  const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; textoParticular?: string; falla: boolean; enDosLineas?: boolean; repaso?: { n: number; segundaLinea: string } } | null>(null)
   const [reintentoDelBanco, setReintentoDelBanco] = useState(0)
   const clavesYaCargadas = useRef('')
   useEffect(() => {
@@ -289,12 +291,10 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       setQuestionCountValue((actual) => (actual === String(DEFAULT_QUESTION_COUNT) ? String(alcanza) : String(Math.max(Number(actual) || 0, alcanza))))
       // Qué llegó (y si faltó alguna), y con menos del mínimo de una tarea, que la IA arma el resto: nunca «mandarlas así».
       const delRepaso = vieneDelRepaso && llegaron.length === pedidas
-      // CO6b · Con un alumno elegido (CE2), el aviso nombra a ese alumno y no al grupo.
-      const alumnoDelRepaso = tareaParaAlumno && Number(subject.programId) === tareaParaAlumno.materiaId ? tareaParaAlumno.nombre.trim() : ''
       const masErradas = PAGINA_DEL_GRUPO.tareas.masErradas
       // CQ6 · Con 1 a 4 el repaso se manda así (y se puede sumar o subir la cantidad); con 5 o más, el aviso de siempre.
       const pocas = llegaron.length < MIN_QUESTION_COUNT
-      const primeraLinea = pocas ? (alumnoDelRepaso ? masErradas.cargadasPocasDelAlumno(llegaron.length, alumnoDelRepaso) : masErradas.cargadasPocas(llegaron.length)) : (alumnoDelRepaso ? masErradas.cargadasDelAlumno(llegaron.length, alumnoDelRepaso) : masErradas.cargadas(llegaron.length))
+      const primeraLinea = pocas ? masErradas.cargadasPocas(llegaron.length) : masErradas.cargadas(llegaron.length)
       // CQ7b · (P3-4) El aviso del repaso va en dos líneas (lo cargado / lo que se puede hacer), con `whitespace-pre-line`.
       const segundaLinea = [pocas ? masErradas.puedenSumarMasPocas : masErradas.puedenSumarMas, ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])].join(' ')
       const partes = delRepaso ? [`${primeraLinea}\n${segundaLinea}`] : [
@@ -302,11 +302,40 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         ...(llegaron.length < MIN_QUESTION_COUNT && !delBancoEntero ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
         ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
       ]
-      // EQB19.1b · El repaso de un alumno ya lo nombra; el del grupo lleva además la versión de la particular.
-      const textoParticular = delRepaso && !alumnoDelRepaso ? `${pocas ? masErradas.cargadasPocasParticular(llegaron.length) : masErradas.cargadasParticular(llegaron.length)}\n${segundaLinea}` : undefined
-      setAvisoDelBanco({ texto: partes.join(' '), textoParticular, falla: false, enDosLineas: delRepaso })
+      // EQB19.1b · El repaso del grupo lleva además la versión de la particular.
+      const textoParticular = delRepaso ? `${pocas ? masErradas.cargadasPocasParticular(llegaron.length) : masErradas.cargadasParticular(llegaron.length)}\n${segundaLinea}` : undefined
+      setAvisoDelBanco({ texto: partes.join(' '), textoParticular, falla: false, enDosLineas: delRepaso, ...(delRepaso ? { repaso: { n: llegaron.length, segundaLinea } } : {}) })
     })
-  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length, vieneDelRepaso, vieneDelBanco, tareaParaAlumno])
+  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length, vieneDelRepaso, vieneDelBanco])
+  // CO6b / L14-a · Con un alumno elegido (CE2), el aviso del repaso nombra a ese alumno y no al grupo. Mientras el `alumno=` de la URL
+  // no esté validado, una frase que no nombra a nadie.
+  const alumnoDelRepaso = tareaParaAlumno && Number(subject.programId) === tareaParaAlumno.materiaId ? tareaParaAlumno.nombre.trim() : ''
+  const avisoALaVista = (() => {
+    const repaso = avisoDelBanco?.repaso
+    if (!avisoDelBanco || !repaso) return avisoDelBanco
+    const masErradas = PAGINA_DEL_GRUPO.tareas.masErradas
+    if (alumnoDelRepaso) {
+      const primera = repaso.n < MIN_QUESTION_COUNT ? masErradas.cargadasPocasDelAlumno(repaso.n, alumnoDelRepaso) : masErradas.cargadasDelAlumno(repaso.n, alumnoDelRepaso)
+      return { ...avisoDelBanco, texto: `${primera}\n${repaso.segundaLinea}`, textoParticular: undefined }
+    }
+    if (parametrosDeLaUrl?.get('alumno')) return { ...avisoDelBanco, texto: `${BANCO_T.cargamosEnteras(repaso.n)}\n${repaso.segundaLinea}`, textoParticular: undefined }
+    return avisoDelBanco
+  })()
+  // L14-a · Lo que llegó del Banco ya cubre la cantidad pedida: se puede mandar sin elegir tema.
+  const cubreElBanco = (cantidad: number) => esDocente && sumarDesdeElBanco && bancoElegidas.size > 0 && bancoElegidas.size >= cantidad
+  const sePuedeSinTema = isQuestionCountValid && cubreElBanco(parsedQuestionCount)
+  const listaParaGenerar = selectedTopics.length > 0 || sePuedeSinTema
+  /** Los temas de la tarea: los elegidos; sin ninguno, los del temario que traen las preguntas cargadas («Sin tema» para el resto). */
+  const temasDeLaTarea = () => {
+    if (selectedTopics.length > 0) return selectedTopics
+    const delTemario = subject.units.flatMap((u) => u.topics)
+    const temas = [...bancoElegidas.values()].map((p) => {
+      const nombre = temaDelPrograma(p.tema, delTemario.map((t) => t.name))
+      const tema = delTemario.find((t) => t.name === nombre)
+      return tema ? { id: tema.id, name: tema.name } : { id: 'sin-tema', name: SIN_TEMA }
+    })
+    return [...new Map(temas.map((t) => [t.id, t])).values()]
+  }
   // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
   const rolConocido = Boolean(userProfile?.role)
   const progressPercentage = totalTopics > 0 ? (completedTopics / totalTopics) * 100 : 0
@@ -541,7 +570,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
    * revisión y las preguntas aparecen a medida que llegan (hook de AM1).
    */
   const empezarRevision = (mode: 'teorico' | 'practico' | 'mixto', questionCount: number, soloLoCargado = false, delPrograma: GeneratedQuestion[] = []) => {
-    if (selectedTopics.length === 0) {
+    if (selectedTopics.length === 0 && !cubreElBanco(questionCount)) {
       toast({ title: esDocente ? REVISAR_CUESTIONARIO.sinTemasDocente : REVISAR_CUESTIONARIO.sinTemas })
       return
     }
@@ -555,10 +584,11 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     ].slice(0, questionCount) as unknown as Question[]
     delBancoRef.current = delBanco as unknown as Record<string, unknown>[]
     const faltan = cuantasGenerar(questionCount, delBanco.length)
-    const base = cuerpoDeGeneracion(datosDelPedido(mode, 1))
+    const topics = temasDeLaTarea()
+    const base = cuerpoDeGeneracion({ ...datosDelPedido(mode, 1), topics })
     // CQ7b: con «solo lo cargado» nunca se llama a la IA, falten o no. El modo queda como etiqueta neutra del borrador (el diálogo no pidió enfoque).
     const cuerpo = faltan === 0 || soloLoCargado ? null : { ...base, questionCount: faltan }
-    setRevision({ cuerpo, base, delBanco, mode })
+    setRevision({ cuerpo, base, delBanco, mode, topics })
     if (cuerpo) {
       void vivo.generar(cuerpo)
       // W1: las del banco van tal cual, una sola vez (generar() ya dejó el estado en blanco).
@@ -720,7 +750,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
             delBanco: revision.delBanco,
             materia: subject.name,
             mode: revision.mode,
-            topics: selectedTopics,
+            topics: revision.topics,
             pedagogyContext,
             paraAlumno: tareaParaAlumno && Number(subject.programId) === tareaParaAlumno.materiaId ? tareaParaAlumno.nombre : undefined,
           }}
@@ -819,9 +849,9 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         <div className="max-w-4xl mx-auto flex flex-wrap items-center gap-3" data-armar-con-banco>
           <p className="cuerpo-s text-texto">{BANCO_T.armarConBanco}</p>
           <ElegirDelBanco materiaId={Number(subject.programId)} temas={selectedTopics.map((t) => t.name)} elegidas={bancoElegidas} onCambiar={setBancoElegidas} />
-          {avisoDelBanco && (
-            <p className={cn('cuerpo-s basis-full', avisoDelBanco.enDosLineas && 'whitespace-pre-line', avisoDelBanco.falla ? 'text-flojo' : 'text-texto-suave')} role={avisoDelBanco.falla ? 'alert' : 'status'} data-aviso-del-banco>
-              {avisoDelBanco.textoParticular ? <TextoDelRepaso texto={avisoDelBanco.texto} particular={avisoDelBanco.textoParticular} /> : avisoDelBanco.texto}
+          {avisoALaVista && (
+            <p className={cn('cuerpo-s basis-full', avisoALaVista.enDosLineas && 'whitespace-pre-line', avisoALaVista.falla ? 'text-flojo' : 'text-texto-suave')} role={avisoALaVista.falla ? 'alert' : 'status'} data-aviso-del-banco>
+              {avisoALaVista.textoParticular ? <TextoDelRepaso texto={avisoALaVista.texto} particular={avisoALaVista.textoParticular} /> : avisoALaVista.texto}
             </p>
           )}
           {avisoDelBanco?.falla && (
@@ -1034,10 +1064,10 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
           <Button
             onClick={bancoEnteroSinIA ? armarConLoDelBanco : () => setShowModeDialog(true)}
             data-recorrido="cuestionario"
-            disabled={isLoading || selectedTopics.length === 0}
+            disabled={isLoading || !listaParaGenerar}
             className={cn(
               'w-full min-h-16 h-auto whitespace-normal text-lg font-bold gap-3 rounded-lg transition-all duration-300',
-              selectedTopics.length > 0
+              listaParaGenerar
                 ?' bg-[var(--algebra)] text-texto-sobre-accion hover:scale-[1.01] active:scale-[0.99] border-0'
                 : 'opacity-45 pointer-events-none bg-superficie-base text-texto-suave border-2 border-borde'
             )}
@@ -1047,7 +1077,9 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
             <span className="flex flex-col items-start leading-tight">
               <span>{bancoEnteroSinIA ? BANCO_T.armarLaTarea : esDocente ? TEXTOS_SUELTOS.generarLaTarea : TEXTOS_SUELTOS.generarCuestionario}</span>
               <span className="nota font-medium opacity-90">
-                {selectedTopics.length === 0
+                {sePuedeSinTema && selectedTopics.length === 0
+                  ? BANCO_T.listasSinTema(bancoElegidas.size)
+                  : selectedTopics.length === 0
                   ? 'Elegí al menos 1 tema arriba para seguir'
                   : `${selectedTopics.length} tema${selectedTopics.length > 1 ? 's' : ''} seleccionado${selectedTopics.length > 1 ? 's' : ''}`}
               </span>
@@ -1058,7 +1090,11 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
 
       <QuizModeDialog
         open={showModeDialog}
-        onOpenChange={setShowModeDialog}
+        onOpenChange={(abierto) => {
+          setShowModeDialog(abierto)
+          // L14-a: cerrar sin elegir, habiendo subido la cantidad sin tema, vuelve a lo cargado (si no, el botón quedaría apagado y sin cómo bajarla).
+          if (!abierto && selectedTopics.length === 0 && repasoLlegaron !== undefined && parsedQuestionCount > repasoLlegaron) setQuestionCountValue(String(repasoLlegaron))
+        }}
         onSelectMode={handleStartQuiz}
         rol={esDocente ? 'docente' : 'alumno'}
         area={areaDeLaMateria}

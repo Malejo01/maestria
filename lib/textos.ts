@@ -2469,7 +2469,8 @@ export const PAGINA_DEL_GRUPO = {
       /** CM6a · Con 5 o más preguntas cargadas no falta ninguna: se puede sumar más. */
       puedenSumarMas: 'Podés sumar más del Banco antes de generar.',
       /** CO6b · Repaso de un alumno: nombra al alumno, no al grupo. */
-      cargadasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que ${nombre} erró.` : `Cargamos las ${n} preguntas que ${nombre} erró.`,
+      /** Borrador (L14). */
+      cargadasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que erró ${nombre}.` : `Cargamos las ${contar(n, 'pregunta', 'preguntas')} que erró ${nombre}.`,
       /** CQ5 · (D7) Al tocar la pregunta, la docente dueña ve quiénes la erraron. Arriba sigue el número, sin nombres. */
       verQuienes: 'Ver quiénes la erraron',
       ocultarQuienes: 'Ocultar quiénes la erraron',
@@ -2478,7 +2479,8 @@ export const PAGINA_DEL_GRUPO = {
       quienesEtiqueta: (n: number) => (n === 1 ? 'La erró 1 persona:' : `La erraron ${n} personas:`),
       /** CQ6 · (D8) Con 1 a 4 en el repaso no falta nada: se puede mandar así, sin que la IA complete. */
       cargadasPocas: (n: number) => n === 1 ? 'Cargamos la pregunta que más erró el grupo. Se puede mandar así.' : `Cargamos las ${n} preguntas que más erró el grupo. Se pueden mandar así.`,
-      cargadasPocasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que ${nombre} erró. Se puede mandar así.` : `Cargamos las ${n} preguntas que ${nombre} erró. Se pueden mandar así.`,
+      /** Borrador (L14). */
+      cargadasPocasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que erró ${nombre}. Se puede mandar así.` : `Cargamos las ${contar(n, 'pregunta', 'preguntas')} que erró ${nombre}. Se pueden mandar así.`,
       cargadasPocasParticular: (n: number) => n === 1 ? 'Cargamos la pregunta que más erraron tus alumnos. Se puede mandar así.' : `Cargamos las ${n} preguntas que más erraron tus alumnos. Se pueden mandar así.`,
       puedenSumarMasPocas: 'Si querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.',
       /** CQ7b · (P2-3) El diálogo de cantidad del repaso: con lo que llegó no se usa IA; con más, arma solo la diferencia. */
@@ -3481,6 +3483,9 @@ export const PRACTICA_EXTRA = {
   resumen: (cantidad: number, promedio: number | null) =>
     `Prácticas extra: ${cantidad}${promedio === null ? '' : ` · promedio ${promedio.toLocaleString('es-AR')}`}`,
 } as const
+
+/** Borrador (L14) · Cómo se muestra un tema que no está en el temario de la materia. */
+export const SIN_TEMA = 'Sin tema'
 
 /** P7: "A reforzar" en la ficha del alumno (lo mismo que ve el alumno en Mi progreso). */
 export const FICHA_A_REFORZAR = {
@@ -5255,6 +5260,8 @@ export const BANCO = {
   cargamosEnteras: (n: number) => `Cargamos ${n === 1 ? 'la pregunta' : `las ${n} preguntas`} de tu banco. La tarea se arma con ${n === 1 ? 'ella' : 'ellas'}, sin IA. Si querés más, sumá del Banco.`,
   /** EQB3.4 · El botón de abajo, con las del Banco enteras. */
   armarLaTarea: 'Armar la tarea',
+  /** Borrador (L14) · En el botón, cuando lo cargado del Banco alcanza y no hay tema elegido. */
+  listasSinTema: (n: number) => contar(n, 'pregunta cargada del Banco', 'preguntas cargadas del Banco'),
   faltanIA: (minimo: number) => `Una tarea lleva al menos ${minimo}: MaestrIA arma las que faltan.`,
   /** La URL traía más preguntas de las que lleva una tarea. */
   llegaronDeMas: (tope: number, pedidas: number) => `Elegiste ${contar(pedidas, 'pregunta', 'preguntas')} y una tarea lleva hasta ${tope}: cargamos ${tope === 1 ? 'la primera' : `las primeras ${tope}`}.`,

@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { nombresDelTemario, temaVisible } from '@/lib/tema-en-temario'
+import { SIN_TEMA } from '@/lib/textos'
 import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
@@ -39,6 +41,25 @@ type FilaDeIntento = {
 }
 type FilaDeTema = { topic_name: string; total: number; correct: number }
 type FilaDeConsejo = { id: number; topic_name: string; misconception_type: string; resolved: boolean; created_at: unknown }
+
+/** L14-a · El temario de la materia del grupo; si no se puede leer, vacío y los temas quedan como están. */
+async function leerTemario(programaId: number): Promise<string[]> {
+  try {
+    const filas = (await sql`SELECT units FROM teacher_programs WHERE id = ${programaId}`) as { units: unknown }[]
+    return filas.flatMap((f) => nombresDelTemario(f.units))
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'api/teacher/classrooms/students', operation: 'temario' })
+    return []
+  }
+}
+
+/** L14-a · Lo que no está en el temario va como «Sin tema», una sola vez. */
+function segunElTemario<T extends { topicName: string }>(temas: T[], temario: string[]): T[] {
+  const vistos = new Set<string>()
+  return temas
+    .map((t) => ({ ...t, topicName: temaVisible(t.topicName, temario) }))
+    .filter((t) => t.topicName !== SIN_TEMA || (!vistos.has(SIN_TEMA) && Boolean(vistos.add(SIN_TEMA))))
+}
 
 export async function GET(
   _req: Request,
@@ -129,7 +150,7 @@ export async function GET(
 
     return NextResponse.json({
       // P7: "A reforzar", con la misma función que Mi progreso del alumno.
-      aReforzar: await temasAReforzar(studentId, classroom.subject_name),
+      aReforzar: segunElTemario(await temasAReforzar(studentId, classroom.subject_name), await leerTemario(classroom.teacher_program_id)),
       practicasExtra: extras.get(studentId) ?? null,
       student: {
         memberId: Number(memberRows[0].id),

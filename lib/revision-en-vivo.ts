@@ -2,7 +2,7 @@ import type { EstadoDeLaRevision } from '@/lib/borrador-docente'
 import type { EstadoGeneracion, PreguntaEnVivo } from '@/lib/generacion-en-vivo'
 import { contenidoParaComparar } from '@/lib/question-dedup'
 import { stableStringify } from '@/lib/stable-json'
-import { MIS_TAREAS, REVISAR_CUESTIONARIO } from '@/lib/textos'
+import { MIS_TAREAS, REVISAR_CUESTIONARIO, SIN_TEMA } from '@/lib/textos'
 import { TOPES_DOCENTE } from '@/lib/topes-docente'
 import type { Question, TeacherQuiz } from '@/lib/types'
 
@@ -124,6 +124,8 @@ export function nombreSugeridoDeLaTarea(
   paraAlumno?: string | null,
 ): string {
   const dia = fecha.split('/').slice(0, 2).join('/')
+  // L14-a: «Sin tema» no es un tema para nombrar la tarea.
+  temas = temas.filter((t) => t !== SIN_TEMA)
   if (paraAlumno) {
     const cortos = temas.map((t) => temaCorto(t)).filter(Boolean).slice(0, 2)
     const enFrase = cortos.length === 0 ? REVISAR_CUESTIONARIO.tipoPrincipalGenerico : cortos.join(' y ')

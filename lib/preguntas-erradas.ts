@@ -1,6 +1,8 @@
 import { formatAttemptAnswerText } from '@/components/alumno/progreso/texto-de-respuesta'
 import type { AttemptAnswer, QuestionType } from '@/lib/types'
 import { claveDeRepaso, type CuestionarioDeLaTarea } from '@/lib/preguntas-de-la-tarea'
+import { temaVisible } from '@/lib/tema-en-temario'
+import { SIN_TEMA } from '@/lib/textos'
 
 /**
  * CE7a · Lo que erró un alumno en una tarea, de las preguntas cerradas (opción múltiple, verdadero o falso, numérica…).
@@ -35,7 +37,7 @@ export function clavesDeLasErradas(preguntas: readonly PreguntaErrada[]): string
 
 /** CO3 · Los temas distintos de las erradas que tienen clave, para tildarlos en Armar. */
 export function temasDeLasErradas(preguntas: readonly PreguntaErrada[]): string[] {
-  return [...new Set(preguntas.flatMap((p) => (p.clave && p.tema ? [p.tema] : [])))]
+  return [...new Set(preguntas.flatMap((p) => (p.clave && p.tema && p.tema !== SIN_TEMA ? [p.tema] : [])))]
 }
 
 export function armarPreguntasErradas(filas: readonly Fila[], cuestionario?: CuestionarioDeLaTarea | null): PreguntaErrada[] {
@@ -75,7 +77,7 @@ export function armarPreguntasErradas(filas: readonly Fila[], cuestionario?: Cue
         consigna,
         marco: '',
         correcta: '',
-        tema: typeof f.topic_name === 'string' && f.topic_name ? f.topic_name : null,
+        tema: typeof f.topic_name === 'string' && f.topic_name ? temaVisible(f.topic_name, cuestionario?.temario ?? []) : null,
         sinDato: true,
         ...(clave ? { clave } : {}),
       })
@@ -86,7 +88,7 @@ export function armarPreguntasErradas(filas: readonly Fila[], cuestionario?: Cue
       consigna,
       marco: esDeIndice && (elegida === undefined || elegida < 0) ? '' : formatAttemptAnswerText(respuesta, 'selected'),
       correcta: formatAttemptAnswerText(respuesta, 'correct'),
-      tema: typeof f.topic_name === 'string' && f.topic_name ? f.topic_name : null,
+      tema: typeof f.topic_name === 'string' && f.topic_name ? temaVisible(f.topic_name, cuestionario?.temario ?? []) : null,
       ...(clave ? { clave } : {}),
     })
   }

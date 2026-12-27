@@ -45,6 +45,8 @@ export interface PreguntaMasErrada {
 
 /** CM3 · El cuestionario de la tarea, solo si es de la docente y tiene materia (lo comprueba el SQL). */
 export interface CuestionarioDeLaTarea {
+  /** L14-a · Nombres del temario de la materia; sin él, los temas quedan como están. */
+  temario?: string[]
   quizId: number
   materiaId: number
   preguntas: readonly unknown[]
