@@ -192,7 +192,7 @@ async function probar(a: Alumno, quien: string, l: Lugar) {
   // Sin nada a medias: un toque arranca.
   await l.llegar()
   await olvidar(a)
-  let antes = pedidos.length
+  const antes = pedidos.length
   await l.tocar()
   await esperarPedidos(antes)
   await expect(aviso(page), `${marca}: sin nada a medias no hay aviso`).toHaveCount(0)
@@ -269,7 +269,6 @@ test('1 · «Repasar hoy» general con dos preguntas «q1»: cuenta las dos y qu
   await ir(a.page, '/aulas')
   await expect(contenido(a.page).getByText(REPASO.detalle(2))).toBeVisible({ timeout: 90_000 })
   await boton(a.page, REPASO.empezar).tap()
-  let mal = ''
   for (let i = 0; i < 2; i++) {
     await expect(a.page.getByText(new RegExp(`^${i + 1}/2$`))).toBeVisible({ timeout: 60_000 })
     const esA = await a.page.getByText(dos[0].texto).isVisible()
@@ -278,7 +277,6 @@ test('1 · «Repasar hoy» general con dos preguntas «q1»: cuenta las dos y qu
     await expect(a.page.getByRole('radio', { checked: true }), 'la segunda no nace respondida').toHaveCount(0)
     // La primera que sale, bien; la segunda, mal.
     await a.page.getByRole('radio', { name: i === 0 ? /la correcta/ : /ninguna/ }).tap()
-    if (i === 1) mal = esta.tema
     await boton(a.page, 'Verificar').tap()
     await a.page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ }).tap()
   }
