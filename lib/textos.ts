@@ -9346,3 +9346,26 @@ export const BOTONES_DEL_CUESTIONARIO = {
   verResultados: 'Ver resultados',
   previsualizacion: (tema: string) => `Previsualización - ${tema}`,
 } as const
+
+const DIAS_DE_LA_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const
+
+/** EQC11.1 · La entrega que se rechazó sin que nadie la viera (Mis tareas). No promete que la docente pueda verla ni reabrirla. */
+export const ENTREGA_SIN_GUARDAR = {
+  region: 'Entregas que no se guardaron',
+  entendido: 'Entendido',
+  cuando: (dia: number, fecha: string, hora: string) => `el ${DIAS_DE_LA_SEMANA[dia]} ${fecha} a las ${hora}`,
+  motivos: {
+    vencida: 'la tarea ya venció',
+    sin_intentos: 'ya no te quedaban intentos',
+    cerrada: 'tu docente la cerró',
+    programada: 'la tarea todavía no está abierta',
+    cambiada: 'tu docente la cambió y las preguntas que respondiste ya no están',
+    no_esta: 'la tarea ya no está entre las tuyas',
+    otro: 'no la pudimos registrar',
+  },
+  frase: (titulo: string | null, materia: string | null, motivo: string, cuando: string | null): string => {
+    const que = titulo ? `«${titulo}»` : materia ? `una tarea de ${materia}` : 'una tarea'
+    const terminada = cuando ? ` La terminaste ${cuando}.` : ''
+    return `Tu entrega de ${que} no se guardó: ${motivo}.${terminada} Contale a tu docente.`
+  },
+}

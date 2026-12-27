@@ -138,6 +138,8 @@ export function ResultsScreen() {
   const [clientAttemptId] = useState(() => idDelIntentoDeLaCorrida(currentQuiz.startedAt))
   const encoladoRef = useRef(false)
   const estadoDeGuardado = cola ? cola.estado(clientAttemptId) : undefined
+  // EQC11.1: mientras esta pantalla está, un rechazo se ve acá y no se anota para Mis tareas. Va antes de encolar.
+  useEffect(() => cola?.mirar(clientAttemptId), [cola, clientAttemptId])
 
   // EQC1.10 · Cuando el guardado devuelve cómo quedó la tarea, la pantalla muestra eso (puede haber corregido lo que
   // «Verificar» no pudo sin red). Mientras no llega, lo del navegador.
@@ -206,7 +208,7 @@ export function ResultsScreen() {
         explanation: a.explanation || '',
         topicName: a.topicName || ''
       }))
-    })
+    }, { titulo: config.quizTitle })
 
     // El borrador ya no hace falta: el trabajo quedó en el pendiente, que se
     // reintenta solo. Borrarlo evita que al volver a abrir la tarea se ofrezca
