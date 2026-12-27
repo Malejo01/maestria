@@ -8239,8 +8239,8 @@ export const MENSAJE_DE_PROGRESO = {
   sinPracticas: (tema: string) => `Ya usaste las prácticas gratis, así que no pudimos armar la práctica de ${tema}. Con el pase seguís practicando.`,
 } as const
 
-/** Borrador (L16) · «A reforzar» ya lleva preposición: entre comillas para que no se lea «bajó de Regular a A reforzar». */
-const nivelEnFrase = (nivel: string) => (nivel === 'A reforzar' ? `«${nivel}»` : nivel)
+/** Borrador (L20) · Los dos estados de «pasó de… a…» van entre comillas: «A reforzar» ya lleva preposición. */
+const nivelEnFrase = (nivel: string) => `«${nivel}»`
 
 /** BI2 · El progreso de la materia que preparás solo: por unidad y por tema, sin nota. */
 export const AUTODIDACTA_PROGRESO = {
@@ -8250,13 +8250,12 @@ export const AUTODIDACTA_PROGRESO = {
   detalle: 'Mirá en qué temas ya estás firme y en cuáles conviene practicar. No lleva nota.',
   /** Borrador (L16) · F3/C382: el alumno lee «A reforzar»; la docente sigue viendo «Flojo» (E9). */
   niveles: { bien: 'Bien', regular: 'Regular', flojo: 'A reforzar', sin_datos: 'Sin datos' },
-  /** Borrador (L16) */
-  ningunoFlojo: 'Ningún tema para reforzar por ahora. Seguí practicando desde tu unidad.',
+  /** Borrador (L20) */
+  ningunoFlojo: 'Por ahora no tenés temas para reforzar.',
   practicarTema: 'Practicar este tema',
   /** LS23 · el resto de los temas a reforzar, plegado. */
   verOtrosTemas: (n: number) => (n === 1 ? 'Ver el otro tema' : `Ver los otros ${n} temas`),
   practicarTemaDe: (tema: string) => `Practicar este tema: ${tema}`,
-  sinPracticaGratis: 'Ya usaste las prácticas gratis. Con el pase seguís practicando.',
   /** Cuántas respuestas faltan para saber cómo va un tema. */
   faltan: (n: number) => (n === 1 ? 'Te falta 1 respuesta para saber cómo vas' : `Te faltan ${n} respuestas para saber cómo vas`),
   /** El resumen de una unidad. */
