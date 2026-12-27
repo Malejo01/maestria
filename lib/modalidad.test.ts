@@ -65,8 +65,10 @@ describe('LS4 · una sola regla de quién es particular', () => {
     expect(esPertenenciaParticular({ particular: true }, 'curso')).toBe(true)
     const filas = [{ grupoId: 1, particular: false }, { grupoId: 2, particular: true }]
     expect(conParticularSegunModalidad(filas, 'particular').map((f) => f.particular)).toEqual([true, true])
-    expect(conParticularSegunModalidad(filas, 'curso')).toEqual(filas)
-    expect(filas[0].particular).toBe(false)
+    // EQD5.1: para quien trabaja con cursos, a quien sumó o importó está en su curso (como en «Esta semana», EQB27.3).
+    expect(conParticularSegunModalidad(filas, 'curso').map((f) => f.particular)).toEqual([false, false])
+    expect(conParticularSegunModalidad(filas, null)).toEqual(filas)
+    expect(filas.map((f) => f.particular)).toEqual([false, true])
   })
   it('esParticular de la lista coincide con «Esta semana» una vez alineadas las pertenencias', async () => {
     const { esParticular } = await import('./buscar-alumno')
@@ -77,5 +79,12 @@ describe('LS4 · una sola regla de quién es particular', () => {
       const alineado = { ...alumno, pertenencias: conParticularSegunModalidad(alumno.pertenencias, m) }
       expect(esParticular(alineado)).toBe(esSoloParticular(alumno, m))
     }
+  })
+  it('EQD5.1: en curso, el importado que todavía no entró va en la sección de su curso', async () => {
+    const { agruparEnSecciones, etiquetasDe } = await import('./buscar-alumno')
+    const { conParticularSegunModalidad } = await import('./modalidad')
+    const importado = { clave: 'i', userId: null, pendiente: { invitacionId: 1, codigo: 'X' }, nombre: 'Ana', pertenencias: conParticularSegunModalidad([{ grupoId: 1, grupo: '3.º B', materia: 'Matemática', particular: true }], 'curso') }
+    expect(agruparEnSecciones([importado], { tipo: 'todos' }).map((s) => s.titulo)).toEqual(['Matemática · 3.º B'])
+    expect(etiquetasDe(importado)).toEqual(['Matemática · 3.º B'])
   })
 })

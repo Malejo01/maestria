@@ -54,10 +54,14 @@ export function esPertenenciaParticular(p: { particular: boolean }, modalidad: M
   return tipoDeLugar(modalidad, p.particular ? 'invitacion' : 'codigo') === 'particular'
 }
 
-/** LS4 · Las pertenencias con `particular` ya resuelto por la modalidad: así todo lo que las lee coincide. */
+/**
+ * LS4 · Las pertenencias con `particular` ya resuelto por la modalidad: así todo lo que las lee coincide.
+ * EQD5.1: es para MOSTRAR. Para quien trabaja con cursos, a quien sumó o importó está en su curso, no en «Particulares»
+ * (el mismo criterio que «Esta semana», EQB27.3). El cupo no se calcula con esto, sino con `tipoDeLugar`.
+ */
 export function conParticularSegunModalidad<P extends { particular: boolean }>(pertenencias: P[], modalidad: Modalidad | null): P[] {
   return pertenencias.map((p) => {
-    const particular = esPertenenciaParticular(p, modalidad)
+    const particular = modalidad !== 'curso' && esPertenenciaParticular(p, modalidad)
     return particular === p.particular ? p : { ...p, particular }
   })
 }
