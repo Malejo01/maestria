@@ -7,7 +7,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }
 
 import type React from 'react'
 import { EditorDeInstitucion } from './editor-de-institucion'
-import { ADMIN_INSTITUCIONES as T } from '@/lib/textos'
+import { ADMIN_INSTITUCIONES as T, ENLACE_EXTERNO } from '@/lib/textos'
 
 const INST: React.ComponentProps<typeof EditorDeInstitucion>['institucion'] = { id: 4, nombre: 'Instituto Demo', slug: 'instituto-demo', descripcion: '', portalActivo: false, carreras: ['Tecnicatura A', 'Tecnicatura B'], programaIds: [11] }
 const PROGRAMAS = [
@@ -327,11 +327,11 @@ describe('L19-c · qué ve quien abre el link', () => {
   it('LS473 · «Abrir el portal» va a /i/<slug> en otra pestaña, solo con las dos llaves', () => {
     conPortal({ ...INST, portalActivo: true })
     // El nombre avisa que abre otra pestaña y contiene el texto visible.
-    const link = screen.getByRole('link', { name: 'Abrir el portal (se abre en otra pestaña)' })
-    expect(link.querySelector('.sr-only')?.textContent?.trim()).toBe(T.resumen.enOtraPestana)
+    const link = screen.getByRole('link', { name: /^Abrir el portal/ })
+    expect(link.textContent).toContain(ENLACE_EXTERNO.aviso)
     expect(link.getAttribute('href')).toBe('/i/instituto-demo')
     expect(link.getAttribute('target')).toBe('_blank')
-    expect(link.getAttribute('rel')).toBe('noopener')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
     for (const [activo, global] of [[false, true], [true, false], [false, false]]) {
       cleanup()
       conPortal({ ...INST, portalActivo: activo }, global)

@@ -1,5 +1,6 @@
 'use client'
 
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Copy, ExternalLink, X } from 'lucide-react'
@@ -195,7 +196,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby={`${id}-resumen`} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+      <section aria-labelledby={`${id}-resumen`} className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <h2 id={`${id}-resumen`} className="titulo-m text-texto">
           {T.resumen.titulo}
         </h2>
@@ -237,13 +238,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
               </Boton>
               {activo && portalGlobal && (
                 <Boton asChild variante="secundario">
-                  <a href={`/i/${guardadoSlug}`} target="_blank" rel="noopener">
-                    <ExternalLink aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />
-                    <span>
-                      {T.resumen.abrir}{' '}
-                      <span className="sr-only">{T.resumen.enOtraPestana}</span>
-                    </span>
-                  </a>
+                  <EnlaceExterno href={`/i/${guardadoSlug}`}>{T.resumen.abrir}</EnlaceExterno>
                 </Boton>
               )}
               {/* BV10: el aviso queda junto al botón (la región viva del final de la página no se ve desde acá). */}

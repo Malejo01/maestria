@@ -4645,7 +4645,6 @@ export const ADMIN_INSTITUCIONES = {
     sinGuardar: 'Hay cambios sin guardar en los programas. Este resumen muestra lo último que guardaste.',
     abrir: 'Abrir el portal',
     /** Solo para lectores de pantalla, después de «Abrir el portal». */
-    enOtraPestana: '(se abre en otra pestaña)',
   },
   link: {
     titulo: 'Link del portal',
