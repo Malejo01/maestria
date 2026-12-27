@@ -43,9 +43,11 @@ import { TopeDelBasico } from '@/components/autodidacta/tope-del-basico'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
 import { borrarFotoDeCookie, cambiosDeLaPractica, escribirFotoEnCookie, fotoDeNiveles, guardarFoto, leerFoto, type FotoGuardada, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
+import { mensajeDeFalla } from '@/lib/falla-de-red'
 import { textoDeManana } from '@/lib/autodidacta-lista'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { ResumenDeAvance } from '@/components/autodidacta/resumen-de-avance'
+import { LoQueYaSabes } from '@/components/autodidacta/lo-que-ya-sabes'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial, marcarCambiosUsados, useCambiosIniciales } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
@@ -533,7 +535,14 @@ export default function MateriaAutodidactaPage() {
           />
         )}
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
-        <QueCambio cambios={cambios} />
+        <QueCambio
+          cambios={cambios}
+          onPracticar={puedeGenerar(acceso, 'practica') ? (nombres) => void empezar('cambio', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined}
+          ocupado={generando || Boolean(topeDe('cambio'))}
+          cuentaComoGratis={!conTodo}
+        />
+        {espera === 'cambio' && <EsperaDePreguntas id="autodidacta-generando" />}
+        {errorDeGen?.donde === 'cambio' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
         {/* BK4: si el botón «Practicar <tema>» no pudo armar la práctica, se dice acá (región siempre montada). */}
         <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
@@ -713,7 +722,6 @@ export default function MateriaAutodidactaPage() {
       {portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} />}
       {/* CW3: el repaso del portal va DESPUÉS de «Practicá lo que quieras» (C176); sin preguntas la tarjeta no se dibuja. */}
       {portal && conResultados && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
-      {portal && materia.practicas >= 1 && <GuardarProgreso volverA={`/i/${portal.slug}`} />}
       {/* COM6b: la mesa del calendario del instituto terminó y todavía no contestó: «¿Cómo te fue?» sin archivo ni fecha. */}
       {portal && materia.comoTeFuePendiente && <ComoTeFue portal materiaId={materia.id} />}
 
@@ -757,12 +765,10 @@ export default function MateriaAutodidactaPage() {
             </p>
           )}
           {portal && !materia.hizoDiagnostico && <p className="nota text-texto-suave" data-segun-lo-practicado="">{T.segunLoPracticado}</p>}
-          <section className="grid items-start gap-3 sm:grid-cols-2 md:items-start lg:grid-cols-2">
-            <div className="space-y-1 rounded-lg border border-borde bg-logrado-fondo p-4">
-              <h2 className="etiqueta text-logrado">{T.loQueSabes}</h2>
-              <ul role="list" className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
-              {sabidos.length === 0 && materia.resultados > 0 && <p className="nota text-texto" data-sin-bien-aun="">{T.sinBienAun}</p>}
-            </div>
+          {/* L18-c: con «Lo que ya sabés» escondido, la nota de por qué todavía no hay «Bien» queda suelta. */}
+          {sabidos.length === 0 && materia.resultados > 0 && <p className="nota text-texto-suave" data-sin-bien-aun="">{T.sinBienAun}</p>}
+          <section className={`grid items-start gap-3 ${sabidos.length > 0 ? 'sm:grid-cols-2' : ''}`}>
+            <LoQueYaSabes temas={sabidos.map((e) => e.tema)} />
             <div className="space-y-1 rounded-lg border border-borde bg-flojo-fondo p-4">
               <h2 className="etiqueta text-flojo">{T.loQueReforzar}</h2>
               <TemasAReforzar
@@ -857,6 +863,9 @@ export default function MateriaAutodidactaPage() {
         </>
       )}
 
+      {/* L18-c (C397): la tarjeta de Google va debajo de «Cómo vas en cada unidad». */}
+      {portal && materia.practicas >= 1 && <GuardarProgreso volverA={`/i/${portal.slug}`} />}
+
       {/* BV5: sin diagnóstico, en modo portal, es una tarjeta opcional al final. */}
       {portal && !materia.hizoDiagnostico && (
         <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="diagnostico-opcional">
@@ -908,7 +917,8 @@ async function pedirGeneracion(
       motivo: typeof cuerpo.motivo === 'string' ? cuerpo.motivo : undefined,
     })
     return { error: e.texto, ...(e.sinSalida ? { sinSalida: true, segundos: e.segundos } : {}), ...(e.tipo === 'tope_basico' ? { topeBasico: true as const } : {}) }
-  } catch {
-    return { error: T.noSePudo }
+  } catch (causa) {
+    // L18-b · Sin red (el fetch rechazó con TypeError o el navegador está sin conexión) se dice eso.
+    return { error: mensajeDeFalla(causa, T.noSePudo, T.sinRed) }
   }
 }

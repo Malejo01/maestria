@@ -469,7 +469,7 @@ describe('/autodidacta/[id] · BK5c: después del diagnóstico', () => {
   const dias = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
   const conDiagnostico = () => ({ ...materia('Superior'), hizoDiagnostico: true, resultados: 1, estados: [], plan: [] })
 
-  it('el aviso de temas sin datos va ANTES de «Lo que ya sabés», y se explica por qué no hay «Bien»', async () => {
+  it('el aviso de temas sin datos va ANTES de la grilla, y se explica por qué no hay «Bien»', async () => {
     pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
     const { container } = render(<MateriaAutodidactaPage />)
     const aviso = await waitFor(() => {
@@ -477,7 +477,7 @@ describe('/autodidacta/[id] · BK5c: después del diagnóstico', () => {
       if (!el) throw new Error('sin aviso')
       return el
     })
-    const sabes = screen.getByRole('heading', { name: 'Lo que ya sabés' })
+    const sabes = screen.getByRole('heading', { name: 'Lo que tenés que reforzar' })
     expect(aviso.compareDocumentPosition(sabes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText(/Con una pregunta por tema todavía no podemos decir «Bien»/)).toBeTruthy()
   })
@@ -485,7 +485,7 @@ describe('/autodidacta/[id] · BK5c: después del diagnóstico', () => {
   it('sin intentos no se dice eso del «Bien»', async () => {
     pedirJson.mockResolvedValueOnce({ data: { ...conDiagnostico(), resultados: 0 } })
     render(<MateriaAutodidactaPage />)
-    await screen.findByRole('heading', { name: 'Lo que ya sabés' })
+    await screen.findByRole('heading', { name: 'Lo que tenés que reforzar' })
     expect(screen.queryByText(/todavía no podemos decir «Bien»/)).toBeNull()
   })
 
@@ -850,7 +850,7 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
     const { container } = render(<MateriaAutodidactaPage />)
     expect(await screen.findByRole('button', { name: 'Hacer el diagnóstico' })).toBeTruthy()
     expect(container.querySelector('[data-para-hoy]')).toBeTruthy()
-    expect(screen.getByRole('heading', { name: T.loQueSabes })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: T.loQueSabes })).toBeNull()
     expect(screen.getByRole('heading', { name: T.loQueReforzar })).toBeTruthy()
     expect(container.querySelector('#plan')).toBeTruthy()
     expect(container.querySelector('[data-progreso-unidades]')).toBeTruthy()
@@ -871,7 +871,7 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
       data: conPracticas({ portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' }, acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } } }),
     })
     const { container } = render(<MateriaAutodidactaPage />)
-    const sabes = await screen.findByRole('heading', { name: T.loQueSabes })
+    const sabes = await screen.findByRole('heading', { name: T.loQueReforzar })
     const refuerzo = screen.getByRole('heading', { name: T.loQueReforzar })
     expect(refuerzo).toBeTruthy()
     expect(screen.getAllByText('Fracciones').length).toBeGreaterThan(0)
@@ -953,7 +953,7 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
       data: conPracticas({ portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' }, acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } } }),
     })
     const { container } = render(<MateriaAutodidactaPage />)
-    const sabes = await screen.findByRole('heading', { name: T.loQueSabes })
+    const sabes = await screen.findByRole('heading', { name: T.loQueReforzar })
     const practicar = container.querySelector('[data-practicar-a-medida]')!
     const avance = container.querySelector('[data-resumen-de-avance]')!
     expect(avance).toBeTruthy()
