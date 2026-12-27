@@ -34,6 +34,7 @@ describe('ReportesDelGrupo — plegado a una línea (AG)', () => {
       await vaciarPromesas()
     }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(container.textContent).toBe('')
+    expect(container.querySelector('section')).toBeNull()
   })
 })
 
@@ -68,6 +69,31 @@ describe('EQC13.2 · «Ya la revisé»', () => {
       await waitFor(() => expect(screen.queryAllByRole('button', { name: /Ya la revisé/ })).toHaveLength(antes - 1))
     }
     await waitFor(() => expect(document.activeElement?.textContent).toBe(T.sinPendientes))
+  })
+
+  it('con 404 el reporte sale de la lista, sin reintento ni «lo marcaste», y el foco pasa al siguiente', async () => {
+    servidor(() => new Response('{"error":"Ese reporte ya no está."}', { status: 404 }))
+    const [primero] = await abrir()
+    fireEvent.click(primero)
+    await waitFor(() => expect(screen.queryByText('«La respuesta está mal»')).toBeNull())
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Reintentar/ })).toBeNull()
+    expect(anunciado()).toContain('Ese reporte ya no está.')
+    expect(anunciado()).not.toContain(T.revisado)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Ya la revisé/ })))
+  })
+
+  it('al marcar el último, la región que anuncia es la misma que ya estaba', async () => {
+    servidor(() => new Response('{"ok":true}', { status: 200 }))
+    await abrir()
+    const region = screen.getByRole('status')
+    for (let i = 0; i < 2; i++) {
+      const antes = screen.getAllByRole('button', { name: /Ya la revisé/ }).length
+      fireEvent.click(screen.getAllByRole('button', { name: /Ya la revisé/ })[0])
+      await waitFor(() => expect(screen.queryAllByRole('button', { name: /Ya la revisé/ })).toHaveLength(antes - 1))
+    }
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region.textContent).toContain(T.revisado)
   })
 
   it('si falla, el reporte sigue y se puede reintentar', async () => {

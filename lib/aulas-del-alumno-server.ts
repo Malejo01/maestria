@@ -6,11 +6,15 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { abiertosDeLaColumna, abiertosVivos, filtrarUnidades } from '@/lib/practica-temas'
 
-/** EQC13.2 · ¿Hizo alguna tarea de un grupo? Solo se pregunta cuando no está en ninguno. Si no se puede leer, no. */
+/**
+ * EQC13.2 · ¿Hizo alguna tarea de un grupo? Solo se pregunta cuando no está en ninguno. Si no se puede leer, no.
+ * `attempt_number` lo llevan solo los intentos de una tarea y queda si la tarea se quita (como `tarea_quitada`).
+ */
 async function hizoTareasDeUnGrupo(userId: string): Promise<boolean> {
   try {
     const filas = (await sql`
-      SELECT EXISTS (SELECT 1 FROM quiz_attempts WHERE user_id = ${userId} AND assignment_id IS NOT NULL) AS hay
+      SELECT EXISTS (SELECT 1 FROM quiz_attempts
+                     WHERE user_id = ${userId} AND (assignment_id IS NOT NULL OR attempt_number IS NOT NULL)) AS hay
     `) as { hay: boolean }[]
     return filas[0]?.hay === true
   } catch {

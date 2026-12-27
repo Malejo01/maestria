@@ -75,7 +75,6 @@ async function leerReportadas(docenteId: string): Promise<ReporteDeLaPregunta[]>
       FROM feedback_reports f
       JOIN teacher_quizzes q ON q.id = f.teacher_quiz_id AND q.user_id = ${docenteId}
       WHERE f.status IN ('nuevo', 'visto', 'revisado') AND f.question_index IS NOT NULL
-        AND (to_jsonb(f) ->> 'resuelto_el') IS NULL
       GROUP BY 1, 2, 3
     `) as unknown as Record<string, unknown>[]
     return filas.map((f) => ({
