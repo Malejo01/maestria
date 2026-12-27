@@ -25,3 +25,19 @@ Sale de la vuelta de ux-ui por el lado de la alumna, hecha después de L13.1 y L
   - «Lo que ya sabés» no se dibuja mientras esté vacío.
   - `GuardarProgreso` baja debajo de «Cómo vas en cada unidad».
   - **Criterio de aceptación:** tests de cada uno. «Practicar estos temas» arma la práctica con esos temas: mirá cómo lo hace «Repasar lo que hay que reforzar».
+
+## Revisión (27/12)
+La revisión no encontró bloqueantes.
+
+**C398, ajustes:**
+- **L18-a:**
+  - Sin cupo en la semana del final, la caja no invita a practicar.
+  - En la semana del final, «Para hoy» no repite el botón de la caja.
+  - El aviso de volver a agendar va junto a la fecha, fuera del plegado.
+- **L18-b:**
+  - Al salir del campo no se pisa una lectura que ya existe ni se remonta el archivo.
+  - Si el texto está todo en un renglón, el aviso dice lo que falta.
+  - Un `TypeError` cuenta como «sin red» solo si su mensaje es de red.
+- **L18-c:** la región viva envuelve solo el texto y no se ofrece practicar temas que ya no están.
+
+**Para Mauro:** con el botón «Agendar» dentro de «Ajustes y calendario», quien pone la fecha por primera vez ya no ve la invitación a agendar. ¿Lo sacamos afuera junto a la fecha?
