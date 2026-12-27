@@ -1,14 +1,26 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
+import { CLASES_DE_CAMPO, Campo, Etiqueta } from '@/components/sistema/campo'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
+import { VistaDePregunta } from '@/components/teacher-quiz-review'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { fechaHoraCortaAR, horaAR } from '@/lib/fecha-ar'
 import type { UltimoLote } from '@/lib/programas-compartidos-banco-server'
 import { formatearUsd } from '@/lib/gasto-ia'
-import { PREGUNTAS_POR_TEMA_DEL_BANCO, type PreguntaParaAdmin, TemaDeLaVista, UnidadDeLaVista } from '@/lib/programas-compartidos-banco'
+import {
+  MAXIMO_DE_IDS_POR_RETIRO,
+  MAXIMO_DEL_DETALLE_DE_RETIRO,
+  MOTIVOS_DE_RETIRO,
+  type MotivoDeRetiro,
+  PREGUNTAS_POR_TEMA_DEL_BANCO,
+  type PreguntaParaAdmin,
+  type TemaDeLaVista,
+  type UnidadDeLaVista,
+} from '@/lib/programas-compartidos-banco'
+import type { Question } from '@/lib/types'
 import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
 
 export interface PropsDelBanco {
@@ -28,7 +40,19 @@ export interface PropsDelBanco {
   corriendoDesde?: string | null
 }
 
-type Pedido = { tipo: 'armar'; unidad: UnidadDeLaVista } | { tipo: 'retirar'; pregunta: PreguntaParaAdmin }
+type Pedido = { tipo: 'armar'; unidad: UnidadDeLaVista } | { tipo: 'retirar'; pregunta: PreguntaParaAdmin } | { tipo: 'varias'; ids: number[] }
+
+/** L12.2 · Lo que se ve de un tema con los filtros puestos. */
+type TemaVisible = { tema: TemaDeLaVista; preguntas: PreguntaParaAdmin[]; retiradas: PreguntaParaAdmin[] }
+
+/** Con un filtro puesto, el tema sin nada que mostrar no aparece. */
+function filtrarTemas(temas: TemaDeLaVista[], tipo: string, temaElegido: string): TemaVisible[] {
+  const delTipo = (p: PreguntaParaAdmin) => !tipo || p.tipo === tipo
+  return temas
+    .filter((t) => !temaElegido || t.clave === temaElegido)
+    .map((tema) => ({ tema, preguntas: tema.preguntas.filter(delTipo), retiradas: tema.listaRetiradas.filter(delTipo) }))
+    .filter((v) => !tipo || v.preguntas.length + v.retiradas.length > 0)
+}
 
 /** El foco que falta poner: en qué tema, y la reactivada que todavía tiene que salir de la lista. */
 type FocoPendiente = { tema: string; preguntaId: number }
@@ -49,7 +73,8 @@ async function leer(res: Response): Promise<Record<string, unknown> | null> {
 
 /**
  * COM2g · «Banco de preguntas» de un programa (C266). Solo lo ve el admin. Muestra el stock por unidad y tema, deja armar una
- * unidad (con el costo estimado a la vista: nada se gasta hasta «Confirmar») y retirar una pregunta. Sin animaciones propias:
+ * unidad (con el costo estimado a la vista: nada se gasta hasta «Confirmar»), retirar una pregunta o varias con motivo (L12.2),
+ * filtrar por tipo y tema y ver cada una completa. Sin animaciones propias:
  * los diálogos son los del sistema.
  */
 export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gastadoHoyUsd, topeDiarioUsd, lotes, corriendoDesde = null }: PropsDelBanco) {
@@ -63,6 +88,41 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
   const [focoEn, setFocoEn] = useState<FocoPendiente | null>(null)
   const [reactivando, setReactivando] = useState<number | null>(null)
   const url = `/api/admin/programas/${encodeURIComponent(programaClave)}/banco`
+  const [tipo, setTipo] = useState('')
+  const [temaElegido, setTemaElegido] = useState('')
+  const [elegidasIds, setElegidasIds] = useState<ReadonlySet<number>>(new Set())
+  const [motivo, setMotivo] = useState<MotivoDeRetiro | ''>('')
+  const [detalle, setDetalle] = useState('')
+  const lista = useRef<HTMLDivElement>(null)
+  const volverALaLista = useRef(false)
+  const idMotivo = useId()
+
+  const filtrando = tipo !== '' || temaElegido !== ''
+  const unidadesVisibles = unidades
+    .map((u) => ({ u, temas: filtrarTemas(u.temas, tipo, temaElegido) }))
+    .filter((v) => !filtrando || v.temas.length > 0)
+  const sinTemaVisible = filtrarTemas(sinTema, tipo, temaElegido)
+  const visibles = [...unidadesVisibles.flatMap((v) => v.temas), ...sinTemaVisible]
+  const activasVisibles = visibles.flatMap((v) => v.preguntas)
+  const retiradasVisibles = visibles.reduce((n, v) => n + v.retiradas.length, 0)
+  // Solo se retira lo que se ve: una elegida que el filtro esconde no entra en la cuenta ni en el pedido.
+  const elegidas = activasVisibles.filter((p) => elegidasIds.has(p.id)).map((p) => p.id)
+  const todosLosTemas = [...unidades.flatMap((u) => u.temas), ...sinTema]
+  const hayPreguntas = todosLosTemas.some((t) => t.preguntas.length + t.listaRetiradas.length > 0)
+  const hayTemasRecortados = todosLosTemas.some((t) => t.activas > t.preguntas.length || t.retiradas > t.listaRetiradas.length)
+
+  const elegir = (id: number, si: boolean) =>
+    setElegidasIds((antes) => {
+      const despues = new Set(antes)
+      if (si) despues.add(id)
+      else despues.delete(id)
+      return despues
+    })
+
+  const quitarFiltros = () => {
+    setTipo('')
+    setTemaElegido('')
+  }
   // L9-2 · La misma cuenta que hace el servidor: si el tope del lote no entra en lo que queda, no se ofrece confirmar.
   const margen = tope !== null && gastadoHoyUsd !== null && topeDiarioUsd !== undefined ? topeDiarioUsd - gastadoHoyUsd - tope : null
   const sinMargen = margen !== null && margen < -1e-9
@@ -136,6 +196,49 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
     }
   }
 
+  function abrirVarias() {
+    setMotivo('')
+    setDetalle('')
+    setError(null)
+    setPedido({ tipo: 'varias', ids: elegidas })
+  }
+
+  async function retirarVarias(ids: number[]) {
+    const falta = !motivo ? T.varias.faltaMotivo : motivo === 'otro' && !detalle.trim() ? T.varias.faltaDetalle : null
+    const problema = ids.length > MAXIMO_DE_IDS_POR_RETIRO ? T.varias.demasiadas(MAXIMO_DE_IDS_POR_RETIRO) : falta
+    if (problema) {
+      setError(problema)
+      return
+    }
+    setOcupado(true)
+    setError(null)
+    setMensaje(null)
+    try {
+      const cuerpo = { preguntaIds: ids, motivo, ...(motivo === 'otro' ? { detalle: detalle.trim() } : {}) }
+      const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
+      const dato = await leer(res)
+      if (!res.ok || typeof dato?.cambiadas !== 'number') {
+        setError(T.errores.retirarVarias)
+        return
+      }
+      volverALaLista.current = true
+      setElegidasIds(new Set())
+      avisarYReleer(T.varias.retiradas(dato.cambiadas))
+    } catch {
+      setError(T.errores.retirarVarias)
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  /** El botón «Retirar N» ya no está cuando se cierra el diálogo: el foco vuelve a la lista. */
+  const focoAlCerrarVarias = (evento: Event) => {
+    if (!volverALaLista.current) return
+    volverALaLista.current = false
+    evento.preventDefault()
+    lista.current?.focus()
+  }
+
   /** COM9d · Vuelve a servir una retirada. Sin diálogo: es reversible («Retirar» la deshace). El aviso va al `role="status"`. */
   async function reactivar(pregunta: PreguntaParaAdmin) {
     setReactivando(pregunta.id)
@@ -158,6 +261,16 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
 
   const sinFoco = useCallback(() => setFocoEn(null), [])
   const clave = (p: PreguntaParaAdmin) => T.preguntas.clave(p.id, p.huella)
+  const delTema = {
+    clave,
+    alRetirar: (p: PreguntaParaAdmin) => setPedido({ tipo: 'retirar', pregunta: p }),
+    alReactivar: (p: PreguntaParaAdmin) => void reactivar(p),
+    reactivando,
+    focoEn,
+    alEnfocar: sinFoco,
+    elegidas: elegidasIds,
+    alElegir: elegir,
+  }
 
   return (
     <section aria-labelledby={idTitulo} data-banco-del-programa className="space-y-4">
@@ -174,43 +287,157 @@ export function BancoDelPrograma({ programaClave, unidades, sinTema, tope, gasta
         {mensaje && <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave px-3 py-2 text-texto">{mensaje}</p>}
       </div>
 
-      <ul role="list" className="space-y-4">
-        {unidades.map((u) => (
-          <li key={u.numero} data-unidad={u.numero} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 space-y-1">
-                <h3 className="cuerpo-s font-semibold text-texto">{T.unidad(u.numero, u.nombre)}</h3>
-                <p className="nota text-texto-suave">{u.faltan > 0 ? T.faltan(metaDe(u) - u.faltan, metaDe(u), u.faltan) : T.completa}</p>
-                <LineaDelLote lote={lotes?.[u.numero]} />
-                {corriendoDesde !== null && <p className="nota text-texto">{T.ultimoLote.corriendo(horaAR(corriendoDesde))}</p>}
-              </div>
-              {corriendoDesde !== null && (
-                <Boton variante="secundario" aria-label={T.ultimoLote.volverALeerDe(u.numero)} onClick={() => router.refresh()}>
-                  {T.ultimoLote.volverALeer}
-                </Boton>
+      {hayPreguntas && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="space-y-1">
+            <Etiqueta htmlFor={`${idTitulo}-tipo`}>{T.filtros.tipo}</Etiqueta>
+            <select id={`${idTitulo}-tipo`} className={CLASES_DE_CAMPO} value={tipo} onChange={(e) => setTipo(e.target.value)}>
+              <option value="">{T.filtros.todosLosTipos}</option>
+              {Object.entries(T.preguntas.tipos).map(([valor, nombre]) => (
+                <option key={valor} value={valor}>
+                  {nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="min-w-0 space-y-1 sm:max-w-xs">
+            <Etiqueta htmlFor={`${idTitulo}-tema`}>{T.filtros.tema}</Etiqueta>
+            <select id={`${idTitulo}-tema`} className={CLASES_DE_CAMPO} value={temaElegido} onChange={(e) => setTemaElegido(e.target.value)}>
+              <option value="">{T.filtros.todosLosTemas}</option>
+              {unidades.map((u) => (
+                <optgroup key={u.numero} label={T.unidad(u.numero, u.nombre)}>
+                  {u.temas.map((t) => (
+                    <option key={t.clave} value={t.clave}>
+                      {t.nombre}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+              {sinTema.length > 0 && (
+                <optgroup label={T.sinTemaTitulo}>
+                  {sinTema.map((t) => (
+                    <option key={t.clave} value={t.clave}>
+                      {t.nombre}
+                    </option>
+                  ))}
+                </optgroup>
               )}
-              {corriendoDesde === null && tope !== null && u.estimado && (
-                <Boton variante="secundario" aria-label={T.armarUnidad(u.numero)} onClick={() => setPedido({ tipo: 'armar', unidad: u })}>
-                  {T.armar}
-                </Boton>
-              )}
-            </div>
-            {u.temas.length === 0 ? <p className="nota text-texto-suave">{T.sinTemas}</p> : <ul role="list" className="space-y-3">{u.temas.map((t) => <Tema key={t.clave} tema={t} clave={clave} alRetirar={(p) => setPedido({ tipo: 'retirar', pregunta: p })} alReactivar={(p) => void reactivar(p)} reactivando={reactivando} focoEn={focoEn} alEnfocar={sinFoco} />)}</ul>}
-          </li>
-        ))}
-      </ul>
-
-      {sinTema.length > 0 && (
-        <div data-sin-tema className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-          <h3 className="cuerpo-s font-semibold text-texto">{T.sinTemaTitulo}</h3>
-          <p className="nota text-texto-suave">{T.sinTemaDetalle}</p>
-          <ul role="list" className="space-y-3">
-            {sinTema.map((t) => (
-              <Tema key={t.clave} tema={t} clave={clave} alRetirar={(p) => setPedido({ tipo: 'retirar', pregunta: p })} alReactivar={(p) => void reactivar(p)} reactivando={reactivando} focoEn={focoEn} alEnfocar={sinFoco} />
-            ))}
-          </ul>
+            </select>
+          </div>
+          {filtrando && (
+            <Boton variante="terciario" onClick={quitarFiltros}>
+              {T.filtros.quitar}
+            </Boton>
+          )}
         </div>
       )}
+
+      {/* Siempre montada, como el aviso de arriba. Sin `role="status"`: ese es el de los resultados. */}
+      <div aria-live="polite" aria-atomic="true" data-cuenta-del-filtro className="empty:sr-only">
+        {filtrando && (
+          <p className="cuerpo-s text-texto">
+            {T.filtros.resultado(activasVisibles.length, retiradasVisibles)}
+            {activasVisibles.length + retiradasVisibles === 0 && ` ${T.filtros.nada}`}
+            {hayTemasRecortados && ` ${T.filtros.soloListadas}`}
+          </p>
+        )}
+      </div>
+
+      <div ref={lista} tabIndex={-1} role="group" aria-label={T.lista} data-lista-del-banco className="space-y-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">
+        <ul role="list" className="space-y-4">
+          {unidadesVisibles.map(({ u, temas }) => (
+            <li key={u.numero} data-unidad={u.numero} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 space-y-1">
+                  <h3 className="cuerpo-s font-semibold text-texto">{T.unidad(u.numero, u.nombre)}</h3>
+                  <p className="nota text-texto-suave">{u.faltan > 0 ? T.faltan(metaDe(u) - u.faltan, metaDe(u), u.faltan) : T.completa}</p>
+                  <LineaDelLote lote={lotes?.[u.numero]} />
+                  {corriendoDesde !== null && <p className="nota text-texto">{T.ultimoLote.corriendo(horaAR(corriendoDesde))}</p>}
+                </div>
+                {corriendoDesde !== null && (
+                  <Boton variante="secundario" aria-label={T.ultimoLote.volverALeerDe(u.numero)} onClick={() => router.refresh()}>
+                    {T.ultimoLote.volverALeer}
+                  </Boton>
+                )}
+                {corriendoDesde === null && tope !== null && u.estimado && (
+                  <Boton variante="secundario" aria-label={T.armarUnidad(u.numero)} onClick={() => setPedido({ tipo: 'armar', unidad: u })}>
+                    {T.armar}
+                  </Boton>
+                )}
+              </div>
+              {u.temas.length === 0 ? (
+                <p className="nota text-texto-suave">{T.sinTemas}</p>
+              ) : (
+                <ul role="list" className="space-y-3">
+                  {temas.map((v) => (
+                    <Tema key={v.tema.clave} {...v} {...delTema} />
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+
+        {sinTemaVisible.length > 0 && (
+          <div data-sin-tema className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+            <h3 className="cuerpo-s font-semibold text-texto">{T.sinTemaTitulo}</h3>
+            <p className="nota text-texto-suave">{T.sinTemaDetalle}</p>
+            <ul role="list" className="space-y-3">
+              {sinTemaVisible.map((v) => (
+                <Tema key={v.tema.clave} {...v} {...delTema} />
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      {elegidas.length > 0 && (
+        <div data-barra-de-seleccion className="sticky bottom-2 flex flex-wrap items-center gap-3 rounded-lg border border-borde-control bg-superficie-tarjeta p-3">
+          <p className="cuerpo-s tabular-nums text-texto">{T.varias.elegidas(elegidas.length)}</p>
+          <Boton variante="secundario" onClick={abrirVarias}>
+            {T.varias.retirar(elegidas.length)}
+          </Boton>
+          <Boton variante="terciario" onClick={() => setElegidasIds(new Set())}>
+            {T.varias.quitar}
+          </Boton>
+        </div>
+      )}
+
+      <ConfirmarAccion
+        abierto={pedido?.tipo === 'varias'}
+        titulo={pedido?.tipo === 'varias' ? T.varias.titulo(pedido.ids.length) : ''}
+        detalle={T.varias.detalle}
+        textoConfirmar={T.varias.confirmar}
+        textoCancelar={T.varias.cancelar}
+        textoOcupado={T.varias.retirando}
+        ocupado={ocupado}
+        error={error}
+        alConfirmar={() => pedido?.tipo === 'varias' && void retirarVarias(pedido.ids)}
+        alCancelar={cerrar}
+        alCerrarFoco={focoAlCerrarVarias}
+      >
+        <fieldset disabled={ocupado} className="max-h-[40vh] overflow-y-auto">
+          <legend className="nota font-semibold text-texto-suave">{T.varias.motivo}</legend>
+          {MOTIVOS_DE_RETIRO.map((m) => (
+            <label key={m} className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-2 text-texto">
+              <input
+                type="radio"
+                name={idMotivo}
+                checked={motivo === m}
+                onChange={() => {
+                  setMotivo(m)
+                  setError(null)
+                }}
+                className="size-5 shrink-0 accent-accion"
+              />
+              {T.varias.motivos[m]}
+            </label>
+          ))}
+          {motivo === 'otro' && (
+            <Campo id={`${idMotivo}-detalle`} etiqueta={T.varias.detalleOtro} value={detalle} maxLength={MAXIMO_DEL_DETALLE_DE_RETIRO} autoComplete="off" onChange={(e) => setDetalle(e.target.value)} />
+          )}
+        </fieldset>
+      </ConfirmarAccion>
 
       {pedido?.tipo === 'armar' && pedido.unidad.estimado && sinMargen && (
         // Al cerrarlo se vuelve a leer: el gasto de 24 h es una ventana móvil y el margen puede haber cambiado.
@@ -291,26 +518,21 @@ function LineaDelLote({ lote }: { lote?: NonNullable<PropsDelBanco['lotes']>[num
   )
 }
 
-function Tema({
-  tema,
-  clave,
-  alRetirar,
-  alReactivar,
-  reactivando,
-  focoEn,
-  alEnfocar,
-}: {
-  tema: TemaDeLaVista
+type PropsDeTema = TemaVisible & {
   clave: (p: PreguntaParaAdmin) => string
   alRetirar: (p: PreguntaParaAdmin) => void
   alReactivar: (p: PreguntaParaAdmin) => void
   reactivando: number | null
   focoEn: FocoPendiente | null
   alEnfocar: () => void
-}) {
+  elegidas: ReadonlySet<number>
+  alElegir: (id: number, si: boolean) => void
+}
+
+function Tema({ tema, preguntas, retiradas, clave, alRetirar, alReactivar, reactivando, focoEn, alEnfocar, elegidas, alElegir }: PropsDeTema) {
   const resumenRetiradas = useRef<HTMLElement>(null)
   const fila = useRef<HTMLLIElement>(null)
-  const nRetiradas = tema.listaRetiradas.length
+  const nRetiradas = retiradas.length
   // COM9d · Después de reactivar el foco vuelve a «Ver N retiradas»; si ya no quedan retiradas (el resumen desaparece), al tema.
   useEffect(() => {
     // Se espera al refresco: con la lista vieja, el resumen que se enfocaría puede desaparecer y el foco caer en <body>.
@@ -324,49 +546,99 @@ function Tema({
         <span className="cuerpo-s text-texto">{tema.nombre}</span>
         <span className="nota tabular-nums text-texto-suave">{T.stock(tema.activas, tema.retiradas)}</span>
       </div>
-      {tema.preguntas.length === 0 ? (
-        <p className="nota text-texto-suave">{T.preguntas.vacia}</p>
-      ) : (
-      <details className="group">
-        <summary className="nota inline-flex min-h-11 cursor-pointer items-center font-semibold text-accion hover:underline">{T.preguntas.resumen(tema.preguntas.length)}</summary>
-        {tema.activas > tema.preguntas.length && <p className="nota text-texto-suave">{T.preguntas.primeras(tema.preguntas.length)}</p>}
-        <ul role="list" className="space-y-2">
-            {tema.preguntas.map((p) => (
-              <li key={p.id} className="flex flex-col gap-2 border-t border-borde py-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 space-y-1">
-                  <p className="cuerpo-s break-words text-texto">{p.texto}</p>
-                  <p className="nota text-texto-suave">{T.preguntas.tipos[p.tipo] ?? p.tipo}</p>
-                  <p className="nota text-texto-suave">{p.respuesta ? T.preguntas.respuesta(p.respuesta) : T.preguntas.sinRespuesta}</p>
-                  <p className="nota tabular-nums text-texto-suave">{clave(p)}</p>
-                </div>
+      {tema.preguntas.length === 0 && <p className="nota text-texto-suave">{T.preguntas.vacia}</p>}
+      {preguntas.length > 0 && (
+        <details className="group">
+          <summary className="nota inline-flex min-h-11 cursor-pointer items-center font-semibold text-accion hover:underline">{T.preguntas.resumen(preguntas.length)}</summary>
+          {tema.activas > tema.preguntas.length && <p className="nota text-texto-suave">{T.preguntas.primeras(tema.preguntas.length)}</p>}
+          <ul role="list" className="space-y-2">
+            {preguntas.map((p) => (
+              <Fila key={p.id} pregunta={p} clave={clave(p)} elegida={elegidas.has(p.id)} alElegir={(si) => alElegir(p.id, si)}>
                 <Boton variante="secundario" aria-label={T.retirar.botonDe(clave(p))} onClick={() => alRetirar(p)}>
                   {T.retirar.boton}
                 </Boton>
-              </li>
+              </Fila>
             ))}
-        </ul>
-      </details>
+          </ul>
+        </details>
       )}
       {nRetiradas > 0 && (
         <details data-retiradas className="group">
           <summary ref={resumenRetiradas} className="nota inline-flex min-h-11 cursor-pointer items-center font-semibold text-accion hover:underline">{T.retiradas.resumen(nRetiradas)}</summary>
-          {tema.retiradas > nRetiradas && <p className="nota text-texto-suave">{T.retiradas.primeras(nRetiradas)}</p>}
+          {tema.retiradas > tema.listaRetiradas.length && <p className="nota text-texto-suave">{T.retiradas.primeras(tema.listaRetiradas.length)}</p>}
           <ul role="list" className="space-y-2">
-            {tema.listaRetiradas.map((p) => (
-              <li key={p.id} className="flex flex-col gap-2 border-t border-borde py-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 space-y-1">
-                  <p className="cuerpo-s break-words text-texto">{p.texto}</p>
-                  <p className="nota text-texto-suave">{T.preguntas.tipos[p.tipo] ?? p.tipo}</p>
-                  <p className="nota text-texto-suave">{p.respuesta ? T.preguntas.respuesta(p.respuesta) : T.preguntas.sinRespuesta}</p>
-                  <p className="nota tabular-nums text-texto-suave">{clave(p)}</p>
-                </div>
+            {retiradas.map((p) => (
+              <Fila key={p.id} pregunta={p} clave={clave(p)}>
                 <Boton variante="secundario" aria-label={T.retiradas.reactivarDe(clave(p))} disabled={reactivando !== null} onClick={() => alReactivar(p)}>
                   {reactivando === p.id ? T.retiradas.reactivando : T.retiradas.reactivar}
                 </Boton>
-              </li>
+              </Fila>
             ))}
           </ul>
         </details>
+      )}
+    </li>
+  )
+}
+
+/** Lo mínimo para que `VistaDePregunta` no se rompa con una fila guardada a medias. */
+function sePuedeMostrar(q: Question | undefined): q is Question {
+  if (!q || typeof q.question !== 'string') return false
+  if (q.type === 'multiple_choice') return Array.isArray(q.options)
+  if (q.type === 'short_answer') return Array.isArray(q.acceptedAnswers)
+  return q.type === 'true_false' || q.type === 'numeric'
+}
+
+/** Una pregunta de la lista. Con `alElegir` lleva la casilla del retiro en tanda (solo las activas). */
+function Fila({
+  pregunta: p,
+  clave,
+  elegida = false,
+  alElegir,
+  children,
+}: {
+  pregunta: PreguntaParaAdmin
+  clave: string
+  elegida?: boolean
+  alElegir?: (si: boolean) => void
+  children: ReactNode
+}) {
+  const [completa, setCompleta] = useState(false)
+  const idCompleta = useId()
+  return (
+    <li data-pregunta={p.id} className="space-y-2 border-t border-borde py-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-start gap-2">
+          {alElegir && (
+            <label className="nota flex min-h-11 min-w-11 shrink-0 cursor-pointer flex-col items-center justify-center text-texto-suave">
+              <input type="checkbox" aria-label={T.varias.elegirDe(clave)} checked={elegida} onChange={(e) => alElegir(e.target.checked)} className="size-5 accent-accion" />
+              <span aria-hidden="true">{T.varias.elegir}</span>
+            </label>
+          )}
+          <div className="min-w-0 space-y-1">
+            <p className="cuerpo-s break-words text-texto">{p.texto}</p>
+            <p className="nota text-texto-suave">{T.preguntas.tipos[p.tipo] ?? p.tipo}</p>
+            <p className="nota text-texto-suave">{p.respuesta ? T.preguntas.respuesta(p.respuesta) : T.preguntas.sinRespuesta}</p>
+            <p className="nota tabular-nums text-texto-suave">{clave}</p>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Boton
+            variante="terciario"
+            aria-expanded={completa}
+            aria-controls={completa ? idCompleta : undefined}
+            aria-label={completa ? T.completaVista.ocultarDe(clave) : T.completaVista.verDe(clave)}
+            onClick={() => setCompleta((v) => !v)}
+          >
+            {completa ? T.completaVista.ocultar : T.completaVista.ver}
+          </Boton>
+          {children}
+        </div>
+      </div>
+      {completa && (
+        <div id={idCompleta} data-pregunta-completa className="min-w-0 overflow-x-auto break-words rounded-md border border-borde p-3 text-texto">
+          {sePuedeMostrar(p.completa) ? <VistaDePregunta question={p.completa} /> : <p className="nota text-texto-suave">{T.completaVista.noSePuede}</p>}
+        </div>
       )}
     </li>
   )

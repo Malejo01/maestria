@@ -329,3 +329,93 @@ describe('PATCH reactivar (COM9d)', () => {
   })
 })
 
+describe('PATCH: retirar varias con motivo (L12.2)', () => {
+  const patch = (cuerpo: unknown) => PATCH(pedido(cuerpo, 'PATCH'), params())
+  /** La base simulada: cambia solo las activas del programa 7 que se le piden. */
+  const conBase = (activas: Set<number>) =>
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      escrituras.push({ sql: q, valores })
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      if (q.includes('UPDATE banco_programa_preguntas')) {
+        const [, ids, programa] = valores as [string, number[], number]
+        const tocadas = programa === 7 ? ids.filter((id) => activas.has(id)) : []
+        tocadas.forEach((id) => activas.delete(id))
+        return tocadas.map((id) => ({ id }))
+      }
+      return []
+    })
+  const updates = () => escrituras.filter((e) => e.sql.includes('UPDATE banco_programa_preguntas'))
+
+  it('403 si no sos admin (también invitada o sin sesión), sin tocar la base', async () => {
+    for (const v of [null, { id: 'u1', email: 'alumna@ejemplo.test', isGuest: false }, { id: 'g', email: 'admin@ejemplo.test', isGuest: true }]) {
+      viewer.actual = v
+      expect((await patch({ preguntaIds: [1], motivo: 'clave' })).status).toBe(403)
+    }
+    expect(sqlMock).not.toHaveBeenCalled()
+  })
+
+  it('404 con el banco apagado', async () => {
+    vi.stubEnv('MAESTRIA_BANCO_DEL_PROGRAMA', '')
+    expect((await patch({ preguntaIds: [1], motivo: 'clave' })).status).toBe(404)
+    expect(sqlMock).not.toHaveBeenCalled()
+  })
+
+  it('retira en una sola sentencia, sin repetir ids, con el motivo, y dice cuántas cambió; repetirlo cambia 0', async () => {
+    conBase(new Set([1, 2]))
+    const res = await patch({ preguntaIds: [1, 2, 2, 99], motivo: 'repetida' })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true, cambiadas: 2 })
+    expect(updates()).toHaveLength(1)
+    expect(updates()[0].valores).toEqual([`Retirada por el admin: ${T.varias.motivos.repetida}`, [1, 2, 99], 7])
+    expect(await (await patch({ preguntaIds: [1, 2], motivo: 'repetida' })).json()).toEqual({ ok: true, cambiadas: 0 })
+  })
+
+  it('ids de otro programa no se tocan: la sentencia va atada al programa de la URL', async () => {
+    const activas = new Set([1])
+    conBase(activas)
+    obtenerPrograma.mockResolvedValueOnce({ ...PROGRAMA, id: 8 })
+    expect(await (await patch({ preguntaIds: [1], motivo: 'tema' })).json()).toEqual({ ok: true, cambiadas: 0 })
+    expect(updates()[0].sql).toMatch(/programa_id = /)
+    expect(activas.has(1)).toBe(true)
+  })
+
+  it('«otro» guarda el texto escrito', async () => {
+    conBase(new Set([1]))
+    await patch({ preguntaIds: [1], motivo: 'otro', detalle: '  usa una notación vieja  ' })
+    expect(updates()[0].valores[0]).toBe('Retirada por el admin: usa una notación vieja')
+  })
+
+  it('400 sin motivo válido, sin texto en «otro», con ids raros, vacíos, demasiados o mezclado con otra acción', async () => {
+    const malos = [
+      { preguntaIds: [1] },
+      { preguntaIds: [1], motivo: 'porque sí' },
+      { preguntaIds: [1], motivo: 'toString' },
+      { preguntaIds: [1], motivo: 'otro' },
+      { preguntaIds: [1], motivo: 'otro', detalle: '   ' },
+      { preguntaIds: [1], motivo: 'otro', detalle: 'x'.repeat(201) },
+      { preguntaIds: [], motivo: 'clave' },
+      { preguntaIds: 3, motivo: 'clave' },
+      { preguntaIds: [1, '2'], motivo: 'clave' },
+      { preguntaIds: [0], motivo: 'clave' },
+      { preguntaIds: Array.from({ length: 201 }, (_, i) => i + 1), motivo: 'clave' },
+      { preguntaIds: [1], motivo: 'clave', preguntaId: 1 },
+      { preguntaIds: [1], motivo: 'clave', accion: 'reactivar' },
+    ]
+    for (const cuerpo of malos) expect((await patch(cuerpo)).status, JSON.stringify(cuerpo).slice(0, 80)).toBe(400)
+    expect(updates()).toHaveLength(0)
+  })
+
+  it('200 ids es el máximo que entra', async () => {
+    conBase(new Set([1]))
+    expect((await patch({ preguntaIds: Array.from({ length: 200 }, (_, i) => i + 1), motivo: 'clave' })).status).toBe(200)
+  })
+
+  it('500 si la base falla (no dice que retiró 0)', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      if (partes.join('?').includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      throw new Error('se cayó')
+    })
+    expect((await patch({ preguntaIds: [1], motivo: 'clave' })).status).toBe(500)
+  })
+})

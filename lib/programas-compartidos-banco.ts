@@ -1,5 +1,6 @@
 import type { CostosPorUso } from '@/lib/capacidad-del-piloto'
 import { BANCO_DEL_PROGRAMA } from '@/lib/textos'
+import type { Question } from '@/lib/types'
 import { avisosDeClave } from '@/lib/avisos-de-clave'
 import { problemaDeFormato } from '@/lib/consigna-sin-formato'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
@@ -229,7 +230,15 @@ export interface PreguntaParaAdmin {
   huella: string
   /** COM9d · La respuesta correcta en texto; vacía si el tipo no la tiene a mano. */
   respuesta?: string
+  /** L12.2 · La pregunta guardada entera (opciones, clave, explicación, gráfico), para «Ver completa». Solo la lee el admin. */
+  completa?: Question
 }
+
+/** L12.2 · Los motivos del retiro en tanda. La columna `retirada_motivo` de la 080 es texto libre, sin CHECK. */
+export const MOTIVOS_DE_RETIRO = ['clave', 'confusa', 'repetida', 'tema', 'otro'] as const
+export type MotivoDeRetiro = (typeof MOTIVOS_DE_RETIRO)[number]
+export const MAXIMO_DE_IDS_POR_RETIRO = 200
+export const MAXIMO_DEL_DETALLE_DE_RETIRO = 200
 
 /** COM9d · La respuesta correcta de una pregunta guardada, en texto, para que el admin decida con ella a la vista. */
 export function respuestaCorrectaLegible(pregunta: unknown): string {
