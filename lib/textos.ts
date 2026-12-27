@@ -1436,6 +1436,21 @@ export const MENSAJES_WHATSAPP = {
   },
 } as const
 
+/** EQC12.1 · El «Hasta» de una tarea ya mandada. */
+export const FECHA_DE_LA_TAREA = {
+  yaPaso: 'Esa fecha ya pasó. Elegí una de ahora en adelante.',
+  cambiar: 'Cambiar la fecha',
+  titulo: (tarea: string) => `Hasta cuándo se puede entregar «${tarea}»`,
+  detalle: 'Lo que ya hicieron y lo que alguien tenga empezado queda como está.',
+  seReabre: 'Está cerrada: con una fecha nueva se vuelve a abrir para el grupo.',
+  seReabreParticular: 'Está cerrada: con una fecha nueva se vuelve a abrir para tus alumnos.',
+  guardar: 'Guardar la fecha',
+  guardando: 'Guardando…',
+  noSePudo: 'No pudimos cambiar la fecha. Probá de nuevo.',
+  cambiada: (tarea: string, hasta: string) => `Listo: «${tarea}» ahora es hasta el ${hasta}.`,
+  reabierta: (tarea: string, hasta: string) => `Volviste a abrir «${tarea}» hasta el ${hasta}.`,
+} as const
+
 export const COMPARTIR_TAREA = {
   /** EQB19.3 · El nombre de la X del diálogo de mandar. */
   cerrarDialogo: 'Cerrar',
