@@ -37,7 +37,6 @@ const base = {
   precioPase: 6000,
 }
 const portal = { slug: 'instituto-demo', nombre: 'Instituto Demo' }
-const pregunta = { id: 'q1', topicName: 'A', topic: 't1' } as never
 
 const montar = (materia: Record<string, unknown>, repaso: unknown[]) =>
   render(
