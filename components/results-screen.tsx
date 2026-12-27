@@ -42,6 +42,7 @@ import { useViewerId } from '@/hooks/use-viewer-id'
 import { viewerIdConocido } from '@/lib/viewer-cliente'
 import { CODIGO_TAREA_CAMBIADA, idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
+import { marcarEntrega, olvidarEntrega } from '@/lib/dos-pestanas'
 import { EstadoDelGuardado } from './estado-del-guardado'
 import { PantallaDeAntes } from './pantalla-de-antes'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
@@ -216,6 +217,8 @@ export function ResultsScreen() {
     // pendiente no se pudo escribir (almacén lleno o bloqueado), el borrador se
     // queda hasta el 200 (ver abajo).
     const idBorrador = idDeBorrador(config)
+    // EQC15.1: la pestaña que tenga abierta esta tarea se entera de que ya se entregó.
+    if (config.assignmentId && idBorrador) marcarEntrega(almacenDelNavegador(), viewerId, idBorrador, clientAttemptId)
     if (quedoEscrito && idBorrador) descartarBorrador(almacenDelNavegador(), viewerId, idBorrador)
 
     // K4: "Continuar" y "Ver historial" esperan (hasta 5 s) el primer desenlace.
@@ -262,6 +265,12 @@ export function ResultsScreen() {
     const idBorrador = idDeBorrador(config)
     if (idBorrador) descartarBorrador(almacenDelNavegador(), idDelViewer, idBorrador)
   }, [idDelViewer, config, answers.length, isSignedIn, status])
+
+  // EQC15.1: si el servidor no la aceptó, no quedó entregada.
+  useEffect(() => {
+    const idBorrador = idDeBorrador(config)
+    if (estadoDeGuardado?.tipo === 'error' && viewerId && idBorrador) olvidarEntrega(almacenDelNavegador(), viewerId, idBorrador, clientAttemptId)
+  }, [estadoDeGuardado?.tipo, viewerId, config, clientAttemptId])
 
   // Con el 200, también se va el borrador (el caso en que no se pudo escribir el pendiente).
   useEffect(() => {

@@ -148,3 +148,21 @@ describe('BY1 · el invitado del portal vuelve a su instituto', () => {
     expect(h.redirect).not.toHaveBeenCalled()
   })
 })
+
+describe('EQC15.3 · quien ya no está en el grupo ve el aviso antes de «Mis materias»', () => {
+  beforeEach(() => h.aulas.mockResolvedValue({ classrooms: [], salio: true }))
+  const conCookie = (valor: string) => h.cookie.mockImplementation((nombre: string) => (nombre === 'maestria_salio_visto' ? { value: valor } : undefined))
+
+  it('la primera vez se queda', async () => {
+    await expect(Pagina({})).resolves.toBeTruthy()
+    expect(h.redirect).not.toHaveBeenCalled()
+  })
+  it('una vez visto por esa persona, sigue a donde iba', async () => {
+    conCookie('u1')
+    await expect(Pagina({})).rejects.toThrow('NEXT_REDIRECT:/autodidacta')
+  })
+  it('si lo vio otra persona en este navegador, no cuenta', async () => {
+    conCookie('otra')
+    await expect(Pagina({})).resolves.toBeTruthy()
+  })
+})

@@ -16,10 +16,10 @@ import {
   almacenDelNavegador,
   armarBorrador,
   cargarBorrador,
+  claveDeBorrador,
   descartarBorrador,
   esPractica,
   evaluarBorrador,
-  guardarBorrador,
   idDeBorrador,
   moverBorradorViejoDeMateria,
   reconciliarBorrador,
@@ -27,6 +27,7 @@ import {
   type Borrador,
 } from '@/lib/borrador-cuestionario'
 import { isGraded } from '@/lib/answer-grading'
+import { claveDeEntrega, claveDeReinicio, esDeEstasPreguntas, guardarSumando, leerEntrega, marcarReinicio, sumarDeOtraPestana } from '@/lib/dos-pestanas'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
 
 /**
@@ -41,6 +42,20 @@ import type { Answer, Question, QuizConfig } from '@/lib/types'
 const duenioDelBorrador = (config: QuizConfig | null | undefined, viewerId: string | null) => config?.duenio ?? viewerId
 
 /**
+ * EQC15.1 · Lo que esta pestaña tenía respondido cuando en otra se tocó «Empezar de nuevo»: no vuelve a guardarse. Por
+ * corrida: un cuestionario abierto después arranca sin nada apartado.
+ */
+const apartadas = new Map<string, Set<string>>()
+const claveDeCorrida = (duenio: string, id: string, startedAt: string | null) => `${duenio}:${id}:${startedAt}`
+
+function sinLoApartado(duenio: string, borrador: Borrador | null, startedAt: string | null): Borrador | null {
+  const fuera = borrador && apartadas.get(claveDeCorrida(duenio, borrador.id, startedAt))
+  if (!borrador || !fuera) return borrador
+  const answers = borrador.answers.filter((a) => !fuera.has(a.questionId))
+  return answers.length > 0 ? { ...borrador, answers } : null
+}
+
+/**
  * Escribe el borrador después de cada respuesta (y al pasar de pregunta, que
  * es cuando cambia el índice). Nunca en la vista previa del docente.
  */
@@ -49,14 +64,91 @@ export function useGuardarBorrador() {
   const currentQuiz = useAppStore((s) => s.currentQuiz)
   const activeView = useAppStore((s) => s.activeView)
 
+  const duenioActual = duenioDelBorrador(currentQuiz.config, viewerId)
+  const idActual = idDeBorrador(currentQuiz.config)
+  useEffect(() => {
+    if (!duenioActual || !idActual || esPractica(idActual)) return
+    const alCambiar = (e: StorageEvent) => {
+      if (e.key !== claveDeReinicio(duenioActual, idActual)) return
+      const { answers, startedAt } = useAppStore.getState().currentQuiz
+      apartadas.set(claveDeCorrida(duenioActual, idActual, startedAt), new Set(answers.map((a) => a.questionId)))
+    }
+    window.addEventListener('storage', alCambiar)
+    return () => window.removeEventListener('storage', alCambiar)
+  }, [duenioActual, idActual])
+
   useEffect(() => {
     const duenio = duenioDelBorrador(currentQuiz.config, viewerId)
     if (!duenio || activeView !== 'quiz') return
     const { config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas } = currentQuiz
     if (!config) return
-    const borrador = armarBorrador({ config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas }, { ahora: new Date() })
-    if (borrador) guardarBorrador(almacenDelNavegador(), duenio, borrador)
+    const borrador = sinLoApartado(duenio, armarBorrador({ config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas }, { ahora: new Date() }), startedAt)
+    // EQC15.1: sumando, para no borrar lo que respondió otra pestaña.
+    if (borrador) guardarSumando(almacenDelNavegador(), duenio, borrador)
   }, [viewerId, activeView, currentQuiz])
+}
+
+/**
+ * EQC15.1 · La pestaña que quedó vieja se entera (por el aviso del almacén y al volver a mirarla): suma lo respondido en la
+ * otra, y si allá ya se entregó, no se sigue acá. Sólo en lo que es del docente: la práctica tiene una sola ranura.
+ */
+export function useOtraPestana(ofreciendoRetomar: boolean) {
+  const viewerId = useViewerId()
+  const config = useAppStore((s) => s.currentQuiz.config)
+  const id = idDeBorrador(config)
+  const duenio = duenioDelBorrador(config, viewerId)
+  const [entregada, setEntregada] = useState(false)
+  // La pregunta en pantalla cuando se sumó algo, para decirlo ahí.
+  const [sumadasEn, setSumadasEn] = useState<string | null>(null)
+  const [todas, setTodas] = useState<Answer[] | null>(null)
+  // Mientras se ofrece retomar no se suma: el borrador guardado es el que se está ofreciendo, no algo de otra pestaña.
+  const ofreciendo = useRef(ofreciendoRetomar)
+  useEffect(() => {
+    ofreciendo.current = ofreciendoRetomar
+  }, [ofreciendoRetomar])
+
+  useEffect(() => {
+    if (!duenio || !id || esPractica(id)) return
+    // La marca que ya estaba al abrir es de un intento anterior.
+    const alAbrir = leerEntrega(almacenDelNavegador(), duenio, id)
+    const mirar = () => {
+      const marca = leerEntrega(almacenDelNavegador(), duenio, id)
+      // Sigue a la marca: si el servidor la rechazó y se sacó, acá se puede seguir.
+      const yaEntregada = marca !== null && marca !== alAbrir
+      setEntregada(yaEntregada)
+      if (yaEntregada || ofreciendo.current) return
+      const guardado = cargarBorrador(almacenDelNavegador(), duenio, id)
+      const { currentQuiz, activeView } = useAppStore.getState()
+      if (!guardado || activeView !== 'quiz' || !esDeEstasPreguntas(guardado, currentQuiz.questions)) return
+      const suma = sumarDeOtraPestana(currentQuiz, guardado.answers)
+      if (!suma) return
+      const { questions, answers, currentIndex } = suma
+      // Con todo respondido allá no se entrega sola: se ofrece ver los resultados.
+      if (suma.todas && !currentQuiz.answers.some((a) => a.questionId === currentQuiz.questions[currentQuiz.currentIndex]?.id)) return setTodas(answers)
+      useAppStore.setState({ currentQuiz: { ...currentQuiz, questions, answers, currentIndex } })
+      setSumadasEn(questions[currentIndex].id)
+    }
+    const alCambiar = (e: StorageEvent) => {
+      if (e.key === null || e.key === claveDeBorrador(duenio, id) || e.key === claveDeEntrega(duenio, id)) mirar()
+    }
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') mirar()
+    }
+    window.addEventListener('storage', alCambiar)
+    document.addEventListener('visibilitychange', alVolver)
+    return () => {
+      window.removeEventListener('storage', alCambiar)
+      document.removeEventListener('visibilitychange', alVolver)
+    }
+  }, [duenio, id])
+
+  const verResultados = () => {
+    const { finishQuiz, setActiveView } = useAppStore.getState()
+    useAppStore.setState((s) => ({ currentQuiz: { ...s.currentQuiz, answers: todas ?? s.currentQuiz.answers } }))
+    finishQuiz()
+    setActiveView('results')
+  }
+  return { entregada, sumadasEn, todas: todas !== null, verResultados }
 }
 
 /**
@@ -72,8 +164,8 @@ export function useQuedaGuardado(activo: boolean): boolean {
     const { config } = currentQuiz
     const duenio = duenioDelBorrador(config, viewerId)
     if (!activo || !duenio || !config || (!conCuenta && idDeBorrador(config) === 'practica')) return false
-    const borrador = armarBorrador({ ...currentQuiz, config }, { ahora: new Date() })
-    return borrador ? guardarBorrador(almacenDelNavegador(), duenio, borrador) : false
+    const borrador = sinLoApartado(duenio, armarBorrador({ ...currentQuiz, config }, { ahora: new Date() }), currentQuiz.startedAt)
+    return borrador ? guardarSumando(almacenDelNavegador(), duenio, borrador) : false
   }, [activo, viewerId, currentQuiz, conCuenta])
 }
 
@@ -174,7 +266,9 @@ export function useDescartarBorrador() {
   const viewerId = useViewerId()
   return (borrador: Borrador) => {
     const duenio = duenioDelBorrador(borrador.config, viewerId)
-    if (duenio) descartarBorrador(almacenDelNavegador(), duenio, borrador.id)
+    if (!duenio) return
+    descartarBorrador(almacenDelNavegador(), duenio, borrador.id)
+    marcarReinicio(almacenDelNavegador(), duenio, borrador.id)
   }
 }
 

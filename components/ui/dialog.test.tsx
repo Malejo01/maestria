@@ -59,3 +59,47 @@ describe('LS17 · el foco vuelve a quien abrió el diálogo', () => {
     expect(document.activeElement).not.toBe(abrir)
   })
 })
+
+describe('EQC15.3 · la X sigue a la vista al deslizar', () => {
+  const abrir = (props: { showCloseButton?: boolean; onScroll?: () => void } = {}) => {
+    render(
+      <Dialog open>
+        <DialogContent {...props}>
+          <DialogTitle>Título</DialogTitle>
+          <DialogDescription>Detalle</DialogDescription>
+          <button>Acción</button>
+        </DialogContent>
+      </Dialog>,
+    )
+    return screen.getByRole('dialog')
+  }
+  const deslizar = (dialogo: HTMLElement, px: number) => {
+    dialogo.scrollTop = px
+    fireEvent.scroll(dialogo)
+  }
+
+  it('acompaña el deslizamiento con fondo propio, y vuelve arriba', () => {
+    const dialogo = abrir()
+    const x = screen.getByRole('button', { name: 'Cerrar' })
+    deslizar(dialogo, 300)
+    expect(x.style.transform).toBe('translateY(300px)')
+    expect(x.hasAttribute('data-desplazada')).toBe(true)
+    deslizar(dialogo, 0)
+    expect(x.style.transform).toBe('')
+    expect(x.hasAttribute('data-desplazada')).toBe(false)
+  })
+
+  it('sigue última en el orden de foco y no suma nada al contenido', () => {
+    const dialogo = abrir()
+    expect(dialogo.lastElementChild).toBe(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(dialogo.children).toHaveLength(4)
+  })
+
+  it('respeta el onScroll de quien lo usa y showCloseButton={false}', () => {
+    const onScroll = vi.fn()
+    const dialogo = abrir({ showCloseButton: false, onScroll })
+    deslizar(dialogo, 100)
+    expect(onScroll).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Cerrar' })).toBeNull()
+  })
+})

@@ -405,7 +405,7 @@ export function PlanillaDeTarea({
                     </th>
                     <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo> {textoDeEstado(alumno, estadoDisponible)}
                       {/* EQC15.2 · Sin columna de nota, lo que falta corregir va acá. */}
-                      {esDiagnostico && <PorCorregir alumno={alumno} tareaId={tareaId} />}
+                      {esDiagnostico && <span className="block"><PorCorregir alumno={alumno} tareaId={tareaId} /></span>}
                     </td>
                     <td role="cell" className={cn(C.celda, 'tabular-nums', CELDA_DE_TARJETA)}><Rotulo>{T.intentos}</Rotulo> {alumno.intentos}</td>
                     {!esDiagnostico && (

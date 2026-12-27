@@ -27,7 +27,7 @@ import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { EntregasSinGuardar } from '@/components/alumno/entregas-sin-guardar'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
-import { aulasLlevaAMisMaterias } from '@/lib/contexto-alumno'
+import { aulasLlevaAMisMaterias, COOKIE_SALIDA_VISTA } from '@/lib/contexto-alumno'
 import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
@@ -143,13 +143,14 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
    * servidor (BK7), que con el traspaso pendiente no pudo: ir a «Mis materias».
    */
   // Lo que cambia de render en render (el router de los tests, la URL) va en un ref: así el callback es estable y el tope de 8 s no se reinicia.
-  const alTerminar = useRef({ router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias) })
+  const alTerminar = useRef({ router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias), salio: Boolean(inicial?.salio), de: inicial?.viewer?.id })
   useEffect(() => {
-    alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias) }
+    alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias), salio: Boolean(inicial?.salio), de: inicial?.viewer?.id }
   })
   const iraMisMateriasSiCorresponde = useCallback(() => {
-    const { router: r, codigo, grupos, tieneMaterias } = alTerminar.current
-    if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo })) r.replace('/autodidacta')
+    const { router: r, codigo, grupos, tieneMaterias, salio, de } = alTerminar.current
+    const salidaSinVer = salio && !document.cookie.split('; ').includes(`${COOKIE_SALIDA_VISTA}=${de}`)
+    if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo, salidaSinVer })) r.replace('/autodidacta')
   }, [])
   // `navegar: false` (hay una pregunta a la vista): se deja de esperar pero no se va, la persona tiene que poder contestar.
   const terminarLaEsperaSinTraspaso = useCallback(
@@ -204,6 +205,15 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     }
     setIsLoading(false)
   }, [])
+
+  // EQC15.3 · El aviso de salida queda visto cuando se dibuja junto al enlace a «Mis materias»: la próxima vez, `/aulas`
+  // lleva ahí como siempre. Con un grupo de nuevo se olvida, para avisar si vuelve a salir.
+  const hayGrupos = classrooms.length > 0
+  const avisoDeSalidaA = !isLoading && !loadError && salio && !hayGrupos && inicial?.tieneMaterias && viewer && !viewer.isGuest ? viewer.id : null
+  useEffect(() => {
+    if (hayGrupos) document.cookie = `${COOKIE_SALIDA_VISTA}=; path=/; max-age=0; samesite=lax`
+    else if (avisoDeSalidaA) document.cookie = `${COOKIE_SALIDA_VISTA}=${avisoDeSalidaA}; path=/; max-age=31536000; samesite=lax`
+  }, [hayGrupos, avisoDeSalidaA])
 
   // `inicial` no cambia en la vida del componente (la página lo lee una vez en el servidor): alcanza con una primitiva.
   const conInicialDeCuenta = Boolean(inicial && !inicial.viewer?.isGuest)

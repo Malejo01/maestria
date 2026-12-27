@@ -73,6 +73,7 @@ function DialogContent({
   showCloseButton = true,
   etiquetaDeCierre = 'Cerrar',
   onCloseAutoFocus,
+  onScroll,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -80,6 +81,7 @@ function DialogContent({
   etiquetaDeCierre?: string
 }) {
   const quienAbrio = React.useContext(ElQueAbrio)
+  const cerrar = React.useRef<HTMLButtonElement>(null)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -114,12 +116,23 @@ function DialogContent({
           className,
         )}
         {...props}
+        onScroll={(evento) => {
+          onScroll?.(evento)
+          // EQC15.3 · La X vive dentro de lo que se desliza: se la baja lo mismo que se deslizó, sin sacarla de su lugar en
+          // el DOM (mismo orden de foco) ni sumar nada que corra el contenido.
+          const x = cerrar.current
+          if (!x || evento.target !== evento.currentTarget) return
+          const bajado = evento.currentTarget.scrollTop
+          x.style.transform = bajado > 0 ? `translateY(${bajado}px)` : ''
+          x.toggleAttribute('data-desplazada', bajado > 0)
+        }}
       >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
+            ref={cerrar}
             data-slot="dialog-close"
-            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="data-[desplazada]:bg-background data-[desplazada]:opacity-100 z-30 ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">{etiquetaDeCierre}</span>
