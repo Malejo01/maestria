@@ -156,6 +156,7 @@ describe('C413 · el primario de la caja de la semana del final', () => {
     ['«Repasar lo que hay que reforzar»', {}],
     ['«Practicar de todo el programa»', { estados: [] }],
     ['repasar el día del examen', { fechaExamen: enDias(0) }],
+    ['repasar deshabilitado el día del examen (hay simulacro y no quedan prácticas)', { fechaExamen: enDias(0), ...acceso(0, 1) }],
   ])('con %s, «Generar» es secundario', async (_caso, extra) => {
     const c = await montar({ ...semana, ...extra })
     expect(esPrimario(botonDeLaCaja(c))).toBe(true)
