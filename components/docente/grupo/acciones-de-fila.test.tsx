@@ -39,27 +39,27 @@ describe('AccionesDeFila · CI4', () => {
     expect(boton.closest('[data-acciones-de-fila]')?.className).toContain('print:hidden')
   })
 
-  it('CI6c · a 390 sale del flujo del texto (absolute, arriba a la derecha) y desde sm vuelve a su lugar; conserva los 44 px', () => {
+  it('CI6c · a 390 sale del flujo del texto (absolute, arriba a la derecha) y desde lg vuelve a su lugar; conserva los 44 px', () => {
     render(<AccionesDeFila {...props} entrego />)
     const boton = screen.getByRole('button', { name: 'Más acciones para Carla Gómez' })
     const clases = boton.closest('[data-acciones-de-fila]')?.className ?? ''
     expect(clases).toContain('absolute')
     expect(clases).toContain('right-1')
     expect(clases).toContain('top-1')
-    expect(clases).toContain('sm:static')
-    expect(clases).toContain('sm:ml-auto')
+    expect(clases).toContain('lg:static')
+    expect(clases).toContain('lg:ml-auto')
     expect(boton.className).toContain('size-11')
   })
 
-  it('EQB2.2 · con recordatorio, el menú suma «Recordarle» y «Copiar el mensaje» solo por debajo de sm', async () => {
+  it('EQB2.2 · con recordatorio, el menú suma «Recordarle» y «Copiar el mensaje» solo por debajo de lg', async () => {
     const usuario = userEvent.setup()
     render(<AccionesDeFila {...props} entrego={false} recordatorio="Hola Carla" />)
     await usuario.click(screen.getByRole('button', { name: 'Más acciones para Carla Gómez' }))
     const recordar = screen.getByRole('menuitem', { name: /^Recordarle/ })
     expect(recordar.getAttribute('href')).toContain('wa.me')
-    expect(recordar.className).toContain('sm:hidden')
+    expect(recordar.className).toContain('lg:hidden')
     const copiar = screen.getByRole('menuitem', { name: 'Copiar el mensaje' })
-    expect(copiar.className).toContain('sm:hidden')
+    expect(copiar.className).toContain('lg:hidden')
     expect(recordar.className).toContain('min-h-11')
   })
 

@@ -81,6 +81,19 @@ describe('CL3 · armarMasErradas', () => {
   })
 })
 
+describe('EQD6.1 · el recorte no parte una fórmula', () => {
+  it('si el corte cae dentro de una fórmula, corta antes de ella', () => {
+    expect(recortarConsigna('Cuánto es $\\frac{1}{2}+\\frac{1}{3}$ en total', 20)).toBe('Cuánto es…')
+  })
+  it('si la fórmula está al principio y es larga, va entera (partida se vería en crudo)', () => {
+    expect(recortarConsigna('$\\frac{1}{2}+\\frac{1}{3}$ y algo más', 10)).toBe('$\\frac{1}{2}+\\frac{1}{3}$…')
+  })
+  it('las fórmulas que entran quedan como estaban, y el dinero sigue siendo texto', () => {
+    expect(recortarConsigna('Si $x=2$, ¿cuánto es?', 40)).toBe('Si $x=2$, ¿cuánto es?')
+    expect(recortarConsigna('Cuesta $500 el kilo de pan', 12)).toBe('Cuesta $500…')
+  })
+})
+
 describe('CL3 · sinLaPreguntaCortada', () => {
   const filas = [0, 0, 1, 1, 2].map((question_index, i) => ({ question_index, user_id: `u${i}` }))
   it('debajo del tope no toca nada', () => {

@@ -587,10 +587,12 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(salto.className).toContain('sm:hidden')
     const bloque = salto.nextElementSibling as HTMLElement
     expect(bloque.hasAttribute('data-titulo-de-cabecera')).toBe(true)
+    // EQD6.1 · El contorno del foco puesto en el título (2 px separado 2 px) no pisa el rótulo de arriba.
     expect(bloque.className).toContain('contents')
     expect(bloque.className).toContain('sm:block')
     const titulo = screen.getByRole('heading', { level: 1 })
     expect(titulo.className).toContain('basis-full')
+    expect(titulo.className).toContain('mt-1')
     // El orden del DOM: título, estado de guardado, contador.
     const progreso = document.querySelector('[data-contador-revisadas]')!.parentElement as HTMLElement
     expect(titulo.compareDocumentPosition(progreso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

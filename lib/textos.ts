@@ -2691,8 +2691,19 @@ export const PAGINA_DEL_GRUPO = {
         hecha: 'Hecha',
         empezo: (respondidas: number | null, total: number | null) => (respondidas !== null && total !== null ? `Empezó (${respondidas} de ${total})` : 'Empezó'),
         sinEmpezar: 'Sin empezar',
+        /** EQD6.1 · En una tarea cerrada. */
+        noEntrego: 'No entregó',
+        noEntregoEmpezada: 'No entregó · la empezó',
         /** Sin «En vivo» no se sabe si empezó: quien no entregó dice «—». */
         noSeSabe: '—',
+      },
+      /** EQD6.1 · El resumen de arriba en una tarea cerrada. */
+      resumenCerrada: {
+        titulo: 'Cómo terminó la tarea',
+        noEntregaron: (n: number) => (n === 1 ? '1 no entregó' : `${n} no entregaron`),
+        corregir: (n: number) => (n === 1 ? 'Corregirla' : 'Corregirlas'),
+        erradas: (n: number) => (n === 1 ? '1 pregunta la erró la mitad o más' : `${n} preguntas las erró la mitad o más`),
+        repaso: 'Armar un repaso',
       },
       /** EQB31.2 · «Quién falta» y la cabecera cuentan a los invitados que no entraron; la tabla y sus filtros, no. */
       invitadosFueraDeLaTabla: (n: number) =>

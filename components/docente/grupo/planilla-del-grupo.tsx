@@ -23,6 +23,7 @@ import { AccionesDelLink } from '@/components/docente/acciones-del-link'
 import { cn } from '@/lib/utils'
 
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
+import { CELDA_DE_TARJETA, OrdenEnTarjetas, Rotulo } from './tarjetas-de-planilla'
 import type { AlumnoDelInforme, TareaDelInforme } from './use-informe-del-grupo'
 import { nombreDeArchivo } from '@/lib/nombre-de-archivo'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -144,6 +145,11 @@ export interface OtroGrupo {
   name: string
   member_count: number
 }
+
+/** EQD6.1 · Hasta `lg` cada alumno es una tarjeta, como en «Quién hizo»: la misma tabla, sin repetir controles. */
+const FILA_DE_TARJETA = 'max-lg:grid max-lg:grid-cols-[auto_1fr] max-lg:gap-x-3 max-lg:rounded-md max-lg:border max-lg:border-borde max-lg:bg-superficie-tarjeta max-lg:p-3'
+const NOMBRE_DE_TARJETA = 'max-lg:static max-lg:z-auto max-lg:col-span-2 max-lg:border-b-0 max-lg:bg-transparent max-lg:p-0'
+const BLOQUE_DE_TARJETA = 'max-lg:col-span-2 max-lg:block max-lg:border-b-0 max-lg:px-0'
 
 /** Una fila de la planilla: lo que ordena y filtra lib/planilla-grupo.ts, más el alumno. */
 type FilaDelGrupo = FilaDePlanilla & { alumno: AlumnoDelInforme; invitacionId?: number }
@@ -366,11 +372,24 @@ export function PlanillaDelGrupo({
           <p className="nota text-texto-suave" aria-live="polite">
             {T.mostrando(visibles.length, todas.length)}
           </p>
-          <TablaConScroll etiqueta={T.titulo} className={cn(C.contenedor, 'overscroll-x-contain')}>
-            <table className={C.tabla}>
+          <OrdenEnTarjetas
+            estado={estado}
+            onCambiar={cambiar}
+            criterios={[
+              { columna: 'alumno', etiqueta: T.alumno },
+              { columna: 'resueltos', etiqueta: T.resueltos },
+              { columna: 'promedio', etiqueta: T.promedio },
+              { columna: 'mejor', etiqueta: T.mejor },
+              { columna: 'practica', etiqueta: T.practica },
+              { columna: 'temas', etiqueta: T.temasFlojos },
+              { columna: 'actividad', etiqueta: T.ultimaActividad },
+            ]}
+          />
+          <TablaConScroll etiqueta={T.titulo} className={cn(C.contenedor, 'overscroll-x-contain max-lg:max-h-none')}>
+            <table className={cn(C.tabla, 'max-lg:block max-lg:min-w-0')} role="table">
               <caption className="sr-only">{T.titulo}</caption>
-              <thead>
-                <tr>
+              <thead className="max-lg:hidden" role="rowgroup">
+                <tr role="row">
                   <EncabezadoOrdenable columna="alumno" etiqueta={T.alumno} estado={estado} onCambiar={cambiar} className={C.esquina} />
                   <EncabezadoOrdenable columna="resueltos" etiqueta={T.resueltos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="promedio" etiqueta={T.promedio} titulo={T.promedioDetalle} estado={estado} onCambiar={cambiar} className={C.encabezado} />
@@ -378,40 +397,35 @@ export function PlanillaDelGrupo({
                   <EncabezadoOrdenable columna="practica" etiqueta={T.practica} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="temas" etiqueta={T.temasFlojos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="actividad" etiqueta={T.ultimaActividad} estado={estado} onCambiar={cambiar} className={C.encabezado} />
-                  <th scope="col" className={C.encabezado}>
+                  <th scope="col" role="columnheader" className={C.encabezado}>
                     <span className="sr-only">{T.acciones}</span>
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className="max-lg:flex max-lg:flex-col max-lg:gap-2 max-lg:p-2">
                 {visibles.length === 0 && (
-                  <tr>
-                    <td colSpan={8} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
+                  <tr role="row">
+                    <td role="cell" colSpan={8} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
                       {T.ningunoCoincide}
                     </td>
                   </tr>
                 )}
                 {visibles.map(({ alumno, invitacionId }, posicion) => invitacionId !== undefined ? (
-                  <tr key={`invitacion-${invitacionId}`} data-fila-pendiente data-recorrido={posicion === 0 ? 'grupo-lista-alumnos' : undefined}>
-                    <th scope="row" className={cn(C.celda, C.primeraCelda, 'max-w-[180px] text-left font-normal sm:max-w-none')}>
+                  <tr key={`invitacion-${invitacionId}`} role="row" className={FILA_DE_TARJETA} data-fila-pendiente data-recorrido={posicion === 0 ? 'grupo-lista-alumnos' : undefined}>
+                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, 'text-left font-normal', NOMBRE_DE_TARJETA)}>
                       <span className="flex min-h-11 flex-col justify-center">
                         <span className="break-words font-medium text-texto">{alumno.displayName}</span>
                         <span className="nota text-texto-suave">{MIS_ALUMNOS.todaviaNoEntro}</span>
                       </span>
                     </th>
-                    <td colSpan={7} className={C.celda}>
-                      {/* En el celular los dos botones se apilan para entrar al lado del nombre. */}
-                      {!cerrado && (
-                        <div className="max-w-[170px] sm:max-w-none">
-                          <AccionesDelLink nombre={alumno.displayName} codigo={codigo} />
-                        </div>
-                      )}
+                    <td role="cell" colSpan={7} className={cn(C.celda, BLOQUE_DE_TARJETA)}>
+                      {!cerrado && <AccionesDelLink nombre={alumno.displayName} codigo={codigo} />}
                     </td>
                   </tr>
                 ) : (
                   // AN2b: el primer renglón es el objetivo de la demo guiada («estos son los alumnos»).
-                  <tr key={alumno.memberId} data-recorrido={posicion === 0 ? 'grupo-lista-alumnos' : undefined}>
-                    <th scope="row" className={cn(C.celda, C.primeraCelda, 'max-w-[180px] text-left font-normal sm:max-w-none')}>
+                  <tr key={alumno.memberId} role="row" className={FILA_DE_TARJETA} data-recorrido={posicion === 0 ? 'grupo-lista-alumnos' : undefined}>
+                    <th scope="row" role="rowheader" className={cn(C.celda, C.primeraCelda, 'text-left font-normal', NOMBRE_DE_TARJETA)}>
                       <button
                         type="button"
                         className="flex min-h-11 items-center gap-1.5 text-left text-texto hover:underline"
@@ -429,7 +443,9 @@ export function PlanillaDelGrupo({
                         {alumno.isVerified && <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={T.verificada} />}
                       </button>
                     </th>
-                    <td className={cn(C.celda, 'tabular-nums')}>
+                    <td role="cell" className={cn(C.celda, 'tabular-nums', CELDA_DE_TARJETA)}>
+                      <Rotulo>{T.resueltos}</Rotulo>
+                      <div>
                       {alumno.userId && sueltas.some((t) => alumno.notasPorTarea?.[String(t.id)] !== undefined) ? (
                         <Link
                           href={fichaDe(alumno)}
@@ -441,8 +457,11 @@ export function PlanillaDelGrupo({
                       ) : (
                         (alumno.tareasHechas ?? 0)
                       )}
+                      </div>
                     </td>
-                    <td className={cn(C.celda, 'font-semibold tabular-nums')} title={alumno.averageScore === null && (alumno.tareasHechas ?? 0) === 0 ? T.sinTareas : undefined}>
+                    <td role="cell" className={cn(C.celda, 'font-semibold tabular-nums', CELDA_DE_TARJETA)} title={alumno.averageScore === null && (alumno.tareasHechas ?? 0) === 0 ? T.sinTareas : undefined}>
+                      <Rotulo>{T.promedio}</Rotulo>
+                      <div>
                       {/* EQB36.1c: quien entregó y espera corrección lo dice a la vista; un «—» con title no se lee. */}
                       {alumno.averageScore === null && (alumno.tareasHechas ?? 0) > 0 ? (
                         <span className="nota whitespace-nowrap font-normal text-texto">{FALTA_CORREGIR}</span>
@@ -450,15 +469,21 @@ export function PlanillaDelGrupo({
                         formatScore(alumno.averageScore, false)
                       )}
                       {alumno.averageScore !== null && <MarcaDeParcial n={pendientesDe(alumno, contadas)} />}
+                      </div>
                     </td>
-                    <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>
+                    <td role="cell" className={cn(C.celda, 'tabular-nums text-texto-suave', CELDA_DE_TARJETA)}>
+                      <Rotulo>{T.mejor}</Rotulo>
+                      <div>
                       {formatScore(alumno.bestScore, false)}
                       {alumno.bestScore !== null && <MarcaDeParcial n={pendientesDe(alumno, contadas)} />}
+                      </div>
                     </td>
-                    <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>
-                      {(alumno.ejerciciosPractica ?? 0) > 0 ? T.ejercicios(alumno.ejerciciosPractica ?? 0) : '—'}
+                    <td role="cell" className={cn(C.celda, 'tabular-nums text-texto-suave', CELDA_DE_TARJETA)}>
+                      <Rotulo>{T.practica}</Rotulo>
+                      <div>{(alumno.ejerciciosPractica ?? 0) > 0 ? T.ejercicios(alumno.ejerciciosPractica ?? 0) : '—'}</div>
                     </td>
-                    <td className={C.celda}>
+                    <td role="cell" className={cn(C.celda, CELDA_DE_TARJETA)}>
+                      <Rotulo>{T.temasFlojos}</Rotulo>
                       {alumno.weakTopics.length === 0 ? (
                         <span className="nota text-texto-suave">—</span>
                       ) : (
@@ -475,8 +500,11 @@ export function PlanillaDelGrupo({
                         </div>
                       )}
                     </td>
-                    <td className={cn(C.celda, 'whitespace-nowrap text-texto-suave')}>{formatDateTime(alumno.lastAttemptAt)}</td>
-                    <td className={cn(C.celda, 'whitespace-nowrap text-right')}>
+                    <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-texto-suave', CELDA_DE_TARJETA)}>
+                      <Rotulo>{T.ultimaActividad}</Rotulo>
+                      <div>{formatDateTime(alumno.lastAttemptAt)}</div>
+                    </td>
+                    <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-right max-lg:text-left', BLOQUE_DE_TARJETA)}>
                       {/* AG2: de la lista del grupo a la ficha; la miga de la ficha vuelve acá. */}
                       {alumno.userId && (
                         <Link

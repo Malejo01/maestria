@@ -1,3 +1,4 @@
+import { partirFormulas } from '@/lib/partir-formulas'
 import { formatAttemptAnswerText } from '@/components/alumno/progreso/texto-de-respuesta'
 import { normalizeQuestionText } from '@/lib/question-dedup'
 import { esTipoMoodle } from '@/lib/tipos-moodle'
@@ -67,7 +68,18 @@ export function claveDeRepaso(cuestionario: CuestionarioDeLaTarea | null | undef
 export function recortarConsigna(texto: string, largo = LARGO_DE_CONSIGNA): string {
   const limpio = texto.replace(/\s+/g, ' ').trim()
   if (limpio.length <= largo) return limpio
-  return `${limpio.slice(0, largo - 1).trimEnd()}…`
+  // EQD6.1 · Una fórmula partida al medio se vería en crudo: se corta antes de ella (o va entera, si es lo primero).
+  let fin = largo - 1
+  let desde = 0
+  for (const pedazo of partirFormulas(limpio)) {
+    const hasta = desde + pedazo.texto.length
+    if (pedazo.formula && desde < fin && fin < hasta) {
+      fin = desde > 0 ? desde : hasta
+      break
+    }
+    desde = hasta
+  }
+  return `${limpio.slice(0, fin).trimEnd()}…`
 }
 
 const numero = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)

@@ -57,7 +57,8 @@ describe('LS398 · datos largos que se leen completos en el celular', () => {
   for (const [ruta, datos] of Object.entries(DATOS_CS6)) {
     for (const dato of datos) {
       it(`CS6 · ${ruta}: ${dato} parte renglón o se corta a dos, no se trunca a uno`, () => {
-        const lineas = fuente(ruta).split('\n').filter((l) => l.includes(`>${dato}<`))
+        // EQD6.1 · El dato puede ir dibujado con sus fórmulas, en la misma línea que su etiqueta.
+        const lineas = fuente(ruta).split('\n').filter((l) => l.includes(`>${dato}<`) || l.includes(`><TextoConFormulas texto=${dato} /><`))
         expect(lineas.length, 'no se encontró la etiqueta').toBeGreaterThan(0)
         for (const l of lineas) {
           expect(l, l.trim()).not.toMatch(/\btruncate\b/)
