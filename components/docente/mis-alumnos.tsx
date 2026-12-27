@@ -1,5 +1,6 @@
 'use client'
 
+import { flushSync } from 'react-dom'
 import { avisarCambioDelPlan } from '@/components/docente/use-plan-docente'
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -100,6 +101,18 @@ export function MisAlumnos({
   // EQD5.2 · Con los cursos plegados: cuáles abrió la persona y qué está buscando.
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set())
   const [buscado, setBuscado] = useState('')
+  // En el papel no se puede desplegar: al imprimir se abre todo.
+  const [imprimiendo, setImprimiendo] = useState(false)
+  useEffect(() => {
+    const antes = () => flushSync(() => setImprimiendo(true))
+    const despues = () => setImprimiendo(false)
+    window.addEventListener('beforeprint', antes)
+    window.addEventListener('afterprint', despues)
+    return () => {
+      window.removeEventListener('beforeprint', antes)
+      window.removeEventListener('afterprint', despues)
+    }
+  }, [])
   // AE4: el orden de siempre (última práctica) o «Examen más cercano».
   const [orden, setOrden] = useState<Orden>('reciente')
   // AE3: la materia sin programa cuyo temario se está subiendo.
@@ -332,14 +345,19 @@ export function MisAlumnos({
             return (
               <section key={seccion.clave} aria-labelledby={conTitulos ? `seccion-${seccion.clave}` : undefined} className="flex flex-col gap-3">
                 {plegar ? (
+                  <>
+                  {/* El encabezado va fuera del summary: adentro, los lectores no lo listan. */}
+                  <h2 id={`seccion-${seccion.clave}`} className="sr-only">
+                    {seccion.titulo}
+                  </h2>
                   <details
                     data-seccion-plegable=""
                     className="group"
-                    open={abiertas.has(seccion.clave) || seccion.alumnos.some((a) => porBusqueda.has(a.clave))}
+                    open={imprimiendo || abiertas.has(seccion.clave) || seccion.alumnos.some((a) => porBusqueda.has(a.clave))}
                     onToggle={(e) => {
                       const abierta = e.currentTarget.open
                       // Lo que abrió la búsqueda no queda marcado como elegido.
-                      if (seccion.alumnos.some((a) => porBusqueda.has(a.clave))) return
+                      if (imprimiendo || seccion.alumnos.some((a) => porBusqueda.has(a.clave))) return
                       setAbiertas((antes) => {
                         if (antes.has(seccion.clave) === abierta) return antes
                         const n = new Set(antes)
@@ -350,13 +368,14 @@ export function MisAlumnos({
                     }}
                   >
                     <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 rounded-lg border border-borde bg-superficie-tarjeta px-4 py-2 [overflow-wrap:anywhere]">
-                      <h2 id={`seccion-${seccion.clave}`} className="titulo-m min-w-0 text-texto">
+                      <span aria-hidden="true" className="titulo-m min-w-0 text-texto">
                         {seccion.titulo}
-                      </h2>
+                      </span>
                       <span className="nota text-texto-suave">{B.cuantos(seccion.alumnos.length)}</span>
                     </summary>
                     <div className="pt-3">{lista}</div>
                   </details>
+                  </>
                 ) : (
                   <>
                     {conTitulos && (

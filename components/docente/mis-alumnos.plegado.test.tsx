@@ -71,6 +71,21 @@ describe('MisAlumnos · cursos plegados (EQD5.2)', () => {
     expect(plegados().map((d) => d.open)).toEqual([true, false])
   })
 
+  it('cada curso sigue siendo un encabezado, fuera del summary', async () => {
+    await montar()
+    const titulos = screen.getAllByRole('heading', { level: 2, name: /Historia · Curso/ })
+    expect(titulos).toHaveLength(2)
+    expect(titulos.every((h) => !h.closest('summary'))).toBe(true)
+  })
+
+  it('al imprimir se abre todo y después vuelve', async () => {
+    await montar()
+    fireEvent(window, new Event('beforeprint'))
+    expect(plegados().map((d) => d.open)).toEqual([true, true])
+    fireEvent(window, new Event('afterprint'))
+    expect(plegados().map((d) => d.open)).toEqual([false, false])
+  })
+
   it('el filtro de un curso lo muestra abierto', async () => {
     await montar()
     fireEvent.click(screen.getByRole('button', { name: 'Historia · Curso 2' }))

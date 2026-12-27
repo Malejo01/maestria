@@ -646,6 +646,8 @@ export function ResultsScreen() {
     return { title: t.titulo, subtitle: traeLaNota ? PR.sinMandar.tarea.detalleConNota : t.detalle }
   }
   const sinMandar = faltaMandar ? textoSinMandar() : undefined
+  // Ya lo dice el subtítulo: la franja del guardado no lo repite.
+  const yaCerroSinSesion = estadoDeGuardado?.tipo === 'sesion-vencida' && faltaMandar && yaCerro(config?.dueAt)
   // El primer envío en viaje: lo que diría «entregada» espera. (Sin estado todavía: se encola apenas se dibuja.)
   const enviando =
     Boolean(config?.assignmentId && cola && !config.previewOnly && !config.autodidacta && answers.length > 0) &&
@@ -796,7 +798,7 @@ export function ResultsScreen() {
       {/* Main Content */}
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
-        <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} cerro={yaCerro(config?.dueAt)} />
+        <EstadoDelGuardado estado={yaCerroSinSesion ? undefined : estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} />
         {avisoDeCorte && (
           <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
             <p className="cuerpo-s font-semibold text-texto" data-llegaron-de="">{avisoDeCorte}</p>

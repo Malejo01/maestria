@@ -52,7 +52,9 @@ export function EntregaEnElEquipo({ viewerId, sinLista, alMandarse }: { viewerId
         ? T.entregaGuardada(pendientes.length)
         : cerradas === pendientes.length
           ? SESION_VENCIDA.tareaCerrada(cerradas)
-          : T.entregaSinSesion(pendientes.length, cerradas === 0 && pendientes.some((p) => p.cierra))
+          : cerradas > 0
+            ? SESION_VENCIDA.entregasMezcladas(cerradas)
+            : T.entregaSinSesion(pendientes.length, pendientes.some((p) => p.cierra))
   return (
     <>
       <Anuncio texto={texto} />

@@ -8300,6 +8300,9 @@ export const SESION_VENCIDA = {
   cerrar: 'Cerrar',
   /** EQD4.4 · La tarea cerró mientras estaba sin sesión. */
   tareaCerrada: (n: number) => `Tu sesión venció y ${n === 1 ? 'la tarea ya cerró' : 'las tareas ya cerraron'}. Contale a tu docente.`,
+  /** EQD4.4 · Varias esperando y algunas tareas ya cerradas: no se promete mandar todas. */
+  entregasMezcladas: (cerradas: number) =>
+    `${cerradas === 1 ? 'Una de tus tareas ya cerró' : `${cerradas} de tus tareas ya cerraron`}: contale a tu docente. Lo demás quedó en este equipo y se manda cuando vuelvas a entrar.`,
   /** EQD4.4 · La invitada del portal no tiene docente ni link personal. */
   detalleInvitadoDelPortal: 'Para seguir practicando, entrá de nuevo desde la página de tu instituto. Lo que respondiste queda en este equipo.',
   /** El invitado no tiene cuenta: con su nombre entraría como otra persona, así que no hay botón (EQD4.4). */

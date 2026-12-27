@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { AvisoSesionVencida } from '@/components/sistema/aviso-sesion-vencida'
-import { EstadoDelGuardado } from '@/components/estado-del-guardado'
 import { EntregaEnElEquipo } from '@/components/alumno/entrega-en-el-equipo'
 import { claveDePendiente, yaCerro } from '@/lib/guardado-pendiente'
 import { EVENTO_SESION_VENCIDA } from '@/lib/sesion-vencida'
@@ -26,12 +25,6 @@ describe('EQD4.4 · con la tarea ya cerrada no se pide entrar «antes de que cie
     expect([yaCerro(AYER), yaCerro(MANANA), yaCerro(null), yaCerro('x')]).toEqual([true, false, false, false])
   })
 
-  it('en la franja del guardado', () => {
-    render(<EstadoDelGuardado estado={{ tipo: 'sesion-vencida' }} conCierre cerro />)
-    expect(screen.getByText(T.tareaCerrada(1))).toBeTruthy()
-    expect(document.body.textContent).not.toContain('antes de que cierre')
-  })
-
   it('en la lista de tareas caída', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'sesion_vencida' }), { status: 401 })))
     pendiente('a', AYER)
@@ -43,7 +36,6 @@ describe('EQD4.4 · con la tarea ya cerrada no se pide entrar «antes de que cie
     const r = fuente('components/results-screen.tsx')
     expect(r).toContain('cierraEl: config.dueAt')
     expect(r).toContain('SESION_VENCIDA.tareaCerrada(1)')
-    expect(r).toContain('cerro={yaCerro(config?.dueAt)}')
   })
 })
 
