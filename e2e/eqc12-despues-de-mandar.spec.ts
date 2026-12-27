@@ -12,7 +12,7 @@ import { borrarTodo, crearDocente, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion, sinViolacionesGraves } from './az-ayudas'
 import { BASE } from './base'
 import { carpetaDeCapturas } from './capturas'
-import { CONFIRMAR, FECHA_DE_LA_TAREA, MIS_TAREAS, MIS_TAREAS_ALUMNO, PAGINA_DEL_GRUPO, REVISA_Y_APROBA } from '../lib/textos'
+import { AVISO_DE_REPORTE, CONFIRMAR, CUESTIONARIO_A_PANTALLA, CUESTIONARIO_EMPEZADO, ETIQUETAS_ACCESIBLES, REPORTAR, FECHA_DE_LA_TAREA, MIS_TAREAS, MIS_TAREAS_ALUMNO, PAGINA_DEL_GRUPO, REVISA_Y_APROBA } from '../lib/textos'
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' })
 
@@ -37,6 +37,7 @@ test.beforeEach(async () => {
 
 test.afterEach(async () => {
   for (const c of contextos) await c.close().catch(() => {})
+  for (const id of alumnos) await sql`DELETE FROM feedback_reports WHERE user_id = ${id}`
   for (const id of docentes) await borrarTodo(sql, id, alumnos)
 })
 
@@ -246,6 +247,8 @@ test('c · en una cerrada, el diálogo avisa que se vuelve a abrir, y quien la h
   const dialogo = dialogoDeFecha(page, e)
   await expect(dialogo).toContainText('Está cerrada: con una fecha nueva se vuelve a abrir para el curso.')
   const guardar = dialogo.getByRole('button', { name: FECHA_DE_LA_TAREA.guardar, exact: true })
+  await expect(dialogo.getByRole('button', { name: 'Cancelar', exact: true })).toBeVisible()
+  await expect(dialogo.getByRole('button', { name: 'No cerrar' })).toHaveCount(0)
   await expect(dialogo.locator('input[type="datetime-local"]')).toHaveValue('')
   await expect(guardar).toBeDisabled()
   const nueva = enDias(4, '20:15')
@@ -296,18 +299,23 @@ test('e y f · quitar una pregunta de una rendida: la copia, lo que ve quien ent
   expect(enBase.map((q) => q.title)).toEqual([`${e.titulo} ${MIS_TAREAS.versionAnterior}`, e.titulo])
   expect((await fechas(e)).teacher_quiz_id, 'la asignación pasó a la copia').toBe(enBase[1].id)
 
-  // La vieja ya no está en ningún curso: la lista no puede decir que sí, ni antes ni después de recargar.
+  // La asignación pasó a la copia: la copia figura mandada y la vieja no, sin recargar y recargando.
   const vieja = contenido(page).getByRole('listitem').filter({ hasText: MIS_TAREAS.versionAnterior })
-  const nuevaEnLista = contenido(page).getByRole('listitem').filter({ hasText: e.titulo }).filter({ hasNotText: MIS_TAREAS.versionAnterior })
-  const leida = async (cuando: string) => console.log(`[eqc12 e] lista ${cuando}: vieja «${(await vieja.innerText()).replace(/\s+/g, ' ')}» · copia «${(await nuevaEnLista.innerText()).replace(/\s+/g, ' ')}»`)
-  await leida('sin recargar')
-  await expect.soft(vieja, 'sin recargar, la versión anterior no figura mandada').not.toContainText('Mandada a')
+  const copia = contenido(page).getByRole('listitem').filter({ hasText: e.titulo }).filter({ hasNotText: MIS_TAREAS.versionAnterior })
+  const comoQueda = async (cuando: string) => {
+    await expect.soft(copia, `${cuando}: la copia figura mandada`).toContainText('Mandada a')
+    await expect.soft(copia.getByRole('button', { name: new RegExp(`^${MIS_TAREAS.mandarDeNuevo}`) }), cuando).toBeVisible()
+    await expect.soft(vieja, `${cuando}: la versión anterior sin mandar`).not.toContainText('Mandada a')
+    await expect.soft(vieja.getByRole('button', { name: new RegExp(`^${MIS_TAREAS.mandarDeNuevo}`) }), cuando).toHaveCount(0)
+    await expect.soft(vieja.getByRole('link', { name: /^Ver quién la hizo/ }), cuando).toHaveCount(0)
+    console.log(`[eqc12 e] lista ${cuando}: vieja «${(await vieja.innerText()).replace(/\s+/g, ' ')}» · copia «${(await copia.innerText()).replace(/\s+/g, ' ')}»`)
+  }
+  await comoQueda('sin recargar')
   await page.goto('/teacher?seccion=tareas', { timeout: 90_000 })
   await esperarHidratacion(page)
   await expect(vieja).toBeVisible({ timeout: 90_000 })
   await page.waitForLoadState('networkidle').catch(() => {})
-  await leida('recargada')
-  await expect.soft(vieja, 'recargada, la versión anterior no figura mandada').not.toContainText('Mandada a')
+  await comoQueda('recargada')
 
   // Quien entregó no ve el agregado en ningún lado.
   const a = entrego.page
@@ -403,4 +411,99 @@ test('g · a 360 y 390: la tarjeta del grupo y el diálogo de la fecha, abierta 
       await expect(botonDeFecha(tarjeta)).toBeFocused()
     }
   }
+})
+
+test('h · cambió una pregunta por otra: al seguir se dice que va desde la primera, sin tomar el foco', async ({ browser }) => {
+  const e = await escenario(browser)
+  const a = await alumno(browser, e, 'Cambio')
+  await dejarEmpezada(a.page, e)
+  const [{ questions }] = (await sql`SELECT questions FROM teacher_quizzes WHERE id = ${e.quizId}`) as { questions: Record<string, unknown>[] }[]
+  const otra = { ...questions[1], id: `eqc12-otra-${suf}`, question: '¿Cuánto es 10 + 10?', options: ['20', '21', '22', '23'] }
+  const r = await e.docente.request.patch(`/api/teacher/quizzes/${e.quizId}`, { data: { questions: [questions[0], otra, questions[2]] }, timeout: 90_000 })
+  expect(r.ok(), `${r.status()} ${await r.text()}`).toBe(true)
+
+  const page = a.page
+  await misTareas(page)
+  await expect(tarjetaDelAlumno(page, e)).not.toContainText(MIS_TAREAS_ALUMNO.cambiada)
+  await tarjetaDelAlumno(page, e).getByRole('button', { name: 'Seguir la tarea' }).click()
+  const aviso = page.getByRole('status').filter({ hasText: CUESTIONARIO_EMPEZADO.tareaCambiada })
+  const mirar = async (cuando: string) => {
+    await expect(aviso, cuando).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/^1\/3$/)).toBeVisible()
+    await page.waitForTimeout(800)
+    const pregunta = page.getByText('¿Cuánto es 1 + 1?').first()
+    const [arriba, abajo] = [await aviso.boundingBox(), await pregunta.boundingBox()]
+    expect(arriba!.y + arriba!.height, `${cuando}: arriba de la pregunta`).toBeLessThanOrEqual(abajo!.y)
+    expect(arriba!.y, `${cuando}: a la vista`).toBeGreaterThanOrEqual(0)
+    expect(await aviso.evaluate((n) => n.contains(document.activeElement)), `${cuando}: no toma el foco`).toBe(false)
+    console.log(`[eqc12 h] ${cuando}: aviso y=${Math.round(arriba!.y)}, foco en ${await page.evaluate(() => `${document.activeElement?.tagName} «${(document.activeElement?.textContent ?? '').slice(0, 30)}»`)}`)
+  }
+  await mirar('al seguir')
+  const carpeta = carpetaDeCapturas('eqc/verif-eqc12')
+  mkdirSync(carpeta, { recursive: true })
+  await page.screenshot({ path: `${carpeta}/aviso-de-tarea-cambiada-390.png` })
+  await sinViolacionesGraves(page, 'aviso de tarea cambiada')
+
+  await page.reload()
+  await esperarHidratacion(page)
+  const seguir = page.getByRole('button', { name: /^(Seguir donde estaba|Seguir la tarea|Empezar tarea)$/ })
+  await expect(aviso.or(seguir).first()).toBeVisible({ timeout: 60_000 })
+  if (await seguir.count()) {
+    console.log(`[eqc12 h] al recargar pide «${await seguir.first().innerText()}»`)
+    await seguir.first().click()
+  }
+  await mirar('al recargar')
+
+  await responderUna(page)
+  await expect(page.getByText(/^2\/3$/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('¿Cuánto es 10 + 10?').first()).toBeVisible()
+  await expect(page.getByText(CUESTIONARIO_EMPEZADO.tareaCambiada)).toHaveCount(0)
+})
+
+test('i · reporta una pregunta, se corrige con copia y se resuelve: ni el aviso ni /reportes/<id> dicen «(versión anterior)»', async ({ browser }) => {
+  const e = await escenario(browser)
+  const a = await alumno(browser, e, 'Reporta')
+  const page = a.page
+  await misTareas(page)
+  await tarjetaDelAlumno(page, e).getByRole('button', { name: 'Empezar tarea' }).click()
+  await page.getByRole('dialog', { name: CUESTIONARIO_A_PANTALLA.etiqueta }).getByRole('button', { name: REPORTAR.abrir }).click({ timeout: 60_000 })
+  const texto = `eqc12 la pregunta está mal ${suf}`
+  await page.getByRole('textbox', { name: ETIQUETAS_ACCESIBLES.descripcionDelProblema, exact: true }).fill(texto)
+  await page.getByRole('button', { name: 'Enviar reporte', exact: true }).click()
+  await expect(page.getByText('Gracias. Quedó registrado.')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: REPORTAR.cerrar, exact: true }).first().click()
+  for (let i = 0; i < 3; i++) await responderUna(page)
+  await expect(page.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 60_000 })
+
+  const [{ questions }] = (await sql`SELECT questions FROM teacher_quizzes WHERE id = ${e.quizId}`) as { questions: Record<string, unknown>[] }[]
+  const corregida = { ...questions[0], question: '¿Cuánto da 1 + 1?' }
+  const r = await e.docente.request.patch(`/api/teacher/quizzes/${e.quizId}`, { data: { questions: [corregida, questions[1], questions[2]], strategy: 'copy' }, timeout: 90_000 })
+  expect(r.ok(), `${r.status()} ${await r.text()}`).toBe(true)
+  const [viejo] = (await sql`SELECT title FROM teacher_quizzes WHERE id = ${e.quizId}`) as { title: string }[]
+  expect(viejo.title).toBe(`${e.titulo} ${MIS_TAREAS.versionAnterior}`)
+
+  const reportes = (await sql`SELECT id, to_jsonb(f) ->> 'teacher_quiz_id' AS tq, to_jsonb(f) ->> 'assignment_id' AS asig FROM feedback_reports f WHERE user_id = ${a.id}`) as { id: number; tq: string | null; asig: string | null }[]
+  expect(reportes).toHaveLength(1)
+  console.log(`[eqc12 i] reporte ${JSON.stringify(reportes[0])} (original ${e.quizId}, asignación ${e.tareaId})`)
+  expect(Number(reportes[0].tq)).toBe(e.quizId)
+  // Lo resuelve el admin; acá se hace lo mismo que `cambiarEstadoDeReporte`.
+  await sql`UPDATE feedback_reports SET status = 'resuelto', resuelto_el = NOW(), aviso_visto_el = NULL, respuesta = NULL, respondido_por = NULL WHERE id = ${reportes[0].id}`
+
+  const despues = await a.contexto.newPage()
+  await misTareas(despues)
+  const aviso = despues.getByText(/^Gracias por avisarnos\./)
+  await expect(aviso).toBeVisible({ timeout: 60_000 })
+  console.log(`[eqc12 i] aviso: ${await aviso.innerText()}`)
+  expect(await aviso.innerText()).toContain(AVISO_DE_REPORTE.uno('X', e.titulo).split('sobre')[1])
+  await expect(despues.locator('body')).not.toContainText(/versi[oó]n anterior/i)
+
+  await despues.getByRole('button', { name: /^Avisos/ }).click()
+  await expect(despues.getByText('Tu reporte se resolvió').first()).toBeVisible({ timeout: 30_000 })
+  await expect(despues.locator('body')).not.toContainText(/versi[oó]n anterior/i)
+
+  await despues.goto(`/reportes/${reportes[0].id}`, { timeout: 90_000 })
+  await expect(contenido(despues)).toContainText(texto, { timeout: 60_000 })
+  console.log(`[eqc12 i] /reportes: ${(await contenido(despues).innerText()).replace(/\s+/g, ' ')}`)
+  await expect(contenido(despues)).toContainText(e.titulo)
+  await expect(despues.locator('body')).not.toContainText(/versi[oó]n anterior/i)
 })

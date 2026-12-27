@@ -263,3 +263,32 @@ describe('EQB39.3 · la confirmación queda a la vista', () => {
     expect(document.querySelector('[data-aviso-de-revision]')).toBe(region)
   })
 })
+
+describe('EQC13.1 · llegar con #cortas', () => {
+  const ir = vi.fn()
+  const con = (hash: string, y: number) => {
+    ir.mockClear()
+    Element.prototype.scrollIntoView = ir
+    window.location.hash = hash
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
+    render(<CortasParaRevisar inicial={[base]} />)
+  }
+  afterEach(() => {
+    window.location.hash = ''
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+  })
+
+  it('lleva a la sección al terminar de cargar', () => {
+    con('#cortas', 0)
+    expect(ir).toHaveBeenCalledTimes(1)
+    expect((ir.mock.contexts[0] as HTMLElement).id).toBe('cortas')
+  })
+
+  it.each([
+    ['sin el ancla', '', 0],
+    ['si la persona ya se movió', '#cortas', 300],
+  ])('no %s', (_caso, hash, y) => {
+    con(hash, y)
+    expect(ir).not.toHaveBeenCalled()
+  })
+})

@@ -102,6 +102,9 @@ function TarjetaDeEnsayo({
   const notaValida = b.nota.trim() !== '' && Number.isFinite(notaNumero) && notaNumero >= 0 && notaNumero <= 10
   // LS434 · La nota tiene su propia validación (0 a 10): vacía todavía no es un error, escrita y fuera de rango sí.
   const idNota = useId()
+  // EQC13.1 · Con una nota escrita pero inválida, lo dice su propio error.
+  const faltaLaNota = b.nota.trim() === ''
+  const motivo = !nivelCompleto ? (faltaLaNota ? T.faltaParaConfirmar.todo : T.faltaParaConfirmar.criterios) : faltaLaNota ? T.faltaParaConfirmar.nota : null
   const errorDeNota = b.nota.trim() !== '' && !notaValida ? T.notaInvalida : null
 
   const cambiarNivel = (i: number, n: Nivel) =>
@@ -260,9 +263,14 @@ function TarjetaDeEnsayo({
           {error}
         </p>
       )}
-      <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida}>
+      <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={motivo ? `${idNota}-falta` : undefined}>
         {estado === 'confirmando' ? T.confirmando : haySiguiente ? T.confirmarYSeguir : T.confirmar}
       </Boton>
+      {motivo && (
+        <p id={`${idNota}-falta`} className="nota text-texto-suave">
+          {motivo}
+        </p>
+      )}
       </div>
     </article>
   )

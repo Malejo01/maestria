@@ -22,7 +22,7 @@ const quiz = {
   updatedAt: '2026-08-24T00:00:00.000Z',
 } as unknown as TeacherQuiz
 
-async function abrirElDialogo(modalidad: 'curso' | 'particular', alumnos: number) {
+async function abrirElDialogo(modalidad: 'curso' | 'particular', alumnos: number, cambiarClave = false) {
   olvidarLectura('/api/teacher/plan')
   vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     if (init?.method === 'PATCH') {
@@ -34,6 +34,7 @@ async function abrirElDialogo(modalidad: 'curso' | 'particular', alumnos: number
   render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
   await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
   await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
+  if (cambiarClave) await user.click(screen.getAllByRole('radio')[1])
   await user.click(screen.getByRole('button', { name: /^Guardar/ }))
   return screen.findByRole('dialog')
 }
@@ -64,5 +65,15 @@ describe('EQC12.2 · el diálogo de una tarea ya rendida', () => {
     const dialogo = await abrirElDialogo('curso', 2)
     await waitFor(() => expect(dialogo.textContent).toContain('hace que los cursos pasen a usar'))
     expect(dialogo.textContent).not.toContain('grupos')
+  })
+})
+
+describe('EQC13.1 · cambiar la respuesta correcta de una tarea ya rendida', () => {
+  const AVISO = 'Cambiaste la respuesta correcta. Quien ya la rindió sigue viendo la anterior: avisale.'
+  it('lo avisa en el diálogo', async () => {
+    expect((await abrirElDialogo('curso', 1, true)).textContent).toContain(AVISO)
+  })
+  it('cambiando solo el enunciado, no', async () => {
+    expect((await abrirElDialogo('curso', 1)).textContent).not.toContain(AVISO)
   })
 })

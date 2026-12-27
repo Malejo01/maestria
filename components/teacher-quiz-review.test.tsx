@@ -870,3 +870,11 @@ describe('EQC8.5 · el botón flotante de reportar no tapa «Aprobar y mandar»'
     expect(hayControlDeReporte()).toBe(false)
   })
 })
+
+describe('EQC13.1 · la barra con cambios sin guardar', () => {
+  it('el contador tiene un ancho mínimo: no queda una palabra por renglón', async () => {
+    const { readFileSync } = await import('node:fs')
+    const fuente = readFileSync('components/teacher-quiz-review.tsx', 'utf8')
+    expect(fuente).toContain('<p className="nota min-w-[10rem] flex-1 text-texto-suave">')
+  })
+})

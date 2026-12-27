@@ -400,7 +400,7 @@ export function TareasDelGrupo({
             )}
             <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
               {/* EQB24.1 · Sin dato no hay fila. */}
-              {tarea.averageScore !== null && <li>{T.promedio(formatScore(tarea.averageScore))}</li>}
+              {!esDiagnostico && tarea.averageScore !== null && <li>{T.promedio(formatScore(tarea.averageScore))}</li>}
               {tarea.opensAt && <li>{T.desde(formatDateTime(tarea.opensAt))}</li>}
               {tarea.dueAt && <li>{T.hasta(formatDateTime(tarea.dueAt))}</li>}
               <li>{T.intentos(tarea.maxAttempts, tarea.attemptCount)}</li>

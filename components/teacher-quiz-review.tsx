@@ -2,6 +2,7 @@
 
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
+import { cambioAlgunaClave } from '@/lib/clave-cambiada'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
 import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC, vocabularioDe } from '@/lib/textos'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
@@ -551,7 +552,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       <div data-barra-fija className="sticky top-[var(--alto-barra,0px)] z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-2">
         {/* EQC8.5: el flotante tapaba «Aprobar y mandar» a 390; acá se reporta desde la barra, que sigue a la vista. */}
         {!enDialogo && <ReportarDesdeElCuestionario className="-ml-2" />}
-        <p className="nota min-w-0 flex-1 text-texto-suave">
+        <p className="nota min-w-[10rem] flex-1 text-texto-suave">
           <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
           {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
         </p>
@@ -929,6 +930,10 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           )}
 
           <DetalleDeLaCopia />
+          {/* EQC13.1 · La copia no toca los intentos hechos: quien ya rindió sigue leyendo la clave anterior. */}
+          {conflicto && cambioAlgunaClave(JSON.parse(guardadoComo) as Question[], questions) && (
+            <p className="cuerpo-s font-semibold text-texto">{RC.cambiasteLaClave}</p>
+          )}
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setConflicto(null)}>
