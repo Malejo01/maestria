@@ -10,11 +10,13 @@ const m = vi.hoisted(() => ({
   portal: vi.fn(),
   materias: vi.fn(),
   captura: vi.fn(),
+  puente: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
 }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos, leerVistaDelCurso: m.leer }))
+vi.mock('@/lib/materia-del-programa-server', () => ({ programaDelCursoParaArmar: m.puente }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer, getAdminViewer: m.getAdminViewer }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion }))
 vi.mock('@/lib/portal-institucion', () => ({ portalGlobalActivo: m.portal }))
@@ -60,6 +62,7 @@ beforeEach(() => {
   m.leer.mockResolvedValue(VISTA)
   m.portal.mockReturnValue(true)
   m.materias.mockResolvedValue(null)
+  m.puente.mockResolvedValue(null)
 })
 
 describe('/teacher/institucion/seguimiento (BZ3)', () => {
@@ -175,5 +178,32 @@ describe('/teacher/institucion/seguimiento (BZ3)', () => {
     m.leer.mockResolvedValue(null)
     await expect(generateMetadata(props({ curso: '99' }))).rejects.toThrow('NEXT_NOT_FOUND')
     expect(m.captura).not.toHaveBeenCalled()
+  })
+})
+
+describe('L13.2 (C345) · «Armar una tarea con estos temas» según el puente', () => {
+  const conReforzar = { ...VISTA, comparten: 1, alumnos: [alumno(1, 'Ana')], temasParaReforzar: [{ tema: 'Límites', unidad: 'Unidad 1: Análisis', unidadOrden: 1 }] }
+  const html = async () => renderToStaticMarkup((await Pagina(props())) as never)
+
+  beforeEach(() => m.leer.mockResolvedValue(conReforzar))
+
+  it('pregunta con la docente y el curso; con programa, el botón con el nombre del curso', async () => {
+    m.puente.mockResolvedValue(12)
+    const salida = await html()
+    expect(m.puente).toHaveBeenCalledWith('doc-1', 4)
+    expect(salida).toContain('aria-label="Armar una tarea con estos temas: A"')
+  })
+
+  it('sin llave o sin programa: nada de Armar', async () => {
+    expect(await html()).not.toContain('Armar una tarea')
+  })
+
+  it('si la lectura falla: la página sale sin el botón y queda registrado', async () => {
+    const error = new Error('base caída')
+    m.puente.mockRejectedValue(error)
+    const salida = await html()
+    expect(salida).toContain('Temas para reforzar en el curso')
+    expect(salida).not.toContain('Armar una tarea')
+    expect(m.captura).toHaveBeenCalledWith(error, expect.objectContaining({ operation: 'para-armar' }))
   })
 })

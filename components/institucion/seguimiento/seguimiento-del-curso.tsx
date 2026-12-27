@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
 import { useReducedMotion } from 'framer-motion'
 import { QuitarAlumno } from '@/components/institucion/quitar-alumno'
+import { ArmarConTemas } from '@/components/institucion/seguimiento/armar-con-temas'
 import { Boton } from '@/components/sistema/boton'
 import { CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
@@ -39,7 +40,7 @@ function TarjetaDeAlumno({ a, nombre, quitar, abierto, alAlternar, idPanel }: { 
     <li className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-alumno={a.materiaId} data-tramo={a.tramo}>
       <p className="cuerpo break-words font-semibold text-texto">{nombre}</p>
       <p className="cuerpo-s text-texto">{T.practicasYTramo(a.practicas, T.tramos[a.tramo])}</p>
-      {a.practicas === 0 ? (
+      {a.practicas === 0 && a.temas.length === 0 ? (
         <div className="flex items-center justify-between gap-3">
           <p className="nota text-texto-suave">{T.sinPracticas}</p>
           {quitar}
@@ -67,7 +68,7 @@ function TarjetaDeAlumno({ a, nombre, quitar, abierto, alAlternar, idPanel }: { 
 /** CN2: con más de 8 que comparten aparece «Buscar por nombre» (el umbral del buscador de la portada). */
 const MIN_PARA_BUSCAR = 8
 
-export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; /** CI3 · «Sugerir temas para practicar» (la página lo arma si hay 077): va debajo de «Temas para reforzar». */ sugerir?: React.ReactNode }) {
+export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false }: { vista: VistaDelCurso; /** L13.2 (C345) · La página lo pone solo con el puente a Armar disponible para este curso. */ puedeArmar?: boolean; /** CI3 · «Sugerir temas para practicar» (la página lo arma si hay 077): va debajo de «Temas para reforzar». */ sugerir?: React.ReactNode }) {
   const [alumnos, setAlumnos] = useState(vista.alumnos)
   const [aviso, setAviso] = useState('')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
@@ -186,6 +187,11 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
               </li>
             ))}
           </ul>
+          {puedeArmar && (
+            <div className="pt-2">
+              <ArmarConTemas cursoId={vista.cursoId} curso={vista.curso} temas={reforzar.map((t) => t.tema)} />
+            </div>
+          )}
         </section>
       )}
 
@@ -307,7 +313,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
                           <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto">{T.practicas(a.practicas)}</td>
                           <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto" data-tramo={a.tramo}>{T.tramos[a.tramo]}</td>
                           <td className="space-y-1 px-3 py-2">
-                            {a.practicas === 0 ? (
+                            {a.practicas === 0 && a.temas.length === 0 ? (
                               <p className="nota text-texto-suave">{T.sinPracticas}</p>
                             ) : (
                               <>

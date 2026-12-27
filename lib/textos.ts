@@ -8734,6 +8734,12 @@ export const SEGUIMIENTO_CURSO = {
   sinNadieDetalle: 'Cuando alguien elija compartir, aparece acá.',
   sinCursosAbiertos: { titulo: 'Todavía no tenés cursos abiertos', detalle: 'Armá uno para ver quiénes comparten su avance con vos.', enlace: 'Ir a tus cursos' },
   sinPracticas: 'Todavía no practicó',
+  /** Borrador (L13.2): para que Mauro lo apruebe. De «Temas para reforzar» o de la sugerencia vigente a Armar. */
+  armar: {
+    boton: 'Armar una tarea con estos temas',
+    botonDe: (curso: string) => `Armar una tarea con estos temas: ${curso}`,
+    notaSugerencia: 'La tarea empieza con los temas que sugeriste.',
+  },
   sinCursosVisibles: { titulo: 'Ninguno de tus cursos se puede ver ahora', detalle: 'Puede ser que el programa ya no esté asignado a tu instituto o que se haya despublicado. Revisá tus cursos o armá uno nuevo.', enlace: 'Ir a tus cursos' },
   noEsAnonimo: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos. La coordinación del instituto no ve nada de esto.',
   /** Borrador (E11): texto de privacidad, lo aprueba Mauro. Cuando quien mira es la coordinación, que además es la docente del curso. */
