@@ -33,11 +33,14 @@ function textoDelCambio(c: CambioDeTema): string {
  */
 export function QueCambio({
   cambios,
+  temasActuales,
   onPracticar,
   ocupado = false,
   cuentaComoGratis = false,
 }: {
   cambios: CambioDeTema[] | null
+  /** Los temas que la materia tiene hoy: los que se quitaron no se piden. */
+  temasActuales?: readonly string[]
   /** Arma la práctica con esos temas. Sin ella (no queda cupo) no hay botón. */
   onPracticar?: (temas: string[]) => void
   ocupado?: boolean
@@ -45,34 +48,36 @@ export function QueCambio({
   cuentaComoGratis?: boolean
 }) {
   const aReforzar = cambios && paraReforzarDeLaPractica(cambios)
-  if (aReforzar)
-    return (
-      <div role="status" className="mt-2 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-3" data-que-cambio="">
-        <p className="cuerpo-s break-words text-texto">{P.cambioParaReforzar(listaEnFrase(aReforzar))}</p>
-        {onPracticar && (
-          <>
-            <Boton variante="secundario" disabled={ocupado} onClick={() => onPracticar(aReforzar)}>
-              {aReforzar.length === 1 ? P.practicarTema : P.practicarEstos}
-            </Boton>
-            {cuentaComoGratis && <p className="nota text-texto">{AUTODIDACTA.cuentaComoGratis}</p>}
-          </>
+  const vigentes = aReforzar ? aReforzar.filter((t) => !temasActuales || temasActuales.includes(t)) : []
+  // La envoltura está siempre: así la región de aviso es el mismo nodo antes y después de saber qué cambió.
+  return (
+    <div className={cn(aReforzar && 'mt-2 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-3')}>
+      <div role="status" className={cn(cambios && !aReforzar && 'mt-2 space-y-1 rounded-lg border-2 border-accion bg-accion-tenue p-3')} data-que-cambio="">
+        {aReforzar ? (
+          <p className="cuerpo-s break-words text-texto">{P.cambioParaReforzar(listaEnFrase(vigentes.length > 0 ? vigentes : aReforzar))}</p>
+        ) : (
+          cambios && (
+            <>
+              <p className="etiqueta text-accion">{P.queCambioTitulo}</p>
+              {cambios.length === 0 ? (
+                <p className="cuerpo-s text-texto">{P.sinCambios}</p>
+              ) : (
+                <ul role="list" className="cuerpo-s space-y-0.5 text-texto">
+                  {cambios.map((c) => (
+                    <li key={c.tema} className="break-words">{textoDelCambio(c)}</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )
         )}
       </div>
-    )
-  return (
-    <div role="status" className={cn(cambios && 'mt-2 space-y-1 rounded-lg border-2 border-accion bg-accion-tenue p-3')} data-que-cambio="">
-      {cambios && (
+      {onPracticar && vigentes.length > 0 && (
         <>
-          <p className="etiqueta text-accion">{P.queCambioTitulo}</p>
-          {cambios.length === 0 ? (
-            <p className="cuerpo-s text-texto">{P.sinCambios}</p>
-          ) : (
-            <ul role="list" className="cuerpo-s space-y-0.5 text-texto">
-              {cambios.map((c) => (
-                <li key={c.tema} className="break-words">{textoDelCambio(c)}</li>
-              ))}
-            </ul>
-          )}
+          <Boton variante="secundario" disabled={ocupado} onClick={() => onPracticar(vigentes)}>
+            {vigentes.length === 1 ? P.practicarTema : P.practicarEstos}
+          </Boton>
+          {cuentaComoGratis && <p className="nota text-texto">{AUTODIDACTA.cuentaComoGratis}</p>}
         </>
       )}
     </div>
