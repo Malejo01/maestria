@@ -59,9 +59,18 @@ describe('EQD4.2 · esperas de tiempo fijo en las pruebas', () => {
     for (const ruta of pruebas(RAIZ)) {
       const rel = relative(RAIZ, ruta).split(sep).join('/')
       if (rel === 'tests/esperas-fijas.test.ts') continue
-      const n = contar(readFileSync(ruta, 'utf8'))
+      const texto = readFileSync(ruta, 'utf8')
+      const n = contar(texto)
+      // Con el reloj simulado, una latencia de mentira no espera nada: solo cuenta si el archivo ya estaba en la lista.
+      if (/vi\.useFakeTimers\(\)/.test(texto) && !(rel in YA_ESTABAN)) continue
       if (n > 0) hay[rel] = n
     }
-    expect(hay).toEqual(YA_ESTABAN)
+    const dif = [...new Set([...Object.keys(hay), ...Object.keys(YA_ESTABAN)])].flatMap((ruta) => {
+      const [ahora, antes] = [hay[ruta] ?? 0, YA_ESTABAN[ruta] ?? 0]
+      if (ahora > antes) return [`${ruta}: hay ${ahora} y eran ${antes}. Usá waitFor, dejarPasar (tests/lib/turnos.ts) o vi.useFakeTimers().`]
+      if (ahora < antes) return [`${ruta}: quedan ${ahora} de ${antes}. ¡Bien! Bajá el número en YA_ESTABAN.`]
+      return []
+    })
+    expect(dif).toEqual([])
   }, 120_000)
 })
