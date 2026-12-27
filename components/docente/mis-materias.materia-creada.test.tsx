@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MisMaterias } from './mis-materias'
-import { TAREA_SIN_TERMINAR, MATERIA_CREADA_EN_ARMAR as T, ARMAR_TAREA, MIS_MATERIAS, SEGUIR_CON_EL_CURSO } from '@/lib/textos'
+import { TAREA_SIN_TERMINAR, MATERIA_CREADA_EN_ARMAR as T, ARMAR_TAREA, MIS_MATERIAS, SEGUIR_CON_EL_CURSO, SEGUIR_CON_IMPORTAR } from '@/lib/textos'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherProgram } from '@/lib/types'
 
@@ -62,7 +62,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function Arnes({ inicial = 'crear', tareas = [], alCambiarSeccion, cursoDespues = false }: { inicial?: string; tareas?: unknown[]; alCambiarSeccion?: (s: string) => void; cursoDespues?: boolean }) {
+function Arnes({ inicial = 'crear', tareas = [], alCambiarSeccion, despues = null }: { inicial?: string; tareas?: unknown[]; alCambiarSeccion?: (s: string) => void; despues?: 'curso' | 'importar' | null }) {
   const [programas, setProgramas] = useState<TeacherProgram[]>([])
   const [abierto, setAbierto] = useState(false)
   const [seccion, setSeccion] = useState(inicial)
@@ -79,8 +79,8 @@ function Arnes({ inicial = 'crear', tareas = [], alCambiarSeccion, cursoDespues 
     showEditWizard: false,
     setShowEditWizard: vi.fn(),
     showOnboardingModal: false,
-    cursoDespues,
-    setCursoDespues: vi.fn(),
+    despuesDeCrear: despues,
+    setDespuesDeCrear: vi.fn(),
     setShowOnboardingModal: vi.fn(),
     initialWizardPath: null,
     setInitialWizardPath: vi.fn(),
@@ -208,7 +208,7 @@ describe('EQB31.1 · el aviso de tarea sin terminar se anuncia', () => {
 
 describe('EQD7.2 · «Crear curso» sin materia', () => {
   it('creada la materia, ofrece seguir con el curso de esa materia', () => {
-    render(<Arnes inicial="materias" cursoDespues />)
+    render(<Arnes inicial="materias" despues="curso" />)
     fireEvent.click(screen.getAllByRole('button', { name: MIS_MATERIAS.vacio.crear })[0])
     fireEvent.click(screen.getByRole('button', { name: 'terminar' }))
     expect(screen.getByRole('link', { name: SEGUIR_CON_EL_CURSO.seguir }).getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=grupos&crear=grupo&materia=7')
@@ -221,5 +221,14 @@ describe('EQD7.2 · «Crear curso» sin materia', () => {
     fireEvent.click(screen.getAllByRole('button', { name: MIS_MATERIAS.vacio.crear })[0])
     fireEvent.click(screen.getByRole('button', { name: 'terminar' }))
     expect(screen.queryByText(SEGUIR_CON_EL_CURSO.texto)).toBeNull()
+  })
+})
+
+describe('EQD7.2 (revisión) · venía de importar sin materia', () => {
+  it('creada la materia, ofrece volver a traer las preguntas', () => {
+    render(<Arnes inicial="materias" despues="importar" />)
+    fireEvent.click(screen.getAllByRole('button', { name: MIS_MATERIAS.vacio.crear })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'terminar' }))
+    expect(screen.getByRole('link', { name: SEGUIR_CON_IMPORTAR.seguir }).getAttribute('href')).toBe('/teacher/importar')
   })
 })

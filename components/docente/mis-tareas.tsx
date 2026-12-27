@@ -51,7 +51,7 @@ import { tituloEnLista } from '@/lib/titulo-de-borrador'
 import { cursosMandados, hrefDeQuienHizo } from '@/lib/quien-hizo'
 import { esTemaDeRelleno } from '@/lib/importar-moodle-constantes'
 import { formatScore } from '@/components/classroom-report-parts'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { NOTA_PARCIAL, PAGINA_DEL_GRUPO, SIN_DESTINATARIOS } from '@/lib/textos'
 import { listaDespuesDeGuardar } from '@/lib/duplicar-tarea'
 import type { TeacherQuiz } from '@/lib/types'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -442,7 +442,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                           {!quiz.borrador && cursosMandados(quiz.mandadas, quiz.id).length > 1 && (
                             <ul role="list" className="mt-1" data-por-curso>
                               {cursosMandados(quiz.mandadas, quiz.id).map((curso) => {
-                                const texto = textoDelCurso(curso, ahora)
+                                const texto = textoDelCurso(curso, ahora, planDelDocente?.plan?.modalidad)
                                 return (
                                   <li key={curso.classroomId}>
                                     <Link
@@ -669,11 +669,28 @@ function lineaDeEnvio(mandadas: MandadaA[] | undefined, ahora: Date, v: Vocabula
 }
 
 /** EQD7.2 · «2° A: Entregaron 3 de 8 · Promedio (mejor intento): 7 de 10», como la tarjeta de la página del curso. */
-function textoDelCurso(curso: MandadaA, ahora: Date): string {
+function textoDelCurso(curso: MandadaA, ahora: Date, modalidad: Parameters<typeof vocabularioDe>[0] | undefined): string {
   const P = PAGINA_DEL_GRUPO.tareas
+  const motivo = curso.entregas?.sinDestinatarios
+  if (motivo) return T.enUnCurso(curso.grupo, [textoSinDestinatarios(motivo, modalidad ?? null)])
   if (curso.desde && new Date(curso.desde) > ahora) return T.enUnCurso(curso.grupo, [P.programadaAbre(fechaCortaAR(curso.desde))])
   const e = curso.entregas
-  return T.enUnCurso(curso.grupo, e ? [P.entregaronDe(e.entregaron, e.de), ...(e.promedio === null ? [] : [P.promedio(formatScore(e.promedio))])] : [])
+  if (!e) return T.enUnCurso(curso.grupo, [])
+  return T.enUnCurso(curso.grupo, [
+    // Si quienes la tienen llegaron después del cierre no hay cuenta, como en la tarjeta del curso.
+    ...(e.de > 0 ? [P.entregaronDe(e.entregaron, e.de)] : []),
+    ...(e.promedio === null ? [] : [P.promedio(formatScore(e.promedio))]),
+    ...(e.porCorregir ? [NOTA_PARCIAL.porCorregir(e.porCorregir)] : []),
+  ])
+}
+
+function textoSinDestinatarios(motivo: NonNullable<NonNullable<MandadaA['entregas']>['sinDestinatarios']>, modalidad: Parameters<typeof vocabularioDe>[0]): string {
+  const particular = modalidad === 'particular'
+  const v = vocabularioDe(modalidad)
+  if (motivo === 'elAlumnoNoEsta') return particular ? SIN_DESTINATARIOS.elAlumnoNoEstaParticular : SIN_DESTINATARIOS.elAlumnoNoEsta(v)
+  if (motivo === 'losAlumnosNoEstan') return particular ? SIN_DESTINATARIOS.losAlumnosNoEstanParticular : SIN_DESTINATARIOS.losAlumnosNoEstan(v)
+  if (motivo === 'seFueron') return particular ? SIN_DESTINATARIOS.seFueronParticular : SIN_DESTINATARIOS.seFueron(v)
+  return particular ? SIN_DESTINATARIOS.particular : SIN_DESTINATARIOS.grupo(v)
 }
 
 /**

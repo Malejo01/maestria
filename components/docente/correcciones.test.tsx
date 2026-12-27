@@ -297,3 +297,11 @@ describe('EQD7.2 · antes de confirmar se lee cómo cuenta', () => {
     expect(linea()).toBe('')
   })
 })
+
+describe('EQD7.2 (revisión) · se redondea como al guardar', () => {
+  it('5,95 se guarda como 6 y por eso cuenta como bien', () => {
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
+    fireEvent.change(screen.getByRole('textbox', { name: /nota/i }), { target: { value: '5,95' } })
+    expect(container.querySelector('[data-cuenta-como]')!.textContent).toBe(CUENTA_EN_LA_NOTA.bien)
+  })
+})

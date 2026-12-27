@@ -201,13 +201,14 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
   const [showOnboardingModal, setShowOnboardingModal] = useState(false)
   // LS27: el modal se abre al aparecer `?crear=materia` (derivado en el render, como `agregarVisto`); el efecto queda sólo para lo externo.
   const [crearMateriaVisto, setCrearMateriaVisto] = useState(false)
-  // EQD7.2 · `&despues=curso`: venía de «Crear curso» sin materia. Se anota acá porque la URL se limpia enseguida.
-  const [cursoDespues, setCursoDespues] = useState(false)
+  // EQD7.2 · `&despues=`: venía de «Crear curso» o de importar sin materia. Se anota acá porque la URL se limpia enseguida.
+  const [despuesDeCrear, setDespuesDeCrear] = useState<'curso' | 'importar' | null>(null)
   if (crearMateriaVisto !== crearMateriaDesdeLaUrl) {
     setCrearMateriaVisto(crearMateriaDesdeLaUrl)
     if (crearMateriaDesdeLaUrl) {
       setShowOnboardingModal(true)
-      setCursoDespues(parametros.get('despues') === 'curso')
+      const despues = parametros.get('despues')
+      setDespuesDeCrear(despues === 'curso' || despues === 'importar' ? despues : null)
     }
   }
   // LS27b: StrictMode corre el efecto dos veces; el ref (que sobrevive a esa segunda corrida) hace que el replace salga una sola vez por aparición del parámetro.
@@ -634,8 +635,8 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
     setShowEditWizard,
     showOnboardingModal,
     setShowOnboardingModal,
-    cursoDespues,
-    setCursoDespues,
+    despuesDeCrear,
+    setDespuesDeCrear,
     initialWizardPath,
     setInitialWizardPath,
     showDeleteDialog,

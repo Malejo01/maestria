@@ -41,3 +41,29 @@ describe('EQD7.2 · una tarea en varios cursos', () => {
     expect(r.get('9|2')).toEqual({ entregaron: 1, de: 1, promedio: null })
   })
 })
+
+describe('EQD7.2 (revisión) · como la tarjeta del curso', () => {
+  const contar = (asignaciones: ReturnType<typeof asignacion>[], extra: Record<string, unknown> = {}) =>
+    entregasPorCurso({ asignaciones, miembros, notas: [], invitados: [], ...extra }, 'docente')
+
+  it('por corregir: la suma de los miembros activos; en un diagnóstico no', () => {
+    const notas = [{ assignmentId: 10, userId: 'ana', mejor: 8, porCorregir: 2 }, { assignmentId: 10, userId: 'baja', mejor: null, porCorregir: 5 }, { assignmentId: 11, userId: 'dani', mejor: 8, porCorregir: 1 }]
+    const r = contar([asignacion(10, 1), asignacion(11, 2, { diagnostico: true })], { notas })
+    expect(r.get('9|1')!.porCorregir).toBe(2)
+    expect(r.get('9|2')!.porCorregir).toBeUndefined()
+  })
+
+  it('sin destinatarios dice por qué, no «0 de 0» ni «0 de 1»', () => {
+    const uno = contar([asignacion(10, 1, { destinatario: { soloUserId: 'baja', soloInvitacionId: null } })])
+    expect(uno.get('9|1')!.sinDestinatarios).toBe('elAlumnoNoEsta')
+    expect(contar([asignacion(10, 3)]).get('9|3')!.sinDestinatarios).toBe('nadie')
+    const varios = contar([asignacion(10, 1, { destinatario: { soloUserId: null, soloInvitacionId: null, lista: { userIds: ['x', 'y'], invitacionIds: [] } } })])
+    expect(varios.get('9|1')!.sinDestinatarios).toBe('losAlumnosNoEstan')
+  })
+
+  it('si todos llegaron después del cierre no hay cuenta que mostrar', () => {
+    const r = contar([asignacion(10, 2, { venceEl: '2026-11-01T00:00:00Z' })])
+    expect(r.get('9|2')).toMatchObject({ entregaron: 0, de: 0 })
+    expect(r.get('9|2')!.sinDestinatarios).toBeUndefined()
+  })
+})

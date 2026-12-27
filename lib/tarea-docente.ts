@@ -1,4 +1,5 @@
 import { esBorrador } from '@/lib/borrador-docente'
+import type { EntregasDelCurso } from '@/lib/entregas-por-curso'
 import { fechaYHoraNumAR } from '@/lib/fecha-ar'
 import { MIS_TAREAS, type Vocabulario } from '@/lib/textos'
 import type { QuizConfig, TeacherQuiz } from '@/lib/types'
@@ -123,7 +124,7 @@ export interface MandadaA {
   total?: number
   nombres?: string[]
   /** EQD7.2 · Solo en las que fueron a varios cursos: las cuentas de la página de ese curso. */
-  entregas?: { entregaron: number; de: number; promedio: number | null }
+  entregas?: EntregasDelCurso
 }
 
 /** EQB1.3 · Minúsculas, sin tildes ni espacios de más: para comparar el nombre del grupo con el de la materia. */
@@ -191,7 +192,7 @@ export function mandadasDeFila(crudo: unknown): MandadaA[] | undefined {
       desde: typeof desde === 'string' ? desde : null,
       alumnos: alumnos === null || alumnos === undefined ? null : Number(alumnos),
       ...(ausentes === true ? { ausentes: true } : {}),
-      ...(esEntregas(entregas) ? { entregas: { entregaron: entregas.entregaron, de: entregas.de, promedio: entregas.promedio } } : {}),
+      ...(esEntregas(entregas) ? { entregas } : {}),
       ...(oculto === true
         ? { oculto: true, total: Math.max(0, Number(total) || 0), nombres: Array.isArray(nombres) ? nombres.filter((n): n is string => typeof n === 'string') : [] }
         : {}),

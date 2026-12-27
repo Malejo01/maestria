@@ -5610,6 +5610,8 @@ export const IMPORTAR_MOODLE = {
   lugar: (numero: number | undefined, nombre: string, tipo: string | undefined) =>
     `${numero ? `Pregunta ${numero}` : 'Archivo'}${nombre && nombre !== `Q${numero}` ? ` («${nombre}»)` : ''}${tipo ? ` · ${tipo}` : ''}`,
   banco: {
+    comoMandarlas: 'Para mandarlas, marcalas en tu banco y armá una tarea con ellas.',
+    armar: 'Elegir preguntas para una tarea',
     revisando: 'Revisando tu banco…',
     resumen: (nuevas: number, repetidas: number, invalidas: number) =>
       `${nuevas === 1 ? '1 pregunta es nueva' : `${nuevas} preguntas son nuevas`}${repetidas ? `; ${repetidas === 1 ? '1 ya está en tu banco' : `${repetidas} ya están en tu banco`}` : ''}${invalidas ? `; ${invalidas === 1 ? '1 no se puede guardar' : `${invalidas} no se pueden guardar`}` : ''}.`,
@@ -9692,6 +9694,13 @@ export const FORMULA_ANCHA = {
 export const CUENTA_EN_LA_NOTA = {
   bien: 'Esta respuesta va a contar como bien en la nota.',
   mal: 'Esta respuesta va a contar como mal en la nota.',
+} as const
+
+/** EQD7.2 (revisión) · Importar sin materia: creada, se vuelve a traer las preguntas. */
+export const SEGUIR_CON_IMPORTAR = {
+  texto: 'Materia creada. Ya podés traer las preguntas de Moodle.',
+  seguir: 'Traer las preguntas',
+  despues: 'Ahora no',
 } as const
 
 /** EQD7.2 · «Crear curso» sin materia: creada la materia, se sigue con el curso. */

@@ -7,6 +7,8 @@ import { sql } from '@/lib/db'
 import { destinatarioDeFila } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { invitadosSinEntrarPorGrupo } from '@/lib/alumnos-docente-server'
+import { pendientesDeFila } from '@/lib/nota-parcial'
+import type { FilaDeNotaPorTarea } from '@/lib/notas-por-tarea'
 import { claveDeCurso, entregasPorCurso } from '@/lib/entregas-por-curso'
 import { TOPE_DE_MANDADAS, type MandadaA } from '@/lib/tarea-docente'
 
@@ -45,10 +47,14 @@ export async function conEntregasPorCurso(teacherId: string, mandadas: Map<numbe
     // La mejor nota calificada de cada alumno en cada tarea (sin nada calificado, el 0 guardado no es una nota).
     sql`
       SELECT att.assignment_id, att.user_id,
-             MAX(att.score) FILTER (WHERE att.total_questions > COALESCE(att.ungraded_answers, 0)) AS mejor
+             MAX(att.score) FILTER (WHERE att.total_questions > COALESCE(att.ungraded_answers, 0)) AS mejor,
+             COALESCE(SUM(att.ungraded_answers), 0)::int AS sin_calificar,
+             MAX(att.score) FILTER (WHERE COALESCE(att.ungraded_answers, 0) = 0) AS mejor_completo,
+             MAX((att.correct_answers + att.ungraded_answers) * 10.0 / NULLIF(att.total_questions, 0)) FILTER (WHERE att.ungraded_answers > 0) AS tope_pendiente
       FROM quiz_attempts att
       JOIN classroom_assignments a ON a.id = att.assignment_id AND a.classroom_id = att.classroom_id
       WHERE att.assignment_id = ANY(${ids}::int[])
+        AND (to_jsonb(att) ->> 'practica_extra_id') IS NULL
       GROUP BY att.assignment_id, att.user_id
       LIMIT ${TOPE_DE_FILAS}
     ` as unknown as Promise<Fila[]>,
@@ -65,7 +71,7 @@ export async function conEntregasPorCurso(teacherId: string, mandadas: Map<numbe
         diagnostico: f.diagnostico === true,
       })),
       miembros: miembros.map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id), entro: (m.joined_at as string | Date | null) ?? null })),
-      notas: notas.map((n) => ({ assignmentId: Number(n.assignment_id), userId: String(n.user_id), mejor: n.mejor === null || n.mejor === undefined ? null : Number(n.mejor) })),
+      notas: notas.map((n) => ({ assignmentId: Number(n.assignment_id), userId: String(n.user_id), mejor: n.mejor === null || n.mejor === undefined ? null : Number(n.mejor), porCorregir: pendientesDeFila(n as unknown as FilaDeNotaPorTarea) })),
       invitados: [...invitados].flatMap(([classroomId, suyos]) => suyos.map((x) => ({ classroomId, id: x.id, creadaEl: x.creadaEl }))),
     },
     teacherId,

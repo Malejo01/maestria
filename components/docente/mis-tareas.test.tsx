@@ -592,3 +592,22 @@ describe('EQD7.2 · en varios cursos, mandar desde la URL y el relleno del impor
     expect(window.location.search).toBe('?seccion=tareas')
   })
 })
+
+describe('EQD7.2 (revisión) · cada curso dice lo que dice su tarjeta', () => {
+  const curso = (classroomId: number, grupo: string, entregas: Record<string, unknown>) => ({ classroomId, grupo, hasta: null, desde: null as string | null, alumnos: null, entregas })
+
+  it('«por corregir» junto al promedio, y sin destinatarios el motivo', () => {
+    const mandadas = [
+      curso(9, '2° B', { entregaron: 2, de: 3, promedio: 7, porCorregir: 2 }),
+      curso(7, '2° A', { entregaron: 0, de: 0, promedio: null, sinDestinatarios: 'nadie' }),
+      curso(8, '2° C', { entregaron: 0, de: 0, promedio: null }),
+    ]
+    render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas: mandadas as never }] })} />)
+    const textos = [...document.querySelectorAll('[data-por-curso] a')].map((a) => a.textContent)
+    expect(textos).toEqual([
+      '2° B: Entregaron 2 de 3 · Promedio (mejor intento): 7,0 de 10 · faltan 2 por corregir',
+      '2° A: Todavía no hay alumnos en este grupo.',
+      '2° C',
+    ])
+  })
+})

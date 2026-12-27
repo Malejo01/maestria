@@ -88,6 +88,8 @@ describe('ImportarDeMoodle · LS118b · la región viva existe antes del «listo
     await waitFor(() => expect((screen.getByRole('button', { name: T.banco.guardar(1) }) as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: T.banco.guardar(1) }))
     await waitFor(() => expect(container.querySelector('[data-importado-banco]')).toBeTruthy())
+    // EQD7.2 (revisión) · El paso que sigue hacia mandar.
+    expect(screen.getByRole('link', { name: T.banco.armar }).getAttribute('href')).toBe('/teacher/banco')
     expect(regiones()[0]).toBe(region)
     expect(region.contains(container.querySelector('[data-importado-banco]'))).toBe(true)
   })
@@ -162,7 +164,9 @@ describe('EQD7.2 · importar sin materias y mandar al terminar', () => {
     contestar([])
     render(<ImportarDeMoodle />)
     expect(await screen.findByText(T.sinMaterias)).toBeTruthy()
-    expect(screen.getByRole('link', { name: T.crearMateria }).getAttribute('href')).toBe('/teacher?seccion=materias&crear=materia')
+    expect(screen.getByRole('link', { name: T.crearMateria }).getAttribute('href')).toBe('/teacher?seccion=materias&crear=materia&despues=importar')
+    // Sin materia no se elige un archivo que se va a perder.
+    expect(document.querySelector('input[type=file]')).toBeNull()
   })
 
   it('al terminar ofrece «Mandar la tarea» con la que se creó', async () => {

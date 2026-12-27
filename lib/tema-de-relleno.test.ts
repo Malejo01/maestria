@@ -17,3 +17,15 @@ describe('EQD7.2 · el relleno «Importadas» no es un tema', () => {
     expect(texto).not.toContain('Importadas')
   })
 })
+
+describe('EQD7.2 (revisión) · el relleno tampoco sale por los flojos', () => {
+  it('sin otro tema, no hay «Para reforzar» ni un «seguí así»', () => {
+    for (const texto of [
+      mensajeComoLeFue({ nombre: 'Ana', tarea: 'T', mejor: 8, reforzar: [], flojos: ['Importadas'] }),
+      mensajeComoLeFue({ nombre: 'Ana', tarea: 'T', mejor: 4, reforzar: ['Importadas'], flojos: ['Importadas'] }),
+    ]) {
+      expect(texto).not.toMatch(/Importadas|reforzar:|Seguí así/i)
+    }
+    expect(mensajeComoLeFue({ nombre: 'Ana', tarea: 'T', mejor: 8, reforzar: [], flojos: ['Importadas', 'Fracciones'] })).toContain('Fracciones')
+  })
+})

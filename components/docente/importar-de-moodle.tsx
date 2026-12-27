@@ -162,8 +162,10 @@ export function ImportarDeMoodle() {
           <div className="space-y-3" data-importado-banco>
             <p className="cuerpo text-texto">{T.banco.listo(guardadoEnBanco.guardadas, guardadoEnBanco.yaEstaban)}</p>
             {guardadoEnBanco.tope && <p className="cuerpo-s text-texto-suave">{T.banco.tope}</p>}
+            {/* EQD7.2 (revisión) · Desde el banco se marcan las preguntas y se arma la tarea que se manda. */}
+            <p className="cuerpo-s text-texto-suave">{T.banco.comoMandarlas}</p>
             <Boton asChild>
-              <Link href="/teacher/banco">{T.verBanco}</Link>
+              <Link href="/teacher/banco">{T.banco.armar}</Link>
             </Boton>
           </div>
       )}
@@ -191,20 +193,20 @@ export function ImportarDeMoodle() {
   return (
     <>
       {region}
-      {estado !== 'listo' && (
+      {sinMaterias && estado !== 'listo' && (
+        <div className="space-y-2 rounded-md border border-accion-tenue-borde bg-accion-tenue p-4" data-sin-materias>
+          <p className="cuerpo-s text-texto">{T.sinMaterias}</p>
+          <Boton asChild>
+            <Link href="/teacher?seccion=materias&crear=materia&despues=importar">{T.crearMateria}</Link>
+          </Boton>
+        </div>
+      )}
+      {estado !== 'listo' && !sinMaterias && (
     <div className="flex flex-col gap-5">
       {falloMaterias && (
         <p className="cuerpo-s text-flojo" role="alert">
           {T.noCargoMaterias}
         </p>
-      )}
-      {sinMaterias && (
-        <div className="space-y-2 rounded-md border border-accion-tenue-borde bg-accion-tenue p-4" data-sin-materias>
-          <p className="cuerpo-s text-texto">{T.sinMaterias}</p>
-          <Boton asChild>
-            <Link href="/teacher?seccion=materias&crear=materia">{T.crearMateria}</Link>
-          </Boton>
-        </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1">
