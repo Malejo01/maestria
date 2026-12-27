@@ -45,6 +45,8 @@ export type { DestinoDeLaTarea }
 
 /** EQC10.3 · Los botones con nombres parten en renglones (el primitivo trae `whitespace-nowrap` y `shrink-0`), sin bajar de 44 px. */
 const PARTE_EN_RENGLONES = 'h-auto min-h-11 min-w-0 max-w-full shrink whitespace-normal py-2 text-left [overflow-wrap:anywhere]'
+/** Se pregunta al mandar, no al dibujar (`react-hooks/purity`). */
+const todaviaNoAbre = (abre: string) => new Date(abre).getTime() > Date.now()
 /** El título, además, deja lugar a la «×». */
 const TITULO = 'pr-6 text-texto [overflow-wrap:anywhere]'
 
@@ -250,7 +252,7 @@ export function MandarAUnAlumno({
       }
       const filas = (datos?.assignments ?? []) as { teacher_quiz_id?: unknown; opens_at?: string | null }[]
       const abre = filas.find((f) => Number(f.teacher_quiz_id) === tareaId)?.opens_at
-      setAbreEl(abre && new Date(abre).getTime() > Date.now() ? abre : null)
+      setAbreEl(abre && todaviaNoAbre(abre) ? abre : null)
       setHecho(true)
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
