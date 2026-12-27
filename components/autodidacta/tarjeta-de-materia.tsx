@@ -23,12 +23,15 @@ export function TarjetaDeMateria({
   datos,
   ahora = new Date(),
   empezado = null,
+  esAlumno = false,
 }: {
   materia: MateriaDeLaLista
   datos?: DatosDeLaTarjeta
   ahora?: Date
   /** CP1: lo que quedó empezado en este dispositivo. Cambia la etiqueta y el destino del botón que ya se dibuja; no agrega nada. */
   empezado?: EmpezadoDeLaMateria | null
+  /** L13.1-a: con sesión y sin ser docente. La tarjeta «¿Cuándo rendís?» no existe en la vista previa. */
+  esAlumno?: boolean
 }) {
   const tarjeta = datos ? tarjetaDeMateria(datos, ahora) : null
   const dias = materia.fechaExamen ? diasHastaElExamen(ahora, materia.fechaExamen) : null
@@ -50,7 +53,7 @@ export function TarjetaDeMateria({
         <span className="cuerpo-s font-semibold text-accion">{T.abrir}</span>
       </Link>
       {/* L13.1-a: sin fecha no hay plan; lleva a la tarjeta «¿Cuándo rendís?» de la materia. */}
-      {!materia.fechaExamen && (
+      {esAlumno && !materia.fechaExamen && (
         <Link
           href={`/autodidacta/${materia.id}#fecha-del-examen`}
           aria-label={`${AUTODIDACTA_SIN_FECHA.enLaLista}: ${materia.nombre}`}
