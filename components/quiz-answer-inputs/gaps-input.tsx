@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { conFormulas } from './con-formulas'
 import { textosLegibles } from '@/lib/formula-legible'
@@ -164,7 +164,14 @@ export function GapsInput({
 
       {submitted && !sinCorregir && elegidas.some((v, i) => v !== i) && (
         <p className="nota font-semibold text-logrado">
-          {conFormulas(T.huecos.correctas(partes.flatMap((p) => (p.tipo === 'hueco' ? [question.choices[p.hueco - 1] ?? ''] : []))))}
+          {/* Cada palabra se dibuja sola: dos con «$» (dinero) no forman una fórmula. */}
+          {T.huecos.correctas([])}
+          {partes.flatMap((p) => (p.tipo === 'hueco' ? [question.choices[p.hueco - 1] ?? ''] : [])).map((palabra, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' · '}
+              {conFormulas(palabra)}
+            </Fragment>
+          ))}
         </p>
       )}
     </div>

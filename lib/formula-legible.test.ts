@@ -36,9 +36,33 @@ const casos: [string, string][] = [
   ['$0,\\overline{3}$', '0,3̅'],
   ['$$50\\%$$', '50%'],
   ['Cuesta $5 y sobra', 'Cuesta $5 y sobra'],
-  // Lo que no se sabe convertir queda como estaba escrito, sin los «$»: no es falso.
+  // EQD7.1 (revisión): cada pieza con su nivel.
+  ['${x+1}^2$', '(x+1)²'],
+  ['${-2}^2$', '(-2)²'],
+  ['${x^2}^3$', '(x²)³'],
+  ['${\\frac{a}{b}}^2$', '(a/b)²'],
+  ['${\\frac{1}{2}}x$', '(1/2)x'],
+  ['${\\sqrt{x}}y$', '√x·y'],
+  ['$a^{m}a^{n}$', '(a^m)aⁿ'],
+  ['$e^{x}y$', '(e^x)y'],
+  ['$2^{x}2^{y}$', '(2^x)·2^y'],
+  ['$x^{\\pi}r$', '(x^π)r'],
+  ['$\\frac{2}{3}:\\frac{4}{5}$', '(2/3):(4/5)'],
+  ['$6:\\frac{1}{2}$', '6:(1/2)'],
+  ['$\\frac{1}{2}\\left[x+1\\right]$', '(1/2)[x+1]'],
+  ['$\\frac{1}{2}\\{x\\}$', '(1/2){x}'],
+  ['$\\frac{1}{2}|x|$', '(1/2)|x|'],
+  ['$a-{b+c}$', 'a-(b+c)'],
+  ['$\\sin^2 x$', 'sin² x'],
+  ['$\\log_2 8$', 'log₂ 8'],
+  ['2$\\frac{1}{2}$', '2 1/2'],
+  ['$\\frac{1}{2}$x', '(1/2)x'],
+  ['$\\sqrt{2}$x', '√2·x'],
+  ['$x+1$x', '(x+1)x'],
+  ['$\\left|x\\left|y\\right|\\right|$', '|x(|y|)|'],
+  // Lo que no se sabe convertir queda como estaba escrito.
   ['$\\begin{pmatrix}1&2\\end{pmatrix}$', '$\\begin{pmatrix}1&2\\end{pmatrix}$'],
-  ['$\\binom{4}{2}$', '\\binom{4}{2}'],
+  ['$\\binom{4}{2}$', '$\\binom{4}{2}$'],
 ]
 
 describe('textoLegible', () => {

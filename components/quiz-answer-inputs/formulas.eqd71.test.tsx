@@ -50,7 +50,7 @@ describe('fórmulas en ordenar, unir y completar', () => {
     const q = { ...base, type: 'gapselect', text: 'La mitad es [[1]].', choices: [medio, octavo] } as unknown as GapsQuestion
     render(<GapsInput question={q} elegidas={[1]} submitted onChange={() => {}} />)
     expect([...(screen.getByRole('combobox') as HTMLSelectElement).options].map((o) => o.textContent)).toContain('1/8')
-    expect(dibujado(T.huecos.correctas([medio]))).toBe(true)
+    expect(dibujado(medio)).toBe(true)
     expect(crudo()).not.toContain('\\frac')
   })
 
@@ -73,4 +73,11 @@ describe('fórmulas en ordenar, unir y completar', () => {
     render(<MissingWordInput question={q} selected={0} submitted={false} onSelect={() => {}} />)
     expect(crudo()).not.toContain('\\frac')
   })
+})
+
+it('las correctas con dinero conservan los «$»', () => {
+  const q = { ...base, type: 'gapselect', text: '[[1]] y [[2]]', choices: ['$100', '$200'] } as unknown as GapsQuestion
+  render(<GapsInput question={q} elegidas={[1, 0]} submitted onChange={() => {}} />)
+  expect(document.body.textContent).toContain(T.huecos.correctas(['$100', '$200']))
+  expect(document.querySelector('[data-dibujado]')?.textContent ?? '').not.toContain('$100 · $')
 })
