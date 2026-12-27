@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { act, cleanup, render, screen } from '@testing-library/react'
@@ -73,6 +73,11 @@ describe('AU6c · «Ver cómo me fue»', () => {
 })
 
 describe('LS47 · una tarea vencida', () => {
+  // El cierre muestra el año solo si es otro que el actual: la hora va fija en 2026 o desde el 1/1/2027 cambia el texto.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-10T12:00:00.000Z'))
+  })
   type Tarea = Parameters<typeof TarjetaDeTarea>[0]['assignment']
   const vencida = (extra: Partial<Tarea> = {}): Tarea => ({
     ...tarea(5),
