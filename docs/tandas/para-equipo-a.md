@@ -104,3 +104,9 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 ## 17. Un nombre larguísimo ensancha la portada del portal (27/12)
 
 En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre de 80 letras sin espacios y a 390 px se ensancha toda la página. Alcanza con `className="min-w-0 [overflow-wrap:anywhere]"` en ese `span`. B lo arregló en las pantallas del alumno (EQD3.2) y no tocó esta porque es de A. No se probó en pantalla.
+
+## 18. Un test se pone en rojo solo el 5/1/2027 (27/12)
+
+- **Cuál:** `app/api/teacher/classrooms/[id]/assignments/route.sumar.test.ts` pide una fecha fija, `2027-01-05`. Ese día pasa a ser pasada y el CI de **todas** las ramas queda en rojo, también `main` y `loop9`.
+- **Arreglo:** ya hecho en `loopB2/segunda-parte` (commit `ceacc405`: reloj fijo en ese test y en `app/api/teacher/alumnos/[userId]/route.test.ts`, que vencía el 12/12/2027). Si la tercera vuelta de B no está en `main` antes del 5/1, A puede llevarse ese commit con `git cherry-pick ceacc405`.
+- **Guardia nueva:** `tests/esperas-fijas.test.ts` no deja sumar esperas con `setTimeout` de reloj real en los tests. Dos archivos de A ya están en su lista (`components/autodidacta/compartir-con-el-docente-inicial.test.tsx` y `components/subject-content.test.tsx`). Si A saca o suma una, hay que actualizarla.
