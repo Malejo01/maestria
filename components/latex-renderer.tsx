@@ -102,7 +102,7 @@ function Formula({ html, className }: { html: string; className: string }) {
       />
       {/* Es para quien mira: al lector se le lee la fórmula entera, sin repetirle esto en cada una. */}
       {desborda && (
-        <span aria-hidden="true" className="nota block font-normal text-texto-suave print:hidden">
+        <span aria-hidden="true" className="nota block font-normal print:hidden">
           {FORMULA_ANCHA.desliza}
         </span>
       )}

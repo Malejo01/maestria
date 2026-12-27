@@ -100,13 +100,13 @@ describe('ProgresoPorTema · LS95c · sesión vencida', () => {
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
   })
 
-  it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
+  it('EQD5.3 · un 401 sesion_vencida no pinta CargaFallida ni queda cargando: dice que no pudo leer el progreso', async () => {
     const avisada = simularSesionVencida()
     render(<ProgresoPorTema />)
     await esperarQueSeAsiente(avisada)
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
-    expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
-    expect(screen.getByRole('status')).toBeTruthy()
+    expect(screen.getByText('Tu sesión venció, así que no pudimos leer tu progreso.')).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })
 

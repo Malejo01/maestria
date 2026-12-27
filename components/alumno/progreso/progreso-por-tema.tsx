@@ -16,7 +16,7 @@ import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { grupoParaPracticar, type EstadoParaElAlumno, type TemaDelProgreso, type TopeDelInvitado } from '@/lib/progreso-del-alumno'
 import type { StudentClassroom } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
-import { PROGRESO_POR_TEMA as T } from '@/lib/textos'
+import { SESION_VENCIDA, PROGRESO_POR_TEMA as T } from '@/lib/textos'
 import { temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { cn } from '@/lib/utils'
 
@@ -47,16 +47,17 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
     void (async () => {
       const res = await pedirJson<{ temas?: TemaDelProgreso[] }>('/api/student/progreso')
       if (!vigente) return
-      if ('error' in res) return setError(errorParaMostrar(res))
+      if ('error' in res) return setError(errorParaMostrar(res) ?? SESION_VENCIDA.sinProgreso)
       // Los grupos y el tope son para «Practicar esto»; si fallan, la lista se ve igual y sólo falta ese botón.
       const [aulas, practica] = await Promise.all([
-        pedirJson<{ classrooms?: StudentClassroom[] }>('/api/student/classrooms'),
+        pedirJson<{ classrooms?: StudentClassroom[]; viewer?: unknown }>('/api/student/classrooms'),
         invitado ? pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica') : Promise.resolve(null),
       ])
       if (!vigente) return
       setGrupos('error' in aulas ? [] : (aulas.data.classrooms ?? []))
       // Para la franja «Tu sesión venció»: una invitada sin grupo no tiene docente a quien pedirle nada.
-      if (invitado && !('error' in aulas)) {
+      // Sin `viewer` la lista viene vacía porque venció la sesión: no dice nada de sus grupos.
+      if (invitado && !('error' in aulas) && aulas.data.viewer) {
         if (aulas.data.classrooms?.length) delete document.documentElement.dataset.invitadoSinGrupo
         else document.documentElement.dataset.invitadoSinGrupo = ''
       }
@@ -69,6 +70,7 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
     }
   }, [intento, invitado])
 
+  if (error === SESION_VENCIDA.sinProgreso) return <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto">{error}</p>
   if (error) return <CargaFallida delAlumno que={T.queCargamos} detalle={error} onReintentar={() => { setError(null); setIntento((n) => n + 1) }} />
   if (!temas) {
     return (

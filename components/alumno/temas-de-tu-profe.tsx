@@ -8,6 +8,7 @@ import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
 import { pedirJson } from '@/lib/pedir-json'
+import { avisarSesionVencida, habiaAlguien } from '@/lib/sesion-vencida'
 import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
 import type { StudentClassroom } from '@/lib/types'
 
@@ -31,8 +32,10 @@ export function TemasDeTuProfe({ alResolver, inicial, alIrAPorTuCuenta }: { alRe
     // AQ1: si la página ya trajo los grupos desde el servidor no se vuelven a pedir.
     if (inicial) return
     let vigente = true
-    void pedirJson<{ classrooms?: StudentClassroom[] }>('/api/student/classrooms').then((r) => {
+    void pedirJson<{ classrooms?: StudentClassroom[]; viewer?: unknown }>('/api/student/classrooms').then((r) => {
       if (!vigente) return
+      // EQD5.3 · Sin `viewer` y habiendo alguien: venció la sesión; la franja lo dice (acá no se muestra nada de grupos).
+      if (!('error' in r) && !r.data.viewer && habiaAlguien()) avisarSesionVencida()
       setGrupos('error' in r ? [] : (r.data.classrooms ?? []))
       // AL3: avisa que ya se sabe si hay grupos, para que la pantalla no se empuje después.
       resolver.current?.()

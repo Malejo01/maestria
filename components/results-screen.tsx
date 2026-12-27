@@ -1,6 +1,6 @@
 'use client'
 
-import { esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
+import { destinoParaVolverAEntrar, esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
@@ -21,6 +21,7 @@ import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
+import { Boton } from '@/components/sistema/boton'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
 import { soltarLaEntrada, useAtras } from '@/hooks/use-atras-de-la-capa'
@@ -712,12 +713,19 @@ export function ResultsScreen() {
 
   if (deOtraPersona) return <PantallaDeAntes />
 
+  // EQD5.3 · La franja con el botón queda tapada por esta pantalla. Solo si lo terminado quedó en el equipo.
+  const volverAEntrar =
+    estadoDeGuardado?.tipo === 'sesion-vencida' && !esDeInvitado && Boolean(viewerId && almacenDelNavegador()?.getItem(claveDePendiente(viewerId, clientAttemptId)))
+      ? () => window.location.assign(destinoParaVolverAEntrar(window.location.pathname + window.location.search))
+      : undefined
+
   // AD1: un diagnóstico no es una nota. El intento ya se guardó arriba; acá sólo se agradece.
   // EQC1.14: si no quedó registrado, no se agradece: sigue a la pantalla que lo dice.
   if (esDiagnostico && !tareaCambiada) {
     return (
       <DiagnosticoTerminado
         alVolver={handleGoHome}
+        volverAEntrar={volverAEntrar}
         pendiente={sinMandar ?? mandando}
         enViaje={enviando}
         rechazo={rechazada && estadoDeGuardado?.tipo === 'error' ? GUARDADO_DEL_RESULTADO.error(estadoDeGuardado.mensaje) : undefined}
@@ -799,6 +807,12 @@ export function ResultsScreen() {
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
         <EstadoDelGuardado estado={yaCerroSinSesion ? undefined : estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} />
+        {/* EQD5.3 · La franja con el botón queda tapada por esta pantalla. Solo si lo terminado quedó en el equipo. */}
+        {volverAEntrar && (
+          <Boton className="w-full" onClick={volverAEntrar}>
+            {SESION_VENCIDA.accion}
+          </Boton>
+        )}
         {avisoDeCorte && (
           <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
             <p className="cuerpo-s font-semibold text-texto" data-llegaron-de="">{avisoDeCorte}</p>

@@ -34,12 +34,15 @@ describe('el código sesion_vencida', () => {
       .map((r) => relative(RAIZ, r).replace(/\\/g, '/'))
       .filter((r) => /sesion_vencida|CODIGO_SESION_VENCIDA|respuestaSinSesion|avisaSinSesion/.test(leerFuente(join(RAIZ, r))))
     expect(emisoras.sort()).toEqual([
+      // EQD5.3: la campanita y «Mi progreso» solo se dibujan con alguien adentro.
+      'app/api/avisos/route.ts',
       'app/api/explain-error/route.ts',
       'app/api/quiz/grade-short-answer/route.ts',
       'app/api/quiz/pista/route.ts',
       'app/api/quiz/revancha/route.ts',
       'app/api/quiz/save-result/route.ts',
       'app/api/student/assignments/[id]/corregir/route.ts',
+      'app/api/student/progreso/route.ts',
     ])
   })
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Boton } from '@/components/sistema/boton'
+import { BOTONES_QUE_PARTEN, Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import {
   LARGO_MAXIMO_OTRO,
@@ -218,7 +218,7 @@ export function EditorPreparacion({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className={cn('flex flex-wrap items-center gap-3', BOTONES_QUE_PARTEN)}>
         <Boton type="submit" variante="secundario" disabled={!cambio || estado === 'guardando'}>
           {estado === 'guardando' && <Cargando />}
           {estado === 'guardando' ? T.guardando : T.guardarEste}

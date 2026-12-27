@@ -12,8 +12,9 @@ import { agruparPorDia, contarNoLeidos } from '@/lib/avisos/armar'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { publicarSinLeer, usePedidosDeApertura } from '@/lib/avisos/almacen'
 import { pedirJson } from '@/lib/pedir-json'
+import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
-import { AVISOS } from '@/lib/textos'
+import { AVISOS, SESION_VENCIDA } from '@/lib/textos'
 
 /**
  * P2 · La campanita, igual para el docente y el alumno: cambia sólo de dónde
@@ -40,12 +41,14 @@ export function Campanita({
   const [datos, setDatos] = useState<RespuestaDeAvisos | null>(null)
   const [abierta, setAbierta] = useState(false)
   const pidiendo = useRef(false)
+  const [sinSesion, setSinSesion] = useState(false)
 
   const pedir = useCallback(async () => {
     if (pidiendo.current) return
     pidiendo.current = true
     const r = await pedirJson<RespuestaDeAvisos>(endpoint)
     pidiendo.current = false
+    setSinSesion('error' in r && r.codigo === CODIGO_SESION_VENCIDA)
     if ('error' in r || !Array.isArray(r.data.avisos)) {
       setDatos((prev) => prev ?? { avisos: [], vistoEl: null, puedeMarcar: false })
       return
@@ -130,6 +133,8 @@ export function Campanita({
             <p className="cuerpo-s flex items-center gap-2 px-4 py-3 text-texto-suave" role="status">
               <Cargando /> {AVISOS.cargando}
             </p>
+          ) : sinSesion && avisos.length === 0 ? (
+            <p className="cuerpo-s p-4 text-texto">{SESION_VENCIDA.sinAvisos}</p>
           ) : avisos.length === 0 ? (
             <SinAvisos titulo={vacio} detalle={vacioDetalle} accion={vacioAccion} alElegir={() => setAbierta(false)} />
           ) : (

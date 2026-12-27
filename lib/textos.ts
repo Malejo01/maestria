@@ -8318,6 +8318,10 @@ export const SESION_VENCIDA = {
   detalle: 'Volvé a entrar para seguir. Lo que ya guardaste no se pierde.',
   accion: 'Volver a entrar',
   cerrar: 'Cerrar',
+  /** EQD5.3 · Lo que no se pudo leer: nunca se dice «no estás en ningún grupo» ni «no tenés avisos» sin saberlo. */
+  sinGrupos: 'Tu sesión venció, así que no pudimos leer tus grupos.',
+  sinProgreso: 'Tu sesión venció, así que no pudimos leer tu progreso.',
+  sinAvisos: 'Tu sesión venció, así que no pudimos leer tus avisos.',
   /** EQD4.4 · La tarea cerró mientras estaba sin sesión. */
   tareaCerrada: (n: number) => `Tu sesión venció y ${n === 1 ? 'la tarea ya cerró' : 'las tareas ya cerraron'}. Contale a tu docente.`,
   /** EQD4.4 · Varias esperando y algunas tareas ya cerradas: no se promete mandar todas. */
@@ -8325,6 +8329,8 @@ export const SESION_VENCIDA = {
     `${cerradas === 1 ? 'Una de tus tareas ya cerró' : `${cerradas} de tus tareas ya cerraron`}: contale a tu docente. Lo demás quedó en este equipo y se manda cuando vuelvas a entrar.`,
   /** EQD4.4 · La invitada del portal no tiene docente ni link personal. */
   detalleInvitadoDelPortal: 'Para seguir practicando, entrá de nuevo desde la página de tu instituto. Lo que respondiste queda en este equipo.',
+  /** EQD5.2 · Sin grupo no se sabe si es del portal o salió de uno: algo que sirva a todas. */
+  detalleInvitadoSinGrupo: 'Para seguir, volvé a entrar por el mismo link con el que llegaste. Lo que respondiste queda en este equipo.',
   /** El invitado no tiene cuenta: con su nombre entraría como otra persona, así que no hay botón (EQD4.4). */
   tituloInvitado: 'Tu sesión venció',
   detalleInvitado: 'Abrí tu link personal para seguir como vos; si no lo tenés, pedíselo a tu docente. Lo que respondiste queda en este equipo.',

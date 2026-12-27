@@ -1,5 +1,6 @@
 'use client'
 
+import { avisarSesionVencida, habiaAlguien, recordarQueHayAlguien } from '@/lib/sesion-vencida'
 import { Cargando } from '@/components/sistema/cargando'
 
 
@@ -7,12 +8,12 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { Boton } from '@/components/sistema/boton'
+import { BOTONES_QUE_PARTEN, Boton } from '@/components/sistema/boton'
 import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
-import { AVISOS_DE_EXITO, ENTRADA, ERRORES, ERRORES_API, ETIQUETAS_ACCESIBLES, GRUPO, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
+import { SESION_VENCIDA, AVISOS_DE_EXITO, ENTRADA, ERRORES, ERRORES_API, ETIQUETAS_ACCESIBLES, GRUPO, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
@@ -173,6 +174,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   )
 
   const yaTieneDatos = useRef(Boolean(inicial))
+  const [sinSesion, setSinSesion] = useState(false)
   const load = useCallback(async (v?: Vigencia) => {
     const lectura = ++ultimaLectura.current
     const esLaUltima = () => lectura === ultimaLectura.current
@@ -189,9 +191,15 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       leidoEl?: string
     }>('/api/student/classrooms')
     if (!sigueVigente(v) || !esLaUltima()) return
-    if ('error' in res) {
+    // EQD5.3 · La ruta es pública: sin nadie contesta una lista vacía y sin `viewer`. Si acá había alguien, venció la sesión.
+    const vencio = !('error' in res) && !res.data.viewer && habiaAlguien()
+    // También el docente en vista previa y la cuenta sin rol, que el marco no anota.
+    if (!('error' in res) && res.data.viewer) recordarQueHayAlguien()
+    if (vencio) avisarSesionVencida()
+    setSinSesion(vencio)
+    if ('error' in res || vencio) {
       setClassrooms([])
-      setLoadError(res.error)
+      setLoadError('error' in res ? res.error : SESION_VENCIDA.sinGrupos)
       // LS481b · Con el error a la vista, «Reintentar» vuelve a mostrar el cartel de carga (no el vacío «todavía no estás en ningún grupo»).
       yaTieneDatos.current = false
     } else {
@@ -603,7 +611,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         </div>
       )}
 
-      {!isLoading && loadError && (
+      {!isLoading && sinSesion && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto">{SESION_VENCIDA.sinGrupos}</p>}
+
+      {!isLoading && loadError && !sinSesion && (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta">
           <CargaFallida delAlumno que={T.queCargamos} detalle={loadError} onReintentar={load} />
         </div>
@@ -763,7 +773,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                           <TemasPorUnidad classroom={classroom} bloqueado={armandoTema} alCambiar={setArmandoTema} />
                         )}
                         {!sinCupo && (
-                          <div>
+                          <div className={BOTONES_QUE_PARTEN}>
                             <Boton
                               variante="secundario"
                               aria-expanded={abierto}
@@ -794,7 +804,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       )}
 
       {/* LS157 (CLS): va al final y recién cuando terminó de cargar; si estuviera mientras carga, la lista lo empujaría hacia abajo. */}
-      {!cargando && (
+      {!cargando && !sinSesion && (
       <section className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <label htmlFor="join-code" className="nota mb-2 block font-semibold text-texto-suave">
           {vSumarme(classrooms.length === 0 ? T.sumarme.etiquetaSinGrupo : T.sumarme.etiqueta)}

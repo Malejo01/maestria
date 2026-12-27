@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { recordarQueHayAlguien } from '@/lib/sesion-vencida'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -22,6 +23,7 @@ beforeEach(() => {
   )
 })
 afterEach(() => {
+  recordarQueHayAlguien(false)
   cleanup()
   vi.unstubAllGlobals()
 })

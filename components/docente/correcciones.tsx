@@ -177,7 +177,7 @@ function TarjetaDeEnsayo({
   }
 
   return (
-    <article className="rounded-lg border border-borde bg-superficie-tarjeta" data-ensayo={ensayo.respuestaId}>
+    <article className="rounded-lg border border-borde bg-superficie-tarjeta [overflow-wrap:anywhere]" data-ensayo={ensayo.respuestaId}>
       <h3 className="m-0">
         <button
           type="button"
@@ -188,7 +188,7 @@ function TarjetaDeEnsayo({
         >
           <span className="min-w-0 space-y-0.5">
             <span className="cuerpo-l block text-texto [overflow-wrap:anywhere]">{ensayo.alumno}</span>
-            {!abierta && <span className="nota block truncate text-texto-suave" title={ensayo.respuesta}><TextoConFormulas texto={ensayo.respuesta} /></span>}
+            {!abierta && <span className="nota block max-h-[1lh] overflow-hidden truncate text-texto-suave" title={ensayo.respuesta}><TextoConFormulas texto={ensayo.respuesta} /></span>}
           </span>
           <ChevronDown className={`size-4 shrink-0 ${abierta ? 'rotate-180' : ''}`} aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         </button>
@@ -221,7 +221,7 @@ function TarjetaDeEnsayo({
       <ol role="list" className="space-y-3">
         {ensayo.rubrica.map((c, i) => (
           <li key={i} className="space-y-2 rounded-md border border-borde p-3">
-            <fieldset className="space-y-2">
+            <fieldset className="min-w-0 space-y-2">
               <legend className="cuerpo-s font-semibold text-texto">{c.criterio}</legend>
               <div className="flex flex-wrap gap-2">
                 {NIVELES.map((n) => (
