@@ -16,11 +16,17 @@ const programas = [{ id: 5, nombre: 'Análisis Matemático I', carrera: 'Profeso
 const curso = { id: 4, nombre: 'Análisis I, comisión B', programaId: 5, programa: 'Análisis Matemático I', linkVigente: true, venceEl: '2027-01-19T12:00:00.000Z', creadoEl: '2026-12-20T12:00:00.000Z' }
 
 beforeEach(() => {
+  // L21-b: el aviso del link depende del día; solo se fija `Date` (userEvent y waitFor siguen con los timers reales).
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-27T15:00:00.000Z'))
   pedirJson.mockReset()
   push.mockReset()
   Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('CursosDocente (BZ2)', () => {
   it('sin programas de nivel Superior publicados no hay formulario y lo explica', () => {
@@ -373,5 +379,50 @@ describe('CursosDocente · L11-3 el puente hacia Armar', () => {
     await userEvent.click(screen.getByRole('button', { name: nombre }))
     expect(pedirJson).toHaveBeenCalledTimes(2)
     expect(push).not.toHaveBeenCalled()
+  })
+})
+
+describe('CursosDocente · L21-b el link avisa antes de vencer', () => {
+  const de = (id: number, venceEl: string, linkVigente = true) => ({ ...curso, id, nombre: `Curso ${id}`, venceEl, linkVigente })
+  const orden = () => Array.from(document.querySelectorAll('[data-curso]')).map((e) => e.getAttribute('data-curso'))
+  const linea = (id: number) => document.querySelector(`[data-curso="${id}"] [data-link-del-curso]`) as HTMLElement
+  const enTresDias = '2026-12-30T15:00:00.000Z'
+  const enVeinte = '2027-01-16T15:00:00.000Z'
+
+  it('a 3 días: primero, con reloj, texto fuerte y la línea nueva', () => {
+    render(<CursosDocente cursosIniciales={[de(1, enVeinte), de(2, enTresDias)]} programas={programas} />)
+    expect(orden()).toEqual(['2', '1'])
+    expect(linea(2).textContent).toBe('El link vence el 30 de diciembre. Armá uno nuevo y volvé a pasarlo.')
+    expect(linea(2).querySelector('[data-icono-link]')).toBeTruthy()
+    expect(linea(2).className).toContain('text-texto')
+    expect(linea(2).className).not.toContain('text-texto-suave')
+  })
+  it('a 20 días: como siempre', () => {
+    render(<CursosDocente cursosIniciales={[de(1, enVeinte)]} programas={programas} />)
+    expect(linea(1).textContent).toBe(T.docente.link.vigente('16 de enero'))
+    expect(linea(1).className).toContain('text-texto-suave')
+    expect(linea(1).querySelector('[data-icono-link]')).toBeNull()
+  })
+  it('vencido hace 2 días: primero, con reloj y el texto de siempre; hace 10, como hoy', () => {
+    render(<CursosDocente cursosIniciales={[de(1, enVeinte), de(2, '2026-12-17T15:00:00.000Z', false), de(3, '2026-12-25T15:00:00.000Z', false)]} programas={programas} />)
+    expect(orden()).toEqual(['3', '1', '2'])
+    expect(linea(3).textContent).toBe(T.docente.link.vencido)
+    expect(linea(3).querySelector('[data-icono-link]')).toBeTruthy()
+    expect(linea(2).textContent).toBe(T.docente.link.vencido)
+    expect(linea(2).querySelector('[data-icono-link]')).toBeNull()
+    expect(linea(2).className).toContain('text-texto-suave')
+  })
+  it('el link va antes que la sugerencia vencida', () => {
+    render(<CursosDocente cursosIniciales={[de(1, enVeinte), de(2, enVeinte), de(3, enTresDias)]} programas={programas} sugerencias={{ 2: { estado: 'vencida', vencioEl: '2026-12-25T15:00:00.000Z' } }} />)
+    expect(orden()).toEqual(['3', '2', '1'])
+  })
+  it('al renovar, el aviso se va y la tarjeta no cambia de lugar', async () => {
+    pedirJson.mockResolvedValue({ data: { token: TOKEN, slug: 'demo', venceEl: '2027-01-26T15:00:00.000Z' } })
+    render(<CursosDocente cursosIniciales={[de(1, enVeinte), de(2, enTresDias)]} programas={programas} />)
+    const tarjeta = document.querySelector('[data-curso="2"]') as HTMLElement
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Nuevo link' }))
+    await within(tarjeta).findByLabelText('Link del curso')
+    expect(screen.queryByText(/volvé a pasarlo/)).toBeNull()
+    expect(orden()).toEqual(['2', '1'])
   })
 })

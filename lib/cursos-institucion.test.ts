@@ -4,7 +4,9 @@ import {
   CONSENTIMIENTO_CURSO_VERSION,
   consentimientoDelCursoVigente,
   cursosActivos,
+  DIAS_DE_AVISO_DEL_LINK,
   DIAS_DEL_LINK_DE_CURSO,
+  estadoDelLinkDelCurso,
   entraEnElTema,
   estadoDeLaSugerencia,
   unidadesParaSugerir,
@@ -127,5 +129,34 @@ describe('CR2 · estadoDeLaSugerencia', () => {
     expect(estadoDeLaSugerencia(null, null, ahora, temario)).toBeNull()
     expect(estadoDeLaSugerencia({ temas: 'x' }, hace(DIA), ahora, temario)).toBeNull()
     expect(estadoDeLaSugerencia(crudo, 'no es fecha', ahora, temario)).toBeNull()
+  })
+})
+
+describe('L21-b · estadoDelLinkDelCurso', () => {
+  const ahora = new Date('2026-12-27T15:00:00.000Z')
+  const en = (dias: number) => new Date(ahora.getTime() + dias * 86_400_000).toISOString()
+  const estado = (linkVigente: boolean, venceEl: string | null) => estadoDelLinkDelCurso({ linkVigente, venceEl }, ahora)
+
+  it('avisa desde 5 días antes', () => {
+    expect(DIAS_DE_AVISO_DEL_LINK).toBe(5)
+    expect(estado(true, en(20))).toBe('vigente')
+    expect(estado(true, en(5.001))).toBe('vigente')
+    expect(estado(true, en(5))).toBe('vencePronto')
+    expect(estado(true, en(0.01))).toBe('vencePronto')
+  })
+  it('vencido: hasta 7 días después; más, es viejo', () => {
+    expect(estado(false, en(0))).toBe('vencido')
+    expect(estado(false, en(-2))).toBe('vencido')
+    expect(estado(false, en(-7))).toBe('vencido')
+    expect(estado(false, en(-7.001))).toBe('vencidoViejo')
+    expect(estado(false, en(-10))).toBe('vencidoViejo')
+  })
+  it('el vigente lo decide la base: con un reloj corrido no se lo da por vencido', () => {
+    expect(estado(true, en(-1))).toBe('vencePronto')
+  })
+  it('sin fecha (o ilegible) no hay nada que avisar', () => {
+    expect(estado(true, null)).toBe('vigente')
+    expect(estado(false, null)).toBe('vencidoViejo')
+    expect(estado(false, 'x')).toBe('vencidoViejo')
   })
 })

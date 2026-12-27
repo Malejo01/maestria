@@ -8854,6 +8854,10 @@ export const CURSOS_INSTITUTO = {
       /** CR2: la sugerencia de temas de un curso venció hace poco. */
       vencida: (curso: string) => `La sugerencia de temas a ${curso} venció.`,
       vencidas: (n: number) => `Venció la sugerencia de temas de ${contar(n, 'curso', 'cursos')}.`,
+      /** Borrador (L21): el link de un curso está por vencer o venció hace poco. */
+      linkPorVencer: (curso: string, fecha: string) => `El link de ${curso} vence el ${fecha}.`,
+      linkVencido: (curso: string) => `El link de ${curso} venció.`,
+      linksPorVencer: (n: number) => `Revisá los links de ${contar(n, 'curso', 'cursos')}: vencieron o están por vencer.`,
     },
     /** CR2: el estado de la sugerencia de temas en la lista de cursos. */
     sugerencia: {
@@ -8882,6 +8886,8 @@ export const CURSOS_INSTITUTO = {
     },
     link: {
       vigente: (vence: string) => `El link sirve hasta el ${vence}.`,
+      /** Borrador (L21): faltan 5 días o menos. */
+      porVencer: (vence: string) => `El link vence el ${vence}. Armá uno nuevo y volvé a pasarlo.`,
       vencido: 'El link ya no sirve. Armá uno nuevo para que tus alumnos puedan sumarse.',
       copiar: 'Copiar link',
       copiado: 'Link copiado',
