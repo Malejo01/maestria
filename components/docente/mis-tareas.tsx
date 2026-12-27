@@ -80,6 +80,9 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     setSharingQuiz,
     setVersion,
     tareasLeidas,
+    tareasAlDia,
+    setTeacherProgramFilters,
+    teacherProgramFilters,
     historialLeido,
     teacherPrograms,
     teacherQuizzes,
@@ -255,7 +258,9 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
   const visibles = sinTerminarAbierto ? [...listas, ...borradores] : listas
   // EQD8.2 · Lo que se buscó tiene que quedar a la vista: en su pestaña, sin filtros y, si es un borrador, desplegado.
   const [pestana, setPestana] = useState('guardados')
-  const destacada = useDestacar('data-tarea-id', `${pestana}|${tipo}|${sinTerminarAbierto}|${visibles.map((q) => q.id).join()}`)
+  // Con un filtro puesto o la lista todavía sin releer, que no esté no dice que no exista.
+  const todasLasTareas = teacherSection === 'cuestionarios' && tareasAlDia && quizSubjectFilter === 'all' && !teacherProgramFilters?.mode && !teacherProgramFilters?.createdAfter
+  const destacada = useDestacar('data-tarea-id', 'tareas', `${pestana}|${tipo}|${sinTerminarAbierto}|${visibles.map((q) => q.id).join()}`, todasLasTareas)
   const [destacarVisto, setDestacarVisto] = useState('')
   if (destacada !== destacarVisto) {
     setDestacarVisto(destacada)
@@ -266,9 +271,15 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
   }
   if (destacada && !sinTerminarAbierto && borradores.some((q) => String(q.id) === destacada)) setSinTerminarAbierto(true)
   const filtrarPorMateria = useUltimo(setQuizSubjectFilter)
+  // Los filtros de «Materias» que también acotan la lista de tareas.
+  const sacarFiltrosDeMaterias = useUltimo(() => {
+    if (teacherProgramFilters?.mode || teacherProgramFilters?.createdAfter) setTeacherProgramFilters({ mode: '', createdAfter: '' })
+  })
   useEffect(() => {
-    if (destacada) filtrarPorMateria.current('all')
-  }, [destacada, filtrarPorMateria])
+    if (!destacada) return
+    filtrarPorMateria.current('all')
+    sacarFiltrosDeMaterias.current()
+  }, [destacada, filtrarPorMateria, sacarFiltrosDeMaterias])
   const cabeceraSinTerminar = borradores.length > 0 && (
     <li data-sin-terminar className="flex flex-wrap items-center justify-between gap-2 lg:col-span-2">
       <button

@@ -104,7 +104,23 @@ describe('MisMaterias · la materia que se buscó', () => {
     expect(tarjeta.className).toContain('data-[destacada]:outline-[3px]')
     expect(panel.setTeacherProgramFilters).toHaveBeenCalledWith({ name: '', level: '', degree: '', mode: '', createdAfter: '' })
     expect(panel.setShowOnlyMySubjects).toHaveBeenCalledWith(false)
-    expect(window.location.search).toBe('?seccion=materias')
+    await waitFor(() => expect(window.location.search).toBe('?seccion=materias'))
+    url.query = ''
+  })
+
+  it('si la materia no existe, el parámetro sale de la dirección', async () => {
+    url.query = 'seccion=materias&destacar=99'
+    window.history.replaceState(null, '', `/teacher?${url.query}`)
+    dibujar(armarPanel({ materiasAlDia: true }))
+    await waitFor(() => expect(window.location.search).toBe('?seccion=materias'))
+    url.query = ''
+  })
+
+  it('el pedido de una tarea no lo toca ni saca filtros', () => {
+    url.query = 'seccion=tareas&destacar=2'
+    const panel = armarPanel({ materiasAlDia: true })
+    dibujar(panel)
+    expect(panel.setTeacherProgramFilters).not.toHaveBeenCalled()
     url.query = ''
   })
 })

@@ -84,6 +84,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     setShowFilters,
     teacherPrograms,
     materiasLeidas,
+    materiasAlDia,
     materiasConError,
     reintentarMaterias,
     teacherProgramFilters,
@@ -190,7 +191,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     return () => window.cancelAnimationFrame(cuadro)
   }, [materiaNuevaId])
   // EQD8.2 · La materia que se buscó: sin filtros que la escondan, con el foco y marcada.
-  const destacada = useDestacar('data-materia-id', `${teacherSection}|${teacherPrograms.map((p) => p.id).join()}`)
+  const todasLasMaterias = teacherSection === 'materias' && materiasAlDia && !showOnlyMySubjects && !Object.values(teacherProgramFilters).some(Boolean)
+  const destacada = useDestacar('data-materia-id', 'materias', `${teacherSection}|${teacherPrograms.map((p) => p.id).join()}`, todasLasMaterias)
   const sacarFiltros = useRef(() => {})
   useEffect(() => {
     sacarFiltros.current = () => {
