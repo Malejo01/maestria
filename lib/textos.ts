@@ -8908,8 +8908,11 @@ export const REVISION_DEL_ALUMNO = {
     /** CO3 · Abre Armar con estas preguntas y el alumno elegido; no se genera ni se manda nada. */
     armarRepaso: (n: number) => (n === 1 ? 'Armarle un repaso con esta (1)' : `Armarle un repaso con estas (${n})`),
     armarRepasoAyuda: (nombre: string | null) => `Se abre Armar con estas preguntas y con ${nombre?.trim() || 'el alumno'} elegido. Podés sumar o sacar antes de mandar.`,
-    /** CO6b · El botón cuenta distintas: la que erró más de una vez va una sola vez. */
-    seAbreCon: (n: number) => (n === 1 ? 'Se abre con 1 pregunta distinta: la que erró más de una vez va una sola vez.' : `Se abre con ${n} preguntas distintas: la que erró más de una vez va una sola vez.`),
+    /** Borrador (L17) · La misma pregunta errada en varios intentos va en una sola tarjeta, con la respuesta más nueva. */
+    veces: (n: number) => `La erró ${contar(n, 'vez', 'veces')}`,
+    marcoLaUltima: 'La última vez marcó',
+    /** Borrador (L17) · El botón cuenta menos que las tarjetas: alguna ya no coincide con el cuestionario. */
+    seAbreCon: (n: number, total: number) => `Se abre con ${n} de las ${total}: las que ya no coinciden con el cuestionario de la tarea no entran.`,
   },
 } as const
 
