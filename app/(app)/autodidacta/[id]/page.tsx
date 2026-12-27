@@ -22,6 +22,7 @@ import { GuardarProgreso } from '@/components/autodidacta/guardar-progreso'
 import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { AgendarExamen } from '@/components/autodidacta/agendar-examen'
+import { PonerLaFecha } from '@/components/autodidacta/poner-la-fecha'
 import { useSession } from 'next-auth/react'
 import { ComoTeFue } from '@/components/autodidacta/como-te-fue'
 import { Encuesta } from '@/components/autodidacta/encuesta'
@@ -539,6 +540,18 @@ export default function MateriaAutodidactaPage() {
         {/* BK4: si el botón «Practicar <tema>» no pudo armar la práctica, se dice acá (región siempre montada). */}
         <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
+      {/* L13.1-a (C336): sin fecha no hay plan ni calendario; solo a la alumna con cuenta. La tarjeta decide si se dibuja. */}
+      <PonerLaFecha
+        key={`fecha-${materia.id}`}
+        materiaId={materia.id}
+        fechaExamen={materia.fechaExamen}
+        portal={Boolean(portal)}
+        vistaPrevia={session?.user?.role === 'DOCENTE'}
+        invitado={!session?.user}
+        conResultados={conResultados}
+        proximaMesa={materia.proximaMesa}
+        alGuardar={() => { setFechaCambiada(false); setFechaNueva(false); setVersion((v) => v + 1) }}
+      />
       {/* P3-17 (C299): «Tu avance» bajo el encabezado en la cuenta; en el portal va después de «Elegí qué practicar» (más abajo). Solo con resultados. */}
       {!portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} />}
       {/* COM5 · El tope mensual del básico: el texto (si el 402 no lo puso ya junto al botón), cómo seguir ahora y, sin cuenta, entrar con Google.

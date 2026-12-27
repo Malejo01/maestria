@@ -4,7 +4,7 @@ import { diasHastaElExamen } from '@/lib/autodidacta'
 import { tarjetaDeMateria, type DatosDeLaTarjeta } from '@/lib/autodidacta-lista'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 import type { EmpezadoDeLaMateria } from '@/lib/empezado-de-la-materia'
-import { AUTODIDACTA as T, CUESTIONARIO_EMPEZADO, TRABAJO_PRACTICO } from '@/lib/textos'
+import { AUTODIDACTA as T, AUTODIDACTA_SIN_FECHA, CUESTIONARIO_EMPEZADO, TRABAJO_PRACTICO } from '@/lib/textos'
 
 export interface MateriaDeLaLista {
   id: number
@@ -49,6 +49,16 @@ export function TarjetaDeMateria({
         </span>
         <span className="cuerpo-s font-semibold text-accion">{T.abrir}</span>
       </Link>
+      {/* L13.1-a: sin fecha no hay plan; lleva a la tarjeta «¿Cuándo rendís?» de la materia. */}
+      {!materia.fechaExamen && (
+        <Link
+          href={`/autodidacta/${materia.id}#fecha-del-examen`}
+          aria-label={`${AUTODIDACTA_SIN_FECHA.enLaLista}: ${materia.nombre}`}
+          className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-2 hover:text-accion-hover"
+        >
+          {AUTODIDACTA_SIN_FECHA.enLaLista}
+        </Link>
+      )}
       {tarjeta && (
         <div className="space-y-1" data-hoy-de-la-materia="">
           {tarjeta.lineaDeHoy && <p className="cuerpo-s break-words font-semibold text-texto">{tarjeta.lineaDeHoy}</p>}

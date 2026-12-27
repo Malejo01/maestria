@@ -37,7 +37,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { portalDeLaMateria, institutoDeLaMateria } from '@/lib/portal-institucion-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
 import { leerCalendarioDeLaMateria, tieneLa081 } from '@/lib/instituciones-calendario-server'
-import { fechaDeCalendarioValida } from '@/lib/instituciones-calendario'
+import { fechaDeCalendarioValida, turnoVigenteOProximo, type TurnoDelCalendario } from '@/lib/instituciones-calendario'
 import { esAlcanceDeTodas, ofertasDelInstituto, type AlcanceDelPase, type OfertaDelPase } from '@/lib/pases-del-instituto'
 import { tieneLa074, tieneLa079 } from '@/lib/valvulas-institucion'
 import { CLAVE_DEL_CANDADO } from '@/lib/tope-de-materias-server'
@@ -268,6 +268,8 @@ export interface MateriaConPlan {
   paseDelInstituto?: { alcance: Exclude<AlcanceDelPase, 'mesa_materia'>; hasta: string } | null
   /** COM6b · Solo en el portal: la mesa terminada que falta contestar («¿Cómo te fue?»), o null. Ausente para una cuenta. */
   comoTeFuePendiente?: { turno: string } | null
+  /** L13.1-a · Solo una cuenta con una materia del instituto y sin fecha: la mesa vigente o próxima, como pista. Ausente si no. */
+  proximaMesa?: TurnoDelCalendario
 }
 
 /** La materia personal del alumno, con lo que ya sabe, lo que tiene que reforzar y el plan. null si no es suya. */
@@ -310,6 +312,8 @@ export async function leerMateriaPersonal(
   const fechaExamen = fechaDeColumna(f.fecha_examen)
   const temasEditables = !portal && !f.programa_compartido_id && !f.curso_id
   const plan = fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen }) : []
+  // L13.1-a: la pista de «¿Cuándo rendís?». Una materia propia, con fecha o del portal no consulta el calendario.
+  const proximaMesa = deInstituto && !portal && !opciones.invitado && !fechaExamen ? await proximaMesaDeLaMateria(id, ahora) : null
   return {
     id: Number(f.id),
     nombre: String(f.subject_name),
@@ -332,9 +336,21 @@ export async function leerMateriaPersonal(
     ...(pilotoGratis ? { pilotoGratis: true } : {}),
     ...(ofertas.length > 0 ? { ofertas } : {}),
     ...(paseDelInstituto ? { paseDelInstituto } : {}),
+    ...(proximaMesa ? { proximaMesa } : {}),
     ...(portal ? { comoTeFuePendiente: await leerComoTeFuePendiente(userId, id, ahora) } : {}),
     temasEditables,
     ...(temasEditables ? { temasQuitados: leerQuitados(((f.pedagogy_profile ?? {}) as { temasQuitados?: unknown }).temasQuitados) } : {}),
+  }
+}
+
+/** L13.1-a · La mesa vigente o próxima del instituto de la materia, o null. Es solo una pista: si la lectura falla, la materia sale igual. */
+async function proximaMesaDeLaMateria(programId: number, ahora: Date): Promise<TurnoDelCalendario | null> {
+  try {
+    const instituto = await leerCalendarioDeLaMateria(programId)
+    return instituto ? turnoVigenteOProximo(instituto.calendario, 'mesa', diaArgentino(ahora)) : null
+  } catch (error) {
+    if (!faltaLaMigracion(error)) captureRouteFailure(error, { endpoint: 'autodidacta-sin-fecha', operation: 'proxima-mesa' })
+    return null
   }
 }
 
