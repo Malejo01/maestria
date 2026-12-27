@@ -17,7 +17,7 @@ import { grupoParaPracticar, type EstadoParaElAlumno, type TemaDelProgreso, type
 import type { StudentClassroom } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
 import { PROGRESO_POR_TEMA as T } from '@/lib/textos'
-import { temaCortoParaAlumno } from '@/lib/tema-corto'
+import { temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { cn } from '@/lib/utils'
 
 const CLASES: Record<EstadoParaElAlumno, string> = {
@@ -111,7 +111,7 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
           return (
             <li key={clave} className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-3">
               <div className="min-w-0">
-                <p title={t.tema} className="cuerpo-s break-words font-semibold text-texto">
+                <p title={nombreDeTemaParaAlumno(t.tema)} className="cuerpo-s break-words font-semibold text-texto">
                   {temaCortoParaAlumno(t.tema)}
                 </p>
                 <p className="nota text-texto-suave">{t.materia}</p>

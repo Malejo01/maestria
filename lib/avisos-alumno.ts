@@ -18,6 +18,7 @@
 import { diaEnArgentina, ordenarAvisos } from '@/lib/avisos/armar'
 import { crearAviso, type Aviso, type Lectura } from '@/lib/avisos/tipos'
 import { sugerenciaVigente, temasSugeridosEnLaMateria } from '@/lib/cursos-institucion'
+import { nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { AVISOS_ALUMNO as T, CURSOS_INSTITUTO as TC, NOVEDADES as TN, REPASO as TR } from '@/lib/textos'
 
 export const VENTANA_DIAS = 14
@@ -32,7 +33,8 @@ export type FilaDeAvisoAlumno =
   | { tipo: 'diagnosticoNuevo'; diagnosticoId: number; primeraAsignacionId: number; grupo: string; cuestionarios: number; creadoEl: string; ingresoEl?: string | null }
   | { tipo: 'reporteResuelto'; reporteId: number; respondidoPor: string | null; conMensaje: boolean; resueltoEl: string; soloRevisado?: boolean }
   | { tipo: 'temaSuperado'; misconceptionId: number; tema: string; porDocente: boolean; superadoEl: string }
-  | { tipo: 'repaso'; cuantas: number; practicoEnLaSemana: boolean }
+  /** `portada`: la invitada del portal (EQD2.5) va a la portada de su instituto. */
+  | { tipo: 'repaso'; cuantas: number; practicoEnLaSemana: boolean; portada?: string }
   | { tipo: 'novedad'; slug: string; titulo: string; resumen: string; fecha: string }
   | { tipo: 'examenCerca'; materiaId: number; materia: string; fechaExamen: string; archivada?: boolean }
   | {
@@ -185,7 +187,7 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
     case 'temaSuperado':
       return crearAviso(
         'temaSuperado',
-        { clave: `temaSuperado|${f.misconceptionId}`, titulo: T.temaSuperado, detalle: T.detalleTema(f.tema, f.porDocente), href: '/history', fecha: f.superadoEl },
+        { clave: `temaSuperado|${f.misconceptionId}`, titulo: T.temaSuperado, detalle: T.detalleTema(nombreDeTemaParaAlumno(f.tema), f.porDocente), href: '/history', fecha: f.superadoEl },
         lectura,
       )
     case 'novedad':
@@ -196,11 +198,11 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
       )
     case 'repaso': {
       const desde = repasoDesde(f.cuantas, f.practicoEnLaSemana, ahora)
-      // El invitado no tiene práctica libre: tampoco repaso.
-      if (!desde || esInvitado) return null
+      // El invitado no tiene práctica libre: tampoco repaso, salvo con una materia del portal (EQD2.5).
+      if (!desde || (esInvitado && !f.portada)) return null
       return crearAviso(
         'repasoDelDia',
-        { clave: `repasoDelDia|${diaEnArgentina(ahora)}`, titulo: TR.aviso(f.cuantas), detalle: TR.detalleAviso, href: '/aulas', fecha: desde },
+        { clave: `repasoDelDia|${diaEnArgentina(ahora)}`, titulo: TR.aviso(f.cuantas), detalle: TR.detalleAviso, href: f.portada ?? '/aulas', fecha: desde },
         lectura,
       )
     }

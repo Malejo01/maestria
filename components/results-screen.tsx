@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, esResultadoBajo, resumenDeAciertos } from '@/lib/resultado-practica'
-import { temaCortoParaAlumno } from '@/lib/tema-corto'
+import { temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { revanchaPermitida } from '@/lib/revancha'
 import { claveDelEnvio, enviarResultado, envioRecordado } from '@/lib/envio-autodidacta'
 import { notaSola } from '@/lib/nota'
@@ -762,7 +762,8 @@ export function ResultsScreen() {
         {esInvitadoAutodidacta && (
           // EQC5.1: entrar con Google sale de la app: antes se saca la entrada de la capa, así a la vuelta no queda un «atrás» muerto.
           <div onClickCapture={(e) => void ((e.target as Element).closest('button') && soltarLaEntrada())}>
-            <AvisoDeAvanceEnElNavegador />
+            {/* EQD2.5: con la cuenta vuelve a la portada de su instituto, no a Mis tareas. */}
+            <AvisoDeAvanceEnElNavegador volverA={`/i/${config!.autodidacta!.portal!.slug}`} />
           </div>
         )}
         {falloAutodidacta && (
@@ -974,7 +975,7 @@ export function ResultsScreen() {
                       <p className="cuerpo-s font-medium text-texto">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="nota text-texto mt-1" title={answer.topicName}>
+                      <p className="nota text-texto mt-1" title={nombreDeTemaParaAlumno(answer.topicName)}>
                         {PR.tema(temaCortoParaAlumno(answer.topicName))}
                       </p>
                     </div>
@@ -1008,7 +1009,7 @@ export function ResultsScreen() {
                       <p className="cuerpo-s font-medium text-texto">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="nota text-texto mt-1" title={answer.topicName}>
+                      <p className="nota text-texto mt-1" title={nombreDeTemaParaAlumno(answer.topicName)}>
                         {PR.tema(temaCortoParaAlumno(answer.topicName))}
                       </p>
                     </div>

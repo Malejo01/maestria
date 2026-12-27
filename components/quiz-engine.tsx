@@ -34,7 +34,7 @@ import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse } from '@
 import { construirRespuesta } from '@/lib/construir-respuesta'
 import { seleccionAlEspacioCompleto } from '@/lib/seleccion-alumno'
 import { gradeShortAnswerLocally, devolucionLocal } from '@/lib/short-answer-autograde'
-import { temaCortoParaAlumno } from '@/lib/tema-corto'
+import { temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { cn } from '@/lib/utils'
 import type { Answer, Question, ShortAnswerQuestion } from '@/lib/types'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
@@ -1133,7 +1133,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           <ReportarDesdeElCuestionario />
         </div>
         <div className="px-4 pb-3">
-          <span title={currentQuestion.topicName} className="nota font-semibold text-texto-suave tracking-wider">
+          <span title={nombreDeTemaParaAlumno(currentQuestion.topicName)} className="nota font-semibold text-texto-suave tracking-wider">
             {isPreviewMode
               ? BC.previsualizacion(temaCortoParaAlumno(currentQuestion.topicName))
               : alFinal

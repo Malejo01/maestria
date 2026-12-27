@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { nombreDeTemaParaAlumno } from '@/lib/tema-corto'
 import { ERRORES_QUE_SE_REPITEN as E, MI_PROGRESO } from '@/lib/textos'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
@@ -262,7 +263,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                         <div>
                           <div className="flex items-center gap-2">
                             <h5 className="font-bold cuerpo-s text-texto">
-                              {wp.topicName || wp.topic}
+                              {nombreDeTemaParaAlumno(wp.topicName || wp.topic)}
                             </h5>
                             {wp.grado && (
                               <span className="px-2 py-0.5 rounded-md bg-flojo-fondo dark:bg-flojo-fondo text-flojo dark:text-flojo nota font-bold">

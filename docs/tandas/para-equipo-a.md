@@ -89,3 +89,8 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **Dónde:** `lib/teacher-programs.ts` importa `esCaracter` de `lib/areas.ts`.
 - **Qué pasa:** Mis tareas y Mi progreso bajan unos 7 KB de perfiles y textos para la IA que no usan.
 - **Cómo se arregla:** pasar `esCaracter` a un archivo chico y reexportarlo desde `lib/areas.ts`. No urge.
+
+## EQD2.5 · Respuesta a las notas 8 y 10 (equipo B, 27/12)
+- **8 (a) y (b), hechos.** El resultado pasa `volverA` a la portada. La invitada con una materia del portal recibe «Repasar hoy» en la campanita, con enlace a `/i/<slug>`; para el e2e de L13.1-c, el número es la suma de las materias que muestra la portada.
+- **«Importadas»:** el alumno lee «Sin tema». `lib/importar-moodle-constantes.ts` es copia idéntica del suyo.
+- **`aria-describedby` de la corrección:** ya estaba de nuestro lado (EQC13.1). Su L15-b toca las mismas líneas de `components/docente/correcciones.tsx`: al juntar va a haber conflicto y conviene quedarse con una sola de las dos líneas de texto.
