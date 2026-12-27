@@ -53,7 +53,7 @@ describe('EQC6.3 · la clave del borrador es la del dueño de la tarea', () => {
   it('al retomar se busca ahí, y «Empezar de nuevo» lo borra de ahí', () => {
     sembrar('guest_ana', deAna)
     poner(deAna, [])
-    const { result } = renderHook(() => ({ borrador: useBorradorParaRetomar(), descartar: useDescartarBorrador() }))
+    const { result } = renderHook(() => ({ borrador: useBorradorParaRetomar().borrador, descartar: useDescartarBorrador() }))
     expect(result.current.borrador).not.toBeNull()
     act(() => result.current.descartar(result.current.borrador!))
     expect(leer('guest_ana')).toBeNull()
@@ -65,7 +65,7 @@ describe('EQC6.3 · la clave del borrador es la del dueño de la tarea', () => {
   ])('un borrador anterior, sin `duenio`, se sigue encontrando (%s)', (_caso, config) => {
     sembrar('guest_beto', tarea)
     poner(config, [])
-    expect(renderHook(() => useBorradorParaRetomar()).result.current).not.toBeNull()
+    expect(renderHook(() => useBorradorParaRetomar()).result.current.borrador).not.toBeNull()
   })
 })
 

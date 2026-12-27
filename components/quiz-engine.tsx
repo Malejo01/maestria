@@ -131,7 +131,7 @@ export function QuizEngine() {
   // hay uno que sirve, se ofrece seguir donde estaba.
   useGuardarBorrador()
   useCobrarAlResponder()
-  const borrador = useBorradorParaRetomar()
+  const { borrador, cambiada } = useBorradorParaRetomar()
   const retomar = useRetomar()
   const descartar = useDescartarBorrador()
   const [borradorDescartado, setBorradorDescartado] = useState<string | null>(null)
@@ -205,10 +205,24 @@ export function QuizEngine() {
    * teacher preview's `previousQuestion` went through it; the remount covers
    * the two by construction. See components/quiz-engine.test.tsx.
    */
-  return <QuizQuestionRunner key={`${currentIndex}:${currentQuestion.id}`} question={currentQuestion} alSerOtraPersona={() => setCorridaDeAntes(corrida)} />
+  return <QuizQuestionRunner key={`${currentIndex}:${currentQuestion.id}`} question={currentQuestion} tareaCambiada={cambiada && currentIndex === 0} alSerOtraPersona={() => setCorridaDeAntes(corrida)} />
 }
 
-function QuizQuestionRunner({ question: preguntaDelAlumno, alSerOtraPersona }: { question: Question; alSerOtraPersona: () => void }) {
+/** EQC12.3 · La región se monta vacía y el texto entra después: así el lector de pantalla lo anuncia, sin mover el foco. */
+function AvisoDeTareaCambiada() {
+  const [texto, setTexto] = useState('')
+  useEffect(() => {
+    const espera = setTimeout(() => setTexto(CUESTIONARIO_EMPEZADO.tareaCambiada), 100)
+    return () => clearTimeout(espera)
+  }, [])
+  return (
+    <p role="status" className={texto ? 'cuerpo rounded-lg border border-borde bg-superficie-tarjeta p-4 font-semibold text-texto' : 'sr-only'}>
+      {texto}
+    </p>
+  )
+}
+
+function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, alSerOtraPersona }: { question: Question; tareaCambiada: boolean; alSerOtraPersona: () => void }) {
   // P6: la barra de abajo publica su alto para que "Reportar" se apoye encima.
   // Este componente se monta de nuevo con cada pregunta: el ref sigue a la barra.
   const refDeLaBarra = useBarraDeAccion()
@@ -1114,6 +1128,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, alSerOtraPersona }: {
           {/* LS388: el veredicto, en una región viva siempre montada. Cambia una sola vez por verificación (el motor se monta de nuevo en
               cada pregunta, así que al pasar de pregunta arranca vacío). Con la devolución al final no se dice nada: no hay veredicto. */}
           <Anuncio data-veredicto="" texto={veredictoAnunciado} />
+          {tareaCambiada && <AvisoDeTareaCambiada />}
           {/* Question */}
           <Card data-enunciado="" className="p-6 border-2 border-borde bg-superficie-tarjeta">
             <div className="space-y-4">

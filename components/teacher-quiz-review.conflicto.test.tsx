@@ -54,6 +54,12 @@ describe('EQC12.2 · el diálogo de una tarea ya rendida', () => {
     expect(dialogo.textContent).toContain('2 alumnos ya la rindieron, con')
   })
 
+  it('a la particular le habla de sus alumnos', async () => {
+    const dialogo = await abrirElDialogo('particular', 2)
+    await waitFor(() => expect(dialogo.textContent).toContain('hace que tus alumnos pasen a ver'))
+    expect(dialogo.textContent).not.toContain('grupos')
+  })
+
   it('a la docente de curso le habla de sus cursos', async () => {
     const dialogo = await abrirElDialogo('curso', 2)
     await waitFor(() => expect(dialogo.textContent).toContain('hace que los cursos pasen a usar'))
